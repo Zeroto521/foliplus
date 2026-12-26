@@ -25,7 +25,7 @@
  * line; adding one without a real reason is a review decision, not a free pass.
  */
 import { sourceFile } from "./kit/ast.js";
-import { walkFiles } from "./kit/source-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import ts from "typescript";

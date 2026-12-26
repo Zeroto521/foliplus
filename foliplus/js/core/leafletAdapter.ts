@@ -20,6 +20,10 @@
 //   - the attribution control's entry table and its redraw hook:
 //     `attrCtrl._attributions` / `_update`, read only when Leaflet's public
 //     `addAttribution` / `removeAttribution` are missing.
+//   - an icon's private image factory and style hook: `icon._createImg` /
+//     `_setIconStyles`, which the URL-marker path builds its own <img> with;
+//   - a marker's private detach hooks: `marker._removeIcon` / `_removeShadow`;
+//   - a popup's private close button: `popup._closeButton`.
 //
 // Every such reach in foliplus goes through this module and nowhere else, so a
 // Leaflet upgrade is a one-file problem instead of a grep across the tree.
@@ -332,12 +336,90 @@ const primeControlMap = (ctrl: L.Control, map: L.Map): void => {
   Reflect.set(ctrl, "_map", map);
 };
 
+/** A private method a Leaflet object carries, read structurally. */
+type PrivateMethod = (...args: never[]) => unknown;
+
+const isMethod = <fn extends PrivateMethod>(value: unknown): value is fn =>
+  typeof value === "function";
+
+/** Read one private method off a Leaflet object, or null when absent.
+ *
+ *  The single structural probe every private-method reach in this module goes
+ *  through: the caller names the field once here, and gets the live function
+ *  back with no `this` decision baked in. The thin wrappers below choose the
+ *  binding their call site needs — `scaleUpdateFn` needs the raw identity for
+ *  `map.off`, while `iconImageFactory` / `applyIconStyles` need a call bound to
+ *  the icon. Not exported: control code may not borrow a general private-field
+ *  reader, only the named probes below. */
+const privateMethod = <fn extends PrivateMethod>(
+  host: { readonly [key: string]: unknown },
+  key: string,
+): fn | null => {
+  const candidate = host[key];
+  return isMethod<fn>(candidate) ? candidate : null;
+};
+
+/** The scale control's parked first update, read off its instance.
+ *
+ *  `Control.Scale.onAdd` ends with `map.whenReady(this._update, this)`: on a
+ *  not-yet-loaded map that parks the first `_update` on the map's `load`
+ *  event, and `onRemove` only unbinds `move`/`moveend` — the parked `load`
+ *  listener has no public symmetric off with a context argument in older
+ *  typings, so the scale instance is the only handle that can name it. The
+ *  probe returns the live `_update` function (or null when absent) so the
+ *  caller can `map.off("load", fn, ctrl)`. */
+type ScaleInternals = { _update?: () => void };
+
+const scaleUpdateFn = (ctrl: ScaleInternals): (() => void) | null =>
+  privateMethod<() => void>(ctrl, "_update");
+
+/** The private image factory / style hook an `L.Icon` carries, described
+ *  structurally — both are Leaflet internals with no public equivalent. */
+type IconInternals = {
+  _createImg?: unknown;
+  _setIconStyles?: unknown;
+};
+
+/** The image factory an icon carries privately, bound to the icon — or null
+ *  when the hook is absent or is not a function.
+ *
+ *  `Icon.Default._createImg` reuses an existing image element and applies the
+ *  icon's own defaults; handing the caller a bound factory (rather than calling
+ *  it here) preserves Leaflet's per-createIcon call timing and reuse behaviour
+ *  exactly, while a missing hook degrades to the caller's own fallback instead
+ *  of throwing mid-build. */
+const iconImageFactory = (
+  icon: IconInternals & object,
+): (() => HTMLImageElement) | null => {
+  const create = privateMethod<() => HTMLImageElement>(icon, "_createImg");
+  return create === null ? null : () => create.call(icon);
+};
+
+/** Apply an icon's own private styles to a built image element.
+ *
+ *  `Icon._setIconStyles(img, "icon")` sizes the element and offsets it by the
+ *  icon's own geometry. A missing/non-function hook is a no-op: the caller's
+ *  plain element then stands unstyled rather than the build throwing. */
+const applyIconStyles = (
+  icon: IconInternals & object,
+  img: HTMLElement,
+  name: string,
+): void => {
+  privateMethod<(el: HTMLElement, n: string) => void>(icon, "_setIconStyles")?.call(
+    icon,
+    img,
+    name,
+  );
+};
+
 export {
+  applyIconStyles,
   attributionEntries,
   destroyPane,
   getRendererContainer,
   getRendererFor,
   hasAttachedPath,
+  iconImageFactory,
   internalLayers,
   isGroupLike,
   isPixelRadiusLeaf,
@@ -349,6 +431,7 @@ export {
   layerMap,
   layerUrl,
   primeControlMap,
+  scaleUpdateFn,
   refreshAttributions,
   reinitInteraction,
   setPopupCloseTitle,

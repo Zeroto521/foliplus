@@ -23,6 +23,7 @@ from foliplus._declaration import (
     ZOOM_RANGE_KEY,
     warn_foliplus,
 )
+from foliplus._folium_tree import children_of, parent_of
 
 from ._face import declared_icon, declared_marker
 from ._fill_author import fill_author, map_colormaps
@@ -55,7 +56,7 @@ _GROUP_TYPES: tuple[type[Layer], ...] = tuple(
 def _is_container(candidate: Layer) -> bool:
     """True for a group row: a group type, or a Layer holding Layer children."""
     return isinstance(candidate, _GROUP_TYPES) or any(
-        isinstance(child, Layer) for child in candidate._children.values()
+        isinstance(child, Layer) for child in children_of(candidate)
     )
 
 
@@ -90,9 +91,9 @@ def collect_layer_data(control: LayerControl) -> dict[str, object]:
     data: list[dict[str, object]] = []
     seen: set[str] = set()
     claimed_folders: set[tuple[str, str]] = set()
-    candidates: list[Element] = [*control._children.values()]
-    if (parent := control._parent) is not None:
-        candidates += [*parent._children.values()]
+    candidates: list[Element] = [*children_of(control)]
+    if (parent := parent_of(control)) is not None:
+        candidates += [*children_of(parent)]
     # Folders are root-only (owner ruling): a container cannot live inside a
     # folder and a layer inside a container cannot claim one, so the two sets
     # below are what a folder declaration is checked against. The data model
@@ -120,7 +121,7 @@ def collect_layer_data(control: LayerControl) -> dict[str, object]:
     frontier = [
         child
         for container in containers
-        for child in container._children.values()
+        for child in children_of(container)
         if isinstance(child, Layer)
     ]
     while frontier:
@@ -133,7 +134,7 @@ def collect_layer_data(control: LayerControl) -> dict[str, object]:
             containers.add(child)
             frontier.extend(
                 grandchild
-                for grandchild in child._children.values()
+                for grandchild in children_of(child)
                 if isinstance(grandchild, Layer)
             )
     for child in nested_order:

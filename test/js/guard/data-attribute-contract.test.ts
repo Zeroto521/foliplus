@@ -6,7 +6,7 @@
 // occurrence in production code means a second, invisible owner — if the
 // contract changes, that site quietly keeps the old spelling. Comments and
 // documentation strings are not executable and are stripped before the scan.
-import { stripComments, walkFiles } from "./kit/source-scan.js";
+import { stripComments, walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";

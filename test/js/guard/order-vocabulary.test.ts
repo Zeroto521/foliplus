@@ -1,5 +1,5 @@
 import { sourceFile } from "./kit/ast.js";
-import { walkFiles } from "./kit/source-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
 // test/js/guard/order-vocabulary - the order-domain vocabulary is single-sourced
 // in core/layer/model/kind.ts (ORDER_KIND, NODE_KEY_PREFIX) and core/layer/const.ts
 // (ROLE). A bare "layer"/"folder"/"group"/"overlay"/"base" literal or a

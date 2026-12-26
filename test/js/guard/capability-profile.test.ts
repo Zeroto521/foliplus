@@ -6,7 +6,7 @@
 // capability that nobody registers would otherwise be silently unanswerable.
 // The table is parsed from source on purpose - it is module-private and must
 // not become an export just for a test.
-import { codeOnly } from "./kit/vocabulary-scan.js";
+import { codeOnly } from "./kit/vocabularyScan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";

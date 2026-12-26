@@ -7,7 +7,7 @@
 // exact and stale-checked so a moved or fixed throw cannot hide behind an old
 // entry.
 import { sourceFile } from "./kit/ast.js";
-import { walkProductionTs } from "./kit/source-scan.js";
+import { walkProductionTs } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import ts from "typescript";

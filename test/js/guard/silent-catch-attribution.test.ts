@@ -18,7 +18,7 @@
 // and an unregistered silent catch fails. Both directions are exercised below
 // by injected sources, so the guard cannot pass by scanning nothing.
 import { enclosing, sourceFile } from "./kit/ast.js";
-import { jsRelativeSources } from "./kit/source-scan.js";
+import { jsRelativeSources } from "./kit/sourceScan.js";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 

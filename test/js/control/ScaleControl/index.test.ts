@@ -63,7 +63,13 @@ class MockMap {
     this._events[type]?.forEach(e => e.fn.call(e.ctx, {}));
     return this;
   }
-  whenReady(_cb: () => unknown, _ctx?: unknown): this {
+  _loaded = false;
+  whenReady(cb: (this: unknown, ev?: unknown) => unknown, ctx?: unknown): this {
+    if (this._loaded) {
+      cb.call(ctx ?? this, { target: this });
+    } else {
+      this.on("load", cb, ctx);
+    }
     return this;
   }
   setZoom(zoom: number): this {
@@ -133,6 +139,9 @@ class MockScaleControl extends MockControl {
     el.appendChild(line);
     // Exactly the leak: register 'move' on the map keyed to this instance.
     map.on("move", this._update, this);
+    // And the whenReady half real Leaflet has: on a not-yet-loaded map the
+    // first _update is parked on the 'load' event until the map is ready.
+    map.whenReady(this._update, this);
     return el;
   }
   onRemove(_map?: MockMap): void {
@@ -212,12 +221,28 @@ describe("ScaleControl inner-Leaflet-Scale teardown", () => {
     expect(after, "scale label should change after setZoom").not.toBe(before);
   });
 
+  it("parks the first update on 'load' while the map is not ready", () => {
+    const loadEntries = mockMap._events.load ?? [];
+    expect(
+      loadEntries.some(e => e.ctx instanceof MockScaleControl),
+      "an unloaded map keeps the scale's first update on load",
+    ).toBe(true);
+  });
+
   it("unregisters the inner scale's move listener on destroy()", () => {
     outerCtrl.onRemove();
     const moveEntries = mockMap._events.move ?? [];
     expect(
       moveEntries.some(e => e.ctx instanceof MockScaleControl),
       "no move listener should remain bound to the inner Control.Scale",
+    ).toBe(false);
+  });
+
+  it("destroy() also unregisters the parked 'load' listener", () => {
+    const loadEntries = mockMap._events.load ?? [];
+    expect(
+      loadEntries.some(e => e.ctx instanceof MockScaleControl),
+      "no load listener may survive destroy()",
     ).toBe(false);
   });
 

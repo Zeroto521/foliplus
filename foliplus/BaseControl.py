@@ -43,6 +43,13 @@ from ._asset import (
 )
 from ._cdn_loader import load_cdn
 from ._config_schema import config_fields, derive_schema
+from ._folium_tree import (
+    figure_controls as _tree_figure_controls,
+)
+from ._folium_tree import (
+    header_child_names,
+    header_children,
+)
 from ._typing import ControlPosition
 from ._validate import validate
 from .locale import LocaleConfig, _load_component_tables, _load_tables, resolve_locale
@@ -263,19 +270,19 @@ class BaseControl(JSCSSMixin, MacroElement):
         ``<head>`` also guarantees they load before any control's body script runs.
         """
         figure = self.get_root()
-        # figure.header is branca's Element and _children is its name -> child
-        # mapping: a folium/branca private surface. The shared-asset tests in
-        # test/python/BaseControl/test_rendering.py pin the dedupe and suffix
-        # contract on this dict; keep the access here instead of spreading it.
+        # The header child table is read through foliplus._folium_tree, the
+        # single folium/branca private-surface read point. The shared-asset
+        # tests in test/python/BaseControl/test_rendering.py pin the dedupe
+        # and suffix contract on it.
         if isinstance(figure, Figure) and not any(
             getattr(child, _SHARED_ASSETS_MARKER, False)
-            for child in figure.header._children.values()
+            for child in header_children(figure)
         ):
             # A foreign child may already own the canonical name; give the
             # bundle a suffixed sibling name instead of skipping the injection.
             name = _SHARED_ASSETS_NAME
             index = 1
-            while name in figure.header._children:
+            while name in header_child_names(figure):
                 name = f"{_SHARED_ASSETS_NAME}_{index}"
                 index += 1
             shared = Element(
@@ -295,19 +302,12 @@ class BaseControl(JSCSSMixin, MacroElement):
         One walk serves the component set and the locale decision, so the two
         can never disagree about which controls a page has.
         """
-        # figure._children is folium's private child container. The walk is
-        # read-only and tolerates non-control children through getattr, and it
-        # is the same private-API dependency as figure.header._children in
-        # render(); test/python/BaseControl/test_rendering.py fails loudly if
-        # folium changes the shape, so no second version guard is kept here.
-        controls: list[BaseControl] = []
-        stack: list[object] = list(figure._children.values())
-        while stack:
-            child = stack.pop()
-            if isinstance(child, BaseControl):
-                controls.append(child)
-            stack.extend(getattr(child, "_children", {}).values())
-        return tuple(controls)
+        # The walk itself lives in foliplus._folium_tree (the single
+        # folium/branca private-surface read point); it is read-only and
+        # tolerates non-control children, and test/python/BaseControl/
+        # test_rendering.py fails loudly if folium changes the shape, so
+        # no second version guard is kept here.
+        return _tree_figure_controls(figure)
 
     @classmethod
     def _figure_components(cls, figure: Figure) -> tuple[str, ...]:

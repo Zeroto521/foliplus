@@ -7,7 +7,7 @@
 // an allowlist entry, and the exemption is asserted non-vacuous (the file must
 // really touch console).
 import { sourceFile } from "./kit/ast.js";
-import { productionSources } from "./kit/source-scan.js";
+import { productionSources } from "./kit/sourceScan.js";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 

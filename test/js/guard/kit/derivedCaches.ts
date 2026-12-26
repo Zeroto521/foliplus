@@ -9,7 +9,7 @@
 // value and the fact it mirrors; this table is the one place that says who may
 // write each cache and what invalidates it.
 import { enclosing, sourceFile } from "./ast.js";
-import { productionSources } from "./source-scan.js";
+import { productionSources } from "./sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";

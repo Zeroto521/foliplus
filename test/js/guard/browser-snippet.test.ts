@@ -23,7 +23,7 @@
 // the cases below feed them an uncited snippet and a whitespace-only copy. A
 // relaxation into a prefix match or a shape-only comparison turns the
 // real-corpus assertions green while these stay red.
-import { walkFiles } from "./kit/source-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";

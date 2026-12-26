@@ -1,6 +1,6 @@
 import { sourceFile } from "./kit/ast.js";
-import { walkFiles } from "./kit/source-scan.js";
-import { codeOnlyLiterals } from "./kit/vocabulary-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
+import { codeOnlyLiterals } from "./kit/vocabularyScan.js";
 // test/js/guard/revision-funnel — only declared write channels may bump a revision scope.
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";

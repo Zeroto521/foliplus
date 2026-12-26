@@ -29,7 +29,7 @@
 // The hit count is therefore a lower bound, and a declaration is an explicit
 // audit of every hit - not a proof that no other mirror exists.
 import { enclosing, immediateName, sourceFile } from "./ast.js";
-import { productionSources } from "./source-scan.js";
+import { productionSources } from "./sourceScan.js";
 import ts from "typescript";
 
 /** The production tree this guard speaks for: the audit's scan surface. Root

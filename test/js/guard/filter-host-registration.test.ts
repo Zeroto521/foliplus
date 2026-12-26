@@ -14,7 +14,7 @@
 // AST-based so aliasing (`FilterStore as S`), `import type`, namespace
 // imports, re-exports and renamed specifiers cannot slip past a text grep.
 import { sourceFile } from "./kit/ast.js";
-import { walkFiles } from "./kit/source-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 import ts from "typescript";

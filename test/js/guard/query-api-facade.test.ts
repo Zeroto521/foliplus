@@ -1,5 +1,5 @@
 // test/js/guard/query-api-facade — the read facade stays read-only and the write funnel stays single.
-import { stripComments, walkProductionTs } from "./kit/source-scan.js";
+import { stripComments, walkProductionTs } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";

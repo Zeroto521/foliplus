@@ -7,6 +7,10 @@ import importlib
 import branca.colormap as branca_cm
 import folium
 import pytest
+from branca.element import Element
+from folium.map import FeatureGroup
+
+import foliplus
 
 from ..helper import _conf, _geo, _linear, _meta, _render, _stepped
 
@@ -336,6 +340,46 @@ def test_scale_walk_ignores_nodes_without_children():
         _parent = None
 
     assert _layer_control_mod.map_colormaps(Node()) == []
+
+
+def test_scale_walk_follows_the_parent_chain_to_the_map():
+    page = folium.Map(location=[0, 0])
+    scale = _linear()
+    scale.add_to(page)
+    group = FeatureGroup(name="g")
+    group.add_to(page)
+    control = foliplus.LayerControl()
+    control.add_to(group)
+
+    assert _layer_control_mod.map_colormaps(control) == [scale]
+
+
+def test_scale_walk_keeps_stepped_scales_too():
+    page = folium.Map(location=[0, 0])
+    stepped = branca_cm.StepColormap(["#440154", "#21918c"], index=[0, 1])
+    stepped.add_to(page)
+
+    assert _layer_control_mod.map_colormaps(page) == [stepped]
+
+
+def test_scale_walk_ignores_ordinary_children():
+    page = folium.Map(location=[0, 0])
+    page.add_child(Element("chrome"))
+
+    assert _layer_control_mod.map_colormaps(page) == []
+
+
+def test_scale_walk_ends_at_a_root_without_a_parent():
+    assert _layer_control_mod.map_colormaps(Element("root")) == []
+
+
+def test_scale_walk_terminates_on_a_parent_cycle():
+    first = Element("1")
+    second = Element("2")
+    first.add_child(second)
+    second.add_child(first)
+
+    assert _layer_control_mod.map_colormaps(first) == []
 
 
 def test_a_scale_without_stops_is_not_shipped(monkeypatch):

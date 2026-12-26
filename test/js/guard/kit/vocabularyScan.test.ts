@@ -1,11 +1,11 @@
-// test/js/guard/kit/vocabulary-scan.test — the scanner kit's contract.
-import { walkFiles } from "./source-scan.js";
+// test/js/guard/kit/vocabularyScan.test — the scanner kit's contract.
+import { walkFiles } from "./sourceScan.js";
 import {
   STRING_MARK,
   codeOnly,
   staleLineAllowlist,
   tokenizeStrings,
-} from "./vocabulary-scan.js";
+} from "./vocabularyScan.js";
 import { readFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
@@ -156,7 +156,7 @@ const literalStripperImporters = (
         ([, names, spec]) =>
           /\bcodeOnlyLiterals\b/.test(names) &&
           resolve(ROOT, dirname(rel), spec) ===
-            resolve(ROOT, "test/js/guard/kit/vocabulary-scan.js"),
+            resolve(ROOT, "test/js/guard/kit/vocabularyScan.js"),
       ),
     )
     .map(([rel]) => rel)
@@ -183,7 +183,7 @@ const ownerViolations = (
   const out: string[] = [];
   for (const [rel, primitive] of Object.entries(expected)) {
     const src = sources[rel] ?? "";
-    const importLine = `import { ${primitive} } from "./kit/vocabulary-scan.js";`;
+    const importLine = `import { ${primitive} } from "./kit/vocabularyScan.js";`;
     if (!src.includes(importLine)) {
       out.push(`${rel}: no shared ${primitive} import`);
     }
@@ -230,16 +230,16 @@ describe("codeOnly ownership", () => {
         "import {",
         "  codeOnly,",
         "  codeOnlyLiterals,",
-        '} from "./kit/vocabulary-scan.js";',
+        '} from "./kit/vocabularyScan.js";',
       ].join("\n"),
       "test/js/guard/nested/deep.test.ts":
-        'import { codeOnlyLiterals } from "../kit/vocabulary-scan.js";',
+        'import { codeOnlyLiterals } from "../kit/vocabularyScan.js";',
       "test/js/guard/kit/local.test.ts":
-        'import { codeOnlyLiterals } from "./vocabulary-scan.js";',
+        'import { codeOnlyLiterals } from "./vocabularyScan.js";',
       "test/js/guard/comment-only.test.ts":
-        'import { codeOnly } from "./kit/vocabulary-scan.js";',
+        'import { codeOnly } from "./kit/vocabularyScan.js";',
       "test/js/guard/fixture.test.ts":
-        "const text = 'import { codeOnlyLiterals } from \"./kit/vocabulary-scan.js\";';",
+        "const text = 'import { codeOnlyLiterals } from \"./kit/vocabularyScan.js\";';",
     };
     expect(literalStripperImporters(sources)).toEqual([
       "test/js/guard/kit/local.test.ts",
@@ -259,7 +259,7 @@ describe("codeOnly ownership", () => {
       `${literal}: local codeOnly copy`,
     ]);
     const noImport = src[literal].replace(
-      'import { codeOnlyLiterals } from "./kit/vocabulary-scan.js";',
+      'import { codeOnlyLiterals } from "./kit/vocabularyScan.js";',
       "",
     );
     expect(ownerViolations({ ...src, [literal]: noImport }, expected)).toEqual([

@@ -3,7 +3,7 @@
 // defineControl builds the control translator once and hands the same base to
 // the scoped wrapper; a second createTranslator call would be a second locale
 // source. This guard pins the call sites by file and count.
-import { walkProductionTs } from "./kit/source-scan.js";
+import { walkProductionTs } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
