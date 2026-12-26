@@ -236,7 +236,9 @@ describe("BaseControl", () => {
   });
 
   it("claims owner identity when the event runtime cannot mount", () => {
-    const degraded = { on: vi.fn(), off: vi.fn() } as any;
+    const degraded = { on: vi.fn(), off: vi.fn() } as unknown as L.Map & {
+      foliplus: Record<string, unknown>;
+    };
     ensureOwnerApi(degraded);
     const unavailable = vi.fn(() => {
       throw new Error("events unavailable");
@@ -689,7 +691,7 @@ describe("BaseControl", () => {
     ctrl._map = map;
     ctrl.onAdd();
 
-    ctrl.effect(() => ({ value: 42 }) as any);
+    ctrl.effect(() => ({ value: 42 }) as unknown as never);
     expect(ctrl.cleanups).toHaveLength(0);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0][0]).toMatch(/effect\(\).*no \.cancel/);
@@ -895,7 +897,7 @@ describe("BaseControl", () => {
     expect(() => ctrl.onRemove()).toThrow("boom");
     expect(cleanup).toHaveBeenCalledTimes(1);
     expect(ctrl.cleanups).toHaveLength(0);
-    expect((ctrl as any).ac).toBeNull();
+    expect((ctrl as unknown as { ac: AbortController | null }).ac).toBeNull();
   });
 
   it("reports the step that threw and still unbinds the rest of the mount", () => {

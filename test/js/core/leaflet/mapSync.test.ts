@@ -55,7 +55,9 @@ describe("bindMapSync", () => {
 
   it("skips binding when events/fn missing", () => {
     const map = makeMap();
-    const opts = { map, hideEvents: ["zoom"] } as any;
+    const opts = { map, hideEvents: ["zoom"] } as unknown as Parameters<
+      typeof bindMapSync
+    >[0];
     const cleanup = bindMapSync(opts);
     expect(opts.onHide).toBeUndefined();
     expect(map.on).not.toHaveBeenCalled();

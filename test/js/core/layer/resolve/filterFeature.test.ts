@@ -65,7 +65,11 @@ const makeLeaf = (
         : kind === "circle"
           ? CircleMarker
           : Marker;
-  const leaf = new cls() as any;
+  const leaf = new cls() as unknown as L.Layer & {
+    feature?: { properties: Record<string, unknown> };
+    isLabel?: boolean;
+    getLatLng?: () => { lat: number; lng: number };
+  };
   if (kind === "circle" || kind === "marker") {
     leaf.getLatLng = () => ({ lat: 0, lng: 0 });
   }

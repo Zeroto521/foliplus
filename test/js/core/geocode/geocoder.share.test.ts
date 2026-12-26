@@ -1,3 +1,4 @@
+import type * as L from "leaflet";
 // test/js/core/geocode/geocoder.share.test.ts - one page-level runtime across maps.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -6,13 +7,14 @@ import {
   resolveProvider,
   reverseGeocode,
 } from "#core/geocode/index.js";
+import type { ProviderConfig } from "#foliplus/config-schema.js";
 
 // Minimal WGS84 maps: toWgs84 passes coordinates through unchanged.
 const mapOf = (id: string) =>
   ({
     options: { crs: { code: "EPSG:3857" } },
     getContainer: () => ({ id }),
-  }) as any;
+  }) as unknown as L.Map;
 
 const mapA = mapOf("a");
 const mapB = mapOf("b");
@@ -23,14 +25,14 @@ const jsonResponse = (data: unknown) =>
 beforeEach(() => {
   vi.restoreAllMocks();
   globalThis.fetch = vi.fn();
-  (window as any).foliplus = { localeTables: { en: {} } };
+  (window as Window & { foliplus?: unknown }).foliplus = { localeTables: { en: {} } };
 });
 
 describe("page-level geocode runtime", () => {
   it("serves a second map from the first map's cache", async () => {
     // One shared cache is the decided contract (option A): the second map on
     // the page must not pay for the same upstream request.
-    (globalThis.fetch as any).mockResolvedValue(
+    vi.mocked(globalThis.fetch).mockResolvedValue(
       jsonResponse({ display_name: "Shared,City" }),
     );
     const a = await reverseGeocode(mapA, 111.11, 31.11, "en");
@@ -41,7 +43,7 @@ describe("page-level geocode runtime", () => {
   });
 
   it("buckets by provider identity, so two providers do not share", async () => {
-    (globalThis.fetch as any).mockResolvedValue(
+    vi.mocked(globalThis.fetch).mockResolvedValue(
       jsonResponse([{ lat: "1", lon: "2", display_name: "X" }]),
     );
     await geocode(mapA, "Provider Bucket Address", "en", "photon");
@@ -53,13 +55,13 @@ describe("page-level geocode runtime", () => {
   });
 
   it("does not cache a failure", async () => {
-    (globalThis.fetch as any).mockRejectedValue(new Error("network"));
+    vi.mocked(globalThis.fetch).mockRejectedValue(new Error("network"));
     const fast = {
       id: "fast-fail",
       throttle_ms: 0,
       base_url: "https://fail.example",
       search: { url: "/search?q={q}" },
-    } as any;
+    } as unknown as ProviderConfig;
     const first = await geocode(mapA, "Failing Address", "en", fast);
     const second = await geocode(mapA, "Failing Address", "en", fast);
     expect(first).toBeNull();
@@ -70,7 +72,7 @@ describe("page-level geocode runtime", () => {
 
   it("warns once when a provider spec cannot resolve, and still falls back", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    (globalThis.fetch as any).mockResolvedValue(
+    vi.mocked(globalThis.fetch).mockResolvedValue(
       jsonResponse([{ lat: "1", lon: "2", display_name: "Fallback" }]),
     );
     const result = await geocode(mapA, "Fallback Address", "en", "no-such-provider");
@@ -96,7 +98,7 @@ describe("page-level geocode runtime", () => {
     // JSON.stringify throws on a cycle; the fallback path must not turn that
     // into a second failure.
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    (globalThis.fetch as any).mockResolvedValue(
+    vi.mocked(globalThis.fetch).mockResolvedValue(
       jsonResponse([{ lat: "1", lon: "2", display_name: "Fallback" }]),
     );
     const cyclic: Record<string, unknown> = {};

@@ -1,3 +1,4 @@
+import type * as L from "leaflet";
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS, EventBus } from "#core/event/index.js";
 import {
@@ -7,20 +8,16 @@ import {
   peekMode,
 } from "#core/lifecycle/index.js";
 
-// Shared mocks for the ModeManager constructor (bus + map).
-const makeBus = (): any => ({
-  on: vi.fn(),
-  off: vi.fn(),
-  emit: vi.fn(),
-  emitSettled: vi.fn(),
-  publish: vi.fn(),
-  clear: vi.fn(),
-  eventCount: 0,
-});
+// Shared mocks for the ModeManager constructor (bus + map): a real EventBus
+// with its publish spied (the surface the suites assert on), and a map fake
+// carrying only the eachLayer surface the lock walk touches.
+const makeBus = (): EventBus & { publish: ReturnType<typeof vi.fn> } => {
+  const bus = new EventBus() as EventBus & { publish: ReturnType<typeof vi.fn> };
+  bus.publish = vi.fn(bus.publish.bind(bus)) as typeof bus.publish;
+  return bus;
+};
 
-const makeMap = (): any => ({
-  eachLayer: vi.fn(),
-});
+const makeMap = (): L.Map => ({ eachLayer: vi.fn() }) as unknown as L.Map;
 
 /** Build a map whose eachLayer yields a single interactive leaf (SVG path). */
 const makeMapWithLeaf = (interactive = true) => {
@@ -82,7 +79,7 @@ describe("ModeManager", () => {
       throw new Error("mode boom");
     });
     bus.on(EVENTS.MODE_CHANGE, payload => seen.push(payload.mode));
-    const mm = new ModeManager(bus, map as never);
+    const mm = new ModeManager(bus, map as unknown as L.Map);
 
     expect(() => mm.setMode("MeasureControl", "distance")).not.toThrow();
 
@@ -118,7 +115,7 @@ describe("ModeManager", () => {
   describe("interaction lock", () => {
     it("locks layer interaction on first non-null mode and restores on last null", () => {
       const { map, leaf, el } = makeMapWithLeaf();
-      const mm = new ModeManager(makeBus(), map as any);
+      const mm = new ModeManager(makeBus(), map as unknown as L.Map);
 
       mm.setMode("MeasureControl", "distance");
       expect(leaf.options.interactive).toBe(false);
@@ -133,7 +130,7 @@ describe("ModeManager", () => {
 
     it("keeps the lock while any component is active (no double walk, no early restore)", () => {
       const { map, leaf } = makeMapWithLeaf();
-      const mm = new ModeManager(makeBus(), map as any);
+      const mm = new ModeManager(makeBus(), map as unknown as L.Map);
 
       mm.setMode("MeasureControl", "distance");
       const walksAfterFirst = map.eachLayer.mock.calls.length;
@@ -154,7 +151,7 @@ describe("ModeManager", () => {
 
     it("clear() releases the lock", () => {
       const { map, leaf } = makeMapWithLeaf();
-      const mm = new ModeManager(makeBus(), map as any);
+      const mm = new ModeManager(makeBus(), map as unknown as L.Map);
       mm.setMode("MeasureControl", "distance");
       expect(leaf.options.interactive).toBe(false);
       mm.clear();
@@ -163,7 +160,7 @@ describe("ModeManager", () => {
 
     it("does not re-walk when a mode value is unchanged", () => {
       const { map, leaf } = makeMapWithLeaf();
-      const mm = new ModeManager(makeBus(), map as any);
+      const mm = new ModeManager(makeBus(), map as unknown as L.Map);
       mm.setMode("MeasureControl", "distance");
       map.eachLayer.mockClear();
       mm.setMode("MeasureControl", "distance"); // idempotent no-op
@@ -199,12 +196,14 @@ describe("ModeManager", () => {
       };
       (measureLeaf as unknown as { _map: unknown })._map = map;
       (dataLeaf as unknown as { _map: unknown })._map = map;
-      const mm = new ModeManager(makeBus(), map as any);
+      const mm = new ModeManager(makeBus(), map as unknown as L.Map);
 
       mm.setMode(
         "MeasureControl",
         "edit",
-        (leaf: L.Layer) => (leaf as any).options.pane === "foliplus-measure-graph",
+        (leaf: L.Layer) =>
+          (leaf as { options: { pane?: string } }).options.pane ===
+          "foliplus-measure-graph",
       );
 
       expect(measureLeaf.options.interactive).toBe(true); // skipped → kept live
@@ -235,7 +234,7 @@ describe("ModeManager", () => {
         on: vi.fn(),
       };
       (measureLeaf as unknown as { _map: unknown })._map = map;
-      const mm = new ModeManager(makeBus(), map as any);
+      const mm = new ModeManager(makeBus(), map as unknown as L.Map);
 
       // Edit mode keeps measure layers live...
       mm.setMode("MeasureControl", "edit", () => true);
@@ -254,16 +253,18 @@ describe("ModeManager", () => {
 
 describe("ensureModes", () => {
   it("keeps the ModeManager off map.foliplus and is idempotent", () => {
-    const map = { on: vi.fn() } as any;
+    const map = { on: vi.fn() } as unknown as L.Map;
     const m1 = ensureModes(map);
     const m2 = ensureModes(map);
     expect(m2).toBe(m1);
-    expect(map.foliplus?.modes).toBeUndefined();
+    expect(
+      (map.foliplus as unknown as Record<string, unknown> | undefined)?.modes,
+    ).toBeUndefined();
     expect(peekMode(map, "ExportControl")).toBeNull();
   });
 
   it("peekMode and guardBlocked never create a manager", () => {
-    const map = { on: vi.fn() } as any;
+    const map = { on: vi.fn() } as unknown as L.Map;
     expect(peekMode(map, "ExportControl")).toBeNull();
     expect(guardBlocked(map, "SearchControl", "hint")).toBe(false);
     // No instance was created, so no per-map unload hook was installed.
@@ -271,22 +272,20 @@ describe("ensureModes", () => {
   });
 
   it("is per-map — separate maps get separate managers", () => {
-    const mapA = { on: vi.fn() } as any;
-    const mapB = { on: vi.fn() } as any;
+    const mapA = { on: vi.fn() } as unknown as L.Map;
+    const mapB = { on: vi.fn() } as unknown as L.Map;
     expect(ensureModes(mapA)).not.toBe(ensureModes(mapB));
   });
 
   it("releases modes and the interaction lock on map unload", () => {
     const { map, leaf } = makeMapWithLeaf();
-    const mm = ensureModes(map as any);
+    const mm = ensureModes(map as unknown as L.Map);
     mm.setMode("MeasureControl", "distance");
     expect(leaf.options.interactive).toBe(false);
 
     // Both the bus and the mode manager register unload teardown; the mode
     // manager's is registered last, so it owns the final cleanup.
-    const unloads = (map.on as any).mock.calls.filter(
-      ([event]: [string]) => event === "unload",
-    );
+    const unloads = vi.mocked(map.on).mock.calls.filter(call => call[0] === "unload");
     const unloadHandler = unloads[unloads.length - 1]?.[1];
     expect(unloadHandler).toBeDefined();
     unloadHandler();
@@ -300,16 +299,18 @@ describe("guardBlocked", () => {
   const makeGuardedMap = () => {
     const { map } = makeMapWithLeaf();
     const showHint = vi.fn();
-    ensureModes(map as any);
-    (map as any).foliplus!.hint.set = showHint;
+    ensureModes(map as unknown as L.Map);
+    (map as unknown as L.Map).foliplus!.hint.set = showHint;
     return { map, showHint };
   };
 
   it("shows a hint and returns true when blocked by an active mode", () => {
     const { map, showHint } = makeGuardedMap();
-    ensureModes(map as any).setMode("MeasureControl", "distance");
+    ensureModes(map as unknown as L.Map).setMode("MeasureControl", "distance");
 
-    expect(guardBlocked(map as any, "SearchControl", "blocked hint")).toBe(true);
+    expect(guardBlocked(map as unknown as L.Map, "SearchControl", "blocked hint")).toBe(
+      true,
+    );
     expect(showHint).toHaveBeenCalledWith("SearchControl", "", "blocked hint", {
       duration: expect.any(Number),
     });
@@ -318,16 +319,18 @@ describe("guardBlocked", () => {
   it("returns false when nothing blocks the component", () => {
     const { map, showHint } = makeGuardedMap();
 
-    expect(guardBlocked(map as any, "FullscreenControl", "hint")).toBe(false);
+    expect(guardBlocked(map as unknown as L.Map, "FullscreenControl", "hint")).toBe(
+      false,
+    );
     expect(showHint).not.toHaveBeenCalled();
   });
 
   it("uses the specific hint from candidates when a blocking component matches", () => {
     const { map, showHint } = makeGuardedMap();
-    ensureModes(map as any).setMode("ExportControl", "exporting");
+    ensureModes(map as unknown as L.Map).setMode("ExportControl", "exporting");
 
     expect(
-      guardBlocked(map as any, "MeasureControl", "generic blocked", [
+      guardBlocked(map as unknown as L.Map, "MeasureControl", "generic blocked", [
         { blockedBy: "ExportControl", text: "Export is active" },
         { blockedBy: "LayerControl", text: "Layer focus is active" },
       ]),
@@ -339,10 +342,10 @@ describe("guardBlocked", () => {
 
   it("falls back to the generic hint when no candidate matches the blocker", () => {
     const { map, showHint } = makeGuardedMap();
-    ensureModes(map as any).setMode("LayerControl", "focusing");
+    ensureModes(map as unknown as L.Map).setMode("LayerControl", "focusing");
 
     expect(
-      guardBlocked(map as any, "ExportControl", "generic blocked", [
+      guardBlocked(map as unknown as L.Map, "ExportControl", "generic blocked", [
         { blockedBy: "MeasureControl", text: "Measure is active" },
       ]),
     ).toBe(true);
@@ -353,9 +356,11 @@ describe("guardBlocked", () => {
 
   it("uses the generic hint when candidates is not provided", () => {
     const { map, showHint } = makeGuardedMap();
-    ensureModes(map as any).setMode("MeasureControl", "distance");
+    ensureModes(map as unknown as L.Map).setMode("MeasureControl", "distance");
 
-    expect(guardBlocked(map as any, "ExportControl", "generic blocked")).toBe(true);
+    expect(
+      guardBlocked(map as unknown as L.Map, "ExportControl", "generic blocked"),
+    ).toBe(true);
     expect(showHint).toHaveBeenCalledWith("ExportControl", "", "generic blocked", {
       duration: expect.any(Number),
     });

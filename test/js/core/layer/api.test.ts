@@ -1,3 +1,4 @@
+import type * as L from "leaflet";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,6 +15,7 @@ import {
   requireLayerAPI,
   unregisterLayerControl,
 } from "#core/layer/index.js";
+import type { LayerAPI } from "#core/layer/index.js";
 import typeSource from "#core/layer/query/type?raw";
 
 // v6: the public surface is the clean contract (no optional member, no top-level
@@ -29,7 +31,17 @@ describe("source pins", () => {
 });
 
 describe("ensureLayerAPI", () => {
-  let map: any;
+  let map: {
+    foliplus: { LayerAPI?: LayerAPI } | null;
+    getContainer: () => { clientWidth: number; clientHeight: number };
+    getPanes: () => { mapPane: HTMLDivElement };
+    getPane: () => HTMLDivElement;
+    createPane: (name: string) => HTMLDivElement;
+    hasLayer: () => boolean;
+    addLayer: ReturnType<typeof vi.fn>;
+    on: ReturnType<typeof vi.fn>;
+    off: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(() => {
     vi.stubGlobal("foliplus", {
@@ -54,9 +66,9 @@ describe("ensureLayerAPI", () => {
     HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
       setTransform: vi.fn(),
       clearRect: vi.fn(),
-    })) as any;
+    })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
     map = {
-      foliplus: null as any,
+      foliplus: null,
       getContainer: vi.fn(() => ({ clientWidth: 800, clientHeight: 600 })),
       getPanes: vi.fn(() => ({ mapPane: document.createElement("div") })),
       getPane: vi.fn(() => document.createElement("div")),
@@ -69,7 +81,7 @@ describe("ensureLayerAPI", () => {
       addLayer: vi.fn(),
       on: vi.fn(),
       off: vi.fn(),
-    };
+    } as unknown as typeof map;
   });
 
   it("creates lightweight LayerAPI when missing", () => {
@@ -91,14 +103,14 @@ describe("ensureLayerAPI", () => {
     expect(hasLayerControl(map)).toBe(false);
   });
   it("returns existing LayerAPI when already present", () => {
-    const existing = { layers: [{ id: "a" }] } as any;
+    const existing = { layers: [{ id: "a" }] } as unknown as LayerAPI;
     map.foliplus = { LayerAPI: existing };
     const api = ensureLayerAPI(map);
     expect(api).toBe(existing);
   });
 
   it("force=true replaces an existing LayerAPI with a fresh lightweight stub", () => {
-    const existing = { layers: [{ id: "a" }] } as any;
+    const existing = { layers: [{ id: "a" }] } as unknown as LayerAPI;
     map.foliplus = { LayerAPI: existing };
     const api = ensureLayerAPI(map, true);
     expect(api).not.toBe(existing);
@@ -108,12 +120,12 @@ describe("ensureLayerAPI", () => {
   });
 
   it("force=true repeated calls stay idempotent after the first replacement", () => {
-    const existing = { layers: [{ id: "a" }] } as any;
+    const existing = { layers: [{ id: "a" }] } as unknown as LayerAPI;
     map.foliplus = { LayerAPI: existing };
     const first = ensureLayerAPI(map, true);
     const second = ensureLayerAPI(map, true);
     expect(second).toBe(first);
-    expect(map.foliplus.LayerAPI).toBe(first);
+    expect(map.foliplus?.LayerAPI).toBe(first);
   });
 
   it("is idempotent — repeated calls return the same instance", () => {
@@ -157,7 +169,7 @@ describe("ensureLayerAPI", () => {
     const addLayer = vi.fn();
     const hasLayer = vi.fn(() => false);
     const fresh = {
-      foliplus: null as any,
+      foliplus: null,
       getContainer: vi.fn(() => ({ clientWidth: 800, clientHeight: 600 })),
       getPanes: vi.fn(() => ({ mapPane: document.createElement("div") })),
       getPane: vi.fn(() => document.createElement("div")),
@@ -169,7 +181,7 @@ describe("ensureLayerAPI", () => {
     };
     const api = ensureLayerAPI(fresh);
     const layers = api.createLayers({ id: "g", name: "Group", panes: [{ name: "g" }] });
-    const layer = { options: {} } as any;
+    const layer = { options: {} } as unknown as L.Layer;
     layers.addLayer(layer);
     // factory's registerLayer adds the mainLayer to the map
     expect(addLayer).toHaveBeenCalled();
@@ -183,7 +195,7 @@ describe("ensureLayerAPI", () => {
     const addLayer = vi.fn();
     const hasLayer = vi.fn().mockReturnValueOnce(false).mockReturnValue(true);
     const fresh = {
-      foliplus: null as any,
+      foliplus: null,
       getContainer: vi.fn(() => ({ clientWidth: 800, clientHeight: 600 })),
       getPanes: vi.fn(() => ({ mapPane: document.createElement("div") })),
       getPane: vi.fn(() => document.createElement("div")),
@@ -199,7 +211,7 @@ describe("ensureLayerAPI", () => {
       name: "Group2",
       panes: [{ name: "g2" }],
     });
-    const layer = { options: { pane: "g2" } } as any;
+    const layer = { options: { pane: "g2" } } as unknown as L.Layer;
     layers.addLayer(layer);
     expect(addLayer).not.toHaveBeenCalled();
   });
@@ -224,7 +236,7 @@ describe("ensureLayerAPI", () => {
       name: "Group",
       panes: [{ name: "g" }],
     });
-    const layer = { options: { pane: "g" } } as any;
+    const layer = { options: { pane: "g" } } as unknown as L.Layer;
     layers.addLayer(layer);
     expect(layers.registered()).toBe(true);
     layers.unregister();
@@ -369,13 +381,13 @@ describe("requireLayerAPI", () => {
       foliplus: {
         hint: { set: mockShowHint, clear: vi.fn(), registerIcon: vi.fn() },
       },
-    } as any;
+    } as unknown as LayerAPI;
     expect(() => requireLayerAPI("Test", T, map)).toThrow("no_layercontrol");
     expect(mockShowHint).toHaveBeenCalled();
   });
 
   it("throws when LayerAPI is missing even without the hint API", () => {
-    const map = { foliplus: {} } as any;
+    const map = { foliplus: {} } as unknown as LayerAPI;
     expect(() => requireLayerAPI("Test", T, map)).toThrow("no_layercontrol");
   });
 
@@ -384,26 +396,26 @@ describe("requireLayerAPI", () => {
       get layerIds() {
         return [];
       },
-    } as any;
+    } as unknown as LayerAPI;
     const map = {
       foliplus: { LayerAPI: api },
       getContainer: () => ({ id: "api-probe" }),
     };
-    registerLayerControl(map as any, api);
-    expect(requireLayerAPI("Test", T, map as any)).toBe(api);
+    registerLayerControl(map, api);
+    expect(requireLayerAPI("Test", T, map)).toBe(api);
   });
 
   it("throws for ensureLayerAPI's lightweight stub (no registered owner)", () => {
     // Without the owner table, a lightweight stub installed by another
     // foliplus subsystem (hint/mode/interaction) would silently pass
     // requireLayerAPI, letting Export run without a real LayerControl.
-    const api = { layers: [] } as any;
+    const api = { layers: [] } as unknown as LayerAPI;
     const map = {
       foliplus: {
         hint: { set: mockShowHint, clear: vi.fn(), registerIcon: vi.fn() },
         LayerAPI: api,
       },
-    } as any;
+    } as unknown as LayerAPI;
     expect(() => requireLayerAPI("Test", T, map)).toThrow("no_layercontrol");
     expect(mockShowHint).toHaveBeenCalled();
   });
@@ -414,7 +426,7 @@ describe("requireLayerAPI", () => {
       get layers() {
         return [];
       },
-    } as any;
+    } as unknown as LayerAPI;
     const map = {
       foliplus: {
         hint: { set: mockShowHint, clear: vi.fn(), registerIcon: vi.fn() },
@@ -422,10 +434,10 @@ describe("requireLayerAPI", () => {
       },
       // Registering also binds the filter persistence, keyed by container id.
       getContainer: () => ({ id: "api-probe" }),
-    } as any;
+    } as unknown as LayerAPI;
     expect(() => requireLayerAPI("Test", T, map)).toThrow("no_layercontrol");
     // ...and a plain data property cannot hide a registered one.
-    const owner = { layers: [] } as any;
+    const owner = { layers: [] } as unknown as LayerAPI;
     registerLayerControl(map, owner);
     expect(requireLayerAPI("Test", T, map)).toBe(owner);
   });
@@ -441,7 +453,7 @@ describe("LayerControl owner table", () => {
   it("registers one owner and answers it back", () => {
     const map = fakeMap();
     expect(hasLayerControl(map)).toBe(false);
-    expect(registerLayerControl(map, owner() as any)).toBe(true);
+    expect(registerLayerControl(map, owner() as unknown as LayerAPI)).toBe(true);
     expect(hasLayerControl(map)).toBe(true);
     expect(layerControlOf(map)).toBeDefined();
   });
@@ -449,26 +461,26 @@ describe("LayerControl owner table", () => {
   it("keeps the first owner when a second control registers", () => {
     const map = fakeMap();
     const first = owner();
-    expect(registerLayerControl(map, first as any)).toBe(true);
-    expect(registerLayerControl(map, owner() as any)).toBe(false);
+    expect(registerLayerControl(map, first as unknown as LayerAPI)).toBe(true);
+    expect(registerLayerControl(map, owner() as unknown as LayerAPI)).toBe(false);
     expect(layerControlOf(map)).toBe(first);
   });
 
   it("re-registering the same owner is a no-op success", () => {
     const map = fakeMap();
     const first = owner();
-    registerLayerControl(map, first as any);
-    expect(registerLayerControl(map, first as any)).toBe(true);
+    registerLayerControl(map, first as unknown as LayerAPI);
+    expect(registerLayerControl(map, first as unknown as LayerAPI)).toBe(true);
     expect(layerControlOf(map)).toBe(first);
   });
 
   it("unregisters only its own owner", () => {
     const map = fakeMap();
     const first = owner();
-    registerLayerControl(map, first as any);
-    unregisterLayerControl(map, owner() as any);
+    registerLayerControl(map, first as unknown as LayerAPI);
+    unregisterLayerControl(map, owner() as unknown as LayerAPI);
     expect(layerControlOf(map)).toBe(first);
-    unregisterLayerControl(map, first as any);
+    unregisterLayerControl(map, first as unknown as LayerAPI);
     expect(hasLayerControl(map)).toBe(false);
   });
 
@@ -476,9 +488,9 @@ describe("LayerControl owner table", () => {
     const map = fakeMap();
     const first = owner();
     const next = owner();
-    registerLayerControl(map, first as any);
-    unregisterLayerControl(map, first as any);
-    expect(registerLayerControl(map, next as any)).toBe(true);
+    registerLayerControl(map, first as unknown as LayerAPI);
+    unregisterLayerControl(map, first as unknown as LayerAPI);
+    expect(registerLayerControl(map, next as unknown as LayerAPI)).toBe(true);
     expect(layerControlOf(map)).toBe(next);
   });
 });
@@ -492,7 +504,7 @@ describe("filter persistence binding", () => {
     const map = {
       getContainer: () => ({ id: "filter-bind-probe" }),
     } as unknown as L.Map;
-    const owner = { layers: [] } as any;
+    const owner = { layers: [] } as unknown as LayerAPI;
     const face = layerFilterFaceOf(map);
     face.setDeclaration("L1", "p", ATOM);
     const write = (value: Atom) =>
@@ -515,7 +527,7 @@ describe("filter persistence binding", () => {
     const map = {
       getContainer: () => ({ id: "no-filter-adapter" }),
     } as unknown as L.Map;
-    const owner = { layers: [] } as any;
+    const owner = { layers: [] } as unknown as LayerAPI;
     registerLayerControl(map, owner);
     expect(hasLayerControl(map)).toBe(true);
 

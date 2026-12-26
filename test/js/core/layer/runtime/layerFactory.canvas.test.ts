@@ -38,13 +38,15 @@ describe("LayerFactory", () => {
     });
 
     it("throws when id is missing", () => {
-      expect(() => factory.createCanvas({} as any)).toThrow(
+      expect(() => factory.createCanvas({} as unknown as never)).toThrow(
         "createCanvas requires an id",
       );
     });
 
     it("throws when the browser cannot provide a 2d context", () => {
-      HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as any;
+      HTMLCanvasElement.prototype.getContext = vi.fn(
+        () => null,
+      ) as unknown as typeof HTMLCanvasElement.prototype.getContext;
       expect(() => factory.createCanvas({ id: "canvas_test" })).toThrow(
         "createCanvas requires a 2d context",
       );

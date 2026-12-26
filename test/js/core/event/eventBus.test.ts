@@ -941,7 +941,7 @@ describe("delivery revision", () => {
 });
 describe("ensureEvents", () => {
   it("attaches a read-only facade to map.foliplus.events and is idempotent", () => {
-    const map = {} as any;
+    const map = {} as unknown as L.Map;
     const e1 = ensureEvents(map);
     const f1 = map.foliplus.events;
     expect(f1).not.toBe(e1);
@@ -951,13 +951,13 @@ describe("ensureEvents", () => {
   });
 
   it("is per-map — separate maps get separate buses", () => {
-    const mapA = {} as any;
-    const mapB = {} as any;
+    const mapA = {} as unknown as L.Map;
+    const mapB = {} as unknown as L.Map;
     expect(ensureEvents(mapA)).not.toBe(ensureEvents(mapB));
   });
 
   it("keeps the original bus across repeat calls", () => {
-    const map = { on: vi.fn() } as any;
+    const map = { on: vi.fn() } as unknown as L.Map;
     const a = ensureEvents(map);
     const facade = map.foliplus.events;
     ensureEvents(map);
@@ -969,14 +969,14 @@ describe("ensureEvents", () => {
     const map = {
       foliplus: { hint: { set: "hint", clear: vi.fn(), registerIcon: vi.fn() } },
       on: vi.fn(),
-    } as any;
+    } as unknown as L.Map;
     ensureEvents(map);
     expect(map.foliplus.hint.set).toBe("hint");
     expect(map.foliplus.events).toBeDefined();
   });
 
   it("clears the bus when the map unloads", () => {
-    const map = { on: vi.fn() } as any;
+    const map = { on: vi.fn() } as unknown as L.Map;
     const bus = ensureEvents(map);
     const handler = vi.fn();
     bus.on("evt", handler);
@@ -989,7 +989,7 @@ describe("ensureEvents", () => {
   });
 
   it("mounts a read-only subscription facade separately from the internal bus", () => {
-    const map = { on: vi.fn() } as any;
+    const map = { on: vi.fn() } as unknown as L.Map;
     // The mounted namespace is the public subscription face: subscribe/remove
     // and diagnostics only. Producers reach the internal bus via ensureEvents.
     const bus = ensureEvents(map);

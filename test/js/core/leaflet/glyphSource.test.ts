@@ -78,11 +78,13 @@ describe("glyphSource", () => {
     // cache path runs with a real DOM.
     const readSpy = vi.spyOn(
       // biome-ignore lint/suspicious/noExplicitAny: window typing
-      window as any,
+      window,
       "getComputedStyle",
     );
     // biome-ignore lint/suspicious/noExplicitAny: jsdom content shape
-    readSpy.mockImplementation(() => ({ content: "\uf024" }) as any);
+    readSpy.mockImplementation(
+      () => ({ content: "\uf024" }) as unknown as CSSStyleDeclaration,
+    );
     const name = "unprobed-glyph";
     expect(glyphAvailable(name)).toBe(true); // cache miss → probe runs
     expect(glyphAvailable(name)).toBe(true); // cache hit → same answer
@@ -94,11 +96,13 @@ describe("glyphSource", () => {
     // A wrong or unloaded name paints "" — the honest "not available" answer.
     const readSpy = vi.spyOn(
       // biome-ignore lint/suspicious/noExplicitAny: window typing
-      window as any,
+      window,
       "getComputedStyle",
     );
     // biome-ignore lint/suspicious/noExplicitAny: jsdom content shape
-    readSpy.mockImplementation(() => ({ content: "" }) as any);
+    readSpy.mockImplementation(
+      () => ({ content: "" }) as unknown as CSSStyleDeclaration,
+    );
     expect(glyphAvailable("unloaded-glyph")).toBe(false);
     readSpy.mockRestore();
   });
@@ -166,11 +170,13 @@ it("glyphAvailable falls back to documentElement when body is null", () => {
   const appendSpy = vi.spyOn(host, "appendChild");
   const readSpy = vi.spyOn(
     // biome-ignore lint/suspicious/noExplicitAny: window typing
-    window as any,
+    window,
     "getComputedStyle",
   );
   // biome-ignore lint/suspicious/noExplicitAny: jsdom content shape
-  readSpy.mockImplementation(() => ({ content: "\uf2ed" }) as any);
+  readSpy.mockImplementation(
+    () => ({ content: "\uf2ed" }) as unknown as CSSStyleDeclaration,
+  );
   try {
     const name = "document-element-fallback-probe";
     expect(glyphAvailable(name)).toBe(true);

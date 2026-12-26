@@ -1,3 +1,4 @@
+import type * as L from "leaflet";
 import { describe, expect, it, vi } from "vitest";
 import {
   countChildLayersOf,
@@ -5,12 +6,25 @@ import {
   isGroupLayer,
   isGroupRow,
 } from "#core/layer/index.js";
+import type { LayerRecord } from "#core/layer/index.js";
 import traverseSource from "#core/layer/runtime/traverse?raw";
+
+/** The leaflet global these suites stub classes on, typed once. */
+const leafletOf = (w: Window): typeof L => (w as Window & { L: typeof L }).L;
 
 describe("core/layer traverse: isGroupLayer", () => {
   // A minimal group stub: group-like with a child registry + fixed list.
   const makeGroupStub = (children: unknown[] = []) => {
-    const c: any = {
+    const c: Record<string, unknown> & {
+      options: Record<string, unknown>;
+      clearLayers: ReturnType<typeof vi.fn>;
+      getBounds: ReturnType<typeof vi.fn>;
+      addLayer: ReturnType<typeof vi.fn>;
+      removeLayer: ReturnType<typeof vi.fn>;
+      getLayers: ReturnType<typeof vi.fn>;
+      _layers: Record<string, unknown>;
+      eachLayer: (fn: (child: unknown) => void) => void;
+    } = {
       options: {},
       clearLayers: vi.fn(),
       getBounds: vi.fn(),
@@ -18,6 +32,7 @@ describe("core/layer traverse: isGroupLayer", () => {
       removeLayer: vi.fn(),
       getLayers: vi.fn(() => children),
       _layers: {},
+      eachLayer: vi.fn(),
     };
     c.eachLayer = vi.fn((fn: (child: unknown) => void) => {
       for (const child of children) fn(child);
@@ -26,8 +41,13 @@ describe("core/layer traverse: isGroupLayer", () => {
   };
 
   it("isGroupLayer: group-like true, plain polygon false, GeoJSON shape false", () => {
-    const poly: any = { options: {} };
-    Object.setPrototypeOf(poly, new (window as any).L.Polygon());
+    const poly: Record<string, unknown> & { options: Record<string, unknown> } = {
+      options: {},
+    };
+    Object.setPrototypeOf(
+      poly,
+      new (leafletOf(window).Polygon as unknown as new () => object)(),
+    );
     const group = makeGroupStub([poly]);
     const geoShape = makeGroupStub([
       { feature: { type: "Feature" } },
@@ -53,10 +73,11 @@ describe("core/layer traverse: isGroupLayer", () => {
 
     class GeoJSONStub extends FeatureGroupStub {}
 
-    const prevFG = (window as any).L.FeatureGroup;
-    const prevGJ = (window as any).L.GeoJSON;
-    (window as any).L.FeatureGroup = FeatureGroupStub;
-    (window as any).L.GeoJSON = GeoJSONStub;
+    const prevFG = leafletOf(window).FeatureGroup;
+    const prevGJ = leafletOf(window).GeoJSON;
+    (leafletOf(window) as unknown as Record<string, unknown>).FeatureGroup =
+      FeatureGroupStub;
+    (leafletOf(window) as unknown as Record<string, unknown>).GeoJSON = GeoJSONStub;
     try {
       const fg = new FeatureGroupStub();
       // Direct children are feature leaves (each carries a .feature envelope).
@@ -73,8 +94,8 @@ describe("core/layer traverse: isGroupLayer", () => {
       });
       expect(isGroupLayer(fg as unknown as L.Layer)).toBe(true);
     } finally {
-      (window as any).L.FeatureGroup = prevFG;
-      (window as any).L.GeoJSON = prevGJ;
+      (leafletOf(window) as unknown as Record<string, unknown>).FeatureGroup = prevFG;
+      (leafletOf(window) as unknown as Record<string, unknown>).GeoJSON = prevGJ;
     }
   });
   it("isGroupLayer: excludes a real L.GeoJSON instance", () => {
@@ -86,14 +107,14 @@ describe("core/layer traverse: isGroupLayer", () => {
         for (const c of Object.values(this._layers)) fn(c);
       }
     }
-    const prev = (window as any).L.GeoJSON;
-    (window as any).L.GeoJSON = GeoJSONStub;
+    const prev = leafletOf(window).GeoJSON;
+    (leafletOf(window) as unknown as Record<string, unknown>).GeoJSON = GeoJSONStub;
     try {
       const geo = new GeoJSONStub();
       geo._layers["1"] = { feature: { type: "Feature" } };
       expect(isGroupLayer(geo as unknown as L.Layer)).toBe(false);
     } finally {
-      (window as any).L.GeoJSON = prev;
+      (leafletOf(window) as unknown as Record<string, unknown>).GeoJSON = prev;
     }
   });
   it("isGroupLayer: a GeoJSON is not a group even when it is also a FeatureGroup", () => {
@@ -106,31 +127,43 @@ describe("core/layer traverse: isGroupLayer", () => {
         for (const c of Object.values(this._layers)) fn(c);
       }
     }
-    const prevFG = (window as any).L.FeatureGroup;
-    const prevGJ = (window as any).L.GeoJSON;
-    (window as any).L.FeatureGroup = GeoJSONStub;
-    (window as any).L.GeoJSON = GeoJSONStub;
+    const prevFG = leafletOf(window).FeatureGroup;
+    const prevGJ = leafletOf(window).GeoJSON;
+    (leafletOf(window) as unknown as Record<string, unknown>).FeatureGroup =
+      GeoJSONStub;
+    (leafletOf(window) as unknown as Record<string, unknown>).GeoJSON = GeoJSONStub;
     try {
       const geo = new GeoJSONStub();
       Object.assign(geo, {
         options: {},
         addLayer: vi.fn(),
         removeLayer: vi.fn(),
-        getLayers: vi.fn(() => Object.values((geo as any)._layers)),
+        getLayers: vi.fn(() =>
+          Object.values((geo as { _layers: Record<string, unknown> })._layers),
+        ),
         clearLayers: vi.fn(),
         getBounds: vi.fn(),
       });
       geo._layers["1"] = { feature: { type: "Feature" } };
       expect(isGroupLayer(geo as unknown as L.Layer)).toBe(false);
     } finally {
-      (window as any).L.FeatureGroup = prevFG;
-      (window as any).L.GeoJSON = prevGJ;
+      (leafletOf(window) as unknown as Record<string, unknown>).FeatureGroup = prevFG;
+      (leafletOf(window) as unknown as Record<string, unknown>).GeoJSON = prevGJ;
     }
   });
 });
 describe("core/layer traverse: isGroupRow", () => {
   const makeGroup = () => {
-    const c: any = {
+    const c: Record<string, unknown> & {
+      options: Record<string, unknown>;
+      clearLayers: ReturnType<typeof vi.fn>;
+      getBounds: ReturnType<typeof vi.fn>;
+      addLayer: ReturnType<typeof vi.fn>;
+      removeLayer: ReturnType<typeof vi.fn>;
+      getLayers: ReturnType<typeof vi.fn>;
+      _layers: Record<string, unknown>;
+      eachLayer: (fn: (child: unknown) => void) => void;
+    } = {
       options: {},
       clearLayers: vi.fn(),
       getBounds: vi.fn(),
@@ -138,12 +171,13 @@ describe("core/layer traverse: isGroupRow", () => {
       removeLayer: vi.fn(),
       getLayers: vi.fn(() => []),
       _layers: {},
+      eachLayer: vi.fn(),
     };
     c.eachLayer = vi.fn();
     return c;
   };
-  const info = (extra: Record<string, unknown> = {}) =>
-    ({ id: "L1", name: "L1", role: "overlay", ...extra }) as any;
+  const info = (extra: Record<string, unknown> = {}): LayerRecord =>
+    ({ id: "L1", name: "L1", role: "overlay", ...extra }) as unknown as LayerRecord;
 
   it("is a group row only when the entry declares no featureCountProvider", () => {
     const group = makeGroup();

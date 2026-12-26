@@ -97,10 +97,10 @@ describe("glyphSource", () => {
   });
   it("reports availability by the loaded stylesheet paint", () => {
     // Default stub paints ::before; a real FA class gives a codepoint.
-    (window as any).__glyphProbePainted = true;
+    (window as Window & { __glyphProbePainted?: boolean }).__glyphProbePainted = true;
     expect(glyphAvailable("star")).toBe(true);
     // Flip to "none" for a fresh name: the stylesheet does not paint it.
-    (window as any).__glyphProbePainted = false;
+    (window as Window & { __glyphProbePainted?: boolean }).__glyphProbePainted = false;
     expect(glyphAvailable("nonexistent")).toBe(false);
   });
   it("reports unavailable when there is no document (Leaflet-free DOM)", () => {
@@ -116,7 +116,7 @@ describe("glyphSource", () => {
   });
   it("caches a probe result so a second read never re-queries", () => {
     const spy = vi.mocked(window.getComputedStyle);
-    (window as any).__glyphProbePainted = true;
+    (window as Window & { __glyphProbePainted?: boolean }).__glyphProbePainted = true;
     glyphAvailable("cached-star");
     const callsAfterFirst = spy.mock.calls.length;
     glyphAvailable("cached-star");

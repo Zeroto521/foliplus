@@ -45,7 +45,7 @@ describe("chassis span face geometry", () => {
         glyph: "circle",
         markerColor: "#f69730",
         markerColorOpacity: 50,
-      }) as any;
+      }) as unknown as L.DivIcon;
       const span = derived
         .createIcon()
         .querySelector(".foliplus-marker-chassis") as HTMLElement;
@@ -68,7 +68,7 @@ describe("chassis span face geometry", () => {
         author: makeAuthorIcon({ bg: "none" }),
         glyph: "circle",
         markerColor: "#ff9900",
-      }) as any;
+      }) as unknown as L.DivIcon;
       const span = derived
         .createIcon()
         .querySelector(".foliplus-marker-chassis") as HTMLElement;
@@ -170,7 +170,7 @@ describe("chassis sprite cache", () => {
         glyph: "circle",
         markerColor: color,
         markerColorOpacity: 50,
-      }) as any
+      }) as unknown as L.DivIcon
     )
       .createIcon()
       .querySelector(".foliplus-marker-chassis");

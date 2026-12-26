@@ -477,7 +477,13 @@ describe("InteractionManager", () => {
       { key: "b", handler: vi.fn() },
       { key: "c", handler: vi.fn() },
     ]);
-    const orders = (im["shortcuts"] as any[]).map(s => s.order);
+    const orders = (
+      im["shortcuts"] as unknown as Array<{
+        order: number;
+        elementType?: string;
+        elementHandler?: unknown;
+      }>
+    ).map(s => s.order);
     expect(orders).toEqual([0, 1, 2]);
   });
 
@@ -489,7 +495,11 @@ describe("InteractionManager", () => {
       { key: "Enter", element: el, handler: vi.fn() },
       { key: "x", element: el, event: "mousedown", handler: vi.fn() },
     ]);
-    const [keyed, typed] = im["shortcuts"] as any[];
+    const [keyed, typed] = im["shortcuts"] as unknown as Array<{
+      order: number;
+      elementType?: string;
+      elementHandler?: unknown;
+    }>;
     expect(keyed.elementType).toBe("keydown");
     expect(typed.elementType).toBe("mousedown");
   });
@@ -513,7 +523,11 @@ describe("InteractionManager", () => {
     const { ensureInteraction } = await import("#core/interaction/index.js");
     const im = ensureInteraction(makeMap());
     im.register("Doc", [{ key: "Escape", handler: vi.fn() }]);
-    const entry = im["shortcuts"][0] as any;
+    const entry = im["shortcuts"][0] as unknown as {
+      elementHandler?: unknown;
+      elementType?: string;
+      order: number;
+    };
     expect(entry.elementHandler).toBeUndefined();
     expect(entry.elementType).toBeUndefined();
     expect(entry.order).toBe(0);

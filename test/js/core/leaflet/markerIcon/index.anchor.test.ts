@@ -32,7 +32,11 @@ const spriteAuthor = () => {
 /** The final anchor: the sprite path installs the scaled options inside
  *  createIcon, so read them after the call (the divIcon path sets them up front). */
 const anchorOf = (author: unknown, iconSize: number): [number, number] => {
-  const icon = buildMarkerIcon({ author, glyph: "star", iconSize }) as any;
+  const icon = buildMarkerIcon({
+    author,
+    glyph: "star",
+    iconSize,
+  }) as unknown as L.DivIcon;
   icon.createIcon?.();
   return icon.options.iconAnchor;
 };

@@ -1,14 +1,15 @@
+import type * as L from "leaflet";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type GeocodeProvider, withMapCRS } from "#core/geocode/index.js";
 
 const domesticMap = {
   options: { crs: { code: "EPSG:3857" } },
   _layers: { 1: { _url: "https://webrd01.autonavi.com/tile" } },
-} as any;
+} as unknown as L.Map;
 const foreignMap = {
   options: { crs: { code: "EPSG:3857" } },
   _layers: { 1: { _url: "https://tile.openstreetmap.org" } },
-} as any;
+} as unknown as L.Map;
 
 const makeProvider = (): GeocodeProvider => ({
   kind: "test",

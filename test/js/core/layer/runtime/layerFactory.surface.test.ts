@@ -141,7 +141,9 @@ describe("LayerFactory", () => {
     it("throws when the browser cannot provide a 2d context", () => {
       // Same guard the canvas branch carries: fail loudly at construction
       // rather than return a surface whose fill silently never happens.
-      HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as any;
+      HTMLCanvasElement.prototype.getContext = vi.fn(
+        () => null,
+      ) as unknown as typeof HTMLCanvasElement.prototype.getContext;
       expect(() =>
         factory.createSurface({
           id: "solid",
@@ -381,7 +383,7 @@ describe("LayerFactory", () => {
         setTransform: vi.fn(),
         clearRect: vi.fn(),
         fillRect,
-      })) as any;
+      })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 
       const h = make("solid");
       const paintedAtConstruction = fillRect.mock.calls.length;

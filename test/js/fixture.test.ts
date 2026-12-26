@@ -81,8 +81,8 @@ describe("makeLayerUIMock — LayerUI field completeness", () => {
     // Arrays
     expect(ui.focusController.focusedPaneRestores).toEqual([]);
     // m getter alias for manager
-    (ui as any).manager = { foo: 1 };
-    expect((ui as any).m.foo).toBe(1);
+    (ui as unknown as { manager: { foo: number } }).manager = { foo: 1 };
+    expect((ui as unknown as { m: { foo: number } }).m.foo).toBe(1);
   });
 });
 

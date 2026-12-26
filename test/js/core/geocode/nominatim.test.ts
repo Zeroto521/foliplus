@@ -42,8 +42,8 @@ describe("nominatim provider URLs", () => {
 describe("formatAddress", () => {
   it("returns empty string for empty input", () => {
     expect(formatAddress("")).toBe("");
-    expect(formatAddress(null as any)).toBe("");
-    expect(formatAddress(undefined as any)).toBe("");
+    expect(formatAddress(null as unknown as never)).toBe("");
+    expect(formatAddress(undefined as unknown as never)).toBe("");
   });
 
   it("filters postal codes and numeric tokens", () => {
