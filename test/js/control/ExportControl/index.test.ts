@@ -205,6 +205,50 @@ describe("ExportControl entry -- destroying mid-export", () => {
     expect(ctrl.manager).toBeNull();
   });
 
+  it("releases an on-screen preview through the real destroy() entry", () => {
+    // The session-level cases drive manager.dismissPreview() directly, so
+    // nothing pinned the index.ts teardown calling it: deleting that one line
+    // left every test green while destroy() stranded the preview <img> and
+    // its object URL (the auto-dismiss timer is disposed, so nothing could
+    // ever fire). Drive the real control entry instead: show a preview on
+    // the lazily created manager, spy on the real URL APIs, then destroy().
+    const created: string[] = [];
+    const revoked: string[] = [];
+    let seq = 0;
+    vi.spyOn(URL, "createObjectURL").mockImplementation(() => {
+      const url = `blob:preview-${seq++}`;
+      created.push(url);
+      return url;
+    });
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation((url: string) => {
+      revoked.push(url);
+    });
+    const manager = ctrl.mgr as {
+      showPreview: (blob: Blob) => void;
+      previewRelease: { url: string } | null;
+      timers: { names: () => string[] };
+    };
+    manager.showPreview(new Blob(["png"], { type: "image/png" }));
+
+    expect(created).toEqual(["blob:preview-0"]);
+    expect(manager.previewRelease?.url).toBe("blob:preview-0");
+    expect(document.querySelectorAll("img.foliplus-export-preview")).toHaveLength(1);
+
+    vi.spyOn(ctrl.log, "warn").mockImplementation(() => {});
+    expect(() => ctrl.destroy()).not.toThrow();
+
+    expect(revoked, "the in-flight preview URL must be revoked exactly once").toEqual([
+      "blob:preview-0",
+    ]);
+    expect(
+      document.querySelectorAll("img.foliplus-export-preview"),
+      "no preview <img> may outlive the control",
+    ).toHaveLength(0);
+    expect(manager.previewRelease).toBeNull();
+    expect(manager.timers.names()).toEqual([]);
+    expect(ctrl.manager).toBeNull();
+  });
+
   it("is a no-op when nothing is in flight", () => {
     vi.spyOn(ctrl.log, "warn").mockImplementation(() => {});
     expect(() => ctrl.destroy()).not.toThrow();
