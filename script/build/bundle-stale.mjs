@@ -21,8 +21,8 @@
  */
 import { computeSourceHash } from "./source-hash.mjs";
 import { resolveVersion } from "./version.mjs";
-import { existsSync, readFileSync } from "fs";
-import { resolve } from "path";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 /** Read `<root>/foliplus/dist/manifest.json`, or null when absent/unreadable.
  *  A missing manifest is not itself stale — a baseline capture from a bare

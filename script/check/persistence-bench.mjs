@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 // script/check/persistence-bench — runs the persistence kernel benchmarks (the
 // legacy whole-domain comparison and the path-write workload) in several
 // independent processes and reports per-cadence distributions instead of one

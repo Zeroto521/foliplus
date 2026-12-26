@@ -27,8 +27,8 @@ import { repoRoot } from "./build-path.mjs";
 import { buildCodecovPayload, payloadToJson } from "./codecov-bundle-report.mjs";
 import { FAIL, OK, WARN } from "./glyph.mjs";
 import { InputError, isPlainObject, readJson } from "./read-input.mjs";
-import { readFileSync, writeFileSync } from "fs";
-import { resolve } from "path";
+import { readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 const ROOT = repoRoot(import.meta.url);
 

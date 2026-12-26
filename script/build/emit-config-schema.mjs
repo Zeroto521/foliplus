@@ -35,8 +35,8 @@ import { PrettierOptions } from "./prettier-config.mjs";
 import { isPlainObject, readJson, readStdinJson, readTextOr } from "./read-input.mjs";
 import { extractSchemaFingerprint } from "./schema-fingerprint.mjs";
 import { createHash } from "crypto";
-import { writeFileSync } from "fs";
-import { resolve } from "path";
+import { writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { format } from "prettier";
 
 const SPEC = {

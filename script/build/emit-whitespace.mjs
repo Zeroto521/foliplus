@@ -18,8 +18,8 @@
 import { help, isEntry, parseArgs } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { readTextOr } from "./read-input.mjs";
-import { readFileSync, writeFileSync } from "fs";
-import { resolve } from "path";
+import { readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 const SOURCE = "foliplus/_whitespace.json";
 const TARGET = "foliplus/js/platform/whitespaceTable.ts";

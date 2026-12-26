@@ -45,8 +45,8 @@
  * esbuild just to read a hash.
  */
 import { createHash } from "crypto";
-import { existsSync, readFileSync, readdirSync, statSync } from "fs";
-import { dirname, join, relative, resolve, sep } from "path";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, relative, resolve, sep } from "node:path";
 
 /** The one build entry. `npm run build` runs exactly this file. */
 const BUILD_ENTRY = "script/build/build.mjs";

@@ -19,7 +19,7 @@
  *     need different sentences — `cannot read <file>` vs `<file> is not valid
  *     JSON` — and both must stay one line instead of a stack.
  */
-import { readFileSync } from "fs";
+import { readFileSync } from "node:fs";
 
 /**
  * Read a UTF-8 text file, or null when it cannot be read.

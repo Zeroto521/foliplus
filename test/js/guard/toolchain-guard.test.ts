@@ -53,6 +53,63 @@ const at = (n: number): string[] => {
   return lists[n];
 };
 
+/** Entry scripts a caller launches directly (Makefile / package.json scripts /
+ *  pre-commit hooks) carry a shebang; pure library modules imported by other
+ *  scripts do not. The sets are derived from the callers, never a hand list:
+ *  a directly-launched file missing its shebang, or a library module that is
+ *  never imported anywhere, fails here instead of drifting silently. */
+const entryScripts = (): Set<string> => {
+  const callers = [
+    readFileSync(resolve(ROOT, "Makefile"), "utf8"),
+    readFileSync(resolve(ROOT, "package.json"), "utf8"),
+    readFileSync(resolve(ROOT, ".pre-commit-config.yaml"), "utf8"),
+  ].join("\n");
+  const found = new Set<string>();
+  for (const m of callers.matchAll(/script\/[\w./-]+\.(?:mjs|py)/g)) {
+    found.add(m[0]);
+  }
+  return found;
+};
+
+const importedStems = (): Set<string> => {
+  const stems = new Set<string>();
+  for (const rel of scriptModules()) {
+    const src = readFileSync(resolve(ROOT, rel), "utf8");
+    for (const m of src.matchAll(/from\s+"(?:\.\.\/|\.\/)([^"]+)"/g)) {
+      stems.add(m[1].split("/").pop() ?? m[1]);
+    }
+    for (const m of src.matchAll(/from\s+"#script\/([^"]+)"/g)) {
+      stems.add(m[1].split("/").pop() ?? m[1]);
+    }
+  }
+  return stems;
+};
+
+describe("script entry shebangs", () => {
+  it("every directly-launched script carries a shebang", () => {
+    const entries = entryScripts();
+    expect(entries.size, "the entry scan must not be empty").toBeGreaterThan(0);
+    const missing: string[] = [];
+    for (const rel of entries) {
+      const first = readFileSync(resolve(ROOT, rel), "utf8").split("\n")[0] ?? "";
+      if (!first.startsWith("#!/usr/bin/env ")) missing.push(rel);
+    }
+    expect(missing).toEqual([]);
+  });
+
+  it("a module with no shebang is imported by another script", () => {
+    const stems = importedStems();
+    expect(stems.size, "the import scan must not be empty").toBeGreaterThan(0);
+    const orphans: string[] = [];
+    for (const rel of scriptModules()) {
+      const first = readFileSync(resolve(ROOT, rel), "utf8").split("\n")[0] ?? "";
+      const stem = rel.split("/").pop() ?? rel;
+      if (!first.startsWith("#!") && !stems.has(stem)) orphans.push(rel);
+    }
+    expect(orphans).toEqual([]);
+  });
+});
+
 describe("script module surface", () => {
   it("uses one aggregate block, never an inline export", () => {
     for (const rel of scriptModules()) {
