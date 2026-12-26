@@ -1,5 +1,5 @@
 // test/js/guard/aggregate-funnel-writes — every visibility-input write channel stays in a funnel that bumps panelVersion; folds never bump.
-import { walkFiles } from "./kit/source-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";

@@ -1,5 +1,5 @@
 import { sourceFile } from "./kit/ast.js";
-import { walkFiles } from "./kit/source-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
 // test/js/guard/state-class-vocabulary — state class tokens are single-sourced.
 //
 // The generic class-owner guard only sees foliplus-* tokens. This guard uses

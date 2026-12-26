@@ -4,8 +4,8 @@
 // (forEach(fn => fn()), for..of fn()) stop at the first throw, so one dead
 // listener leaves the rest bound. platform/finalize owns the isolated shape;
 // this guard keeps a second one from reappearing.
-import { walkFiles } from "./kit/source-scan.js";
-import { codeOnly } from "./kit/vocabulary-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
+import { codeOnly } from "./kit/vocabularyScan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";

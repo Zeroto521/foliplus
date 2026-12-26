@@ -9,7 +9,7 @@
 // A row is either enforced by named rules or explicitly planned for a later batch
 // with a reason. A planned row is not a waiver: the batch is a fixed list, so an
 // unowned row cannot hide behind free text.
-import { stripComments } from "./source-scan.js";
+import { stripComments } from "./sourceScan.js";
 
 type BoundaryOwner = "core" | "control" | "split";
 

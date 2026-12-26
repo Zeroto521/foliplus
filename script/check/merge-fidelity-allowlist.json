@@ -478,5 +478,10 @@
     "file": "test/js/guard/listener-guard.test.ts",
     "reason": "This PR's file-header pass adds one canonical line atop each headered module, shifting every pinned raw-listener line below it by +1 (here the ExportControl/session entry 377/383 from main's #2597 pin to the measured 378/384, plus the other shifted listener pins). The pins are recomputed from the merged tree and the guard passes; no main listener rule or exemption is reverted.",
     "mainBlob": "e6f888efb000c40be86d58c3d958964930b63846"
+  },
+{
+    "file": "test/js/guard/file-header.test.ts",
+    "reason": "This PR kit rename (source-scan.ts -> sourceScan.ts) changes only the walkFiles import path in this merged guard; no canonical-header line from main is reverted (canonical count 441 on both sides) and the guard passes on the merged tree.",
+    "mainBlob": "3cf4d84f87649c75d4aa707a64aa897a1df7ba06"
   }
 ]

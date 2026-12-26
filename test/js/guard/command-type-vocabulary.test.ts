@@ -7,7 +7,7 @@
 // Test fixtures are intentionally out of scope: they construct invalid stub
 // commands to pin the rejection contract.
 import { sourceFile } from "./kit/ast.js";
-import { staleLineAllowlist } from "./kit/vocabulary-scan.js";
+import { staleLineAllowlist } from "./kit/vocabularyScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { globSync } from "tinyglobby";

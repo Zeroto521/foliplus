@@ -20,7 +20,7 @@
 //   type - domain/count.ts getLayerType (lazy cache) and invalidateType (snapshot refresh)
 import { APPLY_DOMAINS } from "./kit/applyDomainRegistry.js";
 import { enclosing, sourceFile } from "./kit/ast.js";
-import { walkFiles } from "./kit/source-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
 import {
   mkdirSync,
   mkdtempSync,

@@ -46,7 +46,7 @@
 //     definition accepts const/let/var/function.
 import { repoPath } from "#test/path.js";
 import { sourceFile } from "./kit/ast.js";
-import { walkFiles } from "./kit/source-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { relative, sep } from "node:path";
 import ts from "typescript";

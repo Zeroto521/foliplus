@@ -5,7 +5,7 @@
 // so the O(n) order.indexOf path is dormant. A new caller must be a reviewed decision
 // instead of a quiet hot-path regression; this guard pins the exact set (empty) with a
 // reason slot and fails when its subject disappears.
-import { stripComments, walkProductionTs } from "./kit/source-scan.js";
+import { stripComments, walkProductionTs } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";

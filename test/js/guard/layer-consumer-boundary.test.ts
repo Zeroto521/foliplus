@@ -3,7 +3,7 @@ import {
   admissionProblems as admissionTableProblems,
 } from "./kit/admission.js";
 import { LAYER_CONSUMERS } from "./kit/layerConsumers.js";
-import { walkFiles } from "./kit/source-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
 // Static boundary for first-party layer consumers (Search/Heatmap/Measure):
 // public LayerAPI + event symbols only, never panel DOM, core internals or a
 // second registry/DOM read of layer state.

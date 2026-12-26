@@ -64,9 +64,9 @@ const DECLARATION_ONLY = [
 const NON_MIRRORED_TEST: Record<string, string> = {
   bundle: "build-output smoke test (reads foliplus/dist + manifest), not a module test",
   fixture: "tests the shared test fixture helper test/js/fixture.ts",
-  "listener-tracking":
+  "guard/listener-tracking":
     "production-tree listener registration guard (banned forms + allow-list), no single module",
-  "toolchain-guard":
+  "guard/toolchain-guard":
     "build/tooling configuration guard (eslint scoping, script coverage), no single module",
   tsconfig: "test TypeScript config guard, no single module",
   "control/LayerControl/controller.applyReentrancy":
@@ -83,8 +83,8 @@ const NON_MIRRORED_TEST: Record<string, string> = {
     "filter-host teardown integration across Heatmap manager/scan modules, no single module file",
   "control/LayerControl/ui/listPanel/viewSequence":
     "aggregate invariant of the resolved View → panel DOM row sequence (viewSequence.fixture.ts helper), no single production module",
-  "control/LayerControl/label/labelReplay-perf":
-    "wall-clock gate for the label replay (control/LayerControl/label/index.ts renderLabels); the -perf suffix marks it a timing gate, not a mirror of a labelReplay-perf module",
+  "control/LayerControl/label/labelReplayPerf":
+    "wall-clock gate for the label replay (control/LayerControl/label/index.ts renderLabels); the -perf suffix marks it a timing gate, not a mirror of a labelReplayPerf module",
   "control/ExportControl/config.type":
     "compile-time CONFIG narrowing contract, not a mirror of a config.type module",
   "control/FullscreenControl/config.type":

@@ -1,4 +1,4 @@
-import { makeConfig } from "../../config-fixture.js";
+import { makeConfig } from "../../configFixture.js";
 import { type LayerSeed, createController } from "../seed.fixture.js";
 import { afterEach, beforeEach, vi } from "vitest";
 import { CORE_OWNER_AUTHORITY } from "#core/controlIdentity.js";

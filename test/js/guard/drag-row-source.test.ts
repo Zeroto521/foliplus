@@ -8,7 +8,7 @@
 // element the event landed in. This guard fails on any attribute/identity read
 // or row-order scan in drag.ts, and on a drag.ts that stopped consuming the
 // frame at all (so the guard cannot pass vacuously).
-import { stripComments } from "./kit/source-scan.js";
+import { stripComments } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";

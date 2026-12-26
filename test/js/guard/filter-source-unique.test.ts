@@ -7,8 +7,8 @@
 // rejects any new raw source literal; third-party naming is documented in
 // layer-api.md (reverse-domain/package prefix) and enforced at registration by
 // the one-host-per-source rule.
-import { walkProductionTs } from "./kit/source-scan.js";
-import { codeOnly } from "./kit/vocabulary-scan.js";
+import { walkProductionTs } from "./kit/sourceScan.js";
+import { codeOnly } from "./kit/vocabularyScan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
