@@ -19,7 +19,6 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from branca.colormap import LinearColormap, StepColormap
 from branca.element import Element, Figure
 
 if TYPE_CHECKING:
@@ -75,24 +74,3 @@ def figure_controls(figure: Figure) -> tuple[BaseControl, ...]:
             controls.append(child)
         stack.extend(children_of(child))
     return tuple(controls)
-
-
-def ancestor_colormaps(node: object) -> list[Any]:
-    """The branca scales mounted on ``node``'s ancestor chain.
-
-    Moved verbatim from ``map_colormaps``: the walk starts at the node
-    and follows the parent chain upwards (cycle-guarded), so a control
-    attached to a group still reaches the map's scales.
-    """
-    colormaps: list[Any] = []
-    visited: set[int] = set()
-    current: object = node
-    while current is not None and id(current) not in visited:
-        visited.add(id(current))
-        colormaps.extend(
-            child
-            for child in children_of(current)
-            if isinstance(child, (LinearColormap, StepColormap))
-        )
-        current = parent_of(current)
-    return colormaps

@@ -14,7 +14,7 @@ from typing import Any, cast
 
 from branca.colormap import LinearColormap, StepColormap
 
-from foliplus._folium_tree import ancestor_colormaps
+from foliplus._folium_tree import children_of, parent_of
 
 from .scale import FILL_AUTHOR_STOPS, numeric_value, same_color
 
@@ -23,17 +23,30 @@ def map_colormaps(node: Any) -> list[Any]:
     """The branca scales geopandas mounted on the map, from the control's chain.
 
     The walk starts at the control and follows the parent chain upwards
-    (via ``foliplus._folium_tree.ancestor_colormaps``, the single
-    folium/branca private-surface read point), so a control attached to
-    a FeatureGroup (not directly to the map) still reaches the map's
-    scales instead of silently losing the declaration.
+    (through ``foliplus._folium_tree``'s generic ``children_of`` /
+    ``parent_of`` readers), so a control attached to a FeatureGroup (not
+    directly to the map) still reaches the map's scales instead of silently
+    losing the declaration. The filter itself is the domain rule this module
+    owns: only a mounted ``LinearColormap`` / ``StepColormap`` counts, while
+    ordinary children on the same chain are ignored.
 
     ``gdf.explore(column=..., cmap=...)`` adds a colormap child per explored
     layer — a ``LinearColormap`` for a continuous column, a ``StepColormap``
     for a classified one. ``legend=False`` adds none, and a categorical column
     adds none either; both fall back to the color set alone.
     """
-    return ancestor_colormaps(node)
+    colormaps: list[Any] = []
+    visited: set[int] = set()
+    current: object = node
+    while current is not None and id(current) not in visited:
+        visited.add(id(current))
+        colormaps.extend(
+            child
+            for child in children_of(current)
+            if isinstance(child, (LinearColormap, StepColormap))
+        )
+        current = parent_of(current)
+    return colormaps
 
 
 def colormap_sample(colormap: Any, value: object) -> str | None:
