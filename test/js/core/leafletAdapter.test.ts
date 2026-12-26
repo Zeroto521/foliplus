@@ -370,10 +370,8 @@ describe("iconImageFactory / applyIconStyles", () => {
     });
     adapter.applyIconStyles(icon, img, "icon");
     expect(seen).toEqual([[icon, img, "icon"]]);
-    expect(() => adapter.applyIconStyles(leafStub({}), img, "icon")).not.toThrow();
-    expect(() =>
-      adapter.applyIconStyles(leafStub({ _setIconStyles: 7 }), img, "icon"),
-    ).not.toThrow();
+    adapter.applyIconStyles(leafStub({}), img, "icon");
+    adapter.applyIconStyles(leafStub({ _setIconStyles: 7 }), img, "icon");
     expect(seen).toHaveLength(1);
   });
 });
