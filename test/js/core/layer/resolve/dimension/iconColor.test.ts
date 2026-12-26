@@ -1,70 +1,60 @@
-// test/js/core/layer/resolve/dimension/iconColor — the single icon-colour read seam: per-axis intent > declared > author.
+// test/js/core/layer/resolve/dimension/iconColor — two-stage glyph-colour seam: intent segment, else declared-or-author fallback (value only; provenance stays prov()).
 import { describe, expect, it } from "vitest";
 import { iconColorOf } from "#core/layer/index.js";
 
 describe("iconColorOf", () => {
-  it("reports the intent axes over both lower tiers", () => {
-    const out = iconColorOf({
-      intent: { color: "#111111", opacity: 40 },
-      declared: { color: "#222222", opacity: 60 },
-      author: { color: "#333333" },
-    });
-    expect(out).toEqual({
-      value: { color: "#111111", opacity: 40 },
-      provenance: "intent",
-    });
+  it("reports the intent segment when any intent axis is set", () => {
+    expect(
+      iconColorOf({
+        intent: { color: "#111111", opacity: 40 },
+        declared: { color: "#222222", opacity: 60 },
+        authorColor: "#333333",
+      }),
+    ).toEqual({ color: "#111111", opacity: 40 });
   });
 
-  it("merges each axis independently across tiers", () => {
-    const out = iconColorOf({
-      intent: { color: "#111111" },
-      declared: { opacity: 60 },
-      author: { color: "#333333" },
-    });
-    expect(out.value).toEqual({ color: "#111111", opacity: 60 });
-    expect(out.provenance).toBe("intent");
+  it("keeps an opacity-only intent segment without inventing a colour from lower tiers", () => {
+    // Stage 1 present → stage 2 never consulted: the colour axis stays
+    // undefined here (the writing face may still paint its own default,
+    // but the read seam must not merge declared/author colour in).
+    expect(
+      iconColorOf({
+        intent: { opacity: 25 },
+        declared: { color: "#222222", opacity: 60 },
+        authorColor: "#333333",
+      }),
+    ).toEqual({ color: undefined, opacity: 25 });
   });
 
-  it("falls back to the declared face when intent is absent", () => {
-    const out = iconColorOf({
-      intent: {},
-      declared: { color: "#222222", opacity: 60 },
-      author: { color: "#333333" },
-    });
-    expect(out).toEqual({
-      value: { color: "#222222", opacity: 60 },
-      provenance: "declared",
-    });
+  it("falls back to declared colour and declared opacity when intent is absent", () => {
+    expect(
+      iconColorOf({
+        intent: {},
+        declared: { color: "#222222", opacity: 60 },
+        authorColor: "#333333",
+      }),
+    ).toEqual({ color: "#222222", opacity: 60 });
   });
 
-  it("falls back to the author paint when neither intent nor declaration speak", () => {
-    const out = iconColorOf({
-      intent: {},
-      declared: {},
-      author: { color: "#333333" },
-    });
-    expect(out).toEqual({
-      value: { color: "#333333", opacity: undefined },
-      provenance: "author",
-    });
+  it("falls back to the author colour when the declaration names no colour", () => {
+    expect(
+      iconColorOf({
+        intent: {},
+        declared: { opacity: 60 },
+        authorColor: "#333333",
+      }),
+    ).toEqual({ color: "#333333", opacity: 60 });
   });
 
-  it("reports none with no value when no tier supplies either axis", () => {
-    expect(iconColorOf({ intent: {}, declared: {}, author: {} })).toEqual({
-      value: undefined,
-      provenance: "none",
-    });
+  it("reports the author colour with undefined opacity when no tier declares an alpha", () => {
+    expect(
+      iconColorOf({ intent: {}, declared: {}, authorColor: "#333333" }),
+    ).toEqual({ color: "#333333", opacity: undefined });
   });
 
-  it("keeps an opacity-only intent as a value without inventing a colour", () => {
-    const out = iconColorOf({
-      intent: { opacity: 25 },
-      declared: {},
-      author: {},
-    });
-    expect(out).toEqual({
-      value: { color: undefined, opacity: 25 },
-      provenance: "intent",
-    });
+  it("reports undefined when no tier supplies either axis", () => {
+    expect(
+      iconColorOf({ intent: {}, declared: {}, authorColor: undefined }),
+    ).toBeUndefined();
   });
 });

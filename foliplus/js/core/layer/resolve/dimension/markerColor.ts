@@ -1,52 +1,48 @@
 // core/layer/resolve/dimension/markerColor — the single read seam for a layer's marker chassis colour.
 //
-// Same dual-axis shape as iconColor (colour + opacity, each synthesised
-// intent ?? declared ?? author), kept as its own module with its own
-// types: the two dimensions paint different faces (sprite chassis vs
-// glyph) and merging them into one generic seam would trade type
-// precision for a shorter file. The control side collects the pure
-// candidates — stored intent keys, the declared marker face (hex +
-// alpha), and the resolved author chassis — and this seam owns only
-// the precedence. The awesome-markers default blue and the 100%
-// opacity display default are carrier/projection facts and stay
-// control-side.
-import { STYLE_PROVENANCE, type StyleProvenance } from "#core/layer/const.js";
-
-/** One axis candidate set: the stored intent value (when the user set
- *  it), the author-declared value, and the author's own paint. */
+// Same two-stage shape as iconColor, kept as its own module with its
+// own types (the two dimensions paint different faces — sprite chassis
+// vs glyph — and a shared generic would trade precision for brevity):
+//   1. the intent segment — reported only when the user set at least
+//      one axis (chassis colour or opacity); the descriptor `value()`
+//      shape, whose absence is meaningful;
+//   2. the fallback — used only when stage 1 is absent: colour is
+//      declared ?? author, where the author candidate the control
+//      collects is ALREADY the resolved carrier paint (author chassis,
+//      else declared, else the awesome-markers default blue), so the
+//      pick is identity-peeling rather than a second resolution.
+//      Opacity is declared-only (the carrier has no chassis-opacity
+//      author axis). The 100% display default stays in the snapshot
+//      projection, never here.
+//
+// Provenance deliberately does not live here: the snapshot provenance
+// is derived by the control's prov()/valueSource walk, and a second
+// derivation in the read seam would be a second source that can drift
+// from it.
 type MarkerColorInputs = {
+  /** The stored intent axes (each present only when the user set it). */
   intent: { color?: string; opacity?: number };
+  /** The declared chassis axes (hex + alpha), when declared. */
   declared: { color?: string; opacity?: number };
-  author: { color?: string };
+  /** The resolved carrier chassis colour (author / declared / default,
+   *  already composed control-side), when a layer exists. */
+  authorColor: string | undefined;
 };
 
-/** The resolved chassis paint plus who owns it. */
-type MarkerColorResolution = {
-  value: { color?: string; opacity?: number } | undefined;
-  provenance: StyleProvenance;
-};
-
-/** Resolve a layer's effective marker chassis colour. Colour and
- *  opacity merge independently (intent ?? declared ?? author per
- *  axis); the provenance reports the highest tier that supplied any
- *  axis. */
+/** Resolve a layer's effective marker chassis paint under the
+ *  two-stage contract: an intent segment when any intent axis is set,
+ *  else the declared-or-resolved fallback, else `undefined`. */
 const markerColorOf = ({
   intent,
   declared,
-  author,
-}: MarkerColorInputs): MarkerColorResolution => {
-  const color = intent.color ?? declared.color ?? author.color;
-  const opacity = intent.opacity ?? declared.opacity;
-  if (color === undefined && opacity === undefined) {
-    return { value: undefined, provenance: STYLE_PROVENANCE.NONE };
+  authorColor,
+}: MarkerColorInputs): { color?: string; opacity?: number } | undefined => {
+  if (intent.color !== undefined || intent.opacity !== undefined) {
+    return { color: intent.color, opacity: intent.opacity };
   }
-  const provenance =
-    intent.color !== undefined || intent.opacity !== undefined
-      ? STYLE_PROVENANCE.INTENT
-      : declared.color !== undefined || declared.opacity !== undefined
-        ? STYLE_PROVENANCE.DECLARED
-        : STYLE_PROVENANCE.AUTHOR;
-  return { value: { color, opacity }, provenance };
+  const color = declared.color ?? authorColor;
+  if (color === undefined && declared.opacity === undefined) return undefined;
+  return { color, opacity: declared.opacity };
 };
 
 export { markerColorOf };

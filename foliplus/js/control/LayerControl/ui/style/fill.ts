@@ -772,7 +772,7 @@ const FILL_DIMENSION = defineDimension<{
         value: declaredValue(ui, layerId),
       },
       author: { color: base.fillColor, opacity: base.fillOpacity },
-    }).value;
+    });
     return {
       color: resolved.color,
       opacity: resolved.opacity,

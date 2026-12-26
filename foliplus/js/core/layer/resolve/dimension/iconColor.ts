@@ -1,50 +1,44 @@
 // core/layer/resolve/dimension/iconColor — the single read seam for a layer's icon glyph colour.
 //
-// The effective glyph paint is two independent axes (colour, opacity),
-// each synthesised intent ?? declared ?? author. The control side
-// collects the pure candidates — stored intent keys, the declared icon
-// face (colour + alpha), and the author's captured glyph paint — and
-// this seam owns the precedence, so the snapshot face and any future
-// core reader agree by construction. The 100% opacity display default
-// is a projection concern of the snapshot face and stays there; this
-// seam reports only what a tier actually supplied.
-import { STYLE_PROVENANCE, type StyleProvenance } from "#core/layer/const.js";
-
-/** One axis candidate set: the stored intent value (when the user set
- *  it), the author-declared value, and the author's own paint. */
+// The glyph paint has TWO stages with different absence semantics, and
+// this seam owns both without collapsing them:
+//   1. the intent segment — reported only when the user set at least
+//      one axis (colour or opacity); this is the descriptor `value()`
+//      shape, and its absence is meaningful (the face falls back);
+//   2. the declared-or-author fallback — used only when stage 1 is
+//      absent: colour is declared ?? author (a two-way pick, not a
+//      per-axis merge), opacity is declared-only (the author tier has
+//      no glyph opacity axis), and neither axis is invented here.
+// The 100% opacity display default stays in the snapshot projection:
+// a missing opacity reports `undefined` from this seam, never 100.
+//
+// Provenance deliberately does not live here: the snapshot provenance
+// is derived by the control's prov()/valueSource walk, and a second
+// derivation in the read seam would be a second source that can drift
+// from it.
 type IconColorInputs = {
+  /** The stored intent axes (each present only when the user set it). */
   intent: { color?: string; opacity?: number };
+  /** The declared glyph face axes (colour + alpha), when declared. */
   declared: { color?: string; opacity?: number };
-  author: { color?: string };
+  /** The author's captured glyph colour, when any leaf paints one. */
+  authorColor: string | undefined;
 };
 
-/** The resolved glyph paint plus who owns it. `value` is undefined only
- *  when no tier supplied either axis. */
-type IconColorResolution = {
-  value: { color?: string; opacity?: number } | undefined;
-  provenance: StyleProvenance;
-};
-
-/** Resolve a layer's effective icon glyph colour. Colour and opacity
- *  merge independently (intent ?? declared ?? author per axis); the
- *  provenance reports the highest tier that supplied any axis. */
+/** Resolve a layer's effective icon glyph paint under the two-stage
+ *  contract: an intent segment when any intent axis is set, else the
+ *  declared-or-author fallback, else `undefined`. */
 const iconColorOf = ({
   intent,
   declared,
-  author,
-}: IconColorInputs): IconColorResolution => {
-  const color = intent.color ?? declared.color ?? author.color;
-  const opacity = intent.opacity ?? declared.opacity;
-  if (color === undefined && opacity === undefined) {
-    return { value: undefined, provenance: STYLE_PROVENANCE.NONE };
+  authorColor,
+}: IconColorInputs): { color?: string; opacity?: number } | undefined => {
+  if (intent.color !== undefined || intent.opacity !== undefined) {
+    return { color: intent.color, opacity: intent.opacity };
   }
-  const provenance =
-    intent.color !== undefined || intent.opacity !== undefined
-      ? STYLE_PROVENANCE.INTENT
-      : declared.color !== undefined || declared.opacity !== undefined
-        ? STYLE_PROVENANCE.DECLARED
-        : STYLE_PROVENANCE.AUTHOR;
-  return { value: { color, opacity }, provenance };
+  const color = declared.color ?? authorColor;
+  if (color === undefined && declared.opacity === undefined) return undefined;
+  return { color, opacity: declared.opacity };
 };
 
 export { iconColorOf };

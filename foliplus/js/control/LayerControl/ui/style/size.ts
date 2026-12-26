@@ -45,7 +45,7 @@ import {
 } from "./dimensionRegistry.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
 import { capabilityGate, styleCapability } from "./styleCapability.js";
-import { DIM, findLeaf, sizeOf, walkLeaf } from "#core/layer/index.js";
+import { DIM, findLeaf, walkLeaf, sizeOf } from "#core/layer/index.js";
 import { type PixelRadiusLeaf, isPixelRadiusLeaf } from "#core/leafletAdapter.js";
 import { withUnit } from "#platform/format.js";
 import {
@@ -228,7 +228,7 @@ const SIZE_DIMENSION = defineDimension<number>({
     sizeOf({
       intent: getIntent(ui, layerId, INTENT.SIZE),
       author: firstAuthorRadius(ui, layerId),
-    }).value,
+    }),
   snapshot: (ui, layerId) => {
     const v = getDimension<number>(DIM.SIZE)?.value(ui, layerId);
     // unreachable: firstAuthorRadius always answers CONST.SIZE.DEFAULT

@@ -9,27 +9,28 @@
 // clamped into the band, collapsing onto the nearer end when the band lies
 // entirely outside it); else the declaration intersected with the band
 // (collapsing onto the nearest reachable bound when it cannot meet the
-// band); else the full band. Provenance follows the shared rule: intent
-// present → INTENT, else declared present → AUTHOR (the declared tier
-// reports as author on this surface, matching the control prov() walk),
-// else AUTHOR over the full band.
-import { STYLE_PROVENANCE, type StyleProvenance } from "#core/layer/const.js";
+// band); else the full band.
+//
+// Provenance deliberately does not live here: the snapshot provenance is
+// derived by the control's prov()/valueSource walk, and a second
+// derivation in the read seam would be a second source that can drift
+// from it. The collection contract keeps the tiers mutually exclusive
+// exactly as the control collected them: when an intent range is stored
+// the declared candidate is absent (the control passes `undefined`), so
+// the branch taken here and the isIntentSet provenance verdict can never
+// disagree about which tier supplied the value.
 import type { AuthorZoomRange } from "#core/layer/model/layer.js";
 
 /** The pure candidates of the zoom-range merge. `intent` is the stored
  *  `[lo, hi]` tuple exactly as persisted; `declared` is the author's
- *  `{min, max}` after the control-side declaration validation. */
+ *  `{min, max}` after the control-side declaration validation. The two
+ *  are mutually exclusive by collection contract (see the header): a
+ *  stored intent means the declared candidate is `undefined`. */
 type ZoomRangeInputs = {
   intent: readonly [number, number] | undefined;
   declared: AuthorZoomRange | undefined;
   mapMin: number;
   mapMax: number;
-};
-
-/** The resolved endpoints plus who owns them. */
-type ZoomRangeResolution = {
-  value: { min: number; max: number };
-  provenance: StyleProvenance;
 };
 
 /** Clamp a stored `[lo, hi]` into the map band, always ordered. A band lying
@@ -54,26 +55,18 @@ const zoomRangeOf = ({
   declared,
   mapMin,
   mapMax,
-}: ZoomRangeInputs): ZoomRangeResolution => {
+}: ZoomRangeInputs): { min: number; max: number } => {
   if (intent !== undefined) {
-    return {
-      value: clampIntentEndpoints(intent, mapMin, mapMax),
-      provenance: STYLE_PROVENANCE.INTENT,
-    };
+    return clampIntentEndpoints(intent, mapMin, mapMax);
   }
   if (declared !== undefined) {
     const lo = Math.max(declared.min, mapMin);
     const hi = Math.min(declared.max, mapMax);
-    if (lo <= hi) {
-      return { value: { min: lo, max: hi }, provenance: STYLE_PROVENANCE.AUTHOR };
-    }
+    if (lo <= hi) return { min: lo, max: hi };
     const point = Math.min(Math.max(declared.min, mapMin), mapMax);
-    return { value: { min: point, max: point }, provenance: STYLE_PROVENANCE.AUTHOR };
+    return { min: point, max: point };
   }
-  return {
-    value: { min: mapMin, max: mapMax },
-    provenance: STYLE_PROVENANCE.AUTHOR,
-  };
+  return { min: mapMin, max: mapMax };
 };
 
 export { zoomRangeOf };

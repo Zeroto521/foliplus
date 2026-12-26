@@ -338,29 +338,26 @@ const MARKER_COLOR_DIMENSION = defineDimension<{
     if (!getDimension(DIM.MARKER_COLOR)?.gate(ui, layerId)) return undefined;
     const layer = ui.c.findLayer(layerId);
     if (!layer) return undefined;
-    // The chassis the map draws: author chassis / declared marker_color /
-    // the awesome-markers default — the same resolver the row and apply use,
-    // collected here as the author-tier candidate. The opacity is the
-    // author-declared chassis alpha, else 100% (the display default stays
-    // in this projection; the seam reports only supplied tiers).
+    // Collection for the two-stage seam: the intent segment, the declared
+    // chassis face, and the resolved carrier paint (author chassis /
+    // declared marker_color / awesome-markers default — the same resolver
+    // the row and apply use). The opacity's 100% is a display default of
+    // this projection only; the seam reports only supplied tiers.
+    const colorIntent = getIntent(ui, layerId, INTENT.MARKER_COLOR);
+    const opacityIntent = getIntent(ui, layerId, INTENT.MARKER_COLOR_OPACITY);
     const resolved = markerColorOf({
       intent: {
-        color:
-          typeof getIntent(ui, layerId, INTENT.MARKER_COLOR) === "string"
-            ? (getIntent(ui, layerId, INTENT.MARKER_COLOR) as string)
-            : undefined,
+        color: typeof colorIntent === "string" ? colorIntent : undefined,
         opacity:
-          typeof getIntent(ui, layerId, INTENT.MARKER_COLOR_OPACITY) === "number"
-            ? (getIntent(ui, layerId, INTENT.MARKER_COLOR_OPACITY) as number)
-            : undefined,
+          typeof opacityIntent === "number" ? opacityIntent : undefined,
       },
       declared: {
         color: declaredMarkerColorHex(layer) ?? undefined,
         opacity:
           readDeclaredMarkerColorOpacity(layer, layerId).declared ?? undefined,
       },
-      author: { color: resolveMarkerColor(layer) },
-    }).value;
+      authorColor: resolveMarkerColor(layer),
+    });
     return {
       icon: {
         markerColor: resolved?.color,
@@ -378,8 +375,8 @@ const MARKER_COLOR_DIMENSION = defineDimension<{
         opacity: typeof opacity === "number" ? opacity : undefined,
       },
       declared: {},
-      author: {},
-    }).value;
+      authorColor: undefined,
+    });
     return resolved
       ? { value: resolved.color, opacity: resolved.opacity }
       : undefined;

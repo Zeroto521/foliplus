@@ -119,7 +119,7 @@ const rowEndpoints = (
     declared: author,
     mapMin,
     mapMax,
-  }).value;
+  });
   return [min, max];
 };
 
@@ -263,7 +263,7 @@ const ZOOM_RANGE_DIMENSION = defineDimension<{ min: number; max: number }>({
     const [mapMin, mapMax] = authorZoomBoundsForLayer(ui, layerId);
     const stored = getIntent(ui, layerId, INTENT.ZOOM_RANGE);
     const author = stored ? undefined : authorZoomRowRange(ui, layerInfo);
-    return zoomRangeOf({ intent: stored, declared: author, mapMin, mapMax }).value;
+    return zoomRangeOf({ intent: stored, declared: author, mapMin, mapMax });
   },
   row: buildZoomRangeRow,
   /** Intent+persist + projection. Empty patch commits an already-written

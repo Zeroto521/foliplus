@@ -302,27 +302,31 @@ const ICON_COLOR_DIMENSION = defineDimension<{
   gate: layerCanIconColor,
   snapshot: (ui, layerId) => {
     if (!getDimension(DIM.ICON_COLOR)?.gate(ui, layerId)) return undefined;
-    // The read-time default: the author-declared glyph alpha, else 100%.
+    // Collection for the two-stage seam: the intent segment, the declared
+    // glyph face, and the author's captured glyph colour
+    // (declaredOrAuthorIconColor already encodes declared-over-author for
+    // the colour axis; the seam's fallback re-applies that same pick, so
+    // feeding its result as the author candidate is identity on colour).
     const layer = ui.c.findLayer(layerId);
     const declared = layer ? declaredIconOf(layer, layerId) : undefined;
+    const colorIntent = getIntent(ui, layerId, INTENT.ICON_COLOR);
+    const opacityIntent = getIntent(ui, layerId, INTENT.ICON_COLOR_OPACITY);
     const resolved = iconColorOf({
       intent: {
-        color:
-          typeof getIntent(ui, layerId, INTENT.ICON_COLOR) === "string"
-            ? (getIntent(ui, layerId, INTENT.ICON_COLOR) as string)
-            : undefined,
+        color: typeof colorIntent === "string" ? colorIntent : undefined,
         opacity:
-          typeof getIntent(ui, layerId, INTENT.ICON_COLOR_OPACITY) === "number"
-            ? (getIntent(ui, layerId, INTENT.ICON_COLOR_OPACITY) as number)
-            : undefined,
+          typeof opacityIntent === "number" ? opacityIntent : undefined,
       },
       declared: {
         color: declared?.color,
         opacity: declared?.colorOpacity,
       },
-      author: { color: declaredOrAuthorIconColor(ui, layerId) ?? undefined },
-    }).value;
+      authorColor: declaredOrAuthorIconColor(ui, layerId) ?? undefined,
+    });
     if (!resolved) return undefined;
+    // The 100% glyph-alpha display default lives here in the projection,
+    // never in the seam: an absent opacity axis reports 100 only because
+    // the snapshot shape promises a number.
     return {
       icon: {
         color: resolved.color,
@@ -334,14 +338,17 @@ const ICON_COLOR_DIMENSION = defineDimension<{
     const color = getIntent(ui, layerId, INTENT.ICON_COLOR);
     const opacity = getIntent(ui, layerId, INTENT.ICON_COLOR_OPACITY);
     if (typeof color !== "string" && typeof opacity !== "number") return undefined;
+    // The intent segment only: declared/author candidates stay absent so
+    // the seam returns stage 1 verbatim (its absence above already
+    // encodes "no intent axis set").
     const resolved = iconColorOf({
       intent: {
         color: typeof color === "string" ? color : undefined,
         opacity: typeof opacity === "number" ? opacity : undefined,
       },
       declared: {},
-      author: {},
-    }).value;
+      authorColor: undefined,
+    });
     return resolved
       ? { value: resolved.color, opacity: resolved.opacity }
       : undefined;
