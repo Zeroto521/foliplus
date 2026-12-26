@@ -9,7 +9,7 @@
 // that no second hand-written table reappears elsewhere.
 import { dimensionOf } from "../control/LayerControl/ui/style/dimensionLookup.js";
 import { walkFiles, walkProductionTs } from "./kit/sourceScan.js";
-import { codeOnly, codeOnlyLiterals } from "./kit/vocabularyScan.js";
+import { codeOnlyLiterals } from "./kit/vocabularyScan.js";
 import { readFileSync } from "node:fs";
 import { basename, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -527,10 +527,13 @@ const namespaceCallProblems = (
     const bare = new RegExp(`(?<![\\w.$])${fn}\\s*\\(`);
     let calls = 0;
     for (const [file, src] of files) {
-      const body = codeOnly(src);
+      // Call detection runs on the literals stripper this guard already owns
+      // (comments and string contents are gone); the namespace import is
+      // matched on the raw source because its specifier is a string literal.
+      const body = codeOnlyLiterals(src);
       if (viaNamespace.test(body)) {
         calls++;
-        if (!/import \* as coreLayer from "#core\/layer\/index\.js"/.test(body)) {
+        if (!/import \* as coreLayer from "#core\/layer\/index\.js"/.test(src)) {
           problems.push(
             `${fn}: ${file} calls coreLayer.${fn} without importing the namespace`,
           );
