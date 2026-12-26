@@ -47,6 +47,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { vi } from "vitest";
 import type { ControlEnv } from "#core/lifecycle/index.js";
+import { latLngBounds } from "leaflet";
 import { createScopedTranslator, createTranslator } from "#platform/locale.js";
 import { createLogger } from "#platform/log.js";
 // Direct import, not the domain barrel: fixture.ts loads during vitest setup,
@@ -58,6 +59,10 @@ import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { readSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
 
 type Overrides = Record<string, unknown>;
+
+/** One genuine zero-area bounds every LeafletBase stub answers with;
+ *  production reads only the four corner getters and isValid. */
+const REAL_BOUNDS: L.LatLngBounds = latLngBounds([0, 0], [0, 0]);
 
 const DATA_DIR = resolve(__dirname, "../data");
 
@@ -90,23 +95,18 @@ export const configFactoryFor =
 // off, setStyle, getElement, bringToFront, ...) — see the call sites in
 // foliplus/js/control/LayerControl/controller.ts and core/layer/runtime/layerFactory.ts.
 class LeafletBase {
-  addTo = vi.fn(this as unknown as () => LeafletBase);
-  remove = vi.fn(() => this as unknown as LeafletBase);
+  addTo = vi.fn(function (this: LeafletBase) {
+    return this;
+  });
+  remove = vi.fn(function (this: LeafletBase) {
+    return this;
+  });
   on = vi.fn((_type: string, _fn?: (...args: unknown[]) => void) => this);
   off = vi.fn((_type?: string, _fn?: (...args: unknown[]) => void) => this);
   setStyle = vi.fn((_style?: unknown) => this);
   bringToFront = vi.fn(() => this);
   bringToBack = vi.fn(() => this);
-  getBounds = vi.fn(
-    () =>
-      ({
-        getNorth: () => 0,
-        getSouth: () => 0,
-        getEast: () => 0,
-        getWest: () => 0,
-        isValid: () => true,
-      }) as unknown as L.LatLngBounds,
-  );
+  getBounds = vi.fn((): L.LatLngBounds => REAL_BOUNDS);
   getElement = vi.fn(() => document.createElement("div"));
   getLatLngs = vi.fn((): unknown[] => []);
 }
@@ -333,10 +333,13 @@ const NATIVE_FETCH = Symbol.for("foliplus.test.nativeFetch");
  * deleted — that is what lets the original implementation survive module
  * re-evaluation.
  */
-export function restoreNativeFetch(target: { fetch: typeof fetch } = globalThis): void {
-  const slot = target as unknown as Record<PropertyKey, unknown>;
-  if (!(NATIVE_FETCH in slot)) slot[NATIVE_FETCH] = target.fetch;
-  target.fetch = slot[NATIVE_FETCH] as typeof fetch;
+export function restoreNativeFetch(
+  target: { fetch: typeof fetch | undefined } & Partial<
+    Record<typeof NATIVE_FETCH, typeof fetch | undefined>
+  > = globalThis,
+): void {
+  if (!(NATIVE_FETCH in target)) target[NATIVE_FETCH] = target.fetch;
+  target.fetch = target[NATIVE_FETCH];
 }
 
 /**
@@ -361,7 +364,24 @@ export function mountFixtureRoot(): HTMLElement {
  * `extra` overrides defaults — pass `as unknown as Partial<LayerUI>` when
  * the override has a different shape (real Sets, real Maps, real DOM nodes).
  */
-export function makeLayerUIMock(extra: Overrides = {}): LayerUI {
+/** The mock's own readable face: the completeness gate in fixture.test.ts
+ *  reads these fields directly off the returned object, so the factory
+ *  hands them back under this name instead of a cast at the call site. */
+export type LayerUIMock = Omit<LayerUI, "authorDefaults"> & {
+  listPanel: { foldedRoles: Record<string, boolean>; lastDragHintAt: number; dragEntry: unknown; activeIdx: unknown; listCursor: unknown };
+  overlayPanel: { activeRenameId: unknown; stylePanelLayerId: unknown };
+  focusController: { focusRect: unknown; focusingLayerId: unknown; focusedPaneRestores: unknown[] };
+  intentStore: LayerIntentStore;
+  authorDefaults: Map<string, boolean>;
+  getAuthorVisible: (id: string) => boolean | undefined;
+  hasAuthorVisible: (id: string) => boolean;
+  setAuthorVisible: (id: string, visible: boolean) => void;
+  currentColor: string;
+  manager: { foo: number };
+  readonly m: { foo: number };
+};
+
+export function makeLayerUIMock(extra: Overrides = {}): LayerUIMock {
   const base: any = {
     // Constructor-initialized state
     manager: null,
