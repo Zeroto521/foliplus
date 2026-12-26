@@ -231,11 +231,7 @@ describe("deleteBranch member promotion", () => {
       "layer:d",
     ]);
     const out2 = deleteBranch(d, "folder:overlay:f2");
-    expect(childrenOf(out2, null)).toEqual([
-      "folder:overlay:f1",
-      "layer:c",
-      "layer:d",
-    ]);
+    expect(childrenOf(out2, null)).toEqual(["folder:overlay:f1", "layer:c", "layer:d"]);
   });
 });
 
