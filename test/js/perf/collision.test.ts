@@ -156,7 +156,7 @@ const grid = (n: number): Box[] =>
 const planFor = (boxes: Box[], perfContainer: HTMLElement): (() => void) => {
   const projector = Collision.mapProjector({
     getContainer: () => perfContainer,
-  } as unknown as L.Map);
+  });
   const labels = boxes.map(b => labelAt(b));
   return () => Collision.placeLabels(labels, projector, true, chipOf);
 };

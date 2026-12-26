@@ -156,7 +156,7 @@ describe("ExportControl entry -- destroying mid-export", () => {
     // symbol and the fresh registry would refuse the reserved namespace.
     const core = await import("#core/layer/index.js");
     const { makeProducer } = await import("./fixture.js");
-    core.registerLayerControl(mockMap as unknown as L.Map, mockMap.foliplus.LayerAPI);
+    core.registerLayerControl(mockMap, mockMap.foliplus.LayerAPI);
     await import("#control/ExportControl/index.js");
     expect(captured, "the IIFE should have mounted the control").not.toBeNull();
     ctrl = captured as CapturedControl;

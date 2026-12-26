@@ -4,7 +4,7 @@ import { rankForId } from "#core/overlay/index.js";
 
 describe("panelOverlay", () => {
   it("delegates registration, detach and group-open to the overlay registry", () => {
-    const map = { _leaflet_id: 881, on: vi.fn() } as unknown as L.Map;
+    const map = { _leaflet_id: 881, on: vi.fn() };
     const port = panelOverlayFor(map);
     const close = vi.fn(() => true);
     const entry = {
@@ -32,7 +32,7 @@ describe("panelOverlay", () => {
   });
 
   it("derives the rank for a fixed id and falls back to 0 for a dynamic one", () => {
-    const map = { _leaflet_id: 882, on: vi.fn() } as unknown as L.Map;
+    const map = { _leaflet_id: 882, on: vi.fn() };
     const port = panelOverlayFor(map);
     const base = {
       isOpen: () => true,

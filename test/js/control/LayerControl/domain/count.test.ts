@@ -16,7 +16,7 @@ const registryOf = (infos: Map<string, LayerRecord>): LayerRegistry =>
   ({ get: (id: string) => infos.get(id) }) as unknown as LayerRegistry;
 
 const depsOf = (registry: LayerRegistry) => ({
-  mapOf: () => registry as unknown as L.Map,
+  mapOf: () => registry,
   registryOf: () => registry,
   surfaceOf: () => undefined,
   layerOf: () => null,

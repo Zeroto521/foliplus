@@ -17,7 +17,7 @@ type Emitted = {
 };
 
 const harness = (namespace = "probe.one", displayName = "ProbeControl") => {
-  const map = { on: () => void 0, off: () => void 0 } as unknown as L.Map;
+  const map: L.Map = { on: () => void 0, off: () => void 0 };
   const bus = ensureEvents(map);
   const emitted: Emitted[] = [];
   const originalPublish = bus.publish.bind(bus);
@@ -395,8 +395,7 @@ describe("control event producer", () => {
 });
 
 describe("public map registration", () => {
-  const bareMap = (): L.Map =>
-    ({ on: () => void 0, off: () => void 0 }) as unknown as L.Map;
+  const bareMap = (): L.Map => ({ on: () => void 0, off: () => void 0 });
 
   it("registers a third-party owner through map.foliplus without BaseControl", () => {
     const map = bareMap();

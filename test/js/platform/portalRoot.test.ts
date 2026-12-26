@@ -1,5 +1,4 @@
 // Tests for platform/portalRoot — the per-overlay ownership of portalled nodes.
-import type * as L from "leaflet";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   OVERLAY_IDS,
@@ -91,7 +90,7 @@ describe("registerPortalRoot", () => {
     const { panelA, triggerA, panelB, listA, rowA } = mount();
     const registry = ensureOverlayRegistry({
       on: () => undefined,
-    } as unknown as L.Map);
+    });
     const entry = (id: string, panels: Element[]): OverlayEntry => ({
       id,
       dismissOn: "mousedown",

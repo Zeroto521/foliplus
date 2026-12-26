@@ -403,7 +403,7 @@ describe("mapProjector", () => {
     // the planner never treats an unrendered chip as sizeless.
     const container = document.createElement("div");
     document.body.appendChild(container);
-    const map = { getContainer: () => container } as unknown as L.Map;
+    const map = { getContainer: () => container };
 
     const unrendered = document.createElement("div");
     // Not appended to the document — getBoundingClientRect returns zeros.
@@ -448,7 +448,7 @@ describe("mapProjector", () => {
       toJSON: () => ({}),
     } as DOMRect);
 
-    const map = { getContainer: () => container } as unknown as L.Map;
+    const map = { getContainer: () => container };
     const proj = Collision.mapProjector(map);
     const box = proj.box(chip);
 

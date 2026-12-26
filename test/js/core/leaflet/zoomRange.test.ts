@@ -59,7 +59,7 @@ const bind = (
   const container = document.createElement("div");
   const log = makeLogger();
   const cleanup = bindControlZoomRange({
-    map: map as unknown as L.Map,
+    map,
     container,
     range,
     log,

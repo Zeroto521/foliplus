@@ -6,7 +6,6 @@
 // same helper, each write silent (no change event) and the bridge refreshed once.
 import { repoPath } from "#test/path.js";
 import { makeCell } from "../fixture.js";
-import type * as L from "leaflet";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
@@ -15,7 +14,7 @@ import { createDropdown, dropdownOf, writeSelectValue } from "#ui/index.js";
 const cleanup: (() => void)[] = [];
 
 const mockOverlay = () => {
-  const map = { on: (_event: string, _handler: () => void) => {} } as unknown as L.Map;
+  const map = { on: (_event: string, _handler: () => void) => {} };
   const registry = ensureOverlayRegistry(map);
   cleanup.push(() => registry.destroy());
   return {

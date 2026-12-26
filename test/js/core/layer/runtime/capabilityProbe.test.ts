@@ -123,7 +123,7 @@ const makeSurface = (
     _panes: {} as Record<string, HTMLElement>,
     _paneRenderers: {} as Record<string, unknown>,
   };
-  const host = new PaneManager(map as unknown as L.Map);
+  const host = new PaneManager(map);
   return new LayerSurface(host, {
     id: "size",
     layer: layer as L.Layer | null,

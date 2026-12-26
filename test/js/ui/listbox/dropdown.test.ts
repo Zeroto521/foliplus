@@ -1,7 +1,6 @@
 // Tests for the shared select replacement (ui/listbox/dropdown.ts).
 import { repoPath } from "#test/path.js";
 import { makeCell } from "../fixture.js";
-import type * as L from "leaflet";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
@@ -24,7 +23,7 @@ let activeRegistry: ReturnType<typeof ensureOverlayRegistry> | null = null;
 const mockOverlay = () => {
   const map = {
     on: (_event: string, _handler: () => void) => {},
-  } as unknown as L.Map;
+  };
   const registry = ensureOverlayRegistry(map);
   activeRegistry = registry;
   cleanup.push(() => {
