@@ -345,7 +345,7 @@ describe("iconImageFactory / applyIconStyles", () => {
   it("returns the icon's private factory bound to the icon", () => {
     const img = document.createElement("img");
     const icon = leafStub({
-      _createImg: function (this: unknown) {
+      _createImg(this: unknown) {
         return this === icon ? img : document.createElement("img");
       },
     });
@@ -364,7 +364,7 @@ describe("iconImageFactory / applyIconStyles", () => {
     const img = document.createElement("img");
     const seen: Array<[unknown, HTMLElement, string]> = [];
     const icon = leafStub({
-      _setIconStyles: function (this: unknown, el: HTMLElement, name: string) {
+      _setIconStyles(this: unknown, el: HTMLElement, name: string) {
         seen.push([this, el, name]);
       },
     });
