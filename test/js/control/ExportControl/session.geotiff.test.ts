@@ -47,8 +47,8 @@ const expectedRgb = () => {
 describe("ExportControl GeoTIFF payload", () => {
   beforeAll(() => {
     // The host injects these as CDN globals; the export reads them at call time.
-    (globalThis as any).GeoTIFF = GeoTIFF;
-    (globalThis as any).pako = pako;
+    Object.assign(globalThis, { GeoTIFF });
+    Object.assign(globalThis, { pako });
   });
 
   afterEach(() => {

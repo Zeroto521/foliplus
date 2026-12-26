@@ -40,7 +40,9 @@ describe("renderCanvasElement", () => {
     const ctx = makeMockCtx();
     const canvas = document.createElement("canvas");
     canvas.getBoundingClientRect = () => rectOf(0, 0);
-    const load = vi.spyOn(UTIL, "loadImage").mockResolvedValue({} as any);
+    const load = vi
+      .spyOn(UTIL, "loadImage")
+      .mockResolvedValue(document.createElement("img"));
 
     await renderCanvasElement(
       makeRenderer().container,
@@ -78,7 +80,7 @@ describe("renderCanvasElement", () => {
     const canvas = document.createElement("canvas");
     canvas.getBoundingClientRect = () => rectOf(100, 100, 200, 200);
     canvas.style.opacity = "0.5";
-    vi.spyOn(UTIL, "loadImage").mockResolvedValue({} as any);
+    vi.spyOn(UTIL, "loadImage").mockResolvedValue(document.createElement("img"));
     // jsdom 31 resolves computed styles on connected elements only, so the
     // canvas must be attached (and be a descendant of the container for
     // effectiveOpacity's ancestor walk to stop at the container).
@@ -221,7 +223,9 @@ describe("renderCanvasElement / renderPaneCanvas — branch edges", () => {
         right: 5100,
         bottom: 100,
       }) as DOMRect;
-    const load = vi.spyOn(UTIL, "loadImage").mockResolvedValue({} as any);
+    const load = vi
+      .spyOn(UTIL, "loadImage")
+      .mockResolvedValue(document.createElement("img"));
     await renderCanvasElement(
       makeRenderer().container,
       positionedRC(100, 100, ctx),
@@ -245,7 +249,9 @@ describe("renderCanvasElement / renderPaneCanvas — branch edges", () => {
         bottom: 5050,
       }) as DOMRect;
     p.appendChild(ce);
-    const load = vi.spyOn(UTIL, "loadImage").mockResolvedValue({} as any);
+    const load = vi
+      .spyOn(UTIL, "loadImage")
+      .mockResolvedValue(document.createElement("img"));
     await renderPaneCanvas(makeRenderer().container, positionedRC(100, 100, ctx), p);
     expect(load).not.toHaveBeenCalled();
   });
@@ -390,7 +396,7 @@ describe("renderCanvasSnapshot", () => {
 
   it("draws the frozen pixels at the snapshot geometry", async () => {
     const ctx = makeMockCtx();
-    vi.spyOn(UTIL, "loadImage").mockResolvedValue({} as any);
+    vi.spyOn(UTIL, "loadImage").mockResolvedValue(document.createElement("img"));
     await renderCanvasSnapshot(positionedRC(1000, 1000, ctx), snap());
 
     expect(ctx.drawImage).toHaveBeenCalledTimes(1);
@@ -403,7 +409,7 @@ describe("renderCanvasSnapshot", () => {
     ctx.drawImage = vi.fn(() => {
       alphaDuringDraw = ctx.globalAlpha;
     });
-    vi.spyOn(UTIL, "loadImage").mockResolvedValue({} as any);
+    vi.spyOn(UTIL, "loadImage").mockResolvedValue(document.createElement("img"));
     await renderCanvasSnapshot(positionedRC(1000, 1000, ctx), snap({ opacity: 0.5 }));
 
     expect(ctx.drawImage).toHaveBeenCalledTimes(1);
@@ -425,7 +431,7 @@ describe("renderCanvasSnapshot", () => {
     // label out from under the pixels. The snapshot's dx/dy/dw/dh are what is
     // drawn, regardless of the live container rect at pass time.
     const ctx = makeMockCtx();
-    vi.spyOn(UTIL, "loadImage").mockResolvedValue({} as any);
+    vi.spyOn(UTIL, "loadImage").mockResolvedValue(document.createElement("img"));
     const rc = positionedRC(1000, 1000, ctx);
     // Grow the crop after the snapshot was taken (simulate the enlarged path).
     rc.rect = { left: -100, top: -100, width: 1200, height: 1200 } as DOMRect;

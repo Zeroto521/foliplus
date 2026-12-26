@@ -8,7 +8,7 @@ import * as UTIL from "#control/ExportControl/util.js";
 // renderer binds its logger to CONFIG.name at module-import time, so the
 // component name has to be set before the import resolves — setup.ts leaves it
 // at "SearchControl".  Must run before the import, not in beforeEach.
-(window as any).CONFIG = { ...(window as any).CONFIG, name: "ExportControl" };
+window.CONFIG = { ...window.CONFIG, name: "ExportControl" };
 
 export function makeEPSG3857Mock() {
   const worldSize = (z: number) => 256 * Math.pow(2, z);
@@ -32,25 +32,48 @@ export class MockTileLayer {
 }
 
 export function installTileGlobals() {
-  (L as any).CRS = { EPSG3857: makeEPSG3857Mock() };
-  (L as any).TileLayer = MockTileLayer;
+  Object.assign(L.CRS, { EPSG3857: makeEPSG3857Mock() });
+  Object.assign(L, { TileLayer: MockTileLayer });
 }
 
-export function makeTileLayer(overrides: Partial<any> = {}) {
+export function makeTileLayer(
+  overrides: Partial<MockTileLayer> & { _url?: string } = {},
+) {
   const url = overrides._url ?? "https://{s}.tile.example.com/{z}/{x}/{y}.png";
-  delete (overrides as any)._url;
+  const { _url: _ignored, ...rest } = overrides;
   const layer = new MockTileLayer();
   layer._url = url;
-  layer.options = { tileSize: 256, subdomains: "abc", ...overrides };
-  return layer as any;
+  layer.options = { tileSize: 256, subdomains: "abc", ...rest };
+  return layer as unknown as L.TileLayer;
 }
 
-export function makeRenderer(crs: any = makeEPSG3857Mock()): ExportRenderer {
+export function makeRenderer(
+  crs: L.CRS = Object.assign({}, makeEPSG3857Mock()) as L.CRS,
+): ExportRenderer {
   const container = document.createElement("div");
   container.id = "test";
   const panes = new Map<string, HTMLElement>();
-  const map: any = {
+  type FixtureLayerEntry = { id?: string; canvas?: HTMLElement; layer?: unknown };
+  const map: {
+    options: { crs: L.CRS };
+    getZoom: () => number;
+    getCenter: () => L.LatLng;
+    getContainer: () => HTMLElement;
+    getPane: (name: string) => HTMLElement | null;
+    foliplus: {
+      LayerAPI: {
+        layers: FixtureLayerEntry[];
+        layerIds: string[];
+        getLayerPanes: () => never[];
+        getVisibility: () => { visible: boolean; intentVisible: boolean; reason: null };
+        getExportFacts: () => null;
+      };
+    };
+    _layers?: unknown;
+  } = {
     options: { crs },
+    getZoom: () => 0,
+    getCenter: () => L.latLng(0, 0),
     getContainer: () => container,
     // The renderer resolves a canvas (and any other pane content) through
     // the map's pane DOM, exactly like a real map. A test that needs a
@@ -70,6 +93,7 @@ export function makeRenderer(crs: any = makeEPSG3857Mock()): ExportRenderer {
     },
     foliplus: {
       LayerAPI: {
+        layers: [],
         layerIds: [],
         getLayerPanes: () => [],
         getVisibility: () => ({ visible: true, intentVisible: true, reason: null }),
@@ -107,7 +131,17 @@ export function makeRC(w: number, h: number, ctx = makeMockCtx(), scale = 1) {
     ctx,
     rect: { left: 0, top: 0, width: w, height: h },
     scale,
-    contRect: { width: w, height: h } as DOMRect,
+    contRect: {
+      x: 0,
+      y: 0,
+      width: w,
+      height: h,
+      left: 0,
+      top: 0,
+      right: w,
+      bottom: h,
+      toJSON: () => ({}),
+    } as DOMRect,
     cw: w,
     ch: h,
     sw: w,
@@ -138,14 +172,20 @@ export const withPixels = <T extends { left: number; top: number; size: number }
   }));
 
 export function stubBitmaps(width = 64, height = 64) {
-  (UTIL.loadImageBitmap as any).mockResolvedValue({
+  vi.mocked(UTIL.loadImageBitmap).mockResolvedValue({
     width,
     height,
     close: () => undefined,
   });
 }
 
-export const pinBox = (el: any, left = 0, top = 0, width = 100, height = 100) => {
+export const pinBox = <T extends HTMLElement | SVGSVGElement>(
+  el: T,
+  left = 0,
+  top = 0,
+  width = 100,
+  height = 100,
+): T => {
   el.getBoundingClientRect = () =>
     ({
       left,
@@ -158,7 +198,8 @@ export const pinBox = (el: any, left = 0, top = 0, width = 100, height = 100) =>
   return el;
 };
 
-export const stubLoad = () => vi.spyOn(UTIL, "loadImage").mockResolvedValue({} as any);
+export const stubLoad = () =>
+  vi.spyOn(UTIL, "loadImage").mockResolvedValue(document.createElement("img"));
 
 export const captureSources = () => {
   const real = XMLSerializer.prototype.serializeToString;
@@ -174,8 +215,8 @@ export const captureSources = () => {
   return sources;
 };
 
-export const withLayerPanes = (pane: string, roots: any) => {
-  const prev = (globalThis as any).map;
+export const withLayerPanes = (pane: string, roots: unknown) => {
+  const prev = (globalThis as { map?: unknown }).map;
   Object.defineProperty(globalThis, "map", {
     value: {
       foliplus: {
@@ -213,7 +254,7 @@ export const textCtx = () =>
     textBaseline: "",
   }) as unknown as CanvasRenderingContext2D;
 
-export const positionedRC = (w: number, h: number, ctx: any) => {
+export const positionedRC = (w: number, h: number, ctx: CanvasRenderingContext2D) => {
   const rc = makeRC(w, h, ctx);
   rc.contRect = { left: 0, top: 0, width: w, height: h } as DOMRect;
   return rc;
@@ -249,7 +290,12 @@ export const withApi = (
     if (!entry) return null;
     // One read of the live entry per facts call: the carrier is cached before
     // any other field touches it.
-    const carrier = entry.layer as any;
+    const carrier = entry.layer as {
+      _icon?: HTMLElement;
+      _shadow?: HTMLElement;
+      _url?: string;
+      options?: { subdomains?: string | string[]; [key: string]: unknown };
+    };
     const urlTemplate: string = carrier?._url ?? "";
     const options = carrier?.options ?? {};
     return {

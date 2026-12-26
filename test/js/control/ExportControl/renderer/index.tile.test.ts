@@ -29,7 +29,7 @@ import * as UTIL from "#control/ExportControl/util.js";
 // index.ts binds its logger and translator to CONFIG.name at module-import
 // time, so the component name has to be set before the import resolves.
 vi.hoisted(() => {
-  (window as any).CONFIG = { ...(window as any).CONFIG, name: "ExportControl" };
+  window.CONFIG = { ...window.CONFIG, name: "ExportControl" };
 });
 
 // The shared mock window.L is swapped for the real library for this file.
@@ -67,10 +67,7 @@ const rcTiles = (rc: ReturnType<typeof makeRC>, n: number) => {
     getContainer: () => document.createElement("div"),
     foliplus: { LayerAPI: withApi([]) },
   };
-  return new ExportRenderer(map).tilePositions(
-    rc,
-    withPixels(tilesNearCenter(n)),
-  ) as any[];
+  return new ExportRenderer(map).tilePositions(rc, withPixels(tilesNearCenter(n)));
 };
 
 // ── Tile sections ─────────────────────────────────────────────────────
@@ -140,16 +137,21 @@ describe("ExportRenderer — render passes", () => {
       // whole layer: it is simply left out of the count and the rest is drawn.
       stubBitmaps();
       const ctx = makeMockCtx();
-      (ctx.drawImage as any).mockImplementation((src?: unknown) => {
+      vi.mocked(ctx.drawImage).mockImplementation((src?: unknown) => {
         if (src && typeof src === "object" && (src as { _bad?: boolean })._bad) {
           throw new Error("draw failed");
         }
       });
-      (UTIL.loadImageBitmap as any)
+      vi.mocked(UTIL.loadImageBitmap)
         .mockImplementationOnce(() =>
-          Promise.resolve({ _bad: true, close: () => {} } as any),
+          Promise.resolve(
+            Object.assign(
+              { width: 64, height: 64, close: () => {} },
+              { _bad: true },
+            ) as unknown as ImageBitmap,
+          ),
         )
-        .mockResolvedValue({ close: () => {} });
+        .mockResolvedValue({ width: 64, height: 64, close: () => {} } as ImageBitmap);
 
       const onProgress = vi.fn();
       await makeRenderer().renderTileLayer(
@@ -183,7 +185,7 @@ describe("ExportRenderer — render passes", () => {
     });
 
     it("does not count a tile whose bitmap failed to load", async () => {
-      (UTIL.loadImageBitmap as any).mockResolvedValue(null);
+      vi.mocked(UTIL.loadImageBitmap).mockResolvedValue(null);
 
       const onProgress = vi.fn();
       await makeRenderer().renderTileLayer(
@@ -202,8 +204,8 @@ describe("ExportRenderer — render passes", () => {
       // retry the recorded 1x fallback instead of blanking the whole layer —
       // otherwise a scale>1 export loses the layer and misreports it as CORS
       // blocking.
-      (UTIL.loadImageBitmap as any).mockClear();
-      (UTIL.loadImageBitmap as any)
+      vi.mocked(UTIL.loadImageBitmap).mockClear();
+      vi.mocked(UTIL.loadImageBitmap)
         .mockResolvedValueOnce(null)
         .mockResolvedValueOnce({ width: 64, height: 64, close: () => {} });
       const rc = makeRC(4096, 4096);
@@ -232,7 +234,7 @@ describe("ExportRenderer — render passes", () => {
       // render() always forwards its own callback, but renderTileLayer is also
       // reachable on its own, so the report has to stay optional.
       const ctx = makeMockCtx();
-      (UTIL.loadImageBitmap as any).mockClear();
+      vi.mocked(UTIL.loadImageBitmap).mockClear();
       stubBitmaps();
 
       await makeRenderer().renderTileLayer(
@@ -270,8 +272,8 @@ describe("ExportRenderer — render passes", () => {
     });
 
     it("counts failed loads as failed tiles — the CORS-blocked profile", async () => {
-      (UTIL.loadImageBitmap as any).mockClear();
-      (UTIL.loadImageBitmap as any).mockResolvedValue(null);
+      vi.mocked(UTIL.loadImageBitmap).mockClear();
+      vi.mocked(UTIL.loadImageBitmap).mockResolvedValue(null);
       const rc = makeRC(4096, 4096);
       const renderer = makeRenderer();
       await renderer.renderTileLayer(
@@ -301,9 +303,9 @@ describe("ExportRenderer — render passes", () => {
       // Redefining the globals retargets them, so the renderer's own map doubles
       // as the module's map and L gains a TileLayer constructor for instanceof.
       renderer = makeRenderer();
-      (renderer.map as any).getZoom = () => 2;
-      (renderer.map as any).getCenter = () => ({ lat: 26.08, lng: 119.3 });
-      (renderer.map as any).getPane = () => null;
+      vi.spyOn(renderer.map, "getZoom").mockReturnValue(2);
+      vi.spyOn(renderer.map, "getCenter").mockReturnValue(L.latLng(26.08, 119.3));
+      vi.spyOn(renderer.map, "getPane").mockReturnValue(null);
       savedMapDesc = Object.getOwnPropertyDescriptor(globalThis, "map")!;
       savedLDesc = Object.getOwnPropertyDescriptor(globalThis, "L")!;
       Object.defineProperty(globalThis, "map", {
@@ -322,14 +324,16 @@ describe("ExportRenderer — render passes", () => {
       if (savedLDesc) Object.defineProperty(globalThis, "L", savedLDesc);
     });
     const bigCenter = () => {
-      (renderer.map.getContainer() as any).getBoundingClientRect = () => ({
-        left: 0,
-        top: 0,
-        width: 1000,
-        height: 1000,
-        right: 1000,
-        bottom: 1000,
-      });
+      vi.spyOn(renderer.map.getContainer(), "getBoundingClientRect").mockImplementation(
+        () => ({
+          left: 0,
+          top: 0,
+          width: 1000,
+          height: 1000,
+          right: 1000,
+          bottom: 1000,
+        }),
+      );
       renderer.map.getCenter = () => ({ lat: 26.08, lng: 119.3 });
     };
     const runRender = (onProgress: (percent: number) => void) =>
@@ -435,14 +439,16 @@ describe("ExportRenderer — render passes", () => {
     });
 
     it("keeps a positive progress when every tile layer is clipped out of view", async () => {
-      (renderer.map.getContainer() as any).getBoundingClientRect = () => ({
-        left: 0,
-        top: 0,
-        width: 100,
-        height: 100,
-        right: 100,
-        bottom: 100,
-      });
+      vi.spyOn(renderer.map.getContainer(), "getBoundingClientRect").mockImplementation(
+        () => ({
+          left: 0,
+          top: 0,
+          width: 100,
+          height: 100,
+          right: 100,
+          bottom: 100,
+        }),
+      );
       renderer.map.getCenter = () => ({ lat: 26.08, lng: 119.3 });
       stubCanvas();
       const layer = makeTileLayer();
@@ -535,7 +541,7 @@ describe("ExportRenderer — render passes", () => {
       bigCenter();
       // Every tile of the single visible layer fails: the CORS-blocked profile
       // through the real render() → renderTileLayer pipeline.
-      (UTIL.loadImageBitmap as any).mockResolvedValue(null);
+      vi.mocked(UTIL.loadImageBitmap).mockResolvedValue(null);
       stubCanvas();
       const layer = makeTileLayer();
       vi.spyOn(renderer, "calcTiles").mockReturnValue(
@@ -652,18 +658,18 @@ describe("ExportRenderer — render passes", () => {
         ...makeEPSG3857Mock(),
         latLngToPoint: vi.fn().mockReturnValue({ x: 256, y: 256 }),
       };
-      (L as any).CRS = { EPSG3857: epsg };
+      Object.assign(L.CRS, { EPSG3857: epsg });
       const map = {
         options: {},
         getZoom: () => 2,
         getCenter: () => ({ lat: 26.08, lng: 119.3 }),
         getContainer: () => document.createElement("div"),
         foliplus: { LayerAPI: withApi([]) },
-      } as any;
+      };
 
       const rc = makeRC(4096, 4096);
       const tiles = withPixels(tilesNearCenter(CONST.TILE_CONCURRENCY));
-      const out = new ExportRenderer(map).tilePositions(rc, tiles as any[]);
+      const out = new ExportRenderer(map).tilePositions(rc, tiles);
 
       expect(epsg.latLngToPoint).toHaveBeenCalledWith(
         expect.anything(),

@@ -276,10 +276,10 @@ describe("sessionMethods — download paths", () => {
   let manager: any;
 
   beforeAll(async () => {
-    const geotiff = (await import("geotiff")) as any;
-    const pako = (await import("pako")) as any;
-    (globalThis as any).GeoTIFF = geotiff;
-    (globalThis as any).pako = pako;
+    const geotiff = await import("geotiff");
+    const pako = await import("pako");
+    Object.assign(globalThis, { GeoTIFF: geotiff });
+    Object.assign(globalThis, { pako });
   });
 
   beforeEach(() => {
@@ -410,7 +410,7 @@ describe("sessionMethods — download paths", () => {
     });
 
     try {
-      (await manager.downloadGeoTiff(canvas, "test-map")) as any;
+      await manager.downloadGeoTiff(canvas, "test-map");
       expect(links.length).toBe(1);
       expect(links[0].download).toBe("test-map.tif");
       expect(links[0].href).toBe("blob:");
@@ -446,7 +446,7 @@ describe("sessionMethods — download paths", () => {
       .mockReturnValue({ getImageData: vi.fn().mockReturnValue({ data: rgba }) });
     const claim = vi.spyOn(manager, "claimDownload").mockImplementation(() => {});
 
-    const geotiff = (await import("geotiff")) as any;
+    const geotiff = await import("geotiff");
     const writeArrayBuffer = vi.mocked(geotiff.writeArrayBuffer);
     writeArrayBuffer.mockClear();
 
@@ -458,7 +458,7 @@ describe("sessionMethods — download paths", () => {
     ];
     // Compression=8 is Adobe Deflate: zlib-wrapped DEFLATE, so a raw stream
     // must not inflate here.
-    const { inflate } = (await import("pako")) as any;
+    const { inflate } = await import("pako");
     const rgb = inflate(payload) as Uint8Array;
     expect(Array.from(rgb.slice(0, 3))).toEqual([0, 0, 0]);
     expect(Array.from(rgb.slice(width * 3, width * 3 + 3))).toEqual([10, 20, 30]);
@@ -511,7 +511,7 @@ describe("sessionMethods — download paths", () => {
     });
 
     try {
-      (await manager.downloadGeoTiff(canvas, "test-map")) as any;
+      await manager.downloadGeoTiff(canvas, "test-map");
       expect(links.length).toBe(1);
       expect(links[0].download).toBe("test-map.tif");
       expect(links[0].href).toBe("blob:geo");
@@ -530,7 +530,7 @@ describe("sessionMethods — download paths", () => {
     Object.defineProperty(canvas, "height", { value: 50 });
 
     try {
-      (await manager.downloadGeoTiff(canvas, "test-map")) as any;
+      await manager.downloadGeoTiff(canvas, "test-map");
       expect(manager.showGlobalHint).toHaveBeenCalledWith(
         expect.stringContaining("err_geotiff_geo"),
         expect.any(Number),
@@ -562,7 +562,7 @@ describe("sessionMethods — download paths", () => {
     });
 
     try {
-      (await manager.downloadGeoTiff(canvas, "test-map")) as any;
+      await manager.downloadGeoTiff(canvas, "test-map");
       expect(links.length).toBe(0);
     } finally {
       vi.restoreAllMocks();
@@ -592,7 +592,7 @@ describe("sessionMethods — download paths", () => {
     });
 
     try {
-      (await manager.downloadGeoTiff(canvas, "test-map")) as any;
+      await manager.downloadGeoTiff(canvas, "test-map");
       expect(links.length).toBe(0);
     } finally {
       vi.restoreAllMocks();
@@ -627,7 +627,7 @@ describe("sessionMethods — download paths", () => {
     });
 
     try {
-      (await manager.downloadGeoTiff(canvas, "test-map")) as any;
+      await manager.downloadGeoTiff(canvas, "test-map");
       expect(links.length).toBe(0);
     } finally {
       vi.restoreAllMocks();

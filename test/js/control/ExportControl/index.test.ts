@@ -138,7 +138,9 @@ describe("ExportControl entry -- destroying mid-export", () => {
     const { makeProducer } = await import("./fixture.js");
     core.registerLayerControl(
       mockMap as unknown as L.Map,
-      mockMap.foliplus.LayerAPI as any,
+      mockMap.foliplus.LayerAPI as unknown as Parameters<
+        typeof core.registerLayerControl
+      >[1],
     );
     await import("#control/ExportControl/index.js");
     expect(captured, "the IIFE should have mounted the control").not.toBeNull();

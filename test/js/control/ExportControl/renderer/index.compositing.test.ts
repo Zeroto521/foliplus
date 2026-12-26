@@ -6,7 +6,7 @@
 //
 // The fixtures below therefore list layers top-first, exactly like
 // api.layers: the entry at index 0 is the one drawn last.
-import { MockTileLayer, makeRenderer, makeTileLayer } from "./fixture.js";
+import { MockTileLayer, makeMockCtx, makeRenderer, makeTileLayer } from "./fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ExportRenderer } from "#control/ExportControl/renderer/index.js";
 import * as UTIL from "#control/ExportControl/util.js";
@@ -30,12 +30,9 @@ const makePixelCtx = () => {
   const b = new Float64Array(W * W);
   const a = new Float64Array(W * W);
   const order: string[] = [];
-  const ctx = {
+  const ctx = Object.assign(makeMockCtx(), {
     globalAlpha: 1,
     fillStyle: "",
-    fillRect: () => {},
-    save: () => {},
-    restore: () => {},
     drawImage: (bmp: any, dx: number, dy: number, dw: number, dh: number) => {
       order.push(bmp.name);
       const src = COLOR[bmp.name];
@@ -50,7 +47,7 @@ const makePixelCtx = () => {
         }
       }
     },
-  };
+  });
   return {
     ctx,
     order,
@@ -68,17 +65,19 @@ describe("ExportRenderer.render paint order", () => {
 
   beforeEach(() => {
     renderer = makeRenderer();
-    (renderer.map as any).getZoom = () => 0;
-    (renderer.map as any).getCenter = () => ({ lat: 0, lng: 0 });
-    (renderer.map as any).getPane = () => null;
-    (renderer.map.getContainer() as any).getBoundingClientRect = () => ({
-      left: 0,
-      top: 0,
-      width: W,
-      height: W,
-      right: W,
-      bottom: W,
-    });
+    vi.spyOn(renderer.map, "getZoom").mockReturnValue(0);
+    vi.spyOn(renderer.map, "getCenter").mockReturnValue(L.latLng(0, 0));
+    vi.spyOn(renderer.map, "getPane").mockReturnValue(null);
+    vi.spyOn(renderer.map.getContainer(), "getBoundingClientRect").mockImplementation(
+      () => ({
+        left: 0,
+        top: 0,
+        width: W,
+        height: W,
+        right: W,
+        bottom: W,
+      }),
+    );
     savedMapDesc = Object.getOwnPropertyDescriptor(globalThis, "map")!;
     savedLDesc = Object.getOwnPropertyDescriptor(globalThis, "L")!;
     Object.defineProperty(globalThis, "map", {
@@ -108,11 +107,11 @@ describe("ExportRenderer.render paint order", () => {
     const bottomLayer = makeTileLayer();
     bottomLayer.options.opacity = 1;
     const { ctx, order, pixel } = makePixelCtx();
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx as any);
-    (UTIL.loadImageBitmap as any).mockImplementation((url: string) =>
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx);
+    vi.mocked(UTIL.loadImageBitmap).mockImplementation((url: string) =>
       Promise.resolve({ name: url, width: W, height: W, close: () => {} }),
     );
-    vi.spyOn(renderer, "calcTiles").mockImplementation((tile: any) => {
+    vi.spyOn(renderer, "calcTiles").mockImplementation(tile => {
       const name = tile.urlTemplate;
       return [{ x: 0, y: 0, z: 0, url: name, left: 0, top: 0, size: W }];
     });
@@ -142,7 +141,7 @@ describe("ExportRenderer.render paint order", () => {
           },
         }),
       },
-    } as any;
+    };
     await renderer.render({ left: 0, top: 0, width: W, height: W }, 1, undefined, {
       nw: { lat: 10, lng: 10 },
       se: { lat: 5, lng: 15 },
@@ -179,15 +178,19 @@ describe("ExportRenderer.render paint order", () => {
         order.push("solid");
       },
     );
-    (renderer.map as any).getContainer = () => document.createElement("div");
-    (renderer.map.getContainer() as any).getBoundingClientRect = () => ({
-      left: 0,
-      top: 0,
-      width: W,
-      height: W,
-      right: W,
-      bottom: W,
-    });
+    vi.spyOn(renderer.map, "getContainer").mockReturnValue(
+      document.createElement("div"),
+    );
+    vi.spyOn(renderer.map.getContainer(), "getBoundingClientRect").mockImplementation(
+      () => ({
+        left: 0,
+        top: 0,
+        width: W,
+        height: W,
+        right: W,
+        bottom: W,
+      }),
+    );
     vi.spyOn(renderer, "calcTiles").mockReturnValue([
       { x: 0, y: 0, z: 0, url: "tile", left: 0, top: 0, size: W },
     ]);
@@ -219,11 +222,11 @@ describe("ExportRenderer.render paint order", () => {
                 canvasPane: "solid-pane",
               },
       },
-    } as any;
+    };
     const solidPane = document.createElement("div");
     solidPane.appendChild(solid);
-    (renderer.map as any).getPane = (name: string) =>
-      name === "solid-pane" ? solidPane : null;
+    vi.spyOn(renderer.map, "getPane").mockImplementation(((name: string) =>
+      name === "solid-pane" ? solidPane : (null as unknown as HTMLElement)) as never);
     await renderer.render({ left: 0, top: 0, width: W, height: W }, 1, undefined, {
       nw: { lat: 10, lng: 10 },
       se: { lat: 5, lng: 15 },

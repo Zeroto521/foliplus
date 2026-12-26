@@ -1,4 +1,5 @@
 import {
+  makeMockCtx,
   makeRenderer,
   pinBox,
   positionedRC,
@@ -221,13 +222,13 @@ describe("renderMarkers", () => {
     const ctx = textCtx();
     const root = maskedChassis('url("chassis.png")', "rgb(255, 153, 0)");
     Object.defineProperty(window, "devicePixelRatio", { configurable: true, value: 1 });
-    const octx = {
+    const octx = Object.assign(makeMockCtx(), {
       drawImage: vi.fn(),
       fillRect: vi.fn(),
       fillStyle: "",
       globalCompositeOperation: "source-over",
-    };
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(octx as any);
+    });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(octx);
     stubBitmaps(64, 64);
     stubLoad();
 
@@ -276,13 +277,13 @@ describe("renderMarkers", () => {
     const root = maskedChassis('url("chassis.png")', "rgb(255, 153, 0)", {
       maskSize: "200% 200%",
     });
-    const octx = {
+    const octx = Object.assign(makeMockCtx(), {
       drawImage: vi.fn(),
       fillRect: vi.fn(),
       fillStyle: "",
       globalCompositeOperation: "source-over",
-    };
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(octx as any);
+    });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(octx);
     Object.defineProperty(window, "devicePixelRatio", { configurable: true, value: 1 });
     stubBitmaps(64, 64);
     stubLoad();
@@ -300,13 +301,13 @@ describe("renderMarkers", () => {
     const root = maskedChassis('url("chassis.png")', "rgb(255, 153, 0)", {
       maskSize: "0px 0px",
     });
-    const octx = {
+    const octx = Object.assign(makeMockCtx(), {
       drawImage: vi.fn(),
       fillRect: vi.fn(),
       fillStyle: "",
       globalCompositeOperation: "source-over",
-    };
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(octx as any);
+    });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(octx);
     Object.defineProperty(window, "devicePixelRatio", { configurable: true, value: 1 });
     stubBitmaps(64, 64);
     stubLoad();
@@ -324,13 +325,13 @@ describe("renderMarkers", () => {
     const root = maskedChassis('url("chassis.png")', "rgb(255, 153, 0)", {
       maskSize: "80px",
     });
-    const octx = {
+    const octx = Object.assign(makeMockCtx(), {
       drawImage: vi.fn(),
       fillRect: vi.fn(),
       fillStyle: "",
       globalCompositeOperation: "source-over",
-    };
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(octx as any);
+    });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(octx);
     Object.defineProperty(window, "devicePixelRatio", { configurable: true, value: 1 });
     stubBitmaps(64, 64);
     stubLoad();
@@ -348,13 +349,13 @@ describe("renderMarkers", () => {
     const root = maskedChassis('url("chassis.png")', "rgb(255, 153, 0)", {
       maskSize: "%",
     });
-    const octx = {
+    const octx = Object.assign(makeMockCtx(), {
       drawImage: vi.fn(),
       fillRect: vi.fn(),
       fillStyle: "",
       globalCompositeOperation: "source-over",
-    };
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(octx as any);
+    });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(octx);
     Object.defineProperty(window, "devicePixelRatio", { configurable: true, value: 1 });
     stubBitmaps(64, 64);
     stubLoad();
@@ -370,13 +371,13 @@ describe("renderMarkers", () => {
   it("slices a masked chassis whose window fits the sheet", async () => {
     const ctx = textCtx();
     const root = maskedChassis('url("chassis.png")', "rgb(255, 153, 0)");
-    const octx = {
+    const octx = Object.assign(makeMockCtx(), {
       drawImage: vi.fn(),
       fillRect: vi.fn(),
       fillStyle: "",
       globalCompositeOperation: "source-over",
-    };
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(octx as any);
+    });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(octx);
     stubBitmaps(64, 64);
     stubLoad();
 
@@ -392,13 +393,13 @@ describe("renderMarkers", () => {
     const ctx = textCtx();
     const root = maskedChassis('url("chassis.png")', "rgb(255, 153, 0)");
     root.appendChild(document.createElementNS("http://www.w3.org/2000/svg", "svg"));
-    const octx = {
+    const octx = Object.assign(makeMockCtx(), {
       drawImage: vi.fn(),
       fillRect: vi.fn(),
       fillStyle: "",
       globalCompositeOperation: "source-over",
-    };
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(octx as any);
+    });
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(octx);
     Object.defineProperty(window, "devicePixelRatio", { configurable: true, value: 1 });
     stubBitmaps(64, 64);
     stubLoad();

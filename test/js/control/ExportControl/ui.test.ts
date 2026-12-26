@@ -169,36 +169,36 @@ describe("ExportControl ui — crop mode via ModeManager", () => {
     // the box must NOT blindly re-enable it, and removing the box must
     // leave it exactly as found.
     let manager2 = makeManager();
-    (manager2.map as any).keyboard = makeKeyboard(false);
+    Object.assign(manager2.map, { keyboard: makeKeyboard(false) });
     showCropBox(manager2);
-    expect((manager2.map as any).keyboard.isEnabled()).toBe(false);
+    expect(manager2.map.keyboard.enabled()).toBe(false);
     manager2.lockCropBox();
-    expect((manager2.map as any).keyboard.isEnabled()).toBe(false);
+    expect(manager2.map.keyboard.enabled()).toBe(false);
     manager2.unlockCropBox();
-    expect((manager2.map as any).keyboard.isEnabled()).toBe(false);
+    expect(manager2.map.keyboard.enabled()).toBe(false);
     manager2.removeCropBox();
-    expect((manager2.map as any).keyboard.isEnabled()).toBe(false);
+    expect(manager2.map.keyboard.enabled()).toBe(false);
 
     // Initially enabled keyboard: editing disables it, locking re-enables
     // it, removing leaves it enabled — and a second lock (no-op) plus a
     // redundant remove must not flip it either way.
     manager2 = makeManager();
-    (manager2.map as any).keyboard = makeKeyboard(true);
+    Object.assign(manager2.map, { keyboard: makeKeyboard(true) });
     showCropBox(manager2);
-    expect((manager2.map as any).keyboard.isEnabled()).toBe(false);
+    expect(manager2.map.keyboard.enabled()).toBe(false);
     manager2.lockCropBox();
-    expect((manager2.map as any).keyboard.isEnabled()).toBe(true);
+    expect(manager2.map.keyboard.enabled()).toBe(true);
     manager2.lockCropBox();
-    expect((manager2.map as any).keyboard.isEnabled()).toBe(true);
+    expect(manager2.map.keyboard.enabled()).toBe(true);
     manager2.removeCropBox();
-    expect((manager2.map as any).keyboard.isEnabled()).toBe(true);
+    expect(manager2.map.keyboard.enabled()).toBe(true);
     manager2.removeCropBox();
-    expect((manager2.map as any).keyboard.isEnabled()).toBe(true);
+    expect(manager2.map.keyboard.enabled()).toBe(true);
   });
 
   it("syncCropKeyboard tolerates a missing keyboard handler", () => {
     const manager3 = makeManager();
-    delete (manager3.map as any).keyboard;
+    Reflect.deleteProperty(manager3.map, "keyboard");
     showCropBox(manager3);
     expect(manager3.cropState).not.toBeNull();
     manager3.lockCropBox();
@@ -213,14 +213,16 @@ describe("ExportControl ui — crop mode via ModeManager", () => {
     // hand it back enabled.
     const manager4 = makeManager();
     let on = true;
-    (manager4.map as any).keyboard = {
-      enable: vi.fn(() => {
-        on = true;
-      }),
-      disable: vi.fn(() => {
-        on = false;
-      }),
-    };
+    Object.assign(manager4.map, {
+      keyboard: {
+        enable: vi.fn(() => {
+          on = true;
+        }),
+        disable: vi.fn(() => {
+          on = false;
+        }),
+      },
+    });
     showCropBox(manager4);
     expect(on).toBe(false);
     manager4.lockCropBox();
@@ -235,18 +237,20 @@ describe("ExportControl ui — crop mode via ModeManager", () => {
     // removal, removing the box must still hand back the recorded off.
     const manager5 = makeManager();
     let on = false;
-    (manager5.map as any).keyboard = {
-      enabled: () => on,
-      enable: vi.fn(() => {
-        on = true;
-      }),
-      disable: vi.fn(() => {
-        on = false;
-      }),
-    };
+    Object.assign(manager5.map, {
+      keyboard: {
+        enabled: () => on,
+        enable: vi.fn(() => {
+          on = true;
+        }),
+        disable: vi.fn(() => {
+          on = false;
+        }),
+      },
+    });
     showCropBox(manager5);
     expect(on).toBe(false);
-    (manager5.map as any).keyboard.enable();
+    manager5.map.keyboard.enable();
     expect(on).toBe(true);
     manager5.removeCropBox();
     expect(on).toBe(false);
@@ -255,20 +259,22 @@ describe("ExportControl ui — crop mode via ModeManager", () => {
   it("syncCropKeyboard leaves a recorded-off keyboard disabled when it still reports disabled", () => {
     const manager6 = makeManager();
     let on = false;
-    (manager6.map as any).keyboard = {
-      enabled: () => on,
-      enable: vi.fn(() => {
-        on = true;
-      }),
-      disable: vi.fn(() => {
-        on = false;
-      }),
-    };
+    Object.assign(manager6.map, {
+      keyboard: {
+        enabled: () => on,
+        enable: vi.fn(() => {
+          on = true;
+        }),
+        disable: vi.fn(() => {
+          on = false;
+        }),
+      },
+    });
     showCropBox(manager6);
     expect(on).toBe(false);
     manager6.removeCropBox();
     expect(on).toBe(false);
-    expect((manager6.map as any).keyboard.enable).not.toHaveBeenCalled();
+    expect(manager6.map.keyboard.enable).not.toHaveBeenCalled();
   });
 
   it("syncCropKeyboard keeps the first recorded state across re-entering editing (lock then unlock)", () => {
@@ -281,19 +287,21 @@ describe("ExportControl ui — crop mode via ModeManager", () => {
     // the stale first-entry off.
     const manager7 = makeManager();
     let on = false;
-    (manager7.map as any).keyboard = {
-      enabled: () => on,
-      enable: vi.fn(() => {
-        on = true;
-      }),
-      disable: vi.fn(() => {
-        on = false;
-      }),
-    };
+    Object.assign(manager7.map, {
+      keyboard: {
+        enabled: () => on,
+        enable: vi.fn(() => {
+          on = true;
+        }),
+        disable: vi.fn(() => {
+          on = false;
+        }),
+      },
+    });
     showCropBox(manager7);
     expect(on).toBe(false);
     manager7.lockCropBox();
-    (manager7.map as any).keyboard.enable();
+    manager7.map.keyboard.enable();
     manager7.unlockCropBox();
     expect(on).toBe(false);
     manager7.removeCropBox();
@@ -617,7 +625,7 @@ describe("ExportControl ui — crop-state guards and locked map sync", () => {
     manager.onMapChange = vi.fn();
     showCropBox(manager);
     manager.lockCropBox();
-    (manager.onMapChange as any).mockClear();
+    vi.mocked(manager.onMapChange).mockClear();
 
     // Locked (geo-anchored): a map move re-projects the box, zoomend refreshes it.
     map.fire("move");
@@ -628,7 +636,7 @@ describe("ExportControl ui — crop-state guards and locked map sync", () => {
 
     // Unlocked: a stray map event must not move the box the user is still editing.
     manager.cropState!.locked = false;
-    (manager.onMapChange as any).mockClear();
+    vi.mocked(manager.onMapChange).mockClear();
     map.fire("move");
     flushRaf();
     map.fire("zoomend");

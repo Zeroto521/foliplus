@@ -31,7 +31,7 @@ import type { LayerController } from "#control/LayerControl/controller.js";
 // setup.ts leaves it at "SearchControl". vi.hoisted runs above the imports;
 // a plain assignment here would land after they were evaluated.
 vi.hoisted(() => {
-  (window as any).CONFIG = { ...(window as any).CONFIG, name: "ExportControl" };
+  window.CONFIG = { ...window.CONFIG, name: "ExportControl" };
 });
 
 // The shared mock window.L is swapped for the real library for this file; the
@@ -191,11 +191,11 @@ function makeFixture(opts: FixtureOpts = {}): Fixture {
 
   const ctx = makeExportCtx();
   const loads: string[] = [];
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx as any);
-  vi.spyOn(UTIL, "loadImage").mockImplementation((async (src: string) => {
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx);
+  vi.spyOn(UTIL, "loadImage").mockImplementation(async (src: string) => {
     loads.push(src);
-    return { src } as unknown as HTMLImageElement;
-  }) as any);
+    return Object.assign(document.createElement("img"), { src });
+  });
 
   const api: any = {
     layers: [{ id: "markers", visible: true, layer }],
@@ -236,8 +236,8 @@ function makeFixture(opts: FixtureOpts = {}): Fixture {
     renderer: new ExportRenderer(map),
     loads,
     ctx,
-    shadowSrc: shadow.src,
-    iconSrc: icon.src,
+    shadowSrc: (shadow as HTMLImageElement).src,
+    iconSrc: (icon as HTMLImageElement).src,
   };
 }
 
@@ -484,10 +484,10 @@ describe("render — marker shadows", () => {
     // export leaves it out and says so instead of silently missing it.
     const fixture = makeFixture();
     install(fixture);
-    (UTIL.loadImage as any).mockImplementation(async (src: string) => {
+    vi.mocked(UTIL.loadImage).mockImplementation(async (src: string) => {
       fixture.loads.push(src);
       if (src.includes("shadow.png")) throw new Error("tainted canvas");
-      return { src };
+      return Object.assign(document.createElement("img"), { src });
     });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
@@ -507,10 +507,10 @@ describe("render — marker shadows", () => {
     // from a holed one.
     const fixture = makeFixture();
     install(fixture);
-    (UTIL.loadImage as any).mockImplementation(async (src: string) => {
+    vi.mocked(UTIL.loadImage).mockImplementation(async (src: string) => {
       fixture.loads.push(src);
       if (src.includes("icon.png")) throw new Error("tainted canvas");
-      return { src };
+      return Object.assign(document.createElement("img"), { src });
     });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
@@ -593,11 +593,11 @@ describe("render — marker shadows", () => {
     map._layers = { a: layerA, b: layerB };
     const ctx = makeExportCtx();
     const loads: string[] = [];
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx as any);
-    vi.spyOn(UTIL, "loadImage").mockImplementation((async (src: string) => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx);
+    vi.spyOn(UTIL, "loadImage").mockImplementation(async (src: string) => {
       loads.push(src);
-      return { src } as unknown as HTMLImageElement;
-    }) as any);
+      return Object.assign(document.createElement("img"), { src });
+    });
     Object.defineProperty(globalThis, "map", {
       configurable: true,
       writable: true,
@@ -637,10 +637,10 @@ describe("render — marker shadows", () => {
     });
     shadow.getBoundingClientRect = () =>
       (settled ? box(90, 110) : box(500, 247)) as DOMRect;
-    (UTIL.loadImage as any).mockImplementation(async (src: string) => {
+    vi.mocked(UTIL.loadImage).mockImplementation(async (src: string) => {
       fixture.loads.push(src);
       if (src.includes("shadow.png")) settled = true;
-      return { src } as unknown as HTMLImageElement;
+      return Object.assign(document.createElement("img"), { src });
     });
 
     await runRender(fixture);
@@ -702,13 +702,11 @@ const mountStack = (): Stack => {
   ]);
 
   const loads: string[] = [];
-  vi.spyOn(UTIL, "loadImage").mockImplementation((async (src: string) => {
+  vi.spyOn(UTIL, "loadImage").mockImplementation(async (src: string) => {
     loads.push(src);
-    return { src } as unknown as HTMLImageElement;
-  }) as any);
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
-    makeExportCtx() as any,
-  );
+    return Object.assign(document.createElement("img"), { src });
+  });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(makeExportCtx());
   // The export measures elements, so the icon and its shadow need real boxes.
   pinBox(marker.getElement()!, 100, 100, 20, 20);
   pinBox((marker as unknown as { _shadow: HTMLElement })._shadow, 90, 110, 40, 40);
@@ -741,7 +739,7 @@ describe("export panes over a real LayerController", () => {
 
       // The shadow roots come from the leaf, and that name leaves the content
       // walk — the P1 shape, end to end.
-      const renderer = new ExportRenderer(map as any);
+      const renderer = new ExportRenderer(map);
       const shadowPanes = new Set<string>();
       const roots = renderer.collectLayerShadows(group, shadowPanes);
       expect(roots).toHaveLength(1);
@@ -756,9 +754,9 @@ describe("export panes over a real LayerController", () => {
     const { map, group, loads } = mountStack();
     // folium's generated script exposes each layer under its id; the internal
     // shadow walk resolves the exported id through that handle.
-    (window as any).markers = group;
+    Object.assign(window, { markers: group });
     try {
-      await new ExportRenderer(map as any).render(
+      await new ExportRenderer(map).render(
         { left: 0, top: 0, width: 1000, height: 1000 },
         1,
         undefined,
@@ -771,7 +769,7 @@ describe("export panes over a real LayerController", () => {
       expect(iconIdx).toBeGreaterThanOrEqual(0);
       expect(shadowIdx).toBeLessThan(iconIdx);
     } finally {
-      delete (window as any).markers;
+      delete (window as unknown as Record<string, unknown>).markers;
       map.remove();
     }
   });
