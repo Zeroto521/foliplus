@@ -614,7 +614,7 @@ describe("Export.handleExportClick", () => {
     // mgr.config/T/log for the hint path — the mock mirrors the real manager.
     // `visibleMeasurements` is the filter's view of the same rows.
     const env = makeControlEnv(window.CONFIG, identity);
-    return {
+    const fake = {
       store: { all: () => measurements },
       visibleMeasurements: () => visible,
       map: {
@@ -626,6 +626,7 @@ describe("Export.handleExportClick", () => {
       log: env.log,
       env,
     };
+    return fake as unknown as MeasureManager & typeof fake;
   };
 
   beforeEach(() => {
@@ -642,7 +643,7 @@ describe("Export.handleExportClick", () => {
 
   it("stops propagation", () => {
     const stopPropagation = vi.fn();
-    Export.handleExportClick(makeMgr() as unknown as MeasureManager)(
+    Export.handleExportClick(makeMgr())(
       Object.assign(new Event("click"), { stopPropagation }),
     );
     expect(stopPropagation).toHaveBeenCalled();
@@ -650,7 +651,7 @@ describe("Export.handleExportClick", () => {
 
   it("shows a hint instead of downloading when there is nothing to export", () => {
     const mgr = makeMgr([]);
-    Export.handleExportClick(mgr as unknown as MeasureManager)(new Event("click"));
+    Export.handleExportClick(mgr)(new Event("click"));
     expect(mgr.map.foliplus.hint.set).toHaveBeenCalledWith(
       "MeasureControl",
       "",
@@ -662,7 +663,7 @@ describe("Export.handleExportClick", () => {
 
   it("shows a success hint after the download completes", () => {
     const mgr = makeMgr([markerData]);
-    Export.handleExportClick(mgr as unknown as MeasureManager)(new Event("click"));
+    Export.handleExportClick(mgr)(new Event("click"));
     const [component, , text, opts] = mgr.map.foliplus.hint.set.mock.calls[0];
     expect(component).toBe("MeasureControl");
     expect(opts.duration).toBe(HINT_DURATION.LONG);
@@ -682,7 +683,7 @@ describe("Export.handleExportClick", () => {
     });
     try {
       const mgr = makeMgr([markerData]);
-      Export.handleExportClick(mgr as unknown as MeasureManager)(new Event("click"));
+      Export.handleExportClick(mgr)(new Event("click"));
       const [component, , text, opts] = mgr.map.foliplus.hint.set.mock.calls[0];
       expect(component).toBe("MeasureControl");
       expect(text).toBe("export_failerr_export");
@@ -698,7 +699,7 @@ describe("Export.handleExportClick", () => {
     // a filter that keeps nothing reads as the no-data case.
     const mgr = makeMgr([markerData], []);
 
-    Export.handleExportClick(mgr as unknown as MeasureManager)(new Event("click"));
+    Export.handleExportClick(mgr)(new Event("click"));
 
     expect(mgr.map.foliplus.hint.set).toHaveBeenCalledWith(
       "MeasureControl",
@@ -710,24 +711,18 @@ describe("Export.handleExportClick", () => {
   });
 
   it("resolves the format from CONFIG, defaulting to geojson", () => {
-    Export.handleExportClick(makeMgr() as unknown as MeasureManager)(
-      new Event("click"),
-    );
+    Export.handleExportClick(makeMgr())(new Event("click"));
     expect(dl.anchors[0].filename).toBe("meas.geojson");
 
     window.CONFIG.export_format = "csv";
-    Export.handleExportClick(makeMgr() as unknown as MeasureManager)(
-      new Event("click"),
-    );
+    Export.handleExportClick(makeMgr())(new Event("click"));
     expect(dl.anchors[1].filename).toBe("meas.csv");
     delete window.CONFIG.export_format;
   });
 
   it("uses the declared filename prefix directly (contract field)", () => {
     delete window.CONFIG.filename;
-    Export.handleExportClick(makeMgr() as unknown as MeasureManager)(
-      new Event("click"),
-    );
+    Export.handleExportClick(makeMgr())(new Event("click"));
     // Direct read: undefined propagates instead of a library default.
     expect(dl.anchors[0].filename).toBe("undefined.geojson");
   });
@@ -738,9 +733,7 @@ describe("Export.handleExportClick", () => {
       throw new Error("boom");
     });
     const mgr = makeMgr([{ id: "x" } as MeasureData]);
-    expect(() =>
-      Export.handleExportClick(mgr as unknown as MeasureManager)(new Event("click")),
-    ).not.toThrow();
+    expect(() => Export.handleExportClick(mgr)(new Event("click"))).not.toThrow();
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0][0]).toContain("export failed");
   });

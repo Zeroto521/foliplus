@@ -69,8 +69,8 @@ const ROADMAP_PHASE_ALLOWED: Record<string, readonly RoadmapExemption[]> = {
     { line: 291, phrase: "phase".concat("-0") },
   ],
   "test/js/control/MeasureControl/mode/marker.test.ts": [
-    { line: 770, phrase: "Phase".concat(" 0") },
-    { line: 773, phrase: "Phase".concat(" 1") },
+    { line: 763, phrase: "Phase".concat(" 0") },
+    { line: 766, phrase: "Phase".concat(" 1") },
   ],
 };
 const isRoadmapExempt = (rel: string, lineNo: number, matched: string): boolean =>

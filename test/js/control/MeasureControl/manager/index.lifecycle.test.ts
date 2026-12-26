@@ -545,26 +545,24 @@ describe("MeasureManager — label cleanup", () => {
   it("setLabelsVisible tolerates a marker whose chip is missing", () => {
     const { manager } = makeLabelManager();
     // A marker with no DOM element — labelChipOf returns null.
-    const bareMarker = { getElement: vi.fn(() => null), on: vi.fn(), off: vi.fn() };
-    manager.registerLabel(bareMarker as unknown as L.Marker, 60);
+    const bareMarker = makeLabelMarker();
+    manager.registerLabel(bareMarker, 60);
 
     expect(() => manager.setLabelsVisible(false)).not.toThrow();
   });
 
   it("registerLabel with label_show=false tolerates a marker whose chip is missing", () => {
     const { manager } = makeLabelManager({ label_show: false });
-    const bareMarker = { getElement: vi.fn(() => null), on: vi.fn(), off: vi.fn() };
+    const bareMarker = makeLabelMarker();
 
-    expect(() =>
-      manager.registerLabel(bareMarker as unknown as L.Marker, 60),
-    ).not.toThrow();
+    expect(() => manager.registerLabel(bareMarker, 60)).not.toThrow();
   });
 
   it("destroy calls offModeChange and offLayerRetired when set", () => {
     const { manager, map } = makeLabelManager();
     const offModeChange = vi.fn();
     const offLayerRetired = vi.fn();
-    (manager as unknown as { offModeChange: () => void }).offModeChange = offModeChange;
+    manager.offModeChange = offModeChange;
     (manager as unknown as { offLayerRetired: () => void }).offLayerRetired =
       offLayerRetired;
 

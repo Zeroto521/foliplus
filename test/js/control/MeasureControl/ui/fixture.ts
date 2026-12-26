@@ -36,17 +36,34 @@ const makeMgr = (config: ComponentConfig = makeConfig()) => {
     isEditMode: true,
     config,
     T,
-    registerEditOverlayCloser: vi.fn(() => () => {}),
-    registerEditDragToggle: vi.fn(() => () => {}),
-    registerFinalized: vi.fn(() => () => {}),
+    registerEditOverlayCloser: vi.fn((_close: () => void, _id?: string) => () => {}),
+    registerEditDragToggle: vi.fn(
+      (_toggle: (enabled: boolean) => void, _id?: string) => () => {},
+    ),
+    registerFinalized: vi.fn((_cleanup: () => void, _id?: string) => () => {}),
     addItemLeaves: vi.fn(),
     removeItemLeaves: vi.fn(),
     refreshItemVisibility: vi.fn(),
-    registerLabel: vi.fn(() => () => {}),
+    registerLabel: vi.fn((_marker: L.Marker, _priority: number) => () => {}),
     closeOtherEditOverlays: vi.fn(),
   };
   return fake as unknown as MeasureManager & typeof fake;
 };
+
+/** Complete `CreateLayersAPI` fake typed against the production contract, so
+ *  UI attach opts can be built without per-call assertions. */
+const makeFakeLayers = (): CreateLayersAPI => ({
+  mainLayer: {
+    addLayer: vi.fn((l: unknown) => l),
+  } as unknown as L.LayerGroup,
+  addLayer: vi.fn((l: L.Layer) => l),
+  removeLayer: vi.fn(),
+  clearLayers: vi.fn(),
+  register: vi.fn(),
+  unregister: vi.fn(),
+  registered: vi.fn(() => true),
+  bringToFront: vi.fn(),
+});
 
 /** Install the window.L and globalThis.turf stubs every ui test needs.
  *  Call from beforeEach (after vi.clearAllMocks) — the mocks are fresh
@@ -88,4 +105,4 @@ const installStubs = () => {
   };
 };
 
-export { installStubs, makeConfig, makeMgr };
+export { installStubs, makeConfig, makeFakeLayers, makeMgr };

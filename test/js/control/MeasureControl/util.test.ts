@@ -191,36 +191,30 @@ describe("setLabelText", () => {
 
 describe("animateDashSweep", () => {
   it("applies sweep style and cleans up on animationend", () => {
-    const path = {
-      getTotalLength: () => 120,
-      style: { setProperty: vi.fn(), removeProperty: vi.fn() },
-      classList: { add: vi.fn(), remove: vi.fn() },
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    };
-    Util.animateDashSweep(
-      path as unknown as Parameters<typeof Util.animateDashSweep>[0],
-    );
-    expect(path.style.setProperty).toHaveBeenCalledWith(
-      "--foliplus-sweep-length",
-      "120",
-    );
-    expect(path.classList.add).toHaveBeenCalledWith("foliplus-measure-dash-sweep");
+    const path = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "path",
+    ) as SVGPathElement;
+    path.getTotalLength = () => 120;
+    const setProperty = vi.spyOn(path.style, "setProperty");
+    const removeProperty = vi.spyOn(path.style, "removeProperty");
+    const classAdd = vi.spyOn(path.classList, "add");
+    Util.animateDashSweep(path);
+    expect(setProperty).toHaveBeenCalledWith("--foliplus-sweep-length", "120");
+    expect(classAdd).toHaveBeenCalledWith("foliplus-measure-dash-sweep");
 
-    // Fire animationend → cleanup runs
-    const onEnd = path.addEventListener.mock.calls[0][1];
-    onEnd();
-    expect(path.classList.remove).toHaveBeenCalled();
-    expect(path.style.removeProperty).toHaveBeenCalled();
+    path.dispatchEvent(new Event("animationend"));
+    expect(path.classList.contains("foliplus-measure-dash-sweep")).toBe(false);
+    expect(removeProperty).toHaveBeenCalled();
   });
 
   it("does nothing for zero-length paths", () => {
-    const path = { getTotalLength: () => 0 };
-    expect(() =>
-      Util.animateDashSweep(
-        path as unknown as Parameters<typeof Util.animateDashSweep>[0],
-      ),
-    ).not.toThrow();
+    const path = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "path",
+    ) as SVGPathElement;
+    path.getTotalLength = () => 0;
+    expect(() => Util.animateDashSweep(path)).not.toThrow();
   });
 });
 
@@ -243,12 +237,7 @@ describe("formatSegmentLabel", () => {
     const env = makeEnv();
     env.config.show_bearing = false;
     expect(
-      Util.formatSegmentLabel(
-        env,
-        {} as unknown as Parameters<typeof Util.formatSegmentLabel>[1],
-        {} as unknown as Parameters<typeof Util.formatSegmentLabel>[2],
-        500,
-      ),
+      Util.formatSegmentLabel(env, { lng: 0, lat: 0 }, { lng: 0, lat: 1 }, 500),
     ).toBe("500 m");
   });
 
@@ -275,10 +264,10 @@ describe("buildPopup", () => {
 
 describe("stopEvent", () => {
   it("prevents default and stops propagation", () => {
-    const event = {
+    const event = Object.assign(new Event("click", { cancelable: true }), {
       preventDefault: vi.fn(),
       stopPropagation: vi.fn(),
-    } as unknown as Event;
+    });
     stopEvent(event);
     expect(event.preventDefault).toHaveBeenCalled();
     expect(event.stopPropagation).toHaveBeenCalled();
@@ -370,9 +359,10 @@ describe("recalculateSegments edge cases", () => {
 describe("getEventTarget", () => {
   it("returns the target from a LeafletMouseEvent", () => {
     const el = document.createElement("div");
-    const event = {
+    const event = Object.assign(new MouseEvent("click"), {
       originalEvent: { target: el },
-    } as unknown as L.LeafletMouseEvent;
+      latlng: L.latLng(0, 0),
+    });
     expect(Util.getEventTarget(event)).toBe(el);
   });
 
@@ -396,10 +386,7 @@ describe("buildEditOverlay", () => {
 
   it("exposes open and cleanup", () => {
     const mgr = makeMgr();
-    const overlay = buildEditOverlay(
-      mgr as unknown as Parameters<typeof buildEditOverlay>[0],
-      { onOpen: vi.fn() },
-    );
+    const overlay = buildEditOverlay(mgr, { onOpen: vi.fn() });
 
     expect(typeof overlay.open).toBe("function");
     expect(typeof overlay.cleanup).toBe("function");
@@ -1034,11 +1021,14 @@ describe("coordText", () => {
   });
 });
 
+const geocodeMgr = (): Parameters<typeof Util.geocodeAddress>[0] =>
+  ({ map: {} }) as unknown as Parameters<typeof Util.geocodeAddress>[0];
+
 describe("geocodeAddress", () => {
   it("calls reverseGeocode and returns the resolved address", async () => {
     const resolvedAddr = "123 Main St";
     vi.mocked(reverseGeocode).mockReturnValue(Promise.resolve(resolvedAddr));
-    const mgr = { map: {} } as unknown as Parameters<typeof Util.geocodeAddress>[0];
+    const mgr = geocodeMgr();
     const result = await Util.geocodeAddress(mgr, 121, 31, "en", null);
     expect(reverseGeocode).toHaveBeenCalledWith({}, 121, 31, "en");
     expect(result).toBe(resolvedAddr);
@@ -1046,7 +1036,7 @@ describe("geocodeAddress", () => {
 
   it("falls back to the previous address on geocode failure", async () => {
     vi.mocked(reverseGeocode).mockReturnValue(Promise.reject(new Error("offline")));
-    const mgr = { map: {} } as unknown as Parameters<typeof Util.geocodeAddress>[0];
+    const mgr = geocodeMgr();
     const prev = "fallback address";
     const result = await Util.geocodeAddress(mgr, 121, 31, "en", prev);
     expect(result).toBe(prev);
@@ -1056,7 +1046,7 @@ describe("geocodeAddress", () => {
     vi.mocked(reverseGeocode).mockReturnValue(
       Promise.resolve(null as unknown as string),
     ); // negative: null result
-    const mgr = { map: {} } as unknown as Parameters<typeof Util.geocodeAddress>[0];
+    const mgr = geocodeMgr();
     const prev = "fallback address";
     const result = await Util.geocodeAddress(mgr, 121, 31, "en", prev);
     expect(result).toBe(prev);
@@ -1064,7 +1054,7 @@ describe("geocodeAddress", () => {
 
   it("returns previous when foliplus.reverseGeocode is unavailable", async () => {
     vi.mocked(reverseGeocode).mockReturnValue(Promise.reject(new Error("offline")));
-    const mgr = { map: {} } as unknown as Parameters<typeof Util.geocodeAddress>[0];
+    const mgr = geocodeMgr();
     const prev = "fallback address";
     const result = await Util.geocodeAddress(mgr, 121, 31, "en", prev);
     expect(result).toBe(prev);

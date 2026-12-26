@@ -544,16 +544,23 @@ describe("MeasureManager — applyEditMode", () => {
   });
 });
 
+const shortcutsOf = (
+  map: L.Map,
+): Array<{ component: string; priority: number; key: string }> =>
+  (
+    ensureInteraction(map) as unknown as {
+      shortcuts: Array<{ component: string; priority: number; key: string }>;
+    }
+  ).shortcuts;
+
 describe("MeasureManager — active Escape shortcut lifecycle", () => {
   it("setMode registers high-priority active-escape shortcut", () => {
     const { manager, map } = makeManager();
     manager.setMode(CONST.MEASURE_MODE.DISTANCE);
 
-    const im = ensureInteraction(map) as unknown as {
-      shortcuts: Array<{ component: string; priority: number; key: string }>;
-    };
+    const shortcuts = shortcutsOf(map);
     // After setMode, the interaction manager has an active-escape registration
-    const activeReg = im.shortcuts.find(
+    const activeReg = shortcuts.find(
       s => s.component === "MeasureControl-escape-active",
     );
     expect(activeReg).toBeDefined();
@@ -566,10 +573,8 @@ describe("MeasureManager — active Escape shortcut lifecycle", () => {
     manager.setMode(CONST.MEASURE_MODE.DISTANCE);
     manager.clearActiveMode();
 
-    const im = ensureInteraction(map) as unknown as {
-      shortcuts: Array<{ component: string; priority: number; key: string }>;
-    };
-    const activeReg = im.shortcuts.find(
+    const shortcuts = shortcutsOf(map);
+    const activeReg = shortcuts.find(
       s => s.component === "MeasureControl-escape-active",
     );
     expect(activeReg).toBeUndefined();
@@ -581,10 +586,8 @@ describe("MeasureManager — active Escape shortcut lifecycle", () => {
     manager.clearActiveMode();
     manager.setMode(CONST.MEASURE_MODE.POLYGON);
 
-    const im = ensureInteraction(map) as unknown as {
-      shortcuts: Array<{ component: string; priority: number; key: string }>;
-    };
-    const activeRegs = im.shortcuts.filter(
+    const shortcuts = shortcutsOf(map);
+    const activeRegs = shortcuts.filter(
       s => s.component === "MeasureControl-escape-active",
     );
     expect(activeRegs).toHaveLength(1);

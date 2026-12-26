@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { reverseGeocode } from "#core/geocode/index.js";
 import * as CONST from "#control/MeasureControl/const.js";
 import { markDragSyntheticClick } from "#control/MeasureControl/edit.js";
+import type { MeasureManager } from "#control/MeasureControl/manager/index.js";
 import { MarkerMode } from "#control/MeasureControl/mode/index.js";
 
 vi.mock("#core/geocode/index.js", () => ({
@@ -19,12 +20,8 @@ beforeEach(() => {
 
 /** Enable pin drag the way edit-mode entry does: invoke the registered drag
  *  toggle (drag is edit-mode-gated, not popup-gated). */
-const enableDrag = (manager: any) => {
-  const toggle = (
-    manager.registerEditDragToggle as unknown as {
-      mock: { calls: Array<[(enabled: boolean) => void, string?]> };
-    }
-  ).mock.calls.at(-1)![0];
+const enableDrag = (manager: MeasureManager) => {
+  const toggle = vi.mocked(manager.registerEditDragToggle).mock.calls.at(-1)![0];
   toggle(true);
 };
 
@@ -409,11 +406,7 @@ describe("MarkerMode — start + click", () => {
     // enter edit mode → drag enabled
     enableDrag(manager);
     // leave edit mode → drag disabled
-    const toggle = (
-      manager.registerEditDragToggle as unknown as {
-        mock: { calls: Array<[(enabled: boolean) => void, string?]> };
-      }
-    ).mock.calls.at(-1)![0];
+    const toggle = vi.mocked(manager.registerEditDragToggle).mock.calls.at(-1)![0];
     toggle(false);
 
     const onDown = pin.on.mock.calls.find(([ev]: [string]) => ev === "mousedown")?.[1];
