@@ -167,7 +167,7 @@ const DIMENSION_REGISTRY = [
     key: DIM.MARKER_COLOR,
     capability: "markerColor",
     snapshot: true,
-    read: { module: null, reason: "marker color effective read is not owned yet" },
+    read: { module: "markerColor", fn: "markerColorOf" },
     intent: [
       { key: INTENT.MARKER_COLOR, provenance: true, live: "hex7" },
       { key: INTENT.MARKER_COLOR_OPACITY, provenance: true, live: "percent" },

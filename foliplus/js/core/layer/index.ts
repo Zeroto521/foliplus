@@ -118,6 +118,7 @@ export { opacityOf } from "./resolve/dimension/opacity.js";
 export { sizeOf } from "./resolve/dimension/size.js";
 export { zoomRangeOf } from "./resolve/dimension/zoomRange.js";
 export { iconColorOf } from "./resolve/dimension/iconColor.js";
+export { markerColorOf } from "./resolve/dimension/markerColor.js";
 export { commitStyle, STYLE_ORIGIN } from "./runtime/styleCommit.js";
 export { visibilityOf } from "./resolve/dimension/visibility.js";
 export {

@@ -34,7 +34,7 @@ import { currentGlyph } from "./icon.js";
 import { createReplayGate } from "./replay.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
 import { capabilityGate } from "./styleCapability.js";
-import { DIM } from "#core/layer/index.js";
+import { DIM, markerColorOf } from "#core/layer/index.js";
 import {
   MARKER_COLOR_PRESET_HEX,
   applyMarkerColorToLeaves,
@@ -335,33 +335,53 @@ const MARKER_COLOR_DIMENSION = defineDimension<{
   key: DIM.MARKER_COLOR,
   gate: layerCanMarkerColor,
   snapshot: (ui, layerId) => {
-    const v = getDimension<{ value?: string; opacity?: number }>(
-      DIM.MARKER_COLOR,
-    )?.value(ui, layerId);
-    if (v) return { icon: { markerColor: v.value, markerColorOpacity: v.opacity } };
     if (!getDimension(DIM.MARKER_COLOR)?.gate(ui, layerId)) return undefined;
     const layer = ui.c.findLayer(layerId);
     if (!layer) return undefined;
     // The chassis the map draws: author chassis / declared marker_color /
-    // the awesome-markers default — the same resolver the row and apply use.
-    // The opacity is the author-declared chassis alpha, else 100%.
-    const declaredOpacity =
-      readDeclaredMarkerColorOpacity(layer, layerId).declared ?? 100;
+    // the awesome-markers default — the same resolver the row and apply use,
+    // collected here as the author-tier candidate. The opacity is the
+    // author-declared chassis alpha, else 100% (the display default stays
+    // in this projection; the seam reports only supplied tiers).
+    const resolved = markerColorOf({
+      intent: {
+        color:
+          typeof getIntent(ui, layerId, INTENT.MARKER_COLOR) === "string"
+            ? (getIntent(ui, layerId, INTENT.MARKER_COLOR) as string)
+            : undefined,
+        opacity:
+          typeof getIntent(ui, layerId, INTENT.MARKER_COLOR_OPACITY) === "number"
+            ? (getIntent(ui, layerId, INTENT.MARKER_COLOR_OPACITY) as number)
+            : undefined,
+      },
+      declared: {
+        color: declaredMarkerColorHex(layer) ?? undefined,
+        opacity:
+          readDeclaredMarkerColorOpacity(layer, layerId).declared ?? undefined,
+      },
+      author: { color: resolveMarkerColor(layer) },
+    }).value;
     return {
       icon: {
-        markerColor: resolveMarkerColor(layer),
-        markerColorOpacity: declaredOpacity,
+        markerColor: resolved?.color,
+        markerColorOpacity: resolved?.opacity ?? 100,
       },
     };
   },
   value: (ui, layerId) => {
     const markerColor = getIntent(ui, layerId, INTENT.MARKER_COLOR);
     const opacity = getIntent(ui, layerId, INTENT.MARKER_COLOR_OPACITY);
-    return typeof markerColor === "string" || typeof opacity === "number"
-      ? {
-          value: typeof markerColor === "string" ? markerColor : undefined,
-          opacity: typeof opacity === "number" ? opacity : undefined,
-        }
+    if (typeof markerColor !== "string" && typeof opacity !== "number") return undefined;
+    const resolved = markerColorOf({
+      intent: {
+        color: typeof markerColor === "string" ? markerColor : undefined,
+        opacity: typeof opacity === "number" ? opacity : undefined,
+      },
+      declared: {},
+      author: {},
+    }).value;
+    return resolved
+      ? { value: resolved.color, opacity: resolved.opacity }
       : undefined;
   },
   row: (ui, layerId) => buildMarkerColorRow(ui, layerId) as HTMLElement,
