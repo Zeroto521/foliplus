@@ -46,8 +46,16 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+// A leaf face carrying exactly what the builder probes: instanceof for
+// path families, getLatLng capability for points, feature/isLabel reads.
+type LeafFace = L.Layer & {
+  feature?: { properties: Record<string, unknown> };
+  isLabel?: boolean;
+  getLatLng?: () => { lat: number; lng: number };
+};
+
 // A Leaflet-style container that walkLeaf can descend into.
-const group = (...children: unknown[]) => ({
+const group = (...children: LeafFace[]) => ({
   eachLayer: (fn: (l: unknown) => void) => children.forEach(fn),
 });
 
@@ -56,7 +64,7 @@ const makeLeaf = (
   kind: Kind,
   props?: Record<string, unknown>,
   isLabel?: boolean,
-): L.Layer => {
+): LeafFace => {
   const cls =
     kind === "polygon"
       ? Polygon
@@ -65,11 +73,7 @@ const makeLeaf = (
         : kind === "circle"
           ? CircleMarker
           : Marker;
-  const leaf = new cls() as unknown as L.Layer & {
-    feature?: { properties: Record<string, unknown> };
-    isLabel?: boolean;
-    getLatLng?: () => { lat: number; lng: number };
-  };
+  const leaf = new cls() as LeafFace;
   if (kind === "circle" || kind === "marker") {
     leaf.getLatLng = () => ({ lat: 0, lng: 0 });
   }
@@ -110,9 +114,9 @@ describe("buildFilterFeatures — walk, geometry types, total", () => {
     // The shared geometry predicate is getLatLng capability, not a class list:
     // a third-party point leaf without `.feature` is still data geometry, so
     // the filter total agrees with countFeatureGeometry.
-    const custom = {
+    const custom: LeafFace = {
       getLatLng: () => ({ lat: 1, lng: 2 }),
-    } as unknown as L.Layer;
+    } as LeafFace;
     const feat = buildFilterFeatures(group(custom));
     expect(feat.total).toBe(1);
     expect(feat.features[0].leaf).toBe(custom);
