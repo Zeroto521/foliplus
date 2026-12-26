@@ -7,6 +7,7 @@ import {
   removePanel,
   renderResults,
 } from "#control/SearchControl/logic/panel.js";
+import type { SearchControlCtx } from "#control/SearchControl/logic/util.js";
 
 // Drive the production native binding instead of importing the private announcer.
 const announceFullscreenSurface = (): void => {
@@ -19,18 +20,28 @@ const announceFullscreenSurface = (): void => {
 // redirect these tests.
 
 // The shape panel functions need. Fields they don't touch stay at sane defaults.
-const makeFixture = (extra: Record<string, unknown> = {}) =>
+type PanelFixture = SearchControlCtx & {
+  listCursor?: {
+    destroy: () => void;
+    refresh: () => void;
+    setIndex?: (i: number) => void;
+  } | null;
+  currentItems: SearchControlCtx["currentItems"];
+};
+const makeFixture = <E extends Partial<PanelFixture>>(
+  extra: E = {} as E,
+): PanelFixture & E =>
   ({
     ...ctx(),
     panelWrap: null,
     timers: createTimers(),
     selectedIdx: -1,
-    currentItems: [] as unknown[],
+    currentItems: [],
     ctrl: {
       getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
     },
     ...extra,
-  }) as any;
+  }) as PanelFixture & E;
 
 // A real DOM wrap so toggleDelIcon can flip the inner ✕'s visible class.
 // makeMarkerWithEl: each L.marker() call returns a fresh marker sharing the
@@ -111,8 +122,20 @@ describe("removePanel", () => {
   it("clears the retained results array so a stale Enter can't adopt an old item", () => {
     const ctrl = makeFixture({
       currentItems: [
-        { source: "history" as const, primaryText: "old" },
-        { source: "history" as const, primaryText: "older" },
+        {
+          source: "history" as const,
+          icon: "",
+          primaryText: "old",
+          coordDisplay: null,
+          onClick: () => false,
+        },
+        {
+          source: "history" as const,
+          icon: "",
+          primaryText: "older",
+          coordDisplay: null,
+          onClick: () => false,
+        },
       ],
     });
 
@@ -143,7 +166,7 @@ describe("renderResults", () => {
     ]);
     const mapWheel = vi.fn();
     document.addEventListener("wheel", mapWheel);
-    const panel = ctrl.panelWrap;
+    const panel = ctrl.panelWrap!;
     // Mid-list, scrollable: swallowed.
     Object.defineProperty(panel, "scrollTop", { value: 100, configurable: true });
     Object.defineProperty(panel, "clientHeight", { value: 200, configurable: true });
@@ -216,7 +239,7 @@ describe("renderResults", () => {
         onClick: () => false,
       },
     ]);
-    const items = ctrl.panelWrap.querySelectorAll(".foliplus-search-result-item");
+    const items = ctrl.panelWrap!.querySelectorAll(".foliplus-search-result-item");
     expect(items).toHaveLength(2);
     expect(items[0].getAttribute("data-query")).toBe("121.4700, 31.2300");
     expect(items[1].hasAttribute("data-query")).toBe(false);
@@ -236,7 +259,7 @@ describe("renderResults", () => {
         onClick: () => false,
       },
     ]);
-    const coord = ctrl.panelWrap.querySelector(".foliplus-search-result-coord");
+    const coord = ctrl.panelWrap!.querySelector(".foliplus-search-result-coord");
     expect(coord?.textContent).toBe("121.470000, 31.230000");
   });
 
@@ -269,7 +292,7 @@ describe("renderResults", () => {
         onClick: () => true,
       },
     ]);
-    const domItems = ctrl.panelWrap.querySelectorAll(".foliplus-search-result-item");
+    const domItems = ctrl.panelWrap!.querySelectorAll(".foliplus-search-result-item");
     expect(domItems).toHaveLength(3);
     expect(ctrl.currentItems).toHaveLength(3);
     expect(ctrl.currentItems[1].primaryText).toBe("Two");
@@ -291,7 +314,9 @@ describe("renderResults", () => {
     };
     // Force the post-render sanity check to misfire: a DOM count that does
     // not match the retained array would desync keyboard nav from Enter.
-    el.querySelectorAll = vi.fn(() => ({ length: 7 })) as any;
+    el.querySelectorAll = vi.fn(() => ({
+      length: 7,
+    })) as unknown as typeof el.querySelectorAll;
     expect(() =>
       renderResults(ctrl, [
         {
@@ -392,7 +417,7 @@ describe("renderResults option-row ARIA contract", () => {
   it("paints the option contract from the shared builder", () => {
     const ctrl = makeFixture();
     renderResults(ctrl, [item]);
-    const row = ctrl.panelWrap.querySelector(".foliplus-search-result-item");
+    const row = ctrl.panelWrap!.querySelector(".foliplus-search-result-item")!;
     expect(row).not.toBeNull();
     expect(row.getAttribute("role")).toBe("option");
     expect(row.getAttribute("tabindex")).toBe("-1");
@@ -403,9 +428,9 @@ describe("renderResults option-row ARIA contract", () => {
   it("keeps the optionRow id after a cursor refresh (no foliplus-opt- re-paint)", () => {
     const ctrl = makeFixture();
     renderResults(ctrl, [item]);
-    const row = ctrl.panelWrap.querySelector(".foliplus-search-result-item");
+    const row = ctrl.panelWrap!.querySelector(".foliplus-search-result-item")!;
     const before = row.id;
-    (ctrl as any).listCursor?.refresh();
+    ctrl.listCursor?.refresh();
     expect(row.id).toBe(before);
     expect(row.id).toMatch(/^foliplus-search-row-\d+$/);
     expect(row.id).not.toMatch(/^foliplus-opt-/);
@@ -414,9 +439,9 @@ describe("renderResults option-row ARIA contract", () => {
   it("keeps aria-activedescendant pointing at the optionRow id", () => {
     const ctrl = makeFixture();
     renderResults(ctrl, [item]);
-    const row = ctrl.panelWrap.querySelector(".foliplus-search-result-item");
-    (ctrl as any).listCursor?.setIndex(0);
-    const input = (ctrl as any).inp;
+    const row = ctrl.panelWrap!.querySelector(".foliplus-search-result-item")!;
+    ctrl.listCursor?.setIndex?.(0);
+    const input = ctrl.inp;
     if (input) expect(input.getAttribute("aria-activedescendant")).toBe(row.id);
   });
 });
@@ -883,15 +908,15 @@ describe("renderResults — covering-surface host", () => {
     const ctrl = makeFixture();
 
     renderResults(ctrl, [item]);
-    expect(ctrl.panelWrap.parentElement).toBe(document.body);
+    expect(ctrl.panelWrap!.parentElement).toBe(document.body);
 
     container.classList.add("leaflet-pseudo-fullscreen");
     announceFullscreenSurface();
-    expect(ctrl.panelWrap.parentElement).toBe(container);
+    expect(ctrl.panelWrap!.parentElement).toBe(container);
 
     container.classList.remove("leaflet-pseudo-fullscreen");
     announceFullscreenSurface();
-    expect(ctrl.panelWrap.parentElement).toBe(document.body);
+    expect(ctrl.panelWrap!.parentElement).toBe(document.body);
     removePanel(ctrl);
   });
 
@@ -907,8 +932,8 @@ describe("renderResults — covering-surface host", () => {
     const ctrl = makeFixture();
 
     renderResults(ctrl, [item]);
-    expect(ctrl.panelWrap.parentElement).toBe(surface);
-    expect(ctrl.panelWrap.isConnected).toBe(true);
+    expect(ctrl.panelWrap!.parentElement).toBe(surface);
+    expect(ctrl.panelWrap!.isConnected).toBe(true);
 
     Object.defineProperty(document, "fullscreenElement", {
       value: null,
@@ -918,8 +943,8 @@ describe("renderResults — covering-surface host", () => {
     // The scoped surface subscribes through onFullscreenSurfaceChange, which
     // binds the native event; dispatch it instead of calling the announcer.
     document.dispatchEvent(new Event("fullscreenchange"));
-    expect(ctrl.panelWrap.parentElement).toBe(document.body);
-    expect(ctrl.panelWrap.isConnected).toBe(true);
+    expect(ctrl.panelWrap!.parentElement).toBe(document.body);
+    expect(ctrl.panelWrap!.isConnected).toBe(true);
     removePanel(ctrl);
     surface.remove();
   });

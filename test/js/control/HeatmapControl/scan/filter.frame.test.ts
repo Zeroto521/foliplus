@@ -28,7 +28,7 @@ const manualFrame = (): { scheduler: FrameScheduler; queue: Array<() => void> } 
 
 const setupManager = (scheduler: FrameScheduler): HeatmapManager => {
   const manager = prepare(makeManager({}, scheduler));
-  manager.renderHexagons = vi.fn() as any;
+  manager.renderHexagons = vi.fn(() => {});
   return manager;
 };
 
@@ -36,7 +36,7 @@ describe("heatmap filter frame batch", () => {
   it("coalesces same-source writes before the store and keeps the last value", () => {
     const { scheduler, queue } = manualFrame();
     const manager = setupManager(scheduler);
-    const spy = vi.spyOn((manager as any).layerApi, "dispatch");
+    const spy = vi.spyOn(manager.layerApi, "dispatch");
     manager.queueFilter(RANGE);
     manager.queueFilter(USER_RANGE);
     expect(spy).not.toHaveBeenCalled();
@@ -53,9 +53,9 @@ describe("heatmap filter frame batch", () => {
   it("keeps pending writes for two sources apart and flushes each once", () => {
     const { scheduler, queue } = manualFrame();
     const manager = setupManager(scheduler);
-    const spy = vi.spyOn((manager as any).layerApi, "dispatch");
+    const spy = vi.spyOn(manager.layerApi, "dispatch");
     manager.queueFilter(RANGE);
-    (manager as any).selectedLayerId = "other";
+    manager.selectedLayerId = "other";
     manager.queueFilter(USER_RANGE);
     expect(queue).toHaveLength(1);
     queue.shift()?.();
@@ -77,51 +77,45 @@ describe("heatmap filter frame batch", () => {
   it("public setFilter flushes pending writes then commits synchronously", () => {
     const { scheduler, queue } = manualFrame();
     const manager = setupManager(scheduler);
-    const spy = vi.spyOn((manager as any).layerApi, "dispatch");
+    const spy = vi.spyOn(manager.layerApi, "dispatch");
     manager.queueFilter(RANGE);
     manager.setFilter(USER_RANGE);
     expect(queue).toHaveLength(0);
     expect(spy).toHaveBeenCalledTimes(2);
-    expect((manager as any).layerApi.getFilterValue(manager.layerId, "pts")).toEqual(
-      USER_RANGE,
-    );
+    expect(manager.layerApi.getFilterValue(manager.layerId, "pts")).toEqual(USER_RANGE);
   });
 
   it("queueFilter with no selected source drops the write", () => {
     const { scheduler, queue } = manualFrame();
     const manager = setupManager(scheduler);
-    const spy = vi.spyOn((manager as any).layerApi, "dispatch");
-    (manager as any).selectedLayerId = null;
+    const spy = vi.spyOn(manager.layerApi, "dispatch");
+    manager.selectedLayerId = null;
 
     manager.queueFilter(RANGE);
 
     expect(queue).toHaveLength(0);
-    expect((manager as any).filterFrame.pending()).toBe(0);
+    expect(manager.filterFrame.pending()).toBe(0);
     expect(spy).not.toHaveBeenCalled();
   });
 
   it("dispose drops pending writes without touching the store", () => {
     const { scheduler } = manualFrame();
     const manager = setupManager(scheduler);
-    const spy = vi.spyOn((manager as any).layerApi, "dispatch");
+    const spy = vi.spyOn(manager.layerApi, "dispatch");
     manager.queueFilter(RANGE);
     manager.disposeFilterFrame();
     expect(spy).not.toHaveBeenCalled();
-    expect((manager as any).filterFrame.pending()).toBe(0);
+    expect(manager.filterFrame.pending()).toBe(0);
   });
 
   it("clearing a committed source deletes its intent instead of writing a tombstone", () => {
     const { scheduler } = manualFrame();
     const manager = setupManager(scheduler);
     manager.setFilter(RANGE);
-    expect((manager as any).layerApi.getFilterSlot(manager.layerId, "pts")?.owned).toBe(
-      true,
-    );
+    expect(manager.layerApi.getFilterSlot(manager.layerId, "pts")?.owned).toBe(true);
     manager.setFilter(undefined);
     // A clear is FILTER_RESET: the slot returns to the declaration (none here),
     // so ownership is gone. A tombstone would keep it owned.
-    expect((manager as any).layerApi.getFilterSlot(manager.layerId, "pts")?.owned).toBe(
-      false,
-    );
+    expect(manager.layerApi.getFilterSlot(manager.layerId, "pts")?.owned).toBe(false);
   });
 });

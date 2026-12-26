@@ -28,11 +28,21 @@ afterEach(() => {
 });
 
 /** A recording 2D context — enough to observe what a draw writes. */
-const ctx = () => ({
+type RecordingCtx = Pick<
+  CanvasRenderingContext2D,
+  | "font"
+  | "textAlign"
+  | "textBaseline"
+  | "lineJoin"
+  | "strokeStyle"
+  | "lineWidth"
+  | "fillStyle"
+> & { strokeText: ReturnType<typeof vi.fn>; fillText: ReturnType<typeof vi.fn> };
+const ctx = (): RecordingCtx => ({
   font: "",
-  textAlign: "",
-  textBaseline: "",
-  lineJoin: "",
+  textAlign: "start",
+  textBaseline: "alphabetic",
+  lineJoin: "miter",
   strokeStyle: "",
   lineWidth: 0,
   fillStyle: "",
@@ -135,9 +145,9 @@ describe("prepareCanvasLabel", () => {
       haloWidth: 3,
     };
     // First call assigns; second call with a matching ctx.font skips.
-    prepareCanvasLabel(c as any, style);
+    prepareCanvasLabel(c as unknown as CanvasRenderingContext2D, style);
     c.font = style.font;
-    prepareCanvasLabel(c as any, style);
+    prepareCanvasLabel(c as unknown as CanvasRenderingContext2D, style);
     expect(c.textAlign).toBe("center");
   });
 

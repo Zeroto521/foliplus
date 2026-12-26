@@ -369,7 +369,7 @@ describe("branch arms left open by the happy path", () => {
   it("omits Authorization when getPreSignedUrl has no token (tokenless)", async () => {
     const fetchImpl = vi.fn(async () => jsonRes(200, { url: "https://signed" }));
     await getPreSignedUrl({
-      token: undefined as any,
+      token: undefined,
       serviceParams: { commit: "c", slug: "a/b" },
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });

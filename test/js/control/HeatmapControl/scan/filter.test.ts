@@ -21,7 +21,11 @@ import {
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents, publish } from "#core/event/index.js";
-import { type LayerFilter, layerDocKeyOf } from "#core/layer/index.js";
+import {
+  type LayerFilter,
+  layerDocKeyOf,
+  snapshotFromFeatures,
+} from "#core/layer/index.js";
 import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
 
 afterEach(() => {
@@ -52,7 +56,7 @@ describe("HeatmapManager — declared filter guards", () => {
 
   it("a declared range covering the whole extent is not a filter", () => {
     const manager = seedable({ ...RANGE, range: [0, 100] });
-    const warn = vi.spyOn((manager as any).log, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(manager.log, "warn").mockImplementation(() => {});
 
     manager.seedDeclaredFilter();
 
@@ -66,12 +70,8 @@ describe("HeatmapManager — declared filter guards", () => {
     const manager = seedable(RANGE);
     // The source has points but the field carries no value on any of them, so
     // the panel has no range to render the declaration on.
-    manager.cache.snapshot = {
-      points: [{ value: 0 }],
-      numericFields: ["score"],
-      ranges: {},
-    } as any;
-    const warn = vi.spyOn((manager as any).log, "warn").mockImplementation(() => {});
+    manager.cache.snapshot = snapshotFromFeatures([{ lat: 0, lng: 0, fields: {} }]);
+    const warn = vi.spyOn(manager.log, "warn").mockImplementation(() => {});
 
     manager.seedDeclaredFilter();
 
@@ -86,13 +86,9 @@ describe("HeatmapManager — declared filter guards", () => {
     // and the report would be remembered in declarationWarned, silencing the
     // real problem once the data arrives.
     const manager = seedable(RANGE);
-    manager.cache.snapshot = {
-      points: [],
-      numericFields: ["score"],
-      ranges: {},
-    } as any;
-    const warn = vi.spyOn((manager as any).log, "warn").mockImplementation(() => {});
-    const debug = vi.spyOn((manager as any).log, "debug").mockImplementation(() => {});
+    manager.cache.snapshot = snapshotFromFeatures([]);
+    const warn = vi.spyOn(manager.log, "warn").mockImplementation(() => {});
+    const debug = vi.spyOn(manager.log, "debug").mockImplementation(() => {});
 
     manager.seedDeclaredFilter();
 
@@ -109,8 +105,8 @@ describe("HeatmapManager — declared filter guards", () => {
     // before getSelectedPoints rebuilds it). Still not a declaration defect.
     const manager = seedable(RANGE);
     manager.cache.snapshot = null;
-    const warn = vi.spyOn((manager as any).log, "warn").mockImplementation(() => {});
-    const debug = vi.spyOn((manager as any).log, "debug").mockImplementation(() => {});
+    const warn = vi.spyOn(manager.log, "warn").mockImplementation(() => {});
+    const debug = vi.spyOn(manager.log, "debug").mockImplementation(() => {});
 
     manager.seedDeclaredFilter();
 
@@ -123,20 +119,16 @@ describe("HeatmapManager — declared filter guards", () => {
     // Same manager, two phases: quiet while the snapshot is empty, then the
     // genuine report is not swallowed by a flag the empty read would have set.
     const manager = seedable(RANGE);
-    manager.cache.snapshot = {
-      points: [],
-      numericFields: ["score"],
-      ranges: {},
-    } as any;
-    const warn = vi.spyOn((manager as any).log, "warn").mockImplementation(() => {});
-    vi.spyOn((manager as any).log, "debug").mockImplementation(() => {});
+    manager.cache.snapshot = snapshotFromFeatures([]);
+    const warn = vi.spyOn(manager.log, "warn").mockImplementation(() => {});
+    vi.spyOn(manager.log, "debug").mockImplementation(() => {});
 
     manager.seedDeclaredFilter();
     manager.cache.snapshot = {
-      points: [{ value: 0 }],
+      points: [{ lat: 0, lng: 0, fields: {} }],
       numericFields: ["score"],
       ranges: {},
-    } as any;
+    };
     manager.seedDeclaredFilter();
 
     expect(warn).toHaveBeenCalledTimes(1);
@@ -155,7 +147,7 @@ describe("HeatmapManager — declared filter guards", () => {
 
     manager.saveConfig();
     // The old component key keeps only style fields — no filters, no flag.
-    expect(manager.loadSavedConfig()?.filters).toBeUndefined();
+    expect("filters" in (manager.loadSavedConfig() ?? {})).toBe(false);
     // The shared store key has no record either: nothing user-set.
     expect(window.localStorage.getItem(layerDocKeyOf(manager.map))).toBeNull();
     manager.clearSavedConfig();
@@ -167,7 +159,7 @@ describe("HeatmapManager — declared filter guards", () => {
     // purpose; the atom passes through to the runtime's normalizer instead of
     // being rejected as "outside the extent".
     const manager = seedable({ kind: "atom", field: "score", op: "eq", value: 42 });
-    const warn = vi.spyOn((manager as any).log, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(manager.log, "warn").mockImplementation(() => {});
 
     manager.seedDeclaredFilter();
 
@@ -182,7 +174,7 @@ describe("HeatmapManager — declared filter guards", () => {
 
   it("reports a declaration outside the extent and starts unfiltered", () => {
     const manager = seedable({ ...RANGE, range: [1000, 2000] });
-    const warn = vi.spyOn((manager as any).log, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(manager.log, "warn").mockImplementation(() => {});
 
     manager.seedDeclaredFilter();
 
@@ -194,7 +186,7 @@ describe("HeatmapManager — declared filter guards", () => {
 
   it("an invalid declaration stays undeclared after Clear and reload, warning once", () => {
     const manager = seedable({ ...RANGE, range: [1000, 2000] });
-    const warn = vi.spyOn((manager as any).log, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(manager.log, "warn").mockImplementation(() => {});
 
     manager.seedDeclaredFilter();
     manager.seedDeclaredFilter();
@@ -237,7 +229,7 @@ describe("HeatmapManager — declared filter guards", () => {
       range: [10, 50],
     });
     // The fixture's env log is a stub; the report goes through it, not console.
-    const warn = vi.spyOn((manager as any).log, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(manager.log, "warn").mockImplementation(() => {});
 
     manager.seedDeclaredFilter();
     manager.seedDeclaredFilter();
@@ -290,7 +282,7 @@ describe("HeatmapManager — declared filter guards", () => {
 
     manager.resetState(makeConfig());
 
-    expect(fsOwned(manager, manager.layerId, manager.selectedLayerId)).toBe(false);
+    expect(fsOwned(manager, manager.layerId, manager.selectedLayerId!)).toBe(false);
     expect(manager.state.hasScanned).toBe(false);
   });
 
@@ -299,7 +291,7 @@ describe("HeatmapManager — declared filter guards", () => {
     // Seed on first open: the declaration owns the slot.
     manager.seedDeclaredFilter();
     expect(fsGet(manager, "pts")).toEqual(RANGE);
-    expect(fsOwned(manager, manager.layerId, manager.selectedLayerId)).toBe(false);
+    expect(fsOwned(manager, manager.layerId, manager.selectedLayerId!)).toBe(false);
 
     // Data change drops the field: the source's rebuilt snapshot no longer
     // carries "score". A public render of the selected source revalidates the
@@ -314,7 +306,7 @@ describe("HeatmapManager — declared filter guards", () => {
     // build entry), so the declaration re-seeds.
     manager.cache.snapshot = snapshot();
     manager.seedDeclaredFilter();
-    expect(fsOwned(manager, manager.layerId, manager.selectedLayerId)).toBe(false);
+    expect(fsOwned(manager, manager.layerId, manager.selectedLayerId!)).toBe(false);
     expect(fsGet(manager, "pts")).toEqual(RANGE);
   });
 });
@@ -353,7 +345,7 @@ describe("HeatmapManager — filter contract (range branch)", () => {
       expect(fsGet(manager, "pts")).toEqual(RANGE);
       // A declaration is not a user choice: the factory Reset can still
       // return to it.
-      expect(fsOwned(manager, manager.layerId, manager.selectedLayerId)).toBe(false);
+      expect(fsOwned(manager, manager.layerId, manager.selectedLayerId!)).toBe(false);
     });
 
     it("does not seed while a stored record owns the slot", () => {
@@ -367,7 +359,7 @@ describe("HeatmapManager — filter contract (range branch)", () => {
       manager.seedDeclaredFilter();
 
       expect(fsHas(manager, "pts")).toBe(false);
-      expect(fsOwned(manager, manager.layerId, manager.selectedLayerId)).toBe(true);
+      expect(fsOwned(manager, manager.layerId, manager.selectedLayerId!)).toBe(true);
     });
   });
 
@@ -375,11 +367,11 @@ describe("HeatmapManager — filter contract (range branch)", () => {
     it("takes ownership and persists the user's choice", () => {
       const manager = userWrite(seedable(null));
 
-      expect(fsOwned(manager, manager.layerId, manager.selectedLayerId)).toBe(true);
+      expect(fsOwned(manager, manager.layerId, manager.selectedLayerId!)).toBe(true);
       expect(fsGet(manager, "pts")).toEqual(USER_RANGE);
       // The user's choice persists under the shared store key.
       const saved = manager.loadSavedConfig();
-      expect(saved?.filters).toBeUndefined();
+      expect(saved == null || !("filters" in saved)).toBe(true);
       const storeRecord = JSON.parse(
         window.localStorage.getItem(layerDocKeyOf(manager.map))!,
       );
@@ -410,13 +402,13 @@ describe("HeatmapManager — filter contract (range branch)", () => {
   describe("4. the two clear paths are not the same", () => {
     it("the filter row's Clear keeps the user's empty slot", () => {
       const manager = seedable(RANGE);
-      manager.renderHexagons = vi.fn() as any;
+      manager.renderHexagons = vi.fn(() => {});
       manager.seedDeclaredFilter();
       expect(fsGet(manager, "pts")).toEqual(RANGE);
 
       manager.setFilter(undefined);
       // Reset deletes the intent; the declaration seeds again immediately.
-      expect(fsOwned(manager, manager.layerId, manager.selectedLayerId)).toBe(false);
+      expect(fsOwned(manager, manager.layerId, manager.selectedLayerId!)).toBe(false);
       expect(fsGet(manager, "pts")).toEqual(RANGE);
 
       manager.seedDeclaredFilter();
@@ -424,7 +416,9 @@ describe("HeatmapManager — filter contract (range branch)", () => {
 
       const reloaded = reload(RANGE);
       reloaded.seedDeclaredFilter();
-      expect(fsOwned(reloaded, reloaded.layerId, reloaded.selectedLayerId)).toBe(false);
+      expect(fsOwned(reloaded, reloaded.layerId, reloaded.selectedLayerId!)).toBe(
+        false,
+      );
       expect(fsGet(reloaded, "pts")).toEqual(RANGE);
     });
 
@@ -437,25 +431,27 @@ describe("HeatmapManager — filter contract (range branch)", () => {
       // exactly what the real button runs.
       manager.resetState(window.CONFIG);
       manager.clearSavedConfig();
-      expect(fsOwned(manager, manager.layerId, manager.selectedLayerId)).toBe(false);
+      expect(fsOwned(manager, manager.layerId, manager.selectedLayerId!)).toBe(false);
       expect(fsSize(manager)).toBe(0);
 
       prepare(manager).seedDeclaredFilter();
       expect(fsGet(manager, "pts")).toEqual(RANGE);
-      expect(fsOwned(manager, manager.layerId, manager.selectedLayerId)).toBe(false);
+      expect(fsOwned(manager, manager.layerId, manager.selectedLayerId!)).toBe(false);
 
       // The record is gone, so a reload starts from the declaration again.
       const reloaded = reload(RANGE);
       reloaded.seedDeclaredFilter();
       expect(fsGet(reloaded, "pts")).toEqual(RANGE);
-      expect(fsOwned(reloaded, reloaded.layerId, reloaded.selectedLayerId)).toBe(false);
+      expect(fsOwned(reloaded, reloaded.layerId, reloaded.selectedLayerId!)).toBe(
+        false,
+      );
     });
   });
 
   describe("5. an unusable declaration warns once, never half-applies", () => {
     it("reports the declaration once and starts unfiltered", () => {
       const manager = seedable({ kind: "atom", field: "score", op: "nope" });
-      const warn = vi.spyOn((manager as any).log, "warn").mockImplementation(() => {});
+      const warn = vi.spyOn(manager.log, "warn").mockImplementation(() => {});
 
       manager.seedDeclaredFilter();
       manager.seedDeclaredFilter();
@@ -470,7 +466,7 @@ describe("HeatmapManager — filter contract (range branch)", () => {
         field: "score",
         values: ["a", "b"],
       });
-      const warn = vi.spyOn((manager as any).log, "warn").mockImplementation(() => {});
+      const warn = vi.spyOn(manager.log, "warn").mockImplementation(() => {});
 
       manager.seedDeclaredFilter();
 
@@ -501,7 +497,7 @@ describe("HeatmapManager — filter contract (range branch)", () => {
       const reloaded = reload(RANGE);
       reloaded.seedDeclaredFilter();
 
-      expect(fsOwned(reloaded, reloaded.layerId, reloaded.selectedLayerId)).toBe(true);
+      expect(fsOwned(reloaded, reloaded.layerId, reloaded.selectedLayerId!)).toBe(true);
       expect(fsGet(reloaded, "pts")).toEqual(USER_RANGE);
     });
   });
@@ -540,30 +536,22 @@ function setupWithPoints(
   m.scheme = "Reds";
   m.labelShow = false;
   vi.spyOn(m, "redrawHeatmap").mockImplementation(() => {});
+  const container = document.createElement("div");
+  Object.defineProperties(container, {
+    clientWidth: { value: 800 },
+    clientHeight: { value: 600 },
+  });
   m.map = {
-    _container: { clientWidth: 800, clientHeight: 600 },
+    getContainer: () => container,
     getZoom: () => 5,
     getBounds: () => ({ isValid: () => true, contains: () => true }),
-    getContainer: () => ({ clientWidth: 800, clientHeight: 600 }),
-  } as any;
+  } as unknown as HeatmapManager["map"];
+  const realCanvas = document.createElement("canvas");
   m.overlay = {
-    canvas: { style: {} },
-    ctx: {
-      setTransform: () => {},
-      clearRect: () => {},
-      beginPath: () => {},
-      moveTo: () => {},
-      lineTo: () => {},
-      closePath: () => {},
-      fill: () => {},
-      stroke: () => {},
-      fillText: () => {},
-    },
-    register: vi.fn(),
-    unregister: vi.fn(),
-    setVisible: vi.fn(),
-    hooks: { before: [], after: [] },
-  } as any;
+    ...m.overlay,
+    canvas: realCanvas,
+    ctx: realCanvas.getContext("2d"),
+  };
   m.pointLayers = [{ id: layerId, name: "P", extent: [], count: points.length }];
 
   // The old marker harness exposed each value through the explicit "value"
@@ -578,9 +566,7 @@ function setupWithPoints(
   // One distinct hex cell per marker: the model counts cells, and these
   // fixtures want the pre-cell semantics (one point ↔ one cell) to stay
   // readable in assertions such as kept === 2.
-  (globalThis.h3 as any).latLngToCell = vi.fn(
-    (lat: number, lng: number) => `${lat}:${lng}`,
-  );
+  globalThis.h3.latLngToCell = vi.fn((lat: number, lng: number) => `${lat}:${lng}`);
 }
 
 /** A spy on the manager's own LAYER_FILTER_CHANGED channel — the payload the
@@ -605,7 +591,7 @@ describe("HeatmapControl filter owner", () => {
     m = makeManager();
     // The bus init() bound to the fixture map — the manager publishes here
     // even after a test replaces m.map with a zoom stub.
-    events = ensureEvents(m.map as any);
+    events = ensureEvents(m.map);
   });
 
   it("the manager never subscribes to LAYER_FILTER_CHANGED (no leak by construction)", () => {
@@ -692,9 +678,9 @@ describe("HeatmapControl filter owner", () => {
       { lat: 26.09, lng: 119.31, properties: { value: 30 } },
       { lat: 26.1, lng: 119.32 },
     ]);
-    (m as any).cache.points = null;
-    (m as any).cache.snapshot = null;
-    (m as any).cache.snapshotLayerId = null;
+    m.cache.points = null;
+    m.cache.snapshot = null;
+    m.cache.snapshotLayerId = null;
     m.renderHexagons();
     expect(m.getFilterModel()!.total).toBe(3);
 
@@ -875,9 +861,9 @@ describe("HeatmapControl filter owner", () => {
       })),
     );
     // Invalidate the extraction caches the way onLayerChange does.
-    (m as any).cache.points = null;
-    (m as any).cache.snapshot = null;
-    (m as any).cache.snapshotLayerId = null;
+    m.cache.points = null;
+    m.cache.snapshot = null;
+    m.cache.snapshotLayerId = null;
     const spy = watchFilterEvents(m, events);
     m.renderHexagons();
 
@@ -916,9 +902,9 @@ describe("HeatmapControl filter owner", () => {
           properties: { value },
         })),
       );
-      (m as any).cache.points = null;
-      (m as any).cache.snapshot = null;
-      (m as any).cache.snapshotLayerId = null;
+      m.cache.points = null;
+      m.cache.snapshot = null;
+      m.cache.snapshotLayerId = null;
     };
 
     setupWithPoints(m, [
@@ -965,9 +951,9 @@ describe("HeatmapControl filter owner", () => {
         lng: p.lng,
       })),
     );
-    (m as any).cache.points = null;
-    (m as any).cache.snapshot = null;
-    (m as any).cache.snapshotLayerId = null;
+    m.cache.points = null;
+    m.cache.snapshot = null;
+    m.cache.snapshotLayerId = null;
     const spy = watchFilterEvents(m, events);
     m.renderHexagons();
 
@@ -984,10 +970,10 @@ describe("HeatmapControl filter owner", () => {
     m.setFilter({ kind: "atom", field: "value", op: "between", range: [10, 20] });
     const spy = watchFilterEvents(m, events);
 
-    m.resetState({} as any);
+    m.resetState(makeConfig());
 
     expect(fsSize(m)).toBe(0);
-    expect((m as any).cache.snapshot).toBeNull();
+    expect(m.cache.snapshot).toBeNull();
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith(
       { id: m.layerId },
@@ -999,7 +985,7 @@ describe("HeatmapControl filter owner", () => {
     setupWithPoints(m, [{ lat: 26.08, lng: 119.3, value: 10 }]);
     m.renderHexagons();
     const spy = watchFilterEvents(m, events);
-    m.resetState({} as any);
+    m.resetState(makeConfig());
     expect(spy).not.toHaveBeenCalled();
   });
 
@@ -1023,7 +1009,7 @@ describe("HeatmapControl filter owner", () => {
 
     expect(m.selectedLayerId).toBeNull();
     expect(fsSize(m)).toBe(0);
-    expect((m as any).cache.features).toBeNull();
+    expect(m.cache.features).toBeNull();
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith(
       { id: m.layerId },
@@ -1058,7 +1044,7 @@ describe("HeatmapControl filter owner", () => {
     events.on(EVENTS.LAYER_CONTENT_CHANGED, after);
     const spy = watchFilterEvents(m, events);
 
-    const result = (m.layerApi as any).dispatch({
+    const result = m.layerApi.dispatch({
       kind: "filter",
       id: m.layerId,
       source: "layer1",
@@ -1101,7 +1087,7 @@ describe("HeatmapControl filter owner", () => {
     setupWithPoints(m, points);
 
     m.renderHexagons();
-    const unfilteredAgg = (m as any).cache.agg?.data;
+    const unfilteredAgg = m.cache.agg!.data;
     const unfilteredCount = Object.values(unfilteredAgg.hexCells).reduce(
       (sum: number, c: any) => sum + c.count,
       0,
@@ -1109,7 +1095,7 @@ describe("HeatmapControl filter owner", () => {
     expect(unfilteredCount).toBe(4);
 
     m.setFilter({ kind: "atom", field: "value", op: "between", range: [10, 30] });
-    const filteredAgg = (m as any).cache.agg?.data;
+    const filteredAgg = m.cache.agg!.data;
     const filteredCount = Object.values(filteredAgg.hexCells).reduce(
       (sum: number, c: any) => sum + c.count,
       0,
@@ -1129,12 +1115,16 @@ describe("HeatmapControl filter owner", () => {
     m.renderHexagons();
     expect(h3Spy).toHaveBeenCalled();
 
-    (m as any).map = {
-      _container: { clientWidth: 800, clientHeight: 600 },
+    const container = document.createElement("div");
+    Object.defineProperties(container, {
+      clientWidth: { value: 800 },
+      clientHeight: { value: 600 },
+    });
+    m.map = {
+      getContainer: () => container,
       getZoom: () => 10,
       getBounds: () => ({ isValid: () => true, contains: () => true }),
-      getContainer: () => ({ clientWidth: 800, clientHeight: 600 }),
-    } as any;
+    } as unknown as HeatmapManager["map"];
     h3Spy.mockClear();
     m.renderHexagons();
     expect(h3Spy.mock.calls.length).toBeGreaterThan(0);
@@ -1150,7 +1140,7 @@ describe("HeatmapControl filter owner", () => {
     // co-located points — the aggregate falls through to the canvas clear
     // instead of emitting an empty cell.
     m.setFilter({ kind: "atom", field: "value", op: "between", range: [15, 15] });
-    expect((m as any).cache.features).toBeNull();
+    expect(m.cache.features).toBeNull();
   });
 });
 

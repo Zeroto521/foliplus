@@ -100,7 +100,7 @@ describe("rebuildLayerDropdown — single-layer auto-select gating", () => {
     const m = makeManager();
     m.selectedLayerId = null;
     m.pointLayers = [{ id: "lonely", name: "Lonely", extent: [], count: 1 }];
-    m.map = { _container: {}, getZoom: () => 6 } as any;
+    m.map = { getZoom: () => 6 } as unknown as HeatmapManager["map"];
     const renderSpy = vi.spyOn(m, "renderHexagons");
 
     // Zoomend debounced handler: with nothing selected it must stay cleared.
@@ -485,7 +485,11 @@ describe("manager.init — six-phase order and data flow", () => {
         ...args: unknown[]
       ) {
         calls.push(name);
-        return (initMethods[name] as any)(this as HeatmapManager, ...args);
+        const fn = initMethods[name] as unknown as (
+          host: HeatmapManager,
+          ...a: unknown[]
+        ) => unknown;
+        return fn(this as HeatmapManager, ...args);
       });
     }
 
@@ -524,7 +528,11 @@ describe("manager.init — six-phase order and data flow", () => {
         ...args: unknown[]
       ) {
         calls.push(name);
-        return (initMethods[name] as any)(this as HeatmapManager, ...args);
+        const fn = initMethods[name] as unknown as (
+          host: HeatmapManager,
+          ...a: unknown[]
+        ) => unknown;
+        return fn(this as HeatmapManager, ...args);
       });
     }
 

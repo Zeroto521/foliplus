@@ -1,5 +1,6 @@
 // test/js/control/HeatmapControl/scan/filter.reset.test.ts - reset scope: Clear
 // resets the selected source only, a layer delete resets the layer.
+import { configFactoryFor } from "../../fixture.js";
 import {
   RANGE,
   USER_RANGE,
@@ -11,6 +12,8 @@ import {
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
+
+const heatmapConfig = configFactoryFor("HeatmapControl");
 
 afterEach(() => {
   delete globalThis.h3;
@@ -35,7 +38,7 @@ describe("Heatmap filter reset scope", () => {
     fsRestore(m, m.layerId, "layer1", USER_RANGE);
     fsRestore(m, m.layerId, "sibling", USER_RANGE);
 
-    m.resetState({} as any);
+    m.resetState(heatmapConfig());
 
     // The selected source returns to its declaration (the reset contract).
     expect(fsOwned(m, m.layerId, "layer1")).toBe(false);
@@ -56,7 +59,7 @@ describe("Heatmap filter reset scope", () => {
     fsDeclare(m, m.layerId, "declared", RANGE);
     fsRestore(m, m.layerId, "owned", USER_RANGE);
 
-    m.resetState({} as any, "all");
+    m.resetState(heatmapConfig(), "all");
 
     // A layer delete is the one path that drops every source and declaration.
     for (const source of ["empty", "declared", "owned"]) {
