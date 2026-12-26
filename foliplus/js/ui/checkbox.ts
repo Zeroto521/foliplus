@@ -20,7 +20,7 @@
 // Does NOT import any control or core module: ui/ primitives are usable
 // without a map, so this stays free of LayerControl/const.ts (that module
 // reads the map's container at import time).
-import { CHECKBOX_CLASS } from "./checkboxClassName.js";
+import { CHECKBOX_CLASS } from "./className/checkboxClassName.js";
 import { dom } from "#platform/dom.js";
 
 /** The three painted states of an aggregating checkbox. */
