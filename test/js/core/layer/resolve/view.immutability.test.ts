@@ -111,7 +111,7 @@ describe("resolved View immutability", () => {
     // end-to-end resolve cannot discriminate this: its scan order plus
     // the stable sort mask a broken index - which is why this drives
     // childrenOf, the exact seam byRank's fallback serves.)
-    const node = (id: string) => ({
+    const node = (_id: string) => ({
       kind: ORDER_KIND.LAYER,
       parent: null,
       rank: "a0",
