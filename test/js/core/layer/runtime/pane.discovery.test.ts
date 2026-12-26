@@ -1,4 +1,5 @@
 import { makeMap, resetLeafletMocks, specs } from "./pane.fixture.js";
+import * as RealLeaflet from "leaflet";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PaneManager, type PaneSpec } from "#core/layer/index.js";
 import * as CONST from "#core/layer/index.js";
@@ -116,6 +117,8 @@ describe("PaneManager", () => {
     try {
       const map = { getPane: vi.fn(), createPane: vi.fn() };
       const pm = new PaneManager(map);
+      // negative: a non-string name is outside PaneSpec.name's declared type;
+      // the injection gate must skip it, not register it.
       pm.registerPaneSpecs([{ role: "base", order: 0, name: 42 as unknown as string }]);
       expect(pm.childPaneSpecs.size).toBe(0);
       expect(warn).toHaveBeenCalled();
@@ -151,6 +154,8 @@ describe("PaneManager", () => {
     try {
       const map = { getPane: vi.fn(), createPane: vi.fn() };
       const pm = new PaneManager(map);
+      // negative: a role outside PANE_ROLE is outside PaneSpec.role's union;
+      // registration must fall back to "base" with a warn, not price silently.
       pm.registerPaneSpecs([
         { role: "unknown" as unknown as PaneSpec["role"], order: 0, name: "a" },
       ]);
@@ -203,7 +208,7 @@ describe("PaneManager", () => {
     // back with the new name, not the pre-invalidation cached value.
     const map = { getPane: vi.fn(), createPane: vi.fn() };
     const pm = new PaneManager(map);
-    const layer = { options: { pane: "a" } } as unknown as L.Layer;
+    const layer = RealLeaflet.layerGroup([], { pane: "a" });
     expect(pm.discoverChildPanes(layer)).toEqual(["a"]);
     layer.options.pane = "b";
     expect(pm.discoverChildPanes(layer)).toEqual(["a"]);
@@ -219,8 +224,8 @@ describe("PaneManager", () => {
     // so there is no per-node precise delete anywhere.
     const map = { getPane: vi.fn(), createPane: vi.fn() };
     const pm = new PaneManager(map);
-    const a = { options: { pane: "a" } } as unknown as L.Layer;
-    const b = { options: { pane: "b" } } as unknown as L.Layer;
+    const a = RealLeaflet.layerGroup([], { pane: "a" });
+    const b = RealLeaflet.layerGroup([], { pane: "b" });
     expect(pm.discoverChildPanes(a)).toEqual(["a"]);
     expect(pm.discoverChildPanes(b)).toEqual(["b"]);
     a.options.pane = "a2";
@@ -237,7 +242,7 @@ describe("PaneManager", () => {
     // The boundary itself (== cap) still walks.
     const map = { getPane: vi.fn(), createPane: vi.fn() };
     const pm = new PaneManager(map);
-    const layer = { options: { pane: "ours" } } as unknown as L.Layer;
+    const layer = RealLeaflet.layerGroup([], { pane: "ours" });
     const past = CONST.RECURSION.PANE_DEPTH + 1;
     expect(pm.discoverChildPanes(layer, past)).toEqual([]);
     expect(pm.discoverChildPanes(layer, CONST.RECURSION.PANE_DEPTH)).toEqual(["ours"]);
@@ -246,7 +251,7 @@ describe("PaneManager", () => {
   it("discoverChildPanes reuses the cache until invalidated", () => {
     const map = { getPane: vi.fn(), createPane: vi.fn() };
     const pm = new PaneManager(map);
-    const layer = { options: { pane: "foliplus-measure-graph" } };
+    const layer = RealLeaflet.layerGroup([], { pane: "foliplus-measure-graph" });
     expect(pm.discoverChildPanes(layer)).toEqual(["foliplus-measure-graph"]);
     // Second call must hit the cache — the options change is ignored until invalidation
     layer.options.pane = "other_pane";
@@ -269,11 +274,11 @@ describe("PaneManager", () => {
     const cap = CONST.CACHE.PANE_DISCOVERY_ENTRIES;
     const layers: L.Layer[] = [];
     for (let i = 0; i < cap; i++) {
-      const layer = { options: { pane: "custom" } } as unknown as L.Layer;
+      const layer = RealLeaflet.layerGroup([], { pane: "custom" });
       layers.push(layer);
       pm.discoverChildPanes(layer);
     }
-    const fresh = { options: { pane: "other" } } as unknown as L.Layer;
+    const fresh = RealLeaflet.layerGroup([], { pane: "other" });
     pm.discoverChildPanes(fresh); // triggers the first eviction
     // The oldest entry was dropped — its owner now sees its mutation.
     layers[0].options.pane = "rebuilt";
@@ -285,17 +290,9 @@ describe("PaneManager", () => {
   });
 
   describe("pinTree", () => {
-    const makePath = () => {
-      const p = new window.L.Path();
-      (p as unknown as { options: Record<string, unknown> }).options = {};
-      return p as unknown as L.Path & { options: Record<string, unknown> };
-    };
+    const makePath = () => new RealLeaflet.Polyline([]);
 
-    const makeGroup = (children: L.Layer[]) =>
-      ({
-        options: {},
-        eachLayer: (fn: (c: L.Layer) => void) => children.forEach(fn),
-      }) as unknown as L.Layer;
+    const makeGroup = (children: L.Layer[]) => RealLeaflet.layerGroup(children);
 
     it("pins a Path leaf to both the pane and its renderer", () => {
       const renderer = { addTo: vi.fn() };
@@ -331,9 +328,7 @@ describe("PaneManager", () => {
     });
 
     it("pins a non-path leaf to the pane without a renderer", () => {
-      const marker = { options: {} } as unknown as L.Layer & {
-        options: Record<string, unknown>;
-      };
+      const marker: L.Layer = RealLeaflet.marker([0, 0]);
       const map = {
         getPane: vi.fn(() => null),
         createPane: vi.fn(() => document.createElement("div")),
@@ -350,11 +345,8 @@ describe("PaneManager", () => {
         createPane: vi.fn(() => document.createElement("div")),
       };
       const pm = new PaneManager(map);
-      const child = { options: { pane: "old" } } as unknown as L.Layer;
-      const group = {
-        options: { pane: "old" },
-        eachLayer: (fn: (c: L.Layer) => void) => fn(child),
-      } as unknown as L.Layer;
+      const child = RealLeaflet.layerGroup([], { pane: "old" });
+      const group = RealLeaflet.layerGroup([child], { pane: "old" });
       pm.pinTree(group, "new");
       expect(pm.discoverChildPanes(child)).toEqual(["new"]);
       expect(pm.discoverChildPanes(group)).toEqual(["new"]);
@@ -373,11 +365,11 @@ describe("PaneManager", () => {
       };
       const pm = new PaneManager(map);
       // Seed layer A's entry.
-      const layerA = { options: { pane: "a" } } as unknown as L.Layer;
+      const layerA = RealLeaflet.layerGroup([], { pane: "a" });
       expect(pm.discoverChildPanes(layerA)).toEqual(["a"]);
       // Pin an unrelated subtree; its options are already at the target pane,
       // so pinTree walks zero nodes it owns but still bumps the generation.
-      const unrelated = { options: { pane: "b" } } as unknown as L.Layer;
+      const unrelated = RealLeaflet.layerGroup([], { pane: "b" });
       pm.pinTree(unrelated, "newb");
       // Mutate A and assert its next discovery reflects the mutation — on the
       // old per-node-delete policy the entry would have been served stale.
@@ -399,7 +391,7 @@ describe("PaneManager", () => {
     // Ensure the renderer is cached before we call ensureVector, so we
     // exercise the pin path (not the create path).
     pm.ensurePane("p", true, "t");
-    const layer = { options: {} as Record<string, unknown> } as unknown as L.Path;
+    const layer = new RealLeaflet.Polyline([]);
     const pinned = pm.ensureVector(layer, "p");
     expect(pinned).toBeDefined();
     expect(layer.options.pane).toBe("p");
@@ -421,9 +413,9 @@ describe("PaneManager", () => {
       throw new Error("no svg");
     });
     const pm = new PaneManager(map);
-    const layer = {
-      options: { renderer: { id: "stale" } } as Record<string, unknown>,
-    } as unknown as L.Path;
+    const layer = new RealLeaflet.Polyline([], {
+      renderer: RealLeaflet.svg(),
+    });
     expect(pm.ensureVector(layer, "p")).toBeNull();
     expect(layer.options.pane).toBe("p");
     expect(layer.options.renderer).toBeUndefined();
