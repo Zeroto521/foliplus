@@ -55,7 +55,7 @@ const DECLARATION_ONLY = [
   /^type$/,
   /^const$/,
   // A class-name vocabulary table: the older `*ClassName.ts` spelling and the
-  // de-stuttered `className.ts` (ui/className/panelClassName.ts) are the same kind.
+  // de-stuttered `className.ts` (ui/className/panel.ts) are the same kind.
   /^className$|ClassName$/,
   /\.d$/,
 ];

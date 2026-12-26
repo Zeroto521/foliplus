@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { generateId } from "#core/lifecycle/index.js";
-import { PANEL_CLASS } from "#ui/className/panelClassName.js";
+import { PANEL_CLASS } from "#ui/className/panel.js";
 import * as CONST from "#control/HeatmapControl/const.js";
 import * as SVGs from "#control/HeatmapControl/icon.js";
 
@@ -62,7 +62,7 @@ describe("CLASSES", () => {
   it("HIDDEN is the shared foliplus-hidden class", () => {
     // Extra body / field toggling reuses the shared hidden class instead of
     // a component-local `.hidden` (which collided with Bootstrap's .hidden).
-    // The name lives in ui/panelClassName; the component no longer spells it.
+    // The name lives in ui/className/panel; the component no longer spells it.
     expect((CONST.CLASSES as Record<string, unknown>).HIDDEN).toBeUndefined();
     expect(PANEL_CLASS.HIDDEN).toBe("foliplus-hidden");
   });

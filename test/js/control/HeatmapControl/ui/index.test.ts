@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { registerLayerControl } from "#core/layer/index.js";
 import { HINT_DURATION, ensureOverlayRegistry } from "#core/overlay/index.js";
 import { CLASS_COUNT, METHOD } from "#core/value/index.js";
-import { PANEL_CLASS } from "#ui/className/panelClassName.js";
+import { PANEL_CLASS } from "#ui/className/panel.js";
 import { dropdownOf } from "#ui/index.js";
 import * as CONST from "#control/HeatmapControl/const.js";
 import { HeatmapManager } from "#control/HeatmapControl/manager/index.js";

@@ -302,12 +302,12 @@ const rampFormSource = readFileSync(
 );
 
 const schemePickerVocabSource = readFileSync(
-  resolve(ROOT, "foliplus/js/ui/className/schemePickerClassName.ts"),
+  resolve(ROOT, "foliplus/js/ui/className/schemePicker.ts"),
   "utf-8",
 );
 
 const formClassNameSource = readFileSync(
-  resolve(ROOT, "foliplus/js/ui/className/formClassName.ts"),
+  resolve(ROOT, "foliplus/js/ui/className/form.ts"),
   "utf-8",
 );
 
@@ -335,7 +335,7 @@ describe("shared scheme-picker trigger (stylesheet contract)", () => {
   const menu = css("foliplus/css/common/menu.css");
 
   it("applies the shared trigger class from the builder", () => {
-    // The name is owned by ui/className/schemePickerClassName.js (one SCHEME_PICKER_CLASS
+    // The name is owned by ui/className/schemePicker.js (one SCHEME_PICKER_CLASS
     // vocabulary for the whole scheme-picker); rampForm.ts reads it from that
     // module. Assert the two behavior-level facts — the vocabulary still
     // spells the token, and rampForm.ts imports the vocabulary module rather

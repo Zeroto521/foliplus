@@ -2,8 +2,8 @@
 // HeatmapControl's template and LayerControl's style drawer both need the
 // same color / number pair; one factory keeps classes, bounds and defaults
 // from drifting.
-import { FORM_CLASS } from "../className/formClassName.js";
-import { PANEL_CLASS } from "../className/panelClassName.js";
+import { FORM_CLASS } from "../className/form.js";
+import { PANEL_CLASS } from "../className/panel.js";
 import { writeSelectValue } from "../listbox/selectSync.js";
 import { clamp } from "../math.js";
 import { normalizeHexColor } from "#platform/color.js";

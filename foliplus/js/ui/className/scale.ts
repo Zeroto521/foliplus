@@ -1,4 +1,4 @@
-// ui/className/scaleClassName — shared panel vocabulary for the scale control shell.
+// ui/className/scale — shared panel vocabulary for the scale control shell.
 //
 // `foliplus-scale-wrap` is written by ScaleControl (the control shell class)
 // and read by FullscreenControl (which hides every sibling scale wrap while a

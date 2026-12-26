@@ -1,4 +1,4 @@
-// ui/className/checkboxClassName — single source for the tri-state checkbox class names.
+// ui/className/checkbox — single source for the tri-state checkbox class names.
 //
 // Kept free of any foliplus runtime import: the primitive is usable without a
 // map, so its vocabulary cannot live in LayerControl/const.ts (that module
