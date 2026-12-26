@@ -29,6 +29,14 @@
  *   - a `runCli` that takes an `entry` parameter must gate on `isEntry()` in
  *     its body.
  *
+ * The same wire implies two more rules, scanned in the same pass:
+ *   - no `process.exit(` call: a script returns its code and lets `runCli`
+ *     land it on `process.exitCode` (an exit kills the statements after it);
+ *   - no local `runCli` definition outside `script/args.mjs`: a second wire
+ *     can drift on argv defaults, on the exitCode contract, or on throws;
+ *   - at least `RUN_CLI_USERS_FLOOR` modules must call the shared wire, so
+ *     "nothing reports a code any more" is RED instead of vacuously green.
+ *
  * allowlist: empty by design. An entry is only for a file that cannot follow
  * the rule, with the reason; a stale entry (file gone, or no longer a
  * violation) fails the guard.
