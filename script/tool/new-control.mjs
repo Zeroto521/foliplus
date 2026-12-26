@@ -21,8 +21,8 @@
 import { help, parseArgs as parseArgsCore, runCli } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { FAIL, OK } from "../build/glyph.mjs";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
-import { dirname, relative, resolve } from "path";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, relative, resolve } from "node:path";
 
 const ROOT = repoRoot(import.meta.url);
 

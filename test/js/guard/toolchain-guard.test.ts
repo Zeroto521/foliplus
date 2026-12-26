@@ -53,6 +53,94 @@ const at = (n: number): string[] => {
   return lists[n];
 };
 
+/** Entry scripts a caller launches directly — Makefile / package.json scripts /
+ *  pre-commit hooks / workflow steps / test subprocess spawns — carry a
+ *  shebang; pure library modules imported by other scripts do not. The sets
+ *  are derived from the callers, never a hand list: a directly-launched file
+ *  missing its shebang, or a library module that is never imported anywhere,
+ *  fails here instead of drifting silently. (Workflow steps and test spawns
+ *  are included so entries launched only there — e.g. persistence-bench via
+ *  test subprocess, pr_presence.py via a workflow step — are pinned too.) */
+const entryScripts = (): Set<string> => {
+  const directCallers = ["Makefile", "package.json", ".pre-commit-config.yaml"]
+    .map(rel => readFileSync(resolve(ROOT, rel), "utf8"))
+    .join("\n");
+  const workflowCallers = globSync({
+    cwd: ROOT,
+    patterns: [".github/workflows/*.{yml,yaml}"],
+  })
+    .sort()
+    .map(rel => readFileSync(resolve(ROOT, rel), "utf8"))
+    .join("\n");
+  // Test files launch scripts as subprocesses (spawn/execFile with the path
+  // as an argument); a plain import or mention there is not a launch.
+  const testCallers = globSync({
+    cwd: ROOT,
+    patterns: ["test/js/script/**/*.{ts,tsx}"],
+  })
+    .sort()
+    .map(rel => readFileSync(resolve(ROOT, rel), "utf8"))
+    .join("\n");
+  const found = new Set<string>();
+  const addReal = (spec: string): void => {
+    // Text mentions of paths that do not exist (test fixtures, examples)
+    // are not launches; only real files can be missing a shebang.
+    if (existsSync(resolve(ROOT, spec))) found.add(spec);
+  };
+  for (const m of directCallers.matchAll(/script\/[\w./-]+\.(?:mjs|py)/g)) {
+    addReal(m[0]);
+  }
+  for (const m of workflowCallers.matchAll(/script\/[\w./-]+\.(?:mjs|py)/g)) {
+    addReal(m[0]);
+  }
+  for (const m of testCallers.matchAll(
+    /(?:spawn|spawnSync|execFile|execFileSync)\s*\([\s\S]{0,200}?script\/[\w./-]+\.(?:mjs|py)/g,
+  )) {
+    const hit = m[0].match(/script\/[\w./-]+\.(?:mjs|py)/)?.[0];
+    if (hit) addReal(hit);
+  }
+  return found;
+};
+
+const importedStems = (): Set<string> => {
+  const stems = new Set<string>();
+  for (const rel of scriptModules()) {
+    const src = readFileSync(resolve(ROOT, rel), "utf8");
+    for (const m of src.matchAll(/from\s+"(?:\.\.\/|\.\/)([^"]+)"/g)) {
+      stems.add(m[1].split("/").pop() ?? m[1]);
+    }
+    for (const m of src.matchAll(/from\s+"#script\/([^"]+)"/g)) {
+      stems.add(m[1].split("/").pop() ?? m[1]);
+    }
+  }
+  return stems;
+};
+
+describe("script entry shebangs", () => {
+  it("every directly-launched script carries a shebang", () => {
+    const entries = entryScripts();
+    expect(entries.size, "the entry scan must not be empty").toBeGreaterThan(0);
+    const missing: string[] = [];
+    for (const rel of entries) {
+      const first = readFileSync(resolve(ROOT, rel), "utf8").split("\n")[0] ?? "";
+      if (!first.startsWith("#!/usr/bin/env ")) missing.push(rel);
+    }
+    expect(missing).toEqual([]);
+  });
+
+  it("a module with no shebang is imported by another script", () => {
+    const stems = importedStems();
+    expect(stems.size, "the import scan must not be empty").toBeGreaterThan(0);
+    const orphans: string[] = [];
+    for (const rel of scriptModules()) {
+      const first = readFileSync(resolve(ROOT, rel), "utf8").split("\n")[0] ?? "";
+      const stem = rel.split("/").pop() ?? rel;
+      if (!first.startsWith("#!") && !stems.has(stem)) orphans.push(rel);
+    }
+    expect(orphans).toEqual([]);
+  });
+});
+
 describe("script module surface", () => {
   it("uses one aggregate block, never an inline export", () => {
     for (const rel of scriptModules()) {

@@ -14,7 +14,7 @@
  * only one of them would be exercised.
  */
 import { repoRoot } from "./build-path.mjs";
-import { resolve } from "path";
+import { resolve } from "node:path";
 import { resolveConfig } from "prettier";
 
 const PrettierOptions =

@@ -33,8 +33,8 @@ import { expandEntry, mergeCss } from "./merge-css.mjs";
 import { registryProblems } from "./registry-assert.mjs";
 import { computeSourceHash } from "./source-hash.mjs";
 import { resolveVersion } from "./version.mjs";
-import { spawnSync } from "child_process";
 import { build } from "esbuild";
+import { spawnSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -42,8 +42,8 @@ import {
   readdirSync,
   rmSync,
   writeFileSync,
-} from "fs";
-import { basename, resolve } from "path";
+} from "node:fs";
+import { basename, resolve } from "node:path";
 
 // Sonda is only loaded when --sonda is passed (lazy dynamic import).
 // Returns the API used to merge per-build metafiles into one combined report.

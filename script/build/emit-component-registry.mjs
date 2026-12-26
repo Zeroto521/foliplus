@@ -29,8 +29,8 @@ import { help, parseArgs, runCli } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { PrettierOptions } from "./prettier-config.mjs";
 import { readJson, readStdinJson, readTextOr } from "./read-input.mjs";
-import { writeFileSync } from "fs";
-import { resolve } from "path";
+import { writeFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { format } from "prettier";
 
 const SPEC = {
