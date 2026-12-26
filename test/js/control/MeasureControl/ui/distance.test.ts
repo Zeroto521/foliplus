@@ -145,7 +145,9 @@ describe("attachDistanceUI", () => {
       const mgr = makeMgr(config);
       UI.attachDistanceUI(mgr, makeOpts());
 
-      const titles = buildDelIcon.mock.calls.map((c: any) => c[1]?.title);
+      const titles = buildDelIcon.mock.calls.map(
+        c => (c[1] as L.MarkerOptions | undefined)?.title,
+      );
       expect(titles).toEqual(["INJECTED del_all", "INJECTED del_all"]);
       expect(mgr.T).toHaveBeenCalledWith("del_all");
       expect(mgr.T).not.toHaveBeenCalledWith("del_node");
@@ -242,11 +244,13 @@ describe("attachDistanceUI", () => {
     const middleDel = buildDelIcon.mock.results[1].value;
     const lastDel = buildDelIcon.mock.results[2].value;
 
-    const postBindClickHandlers: Array<(e: any) => void> = [];
-    lastDel.on.mockImplementation((ev: string, fn: (e: any) => void) => {
-      if (ev === "click") postBindClickHandlers.push(fn);
-      return lastDel;
-    });
+    const postBindClickHandlers: Array<(e: L.LeafletMouseEvent) => void> = [];
+    lastDel.on.mockImplementation(
+      (ev: string, fn: (e: L.LeafletMouseEvent) => void) => {
+        if (ev === "click") postBindClickHandlers.push(fn);
+        return lastDel;
+      },
+    );
     lastDel.off.mockImplementation(() => lastDel);
 
     middleDel._delClick();
@@ -331,7 +335,9 @@ describe("attachDistanceUI", () => {
       id: "test-id",
     });
 
-    const priorities = registerLabel.mock.calls.map((c: any) => c[1]);
+    const priorities = registerLabel.mock.calls.map(
+      (c: unknown[]) => c[1] as number | undefined,
+    );
     expect(priorities).toEqual([
       CONST.LABEL_PRIORITY_BY_ROLE.SEGMENT,
       CONST.LABEL_PRIORITY_BY_ROLE.SEGMENT,
@@ -370,14 +376,16 @@ describe("attachDistanceUI", () => {
       id: "test-id",
     });
 
-    expect(registerLabel.mock.calls.map((c: any) => c[1])).toEqual([
+    expect(
+      registerLabel.mock.calls.map((c: unknown[]) => c[1] as number | undefined),
+    ).toEqual([
       CONST.LABEL_PRIORITY_BY_ROLE.SEGMENT,
       CONST.LABEL_PRIORITY_BY_ROLE.TOTAL,
     ]);
 
     buildDelIcon.mock.results[1].value._delClick();
 
-    const lastCall = registerLabel.mock.calls.at(-1) as any[];
+    const lastCall = registerLabel.mock.calls.at(-1) as unknown[] | undefined;
     expect(lastCall?.[1]).toBe(CONST.LABEL_PRIORITY_BY_ROLE.TOTAL);
   });
 });
@@ -406,7 +414,7 @@ describe("attachDistanceUI — drag flow", () => {
     const finalPoly = { on: vi.fn(), setLatLngs: vi.fn() };
     const layers = {
       removeLayer: vi.fn(),
-      addLayer: vi.fn((l: any) => l),
+      addLayer: vi.fn((l: L.Layer) => l),
       unregister: vi.fn(),
     };
 
@@ -561,7 +569,7 @@ describe("attachDistanceUI — whole-distance delete flow", () => {
     expect(registerLabel).toHaveBeenCalled();
     // dispose's removeLayers fans out to finalPoly + nodes + segLabels + delMarkers.
     // The last call is the fan-out (resortLayers' per-layer calls came first).
-    const removedArgs = (layers.removeLayer.mock.calls.at(-1) ?? []) as any[];
+    const removedArgs = layers.removeLayer.mock.calls.at(-1) ?? [];
     expect(removedArgs).toContain(finalPoly);
     expect(removedArgs).toContain(nodeMarkers[0]);
     expect(removedArgs).toContain(segLabels[0]);
@@ -578,7 +586,10 @@ describe("attachDistanceUI — edge cases", () => {
   });
   const mkLabel = () => ({ on: vi.fn(), setLatLng: vi.fn(), setIcon: vi.fn() });
 
-  const makeOpts = (points: L.LatLng[], overrides: Record<string, any> = {}) => {
+  const makeOpts = (
+    points: L.LatLng[],
+    overrides: Partial<Parameters<typeof UI.attachDistanceUI>[1]> = {},
+  ) => {
     const layers = {
       removeLayer: vi.fn(),
       addLayer: vi.fn(l => l),

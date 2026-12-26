@@ -89,7 +89,19 @@ function makeManager(opts?: {
 
   // Mock L marker / circleMarker / divIcon for mode.ts side effects
   const mkMarker = () => {
-    const m: any = {
+    const m: {
+      bindPopup: ReturnType<typeof vi.fn>;
+      openPopup: ReturnType<typeof vi.fn>;
+      addTo: ReturnType<typeof vi.fn>;
+      getPopup: () => null;
+      setPopupContent: ReturnType<typeof vi.fn>;
+      closePopup: ReturnType<typeof vi.fn>;
+      getLatLng: ReturnType<typeof vi.fn>;
+      setLatLng: ReturnType<typeof vi.fn>;
+      getElement: ReturnType<typeof vi.fn>;
+      on: ReturnType<typeof vi.fn>;
+      off: ReturnType<typeof vi.fn>;
+    } = {
       bindPopup: vi.fn(() => m),
       openPopup: vi.fn(),
       addTo: vi.fn(() => m),
@@ -99,9 +111,9 @@ function makeManager(opts?: {
       getLatLng: vi.fn(() => ({ lat: 0, lng: 0 })),
       setLatLng: vi.fn(),
       getElement: vi.fn(() => null),
+      on: vi.fn(() => m),
+      off: vi.fn(() => m),
     };
-    m.on = vi.fn(() => m);
-    m.off = vi.fn(() => m);
     return m;
   };
   window.L.marker = vi.fn(mkMarker);

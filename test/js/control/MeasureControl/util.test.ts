@@ -17,7 +17,8 @@ vi.mock("#core/geocode/index.js", () => ({
   reverseGeocode: vi.fn(),
 }));
 
-const fakeEv = (): any => ({ preventDefault: vi.fn(), stopPropagation: vi.fn() });
+type FakeEvent = Pick<Event, "preventDefault" | "stopPropagation">;
+const fakeEv = (): FakeEvent => ({ preventDefault: vi.fn(), stopPropagation: vi.fn() });
 
 const makeEnv = (): ControlEnv => {
   window.CONFIG = { ...window.CONFIG, name: "MeasureControl", locale_code: "en" };
@@ -472,7 +473,9 @@ describe("buildEditOverlay", () => {
 
     // find the map-click handler registered by buildEditOverlay
     overlay.open({});
-    const mapClickHandler = map.on.mock.calls.find(([ev]: any) => ev === "click")?.[1];
+    const mapClickHandler = map.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "click",
+    )?.[1];
     expect(mapClickHandler).toBeDefined();
     mapClickHandler();
     expect(onEmpty).toHaveBeenCalledTimes(1);
@@ -485,7 +488,9 @@ describe("buildEditOverlay", () => {
     const overlay = buildEditOverlay(mgr, { onOpen: vi.fn(), onEmpty });
 
     overlay.open({});
-    const mapClickHandler = map.on.mock.calls.find(([ev]: any) => ev === "click")?.[1];
+    const mapClickHandler = map.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "click",
+    )?.[1];
     markDragSyntheticClick();
     mapClickHandler();
     expect(onEmpty).not.toHaveBeenCalled();
@@ -612,9 +617,15 @@ describe("bindNodeDrag", () => {
     setEnabled(true);
 
     // find handlers
-    const onDown = node.on.mock.calls.find(([ev]: any) => ev === "mousedown")?.[1];
-    const onNodeUp = node.on.mock.calls.find(([ev]: any) => ev === "mouseup")?.[1];
-    const onMove = map.on.mock.calls.find(([ev]: any) => ev === "mousemove")?.[1];
+    const onDown = node.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mousedown",
+    )?.[1];
+    const onNodeUp = node.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mouseup",
+    )?.[1];
+    const onMove = map.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mousemove",
+    )?.[1];
 
     onDown({ originalEvent: { clientX: 0, clientY: 0 }, latlng: { lat: 1, lng: 1 } });
     expect(map.dragging.disable).toHaveBeenCalled();
@@ -666,8 +677,12 @@ describe("bindNodeDrag", () => {
     };
     const { setEnabled } = bindNodeDrag(node, null, map, { onDrag });
     setEnabled(true);
-    const onDown = node.on.mock.calls.find(([ev]: any) => ev === "mousedown")?.[1];
-    const onMove = map.on.mock.calls.find(([ev]: any) => ev === "mousemove")?.[1];
+    const onDown = node.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mousedown",
+    )?.[1];
+    const onMove = map.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mousemove",
+    )?.[1];
 
     onDown({ originalEvent: { clientX: 0, clientY: 0 } });
     onMove({ originalEvent: { clientX: 10, clientY: 0 }, latlng: { lat: 2, lng: 2 } });
@@ -688,7 +703,9 @@ describe("bindNodeDrag", () => {
     };
     const { setEnabled } = bindNodeDrag(node, null, map, {});
     // enabled defaults to false
-    const onDown = node.on.mock.calls.find(([ev]: any) => ev === "mousedown")?.[1];
+    const onDown = node.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mousedown",
+    )?.[1];
     onDown({});
     expect(map.dragging.disable).not.toHaveBeenCalled();
     setEnabled(true);
@@ -708,9 +725,15 @@ describe("bindNodeDrag", () => {
 
     const { setEnabled } = bindNodeDrag(node, null, map, { onEnd });
     setEnabled(true);
-    const onDown = node.on.mock.calls.find(([ev]: any) => ev === "mousedown")?.[1];
-    const onMove = map.on.mock.calls.find(([ev]: any) => ev === "mousemove")?.[1];
-    const onUp = map.on.mock.calls.find(([ev]: any) => ev === "mouseup")?.[1];
+    const onDown = node.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mousedown",
+    )?.[1];
+    const onMove = map.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mousemove",
+    )?.[1];
+    const onUp = map.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mouseup",
+    )?.[1];
 
     onDown({ originalEvent: { clientX: 0, clientY: 0 } });
     // movement of 2px < DRAG_THRESHOLD (4px)
@@ -748,8 +771,12 @@ describe("bindNodeDrag", () => {
       onEnd,
     });
     setEnabled(true);
-    const onDown = node.on.mock.calls.find(([ev]: any) => ev === "mousedown")?.[1];
-    const onMove = map.on.mock.calls.find(([ev]: any) => ev === "mousemove")?.[1];
+    const onDown = node.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mousedown",
+    )?.[1];
+    const onMove = map.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mousemove",
+    )?.[1];
 
     onDown({ originalEvent: { clientX: 0, clientY: 0 } });
     expect(map.dragging.disable).toHaveBeenCalled();
@@ -803,8 +830,12 @@ describe("bindNodeDrag", () => {
       onEnd,
     });
     setEnabled(true);
-    const onDown = node.on.mock.calls.find(([ev]: any) => ev === "mousedown")?.[1];
-    const onMove = map.on.mock.calls.find(([ev]: any) => ev === "mousemove")?.[1];
+    const onDown = node.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mousedown",
+    )?.[1];
+    const onMove = map.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mousemove",
+    )?.[1];
 
     onDown({ originalEvent: { clientX: 0, clientY: 0 } });
     onMove({
@@ -839,8 +870,12 @@ describe("bindNodeDrag", () => {
     };
     const { setEnabled } = bindNodeDrag(node, null, map, {});
     setEnabled(true);
-    const onDown = node.on.mock.calls.find(([ev]: any) => ev === "mousedown")?.[1];
-    const onUp = map.on.mock.calls.find(([ev]: any) => ev === "mouseup")?.[1];
+    const onDown = node.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mousedown",
+    )?.[1];
+    const onUp = map.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mouseup",
+    )?.[1];
 
     onDown({ originalEvent: { clientX: 0, clientY: 0 } });
     onUp({ originalEvent: { clientX: 0, clientY: 0 }, latlng: { lat: 1, lng: 1 } });
@@ -859,7 +894,9 @@ describe("bindNodeDrag", () => {
     };
     const { setEnabled } = bindNodeDrag(node, null, map, {});
     setEnabled(true);
-    const onDown = node.on.mock.calls.find(([ev]: any) => ev === "mousedown")?.[1];
+    const onDown = node.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mousedown",
+    )?.[1];
 
     onDown({ originalEvent: { clientX: 0, clientY: 0 } });
     onDown({ originalEvent: { clientX: 80, clientY: 80 } });
@@ -883,7 +920,9 @@ describe("bindNodeDrag", () => {
     };
     const { setEnabled } = bindNodeDrag(node, null, map, { onEnd });
     setEnabled(true);
-    const onUp = map.on.mock.calls.find(([ev]: any) => ev === "mouseup")?.[1];
+    const onUp = map.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mouseup",
+    )?.[1];
 
     expect(() =>
       onUp({ originalEvent: { clientX: 0, clientY: 0 }, latlng: { lat: 1, lng: 1 } }),
@@ -906,8 +945,12 @@ describe("bindNodeDrag", () => {
     };
     const { setEnabled } = bindNodeDrag(node, null, map, { onDrag });
     setEnabled(true);
-    const onDown = node.on.mock.calls.find(([ev]: any) => ev === "mousedown")?.[1];
-    const onMove = map.on.mock.calls.find(([ev]: any) => ev === "mousemove")?.[1];
+    const onDown = node.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mousedown",
+    )?.[1];
+    const onMove = map.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mousemove",
+    )?.[1];
 
     onDown({ originalEvent: { clientX: 0, clientY: 0 } });
     onMove({ latlng: { lat: 8, lng: 8 } });
@@ -931,8 +974,12 @@ describe("bindNodeDrag", () => {
     setEnabled(true);
     expect(current.style.cursor).toBe("move");
 
-    const onDown = node.on.mock.calls.find(([ev]: any) => ev === "mousedown")?.[1];
-    const onUp = map.on.mock.calls.find(([ev]: any) => ev === "mouseup")?.[1];
+    const onDown = node.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mousedown",
+    )?.[1];
+    const onUp = map.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mouseup",
+    )?.[1];
 
     onDown({ originalEvent: { clientX: 0, clientY: 0 } });
     setEnabled(false);
@@ -953,8 +1000,12 @@ describe("bindNodeDrag", () => {
     };
     const { setEnabled } = bindNodeDrag(node, null, map, { onDrag });
     setEnabled(true);
-    const onDown = node.on.mock.calls.find(([ev]: any) => ev === "mousedown")?.[1];
-    const onMove = map.on.mock.calls.find(([ev]: any) => ev === "mousemove")?.[1];
+    const onDown = node.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mousedown",
+    )?.[1];
+    const onMove = map.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mousemove",
+    )?.[1];
 
     onDown({ originalEvent: undefined, latlng: { lat: 1, lng: 1 } });
     expect(map.dragging.disable).not.toHaveBeenCalled();

@@ -3,17 +3,20 @@ import { type Mock, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/MeasureControl/const.js";
 import type { MeasureManager } from "#control/MeasureControl/manager/index.js";
 import { PolygonMode } from "#control/MeasureControl/mode/index.js";
+import type { attachPolygonUI as PolygonAttach } from "#control/MeasureControl/ui/index.js";
 import * as Util from "#control/MeasureControl/util.js";
 
 // Capture attachPolygonUI's opts so the start-path onDelete/onUpdate
 // callbacks (store.update/remove by polyId) can be exercised directly.
 const { attachPolygonUIMock } = vi.hoisted(() => ({
-  attachPolygonUIMock: vi.fn((_mgr: unknown, opts: unknown) => {
-    capturedPolygonOpts = opts;
-    return () => {};
-  }),
+  attachPolygonUIMock: vi.fn(
+    (_mgr: unknown, opts: Parameters<typeof PolygonAttach>[1]) => {
+      capturedPolygonOpts = opts;
+      return () => {};
+    },
+  ),
 }));
-let capturedPolygonOpts: any = null;
+let capturedPolygonOpts: Parameters<typeof PolygonAttach>[1] | null = null;
 
 vi.mock("#control/MeasureControl/ui/index.js", async importOriginal => {
   const actual =
@@ -193,11 +196,11 @@ describe("PolygonMode — finish saves centroid", () => {
     expect(capturedPolygonOpts).toBeDefined();
     const storeUpdate = manager.store.update as Mock;
     storeUpdate.mockClear();
-    capturedPolygonOpts.onUpdate();
+    capturedPolygonOpts!.onUpdate();
     expect(manager.store.update).toHaveBeenCalledWith(saved.id, expect.anything());
     const storeRemove = manager.store.remove as Mock;
     storeRemove.mockClear();
-    capturedPolygonOpts.onDelete();
+    capturedPolygonOpts!.onDelete();
     expect(manager.store.remove).toHaveBeenCalledWith(saved.id);
     expect(manager.store.all().length).toBe(0);
   });
@@ -233,7 +236,7 @@ describe("PolygonMode — finish saves centroid", () => {
 
 describe("PolygonMode — toGeoFeature", () => {
   it("returns a Polygon with area in properties", () => {
-    const feature: any = PolygonMode.toGeoFeature(makeEnv(), {
+    const feature = PolygonMode.toGeoFeature(makeEnv(), {
       id: "p1",
       type: "polygon",
       points: [
@@ -245,12 +248,12 @@ describe("PolygonMode — toGeoFeature", () => {
       area: 50000,
     });
     expect(feature.type).toBe("Feature");
-    expect(feature.properties.type).toBe("polygon");
-    expect(feature.properties.area).toBe(50000);
-    expect(feature.geometry.type).toBe("Polygon");
-    expect(feature.geometry.coordinates[0]).toHaveLength(5);
-    expect(feature.geometry.coordinates[0][0]).toEqual(
-      feature.geometry.coordinates[0][4],
+    expect(feature.properties!.type).toBe("polygon");
+    expect(feature.properties!.area).toBe(50000);
+    expect(feature.geometry?.type).toBe("Polygon");
+    expect((feature.geometry as GeoJSON.Polygon).coordinates[0]).toHaveLength(5);
+    expect((feature.geometry as GeoJSON.Polygon).coordinates[0][0]).toEqual(
+      (feature.geometry as GeoJSON.Polygon).coordinates[0][4],
     );
   });
 
@@ -261,7 +264,7 @@ describe("PolygonMode — toGeoFeature", () => {
   });
 
   it("includes persisted center in properties", () => {
-    const feature: any = PolygonMode.toGeoFeature(makeEnv(), {
+    const feature = PolygonMode.toGeoFeature(makeEnv(), {
       id: "p2",
       type: "polygon",
       points: [
@@ -270,11 +273,11 @@ describe("PolygonMode — toGeoFeature", () => {
       ],
       center: { lng: 121.5, lat: 31.5 },
     });
-    expect(feature.properties.center).toEqual({ lng: 121.5, lat: 31.5 });
+    expect(feature.properties!.center).toEqual({ lng: 121.5, lat: 31.5 });
   });
 
   it("leaves center undefined for legacy data without it", () => {
-    const feature: any = PolygonMode.toGeoFeature(makeEnv(), {
+    const feature = PolygonMode.toGeoFeature(makeEnv(), {
       id: "p3",
       type: "polygon",
       points: [
@@ -282,7 +285,7 @@ describe("PolygonMode — toGeoFeature", () => {
         { lng: 122, lat: 31 },
       ],
     });
-    expect(feature.properties.center).toBeUndefined();
+    expect(feature.properties!.center).toBeUndefined();
   });
 });
 
@@ -343,7 +346,7 @@ describe("PolygonMode — restore", () => {
     expect(capturedPolygonOpts).toBeDefined();
 
     // onUpdate recomputes area/segments/center and persists via store.update.
-    capturedPolygonOpts.onUpdate();
+    capturedPolygonOpts!.onUpdate();
     expect(manager.store.update).toHaveBeenCalledWith(
       data.id,
       expect.objectContaining({
@@ -354,7 +357,7 @@ describe("PolygonMode — restore", () => {
 
     // onDelete removes the measurement and persists.
     vi.mocked(manager.store.remove).mockClear();
-    capturedPolygonOpts.onDelete();
+    capturedPolygonOpts!.onDelete();
     expect(manager.store.remove).toHaveBeenCalledWith(data.id);
     expect(manager.store.all().length).toBe(0);
   });

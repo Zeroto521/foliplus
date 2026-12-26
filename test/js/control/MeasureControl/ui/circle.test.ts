@@ -167,7 +167,7 @@ describe("attachCircleUI — delete flow", () => {
     UI.attachCircleUI(makeMgr(), opts);
 
     const clickHandler = opts.circle.on.mock.calls.find(
-      (c: any[]) => c[0] === "click",
+      (call: unknown[]) => call[0] === "click",
     )?.[1];
     expect(clickHandler).toBeDefined();
     clickHandler({ originalEvent: { target: null } });
@@ -179,7 +179,7 @@ describe("attachCircleUI — delete flow", () => {
     UI.attachCircleUI(mgr, opts);
 
     const labelCall = mgr.registerLabel.mock.calls.find(
-      (c: any[]) => c[1] === CONST.LABEL_PRIORITY_BY_ROLE.RADIUS,
+      (call: unknown[]) => call[1] === CONST.LABEL_PRIORITY_BY_ROLE.RADIUS,
     );
     expect(labelCall).toBeDefined();
   });
@@ -189,7 +189,7 @@ describe("attachCircleUI — delete flow", () => {
     UI.attachCircleUI(makeMgr(), opts);
 
     const clickHandler = opts.circle.on.mock.calls.find(
-      (c: any[]) => c[0] === "click",
+      (call: unknown[]) => call[0] === "click",
     )?.[1];
     clickHandler({ originalEvent: { target: null } });
 
@@ -221,7 +221,7 @@ describe("attachCircleUI — drag flow", () => {
     const circle = makeLayer("circle", { lat: 10, lng: 10 });
     // Position of the radius node mutates as onDrag runs.
     let rPos: L.LatLng = { lat: 12, lng: 10 };
-    const radiusNode: any = {
+    const radiusNode = {
       ...makeLayer("radiusNode"),
       getLatLng: vi.fn(() => ({ ...rPos })),
     };

@@ -211,12 +211,9 @@ describe("Export.toGeoJSON", () => {
     ]);
     const data = JSON.parse(json);
     expect(data.features.length).toBe(4);
-    expect(data.features.map((f: any) => f.geometry.type)).toEqual([
-      "Point",
-      "LineString",
-      "Polygon",
-      "Polygon",
-    ]);
+    expect(
+      data.features.map((f: GeoJSON.Feature) => (f.geometry as GeoJSON.Point).type),
+    ).toEqual(["Point", "LineString", "Polygon", "Polygon"]);
   });
 
   it("omits crs member (RFC 7946 — coordinates are always WGS 84)", () => {
