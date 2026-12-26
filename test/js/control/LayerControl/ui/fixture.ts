@@ -1126,13 +1126,14 @@ export const slotOfId = (
       : undefined;
   const deps: unknown = depsDesc && "value" in depsDesc ? depsDesc.value : undefined;
   const slotOf: SlotOfFn | undefined =
-    deps !== null && typeof deps === "object"
-      ? (Reflect.get(deps, "slotOf") as SlotOfFn | undefined)
-      : undefined;
+    deps !== null && typeof deps === "object" ? Reflect.get(deps, "slotOf") : undefined;
   if (typeof slotOf !== "function") {
     throw new Error("slotOfId: factory deps expose no slotOf");
   }
-  return slotOf(id);
+  // Call through `deps` so the receiver matches the Reflect.apply shape this
+  // helper replaced: today's production slotOf is a this-free arrow closure,
+  // but a method-shaped slotOf would read its deps receiver.
+  return typeof deps === "object" && deps !== null ? slotOf.call(deps, id) : slotOf(id);
 };
 
 /** The one typed read of the controller's private filter host. The host's

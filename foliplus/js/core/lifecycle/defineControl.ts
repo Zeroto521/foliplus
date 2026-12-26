@@ -108,6 +108,31 @@ type ControlInstance<M = never, C extends ConfigCommon = ComponentConfig> = [
   ? InstanceType<ControlClass<C>>
   : InstanceType<ControlClass<C>> & { manager: M | null; mgr: M };
 
+/** Type teeth for the manager-less default, checked only by the production
+ *  program (the test program's `L.Control = any` hides this entirely): with
+ *  `M = never` the `mgr` slot must not exist on the instance type, so a spec
+ *  reading `this.mgr` is a compile error instead of a runtime undefined.
+ *  Expressed as conditional-type assertions rather than a directive (the
+ *  production tree bans error-swallowing directives outright): if the
+ *  default ever drifts back to `unknown`, the receiver gains the slot, the
+ *  condition flips, and the constrained alias below rejects `false` —
+ *  root `tsc` reds, which is the pin working. The positive twin keeps the
+ *  conditional itself honest. */
+type DefaultSpecReceiver = ThisParameterType<
+  NonNullable<DefineControlSpec["buildDOM"]>
+>;
+type AssertTrue<T extends true> = T;
+type ManagerlessInstanceHasNoMgr = AssertTrue<
+  [DefaultSpecReceiver] extends [{ mgr: unknown }] ? false : true
+>;
+type ManagedInstanceHasMgr = AssertTrue<
+  ControlInstance<{ readonly __probe: true }> extends {
+    mgr: { readonly __probe: true };
+  }
+    ? true
+    : false
+>;
+
 /** Build the shared control shell and return it as a constructable class. */
 const defineControl = <M = never, C extends ConfigCommon = ComponentConfig>(
   spec: DefineControlSpec<M, C>,
@@ -218,4 +243,4 @@ const defineControl = <M = never, C extends ConfigCommon = ComponentConfig>(
 };
 
 export { defineControl };
-export type { ControlInstance };
+export type { ControlInstance, ManagedInstanceHasMgr, ManagerlessInstanceHasNoMgr };
