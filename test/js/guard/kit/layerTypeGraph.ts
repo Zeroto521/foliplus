@@ -25,7 +25,6 @@ const ALIASES: ReadonlyArray<readonly [string, string]> = [
   ["#control/", "foliplus/js/control/"],
   ["#platform/", "foliplus/js/platform/"],
   ["#ui/", "foliplus/js/ui/"],
-  ["#style/", "foliplus/js/style/"],
   ["#foliplus/", "foliplus/js/"],
 ];
 

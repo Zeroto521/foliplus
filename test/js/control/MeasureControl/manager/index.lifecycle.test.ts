@@ -4,6 +4,7 @@ import { createLabelFixture, finalizeDistance } from "./index.fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import * as CONST from "#control/MeasureControl/const.js";
+import { MeasureMode } from "#control/MeasureControl/mode/index.js";
 
 const placeLabels = vi.hoisted(() => vi.fn(() => 0));
 vi.mock("#control/MeasureControl/collision.js", () => ({
@@ -29,9 +30,9 @@ describe("MeasureManager — global events", () => {
     // onUnload is bound via this.map.on("unload", ...). Leaflet fires all
     // bound handlers on unload, so invoke every "unload" handler the manager
     // registered (InteractionManager's own unload cleanup runs first).
-    const unloadHandlers = (map as any).on.mock.calls
-      .filter(([ev]: [string]) => ev === "unload")
-      .map((c: any[]) => c[1]);
+    const unloadHandlers = map.on.mock.calls
+      .filter(([ev]) => ev === "unload")
+      .map(c => c[1] as () => void);
     expect(unloadHandlers.length).toBeGreaterThanOrEqual(1);
     unloadHandlers.forEach((h: () => void) => h());
     expect(manager.currentMode).toBeNull();
@@ -200,10 +201,11 @@ describe("MeasureManager — global events", () => {
 describe("MeasureManager — cleanMapEvents", () => {
   it("cleans up modeInstance and hides hints", () => {
     const { manager } = makeManager();
-    const mode = { cleanup: vi.fn() } as any;
+    const mode = new MeasureMode(manager);
+    const cleanupSpy = vi.spyOn(mode, "cleanup");
     manager.modeInstance = mode;
     manager.cleanMapEvents();
-    expect(mode.cleanup).toHaveBeenCalled();
+    expect(cleanupSpy).toHaveBeenCalled();
     expect(manager.modeInstance).toBeNull();
   });
 
@@ -365,7 +367,7 @@ describe("MeasureManager — EVENTS.LAYER_DELETED auto-clear", () => {
 
   it("destroy skips offLayerDeleted when it was never bound", () => {
     const { manager } = makeManager();
-    (manager as any).offLayerDeleted = null;
+    manager.offLayerDeleted = null as unknown as typeof manager.offLayerDeleted; // negative: unbound teardown
     expect(() => manager.destroy()).not.toThrow();
   });
 });
@@ -544,26 +546,24 @@ describe("MeasureManager — label cleanup", () => {
   it("setLabelsVisible tolerates a marker whose chip is missing", () => {
     const { manager } = makeLabelManager();
     // A marker with no DOM element — labelChipOf returns null.
-    const bareMarker = { getElement: vi.fn(() => null), on: vi.fn(), off: vi.fn() };
-    manager.registerLabel(bareMarker as unknown as L.Marker, 60);
+    const bareMarker = makeLabelMarker();
+    manager.registerLabel(bareMarker, 60);
 
     expect(() => manager.setLabelsVisible(false)).not.toThrow();
   });
 
   it("registerLabel with label_show=false tolerates a marker whose chip is missing", () => {
     const { manager } = makeLabelManager({ label_show: false });
-    const bareMarker = { getElement: vi.fn(() => null), on: vi.fn(), off: vi.fn() };
+    const bareMarker = makeLabelMarker();
 
-    expect(() =>
-      manager.registerLabel(bareMarker as unknown as L.Marker, 60),
-    ).not.toThrow();
+    expect(() => manager.registerLabel(bareMarker, 60)).not.toThrow();
   });
 
   it("destroy calls offModeChange and offLayerRetired when set", () => {
     const { manager, map } = makeLabelManager();
     const offModeChange = vi.fn();
     const offLayerRetired = vi.fn();
-    (manager as unknown as { offModeChange: () => void }).offModeChange = offModeChange;
+    manager.offModeChange = offModeChange;
     (manager as unknown as { offLayerRetired: () => void }).offLayerRetired =
       offLayerRetired;
 
@@ -598,7 +598,7 @@ describe("MeasureManager — destroy finalization", () => {
     const { manager } = makeLabelManager();
     const warn = vi.spyOn(manager.log, "warn").mockImplementation(() => {});
     const disposed = vi.fn();
-    const handles = (manager as any).editHandles as Map<string, unknown>;
+    const handles = manager.editHandles as Map<string, unknown>;
     handles.set("bad", {
       dispose: () => {
         throw new Error("handle stuck");

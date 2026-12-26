@@ -39,10 +39,10 @@ describe("collectPaneRoots", () => {
     svg.setAttribute("data-foliplus-export", "exclude");
     const roots = document.createElement("div");
     roots.append(canvas, keep, svg);
-    const restore = withLayerPanes(pane, roots as any);
+    const restore = withLayerPanes(pane, roots);
     try {
       const map = makeRenderer().map;
-      (map as any).getPane = () => roots;
+      Object.assign(map, { getPane: () => roots });
       expect(collectPaneRoots([pane])).toEqual([keep]);
     } finally {
       restore();
@@ -66,10 +66,10 @@ describe("collectPaneRoots", () => {
     nesting.appendChild(inner);
     const roots = document.createElement("div");
     roots.append(keep, byClass, nesting);
-    const restore = withLayerPanes(pane, roots as any);
+    const restore = withLayerPanes(pane, roots);
     try {
       const map = makeRenderer().map;
-      (map as any).getPane = () => roots;
+      Object.assign(map, { getPane: () => roots });
       expect(collectPaneRoots(["vector"])).toEqual([keep]);
     } finally {
       restore();
@@ -88,10 +88,10 @@ describe("collectPaneRoots", () => {
     nesting.appendChild(inner);
     const roots = document.createElement("div");
     roots.append(keep, marked, nesting);
-    const restore = withLayerPanes("vector", roots as any);
+    const restore = withLayerPanes("vector", roots);
     try {
       const map = makeRenderer().map;
-      (map as any).getPane = () => roots;
+      Object.assign(map, { getPane: () => roots });
       expect(collectPaneRoots(["vector"])).toEqual([keep]);
     } finally {
       restore();
@@ -108,10 +108,10 @@ describe("collectPaneRoots", () => {
     const keep = document.createElement("div");
     const roots = document.createElement("div");
     roots.append(skip, nested, keep);
-    const restore = withLayerPanes("vector", roots as any);
+    const restore = withLayerPanes("vector", roots);
     try {
       const map = makeRenderer().map;
-      (map as any).getPane = () => roots;
+      Object.assign(map, { getPane: () => roots });
       expect(collectPaneRoots(["vector"])).toEqual([keep]);
     } finally {
       restore();
@@ -119,10 +119,10 @@ describe("collectPaneRoots", () => {
   });
 
   it("returns nothing when the pane is absent", () => {
-    const restore = withLayerPanes("missing", null as any);
+    const restore = withLayerPanes("missing", null);
     try {
       const map = makeRenderer().map;
-      (map as any).getPane = () => null;
+      Object.assign(map, { getPane: () => null });
       expect(collectPaneRoots(["missing"])).toEqual([]);
     } finally {
       restore();
@@ -139,7 +139,7 @@ describe("collectPaneRoots", () => {
     const keep = document.createElement("div");
     const pane = document.createElement("div");
     pane.append(svg, keep);
-    const restore = withLayerPanes("vector", pane as any);
+    const restore = withLayerPanes("vector", pane);
     try {
       expect(collectPaneRoots(["vector"])).toEqual([keep]);
     } finally {
@@ -149,7 +149,13 @@ describe("collectPaneRoots", () => {
 });
 
 describe("marker passes — branch edges", () => {
-  const box = (el: any, left: number, top: number, w: number, h: number) => {
+  const box = <T extends HTMLElement | SVGSVGElement>(
+    el: T,
+    left: number,
+    top: number,
+    w: number,
+    h: number,
+  ): T => {
     el.getBoundingClientRect = () =>
       ({ left, top, width: w, height: h, right: left + w, bottom: top + h }) as DOMRect;
     return el;
@@ -165,7 +171,7 @@ describe("marker passes — branch edges", () => {
     const restore = withLayerPanes("p1", roots);
     try {
       // Simulate two panes both resolving to the same children container.
-      const map = (globalThis as any).map;
+      const map = (globalThis as { map: L.Map }).map;
       const origGetPane = map.getPane;
       map.getPane = () => {
         return roots;
@@ -227,7 +233,7 @@ describe("marker passes — branch edges", () => {
       }),
     );
     // loadImageBitmap resolves null → sprite not in map → skip draw.
-    (UTIL.loadImageBitmap as any).mockResolvedValue(null);
+    vi.mocked(UTIL.loadImageBitmap).mockResolvedValue(null);
     stubLoad();
     await renderMarkers(makeRenderer().container, positionedRC(1000, 1000, ctx), [el]);
     expect(ctx.drawImage).not.toHaveBeenCalled();
@@ -285,7 +291,7 @@ describe("marker passes — branch edges", () => {
         root,
       ]);
       expect(ctx.fillText).toHaveBeenCalled();
-      const font = (ctx as any).font;
+      const font = ctx.font;
       expect(String(font)).toContain("700");
     } finally {
       restore();
@@ -312,7 +318,7 @@ describe("marker passes — branch edges", () => {
         root,
       ]);
       expect(ctx.fillText).toHaveBeenCalled();
-      const font = (ctx as any).font;
+      const font = ctx.font;
       expect(String(font)).toContain("400"); // normal → 400
     } finally {
       restore();

@@ -413,7 +413,9 @@ describe("renderPaneSVG — branch edges", () => {
     const svg = document.createElementNS(CONST.SVG_NS, "svg");
     pinBox(svg, 0, 0, 200, 200);
     p.appendChild(svg);
-    const load = vi.spyOn(UTIL, "loadImage").mockResolvedValue({} as any);
+    const load = vi
+      .spyOn(UTIL, "loadImage")
+      .mockResolvedValue(document.createElement("img"));
     await renderPaneSVG(mount(p), positionedRC(1000, 1000, ctx), p);
     // Either skipped by the empty-content guard or the length guard — no draw.
     expect(ctx.drawImage).not.toHaveBeenCalled();

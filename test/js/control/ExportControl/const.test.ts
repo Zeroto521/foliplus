@@ -217,7 +217,7 @@ function stubConnection(
 ) {
   for (const key of ["connection", "mozConnection", "webkitConnection"] as const) {
     try {
-      delete (navigator as any)[key];
+      Reflect.deleteProperty(navigator, key);
     } catch {
       /* not present */
     }
@@ -292,7 +292,11 @@ describe("detectConcurrency", () => {
   });
 
   it("ignores string-typed downlink", () => {
-    stubConnection("standard", { effectiveType: "4g", downlink: "10" as any });
+    // negative: wrong-typed connection value
+    stubConnection("standard", {
+      effectiveType: "4g",
+      downlink: "10" as unknown as number,
+    });
     expect(CONST.detectConcurrency()).toBe(6);
   });
 

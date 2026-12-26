@@ -54,7 +54,22 @@ export function initMocks() {
   }));
 
   const markerFactory = vi.fn(() => {
-    const m: any = {
+    const m: {
+      setLatLng: ReturnType<typeof vi.fn>;
+      setIcon: ReturnType<typeof vi.fn>;
+      bringToFront: ReturnType<typeof vi.fn>;
+      getElement: ReturnType<typeof vi.fn>;
+      setZIndexOffset: ReturnType<typeof vi.fn>;
+      bindPopup: ReturnType<typeof vi.fn>;
+      openPopup: ReturnType<typeof vi.fn>;
+      closePopup: ReturnType<typeof vi.fn>;
+      getPopup: ReturnType<typeof vi.fn>;
+      setPopupContent: ReturnType<typeof vi.fn>;
+      addTo: ReturnType<typeof vi.fn>;
+      getLatLng: ReturnType<typeof vi.fn>;
+      on?: ReturnType<typeof vi.fn>;
+      off?: ReturnType<typeof vi.fn>;
+    } = {
       setLatLng: vi.fn(),
       setIcon: vi.fn(),
       bringToFront: vi.fn(),
@@ -110,10 +125,10 @@ export function initMocks() {
 }
 
 export function makeManagerMock(): MeasureManager {
-  const editHandles: Map<string, any> = new Map();
+  const editHandles: Map<string, { dispose?: () => void }> = new Map();
   // Backing array so add/remove/update mutate the same live list the tests
   // assert against via manager.store.all() (compatibility getter path).
-  const measurements: any[] = [];
+  const measurements: MeasureData[] = [];
   const env = makeEnv();
   return {
     timers: createTimers(),
@@ -174,14 +189,14 @@ export function makeManagerMock(): MeasureManager {
       return {
         all: () => measurements,
         count: () => measurements.length,
-        add: vi.fn((data: any) => {
+        add: vi.fn((data: MeasureData) => {
           measurements.push(data);
         }),
         remove: vi.fn((id: string) => {
           measurements.splice(
             0,
             measurements.length,
-            ...measurements.filter((m: any) => m.id !== id),
+            ...measurements.filter(m => m.id !== id),
           );
         }),
         update: vi.fn((id: string, patch: any) => {
@@ -200,7 +215,7 @@ export function makeManagerMock(): MeasureManager {
           }
         }),
         load: vi.fn(() => measurements),
-        hydrate: vi.fn((data: any[]) => {
+        hydrate: vi.fn((data: MeasureData[]) => {
           measurements.length = 0;
           measurements.push(...data);
         }),

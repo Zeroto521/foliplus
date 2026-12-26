@@ -16,6 +16,7 @@ import {
   type LayerFilter,
 } from "./filterAst.js";
 import { isFiniteNumber } from "#core/value/index.js";
+import { asObject } from "#platform/object.js";
 
 /** Deepest AST the gate accepts. A persisted document is hand-editable JSON,
  *  so the read path needs the same bound the write path always had: without
@@ -50,15 +51,10 @@ const hasOnlyKeys = (node: Record<string, unknown>, keys: readonly string[]): bo
  *  selection. */
 const normalizeFilterInput = (raw: unknown, depth = 0): FilterInput => {
   if (raw === undefined) return { ok: true, value: undefined };
-  if (
-    depth > MAX_FILTER_DEPTH ||
-    !raw ||
-    typeof raw !== "object" ||
-    Array.isArray(raw)
-  ) {
+  const node = asObject(raw);
+  if (depth > MAX_FILTER_DEPTH || node === null) {
     return INVALID;
   }
-  const node = raw as Record<string, unknown>;
   if (node.kind === FILTER_KIND.ENUM) {
     if (typeof node.field !== "string" || !node.field) return INVALID;
     const values = node.values;

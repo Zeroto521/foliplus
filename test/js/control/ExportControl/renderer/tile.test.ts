@@ -53,7 +53,7 @@ describe("calcTiles", () => {
       foliplus: { LayerAPI: { layers: [], getLayerPanes: () => [] } },
     };
     const tiles = calcTiles(
-      map as any,
+      map,
       tileFacts(),
       {
         nw: { lat: 10, lng: 10 },
@@ -406,7 +406,7 @@ describe("tilePositions", () => {
     },
     getZoom: () => 0,
     getCenter: () => ({ lat: 0, lng: 0 }),
-  } as any;
+  };
   /** The RenderCtx contract: the crop size in device pixels is the crop rect
    *  times the export scale. Tests override inputs, never cw/ch directly. */
   const makeRc = (
@@ -421,12 +421,22 @@ describe("tilePositions", () => {
       ctx: makeMockCtx(),
       rect,
       scale,
-      contRect: { width: 800, height: 900 },
+      contRect: {
+        x: 0,
+        y: 0,
+        width: 800,
+        height: 900,
+        left: 0,
+        top: 0,
+        right: 800,
+        bottom: 900,
+        toJSON: () => ({}),
+      } as DOMRect,
       cw: rect.width * scale,
       ch: rect.height * scale,
       sw: rect.width,
       sh: rect.height,
-    } as any;
+    };
   };
   const rc = makeRc();
   const tiles = [0, 1].flatMap(k =>
@@ -584,7 +594,7 @@ describe("tilePositions", () => {
       const caseMap = {
         ...map,
         options: { crs: { infinite: false, latLngToPoint: () => point } },
-      } as any;
+      };
       const caseRc = makeRc({ scale, rect });
       const out = tilePositions(caseMap, caseRc, tiles) as unknown as Positioned[];
       expect(seamPixels(out, caseRc.cw, caseRc.ch)).toBe(0);
@@ -655,7 +665,7 @@ describe("calcTiles — branch edges", () => {
 
   it("uses Infinity maxTile for an infinite CRS", () => {
     const crs = makeEPSG3857Mock();
-    (crs as any).infinite = true;
+    Object.assign(crs, { infinite: true });
     const tiles = calcTiles(
       makeRenderer(crs).map,
       tileFacts(),

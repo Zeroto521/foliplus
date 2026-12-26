@@ -142,19 +142,19 @@ describe("ExportManager — shortcut routing (R + arrows)", () => {
     // Patch the rafLoop handle so each keydown is observable: nudgeLoop is
     // created fresh on each press (nudgeStop clears the previous one first).
     m2.onKeyDown({ key: "ArrowLeft" } as KeyboardEvent);
-    expect((m2 as any).nudgeLoop).toBeDefined();
+    expect(m2.nudgeLoop).toBeDefined();
     // Each subsequent press stop()s the prior loop then starts a new one;
     // the box receives a nudge on the sync first frame of each.
     m2.onKeyDown({ key: "ArrowRight" } as KeyboardEvent);
     m2.onKeyDown({ key: "ArrowUp" } as KeyboardEvent);
     m2.onKeyDown({ key: "ArrowDown" } as KeyboardEvent);
-    expect((m2 as any).nudgeLoop).toBeDefined();
+    expect(m2.nudgeLoop).toBeDefined();
   });
 
   it("arrow keys are ignored when locked", () => {
     manager.cropState!.locked = true;
     manager.onKeyDown({ key: "ArrowLeft" } as KeyboardEvent);
-    expect((manager as any).nudgeLoop).toBeUndefined();
+    expect(manager.nudgeLoop).toBeUndefined();
   });
 
   it("R and arrows are no-ops without a crop box", () => {
@@ -162,14 +162,14 @@ describe("ExportManager — shortcut routing (R + arrows)", () => {
     manager.onKeyDown({ key: "r" } as KeyboardEvent);
     manager.onKeyDown({ key: "ArrowRight" } as KeyboardEvent);
     expect(manager.resetCropBox).not.toHaveBeenCalled();
-    expect((manager as any).nudgeLoop).toBeUndefined();
+    expect(manager.nudgeLoop).toBeUndefined();
   });
 
   it("unrecognized keys are ignored", () => {
     manager.onKeyDown({ key: "a" } as KeyboardEvent);
     manager.onKeyDown({ key: " " } as KeyboardEvent);
     expect(manager.resetCropBox).not.toHaveBeenCalled();
-    expect((manager as any).nudgeLoop).toBeUndefined();
+    expect(manager.nudgeLoop).toBeUndefined();
   });
 
   it("R stops a running nudge loop and resets the box", () => {
@@ -178,12 +178,12 @@ describe("ExportManager — shortcut routing (R + arrows)", () => {
     const resetSpy = vi.fn();
     m3.resetCropBox = resetSpy;
     m3.onKeyDown({ key: "ArrowRight" } as KeyboardEvent);
-    expect((m3 as any).nudgeLoop).toBeDefined();
+    expect(m3.nudgeLoop).toBeDefined();
     // Press R while the loop is still running. The loop must be killed so
     // the box stays at the reset position instead of being shoved off by a
     // still-ticking rafLoop.
     m3.onKeyDown({ key: "R" } as KeyboardEvent);
-    expect((m3 as any).nudgeLoop).toBeUndefined();
+    expect(m3.nudgeLoop).toBeUndefined();
     expect(resetSpy).toHaveBeenCalled();
   });
 });
@@ -505,8 +505,13 @@ describe("ExportManager — export progress", () => {
       rafQueue.push(cb);
       return 1;
     });
-    const origLatLngBounds = (window.L as any).latLngBounds;
-    (window.L as any).latLngBounds = () => ({ getCenter: () => ({ lat: 0, lng: 0 }) });
+    const origLatLngBounds = window.L.latLngBounds;
+    vi.spyOn(window.L, "latLngBounds").mockImplementation(
+      () =>
+        ({ getCenter: () => ({ lat: 0, lng: 0 }) }) as ReturnType<
+          typeof origLatLngBounds
+        >,
+    );
     const setView = vi.fn();
     const invalidateSize = vi.fn();
     manager.map.getCenter = () => ({ lat: 26.08, lng: 119.3 });
@@ -545,7 +550,7 @@ describe("ExportManager — export progress", () => {
     // The frame callback finished, so the map state is back where it started.
     expect(manager.map.options.zoomAnimation).toBe(true);
     expect(invalidateSize.mock.calls.filter(call => call[0] === false)).toHaveLength(2);
-    (window.L as any).latLngBounds = origLatLngBounds;
+    window.L.latLngBounds = origLatLngBounds;
     rafSpy.mockRestore();
   });
 
@@ -557,8 +562,13 @@ describe("ExportManager — export progress", () => {
       rafQueue.push(cb);
       return 1;
     });
-    const origLatLngBounds = (window.L as any).latLngBounds;
-    (window.L as any).latLngBounds = () => ({ getCenter: () => ({ lat: 0, lng: 0 }) });
+    const origLatLngBounds = window.L.latLngBounds;
+    vi.spyOn(window.L, "latLngBounds").mockImplementation(
+      () =>
+        ({ getCenter: () => ({ lat: 0, lng: 0 }) }) as ReturnType<
+          typeof origLatLngBounds
+        >,
+    );
     const invalidateSize = vi.fn();
     const setView = vi.fn();
     manager.map.getCenter = () => ({ lat: 26.08, lng: 119.3 });
@@ -589,7 +599,7 @@ describe("ExportManager — export progress", () => {
         2,
       );
     } finally {
-      (window.L as any).latLngBounds = origLatLngBounds;
+      window.L.latLngBounds = origLatLngBounds;
       rafSpy.mockRestore();
     }
   });

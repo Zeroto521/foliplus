@@ -20,6 +20,7 @@ import { type RejectFn, readDeclaredKey } from "./key.js";
 import { trimDeclaredString } from "./trim.js";
 import { STYLE_MODE, type StyleMode, type ValueConfig } from "#core/layer/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
+import { asObject } from "#platform/object.js";
 
 /** The recognised border declaration mode literals (public API, snake_case).
  *  The JS internal literals are "followFill" / "value" / "solid" / "original";
@@ -106,14 +107,14 @@ const parseBorder = (
     );
   };
   if (raw === null || raw === undefined) return EMPTY;
-  if (typeof raw !== "object" || Array.isArray(raw)) {
+  const data = asObject(raw);
+  if (data === null) {
     rejectKey(
       DECLARED_KEY.BORDER,
       `a non-object border declaration ${JSON.stringify(raw)}`,
     );
     return { invalid };
   }
-  const data = raw as Record<string, unknown>;
 
   // Unknown keys are typos to surface; the rest of the declaration survives.
   for (const key of Object.keys(data)) {

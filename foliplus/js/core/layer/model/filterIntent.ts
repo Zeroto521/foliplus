@@ -7,6 +7,7 @@
 // declaration/author default applies. No DOM, no storage, no events: callers
 // own apply, publish and persistence.
 import type { LayerFilter } from "./filterAst.js";
+import { asObject } from "#platform/object.js";
 
 /** The two built-in filter slots. Kept here (not in filterStore) so the pure
  *  model never depends on the host orchestration module. Their names are
@@ -83,7 +84,7 @@ const parseFilterState = (raw: unknown): LayerFilterState | undefined => {
 };
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+  asObject(value) !== null;
 
 /** True for the two built-in slots. Their namespace is the bare name, so a
  *  dynamic source must never reuse the name: it would silently share the

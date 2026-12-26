@@ -147,7 +147,7 @@ describe("MeasureManager — persistence guarantees", () => {
       m.lng = 122;
     });
 
-    const onUnload = (manager as any).onUnload;
+    const onUnload = manager.onUnload;
     expect(typeof onUnload).toBe("function");
     onUnload();
 
@@ -177,7 +177,7 @@ describe("MeasureManager — persistence guarantees", () => {
     manager.destroy();
     manager.destroy();
 
-    expect((manager as any).currentMode).toBeNull();
+    expect(manager.currentMode).toBeNull();
     expect(manager.store.count()).toBe(1);
   });
 });
