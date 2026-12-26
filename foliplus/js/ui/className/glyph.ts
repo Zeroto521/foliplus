@@ -1,4 +1,4 @@
-// ui/glyphClassName — single source for the marker-glyph shell class name.
+// ui/className/glyph — single source for the marker-glyph shell class name.
 //
 // The glyph shell is the class every marker-glyph <i> carries (glyphHtml in
 // core/leaflet/glyphSource) and the selector hook markerIcon matches against.

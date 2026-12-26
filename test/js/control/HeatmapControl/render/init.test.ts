@@ -100,7 +100,7 @@ describe("rebuildLayerDropdown — single-layer auto-select gating", () => {
     const m = makeManager();
     m.selectedLayerId = null;
     m.pointLayers = [{ id: "lonely", name: "Lonely", extent: [], count: 1 }];
-    m.map = { _container: {}, getZoom: () => 6 } as any;
+    m.map = { getZoom: () => 6 } as HeatmapManager["map"];
     const renderSpy = vi.spyOn(m, "renderHexagons");
 
     // Zoomend debounced handler: with nothing selected it must stay cleared.
@@ -485,7 +485,23 @@ describe("manager.init — six-phase order and data flow", () => {
         ...args: unknown[]
       ) {
         calls.push(name);
-        return (initMethods[name] as any)(this as HeatmapManager, ...args);
+        const host = this as HeatmapManager;
+        switch (name) {
+          case "initPersistence":
+            return initMethods.initPersistence(host);
+          case "initStyleDelegation":
+            return initMethods.initStyleDelegation(host);
+          case "initOverlay": {
+            const defaults = args[0] as Parameters<typeof initMethods.initOverlay>[1];
+            return initMethods.initOverlay(host, defaults);
+          }
+          case "initEventSubscriptions":
+            return initMethods.initEventSubscriptions(host);
+          case "initCaches":
+            return initMethods.initCaches(host);
+          case "initFilterHost":
+            return initMethods.initFilterHost(host);
+        }
       });
     }
 
@@ -524,7 +540,23 @@ describe("manager.init — six-phase order and data flow", () => {
         ...args: unknown[]
       ) {
         calls.push(name);
-        return (initMethods[name] as any)(this as HeatmapManager, ...args);
+        const host = this as HeatmapManager;
+        switch (name) {
+          case "initPersistence":
+            return initMethods.initPersistence(host);
+          case "initStyleDelegation":
+            return initMethods.initStyleDelegation(host);
+          case "initOverlay": {
+            const defaults = args[0] as Parameters<typeof initMethods.initOverlay>[1];
+            return initMethods.initOverlay(host, defaults);
+          }
+          case "initEventSubscriptions":
+            return initMethods.initEventSubscriptions(host);
+          case "initCaches":
+            return initMethods.initCaches(host);
+          case "initFilterHost":
+            return initMethods.initFilterHost(host);
+        }
       });
     }
 

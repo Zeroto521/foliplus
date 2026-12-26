@@ -40,6 +40,7 @@ import { currentGlyph } from "./icon.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
 import { capabilityGate } from "./styleCapability.js";
 import { DIM, glyphColorOf, walkLeaf } from "#core/layer/index.js";
+import * as coreLayer from "#core/layer/index.js";
 import {
   applyIconColorToLeaves,
   authorGlyphName as authorGlyphNameOnLayer,
@@ -302,31 +303,67 @@ const ICON_COLOR_DIMENSION = defineDimension<{
   key: DIM.ICON_COLOR,
   gate: layerCanIconColor,
   snapshot: (ui, layerId) => {
-    const v = getDimension<{ value?: string; opacity?: number }>(DIM.ICON_COLOR)?.value(
-      ui,
-      layerId,
-    );
-    if (v) return { icon: { color: v.value, colorOpacity: v.opacity } };
-    if (!getDimension(DIM.ICON_COLOR)?.gate(ui, layerId)) return undefined;
-    const declaredOrAuthorColor = declaredOrAuthorIconColor(ui, layerId);
-    // The read-time default: the author-declared glyph alpha, else 100%.
+    // One seam call drives both stages: the intent segment is reported
+    // verbatim whenever any intent axis is set (gate or not — the stored
+    // user paint outranks the capability probe, exactly as the pre-seam
+    // value-first snapshot behaved); only a segment-less read consults
+    // the gate and the declared/author fallback. The 100% glyph-alpha
+    // display default lives here in the projection, never in the seam:
+    // an absent opacity axis reports 100 only on the fallback path,
+    // because the snapshot shape promises a number there.
     const layer = ui.c.findLayer(layerId);
-    const declaredOpacity = layer
-      ? (readDeclaredIconColorOpacity(layer, layerId).declared ?? 100)
-      : 100;
-    return declaredOrAuthorColor
-      ? { icon: { color: declaredOrAuthorColor, colorOpacity: declaredOpacity } }
-      : undefined;
+    const declared = layer ? declaredIconOf(layer, layerId) : undefined;
+    const colorIntent = getIntent(ui, layerId, INTENT.ICON_COLOR);
+    const opacityIntent = getIntent(ui, layerId, INTENT.ICON_COLOR_OPACITY);
+    const hasIntent =
+      typeof colorIntent === "string" || typeof opacityIntent === "number";
+    const resolved = coreLayer.iconColorOf({
+      intent: {
+        color: typeof colorIntent === "string" ? colorIntent : undefined,
+        opacity: typeof opacityIntent === "number" ? opacityIntent : undefined,
+      },
+      declared: {
+        color: declared?.color,
+        opacity: declared?.colorOpacity,
+      },
+      authorColor: declaredOrAuthorIconColor(ui, layerId) ?? undefined,
+    });
+    if (hasIntent) {
+      return {
+        icon: {
+          color: resolved?.color,
+          colorOpacity: resolved?.opacity,
+        },
+      };
+    }
+    if (!getDimension(DIM.ICON_COLOR)?.gate(ui, layerId)) return undefined;
+    if (!resolved) return undefined;
+    return {
+      icon: {
+        color: resolved.color,
+        colorOpacity: resolved.opacity ?? 100,
+      },
+    };
   },
   value: (ui, layerId) => {
     const color = getIntent(ui, layerId, INTENT.ICON_COLOR);
     const opacity = getIntent(ui, layerId, INTENT.ICON_COLOR_OPACITY);
-    return typeof color === "string" || typeof opacity === "number"
-      ? {
-          value: typeof color === "string" ? color : undefined,
-          opacity: typeof opacity === "number" ? opacity : undefined,
-        }
-      : undefined;
+    if (typeof color !== "string" && typeof opacity !== "number") return undefined;
+    // The intent segment only: declared/author candidates stay absent so
+    // the seam returns the intent segment verbatim (its absence above already
+    // encodes "no intent axis set").
+    const resolved = coreLayer.iconColorOf({
+      intent: {
+        color: typeof color === "string" ? color : undefined,
+        opacity: typeof opacity === "number" ? opacity : undefined,
+      },
+      declared: {},
+      authorColor: undefined,
+    });
+    // unreachable: the guard above proves one intent axis is set, so the seam segment is always defined
+    /* v8 ignore next */
+    if (!resolved) return undefined;
+    return { value: resolved.color, opacity: resolved.opacity };
   },
   row: (ui, layerId) => buildIconColorRow(ui, layerId) as HTMLElement,
   write: (ui, layerId, patch) => {

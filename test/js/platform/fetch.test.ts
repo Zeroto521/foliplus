@@ -9,22 +9,27 @@ const jsonResponse = (data: unknown) =>
  * Used by timeout-abort and caller-signal-abort tests so the abort fires
  * before any synchronous resolution.
  */
-const pendingFetch = vi.fn((_input: RequestInfo | URL, opts: RequestInit) => {
-  return new Promise<Response>((resolve, reject) => {
-    if (opts.signal?.aborted) {
-      reject(new DOMException("aborted", "AbortError"));
-      return;
-    }
-    opts.signal?.addEventListener("abort", () => {
-      reject(new DOMException("aborted", "AbortError"));
+const pendingFetch = vi.fn(
+  async (_input: string | URL | Request, _opts?: RequestInit) => {
+    return new Promise<Response>((resolve, reject) => {
+      if (_opts?.signal?.aborted) {
+        reject(new DOMException("aborted", "AbortError"));
+        return;
+      }
+      _opts?.signal?.addEventListener("abort", () => {
+        reject(new DOMException("aborted", "AbortError"));
+      });
+      void resolve;
     });
-    void resolve;
-  });
-});
+  },
+);
+
+const mockFetch = vi.fn<typeof fetch>();
 
 beforeEach(() => {
   vi.restoreAllMocks();
-  globalThis.fetch = vi.fn();
+  mockFetch.mockReset();
+  globalThis.fetch = mockFetch;
 });
 
 afterEach(() => {
@@ -38,7 +43,7 @@ describe("fetchWithTimeout", () => {
   });
 
   it("passes through success responses and applies cache: force-cache", async () => {
-    (globalThis.fetch as any).mockResolvedValue(jsonResponse({ ok: true }));
+    mockFetch.mockResolvedValue(jsonResponse({ ok: true }));
     await fetchWithTimeout("https://example.com/api");
 
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
@@ -51,30 +56,33 @@ describe("fetchWithTimeout", () => {
   });
 
   it("sets HTTP cache headers on every request", async () => {
-    (globalThis.fetch as any).mockResolvedValue(jsonResponse({}));
+    mockFetch.mockResolvedValue(jsonResponse({}));
     await fetchWithTimeout("https://example.com/api");
 
-    const call = (globalThis.fetch as any).mock.calls[0];
-    const headers = (call[1] as any).headers;
+    const call = mockFetch.mock.calls[0];
+    const headers = (call[1] as RequestInit).headers as Record<string, string>;
     expect(headers["Cache-Control"]).toBe("max-age=86400");
     expect(typeof headers["Expires"]).toBe("string");
     expect(headers["Expires"]).toMatch(/GMT$/);
   });
 
   it("merges caller headers (caller values override defaults)", async () => {
-    (globalThis.fetch as any).mockResolvedValue(jsonResponse({}));
+    mockFetch.mockResolvedValue(jsonResponse({}));
     await fetchWithTimeout("https://example.com/api", {
       headers: { Authorization: "Bearer token" },
     });
 
-    const headers = ((globalThis.fetch as any).mock.calls[0][1] as any).headers;
+    const headers = (mockFetch.mock.calls[0][1] as RequestInit).headers as Record<
+      string,
+      string
+    >;
     expect(headers["Cache-Control"]).toBe("max-age=86400");
     expect(headers["Authorization"]).toBe("Bearer token");
   });
 
   it("aborts the request when the timeout elapses", async () => {
     vi.useFakeTimers();
-    (globalThis.fetch as any).mockImplementation(pendingFetch);
+    mockFetch.mockImplementation(pendingFetch);
 
     const promise = fetchWithTimeout("https://example.com/api", {
       timeoutMs: 50,
@@ -89,7 +97,7 @@ describe("fetchWithTimeout", () => {
 
   it("cancels the timeout when the request resolves in time", async () => {
     vi.useFakeTimers();
-    (globalThis.fetch as any).mockResolvedValue(jsonResponse({ value: 1 }));
+    mockFetch.mockResolvedValue(jsonResponse({ value: 1 }));
 
     await fetchWithTimeout("https://example.com/api", { timeoutMs: 10_000 });
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
@@ -100,7 +108,7 @@ describe("fetchWithTimeout", () => {
 
   it("aborts via a caller-supplied AbortSignal", async () => {
     vi.useFakeTimers();
-    (globalThis.fetch as any).mockImplementation(pendingFetch);
+    mockFetch.mockImplementation(pendingFetch);
 
     const ac = new AbortController();
     const promise = fetchWithTimeout("https://example.com/api", {
@@ -113,7 +121,7 @@ describe("fetchWithTimeout", () => {
 
   it("aborts via a pre-aborted caller signal", async () => {
     vi.useFakeTimers();
-    (globalThis.fetch as any).mockImplementation(pendingFetch);
+    mockFetch.mockImplementation(pendingFetch);
 
     const ac = new AbortController();
     ac.abort();
@@ -126,24 +134,24 @@ describe("fetchWithTimeout", () => {
   });
 
   it("skips the timeout wrapper when timeoutMs is 0", async () => {
-    (globalThis.fetch as any).mockResolvedValue(jsonResponse({}));
+    mockFetch.mockResolvedValue(jsonResponse({}));
 
     await fetchWithTimeout("https://example.com/api", { timeoutMs: 0 });
 
-    const call = (globalThis.fetch as any).mock.calls[0];
+    const call = mockFetch.mock.calls[0];
     const opts = call[1] as RequestInit;
     expect(opts.signal).toBeUndefined();
   });
 
   it("passes through caller timeoutMs override", async () => {
-    (globalThis.fetch as any).mockResolvedValue(jsonResponse({}));
+    mockFetch.mockResolvedValue(jsonResponse({}));
     await fetchWithTimeout("https://example.com/api", { timeoutMs: 3000 });
 
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
   });
 
   it("preserves other RequestInit options (method, body)", async () => {
-    (globalThis.fetch as any).mockResolvedValue(jsonResponse({}));
+    mockFetch.mockResolvedValue(jsonResponse({}));
     await fetchWithTimeout("https://example.com/api", {
       method: "POST",
       body: "hello",
@@ -167,7 +175,7 @@ describe("fetchWithTimeout", () => {
     const addSpy = vi.spyOn(ac.signal, "addEventListener");
     const removeSpy = vi.spyOn(ac.signal, "removeEventListener");
 
-    (globalThis.fetch as any).mockResolvedValue(jsonResponse({ ok: true }));
+    mockFetch.mockResolvedValue(jsonResponse({ ok: true }));
 
     await fetchWithTimeout("https://example.com/api", {
       signal: ac.signal,
@@ -193,19 +201,21 @@ describe("fetchWithTimeout", () => {
     // Unlike `pendingFetch` above, this mock rejects with the composed
     // signal's own reason rather than a hard-coded DOMException, so the
     // assertion below actually verifies parent-reason propagation.
-    const reasonFetch = vi.fn((_input: RequestInfo | URL, opts: RequestInit) => {
-      return new Promise<Response>((resolve, reject) => {
-        if (opts.signal?.aborted) {
-          reject(opts.signal.reason);
-          return;
-        }
-        opts.signal?.addEventListener("abort", () => {
-          reject(opts.signal!.reason);
+    const reasonFetch = vi.fn(
+      async (_input: string | URL | Request, rOpts?: RequestInit) => {
+        return new Promise<Response>((resolve, reject) => {
+          if (rOpts?.signal?.aborted) {
+            reject(rOpts.signal.reason);
+            return;
+          }
+          rOpts?.signal?.addEventListener("abort", () => {
+            reject(rOpts.signal!.reason);
+          });
+          void resolve;
         });
-        void resolve;
-      });
-    });
-    (globalThis.fetch as any).mockImplementation(reasonFetch);
+      },
+    );
+    mockFetch.mockImplementation(reasonFetch);
 
     const ac = new AbortController();
     const parentReason = new DOMException("user cancel", "AbortError");

@@ -1,4 +1,4 @@
-// ui/buttonClassName — single source for the shared button-look dot tokens.
+// ui/className/button — single source for the shared button-look dot tokens.
 //
 // The dot look (`.foliplus-dot` / `-hollow` / `-solid`) lives in
 // css/common/button.css and is shared by the measure nodes and the export

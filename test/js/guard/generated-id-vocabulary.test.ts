@@ -23,7 +23,7 @@ const SITES: readonly Site[] = [
   {
     rel: "foliplus/js/ui/listbox/dropdown.ts",
     expr: "DROPDOWN_CLASS.LIST",
-    owner: "foliplus/js/ui/listbox/dropdownClassName.ts",
+    owner: "foliplus/js/ui/className/dropdown.ts",
     ownerValue: 'LIST: "foliplus-dropdown-list"',
   },
   {

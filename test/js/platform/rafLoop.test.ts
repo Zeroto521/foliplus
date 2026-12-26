@@ -95,7 +95,7 @@ describe("rafLoop", () => {
     const loop = rafLoop(tick, {
       scheduler: (fn: () => void) => {
         fireCallback = fn;
-        return 0 as any;
+        return setTimeout(() => {}, 1e9);
       },
     });
     loop.start();
@@ -121,7 +121,7 @@ describe("rafLoop", () => {
       {
         scheduler: (fn: () => void) => {
           fireCallback = fn;
-          return 0 as any;
+          return setTimeout(() => {}, 1e9);
         },
       },
     );

@@ -5,7 +5,7 @@
 // ui/panel/fold and the row-anchored card in ui/panel/rowPanel. It owns no Leaflet
 // global and no core-tier import: overlay registration and Leaflet element
 // isolation arrive as ports from the core/leaflet adapters.
-import { PANEL_CLASS } from "./className.js";
+import { PANEL_CLASS } from "../className/panel.js";
 import {
   type IsolateElement,
   LEAFLET_BAR,

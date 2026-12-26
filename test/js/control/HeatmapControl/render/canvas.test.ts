@@ -14,6 +14,14 @@ import * as CONST from "#control/HeatmapControl/const.js";
 import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
 import type { HeatmapControlUI } from "#control/HeatmapControl/ui/index.js";
 
+const featuresFixture = (): NonNullable<HeatmapManager["cache"]["features"]> => [
+  {
+    type: "Feature",
+    geometry: { type: "Polygon", coordinates: [[[0, 0]]] },
+    properties: { centroid: null },
+  },
+];
+
 afterEach(() => {
   delete globalThis.h3;
   delete globalThis.chroma;
@@ -22,9 +30,8 @@ afterEach(() => {
 describe("HeatmapManager — caching & lifecycle", () => {
   it("clearHeatmapCanvas resets all caches", () => {
     const m = makeManager();
-    m.cache.features = { f: 1 } as any;
-    m.cache.agg = { key: "k", data: "d" } as any;
-    m.cache.points = { key: "p", pts: [] } as any;
+    m.cache.features = [];
+    m.cache.points = { key: "p", pts: [] };
     m.clearHeatmapCanvas();
     expect(m.cache.features).toBeNull();
     expect(m.cache.agg).toBeNull();
@@ -119,7 +126,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
 
   it("clearHeatmapCanvas reports a dropped feature set once", () => {
     const m = makeManager();
-    m.cache.features = [{ type: "Feature" }] as any;
+    m.cache.features = featuresFixture();
     const report = vi.spyOn(m.layerApi, "dataChanged");
     m.clearHeatmapCanvas();
     expect(report).toHaveBeenCalledTimes(1);
@@ -183,7 +190,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
 
   it("resolveLabelStyle caches the computed style", () => {
     const m = makeManager();
-    m.ui = { ctrl: document.createElement("div") } as any;
+    m.ui = makeCtrl(m);
     const style1 = m.resolveLabelStyle();
     const style2 = m.resolveLabelStyle();
     expect(style1).toBe(style2);
@@ -192,7 +199,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
 
   it("resolveLabelStyle picks up a runtime size change after cache clear", () => {
     const m = makeManager();
-    m.ui = { ctrl: document.createElement("div") } as any;
+    m.ui = makeCtrl(m);
     m.resolveLabelStyle();
     m.labelSize = 18;
     m.cache.labelStyle = null;
@@ -270,7 +277,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
     // A component bundle can pair with an older common runtime that predates
     // the plain-data walk: the scan degrades to no fields instead of a throw.
     const m = makeManager();
-    (window.map.foliplus.LayerAPI as any).forEachFeature = undefined;
+    Reflect.deleteProperty(window.map.foliplus.LayerAPI, "forEachFeature");
     expect(m.collectFields([{ id: "a" }])).toEqual([]);
   });
 
@@ -376,7 +383,7 @@ describe("renderFeatures", () => {
     const m = makeManager();
     m.overlay.register = vi.fn();
     m.redrawHeatmap = vi.fn();
-    const features = [{ type: "Feature" }] as any;
+    const features = featuresFixture();
     m.renderFeatures(features);
     expect(m.cache.features).toBe(features);
     expect(m.overlay.register).toHaveBeenCalled();
@@ -388,7 +395,7 @@ describe("renderFeatures", () => {
     m.overlay.register = vi.fn();
     m.redrawHeatmap = vi.fn();
     const report = vi.spyOn(m.layerApi, "dataChanged");
-    m.renderFeatures([{ type: "Feature" }] as any);
+    m.renderFeatures(featuresFixture());
     expect(report).toHaveBeenCalledTimes(1);
     expect(report).toHaveBeenCalledWith(m.layerId);
   });
@@ -519,11 +526,14 @@ describe("redrawHeatmap — edge cases", () => {
     setupCanvas(m);
     m.cache.features = [makeFeature([0, 0])] as never;
     const dpr = window.devicePixelRatio;
-    (window as any).devicePixelRatio = 0;
+    Object.defineProperty(window, "devicePixelRatio", { value: 0, configurable: true });
     try {
       m.redrawHeatmap();
     } finally {
-      (window as any).devicePixelRatio = dpr;
+      Object.defineProperty(window, "devicePixelRatio", {
+        value: dpr,
+        configurable: true,
+      });
     }
   });
 

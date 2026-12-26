@@ -1,4 +1,4 @@
-// ui/labelControl — Shared label-style controls: one renderer for the heatmap panel's label
+// ui/label/labelControl — Shared label-style controls: one renderer for the heatmap panel's label
 // section and LayerControl's delegated style drawer. Both render the same
 // toggle + color/size + format + collide vocabulary, dispatch one validated
 // label patch through the caller's apply callback, and refresh from the same
@@ -9,6 +9,9 @@
 // (`foliplus.label*`), which is why `T` here must be an *unscoped* translator
 // (createTranslator) — both callers pass their own `_` rather than their
 // component-scoped `T`, so no component carries a private copy of the keys.
+import { FORM_CLASS } from "../className/form.js";
+import { LABEL_CLASS } from "../className/label.js";
+import { PANEL_CLASS } from "../className/panel.js";
 import {
   DEFAULT_LABEL_COLOR,
   LABEL_SIZE,
@@ -18,22 +21,19 @@ import {
   numberInput as formNumberInput,
   inlineControls,
   unitOf,
-} from "./form/form.js";
-import { FORM_CLASS } from "./form/formClassName.js";
-import { LABEL_CLASS } from "./labelClassName.js";
+} from "../form/form.js";
 import {
   type DropdownOverlay,
   createDropdown,
   dropdownOf,
-} from "./listbox/dropdown.js";
-import { writeSelectValue } from "./listbox/selectSync.js";
-import { PANEL_CLASS } from "./panel/className.js";
-import type { DropdownSurface } from "./type.js";
+} from "../listbox/dropdown.js";
+import { writeSelectValue } from "../listbox/selectSync.js";
+import type { DropdownSurface } from "../type.js";
 import { dom } from "#platform/dom.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
 
 /** CSS class names — the same vocabulary the label panel and the
- *  delegated drawer use. Single-sourced in ui/labelClassName so the shared
+ *  delegated drawer use. Single-sourced in ui/className/label so the shared
  *  runtime renderer and the LayerControl panel cannot drift again. */
 
 /** Style value shape read through LayerAPI.getStyle (the provider's vocabulary). */

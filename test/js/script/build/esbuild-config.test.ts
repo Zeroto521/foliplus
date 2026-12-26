@@ -158,7 +158,7 @@ describe("esbuildCfgFor", () => {
         },
       };
 
-      postcssPlugin.setup(mockBuild as any);
+      postcssPlugin.setup(mockBuild);
 
       expect(onLoadHandler).toBeDefined();
       const result: { contents: string } = await onLoadHandler!({ path: cssPath });

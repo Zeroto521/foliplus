@@ -14,8 +14,8 @@
 // callbacks; the barrel's sliderOf() gives a later pass (a reset, an external
 // commit) access to the instance without re-rendering the row.
 import { ariaBool } from "../aria.js";
+import { SLIDER_CLASS } from "../className/slider.js";
 import { clamp } from "../math.js";
-import { SLIDER_CLASS } from "../sliderClassName.js";
 import type { SliderCurrent, SliderMark, SliderOptions, SliderValue } from "../type.js";
 import {
   dropParkedBubble,

@@ -514,15 +514,15 @@ describe("clickable-box family (stylesheet contract)", () => {
 });
 
 describe("ui/form.ts emits the shared chrome classes", () => {
-  // The shared chrome classes live in panelClassName.ts (single source); form.ts
+  // The shared chrome classes live in className/panel.ts (single source); form.ts
   // references them via PANEL_CLASS, so the contract test asserts against the
   // source of truth, not the consumer.
   const panelSource = readFileSync(
-    resolve(ROOT, "foliplus/js/ui/panel/className.ts"),
+    resolve(ROOT, "foliplus/js/ui/className/panel.ts"),
     "utf-8",
   );
   const source = readFileSync(
-    resolve(ROOT, "foliplus/js/ui/form/formClassName.ts"),
+    resolve(ROOT, "foliplus/js/ui/className/form.ts"),
     "utf-8",
   );
   const form = css("foliplus/css/common/form.css");

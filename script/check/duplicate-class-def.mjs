@@ -5,11 +5,11 @@
  *
  * A `foliplus-*` class name is a contract shared between the TypeScript and
  * the CSS. When the same name is spelled out as a const value in two places --
- * say `ui/panelClassName.ts` and `control/ExportControl/const.ts` -- the two
+ * say `ui/className/panel.ts` and `control/ExportControl/const.ts` -- the two
  * spellings can drift independently and nothing notices: both still compile,
  * both still render, and the CSS only ever sees one of them. The panel
  * vocabulary already drifted once (SearchControl close button, recorded in
- * `ui/panelClassName.ts` own header) and an audit found five more.
+ * `ui/className/panel.ts` own header) and an audit found five more.
  *
  * This guard enumerates every owner site of a `foliplus-*` class name in
  * production TypeScript and reports any name owned more than once.

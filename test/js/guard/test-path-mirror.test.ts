@@ -55,10 +55,27 @@ const DECLARATION_ONLY = [
   /^type$/,
   /^const$/,
   // A class-name vocabulary table: the older `*ClassName.ts` spelling and the
-  // de-stuttered `className.ts` (ui/panel/className.ts) are the same kind.
+  // de-stuttered `className.ts` (ui/className/panel.ts) are the same kind.
   /^className$|ClassName$/,
   /\.d$/,
 ];
+
+/** The de-stuttered class-token bucket (`ui/className/<stem>.ts`): pure
+ *  `*_CLASS` data tables whose directory now carries the className fact, so
+ *  the stem no longer matches `ClassName$`. Names are explicit — a future
+ *  vocabulary module joins by name here, never by directory pattern. */
+const CLASS_TOKEN_BUCKET_STEMS = new Set([
+  "ui/className/button",
+  "ui/className/checkbox",
+  "ui/className/dropdown",
+  "ui/className/form",
+  "ui/className/glyph",
+  "ui/className/label",
+  "ui/className/panel",
+  "ui/className/scale",
+  "ui/className/schemePicker",
+  "ui/className/slider",
+]);
 
 /** Tests with no single production module, keyed by stem under test/js/. */
 const NON_MIRRORED_TEST: Record<string, string> = {
@@ -75,6 +92,8 @@ const NON_MIRRORED_TEST: Record<string, string> = {
     "integrated dataChanged -> filter snapshot -> row terminal event across controller, filterHost and lifecycle; no single module file",
   "control/LayerControl/controller.exportFacts":
     "the v6 pure-read contract across the controller, its facade and the registry id view; there is no controller.exportFacts module",
+  "control/LayerControl/ui/style/dimensionReadSeam":
+    "cross-dimension face-to-seam delegation contract (spy call evidence over six descriptor faces); no single production module",
   "core/layer/resolve/scenario":
     "aggregate design scenario matrix for the layer-order engine, which has no single module file",
   "core/layer/runtime/derivedInvariants":
@@ -177,6 +196,7 @@ const listModuleStems = (): string[] =>
     .map(rel => rel.replace(/^foliplus\/js\//, "").replace(/\.ts$/, ""));
 
 const isDeclarationOnly = (stem: string): boolean => {
+  if (CLASS_TOKEN_BUCKET_STEMS.has(stem)) return true;
   const name = stem.split("/").pop() ?? "";
   return DECLARATION_ONLY.some(re => re.test(name));
 };
