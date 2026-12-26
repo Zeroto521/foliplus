@@ -1025,9 +1025,7 @@ describe("coordText", () => {
 // map satisfies the `{ map: L.Map }` parameter structurally with no assertion.
 // Dynamic import: a static `leaflet` import would install the real library
 // over the suite's `window.L` stub before the other describes run.
-const geocodeMgr = async (): Promise<
-  Parameters<typeof Util.geocodeAddress>[0]
-> => {
+const geocodeMgr = async (): Promise<Parameters<typeof Util.geocodeAddress>[0]> => {
   const RealLeaflet = (await import("leaflet")).default;
   const container = document.createElement("div");
   document.body.appendChild(container);

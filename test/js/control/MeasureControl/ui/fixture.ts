@@ -1,9 +1,9 @@
 // Shared setup for ui/*.test.ts — pure utility helpers.
 // Each test file owns its own vi.hoisted/vi.mock/beforeEach; those are
 // compile-time directives that cannot be factored out.
-import RealLeaflet from "leaflet";
-import { makeManager } from "../fixture.js";
 import { configFactoryFor, makeControlEnv } from "#test/fixture.js";
+import { makeManager } from "../fixture.js";
+import RealLeaflet from "leaflet";
 import { vi } from "vitest";
 
 /** A CONFIG for the measure UI with the delete-icon locale the UI renders
@@ -41,9 +41,7 @@ const makeMgr = (config: ComponentConfig = makeConfig()) => {
   const addItemLeaves = vi.spyOn(manager, "addItemLeaves");
   const removeItemLeaves = vi.spyOn(manager, "removeItemLeaves");
   const refreshItemVisibility = vi.spyOn(manager, "refreshItemVisibility");
-  const registerLabel = vi
-    .spyOn(manager, "registerLabel")
-    .mockReturnValue(() => {});
+  const registerLabel = vi.spyOn(manager, "registerLabel").mockReturnValue(() => {});
   const closeOtherEditOverlays = vi.spyOn(manager, "closeOtherEditOverlays");
   // The constructor already bound its own map handlers through these spies'
   // targets; wrap them so later attach-time registrations are recorded too.

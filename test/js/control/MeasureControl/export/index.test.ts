@@ -4,7 +4,6 @@ import { HINT_DURATION } from "#core/overlay/index.js";
 import * as downloadMod from "#platform/download.js";
 import * as CONST from "#control/MeasureControl/const.js";
 import * as Export from "#control/MeasureControl/export/index.js";
-import type { MeasureManager } from "#control/MeasureControl/manager/index.js";
 import { MarkerMode } from "#control/MeasureControl/mode/index.js";
 
 // This file asserts on bare locale-key strings (identity T/_): the export
