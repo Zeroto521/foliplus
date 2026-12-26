@@ -486,6 +486,33 @@ const unknownFns = (seams: Seam[], exportsOf: (module: string) => string[]): Sea
 const exportsOfModule = (module: string): string[] =>
   exportedNames(readFileSync(resolve(ROOT, DIMENSION_DIR, `${module}.ts`), "utf8"));
 
+/** Read-seam evidence must spy the seam's DEFINING module, never the barrel
+ *  namespace. The barrel only re-exports the same binding, so a spy on it
+ *  depends on the descriptor's call form (`coreLayer.<fn>` vs a named import)
+ *  and can quietly stop proving delegation when that form changes. */
+type SpyTarget = { ident: string; fn: string };
+
+const spySourceProblems = (
+  targets: readonly SpyTarget[],
+  sources: ReadonlyMap<string, string>,
+  seams: readonly Seam[],
+): string[] => {
+  const seamByFn = new Map(seams.map(seam => [seam.fn, seam]));
+  const problems: string[] = [];
+  for (const target of targets) {
+    const seam = seamByFn.get(target.fn);
+    if (!seam) continue;
+    const expected = `#core/layer/resolve/dimension/${seam.module}.js`;
+    const actual = sources.get(target.ident);
+    if (actual !== expected) {
+      problems.push(
+        `${target.fn}: spied through ${target.ident} (${actual ?? "no namespace import"}), expected ${expected}`,
+      );
+    }
+  }
+  return problems;
+};
+
 type ProviderExport = { owner: string; symbol: string };
 
 const providerExports = (
@@ -588,6 +615,34 @@ describe("dimension read seam", () => {
 
   it("names a real export of its module", () => {
     expect(unknownFns(readSeams(), exportsOfModule)).toEqual([]);
+  });
+
+  it("call-evidence spies the defining seam module, never the barrel", () => {
+    const suite = readFileSync(
+      resolve(ROOT, "test/js/control/LayerControl/ui/style/dimensionReadSeam.test.ts"),
+      "utf8",
+    );
+    const targets: SpyTarget[] = [
+      ...suite.matchAll(/vi\.spyOn\((\w+),\s*"([A-Za-z]+)"\)/g),
+    ].map(match => ({ ident: match[1], fn: match[2] }));
+    const sources = new Map(
+      [...suite.matchAll(/import \* as (\w+) from "([^"]+)"/g)].map(
+        match => [match[1], match[2]] as const,
+      ),
+    );
+    const seams = readSeams();
+    const evidence = targets.filter(target =>
+      seams.some(seam => seam.fn === target.fn),
+    );
+    expect(
+      evidence.length,
+      "the suite must spy at least one read seam",
+    ).toBeGreaterThan(0);
+    expect(spySourceProblems(targets, sources, seams)).toEqual([]);
+    // Teeth: a barrel-namespace spy is reported instead of silently accepted.
+    expect(
+      spySourceProblems([{ ident: "layerMod", fn: "sizeOf" }], sources, seams),
+    ).toEqual([expect.stringContaining("sizeOf: spied through layerMod")]);
   });
 
   it("turns RED on an unclaimed module and a ghost function", () => {
