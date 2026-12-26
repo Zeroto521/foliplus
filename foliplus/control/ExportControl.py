@@ -71,10 +71,13 @@ class ExportControl(BaseControl):
         the browser.
 
     max_pixels : int, default 10240000
-        Maximum number of pixels in the exported image (``width * height``). Larger
-        exports may exceed the browser canvas limit or exhaust memory. Default is
-        10,240,000 (e.g. 3200×3200). Set to ``None`` to disable the limit; otherwise
-        it must be positive.
+        Maximum number of pixels in the exported image (``width * height``),
+        counted at the exported size: the crop rectangle multiplied by
+        ``scale`` (so at the default ``scale=2.0`` the crop area itself is
+        limited to about ``max_pixels / 4`` CSS pixels, e.g. a 1600x1600 crop
+        exports at 3200x3200 = 10,240,000). Larger exports may exceed the
+        browser canvas limit or exhaust memory. Set to ``None`` to disable
+        the limit; otherwise it must be positive.
 
     timeout : int, default 7500
         Maximum time (ms) to wait for map tiles to finish loading before capture.
