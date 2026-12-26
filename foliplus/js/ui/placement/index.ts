@@ -36,13 +36,13 @@
  * preference) is passed in as options, not re-implemented.
  */
 import { clamp } from "../math.js";
-import { SIDE } from "../type.js";
-import type {
-  Placement,
-  PlacementBox,
-  PlacementOpts,
-  PlacementSide,
-  SurfaceSize,
+import {
+  type Placement,
+  type PlacementBox,
+  type PlacementOpts,
+  type PlacementSide,
+  SIDE,
+  type SurfaceSize,
 } from "../type.js";
 
 const widthOf = (r: PlacementBox): number => r.right - r.left;

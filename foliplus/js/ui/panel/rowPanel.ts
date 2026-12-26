@@ -7,8 +7,7 @@
 import { PANEL_CLASS } from "../className/panel.js";
 import { applyPlacement, viewportBounds } from "../placement/adapter.js";
 import { computePlacement } from "../placement/index.js";
-import { SIDE } from "../type.js";
-import type { Placement } from "../type.js";
+import { type Placement, SIDE } from "../type.js";
 import { createPanelHeader } from "./fold.js";
 import { dom } from "#platform/dom.js";
 import { bindFloatingGestures } from "#platform/floating.js";

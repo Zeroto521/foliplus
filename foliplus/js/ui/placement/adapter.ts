@@ -14,8 +14,13 @@
  * keep their own policy through options (width preference, height floor, top
  * inset) instead of writing coordinates themselves.
  */
-import { SIDE } from "../type.js";
-import type { Placement, PlacementBox, PlacementOpts, SurfaceSize } from "../type.js";
+import {
+  type Placement,
+  type PlacementBox,
+  type PlacementOpts,
+  SIDE,
+  type SurfaceSize,
+} from "../type.js";
 import { computePlacement } from "./index.js";
 
 /** The viewport as a placement box — the default bounds. */
