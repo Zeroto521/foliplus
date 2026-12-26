@@ -235,7 +235,7 @@ describe("ExportControl entry -- destroying mid-export", () => {
     expect(document.querySelectorAll("img.foliplus-export-preview")).toHaveLength(1);
 
     vi.spyOn(ctrl.log, "warn").mockImplementation(() => {});
-    expect(() => ctrl.destroy()).not.toThrow();
+    ctrl.destroy();
 
     expect(revoked, "the in-flight preview URL must be revoked exactly once").toEqual([
       "blob:preview-0",
