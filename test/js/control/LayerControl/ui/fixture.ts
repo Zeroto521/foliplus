@@ -4,6 +4,7 @@ import { type Mock, afterEach, beforeEach, vi } from "vitest";
 import { CORE_OWNER_AUTHORITY } from "#core/controlIdentity.js";
 import { EVENTS, EVENT_POLICY_KIND, ensureEvents } from "#core/event/index.js";
 import {
+  type LayerFactory,
   type LayerRole,
   ROLE,
   folderDocKey,
@@ -12,7 +13,6 @@ import {
   rankBetween,
   rankStart,
 } from "#core/layer/index.js";
-import type { LayerFactory } from "#core/layer/index.js";
 import { type HintAPI, ensureOverlayRegistry } from "#core/overlay/index.js";
 import type { ComponentConfig, ConfigLayer } from "#foliplus/config-schema.js";
 import type { FrameScheduler } from "#platform/frameBatch.js";

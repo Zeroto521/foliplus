@@ -485,22 +485,21 @@ describe("manager.init — six-phase order and data flow", () => {
         ...args: unknown[]
       ) {
         calls.push(name);
-        const host = this;
         switch (name) {
           case "initPersistence":
-            return initMethods.initPersistence(host);
+            return initMethods.initPersistence(this);
           case "initStyleDelegation":
-            return initMethods.initStyleDelegation(host);
+            return initMethods.initStyleDelegation(this);
           case "initOverlay": {
             const defaults = args[0] as Parameters<typeof initMethods.initOverlay>[1];
-            return initMethods.initOverlay(host, defaults);
+            return initMethods.initOverlay(this, defaults);
           }
           case "initEventSubscriptions":
-            return initMethods.initEventSubscriptions(host);
+            return initMethods.initEventSubscriptions(this);
           case "initCaches":
-            return initMethods.initCaches(host);
+            return initMethods.initCaches(this);
           case "initFilterHost":
-            return initMethods.initFilterHost(host);
+            return initMethods.initFilterHost(this);
         }
       });
     }
@@ -540,22 +539,21 @@ describe("manager.init — six-phase order and data flow", () => {
         ...args: unknown[]
       ) {
         calls.push(name);
-        const host = this;
         switch (name) {
           case "initPersistence":
-            return initMethods.initPersistence(host);
+            return initMethods.initPersistence(this);
           case "initStyleDelegation":
-            return initMethods.initStyleDelegation(host);
+            return initMethods.initStyleDelegation(this);
           case "initOverlay": {
             const defaults = args[0] as Parameters<typeof initMethods.initOverlay>[1];
-            return initMethods.initOverlay(host, defaults);
+            return initMethods.initOverlay(this, defaults);
           }
           case "initEventSubscriptions":
-            return initMethods.initEventSubscriptions(host);
+            return initMethods.initEventSubscriptions(this);
           case "initCaches":
-            return initMethods.initCaches(host);
+            return initMethods.initCaches(this);
           case "initFilterHost":
-            return initMethods.initFilterHost(host);
+            return initMethods.initFilterHost(this);
         }
       });
     }
