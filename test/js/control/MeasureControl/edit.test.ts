@@ -126,10 +126,10 @@ describe("bindNodeDrag", () => {
     const { cleanup } = bindNodeDrag(node, null, map, {});
 
     const mousedownHandler = node.on.mock.calls.find(
-      ([ev]: any) => ev === "mousedown",
+      (call: unknown[]) => call[0] === "mousedown",
     )?.[1];
     const mouseupHandler = node.on.mock.calls.find(
-      ([ev]: any) => ev === "mouseup",
+      (call: unknown[]) => call[0] === "mouseup",
     )?.[1];
 
     cleanup();
@@ -143,8 +143,12 @@ describe("bindNodeDrag", () => {
     const map = { on: vi.fn(), off: vi.fn() };
     const { cleanup } = bindNodeDrag(node, null, map, {});
 
-    const moveHandler = map.on.mock.calls.find(([ev]: any) => ev === "mousemove")?.[1];
-    const upHandler = map.on.mock.calls.find(([ev]: any) => ev === "mouseup")?.[1];
+    const moveHandler = map.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mousemove",
+    )?.[1];
+    const upHandler = map.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mouseup",
+    )?.[1];
 
     cleanup();
 
@@ -173,8 +177,12 @@ describe("bindNodeDrag", () => {
     const { setEnabled } = bindNodeDrag(node, null, map, { onDrag });
     setEnabled(true);
 
-    const onDown = node.on.mock.calls.find(([ev]: any) => ev === "mousedown")?.[1];
-    const onMove = map.on.mock.calls.find(([ev]: any) => ev === "mousemove")?.[1];
+    const onDown = node.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mousedown",
+    )?.[1];
+    const onMove = map.on.mock.calls.find(
+      (call: unknown[]) => call[0] === "mousemove",
+    )?.[1];
 
     onDown({ originalEvent: { clientX: 0, clientY: 0 } });
     onMove({

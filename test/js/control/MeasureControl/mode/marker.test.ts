@@ -33,7 +33,7 @@ describe("MarkerMode — TYPE", () => {
 
 describe("MarkerMode — toGeoFeature", () => {
   it("returns a Point feature with address as name", () => {
-    const feature: any = MarkerMode.toGeoFeature(makeEnv(), {
+    const feature = MarkerMode.toGeoFeature(makeEnv(), {
       id: "m1",
       type: "marker",
       lng: 121.5,
@@ -41,30 +41,30 @@ describe("MarkerMode — toGeoFeature", () => {
       address: "Shanghai",
     });
     expect(feature.type).toBe("Feature");
-    expect(feature.properties.type).toBe("marker");
-    expect(feature.properties.address).toBe("Shanghai");
-    expect(feature.geometry.type).toBe("Point");
-    expect(feature.geometry.coordinates).toEqual([121.5, 31.2]);
+    expect(feature.properties!.type).toBe("marker");
+    expect(feature.properties!.address).toBe("Shanghai");
+    expect(feature.geometry?.type).toBe("Point");
+    expect((feature.geometry as GeoJSON.Point).coordinates).toEqual([121.5, 31.2]);
   });
 
   it("uses fallback name when address is missing", () => {
-    const feature: any = MarkerMode.toGeoFeature(makeEnv(), {
+    const feature = MarkerMode.toGeoFeature(makeEnv(), {
       id: "m2",
       type: "marker",
       lng: 0,
       lat: 0,
     });
-    expect(feature.properties.name).toBe("Location Marker");
+    expect(feature.properties!.name).toBe("Location Marker");
   });
 
   it("includes id in properties", () => {
-    const feature: any = MarkerMode.toGeoFeature(makeEnv(), {
+    const feature = MarkerMode.toGeoFeature(makeEnv(), {
       id: "m3",
       type: "marker",
       lng: 0,
       lat: 0,
     });
-    expect(feature.properties.id).toBe("m3");
+    expect(feature.properties!.id).toBe("m3");
   });
 
   it("has NAME_LABEL and TYPE static properties", async () => {
@@ -564,10 +564,10 @@ describe("MarkerMode — start + click", () => {
       });
       expect(rafCb).toBeTruthy();
       const before = JSON.parse(localStorage.getItem(KEY)!);
-      expect(before.find((e: any) => e.id === "m_flush")?.lat).not.toBe(37.5);
+      expect(before.find((e: MeasureData) => e.id === "m_flush")?.lat).not.toBe(37.5);
       manager.clearAll();
       const after = JSON.parse(localStorage.getItem(KEY)!);
-      const entry = after.find((e: any) => e.id === "m_flush");
+      const entry = after.find((e: MeasureData) => e.id === "m_flush");
       expect(entry?.lat).toBe(37.5);
       expect(entry?.lng).toBe(-122.5);
     } finally {
@@ -613,10 +613,10 @@ describe("MarkerMode — start + click", () => {
       });
       manager.clearAll();
       const saved = JSON.parse(localStorage.getItem(KEY)!);
-      expect(saved.find((e: any) => e.id === "m_restore")?.lat).toBe(37.5);
+      expect(saved.find((e: MeasureData) => e.id === "m_restore")?.lat).toBe(37.5);
       const m2 = makeManagerMock();
       m2.store.hydrate(saved);
-      const restored = saved.find((e: any) => e.id === "m_restore");
+      const restored = saved.find((e: MeasureData) => e.id === "m_restore");
       MarkerMode.restore(m2, restored);
       expect(window.L.latLng).toHaveBeenCalledWith(37.5, -122.5);
     } finally {

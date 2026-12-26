@@ -3,22 +3,25 @@ import { initMocks, makeEnv, makeManagerMock } from "./setup.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/MeasureControl/const.js";
 import { CircleMode } from "#control/MeasureControl/mode/index.js";
+import type { attachCircleUI as CircleAttach } from "#control/MeasureControl/ui/index.js";
 
 // Capture attachCircleUI's opts so the start/restore callbacks
 // (onDelete, onUpdate, onEnd) can be exercised directly.
 const { attachCircleUIMock } = vi.hoisted(() => ({
-  attachCircleUIMock: vi.fn((mgr: unknown, opts: any) => {
-    capturedCircleOpts = opts;
-    // Simulate the real attachCircleUI, which self-registers its dispose via
-    // registerFinalized (delete and clearAll both run it).
-    const cleanup = () => {};
-    (
-      mgr as { registerFinalized?: (c: () => void, id?: string) => () => void }
-    ).registerFinalized?.(cleanup, opts?.id);
-    return cleanup;
-  }),
+  attachCircleUIMock: vi.fn(
+    (mgr: unknown, opts: Parameters<typeof CircleAttach>[1]) => {
+      capturedCircleOpts = opts;
+      // Simulate the real attachCircleUI, which self-registers its dispose via
+      // registerFinalized (delete and clearAll both run it).
+      const cleanup = () => {};
+      (
+        mgr as { registerFinalized?: (c: () => void, id?: string) => () => void }
+      ).registerFinalized?.(cleanup, opts?.id);
+      return cleanup;
+    },
+  ),
 }));
-let capturedCircleOpts: any = null;
+let capturedCircleOpts: Parameters<typeof CircleAttach>[1] | null = null;
 
 vi.mock("#control/MeasureControl/ui/index.js", async importOriginal => {
   const actual =
@@ -83,7 +86,7 @@ describe("CircleMode — toGeoFeature", () => {
     const mockCircle = loadFeature("MeasureControl", "circle_polygon");
     globalThis.turf.circle = vi.fn(() => mockCircle);
 
-    const feature: any = CircleMode.toGeoFeature(makeEnv(), {
+    const feature = CircleMode.toGeoFeature(makeEnv(), {
       id: "c1",
       type: "circle",
       center: { lng: 121, lat: 31 },
@@ -97,20 +100,20 @@ describe("CircleMode — toGeoFeature", () => {
       units: "kilometers",
     });
     expect(feature.type).toBe("Feature");
-    expect(feature.properties.type).toBe("circle");
-    expect(feature.properties.radius).toBe(5000);
-    expect(feature.properties.area).toBe(Math.PI * 5000 * 5000);
-    expect(feature.geometry.type).toBe("Polygon");
-    expect(feature.geometry.coordinates[0]).toHaveLength(9);
+    expect(feature.properties!.type).toBe("circle");
+    expect(feature.properties!.radius).toBe(5000);
+    expect(feature.properties!.area).toBe(Math.PI * 5000 * 5000);
+    expect(feature.geometry?.type).toBe("Polygon");
+    expect((feature.geometry as GeoJSON.Polygon).coordinates[0]).toHaveLength(9);
   });
 
   it("returns a Point when center or radius is missing", () => {
-    const feature: any = CircleMode.toGeoFeature(makeEnv(), {
+    const feature = CircleMode.toGeoFeature(makeEnv(), {
       id: "c2",
       type: "circle",
       radius: 0,
     });
-    expect(feature.geometry.type).toBe("Point");
+    expect(feature.geometry?.type).toBe("Point");
   });
 
   it("uses NAME_LABEL and TYPE from static properties", () => {
@@ -176,7 +179,7 @@ describe("CircleMode — start drawing flow", () => {
       expect(capturedCircleOpts).toBeDefined();
       const circleId = manager.store.all()[0].id;
       vi.mocked(manager.store.remove).mockClear();
-      capturedCircleOpts.onDelete();
+      capturedCircleOpts!.onDelete();
       expect(manager.store.remove).toHaveBeenCalledWith(circleId);
     } finally {
       vi.useRealTimers();
@@ -260,7 +263,7 @@ describe("CircleMode — drag persistence (onEnd)", () => {
     nodeInstance(1).getLatLng = vi.fn(() => ({ lat: 32, lng: 121 }));
 
     expect(capturedCircleOpts).not.toBeNull();
-    capturedCircleOpts.onEnd();
+    capturedCircleOpts!.onEnd?.({ lat: 32, lng: 120 });
 
     expect(data.center).toEqual({ lng: 120, lat: 32 });
     expect(data.target).toEqual({ lng: 121, lat: 32 });
@@ -296,7 +299,7 @@ describe("CircleMode — drag persistence (onEnd)", () => {
       c.getRadius = vi.fn(() => 12000);
       nodeInstance(2).getLatLng = vi.fn(() => ({ lat: 31, lng: 123 }));
 
-      capturedCircleOpts.onEnd();
+      capturedCircleOpts!.onEnd?.({ lat: 31, lng: 121 });
 
       const saved = manager.store.all()[0];
       expect(saved.radius).toBe(12000);
