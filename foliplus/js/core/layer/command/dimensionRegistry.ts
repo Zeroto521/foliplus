@@ -157,7 +157,7 @@ const DIMENSION_REGISTRY = [
     key: DIM.ICON_COLOR,
     capability: "iconColor",
     snapshot: true,
-    read: { module: null, reason: "icon color effective read is not owned yet" },
+    read: { module: "iconColor", fn: "iconColorOf" },
     intent: [
       { key: INTENT.ICON_COLOR, provenance: true, live: "hex7" },
       { key: INTENT.ICON_COLOR_OPACITY, provenance: true, live: "percent" },

@@ -38,7 +38,7 @@ import {
 import { currentGlyph } from "./icon.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
 import { capabilityGate } from "./styleCapability.js";
-import { DIM, glyphColorOf, walkLeaf } from "#core/layer/index.js";
+import { DIM, glyphColorOf, iconColorOf, walkLeaf } from "#core/layer/index.js";
 import {
   applyIconColorToLeaves,
   authorGlyphName as authorGlyphNameOnLayer,
@@ -301,30 +301,49 @@ const ICON_COLOR_DIMENSION = defineDimension<{
   key: DIM.ICON_COLOR,
   gate: layerCanIconColor,
   snapshot: (ui, layerId) => {
-    const v = getDimension<{ value?: string; opacity?: number }>(DIM.ICON_COLOR)?.value(
-      ui,
-      layerId,
-    );
-    if (v) return { icon: { color: v.value, colorOpacity: v.opacity } };
     if (!getDimension(DIM.ICON_COLOR)?.gate(ui, layerId)) return undefined;
-    const declaredOrAuthorColor = declaredOrAuthorIconColor(ui, layerId);
     // The read-time default: the author-declared glyph alpha, else 100%.
     const layer = ui.c.findLayer(layerId);
-    const declaredOpacity = layer
-      ? (readDeclaredIconColorOpacity(layer, layerId).declared ?? 100)
-      : 100;
-    return declaredOrAuthorColor
-      ? { icon: { color: declaredOrAuthorColor, colorOpacity: declaredOpacity } }
-      : undefined;
+    const declared = layer ? declaredIconOf(layer, layerId) : undefined;
+    const resolved = iconColorOf({
+      intent: {
+        color:
+          typeof getIntent(ui, layerId, INTENT.ICON_COLOR) === "string"
+            ? (getIntent(ui, layerId, INTENT.ICON_COLOR) as string)
+            : undefined,
+        opacity:
+          typeof getIntent(ui, layerId, INTENT.ICON_COLOR_OPACITY) === "number"
+            ? (getIntent(ui, layerId, INTENT.ICON_COLOR_OPACITY) as number)
+            : undefined,
+      },
+      declared: {
+        color: declared?.color,
+        opacity: declared?.colorOpacity,
+      },
+      author: { color: declaredOrAuthorIconColor(ui, layerId) ?? undefined },
+    }).value;
+    if (!resolved) return undefined;
+    return {
+      icon: {
+        color: resolved.color,
+        colorOpacity: resolved.opacity ?? 100,
+      },
+    };
   },
   value: (ui, layerId) => {
     const color = getIntent(ui, layerId, INTENT.ICON_COLOR);
     const opacity = getIntent(ui, layerId, INTENT.ICON_COLOR_OPACITY);
-    return typeof color === "string" || typeof opacity === "number"
-      ? {
-          value: typeof color === "string" ? color : undefined,
-          opacity: typeof opacity === "number" ? opacity : undefined,
-        }
+    if (typeof color !== "string" && typeof opacity !== "number") return undefined;
+    const resolved = iconColorOf({
+      intent: {
+        color: typeof color === "string" ? color : undefined,
+        opacity: typeof opacity === "number" ? opacity : undefined,
+      },
+      declared: {},
+      author: {},
+    }).value;
+    return resolved
+      ? { value: resolved.color, opacity: resolved.opacity }
       : undefined;
   },
   row: (ui, layerId) => buildIconColorRow(ui, layerId) as HTMLElement,
