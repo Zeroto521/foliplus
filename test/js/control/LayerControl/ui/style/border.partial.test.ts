@@ -91,7 +91,7 @@ describe("border partial-coverage invariants (partial-coverage)", () => {
     // The leaves carry only a string property, so once the seeded numeric
     // cache is emptied the fallback leaf walk finds no numeric field either.
     const strLeaf = (_label: string): any => {
-      const leaf = new L.Polyline() as any;
+      const leaf = new window.L.Polyline();
       leaf.options = { color: "#ff0000", weight: 2, stroke: true };
       leaf.feature = {
         geometry: { type: "Polygon" },
@@ -474,7 +474,7 @@ describe("border solid derivation invariants", () => {
    *  so value mode is offered. */
   const makePerFeatureLeaf = (color: string, count: number): any => {
     installLeafletGlobals();
-    const leaf = new (globalThis as any).L.Polyline() as any;
+    const leaf = new window.L.Polyline();
     leaf.options = { color, weight: 2, stroke: true };
     leaf.feature = {
       geometry: { type: "LineString" },
@@ -506,7 +506,7 @@ describe("border solid derivation invariants", () => {
   };
 
   const strokes = (leaves: any[]): unknown[] =>
-    leaves.map((l: any) => (l.setStyle.mock.calls.at(-1)?.[0] as any)?.color);
+    leaves.map(l => (vi.mocked(l.setStyle).mock.calls.at(-1)?.[0] as { color?: unknown } | undefined)?.color);
 
   it("value -> solid flattens a per-feature border to one colour", () => {
     const leaves = [makePerFeatureLeaf("#0d0887", 1), makePerFeatureLeaf("#f0f921", 9)];
@@ -600,7 +600,7 @@ describe("border category value wiring", () => {
    *  numeric column, so the by-value entry is the category machine. */
   const makeStringLineLeaf = (name: string): any => {
     installLeafletGlobals();
-    const leaf = new (globalThis as any).L.Polyline() as any;
+    const leaf = new window.L.Polyline();
     leaf.options = { color: "#0d0887", weight: 2, stroke: true };
     leaf.feature = {
       geometry: { type: "LineString" },
@@ -644,7 +644,7 @@ describe("border category value wiring", () => {
    *  whether a switched field is numeric or categorical. */
   const makeMixedLeaf = (count: number, name: string): any => {
     installLeafletGlobals();
-    const leaf = new (globalThis as any).L.Polyline() as any;
+    const leaf = new window.L.Polyline();
     leaf.options = { color: "#ff0000", weight: 2, stroke: true };
     leaf.feature = {
       geometry: { type: "Polygon" },
@@ -927,17 +927,17 @@ describe("border VALUE mode with no value field (defensive fallbacks)", () => {
       name: "C",
       canvas: document.createElement("canvas"),
     });
-    expect((BORDER_DIMENSION as any).valueSource(ui, "vs_canvas")).toBe("none");
+    expect((BORDER_DIMENSION as { valueSource: (ui: unknown, id: string) => unknown }).valueSource(ui, "vs_canvas")).toBe("none");
 
     // author: a paintable layer with no border intent.
     registerFieldlessLine("vs_author");
-    expect((BORDER_DIMENSION as any).valueSource(ui, "vs_author")).toBe("author");
+    expect((BORDER_DIMENSION as { valueSource: (ui: unknown, id: string) => unknown }).valueSource(ui, "vs_author")).toBe("author");
 
     // user: one border intent is enough to make the face user-owned. The
     // commit channel is what marks provenance (setIntent alone does not).
     BORDER_DIMENSION.write!(ui, "vs_author", { weight: 4 });
     flushStyleDimApply(FACE.STROKE, "vs_author");
-    expect((BORDER_DIMENSION as any).valueSource(ui, "vs_author")).toBe("intent");
+    expect((BORDER_DIMENSION as { valueSource: (ui: unknown, id: string) => unknown }).valueSource(ui, "vs_author")).toBe("intent");
   });
 
   it("value() returns undefined for a layer that is not registered", () => {

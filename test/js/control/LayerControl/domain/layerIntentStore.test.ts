@@ -71,7 +71,7 @@ describe("LayerIntentStore — get/set/clear/mark/unmark", () => {
 
     store.setRaw("b", "name", "N");
     expect(store.get("b", "name")).toBe("N");
-    expect(store.isIntentSet("b", "name" as any)).toBe(false);
+    expect(store.isIntentSet("b", "name")).toBe(false);
   });
 
   it("mark is idempotent and keeps insertion order", () => {
@@ -398,10 +398,10 @@ describe("LayerIntentStore — disk-shape equality with the old twin", () => {
       ...Object.keys(intents),
     ]);
     for (const id of ids) {
-      const declared = (provenance[id] ?? []).filter(o => LIVE[o]?.(intents[id]?.[o]));
+      const declared: LayerOverride[] = (provenance[id] ?? []).filter((o): o is LayerOverride => LIVE[o]?.(intents[id]?.[o]) === true);
       const label = labels[id];
       if (declared.length === 0 && !label) continue;
-      const state: PersistedLayerState = { overrides: declared as any };
+      const state: PersistedLayerState = { overrides: declared };
       for (const o of declared) {
         const value = intents[id]?.[o];
         if (LIVE[o](value)) {
@@ -500,7 +500,7 @@ describe("LayerIntentStore — disk-shape equality with the old twin", () => {
       // live map is the labels arg (old buildLayerStates input).
       const liveAnn = sc.labels as Record<string, never>;
       const viaStore = store.toPersisted(liveAnn);
-      const viaOld = oldBuild(sc.intents as any, sc.provenance as any, liveAnn);
+      const viaOld = oldBuild(sc.intents, sc.provenance, liveAnn);
       expect(viaStore).toEqual(viaOld);
     });
   }

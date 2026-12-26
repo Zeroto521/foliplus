@@ -42,7 +42,7 @@ describe("LayerController", () => {
     // insertLateRow. A null cannot arise from registerLayer, so this is
     // defensive — and it must stay that way.
     const ui = new LayerUI(manager, TEST_ENV);
-    // negative: a null entry cannot arise from registerLayer; the drain must skip it.
+    // negative: attachUI skips null pendingRegistrations entry (defensive drain branch unreachable from registerLayer)
     manager.pendingRegistrations.push(null as unknown as never);
     manager.ui = ui;
     expect(() => ui.attachUI(document.createElement("div"))).not.toThrow();

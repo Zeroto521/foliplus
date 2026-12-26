@@ -160,7 +160,7 @@ describe("applyBorderToLayer", () => {
     // Fire the highlight pin's mouseout replay: this runs the value mode's
     // live-config closures (resolveStored, effectiveBorderValue,
     // effectiveBorderMode) so the replay agrees with the paint.
-    const mouseout = (leaf.on as any).mock.calls.find(
+    const mouseout = vi.mocked(leaf.on).mock.calls.find(
       ([evt]: [string]) => evt === "mouseout",
     )?.[1];
     expect(mouseout).toBeDefined();

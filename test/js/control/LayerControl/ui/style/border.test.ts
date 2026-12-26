@@ -624,7 +624,7 @@ describe("resetLayerBorder", () => {
     // lookup defends for the same case. The reset cannot restore a stroke it
     // cannot find a carrier for, but the persisted choice is still dropped,
     // so a reload does not try to apply a stroke to a layer that has none.
-    manager.registerLayer({ id: "ghost", name: "G", layer: null } as any);
+    manager.registerLayer({ id: "ghost", name: "G", layer: null });
     setIntent(ui, "ghost", "borderColor", "#ff0000");
     setIntent(ui, "ghost", "borderWeight", 4);
     ui.intentStore.seedProvenance("ghost", ["borderColor", "borderWeight"]);

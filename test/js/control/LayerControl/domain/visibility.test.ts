@@ -4,30 +4,40 @@ import { describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
 import { createVisibilityPart } from "#control/LayerControl/domain/visibility.js";
 
-const layerInfo = { id: "l1", role: "overlay", opacity: 1 } as any;
+const layerInfo = { id: "l1", role: "overlay", opacity: 1 };
 
-const makePart = (overrides: Record<string, any> = {}) => {
+type VisibilityDeps = Parameters<typeof createVisibilityPart>[0];
+
+const makePart = (overrides: Partial<VisibilityDeps> = {}) => {
   const ui = {
     intentVisible: vi.fn(() => true),
     applyVisibility: vi.fn(() => true),
     intentStore: { get: () => undefined },
     c: { filterCache: { getRevision: () => 0 } },
     focusController: { focusingLayerId: null },
-  } as any;
-  const registry = { has: () => true, get: () => layerInfo } as any;
-  const map = { hasLayer: () => true, getPane: () => null, getZoom: () => 10 } as any;
-  const layer = { getContainer: () => null, __parent: null, options: {} } as any;
-  const deps = {
-    uiOf: () => ui,
-    registryOf: () => registry,
-    mapOf: () => map,
-    resolveLayer: () => layer,
+    // The panel face createVisibilityPart reads beyond the two spies above
+    // (intent fold/opacities); inert defaults keep the branches under test.
+    listPanel: {},
+    overlayPanel: {},
+    config: {},
+    T: (key: string) => key,
+    _: (key: string) => key,
+    log: { warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() },
+  };
+  const registry = { has: () => true, get: () => layerInfo };
+  const map = { hasLayer: () => true, getPane: () => null, getZoom: () => 10 };
+  const layer = { getContainer: () => null, __parent: null, options: {} };
+  const deps: VisibilityDeps = {
+    uiOf: () => ui as never,
+    registryOf: () => registry as never,
+    mapOf: () => map as never,
+    resolveLayer: () => layer as never,
     ensureFilterFeatures: () => null,
-    layerApiOf: () => ({ getFilterValue: () => null }),
+    layerApiOf: () => ({ getFilterValue: () => undefined }) as never,
     warn: vi.fn(),
     ...overrides,
   };
-  return { part: createVisibilityPart(deps as any), ui, registry, map, layer, deps };
+  return { part: createVisibilityPart(deps), ui, registry, map, layer, deps };
 };
 
 describe("domain/visibility part", () => {
@@ -71,7 +81,7 @@ describe("domain/visibility part", () => {
     const face = document.createElement("div");
     const folded = document.createElement("div");
     folded.classList.add(CONST.CLASSES.FOLDED);
-    const layer: any = {
+    const layer = {
       getContainer: () => face,
       __parent: { getContainer: () => folded },
       options: {},
@@ -79,7 +89,7 @@ describe("domain/visibility part", () => {
     const { part } = makePart({
       resolveLayer: () => layer,
       ensureFilterFeatures: () => makeFeatures(),
-      layerApiOf: () => ({ getFilterValue: () => between("value", [1, 4]) }),
+      layerApiOf: () => ({ getFilterValue: () => between("value", [1, 4]) }) as never,
     });
     const query = part.visibilityQueryOf("l1");
     expect(query).not.toBeNull();
@@ -94,14 +104,14 @@ describe("domain/visibility part", () => {
   it("keeps the filter factor true when a layer has features but no filter", () => {
     const { part } = makePart({
       ensureFilterFeatures: () => makeFeatures(),
-      layerApiOf: () => ({ getFilterValue: () => null }),
+      layerApiOf: () => ({ getFilterValue: () => undefined }) as never,
     });
     expect(part.visibilityQueryOf("l1")!.factors.filter).toBe(true);
   });
 
   it("prices a container-less layer from its auto pane and tolerates a missing face", () => {
     const pane = document.createElement("div");
-    const map = { hasLayer: () => true, getPane: () => pane, getZoom: () => 10 } as any;
+    const map = { hasLayer: () => true, getPane: () => pane, getZoom: () => 10 };
     const first = makePart({ mapOf: () => map });
     expect(first.part.visibilityQueryOf("l1")!.factors.container).toBe(true);
     map.getPane = () => null;
