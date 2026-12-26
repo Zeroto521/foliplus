@@ -1,6 +1,6 @@
 // test/js/control/LayerControl/ui/paintAdapter — the panel's paint verdict.
 //
-// `paintsNow` must not gather a second time: the six factors come from
+// `paintsNow` must not gather a second time: the factors come from
 // `visibilityQueryOf`. These tests pin that reuse plus the two facts the old
 // ad-hoc reads disagreed on (a layer off the map, and a layer at opacity 0).
 import { initFixture } from "./fixture.js";

@@ -154,7 +154,7 @@ class LayerOrchestration {
    *  Registry order is list order, and index 0 is the visually topmost layer
    *  (`zFor` prices `count - index`). The first base that is *painting* is
    *  therefore the one whose attribution the user expects. Painting is the
-   *  shared paint composition (`paintProjection` over the six factors), not a
+   *  shared paint composition (`paintProjection` over the factors), not a
    *  local zoom check: a base dragged to opacity 0, or one whose HIDDEN face
    *  is off the map, paints nothing, and its attribution leaves the table with
    *  it - the basemap hatch already judges the same observation, so the two
@@ -182,7 +182,7 @@ class LayerOrchestration {
    *  HIDDEN face, zoom from the shared `paintsAtZoom` probe, and opacity
    *  through the shared `resolvePaintOpacity` rule - so an author-declared
    *  opacity lands here exactly as it lands in the panel. The intent-facing
-   *  factors (`declared` / `filter` / `ancestor`) are ignored by the paint
+   *  factors (`declared` / `filter`) are ignored by the paint
    *  composition; they stay true because this read answers whether the layer
    *  paints, and the domain carries no panel state to answer them with. Focus
    *  is not read either (the domain has no focus controller): a focused base
@@ -203,7 +203,6 @@ class LayerOrchestration {
       zoom: paintsAtZoom(this.map, layer),
       opacity: opacity > 0,
       filter: true,
-      ancestor: true,
     };
   }
 

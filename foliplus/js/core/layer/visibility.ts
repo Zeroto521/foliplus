@@ -1,6 +1,6 @@
 // core/layer/visibility — the single-source "is it visible now" aggregation.
 //
-// resolveVisibility ANDs the six independent visibility factors and names the
+// resolveVisibility ANDs the independent visibility factors and names the
 // FIRST false one. It is pure over an input record: the caller (LayerAPI
 // visibilityOf, or a control that reads its own sources) gathers each factor
 // from its single source and delegates the composition here. Keeping it pure
@@ -8,7 +8,7 @@
 // reuse the same composition without a second copy of the AND + reason logic.
 //
 // Two named projections answer the two questions the panel actually asks,
-// each a subset of the same six factors:
+// each a subset of the same factors:
 //
 //   paintProjection   = container*zoom*opacity (the basemap hatch)
 //   labelProjection   = container*focus        (label rendering)
@@ -23,7 +23,7 @@ import { LAYER_REASON } from "./query/public.js";
 type VisibilityReasonCode =
   (typeof LAYER_REASON.visibility)[keyof typeof LAYER_REASON.visibility];
 
-/** The six independent visibility factors, gathered by the caller.
+/** The independent visibility factors, gathered by the caller.
  *
  *  - declared (actually intent): the intent fact (user choice, else the author's declared
  *    default) - the effective declared default, i.e. the user's intent when one
@@ -36,7 +36,13 @@ type VisibilityReasonCode =
  *  - opacity: the resolved opacity is > 0 (a fully transparent layer paints
  *    nothing even though it is on the map).
  *  - filter: not hidden by the layer's current feature filter (feature-level).
- *  - ancestor: every ancestor group in the chain is expanded and visible.
+ *
+ *  There is deliberately no ancestor factor: a folded ancestor hides its
+ *  rows in the panel projection (RowModel.hiddenByAncestor), never on the
+ *  map container, so no caller could observe a fold from the map side and
+ *  the old always-true factor only carried dead weight. The
+ *  LAYER_REASON.visibility.ANCESTOR code stays declared (published
+ *  vocabulary) but no verdict can name it any more.
  */
 type VisibilityFactors = {
   declared: boolean;
@@ -44,11 +50,10 @@ type VisibilityFactors = {
   zoom: boolean;
   opacity: boolean;
   filter: boolean;
-  ancestor: boolean;
 };
 
-/** The single-source visibility answer. visible is true only when all six
- *  factors hold; reason names the first false one (or null when visible). */
+/** The single-source visibility answer. visible is true only when every
+ *  factor holds; reason names the first false one (or null when visible). */
 type VisibilityQuery = {
   visible: boolean;
   factors: VisibilityFactors;
@@ -57,7 +62,7 @@ type VisibilityQuery = {
 
 /** The fixed evaluation order for the reason. Declared first because it is the
  *  user's own choice (the most actionable), then container, then zoom, then
- *  opacity, then filter, then ancestor (the most indirect). */
+ *  opacity, then filter (the most indirect). */
 const REASON_ORDER: ReadonlyArray<{
   factor: keyof VisibilityFactors;
   reason: VisibilityReasonCode;
@@ -67,10 +72,9 @@ const REASON_ORDER: ReadonlyArray<{
   { factor: "zoom", reason: LAYER_REASON.visibility.ZOOM },
   { factor: "opacity", reason: LAYER_REASON.visibility.OPACITY },
   { factor: "filter", reason: LAYER_REASON.visibility.FILTER },
-  { factor: "ancestor", reason: LAYER_REASON.visibility.ANCESTOR },
 ];
 
-/** AND the six factors; name the first false one. Pure - no DOM, no map. */
+/** AND every factor; name the first false one. Pure - no DOM, no map. */
 const resolveVisibility = (factors: VisibilityFactors): VisibilityQuery => {
   let reason: VisibilityReasonCode | null = null;
   for (const { factor, reason: code } of REASON_ORDER) {

@@ -300,7 +300,7 @@ describe("ensureLayerAPI", () => {
   });
 
   it("answers getVisibility with null — no registry, no verdict", () => {
-    // A verdict needs the six factors; the stub has no registry, so it reports
+    // A verdict needs the factors; the stub has no registry, so it reports
     // "unregistered" (null) instead of fabricating a visible layer.
     const api = ensureLayerAPI(map);
     expect(api.getVisibility("x")).toBeNull();

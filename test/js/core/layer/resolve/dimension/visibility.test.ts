@@ -12,7 +12,6 @@ const factors = (over: Partial<VisibilityFactors> = {}): VisibilityFactors => ({
   zoom: true,
   opacity: true,
   filter: true,
-  ancestor: true,
   ...over,
 });
 
@@ -25,7 +24,6 @@ describe("visibilityOf seam", () => {
       { zoom: false },
       { opacity: false },
       { filter: false },
-      { ancestor: false },
     ]) {
       const input = factors(over);
       expect(visibilityOf(input)).toEqual(resolveVisibility(input));
