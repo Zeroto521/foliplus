@@ -31,7 +31,7 @@
  */
 import { help, isEntry, parseArgs } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
-import { PrettierOptions } from "./prettierConfig.mjs";
+import { PrettierOptions } from "./prettier-config.mjs";
 import { isPlainObject, readJson, readStdinJson, readTextOr } from "./read-input.mjs";
 import { extractSchemaFingerprint } from "./schema-fingerprint.mjs";
 import { createHash } from "crypto";

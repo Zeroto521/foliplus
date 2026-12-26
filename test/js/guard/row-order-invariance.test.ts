@@ -6,8 +6,8 @@
 // green while silently disagreeing with the View after a late registration.
 import { attachedPanel } from "../control/LayerControl/ui/fixture.js";
 import { folderFixture } from "../control/LayerControl/ui/listPanel/drag.fixture.js";
-import { walkFiles } from "./kit/source-scan.js";
-import { codeOnlyLiterals } from "./kit/vocabulary-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
+import { codeOnlyLiterals } from "./kit/vocabularyScan.js";
 import { readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { expect, it, vi } from "vitest";

@@ -31,7 +31,7 @@
 // stops at function boundaries for nested forms: a container created inside a
 // callback is not proven module-retained.
 import { sourceFile } from "./kit/ast.js";
-import { walkProductionTs } from "./kit/source-scan.js";
+import { walkProductionTs } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";

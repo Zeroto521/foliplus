@@ -1,4 +1,4 @@
-// test/js/guard/viewChangeHint — LAYER_VIEW_CHANGED hints come from the one
+// test/js/guard/view-change-hint — LAYER_VIEW_CHANGED hints come from the one
 // hint-kind table, and internal event names never reach public docs or snippets.
 //
 // VIEW_CHANGE_HINT_KIND (core/event/const.ts) is the single source: the union is
@@ -12,7 +12,7 @@
 // not treated as a hint. Both scans are AST/text over the real tree; the
 // injected cases below keep each rule honest.
 import { sourceFile } from "./kit/ast.js";
-import { walkFiles, walkProductionTs } from "./kit/source-scan.js";
+import { walkFiles, walkProductionTs } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import ts from "typescript";

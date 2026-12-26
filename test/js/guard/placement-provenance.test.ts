@@ -1,5 +1,5 @@
-import { walkFiles } from "./kit/source-scan.js";
-import { codeOnly } from "./kit/vocabulary-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
+import { codeOnly } from "./kit/vocabularyScan.js";
 // test/js/guard/placement-provenance — placement provenance is one vocabulary.
 //
 // The stage F deletion checklist for core/layer names two placement

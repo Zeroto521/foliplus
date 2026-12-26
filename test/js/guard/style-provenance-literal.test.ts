@@ -16,7 +16,7 @@
 // prose names all four words naturally and is not executable vocabulary.
 import { nonVacuous } from "./kit/guardHygiene.js";
 import { bareProvenance as bare } from "./kit/styleProvenance.js";
-import { codeOnly } from "./kit/vocabulary-scan.js";
+import { codeOnly } from "./kit/vocabularyScan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";

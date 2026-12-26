@@ -1,4 +1,4 @@
-import { GUARD_TREE_SUBJECTS } from "./guard/kit/guardTreeSubjects.js";
+import { GUARD_TREE_SUBJECTS } from "./kit/guardTreeSubjects.js";
 import { spawnSync } from "child_process";
 import {
   existsSync,
@@ -219,7 +219,7 @@ describe("eslint root entry", () => {
 // vitest.config.test.ts point at repo-root files that are not in script/. One
 // entry per exception, each naming what the file really tests.
 const NON_MODULE_TEST_SUBJECTS: Record<string, string> = {
-  Makefile: "the root Makefile",
+  Makefile: "the root Makefile (Pascal proper name mirrors its subject)",
   "vitest.config": "vitest.config.mjs",
 };
 

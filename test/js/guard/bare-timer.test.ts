@@ -1,5 +1,5 @@
-import { walkFiles } from "./kit/source-scan.js";
-import { codeOnly } from "./kit/vocabulary-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
+import { codeOnly } from "./kit/vocabularyScan.js";
 import { readFileSync } from "fs";
 import { relative, resolve } from "path";
 import { describe, expect, it } from "vitest";

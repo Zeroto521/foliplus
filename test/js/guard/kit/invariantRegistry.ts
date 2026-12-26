@@ -13,7 +13,7 @@
 import { sourceFile } from "./ast.js";
 import { CACHE_EXEMPTIONS, type CacheExemption } from "./cacheExemptions.js";
 import { type StageEntry, UNSTAGED_INVARIANTS } from "./stageRegistry.js";
-import { codeOnly } from "./vocabulary-scan.js";
+import { codeOnly } from "./vocabularyScan.js";
 import ts from "typescript";
 
 type InvariantStatus = "guarded" | "test-only" | "waived";

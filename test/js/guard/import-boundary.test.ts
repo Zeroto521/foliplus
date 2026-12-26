@@ -10,7 +10,7 @@ import {
   resolveRelative,
   sourceOf,
   walkOnce,
-} from "./kit/import-boundary-scan.js";
+} from "./kit/importBoundaryScan.js";
 import { existsSync } from "fs";
 import { dirname, join, relative, resolve } from "path";
 import ts from "typescript";
@@ -272,7 +272,7 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
       "own test of the shared filter schema gate; normalizeFilterInput stays off the public barrel because its only production consumer imports it relatively, so a barrel re-export would be dead",
   },
   {
-    file: "filter-store.fixture.ts",
+    file: "filterStore.fixture.ts",
     spec: "#core/layer/runtime/filterRuntime.js",
     reason:
       "shared test fixture binds the per-map filter runtime adapter and a runtime-backed test LayerAPI face; the internal entry is not public by design",

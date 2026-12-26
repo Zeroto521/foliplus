@@ -9,7 +9,7 @@
 // Import specifiers such as `#core/...` are string literals, not private
 // identifiers, so the AST rule ignores them by design.
 import { sourceFile } from "./kit/ast.js";
-import { walkProductionTs } from "./kit/source-scan.js";
+import { walkProductionTs } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import ts from "typescript";

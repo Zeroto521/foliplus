@@ -12,7 +12,7 @@ import {
   missingReadSeamPaths,
   ruleViolations,
 } from "./kit/coreControlBoundary.js";
-import { productionSources } from "./kit/source-scan.js";
+import { productionSources } from "./kit/sourceScan.js";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";

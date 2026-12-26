@@ -9,7 +9,7 @@
 // reintroduce silently: the reset module never writes the guard, and only
 // ui/scan.ts spells the hint keys.
 import { repoPath } from "#test/path.js";
-import { stripComments, walkFiles } from "./kit/source-scan.js";
+import { stripComments, walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import "node:path";
 import { describe, expect, it } from "vitest";

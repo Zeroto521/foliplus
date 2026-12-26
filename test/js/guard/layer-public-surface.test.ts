@@ -14,7 +14,7 @@
 import { type AdmissionMap, admissionEntryProblems } from "./kit/admission.js";
 import { sourceFile } from "./kit/ast.js";
 import { consumerDirOf } from "./kit/layerConsumers.js";
-import { sourcesUnder } from "./kit/source-scan.js";
+import { sourcesUnder } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
