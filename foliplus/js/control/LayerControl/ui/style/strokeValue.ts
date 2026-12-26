@@ -33,12 +33,14 @@ import { FACE, walkStyleLeaves } from "./styleBag.js";
 import { type ValueFaceDecl, paintByValue } from "./valuePaint.js";
 import { DIM, type StyleMode, type ValueConfig } from "#core/layer/index.js";
 
-/** The stroke mode in force. An absent mode defers to whether a value config
- *  exists — the pre-mode record shape, where a config alone meant "paint
- *  by value". `StyleMode` is reused as the stroke-mode vocabulary: the two
- *  faces own the same literals (solid / value), and the border mode has no
- *  "original" today. Exported so the dimension's `value` readout and the
- *  replay guard agree with the apply path on what the map should show. */
+/** The stroke mode in force for the value-paint path. An absent mode defers
+ *  to whether a value config exists — the pre-mode record shape, where a
+ *  config alone meant "paint by value". `StyleMode` is reused as the
+ *  stroke-mode vocabulary: the two faces own the same literals (solid /
+ *  value), and the border mode has no "original" today. The read-side
+ *  derivation lives in core (`borderOf`); this local form serves only the
+ *  apply path's live-mode check below, so the two cannot be confused for
+ *  one another. */
 const resolveStrokeMode = (
   mode: StyleMode | undefined,
   ramp: ValueConfig | undefined,
@@ -93,4 +95,4 @@ const applyValueStroke = (
   paintByValue(ui, layerId, valueConfig, decl, resolveStored, liveValue);
 };
 
-export { applyValueStroke, resolveStrokeMode };
+export { applyValueStroke };

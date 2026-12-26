@@ -11,7 +11,7 @@ afterEach(() => {
 
 describe("HeatmapControl standalone filter runtime (no LayerControl)", () => {
   it("declares, writes, reads, resets, revalidates and disposes hosts on the real stub", () => {
-    const m: HeatmapManager = makeManager({ filter: RANGE } as any, undefined, {
+    const m: HeatmapManager = makeManager({ filter: RANGE }, undefined, {
       pureStub: true,
     });
     expect(m.map.foliplus?.LayerAPI).toBe(m.layerApi);
@@ -28,7 +28,7 @@ describe("HeatmapControl standalone filter runtime (no LayerControl)", () => {
       field: "score",
     });
 
-    m.renderHexagons = vi.fn() as any;
+    m.renderHexagons = vi.fn(() => {});
     m.setFilter(USER_RANGE);
     expect(m.layerApi.getFilterValue(m.layerId, "pts")).toEqual(USER_RANGE);
     expect(m.layerApi.getFilterSlot(m.layerId, "pts")?.owned).toBe(true);

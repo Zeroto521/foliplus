@@ -36,6 +36,7 @@ import { createReplayGate } from "./replay.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
 import { capabilityGate } from "./styleCapability.js";
 import { DIM } from "#core/layer/index.js";
+import * as coreLayer from "#core/layer/index.js";
 import {
   MARKER_COLOR_PRESET_HEX,
   applyMarkerColorToLeaves,
@@ -336,34 +337,67 @@ const MARKER_COLOR_DIMENSION = defineDimension<{
   key: DIM.MARKER_COLOR,
   gate: layerCanMarkerColor,
   snapshot: (ui, layerId) => {
-    const v = getDimension<{ value?: string; opacity?: number }>(
-      DIM.MARKER_COLOR,
-    )?.value(ui, layerId);
-    if (v) return { icon: { markerColor: v.value, markerColorOpacity: v.opacity } };
-    if (!getDimension(DIM.MARKER_COLOR)?.gate(ui, layerId)) return undefined;
+    // One seam call drives both stages: the intent segment is reported
+    // verbatim whenever any intent axis is set (gate or not — the stored
+    // user paint outranks the capability probe, exactly as the pre-seam
+    // value-first snapshot behaved); only a segment-less read consults
+    // the gate and the fallback tiers. The opacity's 100% is a display
+    // default of the fallback projection only; the seam reports only
+    // supplied tiers.
     const layer = ui.c.findLayer(layerId);
+    const colorIntent = getIntent(ui, layerId, INTENT.MARKER_COLOR);
+    const opacityIntent = getIntent(ui, layerId, INTENT.MARKER_COLOR_OPACITY);
+    const hasIntent =
+      typeof colorIntent === "string" || typeof opacityIntent === "number";
+    const resolved = coreLayer.markerColorOf({
+      intent: {
+        color: typeof colorIntent === "string" ? colorIntent : undefined,
+        opacity: typeof opacityIntent === "number" ? opacityIntent : undefined,
+      },
+      declared: layer
+        ? {
+            color: declaredMarkerColorHex(layer) ?? undefined,
+            opacity:
+              readDeclaredMarkerColorOpacity(layer, layerId).declared ?? undefined,
+          }
+        : {},
+      authorColor: layer ? resolveMarkerColor(layer) : undefined,
+    });
+    if (hasIntent) {
+      return {
+        icon: {
+          markerColor: resolved?.color,
+          markerColorOpacity: resolved?.opacity,
+        },
+      };
+    }
+    if (!getDimension(DIM.MARKER_COLOR)?.gate(ui, layerId)) return undefined;
     if (!layer) return undefined;
-    // The chassis the map draws: author chassis / declared marker_color /
-    // the awesome-markers default — the same resolver the row and apply use.
-    // The opacity is the author-declared chassis alpha, else 100%.
-    const declaredOpacity =
-      readDeclaredMarkerColorOpacity(layer, layerId).declared ?? 100;
     return {
       icon: {
-        markerColor: resolveMarkerColor(layer),
-        markerColorOpacity: declaredOpacity,
+        markerColor: resolved?.color,
+        markerColorOpacity: resolved?.opacity ?? 100,
       },
     };
   },
   value: (ui, layerId) => {
     const markerColor = getIntent(ui, layerId, INTENT.MARKER_COLOR);
     const opacity = getIntent(ui, layerId, INTENT.MARKER_COLOR_OPACITY);
-    return typeof markerColor === "string" || typeof opacity === "number"
-      ? {
-          value: typeof markerColor === "string" ? markerColor : undefined,
-          opacity: typeof opacity === "number" ? opacity : undefined,
-        }
-      : undefined;
+    if (typeof markerColor !== "string" && typeof opacity !== "number") {
+      return undefined;
+    }
+    const resolved = coreLayer.markerColorOf({
+      intent: {
+        color: typeof markerColor === "string" ? markerColor : undefined,
+        opacity: typeof opacity === "number" ? opacity : undefined,
+      },
+      declared: {},
+      authorColor: undefined,
+    });
+    // unreachable: the guard above proves one intent axis is set, so the seam segment is always defined
+    /* v8 ignore next */
+    if (!resolved) return undefined;
+    return { value: resolved.color, opacity: resolved.opacity };
   },
   row: (ui, layerId) => buildMarkerColorRow(ui, layerId) as HTMLElement,
   write: (ui, layerId, patch) => {

@@ -171,6 +171,26 @@ describe("buildMarkerColorRow", () => {
     ).toBe(true);
   });
 
+  it("snapshot falls back to the resolved author chassis with the 100% display default", () => {
+    expect(MARKER_COLOR_DIMENSION.snapshot!(ui, "overlay1", undefined)).toEqual({
+      icon: { markerColor: "#38aadd", markerColorOpacity: 100 },
+    });
+  });
+
+  it("snapshot reports an opacity-only intent segment verbatim (colour axis stays undefined)", () => {
+    writeIntentKeys(ui, "overlay1", [[INTENT.MARKER_COLOR_OPACITY, 30]]);
+    expect(MARKER_COLOR_DIMENSION.snapshot!(ui, "overlay1", undefined)).toEqual({
+      icon: { markerColor: undefined, markerColorOpacity: 30 },
+    });
+  });
+
+  it("snapshot reports a colour-only intent segment with undefined opacity (no invented 100)", () => {
+    writeIntentKeys(ui, "overlay1", [[INTENT.MARKER_COLOR, "#ff0000"]]);
+    expect(MARKER_COLOR_DIMENSION.snapshot!(ui, "overlay1", undefined)).toEqual({
+      icon: { markerColor: "#ff0000", markerColorOpacity: undefined },
+    });
+  });
+
   it("row is null when the layer is registered but not findable (findLayer null)", () => {
     const spy = vi.spyOn(ui.c, "findLayer").mockReturnValue(null as never);
     expect(MARKER_COLOR_DIMENSION.row(ui, "overlay1")).toBeNull();

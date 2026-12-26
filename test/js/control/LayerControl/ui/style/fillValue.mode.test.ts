@@ -21,7 +21,6 @@ import {
   resolveModeByValue,
   revalidateDeclaredFill,
 } from "#control/LayerControl/ui/style/fillValue.js";
-import { resolveStrokeMode } from "#control/LayerControl/ui/style/strokeValue.js";
 
 vi.mock("#control/LayerControl/ui/intent.js", () => ({
   INTENT: {
@@ -145,7 +144,7 @@ describe("mode resolution contract — fill side (Section A: must stay green)", 
       const value = hasValue ? makeRamp() : undefined;
       if (mode !== undefined) setIntentValues({ fillStyleMode: mode });
       expect(modeFor(makeUI({}), "overlay1", value)).toBe(expected);
-      expect(resolveStrokeMode(mode, value)).toBe(expected);
+      expect(resolveModeByValue(mode, value)).toBe(expected);
     }
   });
 
@@ -157,7 +156,7 @@ describe("mode resolution contract — fill side (Section A: must stay green)", 
   it("no stored mode + no value config resolves to solid on both faces", () => {
     setIntentValues({});
     expect(modeFor(makeUI({}), "overlay1", undefined)).toBe("solid");
-    expect(resolveStrokeMode(undefined, undefined)).toBe("solid");
+    expect(resolveModeByValue(undefined, undefined)).toBe("solid");
   });
 });
 

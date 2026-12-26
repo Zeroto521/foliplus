@@ -97,9 +97,9 @@ beforeAll(async () => {
   container.appendChild(sibling);
   // The IIFE free variables the entry reads at import time.
   window.CONFIG = makeConfig("FullscreenControl");
-  (window as any).L.Control = ControlBase as any;
+  window.L.Control = ControlBase;
   mockMap = new MockMap();
-  (window as any).map = mockMap;
+  window.map = mockMap;
   vi.resetModules();
   await import("#control/FullscreenControl/index.js");
   ctrl = mockMap._control!;
