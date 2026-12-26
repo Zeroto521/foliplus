@@ -142,6 +142,12 @@ describe("ICON_COLOR_DIMENSION.gate", () => {
     expect(ICON_COLOR_DIMENSION.gate(ui, "nope")).toBe(false);
   });
 
+  it("snapshot falls back to the author glyph colour with the 100% display default", () => {
+    expect(ICON_COLOR_DIMENSION.snapshot!(ui, "overlay1", undefined)).toEqual({
+      icon: { color: "blue", colorOpacity: 100 },
+    });
+  });
+
   it("declaredOrAuthorIconColor walks past a layer that left the map", () => {
     vi.spyOn(ui.c, "findLayer").mockReturnValue(null as never);
     const row = ICON_COLOR_DIMENSION.row!(ui, "overlay1");

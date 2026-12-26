@@ -171,6 +171,12 @@ describe("buildMarkerColorRow", () => {
     ).toBe(true);
   });
 
+  it("snapshot falls back to the resolved author chassis with the 100% display default", () => {
+    expect(MARKER_COLOR_DIMENSION.snapshot!(ui, "overlay1", undefined)).toEqual({
+      icon: { markerColor: "#38aadd", markerColorOpacity: 100 },
+    });
+  });
+
   it("row is null when the layer is registered but not findable (findLayer null)", () => {
     const spy = vi.spyOn(ui.c, "findLayer").mockReturnValue(null as never);
     expect(MARKER_COLOR_DIMENSION.row(ui, "overlay1")).toBeNull();
