@@ -223,8 +223,6 @@ const NON_MODULE_TEST_SUBJECTS: Record<string, string> = {
   "vitest.config": "vitest.config.mjs",
   "filter-store-single-source":
     "the generic-filter single-source + storage-boundary guard over foliplus/js production (controller must not reintroduce a layerFilters mirror; filter persistence only through the shared store), a tree guard not a script module",
-  "import-boundary":
-    "the JS layer import-boundary rules (foliplus/js), a tree guard not a script module",
 };
 
 // `test/js/script/<stem>.test.ts` has a subject when a module exists at the
