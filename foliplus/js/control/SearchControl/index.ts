@@ -33,7 +33,7 @@ import {
   createFoldControl,
 } from "#ui/index.js";
 
-class SearchControl extends defineControl<unknown, ConfigSearch>({
+class SearchControl extends defineControl<never, ConfigSearch>({
   config: CONFIG as ConfigSearch,
   ...coreOwnerNamespace(IDENTITY.namespace),
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },

@@ -19,7 +19,7 @@ import { PANEL_CLASS } from "#ui/index.js";
 
 const config = CONFIG as ConfigFullscreen;
 
-const FullscreenControl = defineControl<unknown, ConfigFullscreen>({
+const FullscreenControl = defineControl<never, ConfigFullscreen>({
   config,
   ...coreOwnerNamespace(IDENTITY.namespace),
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },

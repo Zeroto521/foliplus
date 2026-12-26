@@ -78,8 +78,11 @@ type DefineControlSpec<M = unknown, C extends ConfigCommon = ComponentConfig> = 
   buildDOM?: (this: ControlInstance<M, C>) => HTMLElement;
   /** Component teardown; runs before the factory nulls `this.manager`. */
   destroy?: (this: ControlInstance<M, C>) => void;
-  /** Extra prototype methods. Object.assigned onto the prototype. */
-  methods?: { [key: string]: (this: ControlInstance<M, C>, ...args: any[]) => any };
+  /** Extra prototype methods. Object.assigned onto the prototype. No entry
+   *  currently supplies `methods`; the signature stays receiver-typed and
+   *  argument-free so the first consumer narrows it with its real shape
+   *  instead of inheriting an `any` surface. */
+  methods?: { [key: string]: (this: ControlInstance<M, C>) => unknown };
 };
 
 /** The constructable class returned by {@link defineControl}. */
@@ -92,13 +95,18 @@ type ControlClass<C extends ConfigCommon = ComponentConfig> = new (
   log: Logger;
 };
 
-/** The mounted instance type the spec hooks run against: the factory class
- *  plus the lazy manager pair (`manager` / `mgr`) when — and only when —
- *  the spec supplies `createManager`. */
-type ControlInstance<
-  M = unknown,
-  C extends ConfigCommon = ComponentConfig,
-> = InstanceType<ControlClass<C>> & { manager: M | null; mgr: M };
+/** The mounted instance type the spec hooks run against. The factory class
+ *  carries `config`/`T`/`_`/`log`; the lazy manager pair (`manager`/`mgr`)
+ *  exists only when the spec supplies `createManager`. Pass the real
+ *  manager type as `M` in that case; manager-less entries pass `never`
+ *  (the default), and the conditional keeps the pair out of their type
+ *  entirely — `this.mgr` there is a type error instead of a runtime
+ *  `undefined` dereference. */
+type ControlInstance<M = never, C extends ConfigCommon = ComponentConfig> = [
+  M,
+] extends [never]
+  ? InstanceType<ControlClass<C>>
+  : InstanceType<ControlClass<C>> & { manager: M | null; mgr: M };
 
 /** Build the shared control shell and return it as a constructable class. */
 const defineControl = <M = unknown, C extends ConfigCommon = ComponentConfig>(
@@ -171,7 +179,7 @@ const defineControl = <M = unknown, C extends ConfigCommon = ComponentConfig>(
   if (methods) Object.assign(Control.prototype, methods);
   if (buildDOM) {
     Object.assign(Control.prototype, {
-      buildDOM(this: Control & { manager: M | null; mgr: M }) {
+      buildDOM(this: ControlInstance<M, C>) {
         return buildDOM.call(this);
       },
     });
@@ -184,9 +192,11 @@ const defineControl = <M = unknown, C extends ConfigCommon = ComponentConfig>(
   if (destroy || createManager) {
     const hasManager = !!createManager;
     Object.assign(Control.prototype, {
-      destroy(this: Control & { manager: M | null; mgr: M }) {
+      destroy(this: ControlInstance<M, C>) {
         destroy?.call(this);
-        if (hasManager) this.manager = null;
+        if (hasManager)
+          (this as InstanceType<ControlClass<C>> & { manager: M | null }).manager =
+            null;
       },
     });
   }

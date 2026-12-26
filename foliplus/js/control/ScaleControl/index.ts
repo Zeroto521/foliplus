@@ -8,13 +8,13 @@ import { SCALE_CLASS } from "#ui/index.js";
 
 const config = CONFIG as ConfigScale;
 
-const ScaleControl = defineControl<unknown, ConfigScale>({
+const ScaleControl = defineControl<never, ConfigScale>({
   config,
   ...coreOwnerNamespace(IDENTITY.namespace),
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   buildDOM(
-    this: ControlInstance<unknown, ConfigScale> & {
-      scaleCtrl?: ReturnType<typeof L.control.scale> & { _update?: () => void };
+    this: ControlInstance<never, ConfigScale> & {
+      scaleCtrl?: ReturnType<typeof L.control.scale>;
     },
   ) {
     const scaleCtrl = L.control.scale({ metric: true, imperial: false });
@@ -42,8 +42,8 @@ const ScaleControl = defineControl<unknown, ConfigScale>({
     return ctrl;
   },
   destroy(
-    this: ControlInstance<unknown, ConfigScale> & {
-      scaleCtrl?: ReturnType<typeof L.control.scale> & { _update?: () => void };
+    this: ControlInstance<never, ConfigScale> & {
+      scaleCtrl?: ReturnType<typeof L.control.scale>;
     },
   ) {
     // scaleCtrl's onAdd bound a 'move' listener on the map directly; it is

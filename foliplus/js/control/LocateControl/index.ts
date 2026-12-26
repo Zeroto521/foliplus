@@ -34,13 +34,13 @@ interface LocateInstanceFields {
   delIcon?: L.Marker | null;
 }
 
-const LocateControl = defineControl<unknown, ConfigLocate>({
+const LocateControl = defineControl<never, ConfigLocate>({
   config,
   ...coreOwnerNamespace(IDENTITY.namespace),
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: CROSSHAIR,
   setup: () => ensureHint(map),
-  buildDOM(this: ControlInstance<unknown, ConfigLocate> & LocateInstanceFields) {
+  buildDOM(this: ControlInstance<never, ConfigLocate> & LocateInstanceFields) {
     const outer = dom.el("div", { class: "leaflet-bar leaflet-control" });
     const container = dom.el("div", { class: PANEL_CLASS.FOLD, parent: outer });
     this.btn = createIconButton({
@@ -58,7 +58,7 @@ const LocateControl = defineControl<unknown, ConfigLocate>({
     L.DomEvent.disableScrollPropagation(outer);
     return outer;
   },
-  destroy(this: ControlInstance<unknown, ConfigLocate> & LocateInstanceFields) {
+  destroy(this: ControlInstance<never, ConfigLocate> & LocateInstanceFields) {
     // The "locating…" hint is PERSIST (duration 0) on the per-map hint
     // manager, which outlives this control: without this clear it stays
     // until the next locate or page unload. Only this control's own name
