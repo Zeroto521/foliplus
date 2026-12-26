@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import * as RealLeaflet from "leaflet";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   EVENTS,
   EVENT_POLICY,
@@ -8,6 +9,40 @@ import {
   SettledOperation,
   ensureEvents,
 } from "#core/event/index.js";
+
+/** Genuine maps for the ensureEvents cases: the entry points take a full
+ *  L.Map, so run them on a real instance. Containers detach per case (a
+ *  genuine map's remove() reaches for handler DOM jsdom never built). */
+const liveContainers: HTMLElement[] = [];
+const makeMap = (): RealLeaflet.Map => {
+  const el = document.createElement("div");
+  Object.defineProperties(el, {
+    clientWidth: { value: 800, configurable: true },
+    clientHeight: { value: 600, configurable: true },
+  });
+  el.getBoundingClientRect = () =>
+    ({
+      width: 800,
+      height: 600,
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 800,
+      bottom: 600,
+      toJSON: () => ({}),
+    }) as DOMRect;
+  document.body.appendChild(el);
+  liveContainers.push(el);
+  return RealLeaflet.map(el, {
+    zoomAnimation: false,
+    fadeAnimation: false,
+    markerZoomAnimation: false,
+  }).setView([0, 0], 2);
+};
+afterEach(() => {
+  for (const el of liveContainers.splice(0)) el.remove();
+});
 
 /** Total in-flight supersede tokens across every event entry (token-leak
  *  checks). Tokens now live per event, so the leak surface is the union of
@@ -941,7 +976,7 @@ describe("delivery revision", () => {
 });
 describe("ensureEvents", () => {
   it("attaches a read-only facade to map.foliplus.events and is idempotent", () => {
-    const map = {} as unknown as L.Map;
+    const map = makeMap();
     const e1 = ensureEvents(map);
     const f1 = map.foliplus.events;
     expect(f1).not.toBe(e1);
@@ -951,13 +986,13 @@ describe("ensureEvents", () => {
   });
 
   it("is per-map — separate maps get separate buses", () => {
-    const mapA = {} as unknown as L.Map;
-    const mapB = {} as unknown as L.Map;
+    const mapA = makeMap();
+    const mapB = makeMap();
     expect(ensureEvents(mapA)).not.toBe(ensureEvents(mapB));
   });
 
   it("keeps the original bus across repeat calls", () => {
-    const map = { on: vi.fn() } as unknown as L.Map;
+    const map = makeMap();
     const a = ensureEvents(map);
     const facade = map.foliplus.events;
     ensureEvents(map);
@@ -966,30 +1001,29 @@ describe("ensureEvents", () => {
   });
 
   it("preserves sibling namespace members already installed by other factories", () => {
-    const map = {
-      foliplus: { hint: { set: "hint", clear: vi.fn(), registerIcon: vi.fn() } },
-      on: vi.fn(),
-    } as unknown as L.Map;
+    const map = makeMap();
     ensureEvents(map);
-    expect(map.foliplus.hint.set).toBe("hint");
-    expect(map.foliplus.events).toBeDefined();
+    // A sibling factory's member, installed after the seed: a later
+    // ensureEvents must leave it untouched.
+    map.foliplus!.hint = { set: "hint", clear: vi.fn(), registerIcon: vi.fn() };
+    ensureEvents(map);
+    expect(map.foliplus!.hint.set).toBe("hint");
+    expect(map.foliplus!.events).toBeDefined();
   });
 
   it("clears the bus when the map unloads", () => {
-    const map = { on: vi.fn() } as unknown as L.Map;
+    const map = makeMap();
     const bus = ensureEvents(map);
     const handler = vi.fn();
     bus.on("evt", handler);
-    const unload = map.on.mock.calls.find((c: unknown[]) => c[0] === "unload");
-    expect(unload).toBeDefined();
-    (unload![1] as () => void)();
+    map.fire("unload");
 
     bus.emit("evt");
     expect(handler).not.toHaveBeenCalled();
   });
 
   it("mounts a read-only subscription facade separately from the internal bus", () => {
-    const map = { on: vi.fn() } as unknown as L.Map;
+    const map = makeMap();
     // The mounted namespace is the public subscription face: subscribe/remove
     // and diagnostics only. Producers reach the internal bus via ensureEvents.
     const bus = ensureEvents(map);
@@ -1024,7 +1058,7 @@ describe("ensureEvents", () => {
   });
 
   it("keeps the internal listener phase off the public facade", () => {
-    const map = { on: vi.fn() } as unknown as L.Map;
+    const map = makeMap();
     const bus = ensureEvents(map);
     // `L.Map` is loose in tests, so pin the facade type explicitly: the
     // suppression below is only meaningful against the real interface.
