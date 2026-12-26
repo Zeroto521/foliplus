@@ -200,13 +200,13 @@ export const SHAPE_EXCEPTIONS: readonly ShapeException[] = [
   },
   {
     shape: "productionSources",
-    file: "test/js/script/import-boundary.test.ts",
+    file: "test/js/guard/import-boundary.test.ts",
     reason:
       "known-unmigrated copy in the script/check domain: that owner moves it to sourcesUnder, this tree cannot edit its file",
   },
   {
     shape: "sourceFile",
-    file: "test/js/script/import-boundary.test.ts",
+    file: "test/js/guard/import-boundary.test.ts",
     reason:
       "known-unmigrated parser in the script/check domain: that owner moves it to kit/ast sourceFile, this tree cannot edit its file",
   },
@@ -319,7 +319,7 @@ export type ParserException = {
 
 export const PARSER_EXCEPTIONS: readonly ParserException[] = [
   {
-    file: "test/js/script/import-boundary.test.ts",
+    file: "test/js/guard/import-boundary.test.ts",
     reason:
       "script/check domain owns this file; it migrates its local valueImportsOf parser to kit/ast sourceFile",
   },
@@ -476,7 +476,7 @@ export const STRIPPER_EXCEPTIONS: readonly StripperException[] = [
       "operates on joined CSS declaration bodies, not a source buffer; no line is reported from the stripped text",
   },
   {
-    file: "test/js/script/import-boundary.test.ts",
+    file: "test/js/guard/import-boundary.test.ts",
     reason:
       "known-unmigrated copy in the script/check domain: that owner moves it to the shared stripComments; this tree cannot edit its file",
   },

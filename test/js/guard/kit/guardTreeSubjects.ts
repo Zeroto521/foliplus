@@ -311,6 +311,10 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "tracked listener registrations in foliplus/js stay accounted: no untracked listener land outside the reviewed surfaces",
   "toolchain-guard":
     "the toolchain layout contract: script module surface, the #script alias, eslint scoping and script naming stay as registered",
+  "import-boundary":
+    "the JS layer import-boundary rules (foliplus/js): a layer imports only itself and layers below it, the test/js barrel stays shallow, and core/layer runtime never reaches resolve",
+  "filter-store-single-source":
+    "the generic filter has one source on the layer record and one shared store seam; the controller keeps no layerFilters mirror and filter persistence never bypasses the shared store",
 };
 
 export { GUARD_TREE_SUBJECTS };

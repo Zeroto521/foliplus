@@ -1,3 +1,5 @@
+// test/js/guard/import-boundary.test — the JS layer import-boundary rules:
+// a layer may import itself and the layers below it, never the ones above.
 import {
   JS_ROOT,
   RELATIVE_RE,
@@ -8,7 +10,7 @@ import {
   resolveRelative,
   sourceOf,
   walkOnce,
-} from "./import-boundary.scan.js";
+} from "./kit/import-boundary-scan.js";
 import { existsSync } from "fs";
 import { dirname, join, relative, resolve } from "path";
 import ts from "typescript";
