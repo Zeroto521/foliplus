@@ -360,9 +360,8 @@ const ICON_COLOR_DIMENSION = defineDimension<{
       declared: {},
       authorColor: undefined,
     });
-    // The seam segment is defined here: the guard above already proved
-    // one intent axis is set, so the fallback branch is unreachable.
-    /* v8 ignore next -- the guard above proves one intent axis is set, so the seam segment is always defined */
+    // unreachable: the guard above proves one intent axis is set, so the seam segment is always defined
+    /* v8 ignore next */
     if (!resolved) return undefined;
     return { value: resolved.color, opacity: resolved.opacity };
   },
