@@ -8,6 +8,7 @@
 // its header.
 import { SLIDER_CLASS } from "../className/slider.js";
 import { placeSurface } from "../placement/adapter.js";
+import { SIDE } from "../type.js";
 import { dom } from "#platform/dom.js";
 import { fullscreenSurface, onFullscreenSurfaceChange } from "#platform/fullscreen.js";
 
@@ -176,7 +177,7 @@ const placeBubble = (anchor: DOMRect, bubble: HTMLElement): void => {
     gap: BUBBLE_GAP,
     edgeGap: BUBBLE_GAP,
     align: "center",
-    prefer: "above",
+    prefer: SIDE.ABOVE,
     // A cap floor, not a row count: the readout may be pushed by the viewport
     // edge but must never be height-capped below one full bubble.
     capFloor: size.height,

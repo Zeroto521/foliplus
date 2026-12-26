@@ -60,7 +60,8 @@ MARKER_KEY = "marker"
 # fill and border share one shell shape (reader.ModeShell): a mode switch, a
 # flat value form and per-mode paint extras. These are the author-facing words
 # of that shape. The JS readers list the same words in
-# control/LayerControl/declared/{parse,fill}.ts; twinLiteralSync pins the twins.
+# control/LayerControl/declared/{parse,fill}.ts; test/js/guard/twin-literal-sync.test.ts
+# pins the twins.
 
 #: The mode-shell keys, in the JS border reader's KNOWN_KEYS order: the mode
 #: switch, the flat value form, the value-mode schema keys, the solid color

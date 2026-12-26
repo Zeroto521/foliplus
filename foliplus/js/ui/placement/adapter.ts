@@ -14,6 +14,7 @@
  * keep their own policy through options (width preference, height floor, top
  * inset) instead of writing coordinates themselves.
  */
+import { SIDE } from "../type.js";
 import type { Placement, PlacementBox, PlacementOpts, SurfaceSize } from "../type.js";
 import { computePlacement } from "./index.js";
 
@@ -73,7 +74,7 @@ const applyPlacement = (
     opts.origin === "center" ? placement.left + placement.maxWidth / 2 : placement.left;
   surface.style.left = `${String(left)}px`;
   if (opts.writeTop !== false) {
-    if (opts.bottomWhenAbove && placement.side === "above") {
+    if (opts.bottomWhenAbove && placement.side === SIDE.ABOVE) {
       const bounds = opts.bounds ?? viewportBounds();
       const size = opts.size ?? {
         width: surface.offsetWidth,

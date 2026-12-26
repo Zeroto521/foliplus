@@ -18,7 +18,8 @@
 // favour of this split (#2395); these four names are the documented
 // replacements.
 //
-// Stateless over window.localStorage, so it is safe to inline per-component.
+// Stateless over window.localStorage; components reach these helpers through
+// the shared runtime's `window.foliplus.platform.storage`, never an inlined copy.
 //
 // Parse boundary: `loadRecord` is the ONLY reader here, and its JSON.parse
 // sits inside the try/catch - malformed stored JSON logs and returns null,

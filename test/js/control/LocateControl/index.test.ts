@@ -81,9 +81,9 @@ beforeAll(async () => {
     configurable: true,
   });
   window.CONFIG = makeConfig("LocateControl");
-  (window as any).L.Control = ControlBase as any;
+  window.L.Control = ControlBase;
   mockMap = new MockMap();
-  (window as any).map = mockMap;
+  window.map = mockMap as unknown as L.Map;
   mockMap.foliplus = {
     hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
   };

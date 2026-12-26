@@ -122,7 +122,7 @@ const sources = (): Record<string, string> => {
 };
 
 const BANNED_VIEW = /\b(?:hiddenFilterSets|asSets)\s*\(/g;
-/** The one module allowed to assemble the six-factor visibility verdict. */
+/** The one module allowed to assemble the five-factor visibility verdict. */
 const VISIBILITY_OWNER = "control/LayerControl/domain/visibility.ts";
 const VERDICT_ASSEMBLY = /\bresolveVisibility\s*\(/g;
 

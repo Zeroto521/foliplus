@@ -23,6 +23,12 @@ vi.mock("#core/interaction/index.js", () => ({
   })),
 }));
 
+/** The defs one registration passes, derived from the manager's own `register`
+ *  signature. The interface behind it stays internal to the manager: exporting
+ *  it for a test would be a dead export (no production consumer), and a deep
+ *  import would break the test barrel rule. */
+type RegisteredDefs = Parameters<ReturnType<typeof ensureInteraction>["register"]>[1];
+
 function getRegisterSpy(): any {
   return vi.mocked(ensureInteraction).mock.results[0]?.value?.register;
 }
@@ -128,7 +134,7 @@ describe("LayerControl registerInteractions", () => {
     const ui = makeUI();
     registerInteractions(ui);
 
-    const defs = getRegisterSpy().mock.calls[0][1] as any[];
+    const defs = getRegisterSpy().mock.calls[0][1] as RegisteredDefs;
     const keyDefs = defs.filter(d => d.container);
     expect(keyDefs).toHaveLength(7);
     for (const d of keyDefs) {
@@ -140,7 +146,7 @@ describe("LayerControl registerInteractions", () => {
     const ui = makeUI();
     registerInteractions(ui);
 
-    const defs = getRegisterSpy().mock.calls[0][1] as any[];
+    const defs = getRegisterSpy().mock.calls[0][1] as RegisteredDefs;
     const keyDefs = defs.filter(d => d.container);
     for (const d of keyDefs) {
       const event = { key: d.key } as unknown as KeyboardEvent;
@@ -162,7 +168,7 @@ describe("LayerControl registerInteractions", () => {
     const ui = makeUI();
     registerInteractions(ui);
 
-    const defs = getRegisterSpy().mock.calls[0][1] as any[];
+    const defs = getRegisterSpy().mock.calls[0][1] as RegisteredDefs;
     const mouseDefs = defs.filter(d => d.event === "mousedown");
     expect(mouseDefs).toHaveLength(1);
     // The press must keep its native behavior (focus move, map drag), so the
@@ -172,7 +178,7 @@ describe("LayerControl registerInteractions", () => {
     expect(mouseDefs[0].container).toBeUndefined();
     expect(mouseDefs[0].key).toBeUndefined();
 
-    mouseDefs[0].handler({ type: "mousedown" });
+    mouseDefs[0].handler(new MouseEvent("mousedown"));
     expect(ui.handleOutsideMousedown).toHaveBeenCalledTimes(1);
   });
 });

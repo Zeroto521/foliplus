@@ -16,7 +16,8 @@ from .warning import warn_filter
 FilterKind = Literal["range", "enum"]
 
 #: The runtime filter operator for a min/max range atom. The JS reader's
-#: FILTER_OP.BETWEEN is the same word; twinLiteralSync pins the two.
+#: FILTER_OP.BETWEEN is the same word; test/js/guard/twin-literal-sync.test.ts
+#: pins the two.
 FILTER_OP_BETWEEN = "between"
 
 
