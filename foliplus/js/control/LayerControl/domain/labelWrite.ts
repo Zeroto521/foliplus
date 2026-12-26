@@ -2,8 +2,7 @@
 //
 // Pure relocation of the controller's setLabel body. The part owns no state: every controller fact (panel, registry, label manager, warning sink) is an explicit dependency, so the public write path has exactly one owner. It exposes a tri-state plan (used by the unified setStyle so every domain is checked before any is written) and the single-domain commit. The announcement is the core style funnel's (core/layer/runtime/styleCommit): the origin is the caller's, never a default.
 import type { LabelManager } from "../label/index.js";
-import { STYLE_WRITE_STATUS } from "../type.js";
-import type { StyleWritePlan } from "../type.js";
+import { STYLE_WRITE_STATUS, type StyleWritePlan } from "../type.js";
 import type { LayerUI } from "../ui/index.js";
 import { getDimension } from "../ui/style/registry.js";
 import type { EventOrigin } from "#core/event/index.js";
@@ -54,8 +53,9 @@ const createLabelWritePart = (deps: LabelWriteDeps) => {
     if (typeof apply === "function") {
       const normalized = labelPatch({}, patch);
       if (!supplied) return { status: STYLE_WRITE_STATUS.NOOP, commit: () => false };
-      if (!normalized.changed)
+      if (!normalized.changed) {
         return { status: STYLE_WRITE_STATUS.INVALID, commit: () => false };
+      }
       // The component's own provider keys are its declared capability: a
       // field it never publishes has no owner to paint it, so the domain is
       // invalid instead of being silently ignored by styleApply. A component
@@ -91,8 +91,9 @@ const createLabelWritePart = (deps: LabelWriteDeps) => {
     const next = labelPatch(current, patch);
     // A wholly wrong-typed patch is not a choice: refuse the whole write
     // instead of stamping an intent record that only repeats the value.
-    if (!next.changed)
+    if (!next.changed) {
       return { status: STYLE_WRITE_STATUS.INVALID, commit: () => false };
+    }
     if (isNoop(next.value, current)) {
       return { status: STYLE_WRITE_STATUS.NOOP, commit: () => false };
     }

@@ -7,8 +7,7 @@
 // every controller fact is an explicit dependency, so the controller keeps
 // only the forwarding. It exposes a tri-state plan (the unified setStyle
 // checks every domain before writing any) and the single-domain commit.
-import { STYLE_WRITE_STATUS } from "../type.js";
-import type { StyleWritePlan } from "../type.js";
+import { STYLE_WRITE_STATUS, type StyleWritePlan } from "../type.js";
 import type { LayerUI } from "../ui/index.js";
 import { getDimension } from "../ui/style/registry.js";
 import { writeDimension } from "../ui/style/styleDimensionWriter.js";
@@ -64,8 +63,9 @@ const createBorderWritePart = (deps: BorderWriteDeps) => {
     const supplied = suppliedKeys(patch).length > 0;
     const normalized = borderPatch({}, patch);
     if (!supplied) return { status: STYLE_WRITE_STATUS.NOOP, commit: () => false };
-    if (!normalized.changed)
+    if (!normalized.changed) {
       return { status: STYLE_WRITE_STATUS.INVALID, commit: () => false };
+    }
     const apply = layerInfo.styleApply;
     if (typeof apply === "function") {
       // The component's provider keys are its declared capability: a border

@@ -22,8 +22,7 @@
 // The shape slots are fixed and documented here so they never become a second
 // divergence source: each has a contract-test case on both sides.
 import { placeSurface } from "../placement/adapter.js";
-import { SIDE } from "../type.js";
-import type { DropdownSurface } from "../type.js";
+import { type DropdownSurface, SIDE } from "../type.js";
 import {
   applyOptionRowA11y,
   applyTriggerA11y,

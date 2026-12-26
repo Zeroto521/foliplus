@@ -5,8 +5,7 @@
 import * as CONST from "./const.js";
 import type { ExportHost } from "./host.js";
 import { ExportRenderer, isCorsBlocked } from "./renderer/index.js";
-import { EXPORT_PHASE } from "./type.js";
-import type { CropRect } from "./type.js";
+import { type CropRect, EXPORT_PHASE } from "./type.js";
 import {
   resolveExportBackground,
   resolveExportScale,
