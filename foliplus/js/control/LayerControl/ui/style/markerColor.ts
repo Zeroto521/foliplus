@@ -22,7 +22,7 @@
 // The Leaflet-facing half (capture / derive / apply / reset walks) lives in
 // core/leaflet/markerIcon/apply.ts; this file keeps only the intent slot, the FACE
 // schedule and the panel row.
-import { INTENT, type IntentKey, getIntentNumber, getIntentString } from "../intent.js";
+import { INTENT, type IntentKey } from "../intent.js";
 import type { LayerUI } from "../surface.js";
 import { declaredIconOf, declaredIconSizeOf } from "./declaredFace.js";
 import {
@@ -103,8 +103,8 @@ const declaredMarkerColorHex = (layer: unknown): string | null =>
  *  color. A missing intent is a no-op — a layer the user never touched keeps
  *  exactly what the author declared. */
 const applyMarkerColorToLayer = (ui: LayerUI, layerId: string): void => {
-  const markerColor = getIntentString(ui, layerId, INTENT.MARKER_COLOR);
-  const opacity = getIntentNumber(ui, layerId, INTENT.MARKER_COLOR_OPACITY);
+  const markerColor = ui.intentStore.getString(layerId, INTENT.MARKER_COLOR);
+  const opacity = ui.intentStore.getNumber(layerId, INTENT.MARKER_COLOR_OPACITY);
   if (markerColor === undefined && opacity === undefined) return;
   const layer = ui.c.findLayer(layerId);
   if (!layer) return;
@@ -119,7 +119,7 @@ const applyMarkerColorToLayer = (ui: LayerUI, layerId: string): void => {
     declared?.glyph ??
     authorGlyphNameOnLayer(layer)?.name ??
     null;
-  const iconColorIntent = getIntentString(ui, layerId, INTENT.ICON_COLOR);
+  const iconColorIntent = ui.intentStore.getString(layerId, INTENT.ICON_COLOR);
   const iconColor = iconColorIntent ?? declared?.color;
   applyMarkerColorToLeaves(
     layer,
@@ -188,7 +188,7 @@ const resetLayerMarkerColor = (ui: LayerUI, layerId: string): void => {
     declared?.glyph ??
     authorGlyphNameOnLayer(layer)?.name ??
     null;
-  const iconColorIntent = getIntentString(ui, layerId, INTENT.ICON_COLOR);
+  const iconColorIntent = ui.intentStore.getString(layerId, INTENT.ICON_COLOR);
   const iconColor = iconColorIntent ?? declared?.color;
   const authorChassis = authorMarkerColor(layer);
   if (authorChassis) {
@@ -245,8 +245,8 @@ const declaredReplayGate = createReplayGate();
 
 const replayDeclaredMarkerColor = (ui: LayerUI, layerId: string): void => {
   if (
-    getIntentString(ui, layerId, INTENT.MARKER_COLOR) !== undefined ||
-    getIntentNumber(ui, layerId, INTENT.MARKER_COLOR_OPACITY) !== undefined
+    ui.intentStore.getString(layerId, INTENT.MARKER_COLOR) !== undefined ||
+    ui.intentStore.getNumber(layerId, INTENT.MARKER_COLOR_OPACITY) !== undefined
   ) {
     return;
   }
@@ -280,7 +280,7 @@ const buildMarkerColorRow = (ui: LayerUI, layerId: string): HTMLElement | null =
   if (!layerCanMarkerColor(ui, layerId)) return null;
   const layer = ui.c.findLayer(layerId);
   if (!layer) return null;
-  const current = getIntentString(ui, layerId, INTENT.MARKER_COLOR);
+  const current = ui.intentStore.getString(layerId, INTENT.MARKER_COLOR);
   // A panel pick wins; else the author's own chassis; else the
   // author-declared foliplus marker_color (the read-time default Reset
   // returns to); else the awesome-markers blue.
@@ -289,7 +289,7 @@ const buildMarkerColorRow = (ui: LayerUI, layerId: string): HTMLElement | null =
     value,
     ariaLabel: ui.T("style_marker_color"),
   }) as HTMLInputElement;
-  const storedOpacity = getIntentNumber(ui, layerId, INTENT.MARKER_COLOR_OPACITY);
+  const storedOpacity = ui.intentStore.getNumber(layerId, INTENT.MARKER_COLOR_OPACITY);
   // The row's opacity is the user intent, else the author-declared chassis
   // alpha (the read-time default Reset returns to), else 100%.
   const declaredOpacity = readDeclaredMarkerColorOpacity(
@@ -342,8 +342,11 @@ const MARKER_COLOR_DIMENSION = defineDimension<{
     // default of the fallback projection only; the seam reports only
     // supplied tiers.
     const layer = ui.c.findLayer(layerId);
-    const colorIntent = getIntentString(ui, layerId, INTENT.MARKER_COLOR);
-    const opacityIntent = getIntentNumber(ui, layerId, INTENT.MARKER_COLOR_OPACITY);
+    const colorIntent = ui.intentStore.getString(layerId, INTENT.MARKER_COLOR);
+    const opacityIntent = ui.intentStore.getNumber(
+      layerId,
+      INTENT.MARKER_COLOR_OPACITY,
+    );
     const hasIntent = colorIntent !== undefined || opacityIntent !== undefined;
     const resolved = coreLayer.markerColorOf({
       intent: {
@@ -377,8 +380,8 @@ const MARKER_COLOR_DIMENSION = defineDimension<{
     };
   },
   value: (ui, layerId) => {
-    const markerColor = getIntentString(ui, layerId, INTENT.MARKER_COLOR);
-    const opacity = getIntentNumber(ui, layerId, INTENT.MARKER_COLOR_OPACITY);
+    const markerColor = ui.intentStore.getString(layerId, INTENT.MARKER_COLOR);
+    const opacity = ui.intentStore.getNumber(layerId, INTENT.MARKER_COLOR_OPACITY);
     if (markerColor === undefined && opacity === undefined) {
       return undefined;
     }
@@ -424,8 +427,8 @@ const MARKER_COLOR_DIMENSION = defineDimension<{
     kind: "frame",
     face: FACE.MARKER_COLOR,
     when: (ui, layerId) =>
-      getIntentString(ui, layerId, INTENT.MARKER_COLOR) !== undefined ||
-      getIntentNumber(ui, layerId, INTENT.MARKER_COLOR_OPACITY) !== undefined,
+      ui.intentStore.getString(layerId, INTENT.MARKER_COLOR) !== undefined ||
+      ui.intentStore.getNumber(layerId, INTENT.MARKER_COLOR_OPACITY) !== undefined,
     run: (ui, layerId) => applyMarkerColorToLayer(ui, layerId),
   },
 });

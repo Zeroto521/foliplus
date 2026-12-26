@@ -27,7 +27,7 @@
 // colors, so this is not a candidate for authorFaceOf unification. If a
 // future spec wants a shared color default, do it by explicit design, not by
 // collapsing these two.
-import { INTENT, type IntentKey, getIntentNumber, getIntentString } from "../intent.js";
+import { INTENT, type IntentKey } from "../intent.js";
 import type { LayerUI } from "../surface.js";
 import { declaredIconOf, declaredIconSizeOf } from "./declaredFace.js";
 import {
@@ -104,8 +104,8 @@ const declaredOrAuthorIconColor = (ui: LayerUI, layerId: string): string | null 
 const applyIconColorToLayer = (ui: LayerUI, layerId: string): void => {
   const layer = ui.c.findLayer(layerId);
   if (!layer) return;
-  const colorIntent = getIntentString(ui, layerId, INTENT.ICON_COLOR);
-  const opacityIntent = getIntentNumber(ui, layerId, INTENT.ICON_COLOR_OPACITY);
+  const colorIntent = ui.intentStore.getString(layerId, INTENT.ICON_COLOR);
+  const opacityIntent = ui.intentStore.getNumber(layerId, INTENT.ICON_COLOR_OPACITY);
   const hasColor = colorIntent !== undefined;
   const hasOpacity = opacityIntent !== undefined;
   // A missing intent is a no-op — a layer the user never touched keeps
@@ -243,7 +243,7 @@ const resetLayerIconColor = (ui: LayerUI, layerId: string): void => {
  *  row uses (see fill.ts / border.ts). */
 const buildIconColorRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
   if (!layerCanIconColor(ui, layerId)) return null;
-  const current = getIntentString(ui, layerId, INTENT.ICON_COLOR);
+  const current = ui.intentStore.getString(layerId, INTENT.ICON_COLOR);
   const declaredOrAuthorColor = declaredOrAuthorIconColor(ui, layerId);
   // The author's paint can be an rgb() string (a browser normalizes
   // an inline style.color to rgb form); an <input type=color> only holds
@@ -258,7 +258,7 @@ const buildIconColorRow = (ui: LayerUI, layerId: string): HTMLElement | null => 
     value,
     ariaLabel: ui.T("style_icon_color"),
   }) as HTMLInputElement;
-  const storedOpacity = getIntentNumber(ui, layerId, INTENT.ICON_COLOR_OPACITY);
+  const storedOpacity = ui.intentStore.getNumber(layerId, INTENT.ICON_COLOR_OPACITY);
   // The row's opacity is the user intent, else the author-declared glyph alpha
   // (the read-time default Reset returns to), else 100%.
   const declaredOpacity = readDeclaredIconColorOpacity(
@@ -313,8 +313,8 @@ const ICON_COLOR_DIMENSION = defineDimension<{
     // because the snapshot shape promises a number there.
     const layer = ui.c.findLayer(layerId);
     const declared = layer ? declaredIconOf(layer, layerId) : undefined;
-    const colorIntent = getIntentString(ui, layerId, INTENT.ICON_COLOR);
-    const opacityIntent = getIntentNumber(ui, layerId, INTENT.ICON_COLOR_OPACITY);
+    const colorIntent = ui.intentStore.getString(layerId, INTENT.ICON_COLOR);
+    const opacityIntent = ui.intentStore.getNumber(layerId, INTENT.ICON_COLOR_OPACITY);
     const hasIntent = colorIntent !== undefined || opacityIntent !== undefined;
     const resolved = coreLayer.iconColorOf({
       intent: {
@@ -345,8 +345,8 @@ const ICON_COLOR_DIMENSION = defineDimension<{
     };
   },
   value: (ui, layerId) => {
-    const color = getIntentString(ui, layerId, INTENT.ICON_COLOR);
-    const opacity = getIntentNumber(ui, layerId, INTENT.ICON_COLOR_OPACITY);
+    const color = ui.intentStore.getString(layerId, INTENT.ICON_COLOR);
+    const opacity = ui.intentStore.getNumber(layerId, INTENT.ICON_COLOR_OPACITY);
     if (color === undefined && opacity === undefined) return undefined;
     // The intent segment only: declared/author candidates stay absent so
     // the seam returns the intent segment verbatim (its absence above already
@@ -393,8 +393,8 @@ const ICON_COLOR_DIMENSION = defineDimension<{
     kind: "frame",
     face: FACE.ICON_COLOR,
     when: (ui, layerId) =>
-      getIntentString(ui, layerId, INTENT.ICON_COLOR) !== undefined ||
-      getIntentNumber(ui, layerId, INTENT.ICON_COLOR_OPACITY) !== undefined,
+      ui.intentStore.getString(layerId, INTENT.ICON_COLOR) !== undefined ||
+      ui.intentStore.getNumber(layerId, INTENT.ICON_COLOR_OPACITY) !== undefined,
     run: (ui, layerId) => applyIconColorToLayer(ui, layerId),
   },
 });
