@@ -1,5 +1,5 @@
 // control/LayerControl/declared/marker — the marker chassis scalars: icon size
-// and marker colour.
+// and marker color.
 //
 // Both ride the shared {@link readDeclaredKey} skeleton (read / cache /
 // warn-once); this module owns the two parses and their readers. The face
@@ -47,8 +47,8 @@ const parseIconSize = (
  *  A name outside MARKER_COLOR_PRESET_HEX and a malformed hex are rejected too
  *  — an unknown preset or bad hex would otherwise fall through to the derived
  *  blue and the author would never know their declaration was ignored. A
- *  valid hex is normalised (#rgb → #rrggbb, lowercased) and read as the
- *  chassis colour directly (the flat mask path paints any hex). */
+ *  valid hex is normalized (#rgb → #rrggbb, lowercased) and read as the
+ *  chassis color directly (the flat mask path paints any hex). */
 const parseMarkerColor = (
   raw: unknown,
   layerId: string | undefined,

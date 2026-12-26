@@ -166,7 +166,7 @@ const formatHits = (hits: Hit[]): string =>
 interface Shape {
   /** Regex source, matched against whitespace-normalized code. */
   pattern: string;
-  /** Why a second copy is a behaviour drift, not harmless duplication. */
+  /** Why a second copy is a behavior drift, not harmless duplication. */
   why: string;
   /** Handwritten occurrences of a call-site shape, each exact and reasoned.
    *  Present means the owner defines no occurrence of `pattern`: the hits are

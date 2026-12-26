@@ -98,9 +98,9 @@ describe("FILL_DIMENSION.valueSource — provenance", () => {
 describe("fill solid derivation invariants", () => {
   // A per-feature layer mirrors the quickstart explore output the user
 
-  // reported: each leaf carries its OWN author colour (__folium_color), so
+  // reported: each leaf carries its OWN author color (__folium_color), so
 
-  // the style bag holds one colour per leaf, not one shared base.
+  // the style bag holds one color per leaf, not one shared base.
 
   afterEach(() => {
     document.body.innerHTML = "";
@@ -141,7 +141,7 @@ describe("fill solid derivation invariants", () => {
 
     flushStyleDimApply(FACE.FILL, "feature1");
 
-    // The value mode classified the leaves: more than one colour is live.
+    // The value mode classified the leaves: more than one color is live.
 
     expect(new Set(fills(layer)).size).toBeGreaterThan(1);
 
@@ -151,9 +151,9 @@ describe("fill solid derivation invariants", () => {
 
     flushStyleDimApply(FACE.FILL, "feature1");
 
-    // SOLID owns exactly one colour: the authored base (first leaf's bag),
+    // SOLID owns exactly one color: the authored base (first leaf's bag),
 
-    // NOT the per-leaf author colours the bug restored.
+    // NOT the per-leaf author colors the bug restored.
 
     const painted = fills(layer);
 
@@ -193,7 +193,7 @@ describe("fill solid derivation invariants", () => {
 
     flushStyleDimApply(FACE.FILL, "feature1");
 
-    // Original mode must keep its per-leaf author colours — the fix must not
+    // Original mode must keep its per-leaf author colors — the fix must not
 
     // flatten original to the base either.
 

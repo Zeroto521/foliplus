@@ -53,7 +53,7 @@ describe("follow-fill border mode", () => {
     return leaf;
   };
 
-  /** A genuine line leaf: the border is the element's own primary colour. */
+  /** A genuine line leaf: the border is the element's own primary color. */
   const makeLineLeaf = (count: number): any => {
     installLeafletGlobals();
     const leaf = new (globalThis as any).L.Polyline() as any;
@@ -114,14 +114,14 @@ describe("follow-fill border mode", () => {
 
   it("derived paint: followFill reads the leaf's current fill colour, not a copy", () => {
     // The leaf's live fill paint is the single source. Simulate the fill
-    // having been applied (solid colour lands in leaf.options.fillColor).
+    // having been applied (solid color lands in leaf.options.fillColor).
     const leaves = [makeAreaLeaf(1, { fillColor: "#123456" })];
     registerFeatureLayer(manager, ui, "poly1", leaves);
     setIntent(ui, "poly1", "fillStyleMode", "solid");
     setIntent(ui, "poly1", "fillColor", "#123456");
     setIntent(ui, "poly1", "borderStyleMode", "followFill");
     applyBorderToLayer(ui, "poly1");
-    // The border paints the leaf's fill colour (derived) — the borderColor
+    // The border paints the leaf's fill color (derived) — the borderColor
     // intent stays absent so a later fill edit recomputes the border.
     leaves.forEach(leaf => {
       const call = leaf.setStyle.mock.calls.at(-1)?.[0];
@@ -156,20 +156,20 @@ describe("follow-fill border mode", () => {
   });
 
   it("fill write triggers a border re-apply when the border follows fill", () => {
-    // The lead's critical contract: editing the fill (colour, mode, value)
+    // The lead's critical contract: editing the fill (color, mode, value)
     // must re-derive a follow-fill border on the SAME commit path — no
     // extra listener, no cross-face event.
     const leaves = [makeAreaLeaf(1, { fillColor: "#111111" })];
     registerFeatureLayer(manager, ui, "poly1", leaves);
     setIntent(ui, "poly1", "fillStyleMode", "solid");
     setIntent(ui, "poly1", "borderStyleMode", "followFill");
-    // The user edits the fill colour through the dimension write.
+    // The user edits the fill color through the dimension write.
     FILL_DIMENSION.write!(ui, "poly1", { color: "#abcdef" });
     flushStyleDimApply(FACE.FILL, "poly1");
     flushStyleDimApply(FACE.STROKE, "poly1");
     // The border follow-fill replay fired and re-derived the leaf's stroke.
     expect(leaves[0].setStyle.mock.calls.at(-1)?.[0].color).toBe("#abcdef");
-    // The border colour intent stays absent (derived, not copied).
+    // The border color intent stays absent (derived, not copied).
     expect(getIntent(ui, "poly1", "borderColor")).toBeUndefined();
   });
 
@@ -231,9 +231,9 @@ describe("follow-fill border mode", () => {
     setIntent(ui, "pf1", "borderStyleMode", "original");
     const block2 = BORDER_DIMENSION.row(ui, "pf1") as HTMLElement;
     document.body.appendChild(block2);
-    // No colour input at all (the author has no single colour value).
+    // No color input at all (the author has no single color value).
     expect(block2.querySelector("input[type=color]")).toBeNull();
-    // The read-only original rows are present: the colours strip box + count.
+    // The read-only original rows are present: the colors strip box + count.
     expect(block2.querySelector(".foliplus-style-fill-original-colors")).not.toBeNull();
     expect(block2.querySelector(".foliplus-style-fill-original-count")).not.toBeNull();
     // The width input exists and sits in the right column (size row).
@@ -249,7 +249,7 @@ describe("follow-fill border mode", () => {
     setIntent(ui, "poly1", "borderStyleMode", "original");
     const block = BORDER_DIMENSION.row(ui, "poly1") as HTMLElement;
     document.body.appendChild(block);
-    // A single-colour author keeps the colour swatch (inert but present).
+    // A single-color author keeps the color swatch (inert but present).
     const swatch = block.querySelector(".foliplus-style-border-color-input");
     expect(swatch).not.toBeNull();
     expect((swatch as HTMLInputElement).readOnly).toBe(true);
@@ -305,7 +305,7 @@ describe("follow-fill border mode", () => {
     registerDeclared("dpoly2", { mode: "follow_fill" }, leaves);
     applyBorderToLayer(ui, "dpoly2");
     expect(leaves[0].setStyle.mock.calls.at(-1)?.[0].color).toBe("#123456");
-    // No border colour intent is written: the derivation reads the leaf live.
+    // No border color intent is written: the derivation reads the leaf live.
     expect(getIntent(ui, "dpoly2", "borderColor")).toBeUndefined();
   });
 
@@ -333,7 +333,7 @@ describe("follow-fill border mode", () => {
   it("reset reveals the declared follow_fill (not the author stroke)", () => {
     const leaves = [makeAreaLeaf(1, { fillColor: "#123456" })];
     registerDeclared("dpoly4", { mode: "follow_fill" }, leaves);
-    // User commits a solid colour first, then resets.
+    // User commits a solid color first, then resets.
     setIntent(ui, "dpoly4", "borderStyleMode", "solid");
     setIntent(ui, "dpoly4", "borderColor", "#abcdef");
     applyBorderToLayer(ui, "dpoly4");
@@ -385,8 +385,8 @@ describe("follow-fill border mode", () => {
     expect(leaves[0].setStyle.mock.calls.length).toBe(calls);
   });
 
-  // ── declared solid colour + weight ───────────────────────────────────
-  // The solid declaration's colour/weight are the border row's read-time
+  // ── declared solid color + weight ───────────────────────────────────
+  // The solid declaration's color/weight are the border row's read-time
   // defaults, and the attach sweep paints them — no user intent is written.
 
   it("a declared solid colour and weight are the border row's read-time defaults", () => {
@@ -476,9 +476,9 @@ describe("follow-fill border mode", () => {
     const before = leaves[0].setStyle.mock.calls.length;
     replayDeclaredBorder(ui, "dval1");
     expect(leaves[0].setStyle.mock.calls.length).toBeGreaterThan(before);
-    // The classified stroke carries a real colour (the ramp), not the flat
+    // The classified stroke carries a real color (the ramp), not the flat
     // author stroke the leaf was created with.
-    // The classified stroke carries a real ramp colour, not the flat author
+    // The classified stroke carries a real ramp color, not the flat author
     // stroke the leaf was created with — assert the concrete Reds values
     // (leaf0=#010101, leaf1=#020202) so a solid or no-op paint cannot pass.
     const painted0 = leaves[0].setStyle.mock.calls.at(-1)?.[0] as { color?: string };
@@ -503,7 +503,7 @@ describe("follow-fill border mode", () => {
     const before0 = leaves[0].setStyle.mock.calls.length;
     replayDeclaredBorder(ui, "dval_point");
     expect(leaves[0].setStyle.mock.calls.length).toBeGreaterThan(before0);
-    // The ramp lands on the stroke, not the flat author colour — assert the
+    // The ramp lands on the stroke, not the flat author color — assert the
     // concrete Reds scheme values
     // (marker 0=#010101, marker 1=#020202) so a solid or no-op paint cannot pass.
     const painted0 = leaves[0].setStyle.mock.calls.at(-1)?.[0] as { color?: string };
@@ -677,7 +677,7 @@ describe("follow-fill border mode", () => {
       leaves,
     );
     // Attach sweep (no id = the full-sweep half): the final stroke on every
-    // leaf must be the classified ramp colour, not the author's flat stroke.
+    // leaf must be the classified ramp color, not the author's flat stroke.
     ui.applyIntentState();
     const painted0 = leaves[0].setStyle.mock.calls.at(-1)?.[0] as { color?: string };
     const painted1 = leaves[1].setStyle.mock.calls.at(-1)?.[0] as { color?: string };
@@ -727,7 +727,7 @@ describe("follow-fill border mode", () => {
   it("per-feature solid with no intent: the engine passes the derived author base (435 base arm)", () => {
     // Line 435 `base ?? solidColorOf`: the base (left) side is the missing
     // branch. It is reached only when a per-feature layer derives a base AND
-    // the engine passes it — i.e. needsDerivation=true and no colour intent,
+    // the engine passes it — i.e. needsDerivation=true and no color intent,
     // so deriveSolidBase=true and the engine's authorFace("color") supplies a
     // concrete base. A uniform layer would have base=undefined (solidColorOf
     // side); a per-feature layer whose author paints per feature is the state
@@ -753,9 +753,9 @@ describe("follow-fill border mode", () => {
     // derives base=authorFace("color")=the first leaf's author stroke.
     applyBorderToLayer(ui, "pf_solid");
     // The walk wrote the derived base onto the leaves (the solid arm's
-    // contract — the base is the single solid colour for a per-feature layer
+    // contract — the base is the single solid color for a per-feature layer
     // with no user override). Both leaves receive the base, not their own
-    // per-leaf author colours (that is the ORIGINAL mode's job).
+    // per-leaf author colors (that is the ORIGINAL mode's job).
     expect(leaves[0].setStyle).toHaveBeenCalled();
     expect(leaves[1].setStyle).toHaveBeenCalled();
     expect(leaves[0].options.color).toBe("#0a0b0c");
@@ -766,7 +766,7 @@ describe("follow-fill border mode", () => {
     // Block 26 of line 435 `base ?? solidColorOf`: the RIGHT side is reached
     // when deriveSolidBase=true (per-feature layer) but the engine passes
     // base=undefined. The engine derives base=authorFace("color"), which is
-    // undefined when the first style leaf carries no authored colour — the
+    // undefined when the first style leaf carries no authored color — the
     // fallback then reads the shared solidColorOf (defaults applied inside).
     const leaves = [
       makeAreaLeaf(1, { color: undefined }),

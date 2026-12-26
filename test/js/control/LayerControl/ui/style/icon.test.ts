@@ -1091,7 +1091,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
   });
 
   it("fill write does not disturb a committed icon", () => {
-    // G5 cross-dimension isolation (fill → icon): writing a fill colour must
+    // G5 cross-dimension isolation (fill → icon): writing a fill color must
     // not clear or replace the icon the layer already committed.
     const author = makeAuthorIcon();
     const leaf = makeHybridLeaf(author, { fillColor: "#aabbcc" });
@@ -1105,10 +1105,10 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
     flushIcon("hy1");
     const iconAfterGlyph = leaf.options.icon;
     expect(iconAfterGlyph).not.toBe(author);
-    // Now write a fill colour and flush its face.
+    // Now write a fill color and flush its face.
     FILL_DIMENSION.write!(u13, "hy1", { color: "#123456" });
     flushStyleDimApply(FACE.FILL, "hy1");
-    // The icon is untouched, the fill landed, and the fill colour is visible.
+    // The icon is untouched, the fill landed, and the fill color is visible.
     expect(leaf.options.icon).toBe(iconAfterGlyph);
     expect(leaf.options.fillColor).toBe("#123456");
     m13?.debouncedEnforce?.cancel?.();
@@ -1118,7 +1118,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
 
   it("icon write does not disturb an existing fill", () => {
     // G5 cross-dimension isolation (icon → fill): committing a glyph after a
-    // fill write must not clear the fill colour on the leaf.
+    // fill write must not clear the fill color on the leaf.
     const author = makeAuthorIcon();
     const leaf = makeHybridLeaf(author, { fillColor: "#aabbcc" });
     const group = makeMarkerGroup(leaf);

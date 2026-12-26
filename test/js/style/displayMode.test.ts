@@ -224,7 +224,7 @@ describe("resolveDisplayMode declaredMode", () => {
       supportsInherit: true,
       carriesValue: false,
     });
-    // The declaration is a mode default; a colour intent alone is a
+    // The declaration is a mode default; a color intent alone is a
     // sub-dimension (the border mode select owns the mode), so it does not
     // sink the declaration — mirror of fill's declaredValue rank.
     expect(resolveDisplayMode(spec)).toBe(STYLE_MODE.FOLLOW_FILL);

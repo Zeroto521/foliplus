@@ -2,9 +2,9 @@
 // normalisation point for their sub-keys.
 //
 // A face is the part of an icon / marker declaration the panel exposes: the icon
-// glyph / colour / alpha and the marker chassis alpha. Their sub-key vocabulary
+// glyph / color / alpha and the marker chassis alpha. Their sub-key vocabulary
 // (glyph / color / colorOpacity, plus the accepted snake spellings) is
-// normalised by a single spelling map before the per-key validators run, so both
+// normalized by a single spelling map before the per-key validators run, so both
 // faces and both consumers agree on canonical camelCase keys and an unknown
 // sub-key warns instead of passing silently.
 //
@@ -29,7 +29,7 @@ type DeclaredIconFace = {
 type DeclaredMarkerFace = { colorOpacity?: number };
 
 /** One sub-key of a face declaration: the canonical camelCase name it
- *  normalises to, the wire spellings that resolve to it (canonical first; the
+ *  normalizes to, the wire spellings that resolve to it (canonical first; the
  *  snake_case form is accepted because the Python declaration side writes snake
  *  and a hand-built namespace may keep it), and the validator that turns the raw
  *  value into the canonical value or a rejection message. */
@@ -68,7 +68,7 @@ const ICON_FACE_KEYS: Readonly<Record<string, FaceKeySpec>> = {
       // Trim before the shape check: Python's _declared_hex strips the string
       // before its hex regex, so a padded "#ff0000" is accepted there. Both
       // sides must accept the same spelling and store the same expanded
-      // lowercase hex, or one stack paints a colour the other rejects.
+      // lowercase hex, or one stack paints a color the other rejects.
       const color = typeof raw === "string" ? trimDeclaredString(raw) : raw;
       return typeof color === "string" && isHexColor(color)
         ? { ok: true, value: normalizeHexColor(color).toLowerCase() }
@@ -91,7 +91,7 @@ const ICON_FACE_KEYS: Readonly<Record<string, FaceKeySpec>> = {
 };
 
 /** The sub-keys the `marker` face recognises. The marker chassis carries the
- *  alpha only; the glyph and the chassis colour are the icon face's and the
+ *  alpha only; the glyph and the chassis color are the icon face's and the
  *  marker_color declaration's business (they warn here as unknown sub-keys). */
 const MARKER_FACE_KEYS: Readonly<Record<string, FaceKeySpec>> = {
   colorOpacity: ICON_FACE_KEYS.colorOpacity,
@@ -103,7 +103,7 @@ const MARKER_FACE_KEYS: Readonly<Record<string, FaceKeySpec>> = {
 const warningTarget = (layerId: string | undefined): string =>
   `on layer "${layerId ?? "<unregistered>"}"`;
 
-/** Normalise one declared face's sub-keys and validate their values.
+/** Normalize one declared face's sub-keys and validate their values.
  *
  *  This is the single convergence point for a face's spelling vocabulary: the
  *  caller supplies the accepted keys and gets canonical camelCase names back,
@@ -167,7 +167,7 @@ const normalizeFaceKeys = (
   return { values, invalid };
 };
 
-/** Parse the raw `icon` face declaration into its normalised default.
+/** Parse the raw `icon` face declaration into its normalized default.
  *
  *  A non-mapping face is rejected with a shape warning — the one shape case the
  *  Python collection gate also reports, and the JS side keeps the two in step
@@ -221,14 +221,14 @@ const parseMarkerFace = (
     : { declared: values as DeclaredMarkerFace, invalid };
 };
 
-/** Read (and cache) the icon face the panel's glyph / colour / alpha
+/** Read (and cache) the icon face the panel's glyph / color / alpha
  *  dimensions default to (`foliplus={"icon": {"glyph": "star", "color":
  *  "#ff0000", "colorOpacity": 60}}`).
  *
  *  The face is a read-time default, not a paint instruction: it feeds the
- *  panel row and every re-derivation, so a glyph/colour write carries it and
+ *  panel row and every re-derivation, so a glyph/color write carries it and
  *  Reset returns to it. Both spellings of a multi-word sub-key are accepted and
- *  normalised to camelCase here; an unknown sub-key warns once and is dropped
+ *  normalized to camelCase here; an unknown sub-key warns once and is dropped
  *  (P1-2) so a typo cannot pass silently on the JS side. */
 const readDeclaredIcon = (
   layer: unknown,

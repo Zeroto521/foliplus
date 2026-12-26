@@ -491,7 +491,7 @@ describe("value-stroke row and dimension wiring (fix #2 coverage)", () => {
 
   // ── geometry gate ──
   // borderCarriesValue = geometryKindOf === LINE. Polygon/point borders are
-  // the outline, never the element's primary colour, so they must never
+  // the outline, never the element's primary color, so they must never
   // offer by_value. The stored-by-value-on-polygon negative is the
   // "no silent fallback" guard: displayBorderMode rejects the illegal value
   // and returns ORIGINAL instead.

@@ -70,8 +70,8 @@ describe("Slider width-adaptive end numbers", () => {
 
   it("centers a narrow number and clamps a wider one", () => {
     // The alignment rule keys on RENDERED width vs the thumb: a label no wider
-    // than the thumb ("0") stays dot-centred (its centre on the parked dot's
-    // centre); a label wider than the thumb ("100") clamps to the control's
+    // than the thumb ("0") stays dot-centered (its center on the parked dot's
+    // center); a label wider than the thumb ("100") clamps to the control's
     // edge.
     const { host } = make({
       min: 0,
@@ -94,7 +94,7 @@ describe("Slider width-adaptive end numbers", () => {
   });
 
   it("centers a narrow min and clamps a long max", () => {
-    // A label no wider than the thumb ("0") stays dot-centred; a long bound
+    // A label no wider than the thumb ("0") stays dot-centered; a long bound
     // clamps to its control edge (truncating inward).
     const { host } = make({
       min: 0,
@@ -115,7 +115,7 @@ describe("Slider width-adaptive end numbers", () => {
 
   it("keeps a narrow label centered whatever the row's width", () => {
     // The row's width never decides a narrow label's alignment: a label no
-    // wider than the thumb stays dot-centred on a narrow and a wide row
+    // wider than the thumb stays dot-centered on a narrow and a wide row
     // alike, while a wider label ("100") clamps the same way.
     const { host } = make({
       min: 0,
@@ -164,7 +164,7 @@ describe("Slider width-adaptive end numbers", () => {
 
   it("clamps a percent bound to its edge", () => {
     // The user's report: a percent bound (0% / 100%) reads flush with the
-    // control's two ends, not centred on the dots.
+    // control's two ends, not centered on the dots.
     const { host } = make({
       min: 0,
       max: 100,
@@ -183,7 +183,7 @@ describe("Slider width-adaptive end numbers", () => {
   });
   it("clamps a long numeric label (like 5860 / 28654) to its edge", () => {
     // The user's report: 5860 / 28654 must read as the control's two ends,
-    // not centred on the dots (which overhang the control edge).
+    // not centered on the dots (which overhang the control edge).
     const { host } = make({
       min: 0,
       max: 100,
@@ -203,7 +203,7 @@ describe("Slider width-adaptive end numbers", () => {
 
   it("clamps a wide glyph (a CJK bound) to its edge", () => {
     // A CJK / full-width glyph renders wider than the thumb, so it clamps to
-    // the control's edge (it would overhang a dot-centred narrow slot),
+    // the control's edge (it would overhang a dot-centered narrow slot),
     // and a Chinese text bound clamps the same way a long number does.
     const { host } = make({
       min: 0,
@@ -315,7 +315,7 @@ describe("Slider width-adaptive current label", () => {
       ...over,
     });
   const stubEndLabels = (host: HTMLElement, width: number): void => {
-    // The end numbers are dot-centred at the row edges; give them real inner
+    // The end numbers are dot-centered at the row edges; give them real inner
     // edges so the current label has a finite room between them (jsdom rects
     // are 0x0 otherwise, which makes the right bound negative).
     const minEl = host.querySelector(`.${SLIDER_CLASS.VALUE_MIN}`) as HTMLElement;
@@ -347,7 +347,7 @@ describe("Slider width-adaptive current label", () => {
     stubEndLabels(host, 160);
     const cur = currentEl(host);
     stubLabel(cur, 20);
-    // The min/max labels are dot-centred, so their boxes are the stubs' rects
+    // The min/max labels are dot-centered, so their boxes are the stubs' rects
     // (0x0 unless stubbed); the current label fits, so no clamp.
     measure(sliderOf(host)!);
     expect(cur.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(false);
@@ -380,7 +380,7 @@ describe("Slider width-adaptive current label", () => {
     const cur = currentEl(host);
     // The constructor sync runs before the panel has laid the row out, so
     // both the row and the dot report zero width. The label must keep the
-    // CSS row-centre default rather than pinning to a fabricated 0.
+    // CSS row-center default rather than pinning to a fabricated 0.
     expect(dotCenter(sliderOf(host)!)).toBeNull();
     positionCurrent(sliderOf(host)!);
     expect(cur.style.left).toBe("");
@@ -401,7 +401,7 @@ describe("Slider width-adaptive current label", () => {
     stubLabel(cur, 200);
     measureCurrent(sliderOf(host)!);
     // The nearer end number sits 56px away from the dot, and a dot-
-    // centred label may grow that far on either side of the dot: 2 * 56.
+    // centered label may grow that far on either side of the dot: 2 * 56.
     expect(cur.style.maxWidth).toBe("112px");
   });
 
@@ -411,7 +411,7 @@ describe("Slider width-adaptive current label", () => {
     const cur = currentEl(host);
     stubLabel(cur, 200);
     // The row is laid out but its dot is not (jsdom reports a 0x0 box), so
-    // there is no centre to measure against and the cap stays off.
+    // there is no center to measure against and the cap stays off.
     measureCurrent(sliderOf(host)!);
     expect(cur.style.maxWidth).toBe("");
   });

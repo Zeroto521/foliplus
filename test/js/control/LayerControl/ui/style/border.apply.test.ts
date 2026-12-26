@@ -102,15 +102,15 @@ describe("applyBorderToLayer", () => {
   });
 
   it("restores the author's stroke when ORIGINAL mode has no override but the bag was captured", () => {
-    // Line 364: ORIGINAL mode owns no user colour — the colour override is
+    // Line 364: ORIGINAL mode owns no user color — the color override is
     // treated as absent, and the walk restores each leaf's captured author
     // face. A leaf that was committed before (bag captured) must be restored,
     // not skipped.
     const leaf = makeHighlightLeaf("#00ff00", 3);
     manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
-    // Commit a colour first so the style bag captures the author face.
+    // Commit a color first so the style bag captures the author face.
     commitBorderNow(ui, "vec1", "color", "#abcdef");
-    // Now switch to ORIGINAL and clear the override: no user colour/weight in
+    // Now switch to ORIGINAL and clear the override: no user color/weight in
     // force, but the bag exists, so restoreStyleDim must run.
     setIntent(ui, "vec1", "borderStyleMode", "original");
     ui.intentStore.clearValue("vec1", "borderColor");
@@ -125,10 +125,10 @@ describe("applyBorderToLayer", () => {
   });
 
   it("shows the stored colour as SOLID when no mode is stored", () => {
-    // Line 643: pre-mode record shape — a stored colour without a mode means
+    // Line 643: pre-mode record shape — a stored color without a mode means
     // the user already painted the solid mode, so displayBorderMode must
     // resolve to SOLID rather than ORIGINAL (which would hide the user's
-    // colour behind the author's).
+    // color behind the author's).
     const leaf = makeLeaf("#00ff00", 3);
     manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
     setIntent(ui, "vec1", "borderColor", "#ff0000");
@@ -174,21 +174,21 @@ describe("applyBorderToLayer", () => {
     // The restore path #953 left fragile: a solid → ORIGINAL round-trip keeps
     // the user's weight (weight rides both modes), but the walk used to write
     // only { weight } back to the leaf — a real Leaflet setStyle merges, so the
-    // solid colour stayed painted under the author's stroke. The row showed the
+    // solid color stayed painted under the author's stroke. The row showed the
     // author's green while the map drew the user's red. The merged arm pulls
-    // the author's stroke keys back in the same payload, so the colour reverts
+    // the author's stroke keys back in the same payload, so the color reverts
     // with the weight kept.
     const leaf = makeHighlightLeaf("#00ff00", 3);
     manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
 
-    // Solid: commit a user colour and weight.
+    // Solid: commit a user color and weight.
     setIntent(ui, "vec1", "borderStyleMode", "solid");
     BORDER_DIMENSION.write!(ui, "vec1", { color: "#ff0000" });
     BORDER_DIMENSION.write!(ui, "vec1", { weight: 6 });
     flushStyleDimApply(FACE.STROKE, "vec1");
     expect(leaf.options).toMatchObject({ color: "#ff0000", weight: 6 });
 
-    // Back to ORIGINAL: the colour must revert to the author's, the weight
+    // Back to ORIGINAL: the color must revert to the author's, the weight
     // (still user-owned) stays.
     setIntent(ui, "vec1", "borderStyleMode", "original");
     applyBorderToLayer(ui, "vec1");
@@ -196,7 +196,7 @@ describe("applyBorderToLayer", () => {
     expect(leaf.options.color).toBe("#00ff00");
     expect(leaf.options.weight).toBe(6);
     expect(leaf.options.stroke).toBe(true);
-    // The merged write carries both author colour and user weight in one
+    // The merged write carries both author color and user weight in one
     // payload — one setStyle per leaf, no restore-then-commit doubling.
     expect(leaf.setStyle).toHaveBeenLastCalledWith({
       color: "#00ff00",
@@ -208,7 +208,7 @@ describe("applyBorderToLayer", () => {
   it("writes only the weight when SOLID has no colour yet — no author pull", () => {
     // The merged arm is ORIGINAL-only. In SOLID with just a weight, the walk
     // keeps the minimal contract (value keys + stroke bit); pulling the author
-    // colour would repaint the author's stroke over a solid colour the user
+    // color would repaint the author's stroke over a solid color the user
     // has not yet chosen.
     const leaf = makeHighlightLeaf("#00ff00", 3);
     manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
@@ -241,7 +241,7 @@ describe("buildBorderRow", () => {
   it("renders one row with a swatch and a bounded width field", () => {
     const leaf = makeLeaf("#00ff00", 3);
     manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
-    // Editable colour: the border row is read-only in ORIGINAL mode (the
+    // Editable color: the border row is read-only in ORIGINAL mode (the
     // author's own stroke); a stored "solid" mode is what makes it a picker.
     setIntent(ui, "vec1", "borderStyleMode", "solid");
 
@@ -274,7 +274,7 @@ describe("buildBorderRow", () => {
   it("shows the stored choice over the authored value", () => {
     const leaf = makeLeaf("#00ff00", 3);
     manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
-    // Editable colour: the border row is read-only in ORIGINAL mode (the
+    // Editable color: the border row is read-only in ORIGINAL mode (the
     // author's own stroke); a stored "solid" mode is what makes it a picker.
     setIntent(ui, "vec1", "borderStyleMode", "solid");
     setIntent(ui, "vec1", "borderColor", "#ff0000");
@@ -294,7 +294,7 @@ describe("buildBorderRow", () => {
 
   it("shows normalised 6-digit hex when the author declared a short form", () => {
     manager.registerLayer({ id: "vec1", name: "V", layer: makeLeaf("#f00", 2) });
-    // Editable colour: the border row is read-only in ORIGINAL mode (the
+    // Editable color: the border row is read-only in ORIGINAL mode (the
     // author's own stroke); a stored "solid" mode is what makes it a picker.
     setIntent(ui, "vec1", "borderStyleMode", "solid");
 
@@ -318,7 +318,7 @@ describe("buildBorderRow", () => {
       layer: makeGeoJsonGroup(makeLeaf("gray", 1.5), makeLeaf("#e74c3c", 6)),
     });
 
-    // Editable colour: the border row is read-only in ORIGINAL mode (the
+    // Editable color: the border row is read-only in ORIGINAL mode (the
     // author's own stroke); a stored "solid" mode is what makes it a picker.
     setIntent(ui, "geo1", "borderStyleMode", "solid");
     const row = BORDER_DIMENSION.row(ui, "geo1");
@@ -339,7 +339,7 @@ describe("buildBorderRow", () => {
       layer: makeLeaf("hsl(120, 100%, 50%)", 2),
     });
 
-    // Editable colour: the border row is read-only in ORIGINAL mode (the
+    // Editable color: the border row is read-only in ORIGINAL mode (the
     // author's own stroke); a stored "solid" mode is what makes it a picker.
     setIntent(ui, "vec1", "borderStyleMode", "solid");
     const row = BORDER_DIMENSION.row(ui, "vec1");
@@ -358,7 +358,7 @@ describe("buildBorderRow", () => {
     const leaf = makeLeaf("notacolor", 2);
     manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
 
-    // Editable colour: the border row is read-only in ORIGINAL mode (the
+    // Editable color: the border row is read-only in ORIGINAL mode (the
     // author's own stroke); a stored "solid" mode is what makes it a picker.
     setIntent(ui, "vec1", "borderStyleMode", "solid");
     const row = BORDER_DIMENSION.row(ui, "vec1");
@@ -381,7 +381,7 @@ describe("buildBorderRow", () => {
     const leaf = makeLeaf("oklch(0.5 0.1 100)", 2);
     manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
 
-    // Editable colour: the border row is read-only in ORIGINAL mode (the
+    // Editable color: the border row is read-only in ORIGINAL mode (the
     // author's own stroke); a stored "solid" mode is what makes it a picker.
     setIntent(ui, "vec1", "borderStyleMode", "solid");
     const row = BORDER_DIMENSION.row(ui, "vec1");
@@ -403,7 +403,7 @@ describe("buildBorderRow", () => {
       layer: makeGeoJsonGroup(makeLeaf("#e74c3c", 6), makeLeaf("gray", 1.5)),
     });
 
-    // Editable colour: the border row is read-only in ORIGINAL mode (the
+    // Editable color: the border row is read-only in ORIGINAL mode (the
     // author's own stroke); a stored "solid" mode is what makes it a picker.
     setIntent(ui, "geo1", "borderStyleMode", "solid");
     const row = BORDER_DIMENSION.row(ui, "geo1");
@@ -420,14 +420,14 @@ describe("buildBorderRow", () => {
 
   it("renders the border colour read-only in ORIGINAL mode", () => {
     // The author's own stroke is not the user's to change: only switching the
-    // mode to "solid" hands the colour to the picker. This is the reported
+    // mode to "solid" hands the color to the picker. This is the reported
     // symptom (a red swatch opened a picker while Border Mode = Original).
     const leaf = makeLeaf("#00ff00", 3);
     manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
 
     const row = BORDER_DIMENSION.row(ui, "vec1");
 
-    // Same colour control as the single-color mode — a real swatch input, so
+    // Same color control as the single-color mode — a real swatch input, so
     // the ORIGINAL row stays pixel-identical to SINGLE — only inert: it must
     // not open a picker or accept an edit.
     const readOnly = row.querySelector(

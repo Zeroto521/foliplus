@@ -41,7 +41,7 @@
   styleItem.click();
   const panel = row.querySelector(".foliplus-layer-style-panel");
   if (!panel) return { row: true, styleItem: true, panel: false };
-  // The fill row opens on the original-colours read-only state (no editable
+  // The fill row opens on the original-colors read-only state (no editable
   // color input). The #679 gate is about the swatch reading the author's
   // declared fillColor rather than the #3388ff fallback while the entry is
   // still pending — in SOLID the input reads styleBaseOf fillColor (the

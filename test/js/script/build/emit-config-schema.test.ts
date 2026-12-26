@@ -226,7 +226,7 @@ describe("renderShape", () => {
   });
 
   it("renders the object_unknown leaf as an open value bag", () => {
-    // LayerData[].filter carries the normalised filter AST, whose inner shape is
+    // LayerData[].filter carries the normalized filter AST, whose inner shape is
     // arbitrary: Record<string, unknown> is the honest type and is a leaf
     // because the grammar has no inline open-object tag.
     expect(renderShape("object_unknown")).toBe("Record<string, unknown>");

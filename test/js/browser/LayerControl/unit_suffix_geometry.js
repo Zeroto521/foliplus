@@ -1,5 +1,5 @@
 // Reads every unit-suffixed number field in the style panel and reports the
-// suffix geometry + focus behaviour, so the browser test can pin:
+// suffix geometry + focus behavior, so the browser test can pin:
 //   1. the suffix is drawn INSIDE the input's own rect (right padding),
 //   2. the suffix never overlaps the value text (value right edge < suffix left),
 //   3. the input value is always the bare number (no unit text in the value),
@@ -34,8 +34,8 @@ async ([layerName] = []) => {
   const panel = row.querySelector(".foliplus-layer-style-panel");
   if (!panel) return { row: true, styleItem: true, panel: false };
 
-  // #1087 defaults an authored layer to the original-colours mode, which
-  // renders no fill-opacity field. Switch to single-colour mode so the fill
+  // #1087 defaults an authored layer to the original-colors mode, which
+  // renders no fill-opacity field. Switch to single-color mode so the fill
   // % field is present and the % unit family can be measured on this page.
   const fillMode = panel.querySelector(".foliplus-style-fill-mode-select");
   if (fillMode) {
@@ -113,7 +113,7 @@ async ([layerName] = []) => {
     input.value = probeGroup.value; // restore
   }
 
-  // Focus behaviour on the first field with a suffix.
+  // Focus behavior on the first field with a suffix.
   let focus = null;
   const first = panel.querySelector(
     ".foliplus-form-number-group .foliplus-form-number-suffix",

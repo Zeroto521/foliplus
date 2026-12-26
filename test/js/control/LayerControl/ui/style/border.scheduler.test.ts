@@ -290,7 +290,7 @@ describe("border apply scheduler (drag coalesce)", () => {
   it("bind chain: change runs the prior handler and flushes", () => {
     const leaf = makeLeaf();
     manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
-    // Editable colour: the border row is read-only in ORIGINAL mode (the
+    // Editable color: the border row is read-only in ORIGINAL mode (the
     // author's own stroke); a stored "solid" mode is what makes it a picker.
     setIntent(ui, "vec1", "borderStyleMode", "solid");
     const frames: Array<() => void> = [];

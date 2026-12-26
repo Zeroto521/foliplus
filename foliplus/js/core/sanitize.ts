@@ -61,7 +61,7 @@ const ALLOWED_ATTRS = new Set(
  *  treats any real namespace URI (e.g. `http://www.w3.org/…`) as a URL, so
  *  isAllowedAttr rejects these declarations and they are removed like any other
  *  disallowed attribute. A root `<svg xmlns=…>` still survives — not by a rule
- *  here, but because the SVG parser normalises it to the element's default
+ *  here, but because the SVG parser normalizes it to the element's default
  *  namespace and the serialiser re-emits it (see sanitize.test.ts round-trip
  *  case). What makes `<script>`/`<foreignObject>` inert is the tag blacklist
  *  below, not the namespace. */

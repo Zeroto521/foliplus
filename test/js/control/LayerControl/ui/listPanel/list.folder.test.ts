@@ -352,7 +352,7 @@ describe("ui/list folder rows (render / row structure)", () => {
 
   it("keeps the role label chip on the row's own surface (issue 3)", () => {
     // The label paints a chip so the role divider's hairline does not cross
-    // the text. A hard-coded surface colour punched a white hole in the
+    // the text. A hard-coded surface color punched a white hole in the
     // checked-row wash once the group rows started carrying it; inheriting the
     // row's background keeps the gap in both states.
     const row = readFileSync(
@@ -372,7 +372,7 @@ describe("ui/list folder rows (render / row structure)", () => {
   it("draws two distinct fold-tree shapes, centred on the rail (issue 5)", () => {
     // --mid is a branch that continues below (├), --last is the elbow that ends
     // it (└). Both used to render the same full-height stem, so the tree had
-    // one shape where it needed two. The stem also sat off-centre, so it did
+    // one shape where it needed two. The stem also sat off-center, so it did
     // not line up with the folder header's fold chevron.
     const row = readFileSync(
       repoPath("foliplus/css/control/LayerControl/row.css"),
@@ -382,7 +382,7 @@ describe("ui/list folder rows (render / row structure)", () => {
       row.indexOf(".foliplus-fold-tree {"),
       row.indexOf(".foliplus-fold-tree-last::before"),
     );
-    // Centred on the rail, not offset by a fixed width.
+    // Centered on the rail, not offset by a fixed width.
     expect(stem).toContain("left: 50%");
     expect(stem).toContain("transform: translateX(-50%)");
     // The elbow stops the stem at the horizontal stub.

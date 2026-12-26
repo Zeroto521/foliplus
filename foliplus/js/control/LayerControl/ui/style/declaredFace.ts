@@ -1,6 +1,6 @@
 // control/LayerControl/ui/style/declaredFace — the one projection of the declared icon reads
 //
-// The glyph, icon-colour and chassis channels each redeclared the same two
+// The glyph, icon-color and chassis channels each redeclared the same two
 // wrappers around the declared readers. They live here, outside declared/, so
 // the readers keep a live production consumer and the declared barrel keeps
 // owning normalisation, caching and warnings.

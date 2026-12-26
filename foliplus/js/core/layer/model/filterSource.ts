@@ -123,7 +123,7 @@ interface FilterStore {
    *  own side effects for). The change notification is the caller's
    *  (filterRuntime), never the store's. */
   setFilter(layerId: string, name: string, filter: LayerFilter | undefined): boolean;
-  /** Recover a persisted filter without normalising or applying it — the draw
+  /** Recover a persisted filter without normalizing or applying it — the draw
    *  is the render path's job. Distinct from `setFilter` (a user operation:
    *  normalize + apply + ownership); `restore` writes value + owned and
    *  nothing else. */

@@ -20,9 +20,9 @@ const normalizeHexColor = (value: string): string => {
 const isHexColor = (value: unknown): value is string =>
   typeof value === "string" && /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(value);
 
-/** Normalize one paint colour for reporting: a 3- or 6-digit hex becomes
+/** Normalize one paint color for reporting: a 3- or 6-digit hex becomes
  *  lower-case #rrggbb, every other spelling passes through unchanged (a named
- *  CSS colour is what the map draws; re-inventing it would lie). An empty,
+ *  CSS color is what the map draws; re-inventing it would lie). An empty,
  *  whitespace-only or non-string value answers "" - no paint. */
 const paintColorOf = (value: unknown): string => {
   if (typeof value !== "string" || value.trim() === "") return "";

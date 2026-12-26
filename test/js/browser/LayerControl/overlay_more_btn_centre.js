@@ -1,7 +1,7 @@
-// Real-mouse press on the first overlay row's ⋮ button, returning its centre.
+// Real-mouse press on the first overlay row's ⋮ button, returning its center.
 // A synthetic element.click() fires only a click event (no mousedown), so the
 // registry's document-capture mousedown dismissal would never see it; the user's
-// real path is a real pointer press, so this uses page.mouse after a centre read.
+// real path is a real pointer press, so this uses page.mouse after a center read.
 () => {
   const row = document.querySelector(".foliplus-layer-item[data-layer-type=overlay]");
   if (!row) return null;

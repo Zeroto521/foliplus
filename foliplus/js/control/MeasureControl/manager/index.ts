@@ -322,8 +322,8 @@ class MeasureManager {
       edit: editMethods,
     };
     // The shared per-map store owns the committed filter, the ownership
-    // flag, and the persistence. The Python declaration is normalised once
-    // here (a Clear re-seeds from it without re-normalising, so an unusable
+    // flag, and the persistence. The Python declaration is normalized once
+    // here (a Clear re-seeds from it without re-normalizing, so an unusable
     // declaration warns exactly once); the store serves it as the starting
     // condition until the user takes the slot.
     // Filter intents have one persisted home for every control: the shared

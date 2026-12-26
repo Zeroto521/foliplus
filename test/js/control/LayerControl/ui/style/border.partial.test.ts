@@ -469,7 +469,7 @@ describe("border solid derivation invariants", () => {
   });
 
   /** A per-feature border layer: each leaf carries its OWN author stroke, so
-   *  the style bag holds one colour per leaf (the explore output shape the
+   *  the style bag holds one color per leaf (the explore output shape the
    *  user reported). The border is the element's own stroke here (line leaf),
    *  so value mode is offered. */
   const makePerFeatureLeaf = (color: string, count: number): any => {
@@ -516,14 +516,14 @@ describe("border solid derivation invariants", () => {
     setIntent(ui, "vec1", "borderValue", countRamp());
     applyBorderToLayer(ui, "vec1");
     flushStyleDimApply(FACE.STROKE, "vec1");
-    // The value mode classified the leaves: more than one colour is live.
+    // The value mode classified the leaves: more than one color is live.
     expect(new Set(strokes(leaves)).size).toBeGreaterThan(1);
 
     setIntent(ui, "vec1", "borderStyleMode", "solid");
     applyBorderToLayer(ui, "vec1");
     flushStyleDimApply(FACE.STROKE, "vec1");
-    // SOLID owns exactly one colour: the authored base (first leaf's stroke
-    // bag), NOT the per-leaf author colours the bug restored.
+    // SOLID owns exactly one color: the authored base (first leaf's stroke
+    // bag), NOT the per-leaf author colors the bug restored.
     const painted = strokes(leaves);
     expect(new Set(painted).size).toBe(1);
     expect(painted[0]).toBe("#0d0887");
@@ -549,7 +549,7 @@ describe("border solid derivation invariants", () => {
     setIntent(ui, "vec1", "borderStyleMode", "original");
     applyBorderToLayer(ui, "vec1");
     flushStyleDimApply(FACE.STROKE, "vec1");
-    // Original mode must keep its per-leaf author colours — the fix must not
+    // Original mode must keep its per-leaf author colors — the fix must not
     // flatten original to the base either.
     const painted = strokes(leaves);
     expect(new Set(painted).size).toBe(2);
@@ -559,7 +559,7 @@ describe("border solid derivation invariants", () => {
   it("FOLLOW_FILL stays derived under a solid border mode (not overridden by the solid base)", () => {
     // The polygon (area) leaf is the follow-fill shape: the border is the
     // outline, the fill owns the face. Set a per-feature author fill, then
-    // follow-fill — the border must trace each leaf's CURRENT fill colour,
+    // follow-fill — the border must trace each leaf's CURRENT fill color,
     // never the solid border base.
     const leaves = [makePerFeatureLeaf("#0d0887", 1), makePerFeatureLeaf("#f0f921", 9)];
     registerPerFeatureBorderLayer("vec1", leaves);
@@ -573,7 +573,7 @@ describe("border solid derivation invariants", () => {
     expect(painted[0]).toBe("#111111");
     expect(painted[1]).toBe("#222222");
     expect(painted[0]).not.toBe(painted[1]);
-    // The border colour intent stays absent: derived, not copied.
+    // The border color intent stays absent: derived, not copied.
     expect(getIntent(ui, "vec1", "borderColor")).toBeUndefined();
   });
 });
@@ -904,7 +904,7 @@ describe("border VALUE mode with no value field (defensive fallbacks)", () => {
     expect(weight).not.toBeNull();
     expect(block.querySelector(".foliplus-style-fill-field-select")).toBeNull();
 
-    // The binder's no-field arm: the shell commits colour and weight.
+    // The binder's no-field arm: the shell commits color and weight.
     color!.value = "#123456";
     color!.dispatchEvent(new Event("input", { bubbles: true }));
     flushStyleDimApply(FACE.STROKE, "nf_line");

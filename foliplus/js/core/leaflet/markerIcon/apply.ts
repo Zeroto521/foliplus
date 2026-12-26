@@ -3,7 +3,7 @@
 // hook registry, and Reset.
 //
 // Every rebuild flows through `setLeafIcon` so the architecture guard has one
-// whitelisted direct `leaf.setIcon` call; a pure colour/opacity write paints the
+// whitelisted direct `leaf.setIcon` call; a pure color/opacity write paints the
 // already-mounted inner nodes instead of rebuilding the icon element.
 import { DEFAULT_GLYPH, DEFAULT_GLYPH_PREFIX } from "../glyphSource.js";
 import { MARKER_CLASS } from "../markerClassName.js";
@@ -46,7 +46,7 @@ const mountedPaintOf = (el: HTMLElement | null): MountedPaint => ({
  *    sized the box and anchor, so only a rebuild can apply a different size;
  *  - a chassis write needs an existing span: a span-less preset paint lives on
  *    the container class, which only a rebuild re-derives.
- *  A pure glyph-colour write ignores the chassis span on purpose - it repaints
+ *  A pure glyph-color write ignores the chassis span on purpose - it repaints
  *  the glyph and must preserve the chassis an earlier write mounted. */
 const canPaintInPlace = (plan: IconPaintPlan, mounted: MountedPaint): boolean => {
   const identity = identityOf(plan);
@@ -90,7 +90,7 @@ const paintMountedChassis = (
     }
   } else {
     // The custom hex takes the sprite as a mask (same URL, same offset) and
-    // the flat colour as the paint - the baked gradient/stroke are color
+    // the flat color as the paint - the baked gradient/stroke are color
     // channels, not alpha, so they are lost (the sprite's physical limit).
     const sprite = readChassisSprite("blue", container);
     // unreachable: the blue sprite is always readable once any span is mounted
@@ -135,7 +135,7 @@ const unregisterIconReplay = (handler: IconReplayHandler): void => {
 
 /** The single `leaf.setIcon` call site. The architecture guard whitelists
  *  exactly this one direct call; every other icon write in this module either
- *  paints the already-mounted inner nodes in place (a pure colour / opacity
+ *  paints the already-mounted inner nodes in place (a pure color / opacity
  *  write) or routes through here for a rebuild. */
 const setLeafIcon = (leaf: L.Marker, derived: unknown): void => {
   leaf.setIcon(derived as Parameters<L.Marker["setIcon"]>[0]);
@@ -198,8 +198,8 @@ const applyIconToLeaves = (
   });
 };
 
-/** Apply the user's icon colour (and optional opacity) to every marker
- *  leaf. A pure colour/opacity write paints the already-mounted inner glyph
+/** Apply the user's icon color (and optional opacity) to every marker
+ *  leaf. A pure color/opacity write paints the already-mounted inner glyph
  *  node IN PLACE (no icon rebuild, no DOM churn, no `setIcon`); a glyph or
  *  prefix change still rebuilds through the single `setLeafIcon`. A missing
  *  intent is a no-op. */
@@ -223,11 +223,11 @@ const applyIconColorToLeaves = (
       declaredSize: iconSize,
     });
 
-    // A colour/opacity-only write on an already-mounted leaf whose glyph is
+    // A color/opacity-only write on an already-mounted leaf whose glyph is
     // unchanged paints the node in place — same element reference, no rebuild.
     const mounted = mountedPaintOf(mountedIconElement(leaf));
     if (canPaintInPlace(plan, mounted)) {
-      // The same compose the derive path uses: a user colour paints at the
+      // The same compose the derive path uses: a user color paints at the
       // user's opacity (default 100 = opaque).
       const parsed = parseColorAlpha(color);
       const paint = composeColorAlpha(parsed?.hex ?? color, opacity ?? 100);
@@ -246,13 +246,13 @@ const applyIconColorToLeaves = (
   });
 };
 
-/** Apply the user's chassis colour (and optional opacity) to every marker
- *  leaf. A pure colour/opacity write paints the already-mounted chassis span
+/** Apply the user's chassis color (and optional opacity) to every marker
+ *  leaf. A pure color/opacity write paints the already-mounted chassis span
  *  IN PLACE (no icon rebuild); a glyph or prefix change still rebuilds
  *  through the single `setLeafIcon`. A missing intent is a no-op.
  *
  *  `prefix` is the FontAwesome family the glyph is painted under, threaded
- *  from the caller exactly like the glyph / icon-colour writes thread it. A
+ *  from the caller exactly like the glyph / icon-color writes thread it. A
  *  chassis write re-derives the WHOLE icon, so omitting the family here would
  *  silently reset a mounted `fa-regular` glyph to the default solid one on the
  *  first chassis edit; the in-place gate and the rebuild must read the same
@@ -280,7 +280,7 @@ const applyMarkerColorToLeaves = (
       markerColorOpacity,
     });
 
-    // A colour/opacity-only write on an already-mounted leaf whose chassis
+    // A color/opacity-only write on an already-mounted leaf whose chassis
     // span already carries the pin paints the span in place — same element
     // reference, no rebuild. A mechanism change (span dropped by a preset at
     // alpha 100) is not paintable in place and falls through to a rebuild.

@@ -1,5 +1,5 @@
 sel => {
-  // Centre and vertical extent of the first match, for flip/placement checks.
+  // Center and vertical extent of the first match, for flip/placement checks.
   const r = document.querySelector(sel).getBoundingClientRect();
   return {
     x: r.left + r.width / 2,

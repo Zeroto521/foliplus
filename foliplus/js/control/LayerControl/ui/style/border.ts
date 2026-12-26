@@ -236,7 +236,7 @@ const declaredBorderRecord = (ui: LayerUI, layerId: string) => {
   return readDeclaredBorder(layerInfo?.layer ?? ui.c.findLayer(layerId), layerId);
 };
 
-/** The declared solid colour, unless the user owns the colour intent. A
+/** The declared solid color, unless the user owns the color intent. A
  *  read-time default the solid row and the paint both read. */
 const declaredBorderColor = (ui: LayerUI, layerId: string): string | undefined =>
   getIntent(ui, layerId, INTENT.BORDER_COLOR) !== undefined
@@ -268,7 +268,7 @@ const declaredBorderMode = (ui: LayerUI, layerId: string): StyleMode | undefined
     layerId,
   ).declared;
   // A follow-fill declaration is inapplicable on a line: the line's border
-  // is its own colour, there is no fill face behind it to follow. The
+  // is its own color, there is no fill face behind it to follow. The
   // declaration is not invalid — it simply steps aside on a channel that
   // cannot paint it, the same honest degradation a stored follow_fill gets
   // (supportsInherit false → the resolver reads solid).
@@ -276,7 +276,7 @@ const declaredBorderMode = (ui: LayerUI, layerId: string): StyleMode | undefined
     return declared;
   }
   // A value declaration is only in force on a line too — the border is the
-  // line's own primary colour; a polygon/point border is the outline and
+  // line's own primary color; a polygon/point border is the outline and
   // never classifies by value (the same two-state rule borderCarriesValue
   // enforces). The declaration is not invalid — it steps aside on a channel
   // that cannot paint it, the same honest degradation a stored value gets.
@@ -285,7 +285,7 @@ const declaredBorderMode = (ui: LayerUI, layerId: string): StyleMode | undefined
   }
   // A solid/original declaration is the panel row's own read-time default: it
   // is applicable on every border-capable channel (the border is either the
-  // element's primary colour or its outline, and both paint one stroke).
+  // element's primary color or its outline, and both paint one stroke).
   if (declared === STYLE_MODE.SOLID || declared === STYLE_MODE.ORIGINAL) {
     return declared;
   }
@@ -495,15 +495,15 @@ const applyValueStrokeToLayer = (ui: LayerUI, layerId: string): void => {
   );
 };
 
-/** Apply the solid / original / follow-fill branch: one stroke colour (or
+/** Apply the solid / original / follow-fill branch: one stroke color (or
  *  none, in ORIGINAL — the author's per-feature stroke is the target) plus
  *  the weight override that rides every mode. FOLLOW_FILL re-derives each
- *  leaf's colour from that leaf's current fill; SOLID owns exactly one
- *  derived base when no colour intent exists. Walks the layer tree,
+ *  leaf's color from that leaf's current fill; SOLID owns exactly one
+ *  derived base when no color intent exists. Walks the layer tree,
  *  committing or restoring each leaf's author face.
  *
  *  `followFill` is a per-leaf derived paint (never a copy into the border
- *  intent), so it is dispatched separately from the single-colour walk. */
+ *  intent), so it is dispatched separately from the single-color walk. */
 const applySolidStrokeToLayer = (
   ui: LayerUI,
   layerId: string,
@@ -514,10 +514,10 @@ const applySolidStrokeToLayer = (
   const solid = !original && !followFill;
   const deriveSolidBase = solid && needsDerivation(ui, layerId, FACE.STROKE);
   // The engine passes the derived author base for a per-feature layer; the
-  // hook consumes it first, then the colour intent, then the shared
+  // hook consumes it first, then the color intent, then the shared
   // solidColorOf (which applies the defaults fallback itself). For a
   // no-intent deriving layer the base and solidColorOf read the same
-  // author face, so this is behaviour-identical to the old
+  // author face, so this is behavior-identical to the old
   // getIntent ?? solidColorOf while making the engine-passed base the
   // authoritative source instead of an advisory dead parameter.
   const solidColor =
@@ -531,7 +531,7 @@ const applySolidStrokeToLayer = (
   const weight = resolveIntent(ui, layerId, INTENT.BORDER_WEIGHT);
   const layer = ui.c.findLayer(layerId) as StyleCarrier | null;
   if (!layer) return;
-  // Follow-fill always owns an override even though no colour intent is
+  // Follow-fill always owns an override even though no color intent is
   // stored: the per-leaf derived write IS the user's border. Without this
   // the guard below would skip an untouched leaf and leave it at the author's
   // stroke.
@@ -549,22 +549,22 @@ const applySolidStrokeToLayer = (
     if (!hasOverride && styleBagOf(node) === undefined) return;
     if (!hasOverride) {
       // No override left: restore the author's face rather than skipping the
-      // walk, or the previous mode's colour stays on the map until folium's
+      // walk, or the previous mode's color stays on the map until folium's
       // next mouseout happens to overwrite it.
       restoreStyleDim(node, FACE.STROKE);
     } else if (original && values.color === undefined) {
-      // ORIGINAL mode owns no user colour (color is `undefined`), so the only
+      // ORIGINAL mode owns no user color (color is `undefined`), so the only
       // override here is a weight. A minimal commit would write just the
-      // weight and leave the previous mode's colour painted on the leaf: the
-      // solid colour would ride under the author's stroke until some later
+      // weight and leave the previous mode's color painted on the leaf: the
+      // solid color would ride under the author's stroke until some later
       // hover happened to overwrite it. Pull the author's stroke keys back in
       // the same payload and light the face bit, mirroring fill's opacity-only
-      // arm — one setStyle per leaf, and the colour reverts to the author's.
+      // arm — one setStyle per leaf, and the color reverts to the author's.
       commitStyleDimMerged(node, values, FACE.STROKE, true);
     } else if (followFill) {
       // Follow-fill is a per-leaf derived paint: the border takes this leaf's
-      // CURRENT fill colour — the solid colour, the classified colour a value
-      // fill painted, or the author's per-feature colour — never a copy into
+      // CURRENT fill color — the solid color, the classified color a value
+      // fill painted, or the author's per-feature color — never a copy into
       // the border intent. The derivation reads the leaf's live `options` so a
       // fill edit on the same face re-derives on the next border flush.
       commitStyleDim(node, { color: derivedFillColor(node), weight }, FACE.STROKE);
@@ -584,12 +584,12 @@ const applySolidStrokeToLayer = (
       // restore already put it back, so there is no user face to replay.
       if (effectiveBorderMode(ui, layerId) === STYLE_MODE.ORIGINAL) return null;
       const w = resolveIntent(ui, layerId, INTENT.BORDER_WEIGHT);
-      // Follow-fill replays this leaf's CURRENT derived colour, so a fill
+      // Follow-fill replays this leaf's CURRENT derived color, so a fill
       // change followed by a highlight restore keeps the border in step.
       // For solid, replay the derived base only when the user owns the paint:
       // a solid mode with NO intent at all (an uncommitted per-feature layer)
       // has folium's own author restore on mouseout — replaying the base
-      // would stamp the first leaf's colour over every leaf (mirror of fill).
+      // would stamp the first leaf's color over every leaf (mirror of fill).
       const ownIntent =
         getIntent(ui, layerId, INTENT.BORDER_COLOR) !== undefined ||
         getIntent(ui, layerId, INTENT.BORDER_WEIGHT) !== undefined ||
@@ -848,9 +848,9 @@ const bindBorderRowShell = (row: HTMLElement, target: BorderRowBindTarget): void
  *  layer is actually painting on first open. The color is resolved to the
  *  swatch's own form by `displayColor` before it reaches the field. */
 
-/** The width-only border row shared by the modes that own no user colour.
- *  FOLLOW_FILL paints a derived per-leaf fill colour and a per-feature
- *  ORIGINAL author has no single colour value, so neither can offer a
+/** The width-only border row shared by the modes that own no user color.
+ *  FOLLOW_FILL paints a derived per-leaf fill color and a per-feature
+ *  ORIGINAL author has no single color value, so neither can offer a
  *  swatch: the row owns the width control only, sitting in the right column
  *  (the shared `.foliplus-style-size-row` inline right-align). The caller
  *  resolves the author's stroke for the initial width. */
@@ -880,13 +880,13 @@ const buildBorderWidthOnlyRow = (
 const buildSolidBorderDetail = (ui: LayerUI, layerId: string): HTMLElement[] => {
   const author = authoredBorder(ui, layerId);
   const mode = displayBorderMode(ui, layerId);
-  // In ORIGINAL mode the border colour is the author's own stroke — it is not
-  // the user's to change, so the colour input renders disabled (the same
+  // In ORIGINAL mode the border color is the author's own stroke — it is not
+  // the user's to change, so the color input renders disabled (the same
   // colorInput control the single-color mode uses). Weight stays editable.
-  // FOLLOW_FILL paints a derived per-leaf colour: there is no single
-  // colour the user could pick (a value fill classifies per leaf, an
+  // FOLLOW_FILL paints a derived per-leaf color: there is no single
+  // color the user could pick (a value fill classifies per leaf, an
   // original fill is the author's own), so the row owns a width control
-  // only — no colour swatch at all. The width stays in the right column
+  // only — no color swatch at all. The width stays in the right column
   // (the shared `.foliplus-style-size-row` inline right-align).
   if (mode === STYLE_MODE.FOLLOW_FILL) {
     return [buildBorderWidthOnlyRow(ui, layerId, author)];
@@ -899,11 +899,11 @@ const buildSolidBorderDetail = (ui: LayerUI, layerId: string): HTMLElement[] => 
     // INTENT.BORDER_COLOR here would show the user's color after a solid ->
     // original round-trip — the reported bug. Same source as the leaf restore
     // path (restoreStyleDim / author face).
-    // A per-feature author has no single colour value: a swatch would lie, so
+    // A per-feature author has no single color value: a swatch would lie, so
     // the shared read-only original detail (the same rows the fill original
-    // mode shows) replaces the colour input; only the width stays editable in
+    // mode shows) replaces the color input; only the width stays editable in
     // the right column (the shared .foliplus-style-size-row inline right-align).
-    // A single-colour author keeps the real swatch (inert) — pixel-identical
+    // A single-color author keeps the real swatch (inert) — pixel-identical
     // to SINGLE, only its editability differs.
     if (paintsPerFeatureFill(ui, layerId)) {
       return [
@@ -913,7 +913,7 @@ const buildSolidBorderDetail = (ui: LayerUI, layerId: string): HTMLElement[] => 
     }
     const color = displayColor(author.color);
     const weight = resolveIntent(ui, layerId, INTENT.BORDER_WEIGHT) ?? author.weight;
-    // Same colour control as the single-color mode (buildBorderRowShell ->
+    // Same color control as the single-color mode (buildBorderRowShell ->
     // colorInput), only inert: the author's stroke is not the user's to change.
     // Reusing the real input keeps the ORIGINAL row pixel-identical to SINGLE
     // (swatch + hex + weight) rather than degrading to a bare read-only box.
@@ -985,7 +985,7 @@ const displayBorderMode = (ui: LayerUI, layerId: string): StyleMode =>
   resolveDisplayMode(borderSpec(ui, layerId));
 
 /** Whether the border face can paint by value: the border is the element's
- *  own primary colour on a line and on a point (a CircleMarker's stroke is the
+ *  own primary color on a line and on a point (a CircleMarker's stroke is the
  *  marker's own outline and classifies per marker), so both carry value. A
  *  polygon's border is only the outline of a filled face — it never
  *  classifies by value and follows the fill instead (two states only:
@@ -1035,7 +1035,7 @@ const borderChrome = (ui: LayerUI): ReturnType<PaintRowChrome> => ({
 });
 
 /** The border mode options for the current layer. A line carries the
- *  border as its own primary colour (original + single + by_value); a
+ *  border as its own primary color (original + single + by_value); a
  *  polygon/point border is the outline and offers original + single +
  *  follow_fill (the fill behind it). A layer with no numeric field offers
  *  no mode row at all — the engine renders the solid controls directly. */
@@ -1049,7 +1049,7 @@ const borderModes = (ui: LayerUI, layerId: string): StyleMode[] => {
   ];
 };
 
-/** The border channel owns no sub-dimension rows: the weight/colour inputs
+/** The border channel owns no sub-dimension rows: the weight/color inputs
  *  are bound by each mode's binder (buildSolidBorderDetail / value rows). */
 const borderSubs: PaintSubDimension[] = [];
 

@@ -56,7 +56,7 @@ describe("LayerUI style panel", () => {
     surface.capabilities = { ...surface.capabilities, label: "pane" };
   };
 
-  /** One rendered row carrying a normalised label fact — the shape Python
+  /** One rendered row carrying a normalized label fact — the shape Python
    *  emits into CONFIG.data. */
   const declaredRow = (
     label: NonNullable<ComponentConfig["data"]>[number]["label"],
@@ -312,7 +312,7 @@ describe("LayerUI style panel", () => {
   });
 
   it("reset drops the entry, so the author's declaration shows through", () => {
-    // A declaration is normalised by Python into CONFIG.data (folium's
+    // A declaration is normalized by Python into CONFIG.data (folium's
     // `explore(foliplus=...)`); it is not layer state. Writing the defaults
     // back on Reset would shadow the author's field, and persisting that
     // shadow would keep it for good.

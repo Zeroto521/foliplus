@@ -479,7 +479,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
     // authored solid face stays — which reads as the author's original
 
-    // colours, not a claimed solid.
+    // colors, not a claimed solid.
 
     expect(FILL_DIMENSION.value!(ui, "overlay1")?.mode).toBe("original");
   });

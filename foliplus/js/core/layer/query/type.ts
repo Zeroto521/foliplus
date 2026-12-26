@@ -238,7 +238,7 @@ interface LayerExportFacts {
  *  naming no domain writes nothing.
  *
  *  `label` is the label config patch (the same fields the panel's Label rows
- *  write). `border` is the stroke colour / width patch.
+ *  write). `border` is the stroke color / width patch.
  *
  *  Extension rule: a future label field (for example a label position) only
  *  extends {@link LabelConfig} - no new API method. A new style domain adds a
@@ -346,7 +346,7 @@ interface LayerAPI {
   createCanvas: (opts: CreateCanvasOpts) => CreateCanvasAPI;
   createLayers: (opts: CreateLayersOpts) => CreateLayersAPI;
   /** The one generic feature read: the callback receives one `LayerFeatureData`
-   *  (geometry + normalised numeric properties), never a Leaflet object. */
+   *  (geometry + normalized numeric properties), never a Leaflet object. */
   forEachFeature: (id: string, fn: (feature: LayerFeatureData) => void) => void;
   /** Pane names a registered layer's content lives in (the surface's
    *  synthesized panes included). Unknown id → empty list. */
@@ -423,27 +423,27 @@ interface LayerAPI {
    *  The lightweight stub returns `null`. */
   getStyle: (id: string) => LayerStyleSnapshot | null;
   /** The paint a registered layer actually draws, read from the live Leaflet
-   *  options of every leaf: the primary colour, the stroke colour, the
-   *  opacity paired with the primary colour, the geometry face (or `mixed` /
-   *  `none`), the distinct colour set (sorted) and `multicolor`.
+   *  options of every leaf: the primary color, the stroke color, the
+   *  opacity paired with the primary color, the geometry face (or `mixed` /
+   *  `none`), the distinct color set (sorted) and `multicolor`.
    *
    *  Boundary:
    *  - Unregistered id → `null` (the same unknown-id answer as
    *    `getStyle`); a registered id with no runtime carrier, or a carrier
-   *    that paints no colour (a tile or grid layer), → the empty paint
+   *    that paints no color (a tile or grid layer), → the empty paint
    *    `{ kind: "none", color: "", border: "", opacity: 1, multicolor: false,
    *    colors: [] }`, never null.
    *  - This is the ACTUAL paint, the counterpart of `getStyle`: a fill a
    *    stroke replaces when it is switched off or fully transparent, one
-   *    colour per leaf (so per-feature and value-based paint are reported as
-   *    their real leaf colours), and a marker chassis read from the icon.
+   *    color per leaf (so per-feature and value-based paint are reported as
+   *    their real leaf colors), and a marker chassis read from the icon.
    *  - It reflects direct third-party writes (`setStyle` / `setIcon`), which
    *    `getStyle` cannot observe. A marker chassis alpha written by the panel
    *    rides the mounted icon element, not the icon options, so `getPaint`
    *    reports the icon-declared alpha; `getStyle` is the intent read.
    *  - A delegated component surface is read the same way: Heatmap paints on
    *    its own canvas, so with no readable leaf paint it answers the empty
-   *    paint rather than a fabricated colour; Measure draws ordinary Leaflet
+   *    paint rather than a fabricated color; Measure draws ordinary Leaflet
    *    vectors, so its carrier reports their fill/stroke.
    *  - Visibility is not applied: a hidden or folded layer still reports its
    *    carrier paint; `getVisibility(id)` is the on-screen answer.
@@ -464,7 +464,7 @@ interface LayerFeatureData {
   readonly id: string;
   readonly layerId: string;
   readonly geometry: LayerFeatureGeometry;
-  /** Normalised numeric fields: `"value"` (marker value), `"options.value"`
+  /** Normalized numeric fields: `"value"` (marker value), `"options.value"`
    *  (Leaflet options), and GeoJSON numeric properties by their own name.
    *  An explicit contract field wins over a same-named GeoJSON property. */
   readonly properties: Readonly<Record<string, number>>;
@@ -537,7 +537,7 @@ interface LayerStyleSnapshot {
   readonly icon?: {
     readonly glyph?: string;
     readonly color?: string;
-    /** The effective icon-colour opacity (0-100). A color inherited from the
+    /** The effective icon-color opacity (0-100). A color inherited from the
      *  author declares no glyph opacity, so it falls back to the 100% the
      *  panel row shows. */
     readonly colorOpacity?: number;

@@ -1,5 +1,5 @@
 // Switches the style drawer's fill row to the by-value mode and reports the live
-// centre of the scheme trigger.
+// center of the scheme trigger.
 //
 // The picker opens on a real press, and the regression this supports lives in
 // the document mousedown capture phase — `element.click()` never triggers it.

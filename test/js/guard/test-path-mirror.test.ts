@@ -9,7 +9,7 @@
 // different tier ("platform/guard" for core/lifecycle/guard) hides the module
 // from a reader and leaves the real module untested by name.
 //
-// Aspect files: a test split by behaviour cluster is named
+// Aspect files: a test split by behavior cluster is named
 // "<module>.<aspect>.test.ts" (the test-file size and split rule).
 // The aspect is a single lowercase word; the file resolves to "<module>.ts",
 // the canonical "<module>.test.ts" must exist, and two aspect files of one
@@ -25,7 +25,7 @@
 // Direction 2 (module -> test): every executable module under the shared tiers
 // (platform/, ui/, core/) must have a same-named test, unless named in
 // INTENTIONAL_NO_TEST. Barrels and declaration-only files (index.ts, type.ts,
-// const.ts, className.ts / *ClassName.ts, *.d.ts) are exempt by kind: they carry no behaviour
+// const.ts, className.ts / *ClassName.ts, *.d.ts) are exempt by kind: they carry no behavior
 // of their own. Component internals (control/) are covered by the integration
 // and browser suites rather than same-named unit tests, so that tier is out of
 // scope for this direction.
@@ -49,7 +49,7 @@ const ROOT = resolve(".");
 
 const TIERS = ["platform", "ui", "core"] as const;
 
-/** Files that declare a shape but hold no behaviour: no same-named test needed. */
+/** Files that declare a shape but hold no behavior: no same-named test needed. */
 const DECLARATION_ONLY = [
   /^index$/,
   /^type$/,
@@ -197,7 +197,7 @@ const isNonMirrored = (stem: string): boolean =>
   stem in NON_MIRRORED_TEST || underNonMirroredDir(stem);
 /** Split a stem's last segment into [canonical, aspect]. An aspect file is
  *  `<module>.<aspect>` where `<aspect>` is a single lowercase word (the
- *  behaviour cluster the file proves). A stem with no aspect suffix returns
+ *  behavior cluster the file proves). A stem with no aspect suffix returns
  *  [stem, null]. */
 const splitAspect = (stem: string): [string, string | null] => {
   const segments = stem.split("/");
@@ -381,7 +381,7 @@ describe("test-path mirror", () => {
 
   it("teeth: an aspect file resolves to its canonical module when the canonical test exists", () => {
     // controller.filter resolves to controller — the canonical test exists, so
-    // this is legal (the aspect suffix carries one behaviour cluster).
+    // this is legal (the aspect suffix carries one behavior cluster).
     expect(
       problemsFor(
         ["control/LayerControl/controller", "control/LayerControl/controller.filter"],
@@ -429,7 +429,7 @@ describe("test-path mirror", () => {
 
   it("teeth: a wrong-tier aspect is reported (the tier does not launder the aspect)", () => {
     // controller.filter living in platform/ does not resolve to a core/ module:
-    // the aspect only carries the behaviour cluster, not a tier change.
+    // the aspect only carries the behavior cluster, not a tier change.
     expect(
       problemsFor(
         ["platform/controller.filter"],

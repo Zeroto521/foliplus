@@ -175,8 +175,8 @@ describe("renderMarkers", () => {
     expect(ctx.drawImage).toHaveBeenCalledTimes(1);
   });
 
-  /** A marker root plus a chassis span painted through the mask + colour channel
-   *  (the custom-hex chassis: sprite as `mask-image`, colour as
+  /** A marker root plus a chassis span painted through the mask + color channel
+   *  (the custom-hex chassis: sprite as `mask-image`, color as
    *  `background-color`). Styles are per element: the root paints nothing, the
    *  span carries the mask. */
   const maskedChassis = (
@@ -216,8 +216,8 @@ describe("renderMarkers", () => {
   it("paints a masked chassis colour, not just its sprite shape", async () => {
     // The custom-hex chassis is a sprite used as a MASK plus a flat
     // background-color. The sprite channel used to read only background-image,
-    // so a custom-coloured pin exported as its glyph only (no pin body). The
-    // export must composite the mask shape in the declared colour.
+    // so a custom-colored pin exported as its glyph only (no pin body). The
+    // export must composite the mask shape in the declared color.
     const ctx = textCtx();
     const root = maskedChassis('url("chassis.png")', "rgb(255, 153, 0)");
     Object.defineProperty(window, "devicePixelRatio", { configurable: true, value: 1 });
@@ -236,7 +236,7 @@ describe("renderMarkers", () => {
     ]);
 
     // The mask sprite is loaded through the same pooled loader as a background
-    // sprite, then tinted offscreen: sprite in, colour applied via source-in.
+    // sprite, then tinted offscreen: sprite in, color applied via source-in.
     expect(UTIL.loadImageBitmap).toHaveBeenCalledWith(
       "chassis.png",
       expect.any(Function),

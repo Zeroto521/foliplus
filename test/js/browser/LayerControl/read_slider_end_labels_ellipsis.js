@@ -55,7 +55,7 @@
     result[name] = read(host);
   };
   build("long", "2026年11月13日 00:00", "2026年11月20日 23:30");
-  // A label that fits the thumb (a bare digit) stays dot-centred and untruncated.
+  // A label that fits the thumb (a bare digit) stays dot-centered and untruncated.
   build("short", "1", "100");
   host.remove();
   ui.closeStylePanel(false);

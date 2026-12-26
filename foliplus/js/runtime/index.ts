@@ -103,8 +103,8 @@ if (!foliplus.isInitialized) {
   // foliplus — a page mixing builds (e.g. two foliplus versions rendered into
   // one HTML). Initialization above is skipped on purpose (the first build
   // stays authoritative), but that also means shared modules keep the first
-  // build's behaviour while component bundles keep whichever build they were
-  // compiled against. Silent mixed behaviour is the bug this guard reports.
+  // build's behavior while component bundles keep whichever build they were
+  // compiled against. Silent mixed behavior is the bug this guard reports.
   const existing = foliplus.version;
   const incoming = buildVersion;
   if (existing !== incoming) {

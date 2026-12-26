@@ -488,7 +488,7 @@ describe("applyIconColorToLayer / commitIconColor / resetLayerIconColor", () => 
 
   it("reset falls back to white when a declared face carries no color", () => {
     // A declared face with only a glyph still takes the declared branch, but
-    // the colour read is null: the reset must paint the white fallback.
+    // the color read is null: the reset must paint the white fallback.
     const bareSchool = makeMarker({}, makeAuthorIcon({ iconColor: "" }));
     const bareGroup: any = {
       options: { foliplus: { icon: { glyph: "star" } } },
