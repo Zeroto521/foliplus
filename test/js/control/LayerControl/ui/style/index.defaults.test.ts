@@ -505,7 +505,7 @@ describe("LayerUI style panel", () => {
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
-      styleProvider: (() => provide()) as any,
+      styleProvider: (() => provide()) as never,
       styleApply: apply,
     });
     const item = findItem(ui, "heat1");

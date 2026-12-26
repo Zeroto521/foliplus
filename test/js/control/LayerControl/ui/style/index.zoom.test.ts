@@ -658,7 +658,7 @@ describe("LayerUI style panel — zoom range", () => {
     zoomSliderOf(row).setValue([0, 10]);
     // Polluted map max after the drag — the ratchet case.
     map.getMaxZoom.mockReturnValue(10);
-    (ui.c as any).onZoomend?.();
+    (ui.c as { onZoomend?: () => void }).onZoomend?.();
     // Reopen the panel and check the bound has not been narrowed.
     ui.closeStylePanel?.(false);
     ui.openStylePanel("base1");

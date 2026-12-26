@@ -8,6 +8,7 @@ import {
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
+import type { LayerInfo } from "#core/layer/index.js";
 import { SLIDER_CLASS, sliderOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
@@ -64,7 +65,7 @@ const mockUI: LayerUI = {
 };
 
 describe("computeEffectiveShown", () => {
-  const makeLayerInfo = (id: string, overrides: Partial<any> = {}) =>
+  const makeLayerInfo = (id: string, overrides: Partial<LayerInfo> = {}): LayerInfo =>
     ({
       id,
       layer: null,
@@ -73,7 +74,7 @@ describe("computeEffectiveShown", () => {
       visible: true,
       opacity: 1,
       ...overrides,
-    }) as any;
+    }) as LayerInfo;
 
   it("returns false when layer is hidden", () => {
     // The new projection reads `intent && policy`; a `intents.visible` entry alone
@@ -156,7 +157,7 @@ describe("zoomRange descriptor write/live/commit/reset", () => {
               getSouthWest: () => ({ lat: 0, lng: 0 }),
               getNorthEast: () => ({ lat: 1, lng: 1 }),
             }),
-          } as any,
+          } as L.Layer,
         },
       ],
     });
@@ -281,7 +282,7 @@ describe("zoomRange resolved endpoints (rowEndpoints)", () => {
               getSouthWest: () => ({ lat: 0, lng: 0 }),
               getNorthEast: () => ({ lat: 1, lng: 1 }),
             }),
-          } as any,
+          } as L.Layer,
         },
       ],
     });

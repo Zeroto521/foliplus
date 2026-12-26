@@ -32,13 +32,13 @@ const makeUI = () => {
       },
     },
     T: (key: string) => key,
-  } as any;
+  };
 };
 
 /** A mock PaintDimension adapter — the engine's seam. */
 const makeDim = (overrides: Record<string, any> = {}): PaintDimension => {
   const dim = {
-    __stored: undefined as any,
+    __stored: undefined,
     __displaySpec() {
       return {
         stored: this.__stored,

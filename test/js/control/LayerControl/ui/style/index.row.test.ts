@@ -387,7 +387,7 @@ describe("LayerUI style panel", () => {
 
   it("Reset survives a layer that vanished while the panel was open", () => {
     const item = findItem(ui, "overlay1");
-    manager.label.setConfig("overlay1", { show: true, field: "count" } as any);
+    manager.label.setConfig("overlay1", { show: true, field: "count" });
     ui.openStylePanel("overlay1");
     const panel = panelOf(item)!;
     vi.spyOn(manager.layerRegistry, "get").mockReturnValue(undefined);

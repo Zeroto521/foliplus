@@ -232,7 +232,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         name: "Later",
         role: "overlay",
         layer: testPolyLayer,
-      } as any);
+      });
 
       u.applyIntentState();
 
@@ -574,7 +574,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         classList: { add: vi.fn(), remove: vi.fn(), contains: vi.fn(() => true) },
         appendChild: vi.fn(),
         style: {},
-      } as any);
+      } as HTMLElement);
 
       u.showSolidBasemap("#000000");
 

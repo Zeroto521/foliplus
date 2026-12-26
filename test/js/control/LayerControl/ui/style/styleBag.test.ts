@@ -671,7 +671,7 @@ try {
 const contractUI = (entries: Array<[string, unknown]>): any => ({
   c: {
     layerRegistry: new Map(entries),
-    findLayer: (id: string) => (entries.find(([k]) => k === id)?.[1] as any)?.layer,
+    findLayer: (id: string) => (entries.find(([k]) => k === id)?.[1] as { layer?: unknown } | undefined)?.layer,
   },
 });
 
@@ -1196,7 +1196,7 @@ describe("needsDerivation — per-feature gate", () => {
 });
 
 describe("style replay bridge", () => {
-  const ui = { id: "ui-1" } as any;
+  const ui = { id: "ui-1" };
 
   beforeEach(() => {
     vi.clearAllMocks();

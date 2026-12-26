@@ -211,7 +211,7 @@ describe("event-driven row refresh", () => {
     const info = manager.layerRegistry.get("overlay1")!;
     const geomSpy = vi
       .spyOn(manager.surfaces.get("overlay1")!, "geometryType")
-      .mockReturnValue(GEOM_TYPE.POLYGON as any);
+      .mockReturnValue(GEOM_TYPE.POLYGON);
 
     ensureEvents(ui.c.map).emit(EVENTS.LAYER_CONTENT_CHANGED, { id: "overlay1" });
 

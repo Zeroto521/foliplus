@@ -55,7 +55,7 @@ describe("LayerIntent helpers", () => {
       format: "auto",
       color: "#111",
       fontSize: 11,
-    } as any);
+    });
     expect(LIVE.visible(getIntent(u, "a", "visible"))).toBe(true);
     expect(LIVE.fillColor(getIntent(u, "a", "fillColor"))).toBe(true);
     expect(LIVE.borderWeight(getIntent(u, "a", "borderWeight"))).toBe(true); // 0 is a live value

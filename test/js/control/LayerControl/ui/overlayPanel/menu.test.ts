@@ -533,7 +533,7 @@ describe("LayerUI menu", () => {
         role: "overlay",
         layer: { options: {}, eachLayer: vi.fn() },
         styleApply: vi.fn(),
-      } as any);
+      });
       const item = findItem(ui, "delegated1");
       ui.openMoreMenu(item);
       const styleLi = item.querySelector(
@@ -650,7 +650,7 @@ describe("LayerUI menu", () => {
         opacity: "none",
         zoomRange: "none",
         label: "none",
-        relocatable: false as any,
+        relocatable: false,
       };
 
       const item = findItem(ui, "overlay1");

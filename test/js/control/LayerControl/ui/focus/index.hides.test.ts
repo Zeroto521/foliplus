@@ -447,7 +447,7 @@ describe("LayerUI focus", () => {
       ui.focusLayer("tiles");
 
       // The layer's own pane got the focus class — the direct lift path.
-      const layerPane = map.getPane((gridLayer.options as any).pane);
+      const layerPane = map.getPane((gridLayer.options as { pane?: string }).pane);
       expect(layerPane?.classList.contains(CONST.CLASSES.FOCUS_PANE)).toBe(true);
 
       ui.cancelFocus();

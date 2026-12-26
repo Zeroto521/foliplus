@@ -71,9 +71,10 @@ export const makeOffMapFixture = () => {
     _layers: {},
     attributionControl: { _attributions: {}, _update: vi.fn() },
     foliplus: { hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() } },
-  } as any;
+  };
 
   return { container, layer, map };
+
 };
 
 /** A map where `hasLayer → true` for every layer — the folium `show=True`
@@ -84,7 +85,7 @@ export const makeOnMapFixture = () => {
   const map = {
     ...rest.map,
     hasLayer: vi.fn(() => true),
-  } as any;
+  };
   return { container: rest.container, layer, map };
 };
 
