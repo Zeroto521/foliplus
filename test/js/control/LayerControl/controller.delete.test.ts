@@ -42,7 +42,8 @@ describe("LayerController", () => {
     // insertLateRow. A null cannot arise from registerLayer, so this is
     // defensive — and it must stay that way.
     const ui = new LayerUI(manager, TEST_ENV);
-    manager.pendingRegistrations.push(null as any);
+    // negative: a null entry cannot arise from registerLayer; the drain must skip it.
+    manager.pendingRegistrations.push(null as unknown as never);
     manager.ui = ui;
     expect(() => ui.attachUI(document.createElement("div"))).not.toThrow();
   });
@@ -74,7 +75,7 @@ describe("LayerController", () => {
       saveState,
       saveNamesState: vi.fn(),
       invalidateFields: vi.fn(),
-    }) as any;
+    });
     manager.unregisterLayer("overlay1");
 
     // Unregister keeps every stored dimension (maps + intents stay in step).
@@ -121,7 +122,7 @@ describe("LayerController", () => {
       invalidateFields: vi.fn(),
       syncToggleAll: vi.fn(),
       syncNoBasemap: vi.fn(),
-    }) as any;
+    });
     manager.deleteLayer("overlay1");
 
     expect(getIntent(manager.ui!, "overlay1", "visible")).toBeUndefined();
@@ -146,7 +147,7 @@ describe("LayerController", () => {
       saveState,
       saveNamesState: vi.fn(),
       invalidateFields: vi.fn(),
-    }) as any;
+    });
 
     expect(manager.deleteLayer("never-registered")).toBe(false);
     expect(getIntent(manager.ui!, "overlay1", "visible")).toBe(false);
@@ -184,7 +185,7 @@ describe("LayerController", () => {
       invalidateFields: vi.fn(),
       syncToggleAll: vi.fn(),
       syncNoBasemap: vi.fn(),
-    }) as any;
+    });
 
     expect(manager.deleteLayer("overlay1")).toBe(true);
 
@@ -236,7 +237,7 @@ describe("LayerController", () => {
       invalidateFields: vi.fn(),
       syncToggleAll: vi.fn(),
       syncNoBasemap: vi.fn(),
-    }) as any;
+    });
 
     expect(m.deleteLayer("overlay1")).toBe(true);
 
@@ -280,7 +281,7 @@ describe("LayerController", () => {
       expect.anything(),
       "LayerDoc",
     );
-    const doc = save.mock.calls.find(c => c[0] === layerDocKeyOf(map))?.[1] as any;
+    const doc = vi.mocked(save).mock.calls.find(c => c[0] === layerDocKeyOf(map))?.[1] as { order: { nodes: Record<string, { tombstone?: unknown }> } };
     expect(doc.order.nodes["layer:overlay1"].tombstone).toBe(true);
     save.mockRestore();
     vi.useRealTimers();
@@ -456,7 +457,7 @@ describe("LayerController", () => {
         name: "Measure",
         layer: { options: {} },
         styleApply: vi.fn(),
-      } as any);
+      });
       const bus = map.foliplus!.events;
       const handler = vi.fn();
       bus.on(EVENTS.LAYER_DELETED, handler);
@@ -471,7 +472,7 @@ describe("LayerController", () => {
       expect(unregisterSpy).not.toHaveBeenCalled();
       expect(manager.layerRegistry.has("measure1")).toBe(true);
       expect(
-        (readOrderTreeStorage(map)?.nodes["layer:measure1"] as any)?.tombstone,
+        (readOrderTreeStorage(map)?.nodes["layer:measure1"] as { tombstone?: unknown } | undefined)?.tombstone,
       ).toBeUndefined();
     });
 
@@ -486,7 +487,7 @@ describe("LayerController", () => {
         name: "Measure",
         layer: { options: {} },
         styleApply: vi.fn(),
-      } as any);
+      });
       const bus = map.foliplus!.events;
       const order: string[] = [];
       bus.on(EVENTS.LAYER_DELETED, (payload: { id: string }) => {
@@ -495,7 +496,7 @@ describe("LayerController", () => {
       bus.on(EVENTS.LAYER_RETIRED, (payload: { id: string }) => {
         if (payload.id === "measure1") order.push("retired");
       });
-      const domain = (manager as any).domain;
+      const domain = manager.domain;
       const realDeleteEntry = domain.deleteEntry.bind(domain);
       const deleteEntry = vi
         .spyOn(domain, "deleteEntry")
@@ -533,13 +534,13 @@ describe("LayerController", () => {
         saveState: save,
         saveNamesState: vi.fn(),
         invalidateFields: vi.fn(),
-      }) as any;
+      });
       manager.registerLayer({
         id: "measure1",
         name: "Measure",
         layer: { options: {} },
         styleApply: vi.fn(),
-      } as any);
+      });
 
       expect(manager.deleteLayer("measure1")).toBe(true);
 
@@ -549,7 +550,7 @@ describe("LayerController", () => {
       expect(getIntent(manager.ui!, "overlay1", "visible")).toBe(false);
       expect(getIntent(manager.ui!, "overlay1", "opacity")).toBe(0.4);
       expect(
-        (readOrderTreeStorage(map)?.nodes["layer:measure1"] as any)?.tombstone,
+        (readOrderTreeStorage(map)?.nodes["layer:measure1"] as { tombstone?: unknown } | undefined)?.tombstone,
       ).toBeUndefined();
       expect(save).toHaveBeenCalledTimes(1);
     });
@@ -561,7 +562,7 @@ describe("LayerController", () => {
 
       expect(manager.layerRegistry.has("overlay1")).toBe(false);
       expect(
-        (readOrderTreeStorage(map)?.nodes["layer:overlay1"] as any)?.tombstone,
+        (readOrderTreeStorage(map)?.nodes["layer:overlay1"] as { tombstone?: unknown } | undefined)?.tombstone,
       ).toBe(true);
     });
 
@@ -571,7 +572,7 @@ describe("LayerController", () => {
 
       expect(manager.deleteLayer("overlay1")).toBe(false);
       expect(
-        (readOrderTreeStorage(map)?.nodes["layer:overlay1"] as any)?.tombstone,
+        (readOrderTreeStorage(map)?.nodes["layer:overlay1"] as { tombstone?: unknown } | undefined)?.tombstone,
       ).toBeUndefined();
     });
 
@@ -584,7 +585,7 @@ describe("LayerController", () => {
         renamedNames: {},
         saveNamesState: vi.fn(),
         invalidateFields: vi.fn(),
-      }) as any;
+      });
       vi.spyOn(manager.events, "hasListeners").mockReturnValue(true);
       const emitSpy = vi.spyOn(manager.events, "emitSettled");
 
@@ -610,7 +611,7 @@ describe("LayerController", () => {
         renamedNames: {},
         saveNamesState: vi.fn(),
         invalidateFields: vi.fn(),
-      }) as any;
+      });
       vi.spyOn(manager.events, "hasListeners").mockReturnValue(true);
       const emitSpy = vi.spyOn(manager.events, "emitSettled");
 
@@ -635,14 +636,14 @@ describe("LayerController", () => {
         name: "color",
         role: "base",
         layer: { options: {} },
-      } as any);
+      });
 
       const resetSpy = vi.fn();
       manager.ui = makeDerivedUI({
         intentStore: makeStore(),
         resetSolidBasemap: resetSpy,
         invalidateFields: vi.fn(),
-      }) as any;
+      });
       vi.spyOn(manager.events, "hasListeners").mockReturnValue(true);
       const emitSpy = vi.spyOn(manager.events, "emitSettled");
 
@@ -658,7 +659,7 @@ describe("LayerController", () => {
         { kind: "system", via: "teardown" },
       );
       expect(
-        (readOrderTreeStorage(map)?.nodes["layer:color"] as any)?.tombstone,
+        (readOrderTreeStorage(map)?.nodes["layer:color"] as { tombstone?: unknown } | undefined)?.tombstone,
       ).toBeUndefined();
     });
 
@@ -669,14 +670,14 @@ describe("LayerController", () => {
         name: "color",
         role: "base",
         layer: { options: {} },
-      } as any);
+      });
       manager.ui = null;
 
       expect(manager.deleteLayer(CONST.SOLID_BASEMAP_ID)).toBe(true);
 
       expect(manager.layerRegistry.has(CONST.SOLID_BASEMAP_ID)).toBe(false);
       expect(
-        (readOrderTreeStorage(map)?.nodes["layer:color"] as any)?.tombstone,
+        (readOrderTreeStorage(map)?.nodes["layer:color"] as { tombstone?: unknown } | undefined)?.tombstone,
       ).toBeUndefined();
     });
 
@@ -687,12 +688,12 @@ describe("LayerController", () => {
         name: "color",
         role: "base",
         layer: { options: {} },
-      } as any);
+      });
       manager.layerRegistry.remove(CONST.SOLID_BASEMAP_ID);
 
       expect(manager.deleteLayer(CONST.SOLID_BASEMAP_ID)).toBe(false);
       expect(
-        (readOrderTreeStorage(map)?.nodes["layer:color"] as any)?.tombstone,
+        (readOrderTreeStorage(map)?.nodes["layer:color"] as { tombstone?: unknown } | undefined)?.tombstone,
       ).toBeUndefined();
     });
 
@@ -718,7 +719,7 @@ describe("LayerController", () => {
         renamedNames: {},
         saveNamesState: vi.fn(),
         invalidateFields: vi.fn(),
-      }) as any;
+      });
 
       expect(manager.deleteLayer("overlay1")).toBe(true);
 
@@ -741,7 +742,7 @@ describe("LayerController", () => {
         name: "color",
         role: "base",
         layer: { options: {} },
-      } as any);
+      });
       manager.uiContainer = document.createElement("div");
       manager.uiContainer.innerHTML = `
         <div class="foliplus-layer-item" data-layer-id="overlay1" data-layer-type="overlay"></div>
@@ -754,7 +755,7 @@ describe("LayerController", () => {
       manager.ui = makeDerivedUI({
         intentStore: makeStore(),
         getAuthorVisible: () => true,
-        colorSurface: {} as any,
+        colorSurface: {},
         currentColor: "#ff0000",
         dropPersistedLayerState: vi.fn(),
         saveState: vi.fn(),
@@ -763,7 +764,7 @@ describe("LayerController", () => {
         renamedNames: {},
         saveNamesState: vi.fn(),
         invalidateFields: vi.fn(),
-      }) as any;
+      });
 
       expect(manager.deleteLayer("base1")).toBe(true);
 

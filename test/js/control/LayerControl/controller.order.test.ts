@@ -24,6 +24,8 @@ import {
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
+type FilterHostFace = ReturnType<typeof import("#control/LayerControl/domain/filterHost.js").createFilterHost>;
+const filterHostOf = (manager: LayerController): FilterHostFace => (manager as { filterHost: FilterHostFace }).filterHost;
 import { getIntent } from "#control/LayerControl/ui/intent.js";
 import { dropPersistedLayerState, saveState } from "#control/LayerControl/ui/state.js";
 
@@ -128,7 +130,7 @@ describe("LayerController", () => {
       role: "overlay",
       folder: "Reports",
     });
-    expect((m as any).orderDoc.nodes["layer:pinned"].parent).toBeNull();
+    expect(m.orderDoc.nodes["layer:pinned"].parent).toBeNull();
   });
 
   it("late declaration into a missing folder goes through the single command", () => {
@@ -154,8 +156,8 @@ describe("LayerController", () => {
       { id: "pinned", name: "Pinned", role: "overlay", folder: "Reports" },
       { id: "fresh", name: "Fresh", role: "overlay", folder: "Reports" },
     ]);
-    expect((m as any).orderDoc.nodes["layer:pinned"].parent).toBeNull();
-    expect((m as any).orderDoc.nodes["layer:fresh"].parent).toBe(
+    expect(m.orderDoc.nodes["layer:pinned"].parent).toBeNull();
+    expect(m.orderDoc.nodes["layer:fresh"].parent).toBe(
       "folder:overlay:reports",
     );
     expect(m.orderView().rows.overlay[0].key).toBe("layer:pinned");
@@ -173,12 +175,12 @@ describe("LayerController", () => {
     ];
     const m = createController(map, declarations);
     expect(m.moveLayerUp("calm")).toBe(true);
-    expect((m as any).orderDoc.nodes["layer:calm"].assignment).toBe("intent");
-    expect((m as any).orderDoc.nodes["layer:moved"].assignment).toBe("declared");
-    const movedParent = (m as any).orderDoc.nodes["layer:calm"].parent;
-    const movedRank = (m as any).orderDoc.nodes["layer:calm"].rank;
+    expect(m.orderDoc.nodes["layer:calm"].assignment).toBe("intent");
+    expect(m.orderDoc.nodes["layer:moved"].assignment).toBe("declared");
+    const movedParent = m.orderDoc.nodes["layer:calm"].parent;
+    const movedRank = m.orderDoc.nodes["layer:calm"].rank;
     // A declaration update re-applies the same declared folder to both nodes.
-    const saved = (m as any).orderDoc as OrderDoc;
+    const saved = m.orderDoc as OrderDoc;
     const next = mergeOrderDocs(saved, defaultDoc(declarations));
     expect(next.nodes["layer:calm"].parent).toBe(movedParent);
     expect(next.nodes["layer:calm"].rank).toBe(movedRank);
@@ -496,9 +498,9 @@ describe("LayerController", () => {
     it("replays projection/name/order/style via applyIntentState then filter, in that order", () => {
       manager.ui = makeDerivedUI({
         applyIntentState: vi.fn(() => []),
-      }) as any;
+      });
       const filterSpy = vi
-        .spyOn((manager as any).filterHost, "replay")
+        .spyOn(filterHostOf(manager), "replay")
         .mockImplementation(() => {});
 
       const moved = manager.replayStoredState("overlay1");
@@ -518,9 +520,9 @@ describe("LayerController", () => {
     it("is idempotent — a second call replays the same dimensions the same way", () => {
       manager.ui = makeDerivedUI({
         applyIntentState: vi.fn(() => []),
-      }) as any;
+      });
       const filterSpy = vi
-        .spyOn((manager as any).filterHost, "replay")
+        .spyOn(filterHostOf(manager), "replay")
         .mockImplementation(() => {});
 
       manager.replayStoredState("overlay1");
@@ -541,7 +543,7 @@ describe("LayerController", () => {
       // storage or perturb the derived state.
       const persistSpy = vi
         .spyOn(
-          (manager as any).persistenceOrderDoc as { persistOrderDoc(): void },
+          (manager as { persistenceOrderDoc: { persistOrderDoc(): void } }).persistenceOrderDoc,
           "persistOrderDoc",
         )
         .mockImplementation(() => {});
@@ -564,9 +566,9 @@ describe("LayerController", () => {
     });
 
     it("tolerates a missing ui (pre-attach) and still replays the filter", () => {
-      manager.ui = undefined as any;
+      manager.ui = null;
       const filterSpy = vi
-        .spyOn((manager as any).filterHost, "replay")
+        .spyOn(filterHostOf(manager), "replay")
         .mockImplementation(() => {});
 
       const moved = manager.replayStoredState("overlay1");
@@ -580,9 +582,9 @@ describe("LayerController", () => {
     it("sweeps applyIntentState() once then replays the filter for every registered layer", () => {
       manager.ui = makeDerivedUI({
         applyIntentState: vi.fn(() => []),
-      }) as any;
+      });
       const filterSpy = vi
-        .spyOn((manager as any).filterHost, "replay")
+        .spyOn(filterHostOf(manager), "replay")
         .mockImplementation(() => {});
       const ids = manager.layerRegistry.items.map(l => l.id);
 
@@ -621,8 +623,8 @@ describe("LayerController", () => {
       expect(m.forgetSavedOrder("H")).toBe(true);
       // The tree is the single order source: the node is gone, the neighbours
       // keep their ranks.
-      expect((m as any).orderDoc.nodes["layer:H"]).toBeUndefined();
-      expect(Object.keys((m as any).orderDoc.nodes)).toEqual([
+      expect(m.orderDoc.nodes["layer:H"]).toBeUndefined();
+      expect(Object.keys(m.orderDoc.nodes)).toEqual([
         "layer:A",
         "layer:B",
         "layer:C",
@@ -678,7 +680,7 @@ describe("LayerController", () => {
       m.forgetSavedOrder("H");
 
       // The doc node is dropped (not hidden), so the layer is not retired.
-      expect((m as any).orderDoc.nodes["layer:H"]).toBeUndefined();
+      expect(m.orderDoc.nodes["layer:H"]).toBeUndefined();
       // And a subsequent registration actually works:
       m.registerLayer({ id: "H", name: "H", role: "overlay" });
       expect(m.layerRegistry.has("H")).toBe(true);
@@ -752,7 +754,7 @@ describe("LayerController", () => {
         dropPersistedLayerState: (id: string) => dropPersistedLayerState(m.ui!, id),
         saveState: save,
         invalidateFields: vi.fn(),
-      }) as any;
+      });
       // A component clear always unregisters first (reapplyOrder would otherwise
       // re-insert an id that is still live).
       m.unregisterLayer("H");
@@ -786,7 +788,7 @@ describe("LayerController", () => {
       expect(m.dropPersistedLayerState("H")).toBe(true);
 
       // The doc node is gone (the tree is the single order source).
-      expect((m as any).orderDoc.nodes["layer:H"]).toBeUndefined();
+      expect(m.orderDoc.nodes["layer:H"]).toBeUndefined();
       m.registerLayer({ id: "H", name: "H", role: "overlay" });
       expect(m.layers.map(l => l.id)).toEqual(["H", "A", "B"]);
     });
@@ -823,7 +825,7 @@ describe("LayerController", () => {
         dropPersistedLayerState: (id: string) => dropPersistedLayerState(m.ui!, id),
         saveState: save,
         invalidateFields: vi.fn(),
-      }) as any;
+      });
       m.unregisterLayer("H");
       m.dropPersistedLayerState("H");
       flushLayerDoc(window.map);
