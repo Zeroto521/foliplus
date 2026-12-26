@@ -114,7 +114,7 @@ describe("cropMethods — resetCropBox / nudgeCropBox", () => {
   it("applyRect is a no-op without a crop box", () => {
     manager.cropState = null;
     // applyRect guards against a missing crop box; call it directly (private).
-    (manager as any).applyRect({ left: 0, top: 0, width: 50, height: 50 });
+    manager.applyRect({ left: 0, top: 0, width: 50, height: 50 });
     expect(manager.updateBoxStyle).not.toHaveBeenCalled();
     expect(manager.showHintWithInfo).not.toHaveBeenCalled();
   });
@@ -153,11 +153,11 @@ describe("cropMethods — resetCropBox / nudgeCropBox", () => {
 
     // Simulate the loop the manager would create on a real keydown.
     const loopStop = vi.fn();
-    (manager as any).nudgeLoop = { start: vi.fn(), stop: loopStop };
+    manager.nudgeLoop = { start: vi.fn(), stop: loopStop };
 
     manager.onKeyUp({ key: "ArrowRight" } as KeyboardEvent);
     expect(loopStop).toHaveBeenCalledTimes(1);
-    expect((manager as any).nudgeLoop).toBeUndefined();
+    expect(manager.nudgeLoop).toBeUndefined();
   });
 
   it("onKeyUp ignores non-arrow keys and a missing crop box", () => {
@@ -301,19 +301,26 @@ describe("cropMethods — pointer drag", () => {
       clientX?: number;
       clientY?: number;
       pointerId?: number | null;
-      target?: Element;
+      buttons?: number;
+      target?: Element | Document;
     } = {},
   ) {
     const target = opts.target ?? document.createElement("div");
-    return {
+    const ev = new PointerEvent("pointerdown", {
       clientX: opts.clientX ?? 0,
       clientY: opts.clientY ?? 0,
       pointerId: opts.pointerId ?? 1,
-      target,
-      preventDefault: vi.fn(),
-      stopImmediatePropagation: vi.fn(),
-      stopPropagation: vi.fn(),
-    };
+      bubbles: true,
+      buttons: opts.buttons ?? 0,
+    });
+    Object.defineProperty(ev, "target", { value: target });
+    if (opts.pointerId === null) {
+      Object.defineProperty(ev, "pointerId", { value: null });
+    }
+    vi.spyOn(ev, "preventDefault");
+    vi.spyOn(ev, "stopImmediatePropagation");
+    vi.spyOn(ev, "stopPropagation");
+    return ev;
   }
 
   /** A live drag, with the pointer bookkeeping the interrupt path needs. The
@@ -347,7 +354,7 @@ describe("cropMethods — pointer drag", () => {
     manager.cropState!.box = box;
     const event = makePointerEvent({ target: box, clientX: 100, clientY: 100 });
 
-    manager.onPointerDown(event as any);
+    manager.onPointerDown(event);
 
     expect(manager.dragState.dragging).toBe(true);
     expect(manager.dragState.dragType).toBe("move");
@@ -361,7 +368,7 @@ describe("cropMethods — pointer drag", () => {
     manager.cropState!.box = box;
     const event = makePointerEvent({ target: box, pointerId: 42 });
 
-    manager.onPointerDown(event as any);
+    manager.onPointerDown(event);
 
     expect(box.setPointerCapture).toHaveBeenCalledWith(42);
   });
@@ -374,7 +381,7 @@ describe("cropMethods — pointer drag", () => {
     });
     manager.cropState!.box = box;
 
-    manager.onPointerDown(makePointerEvent({ target: box }) as any);
+    manager.onPointerDown(makePointerEvent({ target: box }));
 
     expect(manager.dragState.dragging).toBe(true);
   });
@@ -383,7 +390,7 @@ describe("cropMethods — pointer drag", () => {
     const outside = document.createElement("div");
     const event = makePointerEvent({ target: outside });
 
-    manager.onPointerDown(event as any);
+    manager.onPointerDown(event);
 
     expect(manager.dragState.dragging).toBe(false);
     expect(event.preventDefault).not.toHaveBeenCalled();
@@ -395,7 +402,7 @@ describe("cropMethods — pointer drag", () => {
     handle.dataset.pos = "tl";
     manager.cropState!.box = document.createElement("div");
 
-    manager.onPointerDown(makePointerEvent({ target: handle }) as any);
+    manager.onPointerDown(makePointerEvent({ target: handle }));
 
     expect(manager.dragState.dragType).toBe("tl");
   });
@@ -405,7 +412,7 @@ describe("cropMethods — pointer drag", () => {
     center.classList.add(CONST.CLASSES.EXPORT_CROP_CENTER);
     manager.cropState!.box = document.createElement("div");
 
-    manager.onPointerDown(makePointerEvent({ target: center }) as any);
+    manager.onPointerDown(makePointerEvent({ target: center }));
 
     expect(manager.dragState.dragType).toBe("move");
   });
@@ -417,7 +424,7 @@ describe("cropMethods — pointer drag", () => {
     manager.cropState!.box = box;
     const event = makePointerEvent({ target: box });
 
-    manager.onPointerDown(event as any);
+    manager.onPointerDown(event);
 
     expect(manager.dragState.dragging).toBe(false);
     expect(event.preventDefault).not.toHaveBeenCalled();
@@ -428,7 +435,7 @@ describe("cropMethods — pointer drag", () => {
     handle.classList.add(CONST.CLASSES.HANDLE);
     manager.cropState!.box = document.createElement("div");
 
-    manager.onPointerDown(makePointerEvent({ target: handle }) as any);
+    manager.onPointerDown(makePointerEvent({ target: handle }));
 
     expect(manager.dragState.dragging).toBe(true);
     expect(manager.dragState.dragType).toBeNull();
@@ -443,7 +450,7 @@ describe("cropMethods — pointer drag", () => {
     manager.dragState.lastY = 10;
     makeDraggableContainer();
 
-    manager.onPointerMove({ clientX: 30, clientY: 40 } as any);
+    manager.onPointerMove(makePointerEvent({ clientX: 30, clientY: 40 }));
 
     expect(manager.cropState!.rect).toEqual(rect);
   });
@@ -454,7 +461,7 @@ describe("cropMethods — pointer drag", () => {
     manager.cropState!.box = box;
     const event = makePointerEvent({ target: box });
 
-    manager.onPointerDown(event as any);
+    manager.onPointerDown(event);
 
     expect(event.preventDefault).toHaveBeenCalled();
     expect(event.stopImmediatePropagation).toHaveBeenCalled();
@@ -464,7 +471,7 @@ describe("cropMethods — pointer drag", () => {
     const outside = document.createElement("div");
     const event = makePointerEvent({ target: outside });
 
-    manager.onPointerDown(event as any);
+    manager.onPointerDown(event);
 
     expect(manager.dragState.dragging).toBe(false);
   });
@@ -474,7 +481,7 @@ describe("cropMethods — pointer drag", () => {
     manager.dragState = drag({ dragType: "move", lastX: 100, lastY: 100 });
     makeDraggableContainer();
 
-    manager.onPointerMove({ clientX: 130, clientY: 120 } as any);
+    manager.onPointerMove(makePointerEvent({ clientX: 130, clientY: 120 }));
 
     expect(manager.cropState!.rect.left).toBe(80);
     expect(manager.cropState!.rect.top).toBe(70);
@@ -486,7 +493,7 @@ describe("cropMethods — pointer drag", () => {
     manager.dragState.dragging = false;
     makeDraggableContainer();
 
-    manager.onPointerMove({ clientX: 200, clientY: 200 } as any);
+    manager.onPointerMove(makePointerEvent({ clientX: 200, clientY: 200 }));
 
     // Not dragging → early return; lastX/lastY are untouched.
     expect(manager.dragState.lastX).toBe(0);
@@ -498,7 +505,7 @@ describe("cropMethods — pointer drag", () => {
     manager.dragState = drag();
     makeDraggableContainer(500, 400);
 
-    manager.onPointerMove({ clientX: 170, clientY: 150 } as any);
+    manager.onPointerMove(makePointerEvent({ clientX: 170, clientY: 150 }));
 
     expect(manager.cropState!.rect.width).toBe(120);
     expect(manager.cropState!.rect.height).toBe(100);
@@ -509,7 +516,7 @@ describe("cropMethods — pointer drag", () => {
     manager.dragState = drag({ dragType: "l", lastX: 100, lastY: 100 });
     makeDraggableContainer();
 
-    manager.onPointerMove({ clientX: 130, clientY: 100 } as any);
+    manager.onPointerMove(makePointerEvent({ clientX: 130, clientY: 100 }));
 
     expect(manager.cropState!.rect.left).toBe(80);
     expect(manager.cropState!.rect.width).toBe(70);
@@ -523,7 +530,7 @@ describe("cropMethods — pointer drag", () => {
     manager.dragState = drag({ dragType: "l", lastX: 100, lastY: 100 });
     makeDraggableContainer();
 
-    manager.onPointerMove({ clientX: 200, clientY: 100 } as any);
+    manager.onPointerMove(makePointerEvent({ clientX: 200, clientY: 100 }));
 
     // dx = 100, but the allowed shrink is width - MIN_SIZE = 60.
     expect(manager.cropState!.rect.left).toBe(10 + 60);
@@ -535,7 +542,7 @@ describe("cropMethods — pointer drag", () => {
     manager.dragState = drag({ dragType: "t", lastX: 100, lastY: 100 });
     makeDraggableContainer();
 
-    manager.onPointerMove({ clientX: 100, clientY: 130 } as any);
+    manager.onPointerMove(makePointerEvent({ clientX: 100, clientY: 130 }));
 
     expect(manager.cropState!.rect.top).toBe(80);
     expect(manager.cropState!.rect.height).toBe(50);
@@ -548,7 +555,7 @@ describe("cropMethods — pointer drag", () => {
     manager.dragState = drag({ dragType: "t", lastX: 100, lastY: 100 });
     makeDraggableContainer();
 
-    manager.onPointerMove({ clientX: 100, clientY: 200 } as any);
+    manager.onPointerMove(makePointerEvent({ clientX: 100, clientY: 200 }));
 
     // dy = 100, but the allowed shrink is height - MIN_SIZE = 40.
     expect(manager.cropState!.rect.top).toBe(10 + 40);
@@ -560,7 +567,7 @@ describe("cropMethods — pointer drag", () => {
     manager.cropState = null;
     makeDraggableContainer();
 
-    manager.onPointerMove({ clientX: 130, clientY: 120 } as any);
+    manager.onPointerMove(makePointerEvent({ clientX: 130, clientY: 120 }));
 
     expect(manager.updateBoxStyle).not.toHaveBeenCalled();
   });
@@ -573,7 +580,7 @@ describe("cropMethods — pointer drag", () => {
     manager.dragState = drag({ dragType: "move", lastX: 0, lastY: 0 });
     manager.cropState!.box = document.createElement("div");
 
-    manager.onPointerUp({ target, pointerId: 7 } as any);
+    manager.onPointerUp(makePointerEvent({ target, pointerId: 7 }));
 
     expect(manager.dragState.dragging).toBe(false);
     expect(manager.dragState.dragType).toBeNull();
@@ -585,10 +592,9 @@ describe("cropMethods — pointer drag", () => {
     manager.dragCleanup = cleanup;
     manager.dragState.dragging = true;
 
-    manager.onPointerUp({
-      target: document.createElement("div"),
-      pointerId: null,
-    } as any);
+    manager.onPointerUp(
+      makePointerEvent({ target: document.createElement("div"), pointerId: null }),
+    );
 
     expect(cleanup).toHaveBeenCalledTimes(1);
     expect(manager.dragCleanup).toBeUndefined();
@@ -599,10 +605,9 @@ describe("cropMethods — pointer drag", () => {
     manager.dragCleanup = cleanup;
     manager.dragState.dragging = false;
 
-    manager.onPointerUp({
-      target: document.createElement("div"),
-      pointerId: null,
-    } as any);
+    manager.onPointerUp(
+      makePointerEvent({ target: document.createElement("div"), pointerId: null }),
+    );
 
     expect(cleanup).not.toHaveBeenCalled();
     expect(manager.dragCleanup).toBe(cleanup);
@@ -613,7 +618,7 @@ describe("cropMethods — pointer drag", () => {
     const box = document.createElement("div");
     manager.cropState!.box = box;
 
-    manager.onPointerUp({ target: box, pointerId: 1 } as any);
+    manager.onPointerUp(makePointerEvent({ target: box, pointerId: 1 }));
 
     expect(box.classList.contains(CONST.CLASSES.DRAGGING)).toBe(false);
   });
@@ -622,7 +627,7 @@ describe("cropMethods — pointer drag", () => {
     manager.dragState.dragging = true;
     manager.cropState!.box = document.createElement("div");
 
-    manager.onPointerUp({ target: document, pointerId: 1 } as any);
+    manager.onPointerUp(makePointerEvent({ target: document, pointerId: 1 }));
 
     expect(manager.dragState.dragging).toBe(false);
   });
@@ -657,7 +662,7 @@ describe("cropMethods — pointer drag", () => {
           clientX: 120,
           clientY: 110,
           pointerId,
-        }) as any,
+        }),
       );
       return handle;
     };
@@ -718,7 +723,7 @@ describe("cropMethods — pointer drag", () => {
       window.dispatchEvent(new Event("blur"));
       document.dispatchEvent(new Event("visibilitychange"));
       expect(() =>
-        manager.onPointerUp({ target: document, pointerId: 7 } as any),
+        manager.onPointerUp(makePointerEvent({ target: document, pointerId: 7 })),
       ).not.toThrow();
       expectIdle();
     });
@@ -739,10 +744,9 @@ describe("cropMethods — pointer drag", () => {
       // A press, a release, then a blur: the subscription went with the
       // release, so the interrupt must not resurrect anything.
       beginDrag();
-      manager.onPointerUp({
-        target: document.createElement("div"),
-        pointerId: 7,
-      } as any);
+      manager.onPointerUp(
+        makePointerEvent({ target: document.createElement("div"), pointerId: 7 }),
+      );
       const before = manager.dragState.dragging;
 
       expect(() => window.dispatchEvent(new Event("blur"))).not.toThrow();
@@ -760,13 +764,15 @@ describe("cropMethods — pointer drag", () => {
       const rect = manager.cropState!.rect;
       const before = { ...rect };
 
-      manager.onPointerMove({
-        clientX: 200,
-        clientY: 180,
-        pointerId: 7,
-        buttons: 0,
-        target: document.createElement("div"),
-      } as any);
+      manager.onPointerMove(
+        makePointerEvent({
+          clientX: 200,
+          clientY: 180,
+          pointerId: 7,
+          buttons: 0,
+          target: document.createElement("div"),
+        }),
+      );
 
       expect(manager.dragState.dragging).toBe(false);
       expect(manager.dragState.dragType).toBeNull();
@@ -781,13 +787,15 @@ describe("cropMethods — pointer drag", () => {
       beginDrag();
       const before = { ...manager.cropState!.rect };
 
-      manager.onPointerMove({
-        clientX: 220,
-        clientY: 190,
-        pointerId: 7,
-        buttons: 1,
-        target: document.createElement("div"),
-      } as any);
+      manager.onPointerMove(
+        makePointerEvent({
+          clientX: 220,
+          clientY: 190,
+          pointerId: 7,
+          buttons: 1,
+          target: document.createElement("div"),
+        }),
+      );
 
       expect(manager.dragState.dragging).toBe(true);
       expect(manager.cropState!.rect).not.toEqual(before);
@@ -810,7 +818,7 @@ describe("cropMethods — pointer drag", () => {
           clientX: 400,
           clientY: 300,
           pointerId: 8,
-        }) as any,
+        }),
       );
 
       // Nothing taken over: same session, same cleanups, same geometry.
@@ -833,14 +841,14 @@ describe("cropMethods — pointer drag", () => {
       box.appendChild(handle);
       manager.cropState!.box = box;
 
-      manager.onPointerDown({
-        target: handle,
-        clientX: 120,
-        clientY: 110,
-        pointerId: undefined,
-        preventDefault: vi.fn(),
-        stopImmediatePropagation: vi.fn(),
-      } as any);
+      manager.onPointerDown(
+        makePointerEvent({
+          target: handle,
+          clientX: 120,
+          clientY: 110,
+          pointerId: null,
+        }),
+      );
 
       expect(manager.dragState.dragging).toBe(true);
       expect(manager.dragState.pointerId).toBeNull();
@@ -852,7 +860,8 @@ describe("cropMethods — pointer drag", () => {
       // is the only handle left on it.
       const handle = beginDrag(13);
 
-      manager.onPointerUp(null as any);
+      // negative: interrupt path carries no event (dragEndEvent fallback)
+      manager.onPointerUp(null as unknown as PointerEvent);
 
       expect(manager.dragState.dragging).toBe(false);
       expect(manager.dragSession).toBeNull();
@@ -863,10 +872,9 @@ describe("cropMethods — pointer drag", () => {
       beginDrag();
       expect(manager.dragSession).not.toBeNull();
 
-      manager.onPointerUp({
-        target: document.createElement("div"),
-        pointerId: 7,
-      } as any);
+      manager.onPointerUp(
+        makePointerEvent({ target: document.createElement("div"), pointerId: 7 }),
+      );
 
       expect(manager.dragSession).toBeNull();
       // A later interrupt must not reach the finished gesture.
@@ -879,10 +887,9 @@ describe("cropMethods — pointer drag", () => {
     manager.dragState.dragging = true;
     manager.cropState!.box = document.createElement("div");
 
-    manager.onPointerCancel({
-      target: document.createElement("div"),
-      pointerId: null,
-    } as any);
+    manager.onPointerCancel(
+      makePointerEvent({ target: document.createElement("div"), pointerId: null }),
+    );
 
     expect(manager.dragState.dragging).toBe(false);
     expect(manager.dragState.dragType).toBeNull();
@@ -907,7 +914,7 @@ describe("cropMethods — pointer drag", () => {
       steps.push([x, y]);
     }
     for (const [x2, y2] of steps) {
-      manager.onPointerMove({ clientX: x2, clientY: y2 } as any);
+      manager.onPointerMove(makePointerEvent({ clientX: x2, clientY: y2 }));
     }
     expect(manager.cropState!.rect.left).toBe(startX + travelX);
     expect(manager.cropState!.rect.top).toBe(startY + travelY);
@@ -958,9 +965,9 @@ describe("cropMethods — nudge continuous stream", () => {
   });
 
   it("hold past NUDGE_HOLD_DELAY triggers continuous fractional motion", async () => {
-    const realDelta = (manager as any).nudgeCropBoxDelta.bind(manager);
-    (manager as any).nudgeCropBoxDelta = vi.fn((dx: number, dy: number) =>
-      realDelta(dx, dy),
+    const realDelta = manager.nudgeCropBoxDelta.bind(manager);
+    vi.spyOn(manager, "nudgeCropBoxDelta").mockImplementation(
+      (dx: number, dy: number) => realDelta(dx, dy),
     );
 
     manager.onKeyDown({ key: "ArrowRight" } as KeyboardEvent);
@@ -973,13 +980,13 @@ describe("cropMethods — nudge continuous stream", () => {
     }
 
     expect(manager.cropState!.rect.left).toBeGreaterThan(startLeft);
-    expect((manager as any).nudgeCropBoxDelta.mock.calls.length).toBeGreaterThan(1);
+    expect(vi.mocked(manager.nudgeCropBoxDelta).mock.calls.length).toBeGreaterThan(1);
   });
 
   it("left/up continuous nudge moves at the same speed as right/down", async () => {
-    const realDelta = (manager as any).nudgeCropBoxDelta.bind(manager);
-    (manager as any).nudgeCropBoxDelta = vi.fn((dx: number, dy: number) =>
-      realDelta(dx, dy),
+    const realDelta = manager.nudgeCropBoxDelta.bind(manager);
+    vi.spyOn(manager, "nudgeCropBoxDelta").mockImplementation(
+      (dx: number, dy: number) => realDelta(dx, dy),
     );
     setCropState(manager, { left: 200, top: 200, width: 100, height: 100 });
 
@@ -1019,9 +1026,9 @@ describe("cropMethods — nudge continuous stream", () => {
   });
 
   it("direction switch stops the stale Right loop and starts a fresh Up loop", async () => {
-    const realDelta2 = (manager as any).nudgeCropBoxDelta.bind(manager);
-    (manager as any).nudgeCropBoxDelta = vi.fn((dx: number, dy: number) =>
-      realDelta2(dx, dy),
+    const realDelta2 = manager.nudgeCropBoxDelta.bind(manager);
+    vi.spyOn(manager, "nudgeCropBoxDelta").mockImplementation(
+      (dx: number, dy: number) => realDelta2(dx, dy),
     );
 
     manager.onKeyDown({ key: "ArrowRight" } as KeyboardEvent);
@@ -1046,9 +1053,9 @@ describe("cropMethods — nudge continuous stream", () => {
   });
 
   it("Nudge_HOLD_DELAY boundary: at 299ms no stream, at 301ms stream begins", async () => {
-    const realDelta3 = (manager as any).nudgeCropBoxDelta.bind(manager);
-    (manager as any).nudgeCropBoxDelta = vi.fn((dx: number, dy: number) =>
-      realDelta3(dx, dy),
+    const realDelta3 = manager.nudgeCropBoxDelta.bind(manager);
+    vi.spyOn(manager, "nudgeCropBoxDelta").mockImplementation(
+      (dx: number, dy: number) => realDelta3(dx, dy),
     );
 
     manager.onKeyDown({ key: "ArrowRight" } as KeyboardEvent);

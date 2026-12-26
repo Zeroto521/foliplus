@@ -378,14 +378,20 @@ describe("renderIconBackgrounds", () => {
     borderRadius: "0px",
   };
   const mockStyles = (map: Map<Element, StyleMap>) => {
-    vi.spyOn(window, "getComputedStyle").mockImplementation(((el: Element) => {
+    vi.spyOn(window, "getComputedStyle").mockImplementation((el: Element) => {
       const props = map.get(el) ?? BASE;
       return Object.assign(Object.create(null), props, {
         getPropertyValue: (prop: string) => props[prop] ?? "",
       });
-    }) as any);
+    });
   };
-  const boxOf = (el: any, left: number, top: number, w: number, h: number) => {
+  const boxOf = <T extends HTMLElement | SVGSVGElement>(
+    el: T,
+    left: number,
+    top: number,
+    w: number,
+    h: number,
+  ): T => {
     el.getBoundingClientRect = () =>
       ({ left, top, width: w, height: h, right: left + w, bottom: top + h }) as DOMRect;
     return el;
@@ -580,7 +586,7 @@ describe("renderMarkers — asset failure reporting", () => {
       backgroundColor: "transparent",
     });
     Object.defineProperty(window, "devicePixelRatio", { configurable: true, value: 1 });
-    (UTIL.loadImageBitmap as any).mockImplementation(
+    vi.mocked(UTIL.loadImageBitmap).mockImplementation(
       (_url: string, onError?: (error: unknown) => void) => {
         onError?.(new Error("HTTP 403"));
         return Promise.resolve(null);

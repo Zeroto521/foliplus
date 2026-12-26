@@ -6,7 +6,6 @@
 // own setup (real Leaflet, ExportControl CONFIG, hoisted bitmap factory),
 // shared by the three aspect files.
 import {
-  MockTileLayer,
   captureSources,
   installTileGlobals,
   makeEPSG3857Mock,
@@ -28,7 +27,7 @@ import * as UTIL from "#control/ExportControl/util.js";
 // index.ts binds its logger and translator to CONFIG.name at module-import
 // time, so the component name has to be set before the import resolves.
 vi.hoisted(() => {
-  (window as any).CONFIG = { ...(window as any).CONFIG, name: "ExportControl" };
+  window.CONFIG = { ...window.CONFIG, name: "ExportControl" };
 });
 
 // The shared mock window.L is swapped for the real library for this file.
@@ -87,7 +86,7 @@ describe("ExportRenderer — render passes", () => {
           },
         },
       };
-      renderer = new ExportRenderer(map as any);
+      renderer = new ExportRenderer(map);
     });
 
     it("throws when scaled width < 1", async () => {
@@ -148,7 +147,7 @@ describe("ExportRenderer — render passes", () => {
           },
         },
       };
-      const r = new ExportRenderer(map as any);
+      const r = new ExportRenderer(map);
       const canvas = await r.render(
         { left: 0, top: 0, width: 100, height: 100 },
         1,
@@ -208,7 +207,7 @@ describe("ExportRenderer — render passes", () => {
       Object.defineProperty(globalThis, "L", {
         configurable: true,
         writable: true,
-        value: { ...L, TileLayer: MockTileLayer },
+        value: L,
       });
     });
     afterEach(() => {
@@ -217,7 +216,7 @@ describe("ExportRenderer — render passes", () => {
     });
 
     const runRender = (onProgress: (percent: number) => void) =>
-      new ExportRenderer((globalThis as any).map).render(
+      new ExportRenderer((globalThis as { map: L.Map }).map).render(
         { left: 0, top: 0, width: 1000, height: 1000 },
         1,
         undefined,
@@ -235,11 +234,11 @@ describe("ExportRenderer — render passes", () => {
       // render() builds its own canvas; point its getContext at a real no-op ctx
       // so the draw passes complete in jsdom.
       vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
-        makeMockCtx() as any,
+        makeMockCtx(),
       );
       const canvasLayer = document.createElement("canvas");
       canvasLayer.toDataURL = () => "data:image/png;base64,AAEC";
-      vi.spyOn(UTIL, "loadImage").mockResolvedValue({} as any);
+      vi.spyOn(UTIL, "loadImage").mockResolvedValue(document.createElement("img"));
       canvasLayer.getBoundingClientRect = () =>
         ({
           left: 0,
@@ -268,8 +267,8 @@ describe("ExportRenderer — render passes", () => {
 
       const vector = { options: {} };
       const getLayerPanes = vi.fn(() => ["vector-pane"]);
-      const map = (globalThis as any).map;
-      map.foliplus = {
+      const map = (globalThis as { map: L.Map }).map;
+      Object.assign(map.foliplus!, {
         LayerAPI: withApi(
           [
             { id: "canvas", visible: true, canvas: canvasLayer },
@@ -278,16 +277,30 @@ describe("ExportRenderer — render passes", () => {
           ],
           getLayerPanes,
         ),
-      };
+      });
       const canvasPane = document.createElement("div");
       canvasPane.appendChild(canvasLayer);
-      map.getPane = (name: string) =>
-        name === "vector-pane" ? roots : name === "canvas-canvas" ? canvasPane : null;
+      Object.assign(map, {
+        getPane: (name: string) =>
+          name === "vector-pane" ? roots : name === "canvas-canvas" ? canvasPane : null,
+      });
 
       // Prototype spies so the calls survive the instance being built per test,
       // and so the tile passes can be stubbed without re-implementing them.
-      const proto = ExportRenderer.prototype as any;
-      const spy = (name: string) => vi.spyOn(proto, name);
+      const proto = ExportRenderer.prototype;
+      type SpyName =
+        | "renderCanvasElement"
+        | "renderPaneSVG"
+        | "renderPaneCanvas"
+        | "renderTileLayer"
+        | "calcTiles"
+        | "tilePositions"
+        | "collectPaneRoots"
+        | "renderMarkers"
+        | "renderFontAwesome"
+        | "renderTextLabels"
+        | "renderRemaining";
+      const spy = <K extends SpyName>(name: K) => vi.spyOn(proto, name);
       const canvas = spy("renderCanvasElement");
       const paneSVG = spy("renderPaneSVG");
       const paneCanvas = spy("renderPaneCanvas");
@@ -295,31 +308,39 @@ describe("ExportRenderer — render passes", () => {
       // A one-tile fixture would make the batch assertions vacuous: stub the
       // tile extent and the viewport filter so the tile layer draws four.
       const calcTiles = spy("calcTiles");
-      calcTiles.mockReturnValue([{}, {}, {}, {}] as any);
+      calcTiles.mockReturnValue(
+        Array.from({ length: 4 }, (_, i) => ({
+          x: i,
+          y: 0,
+          z: 2,
+          url: "https://tile.example.com/2/0/0.png",
+          left: i * 256,
+          top: 0,
+          size: 256,
+        })),
+      );
       const tilePositions = spy("tilePositions");
-      tilePositions.mockImplementation((_rc: any, tiles: any) => tiles);
+      tilePositions.mockImplementation((_rc, tiles) => tiles);
       // The draw pass reports one step per batch, so the callback is what puts a
       // number on the bar at all.
       const onProgress = vi.fn();
       // tile.ts reports the CUMULATIVE tiles drawn, so the renderer must add
       // the per-batch delta. A one-tile fixture would make this vacuous.
       let tileCount = 0;
-      tileLayer.mockImplementation(
-        async (_rc: any, tiles: any, _layer: any, cb: any) => {
-          expect(tiles.length).toBeGreaterThan(2);
-          tileCount = tiles.length;
-          const expected = (k: number) => Math.round((70 * k) / tileCount);
-          cb(1);
-          expect(onProgress.mock.calls.at(-1)?.[0]).toBe(expected(1));
-          cb(2);
-          expect(onProgress.mock.calls.at(-1)?.[0]).toBe(expected(2));
-          cb(tileCount);
-        },
-      );
+      tileLayer.mockImplementation(async (_rc, tiles, _opacity, cb) => {
+        expect(tiles.length).toBeGreaterThan(2);
+        tileCount = tiles.length;
+        const expected = (k: number) => Math.round((70 * k) / tileCount);
+        cb?.(1);
+        expect(onProgress.mock.calls.at(-1)?.[0]).toBe(expected(1));
+        cb?.(2);
+        expect(onProgress.mock.calls.at(-1)?.[0]).toBe(expected(2));
+        cb?.(tileCount);
+      });
       const markers = spy("collectPaneRoots");
       // render() reads the sweep's return value to decide whether the marker
       // passes run, so an empty stub keeps them out of this test's scope.
-      markers.mockReturnValue([] as any);
+      markers.mockReturnValue([]);
       const markerPasses = spy("renderMarkers");
       const iconPasses = spy("renderFontAwesome");
       const textPasses = spy("renderTextLabels");
@@ -362,11 +383,11 @@ describe("ExportRenderer — render passes", () => {
       // A tile that never loads still ends its attempt: the pass is over, so
       // its share must complete instead of pinning the bar in the tile range.
       vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
-        makeMockCtx() as any,
+        makeMockCtx(),
       );
       const canvasLayer = document.createElement("canvas");
       canvasLayer.toDataURL = () => "data:image/png;base64,AAEC";
-      vi.spyOn(UTIL, "loadImage").mockResolvedValue({} as any);
+      vi.spyOn(UTIL, "loadImage").mockResolvedValue(document.createElement("img"));
       canvasLayer.getBoundingClientRect = () =>
         ({
           left: 0,
@@ -392,8 +413,8 @@ describe("ExportRenderer — render passes", () => {
       const roots = document.createElement("div");
       roots.appendChild(paneSvg);
       const vector = { options: {} };
-      const map = (globalThis as any).map;
-      map.foliplus = {
+      const map = (globalThis as { map: L.Map }).map;
+      Object.assign(map.foliplus!, {
         LayerAPI: withApi(
           [
             { id: "canvas", visible: true, canvas: canvasLayer },
@@ -402,19 +423,19 @@ describe("ExportRenderer — render passes", () => {
           ],
           () => ["vector-pane"],
         ),
-      };
+      });
       const canvasPane = document.createElement("div");
       canvasPane.appendChild(canvasLayer);
-      map.getPane = (name: string) =>
-        name === "vector-pane" ? roots : name === "canvas-canvas" ? canvasPane : null;
-      const proto = ExportRenderer.prototype as any;
+      Object.assign(map, {
+        getPane: (name: string) =>
+          name === "vector-pane" ? roots : name === "canvas-canvas" ? canvasPane : null,
+      });
+      const proto = ExportRenderer.prototype;
       const tileLayer = vi.spyOn(proto, "renderTileLayer");
-      tileLayer.mockImplementation(
-        async (_rc: any, tiles: any, _layer: any, cb: any) => {
-          cb(tiles.length - 1); // one tile can never be drawn
-        },
-      );
-      vi.spyOn(proto, "collectPaneRoots").mockReturnValue([] as any);
+      tileLayer.mockImplementation(async (_rc, tiles, _opacity, cb) => {
+        cb?.(tiles.length - 1); // one tile can never be drawn
+      });
+      vi.spyOn(proto, "collectPaneRoots").mockReturnValue([]);
 
       const onProgress = vi.fn();
       await runRender(onProgress);
@@ -432,19 +453,21 @@ describe("ExportRenderer — render passes", () => {
       // after the layer's content — before the next layer up covers it — so the
       // exported stack order matches the map's.
       vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
-        makeMockCtx() as any,
+        makeMockCtx(),
       );
-      const map = (globalThis as any).map;
+      const map = (globalThis as { map: L.Map }).map;
       const labelPane = document.createElement("div");
       labelPane.className = "foliplus-label-pane";
       const annCanvas = document.createElement("canvas");
       annCanvas.className = "foliplus-label-canvas";
       labelPane.appendChild(annCanvas);
-      map.getPane = (name: string) =>
-        name === `${CONST.LABEL_PANE_PREFIX}vec` ? labelPane : null;
-      map.foliplus = {
+      Object.assign(map, {
+        getPane: (name: string) =>
+          name === `${CONST.LABEL_PANE_PREFIX}vec` ? labelPane : null,
+      });
+      Object.assign(map.foliplus!, {
         LayerAPI: withApi([{ id: "vec", visible: true, layer: { options: {} } }]),
-      };
+      });
 
       // The label pass no longer reads the live canvas at pass time: render()
       // snapshots the pane's canvases at export start and draws the frozen pixels
@@ -463,9 +486,7 @@ describe("ExportRenderer — render passes", () => {
         ],
         held: 1,
       });
-      const draw = vi
-        .spyOn(CANVAS, "renderCanvasSnapshot")
-        .mockResolvedValue(undefined);
+      const draw = vi.spyOn(CANVAS, "renderCanvasSnapshot").mockResolvedValue();
 
       await runRender(vi.fn());
 
@@ -490,9 +511,9 @@ describe("ExportRenderer — render passes", () => {
       // the cleared canvas. Before the fix the label pass re-reads the live
       // canvas via toDataURL at pass time, so it draws the cleared pixels.
       vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
-        makeMockCtx() as any,
+        makeMockCtx(),
       );
-      const map = (globalThis as any).map;
+      const map = (globalThis as { map: L.Map }).map;
       // The SEL.LABEL_CANVAS selector is ".leaflet-map-pane canvas.foliplus-label-canvas",
       // so the label pane must sit inside a .leaflet-map-pane ancestor to match.
       const mapPane = document.createElement("div");
@@ -503,11 +524,13 @@ describe("ExportRenderer — render passes", () => {
       const annCanvas = document.createElement("canvas");
       annCanvas.className = "foliplus-label-canvas";
       labelPane.appendChild(annCanvas);
-      map.getPane = (name: string) =>
-        name === `${CONST.LABEL_PANE_PREFIX}vec` ? labelPane : null;
-      map.foliplus = {
+      Object.assign(map, {
+        getPane: (name: string) =>
+          name === `${CONST.LABEL_PANE_PREFIX}vec` ? labelPane : null,
+      });
+      Object.assign(map.foliplus!, {
         LayerAPI: withApi([{ id: "vec", visible: true, layer: { options: {} } }]),
-      };
+      });
 
       // The label canvas reports PAINTED pixels at export start.
       const PAINTED = "data:image/png;base64,PAINTED";
@@ -529,7 +552,7 @@ describe("ExportRenderer — render passes", () => {
       const loaded: string[] = [];
       vi.spyOn(UTIL, "loadImage").mockImplementation((src: string) => {
         loaded.push(src);
-        return Promise.resolve({ src } as any);
+        return Promise.resolve(Object.assign(document.createElement("img"), { src }));
       });
 
       // Inject an label refresh at the nextFrame point — after the snapshot,
@@ -558,9 +581,9 @@ describe("ExportRenderer — render passes", () => {
       // geometry, not a stale one captured earlier — otherwise labels in the
       // grown band would fall outside the crop and be dropped.
       vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
-        makeMockCtx() as any,
+        makeMockCtx(),
       );
-      const map = (globalThis as any).map;
+      const map = (globalThis as { map: L.Map }).map;
       const labelPane = document.createElement("div");
       labelPane.className = "foliplus-label-pane";
       const annCanvas = document.createElement("canvas");
@@ -568,11 +591,13 @@ describe("ExportRenderer — render passes", () => {
       // The label sits in the grown band: beyond the old 1000x1000 crop.
       pinBox(annCanvas, 1200, 1200, 80, 40);
       labelPane.appendChild(annCanvas);
-      map.getPane = (name: string) =>
-        name === `${CONST.LABEL_PANE_PREFIX}vec` ? labelPane : null;
-      map.foliplus = {
+      Object.assign(map, {
+        getPane: (name: string) =>
+          name === `${CONST.LABEL_PANE_PREFIX}vec` ? labelPane : null,
+      });
+      Object.assign(map.foliplus!, {
         LayerAPI: withApi([{ id: "vec", visible: true, layer: { options: {} } }]),
-      };
+      });
       // Grow the container before the export (the enlarge+setView path).
       const container = map.getContainer();
       container.getBoundingClientRect = () =>
@@ -599,9 +624,7 @@ describe("ExportRenderer — render passes", () => {
         ],
         held: 1,
       });
-      const draw = vi
-        .spyOn(CANVAS, "renderCanvasSnapshot")
-        .mockResolvedValue(undefined);
+      const draw = vi.spyOn(CANVAS, "renderCanvasSnapshot").mockResolvedValue();
 
       await renderer.render(
         { left: 0, top: 0, width: 2000, height: 2000 },
@@ -646,39 +669,33 @@ describe("ExportRenderer — render passes", () => {
       paneSvg.setAttribute("data-foliplus-export", "exclude");
 
       const vector = { options: {} };
-      const map = (globalThis as any).map;
-      map.foliplus = {
+      const map = (globalThis as { map: L.Map }).map;
+      Object.assign(map.foliplus!, {
         LayerAPI: withApi([{ id: "vec", visible: true, layer: vector }], () => [
           "vector-pane",
         ]),
-      };
+      });
       // Only the layer's content pane is `roots`; label panes and everything
       // else are absent, so the label snapshot sees no pane and reports nothing.
-      map.getPane = (name: string) => (name === "vector-pane" ? roots : null);
+      Object.assign(map, {
+        getPane: (name: string) => (name === "vector-pane" ? roots : null),
+      });
 
       vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
-        makeMockCtx() as any,
+        makeMockCtx(),
       );
 
-      const proto = ExportRenderer.prototype as any;
+      const proto = ExportRenderer.prototype;
       // The real sweep is used on purpose: it is the filter that decides these
       // passes run at all.  Everything it feeds is stubbed, so the panes are
       // scanned without fetching or drawing in jsdom.
       vi.spyOn(proto, "renderPaneSVG").mockResolvedValue(undefined);
-      vi.spyOn(proto, "renderPaneCanvas").mockResolvedValue(undefined);
+      vi.spyOn(proto, "renderPaneCanvas").mockResolvedValue(0);
       const markers = vi.spyOn(proto, "collectPaneRoots");
-      const markerPasses = vi
-        .spyOn(proto, "renderMarkers")
-        .mockResolvedValue(undefined);
-      const iconPasses = vi
-        .spyOn(proto, "renderFontAwesome")
-        .mockResolvedValue(undefined);
-      const textPasses = vi
-        .spyOn(proto, "renderTextLabels")
-        .mockResolvedValue(undefined);
-      const remainingPasses = vi
-        .spyOn(proto, "renderRemaining")
-        .mockResolvedValue(undefined);
+      const markerPasses = vi.spyOn(proto, "renderMarkers").mockResolvedValue([]);
+      const iconPasses = vi.spyOn(proto, "renderFontAwesome").mockResolvedValue();
+      const textPasses = vi.spyOn(proto, "renderTextLabels").mockResolvedValue();
+      const remainingPasses = vi.spyOn(proto, "renderRemaining").mockResolvedValue();
 
       const onProgress = vi.fn();
       await runRender(onProgress);
@@ -707,18 +724,18 @@ describe("ExportRenderer — render passes", () => {
       // guard skips the pane passes — but the layer still consumes its unit of
       // the layer range, otherwise the bar stops short of the top.
       vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
-        makeMockCtx() as any,
+        makeMockCtx(),
       );
       const vector = { options: {} };
-      const map = (globalThis as any).map;
-      map.foliplus = {
+      const map = (globalThis as { map: L.Map }).map;
+      Object.assign(map.foliplus!, {
         LayerAPI: withApi([{ id: "vec", visible: true, layer: vector }], () => [
           "gone-pane",
         ]),
-      };
-      map.getPane = () => null;
+      });
+      Object.assign(map, { getPane: () => undefined });
 
-      const proto = ExportRenderer.prototype as any;
+      const proto = ExportRenderer.prototype;
       const paneSVG = vi.spyOn(proto, "renderPaneSVG");
       const paneCanvas = vi.spyOn(proto, "renderPaneCanvas");
       const markers = vi.spyOn(proto, "collectPaneRoots");
@@ -741,20 +758,20 @@ describe("ExportRenderer — render passes", () => {
       // re-resolving later (the old tile/filter/loop reads) dropped it from the
       // image without a word. The snapshot's carrier is what gets drawn.
       vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
-        makeMockCtx() as any,
+        makeMockCtx(),
       );
       const fakeLayer = { options: {} };
       let reads = 0;
-      const map = (globalThis as any).map;
+      const map = (globalThis as { map: L.Map }).map;
       const previous = map.foliplus;
       const previousGetPane = map.getPane;
       const previousLayers = map._layers;
       try {
-        map.getPane = () => null;
+        Object.assign(map, { getPane: () => undefined });
         // The internal shadow handle resolves the same carrier without
         // re-reading the live entry: the entry is torn down after one read.
         map._layers = { torn: fakeLayer };
-        map.foliplus = {
+        Object.assign(map.foliplus!, {
           LayerAPI: withApi([
             {
               id: "torn",
@@ -765,9 +782,9 @@ describe("ExportRenderer — render passes", () => {
               },
             },
           ]),
-        };
+        });
 
-        const proto = ExportRenderer.prototype as any;
+        const proto = ExportRenderer.prototype;
         const panes = vi.spyOn(proto, "resolveExportPanes").mockReturnValue([]);
         vi.spyOn(proto, "renderTileLayer").mockResolvedValue(undefined);
 
@@ -798,9 +815,9 @@ describe("ExportRenderer — render passes", () => {
       // line names them all. A pane that declares labels but never had a canvas
       // (labels off) is NOT a loss — see the next test.
       vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
-        makeMockCtx() as any,
+        makeMockCtx(),
       );
-      const map = (globalThis as any).map;
+      const map = (globalThis as { map: L.Map }).map;
       const previous = map.foliplus;
       const previousGetPane = map.getPane;
       try {
@@ -825,16 +842,18 @@ describe("ExportRenderer — render passes", () => {
           throw new Error("boom");
         };
         labelPane.appendChild(annCanvas);
-        map.getPane = (name: string) =>
-          name.startsWith(CONST.LABEL_PANE_PREFIX) ? labelPane : null;
-        map.foliplus = {
+        Object.assign(map, {
+          getPane: (name: string) =>
+            name.startsWith(CONST.LABEL_PANE_PREFIX) ? labelPane : null,
+        });
+        Object.assign(map.foliplus!, {
           LayerAPI: withApi([
             { id: "first", visible: true, layer: { options: {} } },
             { id: "second", visible: true, layer: { options: {} } },
           ]),
-        };
+        });
 
-        const proto = ExportRenderer.prototype as any;
+        const proto = ExportRenderer.prototype;
         vi.spyOn(proto, "resolveExportPanes").mockReturnValue([]);
         const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
@@ -858,21 +877,23 @@ describe("ExportRenderer — render passes", () => {
       // it would warn on every such export. The loss criterion is held >
       // snaps.length, and an empty pane holds 0 canvases.
       vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
-        makeMockCtx() as any,
+        makeMockCtx(),
       );
-      const map = (globalThis as any).map;
+      const map = (globalThis as { map: L.Map }).map;
       const previous = map.foliplus;
       const previousGetPane = map.getPane;
       try {
         const labelPane = document.createElement("div");
         labelPane.className = "foliplus-label-pane";
-        map.getPane = (name: string) =>
-          name.startsWith(CONST.LABEL_PANE_PREFIX) ? labelPane : null;
-        map.foliplus = {
+        Object.assign(map, {
+          getPane: (name: string) =>
+            name.startsWith(CONST.LABEL_PANE_PREFIX) ? labelPane : null,
+        });
+        Object.assign(map.foliplus!, {
           LayerAPI: withApi([{ id: "quiet", visible: true, layer: { options: {} } }]),
-        };
+        });
 
-        const proto = ExportRenderer.prototype as any;
+        const proto = ExportRenderer.prototype;
         vi.spyOn(proto, "resolveExportPanes").mockReturnValue([]);
         const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
 
@@ -895,13 +916,9 @@ describe("ExportRenderer — render passes", () => {
       const rc = makeRC(100, 100);
       const roots: HTMLElement[] = [];
       const markers = vi.spyOn(MARKER, "renderMarkers").mockResolvedValue([]);
-      const awesome = vi
-        .spyOn(MARKER, "renderFontAwesome")
-        .mockResolvedValue(undefined);
+      const awesome = vi.spyOn(MARKER, "renderFontAwesome").mockResolvedValue();
       const labels = vi.spyOn(MARKER, "renderTextLabels").mockResolvedValue(undefined);
-      const remaining = vi
-        .spyOn(MARKER, "renderRemaining")
-        .mockResolvedValue(undefined);
+      const remaining = vi.spyOn(MARKER, "renderRemaining").mockResolvedValue();
 
       const onError = vi.fn();
 
@@ -1014,7 +1031,7 @@ describe("ExportRenderer — render passes", () => {
       vi.spyOn(window, "getComputedStyle").mockReturnValue({
         color: "rgb(255, 0, 0)",
       } as CSSStyleDeclaration);
-      vi.spyOn(UTIL, "loadImage").mockResolvedValue({} as any);
+      vi.spyOn(UTIL, "loadImage").mockResolvedValue(document.createElement("img"));
       const sources = captureSources();
 
       await renderer.renderRemaining(makeRC(200, 200, ctx), [wrapper]);
@@ -1044,7 +1061,7 @@ describe("ExportRenderer — render passes", () => {
       wrapper.appendChild(svg);
       vi.spyOn(svg, "parentElement", "get").mockReturnValue(null);
 
-      vi.spyOn(UTIL, "loadImage").mockResolvedValue({} as any);
+      vi.spyOn(UTIL, "loadImage").mockResolvedValue(document.createElement("img"));
       const sources = captureSources();
 
       await renderer.renderRemaining(makeRC(200, 200, ctx), [wrapper]);
@@ -1067,7 +1084,7 @@ describe("ExportRenderer — render passes", () => {
       const img = document.createElement("img");
       wrapper.appendChild(img);
 
-      vi.spyOn(UTIL, "loadImage").mockResolvedValue({} as any);
+      vi.spyOn(UTIL, "loadImage").mockResolvedValue(document.createElement("img"));
       const sources = captureSources();
 
       await renderer.renderRemaining(makeRC(200, 200, ctx), [wrapper]);

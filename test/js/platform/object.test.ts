@@ -27,4 +27,16 @@ describe("asObject", () => {
     expect(asObject(map)).toBe(map);
     expect(asObject(date)).toBe(date);
   });
+
+  it("passes class instances and null-prototype records through", () => {
+    class Box {
+      contents = 1;
+    }
+    const box = new Box();
+    expect(asObject(box)).toBe(box);
+    const bare = Object.create(null) as Record<string, unknown>;
+    bare.contents = 2;
+    expect(asObject(bare)).toBe(bare);
+    expect(asObject(() => 1)).toBeNull();
+  });
 });
