@@ -336,38 +336,42 @@ const MARKER_COLOR_DIMENSION = defineDimension<{
   key: DIM.MARKER_COLOR,
   gate: layerCanMarkerColor,
   snapshot: (ui, layerId) => {
-    const intentValue = getDimension<{ value?: string; opacity?: number }>(
-      DIM.MARKER_COLOR,
-    )?.value(ui, layerId);
-    if (intentValue) {
-      return {
-        icon: {
-          markerColor: intentValue.value,
-          markerColorOpacity: intentValue.opacity,
-        },
-      };
-    }
-    if (!getDimension(DIM.MARKER_COLOR)?.gate(ui, layerId)) return undefined;
+    // One seam call drives both stages: the intent segment is reported
+    // verbatim whenever any intent axis is set (gate or not — the stored
+    // user paint outranks the capability probe, exactly as the pre-seam
+    // value-first snapshot behaved); only a segment-less read consults
+    // the gate and the fallback tiers. The opacity's 100% is a display
+    // default of the fallback projection only; the seam reports only
+    // supplied tiers.
     const layer = ui.c.findLayer(layerId);
-    if (!layer) return undefined;
-    // Collection for the two-stage seam: the intent segment, the declared
-    // chassis face, and the resolved carrier paint (author chassis /
-    // declared marker_color / awesome-markers default — the same resolver
-    // the row and apply use). The opacity's 100% is a display default of
-    // this projection only; the seam reports only supplied tiers.
     const colorIntent = getIntent(ui, layerId, INTENT.MARKER_COLOR);
     const opacityIntent = getIntent(ui, layerId, INTENT.MARKER_COLOR_OPACITY);
+    const hasIntent =
+      typeof colorIntent === "string" || typeof opacityIntent === "number";
     const resolved = coreLayer.markerColorOf({
       intent: {
         color: typeof colorIntent === "string" ? colorIntent : undefined,
         opacity: typeof opacityIntent === "number" ? opacityIntent : undefined,
       },
-      declared: {
-        color: declaredMarkerColorHex(layer) ?? undefined,
-        opacity: readDeclaredMarkerColorOpacity(layer, layerId).declared ?? undefined,
-      },
-      authorColor: resolveMarkerColor(layer),
+      declared: layer
+        ? {
+            color: declaredMarkerColorHex(layer) ?? undefined,
+            opacity:
+              readDeclaredMarkerColorOpacity(layer, layerId).declared ?? undefined,
+          }
+        : {},
+      authorColor: layer ? resolveMarkerColor(layer) : undefined,
     });
+    if (hasIntent) {
+      return {
+        icon: {
+          markerColor: resolved?.color,
+          markerColorOpacity: resolved?.opacity,
+        },
+      };
+    }
+    if (!getDimension(DIM.MARKER_COLOR)?.gate(ui, layerId)) return undefined;
+    if (!layer) return undefined;
     return {
       icon: {
         markerColor: resolved?.color,
@@ -389,7 +393,11 @@ const MARKER_COLOR_DIMENSION = defineDimension<{
       declared: {},
       authorColor: undefined,
     });
-    return resolved ? { value: resolved.color, opacity: resolved.opacity } : undefined;
+    // The seam segment is defined here: the guard above already proved
+    // one intent axis is set, so the fallback branch is unreachable.
+    /* v8 ignore next -- the guard above proves one intent axis is set, so the seam segment is always defined */
+    if (!resolved) return undefined;
+    return { value: resolved.color, opacity: resolved.opacity };
   },
   row: (ui, layerId) => buildMarkerColorRow(ui, layerId) as HTMLElement,
   write: (ui, layerId, patch) => {

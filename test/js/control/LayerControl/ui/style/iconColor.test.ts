@@ -148,6 +148,20 @@ describe("ICON_COLOR_DIMENSION.gate", () => {
     });
   });
 
+  it("snapshot reports an opacity-only intent segment verbatim (colour axis stays undefined)", () => {
+    writeIntentKeys(ui, "overlay1", [[INTENT.ICON_COLOR_OPACITY, 40]]);
+    expect(ICON_COLOR_DIMENSION.snapshot!(ui, "overlay1", undefined)).toEqual({
+      icon: { color: undefined, colorOpacity: 40 },
+    });
+  });
+
+  it("snapshot reports a colour-only intent segment with undefined opacity (no invented 100)", () => {
+    writeIntentKeys(ui, "overlay1", [[INTENT.ICON_COLOR, "#ff0000"]]);
+    expect(ICON_COLOR_DIMENSION.snapshot!(ui, "overlay1", undefined)).toEqual({
+      icon: { color: "#ff0000", colorOpacity: undefined },
+    });
+  });
+
   it("declaredOrAuthorIconColor walks past a layer that left the map", () => {
     vi.spyOn(ui.c, "findLayer").mockReturnValue(null as never);
     const row = ICON_COLOR_DIMENSION.row!(ui, "overlay1");

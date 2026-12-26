@@ -302,27 +302,20 @@ const ICON_COLOR_DIMENSION = defineDimension<{
   key: DIM.ICON_COLOR,
   gate: layerCanIconColor,
   snapshot: (ui, layerId) => {
-    const intentValue = getDimension<{ value?: string; opacity?: number }>(
-      DIM.ICON_COLOR,
-    )?.value(ui, layerId);
-    if (intentValue) {
-      return {
-        icon: {
-          color: intentValue.value,
-          colorOpacity: intentValue.opacity,
-        },
-      };
-    }
-    if (!getDimension(DIM.ICON_COLOR)?.gate(ui, layerId)) return undefined;
-    // Collection for the two-stage seam: the intent segment, the declared
-    // glyph face, and the author's captured glyph colour
-    // (declaredOrAuthorIconColor already encodes declared-over-author for
-    // the colour axis; the seam's fallback re-applies that same pick, so
-    // feeding its result as the author candidate is identity on colour).
+    // One seam call drives both stages: the intent segment is reported
+    // verbatim whenever any intent axis is set (gate or not — the stored
+    // user paint outranks the capability probe, exactly as the pre-seam
+    // value-first snapshot behaved); only a segment-less read consults
+    // the gate and the declared/author fallback. The 100% glyph-alpha
+    // display default lives here in the projection, never in the seam:
+    // an absent opacity axis reports 100 only on the fallback path,
+    // because the snapshot shape promises a number there.
     const layer = ui.c.findLayer(layerId);
     const declared = layer ? declaredIconOf(layer, layerId) : undefined;
     const colorIntent = getIntent(ui, layerId, INTENT.ICON_COLOR);
     const opacityIntent = getIntent(ui, layerId, INTENT.ICON_COLOR_OPACITY);
+    const hasIntent =
+      typeof colorIntent === "string" || typeof opacityIntent === "number";
     const resolved = coreLayer.iconColorOf({
       intent: {
         color: typeof colorIntent === "string" ? colorIntent : undefined,
@@ -334,10 +327,16 @@ const ICON_COLOR_DIMENSION = defineDimension<{
       },
       authorColor: declaredOrAuthorIconColor(ui, layerId) ?? undefined,
     });
+    if (hasIntent) {
+      return {
+        icon: {
+          color: resolved?.color,
+          colorOpacity: resolved?.opacity,
+        },
+      };
+    }
+    if (!getDimension(DIM.ICON_COLOR)?.gate(ui, layerId)) return undefined;
     if (!resolved) return undefined;
-    // The 100% glyph-alpha display default lives here in the projection,
-    // never in the seam: an absent opacity axis reports 100 only because
-    // the snapshot shape promises a number.
     return {
       icon: {
         color: resolved.color,
@@ -360,7 +359,11 @@ const ICON_COLOR_DIMENSION = defineDimension<{
       declared: {},
       authorColor: undefined,
     });
-    return resolved ? { value: resolved.color, opacity: resolved.opacity } : undefined;
+    // The seam segment is defined here: the guard above already proved
+    // one intent axis is set, so the fallback branch is unreachable.
+    /* v8 ignore next -- the guard above proves one intent axis is set, so the seam segment is always defined */
+    if (!resolved) return undefined;
+    return { value: resolved.color, opacity: resolved.opacity };
   },
   row: (ui, layerId) => buildIconColorRow(ui, layerId) as HTMLElement,
   write: (ui, layerId, patch) => {
