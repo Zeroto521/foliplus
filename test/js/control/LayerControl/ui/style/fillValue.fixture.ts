@@ -51,23 +51,41 @@ export const makeFeatureLayer = (
   };
 };
 
+/** The minimal LayerUI face applyValueFill reads. Typed so suites never
+ *  need an `as any` reach; the registry row is the one entry under test. */
+export interface FillValueUI {
+  T: (key: string) => string;
+  _: (key: string) => string;
+  config: { name: string };
+  c: {
+    label: { collectFields: () => Array<{ name: string; numeric: boolean }> };
+    layerRegistry: Map<string, { id: string; layer: unknown }>;
+    findLayer: () => unknown;
+    map: {
+      getContainer: () => HTMLDivElement;
+      on: () => undefined;
+      foliplus: { hint: { set: unknown; clear: unknown; registerIcon: unknown } };
+    };
+  };
+}
+
 /** Create a minimal mock LayerUI for applyValueFill. */
-export const makeUI = (layer: unknown) =>
+export const makeUI = (layer: unknown): FillValueUI =>
   ({
     T: (key: string) => key,
     _: (key: string) => key,
     config: { name: "LayerControl" },
     c: {
       label: { collectFields: () => [{ name: "value", numeric: true }] },
-      layerRegistry: new Map([["overlay1", { id: "overlay1", layer }] as any]),
+      layerRegistry: new Map([["overlay1", { id: "overlay1", layer }]]),
       findLayer: () => layer,
       map: {
         getContainer: () => document.createElement("div"),
         on: () => undefined,
         foliplus: { hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() } },
-      } as any,
+      },
     },
-  }) as any;
+  }) satisfies FillValueUI;
 
 export const makeRamp = (overrides: Partial<ValueConfig> = {}): ValueConfig => ({
   field: "value",

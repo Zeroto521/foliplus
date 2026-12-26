@@ -194,10 +194,9 @@ export const between = (field: string, range: readonly [number, number]) => ({
 
 /** The controller-fixture map stub's face: every Leaflet map method the
  *  controller suites drive is a `vi.fn` here, so tests read them through
- *  `vi.mocked(map.hasLayer)` etc. instead of an `as any` reach. The stub
- *  object is built structurally below and cast once at this fixture
- *  boundary (negative: the stub deliberately omits the rest of the Leaflet
- *  surface, which no test may reach). */
+ *  `vi.mocked(map.hasLayer)` etc. instead of an `as any` reach. The stub is
+ *  built with this explicit type below (no assertion): the rest of the
+ *  Leaflet surface is deliberately absent and no test may reach it. */
 export interface TestMap extends L.Map {
   _container: HTMLElement;
   _layers: Record<string, unknown>;
@@ -276,7 +275,8 @@ export const createLayerControllerFixture = (
     return el;
   };
 
-  const map = {
+  const containerEl = document.createElement("div");
+  const map: TestMap = {
     on: vi.fn(),
     off: vi.fn(),
     invalidateSize: vi.fn(),
@@ -288,7 +288,7 @@ export const createLayerControllerFixture = (
     getZoom: vi.fn(() => 5),
     getMaxZoom: vi.fn(() => 18),
     getMinZoom: vi.fn(() => 0),
-    getContainer: vi.fn(() => map._container),
+    getContainer: vi.fn(() => containerEl),
     getPane: vi.fn(() => {
       const p = makePane();
       p.style.zIndex = "0";
@@ -299,14 +299,13 @@ export const createLayerControllerFixture = (
       p.classList.add("foliplus-layer-pane");
       return p;
     }),
-    _container: document.createElement("div"),
+    _container: containerEl,
     _layers: {},
     _paneRenderers: {},
     getPanes: vi.fn(() => ({})),
     options: { maxZoom: 18 },
     attributionControl: { _attributions: {}, _update: vi.fn() },
-    // negative: the stub deliberately omits the rest of the Leaflet surface.
-  } as unknown as TestMap;
+  };
 
   const manager: LayerController = new LayerController(
     map,

@@ -466,9 +466,9 @@ const orderDocFromSeed = (seed: unknown): Record<string, unknown> | null => {
 
 /** The ui-fixture map stub's face: the Leaflet methods the suites drive
  *  through `vi.mocked`, the privates production code reads, and the
- *  `foliplus.hint` mount the style suites reach. Cast once at the fixture
- *  boundary below (negative: the stub deliberately omits the rest of the
- *  Leaflet surface, which no test may reach). */
+ *  `foliplus.hint` mount the style suites reach. Built with this explicit
+ *  type below (no assertion); the rest of the Leaflet surface is
+ *  deliberately absent and no test may reach it. */
 export interface UiTestMap extends L.Map {
   _container: HTMLElement;
   _layers: Record<string, unknown>;
@@ -667,7 +667,7 @@ const initFixture = (
   // executor treats it as pane-capable.
   Object.setPrototypeOf(polygonLayer, new window.L.Path());
 
-  const map = {
+  const map: UiTestMap = {
     on: vi.fn(),
     off: vi.fn(),
     eachLayer: vi.fn(),
@@ -710,8 +710,7 @@ const initFixture = (
     foliplus: {
       hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
     },
-    // negative: the stub deliberately omits the rest of the Leaflet surface.
-  } as unknown as UiTestMap;
+  };
 
   createdRegistries.push(ensureOverlayRegistry(map));
 

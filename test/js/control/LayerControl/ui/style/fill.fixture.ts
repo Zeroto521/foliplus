@@ -60,9 +60,9 @@ export const makeFillableLayer = () => {
   // detection has its own fixture below.
 
   const leaves = [
-    makeLeaf({ fillColor: "#aabbcc", fillOpacity: 0.5, fill: true } as any),
+    makeLeaf({ fillColor: "#aabbcc", fillOpacity: 0.5, fill: true }),
 
-    makeLeaf({ fillColor: "#aabbcc", fillOpacity: 0.7, fill: true } as any),
+    makeLeaf({ fillColor: "#aabbcc", fillOpacity: 0.7, fill: true }),
   ];
 
   const parent = {
