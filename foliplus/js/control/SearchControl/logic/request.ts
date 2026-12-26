@@ -1,3 +1,4 @@
+// control/SearchControl/logic/request — geocode request handling
 // SearchControl/logic/request — the single in-flight gate for every async read.
 //
 // The control issues three independent reads: address geocode, autocomplete and

@@ -1,8 +1,8 @@
-// test/js/core/layer/paint/read — the layer paint read: one colour per geometry face.
+// test/js/core/layer/paint/read — the layer paint read: one color per geometry face.
 //
 // The shapes decide the contract: an areal fill, a stroke-only line, a marker
 // chassis, a mixed tree, a multicolor tree, a fully transparent fill (where the
-// stroke takes over as the primary colour) and a tree that paints nothing.
+// stroke takes over as the primary color) and a tree that paints nothing.
 import { beforeEach, describe, expect, it } from "vitest";
 import { readLayerPaint } from "#core/layer/index.js";
 import { captureAuthorIcon } from "#core/leaflet/index.js";
@@ -125,7 +125,7 @@ describe("readLayerPaint — areal", () => {
   });
 
   it("answers an empty colour when the areal leaf declares none", () => {
-    // A leaf that paints no colour is not a face of the summary: a tree of
+    // A leaf that paints no color is not a face of the summary: a tree of
     // empty areal leaves draws nothing and answers `none`, never `mixed`.
     expect(readLayerPaint(arealOf({}))).toEqual({
       kind: "none",
@@ -352,9 +352,9 @@ describe("readLayerPaint — mixed and multicolor", () => {
       ),
     );
 
-    // Two leaves paint the same primary colour; the summary keeps the first
+    // Two leaves paint the same primary color; the summary keeps the first
     // walked leaf's opacity, so the pair is deterministic even when the
-    // colour set is not.
+    // color set is not.
     expect(paint.colors).toEqual(["#ff0000"]);
     expect(paint.opacity).toBe(0.5);
   });
@@ -455,7 +455,7 @@ describe("readLayerPaint — degenerate trees", () => {
 
   it("answers none for a tile or image carrier with no style face", () => {
     // A GridLayer/TileLayer/ImageOverlay has options but no setStyle and no
-    // marker icon: it paints imagery, not a colour the read can name.
+    // marker icon: it paints imagery, not a color the read can name.
     expect(readLayerPaint({ options: { opacity: 0.5 } }).kind).toBe("none");
     expect(readLayerPaint({ options: {}, getContainer: () => null }).kind).toBe("none");
   });

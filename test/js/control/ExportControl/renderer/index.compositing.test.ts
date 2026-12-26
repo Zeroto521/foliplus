@@ -101,7 +101,7 @@ describe("ExportRenderer.render paint order", () => {
 
   /** Two basemap TileLayers, registered top-first exactly like the registry
    *  (api.layers index 0 is the topmost). Returns the recorded paint order and
-   *  the pixel at the centre of the export. */
+   *  the pixel at the center of the export. */
   const renderTwoBasemaps = async (topOpacity: number) => {
     const topLayer = makeTileLayer();
     topLayer.options.opacity = topOpacity;
@@ -164,7 +164,7 @@ describe("ExportRenderer.render paint order", () => {
 
   it("draws a solid basemap and a tile basemap in the same stack order", async () => {
     // Two carriers in one stack: the tile pass used to run before every layer
-    // pass, so a solid-colour basemap below a tile basemap still painted over
+    // pass, so a solid-color basemap below a tile basemap still painted over
     // it. Registry order is top-first: tile on top, solid below.
     const tileLayer = makeTileLayer();
     const solid = document.createElement("canvas");

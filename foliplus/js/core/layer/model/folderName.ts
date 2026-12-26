@@ -26,7 +26,7 @@ const FOLDER_NAME_MAX = 64;
  *  Whitespace is the union of the two hosts' sets, not either host's `\s`
  *  (see platform/whitespace.ts): Python's `\s` folds U+001C-U+001F / U+0085
  *  and keeps U+FEFF, JS's folds U+FEFF and keeps the rest. The folder key is a
- *  cross-stack identity, so both sides normalise with the union.
+ *  cross-stack identity, so both sides normalize with the union.
  *
  *  Locale-independent by construction: `toLowerCase()` uses the Unicode
  *  Default Case Conversion, not a locale table, and no `localeCompare` is
@@ -36,7 +36,7 @@ const normalizeFolderName = (name: string): string =>
 
 /** The length a folder name is judged by, in Unicode code points.
  *
- *  Measured on the normalised name - the same NFC / whitespace-fold / trim
+ *  Measured on the normalized name - the same NFC / whitespace-fold / trim
  *  the panel shows, so padding cannot disguise a long name, and counted in
  *  code points rather than UTF-8 bytes, so a name heavy in non-BMP
  *  characters is judged by what the author reads. Mirrors the Python

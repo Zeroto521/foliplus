@@ -1,7 +1,7 @@
 // control/LayerControl/declared/filter — the filter an author declared on the
 // layer itself.
 //
-// The per-layer `foliplus={"filter": ...}` declaration is normalised ONCE in
+// The per-layer `foliplus={"filter": ...}` declaration is normalized ONCE in
 // Python (`normalize_layer_filter`) into CONF `data[].filter`, carried on the
 // layer record's read-only `declaredFilter` slot. The committed filter lives in
 // filterStore, which falls back to this declaration when the user has no

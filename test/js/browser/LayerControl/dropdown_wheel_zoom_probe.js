@@ -1,6 +1,6 @@
 // Opens the filter panel enum for a synthetic owner whose option list is long
 // enough to be height-capped and internally scrollable, then reports the live
-// wheel target (the popup's centre) and the map zoom before the wheel lands.
+// wheel target (the popup's center) and the map zoom before the wheel lands.
 //
 // The regression this supports: the popup is portalled out of the control
 // container, so the container's disableScrollPropagation does not cover it and

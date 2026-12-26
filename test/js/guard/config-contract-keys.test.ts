@@ -28,7 +28,7 @@
 //
 // The contract keys are read from the generated `foliplus/js/config-schema.ts`,
 // so a schema rename updates the guard's subject instead of silently passing.
-import { stripComments, walkFiles } from "./kit/source-scan.js";
+import { stripComments, walkFiles } from "./kit/sourceScan.js";
 import { existsSync, readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";

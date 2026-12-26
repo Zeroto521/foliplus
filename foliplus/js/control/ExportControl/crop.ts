@@ -1,3 +1,4 @@
+// control/ExportControl/crop — crop box editing: pointer drag, keyboard nudge, pixel limits
 // ExportControl crop box editing — pointer drag, keyboard nudge, pixel limit.
 // Bodies take the ExportHost; composition.ts binds one host and the manager's
 // explicit class methods delegate here, so cross-part calls stay spyable.

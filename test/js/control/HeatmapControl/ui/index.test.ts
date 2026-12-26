@@ -617,7 +617,7 @@ describe("bindControls — scheme dropdown", () => {
     // The style drawer's picker already ports its list: the shared placement
     // decision (flip above a trigger near the viewport bottom) lives there, and
     // the panel's scroll box would otherwise clip an inline list. Both
-    // consumers must mount the same way or their flip behaviour splits again.
+    // consumers must mount the same way or their flip behavior splits again.
     const { ctrl } = setup();
     ctrl.schemeBar.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     expect(
@@ -1362,7 +1362,7 @@ describe("declared starting layer/field (Python layer=/field=)", () => {
   it("follows the declaration again when the data offers its column back", () => {
     // The declaration is re-read on every scan, so a data change that hides
     // its column falls back, and the column coming back restores it — the
-    // behaviour a persisted declaration could not have (it would have been
+    // behavior a persisted declaration could not have (it would have been
     // consumed by the record's hasScanned guard).
     const m = makeManager({ layer: "Points 1", field: "score", agg: "sum" });
     m.pointLayers = [{ id: "p1", name: "Points 1", extent: [], count: 1 }];

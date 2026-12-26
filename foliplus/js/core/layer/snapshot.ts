@@ -2,7 +2,7 @@
 //
 // One layer's points are walked exactly once per invalidation: every
 // leaf that is a Marker / CircleMarker is collected in walk order, its
-// `feature.properties` numeric fields are normalised into a flat record
+// `feature.properties` numeric fields are normalized into a flat record
 // alongside folium's explicit `value` / `options.value` contracts, and
 // the numeric ranges are computed in the same pass so a filter only
 // touches field values and never re-walks the tree.
@@ -19,7 +19,7 @@
 // an explicit contract and a numeric `properties` entry warns once per
 // layer so a silently dropped value is not invisible.
 
-/** One point leaf of a layer, with its normalised numeric fields.
+/** One point leaf of a layer, with its normalized numeric fields.
  *
  *  A marker carries a value in three shapes today — `value` (folium's
  *  documented contract), `options.value` (the same contract via the
@@ -33,7 +33,7 @@
 interface SnapshotPoint {
   readonly lat: number;
   readonly lng: number;
-  /** Normalised numeric fields, key → value. Only `typeof v === "number" &&
+  /** Normalized numeric fields, key → value. Only `typeof v === "number" &&
    *  Number.isFinite(v)` — NaN / ±Infinity / numeric strings are excluded,
    *  so a predicate that reads the record never sees a sentinel value. */
   readonly fields: Readonly<Record<string, number>>;
@@ -93,7 +93,7 @@ const summarizePoints = (
 // unreachable: the default logger's warn/error/debug arms are only reached
 /** Build a snapshot from plain feature data: the pure-data twin of the
  *  marker-based builder for components that read a layer through
- *  `forEachFeature`. The caller passes each point's already-normalised
+ *  `forEachFeature`. The caller passes each point's already-normalized
  *  numeric fields, so no Leaflet object is involved. Walk order is
  *  preserved, so a filter index lines up with the caller's point array. */
 const snapshotFromFeatures = (

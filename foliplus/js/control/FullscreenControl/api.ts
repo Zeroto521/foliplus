@@ -1,3 +1,4 @@
+// control/FullscreenControl/api — standard fullscreen API names across modern browsers
 // Fullscreen API — standard names. All modern browsers ship the unprefixed
 // Fullscreen API; the webkit prefix (last needed by Safari < 16.4, 2023) is
 // dropped, so the standard DOM properties are used directly.

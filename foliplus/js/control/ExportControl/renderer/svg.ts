@@ -1,3 +1,4 @@
+// control/ExportControl/renderer/svg — SVG pane rendering: serialise, inline computed props, load as an image
 // SVG pane rendering: serialise, inline computed props, load as an image,
 // and draw under the pane's effective opacity.
 // Moved from renderer.ts — renderPaneSVG.

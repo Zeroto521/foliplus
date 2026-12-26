@@ -7,7 +7,7 @@
 // all four. Now this table is the single data source; the projections it feeds
 // (LIVE / STYLE_KEYS / PARSE_OVERRIDE / OVERRIDE_VALUES) live control-side,
 // where their only consumers are, so the shared runtime pays for the data once
-// and not for the behaviour every control does not use. Persisted shapes and
+// and not for the behavior every control does not use. Persisted shapes and
 // RECORD_VERSION do not change: only where the declarations live.
 //
 // Scope rule: this file owns declarative data only. Panel rows, gates, writes

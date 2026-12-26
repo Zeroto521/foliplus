@@ -43,7 +43,7 @@ type FolderIdentityOf = (role: string, name: string) => string | null;
 /** Derive the author's default folded-folder key set from the CONF payload.
  *
  *  `folders` is the Python LayerControl(folders=...) config (already
- *  normalised on the Python side). A section key outside overlay/base is
+ *  normalized on the Python side). A section key outside overlay/base is
  *  impossible (the Python normaliser drops it), but the type is the contract
  *  and this derivation is tolerant: an unknown section is skipped, an entry
  *  without `folded: true` is expanded (the built-in default), and a

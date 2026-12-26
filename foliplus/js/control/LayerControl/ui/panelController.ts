@@ -1,6 +1,6 @@
 // control/LayerControl/ui/panelController — the shared floating-panel controller.
 //
-// This module owns the behaviour/ownership contract of a floating surface:
+// This module owns the behavior/ownership contract of a floating surface:
 // its open/closed state, the dismissal sources (Escape, outside press,
 // internal close button), its registry identity and rank, and its teardown
 // order. It deliberately knows nothing about CSS classes, layout, header

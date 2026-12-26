@@ -17,7 +17,7 @@
 // is correct there. An entry that no longer matches a violation is stale and
 // fails, so the list cannot outlive its bug.
 import { type LoggerLiteral, literalLoggers } from "./kit/loggerScan.js";
-import { walkProductionTs } from "./kit/source-scan.js";
+import { walkProductionTs } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";

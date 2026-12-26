@@ -2,7 +2,7 @@
 //
 // The per-layer `foliplus={...}` namespace keys an author may declare are a
 // CROSS-STACK vocabulary: the Python declaration side reads them off
-// layer.options.foliplus (foliplus/_declaration/key.py) and normalises them into
+// layer.options.foliplus (foliplus/_declaration/key.py) and normalizes them into
 // CONF, and the JS panel readers consume the same names through the shared
 // readDeclaredKey skeleton. This guard pins the two stacks together:
 //
@@ -21,7 +21,7 @@
 //
 // Tree guard, not a script module: registered under GUARD_TREE_SUBJECTS.
 import { readSource } from "./crossLangLiteral.js";
-import { walkFiles } from "./kit/source-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";

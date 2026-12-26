@@ -289,7 +289,7 @@ const bindOutsideCollapse = (opts: {
  * rather than a controller #open field, so there is exactly one source of truth
  * and bindFoldToggle / bindPanelToggle keep driving the DOM as they do today.
  * `close` refuses Escape (restoreFocus:true), matching the fold panels' historic
- * behaviour: they collapse on outside press, not on Escape (the Measure / Search
+ * behavior: they collapse on outside press, not on Escape (the Measure / Search
  * Escape handlers manage their own modes). A `canClose` gate replicates the
  * skipCheck the old bindOutsideCollapse callers passed (Measure's active mode,
  * collapse_on_outside=false).

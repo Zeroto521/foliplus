@@ -61,7 +61,6 @@ const GENERIC_ROWS: ReadonlyArray<readonly [string, string, string?]> = [
 ];
 
 const FILE_TOKEN_ROWS: ReadonlyArray<readonly [string, string]> = [
-  ["test/js/guard/file-name-case.test.ts", "test/fixture"],
   ["test/js/script/build/import-scan.test.ts", "core/solo2.js"],
   ["test/js/script/build/import-scan.test.ts", "core/solo3.js"],
   ["foliplus/js/platform/iconClassName.ts", "platform/icon.ts"],

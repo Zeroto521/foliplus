@@ -7,7 +7,7 @@
 // production tree as the positive control: an empty target list fails before an
 // empty hit list can pass.
 import { sourceFile } from "./kit/ast.js";
-import { walkProductionTs } from "./kit/source-scan.js";
+import { walkProductionTs } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";

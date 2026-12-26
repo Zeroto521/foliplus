@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/icon — icon style controls for marker layers
 // LayerControl UI — per-layer marker icon dimension (DOM/panel layer).
 //
 // The icon dimension is a WHOLE-LAYER choice: the user picks one glyph from
@@ -126,9 +127,9 @@ const resetLayerIcon = (ui: LayerUI, layerId: string): void => {
   if (!layer) return;
   resetIconLeaves(layer);
   // The declared icon face is the read-time default Reset returns to: when
-  // the author declared a glyph / colour / alpha, re-derive on the freshly
+  // the author declared a glyph / color / alpha, re-derive on the freshly
   // restored author icons so the three never split across two writes. A user
-  // icon-colour intent is orthogonal and still survives a glyph reset.
+  // icon-color intent is orthogonal and still survives a glyph reset.
   const declared = declaredIconOf(layer, layerId);
   const colorIntent = getIntent(ui, layerId, INTENT.ICON_COLOR);
   const opacityIntent = getIntent(ui, layerId, INTENT.ICON_COLOR_OPACITY);

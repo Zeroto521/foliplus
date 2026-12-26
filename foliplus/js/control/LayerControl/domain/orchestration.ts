@@ -1,3 +1,4 @@
+// control/LayerControl/domain/orchestration — the domain orchestration layer for LayerControl
 // LayerControl/domain — the domain orchestration layer for LayerControl.
 //
 // Owns the registry / order / persistence / surface / pane / factory

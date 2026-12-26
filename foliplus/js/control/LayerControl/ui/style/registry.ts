@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/registry — style control registry
 // Per-layer dimension registry - the discovery surface for the style panel.
 // opacity / zoomRange / border / fill / label ... are all per-layer dimensions
 // with the same shape (gate -> row -> state write), just different carriers.

@@ -17,7 +17,7 @@ type FeatureCarrier = { feature?: { properties?: Record<string, unknown> } };
 
 /** A leaf's `feature.properties`, when it has any. The one reader every
  *  domain uses (label fields, value fields, filter probes, stroke author
- *  colour): a second cast would drift from this optional-chain shape. */
+ *  color): a second cast would drift from this optional-chain shape. */
 const leafProperties = (leaf: unknown): Record<string, unknown> | null =>
   (leaf as FeatureCarrier | null | undefined)?.feature?.properties ?? null;
 

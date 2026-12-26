@@ -1,3 +1,4 @@
+// control/MeasureControl/type — shared MeasureControl types
 // MeasureControl shared type definitions — export format key, collision planner
 // inputs, edit-overlay contracts, and node drag handles. Pure types: everything
 // here is erased at build, so sub-modules can import without pulling value code.

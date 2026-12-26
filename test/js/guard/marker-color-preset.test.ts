@@ -1,7 +1,7 @@
 // The marker preset table self-consistency guard.
 //
 // MARKER_COLOR_PRESET_HEX is the single source for the 19 awesome-markers
-// preset chassis colours: name → hex for the author default, hex → name for
+// preset chassis colors: name → hex for the author default, hex → name for
 // the paint path (a user hex that is exactly one preset keeps the sprite
 // class). A duplicate hex value would make the reverse lookup ambiguous, a
 // missing key would break declaredMarkerColor, and an uppercase hex would

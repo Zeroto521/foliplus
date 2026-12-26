@@ -1,4 +1,4 @@
-import { walkFiles } from "./kit/source-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "fs";
 import { basename, relative, resolve } from "path";
 import { describe, expect, it } from "vitest";

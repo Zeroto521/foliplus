@@ -104,7 +104,7 @@ interface FillAuthor {
   scale?: FillAuthorScale;
 }
 
-/** An author-declared zoom range — the normalised
+/** An author-declared zoom range — the normalized
  *  `foliplus={"zoom_range": {...}}` layer declaration, carried from CONFIG
  *  `data[].zoom_range`.
  *

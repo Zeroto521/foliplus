@@ -1,3 +1,4 @@
+// control/MeasureControl/ui/distance — distance measurement UI
 // MeasureControl distance UI — finalized distance edit bindings: node ✕ handles, segment labels, drag, overlay, delete.
 import * as CONST from "../const.js";
 import { bindNodeDrag, markDragSyntheticClick } from "../edit.js";

@@ -58,7 +58,7 @@ const openMeasureRecord = (owner: MapLike, name: string): MeasureRecord => {
   return {
     read: () => domain.read() ?? [],
     // Absolute projection of the live list; submitSync keeps the old
-    // write-through behaviour (a mutation is durable when it returns).
+    // write-through behavior (a mutation is durable when it returns).
     write: items => domain.submitSync(() => [...items]),
     dispose: () => {
       record.flush();

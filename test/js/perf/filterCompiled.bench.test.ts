@@ -1,4 +1,4 @@
-// test/js/perf/filter-compiled.bench — 12k features: interpreted vs compiled predicate.
+// test/js/perf/filterCompiled.bench — 12k features: interpreted vs compiled predicate.
 // Numbers are reported to the console only; CI must not gate on wall-clock.
 import { describe, expect, it } from "vitest";
 import {

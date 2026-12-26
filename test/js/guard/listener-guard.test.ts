@@ -1,5 +1,5 @@
-import { walkFiles } from "./kit/source-scan.js";
-import { codeOnly } from "./kit/vocabulary-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
+import { codeOnly } from "./kit/vocabularyScan.js";
 // test/js/script/check/listener-guard — static scanner that requires every
 // raw addEventListener / removeEventListener / map.on / map.once call AND
 // every property-assignment listener (`.on<event> = <handler>`) in
@@ -145,8 +145,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/ExportControl/session.ts",
-    line: 377,
-    lines: [377, 383],
+    line: 378,
+    lines: [378, 384],
     reason: "export preview click is owned by the export session",
   },
   {
@@ -157,8 +157,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/focus/focusMarquee.ts",
-    line: 106,
-    lines: [106, 107, 109, 112, 114],
+    line: 107,
+    lines: [107, 108, 110, 113, 115],
     reason: "focusin/focusout and map moveend belong to the marquee",
   },
   {
@@ -169,34 +169,34 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
-    line: 389,
+    line: 390,
     lines: [
-      389, 390, 391, 392, 393, 394, 395, 396, 397, 400, 413, 414, 430, 716, 960, 965,
+      390, 391, 392, 393, 394, 395, 396, 397, 398, 401, 414, 415, 431, 717, 961, 966,
     ],
     reason: "container/map listeners are unbound through this lifecycle",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/overlayPanel/attr.ts",
-    line: 294,
-    lines: [294],
+    line: 295,
+    lines: [295],
     reason: "attribute panel owns its events.on subscription",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/overlayPanel/filter.ts",
-    line: 238,
-    lines: [238, 550],
+    line: 239,
+    lines: [239, 551],
     reason: "filter panel owns its events.on subscription",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/overlayPanel/menu.ts",
-    line: 149,
-    lines: [149, 150, 171, 172, 227, 234],
+    line: 150,
+    lines: [150, 151, 172, 173, 228, 235],
     reason: "menu owns window scroll/resize plus events.on subscriptions",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/style/iconColor.ts",
-    line: 282,
-    lines: [282],
+    line: 283,
+    lines: [283],
     reason: "icon-color input listener is owned by its style row",
   },
   {
@@ -207,14 +207,14 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/style/markerColor.ts",
-    line: 316,
-    lines: [316],
+    line: 317,
+    lines: [317],
     reason: "marker-color input listener is owned by its style row",
   },
   {
     file: "foliplus/js/control/MeasureControl/edit.ts",
-    line: 63,
-    lines: [63, 214, 215],
+    line: 64,
+    lines: [64, 215, 216],
     reason: "measure edit owns map click/mousemove/mouseup until teardown",
   },
   {
@@ -231,14 +231,14 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/MeasureControl/util.ts",
-    line: 167,
-    lines: [167, 171],
+    line: 168,
+    lines: [168, 172],
     reason: "measure util owns the animationend cleanup helper",
   },
   {
     file: "foliplus/js/BaseControl.ts",
-    line: 347,
-    lines: [347, 352],
+    line: 348,
+    lines: [348, 353],
     reason: "BaseControl implements the sanctioned on/onMap/effect listener lifecycle",
   },
 ];

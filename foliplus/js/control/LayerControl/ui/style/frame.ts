@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/frame — style panel frame and section layout
 // Frame-level helpers for the style panel — pure DOM builders.
 // No state, no events, no manager calls. The rail positioning math that used
 // to live here moved into the slider primitive (LayerControl/slider.ts), which owns

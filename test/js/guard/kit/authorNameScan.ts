@@ -2,7 +2,7 @@
 //
 // One predicate shared by the guard and its hygiene probe: if the probe
 // re-implemented the scan, a drift in the guard could keep the probe green.
-import { codeOnly } from "./vocabulary-scan.js";
+import { codeOnly } from "./vocabularyScan.js";
 
 const OWNER_FILE = "foliplus/js/core/layer/runtime/layerRegistry.ts";
 const DECL_FILE = "foliplus/js/core/layer/model/layer.ts";

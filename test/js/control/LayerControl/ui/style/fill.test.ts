@@ -158,7 +158,7 @@ describe("buildFillRow", () => {
 
     expect(select.querySelector('option[value="value"]')).toBeNull();
 
-    // The colour block reuses the SOLID chrome but as a read-only div (no
+    // The color block reuses the SOLID chrome but as a read-only div (no
     // editable input, no number field) — the ORIGINAL baseline is a state
     // readout, not a control.
     const colorBlock = row.querySelector(`.${CONST.CLASSES.STYLE_FILL_COLOR_INPUT}`);
@@ -174,13 +174,13 @@ describe("buildFillRow", () => {
 
     // The default state is ORIGINAL (no intent): the monochrome
 
-    // readout is one row [colour | opacity], both readonly, no editable inputs.
+    // readout is one row [color | opacity], both readonly, no editable inputs.
 
     expect(fillRows.length).toBe(2);
 
     const detailRow = fillRows[1];
 
-    // The monochrome colour block reuses the SOLID row's own chrome
+    // The monochrome color block reuses the SOLID row's own chrome
     // (STYLE_FILL_COLOR_INPUT), so it is present — but as a read-only div,
     // not an editable input: the readonly marker and no number input.
     const colorBlock = detailRow.querySelector(
@@ -334,7 +334,7 @@ describe("buildFillRow", () => {
 
     expect(origOpacity(row)).toBe("20");
 
-    // The monochrome colour block reuses the SOLID row's own chrome
+    // The monochrome color block reuses the SOLID row's own chrome
     // (STYLE_FILL_COLOR_INPUT) — the default fallback paints it.
     expect(
       row.querySelector(`.${CONST.CLASSES.STYLE_FILL_COLOR_INPUT}`),
@@ -360,7 +360,7 @@ describe("buildFillRow", () => {
 
     expect(origOpacity(row)).toBe("20");
 
-    // The monochrome colour block reuses the SOLID row's own chrome
+    // The monochrome color block reuses the SOLID row's own chrome
     // (STYLE_FILL_COLOR_INPUT) — the default fallback paints it.
     expect(
       row.querySelector(`.${CONST.CLASSES.STYLE_FILL_COLOR_INPUT}`),

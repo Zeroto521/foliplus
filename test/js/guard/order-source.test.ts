@@ -1,4 +1,4 @@
-import { walkFiles } from "./kit/source-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
 // test/js/guard/order-source - guard that the layer-order document model
 // (sections 4-7 of the layer-order design note) is the single source of
 // panel order / map z / panel blocks in production code. Three legacy

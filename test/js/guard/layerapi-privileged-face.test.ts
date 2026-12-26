@@ -28,8 +28,8 @@ import {
   readFaceViolations,
   slotClassProblems,
 } from "./kit/privilegedFace.js";
-import { walkFiles, walkProductionTs } from "./kit/source-scan.js";
-import { codeOnly } from "./kit/vocabulary-scan.js";
+import { walkFiles, walkProductionTs } from "./kit/sourceScan.js";
+import { codeOnly } from "./kit/vocabularyScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";

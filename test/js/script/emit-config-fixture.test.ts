@@ -198,7 +198,7 @@ describe("main", () => {
     async () => {
       dir = mkdtempSync(join(tmpdir(), "config-fixture-"));
       const jsonPath = join(dir, "config-schema.json");
-      const outPath = join(dir, "config-fixture.ts");
+      const outPath = join(dir, "configFixture.ts");
       writeFileSync(jsonPath, JSON.stringify(schema), "utf-8");
 
       await main(mainOpts({ json: jsonPath, out: outPath }));
@@ -224,7 +224,7 @@ describe("main --verify", () => {
   beforeEach(async () => {
     dir = mkdtempSync(join(tmpdir(), "config-fixture-verify-"));
     jsonPath = join(dir, "config-schema.json");
-    outPath = join(dir, "config-fixture.ts");
+    outPath = join(dir, "configFixture.ts");
     writeFileSync(jsonPath, JSON.stringify(schema), "utf-8");
     expected = await buildConfigFixture(schema);
   });
@@ -379,7 +379,7 @@ describe("CLI entry", () => {
     async () => {
       const tmp = mkdtempSync(join(tmpdir(), "config-fixture-cli-"));
       const jsonPath = join(tmp, "config-schema.json");
-      const outPath = join(tmp, "config-fixture.ts");
+      const outPath = join(tmp, "configFixture.ts");
       writeFileSync(jsonPath, JSON.stringify(schema), "utf-8");
       try {
         await runCli(["node", SCRIPT, "--json", jsonPath, "--out", outPath]);

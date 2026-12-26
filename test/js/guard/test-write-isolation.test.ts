@@ -1,5 +1,5 @@
 import { sourceFile } from "./kit/ast.js";
-import { walkFiles } from "./kit/source-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
 // test/js/guard/test-write-isolation — a test may write only under a temp root, never the checkout.
 //
 // Guard files that inject fixtures by writing into the live checkout race every

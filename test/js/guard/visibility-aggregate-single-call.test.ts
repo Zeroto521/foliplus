@@ -5,7 +5,7 @@
 // caller would be a second predicate that can disagree with the panel's, so this
 // guard pins the calls by file and reports a new caller, a lost definition or a
 // stale allowlist row.
-import { walkProductionTs } from "./kit/source-scan.js";
+import { walkProductionTs } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";

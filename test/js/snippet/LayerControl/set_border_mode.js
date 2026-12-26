@@ -1,4 +1,4 @@
-// Sets the border mode (and optionally colour/weight) through the style
+// Sets the border mode (and optionally color/weight) through the style
 // panel for one layer, then returns true. Used by the browser test to
 // assert that a user solid choice overrides a declared follow_fill.
 // Synchronous (no Promise/setTimeout).

@@ -126,7 +126,7 @@ describe("listbox row contract: picker shape", () => {
     expect(els[0].getAttribute("data-scheme-name")).toBe("a");
     expect(els[0].getAttribute("data-value")).toBeNull();
     expect(els[0].querySelector(".picker-bar")?.textContent).toBe("Alpha");
-    // The colour bar replaces the default label span.
+    // The color bar replaces the default label span.
     expect(els[0].querySelector("span")).toBeNull();
   });
 

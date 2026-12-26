@@ -1,3 +1,4 @@
+// control/LayerControl/ui/rowNoun — the row noun vocabulary and its one substitution
 // LayerControl UI — the row noun vocabulary and the one {noun} substitution.
 import type { LayerUI } from "./surface.js";
 

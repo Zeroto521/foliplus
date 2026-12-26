@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { isInsideOverlay } from "#core/overlay/index.js";
 import { type SchemePicker, createSchemePicker } from "#ui/index.js";
 
-/** Registry stub: these tests are about the picker's own behaviour; the real
+/** Registry stub: these tests are about the picker's own behavior; the real
  *  registry dispatcher is driven in schemePicker.dismiss.test.ts. */
 const stubOverlay = () => ({
   register: () => () => {},
@@ -684,7 +684,7 @@ describe("portal mode", () => {
     // not by a class name: while the list is mounted the picker registers it
     // against the trigger, and the registration is released when the list
     // closes. A picker that stopped registering would make every panel dismiss
-    // under the press that selects a colour.
+    // under the press that selects a color.
     const { picker, trigger } = makePicker({ portal: true });
     // A panel-shaped scope that owns the trigger, as the style drawer does.
     const panel = document.createElement("div");

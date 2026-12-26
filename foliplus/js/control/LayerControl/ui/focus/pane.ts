@@ -1,3 +1,4 @@
+// control/LayerControl/ui/focus/pane — focus-layer pane bookkeeping: hide every other visible layer
 // Focus-layer pane bookkeeping: hide every other visible layer while a focus
 // is live, lift the focused layer above its peers, and undo both on dismiss.
 import { basePaints } from "../listPanel/visibility.js";

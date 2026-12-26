@@ -123,7 +123,7 @@ describe("LayerAPI.getPaint", () => {
     map.foliplus.LayerAPI.dispatch({ kind: "visibility", id: "hid1", visible: false });
 
     // Paint is a property of the carrier, not of its visibility: a hidden
-    // layer keeps its colours (a legend must not go blank on a toggle).
+    // layer keeps its colors (a legend must not go blank on a toggle).
     expect(manager.getPaint("hid1")?.color).toBe("#22a06b");
   });
 

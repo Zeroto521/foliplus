@@ -209,7 +209,7 @@ describe("ExportControl ui — crop mode via ModeManager", () => {
   it("syncCropKeyboard tolerates a keyboard handler without enabled()", () => {
     // A wrapper/legacy double may expose only enable()/disable(). Entering
     // editing must still disable it (treating the unreported prior state
-    // as enabled, the pre-record behaviour), and leaving editing must
+    // as enabled, the pre-record behavior), and leaving editing must
     // hand it back enabled.
     const manager4 = makeManager();
     let on = true;

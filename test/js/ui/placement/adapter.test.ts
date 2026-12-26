@@ -32,7 +32,7 @@ describe("placeSurface", () => {
       gap: 4,
     });
 
-    // Right-aligned to the anchor and below it, with no centre conversion.
+    // Right-aligned to the anchor and below it, with no center conversion.
     expect(surface.style.left).toBe("60px");
     expect(surface.style.top).toBe("134px");
     expect(surface.dataset.side).toBeUndefined();
@@ -47,7 +47,7 @@ describe("placeSurface", () => {
       origin: "center",
     });
 
-    // align:center puts the box at 70..230; the inline left is its centre.
+    // align:center puts the box at 70..230; the inline left is its center.
     expect(surface.style.left).toBe("150px");
   });
 

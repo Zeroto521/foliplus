@@ -2,12 +2,12 @@
 // makeManager mirrors the heatmap runtime globals (h3/chroma/ss/LayerAPI);
 // makeCtrl builds the HeatmapControlUI state object carrying its own CONFIG so
 // the UI functions can be exercised with per-instance configuration.
-import { makeConfig as makeControlConfig } from "#test/config-fixture.js";
+import { makeConfig as makeControlConfig } from "#test/configFixture.js";
 import {
   configureTestFilterStore,
   restoreTestFilter,
   testFilterStoreOf,
-} from "../../filter-store.fixture.js";
+} from "../../filterStore.fixture.js";
 import { configFactoryFor } from "../fixture.js";
 import { vi } from "vitest";
 import { EVENTS, type ensureEvents } from "#core/event/index.js";
@@ -454,7 +454,7 @@ export const watchFilterEvents = (
 export { makeConfig, makeCtrl, makeManager, makeManagerOn, installHeatmapGlobals };
 
 /** Install a pure-data feature walk for the point tests. Properties are
- *  normalised exactly like the real walk: numeric non-internal fields only. */
+ *  normalized exactly like the real walk: numeric non-internal fields only. */
 export const stubFeatures = (
   features: Array<{
     lat: number;

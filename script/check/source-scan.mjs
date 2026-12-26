@@ -52,7 +52,7 @@ const collectSources = (
     out = [],
     // A missing or unreadable directory is an input error, not an empty tree:
     // returning [] let a guard with a wrong root pass green. An optional probe
-    // opts into the old behaviour (ENOENT only - a permission error still
+    // opts into the old behavior (ENOENT only - a permission error still
     // throws).
     missing = "throw",
   } = {},
