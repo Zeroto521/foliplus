@@ -1,4 +1,4 @@
-import { runCli as importScript } from "../fixture.js";
+import { runEntry } from "../fixture.js";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join, resolve } from "path";
@@ -13,20 +13,6 @@ import {
   runUpload,
   uploadStats,
 } from "#script/build/codecov-bundle-upload.mjs";
-
-/** Drive one script's CLI entry in-process with `process.argv` replaced (a
- *  spawned child is invisible to the coverage collector), then report the code
- *  it left on `process.exitCode`; the fixture restores argv afterwards. */
-const runEntry = async (spec: string, argv: string[]): Promise<number> => {
-  const prev = process.exitCode;
-  process.exitCode = 0;
-  try {
-    await importScript(spec, argv);
-    return process.exitCode ?? 0;
-  } finally {
-    process.exitCode = prev;
-  }
-};
 
 let tmp = "";
 afterEach(() => {
@@ -203,8 +189,8 @@ describe("getPreSignedUrl", () => {
 
   it("throws on a non-ok response", async () => {
     const fetchImpl = vi.fn(async () => jsonRes(401, { detail: "nope" }));
-    expect(
-      await getPreSignedUrl({
+    await expect(
+      getPreSignedUrl({
         token: "bad",
         serviceParams: { commit: "c", slug: "a/b" },
         fetchImpl: fetchImpl as unknown as typeof fetch,
@@ -431,7 +417,7 @@ describe("CLI entry", () => {
 
   it("--help prints the usage and exits 0", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    await expect(main(["--help"])).toBe(0);
+    expect(await main(["--help"])).toBe(0);
     expect(log.mock.calls.join("\n")).toContain("Usage:");
   });
 
@@ -493,7 +479,7 @@ describe("CLI entry", () => {
     tmp = mkdtempSync(join(tmpdir(), "foliplus-cb-cli-"));
     writeFileSync(resolve(tmp, "bundle-metafile.json"), "{not json");
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    await expect(main([`--root=${tmp}`, "--metafile=bundle-metafile.json"])).toBe(1);
+    expect(await main([`--root=${tmp}`, "--metafile=bundle-metafile.json"])).toBe(1);
     const printed = error.mock.calls.join("\n");
     expect(printed).toContain("bundle-metafile.json is not valid JSON");
     expect(printed).not.toContain("SyntaxError");

@@ -9,6 +9,7 @@ import {
   collectNamedTypes,
   main,
   renderShape,
+  runMain,
 } from "#script/build/emit-config-schema.mjs";
 
 const SHORT_NOTE = "short";
@@ -616,7 +617,7 @@ describe("buildConfigSchema", () => {
 
   it("throws on a union without values", async () => {
     const bad = { ...schema, common: { mode: { ts: "union", values: [] } } };
-    expect(await buildConfigSchema(bad, TEST_FP)).rejects.toThrow("non-empty values");
+    await expect(buildConfigSchema(bad, TEST_FP)).rejects.toThrow("non-empty values");
   });
 
   it("throws on an unknown ts tag", async () => {
@@ -690,9 +691,9 @@ describe("main", () => {
         readFileSync(outPath, "utf-8").replace(/\n/g, "\r\n"),
         "utf-8",
       );
-      await expect(
-        main(mainOpts({ json: jsonPath, out: outPath, verify: true })),
-      ).resolves.toBe(undefined);
+      expect(await main(mainOpts({ json: jsonPath, out: outPath, verify: true }))).toBe(
+        0,
+      );
     },
     SLOW,
   );
@@ -710,8 +711,8 @@ describe("main", () => {
       );
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
       try {
-        await expect(
-          main(mainOpts({ json: jsonPath, out: outPath, verify: true })),
+        expect(
+          await main(mainOpts({ json: jsonPath, out: outPath, verify: true })),
         ).toBe(1);
         expect(errorSpy.mock.calls.join("\n")).toContain(
           "carries a stale SCHEMA_FINGERPRINT",
@@ -765,9 +766,7 @@ describe("main", () => {
       writeFileSync(malformed, "{not json", "utf-8");
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
       try {
-        await expect(main(mainOpts({ json: malformed, out: outPath }))).rejects.toThrow(
-          "exit:1",
-        );
+        expect(await main(mainOpts({ json: malformed, out: outPath }))).toBe(1);
         const printed = errorSpy.mock.calls.join("\n");
         expect(printed).toContain(`${malformed} is not valid JSON`);
         expect(printed).not.toContain("SyntaxError");
@@ -791,12 +790,11 @@ describe("main", () => {
         for (const shape of shapes) {
           writeFileSync(jsonPath, shape, "utf-8");
           errorSpy.mockClear();
-          await expect(main(mainOpts({ json: jsonPath, out: outPath }))).toBe(1);
+          expect(await main(mainOpts({ json: jsonPath, out: outPath }))).toBe(1);
           const printed = errorSpy.mock.calls.join("\n");
           expect(printed).toContain(`${jsonPath}: not a foliplus schema dump`);
           expect(printed).not.toContain("TypeError");
         }
-        expect(exitSpy).toHaveBeenCalledTimes(shapes.length);
       } finally {
         errorSpy.mockRestore();
       }
@@ -948,63 +946,27 @@ describe("main", () => {
 });
 
 describe("CLI entry", () => {
-  // `parseArgs(process.argv.slice(2))` and the self-detection guard both run at
-  // import time, so they are only reachable by re-importing the module with
-  // argv replaced. vi.resetModules() re-runs the module body; trapping
-  // process.exit turns the exit into a rejection instead of killing the worker.
-  const SCRIPT = resolve(process.cwd(), "script", "build", "emit-config-schema.mjs");
-
-  const trapExit = () =>
-    vi
-      .spyOn(process, "exit")
-      .mockImplementation((code?: string | number | null | undefined) => {
-        throw new Error(`exit:${code}`);
-      });
-
-  const runCli = async (argv: string[]) => {
-    const original = process.argv;
-    try {
-      Object.defineProperty(process, "argv", {
-        value: argv,
-        writable: true,
-        configurable: true,
-      });
-      vi.resetModules();
-      return await import("#script/build/emit-config-schema.mjs");
-    } finally {
-      Object.defineProperty(process, "argv", {
-        value: original,
-        writable: true,
-        configurable: true,
-      });
-    }
-  };
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it("--help prints the usage and exits 0", async () => {
+  it("--help prints the usage and returns 0", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    expect(await runCli(["node", SCRIPT, "--help"])).toBe(0);
+    expect(await runMain(["--help"])).toBe(0);
     expect(log.mock.calls.join("\n")).toContain("Usage:");
   });
 
-  it("prints the error and exits 1 on an unknown flag", async () => {
+  it("prints the error and returns 1 on an unknown flag", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await runCli(["node", SCRIPT, "--bogus"])).toBe(1);
+    expect(await runMain(["--bogus"])).toBe(1);
     expect(error.mock.calls.join("\n")).toContain("Unknown flag: --bogus");
   });
 
   it(
-    "runs main() only when launched directly as a script",
+    "renders the TS schema from argv through the same option pipeline",
     async () => {
       const tmp = mkdtempSync(join(tmpdir(), "config-schema-cli-"));
       const jsonPath = join(tmp, "config-schema.json");
       const outPath = join(tmp, "config-schema.ts");
       writeFileSync(jsonPath, JSON.stringify(schema), "utf-8");
       try {
-        await runCli(["node", SCRIPT, "--json", jsonPath, "--out", outPath]);
+        expect(await runMain(["--json", jsonPath, "--out", outPath])).toBe(0);
         const text = readFileSync(outPath, "utf-8");
         expect(text).toContain("AUTO-GENERATED by script/build/emit-config-schema.mjs");
         expect(text).toContain("interface ConfigCommon {");

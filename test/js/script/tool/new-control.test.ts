@@ -1,4 +1,4 @@
-import { runCli as importScript } from "../fixture.js";
+import { runEntry } from "../fixture.js";
 import { spawnSync } from "child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
@@ -21,20 +21,6 @@ import {
   scaffoldControl,
   splitArgv,
 } from "#script/tool/new-control.mjs";
-
-/** Drive one script's CLI entry in-process with `process.argv` replaced (a
- *  spawned child is invisible to the coverage collector), then report the code
- *  it left on `process.exitCode`; the fixture restores argv afterwards. */
-const runEntry = async (spec: string, argv: string[]): Promise<number> => {
-  const prev = process.exitCode;
-  process.exitCode = 0;
-  try {
-    await importScript(spec, argv);
-    return process.exitCode ?? 0;
-  } finally {
-    process.exitCode = prev;
-  }
-};
 
 type NewControlArgs = {
   help: boolean;
@@ -261,7 +247,7 @@ describe("insertSortedLine", () => {
   });
 
   it("throws when the start marker is missing", () => {
-    expect(
+    expect(() =>
       insertSortedLine("nope", { start: "const X = {", end: "}" }, "a: 1,"),
     ).toThrow(/marker not found/);
   });
@@ -656,7 +642,7 @@ describe("CLI entry", () => {
 
   it("--help prints the usage and exits 0", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    expect(() => main(["--help"])).toBe(0);
+    expect(main(["--help"])).toBe(0);
     expect(log.mock.calls.join("\n")).toContain("Usage:");
   });
 

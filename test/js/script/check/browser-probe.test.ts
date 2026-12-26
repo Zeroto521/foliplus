@@ -121,13 +121,6 @@ describe("errorMessage", () => {
   });
 });
 
-describe("runCli", () => {
-  // The matching-entry branch runs main() over the real corpus: ~1.2 s under
-  // coverage in a loaded full-suite run (junit), and it tripped the 10 s
-  // default ceiling once on a shared, loaded host. Budget carries that
-  // measurement; the assertions are unchanged.
-});
-
 describe("buildReport — inline JS strings", () => {
   it("flags a JS literal passed straight to a page method", () => {
     const root = makeFixture();

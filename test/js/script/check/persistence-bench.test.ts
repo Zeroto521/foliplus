@@ -1,6 +1,6 @@
 // test/js/script/check/persistence-bench — the bench runner's argument gate,
 // aggregation, baseline and admission report.
-import { runCli, trapExit } from "../../fixture.js";
+import { runEntry } from "../fixture.js";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -280,7 +280,7 @@ describe("persistence-bench CLI", () => {
     expect(error).toHaveBeenCalledWith(expect.stringContaining("baseline not found"));
 
     const stale = writeBaseline({ cadences: { "1": { median: 1 } } });
-    await expect(run(["--processes", "2", "--baseline", stale])).toBe(0);
+    expect(await run(["--processes", "2", "--baseline", stale])).toBe(0);
   });
 
   it("skips every row of a baseline that carries no cadences", async () => {

@@ -1,4 +1,4 @@
-import { runCli as importScript } from "../fixture.js";
+import { runEntry } from "../fixture.js";
 import { spawnSync } from "child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
@@ -24,20 +24,6 @@ import {
   toolVersion,
 } from "#script/build/bundle-size-check.mjs";
 import { stripLeadingBlockComment } from "#script/build/bundle-size-lib.mjs";
-
-/** Drive one script's CLI entry in-process with `process.argv` replaced (a
- *  spawned child is invisible to the coverage collector), then report the code
- *  it left on `process.exitCode`; the fixture restores argv afterwards. */
-const runEntry = async (spec: string, argv: string[]): Promise<number> => {
-  const prev = process.exitCode;
-  process.exitCode = 0;
-  try {
-    await importScript(spec, argv);
-    return process.exitCode ?? 0;
-  } finally {
-    process.exitCode = prev;
-  }
-};
 
 // The "defaults --root to the checkout" case runs the tool without --root, so
 // it reads the checkout's own foliplus/dist. Without a prior build there is no

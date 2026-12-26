@@ -1,4 +1,4 @@
-import { runCli as importScript } from "../fixture.js";
+import { runCli, runEntry } from "../fixture.js";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { join, resolve } from "path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -13,20 +13,6 @@ import {
   registryUsedExports,
   resolvePaths,
 } from "#script/build/scan-registry.mjs";
-
-/** Drive one script's CLI entry in-process with `process.argv` replaced (a
- *  spawned child is invisible to the coverage collector), then report the code
- *  it left on `process.exitCode`; the fixture restores argv afterwards. */
-const runEntry = async (spec: string, argv: string[]): Promise<number> => {
-  const prev = process.exitCode;
-  process.exitCode = 0;
-  try {
-    await importScript(spec, argv);
-    return process.exitCode ?? 0;
-  } finally {
-    process.exitCode = prev;
-  }
-};
 
 const FS = require("fs");
 const PATH = require("path");
@@ -860,7 +846,7 @@ describe("pure CLI parsing", () => {
     // itself can produce the error.
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      const mod = await runEntry("#script/build/scan-registry.mjs", [
+      const mod = await runCli("#script/build/scan-registry.mjs", [
         "node",
         "/some/other/script.mjs",
         "--dev",

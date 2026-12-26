@@ -3,7 +3,7 @@
 // and a stale committed file fails the verify mode instead of passing silently.
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildComponentRegistry,
@@ -72,6 +72,7 @@ describe("CLI entry", () => {
     expect(readFileSync(out, "utf-8")).toContain('MeasureControl: "MeasureControl",');
   });
 });
+
 describe("buildComponentRegistry", () => {
   it("emits every name as both key and value, sorted", async () => {
     const text = await buildComponentRegistry(dump(["ScaleControl", "MeasureControl"]));

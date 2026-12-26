@@ -263,7 +263,7 @@ describe("runCli", () => {
    *  later test in this worker. */
   const settle = async <T>(
     fn: () => T,
-  ): Promise<{ code: number | string | undefined; result: Awaited<T> }> => {
+  ): Promise<{ code: number | string | null | undefined; result: Awaited<T> }> => {
     const prev = process.exitCode;
     try {
       const result = (await fn()) as Awaited<T>;

@@ -236,6 +236,11 @@ describe("main --verify", () => {
 
   const verify = async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const exit = vi
+      .spyOn(process, "exit")
+      .mockImplementation((code?: string | number | null) => {
+        throw new Error(`exit:${code}`);
+      });
     try {
       await main(mainOpts({ json: jsonPath, out: outPath, verify: true }));
       return { exit: exit.mock.calls, error: error.mock.calls.join("\n") };
@@ -355,13 +360,17 @@ describe("CLI entry", () => {
 
   it("--help prints the usage and exits 0", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    expect(await runCli(["node", SCRIPT, "--help"])).toBe(0);
+    const exit = trapExit();
+    await expect(runCli(["node", SCRIPT, "--help"])).rejects.toThrow("exit:0");
+    expect(exit).toHaveBeenCalledWith(0);
     expect(log.mock.calls.join("\n")).toContain("Usage:");
   });
 
   it("prints the error and exits 1 on an unknown flag", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await runCli(["node", SCRIPT, "--bogus"])).toBe(1);
+    const exit = trapExit();
+    await expect(runCli(["node", SCRIPT, "--bogus"])).rejects.toThrow("exit:1");
+    expect(exit).toHaveBeenCalledWith(1);
     expect(error.mock.calls.join("\n")).toContain("Unknown flag: --bogus");
   });
 
