@@ -1,3 +1,4 @@
+// control/MeasureControl/interaction — measurement pointer and keyboard interactions
 // MeasureControl interaction — keyboard + mouse event registration.
 import type { MeasureManager } from "./manager/index.js";
 import { ensureInteraction } from "#core/interaction/index.js";

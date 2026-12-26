@@ -1,3 +1,4 @@
+// control/SearchControl/logic/panel — search panel logic
 // SearchControl result panel DOM helpers — pure panel show/hide/render
 // utilities plus ✕ marker cleanup. No search or history business logic;
 // shared by ./search.ts (suggestions) and ./history.ts (history entries

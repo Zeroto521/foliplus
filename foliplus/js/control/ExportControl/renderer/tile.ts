@@ -1,3 +1,4 @@
+// control/ExportControl/renderer/tile — tile-coordinate maths and the concurrent tile draw pass
 // Tile-coordinate maths and the concurrent tile draw pass.
 // Moved from renderer.ts — calcTiles, tilePositions, renderTileLayer.
 import * as CONST from "../const.js";

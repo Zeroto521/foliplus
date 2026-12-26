@@ -1,3 +1,4 @@
+// control/LayerControl/controller — panel controller orchestrating layer order, fold and style application
 import * as CONST from "./const.js";
 import { readDeclaredFilter, readDeclaredMarkerColor } from "./declared/index.js";
 import { createAttributionPart } from "./domain/attribution.js";

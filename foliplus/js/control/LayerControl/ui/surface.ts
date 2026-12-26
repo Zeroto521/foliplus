@@ -1,3 +1,4 @@
+// control/LayerControl/ui/surface — panel surface helpers
 // LayerControl UI — the structural surface of the `LayerUI` shell for the
 // `ui/*` modules that program against it.
 //

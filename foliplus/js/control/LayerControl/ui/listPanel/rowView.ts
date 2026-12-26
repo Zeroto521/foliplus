@@ -1,3 +1,4 @@
+// control/LayerControl/ui/listPanel/rowView — row projection from intent plus derived state to the row visual
 // LayerControl UI — Row projection: intent + derived state → the row's visual.
 //
 // The layer row used to be both painter and reconciler. This file takes the

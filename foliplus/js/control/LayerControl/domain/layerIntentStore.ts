@@ -1,3 +1,4 @@
+// control/LayerControl/domain/layerIntentStore — LayerIntentStore: the single per-layer intent carrier
 // LayerControl domain — LayerIntentStore: the single per-layer intent carrier.
 //
 // Domain-owned: intent is the axis on which registerLayer

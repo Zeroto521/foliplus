@@ -1,3 +1,4 @@
+// control/LayerControl/ui/focus/hint — focus-layer disabled-state metadata: reason codes and locale keys
 // Focus-layer disabled-state metadata: the reason codes, their locale keys,
 // and the shared hint shown when a keyboard / double-click / overflow path
 // tries to focus a row the surface cannot focus.

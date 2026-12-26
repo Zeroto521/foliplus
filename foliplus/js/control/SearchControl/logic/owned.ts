@@ -1,3 +1,4 @@
+// control/SearchControl/logic/owned — owned search state
 // SearchControl/logic/owned — the registry of map layers the control owns.
 //
 // The control creates map layers (the result pin and its ✕). Teardown that

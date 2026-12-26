@@ -1,6 +1,6 @@
+// style/displayMode — channel-agnostic display-mode resolution.
 import { STYLE_MODE, type StyleMode } from "#core/layer/index.js";
 
-// style/displayMode — channel-agnostic display-mode resolution.
 //
 // One resolver answers "which mode does this paint dimension show" for both
 // fill and border, from a channel-agnostic spec. The spec deliberately

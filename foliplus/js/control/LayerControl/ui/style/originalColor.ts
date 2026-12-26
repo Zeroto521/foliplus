@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/originalColor — original author color reading for layers
 // The author's original colors as one order and one CSS gradient.
 //
 // The read-only "Original colors" mode states what the layer's author painted.

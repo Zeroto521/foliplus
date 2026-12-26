@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/icon — icon style controls for marker layers
 // LayerControl UI — per-layer marker icon dimension (DOM/panel layer).
 //
 // The icon dimension is a WHOLE-LAYER choice: the user picks one glyph from

@@ -1,3 +1,4 @@
+// control/LocateControl/const — LocateControl CSS class names
 // LocateControl constants — CSS class names for the locate shell.
 import { identityOf } from "#core/lifecycle/index.js";
 

@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/markerColor — marker color controls for point layers
 // ui/style/markerColor — per-layer marker chassis color dimension.
 //
 // The marker chassis color is a WHOLE-LAYER choice: the user picks one hex

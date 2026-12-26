@@ -1,3 +1,4 @@
+// control/LayerControl/ui/listPanel/keyboard — row keyboard events: navigation, toggle and menu
 // LayerControl UI — Row keyboard events (navigation, toggle, menu).
 // The roving cursor state lives in ./cursor.js; this module owns the key
 // handler and the mousedown/dblclick listeners that call into it.

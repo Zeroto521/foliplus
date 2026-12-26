@@ -1,3 +1,4 @@
+// control/ExportControl/renderer/canvas — canvas-element rendering for standalone elements and canvases inside panes
 // Canvas-element rendering: a standalone element (e.g. HeatmapControl) and
 // the canvases living inside a pane.
 // Moved from renderer.ts — renderCanvasElement, renderPaneCanvas.
