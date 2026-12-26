@@ -434,7 +434,7 @@ describe("fill mode switch after the layer's fields changed", () => {
     const row = FILL_DIMENSION.row!(ui, "feature1");
     document.body.append(row);
     // The detail slot renders the solid controls (the VALUE builder's
-    // no-field fallback): a colour swatch, no value-field/method/class selects.
+    // no-field fallback): a color swatch, no value-field/method/class selects.
     expect(
       row.querySelector(`.${CONST.CLASSES.STYLE_FILL_COLOR_INPUT}`),
     ).not.toBeNull();

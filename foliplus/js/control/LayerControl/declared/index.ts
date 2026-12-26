@@ -1,7 +1,7 @@
 // control/LayerControl/declared — barrel: the declared readers behind one import.
 //
 // The declarations LayerControl reads off a layer (fill, filter, icon / marker
-// face, icon size, marker colour, border, opacity) live one module per dimension
+// face, icon size, marker color, border, opacity) live one module per dimension
 // in this directory. Callers import from this barrel — a deep import would let a
 // module depend on the parse that happens to serve it rather than on the
 // channel's public read, and a later split would break every deep path. The

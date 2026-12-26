@@ -139,7 +139,7 @@ interface CodeSite {
   file: string;
   line: number;
   text: string;
-  /** Whitespace-normalised code a fingerprint is matched against. */
+  /** Whitespace-normalized code a fingerprint is matched against. */
   window: string;
 }
 
@@ -174,7 +174,7 @@ const containsFingerprint = (haystack: string, needle: string): boolean => {
   return false;
 };
 
-/** Code from one call site onward, normalised for fingerprint matching.
+/** Code from one call site onward, normalized for fingerprint matching.
  *
  *  A fingerprint is code, not a line: a call prettier wraps over several lines
  *  must match the same entry as its one-line form. The window starts at the

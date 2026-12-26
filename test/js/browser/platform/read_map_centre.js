@@ -1,4 +1,4 @@
-// Centre of the Leaflet container's box, for a press on blank map space.
+// Center of the Leaflet container's box, for a press on blank map space.
 () => {
   const rect = window.map.getContainer().getBoundingClientRect();
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };

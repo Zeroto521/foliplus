@@ -9,7 +9,7 @@
  * table in one file means a code point cannot be added on one side only; a
  * hand-edited generated file is caught by
  * test/js/guard/whitespace-table.test.ts, which re-renders this module and
- * compares the committed content after normalising line endings.
+ * compares the committed content after normalizing line endings.
  *
  * Usage:
  *   node script/build/emit-whitespace.mjs           # write the generated file
@@ -147,7 +147,7 @@ const main = (overrides = {}) => {
 };
 
 // The one line a unit test cannot reach in-process (the CLI only runs itself
-// in a child process); its behaviour is covered end to end by the spawn test.
+// in a child process); its behavior is covered end to end by the spawn test.
 if (isEntry(import.meta.url, process.argv[1])) {
   process.exitCode = main();
 }

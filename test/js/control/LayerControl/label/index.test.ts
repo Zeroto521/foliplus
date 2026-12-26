@@ -504,7 +504,7 @@ describe("LabelManager — config", () => {
 
 describe("LabelManager — author-declared label", () => {
   /** Run fn with the rendered CONFIG overridden. The author declaration now
-   *  rides the normalised CONF fact `data[].label` (never the raw layer
+   *  rides the normalized CONF fact `data[].label` (never the raw layer
    *  namespace), so these tests seed that fact. */
   const withConfig = (config: Record<string, unknown>, fn: () => void) => {
     const w = window as { CONFIG?: Record<string, unknown> };
@@ -517,7 +517,7 @@ describe("LabelManager — author-declared label", () => {
     }
   };
 
-  /** Run fn with one layer's normalised declaration in CONF data. */
+  /** Run fn with one layer's normalized declaration in CONF data. */
   const withDeclared = (label: Record<string, unknown> | undefined, fn: () => void) =>
     withConfig({ data: label ? [{ id: "l1", label }] : [] }, fn);
 
@@ -610,7 +610,7 @@ describe("LabelManager — author-declared label", () => {
       });
 
       const cfg = mgr.getConfig("l1");
-      // The normalised record wins; the raw namespace is no longer a second
+      // The normalized record wins; the raw namespace is no longer a second
       // label channel (Python validates it and ships the record instead).
       expect(cfg.field).toBe("store");
       expect(cfg.format).toBe(CONST.DEFAULT_LABEL.format);

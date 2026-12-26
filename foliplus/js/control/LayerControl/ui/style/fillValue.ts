@@ -290,7 +290,7 @@ const warnDeclaredFillInference = (
  *  The reader caches per layer object; this helper only resolves the carrier
  *  (the registry reference first, the controller's live lookup as the
  *  late-binding fallback). No intent gate lives here: each sub-dimension
- *  helper below applies its own, so a user who owns only the colour still
+ *  helper below applies its own, so a user who owns only the color still
  *  sees the declared mode. */
 const declaredFillRecord = (ui: LayerUI, layerId: string) => {
   const layerInfo = ui.c.layerRegistry.get(layerId);
@@ -334,8 +334,8 @@ const declaredFillMode = (ui: LayerUI, layerId: string): StyleMode | undefined =
   return declared;
 };
 
-/** The declared solid colour (a lowercased CSS hex), unless the user owns the
- *  colour intent. A read-time default the solid row and the paint both read. */
+/** The declared solid color (a lowercased CSS hex), unless the user owns the
+ *  color intent. A read-time default the solid row and the paint both read. */
 const declaredFillColor = (ui: LayerUI, layerId: string): string | undefined =>
   getIntent(ui, layerId, INTENT.FILL_COLOR) !== undefined
     ? undefined
@@ -637,7 +637,7 @@ const buildValueDetail = (
   // The opacity row is the last row of every value detail (after the scheme,
   // before the border mode): the by-value mode keeps its own transparent
   // control, the same 0-100 input the solid row mounts, so a user can tune
-  // how strongly the classified colours show without leaving the mode.
+  // how strongly the classified colors show without leaving the mode.
   const opacity = buildFillOpacityInput(ui, layerId);
   const opacityRow = formRow(
     ui.T("style_fill_opacity"),

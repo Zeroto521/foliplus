@@ -625,7 +625,7 @@ const handleDrop = (ui: LayerUI, event: DragEvent) => {
   // Dropping on a row adopts that row's folder: onto a root row the layer
   // leaves its folder, onto a member row it joins that member's folder. The
   // tree guide follows from the assignment, so this is the whole move. Keys,
-  // not display names: a renamed folder's name no longer normalises to its key,
+  // not display names: a renamed folder's name no longer normalizes to its key,
   // so a name-keyed move would materialise a second folder under the new name.
   const targetFolder = ui.c.folderKeyOf(targetId!) ?? "";
   const sourceFolder = ui.c.folderKeyOf(draggedEntry.id) ?? "";

@@ -73,7 +73,7 @@ describe("multi-map Escape: single consumer", () => {
     pressEscape();
 
     // The winner is pinned by T2/T3/T4; this case only pins the budget.
-    // Current behaviour: both managers hear the document event -> 2.
+    // Current behavior: both managers hear the document event -> 2.
     expect(ha.mock.calls.length + hb.mock.calls.length).toBe(1);
   });
 

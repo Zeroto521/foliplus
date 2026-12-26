@@ -1,7 +1,7 @@
 // platform/whitespace — the one whitespace set shared by the Python and JS hosts.
 import { SHARED_WHITESPACE_CODEPOINTS } from "./whitespaceTable.js";
 
-/** The whitespace set both stacks normalise with, as explicit code points.
+/** The whitespace set both stacks normalize with, as explicit code points.
  *
  *  This is the UNION of the two hosts' whitespace sets, not either host's
  *  default: Python's str.isspace() includes U+001C-U+001F / U+0085 that
@@ -10,7 +10,7 @@ import { SHARED_WHITESPACE_CODEPOINTS } from "./whitespaceTable.js";
  *  from rich text or CJK input brings U+2000-U+200A, U+2028/U+2029, U+202F,
  *  U+205F or U+3000. A value that crosses the Python-to-JS boundary (a
  *  declared string, a folder identity key) must be read identically on both
- *  stacks, so both sides normalise with this union rather than their host
+ *  stacks, so both sides normalize with this union rather than their host
  *  default.
  *
  *  The table is data: foliplus/_whitespace.json is the single source and

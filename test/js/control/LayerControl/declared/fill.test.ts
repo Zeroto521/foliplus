@@ -83,7 +83,7 @@ describe("readDeclaredFill", () => {
   });
 
   it("trims a padded fill colour with the shared declared-string trim", () => {
-    // Python's _declared_hex trims first, so a padded fill colour must be one
+    // Python's _declared_hex trims first, so a padded fill color must be one
     // declaration on both stacks, never a JS-only rejection.
     for (const color of [" #abc ", "\ufeff#abc", "\u3000#abc"]) {
       const read = readDeclaredFill(layerWith({ fill: { color } }));

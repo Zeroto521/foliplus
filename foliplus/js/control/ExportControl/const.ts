@@ -1,4 +1,4 @@
-// control/ExportControl/const — static configuration: the one FORMAT record every format-dependent behaviour reads.
+// control/ExportControl/const — static configuration: the one FORMAT record every format-dependent behavior reads.
 //
 // All declarations are private here and re-exported together from the single
 // `export` block at the end of the file. Everything about an export format

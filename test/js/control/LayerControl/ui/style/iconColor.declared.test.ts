@@ -1,9 +1,9 @@
-// ui/style/iconColor.declared — the foliplus icon face as the icon-colour
+// ui/style/iconColor.declared — the foliplus icon face as the icon-color
 // dimension's read-time default.
 //
-// The declared glyph colour / alpha is the value the row starts at and Reset
-// returns to; the glyph is orthogonal and a declared glyph rides every colour
-// re-derivation. This file pins that chain next to the icon-colour suite.
+// The declared glyph color / alpha is the value the row starts at and Reset
+// returns to; the glyph is orthogonal and a declared glyph rides every color
+// re-derivation. This file pins that chain next to the icon-color suite.
 import { initFixture, makeAuthorIcon } from "../fixture.js";
 import { BASE_LAYER } from "./border.fixture.js";
 import { makeMarker, makeMarkerGroup } from "./icon.fixture.js";

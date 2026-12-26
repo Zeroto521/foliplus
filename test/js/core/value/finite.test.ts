@@ -1,5 +1,5 @@
 // test/js/core/value/finite — the single finite-number gate the data layer
-// shares. One definition, one behaviour table: field inference, ramp
+// shares. One definition, one behavior table: field inference, ramp
 // classification, filter evaluation and snapshot normalisation all narrow
 // through this predicate, so its exclusions are the data layer's contract.
 import { describe, expect, it } from "vitest";
