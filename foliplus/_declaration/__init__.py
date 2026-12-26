@@ -1,4 +1,4 @@
-"""Normalisation for the caller-facing declarations.
+"""Normalization for the caller-facing declarations.
 
 Every caller-facing payload that reaches Python is a *declaration* rather than
 a value the runtime computes: the zoom range, the filter, the folder, and the

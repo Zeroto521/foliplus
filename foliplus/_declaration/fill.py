@@ -1,4 +1,4 @@
-"""Fill declarations: the per-layer fill mode and its solid colour/opacity."""
+"""Fill declarations: the per-layer fill mode and its solid color/opacity."""
 
 from __future__ import annotations
 
@@ -33,22 +33,22 @@ def normalize_fill(
     subject: str | None = None,
     source: str | None = None,
 ) -> dict[str, object] | None:
-    """Normalise one declared fill into its single canonical shape.
+    """Normalize one declared fill into its single canonical shape.
 
     Two declaration shapes converge here (mirrored 1:1 by the JS
     parseFillDeclaration): a mode-shell mapping with a "mode" key and the flat
     fill-isomorphic value form with a "field" key (implicit value mode).
     "mode", when present, is authoritative. A declaration that names neither a
-    mode, a field, a colour nor an opacity is dropped whole.
+    mode, a field, a color nor an opacity is dropped whole.
 
-    The accepted modes are "solid" (one declared colour, or the author's base
-    colour when none is given), "value" (classify by a field) and "original"
+    The accepted modes are "solid" (one declared color, or the author's base
+    color when none is given), "value" (classify by a field) and "original"
     (the author's own per-feature paint). "color" (a CSS hex) is the solid
-    mode's colour and "opacity" (a number from 0 to 1, Leaflet's fillOpacity
+    mode's color and "opacity" (a number from 0 to 1, Leaflet's fillOpacity
     unit) rides every mode — the two sub-dimensions the panel's fill row can
     set, now expressible as a read-time default.
 
-    Returns the normalised record ("mode" plus the declared sub-keys) when the
+    Returns the normalized record ("mode" plus the declared sub-keys) when the
     declaration is usable, else None: "not declared" and "declared but
     invalid" are the same state downstream - the fill stays on its derived
     default rather than painting a face the author never saw validated.
@@ -56,7 +56,7 @@ def normalize_fill(
     owner names the control and subject the specific subject (a layer name);
     source is how the caller wrote it. Python validates the STRUCTURAL shape
     only (mapping, mode/field presence, contradictions, known keys, the
-    declared colour/opacity shape); the value-mode field TYPE validation lives
+    declared color/opacity shape); the value-mode field TYPE validation lives
     in the JS reader, the same division border follows.
     """
     reject = make_rejector(owner, subject, kind=FILL_KEY, source=source)

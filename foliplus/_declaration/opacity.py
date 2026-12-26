@@ -1,4 +1,4 @@
-"""Opacity declarations: the per-layer opacity and the icon/marker colour alpha.
+"""Opacity declarations: the per-layer opacity and the icon/marker color alpha.
 
 Two families live here, both read by the JS panel as read-time defaults (Reset
 return points), never as draw overrides:
@@ -35,7 +35,7 @@ def normalize_opacity(
     subject: str | None = None,
     source: str | None = None,
 ) -> float | None:
-    """Normalise one declared whole-layer opacity (0-1).
+    """Normalize one declared whole-layer opacity (0-1).
 
     Returns the float when the declaration is usable, else ``None``: "not
     declared" and "declared but invalid" are the same state downstream - the
@@ -73,7 +73,7 @@ def normalize_color_opacity(
     subject: str | None = None,
     source: str | None = None,
 ) -> int | None:
-    """Normalise one declared icon/marker colour alpha (0-100 integer percent).
+    """Normalize one declared icon/marker color alpha (0-100 integer percent).
 
     Returns the int when the declaration is usable, else ``None``: "not
     declared" and "declared but invalid" are the same state downstream - the
@@ -81,7 +81,7 @@ def normalize_color_opacity(
     validated.
 
     The unit is the panel percent (0 = transparent, 100 = opaque), a
-    whole-number integer because the alpha rides an inline colour/span opacity
+    whole-number integer because the alpha rides an inline color/span opacity
     and a fractional percent cannot be displayed back by the number field.
     ``numbers.Integral`` rather than ``int`` so a numpy/pandas scalar is
     accepted; ``bool`` is an ``int`` subclass but never an alpha.

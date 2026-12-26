@@ -301,12 +301,12 @@ class LayerControl(BaseControl):
         self.collapse_on_outside = collapse_on_outside
         self.icon_prefix = icon_prefix
         # The author writes folders={"overlay": [...], "base": [...]}; CONF
-        # carries the normalised {name, folded} lists under the shared
+        # carries the normalized {name, folded} lists under the shared
         # `folders` key. Invalid declarations warn once and stay None (every
         # folder keeps the built-in expanded default).
         self.folders = normalize_folders(folders)
         # The author writes roles={"overlay": {"folded": True}, ...}; CONF
-        # carries the normalised {folded} mappings under the shared `roles`
+        # carries the normalized {folded} mappings under the shared `roles`
         # key. Invalid declarations warn once and stay None (every role keeps
         # the built-in expanded default).
         self.roles = normalize_role_defaults(roles)

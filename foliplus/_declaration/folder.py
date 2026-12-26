@@ -16,7 +16,7 @@ def normalize_folder(
     subject: str | None = None,
     source: str | None = None,
 ) -> str | None:
-    """Normalise one declared layer folder name.
+    """Normalize one declared layer folder name.
 
     Returns the stripped name when the declaration is a non-empty string, else
     ``None``: "not declared" and "declared but invalid" are the same state
@@ -27,7 +27,7 @@ def normalize_folder(
     message and de-duplication note is attributable. ``source`` is how the
     caller wrote it (the layer's ``foliplus['folder']``), so the warning
     points at the entry point they used. A non-string, blank or over-long
-    value warns once and is ignored. This reader only reads, normalises and
+    value warns once and is ignored. This reader only reads, normalizes and
     caps the name; role
     matching, the stable caller-folder id and the folder registry live with
     the grouping work, not here.
@@ -46,7 +46,7 @@ def normalize_folder(
     if not name:
         reject("as an empty or whitespace-only string; expected a non-empty string")
         return None
-    # The cap is measured on the normalised name: the same strip/fold that
+    # The cap is measured on the normalized name: the same strip/fold that
     # keeps a padded name from looking long is what the panel will show, so a
     # name the author intends is not rejected by whitespace they never see.
     if len(name) > FOLDER_NAME_MAX:
@@ -57,4 +57,4 @@ def normalize_folder(
     return name
 
 
-# ── Marker chassis-colour declaration ────────────────────────────────
+# ── Marker chassis-color declaration ────────────────────────────────

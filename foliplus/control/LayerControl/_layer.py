@@ -31,7 +31,7 @@ from foliplus._declaration import (
 #: The keys the per-layer foliplus={...} declaration namespace accepts.
 #: fill is consumed by the JS panel straight off layer.options.foliplus
 #: (folium forwards the unknown keyword into the layer options);
-#: zoom_range, folder and label are normalised here into CONFIG
+#: zoom_range, folder and label are normalized here into CONFIG
 #: data[].zoom_range / data[].folder / data[].label so each policy reads one
 #: CONF fact instead of the raw namespace.
 FOLIPLUS_KEYS = frozenset(
@@ -102,7 +102,7 @@ def foliplus_namespace(item: Layer, layer_name: str) -> dict[str, object] | None
 
 
 def declared_zoom_range(item: Layer, layer_name: str) -> dict[str, int] | None:
-    """Normalise one layer ``foliplus={"zoom_range": {"min": ..., "max": ...}}``.
+    """Normalize one layer ``foliplus={"zoom_range": {"min": ..., "max": ...}}``.
 
     Returns ``{"min": int, "max": int}`` when the declaration is usable, else
     ``None``: "not declared" and "declared but invalid" are the same state
@@ -127,7 +127,7 @@ def declared_zoom_range(item: Layer, layer_name: str) -> dict[str, int] | None:
 
 
 def declared_folder(item: Layer, layer_name: str) -> str | None:
-    """Normalise one layer ``foliplus={"folder": "Name"}``.
+    """Normalize one layer ``foliplus={"folder": "Name"}``.
 
     Returns the stripped folder name when the declaration is a non-empty
     string, else ``None``: "not declared" and "declared but invalid" are the
@@ -151,7 +151,7 @@ def declared_folder(item: Layer, layer_name: str) -> str | None:
 
 
 def declared_filter(item: Layer, layer_name: str) -> dict[str, object] | None:
-    """Normalise one layer ``foliplus={"filter": {...}}`` into the shared AST.
+    """Normalize one layer ``foliplus={"filter": {...}}`` into the shared AST.
 
     Returns the filter AST when the declaration is usable, else ``None``:
     "not declared" and "declared but invalid" are the same state downstream -
@@ -175,9 +175,9 @@ def declared_filter(item: Layer, layer_name: str) -> dict[str, object] | None:
 
 
 def declared_border(item: Layer, layer_name: str) -> dict[str, object] | None:
-    """Normalise one layer ``foliplus={"border": {"mode": "follow_fill"}}``.
+    """Normalize one layer ``foliplus={"border": {"mode": "follow_fill"}}``.
 
-    Returns the normalised record (``mode`` plus an optional declared
+    Returns the normalized record (``mode`` plus an optional declared
     ``color`` / ``weight``) when the declaration is usable, else
     ``None``: "not declared" and "declared but invalid" are the same state
     downstream - the border stays on its derived default (original/solid)
@@ -201,9 +201,9 @@ def declared_border(item: Layer, layer_name: str) -> dict[str, object] | None:
 
 
 def declared_fill(item: Layer, layer_name: str) -> dict[str, object] | None:
-    """Normalise one layer `foliplus={"fill": {"mode": "solid", ...}}`.
+    """Normalize one layer `foliplus={"fill": {"mode": "solid", ...}}`.
 
-    Returns the normalised record when the declaration is usable, else
+    Returns the normalized record when the declaration is usable, else
     `None`: "not declared" and "declared but invalid" are the same state
     downstream - the fill stays on its derived default rather than painting a
     face the author never saw validated.
@@ -227,7 +227,7 @@ def declared_fill(item: Layer, layer_name: str) -> dict[str, object] | None:
 
 
 def declared_label(item: Layer, layer_name: str) -> dict[str, object] | None:
-    """Normalise one layer foliplus={"label": {...}}.
+    """Normalize one layer foliplus={"label": {...}}.
 
     Returns the canonical partial label record when the declaration is usable,
     else None: "not declared" and "declared but invalid" are the same state
@@ -256,12 +256,12 @@ def declared_label(item: Layer, layer_name: str) -> dict[str, object] | None:
 
 
 def declared_marker_color(item: Layer, layer_name: str) -> str | None:
-    """Normalise one layer ``foliplus={"marker_color": "<preset>"}`` or
+    """Normalize one layer ``foliplus={"marker_color": "<preset>"}`` or
     ``{"marker_color": "#rrggbb"}``.
 
     Returns the preset name (or the lowered hex) when the declaration is
     usable, else ``None``: "not declared" and "declared but invalid" are the
-    same state downstream - the marker keeps its derived chassis colour rather
+    same state downstream - the marker keeps its derived chassis color rather
     than painting a name the author never saw validated.
 
     Mirrors :func:`declared_border`: the same namespace read, the same
@@ -286,7 +286,7 @@ def declared_marker_color(item: Layer, layer_name: str) -> str | None:
 
 
 def declared_icon_size(item: Layer, layer_name: str) -> int | None:
-    """Normalise one layer ``foliplus={"icon_size": <px>}``.
+    """Normalize one layer ``foliplus={"icon_size": <px>}``.
 
     Returns a positive pixel size when the declaration is usable, else
     ``None``: "not declared" and "declared but invalid" are the same state

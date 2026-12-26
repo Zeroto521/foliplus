@@ -1,7 +1,7 @@
 """The ``LayerData`` FieldSpec: the CONF shape of one collected layer.
 
 Split out of ``control.py`` because the alias table is data, not control
-behaviour, and it was one of the two blocks keeping that module over the
+behavior, and it was one of the two blocks keeping that module over the
 300-code-line criterion (see ``script/check/module_size_check.py``).
 """
 
@@ -60,26 +60,26 @@ LAYER_DATA_FIELDS = {
                         "?",
                     ),
                     # Optional: the author-declared zoom range,
-                    # normalised from foliplus={"zoom_range": {...}}.
+                    # normalized from foliplus={"zoom_range": {...}}.
                     # Absent when the layer declares none - the
                     # visibility policy then keeps the map range.
                     "zoom_range": (
                         {"min": "number", "max": "number"},
                         "?",
                     ),
-                    # Optional: the author-declared folder, normalised from
+                    # Optional: the author-declared folder, normalized from
                     # `foliplus={"folder": ...}` the same way the map range
                     # is. Declared here so the generated schema owns every
                     # LayerData key instead of leaving this one hand-written.
                     "folder": (("string", "null"), "?"),
-                    # Optional: the author-declared filter, normalised to the
+                    # Optional: the author-declared filter, normalized to the
                     # shared filter AST by _declaration.filter.
                     "filter": (("object_unknown", "null"), "?"),
-                    # Optional: the author-declared label block, normalised
+                    # Optional: the author-declared label block, normalized
                     # from foliplus={"label": ...} by _declaration.label.
                     # The JS label manager reads this record as the middle
                     # layer of its defaults -> declaration -> user merge; a
-                    # key the normaliser rejected is absent here instead of
+                    # key the normalizer rejected is absent here instead of
                     # shipping raw to be silently dropped again.
                     "label": (
                         {

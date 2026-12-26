@@ -1,4 +1,4 @@
-"""Paint declarations: the colour/weight/opacity readers behind border and fill."""
+"""Paint declarations: the color/weight/opacity readers behind border and fill."""
 
 from __future__ import annotations
 
@@ -19,9 +19,9 @@ from .key import (
 )
 from .reader import ModeShell, make_rejector, parse_mode_shell
 
-#: The CSS hex shapes a declared marker chassis colour may take (#rgb or
+#: The CSS hex shapes a declared marker chassis color may take (#rgb or
 #: #rrggbb). The shape is validated here so a malformed hex warns at
-#: collection time; the value is normalised here too (see
+#: collection time; the value is normalized here too (see
 #: normalize_marker_color) so both channels carry the same string.
 #: KEEP IN STEP with isHexColor / normalizeHexColor in
 #: foliplus/js/platform/color.ts - this regex is a hand-copied twin of
@@ -47,7 +47,7 @@ def _expand_hex(name: str) -> str:
     """Expand a CSS hex to 6-digit lowercase (#rgb -> #rrggbb).
 
     Mirrors normalizeHexColor in foliplus/js/platform/color.ts: both stacks
-    must carry one spelling for one declared colour, or one side's value would
+    must carry one spelling for one declared color, or one side's value would
     miss the other side's comparison.
     """
     if len(name) == 4:  # "#rgb"
@@ -72,15 +72,15 @@ def _declared_hex(
     raw: object,
     reject: Callable[[str], None],
 ) -> str | None:
-    """Normalise one declared colour, or reject it and return None.
+    """Normalize one declared color, or reject it and return None.
 
     The shape (#rgb / #rrggbb) is the same hand-copied twin of the JS
-    isHexColor the marker chassis colour uses; the value is expanded and
+    isHexColor the marker chassis color uses; the value is expanded and
     lowered exactly as the JS reader does, so both channels carry one spelling
-    for one declared colour. reject owns the wording and the warn-once.
+    for one declared color. reject owns the wording and the warn-once.
 
     The caller may pass a padded spelling: the trim here is the shared
-    declared-string trim, never a host strip(), so the colour path has exactly
+    declared-string trim, never a host strip(), so the color path has exactly
     one trim implementation.
     """
     if raw is None:
@@ -99,7 +99,7 @@ def _declared_weight(
     raw: object,
     reject: Callable[[str], None],
 ) -> int | float | None:
-    """Normalise one declared border weight, or reject it and return None.
+    """Normalize one declared border weight, or reject it and return None.
 
     A stroke width is a positive number of pixels; a zero/negative/non-finite
     value would hide or corrupt the stroke, and a bool is an int subclass that
@@ -122,7 +122,7 @@ def _declared_opacity(
     raw: object,
     reject: Callable[[str], None],
 ) -> float | None:
-    """Normalise one declared fill opacity, or reject it and return None.
+    """Normalize one declared fill opacity, or reject it and return None.
 
     The unit is Leaflet's fillOpacity (0 = transparent, 1 = opaque), the same
     0-1 unit the panel stores; a bool and a non-finite/out-of-range value are
@@ -148,23 +148,23 @@ def normalize_border(
     subject: str | None = None,
     source: str | None = None,
 ) -> dict[str, object] | None:
-    """Normalise one declared border into its single canonical shape.
+    """Normalize one declared border into its single canonical shape.
 
     Two declaration shapes converge here (the lead's single-rule-table ruling,
     mirrored 1:1 by the JS parseBorder): a mode-shell mapping with a "mode" key
     and the flat fill-isomorphic form with a "field" key (implicit value mode).
     "mode", when present, is authoritative: a mode plus a contradictory key is
-    invalid. A declaration that names neither a mode, a field, a colour nor a
+    invalid. A declaration that names neither a mode, a field, a color nor a
     weight is dropped whole.
 
     The accepted modes are "follow_fill" (the border follows the fill's paint),
-    "value" (classify by a field), "solid" (one declared colour) and
+    "value" (classify by a field), "solid" (one declared color) and
     "original" (the author's own stroke). "color" (a CSS hex) is the solid
-    mode's colour and "weight" (a positive pixel number) rides every mode —
+    mode's color and "weight" (a positive pixel number) rides every mode —
     the two sub-dimensions the panel's border row can set, now expressible as a
     read-time default.
 
-    Returns the normalised record ("mode" plus the declared sub-keys) when the
+    Returns the normalized record ("mode" plus the declared sub-keys) when the
     declaration is usable, else None: "not declared" and "declared but
     invalid" are the same state downstream - the border stays on its derived
     default (original/solid) rather than painting a mode the author never saw
@@ -176,7 +176,7 @@ def normalize_border(
     the entry point they used.
 
     Python validates the STRUCTURAL shape only (mapping, mode/field presence,
-    contradictions, known keys, the declared colour/weight shape) — the field
+    contradictions, known keys, the declared color/weight shape) — the field
     TYPE validation lives in the JS reader, the same division the fill
     declaration follows (Python gates the fill mapping shape, JS validates
     fill's fields), so Python can never be stricter or looser than JS on what

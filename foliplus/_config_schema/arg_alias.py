@@ -19,7 +19,7 @@ from typing import Annotated, Any
 from .spec import FieldSpec
 
 #: The declared visibility window over the map zoom levels (HeatmapControl,
-#: MeasureControl). Each control normalises the JSON ``{min, max}`` itself.
+#: MeasureControl). Each control normalizes the JSON ``{min, max}`` itself.
 ZOOM_RANGE_ARG = Annotated[
     dict[str, Any] | None,
     FieldSpec(
