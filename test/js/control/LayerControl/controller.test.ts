@@ -438,7 +438,7 @@ describe("LayerController", () => {
     expect(api.getLayerPanes("missing")).toEqual([]);
     // A registered row can carry no Leaflet layer (canvas/custom carriers):
     // the optional read must short-circuit instead of walking undefined.
-    manager.registerLayer({ id: "facade_null", name: "Null", layer: null } as any);
+    manager.registerLayer({ id: "facade_null", name: "Null", layer: null });
     expect(api.getLayerPanes("facade_null")).toEqual([]);
     // Writes and lifecycle.
     expect(typeof api.dispatch({ kind: "visibility", id, visible: false })).toBe(
@@ -457,7 +457,7 @@ describe("LayerController", () => {
     });
     expect(api.layerIds).toEqual(manager.layerIds);
     // LayerControl owns the generic host; release it so the probe can register.
-    (manager as any).filterHost.disposeHosts();
+    (manager as { filterHost: { disposeHosts(): void } }).filterHost.disposeHosts();
     const release = api.registerFilterHost({
       layerId: id,
       source: "generic",
@@ -518,23 +518,27 @@ describe("LayerController", () => {
   // ── registerLayer id validation ──
 
   it("registerLayer throws when id is missing", () => {
-    expect(() => manager.registerLayer({} as any)).toThrow("id_required");
+    // negative: a registration without id is the illegal input under test.
+    expect(() => manager.registerLayer({} as unknown as never)).toThrow("id_required");
   });
 
   it("registerLayer throws when id is empty", () => {
-    expect(() => manager.registerLayer({ id: "" } as any)).toThrow("id_required");
+    // negative: an empty id is the illegal input under test.
+    expect(() => manager.registerLayer({ id: "" } as unknown as never)).toThrow("id_required");
   });
 
   // ── createCanvas id validation ──
 
   it("createCanvas throws when id is missing", () => {
-    expect(() => manager.factory.createCanvas({} as any)).toThrow(
+    // negative: a canvas spec without id is the illegal input under test.
+    expect(() => manager.factory.createCanvas({} as unknown as never)).toThrow(
       "createCanvas requires an id",
     );
   });
 
   it("createCanvas throws when id is empty", () => {
-    expect(() => manager.factory.createCanvas({ id: "" } as any)).toThrow(
+    // negative: an empty canvas id is the illegal input under test.
+    expect(() => manager.factory.createCanvas({ id: "" } as unknown as never)).toThrow(
       "createCanvas requires an id",
     );
   });
@@ -583,7 +587,7 @@ describe("LayerController", () => {
     window.L.DomUtil = { getPosition: vi.fn(() => ({ x: 0, y: 0 })) };
     map.getPanes = vi.fn(() => ({ mapPane: document.createElement("div") }));
     const spy = vi.spyOn(manager.factory, "createColor");
-    const api = manager.createColor({ id: "solid1" } as any);
+    const api = manager.createColor({ id: "solid1" });
     expect(spy).toHaveBeenCalledWith({ id: "solid1" });
     expect(api).toBeDefined();
   });
@@ -601,7 +605,7 @@ describe("LayerController", () => {
       options: { pane: "custom_child" },
       eachLayer: (cb: (l: unknown) => void) =>
         cb({ options: { pane: "custom_child" } }),
-    } as any;
+    };
     manager.map.hasLayer.mockReturnValue(false);
     manager.registerLayer({ id: "cp", name: "Cp", layer: childPaneLayer });
     // ensurePane was reached — the pane should exist in defaultPanes set? just verify no throw

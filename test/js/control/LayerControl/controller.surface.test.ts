@@ -60,8 +60,8 @@ describe("LayerController", () => {
     });
     const layerA = { options: {} };
     const layerB = { options: {} };
-    (window as any)["fb_a"] = layerA;
-    (window as any)["fb_b"] = layerB;
+    (window as Record<string, unknown>)["fb_a"] = layerA;
+    (window as Record<string, unknown>)["fb_b"] = layerB;
     manager.registerLayer({ id: "fb_a", name: "A", layer: layerA });
     manager.registerLayer({ id: "fb_b", name: "B", layer: layerB });
 
@@ -79,8 +79,8 @@ describe("LayerController", () => {
     expect(map._panes[paneB]).toBeDefined();
     expect(manager.layerPanesOf(layerB)).toEqual([paneB]);
 
-    delete (window as any)["fb_a"];
-    delete (window as any)["fb_b"];
+    delete (window as Record<string, unknown>)["fb_a"];
+    delete (window as Record<string, unknown>)["fb_b"];
   });
 
   it("routes LabelManager's pane wiring through the surface", () => {
@@ -122,13 +122,13 @@ describe("LayerController", () => {
       field: "name",
       color: "",
       size: 12,
-      format: "default" as any,
+      format: "default",
       collide: false,
     });
     // renderLabels ends in refreshLayer (the per-layer repaint) — stubbed
     // here because this fixture's map has no projection; the pane wiring
     // under test happens before it.
-    vi.spyOn(m.label as any, "refreshLayer").mockImplementation(() => {});
+    vi.spyOn(m.label, "refreshLayer").mockImplementation(() => {});
     m.label.renderLabels("lbl");
 
     const paneName = `${CONST.LABEL_PANE_PREFIX}lbl`;
@@ -533,7 +533,7 @@ describe("LayerController", () => {
   });
 
   it("factory slotOf answers null for an id the registry does not hold", () => {
-    const port = (manager as any).factory.deps.slotOf as (id: string) => unknown;
+    const port = (manager.factory.deps.slotOf as (id: string) => unknown) ?? manager.factory.deps.slotOf;
     expect(port("ghost")).toBeNull();
   });
 

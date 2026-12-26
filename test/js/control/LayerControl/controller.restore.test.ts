@@ -15,7 +15,7 @@ import type { LayerController } from "#control/LayerControl/controller.js";
 // position among the root-level nodes (parent null) in rank order; a folder
 // member's slot is reported as the folder node's position.
 const treeIndexOf = (manager: LayerController, id: string): number => {
-  const doc: any = (manager as any).orderDoc;
+  const doc = manager.orderDoc;
   if (!doc) return -1;
   const layerKey = `layer:${id}`;
   const memberOf = (key: string): string | null => {
@@ -41,7 +41,7 @@ const treeIndexOf = (manager: LayerController, id: string): number => {
 const treeCarries = (manager: LayerController, id: string): boolean =>
   treeIndexOf(manager, id) !== -1 ||
   (() => {
-    const doc: any = (manager as any).orderDoc;
+    const doc = manager.orderDoc;
     return doc ? doc.nodes[`layer:${id}`] !== undefined : false;
   })();
 
@@ -85,7 +85,7 @@ describe("LayerController tombstone contract", () => {
     // delete), so a fresh registration restores the original slot; the
     // registry filter keeps the tombstoned node out of the panel until then.
     expect(treeCarries(manager, "B")).toBe(true);
-    const doc: any = (manager as any).orderDoc;
+    const doc = manager.orderDoc;
     expect(doc.nodes["layer:B"].tombstone).toBe(true);
   });
 
@@ -98,7 +98,7 @@ describe("LayerController tombstone contract", () => {
     // The persisted order record carries the tombstone marker, so a reload
     // sees a deleted node rather than an absent one (the boundary the
     // reversible delete depends on).
-    const stored = readOrderTreeStorage(manager.map as any);
+    const stored = readOrderTreeStorage(manager.map);
     expect(stored).not.toBeNull();
     expect(stored!.nodes["layer:B"].tombstone).toBe(true);
     expect(stored!.nodes["layer:A"]).toBeDefined();
@@ -106,13 +106,13 @@ describe("LayerController tombstone contract", () => {
 
     // A fresh controller reading that storage keeps B out of the panel —
     // the tombstoned node does not resurface until the id is re-registered.
-    const reloaded = createController(manager.map as any, [
+    const reloaded = createController(manager.map, [
       { id: "A", name: "A", role: "overlay" },
       { id: "C", name: "C", role: "overlay" },
     ]);
     // B is not resurrected into the panel: only A and C are present.
     expect(reloaded.layers.map(l => l.id)).not.toContain("B");
-    const reloadedDoc: any = (reloaded as any).orderDoc;
+    const reloadedDoc = reloaded.orderDoc;
     expect(reloadedDoc.nodes["layer:B"].tombstone).toBe(true);
     reloaded.destroy();
   });
@@ -126,17 +126,17 @@ describe("LayerController tombstone contract", () => {
     expect(manager.createFolder("overlay", "ops")).toEqual({ ok: true, key: "ops#2" });
     expect(manager.renameFolder("overlay", "ops#2", "Ops3")).toEqual({ ok: true });
 
-    const stored = readOrderTreeStorage(manager.map as any);
+    const stored = readOrderTreeStorage(manager.map);
     expect(stored).not.toBeNull();
     expect(stored!.nodes["folder:overlay:ops"].name).toBe("Ops2");
     expect(stored!.nodes["folder:overlay:ops#2"].name).toBe("Ops3");
 
     // A fresh controller reading the saved doc keeps the same identity: the
     // key did not follow the display name.
-    const reloaded = createController(manager.map as any, [
+    const reloaded = createController(manager.map, [
       { id: "A", name: "A", role: "overlay" },
     ]);
-    const reloadedDoc: any = (reloaded as any).orderDoc;
+    const reloadedDoc = reloaded.orderDoc;
     expect(reloadedDoc.nodes["folder:overlay:ops"].name).toBe("Ops2");
     expect(reloadedDoc.nodes["folder:overlay:ops#2"].name).toBe("Ops3");
     reloaded.destroy();

@@ -66,7 +66,7 @@ describe("retireEntry finalization", () => {
         },
       ],
     });
-    const warn = vi.spyOn((manager as any).log, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn((manager as { log: { warn(...a: unknown[]): void } }).log, "warn").mockImplementation(() => {});
     manager.map.removeLayer.mockImplementation(() => {
       throw new Error("map boom");
     });
@@ -104,7 +104,7 @@ describe("retireEntry finalization", () => {
     });
     const entry = manager.layerRegistry.get("overlay1")!;
     ui.listPanel.dragEntry = entry;
-    const warn = vi.spyOn((manager as any).log, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn((manager as { log: { warn(...a: unknown[]): void } }).log, "warn").mockImplementation(() => {});
     // The drag cancel resolves rows through the committed frame, so inject
     // the throw there: a DOM querySelectorAll is no longer part of this step.
     const frame = ui.listPanel.rowFrame!;
@@ -147,7 +147,7 @@ describe("destroy finalization", () => {
     const { manager, map } = initFixture({
       data: [{ id: "overlay1", name: "Polygons", role: "overlay" }],
     });
-    const warn = vi.spyOn((manager as any).log, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn((manager as { log: { warn(...a: unknown[]): void } }).log, "warn").mockImplementation(() => {});
     const unbind = vi.spyOn(manager.ui!, "unbindEvents");
     vi.spyOn(manager.label, "destroy").mockImplementation(() => {
       throw new Error("labels stuck");
@@ -220,7 +220,7 @@ describe("LayerController", () => {
     // The delete's persistent effects and its fan-out all landed before the
     // map error surfaced: entry gone, id pruned as deleted, CHANGE owed.
     expect(manager.layerRegistry.has("A")).toBe(false);
-    expect(((manager as any).orderDoc.nodes["layer:A"] as any)?.tombstone).toBe(true);
+    expect((manager.orderDoc.nodes["layer:A"] as { tombstone?: unknown } | undefined)?.tombstone).toBe(true);
     expect(changes).toContain("A");
   });
 
@@ -264,12 +264,12 @@ describe("LayerController", () => {
             intentStore: makeStore({ heat: { opacity: 0.4 } }, { heat: ["opacity"] }),
             getAuthorVisible: () => undefined,
             hasAuthorVisible: () => false,
-          } as any,
+          },
           id,
         ),
       intentStore: makeStore({ heat: { opacity: 0.4 } }, { heat: ["opacity"] }),
       getAuthorVisible: () => undefined,
-    }) as any;
+    });
 
     // Swap the canvas on re-registration — the new element starts opaque.
     const fresh = document.createElement("canvas");
@@ -291,7 +291,7 @@ describe("LayerController", () => {
       intentStore: makeStore(),
       saveState: vi.fn(),
       invalidateFields: vi.fn(),
-    }) as any;
+    });
     expect(manager.unregisterLayer("overlay1")).toBe(true);
     expect(manager.uiContainer.querySelector("[data-layer-id=overlay1]")).toBeNull();
   });
@@ -306,7 +306,7 @@ describe("LayerController", () => {
       intentStore: makeStore(),
       saveState: vi.fn(),
       invalidateFields: vi.fn(),
-    }) as any;
+    });
     expect(manager.unregisterLayer("overlay1")).toBe(true);
   });
 
@@ -317,7 +317,7 @@ describe("LayerController", () => {
     // not whatever currently answers to the id — otherwise the teardown deletes
     // the replacement's row and leaves the dead one behind.
     manager.map.hasLayer.mockReturnValue(false);
-    const layer = { options: {} } as any;
+    const layer = { options: {} as Record<string, unknown> };
     manager.registerLayer({ id: "overlay1", name: "Points", role: "overlay", layer });
     const original = document.createElement("div");
     original.setAttribute("data-layer-id", "overlay1");
@@ -327,7 +327,7 @@ describe("LayerController", () => {
       intentStore: makeStore(),
       saveState: vi.fn(),
       invalidateFields: vi.fn(),
-    }) as any;
+    });
 
     const decoy = document.createElement("div");
     decoy.setAttribute("data-layer-id", "overlay1");
@@ -348,7 +348,7 @@ describe("LayerController", () => {
     // removed anyway, and only the group/toggle-all rescan is skipped because
     // there is no panel left to rescan.
     manager.map.hasLayer.mockReturnValue(false);
-    const layer = { options: {} } as any;
+    const layer = { options: {} as Record<string, unknown> };
     manager.registerLayer({ id: "overlay1", name: "Points", role: "overlay", layer });
     const row = document.createElement("div");
     row.setAttribute("data-layer-id", "overlay1");
@@ -359,7 +359,7 @@ describe("LayerController", () => {
       intentStore: makeStore(),
       saveState: vi.fn(),
       invalidateFields: vi.fn(),
-    }) as any;
+    });
     vi.spyOn(manager, "clearAllLayers").mockImplementation(() => {
       manager.uiContainer = null;
     });
@@ -377,7 +377,7 @@ describe("LayerController", () => {
     manager.ui = makeDerivedUI({
       intentStore: makeStore(),
       saveState: vi.fn(),
-    }) as any;
+    });
     vi.spyOn(manager.events, "hasListeners").mockReturnValue(true);
     const emitSpy = vi.spyOn(manager.events, "emitSettled");
     expect(manager.unregisterLayer("base1")).toBe(true);
@@ -391,7 +391,7 @@ describe("LayerController", () => {
   });
 
   it("attachUI delegates to the UI", () => {
-    manager.ui = { attachUI: vi.fn() } as any;
+    manager.ui = makeDerivedUI({ attachUI: vi.fn() });
     const div = document.createElement("div");
     manager.attachUI(div);
     expect(manager.ui!.attachUI).toHaveBeenCalledWith(div);
@@ -399,7 +399,7 @@ describe("LayerController", () => {
 
   it("destroy cleans up the UI container and unbinds", () => {
     manager.uiContainer = document.createElement("div");
-    const ui = { unbindEvents: vi.fn() } as any;
+    const ui = makeDerivedUI({ unbindEvents: vi.fn() });
     manager.ui = ui;
     manager.destroy();
     expect(ui.unbindEvents).toHaveBeenCalled();
@@ -426,7 +426,7 @@ describe("LayerController", () => {
     const m = createController(map, [{ id: "a", name: "A", role: "overlay" }]);
     const spy = vi.spyOn(m, "enforceOrder");
     m.destroy();
-    m.onLayerAdd({ layer: { options: {} } } as any);
+    m.onLayerAdd({ layer: { options: {} } });
     expect(spy).not.toHaveBeenCalled();
   });
 
@@ -434,7 +434,7 @@ describe("LayerController", () => {
     const m = createController(map, [{ id: "a", name: "A", role: "overlay" }]);
     const spy = vi.spyOn(m, "enforceOrder");
     m.destroy();
-    expect(() => m.onLayerRemove({ layer: { options: {} } } as any)).not.toThrow();
+    expect(() => m.onLayerRemove({ layer: { options: {} } })).not.toThrow();
     expect(spy).not.toHaveBeenCalled();
   });
 
@@ -464,8 +464,8 @@ describe("LayerController", () => {
       expect.anything(),
       "LayerDoc",
     );
-    const doc = (save.mock.calls[0]![1] as any).order;
-    const rootIds = Object.entries(doc.nodes as Record<string, any>)
+    const doc = (vi.mocked(save).mock.calls[0]![1] as { order: { nodes: Record<string, { parent: unknown; kind: unknown; rank: unknown }> } }).order;
+    const rootIds = Object.entries(doc.nodes)
       .filter(([, n]) => n.parent === null && n.kind === "layer")
       .sort((a, b) =>
         (a[1].rank as string) < (b[1].rank as string)
