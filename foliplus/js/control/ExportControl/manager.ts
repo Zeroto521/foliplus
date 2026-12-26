@@ -11,13 +11,13 @@ import type { CropState, DragState } from "./host.js";
 import { registerInteractions } from "./interaction.js";
 import { type ExportBoundsRecord, openExportBoundsRecord } from "./persistence.js";
 import { canvasToBlob } from "./session.js";
-import { EXPORT_PHASE } from "./type.js";
-import type {
-  CropRect,
-  ExportPhase,
-  RenderStats,
-  SavedBounds,
-  TileLoadStats,
+import {
+  type CropRect,
+  EXPORT_PHASE,
+  type ExportPhase,
+  type RenderStats,
+  type SavedBounds,
+  type TileLoadStats,
 } from "./type.js";
 import {
   lockCropBox,
