@@ -45,7 +45,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const FORM_CLASS_TOKENS = new Set(["foliplus-input-skin", "foliplus-form-select"]);
 
 /** The vocabulary file that owns the tokens (never a drift site). */
-const WHITELIST_FILE = "foliplus/js/ui/form/formClassName.ts";
+const WHITELIST_FILE = "foliplus/js/ui/className/formClassName.ts";
 
 /** Strip data-*="..." attribute values (they may carry a class value). */
 const stripDataAttrs = line => line.replace(/\sdata-[a-z0-9-]+="[^"]*"/gi, "");
