@@ -1,3 +1,4 @@
+// control/LayerControl/ui/apply — diff-driven projection executor for the layer panel
 // LayerControl UI — diff-driven projection executor.
 //
 // `applyProjection(ui, id)` reads the layer's projection from

@@ -653,12 +653,12 @@ describe("Slider primitive", () => {
     thumbEl.getBoundingClientRect = () =>
       fakeRect({ left: 300, top: 400, width: 14, height: 14 });
     press(thumbEl, "ArrowRight");
-    // Mid rail: align "center" puts the box centre on the thumb centre (307)
+    // Mid rail: align "center" puts the box center on the thumb center (307)
     // and the arrow offset at zero. The kernel's default (right-align) would
     // put both at 294, 13px right of the thumb.
     expect(bubble.style.left).toBe("307px");
     expect(bubble.style.getPropertyValue("--foliplus-bubble-arrow")).toBe("0px");
-    // The bubble is centred on the thumb by a -50% x translation. jsdom 31
+    // The bubble is centered on the thumb by a -50% x translation. jsdom 31
     // serializes the zero-length y component canonically away, so accept both
     // the explicit "0" (jsdom 30) and the elided form (jsdom 31 / browsers).
     expect(bubble.style.transform).toMatch(/^translate\(-50%(,\s*0(px)?)?\)$/);
@@ -672,17 +672,17 @@ describe("Slider primitive", () => {
     const bubble = document.querySelector(`.${SLIDER_CLASS.BUBBLE}`) as HTMLElement;
     bubble.getBoundingClientRect = () =>
       fakeRect({ left: 0, top: 0, width: 40, height: 30 });
-    // Left end: the centre coordinate is clamped to 8 + half the bubble (28),
+    // Left end: the center coordinate is clamped to 8 + half the bubble (28),
     // so the box's left edge lands on the 8px edge inset.
     thumbEl.getBoundingClientRect = () =>
       fakeRect({ left: 0, top: 400, width: 14, height: 14 });
     press(thumbEl, "ArrowRight");
     expect(bubble.style.left).toBe("28px");
-    // The arrow still points at the thumb (centre 7) even though the box is
-    // clamped: 7 - 28 = -21px from the box centre.
+    // The arrow still points at the thumb (center 7) even though the box is
+    // clamped: 7 - 28 = -21px from the box center.
     expect(bubble.style.getPropertyValue("--foliplus-bubble-arrow")).toBe("-21px");
-    // Right end (1024px viewport): centre 996 puts the box's right edge on
-    // 1016 = 1024 - 8; the arrow is 11px right of the box centre.
+    // Right end (1024px viewport): center 996 puts the box's right edge on
+    // 1016 = 1024 - 8; the arrow is 11px right of the box center.
     thumbEl.getBoundingClientRect = () =>
       fakeRect({ left: 1000, top: 400, width: 14, height: 14 });
     press(thumbEl, "ArrowRight");
@@ -1067,7 +1067,7 @@ describe("Slider primitive", () => {
     hosts.push(host);
     new Slider(host, { min: 0, max: 100, value: [50, 50], label: "x" });
     const track = stubTrack(host);
-    // RTL: the lower thumb sits on the right, so a press right of centre takes
+    // RTL: the lower thumb sits on the right, so a press right of center takes
     // it and the first movement slides the pair.
     thumb(host, 1).dispatchEvent(pointer("pointerdown", 55));
     track.dispatchEvent(pointer("pointermove", 45));

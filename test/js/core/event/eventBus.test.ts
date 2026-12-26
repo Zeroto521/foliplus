@@ -701,7 +701,7 @@ describe("EventBus", () => {
     // producer that emits with no rest args at all cannot strand the delivery
     // — the payload and origin both fall through to `undefined`. The typed
     // emit contract rejects this at compile time, so the test casts to the
-    // rest-tuple form to pin the runtime behaviour.
+    // rest-tuple form to pin the runtime behavior.
     const bus = new EventBus();
     const seen: unknown[] = [];
     const readBoth = (payload: unknown, meta?: { origin?: unknown }) =>

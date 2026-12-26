@@ -1,3 +1,4 @@
+// control/LayerControl/ui/listPanel/list — layer row structure, list layout, insert and reindex
 // LayerControl UI — Layer row structure / list layout / insert / reindex.
 import { type VisibilityCommitBatch, announceCommits } from "../apply.js";
 import { getColorSurface } from "../color.js";

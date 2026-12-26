@@ -461,9 +461,9 @@ describe("buildMarkerIcon", () => {
     // Dedicated vocabulary class (P3 item 5): CSS/tests find the scale
     // wrapper by class, not by structural outer-to-inner lookup.
     expect(inner.classList.contains("foliplus-marker-scale-wrapper")).toBe(true);
-    // jsdom normalises the origin to "0px 0px" (a browser reads it the same).
+    // jsdom normalizes the origin to "0px 0px" (a browser reads it the same).
     expect(inner.style.transformOrigin).toBe("0px 0px");
-    // jsdom normalises the transform to 5 decimal places; parse the factor
+    // jsdom normalizes the transform to 5 decimal places; parse the factor
     // and compare approximately (a browser computes the exact ratio).
     const m = /scale\(([-\d.]+)\)/.exec(inner.style.transform);
     expect(m, inner.style.transform).toBeTruthy();

@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/dimensionRegistry — the style dimension registry the panel reads
 // control/LayerControl/ui/style/dimensionRegistry - the per-map descriptor
 // store plus the pure helpers every dimension shares.
 //
@@ -38,7 +39,7 @@ const registry: Map<string, LayerDimension<any>> = new Map();
 
 const log = createLogger(() => CONFIG.name);
 
-/** Normalise one descriptor without registering it: intent keys are a domain
+/** Normalize one descriptor without registering it: intent keys are a domain
  *  fact of the core table, never a descriptor literal (a hand-written list
  *  that disagrees is a second source and fails loudly instead of drifting),
  *  and a style-value dimension that owns intent keys gets the single

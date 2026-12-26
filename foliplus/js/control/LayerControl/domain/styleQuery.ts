@@ -66,7 +66,7 @@ const createStyleQuery = (deps: StyleQueryDeps) => {
     /** Read one layer's current effective style through the dimension
      *  registry — the single source of truth the style panel already
      *  publishes. Aggregates every dimension's `value()` reader; never a
-     *  second walk, never a copy of the colour-reading logic.
+     *  second walk, never a copy of the color-reading logic.
      *
      *  Boundary:
      *  - Unregistered id → `null` (mirrors setVisible / getFeatureCount

@@ -1,3 +1,4 @@
+// control/LayerControl/ui/lifecycle — attach, detach and event binding for the layer panel
 // LayerControl UI lifecycle — attach / detach, event binding, and the
 // ready-signal re-entry. Split out of ui/index.ts (34.2). The LayerUI class
 // in index.ts keeps one-line delegates; this module owns the actual wiring

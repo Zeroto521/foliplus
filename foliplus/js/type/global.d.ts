@@ -1,3 +1,4 @@
+// type/global.d — ambient declarations for globals unreachable by normal import.
 /**
  * Ambient declarations for globals that cannot be reached by a normal import.
  *

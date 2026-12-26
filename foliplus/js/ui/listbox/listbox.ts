@@ -17,7 +17,7 @@
 //
 // The engine does NOT own the value model or the trigger's appearance. The
 // consumer owns those (dropdown bridges a native select; the picker draws a
-// colour bar); the engine owns the listbox the trigger opens.
+// color bar); the engine owns the listbox the trigger opens.
 //
 // The shape slots are fixed and documented here so they never become a second
 // divergence source: each has a contract-test case on both sides.
@@ -53,11 +53,11 @@ interface ListboxItem {
 /**
  * The six explicit shape slots. Each one is a point where the two historical
  * builders deliberately diverged; folding them into engine config (instead of
- * merging the behaviour) keeps S-A/S-B behaviour-equivalent so existing tests
+ * merging the behavior) keeps S-A/S-B behavior-equivalent so existing tests
  * stay untouched. Every slot is covered by a contract-test case on both shapes.
  */
 type ListboxRowShape = {
-  /** dropdown/menu rows are <button>; picker rows are <div> (behaviour-equivalent). */
+  /** dropdown/menu rows are <button>; picker rows are <div> (behavior-equivalent). */
   rowTag: "button" | "div";
   /** data-value (dropdown) vs data-scheme-name (picker). */
   dataKey: "data-value" | "data-scheme-name";
@@ -69,7 +69,7 @@ type ListboxRowShape = {
    *  focused row on the trigger; the dropdown does not (its trigger is a
    *  button that keeps its own focus, and the list rows are tabindex=-1). */
   activedescendant: "trigger" | "none";
-  /** Row content: default is the label text; the picker draws a colour block. */
+  /** Row content: default is the label text; the picker draws a color block. */
   renderRow?: (
     item: ListboxItem,
     ctx: { selected: boolean; index: number },
@@ -133,7 +133,7 @@ interface ListboxClasses {
 }
 
 interface ListboxSpec {
-  /** The trigger the engine toggles. Consumer-owned (button or colour bar). */
+  /** The trigger the engine toggles. Consumer-owned (button or color bar). */
   trigger: HTMLElement;
   /** Current items, re-read on every open/refresh (panels rebuild their lists). */
   items: () => readonly ListboxItem[];
@@ -158,7 +158,7 @@ interface ListboxSpec {
    *  panel changes). */
   onBeforeOpen?: () => void;
   /** Called on open (after items refresh) and after every row activation, so
-   *  the consumer re-renders its trigger (label text / colour bar). */
+   *  the consumer re-renders its trigger (label text / color bar). */
   renderTrigger?: () => void;
   /** Row activated by click or Enter/Space. The consumer mutates its value
    *  model and fires its change callback; the engine decides close vs stay

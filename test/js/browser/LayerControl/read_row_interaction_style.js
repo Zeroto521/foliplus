@@ -1,8 +1,8 @@
 // Reads the interaction paint of a row: surface, glow, left bar, outline and
-// the fold chevron colour. Addressed by selector so the same probe measures a
+// the fold chevron color. Addressed by selector so the same probe measures a
 // role header, a folder row and a plain layer row.
 //
-// Read AFTER the state settles: the fold chevron carries a colour transition,
+// Read AFTER the state settles: the fold chevron carries a color transition,
 // so an immediate read returns an interpolated value instead of the state's
 // final paint.
 selector => {

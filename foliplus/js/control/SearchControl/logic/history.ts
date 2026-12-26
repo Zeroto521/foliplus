@@ -1,3 +1,4 @@
+// control/SearchControl/logic/history — search history persistence, CRUD and rendering
 // SearchControl history logic — persistence, CRUD and history rendering. Moved
 // from logic.ts; search/suggestions live in ./search.ts.
 import { HISTORY, MODE, SOURCE } from "../const.js";

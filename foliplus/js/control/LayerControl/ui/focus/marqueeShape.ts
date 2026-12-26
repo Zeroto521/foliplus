@@ -1,3 +1,4 @@
+// control/LayerControl/ui/focus/marqueeShape — shared rounded-rect outline for map marquees
 // Shared rounded-rect outline for map marquees (focus rect, geometry
 // selection bbox). Axis-generic: callers map latlng or pixel corners into
 // {u, v} and map the result back into their own coordinate space, so one

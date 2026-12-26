@@ -1,3 +1,4 @@
+// control/SearchControl/type — shared SearchControl types
 // SearchControl shared type definitions — decoupled from the entry module.
 // Sub-modules (event.ts, logic.ts) import these instead of the index entry
 // to avoid a type-level circular dependency (index → event → index).

@@ -78,7 +78,7 @@ const createStyleWritePart = (deps: StyleWriteDeps) => {
       if (!labelChanged && !borderChanged) return false;
       const events = uiOf()?.events;
       if (typeof layerInfo.styleApply === "function") {
-        // One component call carrying exactly the changed domains, normalised
+        // One component call carrying exactly the changed domains, normalized
         // through the core seams; the component paints once.
         const label = labelChanged ? labelPatch({}, patch.label!).value : undefined;
         const border = borderChanged ? borderPatch({}, patch.border!).value : undefined;

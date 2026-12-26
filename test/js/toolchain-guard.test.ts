@@ -554,7 +554,7 @@ describe("guard-tree layout", () => {
 // past the fork point, the base's later commits were attributed to the PR and
 // a CHANGELOG-only PR ran the whole matrix. The shell below is read from the
 // action itself (not copied) and run against throwaway git repositories, so
-// the YAML and its behaviour cannot drift apart.
+// the YAML and its behavior cannot drift apart.
 const CLASSIFY_ACTION = readFileSync(
   resolve(ROOT, ".github/actions/classify-diff/action.yaml"),
   "utf8",

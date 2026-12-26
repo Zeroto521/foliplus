@@ -68,7 +68,7 @@ const STYLE_MODE = {
   SOLID: "solid",
   VALUE: "value",
   ORIGINAL: "original",
-  // The border follows the fill's colour: reads the fill's current paint
+  // The border follows the fill's color: reads the fill's current paint
   // (never a copy), so a fill edit recomputes the border. Only valid while
   // the fill is original/solid; a by-value fill falls back (two value
   // paths would classify independently and fight).

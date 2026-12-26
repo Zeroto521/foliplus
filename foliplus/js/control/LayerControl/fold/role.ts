@@ -23,7 +23,7 @@ import type { RoleDefaults } from "#foliplus/config-schema.js";
 
 /** Derive the author's default folded role map from the CONF payload.
  *
- *  `roles` is the Python LayerControl(roles=...) config (already normalised
+ *  `roles` is the Python LayerControl(roles=...) config (already normalized
  *  on the Python side). A section key outside overlay/base is impossible (the
  *  Python normaliser drops it), but the type is the contract and this
  *  derivation is tolerant: an unknown section is skipped, a section without a

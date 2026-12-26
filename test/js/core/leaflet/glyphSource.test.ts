@@ -239,7 +239,7 @@ describe("glyph prefix family", () => {
       expect(glyphAvailable(name, "fa-solid")).toBe(true);
       expect(glyphAvailable(name, "fa-regular")).toBe(true);
       // One probe per distinct (prefix|name) key — the raw prefix, not a
-      // normalised one, so a future coerce-in-key regression turns red.
+      // normalized one, so a future coerce-in-key regression turns red.
       expect(getComputedStyle).toHaveBeenCalledTimes(2);
     } finally {
       vi.unstubAllGlobals();

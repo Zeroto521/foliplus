@@ -423,7 +423,7 @@ describe("MeasureManager — type filter", () => {
   // The record's explicit filtersTouched flag is the ownership signal: no
   // ownership -> the declaration seeds; a touched record (including one that
   // says "cleared") -> it does not. A legacy record without the flag counts
-  // as touched, preserving the pre-flag presence-is-ownership behaviour.
+  // as touched, preserving the pre-flag presence-is-ownership behavior.
   it("seeds the declared filter when no record exists", () => {
     window.CONFIG = {
       ...window.CONFIG,
@@ -536,7 +536,7 @@ describe("MeasureManager — type filter", () => {
     expect((manager as any).measureFilter).toBeUndefined();
     expect(warn).toHaveBeenCalledTimes(1);
 
-    // A Clear re-seeds from the cached declaration without re-normalising, so
+    // A Clear re-seeds from the cached declaration without re-normalizing, so
     // the unusable declaration is still reported exactly once total.
     manager.clearAll();
     expect(warn).toHaveBeenCalledTimes(1);

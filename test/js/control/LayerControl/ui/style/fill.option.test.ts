@@ -75,7 +75,7 @@ describe("fill row — original colors option", () => {
 
     const select = modeSelect(FILL_DIMENSION.row!(ui, "feature1"));
 
-    // Single-colour author, no intent: the honest baseline is ORIGINAL
+    // Single-color author, no intent: the honest baseline is ORIGINAL
 
     // and the option is now always offered.
 
@@ -159,7 +159,7 @@ describe("fill row — original colors option", () => {
 
     // The choice must also reach the map: the paint is derived from the
 
-    // swatch base at apply time (no colour intent is written), so the row and
+    // swatch base at apply time (no color intent is written), so the row and
 
     // the paint agree instead of claiming one color for many.
 
@@ -579,7 +579,7 @@ describe("fill original availability (P1)", () => {
     return `rgb(${r}, ${g}, ${b})`;
   };
 
-  /** True when the subtree shows `needle` as text OR as an inline colour. The
+  /** True when the subtree shows `needle` as text OR as an inline color. The
 
 
    *  monochrome swatch may be a text hex or a background-painted div; either is

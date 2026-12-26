@@ -324,7 +324,7 @@ describe("order node placement provenance", () => {
   });
 
   it("pins folder materialisation for late top and bottom inserts", () => {
-    // Explicit behaviour contract: a bottom insert materialises the folder at
+    // Explicit behavior contract: a bottom insert materialises the folder at
     // the root tail (rank after the first root); a top insert puts it at the
     // head (rank before the first root). The top case is an intentional change
     // from the old forwarding wrapper, which always used the tail.

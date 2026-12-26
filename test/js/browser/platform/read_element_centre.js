@@ -1,4 +1,4 @@
-// Centre of an element's box, so the caller can press it with the mouse.
+// Center of an element's box, so the caller can press it with the mouse.
 selector => {
   const el = document.querySelector(selector);
   if (!el) return null;

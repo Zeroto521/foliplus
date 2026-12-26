@@ -1,4 +1,4 @@
-// Shared dropdown overlay contract probe. Covers the four behaviours the
+// Shared dropdown overlay contract probe. Covers the four behaviors the
 // lead's review asked to pin for every dropdown surface:
 //   1. open-register — opening the dropdown lets the overlay registry own it
 //      (the observable: an Escape closes the dropdown and NOT the host panel,

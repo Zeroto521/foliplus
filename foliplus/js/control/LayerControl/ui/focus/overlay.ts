@@ -1,3 +1,4 @@
+// control/LayerControl/ui/focus/overlay — focus-layer overlay painting and bounds computation
 // Focus-layer overlay painting: bounds computation with a leaf-fallback for
 // third-party layers, the inverse mask that dims everything outside the
 // focused bounds, and the accent marching-ants rectangle hugging the shadow

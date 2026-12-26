@@ -269,7 +269,7 @@ describe("dropdown: bridged single select", () => {
     // with the popup and focus falls to <body>, so the next Tab restarts from
     // the top of the page. The real-browser hand-off to the next control is
     // asserted in test/python/HeatmapControl/test_dropdown_panel.py (jsdom has
-    // no default Tab behaviour).
+    // no default Tab behavior).
     expect(document.activeElement).toBe(dropdown.trigger);
   });
 
@@ -747,7 +747,7 @@ describe("dropdown: portal lifetime", () => {
   });
 });
 
-// ── Keyboard and edge behaviour ──────────────────────────────────────
+// ── Keyboard and edge behavior ──────────────────────────────────────
 
 describe("dropdown: keyboard and edge cases", () => {
   const three = [
@@ -1311,7 +1311,7 @@ describe("dropdown placeholder ink", () => {
 
 describe("disabled option affordance", () => {
   it("gives a disabled option a not-allowed cursor", () => {
-    // The disabled affordance is a stylesheet contract, not a JS behaviour: a
+    // The disabled affordance is a stylesheet contract, not a JS behavior: a
     // disabled option must read as "exists but cannot be picked".
     expect(menuCss).toMatch(
       /\.foliplus-dropdown-option\[disabled\][^}]*cursor:\s*not-allowed/,

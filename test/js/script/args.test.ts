@@ -207,7 +207,7 @@ describe("help", () => {
 
 // The one primitive every script uses to decide "am I the CLI entry?".
 // Each case is a shape that was hand-rolled somewhere in script/ before this
-// existed, so the matrix is the list of behaviours the migration must keep.
+// existed, so the matrix is the list of behaviors the migration must keep.
 describe("isEntry", () => {
   const self = resolve("script/args.mjs");
   const selfUrl = pathToFileURL(self).href;

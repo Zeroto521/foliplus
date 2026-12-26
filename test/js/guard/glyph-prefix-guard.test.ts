@@ -6,7 +6,7 @@
 // GLYPH_PREFIXES.solid declaration line — everywhere else the family must flow
 // from the parameter. A second hardcoded "fa-solid" would let a call site
 // drift from the knob and silently re-introduce the original hardcoded
-// behaviour.
+// behavior.
 import { walkFiles } from "./kit/source-scan.js";
 import { codeOnly } from "./kit/vocabulary-scan.js";
 import { readFileSync } from "node:fs";

@@ -1,3 +1,4 @@
+// control/LayerControl/ui/teardown — panel teardown and listener cleanup
 // LayerControl UI — Mutual-exclusion overlay teardown.
 import type { LayerUI } from "./surface.js";
 import { EVENTS } from "#core/event/index.js";

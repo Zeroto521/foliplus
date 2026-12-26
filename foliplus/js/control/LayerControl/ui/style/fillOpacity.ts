@@ -1,5 +1,6 @@
+// control/LayerControl/ui/style/fillOpacity — fill opacity control for the style drawer
 // Fill opacity input + commit — the one construction point shared by the
-// SOLID row, the VALUE (color-by-value) row and the original-colours readout.
+// SOLID row, the VALUE (color-by-value) row and the original-colors readout.
 //
 // Split out of fill.ts so fillValue.ts (the value detail) and originalDetail.ts
 // (the original readout) can build the same 0-100 number input and commit the
@@ -32,7 +33,7 @@ const commitFillOpacity = (ui: LayerUI, layerId: string, pct: number): void => {
 
 /** Build the 0-100 fill-opacity number input for one mode detail row.
  *  One construction point: the SOLID row, the by-value row and the
- *  original-colours row all mount the same 0-100 number input, so the width,
+ *  original-colors row all mount the same 0-100 number input, so the width,
  *  step and aria contract can never drift between modes. The value is the
  *  stored override, else the authored base, else the 0.2 Leaflet default the
  *  solid row already displays. */

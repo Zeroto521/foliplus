@@ -36,7 +36,7 @@ const RULES = [
 const violations = (src: string): string[] =>
   RULES.filter(rule => rule.re.test(src)).map(rule => rule.label);
 
-/** One violation, with the file normalised to a repo-relative path so an
+/** One violation, with the file normalized to a repo-relative path so an
  *  admission is a stable identity rather than an absolute checkout path. */
 type Hit = { consumer: string; file: string; rule: string };
 

@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/pin — pin icon and glyph controls
 // Pin a style-leaf against folium's highlight_on_hover restore.
 //
 // folium binds a per-feature `mouseout` during `addData` that runs the

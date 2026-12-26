@@ -1,3 +1,4 @@
+// control/ExportControl/type — shared ExportControl types: crop-box geometry and export format key
 // ExportControl shared type definitions — crop-box geometry, export format key,
 // render/tile descriptors, and persisted bounds. Decoupled from the entry module
 // so crop/session/persistence/manager can consume them without pulling value code.

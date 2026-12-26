@@ -1,7 +1,7 @@
 // test/js/core/interaction/pageHub.test.ts
 // Direct unit tests for the page-level hub: per-type listener refcounts,
 // fan-out, the shared observer, host untracking, and re-acquisition after the
-// last host leaves. The multi-map behaviour is pinned by
+// last host leaves. The multi-map behavior is pinned by
 // interactionManager.test.ts (T7/T8); these cases pin the hub's own contract.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
