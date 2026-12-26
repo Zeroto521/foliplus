@@ -28,8 +28,8 @@ const PANEL_CLASS_FILE = path.join(
   "foliplus",
   "js",
   "ui",
-  "panel",
-  "className.ts",
+  "className",
+  "panelClassName.ts",
 );
 
 /** Owner sites parsed out of the real panel vocabulary — the script's own
