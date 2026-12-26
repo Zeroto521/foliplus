@@ -1,10 +1,11 @@
+// test/js/control/LayerControl/ui/style/displayMode.test — display-mode resolver matrix for the style channels.
 import { describe, expect, it } from "vitest";
 import { STYLE_MODE } from "#core/layer/index.js";
 import {
   type DisplayModeSpec,
   resolveDisplayAndDetail,
   resolveDisplayMode,
-} from "#foliplus/style/displayMode.js";
+} from "#control/LayerControl/ui/style/displayMode.js";
 
 const base = (over: Partial<DisplayModeSpec> = {}): DisplayModeSpec => ({
   stored: undefined,

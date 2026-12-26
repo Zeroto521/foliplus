@@ -32,6 +32,7 @@ import {
   resolveIntent,
   writeIntentKeys,
 } from "./dimensionRegistry.js";
+import { type DisplayModeSpec, resolveDisplayMode } from "./displayMode.js";
 import { buildValueDetail, hasValueField, resolvedValue, valueFields } from "./fill.js";
 import { paintsPerFeatureFill } from "./fillAuthor.js";
 import { convergeClassesRow, valueSchemeForUi, valueSchemes } from "./fillValue.js";
@@ -94,10 +95,6 @@ import {
   inferFieldKind,
   leafProperties,
 } from "#core/value/index.js";
-import {
-  type DisplayModeSpec,
-  resolveDisplayMode,
-} from "#foliplus/style/displayMode.js";
 import { isHexColor, normalizeHexColor, parseColorAlpha } from "#platform/color.js";
 import { dom } from "#platform/dom.js";
 import { withUnit } from "#platform/format.js";

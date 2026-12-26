@@ -1629,27 +1629,6 @@ const PLATFORM_CHROME_ALLOWED: readonly {
   },
 ];
 
-// #foliplus/style deep imports from control are allowed by precedent: control
-// sits above style and style has no tier barrel. The exact set is pinned so a
-// fourth import is a reviewed change.
-const STYLE_DEEP_ALLOWED: readonly { file: string; spec: string; reason: string }[] = [
-  {
-    file: "control/LayerControl/ui/style/border.ts",
-    spec: "#foliplus/style/displayMode.js",
-    reason: "control may read the style tier; displayMode has no barrel export",
-  },
-  {
-    file: "control/LayerControl/ui/style/fill.ts",
-    spec: "#foliplus/style/displayMode.js",
-    reason: "control may read the style tier; displayMode has no barrel export",
-  },
-  {
-    file: "control/LayerControl/ui/style/paintDimension.ts",
-    spec: "#foliplus/style/displayMode.js",
-    reason: "control may read the style tier; displayMode has no barrel export",
-  },
-];
-
 // #platform deep imports are the design, not an exception: platform is the
 // bottom (host-primitive) tier and has no barrel, so every module is a leaf
 // entry. The 2026-12-16 audit proposed an EMPTY pin because a grep for
@@ -1659,7 +1638,6 @@ const STYLE_DEEP_ALLOWED: readonly { file: string; spec: string; reason: string 
 // #platform/<module> is a reviewed change and a module nobody imports any more
 // goes stale here. Test fixtures (#platform/alpha.js and friends) are mock
 // specifiers, not modules, which is why the scan is the production tree.
-// (Style's pin above can stay per-import because control is its only importer.)
 const PLATFORM_DEEP_ALLOWED: ReadonlySet<string> = new Set([
   "#platform/cache.js",
   "#platform/color.js",
@@ -1712,14 +1690,6 @@ const chromeHits = (sources: Record<string, string>): string[] =>
       ),
     );
 
-/** #foliplus/style deep imports anywhere in production. */
-const styleDeepHits = (sources: Record<string, string>): string[] =>
-  Object.entries(sources).flatMap(([rel, src]) =>
-    readRealImports(src)
-      .filter(im => im.spec.startsWith("#foliplus/style/"))
-      .map(im => `${rel}: ${im.spec}`),
-  );
-
 /** #platform/<module> specifiers anywhere in production, canonicalized so the
  *  #foliplus/platform spelling folds onto #platform. Module granularity: the
  *  import sites are the tier's normal use, the module surface is the decision. */
@@ -1765,7 +1735,7 @@ const pinProblems = (
   return problems;
 };
 
-describe("platform and style boundaries stay pinned", () => {
+describe("platform boundary stays pinned", () => {
   it("keeps platform free of unreviewed foliplus chrome class tokens", () => {
     const hits = chromeHits(productionSources());
     expect(hits.length, "the platform scan must not be empty").toBeGreaterThan(0);
@@ -1774,18 +1744,6 @@ describe("platform and style boundaries stay pinned", () => {
         hits,
         PLATFORM_CHROME_ALLOWED.map(a => ({ file: a.file, entry: a.token })),
         "chrome token in platform",
-      ),
-    ).toEqual([]);
-  });
-
-  it("pins the #foliplus/style deep imports to the reviewed set", () => {
-    const hits = styleDeepHits(productionSources());
-    expect(hits.length, "the style scan must not be empty").toBeGreaterThan(0);
-    expect(
-      pinProblems(
-        hits,
-        STYLE_DEEP_ALLOWED.map(a => ({ file: a.file, entry: a.spec })),
-        "style deep import",
       ),
     ).toEqual([]);
   });

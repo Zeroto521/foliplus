@@ -58,6 +58,7 @@ import {
   isValueKind,
 } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
+import { asObject } from "#platform/object.js";
 
 /** A validated fill declaration for one layer.
  *
@@ -242,14 +243,14 @@ const parseFillDeclaration = (
     );
   };
   if (raw === null || raw === undefined) return EMPTY;
-  if (typeof raw !== "object" || Array.isArray(raw)) {
+  const data = asObject(raw);
+  if (data === null) {
     rejectKey(
       DECLARED_KEY.FILL,
       `a non-object fill declaration ${JSON.stringify(raw)}`,
     );
     return { invalid };
   }
-  const data = raw as Record<string, unknown>;
 
   // Unknown keys (the cancelled `ramp` shell, a typo) are ignored one by one;
   // the rest of the declaration survives.

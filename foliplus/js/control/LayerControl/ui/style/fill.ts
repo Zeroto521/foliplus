@@ -30,6 +30,7 @@ import {
   resolveIntent,
   writeIntentKeys,
 } from "./dimensionRegistry.js";
+import { resolveDisplayMode } from "./displayMode.js";
 import { isColorBasemap, paintsPerFeatureFill } from "./fillAuthor.js";
 import {
   VISIBLE_FILL_OPACITY,
@@ -98,7 +99,6 @@ import {
   readFeatureFillColors,
 } from "#core/layer/index.js";
 import * as coreLayer from "#core/layer/index.js";
-import { resolveDisplayMode } from "#foliplus/style/displayMode.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
 import { dom } from "#platform/dom.js";
 import {

@@ -20,6 +20,11 @@
 // arrives through the adapter (PaintDimension), so adding a third paint
 // channel cannot fork the engine.
 import type { LayerUI } from "../surface.js";
+import {
+  type DisplayModeSpec,
+  resolveDisplayAndDetail,
+  resolveDisplayMode,
+} from "./displayMode.js";
 import { buildModeRow } from "./row.js";
 import type { StyleBag, StyleFace } from "./styleBag.js";
 import { STYLE_MODE_KEY } from "./styleModeKey.js";
@@ -30,11 +35,6 @@ import {
   type StyleMode,
 } from "#core/layer/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
-import {
-  type DisplayModeSpec,
-  resolveDisplayAndDetail,
-  resolveDisplayMode,
-} from "#foliplus/style/displayMode.js";
 import { dom } from "#platform/dom.js";
 import { dropdownSurface } from "#platform/fullscreen.js";
 import { dropdownOverlay } from "#ui/index.js";

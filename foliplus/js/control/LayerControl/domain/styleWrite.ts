@@ -19,6 +19,7 @@ import {
   commitStyle,
   labelPatch,
 } from "#core/layer/index.js";
+import { asObject } from "#platform/object.js";
 
 interface StyleWriteDeps {
   uiOf: () => LayerUI | null;
@@ -48,10 +49,7 @@ const createStyleWritePart = (deps: StyleWriteDeps) => {
       if (domains.length === 0) return false;
       for (const domain of domains) {
         const value: unknown = patch[domain];
-        if (
-          value !== undefined &&
-          (value === null || typeof value !== "object" || Array.isArray(value))
-        ) {
+        if (value !== undefined && asObject(value) === null) {
           return false;
         }
       }
