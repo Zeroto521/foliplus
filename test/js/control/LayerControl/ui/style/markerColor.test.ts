@@ -35,15 +35,15 @@ class TestDivIcon {
   }
 }
 beforeEach(() => {
-  (window.L as any).Icon = { Default: class {} };
-  (window.L as any).DivIcon = TestDivIcon;
-  (window.L as any).divIcon = vi.fn((options: any) => new TestDivIcon(options));
-  (window as any).__glyphProbePainted = true;
+  window.L.Icon = { Default: class {} };
+  window.L.DivIcon = TestDivIcon;
+  window.L.divIcon = vi.fn((options: unknown) => new TestDivIcon(options as never));
+  (window as Record<string, unknown>).__glyphProbePainted = true;
   vi.spyOn(window, "getComputedStyle").mockImplementation(
     (el: Element, pseudo?: string | null) =>
       ({
         content:
-          (window as any).__glyphProbePainted && pseudo === "::before"
+          (window as Record<string, unknown>).__glyphProbePainted && pseudo === "::before"
             ? '"\\f00a"'
             : "none",
       }) as CSSStyleDeclaration,
@@ -53,7 +53,7 @@ afterEach(() => {
   vi.clearAllMocks();
   vi.restoreAllMocks();
   document.body.innerHTML = "";
-  (window as any).__glyphProbePainted = true;
+  (window as Record<string, unknown>).__glyphProbePainted = true;
 });
 
 const makePoly = (): any => ({
@@ -117,7 +117,7 @@ describe("MARKER_COLOR_DIMENSION.gate", () => {
   });
 
   it("declines a non-marker layer (polygon)", () => {
-    const layer = makeMarkerGroup(makePoly() as any);
+    const layer = makeMarkerGroup(makePoly());
     const { ui: u5 } = initFixture({
       data: [{ id: "overlay1", name: "CM", role: "overlay", layer }, BASE_LAYER],
     });
@@ -388,8 +388,8 @@ describe("applyMarkerColorToLayer / commitMarkerColor / resetLayerMarkerColor", 
   });
 
   it("carries the control's icon_prefix into the chassis write (fa-regular survives an opacity edit)", () => {
-    const saved = (window as any).CONFIG.icon_prefix;
-    (window as any).CONFIG.icon_prefix = "fa-regular";
+    const saved = (window as { CONFIG: Record<string, unknown> }).CONFIG.icon_prefix;
+    (window as { CONFIG: Record<string, unknown> }).CONFIG.icon_prefix = "fa-regular";
     try {
       // ui.config is captured at construction, so re-mount with the regular
       // family in place (the fixture reads window.CONFIG once).
@@ -405,13 +405,13 @@ describe("applyMarkerColorToLayer / commitMarkerColor / resetLayerMarkerColor", 
       expect(inner.className).toContain("fa-regular");
       expect(inner.className).not.toContain("fa-solid");
     } finally {
-      (window as any).CONFIG.icon_prefix = saved;
+      (window as { CONFIG: Record<string, unknown> }).CONFIG.icon_prefix = saved;
     }
   });
 
   it("keeps the control's icon_prefix on a chassis reset", () => {
-    const saved = (window as any).CONFIG.icon_prefix;
-    (window as any).CONFIG.icon_prefix = "fa-regular";
+    const saved = (window as { CONFIG: Record<string, unknown> }).CONFIG.icon_prefix;
+    (window as { CONFIG: Record<string, unknown> }).CONFIG.icon_prefix = "fa-regular";
     try {
       ({ manager, ui } = fixtureWithMarkers([school]));
       window.localStorage.removeItem(CONST.STORAGE.KEY);
@@ -422,7 +422,7 @@ describe("applyMarkerColorToLayer / commitMarkerColor / resetLayerMarkerColor", 
       expect(inner.className).toContain("fa-regular");
       expect(inner.className).not.toContain("fa-solid");
     } finally {
-      (window as any).CONFIG.icon_prefix = saved;
+      (window as { CONFIG: Record<string, unknown> }).CONFIG.icon_prefix = saved;
     }
   });
 
@@ -430,7 +430,7 @@ describe("applyMarkerColorToLayer / commitMarkerColor / resetLayerMarkerColor", 
     // The reset re-derives the author chassis; the declared size must scale the
     // whole icon (the 7th argument), never land in the chassis-opacity slot
     // (which would both skip the scale and fade the pin to size/100).
-    const layer = ui.c.findLayer("overlay1") as any;
+    const layer = ui.c.findLayer("overlay1")!;
     layer.options.foliplus = { icon_size: 48 };
     MARKER_COLOR_DIMENSION.write!(ui, "overlay1", { value: "#d63e2a" });
     flushMarkerColor("overlay1");

@@ -87,10 +87,15 @@ const makeLayer = (...leaves: ReturnType<typeof makeLeaf>[]) => ({
 const makeUI = (layer: unknown) =>
   ({
     c: {
-      layerRegistry: new Map([["overlay1", { id: "overlay1", layer }] as any]),
+      layerRegistry: new Map([["overlay1", { id: "overlay1", layer }]]),
       findLayer: () => layer,
     },
-  }) as any;
+  }) satisfies {
+    c: {
+      layerRegistry: Map<string, { id: string; layer: unknown }>;
+      findLayer: () => unknown;
+    };
+  };
 
 const makeRamp = (overrides: Partial<ValueConfig> = {}): ValueConfig => ({
   field: "value",
@@ -170,8 +175,8 @@ describe("applyValueStroke", () => {
       liveModeOf("value"),
     );
     // Both leaves painted — the line leaf's color is the ramp's first class.
-    expect((line.setStyle as any).mock.calls[0][0].color).toBe("#ff0000");
-    expect((area.setStyle as any).mock.calls[0][0].color).toBe("#00ff00");
+    expect(vi.mocked(line.setStyle).mock.calls[0][0].color).toBe("#ff0000");
+    expect(vi.mocked(area.setStyle).mock.calls[0][0].color).toBe("#00ff00");
   });
 
   it("classifies values and writes per-leaf color via commitStyleDim", () => {
@@ -192,12 +197,12 @@ describe("applyValueStroke", () => {
 
     for (const leaf of layer.leaves) {
       expect(leaf.setStyle).toHaveBeenCalled();
-      const call = (leaf.setStyle as any).mock.calls[0][0];
+      const call = vi.mocked(leaf.setStyle).mock.calls[0][0];
       expect(call.color).toBeDefined();
       expect(call.stroke).toBe(true);
     }
     const colors = layer.leaves.map(
-      leaf => (leaf.setStyle as any).mock.calls[0][0].color as string,
+      leaf => vi.mocked(leaf.setStyle).mock.calls[0][0].color as string,
     );
     expect(new Set(colors).size).toBe(3);
   });
@@ -221,7 +226,7 @@ describe("applyValueStroke", () => {
     );
 
     expect(line.setStyle).toHaveBeenCalled();
-    expect((line.setStyle as any).mock.calls[0][0].color).toBe("#ff0000");
+    expect(vi.mocked(line.setStyle).mock.calls[0][0].color).toBe("#ff0000");
   });
 
   it("paints both leaves of a mixed-geometry layer and touches neither fillColor", () => {
@@ -245,11 +250,11 @@ describe("applyValueStroke", () => {
     );
 
     for (const leaf of layer.leaves) {
-      expect((leaf.setStyle as any).mock.calls[0][0].color).toBeDefined();
-      expect((leaf.setStyle as any).mock.calls[0][0].fillColor).toBeUndefined();
+      expect(vi.mocked(leaf.setStyle).mock.calls[0][0].color).toBeDefined();
+      expect(vi.mocked(leaf.setStyle).mock.calls[0][0].fillColor).toBeUndefined();
     }
-    expect((line.setStyle as any).mock.calls[0][0].color).toBe("#ff0000");
-    expect((area.setStyle as any).mock.calls[0][0].color).toBe("#00ff00");
+    expect(vi.mocked(line.setStyle).mock.calls[0][0].color).toBe("#ff0000");
+    expect(vi.mocked(area.setStyle).mock.calls[0][0].color).toBe("#00ff00");
   });
 
   it("lights the stroke visibility bit on a paintable leaf (write contract)", () => {
@@ -267,7 +272,7 @@ describe("applyValueStroke", () => {
       liveModeOf("value"),
     );
 
-    const call = (leaf.setStyle as any).mock.calls[0][0];
+    const call = vi.mocked(leaf.setStyle).mock.calls[0][0];
     expect(call.color).toBe("#ff0000");
     expect(call.stroke).toBe(true);
   });
@@ -290,7 +295,7 @@ describe("applyValueStroke", () => {
       liveModeOf("value"),
     );
 
-    expect((leaf.setStyle as any).mock.calls[0][0]).toEqual({
+    expect(vi.mocked(leaf.setStyle).mock.calls[0][0]).toEqual({
       color: "#111111",
       weight: 3,
       stroke: false,
@@ -315,7 +320,7 @@ describe("applyValueStroke", () => {
     );
 
     const last = (leaf: (typeof layer.leaves)[number]) =>
-      (leaf.setStyle as any).mock.calls.at(-1)![0];
+      vi.mocked(leaf.setStyle).mock.calls.at(-1)![0];
     expect(last(layer.leaves[0]).color).toBe("#ff0000");
     for (const leaf of layer.leaves.slice(1)) {
       expect(last(leaf)).toEqual({
@@ -350,7 +355,7 @@ describe("applyValueStroke", () => {
     );
 
     for (const leaf of layer.leaves) {
-      expect((leaf.setStyle as any).mock.calls.at(-1)![0]).toEqual({
+      expect(vi.mocked(leaf.setStyle).mock.calls.at(-1)![0]).toEqual({
         color: "#ff0000",
         weight: 2,
         stroke: true,
@@ -384,7 +389,7 @@ describe("applyValueStroke", () => {
     );
 
     const last = (leaf: (typeof layer.leaves)[number]) =>
-      (leaf.setStyle as any).mock.calls.at(-1)![0];
+      vi.mocked(leaf.setStyle).mock.calls.at(-1)![0];
     expect(last(layer.leaves[0]).color).toBe("#111111");
     expect(last(layer.leaves[2]).color).toBe("#222222");
     expect(last(layer.leaves[3]).color).toBe("#333333");
@@ -396,7 +401,7 @@ describe("applyValueStroke", () => {
   });
 
   it("returns early for a layer not in the registry", () => {
-    const ui = { c: { layerRegistry: new Map(), findLayer: () => null } } as any;
+    const ui = { c: { layerRegistry: new Map(), findLayer: () => null } };
     expect(() =>
       applyValueStroke(
         ui,
@@ -420,7 +425,7 @@ describe("applyValueStroke", () => {
       makeLeaf({ properties: { value: 9 } }),
     );
     const ramp = makeRamp({ classes: 2 });
-    (outer.leaves[0].setStyle as any).mockImplementation(() => {
+    vi.mocked(outer.leaves[0].setStyle).mockImplementation(() => {
       applyValueStroke(
         makeUI(inner),
         "overlay1",
@@ -440,7 +445,7 @@ describe("applyValueStroke", () => {
     );
     for (const layer of [outer, inner]) {
       for (const leaf of layer.leaves) {
-        expect((leaf.setStyle as any).mock.calls[0][0].color).toBeDefined();
+        expect(vi.mocked(leaf.setStyle).mock.calls[0][0].color).toBeDefined();
       }
     }
   });
@@ -454,7 +459,7 @@ describe("applyValueStroke", () => {
     const ui = makeUI(layer);
     const ramp = makeRamp({ classes: 2 });
     let throws = true;
-    (layer.leaves[1].setStyle as any).mockImplementation(() => {
+    vi.mocked(layer.leaves[1].setStyle).mockImplementation(() => {
       if (throws) throw new Error("boom");
     });
     expect(() =>
@@ -477,7 +482,7 @@ describe("applyValueStroke", () => {
       liveModeOf("value"),
     );
     for (const leaf of layer.leaves) {
-      expect((leaf.setStyle as any).mock.calls.at(-1)![0].color).toBeDefined();
+      expect(vi.mocked(leaf.setStyle).mock.calls.at(-1)![0].color).toBeDefined();
     }
   });
 
@@ -503,7 +508,7 @@ describe("applyValueStroke", () => {
 
     expect(warn.mock.calls[0][0]).toBe("[SentinelControl] value-based stroke:");
     expect((warn.mock.calls[0][1] as Error).message).toContain("simple-statistics");
-    expect((layer.leaves[0].setStyle as any).mock.calls.at(-1)![0]).toEqual({
+    expect(vi.mocked(layer.leaves[0].setStyle).mock.calls.at(-1)![0]).toEqual({
       color: "#ff0000",
       weight: 2,
       stroke: true,
@@ -534,7 +539,7 @@ describe("applyValueStroke", () => {
     expect((warn.mock.calls[0][1] as Error).message).toContain(
       "unknown classification method",
     );
-    expect((layer.leaves[0].setStyle as any).mock.calls.at(-1)![0]).toEqual({
+    expect(vi.mocked(layer.leaves[0].setStyle).mock.calls.at(-1)![0]).toEqual({
       color: "#ff0000",
       weight: 2,
       stroke: true,
@@ -570,7 +575,7 @@ describe("applyValueStroke", () => {
         liveModeOf("value"),
       ),
     ).not.toThrow();
-    expect((layer.leaves[0].setStyle as any).mock.calls.at(-1)![0]).toEqual({
+    expect(vi.mocked(layer.leaves[0].setStyle).mock.calls.at(-1)![0]).toEqual({
       color: "#ff0000",
       weight: 2,
       stroke: true,
@@ -601,7 +606,7 @@ describe("applyValueStroke", () => {
         liveModeOf("value"),
       ),
     ).not.toThrow();
-    expect((leaf.setStyle as any).mock.calls.at(-1)![0]).toEqual({
+    expect(vi.mocked(leaf.setStyle).mock.calls.at(-1)![0]).toEqual({
       color: "#ff0000",
       weight: 2,
       stroke: true,
@@ -615,7 +620,7 @@ describe("applyValueStroke", () => {
       get() {
         throw new Error("properties boom");
       },
-    }) as any;
+    }) as { properties?: Record<string, unknown>; geometry?: { type: string } };
     hostile.feature.geometry = { type: "Polygon" };
     const healthy = makeLeaf({ properties: { value: 9 } });
 
@@ -629,8 +634,8 @@ describe("applyValueStroke", () => {
         liveModeOf("value"),
       ),
     ).not.toThrow();
-    expect((healthy.setStyle as any).mock.calls[0][0].color).toBeDefined();
-    expect((hostile.setStyle as any).mock.calls.at(-1)![0]).toEqual({
+    expect(vi.mocked(healthy.setStyle).mock.calls[0][0].color).toBeDefined();
+    expect(vi.mocked(hostile.setStyle).mock.calls.at(-1)![0]).toEqual({
       color: "#ff0000",
       weight: 2,
       stroke: true,
@@ -671,7 +676,7 @@ describe("applyValueStroke", () => {
       liveModeOf("value"),
     );
     for (const leaf of layer.leaves) {
-      const call = (leaf.setStyle as any).mock.calls[0][0];
+      const call = vi.mocked(leaf.setStyle).mock.calls[0][0];
       expect(call.color).toBe("#ff0000");
     }
   });
@@ -687,7 +692,7 @@ describe("applyValueStroke", () => {
       liveValueOf(makeRamp({ classes: 5 })),
       liveModeOf("value"),
     );
-    expect((layer.leaves[0].setStyle as any).mock.calls[0][0].color).toBe("#ff0000");
+    expect(vi.mocked(layer.leaves[0].setStyle).mock.calls[0][0].color).toBe("#ff0000");
   });
 
   it("paints categorical values by their label under a qualitative scheme", () => {
@@ -709,7 +714,7 @@ describe("applyValueStroke", () => {
     );
 
     const colors = layer.leaves.map(
-      leaf => (leaf.setStyle as any).mock.calls[0][0].color as string,
+      leaf => vi.mocked(leaf.setStyle).mock.calls[0][0].color as string,
     );
     expect(colors[0]).toBe("#e41a1c");
     expect(colors[1]).toBe("#377eb8");
@@ -735,7 +740,7 @@ describe("applyValueStroke", () => {
     );
 
     const last = (leaf: (typeof layer.leaves)[number]) =>
-      (leaf.setStyle as any).mock.calls.at(-1)![0];
+      vi.mocked(leaf.setStyle).mock.calls.at(-1)![0];
     expect(last(layer.leaves[0]).color).toBe("#e41a1c");
     for (const leaf of layer.leaves.slice(1)) {
       expect(last(leaf).color).toBe("#ff0000");
@@ -760,7 +765,7 @@ describe("applyValueStroke", () => {
     );
 
     const colors = layer.leaves.map(
-      leaf => (leaf.setStyle as any).mock.calls[0][0].color as string,
+      leaf => vi.mocked(leaf.setStyle).mock.calls[0][0].color as string,
     );
     expect(colors[0]).toBe("#e41a1c");
     expect(colors[1]).toBe("#377eb8");
@@ -785,7 +790,7 @@ describe("applyValueStroke", () => {
     );
 
     for (const leaf of layer.leaves) {
-      const last = (leaf.setStyle as any).mock.calls.at(-1)![0];
+      const last = vi.mocked(leaf.setStyle).mock.calls.at(-1)![0];
       expect(last.color).toBe("#ff0000");
     }
   });
@@ -808,7 +813,7 @@ describe("applyValueStroke", () => {
     );
 
     // The leaf write carries the weight AND the value color.
-    const call = (leaf.setStyle as any).mock.calls[0][0];
+    const call = vi.mocked(leaf.setStyle).mock.calls[0][0];
     expect(call.weight).toBe(6);
     expect(call.color).toBeDefined();
   });
@@ -909,7 +914,7 @@ describe("applyValueStroke", () => {
         liveModeOf("value"),
       );
 
-      expect((layer.leaves[0].setStyle as any).mock.calls[0][0].color).toBe("#111111");
+      expect(vi.mocked(layer.leaves[0].setStyle).mock.calls[0][0].color).toBe("#111111");
       expect(pinGetterOf()()).toMatchObject({ color: "#111111", stroke: true });
     });
 

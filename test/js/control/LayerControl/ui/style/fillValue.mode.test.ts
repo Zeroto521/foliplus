@@ -195,8 +195,7 @@ describe("mode resolution contract — fill side (Section B: migration criteria)
       // Four-cell truth table: (stored, declared) × allowDeclared.
       const stored = makeRamp({ field: "storedCol" });
       const layer = { options: { foliplus: { fill: { field: "declaredCol" } } } };
-      const ui = () =>
-        ({ c: { layerRegistry: new Map(), findLayer: () => layer } }) as any;
+      const ui = () => ({ c: { layerRegistry: new Map(), findLayer: () => layer } });
 
       // Cell 1 + 2: stored present, declared present.
       setIntentValues({ fillValue: stored });
@@ -219,7 +218,7 @@ describe("mode resolution contract — fill side (Section B: migration criteria)
       setIntentValues({ fillValue: stored });
       const noDeclared = {
         c: { layerRegistry: new Map(), findLayer: () => ({ options: {} }) },
-      } as any;
+      };
       expect(
         effectiveFaceValue!(noDeclared, "overlay1", "fill", {
           allowDeclared: true,
@@ -248,7 +247,7 @@ describe("mode resolution contract — fill side (Section B: migration criteria)
         layerRegistry: new Map([["overlay1", { id: "overlay1", layer }]]),
         findLayer: () => layer,
       },
-    } as any;
+    };
     expect(declaredValue(ui, "overlay1")).toBeUndefined();
     children.push({ feature: { properties: { score: 7 } } });
     revalidateDeclaredFill(ui, "overlay1");
@@ -262,7 +261,7 @@ describe("mode resolution contract — fill side (Section B: migration criteria)
     // return before touching either cache (the layer === null guard).
     const ui = {
       c: { layerRegistry: new Map(), findLayer: () => null },
-    } as any;
+    };
     const forgetKind = vi
       .spyOn(valueModule, "forgetInferredKind")
       .mockImplementation(() => undefined);
@@ -287,7 +286,7 @@ describe("mode resolution contract — fill side (Section B: migration criteria)
         layerRegistry: new Map([["overlay1", { id: "overlay1", layer }]]),
         findLayer: () => layer,
       },
-    } as any;
+    };
     expect(declaredValue(ui, "overlay1")).toBeUndefined();
     revalidateDeclaredFill(ui, "overlay1");
     expect(declaredValue(ui, "overlay1")).toBeUndefined();
