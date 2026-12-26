@@ -64,9 +64,9 @@ const ROADMAP_PHASE_ALLOWED: Record<string, readonly RoadmapExemption[]> = {
     { line: 229, phrase: "phase".concat(" 1") },
   ],
   "test/js/control/MeasureControl/mode/circle.test.ts": [
-    { line: 70, phrase: "Phase".concat(" 0") },
-    { line: 73, phrase: "Phase".concat(" 1") },
-    { line: 291, phrase: "phase".concat("-0") },
+    { line: 73, phrase: "Phase".concat(" 0") },
+    { line: 76, phrase: "Phase".concat(" 1") },
+    { line: 294, phrase: "phase".concat("-0") },
   ],
   "test/js/control/MeasureControl/mode/marker.test.ts": [
     { line: 763, phrase: "Phase".concat(" 0") },
@@ -294,12 +294,12 @@ describe("internal identifiers stay out of source", () => {
     expect(re.test("stage and phase are ordinary words")).toBe(false);
 
     const circle = "test/js/control/MeasureControl/mode/circle.test.ts";
-    expect(isRoadmapExempt(circle, 70, "Phase".concat(" 0"))).toBe(true);
-    expect(isRoadmapExempt(circle.concat(".probe.ts"), 70, "Phase".concat(" 0"))).toBe(
+    expect(isRoadmapExempt(circle, 73, "Phase".concat(" 0"))).toBe(true);
+    expect(isRoadmapExempt(circle.concat(".probe.ts"), 73, "Phase".concat(" 0"))).toBe(
       false,
     );
-    expect(isRoadmapExempt(circle, 71, "Phase".concat(" 0"))).toBe(false);
-    expect(isRoadmapExempt(circle, 70, "Phase".concat(" 99"))).toBe(false);
+    expect(isRoadmapExempt(circle, 74, "Phase".concat(" 0"))).toBe(false);
+    expect(isRoadmapExempt(circle, 73, "Phase".concat(" 99"))).toBe(false);
     expect(SOURCE_EXT.has(".rst")).toBe(true);
     expect(ROADMAP_PHASE_ALLOWED[circle]).toHaveLength(3);
   });

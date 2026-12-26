@@ -139,7 +139,8 @@ describe("attachPolygonUI", () => {
     UI.attachPolygonUI(makeMgr(), opts);
 
     const centroidCalls = window.L.circleMarker.mock.calls.filter(
-      ([, opts]: any[]) => opts?.className === Util.nodeClass("solid"),
+      ([, opts]: [string, { className?: string }]) =>
+        opts?.className === Util.nodeClass("solid"),
     );
     expect(centroidCalls.length).toBe(1);
   });
@@ -147,8 +148,8 @@ describe("attachPolygonUI", () => {
   it("routes the centroid dot to the node pane and the label to the label pane", () => {
     const mgr = makeMgr();
     const opts = makeOpts();
-    const addLayerCalls: Array<{ layer: any; pane: string | undefined }> = [];
-    opts.layers.addLayer = vi.fn((layer: any, pane?: string) => {
+    const addLayerCalls: Array<{ layer: L.Layer; pane: string | undefined }> = [];
+    opts.layers.addLayer = vi.fn((layer: L.Layer, pane?: string) => {
       addLayerCalls.push({ layer, pane });
       return layer;
     });
@@ -272,7 +273,9 @@ describe("attachPolygonUI", () => {
     expect(iconEl.title).toBe("Delete measurement");
     expect(mgr.T).toHaveBeenCalledWith("del_all");
 
-    const clickCalls = survivor.on.mock.calls.filter((c: any[]) => c[0] === "click");
+    const clickCalls = survivor.on.mock.calls.filter(
+      (c: unknown[]) => c[0] === "click",
+    );
     const rebindHandler = clickCalls.at(-1)?.[1];
     expect(rebindHandler).toBeDefined();
     const delTarget = {
@@ -313,7 +316,9 @@ describe("attachPolygonUI — overlay open/close", () => {
     });
 
     // Trigger open by clicking the final polygon.
-    const openClick = finalPoly.on.mock.calls.find((c: any[]) => c[0] === "click")?.[1];
+    const openClick = finalPoly.on.mock.calls.find(
+      (c: unknown[]) => c[0] === "click",
+    )?.[1];
     openClick({ originalEvent: { target: null } });
 
     // 4 nodes + 1 centroid = 5 toggleDelIcon(m, true) calls.
@@ -359,17 +364,21 @@ describe("attachPolygonUI — overlay open/close", () => {
     });
 
     // Open first.
-    const openClick = finalPoly.on.mock.calls.find((c: any[]) => c[0] === "click")?.[1];
+    const openClick = finalPoly.on.mock.calls.find(
+      (c: unknown[]) => c[0] === "click",
+    )?.[1];
     openClick({ originalEvent: { target: null } });
     // Now close via the map-click (empty space). The real manager bound its
     // own click handler at construction, so the overlay's closer is the last
     // `click` registration on the spied `map.on`.
-    const clickCalls = mgr.map.on.mock.calls.filter((c: any[]) => c[0] === "click");
+    const clickCalls = mgr.map.on.mock.calls.filter((c: unknown[]) => c[0] === "click");
     const mapClick = clickCalls[clickCalls.length - 1][1];
     mapClick({ originalEvent: { target: null } });
 
     // Each toggleDelIcon(m, false) call — 5 total (4 nodes + centroid).
-    const falseCalls = toggleDelIcon.mock.calls.filter(([, v]: any[]) => v === false);
+    const falseCalls = toggleDelIcon.mock.calls.filter(
+      (call: unknown[]) => call[1] === false,
+    );
     expect(falseCalls.length).toBe(5);
   });
 
@@ -405,7 +414,7 @@ describe("attachPolygonUI — overlay open/close", () => {
 
     // The rebind handler is the LAST click handler bound to the survivor.
     const rebindHandler = survivor.on.mock.calls
-      .filter((c: any[]) => c[0] === "click")
+      .filter((c: unknown[]) => c[0] === "click")
       .at(-1)?.[1];
     expect(rebindHandler).toBeDefined();
 
@@ -504,7 +513,7 @@ describe("attachPolygonUI — drag flow", () => {
       { lat: 1, lng: 1 },
       { lat: 2, lng: 0 },
     ];
-    const nodeMarkers: any[] = points.map(pt => ({
+    const nodeMarkers = points.map(pt => ({
       ...mkNode(pt),
       setLatLng: vi.fn(),
     }));
@@ -522,7 +531,9 @@ describe("attachPolygonUI — drag flow", () => {
 
     // The centroid dot is the first L.circleMarker built (rebuildCentroid).
     // Patch its position AFTER attach so onDrag reads a mutable latlng.
-    const centroidDot: any = window.L.circleMarker.mock.results[0].value;
+    const centroidDot = window.L.circleMarker.mock.results[0].value as unknown as {
+      getLatLng: () => L.LatLng;
+    };
     const centroidPos: L.LatLng = { lat: 1, lng: 0.5 };
     centroidDot.getLatLng = vi.fn(() => ({ ...centroidPos }));
     const centroidDrag = dragHandlers.at(-1)!;
@@ -576,7 +587,10 @@ describe("attachPolygonUI — edge cases", () => {
     setLatLng: vi.fn(),
   });
 
-  const makeOpts = (points: L.LatLng[], overrides: Record<string, any> = {}) => {
+  const makeOpts = (
+    points: L.LatLng[],
+    overrides: Partial<Parameters<typeof UI.attachPolygonUI>[1]> = {},
+  ) => {
     const layers = {
       removeLayer: vi.fn(),
       addLayer: vi.fn(l => l),
