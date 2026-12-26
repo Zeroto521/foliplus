@@ -108,6 +108,27 @@ type ControlInstance<M = never, C extends ConfigCommon = ComponentConfig> = [
   ? InstanceType<ControlClass<C>>
   : InstanceType<ControlClass<C>> & { manager: M | null; mgr: M };
 
+/** Type teeth for the manager-less default, checked only by the production
+ *  program (the test program's `L.Control = any` hides this entirely): with
+ *  `M = never` the `mgr` slot must not exist on the instance type, so a spec
+ *  reading `this.mgr` is a compile error instead of a runtime undefined.
+ *  If the default ever drifts back to `unknown`, the indexed access below
+ *  becomes legal and the directive goes unused (TS2578) — root `tsc` reds,
+ *  which is the pin working. The positive twin keeps the conditional itself
+ *  honest: a manager-typed instance must expose the slot. */
+type DefaultSpecReceiver = ThisParameterType<
+  NonNullable<DefineControlSpec["buildDOM"]>
+>;
+
+// @ts-expect-error: a manager-less instance has no `mgr` slot (M = never keeps the pair out)
+export type ManagerlessInstanceHasNoMgr = DefaultSpecReceiver["mgr"];
+export type ManagedInstanceHasMgr =
+  ControlInstance<{ readonly __probe: true }> extends {
+    mgr: { readonly __probe: true };
+  }
+    ? true
+    : never;
+
 /** Build the shared control shell and return it as a constructable class. */
 const defineControl = <M = never, C extends ConfigCommon = ComponentConfig>(
   spec: DefineControlSpec<M, C>,
