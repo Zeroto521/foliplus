@@ -145,6 +145,28 @@ const resolveGeoTiffModelTags = (
 const isExportExcluded = (el: Element): boolean =>
   el.matches(CONST.SEL.SKIP_EXPORT) || el.closest(CONST.SEL.SKIP_EXPORT) != null;
 
+/** The export scale, resolved once for every consumer: the configured scale
+ *  when it is a usable number, else the device pixel ratio (or 1). The pixel
+ *  limit and the renderer must judge the same exported size, so both read
+ *  the scale from here. */
+const resolveExportScale = (): number => {
+  const scale = CONFIG.scale;
+  return typeof scale === "number" && !Number.isNaN(scale)
+    ? scale
+    : window.devicePixelRatio || 1;
+};
+
+/** The exported image size for a crop rect, computed exactly as the renderer
+ *  computes it (`sw = round(width*scale)`, `sh = round(height*scale)`), so
+ *  the pixel limit judges the image that will actually be produced. */
+const exportedPixelSize = (
+  r: { width: number; height: number },
+  scale: number,
+): { width: number; height: number } => ({
+  width: Math.round(r.width * scale),
+  height: Math.round(r.height * scale),
+});
+
 export {
   isVisible,
   loadImageBitmap,
@@ -153,4 +175,6 @@ export {
   resolveExportBackground,
   resolveGeoTiffModelTags,
   isExportExcluded,
+  resolveExportScale,
+  exportedPixelSize,
 };

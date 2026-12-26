@@ -1,3 +1,5 @@
+// test/js/guard/import-boundary.test — the JS layer import-boundary rules:
+// a layer may import itself and the layers below it, never the ones above.
 import {
   JS_ROOT,
   RELATIVE_RE,
@@ -8,7 +10,7 @@ import {
   resolveRelative,
   sourceOf,
   walkOnce,
-} from "./import-boundary.scan.js";
+} from "./kit/import-boundary-scan.js";
 import { existsSync } from "fs";
 import { dirname, join, relative, resolve } from "path";
 import ts from "typescript";
@@ -388,7 +390,7 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
 // Files exempt from the test/js barrel rule at the FILE level (paths-as-data).
 const TEST_JS_FILE_EXEMPT = new Set([
   "script/build/build-path.test.ts",
-  "script/import-boundary.test.ts",
+  "guard/import-boundary.test.ts",
 ]);
 
 // Map a test file rel (test/js/...) to its exempt #core deep specs, keyed by

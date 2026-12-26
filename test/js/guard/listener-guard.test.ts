@@ -145,8 +145,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/ExportControl/session.ts",
-    line: 372,
-    lines: [372, 378],
+    line: 377,
+    lines: [377, 383],
     reason: "export preview click is owned by the export session",
   },
   {

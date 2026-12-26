@@ -73,7 +73,7 @@ const OVERSIZED = {
   "control/LayerControl/ui/listPanel/keyboard.test.ts":
     "split pending — blocked by #1284",
   "ui/listbox/dropdown.test.ts": "split pending — #2325",
-  "script/import-boundary.test.ts":
+  "guard/import-boundary.test.ts":
     "split pending (guard aspects: alias matrix vs tier rules) — #2325",
   "control/LayerControl/ui/style/styleBag.test.ts": "split pending — blocked by #1284",
 };
