@@ -4,16 +4,16 @@ import {
   makeAuthorIcon,
   makeDefaultIconAuthor,
 } from "#test/control/LayerControl/ui/fixture.js";
-import type * as L from "leaflet";
 import {
+  TestDivIcon,
   glyphProbeWindow,
   leafletOf,
   makeMarker,
   makeMarkerGroup,
   setupMarkerIconDom,
   teardownMarkerIconDom,
-  TestDivIcon,
 } from "./markerIcon.fixture.js";
+import type * as L from "leaflet";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   applyIconColorToLeaves,
@@ -537,7 +537,10 @@ describe("applyIconToLeaves — url source", () => {
       kind: "url",
       value: "https://example.com/a.png",
     });
-    const icon = leaf.options.icon as { options: Record<string, unknown>; createIcon: () => HTMLElement & HTMLImageElement };
+    const icon = leaf.options.icon as {
+      options: Record<string, unknown>;
+      createIcon: () => HTMLElement & HTMLImageElement;
+    };
     expect(icon).not.toBe(author);
     expect(icon.options.iconUrl).toBe("https://example.com/a.png");
     expect(icon.options.loading).toBe("lazy");
@@ -551,7 +554,10 @@ describe("applyIconToLeaves — url source", () => {
       kind: "url",
       value: "https://example.com/b.png",
     });
-    const icon = leaf.options.icon as { options: Record<string, unknown>; createIcon: () => HTMLElement & HTMLImageElement };
+    const icon = leaf.options.icon as {
+      options: Record<string, unknown>;
+      createIcon: () => HTMLElement & HTMLImageElement;
+    };
     // The jsdom L stub carries no _createImg, so createIcon falls through to
     // the author's own chassis build (a div here) — the URL icon is still a
     // real L.Icon carrying the URL; only the element factory differs.
@@ -588,7 +594,10 @@ describe("applyIconToLeaves — url source", () => {
       kind: "url",
       value: "https://example.com/broken.png",
     });
-    const icon = leaf.options.icon as { options: Record<string, unknown>; createIcon: () => HTMLElement & HTMLImageElement };
+    const icon = leaf.options.icon as {
+      options: Record<string, unknown>;
+      createIcon: () => HTMLElement & HTMLImageElement;
+    };
     const img: HTMLImageElement = icon.createIcon();
     expect(img.tagName).toBe("IMG");
     expect(img.src).toBe("https://example.com/broken.png");
@@ -625,7 +634,10 @@ describe("applyIconToLeaves — url source fallback", () => {
       setIcon: vi.fn(),
       getElement: () => document.createElement("div"),
     };
-    const layer = { options: {}, eachLayer: vi.fn((fn: (l: unknown) => void) => fn(leaf)) };
+    const layer = {
+      options: {},
+      eachLayer: vi.fn((fn: (l: unknown) => void) => fn(leaf)),
+    };
     applyIconToLeaves(layer, "star", undefined, undefined, undefined, {
       kind: "url",
       value: "https://example.com/fallback.png",
@@ -648,7 +660,10 @@ describe("applyIconToLeaves — url source fallback", () => {
       setIcon: vi.fn(),
       getElement: () => document.createElement("div"),
     };
-    const layer = { options: {}, eachLayer: vi.fn((fn: (l: unknown) => void) => fn(leaf)) };
+    const layer = {
+      options: {},
+      eachLayer: vi.fn((fn: (l: unknown) => void) => fn(leaf)),
+    };
     applyIconToLeaves(layer, "star", undefined, undefined, undefined, {
       kind: "url",
       value: "https://example.com/fallback2.png",
@@ -726,7 +741,10 @@ describe("applyIconToLeaves — url onerror degradation edge arms", () => {
       kind: "url",
       value: "https://example.com/broken2.png",
     });
-    const icon = leaf.options.icon as { options: Record<string, unknown>; createIcon: () => HTMLElement & HTMLImageElement };
+    const icon = leaf.options.icon as {
+      options: Record<string, unknown>;
+      createIcon: () => HTMLElement & HTMLImageElement;
+    };
     const img: HTMLImageElement = icon.createIcon();
     const host = document.createElement("div");
     host.appendChild(img);
@@ -756,7 +774,10 @@ describe("applyIconToLeaves — url onerror degradation edge arms", () => {
       kind: "url",
       value: "https://example.com/broken3.png",
     });
-    const icon = leaf.options.icon as { options: Record<string, unknown>; createIcon: () => HTMLElement & HTMLImageElement };
+    const icon = leaf.options.icon as {
+      options: Record<string, unknown>;
+      createIcon: () => HTMLElement & HTMLImageElement;
+    };
     const img: HTMLImageElement = icon.createIcon();
     // Do NOT mount the img: parentNode stays null.
     img.onerror?.(new Event("error"));
@@ -782,7 +803,10 @@ describe("applyIconToLeaves — url onerror degradation edge arms", () => {
       kind: "url",
       value: "https://example.com/plain.png",
     });
-    const icon = leaf.options.icon as { options: Record<string, unknown>; createIcon: () => HTMLElement & HTMLImageElement };
+    const icon = leaf.options.icon as {
+      options: Record<string, unknown>;
+      createIcon: () => HTMLElement & HTMLImageElement;
+    };
     const img: HTMLImageElement = icon.createIcon();
     expect(img.tagName).toBe("IMG");
   });

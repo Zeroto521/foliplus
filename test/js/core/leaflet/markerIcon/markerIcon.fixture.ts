@@ -5,7 +5,9 @@ import { vi } from "vitest";
 
 /** The glyph-probe flag the getComputedStyle stub below reads; the dedicated
  *  unavailable tests flip it. Declared once so suites use the same view. */
-export const glyphProbeWindow = (w: Window): Window & { __glyphProbePainted?: boolean } =>
+export const glyphProbeWindow = (
+  w: Window,
+): Window & { __glyphProbePainted?: boolean } =>
   w as Window & { __glyphProbePainted?: boolean };
 
 /** A DivIcon stand-in: records the options it was built with, nothing else. */
@@ -36,14 +38,16 @@ export type MarkerIconLeaflet = Omit<typeof L, "Icon" | "DivIcon" | "divIcon"> &
     mock: { calls: Array<[options?: L.DivIconOptions]> };
   };
 };
-export const leafletOf = (w: Window): MarkerIconLeaflet =>
-  w.L as MarkerIconLeaflet;
+export const leafletOf = (w: Window): MarkerIconLeaflet => w.L as MarkerIconLeaflet;
 
 export const setupMarkerIconDom = (): void => {
   const leaflet = leafletOf(window);
-  leaflet.Icon = Object.assign(class implements IconStub {
-    options: Record<string, unknown> = {};
-  }, { Default: class {} });
+  leaflet.Icon = Object.assign(
+    class implements IconStub {
+      options: Record<string, unknown> = {};
+    },
+    { Default: class {} },
+  );
   leaflet.DivIcon = TestDivIcon;
   leaflet.divIcon = vi.fn((options?: L.DivIconOptions) => new TestDivIcon(options));
   // jsdom has no FontAwesome stylesheet, so getComputedStyle(..).content is
