@@ -49,11 +49,11 @@ color (a tile layer, a grid layer, an empty group) answers the empty paint
 map.foliplus.LayerAPI.getPaint(id);
 // {
 //   kind: "areal",          // "areal" | "line" | "marker" | "mixed" | "none"
-//   color: "#22a06b",       // the primary colour the leaves paint
-//   border: "#111111",      // the first stroke colour
-//   opacity: 0.24,          // paired with the primary colour
+//   color: "#22a06b",       // the primary color the leaves paint
+//   border: "#111111",      // the first stroke color
+//   opacity: 0.24,          // paired with the primary color
 //   multicolor: true,       // colors.length > 1
-//   colors: ["#22a06b", "#72b026"], // every distinct primary colour, sorted
+//   colors: ["#22a06b", "#72b026"], // every distinct primary color, sorted
 // }
 ```
 
