@@ -17,8 +17,8 @@
 // Leaflet runtime and is covered by the browser suite; the lazy getter and
 // destroy() do not.
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { LAYER_API_CAPABILITIES, LAYER_REASON } from "#core/layer/query/public.js";
-import type { LayerAPI } from "#core/layer/query/type.js";
+import { LAYER_API_CAPABILITIES, LAYER_REASON } from "#core/layer/index.js";
+import type { LayerAPI } from "#core/layer/index.js";
 
 type CapturedControl = {
   log: { warn: (...args: unknown[]) => void };
