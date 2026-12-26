@@ -22,7 +22,7 @@
 // The shape slots are fixed and documented here so they never become a second
 // divergence source: each has a contract-test case on both sides.
 import { placeSurface } from "../placement/adapter.js";
-import type { DropdownSurface } from "../type.js";
+import { type DropdownSurface, SIDE } from "../type.js";
 import {
   applyOptionRowA11y,
   applyTriggerA11y,
@@ -466,7 +466,7 @@ const positionList = (state: InternalState): void => {
     minRoom: fixed ? desired : Math.min(desired, rowHeight * MIN_ROWS_BELOW),
     bottomWhenAbove: !fixed,
     onSide: side => {
-      if (side === "above") classAdd(list, state.spec.classes.up);
+      if (side === SIDE.ABOVE) classAdd(list, state.spec.classes.up);
     },
   });
 

@@ -1,7 +1,7 @@
 // control/ExportControl/renderer/marker — paint the remaining marker icon types and re-export the split passes.
 import * as CONST from "../const.js";
 import type { RenderCtx } from "../type.js";
-import { isVisible, loadImage } from "../util.js";
+import { isTransparentColor, isVisible, loadImage } from "../util.js";
 import {
   renderFontAwesome,
   renderIconBackgrounds,
@@ -165,8 +165,7 @@ const renderRemaining = async (
     const bgImg = rootCS.backgroundImage;
     const hasSprite = bgImg && bgImg !== "none" && bgImg.includes("url(");
     const bgColor = rootCS.backgroundColor;
-    const hasBgColor =
-      bgColor && bgColor !== "transparent" && bgColor !== "rgba(0, 0, 0, 0)";
+    const hasBgColor = !isTransparentColor(bgColor);
     if (hasBgColor && !hasSprite && !root.querySelector(CONST.SEL.LABEL)) {
       withAlpha(ctx, rootAlpha, () => {
         ctx.save();

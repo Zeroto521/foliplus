@@ -1,7 +1,12 @@
 // control/ExportControl/renderer/markerSprite — collect exportable marker roots and paint the sprite chassis channel.
 import * as CONST from "../const.js";
 import type { RenderCtx } from "../type.js";
-import { isExportExcluded, isVisible, loadImageBitmap } from "../util.js";
+import {
+  isExportExcluded,
+  isTransparentColor,
+  isVisible,
+  loadImageBitmap,
+} from "../util.js";
 import { effectiveOpacity, noteAssetFailure, pooledEach, withAlpha } from "./util.js";
 import { walkLeaf } from "#core/layer/index.js";
 import { layerShadow } from "#core/leafletAdapter.js";
@@ -121,7 +126,7 @@ const maskPaintOf = (
     spriteUrlOf(cs.maskImage) ??
     spriteUrlOf((cs as { webkitMaskImage?: string }).webkitMaskImage);
   const color = cs.backgroundColor;
-  if (!url || !color || color === "transparent" || color === "rgba(0, 0, 0, 0)") {
+  if (!url || isTransparentColor(color)) {
     return null;
   }
   return { url, color };
