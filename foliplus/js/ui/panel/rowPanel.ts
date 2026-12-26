@@ -4,10 +4,10 @@
 // The card is mounted inside its layer row. A caller that needs it to escape a
 // scrolling list opts into pinning; placement reads the anchor row's client
 // rect and the map/viewport bounds. No Leaflet global, no core-tier import.
+import { PANEL_CLASS } from "../className/panelClassName.js";
 import { applyPlacement, viewportBounds } from "../placement/adapter.js";
 import { computePlacement } from "../placement/index.js";
 import type { Placement } from "../type.js";
-import { PANEL_CLASS } from "./className.js";
 import { createPanelHeader } from "./fold.js";
 import { dom } from "#platform/dom.js";
 import { bindFloatingGestures } from "#platform/floating.js";

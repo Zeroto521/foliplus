@@ -166,7 +166,7 @@ describe("CLASSES opacity controls", () => {
     // The shared component both range controls are built from. Its inner
     // parts (rail, thumb, dot, bubble) are owned by LayerControl/slider.ts and
     // named there; only the root class is part of this component surface.
-    // The root name is owned by ui/sliderClassName, not this component.
+    // The root name is owned by ui/className/sliderClassName, not this component.
     expect((CONST.CLASSES as Record<string, unknown>).SLIDER).toBeUndefined();
     expect(SLIDER_CLASS.ROOT).toBe("foliplus-slider");
     // The opacity row's own hooks (behavior and tests query these).

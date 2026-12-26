@@ -108,14 +108,14 @@ const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
       "the page hub is the single owner of document listeners for every map: it binds one listener per event type and unbinds it when the last host releases, so there is no control instance or mounting signal to thread a teardown through",
   },
   {
-    f: "ui/labelControl.ts",
+    f: "ui/label/labelControl.ts",
     n: 1,
     pairedOff: 0,
     reason:
       "free-standing label widget in core, not yet routed through a BaseControl instance",
   },
   {
-    f: "ui/listCursor.ts",
+    f: "ui/listbox/listCursor.ts",
     n: 1,
     pairedOff: 0,
     reason:

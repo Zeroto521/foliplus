@@ -90,7 +90,7 @@ const FILE_TOKEN_ROWS: ReadonlyArray<readonly [string, string]> = [
     "test/python/HeatmapControl/test_dropdown_panel.py",
   ],
   ["test/python/guard/test_component_registry.py", "control/a/b/index.ts"],
-  ["foliplus/js/ui/scheme/schemePickerClassName.ts", "ui/rampForm.ts"],
+  ["foliplus/js/ui/className/schemePickerClassName.ts", "ui/rampForm.ts"],
   ["script/check/dropdown-overlay-guard.mjs", "ui/rampForm.ts"],
   ["script/check/duplicate-class-def.mjs", "ui/panelClassName.ts"],
   ["script/check/form-class-literal.mjs", "ui/formClassName.ts"],
@@ -102,7 +102,7 @@ const FILE_TOKEN_ROWS: ReadonlyArray<readonly [string, string]> = [
   ["foliplus/js/control/LayerControl/const.ts", "core/layer/z"],
   ["foliplus/js/control/MeasureControl/mode/marker.ts", "core/geo/locationMarker.ts"],
   ["test/js/guard/filter-host-registration.test.ts", "core/layer/internal.ts"],
-  ["foliplus/js/ui/panel/className.ts", "platform/ui/core"],
+  ["foliplus/js/ui/className/panelClassName.ts", "platform/ui/core"],
   [
     "test/python/control/LayerControl/shell/test_lifecycle.py",
     "layer/paneName/iconSvg/name/role",
