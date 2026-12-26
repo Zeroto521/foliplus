@@ -1,3 +1,4 @@
+// control/MeasureControl/collision — label chip collision handling for measurements
 // MeasureControl label collision detection — the DOM adapter over
 // core/labelCollision.
 //

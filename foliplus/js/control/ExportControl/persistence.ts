@@ -1,3 +1,4 @@
+// control/ExportControl/persistence — export bounds persistence plus map lock: storage restore/save and pan/zoom freeze
 // ExportControl bounds persistence + map lock — storage restore/save and pan/zoom freeze.
 // Bodies take the ExportHost; composition.ts binds one host and the manager's
 // explicit class methods delegate here, so cross-part calls stay spyable.

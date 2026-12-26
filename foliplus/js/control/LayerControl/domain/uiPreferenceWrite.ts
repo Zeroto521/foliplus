@@ -1,3 +1,4 @@
+// control/LayerControl/domain/uiPreferenceWrite — the one write entry of the ui-preference domain
 // control/LayerControl/domain/uiPreferenceWrite - the one write entry of the ui domain.
 //
 // ControlStatePersistence.schedule is the only path into the layer_doc ui

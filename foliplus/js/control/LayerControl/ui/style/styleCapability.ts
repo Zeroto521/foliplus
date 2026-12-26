@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/styleCapability — style capability checks for dimensions
 // Style capability — the one call that answers "which style
 // dimensions does this layer honestly support".
 //

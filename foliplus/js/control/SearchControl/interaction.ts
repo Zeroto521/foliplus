@@ -1,3 +1,4 @@
+// control/SearchControl/interaction — search panel interactions
 // SearchControl event binding — standalone functions called with `this` as ctrl.
 import { CLASSES, MODE, PARAM } from "./const.js";
 import {

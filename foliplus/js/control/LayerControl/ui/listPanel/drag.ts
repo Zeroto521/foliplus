@@ -1,3 +1,4 @@
+// control/LayerControl/ui/listPanel/drag — HTML5 drag reorder and role fold
 // LayerControl UI — HTML5 drag reorder + role fold.
 import type { LayerUI } from "../surface.js";
 import { displayEntries, refreshFoldRows } from "./list.js";

@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/fillOpacity — fill opacity control for the style drawer
 // Fill opacity input + commit — the one construction point shared by the
 // SOLID row, the VALUE (color-by-value) row and the original-colours readout.
 //

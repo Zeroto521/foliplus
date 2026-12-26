@@ -1,3 +1,4 @@
+// control/MeasureControl/coordReadout — coordinate readout for measurements
 // MeasureControl coordReadout — cursor-following readout chip, pure helpers.
 //
 // All state stays on the owning manager (coordReadoutEl / coordReadoutEvents);

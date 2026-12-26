@@ -1,3 +1,4 @@
+// control/ExportControl/crop — crop box editing: pointer drag, keyboard nudge, pixel limits
 // ExportControl crop box editing — pointer drag, keyboard nudge, pixel limit.
 // Bodies take the ExportHost; composition.ts binds one host and the manager's
 // explicit class methods delegate here, so cross-part calls stay spyable.
@@ -5,6 +6,7 @@ import * as CONST from "./const.js";
 import type { ExportHost } from "./host.js";
 import { registerDrag } from "./interaction.js";
 import type { CropRect } from "./type.js";
+import { exportedPixelSize, resolveExportScale } from "./util.js";
 import { beginDragSession } from "#platform/dragSession.js";
 import { rafLoop } from "#platform/rafLoop.js";
 
@@ -161,13 +163,14 @@ const nudgeStart = (m: ExportHost, key: string) => {
   m.nudgeLoop.start(key);
 };
 
-/** Check pixel limit and set pixelOverLimit flag. */
+/** Check pixel limit and set pixelOverLimit flag. The limit judges the
+ *  exported image (crop CSS size × export scale, rounded exactly as the
+ *  renderer rounds it), so the editing hint and the export refusal agree.
+ *  Strictly greater than max_pixels is over; equal is allowed. */
 const checkPixelLimit = (m: ExportHost, r: CropRect) => {
-  // Pixel limit applies to the crop area itself (not scaled by export
-  // DPI). The override of r.width/r.height happens in doRender, so the
-  // check here matches the actual exported dimensions.
-  const totalPixels = Math.round(r.width) * Math.round(r.height);
-  m.pixelOverLimit = CONFIG.max_pixels != null && totalPixels > CONFIG.max_pixels;
+  const size = exportedPixelSize(r, resolveExportScale());
+  m.pixelOverLimit =
+    CONFIG.max_pixels != null && size.width * size.height > CONFIG.max_pixels;
 };
 
 const onPointerDown = (m: ExportHost, event: PointerEvent) => {

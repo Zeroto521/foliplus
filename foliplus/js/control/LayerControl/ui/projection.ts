@@ -1,3 +1,4 @@
+// control/LayerControl/ui/projection — pure projection of intent plus policy per layer
 // LayerControl UI — pure projection of intent + policy per layer.
 //
 // Every dimension the panel and the map care about is derived from one

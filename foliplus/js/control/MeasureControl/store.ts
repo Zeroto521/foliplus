@@ -1,3 +1,4 @@
+// control/MeasureControl/store — measurement store
 // MeasureControl store — single entry point for measurement data lifecycle.
 //
 // Encapsulates the measurements array, id counter, persistence (localStorage),

@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/delegated — delegated style application for heatmap and measure labels
 // Delegated style panel — for layers that own their style via the styleApply
 // hook (third-party canvas layers: heatmap, measure). Writes go through
 // the setStyle contract; live values still come from the component's

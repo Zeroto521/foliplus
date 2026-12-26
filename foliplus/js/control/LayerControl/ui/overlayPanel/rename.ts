@@ -1,3 +1,4 @@
+// control/LayerControl/ui/overlayPanel/rename — inline layer rename
 // LayerControl UI — Inline layer rename.
 import { announceCommits } from "../apply.js";
 import { updateItemLabel } from "../context.js";

@@ -1,3 +1,4 @@
+// control/LayerControl/label/layout — the decision side of the canvas label renderer
 // LayerControl label layout — the decision side of a canvas label renderer.
 //
 // A canvas renderer cannot be unit-tested in jsdom, so everything that decides

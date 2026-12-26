@@ -1,5 +1,5 @@
 import { walkFiles } from "./kit/source-scan.js";
-import { readFileSync, readdirSync, statSync } from "fs";
+import { readFileSync, statSync } from "fs";
 import { join, relative, resolve } from "path";
 import { describe, expect, it } from "vitest";
 
@@ -10,14 +10,12 @@ import { describe, expect, it } from "vitest";
 // runtime/index.ts are exempt.
 //
 // The registry (file-header.canonical.json) lists every file that MUST carry the
-// canonical header. A new .ts file under foliplus/js/platform/ or foliplus/js/ui/
-// top level MUST be added to the registry; the completeness assertion below
-// fails when one is forgotten. core/ is fully registered and mandatory too: its
-// headers used to be registry-optional, so ten of them named a path that does
-// not exist ("core/<Name>", "core/events/<Name>") and stayed invisible until the
-// whole tree was registered. control/ modules get a header-presence assertion
-// across the whole tier and the canonical path form when registered (the tier
-// is still converging to the canonical shape).
+// canonical header. Every non-barrel .ts module under foliplus/js/ is
+// registered and checked the same way: a new module MUST be added to the
+// registry, and the completeness assertion below fails when one is forgotten.
+// (The tiers converged in passes — platform/ui top level first, then the
+// whole core/ tree after ten headers named paths that do not exist, then
+// control/ plus the js root files — until the registry covered the tree.)
 //
 // Why a registry and not git diff: CI checks out a shallow history (fetch-depth
 // 1), so `git diff base...HEAD` cannot see which files are new. The registry is
@@ -130,33 +128,17 @@ describe("file headers follow the canonical form", () => {
     ]);
   });
 
-  it("platform/ and ui/ top-level non-barrel files are all registered", () => {
+  it("every non-barrel foliplus/js module is registered", () => {
+    // The whole-tree pass: platform/ui top level, then core/, then control/
+    // plus the js root files converged one tier at a time (each pass found
+    // headers naming paths that do not exist, or no header at all). The
+    // registry is now the whole tree, so a new module anywhere under
+    // foliplus/js that forgets its entry fails here.
     const registry = new Set(readRegistry());
     const missing: string[] = [];
-    for (const tier of ["platform", "ui"]) {
-      const dir = join(JS_DIR, tier);
-      for (const name of readdirSync(dir)) {
-        if (!name.endsWith(".ts") || name === "index.ts") continue;
-        const rel = `${tier}/${name.replace(/\.ts$/, "")}`;
-        if (!registry.has(rel)) missing.push(rel);
-      }
-    }
-    expect(missing).toEqual([]);
-  });
-
-  it("core/ non-barrel files are all registered", () => {
-    // Added with the core/ registration pass. Before it, core/ headers were
-    // registry-optional, so a module could claim a path that does not exist
-    // while this guard stayed green. Registering the whole tree makes that
-    // drift red.
-    const registry = new Set(readRegistry());
-    const missing: string[] = [];
-    for (const file of walkFiles(join(JS_DIR, "core"), { extensions: [".ts"] })) {
+    for (const file of walkFiles(JS_DIR, { extensions: [".ts"] })) {
       if (file.split(/[\\/]/).pop() === "index.ts") continue;
-      const rel = `core/${relative(join(JS_DIR, "core"), file)
-        .split("\\")
-        .join("/")
-        .replace(/\.ts$/, "")}`;
+      const rel = relative(JS_DIR, file).split("\\").join("/").replace(/\.ts$/, "");
       if (!registry.has(rel)) missing.push(rel);
     }
     expect(missing).toEqual([]);
@@ -240,100 +222,5 @@ describe("script/ headers follow the canonical form", () => {
     expect(scriptHeaderProblem("// script/check/x — \n", "script/check/x")).toMatch(
       /no description/,
     );
-  });
-});
-
-// ── control/ module headers ─────────────────────────────────────────────────
-//
-// control/ is the last tier without exact-path enforcement. Its modules already
-// carry descriptive headers in a local house style ("// LayerControl UI — ..."),
-// so the canonical path form is checked for the files the registry lists, and a
-// module is registered as it is converged. What is enforced for the whole tier
-// is header PRESENCE: every non-barrel module opens with a "// ..." comment, so
-// a new control module cannot arrive as a bare import block with nothing to
-// orient a reader.
-//
-// FOREIGN_HEADER_OWNERS is a burn-down list, not an allow-list: that module is
-// being rewritten by the LayerControl order work (#1402), which owns its header.
-// The stale-entry assertion below fails as soon as it gains a header, so the
-// entry must be deleted in the PR that fixes it.
-
-const CONTROL_DIR = resolve(JS_DIR, "control");
-
-/** Module whose header is owned by another in-flight change (#1402). */
-const FOREIGN_HEADER_OWNERS: Record<string, string> = {
-  "control/LayerControl/controller": "#1402 (LayerControl order work)",
-};
-
-/** Every non-barrel module under control/, as control/-prefixed rel paths. */
-function controlModules(): string[] {
-  const found: string[] = [];
-  for (const file of walkFiles(CONTROL_DIR, { extensions: [".ts"] })) {
-    if (file.split(/[\\/]/).pop() === "index.ts") continue;
-    found.push(
-      `control/${relative(CONTROL_DIR, file)
-        .split("\\")
-        .join("/")
-        .replace(/\.ts$/, "")}`,
-    );
-  }
-  return found.sort();
-}
-
-/** The header-presence problem with one module's text, or null. Pure over the
- *  text so the code-first / empty / rule-line cases stay testable. */
-function controlHeaderProblem(text: string): string | null {
-  const first = (text.split(/\r?\n/)[0] ?? "").trimEnd();
-  if (!first.startsWith("//")) {
-    return `first line is not a header comment: ${JSON.stringify(first)}`;
-  }
-  const body = first.slice(2).trim();
-  if (body.length === 0) return "header comment is empty";
-  if (/^[=\-*#_]{4,}$/.test(body)) {
-    return `first line is a rule, not a header: ${JSON.stringify(first)}`;
-  }
-  return null;
-}
-
-describe("control/ module headers", () => {
-  it("every non-barrel control module opens with a header comment", () => {
-    const problems: string[] = [];
-    for (const rel of controlModules()) {
-      if (rel in FOREIGN_HEADER_OWNERS) continue;
-      const text = readFileSync(join(JS_DIR, `${rel}.ts`), "utf8");
-      const problem = controlHeaderProblem(text);
-      if (problem) problems.push(`${rel}: ${problem}`);
-    }
-    expect(problems).toEqual([]);
-  });
-
-  it("scans a non-vacuous tree (the walk cannot silently empty)", () => {
-    expect(controlModules().length).toBeGreaterThanOrEqual(100);
-  });
-
-  it("the foreign-owned list only names modules that still lack a header", () => {
-    const stale: string[] = [];
-    for (const rel of Object.keys(FOREIGN_HEADER_OWNERS)) {
-      const file = join(JS_DIR, `${rel}.ts`);
-      if (!isRegisteredPathAFile(file)) {
-        stale.push(`${rel}: no such module (stale entry)`);
-        continue;
-      }
-      if (controlHeaderProblem(readFileSync(file, "utf8")) === null) {
-        stale.push(`${rel}: now carries a header — drop it from FOREIGN_HEADER_OWNERS`);
-      }
-    }
-    expect(stale).toEqual([]);
-  });
-
-  it("rejects a code-first module, an empty comment and a rule-line banner", () => {
-    expect(
-      controlHeaderProblem("// control/LayerControl/ui — class shell.\n"),
-    ).toBeNull();
-    expect(controlHeaderProblem('import * as CONST from "./const.js";\n')).toMatch(
-      /not a header comment/,
-    );
-    expect(controlHeaderProblem("//\n")).toMatch(/header comment is empty/);
-    expect(controlHeaderProblem("// ============\n")).toMatch(/a rule, not a header/);
   });
 });
