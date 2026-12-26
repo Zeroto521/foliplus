@@ -4,7 +4,7 @@ Python's str.isspace() and JavaScript's WhiteSpace + LineTerminator sets
 disagree on U+001C-U+001F / U+0085 (Python only) and U+FEFF (JavaScript only).
 A value that crosses the Python-to-JS boundary -- a declared string, a folder
 identity key -- must be read identically on both stacks, so both sides
-normalise with the UNION of the two host sets rather than either host's
+normalize with the UNION of the two host sets rather than either host's
 default.
 
 The set is data, not code: foliplus/_whitespace.json is the single

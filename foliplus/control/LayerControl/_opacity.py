@@ -7,7 +7,7 @@ two channels never fight - a layer that sets both draws the folium value but
 shows the declared one in the panel.
 
 The icon / marker face declaration readers live in :mod:`._face`: they
-normalise a whole face (`icon` / `marker`) through one shared spelling rule, so
+normalize a whole face (`icon` / `marker`) through one shared spelling rule, so
 the face is read once at its own single entry point rather than per sub-key
 here.
 
@@ -26,7 +26,7 @@ from ._layer import foliplus_namespace
 
 
 def declared_opacity(item: Layer, layer_name: str) -> float | None:
-    """Normalise one layer `foliplus={"opacity": 0.6}` (the whole-layer
+    """Normalize one layer `foliplus={"opacity": 0.6}` (the whole-layer
     opacity).
 
     Returns the 0-1 float when the declaration is usable, else `None`:

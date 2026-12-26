@@ -188,8 +188,8 @@ def collect_layer_data(control: LayerControl) -> dict[str, object]:
         if filter_decl is not None:
             entry[FILTER_KEY] = filter_decl
         # The label block is the one declaration the JavaScript panel does not
-        # re-read off layer.options.foliplus: the normalised record is the
-        # single channel (CONF data[].label), so a key the normaliser rejected
+        # re-read off layer.options.foliplus: the normalized record is the
+        # single channel (CONF data[].label), so a key the normalizer rejected
         # cannot reach the browser as an unvalidated label default.
         label_decl = declared_label(item, item.layer_name)
         if label_decl is not None:
@@ -205,7 +205,7 @@ def collect_layer_data(control: LayerControl) -> dict[str, object]:
         # once, so a malformed solid/value declaration is reported where
         # it was written instead of painting an unvalidated face.
         declared_fill(item, item.layer_name)
-        # Marker chassis colour and icon pixel size ride the same channel
+        # Marker chassis color and icon pixel size ride the same channel
         # as border: the JS panel reads them straight off
         # layer.options.foliplus (via the shared declared-key reader), so
         # Python's only job is shape validation + one-time warning at
@@ -219,7 +219,7 @@ def collect_layer_data(control: LayerControl) -> dict[str, object]:
         # layer.options.foliplus, so Python only shape-validates and warns once
         # at collection time. The face readers own the in-face spelling rule
         # (camel and snake both accepted, unknown sub-keys warned) in
-        # foliplus._declaration.face - one normalisation point, never a
+        # foliplus._declaration.face - one normalization point, never a
         # per-reader "did you mean" branch.
         declared_opacity(item, item.layer_name)
         declared_icon(item, item.layer_name)

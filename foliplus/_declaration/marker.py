@@ -1,4 +1,4 @@
-"""Marker declarations: the chassis colour and icon pixel size defaults."""
+"""Marker declarations: the chassis color and icon pixel size defaults."""
 
 from __future__ import annotations
 
@@ -17,12 +17,12 @@ def normalize_marker_color(
     subject: str | None = None,
     source: str | None = None,
 ) -> str | None:
-    """Normalise one declared marker chassis preset name.
+    """Normalize one declared marker chassis preset name.
 
     Returns the stripped preset name, or the hex lowered to lowercase when the
     declaration is a CSS hex (#rgb / #rrggbb), else ``None``: "not declared"
     and "declared but invalid" are the same state downstream - the marker
-    keeps its derived chassis colour rather than painting a name the author
+    keeps its derived chassis color rather than painting a name the author
     never saw validated.
 
     The *shape* is gated here (a non-empty string in the preset vocabulary OR
@@ -32,10 +32,10 @@ def normalize_marker_color(
     a second list to keep in step with the runtime's - the same split the enum
     filter uses (shape here, vocabulary at the consumer). An unknown preset
     name therefore survives this reader and is warned once by the JS panel,
-    which owns the preset table. A CSS hex shape is recognised here and
-    normalised exactly as the JS reader normalises it (#rgb is expanded to
+    which owns the preset table. A CSS hex shape is recognized here and
+    normalized exactly as the JS reader normalizes it (#rgb is expanded to
     #rrggbb and the value lowered), so the two channels carry the same
-    string for one chassis colour; a malformed hex is not a preset either
+    string for one chassis color; a malformed hex is not a preset either
     and also survives this reader, so the JS panel warns once for it - the
     hex vocabulary is the JS reader's, not this module's.
 
@@ -66,7 +66,7 @@ def normalize_marker_color(
     if _HEX_COLOR_RE.match(name):
         # Expand #rgb to #rrggbb here too - the JS reader paints the expanded
         # form (normalizeHexColor), so the two channels must agree on the
-        # string for one chassis colour (single source, not shape-only).
+        # string for one chassis color (single source, not shape-only).
         if len(name) == 4:  # "#rgb"
             r, g, b = name[1], name[2], name[3]
             return f"#{r}{r}{g}{g}{b}{b}".lower()
@@ -82,7 +82,7 @@ def normalize_icon_size(
     subject: str | None = None,
     source: str | None = None,
 ) -> int | None:
-    """Normalise one declared marker icon pixel size.
+    """Normalize one declared marker icon pixel size.
 
     Returns a positive int when the declaration is usable, else ``None``:
     "not declared" and "declared but invalid" are the same state downstream -
