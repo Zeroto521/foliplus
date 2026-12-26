@@ -13,11 +13,7 @@
 // retired LayerControl entry gate, so a silent flip is RED here rather than a
 // behaviour change discovered by a browser test.
 import { nonVacuous } from "./kit/guardHygiene.js";
-import {
-  objectLiteralAt,
-  productionSources,
-  stripComments,
-} from "./kit/sourceScan.js";
+import { objectLiteralAt, productionSources, stripComments } from "./kit/sourceScan.js";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";

@@ -35,8 +35,13 @@ const isKebabTestFile = (name: string): boolean =>
 
 // ── Registered exceptions (enumerated, reasoned, stale-checked) ──
 
-/** Production exemptions: barrels at any depth, the generated schema and
- *  the generated registry ride their generators' names, not the module rule. */
+/** Production role separations, not style exceptions: `index.ts` is the
+ *  barrel convention at any depth. `config-schema.ts` and
+ *  `runtime/_shared-registry.ts` are generated artifacts whose names are
+ *  fixed by their producer chains (emit-config-schema.mjs; build.mjs +
+ *  scan-registry's `_shared-registry.js` resolve) — hand-written modules
+ *  stay lowerCamelCase, generated names are registered here exactly and
+ *  may not be generalised to new hand-written files. */
 const PROD_EXEMPT = new Set(["index.ts", "config-schema.ts", "_shared-registry.ts"]);
 
 /** Legacy production PascalCase: renamed only when its owning tier moves. */
@@ -48,7 +53,7 @@ const PROD_LEGACY: Record<string, string> = {
  *  lowercase names (args/build/...) are ordinary kebab stems, and the one
  *  former lowerCamel entry was renamed (prettierConfig -> prettier-config).
  *  Tooling mirrors under test/js/script/ likewise carry no exceptions; the
- *  root-Makefile mirror is spelled makefile.test.ts like any other stem. */
+ *  root-Makefile mirror keeps its subject's proper name (Makefile.test.ts). */
 
 /** Ordinary-test legacy: a test of the legacy production module keeps its
  *  mirror's Pascal stem until the production rename lands. */
@@ -143,6 +148,8 @@ describe("file-name case by role", () => {
     ].map(relOf);
     expect(files.length, "script-mirror scan must not be empty").toBeGreaterThan(40);
     const bad = files.filter(rel => {
+      // The root-Makefile mirror carries its subject's proper name.
+      if (rel === "test/js/script/Makefile.test.ts") return false;
       // Mirror stems strip the .test suffix the same way test-path-mirror
       // does; aspect segments after the FIRST dot-segment may be lowercase
       // words (scan/public/pin/cli/fixture), judged by the mirror rule.
