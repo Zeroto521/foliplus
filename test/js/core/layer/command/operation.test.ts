@@ -210,6 +210,33 @@ describe("deleteBranch member promotion", () => {
     const d = doc({ "layer:a": layer(null, "a0") });
     expect(deleteBranch(d, "folder:overlay:missing")).toBe(d);
   });
+
+  it("promotes members identically across multiple candidate folders", () => {
+    // The index and the two single-parent scans share the same `byRank`
+    // ordering by construction; this pins that identity on a multi-folder
+    // doc so a future index adoption cannot drift the promotion order.
+    const d = doc({
+      "folder:overlay:f1": folder("folder:overlay:f1", "F1", "a0"),
+      "layer:a": layer("folder:overlay:f1", "b1"),
+      "layer:b": layer("folder:overlay:f1", "b0"),
+      "folder:overlay:f2": folder("folder:overlay:f2", "F2", "a1"),
+      "layer:c": layer("folder:overlay:f2", "b0"),
+      "layer:d": layer(null, "a2"),
+    });
+    const out = deleteBranch(d, "folder:overlay:f1");
+    expect(childrenOf(out, null)).toEqual([
+      "layer:b",
+      "layer:a",
+      "folder:overlay:f2",
+      "layer:d",
+    ]);
+    const out2 = deleteBranch(d, "folder:overlay:f2");
+    expect(childrenOf(out2, null)).toEqual([
+      "folder:overlay:f1",
+      "layer:c",
+      "layer:d",
+    ]);
+  });
 });
 
 describe("pruneEmptyFolders empty-doc short-circuit", () => {
