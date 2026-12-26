@@ -16,9 +16,9 @@ import { formatCoord } from "#platform/format.js";
  *  the control instance (defineControl hands them off via ControlEnv) so
  *  this module has no module-level locale state. */
 interface LocateCtrl {
-  btn: HTMLButtonElement;
-  marker: L.Marker | null;
-  delIcon: L.Marker | null;
+  btn?: HTMLButtonElement;
+  marker?: L.Marker | null;
+  delIcon?: L.Marker | null;
   T: (key: string) => string;
   _: (key: string) => string;
   config: ConfigLocate;
@@ -38,7 +38,7 @@ const LOCATE_TIMEOUT_MS = 10_000;
 
 /** Toggle the button's loading state — spinner while geolocation resolves. */
 const setLocating = (ctrl: LocateCtrl, locating: boolean): void => {
-  ctrl.btn.classList.toggle(CLASSES.LOADING, locating);
+  ctrl.btn?.classList.toggle(CLASSES.LOADING, locating);
 };
 
 /** Remove the current location pin and its delete icon. */

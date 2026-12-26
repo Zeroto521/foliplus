@@ -370,7 +370,7 @@ const privateMethod = <fn extends PrivateMethod>(
  *  caller can `map.off("load", fn, ctrl)`. */
 type ScaleInternals = { _update?: () => void };
 
-const scaleUpdateFn = (ctrl: ScaleInternals): (() => void) | null =>
+const scaleUpdateFn = (ctrl: ScaleInternals & object): (() => void) | null =>
   privateMethod<() => void>(ctrl, "_update");
 
 /** The private image factory / style hook an `L.Icon` carries, described

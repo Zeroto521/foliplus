@@ -21,6 +21,7 @@ export { identityOf } from "./componentIdentity.js";
 export type { ExpectedIdentity } from "./compatibility.js";
 export { createControlEnv } from "./controlEnv.js";
 export { defineControl } from "./defineControl.js";
+export type { ControlInstance } from "./defineControl.js";
 export { requireFoliplus, requireRuntime } from "./guard.js";
 export { ModeManager, ensureModes, guardBlocked, peekMode } from "./mode.js";
 export type { ControlEnv } from "./type.js";

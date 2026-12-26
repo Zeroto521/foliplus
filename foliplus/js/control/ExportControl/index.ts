@@ -43,7 +43,7 @@ const ExportControl = defineControl<ExportManager, ConfigExport>({
       config,
     );
   },
-  buildDOM(this: any) {
+  buildDOM() {
     const { container, ctrl, toolBar, toggleBtn } = createFoldControl({
       cssClass: CLASSES.EXPORT_CTRL,
       isolate: isolatePanelElement,
@@ -67,7 +67,7 @@ const ExportControl = defineControl<ExportManager, ConfigExport>({
     };
     return container;
   },
-  destroy(this: any) {
+  destroy() {
     if (this.manager?.cropState) this.manager.removeCropBox();
     // Abort, don't merely forget: an in-flight export owns the blocker overlay,
     // the map lock, the mode claim and a render generation. destroy() is the
