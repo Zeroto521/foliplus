@@ -1,5 +1,6 @@
 import type * as L from "leaflet";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import * as RealLeaflet from "leaflet";
 import { EVENTS, EventBus } from "#core/event/index.js";
 import {
   ModeManager,
@@ -8,37 +9,70 @@ import {
   peekMode,
 } from "#core/lifecycle/index.js";
 
-// Shared mocks for the ModeManager constructor (bus + map): a real EventBus
-// with its publish spied (the surface the suites assert on), and a map fake
-// carrying only the eachLayer surface the lock walk touches.
+// Shared fixtures: a real EventBus with its publish spied (the surface the
+// suites assert on), and genuine Leaflet maps. Each real map carries a
+// registered cleanup so jsdom containers never leak between cases.
 const makeBus = (): EventBus & { publish: ReturnType<typeof vi.fn> } => {
   const bus = new EventBus() as EventBus & { publish: ReturnType<typeof vi.fn> };
   bus.publish = vi.fn(bus.publish.bind(bus)) as typeof bus.publish;
   return bus;
 };
 
-const makeMap = (): L.Map => ({ eachLayer: vi.fn() }) as unknown as L.Map;
+const liveMaps: RealLeaflet.Map[] = [];
+const makeMap = (): RealLeaflet.Map => {
+  const el = document.createElement("div");
+  Object.defineProperties(el, {
+    clientWidth: { value: 800, configurable: true },
+    clientHeight: { value: 600, configurable: true },
+  });
+  el.getBoundingClientRect = () =>
+    ({
+      width: 800,
+      height: 600,
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 800,
+      bottom: 600,
+      toJSON: () => ({}),
+    }) as DOMRect;
+  document.body.appendChild(el);
+  const map = RealLeaflet.map(el, {
+    zoomAnimation: false,
+    fadeAnimation: false,
+    markerZoomAnimation: false,
+  }).setView([0, 0], 2);
+  liveMaps.push(map);
+  return map;
+};
+afterEach(() => {
+  // A genuine map's remove() reaches for handler DOM jsdom never built
+  // (BoxZoom), so teardown detaches the containers instead; the instances
+  // are per-case and discarded with them.
+  for (const map of liveMaps.splice(0)) map.getContainer().remove();
+});
 
-/** Build a map whose eachLayer yields a single interactive leaf (SVG path). */
+/** Build a map whose walk yields a single interactive leaf (SVG path). The
+ *  leaf is a genuine Path instance carrying the interactive flag the lock
+ *  reads; its _path element mirrors the mounted state Leaflet would give it,
+ *  and the group walk is the spied eachLayer reaching the real group. */
 const makeMapWithLeaf = (interactive = true) => {
   const el = document.createElement("path");
   if (interactive) el.classList.add("leaflet-interactive");
-  const leaf = {
-    options: { interactive },
-    _path: el,
-    _icon: undefined as HTMLElement | undefined,
-    _container: undefined as HTMLElement | undefined,
-    addInteractiveTarget: vi.fn(),
-    removeInteractiveTarget: vi.fn(),
-  };
-  const map = {
-    eachLayer: vi.fn((fn: (l: unknown) => void) =>
-      fn({ eachLayer: (c: (l: unknown) => void) => c(leaf) }),
-    ),
-    on: vi.fn(),
-  };
-  (leaf as unknown as { _map: unknown })._map = map;
-  return { map, leaf, el };
+  const leaf = new RealLeaflet.Polyline(
+    [
+      [0, 0],
+      [1, 1],
+    ],
+    { interactive },
+  );
+  const map = makeMap();
+  const group = new RealLeaflet.LayerGroup([leaf]);
+  group.addTo(map);
+  const addTarget = vi.spyOn(leaf, "addInteractiveTarget");
+  const removeTarget = vi.spyOn(leaf, "removeInteractiveTarget");
+  return { map, leaf, el, addTarget, removeTarget };
 };
 
 describe("ModeManager", () => {
@@ -79,7 +113,7 @@ describe("ModeManager", () => {
       throw new Error("mode boom");
     });
     bus.on(EVENTS.MODE_CHANGE, payload => seen.push(payload.mode));
-    const mm = new ModeManager(bus, map as unknown as L.Map);
+    const mm = new ModeManager(bus, map);
 
     expect(() => mm.setMode("MeasureControl", "distance")).not.toThrow();
 
@@ -114,8 +148,9 @@ describe("ModeManager", () => {
 
   describe("interaction lock", () => {
     it("locks layer interaction on first non-null mode and restores on last null", () => {
-      const { map, leaf, el } = makeMapWithLeaf();
-      const mm = new ModeManager(makeBus(), map as unknown as L.Map);
+      const { map, leaf } = makeMapWithLeaf();
+      const mm = new ModeManager(makeBus(), map);
+      const el = leaf.getElement()!;
 
       mm.setMode("MeasureControl", "distance");
       expect(leaf.options.interactive).toBe(false);
@@ -130,15 +165,16 @@ describe("ModeManager", () => {
 
     it("keeps the lock while any component is active (no double walk, no early restore)", () => {
       const { map, leaf } = makeMapWithLeaf();
-      const mm = new ModeManager(makeBus(), map as unknown as L.Map);
+      const eachLayerSpy = vi.spyOn(map, "eachLayer");
+      const mm = new ModeManager(makeBus(), map);
 
       mm.setMode("MeasureControl", "distance");
-      const walksAfterFirst = map.eachLayer.mock.calls.length;
+      const walksAfterFirst = eachLayerSpy.mock.calls.length;
       expect(walksAfterFirst).toBe(1);
 
       // Second component enters a mode — already locked, no re-walk.
       mm.setMode("ExportControl", "selecting");
-      expect(map.eachLayer.mock.calls.length).toBe(walksAfterFirst);
+      expect(eachLayerSpy.mock.calls.length).toBe(walksAfterFirst);
 
       // One component clears but the other is still active — stays disabled.
       mm.setMode("MeasureControl", null);
@@ -151,7 +187,7 @@ describe("ModeManager", () => {
 
     it("clear() releases the lock", () => {
       const { map, leaf } = makeMapWithLeaf();
-      const mm = new ModeManager(makeBus(), map as unknown as L.Map);
+      const mm = new ModeManager(makeBus(), map);
       mm.setMode("MeasureControl", "distance");
       expect(leaf.options.interactive).toBe(false);
       mm.clear();
@@ -160,11 +196,12 @@ describe("ModeManager", () => {
 
     it("does not re-walk when a mode value is unchanged", () => {
       const { map, leaf } = makeMapWithLeaf();
-      const mm = new ModeManager(makeBus(), map as unknown as L.Map);
+      const eachLayerSpy = vi.spyOn(map, "eachLayer");
+      const mm = new ModeManager(makeBus(), map);
       mm.setMode("MeasureControl", "distance");
-      map.eachLayer.mockClear();
+      eachLayerSpy.mockClear();
       mm.setMode("MeasureControl", "distance"); // idempotent no-op
-      expect(map.eachLayer).not.toHaveBeenCalled();
+      expect(eachLayerSpy).not.toHaveBeenCalled();
       expect(leaf.options.interactive).toBe(false);
     });
 
@@ -172,31 +209,31 @@ describe("ModeManager", () => {
       const makeLeafWithPane = (pane: string) => {
         const el = document.createElement("path");
         el.classList.add("leaflet-interactive");
-        return {
-          options: { interactive: true, pane },
-          _path: el,
-          _icon: undefined,
-          _container: undefined,
-          addInteractiveTarget: vi.fn(),
-          removeInteractiveTarget: vi.fn(),
-        };
+        const leaf = new RealLeaflet.Polyline(
+          [
+            [0, 0],
+            [1, 1],
+          ],
+          { interactive: true, pane },
+        );
+        Object.assign(leaf, { _path: el });
+        vi.spyOn(leaf, "addInteractiveTarget");
+        vi.spyOn(leaf, "removeInteractiveTarget");
+        return leaf;
       };
       const measureLeaf = makeLeafWithPane("foliplus-measure-graph");
       const dataLeaf = makeLeafWithPane("overlayPane");
-      const map = {
-        eachLayer: vi.fn((fn: (l: unknown) => void) =>
-          fn({
-            eachLayer: (c: (l: unknown) => void) => {
-              c(measureLeaf);
-              c(dataLeaf);
-            },
-          }),
-        ),
-        on: vi.fn(),
-      };
-      (measureLeaf as unknown as { _map: unknown })._map = map;
-      (dataLeaf as unknown as { _map: unknown })._map = map;
-      const mm = new ModeManager(makeBus(), map as unknown as L.Map);
+      const group = new RealLeaflet.LayerGroup([measureLeaf, dataLeaf]);
+      const map = makeMap();
+      Object.assign(measureLeaf, { _map: map });
+      Object.assign(dataLeaf, { _map: map });
+      vi.spyOn(map, "eachLayer").mockImplementation(
+        (fn: (l: RealLeaflet.Layer) => void) => {
+          fn(group);
+          return map;
+        },
+      );
+      const mm = new ModeManager(makeBus(), map);
 
       mm.setMode(
         "MeasureControl",
@@ -217,24 +254,29 @@ describe("ModeManager", () => {
       const makeLeafWithPane = (pane: string) => {
         const el = document.createElement("path");
         el.classList.add("leaflet-interactive");
-        return {
-          options: { interactive: true, pane },
-          _path: el,
-          _icon: undefined,
-          _container: undefined,
-          addInteractiveTarget: vi.fn(),
-          removeInteractiveTarget: vi.fn(),
-        };
+        const leaf = new RealLeaflet.Polyline(
+          [
+            [0, 0],
+            [1, 1],
+          ],
+          { interactive: true, pane },
+        );
+        Object.assign(leaf, { _path: el });
+        vi.spyOn(leaf, "addInteractiveTarget");
+        vi.spyOn(leaf, "removeInteractiveTarget");
+        return leaf;
       };
       const measureLeaf = makeLeafWithPane("foliplus-measure-graph");
-      const map = {
-        eachLayer: vi.fn((fn: (l: unknown) => void) =>
-          fn({ eachLayer: (c: (l: unknown) => void) => c(measureLeaf) }),
-        ),
-        on: vi.fn(),
-      };
-      (measureLeaf as unknown as { _map: unknown })._map = map;
-      const mm = new ModeManager(makeBus(), map as unknown as L.Map);
+      const group = new RealLeaflet.LayerGroup([measureLeaf]);
+      const map = makeMap();
+      Object.assign(measureLeaf, { _map: map });
+      vi.spyOn(map, "eachLayer").mockImplementation(
+        (fn: (l: RealLeaflet.Layer) => void) => {
+          fn(group);
+          return map;
+        },
+      );
+      const mm = new ModeManager(makeBus(), map);
 
       // Edit mode keeps measure layers live...
       mm.setMode("MeasureControl", "edit", () => true);
@@ -253,42 +295,40 @@ describe("ModeManager", () => {
 
 describe("ensureModes", () => {
   it("keeps the ModeManager off map.foliplus and is idempotent", () => {
-    const map = { on: vi.fn() } as unknown as L.Map;
+    const map = makeMap();
     const m1 = ensureModes(map);
     const m2 = ensureModes(map);
     expect(m2).toBe(m1);
     expect(
-      (map.foliplus as unknown as Record<string, unknown> | undefined)?.modes,
+      ((map.foliplus as { modes?: unknown } | undefined)?.modes),
     ).toBeUndefined();
     expect(peekMode(map, "ExportControl")).toBeNull();
   });
 
   it("peekMode and guardBlocked never create a manager", () => {
-    const map = { on: vi.fn() } as unknown as L.Map;
+    const map = makeMap();
+    const onSpy = vi.spyOn(map, "on");
     expect(peekMode(map, "ExportControl")).toBeNull();
     expect(guardBlocked(map, "SearchControl", "hint")).toBe(false);
     // No instance was created, so no per-map unload hook was installed.
-    expect(map.on).not.toHaveBeenCalled();
+    expect(onSpy).not.toHaveBeenCalled();
   });
 
   it("is per-map — separate maps get separate managers", () => {
-    const mapA = { on: vi.fn() } as unknown as L.Map;
-    const mapB = { on: vi.fn() } as unknown as L.Map;
+    const mapA = makeMap();
+    const mapB = makeMap();
     expect(ensureModes(mapA)).not.toBe(ensureModes(mapB));
   });
 
   it("releases modes and the interaction lock on map unload", () => {
     const { map, leaf } = makeMapWithLeaf();
-    const mm = ensureModes(map as unknown as L.Map);
+    const mm = ensureModes(map);
     mm.setMode("MeasureControl", "distance");
     expect(leaf.options.interactive).toBe(false);
 
-    // Both the bus and the mode manager register unload teardown; the mode
-    // manager's is registered last, so it owns the final cleanup.
-    const unloads = vi.mocked(map.on).mock.calls.filter(call => call[0] === "unload");
-    const unloadHandler = unloads[unloads.length - 1]?.[1];
-    expect(unloadHandler).toBeDefined();
-    unloadHandler();
+    // Both the bus and the mode manager register unload teardown on the real
+    // map; firing the event runs them through the genuine Leaflet path.
+    map.fire("unload");
 
     expect(mm.keys()).toHaveLength(0);
     expect(leaf.options.interactive).toBe(true);
@@ -299,16 +339,16 @@ describe("guardBlocked", () => {
   const makeGuardedMap = () => {
     const { map } = makeMapWithLeaf();
     const showHint = vi.fn();
-    ensureModes(map as unknown as L.Map);
-    (map as unknown as L.Map).foliplus!.hint.set = showHint;
+    ensureModes(map);
+    (map).foliplus!.hint.set = showHint;
     return { map, showHint };
   };
 
   it("shows a hint and returns true when blocked by an active mode", () => {
     const { map, showHint } = makeGuardedMap();
-    ensureModes(map as unknown as L.Map).setMode("MeasureControl", "distance");
+    ensureModes(map).setMode("MeasureControl", "distance");
 
-    expect(guardBlocked(map as unknown as L.Map, "SearchControl", "blocked hint")).toBe(
+    expect(guardBlocked(map, "SearchControl", "blocked hint")).toBe(
       true,
     );
     expect(showHint).toHaveBeenCalledWith("SearchControl", "", "blocked hint", {
@@ -319,7 +359,7 @@ describe("guardBlocked", () => {
   it("returns false when nothing blocks the component", () => {
     const { map, showHint } = makeGuardedMap();
 
-    expect(guardBlocked(map as unknown as L.Map, "FullscreenControl", "hint")).toBe(
+    expect(guardBlocked(map, "FullscreenControl", "hint")).toBe(
       false,
     );
     expect(showHint).not.toHaveBeenCalled();
@@ -327,10 +367,10 @@ describe("guardBlocked", () => {
 
   it("uses the specific hint from candidates when a blocking component matches", () => {
     const { map, showHint } = makeGuardedMap();
-    ensureModes(map as unknown as L.Map).setMode("ExportControl", "exporting");
+    ensureModes(map).setMode("ExportControl", "exporting");
 
     expect(
-      guardBlocked(map as unknown as L.Map, "MeasureControl", "generic blocked", [
+      guardBlocked(map, "MeasureControl", "generic blocked", [
         { blockedBy: "ExportControl", text: "Export is active" },
         { blockedBy: "LayerControl", text: "Layer focus is active" },
       ]),
@@ -342,10 +382,10 @@ describe("guardBlocked", () => {
 
   it("falls back to the generic hint when no candidate matches the blocker", () => {
     const { map, showHint } = makeGuardedMap();
-    ensureModes(map as unknown as L.Map).setMode("LayerControl", "focusing");
+    ensureModes(map).setMode("LayerControl", "focusing");
 
     expect(
-      guardBlocked(map as unknown as L.Map, "ExportControl", "generic blocked", [
+      guardBlocked(map, "ExportControl", "generic blocked", [
         { blockedBy: "MeasureControl", text: "Measure is active" },
       ]),
     ).toBe(true);
@@ -356,10 +396,10 @@ describe("guardBlocked", () => {
 
   it("uses the generic hint when candidates is not provided", () => {
     const { map, showHint } = makeGuardedMap();
-    ensureModes(map as unknown as L.Map).setMode("MeasureControl", "distance");
+    ensureModes(map).setMode("MeasureControl", "distance");
 
     expect(
-      guardBlocked(map as unknown as L.Map, "ExportControl", "generic blocked"),
+      guardBlocked(map, "ExportControl", "generic blocked"),
     ).toBe(true);
     expect(showHint).toHaveBeenCalledWith("ExportControl", "", "generic blocked", {
       duration: expect.any(Number),
