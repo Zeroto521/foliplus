@@ -3,6 +3,7 @@ import { makeManager, resetMeasureControlState } from "../fixture.js";
 import {
   addMeasurements,
   createLayersOpts,
+  enumOptionsOf,
   filter,
   filterStorageKey,
   measureSourceOf,
@@ -92,12 +93,10 @@ describe("MeasureManager — filter contract (enum mode)", () => {
       const { manager, map } = makeManager();
       addMeasurements(manager);
 
-      expect((manager as any).measureFilter).toEqual(
-        filter([CONST.MEASURE_MODE.DISTANCE]),
-      );
+      expect(manager.measureFilter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
       // A declaration is not a user choice: the factory Reset can still
       // return to it.
-      expect((manager as any).filtersTouched).toBe(false);
+      expect(manager.filtersTouched).toBe(false);
 
       const model = createLayersOpts(map).filterProvider();
       expect(model.filter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
@@ -119,8 +118,8 @@ describe("MeasureManager — filter contract (enum mode)", () => {
 
       const { manager } = makeManager();
 
-      expect((manager as any).filtersTouched).toBe(true);
-      expect((manager as any).measureFilter).toBeUndefined();
+      expect(manager.filtersTouched).toBe(true);
+      expect(manager.measureFilter).toBeUndefined();
     });
   });
 
@@ -135,12 +134,10 @@ describe("MeasureManager — filter contract (enum mode)", () => {
 
       userWrite(manager, map);
 
-      expect((manager as any).filtersTouched).toBe(true);
-      expect((manager as any).measureFilter).toEqual(
-        filter([CONST.MEASURE_MODE.MARKER]),
-      );
+      expect(manager.filtersTouched).toBe(true);
+      expect(manager.measureFilter).toEqual(filter([CONST.MEASURE_MODE.MARKER]));
       const record = readStoreRecord(manager);
-      const source = measureSourceOf(record, manager.layerId);
+      const source = measureSourceOf(record, manager.layerId)!;
       expect(source.value).toEqual(filter([CONST.MEASURE_MODE.MARKER]));
       expect(source.touched).toBe(true);
     });
@@ -160,10 +157,8 @@ describe("MeasureManager — filter contract (enum mode)", () => {
 
       const { manager, map } = makeManager();
 
-      expect((manager as any).filtersTouched).toBe(true);
-      expect((manager as any).measureFilter).toEqual(
-        filter([CONST.MEASURE_MODE.MARKER]),
-      );
+      expect(manager.filtersTouched).toBe(true);
+      expect(manager.measureFilter).toEqual(filter([CONST.MEASURE_MODE.MARKER]));
       expect(createLayersOpts(map).filterProvider().filter).toEqual(
         filter([CONST.MEASURE_MODE.MARKER]),
       );
@@ -178,23 +173,17 @@ describe("MeasureManager — filter contract (enum mode)", () => {
       };
       const { manager, map } = makeManager();
       addMeasurements(manager);
-      expect((manager as any).measureFilter).toEqual(
-        filter([CONST.MEASURE_MODE.DISTANCE]),
-      );
+      expect(manager.measureFilter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
 
       createLayersOpts(map).filterSetter(undefined);
 
       // Reset deletes the intent; the declaration seeds again immediately.
-      expect((manager as any).filtersTouched).toBe(false);
-      expect((manager as any).measureFilter).toEqual(
-        filter([CONST.MEASURE_MODE.DISTANCE]),
-      );
+      expect(manager.filtersTouched).toBe(false);
+      expect(manager.measureFilter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
 
       const { manager: reloaded } = reload();
-      expect((reloaded as any).filtersTouched).toBe(false);
-      expect((reloaded as any).measureFilter).toEqual(
-        filter([CONST.MEASURE_MODE.DISTANCE]),
-      );
+      expect(reloaded.filtersTouched).toBe(false);
+      expect(reloaded.measureFilter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
     });
 
     it("the factory Reset drops ownership and re-seeds the declaration", () => {
@@ -205,25 +194,21 @@ describe("MeasureManager — filter contract (enum mode)", () => {
       const { manager, map } = makeManager();
       addMeasurements(manager);
       userWrite(manager, map);
-      expect((manager as any).filtersTouched).toBe(true);
+      expect(manager.filtersTouched).toBe(true);
 
       // The CLEAR mode is the factory Reset: delete the record, drop
       // ownership, and return to the declaration.
       manager.clearAll();
 
-      expect((manager as any).filtersTouched).toBe(false);
-      expect((manager as any).measureFilter).toEqual(
-        filter([CONST.MEASURE_MODE.DISTANCE]),
-      );
+      expect(manager.filtersTouched).toBe(false);
+      expect(manager.measureFilter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
       expect(
         JSON.parse(window.localStorage.getItem(storageKey(manager))!).order?.filters,
       ).toBeUndefined();
 
       const { manager: reloaded } = reload();
-      expect((reloaded as any).filtersTouched).toBe(false);
-      expect((reloaded as any).measureFilter).toEqual(
-        filter([CONST.MEASURE_MODE.DISTANCE]),
-      );
+      expect(reloaded.filtersTouched).toBe(false);
+      expect(reloaded.measureFilter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
     });
   });
 
@@ -238,13 +223,13 @@ describe("MeasureManager — filter contract (enum mode)", () => {
       const { manager } = makeManager();
 
       // Keeping DISTANCE would apply a condition the author never declared.
-      expect((manager as any).measureFilter).toBeUndefined();
+      expect(manager.measureFilter).toBeUndefined();
       expect(warn).toHaveBeenCalledTimes(1);
 
       // The cached declaration is still invalid on the factory Reset; it is
       // not re-normalised, so the warning is not repeated.
       manager.clearAll();
-      expect((manager as any).measureFilter).toBeUndefined();
+      expect(manager.measureFilter).toBeUndefined();
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
@@ -264,7 +249,7 @@ describe("MeasureManager — filter contract (enum mode)", () => {
 
       // The panel's only dimension is the measurement type; a numeric range is
       // not coerced into it.
-      expect((manager as any).measureFilter).toBeUndefined();
+      expect(manager.measureFilter).toBeUndefined();
       expect(warn).toHaveBeenCalledTimes(1);
     });
 
@@ -276,10 +261,10 @@ describe("MeasureManager — filter contract (enum mode)", () => {
 
       const { manager } = makeManager();
       manager.clearAll();
-      expect((manager as any).measureFilter).toBeUndefined();
+      expect(manager.measureFilter).toBeUndefined();
 
       const { manager: reloaded } = reload();
-      expect((reloaded as any).measureFilter).toBeUndefined();
+      expect(reloaded.measureFilter).toBeUndefined();
     });
   });
 
@@ -296,10 +281,8 @@ describe("MeasureManager — filter contract (enum mode)", () => {
 
       const { manager: reloaded, map: nextMap } = reload();
 
-      expect((reloaded as any).filtersTouched).toBe(true);
-      expect((reloaded as any).measureFilter).toEqual(
-        filter([CONST.MEASURE_MODE.MARKER]),
-      );
+      expect(reloaded.filtersTouched).toBe(true);
+      expect(reloaded.measureFilter).toEqual(filter([CONST.MEASURE_MODE.MARKER]));
       expect(createLayersOpts(nextMap).filterProvider().filter).toEqual(
         filter([CONST.MEASURE_MODE.MARKER]),
       );
@@ -318,7 +301,11 @@ describe("MeasureManager — filter contract (enum mode)", () => {
         field: CONST.FILTER.FIELD,
         multi: true,
       });
-      expect(dim.options.map((option: any) => option.value)).toEqual([
+      expect(
+        enumOptionsOf(createLayersOpts(map).filterProvider()).map(
+          option => option.value,
+        ),
+      ).toEqual([
         CONST.MEASURE_MODE.MARKER,
         CONST.MEASURE_MODE.DISTANCE,
         CONST.MEASURE_MODE.POLYGON,
@@ -347,14 +334,14 @@ describe("MeasureManager — filter owner equivalence (F4)", () => {
     const opts = createLayersOpts(map);
     // First write takes the slot.
     opts.filterSetter(filter([CONST.MEASURE_MODE.MARKER]));
-    expect((manager as any).filtersTouched).toBe(true);
+    expect(manager.filtersTouched).toBe(true);
     const model = opts.filterProvider();
     expect(model.filter).toEqual(filter([CONST.MEASURE_MODE.MARKER]));
     expect(model.kept).toBe(1);
     // Repeating the identical write changes nothing: no extra apply/publish.
     opts.filterSetter(filter([CONST.MEASURE_MODE.MARKER]));
     expect(opts.filterProvider().filter).toEqual(filter([CONST.MEASURE_MODE.MARKER]));
-    expect((manager as any).measureFilter).toEqual(filter([CONST.MEASURE_MODE.MARKER]));
+    expect(manager.measureFilter).toEqual(filter([CONST.MEASURE_MODE.MARKER]));
   });
 
   it("clearing an already-empty slot is not a choice to remember", () => {
@@ -364,8 +351,8 @@ describe("MeasureManager — filter owner equivalence (F4)", () => {
     // With no ownership and an empty slot, a clear write is a no-op: the
     // declaration may still seed.
     opts.filterSetter(undefined);
-    expect((manager as any).filtersTouched).toBe(false);
-    expect((manager as any).measureFilter).toBeUndefined();
+    expect(manager.filtersTouched).toBe(false);
+    expect(manager.measureFilter).toBeUndefined();
     expect(window.localStorage.getItem(storageKey(manager))).toBeNull();
   });
 
@@ -378,8 +365,8 @@ describe("MeasureManager — filter owner equivalence (F4)", () => {
     // empty slot — so it is a no-op, not a choice to remember. The owner
     // reproduces this byte-for-byte.
     opts.filterSetter(filter(["bogus"]));
-    expect((manager as any).filtersTouched).toBe(false);
-    expect((manager as any).measureFilter).toBeUndefined();
+    expect(manager.filtersTouched).toBe(false);
+    expect(manager.measureFilter).toBeUndefined();
     expect(opts.filterProvider().filter).toBeUndefined();
     expect(window.localStorage.getItem(storageKey(manager))).toBeNull();
   });
@@ -391,13 +378,13 @@ describe("MeasureManager — filter owner equivalence (F4)", () => {
     // Once the user owns the slot, a write that normalizes to "no filter" is
     // a real change: it clears the committed filter and persists that state.
     opts.filterSetter(filter([CONST.MEASURE_MODE.MARKER]));
-    expect((manager as any).filtersTouched).toBe(true);
+    expect(manager.filtersTouched).toBe(true);
     opts.filterSetter(filter(["bogus"]));
-    expect((manager as any).filtersTouched).toBe(true);
-    expect((manager as any).measureFilter).toBeUndefined();
+    expect(manager.filtersTouched).toBe(true);
+    expect(manager.measureFilter).toBeUndefined();
     expect(opts.filterProvider().filter).toBeUndefined();
     const saved = readStoreRecord(manager);
-    const source = measureSourceOf(saved, manager.layerId);
+    const source = measureSourceOf(saved, manager.layerId)!;
     expect(source.value).toBeNull(); // explicit tombstone, not an absent slot
     expect(source.touched).toBe(true);
   });
@@ -411,16 +398,12 @@ describe("MeasureManager — filter owner equivalence (F4)", () => {
     addMeasurements(manager);
     const opts = createLayersOpts(map);
     // The declaration seeds the filter...
-    expect((manager as any).measureFilter).toEqual(
-      filter([CONST.MEASURE_MODE.DISTANCE]),
-    );
+    expect(manager.measureFilter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
     // ...a reset deletes the slot instead of storing a tombstone...
     opts.filterSetter(undefined);
-    expect((manager as any).filtersTouched).toBe(false);
+    expect(manager.filtersTouched).toBe(false);
     // ...so the declaration seeds again.
-    expect((manager as any).measureFilter).toEqual(
-      filter([CONST.MEASURE_MODE.DISTANCE]),
-    );
+    expect(manager.measureFilter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
     expect(opts.filterProvider().filter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
   });
 });

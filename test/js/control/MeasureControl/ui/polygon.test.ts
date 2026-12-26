@@ -12,15 +12,22 @@ const {
   realBuildDelIcon,
   dragHandlers,
 } = vi.hoisted(() => ({
-  attachDelClick: vi.fn((marker: any, cb: () => void) => {
+  attachDelClick: vi.fn((marker: { _delClick?: () => void }, cb: () => void) => {
     marker._delClick = cb;
   }),
-  buildDelIcon: vi.fn((...args: any[]) => realBuildDelIcon.value(...args)),
+  buildDelIcon: vi.fn((latlng: L.LatLngExpression, opts?: L.MarkerOptions) =>
+    realBuildDelIcon.value!(latlng, opts),
+  ),
   // mountDelIcon is mocked as a whole rather than delegating to the real
   // helper: the helper resolves attachDelClick through ./delicon.js, which
   // this mock does not reach, so no marker would get _delClick.
   mountDelIcon: vi.fn(
-    (latlng: any, opts: any, mount: (m: any) => void, onDelete?: () => void) => {
+    (
+      latlng: L.LatLngExpression,
+      opts: L.MarkerOptions | undefined,
+      mount: (m: L.Marker) => void,
+      onDelete?: () => void,
+    ) => {
       const marker = buildDelIcon(latlng, opts);
       mount(marker);
       if (onDelete) attachDelClick(marker, onDelete);
@@ -28,8 +35,14 @@ const {
     },
   ),
   toggleDelIcon: vi.fn(),
-  realBuildDelIcon: { value: null as any },
-  dragHandlers: [] as Array<Record<string, (...args: any[]) => any>>,
+  realBuildDelIcon: {
+    value: null as
+      ((latlng: L.LatLngExpression, opts?: L.MarkerOptions) => L.Marker) | null,
+  },
+  dragHandlers: [] as Array<{
+    onDrag?: (p: L.LatLng) => void;
+    onEnd?: (p: L.LatLng) => void;
+  }>,
 }));
 
 vi.mock("#core/leaflet/index.js", async importOriginal => {
@@ -50,10 +63,17 @@ vi.mock("#control/MeasureControl/edit.js", async importOriginal => {
     await importOriginal<typeof import("#control/MeasureControl/edit.js")>();
   return {
     ...actual,
-    bindNodeDrag: vi.fn((node: any, del: any, map: any, handlers: any) => {
-      dragHandlers.push(handlers);
-      return actual.bindNodeDrag(node, del, map, handlers);
-    }),
+    bindNodeDrag: vi.fn(
+      (
+        node: L.Layer,
+        del: L.Layer | null,
+        map: L.Map,
+        handlers: { onDrag?: (p: L.LatLng) => void; onEnd?: (p: L.LatLng) => void },
+      ) => {
+        dragHandlers.push(handlers);
+        return actual.bindNodeDrag(node, del, map, handlers);
+      },
+    ),
   };
 });
 
@@ -69,6 +89,7 @@ afterEach(() => {
 describe("attachPolygonUI", () => {
   const makeLayer = (name: string) => ({
     _name: name,
+    _delClick: undefined as (() => void) | undefined,
     on: vi.fn(),
     getElement: vi.fn(() => null),
     getLatLng: vi.fn(() => ({ lat: 0, lng: 0 })),
@@ -81,12 +102,12 @@ describe("attachPolygonUI", () => {
       unregister: vi.fn(),
     };
     const nodeMarkers = [
-      { ...makeLayer("n1"), getLatLng: vi.fn(() => ({ lat: 0, lng: 0 })) } as any,
-      { ...makeLayer("n2"), getLatLng: vi.fn(() => ({ lat: 1, lng: 1 })) } as any,
-      { ...makeLayer("n3"), getLatLng: vi.fn(() => ({ lat: 2, lng: 0 })) } as any,
+      { ...makeLayer("n1"), getLatLng: vi.fn(() => ({ lat: 0, lng: 0 })) },
+      { ...makeLayer("n2"), getLatLng: vi.fn(() => ({ lat: 1, lng: 1 })) },
+      { ...makeLayer("n3"), getLatLng: vi.fn(() => ({ lat: 2, lng: 0 })) },
     ];
-    const segLabels = [makeLayer("s1") as any];
-    const finalPoly = makeLayer("poly") as any;
+    const segLabels = [makeLayer("s1")];
+    const finalPoly = makeLayer("poly");
     return {
       layers,
       nodeMarkers,
@@ -107,7 +128,10 @@ describe("attachPolygonUI", () => {
   it("binds handlers and registers its dispose with the manager", () => {
     const opts = makeOpts();
     const mgr = makeMgr();
-    UI.attachPolygonUI(mgr as any, opts as any);
+    UI.attachPolygonUI(
+      mgr,
+      opts as unknown as Parameters<typeof UI.attachPolygonUI>[1],
+    );
     expect(opts.finalPoly.on).toHaveBeenCalledWith("click", expect.any(Function));
     expect(opts.nodeMarkers[0].on).toHaveBeenCalledWith("click", expect.any(Function));
     expect(mgr.registerFinalized).toHaveBeenCalledWith(expect.any(Function), "test-id");
@@ -115,9 +139,12 @@ describe("attachPolygonUI", () => {
 
   it("rebuilds the centroid dot alongside the label and delete icon", () => {
     const opts = makeOpts();
-    UI.attachPolygonUI(makeMgr() as any, opts as any);
+    UI.attachPolygonUI(
+      makeMgr(),
+      opts as unknown as Parameters<typeof UI.attachPolygonUI>[1],
+    );
 
-    const centroidCalls = (window.L.circleMarker as any).mock.calls.filter(
+    const centroidCalls = window.L.circleMarker.mock.calls.filter(
       ([, opts]: any[]) => opts?.className === Util.nodeClass("solid"),
     );
     expect(centroidCalls.length).toBe(1);
@@ -131,11 +158,14 @@ describe("attachPolygonUI", () => {
       addLayerCalls.push({ layer, pane });
       return layer;
     });
-    UI.attachPolygonUI(mgr as any, opts as any);
+    UI.attachPolygonUI(
+      mgr,
+      opts as unknown as Parameters<typeof UI.attachPolygonUI>[1],
+    );
 
     expect(addLayerCalls[0].pane).toBe(CONST.PANES.NODE);
     expect(addLayerCalls[1].pane).toBe(CONST.PANES.LABEL);
-    const labelOpts = (window.L.marker as any).mock.calls[0][1];
+    const labelOpts = window.L.marker.mock.calls[0][1];
     expect(labelOpts.zIndexOffset).toBe(CONST.LABEL.CENTROID_Z_OFFSET);
     expect(labelOpts.interactive).toBe(false);
     expect(buildDelIcon).toHaveBeenCalled();
@@ -145,13 +175,20 @@ describe("attachPolygonUI", () => {
   it("registers a drag toggle (nodes + centroid drag) with the manager", () => {
     const mgr = makeMgr();
     const opts = makeOpts();
-    UI.attachPolygonUI(mgr as any, opts as any);
+    UI.attachPolygonUI(
+      mgr,
+      opts as unknown as Parameters<typeof UI.attachPolygonUI>[1],
+    );
 
     expect(mgr.registerEditDragToggle).toHaveBeenCalledWith(
       expect.any(Function),
       "test-id",
     );
-    const toggle = (mgr.registerEditDragToggle as any).mock.calls[0][0];
+    const toggle = (
+      mgr.registerEditDragToggle as unknown as {
+        mock: { calls: Array<[(enabled: boolean) => void, string?]> };
+      }
+    ).mock.calls[0][0] as unknown as (enabled: boolean) => void;
     expect(() => toggle(true)).not.toThrow();
     expect(() => toggle(false)).not.toThrow();
   });
@@ -175,28 +212,29 @@ describe("attachPolygonUI", () => {
     const finalPoly = { on: vi.fn(), setLatLngs: vi.fn() };
     const points = [0, 1, 2, 3].map(lat => ({ lat, lng: 0 }));
 
-    UI.attachPolygonUI(
-      mgr as any,
-      {
-        layers,
-        finalPoly,
-        nodeMarkers,
-        segLabels,
-        points,
-        area: 5000,
-        id: "test-id",
-        onDelete: vi.fn(),
-        onUpdate: vi.fn(),
-      } as any,
-    );
+    UI.attachPolygonUI(mgr, {
+      layers,
+      finalPoly,
+      nodeMarkers,
+      segLabels,
+      points,
+      area: 5000,
+      id: "test-id",
+      onDelete: vi.fn(),
+      onUpdate: vi.fn(),
+    } as unknown as Parameters<typeof UI.attachPolygonUI>[1]);
 
-    const centroidDel = (buildDelIcon as any).mock.results[0].value;
-    const node0Del = (buildDelIcon as any).mock.results[1].value;
-    const centroidDot = (window.L.circleMarker as any).mock.results[0].value;
+    const centroidDel = buildDelIcon.mock.results[0].value;
+    const node0Del = buildDelIcon.mock.results[1].value;
+    const centroidDot = window.L.circleMarker.mock.results[0].value;
     const centroidEl: { style: { cursor?: string } } = { style: {} };
     centroidDot.getElement = vi.fn(() => centroidEl);
 
-    const toggle = (mgr.registerEditDragToggle as any).mock.calls[0][0];
+    const toggle = (
+      mgr.registerEditDragToggle as unknown as {
+        mock: { calls: Array<[(enabled: boolean) => void, string?]> };
+      }
+    ).mock.calls[0][0] as unknown as (enabled: boolean) => void;
     toggle(true);
     expect(centroidEl.style.cursor).toBe("move");
 
@@ -229,27 +267,24 @@ describe("attachPolygonUI", () => {
     const points = [0, 1, 2, 3].map(lat => ({ lat, lng: 0 }));
     const onDelete = vi.fn();
 
-    UI.attachPolygonUI(
-      mgr as any,
-      {
-        layers,
-        finalPoly,
-        nodeMarkers,
-        segLabels,
-        points,
-        area: 5000,
-        id: "test-id",
-        onDelete,
-        onUpdate: vi.fn(),
-      } as any,
-    );
+    UI.attachPolygonUI(mgr, {
+      layers,
+      finalPoly,
+      nodeMarkers,
+      segLabels,
+      points,
+      area: 5000,
+      id: "test-id",
+      onDelete,
+      onUpdate: vi.fn(),
+    } as unknown as Parameters<typeof UI.attachPolygonUI>[1]);
 
-    const nodeDel = (buildDelIcon as any).mock.results;
-    const deletedNode = nodeDel[2].value as any;
+    const nodeDel = buildDelIcon.mock.results;
+    const deletedNode = nodeDel[2].value;
 
-    const survivor = nodeDel[3].value as any;
+    const survivor = nodeDel[3].value;
     const iconEl = { title: "" };
-    (survivor.getElement as any).mockReturnValue(iconEl);
+    survivor.getElement.mockReturnValue(iconEl);
 
     deletedNode._delClick();
 
@@ -257,17 +292,13 @@ describe("attachPolygonUI", () => {
     expect(iconEl.title).toBe("Delete measurement");
     expect(mgr.T).toHaveBeenCalledWith("del_all");
 
-    const clickCalls = (survivor.on as any).mock.calls.filter(
-      (c: any[]) => c[0] === "click",
-    );
+    const clickCalls = survivor.on.mock.calls.filter((c: any[]) => c[0] === "click");
     const rebindHandler = clickCalls.at(-1)?.[1];
     expect(rebindHandler).toBeDefined();
     const delTarget = {
       closest: (sel: string) => (sel === CONST.SEL.DEL_ICON ? {} : null),
     };
-    expect(() =>
-      rebindHandler({ originalEvent: { target: delTarget } } as any),
-    ).not.toThrow();
+    expect(() => rebindHandler({ originalEvent: { target: delTarget } })).not.toThrow();
     expect(onDelete).toHaveBeenCalled();
   });
 });
@@ -289,26 +320,21 @@ describe("attachPolygonUI — overlay open/close", () => {
     });
     const finalPoly = { on: vi.fn(), setLatLngs: vi.fn() };
 
-    UI.attachPolygonUI(
-      makeMgr() as any,
-      {
-        layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
-        finalPoly,
-        nodeMarkers: points.map(mkNode),
-        segLabels: [0, 1, 2].map(() => ({ on: vi.fn() })),
-        points,
-        area: 5000,
-        id: "test-id",
-        onDelete: vi.fn(),
-        onUpdate: vi.fn(),
-      } as any,
-    );
+    UI.attachPolygonUI(makeMgr(), {
+      layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
+      finalPoly,
+      nodeMarkers: points.map(mkNode),
+      segLabels: [0, 1, 2].map(() => ({ on: vi.fn() })),
+      points,
+      area: 5000,
+      id: "test-id",
+      onDelete: vi.fn(),
+      onUpdate: vi.fn(),
+    } as unknown as Parameters<typeof UI.attachPolygonUI>[1]);
 
     // Trigger open by clicking the final polygon.
-    const openClick = (finalPoly.on as any).mock.calls.find(
-      (c: any[]) => c[0] === "click",
-    )?.[1];
-    openClick({ originalEvent: { target: null } } as any);
+    const openClick = finalPoly.on.mock.calls.find((c: any[]) => c[0] === "click")?.[1];
+    openClick({ originalEvent: { target: null } });
 
     // 4 nodes + 1 centroid = 5 toggleDelIcon(m, true) calls.
     expect(toggleDelIcon).toHaveBeenCalledTimes(5);
@@ -340,29 +366,24 @@ describe("attachPolygonUI — overlay open/close", () => {
     };
     const nodeMarkers = points.map(mkNode);
 
-    UI.attachPolygonUI(
-      mgr as any,
-      {
-        layers,
-        finalPoly,
-        nodeMarkers,
-        segLabels: [0, 1, 2].map(() => ({ on: vi.fn() })),
-        points,
-        area: 5000,
-        id: "test-id",
-        onDelete: vi.fn(),
-        onUpdate: vi.fn(),
-      } as any,
-    );
+    UI.attachPolygonUI(mgr, {
+      layers,
+      finalPoly,
+      nodeMarkers,
+      segLabels: [0, 1, 2].map(() => ({ on: vi.fn() })),
+      points,
+      area: 5000,
+      id: "test-id",
+      onDelete: vi.fn(),
+      onUpdate: vi.fn(),
+    } as unknown as Parameters<typeof UI.attachPolygonUI>[1]);
 
     // Open first.
-    const openClick = (finalPoly.on as any).mock.calls.find(
-      (c: any[]) => c[0] === "click",
-    )?.[1];
-    openClick({ originalEvent: { target: null } } as any);
+    const openClick = finalPoly.on.mock.calls.find((c: any[]) => c[0] === "click")?.[1];
+    openClick({ originalEvent: { target: null } });
     // Now close via the map-click (empty space).
     const mapClick = mgr.map.on.mock.calls.find((c: any[]) => c[0] === "click")?.[1];
-    mapClick({ originalEvent: { target: null } } as any);
+    mapClick({ originalEvent: { target: null } });
 
     // Each toggleDelIcon(m, false) call — 5 total (4 nodes + centroid).
     const falseCalls = toggleDelIcon.mock.calls.filter(([, v]: any[]) => v === false);
@@ -381,29 +402,26 @@ describe("attachPolygonUI — overlay open/close", () => {
     });
     const nodeMarkers = points.map(mkNode);
 
-    UI.attachPolygonUI(
-      mgr as any,
-      {
-        layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
-        finalPoly: { on: vi.fn(), setLatLngs: vi.fn() },
-        nodeMarkers,
-        segLabels: [0, 1, 2].map(() => ({ on: vi.fn() })),
-        points,
-        area: 5000,
-        id: "test-id",
-        onDelete: vi.fn(),
-        onUpdate: vi.fn(),
-      } as any,
-    );
+    UI.attachPolygonUI(mgr, {
+      layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
+      finalPoly: { on: vi.fn(), setLatLngs: vi.fn() },
+      nodeMarkers,
+      segLabels: [0, 1, 2].map(() => ({ on: vi.fn() })),
+      points,
+      area: 5000,
+      id: "test-id",
+      onDelete: vi.fn(),
+      onUpdate: vi.fn(),
+    } as unknown as Parameters<typeof UI.attachPolygonUI>[1]);
 
     // Delete a node to trigger the 4 → 3 rebind.
-    const deletedNode = (buildDelIcon as any).mock.results[2].value as any;
-    const survivor = (buildDelIcon as any).mock.results[3].value as any;
+    const deletedNode = buildDelIcon.mock.results[2].value;
+    const survivor = buildDelIcon.mock.results[3].value;
 
     deletedNode._delClick();
 
     // The rebind handler is the LAST click handler bound to the survivor.
-    const rebindHandler = (survivor.on as any).mock.calls
+    const rebindHandler = survivor.on.mock.calls
       .filter((c: any[]) => c[0] === "click")
       .at(-1)?.[1];
     expect(rebindHandler).toBeDefined();
@@ -417,7 +435,7 @@ describe("attachPolygonUI — overlay open/close", () => {
     // Count toggleDelIcon calls before/after firing — openOverlay triggers onOpen
     // which shows the del icons.
     const beforeCalls = toggleDelIcon.mock.calls.length;
-    rebindHandler({ originalEvent: { target: nonDelTarget } } as any);
+    rebindHandler({ originalEvent: { target: nonDelTarget } });
     // onOpen calls toggleDelIcon(m, true) for 2 remaining nodes + centroid = 3.
     expect(toggleDelIcon.mock.calls.length).toBeGreaterThan(beforeCalls);
   });
@@ -442,20 +460,17 @@ describe("attachPolygonUI — drag flow", () => {
     const finalPoly = { on: vi.fn(), setLatLngs: vi.fn() };
     const mgr = makeMgr();
 
-    UI.attachPolygonUI(
-      mgr as any,
-      {
-        layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
-        finalPoly,
-        nodeMarkers: points.map(mkNode),
-        segLabels: [0, 1, 2, 3].map(() => ({ on: vi.fn() })),
-        points,
-        area: 5000,
-        id: "test-id",
-        onDelete: vi.fn(),
-        onUpdate: vi.fn(),
-      } as any,
-    );
+    UI.attachPolygonUI(mgr, {
+      layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
+      finalPoly,
+      nodeMarkers: points.map(mkNode),
+      segLabels: [0, 1, 2, 3].map(() => ({ on: vi.fn() })),
+      points,
+      area: 5000,
+      id: "test-id",
+      onDelete: vi.fn(),
+      onUpdate: vi.fn(),
+    } as unknown as Parameters<typeof UI.attachPolygonUI>[1]);
 
     // dragHandlers order: [0..n-1] = one per node, [n] = centroid.
     dragHandlers[1]!.onDrag!({ lat: 9, lng: 9 });
@@ -483,20 +498,17 @@ describe("attachPolygonUI — drag flow", () => {
     ];
     const onUpdate = vi.fn();
 
-    UI.attachPolygonUI(
-      makeMgr() as any,
-      {
-        layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
-        finalPoly: { on: vi.fn(), setLatLngs: vi.fn() },
-        nodeMarkers: points.map(mkNode),
-        segLabels: [0, 1, 2, 3].map(() => ({ on: vi.fn() })),
-        points,
-        area: 5000,
-        id: "test-id",
-        onDelete: vi.fn(),
-        onUpdate,
-      } as any,
-    );
+    UI.attachPolygonUI(makeMgr(), {
+      layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
+      finalPoly: { on: vi.fn(), setLatLngs: vi.fn() },
+      nodeMarkers: points.map(mkNode),
+      segLabels: [0, 1, 2, 3].map(() => ({ on: vi.fn() })),
+      points,
+      area: 5000,
+      id: "test-id",
+      onDelete: vi.fn(),
+      onUpdate,
+    } as unknown as Parameters<typeof UI.attachPolygonUI>[1]);
 
     dragHandlers[0]!.onEnd!({ lat: 5, lng: 5 });
 
@@ -513,24 +525,21 @@ describe("attachPolygonUI — drag flow", () => {
       ...mkNode(pt),
       setLatLng: vi.fn(),
     }));
-    UI.attachPolygonUI(
-      makeMgr() as any,
-      {
-        layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
-        finalPoly: { on: vi.fn(), setLatLngs: vi.fn() },
-        nodeMarkers,
-        segLabels: [0, 1, 2].map(() => ({ on: vi.fn() })),
-        points,
-        area: 5000,
-        id: "test-id",
-        onDelete: vi.fn(),
-        onUpdate: vi.fn(),
-      } as any,
-    );
+    UI.attachPolygonUI(makeMgr(), {
+      layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
+      finalPoly: { on: vi.fn(), setLatLngs: vi.fn() },
+      nodeMarkers,
+      segLabels: [0, 1, 2].map(() => ({ on: vi.fn() })),
+      points,
+      area: 5000,
+      id: "test-id",
+      onDelete: vi.fn(),
+      onUpdate: vi.fn(),
+    } as unknown as Parameters<typeof UI.attachPolygonUI>[1]);
 
     // The centroid dot is the first L.circleMarker built (rebuildCentroid).
     // Patch its position AFTER attach so onDrag reads a mutable latlng.
-    const centroidDot: any = (window.L.circleMarker as any).mock.results[0].value;
+    const centroidDot: any = window.L.circleMarker.mock.results[0].value;
     const centroidPos: L.LatLng = { lat: 1, lng: 0.5 };
     centroidDot.getLatLng = vi.fn(() => ({ ...centroidPos }));
     const centroidDrag = dragHandlers.at(-1)!;
@@ -556,20 +565,17 @@ describe("attachPolygonUI — drag flow", () => {
     ];
     const onUpdate = vi.fn();
 
-    UI.attachPolygonUI(
-      makeMgr() as any,
-      {
-        layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
-        finalPoly: { on: vi.fn(), setLatLngs: vi.fn() },
-        nodeMarkers: points.map(mkNode),
-        segLabels: [0, 1, 2].map(() => ({ on: vi.fn() })),
-        points,
-        area: 5000,
-        id: "test-id",
-        onDelete: vi.fn(),
-        onUpdate,
-      } as any,
-    );
+    UI.attachPolygonUI(makeMgr(), {
+      layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
+      finalPoly: { on: vi.fn(), setLatLngs: vi.fn() },
+      nodeMarkers: points.map(mkNode),
+      segLabels: [0, 1, 2].map(() => ({ on: vi.fn() })),
+      points,
+      area: 5000,
+      id: "test-id",
+      onDelete: vi.fn(),
+      onUpdate,
+    } as unknown as Parameters<typeof UI.attachPolygonUI>[1]);
 
     const centroidDrag = dragHandlers.at(-1)!;
     centroidDrag.onEnd!({ lat: 5, lng: 5 });
@@ -614,15 +620,18 @@ describe("attachPolygonUI — edge cases", () => {
       { lat: 2, lng: 2 },
       { lat: 3, lng: 3 },
     ]);
-    UI.attachPolygonUI(makeMgr() as any, opts as any);
+    UI.attachPolygonUI(
+      makeMgr(),
+      opts as unknown as Parameters<typeof UI.attachPolygonUI>[1],
+    );
 
     // Node's getLatLng no longer matches any point — ptIdx === -1 → early return.
     opts.nodeMarkers[1].getLatLng.mockReturnValue({ lat: 999, lng: 999 });
-    const onDelete = opts.onDelete as any;
-    const onUpdate = opts.onUpdate as any;
+    const onDelete = opts.onDelete;
+    const onUpdate = opts.onUpdate;
 
     // buildDelIcon order: [0]=centroid, [1..n]=per-node. So mock.results[2] is node 1's del.
-    (buildDelIcon as any).mock.results[2].value._delClick();
+    buildDelIcon.mock.results[2].value._delClick();
 
     expect(onDelete).not.toHaveBeenCalled();
     expect(onUpdate).not.toHaveBeenCalled();
@@ -640,11 +649,14 @@ describe("attachPolygonUI — edge cases", () => {
       ],
       { onUpdate: undefined },
     );
-    UI.attachPolygonUI(makeMgr() as any, opts as any);
+    UI.attachPolygonUI(
+      makeMgr(),
+      opts as unknown as Parameters<typeof UI.attachPolygonUI>[1],
+    );
 
     // Splice 1 → 4 remaining; `points.length === 3` is false (L187 false arm),
     // onUpdate is undefined (L204 false arm).
-    (buildDelIcon as any).mock.results[2].value._delClick();
+    buildDelIcon.mock.results[2].value._delClick();
 
     expect(opts.points).toHaveLength(4);
     expect(opts.onUpdate).toBeUndefined();
@@ -657,10 +669,13 @@ describe("attachPolygonUI — edge cases", () => {
       { lat: 2, lng: 2 },
       { lat: 3, lng: 3 },
     ]);
-    UI.attachPolygonUI(makeMgr() as any, opts as any);
+    UI.attachPolygonUI(
+      makeMgr(),
+      opts as unknown as Parameters<typeof UI.attachPolygonUI>[1],
+    );
 
     opts.nodeMarkers[1].getLatLng.mockReturnValue({ lat: 999, lng: 999 });
-    const polySetLatLngs = opts.finalPoly.setLatLngs as any;
+    const polySetLatLngs = opts.finalPoly.setLatLngs;
 
     dragHandlers[1]!.onDrag!({ lat: 9, lng: 9 });
 
@@ -679,7 +694,10 @@ describe("attachPolygonUI — edge cases", () => {
       ],
       { onUpdate: undefined },
     );
-    UI.attachPolygonUI(makeMgr() as any, opts as any);
+    UI.attachPolygonUI(
+      makeMgr(),
+      opts as unknown as Parameters<typeof UI.attachPolygonUI>[1],
+    );
 
     opts.nodeMarkers[1].getLatLng.mockReturnValue({ lat: 999, lng: 999 });
 
@@ -698,7 +716,10 @@ describe("attachPolygonUI — edge cases", () => {
       ],
       { onUpdate: undefined },
     );
-    UI.attachPolygonUI(makeMgr() as any, opts as any);
+    UI.attachPolygonUI(
+      makeMgr(),
+      opts as unknown as Parameters<typeof UI.attachPolygonUI>[1],
+    );
 
     dragHandlers.at(-1)!.onEnd!({ lat: 5, lng: 5 });
 
@@ -715,7 +736,10 @@ describe("attachPolygonUI — edge cases", () => {
       ],
       { onUpdate: undefined },
     );
-    UI.attachPolygonUI(makeMgr() as any, opts as any);
+    UI.attachPolygonUI(
+      makeMgr(),
+      opts as unknown as Parameters<typeof UI.attachPolygonUI>[1],
+    );
 
     // Node's position still matches points (no early return); onUpdate is undefined.
     dragHandlers[1]!.onEnd!({ lat: 9, lng: 9 });

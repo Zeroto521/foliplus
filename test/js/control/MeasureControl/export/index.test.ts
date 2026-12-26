@@ -4,6 +4,7 @@ import { HINT_DURATION } from "#core/overlay/index.js";
 import * as downloadMod from "#platform/download.js";
 import * as CONST from "#control/MeasureControl/const.js";
 import * as Export from "#control/MeasureControl/export/index.js";
+import type { MeasureManager } from "#control/MeasureControl/manager/index.js";
 import { MarkerMode } from "#control/MeasureControl/mode/index.js";
 
 // This file asserts on bare locale-key strings (identity T/_): the export
@@ -427,7 +428,7 @@ describe("Export.exportMeasurements", () => {
   });
 
   it("does nothing when measurements is null", () => {
-    Export.exportMeasurements(env, null as any, "geojson");
+    Export.exportMeasurements(env, null as unknown as MeasureData[], "geojson"); // negative: null guard
     expect(dl.anchors.length).toBe(0);
   });
 
@@ -575,8 +576,9 @@ describe("Export.toGeoJSON edge cases", () => {
 
 describe("Export.csvEscape edge cases", () => {
   it("returns an empty string for null and undefined", () => {
-    expect(Export.csvEscape(null as any)).toBe("");
-    expect(Export.csvEscape(undefined as any)).toBe("");
+    // Negative: null/undefined input is the guard under test.
+    expect(Export.csvEscape(null as unknown as string)).toBe("");
+    expect(Export.csvEscape(undefined as unknown as string)).toBe("");
   });
 
   it("passes numbers through as strings", () => {
@@ -593,7 +595,7 @@ describe("Export.csvEscape edge cases", () => {
 describe("Export.currentExportFormat — CONFIG edge cases", () => {
   it("falls back to geojson for null and undefined CONFIG.export_format", () => {
     const prev = window.CONFIG.export_format;
-    window.CONFIG.export_format = null as any;
+    window.CONFIG.export_format = null;
     expect(Export.currentExportFormat(env).ext).toBe("geojson");
     window.CONFIG.export_format = undefined;
     expect(Export.currentExportFormat(env).ext).toBe("geojson");
@@ -640,13 +642,15 @@ describe("Export.handleExportClick", () => {
 
   it("stops propagation", () => {
     const stopPropagation = vi.fn();
-    Export.handleExportClick(makeMgr() as any)({ stopPropagation } as any);
+    Export.handleExportClick(makeMgr() as unknown as MeasureManager)(
+      Object.assign(new Event("click"), { stopPropagation }),
+    );
     expect(stopPropagation).toHaveBeenCalled();
   });
 
   it("shows a hint instead of downloading when there is nothing to export", () => {
     const mgr = makeMgr([]);
-    Export.handleExportClick(mgr as any)({ stopPropagation: vi.fn() } as any);
+    Export.handleExportClick(mgr as unknown as MeasureManager)(new Event("click"));
     expect(mgr.map.foliplus.hint.set).toHaveBeenCalledWith(
       "MeasureControl",
       "",
@@ -658,7 +662,7 @@ describe("Export.handleExportClick", () => {
 
   it("shows a success hint after the download completes", () => {
     const mgr = makeMgr([markerData]);
-    Export.handleExportClick(mgr as any)({ stopPropagation: vi.fn() } as any);
+    Export.handleExportClick(mgr as unknown as MeasureManager)(new Event("click"));
     const [component, , text, opts] = mgr.map.foliplus.hint.set.mock.calls[0];
     expect(component).toBe("MeasureControl");
     expect(opts.duration).toBe(HINT_DURATION.LONG);
@@ -678,7 +682,7 @@ describe("Export.handleExportClick", () => {
     });
     try {
       const mgr = makeMgr([markerData]);
-      Export.handleExportClick(mgr as any)({ stopPropagation: vi.fn() } as any);
+      Export.handleExportClick(mgr as unknown as MeasureManager)(new Event("click"));
       const [component, , text, opts] = mgr.map.foliplus.hint.set.mock.calls[0];
       expect(component).toBe("MeasureControl");
       expect(text).toBe("export_failerr_export");
@@ -694,7 +698,7 @@ describe("Export.handleExportClick", () => {
     // a filter that keeps nothing reads as the no-data case.
     const mgr = makeMgr([markerData], []);
 
-    Export.handleExportClick(mgr as any)({ stopPropagation: vi.fn() } as any);
+    Export.handleExportClick(mgr as unknown as MeasureManager)(new Event("click"));
 
     expect(mgr.map.foliplus.hint.set).toHaveBeenCalledWith(
       "MeasureControl",
@@ -706,18 +710,24 @@ describe("Export.handleExportClick", () => {
   });
 
   it("resolves the format from CONFIG, defaulting to geojson", () => {
-    Export.handleExportClick(makeMgr() as any)({ stopPropagation: vi.fn() } as any);
+    Export.handleExportClick(makeMgr() as unknown as MeasureManager)(
+      new Event("click"),
+    );
     expect(dl.anchors[0].filename).toBe("meas.geojson");
 
     window.CONFIG.export_format = "csv";
-    Export.handleExportClick(makeMgr() as any)({ stopPropagation: vi.fn() } as any);
+    Export.handleExportClick(makeMgr() as unknown as MeasureManager)(
+      new Event("click"),
+    );
     expect(dl.anchors[1].filename).toBe("meas.csv");
     delete window.CONFIG.export_format;
   });
 
   it("uses the declared filename prefix directly (contract field)", () => {
     delete window.CONFIG.filename;
-    Export.handleExportClick(makeMgr() as any)({ stopPropagation: vi.fn() } as any);
+    Export.handleExportClick(makeMgr() as unknown as MeasureManager)(
+      new Event("click"),
+    );
     // Direct read: undefined propagates instead of a library default.
     expect(dl.anchors[0].filename).toBe("undefined.geojson");
   });
@@ -729,7 +739,7 @@ describe("Export.handleExportClick", () => {
     });
     const mgr = makeMgr([{ id: "x" } as MeasureData]);
     expect(() =>
-      Export.handleExportClick(mgr as any)({ stopPropagation: vi.fn() } as any),
+      Export.handleExportClick(mgr as unknown as MeasureManager)(new Event("click")),
     ).not.toThrow();
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0][0]).toContain("export failed");

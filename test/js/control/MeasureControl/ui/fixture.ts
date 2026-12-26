@@ -4,6 +4,7 @@
 import { configFactoryFor } from "#test/fixture.js";
 import { vi } from "vitest";
 import { createScopedTranslator } from "#platform/locale.js";
+import type { MeasureManager } from "#control/MeasureControl/manager/index.js";
 
 /** A CONFIG for the measure UI with the delete-icon locale the UI renders
  *  (ComponentName-prefixed keys, like the Python bridge emits). The schema
@@ -25,7 +26,7 @@ const makeConfig = configFactoryFor("MeasureControl", {
 const makeMgr = (config: ComponentConfig = makeConfig()) => {
   const translator = createScopedTranslator(config);
   const T = vi.fn((key: string) => translator(key));
-  return {
+  const fake = {
     map: {
       on: vi.fn(),
       off: vi.fn(),
@@ -44,6 +45,7 @@ const makeMgr = (config: ComponentConfig = makeConfig()) => {
     registerLabel: vi.fn(() => () => {}),
     closeOtherEditOverlays: vi.fn(),
   };
+  return fake as unknown as MeasureManager & typeof fake;
 };
 
 /** Install the window.L and globalThis.turf stubs every ui test needs.

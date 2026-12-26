@@ -3,6 +3,7 @@ import { makeManager, resetMeasureControlState } from "../fixture.js";
 import {
   addMeasurements,
   createLayersOpts,
+  enumOptionsOf,
   filter,
   filterStorageKey,
   measureSourceOf,
@@ -51,12 +52,12 @@ describe("MeasureManager — type filter", () => {
     expect(model.dimensions[0]).not.toHaveProperty("label");
     // Only the types that have a measurement are offered; the order is the
     // toolbar order.
-    expect(model.dimensions[0].options.map((o: any) => o.value)).toEqual([
+    expect(enumOptionsOf(model).map((o: any) => o.value)).toEqual([
       CONST.MEASURE_MODE.MARKER,
       CONST.MEASURE_MODE.DISTANCE,
       CONST.MEASURE_MODE.POLYGON,
     ]);
-    expect(model.dimensions[0].options[0].label).toBe(manager.T("tool_marker"));
+    expect(enumOptionsOf(model)[0].label).toBe(manager.T("tool_marker"));
     expect(model.filter).toBeUndefined();
     expect(model.kept).toBe(3);
     expect(model.total).toBe(3);
@@ -98,7 +99,7 @@ describe("MeasureManager — type filter", () => {
     const provider = opts.filterProvider;
 
     // Circle has no measurement, so it is not offered...
-    expect(provider().dimensions[0].options.map((o: any) => o.value)).not.toContain(
+    expect(enumOptionsOf(provider()).map(o => o.value)).not.toContain(
       CONST.MEASURE_MODE.CIRCLE,
     );
 
@@ -113,7 +114,7 @@ describe("MeasureManager — type filter", () => {
     // Adding a circle measurement makes the option appear and the item visible.
     manager.store.add({ id: "m4", type: CONST.MEASURE_MODE.CIRCLE });
     const model = provider();
-    expect(model.dimensions[0].options.map((o: any) => o.value)).toEqual([
+    expect(enumOptionsOf(model).map((o: any) => o.value)).toEqual([
       CONST.MEASURE_MODE.MARKER,
       CONST.MEASURE_MODE.DISTANCE,
       CONST.MEASURE_MODE.POLYGON,
@@ -198,7 +199,7 @@ describe("MeasureManager — type filter", () => {
     opts.filterSetter(filter([CONST.MEASURE_MODE.DISTANCE]));
 
     const record = readStoreRecord(manager);
-    const source = measureSourceOf(record, manager.layerId);
+    const source = measureSourceOf(record, manager.layerId)!;
     expect(source.touched).toBe(true);
     expect(source.value).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
     // The round-trip carries the explicit ownership flag, so a later reload
@@ -210,7 +211,7 @@ describe("MeasureManager — type filter", () => {
     // bare test rows (they carry no geometry); the filter record must survive.
     window.localStorage.removeItem(CONST.STORAGE.KEY);
     const { manager: reloaded, map: reloadedMap } = makeManager();
-    expect((reloaded as any).filtersTouched).toBe(true);
+    expect(reloaded.filtersTouched).toBe(true);
     reloaded.store.add({ id: "m2", type: CONST.MEASURE_MODE.DISTANCE });
     const reloadedModel = createLayersOpts(reloadedMap).filterProvider();
     expect(reloadedModel.filter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
@@ -227,8 +228,8 @@ describe("MeasureManager — type filter", () => {
 
     manager.forgetItemLayers("m2");
 
-    expect((manager as any).itemLeaves.size).toBe(0);
-    expect((manager as any).itemVisible.size).toBe(0);
+    expect(manager.itemLeaves.size).toBe(0);
+    expect(manager.itemVisible.size).toBe(0);
     // A filter applied afterwards must not try to hide the forgotten leaves.
     createLayersOpts(map).filterSetter(filter([CONST.MEASURE_MODE.MARKER]));
     expect(removeLayer).not.toHaveBeenCalled();
@@ -263,22 +264,22 @@ describe("MeasureManager — type filter", () => {
     // Nothing to add: the call is a no-op (and must not create a set).
     manager.addItemLeaves("m2", []);
     manager.addItemLeaves("m2", [null, undefined]);
-    expect((manager as any).itemLeaves.has("m2")).toBe(false);
+    expect(manager.itemLeaves.has("m2")).toBe(false);
 
     // A measurement with no prior set gets one, and the committed filter is
     // applied to it immediately (m3 is a polygon, excluded by marker).
     manager.addItemLeaves("m3", [leaf]);
-    expect((manager as any).itemLeaves.get("m3")).toEqual([leaf]);
-    expect((manager as any).itemVisible.get("m3")).toBe(false);
+    expect(manager.itemLeaves.get("m3")).toEqual([leaf]);
+    expect(manager.itemVisible.get("m3")).toBe(false);
     expect(removeLayer).toHaveBeenCalledWith(leaf);
 
     // The same leaf twice does not grow the set.
     manager.addItemLeaves("m3", [leaf]);
-    expect((manager as any).itemLeaves.get("m3")).toHaveLength(1);
+    expect(manager.itemLeaves.get("m3")).toHaveLength(1);
 
     // Refreshing a measurement that no longer exists is a no-op, not a hide.
     expect(() => manager.refreshItemVisibility("missing")).not.toThrow();
-    expect((manager as any).itemVisible.has("missing")).toBe(false);
+    expect(manager.itemVisible.has("missing")).toBe(false);
   });
 
   it("drops leaves a repaint path replaced or removed", () => {
@@ -292,7 +293,7 @@ describe("MeasureManager — type filter", () => {
     manager.registerItemLayers("m2", [leafA, leafB]);
 
     manager.removeItemLeaves("m2", [leafA]);
-    expect((manager as any).itemLeaves.get("m2")).toEqual([leafB]);
+    expect(manager.itemLeaves.get("m2")).toEqual([leafB]);
 
     const addLayer = vi.spyOn(manager.layers, "addLayer");
     addLayer.mockClear();
@@ -305,7 +306,7 @@ describe("MeasureManager — type filter", () => {
     // Empty, null-only and unknown inputs are no-ops.
     expect(() => manager.removeItemLeaves("m2", [])).not.toThrow();
     expect(() => manager.removeItemLeaves("m2", [null, undefined])).not.toThrow();
-    expect((manager as any).itemLeaves.get("m2")).toEqual([leafB]);
+    expect(manager.itemLeaves.get("m2")).toEqual([leafB]);
     expect(() => manager.removeItemLeaves("missing", [leafA])).not.toThrow();
   });
 
@@ -328,7 +329,7 @@ describe("MeasureManager — type filter", () => {
 
     expect(removeLayer).toHaveBeenCalledTimes(2);
     expect(addLayer).not.toHaveBeenCalled();
-    expect((manager as any).itemVisible.get("m2")).toBe(false);
+    expect(manager.itemVisible.get("m2")).toBe(false);
   });
 
   it("prunes leaves of measurements deleted outside the filter path", () => {
@@ -341,8 +342,8 @@ describe("MeasureManager — type filter", () => {
 
     createLayersOpts(map).filterSetter(filter([CONST.MEASURE_MODE.MARKER]));
 
-    expect((manager as any).itemLeaves.size).toBe(0);
-    expect((manager as any).itemVisible.has("m2")).toBe(false);
+    expect(manager.itemLeaves.size).toBe(0);
+    expect(manager.itemVisible.has("m2")).toBe(false);
     expect(removeLayer).not.toHaveBeenCalled();
   });
 
@@ -369,8 +370,8 @@ describe("MeasureManager — type filter", () => {
     };
 
     const { manager: reloaded, map: nextMap } = makeManager();
-    expect((reloaded as any).filtersTouched).toBe(true);
-    expect((reloaded as any).measureFilter).toBeUndefined();
+    expect(reloaded.filtersTouched).toBe(true);
+    expect(reloaded.measureFilter).toBeUndefined();
     const model = createLayersOpts(nextMap).filterProvider();
     expect(model.filter).toBeUndefined();
     expect(model.kept).toBe(model.total);
@@ -396,10 +397,8 @@ describe("MeasureManager — type filter", () => {
     const { manager: reloaded } = makeManager();
 
     // An array is not a record: the declaration is free to seed.
-    expect((reloaded as any).filtersTouched).toBe(false);
-    expect((reloaded as any).measureFilter).toEqual(
-      filter([CONST.MEASURE_MODE.DISTANCE]),
-    );
+    expect(reloaded.filtersTouched).toBe(false);
+    expect(reloaded.measureFilter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
   });
 
   it("clearing every measurement also drops the committed filter", () => {
@@ -432,9 +431,7 @@ describe("MeasureManager — type filter", () => {
     const { manager, map } = makeManager();
     addMeasurements(manager);
 
-    expect((manager as any).measureFilter).toEqual(
-      filter([CONST.MEASURE_MODE.DISTANCE]),
-    );
+    expect(manager.measureFilter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
     const model = createLayersOpts(map).filterProvider();
     expect(model.kept).toBe(1);
     expect(model.total).toBe(3);
@@ -463,8 +460,8 @@ describe("MeasureManager — type filter", () => {
 
     const { manager: reloaded, map } = makeManager();
 
-    expect((reloaded as any).filtersTouched).toBe(true);
-    expect((reloaded as any).measureFilter).toBeUndefined();
+    expect(reloaded.filtersTouched).toBe(true);
+    expect(reloaded.measureFilter).toBeUndefined();
     expect(createLayersOpts(map).filterProvider().filter).toBeUndefined();
   });
 
@@ -490,10 +487,8 @@ describe("MeasureManager — type filter", () => {
 
     const { manager: reloaded } = makeManager();
 
-    expect((reloaded as any).filtersTouched).toBe(true);
-    expect((reloaded as any).measureFilter).toEqual(
-      filter([CONST.MEASURE_MODE.MARKER]),
-    );
+    expect(reloaded.filtersTouched).toBe(true);
+    expect(reloaded.measureFilter).toEqual(filter([CONST.MEASURE_MODE.MARKER]));
   });
 
   it("a stored filter wins over the declaration", () => {
@@ -516,10 +511,8 @@ describe("MeasureManager — type filter", () => {
 
     const { manager: reloaded } = makeManager();
 
-    expect((reloaded as any).filtersTouched).toBe(true);
-    expect((reloaded as any).measureFilter).toEqual(
-      filter([CONST.MEASURE_MODE.MARKER]),
-    );
+    expect(reloaded.filtersTouched).toBe(true);
+    expect(reloaded.measureFilter).toEqual(filter([CONST.MEASURE_MODE.MARKER]));
   });
 
   it("reports an unreadable declaration once and starts unfiltered", () => {
@@ -533,7 +526,7 @@ describe("MeasureManager — type filter", () => {
 
     const { manager } = makeManager();
 
-    expect((manager as any).measureFilter).toBeUndefined();
+    expect(manager.measureFilter).toBeUndefined();
     expect(warn).toHaveBeenCalledTimes(1);
 
     // A Clear re-seeds from the cached declaration without re-normalising, so
@@ -548,7 +541,7 @@ describe("MeasureManager — type filter", () => {
 
     const { manager } = makeManager();
 
-    expect((manager as any).measureFilter).toBeUndefined();
+    expect(manager.measureFilter).toBeUndefined();
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
@@ -563,16 +556,16 @@ describe("MeasureManager — type filter", () => {
 
     // Keeping DISTANCE would apply a condition the author never declared; an
     // unknown name makes the declaration invalid as a whole.
-    expect((manager as any).measureFilter).toBeUndefined();
+    expect(manager.measureFilter).toBeUndefined();
     expect(warn).toHaveBeenCalledTimes(1);
 
     // Clear re-seeds from the cached (invalid) declaration without warning
     // again, and a reload starts undeclared as well.
     manager.clearAll();
-    expect((manager as any).measureFilter).toBeUndefined();
+    expect(manager.measureFilter).toBeUndefined();
     expect(warn).toHaveBeenCalledTimes(1);
     const { manager: reloaded } = makeManager();
-    expect((reloaded as any).measureFilter).toBeUndefined();
+    expect(reloaded.measureFilter).toBeUndefined();
   });
 
   it("rejects a declaration for another filter shape", () => {
@@ -591,7 +584,7 @@ describe("MeasureManager — type filter", () => {
 
     // Measure's only dimension is the measurement type; a numeric range is
     // not it, so the declaration is ignored whole rather than coerced.
-    expect((manager as any).measureFilter).toBeUndefined();
+    expect(manager.measureFilter).toBeUndefined();
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
@@ -608,7 +601,7 @@ describe("MeasureManager — type filter", () => {
 
     const { manager } = makeManager();
 
-    expect((manager as any).measureFilter).toBeUndefined();
+    expect(manager.measureFilter).toBeUndefined();
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
@@ -621,7 +614,7 @@ describe("MeasureManager — type filter", () => {
 
     const { manager } = makeManager();
 
-    expect((manager as any).measureFilter).toBeUndefined();
+    expect(manager.measureFilter).toBeUndefined();
     expect(warn).toHaveBeenCalledTimes(1);
     expect(String(warn.mock.calls[0].join(" "))).toContain("types: bogus, fake");
   });
@@ -633,26 +626,20 @@ describe("MeasureManager — type filter", () => {
     };
     const { manager } = makeManager();
     addMeasurements(manager);
-    expect((manager as any).measureFilter).toEqual(
-      filter([CONST.MEASURE_MODE.DISTANCE]),
-    );
+    expect(manager.measureFilter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
 
     // The CLEAR mode is a factory Reset: the filter re-seeds to the declaration
     // in this session and the record is deleted, so a reload re-applies it.
     manager.clearAll();
 
-    expect((manager as any).filtersTouched).toBe(false);
-    expect((manager as any).measureFilter).toEqual(
-      filter([CONST.MEASURE_MODE.DISTANCE]),
-    );
+    expect(manager.filtersTouched).toBe(false);
+    expect(manager.measureFilter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
     const key = filterStorageKey(manager);
     expect(window.localStorage.getItem(key)).toBeNull();
 
     // Rebuilding (reload) re-applies the declaration.
     const { manager: reloaded, map: nextMap } = makeManager();
-    expect((reloaded as any).measureFilter).toEqual(
-      filter([CONST.MEASURE_MODE.DISTANCE]),
-    );
+    expect(reloaded.measureFilter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
     expect(createLayersOpts(nextMap).filterProvider().filter).toEqual(
       filter([CONST.MEASURE_MODE.DISTANCE]),
     );
@@ -668,16 +655,14 @@ describe("MeasureManager — type filter", () => {
     // A user edit through the panel capability flips ownership and writes a
     // record; a reload keeps the user's filter, not the declaration.
     createLayersOpts(map).filterSetter(filter([CONST.MEASURE_MODE.MARKER]));
-    expect((manager as any).filtersTouched).toBe(true);
+    expect(manager.filtersTouched).toBe(true);
     window.CONFIG = {
       ...window.CONFIG,
       filter: filter([CONST.MEASURE_MODE.DISTANCE]),
     };
 
     const { manager: reloaded } = makeManager();
-    expect((reloaded as any).measureFilter).toEqual(
-      filter([CONST.MEASURE_MODE.MARKER]),
-    );
+    expect(reloaded.measureFilter).toEqual(filter([CONST.MEASURE_MODE.MARKER]));
   });
 
   it("a no-op panel write still takes ownership away from the declaration", () => {
@@ -686,7 +671,7 @@ describe("MeasureManager — type filter", () => {
       filter: filter([CONST.MEASURE_MODE.DISTANCE]),
     };
     const { manager, map } = makeManager();
-    expect((manager as any).filtersTouched).toBe(false);
+    expect(manager.filtersTouched).toBe(false);
 
     // Persistence is the store's job now; observe the localStorage write.
     const replan = vi.spyOn(manager, "requestLabelPlan");
@@ -695,7 +680,7 @@ describe("MeasureManager — type filter", () => {
     // it must persist ownership so a later declaration change cannot replace
     // the user's choice.
     createLayersOpts(map).filterSetter(filter([CONST.MEASURE_MODE.DISTANCE]));
-    expect((manager as any).filtersTouched).toBe(true);
+    expect(manager.filtersTouched).toBe(true);
     // The first write persisted a record; the declaration is replaced.
     expect(window.localStorage.getItem(filterStorageKey(manager))).not.toBeNull();
     expect(replan).toHaveBeenCalledTimes(1);
@@ -704,27 +689,27 @@ describe("MeasureManager — type filter", () => {
     // not rewrite the record or repaint for a state that did not change.
     const afterFirst = window.localStorage.getItem(filterStorageKey(manager));
     createLayersOpts(map).filterSetter(filter([CONST.MEASURE_MODE.DISTANCE]));
-    expect((manager as any).filtersTouched).toBe(true);
+    expect(manager.filtersTouched).toBe(true);
     expect(window.localStorage.getItem(filterStorageKey(manager))).toBe(afterFirst);
     expect(replan).toHaveBeenCalledTimes(1);
 
     const record = readStoreRecord(manager);
-    const source = measureSourceOf(record, manager.layerId);
+    const source = measureSourceOf(record, manager.layerId)!;
     expect(source.value).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
     expect(source.touched).toBe(true);
   });
 
   it("a clear with nothing to clear leaves the slot to the declaration", () => {
     const { manager, map } = makeManager();
-    expect((manager as any).filtersTouched).toBe(false);
+    expect(manager.filtersTouched).toBe(false);
 
     // No filter exists and the panel's Clear is disabled in that state, so an
     // empty write is not a user choice: it must not persist ownership (nor a
     // record), leaving a declaration free to seed.
     createLayersOpts(map).filterSetter(undefined);
 
-    expect((manager as any).filtersTouched).toBe(false);
-    expect((manager as any).measureFilter).toBeUndefined();
+    expect(manager.filtersTouched).toBe(false);
+    expect(manager.measureFilter).toBeUndefined();
     const key = filterStorageKey(manager);
     expect(window.localStorage.getItem(key)).toBeNull();
   });
@@ -734,14 +719,14 @@ describe("MeasureManager — type filter", () => {
     addMeasurements(manager);
     const opts = createLayersOpts(map);
     opts.filterSetter(filter([CONST.MEASURE_MODE.MARKER]));
-    expect((manager as any).filtersTouched).toBe(true);
+    expect(manager.filtersTouched).toBe(true);
 
     opts.filterSetter(undefined);
 
     // FILTER_RESET removes the intent; a tombstone would keep the slot owned
     // and block the declaration from seeding.
-    expect((manager as any).filtersTouched).toBe(false);
-    expect((manager as any).measureFilter).toBeUndefined();
+    expect(manager.filtersTouched).toBe(false);
+    expect(manager.measureFilter).toBeUndefined();
   });
 });
 describe("MeasureManager destroy — filter host teardown", () => {
@@ -773,7 +758,7 @@ describe("MeasureManager — filter model and dispatch fallbacks", () => {
       filter: filter([CONST.MEASURE_MODE.DISTANCE]),
     };
     const { manager, map } = makeManager({ bareFilterApi: true });
-    expect(manager.layerApi).toBe((map as any).foliplus.LayerAPI);
+    expect(manager.layerApi).toBe(map.foliplus.LayerAPI);
     addMeasurements(manager);
     expect(manager.filterModel().filter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
     expect(manager.filterModel()).toMatchObject({ kept: 1, total: 3 });

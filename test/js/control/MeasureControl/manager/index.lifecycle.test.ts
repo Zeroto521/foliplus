@@ -4,6 +4,7 @@ import { createLabelFixture, finalizeDistance } from "./index.fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import * as CONST from "#control/MeasureControl/const.js";
+import type { MeasureManager } from "#control/MeasureControl/manager/index.js";
 
 const placeLabels = vi.hoisted(() => vi.fn(() => 0));
 vi.mock("#control/MeasureControl/collision.js", () => ({
@@ -29,9 +30,9 @@ describe("MeasureManager — global events", () => {
     // onUnload is bound via this.map.on("unload", ...). Leaflet fires all
     // bound handlers on unload, so invoke every "unload" handler the manager
     // registered (InteractionManager's own unload cleanup runs first).
-    const unloadHandlers = (map as any).on.mock.calls
-      .filter(([ev]: [string]) => ev === "unload")
-      .map((c: any[]) => c[1]);
+    const unloadHandlers = map.on.mock.calls
+      .filter(([ev]) => ev === "unload")
+      .map(c => c[1] as () => void);
     expect(unloadHandlers.length).toBeGreaterThanOrEqual(1);
     unloadHandlers.forEach((h: () => void) => h());
     expect(manager.currentMode).toBeNull();
@@ -200,8 +201,8 @@ describe("MeasureManager — global events", () => {
 describe("MeasureManager — cleanMapEvents", () => {
   it("cleans up modeInstance and hides hints", () => {
     const { manager } = makeManager();
-    const mode = { cleanup: vi.fn() } as any;
-    manager.modeInstance = mode;
+    const mode = { cleanup: vi.fn() };
+    manager.modeInstance = mode as unknown as MeasureManager["modeInstance"];
     manager.cleanMapEvents();
     expect(mode.cleanup).toHaveBeenCalled();
     expect(manager.modeInstance).toBeNull();
@@ -365,7 +366,7 @@ describe("MeasureManager — EVENTS.LAYER_DELETED auto-clear", () => {
 
   it("destroy skips offLayerDeleted when it was never bound", () => {
     const { manager } = makeManager();
-    (manager as any).offLayerDeleted = null;
+    manager.offLayerDeleted = null as unknown as typeof manager.offLayerDeleted; // negative: unbound teardown
     expect(() => manager.destroy()).not.toThrow();
   });
 });
@@ -598,7 +599,7 @@ describe("MeasureManager — destroy finalization", () => {
     const { manager } = makeLabelManager();
     const warn = vi.spyOn(manager.log, "warn").mockImplementation(() => {});
     const disposed = vi.fn();
-    const handles = (manager as any).editHandles as Map<string, unknown>;
+    const handles = manager.editHandles as Map<string, unknown>;
     handles.set("bad", {
       dispose: () => {
         throw new Error("handle stuck");

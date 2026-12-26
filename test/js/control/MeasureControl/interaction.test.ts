@@ -41,7 +41,7 @@ describe("MeasureControl interaction", () => {
 
 describe("registerExportClick", () => {
   it("binds a click handler to the given element", () => {
-    const mgr = makeMgr() as any;
+    const mgr = makeMgr();
     mgr.onExportClick = vi.fn();
     const el = document.createElement("button");
     const cleanup = registerExportClick(mgr, el);

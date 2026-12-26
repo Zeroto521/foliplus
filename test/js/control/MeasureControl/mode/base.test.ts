@@ -112,7 +112,7 @@ describe("PreviewMode — tracking preview layers", () => {
     const manager = makeManagerMock();
     const mode = new PreviewMode(manager);
     const classList = { add: vi.fn() };
-    mode.addPreview({ getElement: () => ({ classList }) } as any);
+    mode.addPreview({ getElement: () => ({ classList }) });
     expect(classList.add).toHaveBeenCalledWith(CONST.CLASSES.SKIP_EXPORT);
   });
 
@@ -120,9 +120,9 @@ describe("PreviewMode — tracking preview layers", () => {
     const manager = makeManagerMock();
     const mode = new PreviewMode(manager);
     const classList = { add: vi.fn() };
-    mode.pinToTop({ getElement: () => ({ classList }) } as any);
+    mode.pinToTop({ getElement: () => ({ classList }) });
     expect(classList.add).toHaveBeenCalledTimes(1);
-    expect(() => mode.addPreview({} as any)).not.toThrow();
+    expect(() => mode.addPreview({})).not.toThrow();
   });
 });
 

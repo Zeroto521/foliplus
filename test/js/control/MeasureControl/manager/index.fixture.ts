@@ -8,46 +8,71 @@ import {
 import { makeControlEnv } from "../../fixture.js";
 import { mockLayerAPI } from "../fixture.js";
 import { beforeEach, vi } from "vitest";
-import { FILTER_SOURCE, layerDocKeyOf } from "#core/layer/index.js";
+import {
+  FILTER_SOURCE,
+  type FilterRecord,
+  type LayerFilter,
+  type LayerFilterModel,
+  layerDocKeyOf,
+} from "#core/layer/index.js";
 import * as CONST from "#control/MeasureControl/const.js";
 import { MeasureManager } from "#control/MeasureControl/manager/index.js";
 
 export { makeControlEnv };
 
 /** The LayerAPI option bag the manager registered at construction. */
-const createLayersOpts = (map: any): any =>
-  (map.foliplus.LayerAPI.createLayers.mock.calls as unknown[][])[0][0];
+type CreateLayersProbe = {
+  foliplus: { LayerAPI: { createLayers: { mock: { calls: unknown[][] } } } };
+};
+type CreatedLayersOpts = {
+  filterSetter: (v: LayerFilter) => void;
+  filterProvider: () => LayerFilterModel;
+  styleProvider: () => { labelShow: boolean; labelCollide: boolean };
+  styleApply: (patch: { label?: { show?: boolean; collide?: boolean } }) => boolean;
+  styleDefaultsProvider: () => { labelShow: boolean; labelCollide: boolean };
+};
+const createLayersOpts = (map: CreateLayersProbe): CreatedLayersOpts =>
+  (
+    map.foliplus.LayerAPI.createLayers.mock.calls as unknown[][]
+  )[0][0] as CreatedLayersOpts;
 
 /** Three measurements, one per type, so a declared subset has something to keep. */
-const addMeasurements = (manager: any): void => {
+const addMeasurements = (manager: MeasureManager): void => {
   manager.store.add({ id: "m1", type: CONST.MEASURE_MODE.MARKER });
   manager.store.add({ id: "m2", type: CONST.MEASURE_MODE.DISTANCE });
   manager.store.add({ id: "m3", type: CONST.MEASURE_MODE.POLYGON });
 };
 
 /** The enum filter shape the Measure panel writes. */
-const filter = (values: string[]): any => ({
+const filter = (values: string[]): LayerFilter => ({
   kind: "enum",
   field: CONST.FILTER.FIELD,
   values,
 });
 
 /** Finalize one distance measurement so its surface stays registered. */
-const finalizeDistance = (manager: any): void => {
+const finalizeDistance = (manager: MeasureManager): void => {
   const finalPoly = { _finalizedDistancePoly: true };
   manager.layers.registerItemLayers("d1", [finalPoly]);
 };
 
 /** Read the shared filter store record for a manager's map. */
-const readStoreRecord = (manager: any): any =>
+const readStoreRecord = (manager: MeasureManager) =>
   readTestFilterRecord(manager.map) ?? null;
 
 /** Read one layer's measure source from the shared store record. */
-const measureSourceOf = (record: any, layerId: string): any =>
-  record?.[layerId]?.[FILTER_SOURCE.MEASURE];
+type MeasureSourceSlot = { value: NonNullable<LayerFilter> | null; touched: boolean };
+const measureSourceOf = (
+  record: FilterRecord | null | undefined,
+  layerId: string,
+): MeasureSourceSlot | undefined => {
+  const slot = record?.[layerId]?.[FILTER_SOURCE.MEASURE];
+  return slot ? { value: slot.value, touched: slot.touched } : undefined;
+};
 
 /** The per-surface storage key is gone: the record is scoped to the map container. */
-const filterStorageKey = (manager: any): string => layerDocKeyOf(manager.map);
+const filterStorageKey = (manager: MeasureManager): string =>
+  layerDocKeyOf(manager.map);
 
 /** Label-collision fixture shared by the label and lifecycle aspect tests.
  *  The collision mock (placeLabels) is declared at module top of each consumer
@@ -100,7 +125,7 @@ const createLabelFixture = (placeLabels: ReturnType<typeof vi.fn>) => {
       },
     };
     configureTestFilterStore(map);
-    const manager = new MeasureManager(map as any, env, {
+    const manager = new MeasureManager(map, env, {
       filterFrame: {
         schedule: flush => {
           flush();
@@ -140,8 +165,17 @@ const createLabelFixture = (placeLabels: ReturnType<typeof vi.fn>) => {
 export { createLabelFixture };
 export type { CollidableLabel };
 
+/** The (single, enum) dimension's options — narrowed by kind, no assertion. */
+const enumOptionsOf = (
+  model: LayerFilterModel,
+): Array<{ value: string; label: string }> => {
+  const dim = model.dimensions[0];
+  return dim && dim.kind === "enum" ? [...dim.options] : [];
+};
+
 export {
   createLayersOpts,
+  enumOptionsOf,
   addMeasurements,
   filter,
   finalizeDistance,

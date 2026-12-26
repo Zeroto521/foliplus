@@ -13,17 +13,24 @@ const {
   realBuildDelIcon,
   dragHandlers,
 } = vi.hoisted(() => ({
-  attachDelClick: vi.fn((marker: any, cb: () => void) => {
+  attachDelClick: vi.fn((marker: { _delClick?: () => void }, cb: () => void) => {
     marker._delClick = cb;
   }),
   // buildDelIcon delegates to the real implementation so that hijacking
   // window.L.marker inside a test controls the del markers it creates.
-  buildDelIcon: vi.fn((...args: any[]) => realBuildDelIcon.value(...args)),
+  buildDelIcon: vi.fn((latlng: L.LatLngExpression, opts?: L.MarkerOptions) =>
+    realBuildDelIcon.value!(latlng, opts),
+  ),
   // mountDelIcon is mocked as a whole rather than delegating to the real
   // helper: the helper resolves attachDelClick through ./delicon.js, which
   // this mock does not reach, so no marker would get _delClick.
   mountDelIcon: vi.fn(
-    (latlng: any, opts: any, mount: (m: any) => void, onDelete?: () => void) => {
+    (
+      latlng: L.LatLngExpression,
+      opts: L.MarkerOptions | undefined,
+      mount: (m: L.Marker) => void,
+      onDelete?: () => void,
+    ) => {
       const marker = buildDelIcon(latlng, opts);
       mount(marker);
       if (onDelete) attachDelClick(marker, onDelete);
@@ -31,8 +38,14 @@ const {
     },
   ),
   toggleDelIcon: vi.fn(),
-  realBuildDelIcon: { value: null as any },
-  dragHandlers: [] as Array<Record<string, (...args: any[]) => any>>,
+  realBuildDelIcon: {
+    value: null as
+      ((latlng: L.LatLngExpression, opts?: L.MarkerOptions) => L.Marker) | null,
+  },
+  dragHandlers: [] as Array<{
+    onDrag?: (p: L.LatLng) => void;
+    onEnd?: (p: L.LatLng) => void;
+  }>,
 }));
 
 vi.mock("#core/leaflet/index.js", async importOriginal => {
@@ -56,10 +69,17 @@ vi.mock("#control/MeasureControl/edit.js", async importOriginal => {
     await importOriginal<typeof import("#control/MeasureControl/edit.js")>();
   return {
     ...actual,
-    bindNodeDrag: vi.fn((node: any, del: any, map: any, handlers: any) => {
-      dragHandlers.push(handlers);
-      return actual.bindNodeDrag(node, del, map, handlers);
-    }),
+    bindNodeDrag: vi.fn(
+      (
+        node: L.Layer,
+        del: L.Layer | null,
+        map: L.Map,
+        handlers: { onDrag?: (p: L.LatLng) => void; onEnd?: (p: L.LatLng) => void },
+      ) => {
+        dragHandlers.push(handlers);
+        return actual.bindNodeDrag(node, del, map, handlers);
+      },
+    ),
   };
 });
 
@@ -75,6 +95,7 @@ afterEach(() => {
 describe("attachCircleUI — delete flow", () => {
   const makeLayer = (name: string) => ({
     _name: name,
+    _delClick: undefined as (() => void) | undefined,
     on: vi.fn(),
     off: vi.fn(),
     getLatLng: vi.fn(() => ({ lat: 0, lng: 0 })),
@@ -108,17 +129,23 @@ describe("attachCircleUI — delete flow", () => {
 
   it("attaches the X delete callback to delMarker", () => {
     const { delMarker, opts } = makeOpts();
-    UI.attachCircleUI(makeMgr() as any, opts as any);
+    UI.attachCircleUI(
+      makeMgr(),
+      opts as unknown as Parameters<typeof UI.attachCircleUI>[1],
+    );
 
     expect(attachDelClick).toHaveBeenCalledWith(delMarker, expect.any(Function));
-    expect(typeof (delMarker as any)._delClick).toBe("function");
+    expect(typeof delMarker._delClick).toBe("function");
   });
 
   it("removes all circle layers and calls onDelete on X click", () => {
     const { layers, delMarker, onDelete, opts } = makeOpts();
-    UI.attachCircleUI(makeMgr() as any, opts as any);
+    UI.attachCircleUI(
+      makeMgr(),
+      opts as unknown as Parameters<typeof UI.attachCircleUI>[1],
+    );
 
-    (delMarker as any)._delClick();
+    delMarker._delClick!();
 
     expect(layers.removeLayer).toHaveBeenCalledWith(opts.circle);
     expect(layers.removeLayer).toHaveBeenCalledWith(opts.radiusLine);
@@ -133,31 +160,34 @@ describe("attachCircleUI — delete flow", () => {
   it("unbinds the overlay map-click listener on deletion", () => {
     const { delMarker, opts } = makeOpts();
     const mgr = makeMgr();
-    UI.attachCircleUI(mgr as any, opts as any);
+    UI.attachCircleUI(mgr, opts as unknown as Parameters<typeof UI.attachCircleUI>[1]);
     expect(mgr.map.on).toHaveBeenCalledWith("click", expect.any(Function));
 
-    (delMarker as any)._delClick();
+    delMarker._delClick!();
 
     expect(mgr.map.off).toHaveBeenCalledWith("click", expect.any(Function));
   });
 
   it("attaches click handlers that open the edit overlay on circle parts", () => {
     const { opts } = makeOpts();
-    UI.attachCircleUI(makeMgr() as any, opts as any);
+    UI.attachCircleUI(
+      makeMgr(),
+      opts as unknown as Parameters<typeof UI.attachCircleUI>[1],
+    );
 
-    const clickHandler = (opts.circle.on as any).mock.calls.find(
+    const clickHandler = opts.circle.on.mock.calls.find(
       (c: any[]) => c[0] === "click",
     )?.[1];
     expect(clickHandler).toBeDefined();
-    clickHandler({ originalEvent: { target: null } } as any);
+    clickHandler({ originalEvent: { target: null } });
   });
 
   it("registers the radius label with RADIUS priority", () => {
     const { opts } = makeOpts();
     const mgr = makeMgr();
-    UI.attachCircleUI(mgr as any, opts as any);
+    UI.attachCircleUI(mgr, opts as unknown as Parameters<typeof UI.attachCircleUI>[1]);
 
-    const labelCall = (mgr.registerLabel as any).mock.calls.find(
+    const labelCall = mgr.registerLabel.mock.calls.find(
       (c: any[]) => c[1] === CONST.LABEL_PRIORITY_BY_ROLE.RADIUS,
     );
     expect(labelCall).toBeDefined();
@@ -165,12 +195,15 @@ describe("attachCircleUI — delete flow", () => {
 
   it("shows the circle delete ✕ when the overlay opens (regression)", () => {
     const { delMarker, opts } = makeOpts();
-    UI.attachCircleUI(makeMgr() as any, opts as any);
+    UI.attachCircleUI(
+      makeMgr(),
+      opts as unknown as Parameters<typeof UI.attachCircleUI>[1],
+    );
 
-    const clickHandler = (opts.circle.on as any).mock.calls.find(
+    const clickHandler = opts.circle.on.mock.calls.find(
       (c: any[]) => c[0] === "click",
     )?.[1];
-    clickHandler({ originalEvent: { target: null } } as any);
+    clickHandler({ originalEvent: { target: null } });
 
     expect(toggleDelIcon).toHaveBeenCalledWith(delMarker, true);
   });
@@ -179,6 +212,7 @@ describe("attachCircleUI — delete flow", () => {
 describe("attachCircleUI — drag flow", () => {
   const makeLayer = (name: string, initial: L.LatLng = { lat: 0, lng: 0 }) => ({
     _name: name,
+    _delClick: undefined as (() => void) | undefined,
     on: vi.fn(),
     off: vi.fn(),
     getElement: vi.fn(() => null),
@@ -212,20 +246,17 @@ describe("attachCircleUI — drag flow", () => {
     const delMarker = makeLayer("delMarker");
     const radiusLabel = makeLayer("radiusLabel");
 
-    UI.attachCircleUI(
-      makeMgr() as any,
-      {
-        layers,
-        circle,
-        radiusLine,
-        radiusNode,
-        centerFinal,
-        delMarker,
-        radiusLabel,
-        onDelete: vi.fn(),
-        id: "test-id",
-      } as any,
-    );
+    UI.attachCircleUI(makeMgr(), {
+      layers,
+      circle,
+      radiusLine,
+      radiusNode,
+      centerFinal,
+      delMarker,
+      radiusLabel,
+      onDelete: vi.fn(),
+      id: "test-id",
+    } as unknown as Parameters<typeof UI.attachCircleUI>[1]);
 
     // dragHandlers order: [0] = center, [1] = radius node.
     dragHandlers[0]!.onDrag!({ lat: 11, lng: 12 });
@@ -246,21 +277,18 @@ describe("attachCircleUI — drag flow", () => {
 
   it("calls the onEnd callback with the final latlng after a center drag", () => {
     const onEnd = vi.fn();
-    UI.attachCircleUI(
-      makeMgr() as any,
-      {
-        layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
-        circle: makeLayer("circle"),
-        radiusLine: makeLayer("radiusLine"),
-        radiusNode: makeLayer("radiusNode"),
-        centerFinal: makeLayer("centerFinal"),
-        delMarker: makeLayer("delMarker"),
-        radiusLabel: makeLayer("radiusLabel"),
-        onDelete: vi.fn(),
-        onEnd,
-        id: "test-id",
-      } as any,
-    );
+    UI.attachCircleUI(makeMgr(), {
+      layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
+      circle: makeLayer("circle"),
+      radiusLine: makeLayer("radiusLine"),
+      radiusNode: makeLayer("radiusNode"),
+      centerFinal: makeLayer("centerFinal"),
+      delMarker: makeLayer("delMarker"),
+      radiusLabel: makeLayer("radiusLabel"),
+      onDelete: vi.fn(),
+      onEnd,
+      id: "test-id",
+    } as unknown as Parameters<typeof UI.attachCircleUI>[1]);
 
     dragHandlers[0]!.onEnd!({ lat: 5, lng: 5 });
 
@@ -269,21 +297,18 @@ describe("attachCircleUI — drag flow", () => {
 
   it("calls the onEnd callback with the final latlng after a radius-node drag", () => {
     const onEnd = vi.fn();
-    UI.attachCircleUI(
-      makeMgr() as any,
-      {
-        layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
-        circle: makeLayer("circle"),
-        radiusLine: makeLayer("radiusLine"),
-        radiusNode: makeLayer("radiusNode"),
-        centerFinal: makeLayer("centerFinal"),
-        delMarker: makeLayer("delMarker"),
-        radiusLabel: makeLayer("radiusLabel"),
-        onDelete: vi.fn(),
-        onEnd,
-        id: "test-id",
-      } as any,
-    );
+    UI.attachCircleUI(makeMgr(), {
+      layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
+      circle: makeLayer("circle"),
+      radiusLine: makeLayer("radiusLine"),
+      radiusNode: makeLayer("radiusNode"),
+      centerFinal: makeLayer("centerFinal"),
+      delMarker: makeLayer("delMarker"),
+      radiusLabel: makeLayer("radiusLabel"),
+      onDelete: vi.fn(),
+      onEnd,
+      id: "test-id",
+    } as unknown as Parameters<typeof UI.attachCircleUI>[1]);
 
     dragHandlers[1]!.onEnd!({ lat: 7, lng: 7 });
 
@@ -295,20 +320,17 @@ describe("attachCircleUI — drag flow", () => {
     const radiusLine = makeLayer("radiusLine");
     const radiusNode = makeLayer("radiusNode");
 
-    UI.attachCircleUI(
-      makeMgr() as any,
-      {
-        layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
-        circle,
-        radiusLine,
-        radiusNode,
-        centerFinal: makeLayer("centerFinal"),
-        delMarker: makeLayer("delMarker"),
-        radiusLabel: makeLayer("radiusLabel"),
-        onDelete: vi.fn(),
-        id: "test-id",
-      } as any,
-    );
+    UI.attachCircleUI(makeMgr(), {
+      layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
+      circle,
+      radiusLine,
+      radiusNode,
+      centerFinal: makeLayer("centerFinal"),
+      delMarker: makeLayer("delMarker"),
+      radiusLabel: makeLayer("radiusLabel"),
+      onDelete: vi.fn(),
+      id: "test-id",
+    } as unknown as Parameters<typeof UI.attachCircleUI>[1]);
 
     dragHandlers[1]!.onDrag!({ lat: 10, lng: 15 });
 
@@ -321,20 +343,17 @@ describe("attachCircleUI — drag flow", () => {
   });
 
   it("skips radius node drag binding entirely when no radius node exists", () => {
-    UI.attachCircleUI(
-      makeMgr() as any,
-      {
-        layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
-        circle: makeLayer("circle"),
-        radiusLine: null,
-        radiusNode: null,
-        centerFinal: makeLayer("centerFinal"),
-        delMarker: makeLayer("delMarker"),
-        radiusLabel: null,
-        onDelete: vi.fn(),
-        id: "test-id",
-      } as any,
-    );
+    UI.attachCircleUI(makeMgr(), {
+      layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
+      circle: makeLayer("circle"),
+      radiusLine: null,
+      radiusNode: null,
+      centerFinal: makeLayer("centerFinal"),
+      delMarker: makeLayer("delMarker"),
+      radiusLabel: null,
+      onDelete: vi.fn(),
+      id: "test-id",
+    } as unknown as Parameters<typeof UI.attachCircleUI>[1]);
 
     // Only the center drag is bound; the radius drag is skipped.
     expect(dragHandlers).toHaveLength(1);
@@ -342,22 +361,23 @@ describe("attachCircleUI — drag flow", () => {
 
   it("enables/disables both drag binds when the edit-drag toggle fires", () => {
     const mgr = makeMgr();
-    UI.attachCircleUI(
-      mgr as any,
-      {
-        layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
-        circle: makeLayer("circle"),
-        radiusLine: makeLayer("radiusLine"),
-        radiusNode: makeLayer("radiusNode"),
-        centerFinal: makeLayer("centerFinal"),
-        delMarker: makeLayer("delMarker"),
-        radiusLabel: makeLayer("radiusLabel"),
-        onDelete: vi.fn(),
-        id: "test-id",
-      } as any,
-    );
+    UI.attachCircleUI(mgr, {
+      layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
+      circle: makeLayer("circle"),
+      radiusLine: makeLayer("radiusLine"),
+      radiusNode: makeLayer("radiusNode"),
+      centerFinal: makeLayer("centerFinal"),
+      delMarker: makeLayer("delMarker"),
+      radiusLabel: makeLayer("radiusLabel"),
+      onDelete: vi.fn(),
+      id: "test-id",
+    } as unknown as Parameters<typeof UI.attachCircleUI>[1]);
 
-    const toggle = (mgr.registerEditDragToggle as any).mock.calls[0][0];
+    const toggle = (
+      mgr.registerEditDragToggle as unknown as {
+        mock: { calls: Array<[(enabled: boolean) => void, string?]> };
+      }
+    ).mock.calls[0][0] as unknown as (enabled: boolean) => void;
     // The callback body invokes dragBinds[i].setEnabled — assert no throw and
     // (via cursor) that the real bindNodeDrag's setCursor runs for both binds.
     expect(() => toggle(true)).not.toThrow();
@@ -367,6 +387,7 @@ describe("attachCircleUI — drag flow", () => {
 
 describe("attachCircleUI — null-optionals", () => {
   const mk = () => ({
+    _delClick: undefined as (() => void) | undefined,
     on: vi.fn(),
     off: vi.fn(),
     getElement: vi.fn(() => null),
@@ -395,13 +416,18 @@ describe("attachCircleUI — null-optionals", () => {
       onDelete: vi.fn(),
       id: "test-id",
     };
-    UI.attachCircleUI({ ...makeMgr(), registerLabel } as any, opts as any);
+    UI.attachCircleUI(
+      { ...makeMgr(), registerLabel } as unknown as ReturnType<
+        typeof makeMgr
+      > as unknown as ReturnType<typeof makeMgr>,
+      opts as unknown as Parameters<typeof UI.attachCircleUI>[1],
+    );
 
     // No label registration — the ternary took the `() => {}` arm.
     expect(registerLabel).not.toHaveBeenCalled();
 
     // Trigger delete → removeLayers runs. The three null optionals are skipped.
-    (opts.delMarker as any)._delClick();
+    opts.delMarker._delClick!();
     const nullArgs = layers.removeLayer.mock.calls.filter(c => c[0] == null);
     expect(nullArgs).toHaveLength(0);
   });
@@ -409,20 +435,17 @@ describe("attachCircleUI — null-optionals", () => {
   it("center-drag skips the optional layers and updateLabel returns early when they are null", () => {
     const circle = mk();
     const centerFinal = mk();
-    UI.attachCircleUI(
-      makeMgr() as any,
-      {
-        layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
-        circle,
-        radiusLine: null,
-        radiusNode: null,
-        centerFinal,
-        delMarker: mk(),
-        radiusLabel: null,
-        onDelete: vi.fn(),
-        id: "test-id",
-      } as any,
-    );
+    UI.attachCircleUI(makeMgr(), {
+      layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
+      circle,
+      radiusLine: null,
+      radiusNode: null,
+      centerFinal,
+      delMarker: mk(),
+      radiusLabel: null,
+      onDelete: vi.fn(),
+      id: "test-id",
+    } as unknown as Parameters<typeof UI.attachCircleUI>[1]);
 
     dragHandlers[0]!.onDrag!({ lat: 5, lng: 5 });
 
@@ -437,20 +460,17 @@ describe("attachCircleUI — null-optionals", () => {
   it("radius-drag skips the radius line and label when they are null", () => {
     const circle = mk();
     const radiusNode = mk();
-    UI.attachCircleUI(
-      makeMgr() as any,
-      {
-        layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
-        circle,
-        radiusLine: null,
-        radiusNode,
-        centerFinal: mk(),
-        delMarker: mk(),
-        radiusLabel: null,
-        onDelete: vi.fn(),
-        id: "test-id",
-      } as any,
-    );
+    UI.attachCircleUI(makeMgr(), {
+      layers: { removeLayer: vi.fn(), addLayer: vi.fn(l => l), unregister: vi.fn() },
+      circle,
+      radiusLine: null,
+      radiusNode,
+      centerFinal: mk(),
+      delMarker: mk(),
+      radiusLabel: null,
+      onDelete: vi.fn(),
+      id: "test-id",
+    } as unknown as Parameters<typeof UI.attachCircleUI>[1]);
 
     dragHandlers[1]!.onDrag!({ lat: 1, lng: 5 });
 

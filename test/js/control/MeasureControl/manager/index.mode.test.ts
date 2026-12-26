@@ -86,9 +86,7 @@ describe("MeasureManager — mode switching", () => {
     map.latLngToContainerPoint = () => ({ x: 100, y: 100 });
     manager.setMode(CONST.MEASURE_MODE.MARKER);
     const readout = container.querySelector<HTMLElement>(".foliplus-measure-readout")!;
-    const move = (map.on as any).mock.calls.find(
-      ([ev]: unknown[]) => ev === "mousemove",
-    )?.[1];
+    const move = map.on.mock.calls.find(([ev]: unknown[]) => ev === "mousemove")?.[1];
     move({ latlng: { lat: 31, lng: 121 } });
     expect(readout.hidden).toBe(false);
     manager.clearActiveMode();
@@ -102,9 +100,7 @@ describe("MeasureManager — mode switching", () => {
     manager.applyEditMode(true);
     const readout = container.querySelector<HTMLElement>(".foliplus-measure-readout")!;
     expect(readout.hidden).toBe(true); // not positioned yet
-    const move = (map.on as any).mock.calls.find(
-      ([ev]: unknown[]) => ev === "mousemove",
-    )?.[1];
+    const move = map.on.mock.calls.find(([ev]: unknown[]) => ev === "mousemove")?.[1];
     move({ latlng: { lat: 31, lng: 121 } });
     expect(readout.hidden).toBe(false);
     // Leaving edit mode hides it.
@@ -126,9 +122,7 @@ describe("MeasureManager — mode switching", () => {
 
     // The kernel returns the box top (cursor + gap); the CSS only centres the
     // box horizontally.
-    const move = (map.on as any).mock.calls.find(
-      ([ev]: unknown[]) => ev === "mousemove",
-    )?.[1];
+    const move = map.on.mock.calls.find(([ev]: unknown[]) => ev === "mousemove")?.[1];
     move({ latlng: { lat: 31, lng: 121 } });
     expect(readout.style.left).toBe("500px");
     expect(readout.style.top).toBe("410px");
@@ -160,9 +154,7 @@ describe("MeasureManager — mode switching", () => {
     const { manager, map, container } = makeManager();
     manager.setMode(CONST.MEASURE_MODE.MARKER);
     const readout = container.querySelector<HTMLElement>(".foliplus-measure-readout")!;
-    const out = (map.on as any).mock.calls.find(
-      ([ev]: unknown[]) => ev === "mouseout",
-    )?.[1];
+    const out = map.on.mock.calls.find(([ev]: unknown[]) => ev === "mouseout")?.[1];
     out();
     expect(readout.hidden).toBe(true);
   });
@@ -176,9 +168,7 @@ describe("MeasureManager — mode switching", () => {
     map.latLngToContainerPoint = vi.fn(() => ({ x: 120, y: 240 }));
     manager.setMode(CONST.MEASURE_MODE.MARKER);
     const readout = container.querySelector<HTMLElement>(".foliplus-measure-readout")!;
-    const move = (map.on as any).mock.calls.find(
-      ([ev]: unknown[]) => ev === "mousemove",
-    )?.[1];
+    const move = map.on.mock.calls.find(([ev]: unknown[]) => ev === "mousemove")?.[1];
 
     expect(() => move({ latlng: { lat: 31, lng: 121 } })).not.toThrow();
     expect(map.latLngToContainerPoint).toHaveBeenCalledWith({ lat: 31, lng: 121 });
@@ -411,8 +401,8 @@ describe("MeasureManager — applyEditMode", () => {
     manager.registerEditOverlayCloser(vi.fn(), "m1");
     manager.registerEditDragToggle(vi.fn(), "m1");
 
-    expect((manager as any).editHandles.size).toBe(1);
-    expect((manager as any).editHandles.has("m1")).toBe(true);
+    expect(manager.editHandles.size).toBe(1);
+    expect(manager.editHandles.has("m1")).toBe(true);
   });
 
   it("keeps separate handles for different ids", () => {
@@ -421,7 +411,7 @@ describe("MeasureManager — applyEditMode", () => {
     manager.registerEditOverlayCloser(vi.fn(), "m2");
     manager.registerEditDragToggle(vi.fn(), "m3");
 
-    expect((manager as any).editHandles.size).toBe(3);
+    expect(manager.editHandles.size).toBe(3);
   });
 
   it("clearAll drops all handles and runs each dispose once", () => {
@@ -435,7 +425,7 @@ describe("MeasureManager — applyEditMode", () => {
 
     expect(d1).toHaveBeenCalledTimes(1);
     expect(d2).toHaveBeenCalledTimes(1);
-    expect((manager as any).editHandles.size).toBe(0);
+    expect(manager.editHandles.size).toBe(0);
   });
 
   it("unregisterFinalized removes the handle (delete drops one entry)", () => {
@@ -445,17 +435,17 @@ describe("MeasureManager — applyEditMode", () => {
     manager.registerEditDragToggle(vi.fn(), "m1");
 
     const unregister = manager.registerFinalized(vi.fn(), "m1");
-    expect((manager as any).editHandles.size).toBe(1);
+    expect(manager.editHandles.size).toBe(1);
 
     unregister();
-    expect((manager as any).editHandles.size).toBe(0);
+    expect(manager.editHandles.size).toBe(0);
   });
 
   it("registers under ANON_HANDLE when no id is given (fallback)", () => {
     const { manager } = makeManager();
     manager.registerFinalized(vi.fn());
 
-    const handles = (manager as any).editHandles;
+    const handles = manager.editHandles;
     expect(handles.size).toBe(1);
     expect(handles.has(" anon-edit-handle")).toBe(true);
   });
@@ -479,7 +469,7 @@ describe("MeasureManager — applyEditMode", () => {
   it("clearAll drops the layer id from the stored order so a redraw lands on top", () => {
     const { manager, map } = makeManager();
     const dropPersisted = vi.fn(() => true);
-    (map.foliplus.LayerAPI as any).dropPersisted = dropPersisted;
+    map.foliplus.LayerAPI.dropPersisted = dropPersisted;
 
     manager.clearAll();
 
@@ -559,10 +549,12 @@ describe("MeasureManager — active Escape shortcut lifecycle", () => {
     const { manager, map } = makeManager();
     manager.setMode(CONST.MEASURE_MODE.DISTANCE);
 
-    const im = ensureInteraction(map);
+    const im = ensureInteraction(map) as unknown as {
+      shortcuts: Array<{ component: string; priority: number; key: string }>;
+    };
     // After setMode, the interaction manager has an active-escape registration
-    const activeReg = (im as any).shortcuts.find(
-      (s: any) => s.component === "MeasureControl-escape-active",
+    const activeReg = im.shortcuts.find(
+      s => s.component === "MeasureControl-escape-active",
     );
     expect(activeReg).toBeDefined();
     expect(activeReg!.priority).toBe(1);
@@ -574,9 +566,11 @@ describe("MeasureManager — active Escape shortcut lifecycle", () => {
     manager.setMode(CONST.MEASURE_MODE.DISTANCE);
     manager.clearActiveMode();
 
-    const im = ensureInteraction(map);
-    const activeReg = (im as any).shortcuts.find(
-      (s: any) => s.component === "MeasureControl-escape-active",
+    const im = ensureInteraction(map) as unknown as {
+      shortcuts: Array<{ component: string; priority: number; key: string }>;
+    };
+    const activeReg = im.shortcuts.find(
+      s => s.component === "MeasureControl-escape-active",
     );
     expect(activeReg).toBeUndefined();
   });
@@ -587,9 +581,11 @@ describe("MeasureManager — active Escape shortcut lifecycle", () => {
     manager.clearActiveMode();
     manager.setMode(CONST.MEASURE_MODE.POLYGON);
 
-    const im = ensureInteraction(map);
-    const activeRegs = (im as any).shortcuts.filter(
-      (s: any) => s.component === "MeasureControl-escape-active",
+    const im = ensureInteraction(map) as unknown as {
+      shortcuts: Array<{ component: string; priority: number; key: string }>;
+    };
+    const activeRegs = im.shortcuts.filter(
+      s => s.component === "MeasureControl-escape-active",
     );
     expect(activeRegs).toHaveLength(1);
     expect(activeRegs[0].priority).toBe(1);
@@ -732,7 +728,7 @@ describe("MeasureManager — mode-driven layer interaction lock", () => {
 it("onExportClick triggers the export flow", () => {
   const { manager } = makeManager();
   // mock handleExportClick to avoid full export DOM
-  const event = { stopPropagation: vi.fn() } as any;
+  const event = Object.assign(new Event("click"), { stopPropagation: vi.fn() });
   expect(() => manager.onExportClick(event)).not.toThrow();
   expect(event.stopPropagation).toHaveBeenCalled();
 });
@@ -747,7 +743,7 @@ describe("MeasureManager — onMapClick handler", () => {
     )?.[1];
     expect(clickHandler).toBeDefined();
     // Simulate a click with a non-del-icon target
-    const event = { originalEvent: { target: document.createElement("div") } } as any;
+    const event = { originalEvent: { target: document.createElement("div") } };
     expect(() => clickHandler(event)).not.toThrow();
   });
 
@@ -763,7 +759,7 @@ describe("MeasureManager — onMapClick handler", () => {
     // Empty-space click with a plain target
     const event = {
       originalEvent: { target: document.createElement("div") },
-    } as any;
+    };
     handler(event);
 
     // Edit mode stays on; the click is handled by each overlay's own
@@ -783,7 +779,7 @@ describe("MeasureManager — onMapClick handler", () => {
     delBtn.classList.add("foliplus-measure-delete");
     const event = {
       originalEvent: { target: delBtn },
-    } as any;
+    };
     clickHandler(event);
 
     // A del-icon click must not reach the empty-space path.
