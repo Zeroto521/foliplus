@@ -1087,7 +1087,7 @@ describe("filter hidden-class survives a glyph rebuild (controller-side)", () =>
   }
   window.L.Icon = { Default: class {} };
   window.L.DivIcon = TestDivIcon;
-  window.L.divIcon = vi.fn((options: unknown) => new TestDivIcon(options as never));
+  window.L.divIcon = vi.fn((options: unknown) => new TestDivIcon(options));
   type RebuildMarker = {
     options: { icon: unknown };
     feature: { properties: { value: number } };
