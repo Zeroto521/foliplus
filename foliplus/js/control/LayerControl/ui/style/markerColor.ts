@@ -22,7 +22,7 @@
 // The Leaflet-facing half (capture / derive / apply / reset walks) lives in
 // core/leaflet/markerIcon/apply.ts; this file keeps only the intent slot, the FACE
 // schedule and the panel row.
-import { INTENT, type IntentKey, getIntent } from "../intent.js";
+import { INTENT, type IntentKey, getIntentNumber, getIntentString } from "../intent.js";
 import type { LayerUI } from "../surface.js";
 import { declaredIconOf, declaredIconSizeOf } from "./declaredFace.js";
 import {
@@ -103,32 +103,30 @@ const declaredMarkerColorHex = (layer: unknown): string | null =>
  *  color. A missing intent is a no-op — a layer the user never touched keeps
  *  exactly what the author declared. */
 const applyMarkerColorToLayer = (ui: LayerUI, layerId: string): void => {
-  const markerColor = getIntent(ui, layerId, INTENT.MARKER_COLOR);
-  const opacity = getIntent(ui, layerId, INTENT.MARKER_COLOR_OPACITY);
-  if (typeof markerColor !== "string" && typeof opacity !== "number") return;
+  const markerColor = getIntentString(ui, layerId, INTENT.MARKER_COLOR);
+  const opacity = getIntentNumber(ui, layerId, INTENT.MARKER_COLOR_OPACITY);
+  if (markerColor === undefined && opacity === undefined) return;
   const layer = ui.c.findLayer(layerId);
   if (!layer) return;
   // An opacity-only write still re-derives the chassis — at the AUTHOR's
   // color (the user changed only the transparency). The glyph is
   // orthogonal: a user glyph wins, else the author's own glyph name. The
   // icon color rides the same one-shot construction.
-  const paint =
-    typeof markerColor === "string" ? markerColor : resolveMarkerColor(layer);
+  const paint = markerColor ?? resolveMarkerColor(layer);
   const declared = declaredIconOf(layer, layerId);
   const glyph =
     currentGlyph(ui, layerId) ??
     declared?.glyph ??
     authorGlyphNameOnLayer(layer)?.name ??
     null;
-  const iconColorIntent = getIntent(ui, layerId, INTENT.ICON_COLOR);
-  const iconColor =
-    typeof iconColorIntent === "string" ? iconColorIntent : declared?.color;
+  const iconColorIntent = getIntentString(ui, layerId, INTENT.ICON_COLOR);
+  const iconColor = iconColorIntent ?? declared?.color;
   applyMarkerColorToLeaves(
     layer,
     paint,
     glyph,
     iconColor,
-    typeof opacity === "number" ? opacity : undefined,
+    opacity,
     panelGlyphPrefix(ui),
     declaredIconSizeOf(layer),
   );
@@ -190,9 +188,8 @@ const resetLayerMarkerColor = (ui: LayerUI, layerId: string): void => {
     declared?.glyph ??
     authorGlyphNameOnLayer(layer)?.name ??
     null;
-  const iconColorIntent = getIntent(ui, layerId, INTENT.ICON_COLOR);
-  const iconColor =
-    typeof iconColorIntent === "string" ? iconColorIntent : declared?.color;
+  const iconColorIntent = getIntentString(ui, layerId, INTENT.ICON_COLOR);
+  const iconColor = iconColorIntent ?? declared?.color;
   const authorChassis = authorMarkerColor(layer);
   if (authorChassis) {
     // The author declares a chassis: re-derive at the author's hex (a preset
@@ -248,8 +245,8 @@ const declaredReplayGate = createReplayGate();
 
 const replayDeclaredMarkerColor = (ui: LayerUI, layerId: string): void => {
   if (
-    getIntent(ui, layerId, INTENT.MARKER_COLOR) !== undefined ||
-    getIntent(ui, layerId, INTENT.MARKER_COLOR_OPACITY) !== undefined
+    getIntentString(ui, layerId, INTENT.MARKER_COLOR) !== undefined ||
+    getIntentNumber(ui, layerId, INTENT.MARKER_COLOR_OPACITY) !== undefined
   ) {
     return;
   }
@@ -283,16 +280,16 @@ const buildMarkerColorRow = (ui: LayerUI, layerId: string): HTMLElement | null =
   if (!layerCanMarkerColor(ui, layerId)) return null;
   const layer = ui.c.findLayer(layerId);
   if (!layer) return null;
-  const current = getIntent(ui, layerId, INTENT.MARKER_COLOR);
+  const current = getIntentString(ui, layerId, INTENT.MARKER_COLOR);
   // A panel pick wins; else the author's own chassis; else the
   // author-declared foliplus marker_color (the read-time default Reset
   // returns to); else the awesome-markers blue.
-  const value = typeof current === "string" ? current : resolveMarkerColor(layer);
+  const value = current ?? resolveMarkerColor(layer);
   const input = colorInput({
     value,
     ariaLabel: ui.T("style_marker_color"),
   }) as HTMLInputElement;
-  const storedOpacity = getIntent(ui, layerId, INTENT.MARKER_COLOR_OPACITY);
+  const storedOpacity = getIntentNumber(ui, layerId, INTENT.MARKER_COLOR_OPACITY);
   // The row's opacity is the user intent, else the author-declared chassis
   // alpha (the read-time default Reset returns to), else 100%.
   const declaredOpacity = readDeclaredMarkerColorOpacity(
@@ -300,7 +297,7 @@ const buildMarkerColorRow = (ui: LayerUI, layerId: string): HTMLElement | null =
     layerId,
   ).declared;
   const opacityGroup = numberInput({
-    value: typeof storedOpacity === "number" ? storedOpacity : (declaredOpacity ?? 100),
+    value: storedOpacity ?? declaredOpacity ?? 100,
     min: 0,
     max: 100,
     step: 1,
@@ -345,14 +342,13 @@ const MARKER_COLOR_DIMENSION = defineDimension<{
     // default of the fallback projection only; the seam reports only
     // supplied tiers.
     const layer = ui.c.findLayer(layerId);
-    const colorIntent = getIntent(ui, layerId, INTENT.MARKER_COLOR);
-    const opacityIntent = getIntent(ui, layerId, INTENT.MARKER_COLOR_OPACITY);
-    const hasIntent =
-      typeof colorIntent === "string" || typeof opacityIntent === "number";
+    const colorIntent = getIntentString(ui, layerId, INTENT.MARKER_COLOR);
+    const opacityIntent = getIntentNumber(ui, layerId, INTENT.MARKER_COLOR_OPACITY);
+    const hasIntent = colorIntent !== undefined || opacityIntent !== undefined;
     const resolved = coreLayer.markerColorOf({
       intent: {
-        color: typeof colorIntent === "string" ? colorIntent : undefined,
-        opacity: typeof opacityIntent === "number" ? opacityIntent : undefined,
+        color: colorIntent,
+        opacity: opacityIntent,
       },
       declared: layer
         ? {
@@ -381,15 +377,15 @@ const MARKER_COLOR_DIMENSION = defineDimension<{
     };
   },
   value: (ui, layerId) => {
-    const markerColor = getIntent(ui, layerId, INTENT.MARKER_COLOR);
-    const opacity = getIntent(ui, layerId, INTENT.MARKER_COLOR_OPACITY);
-    if (typeof markerColor !== "string" && typeof opacity !== "number") {
+    const markerColor = getIntentString(ui, layerId, INTENT.MARKER_COLOR);
+    const opacity = getIntentNumber(ui, layerId, INTENT.MARKER_COLOR_OPACITY);
+    if (markerColor === undefined && opacity === undefined) {
       return undefined;
     }
     const resolved = coreLayer.markerColorOf({
       intent: {
-        color: typeof markerColor === "string" ? markerColor : undefined,
-        opacity: typeof opacity === "number" ? opacity : undefined,
+        color: markerColor,
+        opacity,
       },
       declared: {},
       authorColor: undefined,
@@ -403,7 +399,7 @@ const MARKER_COLOR_DIMENSION = defineDimension<{
   write: (ui, layerId, patch) => {
     const markerColor = patch.value;
     const opacity = patch.opacity;
-    if (typeof markerColor !== "string" && typeof opacity !== "number") return;
+    if (markerColor === undefined && opacity === undefined) return;
     const keys: Array<readonly [IntentKey, unknown]> = [];
     if (typeof markerColor === "string") keys.push([INTENT.MARKER_COLOR, markerColor]);
     if (typeof opacity === "number") {
@@ -428,8 +424,8 @@ const MARKER_COLOR_DIMENSION = defineDimension<{
     kind: "frame",
     face: FACE.MARKER_COLOR,
     when: (ui, layerId) =>
-      getIntent(ui, layerId, INTENT.MARKER_COLOR) !== undefined ||
-      getIntent(ui, layerId, INTENT.MARKER_COLOR_OPACITY) !== undefined,
+      getIntentString(ui, layerId, INTENT.MARKER_COLOR) !== undefined ||
+      getIntentNumber(ui, layerId, INTENT.MARKER_COLOR_OPACITY) !== undefined,
     run: (ui, layerId) => applyMarkerColorToLayer(ui, layerId),
   },
 });

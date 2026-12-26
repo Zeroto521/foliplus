@@ -315,6 +315,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the JS layer import-boundary rules (foliplus/js): a layer imports only itself and layers below it, the test/js barrel stays shallow, and core/layer runtime never reaches resolve",
   "filter-store-single-source":
     "the generic filter has one source on the layer record and one shared store seam; the controller keeps no layerFilters mirror and filter persistence never bypasses the shared store",
+  "intent-axis-typed-read":
+    "string/number intent axes narrow through the store's typed readers only (getString/getNumber on LayerIntentStore); explicit 0 and empty string stay live, wrong-typed stored values read undefined",
 };
 
 export { GUARD_TREE_SUBJECTS };

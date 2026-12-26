@@ -46,6 +46,23 @@ const getIntent = <K extends IntentKey>(
   return ui.intentStore.get(id, key);
 };
 
+/** Typed string-axis read (`LayerIntentStore.getString`): the intent-axis
+ *  single source for string dimensions — readers never re-spell the
+ *  `typeof` narrowing. Absent/wrong-typed stored values read undefined. */
+const getIntentString = <K extends IntentKey>(
+  ui: LayerUI,
+  id: string,
+  key: K,
+): string | undefined => ui.intentStore.getString(id, key);
+
+/** Typed number-axis read (`LayerIntentStore.getNumber`): explicit 0 is
+ *  live; absent/wrong-typed stored values read undefined. */
+const getIntentNumber = <K extends IntentKey>(
+  ui: LayerUI,
+  id: string,
+  key: K,
+): number | undefined => ui.intentStore.getNumber(id, key);
+
 /** Seed the author's declared visibility for one layer.
  *  `?? true` is folium's own default for a layer whose author declared
  *  nothing — this helper is the only place that fallback is spelled out. */
@@ -53,5 +70,14 @@ const seedAuthorVisible = (ui: LayerUI, layerInfo: LayerRecord): void => {
   ui.setAuthorVisible(layerInfo.id, layerInfo.show ?? true);
 };
 
-export { ICON_KIND, INTENT, LIVE, getIntent, seedAuthorVisible, setIntent };
+export {
+  ICON_KIND,
+  INTENT,
+  LIVE,
+  getIntent,
+  getIntentNumber,
+  getIntentString,
+  seedAuthorVisible,
+  setIntent,
+};
 export type { IconIntent, IntentKey, IconKind };
