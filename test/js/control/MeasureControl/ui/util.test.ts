@@ -55,7 +55,7 @@ describe("resortLayers", () => {
 
 describe("bindOpenOverlay", () => {
   it("fires openOverlay on non-delete-icon clicks", () => {
-    const layer = { on: vi.fn() } as any;
+    const layer = { on: vi.fn() };
     const openOverlay = vi.fn();
 
     bindOpenOverlay(layer, openOverlay);
@@ -67,7 +67,7 @@ describe("bindOpenOverlay", () => {
   });
 
   it("ignores clicks on the delete-icon (attachDelClick owns those)", () => {
-    const layer = { on: vi.fn() } as any;
+    const layer = { on: vi.fn() };
     const openOverlay = vi.fn();
 
     bindOpenOverlay(layer, openOverlay);
