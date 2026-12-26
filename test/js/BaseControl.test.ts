@@ -1,10 +1,45 @@
 import { configFactoryFor } from "./fixture.js";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as RealLeaflet from "leaflet";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CORE_OWNER_AUTHORITY, ensureOwnerApi } from "#core/controlIdentity.js";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
 import { HintManager } from "#core/overlay/index.js";
 import { BaseControl } from "#foliplus/BaseControl.js";
+
+/** Genuine maps for the cases whose production entries take a full L.Map.
+ *  Containers are detached per case (a genuine map's remove() reaches for
+ *  handler DOM jsdom never built). */
+const liveContainers: HTMLElement[] = [];
+const makeGenuineMap = (): RealLeaflet.Map => {
+  const el = document.createElement("div");
+  Object.defineProperties(el, {
+    clientWidth: { value: 800, configurable: true },
+    clientHeight: { value: 600, configurable: true },
+  });
+  el.getBoundingClientRect = () =>
+    ({
+      width: 800,
+      height: 600,
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 800,
+      bottom: 600,
+      toJSON: () => ({}),
+    }) as DOMRect;
+  document.body.appendChild(el);
+  liveContainers.push(el);
+  return RealLeaflet.map(el, {
+    zoomAnimation: false,
+    fadeAnimation: false,
+    markerZoomAnimation: false,
+  }).setView([0, 0], 2);
+};
+afterEach(() => {
+  for (const el of liveContainers.splice(0)) el.remove();
+});
 
 describe("BaseControl", () => {
   let map: any;
@@ -236,9 +271,8 @@ describe("BaseControl", () => {
   });
 
   it("claims owner identity when the event runtime cannot mount", () => {
-    const degraded = { on: vi.fn(), off: vi.fn() } as unknown as L.Map & {
-      foliplus: Record<string, unknown>;
-    };
+    const degraded = makeGenuineMap();
+    ensureEvents(degraded);
     ensureOwnerApi(degraded);
     const unavailable = vi.fn(() => {
       throw new Error("events unavailable");
@@ -691,6 +725,8 @@ describe("BaseControl", () => {
     ctrl._map = map;
     ctrl.onAdd();
 
+    // negative: an effect returning a non-cleanup shape exercises the
+    // no-.cancel warning branch; the declared return type excludes it.
     ctrl.effect(() => ({ value: 42 }) as unknown as never);
     expect(ctrl.cleanups).toHaveLength(0);
     expect(warn).toHaveBeenCalledTimes(1);
@@ -980,7 +1016,7 @@ describe("BaseControl", () => {
 });
 
 describe("BaseControl single-instance owner policy", () => {
-  const makeMap = () => ({ on: vi.fn(), off: vi.fn() }) as unknown as L.Map;
+  const makeMap = (): RealLeaflet.Map => makeGenuineMap();
   const makeConfig = configFactoryFor("TestControl");
 
   it("refuses a second single-instance control before buildDOM", () => {
