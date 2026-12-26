@@ -314,9 +314,11 @@ describe("renderResults", () => {
     };
     // Force the post-render sanity check to misfire: a DOM count that does
     // not match the retained array would desync keyboard nav from Enter.
-    el.querySelectorAll = vi.fn(() => ({
-      length: 7,
-    })) as unknown as typeof el.querySelectorAll;
+    const seven = document.createElement("div");
+    for (let i = 0; i < 7; i++) seven.appendChild(document.createElement("span"));
+    vi.spyOn(el, "querySelectorAll").mockImplementation(() =>
+      seven.querySelectorAll(":scope > span"),
+    );
     expect(() =>
       renderResults(ctrl, [
         {

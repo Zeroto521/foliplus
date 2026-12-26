@@ -190,7 +190,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
 
   it("resolveLabelStyle caches the computed style", () => {
     const m = makeManager();
-    m.ui = { ctrl: document.createElement("div") } as unknown as HeatmapManager["ui"];
+    m.ui = makeCtrl(m);
     const style1 = m.resolveLabelStyle();
     const style2 = m.resolveLabelStyle();
     expect(style1).toBe(style2);
@@ -199,7 +199,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
 
   it("resolveLabelStyle picks up a runtime size change after cache clear", () => {
     const m = makeManager();
-    m.ui = { ctrl: document.createElement("div") } as unknown as HeatmapManager["ui"];
+    m.ui = makeCtrl(m);
     m.resolveLabelStyle();
     m.labelSize = 18;
     m.cache.labelStyle = null;

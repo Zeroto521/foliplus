@@ -148,10 +148,10 @@ describe("HeatmapControl entry — half-initialised manager", () => {
    *  order — each passes alone and under --sequence.shuffle. */
   const mount = async () => {
     captured = null;
-    (window as any).CONFIG = makeConfig("HeatmapControl");
-    (window as any).L = { Control: MockControl };
+    window.CONFIG = makeConfig("HeatmapControl");
+    window.L = { Control: MockControl };
     mockMap = new MockMap();
-    (window as any).map = mockMap;
+    window.map = mockMap;
     vi.resetModules();
     await import("#control/HeatmapControl/index.js");
     ManagerCls = (await import("#control/HeatmapControl/manager/index.js"))

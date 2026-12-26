@@ -40,7 +40,6 @@ import type { ValueConfig } from "#core/layer/index.js";
 import { METHOD } from "#core/value/index.js";
 import { replayFillState } from "#control/LayerControl/ui/style/fill.js";
 import { walkFillLeaves } from "#control/LayerControl/ui/style/styleBag.js";
-import type { LayerUI } from "#control/LayerControl/ui/surface.js";
 
 const N_LEAVES = 6000;
 const TICKS = 60;
@@ -110,7 +109,7 @@ const ui = makeLayerUIMock({
   },
   intentStore: { get: (_id: string, key: string) => intents[key] },
   label: { collectFields: () => [], invalidateResolvedField: () => {} },
-} as unknown as Partial<LayerUI>);
+});
 
 /** Clear every leaf's spies between ticks so the call history cannot grow
  *  across the 6k x 60 sweep. */

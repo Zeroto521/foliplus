@@ -422,7 +422,7 @@ export function setupWithPoints(
     getContainer: () => container,
     getZoom: () => 5,
     getBounds: () => ({ isValid: () => true, contains: () => true }),
-  } as unknown as HeatmapManager["map"];
+  } as HeatmapManager["map"];
   const realCanvas = document.createElement("canvas");
   m.overlay = {
     ...m.overlay,

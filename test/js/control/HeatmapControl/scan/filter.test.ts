@@ -545,7 +545,7 @@ function setupWithPoints(
     getContainer: () => container,
     getZoom: () => 5,
     getBounds: () => ({ isValid: () => true, contains: () => true }),
-  } as unknown as HeatmapManager["map"];
+  } as HeatmapManager["map"];
   const realCanvas = document.createElement("canvas");
   m.overlay = {
     ...m.overlay,
@@ -1124,7 +1124,7 @@ describe("HeatmapControl filter owner", () => {
       getContainer: () => container,
       getZoom: () => 10,
       getBounds: () => ({ isValid: () => true, contains: () => true }),
-    } as unknown as HeatmapManager["map"];
+    } as HeatmapManager["map"];
     h3Spy.mockClear();
     m.renderHexagons();
     expect(h3Spy.mock.calls.length).toBeGreaterThan(0);

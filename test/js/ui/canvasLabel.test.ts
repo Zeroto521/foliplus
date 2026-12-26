@@ -27,29 +27,6 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-/** A recording 2D context — enough to observe what a draw writes. */
-type RecordingCtx = Pick<
-  CanvasRenderingContext2D,
-  | "font"
-  | "textAlign"
-  | "textBaseline"
-  | "lineJoin"
-  | "strokeStyle"
-  | "lineWidth"
-  | "fillStyle"
-> & { strokeText: ReturnType<typeof vi.fn>; fillText: ReturnType<typeof vi.fn> };
-const ctx = (): RecordingCtx => ({
-  font: "",
-  textAlign: "start",
-  textBaseline: "alphabetic",
-  lineJoin: "miter",
-  strokeStyle: "",
-  lineWidth: 0,
-  fillStyle: "",
-  strokeText: vi.fn(),
-  fillText: vi.fn(),
-});
-
 describe("resolveCanvasLabelStyle", () => {
   it("reads every token when the page defines it", () => {
     const style = resolveCanvasLabelStyle(
@@ -134,7 +111,8 @@ describe("withLabelPaint", () => {
 
 describe("prepareCanvasLabel", () => {
   it("skips the font assignment when ctx.font already matches", () => {
-    const c = ctx();
+    const canvas = document.createElement("canvas");
+    const c = canvas.getContext("2d")!;
     const style: CanvasLabelStyle = {
       font: "bold 12px sans-serif",
       fontFamily: "sans-serif",
@@ -145,14 +123,15 @@ describe("prepareCanvasLabel", () => {
       haloWidth: 3,
     };
     // First call assigns; second call with a matching ctx.font skips.
-    prepareCanvasLabel(c as unknown as CanvasRenderingContext2D, style);
+    prepareCanvasLabel(c, style);
     c.font = style.font;
-    prepareCanvasLabel(c as unknown as CanvasRenderingContext2D, style);
+    prepareCanvasLabel(c, style);
     expect(c.textAlign).toBe("center");
   });
 
   it("applies the font and metrics to the context", () => {
-    const c = ctx();
+    const canvas = document.createElement("canvas");
+    const c = canvas.getContext("2d")!;
     const style: CanvasLabelStyle = {
       font: "bold 12px sans-serif",
       fontFamily: "sans-serif",
@@ -163,7 +142,7 @@ describe("prepareCanvasLabel", () => {
       haloWidth: 3,
     };
 
-    prepareCanvasLabel(c as unknown as CanvasRenderingContext2D, style);
+    prepareCanvasLabel(c, style);
 
     expect(c.font).toBe("bold 12px sans-serif");
     expect(c.textAlign).toBe("center");
@@ -174,7 +153,13 @@ describe("prepareCanvasLabel", () => {
 
 describe("drawCanvasLabel", () => {
   it("strokes the halo first, then fills the text", () => {
-    const c = ctx();
+    const canvas = document.createElement("canvas");
+    const real = canvas.getContext("2d")!;
+    const c = Object.create(Object.getPrototypeOf(real)) as CanvasRenderingContext2D;
+    const strokeText = vi.fn();
+    const fillText = vi.fn();
+    c.strokeText = strokeText;
+    c.fillText = fillText;
     const style: CanvasLabelStyle = {
       font: "bold 12px sans-serif",
       fontFamily: "sans-serif",
@@ -185,17 +170,17 @@ describe("drawCanvasLabel", () => {
       haloWidth: 3,
     };
 
-    drawCanvasLabel(c as unknown as CanvasRenderingContext2D, "42", 10, 20, style);
+    drawCanvasLabel(c, "42", 10, 20, style);
 
     // The halo is the stroke pass, the text the fill pass — order matters:
     // filling first would let the halo paint over the glyphs.
     expect(c.strokeStyle).toBe("rgba(0, 0, 0, 0.75)");
     expect(c.lineWidth).toBe(3);
-    expect(c.strokeText).toHaveBeenCalledWith("42", 10, 20);
+    expect(strokeText).toHaveBeenCalledWith("42", 10, 20);
     expect(c.fillStyle).toBe("#fff");
-    expect(c.fillText).toHaveBeenCalledWith("42", 10, 20);
-    expect(c.strokeText.mock.invocationCallOrder[0]).toBeLessThan(
-      c.fillText.mock.invocationCallOrder[0]!,
+    expect(fillText).toHaveBeenCalledWith("42", 10, 20);
+    expect(strokeText.mock.invocationCallOrder[0]).toBeLessThan(
+      fillText.mock.invocationCallOrder[0]!,
     );
   });
 });

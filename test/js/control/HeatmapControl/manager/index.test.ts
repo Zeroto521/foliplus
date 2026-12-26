@@ -445,9 +445,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
 
     // The factory creates its groups through L.layerGroup — give it a real
     // one so addLayer/removeLayer/clearLayers actually move children.
-    window.L.layerGroup = vi.fn(
-      () => new FakeGroup(),
-    ) as unknown as typeof window.L.layerGroup;
+    vi.spyOn(window.L, "layerGroup").mockImplementation(() => new FakeGroup());
 
     mgr = makeManagerOn(map);
     // One hex cell per marker: the fixture stub returns a constant cell, but

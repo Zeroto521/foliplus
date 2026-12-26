@@ -102,10 +102,16 @@ class MockControl {
     const container = this.onAdd(map);
     this._container = container;
     container.id = this._id;
-    (container as any)._leaflet_id = this._id;
+    Object.assign(container, { _leaflet_id: this._id });
     map._control._controls[this._id] = { instance: this };
+    const corners: Record<string, HTMLElement> = {
+      bottomleft: map._control._bottomleft,
+      bottomright: map._control._bottomright,
+      topleft: map._control._topleft,
+      topright: map._control._topright,
+    };
     const posEl =
-      (map._control as any)[
+      corners[
         (this.options.position as
           "bottomleft" | "bottomright" | "topleft" | "topright" | undefined) ??
           "bottomleft"
@@ -168,8 +174,8 @@ const mockL = {
 
 // ── Install mocks before importing ScaleControl ──────────────────────────────
 beforeAll(() => {
-  (window as any).L = mockL;
-  (window as any).map = new MockMap();
+  window.L = mockL;
+  window.map = new MockMap();
 });
 
 describe("ScaleControl inner-Leaflet-Scale teardown", () => {
@@ -184,7 +190,7 @@ describe("ScaleControl inner-Leaflet-Scale teardown", () => {
     vi.resetModules();
     await import("#control/ScaleControl/index.js");
 
-    mockMap = (window as any).map as MockMap;
+    mockMap = window.map as MockMap;
     scaleWrap = document.querySelector<HTMLElement>(".foliplus-scale-wrap")!;
     expect(scaleWrap, "IIFE should have mounted the scale wrap").not.toBeNull();
 
