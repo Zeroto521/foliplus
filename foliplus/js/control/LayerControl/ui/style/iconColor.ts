@@ -38,7 +38,8 @@ import {
 import { currentGlyph } from "./icon.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
 import { capabilityGate } from "./styleCapability.js";
-import { DIM, glyphColorOf, iconColorOf, walkLeaf } from "#core/layer/index.js";
+import { DIM, glyphColorOf, walkLeaf } from "#core/layer/index.js";
+import * as layer from "#core/layer/index.js";
 import {
   applyIconColorToLeaves,
   authorGlyphName as authorGlyphNameOnLayer,
@@ -311,7 +312,7 @@ const ICON_COLOR_DIMENSION = defineDimension<{
     const declared = layer ? declaredIconOf(layer, layerId) : undefined;
     const colorIntent = getIntent(ui, layerId, INTENT.ICON_COLOR);
     const opacityIntent = getIntent(ui, layerId, INTENT.ICON_COLOR_OPACITY);
-    const resolved = iconColorOf({
+    const resolved = layer.iconColorOf({
       intent: {
         color: typeof colorIntent === "string" ? colorIntent : undefined,
         opacity:
@@ -341,7 +342,7 @@ const ICON_COLOR_DIMENSION = defineDimension<{
     // The intent segment only: declared/author candidates stay absent so
     // the seam returns stage 1 verbatim (its absence above already
     // encodes "no intent axis set").
-    const resolved = iconColorOf({
+    const resolved = layer.iconColorOf({
       intent: {
         color: typeof color === "string" ? color : undefined,
         opacity: typeof opacity === "number" ? opacity : undefined,

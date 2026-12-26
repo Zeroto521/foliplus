@@ -34,7 +34,8 @@ import { currentGlyph } from "./icon.js";
 import { createReplayGate } from "./replay.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
 import { capabilityGate } from "./styleCapability.js";
-import { DIM, markerColorOf } from "#core/layer/index.js";
+import { DIM } from "#core/layer/index.js";
+import * as layer from "#core/layer/index.js";
 import {
   MARKER_COLOR_PRESET_HEX,
   applyMarkerColorToLeaves,
@@ -345,7 +346,7 @@ const MARKER_COLOR_DIMENSION = defineDimension<{
     // this projection only; the seam reports only supplied tiers.
     const colorIntent = getIntent(ui, layerId, INTENT.MARKER_COLOR);
     const opacityIntent = getIntent(ui, layerId, INTENT.MARKER_COLOR_OPACITY);
-    const resolved = markerColorOf({
+    const resolved = layer.markerColorOf({
       intent: {
         color: typeof colorIntent === "string" ? colorIntent : undefined,
         opacity:
@@ -369,7 +370,7 @@ const MARKER_COLOR_DIMENSION = defineDimension<{
     const markerColor = getIntent(ui, layerId, INTENT.MARKER_COLOR);
     const opacity = getIntent(ui, layerId, INTENT.MARKER_COLOR_OPACITY);
     if (typeof markerColor !== "string" && typeof opacity !== "number") return undefined;
-    const resolved = markerColorOf({
+    const resolved = layer.markerColorOf({
       intent: {
         color: typeof markerColor === "string" ? markerColor : undefined,
         opacity: typeof opacity === "number" ? opacity : undefined,

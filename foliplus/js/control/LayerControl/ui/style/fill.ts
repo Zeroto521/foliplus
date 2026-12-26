@@ -94,9 +94,9 @@ import {
   STYLE_MODE,
   type StyleMode,
   type ValueConfig,
-  fillOf,
   readFeatureFillColors,
 } from "#core/layer/index.js";
+import * as layer from "#core/layer/index.js";
 import { resolveDisplayMode } from "#foliplus/style/displayMode.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
 import { dom } from "#platform/dom.js";
@@ -760,7 +760,7 @@ const FILL_DIMENSION = defineDimension<{
     // user-owned axis contributes nothing here), and the captured author
     // base. The seam owns the per-key precedence; the display mode below
     // stays the control-side carrier judgement it always was.
-    const resolved = fillOf({
+    const resolved = layer.fillOf({
       intent: {
         color: getIntent(ui, layerId, INTENT.FILL_COLOR),
         opacity: getIntent(ui, layerId, INTENT.FILL_OPACITY),

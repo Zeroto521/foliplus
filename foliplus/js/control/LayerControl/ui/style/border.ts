@@ -75,10 +75,10 @@ import {
   STYLE_MODE,
   type StyleMode,
   type ValueConfig,
-  borderOf,
   isLineGeometryLeaf,
   isPointGeometryLeaf,
 } from "#core/layer/index.js";
+import * as layer from "#core/layer/index.js";
 import {
   ESC_PRIORITY,
   OVERLAY_IDS,
@@ -300,7 +300,7 @@ const declaredBorderMode = (ui: LayerUI, layerId: string): StyleMode | undefined
  *  config. The author tier is irrelevant to the mode and supplied as the
  *  captured stroke for shape completeness. */
 const effectiveBorderMode = (ui: LayerUI, layerId: string): StyleMode =>
-  borderOf({
+  layer.borderOf({
     intent: {
       mode: getIntent(ui, layerId, INTENT.BORDER_STYLE_MODE),
       value: getIntent(ui, layerId, INTENT.BORDER_VALUE),
@@ -1325,7 +1325,7 @@ const BORDER_DIMENSION = defineDimension<{
     // mode derivation; the delegated provider merge stays in styleQuery
     // on top of this value. Field resolution stays control-side, applied
     // to the seam's merged config below.
-    const merged = borderOf({
+    const merged = layer.borderOf({
       intent: {
         color: getIntent(ui, layerId, INTENT.BORDER_COLOR),
         weight: getIntent(ui, layerId, INTENT.BORDER_WEIGHT),

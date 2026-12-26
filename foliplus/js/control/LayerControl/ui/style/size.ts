@@ -45,7 +45,8 @@ import {
 } from "./dimensionRegistry.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
 import { capabilityGate, styleCapability } from "./styleCapability.js";
-import { DIM, findLeaf, walkLeaf, sizeOf } from "#core/layer/index.js";
+import { DIM, findLeaf, walkLeaf } from "#core/layer/index.js";
+import * as layer from "#core/layer/index.js";
 import { type PixelRadiusLeaf, isPixelRadiusLeaf } from "#core/leafletAdapter.js";
 import { withUnit } from "#platform/format.js";
 import {
@@ -225,7 +226,7 @@ const SIZE_DIMENSION = defineDimension<number>({
   key: DIM.SIZE,
   gate: layerCanSize,
   value: (ui, layerId) =>
-    sizeOf({
+    layer.sizeOf({
       intent: getIntent(ui, layerId, INTENT.SIZE),
       author: firstAuthorRadius(ui, layerId),
     }),
