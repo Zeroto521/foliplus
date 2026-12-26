@@ -24,8 +24,9 @@ describe("controller filter frame batch", () => {
     const first = between("value", [2, 5]);
     const last = between("value", [1, 5]);
 
-    (manager as any).queueLayerFilter("flt1", first);
-    (manager as any).queueLayerFilter("flt1", last);
+    const queueFilter = (manager as { queueLayerFilter(id: string, f: typeof first): void }).queueLayerFilter.bind(manager);
+    queueFilter("flt1", first);
+    queueFilter("flt1", last);
     expect(storeSpy).not.toHaveBeenCalled();
     expect(queue).toHaveLength(1);
     queue.shift()?.();

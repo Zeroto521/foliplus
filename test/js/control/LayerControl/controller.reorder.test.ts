@@ -7,7 +7,7 @@ import {
   readOrderTreeStorage,
   teardownLayerControllerFixture,
 } from "./controller.fixture.js";
-import { initFixture, polygonLayer } from "./ui/fixture.js";
+import { initFixture, makeDerivedUI, polygonLayer } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { FALLBACK_PANE_PREFIX, folderDocKey, layerKeyOf } from "#core/layer/index.js";
@@ -339,7 +339,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
       { id: "b", name: "B", role: "overlay" },
     ]);
     manager.uiContainer = document.createElement("div");
-    manager.ui = { bumpPanelVersion: vi.fn() } as any;
+    manager.ui = makeDerivedUI({ bumpPanelVersion: vi.fn() });
     vi.spyOn(manager.events, "hasListeners").mockReturnValue(true);
     const publishSpy = vi.spyOn(manager.events, "publish");
     manager.moveLayerUp("b");
@@ -358,7 +358,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
       { id: "b", name: "B", role: "overlay" },
     ]);
     manager.uiContainer = document.createElement("div");
-    manager.ui = { bumpPanelVersion: vi.fn() } as any;
+    manager.ui = makeDerivedUI({ bumpPanelVersion: vi.fn() });
     vi.spyOn(manager.events, "hasListeners").mockReturnValue(true);
     const publishSpy = vi.spyOn(manager.events, "publish");
     manager.moveLayerDown("a");
@@ -483,7 +483,7 @@ describe("enforceOrder isolation", () => {
     const { manager } = initFixture({
       data: [{ id: "a", name: "A", role: "overlay" }],
     });
-    const domain = (manager as any).domain as { enforceOrder: () => string[] };
+    const domain = manager.domain as { enforceOrder: () => string[] };
     const real = domain.enforceOrder.bind(domain);
     const inner: Array<{ failed: readonly string[]; skipped: boolean }> = [];
     const outer = vi.spyOn(domain, "enforceOrder").mockImplementation(() => {
@@ -535,7 +535,7 @@ describe("LayerController", () => {
     manager.registerLayer({ id: "bottom", name: "Bottom", layer: { options: {} } });
     manager.registerLayer({ id: "top", name: "Top", layer: { options: {} } });
     manager.uiContainer = document.createElement("div");
-    manager.ui = { bumpPanelVersion: vi.fn() } as any;
+    manager.ui = makeDerivedUI({ bumpPanelVersion: vi.fn() });
     vi.spyOn(manager.events, "hasListeners").mockReturnValue(true);
     const publishSpy = vi.spyOn(manager.events, "publish");
     manager.bringLayerToFront("bottom");
@@ -572,7 +572,7 @@ describe("LayerController", () => {
   });
 
   it("applyLayerZIndex lands ordinary layers in a fallback pane", () => {
-    const layer = { options: {} } as any;
+    const layer = { options: {} as Record<string, unknown> };
     manager.map.hasLayer.mockReturnValue(true);
     manager.registerLayer({ id: "fb", name: "Fb", layer });
     manager.enforceOrder();

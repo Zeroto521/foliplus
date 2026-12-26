@@ -28,7 +28,7 @@ describe("LayerController", () => {
     // stale z in the capture is invisible in the image, so it must be logged.
     // `env.log` defaults to one shared logger for every controller built with
     // the no-op env, so the spy is restored rather than left in place.
-    const log = (manager as any).log as { warn: (...args: unknown[]) => void };
+    const log = (manager as { log: { warn: (...args: unknown[]) => void } }).log;
     const warn = vi.spyOn(log, "warn").mockImplementation(() => {});
     const order = vi
       .spyOn(manager, "enforceOrder")
@@ -63,7 +63,7 @@ describe("LayerController", () => {
       panes: [{ name: "g3_sub" }],
     });
     api.register();
-    api.addLayer({ options: {} } as any, "g3_sub");
+    api.addLayer({ options: {} }, "g3_sub");
     api.clearLayers();
     expect(invalidate).toHaveBeenCalledWith("g3");
     expect(refresh).toHaveBeenCalledWith("g3");
@@ -94,7 +94,7 @@ describe("LayerController", () => {
       expect(() => api.register()).not.toThrow();
       expect(m2.layerRegistry.has("gone")).toBe(true);
       expect(
-        ((m2 as any).orderDoc.nodes["layer:gone"] as any)?.tombstone,
+        (m2.orderDoc.nodes["layer:gone"] as { tombstone?: unknown } | undefined)?.tombstone,
       ).toBeUndefined();
       expect(api.canvas.parentElement).toBeTruthy();
       api.destroy();
@@ -311,7 +311,7 @@ describe("LayerController", () => {
     expect(save).toHaveBeenCalledTimes(1);
     expect(manager.layers[0].id).toBe("B");
     const docRoots = Object.entries(
-      ((manager as any).orderDoc?.nodes ?? {}) as Record<string, any>,
+      (manager.orderDoc?.nodes ?? {}) as Record<string, unknown>,
     )
       .filter(([, n]) => n.parent === null && n.kind === "layer")
       .sort((a, b) =>
@@ -369,7 +369,7 @@ describe("LayerController", () => {
         { id: "B", name: "B", role: "overlay" },
       ],
     });
-    const warn = vi.spyOn((manager as any).log, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn((manager as { log: { warn(...a: unknown[]): void } }).log, "warn").mockImplementation(() => {});
     vi.spyOn(manager, "enforceOrder").mockImplementation(() => {
       throw new Error("order boom");
     });
@@ -415,7 +415,7 @@ describe("LayerController", () => {
         { id: "B", name: "B", role: "overlay" },
       ],
     });
-    const warn = vi.spyOn((manager as any).log, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn((manager as { log: { warn(...a: unknown[]): void } }).log, "warn").mockImplementation(() => {});
     vi.spyOn(manager, "enforceOrder").mockImplementation(() => {
       throw new Error("order boom");
     });

@@ -22,7 +22,7 @@ const once = (fn: () => void): (() => void) => {
 };
 
 const register = (manager: LayerController, id: string) =>
-  manager.registerLayer({ id, name: id, layer: polygonLayer() } as any);
+  manager.registerLayer({ id, name: id, layer: polygonLayer() });
 
 /** Record how deep the view-change listeners were nested when each later view
  *  change was emitted. A queued command publishes after its triggering handler
@@ -125,8 +125,8 @@ describe("apply reentrancy", () => {
     const { manager } = initFixture({
       data: [{ id: "probe", name: "Probe", role: "overlay", layer: polygonLayer() }],
     });
-    const warn = vi.spyOn((manager as any).log, "warn");
-    const queue = (manager as any).applyQueue as Array<() => void>;
+    const warn = vi.spyOn((manager as { log: { warn(...a: unknown[]): void } }).log, "warn");
+    const queue = (manager as { applyQueue: Array<() => void> }).applyQueue;
     let ran = 0;
     queue.push(() => {
       throw new Error("queued boom");
@@ -147,10 +147,10 @@ describe("apply reentrancy", () => {
     });
     const originalUnregister = manager.unregisterLayer.bind(manager);
     let calls = 0;
-    (manager as any).unregisterLayer = (id: string) => {
+    vi.spyOn(manager, "unregisterLayer").mockImplementation((id: string) => {
       calls += 1;
       return originalUnregister(id);
-    };
+    });
     manager.events.on(
       EVENTS.LAYER_VIEW_CHANGED,
       once(() => {

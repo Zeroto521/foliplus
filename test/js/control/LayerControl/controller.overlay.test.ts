@@ -71,7 +71,7 @@ describe("cross-panel contract: external actions × open overlays", () => {
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true }),
       styleApply: vi.fn(),
-    } as any);
+    });
   };
 
   it("LAYER_DELETED closes an open style panel anchored to a component-owned layer", () => {
@@ -123,7 +123,7 @@ describe("cross-panel contract: external actions × open overlays", () => {
       })),
       filterSetter: vi.fn(),
       styleApply: vi.fn(),
-    } as any);
+    });
     const item = findItem(ui, "compFilter");
     ui.openFilterPanel(item);
     expect(ui.overlayPanel.activeFilterPanel).not.toBeNull();

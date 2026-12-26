@@ -3,6 +3,7 @@ import {
   createLayerControllerFixture,
   teardownLayerControllerFixture,
 } from "./controller.fixture.js";
+import { makeDerivedUI } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LayerController } from "#control/LayerControl/controller.js";
 
@@ -23,26 +24,28 @@ describe("LayerController repair effect", () => {
     map.hasLayer.mockReturnValue(false);
 
     class Marker {
+      options: Record<string, unknown> = {};
+      getLatLng?: () => { lat: number; lng: number };
       getElement() {
         return null;
       }
     }
     window.L.Marker = Marker;
-    const marker = new Marker() as any;
+    const marker = new Marker();
     marker.options = {};
     marker.getLatLng = () => ({ lat: 1, lng: 2 });
-    manager.registerLayer({ id, name: id, layer: marker } as any);
+    manager.registerLayer({ id, name: id, layer: marker });
 
     const bump = vi.fn();
-    (manager as any).ui = { bumpPanelVersion: bump };
+    manager.ui = makeDerivedUI({ bumpPanelVersion: bump });
     // A throwing logger reaches the repair's own catch: both branches execute.
-    (manager as any).log = {
+    (manager as { log: unknown }).log = {
       warn: () => {
         throw new Error("log boom");
       },
     };
     const rebuild = vi
-      .spyOn(manager as any, "rebuildPublicView")
+      .spyOn(manager as { rebuildPublicView(): void }, "rebuildPublicView")
       .mockImplementation(() => {
         throw new Error("boom");
       });
@@ -51,7 +54,7 @@ describe("LayerController repair effect", () => {
         type: "request-delete",
         input: { id },
         opts: { persist: false },
-      } as any);
+      });
       expect(outcome.ok).toBe(true);
       expect(bump).toHaveBeenCalled();
       expect(manager.orderView()).toBeDefined();
