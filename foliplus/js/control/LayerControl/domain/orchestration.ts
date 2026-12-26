@@ -154,7 +154,7 @@ class LayerOrchestration {
    *  Registry order is list order, and index 0 is the visually topmost layer
    *  (`zFor` prices `count - index`). The first base that is *painting* is
    *  therefore the one whose attribution the user expects. Painting is the
-   *  shared paint composition (`paintProjection` over the six factors), not a
+   *  shared paint composition (`paintProjection` over the factors), not a
    *  local zoom check: a base dragged to opacity 0, or one whose HIDDEN face
    *  is off the map, paints nothing, and its attribution leaves the table with
    *  it - the basemap hatch already judges the same observation, so the two

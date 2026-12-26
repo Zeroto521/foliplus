@@ -216,7 +216,7 @@ describe("visibilityQueryOf factor single-source parity", () => {
     expect(verdict).toEqual({ visible: query.visible, reason: query.reason });
     expect(verdict!.visible).toBe(false);
     expect(verdict!.reason).toBe("visibility.declared");
-    // The six factors stay internal; the public verdict must not leak them.
+    // The factors stay internal; the public verdict must not leak them.
     expect(verdict).not.toHaveProperty("factors");
   });
 

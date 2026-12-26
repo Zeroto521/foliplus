@@ -1,4 +1,4 @@
-// control/LayerControl/domain/visibility — the visibility core: intent read, six-factor query and public verdict.
+// control/LayerControl/domain/visibility — the visibility core: intent read, factor query and public verdict.
 //
 // Pure relocation of the controller's visibility block. The part owns no state: the panel, registry, map, resolved-layer walk, filter cache and public LayerAPI are explicit dependencies, so the public LayerAPI methods stay thin forwarders.
 import { readDeclaredOpacity } from "../declared/index.js";
