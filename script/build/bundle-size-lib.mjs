@@ -23,7 +23,7 @@ import { repoRoot } from "./build-path.mjs";
 import { DIST_MARKER } from "./dist-marker.mjs";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
-import { brotliCompressSync } from "zlib";
+import { brotliCompressSync } from "node:zlib";
 
 const ROOT = repoRoot(import.meta.url);
 

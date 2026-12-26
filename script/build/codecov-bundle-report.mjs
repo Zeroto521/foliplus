@@ -21,7 +21,7 @@
 import { readJsonOr } from "./read-input.mjs";
 import { readFileSync } from "node:fs";
 import { basename, isAbsolute, relative, resolve, sep } from "node:path";
-import { gzipSync } from "zlib";
+import { gzipSync } from "node:zlib";
 
 /** Codecov `bundleName` pattern (from bundler-plugin-core normalizeOptions). */
 const BUNDLE_NAME_RE = /^[\w\d_:/@\.{}\[\]$-]+$/;
