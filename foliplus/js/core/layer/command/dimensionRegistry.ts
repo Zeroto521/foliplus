@@ -143,7 +143,7 @@ const DIMENSION_REGISTRY = [
     key: DIM.SIZE,
     capability: "size",
     snapshot: true,
-    read: { module: null, reason: "size effective read is not owned yet" },
+    read: { module: "size", fn: "sizeOf" },
     intent: [{ key: INTENT.SIZE, provenance: true, live: "finiteNumber" }],
   },
   {
