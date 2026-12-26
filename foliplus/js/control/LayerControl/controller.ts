@@ -1943,12 +1943,6 @@ class LayerController implements LayerAPI {
     return this.filterHost.hasFields(id);
   }
 
-  /** The generic filter's write-through: store the filter, compute the hidden
-   *  set, toggle the hidden class on every geometry leaf's element (path /
-   *  icon / shadow — one class write instead of a per-leaf style loop),
-   *  and announce LAYER_FILTER_CHANGED. The label walk reads the
-   *  same hidden set via the label manager — never walkLeaf/walkFillLeaves
-   *  (the ramp/legend domain must not follow the filter). */
   /** Queue a panel-originated write. Panel sliders can land many times in
    *  one frame; only the last value is committed. The public setLayerFilter
    *  path below stays synchronous so a caller can read the result on return. */

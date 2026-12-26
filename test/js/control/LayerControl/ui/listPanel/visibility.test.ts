@@ -1137,7 +1137,6 @@ describe("unit helpers", () => {
               zoom: true,
               opacity: (opacity ?? 1) > 0,
               filter: true,
-              ancestor: true,
             },
             reason: null,
           }),

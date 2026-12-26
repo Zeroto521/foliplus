@@ -119,16 +119,9 @@ const createVisibilityPart = (deps: VisibilityDeps) => {
       }
     }
 
-    // ancestor: every ancestor group expanded. Always true: the old readback
-    // walked the Leaflet container chain for FOLDED, but FOLDED is painted only
-    // on panel row elements (ui/listPanel/list.ts, ui/listPanel/rowFrame.ts
-    // paintRow) and nothing writes it to a layer container -- this walk was the
-    // only __parent reader in the tree, so it could never observe a fold. A
-    // folded parent hides its rows in the panel projection
-    // (RowModel.hiddenByAncestor), not on the map container. The factor stays
-    // in the verdict vocabulary for the resolve contract but contributes
-    // nothing.
-    const ancestor = true;
+    // No ancestor factor: a folded ancestor hides its rows in the panel
+    // projection (RowModel.hiddenByAncestor), never on the map container,
+    // so the map side cannot observe a fold (see core/layer/visibility.ts).
 
     // zoom: inside the layer's own minZoom/maxZoom (tile-layer gate; vector
     // layers pass by construction). Reuses the shared paintsAtZoom probe.
@@ -154,7 +147,6 @@ const createVisibilityPart = (deps: VisibilityDeps) => {
       zoom,
       opacity: opacityOk,
       filter: filterOk,
-      ancestor,
     });
   };
 

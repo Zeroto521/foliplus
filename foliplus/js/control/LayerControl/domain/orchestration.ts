@@ -182,7 +182,7 @@ class LayerOrchestration {
    *  HIDDEN face, zoom from the shared `paintsAtZoom` probe, and opacity
    *  through the shared `resolvePaintOpacity` rule - so an author-declared
    *  opacity lands here exactly as it lands in the panel. The intent-facing
-   *  factors (`declared` / `filter` / `ancestor`) are ignored by the paint
+   *  factors (`declared` / `filter`) are ignored by the paint
    *  composition; they stay true because this read answers whether the layer
    *  paints, and the domain carries no panel state to answer them with. Focus
    *  is not read either (the domain has no focus controller): a focused base
@@ -203,7 +203,6 @@ class LayerOrchestration {
       zoom: paintsAtZoom(this.map, layer),
       opacity: opacity > 0,
       filter: true,
-      ancestor: true,
     };
   }
 

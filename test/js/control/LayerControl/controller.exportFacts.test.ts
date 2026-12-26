@@ -180,7 +180,6 @@ describe("LayerAPI v6 pure reads", () => {
           zoom: false,
           opacity: true,
           filter: true,
-          ancestor: true,
         },
       };
       vi.spyOn(manager, "visibilityQueryOf").mockReturnValue(query);
