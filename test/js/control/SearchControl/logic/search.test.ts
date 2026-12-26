@@ -1,7 +1,12 @@
 import { flushMacrotask } from "#test/helper/flush.js";
 import { ctx } from "./history.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { lastRequestAt, markRequest, resolveProvider } from "#core/geocode/index.js";
+import {
+  type SuggestItem,
+  lastRequestAt,
+  markRequest,
+  resolveProvider,
+} from "#core/geocode/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import { Cache } from "#platform/cache.js";
 import { createTimers } from "#platform/timer.js";
@@ -12,6 +17,7 @@ import {
   searchAddress,
   searchCoord,
 } from "#control/SearchControl/logic/search.js";
+import type { SearchControlCtx } from "#control/SearchControl/logic/util.js";
 
 // Module-level code captured window.foliplus and window.map from setup.js.
 // Use vi.spyOn to track calls on those already-setup mocks.
@@ -45,11 +51,18 @@ const createDeferredFetch = () => {
 
 // The shape fetchSuggestions needs. Fields the tests do not exercise stay at
 // the same defaults as the other fixtures in this file.
-const makeFixture = (extra: Record<string, unknown> = {}) =>
+const inpWithValue = (value: string): HTMLInputElement => {
+  const inp = document.createElement("input");
+  inp.value = value;
+  return inp;
+};
+const makeFixture = <E extends Partial<SearchControlCtx>>(
+  extra: E = {} as E,
+): SearchControlCtx & E =>
   ({
     ...ctx(),
     mode: MODE.ADDR,
-    cachedSuggestions: new Cache<string, object>(50),
+    cachedSuggestions: new Cache(50),
     panelWrap: null,
     timers: createTimers(),
     selectedIdx: -1,
@@ -60,7 +73,7 @@ const makeFixture = (extra: Record<string, unknown> = {}) =>
       getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
     },
     ...extra,
-  }) as any;
+  }) as SearchControlCtx & E;
 
 // A panel element already in the document — the fixture's default `panelWrap: null`
 // means every one of these asserts the panel was removed, not that it never existed.
@@ -72,7 +85,7 @@ const attachedPanel = () => {
 
 describe("initDebouncedFetch", () => {
   it("creates a debounced function on ctrl.debouncedFetch", () => {
-    const ctrl: any = { ...ctx(), inp: { value: "test" }, debouncedFetch: null };
+    const ctrl: any = { ...ctx(), inp: inpWithValue("test"), debouncedFetch: null };
     initDebouncedFetch(ctrl);
     expect(ctrl.debouncedFetch).toBeDefined();
     expect(typeof ctrl.debouncedFetch).toBe("function");
@@ -91,9 +104,9 @@ describe("initDebouncedFetch", () => {
       const ctrl: any = {
         ...ctx(),
         mode: "addr",
-        inp: { value: "search" },
+        inp: inpWithValue("search"),
         debouncedFetch: null,
-        cachedSuggestions: new Cache<string, object>(50),
+        cachedSuggestions: new Cache(50),
         panelWrap: null,
         timers: createTimers(),
         selectedIdx: -1,
@@ -209,7 +222,12 @@ describe("fetchSuggestions request URL", () => {
 
 describe("searchCoord", () => {
   it("shows hint and clears input for invalid coordinates", () => {
-    const ctrl: any = { ...ctx(), inp: { value: "" }, marker: null, searchHistory: [] };
+    const ctrl: any = {
+      ...ctx(),
+      inp: inpWithValue(""),
+      marker: null,
+      searchHistory: [],
+    };
     searchCoord(ctrl, "abc");
     expect(window.map.foliplus.hint.set).toHaveBeenCalledWith(
       "SearchControl",
@@ -221,7 +239,12 @@ describe("searchCoord", () => {
   });
 
   it("shows hint for out-of-range values", () => {
-    const ctrl: any = { ...ctx(), inp: { value: "" }, marker: null, searchHistory: [] };
+    const ctrl: any = {
+      ...ctx(),
+      inp: inpWithValue(""),
+      marker: null,
+      searchHistory: [],
+    };
     searchCoord(ctrl, "200,100");
     expect(window.map.foliplus.hint.set).toHaveBeenCalled();
     expect(ctrl.inp.value).toBe("");
@@ -230,7 +253,7 @@ describe("searchCoord", () => {
   it("flies to valid coordinates", async () => {
     const ctrl: any = {
       ...ctx(),
-      inp: { value: "121.47,31.23" },
+      inp: inpWithValue("121.47,31.23"),
       marker: null,
       searchHistory: [],
     };
@@ -257,12 +280,12 @@ describe("searchAddress", () => {
       lng: 120.5,
       display_name: "X, Y",
     };
-    (window.foliplus.geocode as any).mockResolvedValue(mockResult);
+    vi.mocked(window.foliplus.geocode).mockResolvedValue(mockResult);
     const ctrl: any = {
       ...ctx(),
       cachedAddress: {},
       addrAbortController: null,
-      inp: { value: "X" },
+      inp: inpWithValue("X"),
       marker: null,
     };
     searchAddress(ctrl, "X");
@@ -278,7 +301,7 @@ describe("searchAddress", () => {
   });
 
   it("forwards a custom provider spec to foliplus.geocode", async () => {
-    (window.foliplus.geocode as any).mockResolvedValue({
+    vi.mocked(window.foliplus.geocode).mockResolvedValue({
       lat: 1,
       lng: 2,
       display_name: "A",
@@ -292,7 +315,7 @@ describe("searchAddress", () => {
       },
       cachedAddress: {},
       addrAbortController: null,
-      inp: { value: "X" },
+      inp: inpWithValue("X"),
       marker: null,
     };
     searchAddress(ctrl, "X");
@@ -308,12 +331,12 @@ describe("searchAddress", () => {
   });
 
   it("shows hint and clears input when geocode returns null", async () => {
-    (window.foliplus.geocode as any).mockResolvedValue(null);
+    vi.mocked(window.foliplus.geocode).mockResolvedValue(null);
     const ctrl: any = {
       ...ctx(),
       cachedAddress: {},
       addrAbortController: null,
-      inp: { value: "abc" },
+      inp: inpWithValue("abc"),
     };
     searchAddress(ctrl, "nowhere");
     await flushMacrotask();
@@ -333,12 +356,12 @@ describe("searchAddress", () => {
       lng: 120.5,
       display_name: "X, Y",
     };
-    (window.foliplus.geocode as any).mockResolvedValue(mockResult);
+    vi.mocked(window.foliplus.geocode).mockResolvedValue(mockResult);
     const ctrl: any = {
       ...ctx(),
       cachedAddress: {},
       addrAbortController: null,
-      inp: { value: "X" },
+      inp: inpWithValue("X"),
       marker: null,
       searchHistory: [],
     };
@@ -353,7 +376,7 @@ describe("searchAddress", () => {
   it("falls back to the raw query for history when formatAddress is empty", async () => {
     // formatAddress returns "" for an empty display_name; the history entry
     // must keep the raw query so the panel can re-run the same search later.
-    (window.foliplus.geocode as any).mockResolvedValue({
+    vi.mocked(window.foliplus.geocode).mockResolvedValue({
       lat: 30.2,
       lng: 120.5,
       display_name: "",
@@ -362,7 +385,7 @@ describe("searchAddress", () => {
       ...ctx(),
       cachedAddress: {},
       addrAbortController: null,
-      inp: { value: "fallback-query" },
+      inp: inpWithValue("fallback-query"),
       marker: null,
       delIcon: null,
       searchHistory: [],
@@ -376,12 +399,12 @@ describe("searchAddress", () => {
   });
 
   it("loading hint is plain text, not an inline SVG string", async () => {
-    (window.foliplus.geocode as any).mockResolvedValue(null);
+    vi.mocked(window.foliplus.geocode).mockResolvedValue(null);
     const ctrl: any = {
       ...ctx(),
       cachedAddress: {},
       addrAbortController: null,
-      inp: { value: "nowhere" },
+      inp: inpWithValue("nowhere"),
     };
     searchAddress(ctrl, "nowhere");
     await flushMacrotask();
@@ -425,7 +448,7 @@ describe("fetchSuggestions", () => {
 
   it("renders cached suggestions without fetching", () => {
     globalThis.fetch = vi.fn();
-    const cache = new Cache<string, object>(50);
+    const cache = new Cache(50);
     cache.set("abc", [{ display_name: "Cached" }]);
     const ctrl: any = {
       ...ctx(),
@@ -437,7 +460,7 @@ describe("fetchSuggestions", () => {
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "abc" },
+      inp: inpWithValue("abc"),
     };
     fetchSuggestions(ctrl, "abc");
     expect(globalThis.fetch).not.toHaveBeenCalled();
@@ -451,14 +474,14 @@ describe("fetchSuggestions", () => {
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
-      cachedSuggestions: new Cache<string, object>(50),
+      cachedSuggestions: new Cache(50),
       panelWrap: null,
       timers: createTimers(),
       selectedIdx: -1,
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "Paris" },
+      inp: inpWithValue("Paris"),
     };
     fetchSuggestions(ctrl, "Paris");
     expect(globalThis.fetch).not.toHaveBeenCalled();
@@ -473,7 +496,7 @@ describe("fetchSuggestions", () => {
       config: { ...ctx().config, locale_code: "zh" },
       mode: "addr",
       cachedSuggestions: (() => {
-        const c = new Cache<string, object>(50);
+        const c = new Cache(50);
         c.set("abc", [{ display_name: "Rue de Rivoli, 75001, Paris, France" }]);
         return c;
       })(),
@@ -483,7 +506,7 @@ describe("fetchSuggestions", () => {
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "abc" },
+      inp: inpWithValue("abc"),
     };
     fetchSuggestions(ctrl, "abc");
     // zh: reverse order (large → small), postal code filtered
@@ -500,7 +523,7 @@ describe("fetchSuggestions", () => {
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
-      cachedSuggestions: new Cache<string, object>(50),
+      cachedSuggestions: new Cache(50),
       panelWrap: null,
       timers: createTimers(),
       selectedIdx: -1,
@@ -510,7 +533,7 @@ describe("fetchSuggestions", () => {
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "abc" },
+      inp: inpWithValue("abc"),
     };
     fetchSuggestions(ctrl, "abc");
     await flushMacrotask();
@@ -547,7 +570,7 @@ describe("fetchSuggestions", () => {
           ),
         ),
     ) as unknown as typeof fetch;
-    const cache = new Cache<string, object>(50);
+    const cache = new Cache(50);
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
@@ -561,7 +584,7 @@ describe("fetchSuggestions", () => {
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "Paris" },
+      inp: inpWithValue("Paris"),
     };
     fetchSuggestions(ctrl, "Paris");
     ctrl.inp.value = "Rome"; // query changed before the response lands
@@ -576,7 +599,7 @@ describe("fetchSuggestions", () => {
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
-      cachedSuggestions: new Cache<string, object>(50),
+      cachedSuggestions: new Cache(50),
       panelWrap: null,
       timers: createTimers(),
       selectedIdx: -1,
@@ -584,7 +607,7 @@ describe("fetchSuggestions", () => {
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "abc" },
+      inp: inpWithValue("abc"),
     };
     fetchSuggestions(ctrl, "abc");
     expect(globalThis.fetch).not.toHaveBeenCalled(); // deferred, not issued
@@ -602,7 +625,7 @@ describe("fetchSuggestions", () => {
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
-      cachedSuggestions: new Cache<string, object>(50),
+      cachedSuggestions: new Cache(50),
       panelWrap: null,
       timers: createTimers(),
       selectedIdx: -1,
@@ -610,7 +633,7 @@ describe("fetchSuggestions", () => {
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "abc" },
+      inp: inpWithValue("abc"),
     };
 
     fetchSuggestions(ctrl, "abc");
@@ -624,7 +647,12 @@ describe("fetchSuggestions", () => {
 
 describe("searchCoord edge cases", () => {
   it("converts fullwidth comma to halfwidth", () => {
-    const ctrl: any = { ...ctx(), inp: { value: "" }, marker: null, searchHistory: [] };
+    const ctrl: any = {
+      ...ctx(),
+      inp: inpWithValue(""),
+      marker: null,
+      searchHistory: [],
+    };
     searchCoord(ctrl, "121，31");
     expect(map.flyTo).toHaveBeenCalledWith([31, 121], 16);
   });
@@ -633,7 +661,7 @@ describe("searchCoord edge cases", () => {
     const ctrl: any = {
       ...ctx(),
       config: { ...ctx().config, zoom: 14 },
-      inp: { value: "121.47,31.23" },
+      inp: inpWithValue("121.47,31.23"),
       marker: null,
       searchHistory: [],
     };
@@ -645,7 +673,7 @@ describe("searchCoord edge cases", () => {
     const ctrl: any = {
       ...ctx(),
       config: { ...ctx().config, zoom: 14 },
-      inp: { value: "121.47,31.23" },
+      inp: inpWithValue("121.47,31.23"),
       marker: null,
       searchHistory: [],
     };
@@ -657,7 +685,7 @@ describe("searchCoord edge cases", () => {
     ensureModes(window.map).setMode("MeasureControl", "distance");
     const ctrl: any = {
       ...ctx(),
-      inp: { value: "121.47,31.23" },
+      inp: inpWithValue("121.47,31.23"),
       marker: null,
       searchHistory: [],
     };
@@ -682,12 +710,12 @@ describe("searchAddress error paths", () => {
   });
 
   it("shows addr_error hint on geocode rejection", async () => {
-    (window.foliplus.geocode as any).mockRejectedValue(new Error("fail"));
+    vi.mocked(window.foliplus.geocode).mockRejectedValue(new Error("fail"));
     const ctrl: any = {
       ...ctx(),
       cachedAddress: {},
       addrAbortController: null,
-      inp: { value: "X" },
+      inp: inpWithValue("X"),
     };
     searchAddress(ctrl, "X");
     await flushMacrotask();
@@ -703,7 +731,7 @@ describe("searchAddress error paths", () => {
 
   it("is blocked when MeasureControl is active", async () => {
     ensureModes(window.map).setMode("MeasureControl", "distance");
-    (window.foliplus.geocode as any).mockResolvedValue({
+    vi.mocked(window.foliplus.geocode).mockResolvedValue({
       lat: 30,
       lng: 120,
       display_name: "X",
@@ -712,7 +740,7 @@ describe("searchAddress error paths", () => {
       ...ctx(),
       cachedAddress: {},
       addrAbortController: null,
-      inp: { value: "X" },
+      inp: inpWithValue("X"),
     };
     searchAddress(ctrl, "X");
     await flushMacrotask();
@@ -741,7 +769,7 @@ describe("fetchSuggestions: throttle and abort", () => {
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
-      cachedSuggestions: new Cache<string, object>(50),
+      cachedSuggestions: new Cache(50),
       panelWrap: null,
       timers: createTimers(),
       selectedIdx: -1,
@@ -751,7 +779,7 @@ describe("fetchSuggestions: throttle and abort", () => {
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "abc" },
+      inp: inpWithValue("abc"),
     };
     // First call — immediate fetch.
     fetchSuggestions(ctrl, "abc");
@@ -774,7 +802,7 @@ describe("fetchSuggestions: throttle and abort", () => {
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
-      cachedSuggestions: new Cache<string, object>(50),
+      cachedSuggestions: new Cache(50),
       panelWrap: null,
       timers: createTimers(),
       selectedIdx: -1,
@@ -784,7 +812,7 @@ describe("fetchSuggestions: throttle and abort", () => {
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "abc" },
+      inp: inpWithValue("abc"),
     };
     // First call — immediate fetch.
     fetchSuggestions(ctrl, "abc");
@@ -802,7 +830,7 @@ describe("fetchSuggestions: throttle and abort", () => {
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
-      cachedSuggestions: new Cache<string, object>(50),
+      cachedSuggestions: new Cache(50),
       panelWrap: null,
       timers: createTimers(),
       selectedIdx: -1,
@@ -812,7 +840,7 @@ describe("fetchSuggestions: throttle and abort", () => {
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "abc" },
+      inp: inpWithValue("abc"),
     };
     fetchSuggestions(ctrl, "abc");
     const prev = ctrl.suggestAbortController;
@@ -829,7 +857,7 @@ describe("fetchSuggestions: throttle and abort", () => {
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
-      cachedSuggestions: new Cache<string, object>(50),
+      cachedSuggestions: new Cache(50),
       panelWrap: null,
       timers: createTimers(),
       selectedIdx: -1,
@@ -839,7 +867,7 @@ describe("fetchSuggestions: throttle and abort", () => {
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "abc" },
+      inp: inpWithValue("abc"),
     };
     fetchSuggestions(ctrl, "abc");
     ctrl.suggestSeq += 1;
@@ -852,7 +880,7 @@ describe("fetchSuggestions: throttle and abort", () => {
     // reads "def": with the debounce pending, no second request is issued and
     // suggestSeq never increments, so the seq guard alone cannot catch it.
     const fetches = createDeferredFetch();
-    const ctrl: any = makeFixture({ inp: { value: "abc" } });
+    const ctrl: any = makeFixture({ inp: inpWithValue("abc") });
     fetchSuggestions(ctrl, "abc");
     expect(fetches.inflight).toHaveLength(1);
     // The user edits while the request was in flight: the debounce swallowed
@@ -877,7 +905,7 @@ describe("fetchSuggestions: throttle and abort", () => {
     const fetches = createDeferredFetch();
     const ctrl: any = makeFixture({
       searchHistory: [],
-      inp: { value: "abc" },
+      inp: inpWithValue("abc"),
     });
     fetchSuggestions(ctrl, "abc");
     fetches.inflight[0]();
@@ -900,7 +928,7 @@ describe("fetchSuggestions: throttle and abort", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2024-01-01T00:00:00.000Z"));
     const fetches = createDeferredFetch();
-    const ctrl: any = makeFixture({ inp: { value: "abc" } });
+    const ctrl: any = makeFixture({ inp: inpWithValue("abc") });
     // First call passes the window and marks both clocks.
     fetchSuggestions(ctrl, "abc");
     // Second call lands inside the throttle window and schedules a retry.
@@ -926,8 +954,8 @@ describe("fetchSuggestions: throttle and abort", () => {
     // must expire rather than paint suggestions for a bias the user has panned
     // away from.
     const ctrl: any = makeFixture({
-      inp: { value: "abc" },
-      cachedSuggestions: new Cache<string, object>(
+      inp: inpWithValue("abc"),
+      cachedSuggestions: new Cache<string, SuggestItem[]>(
         AUTOCOMPLETE.CACHE_MAX,
         AUTOCOMPLETE.CACHE_TTL_MS,
       ),
@@ -968,7 +996,7 @@ describe("fetchSuggestions: empty query shows history", () => {
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "" },
+      inp: inpWithValue(""),
     };
     fetchSuggestions(ctrl, "");
     expect(ctrl.panelWrap).not.toBeNull();
@@ -988,7 +1016,7 @@ describe("fetchSuggestions: empty query shows history", () => {
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "" },
+      inp: inpWithValue(""),
     };
     fetchSuggestions(ctrl, "");
     expect(ctrl.panelWrap).toBeNull();
@@ -1016,7 +1044,7 @@ describe("fetchSuggestions: empty query shows history", () => {
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "" },
+      inp: inpWithValue(""),
     };
     // Addr mode with only coord history → panel removed
     fetchSuggestions(ctrl, "");
@@ -1038,7 +1066,7 @@ describe("fetchSuggestions: render behavior", () => {
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
-      cachedSuggestions: new Cache<string, object>(50),
+      cachedSuggestions: new Cache(50),
       panelWrap: null,
       timers: createTimers(),
       selectedIdx: -1,
@@ -1048,7 +1076,7 @@ describe("fetchSuggestions: render behavior", () => {
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "abc" },
+      inp: inpWithValue("abc"),
     };
     fetchSuggestions(ctrl, "abc");
     await flushMacrotask();
@@ -1065,7 +1093,7 @@ describe("fetchSuggestions: render behavior", () => {
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
-      cachedSuggestions: new Cache<string, object>(50),
+      cachedSuggestions: new Cache(50),
       panelWrap: el,
       timers: createTimers(),
       selectedIdx: -1,
@@ -1075,7 +1103,7 @@ describe("fetchSuggestions: render behavior", () => {
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "abc" },
+      inp: inpWithValue("abc"),
     };
     fetchSuggestions(ctrl, "abc");
     await new Promise(r => setTimeout(r, 50));
@@ -1094,7 +1122,7 @@ describe("fetchSuggestions: render behavior", () => {
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
-      cachedSuggestions: new Cache<string, object>(50),
+      cachedSuggestions: new Cache(50),
       panelWrap: null,
       timers: createTimers(),
       selectedIdx: -1,
@@ -1104,7 +1132,7 @@ describe("fetchSuggestions: render behavior", () => {
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "paris" },
+      inp: inpWithValue("paris"),
     };
     fetchSuggestions(ctrl, "paris");
     await new Promise(r => setTimeout(r, 50));
@@ -1137,7 +1165,7 @@ describe("fetchSuggestions: render behavior", () => {
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
-      cachedSuggestions: new Cache<string, object>(50),
+      cachedSuggestions: new Cache(50),
       panelWrap: null,
       timers: createTimers(),
       selectedIdx: -1,
@@ -1147,7 +1175,7 @@ describe("fetchSuggestions: render behavior", () => {
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "abc" },
+      inp: inpWithValue("abc"),
     };
     fetchSuggestions(ctrl, "abc");
     await new Promise(r => setTimeout(r, 50));
@@ -1175,7 +1203,7 @@ describe("fetchSuggestions: render behavior", () => {
       ...ctx(),
       config: { ...ctx().config, locale_code: undefined },
       mode: "addr",
-      cachedSuggestions: new Cache<string, object>(50),
+      cachedSuggestions: new Cache(50),
       panelWrap: null,
       timers: createTimers(),
       selectedIdx: -1,
@@ -1185,7 +1213,7 @@ describe("fetchSuggestions: render behavior", () => {
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "abc" },
+      inp: inpWithValue("abc"),
     };
     fetchSuggestions(ctrl, "abc");
     await new Promise(r => setTimeout(r, 50));
@@ -1218,7 +1246,7 @@ describe("fetchSuggestions: render behavior", () => {
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
-      cachedSuggestions: new Cache<string, object>(50),
+      cachedSuggestions: new Cache(50),
       panelWrap: null,
       timers: createTimers(),
       selectedIdx: -1,
@@ -1228,7 +1256,7 @@ describe("fetchSuggestions: render behavior", () => {
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "abc" },
+      inp: inpWithValue("abc"),
       marker: null,
       searchHistory: [],
     };
@@ -1252,7 +1280,7 @@ describe("fetchSuggestions: render behavior", () => {
       Promise.reject(new TypeError("Network error")),
     ) as unknown as typeof fetch;
     const el = attachedPanel();
-    const ctrl = makeFixture({ panelWrap: el, inp: { value: "abc" } });
+    const ctrl = makeFixture({ panelWrap: el, inp: inpWithValue("abc") });
     fetchSuggestions(ctrl, "abc");
     // Wait for the promise chain (fetch → then → catch) to settle so the
     // removePanel call in the non-abort catch handler actually executes.
@@ -1265,7 +1293,7 @@ describe("fetchSuggestions: render behavior", () => {
     abortErr.name = "AbortError";
     globalThis.fetch = vi.fn(() => Promise.reject(abortErr)) as unknown as typeof fetch;
     const el = attachedPanel();
-    const ctrl = makeFixture({ panelWrap: el, inp: { value: "abc" } });
+    const ctrl = makeFixture({ panelWrap: el, inp: inpWithValue("abc") });
     fetchSuggestions(ctrl, "abc");
     await new Promise(r => setTimeout(r, 50));
     // AbortError is expected (user typed faster) — do not remove the panel.
@@ -1290,7 +1318,7 @@ describe("fetchSuggestions: render behavior", () => {
     const el = attachedPanel();
     const ctrl = makeFixture({
       panelWrap: el,
-      inp: { value: "abc" },
+      inp: inpWithValue("abc"),
       log: { ...ctx().log, warn: warnSpy },
     });
     fetchSuggestions(ctrl, "abc");
@@ -1317,7 +1345,7 @@ describe("fetchSuggestions: render behavior", () => {
     const el = attachedPanel();
     const ctrl = makeFixture({
       panelWrap: el,
-      inp: { value: "abc" },
+      inp: inpWithValue("abc"),
       log: { ...ctx().log, warn: warnSpy },
     });
     fetchSuggestions(ctrl, "abc");
@@ -1340,7 +1368,7 @@ describe("fetchSuggestions: render behavior", () => {
     const el = attachedPanel();
     const ctrl = makeFixture({
       panelWrap: el,
-      inp: { value: "abc" },
+      inp: inpWithValue("abc"),
       log: { ...ctx().log, warn: warnSpy },
     });
     fetchSuggestions(ctrl, "abc");
@@ -1361,7 +1389,7 @@ describe("fetchSuggestions: render behavior", () => {
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
-      cachedSuggestions: new Cache<string, object>(50),
+      cachedSuggestions: new Cache(50),
       panelWrap: el,
       timers: createTimers(),
       selectedIdx: -1,
@@ -1371,7 +1399,7 @@ describe("fetchSuggestions: render behavior", () => {
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "abc" },
+      inp: inpWithValue("abc"),
     };
     fetchSuggestions(ctrl, "abc");
     await flushMacrotask();
@@ -1394,7 +1422,7 @@ describe("fetchSuggestions: render behavior", () => {
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
-      cachedSuggestions: new Cache<string, object>(50),
+      cachedSuggestions: new Cache(50),
       panelWrap: null,
       timers: createTimers(),
       selectedIdx: -1,
@@ -1404,7 +1432,7 @@ describe("fetchSuggestions: render behavior", () => {
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "abc" },
+      inp: inpWithValue("abc"),
     };
     fetchSuggestions(ctrl, "abc");
     await flushMacrotask();
@@ -1433,7 +1461,7 @@ describe("mode-lock guard: suggestion click when a mode is held", () => {
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
-      cachedSuggestions: new Cache<string, object>(50),
+      cachedSuggestions: new Cache(50),
       panelWrap: null,
       timers: createTimers(),
       selectedIdx: -1,
@@ -1443,7 +1471,7 @@ describe("mode-lock guard: suggestion click when a mode is held", () => {
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "abc" },
+      inp: inpWithValue("abc"),
       marker: null,
       searchHistory: [],
     };
@@ -1484,7 +1512,7 @@ describe("fetchSuggestions — empty input renders history", () => {
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "" },
+      inp: inpWithValue(""),
       searchHistory: [
         {
           query: "Paris",
@@ -1528,7 +1556,7 @@ describe("fetchSuggestions — empty input renders history", () => {
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "" },
+      inp: inpWithValue(""),
       searchHistory: [
         {
           query: "A",
@@ -1552,7 +1580,7 @@ describe("fetchSuggestions — empty input renders history", () => {
 
 describe("fetchSuggestions — history does not interfere with suggestions", () => {
   it("shows suggestions instead of history when input has text", () => {
-    const cache = new Cache<string, object>(50);
+    const cache = new Cache(50);
     cache.set("abc", [{ display_name: "Result" }]);
     const ctrl: any = {
       ...ctx(),
@@ -1564,7 +1592,7 @@ describe("fetchSuggestions — history does not interfere with suggestions", () 
       ctrl: {
         getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
       },
-      inp: { value: "abc" },
+      inp: inpWithValue("abc"),
       searchHistory: [
         {
           query: "Old",
@@ -1594,21 +1622,23 @@ describe("fetchSuggestions — history does not interfere with suggestions", () 
 describe("searchAddress request lifecycle", () => {
   const deferredGeocode = () => {
     const pending: Array<(value: unknown) => void> = [];
-    (window.foliplus.geocode as any).mockImplementation(
-      () => new Promise<unknown>(resolve => pending.push(resolve)),
+    vi.mocked(window.foliplus.geocode).mockImplementation(
+      () => new Promise(resolve => pending.push(resolve)),
     );
     return pending;
   };
 
-  const addressCtrl = (extra: Record<string, unknown> = {}) =>
+  const addressCtrl = <E extends Partial<SearchControlCtx>>(
+    extra: E = {} as E,
+  ): SearchControlCtx & E =>
     ({
       ...ctx(),
-      inp: { value: "B" },
+      inp: inpWithValue("B"),
       marker: null,
       delIcon: null,
       searchHistory: [],
       ...extra,
-    }) as any;
+    }) as SearchControlCtx & E;
 
   it("ignores a late result for a superseded query", async () => {
     const pending = deferredGeocode();
@@ -1624,7 +1654,7 @@ describe("searchAddress request lifecycle", () => {
     expect(map.flyTo).toHaveBeenLastCalledWith([2, 2], expect.any(Number));
     const markerB = ctrl.marker;
     expect(markerB).not.toBeNull();
-    (map.flyTo as any).mockClear();
+    vi.mocked(map.flyTo).mockClear();
 
     // A arrives after its query was superseded — it must not fly back, replace
     // B's pin, or clear the loading hint for a search nobody is running.

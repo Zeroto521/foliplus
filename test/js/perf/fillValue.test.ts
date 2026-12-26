@@ -34,6 +34,7 @@
 //
 // Naming: the file stem names the module under test (fillValue),
 // consistent with the collision / render perf siblings.
+import { makeLayerUIMock } from "#test/fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ValueConfig } from "#core/layer/index.js";
 import { METHOD } from "#core/value/index.js";
@@ -97,14 +98,10 @@ const layer = {
  *  test sets are answered, so the mode under measurement is the one it names
  *  and nothing else leaks into the write. */
 let intents: Record<string, unknown> = {};
-const ui = {
+const ui = makeLayerUIMock({
   c: {
-    layerRegistry: new Map([["overlay1", { id: "overlay1", layer }] as any]),
+    layerRegistry: new Map([["overlay1", { id: "overlay1", layer }]]),
     findLayer: () => layer,
-    // The paint path resolves a stored value field against the layer's numeric
-    // fields (the shared display/paint rule), memoized in the label field
-    // cache. This fixture feeds the same one-entry answer so the benchmark
-    // still measures the apply walk, not a field scan.
     label: {
       collectFields: () => [{ name: "value", numeric: true }],
       invalidateResolvedField: () => {},
@@ -112,7 +109,7 @@ const ui = {
   },
   intentStore: { get: (_id: string, key: string) => intents[key] },
   label: { collectFields: () => [], invalidateResolvedField: () => {} },
-} as any;
+});
 
 /** Clear every leaf's spies between ticks so the call history cannot grow
  *  across the 6k x 60 sweep. */
@@ -136,7 +133,7 @@ const installChromaStub = (n: number): void => {
           ),
       }),
     }),
-  } as any;
+  };
 };
 
 afterEach(() => {

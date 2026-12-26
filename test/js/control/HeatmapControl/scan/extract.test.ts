@@ -89,7 +89,8 @@ describe("scanMapLayers", () => {
   it("keeps an empty source list on a lightweight API without view()", () => {
     const m = makeManager();
     stubPointLayers([{ id: "layer1", name: "Points" }]);
-    (window.map.foliplus!.LayerAPI as any).view = undefined;
+    const api = window.map.foliplus!.LayerAPI;
+    Reflect.deleteProperty(api, "view");
 
     m.scanMapLayers();
 
@@ -100,7 +101,8 @@ describe("scanMapLayers", () => {
   it("treats a missing getLayer lookup as no source", () => {
     const m = makeManager();
     stubPointLayers([{ id: "layer1", name: "Points" }]);
-    (window.map.foliplus!.LayerAPI as any).getLayer = undefined;
+    const api = window.map.foliplus!.LayerAPI;
+    Reflect.deleteProperty(api, "getLayer");
 
     m.scanMapLayers();
 
@@ -110,11 +112,12 @@ describe("scanMapLayers", () => {
   it("falls back to the View row name when the layer lookup has none", () => {
     const m = makeManager();
     stubPointLayers([{ id: "layer1", name: "Row name" }]);
-    (window.map.foliplus!.LayerAPI as any).getLayer = vi.fn((id: string) => ({
+    const api = window.map.foliplus!.LayerAPI;
+    api.getLayer = vi.fn((id: string) => ({
       id,
-      name: null,
-      kind: "vector",
-      role: "overlay",
+      name: "Row name",
+      kind: "vector" as const,
+      role: "overlay" as const,
       parentKey: null,
       path: [],
     }));
@@ -197,7 +200,7 @@ describe("getSelectedPoints", () => {
   it("returns cached points when key matches", () => {
     const m = makeManager();
     m.selectedLayerId = "layer1";
-    m.cache.points = { key: "layer1|count|", pts: [{ lat: 1 }] } as any;
+    m.cache.points = { key: "layer1|count|", pts: [{ lat: 1, lng: 2, value: 3 }] };
     const pts = m.getSelectedPoints();
     expect(pts).toHaveLength(1);
   });

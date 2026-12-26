@@ -11,9 +11,17 @@ import {
   searchAddress,
   searchCoord,
 } from "#control/SearchControl/logic/search.js";
+import type { SearchControlCtx } from "#control/SearchControl/logic/util.js";
 
 /** A control with the fields teardown and both request paths touch. */
-const makeControl = (extra: Record<string, unknown> = {}) => {
+const inpWithValue = (value: string): HTMLInputElement => {
+  const inp = document.createElement("input");
+  inp.value = value;
+  return inp;
+};
+const makeControl = <E extends Partial<SearchControlCtx>>(
+  extra: E = {} as E,
+): SearchControlCtx & E => {
   const modeBtn = document.createElement("button");
   const clearBtn = document.createElement("button");
   const marker = { kind: "marker" } as unknown as L.Marker;
@@ -22,7 +30,7 @@ const makeControl = (extra: Record<string, unknown> = {}) => {
   cache.set("abc", [{ display_name: "cached" }]);
   return {
     ...ctx(),
-    inp: { value: "B", focus: vi.fn() },
+    inp: inpWithValue("B"),
     mode: MODE.ADDR,
     modeBtn,
     clearBtn,
@@ -47,7 +55,7 @@ const makeControl = (extra: Record<string, unknown> = {}) => {
       getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
     },
     ...extra,
-  } as any;
+  } as SearchControlCtx & E;
 };
 
 beforeEach(() => {
@@ -63,7 +71,7 @@ describe("destroyControl — owned resources", () => {
   it("drops a pending suggestion retry instead of firing it after destroy", () => {
     vi.useFakeTimers();
     try {
-      const ctrl = makeControl({ inp: { value: "Beij", focus: vi.fn() } });
+      const ctrl = makeControl({ inp: inpWithValue("Beij") });
       // Inside the provider's throttle window: the retry is parked as a timer.
       markRequest(resolveProvider().id, Date.now());
       fetchSuggestions(ctrl, "Beij");
@@ -90,7 +98,7 @@ describe("destroyControl — owned resources", () => {
     expect(map.removeLayer).toHaveBeenCalledWith(delIcon);
     expect(ctrl.marker).toBeNull();
     expect(ctrl.delIcon).toBeNull();
-    expect(ctrl.ownedLayers.size).toBe(0);
+    expect(ctrl.ownedLayers!.size).toBe(0);
     // The request gates are retired: a late provider response can no longer
     // reach the map, the panel or the hint.
     expect(ctrl.disposed).toBe(true);
@@ -111,7 +119,10 @@ describe("destroyControl — owned resources", () => {
         release: () => {
           throw new Error("boom");
         },
-      },
+        repin: () => {},
+        destroy: () => {},
+        surface: document.createElement("div"),
+      } as SearchControlCtx["panelFloating"],
     });
     const { marker, delIcon } = ctrl;
 
@@ -133,14 +144,14 @@ describe("destroyControl — owned resources", () => {
 describe("destroyControl — late async results", () => {
   it("ignores an address result that arrives after destroy", async () => {
     const pending: Array<(value: unknown) => void> = [];
-    (window.foliplus.geocode as any).mockImplementation(
-      () => new Promise<unknown>(resolve => pending.push(resolve)),
+    vi.mocked(window.foliplus.geocode).mockImplementation(
+      () => new Promise(resolve => pending.push(resolve)),
     );
     const ctrl = makeControl();
     searchAddress(ctrl, "B");
     destroyControl(ctrl);
-    (window.map.foliplus.hint.clear as any).mockClear();
-    (map.flyTo as any).mockClear();
+    vi.mocked(window.map.foliplus.hint.clear).mockClear();
+    vi.mocked(map.flyTo).mockClear();
 
     pending[0]({ lat: 2, lng: 2, display_name: "B place" });
     await flushMacrotask();
@@ -166,7 +177,7 @@ describe("destroyControl — late async results", () => {
     ) as unknown as typeof fetch;
     // The query must miss the seeded cache, otherwise the cache-hit path
     // renders synchronously and no request is ever in flight.
-    const ctrl = makeControl({ inp: { value: "paris", focus: vi.fn() } });
+    const ctrl = makeControl({ inp: inpWithValue("paris") });
     fetchSuggestions(ctrl, "paris");
     destroyControl(ctrl);
 
@@ -182,10 +193,10 @@ describe("destroyControl — late async results", () => {
 
 describe("request gates — retired and superseded branches", () => {
   it("does not start an address search after destroy", () => {
-    const ctrl = makeControl({ inp: { value: "B", focus: vi.fn() } });
+    const ctrl = makeControl({ inp: inpWithValue("B") });
     destroyControl(ctrl);
-    (window.foliplus.geocode as any).mockClear();
-    (window.map.foliplus.hint.set as any).mockClear();
+    vi.mocked(window.foliplus.geocode).mockClear();
+    vi.mocked(window.map.foliplus.hint.set).mockClear();
 
     searchAddress(ctrl, "B");
 
@@ -217,7 +228,7 @@ describe("request gates — retired and superseded branches", () => {
 
   it("does not start a suggestion fetch after destroy", () => {
     globalThis.fetch = vi.fn() as unknown as typeof fetch;
-    const ctrl = makeControl({ inp: { value: "paris", focus: vi.fn() } });
+    const ctrl = makeControl({ inp: inpWithValue("paris") });
     destroyControl(ctrl);
 
     fetchSuggestions(ctrl, "paris");
@@ -249,17 +260,17 @@ describe("request gates — retired and superseded branches", () => {
       resolve: (value: unknown) => void;
       reject: (error: Error) => void;
     }> = [];
-    (window.foliplus.geocode as any).mockImplementation(
+    vi.mocked(window.foliplus.geocode).mockImplementation(
       () =>
         new Promise<unknown>((resolve, reject) => {
           pending.push({ resolve, reject });
         }),
     );
-    const ctrl = makeControl({ inp: { value: "B", focus: vi.fn() } });
+    const ctrl = makeControl({ inp: inpWithValue("B") });
     searchAddress(ctrl, "A");
     searchAddress(ctrl, "B");
-    (window.map.foliplus.hint.set as any).mockClear();
-    (window.map.foliplus.hint.clear as any).mockClear();
+    vi.mocked(window.map.foliplus.hint.set).mockClear();
+    vi.mocked(window.map.foliplus.hint.clear).mockClear();
 
     pending[0].reject(new Error("late failure"));
     await flushMacrotask();
@@ -279,7 +290,7 @@ describe("request gates — retired and superseded branches", () => {
     ) as unknown as typeof fetch;
     const warn = vi.fn();
     const ctrl = makeControl({
-      inp: { value: "paris", focus: vi.fn() },
+      inp: inpWithValue("paris"),
       log: { ...ctx().log, warn },
     });
     fetchSuggestions(ctrl, "paris");
@@ -295,10 +306,10 @@ describe("request gates — retired and superseded branches", () => {
 
   it("ignores a reverse geocode that lands after a newer coord search", async () => {
     const pending: Array<(value: string) => void> = [];
-    (window.foliplus.reverseGeocode as any).mockImplementation(
-      () => new Promise<string>(resolve => pending.push(resolve)),
+    vi.mocked(window.foliplus.reverseGeocode).mockImplementation(
+      () => new Promise(resolve => pending.push(resolve)),
     );
-    const ctrl = makeControl({ inp: { value: "", focus: vi.fn() } });
+    const ctrl = makeControl({ inp: inpWithValue("") });
     searchCoord(ctrl, "1,1");
     searchCoord(ctrl, "2,2");
 
