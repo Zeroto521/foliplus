@@ -180,7 +180,7 @@ describe("deleteFolder", () => {
       data: [],
     });
     const reindex = vi.fn();
-    (manager as any).ui = null;
+    manager.ui = null;
     const ok = manager.deleteFolder("overlay", "roads");
     expect(ok).toBe(true);
     expect(manager.folderView.order.overlay ?? []).not.toContain("roads");
@@ -251,7 +251,7 @@ describe("cleanEmptyFolders", () => {
       seedOrderTree: orderFromRoles({ overlay: ["empty1"] }),
       data: [],
     });
-    (manager as any).ui = null;
+    manager.ui = null;
     const count = manager.cleanEmptyFolders("overlay");
     expect(count).toBe(1);
   });
@@ -265,7 +265,7 @@ describe("cleanEmptyFolders", () => {
     manager.uiContainer = document.createElement("div");
     manager.ui = makeDerivedUI({
       intentStore: makeStore(),
-      colorSurface: {} as any,
+      colorSurface: {},
       currentColor: "#000000",
       dropPersistedLayerState: vi.fn(),
       saveState: vi.fn(),
@@ -274,7 +274,7 @@ describe("cleanEmptyFolders", () => {
       renamedNames: {},
       saveNamesState: vi.fn(),
       invalidateFields: vi.fn(),
-    }) as any;
+    });
     manager.filterCache.setFeatures("overlay1", {
       features: [],
       numericFields: ["mag", "depth"],
@@ -282,7 +282,7 @@ describe("cleanEmptyFolders", () => {
       enumFields: [],
       enumValues: {},
       total: 5,
-    } as any);
+    });
 
     const model = manager.genericFilterModel("overlay1");
     expect(model).not.toBeNull();
@@ -298,12 +298,12 @@ describe("cleanEmptyFolders", () => {
       field: "mag",
       op: "between",
       range: [2, 8],
-    } as any);
+    });
     expect(
-      (manager as any).getFilterValue("overlay1", FILTER_SOURCE.GENERIC),
+      manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC),
     ).toBeDefined();
     // Transition assertion: the shared store carries the same committed value.
-    expect((manager as any).getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual({
+    expect(manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual({
       kind: "atom",
       field: "mag",
       op: "between",
@@ -313,10 +313,10 @@ describe("cleanEmptyFolders", () => {
     manager.setLayerFilter("overlay1", undefined);
 
     expect(
-      (manager as any).getFilterValue("overlay1", FILTER_SOURCE.GENERIC),
+      manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC),
     ).toBeUndefined();
     expect(
-      (manager as any).getFilterValue("overlay1", FILTER_SOURCE.GENERIC),
+      manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC),
     ).toBeUndefined();
   });
 
@@ -329,7 +329,7 @@ describe("cleanEmptyFolders", () => {
     manager.uiContainer = document.createElement("div");
     manager.ui = makeDerivedUI({
       intentStore: makeStore(),
-      colorSurface: {} as any,
+      colorSurface: {},
       currentColor: "#000000",
       dropPersistedLayerState: vi.fn(),
       saveState: vi.fn(),
@@ -338,7 +338,7 @@ describe("cleanEmptyFolders", () => {
       renamedNames: {},
       saveNamesState: vi.fn(),
       invalidateFields: vi.fn(),
-    }) as any;
+    });
     manager.filterCache.setFeatures("overlay1", {
       features: [],
       numericFields: ["mag"],
@@ -346,14 +346,14 @@ describe("cleanEmptyFolders", () => {
       enumFields: [],
       enumValues: {},
       total: 5,
-    } as any);
+    });
 
     // The hidden-class carrier is the single place a committed filter touches
     // the DOM leaves. If setLayerFilter re-applied the class directly (bypassing
     // the store's host.apply), this spy would count a second call.
     // The host closure calls its internal applier, so the observable single
     // carrier is the hidden index's one class projection per committed write.
-    const applySpy = vi.spyOn((manager as any).hiddenIndex, "project");
+    const applySpy = vi.spyOn((manager as { hiddenIndex: { project(...a: unknown[]): unknown } }).hiddenIndex, "project");
     // A seeded/owned equal filter is a no-op in the store; clear it first so
     // the committed write under test actually changes the slot.
     manager.setLayerFilter("overlay1", undefined);
@@ -363,10 +363,10 @@ describe("cleanEmptyFolders", () => {
       field: "mag",
       op: "between",
       range: [2, 8],
-    } as any);
+    });
 
     expect(applySpy).toHaveBeenCalledTimes(1);
-    expect((manager as any).getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual({
+    expect(manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual({
       kind: "atom",
       field: "mag",
       op: "between",
@@ -419,7 +419,7 @@ describe("createFolder", () => {
   it("createFolder rejects a name over the cap and writes nothing", () => {
     const { manager } = initFixture({ data: [] });
     window.localStorage.removeItem(layerDocKeyOf(manager.map));
-    const warn = vi.spyOn((manager as any).log, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn((manager as { log: { warn(...a: unknown[]): void } }).log, "warn").mockImplementation(() => {});
 
     const ok = manager.createFolder("overlay", "f".repeat(FOLDER_NAME_MAX + 1));
 
@@ -757,7 +757,7 @@ describe("renameFolder", () => {
       data: [],
     });
     const before = manager.folderView.folders;
-    const warn = vi.spyOn((manager as any).log, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn((manager as { log: { warn(...a: unknown[]): void } }).log, "warn").mockImplementation(() => {});
 
     const ok = manager.renameFolder(
       "overlay",
