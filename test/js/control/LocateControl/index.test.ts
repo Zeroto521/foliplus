@@ -83,7 +83,7 @@ beforeAll(async () => {
   window.CONFIG = makeConfig("LocateControl");
   window.L.Control = ControlBase;
   mockMap = new MockMap();
-  window.map = mockMap as unknown as L.Map;
+  window.map = mockMap;
   mockMap.foliplus = {
     hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
   };
