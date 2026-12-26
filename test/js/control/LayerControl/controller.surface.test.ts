@@ -60,8 +60,8 @@ describe("LayerController", () => {
     });
     const layerA = { options: {} };
     const layerB = { options: {} };
-    (window as Record<string, unknown>)["fb_a"] = layerA;
-    (window as Record<string, unknown>)["fb_b"] = layerB;
+    window["fb_a"] = layerA;
+    window["fb_b"] = layerB;
     manager.registerLayer({ id: "fb_a", name: "A", layer: layerA });
     manager.registerLayer({ id: "fb_b", name: "B", layer: layerB });
 
@@ -79,8 +79,8 @@ describe("LayerController", () => {
     expect(map._panes[paneB]).toBeDefined();
     expect(manager.layerPanesOf(layerB)).toEqual([paneB]);
 
-    delete (window as Record<string, unknown>)["fb_a"];
-    delete (window as Record<string, unknown>)["fb_b"];
+    delete window["fb_a"];
+    delete window["fb_b"];
   });
 
   it("routes LabelManager's pane wiring through the surface", () => {

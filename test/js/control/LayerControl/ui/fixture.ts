@@ -12,6 +12,8 @@ import {
   rankStart,
 } from "#core/layer/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
+import type { HintAPI } from "#core/overlay/index.js";
+import type { LayerRole } from "#core/layer/index.js";
 import type { ComponentConfig, ConfigLayer } from "#foliplus/config-schema.js";
 import type { FrameScheduler } from "#platform/frameBatch.js";
 import { createLogger } from "#platform/log.js";
@@ -477,9 +479,19 @@ export interface UiTestMap extends L.Map {
   _layers: Record<string, unknown>;
   attributionControl: { _attributions: Record<string, unknown>; _update: unknown };
   getContainer: () => HTMLElement & { id: string };
+  hasLayer: (layer: unknown) => boolean;
+  addLayer: (layer: unknown) => unknown;
+  removeLayer: (layer: unknown) => unknown;
+  getPane: (name?: string) => HTMLElement | null;
+  createPane: (name?: string) => HTMLElement;
   /** Seeded with only `hint` at construction; ensureEvents mounts the rest
    *  (registerOwner/events) before any consumer reads them. */
-  foliplus: Partial<MapFoliplus> & { hint: CoreHintAPI };
+  foliplus: {
+    hint: HintAPI;
+    registerOwner?: MapFoliplus["registerOwner"];
+    events?: MapFoliplus["events"];
+    LayerAPI?: LayerAPI;
+  };
 }
 
 const initFixture = (

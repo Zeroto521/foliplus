@@ -4,6 +4,7 @@ import {
   teardownLayerControllerFixture,
 } from "./controller.fixture.js";
 import { makeDerivedUI } from "./ui/fixture.js";
+import { NO_OP_ENV } from "#control/LayerControl/env.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LayerController } from "#control/LayerControl/controller.js";
 
@@ -39,11 +40,11 @@ describe("LayerController repair effect", () => {
     const bump = vi.fn();
     manager.ui = makeDerivedUI({ bumpPanelVersion: bump });
     // A throwing logger reaches the repair's own catch: both branches execute.
-    (manager as { log: unknown }).log = {
-      warn: () => {
+    const warnSpy = vi
+      .spyOn(NO_OP_ENV.log, "warn")
+      .mockImplementation(() => {
         throw new Error("log boom");
-      },
-    };
+      });
     const rebuild = vi
       .spyOn(manager as { rebuildPublicView(): void }, "rebuildPublicView")
       .mockImplementation(() => {
@@ -59,6 +60,7 @@ describe("LayerController repair effect", () => {
       expect(bump).toHaveBeenCalled();
       expect(manager.orderView()).toBeDefined();
     } finally {
+      warnSpy.mockRestore();
       rebuild.mockRestore();
     }
   });

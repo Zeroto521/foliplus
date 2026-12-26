@@ -8,6 +8,7 @@ import {
 import {
   attachedPanel,
   initFixture,
+  TEST_ENV,
   makeDerivedUI,
   polygonLayer,
 } from "./ui/fixture.js";
@@ -66,7 +67,7 @@ describe("retireEntry finalization", () => {
         },
       ],
     });
-    const warn = vi.spyOn((manager as { log: { warn(...a: unknown[]): void } }).log, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(TEST_ENV.log, "warn").mockImplementation(() => {});
     manager.map.removeLayer.mockImplementation(() => {
       throw new Error("map boom");
     });
@@ -104,7 +105,7 @@ describe("retireEntry finalization", () => {
     });
     const entry = manager.layerRegistry.get("overlay1")!;
     ui.listPanel.dragEntry = entry;
-    const warn = vi.spyOn((manager as { log: { warn(...a: unknown[]): void } }).log, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(TEST_ENV.log, "warn").mockImplementation(() => {});
     // The drag cancel resolves rows through the committed frame, so inject
     // the throw there: a DOM querySelectorAll is no longer part of this step.
     const frame = ui.listPanel.rowFrame!;
@@ -147,7 +148,7 @@ describe("destroy finalization", () => {
     const { manager, map } = initFixture({
       data: [{ id: "overlay1", name: "Polygons", role: "overlay" }],
     });
-    const warn = vi.spyOn((manager as { log: { warn(...a: unknown[]): void } }).log, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(TEST_ENV.log, "warn").mockImplementation(() => {});
     const unbind = vi.spyOn(manager.ui!, "unbindEvents");
     vi.spyOn(manager.label, "destroy").mockImplementation(() => {
       throw new Error("labels stuck");

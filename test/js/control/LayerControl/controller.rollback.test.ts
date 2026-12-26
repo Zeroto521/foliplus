@@ -4,7 +4,8 @@ import {
   createLayerControllerFixture,
   teardownLayerControllerFixture,
 } from "./controller.fixture.js";
-import { attachedPanel, initFixture } from "./ui/fixture.js";
+import { TEST_ENV, attachedPanel, initFixture } from "./ui/fixture.js";
+import { NO_OP_ENV } from "#control/LayerControl/env.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { layerDocKeyOf } from "#core/layer/index.js";
@@ -28,7 +29,7 @@ describe("LayerController", () => {
     // stale z in the capture is invisible in the image, so it must be logged.
     // `env.log` defaults to one shared logger for every controller built with
     // the no-op env, so the spy is restored rather than left in place.
-    const log = (manager as { log: { warn: (...args: unknown[]) => void } }).log;
+    const log = NO_OP_ENV.log;
     const warn = vi.spyOn(log, "warn").mockImplementation(() => {});
     const order = vi
       .spyOn(manager, "enforceOrder")
@@ -310,17 +311,12 @@ describe("LayerController", () => {
     // though the pricing pass threw.
     expect(save).toHaveBeenCalledTimes(1);
     expect(manager.layers[0].id).toBe("B");
+    type OrderNodeLike = { parent: string | null; kind: string; rank: string };
     const docRoots = Object.entries(
-      (manager.orderDoc?.nodes ?? {}) as Record<string, unknown>,
+      (manager.orderDoc?.nodes ?? {}) as Record<string, OrderNodeLike>,
     )
       .filter(([, n]) => n.parent === null && n.kind === "layer")
-      .sort((a, b) =>
-        (a[1].rank as string) < (b[1].rank as string)
-          ? -1
-          : (a[1].rank as string) > (b[1].rank as string)
-            ? 1
-            : 0,
-      )
+      .sort((a, b) => (a[1].rank < b[1].rank ? -1 : a[1].rank > b[1].rank ? 1 : 0))
       .map(([k]) => k.replace(/^layer:/, ""));
     expect(docRoots[0]).toBe("B");
     // The rows follow the committed arrangement too: a stale panel was the
@@ -369,7 +365,7 @@ describe("LayerController", () => {
         { id: "B", name: "B", role: "overlay" },
       ],
     });
-    const warn = vi.spyOn((manager as { log: { warn(...a: unknown[]): void } }).log, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(TEST_ENV.log, "warn").mockImplementation(() => {});
     vi.spyOn(manager, "enforceOrder").mockImplementation(() => {
       throw new Error("order boom");
     });
@@ -415,7 +411,7 @@ describe("LayerController", () => {
         { id: "B", name: "B", role: "overlay" },
       ],
     });
-    const warn = vi.spyOn((manager as { log: { warn(...a: unknown[]): void } }).log, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(TEST_ENV.log, "warn").mockImplementation(() => {});
     vi.spyOn(manager, "enforceOrder").mockImplementation(() => {
       throw new Error("order boom");
     });

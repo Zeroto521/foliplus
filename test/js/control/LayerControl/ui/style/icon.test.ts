@@ -50,13 +50,13 @@ window.L.divIcon = vi.fn((options: unknown) => new TestDivIcon(options as never)
 // "none" and glyphAvailable probes every glyph unavailable. Stub it to a
 // glyph codepoint by default so the render/reset tests exercise the paint
 // path; a dedicated test flips the flag to model an unavailable name.
-(window as Record<string, unknown>).__glyphProbePainted = true;
+window.__glyphProbePainted = true;
 beforeEach(() => {
   vi.spyOn(window, "getComputedStyle").mockImplementation(
     (el: Element, pseudo?: string | null) =>
       ({
         content:
-          (window as Record<string, unknown>).__glyphProbePainted && pseudo === "::before"
+          window.__glyphProbePainted && pseudo === "::before"
             ? '"\\f00a"'
             : "none",
       }) as CSSStyleDeclaration,
@@ -64,7 +64,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  (window as Record<string, unknown>).__glyphProbePainted = true;
+  window.__glyphProbePainted = true;
 });
 
 // A leaf that carries BOTH a fill (setStyle) and an icon (setIcon) — the
@@ -202,7 +202,7 @@ describe("ICON_DIMENSION.row", () => {
     // FA6 stylesheet, so the trigger must show the explicit unavailable state
     // (dashed-outline circle preview + the original name + a hint title), not
     // a silent "Original" label or a blank tofu.
-    (window as Record<string, unknown>).__glyphProbePainted = false;
+    window.__glyphProbePainted = false;
     const { manager: m8, ui: u8 } = initFixture({
       data: [{ id: "mix3", name: "MIX3", role: "overlay", layer: group }, BASE_LAYER],
     });
@@ -344,7 +344,7 @@ describe("ICON_DIMENSION.row", () => {
     author.options = { ...author.options, icon: "map-marker" };
     const marker = makeMarker({ type: "school" }, author);
     // FA4 name, syntactically valid, not painted by FA6 -> unavailable state.
-    (window as Record<string, unknown>).__glyphProbePainted = false;
+    window.__glyphProbePainted = false;
     const { manager: m6, ui: u6 } = fixtureWithMarkers([marker]);
     window.localStorage.removeItem(CONST.STORAGE.KEY);
     const row = ICON_DIMENSION.row!(u6, "overlay1")!;
@@ -980,7 +980,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
     writeIntentKeys(ui, "overlay1", [
       [DIM.ICON, { kind: "glyph", value: "map-marker" }],
     ]);
-    (window as Record<string, unknown>).__glyphProbePainted = false;
+    window.__glyphProbePainted = false;
     const row = ICON_DIMENSION.row!(ui, "overlay1")!;
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
@@ -1356,7 +1356,7 @@ describe("icon rehydrate drift guard", () => {
   });
   it("shows the unavailable state for a name the author's prefix cannot paint", () => {
     const probed: string[] = [];
-    (window as Record<string, unknown>).__glyphProbePainted = false;
+    window.__glyphProbePainted = false;
     vi.spyOn(window, "getComputedStyle").mockImplementation(
       (el: Element, pseudo?: string | null) => {
         if (pseudo === "::before") probed.push(el.className);

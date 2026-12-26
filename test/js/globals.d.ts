@@ -111,4 +111,8 @@ interface Window {
   CONFIG: any;
   CONFIG?: any;
   map: any;
+  /** Icon-suite glyph-probe flag (LayerControl icon tests). */
+  __glyphProbePainted?: boolean;
+  /** Test scratch fields written onto window by controller suites. */
+  [key: string]: unknown;
 }

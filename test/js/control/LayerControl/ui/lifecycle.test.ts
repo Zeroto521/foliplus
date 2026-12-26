@@ -81,7 +81,9 @@ describe("LayerUI lifecycle — defensive rails", () => {
       // the container delegation (the container listener would only see it if
       // the checkbox were inside uiContainer, which is the case we already
       // cover elsewhere).
-      ui.onChange?.({ target: orphan, preventDefault: () => {} });
+      const evt = new Event("change");
+      Object.defineProperty(evt, "target", { value: orphan });
+      ui.onChange?.(evt);
       expect(orphan.checked).toBe(false);
     });
 

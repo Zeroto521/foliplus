@@ -25,12 +25,12 @@ beforeEach(() => {
   window.L.Icon = { Default: class {} };
   window.L.DivIcon = TestDivIcon;
   window.L.divIcon = vi.fn((options: unknown) => new TestDivIcon(options as never));
-  (window as Record<string, unknown>).__glyphProbePainted = true;
+  window.__glyphProbePainted = true;
   vi.spyOn(window, "getComputedStyle").mockImplementation(
     (el: Element, pseudo?: string | null) =>
       ({
         content:
-          (window as Record<string, unknown>).__glyphProbePainted && pseudo === "::before"
+          window.__glyphProbePainted && pseudo === "::before"
             ? '"\\f00a"'
             : "none",
       }) as CSSStyleDeclaration,
@@ -39,7 +39,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   document.body.innerHTML = "";
-  (window as Record<string, unknown>).__glyphProbePainted = true;
+  window.__glyphProbePainted = true;
 });
 
 const fixtureWithDeclared = (markers: any[], foliplus: Record<string, unknown>) => {

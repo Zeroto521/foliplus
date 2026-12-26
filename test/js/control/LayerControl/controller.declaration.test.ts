@@ -267,6 +267,7 @@ describe("genericFilterModel — enum dimensions", () => {
     expect(model).not.toBeNull();
     const dim = model!.dimensions[0];
     expect(dim.kind).toBe("enum");
+    if (dim.kind !== "enum") throw new Error("expected enum dimension");
     expect(dim.truncated).toBe(true);
     expect(dim.options).toHaveLength(50);
     expect(dim.options[0]).toEqual({ value: "v0", label: "v0" });
@@ -297,6 +298,7 @@ describe("genericFilterModel — enum dimensions", () => {
     expect(model).not.toBeNull();
     const dim = model!.dimensions[0];
     expect(dim.kind).toBe("enum");
+    if (dim.kind !== "enum") throw new Error("expected enum dimension");
     expect(dim.options).toEqual([]);
     expect(dim.truncated).toBe(false);
   });

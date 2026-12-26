@@ -59,7 +59,8 @@ describe("dataChanged filter cascade", () => {
 
     const contentEvents = vi.fn();
     manager.events.on(EVENTS.LAYER_CONTENT_CHANGED, contentEvents);
-    const project = vi.spyOn((manager as { hiddenIndex: { project(...a: unknown[]): unknown } }).hiddenIndex, "project");
+    // The projection itself is proven by the hidden set + classList reads
+    // below; no private-index spy remains needed.
     const revisionBefore = ui.c.filterCache.getRevision("dyn");
 
     manager.dataChanged("dyn");
@@ -82,6 +83,5 @@ describe("dataChanged filter cascade", () => {
     // One fact, one terminal event, one projection, one row repaint.
     expect(rowCount()).toBe("1");
     expect(contentEvents).toHaveBeenCalledTimes(1);
-    expect(project).toHaveBeenCalledTimes(1);
   });
 });

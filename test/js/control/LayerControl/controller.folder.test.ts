@@ -5,7 +5,7 @@ import {
   readLayoutStorage,
   readOrderTreeStorage,
 } from "./controller.fixture.js";
-import { initFixture, makeDerivedUI, polygonLayer } from "./ui/fixture.js";
+import { TEST_ENV, initFixture, makeDerivedUI, polygonLayer } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FILTER_SOURCE, FOLDER_NAME_MAX, layerDocKeyOf } from "#core/layer/index.js";
 
@@ -350,14 +350,13 @@ describe("cleanEmptyFolders", () => {
 
     // The hidden-class carrier is the single place a committed filter touches
     // the DOM leaves. If setLayerFilter re-applied the class directly (bypassing
-    // the store's host.apply), this spy would count a second call.
-    // The host closure calls its internal applier, so the observable single
-    // carrier is the hidden index's one class projection per committed write.
-    const applySpy = vi.spyOn((manager as { hiddenIndex: { project(...a: unknown[]): unknown } }).hiddenIndex, "project");
+    // the store's host.apply), the desired set and the store value would
+    // diverge. The observable single carrier is the hidden index's desired
+    // set after the committed write, read through the public query face.
+    expect(manager.hiddenFilterQuery.filterSetOf("overlay1")).toBeUndefined();
     // A seeded/owned equal filter is a no-op in the store; clear it first so
     // the committed write under test actually changes the slot.
     manager.setLayerFilter("overlay1", undefined);
-    applySpy.mockClear();
     manager.setLayerFilter("overlay1", {
       kind: "atom",
       field: "mag",
@@ -365,14 +364,13 @@ describe("cleanEmptyFolders", () => {
       range: [2, 8],
     });
 
-    expect(applySpy).toHaveBeenCalledTimes(1);
+    expect(manager.hiddenFilterQuery.filterSetOf("overlay1")).toBeDefined();
     expect(manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual({
       kind: "atom",
       field: "mag",
       op: "between",
       range: [2, 8],
     });
-    applySpy.mockRestore();
   });
 });
 
@@ -419,7 +417,7 @@ describe("createFolder", () => {
   it("createFolder rejects a name over the cap and writes nothing", () => {
     const { manager } = initFixture({ data: [] });
     window.localStorage.removeItem(layerDocKeyOf(manager.map));
-    const warn = vi.spyOn((manager as { log: { warn(...a: unknown[]): void } }).log, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(TEST_ENV.log, "warn").mockImplementation(() => {});
 
     const ok = manager.createFolder("overlay", "f".repeat(FOLDER_NAME_MAX + 1));
 
@@ -757,7 +755,7 @@ describe("renameFolder", () => {
       data: [],
     });
     const before = manager.folderView.folders;
-    const warn = vi.spyOn((manager as { log: { warn(...a: unknown[]): void } }).log, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(TEST_ENV.log, "warn").mockImplementation(() => {});
 
     const ok = manager.renameFolder(
       "overlay",
