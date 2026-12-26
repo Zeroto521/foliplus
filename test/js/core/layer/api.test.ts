@@ -1,7 +1,7 @@
-import type * as L from "leaflet";
+import * as RealLeaflet from "leaflet";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureEvents } from "#core/event/index.js";
 import apiSource from "#core/layer/api?raw";
 import {
@@ -23,6 +23,41 @@ import typeSource from "#core/layer/query/type?raw";
 // as the controller, so the no-op expectations below are the v6 slots.
 
 const mockShowHint = vi.fn();
+
+/** Genuine Leaflet maps for the owner-table cases: registerLayerControl and
+ *  friends take a full L.Map, so the cases run on a real instance (whose
+ *  container id scopes the filter binding) instead of a cast stand-in. */
+const apiContainers: HTMLElement[] = [];
+const makeGenuineMap = (id = "api-probe"): RealLeaflet.Map => {
+  const el = document.createElement("div");
+  el.id = id;
+  Object.defineProperties(el, {
+    clientWidth: { value: 800, configurable: true },
+    clientHeight: { value: 600, configurable: true },
+  });
+  el.getBoundingClientRect = () =>
+    ({
+      width: 800,
+      height: 600,
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 800,
+      bottom: 600,
+      toJSON: () => ({}),
+    }) as DOMRect;
+  document.body.appendChild(el);
+  apiContainers.push(el);
+  return RealLeaflet.map(el, {
+    zoomAnimation: false,
+    fadeAnimation: false,
+    markerZoomAnimation: false,
+  }).setView([0, 0], 2);
+};
+afterEach(() => {
+  for (const el of apiContainers.splice(0)) el.remove();
+});
 
 describe("source pins", () => {
   it("layer/api.ts: no double assertions left", () => {
@@ -63,10 +98,13 @@ describe("ensureLayerAPI", () => {
       Path: class {},
       Marker: class {},
     });
-    HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
-      setTransform: vi.fn(),
-      clearRect: vi.fn(),
-    })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
+      () =>
+        ({
+          setTransform: vi.fn(),
+          clearRect: vi.fn(),
+        }) as unknown as CanvasRenderingContext2D,
+    );
     map = {
       foliplus: null,
       getContainer: vi.fn(() => ({ clientWidth: 800, clientHeight: 600 })),
@@ -81,7 +119,7 @@ describe("ensureLayerAPI", () => {
       addLayer: vi.fn(),
       on: vi.fn(),
       off: vi.fn(),
-    } as unknown as typeof map;
+    };
   });
 
   it("creates lightweight LayerAPI when missing", () => {
@@ -103,13 +141,14 @@ describe("ensureLayerAPI", () => {
     expect(hasLayerControl(map)).toBe(false);
   });
   it("returns existing LayerAPI when already present", () => {
-    const existing = { layers: [{ id: "a" }] } as unknown as LayerAPI;
+    const existing = ensureLayerAPI(makeGenuineMap());
     map.foliplus = { LayerAPI: existing };
     const api = ensureLayerAPI(map);
     expect(api).toBe(existing);
   });
 
   it("force=true replaces an existing LayerAPI with a fresh lightweight stub", () => {
+    // negative: non-public foreign LayerAPI attachment exercises force-replace defensive branch unreachable from public API
     const existing = { layers: [{ id: "a" }] } as unknown as LayerAPI;
     map.foliplus = { LayerAPI: existing };
     const api = ensureLayerAPI(map, true);
@@ -120,7 +159,7 @@ describe("ensureLayerAPI", () => {
   });
 
   it("force=true repeated calls stay idempotent after the first replacement", () => {
-    const existing = { layers: [{ id: "a" }] } as unknown as LayerAPI;
+    const existing = ensureLayerAPI(makeGenuineMap());
     map.foliplus = { LayerAPI: existing };
     const first = ensureLayerAPI(map, true);
     const second = ensureLayerAPI(map, true);
@@ -181,7 +220,7 @@ describe("ensureLayerAPI", () => {
     };
     const api = ensureLayerAPI(fresh);
     const layers = api.createLayers({ id: "g", name: "Group", panes: [{ name: "g" }] });
-    const layer = { options: {} } as unknown as L.Layer;
+    const layer = new RealLeaflet.LayerGroup();
     layers.addLayer(layer);
     // factory's registerLayer adds the mainLayer to the map
     expect(addLayer).toHaveBeenCalled();
@@ -211,7 +250,7 @@ describe("ensureLayerAPI", () => {
       name: "Group2",
       panes: [{ name: "g2" }],
     });
-    const layer = { options: { pane: "g2" } } as unknown as L.Layer;
+    const layer = new RealLeaflet.LayerGroup([], { pane: "g2" });
     layers.addLayer(layer);
     expect(addLayer).not.toHaveBeenCalled();
   });
@@ -236,7 +275,7 @@ describe("ensureLayerAPI", () => {
       name: "Group",
       panes: [{ name: "g" }],
     });
-    const layer = { options: { pane: "g" } } as unknown as L.Layer;
+    const layer = new RealLeaflet.LayerGroup([], { pane: "g" });
     layers.addLayer(layer);
     expect(layers.registered()).toBe(true);
     layers.unregister();
@@ -377,30 +416,23 @@ describe("requireLayerAPI", () => {
   const T = (s: string) => s;
 
   it("throws when LayerAPI is missing", () => {
-    const map = {
-      foliplus: {
-        hint: { set: mockShowHint, clear: vi.fn(), registerIcon: vi.fn() },
-      },
-    } as unknown as LayerAPI;
+    const map = makeGenuineMap();
+    ensureEvents(map);
+    map.foliplus!.hint = { set: mockShowHint, clear: vi.fn(), registerIcon: vi.fn() };
     expect(() => requireLayerAPI("Test", T, map)).toThrow("no_layercontrol");
     expect(mockShowHint).toHaveBeenCalled();
   });
 
   it("throws when LayerAPI is missing even without the hint API", () => {
-    const map = { foliplus: {} } as unknown as LayerAPI;
+    const map = makeGenuineMap();
     expect(() => requireLayerAPI("Test", T, map)).toThrow("no_layercontrol");
   });
 
   it("accepts the registered LayerControl", () => {
-    const api = {
-      get layerIds() {
-        return [];
-      },
-    } as unknown as LayerAPI;
-    const map = {
-      foliplus: { LayerAPI: api },
-      getContainer: () => ({ id: "api-probe" }),
-    };
+    const map = makeGenuineMap();
+    const api = ensureLayerAPI(map);
+    ensureEvents(map);
+    map.foliplus!.LayerAPI = api;
     registerLayerControl(map, api);
     expect(requireLayerAPI("Test", T, map)).toBe(api);
   });
@@ -409,51 +441,41 @@ describe("requireLayerAPI", () => {
     // Without the owner table, a lightweight stub installed by another
     // foliplus subsystem (hint/mode/interaction) would silently pass
     // requireLayerAPI, letting Export run without a real LayerControl.
-    const api = { layers: [] } as unknown as LayerAPI;
-    const map = {
-      foliplus: {
-        hint: { set: mockShowHint, clear: vi.fn(), registerIcon: vi.fn() },
-        LayerAPI: api,
-      },
-    } as unknown as LayerAPI;
+    const map = makeGenuineMap();
+    ensureLayerAPI(map);
+    map.foliplus!.hint = { set: mockShowHint, clear: vi.fn(), registerIcon: vi.fn() };
     expect(() => requireLayerAPI("Test", T, map)).toThrow("no_layercontrol");
     expect(mockShowHint).toHaveBeenCalled();
   });
 
   it("ignores a tampered layers read: the owner table is the verdict", () => {
     // A layers getter on the mounted object cannot fake an owner...
-    const sniffed = {
-      get layers() {
-        return [];
-      },
-    } as unknown as LayerAPI;
-    const map = {
-      foliplus: {
-        hint: { set: mockShowHint, clear: vi.fn(), registerIcon: vi.fn() },
-        LayerAPI: sniffed,
-      },
-      // Registering also binds the filter persistence, keyed by container id.
-      getContainer: () => ({ id: "api-probe" }),
-    } as unknown as LayerAPI;
+    const map = makeGenuineMap();
+    const sniffed = ensureLayerAPI(map);
+    Object.defineProperty(sniffed, "layers", {
+      get: () => [],
+      configurable: true,
+    });
+    map.foliplus!.hint = { set: mockShowHint, clear: vi.fn(), registerIcon: vi.fn() };
+    map.foliplus!.LayerAPI = sniffed;
     expect(() => requireLayerAPI("Test", T, map)).toThrow("no_layercontrol");
     // ...and a plain data property cannot hide a registered one.
-    const owner = { layers: [] } as unknown as LayerAPI;
+    const owner = ensureLayerAPI(map);
     registerLayerControl(map, owner);
     expect(requireLayerAPI("Test", T, map)).toBe(owner);
   });
 });
 
 describe("LayerControl owner table", () => {
-  const owner = (): { layers: never[] } => ({ layers: [] });
+  const owner = (): LayerAPI => ensureLayerAPI(makeGenuineMap());
   /** Registering an owner also binds the filter persistence, whose key is
    *  scoped by the map container id. */
-  const fakeMap = (): L.Map =>
-    ({ getContainer: () => ({ id: "api-probe" }) }) as unknown as L.Map;
+  const fakeMap = (): RealLeaflet.Map => makeGenuineMap();
 
   it("registers one owner and answers it back", () => {
     const map = fakeMap();
     expect(hasLayerControl(map)).toBe(false);
-    expect(registerLayerControl(map, owner() as unknown as LayerAPI)).toBe(true);
+    expect(registerLayerControl(map, owner())).toBe(true);
     expect(hasLayerControl(map)).toBe(true);
     expect(layerControlOf(map)).toBeDefined();
   });
@@ -461,26 +483,26 @@ describe("LayerControl owner table", () => {
   it("keeps the first owner when a second control registers", () => {
     const map = fakeMap();
     const first = owner();
-    expect(registerLayerControl(map, first as unknown as LayerAPI)).toBe(true);
-    expect(registerLayerControl(map, owner() as unknown as LayerAPI)).toBe(false);
+    expect(registerLayerControl(map, first)).toBe(true);
+    expect(registerLayerControl(map, owner())).toBe(false);
     expect(layerControlOf(map)).toBe(first);
   });
 
   it("re-registering the same owner is a no-op success", () => {
     const map = fakeMap();
     const first = owner();
-    registerLayerControl(map, first as unknown as LayerAPI);
-    expect(registerLayerControl(map, first as unknown as LayerAPI)).toBe(true);
+    registerLayerControl(map, first);
+    expect(registerLayerControl(map, first)).toBe(true);
     expect(layerControlOf(map)).toBe(first);
   });
 
   it("unregisters only its own owner", () => {
     const map = fakeMap();
     const first = owner();
-    registerLayerControl(map, first as unknown as LayerAPI);
-    unregisterLayerControl(map, owner() as unknown as LayerAPI);
+    registerLayerControl(map, first);
+    unregisterLayerControl(map, owner());
     expect(layerControlOf(map)).toBe(first);
-    unregisterLayerControl(map, first as unknown as LayerAPI);
+    unregisterLayerControl(map, first);
     expect(hasLayerControl(map)).toBe(false);
   });
 
@@ -488,9 +510,9 @@ describe("LayerControl owner table", () => {
     const map = fakeMap();
     const first = owner();
     const next = owner();
-    registerLayerControl(map, first as unknown as LayerAPI);
-    unregisterLayerControl(map, first as unknown as LayerAPI);
-    expect(registerLayerControl(map, next as unknown as LayerAPI)).toBe(true);
+    registerLayerControl(map, first);
+    unregisterLayerControl(map, first);
+    expect(registerLayerControl(map, next)).toBe(true);
     expect(layerControlOf(map)).toBe(next);
   });
 });
@@ -501,10 +523,8 @@ describe("filter persistence binding", () => {
 
   it("binds the LayerDoc adapter on register and releases it on unregister", () => {
     window.localStorage.clear();
-    const map = {
-      getContainer: () => ({ id: "filter-bind-probe" }),
-    } as unknown as L.Map;
-    const owner = { layers: [] } as unknown as LayerAPI;
+    const map = makeGenuineMap("filter-bind-probe");
+    const owner = ensureLayerAPI(map);
     const face = layerFilterFaceOf(map);
     face.setDeclaration("L1", "p", ATOM);
     const write = (value: Atom) =>
@@ -524,10 +544,8 @@ describe("filter persistence binding", () => {
   });
 
   it("unregisters a control that never bound a filter adapter", () => {
-    const map = {
-      getContainer: () => ({ id: "no-filter-adapter" }),
-    } as unknown as L.Map;
-    const owner = { layers: [] } as unknown as LayerAPI;
+    const map = makeGenuineMap("no-filter-adapter");
+    const owner = ensureLayerAPI(map);
     registerLayerControl(map, owner);
     expect(hasLayerControl(map)).toBe(true);
 
