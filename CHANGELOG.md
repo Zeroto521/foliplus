@@ -200,6 +200,7 @@
 - `ExportControl`: the export preview's object URL is released when a newer export replaces the preview, when the preview is clicked or times out, and when the control is destroyed, so consecutive exports and teardown no longer leak the preview image and its blob ([#2586](https://github.com/Zeroto521/foliplus/pull/2586))
 - `ExportControl`: an SVG export keeps an unfilled shape unfilled — a `fill: none` (or `stroke: none`) paint from a stylesheet class is now inlined instead of skipped, so stroked outlines in the exported image no longer come out as solid black fills ([#2587](https://github.com/Zeroto521/foliplus/pull/2587))
 - `ExportControl`: an SVG marked `data-foliplus-export="exclude"` — on the `<svg>` itself, a wrapper ancestor, or the pane — is no longer exported, matching the canvas/marker passes; marked descendants inside an exported SVG are still pruned and unmarked content is unchanged ([#2589](https://github.com/Zeroto521/foliplus/pull/2589))
+- `ExportControl`: an export (including its pixel-limit early exit) or a crop-box edit now hands the map's interaction handlers back exactly as found — each of dragging, scroll-wheel zoom, double-click zoom, box zoom, keyboard and touch zoom is locked from its recorded pre-export state and restored per handler instead of blindly re-enabled, and the crop keyboard sync restores the pre-crop keyboard state, so a handler the user had disabled before exporting or cropping stays disabled afterwards ([#2591](https://github.com/Zeroto521/foliplus/pull/2591))
 
 ## [v0.4.1] (2026-10-18)
 

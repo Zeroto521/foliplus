@@ -155,26 +155,61 @@ const onMapChange = (m: ExportHost, skipHint?: boolean) => {
 
 /** Disable map interactions while an export is in progress to prevent
  *  pan/zoom from shifting layer positions mid-render (which caused
- *  offset or clipped exports). */
+ *  offset or clipped exports).
+ *
+ *  The six handlers are shared Leaflet state, not this control's own: a
+ *  user (or another control) may have disabled some of them before the
+ *  export starts. Lock therefore records each handler's current
+ *  `enabled()` state (first lock only — a repeat lock must not overwrite
+ *  the record with the already-locked state) and unlock restores that
+ *  exact per-handler state, clearing the record so a repeat unlock is a
+ *  no-op. Missing handlers are tolerated. */
+const LOCKED_HANDLER_NAMES = [
+  "dragging",
+  "scrollWheelZoom",
+  "doubleClickZoom",
+  "boxZoom",
+  "keyboard",
+  "touchZoom",
+] as const;
+type LockedHandlerName = (typeof LOCKED_HANDLER_NAMES)[number];
+/** Recorded pre-lock `enabled()` state per handler, keyed by host so no
+ *  field has to be added to the manager/host surface. Absent = not locked. */
+const lockRecords = new WeakMap<object, Partial<Record<LockedHandlerName, boolean>>>();
+
 const lockMap = (m: ExportHost) => {
   if (!m.map) return;
-  m.map.dragging.disable();
-  m.map.scrollWheelZoom.disable();
-  m.map.doubleClickZoom.disable();
-  m.map.boxZoom.disable();
-  m.map.keyboard.disable();
-  m.map.touchZoom.disable();
+  if (!lockRecords.has(m)) {
+    const record: Partial<Record<LockedHandlerName, boolean>> = {};
+    for (const name of LOCKED_HANDLER_NAMES) {
+      const handler = m.map[name];
+      if (!handler) continue;
+      record[name] = typeof handler.enabled === "function" ? handler.enabled() : true;
+    }
+    lockRecords.set(m, record);
+  }
+  for (const name of LOCKED_HANDLER_NAMES) {
+    m.map[name]?.disable();
+  }
 };
 
-/** Restore map interactions after export. */
+/** Restore map interactions after export, per handler, to the state
+ *  recorded by lockMap. Unlock without a preceding lock (or a repeat
+ *  unlock) changes nothing. */
 const unlockMap = (m: ExportHost) => {
   if (!m.map) return;
-  m.map.dragging.enable();
-  m.map.scrollWheelZoom.enable();
-  m.map.doubleClickZoom.enable();
-  m.map.boxZoom.enable();
-  m.map.keyboard.enable();
-  m.map.touchZoom.enable();
+  const record = lockRecords.get(m);
+  if (!record) return;
+  lockRecords.delete(m);
+  for (const name of LOCKED_HANDLER_NAMES) {
+    if (!Object.hasOwn(record, name)) continue;
+    const handler = m.map[name];
+    if (!handler) continue;
+    if (record[name]) handler.enable();
+    else if (typeof handler.enabled === "function" && handler.enabled()) {
+      handler.disable();
+    }
+  }
 };
 
 /** Function table bound to one host by composition.ts. */
