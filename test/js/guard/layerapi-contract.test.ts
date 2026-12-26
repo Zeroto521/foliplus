@@ -473,6 +473,10 @@ describe("LayerAPI capability contract", () => {
       .flatMap(family => Object.values(family))
       .sort();
     expect(documentedReasons).toEqual(reasonValues);
+    // The dead ancestor code was removed from the published vocabulary with
+    // its factor; it must not resurface on either face.
+    expect(reasonValues).not.toContain("visibility.ancestor");
+    expect(documentedReasons).not.toContain("visibility.ancestor");
     expect(read(SURFACE)).not.toContain("LAYER_REASON");
     expect(
       advertisedButUnimplemented(LAYER_API_CAPABILITIES.register, IMPLEMENTED),

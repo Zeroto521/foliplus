@@ -81,7 +81,7 @@ carry their family prefix. Branch on the value, never on a message.
 | Family             | Codes                                                                                                                                  |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `commandRejection` | `commandRejection.unknownType`, `commandRejection.invalidDoc`, `commandRejection.invalidPersist`, `commandRejection.reentrant`         |
-| `visibility`       | `visibility.declared`, `visibility.container`, `visibility.zoom`, `visibility.opacity`, `visibility.filter`, `visibility.ancestor`     |
+| `visibility`       | `visibility.declared`, `visibility.container`, `visibility.zoom`, `visibility.opacity`, `visibility.filter`                              |
 | `dispatch`         | `dispatch.unsupportedCommand`, `dispatch.unknownId`, `dispatch.notAttached`                                                            |
 | `filter`           | `filter.unknownLayer`, `filter.unknownSource`, `filter.notHostOwner`, `filter.invalidValue`, `filter.hostError`, `filter.hostConflict` |
 
