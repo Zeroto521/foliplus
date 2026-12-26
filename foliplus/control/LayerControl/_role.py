@@ -10,7 +10,7 @@
 #
 # It also owns the author's central role-defaults declaration
 # (roles={"overlay": {"folded": True}}): that payload is role vocabulary too —
-# which roles exist, and what each one defaults to — so it normalises here
+# which roles exist, and what each one defaults to — so it normalizes here
 # rather than in a second module that would have to import this one back.
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ def normalize_role_defaults(
     owner: str = "LayerControl",
     source: str = "roles",
 ) -> dict[str, dict[str, object]] | None:
-    """Normalise the central role-defaults config.
+    """Normalize the central role-defaults config.
 
     Returns ``{"overlay": {...}, "base": {...}}`` (both keys always present)
     when *raw* is a usable mapping — possibly with empty mappings after

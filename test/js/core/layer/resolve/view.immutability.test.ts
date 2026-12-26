@@ -7,6 +7,7 @@ import {
   type LayerRecord,
   ORDER_KIND,
   type OrderView,
+  childrenOf,
   defaultDoc,
   resolveOrderView,
   withAggregates,
@@ -98,5 +99,38 @@ describe("resolved View immutability", () => {
     expect(view.aggregates).not.toBe(before);
     expect(view.aggregates.get("overlay")?.total).toBe(2);
     expect(view.aggregates.get("base")?.total).toBe(1);
+  });
+
+  it("V5: the declaration tie-break follows each doc's own insertion order", () => {
+    // The declIndex cache keys on doc identity. With EQUAL ranks the
+    // declaration index is the only tie-break before the id fallback, so
+    // an insertion order that disagrees with name order discriminates a
+    // per-doc index from a constant one: a name-sorted (or cross-doc
+    // shared) index would order b before a in `reversed` and fail here,
+    // while the real per-doc index follows insertion. (A defaultDoc
+    // end-to-end resolve cannot discriminate this: its scan order plus
+    // the stable sort mask a broken index - which is why this drives
+    // childrenOf, the exact seam byRank's fallback serves.)
+    const node = (_id: string) => ({
+      kind: ORDER_KIND.LAYER,
+      parent: null,
+      rank: "a0",
+    });
+    const forward = { nodes: { "layer:a": node("a"), "layer:b": node("b") } };
+    const reversed = { nodes: { "layer:b": node("b"), "layer:a": node("a") } };
+    expect(childrenOf(forward, null)).toEqual(["layer:a", "layer:b"]);
+    expect(childrenOf(reversed, null)).toEqual(["layer:b", "layer:a"]);
+  });
+
+  it("V6: aggregates is the only shell slot a refresh may replace", () => {
+    const view = fixture();
+    const rowsRef = view.rows;
+    const entriesRef = view.entries;
+    const zRef = view.z;
+    withAggregates(view, () => false);
+    expect(view.rows).toBe(rowsRef);
+    expect(view.entries).toBe(entriesRef);
+    expect(view.z).toBe(zRef);
+    expect(view.aggregates.get("overlay")?.total).toBe(2);
   });
 });

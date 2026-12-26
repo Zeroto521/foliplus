@@ -60,7 +60,7 @@ describe("bindOpenOverlay", () => {
 
     bindOpenOverlay(layer, openOverlay);
 
-    const handler = layer.on.mock.calls.find((c: any[]) => c[0] === "click")?.[1];
+    const handler = layer.on.mock.calls.find((c: unknown[]) => c[0] === "click")?.[1];
     handler({ originalEvent: { target: null } });
 
     expect(openOverlay).toHaveBeenCalledTimes(1);
@@ -72,7 +72,7 @@ describe("bindOpenOverlay", () => {
 
     bindOpenOverlay(layer, openOverlay);
 
-    const handler = layer.on.mock.calls.find((c: any[]) => c[0] === "click")?.[1];
+    const handler = layer.on.mock.calls.find((c: unknown[]) => c[0] === "click")?.[1];
     handler({
       originalEvent: {
         target: { closest: () => ({}) },

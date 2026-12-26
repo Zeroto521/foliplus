@@ -82,7 +82,7 @@ UNSET = object()
 #   ``string``.
 # * ``list`` — array of the item's type (``[X]`` is ``X[]``).
 # * ``"object_unknown"`` — TS ``Record<string, unknown>``: the open-ended
-#   value bag (``LayerData[].filter``'s normalised AST). A leaf is needed
+#   value bag (``LayerData[].filter``'s normalized AST). A leaf is needed
 #   because the grammar has no inline open-object tag.
 # * ``dict`` — either an object with named identifier keys, or
 #   ``Record<string, V>`` when the sole key is ``"*"``. Mixing ``"*"`` with

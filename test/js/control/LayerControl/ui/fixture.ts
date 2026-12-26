@@ -4,6 +4,7 @@ import { type Mock, afterEach, beforeEach, vi } from "vitest";
 import { CORE_OWNER_AUTHORITY } from "#core/controlIdentity.js";
 import { EVENTS, EVENT_POLICY_KIND, ensureEvents } from "#core/event/index.js";
 import {
+  type LayerFactory,
   type LayerRole,
   ROLE,
   folderDocKey,
@@ -978,7 +979,7 @@ export const makeAuthorIcon = (
     innerColor: opts.innerColor,
     withShadow: opts.withShadow ?? true,
   };
-  const author: any = {
+  const author: FakeAuthorIcon = {
     options: {
       markerColor: cfg.markerColor,
       iconColor: cfg.iconColor,
@@ -987,7 +988,7 @@ export const makeAuthorIcon = (
       iconAnchor: [cfg.size[0] / 2, cfg.size[1]],
       popupAnchor: [0, -cfg.size[1]],
     },
-    createIcon: vi.fn(function (this: any) {
+    createIcon: vi.fn(function (this: FakeAuthorIcon) {
       const div = document.createElement("div");
       div.className = cfg.className;
       div.style.backgroundImage = cfg.bg;
@@ -1003,7 +1004,11 @@ export const makeAuthorIcon = (
       this._setIconStyles?.(div, `icon-${this.options.markerColor}`);
       return div;
     }),
-    _setIconStyles: vi.fn(function (this: any, div: HTMLElement, name: string) {
+    _setIconStyles: vi.fn(function (
+      this: FakeAuthorIcon,
+      div: HTMLElement,
+      name: string,
+    ) {
       // Real L.Icon._setIconStyles appends options.className — the author
       // sprite class must survive the derived chassis swap.
       div.className =
@@ -1077,12 +1082,36 @@ export const makeImgAuthor = () => ({
   }),
 });
 
+/** Receiver shape the fake author icon's own methods run against: the
+ *  Leaflet icon `this` the fixture emulates (options + the style hook). */
+interface FakeAuthorIcon {
+  options: {
+    markerColor?: string;
+    iconColor?: string;
+    className?: string;
+    icon?: unknown;
+    iconSize?: unknown;
+    iconAnchor?: unknown;
+    popupAnchor?: unknown;
+    prefix?: unknown;
+  };
+  createIcon: {
+    (this: FakeAuthorIcon): HTMLElement;
+    mock: { calls: unknown[][] };
+  };
+  createShadow?: {
+    (this: FakeAuthorIcon): HTMLElement;
+    mock: { calls: unknown[][] };
+  };
+  _setIconStyles?: (div: HTMLElement, name: string) => void;
+}
+
 /** The one typed read of the factory deps' slotOf closure. The closure
  *  answers null for an id the registry does not hold and forwards to
  *  domain.slotOf otherwise; no public face exposes the unknown-id arm
  *  (its only production call site is the factory's enqueue guard), so the
  *  null contract is pinned here by own-field lookup on the factory deps. */
-type SlotOfFn = (id: string) => { index: number; count: number; role: string } | null;
+type SlotOfFn = NonNullable<ConstructorParameters<typeof LayerFactory>[0]["slotOf"]>;
 
 export const slotOfId = (
   manager: LayerController,
@@ -1096,12 +1125,15 @@ export const slotOfId = (
       ? Object.getOwnPropertyDescriptor(factory, "deps")
       : undefined;
   const deps: unknown = depsDesc && "value" in depsDesc ? depsDesc.value : undefined;
-  const slotOf: unknown =
+  const slotOf: SlotOfFn | undefined =
     deps !== null && typeof deps === "object" ? Reflect.get(deps, "slotOf") : undefined;
   if (typeof slotOf !== "function") {
     throw new Error("slotOfId: factory deps expose no slotOf");
   }
-  return Reflect.apply(slotOf, deps, [id]) as ReturnType<SlotOfFn>;
+  // Call through `deps` so the receiver matches the Reflect.apply shape this
+  // helper replaced: today's production slotOf is a this-free arrow closure,
+  // but a method-shaped slotOf would read its deps receiver.
+  return typeof deps === "object" && deps !== null ? slotOf.call(deps, id) : slotOf(id);
 };
 
 /** The one typed read of the controller's private filter host. The host's

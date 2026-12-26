@@ -190,10 +190,10 @@ class LayerOrchestration {
    *  opacity.
    */
   private paintFactors(layerInfo: LayerRecord, layer: L.Layer): VisibilityFactors {
-    const intent = this.intentStore.get(layerInfo.id, INTENT.OPACITY);
+    const intent = this.intentStore.getNumber(layerInfo.id, INTENT.OPACITY);
     const opacity = resolvePaintOpacity({
       focused: false,
-      intent: typeof intent === "number" ? intent : undefined,
+      intent,
       declared: () => readDeclaredOpacity(layer, layerInfo.id).declared,
       authorDefault: layerInfo.opacity,
     });

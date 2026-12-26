@@ -1,22 +1,14 @@
+import { makeManagerMock } from "./mode/setup.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   registerExportClick,
   registerInteractions,
 } from "#control/MeasureControl/interaction.js";
 
-function makeMgr(): any {
-  const map: any = {
-    foliplus: {},
-    getContainer: vi.fn(() => document.createElement("div")),
-    on: vi.fn(),
-  };
-  return {
-    map,
-    config: { name: "MeasureControl" },
-    currentMode: null,
-    onKeyDown: vi.fn(),
-    clearActiveMode: vi.fn(),
-  };
+function makeMgr() {
+  const mgr = makeManagerMock();
+  mgr.onKeyDown = vi.fn();
+  return mgr;
 }
 
 describe("MeasureControl interaction", () => {

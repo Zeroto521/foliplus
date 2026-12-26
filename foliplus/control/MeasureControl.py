@@ -244,7 +244,7 @@ class MeasureControl(BaseControl):
                 ts="object",
                 note=(
                     "Declared measurement-type filter: the shared filter AST "
-                    "normalised from the friendly list of type names the "
+                    "normalized from the friendly list of type names the "
                     "argument takes; a persisted user filter wins."
                 ),
             ),
@@ -259,7 +259,7 @@ class MeasureControl(BaseControl):
     ):
         super().__init__(position=position, panel_open=panel_open, locale=locale)
         self.show_bearing = show_bearing
-        # The author's folder declaration is normalised once, at construction, so
+        # The author's folder declaration is normalized once, at construction, so
         # CONF carries the cleaned spelling the runtime groups on (NFC + trim +
         # internal-whitespace fold); an invalid value warns and stays None (root).
         self.folder = normalize_folder(folder, owner="MeasureControl", source="folder")
@@ -276,7 +276,7 @@ class MeasureControl(BaseControl):
         self.export_format = export_format
         self.collapse_on_outside = collapse_on_outside
         # The author writes zoom_range={"min": ..., "max": ...}; CONF carries
-        # the normalised {min, max} under the shared `zoom_range` key. Invalid
+        # the normalized {min, max} under the shared `zoom_range` key. Invalid
         # declarations warn once and stay None (the toolbar is not hidden).
         self.zoom_range = normalize_zoom_range(
             zoom_range, owner="MeasureControl", source="zoom_range"

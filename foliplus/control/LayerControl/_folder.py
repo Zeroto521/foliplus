@@ -1,7 +1,7 @@
 # foliplus/control/LayerControl/_folder — the central folder-defaults declaration.
 #
 # The author passes folders={"overlay": [{"name": ..., "folded": ...}], "base": [...]}
-# to LayerControl. This module is the single place that normalises that payload
+# to LayerControl. This module is the single place that normalizes that payload
 # into the CONF contract the JS side reads: author-default folded state per
 # folder, keyed by role. One module, one vocabulary — the JS reader
 # (control/LayerControl) mirrors the shape, and the key computation below is
@@ -49,7 +49,7 @@ def normalize_folders(
     owner: str = "LayerControl",
     source: str = "folders",
 ) -> dict[str, list[dict[str, object]]] | None:
-    """Normalise the central folder-defaults config.
+    """Normalize the central folder-defaults config.
 
     Returns ``{"overlay": [...], "base": [...]}`` (both keys always present)
     when *raw* is a usable mapping — possibly with empty lists after per-entry
@@ -157,7 +157,7 @@ def warn_unclaimed_folders(
     showing the (empty) folder row rather than dropping the author's intent.
 
     Args:
-        folders: The normalised central declaration, or ``None`` when not
+        folders: The normalized central declaration, or ``None`` when not
             declared (nothing to check).
         claimed: The ``(role, folder_key)`` pairs the collected layers
             actually declare, keyed the same way :func:`_folder_key` keys the

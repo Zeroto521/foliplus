@@ -124,7 +124,7 @@ def _control_entry_paths() -> set[str]:
 
 
 def _normpath(path: str | Path) -> Path:
-    """Lexically normalise a path (collapse ``.``/``..``) without touching disk.
+    """Lexically normalize a path (collapse ``.``/``..``) without touching disk.
 
     Mirrors ``os.path.normpath`` for the relative/absolute paths used here:
     leading ``..`` segments are preserved, inner ``..`` collapse a parent.

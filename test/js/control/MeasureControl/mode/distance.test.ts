@@ -3,24 +3,27 @@ import { type Mock, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/MeasureControl/const.js";
 import type { MeasureManager } from "#control/MeasureControl/manager/index.js";
 import { DistanceMode } from "#control/MeasureControl/mode/index.js";
+import type { attachDistanceUI as DistanceAttach } from "#control/MeasureControl/ui/index.js";
 import * as Util from "#control/MeasureControl/util.js";
 
 // Capture attachDistanceUI's opts so restore's onDelete/onUpdate callbacks can
 // be exercised directly (these are the lines codecov flags as missing).
 const { attachDistanceUIMock } = vi.hoisted(() => ({
-  attachDistanceUIMock: vi.fn((mgr: unknown, opts: any) => {
-    capturedDistanceOpts = opts;
-    // Simulate the real attachDistanceUI, which self-registers its dispose via
-    // registerFinalized (delete and clearAll both run it).
-    const cleanup = () => {};
-    (
-      mgr as { registerFinalized?: (c: () => void, id?: string) => void }
-    ).registerFinalized?.(cleanup, opts?.id);
-    return cleanup;
-  }),
+  attachDistanceUIMock: vi.fn(
+    (mgr: unknown, opts: Parameters<typeof DistanceAttach>[1]) => {
+      capturedDistanceOpts = opts;
+      // Simulate the real attachDistanceUI, which self-registers its dispose via
+      // registerFinalized (delete and clearAll both run it).
+      const cleanup = () => {};
+      (
+        mgr as { registerFinalized?: (c: () => void, id?: string) => void }
+      ).registerFinalized?.(cleanup, opts?.id);
+      return cleanup;
+    },
+  ),
 }));
 
-let capturedDistanceOpts: any = null;
+let capturedDistanceOpts: Parameters<typeof DistanceAttach>[1] | null = null;
 
 vi.mock("#control/MeasureControl/ui/index.js", async importOriginal => {
   const actual =
@@ -150,7 +153,7 @@ describe("DistanceMode — restore registers overlay cleanup", () => {
     // onUpdate recomputes segments/totalDistance and persists back to `data`.
     // (Run before onDelete so the measurement is still in the store — onUpdate
     // looks it up by id via store.update.)
-    capturedDistanceOpts.onUpdate();
+    capturedDistanceOpts!.onUpdate([]);
     expect(data.segments!.length).toBeGreaterThan(0);
     expect(data.totalDistance).toBeGreaterThan(0);
     expect(data.points).toHaveLength(2);
@@ -158,7 +161,7 @@ describe("DistanceMode — restore registers overlay cleanup", () => {
 
     // onDelete removes the measurement and persists.
     (manager.store.remove as Mock).mockClear();
-    capturedDistanceOpts.onDelete();
+    capturedDistanceOpts!.onDelete();
     expect(manager.store.all().length).toBe(0);
     expect(manager.store.remove).toHaveBeenCalled();
   });
@@ -262,7 +265,7 @@ describe("DistanceMode — label count equals n-1", () => {
 
 describe("DistanceMode — toGeoFeature", () => {
   it("returns a LineString with totalDistance in properties", () => {
-    const feature: any = DistanceMode.toGeoFeature(makeEnv(), {
+    const feature = DistanceMode.toGeoFeature(makeEnv(), {
       id: "d1",
       type: "distance",
       points: [
@@ -273,10 +276,10 @@ describe("DistanceMode — toGeoFeature", () => {
       totalDistance: 155000,
     });
     expect(feature.type).toBe("Feature");
-    expect(feature.properties.type).toBe("distance");
-    expect(feature.properties.totalDistance).toBe(155000);
-    expect(feature.geometry.type).toBe("LineString");
-    expect(feature.geometry.coordinates).toEqual([
+    expect(feature.properties!.type).toBe("distance");
+    expect(feature.properties!.totalDistance).toBe(155000);
+    expect(feature.geometry?.type).toBe("LineString");
+    expect((feature.geometry as GeoJSON.Point).coordinates).toEqual([
       [121, 31],
       [122, 32],
     ]);
@@ -322,10 +325,10 @@ describe("DistanceMode — finish saves measurement", () => {
     // start-path callbacks so the store.update/remove lines are covered.
     expect(capturedDistanceOpts).toBeDefined();
     (manager.store.update as Mock).mockClear();
-    capturedDistanceOpts.onUpdate();
+    capturedDistanceOpts!.onUpdate([]);
     expect(manager.store.update).toHaveBeenCalledWith(saved.id, expect.anything());
     (manager.store.remove as Mock).mockClear();
-    capturedDistanceOpts.onDelete();
+    capturedDistanceOpts!.onDelete();
     expect(manager.store.remove).toHaveBeenCalledWith(saved.id);
     expect(manager.store.all().length).toBe(0);
   });

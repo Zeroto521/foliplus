@@ -60,7 +60,18 @@ interface ParentView {
 
 /** The declaration-order index of every node key (doc insertion order), cached
  *  per document object: the compare runs O(N log N) times, so an O(N) indexOf
- *  per comparison is the sort's dominant cost. */
+ *  per comparison is the sort's dominant cost.
+ *
+ *  Contract: the cache key is the doc object's identity, so this rests on
+ *  the OrderDoc immutability convention - every command builds a NEW doc
+ *  object, and no code mutates a doc in place. Mutating one doc object
+ *  after a resolve would serve the stale index to later compares on that
+ *  same object (a fresh doc object always re-derives). The view
+ *  immutability suite (resolve/view.immutability.test.ts, V5) pins the
+ *  reachable half: a new doc object with a different insertion order
+ *  resolves in its own order (a constant-index mutant goes red there:
+ *  with equal ranks the tie-break must follow insertion order per doc,
+ *  which a fixed a=0,b=1 index cannot satisfy for both orders). */
 const declIndexCache = new WeakMap<OrderDoc, Map<string, number>>();
 const declIndex = (doc: OrderDoc): Map<string, number> => {
   const cached = declIndexCache.get(doc);
