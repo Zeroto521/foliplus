@@ -6,7 +6,11 @@ import * as CONST from "./const.js";
 import type { ExportHost } from "./host.js";
 import { ExportRenderer, isCorsBlocked } from "./renderer/index.js";
 import type { CropRect } from "./type.js";
-import { resolveExportBackground, resolveGeoTiffModelTags } from "./util.js";
+import {
+  resolveExportBackground,
+  resolveExportScale,
+  resolveGeoTiffModelTags,
+} from "./util.js";
 import { EVENTS } from "#core/event/index.js";
 import { type GeoBounds, boundsToRect } from "#core/geo/index.js";
 import { componentNameOf, guardBlocked } from "#core/lifecycle/index.js";
@@ -76,12 +80,13 @@ const doExport = (m: ExportHost) => {
   // Lock map interactions (pan/zoom) so layer positions stay stable.
   m.lockMap();
 
-  let scaleValue = CONFIG.scale;
-  if (typeof scaleValue !== "number" || isNaN(scaleValue)) {
-    scaleValue = window.devicePixelRatio || 1;
-  }
+  const scaleValue = resolveExportScale();
   const bg = resolveExportBackground(m.mapContainer);
 
+  // Re-judge the limit at export scale before rendering: the editing-time
+  // flag can be stale (scale/DPR changed, or the flag was never computed
+  // for this rect), so the refusal must not trust it blindly.
+  m.checkPixelLimit(r);
   // Abort if pixel limit is exceeded (warning already shown by showHintWithInfo).
   if (m.pixelOverLimit) {
     // Clear all of this component's hints first. The crop-box size/limit
