@@ -11,6 +11,7 @@ import {
   resetSurfaceMocks,
   specs,
 } from "./layerSurface.fixture.js";
+import * as RealLeaflet from "leaflet";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CLUSTER_CAPABILITIES,
@@ -561,42 +562,27 @@ describe("kind declaration (cluster / tile|vector)", () => {
   });
 
   it("deriveLayerKind: GridLayer is tile, Path/Marker is vector", () => {
-    expect(
-      deriveLayerKind({ id: "t", layer: new GridLayer() as unknown as L.Layer } as any),
-    ).toBe("tile");
-    expect(
-      deriveLayerKind({ id: "v", layer: new Path() as unknown as L.Layer } as any),
-    ).toBe("vector");
-    expect(
-      deriveLayerKind({ id: "m", layer: new Marker() as unknown as L.Layer } as any),
-    ).toBe("vector");
-    expect(
-      deriveLayerKind({ id: "g", layer: new Group([]) as unknown as L.Layer } as any),
-    ).toBe("vector");
+    // Genuine instances under the window.L probe the production reads
+    // (resetSurfaceMocks installs stubs; the GridLayer probe needs the
+    // genuine class on both sides of the instanceof).
+    window.L.GridLayer = RealLeaflet.GridLayer;
+    expect(deriveLayerKind({ layer: RealLeaflet.gridLayer() })).toBe("tile");
+    expect(deriveLayerKind({ layer: new RealLeaflet.Polyline([]) })).toBe("vector");
+    expect(deriveLayerKind({ layer: RealLeaflet.marker([0, 0]) })).toBe("vector");
+    expect(deriveLayerKind({ layer: RealLeaflet.layerGroup([]) })).toBe("vector");
   });
 
   it("deriveLayerKind: declared kind wins; solid/canvas/custom from declaration shape", () => {
     expect(
-      deriveLayerKind({
-        id: "x",
-        layer: new Path() as unknown as L.Layer,
-        kind: "cluster",
-      } as any),
+      deriveLayerKind({ layer: new RealLeaflet.Polyline([]), kind: "cluster" }),
     ).toBe("cluster");
-    expect(deriveLayerKind({ id: "s", layer: null, color: "#000" } as any)).toBe(
-      "solid",
-    );
-    expect(deriveLayerKind({ id: "c", layer: null, canvas: true } as any)).toBe(
-      "canvas",
-    );
-    expect(deriveLayerKind({ id: "u", layer: null, custom: {} } as any)).toBe("custom");
+    expect(deriveLayerKind({ layer: null, color: "#000" })).toBe("solid");
+    expect(deriveLayerKind({ layer: null, canvas: true })).toBe("canvas");
+    expect(deriveLayerKind({ layer: null, custom: {} })).toBe("custom");
     // Pending Leaflet-layer registration is NOT custom (see hasUnresolvedLayers).
-    expect(deriveLayerKind({ id: "p", layer: null } as any)).toBe("vector");
+    expect(deriveLayerKind({ layer: null })).toBe("vector");
     // L.LayerGroup is a vector-family group.
-    (window as { L: Record<string, unknown> }).L.LayerGroup = Group;
-    expect(
-      deriveLayerKind({ id: "g2", layer: new Group([]) as unknown as L.Layer } as any),
-    ).toBe("vector");
+    expect(deriveLayerKind({ layer: RealLeaflet.layerGroup([]) })).toBe("vector");
   });
 
   it("kind:custom surface reports the honest none tier", () => {

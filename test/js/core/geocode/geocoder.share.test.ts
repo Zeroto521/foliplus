@@ -1,18 +1,47 @@
+import * as RealLeaflet from "leaflet";
 // test/js/core/geocode/geocoder.share.test.ts - one page-level runtime across maps.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   geocode,
   lastRequestAt,
   resolveProvider,
   reverseGeocode,
 } from "#core/geocode/index.js";
+import type { ProviderConfig } from "#foliplus/config-schema.js";
 
-// Minimal WGS84 maps: toWgs84 passes coordinates through unchanged.
-const mapOf = (id: string) =>
-  ({
-    options: { crs: { code: "EPSG:3857" } },
-    getContainer: () => ({ id }),
-  }) as any;
+// Genuine WGS84 (EPSG:3857) maps: toWgs84 passes coordinates through
+// unchanged. The id is carried on the container element the map bound to.
+const liveContainers: HTMLElement[] = [];
+const mapOf = (id: string): RealLeaflet.Map => {
+  const el = document.createElement("div");
+  el.id = id;
+  Object.defineProperties(el, {
+    clientWidth: { value: 800, configurable: true },
+    clientHeight: { value: 600, configurable: true },
+  });
+  el.getBoundingClientRect = () =>
+    ({
+      width: 800,
+      height: 600,
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 800,
+      bottom: 600,
+      toJSON: () => ({}),
+    }) as DOMRect;
+  document.body.appendChild(el);
+  liveContainers.push(el);
+  return RealLeaflet.map(el, {
+    zoomAnimation: false,
+    fadeAnimation: false,
+    markerZoomAnimation: false,
+  }).setView([0, 0], 2);
+};
+afterEach(() => {
+  for (const el of liveContainers.splice(0)) el.remove();
+});
 
 const mapA = mapOf("a");
 const mapB = mapOf("b");
@@ -23,14 +52,14 @@ const jsonResponse = (data: unknown) =>
 beforeEach(() => {
   vi.restoreAllMocks();
   globalThis.fetch = vi.fn();
-  (window as any).foliplus = { localeTables: { en: {} } };
+  (window as Window & { foliplus?: unknown }).foliplus = { localeTables: { en: {} } };
 });
 
 describe("page-level geocode runtime", () => {
   it("serves a second map from the first map's cache", async () => {
     // One shared cache is the decided contract (option A): the second map on
     // the page must not pay for the same upstream request.
-    (globalThis.fetch as any).mockResolvedValue(
+    vi.mocked(globalThis.fetch).mockResolvedValue(
       jsonResponse({ display_name: "Shared,City" }),
     );
     const a = await reverseGeocode(mapA, 111.11, 31.11, "en");
@@ -41,7 +70,7 @@ describe("page-level geocode runtime", () => {
   });
 
   it("buckets by provider identity, so two providers do not share", async () => {
-    (globalThis.fetch as any).mockResolvedValue(
+    vi.mocked(globalThis.fetch).mockResolvedValue(
       jsonResponse([{ lat: "1", lon: "2", display_name: "X" }]),
     );
     await geocode(mapA, "Provider Bucket Address", "en", "photon");
@@ -53,13 +82,13 @@ describe("page-level geocode runtime", () => {
   });
 
   it("does not cache a failure", async () => {
-    (globalThis.fetch as any).mockRejectedValue(new Error("network"));
-    const fast = {
+    vi.mocked(globalThis.fetch).mockRejectedValue(new Error("network"));
+    const fast: ProviderConfig = {
       id: "fast-fail",
       throttle_ms: 0,
       base_url: "https://fail.example",
       search: { url: "/search?q={q}" },
-    } as any;
+    };
     const first = await geocode(mapA, "Failing Address", "en", fast);
     const second = await geocode(mapA, "Failing Address", "en", fast);
     expect(first).toBeNull();
@@ -70,7 +99,7 @@ describe("page-level geocode runtime", () => {
 
   it("warns once when a provider spec cannot resolve, and still falls back", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    (globalThis.fetch as any).mockResolvedValue(
+    vi.mocked(globalThis.fetch).mockResolvedValue(
       jsonResponse([{ lat: "1", lon: "2", display_name: "Fallback" }]),
     );
     const result = await geocode(mapA, "Fallback Address", "en", "no-such-provider");
@@ -96,7 +125,7 @@ describe("page-level geocode runtime", () => {
     // JSON.stringify throws on a cycle; the fallback path must not turn that
     // into a second failure.
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    (globalThis.fetch as any).mockResolvedValue(
+    vi.mocked(globalThis.fetch).mockResolvedValue(
       jsonResponse([{ lat: "1", lon: "2", display_name: "Fallback" }]),
     );
     const cyclic: Record<string, unknown> = {};

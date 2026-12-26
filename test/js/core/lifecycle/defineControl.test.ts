@@ -32,7 +32,12 @@ describe("defineControl — bare shell", () => {
   it("omits manager/mgr when createManager is not provided", () => {
     // Fullscreen / Scale / Locate / Search keep state on the instance.
     const Ctrl = defineControl({ config: makeConfig() });
-    const ctrl = new Ctrl() as any;
+    const ctrl = new Ctrl() as InstanceType<typeof Ctrl> & {
+      manager?: unknown;
+      mgr?: { id: string };
+      greet?: () => string;
+      buildDOM?: () => string;
+    };
     expect(ctrl.manager).toBeUndefined();
     expect(ctrl.mgr).toBeUndefined();
   });
@@ -95,7 +100,12 @@ describe("defineControl — optional spec arms", () => {
   it("manager starts null and mgr lazily creates exactly once", () => {
     const createManager = vi.fn(() => ({ id: "mgr" }));
     const Ctrl = defineControl({ config: makeConfig(), createManager });
-    const ctrl = new Ctrl() as any;
+    const ctrl = new Ctrl() as InstanceType<typeof Ctrl> & {
+      manager?: unknown;
+      mgr?: { id: string };
+      greet?: () => string;
+      buildDOM?: () => string;
+    };
     expect(ctrl.manager).toBeNull();
     const m1 = ctrl.mgr;
     expect(createManager).toHaveBeenCalledTimes(1);
@@ -112,17 +122,27 @@ describe("defineControl — optional spec arms", () => {
       },
     };
     const Ctrl = defineControl({ config: makeConfig(), methods });
-    const ctrl = new Ctrl() as any;
-    expect(ctrl.greet()).toBe("hi TestControl");
+    const ctrl = new Ctrl() as InstanceType<typeof Ctrl> & {
+      manager?: unknown;
+      mgr?: { id: string };
+      greet?: () => string;
+      buildDOM?: () => string;
+    };
+    expect(ctrl.greet!()).toBe("hi TestControl");
   });
 
   it("buildDOM proxies the spec fn with the instance as this", () => {
     const buildDOM = vi.fn(function (this: { config: ComponentConfig }) {
       return this.config.name;
     });
-    const Ctrl = defineControl({ config: makeConfig(), buildDOM } as any);
-    const ctrl = new Ctrl() as any;
-    expect(ctrl.buildDOM()).toBe("TestControl");
+    const Ctrl = defineControl({ config: makeConfig(), buildDOM });
+    const ctrl = new Ctrl() as InstanceType<typeof Ctrl> & {
+      manager?: unknown;
+      mgr?: { id: string };
+      greet?: () => string;
+      buildDOM?: () => string;
+    };
+    expect(ctrl.buildDOM!()).toBe("TestControl");
     expect(buildDOM).toHaveBeenCalledTimes(1);
   });
 
@@ -132,8 +152,13 @@ describe("defineControl — optional spec arms", () => {
       config: makeConfig(),
       createManager: () => ({ id: "mgr" }),
       destroy,
-    } as any);
-    const ctrl = new Ctrl() as any;
+    });
+    const ctrl = new Ctrl() as InstanceType<typeof Ctrl> & {
+      manager?: unknown;
+      mgr?: { id: string };
+      greet?: () => string;
+      buildDOM?: () => string;
+    };
     void ctrl.mgr; // materialize the manager
     ctrl.destroy();
     expect(destroy).toHaveBeenCalledTimes(1);
@@ -142,8 +167,13 @@ describe("defineControl — optional spec arms", () => {
 
   it("destroy runs the hook and leaves the instance untouched without createManager", () => {
     const destroy = vi.fn();
-    const Ctrl = defineControl({ config: makeConfig(), destroy } as any);
-    const ctrl = new Ctrl() as any;
+    const Ctrl = defineControl({ config: makeConfig(), destroy });
+    const ctrl = new Ctrl() as InstanceType<typeof Ctrl> & {
+      manager?: unknown;
+      mgr?: { id: string };
+      greet?: () => string;
+      buildDOM?: () => string;
+    };
     ctrl.destroy();
     expect(destroy).toHaveBeenCalledTimes(1);
   });
@@ -153,7 +183,12 @@ describe("defineControl — optional spec arms", () => {
     // a destroy that nulls manager, so re-add rebuilds a fresh manager.
     const createManager = vi.fn(() => ({ id: "mgr" }));
     const Ctrl = defineControl({ config: makeConfig(), createManager });
-    const ctrl = new Ctrl() as any;
+    const ctrl = new Ctrl() as InstanceType<typeof Ctrl> & {
+      manager?: unknown;
+      mgr?: { id: string };
+      greet?: () => string;
+      buildDOM?: () => string;
+    };
     const m1 = ctrl.mgr;
     expect(m1).toEqual({ id: "mgr" });
     ctrl.destroy();

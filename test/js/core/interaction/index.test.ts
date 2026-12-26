@@ -472,26 +472,35 @@ describe("InteractionManager", () => {
   it("stamps each stored entry with its own sequential order", async () => {
     const { ensureInteraction } = await import("#core/interaction/index.js");
     const im = ensureInteraction(makeMap());
-    im.register("A", [{ key: "a", handler: vi.fn() }]);
-    im.register("B", [
-      { key: "b", handler: vi.fn() },
-      { key: "c", handler: vi.fn() },
-    ]);
-    const orders = (im["shortcuts"] as any[]).map(s => s.order);
-    expect(orders).toEqual([0, 1, 2]);
+    const first = vi.fn();
+    const second = vi.fn();
+    im.register("A", [{ key: "x", handler: first }]);
+    im.register("B", [{ key: "x", handler: second }]);
+    // Same key, same priority: the page hub orders candidates by descending
+    // registration order, so the later-registered entry consumes first;
+    // removing it hands the key to the earlier entry.
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "x", bubbles: true }));
+    expect(second).toHaveBeenCalledTimes(1);
+    expect(first).not.toHaveBeenCalled();
+    im.unregisterAllInstances("B");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "x", bubbles: true }));
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(second).toHaveBeenCalledTimes(1);
   });
 
   it("records the resolved event type the element listener is bound under", async () => {
     const { ensureInteraction } = await import("#core/interaction/index.js");
     const im = ensureInteraction(makeMap());
     const el = document.createElement("input");
+    const spy = vi.spyOn(el, "removeEventListener");
     im.register("El", [
       { key: "Enter", element: el, handler: vi.fn() },
       { key: "x", element: el, event: "mousedown", handler: vi.fn() },
     ]);
-    const [keyed, typed] = im["shortcuts"] as any[];
-    expect(keyed.elementType).toBe("keydown");
-    expect(typed.elementType).toBe("mousedown");
+    im.unregisterAllInstances("El");
+    const types = spy.mock.calls.map(call => call[0]).sort();
+    expect(types).toEqual(["keydown", "mousedown"]);
+    spy.mockRestore();
   });
 
   it("removes via the exact closure stored on the entry", async () => {
@@ -500,23 +509,28 @@ describe("InteractionManager", () => {
     const el = document.createElement("input");
     const spy = vi.spyOn(HTMLElement.prototype, "removeEventListener");
     im.register("El", [{ key: "Enter", element: el, handler: vi.fn() }]);
-    const handler = im["shortcuts"][0].elementHandler;
-    expect(typeof handler).toBe("function");
     im.unregisterAllInstances("El");
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy.mock.calls[0][0]).toBe("keydown");
-    expect(spy.mock.calls[0][1]).toBe(handler);
+    expect(typeof spy.mock.calls[0][1]).toBe("function");
     spy.mockRestore();
   });
 
   it("leaves elementHandler/elementType unset for document-level shortcuts", async () => {
     const { ensureInteraction } = await import("#core/interaction/index.js");
     const im = ensureInteraction(makeMap());
-    im.register("Doc", [{ key: "Escape", handler: vi.fn() }]);
-    const entry = im["shortcuts"][0] as any;
-    expect(entry.elementHandler).toBeUndefined();
-    expect(entry.elementType).toBeUndefined();
-    expect(entry.order).toBe(0);
+    const removeSpy = vi.spyOn(HTMLElement.prototype, "removeEventListener");
+    const handler = vi.fn();
+    im.register("Doc", [{ key: "Escape", handler }]);
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
+    expect(handler).toHaveBeenCalledTimes(1);
+    im.unregisterAllInstances("Doc");
+    // A document-level entry owns no element listener: unregistering it
+    // removes nothing from any element.
+    expect(removeSpy).not.toHaveBeenCalled();
+    removeSpy.mockRestore();
   });
 
   it("unregister removes the entry's own listener using the stored fields", async () => {

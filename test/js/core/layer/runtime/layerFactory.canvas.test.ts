@@ -38,25 +38,29 @@ describe("LayerFactory", () => {
     });
 
     it("throws when id is missing", () => {
-      expect(() => factory.createCanvas({} as any)).toThrow(
+      // negative: a declaration without id is outside the declared shape;
+      // createCanvas must refuse it at runtime, not silently register.
+      expect(() => factory.createCanvas({} as unknown as never)).toThrow(
         "createCanvas requires an id",
       );
     });
 
     it("throws when the browser cannot provide a 2d context", () => {
-      HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as any;
+      HTMLCanvasElement.prototype.getContext = vi.fn(
+        () => null,
+      ) as unknown as typeof HTMLCanvasElement.prototype.getContext;
       expect(() => factory.createCanvas({ id: "canvas_test" })).toThrow(
         "createCanvas requires a 2d context",
       );
     });
 
     it("forwards opacityBake and onOpacity into the registration (R11)", () => {
-      const registered: Array<Record<string, unknown>> = [];
+      const registered: RegisterLayerOpts[] = [];
       const f = new LayerFactory({
         map,
         panes,
         registerLayer: opts => {
-          registered.push(opts as unknown as Record<string, unknown>);
+          registered.push(opts);
           return null;
         },
         unregisterLayer: () => true,
@@ -272,10 +276,9 @@ describe("LayerFactory", () => {
             // The face is mounted but cannot be taken out again: `contains`
             // still claims it, `removeChild` is the failing step.
             result.pane.contains = () => true;
-            (result.pane as unknown as { removeChild: () => void }).removeChild =
-              () => {
-                throw new Error("unmount boom");
-              };
+            result.pane.removeChild = () => {
+              throw new Error("unmount boom");
+            };
           }
           return result;
         });

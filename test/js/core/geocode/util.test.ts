@@ -80,7 +80,9 @@ describe("withParams", () => {
   it("appends params and skips nullish values", () => {
     const url = withParams("https://api.example.com/search?q=x", {
       size: "5",
-      skip: null as any,
+      // negative: null is outside the declared param value type; the
+      // nullish-skip branch must drop it instead of serializing "null".
+      skip: null as unknown as never,
     });
     expect(url).toContain("q=x");
     expect(url).toContain("size=5");

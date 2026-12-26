@@ -5,8 +5,11 @@ import {
   makeDefaultIconAuthor,
 } from "#test/control/LayerControl/ui/fixture.js";
 import {
+  glyphProbeWindow,
+  leafletOf,
   makeMarker,
   makeMarkerGroup,
+  paintedIconOf,
   setupMarkerIconDom,
   teardownMarkerIconDom,
 } from "./markerIcon.fixture.js";
@@ -89,25 +92,29 @@ describe("planIconPaint", () => {
 describe("buildMarkerIcon chassis span", () => {
   it("preset hex at alpha 100 keeps the sprite class and NO chassis span", () => {
     const author = makeAuthorIcon();
-    const derived = buildMarkerIcon({
-      author,
-      glyph: "circle",
-      markerColor: "#38aadd",
-    }) as any;
-    const div = derived.createIcon();
+    const derived = paintedIconOf(
+      buildMarkerIcon({
+        author,
+        glyph: "circle",
+        markerColor: "#38aadd",
+      }),
+    );
+    const div = derived.createIcon!();
     expect(div.className).toContain("awesome-marker-icon-blue");
     expect(div.querySelector(".foliplus-marker-chassis")).toBeNull();
   });
 
   it("preset hex below 100 takes a chassis span carrying the sprite + opacity", () => {
     const author = makeAuthorIcon();
-    const derived = buildMarkerIcon({
-      author,
-      glyph: "circle",
-      markerColor: "#38aadd",
-      markerColorOpacity: 50,
-    }) as any;
-    const div = derived.createIcon();
+    const derived = paintedIconOf(
+      buildMarkerIcon({
+        author,
+        glyph: "circle",
+        markerColor: "#38aadd",
+        markerColorOpacity: 50,
+      }),
+    );
+    const div = derived.createIcon!();
     const span = div.querySelector(".foliplus-marker-chassis") as HTMLElement;
     expect(span).not.toBeNull();
     expect(span.style.backgroundImage).toContain("url(");
@@ -117,12 +124,14 @@ describe("buildMarkerIcon chassis span", () => {
 
   it("custom hex takes a chassis span with the sprite as a mask and background-color paint", () => {
     const author = makeAuthorIcon();
-    const derived = buildMarkerIcon({
-      author,
-      glyph: "circle",
-      markerColor: "#ff9900",
-    }) as any;
-    const div = derived.createIcon();
+    const derived = paintedIconOf(
+      buildMarkerIcon({
+        author,
+        glyph: "circle",
+        markerColor: "#ff9900",
+      }),
+    );
+    const div = derived.createIcon!();
     const span = div.querySelector(".foliplus-marker-chassis") as HTMLElement;
     expect(span).not.toBeNull();
     expect(span.style.maskImage).toContain("url(");
@@ -131,13 +140,15 @@ describe("buildMarkerIcon chassis span", () => {
 
   it("chassis opacity leaves the glyph sibling fully painted", () => {
     const author = makeAuthorIcon({ iconColor: "blue" });
-    const derived = buildMarkerIcon({
-      author,
-      glyph: "star",
-      markerColor: "#38aadd",
-      markerColorOpacity: 0,
-    }) as any;
-    const div = derived.createIcon();
+    const derived = paintedIconOf(
+      buildMarkerIcon({
+        author,
+        glyph: "star",
+        markerColor: "#38aadd",
+        markerColorOpacity: 0,
+      }),
+    );
+    const div = derived.createIcon!();
     const span = div.querySelector(".foliplus-marker-chassis") as HTMLElement;
     expect(span.style.opacity).toBe("0");
     const inner = div.querySelector("i") as HTMLElement;
@@ -151,13 +162,15 @@ describe("buildMarkerIcon chassis span", () => {
     // jsdom does not resolve the class stylesheet, so no sprite is found and
     // no span is painted — but the branch must run without throwing.
     const author = makeAuthorIcon({ bg: "none" });
-    const derived = buildMarkerIcon({
-      author,
-      glyph: "circle",
-      markerColor: "#436978",
-      markerColorOpacity: 50,
-    }) as any;
-    const div = derived.createIcon();
+    const derived = paintedIconOf(
+      buildMarkerIcon({
+        author,
+        glyph: "circle",
+        markerColor: "#436978",
+        markerColorOpacity: 50,
+      }),
+    );
+    const div = derived.createIcon!();
     expect(div.querySelector(".foliplus-marker-chassis")).toBeNull();
   });
   it("removes the probe div even when getComputedStyle throws (try/finally)", () => {
@@ -170,13 +183,15 @@ describe("buildMarkerIcon chassis span", () => {
       throw new Error("computed style unavailable");
     });
     try {
-      const derived = buildMarkerIcon({
-        author,
-        glyph: "circle",
-        markerColor: "#436978",
-        markerColorOpacity: 50,
-      }) as any;
-      const div = derived.createIcon();
+      const derived = paintedIconOf(
+        buildMarkerIcon({
+          author,
+          glyph: "circle",
+          markerColor: "#436978",
+          markerColorOpacity: 50,
+        }),
+      );
+      const div = derived.createIcon!();
       expect(div.querySelector(".foliplus-marker-chassis")).toBeNull();
     } finally {
       spy.mockRestore();
@@ -197,13 +212,15 @@ describe("buildMarkerIcon chassis span", () => {
     const body = document.body;
     Object.defineProperty(document, "body", { value: null, configurable: true });
     try {
-      const derived = buildMarkerIcon({
-        author,
-        glyph: "circle",
-        markerColor: "#ffcb92",
-        markerColorOpacity: 50,
-      }) as any;
-      const div = derived.createIcon();
+      const derived = paintedIconOf(
+        buildMarkerIcon({
+          author,
+          glyph: "circle",
+          markerColor: "#ffcb92",
+          markerColorOpacity: 50,
+        }),
+      );
+      const div = derived.createIcon!();
       expect(div.querySelector(".foliplus-marker-chassis")).toBeNull();
     } finally {
       Object.defineProperty(document, "body", { value: body, configurable: true });
@@ -214,21 +231,28 @@ describe("buildMarkerIcon chassis span", () => {
     // darkred is NOT cached by earlier tests (readChassisSprite caches per preset
     // name), so this exercises the inline empty-position fallback.
     const author = makeAuthorIcon({ bgPosition: "" });
-    const derived = buildMarkerIcon({
-      author,
-      glyph: "circle",
-      markerColor: "#a23336",
-      markerColorOpacity: 50,
-    }) as any;
-    const div = derived.createIcon();
+    const derived = paintedIconOf(
+      buildMarkerIcon({
+        author,
+        glyph: "circle",
+        markerColor: "#a23336",
+        markerColorOpacity: 50,
+      }),
+    );
+    const div = derived.createIcon!();
     const span = div.querySelector(".foliplus-marker-chassis") as HTMLElement;
     expect(span).not.toBeNull();
     expect(span.style.backgroundPosition).toBe("0px 0px");
   });
   it("no chassis write adds no span even for a preset-looking hex", () => {
     const author = makeAuthorIcon();
-    const derived = buildMarkerIcon({ author, glyph: "circle" }) as any;
-    const div = derived.createIcon();
+    const derived = paintedIconOf(
+      buildMarkerIcon({
+        author,
+        glyph: "circle",
+      }),
+    );
+    const div = derived.createIcon!();
     expect(div.querySelector(".foliplus-marker-chassis")).toBeNull();
   });
 });
@@ -236,10 +260,15 @@ describe("buildMarkerIcon chassis span", () => {
 describe("buildMarkerIcon", () => {
   it("derives from the author and swaps only the inner symbol", () => {
     const author = makeAuthorIcon();
-    const derived = buildMarkerIcon({ author, glyph: "circle" }) as any;
+    const derived = paintedIconOf(
+      buildMarkerIcon({
+        author,
+        glyph: "circle",
+      }),
+    );
     expect(derived).not.toBe(author);
     expect(Object.getPrototypeOf(derived)).toBe(author);
-    const div = derived.createIcon();
+    const div = derived.createIcon!();
     const authorDiv = author.createIcon();
     expect(div.className).toBe(authorDiv.className);
     expect(div.style.backgroundImage).toBe(authorDiv.style.backgroundImage);
@@ -256,13 +285,23 @@ describe("buildMarkerIcon", () => {
 
   it("returns null when the author chassis cannot be built", () => {
     const author = { ...makeAuthorIcon(), createIcon: vi.fn(() => null) };
-    const derived = buildMarkerIcon({ author, glyph: "star" }) as any;
-    expect(derived.createIcon()).toBeNull();
+    const derived = paintedIconOf(
+      buildMarkerIcon({
+        author,
+        glyph: "star",
+      }),
+    );
+    expect(derived.createIcon!()).toBeNull();
   });
 
   it("keeps the shadow absence identical when the author has none", () => {
     const author = makeAuthorIcon({ withShadow: false });
-    const derived = buildMarkerIcon({ author, glyph: "star" }) as any;
+    const derived = paintedIconOf(
+      buildMarkerIcon({
+        author,
+        glyph: "star",
+      }),
+    );
     expect(derived.createShadow).toBeUndefined();
   });
 
@@ -281,8 +320,13 @@ describe("buildMarkerIcon", () => {
       div.innerHTML = '<i class="fa icon-white" style="color: rgb(255, 255, 255)"></i>';
       return div;
     });
-    const derived = buildMarkerIcon({ author, glyph: "star" }) as any;
-    const inner = derived.createIcon().querySelector("i");
+    const derived = paintedIconOf(
+      buildMarkerIcon({
+        author,
+        glyph: "star",
+      }),
+    );
+    const inner = derived.createIcon!().querySelector("i") as HTMLElement;
     expect(inner.className).toContain("foliplus-marker-glyph");
     expect(inner.className).toContain("icon-white");
     expect(inner.style.color).toBe("rgb(255, 255, 255)");
@@ -290,8 +334,13 @@ describe("buildMarkerIcon", () => {
 
   it("defaults the glyph color to white when the author has none", () => {
     const author = makeAuthorIcon({ iconColor: "" });
-    const derived = buildMarkerIcon({ author, glyph: "star" }) as any;
-    expect(derived.createIcon().querySelector("i")?.style.color).toBe(
+    const derived = paintedIconOf(
+      buildMarkerIcon({
+        author,
+        glyph: "star",
+      }),
+    );
+    expect(derived.createIcon!().querySelector("i")?.style.color).toBe(
       "rgb(255, 255, 255)",
     );
   });
@@ -308,8 +357,13 @@ describe("buildMarkerIcon", () => {
       div.innerHTML = '<i class="fa fa-map-marker"></i>';
       return div;
     });
-    const derived = buildMarkerIcon({ author, glyph: "star" }) as any;
-    const inner = derived.createIcon().querySelector("i");
+    const derived = paintedIconOf(
+      buildMarkerIcon({
+        author,
+        glyph: "star",
+      }),
+    );
+    const inner = derived.createIcon!().querySelector("i") as HTMLElement;
     expect(inner.style.color).toBe("red");
   });
 
@@ -325,8 +379,13 @@ describe("buildMarkerIcon", () => {
       div.innerHTML = '<i class="fa icon-white" style="color: rgb(255, 0, 0)"></i>';
       return div;
     });
-    const derived = buildMarkerIcon({ author, glyph: "star" }) as any;
-    const inner = derived.createIcon().querySelector("i");
+    const derived = paintedIconOf(
+      buildMarkerIcon({
+        author,
+        glyph: "star",
+      }),
+    );
+    const inner = derived.createIcon!().querySelector("i") as HTMLElement;
     expect(inner.style.color).toBe("rgb(255, 0, 0)");
   });
 
@@ -337,8 +396,13 @@ describe("buildMarkerIcon", () => {
       div.className = "awesome-marker";
       return div;
     });
-    const derived = buildMarkerIcon({ author, glyph: "star" }) as any;
-    const inner = derived.createIcon().querySelector("i") as HTMLElement;
+    const derived = paintedIconOf(
+      buildMarkerIcon({
+        author,
+        glyph: "star",
+      }),
+    );
+    const inner = derived.createIcon!().querySelector("i") as HTMLElement;
     expect(inner).not.toBeNull();
     expect(inner.className).toContain("foliplus-marker-glyph");
     expect(inner.className).toContain("fa-solid");
@@ -355,7 +419,7 @@ describe("buildMarkerIcon", () => {
   it("keeps the author icon and warns once when the stylesheet does not paint the glyph", () => {
     // A syntactically valid name the loaded FA CSS does not paint: honest
     // degradation to the author icon, with a single warn per name.
-    (window as any).__glyphProbePainted = false;
+    glyphProbeWindow(window).__glyphProbePainted = false;
     const author = makeAuthorIcon();
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(buildMarkerIcon({ author, glyph: "map-location-dot" })).toBe(author);
@@ -367,13 +431,18 @@ describe("buildMarkerIcon", () => {
     expect(buildMarkerIcon({ author, glyph: "map-location-dot" })).toBe(author);
     expect(warnSpy).toHaveBeenCalledTimes(1);
     warnSpy.mockRestore();
-    (window as any).__glyphProbePainted = true;
+    glyphProbeWindow(window).__glyphProbePainted = true;
   });
 
   it("takes a Leaflet default icon down a dedicated divIcon branch", () => {
     const author = makeDefaultIconAuthor();
-    const derived = buildMarkerIcon({ author, glyph: "map-pin" }) as any;
-    expect(derived).toBeInstanceOf((window.L as any).DivIcon);
+    const derived = paintedIconOf(
+      buildMarkerIcon({
+        author,
+        glyph: "map-pin",
+      }),
+    );
+    expect(derived).toBeInstanceOf(leafletOf(window).DivIcon);
     expect(derived.options).toMatchObject({
       className: "foliplus-marker-default",
       iconSize: [25, 41],
@@ -388,7 +457,13 @@ describe("buildMarkerIcon", () => {
     // 25x41 box and its [12,41] anchor grow by one factor so the pin tip stays
     // pinned. A declared size that is ignored would render the built-in box.
     const author = makeDefaultIconAuthor();
-    const derived = buildMarkerIcon({ author, glyph: "map-pin", iconSize: 50 }) as any;
+    const derived = paintedIconOf(
+      buildMarkerIcon({
+        author,
+        glyph: "map-pin",
+        iconSize: 50,
+      }),
+    );
     expect(derived.options.iconSize).toEqual([50, 82]);
     expect(derived.options.iconAnchor).toEqual([25, 82]);
   });
@@ -397,7 +472,12 @@ describe("buildMarkerIcon", () => {
     // The pure-additive contract: a layer that declares no icon_size renders
     // at the built-in 25x41 / [12,41], byte-identical to before the channel.
     const author = makeDefaultIconAuthor();
-    const derived = buildMarkerIcon({ author, glyph: "map-pin" }) as any;
+    const derived = paintedIconOf(
+      buildMarkerIcon({
+        author,
+        glyph: "map-pin",
+      }),
+    );
     expect(derived.options.iconSize).toEqual([25, 41]);
     expect(derived.options.iconAnchor).toEqual([12, 41]);
   });
@@ -407,7 +487,13 @@ describe("buildMarkerIcon", () => {
     // [12,41]. A branch that rescaled unconditionally would drift the anchor
     // (round(12.5) vs floor(12.5)) even at scale 1.
     const author = makeDefaultIconAuthor();
-    const derived = buildMarkerIcon({ author, glyph: "map-pin", iconSize: 25 }) as any;
+    const derived = paintedIconOf(
+      buildMarkerIcon({
+        author,
+        glyph: "map-pin",
+        iconSize: 25,
+      }),
+    );
     expect(derived.options.iconSize).toEqual([25, 41]);
     expect(derived.options.iconAnchor).toEqual([12, 41]);
   });
@@ -419,11 +505,13 @@ describe("buildMarkerIcon", () => {
     // makes every one of these produce a degenerate box and turns this red.
     const author = makeDefaultIconAuthor();
     for (const bad of [0, -5, Number.NaN]) {
-      const derived = buildMarkerIcon({
-        author,
-        glyph: "map-pin",
-        iconSize: bad,
-      }) as any;
+      const derived = paintedIconOf(
+        buildMarkerIcon({
+          author,
+          glyph: "map-pin",
+          iconSize: bad,
+        }),
+      );
       expect(derived.options.iconSize, String(bad)).toEqual([25, 41]);
       expect(derived.options.iconAnchor, String(bad)).toEqual([12, 41]);
     }
@@ -439,18 +527,20 @@ describe("buildMarkerIcon", () => {
     // An invalid declared size must leave the chassis untouched (no-op).
     // Deleting the applyDeclaredIconScale call (or its guard) turns both halves
     // of this test red.
-    const scaled = buildMarkerIcon({
-      author: makeAuthorIcon(),
-      glyph: "star",
-      iconSize: 50,
-    }) as any;
+    const scaled = paintedIconOf(
+      buildMarkerIcon({
+        author: makeAuthorIcon(),
+        glyph: "star",
+        iconSize: 50,
+      }),
+    );
     // The fixture author's base is [36,46] / [18,46], so the scale factor is
     // measured from the ACTUAL path's geometry (a hard-coded BASE_WIDTH would
     // mis-scale this sprite path — the defect this test pins).
     const baseW = 36;
     const baseH = 46;
     const scale = 50 / baseW;
-    const scaledDiv = scaled.createIcon() as HTMLElement;
+    const scaledDiv = scaled.createIcon!() as HTMLElement;
     // The outer box is the Leaflet-positioned frame: sized to the scaled
     // iconSize/anchor (width/height inline, margin by the anchor).
     expect(scaledDiv.style.width).toBe("50px");
@@ -472,12 +562,14 @@ describe("buildMarkerIcon", () => {
     expect(inner.style.height).toBe(`${baseH}px`);
 
     for (const bad of [0, -5, Number.NaN]) {
-      const untouched = buildMarkerIcon({
-        author: makeAuthorIcon(),
-        glyph: "star",
-        iconSize: bad,
-      }) as any;
-      const div = untouched.createIcon() as HTMLElement;
+      const untouched = paintedIconOf(
+        buildMarkerIcon({
+          author: makeAuthorIcon(),
+          glyph: "star",
+          iconSize: bad,
+        }),
+      );
+      const div = untouched.createIcon!() as HTMLElement;
       // No inner scale wrapper, no scale — the chassis renders author-identical
       // (the glyph <i> is the author's own child, never a scaled wrapper).
       const wrapper = Array.from(div.children).find(
@@ -490,12 +582,14 @@ describe("buildMarkerIcon", () => {
     // The control knob (coerced) reaches the build: the applied glyph renders
     // under the coerced panel family, never the hardcoded fa-solid.
     const author = makeAuthorIcon();
-    const derived = buildMarkerIcon({
-      author,
-      glyph: "star",
-      prefix: "fa-regular",
-    }) as any;
-    const inner = derived.createIcon().querySelector("i") as HTMLElement;
+    const derived = paintedIconOf(
+      buildMarkerIcon({
+        author,
+        glyph: "star",
+        prefix: "fa-regular",
+      }),
+    );
+    const inner = derived.createIcon!().querySelector("i") as HTMLElement;
     expect(inner.className).toContain("fa-regular");
     expect(inner.className).toContain("fa-star");
     expect(inner.className).not.toContain("fa-solid");
@@ -505,8 +599,14 @@ describe("buildMarkerIcon", () => {
     // An author who writes prefix="fas" (a real family outside GLYPH_PREFIXES)
     // must be painted as fas — the author intent is not coerced away.
     const author = makeAuthorIcon();
-    const derived = buildMarkerIcon({ author, glyph: "star", prefix: "fas" }) as any;
-    const inner = derived.createIcon().querySelector("i") as HTMLElement;
+    const derived = paintedIconOf(
+      buildMarkerIcon({
+        author,
+        glyph: "star",
+        prefix: "fas",
+      }),
+    );
+    const inner = derived.createIcon!().querySelector("i") as HTMLElement;
     expect(inner.className).toContain("fas");
     expect(inner.className).toContain("fa-star");
     expect(inner.className).not.toContain("fa-solid");
@@ -514,20 +614,27 @@ describe("buildMarkerIcon", () => {
 });
 it("paints a user color and opacity on the default-icon divIcon branch", () => {
   const author = makeDefaultIconAuthor();
-  const derived = buildMarkerIcon({
-    author,
-    glyph: "star",
-    color: "#ff0000",
-    opacity: 50,
-  }) as any;
-  expect(derived).toBeInstanceOf((window.L as any).DivIcon);
+  const derived = paintedIconOf(
+    buildMarkerIcon({
+      author,
+      glyph: "star",
+      color: "#ff0000",
+      opacity: 50,
+    }),
+  );
+  expect(derived).toBeInstanceOf(leafletOf(window).DivIcon);
   // The style string carries the composed rgba paint.
   expect(derived.options.html).toContain("color:rgba(255, 0, 0, 0.5)");
 });
 it("paints a default-icon author white when the user sets no color", () => {
   const author = makeDefaultIconAuthor();
-  const derived = buildMarkerIcon({ author, glyph: "map-pin" }) as any;
-  expect(derived).toBeInstanceOf((window.L as any).DivIcon);
+  const derived = paintedIconOf(
+    buildMarkerIcon({
+      author,
+      glyph: "map-pin",
+    }),
+  );
+  expect(derived).toBeInstanceOf(leafletOf(window).DivIcon);
   // No user color, no opacity — the default-icon branch paints the glyph
   // white (the same default the derive path uses), never an empty style.
   expect(derived.options.html).toContain("color:#fff");
@@ -535,21 +642,29 @@ it("paints a default-icon author white when the user sets no color", () => {
 
 it("paints a user color at the user's opacity", () => {
   const author = makeAuthorIcon({ iconColor: "" });
-  const derived = buildMarkerIcon({
-    author,
-    glyph: "star",
-    color: "#ff0000",
-    opacity: 50,
-  }) as any;
-  expect(derived.createIcon().querySelector("i")?.style.color).toBe(
+  const derived = paintedIconOf(
+    buildMarkerIcon({
+      author,
+      glyph: "star",
+      color: "#ff0000",
+      opacity: 50,
+    }),
+  );
+  expect(derived.createIcon!().querySelector("i")?.style.color).toBe(
     "rgba(255, 0, 0, 0.5)",
   );
 });
 it("paints a user color opaque by default", () => {
   const author = makeAuthorIcon({ iconColor: "" });
-  const derived = buildMarkerIcon({ author, glyph: "star", color: "#12abef" }) as any;
+  const derived = paintedIconOf(
+    buildMarkerIcon({
+      author,
+      glyph: "star",
+      color: "#12abef",
+    }),
+  );
   // jsdom normalizes the inline style color to rgb().
-  expect(derived.createIcon().querySelector("i")?.style.color).toBe(
+  expect(derived.createIcon!().querySelector("i")?.style.color).toBe(
     "rgb(18, 171, 239)",
   );
 });
@@ -564,20 +679,22 @@ it("keeps the author's translucent alpha when only the color is re-derived", () 
       '<i class="fa fa-map-marker" style="color: rgba(0, 255, 0, 0.4)"></i>';
     return div;
   });
-  const derived = buildMarkerIcon({ author, glyph: "star" }) as any;
-  expect(derived.createIcon().querySelector("i")?.style.color).toBe(
+  const derived = paintedIconOf(buildMarkerIcon({ author, glyph: "star" }));
+  expect(derived.createIcon!().querySelector("i")?.style.color).toBe(
     "rgba(0, 255, 0, 0.4)",
   );
 });
 it("paints a user color at opacity 0 as fully transparent", () => {
   const author = makeAuthorIcon({ iconColor: "" });
-  const derived = buildMarkerIcon({
-    author,
-    glyph: "star",
-    color: "#0000ff",
-    opacity: 0,
-  }) as any;
-  expect(derived.createIcon().querySelector("i")?.style.color).toBe(
+  const derived = paintedIconOf(
+    buildMarkerIcon({
+      author,
+      glyph: "star",
+      color: "#0000ff",
+      opacity: 0,
+    }),
+  );
+  expect(derived.createIcon!().querySelector("i")?.style.color).toBe(
     "rgba(0, 0, 255, 0)",
   );
 });
