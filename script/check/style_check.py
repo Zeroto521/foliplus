@@ -293,7 +293,7 @@ def check_spelling(lines: list[str]) -> list[tuple[int, str]]:
                     violations.append((lineno, message))
         # String-literal prose: whole-word scan over the same code. Skip a
         # match already reported as an identifier segment on this line so a
-        # bare `colour` is not counted twice.
+        # bare `color` is not counted twice.
         reported = {msg for ln, msg in violations if ln == lineno}
         for m in BRITISH_RE.finditer(code):
             word = m.group(0)

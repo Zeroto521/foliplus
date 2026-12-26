@@ -1,4 +1,4 @@
-"""Face declarations: one normalisation point for a face's declaration sub-keys.
+"""Face declarations: one normalization point for a face's declaration sub-keys.
 
 A per-layer face declaration (`foliplus={"icon": {...}}`) carries the
 sub-dimensions ONE paint face can set. Python reads the author's RAW dict, before
@@ -9,7 +9,7 @@ spelling - so a reader on either side that looks for one spelling only misses
 the other, which is the defect this module closes. It is the one place that
 decides the legal spellings of a face sub-key: both the camelCase and the
 snake_case spelling are accepted (`colorOpacity` / `color_opacity`) and every
-face is normalised to one canonical camelCase shape before any reader looks at
+face is normalized to one canonical camelCase shape before any reader looks at
 it. The rule mirrors `camelize` in the JS declared-key reader, which does the
 same translation for the top-level keys - the two stacks must agree on exactly
 one spelling, or a declaration that works in one is dead in the other.
@@ -42,7 +42,7 @@ _ICON_FACE_KEYS: dict[str, tuple[str, ...]] = {
     "colorOpacity": ("colorOpacity", "color_opacity"),
 }
 
-#: The marker face carries the chassis alpha only; the chassis COLOUR is the
+#: The marker face carries the chassis alpha only; the chassis COLOR is the
 #: top-level `marker_color` declaration, not a face sub-key.
 _MARKER_FACE_KEYS: dict[str, tuple[str, ...]] = {
     "colorOpacity": ("colorOpacity", "color_opacity"),
@@ -58,7 +58,7 @@ def normalize_face_keys(
     subject: str | None = None,
     source: str | None = None,
 ) -> dict[str, object] | None:
-    """Normalise one face declaration's sub-keys to their canonical spelling.
+    """Normalize one face declaration's sub-keys to their canonical spelling.
 
     Returns the face keyed by the canonical camelCase names, or `None` for a
     face declaration that is absent / not a mapping ("not declared"). Every
@@ -139,7 +139,7 @@ def normalize_icon_face(
     subject: str | None = None,
     source: str | None = None,
 ) -> dict[str, object] | None:
-    """Normalise one `foliplus={"icon": {...}}` face declaration.
+    """Normalize one `foliplus={"icon": {...}}` face declaration.
 
     Returns the canonical record (`glyph`, `color`, `colorOpacity` - only the
     keys the author declared and every one of them usable) when the face is a
@@ -148,7 +148,7 @@ def normalize_icon_face(
     showing a value the author never saw validated.
 
     The SHAPE is gated here - a non-empty glyph name, a CSS hex (expanded and
-    lowered exactly as the JS reader normalises it), a 0-100 integer percent.
+    lowered exactly as the JS reader normalizes it), a 0-100 integer percent.
     The glyph VOCABULARY is the JS panel's verdict (the FontAwesome stylesheet
     it probes), so an unknown glyph name survives this reader and is surfaced by
     the panel - the same split marker_color follows for its preset table.
@@ -185,13 +185,13 @@ def normalize_icon_face(
     if "color" in face:
         color = face["color"]
         if color is None:
-            # A null colour is a declared-but-unusable value, not "absent": the
+            # A null color is a declared-but-unusable value, not "absent": the
             # JS reader warns on it, and a silent drop here would be exactly the
             # one-side-warns/one-side-silent split this channel retired.
             reject("color", "as None; expected a CSS hex (#rgb or #rrggbb)")
         else:
             # _declared_hex trims with the shared declared-string trim; the
-            # colour path must not carry a second, host-default strip().
+            # color path must not carry a second, host-default strip().
             normalized_color = _declared_hex(
                 color, lambda reason: reject("color", reason)
             )
@@ -223,9 +223,9 @@ def normalize_marker_face(
     subject: str | None = None,
     source: str | None = None,
 ) -> dict[str, object] | None:
-    """Normalise one `foliplus={"marker": {...}}` face declaration.
+    """Normalize one `foliplus={"marker": {...}}` face declaration.
 
-    The marker face carries the chassis alpha only: the chassis COLOUR is the
+    The marker face carries the chassis alpha only: the chassis COLOR is the
     top-level `marker_color` declaration, so a face-level `color` is a
     misspelling and warns instead of silently reading as "not declared".
     """

@@ -1,7 +1,7 @@
 """The public CONFIG surface of HeatmapControl: type aliases and field specs.
 
 Split out of ``control.py`` because the schema metadata is data, not control
-behaviour, and the inline ``Annotated`` declarations were the block keeping
+behavior, and the inline ``Annotated`` declarations were the block keeping
 that module over the 300-code-line criterion (see
 ``script/check/module_size_check.py``). These are the same aliases the
 ``__init__`` signature used to carry inline: the generated config schema
@@ -50,7 +50,7 @@ FILTER_ARG = Annotated[
         ts="",
         note=(
             "Declared filter on the aggregation field: a mapping with min and max "
-            "(bound to field=), normalised to the shared filter AST; a persisted "
+            "(bound to field=), normalized to the shared filter AST; a persisted "
             "user filter wins."
         ),
     ),

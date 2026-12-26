@@ -15,7 +15,7 @@ FOLDER_KEY = "folder"
 #: this the row's ellipsis hides everything and the value is far likelier a
 #: pasted value than a name. Mirrors FOLDER_NAME_MAX in the JS reader
 #: (LayerRegistry), so Python and JS cannot disagree about which names
-#: reach the panel. Measured after normalising, so whitespace padding cannot
+#: reach the panel. Measured after normalizing, so whitespace padding cannot
 #: disguise a long name and a padded name is judged by what the author sees.
 FOLDER_NAME_MAX = 64
 #: The per-layer fill declaration key.
@@ -28,9 +28,9 @@ FILTER_KEY = "filter"
 #: border mode default (follow_fill) on the layer, read by the JS panel as a
 #: read-time default under the user's stored choice.
 BORDER_KEY = "border"
-#: The per-layer marker chassis-colour declaration key: the author names one
+#: The per-layer marker chassis-color declaration key: the author names one
 #: of the runtime's marker chassis presets (markerColorPreset.ts) as a
-#: read-time default. folium's named Icon colours are a DIFFERENT palette
+#: read-time default. folium's named Icon colors are a DIFFERENT palette
 #: (different hex values), so this chassis vocabulary is not expressible via
 #: folium kwargs - that is why it is a foliplus declaration.
 MARKER_COLOR_KEY = "marker_color"
@@ -48,11 +48,11 @@ OPACITY_KEY = "opacity"
 #: sub-dimensions (glyph, color, colorOpacity) ride one nested mapping, the same
 #: shape fill/border use. folium camelizes the nested keys of newer versions and
 #: keeps the author's spelling on older ones (0.15.x), so an in-face key may
-#: arrive in either spelling; the face reader accepts both and normalises to
+#: arrive in either spelling; the face reader accepts both and normalizes to
 #: camelCase.
 ICON_KEY = "icon"
 #: The per-layer marker face declaration key: the marker paint face's
-#: sub-dimension (colorOpacity) rides one nested mapping. The chassis COLOUR is
+#: sub-dimension (colorOpacity) rides one nested mapping. The chassis COLOR is
 #: the top-level marker_color declaration, not a face sub-key.
 MARKER_KEY = "marker"
 
@@ -63,7 +63,7 @@ MARKER_KEY = "marker"
 # control/LayerControl/declared/{parse,fill}.ts; twinLiteralSync pins the twins.
 
 #: The mode-shell keys, in the JS border reader's KNOWN_KEYS order: the mode
-#: switch, the flat value form, the value-mode schema keys, the solid colour
+#: switch, the flat value form, the value-mode schema keys, the solid color
 #: and the border weight. One tuple is the source; the names below alias it so
 #: no reader spells a shell key by hand.
 SHELL_KEYS = (
@@ -96,9 +96,9 @@ MODE_FOLLOW_FILL = "follow_fill"
 
 #: The value-mode schema keys, in the JS reader's order.
 VALUE_KEYS = (FIELD_KEY, METHOD_KEY, CLASSES_KEY, SCHEME_KEY, KIND_KEY)
-#: The fill shell's modes and its paint extras (colour + opacity).
+#: The fill shell's modes and its paint extras (color + opacity).
 FILL_MODES = (MODE_SOLID, MODE_VALUE, MODE_ORIGINAL)
 FILL_EXTRA_KEYS = (COLOR_KEY, OPACITY_KEY)
-#: The border shell's modes and its paint extras (colour + stroke width).
+#: The border shell's modes and its paint extras (color + stroke width).
 BORDER_MODES = (MODE_FOLLOW_FILL, MODE_VALUE, MODE_SOLID, MODE_ORIGINAL)
 BORDER_EXTRA_KEYS = (COLOR_KEY, WEIGHT_KEY)

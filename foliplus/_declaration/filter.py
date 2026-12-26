@@ -1,4 +1,4 @@
-"""Filter declarations: normalise the caller filter into the runtime AST."""
+"""Filter declarations: normalize the caller filter into the runtime AST."""
 
 from __future__ import annotations
 
@@ -152,7 +152,7 @@ def normalize_declared_filter(
     enum_field: str | None = None,
     bound_field: str | None = None,
 ) -> dict[str, Any] | None:
-    """Normalise one control's filter= declaration into the shared AST.
+    """Normalize one control's filter= declaration into the shared AST.
 
     Two friendly forms, one AST:
 
@@ -209,7 +209,7 @@ def normalize_layer_filter(
     subject: str | None = None,
     source: str | None = None,
 ) -> dict[str, object] | None:
-    """Normalise one layer's {"filter": ...} declaration into the shared AST.
+    """Normalize one layer's {"filter": ...} declaration into the shared AST.
 
     Unlike the Heatmap/Measure filter= kwarg (whose field is the control's
     aggregation field), a per-layer declaration names its own field. Two
@@ -296,4 +296,4 @@ def normalize_layer_filter(
     )
 
 
-# ── Declared style sub-dimensions (colour / weight / opacity) ──────────
+# ── Declared style sub-dimensions (color / weight / opacity) ──────────

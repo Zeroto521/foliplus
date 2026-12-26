@@ -47,7 +47,7 @@ twelve assertions:
    scaffolding, not a scenario, so it is not judged.
 9. A test_*_browser.py must not be named after one data point. A filename that
    encodes a single fixture or a single frame (first_frame, facility_points)
-   describes the sample, not the behaviour, and it stops naming the scenario as
+   describes the sample, not the behavior, and it stops naming the scenario as
    soon as the sample changes. The data-point vocabulary is kept in
    DATA_POINT_NOUNS; the rest of the naming judgement stays a review rule: a
    filename must read as the scenario a class asserts, and a noun that is not
@@ -59,7 +59,7 @@ twelve assertions:
    the plural test_<object>s.py), because a standalone multi-word stem may be a
    compound object name (crop_box, zoom_range) and that is a review question,
    not a mechanical one. Quality adjectives (fidelity, misc, util, extra) are
-   never in the closed set; the vocabulary names user-visible behaviour
+   never in the closed set; the vocabulary names user-visible behavior
    (rename = the inline rename of a row). A pre-v2 name that reads as one
    compound object is
    tolerated in ASPECT_EXCEPTIONS with the reason and retires when its file is
@@ -106,9 +106,9 @@ BROWSER_MIN_TEST_CLASSES = 2
 DATA_POINT_NOUNS = ("first_frame", "facility_points")
 
 # Rule 10: the closed aspect vocabulary a dimension file may suffix an object
-# with. Entries are behaviour words: rename is the inline rename of a row.
+# with. Entries are behavior words: rename is the inline rename of a row.
 # Quality adjectives (fidelity, misc, util, extra) are deliberately
-# absent: they describe the author's confidence, not the behaviour asserted.
+# absent: they describe the author's confidence, not the behavior asserted.
 ASPECT_WORDS = frozenset(
     {
         "browser",
@@ -202,7 +202,7 @@ GROUP_NAME_EXCEPTIONS: dict[str, str] = {
 # third file would re-split the pair. Keyed "<Control>/<group>".
 SMALL_GROUP_EXCEPTIONS: dict[str, str] = {
     "LayerControl/focus": (
-        "focus is a closed pair: behaviour logic (test_focus.py) plus the "
+        "focus is a closed pair: behavior logic (test_focus.py) plus the "
         "pane/overlay browser cases (test_focus_pane.py); a third file would "
         "re-split the pair the scenario aggregation merged"
     ),
@@ -230,7 +230,7 @@ def is_allowed_name(name: str) -> bool:
 def production_dirs(control_name: str) -> set[str] | None:
     """Production directory names for one control, or None when it has none.
 
-    The group a test lives in names the production directory whose behaviour it
+    The group a test lives in names the production directory whose behavior it
     asserts. Both stacks are scanned: TypeScript components split into ui/
     subpackages and Python controls split into private packages, so a group may
     mirror either. None means the control has no production tree here (a fake

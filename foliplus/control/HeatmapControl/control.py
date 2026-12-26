@@ -280,11 +280,11 @@ class HeatmapControl(BaseControl):
         self.layer = layer
         self.agg = agg
         self.field = field
-        # The author's folder declaration is normalised once, at construction, so
+        # The author's folder declaration is normalized once, at construction, so
         # CONF carries the cleaned spelling the runtime groups on (NFC + trim +
         # internal-whitespace fold); an invalid value warns and stays None (root).
         self.folder = normalize_folder(folder, owner="HeatmapControl", source="folder")
-        # The declaration is normalised here, at construction, so CONF carries
+        # The declaration is normalized here, at construction, so CONF carries
         # the AST the runtime reads (never the friendly shape). A 'field' key
         # inside the declaration, a range with no aggregation field to bind to
         # (no field=, or agg="count" — a count aggregates by nothing), or a
@@ -313,7 +313,7 @@ class HeatmapControl(BaseControl):
         self.label_format = label_format
         self.collapse_on_outside = collapse_on_outside
         # The author writes zoom_range={"min": ..., "max": ...}; CONF carries
-        # the normalised {min, max} under the shared `zoom_range` key. Invalid
+        # the normalized {min, max} under the shared `zoom_range` key. Invalid
         # declarations warn once and stay None (the control is not hidden).
         self.zoom_range = normalize_zoom_range(
             zoom_range, owner="HeatmapControl", source="zoom_range"
