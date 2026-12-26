@@ -261,6 +261,19 @@ describe("cropMethods — checkPixelLimit", () => {
     expect(manager.pixelOverLimit).toBe(false);
   });
 
+  it("falls back to 1 when scale is unusable and devicePixelRatio is 0", () => {
+    window.CONFIG.max_pixels = 100;
+    window.CONFIG.scale = Number.NaN;
+    const dpr = Object.defineProperty(window, "devicePixelRatio", {
+      value: 0,
+      configurable: true,
+    });
+    manager.checkPixelLimit({ left: 0, top: 0, width: 10, height: 10 });
+    // Scale resolves to 1: 10*10 = 100, exactly at the limit — allowed.
+    expect(manager.pixelOverLimit).toBe(false);
+    void dpr;
+  });
+
   it("falls back to devicePixelRatio when scale is not a usable number", () => {
     window.CONFIG.max_pixels = 100;
     window.CONFIG.scale = "2" as unknown as number;
