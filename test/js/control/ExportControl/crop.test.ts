@@ -220,6 +220,59 @@ describe("cropMethods — checkPixelLimit", () => {
     manager.checkPixelLimit({ left: 0, top: 0, width: 9999, height: 9999 });
     expect(manager.pixelOverLimit).toBe(false);
   });
+
+  // The limit judges the exported image (crop CSS size × scale), exactly as
+  // the renderer computes it: sw = round(width*scale), sh = round(height*scale).
+  it("flags a crop whose exported size exceeds max_pixels at the default scale", () => {
+    window.CONFIG.max_pixels = 10_240_000;
+    window.CONFIG.scale = 2;
+    // 3200x3200 CSS exports at 6400x6400 = 40.96M pixels: over the limit.
+    manager.checkPixelLimit({ left: 0, top: 0, width: 3200, height: 3200 });
+    expect(manager.pixelOverLimit).toBe(true);
+  });
+
+  it("allows a crop whose exported size exactly equals max_pixels", () => {
+    window.CONFIG.max_pixels = 10_240_000;
+    window.CONFIG.scale = 2;
+    // 1600x1600 CSS exports at 3200x3200 = 10.24M: equal is allowed (strict >).
+    manager.checkPixelLimit({ left: 0, top: 0, width: 1600, height: 1600 });
+    expect(manager.pixelOverLimit).toBe(false);
+  });
+
+  it("rounds the exported size like the renderer (non-square, fractional CSS)", () => {
+    window.CONFIG.max_pixels = 100;
+    window.CONFIG.scale = 1.5;
+    // round(10.4*1.5)=16, round(4.3*1.5)=6 -> 96 <= 100 allowed. Without the
+    // renderer's rounding the product is 15.6*6.45=100.62 > 100, so this
+    // case only passes when the limit rounds exactly like the renderer.
+    manager.checkPixelLimit({ left: 0, top: 0, width: 10.4, height: 4.3 });
+    expect(manager.pixelOverLimit).toBe(false);
+    // round(10.4*1.5)=16, round(4.4*1.5)=7 -> 112 > 100 flagged.
+    manager.checkPixelLimit({ left: 0, top: 0, width: 10.4, height: 4.4 });
+    expect(manager.pixelOverLimit).toBe(true);
+  });
+
+  it("keeps the old crop-area verdict at scale 1", () => {
+    window.CONFIG.max_pixels = 10000;
+    window.CONFIG.scale = 1;
+    manager.checkPixelLimit({ left: 0, top: 0, width: 200, height: 200 });
+    expect(manager.pixelOverLimit).toBe(true);
+    manager.checkPixelLimit({ left: 0, top: 0, width: 50, height: 50 });
+    expect(manager.pixelOverLimit).toBe(false);
+  });
+
+  it("falls back to devicePixelRatio when scale is not a usable number", () => {
+    window.CONFIG.max_pixels = 100;
+    window.CONFIG.scale = "2" as unknown as number;
+    const dpr = Object.defineProperty(window, "devicePixelRatio", {
+      value: 3,
+      configurable: true,
+    });
+    manager.checkPixelLimit({ left: 0, top: 0, width: 10, height: 10 });
+    // Exported at DPR 3: 30*30=900 > 100.
+    expect(manager.pixelOverLimit).toBe(true);
+    void dpr;
+  });
 });
 
 describe("cropMethods — pointer drag", () => {
