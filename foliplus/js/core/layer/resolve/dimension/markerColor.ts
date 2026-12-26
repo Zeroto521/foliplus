@@ -16,7 +16,7 @@
 //      projection, never here.
 //
 // Provenance deliberately does not live here: the snapshot provenance
-// is derived by the control's prov()/valueSource walk, and a second
+// is derived by the control's valueSource walk, and a second
 // derivation in the read seam would be a second source that can drift
 // from it.
 type MarkerColorInputs = {

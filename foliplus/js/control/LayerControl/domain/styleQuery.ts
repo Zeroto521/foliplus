@@ -89,10 +89,10 @@ const createStyleQuery = (deps: StyleQueryDeps) => {
       if (!layerInfo) return null;
       // Provenance has ONE derivation: each descriptor's valueSource
       // (installed by defineDimension from its gate + intent keys). Snapshot
-      // provenance reads it directly — a dimension without a valueSource
-      // (the label content dimension) or a missing descriptor reports
-      // "declared", preserving the pre-existing three-state-plus-declared
-      // outlet where declared folds into author.
+      // provenance reads it directly. A dimension without a valueSource
+      // (the label content dimension) reports "declared" here; a missing
+      // descriptor (unreachable — the registry guard pins completeness)
+      // takes the same declared outlet.
       const provenanceOf = (key: string): StyleProvenance =>
         getDimension(key)?.valueSource?.(ui, id) ?? STYLE_PROVENANCE.DECLARED;
       const style = getStyleSnapshot(ui, id, layerInfo);

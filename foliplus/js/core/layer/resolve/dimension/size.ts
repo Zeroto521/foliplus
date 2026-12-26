@@ -7,7 +7,7 @@
 // so the descriptor value and any future core reader cannot drift.
 //
 // Provenance deliberately does not live here: the snapshot provenance is
-// derived by the control's prov()/valueSource walk (intent-set → INTENT,
+// derived by the control's valueSource walk (intent-set → INTENT,
 // else AUTHOR), and a second derivation in the read seam would be a
 // second source that can drift from it.
 type SizeInputs = {
