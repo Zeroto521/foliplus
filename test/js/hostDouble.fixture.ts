@@ -19,27 +19,24 @@ const jsonResponse = (body: unknown): Response =>
 
 /** The context members a canvas suite spies on. Each is a plain `vi.fn()`, so a
  *  call site keeps reading `ctx.fillText.mock.calls` without a cast of its own. */
-const CANVAS_SPY_MEMBERS = [
-  "beginPath",
-  "clearRect",
-  "closePath",
-  "drawImage",
-  "fill",
-  "fillRect",
-  "fillText",
-  "lineTo",
-  "measureText",
-  "moveTo",
-  "restore",
-  "roundRect",
-  "save",
-  "setTransform",
-  "stroke",
-  "strokeRect",
-  "strokeText",
-] as const;
-
-type CanvasSpyMember = (typeof CANVAS_SPY_MEMBERS)[number];
+type CanvasSpyMember =
+  | "beginPath"
+  | "clearRect"
+  | "closePath"
+  | "drawImage"
+  | "fill"
+  | "fillRect"
+  | "fillText"
+  | "lineTo"
+  | "measureText"
+  | "moveTo"
+  | "restore"
+  | "roundRect"
+  | "save"
+  | "setTransform"
+  | "stroke"
+  | "strokeRect"
+  | "strokeText";
 
 /** The 2D context double: the real context, with the spied members narrowed to
  *  their mock so a suite can inspect the calls it made. */
