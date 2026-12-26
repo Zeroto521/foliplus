@@ -199,16 +199,16 @@ export function makeManagerMock(): MeasureManager {
             ...measurements.filter(m => m.id !== id),
           );
         }),
-        update: vi.fn((id: string, patch: any) => {
-          const m = measurements.find((x: any) => x.id === id);
+        update: vi.fn((id: string, patch: Partial<MeasureData>) => {
+          const m = measurements.find(x => x.id === id);
           if (m) Object.assign(m, patch);
         }),
-        mutate: vi.fn((id: string, fn: any) => {
-          const m = measurements.find((x: any) => x.id === id);
+        mutate: vi.fn((id: string, fn: (m: MeasureData) => void) => {
+          const m = measurements.find(x => x.id === id);
           if (m) fn(m);
         }),
-        mutateAndPersist: vi.fn((id: string, fn: any) => {
-          const m = measurements.find((x: any) => x.id === id);
+        mutateAndPersist: vi.fn((id: string, fn: (m: MeasureData) => void) => {
+          const m = measurements.find(x => x.id === id);
           if (m) {
             fn(m);
             persist();

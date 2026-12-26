@@ -52,7 +52,7 @@ describe("MeasureManager — type filter", () => {
     expect(model.dimensions[0]).not.toHaveProperty("label");
     // Only the types that have a measurement are offered; the order is the
     // toolbar order.
-    expect(enumOptionsOf(model).map((o: any) => o.value)).toEqual([
+    expect(enumOptionsOf(model).map((o: { value: string }) => o.value)).toEqual([
       CONST.MEASURE_MODE.MARKER,
       CONST.MEASURE_MODE.DISTANCE,
       CONST.MEASURE_MODE.POLYGON,
@@ -75,7 +75,9 @@ describe("MeasureManager — type filter", () => {
     expect(model.filter).toEqual(filter([CONST.MEASURE_MODE.MARKER]));
     expect(model.kept).toBe(1);
     expect(model.total).toBe(3);
-    expect(manager.visibleMeasurements().map((m: any) => m.id)).toEqual(["m1"]);
+    expect(manager.visibleMeasurements().map((m: { id: string }) => m.id)).toEqual([
+      "m1",
+    ]);
 
     // Unknown field / values outside the declared domain / empty selection all
     // read as "no filter", never "hide everything".
@@ -114,14 +116,16 @@ describe("MeasureManager — type filter", () => {
     // Adding a circle measurement makes the option appear and the item visible.
     manager.store.add({ id: "m4", type: CONST.MEASURE_MODE.CIRCLE });
     const model = provider();
-    expect(enumOptionsOf(model).map((o: any) => o.value)).toEqual([
+    expect(enumOptionsOf(model).map((o: { value: string }) => o.value)).toEqual([
       CONST.MEASURE_MODE.MARKER,
       CONST.MEASURE_MODE.DISTANCE,
       CONST.MEASURE_MODE.POLYGON,
       CONST.MEASURE_MODE.CIRCLE,
     ]);
     expect(model.kept).toBe(1);
-    expect(manager.visibleMeasurements().map((m: any) => m.id)).toEqual(["m4"]);
+    expect(manager.visibleMeasurements().map((m: { id: string }) => m.id)).toEqual([
+      "m4",
+    ]);
   });
 
   it("hides and restores a whole measurement through the pane-routing layer API", () => {
@@ -140,14 +144,18 @@ describe("MeasureManager — type filter", () => {
     opts.filterSetter(filter([CONST.MEASURE_MODE.MARKER]));
     expect(removeLayer).toHaveBeenCalledTimes(1);
     expect(removeLayer).toHaveBeenCalledWith(leafB);
-    expect(manager.visibleMeasurements().map((m: any) => m.id)).toEqual(["m1"]);
+    expect(manager.visibleMeasurements().map((m: { id: string }) => m.id)).toEqual([
+      "m1",
+    ]);
 
     // A measurement finalized while the filter is active starts hidden.
     const leafC = { options: { pane: "graph" } } as unknown as unknown;
     manager.store.add({ id: "m4", type: CONST.MEASURE_MODE.CIRCLE });
     manager.registerItemLayers("m4", [leafC]);
     expect(removeLayer).toHaveBeenLastCalledWith(leafC);
-    expect(manager.visibleMeasurements().map((m: any) => m.id)).toEqual(["m1"]);
+    expect(manager.visibleMeasurements().map((m: { id: string }) => m.id)).toEqual([
+      "m1",
+    ]);
 
     // Repeating the same filter must not touch the map again.
     removeLayer.mockClear();
@@ -249,7 +257,9 @@ describe("MeasureManager — type filter", () => {
     // and be hidden immediately while the filter excludes this measurement.
     manager.addItemLeaves("m2", [leafB]);
     expect(removeLayer).toHaveBeenLastCalledWith(leafB);
-    expect(manager.visibleMeasurements().map((m: any) => m.id)).toEqual(["m1"]);
+    expect(manager.visibleMeasurements().map((m: { id: string }) => m.id)).toEqual([
+      "m1",
+    ]);
   });
 
   it("ignores empty leaf additions and applies the filter to a new set", () => {
@@ -435,7 +445,9 @@ describe("MeasureManager — type filter", () => {
     const model = createLayersOpts(map).filterProvider();
     expect(model.kept).toBe(1);
     expect(model.total).toBe(3);
-    expect(manager.visibleMeasurements().map((m: any) => m.id)).toEqual(["m2"]);
+    expect(manager.visibleMeasurements().map((m: { id: string }) => m.id)).toEqual([
+      "m2",
+    ]);
   });
 
   it("keeps the declaration out when the record says the user touched the filter", () => {

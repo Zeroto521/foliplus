@@ -12,6 +12,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FILTER_SOURCE } from "#core/layer/index.js";
 import * as CONST from "#control/MeasureControl/const.js";
+import type { MeasureManager } from "#control/MeasureControl/manager/index.js";
 
 afterEach(resetMeasureControlState);
 
@@ -33,11 +34,15 @@ afterEach(resetMeasureControlState);
 //   6. a saved filter round-trips through persistence;
 //   7. the dimension carries values only — captions are panel chrome.
 describe("MeasureManager — filter contract (enum mode)", () => {
-  const storageKey = (manager: any): string => filterStorageKey(manager);
+  const storageKey = (manager: MeasureManager): string => filterStorageKey(manager);
 
   /** Write a filter record as if an earlier session had owned the slot. A
    *  probe manager supplies the stable key (container id + layer id). */
-  const seedRecord = (record: any): string => {
+  const seedRecord = (record: {
+    filter?: unknown;
+    filtersTouched?: boolean;
+    version?: number;
+  }): string => {
     const { manager } = makeManager();
     const key = storageKey(manager);
     // Seed the one persisted shape: layer_doc intent.layers[id].filter[measure].
@@ -72,7 +77,11 @@ describe("MeasureManager — filter contract (enum mode)", () => {
   };
 
   /** A user write through the same setter the panel's filter row calls. */
-  const userWrite = (manager: any, map: any, values = [CONST.MEASURE_MODE.MARKER]) => {
+  const userWrite = (
+    manager: ReturnType<typeof makeManager>["manager"],
+    map: Parameters<typeof createLayersOpts>[0],
+    values = [CONST.MEASURE_MODE.MARKER],
+  ) => {
     createLayersOpts(map).filterSetter(filter(values));
     return manager;
   };
@@ -320,7 +329,7 @@ describe("MeasureManager — filter contract (enum mode)", () => {
 // setFilter behavior byte-for-byte. These rows are the contract the old
 // MeasureManager.setFilter held; if the store ever drifts, they fail here.
 describe("MeasureManager — filter owner equivalence (F4)", () => {
-  const storageKey = (manager: any): string => filterStorageKey(manager);
+  const storageKey = (manager: MeasureManager): string => filterStorageKey(manager);
 
   beforeEach(() => window.localStorage.clear());
   afterEach(() => {
