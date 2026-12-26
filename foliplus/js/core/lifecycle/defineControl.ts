@@ -121,8 +121,8 @@ type DefaultSpecReceiver = ThisParameterType<
 >;
 
 // @ts-expect-error: a manager-less instance has no `mgr` slot (M = never keeps the pair out)
-export type ManagerlessInstanceHasNoMgr = DefaultSpecReceiver["mgr"];
-export type ManagedInstanceHasMgr =
+type ManagerlessInstanceHasNoMgr = DefaultSpecReceiver["mgr"];
+type ManagedInstanceHasMgr =
   ControlInstance<{ readonly __probe: true }> extends {
     mgr: { readonly __probe: true };
   }
@@ -239,4 +239,4 @@ const defineControl = <M = never, C extends ConfigCommon = ComponentConfig>(
 };
 
 export { defineControl };
-export type { ControlInstance };
+export type { ControlInstance, ManagedInstanceHasMgr, ManagerlessInstanceHasNoMgr };
