@@ -16,8 +16,8 @@
  * scenarios be unit-tested against temp roots instead of the real tree.
  */
 import { computeSourceHash } from "./source-hash.mjs";
-import { existsSync, readFileSync } from "fs";
-import { resolve } from "path";
+import { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 
 /** Both halves of every artifact a component name expands to. */
 const artifactNames = name => [`foliplus-${name}.min.js`, `foliplus-${name}.min.css`];

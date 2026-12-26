@@ -24,8 +24,8 @@ import { extractSchemaFingerprint } from "./schema-fingerprint.mjs";
 import { createSourceTransformPlugin } from "./source-transform-plugin.mjs";
 import { resolveVersion } from "./version.mjs";
 import autoprefixer from "autoprefixer";
-import { readFileSync } from "fs";
-import { resolve } from "path";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import postcss from "postcss";
 import postcssNesting from "postcss-nesting";
 

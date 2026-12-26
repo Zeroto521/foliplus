@@ -22,8 +22,8 @@ import {
   collectSources,
   scanSharedImports as scanSharedImportsEngine,
 } from "./import-scan.mjs";
-import { existsSync, readFileSync } from "fs";
-import { dirname, resolve } from "path";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 
 const DECL_RE =
   /export\s+(?:const|let|var|function|class|async\s+function)\s+([A-Za-z_$][\w$]*)/g;
