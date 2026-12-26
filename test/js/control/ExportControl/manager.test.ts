@@ -382,9 +382,12 @@ describe("ExportManager — hint lifecycle", () => {
       duration: 0,
     });
     manager.cropState!.rect = { left: 0, top: 0, width: 1000, height: 1000 };
-    // CONFIG.max_pixels is captured by const.ts at import time, so it cannot be
-    // set per-test here — set the flag checkPixelLimit() normally produces.
-    manager.pixelOverLimit = true;
+    // Drive the flag through the real check: the exported size at scale 2
+    // is 2000x2000 = 4,000,000, over a 1,000,000 limit.
+    window.CONFIG.max_pixels = 1_000_000;
+    window.CONFIG.scale = 2;
+    manager.checkPixelLimit(manager.cropState!.rect);
+    expect(manager.pixelOverLimit).toBe(true);
 
     try {
       manager.doExport();
@@ -403,7 +406,10 @@ describe("ExportManager — hint lifecycle", () => {
     // that only ends the export state would leave dragging/zoom disabled with
     // the overlay long gone — the map looks broken and doesn't tell you why.
     manager.cropState!.rect = { left: 0, top: 0, width: 1000, height: 1000 };
-    manager.pixelOverLimit = true;
+    window.CONFIG.max_pixels = 1_000_000;
+    window.CONFIG.scale = 2;
+    manager.checkPixelLimit(manager.cropState!.rect);
+    expect(manager.pixelOverLimit).toBe(true);
     const unlockMap = vi.spyOn(manager, "unlockMap");
 
     try {
