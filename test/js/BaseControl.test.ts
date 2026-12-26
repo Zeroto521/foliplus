@@ -809,6 +809,7 @@ describe("BaseControl", () => {
       document.body.appendChild(container);
 
       const onZoom = (): void => undefined;
+
       class TestCtrl extends BaseControl {
         buildDOM() {
           // Register everything the lifecycle is responsible for releasing:

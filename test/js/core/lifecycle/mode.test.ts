@@ -1,4 +1,3 @@
-import type * as L from "leaflet";
 import * as RealLeaflet from "leaflet";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, EventBus } from "#core/event/index.js";

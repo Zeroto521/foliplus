@@ -1,5 +1,4 @@
 import * as RealLeaflet from "leaflet";
-import type * as L from "leaflet";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   LAYER_KIND,
