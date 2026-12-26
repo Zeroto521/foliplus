@@ -44,7 +44,7 @@ const getLayerItems = (ui: LayerUI, role: string): Element[] => {
 
 /** Whether a base layer actually paints right now. The hatch, the attribution
  *  and the focus pane must ask the same question of the same observation; the
- *  six-factor gather lives in paintAdapter/visibilityQueryOf, so this name is
+ *  factor gather lives in paintAdapter/visibilityQueryOf, so this name is
  *  kept only as the local read point for those three callers. */
 const basePaints = (ui: LayerUI, layerInfo: LayerRecord): boolean =>
   paintsNow(ui, layerInfo);

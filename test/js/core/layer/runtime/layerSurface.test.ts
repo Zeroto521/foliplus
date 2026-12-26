@@ -661,7 +661,7 @@ describe("LayerSurface.setZOverride / restoreZ", () => {
     // empty panes array. Every kind that has a real layer now gets at least
     // one synthesized pane, including GridLayer (first-class basemaps).
     const { host } = makeMap();
-    const surface = new LayerSurface(host, { id: "ghost" } as any);
+    const surface = new LayerSurface(host, { id: "ghost", layer: null });
     expect(surface.panes).toEqual([]);
     expect(surface.setZOverride(8990)).toBe(false);
     expect(surface.restoreZ()).toBe(false);
@@ -676,10 +676,15 @@ describe("LayerSurface.setZOverride / restoreZ", () => {
       id: "plain",
       layer: new Group([new Marker()]) as unknown as L.Layer,
     });
-    const surfaceAny = surface as unknown as Record<string, unknown>;
-    surfaceAny.overrideZ = 8990;
+    Object.defineProperty(surface, "overrideZ", {
+      value: 8990,
+      writable: true,
+      configurable: true,
+    });
     expect(surface.restoreZ()).toBe(true);
-    expect(surfaceAny.overrideZ).toBeUndefined();
+    expect(
+      Object.getOwnPropertyDescriptor(surface, "overrideZ")?.value,
+    ).toBeUndefined();
   });
 
   it("is a translation, not a re-sort: the panes' relative order holds at both bases", () => {

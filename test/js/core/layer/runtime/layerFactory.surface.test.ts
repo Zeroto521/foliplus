@@ -8,7 +8,13 @@ import {
   unregisterLayer,
 } from "./layerFactory.fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { LayerFactory, getLayerAlpha, setLayerAlpha, zFor } from "#core/layer/index.js";
+import {
+  LayerFactory,
+  type RegisterLayerOpts,
+  getLayerAlpha,
+  setLayerAlpha,
+  zFor,
+} from "#core/layer/index.js";
 
 beforeEach(resetFactory);
 
@@ -141,7 +147,9 @@ describe("LayerFactory", () => {
     it("throws when the browser cannot provide a 2d context", () => {
       // Same guard the canvas branch carries: fail loudly at construction
       // rather than return a surface whose fill silently never happens.
-      HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as any;
+      HTMLCanvasElement.prototype.getContext = vi.fn(
+        () => null,
+      ) as unknown as typeof HTMLCanvasElement.prototype.getContext;
       expect(() =>
         factory.createSurface({
           id: "solid",
@@ -282,12 +290,12 @@ describe("LayerFactory", () => {
     it("color face bakes layerAlpha into its fillRect (R11 commit mode)", () => {
       // Default opacityBake is "commit": the factory supplies onOpacity=paint
       // so a slider commit repaints under the baked alpha without CSS.
-      const registered: Array<Record<string, unknown>> = [];
+      const registered: RegisterLayerOpts[] = [];
       const f = new LayerFactory({
         map,
         panes,
         registerLayer: opts => {
-          registered.push(opts as unknown as Record<string, unknown>);
+          registered.push(opts);
           return null;
         },
         unregisterLayer: () => true,
@@ -381,7 +389,7 @@ describe("LayerFactory", () => {
         setTransform: vi.fn(),
         clearRect: vi.fn(),
         fillRect,
-      })) as any;
+      })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 
       const h = make("solid");
       const paintedAtConstruction = fillRect.mock.calls.length;

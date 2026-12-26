@@ -141,7 +141,7 @@ type LayerReason = FamilyValues<{
 /** The published visibility answer: the effective verdict plus the first
  *  failing factor's name. `visible` stays tied to VisibilityQuery; `reason`
  *  names the LAYER_REASON.visibility subset so callers can branch on it
- *  without re-deriving the six factors (those stay internal to the composition). */
+ *  without re-deriving the factors (those stay internal to the composition). */
 type VisibilityVerdict = Pick<VisibilityQuery, "visible"> & {
   readonly reason:
     (typeof LAYER_REASON.visibility)[keyof typeof LAYER_REASON.visibility] | null;
@@ -271,7 +271,7 @@ interface LayerAPI {
    *  other slots to tell the two implementations apart. */
   readonly LayerControlMounted: boolean;
   /** One visibility answer for `id`, or null when the id is not registered (or
-   *  no panel can answer). `visible` is the six-factor effective verdict,
+   *  no panel can answer). `visible` is the effective verdict,
    *  `intentVisible` is the stored intent fact (user choice, else the author's
    *  declared default) - it never re-derives `visible` - and `reason` names the
    *  first failing factor of the effective verdict. Use `getLayer(id)` to tell

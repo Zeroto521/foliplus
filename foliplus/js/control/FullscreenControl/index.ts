@@ -19,13 +19,13 @@ import { PANEL_CLASS } from "#ui/index.js";
 
 const config = CONFIG as ConfigFullscreen;
 
-const FullscreenControl = defineControl<unknown, ConfigFullscreen>({
+const FullscreenControl = defineControl<never, ConfigFullscreen>({
   config,
   ...coreOwnerNamespace(IDENTITY.namespace),
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_MAXIMIZE,
   setup: () => ensureHint(map),
-  buildDOM(this: any) {
+  buildDOM() {
     if (map.zoomControl) map.removeControl(map.zoomControl);
     else {
       const zoomEl = map.getContainer().querySelector(".leaflet-control-zoom");

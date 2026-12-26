@@ -119,8 +119,9 @@ describe("domain/visibility part", () => {
     expect(query!.factors.filter).toBe(true);
     // Runtime proof for the removed readback: FOLDED is painted on panel rows,
     // not on layer containers, so even an injected class on the container chain
-    // must not flip the ancestor factor (the fold owner is the fold store).
-    expect(query!.factors.ancestor).toBe(true);
+    // must not hide the layer — there is no ancestor factor to flip (the fold
+    // owner is the fold store, and the panel projection owns the hiding).
+    expect(query!.visible).toBe(true);
   });
 
   it("keeps the filter factor true when a layer has features but no filter", () => {

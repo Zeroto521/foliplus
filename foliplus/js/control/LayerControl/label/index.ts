@@ -860,7 +860,6 @@ class LabelManager {
         zoom: true,
         opacity: true,
         filter: true,
-        ancestor: true,
       },
       focused,
     );

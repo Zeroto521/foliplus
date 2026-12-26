@@ -288,7 +288,7 @@ describe("PolygonMode — toGeoFeature", () => {
 
 describe("PolygonMode — restore", () => {
   it("rebuilds a polygon with nodes and labels from persisted data", () => {
-    const manager = makeManagerMock() as any;
+    const manager = makeManagerMock();
     PolygonMode.restore(manager, {
       id: "p_r1",
       type: "polygon",
@@ -311,7 +311,7 @@ describe("PolygonMode — restore", () => {
   });
 
   it("restores polygon without segments", () => {
-    const manager = makeManagerMock() as any;
+    const manager = makeManagerMock();
     PolygonMode.restore(manager, {
       id: "p_r2",
       type: "polygon",
@@ -325,7 +325,7 @@ describe("PolygonMode — restore", () => {
   });
 
   it("invokes restore's onDelete and onUpdate callbacks", () => {
-    const manager = makeManagerMock() as any;
+    const manager = makeManagerMock();
     const data: MeasureData = {
       id: "p_cb",
       type: "polygon",
@@ -353,7 +353,7 @@ describe("PolygonMode — restore", () => {
     );
 
     // onDelete removes the measurement and persists.
-    manager.store.remove.mockClear();
+    vi.mocked(manager.store.remove).mockClear();
     capturedPolygonOpts.onDelete();
     expect(manager.store.remove).toHaveBeenCalledWith(data.id);
     expect(manager.store.all().length).toBe(0);
@@ -362,7 +362,7 @@ describe("PolygonMode — restore", () => {
 
 describe("PolygonMode — cleanup", () => {
   it("runs the registered cleanup callback", () => {
-    const manager = makeManagerMock() as any;
+    const manager = makeManagerMock();
     const mode = new PolygonMode(manager);
     manager.currentMode = CONST.MEASURE_MODE.POLYGON;
     mode.start();
@@ -375,7 +375,7 @@ describe("PolygonMode — cleanup", () => {
   });
 
   it("removes the preview cursor node when the mode is aborted", () => {
-    const manager = makeManagerMock() as any;
+    const manager = makeManagerMock();
     const mode = new PolygonMode(manager);
     manager.currentMode = CONST.MEASURE_MODE.POLYGON;
     mode.start();
@@ -401,7 +401,7 @@ describe("PolygonMode — cleanup", () => {
 
 describe("PolygonMode — preview cursor node", () => {
   it("mounts a non-interactive hollow node only after the first point", () => {
-    const manager = makeManagerMock() as any;
+    const manager = makeManagerMock();
     const mode = new PolygonMode(manager);
     manager.currentMode = CONST.MEASURE_MODE.POLYGON;
     mode.start();
@@ -441,7 +441,7 @@ describe("PolygonMode — preview cursor node", () => {
   });
 
   it("moves the node with the cursor and removes it when the shape is finished", () => {
-    const manager = makeManagerMock() as any;
+    const manager = makeManagerMock();
     const mode = new PolygonMode(manager);
     manager.currentMode = CONST.MEASURE_MODE.POLYGON;
     mode.start();
@@ -484,7 +484,7 @@ describe("PolygonMode — preview cursor node", () => {
   });
 
   it("removes the node when the draw is aborted mid-way", () => {
-    const manager = makeManagerMock() as any;
+    const manager = makeManagerMock();
     const mode = new PolygonMode(manager);
     manager.currentMode = CONST.MEASURE_MODE.POLYGON;
     mode.start();
@@ -513,7 +513,7 @@ describe("PolygonMode — preview cursor node", () => {
   });
 
   it("places an interactive node marker on each confirmed vertex", () => {
-    const manager = makeManagerMock() as any;
+    const manager = makeManagerMock();
     const mode = new PolygonMode(manager);
     manager.currentMode = CONST.MEASURE_MODE.POLYGON;
     mode.start();
@@ -532,13 +532,13 @@ describe("PolygonMode — preview cursor node", () => {
     const markerClick = firstNode.on.mock.calls.find(
       ([event]: [unknown]) => event === "click",
     )?.[1];
-    manager.store.add.mockClear();
+    vi.mocked(manager.store.add).mockClear();
     markerClick({ latlng: { lat: 30, lng: 120 }, originalEvent: {} });
     expect(manager.store.add).not.toHaveBeenCalled();
 
     click({ latlng: { lat: 31, lng: 121 } });
     click({ latlng: { lat: 32, lng: 122 } });
-    manager.store.add.mockClear();
+    vi.mocked(manager.store.add).mockClear();
     markerClick({ latlng: { lat: 30, lng: 120 }, originalEvent: {} });
     expect(manager.store.add).toHaveBeenCalled();
   });

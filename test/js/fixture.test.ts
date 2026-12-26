@@ -9,34 +9,6 @@ import { configFactoryFor, makeLayerUIMock, restoreNativeFetch } from "./fixture
 import { describe, expect, it, vi } from "vitest";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 
-// LayerUI keeps its fields private, so the completeness gate reads the mock
-// through this explicit view instead of a `Record<string, unknown>` cast,
-// which would leave every nested access `unknown`.
-type UiView = {
-  listPanel: {
-    foldedRoles: Record<string, boolean>;
-    lastDragHintAt: number;
-    dragEntry: unknown;
-    activeIdx: unknown;
-    listCursor: unknown;
-  };
-  overlayPanel: {
-    activeRenameId: unknown;
-    stylePanelLayerId: unknown;
-  };
-  focusController: {
-    focusRect: unknown;
-    focusingLayerId: unknown;
-    focusedPaneRestores: unknown[];
-  };
-  intentStore: LayerIntentStore;
-  authorDefaults: Map<string, boolean>;
-  getAuthorVisible: (id: string) => boolean | undefined;
-  hasAuthorVisible: (id: string) => boolean;
-  setAuthorVisible: (id: string, visible: boolean) => void;
-  currentColor: string;
-};
-
 describe("window.L marker mock", () => {
   it("every marker instance exposes bindPopup (the missing-bindPopup incident)", () => {
     const marker = window.L.marker!();
@@ -49,7 +21,7 @@ describe("window.L marker mock", () => {
 
 describe("makeLayerUIMock — LayerUI field completeness", () => {
   it("covers every field the LayerUI constructor initialises", () => {
-    const ui = makeLayerUIMock() as unknown as UiView;
+    const ui = makeLayerUIMock();
     // Records (per-role user fold opinion)
     expect(typeof ui.listPanel.foldedRoles).toBe("object");
     expect(ui.listPanel.foldedRoles).not.toBeInstanceOf(Array);
@@ -81,8 +53,8 @@ describe("makeLayerUIMock — LayerUI field completeness", () => {
     // Arrays
     expect(ui.focusController.focusedPaneRestores).toEqual([]);
     // m getter alias for manager
-    (ui as any).manager = { foo: 1 };
-    expect((ui as any).m.foo).toBe(1);
+    ui.manager = { foo: 1 };
+    expect(ui.m.foo).toBe(1);
   });
 });
 
@@ -98,7 +70,7 @@ describe("test isolation — localStorage does not leak across tests", () => {
 
 describe("test isolation — fetch does not leak across tests", () => {
   it("test A replaces fetch with a mock", () => {
-    globalThis.fetch = vi.fn() as unknown as typeof fetch;
+    vi.stubGlobal("fetch", vi.fn<typeof fetch>());
     expect(vi.isMockFunction(globalThis.fetch)).toBe(true);
   });
 
@@ -109,18 +81,18 @@ describe("test isolation — fetch does not leak across tests", () => {
 
 describe("restoreNativeFetch — canonical fetch survives a mock", () => {
   it("captures the native fetch once and restores it after a mock", () => {
-    const native = vi.fn();
-    const target = { fetch: native } as unknown as { fetch: typeof fetch };
+    const native = vi.fn() as typeof fetch;
+    const target: { fetch: typeof fetch | undefined } = { fetch: native };
     restoreNativeFetch(target);
-    target.fetch = vi.fn() as unknown as typeof fetch;
+    target.fetch = vi.fn<typeof fetch>();
     restoreNativeFetch(target);
     expect(target.fetch).toBe(native);
   });
 
   it("keeps an undefined native fetch instead of capturing a later mock", () => {
-    const target = { fetch: undefined } as unknown as { fetch: typeof fetch };
+    const target: { fetch: typeof fetch | undefined } = { fetch: undefined };
     restoreNativeFetch(target);
-    target.fetch = vi.fn() as unknown as typeof fetch;
+    target.fetch = vi.fn<typeof fetch>();
     restoreNativeFetch(target);
     expect(target.fetch).toBeUndefined();
   });

@@ -1,12 +1,12 @@
 // Consistency guard: the four factors LayerController.visibilityQueryOf aggregates
 // each come from a single source. This test pins that contract - for a matrix of
-// {declared x container x filter x ancestor} states, each factor must equal its
+// {declared x container x filter} states, each factor must equal its
 // independent single-source reader. If any single source drifts, this test goes
 // red, so the composition can never silently disagree with the readers the
 // existing panel/label/filter checks use.
 //
 // visibilityQueryOf is @internal (not on the public LayerAPI). Its only consumer is
-// this guard, until a real 4-factor consumer appears - see the follow-up card.
+// this guard, until a real consumer appears - see the follow-up card.
 import { createController } from "./controller.fixture.js";
 import { initFixture, makeDerivedUI } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -155,7 +155,7 @@ describe("visibilityQueryOf factor single-source parity", () => {
     expect(r!.reason).toBe("visibility.container");
   });
 
-  it("reason priority declared > container > zoom > opacity > filter > ancestor", () => {
+  it("reason priority declared > container > zoom > opacity > filter", () => {
     map.hasLayer.mockReturnValue(false);
     manager.ui = makeDerivedUI({
       intentVisible: () => false,
@@ -212,7 +212,7 @@ describe("visibilityQueryOf factor single-source parity", () => {
     expect(verdict).toEqual({ visible: query.visible, reason: query.reason });
     expect(verdict!.visible).toBe(false);
     expect(verdict!.reason).toBe("visibility.declared");
-    // The six factors stay internal; the public verdict must not leak them.
+    // The factors stay internal; the public verdict must not leak them.
     expect(verdict).not.toHaveProperty("factors");
   });
 

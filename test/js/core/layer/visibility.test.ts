@@ -3,10 +3,11 @@
 // gathers each factor from its own single source); the LayerAPI visibilityOf
 // wrapper gathers those inputs and delegates here.
 //
-// Six factors AND together; visible is true only when all six hold. When
+// Five factors AND together; visible is true only when all five hold. When
 // visible is false, reason names the FIRST false factor in a fixed order
-// (declared -> container -> zoom -> opacity -> filter -> ancestor) so the
-// answer is stable.
+// (declared -> container -> zoom -> opacity -> filter) so the answer is
+// stable. There is no ancestor factor: a folded ancestor hides rows in the
+// panel projection, never on the map container.
 import { describe, expect, it } from "vitest";
 import { resolveVisibility } from "#core/layer/index.js";
 
@@ -18,7 +19,6 @@ describe("resolveVisibility", () => {
       zoom: true,
       opacity: true,
       filter: true,
-      ancestor: true,
     });
     expect(r.visible).toBe(true);
     expect(r.reason).toBeNull();
@@ -31,7 +31,6 @@ describe("resolveVisibility", () => {
       zoom: true,
       opacity: true,
       filter: true,
-      ancestor: true,
     });
     expect(r.visible).toBe(false);
     expect(r.reason).toBe("visibility.declared");
@@ -44,7 +43,6 @@ describe("resolveVisibility", () => {
       zoom: true,
       opacity: true,
       filter: true,
-      ancestor: true,
     });
     expect(r.visible).toBe(false);
     expect(r.reason).toBe("visibility.container");
@@ -57,7 +55,6 @@ describe("resolveVisibility", () => {
       zoom: false,
       opacity: true,
       filter: true,
-      ancestor: true,
     });
     expect(r.visible).toBe(false);
     expect(r.reason).toBe("visibility.zoom");
@@ -70,7 +67,6 @@ describe("resolveVisibility", () => {
       zoom: true,
       opacity: false,
       filter: true,
-      ancestor: true,
     });
     expect(r.visible).toBe(false);
     expect(r.reason).toBe("visibility.opacity");
@@ -83,23 +79,9 @@ describe("resolveVisibility", () => {
       zoom: true,
       opacity: true,
       filter: false,
-      ancestor: true,
     });
     expect(r.visible).toBe(false);
     expect(r.reason).toBe("visibility.filter");
-  });
-
-  it("false ancestor -> reason ancestor", () => {
-    const r = resolveVisibility({
-      declared: true,
-      container: true,
-      zoom: true,
-      opacity: true,
-      filter: true,
-      ancestor: false,
-    });
-    expect(r.visible).toBe(false);
-    expect(r.reason).toBe("visibility.ancestor");
   });
 
   it("reason is the FIRST false factor in fixed order", () => {
@@ -109,7 +91,6 @@ describe("resolveVisibility", () => {
       zoom: false,
       opacity: false,
       filter: false,
-      ancestor: false,
     });
     expect(r.reason).toBe("visibility.declared");
   });
@@ -121,7 +102,6 @@ describe("resolveVisibility", () => {
       zoom: true,
       opacity: true,
       filter: true,
-      ancestor: true,
     };
     const r = resolveVisibility(input);
     expect(r.factors).toEqual(input);

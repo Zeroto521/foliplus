@@ -22,7 +22,7 @@ describe("MeasureManager — lifecycle", () => {
   it("skips the coord readout when show_live_coords is false", () => {
     window.CONFIG.show_live_coords = false;
     const { manager } = makeManager();
-    expect((manager as any).coordReadoutEl).toBeNull();
+    expect(manager.coordReadoutEl).toBeNull();
     delete window.CONFIG.show_live_coords;
   });
 });

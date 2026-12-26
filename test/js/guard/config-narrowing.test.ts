@@ -90,8 +90,6 @@ const MODULE_LEVEL_FREE_READ_ALLOWLIST: Record<string, string> = {
   "ExportControl/util.ts": "translator bound once per bundle; pure helper module",
   "HeatmapControl/const.ts":
     "module-level STORAGE key from the IIFE map; key shape is pinned by storage-key-scope",
-  "LayerControl/const.ts":
-    "module-level STORAGE key from the IIFE map; key shape is pinned by storage-key-scope",
   "MeasureControl/const.ts":
     "module-level STORAGE key from the IIFE map; key shape is pinned by storage-key-scope",
 };

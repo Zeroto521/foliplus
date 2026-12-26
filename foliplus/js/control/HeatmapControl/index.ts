@@ -16,7 +16,7 @@ import { createTimers } from "#platform/timer.js";
 import type { Timers } from "#platform/type.js";
 import { bindFoldOverlay, createPanelControl } from "#ui/index.js";
 
-class HeatmapControl extends defineControl<unknown, ConfigHeatmap>({
+class HeatmapControl extends defineControl<never, ConfigHeatmap>({
   config: CONFIG as ConfigHeatmap,
   ...coreOwnerNamespace(CONST.IDENTITY.namespace),
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },

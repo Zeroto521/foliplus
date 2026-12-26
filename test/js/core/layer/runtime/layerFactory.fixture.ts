@@ -79,7 +79,7 @@ export const resetFactory = (): void => {
     setTransform: vi.fn(),
     clearRect: vi.fn(),
     fillRect: vi.fn(),
-  })) as any;
+  })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 
   const paneRegistry: Record<string, HTMLElement> = {};
   map = {

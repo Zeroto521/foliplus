@@ -24,25 +24,16 @@
 //   Adding a new field to LayerUI means adding it here too; the completeness
 //   gate in `test/js/fixture.test.ts` fails loudly if the two drift apart.
 // - `makeControlEnv(config?, translators?)` — the ControlEnv shape the factory
-//   hands to logic layers. Default config is `window.CONFIG` (set by setup.ts);
-//   pass a translator pair to pin identity translators (export tests assert
-//   on bare key strings, so they deliberately do not use scoped lookups).
-// - `trapExit()` — replaces `process.exit` with a spy that throws
-//   `exit:<code>`, turning an exit into a rejection instead of killing the
-//   worker. Used by CLI-entry tests in `test/js/script/**`.
-// - `runCli(scriptPath, argv)` — imports a build script with
-//   `process.argv` replaced and `vi.resetModules()` re-running its body,
-//   then restores argv. The CLI-entry branch
-//   (`process.argv[1] === import.meta.url`) is only reachable this way, so
-//   the five CLI entry tests in `test/js/script/**` all go through here.
-//   Keeping the harness out of `test/js/script/` is deliberate: the naming
-//   rule in `test/js/guard/toolchain-guard.test.ts` requires every test file under
-//   `test/js/script/` to name a real module there, and a shared harness is
-//   not a test of a module.
-// - `loadGeoJSON(scope, name)` / `loadFeature(...)` / `loadGeometry(...)` —
-//   read a fixture from `test/data/<scope>/geojson/<name>.geojson` so tests
-//   never inline coordinates.
+//   hands to logic layers (default config `window.CONFIG`).
+// - `trapExit()` — replaces `process.exit` with a spy that throws `exit:<code>`.
+// - `runCli(scriptPath, argv)` — imports a build script with `process.argv`
+//   replaced, then restores argv. The CLI-entry branch
+//   (`process.argv[1] === import.meta.url`) is only reachable this way; the
+//   harness stays out of `test/js/script/` because the guard there requires
+//   every test file to name a real module.
+// - `loadGeoJSON(scope, name)` etc. — read from `test/data/<scope>/geojson/`.
 import { makeConfig as makeControlConfig } from "./configFixture.js";
+import { latLngBounds } from "leaflet";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { vi } from "vitest";
@@ -54,10 +45,16 @@ import { createLogger } from "#platform/log.js";
 // whose const.ts reads `map.getContainer()` at module load. LayerIntentStore
 // itself only imports the core/layer barrel, so it is safe to load early.
 import { LayerIntentStore } from "#control/LayerControl/domain/layerIntentStore.js";
+import type { FocusController } from "#control/LayerControl/ui/focus/index.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { ListPanel } from "#control/LayerControl/ui/listPanel/index.js";
 import { readSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
 
 type Overrides = Record<string, unknown>;
+
+/** One genuine zero-area bounds every LeafletBase stub answers with;
+ *  production reads only the four corner getters and isValid. */
+const REAL_BOUNDS: L.LatLngBounds = latLngBounds([0, 0], [0, 0]);
 
 const DATA_DIR = resolve(__dirname, "../data");
 
@@ -90,22 +87,20 @@ export const configFactoryFor =
 // off, setStyle, getElement, bringToFront, ...) — see the call sites in
 // foliplus/js/control/LayerControl/controller.ts and core/layer/runtime/layerFactory.ts.
 class LeafletBase {
-  addTo = vi.fn(this as unknown as () => LeafletBase) as any;
-  remove = vi.fn() as any;
-  on = vi.fn() as any;
-  off = vi.fn() as any;
-  setStyle = vi.fn() as any;
-  bringToFront = vi.fn() as any;
-  bringToBack = vi.fn() as any;
-  getBounds = vi.fn(() => ({
-    getNorth: () => 0,
-    getSouth: () => 0,
-    getEast: () => 0,
-    getWest: () => 0,
-    isValid: () => true,
-  })) as any;
-  getElement = vi.fn(() => document.createElement("div")) as any;
-  getLatLngs = vi.fn(() => []) as any;
+  addTo = vi.fn(function (this: LeafletBase) {
+    return this;
+  });
+  remove = vi.fn(function (this: LeafletBase) {
+    return this;
+  });
+  on = vi.fn((_type: string, _fn?: (...args: unknown[]) => void) => this);
+  off = vi.fn((_type?: string, _fn?: (...args: unknown[]) => void) => this);
+  setStyle = vi.fn((_style?: unknown) => this);
+  bringToFront = vi.fn(() => this);
+  bringToBack = vi.fn(() => this);
+  getBounds = vi.fn((): L.LatLngBounds => REAL_BOUNDS);
+  getElement = vi.fn(() => document.createElement("div"));
+  getLatLngs = vi.fn((): unknown[] => []);
 }
 
 // Marker mock: the shape that individual test files kept missing fields on
@@ -181,11 +176,11 @@ export function installWindowLExtensions(): void {
     icon: vi.fn(() => ({})),
     Popup: class extends LeafletBase {},
     Circle: class extends LeafletBase {
-      getRadius = vi.fn(() => 5) as any;
+      getRadius = vi.fn((): number => 5);
     },
     Rectangle: class extends LeafletBase {},
     CircleMarker: class extends LeafletBase {
-      getRadius = vi.fn(() => 5) as any;
+      getRadius = vi.fn((): number => 5);
     },
     GridLayer: class extends LeafletBase {},
     TileLayer: class extends LeafletBase {},
@@ -250,14 +245,15 @@ export function installWindowLExtensions(): void {
     latLng: vi.fn((lat: number, lng: number) => ({ lat, lng })),
     latLngBounds: boundsMock,
     bounds: boundsMock,
-    CRS: { EPSG3857: {} as any },
+    CRS: { EPSG3857: { code: "EPSG:3857" } },
     DomUtil: {
       getPosition: vi.fn(() => ({ x: 0, y: 0 })),
       create: vi.fn((tag: string) => document.createElement(tag)),
     },
     Util: {
-      extend: <T, U>(target: T, source: U): any => Object.assign({}, target, source),
-    } as any,
+      extend: <T extends object, U extends object>(target: T, source: U): T & U =>
+        Object.assign({}, target, source),
+    },
   });
 
   // MeasureControl edit.ts calls L.DomEvent.stopPropagation — add it to the
@@ -329,10 +325,13 @@ const NATIVE_FETCH = Symbol.for("foliplus.test.nativeFetch");
  * deleted — that is what lets the original implementation survive module
  * re-evaluation.
  */
-export function restoreNativeFetch(target: { fetch: typeof fetch } = globalThis): void {
-  const slot = target as unknown as Record<PropertyKey, unknown>;
-  if (!(NATIVE_FETCH in slot)) slot[NATIVE_FETCH] = target.fetch;
-  target.fetch = slot[NATIVE_FETCH] as typeof fetch;
+export function restoreNativeFetch(
+  target: { fetch: typeof fetch | undefined } & Partial<
+    Record<typeof NATIVE_FETCH, typeof fetch | undefined>
+  > = globalThis,
+): void {
+  if (!(NATIVE_FETCH in target)) target[NATIVE_FETCH] = target.fetch;
+  target.fetch = target[NATIVE_FETCH];
 }
 
 /**
@@ -357,7 +356,32 @@ export function mountFixtureRoot(): HTMLElement {
  * `extra` overrides defaults — pass `as unknown as Partial<LayerUI>` when
  * the override has a different shape (real Sets, real Maps, real DOM nodes).
  */
-export function makeLayerUIMock(extra: Overrides = {}): LayerUI {
+/** The mock's own readable face: the completeness gate in fixture.test.ts
+ *  reads these fields directly off the returned object, so the factory
+ *  hands them back under this name instead of a cast at the call site. */
+export type LayerUIMock = Omit<LayerUI, "authorDefaults"> & {
+  // Subsystem faces read by the completeness gate, picked from the real
+  // classes so the mock cannot drift from what production exposes.
+  listPanel: Pick<
+    ListPanel,
+    "foldedRoles" | "lastDragHintAt" | "dragEntry" | "activeIdx" | "listCursor"
+  >;
+  overlayPanel: { activeRenameId: unknown; stylePanelLayerId: unknown };
+  focusController: Pick<
+    FocusController,
+    "focusRect" | "focusingLayerId" | "focusedPaneRestores"
+  >;
+  intentStore: LayerIntentStore;
+  authorDefaults: Map<string, boolean>;
+  getAuthorVisible: (id: string) => boolean | undefined;
+  hasAuthorVisible: (id: string) => boolean;
+  setAuthorVisible: (id: string, visible: boolean) => void;
+  currentColor: string;
+  manager: { foo: number };
+  readonly m: { foo: number };
+};
+
+export function makeLayerUIMock(extra: Overrides = {}): LayerUIMock {
   const base: any = {
     // Constructor-initialized state
     manager: null,
@@ -366,7 +390,7 @@ export function makeLayerUIMock(extra: Overrides = {}): LayerUI {
       emit: vi.fn(),
       off: vi.fn(),
     },
-    config: {} as any,
+    config: {} as LayerUI["config"],
     T: (key: string) => key,
     _: (key: string) => key,
     log: createLogger("LayerControl"),
@@ -456,39 +480,29 @@ export function makeLayerUIMock(extra: Overrides = {}): LayerUI {
     get: () => readSurface(op),
     configurable: true,
   });
-  const compatGetters: Array<[string, () => unknown, (v: unknown) => void]> = [
-    ["foldedRoles", () => lp.foldedRoles, v => void (lp.foldedRoles = v as any)],
-    ["checkedCount", () => lp.checkedCount, v => void (lp.checkedCount = v as any)],
-    ["activeIdx", () => lp.activeIdx, v => void (lp.activeIdx = v as any)],
-    ["listCursor", () => lp.listCursor, v => void (lp.listCursor = v as any)],
-    ["dragEntry", () => lp.dragEntry, v => void (lp.dragEntry = v as any)],
-    [
-      "lastDragHintAt",
-      () => lp.lastDragHintAt,
-      v => void (lp.lastDragHintAt = v as any),
-    ],
-    [
-      "lastDragOverItem",
-      () => lp.lastDragOverItem,
-      v => void (lp.lastDragOverItem = v as any),
-    ],
-    ["interactionCleanup", () => lp.listCleanup, v => void (lp.listCleanup = v as any)],
-    [
-      "attrsUnsubscribe",
-      () => op.attrsUnsubscribe,
-      v => void (op.attrsUnsubscribe = v as any),
-    ],
-    [
-      "styleUnsubscribe",
-      () => op.styleUnsubscribe,
-      v => void (op.styleUnsubscribe = v as any),
-    ],
-    ["styleRefresh", () => op.styleRefresh, v => void (op.styleRefresh = v as any)],
-    [
-      "styleZoomEndHandler",
-      () => op.styleZoomEndHandler,
-      v => void (op.styleZoomEndHandler = v as any),
-    ],
+  const compatField = <T extends object, K extends keyof T>(
+    obj: T,
+    key: K,
+    alias?: string,
+  ) =>
+    [alias ?? (key as string), () => obj[key], (v: T[K]) => void (obj[key] = v)] as [
+      string,
+      () => unknown,
+      (v: never) => void,
+    ];
+  const compatGetters = [
+    compatField(lp, "foldedRoles"),
+    compatField(lp, "checkedCount"),
+    compatField(lp, "activeIdx"),
+    compatField(lp, "listCursor"),
+    compatField(lp, "dragEntry"),
+    compatField(lp, "lastDragHintAt"),
+    compatField(lp, "lastDragOverItem"),
+    compatField(lp, "listCleanup", "interactionCleanup"),
+    compatField(op, "attrsUnsubscribe"),
+    compatField(op, "styleUnsubscribe"),
+    compatField(op, "styleRefresh"),
+    compatField(op, "styleZoomEndHandler"),
   ];
   // Read-only projections of `op.surface`, mirroring the real OverlayPanel
   // getters. Kept in one table so the mock cannot drift from the class.

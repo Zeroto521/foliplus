@@ -212,7 +212,8 @@ describe("HintManager", () => {
     // one — a defensive fallback if the map is mutated externally, not a
     // runtime crash.
     const mgr = new HintManager();
-    mgr.hintMap.set("ghost", { element: undefined } as any);
+    // negative: malformed hintMap entry (element missing) exercises the defensive guard.
+    mgr.hintMap.set("ghost", { element: undefined } as unknown as never);
     expect(() => mgr.destroy()).not.toThrow();
     expect(mgr.hintMap.size).toBe(0);
   });
@@ -222,7 +223,7 @@ describe("HintManager", () => {
     mgr.set("a", "", "one", { duration: 0 });
     mgr.set("b", "", "two", { duration: 0 });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const reattach = vi.spyOn(mgr, "reattachHints" as any);
+    const reattach = vi.spyOn(mgr, "reattachHints");
     const stuck = mgr.hintMap.get("a")!.element;
     const healthy = mgr.hintMap.get("b")!.element;
     stuck.remove = () => {
@@ -301,9 +302,9 @@ describe("HintManager", () => {
   });
 
   it("shows a hint inside the fullscreen element and anchors it with relative", () => {
-    vi.spyOn(window, "getComputedStyle").mockReturnValue({
-      position: "static",
-    } as any);
+    const staticStyle = document.createElement("div").style;
+    staticStyle.position = "static";
+    vi.spyOn(window, "getComputedStyle").mockReturnValue(staticStyle);
     const mgr = new HintManager();
     const container = document.createElement("div");
     document.body.appendChild(container);
@@ -472,7 +473,8 @@ describe("HintManager", () => {
   it("hint.clear is defensive against entries missing a timer or element", () => {
     // Same guards as destroy — a malformed entry must not throw.
     const mgr = new HintManager();
-    mgr.hintMap.set("ghost", { element: undefined, timer: null } as any);
+    // negative: malformed hintMap entry (element/timer missing) exercises the defensive guard.
+    mgr.hintMap.set("ghost", { element: undefined, timer: null } as unknown as never);
     expect(() => mgr.clear("ghost")).not.toThrow();
     expect(mgr.hintMap.has("ghost")).toBe(false);
   });
@@ -481,7 +483,8 @@ describe("HintManager", () => {
     // The subkey branch has its own element guard — a malformed entry with no
     // element must not throw when hideHint(key, subkey) is called.
     const mgr = new HintManager();
-    mgr.hintMap.set("key|sub", { element: undefined, timer: null } as any);
+    // negative: malformed subkey entry (element/timer missing) exercises the defensive guard.
+    mgr.hintMap.set("key|sub", { element: undefined, timer: null } as unknown as never);
     expect(() => mgr.clear("key", "sub")).not.toThrow();
     expect(mgr.hintMap.has("key|sub")).toBe(false);
   });
@@ -832,7 +835,7 @@ describe("map unload teardown", () => {
     // method is the only way to observe the surface subscription afterwards.
     // The spy is created AFTER the seeding hint.set — hint.set itself calls
     // reattachHints to re-seat stranded entries, which must not count here.
-    const reattachSpy = vi.spyOn(mgr, "reattachHints" as any);
+    const reattachSpy = vi.spyOn(mgr, "reattachHints");
     // Grab the element this manager just created. A global selector would
     // also match stray nodes left behind by sibling tests.
     const el = mgr.hintMap.values().next().value!.element;
@@ -1035,6 +1038,7 @@ describe("hint action validation (PUBLIC_ACTION)", () => {
       ["key", "slot", "text", { duration: "1" }],
       ["key", "slot", "text", { icon: 42 }],
     ]) {
+      // negative: deliberately ill-typed argument tuples exercise the runtime guards.
       hint.set(...(args as unknown as Parameters<HintAPI["set"]>));
     }
     hint.clear("");

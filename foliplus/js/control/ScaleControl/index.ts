@@ -1,18 +1,22 @@
 import { CLASSES, IDENTITY } from "./const.js";
 import { coreOwnerNamespace } from "#core/controlIdentity.js";
 import { primeControlMap, scaleUpdateFn } from "#core/leafletAdapter.js";
-import { defineControl } from "#core/lifecycle/index.js";
+import { type ControlInstance, defineControl } from "#core/lifecycle/index.js";
 import type { ConfigScale } from "#foliplus/config-schema.js";
 import { dom } from "#platform/dom.js";
 import { SCALE_CLASS } from "#ui/index.js";
 
 const config = CONFIG as ConfigScale;
 
-const ScaleControl = defineControl<unknown, ConfigScale>({
+const ScaleControl = defineControl<never, ConfigScale>({
   config,
   ...coreOwnerNamespace(IDENTITY.namespace),
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
-  buildDOM(this: any) {
+  buildDOM(
+    this: ControlInstance<never, ConfigScale> & {
+      scaleCtrl?: ReturnType<typeof L.control.scale>;
+    },
+  ) {
     const scaleCtrl = L.control.scale({ metric: true, imperial: false });
     this.scaleCtrl = scaleCtrl;
     primeControlMap(scaleCtrl, this._map);
@@ -37,7 +41,11 @@ const ScaleControl = defineControl<unknown, ConfigScale>({
 
     return ctrl;
   },
-  destroy(this: any) {
+  destroy(
+    this: ControlInstance<never, ConfigScale> & {
+      scaleCtrl?: ReturnType<typeof L.control.scale>;
+    },
+  ) {
     // scaleCtrl's onAdd bound a 'move' listener on the map directly; it is
     // invisible to BaseControl.mapListeners, so unbind it here, symmetric to
     // the manual onAdd in buildDOM. The same onAdd also parks its first

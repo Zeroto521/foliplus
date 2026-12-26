@@ -75,6 +75,7 @@ function makeManager(opts?: {
   id?: string;
   filterFrame?: import("#platform/frameBatch.js").FrameScheduler;
   bareFilterApi?: boolean;
+  env?: import("#core/lifecycle/index.js").ControlEnv;
 }) {
   window.CONFIG = {
     ...window.CONFIG,
@@ -82,7 +83,7 @@ function makeManager(opts?: {
     locale_code: "en",
   };
 
-  const env = makeControlEnv();
+  const env = opts?.env ?? makeControlEnv();
 
   const layers = mockLayerAPI();
 

@@ -1581,10 +1581,10 @@ class LayerController implements LayerAPI {
   }
 
   /** Single-source answer to "is this layer visible right now?": the AND of
-   *  the six independent factors, each gathered from its own single source,
+   *  the independent factors, each gathered from its own single source,
    *  with the first false one named as the reason. Null for an unregistered id.
    *
-   *  The six factors and their single sources:
+   *  The factors and their single sources (core/layer/visibility.ts):
    *
    *  - declared - the effective declared default (intent when set, else the
    *    author's), from `intentVisible(id)`. The panel checkbox's fact, NOT membership.
@@ -1594,15 +1594,15 @@ class LayerController implements LayerAPI {
    *  - opacity - the resolved paint opacity is > 0, from `resolvePaintOpacity`.
    *  - filter - not hidden by the layer's current feature filter, from the
    *    shared `filterLeafSet` cache (never a second walk).
-   *  - ancestor - constant `true`: the factor stays in the resolve contract
-   *    (`core/layer/visibility.ts`) but contributes nothing. FOLDED is painted
-   *    only on panel row elements, never on a layer container, so the old
-   *    parent-chain readback could never observe a fold and was removed; a
-   *    folded parent hides its rows in the panel projection instead.
    *
-   *  `visible` is true only when all six hold; `reason` names the first false
-   *  factor in the fixed order declared > container > zoom > opacity > filter >
-   *  ancestor (see core/layer/visibility.ts). A feature-level filter hides
+   *  There is no ancestor factor: FOLDED is painted only on panel row
+   *  elements, never on a layer container, so no map-side read can observe
+   *  a fold; a folded parent hides its rows in the panel projection
+   *  (RowModel.hiddenByAncestor) instead.
+   *
+   *  `visible` is true only when every factor holds; `reason` names the first
+   *  false factor in the fixed order declared > container > zoom > opacity >
+   *  filter (see core/layer/visibility.ts). A feature-level filter hides
    *  individual leaves, so a partially filtered layer is still `visible` here -
    *  the factor is "can any leaf show", not "are all leaves showing".
    *
@@ -1613,7 +1613,7 @@ class LayerController implements LayerAPI {
   }
 
   /** Public projection of visibilityQueryOf: `visible` plus the first failing
-   *  reason, with the six factors kept internal. Null when the id is not
+   *  reason, with the factors kept internal. Null when the id is not
    *  registered or no panel can answer - the same null convention as the other
    *  id lookups, and exactly what the lightweight stub returns for every id. */
   visibilityOf(id: string): VisibilityVerdict | null {
@@ -1627,7 +1627,7 @@ class LayerController implements LayerAPI {
   ): (VisibilityVerdict & { readonly intentVisible: boolean }) | null {
     // Unknown id: no factor gather at all (the null is the lookup answer).
     if (!this.layerRegistry.has(id)) return null;
-    // One gather: the six-factor query already reads the intent as its declared
+    // One gather: the factor query already reads the intent as its declared
     // factor, so a second intentVisible(id) lookup would repeat the same work.
     const query = this.visibilityQueryOf(id);
     if (!query) return null;
@@ -1943,12 +1943,6 @@ class LayerController implements LayerAPI {
     return this.filterHost.hasFields(id);
   }
 
-  /** The generic filter's write-through: store the filter, compute the hidden
-   *  set, toggle the hidden class on every geometry leaf's element (path /
-   *  icon / shadow — one class write instead of a per-leaf style loop),
-   *  and announce LAYER_FILTER_CHANGED. The label walk reads the
-   *  same hidden set via the label manager — never walkLeaf/walkFillLeaves
-   *  (the ramp/legend domain must not follow the filter). */
   /** Queue a panel-originated write. Panel sliders can land many times in
    *  one frame; only the last value is committed. The public setLayerFilter
    *  path below stays synchronous so a caller can read the result on return. */

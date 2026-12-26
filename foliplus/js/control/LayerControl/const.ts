@@ -28,8 +28,15 @@ const INVALIDATE_DERIVED_DEBOUNCE_MS = 50;
 /** Drag hint cooldown. */
 const DRAG = { HINT_COOLDOWN_MS: 800 };
 
-/** The one aggregated LayerDoc key for this map (order + intent + ui). */
-const STORAGE = { KEY: layerDocKeyOf(map) };
+/** The one aggregated LayerDoc key for this map (order + intent + ui),
+ *  read lazily: a module-level read would capture whichever map happened
+ *  to be current when this module was first imported (the same reason
+ *  persistence/controlState.ts reads its key through a class getter). */
+const STORAGE = {
+  get KEY(): string {
+    return layerDocKeyOf(map);
+  },
+};
 
 /** Color map layer. */
 const SOLID_BASEMAP_ID = "foliplus_color_map";
