@@ -3,6 +3,7 @@
 // URL, and a provider that cannot build a URL degrades through the existing
 // suggestion-failure path instead of throwing out of the debounced callback.
 import { flushMacrotask } from "#test/helper/flush.js";
+import { jsonResponse } from "#test/hostDouble.fixture.js";
 import { ctx } from "./history.fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { markRequest, resolveProvider } from "#core/geocode/index.js";
@@ -46,9 +47,7 @@ const attachedPanel = () => {
 
 describe("fetchSuggestions provider URL", () => {
   it("resolves a relative suggest URL against the page URL", async () => {
-    globalThis.fetch = vi.fn(() =>
-      Promise.resolve({ ok: true, json: () => Promise.resolve([]) }),
-    ) as unknown as typeof fetch;
+    globalThis.fetch = vi.fn<typeof fetch>(async () => jsonResponse([]));
     const ctrl = makeFixture({
       config: {
         ...ctx().config,
@@ -70,7 +69,7 @@ describe("fetchSuggestions provider URL", () => {
 
   it("does not fetch the current page when the suggest URL is missing", async () => {
     const warn = vi.fn();
-    globalThis.fetch = vi.fn() as unknown as typeof fetch;
+    globalThis.fetch = vi.fn<typeof fetch>();
     const el = attachedPanel();
     const ctrl = makeFixture({
       panelWrap: el,
@@ -91,7 +90,7 @@ describe("fetchSuggestions provider URL", () => {
 
   it("degrades instead of throwing when the suggest URL cannot be parsed", async () => {
     const warn = vi.fn();
-    globalThis.fetch = vi.fn() as unknown as typeof fetch;
+    globalThis.fetch = vi.fn<typeof fetch>();
     const el = attachedPanel();
     const ctrl = makeFixture({
       panelWrap: el,
@@ -118,7 +117,7 @@ describe("fetchSuggestions provider URL", () => {
 
   it("reports a throwing provider through the suggestion-failure path", async () => {
     const warn = vi.fn();
-    globalThis.fetch = vi.fn() as unknown as typeof fetch;
+    globalThis.fetch = vi.fn<typeof fetch>();
     const el = attachedPanel();
     // A built-in provider with an unparsable base_url still throws inside its
     // URL builder; the guarded construction must hand that to the chain.

@@ -1,3 +1,4 @@
+import { jsonResponse } from "#test/hostDouble.fixture.js";
 import * as RealLeaflet from "leaflet";
 // test/js/core/geocode/geocoder.share.test.ts - one page-level runtime across maps.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -45,9 +46,6 @@ afterEach(() => {
 
 const mapA = mapOf("a");
 const mapB = mapOf("b");
-
-const jsonResponse = (data: unknown) =>
-  ({ ok: true, status: 200, json: () => Promise.resolve(data) }) as Response;
 
 beforeEach(() => {
   vi.restoreAllMocks();

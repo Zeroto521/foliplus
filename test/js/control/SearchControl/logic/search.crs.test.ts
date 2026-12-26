@@ -4,6 +4,7 @@
 // WGS84 <-> GCJ02 <-> BD09 math (the algorithm gcoord uses) so a second
 // conversion is measurably wrong instead of merely an extra call.
 import { flushMacrotask } from "#test/helper/flush.js";
+import { jsonResponse } from "#test/hostDouble.fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fromWgs84, toWgs84 } from "#core/geo/index.js";
 import { type SuggestItem, markRequest, resolveProvider } from "#core/geocode/index.js";
@@ -154,14 +155,11 @@ const makeCtrl = (extra: Record<string, unknown> = {}): any => ({
 });
 
 const mockSuggestFetch = ([lng, lat]: readonly [number, number]): void => {
-  globalThis.fetch = vi.fn(() =>
-    Promise.resolve({
-      json: () =>
-        Promise.resolve([
-          { lat: String(lat), lon: String(lng), display_name: "Shanghai, China" },
-        ]),
-    }),
-  ) as unknown as typeof fetch;
+  globalThis.fetch = vi.fn<typeof fetch>(async () =>
+    jsonResponse([
+      { lat: String(lat), lon: String(lng), display_name: "Shanghai, China" },
+    ]),
+  );
 };
 
 /** The [lat, lng] of the latest map.flyTo call. */
@@ -243,9 +241,9 @@ describe("SearchControl CRS boundary", () => {
 
     it("stores coordinate-search history in WGS84 and re-enters it without drift", async () => {
       useMapCrs(kind);
-      globalThis.fetch = vi.fn(() =>
+      globalThis.fetch = vi.fn<typeof fetch>(() =>
         Promise.reject(new Error("offline")),
-      ) as unknown as typeof fetch;
+      );
       const ctrl = makeCtrl({
         mode: MODE.COORD,
         inp: { value: "121.47,31.23", focus: vi.fn() },

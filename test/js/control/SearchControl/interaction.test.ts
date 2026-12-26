@@ -1,4 +1,5 @@
 import { flushMacrotask } from "#test/helper/flush.js";
+import { jsonResponse } from "#test/hostDouble.fixture.js";
 import { ctx, resetRequestClock } from "./logic/history.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { panelOverlayFor } from "#core/leaflet/index.js";
@@ -657,9 +658,7 @@ describe("bindEvents", () => {
   });
 
   it("fetches suggestions on focus in ADDR mode", () => {
-    globalThis.fetch = vi.fn(() =>
-      Promise.resolve({ json: () => Promise.resolve([]) }),
-    ) as unknown as typeof fetch;
+    globalThis.fetch = vi.fn<typeof fetch>(async () => jsonResponse([]));
     const ctrl = makeCtrl();
     ctrl.mode = "addr";
     ctrl.inp.value = "abcdef";

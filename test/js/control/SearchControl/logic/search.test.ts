@@ -1,4 +1,5 @@
 import { flushMacrotask } from "#test/helper/flush.js";
+import { jsonResponse } from "#test/hostDouble.fixture.js";
 import { ctx } from "./history.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -35,16 +36,14 @@ beforeEach(() => {
 const createDeferredFetch = () => {
   const calls: unknown[] = [];
   const inflight: Array<() => void> = [];
-  globalThis.fetch = vi.fn((url: unknown) => {
+  globalThis.fetch = vi.fn<typeof fetch>((url: RequestInfo | URL) => {
     calls.push(url);
-    return new Promise<unknown>(resolve => {
+    return new Promise<Response>(resolve => {
       inflight.push(() =>
-        resolve({
-          json: () => Promise.resolve([{ lat: "30", lon: "120", display_name: "A" }]),
-        }),
+        resolve(jsonResponse([{ lat: "30", lon: "120", display_name: "A" }])),
       );
     });
-  }) as unknown as typeof fetch;
+  });
   const fetches = { calls, inflight };
   return fetches;
 };
@@ -95,12 +94,9 @@ describe("initDebouncedFetch", () => {
   it("debounced callback fires fetchSuggestions when invoked", async () => {
     try {
       vi.useFakeTimers();
-      globalThis.fetch = vi.fn(() =>
-        Promise.resolve({
-          json: () =>
-            Promise.resolve([{ lat: "30.0", lon: "120.0", display_name: "A" }]),
-        }),
-      ) as unknown as typeof fetch;
+      globalThis.fetch = vi.fn<typeof fetch>(async () =>
+        jsonResponse([{ lat: "30.0", lon: "120.0", display_name: "A" }]),
+      );
       const ctrl: any = {
         ...ctx(),
         mode: "addr",
@@ -134,10 +130,10 @@ describe("fetchSuggestions request URL", () => {
    *  never settles: these cases assert the request, not the rendered result. */
   const urlFor = (ctrl: any, q: string): string => {
     const calls: unknown[] = [];
-    globalThis.fetch = vi.fn((url: unknown) => {
+    globalThis.fetch = vi.fn<typeof fetch>((url: RequestInfo | URL) => {
       calls.push(url);
-      return new Promise(() => {});
-    }) as unknown as typeof fetch;
+      return new Promise<Response>(() => {});
+    });
     fetchSuggestions(ctrl, q);
     return String(calls[0]);
   };
@@ -514,12 +510,9 @@ describe("fetchSuggestions", () => {
   });
 
   it("fetches and renders results", async () => {
-    globalThis.fetch = vi.fn(() =>
-      Promise.resolve({
-        json: () =>
-          Promise.resolve([{ lat: "30.0", lon: "120.0", display_name: "A, Place" }]),
-      }),
-    ) as unknown as typeof fetch;
+    globalThis.fetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse([{ lat: "30.0", lon: "120.0", display_name: "A, Place" }]),
+    );
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
@@ -555,21 +548,20 @@ describe("fetchSuggestions", () => {
   });
 
   it("discards a suggestion response when the query changed meanwhile", async () => {
-    globalThis.fetch = vi.fn(
+    globalThis.fetch = vi.fn<typeof fetch>(
       () =>
-        new Promise(resolve =>
+        new Promise<Response>(resolve =>
           setTimeout(
             () =>
-              resolve({
-                json: () =>
-                  Promise.resolve([
-                    { lat: "30.0", lon: "120.0", display_name: "Paris, France" },
-                  ]),
-              }),
+              resolve(
+                jsonResponse([
+                  { lat: "30.0", lon: "120.0", display_name: "Paris, France" },
+                ]),
+              ),
             10,
           ),
         ),
-    ) as unknown as typeof fetch;
+    );
     const cache = new Cache(50);
     const ctrl: any = {
       ...ctx(),
@@ -752,11 +744,9 @@ describe("searchAddress error paths", () => {
 
 describe("fetchSuggestions: throttle and abort", () => {
   beforeEach(() => {
-    globalThis.fetch = vi.fn(() =>
-      Promise.resolve({
-        json: () => Promise.resolve([{ lat: "30.0", lon: "120.0", display_name: "A" }]),
-      }),
-    ) as unknown as typeof fetch;
+    globalThis.fetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse([{ lat: "30.0", lon: "120.0", display_name: "A" }]),
+    );
   });
   afterEach(() => {
     vi.useRealTimers();
@@ -1054,15 +1044,12 @@ describe("fetchSuggestions: empty query shows history", () => {
 
 describe("fetchSuggestions: render behavior", () => {
   it("renders suggestions with data-index attributes", async () => {
-    globalThis.fetch = vi.fn(() =>
-      Promise.resolve({
-        json: () =>
-          Promise.resolve([
-            { lat: "30.0", lon: "120.0", display_name: "First" },
-            { lat: "31.0", lon: "121.0", display_name: "Second" },
-          ]),
-      }),
-    ) as unknown as typeof fetch;
+    globalThis.fetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse([
+        { lat: "30.0", lon: "120.0", display_name: "First" },
+        { lat: "31.0", lon: "121.0", display_name: "Second" },
+      ]),
+    );
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
@@ -1085,9 +1072,7 @@ describe("fetchSuggestions: render behavior", () => {
   });
 
   it("does not cache a suggestion when the result list is empty", async () => {
-    globalThis.fetch = vi.fn(() =>
-      Promise.resolve({ json: () => Promise.resolve([]) }),
-    ) as unknown as typeof fetch;
+    globalThis.fetch = vi.fn<typeof fetch>(async () => jsonResponse([]));
     const el = document.createElement("div");
     document.body.appendChild(el);
     const ctrl: any = {
@@ -1113,12 +1098,9 @@ describe("fetchSuggestions: render behavior", () => {
   });
 
   it("accepts lng-based suggestion payloads as well as lon", async () => {
-    globalThis.fetch = vi.fn(() =>
-      Promise.resolve({
-        json: () =>
-          Promise.resolve([{ lat: "48.8", lng: "2.3", display_name: "Paris" }]),
-      }),
-    ) as unknown as typeof fetch;
+    globalThis.fetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse([{ lat: "48.8", lng: "2.3", display_name: "Paris" }]),
+    );
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
@@ -1155,12 +1137,9 @@ describe("fetchSuggestions: render behavior", () => {
   it("falls back to the raw query when the suggestion address is unformattable", async () => {
     // A purely numeric display_name gets filtered to "" by formatAddress, so
     // the fetch handler's cacheSuggestion call uses the query fallback.
-    globalThis.fetch = vi.fn(() =>
-      Promise.resolve({
-        json: () =>
-          Promise.resolve([{ lat: "30.0", lon: "120.0", display_name: "12345" }]),
-      }),
-    ) as unknown as typeof fetch;
+    globalThis.fetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse([{ lat: "30.0", lon: "120.0", display_name: "12345" }]),
+    );
     const cacheSuggestionSpy = vi.spyOn(window.foliplus, "cacheSuggestion");
     const ctrl: any = {
       ...ctx(),
@@ -1193,11 +1172,9 @@ describe("fetchSuggestions: render behavior", () => {
   });
 
   it("uses the raw query and en locale when the suggestion has no display name or locale", async () => {
-    globalThis.fetch = vi.fn(() =>
-      Promise.resolve({
-        json: () => Promise.resolve([{ lat: "30.0", lon: "120.0", display_name: "" }]),
-      }),
-    ) as unknown as typeof fetch;
+    globalThis.fetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse([{ lat: "30.0", lon: "120.0", display_name: "" }]),
+    );
     const cacheSuggestionSpy = vi.spyOn(window.foliplus, "cacheSuggestion");
     const ctrl: any = {
       ...ctx(),
@@ -1231,18 +1208,15 @@ describe("fetchSuggestions: render behavior", () => {
   });
 
   it("onmousedown on suggestion item triggers renderAddressResult and records history", async () => {
-    globalThis.fetch = vi.fn(() =>
-      Promise.resolve({
-        json: () =>
-          Promise.resolve([
-            {
-              lat: "30.0",
-              lon: "120.0",
-              display_name: "A, Place",
-            },
-          ]),
-      }),
-    ) as unknown as typeof fetch;
+    globalThis.fetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse([
+        {
+          lat: "30.0",
+          lon: "120.0",
+          display_name: "A, Place",
+        },
+      ]),
+    );
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
@@ -1276,9 +1250,9 @@ describe("fetchSuggestions: render behavior", () => {
   });
 
   it("catches non-abort fetch errors and clears suggestions", async () => {
-    globalThis.fetch = vi.fn(() =>
+    globalThis.fetch = vi.fn<typeof fetch>(() =>
       Promise.reject(new TypeError("Network error")),
-    ) as unknown as typeof fetch;
+    );
     const el = attachedPanel();
     const ctrl = makeFixture({ panelWrap: el, inp: inpWithValue("abc") });
     fetchSuggestions(ctrl, "abc");
@@ -1291,7 +1265,7 @@ describe("fetchSuggestions: render behavior", () => {
   it("silently ignores AbortError fetch errors without clearing the panel", async () => {
     const abortErr = new Error("Aborted");
     abortErr.name = "AbortError";
-    globalThis.fetch = vi.fn(() => Promise.reject(abortErr)) as unknown as typeof fetch;
+    globalThis.fetch = vi.fn<typeof fetch>(() => Promise.reject(abortErr));
     const el = attachedPanel();
     const ctrl = makeFixture({ panelWrap: el, inp: inpWithValue("abc") });
     fetchSuggestions(ctrl, "abc");
@@ -1312,9 +1286,7 @@ describe("fetchSuggestions: render behavior", () => {
         throw new Error("console failed");
       }
     });
-    globalThis.fetch = vi.fn(() =>
-      Promise.resolve({ json: () => Promise.reject(new SyntaxError("bad json")) }),
-    ) as unknown as typeof fetch;
+    globalThis.fetch = vi.fn<typeof fetch>(async () => new Response("not json"));
     const el = attachedPanel();
     const ctrl = makeFixture({
       panelWrap: el,
@@ -1338,9 +1310,7 @@ describe("fetchSuggestions: render behavior", () => {
     // anything else, so a valid-JSON-but-not-a-list body settles through the
     // success path with an empty list. No warn, no panel (the empty-results
     // branch already removed it) — and crucially no unhandled rejection.
-    globalThis.fetch = vi.fn(() =>
-      Promise.resolve({ json: () => Promise.resolve({ features: [] }) }),
-    ) as unknown as typeof fetch;
+    globalThis.fetch = vi.fn<typeof fetch>(async () => jsonResponse({ features: [] }));
     const warnSpy = vi.fn();
     const el = attachedPanel();
     const ctrl = makeFixture({
@@ -1361,9 +1331,7 @@ describe("fetchSuggestions: render behavior", () => {
   it("warns on a malformed suggestion payload instead of dropping it", async () => {
     // Malformed body: r.json() rejects. The panel must still close so the
     // search input is not left looking live on a dead request.
-    globalThis.fetch = vi.fn(() =>
-      Promise.resolve({ json: () => Promise.reject(new SyntaxError("bad json")) }),
-    ) as unknown as typeof fetch;
+    globalThis.fetch = vi.fn<typeof fetch>(async () => new Response("not json"));
     const warnSpy = vi.fn();
     const el = attachedPanel();
     const ctrl = makeFixture({
@@ -1381,9 +1349,7 @@ describe("fetchSuggestions: render behavior", () => {
   });
 
   it("clears panelWrap when results are empty", async () => {
-    globalThis.fetch = vi.fn(() =>
-      Promise.resolve({ json: () => Promise.resolve([]) }),
-    ) as unknown as typeof fetch;
+    globalThis.fetch = vi.fn<typeof fetch>(async () => jsonResponse([]));
     const el = document.createElement("div");
     document.body.appendChild(el);
     const ctrl: any = {
@@ -1407,18 +1373,15 @@ describe("fetchSuggestions: render behavior", () => {
   });
 
   it("stops click events on suggestions wrap from bubbling", async () => {
-    globalThis.fetch = vi.fn(() =>
-      Promise.resolve({
-        json: () =>
-          Promise.resolve([
-            {
-              lat: "30.0",
-              lon: "120.0",
-              display_name: "A, Place",
-            },
-          ]),
-      }),
-    ) as unknown as typeof fetch;
+    globalThis.fetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse([
+        {
+          lat: "30.0",
+          lon: "120.0",
+          display_name: "A, Place",
+        },
+      ]),
+    );
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
@@ -1446,18 +1409,15 @@ describe("fetchSuggestions: render behavior", () => {
 
 describe("mode-lock guard: suggestion click when a mode is held", () => {
   it("suggestion click is blocked and panel stays open when a mode is held", async () => {
-    globalThis.fetch = vi.fn(() =>
-      Promise.resolve({
-        json: () =>
-          Promise.resolve([
-            {
-              lat: "30.0",
-              lon: "120.0",
-              display_name: "Blocked Place",
-            },
-          ]),
-      }),
-    ) as unknown as typeof fetch;
+    globalThis.fetch = vi.fn<typeof fetch>(async () =>
+      jsonResponse([
+        {
+          lat: "30.0",
+          lon: "120.0",
+          display_name: "Blocked Place",
+        },
+      ]),
+    );
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
