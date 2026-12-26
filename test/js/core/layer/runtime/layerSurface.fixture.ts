@@ -106,7 +106,7 @@ const makeMap = () => {
     _panes: panes,
     _paneRenderers: {} as Record<string, unknown>,
   };
-  return { map, panes, host: new PaneManager(map as unknown as L.Map) };
+  return { map, panes, host: new PaneManager(map) };
 };
 
 export const resetSurfaceMocks = (): void => {

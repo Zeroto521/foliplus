@@ -17,7 +17,12 @@ export { loadFeature, loadGeoJSON, loadGeometry } from "../fixture.js";
  *  One narrowing lives here; surface fixtures re-export it. */
 export interface LayerDouble {
   options?: Record<string, unknown>;
-  feature?: { properties?: Record<string, unknown> } | undefined;
+  feature?:
+    | {
+        properties?: Record<string, unknown> | null;
+        geometry?: unknown;
+      }
+    | undefined;
   getBounds?: () => unknown;
   getLatLng?: () => unknown;
   getElement?: () => unknown;
@@ -25,15 +30,22 @@ export interface LayerDouble {
   id?: unknown;
   setStyle?: (style: Record<string, unknown>) => unknown;
   getRadius?: () => unknown;
+  hasLayer?: (layer: unknown) => boolean;
+  isLabel?: boolean;
+  setOpacity?: (opacity: number) => unknown;
+  _layers?: unknown;
   children?: unknown[];
   _radius?: number;
   _mRadius?: number;
   _map?: unknown;
   _shadow?: unknown;
+  _eventParents?: unknown;
   element?: Element | null;
+  leaves?: unknown[];
 }
 
-export const asLayer = (shape: LayerDouble): L.Layer => shape as unknown as L.Layer;
+export const asLayer = <T extends LayerDouble>(shape: T): L.Layer & T =>
+  shape as L.Layer & T;
 
 /** A map stand-in: both the overlay registry and the panel controller only
  *  need the map's unload hook, so this hands back the handler's trigger. */

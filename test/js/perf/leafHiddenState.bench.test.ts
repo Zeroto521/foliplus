@@ -1,4 +1,5 @@
 // test/js/perf/leafHiddenState.bench — 12k leaf hidden-state baseline (timing only).
+import { asLayer } from "#test/core/fixture.js";
 import { describe, expect, it } from "vitest";
 import { HIDDEN_BIT, createLeafHiddenIndex } from "#core/layer/index.js";
 
@@ -9,7 +10,7 @@ describe("leaf hidden-state 12k baseline", () => {
     const idx = createLeafHiddenIndex();
     const leaves = Array.from({ length: N }, () => {
       const el = document.createElement("path");
-      return { getElement: () => el } as unknown as L.Layer;
+      return asLayer({ getElement: () => el });
     });
     const subjects = leaves.map(leaf => ({ leaf }));
     const elementsOf = (leaf: L.Layer) => [

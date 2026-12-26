@@ -1,3 +1,4 @@
+import { asLayer } from "#test/core/fixture.js";
 import { makeConfig } from "../../configFixture.js";
 import { type LayerSeed, createController } from "../seed.fixture.js";
 import { type Mock, afterEach, beforeEach, vi } from "vitest";
@@ -858,7 +859,7 @@ const polygonLayer = () => {
     })),
   };
   Object.setPrototypeOf(layer, new window.L.Path());
-  return layer as unknown as L.Layer;
+  return asLayer(layer);
 };
 
 /** A polygon-shaped layer whose bounds the test supplies — the flyTo branch
@@ -882,7 +883,7 @@ const polygonLayerWith = (
     })),
   };
   Object.setPrototypeOf(layer, new window.L.Path());
-  return layer as unknown as L.Layer;
+  return asLayer(layer);
 };
 
 /** A polygon-shaped layer stub that reports no usable bounds — the focus
@@ -894,7 +895,7 @@ const polygonLayerWithoutBounds = (): L.Layer => {
     getBounds: vi.fn(() => ({ isValid: vi.fn(() => false) })),
   };
   Object.setPrototypeOf(layer, new window.L.Path());
-  return layer as unknown as L.Layer;
+  return asLayer(layer);
 };
 
 /** A polygon-shaped layer whose options and `setStyle` the test supplies — the

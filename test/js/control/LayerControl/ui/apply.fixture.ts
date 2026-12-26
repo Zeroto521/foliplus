@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/apply.fixture — shared stubs for the apply aspect suites.
+import { asLayer } from "#test/core/fixture.js";
 import { type UiTestMap, installLeafletGlobals } from "./fixture.js";
 import { vi } from "vitest";
 
@@ -7,7 +8,7 @@ import { vi } from "vitest";
 // executor tests exercise the pane write, so their stand-in layers declare
 // the Path family identity instead of staying anonymous objects.
 export const paneCapableLayer = (extra: Record<string, unknown> = {}): L.Layer => {
-  const layer = { options: {}, ...extra } as unknown as L.Layer;
+  const layer = asLayer({ options: {}, ...extra });
   Object.setPrototypeOf(layer, new window.L.Path());
   return layer;
 };

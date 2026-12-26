@@ -1,4 +1,5 @@
 // Unit tests for HeatmapControl/manager — the manager assembly layer and cross-mixin integration.
+import { asLayer } from "#test/core/fixture.js";
 import { initFixture, trackMembership } from "../../LayerControl/ui/fixture.js";
 import {
   FakeGroup,
@@ -490,7 +491,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
    *  drops it from `getLayersByType("point")`). */
   const selectSource = (values: number[]) => {
     const markers = values.map(makeMarker);
-    markers.forEach(marker => src.addLayer(marker as unknown as L.Layer));
+    markers.forEach(marker => src.addLayer(asLayer(marker)));
     flushScans();
     mgr.selectedLayerId = "src";
     mgr.pointLayers = [{ id: "src", name: "Source", extent: [], count: values.length }];
@@ -508,9 +509,9 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     // Move the content through the public API: the values now span [1, 5].
     // removeLayer keeps the row registered (only clearLayers retires it), so
     // this is a data update, not a source departure.
-    markers.forEach(marker => src.removeLayer(marker as unknown as L.Layer));
-    src.addLayer(makeMarker(1) as unknown as L.Layer);
-    src.addLayer(makeMarker(5) as unknown as L.Layer);
+    markers.forEach(marker => src.removeLayer(asLayer(marker)));
+    src.addLayer(asLayer(makeMarker(1)));
+    src.addLayer(asLayer(makeMarker(5)));
 
     // The count signal drops the extraction caches synchronously, before the
     // debounced repaint — a panel read in between must not answer from the
@@ -539,9 +540,9 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     expect(mgr.getFilterModel()!.filter).toBeDefined();
     filterSpy.mockClear();
 
-    markers.forEach(marker => src.removeLayer(marker as unknown as L.Layer));
-    src.addLayer(makeMarker(1) as unknown as L.Layer);
-    src.addLayer(makeMarker(5) as unknown as L.Layer);
+    markers.forEach(marker => src.removeLayer(asLayer(marker)));
+    src.addLayer(asLayer(makeMarker(1)));
+    src.addLayer(asLayer(makeMarker(5)));
     flushScans();
 
     // [10, 20] cannot intersect [1, 5]: the stored band clamps to the only
@@ -575,7 +576,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     // unchanged, but `kept` moves 1 → 2. An open panel's live readout is
     // derived from that model, so the content signal owes a notification even
     // without a clamp.
-    src.addLayer(makeMarker(15) as unknown as L.Layer);
+    src.addLayer(asLayer(makeMarker(15)));
     flushScans();
 
     const model = mgr.getFilterModel()!;
@@ -625,7 +626,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     mgr.renderHexagons();
     const binsBefore = mgr.cache.bins;
 
-    src.removeLayer(markers[1] as unknown as L.Layer);
+    src.removeLayer(asLayer(markers[1]));
     flushScans();
 
     const model = mgr.getFilterModel()!;
@@ -704,7 +705,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
       // ESM/SSR-style host: the control is mounted without the folium global,
       // so the content signal must resolve its API from the host, not `map`.
       delete (window as unknown as { map?: unknown }).map;
-      src.removeLayer(markers[0] as unknown as L.Layer);
+      src.removeLayer(asLayer(markers[0]));
       flushScans();
       expect(renderSpy).toHaveBeenCalled();
     } finally {
@@ -733,7 +734,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
           },
         },
       };
-      src.removeLayer(markers[0] as unknown as L.Layer);
+      src.removeLayer(asLayer(markers[0]));
       flushScans();
       expect(renderSpy).toHaveBeenCalled();
     } finally {

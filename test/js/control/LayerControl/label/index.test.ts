@@ -2,6 +2,7 @@
 // The canvas is stubbed (it is the browser tests' job to verify drawing), and
 // the map is a stub carrying the panes, the container box and the projection
 // the plan needs.
+import { asLayer } from "#test/core/fixture.js";
 import { makeConfig } from "../../configFixture.js";
 import { loadGeometry } from "../fixture.js";
 import { initFixture } from "../ui/fixture.js";
@@ -106,13 +107,13 @@ const mkLeaf = (opts: {
       getCenter: () => opts.boundsCenter!,
     });
   }
-  return leaf as unknown as L.Layer;
+  return asLayer(leaf);
 };
 
 const mkGroup = (leaves: L.Layer[]): L.Layer =>
-  ({
+  asLayer({
     eachLayer: (cb: (l: L.Layer) => void) => leaves.forEach(cb),
-  }) as unknown as L.Layer;
+  });
 
 const oneLabel = (): L.Layer =>
   mkGroup([mkLeaf({ props: { v: "1200" }, latlng: { lat: 40, lng: -74 } })]);
@@ -259,34 +260,34 @@ describe("LabelManager — formatting and fields", () => {
     // Leaflet stores the GeometryCollection feature on the parent FeatureGroup;
     // the child marker only carries _eventParents. It must stay a point anchor
     // (not flip to path because the inherited geometry type is not Point).
-    const child: L.Layer = {
+    const child: L.Layer = asLayer({
       getLatLng: () => ({ lat: 5, lng: 6 }),
       _eventParents: {
         1: { feature: { geometry: { type: "GeometryCollection", geometries: [] } } },
       },
-    } as unknown as L.Layer;
+    });
     expect(mgr.isPointAnchor(child)).toBe(true);
     expect(mgr.resolveAnchor(child)).toEqual({ lat: 5, lng: 6 });
   });
 
   it("keeps a MultiPoint child marker as a point anchor through its inherited feature", () => {
-    const child: L.Layer = {
+    const child: L.Layer = asLayer({
       getLatLng: () => ({ lat: 7, lng: 8 }),
       _eventParents: {
         1: { feature: { geometry: { type: "MultiPoint", coordinates: [] } } },
       },
-    } as unknown as L.Layer;
+    });
     expect(mgr.isPointAnchor(child)).toBe(true);
     expect(mgr.resolveAnchor(child)).toEqual({ lat: 7, lng: 8 });
   });
 
   it("keeps a GeometryCollection path member (no getLatLng) as a path anchor", () => {
-    const path: L.Layer = {
+    const path: L.Layer = asLayer({
       _eventParents: {
         1: { feature: { geometry: { type: "GeometryCollection", geometries: [] } } },
       },
       getBounds: () => ({ isValid: () => true, getCenter: () => ({ lat: 3, lng: 4 }) }),
-    } as unknown as L.Layer;
+    });
     expect(mgr.isPointAnchor(path)).toBe(false);
     expect(mgr.resolveAnchor(path)).toEqual({ lat: 3, lng: 4 });
   });
@@ -294,10 +295,10 @@ describe("LabelManager — formatting and fields", () => {
   it("keeps a marker carrying a Polygon feature as a path anchor but anchors at getLatLng", () => {
     // The feature geometry wins for the offset kind; getLatLng still wins for
     // the anchor position, so the old path-offset semantics are preserved.
-    const marker: L.Layer = {
+    const marker: L.Layer = asLayer({
       getLatLng: () => ({ lat: 9, lng: 10 }),
       feature: { geometry: loadGeometry("common", "polygon_unit_square_10") },
-    } as unknown as L.Layer;
+    });
     expect(mgr.isPointAnchor(marker)).toBe(false);
     expect(mgr.resolveAnchor(marker)).toEqual({ lat: 9, lng: 10 });
   });
@@ -307,7 +308,7 @@ describe("LabelManager — formatting and fields", () => {
   });
 
   it("reads a field off feature.properties", () => {
-    const leaf = { feature: { properties: { name: "x" } } } as unknown as L.Layer;
+    const leaf = asLayer({ feature: { properties: { name: "x" } } });
     expect(mgr.readFieldValue(leaf, "name")).toBe("x");
     expect(mgr.readFieldValue(leaf, "missing")).toBeNull();
     expect(mgr.readFieldValue({} as L.Layer, "name")).toBeNull();
@@ -600,9 +601,9 @@ describe("LabelManager — author-declared label", () => {
   it("reads only the normalised CONF fact, not the raw layer namespace", () => {
     withDeclared({ field: "store" }, () => {
       const { map } = makeMap();
-      const layer = {
+      const layer = asLayer({
         options: { foliplus: { label: { field: "raw", format: "comma" } } },
-      } as unknown as L.Layer;
+      });
       const mgr = new LabelManager({
         config: window.CONFIG,
         map,
@@ -625,9 +626,9 @@ describe("LabelManager — author-declared label", () => {
     try {
       withConfig({ data: [] }, () => {
         const { map } = makeMap();
-        const layer = {
+        const layer = asLayer({
           options: { foliplus: { label: { field: "late" } } },
-        } as unknown as L.Layer;
+        });
         const mgr = new LabelManager({
           config: window.CONFIG,
           map,
@@ -1427,7 +1428,7 @@ describe("a layer that gains labelable content gets the stored intent on its new
   // change the executor cannot miss, so the stored opacity lands on the
   // pane that declaration just created. No replay hook — none exists.
   const labelLayer = () =>
-    ({
+    asLayer({
       options: {},
       eachLayer: (cb: (l: L.Layer) => void) =>
         cb({
@@ -1435,7 +1436,7 @@ describe("a layer that gains labelable content gets the stored intent on its new
           feature: { properties: { v: "1200" } },
           getLatLng: () => ({ lat: 35, lng: 105 }),
         }),
-    }) as unknown as L.Layer;
+    });
 
   beforeEach(() => {
     window.localStorage.clear();
@@ -1544,10 +1545,10 @@ describe("a layer that gains labelable content gets the stored intent on its new
     // labelable field is the production path; here we only need ensureCanvas.
     // Directly exercising the private method is not available, so use the
     // public renderLabels after giving the manager a real layer.
-    const leaf = {
+    const leaf = asLayer({
       feature: { properties: { name: "Depot" } },
       getLatLng: () => ({ lat: 1, lng: 2 }),
-    } as unknown as L.Layer;
+    });
     const mgr2 = new LabelManager({
       config: window.CONFIG,
       map,

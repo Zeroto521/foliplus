@@ -3,13 +3,14 @@
 // The controller's controller.filter.test.ts pins the wiring through the real
 // manager; this file pins the part in isolation: explicit deps, no own state,
 // one write funnel, injected class token, core-derived dimensions.
+import { asLayer } from "#test/core/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { FILTER_KIND, FILTER_SOURCE } from "#core/layer/index.js";
 import { FilterCache } from "#control/LayerControl/domain/filterCache.js";
 import { createFilterHost } from "#control/LayerControl/domain/filterHost.js";
 
 const leaf = (properties: Record<string, unknown>): L.Layer =>
-  ({ feature: { properties }, options: {} }) as unknown as L.Layer;
+  asLayer({ feature: { properties }, options: {} });
 
 type HostDeps = Parameters<typeof createFilterHost>[0];
 
@@ -184,10 +185,10 @@ describe("createFilterHost — explicit deps, one funnel", () => {
 
   it("probe caches per revision without re-walking the leaf container", () => {
     const child = leaf({ score: 1 });
-    const group = {
+    const group = asLayer({
       options: {},
       eachLayer: vi.fn((fn: (l: L.Layer) => void) => fn(child)),
-    } as unknown as L.Layer;
+    });
     const base = makeDeps({ noFeatures: true });
     const deps = {
       ...base.deps,
@@ -215,28 +216,37 @@ describe("createFilterHost - hasFields probe", () => {
 
   it("skips a label leaf", () => {
     const { deps } = makeDeps({ noFeatures: true });
-    setLayer(deps, {
-      feature: { properties: { x: 1 } },
-      isLabel: true,
-    } as unknown as L.Layer);
+    setLayer(
+      deps,
+      asLayer({
+        feature: { properties: { x: 1 } },
+        isLabel: true,
+      }),
+    );
     expect(createFilterHost(deps).hasFields("a")).toBe(false);
   });
 
   it("walks into a group's children", () => {
     const { deps } = makeDeps({ noFeatures: true });
     const child = leaf({ x: 1 });
-    setLayer(deps, {
-      eachLayer: (cb: (k: L.Layer) => void) => cb(child),
-    } as unknown as L.Layer);
+    setLayer(
+      deps,
+      asLayer({
+        eachLayer: (cb: (k: L.Layer) => void) => cb(child),
+      }),
+    );
     expect(createFilterHost(deps).hasFields("a")).toBe(true);
   });
 
   it("stops at the probeK budget", () => {
     const { deps } = makeDeps({ noFeatures: true }); // probeK: 2
     const kids = [leaf({}), leaf({}), leaf({ x: 1 })];
-    setLayer(deps, {
-      eachLayer: (cb: (k: L.Layer) => void) => kids.forEach(cb),
-    } as unknown as L.Layer);
+    setLayer(
+      deps,
+      asLayer({
+        eachLayer: (cb: (k: L.Layer) => void) => kids.forEach(cb),
+      }),
+    );
     expect(createFilterHost(deps).hasFields("a")).toBe(false);
   });
 
@@ -248,25 +258,31 @@ describe("createFilterHost - hasFields probe", () => {
 
   it("reads a group without eachLayer through internalLayers", () => {
     const { deps } = makeDeps({ noFeatures: true });
-    setLayer(deps, { _layers: { a: leaf({ x: 1 }) } } as unknown as L.Layer);
+    setLayer(deps, asLayer({ _layers: { a: leaf({ x: 1 }) } }));
     expect(createFilterHost(deps).hasFields("a")).toBe(true);
   });
 
   it("treats a throwing eachLayer as no children", () => {
     const { deps } = makeDeps({ noFeatures: true });
-    setLayer(deps, {
-      eachLayer: () => {
-        throw new Error("hostile");
-      },
-    } as unknown as L.Layer);
+    setLayer(
+      deps,
+      asLayer({
+        eachLayer: () => {
+          throw new Error("hostile");
+        },
+      }),
+    );
     expect(createFilterHost(deps).hasFields("a")).toBe(false);
   });
 
   it("answers false for a group whose children carry no fields", () => {
     const { deps } = makeDeps({ noFeatures: true });
-    setLayer(deps, {
-      eachLayer: (cb: (k: L.Layer) => void) => cb(leaf({})),
-    } as unknown as L.Layer);
+    setLayer(
+      deps,
+      asLayer({
+        eachLayer: (cb: (k: L.Layer) => void) => cb(leaf({})),
+      }),
+    );
     expect(createFilterHost(deps).hasFields("a")).toBe(false);
   });
 

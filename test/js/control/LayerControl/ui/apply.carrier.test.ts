@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/apply.carrier — carrier dispatch.
+import { asLayer } from "#test/core/fixture.js";
 import { type LayerSeed, createController } from "../controller.fixture.js";
 import { makeOffMapFixture, paneCapableLayer } from "./apply.fixture.js";
 import { TEST_ENV, installLeafletGlobals } from "./fixture.js";
@@ -794,7 +795,7 @@ describe("executor: carrier dispatch", () => {
     // The slider is a multiplier over the declared default, so the base is
     // captured once — repeated drags must not compound on their own output.
     const setOpacity = vi.fn();
-    const layer = { options: { opacity: 0.5 }, setOpacity } as unknown as L.Layer;
+    const layer = asLayer({ options: { opacity: 0.5 }, setOpacity });
     const { ui, manager } = boot([{ id: "img", name: "Img", role: "overlay", layer }]);
     vi.spyOn(manager, "surfaceFor").mockReturnValue({
       capabilities: { opacity: "native", zoomRange: "none" },

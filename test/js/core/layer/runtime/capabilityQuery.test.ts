@@ -1,3 +1,4 @@
+import { asLayer } from "#test/core/fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   LayerRegistry,
@@ -160,7 +161,7 @@ describe("paintsAtZoom", () => {
 });
 
 describe("isLayerInPanes", () => {
-  const leafWithPane = (pane?: string) => ({ options: { pane } }) as unknown as L.Layer;
+  const leafWithPane = (pane?: string) => asLayer({ options: { pane } });
 
   it("matches a leaf whose options.pane is in the list", () => {
     const match = isLayerInPanes(["overlayPane", "measure"]);
@@ -179,7 +180,7 @@ describe("isLayerInPanes", () => {
 
   it("rejects a leaf with no options at all", () => {
     const match = isLayerInPanes(["overlayPane"]);
-    expect(match({} as unknown as L.Layer)).toBe(false);
+    expect(match(asLayer({}))).toBe(false);
   });
 
   it("matches nothing against an empty pane list", () => {

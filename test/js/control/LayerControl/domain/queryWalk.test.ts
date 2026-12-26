@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/domain/queryWalk.test.ts - the marker walk behind the point and feature reads.
+import { asLayer } from "#test/core/fixture.js";
 import RealLeaflet from "leaflet";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type LayerFeatureData, countFeatureGeometry } from "#core/layer/index.js";
@@ -44,9 +45,9 @@ const markerOf = (lat: number, lng: number, extra: Extra = {}): L.CircleMarker =
 
 /** A container the leaf walk descends: `eachLayer` is its whole contract. */
 const groupOf = (children: L.Layer[]): L.LayerGroup =>
-  ({
+  asLayer({
     eachLayer: (fn: (layer: L.Layer) => void) => children.forEach(child => fn(child)),
-  }) as unknown as L.LayerGroup;
+  });
 
 const walkOf = (children: L.Layer[]) =>
   createQueryWalk({ resolveLayer: () => groupOf(children) });
@@ -135,20 +136,17 @@ describe("queryWalk marker contract", () => {
  *  `L.CircleMarker` - so this models a plugin's pointToLayer result, the case
  *  the capability predicate generalises to. */
 const capabilityLeafOf = (lat: number, lng: number, extra: Extra = {}): L.Layer => {
-  const leaf = {
+  const leaf = asLayer({
     getLatLng: () => ({ lat, lng }),
     getBounds: () => null,
-  } as unknown as L.Layer;
+  });
   Object.assign(leaf, extra);
   return leaf;
 };
 
 /** A path leaf: no getLatLng, only the path reads. */
 const pathOf = (extra: Extra = {}): L.Layer =>
-  Object.assign(
-    { getLatLngs: () => [], getBounds: () => null },
-    extra,
-  ) as unknown as L.Layer;
+  asLayer(Object.assign({ getLatLngs: () => [], getBounds: () => null }, extra));
 
 /** A MultiPoint child: no own feature; Leaflet puts it on the parent group,
  *  and the child only carries _eventParents. */
@@ -345,19 +343,21 @@ describe("geometry census >= consumable point walk (panel count vs heatmap point
   });
 
   const groupOf = (...leaves: L.Layer[]): L.Layer =>
-    ({
+    asLayer({
       eachLayer: (fn: (layer: L.Layer) => void) => leaves.forEach(fn),
-    }) as unknown as L.Layer;
+    });
 
   const customLeaf = (
     lat: number,
     lng: number,
     featureEnvelope?: GeoJSON.Feature,
   ): L.Layer =>
-    Object.assign(
-      { getLatLng: () => ({ lat, lng }) },
-      featureEnvelope ? { feature: featureEnvelope } : {},
-    ) as unknown as L.Layer;
+    asLayer(
+      Object.assign(
+        { getLatLng: () => ({ lat, lng }) },
+        featureEnvelope ? { feature: featureEnvelope } : {},
+      ),
+    );
 
   const withFeature = <T extends L.Layer>(leaf: T, f: GeoJSON.Feature): T => {
     (leaf as T & { feature?: GeoJSON.Feature }).feature = f;

@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/controller.exportFacts.test.ts - the v6 pure reads on the real controller.
+import { asLayer } from "#test/core/fixture.js";
 import {
   createLayerControllerFixture,
   teardownLayerControllerFixture,
@@ -126,7 +127,7 @@ describe("LayerAPI v6 pure reads", () => {
       manager.registerLayer({
         id: "shadow_in",
         name: "Shadow in",
-        layer: carried as unknown as L.Layer,
+        layer: asLayer(carried),
       });
       // After registration: mounting the marker runs Leaflet's `_initIcon`,
       // which rebuilds `_shadow`, so a mock installed before registerLayer
@@ -140,7 +141,7 @@ describe("LayerAPI v6 pure reads", () => {
       manager.registerLayer({
         id: "shadow_out",
         name: "Shadow out",
-        layer: detached as unknown as L.Layer,
+        layer: asLayer(detached),
       });
       (detached as unknown as { _shadow: HTMLElement })._shadow = orphan;
 

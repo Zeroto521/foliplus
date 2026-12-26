@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/fill.fixture — shared stubs for the fill aspect suites.
+import { asLayer } from "#test/core/fixture.js";
 import { repoPath } from "#test/path.js";
 import { findItem, initFixture, installLeafletGlobals } from "../fixture.js";
 import { installChroma } from "./chroma.fixture.js";
@@ -87,7 +88,7 @@ export const makeFillableLayer = () => {
     leaves,
   };
 
-  return parent as unknown as L.Layer & { leaves: typeof leaves };
+  return asLayer(parent);
 };
 
 /** One coordinate ring. A fillable stub has to advertise the areal
@@ -216,7 +217,7 @@ export const makePerFeatureLayer = (colors: readonly string[]) => {
     leaves,
   };
 
-  return parent as unknown as L.Layer & { leaves: typeof leaves };
+  return asLayer(parent);
 };
 
 export const initWithPerFeatureLayer = ({

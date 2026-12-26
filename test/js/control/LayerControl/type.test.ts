@@ -1,3 +1,4 @@
+import { asLayer } from "#test/core/fixture.js";
 import { seed } from "./seed.fixture.js";
 import { describe, expect, it } from "vitest";
 import {
@@ -83,7 +84,7 @@ describe("RegisterLayerOpts", () => {
   });
 
   it("accepts every declared field at its declared type", () => {
-    const layer = { options: {} } as unknown as L.Layer;
+    const layer = asLayer({ options: {} });
     const featureCountProvider = () => 3;
     const getBounds = () => null;
 

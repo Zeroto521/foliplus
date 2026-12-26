@@ -1,6 +1,7 @@
 // test/js/control/LayerControl/controller.fixture — shared map stub and controller setup for the controller aspect suites.
 // The seed boundary lives in its own module so the ui fixture can use it
 // without importing this file (which imports the ui fixture's makeDerivedUI).
+import { asLayer } from "#test/core/fixture.js";
 import { seeds } from "./seed.fixture.js";
 import { makeDerivedUI } from "./ui/fixture.js";
 import { type Mock, vi } from "vitest";
@@ -166,7 +167,7 @@ export let stableStampId = 1000;
  *  through the public getElement() the apply pass enumerates. */
 export const leafWithElement = (): L.Layer => {
   const el = document.createElement("path");
-  return { getElement: () => el } as unknown as L.Layer;
+  return asLayer({ getElement: () => el });
 };
 
 /** A hand-built snapshot: 3 geometry leaves with a numeric `value` field.
