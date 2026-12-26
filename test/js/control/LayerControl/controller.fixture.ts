@@ -3,7 +3,7 @@
 // without importing this file (which imports the ui fixture's makeDerivedUI).
 import { seeds } from "./seed.fixture.js";
 import { makeDerivedUI } from "./ui/fixture.js";
-import { vi } from "vitest";
+import { vi, type Mock } from "vitest";
 import {
   type LayerFilterFeatures,
   type LayerIntentDoc,
@@ -202,6 +202,11 @@ export interface TestMap extends L.Map {
   _layers: Record<string, unknown>;
   _paneRenderers: Record<string, unknown>;
   attributionControl: { _attributions: Record<string, unknown>; _update: unknown };
+  hasLayer: Mock<(layer: unknown) => boolean>;
+  addLayer: Mock<(layer: unknown) => unknown>;
+  removeLayer: Mock<(layer: unknown) => unknown>;
+  getPane: Mock<(name?: string) => HTMLElement | null>;
+  createPane: Mock<(name?: string) => HTMLElement>;
 }
 
 /** `data` overrides the default two-layer registry (a perf bench builds a

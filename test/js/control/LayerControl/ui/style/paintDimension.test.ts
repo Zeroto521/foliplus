@@ -7,7 +7,7 @@
 // the engine's contract — resolve mode from displaySpec, dispatch apply to the
 // hooks, rebuild the detail on a mode switch — is what this locks.
 import { describe, expect, it, vi } from "vitest";
-import { DIM, STYLE_MODE } from "#core/layer/index.js";
+import { DIM, STYLE_MODE, type StyleMode } from "#core/layer/index.js";
 import {
   type PaintDimension,
   type PaintSubDimension,
@@ -41,7 +41,7 @@ const makeUI = (): LayerUI => {
 /** A mock PaintDimension adapter — the engine's seam. */
 const makeDim = (overrides: Record<string, any> = {}): PaintDimension => {
   const dim = {
-    __stored: undefined as string | undefined,
+    __stored: undefined as StyleMode | undefined,
     __displaySpec() {
       return {
         stored: this.__stored,
@@ -83,8 +83,8 @@ const makeDim = (overrides: Record<string, any> = {}): PaintDimension => {
     },
     hasValue: () => true,
     derivedKey: (): keyof StyleBag => "fillColor",
-    writeMode: vi.fn((_ui: any, _id: string, mode: string) => {
-      dim.__stored = mode;
+    writeMode: vi.fn((_ui: unknown, _id: string, mode: string) => {
+      dim.__stored = mode as StyleMode;
       return true;
     }),
     dispose: vi.fn(),

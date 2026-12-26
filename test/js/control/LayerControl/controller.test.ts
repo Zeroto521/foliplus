@@ -587,8 +587,8 @@ describe("LayerController", () => {
     window.L.DomUtil = { getPosition: vi.fn(() => ({ x: 0, y: 0 })) };
     map.getPanes = vi.fn(() => ({ mapPane: document.createElement("div") }));
     const spy = vi.spyOn(manager.factory, "createColor");
-    const api = manager.createColor({ id: "solid1" });
-    expect(spy).toHaveBeenCalledWith({ id: "solid1" });
+    const api = manager.createColor({ id: "solid1", color: "#000000" });
+    expect(spy).toHaveBeenCalledWith({ id: "solid1", color: "#000000" });
     expect(api).toBeDefined();
   });
 

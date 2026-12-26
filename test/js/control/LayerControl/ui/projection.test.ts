@@ -8,6 +8,7 @@ import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
 import { seed } from "../seed.fixture.js";
+import { makeDerivedUI } from "./fixture.js";
 import type { LayerRecord } from "#core/layer/index.js";
 import {
   authorZoomRowRange,
@@ -27,7 +28,7 @@ const makeUI = (
   } = {},
 ): LayerUI => {
   const { minZoom = 0, maxZoom = 18, zoom = 10 } = opts;
-  const ui = {
+  return makeDerivedUI({
     c: {
       map: {
         getMinZoom: () => minZoom,
@@ -39,10 +40,9 @@ const makeUI = (
     // No registry in this unit mock: the author declared nothing, so the
     // caller's `?? true` (folium's default) applies.
     getAuthorVisible: () => undefined,
-    focusController: { focusingLayerId: null },
+    focusController: makeDerivedUI({ focusingLayerId: null }),
     log: createLogger("LayerControl"),
-  };
-  return ui as LayerUI;
+  });
 };
 
 describe("inZoomRange (policy predicate on its own)", () => {

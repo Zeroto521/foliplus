@@ -117,7 +117,7 @@ describe("domain/visibility part", () => {
 
   it("prices a container-less layer from its auto pane and tolerates a missing face", () => {
     const pane = document.createElement("div");
-    const map = { hasLayer: () => true, getPane: () => pane, getZoom: () => 10 };
+    const map: { hasLayer: () => boolean; getPane: () => HTMLElement | null; getZoom: () => number } = { hasLayer: () => true, getPane: () => pane, getZoom: () => 10 };
     const first = makePart({ mapOf: () => map });
     expect(first.part.visibilityQueryOf("l1")!.factors.container).toBe(true);
     map.getPane = () => null;

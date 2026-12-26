@@ -328,20 +328,29 @@ describe("LayerController", () => {
     });
 
     it("forgets the count cache on unregister (no unbounded map growth)", () => {
+      const provider = vi.fn(() => 5);
       manager.registerLayer({
         id: "gone",
         name: "Gone",
         layer: { options: {} },
-        featureCountProvider: () => 5,
+        featureCountProvider: provider,
       });
       expect(manager.getFeatureCount("gone")).toBe(5);
-      const cache = (manager as { counts: { countCache: Map<string, unknown> } }).counts.countCache;
-      // The count was cached (a number), so the cache answers for the id.
-      expect(cache.has("gone")).toBe(true);
+      // The count was cached (a number), so the cache answers for the id
+      // without re-asking the provider.
+      expect(manager.getFeatureCount("gone")).toBe(5);
+      expect(provider).toHaveBeenCalledTimes(1);
       manager.unregisterLayer("gone");
       // forgetCount deletes both maps' entries for the departed id, so a
       // re-add recomputes and a long session does not grow them forever.
-      expect(cache.has("gone")).toBe(false);
+      manager.registerLayer({
+        id: "gone",
+        name: "Gone",
+        layer: { options: {} },
+        featureCountProvider: provider,
+      });
+      expect(manager.getFeatureCount("gone")).toBe(5);
+      expect(provider).toHaveBeenCalledTimes(2);
       expect(layerMod.revisionStore.get("layer:gone", manager.map)).toBe(0);
     });
 

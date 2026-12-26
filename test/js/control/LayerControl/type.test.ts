@@ -139,7 +139,7 @@ describe("RegisterLayerOpts", () => {
 // `undefined` without a diagnostic.
 describe("LayerRecord", () => {
   it("exposes only fields the registry populates", () => {
-    const li = new LayerRegistry([{ id: "l1", name: "L1" }], null).at(0);
+    const li = new LayerRegistry([seed({ id: "l1", name: "L1" })], null).at(0);
 
     // @ts-expect-error unknown properties are not part of LayerRecord
     const unknown = li.anythingGoes;
@@ -151,7 +151,7 @@ describe("LayerRecord", () => {
   });
 
   it("cannot be widened with an unknown key", () => {
-    const li = new LayerRegistry([{ id: "l1", name: "L1" }], null).at(0);
+    const li = new LayerRegistry([seed({ id: "l1", name: "L1" })], null).at(0);
 
     const widened: LayerRecord = {
       ...li,

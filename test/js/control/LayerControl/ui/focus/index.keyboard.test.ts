@@ -201,7 +201,7 @@ describe("LayerUI focus", () => {
       ui.focusLayer("overlay1");
       const cleanup = ui.focusController.autoCancelCleanup;
       expect(typeof cleanup).toBe("function");
-      const offCalls = () => vi.mocked(map.off).mock.calls;
+      const offCalls = (): Array<[string, unknown?]> => vi.mocked(map.off).mock.calls;
       const before = offCalls().length;
 
       cleanup!();
@@ -210,7 +210,7 @@ describe("LayerUI focus", () => {
       expect(
         offCalls()
           .slice(before)
-          .map(call => call[0]),
+          .map((call: [string, unknown?]) => call[0]),
       ).toEqual(["moveend", "zoomend"]);
       // The handle stays valid but released: a later owner calling it again
       // must not double-detach.
@@ -740,13 +740,12 @@ describe("LayerUI focus", () => {
       paneLessSurface(layerInfo);
       vi.spyOn(manager, "layerPanesOf").mockReturnValue(["overlayPane", "customPane"]);
       const lifted: Record<string, HTMLElement> = {};
-      const getPaneSpy = vi.spyOn(manager.map, "getPane").mockImplementation(((
-        name: string,
-      ) => {
+      const getPaneSpy = vi.fn((name: string) => {
         const el = document.createElement("div");
         lifted[name] = el;
         return el;
-      }));
+      });
+      manager.map.getPane = getPaneSpy;
 
       bringFocusedLayerToFront(ui, layerInfo);
 
@@ -778,12 +777,11 @@ describe("LayerUI focus", () => {
         "overlayPane",
         "phantom_pane",
       ]);
-      const getPaneSpy = vi.spyOn(manager.map, "getPane").mockImplementation(((
-        name: string,
-      ) => {
+      const getPaneSpy = vi.fn((name: string) => {
         if (name === "phantom_pane") return null;
         return document.createElement("div");
-      }));
+      });
+      manager.map.getPane = getPaneSpy;
 
       expect(() => bringFocusedLayerToFront(ui, layerInfo)).not.toThrow();
       expect(getPaneSpy).toHaveBeenCalledWith("phantom_pane");
@@ -837,11 +835,11 @@ describe("LayerUI focus", () => {
         "grp_pane_b",
       ]);
       const lifted: Record<string, HTMLElement> = {};
-      vi.spyOn(manager.map, "getPane").mockImplementation(((name: string) => {
+      manager.map.getPane = vi.fn((name: string) => {
         const el = document.createElement("div");
         lifted[name] = el;
         return el;
-      }));
+      });
 
       bringFocusedLayerToFront(ui, layerInfo);
 
@@ -924,11 +922,11 @@ describe("LayerUI focus", () => {
         throw new Error("pane discovery exploded");
       });
       const lifted: Record<string, HTMLElement> = {};
-      vi.spyOn(manager.map, "getPane").mockImplementation(((name: string) => {
+      manager.map.getPane = vi.fn((name: string) => {
         const el = document.createElement("div");
         lifted[name] = el;
         return el;
-      }));
+      });
       expect(() => bringFocusedLayerToFront(ui, layerInfo)).not.toThrow();
       const restores = ui.focusController.focusedPaneRestores;
       expect(restores.some(([label]) => label.startsWith("lift:pane:"))).toBe(false);

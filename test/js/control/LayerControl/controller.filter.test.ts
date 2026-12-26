@@ -14,11 +14,12 @@ import {
   polygonLayer,
   filterHostOf,
 } from "./ui/fixture.js";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import {
   FILTER_SOURCE,
   ICON_KIND,
+  type LayerFilter,
   type LayerFilterFeatures,
   filterLeafSet,
 } from "#core/layer/index.js";
@@ -217,9 +218,10 @@ it("ensureGenericHost registers only live model callbacks, not a dead hasFields 
     data: [{ id: "p1", name: "P", role: "overlay", layer }],
   });
   filterHostOf(m).disposeHosts();
-  let captured: Record<string, unknown> | undefined;
+  type CapturedHost = Partial<Record<"apply" | "normalize" | "invalidate" | "publish" | "hasFields" | "dimensions" | "counts" | "fields", unknown>>;
+  let captured: CapturedHost | undefined;
   const spy = vi.spyOn(m, "registerFilterHost").mockImplementation(registration => {
-    captured = registration.host as Record<string, unknown>;
+    captured = registration.host;
     return () => {};
   });
   m.setLayerFilter("p1", {
@@ -238,7 +240,7 @@ it("ensureGenericHost registers only live model callbacks, not a dead hasFields 
     "counts",
     "fields",
   ]) {
-    expect(typeof captured?.[name], name).toBe("function");
+    expect(typeof captured?.[name as keyof NonNullable<typeof captured>], name).toBe("function");
   }
   expect(m.isFilterable("p1")).toBe(true);
 });
@@ -915,7 +917,7 @@ describe("generic data-layer filter (controller wiring)", () => {
   });
 
   describe("diff-based hidden class application", () => {
-    const apply = (filter: unknown, forceAll = false): void => {
+    const apply = (filter: LayerFilter | undefined, forceAll = false): void => {
       filterHostOf(manager).applyClass("flt1", filter, forceAll);
     };
     const spyToggles = (features: LayerFilterFeatures) =>
@@ -1097,7 +1099,7 @@ describe("filter hidden-class survives a glyph rebuild (controller-side)", () =>
   window.L.Icon = { Default: class {} };
   window.L.DivIcon = TestDivIcon;
   window.L.divIcon = vi.fn((options: unknown) => new TestDivIcon(options as never));
-  type RebuildMarker = { options: { icon: unknown }; feature: { properties: { value: number } }; getElement: () => HTMLElement | null; setIcon: ReturnType<typeof vi.fn> };
+  type RebuildMarker = { options: { icon: unknown }; feature: { properties: { value: number } }; getElement: () => HTMLElement | null; setIcon: Mock<(next: unknown) => RebuildMarker> };
   const makeRebuildMarker = (authorIcon: unknown): RebuildMarker => {
     let iconEl: HTMLElement | null = null;
     const leaf: RebuildMarker = {

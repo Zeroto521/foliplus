@@ -46,7 +46,7 @@ describe("LayerController repair effect", () => {
         throw new Error("log boom");
       });
     const rebuild = vi
-      .spyOn(manager as { rebuildPublicView(): void }, "rebuildPublicView")
+      .spyOn(Object.getPrototypeOf(manager) as { rebuildPublicView(): void }, "rebuildPublicView")
       .mockImplementation(() => {
         throw new Error("boom");
       });

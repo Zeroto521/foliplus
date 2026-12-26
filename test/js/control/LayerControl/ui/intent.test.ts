@@ -54,7 +54,8 @@ describe("LayerIntent helpers", () => {
       field: "count",
       format: "auto",
       color: "#111",
-      fontSize: 11,
+      size: 11,
+      collide: true,
     });
     expect(LIVE.visible(getIntent(u, "a", "visible"))).toBe(true);
     expect(LIVE.fillColor(getIntent(u, "a", "fillColor"))).toBe(true);

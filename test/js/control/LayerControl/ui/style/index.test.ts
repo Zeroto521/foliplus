@@ -220,13 +220,12 @@ describe("LayerUI style panel", () => {
     // label bit included — `label: "none"` is what says "no labelable
     // content" (a missing key would read as capable).
     const li = manager.layerRegistry.get("overlay1")!;
-    manager.surfaceFor(li).capabilities = {
-      opacity: "none",
-      zoomRange: "none",
-      label: "none",
-      relocatable: false,
-      bounds: false,
-    };
+    const caps = manager.surfaceFor(li).capabilities;
+    caps.opacity = "none";
+    caps.zoomRange = "none";
+    caps.label = "none";
+    caps.relocatable = false;
+    caps.bounds = false;
     ui.openStylePanel("overlay1");
 
     expect(ui.overlayPanel.stylePanelLayerId).toBeNull();
@@ -607,6 +606,7 @@ describe("LayerUI style panel", () => {
       show: true,
       color: "",
       size: 0,
+      collide: true,
     });
     const item = findItem(ui, "overlay1");
     ui.openStylePanel("overlay1");
@@ -625,6 +625,8 @@ describe("LayerUI style panel", () => {
     manager.label.setConfig("overlay1", {
       show: true,
       field: "count",
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
       format: NUMBER_FORMAT.AUTO,
       collide: false,
     });

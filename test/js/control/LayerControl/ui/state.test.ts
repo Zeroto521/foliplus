@@ -39,6 +39,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           remove: () => void;
           contains: (cls: string) => boolean;
         };
+        appendChild: (node: unknown) => unknown;
       }
     >();
     const getPane = vi.fn((name: string) => {
@@ -49,6 +50,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         p = {
           style: {},
           classList: { add: vi.fn(), remove: vi.fn(), contains: vi.fn(() => true) },
+          appendChild: vi.fn(),
         };
         panes.set(name, p);
       }
@@ -568,11 +570,11 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       const container = document.createElement("div");
       document.body.appendChild(container);
       m.uiContainer = container;
-      map.getPane.mockReturnValue({
+      map.getPane = vi.fn(() => ({
+        style: {},
         classList: { add: vi.fn(), remove: vi.fn(), contains: vi.fn(() => true) },
         appendChild: vi.fn(),
-        style: {},
-      } as HTMLElement);
+      }));
 
       u.showSolidBasemap("#000000");
 

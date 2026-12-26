@@ -163,7 +163,7 @@ describe("applyValueFill", () => {
     expect(call.fillColor).toBeDefined();
     expect(call.fillColor).not.toBe("#3388ff");
     // A user-visible hint was shown through the existing hint channel.
-    const showHint = (ui.c.map as { foliplus: { hint: { set: unknown } } }).foliplus.hint.set;
+    const showHint = vi.mocked(ui.c.map.foliplus.hint.set);
     expect(showHint).toHaveBeenCalledTimes(1);
     expect(showHint.mock.calls[0][0]).toBe("LayerControl");
     expect(showHint.mock.calls[0][2]).toBe("style_value_classify_degraded");

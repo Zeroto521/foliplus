@@ -192,8 +192,8 @@ describe("LayerUI filter panel", () => {
       const item = findItem(ui, "pnt");
       const info = ui.c.layerRegistry.get("pnt")!;
       const setter = info.filterSetter;
-      info.filterSetter = (filter: any) => {
-        setter(filter);
+      info.filterSetter = filter => {
+        setter?.(filter);
         ui.closeFilterPanel(false);
       };
       ui.openFilterPanel(item);
@@ -214,8 +214,8 @@ describe("LayerUI filter panel", () => {
       // The owner revokes its own capability while the panel writes: the
       // write hook must re-resolve and close, not paint over a dead owner.
       const setter = info.filterSetter;
-      info.filterSetter = (filter: any) => {
-        setter(filter);
+      info.filterSetter = filter => {
+        setter?.(filter);
         info.filterProvider = null;
       };
       ui.openFilterPanel(item);

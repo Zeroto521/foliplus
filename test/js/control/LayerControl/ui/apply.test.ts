@@ -1,5 +1,6 @@
 // test/js/control/LayerControl/ui/style/apply — the executor gates, idempotence and membership invariants.
 import { type LayerSeed, createController } from "../controller.fixture.js";
+import { seed } from "../seed.fixture.js";
 import {
   makeOffMapFixture,
   makeOnMapFixture,
@@ -232,8 +233,8 @@ describe("executor: late-carrier replay", () => {
       }
       return pane;
     };
-    map.getPane = vi.fn((name: string) => paneFor(name));
-    map.createPane = vi.fn((name: string) => paneFor(name));
+    map.getPane = vi.fn((name?: string) => paneFor(name ?? ""));
+    map.createPane = vi.fn((name?: string) => paneFor(name ?? ""));
 
     // A layer whose features carry a labelable field — the declaration
     // edge's probe (`hasLabelField`) hits, so the label spec rides
@@ -290,8 +291,8 @@ describe("executor: late-carrier replay", () => {
       }
       return pane;
     };
-    map.getPane = vi.fn((name: string) => paneFor(name));
-    map.createPane = vi.fn((name: string) => paneFor(name));
+    map.getPane = vi.fn((name?: string) => paneFor(name ?? ""));
+    map.createPane = vi.fn((name?: string) => paneFor(name ?? ""));
 
     const layer = paneCapableLayer();
     const manager = createController(map, [
@@ -810,7 +811,7 @@ describe("executor: the branches behind the gates", () => {
       },
     } as never;
 
-    const info = { id: "n", layer: { options: {} } } as Partial<LayerInfo> & { id: string };
+    const info = seed({ id: "n", layer: { options: {} } });
     const projection = projectLayer(bare, info);
     expect(projection.intent.visible).toBe(true);
     expect(projection.effectiveShown).toBe(true);

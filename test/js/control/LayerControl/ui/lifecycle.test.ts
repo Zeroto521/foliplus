@@ -209,7 +209,7 @@ describe("LayerUI lifecycle — defensive rails", () => {
       ui.setActiveItem(1);
       const detached = document.createElement("div");
       detached.className = CONST.CLASSES.LAYER_ITEM;
-      const event = new Event("focusin", { bubbles: true });
+      const event = new FocusEvent("focusin", { bubbles: true });
       Object.defineProperty(event, "target", { value: detached });
 
       ui.onFocusIn!(event);
@@ -247,7 +247,7 @@ describe("LayerUI lifecycle — defensive rails", () => {
       const item = findItem(ui, "overlay1");
       item.removeAttribute(CONST.DATA.TITLE);
 
-      vi.spyOn((manager as { counts: { getFeatureCount(id: string): number | null | undefined } }).counts, "getFeatureCount").mockReturnValue(7);
+      vi.spyOn(manager, "getFeatureCount").mockReturnValue(7);
       onLayerItemCountChange(ui, "overlay1");
 
       expect(item.title).toContain("7");
@@ -876,7 +876,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
     flushStyleDimApply(FACE.LABEL, "grp1", first.ui);
 
     expect(first.map.foliplus.onError).toHaveBeenCalledTimes(1);
-    expect(first.map.foliplus.onError.mock.calls[0][0]).toBe(
+    expect(vi.mocked(first.map.foliplus.onError!).mock.calls[0][0]).toBe(
       EVENTS.LAYER_CONTENT_CHANGED,
     );
     expect(second.map.foliplus.onError).not.toHaveBeenCalled();

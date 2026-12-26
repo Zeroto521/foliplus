@@ -2,7 +2,7 @@
 import { findItem, initFixture } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import type { LayerFilterModel } from "#core/layer/index.js";
+import { FILTER_KIND, type LayerFilterModel } from "#core/layer/index.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 
@@ -116,7 +116,7 @@ describe("cross-panel contract: external actions × open overlays", () => {
       layer: { options: {}, eachLayer: vi.fn() },
       canvas: document.createElement("canvas"),
       filterProvider: vi.fn(() => ({
-        dimensions: [{ kind: "range", field: "v", range: [0, 10], step: 1 }],
+        dimensions: [{ kind: FILTER_KIND.RANGE, field: "v", range: [0, 10] as const, step: 1 }],
         filter: undefined,
         kept: 5,
         total: 10,

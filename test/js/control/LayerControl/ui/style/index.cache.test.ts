@@ -242,6 +242,7 @@ describe("LayerUI style panel", () => {
         color: 42 as unknown as string,
         size: "big" as unknown as number,
         format: NUMBER_FORMAT.AUTO,
+        collide: true,
       },
     });
     const setConfig = vi.spyOn(manager.label, "setConfig");
@@ -265,6 +266,7 @@ describe("LayerUI style panel", () => {
         color: "#abc",
         size: 99,
         format: NUMBER_FORMAT.AUTO,
+        collide: true,
       },
     });
     const setConfig = vi.spyOn(manager.label, "setConfig");

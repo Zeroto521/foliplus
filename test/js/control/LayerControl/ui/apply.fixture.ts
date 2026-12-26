@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/ui/style/apply.fixture — shared stubs for the apply aspect suites.
-import { installLeafletGlobals } from "./fixture.js";
+import { installLeafletGlobals, type UiTestMap } from "./fixture.js";
 import { vi } from "vitest";
 
 // The carrier contract promises pane coverage only for layers whose leaves
@@ -34,7 +34,7 @@ export const makeOffMapFixture = () => {
   document.body.appendChild(container);
 
   const layer = paneCapableLayer();
-  const map = {
+  const map: UiTestMap = {
     on: vi.fn(),
     off: vi.fn(),
     eachLayer: vi.fn(),
@@ -82,7 +82,7 @@ export const makeOffMapFixture = () => {
  *  range excludes the current zoom immediately. */
 export const makeOnMapFixture = () => {
   const { layer, ...rest } = makeOffMapFixture();
-  const map = {
+  const map: UiTestMap = {
     ...rest.map,
     hasLayer: vi.fn(() => true),
   };

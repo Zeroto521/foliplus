@@ -63,7 +63,7 @@ describe("dimension read seams — face delegates with call evidence", () => {
     const spy = vi.spyOn(layerMod, "fillOf");
     const snap = manager.getStyle("fl1");
     expect(spy.mock.calls.length).toBeGreaterThanOrEqual(1);
-    const first = spy.mock.calls[0][0] as { args?: unknown };
+    const first = spy.mock.calls[0][0] as { args?: unknown; author: unknown };
     expect(first).toHaveProperty("intent");
     expect(first).toHaveProperty("declared");
     expect(first.author).toEqual(

@@ -500,9 +500,9 @@ describe("LayerController", () => {
       const realDeleteEntry = domain.deleteEntry.bind(domain);
       const deleteEntry = vi
         .spyOn(domain, "deleteEntry")
-        .mockImplementation((...args: unknown[]) => {
+        .mockImplementation((id, opts) => {
           order.push("prune");
-          return realDeleteEntry(...args);
+          return realDeleteEntry(id, opts);
         });
 
       expect(manager.deleteLayer("measure1")).toBe(true);

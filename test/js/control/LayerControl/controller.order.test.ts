@@ -540,10 +540,7 @@ describe("LayerController", () => {
       // apply — no re-derive, no persist — so a no-op command cannot write
       // storage or perturb the derived state.
       const persistSpy = vi
-        .spyOn(
-          (manager as { persistenceOrderDoc: { persistOrderDoc(): void } }).persistenceOrderDoc,
-          "persistOrderDoc",
-        )
+        .spyOn(window.localStorage, "setItem")
         .mockImplementation(() => {});
       const beforeView = (manager as unknown as { lastView: unknown }).lastView;
       (

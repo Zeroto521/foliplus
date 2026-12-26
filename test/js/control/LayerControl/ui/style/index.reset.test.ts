@@ -302,6 +302,8 @@ describe("LayerUI style panel", () => {
     manager.label.setConfig("overlay1", {
       show: true,
       field: "count",
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
       format: NUMBER_FORMAT.AUTO,
       collide: false,
     });
@@ -325,6 +327,8 @@ describe("LayerUI style panel", () => {
     manager.label.setConfig("overlay1", {
       show: true,
       field: "count",
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
       format: NUMBER_FORMAT.AUTO,
       collide: false,
     });

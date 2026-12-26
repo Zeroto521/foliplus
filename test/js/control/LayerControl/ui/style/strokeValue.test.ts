@@ -398,7 +398,7 @@ describe("applyValueStroke", () => {
   });
 
   it("returns early for a layer not in the registry", () => {
-    const ui = { c: { layerRegistry: new Map(), findLayer: () => null } };
+    const ui = makeDerivedUI({ c: { layerRegistry: new Map(), findLayer: () => null } });
     expect(() =>
       applyValueStroke(
         ui,
@@ -613,11 +613,15 @@ describe("applyValueStroke", () => {
   it("keeps classifying the healthy siblings of a hostile leaf", () => {
     installChroma(["#ff0000", "#00ff00"]);
     const hostile = makeLeaf({ properties: { value: 5 } });
-    hostile.feature = Object.defineProperty({}, "properties", {
-      get() {
-        throw new Error("properties boom");
+    hostile.feature = Object.defineProperty(
+      { properties: {}, geometry: { type: "Polygon" } },
+      "properties",
+      {
+        get() {
+          throw new Error("properties boom");
+        },
       },
-    }) as { properties?: Record<string, unknown>; geometry?: { type: string } };
+    );
     hostile.feature.geometry = { type: "Polygon" };
     const healthy = makeLeaf({ properties: { value: 9 } });
 

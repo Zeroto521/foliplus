@@ -469,7 +469,7 @@ describe("enforceOrder isolation", () => {
     expect(cSetZ).toHaveBeenCalled();
     // The shared panes are priced after the registry pass, so a failed layer
     // must not leave markers/tooltips/popups at their default z.
-    const priced = map.getPane.mock.calls.map(([name]: [string]) => name);
+    const priced = vi.mocked(map.getPane).mock.calls.map(([name]) => name);
     expect(priced).toEqual(
       expect.arrayContaining(["popupPane", "tooltipPane", "markerPane"]),
     );

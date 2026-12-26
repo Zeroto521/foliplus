@@ -257,15 +257,15 @@ describe("LayerController", () => {
       invalidateFields: vi.fn(),
       applyIntentState: (id: string) =>
         applyIntentState(
-          {
+          makeDerivedUI({
             c: manager,
             uiContainer: manager.uiContainer,
             renamedNames: {},
-            focusController: { focusingLayerId: null },
+            focusController: makeDerivedUI({ focusingLayerId: null }),
             intentStore: makeStore({ heat: { opacity: 0.4 } }, { heat: ["opacity"] }),
             getAuthorVisible: () => undefined,
             hasAuthorVisible: () => false,
-          },
+          }),
           id,
         ),
       intentStore: makeStore({ heat: { opacity: 0.4 } }, { heat: ["opacity"] }),

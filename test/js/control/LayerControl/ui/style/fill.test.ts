@@ -464,7 +464,7 @@ describe("buildFillRow", () => {
     const orig = document.createElement.bind(document) as typeof document.createElement;
 
     vi.spyOn(document, "createElement").mockImplementationOnce(
-      (tag: string, ...args: unknown[]) => {
+      (tag: string, ...args: [ElementCreationOptions?]) => {
         const el = orig(tag, ...args);
 
         if (tag === "input") {

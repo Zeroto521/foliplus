@@ -252,7 +252,7 @@ describe("executor: carrier dispatch", () => {
         { id: "zv", name: "ZV", role: "overlay", layer },
       ]);
       ui.setAuthorVisible("zv", true);
-      map.hasLayer = vi.fn((l: L.Layer) => onMap.current && l === layer);
+      map.hasLayer = vi.fn((l: unknown) => onMap.current && l === layer);
       map.addLayer = vi.fn(() => {
         onMap.current = true;
       });
@@ -283,7 +283,7 @@ describe("executor: carrier dispatch", () => {
         { id: "zv2", name: "ZV2", role: "overlay", layer },
       ]);
       ui.setAuthorVisible("zv2", true);
-      map.hasLayer = vi.fn((l: L.Layer) => onMap.current && l === layer);
+      map.hasLayer = vi.fn((l: unknown) => onMap.current && l === layer);
       map.addLayer = vi.fn(() => {
         onMap.current = true;
       });
@@ -444,7 +444,7 @@ describe("executor: carrier dispatch", () => {
         { id: "ie-oom", name: "IE-OOM", role: "overlay", layer },
       ]);
       ui.setAuthorVisible("ie-oom", true);
-      map.hasLayer = vi.fn((l: L.Layer) => onMap.current && l === layer);
+      map.hasLayer = vi.fn((l: unknown) => onMap.current && l === layer);
       map.addLayer = vi.fn(() => {
         onMap.current = true;
       });

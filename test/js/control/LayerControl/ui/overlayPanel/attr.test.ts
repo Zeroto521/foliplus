@@ -345,7 +345,7 @@ describe("LayerUI attrs", () => {
       ui.openAttrsPanel(item);
       expect(ui.overlayPanel.attrsUnsubscribe).toBe(unsubSpy);
 
-      ui.closeAttrsPanel(item, false);
+      ui.closeAttrsPanel(false);
       expect(unsubSpy).toHaveBeenCalled();
       expect(ui.overlayPanel.attrsUnsubscribe).toBeNull();
 
@@ -978,7 +978,7 @@ describe("LayerUI attrs", () => {
     });
 
     it("closeAttrsPanel is a no-op when no panel is open", () => {
-      expect(() => ui.closeAttrsPanel()).not.toThrow();
+      expect(() => ui.closeAttrsPanel(false)).not.toThrow();
       expect(ui.overlayPanel.activeAttrsPanel).toBeNull();
     });
 

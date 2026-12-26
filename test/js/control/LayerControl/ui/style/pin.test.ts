@@ -243,7 +243,6 @@ describe("hasFillLeaf", () => {
     // `instanceof L.Circle` does NOT catch a bare CircleMarker. The probe
     // must admit CircleMarker itself — quickstart Facility Points are
     // exactly that face.
-    const { CircleMarker } = window.L;
     const leaf = Object.assign(new window.L.CircleMarker([0, 0], {}), {
       setStyle: vi.fn(),
     });
@@ -251,7 +250,6 @@ describe("hasFillLeaf", () => {
   });
 
   it("returns true when a CircleMarker is nested in a group", () => {
-    const { CircleMarker } = window.L;
     const leaf = Object.assign(new window.L.CircleMarker([0, 0], {}), {
       setStyle: vi.fn(),
     });

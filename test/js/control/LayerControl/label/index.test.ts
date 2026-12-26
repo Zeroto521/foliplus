@@ -1474,8 +1474,8 @@ describe("a layer that gains labelable content gets the stored intent on its new
       }
       return pane;
     };
-    map.getPane = vi.fn((name: string) => paneFor(name));
-    map.createPane = vi.fn((name: string) => paneFor(name));
+    map.getPane = vi.fn((name?: string) => paneFor(name ?? ""));
+    map.createPane = vi.fn((name?: string) => paneFor(name ?? ""));
     map.getPanes = vi.fn(() => ({ mapPane: document.createElement("div") }));
     map.latLngToContainerPoint = vi.fn(() => ({ x: 10, y: 20 }));
     (window.L as unknown as { DomUtil: unknown }).DomUtil = {

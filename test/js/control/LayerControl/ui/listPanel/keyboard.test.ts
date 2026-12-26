@@ -897,11 +897,12 @@ describe("LayerUI keyboard", () => {
         shiftKey?: boolean;
         metaKey?: boolean;
         altKey?: boolean;
+        bubbles?: boolean;
       } = {},
     ) =>
       new KeyboardEvent("keydown", {
         key,
-        bubbles: true,
+        bubbles: opts.bubbles ?? true,
         cancelable: true,
         ...opts,
       }) as KeyboardEvent;
@@ -1183,11 +1184,12 @@ describe("LayerUI keyboard", () => {
         shiftKey?: boolean;
         metaKey?: boolean;
         altKey?: boolean;
+        bubbles?: boolean;
       } = {},
     ) =>
       new KeyboardEvent("keydown", {
         key,
-        bubbles: true,
+        bubbles: opts.bubbles ?? true,
         cancelable: true,
         ...opts,
       });

@@ -71,7 +71,7 @@ describe("LayerIntentStore — get/set/clear/mark/unmark", () => {
 
     store.setRaw("b", "name", "N");
     expect(store.get("b", "name")).toBe("N");
-    expect(store.isIntentSet("b", "name")).toBe(false);
+    expect(store.dumpProvenance().b).toBeUndefined();
   });
 
   it("mark is idempotent and keeps insertion order", () => {
@@ -414,7 +414,12 @@ describe("LayerIntentStore — disk-shape equality with the old twin", () => {
     return states;
   };
 
-  const scenarios = [
+  const scenarios: Array<{
+    name: string;
+    intents: Record<string, Record<string, unknown>>;
+    provenance: Record<string, string[]>;
+    labels: Record<string, unknown>;
+  }> = [
     {
       name: "visible only",
       intents: { a: { visible: false } },
