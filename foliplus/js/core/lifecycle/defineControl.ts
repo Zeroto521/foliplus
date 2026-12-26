@@ -194,9 +194,10 @@ const defineControl = <M = unknown, C extends ConfigCommon = ComponentConfig>(
     Object.assign(Control.prototype, {
       destroy(this: ControlInstance<M, C>) {
         destroy?.call(this);
-        if (hasManager)
+        if (hasManager) {
           (this as InstanceType<ControlClass<C>> & { manager: M | null }).manager =
             null;
+        }
       },
     });
   }
