@@ -101,9 +101,10 @@ const isBranchEntry = (
  *  bump (the #2121 contract: the Map instance is not a stable identity). One
  *  call site, so the frozen set cannot drift per reader.
  *
- *  Writable-surface registration (the one shell exception): exactly two
- *  slots stay assignable on the shell - `aggregates` (replaced wholesale
- *  by `withAggregates`, never mutated entry-wise by anyone) and no other.
+ *  Writable-surface registration (the one shell exception): exactly one
+ *  slot stays assignable on the shell - `aggregates` (replaced wholesale
+ *  by `withAggregates`, never mutated entry-wise by anyone); the shell
+ *  object itself stays unfrozen so that single assignment can land.
  *  Every other shell field is still only type-readonly, so a runtime write
  *  to one would succeed silently; the guard is the readonly type plus the
  *  immutability suite (V1/V2), and any NEW writable slot must be added

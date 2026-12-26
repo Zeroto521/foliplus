@@ -66,10 +66,12 @@ interface ParentView {
  *  the OrderDoc immutability convention - every command builds a NEW doc
  *  object, and no code mutates a doc in place. Mutating one doc object
  *  after a resolve would serve the stale index to later compares on that
- *  same object (a fresh doc object always re-derives). The view/cache
- *  invariant test (resolve/view.cache-contract.test.ts) pins both halves:
- *  a new doc object with a different insertion order resolves in its own
- *  order. */
+ *  same object (a fresh doc object always re-derives). The view
+ *  immutability suite (resolve/view.immutability.test.ts, V5) pins the
+ *  reachable half: a new doc object with a different insertion order
+ *  resolves in its own order (a constant-index mutant goes red there:
+ *  with equal ranks the tie-break must follow insertion order per doc,
+ *  which a fixed a=0,b=1 index cannot satisfy for both orders). */
 const declIndexCache = new WeakMap<OrderDoc, Map<string, number>>();
 const declIndex = (doc: OrderDoc): Map<string, number> => {
   const cached = declIndexCache.get(doc);
