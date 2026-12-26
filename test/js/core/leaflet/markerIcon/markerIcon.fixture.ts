@@ -29,7 +29,7 @@ export type IconStubCtor = new (opts?: Record<string, unknown>) => IconStub;
  *  suites replace is restated at the stub's real shape; the rest stays the
  *  genuine Leaflet namespace. */
 export type MarkerIconLeaflet = Omit<typeof L, "Icon" | "DivIcon" | "divIcon"> & {
-  Icon: IconStubCtor & { Default: new () => object };
+  Icon: IconStubCtor & { Default?: new () => object };
   DivIcon: typeof TestDivIcon;
   divIcon: {
     (options?: L.DivIconOptions): TestDivIcon;
@@ -68,9 +68,19 @@ export const teardownMarkerIconDom = (): void => {
 
 /** A marker-leaf stand-in: the options holder plus the setIcon write the
  *  apply walk performs. `options.icon` is whatever the walk last painted. */
+/** The setIcon write with its call log, the face suites assert on. */
+export type MarkerSetIcon = ((next: unknown) => MarkerLeaf) & {
+  mock: { calls: Array<[next: unknown]> };
+};
+
 export interface MarkerLeaf {
   options: { icon?: unknown };
-  setIcon: (next: unknown) => MarkerLeaf;
+  setIcon: MarkerSetIcon;
+  /** Internals Leaflet's Marker carries once mounted; suites that exercise
+   *  the detach/mount arms write these onto the leaf. */
+  _icon?: HTMLElement;
+  _removeIcon?: () => void;
+  _removeShadow?: () => void;
 }
 export const makeMarker = (icon?: unknown): MarkerLeaf => {
   const leaf: MarkerLeaf = {

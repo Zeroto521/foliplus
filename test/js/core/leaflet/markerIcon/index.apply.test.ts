@@ -68,7 +68,7 @@ describe("applyIconToLeaves", () => {
     const mA = makeMarker(author);
     applyIconColorToLeaves(makeMarkerGroup(mA), "#00ff00", "star");
     expect(mA.setIcon).toHaveBeenCalledTimes(1);
-    const div = mA.options.icon.createIcon();
+    const div = (mA.options.icon as { createIcon: () => HTMLElement }).createIcon();
     const inner = div.querySelector("i") as HTMLElement;
     expect(inner.style.color).toBe("rgb(0, 255, 0)");
     expect(inner.className).toContain("fa-star");
@@ -78,7 +78,7 @@ describe("applyIconToLeaves", () => {
     const m = makeMarker(author);
     applyIconColorToLeaves(makeMarkerGroup(m), "#00ff00", null);
     expect(m.setIcon).toHaveBeenCalledTimes(1);
-    const div = m.options.icon.createIcon();
+    const div = (m.options.icon as { createIcon: () => HTMLElement }).createIcon();
     const inner = div.querySelector("i") as HTMLElement;
     expect(inner.className).toContain("fa-circle");
   });
@@ -109,7 +109,7 @@ describe("applyMarkerColorToLeaves", () => {
     const m = makeMarker(author);
     applyMarkerColorToLeaves(makeMarkerGroup(m), "#d63e2a", "star", "#ff0000");
     expect(m.setIcon).toHaveBeenCalledTimes(1);
-    const div = m.options.icon.createIcon();
+    const div = (m.options.icon as { createIcon: () => HTMLElement }).createIcon();
     expect(div.className).toContain("awesome-marker");
   });
 
@@ -126,7 +126,7 @@ describe("applyMarkerColorToLeaves", () => {
     const m = makeMarker(author);
     applyMarkerColorToLeaves(makeMarkerGroup(m), "#d63e2a", null);
     expect(m.setIcon).toHaveBeenCalledTimes(1);
-    const div = m.options.icon.createIcon();
+    const div = (m.options.icon as { createIcon: () => HTMLElement }).createIcon();
     expect(div.className).toContain("bare-icon");
   });
 
@@ -147,7 +147,7 @@ describe("in-place paint (no rebuild)", () => {
     const m = makeMarker(icon) as ReturnType<typeof makeMarker> & {
       _icon: HTMLElement;
     };
-    m._icon = m.options.icon.createIcon();
+    m._icon = (m.options.icon as { createIcon: () => HTMLElement }).createIcon();
     m.setIcon = vi.fn((next: unknown) => {
       m.options.icon = next;
       m._icon = (next as { createIcon: () => HTMLElement }).createIcon();
@@ -567,7 +567,7 @@ describe("applyIconToLeaves — url source", () => {
     leafletOf(window).Icon = class {
       options: Record<string, unknown> = {};
       constructor(opts?: Record<string, unknown>) {
-        this.options = opts;
+        this.options = opts ?? {};
       }
       _createImg() {
         return document.createElement("img");
@@ -667,7 +667,7 @@ describe("applyIconToLeaves — divicon-class source", () => {
       value: "pin",
     });
     expect(window.L.divIcon).toHaveBeenCalled();
-    const opts = vi.mocked(leafletOf(window).divIcon).mock.calls[0][0];
+    const opts = vi.mocked(leafletOf(window).divIcon).mock.calls[0][0]!;
     expect(opts.className).toBe("foliplus-shape-pin");
     expect(typeof opts.html).toBe("string");
     expect(opts.html).toContain("foliplus-marker-glyph");
@@ -690,7 +690,7 @@ describe("applyIconToLeaves — divicon-class source", () => {
       kind: "divicon-class",
       value: "square",
     });
-    const opts = vi.mocked(leafletOf(window).divIcon).mock.calls[0][0];
+    const opts = vi.mocked(leafletOf(window).divIcon).mock.calls[0][0]!;
     expect(opts.className).toBe("foliplus-shape-square");
     expect(opts.html).toContain("color:");
     // composeColorAlpha(#ff0000, 50) -> rgba with 0.5 alpha.
@@ -713,7 +713,7 @@ describe("applyIconToLeaves — url onerror degradation edge arms", () => {
     leafletOf(window).Icon = class {
       options: Record<string, unknown> = {};
       constructor(opts?: Record<string, unknown>) {
-        this.options = opts;
+        this.options = opts ?? {};
       }
       _createImg() {
         return document.createElement("img");
@@ -741,7 +741,7 @@ describe("applyIconToLeaves — url onerror degradation edge arms", () => {
     leafletOf(window).Icon = class {
       options: Record<string, unknown> = {};
       constructor(opts?: Record<string, unknown>) {
-        this.options = opts;
+        this.options = opts ?? {};
       }
       _createImg() {
         return document.createElement("img");
@@ -769,7 +769,7 @@ describe("applyIconToLeaves — url onerror degradation edge arms", () => {
     leafletOf(window).Icon = class {
       options: Record<string, unknown> = {};
       constructor(opts?: Record<string, unknown>) {
-        this.options = opts;
+        this.options = opts ?? {};
       }
       _createImg() {
         return document.createElement("img");

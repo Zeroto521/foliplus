@@ -29,7 +29,7 @@ afterEach(teardownMarkerIconDom);
  *  the author untouched), so each suite narrows to exactly this face. */
 interface PaintedIcon {
   createIcon: () => HTMLElement;
-  createShadow?: unknown;
+  createShadow?: () => unknown;
   options: {
     html?: string;
     iconSize?: [number, number];
@@ -298,7 +298,7 @@ describe("buildMarkerIcon", () => {
       return div;
     });
     const derived = buildMarkerIcon({ author, glyph: "star" }) as unknown as PaintedIcon;
-    const inner = derived.createIcon().querySelector("i");
+    const inner = derived.createIcon().querySelector("i") as HTMLElement;
     expect(inner.className).toContain("foliplus-marker-glyph");
     expect(inner.className).toContain("icon-white");
     expect(inner.style.color).toBe("rgb(255, 255, 255)");
@@ -325,7 +325,7 @@ describe("buildMarkerIcon", () => {
       return div;
     });
     const derived = buildMarkerIcon({ author, glyph: "star" }) as unknown as PaintedIcon;
-    const inner = derived.createIcon().querySelector("i");
+    const inner = derived.createIcon().querySelector("i") as HTMLElement;
     expect(inner.style.color).toBe("red");
   });
 
@@ -342,7 +342,7 @@ describe("buildMarkerIcon", () => {
       return div;
     });
     const derived = buildMarkerIcon({ author, glyph: "star" }) as unknown as PaintedIcon;
-    const inner = derived.createIcon().querySelector("i");
+    const inner = derived.createIcon().querySelector("i") as HTMLElement;
     expect(inner.style.color).toBe("rgb(255, 0, 0)");
   });
 
