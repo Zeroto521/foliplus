@@ -54,21 +54,21 @@ describe("findLayer", () => {
   it("resolves a createLayers-registered id through the registry bridge", () => {
     // The bridge is the only path that knows this id: no Leaflet stamp is
     // keyed by it and no window global exists.
-    const map = { _layers: {} } as unknown as L.Map;
+    const map: L.Map = { _layers: {} };
     const layer = { options: {} } as L.Layer;
     registerLayerLookup(map, id => (id === "created" ? layer : null));
     expect(findLayer(map, "created")).toBe(layer);
   });
 
   it("registers the bridge when a LayerRegistry is constructed with a map", () => {
-    const map = { _layers: {} } as unknown as L.Map;
+    const map: L.Map = { _layers: {} };
     new LayerRegistry([], map);
     expect(layerLookupOf(map)).toBeTypeOf("function");
     expect(layerLookupOf(map)?.("unknown")).toBeNull();
   });
 
   it("falls back to window when the lookup returns null", () => {
-    const map = { _layers: {} } as unknown as L.Map;
+    const map: L.Map = { _layers: {} };
     registerLayerLookup(map, () => null);
     const layer = { options: {} } as L.Layer;
     setGlobal("global-two", layer);
@@ -77,7 +77,7 @@ describe("findLayer", () => {
 
   it("prefers the registry over a window global of the same id", () => {
     // New semantics: the registry is more authoritative than a page global.
-    const map = { _layers: {} } as unknown as L.Map;
+    const map: L.Map = { _layers: {} };
     const registered = { options: {} } as L.Layer;
     const global = { options: {} } as L.Layer;
     registerLayerLookup(map, id => (id === "both" ? registered : null));
@@ -86,8 +86,8 @@ describe("findLayer", () => {
   });
 
   it("keeps two maps isolated", () => {
-    const first = { _layers: {} } as unknown as L.Map;
-    const second = { _layers: {} } as unknown as L.Map;
+    const first: L.Map = { _layers: {} };
+    const second: L.Map = { _layers: {} };
     const layer = { options: {} } as L.Layer;
     registerLayerLookup(first, () => layer);
     expect(findLayer(first, "x")).toBe(layer);
@@ -96,14 +96,13 @@ describe("findLayer", () => {
 });
 
 describe("paintsAtZoom", () => {
-  const makeMap = (zoom: number) =>
-    ({
-      getZoom: () => zoom,
-      hasLayer: (layer: L.Layer) => layer !== null,
-    }) as unknown as L.Map;
+  const makeMap = (zoom: number): L.Map => ({
+    getZoom: () => zoom,
+    hasLayer: (layer: L.Layer) => layer !== null,
+  });
 
   it("returns false for a layer not on the map", () => {
-    const map = { getZoom: () => 3, hasLayer: () => false } as unknown as L.Map;
+    const map: L.Map = { getZoom: () => 3, hasLayer: () => false };
     const layer = { options: {} } as L.Layer;
     expect(paintsAtZoom(map, layer)).toBe(false);
   });

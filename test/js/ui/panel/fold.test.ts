@@ -338,7 +338,7 @@ describe("bindFoldOverlay", () => {
   it("registers the fold panel with the registry and closes on group open", () => {
     // Minimal map stub: ensureOverlayRegistry only needs a key.
     const on = vi.fn();
-    const map = { _leaflet_id: 1, on } as unknown as L.Map;
+    const map: L.Map = { _leaflet_id: 1, on };
     const { container } = makeFold();
     const { groupOpen } = bindFoldOverlay({
       overlay: panelOverlayFor(map),
@@ -358,7 +358,7 @@ describe("bindFoldOverlay", () => {
 
   it("close refuses Escape and respects canClose", () => {
     const on = vi.fn();
-    const map = { _leaflet_id: 2, on } as unknown as L.Map;
+    const map: L.Map = { _leaflet_id: 2, on };
     const { container } = makeFold();
     const canClose = vi.fn(() => true);
     bindFoldOverlay({
@@ -419,7 +419,7 @@ describe("bindFoldOverlay", () => {
     // containment consults the merged panels(): a press on the attached panel
     // is inside the surface, so the fold stays open.
     const on = vi.fn();
-    const map = { _leaflet_id: 3, on } as unknown as L.Map;
+    const map: L.Map = { _leaflet_id: 3, on };
     const { container } = makeFold();
     const attached = document.createElement("div");
     attached.className = "test-attached";
@@ -443,7 +443,7 @@ describe("bindFoldOverlay", () => {
 
   it("Escape never closes a fold panel (fold panels stay out of Escape closing)", () => {
     const on = vi.fn();
-    const map = { _leaflet_id: 4, on } as unknown as L.Map;
+    const map: L.Map = { _leaflet_id: 4, on };
     const { container } = makeFold();
     bindFoldOverlay({
       overlay: panelOverlayFor(map),
@@ -471,7 +471,7 @@ describe("bindFoldOverlay", () => {
 
   it("close on a collapsed fold panel is a no-op", () => {
     const on = vi.fn();
-    const map = { _leaflet_id: 5, on } as unknown as L.Map;
+    const map: L.Map = { _leaflet_id: 5, on };
     const { container } = makeFold();
     const { close } = bindFoldOverlay({
       overlay: panelOverlayFor(map),
@@ -488,7 +488,7 @@ describe("bindFoldOverlay", () => {
 
   it("close collapses an expanded fold panel and reports success", () => {
     const on = vi.fn();
-    const map = { _leaflet_id: 6, on } as unknown as L.Map;
+    const map: L.Map = { _leaflet_id: 6, on };
     const { container } = makeFold();
     const { close } = bindFoldOverlay({
       overlay: panelOverlayFor(map),
@@ -518,7 +518,7 @@ describe("fold panel focus return (a11y)", () => {
 
   it("close returns focus to the toggle (outside-press landing spot)", () => {
     const on = vi.fn();
-    const map = { _leaflet_id: 90, on } as unknown as L.Map;
+    const map: L.Map = { _leaflet_id: 90, on };
     const { container, btn } = makeFold();
     const { close } = bindFoldOverlay({
       overlay: panelOverlayFor(map),
@@ -538,7 +538,7 @@ describe("fold panel focus return (a11y)", () => {
 
   it("close does not re-focus the toggle when it is already activeElement", () => {
     const on = vi.fn();
-    const map = { _leaflet_id: 91, on } as unknown as L.Map;
+    const map: L.Map = { _leaflet_id: 91, on };
     const { container, btn } = makeFold();
     const focusSpy = vi.spyOn(btn, "focus");
     const { close } = bindFoldOverlay({
@@ -560,7 +560,7 @@ describe("fold panel focus return (a11y)", () => {
     // The toggle && guard's false side: a container with no .foliplus-toggle-btn
     // (querySelector returns null) must not crash and must not call focus().
     const on = vi.fn();
-    const map = { _leaflet_id: 92, on } as unknown as L.Map;
+    const map: L.Map = { _leaflet_id: 92, on };
     const container = document.createElement("div");
     container.className = "foliplus-ctrl-fold foliplus-is-collapsed";
     // No toggle button appended -- querySelector returns null.
