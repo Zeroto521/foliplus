@@ -10,7 +10,7 @@
 // Leaflet runtime and is covered by the browser suite; the lazy getter and
 // destroy() do not. Each test re-imports the entry, so every test gets its
 // own freshly mounted control — no test depends on mount order.
-import { makeConfig } from "../config-fixture.js";
+import { makeConfig } from "../configFixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bindFilterPersistence } from "#core/layer/runtime/filterRuntime.js";
 import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";

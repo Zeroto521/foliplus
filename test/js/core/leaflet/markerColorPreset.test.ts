@@ -1,6 +1,6 @@
-// test/js/core/leaflet/markerColorPreset — the marker chassis colour mapping.
+// test/js/core/leaflet/markerColorPreset — the marker chassis color mapping.
 // markerColorHexOf is the single mapping point for author, declared and
-// rendered chassis colours; it must answer null for anything that is not a
+// rendered chassis colors; it must answer null for anything that is not a
 // preset name or a CSS hex, including Object.prototype member names.
 import { describe, expect, it } from "vitest";
 import { markerColorHexOf, presetNameOfHex } from "#core/leaflet/index.js";

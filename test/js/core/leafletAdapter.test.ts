@@ -17,7 +17,7 @@ beforeEach(() => {
 // confined. Confining them to one module is what makes a Leaflet upgrade a
 // single-file problem, and this scan is what keeps them confined.
 //
-// WHAT THIS COVERS — exactly these fifteen field names, and nothing else:
+// WHAT THIS COVERS — exactly these twenty field names, and nothing else:
 //   _panes, _paneRenderers              (pane registry: adapter-owned)
 //   _container, _icon, _initInteraction, _layers, _map, _path, _shadow
 //                                       (leaf + renderer internals: adapter-owned)
@@ -25,6 +25,8 @@ beforeEach(() => {
 //   _radius, _mRadius                   (pixel-radius carrier: adapter-owned)
 //   _attributions, _update              (attribution control: adapter-owned)
 //   _closeButton                        (popup close button: adapter-owned)
+//   _createImg, _setIconStyles          (marker icon build: adapter-owned)
+//   _removeIcon, _removeShadow          (marker detach: adapter-owned)
 // It is not a claim about "every private reach". Fields outside this set —
 // `Marker._latlng`, anything a future Leaflet adds — are simply not watched.
 // Widening the set is the way to widen the guard.
@@ -77,7 +79,7 @@ beforeEach(() => {
 // rather than written as a literal. The quote class is a plain template
 // literal, because a backtick cannot appear inside a raw one.
 const FIELD_NAMES =
-  "attributions|closeButton|container|icon|initInteraction|layers|map|mRadius|path|radius|resetView|shadow|update|url";
+  "attributions|closeButton|container|createImg|icon|initInteraction|layers|map|mRadius|path|radius|removeIcon|removeShadow|resetView|setIconStyles|shadow|update|url";
 const QUOTES = `['"\`]`;
 
 const PRIVATE_FIELD_RE = new RegExp(
@@ -180,6 +182,7 @@ describe("leafletAdapter is the only module touching the named Leaflet privates"
       "_attributions",
       "_closeButton",
       "_container",
+      "_createImg",
       "_icon",
       "_initInteraction",
       "_layers",
@@ -189,6 +192,9 @@ describe("leafletAdapter is the only module touching the named Leaflet privates"
       "_panes",
       "_path",
       "_radius",
+      "_removeIcon",
+      "_removeShadow",
+      "_setIconStyles",
       "_shadow",
       "_update",
       "_url",
@@ -292,12 +298,14 @@ describe("source pins", () => {
     // have to agree with `_paneRenderers`. `setPaneZ` and the like stay out: a
     // plain DOM write is exactly the hop this charter refuses.
     expect(Object.keys(adapter).sort()).toEqual([
+      "applyIconStyles",
       "attributionEntries",
       "destroyPane",
       "detachMarkerIcons",
       "getRendererContainer",
       "getRendererFor",
       "hasAttachedPath",
+      "iconImageFactory",
       "internalLayers",
       "isGroupLike",
       "isPixelRadiusLeaf",
@@ -310,6 +318,7 @@ describe("source pins", () => {
       "primeControlMap",
       "refreshAttributions",
       "reinitInteraction",
+      "scaleUpdateFn",
       "setPopupCloseTitle",
     ]);
   });
@@ -331,6 +340,41 @@ const makeMap = (panes: Record<string, HTMLElement> = {}) => ({
  *  is `protected`, so the shape cannot be written as an object literal — the
  *  stub is built instead, and the probe only ever reads the field it names. */
 const leafStub = (fields: object) => Object.assign(Object.create(null), fields);
+
+describe("iconImageFactory / applyIconStyles", () => {
+  it("returns the icon's private factory bound to the icon", () => {
+    const img = document.createElement("img");
+    const icon = leafStub({
+      _createImg(this: unknown) {
+        return this === icon ? img : document.createElement("img");
+      },
+    });
+    const factory = adapter.iconImageFactory(icon);
+    expect(factory).not.toBeNull();
+    expect(factory!()).toBe(img);
+  });
+
+  it("answers null for a missing or non-function hook, without throwing", () => {
+    expect(adapter.iconImageFactory(leafStub({}))).toBeNull();
+    expect(adapter.iconImageFactory(leafStub({ _createImg: 42 }))).toBeNull();
+    expect(adapter.iconImageFactory(leafStub({ _createImg: "x" }))).toBeNull();
+  });
+
+  it("applyIconStyles calls the hook bound to the icon, and no-ops when absent", () => {
+    const img = document.createElement("img");
+    const seen: Array<[unknown, HTMLElement, string]> = [];
+    const icon = leafStub({
+      _setIconStyles(this: unknown, el: HTMLElement, name: string) {
+        seen.push([this, el, name]);
+      },
+    });
+    adapter.applyIconStyles(icon, img, "icon");
+    expect(seen).toEqual([[icon, img, "icon"]]);
+    adapter.applyIconStyles(leafStub({}), img, "icon");
+    adapter.applyIconStyles(leafStub({ _setIconStyles: 7 }), img, "icon");
+    expect(seen).toHaveLength(1);
+  });
+});
 
 describe("destroyPane", () => {
   it("detaches the element and clears both registries", () => {
@@ -606,5 +650,22 @@ describe("primeControlMap", () => {
     const ctrl = leafStub({ _map: { id: "old" } });
     adapter.primeControlMap(ctrl as unknown as L.Control, map as unknown as L.Map);
     expect((ctrl as { _map?: unknown })._map).toBe(map);
+  });
+});
+
+describe("scaleUpdateFn", () => {
+  it("returns the live _update function so the caller can unbind by identity", () => {
+    const update = vi.fn();
+    const ctrl = leafStub({ _update: update });
+    expect(adapter.scaleUpdateFn(ctrl as { _update?: () => void })).toBe(update);
+  });
+
+  it("returns null when the instance has no _update at all", () => {
+    expect(adapter.scaleUpdateFn({})).toBeNull();
+  });
+
+  it("returns null when _update is not callable, instead of handing a bad off handle", () => {
+    expect(adapter.scaleUpdateFn({ _update: undefined })).toBeNull();
+    expect(adapter.scaleUpdateFn({ _update: 1 as unknown as () => void })).toBeNull();
   });
 });

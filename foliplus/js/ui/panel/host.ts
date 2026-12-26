@@ -1,7 +1,7 @@
 // ui/panel/host — fold-panel assembly: builds one panel control out of the
 // fold shell (ui/panel/fold) and the shared header it renders there.
 //
-// This module is the thin assembly layer: the fold behaviour lives in
+// This module is the thin assembly layer: the fold behavior lives in
 // ui/panel/fold and the row-anchored card in ui/panel/rowPanel. It owns no Leaflet
 // global and no core-tier import: overlay registration and Leaflet element
 // isolation arrive as ports from the core/leaflet adapters.

@@ -1,4 +1,4 @@
-import { walkFiles } from "#test/guard/kit/source-scan.js";
+import { walkFiles } from "#test/guard/kit/sourceScan.js";
 import { readFileSync, readdirSync } from "fs";
 import { relative, resolve } from "path";
 import ts from "typescript";
@@ -7,11 +7,11 @@ import { describe, expect, it } from "vitest";
 // Declared-string trim guard.
 //
 // Every declaration reader in this directory validates a CSS hex through
-// isHexColor. Python trims a declared colour with the shared union set before
+// isHexColor. Python trims a declared color with the shared union set before
 // its hex regex (foliplus/_declaration/paint.py, _declared_hex), so a JS reader
 // that hands isHexColor an untrimmed string accepts fewer spellings than Python
 // and the same declaration paints on one stack only. The inverse is just as bad:
-// a trim that exists only in JS makes a colour paint on the panel and vanish in
+// a trim that exists only in JS makes a color paint on the panel and vanish in
 // collection.
 //
 // The rule is structural, so this guard parses the sources with the TypeScript
@@ -33,7 +33,7 @@ import { describe, expect, it } from "vitest";
 // declaration) can reach a later declaration, so real code is unaffected.
 //
 // Module-local guard (not a repo-wide invariant), so it is deliberately not
-// registered in test/js/toolchain-guard.test.ts.
+// registered in test/js/guard/toolchain-guard.test.ts.
 
 const DECLARED_DIR = "foliplus/js/control/LayerControl/declared";
 const TRIM_MODULE = `${DECLARED_DIR}/trim.ts`;
@@ -248,7 +248,7 @@ describe("no host trim on the declared-string path", () => {
     expect(ts.isIdentifier(target.expression)).toBe(true);
     expect((target.expression as ts.Identifier).text).toBe("value");
     // isName tests emptiness (value.trim().length > 0) and stores the value as
-    // written; field and scheme names are opaque identifiers, not colours. A
+    // written; field and scheme names are opaque identifiers, not colors. A
     // new trim in this module must be justified, and this exemption updated.
     expect(ts.isPropertyAccessExpression(call.parent)).toBe(true);
     expect((call.parent as ts.PropertyAccessExpression).name.text).toBe("length");

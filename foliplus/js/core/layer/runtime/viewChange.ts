@@ -49,7 +49,7 @@ class ViewChangeChannel {
   }
 
   /** Announce one resolved view version. Deduped by version; a no-listener
-   *  pass still consumes the version (the old single seam's behaviour), so a
+   *  pass still consumes the version (the old single seam's behavior), so a
    *  late subscriber never receives a stale version twice. */
   publish(version: number, hints: readonly ViewChangeHint[]): void {
     if (this.lastPublishedVersion === version) return;

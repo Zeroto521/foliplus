@@ -169,7 +169,7 @@ const applyValueFillToLayer = (ui: LayerUI, layerId: string): void => {
   );
 };
 
-/** Apply the solid / original branch: one colour (or none, in ORIGINAL — the
+/** Apply the solid / original branch: one color (or none, in ORIGINAL — the
  *  author's per-feature paint is the target) plus the opacity override that
  *  rides both modes. Walks the layer tree, committing or restoring each leaf's
  *  author face. */
@@ -180,16 +180,16 @@ const applySolidFillToLayer = (
 ): void => {
   const layerInfo = ui.c.layerRegistry.get(layerId);
   const solid = !original;
-  // SOLID owns exactly one colour. When no FILL_COLOR intent exists the base
-  // colour is the layer's authored base — NOT each leaf's captured author bag,
-  // which for a per-feature layer holds a different colour per leaf (restoring
+  // SOLID owns exactly one color. When no FILL_COLOR intent exists the base
+  // color is the layer's authored base — NOT each leaf's captured author bag,
+  // which for a per-feature layer holds a different color per leaf (restoring
   // it is the original mode's job, not solid's). The base is the same reader
   // the solid row's swatch uses (buildSolidDetail), so the panel and the map
   // cannot disagree about what "solid" means. Only a per-feature layer needs
-  // the derivation: a uniform layer's author face is already one colour, so no
+  // the derivation: a uniform layer's author face is already one color, so no
   // intent means no walk (an uncommitted layer keeps folium's own hover
   // handling and gains no listener). A degenerate value record (mode=value, no
-  // config) and a colour basemap own no derivable base either.
+  // config) and a color basemap own no derivable base either.
   const deriveSolidBase =
     solid && !isColorBasemap(layerInfo) && needsDerivation(ui, layerId, FACE.FILL);
   const solidColor =
@@ -199,7 +199,7 @@ const applySolidFillToLayer = (
       : undefined);
   const color = original ? undefined : solidColor;
   // An opacity override rides BOTH modes (#953): even in ORIGINAL the user's
-  // transparency is a real face the map must paint (the colour stays the
+  // transparency is a real face the map must paint (the color stays the
   // author's). The original-guard would silently drop an
   // opacity-only override the moment the mode reads ORIGINAL.
   const opacity = resolveIntent(ui, layerId, INTENT.FILL_OPACITY);
@@ -268,21 +268,21 @@ const applySolidFillToLayer = (
       // mode is resolved, not read off the intent, because an explore layer
       // opens in it before any mode has been written.
       if (displayFillMode(ui, layerId) === STYLE_MODE.ORIGINAL) {
-        // The author's own colours are the paint here: folium's mouseout
-        // restore already put them back, so there is no colour face to replay
+        // The author's own colors are the paint here: folium's mouseout
+        // restore already put them back, so there is no color face to replay
         // over it. An opacity override still rides the mode (#953) and must
         // survive the hover — replay that alone.
         const o = resolveIntent(ui, layerId, INTENT.FILL_OPACITY);
         return o === undefined ? null : styleDimPayload({ fillOpacity: o }, FACE.FILL);
       }
       // Same derivation as the apply: a solid mode with no FILL_COLOR intent
-      // owns the authored base colour, so a mouseout must replay THAT, not
-      // folium's per-feature author face (which would bring the multi-colour
-      // author paint back over the single solid colour).
-      // Only replay a solid colour when the user actually owns the paint: a
+      // owns the authored base color, so a mouseout must replay THAT, not
+      // folium's per-feature author face (which would bring the multi-color
+      // author paint back over the single solid color).
+      // Only replay a solid color when the user actually owns the paint: a
       // solid mode with NO intent at all (an uncommitted per-feature layer)
       // has folium's own author restore on mouseout — replaying the base
-      // would stamp the first leaf's colour over every leaf.
+      // would stamp the first leaf's color over every leaf.
       const ownIntent =
         getIntent(ui, layerId, INTENT.FILL_COLOR) !== undefined ||
         getIntent(ui, layerId, INTENT.FILL_OPACITY) !== undefined ||
@@ -435,9 +435,9 @@ const fillDetailBuilder = (
   // user's own value fill.
   if (mode === STYLE_MODE.ORIGINAL) {
     return (ui, layerId) => {
-      // A single-colour author has one paint to show: the compact [swatch |
+      // A single-color author has one paint to show: the compact [swatch |
       // opacity] read-only row. A per-feature author has no
-      // single colour to put in a swatch — the shared original-colors detail
+      // single color to put in a swatch — the shared original-colors detail
       // (column/colors/method/count) is the honest readout.
       if (paintsPerFeatureFill(ui, layerId)) {
         return buildOriginalDetail(ui, layerId);
@@ -783,7 +783,7 @@ const FILL_DIMENSION = defineDimension<{
     if (!writeIntentKeys(ui, layerId, writes)) return;
     scheduleFillApply(ui, layerId);
     // A follow-fill border is a per-leaf DERIVED paint: when the user
-    // edits the fill (colour, mode, value), the border must re-derive from
+    // edits the fill (color, mode, value), the border must re-derive from
     // each leaf's new paint. The fill write is the single commit path, so
     // the border replay rides here — no extra listener, no cross-face
     // event. Replay when the follow-fill mode is in force: stored (the

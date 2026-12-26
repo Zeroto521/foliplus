@@ -46,7 +46,7 @@
 //     definition accepts const/let/var/function.
 import { repoPath } from "#test/path.js";
 import { sourceFile } from "./kit/ast.js";
-import { walkFiles } from "./kit/source-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { relative, sep } from "node:path";
 import ts from "typescript";
@@ -166,7 +166,7 @@ const formatHits = (hits: Hit[]): string =>
 interface Shape {
   /** Regex source, matched against whitespace-normalized code. */
   pattern: string;
-  /** Why a second copy is a behaviour drift, not harmless duplication. */
+  /** Why a second copy is a behavior drift, not harmless duplication. */
   why: string;
   /** Handwritten occurrences of a call-site shape, each exact and reasoned.
    *  Present means the owner defines no occurrence of `pattern`: the hits are

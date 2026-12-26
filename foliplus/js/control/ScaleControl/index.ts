@@ -1,6 +1,6 @@
 import { CLASSES, IDENTITY } from "./const.js";
 import { coreOwnerNamespace } from "#core/controlIdentity.js";
-import { primeControlMap } from "#core/leafletAdapter.js";
+import { primeControlMap, scaleUpdateFn } from "#core/leafletAdapter.js";
 import { defineControl } from "#core/lifecycle/index.js";
 import type { ConfigScale } from "#foliplus/config-schema.js";
 import { dom } from "#platform/dom.js";
@@ -40,7 +40,13 @@ const ScaleControl = defineControl<unknown, ConfigScale>({
   destroy(this: any) {
     // scaleCtrl's onAdd bound a 'move' listener on the map directly; it is
     // invisible to BaseControl.mapListeners, so unbind it here, symmetric to
-    // the manual onAdd in buildDOM.
+    // the manual onAdd in buildDOM. The same onAdd also parks its first
+    // update on the map's 'load' event via whenReady when the map is not
+    // loaded yet, and Leaflet's onRemove never unbinds that one — remove it
+    // by the scale instance's own identity so a loaded map (no parked
+    // listener) is untouched.
+    const update = this.scaleCtrl ? scaleUpdateFn(this.scaleCtrl) : null;
+    if (update) this._map.off("load", update, this.scaleCtrl);
     this.scaleCtrl?.onRemove?.(this._map);
     this.scaleCtrl = undefined;
   },

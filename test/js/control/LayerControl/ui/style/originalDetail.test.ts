@@ -1,8 +1,8 @@
 // originalDetail.test.ts
-// The original-colours detail's P2 contract (the monochrome original readout):
+// The original-colors detail's P2 contract (the monochrome original readout):
 //
 // A monochrome author's ORIGINAL mode reads as ONE form-row holding the author's
-// colour swatch and fill opacity side by side, both readOnlyValue boxes — the
+// color swatch and fill opacity side by side, both readOnlyValue boxes — the
 // shape the SOLID row uses, except nothing is editable (R3/R4). The swatch and
 // the percentage are readouts of the author's own paint, never controls.
 //
@@ -125,7 +125,7 @@ describe("monochrome original detail (P2)", () => {
     expect(boxes.length).toBeGreaterThanOrEqual(2);
     const rowOfBoxes = boxes.map(b => b.closest(`.${PANEL_CLASS.FORM_ROW}`));
     expect(rowOfBoxes.every(r => r === rows[0])).toBe(true);
-    // The two readouts carry the colour and the percentage.
+    // The two readouts carry the color and the percentage.
     expect(detailShows(rows[0], "#aabbcc")).toBe(true);
     expect(
       opacityBoxOf(rows[0])?.querySelector(

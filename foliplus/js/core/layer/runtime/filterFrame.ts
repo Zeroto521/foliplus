@@ -6,7 +6,7 @@
 // own manager type; the protocol is the same, only the host differs. This
 // module owns it once: queue, flush, dispose and the committed dispatch. The
 // post-commit tail stays with each owner (Measure re-plans labels; Heatmap
-// renders from the store's apply tail), because that tail is domain behaviour,
+// renders from the store's apply tail), because that tail is domain behavior,
 // not frame plumbing.
 import type { LayerFilter } from "../model/filterAst.js";
 import { LAYER_COMMAND } from "../query/public.js";

@@ -242,7 +242,7 @@ describe("MeasureManager — filter contract (enum mode)", () => {
       expect(warn).toHaveBeenCalledTimes(1);
 
       // The cached declaration is still invalid on the factory Reset; it is
-      // not re-normalised, so the warning is not repeated.
+      // not re-normalized, so the warning is not repeated.
       manager.clearAll();
       expect((manager as any).measureFilter).toBeUndefined();
       expect(warn).toHaveBeenCalledTimes(1);
@@ -330,7 +330,7 @@ describe("MeasureManager — filter contract (enum mode)", () => {
   });
 });
 // ── F4 regression: the shared filter store must reproduce the hand-rolled
-// setFilter behaviour byte-for-byte. These rows are the contract the old
+// setFilter behavior byte-for-byte. These rows are the contract the old
 // MeasureManager.setFilter held; if the store ever drifts, they fail here.
 describe("MeasureManager — filter owner equivalence (F4)", () => {
   const storageKey = (manager: any): string => filterStorageKey(manager);

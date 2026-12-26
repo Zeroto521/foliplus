@@ -7,7 +7,7 @@
 // "#script/build/bundle-size-lib.mjs" — one missing path segment made the
 // mock a no-op, local minified dist was under cap (false green), CI dev
 // dist was over cap (red). This guard makes the mismatch visible.
-import { walkFiles } from "./kit/source-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";

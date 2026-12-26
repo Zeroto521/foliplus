@@ -11,7 +11,7 @@
 // addControl / removeControl run the real BaseControl onAdd / onRemove, then
 // reach the instance through the map. buildDOM is exercised for real here,
 // which is why the test lives at the entry rather than in logic.test.ts.
-import { makeConfig } from "../config-fixture.js";
+import { makeConfig } from "../configFixture.js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { fullscreenSurface } from "#platform/fullscreen.js";
 import { PANEL_CLASS } from "#ui/index.js";

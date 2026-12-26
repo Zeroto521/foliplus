@@ -1,7 +1,7 @@
 // control/LayerControl/ui/style/panelField — read-only value box for the
-// style detail panel's original-colours mode.
+// style detail panel's original-colors mode.
 //
-// The original-colours readout shows a value the panel cannot edit: a box
+// The original-colors readout shows a value the panel cannot edit: a box
 // with the form-control frame, no chevron, no focus ring and no pointer
 // affordance. This module is the one home for that box, owned by its sole
 // consumer (originalDetail.ts); the accessible name stays at the call site

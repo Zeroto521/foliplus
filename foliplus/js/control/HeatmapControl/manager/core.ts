@@ -116,7 +116,7 @@ class HeatmapManager {
    *  `aggregateBins` arithmetic. Invalidation: `onLayerChange` /
    *  `clearHeatmapCanvas`. */
   /** Snapshot cache — built once per source layer, reused across filter
-   *  changes. `snapshotFromFeatures` normalises the walked features; the
+   *  changes. `snapshotFromFeatures` normalizes the walked features; the
    *  filter evaluator (`matches`) reads `fields` directly.
    *  Invalidation: `onLayerChange` / `clearHeatmapCanvas`. */
   /** The public LayerAPI filter slot — the Heatmap's single filter owner.

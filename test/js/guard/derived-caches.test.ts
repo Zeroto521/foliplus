@@ -13,7 +13,7 @@ import {
   eventChannelProblems,
   invalidationSiteProblems,
 } from "./kit/derivedCaches.js";
-import { productionSources } from "./kit/source-scan.js";
+import { productionSources } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";

@@ -1,4 +1,4 @@
-import { childDirectoryNames, stripComments, walkFiles } from "./kit/source-scan.js";
+import { childDirectoryNames, stripComments, walkFiles } from "./kit/sourceScan.js";
 // test/js/guard/config-entry-contract — CONFIG types stay bound per control and leak-free.
 //
 // Batch C of the config-schema audit: three invariants over the generated Config<Name> types.

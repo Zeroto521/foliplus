@@ -63,7 +63,7 @@ const createQueryWalk = (deps: QueryWalkDeps) => {
    *  allocate a fresh object per point on a large layer. */
   const EMPTY_PROPERTIES: Readonly<Record<string, number>> = Object.freeze({});
 
-  /** Normalised numeric fields: GeoJSON properties first, then the explicit
+  /** Normalized numeric fields: GeoJSON properties first, then the explicit
    *  marker contract, so an explicit field wins a same-named GeoJSON property.
    *  Reads the same feature the walk admitted (own or inherited). */
   const propertiesOf = (marker: PointLeaf): Readonly<Record<string, number>> => {

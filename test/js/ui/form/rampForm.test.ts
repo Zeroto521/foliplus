@@ -337,7 +337,7 @@ describe("shared scheme-picker trigger (stylesheet contract)", () => {
   it("applies the shared trigger class from the builder", () => {
     // The name is owned by ui/className/schemePickerClassName.js (one SCHEME_PICKER_CLASS
     // vocabulary for the whole scheme-picker); rampForm.ts reads it from that
-    // module. Assert the two behaviour-level facts — the vocabulary still
+    // module. Assert the two behavior-level facts — the vocabulary still
     // spells the token, and rampForm.ts imports the vocabulary module rather
     // than spelling the class by hand — so a rename of the accessor symbol
     // does not break the test.

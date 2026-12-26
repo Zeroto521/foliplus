@@ -8,7 +8,7 @@
  * result before writing (the row panel's zero-height branch).
  *
  * Coordinates are written the same way everywhere: `left` as the box edge or
- * its centre (when the element's CSS transform centres it), `top` — or the
+ * its center (when the element's CSS transform centers it), `top` — or the
  * bottom offset for an above-flipped portal around a bottom-anchored CSS
  * contract — and `data-side` when the stylesheet's arrow reads it. Surfaces
  * keep their own policy through options (width preference, height floor, top
@@ -26,7 +26,7 @@ const viewportBounds = (): PlacementBox => ({
 });
 
 interface PlacementApplyOpts {
-  /** Write inline `left` as the box centre (the element's transform centres it). */
+  /** Write inline `left` as the box center (the element's transform centers it). */
   origin?: "left" | "center";
   /**
    * Write the bottom offset instead of `top` when the resolved side is above.

@@ -36,13 +36,13 @@
 //   (`process.argv[1] === import.meta.url`) is only reachable this way, so
 //   the five CLI entry tests in `test/js/script/**` all go through here.
 //   Keeping the harness out of `test/js/script/` is deliberate: the naming
-//   rule in `test/js/toolchain-guard.test.ts` requires every test file under
+//   rule in `test/js/guard/toolchain-guard.test.ts` requires every test file under
 //   `test/js/script/` to name a real module there, and a shared harness is
 //   not a test of a module.
 // - `loadGeoJSON(scope, name)` / `loadFeature(...)` / `loadGeometry(...)` —
 //   read a fixture from `test/data/<scope>/geojson/<name>.geojson` so tests
 //   never inline coordinates.
-import { makeConfig as makeControlConfig } from "./config-fixture.js";
+import { makeConfig as makeControlConfig } from "./configFixture.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { vi } from "vitest";

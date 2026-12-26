@@ -120,7 +120,7 @@ type SelectOption = {
 
 /** A native `<select>` on the shared form-select chrome. The one factory every
  *  JS-built panel uses for a plain option list (mode selects, field pickers,
- *  class-count pickers): keyboard, screen-reader and mobile behaviour come from
+ *  class-count pickers): keyboard, screen-reader and mobile behavior come from
  *  the platform, and the chrome/ARIA cannot drift between controls. Static
  *  templates keep their own markup; only dynamically built lists use this. */
 const selectInput = (opts: {

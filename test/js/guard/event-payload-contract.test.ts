@@ -10,8 +10,8 @@
 // its payload type. This guard parses the real sources with the TypeScript AST
 // and the injected controls below prove a mismatch is actually reported.
 import { sourceFile } from "./kit/ast.js";
-import { walkFiles } from "./kit/source-scan.js";
-import { codeOnly } from "./kit/vocabulary-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
+import { codeOnly } from "./kit/vocabularyScan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
@@ -25,7 +25,7 @@ const TYPE = "foliplus/js/core/event/type.ts";
 const MIN_EVENTS = 10;
 
 const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
-/** LF-normalised source: the checkout may carry CRLF, the injected controls
+/** LF-normalized source: the checkout may carry CRLF, the injected controls
  *  below match on \n only, and line endings are irrelevant to the AST. */
 const lf = (src: string): string => src.replace(/\r\n/g, "\n");
 const parse = (file: string, src: string): ts.SourceFile => sourceFile(file, src);

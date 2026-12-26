@@ -88,7 +88,7 @@ interface PlacementOpts {
   edgeGap?: number | { x?: number; y?: number };
   /**
    * Horizontal alignment of the surface relative to the anchor. "right"
-   * (default) right-aligns, "left" left-aligns, "center" centres. All are
+   * (default) right-aligns, "left" left-aligns, "center" centers. All are
    * clamped into the edge-inset frame.
    */
   align?: "left" | "right" | "center";

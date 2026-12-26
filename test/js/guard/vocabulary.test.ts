@@ -1,5 +1,5 @@
-import { stripComments, walkFiles } from "./kit/source-scan.js";
-import { codeOnlyLiterals } from "./kit/vocabulary-scan.js";
+import { stripComments, walkFiles } from "./kit/sourceScan.js";
+import { codeOnlyLiterals } from "./kit/vocabularyScan.js";
 // test/js/script/check/vocabulary — guard that LayerRole is the single word for the
 // overlay/base grouping, with no `section` middle-layer.
 //

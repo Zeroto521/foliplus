@@ -8,11 +8,11 @@
 // These guards are complementary and are not merged.
 //
 // The shared walker intentionally skips the `runtime/` and `type/` trees
-// (test/js/guard/kit/source-scan.ts): they carry physical/derived runtime
+// (test/js/guard/kit/sourceScan.ts): they carry physical/derived runtime
 // state and declaration shapes, not placement writes. Keeping them out of this
 // value scan avoids pinning generated barrels without leaving a write face
 // unguarded.
-import { walkProductionTs } from "./kit/source-scan.js";
+import { walkProductionTs } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";

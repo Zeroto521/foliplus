@@ -91,10 +91,10 @@ def strip_js_comments(text: str) -> str:
 
 
 _JS_TS_ROOT = Path(__file__).resolve().parents[3] / "foliplus/js"
-# The vitest fixture (`test/js/config-fixture.ts`) is the JS side's default
+# The vitest fixture (`test/js/configFixture.ts`) is the JS side's default
 # CONFIG per control, generated from the Python schema; the committed file is
 # the drift gate (regenerating it on every run spawned Python from vitest).
-_FIXTURE_TS = _JS_TS_ROOT.parent.parent / "test/js/config-fixture.ts"
+_FIXTURE_TS = _JS_TS_ROOT.parent.parent / "test/js/configFixture.ts"
 # Each control's block starts with `  <Name>: {` (two-space indent) and ends
 # with `  },`; the emitter's format is pinned by prettier.
 _FIXTURE_CONTROL_RE = re.compile(

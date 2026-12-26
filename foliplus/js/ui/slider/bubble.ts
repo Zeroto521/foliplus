@@ -158,7 +158,7 @@ const hideAnchor = (anchor: HTMLElement, immediate = false): void => {
 /** Keep the bubble inside the viewport and pointing at *anchor*: above it
  *  when there is room, below otherwise, shifted horizontally so an edge thumb
  *  does not push it off-screen. The flip verdict, the 8px edge inset, the
- *  vertical clamp and the centre conversion come from the shared placement
+ *  vertical clamp and the center conversion come from the shared placement
  *  adapter; this surface only keeps the arrow variable in sync. */
 const placeBubble = (anchor: DOMRect, bubble: HTMLElement): void => {
   // Same distance Web Awesome uses between the control and its tooltip: the
@@ -167,7 +167,7 @@ const placeBubble = (anchor: DOMRect, bubble: HTMLElement): void => {
   const BUBBLE_GAP = 8;
   const size = bubble.getBoundingClientRect();
   const center = anchor.left + anchor.width / 2;
-  // Above-first (the bubble's rule), centred on its thumb, and never capped
+  // Above-first (the bubble's rule), centered on its thumb, and never capped
   // below one full readout: a cramped viewport may push the box, but it must
   // not squash the number.
   const placement = placeSurface(bubble, {
@@ -180,12 +180,12 @@ const placeBubble = (anchor: DOMRect, bubble: HTMLElement): void => {
     // A cap floor, not a row count: the readout may be pushed by the viewport
     // edge but must never be height-capped below one full bubble.
     capFloor: size.height,
-    // The transform centres the box, so the inline `left` is its centre.
+    // The transform centers the box, so the inline `left` is its center.
     origin: "center",
     sideAttribute: "side",
   });
   bubble.style.transform = "translate(-50%, 0)";
-  // The arrow follows the thumb, not the bubble's centre: at the rail's ends
+  // The arrow follows the thumb, not the bubble's center: at the rail's ends
   // the clamped bubble would otherwise point at nothing.
   const left = placement.left + placement.maxWidth / 2;
   bubble.style.setProperty("--foliplus-bubble-arrow", `${center - left}px`);

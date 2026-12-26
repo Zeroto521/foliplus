@@ -4,7 +4,7 @@
 // TypeScript AST (not a whole-file grep), keeps an exact allowlist for the
 // state-derived migration still in flight, and proves each rule can fail.
 import { sourceFile } from "./kit/ast.js";
-import { stripComments, walkProductionTs } from "./kit/source-scan.js";
+import { stripComments, walkProductionTs } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 import ts from "typescript";

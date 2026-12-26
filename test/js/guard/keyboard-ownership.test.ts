@@ -1,5 +1,5 @@
 import { sourceFile } from "./kit/ast.js";
-import { walkFiles } from "./kit/source-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
 import { existsSync, readFileSync } from "fs";
 import { relative, resolve } from "path";
 import ts from "typescript";

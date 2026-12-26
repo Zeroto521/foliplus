@@ -234,7 +234,7 @@ class Slider {
     // The label may be created before the panel has laid the row out (the
     // constructor's own sync saw zero-width boxes and deferred). Re-measure
     // next frame, once the row reports real geometry, so the label lands on
-    // its dot instead of the row-centre fallback.
+    // its dot instead of the row-center fallback.
     requestAnimationFrame(() => {
       if (this.root.isConnected) this.measureValuesFit();
     });
@@ -353,8 +353,8 @@ class Slider {
     return this.rtl ? 100 - pct : pct;
   }
 
-  /** Horizontal centre of the current mark's own dot, in px from the
-   *  values row's left edge. The label under it is centred on that same
+  /** Horizontal center of the current mark's own dot, in px from the
+   *  values row's left edge. The label under it is centered on that same
    *  point, so it reads the dot's real geometry instead of guessing an
    *  offset: the dot rides the track (inset by half a thumb) and the row
    *  spans the control, so a bare percentage of the row would drift.
@@ -373,9 +373,9 @@ class Slider {
   }
 
   /** Position the current-level label on the dot it names (px from the
-   *  row's left). A dot-centred label is measured from the dot's real box so
+   *  row's left). A dot-centered label is measured from the dot's real box so
    *  it stays under its mark at every level, RTL included; when the dot is
-   *  not yet in a laid-out tree the CSS default (row-centre) holds until the
+   *  not yet in a laid-out tree the CSS default (row-center) holds until the
    *  deferred fit measure re-places it. */
   private positionCurrent(): void {
     if (!this.currentEl) return;
@@ -407,7 +407,7 @@ class Slider {
    *  - a normal range clamps at the neighbour (dragging min past max stops);
    *  - a collapsed pair (both thumbs on one value) slides as one, because
    *    clamping there would leave the value unable to move in one direction —
-   *    the exact behaviour the old two-input slider could not express. */
+   *    the exact behavior the old two-input slider could not express. */
   private applyValue(index: number, next: number): void {
     if (!this.range) {
       this.values[0] = next;
@@ -459,7 +459,7 @@ class Slider {
 
   /** Width-adaptive end labels: the alignment rule keys on the label's
    *  RENDERED width against the thumb's width. A label no wider than the
-   *  thumb is dot-centred (its centre sits on the parked thumb's centre, a
+   *  thumb is dot-centered (its center sits on the parked thumb's center, a
    *  half thumb in from the control edge); anything wider is an axis label
    *  and pins to the slider's painted ends (class is-edge, the control's two
    *  edges — where the parked thumbs' outer edges land), clipping its text
@@ -474,8 +474,8 @@ class Slider {
     // decide once the row is in the document.
     if (rowWidth === 0) return;
     // The rule keys on the RENDERED label width vs the thumb width — not on
-    // a character count. A label no wider than the thumb fits its dot-centred
-    // slot (its centre sits on the parked thumb's centre, a half thumb in
+    // a character count. A label no wider than the thumb fits its dot-centered
+    // slot (its center sits on the parked thumb's center, a half thumb in
     // from the control edge); a label wider than the thumb clamps to the
     // painted bar ends (class is-edge, the control's two edges). Reading the
     // rendered box makes the rule immune to font changes, new glyphs and
@@ -489,13 +489,13 @@ class Slider {
     fit(this.minEl);
     fit(this.maxEl);
     // The deferred fit measure runs after the first layout, so the current
-    // label can finally read its dot's real centre (the constructor's own
+    // label can finally read its dot's real center (the constructor's own
     // sync saw zero-width boxes and deferred).
     this.positionCurrent();
     this.measureCurrentFit();
   }
 
-  /** Width-adaptive current-level label: it stays centred on its own dot
+  /** Width-adaptive current-level label: it stays centered on its own dot
    *  while it does not reach the end numbers. A label too wide for the
    *  space left between them is capped to the nearer side and clips
    *  (the >span rule already applies overflow: hidden + ellipsis), so it
@@ -517,7 +517,7 @@ class Slider {
     const leftBound = minBox ? minBox.right - row.left + gap : gap;
     const rightBound = maxBox ? maxBox.left - row.left - gap : row.width - gap;
     // The current number may grow room/2 on either side of the dot (the dot
-    // sits at the centre of the label), so the cap is twice the nearer
+    // sits at the center of the label), so the cap is twice the nearer
     // distance to an end label's inner edge.
     const room = Math.min(center - leftBound, rightBound - center) * 2;
     if (this.currentEl.scrollWidth <= room + 1) return;
@@ -588,10 +588,10 @@ class Slider {
     }
     if (this.currentEl && this.opts.current) {
       const current = this.opts.current;
-      // Centre the label on the dot it names: the dot rides the track (inset by
+      // Center the label on the dot it names: the dot rides the track (inset by
       // half a thumb) while the label sits in the full-width values row, so its
       // own percentage would drift by that inset. Measuring the dot's real
-      // centre keeps the label under it at every level, RTL included.
+      // center keeps the label under it at every level, RTL included.
       this.positionCurrent();
       const gap = current.hideGapPct ?? 0;
       const nearEnd =
@@ -936,7 +936,7 @@ class Slider {
     const page = Math.max(step, (max - min) / 10);
     let delta: number;
     switch (event.key) {
-      // Horizontal keys follow the visual direction (native range behaviour):
+      // Horizontal keys follow the visual direction (native range behavior):
       // in RTL the left arrow raises the value. Vertical keys and Home/End
       // keep the value semantics: up adds, down subtracts, Home is the
       // minimum and End the maximum.

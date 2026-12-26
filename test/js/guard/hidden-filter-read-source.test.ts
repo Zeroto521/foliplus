@@ -1,4 +1,4 @@
-import { walkFiles } from "./kit/source-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
 // test/js/guard/hidden-filter-read-source — the hidden mask has one read facade and the visibility verdict one assembly point.
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";

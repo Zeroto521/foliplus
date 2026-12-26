@@ -17,8 +17,8 @@
 //   faces (data-layer-id, data-action, opts.className), not the derived-state
 //   read the invariant bans; widening them would bury the signal in an
 //   allowlist of every attribute read in the tree.
-import { jsRelativeSources, stripComments } from "./kit/source-scan.js";
-import { codeOnly } from "./kit/vocabulary-scan.js";
+import { jsRelativeSources, stripComments } from "./kit/sourceScan.js";
+import { codeOnly } from "./kit/vocabularyScan.js";
 import { describe, expect, it } from "vitest";
 
 const DOMAIN = "control/LayerControl/domain/";

@@ -32,7 +32,7 @@ const scanMapLayers = (m: HeatmapManager) => {
   // LayerControl visibility is deliberately NOT read: it only controls the
   // map draw, while the heatmap owns its own layer selection (a hidden point
   // layer is still a selectable source). A lightweight/stub API has no view,
-  // so it keeps the historical empty-source behaviour.
+  // so it keeps the historical empty-source behavior.
   const view = api.view?.() ?? { rows: [], version: 0 };
   m.viewVersion = view.version;
   const seenIds = new Set<string>();
@@ -73,7 +73,7 @@ const collectFields = (m: HeatmapManager, layers: Array<{ id: string }>) => {
   // yields no fields, the same graceful degradation as the empty view above.
   layers.forEach(info => {
     api.forEachFeature?.(info.id, feature => {
-      // The walk normalises numeric fields (explicit "value"/"options.value"
+      // The walk normalizes numeric fields (explicit "value"/"options.value"
       // plus GeoJSON properties, internal names excluded), so first-seen
       // order here is exactly the picker's contents.
       for (const fieldName in feature.properties) {
@@ -111,7 +111,7 @@ const getSelectedPoints = (m: HeatmapManager) => {
   });
   m.cache.points = { key, pts };
   // Build/cache the snapshot from the same walk — same order as `pts`, so
-  // filter indices align, and the fields are the walk's normalised numeric
+  // filter indices align, and the fields are the walk's normalized numeric
   // properties (no marker, no second normalisation).
   if (m.cache.snapshotLayerId !== m.selectedLayerId) {
     m.cache.snapshot = snapshotFromFeatures(rawPts);

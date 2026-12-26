@@ -70,7 +70,7 @@ const GATE_SCRIPTS = [
   "script/build/emit-component-registry.mjs",
   "script/build/emit-config-schema.mjs",
   "script/build/emit-whitespace.mjs",
-  "script/build/prettierConfig.mjs",
+  "script/build/prettier-config.mjs",
 ];
 
 /**

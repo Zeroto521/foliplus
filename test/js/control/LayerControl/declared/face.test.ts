@@ -2,9 +2,9 @@
 // and the one sub-key normalisation point they share.
 //
 // A face declaration accepts camel and snake spellings of its multi-word
-// sub-keys, normalises them to camelCase and warns on an unknown sub-key; the
+// sub-keys, normalizes them to camelCase and warns on an unknown sub-key; the
 // alpha-only reader is a thin projection of the face reader. These cases pin
-// that behaviour on both faces.
+// that behavior on both faces.
 import { layerWith } from "./fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import {

@@ -1,5 +1,5 @@
 // test/js/guard/filter-doc-boundary — filter intents have one document shape and no second writer.
-import { stripComments, walkFiles } from "./kit/source-scan.js";
+import { stripComments, walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";

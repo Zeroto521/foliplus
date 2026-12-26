@@ -334,7 +334,7 @@ const CLASSES = {
   STYLE_ZOOM_RANGE_OUT_OF_RANGE: "foliplus-zoom-range-out-of-range",
   /* ── Shared slider component (common/slider.css) ──
      Both range controls are this component; a row adds only its own hook
-     class for behaviour and tests. Geometry, marks and numbers are declared
+     class for behavior and tests. Geometry, marks and numbers are declared
      once, inside the primitive; the root name itself is owned by
      ui/className/sliderClassName. */
   ATTRS_PANEL: "foliplus-layer-attrs-panel",
