@@ -18,7 +18,7 @@
  * Auto-derived (no patch): core/lifecycle/componentRegistry.ts (from the
  * Python schema dump), test_build.py COMPONENTS, vitest index.ts glob.
  */
-import { help, isEntry, parseArgs as parseArgsCore } from "../args.mjs";
+import { help, parseArgs as parseArgsCore, runCli } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { FAIL, OK } from "../build/glyph.mjs";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
@@ -535,36 +535,34 @@ const main = (argv = process.argv.slice(2)) => {
     console.log(`
 Example:
   node script/tool/new-control.mjs FooControl --description="Foo the map" --icon=🧪`);
-    process.exit(0);
+    return 0;
   }
   if (!opts.name || opts.errors.length) {
     if (opts.errors.length) console.error(opts.errors.join("\n"));
     console.error("Usage: node script/tool/new-control.mjs <NameControl> [options]");
     console.error(help(SPEC));
-    process.exit(1);
+    return 1;
   }
   if (!isValidControlName(opts.name)) {
     console.error(
       `${FAIL} name must be PascalCase ending in Control (got "${opts.name}")`,
     );
-    process.exit(1);
+    return 1;
   }
   if (!POSITIONS.has(opts.position)) {
     console.error(
       `${FAIL} --position must be one of ${[...POSITIONS].join(", ")} (got "${opts.position}")`,
     );
-    process.exit(1);
+    return 1;
   }
   try {
     report(scaffoldControl(opts, resolve(opts.root)));
   } catch (err) {
     console.error(`${FAIL} scaffold failed: ${err.message}`);
-    process.exit(1);
+    return 1;
   }
 };
 
 // CLI entry point: `node script/tool/new-control.mjs <NameControl> [options]`.
 // Guarded so importing this module (for tests) has no side effects.
-if (isEntry(import.meta.url, process.argv[1])) {
-  main();
-}
+runCli(main, import.meta.url);

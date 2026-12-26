@@ -26,12 +26,11 @@
  * Usage: `node script/check/control-inset.mjs [root]`
  *   Prints each violation as `file:line: text` and exits 1 when any are found.
  */
-import { isEntry } from "../args.mjs";
+import { runCli } from "../args.mjs";
 import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { report } from "./report.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
 
 const FORM_CSS = "foliplus/css/common/form.css";
 const TOKEN = "--foliplus-ctrl-inset-x";
@@ -165,11 +164,6 @@ const main = (root = repoRoot(import.meta.url)) => {
   });
 };
 
-const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {
-  if (isEntry(pathToFileURL(selfUrl).href, entry)) {
-    process.exitCode = main(resolveScanRoot(argv[0], import.meta.url));
-  }
-};
-runCli(process.argv.slice(2), process.argv[1]);
+runCli(argv => main(resolveScanRoot(argv[0], import.meta.url)), import.meta.url);
 
-export { findControlInsetViolations, main, runCli, parseRules, leftInsetDecls };
+export { findControlInsetViolations, main, parseRules, leftInsetDecls };

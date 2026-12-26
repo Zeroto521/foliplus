@@ -4,7 +4,8 @@
  * Zero-dependency CLI argument parser for foliplus build scripts.
  *
  * Pure function design — parseArgs never exits or prints. The caller
- * decides how to handle help/errors. This makes it testable in isolation.
+ * decides how to handle help/errors (return an exit code; `runCli` below
+ * wires it to process.exitCode). This makes it testable in isolation.
  *
  * Usage:
  *   import { parseArgs, help } from "./args.mjs";
@@ -17,8 +18,8 @@
  *   };
  *
  *   const result = parseArgs(process.argv.slice(2), spec);
- *   if (result.help) { console.log(help(spec)); process.exit(0); }
- *   if (result.errors.length) { console.error(help(spec)); process.exit(1); }
+ *   if (result.help) { console.log(help(spec)); return 0; }
+ *   if (result.errors.length) { console.error(help(spec)); return 1; }
  *
  * Supports:
  *   --flag            (boolean)
@@ -199,5 +200,53 @@ const isEntry = (importMetaUrl, argv1) => {
   if (argv1 === undefined || argv1 === null || argv1 === "") return false;
   return importMetaUrl === pathToFileURL(argv1).href;
 };
+/**
+ * The one CLI entry wire: run `main` only when this file is the entry module,
+ * and land its result on `process.exitCode`.
+ *
+ * Every `script/**` executable ends with `runCli(main, import.meta.url)`
+ * instead of comparing `process.argv[1]` by hand or growing a local wrapper;
+ * `cli-entry.test.ts` fails on either shape. `main(argv)` may return a number
+ * or a Promise of one; the `undefined` a write-only path returns counts as 0.
+ * A rejected promise or a synchronous throw is reported on stderr and becomes
+ * exit code 1 — the shape `build.mjs` used to hand-roll. When this module is
+ * not the entry, nothing runs and `process.exitCode` is untouched, so a test
+ * can import a script without side effects.
+ *
+ * `argv` and `entry` are injectable so a test drives the entry decision
+ * in-process: a spawned child process is invisible to the coverage collector.
+ *
+ * @param {(argv: string[]) => number | Promise<number> | undefined} main
+ * @param {string} selfUrl the caller's own `import.meta.url`
+ * @param {string[]} [argv] defaults to `process.argv.slice(2)`
+ * @param {string | null} [entry] defaults to `process.argv[1]`
+ * @returns {number | Promise<number> | undefined} the settled exit code, or
+ *   `undefined` when this module is not the entry
+ */
+const runCli = (
+  main,
+  selfUrl,
+  argv = process.argv.slice(2),
+  entry = process.argv[1],
+) => {
+  if (!isEntry(selfUrl, entry)) return undefined;
+  const settle = code => {
+    process.exitCode = code;
+    return code;
+  };
+  try {
+    const result = main(argv);
+    if (result && typeof result.then === "function") {
+      return result.then(settle, err => {
+        console.error(err);
+        return settle(1);
+      });
+    }
+    return settle(result ?? 0);
+  } catch (err) {
+    console.error(err);
+    return settle(1);
+  }
+};
 
-export { help, isEntry, parseArgs };
+export { help, isEntry, parseArgs, runCli };

@@ -47,12 +47,11 @@
  * absent from the list, or a *new* site for a listed name, fails `--check`.
  * The list is now empty; `EXEMPTIONS` below is the only allowed repeat.
  */
-import { isEntry } from "../args.mjs";
+import { runCli } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { collectSources, parseClassDefs } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
 
 /** Production source root, relative to the repo root. Tests are out of scope:
  *  a test may spell a class name to assert on the DOM it builds. */
@@ -177,13 +176,6 @@ const main = (argv = [], root = repoRoot(import.meta.url)) => {
   return 0;
 };
 
-/** Wire `main` to `process.exitCode` only when this file is the entry module,
- *  so importing it from a test cannot exit the collector process. */
-const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {
-  if (!isEntry(pathToFileURL(selfUrl).href, entry)) return;
-  process.exitCode = main(argv);
-};
-
 export {
   BASELINE_PENDING,
   EXEMPTIONS,
@@ -193,7 +185,8 @@ export {
   isPending,
   main,
   parseClassDefs,
-  runCli,
 };
 
-runCli(process.argv.slice(2), process.argv[1]);
+// CLI entry: the shared wire from args.mjs, so importing this file in a test
+// cannot set the collector's exit code.
+runCli(main, import.meta.url);

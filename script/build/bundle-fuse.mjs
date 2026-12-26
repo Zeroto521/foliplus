@@ -43,7 +43,7 @@
  * (devDistMessage in bundle-size-lib.mjs) and refuses to measure rather than
  * reporting breaches that do not exist in what ships.
  */
-import { help, isEntry } from "../args.mjs";
+import { help, runCli } from "../args.mjs";
 import {
   EXIT_FUSE,
   EXIT_OK,
@@ -228,20 +228,18 @@ const main = (argv = process.argv.slice(2), deps = {}) => {
   const args = parseArgsWithBase(argv);
   if (args.help) {
     console.log(help(baseSpec));
-    process.exit(EXIT_OK);
+    return EXIT_OK;
   }
   if (args.errors.length) {
     console.error(args.errors.join("\n"));
     console.error(help(baseSpec));
-    process.exit(EXIT_FUSE);
+    return EXIT_FUSE;
   }
   const root = args.root ? resolve(args.root) : ROOT;
   const code = fuse(args, root, deps);
-  process.exit(code);
+  return code;
 };
 
 // CLI entry point: `node script/build/bundle-fuse.mjs [--root=<path>]`.
 // Guarded so importing this module has no side effects.
-if (isEntry(import.meta.url, process.argv[1])) {
-  main();
-}
+runCli(main, import.meta.url);

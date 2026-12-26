@@ -34,7 +34,7 @@
  * Usage: `node script/check/event-origin.mjs [root]`
  *   Prints each violation as `file:line: message` and exits 1 on any.
  */
-import { isEntry } from "../args.mjs";
+import { runCli } from "../args.mjs";
 import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { report } from "./report.mjs";
 import { collectSources } from "./source-scan.mjs";
@@ -564,7 +564,7 @@ const scan = (root = repoRoot(import.meta.url)) => {
 };
 
 /** CLI entry: scan, print, exit 1 on any violation. */
-const runCli = (argv = process.argv.slice(2)) => {
+const main = (argv = process.argv.slice(2)) => {
   const root = resolveScanRoot(argv[0], import.meta.url);
   const violations = scan(root);
   const code = report("event-origin", violations, {
@@ -578,8 +578,6 @@ const runCli = (argv = process.argv.slice(2)) => {
   return code;
 };
 
-export { findOriginDrift, scan, scanCommandSeam, scanEmissionBypass, runCli };
+export { findOriginDrift, scan, scanCommandSeam, scanEmissionBypass, main };
 
-if (isEntry(import.meta.url, process.argv[1])) {
-  process.exitCode = runCli();
-}
+runCli(main, import.meta.url);

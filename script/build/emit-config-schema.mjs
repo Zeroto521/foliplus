@@ -29,7 +29,7 @@
  * it with --verify (which never writes) after the Python dump; the JS build
  * entry does not run it. Also runnable standalone for local iteration.
  */
-import { help, isEntry, parseArgs } from "../args.mjs";
+import { help, parseArgs, runCli } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { PrettierOptions } from "./prettier-config.mjs";
 import { isPlainObject, readJson, readStdinJson, readTextOr } from "./read-input.mjs";
@@ -55,17 +55,21 @@ const SPEC = {
   },
 };
 
-const _raw = parseArgs(process.argv.slice(2), SPEC);
-if (_raw.help) {
-  console.log(help(SPEC));
-  process.exit(0);
-}
-if (_raw.errors.length) {
-  console.error(_raw.errors.join("\n"));
-  console.error(help(SPEC));
-  process.exit(1);
-}
-const opts = _raw;
+/** argv-level CLI front: help and malformed input resolve to their exit code
+ *  here, so `main` stays the option-driven pipeline the tests drive. */
+const runMain = async (argv = process.argv.slice(2)) => {
+  const raw = parseArgs(argv, SPEC);
+  if (raw.help) {
+    console.log(help(SPEC));
+    return 0;
+  }
+  if (raw.errors.length) {
+    console.error(raw.errors.join("\n"));
+    console.error(help(SPEC));
+    return 1;
+  }
+  return main(raw);
+};
 
 // ── Type tag → TS type mapping ────────────────────────────────────────────
 // Kept in sync with foliplus/_config_schema/tag.py's TS_PRIMITIVES and TS_OBJECTS.
@@ -502,7 +506,7 @@ const isSchemaDump = value =>
 
 /** Read the schema JSON, render the TS, then write or verify `out`.
  *  `o` is injectable so tests can drive every branch against temp paths. */
-const main = async (o = opts) => {
+const main = async o => {
   // The dump comes from --json or from stdin (the documented default). Both go
   // through the same contract sentences, so a missing file, a malformed dump
   // and a malformed pipe all report one line instead of a stack. The text is
@@ -521,13 +525,13 @@ const main = async (o = opts) => {
   }
   if (input.error) {
     console.error(`${input.error}. ${hint}`);
-    process.exit(1);
+    return 1;
   }
   if (!isSchemaDump(input.value)) {
     console.error(
       `${label}: not a foliplus schema dump (expected an object with \`common\` and \`controls\`). ${hint}`,
     );
-    process.exit(1);
+    return 1;
   }
 
   const fp = schemaFingerprint(input.text);
@@ -549,7 +553,7 @@ const main = async (o = opts) => {
       console.error(
         "  node script/build/emit-config-schema.mjs --json foliplus/.build/js/config-schema.json",
       );
-      process.exit(1);
+      return 1;
     }
     const existing = committed.replace(/\r\n/g, "\n");
     // The embedded fingerprint must match the dump hash. A hand-edited or
@@ -570,7 +574,7 @@ const main = async (o = opts) => {
       console.error(
         "  node script/build/emit-config-schema.mjs --json foliplus/.build/js/config-schema.json",
       );
-      process.exit(1);
+      return 1;
     }
     // With the fingerprint verified, the remaining generated content must equal
     // the committed file too, or the build fails loudly instead of silently
@@ -588,11 +592,12 @@ const main = async (o = opts) => {
       console.error(
         "  node script/build/emit-config-schema.mjs --json foliplus/.build/js/config-schema.json",
       );
-      process.exit(1);
+      return 1;
     }
   } else {
     writeFileSync(o.out, text, "utf-8");
   }
+  return 0;
 };
 
 export {
@@ -600,6 +605,7 @@ export {
   buildConfigSchema,
   collectNamedTypes,
   main,
+  runMain,
   renderShape,
   RENDER,
   IMPORTS,
@@ -607,6 +613,4 @@ export {
   OBJECTS,
 };
 
-if (isEntry(import.meta.url, process.argv[1])) {
-  await main();
-}
+runCli(runMain, import.meta.url);
