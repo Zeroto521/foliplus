@@ -1,4 +1,5 @@
 // test/js/core/layer/runtime/layerSurface.fixture — Leaflet shapes, pane specs and map stub shared by the layerSurface aspects.
+import { asLayer } from "#test/core/fixture.js";
 import { vi } from "vitest";
 import { PaneManager, type PaneSpec } from "#core/layer/index.js";
 
@@ -128,6 +129,7 @@ export const resetSurfaceMocks = (): void => {
 };
 
 export {
+  asLayer,
   Path,
   Polygon,
   Polyline,

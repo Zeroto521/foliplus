@@ -1,3 +1,4 @@
+import { asLayer } from "#test/core/fixture.js";
 import {
   type DerivedIndexSnapshot,
   assertDerivedAgree,
@@ -170,7 +171,7 @@ describe("LayerRegistry", () => {
     });
 
     it("resolves layer once at registration into carrier.layer", () => {
-      const layer = { id: "live" } as unknown as L.Layer;
+      const layer = asLayer({ id: "live" });
       const info = registry.createLayerInfo({ id: "mapped", layer });
       expect(info.layer).toBe(layer);
       expect(info.carrier.layer).toBe(layer);
@@ -180,7 +181,7 @@ describe("LayerRegistry", () => {
       // folium's TileLayer(opacity=0.7) sets `options.opacity` on the Leaflet
       // layer but never surfaces it through RegisterLayerOpts — a bare `?? 1`
       // snapshot would print 100% in the panel while the map rendered 70%.
-      const layer = { options: { opacity: 0.7 } } as unknown as L.Layer;
+      const layer = asLayer({ options: { opacity: 0.7 } });
       const info = registry.createLayerInfo({ id: "tiles", layer });
       expect(info.opacity).toBe(0.7);
     });
@@ -188,13 +189,13 @@ describe("LayerRegistry", () => {
     it("prefers opts.opacity over layer.options.opacity on re-registration", () => {
       // The caller's explicit value always wins — a user drag must not be
       // re-clobbered by the author's declaration on a silent refresh.
-      const layer = { options: { opacity: 0.7 } } as unknown as L.Layer;
+      const layer = asLayer({ options: { opacity: 0.7 } });
       const info = registry.createLayerInfo({ id: "tiles", opacity: 0.5, layer });
       expect(info.opacity).toBe(0.5);
     });
 
     it("falls back to 1 when the layer has no numeric options.opacity", () => {
-      const layer = { options: {} } as unknown as L.Layer;
+      const layer = asLayer({ options: {} });
       const info = registry.createLayerInfo({ id: "bare", layer });
       expect(info.opacity).toBe(1);
     });

@@ -1,5 +1,6 @@
 // Unit tests for core/field — the numeric field enumeration used by the
 // value-based fill dimension.
+import { asLayer } from "#test/core/fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   categoricalPropertiesKeys,
@@ -12,14 +13,14 @@ import {
 
 /** Build a fake Leaflet layer tree for the walker. */
 const makeLeaf = (props: Record<string, unknown> | undefined) =>
-  ({
+  asLayer({
     feature: props ? { properties: props } : undefined,
-  }) as unknown as L.Layer;
+  });
 
 const makeGroup = (children: L.Layer[]) =>
-  ({
+  asLayer({
     eachLayer: (fn: (layer: L.Layer) => void) => children.forEach(fn),
-  }) as unknown as L.Layer;
+  });
 
 describe("numericPropertiesKeys", () => {
   it("collects distinct numeric keys in first-seen order", () => {

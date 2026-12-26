@@ -1,4 +1,5 @@
 // test/js/core/layer/geometry.test.ts — shared geometry-family predicates, type and census.
+import { asLayer } from "#test/core/fixture.js";
 import RealLeaflet from "leaflet";
 import { describe, expect, it } from "vitest";
 import geometrySource from "#core/layer/geometry?raw";
@@ -59,7 +60,7 @@ const firstLeaf = (group: L.LayerGroup): L.Layer => {
 };
 
 const customPointLeaf = (extra: Record<string, unknown> = {}): L.Layer =>
-  Object.assign({ getLatLng: () => ({ lat: 3, lng: 4 }) }, extra) as unknown as L.Layer;
+  asLayer(Object.assign({ getLatLng: () => ({ lat: 3, lng: 4 }) }, extra));
 
 describe("isPointGeometryLeaf", () => {
   it.each([

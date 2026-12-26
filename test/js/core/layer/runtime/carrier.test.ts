@@ -16,6 +16,7 @@
 // engine). The stacking claim rests on the pane ladder — the shadow pane's z
 // is one step below the base pane's, and the icons' inline z-index competes
 // inside the base pane's stacking context — which IS asserted numerically.
+import { asLayer } from "#test/core/fixture.js";
 import L from "leaflet";
 import {
   CAP_TIER,
@@ -543,7 +544,7 @@ describe("unknown third-party layers (real Leaflet)", () => {
       onRemove() {},
       getElement: () => foreignEl,
     });
-    const foreign = new ForeignLayer() as unknown as L.Layer;
+    const foreign = new ForeignLayer();
     map.addLayer(foreign);
     const surface = new LayerSurface(host, { id: "foreign", layer: foreign });
     surface.materialize();
@@ -604,10 +605,7 @@ describe("unknown third-party layers (real Leaflet)", () => {
       onRemove() {},
       getElement: () => foreignEl,
     });
-    const group = L.featureGroup([
-      markerIn([26.08, 119.3]),
-      new ForeignLayer() as unknown as L.Layer,
-    ]);
+    const group = L.featureGroup([markerIn([26.08, 119.3]), new ForeignLayer()]);
     map.addLayer(group);
     const surface = new LayerSurface(host, { id: "mixed-unknown", layer: group });
     surface.materialize();
@@ -680,7 +678,7 @@ describe("carrierTargetOf", () => {
 
   it("keys a native carrier on the layer's own options object", () => {
     const options = { opacity: 1 };
-    const layer = { options } as unknown as L.Layer;
+    const layer = asLayer({ options });
     const target = carrierTargetOf(
       paneDecl(["ignored"], { layer, opacityTier: CAP_TIER.NATIVE }),
     );
