@@ -53,7 +53,7 @@ const makeEnv = () => {
   const map = {
     getContainer: () => container,
     getPanes: () => ({ mapPane }),
-  } as unknown as L.Map;
+  };
 
   const pane = document.createElement("div");
   const canvas = new LabelCanvas(map, pane);
@@ -99,7 +99,7 @@ describe("LabelCanvas", () => {
     const map = {
       getContainer: () => container,
       getPanes: () => ({}),
-    } as unknown as L.Map;
+    };
     const pane = document.createElement("div");
 
     const canvas = new LabelCanvas(map, pane);

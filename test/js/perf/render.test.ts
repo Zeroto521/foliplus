@@ -68,7 +68,7 @@ describe("heatmap redraw benchmark @5k", () => {
       border_opacity: 0.9,
     });
     const ctx = makeCtx() as unknown as CanvasRenderingContext2D;
-    const map = makeMap() as unknown as L.Map;
+    const map = makeMap();
     const feats = Array.from({ length: 5000 }, (_, i) => makeFeat(i));
 
     // Warm-up (JIT) then measure the hot loop.
@@ -94,7 +94,7 @@ describe("heatmap redraw benchmark @5k", () => {
     });
     const canvas = document.createElement("canvas");
     const ctx = makeCtx() as unknown as CanvasRenderingContext2D;
-    const map = makeMap() as unknown as L.Map;
+    const map = makeMap();
     const feats = Array.from({ length: 5000 }, (_, i) => makeFeat(i));
 
     // CSS path: one style write per commit (what the slider does today

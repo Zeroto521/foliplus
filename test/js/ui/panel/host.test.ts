@@ -278,7 +278,7 @@ describe("createPanelControl", () => {
     });
     document.body.appendChild(result.container);
     const on = vi.fn();
-    const map = { _leaflet_id: 91, on } as unknown as L.Map;
+    const map = { _leaflet_id: 91, on };
     const { close } = bindFoldOverlay({
       overlay: panelOverlayFor(map),
       container: result.ctrl,

@@ -7,7 +7,7 @@ afterEach(() => {
 
 describe("requireFoliplus", () => {
   it("throws with a [lifecycle]-prefixed message when map.foliplus is undefined", () => {
-    const map = { foliplus: undefined } as unknown as L.Map;
+    const map = { foliplus: undefined };
     expect(() => requireFoliplus(map)).toThrow(/\[lifecycle\] no per-map namespace/);
   });
 
@@ -15,7 +15,7 @@ describe("requireFoliplus", () => {
     const ns = {
       hint: { set: () => {}, clear: () => {}, registerIcon: () => {} },
     };
-    const map = { foliplus: ns } as unknown as L.Map;
+    const map = { foliplus: ns };
     expect(requireFoliplus(map)).toBe(ns);
   });
 });

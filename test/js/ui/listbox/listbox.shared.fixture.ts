@@ -1,5 +1,4 @@
 // test/js/ui/listbox/listbox.shared.fixture — registry and cleanup helpers shared by the listbox aspect fixtures.
-import type * as L from "leaflet";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 
 // The overlay id is the module's registry contract (private to dropdown.ts).
@@ -27,7 +26,7 @@ export let activeRegistry: ReturnType<typeof ensureOverlayRegistry> | null = nul
 export const mockOverlay = () => {
   const map = {
     on: (_event: string, _handler: () => void) => {},
-  } as unknown as L.Map;
+  };
   const registry = ensureOverlayRegistry(map);
   activeRegistry = registry;
   cleanup.push(() => {

@@ -95,8 +95,7 @@ describe("fold close notifies hint/panel (writer path)", () => {
   // the Search-specific downstream effects of that single writer: clearing the
   // hint and dropping the floating panel must happen synchronously, once per
   // real state transition, and never when canClose refuses.
-  const makeMap = (id: number): L.Map =>
-    ({ _leaflet_id: id, on: vi.fn() }) as unknown as L.Map;
+  const makeMap = (id: number): L.Map => ({ _leaflet_id: id, on: vi.fn() });
 
   const makeFold = (opts: {
     ctrl: any;

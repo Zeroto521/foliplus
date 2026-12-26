@@ -9,18 +9,17 @@ import {
   revisionStore,
 } from "#core/layer/index.js";
 
-const makeMap = (): L.Map =>
-  ({
-    on: vi.fn(),
-    off: vi.fn(),
-    getContainer: () => ({ id: "content-map" }),
-    addLayer: vi.fn(),
-    removeLayer: vi.fn(),
-    hasLayer: vi.fn(() => false),
-    eachLayer: vi.fn(),
-    getSize: () => ({ x: 800, y: 600 }),
-    latLngToContainerPoint: () => ({ x: 0, y: 0 }),
-  }) as unknown as L.Map;
+const makeMap = (): L.Map => ({
+  on: vi.fn(),
+  off: vi.fn(),
+  getContainer: () => ({ id: "content-map" }),
+  addLayer: vi.fn(),
+  removeLayer: vi.fn(),
+  hasLayer: vi.fn(() => false),
+  eachLayer: vi.fn(),
+  getSize: () => ({ x: 800, y: 600 }),
+  latLngToContainerPoint: () => ({ x: 0, y: 0 }),
+});
 
 describe("ContentChangeChannel", () => {
   it("bumps once and publishes once with the core origin", () => {
