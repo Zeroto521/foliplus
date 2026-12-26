@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/filter.slider — the slider write path, owner signals and the result row.
+import { asLayer } from "#test/core/fixture.js";
 import { findItem, initFixture } from "../fixture.js";
 import { makeOwner, mkPointLayer } from "./filter.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -460,10 +461,10 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
       id,
       name: "Points",
       role: "overlay",
-      layer: {
+      layer: asLayer({
         options: {},
         eachLayer: vi.fn(),
-      } as unknown as L.Layer,
+      }),
       filterProvider: owner.filterProvider,
       filterSetter: owner.filterSetter,
     });
@@ -709,7 +710,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
       id: "pnt",
       name: "Points",
       role: "overlay",
-      layer: { options: {}, eachLayer: vi.fn() } as unknown as L.Layer,
+      layer: asLayer({ options: {}, eachLayer: vi.fn() }),
     });
     ui.events.publish(EVENTS.LAYER_VIEW_CHANGED, {
       version: manager.view().version + 1,

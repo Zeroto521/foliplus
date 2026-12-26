@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/domain/attribution — the attribution part's surface ownership and capability diff over injected deps.
+import { asLayer } from "#test/core/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   ORIGIN_KIND,
@@ -148,11 +149,14 @@ describe("markOwningSurfaceDirty", () => {
   it("answers a hostile hasLayer with not-confirmed", () => {
     const layer = {} as L.Layer;
     const own = surface("own", layer);
-    const hostile = surface("hostile", {
-      hasLayer: () => {
-        throw new Error("hostile host");
-      },
-    } as unknown as L.Layer);
+    const hostile = surface(
+      "hostile",
+      asLayer({
+        hasLayer: () => {
+          throw new Error("hostile host");
+        },
+      }),
+    );
     const h = makeHarness([own, hostile]);
     h.byStamp.set(L.stamp(layer), own);
     expect(h.part.markOwningSurfaceDirty(layer, { includeSelf: false })).toBe(false);

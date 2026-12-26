@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/index — panel opening, closing and the label section.
+import { asLayer } from "#test/core/fixture.js";
 import { findItem, initFixture } from "../fixture.js";
 import { keepBubble, restoreBubble } from "./index.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -238,16 +239,18 @@ describe("LayerUI style panel", () => {
     // labelable feature must show the Label section on the next panel open,
     // and one that loses its last must drop it again. Same id, no
     // re-registration, no reload.
-    const bareLeaf = () => ({ options: {}, eachLayer: vi.fn() }) as unknown as L.Layer;
+    const bareLeaf = () => asLayer({ options: {}, eachLayer: vi.fn() });
     const labelableLeaf = () =>
-      ({
+      asLayer({
         options: {},
         eachLayer: (fn: (l: L.Layer) => void) =>
-          fn({
-            options: {},
-            feature: { properties: { count: 1 } },
-          } as unknown as L.Layer),
-      }) as unknown as L.Layer;
+          fn(
+            asLayer({
+              options: {},
+              feature: { properties: { count: 1 } },
+            }),
+          ),
+      });
 
     manager.registerLayer({ id: "growing", name: "Growing", layer: bareLeaf() });
     let li = manager.layerRegistry.get("growing")!;

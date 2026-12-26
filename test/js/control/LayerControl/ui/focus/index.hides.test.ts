@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/index.hides — hiding the other layers and the row dblclick path.
+import { asLayer } from "#test/core/fixture.js";
 import {
   GridLayer,
   attachWithGroup,
@@ -148,7 +149,7 @@ describe("LayerUI focus", () => {
       manager.registerLayer({
         id: "overlay2",
         name: "Shapes",
-        layer: {
+        layer: asLayer({
           options: { pane: "custom_pane" },
           eachLayer: vi.fn(),
           getBounds: () => ({
@@ -156,7 +157,7 @@ describe("LayerUI focus", () => {
             getSouthWest: () => ({ lat: 30, lng: 100 }),
             getNorthEast: () => ({ lat: 40, lng: 110 }),
           }),
-        } as unknown as L.Layer,
+        }),
       });
 
       ui.focusLayer("overlay2");
@@ -244,7 +245,7 @@ describe("LayerUI focus", () => {
       manager.registerLayer({
         id: "overlay2",
         name: "Shapes",
-        layer: {
+        layer: asLayer({
           options: { pane: "custom_pane" },
           eachLayer: vi.fn(),
           getBounds: () => ({
@@ -252,7 +253,7 @@ describe("LayerUI focus", () => {
             getSouthWest: () => ({ lat: 30, lng: 100 }),
             getNorthEast: () => ({ lat: 40, lng: 110 }),
           }),
-        } as unknown as L.Layer,
+        }),
       });
 
       ui.focusLayer("overlay2");
@@ -325,7 +326,7 @@ describe("LayerUI focus", () => {
       manager.registerLayer({
         id: "overlay2",
         name: "Shapes",
-        layer: {
+        layer: asLayer({
           options: { pane: "custom_pane" },
           eachLayer: vi.fn(),
           getBounds: () => ({
@@ -333,7 +334,7 @@ describe("LayerUI focus", () => {
             getSouthWest: () => ({ lat: 30, lng: 100 }),
             getNorthEast: () => ({ lat: 40, lng: 110 }),
           }),
-        } as unknown as L.Layer,
+        }),
       });
 
       ui.focusLayer("overlay2");
@@ -356,7 +357,7 @@ describe("LayerUI focus", () => {
       manager.registerLayer({
         id: "overlay2",
         name: "Shapes",
-        layer: {
+        layer: asLayer({
           options: { pane: "custom_pane" },
           // One labelable child: the registration edge's `hasLabelField`
           // probe walks leaves, so the group itself carrying nothing is
@@ -365,16 +366,18 @@ describe("LayerUI focus", () => {
           // focusedZ + 1 through the same ladder this used to spot-write
           // by hand.)
           eachLayer: (fn: (l: L.Layer) => void) =>
-            fn({
-              options: {},
-              feature: { properties: { name: "x" } },
-            } as unknown as L.Layer),
+            fn(
+              asLayer({
+                options: {},
+                feature: { properties: { name: "x" } },
+              }),
+            ),
           getBounds: () => ({
             isValid: () => true,
             getSouthWest: () => ({ lat: 30, lng: 100 }),
             getNorthEast: () => ({ lat: 40, lng: 110 }),
           }),
-        } as unknown as L.Layer,
+        }),
       });
 
       ui.focusLayer("overlay2");
@@ -404,7 +407,7 @@ describe("LayerUI focus", () => {
       manager.registerLayer({
         id: "overlay2",
         name: "Shapes",
-        layer: {
+        layer: asLayer({
           options: { pane: "custom_pane" },
           eachLayer: vi.fn(),
           getBounds: () => ({
@@ -412,7 +415,7 @@ describe("LayerUI focus", () => {
             getSouthWest: () => ({ lat: 30, lng: 100 }),
             getNorthEast: () => ({ lat: 40, lng: 110 }),
           }),
-        } as unknown as L.Layer,
+        }),
       });
       vi.spyOn(manager, "getLayerPanes").mockImplementation(() => {
         throw new Error("boom");
@@ -513,7 +516,7 @@ describe("LayerUI focus", () => {
       manager.registerLayer({
         id: "overlay2",
         name: "Shapes",
-        layer: {
+        layer: asLayer({
           options: { pane: "custom_pane" },
           eachLayer: vi.fn(),
           getBounds: () => ({
@@ -521,7 +524,7 @@ describe("LayerUI focus", () => {
             getSouthWest: () => ({ lat: 30, lng: 100 }),
             getNorthEast: () => ({ lat: 40, lng: 110 }),
           }),
-        } as unknown as L.Layer,
+        }),
       });
 
       ui.focusLayer("overlay2");
@@ -547,7 +550,7 @@ describe("LayerUI focus", () => {
       manager.registerLayer({
         id: "overlay2",
         name: "Shapes",
-        layer: {
+        layer: asLayer({
           options: { pane: "custom_pane" },
           eachLayer: vi.fn(),
           getBounds: () => ({
@@ -555,7 +558,7 @@ describe("LayerUI focus", () => {
             getSouthWest: () => ({ lat: 30, lng: 100 }),
             getNorthEast: () => ({ lat: 40, lng: 110 }),
           }),
-        } as unknown as L.Layer,
+        }),
       });
 
       expect(() => ui.focusLayer("overlay2")).not.toThrow();

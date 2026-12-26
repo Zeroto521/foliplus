@@ -5,13 +5,14 @@
 // cannot fake a red (a fixed millisecond bound did exactly that on Windows).
 // The per-test timeout is raised too: 12 direct passes over 12k features can
 // exceed the 10 s default on a loaded machine, independent of the assertion.
+import { asLayer } from "#test/core/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { filterLeafSet } from "#core/layer/index.js";
 import { type FrameScheduler, createFrameBatch } from "#platform/frameBatch.js";
 
 const N = 12000;
 const features = Array.from({ length: N }, (_unused, i) => ({
-  leaf: { id: i } as unknown as L.Layer,
+  leaf: asLayer({ id: i }),
   fields: { v: i % 2000 },
 }));
 const steps = Array.from({ length: 19 }, (_unused, i) => ({

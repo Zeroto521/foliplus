@@ -7,6 +7,7 @@ import {
   Marker,
   MarkerClusterGroup,
   Path,
+  asLayer,
   makeMap,
   resetSurfaceMocks,
   specs,
@@ -28,20 +29,18 @@ describe("LayerSurface.matches", () => {
     const layer = new Group();
     const surface = new LayerSurface(host, {
       id: "a",
-      layer: layer as unknown as L.Layer,
+      layer: asLayer(layer),
       paneName: "graph",
       paneSpecs: specs("graph", "label"),
     });
     const base = {
       id: "a",
-      layer: layer as unknown as L.Layer,
+      layer: asLayer(layer),
       paneName: "graph",
       paneSpecs: specs("graph", "label"),
     };
     expect(surface.matches(base)).toBe(true);
-    expect(surface.matches({ ...base, layer: new Group() as unknown as L.Layer })).toBe(
-      false,
-    );
+    expect(surface.matches({ ...base, layer: asLayer(new Group()) })).toBe(false);
     expect(surface.matches({ ...base, paneName: "other" })).toBe(false);
     expect(surface.matches({ ...base, paneSpecs: specs("graph") })).toBe(false);
     // A declaration that names no panes at all, and one that names the same
@@ -67,7 +66,7 @@ describe("LayerSurface.matches", () => {
     const layer = new Group();
     const base = {
       id: "grow",
-      layer: layer as unknown as L.Layer,
+      layer: asLayer(layer),
       paneName: "graph",
       paneSpecs: specs("graph", "label"),
     };
@@ -147,7 +146,7 @@ describe("LayerSurface.matches", () => {
     Object.assign(layer, { getBounds: vi.fn() });
     const base = {
       id: "a",
-      layer: layer as unknown as L.Layer,
+      layer: asLayer(layer),
       paneName: "graph",
     };
     const surface = new LayerSurface(host, base);
@@ -166,7 +165,7 @@ describe("LayerSurface.matches", () => {
     const layer = { options: {} }; // no getBounds method
     const base = {
       id: "a",
-      layer: layer as unknown as L.Layer,
+      layer: asLayer(layer),
     };
     const surface = new LayerSurface(host, base);
     // No provider → provider added: `capabilities.bounds` false → true.
@@ -178,7 +177,7 @@ describe("LayerSurface.matches", () => {
     const layer = { options: {} };
     const base = {
       id: "a",
-      layer: layer as unknown as L.Layer,
+      layer: asLayer(layer),
     };
     const withProvider = new LayerSurface(host, { ...base, getBounds: () => null });
     // Provider → no provider: `capabilities.bounds` true → false.
@@ -210,7 +209,7 @@ describe("LayerSurface capabilities", () => {
     const cluster = new MarkerClusterGroup();
     const surface = new LayerSurface(host, {
       id: "cluster",
-      layer: cluster as unknown as L.Layer,
+      layer: asLayer(cluster),
     });
     expect(surface.capabilities.opacity).toBe("none");
     expect(surface.capabilities.zoomRange).toBe("none");
@@ -224,7 +223,7 @@ describe("LayerSurface capabilities", () => {
       ...args: never[]
     ) => unknown;
     (window.L as { MarkerClusterGroup?: unknown }).MarkerClusterGroup = Ctor;
-    const layer = new Path() as unknown as L.Layer;
+    const layer = asLayer(new Path());
     const surface = new LayerSurface(host, {
       id: "plain",
       layer,
@@ -237,7 +236,7 @@ describe("LayerSurface capabilities", () => {
     const { host } = makeMap();
     const saved = (window.L as { MarkerClusterGroup?: unknown }).MarkerClusterGroup;
     (window.L as { MarkerClusterGroup?: unknown }).MarkerClusterGroup = undefined;
-    const layer = new Path() as unknown as L.Layer;
+    const layer = asLayer(new Path());
     const surface = new LayerSurface(host, {
       id: "plain2",
       layer,
@@ -250,7 +249,7 @@ describe("LayerSurface capabilities", () => {
     const { host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "tiles",
-      layer: new GridLayer() as unknown as L.Layer,
+      layer: asLayer(new GridLayer()),
     });
     expect(surface.capabilities.opacity).toBe("native");
     expect(surface.capabilities.zoomRange).toBe("native");
@@ -261,7 +260,7 @@ describe("LayerSurface capabilities", () => {
     const { host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "overlay",
-      layer: new ImageOverlay() as unknown as L.Layer,
+      layer: asLayer(new ImageOverlay()),
     });
     expect(surface.capabilities.opacity).toBe("native");
     expect(surface.capabilities.zoomRange).toBe("none");
@@ -340,7 +339,7 @@ describe("LayerSurface capabilities", () => {
     const cluster = new MarkerClusterGroup();
     const surface = new LayerSurface(host, {
       id: "cluster",
-      layer: cluster as unknown as L.Layer,
+      layer: asLayer(cluster),
     });
     expect(surface.capabilities.bounds).toBe(false);
   });
@@ -351,7 +350,7 @@ describe("LayerSurface capabilities", () => {
     Object.assign(tiles, { getBounds: vi.fn() });
     const surface = new LayerSurface(host, {
       id: "tiles",
-      layer: tiles as unknown as L.Layer,
+      layer: asLayer(tiles),
     });
     expect(surface.capabilities.bounds).toBe(true);
   });
@@ -360,7 +359,7 @@ describe("LayerSurface capabilities", () => {
     const { host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "tiles",
-      layer: new GridLayer() as unknown as L.Layer,
+      layer: asLayer(new GridLayer()),
     });
     expect(surface.capabilities.bounds).toBe(false);
   });
@@ -371,7 +370,7 @@ describe("LayerSurface capabilities", () => {
     Object.assign(overlay, { getBounds: vi.fn() });
     const surface = new LayerSurface(host, {
       id: "overlay",
-      layer: overlay as unknown as L.Layer,
+      layer: asLayer(overlay),
     });
     expect(surface.capabilities.bounds).toBe(true);
   });
@@ -380,7 +379,7 @@ describe("LayerSurface capabilities", () => {
     const { host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "overlay",
-      layer: new ImageOverlay() as unknown as L.Layer,
+      layer: asLayer(new ImageOverlay()),
     });
     expect(surface.capabilities.bounds).toBe(false);
   });
@@ -391,7 +390,7 @@ describe("LayerSurface capabilities", () => {
     Object.assign(path, { getBounds: vi.fn() });
     const surface = new LayerSurface(host, {
       id: "a",
-      layer: path as unknown as L.Layer,
+      layer: asLayer(path),
       paneName: "graph",
     });
     expect(surface.capabilities.bounds).toBe(true);
@@ -401,7 +400,7 @@ describe("LayerSurface capabilities", () => {
     const { host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "a",
-      layer: new Path() as unknown as L.Layer,
+      layer: asLayer(new Path()),
       paneName: "graph",
     });
     expect(surface.capabilities.bounds).toBe(false);
@@ -435,7 +434,7 @@ describe("LayerSurface capabilities", () => {
     const { host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "empty-specs",
-      layer: new Path() as unknown as L.Layer,
+      layer: asLayer(new Path()),
       paneSpecs: [],
     });
     expect(surface.capabilities.bounds).toBe(false);
@@ -447,7 +446,7 @@ describe("LayerSurface capabilities", () => {
     Object.assign(path, { getBounds: vi.fn() });
     const surface = new LayerSurface(host, {
       id: "empty-specs-bounds",
-      layer: path as unknown as L.Layer,
+      layer: asLayer(path),
       paneSpecs: [],
     });
     expect(surface.capabilities.bounds).toBe(true);
@@ -471,7 +470,7 @@ describe("LayerSurface capabilities", () => {
     Object.assign(path, { getBounds: vi.fn() });
     const surface = new LayerSurface(host, {
       id: "bare",
-      layer: path as unknown as L.Layer,
+      layer: asLayer(path),
     });
     expect(surface.capabilities.bounds).toBe(true);
   });
@@ -480,7 +479,7 @@ describe("LayerSurface capabilities", () => {
     const { host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "bare",
-      layer: new Path() as unknown as L.Layer,
+      layer: asLayer(new Path()),
     });
     expect(surface.capabilities.bounds).toBe(false);
   });
@@ -495,7 +494,7 @@ describe("LayerSurface capabilities", () => {
     const { host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "inject",
-      layer: new Path() as unknown as L.Layer,
+      layer: asLayer(new Path()),
       paneName: "bad name with spaces",
     });
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("rejected paneName"));
@@ -506,7 +505,7 @@ describe("LayerSurface capabilities", () => {
     warnSpy.mockClear();
     const shared = new LayerSurface(host, {
       id: "shared",
-      layer: new Path() as unknown as L.Layer,
+      layer: asLayer(new Path()),
       paneName: "overlayPane",
     });
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("rejected paneName"));
@@ -522,11 +521,11 @@ describe("kind declaration (cluster / tile|vector)", () => {
     const cluster = new MarkerClusterGroup();
     const ducked = new LayerSurface(host, {
       id: "duck",
-      layer: cluster as unknown as L.Layer,
+      layer: asLayer(cluster),
     });
     const declared = new LayerSurface(host, {
       id: "declared",
-      layer: cluster as unknown as L.Layer,
+      layer: asLayer(cluster),
       kind: "cluster",
     });
     // Equivalence: declaration and derivation land in the same honest tier.
@@ -614,44 +613,35 @@ describe("LayerSurface bounds capability", () => {
   it("reports bounds for a container whose members carry it (BI-1)", () => {
     const { host } = makeMap();
     const group = new Group();
-    group.children.push({ getBounds: () => ({}) } as unknown as L.Layer);
-    expect(surface(host, "bi1", group as unknown as L.Layer).capabilities.bounds).toBe(
-      true,
-    );
+    group.children.push(asLayer({ getBounds: () => ({}) }));
+    expect(surface(host, "bi1", asLayer(group)).capabilities.bounds).toBe(true);
   });
 
   it("keeps bounds off for an empty container and a member without it (BI-2, BI-6)", () => {
     const { host } = makeMap();
-    expect(
-      surface(host, "bi2", new Group() as unknown as L.Layer).capabilities.bounds,
-    ).toBe(false);
+    expect(surface(host, "bi2", asLayer(new Group())).capabilities.bounds).toBe(false);
     const markerOnly = new Group();
-    markerOnly.children.push(new Marker() as unknown as L.Layer);
+    markerOnly.children.push(asLayer(new Marker()));
     // Marker carries getLatLng, not getBounds: the honest answer stays false.
-    expect(
-      surface(host, "bi6", markerOnly as unknown as L.Layer).capabilities.bounds,
-    ).toBe(false);
+    expect(surface(host, "bi6", asLayer(markerOnly)).capabilities.bounds).toBe(false);
   });
 
   it("sees a nested container's leaves (BI-3)", () => {
     const { host } = makeMap();
     const outer = new Group();
     const inner = new Group();
-    inner.children.push({ getBounds: () => ({}) } as unknown as L.Layer);
-    outer.children.push(inner as unknown as L.Layer);
-    expect(surface(host, "bi3", outer as unknown as L.Layer).capabilities.bounds).toBe(
-      true,
-    );
+    inner.children.push(asLayer({ getBounds: () => ({}) }));
+    outer.children.push(asLayer(inner));
+    expect(surface(host, "bi3", asLayer(outer)).capabilities.bounds).toBe(true);
   });
 
   it("keeps the 10k-member probe inside its budget (BI-7)", () => {
     const { host } = makeMap();
     const group = new Group();
-    const leaf = () =>
-      ({ getBounds: () => ({}) as L.LatLngBounds }) as unknown as L.Layer;
+    const leaf = () => asLayer({ getBounds: () => ({}) as L.LatLngBounds });
     for (let i = 0; i < 10_000; i += 1) group.children.push(leaf());
     const started = Date.now();
-    const s = surface(host, "bi7", group as unknown as L.Layer);
+    const s = surface(host, "bi7", asLayer(group));
     expect(s.capabilities.bounds).toBe(true);
     // Measured on this tree, then pinned; see the PR body.
     expect(Date.now() - started).toBeLessThan(250);

@@ -1,5 +1,6 @@
 // test/js/perf/filterCompiled.bench — 12k features: interpreted vs compiled predicate.
 // Numbers are reported to the console only; CI must not gate on wall-clock.
+import { asLayer } from "#test/core/fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   type LayerFilter,
@@ -10,7 +11,7 @@ import {
 
 const N = 12000;
 const features = Array.from({ length: N }, (_unused, i) => ({
-  leaf: { id: i } as unknown as L.Layer,
+  leaf: asLayer({ id: i }),
   fields: { v: i % 2000 },
 }));
 const steps: LayerFilter[] = Array.from({ length: 19 }, (_unused, i) => ({

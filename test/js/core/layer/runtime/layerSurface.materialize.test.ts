@@ -6,6 +6,7 @@ import {
   Polygon,
   Polyline,
   TileLayer,
+  asLayer,
   makeMap,
   resetSurfaceMocks,
   specs,
@@ -24,7 +25,7 @@ describe("LayerSurface.materialize", () => {
     const layer = new Path();
     const surface = new LayerSurface(host, {
       id: "a",
-      layer: layer as unknown as L.Layer,
+      layer: asLayer(layer),
       paneName: "graph",
     });
     surface.materialize();
@@ -41,7 +42,7 @@ describe("LayerSurface.materialize", () => {
     const group = new Group([child]);
     const surface = new LayerSurface(host, {
       id: "a",
-      layer: group as unknown as L.Layer,
+      layer: asLayer(group),
       paneName: "graph",
       paneSpecs: specs("graph", "label"),
     });
@@ -56,7 +57,7 @@ describe("LayerSurface.materialize", () => {
     const layer = new Group([child]);
     const surface = new LayerSurface(host, {
       id: "plain",
-      layer: layer as unknown as L.Layer,
+      layer: asLayer(layer),
     });
     surface.materialize();
     const pane = surface.synthesizedPaneName!;
@@ -64,7 +65,7 @@ describe("LayerSurface.materialize", () => {
     // A group is not given options.pane — Leaflet ignores a group's pane
     // for its children, which is why the pin walks the tree at all.
     expect(layer.options.pane).toBeUndefined();
-    expect(host.discoverChildPanes(layer as unknown as L.Layer)).toEqual([]);
+    expect(host.discoverChildPanes(asLayer(layer))).toEqual([]);
   });
 
   it("costs nothing once the content has settled", () => {
@@ -74,7 +75,7 @@ describe("LayerSurface.materialize", () => {
     const reconcile = vi.spyOn(host, "pinLateContent");
     const surface = new LayerSurface(host, {
       id: "plain",
-      layer: new Group([new Marker()]) as unknown as L.Layer,
+      layer: asLayer(new Group([new Marker()])),
     });
     surface.materialize();
     expect(reconcile).toHaveBeenCalledTimes(1);
@@ -88,7 +89,7 @@ describe("LayerSurface.materialize", () => {
     const reconcile = vi.spyOn(host, "pinLateContent");
     const surface = new LayerSurface(host, {
       id: "plain",
-      layer: new Group([new Marker()]) as unknown as L.Layer,
+      layer: asLayer(new Group([new Marker()])),
     });
     surface.materialize();
     surface.markContentDirty();
@@ -103,7 +104,7 @@ describe("LayerSurface.materialize", () => {
     const group = new Group();
     const surface = new LayerSurface(host, {
       id: "plain",
-      layer: group as unknown as L.Layer,
+      layer: asLayer(group),
     });
     surface.materialize();
     const late = new Marker();
@@ -124,7 +125,7 @@ describe("LayerSurface.materialize", () => {
     document.body.append(attached._shadow, attached.element);
     const surface = new LayerSurface(host, {
       id: "plain",
-      layer: new Group([attached]) as unknown as L.Layer,
+      layer: asLayer(new Group([attached])),
     });
     surface.materialize();
     const paneEl = surface.panes[0].element;
@@ -145,7 +146,7 @@ describe("LayerSurface.materialize", () => {
     document.body.appendChild(path.element!);
     const surface = new LayerSurface(host, {
       id: "plain",
-      layer: new Group([path]) as unknown as L.Layer,
+      layer: asLayer(new Group([path])),
     });
     surface.materialize();
     const renderer = surface.panes[0].renderer as unknown as {
@@ -177,7 +178,7 @@ describe("LayerSurface.materialize", () => {
     const { host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "tiles",
-      layer: new TileLayer() as unknown as L.Layer,
+      layer: asLayer(new TileLayer()),
     });
     const reconcile = vi.spyOn(host, "pinLateContent");
     surface.materialize();
@@ -196,7 +197,7 @@ describe("LayerSurface carrier audit", () => {
     try {
       new LayerSurface(host, {
         id: "one-visit",
-        layer: new Group([new Path(), new Marker()]) as unknown as L.Layer,
+        layer: asLayer(new Group([new Path(), new Marker()])),
       });
       expect(probeSpy).toHaveBeenCalledTimes(1);
     } finally {
@@ -209,7 +210,7 @@ describe("LayerSurface carrier audit", () => {
     const layer = new Group([new Path(), new Marker()]);
     const surface = new LayerSurface(host, {
       id: "audit",
-      layer: layer as unknown as L.Layer,
+      layer: asLayer(layer),
     });
     const probeSpy = vi.spyOn(capabilityModule, "probeLayerCarrier");
     const walkSpy = vi.spyOn(carrierModule, "visibleDomOf");
@@ -226,7 +227,7 @@ describe("LayerSurface carrier audit", () => {
       void surface.capabilities.fill;
       // ... and deciding the face is unchanged is a declaration read now,
       // not a tree walk.
-      surface.matches({ id: "audit", layer: layer as unknown as L.Layer });
+      surface.matches({ id: "audit", layer: asLayer(layer) });
 
       expect(probeSpy.mock.calls.length).toBe(firstProbe);
       expect(walkSpy.mock.calls.length).toBe(firstWalk);
@@ -247,7 +248,7 @@ describe("LayerSurface capability recovery", () => {
     const layer = new Group([new Path()]);
     const surface = new LayerSurface(host, {
       id: "recover",
-      layer: layer as unknown as L.Layer,
+      layer: asLayer(layer),
     });
     surface.materialize();
     expect(surface.capabilities.opacity).toBe(CONST.CAP_TIER.PANE);
@@ -273,7 +274,7 @@ describe("LayerSurface.destroy", () => {
     const { panes, host } = makeMap();
     const synthesized = new LayerSurface(host, {
       id: "plain",
-      layer: new Group([new Marker()]) as unknown as L.Layer,
+      layer: asLayer(new Group([new Marker()])),
     });
     synthesized.materialize();
     const paneName = synthesized.synthesizedPaneName!;
@@ -285,7 +286,7 @@ describe("LayerSurface.destroy", () => {
 
     const declared = new LayerSurface(host, {
       id: "a",
-      layer: new Path() as unknown as L.Layer,
+      layer: asLayer(new Path()),
       paneName: "graph",
     });
     declared.materialize();
@@ -339,7 +340,7 @@ describe("LayerSurface.destroy", () => {
     const { panes, host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "late",
-      layer: new Group([new Marker()]) as unknown as L.Layer,
+      layer: asLayer(new Group([new Marker()])),
     });
     surface.materialize();
     const base = surface.synthesizedPaneName!;
@@ -370,7 +371,7 @@ describe("LayerSurface.destroy", () => {
     const { panes, host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "focus",
-      layer: new Group([new Marker()]) as unknown as L.Layer,
+      layer: asLayer(new Group([new Marker()])),
     });
     surface.materialize();
     const base = surface.synthesizedPaneName!;
@@ -398,7 +399,7 @@ describe("LayerSurface.destroy", () => {
     const { panes, host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "write",
-      layer: new Group([new Marker()]) as unknown as L.Layer,
+      layer: asLayer(new Group([new Marker()])),
     });
     surface.materialize();
     const base = surface.synthesizedPaneName!;
@@ -421,7 +422,7 @@ describe("LayerSurface.destroy", () => {
     const { host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "retired",
-      layer: new Group([new Path()]) as unknown as L.Layer,
+      layer: asLayer(new Group([new Path()])),
     });
     surface.materialize();
     surface.destroy();
@@ -454,7 +455,7 @@ describe("LayerSurface.geometryType / invalidate", () => {
     const { host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "poly",
-      layer: new Group([new Polygon()]) as unknown as L.Layer,
+      layer: asLayer(new Group([new Polygon()])),
     });
     expect(surface.geometryType()).toBe(CONST.GEOM_TYPE.POLYGON);
   });
@@ -468,7 +469,7 @@ describe("LayerSurface.geometryType / invalidate", () => {
     const group = new Group([new Polygon()]);
     const surface = new LayerSurface(host, {
       id: "cached",
-      layer: group as unknown as L.Layer,
+      layer: asLayer(group),
     });
     expect(surface.geometryType()).toBe(CONST.GEOM_TYPE.POLYGON);
     group.children = [];
@@ -487,7 +488,7 @@ describe("LayerSurface.geometryType / invalidate", () => {
     const group = new Group([new Polygon()]);
     const surface = new LayerSurface(host, {
       id: "marked",
-      layer: group as unknown as L.Layer,
+      layer: asLayer(group),
     });
     expect(surface.geometryType()).toBe(CONST.GEOM_TYPE.POLYGON);
     group.addLayer(new Polyline());
@@ -504,7 +505,7 @@ describe("LayerSurface.geometryType / invalidate", () => {
     const group = new Group([new Polygon()]);
     const surface = new LayerSurface(host, {
       id: "reprobe",
-      layer: group as unknown as L.Layer,
+      layer: asLayer(group),
     });
     expect(surface.geometryType()).toBe(CONST.GEOM_TYPE.POLYGON);
     group.children = [];

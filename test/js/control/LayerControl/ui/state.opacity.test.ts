@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/state.opacity — opacity restore and event-driven row refresh.
+import { asLayer } from "#test/core/fixture.js";
 import { createController } from "../controller.fixture.js";
 import {
   TEST_ENV,
@@ -22,7 +23,7 @@ import { flushStyleDimApplies } from "#control/LayerControl/ui/style/styleBag.js
 describe("LayerUI opacity restore / retention", () => {
   const makeMap = () => {
     const setStyle = vi.fn();
-    const layer = { options: {}, setStyle } as unknown as L.Layer;
+    const layer = asLayer({ options: {}, setStyle });
     // The executor's pane write only promises coverage for migratable
     // families; this test's stand-in for a Path layer declares the family.
     Object.setPrototypeOf(layer, new window.L.Path());

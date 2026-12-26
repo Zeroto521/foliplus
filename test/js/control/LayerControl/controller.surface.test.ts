@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/controller.surface — surfaces, panes and label wiring.
+import { asLayer } from "#test/core/fixture.js";
 import {
   TestGroup,
   TileLayer,
@@ -106,11 +107,11 @@ describe("LayerController", () => {
       return (paneRegistry[name] = pane);
     });
     map.getPanes = vi.fn(() => ({}));
-    const leaf = {
+    const leaf = asLayer({
       options: {},
       getLatLng: () => ({ lat: 0, lng: 0 }),
       feature: { properties: { name: "hello" } },
-    } as unknown as L.Layer;
+    });
     const m = createController(map, [
       { id: "lbl", name: "Lbl", role: "overlay", layer: leaf },
     ]);
@@ -291,7 +292,7 @@ describe("LayerController", () => {
     manager.registerLayer({
       id: "geom-live",
       name: "Geom",
-      layer: group as unknown as L.Layer,
+      layer: asLayer(group),
     });
     expect(manager.getLayerType("geom-live")).toBe(GEOM_TYPE.POLYGON);
 

@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/controller.dataChanged.test.ts — the dataChanged funnel cascades the filter snapshot and the row count.
+import { asLayer } from "#test/core/fixture.js";
 import { between } from "./controller.fixture.js";
 import { initFixture } from "./ui/fixture.js";
 import { describe, expect, it, vi } from "vitest";
@@ -21,7 +22,7 @@ describe("dataChanged filter cascade", () => {
           id: "dyn",
           name: "Dyn",
           role: "overlay",
-          layer: group as unknown as L.Layer,
+          layer: asLayer(group),
         },
       ],
     });

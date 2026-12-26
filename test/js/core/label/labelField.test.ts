@@ -1,3 +1,4 @@
+import { asLayer } from "#test/core/fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   collectLabelFields,
@@ -8,13 +9,13 @@ import {
 
 /** A leaf that carries a GeoJSON feature, or one that carries none. */
 const leaf = (properties?: Record<string, unknown>): L.Layer =>
-  ({ feature: properties ? { properties } : undefined }) as unknown as L.Layer;
+  asLayer({ feature: properties ? { properties } : undefined });
 
 /** A container whose walk reaches every child as a leaf. */
 const group = (...leaves: L.Layer[]): L.Layer =>
-  ({
+  asLayer({
     eachLayer: (fn: (l: L.Layer) => void) => leaves.forEach(fn),
-  }) as unknown as L.Layer;
+  });
 
 describe("collectLabelFields", () => {
   it("keeps first-seen order and samples each key's type once", () => {

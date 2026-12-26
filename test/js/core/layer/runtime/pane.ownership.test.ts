@@ -1,3 +1,4 @@
+import { asLayer } from "#test/core/fixture.js";
 import { internals, makeMap, resetLeafletMocks, specs } from "./pane.fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PaneManager, type PaneSpec } from "#core/layer/index.js";
@@ -137,7 +138,7 @@ describe("PaneManager", () => {
     const pane = document.createElement("div");
     const map = makeMap({ "foliplus-pane-1": pane });
     const pm = new PaneManager(map);
-    pm.discoverChildPanes({ options: { pane: "a" } } as unknown as L.Layer);
+    pm.discoverChildPanes(asLayer({ options: { pane: "a" } }));
     pm.registerPaneSpecs(specs("foliplus-measure-label"));
     pm.destroy();
     expect(pm.childPaneSpecs.size).toBe(0);
@@ -153,10 +154,10 @@ describe("PaneManager", () => {
     const pm = new PaneManager(map);
     pm.ensurePane("foliplus-measure-graph", false, "measure");
     pm.registerPaneSpecs(specs("foliplus-measure-graph"));
-    const child = {
+    const child = asLayer({
       options: { pane: "foliplus-measure-graph" },
-    } as unknown as L.Layer;
-    const parent = {} as unknown as L.Layer;
+    });
+    const parent = asLayer({});
     pm.rememberChildOwnership(child, parent);
     pm.discoverChildPanes(child);
 
@@ -400,7 +401,7 @@ describe("dual map isolation", () => {
     const mapB = { getPane: vi.fn(), createPane: vi.fn() };
     const pmA = new PaneManager(mapA);
     const pmB = new PaneManager(mapB);
-    const layer = { options: { pane: "custom" } } as unknown as L.Layer;
+    const layer = asLayer({ options: { pane: "custom" } });
     expect(pmA.discoverChildPanes(layer)).toEqual(["custom"]);
     expect(pmB.discoverChildPanes(layer)).toEqual(["custom"]);
     // Both caches keyed by the same layer stamp — invalidate only A's. B

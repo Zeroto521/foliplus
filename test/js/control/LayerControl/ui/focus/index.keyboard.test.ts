@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/index.keyboard — keyboard entry, auto-cancel and the bring-to-front paths.
+import { asLayer } from "#test/core/fixture.js";
 import { attachedPanel, findItem, initFixture } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureInteraction } from "#core/interaction/index.js";
@@ -240,11 +241,11 @@ describe("LayerUI focus", () => {
       manager.registerLayer({
         id: "overlay3",
         name: "Third",
-        layer: {
+        layer: asLayer({
           options: {},
           eachLayer: vi.fn(),
           getBounds: () => layerBounds(),
-        } as unknown as L.Layer,
+        }),
       });
 
       ui.focusLayer("overlay1");
@@ -646,11 +647,11 @@ describe("LayerUI focus", () => {
       manager.registerLayer({
         id: "overlay3",
         name: "Third",
-        layer: {
+        layer: asLayer({
           options: {},
           eachLayer: vi.fn(),
           getBounds: () => layerBounds(),
-        } as unknown as L.Layer,
+        }),
       });
 
       // No rendered row for overlay3: the highlight of the previous focus is

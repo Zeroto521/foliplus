@@ -1,3 +1,4 @@
+import { asLayer } from "#test/core/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   LayerSurface,
@@ -535,7 +536,7 @@ describe("probeLayerCarrier projection", () => {
 
   it("fills the tiers the table recognises, not a hand-listed subset", () => {
     const circle = { options: {}, setStyle: () => undefined, getRadius: () => 5 };
-    const probe = probeLayerCarrier(circle as unknown as L.Layer);
+    const probe = probeLayerCarrier(asLayer(circle));
     expect(probe.stroke).toBe("native");
     expect(probe.fill).toBe("native");
     expect(probe.markerColor).toBe("none");

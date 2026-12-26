@@ -1,11 +1,12 @@
 // test/js/core/layer/runtime/leafHiddenState — one hidden fact mask, one class projection.
+import { asLayer } from "#test/core/fixture.js";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { HIDDEN_BIT, createLeafHiddenIndex } from "#core/layer/index.js";
 
 const leafOf = (): L.Layer => {
   const el = document.createElement("path");
-  return { getElement: () => el } as unknown as L.Layer;
+  return asLayer({ getElement: () => el });
 };
 const subject = (leaf: L.Layer) => ({ leaf });
 const cacheOf = () => ({

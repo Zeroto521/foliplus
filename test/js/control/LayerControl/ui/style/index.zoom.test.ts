@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/index.zoom — zoom-range rows and live capability refresh.
+import { asLayer } from "#test/core/fixture.js";
 import { GridLayer, findItem, initFixture } from "../fixture.js";
 import { dimensionOf } from "./dimensionLookup.js";
 import { fillPct, keepBubble, restoreBubble } from "./index.fixture.js";
@@ -817,7 +818,7 @@ describe("style panel live capability refresh", () => {
         return group.children.includes(layer);
       },
     };
-    return group as unknown as L.Layer & { children: unknown[] };
+    return asLayer(group) as L.Layer & { children: unknown[] };
   };
 
   it("re-renders an open panel when the capability recovers", () => {
