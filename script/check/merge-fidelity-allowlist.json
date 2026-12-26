@@ -478,5 +478,10 @@
     "file": "test/js/guard/listener-guard.test.ts",
     "reason": "This PR's file-header pass adds one canonical line atop each headered module, shifting every pinned raw-listener line below it by +1 (here the ExportControl/session entry 377/383 from main's #2597 pin to the measured 378/384, plus the other shifted listener pins). The pins are recomputed from the merged tree and the guard passes; no main listener rule or exemption is reverted.",
     "mainBlob": "e6f888efb000c40be86d58c3d958964930b63846"
+  },
+  {
+    "file": "test/js/guard/file-header.canonical.json",
+    "reason": "The first #2595 merge (88b0e5756) resolved this registry against the branch's older ordering (495 entries) instead of main's regenerated canonical 441, so its merge result differs from the auto-merge at those hunks. The follow-up merge of main restores main's blob verbatim plus only this PR's five new resolve/dimension modules (446 total), the guard passes, and no main entry is missing at head; the entry covers only the historical merge, pinned to main's current blob so a later main hunk resurfaces.",
+    "mainBlob": "e9d597da2abb6e23f461ea0aca79a8ac474198ea"
   }
 ]
