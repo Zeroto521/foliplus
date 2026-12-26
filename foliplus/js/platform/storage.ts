@@ -19,6 +19,14 @@
 // replacements.
 //
 // Stateless over window.localStorage, so it is safe to inline per-component.
+//
+// Parse boundary: `loadRecord` is the ONLY reader here, and its JSON.parse
+// sits inside the try/catch - malformed stored JSON logs and returns null,
+// never throws to the caller. `removeRecord`/`saveRecord` failures are
+// likewise swallowed to their false returns. Callers that need shape
+// validation beyond "parses" validate at THEIR record boundary (the
+// persistence kernel's envelope check, the filter parser's whole-tree
+// refusal); this module guarantees encodability, not shape.
 import { createLogger } from "./log.js";
 import type { MapLike } from "./type.js";
 
