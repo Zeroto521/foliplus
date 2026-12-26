@@ -211,6 +211,17 @@ describe("deleteBranch member promotion", () => {
     expect(deleteBranch(d, "folder:overlay:missing")).toBe(d);
   });
 
+  it("deletes an empty branch with no members to promote", () => {
+    const d = doc({
+      "layer:a": layer(null, "a0"),
+      "folder:overlay:f": folder("folder:overlay:f", "F", "a1"),
+      "layer:b": layer(null, "a2"),
+    });
+    const out = deleteBranch(d, "folder:overlay:f");
+    expect(out.nodes["folder:overlay:f"]).toBeUndefined();
+    expect(childrenOf(out, null)).toEqual(["layer:a", "layer:b"]);
+  });
+
   it("promotes members identically across multiple candidate folders", () => {
     // The index and the two single-parent scans share the same `byRank`
     // ordering by construction; this pins that identity on a multi-folder
