@@ -5,7 +5,7 @@
 // environment invariant under jsdom). build.mjs binds it to the real source
 // dir; tests bind it to a temp dir.
 import { transformSource } from "./compress.mjs";
-import { readFileSync } from "fs";
+import { readFileSync } from "node:fs";
 
 const normPath = p => p.replaceAll("\\", "/");
 

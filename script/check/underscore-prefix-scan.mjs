@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 // script/check/underscore-prefix-scan — guard against old own-code underscore spellings.
 // It walks one root's foliplus/js tree, reporting old spellings of identifiers
 // that were renamed to semantic names. The CLI exits 1 when any hit remains.

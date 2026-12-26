@@ -21,9 +21,9 @@
 import { parseArgs as parseArgsCore } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { DIST_MARKER } from "./dist-marker.mjs";
-import { existsSync, readFileSync, readdirSync } from "fs";
-import { resolve } from "path";
-import { brotliCompressSync } from "zlib";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { resolve } from "node:path";
+import { brotliCompressSync } from "node:zlib";
 
 const ROOT = repoRoot(import.meta.url);
 

@@ -20,9 +20,9 @@
  * introduce one here — a target bump would change emitted JS, and the product
  * contract for this single-source work is a zero-byte diff on JS artifacts.
  */
-import { existsSync } from "fs";
-import { dirname, resolve } from "path";
-import { fileURLToPath } from "url";
+import { existsSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 /** Import specifier → repo-relative directory. One spelling for every table. */
 const ALIAS_TO_REL = {

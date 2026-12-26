@@ -28,8 +28,14 @@
 import { help, isEntry, parseArgs } from "../args.mjs";
 import { repoRoot, resolveJsRoot } from "./build-path.mjs";
 import { canonicalSpec, scanSharedImports } from "./import-scan.mjs";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "fs";
-import { dirname, resolve } from "path";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from "node:fs";
+import { dirname, resolve } from "node:path";
 
 const SCAN_SPEC = {
   root: {

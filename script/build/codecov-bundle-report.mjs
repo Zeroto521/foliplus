@@ -19,9 +19,9 @@
  * that is a schema change upstream, not a local extension.
  */
 import { readJsonOr } from "./read-input.mjs";
-import { readFileSync } from "fs";
-import { basename, isAbsolute, relative, resolve, sep } from "path";
-import { gzipSync } from "zlib";
+import { readFileSync } from "node:fs";
+import { basename, isAbsolute, relative, resolve, sep } from "node:path";
+import { gzipSync } from "node:zlib";
 
 /** Codecov `bundleName` pattern (from bundler-plugin-core normalizeOptions). */
 const BUNDLE_NAME_RE = /^[\w\d_:/@\.{}\[\]$-]+$/;
