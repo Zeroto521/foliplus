@@ -21,7 +21,7 @@ import {
   buildBorderRowShell,
   resetLayerBorder,
 } from "#control/LayerControl/ui/style/border.js";
-import { resolveStrokeMode } from "#control/LayerControl/ui/style/strokeValue.js";
+import { resolveModeByValue } from "#control/LayerControl/ui/style/fillValue.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
 describe("value-stroke wiring", () => {
@@ -115,10 +115,10 @@ describe("value-stroke wiring", () => {
   // Mode resolution is symmetric with the fill — a ramp with no explicit
   // mode reads as value, and no ramp reads as solid.
   it("resolves the mode symmetrically with the fill mode", () => {
-    expect(resolveStrokeMode(undefined, countRamp())).toBe("value");
-    expect(resolveStrokeMode(undefined, undefined)).toBe("solid");
-    expect(resolveStrokeMode("solid", countRamp())).toBe("solid");
-    expect(resolveStrokeMode("value", countRamp())).toBe("value");
+    expect(resolveModeByValue(undefined, countRamp())).toBe("value");
+    expect(resolveModeByValue(undefined, undefined)).toBe("solid");
+    expect(resolveModeByValue("solid", countRamp())).toBe("solid");
+    expect(resolveModeByValue("value", countRamp())).toBe("value");
   });
 
   // A config change after the cache was built returns null from the

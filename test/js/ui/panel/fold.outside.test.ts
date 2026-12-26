@@ -18,7 +18,7 @@ describe("bindOutsideCollapse", () => {
   // so a callback never leaks past jsdom unloading globals.
   function withObserverStub<T>(fn: () => T): T {
     const real = globalThis.MutationObserver;
-    (globalThis as any).MutationObserver = class {
+    globalThis.MutationObserver = class {
       observe() {}
       disconnect() {}
       takeRecords() {
@@ -28,7 +28,7 @@ describe("bindOutsideCollapse", () => {
     try {
       return fn();
     } finally {
-      (globalThis as any).MutationObserver = real;
+      globalThis.MutationObserver = real;
     }
   }
 

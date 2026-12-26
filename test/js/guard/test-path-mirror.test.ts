@@ -55,7 +55,7 @@ const DECLARATION_ONLY = [
   /^type$/,
   /^const$/,
   // A class-name vocabulary table: the older `*ClassName.ts` spelling and the
-  // de-stuttered `className.ts` (ui/panel/className.ts) are the same kind.
+  // de-stuttered `className.ts` (ui/className/panelClassName.ts) are the same kind.
   /^className$|ClassName$/,
   /\.d$/,
 ];
@@ -75,6 +75,8 @@ const NON_MIRRORED_TEST: Record<string, string> = {
     "integrated dataChanged -> filter snapshot -> row terminal event across controller, filterHost and lifecycle; no single module file",
   "control/LayerControl/controller.exportFacts":
     "the v6 pure-read contract across the controller, its facade and the registry id view; there is no controller.exportFacts module",
+  "control/LayerControl/ui/style/dimensionReadSeam":
+    "cross-dimension face-to-seam delegation contract (spy call evidence over six descriptor faces); no single production module",
   "core/layer/resolve/scenario":
     "aggregate design scenario matrix for the layer-order engine, which has no single module file",
   "core/layer/runtime/derivedInvariants":

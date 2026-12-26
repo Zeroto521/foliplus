@@ -1,4 +1,4 @@
-// ui/labelControl.ts — the shared label-control renderer that the heatmap
+// ui/label/labelControl.ts — the shared label-control renderer that the heatmap
 // panel and LayerControl's style drawer both build from. These tests pin its
 // contract: which rows a declaration renders, how changes dispatch, how the
 // refresh mirrors a remote write, and where its vocabulary resolves from.

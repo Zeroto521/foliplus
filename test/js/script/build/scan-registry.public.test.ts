@@ -121,7 +121,7 @@ describe("spec domain matches the emit domain", () => {
     // exist (the barrel is ui/index.ts).
     const [jsDir, buildDir] = mkTree({
       ...BASE_TREE,
-      "ui/glyphClassName.ts": "export const GLYPH_CLASS = 1;",
+      "ui/className/glyphClassName.ts": "export const GLYPH_CLASS = 1;",
       "ui/index.ts": 'export { GLYPH_CLASS } from "./glyphClassName.js";',
     });
     const manifest: Manifest = { ui: { public: ["GLYPH_CLASS"], internal: [] } };
@@ -137,7 +137,7 @@ describe("spec domain matches the emit domain", () => {
     // recorded in the JSON and missing from the registry text.
     const [jsDir, buildDir] = mkTree({
       ...BASE_TREE,
-      "ui/glyphClassName.ts": "export const GLYPH_CLASS = 1;",
+      "ui/className/glyphClassName.ts": "export const GLYPH_CLASS = 1;",
       "ui/panelChrome.ts": "export const panelButton = 1;",
       "ui/index.ts":
         'export { GLYPH_CLASS } from "./glyphClassName.js";\nexport { panelButton } from "./panelChrome.js";',

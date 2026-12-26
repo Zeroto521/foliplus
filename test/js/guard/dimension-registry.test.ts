@@ -580,12 +580,10 @@ describe("dimension read seam", () => {
     const seams = readSeams();
     expect(new Set(seams.map(seam => seam.module)).size).toBe(seams.length);
     expect(new Set(seams.map(seam => seam.dim)).size).toBe(seams.length);
-    // border records a null read (burn-down: its effective read lands in batch 3),
-    // so it is the one pinned module without a seam.
-    expect(unclaimed(modules, seams)).toEqual(["border"]);
-    expect(seams.map(seam => seam.module).sort()).toEqual(
-      modules.filter(module => module !== "border"),
-    );
+    // Every resolve/dimension module is claimed by exactly one dimension
+    // read seam (burn-down complete: borderOf claimed the border module).
+    expect(unclaimed(modules, seams)).toEqual([]);
+    expect(seams.map(seam => seam.module).sort()).toEqual(modules);
   });
 
   it("names a real export of its module", () => {
@@ -594,11 +592,7 @@ describe("dimension read seam", () => {
 
   it("turns RED on an unclaimed module and a ghost function", () => {
     const seams = readSeams();
-    expect(
-      unclaimed([...readModules(), "ghost"], seams).filter(
-        module => module !== "border",
-      ),
-    ).toEqual(["ghost"]);
+    expect(unclaimed([...readModules(), "ghost"], seams)).toEqual(["ghost"]);
     expect(
       unknownFns(
         [...seams, { dim: "ghost", module: "opacity", fn: "ghostOf" }],
@@ -662,19 +656,21 @@ describe("dimension read contract", () => {
     }));
   const SEAMS: Record<string, string> = {
     visible: "visibilityOf",
+    fill: "fillOf",
+    border: "borderOf",
     opacity: "opacityOf",
+    zoomRange: "zoomRangeOf",
+    size: "sizeOf",
     icon: "glyphColorOf",
+    iconColor: "iconColorOf",
+    markerColor: "markerColorOf",
     label: "labelOf",
   };
-  const NULL_READS = [
-    "border",
-    "fill",
-    "iconColor",
-    "markerColor",
-    "name",
-    "size",
-    "zoomRange",
-  ];
+  // `name` is the one remaining null read, and it is not a burn-down row:
+  // it is a documented non-dimension (doc-to-author value, capability
+  // null, never in DIM_ORDER), so it keeps its null permanently and is
+  // asserted separately from the seam set above.
+  const NULL_READS = ["name"];
   /** Known impure reads pinned until their batch: an entry here must still
    *  report a problem (stale check), and the set is exact. */
   const KNOWN_IMPARITIES: Record<string, string> = {

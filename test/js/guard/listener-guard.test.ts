@@ -64,7 +64,7 @@ const FILE_WHITELIST: readonly {
   // Core infrastructure: these modules implement the listener lifecycle the
   // guard enforces; exempting them is self-referential.
   {
-    file: "foliplus/js/ui/listCursor.ts",
+    file: "foliplus/js/ui/listbox/listCursor.ts",
     line: 290,
     lines: [290, 292, 296],
     reason: "option-row keydown binding is paired with destroy() cleanup",
@@ -101,7 +101,7 @@ const FILE_WHITELIST: readonly {
   },
 
   {
-    file: "foliplus/js/ui/labelControl.ts",
+    file: "foliplus/js/ui/label/labelControl.ts",
     line: 259,
     lines: [259],
     reason: "label control refresh listener is bound to its own element",
@@ -195,8 +195,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/style/iconColor.ts",
-    line: 283,
-    lines: [283],
+    line: 284,
+    lines: [284],
     reason: "icon-color input listener is owned by its style row",
   },
   {
@@ -207,8 +207,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/style/markerColor.ts",
-    line: 317,
-    lines: [317],
+    line: 318,
+    lines: [318],
     reason: "marker-color input listener is owned by its style row",
   },
   {

@@ -68,7 +68,7 @@ describe("searchCoord — history recording", () => {
 
   it("reverse geocode success: addrDisplay updated, count stays 1", async () => {
     // Mock reverse geocode to return an address after the initial save
-    (window.foliplus.reverseGeocode as any).mockResolvedValue("Shanghai, China");
+    vi.mocked(window.foliplus.reverseGeocode).mockResolvedValue("Shanghai, China");
     const ctrl: any = {
       ...ctx(),
       inp: { value: "121.47,31.23" },
@@ -86,7 +86,7 @@ describe("searchCoord — history recording", () => {
   });
 
   it("reverse fill targets the coord entry, not a same-query addr entry", async () => {
-    (window.foliplus.reverseGeocode as any).mockResolvedValue("Filled Addr");
+    vi.mocked(window.foliplus.reverseGeocode).mockResolvedValue("Filled Addr");
     const ctrl: any = {
       ...ctx(),
       inp: { value: "120,32" },
@@ -119,14 +119,14 @@ describe("searchCoord — history recording", () => {
     // First call is from createLocationMarker (popup), let it succeed.
     // Second call is from searchCoord's history update — reject it.
     let callCount = 0;
-    (window.foliplus.reverseGeocode as any).mockImplementation(() =>
+    vi.mocked(window.foliplus.reverseGeocode).mockImplementation(() =>
       Promise.resolve(
         ++callCount > 1 ? Promise.reject(new Error("network timeout")) : "Addr",
       ),
     );
     // Reset: first call resolves to "", second rejects
     callCount = 0;
-    (window.foliplus.reverseGeocode as any).mockImplementation(() =>
+    vi.mocked(window.foliplus.reverseGeocode).mockImplementation(() =>
       callCount++ === 0
         ? Promise.resolve("")
         : Promise.reject(new Error("network timeout")),
@@ -147,7 +147,7 @@ describe("searchCoord — history recording", () => {
   });
 
   it("reverse geocode resolves null: keeps coord-only entry", async () => {
-    (window.foliplus.reverseGeocode as any).mockResolvedValue(null);
+    vi.mocked(window.foliplus.reverseGeocode).mockResolvedValue(null);
     const ctrl: any = {
       ...ctx(),
       inp: { value: "121.47,31.23" },
@@ -164,7 +164,7 @@ describe("searchCoord — history recording", () => {
   });
 
   it("history entry missing: reverse geocode does not crash", async () => {
-    (window.foliplus.reverseGeocode as any).mockResolvedValue("Some Addr");
+    vi.mocked(window.foliplus.reverseGeocode).mockResolvedValue("Some Addr");
     const ctrl: any = {
       ...ctx(),
       inp: { value: "121.47,31.23" },
@@ -194,7 +194,7 @@ describe("searchAddress — history recording", () => {
   });
 
   it("records a geocode address search entry after success", async () => {
-    (window.foliplus.geocode as any).mockResolvedValue({
+    vi.mocked(window.foliplus.geocode).mockResolvedValue({
       lat: 48.8,
       lng: 2.3,
       display_name: "Paris, France",
@@ -218,7 +218,7 @@ describe("searchAddress — history recording", () => {
   });
 
   it("does not record history when no results are found", async () => {
-    (window.foliplus.geocode as any).mockResolvedValue(null);
+    vi.mocked(window.foliplus.geocode).mockResolvedValue(null);
     const ctrl: any = {
       ...ctx(),
       cachedAddress: {},

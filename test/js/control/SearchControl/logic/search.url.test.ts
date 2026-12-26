@@ -10,13 +10,16 @@ import { Cache } from "#platform/cache.js";
 import { createTimers } from "#platform/timer.js";
 import { MODE } from "#control/SearchControl/const.js";
 import { fetchSuggestions } from "#control/SearchControl/logic/search.js";
+import type { SearchControlCtx } from "#control/SearchControl/logic/util.js";
 
 beforeEach(() => {
   // Reset the default identity's request clock so a prior test never throttles.
   markRequest(resolveProvider().id, 0);
 });
 
-const makeFixture = (extra: Record<string, unknown> = {}) =>
+const makeFixture = <E extends Partial<SearchControlCtx>>(
+  extra: E = {} as E,
+): SearchControlCtx & E =>
   ({
     ...ctx(),
     mode: MODE.ADDR,
@@ -32,7 +35,7 @@ const makeFixture = (extra: Record<string, unknown> = {}) =>
     },
     inp: { value: "abc" },
     ...extra,
-  }) as any;
+  }) as SearchControlCtx & E;
 
 /** A panel already in the document, so a removal is observable. */
 const attachedPanel = () => {
@@ -59,7 +62,7 @@ describe("fetchSuggestions provider URL", () => {
     fetchSuggestions(ctrl, "abc");
     await flushMacrotask();
 
-    const [url] = (globalThis.fetch as any).mock.calls[0];
+    const [url] = vi.mocked(globalThis.fetch).mock.calls[0];
     expect(url).toBe(
       new URL("/suggest?q=abc&format=json", window.location.href).toString(),
     );
@@ -124,7 +127,7 @@ describe("fetchSuggestions provider URL", () => {
       config: {
         ...ctx().config,
         provider: "nominatim",
-        provider_config: { base_url: "not a url" },
+        provider_config: { id: "nominatim", base_url: "not a url" },
       },
       log: { ...ctx().log, warn },
     });

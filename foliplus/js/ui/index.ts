@@ -24,7 +24,7 @@ export {
   prepareCanvasLabel,
   resolveCanvasLabelStyle,
   withLabelPaint,
-} from "./canvasLabel.js";
+} from "./label/canvasLabel.js";
 export { applyExpandedA11y, ariaBool } from "./aria.js";
 export {
   applyTriggerA11y,
@@ -32,16 +32,16 @@ export {
   paintOptionRowContract,
   paintOptionRowSelected,
 } from "./listbox/optionRow.js";
-export { PANEL_CLASS } from "./panel/className.js";
-export { BUTTON_CLASS } from "./buttonClassName.js";
+export { PANEL_CLASS } from "./className/panelClassName.js";
+export { BUTTON_CLASS } from "./className/buttonClassName.js";
 export {
   finishPanelReset,
   firstUsableControl,
   syncPanelAction,
 } from "./panel/reset.js";
-export { SCALE_CLASS } from "./scaleClassName.js";
-export { FORM_CLASS } from "./form/formClassName.js";
-export { GLYPH_CLASS } from "./glyphClassName.js";
+export { SCALE_CLASS } from "./className/scaleClassName.js";
+export { FORM_CLASS } from "./className/formClassName.js";
+export { GLYPH_CLASS } from "./className/glyphClassName.js";
 export {
   POPUP_OVERLAY_RANK,
   applyOptionRowA11y,
@@ -52,7 +52,7 @@ export {
 export type { DropdownOverlay } from "./listbox/dropdown.js";
 export { writeSelectValue } from "./listbox/selectSync.js";
 export { createListbox } from "./listbox/listbox.js";
-export { ListCursor } from "./listCursor.js";
+export { ListCursor } from "./listbox/listCursor.js";
 export {
   bindLiveColor,
   bindLiveNumber,
@@ -70,15 +70,15 @@ export {
 } from "./form/form.js";
 export { computePlacement } from "./placement/index.js";
 export { applyPlacement, placeSurface, viewportBounds } from "./placement/adapter.js";
-export { SCHEME_PICKER_CLASS } from "./scheme/schemePickerClassName.js";
+export { SCHEME_PICKER_CLASS } from "./className/schemePickerClassName.js";
 export { createSchemePicker } from "./scheme/schemePicker.js";
 export { Slider, finishSlidersIn, sliderOf } from "./slider/index.js";
-export { SLIDER_CLASS } from "./sliderClassName.js";
-export { CHECKBOX_CLASS } from "./checkboxClassName.js";
+export { SLIDER_CLASS } from "./className/sliderClassName.js";
+export { CHECKBOX_CLASS } from "./className/checkboxClassName.js";
 export { createCheckbox, setCheckboxState, triStateOf } from "./checkbox.js";
-export { LABEL_CLASS } from "./labelClassName.js";
-export { numberFormatOptions, renderLabelControls } from "./labelControl.js";
-export type { LabelStyleValues } from "./labelControl.js";
+export { LABEL_CLASS } from "./className/labelClassName.js";
+export { numberFormatOptions, renderLabelControls } from "./label/labelControl.js";
+export type { LabelStyleValues } from "./label/labelControl.js";
 export { buildClassesRow, buildFieldRow, buildSchemeRow } from "./form/rampForm.js";
 export { ensureActiveVisible } from "./listbox/scrollIntoView.js";
 export { publishScrollbarLane } from "./listbox/scrollbarLane.js";

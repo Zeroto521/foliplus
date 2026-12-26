@@ -115,6 +115,11 @@ export { buildRoleAggregates, emptyAggregates } from "./resolve/aggregate.js";
 export type { RoleAggregates } from "./resolve/aggregate.js";
 export { glyphColorOf } from "./resolve/dimension/icon.js";
 export { opacityOf } from "./resolve/dimension/opacity.js";
+export { sizeOf } from "./resolve/dimension/size.js";
+export { zoomRangeOf } from "./resolve/dimension/zoomRange.js";
+export { iconColorOf } from "./resolve/dimension/iconColor.js";
+export { markerColorOf } from "./resolve/dimension/markerColor.js";
+export { fillOf } from "./resolve/dimension/fill.js";
 export { commitStyle, STYLE_ORIGIN } from "./runtime/styleCommit.js";
 export { visibilityOf } from "./resolve/dimension/visibility.js";
 export {
@@ -122,7 +127,11 @@ export {
   labelPatch,
   labelPatchFromProvider,
 } from "./resolve/dimension/label.js";
-export { borderPatch, borderPatchFromProvider } from "./resolve/dimension/border.js";
+export {
+  borderOf,
+  borderPatch,
+  borderPatchFromProvider,
+} from "./resolve/dimension/border.js";
 export type { BorderPatch } from "./resolve/dimension/border.js";
 export type { LabelResolution } from "./resolve/dimension/label.js";
 // The build registry folds every #core/layer deep import into this barrel, so
