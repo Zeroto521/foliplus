@@ -47,7 +47,7 @@ arg => {
     modeSelect.dispatchEvent(new Event("change", { bubbles: true }));
   }
   // The mode switch rebuilds the detail slot in place: re-query the color
-  // input AFTER the switch (the pre-switch render was the original-colours
+  // input AFTER the switch (the pre-switch render was the original-colors
   // read-only row, which has no input).
   const colorInput = panel.querySelector(".foliplus-style-fill-color-input");
   if (!colorInput) return { error: "no-color-input" };

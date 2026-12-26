@@ -7,7 +7,7 @@
 // or the label typography even though every CONFIG field is serialized correctly.
 // Four twins are pinned here: DEFAULT_SCHEMES, LABEL_SIZE.SIZE_DEFAULT,
 // DEFAULT_LABEL_COLOR and the geocode provider fallback (resolveProvider()'s
-// built-in id). The colour compare normalizes hex because Python #fff and the
+// built-in id). The color compare normalizes hex because Python #fff and the
 // JS #ffffff are the same value after platform/color expansion. LocateControl
 // has no JS `config.zoom ?? N` fallback; a second numeric default stays red.
 //

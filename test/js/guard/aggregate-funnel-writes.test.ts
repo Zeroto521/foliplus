@@ -10,7 +10,7 @@ const EXEMPT = new Set(["node_modules", "dist", "coverage", ".agents"]);
 const realSources = (): Record<string, string> => {
   const out: Record<string, string> = {};
   for (const file of walkFiles(JS_ROOT, { skip: EXEMPT, extensions: [".ts"] })) {
-    // CI checks out LF; Windows working trees are CRLF. Normalise before both
+    // CI checks out LF; Windows working trees are CRLF. Normalize before both
     // the scan and any injected negative control (P1-1).
     out[relative(JS_ROOT, file).replace(/\\/g, "/")] = readFileSync(
       file,
@@ -401,10 +401,10 @@ describe("role-aggregate version write channels", () => {
   it("goes RED when a funnel writes without bumping (EOL-agnostic)", () => {
     const sources = realSources();
     const file = "control/LayerControl/ui/state.ts";
-    // realSources() normalises CRLF to LF, so this anchor and its negation
+    // realSources() normalizes CRLF to LF, so this anchor and its negation
     // hold on both Windows and Linux checkouts (Copilot P2): never build a
     // negative control from a raw readFileSync of a CRLF file.
-    // The normalised source must be LF-only whatever the checkout used.
+    // The normalized source must be LF-only whatever the checkout used.
     expect(sources[file], "sources must be LF-normalised").not.toContain("\r\n");
     const anchor = "    bumpVersion: () => ui.bumpPanelVersion(),\n";
     expect(sources[file], "bump anchor missing").toContain(anchor);

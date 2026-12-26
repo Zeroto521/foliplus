@@ -1,5 +1,5 @@
 // Real-mouse press on the first dropdown trigger (Layer select) inside the
-// heatmap panel, returning its centre. Used to prove opening a portalled
+// heatmap panel, returning its center. Used to prove opening a portalled
 // dropdown does not collapse the host fold panel.
 () => {
   const row = document.querySelector(

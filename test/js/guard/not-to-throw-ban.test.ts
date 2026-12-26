@@ -1,7 +1,7 @@
 // test/js/guard/not-to-throw-ban.test.ts - not.toThrow is not a coverage claim.
 //
 // An assertion that only says "did not throw" proves the absence of one failure
-// mode, not the presence of a behaviour: it passes for a no-op, a wrong early
+// mode, not the presence of a behavior: it passes for a no-op, a wrong early
 // return and a swallowed error alike. The ban plan measured hundreds of them
 // across the tree. This guard stops the number growing while the burn-down
 // rewrites them:

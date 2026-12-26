@@ -65,7 +65,7 @@ interface BindControlZoomRangeOptions {
   map: L.Map;
   /** The control's Leaflet container — the whole control is gated. */
   container: HTMLElement;
-  /** CONFIG.zoom_range: the normalised declaration, or null/undefined. */
+  /** CONFIG.zoom_range: the normalized declaration, or null/undefined. */
   range: unknown;
   /** The control's logger (its name is already in the prefix). */
   log: ZoomRangeLogger;
@@ -73,7 +73,7 @@ interface BindControlZoomRangeOptions {
 
 /** A finite, ordered range, else undefined.
  *
- *  Python normalises and validates the declaration before it reaches CONF, so
+ *  Python normalizes and validates the declaration before it reaches CONF, so
  *  this only covers hand-edited/older payloads. A malformed record warns once
  *  per mount and is treated exactly like "not declared": the control stays
  *  visible instead of disappearing on a payload the author never validated.

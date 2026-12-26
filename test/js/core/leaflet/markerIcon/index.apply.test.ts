@@ -137,7 +137,7 @@ describe("applyMarkerColorToLeaves", () => {
 describe("in-place paint (no rebuild)", () => {
   // A mounted leaf: the marker carries a _icon element (as Leaflet does once
   // the marker is on the map) and setIcon swaps it, mirroring Leaflet's
-  // Marker._initIcon. A pure colour/opacity write must paint that element's
+  // Marker._initIcon. A pure color/opacity write must paint that element's
   // inner nodes directly and NOT call setIcon.
   const makeMountedMarker = (icon: unknown): any => {
     const m = makeMarker(icon);
@@ -158,7 +158,7 @@ describe("in-place paint (no rebuild)", () => {
     const el = m._icon as HTMLElement;
     const innerBefore = el.querySelector("i") as HTMLElement;
     expect(innerBefore?.className).toContain("fa-star");
-    // Now a pure colour write: glyph "star" is already mounted under fa-solid.
+    // Now a pure color write: glyph "star" is already mounted under fa-solid.
     applyIconColorToLeaves(
       makeMarkerGroup(m),
       "#00ff00",
@@ -167,7 +167,7 @@ describe("in-place paint (no rebuild)", () => {
       "fa-solid",
     );
     const innerAfter = el.querySelector("i") as HTMLElement;
-    // Same element reference (no rebuild), no setIcon, colour applied.
+    // Same element reference (no rebuild), no setIcon, color applied.
     expect(innerAfter).toBe(innerBefore);
     expect(m.setIcon).toHaveBeenCalledTimes(1); // only the glyph write
     expect(innerAfter.style.color).toBe("rgb(0, 255, 0)");
@@ -218,7 +218,7 @@ describe("in-place paint (no rebuild)", () => {
     expect(span).toBeTruthy();
     const setIconCalls = m.setIcon.mock.calls.length;
     // Re-paint to a custom hex: the same span keeps its reference, the sprite
-    // face is swapped for a mask + flat colour, no rebuild.
+    // face is swapped for a mask + flat color, no rebuild.
     applyMarkerColorToLeaves(makeMarkerGroup(m), "#ff9900", "star", undefined, 50);
     expect(m.setIcon).toHaveBeenCalledTimes(setIconCalls);
     expect(el.querySelector(".foliplus-marker-chassis")).toBe(span);
@@ -267,7 +267,7 @@ describe("in-place paint (no rebuild)", () => {
     // A preset at alpha 100 to sprite class only, NO span.
     applyMarkerColorToLeaves(makeMarkerGroup(m), "#38aadd", "star");
     const setIconCalls = m.setIcon.mock.calls.length;
-    // A chassis colour change with no span mounted must rebuild.
+    // A chassis color change with no span mounted must rebuild.
     applyMarkerColorToLeaves(makeMarkerGroup(m), "#d63e2a", "star");
     expect(m.setIcon).toHaveBeenCalledTimes(setIconCalls + 1);
   });
@@ -321,7 +321,7 @@ describe("in-place paint (no rebuild)", () => {
     const el = m._icon as HTMLElement;
     const innerBefore = el.querySelector("i") as HTMLElement;
     expect(innerBefore.className).toContain("fa-star");
-    // A colour write under the panel default prefix matches the mounted fa-star
+    // A color write under the panel default prefix matches the mounted fa-star
     // (the glyph name is bare "star", not "fa-star").
     applyIconColorToLeaves(
       makeMarkerGroup(m),
@@ -341,7 +341,7 @@ describe("in-place paint (no rebuild)", () => {
     const m = makeMountedMarker(author);
     applyIconToLeaves(makeMarkerGroup(m), "star");
     const setIconCalls = m.setIcon.mock.calls.length;
-    // A colour write that names no glyph falls back to circle and rebuilds
+    // A color write that names no glyph falls back to circle and rebuilds
     // when the mounted symbol is not the default.
     applyIconColorToLeaves(makeMarkerGroup(m), "#00ff00", null);
     expect(m.setIcon).toHaveBeenCalledTimes(setIconCalls + 1);

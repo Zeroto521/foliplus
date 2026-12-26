@@ -2,7 +2,7 @@
 // the single whitelisted `setLeafIcon` call site in markerIcon/apply.ts. A second
 // direct `leaf.setIcon(` in production would let a caller rebuild the whole
 // icon for what should be a paint-in-place update, silently re-introducing the
-// DOM churn this dimension was made incremental to avoid. (A colour/opacity
+// DOM churn this dimension was made incremental to avoid. (A color/opacity
 // write paints the already-mounted inner nodes; only a glyph/prefix/structure
 // change may rebuild.)
 import { walkFiles } from "./kit/sourceScan.js";

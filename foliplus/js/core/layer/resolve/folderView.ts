@@ -73,7 +73,7 @@ const folderEntries = (order: readonly string[]): string[] =>
  *  root); only when NO members entry exists does the author's declaration seed
  *  the assignment.
  *
- *  The fallback is a SEED, not a branch lookup: it returns the normalised
+ *  The fallback is a SEED, not a branch lookup: it returns the normalized
  *  declaration spelling, i.e. the key a folder created under that name would
  *  have. It deliberately does not resolve by current display name (a renamed
  *  branch keeps its old key, so declaring the NEW name yields a key no branch
@@ -84,7 +84,7 @@ const folderEntries = (order: readonly string[]): string[] =>
 const folderOf = (layout: FolderView, layer: LayerRecord): string | null => {
   const assigned = layout.members[layer.id];
   const folder = assigned !== undefined ? assigned.folder : (layer.folder ?? "");
-  // The folder's IDENTITY is its normalised key: order, folders and every
+  // The folder's IDENTITY is its normalized key: order, folders and every
   // branch map are keyed by it, so a raw author spelling ("Roads") must never
   // leak out of here — a caller comparing it to a key would silently miss the
   // layer.

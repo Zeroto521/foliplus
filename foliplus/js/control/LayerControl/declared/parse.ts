@@ -54,7 +54,7 @@ type DeclaredBorderRead = {
   declared?: StyleMode;
   /** The declared value config, present exactly when the mode is value. */
   declaredValue?: ValueConfig;
-  /** The declared solid-mode colour (expanded, lowercased CSS hex). */
+  /** The declared solid-mode color (expanded, lowercased CSS hex). */
   declaredColor?: string;
   /** The declared stroke width in pixels; rides every mode. */
   declaredWeight?: number;
@@ -75,13 +75,13 @@ const isPositiveWeight = (value: unknown): value is number =>
  *
  *  A declaration names the ONE mode the author wants as the read-time default:
  *  `follow_fill` (the border follows the fill's paint), `value` (classify by
- *  a field), `solid` (one declared colour) or `original` (the author's own
+ *  a field), `solid` (one declared color) or `original` (the author's own
  *  stroke). The flat fill-isomorphic form (`{"field": ...}`) is an implicit
  *  value mode and a lone `color`/`weight` is an implicit solid mode. mode,
  *  when present, is authoritative — a mode plus a key belonging to another
  *  mode is contradictory and invalid.
  *
- *  `color` (a CSS hex) is the solid mode's colour and `weight` (a positive
+ *  `color` (a CSS hex) is the solid mode's color and `weight` (a positive
  *  pixel number) rides every mode — the two sub-dimensions the panel's border
  *  row can set. A malformed sub-key degrades alone (warned once, the mode
  *  survives); a contradiction or an unusable mode drops the whole declaration
@@ -174,7 +174,7 @@ const parseBorder = (
   if (data.color !== undefined) {
     // Python's _declared_hex trims the author's string with the shared
     // declared-string set before its hex regex; trim here with the SAME
-    // function or a padded border colour is accepted by one stack only.
+    // function or a padded border color is accepted by one stack only.
     const color =
       typeof data.color === "string" ? trimDeclaredString(data.color) : data.color;
     if (isHexColor(color)) {

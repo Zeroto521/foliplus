@@ -1,7 +1,7 @@
 // Unit tests for core/layer/snapshot - the pure-data point snapshot builder.
 //
 // The builder takes one plain-data point per feature (lat/lng plus the walk's
-// already-normalised numeric fields), keeps walk order, and computes the
+// already-normalized numeric fields), keeps walk order, and computes the
 // field list and ranges in the same pass. Numeric strictness belongs to the
 // feature walk that produces the fields; this module only summarises them.
 import { describe, expect, it } from "vitest";

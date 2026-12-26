@@ -189,7 +189,7 @@ describe("visibilityQueryOf factor single-source parity", () => {
     const r = manager.visibilityQueryOf!("overlay1")!;
     // Both focus branches: an unfocused layer never shows its label, and the
     // focused one shows it exactly while its container is visible. The old
-    // behaviour (a focused layer hides every other layer's label) is the
+    // behavior (a focused layer hides every other layer's label) is the
     // focused=false branch, so it cannot collapse to a constant.
     expect(labelProjection(r.factors, false)).toBe(false);
     expect(labelProjection(r.factors, true)).toBe(r.factors.container);
@@ -230,7 +230,7 @@ describe("visibilityQueryOf factor single-source parity", () => {
 describe("visibilityQueryOf opacity parity with getStyle", () => {
   it("declared opacity 0 with no mirrored layerInfo.opacity hides the layer in both reads", () => {
     // The parity suite's earlier fixtures replace window.L wholesale; the
-    // fixture's deferred colour-surface init needs this Leaflet primitive.
+    // fixture's deferred color-surface init needs this Leaflet primitive.
     (window.L as any).DomUtil = { getPosition: () => ({ x: 0, y: 0 }) };
     const layer = {
       options: { foliplus: { opacity: 0 } },

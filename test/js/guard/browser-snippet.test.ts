@@ -13,7 +13,7 @@
 //      hard failure in the normal vitest run.
 //   2. a duplicate — two snippets with the same body under different names.
 //      That is the same script kept twice: an edit lands in one copy, and the
-//      other silently restores the old behaviour for the tests that cite it.
+//      other silently restores the old behavior for the tests that cite it.
 //
 // Support files (a _-prefixed basename, e.g. _parse_probe.js) are helpers the
 // probe gate already excludes from the probe inventory, so they owe no
@@ -86,7 +86,7 @@ const loadSnippet = (abs: string): Snippet => ({
   body: readFileSync(abs, "utf8"),
 });
 
-/** Name groups that share one body once whitespace is normalised. */
+/** Name groups that share one body once whitespace is normalized. */
 const duplicateGroups = (snippets: Snippet[]): string[][] => {
   const byBody = new Map<string, string[]>();
   for (const { name, body } of snippets) {

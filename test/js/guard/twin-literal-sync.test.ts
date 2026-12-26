@@ -2,7 +2,7 @@
 //
 // A constant that exists twice by hand (once per runtime) is a drift waiting to
 // happen: Python accepts a value JS rejects, or the two channels paint one
-// chassis colour differently. crossLangLiteral.ts is the executor; this file is
+// chassis color differently. crossLangLiteral.ts is the executor; this file is
 // the ONE subjects table. Each subject names where both twins live, what to
 // pull out, and the extra contract assertions beyond byte identity.
 //
@@ -93,7 +93,7 @@ const MULTILINE_IS_HEX = `const isHexColor = (value: unknown): value is string =
 
 /** A broad hex-shaped sample set: valid 3/6-digit (mixed case), malformed
  *  lengths, non-hex digits, missing hash, whitespace, empty, non-string, and
- *  CSS colour forms that must NOT be mistaken for a hex shape. */
+ *  CSS color forms that must NOT be mistaken for a hex shape. */
 const HEX_SAMPLES: unknown[] = [
   "#fff",
   "#FFF",

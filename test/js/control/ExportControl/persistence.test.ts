@@ -625,7 +625,7 @@ describe("persistenceMethods — lockMap/unlockMap record-restore (A6)", () => {
   it("a handler without enabled() is treated as enabled (legacy double contract)", () => {
     // Real Leaflet handlers always expose enabled(), but older doubles (and
     // any wrapper handler) may not. Lock must still record them (as
-    // enabled, matching the pre-record blind-enable behaviour) and unlock
+    // enabled, matching the pre-record blind-enable behavior) and unlock
     // must hand them back enabled; a recorded-disabled handler that was
     // externally re-enabled mid-lock is put back to disabled only when it
     // can report its state — without enabled() there is nothing to read,

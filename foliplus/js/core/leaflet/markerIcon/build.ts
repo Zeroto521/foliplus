@@ -55,19 +55,19 @@ type IconPaintPlan = {
   /** True when the chassis needs a span: a custom hex, or a preset below full
    *  opacity. A preset at 100 paints the library class alone. */
   span: boolean;
-  /** The mounted glyph token a repaint must match, normalised once: an
+  /** The mounted glyph token a repaint must match, normalized once: an
    *  explicit fa- prefix and the circle fallback for a null glyph. */
   glyphToken: string;
   /** The FontAwesome family the token must be mounted under. */
   glyphPrefix: string;
-  /** The chassis paint, or null when the write names no chassis colour. */
+  /** The chassis paint, or null when the write names no chassis color. */
   chassis: { preset: string | null; hex: string; opacity: number } | null;
   /** Whole-icon scale about the pin tip, from the base's own geometry. */
   scale: IconScalePlan;
 };
 
 /** The part of a paint plan the mounted DOM can prove: the glyph it carries,
- *  whether a chassis span exists, and the whole-icon scale. Chassis colour and
+ *  whether a chassis span exists, and the whole-icon scale. Chassis color and
  *  opacity are paint payload, not identity - an in-place write re-derives them,
  *  which is the point of the fast path. Every in-place decision compares this
  *  identity, so a field that cannot be re-painted in place must live here

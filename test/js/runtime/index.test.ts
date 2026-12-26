@@ -3,7 +3,7 @@
 // The shared runtime is inlined once per map, but a page can still execute two
 // builds of it (two foliplus versions rendered into one HTML). The first build
 // initializes the global namespace; the second is a silent no-op today, which is
-// exactly the mixed behaviour the guard reports. These tests re-import the
+// exactly the mixed behavior the guard reports. These tests re-import the
 // module with a different build-time __FOLIPLUS_VERSION__ and assert one
 // warning per mismatch, none for a same-build reload, and the diagnostic hook.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

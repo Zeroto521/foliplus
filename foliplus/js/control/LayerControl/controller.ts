@@ -757,7 +757,7 @@ class LayerController implements LayerAPI {
     // derived, never a second mutable truth.
 
     // Seed each layer's author-declared filter as its initial committed filter.
-    // The per-layer `foliplus={"filter": ...}` declaration is normalised in
+    // The per-layer `foliplus={"filter": ...}` declaration is normalized in
     // Python into CONF data[].filter (carried on the layer record); a layer
     // with no declared filter keeps no committed filter. A re-init / persisted
     // committed filter is never overwritten — the declared default is only the
@@ -1403,7 +1403,7 @@ class LayerController implements LayerAPI {
     return this.styleQuery.snapshot(id);
   }
 
-  /** Host-visible actual-paint read: the colours a registered layer is drawing
+  /** Host-visible actual-paint read: the colors a registered layer is drawing
    *  through its live Leaflet options. The pure read lives in
    *  core/layer/paint/read; this method owns only the registry lookup that
    *  tells an unknown id (null) from a registered layer with no paint.

@@ -25,7 +25,7 @@ const TYPE = "foliplus/js/core/event/type.ts";
 const MIN_EVENTS = 10;
 
 const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
-/** LF-normalised source: the checkout may carry CRLF, the injected controls
+/** LF-normalized source: the checkout may carry CRLF, the injected controls
  *  below match on \n only, and line endings are irrelevant to the AST. */
 const lf = (src: string): string => src.replace(/\r\n/g, "\n");
 const parse = (file: string, src: string): ts.SourceFile => sourceFile(file, src);

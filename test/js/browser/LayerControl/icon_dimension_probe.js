@@ -10,12 +10,12 @@
 // backgroundImage / backgroundPosition / iconSize of the first marker
 // element and its icon.options) into window.__iconProbeBaseline, so a later
 // call can diff the derived icon against the author pixel-for-pixel. The
-// inner <i> className + computed colour are captured too: the glyph swap
+// inner <i> className + computed color are captured too: the glyph swap
 // must carry the author's symbol paint (class + color), so the derived
 // marker's inner <i> must keep them (lead m04384).
 async (arg = []) => {
   // Playwright passes `null` when evaluate() is called without an argument,
-  // and a list otherwise; the default only covers undefined, so normalise here.
+  // and a list otherwise; the default only covers undefined, so normalize here.
   const [glyph, reset] = Array.isArray(arg) ? arg : [];
   const readGrid = glyph === "@readGrid";
   const panel = document.querySelector(".foliplus-layer-style-panel");
@@ -145,8 +145,8 @@ async (arg = []) => {
           baseline.backgroundPosition === after.backgroundPosition &&
           JSON.stringify(baseline.iconSize) === JSON.stringify(after.iconSize)
         : null,
-    // Colour / class contract (lead m04384): the derived inner <i> keeps the
-    // author's class and computed colour after the glyph swap.
+    // Color / class contract (lead m04384): the derived inner <i> keeps the
+    // author's class and computed color after the glyph swap.
     innerKeepsAuthor:
       baseline?.inner && after?.inner
         ? baseline.inner.color === after.inner.color &&

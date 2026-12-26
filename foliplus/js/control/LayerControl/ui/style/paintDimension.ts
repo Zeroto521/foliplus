@@ -314,8 +314,8 @@ const applyPaintToLayer = (dim: PaintDimension, ui: LayerUI, layerId: string): v
   }
   if (mode === STYLE_MODE.FOLLOW_FILL) {
     // FOLLOW_FILL is the border mode that follows the fill face: the border
-    // derives its colour from the fill, so the apply hook receives no base of
-    // its own — the channel resolves the fill's colour itself (the "follow
+    // derives its color from the fill, so the apply hook receives no base of
+    // its own — the channel resolves the fill's color itself (the "follow
     // fill" semantic, not an omitted base). The border channel owns a
     // dedicated followFill walk; without it (fill has no such mode) the solid
     // hook receives undefined, which for a non-deriving channel is no-op.

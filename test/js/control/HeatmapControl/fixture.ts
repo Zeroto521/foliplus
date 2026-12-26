@@ -441,7 +441,7 @@ export const watchFilterEvents = (
 export { makeConfig, makeCtrl, makeManager, makeManagerOn, installHeatmapGlobals };
 
 /** Install a pure-data feature walk for the point tests. Properties are
- *  normalised exactly like the real walk: numeric non-internal fields only. */
+ *  normalized exactly like the real walk: numeric non-internal fields only. */
 export const stubFeatures = (
   features: Array<{
     lat: number;

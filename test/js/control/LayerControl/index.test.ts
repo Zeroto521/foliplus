@@ -7,7 +7,7 @@
 // scan in test/js/guard/listener-tracking.test.ts: the panel factory call must spread
 // `panelOpenOptions(...)`, the options must come from the panelOpen module, and
 // there must be exactly one panel construction (a second one would silently
-// skip persistence). Behaviour is covered by the panelOpen browser scenario.
+// skip persistence). Behavior is covered by the panelOpen browser scenario.
 import { repoPath } from "#test/path.js";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
