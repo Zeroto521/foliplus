@@ -40,6 +40,53 @@ export type MarkerIconLeaflet = Omit<typeof L, "Icon" | "DivIcon" | "divIcon"> &
 };
 export const leafletOf = (w: Window): MarkerIconLeaflet => w.L as MarkerIconLeaflet;
 
+/** The face of a built marker icon the suites read: the painted options
+ *  always, the element factory when the branch produced one (the default-icon
+ *  branch hands back a bare options carrier). buildMarkerIcon returns
+ *  `unknown` (it may hand back the author untouched), so each suite narrows
+ *  to exactly this face. */
+export interface PaintedIcon {
+  createIcon?: () => HTMLElement;
+  createShadow?: () => unknown;
+  options: {
+    html?: string;
+    iconSize?: [number, number];
+    iconAnchor?: [number, number];
+    [key: string]: unknown;
+  };
+}
+
+/** Checked narrowing: a built icon must actually carry the painted options,
+ *  and any factory it does carry must be callable; anything else is a broken
+ *  build, not a cast. Plain runtime checks plus a predicate — no assertion. */
+export const isPaintedIcon = (value: unknown): value is PaintedIcon => {
+  if (typeof value !== "object" || value === null) return false;
+  if (
+    "createIcon" in value &&
+    value.createIcon !== undefined &&
+    typeof value.createIcon !== "function"
+  ) {
+    return false;
+  }
+  if (
+    "createShadow" in value &&
+    value.createShadow !== undefined &&
+    typeof value.createShadow !== "function"
+  ) {
+    return false;
+  }
+  if (!("options" in value)) return false;
+  const options: unknown = value.options;
+  return typeof options === "object" && options !== null;
+};
+
+export const paintedIconOf = (value: unknown): PaintedIcon => {
+  if (!isPaintedIcon(value)) {
+    throw new Error("buildMarkerIcon did not return a painted icon face");
+  }
+  return value;
+};
+
 export const setupMarkerIconDom = (): void => {
   const leaflet = leafletOf(window);
   leaflet.Icon = Object.assign(

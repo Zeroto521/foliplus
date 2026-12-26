@@ -4,6 +4,7 @@ import { makeAuthorIcon } from "#test/control/LayerControl/ui/fixture.js";
 import {
   makeMarker,
   makeMarkerGroup,
+  paintedIconOf,
   setupMarkerIconDom,
   teardownMarkerIconDom,
 } from "./markerIcon.fixture.js";
@@ -17,14 +18,13 @@ afterEach(teardownMarkerIconDom);
  *  awesome-markers stylesheet answers the offscreen probe. */
 const withSprite = (sprite: { url: string; position: string; size: string }) => {
   const real = window.getComputedStyle;
-  vi.spyOn(window, "getComputedStyle").mockImplementation(
-    () =>
-      ({
-        backgroundImage: sprite.url,
-        backgroundPosition: sprite.position,
-        backgroundSize: sprite.size,
-      }) as unknown as CSSStyleDeclaration,
-  );
+  vi.spyOn(window, "getComputedStyle").mockImplementation(() => {
+    const style = document.createElement("div").style;
+    style.backgroundImage = sprite.url;
+    style.backgroundPosition = sprite.position;
+    style.backgroundSize = sprite.size;
+    return style;
+  });
   return () => real;
 };
 
@@ -40,14 +40,14 @@ describe("chassis span face geometry", () => {
       size: "720px 46px",
     });
     try {
-      const derived = buildMarkerIcon({
+      const derived = paintedIconOf(buildMarkerIcon({
         author: makeAuthorIcon({ bg: "none" }),
         glyph: "circle",
         markerColor: "#f69730",
         markerColorOpacity: 50,
-      }) as unknown as L.DivIcon;
+      }));
       const span = derived
-        .createIcon()
+        .createIcon!()
         .querySelector(".foliplus-marker-chassis") as HTMLElement;
       expect(span).not.toBeNull();
       expect(span.style.backgroundImage).toContain("url(");
@@ -64,13 +64,13 @@ describe("chassis span face geometry", () => {
       size: "720px 46px",
     });
     try {
-      const derived = buildMarkerIcon({
+      const derived = paintedIconOf(buildMarkerIcon({
         author: makeAuthorIcon({ bg: "none" }),
         glyph: "circle",
         markerColor: "#ff9900",
-      }) as unknown as L.DivIcon;
+      }));
       const span = derived
-        .createIcon()
+        .createIcon!()
         .querySelector(".foliplus-marker-chassis") as HTMLElement;
       expect(span).not.toBeNull();
       expect(span.style.maskImage).toContain("url(");
@@ -90,11 +90,11 @@ describe("chassis span face geometry", () => {
       size: "720px 46px",
     });
     try {
-      const marker: any = makeMarker(makeAuthorIcon({ bg: "none" }));
-      marker._icon = marker.options.icon.createIcon();
+      const marker = makeMarker(makeAuthorIcon({ bg: "none" }));
+      marker._icon = paintedIconOf(marker.options.icon).createIcon!();
       marker.setIcon = vi.fn((next: unknown) => {
         marker.options.icon = next;
-        marker._icon = (next as { createIcon: () => HTMLElement }).createIcon();
+        marker._icon = paintedIconOf(next).createIcon!();
         return marker;
       });
       applyMarkerColorToLeaves(makeMarkerGroup(marker), "#ff9900", "circle");
@@ -170,9 +170,9 @@ describe("chassis sprite cache", () => {
         glyph: "circle",
         markerColor: color,
         markerColorOpacity: 50,
-      }) as unknown as L.DivIcon
+      }));
     )
-      .createIcon()
+      .createIcon!()
       .querySelector(".foliplus-marker-chassis");
 
   it("does not cache a stylesheet miss", () => {

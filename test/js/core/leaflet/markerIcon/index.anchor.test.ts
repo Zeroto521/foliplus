@@ -11,7 +11,11 @@ import {
   makeAuthorIcon,
   makeDefaultIconAuthor,
 } from "#test/control/LayerControl/ui/fixture.js";
-import { setupMarkerIconDom, teardownMarkerIconDom } from "./markerIcon.fixture.js";
+import {
+  paintedIconOf,
+  setupMarkerIconDom,
+  teardownMarkerIconDom,
+} from "./markerIcon.fixture.js";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildMarkerIcon } from "#core/leaflet/index.js";
 
@@ -32,13 +36,15 @@ const spriteAuthor = () => {
 /** The final anchor: the sprite path installs the scaled options inside
  *  createIcon, so read them after the call (the divIcon path sets them up front). */
 const anchorOf = (author: unknown, iconSize: number): [number, number] => {
-  const icon = buildMarkerIcon({
-    author,
-    glyph: "star",
-    iconSize,
-  }) as unknown as L.DivIcon;
+  const icon = paintedIconOf(
+    buildMarkerIcon({
+      author,
+      glyph: "star",
+      iconSize,
+    }),
+  );
   icon.createIcon?.();
-  return icon.options.iconAnchor;
+  return icon.options.iconAnchor!;
 };
 
 // The 1 px matrix (s = declaredSize / base.width):

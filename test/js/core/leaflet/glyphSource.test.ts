@@ -81,10 +81,11 @@ describe("glyphSource", () => {
       window,
       "getComputedStyle",
     );
-    // biome-ignore lint/suspicious/noExplicitAny: jsdom content shape
-    readSpy.mockImplementation(
-      () => ({ content: "\uf024" }) as unknown as CSSStyleDeclaration,
-    );
+    readSpy.mockImplementation(() => {
+      const style = document.createElement("div").style;
+      style.setProperty("content", '"\uf024"');
+      return style;
+    });
     const name = "unprobed-glyph";
     expect(glyphAvailable(name)).toBe(true); // cache miss → probe runs
     expect(glyphAvailable(name)).toBe(true); // cache hit → same answer
@@ -99,10 +100,7 @@ describe("glyphSource", () => {
       window,
       "getComputedStyle",
     );
-    // biome-ignore lint/suspicious/noExplicitAny: jsdom content shape
-    readSpy.mockImplementation(
-      () => ({ content: "" }) as unknown as CSSStyleDeclaration,
-    );
+    readSpy.mockImplementation(() => document.createElement("div").style);
     expect(glyphAvailable("unloaded-glyph")).toBe(false);
     readSpy.mockRestore();
   });
@@ -173,10 +171,11 @@ it("glyphAvailable falls back to documentElement when body is null", () => {
     window,
     "getComputedStyle",
   );
-  // biome-ignore lint/suspicious/noExplicitAny: jsdom content shape
-  readSpy.mockImplementation(
-    () => ({ content: "\uf2ed" }) as unknown as CSSStyleDeclaration,
-  );
+  readSpy.mockImplementation(() => {
+    const style = document.createElement("div").style;
+    style.setProperty("content", '"\uf2ed"');
+    return style;
+  });
   try {
     const name = "document-element-fallback-probe";
     expect(glyphAvailable(name)).toBe(true);

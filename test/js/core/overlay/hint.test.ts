@@ -212,6 +212,7 @@ describe("HintManager", () => {
     // one — a defensive fallback if the map is mutated externally, not a
     // runtime crash.
     const mgr = new HintManager();
+    // negative: malformed hintMap entry (element missing) exercises the defensive guard.
     mgr.hintMap.set("ghost", { element: undefined } as unknown as never);
     expect(() => mgr.destroy()).not.toThrow();
     expect(mgr.hintMap.size).toBe(0);
@@ -301,9 +302,9 @@ describe("HintManager", () => {
   });
 
   it("shows a hint inside the fullscreen element and anchors it with relative", () => {
-    vi.spyOn(window, "getComputedStyle").mockReturnValue({
-      position: "static",
-    } as unknown as CSSStyleDeclaration);
+    const staticStyle = document.createElement("div").style;
+    staticStyle.position = "static";
+    vi.spyOn(window, "getComputedStyle").mockReturnValue(staticStyle);
     const mgr = new HintManager();
     const container = document.createElement("div");
     document.body.appendChild(container);
@@ -472,6 +473,7 @@ describe("HintManager", () => {
   it("hint.clear is defensive against entries missing a timer or element", () => {
     // Same guards as destroy — a malformed entry must not throw.
     const mgr = new HintManager();
+    // negative: malformed hintMap entry (element/timer missing) exercises the defensive guard.
     mgr.hintMap.set("ghost", { element: undefined, timer: null } as unknown as never);
     expect(() => mgr.clear("ghost")).not.toThrow();
     expect(mgr.hintMap.has("ghost")).toBe(false);
@@ -481,6 +483,7 @@ describe("HintManager", () => {
     // The subkey branch has its own element guard — a malformed entry with no
     // element must not throw when hideHint(key, subkey) is called.
     const mgr = new HintManager();
+    // negative: malformed subkey entry (element/timer missing) exercises the defensive guard.
     mgr.hintMap.set("key|sub", { element: undefined, timer: null } as unknown as never);
     expect(() => mgr.clear("key", "sub")).not.toThrow();
     expect(mgr.hintMap.has("key|sub")).toBe(false);
@@ -1035,6 +1038,7 @@ describe("hint action validation (PUBLIC_ACTION)", () => {
       ["key", "slot", "text", { duration: "1" }],
       ["key", "slot", "text", { icon: 42 }],
     ]) {
+      // negative: deliberately ill-typed argument tuples exercise the runtime guards.
       hint.set(...(args as unknown as Parameters<HintAPI["set"]>));
     }
     hint.clear("");
