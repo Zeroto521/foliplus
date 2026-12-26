@@ -9,7 +9,6 @@ import {
   findConvergenceViolations,
   isDefinition,
   main,
-  runCli,
   startsSanctionedBody,
   stripSanctionedBodies,
   walk,
@@ -250,11 +249,23 @@ describe("LayerControl replay paths converge on one entry", () => {
   });
 });
 
-describe("main / runCli", () => {
+describe("main", () => {
   it("main returns 0 on a clean tree and prints nothing", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
       expect(main(REPO_ROOT)).toBe(0);
+      expect(log).not.toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  it("defaults the root to the module's repo root when none is passed", () => {
+    // The CLI resolves argv[0] before calling main, so the default parameter is
+    // the only path a bare `main()` takes; a dropped default would scan cwd.
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      expect(main()).toBe(0);
       expect(log).not.toHaveBeenCalled();
     } finally {
       log.mockRestore();
@@ -276,63 +287,6 @@ describe("main / runCli", () => {
     } finally {
       log.mockRestore();
       rmSync(dir, { recursive: true, force: true });
-    }
-  });
-
-  it("runCli sets exitCode only when the entry matches the module URL", () => {
-    runCli(
-      [REPO_ROOT],
-      resolve("script/check/replay-convergence.mjs"),
-      resolve("script/check/replay-convergence.mjs"),
-    );
-    expect(process.exitCode).toBe(0);
-    // A different entry must not touch exitCode.
-    runCli(
-      [REPO_ROOT],
-      "/some/other/entry.mjs",
-      resolve("script/check/replay-convergence.mjs"),
-    );
-    expect(process.exitCode).toBe(0);
-  });
-
-  it("runCli executes main when the entry matches and a dirty tree sets exit 1", () => {
-    const dir = makeTree({
-      "foliplus/js/control/LayerControl/controller.ts": "class C {}\n",
-      "foliplus/js/control/LayerControl/ui/lifecycle.ts": "this.replayFilter(id);\n",
-      "foliplus/js/control/LayerControl/ui/listPanel/list.ts": "",
-      "foliplus/js/control/LayerControl/ui/index.ts": "",
-    });
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    try {
-      runCli(
-        [dir],
-        resolve("script/check/replay-convergence.mjs"),
-        resolve("script/check/replay-convergence.mjs"),
-      );
-      expect(process.exitCode).toBe(1);
-      const out = log.mock.calls.map(a => a.join(" ")).join("\n");
-      expect(out).toContain("this.replayFilter(id);");
-    } finally {
-      log.mockRestore();
-      process.exitCode = 0;
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
-
-  it("runCli falls back to cwd when argv is empty (line 197 || side)", () => {
-    // Empty argv[0] → main(process.cwd()) — the clean-tree exit-0 path, but it
-    // exercises the || process.cwd() fallback branch.
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    try {
-      runCli(
-        [],
-        resolve("script/check/replay-convergence.mjs"),
-        resolve("script/check/replay-convergence.mjs"),
-      );
-      expect(process.exitCode).toBe(0);
-    } finally {
-      log.mockRestore();
-      process.exitCode = 0;
     }
   });
 });

@@ -53,7 +53,7 @@ const seedChildren = (rows: string[], head: string | null = "abc1234"): void => 
 /** Run the CLI entry with the given arguments and the real script path, so the
  *  direct-launch guard sees a match. */
 const run = (argv: string[]) =>
-  runCli("#script/check/persistence-bench.mjs", ["node", SCRIPT, ...argv]);
+  runEntry("#script/check/persistence-bench.mjs", ["node", SCRIPT, ...argv]);
 
 /** The parsed report the runner printed as its first JSON block. */
 const reportOf = (log: { mock: { calls: unknown[][] } }): BenchReport => {
@@ -82,32 +82,26 @@ describe("persistence-bench CLI", () => {
   });
 
   it("prints usage and exits 0 for --help", async () => {
-    const exit = trapExit();
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    await expect(run(["--help"])).rejects.toThrow("exit:0");
+    expect(await run(["--help"])).toBe(0);
     expect(log).toHaveBeenCalledWith(expect.stringContaining("--processes <n>"));
-    expect(exit).toHaveBeenCalledWith(0);
   });
 
   it("refuses a non-numeric process count before running anything", async () => {
-    const exit = trapExit();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    await expect(run(["--processes", "abc"])).rejects.toThrow("exit:2");
+    expect(await run(["--processes", "abc"])).toBe(2);
     expect(error).toHaveBeenCalledWith(
       expect.stringContaining("--processes needs a positive integer"),
     );
-    expect(exit).toHaveBeenCalledWith(2);
     expect(spawn).not.toHaveBeenCalled();
   });
 
   it("refuses --release with fewer than eight processes", async () => {
-    const exit = trapExit();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    await expect(run(["--release", "--processes", "4"])).rejects.toThrow("exit:2");
+    expect(await run(["--release", "--processes", "4"])).toBe(2);
     expect(error).toHaveBeenCalledWith(
       expect.stringContaining("--release needs at least 8 processes"),
     );
-    expect(exit).toHaveBeenCalledWith(2);
     expect(spawn).not.toHaveBeenCalled();
   });
 
@@ -139,25 +133,21 @@ describe("persistence-bench CLI", () => {
   });
 
   it("refuses to report a distribution from unusable children", async () => {
-    const exit = trapExit();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     spawn.mockReturnValue({ status: 1, stdout: "", stderr: "crashed" });
-    await expect(run(["--processes", "2"])).rejects.toThrow("exit:0");
+    expect(await run(["--processes", "2"])).toBe(0);
     expect(error).toHaveBeenCalledWith(
       expect.stringContaining("only 0 usable process(es)"),
     );
-    expect(exit).toHaveBeenCalledWith(0);
   });
 
   it("counts a child with no parsable bench row as unusable", async () => {
-    const exit = trapExit();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     spawn.mockReturnValue({ status: 0, stdout: "noise", stderr: "" });
-    await expect(run(["--processes", "2"])).rejects.toThrow("exit:0");
+    expect(await run(["--processes", "2"])).toBe(0);
     expect(error).toHaveBeenCalledWith(
       expect.stringContaining("produced no bench rows"),
     );
-    expect(exit).toHaveBeenCalledWith(0);
   });
 
   it("saves the report as an admission baseline", async () => {
@@ -183,20 +173,17 @@ describe("persistence-bench CLI", () => {
   });
 
   it("fails release admission when a row falls below its bar", async () => {
-    const exit = trapExit();
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
     seedChildren([benchRow(1, 0.5)]);
     const baseline = writeBaseline({ cadences: { "1": { ratio: 1 } } });
-    await expect(
-      run(["--processes", "8", "--release", "--baseline", baseline]),
-    ).rejects.toThrow("exit:1");
+    expect(await run(["--processes", "8", "--release", "--baseline", baseline])).toBe(
+      1,
+    );
     expect(log).toHaveBeenCalledWith(expect.stringContaining("BELOW"));
-    expect(exit).toHaveBeenCalledWith(1);
   });
 
   it("fails release admission on a row with too few samples", async () => {
-    const exit = trapExit();
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
     // Two of eight children carry the row: the median is not admission evidence.
@@ -213,35 +200,31 @@ describe("persistence-bench CLI", () => {
     const baseline = writeBaseline({
       cadences: { "1": { ratio: 1 }, "10": { ratio: 1 } },
     });
-    await expect(
-      run(["--processes", "8", "--release", "--baseline", baseline]),
-    ).rejects.toThrow("exit:1");
+    expect(await run(["--processes", "8", "--release", "--baseline", baseline])).toBe(
+      1,
+    );
     expect(log).toHaveBeenCalledWith(expect.stringContaining("need 8 for release"));
-    expect(exit).toHaveBeenCalledWith(1);
   });
 
   it("reports a baseline row this run lost and a current row with no baseline", async () => {
-    const exit = trapExit();
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     vi.spyOn(console, "error").mockImplementation(() => {});
     seedChildren([benchRow(1, 1), benchRow(10, 1)]);
     const baseline = writeBaseline({
       cadences: { "1": { ratio: 1 }, "100": { ratio: 1 } },
     });
-    await expect(
-      run(["--processes", "8", "--release", "--baseline", baseline]),
-    ).rejects.toThrow("exit:1");
+    expect(await run(["--processes", "8", "--release", "--baseline", baseline])).toBe(
+      1,
+    );
     expect(log).toHaveBeenCalledWith(
       expect.stringContaining("100: no sample this run"),
     );
     expect(log).toHaveBeenCalledWith(
       expect.stringContaining("10: no baseline sample (skip)"),
     );
-    expect(exit).toHaveBeenCalledWith(1);
   });
 
   it("refuses a baseline with rows from the pre-aggregation format", async () => {
-    const exit = trapExit();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(console, "log").mockImplementation(() => {});
     seedChildren([benchRow(1, 1), benchRow(10, 1)]);
@@ -249,31 +232,28 @@ describe("persistence-bench CLI", () => {
     const baseline = writeBaseline({
       cadences: { "1": { ratio: 1 }, "10": { median: 1 } },
     });
-    await expect(
-      run(["--processes", "8", "--release", "--baseline", baseline]),
-    ).rejects.toThrow("exit:2");
+    expect(await run(["--processes", "8", "--release", "--baseline", baseline])).toBe(
+      2,
+    );
     expect(error).toHaveBeenCalledWith(
       expect.stringContaining("predates the aggregated ratio for 10"),
     );
-    expect(exit).toHaveBeenCalledWith(2);
   });
 
   it("refuses a missing baseline file", async () => {
-    const exit = trapExit();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     vi.spyOn(console, "log").mockImplementation(() => {});
     seedChildren([benchRow(1, 1)]);
-    await expect(
-      run([
+    expect(
+      await run([
         "--processes",
         "8",
         "--release",
         "--baseline",
         join(scratch, "absent.json"),
       ]),
-    ).rejects.toThrow("exit:2");
+    ).toBe(2);
     expect(error).toHaveBeenCalledWith(expect.stringContaining("baseline not found"));
-    expect(exit).toHaveBeenCalledWith(2);
   });
 
   it("takes the middle sample when a row has an odd count", async () => {
@@ -284,29 +264,23 @@ describe("persistence-bench CLI", () => {
   });
 
   it("exits 2 when release admission has no usable process", async () => {
-    const exit = trapExit();
     vi.spyOn(console, "error").mockImplementation(() => {});
     spawn.mockReturnValue({ status: 1, stdout: "", stderr: "crashed" });
-    await expect(run(["--processes", "8", "--release"])).rejects.toThrow("exit:2");
-    expect(exit).toHaveBeenCalledWith(2);
+    expect(await run(["--processes", "8", "--release"])).toBe(2);
   });
 
   it("keeps a report-only run alive on a missing or stale baseline", async () => {
-    const exit = trapExit();
     seedChildren([benchRow(1, 1)]);
     vi.spyOn(console, "log").mockImplementation(() => {});
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    await expect(
-      run(["--processes", "2", "--baseline", join(scratch, "absent.json")]),
-    ).rejects.toThrow("exit:0");
+    expect(
+      await run(["--processes", "2", "--baseline", join(scratch, "absent.json")]),
+    ).toBe(0);
     expect(error).toHaveBeenCalledWith(expect.stringContaining("baseline not found"));
 
     const stale = writeBaseline({ cadences: { "1": { median: 1 } } });
-    await expect(run(["--processes", "2", "--baseline", stale])).rejects.toThrow(
-      "exit:0",
-    );
-    expect(exit).toHaveBeenCalledWith(0);
+    await expect(run(["--processes", "2", "--baseline", stale])).toBe(0);
   });
 
   it("skips every row of a baseline that carries no cadences", async () => {

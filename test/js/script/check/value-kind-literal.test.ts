@@ -2,11 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  findBareValueKindLiterals,
-  main,
-  runCli,
-} from "#script/check/value-kind-literal.mjs";
+import { findBareValueKindLiterals, main } from "#script/check/value-kind-literal.mjs";
 
 // VALUE_KIND literal drift guard: the by-value config kind is a persisted
 // vocabulary — `kind: "numeric"` / `kind: "category"` select the ramp arms
@@ -182,38 +178,6 @@ describe("value-kind literals use the VALUE_KIND constant", () => {
     rmSync(dir, { recursive: true, force: true });
     expect(hits.length).toBe(1);
     expect(hits[0].context).toBe("binary");
-  });
-
-  it("runCli dispatch runs main when the entry matches the module (in-process)", () => {
-    const prev = process.exitCode;
-    process.exitCode = 0;
-    const dir = mkdtempSync(join(tmpdir(), "value-kind-"));
-    mkdirSync(join(dir, "foliplus", "js", "core", "layer"), { recursive: true });
-    writeFileSync(
-      join(dir, "foliplus", "js", "core", "layer", "ok.ts"),
-      "const x = { value: 1 };\n",
-    );
-    // The script's own entry URL matches, so runCli takes its branch and calls main.
-    runCli(
-      [dir],
-      resolve("script/check/value-kind-literal.mjs"),
-      resolve("script/check/value-kind-literal.mjs"),
-    );
-    expect(process.exitCode).toBe(0);
-    process.exitCode = prev;
-    rmSync(dir, { recursive: true, force: true });
-  });
-
-  it("runCli dispatch is a no-op when the entry is not this module", () => {
-    const prev = process.exitCode;
-    process.exitCode = 42;
-    runCli(
-      [process.cwd()],
-      "C:/not/this/module.js",
-      resolve("script/check/value-kind-literal.mjs"),
-    );
-    expect(process.exitCode).toBe(42);
-    process.exitCode = prev;
   });
 
   it("does not flag a comparison on a non-kind variable", () => {

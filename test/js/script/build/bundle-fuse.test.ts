@@ -1,5 +1,5 @@
 import { repoPath } from "#test/path.js";
-import { runCli, trapExit } from "../fixture.js";
+import { runCli as importScript } from "../fixture.js";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join, resolve } from "path";
@@ -15,6 +15,20 @@ import {
   main,
   readSizes,
 } from "#script/build/bundle-fuse.mjs";
+
+/** Drive one script's CLI entry in-process with `process.argv` replaced (a
+ *  spawned child is invisible to the coverage collector), then report the code
+ *  it left on `process.exitCode`; the fixture restores argv afterwards. */
+const runEntry = async (spec: string, argv: string[]): Promise<number> => {
+  const prev = process.exitCode;
+  process.exitCode = 0;
+  try {
+    await importScript(spec, argv);
+    return process.exitCode ?? 0;
+  } finally {
+    process.exitCode = prev;
+  }
+};
 
 // The "defaults --root to the checkout" case runs the tool without --root, so
 // it reads the checkout's own foliplus/dist. Without a prior build there is no
@@ -185,11 +199,9 @@ describe("bundle-fuse dev-dist guard", () => {
   it("main() propagates the guard refusal to its exit code", () => {
     const root = mkTmp();
     mkDist(root, { "foliplus-LocateControl.min.js": "x" });
-    const exit = trapExit();
     expect(() => main([`--root=${root}`], { devDist: true })).toThrow(
       `exit:${EXIT_FUSE}`,
     );
-    expect(exit).toHaveBeenCalledWith(EXIT_FUSE);
   });
 });
 
@@ -284,38 +296,30 @@ describe("CLI entry", () => {
     vi.restoreAllMocks();
   });
 
-  it("--help prints the usage and exits 0", () => {
+  it("--help prints the usage and returns 0", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    const exit = trapExit();
-    expect(() => main(["--help"])).toThrow(`exit:${EXIT_OK}`);
-    expect(exit).toHaveBeenCalledWith(EXIT_OK);
+    expect(main(["--help"])).toBe(EXIT_OK);
     expect(log.mock.calls.join("\n")).toContain("Usage:");
   });
 
-  it("prints the error and exits 1 on an unknown flag", () => {
+  it("prints the error and returns the fuse code on an unknown flag", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const exit = trapExit();
-    expect(() => main(["--bogus"])).toThrow(`exit:${EXIT_FUSE}`);
-    expect(exit).toHaveBeenCalledWith(EXIT_FUSE);
+    expect(main(["--bogus"])).toBe(EXIT_FUSE);
     expect(error.mock.calls.join("\n")).toContain("Unknown flag: --bogus");
   });
 
-  it("exits with the fuse verdict for a real dist tree", () => {
+  it("returns the fuse verdict for a real dist tree", () => {
     const root = mkTmp();
     mkDist(root, { "foliplus-LocateControl.min.js": payload(20 * 1024) });
-    const exit = trapExit();
-    expect(() => main([`--root=${root}`])).toThrow(`exit:${EXIT_FUSE}`);
-    expect(exit).toHaveBeenCalledWith(EXIT_FUSE);
+    expect(main([`--root=${root}`])).toBe(EXIT_FUSE);
   });
 
-  it("exits 0 when every artifact is under its cap", () => {
+  it("returns 0 when every artifact is under its cap", () => {
     const root = mkTmp();
     const files: Record<string, string> = {};
     for (const key of Object.keys(FUSE_CAPS)) files[key] = "x";
     mkDist(root, files);
-    const exit = trapExit();
-    expect(() => main([`--root=${root}`])).toThrow(`exit:${EXIT_OK}`);
-    expect(exit).toHaveBeenCalledWith(EXIT_OK);
+    expect(main([`--root=${root}`])).toBe(EXIT_OK);
   });
 
   it("defaults --root to the checkout and fuses it", async ({ skip }) => {
@@ -326,7 +330,7 @@ describe("CLI entry", () => {
     // dist — the Makefile and CI call it exactly this way. The dist dir is
     // shared build output that build.test.ts asserts on, so the size read is
     // mocked at the lib seam instead: the reimported module's readSizes
-    // reports one under-cap artifact, and main() fuses that (exit:0) without
+    // reports one under-cap artifact, and main() fuses that (code 0) without
     // touching the real dist tree.
     vi.doMock("#script/build/bundle-size-lib.mjs", async importOriginal => {
       const actual = (await importOriginal()) as Record<string, unknown>;
@@ -338,26 +342,21 @@ describe("CLI entry", () => {
     vi.resetModules();
     try {
       const mod = await import("#script/build/bundle-fuse.mjs");
-      const exit = trapExit();
       // devDist:false — the real dist may carry a dev marker; this case is about
       // the under-cap verdict, not the guard (which has its own cases below).
-      expect(() => mod.main([], { devDist: false })).toThrow(`exit:${EXIT_OK}`);
-      expect(exit).toHaveBeenCalledWith(EXIT_OK);
+      expect(mod.main([], { devDist: false })).toBe(EXIT_OK);
     } finally {
-      vi.doUnmock("#script/bundle-size-lib.mjs");
+      vi.doUnmock("#script/build/bundle-size-lib.mjs");
       vi.resetModules();
     }
   }, 30000);
 
   it("runs main() only when launched directly as a script", async () => {
-    const exit = trapExit();
-    await expect(
-      runCli("#script/build/bundle-fuse.mjs", ["node", SCRIPT, "--help"]),
-    ).rejects.toThrow(`exit:${EXIT_OK}`);
-    expect(exit).toHaveBeenCalledWith(EXIT_OK);
+    expect(
+      await runEntry("#script/build/bundle-fuse.mjs", ["node", SCRIPT, "--help"]),
+    ).toBe(EXIT_OK);
   });
 });
-
 describe("documented exit codes", () => {
   it("lists exactly the codes this tool returns", () => {
     // The header table drifted once: it claimed 4 for "an artifact has no cap",

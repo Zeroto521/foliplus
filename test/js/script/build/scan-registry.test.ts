@@ -1,4 +1,4 @@
-import { runCli, trapExit } from "../fixture.js";
+import { runCli as importScript } from "../fixture.js";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { join, resolve } from "path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +13,20 @@ import {
   registryUsedExports,
   resolvePaths,
 } from "#script/build/scan-registry.mjs";
+
+/** Drive one script's CLI entry in-process with `process.argv` replaced (a
+ *  spawned child is invisible to the coverage collector), then report the code
+ *  it left on `process.exitCode`; the fixture restores argv afterwards. */
+const runEntry = async (spec: string, argv: string[]): Promise<number> => {
+  const prev = process.exitCode;
+  process.exitCode = 0;
+  try {
+    await importScript(spec, argv);
+    return process.exitCode ?? 0;
+  } finally {
+    process.exitCode = prev;
+  }
+};
 
 const FS = require("fs");
 const PATH = require("path");
@@ -845,16 +859,14 @@ describe("pure CLI parsing", () => {
     // argv[1] deliberately does NOT name this module, so only the import
     // itself can produce the error.
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const exit = trapExit();
     try {
-      const mod = await runCli("#script/build/scan-registry.mjs", [
+      const mod = await runEntry("#script/build/scan-registry.mjs", [
         "node",
         "/some/other/script.mjs",
         "--dev",
         "--verify",
       ]);
       expect(mod.generateRegistry).toBeTypeOf("function");
-      expect(exit).not.toHaveBeenCalled();
       expect(error).not.toHaveBeenCalled();
     } finally {
       vi.restoreAllMocks();
@@ -1099,21 +1111,17 @@ describe("CLI entry", () => {
 
   it("--help prints the usage and exits 0", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    const exit = trapExit();
-    await expect(
-      runCli("#script/build/scan-registry.mjs", ["node", SCRIPT, "--help"]),
-    ).rejects.toThrow("exit:0");
-    expect(exit).toHaveBeenCalledWith(0);
+    expect(
+      await runEntry("#script/build/scan-registry.mjs", ["node", SCRIPT, "--help"]),
+    ).toBe(0);
     expect(log.mock.calls.join("\n")).toContain("Usage:");
   });
 
   it("prints the error and exits 1 on an unknown flag", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const exit = trapExit();
-    await expect(
-      runCli("#script/build/scan-registry.mjs", ["node", SCRIPT, "--bogus"]),
-    ).rejects.toThrow("exit:1");
-    expect(exit).toHaveBeenCalledWith(1);
+    expect(
+      await runEntry("#script/build/scan-registry.mjs", ["node", SCRIPT, "--bogus"]),
+    ).toBe(1);
     expect(error.mock.calls.join("\n")).toContain("Unknown flag: --bogus");
   });
 
@@ -1121,7 +1129,7 @@ describe("CLI entry", () => {
     // `process.argv[1]` matching this module's own URL is the guard's true
     // branch (`main()`), only reachable by re-importing with argv replaced.
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    await runCli("#script/build/scan-registry.mjs", ["node", SCRIPT]);
+    await runEntry("#script/build/scan-registry.mjs", ["node", SCRIPT]);
     const out = log.mock.calls.join("\n");
     expect(out).toContain("_shared-registry.ts written");
   });
@@ -1130,7 +1138,7 @@ describe("CLI entry", () => {
     // The `!opts.silent` guard's false branch: a silent run writes the registry
     // without printing the summary line.
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    await runCli("#script/build/scan-registry.mjs", ["node", SCRIPT, "--silent"]);
+    await runEntry("#script/build/scan-registry.mjs", ["node", SCRIPT, "--silent"]);
     expect(log).not.toHaveBeenCalled();
   });
 });

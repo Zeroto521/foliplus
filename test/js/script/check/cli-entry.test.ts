@@ -340,3 +340,49 @@ describe("cli-entry guard: allowlist is neither stale nor decorative", () => {
     });
   });
 });
+
+describe("CLI exit and runCli convergence (relational)", () => {
+  // The same walk the entry guard uses, so the two guards can never disagree
+  // about which files are scripts.
+  const SCANNED = scanCliEntry(REPO_ROOT).scanned;
+  const source = (rel: string): string =>
+    maskCode(readFileSync(resolve(REPO_ROOT, rel), "utf8").replace(/\r\n/g, "\n"));
+
+  it("is a real scan: the walk covers the whole script tree", () => {
+    // A walk that returned one file would make both assertions below vacuous.
+    // 57 modules today; the floor stays well below the count so adding a
+    // script is green while a broken walk (0 files) is RED.
+    expect(SCANNED.length).toBeGreaterThanOrEqual(50);
+    expect(SCANNED).toContain("script/args.mjs");
+    expect(SCANNED).toContain("script/check/persistence-bench.mjs");
+  });
+
+  it("no script calls process.exit; the verdict lands on process.exitCode", () => {
+    // process.exit() kills the process where it stands, so every statement
+    // after it is dead. The migration replaced each call with a return code,
+    // which only stays equivalent while no call comes back.
+    const offenders = SCANNED.filter(rel => /\bprocess\.exit\s*\(/.test(source(rel)));
+    expect(offenders).toEqual([]);
+  });
+
+  it("only script/args.mjs defines runCli; every other module imports it", () => {
+    // A local copy is a second wire: it can drift on argv defaults, on the
+    // exitCode contract, or on the throw handling, and nothing would catch it.
+    const offenders = SCANNED.filter(
+      rel =>
+        rel !== "script/args.mjs" &&
+        /\b(?:const|function)\s+runCli\b/.test(source(rel)),
+    );
+    expect(offenders).toEqual([]);
+  });
+
+  it("the shared wire is really used: the migrated modules call it", () => {
+    // Guards the other direction: deleting every runCli call would leave the
+    // two assertions above green (no local copy, no process.exit) while every
+    // entry silently stopped reporting its code.
+    const users = SCANNED.filter(
+      rel => rel !== "script/args.mjs" && /\brunCli\s*\(/.test(source(rel)),
+    );
+    expect(users.length).toBeGreaterThanOrEqual(20);
+  });
+});

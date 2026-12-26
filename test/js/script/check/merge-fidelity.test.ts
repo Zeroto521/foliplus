@@ -19,7 +19,6 @@ import {
   parseArgs,
   patchHunks,
   patchPreservesMain,
-  runCli,
   scanMergeReverts,
   staleAllowlist,
   staleNewEntries,
@@ -563,24 +562,6 @@ describe("CI wiring", () => {
     expect(lint).toBeTruthy();
     expect(lint).toContain("fetch-depth: 0");
   });
-});
-
-describe("runCli", () => {
-  it("runs main only when entry matches the module URL", () => {
-    const { repo, mainRef } = buildMergedRepo({
-      branchTouchG: true,
-      mainTouchF: true,
-    });
-    const self = resolve("script/check/merge-fidelity.mjs");
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    try {
-      runCli([`--cwd=${repo}`, `--main=${mainRef}`], self, self);
-      runCli([], "/some/other/entry.mjs", self);
-      expect(log).toHaveBeenCalled();
-    } finally {
-      log.mockRestore();
-    }
-  }, 30000);
 });
 
 describe("patch hunk preservation", () => {

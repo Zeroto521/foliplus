@@ -616,7 +616,7 @@ describe("buildConfigSchema", () => {
 
   it("throws on a union without values", async () => {
     const bad = { ...schema, common: { mode: { ts: "union", values: [] } } };
-    await expect(buildConfigSchema(bad, TEST_FP)).rejects.toThrow("non-empty values");
+    expect(await buildConfigSchema(bad, TEST_FP)).rejects.toThrow("non-empty values");
   });
 
   it("throws on an unknown ts tag", async () => {
@@ -709,20 +709,15 @@ describe("main", () => {
         "utf-8",
       );
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-      const exitSpy = vi.spyOn(process, "exit").mockImplementation(() => {
-        throw new Error("exit:1");
-      });
       try {
         await expect(
           main(mainOpts({ json: jsonPath, out: outPath, verify: true })),
-        ).rejects.toThrow("exit:1");
-        expect(exitSpy).toHaveBeenCalledWith(1);
+        ).toBe(1);
         expect(errorSpy.mock.calls.join("\n")).toContain(
           "carries a stale SCHEMA_FINGERPRINT",
         );
       } finally {
         errorSpy.mockRestore();
-        exitSpy.mockRestore();
       }
     },
     SLOW,
@@ -734,18 +729,13 @@ describe("main", () => {
       withTmp();
       const missing = join(dirname(outPath), "missing-config-schema.ts");
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-      const exitSpy = vi.spyOn(process, "exit").mockImplementation(() => {
-        throw new Error("exit:1");
-      });
       try {
-        await expect(
-          main(mainOpts({ json: jsonPath, out: missing, verify: true })),
-        ).rejects.toThrow("exit:1");
-        expect(exitSpy).toHaveBeenCalledWith(1);
+        expect(
+          await main(mainOpts({ json: jsonPath, out: missing, verify: true })),
+        ).toBe(1);
         expect(errorSpy.mock.calls.join("\n")).toContain(`cannot read ${missing}`);
       } finally {
         errorSpy.mockRestore();
-        exitSpy.mockRestore();
       }
     },
     SLOW,
@@ -757,18 +747,11 @@ describe("main", () => {
       withTmp();
       const missing = join(dirname(outPath), "missing-schema.json");
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-      const exitSpy = vi.spyOn(process, "exit").mockImplementation(() => {
-        throw new Error("exit:1");
-      });
       try {
-        await expect(main(mainOpts({ json: missing, out: outPath }))).rejects.toThrow(
-          "exit:1",
-        );
-        expect(exitSpy).toHaveBeenCalledWith(1);
+        expect(await main(mainOpts({ json: missing, out: outPath }))).toBe(1);
         expect(errorSpy.mock.calls.join("\n")).toContain(`cannot read ${missing}`);
       } finally {
         errorSpy.mockRestore();
-        exitSpy.mockRestore();
       }
     },
     SLOW,
@@ -781,20 +764,15 @@ describe("main", () => {
       const malformed = join(dirname(outPath), "malformed-schema.json");
       writeFileSync(malformed, "{not json", "utf-8");
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-      const exitSpy = vi.spyOn(process, "exit").mockImplementation(() => {
-        throw new Error("exit:1");
-      });
       try {
         await expect(main(mainOpts({ json: malformed, out: outPath }))).rejects.toThrow(
           "exit:1",
         );
-        expect(exitSpy).toHaveBeenCalledWith(1);
         const printed = errorSpy.mock.calls.join("\n");
         expect(printed).toContain(`${malformed} is not valid JSON`);
         expect(printed).not.toContain("SyntaxError");
       } finally {
         errorSpy.mockRestore();
-        exitSpy.mockRestore();
       }
     },
     SLOW,
@@ -809,16 +787,11 @@ describe("main", () => {
       withTmp();
       const shapes = ["{}", "null", "[]", "5", '{"common":{}}'];
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-      const exitSpy = vi.spyOn(process, "exit").mockImplementation(() => {
-        throw new Error("exit:1");
-      });
       try {
         for (const shape of shapes) {
           writeFileSync(jsonPath, shape, "utf-8");
           errorSpy.mockClear();
-          await expect(
-            main(mainOpts({ json: jsonPath, out: outPath })),
-          ).rejects.toThrow("exit:1");
+          await expect(main(mainOpts({ json: jsonPath, out: outPath }))).toBe(1);
           const printed = errorSpy.mock.calls.join("\n");
           expect(printed).toContain(`${jsonPath}: not a foliplus schema dump`);
           expect(printed).not.toContain("TypeError");
@@ -826,7 +799,6 @@ describe("main", () => {
         expect(exitSpy).toHaveBeenCalledTimes(shapes.length);
       } finally {
         errorSpy.mockRestore();
-        exitSpy.mockRestore();
       }
     },
     SLOW,
@@ -847,18 +819,13 @@ describe("main", () => {
       );
       writeFileSync(outPath, text, "utf-8");
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-      const exitSpy = vi.spyOn(process, "exit").mockImplementation(() => {
-        throw new Error("exit:1");
-      });
       try {
-        await expect(
-          main(mainOpts({ json: jsonPath, out: outPath, verify: true })),
-        ).rejects.toThrow("exit:1");
-        expect(exitSpy).toHaveBeenCalledWith(1);
+        expect(
+          await main(mainOpts({ json: jsonPath, out: outPath, verify: true })),
+        ).toBe(1);
         expect(errorSpy.mock.calls.join("\n")).toContain("stale SCHEMA_FINGERPRINT");
       } finally {
         errorSpy.mockRestore();
-        exitSpy.mockRestore();
       }
     },
     SLOW,
@@ -877,18 +844,13 @@ describe("main", () => {
       );
       writeFileSync(outPath, text, "utf-8");
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-      const exitSpy = vi.spyOn(process, "exit").mockImplementation(() => {
-        throw new Error("exit:1");
-      });
       try {
-        await expect(
-          main(mainOpts({ json: jsonPath, out: outPath, verify: true })),
-        ).rejects.toThrow("exit:1");
-        expect(exitSpy).toHaveBeenCalledWith(1);
+        expect(
+          await main(mainOpts({ json: jsonPath, out: outPath, verify: true })),
+        ).toBe(1);
         expect(errorSpy.mock.calls.join("\n")).toContain("stale SCHEMA_FINGERPRINT");
       } finally {
         errorSpy.mockRestore();
-        exitSpy.mockRestore();
       }
     },
     SLOW,
@@ -951,9 +913,6 @@ describe("main", () => {
       );
       const writeFileSyncMock = vi.fn();
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-      const exitSpy = vi.spyOn(process, "exit").mockImplementation(() => {
-        throw new Error("exit:1");
-      });
       vi.doMock("fs", () => ({
         default: {
           existsSync,
@@ -971,8 +930,7 @@ describe("main", () => {
       vi.resetModules();
       try {
         const mod = await import("#script/build/emit-config-schema.mjs");
-        await expect(mod.main({ out: outPath } as never)).rejects.toThrow("exit:1");
-        expect(exitSpy).toHaveBeenCalledWith(1);
+        expect(await mod.main({ out: outPath } as never)).toBe(1);
         const printed = errorSpy.mock.calls.join("\n");
         expect(printed).toContain("stdin is not valid JSON");
         expect(printed).not.toContain("SyntaxError");
@@ -982,7 +940,6 @@ describe("main", () => {
         vi.doUnmock("prettier");
         vi.resetModules();
         errorSpy.mockRestore();
-        exitSpy.mockRestore();
         rmSync(tmp, { recursive: true, force: true });
       }
     },
@@ -1029,17 +986,13 @@ describe("CLI entry", () => {
 
   it("--help prints the usage and exits 0", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    const exit = trapExit();
-    await expect(runCli(["node", SCRIPT, "--help"])).rejects.toThrow("exit:0");
-    expect(exit).toHaveBeenCalledWith(0);
+    expect(await runCli(["node", SCRIPT, "--help"])).toBe(0);
     expect(log.mock.calls.join("\n")).toContain("Usage:");
   });
 
   it("prints the error and exits 1 on an unknown flag", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const exit = trapExit();
-    await expect(runCli(["node", SCRIPT, "--bogus"])).rejects.toThrow("exit:1");
-    expect(exit).toHaveBeenCalledWith(1);
+    expect(await runCli(["node", SCRIPT, "--bogus"])).toBe(1);
     expect(error.mock.calls.join("\n")).toContain("Unknown flag: --bogus");
   });
 

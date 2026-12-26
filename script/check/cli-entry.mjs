@@ -19,6 +19,9 @@
  *   - `process.argv[<n>]` for n other than 1 is not the entry: allowed;
  *   - `process.argv[1]` is allowed only as the whole argument of an
  *     `isEntry(...)` or `runCli(...)` call;
+ *   - the one exception is `script/args.mjs`, which owns the wire and is the
+ *     only module that may read the entry out of `process.argv[1]` (every
+ *     other module receives it through `runCli`'s parameters);
  *   - any other `process.argv` use (destructuring, `.at(1)`, a method call) is
  *     a violation;
  *   - a whole-vector alias (`const argv = process.argv`) is tracked one
@@ -64,6 +67,11 @@ const SCANNED_FILES_FLOOR = 40;
 /** Files exempt from the rule. Empty by design; an entry must carry a reason
  *  and fails the guard once stale. */
 const ENTRY_ALLOWLIST = new Map();
+
+/** The single source of the entry decision. It is not an allowlist entry: the
+ *  rule above is structural (only this module reads `process.argv[1]`), so a
+ *  rename or move of args.mjs has to update it here. */
+const ENTRY_OWNER = "script/args.mjs";
 
 /** 1-based line of `index` in `text`. */
 const lineAt = (text, index) => text.slice(0, index).split("\n").length;
@@ -168,9 +176,11 @@ const checkRunCli = code => {
 /**
  * Check one module's source.
  * @param {string} source
+ * @param {{ owner?: boolean }} [o] `owner: true` for `script/args.mjs` itself,
+ *   the one module that may read `process.argv[1]` directly
  * @returns {{ line: number, message: string }[]}
  */
-const checkSource = source => {
+const checkSource = (source, { owner = false } = {}) => {
   const code = maskNonCode(source);
   const hits = [];
   const aliases = new Set();
@@ -182,6 +192,8 @@ const checkSource = source => {
 
     const indexed = /^\s*\[\s*(\d+)\s*\]/.exec(after);
     if (indexed && indexed[1] !== "1") continue; // argv[0] / argv[2]: not the entry
+    // The wire's owner reads the entry exactly once, as a default parameter.
+    if (indexed && owner) continue;
 
     if (!indexed) {
       const whole = /^\s*(?=[,;)}\n]|$)/.test(after);
@@ -282,7 +294,8 @@ const scanCliEntry = (
   const scanned = files.map(f => path.relative(root, f).split(path.sep).join("/"));
   const raw = [];
   files.forEach((file, i) => {
-    for (const hit of checkSource(fs.readFileSync(file, "utf8"))) {
+    const owner = scanned[i] === ENTRY_OWNER;
+    for (const hit of checkSource(fs.readFileSync(file, "utf8"), { owner })) {
       raw.push({ file: scanned[i], ...hit });
     }
   });
@@ -320,4 +333,11 @@ if (isEntry(import.meta.url, process.argv[1])) {
   process.exitCode = main(resolveScanRoot(process.argv[2], import.meta.url));
 }
 
-export { ENTRY_ALLOWLIST, SCANNED_FILES_FLOOR, checkSource, main, scanCliEntry };
+export {
+  ENTRY_ALLOWLIST,
+  ENTRY_OWNER,
+  SCANNED_FILES_FLOOR,
+  checkSource,
+  main,
+  scanCliEntry,
+};

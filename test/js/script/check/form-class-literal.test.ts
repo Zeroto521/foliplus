@@ -13,7 +13,6 @@ import {
   findBareFormClassLiterals,
   hasBareToken,
   main,
-  runCli,
 } from "#script/check/form-class-literal.mjs";
 
 const REPO_ROOT = process.cwd();
@@ -97,37 +96,6 @@ describe("FORM_CLASS literals use the shared vocabulary", () => {
     const code = main(dir);
     rmSync(dir, { recursive: true, force: true });
     expect(code).toBe(0);
-  });
-
-  it("runCli dispatch runs main when the entry matches the module (in-process)", () => {
-    const prev = process.exitCode;
-    process.exitCode = 0;
-    const dir = mkdtempSync(join(tmpdir(), "form-class-"));
-    mkdirSync(join(dir, "foliplus", "js", "ui"), { recursive: true });
-    writeFileSync(
-      join(dir, "foliplus", "js", "ui", "ok.ts"),
-      "const x = { value: 1 };\n",
-    );
-    runCli(
-      [dir],
-      resolve("script/check/form-class-literal.mjs"),
-      resolve("script/check/form-class-literal.mjs"),
-    );
-    expect(process.exitCode).toBe(0);
-    process.exitCode = prev;
-    rmSync(dir, { recursive: true, force: true });
-  });
-
-  it("runCli dispatch is a no-op when the entry is not this module", () => {
-    const prev = process.exitCode;
-    process.exitCode = 42;
-    runCli(
-      [process.cwd()],
-      "C:/not/this/module.js",
-      resolve("script/check/form-class-literal.mjs"),
-    );
-    expect(process.exitCode).toBe(42);
-    process.exitCode = prev;
   });
 
   it("the CLI really runs: a spawned violating tree exits 1", () => {

@@ -1,12 +1,8 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  findControlInsetViolations,
-  main,
-  runCli,
-} from "#script/check/control-inset.mjs";
+import { findControlInsetViolations, main } from "#script/check/control-inset.mjs";
 
 // Control inset single-source guard: .foliplus-input-skin owns the one
 // horizontal text inset of the input family (--foliplus-ctrl-inset-x), and
@@ -110,32 +106,6 @@ describe("control inset single source", () => {
     rmSync(bad, { recursive: true, force: true });
   });
 
-  it("runCli dispatch runs main when the entry matches the module (in-process)", () => {
-    const prev = process.exitCode;
-    process.exitCode = 0;
-    const dir = makeRepo(GOOD);
-    runCli(
-      [dir],
-      resolve("script/check/control-inset.mjs"),
-      resolve("script/check/control-inset.mjs"),
-    );
-    expect(process.exitCode).toBe(0);
-    process.exitCode = prev;
-    rmSync(dir, { recursive: true, force: true });
-  });
-
-  it("runCli dispatch is a no-op when the entry is not this module", () => {
-    const prev = process.exitCode;
-    process.exitCode = 42;
-    runCli(
-      [resolve(".")],
-      "C:/not/this/module.js",
-      resolve("script/check/control-inset.mjs"),
-    );
-    expect(process.exitCode).toBe(42);
-    process.exitCode = prev;
-  });
-
   it("flags a second token consumer (token appears twice)", () => {
     const dir = makeRepo(`.foliplus-input-skin {
   padding: 0 var(--foliplus-ctrl-inset-x);
@@ -159,27 +129,6 @@ describe("control inset single source", () => {
     rmSync(dir, { recursive: true, force: true });
     expect(hits.length).toBe(1);
     expect(hits[0].text).toMatch(/other than .foliplus-input-skin/);
-  });
-
-  it("runCli drives the violating main path (prints the violation)", () => {
-    const prev = process.exitCode;
-    process.exitCode = 0;
-    const dir = makeRepo(`.foliplus-input-skin {
-  padding: 0 var(--foliplus-ctrl-inset-x);
-}
-.foliplus-form-select {
-  padding-right: var(--foliplus-space-xxl);
-  padding-left: var(--foliplus-space-md);
-}
-`);
-    runCli(
-      [dir],
-      resolve("script/check/control-inset.mjs"),
-      resolve("script/check/control-inset.mjs"),
-    );
-    expect(process.exitCode).toBe(1);
-    process.exitCode = prev;
-    rmSync(dir, { recursive: true, force: true });
   });
 
   it("ignores CSS comments when scanning rules", () => {

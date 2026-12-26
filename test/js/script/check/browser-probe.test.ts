@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   buildReport,
@@ -11,7 +11,6 @@ import {
   parseProbe,
   renderSummary,
   renderText,
-  runCli,
 } from "#script/check/browser-probe.mjs";
 
 // The runner only reads a checkout, so every branch runs against throwaway
@@ -127,19 +126,6 @@ describe("runCli", () => {
   // coverage in a loaded full-suite run (junit), and it tripped the 10 s
   // default ceiling once on a shared, loaded host. Budget carries that
   // measurement; the assertions are unchanged.
-  it("sets the exit code only when the entry is this module", () => {
-    const own: { exitCode?: number } = {};
-    runCli(["--strict"], resolve("script/check/browser-probe.mjs"), own);
-    expect(own.exitCode).toBe(0);
-
-    const other: { exitCode?: number } = {};
-    runCli(["--strict"], "/other/entry.mjs", other);
-    expect(other.exitCode).toBeUndefined();
-
-    const missing: { exitCode?: number } = {};
-    runCli(["--strict"], undefined, missing);
-    expect(missing.exitCode).toBeUndefined();
-  }, 30_000);
 });
 
 describe("buildReport — inline JS strings", () => {
