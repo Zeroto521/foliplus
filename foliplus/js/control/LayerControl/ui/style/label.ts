@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/label — label style controls in the style drawer
 // Per-layer label controls — the ⚙︎ drawer's "Label" section.
 // Moved verbatim from ui/style.ts. Owns the field cache,
 // the toggle/select wiring through the panel label write, and the load-time

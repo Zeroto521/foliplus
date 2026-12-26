@@ -1,3 +1,4 @@
+// control/LayerControl/ui/state — persisted user state (fold, hidden, names) apply and save
 // LayerControl UI — persisted user state (fold / hidden / names) apply + save.
 //
 // The record ↔ UI assembly layer: `loadPersistedState` fills the shell from

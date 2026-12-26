@@ -1,3 +1,4 @@
+// control/HeatmapControl/icon — HeatmapControl SVG icons
 // HeatmapControl SVG icons.
 import * as CONST from "./const.js";
 

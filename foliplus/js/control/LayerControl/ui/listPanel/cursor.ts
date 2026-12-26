@@ -1,3 +1,4 @@
+// control/LayerControl/ui/listPanel/cursor — roving cursor state and navigation primitives
 // LayerControl UI — Roving cursor state + navigation primitives.
 // Owns the activeIdx / FOCUSED-marker / ListCursor bookkeeping; both the list
 // rebuild path (list.ts) and the keyboard handler (keyboard.ts) delegate here

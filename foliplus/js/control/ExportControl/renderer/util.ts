@@ -1,3 +1,4 @@
+// control/ExportControl/renderer/util — shared helpers and types for the ExportControl renderer passes
 // Shared helpers and types for the ExportControl renderer passes.
 // Moved from renderer.ts — nothing here depends on L or the DOM beyond the
 // types themselves, so every pass module can import without a cycle.

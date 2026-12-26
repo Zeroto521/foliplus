@@ -1,3 +1,4 @@
+// control/HeatmapControl/template — HeatmapControl DOM template, isolated from logic
 // HeatmapControl DOM template — isolated from logic for maintainability.
 // Static HTML is built via innerHTML; dynamic/conditional rendering uses dom.el.
 //

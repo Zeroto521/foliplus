@@ -1,3 +1,4 @@
+// control/LayerControl/ui/overlayPanel/attr — layer attributes panel
 // LayerControl UI — Layer attributes panel.
 import { ATTRS_ROW_WRAP_CHARS } from "../context.js";
 import { displayName } from "../listPanel/rowView.js";

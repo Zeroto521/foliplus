@@ -1,3 +1,4 @@
+// control/SearchControl/const — SearchControl CSS class names
 // SearchControl constants — CSS classes, search parameters, zoom levels.
 import { identityOf } from "#core/lifecycle/index.js";
 import { scopedStorageKey } from "#platform/storage.js";

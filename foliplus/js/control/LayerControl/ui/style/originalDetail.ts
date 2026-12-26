@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/originalDetail — original style detail projection for layers
 // Original-colors mode — the read-only presentation of the author's own paint.
 //
 // Shared by both faces: the fill's original mode and a border whose author paints

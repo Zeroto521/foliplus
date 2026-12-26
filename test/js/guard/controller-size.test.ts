@@ -75,8 +75,9 @@ const CONTROLLER = resolve(
  *  handle is released, raising it to the measured 2059. The actual-paint read
  *  (#2446) adds the `getPaint` facade entry and the registry-backed method
  *  (+19), for the measured 2078. The refactor-residual batch deletes seven
- *  detached JSDoc blocks and their stale claims (-13), for the measured 2065. */
-const BUDGET = 2065;
+ *  detached JSDoc blocks and their stale claims (-13), for the measured 2065.
+ *  The file-header pass adds the canonical first line (+1), for the measured 2066. */
+const BUDGET = 2066;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>
