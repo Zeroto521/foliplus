@@ -191,30 +191,30 @@ describe("setLabelText", () => {
 
 describe("animateDashSweep", () => {
   it("applies sweep style and cleans up on animationend", () => {
-    const path = {
-      getTotalLength: () => 120,
-      style: { setProperty: vi.fn(), removeProperty: vi.fn() },
-      classList: { add: vi.fn(), remove: vi.fn() },
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-    };
-    Util.animateDashSweep(path as any);
-    expect(path.style.setProperty).toHaveBeenCalledWith(
-      "--foliplus-sweep-length",
-      "120",
-    );
-    expect(path.classList.add).toHaveBeenCalledWith("foliplus-measure-dash-sweep");
+    const path = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "path",
+    ) as SVGPathElement;
+    path.getTotalLength = () => 120;
+    const setProperty = vi.spyOn(path.style, "setProperty");
+    const removeProperty = vi.spyOn(path.style, "removeProperty");
+    const classAdd = vi.spyOn(path.classList, "add");
+    Util.animateDashSweep(path);
+    expect(setProperty).toHaveBeenCalledWith("--foliplus-sweep-length", "120");
+    expect(classAdd).toHaveBeenCalledWith("foliplus-measure-dash-sweep");
 
-    // Fire animationend → cleanup runs
-    const onEnd = path.addEventListener.mock.calls[0][1];
-    onEnd();
-    expect(path.classList.remove).toHaveBeenCalled();
-    expect(path.style.removeProperty).toHaveBeenCalled();
+    path.dispatchEvent(new Event("animationend"));
+    expect(path.classList.contains("foliplus-measure-dash-sweep")).toBe(false);
+    expect(removeProperty).toHaveBeenCalled();
   });
 
   it("does nothing for zero-length paths", () => {
-    const path = { getTotalLength: () => 0 };
-    expect(() => Util.animateDashSweep(path as any)).not.toThrow();
+    const path = document.createElementNS(
+      "http://www.w3.org/2000/svg",
+      "path",
+    ) as SVGPathElement;
+    path.getTotalLength = () => 0;
+    expect(() => Util.animateDashSweep(path)).not.toThrow();
   });
 });
 
@@ -236,7 +236,9 @@ describe("formatSegmentLabel", () => {
   it("returns only distance when show_bearing is off", () => {
     const env = makeEnv();
     env.config.show_bearing = false;
-    expect(Util.formatSegmentLabel(env, {} as any, {} as any, 500)).toBe("500 m");
+    expect(
+      Util.formatSegmentLabel(env, { lng: 0, lat: 0 }, { lng: 0, lat: 1 }, 500),
+    ).toBe("500 m");
   });
 
   it("includes bearing when show_bearing is on", () => {
@@ -262,10 +264,10 @@ describe("buildPopup", () => {
 
 describe("stopEvent", () => {
   it("prevents default and stops propagation", () => {
-    const event = {
+    const event = Object.assign(new Event("click", { cancelable: true }), {
       preventDefault: vi.fn(),
       stopPropagation: vi.fn(),
-    } as unknown as Event;
+    });
     stopEvent(event);
     expect(event.preventDefault).toHaveBeenCalled();
     expect(event.stopPropagation).toHaveBeenCalled();
@@ -333,13 +335,13 @@ describe("formatting constants", () => {
 
 describe("recalculateSegments edge cases", () => {
   it("returns empty segments for single point", () => {
-    const result = Util.recalculateSegments([{ lat: 0, lng: 0 }] as any);
+    const result = Util.recalculateSegments([{ lat: 0, lng: 0 }]);
     expect(result.segments).toHaveLength(0);
     expect(result.totalDistance).toBe(0);
   });
 
   it("returns empty segments for empty array", () => {
-    const result = Util.recalculateSegments([] as any);
+    const result = Util.recalculateSegments([]);
     expect(result.segments).toHaveLength(0);
     expect(result.totalDistance).toBe(0);
   });
@@ -348,7 +350,7 @@ describe("recalculateSegments edge cases", () => {
     const result = Util.recalculateSegments([
       { lat: 0, lng: 0 },
       { lat: 1, lng: 1 },
-    ] as any);
+    ]);
     expect(result.segments).toHaveLength(1);
     expect(result.totalDistance).toBe(result.segments[0].distance);
   });
@@ -357,9 +359,10 @@ describe("recalculateSegments edge cases", () => {
 describe("getEventTarget", () => {
   it("returns the target from a LeafletMouseEvent", () => {
     const el = document.createElement("div");
-    const event = {
+    const event = Object.assign(new MouseEvent("click"), {
       originalEvent: { target: el },
-    } as unknown as L.LeafletMouseEvent;
+      latlng: L.latLng(0, 0),
+    });
     expect(Util.getEventTarget(event)).toBe(el);
   });
 
@@ -374,7 +377,7 @@ describe("buildEditOverlay", () => {
     return {
       on: vi.fn(),
       off: vi.fn(),
-    } as any;
+    };
   }
 
   function makeMgr(overrides: Record<string, unknown> = {}) {
@@ -383,7 +386,7 @@ describe("buildEditOverlay", () => {
 
   it("exposes open and cleanup", () => {
     const mgr = makeMgr();
-    const overlay = buildEditOverlay(mgr as any, {} as any);
+    const overlay = buildEditOverlay(mgr, { onOpen: vi.fn() });
 
     expect(typeof overlay.open).toBe("function");
     expect(typeof overlay.cleanup).toBe("function");
@@ -392,7 +395,7 @@ describe("buildEditOverlay", () => {
 
   it("close() is a no-op when the overlay is not open", () => {
     const onEmpty = vi.fn();
-    const overlay = buildEditOverlay(makeMgr() as any, {
+    const overlay = buildEditOverlay(makeMgr(), {
       onOpen: vi.fn(),
       onEmpty,
     });
@@ -405,8 +408,8 @@ describe("buildEditOverlay", () => {
   it("fires onOpen and stops Leaflet propagation on open", () => {
     const mgr = makeMgr();
     const onOpen = vi.fn();
-    const overlay = buildEditOverlay(mgr as any, { onOpen });
-    const ev = { originalEvent: {} } as any;
+    const overlay = buildEditOverlay(mgr, { onOpen });
+    const ev = { originalEvent: {} };
 
     overlay.open(ev);
 
@@ -419,12 +422,12 @@ describe("buildEditOverlay", () => {
   it("closes other open overlays on open (single ✕ set at a time)", () => {
     const closeOtherEditOverlays = vi.fn();
     const mgr = makeMgr({ closeOtherEditOverlays });
-    const overlay = buildEditOverlay(mgr as any, {
+    const overlay = buildEditOverlay(mgr, {
       onOpen: vi.fn(),
       id: "m42",
     });
 
-    overlay.open({ originalEvent: {} } as any);
+    overlay.open({ originalEvent: {} });
 
     expect(closeOtherEditOverlays).toHaveBeenCalledTimes(1);
     expect(closeOtherEditOverlays).toHaveBeenCalledWith("m42");
@@ -433,19 +436,19 @@ describe("buildEditOverlay", () => {
   it("does not open when not in edit mode", () => {
     const mgr = makeMgr({ isEditMode: false });
     const onOpen = vi.fn();
-    const overlay = buildEditOverlay(mgr as any, { onOpen });
+    const overlay = buildEditOverlay(mgr, { onOpen });
 
-    overlay.open({} as any);
+    overlay.open({});
 
     expect(onOpen).not.toHaveBeenCalled();
   });
 
   it("does not open on a drag-synthetic click", () => {
     const onOpen = vi.fn();
-    const overlay = buildEditOverlay(makeMgr() as any, { onOpen });
+    const overlay = buildEditOverlay(makeMgr(), { onOpen });
 
     markDragSyntheticClick();
-    overlay.open({ originalEvent: {} } as any);
+    overlay.open({ originalEvent: {} });
 
     expect(onOpen).not.toHaveBeenCalled();
   });
@@ -453,10 +456,10 @@ describe("buildEditOverlay", () => {
   it("does not re-open while already open", () => {
     const mgr = makeMgr();
     const onOpen = vi.fn();
-    const overlay = buildEditOverlay(mgr as any, { onOpen });
+    const overlay = buildEditOverlay(mgr, { onOpen });
 
-    overlay.open({} as any);
-    overlay.open({} as any);
+    overlay.open({});
+    overlay.open({});
 
     expect(onOpen).toHaveBeenCalledTimes(1);
   });
@@ -465,10 +468,10 @@ describe("buildEditOverlay", () => {
     const map = makeMap();
     const mgr = { map, isEditMode: true };
     const onEmpty = vi.fn();
-    const overlay = buildEditOverlay(mgr as any, { onOpen: vi.fn(), onEmpty });
+    const overlay = buildEditOverlay(mgr, { onOpen: vi.fn(), onEmpty });
 
     // find the map-click handler registered by buildEditOverlay
-    overlay.open({} as any);
+    overlay.open({});
     const mapClickHandler = map.on.mock.calls.find(([ev]: any) => ev === "click")?.[1];
     expect(mapClickHandler).toBeDefined();
     mapClickHandler();
@@ -479,9 +482,9 @@ describe("buildEditOverlay", () => {
     const map = makeMap();
     const mgr = { map, isEditMode: true };
     const onEmpty = vi.fn();
-    const overlay = buildEditOverlay(mgr as any, { onOpen: vi.fn(), onEmpty });
+    const overlay = buildEditOverlay(mgr, { onOpen: vi.fn(), onEmpty });
 
-    overlay.open({} as any);
+    overlay.open({});
     const mapClickHandler = map.on.mock.calls.find(([ev]: any) => ev === "click")?.[1];
     markDragSyntheticClick();
     mapClickHandler();
@@ -491,7 +494,7 @@ describe("buildEditOverlay", () => {
   it("registers and cleans up the map-click listener", () => {
     const map = makeMap();
     const mgr = { map, isEditMode: true };
-    const overlay = buildEditOverlay(mgr as any, { onOpen: vi.fn() });
+    const overlay = buildEditOverlay(mgr, { onOpen: vi.fn() });
 
     overlay.open(fakeEv());
     overlay.cleanup();
@@ -513,9 +516,9 @@ describe("buildEditOverlay", () => {
       },
     };
     const onEmpty = vi.fn();
-    const overlay = buildEditOverlay(mgr as any, { onOpen: vi.fn(), onEmpty });
+    const overlay = buildEditOverlay(mgr, { onOpen: vi.fn(), onEmpty });
 
-    overlay.open({} as any);
+    overlay.open({});
     expect(closers).toHaveLength(1);
 
     closers[0]();
@@ -535,7 +538,7 @@ describe("buildEditOverlay", () => {
         };
       },
     };
-    const overlay = buildEditOverlay(mgr as any, { onOpen: vi.fn() });
+    const overlay = buildEditOverlay(mgr, { onOpen: vi.fn() });
     expect(closers).toHaveLength(1);
 
     overlay.cleanup();
@@ -571,7 +574,7 @@ describe("bindNodeDrag", () => {
       off: vi.fn(),
       dragging: { disable: vi.fn(), enable: vi.fn() },
     };
-    const { setEnabled } = bindNodeDrag(node as any, null, map as any, {});
+    const { setEnabled } = bindNodeDrag(node, null, map, {});
 
     // Simulate the node's element being replaced (resortLayers re-render).
     current = { style: { cursor: "" } };
@@ -602,22 +605,16 @@ describe("bindNodeDrag", () => {
       dragging: { disable: vi.fn(), enable: vi.fn() },
     };
 
-    const { setEnabled, cleanup } = bindNodeDrag(node as any, del as any, map as any, {
+    const { setEnabled, cleanup } = bindNodeDrag(node, del, map, {
       onDrag,
       onEnd,
     });
     setEnabled(true);
 
     // find handlers
-    const onDown = (node.on as any).mock.calls.find(
-      ([ev]: any) => ev === "mousedown",
-    )?.[1];
-    const onNodeUp = (node.on as any).mock.calls.find(
-      ([ev]: any) => ev === "mouseup",
-    )?.[1];
-    const onMove = (map.on as any).mock.calls.find(
-      ([ev]: any) => ev === "mousemove",
-    )?.[1];
+    const onDown = node.on.mock.calls.find(([ev]: any) => ev === "mousedown")?.[1];
+    const onNodeUp = node.on.mock.calls.find(([ev]: any) => ev === "mouseup")?.[1];
+    const onMove = map.on.mock.calls.find(([ev]: any) => ev === "mousemove")?.[1];
 
     onDown({ originalEvent: { clientX: 0, clientY: 0 }, latlng: { lat: 1, lng: 1 } });
     expect(map.dragging.disable).toHaveBeenCalled();
@@ -667,14 +664,10 @@ describe("bindNodeDrag", () => {
       ),
       dragging: { disable: vi.fn(), enable: vi.fn() },
     };
-    const { setEnabled } = bindNodeDrag(node as any, null, map as any, { onDrag });
+    const { setEnabled } = bindNodeDrag(node, null, map, { onDrag });
     setEnabled(true);
-    const onDown = (node.on as any).mock.calls.find(
-      ([ev]: any) => ev === "mousedown",
-    )?.[1];
-    const onMove = (map.on as any).mock.calls.find(
-      ([ev]: any) => ev === "mousemove",
-    )?.[1];
+    const onDown = node.on.mock.calls.find(([ev]: any) => ev === "mousedown")?.[1];
+    const onMove = map.on.mock.calls.find(([ev]: any) => ev === "mousemove")?.[1];
 
     onDown({ originalEvent: { clientX: 0, clientY: 0 } });
     onMove({ originalEvent: { clientX: 10, clientY: 0 }, latlng: { lat: 2, lng: 2 } });
@@ -693,11 +686,9 @@ describe("bindNodeDrag", () => {
       mouseEventToContainerPoint: vi.fn(() => ({ x: 0, y: 0 })),
       dragging: { disable: vi.fn() },
     };
-    const { setEnabled } = bindNodeDrag(node as any, null, map as any, {});
+    const { setEnabled } = bindNodeDrag(node, null, map, {});
     // enabled defaults to false
-    const onDown = (node.on as any).mock.calls.find(
-      ([ev]: any) => ev === "mousedown",
-    )?.[1];
+    const onDown = node.on.mock.calls.find(([ev]: any) => ev === "mousedown")?.[1];
     onDown({});
     expect(map.dragging.disable).not.toHaveBeenCalled();
     setEnabled(true);
@@ -715,15 +706,11 @@ describe("bindNodeDrag", () => {
       dragging: { disable: vi.fn(), enable: vi.fn() },
     };
 
-    const { setEnabled } = bindNodeDrag(node as any, null, map as any, { onEnd });
+    const { setEnabled } = bindNodeDrag(node, null, map, { onEnd });
     setEnabled(true);
-    const onDown = (node.on as any).mock.calls.find(
-      ([ev]: any) => ev === "mousedown",
-    )?.[1];
-    const onMove = (map.on as any).mock.calls.find(
-      ([ev]: any) => ev === "mousemove",
-    )?.[1];
-    const onUp = (map.on as any).mock.calls.find(([ev]: any) => ev === "mouseup")?.[1];
+    const onDown = node.on.mock.calls.find(([ev]: any) => ev === "mousedown")?.[1];
+    const onMove = map.on.mock.calls.find(([ev]: any) => ev === "mousemove")?.[1];
+    const onUp = map.on.mock.calls.find(([ev]: any) => ev === "mouseup")?.[1];
 
     onDown({ originalEvent: { clientX: 0, clientY: 0 } });
     // movement of 2px < DRAG_THRESHOLD (4px)
@@ -756,17 +743,13 @@ describe("bindNodeDrag", () => {
       ),
       dragging: { disable: vi.fn(), enable: vi.fn() },
     };
-    const { setEnabled } = bindNodeDrag(node as any, null, map as any, {
+    const { setEnabled } = bindNodeDrag(node, null, map, {
       onDrag,
       onEnd,
     });
     setEnabled(true);
-    const onDown = (node.on as any).mock.calls.find(
-      ([ev]: any) => ev === "mousedown",
-    )?.[1];
-    const onMove = (map.on as any).mock.calls.find(
-      ([ev]: any) => ev === "mousemove",
-    )?.[1];
+    const onDown = node.on.mock.calls.find(([ev]: any) => ev === "mousedown")?.[1];
+    const onMove = map.on.mock.calls.find(([ev]: any) => ev === "mousemove")?.[1];
 
     onDown({ originalEvent: { clientX: 0, clientY: 0 } });
     expect(map.dragging.disable).toHaveBeenCalled();
@@ -815,17 +798,13 @@ describe("bindNodeDrag", () => {
       ),
       dragging: { disable: vi.fn(), enable: vi.fn() },
     };
-    const { setEnabled } = bindNodeDrag(node as any, null, map as any, {
+    const { setEnabled } = bindNodeDrag(node, null, map, {
       onDrag,
       onEnd,
     });
     setEnabled(true);
-    const onDown = (node.on as any).mock.calls.find(
-      ([ev]: any) => ev === "mousedown",
-    )?.[1];
-    const onMove = (map.on as any).mock.calls.find(
-      ([ev]: any) => ev === "mousemove",
-    )?.[1];
+    const onDown = node.on.mock.calls.find(([ev]: any) => ev === "mousedown")?.[1];
+    const onMove = map.on.mock.calls.find(([ev]: any) => ev === "mousemove")?.[1];
 
     onDown({ originalEvent: { clientX: 0, clientY: 0 } });
     onMove({
@@ -858,12 +837,10 @@ describe("bindNodeDrag", () => {
       mouseEventToContainerPoint: vi.fn(() => ({ x: 0, y: 0 })),
       dragging: { disable: vi.fn(), enable: vi.fn(), enabled: vi.fn(() => false) },
     };
-    const { setEnabled } = bindNodeDrag(node as any, null, map as any, {});
+    const { setEnabled } = bindNodeDrag(node, null, map, {});
     setEnabled(true);
-    const onDown = (node.on as any).mock.calls.find(
-      ([ev]: any) => ev === "mousedown",
-    )?.[1];
-    const onUp = (map.on as any).mock.calls.find(([ev]: any) => ev === "mouseup")?.[1];
+    const onDown = node.on.mock.calls.find(([ev]: any) => ev === "mousedown")?.[1];
+    const onUp = map.on.mock.calls.find(([ev]: any) => ev === "mouseup")?.[1];
 
     onDown({ originalEvent: { clientX: 0, clientY: 0 } });
     onUp({ originalEvent: { clientX: 0, clientY: 0 }, latlng: { lat: 1, lng: 1 } });
@@ -880,11 +857,9 @@ describe("bindNodeDrag", () => {
       mouseEventToContainerPoint: vi.fn(() => ({ x: 0, y: 0 })),
       dragging: { disable: vi.fn(), enable: vi.fn() },
     };
-    const { setEnabled } = bindNodeDrag(node as any, null, map as any, {});
+    const { setEnabled } = bindNodeDrag(node, null, map, {});
     setEnabled(true);
-    const onDown = (node.on as any).mock.calls.find(
-      ([ev]: any) => ev === "mousedown",
-    )?.[1];
+    const onDown = node.on.mock.calls.find(([ev]: any) => ev === "mousedown")?.[1];
 
     onDown({ originalEvent: { clientX: 0, clientY: 0 } });
     onDown({ originalEvent: { clientX: 80, clientY: 80 } });
@@ -906,9 +881,9 @@ describe("bindNodeDrag", () => {
       mouseEventToContainerPoint: vi.fn(() => ({ x: 0, y: 0 })),
       dragging: { disable: vi.fn(), enable: vi.fn() },
     };
-    const { setEnabled } = bindNodeDrag(node as any, null, map as any, { onEnd });
+    const { setEnabled } = bindNodeDrag(node, null, map, { onEnd });
     setEnabled(true);
-    const onUp = (map.on as any).mock.calls.find(([ev]: any) => ev === "mouseup")?.[1];
+    const onUp = map.on.mock.calls.find(([ev]: any) => ev === "mouseup")?.[1];
 
     expect(() =>
       onUp({ originalEvent: { clientX: 0, clientY: 0 }, latlng: { lat: 1, lng: 1 } }),
@@ -929,14 +904,10 @@ describe("bindNodeDrag", () => {
       mouseEventToContainerPoint: vi.fn(() => ({ x: 0, y: 0 })),
       dragging: { disable: vi.fn(), enable: vi.fn() },
     };
-    const { setEnabled } = bindNodeDrag(node as any, null, map as any, { onDrag });
+    const { setEnabled } = bindNodeDrag(node, null, map, { onDrag });
     setEnabled(true);
-    const onDown = (node.on as any).mock.calls.find(
-      ([ev]: any) => ev === "mousedown",
-    )?.[1];
-    const onMove = (map.on as any).mock.calls.find(
-      ([ev]: any) => ev === "mousemove",
-    )?.[1];
+    const onDown = node.on.mock.calls.find(([ev]: any) => ev === "mousedown")?.[1];
+    const onMove = map.on.mock.calls.find(([ev]: any) => ev === "mousemove")?.[1];
 
     onDown({ originalEvent: { clientX: 0, clientY: 0 } });
     onMove({ latlng: { lat: 8, lng: 8 } });
@@ -956,14 +927,12 @@ describe("bindNodeDrag", () => {
       mouseEventToContainerPoint: vi.fn(() => ({ x: 0, y: 0 })),
       dragging: { disable: vi.fn(), enable: vi.fn() },
     };
-    const { setEnabled } = bindNodeDrag(node as any, null, map as any, {});
+    const { setEnabled } = bindNodeDrag(node, null, map, {});
     setEnabled(true);
     expect(current.style.cursor).toBe("move");
 
-    const onDown = (node.on as any).mock.calls.find(
-      ([ev]: any) => ev === "mousedown",
-    )?.[1];
-    const onUp = (map.on as any).mock.calls.find(([ev]: any) => ev === "mouseup")?.[1];
+    const onDown = node.on.mock.calls.find(([ev]: any) => ev === "mousedown")?.[1];
+    const onUp = map.on.mock.calls.find(([ev]: any) => ev === "mouseup")?.[1];
 
     onDown({ originalEvent: { clientX: 0, clientY: 0 } });
     setEnabled(false);
@@ -982,14 +951,10 @@ describe("bindNodeDrag", () => {
       mouseEventToContainerPoint: vi.fn(),
       dragging: { disable: vi.fn(), enable: vi.fn() },
     };
-    const { setEnabled } = bindNodeDrag(node as any, null, map as any, { onDrag });
+    const { setEnabled } = bindNodeDrag(node, null, map, { onDrag });
     setEnabled(true);
-    const onDown = (node.on as any).mock.calls.find(
-      ([ev]: any) => ev === "mousedown",
-    )?.[1];
-    const onMove = (map.on as any).mock.calls.find(
-      ([ev]: any) => ev === "mousemove",
-    )?.[1];
+    const onDown = node.on.mock.calls.find(([ev]: any) => ev === "mousedown")?.[1];
+    const onMove = map.on.mock.calls.find(([ev]: any) => ev === "mousemove")?.[1];
 
     onDown({ originalEvent: undefined, latlng: { lat: 1, lng: 1 } });
     expect(map.dragging.disable).not.toHaveBeenCalled();
@@ -1013,11 +978,11 @@ describe("readLatLng", () => {
   });
 
   it("throws when the point has no coordinate", () => {
-    expect(() => Util.readLatLng({} as any, logger)).toThrow(TypeError);
+    expect(() => Util.readLatLng({}, logger)).toThrow(TypeError);
   });
 
   it("throws when only one coordinate is present", () => {
-    expect(() => Util.readLatLng({ lat: 31.2 } as any, logger)).toThrow(TypeError);
+    expect(() => Util.readLatLng({ lat: 31.2 }, logger)).toThrow(TypeError);
   });
 });
 
@@ -1056,37 +1021,50 @@ describe("coordText", () => {
   });
 });
 
+// reverseGeocode is mocked, so the map is never really used; a real Leaflet
+// map satisfies the `{ map: L.Map }` parameter structurally with no assertion.
+// Dynamic import: a static `leaflet` import would install the real library
+// over the suite's `window.L` stub before the other describes run.
+const geocodeMgr = async (): Promise<Parameters<typeof Util.geocodeAddress>[0]> => {
+  const RealLeaflet = (await import("leaflet")).default;
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  return { map: RealLeaflet.map(container, { center: [31, 121], zoom: 12 }) };
+};
+
 describe("geocodeAddress", () => {
   it("calls reverseGeocode and returns the resolved address", async () => {
     const resolvedAddr = "123 Main St";
     vi.mocked(reverseGeocode).mockReturnValue(Promise.resolve(resolvedAddr));
-    const mgr = { map: {} };
-    const result = await Util.geocodeAddress(mgr as any, 121, 31, "en", null);
-    expect(reverseGeocode).toHaveBeenCalledWith({}, 121, 31, "en");
+    const mgr = await geocodeMgr();
+    const result = await Util.geocodeAddress(mgr, 121, 31, "en", null);
+    expect(reverseGeocode).toHaveBeenCalledWith(mgr.map, 121, 31, "en");
     expect(result).toBe(resolvedAddr);
   });
 
   it("falls back to the previous address on geocode failure", async () => {
     vi.mocked(reverseGeocode).mockReturnValue(Promise.reject(new Error("offline")));
-    const mgr = { map: {} };
+    const mgr = await geocodeMgr();
     const prev = "fallback address";
-    const result = await Util.geocodeAddress(mgr as any, 121, 31, "en", prev);
+    const result = await Util.geocodeAddress(mgr, 121, 31, "en", prev);
     expect(result).toBe(prev);
   });
 
   it("returns previous address when reverseGeocode returns null", async () => {
-    vi.mocked(reverseGeocode).mockReturnValue(Promise.resolve(null as any));
-    const mgr = { map: {} };
+    vi.mocked(reverseGeocode).mockReturnValue(
+      Promise.resolve(null as unknown as string),
+    ); // negative: null result
+    const mgr = await geocodeMgr();
     const prev = "fallback address";
-    const result = await Util.geocodeAddress(mgr as any, 121, 31, "en", prev);
+    const result = await Util.geocodeAddress(mgr, 121, 31, "en", prev);
     expect(result).toBe(prev);
   });
 
   it("returns previous when foliplus.reverseGeocode is unavailable", async () => {
     vi.mocked(reverseGeocode).mockReturnValue(Promise.reject(new Error("offline")));
-    const mgr = { map: {} };
+    const mgr = await geocodeMgr();
     const prev = "fallback address";
-    const result = await Util.geocodeAddress(mgr as any, 121, 31, "en", prev);
+    const result = await Util.geocodeAddress(mgr, 121, 31, "en", prev);
     expect(result).toBe(prev);
   });
 });
