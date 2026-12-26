@@ -10,7 +10,7 @@ import {
   resolveRelative,
   sourceOf,
   walkOnce,
-} from "./kit/import-boundary-scan.js";
+} from "./kit/importBoundaryScan.js";
 import { existsSync } from "fs";
 import { dirname, join, relative, resolve } from "path";
 import ts from "typescript";
