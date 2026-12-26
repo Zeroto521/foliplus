@@ -6,7 +6,7 @@
 //
 // The fixtures below therefore list layers top-first, exactly like
 // api.layers: the entry at index 0 is the one drawn last.
-import { MockTileLayer, makeMockCtx, makeRenderer, makeTileLayer } from "./fixture.js";
+import { makeMockCtx, makeRenderer, makeTileLayer } from "./fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ExportRenderer } from "#control/ExportControl/renderer/index.js";
 import * as UTIL from "#control/ExportControl/util.js";
@@ -88,7 +88,7 @@ describe("ExportRenderer.render paint order", () => {
     Object.defineProperty(globalThis, "L", {
       configurable: true,
       writable: true,
-      value: { ...L, TileLayer: MockTileLayer },
+      value: L,
     });
   });
 
@@ -102,10 +102,8 @@ describe("ExportRenderer.render paint order", () => {
    *  (api.layers index 0 is the topmost). Returns the recorded paint order and
    *  the pixel at the center of the export. */
   const renderTwoBasemaps = async (topOpacity: number) => {
-    const topLayer = makeTileLayer();
-    topLayer.options.opacity = topOpacity;
-    const bottomLayer = makeTileLayer();
-    bottomLayer.options.opacity = 1;
+    const topLayer = makeTileLayer({ opacity: topOpacity });
+    const bottomLayer = makeTileLayer({ opacity: 1 });
     const { ctx, order, pixel } = makePixelCtx();
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx);
     vi.mocked(UTIL.loadImageBitmap).mockImplementation((url: string) =>
@@ -225,8 +223,9 @@ describe("ExportRenderer.render paint order", () => {
     };
     const solidPane = document.createElement("div");
     solidPane.appendChild(solid);
-    vi.spyOn(renderer.map, "getPane").mockImplementation(((name: string) =>
-      name === "solid-pane" ? solidPane : (null as unknown as HTMLElement)) as never);
+    vi.spyOn(renderer.map, "getPane").mockImplementation(name =>
+      name === "solid-pane" ? solidPane : undefined,
+    );
     await renderer.render({ left: 0, top: 0, width: W, height: W }, 1, undefined, {
       nw: { lat: 10, lng: 10 },
       se: { lat: 5, lng: 15 },

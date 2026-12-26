@@ -26,25 +26,14 @@ export function makeEPSG3857Mock() {
   };
 }
 
-export class MockTileLayer {
-  _url = "";
-  options: Record<string, unknown> = {};
-}
-
 export function installTileGlobals() {
   Object.assign(L.CRS, { EPSG3857: makeEPSG3857Mock() });
-  Object.assign(L, { TileLayer: MockTileLayer });
 }
 
-export function makeTileLayer(
-  overrides: Partial<MockTileLayer> & { _url?: string } = {},
-) {
+export function makeTileLayer(overrides: L.TileLayerOptions & { _url?: string } = {}) {
   const url = overrides._url ?? "https://{s}.tile.example.com/{z}/{x}/{y}.png";
   const { _url: _ignored, ...rest } = overrides;
-  const layer = new MockTileLayer();
-  layer._url = url;
-  layer.options = { tileSize: 256, subdomains: "abc", ...rest };
-  return layer as unknown as L.TileLayer;
+  return new L.TileLayer(url, { tileSize: 256, subdomains: "abc", ...rest });
 }
 
 export function makeRenderer(

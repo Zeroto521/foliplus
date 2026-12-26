@@ -6,7 +6,6 @@
 // own setup (real Leaflet, ExportControl CONFIG, hoisted bitmap factory),
 // shared by the three aspect files.
 import {
-  MockTileLayer,
   captureSources,
   installTileGlobals,
   makeEPSG3857Mock,
@@ -208,7 +207,7 @@ describe("ExportRenderer — render passes", () => {
       Object.defineProperty(globalThis, "L", {
         configurable: true,
         writable: true,
-        value: { ...L, TileLayer: MockTileLayer },
+        value: L,
       });
     });
     afterEach(() => {
@@ -309,9 +308,17 @@ describe("ExportRenderer — render passes", () => {
       // A one-tile fixture would make the batch assertions vacuous: stub the
       // tile extent and the viewport filter so the tile layer draws four.
       const calcTiles = spy("calcTiles");
-      calcTiles.mockReturnValue([{}, {}, {}, {}] as never as ReturnType<
-        ExportRenderer["calcTiles"]
-      >);
+      calcTiles.mockReturnValue(
+        Array.from({ length: 4 }, (_, i) => ({
+          x: i,
+          y: 0,
+          z: 2,
+          url: "https://tile.example.com/2/0/0.png",
+          left: i * 256,
+          top: 0,
+          size: 256,
+        })),
+      );
       const tilePositions = spy("tilePositions");
       tilePositions.mockImplementation((_rc, tiles) => tiles);
       // The draw pass reports one step per batch, so the callback is what puts a
@@ -333,9 +340,7 @@ describe("ExportRenderer — render passes", () => {
       const markers = spy("collectPaneRoots");
       // render() reads the sweep's return value to decide whether the marker
       // passes run, so an empty stub keeps them out of this test's scope.
-      markers.mockReturnValue(
-        [] as never as ReturnType<ExportRenderer["collectPaneRoots"]>,
-      );
+      markers.mockReturnValue([]);
       const markerPasses = spy("renderMarkers");
       const iconPasses = spy("renderFontAwesome");
       const textPasses = spy("renderTextLabels");
@@ -430,7 +435,7 @@ describe("ExportRenderer — render passes", () => {
       tileLayer.mockImplementation(async (_rc, tiles, _opacity, cb) => {
         cb?.(tiles.length - 1); // one tile can never be drawn
       });
-      vi.spyOn(proto, "collectPaneRoots").mockReturnValue([] as never[]);
+      vi.spyOn(proto, "collectPaneRoots").mockReturnValue([]);
 
       const onProgress = vi.fn();
       await runRender(onProgress);

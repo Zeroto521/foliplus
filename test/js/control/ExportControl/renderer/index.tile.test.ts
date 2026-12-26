@@ -5,7 +5,6 @@
 // the module's own setup (real Leaflet, ExportControl CONFIG, hoisted bitmap
 // factory), shared by the three aspect files.
 import {
-  MockTileLayer,
   installTileGlobals,
   makeEPSG3857Mock,
   makeMockCtx,
@@ -142,6 +141,7 @@ describe("ExportRenderer — render passes", () => {
           throw new Error("draw failed");
         }
       });
+      // negative: deliberately malformed bitmap triggers drawImage failure branch
       vi.mocked(UTIL.loadImageBitmap)
         .mockImplementationOnce(() =>
           Promise.resolve(
@@ -316,7 +316,7 @@ describe("ExportRenderer — render passes", () => {
       Object.defineProperty(globalThis, "L", {
         configurable: true,
         writable: true,
-        value: { ...L, TileLayer: MockTileLayer },
+        value: L,
       });
     });
     afterEach(() => {

@@ -17,6 +17,8 @@
 // Leaflet runtime and is covered by the browser suite; the lazy getter and
 // destroy() do not.
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { LAYER_API_CAPABILITIES, LAYER_REASON } from "#core/layer/query/public.js";
+import type { LayerAPI } from "#core/layer/query/type.js";
 
 type CapturedControl = {
   log: { warn: (...args: unknown[]) => void };
@@ -25,29 +27,44 @@ type CapturedControl = {
   destroy: () => void;
 };
 
-/** The LayerAPI surface requireLayerAPI() requires to accept the entry. */
-const realLayerAPI = (): Record<string, unknown> => ({
-  get layers() {
-    return [];
-  },
-  createCanvas: vi.fn(),
-  createLayers: vi.fn(),
-  extractPoints: vi.fn(() => []),
-  getLayersByType: vi.fn(() => []),
-  getLayerPanes: vi.fn(() => []),
-  registerLayer: vi.fn(() => null),
-  unregisterLayer: vi.fn(() => true),
-  deleteLayer: vi.fn(() => false),
-  bringLayerToFront: vi.fn(),
-  setVisible: vi.fn(() => false),
-  touchLayer: vi.fn(() => false),
-});
+/** A complete LayerAPI double satisfying the real contract, so the entry's
+ *  requireLayerAPI() shape check passes on typed ground. */
+const realLayerAPI = (): LayerAPI =>
+  ({
+    capabilities: LAYER_API_CAPABILITIES,
+    LayerControlMounted: false,
+    getVisibility: () => null,
+    layerIds: [],
+    unregisterLayer: () => false,
+    deleteLayer: () => false,
+    dropPersisted: () => false,
+    setStyle: () => false,
+    view: () => ({ rows: [], version: 0 }),
+    getLayer: () => null,
+    dispatch: () => ({ ok: false, reason: LAYER_REASON.dispatch.NOT_ATTACHED }),
+    createCanvas: vi.fn(),
+    createLayers: vi.fn(),
+    forEachFeature: () => {},
+    getLayerPanes: () => [],
+    getExportFacts: () => null,
+    registerFilterHost: () => () => {},
+    setFilterDeclaration: () => {},
+    getFilterValue: () => undefined,
+    getFilterSlot: () => null,
+    getFilterModel: () => null,
+    getFeatureCount: () => null,
+    touchLayer: () => false,
+    moveLayer: () => false,
+    getStyle: () => null,
+    getPaint: () => null,
+    dataChanged: () => {},
+  }) satisfies LayerAPI;
 
 const container = document.createElement("div");
 const lock = { disable: vi.fn(), enable: vi.fn() };
 
 class MockMap {
-  foliplus: Record<string, unknown>;
+  foliplus: { LayerAPI: LayerAPI };
   handlers: Record<string, Array<(...args: unknown[]) => void>> = {};
 
   /** The handles lockMap() reaches for, all recording into one stub so the test
@@ -136,12 +153,7 @@ describe("ExportControl entry -- destroying mid-export", () => {
     // symbol and the fresh registry would refuse the reserved namespace.
     const core = await import("#core/layer/index.js");
     const { makeProducer } = await import("./fixture.js");
-    core.registerLayerControl(
-      mockMap as unknown as L.Map,
-      mockMap.foliplus.LayerAPI as unknown as Parameters<
-        typeof core.registerLayerControl
-      >[1],
-    );
+    core.registerLayerControl(mockMap as unknown as L.Map, mockMap.foliplus.LayerAPI);
     await import("#control/ExportControl/index.js");
     expect(captured, "the IIFE should have mounted the control").not.toBeNull();
     ctrl = captured as CapturedControl;

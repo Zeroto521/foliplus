@@ -217,7 +217,7 @@ function stubConnection(
 ) {
   for (const key of ["connection", "mozConnection", "webkitConnection"] as const) {
     try {
-      delete (navigator as unknown as Record<string, unknown>)[key];
+      Reflect.deleteProperty(navigator, key);
     } catch {
       /* not present */
     }

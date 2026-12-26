@@ -769,7 +769,7 @@ describe("export panes over a real LayerController", () => {
       expect(iconIdx).toBeGreaterThanOrEqual(0);
       expect(shadowIdx).toBeLessThan(iconIdx);
     } finally {
-      delete (window as unknown as Record<string, unknown>).markers;
+      Reflect.deleteProperty(window, "markers");
       map.remove();
     }
   });
