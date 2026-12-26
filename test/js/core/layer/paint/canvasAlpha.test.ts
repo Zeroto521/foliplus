@@ -1,4 +1,5 @@
 // canvasAlpha — shared layer-alpha bake helpers (R11).
+import { canvasContextDouble } from "#test/hostDouble.fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   drawAlpha,
@@ -65,10 +66,10 @@ describe("withCanvasLayerAlpha (alpha stack and restore)", () => {
   it("runs draw under multiplied globalAlpha and restores the previous value", () => {
     const canvas = makeCanvas();
     setLayerAlpha(canvas, 0.5);
-    const ctx = {
+    const ctx = canvasContextDouble({
       canvas,
       globalAlpha: 0.8,
-    } as unknown as CanvasRenderingContext2D;
+    });
     const seen: number[] = [];
     withCanvasLayerAlpha(ctx, () => {
       seen.push(ctx.globalAlpha);
@@ -80,7 +81,7 @@ describe("withCanvasLayerAlpha (alpha stack and restore)", () => {
   it("restores globalAlpha even when draw throws", () => {
     const canvas = makeCanvas();
     setLayerAlpha(canvas, 0.5);
-    const ctx = { canvas, globalAlpha: 1 } as unknown as CanvasRenderingContext2D;
+    const ctx = canvasContextDouble({ canvas, globalAlpha: 1 });
     expect(() =>
       withCanvasLayerAlpha(ctx, () => {
         throw new Error("boom");
@@ -94,10 +95,10 @@ describe("withCanvasLayerAlpha", () => {
   it("reads the alpha stored on ctx.canvas", () => {
     const canvas = makeCanvas();
     setLayerAlpha(canvas, 0.25);
-    const ctx = {
+    const ctx = canvasContextDouble({
       canvas,
       globalAlpha: 1,
-    } as unknown as CanvasRenderingContext2D;
+    });
     const seen: number[] = [];
     withCanvasLayerAlpha(ctx, () => {
       seen.push(ctx.globalAlpha);
@@ -108,10 +109,10 @@ describe("withCanvasLayerAlpha", () => {
 
   it("treats a canvas with no stored alpha as 1 (branch cover)", () => {
     const canvas = makeCanvas();
-    const ctx = {
+    const ctx = canvasContextDouble({
       canvas,
       globalAlpha: 1,
-    } as unknown as CanvasRenderingContext2D;
+    });
     const seen: number[] = [];
     withCanvasLayerAlpha(ctx, () => {
       seen.push(ctx.globalAlpha);

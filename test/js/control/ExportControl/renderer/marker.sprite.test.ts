@@ -1,3 +1,4 @@
+import { canvasContextDouble } from "#test/hostDouble.fixture.js";
 import {
   makeRenderer,
   pinBox,
@@ -414,12 +415,9 @@ describe("mask channel", () => {
     );
     stubBitmaps(64, 64);
     stubLoad();
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-      drawImage: vi.fn(),
-      fillRect: vi.fn(),
-      globalCompositeOperation: "",
-      fillStyle: "",
-    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      canvasContextDouble(),
+    );
     await renderMarkers(makeRenderer().container, positionedRC(1000, 1000, ctx), [el]);
     return ctx.drawImage as unknown as ReturnType<typeof vi.fn>;
   };

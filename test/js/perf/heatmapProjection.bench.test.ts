@@ -4,6 +4,7 @@
 // This benchmark reports wall-clock for one cold pass and one warm pass over the
 // same feature set; the assertion is on the projection call count (zero on the
 // warm pass), never on time. Numbers go to the console only.
+import { canvasContextDouble } from "#test/hostDouble.fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   drawHexLabel,
@@ -51,25 +52,9 @@ const map = {
   containerPointToLayerPoint: () => ({ x: 0, y: 0 }),
 };
 
-const ctx = {
-  canvas: {},
-  globalAlpha: 1,
-  beginPath: vi.fn(),
-  moveTo: vi.fn(),
-  lineTo: vi.fn(),
-  closePath: vi.fn(),
-  fill: vi.fn(),
-  stroke: vi.fn(),
-  font: "",
-  textAlign: "",
-  textBaseline: "",
-  lineJoin: "",
-  strokeStyle: "",
-  lineWidth: 0,
-  fillStyle: "",
-  strokeText: vi.fn(),
-  fillText: vi.fn(),
-} as unknown as CanvasRenderingContext2D;
+/** The bench only paints, so the double stands in for the canvas the alpha
+ *  stack would read — no element is created for it. */
+const ctx = canvasContextDouble({ canvas: {} });
 
 const style = resolveLabelStyle(document.createElement("div"), 14, "#123456");
 
