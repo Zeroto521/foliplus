@@ -222,6 +222,18 @@ describe("deleteBranch member promotion", () => {
     expect(childrenOf(out, null)).toEqual(["layer:a", "layer:b"]);
   });
 
+  it("deletes the sole top-level branch when the root bucket holds only it", () => {
+    // The branch is the document's only root child: after its deletion the
+    // root bucket is empty and there is nothing to promote into it.
+    const d = doc({
+      "folder:overlay:f": folder("folder:overlay:f", "F", "a0"),
+    });
+    const out = deleteBranch(d, "folder:overlay:f");
+    expect(out.nodes["folder:overlay:f"]).toBeUndefined();
+    expect(childrenOf(out, null)).toEqual([]);
+    expect(out).not.toBe(d);
+  });
+
   it("promotes members identically across multiple candidate folders", () => {
     // The index and the two single-parent scans share the same `byRank`
     // ordering by construction; this pins that identity on a multi-folder
