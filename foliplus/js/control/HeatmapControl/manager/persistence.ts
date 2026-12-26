@@ -14,6 +14,7 @@ import {
   isClassifyMethod,
 } from "#core/value/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
+import { asObject } from "#platform/object.js";
 import type { MapLike } from "#platform/type.js";
 import { clampBorderWeight, clampLabelSize } from "#ui/index.js";
 
@@ -84,8 +85,8 @@ const SAVED_FIELDS: readonly (keyof SavedConfig)[] = [
  *  ours to decide; `getColorScale` degrades an unparsable name to the
  *  fallback color, which is the one place that knowledge lives. */
 const parseSavedConfig = (raw: unknown): SavedConfig | null => {
-  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return null;
-  const source = raw as Record<string, unknown>;
+  const source = asObject(raw);
+  if (source === null) return null;
   // The field list is the entry whitelist: a record from an older build, a
   // hand-edited one, or one written by a future version can carry keys this
   // build does not know, and none of them may reach the manager.

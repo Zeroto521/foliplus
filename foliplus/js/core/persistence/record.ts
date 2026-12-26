@@ -16,6 +16,7 @@ import type {
   StoragePort,
 } from "./type.js";
 import { createLogger } from "#platform/log.js";
+import { asObject } from "#platform/object.js";
 import { isSafeKey, ownDict } from "#platform/protoSafe.js";
 import { createTimers } from "#platform/timer.js";
 import type { Timers } from "#platform/type.js";
@@ -308,8 +309,8 @@ const createEnvelope = (state: RecordState): Record<string, unknown> => {
 const loadRecordState = (state: RecordState): void => {
   const stored = state.storage.read(state.key, state.name);
   state.stats.reads += 1;
-  if (stored === null || typeof stored !== "object" || Array.isArray(stored)) return;
-  const envelope = stored as Record<string, unknown>;
+  const envelope = asObject(stored);
+  if (envelope === null) return;
   if (envelope[VERSION_FIELD] !== state.version) return;
   state.present = true;
   for (const [name, raw] of Object.entries(envelope)) {
@@ -614,11 +615,10 @@ const writePath = (
   return true;
 };
 
-const isEmptyPlainObject = (value: unknown): boolean =>
-  value !== null &&
-  typeof value === "object" &&
-  !Array.isArray(value) &&
-  Object.keys(value as object).length === 0;
+const isEmptyPlainObject = (value: unknown): boolean => {
+  const record = asObject(value);
+  return record !== null && Object.keys(record).length === 0;
+};
 
 /** After a deletion at `path`, drop the empty plain-object ancestors it left
  *  behind, bottom-up, until one is non-empty or the domain root is reached
