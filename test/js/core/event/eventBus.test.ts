@@ -978,11 +978,11 @@ describe("ensureEvents", () => {
   it("attaches a read-only facade to map.foliplus.events and is idempotent", () => {
     const map = makeMap();
     const e1 = ensureEvents(map);
-    const f1 = map.foliplus.events;
+    const f1 = map.foliplus!.events;
     expect(f1).not.toBe(e1);
     const e2 = ensureEvents(map);
     expect(e2).toBe(e1);
-    expect(map.foliplus.events).toBe(f1);
+    expect(map.foliplus!.events).toBe(f1);
   });
 
   it("is per-map — separate maps get separate buses", () => {
@@ -994,10 +994,10 @@ describe("ensureEvents", () => {
   it("keeps the original bus across repeat calls", () => {
     const map = makeMap();
     const a = ensureEvents(map);
-    const facade = map.foliplus.events;
+    const facade = map.foliplus!.events;
     ensureEvents(map);
     expect(ensureEvents(map)).toBe(a);
-    expect(map.foliplus.events).toBe(facade);
+    expect(map.foliplus!.events).toBe(facade);
   });
 
   it("preserves sibling namespace members already installed by other factories", () => {
@@ -1005,9 +1005,10 @@ describe("ensureEvents", () => {
     ensureEvents(map);
     // A sibling factory's member, installed after the seed: a later
     // ensureEvents must leave it untouched.
-    map.foliplus!.hint = { set: "hint", clear: vi.fn(), registerIcon: vi.fn() };
+    const siblingHintSet = vi.fn();
+    map.foliplus!.hint = { set: siblingHintSet, clear: vi.fn(), registerIcon: vi.fn() };
     ensureEvents(map);
-    expect(map.foliplus!.hint.set).toBe("hint");
+    expect(map.foliplus!.hint.set).toBe(siblingHintSet);
     expect(map.foliplus!.events).toBeDefined();
   });
 
@@ -1027,7 +1028,7 @@ describe("ensureEvents", () => {
     // The mounted namespace is the public subscription face: subscribe/remove
     // and diagnostics only. Producers reach the internal bus via ensureEvents.
     const bus = ensureEvents(map);
-    const facade = map.foliplus.events;
+    const facade = map.foliplus!.events;
     expect(facade).not.toBe(bus);
     expect(Object.isFrozen(facade)).toBe(true);
     for (const write of ["emit", "publish", "clear", "consumeByPolicy"]) {

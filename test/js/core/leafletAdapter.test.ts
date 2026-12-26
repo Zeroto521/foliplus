@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "fs";
 import { join, resolve } from "path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as RealLeaflet from "leaflet";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as adapter from "#core/leafletAdapter.js";
 import adapterSource from "#core/leafletAdapter?raw";
 
@@ -8,6 +9,10 @@ import adapterSource from "#core/leafletAdapter?raw";
 // `svg` factory because no other module in this file needs one.
 beforeEach(() => {
   window.L.svg = vi.fn(() => ({ addTo: vi.fn() }));
+});
+
+afterEach(() => {
+  for (const el of paneContainers.splice(0)) el.remove();
 });
 
 // ── Static guard: the named private surface ─────────────────────
@@ -324,17 +329,50 @@ describe("source pins", () => {
   });
 });
 
-/** A map stub carrying the two pane registries and the layer membership the
- *  pane teardown needs. */
-const makeMap = (panes: Record<string, HTMLElement> = {}) => ({
-  getPane: (name: string) => panes[name],
-  createPane: (name: string) => (panes[name] = document.createElement("div")),
-  hasLayer: () => true,
-  addLayer: vi.fn(),
-  removeLayer: vi.fn(),
-  _panes: panes as Record<string, HTMLElement> | undefined,
-  _paneRenderers: {} as Record<string, unknown> | undefined,
-});
+/** A genuine map carrying the two pane registries the adapter reads. The
+ *  registries are the adapter's own read surface, mounted on the instance by
+ *  name; pane creation goes through the real createPane. */
+const paneContainers: HTMLElement[] = [];
+const makeMap = (panes: Record<string, HTMLElement> = {}): RealLeaflet.Map => {
+  const el = document.createElement("div");
+  Object.defineProperties(el, {
+    clientWidth: { value: 800, configurable: true },
+    clientHeight: { value: 600, configurable: true },
+  });
+  el.getBoundingClientRect = () =>
+    ({
+      width: 800,
+      height: 600,
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 800,
+      bottom: 600,
+      toJSON: () => ({}),
+    }) as DOMRect;
+  document.body.appendChild(el);
+  paneContainers.push(el);
+  const map = RealLeaflet.map(el, {
+    zoomAnimation: false,
+    fadeAnimation: false,
+    markerZoomAnimation: false,
+  }).setView([0, 0], 2);
+  for (const [name, pane] of Object.entries(panes)) {
+    map.createPane(name);
+    const created = map.getPane(name)!;
+    created.replaceWith(pane);
+  }
+  Object.defineProperties(map, {
+    _panes: { value: panes, configurable: true, writable: true },
+    _paneRenderers: { value: {}, configurable: true, writable: true },
+  });
+  return map;
+};
+const paneRenderersOf = (map: RealLeaflet.Map): Record<string, unknown> =>
+  (map as { _paneRenderers: Record<string, unknown> })._paneRenderers;
+const panesOf = (map: RealLeaflet.Map): Record<string, HTMLElement> =>
+  (map as { _panes: Record<string, HTMLElement> })._panes;
 
 /** A stub for the two probes whose parameter is Leaflet's own type. Their field
  *  is `protected`, so the shape cannot be written as an object literal — the
@@ -381,24 +419,26 @@ describe("destroyPane", () => {
     const pane = document.createElement("div");
     document.body.appendChild(pane);
     const map = makeMap({ heat: pane });
-    map._paneRenderers = { heat: { id: "r" } };
-    adapter.destroyPane(map as L.Map, "heat");
+    paneRenderersOf(map).heat = { id: "r" };
+    adapter.destroyPane(map, "heat");
     expect(pane.parentNode).toBeNull();
-    expect(map._panes?.heat).toBeUndefined();
+    expect(panesOf(map).heat).toBeUndefined();
     // getRenderer() re-adds a renderer it finds off the map, so a stale entry
     // would resurrect the dead renderer into the removed pane.
-    expect(map._paneRenderers?.heat).toBeUndefined();
+    expect(paneRenderersOf(map).heat).toBeUndefined();
   });
 
   it("unbinds a live renderer before dropping its record", () => {
     // `map.removeLayer` is what unbinds the renderer's map listeners
     // (zoom / moveend / viewreset) and detaches its SVG root — leaving it
     // registered grows that listener set on every add/remove cycle.
-    const renderer = { id: "r" };
     const map = makeMap();
-    map._paneRenderers = { heat: renderer };
-    adapter.destroyPane(map as L.Map, "heat");
-    expect(map.removeLayer).toHaveBeenCalledWith(renderer);
+    const renderer = RealLeaflet.layerGroup().addTo(map);
+    paneRenderersOf(map).heat = renderer;
+    const removeSpy = vi.spyOn(map, "removeLayer");
+    adapter.destroyPane(map, "heat");
+    expect(removeSpy).toHaveBeenCalledWith(renderer);
+    expect(paneRenderersOf(map).heat).toBeUndefined();
   });
 
   it("leaves a sibling pane registered and attached", () => {
@@ -406,17 +446,30 @@ describe("destroyPane", () => {
     const other = document.createElement("div");
     document.body.append(heat, other);
     const map = makeMap({ heat, other });
-    adapter.destroyPane(map as L.Map, "heat");
-    expect(map._panes?.heat).toBeUndefined();
-    expect(map._panes?.other).toBe(other);
-    expect(other.parentNode).toBe(document.body);
+    adapter.destroyPane(map, "heat");
+    expect(panesOf(map).heat).toBeUndefined();
+    expect(panesOf(map).other).toBe(other);
+    // A genuine pane lives inside the map container (createPane parented
+    // it there); destroying a sibling must leave it attached and reachable.
+    expect(other.parentNode).not.toBeNull();
+    expect(map.getPane("other")).toBe(other);
   });
 
   it("tolerates a map whose registries are absent", () => {
     const map = makeMap();
-    map._panes = undefined;
-    map._paneRenderers = undefined;
-    expect(() => adapter.destroyPane(map as L.Map, "never-created")).not.toThrow();
+    Object.defineProperty(map, "_panes", { value: undefined, configurable: true });
+    Object.defineProperty(map, "_paneRenderers", {
+      value: undefined,
+      configurable: true,
+    });
+    // A genuine getPane reads the (now absent) _panes registry itself, so
+    // neutralize it: this case exercises the adapter's own absent-registry
+    // guards, not Leaflet's pane lookup.
+    Object.defineProperty(map, "getPane", {
+      value: () => undefined,
+      configurable: true,
+    });
+    expect(() => adapter.destroyPane(map, "never-created")).not.toThrow();
   });
 });
 
@@ -424,17 +477,17 @@ describe("getRendererFor", () => {
   it("adopts the renderer Leaflet already registered for the pane", () => {
     const existing = { id: "r" };
     const map = makeMap();
-    map._paneRenderers = { p: existing };
-    expect(adapter.getRendererFor(map as unknown as L.Map, "p")).toBe(existing);
+    paneRenderersOf(map).p = existing;
+    expect(adapter.getRendererFor(map, "p")).toBe(existing);
     expect(window.L.svg).not.toHaveBeenCalled();
   });
 
   it("builds one and registers it under the pane name", () => {
     const map = makeMap();
-    const built = adapter.getRendererFor(map as unknown as L.Map, "p");
+    const built = adapter.getRendererFor(map, "p");
     expect(window.L.svg).toHaveBeenCalledWith({ pane: "p" });
-    expect(map._paneRenderers?.p).toBe(built);
-    expect((built as unknown as { addTo: unknown }).addTo).toBeDefined();
+    expect(paneRenderersOf(map).p).toBe(built);
+    expect(built?.addTo).toBeDefined();
   });
 
   it("degrades to null when the renderer cannot be built", () => {
@@ -442,7 +495,7 @@ describe("getRendererFor", () => {
     window.L.svg = vi.fn(() => {
       throw new Error("no svg");
     });
-    expect(adapter.getRendererFor(map as unknown as L.Map, "p")).toBeNull();
+    expect(adapter.getRendererFor(map, "p")).toBeNull();
   });
 });
 
@@ -471,7 +524,7 @@ describe("isGroupLike", () => {
   });
 
   it("rejects a leaf that carries neither", () => {
-    expect(adapter.isGroupLike({ options: {} } as unknown as L.Layer)).toBe(false);
+    expect(adapter.isGroupLike(new RealLeaflet.Layer({}))).toBe(false);
     expect(adapter.isGroupLike({})).toBe(false);
   });
 });
@@ -622,7 +675,9 @@ describe("attributionEntries / refreshAttributions", () => {
 describe("setPopupCloseTitle", () => {
   it("writes the title onto the popup's close button", () => {
     const btn = document.createElement("a");
-    adapter.setPopupCloseTitle({ _closeButton: btn } as unknown as L.Popup, "Close");
+    const popup = new RealLeaflet.Popup();
+    Object.defineProperty(popup, "_closeButton", { value: btn, configurable: true });
+    adapter.setPopupCloseTitle(popup, "Close");
     expect(btn.title).toBe("Close");
   });
 
@@ -632,23 +687,34 @@ describe("setPopupCloseTitle", () => {
 
   it("is a no-op when the popup has no close button", () => {
     expect(() =>
-      adapter.setPopupCloseTitle({} as unknown as L.Popup, "Close"),
+      adapter.setPopupCloseTitle(new RealLeaflet.Popup(), "Close"),
     ).not.toThrow();
   });
 });
 
 describe("primeControlMap", () => {
+  class StubControl extends RealLeaflet.Control {
+    override onAdd(): HTMLElement {
+      return document.createElement("div");
+    }
+  }
+
   it("binds the map onto the control", () => {
-    const map = { id: "map" };
-    const ctrl = leafStub({});
-    adapter.primeControlMap(ctrl as unknown as L.Control, map as unknown as L.Map);
+    const map = makeMap();
+    const ctrl = new StubControl();
+    adapter.primeControlMap(ctrl, map);
     expect((ctrl as { _map?: unknown })._map).toBe(map);
   });
 
   it("overwrites an earlier binding, since the caller decides when to prime", () => {
-    const map = { id: "new" };
-    const ctrl = leafStub({ _map: { id: "old" } });
-    adapter.primeControlMap(ctrl as unknown as L.Control, map as unknown as L.Map);
+    const map = makeMap();
+    const ctrl = new StubControl();
+    Object.defineProperty(ctrl, "_map", {
+      value: makeMap(),
+      configurable: true,
+      writable: true,
+    });
+    adapter.primeControlMap(ctrl, map);
     expect((ctrl as { _map?: unknown })._map).toBe(map);
   });
 });
@@ -666,6 +732,8 @@ describe("scaleUpdateFn", () => {
 
   it("returns null when _update is not callable, instead of handing a bad off handle", () => {
     expect(adapter.scaleUpdateFn({ _update: undefined })).toBeNull();
+    // negative: a non-callable _update is outside the declared shape; the
+    // guard must answer null rather than hand back a bad off handle.
     expect(adapter.scaleUpdateFn({ _update: 1 as unknown as () => void })).toBeNull();
   });
 });
