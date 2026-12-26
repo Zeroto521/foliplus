@@ -9,7 +9,7 @@
 // that no second hand-written table reappears elsewhere.
 import { dimensionOf } from "../control/LayerControl/ui/style/dimensionLookup.js";
 import { walkFiles, walkProductionTs } from "./kit/sourceScan.js";
-import { codeOnlyLiterals } from "./kit/vocabularyScan.js";
+import { codeOnly, codeOnlyLiterals } from "./kit/vocabularyScan.js";
 import { readFileSync } from "node:fs";
 import { basename, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -486,12 +486,17 @@ const unknownFns = (seams: Seam[], exportsOf: (module: string) => string[]): Sea
 const exportsOfModule = (module: string): string[] =>
   exportedNames(readFileSync(resolve(ROOT, DIMENSION_DIR, `${module}.ts`), "utf8"));
 
-/** Read-seam evidence must spy the seam's DEFINING module, never the barrel
- *  namespace. The barrel only re-exports the same binding, so a spy on it
- *  depends on the descriptor's call form (`coreLayer.<fn>` vs a named import)
- *  and can quietly stop proving delegation when that form changes. */
+/** The test-side read-seam evidence spies the core barrel namespace: tests may
+ *  not deep-import a core cluster module. That makes the evidence depend on
+ *  the descriptor calling through `coreLayer.<fn>(`; the guard below pins that
+ *  form so a switch to a named or direct import turns red instead of quietly
+ *  changing what the spy intercepts. */
 type SpyTarget = { ident: string; fn: string };
 
+const BARREL_SPEC = "#core/layer/index.js";
+const DESCRIPTOR_DIR = "foliplus/js/control/LayerControl/ui/style";
+
+/** Evidence targets that do not spy the barrel namespace. */
 const spySourceProblems = (
   targets: readonly SpyTarget[],
   sources: ReadonlyMap<string, string>,
@@ -500,15 +505,44 @@ const spySourceProblems = (
   const seamByFn = new Map(seams.map(seam => [seam.fn, seam]));
   const problems: string[] = [];
   for (const target of targets) {
-    const seam = seamByFn.get(target.fn);
-    if (!seam) continue;
-    const expected = `#core/layer/resolve/dimension/${seam.module}.js`;
+    if (!seamByFn.has(target.fn)) continue;
     const actual = sources.get(target.ident);
-    if (actual !== expected) {
+    if (actual !== BARREL_SPEC) {
       problems.push(
-        `${target.fn}: spied through ${target.ident} (${actual ?? "no namespace import"}), expected ${expected}`,
+        `${target.fn}: spied through ${target.ident} (${actual ?? "no namespace import"}), expected ${BARREL_SPEC}`,
       );
     }
+  }
+  return problems;
+};
+
+/** Spied seams whose descriptor does not call through the barrel namespace. */
+const namespaceCallProblems = (
+  spied: readonly string[],
+  files: ReadonlyMap<string, string>,
+): string[] => {
+  const problems: string[] = [];
+  for (const fn of spied) {
+    const viaNamespace = new RegExp(`coreLayer\\.${fn}\\s*\\(`);
+    const bare = new RegExp(`(?<![\\w.$])${fn}\\s*\\(`);
+    let calls = 0;
+    for (const [file, src] of files) {
+      const body = codeOnly(src);
+      if (viaNamespace.test(body)) {
+        calls++;
+        if (!/import \* as coreLayer from "#core\/layer\/index\.js"/.test(body)) {
+          problems.push(
+            `${fn}: ${file} calls coreLayer.${fn} without importing the namespace`,
+          );
+        }
+      }
+      if (bare.test(body)) {
+        problems.push(
+          `${fn}: ${file} calls ${fn} directly instead of through the barrel namespace`,
+        );
+      }
+    }
+    if (calls === 0) problems.push(`${fn}: no descriptor calls coreLayer.${fn}`);
   }
   return problems;
 };
@@ -617,7 +651,7 @@ describe("dimension read seam", () => {
     expect(unknownFns(readSeams(), exportsOfModule)).toEqual([]);
   });
 
-  it("call-evidence spies the defining seam module, never the barrel", () => {
+  it("call-evidence spies the barrel and descriptors call every spied seam through it", () => {
     const suite = readFileSync(
       resolve(ROOT, "test/js/control/LayerControl/ui/style/dimensionReadSeam.test.ts"),
       "utf8",
@@ -639,10 +673,37 @@ describe("dimension read seam", () => {
       "the suite must spy at least one read seam",
     ).toBeGreaterThan(0);
     expect(spySourceProblems(targets, sources, seams)).toEqual([]);
-    // Teeth: a barrel-namespace spy is reported instead of silently accepted.
+    const descriptors = new Map(
+      [...walkFiles(resolve(ROOT, DESCRIPTOR_DIR), { extensions: [".ts"] })].map(
+        file => [file, readFileSync(file, "utf8")] as const,
+      ),
+    );
+    expect(descriptors.size).toBeGreaterThan(0);
+    const spiedFns = [...new Set(evidence.map(target => target.fn))];
+    expect(namespaceCallProblems(spiedFns, descriptors)).toEqual([]);
+    // Teeth: a non-barrel spy and a named/direct seam call are both reported.
     expect(
-      spySourceProblems([{ ident: "layerMod", fn: "sizeOf" }], sources, seams),
-    ).toEqual([expect.stringContaining("sizeOf: spied through layerMod")]);
+      spySourceProblems(
+        [{ ident: "sizeSeam", fn: "sizeOf" }],
+        new Map([["sizeSeam", "#core/layer/resolve/dimension/size.js"]]),
+        seams,
+      ),
+    ).toEqual([expect.stringContaining("expected #core/layer/index.js")]);
+    expect(
+      namespaceCallProblems(
+        ["sizeOf"],
+        new Map([
+          [
+            "probe.ts",
+            'import * as coreLayer from "#core/layer/index.js";\nsizeOf({});',
+          ],
+        ]),
+      ),
+    ).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("sizeOf: probe.ts calls sizeOf directly"),
+      ]),
+    );
   });
 
   it("turns RED on an unclaimed module and a ghost function", () => {

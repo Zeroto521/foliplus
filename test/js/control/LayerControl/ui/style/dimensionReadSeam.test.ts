@@ -8,18 +8,16 @@
 // a constant fails the value assertion. Snapshot equality alone is never
 // the whole proof here.
 //
-// The spies target each seam's DEFINING module (resolve/dimension/<name>.js),
-// not the barrel namespace: the barrel re-exports the same binding, so the
-// evidence stays valid whether a descriptor calls through `coreLayer.<fn>` or
-// imports the seam directly - a change of call form can no longer silently
-// weaken what this suite proves.
+// The spies target the core barrel namespace (#core/layer/index.js): tests may
+// not deep-import a core cluster module. The companion guard in
+// test/js/guard/dimension-registry.test.ts pins that every spied seam is
+// called through `coreLayer.<fn>(` in the descriptor tree, so switching a
+// descriptor to a named or direct import turns that guard red instead of
+// quietly changing what this evidence intercepts.
 import { initFixture } from "../fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as layerMod from "#core/layer/index.js";
 import { DIM } from "#core/layer/index.js";
-import * as borderSeam from "#core/layer/resolve/dimension/border.js";
-import * as fillSeam from "#core/layer/resolve/dimension/fill.js";
-import * as sizeSeam from "#core/layer/resolve/dimension/size.js";
-import * as zoomRangeSeam from "#core/layer/resolve/dimension/zoomRange.js";
 import { getDimension } from "#control/LayerControl/ui/style/registry.js";
 import * as styleBag from "#control/LayerControl/ui/style/styleBag.js";
 
@@ -50,7 +48,7 @@ describe("dimension read seams — face delegates with call evidence", () => {
         },
       ],
     });
-    const spy = vi.spyOn(sizeSeam, "sizeOf");
+    const spy = vi.spyOn(layerMod, "sizeOf");
     const value = getDimension(DIM.SIZE)?.value(manager.ui!, "sz1");
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith({
@@ -70,7 +68,7 @@ describe("dimension read seams — face delegates with call evidence", () => {
     const { manager } = initFixture({
       data: [{ id: "fl1", name: "Fill", role: "overlay", layer: leaf }],
     });
-    const spy = vi.spyOn(fillSeam, "fillOf");
+    const spy = vi.spyOn(layerMod, "fillOf");
     const baseSpy = vi.spyOn(styleBag, "styleBaseOf");
     const snap = manager.getStyle("fl1");
     // The collection is single: one styleBaseOf read feeds both keys and one
@@ -106,7 +104,7 @@ describe("dimension read seams — face delegates with call evidence", () => {
       styleProvider: () => ({ borderColor: "#00ff00", borderWeight: 7 }),
       styleApply: vi.fn(),
     });
-    const spy = vi.spyOn(borderSeam, "borderOf");
+    const spy = vi.spyOn(layerMod, "borderOf");
     const plain = manager.getStyle("bd1");
     const provided = manager.getStyle("bd-prov");
     expect(spy.mock.calls.length).toBeGreaterThanOrEqual(1);
@@ -127,7 +125,7 @@ describe("dimension read seams — face delegates with call evidence", () => {
     const { manager } = initFixture({
       data: [{ id: "zr1", name: "Zoom", role: "overlay", layer: leaf }],
     });
-    const spy = vi.spyOn(zoomRangeSeam, "zoomRangeOf");
+    const spy = vi.spyOn(layerMod, "zoomRangeOf");
     const value = getDimension(DIM.ZOOM_RANGE)?.value(manager.ui!, "zr1");
     expect(spy.mock.calls.length).toBeGreaterThanOrEqual(1);
     expect(value).toEqual(spy.mock.results[0].value);
@@ -144,7 +142,7 @@ describe("dimension read seams — face delegates with call evidence", () => {
       data: [{ id: "fl1", name: "Fill", role: "overlay", layer: leaf }],
     });
     const baseSpy = vi.spyOn(styleBag, "styleBaseOf");
-    const seamSpy = vi.spyOn(fillSeam, "fillOf");
+    const seamSpy = vi.spyOn(layerMod, "fillOf");
     const value = getDimension(DIM.FILL)?.value(manager.ui!, "fl1");
     expect(baseSpy).toHaveBeenCalledTimes(1);
     expect(seamSpy).toHaveBeenCalledTimes(1);
