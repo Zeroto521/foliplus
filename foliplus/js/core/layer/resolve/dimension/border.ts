@@ -117,7 +117,9 @@ const borderOf = ({
 } => {
   const value = intent.value ?? declared.value;
   const mode =
-    intent.mode ?? declared.mode ?? (value !== undefined ? STYLE_MODE.VALUE : STYLE_MODE.SOLID);
+    intent.mode ??
+    declared.mode ??
+    (value !== undefined ? STYLE_MODE.VALUE : STYLE_MODE.SOLID);
   return {
     color: intent.color ?? declared.color ?? author.color,
     weight: intent.weight ?? declared.weight ?? author.weight,

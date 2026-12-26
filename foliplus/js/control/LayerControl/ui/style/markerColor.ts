@@ -35,7 +35,7 @@ import { createReplayGate } from "./replay.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
 import { capabilityGate } from "./styleCapability.js";
 import { DIM } from "#core/layer/index.js";
-import * as layer from "#core/layer/index.js";
+import * as coreLayer from "#core/layer/index.js";
 import {
   MARKER_COLOR_PRESET_HEX,
   applyMarkerColorToLeaves,
@@ -346,16 +346,14 @@ const MARKER_COLOR_DIMENSION = defineDimension<{
     // this projection only; the seam reports only supplied tiers.
     const colorIntent = getIntent(ui, layerId, INTENT.MARKER_COLOR);
     const opacityIntent = getIntent(ui, layerId, INTENT.MARKER_COLOR_OPACITY);
-    const resolved = layer.markerColorOf({
+    const resolved = coreLayer.markerColorOf({
       intent: {
         color: typeof colorIntent === "string" ? colorIntent : undefined,
-        opacity:
-          typeof opacityIntent === "number" ? opacityIntent : undefined,
+        opacity: typeof opacityIntent === "number" ? opacityIntent : undefined,
       },
       declared: {
         color: declaredMarkerColorHex(layer) ?? undefined,
-        opacity:
-          readDeclaredMarkerColorOpacity(layer, layerId).declared ?? undefined,
+        opacity: readDeclaredMarkerColorOpacity(layer, layerId).declared ?? undefined,
       },
       authorColor: resolveMarkerColor(layer),
     });
@@ -369,8 +367,9 @@ const MARKER_COLOR_DIMENSION = defineDimension<{
   value: (ui, layerId) => {
     const markerColor = getIntent(ui, layerId, INTENT.MARKER_COLOR);
     const opacity = getIntent(ui, layerId, INTENT.MARKER_COLOR_OPACITY);
-    if (typeof markerColor !== "string" && typeof opacity !== "number") return undefined;
-    const resolved = layer.markerColorOf({
+    if (typeof markerColor !== "string" && typeof opacity !== "number")
+      return undefined;
+    const resolved = coreLayer.markerColorOf({
       intent: {
         color: typeof markerColor === "string" ? markerColor : undefined,
         opacity: typeof opacity === "number" ? opacity : undefined,
@@ -378,9 +377,7 @@ const MARKER_COLOR_DIMENSION = defineDimension<{
       declared: {},
       authorColor: undefined,
     });
-    return resolved
-      ? { value: resolved.color, opacity: resolved.opacity }
-      : undefined;
+    return resolved ? { value: resolved.color, opacity: resolved.opacity } : undefined;
   },
   row: (ui, layerId) => buildMarkerColorRow(ui, layerId) as HTMLElement,
   write: (ui, layerId, patch) => {

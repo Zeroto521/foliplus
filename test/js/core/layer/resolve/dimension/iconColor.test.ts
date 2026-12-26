@@ -47,9 +47,10 @@ describe("iconColorOf", () => {
   });
 
   it("reports the author colour with undefined opacity when no tier declares an alpha", () => {
-    expect(
-      iconColorOf({ intent: {}, declared: {}, authorColor: "#333333" }),
-    ).toEqual({ color: "#333333", opacity: undefined });
+    expect(iconColorOf({ intent: {}, declared: {}, authorColor: "#333333" })).toEqual({
+      color: "#333333",
+      opacity: undefined,
+    });
   });
 
   it("reports undefined when no tier supplies either axis", () => {

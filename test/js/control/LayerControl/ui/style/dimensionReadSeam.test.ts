@@ -41,10 +41,7 @@ describe("dimension read seams — face delegates with call evidence", () => {
       ],
     });
     const spy = vi.spyOn(layerMod, "sizeOf");
-    const value = getDimension(DIM.SIZE)?.value(
-      (manager as any).ui,
-      "sz1",
-    );
+    const value = getDimension(DIM.SIZE)?.value((manager as any).ui, "sz1");
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith({
       intent: undefined,
@@ -115,10 +112,7 @@ describe("dimension read seams — face delegates with call evidence", () => {
       data: [{ id: "zr1", name: "Zoom", role: "overlay", layer: leaf }],
     });
     const spy = vi.spyOn(layerMod, "zoomRangeOf");
-    const value = getDimension(DIM.ZOOM_RANGE)?.value(
-      (manager as any).ui,
-      "zr1",
-    );
+    const value = getDimension(DIM.ZOOM_RANGE)?.value((manager as any).ui, "zr1");
     expect(spy.mock.calls.length).toBeGreaterThanOrEqual(1);
     expect(value).toEqual(spy.mock.results[0].value);
     spy.mockRestore();

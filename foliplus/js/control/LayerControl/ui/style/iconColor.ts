@@ -39,7 +39,7 @@ import { currentGlyph } from "./icon.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
 import { capabilityGate } from "./styleCapability.js";
 import { DIM, glyphColorOf, walkLeaf } from "#core/layer/index.js";
-import * as layer from "#core/layer/index.js";
+import * as coreLayer from "#core/layer/index.js";
 import {
   applyIconColorToLeaves,
   authorGlyphName as authorGlyphNameOnLayer,
@@ -312,11 +312,10 @@ const ICON_COLOR_DIMENSION = defineDimension<{
     const declared = layer ? declaredIconOf(layer, layerId) : undefined;
     const colorIntent = getIntent(ui, layerId, INTENT.ICON_COLOR);
     const opacityIntent = getIntent(ui, layerId, INTENT.ICON_COLOR_OPACITY);
-    const resolved = layer.iconColorOf({
+    const resolved = coreLayer.iconColorOf({
       intent: {
         color: typeof colorIntent === "string" ? colorIntent : undefined,
-        opacity:
-          typeof opacityIntent === "number" ? opacityIntent : undefined,
+        opacity: typeof opacityIntent === "number" ? opacityIntent : undefined,
       },
       declared: {
         color: declared?.color,
@@ -342,7 +341,7 @@ const ICON_COLOR_DIMENSION = defineDimension<{
     // The intent segment only: declared/author candidates stay absent so
     // the seam returns stage 1 verbatim (its absence above already
     // encodes "no intent axis set").
-    const resolved = layer.iconColorOf({
+    const resolved = coreLayer.iconColorOf({
       intent: {
         color: typeof color === "string" ? color : undefined,
         opacity: typeof opacity === "number" ? opacity : undefined,
@@ -350,9 +349,7 @@ const ICON_COLOR_DIMENSION = defineDimension<{
       declared: {},
       authorColor: undefined,
     });
-    return resolved
-      ? { value: resolved.color, opacity: resolved.opacity }
-      : undefined;
+    return resolved ? { value: resolved.color, opacity: resolved.opacity } : undefined;
   },
   row: (ui, layerId) => buildIconColorRow(ui, layerId) as HTMLElement,
   write: (ui, layerId, patch) => {

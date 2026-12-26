@@ -17,7 +17,11 @@ describe("fillOf", () => {
     expect(
       fillOf({
         intent: { color: "#111111", opacity: 0.9, value: VALUE },
-        declared: { color: "#222222", opacity: 0.5, value: { ...VALUE, field: "other" } },
+        declared: {
+          color: "#222222",
+          opacity: 0.5,
+          value: { ...VALUE, field: "other" },
+        },
         author: AUTHOR,
       }),
     ).toEqual({ color: "#111111", opacity: 0.9, value: VALUE });

@@ -6,9 +6,10 @@ const BAND = { mapMin: 3, mapMax: 18 } as const;
 
 describe("zoomRangeOf", () => {
   it("reports the stored intent clamped into the band", () => {
-    expect(
-      zoomRangeOf({ intent: [5, 12], declared: undefined, ...BAND }),
-    ).toEqual({ min: 5, max: 12 });
+    expect(zoomRangeOf({ intent: [5, 12], declared: undefined, ...BAND })).toEqual({
+      min: 5,
+      max: 12,
+    });
   });
 
   it("orders a reversed stored band and clamps its ends to the rail", () => {
@@ -26,9 +27,10 @@ describe("zoomRangeOf", () => {
   });
 
   it("collapses a stored band entirely above the map onto the ceiling", () => {
-    expect(
-      zoomRangeOf({ intent: [19, 25], declared: undefined, ...BAND }),
-    ).toEqual({ min: 18, max: 18 });
+    expect(zoomRangeOf({ intent: [19, 25], declared: undefined, ...BAND })).toEqual({
+      min: 18,
+      max: 18,
+    });
   });
 
   it("stored intent wins even when a declaration is also supplied (branch order)", () => {
@@ -69,8 +71,9 @@ describe("zoomRangeOf", () => {
   });
 
   it("opens on the full map band when nothing is declared or stored", () => {
-    expect(
-      zoomRangeOf({ intent: undefined, declared: undefined, ...BAND }),
-    ).toEqual({ min: 3, max: 18 });
+    expect(zoomRangeOf({ intent: undefined, declared: undefined, ...BAND })).toEqual({
+      min: 3,
+      max: 18,
+    });
   });
 });

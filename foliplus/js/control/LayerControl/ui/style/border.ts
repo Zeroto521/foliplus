@@ -48,7 +48,7 @@ import {
 import { createPickerHolder } from "./pickerHolder.js";
 import { pinStyleOnHighlight } from "./pin.js";
 import { createReplayGate, registerFaceReplay } from "./replay.js";
-import { applyValueStroke, resolveStrokeMode } from "./strokeValue.js";
+import { applyValueStroke } from "./strokeValue.js";
 import {
   FACE,
   STYLE_BAG_DEFAULTS,
@@ -78,7 +78,7 @@ import {
   isLineGeometryLeaf,
   isPointGeometryLeaf,
 } from "#core/layer/index.js";
-import * as layer from "#core/layer/index.js";
+import * as coreLayer from "#core/layer/index.js";
 import {
   ESC_PRIORITY,
   OVERLAY_IDS,
@@ -300,7 +300,7 @@ const declaredBorderMode = (ui: LayerUI, layerId: string): StyleMode | undefined
  *  config. The author tier is irrelevant to the mode and supplied as the
  *  captured stroke for shape completeness. */
 const effectiveBorderMode = (ui: LayerUI, layerId: string): StyleMode =>
-  layer.borderOf({
+  coreLayer.borderOf({
     intent: {
       mode: getIntent(ui, layerId, INTENT.BORDER_STYLE_MODE),
       value: getIntent(ui, layerId, INTENT.BORDER_VALUE),
@@ -1325,7 +1325,7 @@ const BORDER_DIMENSION = defineDimension<{
     // mode derivation; the delegated provider merge stays in styleQuery
     // on top of this value. Field resolution stays control-side, applied
     // to the seam's merged config below.
-    const merged = layer.borderOf({
+    const merged = coreLayer.borderOf({
       intent: {
         color: getIntent(ui, layerId, INTENT.BORDER_COLOR),
         weight: getIntent(ui, layerId, INTENT.BORDER_WEIGHT),

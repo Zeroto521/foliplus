@@ -26,7 +26,7 @@ import { STYLE_DIM_ATTR } from "./paintDimension.js";
 import { capabilityGate } from "./styleCapability.js";
 import { resetDimension, writeDimension } from "./styleDimensionWriter.js";
 import { type AuthorZoomRange, DIM } from "#core/layer/index.js";
-import * as layer from "#core/layer/index.js";
+import * as coreLayer from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
 import { PANEL_CLASS, Slider, sliderOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -115,7 +115,7 @@ const rowEndpoints = (
   mapMin: number,
   mapMax: number,
 ): [number, number] => {
-  const { min, max } = layer.zoomRangeOf({
+  const { min, max } = coreLayer.zoomRangeOf({
     intent: stored,
     declared: author,
     mapMin,
@@ -264,7 +264,7 @@ const ZOOM_RANGE_DIMENSION = defineDimension<{ min: number; max: number }>({
     const [mapMin, mapMax] = authorZoomBoundsForLayer(ui, layerId);
     const stored = getIntent(ui, layerId, INTENT.ZOOM_RANGE);
     const author = stored ? undefined : authorZoomRowRange(ui, layerInfo);
-    return layer.zoomRangeOf({
+    return coreLayer.zoomRangeOf({
       intent: stored,
       declared: author,
       mapMin,
