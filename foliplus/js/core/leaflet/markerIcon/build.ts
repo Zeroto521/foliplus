@@ -25,6 +25,7 @@ import {
   scaleBox,
   spriteBaseOf,
 } from "./chassis.js";
+import { applyIconStyles, iconImageFactory } from "#core/leafletAdapter.js";
 import { composeColorAlpha, parseColorAlpha } from "#platform/color.js";
 import { createLogger } from "#platform/log.js";
 
@@ -114,17 +115,16 @@ const buildUrlIcon = (opts: { url: string; author: unknown }): unknown => {
   const icon = new L.Icon({ iconUrl: opts.url }) as {
     options: { iconUrl: string; loading?: string; decoding?: string };
     createIcon: () => HTMLElement;
-    _createImg?: () => HTMLImageElement;
-    _setIconStyles?: (img: HTMLElement, name: string) => void;
   };
   icon.options.loading = "lazy";
   icon.options.decoding = "async";
   const authorCreate = (opts.author as { createIcon?: unknown } | undefined)
     ?.createIcon;
+  const imageFactory = iconImageFactory(icon);
   const create =
-    typeof icon._createImg === "function"
+    imageFactory !== null
       ? () => {
-          const img = icon._createImg!();
+          const img = imageFactory();
           img.src = opts.url;
           img.alt = "";
           // listener-exempt: leaf-DOM <img> error handler, replaced with the author icon on fallback
@@ -143,9 +143,7 @@ const buildUrlIcon = (opts: { url: string; author: unknown }): unknown => {
               // state) rather than the walk dying mid-tree.
             }
           };
-          if (typeof icon._setIconStyles === "function") {
-            icon._setIconStyles(img, "icon");
-          }
+          applyIconStyles(icon, img, "icon");
           return img;
         }
       : typeof authorCreate === "function"
