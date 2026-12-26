@@ -48,7 +48,7 @@ import type { Logger } from "#platform/type.js";
  *  type: an entry narrows the flat global once (`CONFIG as Config<Name>`) and
  *  every `env.config` / `this.config` read in the component is checked against
  *  that schema instead of the flat escape-hatch type. */
-type DefineControlSpec<M = unknown, C extends ConfigCommon = ComponentConfig> = {
+type DefineControlSpec<M = never, C extends ConfigCommon = ComponentConfig> = {
   /** The component's CONFIG (the IIFE free variable). Drives env + class name. */
   config: C;
   /** Build facts embedded in this component artifact; checked once by the factory. */
@@ -109,7 +109,7 @@ type ControlInstance<M = never, C extends ConfigCommon = ComponentConfig> = [
   : InstanceType<ControlClass<C>> & { manager: M | null; mgr: M };
 
 /** Build the shared control shell and return it as a constructable class. */
-const defineControl = <M = unknown, C extends ConfigCommon = ComponentConfig>(
+const defineControl = <M = never, C extends ConfigCommon = ComponentConfig>(
   spec: DefineControlSpec<M, C>,
 ): ControlClass<C> => {
   const {
