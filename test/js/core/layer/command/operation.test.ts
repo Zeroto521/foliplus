@@ -210,6 +210,73 @@ describe("deleteBranch member promotion", () => {
     const d = doc({ "layer:a": layer(null, "a0") });
     expect(deleteBranch(d, "folder:overlay:missing")).toBe(d);
   });
+
+  it("deletes an empty branch with no members to promote", () => {
+    const d = doc({
+      "layer:a": layer(null, "a0"),
+      "folder:overlay:f": folder("folder:overlay:f", "F", "a1"),
+      "layer:b": layer(null, "a2"),
+    });
+    const out = deleteBranch(d, "folder:overlay:f");
+    expect(out.nodes["folder:overlay:f"]).toBeUndefined();
+    expect(childrenOf(out, null)).toEqual(["layer:a", "layer:b"]);
+  });
+
+  it("deletes the sole top-level branch when the root bucket holds only it", () => {
+    // The branch is the document's only root child: after its deletion the
+    // root bucket is empty and there is nothing to promote into it.
+    const d = doc({
+      "folder:overlay:f": folder("folder:overlay:f", "F", "a0"),
+    });
+    const out = deleteBranch(d, "folder:overlay:f");
+    expect(out.nodes["folder:overlay:f"]).toBeUndefined();
+    expect(childrenOf(out, null)).toEqual([]);
+    expect(out).not.toBe(d);
+  });
+
+  it("deletes a branch whose parent key is absent from the doc", () => {
+    // Hand-built doc: the branch's parent names no node, so the index has no
+    // root bucket at all (`get(null)` misses) and the member promotion reads
+    // the empty-siblings fallback; the member takes the head rank slot.
+    const orphan: OrderDoc["nodes"][string] = {
+      kind: ORDER_KIND.FOLDER,
+      parent: "folder:overlay:missing",
+      rank: "a0",
+      name: "F",
+      role: "overlay",
+    };
+    const d = doc({
+      "folder:overlay:f": orphan,
+      "layer:m": layer("folder:overlay:f", "b0"),
+    });
+    const out = deleteBranch(d, "folder:overlay:f");
+    expect(out.nodes["folder:overlay:f"]).toBeUndefined();
+    expect(out.nodes["layer:m"].parent).toBeNull();
+    expect(childrenOf(out, null)).toEqual(["layer:m"]);
+  });
+
+  it("promotes members identically across multiple candidate folders", () => {
+    // The index and the two single-parent scans share the same `byRank`
+    // ordering by construction; this pins that identity on a multi-folder
+    // doc so a future index adoption cannot drift the promotion order.
+    const d = doc({
+      "folder:overlay:f1": folder("folder:overlay:f1", "F1", "a0"),
+      "layer:a": layer("folder:overlay:f1", "b1"),
+      "layer:b": layer("folder:overlay:f1", "b0"),
+      "folder:overlay:f2": folder("folder:overlay:f2", "F2", "a1"),
+      "layer:c": layer("folder:overlay:f2", "b0"),
+      "layer:d": layer(null, "a2"),
+    });
+    const out = deleteBranch(d, "folder:overlay:f1");
+    expect(childrenOf(out, null)).toEqual([
+      "layer:b",
+      "layer:a",
+      "folder:overlay:f2",
+      "layer:d",
+    ]);
+    const out2 = deleteBranch(d, "folder:overlay:f2");
+    expect(childrenOf(out2, null)).toEqual(["folder:overlay:f1", "layer:c", "layer:d"]);
+  });
 });
 
 describe("pruneEmptyFolders empty-doc short-circuit", () => {
