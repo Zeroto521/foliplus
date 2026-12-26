@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/strokeValue — stroke value resolution for borders
 // ui/style/strokeValue.ts — the stroke face's call through the shared by-value mode — supplies the ValueFaceDecl, no two-pass machinery.
 // Value-based stroke rendering — the "Color by value / Stroke by value" mode of
 // the border dimension.

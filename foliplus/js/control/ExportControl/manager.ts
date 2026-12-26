@@ -1,3 +1,4 @@
+// control/ExportControl/manager — ExportControl class skeleton; crop, persistence and session bodies live in their own modules
 // ExportControl manager — class skeleton; crop/persistence/session bodies are
 // composed as explicit parts and delegated from same-named class methods, so
 // method names and this.x() call-through stay identical to the pre-split surface.

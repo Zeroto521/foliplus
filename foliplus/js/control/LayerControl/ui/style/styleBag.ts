@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/styleBag — the style bag: one home for style intents
 // styleBag — the shared write / snapshot contract for vector style dimensions
 // (fill and border). One place owns the three invariants both faces need:
 //

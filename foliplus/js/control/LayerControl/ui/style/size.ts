@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/size — size controls for marker layers
 // LayerControl UI — per-layer size row: one layer's fixed pixel radius.
 //
 // A self-managed dimension, like fill and border: the value lives in

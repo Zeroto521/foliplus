@@ -1,3 +1,4 @@
+// control/SearchControl/logic/lifecycle — search logic lifecycle
 // SearchControl/logic/lifecycle — control teardown.
 //
 // The entry module used to inline the whole teardown list. A list is only as

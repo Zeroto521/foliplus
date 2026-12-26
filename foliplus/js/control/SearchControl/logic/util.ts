@@ -1,3 +1,4 @@
+// control/SearchControl/logic/util — search logic utilities
 // Shared SearchControl logic scaffolding — coordinate parsing, called by
 // ./search.ts and ./history.ts. Moved from logic.ts.
 import type { ResultItem, SearchHistoryEntry, SearchType } from "../type.js";

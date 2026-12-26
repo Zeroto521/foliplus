@@ -1,3 +1,4 @@
+// control/ExportControl/ui — export panel DOM construction and event binding
 // ExportControl UI — DOM construction and event binding.
 // Standalone functions called with `mgr` (ExportManager instance) as first param.
 import * as CONST from "./const.js";

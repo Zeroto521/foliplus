@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/opacity — opacity control for the style drawer
 // Opacity row: the shared slider primitive + the layer's opacity commit path.
 //
 // The row is one <div> handed to Slider. The primitive owns the rail, thumb,

@@ -1,3 +1,4 @@
+// control/ScaleControl/const — ScaleControl CSS class names
 // ScaleControl constants — CSS class names for the scale shell.
 import { identityOf } from "#core/lifecycle/index.js";
 

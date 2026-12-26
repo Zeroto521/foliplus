@@ -1,3 +1,4 @@
+// control/HeatmapControl/manager/host — the structural host the collaborator factories read instead of the whole manager
 // control/HeatmapControl/manager/host - the structural host the collaborator
 // factories read instead of the whole manager.
 //

@@ -86,7 +86,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/focus/hint.ts",
-    nearLine: 14,
+    nearLine: 15,
     lineAnchor: '| "base"',
     contextAnchor: "type FocusDisabledReason =",
     reason:
@@ -94,21 +94,21 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/rowNoun.ts",
-    nearLine: 19,
+    nearLine: 20,
     lineAnchor: 'LAYER: "layer",',
     contextAnchor: 'const ROW_NOUN = { LAYER: "layer",',
     reason: "ROW_NOUN.LAYER — single source for the row noun vocabulary",
   },
   {
     rel: "LayerControl/ui/rowNoun.ts",
-    nearLine: 20,
+    nearLine: 21,
     lineAnchor: 'FOLDER: "folder",',
     contextAnchor: 'LAYER: "layer", FOLDER: "folder",',
     reason: "ROW_NOUN.FOLDER — single source for the row noun vocabulary",
   },
   {
     rel: "LayerControl/ui/rowNoun.ts",
-    nearLine: 21,
+    nearLine: 22,
     lineAnchor: 'GROUP: "group",',
     contextAnchor: 'FOLDER: "folder", GROUP: "group",',
     reason: "ROW_NOUN.GROUP — single source for the row noun vocabulary",
@@ -148,7 +148,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/overlayPanel/filterBody.ts",
-    nearLine: 312,
+    nearLine: 313,
     lineAnchor: 'control.setAttribute("role", "group");',
     contextAnchor:
       'control.dataset.filterValue = FILTER_KIND.ENUM; control.setAttribute("role", "group");',
@@ -156,14 +156,14 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/originalDetail.ts",
-    nearLine: 196,
+    nearLine: 197,
     lineAnchor: '{ role: "group" },',
     contextAnchor: 'CONST.CLASSES.STYLE_FILL_ORIGINAL_METHOD, { role: "group" },',
     reason: 'ARIA role="group" (DOM accessibility), not the order kind',
   },
   {
     rel: "LayerControl/ui/style/originalDetail.ts",
-    nearLine: 213,
+    nearLine: 214,
     lineAnchor: '{ role: "group" },',
     contextAnchor: 'CONST.CLASSES.STYLE_FILL_ORIGINAL_COUNT, { role: "group" },',
     reason: 'ARIA role="group" (DOM accessibility), not the order kind',
@@ -177,28 +177,28 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/overlayPanel/attr.ts",
-    nearLine: 272,
+    nearLine: 273,
     lineAnchor: 'owner: "layer",',
     contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
     reason: 'createPanel owner:"layer" — UI panel owner tag',
   },
   {
     rel: "LayerControl/ui/overlayPanel/filter.ts",
-    nearLine: 527,
+    nearLine: 528,
     lineAnchor: 'owner: "layer",',
     contextAnchor: 'owner: "layer",',
     reason: 'createPanel owner:"layer" — UI panel owner tag',
   },
   {
     rel: "LayerControl/ui/overlayPanel/menu.ts",
-    nearLine: 198,
+    nearLine: 199,
     lineAnchor: 'owner: "layer",',
     contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
     reason: 'createPanel owner:"layer" — UI panel owner tag',
   },
   {
     rel: "LayerControl/ui/style/registry.ts",
-    nearLine: 98,
+    nearLine: 99,
     lineAnchor: 'const DIM_ORDER = dimsInRole("layer") as readonly string[];',
     contextAnchor: 'const DIM_ORDER = dimsInRole("layer") as readonly string[];',
     reason: 'dimsInRole("layer") — style panel dimension role',
@@ -249,7 +249,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/template.ts",
-    nearLine: 23,
+    nearLine: 24,
     lineAnchor: '<label class="${PANEL_CLASS.FORM_LABEL}">${T("layer")}</label>',
     contextAnchor:
       '<div class="${PANEL_CLASS.FORM_ROW}"> <label class="${PANEL_CLASS.FORM_LABEL}">${T("layer")}</label>',
@@ -488,7 +488,13 @@ describe("order-vocabulary guard", () => {
   });
 
   it("teeth: a bare literal outside its anchor neighbourhood is still reported", () => {
+    // Mirrors the live rowNoun LAYER entry (see ALLOW_ENTRIES above): the
+    // anchor sits at its recorded nearLine (20), the context window reads
+    // lines nearLine-1..nearLine+1, and a drift literal 5 lines below is
+    // outside the +/-4 neighbourhood.
+    const filler = Array.from({ length: 19 }, () => "// filler");
     const lines = [
+      ...filler,
       'const ROW_NOUN = { LAYER: "layer",',
       '  FOLDER: "folder",',
       "};",
@@ -496,7 +502,7 @@ describe("order-vocabulary guard", () => {
     ];
     const probe = {
       rel: "LayerControl/ui/rowNoun.ts",
-      nearLine: 2,
+      nearLine: 20,
       lineAnchor: 'LAYER: "layer",',
       contextAnchor: 'const ROW_NOUN = { LAYER: "layer",',
       reason: "synthetic",
@@ -508,8 +514,8 @@ describe("order-vocabulary guard", () => {
         .join(" ")
         .includes(probe.contextAnchor) &&
       lines[lineNo - 1].includes(probe.lineAnchor);
-    expect(allowedAt(1)).toBe(true);
-    expect(allowedAt(4)).toBe(false);
+    expect(allowedAt(20)).toBe(true);
+    expect(allowedAt(25)).toBe(false);
   });
 });
 

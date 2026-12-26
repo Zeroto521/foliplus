@@ -1,3 +1,4 @@
+// control/LayerControl/label/canvas — paints one layer labels on canvas
 // LayerControl label canvas — paints one layer's labels.
 //
 // One canvas per labeled layer, mounted in that layer's own label pane

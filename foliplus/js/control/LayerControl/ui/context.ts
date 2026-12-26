@@ -1,3 +1,4 @@
+// control/LayerControl/ui/context — shared pure helpers for LayerControl UI modules
 // Shared pure helpers for LayerControl UI modules.
 // CONFIG / map are no longer read here — each module reads them off the
 // `LayerUI` state it receives (ui.config / ui.T / ui.c.map).

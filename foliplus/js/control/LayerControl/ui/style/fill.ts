@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/fill — fill style controls for the style drawer
 // Fill color row — the ⚙️ drawer's "Layer" section fill swatch.
 //
 // A self-managed LayerControl dimension (like label, not like opacity /

@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/iconColor — icon color resolution for layers
 // ui/style/iconColor — per-layer icon color dimension.
 //
 // The icon color is a WHOLE-LAYER choice: the user picks one color from

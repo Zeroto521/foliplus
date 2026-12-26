@@ -1,3 +1,4 @@
+// control/LayerControl/ui/overlayPanel/filterBody — filter condition bodies for the overlay panel
 // LayerControl UI — filter condition bodies.
 //
 // One body renders one filter dimension; the panel owns the shell, the

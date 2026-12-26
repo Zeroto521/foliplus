@@ -1,3 +1,4 @@
+// control/FullscreenControl/logic — toggle, UI update and event handling for fullscreen
 // FullscreenControl core logic — toggleFullscreen, updateUI, event handling.
 // CONFIG / T are no longer module-level: defineControl hands them off to the
 // control instance, and the entry passes an env slice into these functions.

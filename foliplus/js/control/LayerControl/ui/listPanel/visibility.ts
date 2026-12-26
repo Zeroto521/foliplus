@@ -1,3 +1,4 @@
+// control/LayerControl/ui/listPanel/visibility — checkbox and role-toggle visibility
 // LayerControl UI — Checkbox / role-toggle visibility.
 import {
   type VisibilityCommit,

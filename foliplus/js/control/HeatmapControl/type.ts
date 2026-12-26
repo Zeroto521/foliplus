@@ -1,3 +1,4 @@
+// control/HeatmapControl/type — shared HeatmapControl data shapes consumed by manager and render
 // HeatmapControl type definitions — shared data shapes consumed by manager,
 // data aggregation, canvas rendering, and persistence modules.
 import type { LayerFeatureData } from "#core/layer/index.js";

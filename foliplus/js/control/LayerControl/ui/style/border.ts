@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/border — border row: stroke swatch and width in the style drawer
 // Border row — the ⚙️ drawer's "Layer" section stroke swatch + width.
 //
 // A self-managed LayerControl dimension (like label color, not like opacity

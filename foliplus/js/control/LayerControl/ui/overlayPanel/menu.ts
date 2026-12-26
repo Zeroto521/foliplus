@@ -1,3 +1,4 @@
+// control/LayerControl/ui/overlayPanel/menu — overflow menu for layer rows
 // LayerControl UI — Overflow (⋮) menu.
 import { focusDisabledReason, focusDisabledText } from "../focus/index.js";
 import { emptyFolderKeys, rebuildList } from "../listPanel/list.js";

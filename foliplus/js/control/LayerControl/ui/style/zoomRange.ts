@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/zoomRange — zoom-range style control
 // Zoom-range row: the shared dual-thumb slider + the current-zoom readout.
 //
 // The primitive owns both thumbs, the fill, the limit dots and the drag

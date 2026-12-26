@@ -1,3 +1,4 @@
+// control/ExportControl/session — export session pipeline from doExport through cleanup
 // ExportControl export session pipeline — doExport through cleanup.
 // Bodies take the ExportHost; composition.ts binds one host and the manager's
 // explicit class methods delegate here, so cross-part calls stay spyable.

@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/row — style panel row rendering
 // ui/style/row.ts — shared style-dimension row primitives.
 //
 // `buildModeRow` is the one mode selector shape the style panel uses: a

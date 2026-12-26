@@ -1,3 +1,4 @@
+// control/SearchControl/logic/search — search and suggestions logic
 // SearchControl search/suggestion logic — geocoding, suggestions, result panel
 // and the result marker. Moved from logic.ts; history lives in ./history.ts.
 import { AUTOCOMPLETE, MODE, SOURCE, ZOOM } from "../const.js";

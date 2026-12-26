@@ -1,3 +1,4 @@
+// control/LocateControl/logic — locate action and watch handling
 // LocateControl locate logic — locate me via the browser geolocation API.
 import { CLASSES } from "./const.js";
 import { fromWgs84 } from "#core/geo/index.js";

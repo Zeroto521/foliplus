@@ -1,3 +1,4 @@
+// control/FullscreenControl/icon — FullscreenControl SVG icons
 // FullscreenControl SVG icons (ES module).
 // Imported by `FullscreenControl.js` and bundled by esbuild.
 const ICON_MAXIMIZE = `
