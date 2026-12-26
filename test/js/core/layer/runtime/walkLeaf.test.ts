@@ -228,8 +228,8 @@ describe("countChildLayers", () => {
     // The guard arm: countChildLayers(null | undefined) must read 0, never
     // dereference the node. A container row always passes a real layer, so
     // this arm is the defensive floor.
-    expect(countChildLayers(null as unknown as L.Layer)).toBe(0);
-    expect(countChildLayers(undefined as unknown as L.Layer)).toBe(0);
+    expect(countChildLayers(null)).toBe(0);
+    expect(countChildLayers(undefined)).toBe(0);
   });
 });
 

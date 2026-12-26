@@ -82,6 +82,13 @@ class Group {
   }
 }
 
+// The one narrowing for fixture doubles handed to `L.Layer` parameters:
+// instances stay the local shapes above (their `instanceof` identities
+// against the mocked `window.L` globals are what the surface probes), and
+// this single conversion — not a per-call-site double cast — is where a
+// shape becomes the Leaflet layer type the seam declares.
+const asLayer = (shape: object): L.Layer => shape as unknown as L.Layer;
+
 let stampId = 0;
 
 /** The pane spec list `createLayers` derives from an ordered name list: the
@@ -128,6 +135,7 @@ export const resetSurfaceMocks = (): void => {
 };
 
 export {
+  asLayer,
   Path,
   Polygon,
   Polyline,

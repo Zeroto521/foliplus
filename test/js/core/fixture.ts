@@ -5,6 +5,13 @@
 // climbing back to test/js. The map stand-in below is the shape the overlay
 // registry and the panel controller both need: an `on` hook that records the
 // map's unload handler, plus a way to fire it.
+/** The one narrowing for partial Leaflet doubles handed to `L.Layer`
+ *  parameters: the double stays a plain shape (its read surface is what
+ *  production probes), and this single conversion — not per-call-site
+ *  double casts — is where a shape becomes the layer type the seam
+ *  declares. Genuine-instance sites must not use it. */
+export const asLayer = (shape: object): L.Layer => shape as unknown as L.Layer;
+
 import type * as L from "leaflet";
 import { vi } from "vitest";
 

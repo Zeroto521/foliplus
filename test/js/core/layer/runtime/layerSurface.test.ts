@@ -4,6 +4,7 @@ import {
   Marker,
   Path,
   TileLayer,
+  asLayer,
   makeMap,
   resetSurfaceMocks,
   specs,
@@ -20,7 +21,7 @@ describe("LayerSurface pane resolution", () => {
     const { host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "a",
-      layer: new Path() as unknown as L.Layer,
+      layer: asLayer(new Path()),
       paneName: "graph",
     });
     expect(surface.paneNames).toEqual(["graph"]);
@@ -34,7 +35,7 @@ describe("LayerSurface pane resolution", () => {
     const { host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "a",
-      layer: new Path() as unknown as L.Layer,
+      layer: asLayer(new Path()),
       paneName: "graph",
       paneSpecs: specs("graph", "node", "label"),
     });
@@ -57,7 +58,7 @@ describe("LayerSurface pane resolution", () => {
     const annName = "foliplus-label-a";
     const surface = new LayerSurface(host, {
       id: "a",
-      layer: { options: { pane: annName } } as unknown as L.Layer,
+      layer: asLayer({ options: { pane: annName } }),
       paneSpecs: [{ role: "label", order: 1, name: annName }],
     });
 
@@ -73,7 +74,7 @@ describe("LayerSurface pane resolution", () => {
     const { host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "a",
-      layer: new Path() as unknown as L.Layer,
+      layer: asLayer(new Path()),
       paneName: "graph",
       paneSpecs: [
         { role: "label", order: 3, name: "foliplus-label-a" },
@@ -113,7 +114,7 @@ describe("LayerSurface pane resolution", () => {
     const { host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "tiles",
-      layer: new TileLayer() as unknown as L.Layer,
+      layer: asLayer(new TileLayer()),
     });
     expect(surface.panes.length).toBe(1);
     expect(surface.synthesizedPaneName).toMatch(/^foliplus-pane-/);
@@ -129,7 +130,7 @@ describe("LayerSurface pane resolution", () => {
     foreign.options.pane = "foreign";
     const surface = new LayerSurface(host, {
       id: "mixed",
-      layer: new Group([child, foreign]) as unknown as L.Layer,
+      layer: asLayer(new Group([child, foreign])),
     });
     expect(surface.paneNames).toEqual(["own", "foreign"]);
     expect(surface.synthesizedPaneName).toBeNull();
@@ -145,7 +146,7 @@ describe("LayerSurface pane resolution", () => {
     const layer = new Group([new Marker()]);
     const surface = new LayerSurface(host, {
       id: "plain",
-      layer: layer as unknown as L.Layer,
+      layer: asLayer(layer),
     });
     expect(surface.synthesizedPaneName).toBe(
       `${CONST.FALLBACK_PANE_PREFIX}${window.L.stamp(layer)}`,
@@ -174,7 +175,7 @@ describe("LayerSurface pane resolution", () => {
     const layer = new Group([new Marker()]);
     const surface = new LayerSurface(host, {
       id: "escape",
-      layer: layer as unknown as L.Layer,
+      layer: asLayer(layer),
     });
     surface.materialize();
     expect(surface.capabilities.opacity).toBe("pane");
@@ -201,7 +202,7 @@ describe("LayerSurface pane resolution", () => {
     const { host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "escape-str",
-      layer: new Group([new Marker()]) as unknown as L.Layer,
+      layer: asLayer(new Group([new Marker()])),
     });
     surface.materialize();
 
@@ -238,7 +239,7 @@ describe("LayerSurface pane resolution", () => {
     const { host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "escape-prefixed",
-      layer: new Group([new Marker()]) as unknown as L.Layer,
+      layer: asLayer(new Group([new Marker()])),
     });
     surface.materialize();
 
@@ -272,7 +273,7 @@ describe("LayerSurface pane resolution", () => {
     const { host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "plain",
-      layer: new Group([new Path()]) as unknown as L.Layer,
+      layer: asLayer(new Group([new Path()])),
     });
     surface.materialize();
     expect(surface.paneNames).toEqual([surface.synthesizedPaneName]);
@@ -286,7 +287,7 @@ describe("LayerSurface pane resolution", () => {
     const { panes, host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "labelable",
-      layer: new Group([new Path()]) as unknown as L.Layer,
+      layer: asLayer(new Group([new Path()])),
       paneSpecs: [{ role: "label", order: 1, name: "foliplus-label-x" }],
     });
     surface.materialize();
@@ -306,7 +307,7 @@ describe("LayerSurface pane resolution", () => {
     const { panes, host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "raw",
-      layer: new Path() as unknown as L.Layer,
+      layer: asLayer(new Path()),
       paneName: "owned-base",
       paneSpecs: specs("owned-base", "overlayPane"),
     });
@@ -327,7 +328,7 @@ describe("LayerSurface pane resolution", () => {
       panes[shared] = sharedPane;
       const surface = new LayerSurface(host, {
         id: "raw-adopter",
-        layer: new Group([new Path()]) as unknown as L.Layer,
+        layer: asLayer(new Group([new Path()])),
         paneSpecs: [{ role: "label", order: 1, name: shared }],
       });
       surface.materialize();
@@ -350,12 +351,12 @@ describe("LayerSurface pane resolution", () => {
     const { panes, host } = makeMap();
     new LayerSurface(host, {
       id: "owner",
-      layer: new Path() as unknown as L.Layer,
+      layer: asLayer(new Path()),
       paneName: "held-sub",
     });
     const surface = new LayerSurface(host, {
       id: "target",
-      layer: new Path() as unknown as L.Layer,
+      layer: asLayer(new Path()),
       paneSpecs: [{ role: "label", order: 1, name: "held-sub" }],
     });
     surface.materialize();
@@ -371,10 +372,10 @@ describe("LayerSurface pane resolution", () => {
     const { host } = makeMap();
     new LayerSurface(host, {
       id: "owner",
-      layer: { options: { pane: "foliplus-shared" } } as unknown as L.Layer,
+      layer: asLayer({ options: { pane: "foliplus-shared" } }),
       paneName: "foliplus-shared",
     });
-    const sharer = { options: { pane: "foliplus-shared" } } as unknown as L.Layer;
+    const sharer = asLayer({ options: { pane: "foliplus-shared" } });
     const second = new LayerSurface(host, { id: "sharer", layer: sharer });
     second.materialize();
     // The degraded surface ends up with its own provably exclusive pane.
@@ -390,14 +391,14 @@ describe("LayerSurface pane resolution", () => {
     const { host } = makeMap();
     const first = new LayerSurface(host, {
       id: "owner",
-      layer: { options: { pane: "foliplus-shared" } } as unknown as L.Layer,
+      layer: asLayer({ options: { pane: "foliplus-shared" } }),
       paneName: "foliplus-shared",
     });
     expect(first.paneNames).toContain("foliplus-shared");
 
-    const sharer = {
+    const sharer = asLayer({
       options: { pane: "foliplus-shared" },
-    } as unknown as L.Layer;
+    });
     const second = new LayerSurface(host, { id: "sharer", layer: sharer });
     expect(second.paneNames).not.toContain("foliplus-shared");
     expect(warnSpy).toHaveBeenCalledWith(
@@ -418,7 +419,7 @@ describe("LayerSurface pane resolution", () => {
     const baseName = `foliplus-pane-${window.L.stamp(layer)}`;
     const surface = new LayerSurface(host, {
       id: "claimed",
-      layer: layer as unknown as L.Layer,
+      layer: asLayer(layer),
       paneSpecs: [{ role: "sub", order: 1, name: `${baseName}-shadow` }],
     });
     surface.materialize();
@@ -445,7 +446,7 @@ describe("LayerSurface pane resolution", () => {
     const { panes, host } = makeMap();
     new LayerSurface(host, {
       id: "mixed",
-      layer: new Path() as unknown as L.Layer,
+      layer: asLayer(new Path()),
       paneName: "graph",
       paneSpecs: specs("graph", "label"),
     });
@@ -460,7 +461,7 @@ describe("LayerSurface pane resolution", () => {
     const { panes, host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "dup",
-      layer: new Path() as unknown as L.Layer,
+      layer: asLayer(new Path()),
       paneName: "graph",
       paneSpecs: [
         { role: "base", order: 0, name: "graph" },
@@ -481,7 +482,7 @@ describe("LayerSurface pane resolution", () => {
     const { panes, host } = makeMap();
     new LayerSurface(host, {
       id: "a",
-      layer: new Path() as unknown as L.Layer,
+      layer: asLayer(new Path()),
       paneName: "baseA-shadow",
     }).materialize();
 
@@ -489,7 +490,7 @@ describe("LayerSurface pane resolution", () => {
     const layer = new Group([marker]);
     const surface = new LayerSurface(host, {
       id: "b",
-      layer: layer as unknown as L.Layer,
+      layer: asLayer(layer),
       paneName: "baseA",
     });
     surface.materialize();
@@ -523,7 +524,7 @@ describe("LayerSurface pane resolution", () => {
 
     const surface = new LayerSurface(host, {
       id: "nobody",
-      layer: new Group([new Marker()]) as unknown as L.Layer,
+      layer: asLayer(new Group([new Marker()])),
     });
 
     expect(warnSpy).toHaveBeenCalledWith(
@@ -558,7 +559,7 @@ describe("LayerSurface.setZ", () => {
     label.options.pane = "label";
     const surface = new LayerSurface(host, {
       id: "a",
-      layer: new Group([graph, node, label]) as unknown as L.Layer,
+      layer: asLayer(new Group([graph, node, label])),
       paneName: "graph",
       paneSpecs: declared,
     });
@@ -572,7 +573,7 @@ describe("LayerSurface.setZ", () => {
     const { panes, host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "plain",
-      layer: new Group([new Marker()]) as unknown as L.Layer,
+      layer: asLayer(new Group([new Marker()])),
     });
     surface.materialize();
     expect(surface.setZ(640)).toBe(true);
@@ -597,7 +598,7 @@ describe("LayerSurface.setZOverride / restoreZ", () => {
     label.options.pane = "label";
     const surface = new LayerSurface(host, {
       id: "a",
-      layer: new Group([graph, node, label]) as unknown as L.Layer,
+      layer: asLayer(new Group([graph, node, label])),
       paneName: "graph",
       paneSpecs: declared,
     });
@@ -674,7 +675,7 @@ describe("LayerSurface.setZOverride / restoreZ", () => {
     const { host } = makeMap();
     const surface = new LayerSurface(host, {
       id: "plain",
-      layer: new Group([new Marker()]) as unknown as L.Layer,
+      layer: asLayer(new Group([new Marker()])),
     });
     Object.defineProperty(surface, "overrideZ", {
       value: 8990,
@@ -707,12 +708,7 @@ describe("LayerSurface.setZOverride / restoreZ", () => {
     };
     const surface = new LayerSurface(host, {
       id: "a",
-      layer: new Group([
-        mk("graph"),
-        mk("node"),
-        mk("label"),
-        mk("ann"),
-      ]) as unknown as L.Layer,
+      layer: asLayer(new Group([mk("graph"), mk("node"), mk("label"), mk("ann")])),
       paneName: "graph",
       paneSpecs: declared,
     });
