@@ -77,7 +77,7 @@ const makeMap = () => {
     latLngToContainerPoint: () => ({ x: 10, y: 20 }),
     // Leaflet keeps its pane registry here, and the teardown path clears it.
     _panes: panes,
-  } as unknown as L.Map;
+  };
   // The plan records where mapPane sat while planning (the pan fast path
   // translates by the delta). Tests move it by overwriting this stub.
   (window.L as unknown as { DomUtil: unknown }).DomUtil = {

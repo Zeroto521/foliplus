@@ -98,13 +98,24 @@ interface PlacementOpts {
    * otherwise flip below. Above-first deliberately compares no rooms — a
    * bubble that cannot fit above belongs below its thumb.
    */
-  prefer?: "below" | "above";
+  prefer?: PlacementSide;
 }
+
+type PlacementSide = "below" | "above";
+
+/** The placement-side vocabulary table — the only place the two literals
+ *  live. `Placement.side` and `PlacementOpts.prefer` derive from it via
+ *  `PlacementSide`, so a consumer comparing `side === "above"` reads a
+ *  table member and a typo'd member is a compile error. */
+const SIDE = {
+  BELOW: "below",
+  ABOVE: "above",
+} as const satisfies Record<string, PlacementSide>;
 
 interface Placement {
   top: number;
   left: number;
-  side: "below" | "above";
+  side: PlacementSide;
   maxWidth: number;
   maxHeight: number;
 }
@@ -213,3 +224,5 @@ export type {
   SliderCurrent,
   SliderOptions,
 };
+
+export { SIDE };

@@ -50,7 +50,7 @@ const makeMapMock = () => {
 
 /** The control's real capability on the fixture map: same registry and
  *  namespace as production, so a migrated publish is exercised, not stubbed. */
-const makeProducer = (map: L.Map = makeMapMock() as unknown as L.Map) => {
+const makeProducer = (map: L.Map = makeMapMock()) => {
   ensureEvents(map);
   const registration = map.foliplus!.registerOwner(
     {

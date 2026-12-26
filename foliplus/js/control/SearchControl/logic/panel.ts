@@ -17,6 +17,7 @@ import { dom } from "#platform/dom.js";
 import { mountFloating } from "#platform/floating.js";
 import { dropdownSurface, fullscreenSurface } from "#platform/fullscreen.js";
 import {
+  SIDE,
   applyOptionRowA11y,
   nextOptionId,
   placeSurface,
@@ -96,7 +97,8 @@ const positionPanel = (ctrl: SearchControlCtx) => {
       height: Math.min(panel.scrollHeight, maxToken),
     },
     gap,
-    onSide: side => panel.classList.toggle(CLASSES.RESULT_PANEL_UP, side === "above"),
+    onSide: side =>
+      panel.classList.toggle(CLASSES.RESULT_PANEL_UP, side === SIDE.ABOVE),
   });
   panel.style.maxWidth = `${placement.maxWidth}px`;
   panel.style.maxHeight = `${placement.maxHeight}px`;

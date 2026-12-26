@@ -49,7 +49,7 @@ const map = {
   getSize: () => ({ x: 800, y: 600 }),
   getPixelOrigin: () => ({ x: 0, y: 0 }),
   containerPointToLayerPoint: () => ({ x: 0, y: 0 }),
-} as unknown as L.Map;
+};
 
 const ctx = {
   canvas: {},

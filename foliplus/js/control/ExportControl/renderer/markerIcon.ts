@@ -1,7 +1,12 @@
 // control/ExportControl/renderer/markerIcon — paint marker icon backgrounds, FontAwesome glyphs and text labels.
 import * as CONST from "../const.js";
 import type { RenderCtx } from "../type.js";
-import { ensureFont, isExportExcluded, isVisible } from "../util.js";
+import {
+  ensureFont,
+  isExportExcluded,
+  isTransparentColor,
+  isVisible,
+} from "../util.js";
 import { maskPaintOf, spriteUrlOf } from "./markerSprite.js";
 import { effectiveOpacity, withAlpha } from "./util.js";
 
@@ -60,7 +65,7 @@ const renderIconBackgrounds = (
       // background underneath would show through a transparent sprite.
       if (maskPaintOf(cs) || spriteUrlOf(cs.backgroundImage)) continue;
       const bgColor = cs.backgroundColor;
-      if (!bgColor || bgColor === "transparent" || bgColor === "rgba(0, 0, 0, 0)") {
+      if (isTransparentColor(bgColor)) {
         continue;
       }
       const r = el.getBoundingClientRect();
@@ -208,7 +213,7 @@ const renderTextLabels = async (
     // be replicated on canvas.  Use the specified color as-is so the
     // export is deterministic and faithful to the CSS value.
     const bg = textCS.backgroundColor;
-    if (bg && bg !== "transparent" && bg !== "rgba(0, 0, 0, 0)") {
+    if (bg && !isTransparentColor(bg)) {
       withAlpha(ctx, textAlpha, () => {
         ctx.save();
         ctx.fillStyle = bg;

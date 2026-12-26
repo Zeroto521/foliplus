@@ -73,8 +73,9 @@ interface ExportHost {
    *  null when no preview is on screen. Dismiss/replace/teardown all funnel
    *  through the session's one release point. */
   previewRelease: { url: string; release: () => void } | null;
-  isExporting: boolean;
   exportPhase: ExportPhase;
+  /** Derived from the phase on the manager; readable here, never stored. */
+  readonly isExporting: boolean;
   renderToken: number;
   lastTileFailures: TileLoadStats[] | null;
   lastRenderStats: RenderStats | null;

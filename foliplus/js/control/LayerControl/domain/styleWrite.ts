@@ -6,6 +6,7 @@
 // (labelWrite / borderWrite) pre-validates it with a tri-state plan. The
 // announcement is the core style funnel's: exactly one LAYER_STYLE_CHANGED when
 // at least one domain changed, none for an all-noop patch or a throw.
+import { STYLE_WRITE_STATUS } from "../type.js";
 import type { LayerUI } from "../ui/index.js";
 import type { createBorderWritePart } from "./borderWrite.js";
 import type { createLabelWritePart } from "./labelWrite.js";
@@ -58,7 +59,10 @@ const createStyleWritePart = (deps: StyleWriteDeps) => {
       // does not block the other domain.
       const labelPlan =
         patch.label === undefined ? null : labelWrite.plan(id, patch.label);
-      if (patch.label !== undefined && (!labelPlan || labelPlan.status === "invalid")) {
+      if (
+        patch.label !== undefined &&
+        (!labelPlan || labelPlan.status === STYLE_WRITE_STATUS.INVALID)
+      ) {
         return false;
       }
       const borderPlan =
@@ -67,12 +71,12 @@ const createStyleWritePart = (deps: StyleWriteDeps) => {
           : borderWrite.plan(id, patch.border, origin, false);
       if (
         patch.border !== undefined &&
-        (!borderPlan || borderPlan.status === "invalid")
+        (!borderPlan || borderPlan.status === STYLE_WRITE_STATUS.INVALID)
       ) {
         return false;
       }
-      const labelChanged = labelPlan?.status === "changed";
-      const borderChanged = borderPlan?.status === "changed";
+      const labelChanged = labelPlan?.status === STYLE_WRITE_STATUS.CHANGED;
+      const borderChanged = borderPlan?.status === STYLE_WRITE_STATUS.CHANGED;
       if (!labelChanged && !borderChanged) return false;
       const events = uiOf()?.events;
       if (typeof layerInfo.styleApply === "function") {

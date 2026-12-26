@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { mountMapApi, unmountMapApi } from "#core/mapApi.js";
 
-const newMap = () => ({}) as unknown as L.Map;
+const newMap = (): L.Map => ({});
 
 describe("mapApi mount helpers", () => {
   it("mounts and unmounts a registered field without seeding others", () => {

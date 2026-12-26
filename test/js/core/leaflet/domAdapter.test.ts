@@ -9,7 +9,7 @@ describe("cancelMapPaneTranslate", () => {
     };
     const map = {
       getPanes: () => ({ mapPane: document.createElement("div") }),
-    } as unknown as L.Map;
+    };
 
     cancelMapPaneTranslate(canvas, map);
 
@@ -19,7 +19,7 @@ describe("cancelMapPaneTranslate", () => {
 
   it("tolerates a map without a mapPane", () => {
     const canvas = document.createElement("canvas");
-    const map = { getPanes: () => ({}) } as unknown as L.Map;
+    const map = { getPanes: () => ({}) };
 
     expect(() => cancelMapPaneTranslate(canvas, map)).not.toThrow();
     expect(canvas.style.left).toBe("");

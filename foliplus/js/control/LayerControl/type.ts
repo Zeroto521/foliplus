@@ -27,7 +27,16 @@ import type {
 /** How one named LayerStylePatch domain landed in pre-validation. `invalid`
  *  rejects the whole patch, `noop` is a valid domain with nothing to write,
  *  `changed` has work for `commit`. */
-type StyleWriteStatus = "invalid" | "noop" | "changed";
+/** The status vocabulary table — the only place the three literals live.
+ *  `StyleWriteStatus` derives from it, so a comparison against a table
+ *  member is type-checked and a typo'd member is a compile error. */
+const STYLE_WRITE_STATUS = {
+  INVALID: "invalid",
+  NOOP: "noop",
+  CHANGED: "changed",
+} as const;
+
+type StyleWriteStatus = (typeof STYLE_WRITE_STATUS)[keyof typeof STYLE_WRITE_STATUS];
 
 /** One pre-validated style-domain write. `status` is known before anything is
  *  written; `commit` performs the write (a no-op for the other statuses) and
@@ -225,6 +234,8 @@ type ControlStateRecord = {
    *  `CONFIG.panel_open` (intent > declared > author). */
   panelOpen?: boolean;
 };
+
+export { STYLE_WRITE_STATUS };
 
 export type {
   ControlStateRecord,

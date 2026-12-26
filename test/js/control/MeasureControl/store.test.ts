@@ -25,13 +25,11 @@ window.CONFIG.name = "MeasureControl";
  *  two stores on one map (the durable record is per map, not per instance). */
 const makeStore = (sharedMap?: L.Map) => {
   const showHint = vi.fn();
-  const map =
-    sharedMap ??
-    ({
-      foliplus: {
-        hint: { set: showHint, clear: vi.fn(), registerIcon: vi.fn() },
-      },
-    } as unknown as L.Map);
+  const map = sharedMap ?? {
+    foliplus: {
+      hint: { set: showHint, clear: vi.fn(), registerIcon: vi.fn() },
+    },
+  };
   return {
     store: new MeasureStore(map, makeControlEnv(), layerApi.dataChanged),
     showHint,
@@ -39,12 +37,11 @@ const makeStore = (sharedMap?: L.Map) => {
 };
 
 /** A fresh map object: a fresh kernel and a fresh owner count. */
-const makeMap = (): L.Map =>
-  ({
-    foliplus: {
-      hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
-    },
-  }) as unknown as L.Map;
+const makeMap = (): L.Map => ({
+  foliplus: {
+    hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
+  },
+});
 
 /** Seed one stored envelope before a store mounts (the kernel reads once). */
 const seedRecord = (items: unknown, version: number = CONST.RECORD_VERSION) =>
@@ -367,11 +364,7 @@ describe("MeasureStore — persist failure", () => {
 
   it("does not throw when the map has no hint surface", () => {
     rejectWrites();
-    const store = new MeasureStore(
-      {} as unknown as L.Map,
-      makeControlEnv(),
-      layerApi.dataChanged,
-    );
+    const store = new MeasureStore({}, makeControlEnv(), layerApi.dataChanged);
     expect(() => store.add({ id: "a", type: "marker" } as MeasureData)).not.toThrow();
     expect(layerApi.dataChanged).toHaveBeenCalledTimes(1);
   });

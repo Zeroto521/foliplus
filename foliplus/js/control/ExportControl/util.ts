@@ -98,6 +98,14 @@ const ensureFont = async (fontSpec: string) => {
   }
 };
 
+/** The one transparent-colour judgement for the export pipeline: a computed
+ *  colour is transparent exactly when the browser serialises it as the
+ *  `transparent` keyword or as zero-alpha rgba. Both spellings are checked
+ *  here and nowhere else — a second copy of the pair can drift from how the
+ *  host browser serialises alpha. */
+const isTransparentColor = (color: string | null | undefined): boolean =>
+  !color || color === "transparent" || color === "rgba(0, 0, 0, 0)";
+
 /** Read the map container's computed background color, returning `undefined`
  *  for transparent values so the export canvas is not over-filled.  This is the
  *  single source of truth for "what the user sees" — Leaflet's default #ddd
@@ -105,7 +113,7 @@ const ensureFont = async (fontSpec: string) => {
  *  transparent / opaque branching can be unit-tested in isolation. */
 const resolveExportBackground = (container: HTMLElement): string | undefined => {
   const color = window.getComputedStyle(container).backgroundColor;
-  if (!color || color === "transparent" || color === "rgba(0, 0, 0, 0)") {
+  if (isTransparentColor(color)) {
     return undefined;
   }
   return color;
@@ -168,6 +176,7 @@ const exportedPixelSize = (
 });
 
 export {
+  isTransparentColor,
   isVisible,
   loadImageBitmap,
   loadImage,

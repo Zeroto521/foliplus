@@ -43,7 +43,7 @@ const makeUnloadMap = () => {
     if (event === "unload") unload = handler;
   });
   return {
-    map: { on } as unknown as L.Map,
+    map: { on },
     fireUnload: () => unload(),
   };
 };

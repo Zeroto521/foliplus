@@ -37,7 +37,7 @@ const makeCtx = () => {
   };
 };
 
-const makeMap = () => ({
+const makeMap = (): L.Map => ({
   latLngToContainerPoint: vi.fn(() => ({ x: 100, y: 200 })),
 });
 /** One stable view key: these tests exercise paint, not projection caching. */
@@ -64,7 +64,7 @@ describe("drawHexagon", () => {
     drawHexagon(
       ctx as unknown as CanvasRenderingContext2D,
       makeFeat(),
-      makeMap() as unknown as L.Map,
+      makeMap(),
       VIEW,
       2,
       "#000000",
@@ -89,7 +89,7 @@ describe("drawHexagon", () => {
     drawHexagon(
       ctx as unknown as CanvasRenderingContext2D,
       makeFeat(),
-      makeMap() as unknown as L.Map,
+      makeMap(),
       VIEW,
       0,
       "#000000",
@@ -106,7 +106,7 @@ describe("drawHexagon", () => {
     drawHexagon(
       ctx as unknown as CanvasRenderingContext2D,
       makeFeat(),
-      makeMap() as unknown as L.Map,
+      makeMap(),
       VIEW,
       2,
       "#000000",
@@ -122,7 +122,7 @@ describe("drawHexagon", () => {
     drawHexagon(
       ctx as unknown as CanvasRenderingContext2D,
       makeFeat({ properties: { centroid: null, value: 42 } }),
-      makeMap() as unknown as L.Map,
+      makeMap(),
       VIEW,
       0,
       "#000000",
@@ -147,7 +147,7 @@ describe("drawHexagon", () => {
     drawHexagon(
       ctx as unknown as CanvasRenderingContext2D,
       makeFeat(),
-      makeMap() as unknown as L.Map,
+      makeMap(),
       VIEW,
       2,
       "#000000",
@@ -171,7 +171,7 @@ describe("drawHexagon", () => {
     drawHexagon(
       ctx as unknown as CanvasRenderingContext2D,
       makeFeat(),
-      makeMap() as unknown as L.Map,
+      makeMap(),
       VIEW,
       0,
       "#000000",
@@ -195,7 +195,7 @@ describe("drawHexagon", () => {
     drawHexagon(
       ctx as unknown as CanvasRenderingContext2D,
       makeFeat(),
-      makeMap() as unknown as L.Map,
+      makeMap(),
       VIEW,
       0,
       "#000000",
@@ -231,7 +231,7 @@ describe("drawHexLabel", () => {
       ctx as unknown as CanvasRenderingContext2D,
       makeFeat(),
       style,
-      makeMap() as unknown as L.Map,
+      makeMap(),
       VIEW,
       "auto",
     );
@@ -246,7 +246,7 @@ describe("drawHexLabel", () => {
       ctx as unknown as CanvasRenderingContext2D,
       makeFeat({ properties: { centroid: null, value: 7 } }),
       style,
-      makeMap() as unknown as L.Map,
+      makeMap(),
       VIEW,
       "auto",
     );
@@ -261,7 +261,7 @@ describe("drawHexLabel", () => {
       ctx as unknown as CanvasRenderingContext2D,
       makeFeat({ properties: { centroid: [26.08, 119.3] } }),
       style,
-      makeMap() as unknown as L.Map,
+      makeMap(),
       VIEW,
       "auto",
     );
@@ -281,7 +281,7 @@ describe("projection cache", () => {
     let origin = { x: 100, y: 200 };
     let pane = { x: 0, y: 0 };
     let size = { x: 800, y: 600 };
-    const map = {
+    const map: L.Map = {
       latLngToContainerPoint: vi.fn((ll: { lat: number; lng: number }) => ({
         x: ll.lng * zoom + pane.x - origin.x,
         y: -ll.lat * zoom + pane.y - origin.y,
@@ -315,7 +315,7 @@ describe("projection cache", () => {
     drawHexagon(
       ctx as unknown as CanvasRenderingContext2D,
       feat,
-      map as unknown as L.Map,
+      map,
       "v1",
       0,
       "#000000",
@@ -323,16 +323,16 @@ describe("projection cache", () => {
       1,
     );
     const projected = map.latLngToContainerPoint.mock.results.map(
-      result => result.value,
+      (result: { value: { x: number; y: number } }) => result.value,
     );
     expect([ctx.moveTo.mock.calls[0], ...ctx.lineTo.mock.calls]).toEqual(
-      projected.map(point => [point.x, point.y]),
+      projected.map((point: { x: number; y: number }) => [point.x, point.y]),
     );
     const cold = map.latLngToContainerPoint.mock.calls.length;
     drawHexagon(
       ctx as unknown as CanvasRenderingContext2D,
       feat,
-      map as unknown as L.Map,
+      map,
       "v1",
       0,
       "#000000",
@@ -351,7 +351,7 @@ describe("projection cache", () => {
     drawHexagon(
       ctx as unknown as CanvasRenderingContext2D,
       feat,
-      map as unknown as L.Map,
+      map,
       "v1",
       0,
       "#000000",
@@ -363,7 +363,7 @@ describe("projection cache", () => {
     drawHexagon(
       ctx as unknown as CanvasRenderingContext2D,
       feat,
-      map as unknown as L.Map,
+      map,
       "v2",
       0,
       "#000000",
@@ -378,7 +378,7 @@ describe("projection cache", () => {
 
   it("keys the view on zoom, size, pixel origin and pane offset", () => {
     const { map, setZoom, setOrigin, setPane, setSize } = makeViewMap();
-    const mapArg = map as unknown as L.Map;
+    const mapArg = map;
     const base = projectionKey(mapArg);
     expect(projectionKey(mapArg)).toBe(base);
     setZoom(6);
@@ -402,7 +402,7 @@ describe("projection cache", () => {
     drawHexagon(
       ctx as unknown as CanvasRenderingContext2D,
       makeFeat(),
-      map as unknown as L.Map,
+      map,
       "v1",
       0,
       "#000000",
@@ -415,7 +415,7 @@ describe("projection cache", () => {
     drawHexagon(
       ctx as unknown as CanvasRenderingContext2D,
       makeFeat(),
-      map as unknown as L.Map,
+      map,
       "v1",
       0,
       "#000000",
@@ -433,7 +433,7 @@ describe("projection cache", () => {
     drawHexagon(
       ctx as unknown as CanvasRenderingContext2D,
       feat,
-      map as unknown as L.Map,
+      map,
       "v1",
       0,
       "#000000",
@@ -445,7 +445,7 @@ describe("projection cache", () => {
       ctx as unknown as CanvasRenderingContext2D,
       feat,
       style,
-      map as unknown as L.Map,
+      map,
       "v1",
       "auto",
     );
@@ -454,7 +454,7 @@ describe("projection cache", () => {
       ctx as unknown as CanvasRenderingContext2D,
       feat,
       style,
-      map as unknown as L.Map,
+      map,
       "v1",
       "auto",
     );
@@ -464,7 +464,7 @@ describe("projection cache", () => {
       ctx as unknown as CanvasRenderingContext2D,
       feat,
       style,
-      map as unknown as L.Map,
+      map,
       "v2",
       "auto",
     );

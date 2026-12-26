@@ -70,6 +70,7 @@ export {
 } from "./form/form.js";
 export { computePlacement } from "./placement/index.js";
 export { applyPlacement, placeSurface, viewportBounds } from "./placement/adapter.js";
+export { SIDE } from "./type.js";
 export { SCHEME_PICKER_CLASS } from "./className/schemePicker.js";
 export { createSchemePicker } from "./scheme/schemePicker.js";
 export { Slider, finishSlidersIn, sliderOf } from "./slider/index.js";

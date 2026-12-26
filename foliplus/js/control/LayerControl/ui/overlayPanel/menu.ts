@@ -21,7 +21,7 @@ import { HINT_DURATION } from "#core/overlay/index.js";
 import { createInlineEditInput, dom } from "#platform/dom.js";
 import * as Icons from "#platform/icon.js";
 import { throttleRaf } from "#platform/throttle.js";
-import { FORM_CLASS, PANEL_CLASS, placeSurface } from "#ui/index.js";
+import { FORM_CLASS, PANEL_CLASS, SIDE, placeSurface } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { writeUiPreference } from "#control/LayerControl/domain/uiPreferenceWrite.js";
 import { readFolderFold } from "#control/LayerControl/fold/index.js";
@@ -128,7 +128,8 @@ const placeMoreMenu = (ui: LayerUI): void => {
     bounds,
     size: { width: menu.offsetWidth, height: menu.scrollHeight },
     gap: MORE_MENU_GAP,
-    onSide: side => menu.classList.toggle(CONST.CLASSES.MORE_MENU_UP, side === "above"),
+    onSide: side =>
+      menu.classList.toggle(CONST.CLASSES.MORE_MENU_UP, side === SIDE.ABOVE),
   });
   menu.style.maxWidth = `${placement.maxWidth}px`;
   // Cap the height only when the placement actually restricts it below the

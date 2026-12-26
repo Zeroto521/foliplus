@@ -143,7 +143,7 @@ function makeManager(opts?: {
     },
   };
 
-  createdMaps.push(map as unknown as L.Map);
+  createdMaps.push(map);
   if (opts?.bareFilterApi) {
     delete (map.foliplus as { LayerAPI?: unknown }).LayerAPI;
   } else {

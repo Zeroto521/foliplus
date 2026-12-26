@@ -128,8 +128,7 @@ describe("sessionMethods — export events", () => {
 
   it("EXPORT_FINISHED failure still clears the blocker and export state", () => {
     const events = ensureEvents(manager.map);
-    manager.isExporting = true;
-    manager.modes.setMode("ExportControl", "exporting");
+    manager.setExportPhase("exporting");
     manager.exportOverlay = document.createElement("div");
     document.body.appendChild(manager.exportOverlay);
     const seen: string[] = [];
@@ -148,8 +147,7 @@ describe("sessionMethods — export events", () => {
 
   it("onRenderError still unlocks and removes the blocker when EXPORT_FINISHED throws", () => {
     const events = ensureEvents(manager.map);
-    manager.isExporting = true;
-    manager.modes.setMode("ExportControl", "exporting");
+    manager.setExportPhase("exporting");
     manager.exportOverlay = document.createElement("div");
     document.body.appendChild(manager.exportOverlay);
     const unlock = vi.spyOn(manager, "unlockMap");
