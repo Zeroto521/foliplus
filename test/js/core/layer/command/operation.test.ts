@@ -234,6 +234,27 @@ describe("deleteBranch member promotion", () => {
     expect(out).not.toBe(d);
   });
 
+  it("deletes a branch whose parent key is absent from the doc", () => {
+    // Hand-built doc: the branch's parent names no node, so the index has no
+    // root bucket at all (`get(null)` misses) and the member promotion reads
+    // the empty-siblings fallback; the member takes the head rank slot.
+    const orphan: OrderDoc["nodes"][string] = {
+      kind: ORDER_KIND.FOLDER,
+      parent: "folder:overlay:missing",
+      rank: "a0",
+      name: "F",
+      role: "overlay",
+    };
+    const d = doc({
+      "folder:overlay:f": orphan,
+      "layer:m": layer("folder:overlay:f", "b0"),
+    });
+    const out = deleteBranch(d, "folder:overlay:f");
+    expect(out.nodes["folder:overlay:f"]).toBeUndefined();
+    expect(out.nodes["layer:m"].parent).toBeNull();
+    expect(childrenOf(out, null)).toEqual(["layer:m"]);
+  });
+
   it("promotes members identically across multiple candidate folders", () => {
     // The index and the two single-parent scans share the same `byRank`
     // ordering by construction; this pins that identity on a multi-folder
