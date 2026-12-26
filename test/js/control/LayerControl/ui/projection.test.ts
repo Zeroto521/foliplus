@@ -15,7 +15,7 @@ import {
 } from "#control/LayerControl/ui/projection.js";
 
 const makeLayerInfo = (id: string, opts: { opacity?: number } = {}) =>
-  ({ id, layer: null, canvas: null, opacity: opts.opacity }) as any;
+  ({ id, layer: null, canvas: null, opacity: opts.opacity }) as Partial<LayerInfo> & { id: string };
 
 const makeUI = (
   opts: {
@@ -39,7 +39,7 @@ const makeUI = (
     getAuthorVisible: () => undefined,
     focusController: { focusingLayerId: null },
     log: createLogger("LayerControl"),
-  } as any;
+  };
   return ui as LayerUI;
 };
 
@@ -205,10 +205,10 @@ describe("currentOpacity (resolved opacity read)", () => {
     // layer's folium opacity= stays the draw value, so the declared one wins
     // only the panel's default read, and an intent still beats both.
     const ui = makeUI();
-    const layer = { options: { foliplus: { opacity: 0.55 } } } as any;
-    expect(currentOpacity(ui, { id: "l1", layer, opacity: 0.8 } as any)).toBe(0.55);
+    const layer = { options: { foliplus: { opacity: 0.55 } } } as L.Layer;
+    expect(currentOpacity(ui, { id: "l1", layer, opacity: 0.8 } as never)).toBe(0.55);
     setIntent(ui, "l1", "opacity", 0.3);
-    expect(currentOpacity(ui, { id: "l1", layer, opacity: 0.8 } as any)).toBe(0.3);
+    expect(currentOpacity(ui, { id: "l1", layer, opacity: 0.8 } as never)).toBe(0.3);
   });
 });
 
@@ -222,7 +222,7 @@ describe("inZoomRange (author-declared range)", () => {
     makeUI(opts);
 
   const layerWithZoom = (id: string, zoomRange: { min: number; max: number }) =>
-    ({ id, layer: null, canvas: null, zoomRange }) as any;
+    ({ id, layer: null, canvas: null, zoomRange }) as Partial<LayerInfo> & { id: string };
 
   afterEach(() => {
     vi.restoreAllMocks();
@@ -340,7 +340,7 @@ describe("inZoomRange (author-declared range)", () => {
     // be filtered by the declaration, or the declaration is silently dropped
     // for exactly the layers the panel cannot explain it for.
     const ui = makeUIWith({ zoom: 5 });
-    (ui.c as any).surfaceFor = () => ({ capabilities: { zoomRange: "none" } });
+    (ui.c as { surfaceFor: unknown }).surfaceFor = () => ({ capabilities: { zoomRange: "none" } });
     const layer = layerWithZoom("cap-none", { min: 8, max: 12 });
     expect(projectLayer(ui, layer).effectiveShown).toBe(false);
   });
@@ -358,7 +358,7 @@ describe("authorZoomRowRange (the row's fallback range)", () => {
   });
 
   const layerWithZoom = (id: string, zoomRange: { min: number; max: number }) =>
-    ({ id, layer: null, canvas: null, zoomRange }) as any;
+    ({ id, layer: null, canvas: null, zoomRange }) as Partial<LayerInfo> & { id: string };
 
   it("treats a declaration outside the map as undeclared (row falls back)", () => {
     // The row must never draw a fake collapsed value. A declaration

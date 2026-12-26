@@ -253,7 +253,7 @@ describe("LayerUI filter panel", () => {
       it("renders a field dropdown when the model offers fields", () => {
         const owner = makeMultiFieldOwner();
         registerPoints();
-        const reg = ui.c.layerRegistry.get("pnt") as any;
+        const reg = ui.c.layerRegistry.get("pnt")!;
         reg.filterProvider = owner.filterProvider;
         reg.filterSetter = owner.filterSetter;
         const item = findItem(ui, "pnt");
@@ -276,7 +276,7 @@ describe("LayerUI filter panel", () => {
       it("switching fields clears the old filter and rebuilds for the new field", () => {
         registerPoints();
         const owner = makeMultiFieldOwner();
-        const reg = ui.c.layerRegistry.get("pnt") as any;
+        const reg = ui.c.layerRegistry.get("pnt")!;
         reg.filterProvider = owner.filterProvider;
         reg.filterSetter = owner.filterSetter;
         const item = findItem(ui, "pnt");
@@ -313,7 +313,7 @@ describe("LayerUI filter panel", () => {
       it("switches fields without a transient notice row", () => {
         registerPoints();
         const owner = makeMultiFieldOwner();
-        const reg = ui.c.layerRegistry.get("pnt") as any;
+        const reg = ui.c.layerRegistry.get("pnt")!;
         reg.filterProvider = owner.filterProvider;
         reg.filterSetter = owner.filterSetter;
         const item = findItem(ui, "pnt");
@@ -350,7 +350,7 @@ describe("LayerUI filter panel", () => {
       it("a stale select change after the panel closed does not rebuild", () => {
         registerPoints();
         const owner = makeMultiFieldOwner();
-        const reg = ui.c.layerRegistry.get("pnt") as any;
+        const reg = ui.c.layerRegistry.get("pnt")!;
         reg.filterProvider = owner.filterProvider;
         reg.filterSetter = owner.filterSetter;
         const item = findItem(ui, "pnt");
@@ -374,7 +374,7 @@ describe("LayerUI filter panel", () => {
       it("selectField with a stale capability closes instead of writing", () => {
         registerPoints();
         const owner = makeMultiFieldOwner();
-        const reg = ui.c.layerRegistry.get("pnt") as any;
+        const reg = ui.c.layerRegistry.get("pnt")!;
         reg.filterProvider = owner.filterProvider;
         reg.filterSetter = owner.filterSetter;
         const item = findItem(ui, "pnt");
@@ -398,7 +398,7 @@ describe("LayerUI filter panel", () => {
       it("selectField rebuilds for the newly chosen field", () => {
         registerPoints();
         const owner = makeMultiFieldOwner();
-        const reg = ui.c.layerRegistry.get("pnt") as any;
+        const reg = ui.c.layerRegistry.get("pnt")!;
         reg.filterProvider = owner.filterProvider;
         reg.filterSetter = owner.filterSetter;
         const item = findItem(ui, "pnt");
@@ -425,7 +425,7 @@ describe("LayerUI filter panel", () => {
       it("closeFilterPanel destroys a rows body but leaves the empty body alone", () => {
         registerPoints();
         const owner = makeMultiFieldOwner();
-        const reg = ui.c.layerRegistry.get("pnt") as any;
+        const reg = ui.c.layerRegistry.get("pnt")!;
         reg.filterProvider = owner.filterProvider;
         reg.filterSetter = owner.filterSetter;
         const item = findItem(ui, "pnt");
@@ -459,7 +459,7 @@ describe("LayerUI filter panel", () => {
           range: [1, 2],
         });
         registerPoints();
-        const reg = ui.c.layerRegistry.get("pnt") as any;
+        const reg = ui.c.layerRegistry.get("pnt")!;
         reg.filterProvider = owner.filterProvider;
         reg.filterSetter = owner.filterSetter;
         const item = findItem(ui, "pnt");
@@ -485,7 +485,7 @@ describe("LayerUI filter panel", () => {
       it("renders an empty picker when the owner offers an empty field list", () => {
         let filter: LayerFilter | undefined;
         registerPoints();
-        const reg = ui.c.layerRegistry.get("pnt") as any;
+        const reg = ui.c.layerRegistry.get("pnt")!;
         reg.filterProvider = (): LayerFilterModel => ({
           dimensions: [
             {
@@ -537,7 +537,7 @@ describe("LayerUI filter panel", () => {
       it("switches to an enum field through the picker and renders the enum body", () => {
         let filter: LayerFilter | undefined;
         registerPoints();
-        const reg = ui.c.layerRegistry.get("pnt") as any;
+        const reg = ui.c.layerRegistry.get("pnt")!;
         reg.filterProvider = (): LayerFilterModel => ({
           dimensions: [
             {
@@ -631,7 +631,7 @@ describe("LayerUI filter panel", () => {
           key =>
             (key === "filter_result"
               ? "{kept} of {total}"
-              : `LayerControl.${key}`) as any,
+              : `LayerControl.${key}`),
         );
 
       ui.openFilterPanel(item);

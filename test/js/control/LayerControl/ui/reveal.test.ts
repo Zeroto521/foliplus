@@ -178,7 +178,7 @@ describe("reveal UI intent consumer", () => {
     ).toEqual({ ok: true });
     expect(manager.intentVisible("rd1")).toBe(!before);
     expect(
-      rowOf({ uiContainer: (manager as any).uiContainer }, "rd1")!.classList.contains(
+      rowOf({ uiContainer: manager.uiContainer }, "rd1")!.classList.contains(
         CONST.CLASSES.FOCUSING,
       ),
     ).toBe(true);
@@ -240,7 +240,7 @@ describe("reveal UI intent consumer", () => {
 
   it("public LayerAPI.reveal returns false when no panel is attached", () => {
     const { manager } = fixture(false);
-    manager.ui = undefined as any;
+    manager.ui = null;
     expect(manager.reveal("rd1")).toBe(false);
   });
 

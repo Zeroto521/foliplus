@@ -81,7 +81,7 @@ describe("LayerUI lifecycle — defensive rails", () => {
       // the container delegation (the container listener would only see it if
       // the checkbox were inside uiContainer, which is the case we already
       // cover elsewhere).
-      ui.onChange?.({ target: orphan, preventDefault: () => {} } as any);
+      ui.onChange?.({ target: orphan, preventDefault: () => {} });
       expect(orphan.checked).toBe(false);
     });
 
@@ -210,7 +210,7 @@ describe("LayerUI lifecycle — defensive rails", () => {
       const event = new Event("focusin", { bubbles: true });
       Object.defineProperty(event, "target", { value: detached });
 
-      ui.onFocusIn!(event as any);
+      ui.onFocusIn!(event);
 
       expect(ui.listPanel.activeIdx).toBe(1);
     });
@@ -218,7 +218,7 @@ describe("LayerUI lifecycle — defensive rails", () => {
 
   describe("onLayerItemCountChange — the refresh rails", () => {
     it("no-ops when the UI container is detached", () => {
-      ui.c.uiContainer = null as any;
+      ui.c.uiContainer = null;
       const getFeatureCount = vi.spyOn(manager, "getFeatureCount");
 
       ensureEvents(map).emit(EVENTS.LAYER_CONTENT_CHANGED, { id: "overlay1" });
@@ -245,7 +245,7 @@ describe("LayerUI lifecycle — defensive rails", () => {
       const item = findItem(ui, "overlay1");
       item.removeAttribute(CONST.DATA.TITLE);
 
-      vi.spyOn((manager as any).counts, "getFeatureCount").mockReturnValue(7);
+      vi.spyOn((manager as { counts: { getFeatureCount(id: string): number | null | undefined } }).counts, "getFeatureCount").mockReturnValue(7);
       onLayerItemCountChange(ui, "overlay1");
 
       expect(item.title).toContain("7");
@@ -428,7 +428,7 @@ describe("LayerUI lifecycle — defensive rails", () => {
       // onZoomEnd -> applyProjectionAll, onMoreMapClick -> closeMoreMenu(false).
       expect(() => ui.onZoomEnd?.()).not.toThrow();
       expect(() => {
-        ui.onMoreMapClick?.(null as any);
+        ui.onMoreMapClick?.(null);
       }).not.toThrow();
     });
   });
@@ -635,7 +635,7 @@ describe("removal membership hint — the classify-degradation dedup drops its i
     expect(shown).toHaveBeenCalledTimes(1);
     expect(shown.mock.calls[0][2]).toBe(ui.T("style_value_classify_degraded"));
     // And it degraded rather than silently keeping the author's color.
-    expect((group.leaves[0].setStyle as any).mock.calls.at(-1)![0].fillColor).toBe(
+    expect(vi.mocked(group.leaves[0].setStyle).mock.calls.at(-1)![0].fillColor).toBe(
       "#ff0000",
     );
     warn.mockRestore();

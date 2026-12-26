@@ -270,7 +270,7 @@ describe("LayerUI menu", () => {
         layer: { options: {}, eachLayer: vi.fn() },
         filterProvider: vi.fn(),
         filterSetter: vi.fn(),
-      } as any);
+      });
       const spies = spyUi();
       const item = findItem(ui, "filterable1");
 
@@ -293,7 +293,7 @@ describe("LayerUI menu", () => {
         layer: { options: {}, eachLayer: vi.fn() },
         filterProvider: () => null,
         filterSetter: () => {},
-      } as any);
+      });
       const item = findItem(ui, "noFields");
 
       ui.openMoreMenu(item);
@@ -320,7 +320,7 @@ describe("LayerUI menu", () => {
           total: 1,
         }),
         filterSetter: () => {},
-      } as any);
+      });
       const item = findItem(ui, "hasFields");
 
       ui.openMoreMenu(item);

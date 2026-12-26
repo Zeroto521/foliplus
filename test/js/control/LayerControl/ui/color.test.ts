@@ -24,7 +24,7 @@ const makeUi = (layers: Array<{ id: string; role: "base" | "overlay" }> = []) =>
 
   const colorRow = document.createElement("div");
   colorRow.className = CONST.CLASSES.LAYER_ITEM;
-  colorRow.innerHTML = `<input type="color" class="${(CONST.CLASSES as any).COLOR_INPUT}" />`;
+  colorRow.innerHTML = `<input type="color" class="${CONST.CLASSES.COLOR_INPUT}" />`;
   uiContainer.appendChild(colorRow);
 
   // The color basemap owns a dedicated pane + canvas (via factory.createColor),
@@ -160,8 +160,8 @@ describe("ui/color", () => {
     );
     row!.innerHTML = "";
     showSolidBasemap(ui, "#ff0000");
-    expect((ui as any).currentColor).toBe("#ff0000");
-    expect((ui.c as any).enforceOrder).toHaveBeenCalledTimes(1);
+    expect((ui as { currentColor: unknown }).currentColor).toBe("#ff0000");
+    expect((ui.c as { enforceOrder: unknown }).enforceOrder).toHaveBeenCalledTimes(1);
   });
 
   it("showSolidBasemap orders the stack synchronously", () => {
@@ -171,7 +171,7 @@ describe("ui/color", () => {
     // close and no provisional step left to rewrite.
     const { ui } = makeUi();
     showSolidBasemap(ui, "#ff0000");
-    expect((ui.c as any).enforceOrder).toHaveBeenCalledTimes(1);
+    expect((ui.c as { enforceOrder: unknown }).enforceOrder).toHaveBeenCalledTimes(1);
   });
 
   it("showSolidBasemap reuses the surface on subsequent calls", () => {

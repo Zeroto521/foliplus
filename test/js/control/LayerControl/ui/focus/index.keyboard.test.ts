@@ -134,7 +134,7 @@ describe("LayerUI focus", () => {
       getSouthWest: () => ({ lat: 30, lng: 100 }),
       getNorthEast: () => ({ lat: 40, lng: 110 }),
       getCenter: () => ({ lat: 35, lng: 105 }),
-    }) as any;
+    }) as L.LatLngBounds;
 
   // Mirror keyboard.getNavigableItems() exactly — including the color-row
   // filter, or the indices below drift and the cursor lands on the wrong row.
@@ -149,7 +149,7 @@ describe("LayerUI focus", () => {
     // construction (bindMapSync); the focus auto-cancel handlers are the last
     // ones registered.
     const lastHandler = (event: string) =>
-      [...(map.on as any).mock.calls].reverse().find((c: any[]) => c[0] === event)?.[1];
+      [...vi.mocked(map.on).mock.calls].reverse().find(c => c[0] === event)?.[1];
 
     const getMoveendHandler = () => lastHandler("moveend");
 
@@ -201,7 +201,7 @@ describe("LayerUI focus", () => {
       ui.focusLayer("overlay1");
       const cleanup = ui.focusController.autoCancelCleanup;
       expect(typeof cleanup).toBe("function");
-      const offCalls = () => (map.off as any).mock.calls as any[][];
+      const offCalls = () => vi.mocked(map.off).mock.calls;
       const before = offCalls().length;
 
       cleanup!();
@@ -305,7 +305,7 @@ describe("LayerUI focus", () => {
     it("hints no_members when the container has no members", () => {
       const layer = manager.findLayer(manager.layerRegistry.get("overlay1")!);
       layer.getBounds.mockReturnValue({ isValid: () => false });
-      (layer as any).eachLayer = () => {};
+      (layer as L.Layer & { eachLayer: unknown }).eachLayer = () => {};
       const hintSpy = vi.fn();
       map.foliplus.hint.set = hintSpy;
 
@@ -322,7 +322,7 @@ describe("LayerUI focus", () => {
     it("hints no_bounds when members exist but carry no bounds", () => {
       const layer = manager.findLayer(manager.layerRegistry.get("overlay1")!);
       layer.getBounds.mockReturnValue({ isValid: () => false });
-      (layer as any).eachLayer = (cb: (l: any) => void) => cb({});
+      (layer as L.Layer & { eachLayer: unknown }).eachLayer = (cb: (l: unknown) => void) => cb({});
       const hintSpy = vi.fn();
       map.foliplus.hint.set = hintSpy;
 
@@ -457,8 +457,8 @@ describe("LayerUI focus", () => {
       const layerInfo = { id: "nob" } as LayerRecord;
       vi.spyOn(ui.c.layerRegistry, "get").mockReturnValue(layerInfo);
       vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
-        capabilities: { bounds: false } as any,
-      } as any);
+        capabilities: { bounds: false },
+      } as ReturnType<LayerController["surfaceFor"]>);
       expect(focusDisabledReason(ui, item)).toBe("no_bounds");
     });
 
@@ -467,8 +467,8 @@ describe("LayerUI focus", () => {
       const layerInfo = { id: "with" } as LayerRecord;
       vi.spyOn(ui.c.layerRegistry, "get").mockReturnValue(layerInfo);
       vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
-        capabilities: { bounds: true } as any,
-      } as any);
+        capabilities: { bounds: true },
+      } as ReturnType<LayerController["surfaceFor"]>);
       expect(focusDisabledReason(ui, item)).toBeUndefined();
     });
 
@@ -572,7 +572,7 @@ describe("LayerUI focus", () => {
   describe("computeLayerBounds()", () => {
     it("returns the layer's own bounds when they are valid", () => {
       const b = layerBounds();
-      expect(computeLayerBounds({ getBounds: () => b } as any)).toBe(b);
+      expect(computeLayerBounds({ getBounds: () => b } as L.Layer)).toBe(b);
     });
 
     it("sums the leaf bounds when the layer has no getBounds(), skipping invalid leaves", () => {
@@ -584,14 +584,14 @@ describe("LayerUI focus", () => {
         }),
       };
 
-      const out = computeLayerBounds(layer as any);
+      const out = computeLayerBounds(layer as L.Layer);
       expect(out).not.toBeNull();
       expect(out!.isValid()).toBe(true);
       expect(out!.getSouthWest()).toEqual({ lat: 30, lng: 100 });
     });
 
     it("returns null when no leaf yields valid bounds", () => {
-      expect(computeLayerBounds({ eachLayer: vi.fn() } as any)).toBeNull();
+      expect(computeLayerBounds({ eachLayer: vi.fn() } as L.Layer)).toBeNull();
     });
   });
 
@@ -746,7 +746,7 @@ describe("LayerUI focus", () => {
         const el = document.createElement("div");
         lifted[name] = el;
         return el;
-      }) as any);
+      }));
 
       bringFocusedLayerToFront(ui, layerInfo);
 
@@ -783,7 +783,7 @@ describe("LayerUI focus", () => {
       ) => {
         if (name === "phantom_pane") return null;
         return document.createElement("div");
-      }) as any);
+      }));
 
       expect(() => bringFocusedLayerToFront(ui, layerInfo)).not.toThrow();
       expect(getPaneSpy).toHaveBeenCalledWith("phantom_pane");
@@ -841,7 +841,7 @@ describe("LayerUI focus", () => {
         const el = document.createElement("div");
         lifted[name] = el;
         return el;
-      }) as any);
+      }));
 
       bringFocusedLayerToFront(ui, layerInfo);
 
@@ -928,7 +928,7 @@ describe("LayerUI focus", () => {
         const el = document.createElement("div");
         lifted[name] = el;
         return el;
-      }) as any);
+      }));
       expect(() => bringFocusedLayerToFront(ui, layerInfo)).not.toThrow();
       const restores = ui.focusController.focusedPaneRestores;
       expect(restores.some(([label]) => label.startsWith("lift:pane:"))).toBe(false);
@@ -957,7 +957,7 @@ describe("LayerUI focus", () => {
       vi.spyOn(manager, "layerPanesOf").mockReturnValue(["overlayPane"]);
       const getPaneSpy = vi
         .spyOn(manager.map, "getPane")
-        .mockImplementation((() => document.createElement("div")) as any);
+        .mockImplementation((() => document.createElement("div")) as never);
 
       bringFocusedLayerToFront(ui, layerInfo);
 

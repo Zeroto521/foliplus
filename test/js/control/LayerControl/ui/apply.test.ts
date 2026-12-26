@@ -810,7 +810,7 @@ describe("executor: the branches behind the gates", () => {
       },
     } as never;
 
-    const info = { id: "n", layer: { options: {} } } as any;
+    const info = { id: "n", layer: { options: {} } } as Partial<LayerInfo> & { id: string };
     const projection = projectLayer(bare, info);
     expect(projection.intent.visible).toBe(true);
     expect(projection.effectiveShown).toBe(true);

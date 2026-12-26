@@ -877,7 +877,7 @@ describe("executor: carrier dispatch", () => {
     // A later call re-reads the map, not a cached value from the first call.
     // We verify this by advancing the map's maxZoom and seeing the new value
     // — a cached result would still report 18.
-    (ui as any).c.map.getMaxZoom = vi.fn(() => 20);
+    (ui.c.map as { getMaxZoom: unknown }).getMaxZoom = vi.fn(() => 20);
     const second = authorZoomBoundsForLayer(ui, "ghost");
     expect(second).toEqual([0, 20]);
   });

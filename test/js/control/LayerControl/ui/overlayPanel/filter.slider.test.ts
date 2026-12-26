@@ -110,7 +110,7 @@ describe("LayerUI filter panel", () => {
           key =>
             (key === "filter_result"
               ? "{kept} of {total}"
-              : `LayerControl.${key}`) as any,
+              : `LayerControl.${key}`),
         );
       ui.openFilterPanel(item);
 
@@ -165,7 +165,7 @@ describe("LayerUI filter panel", () => {
           key =>
             (key === "filter_result"
               ? "{kept} of {total}"
-              : `LayerControl.${key}`) as any,
+              : `LayerControl.${key}`),
         );
       ui.openFilterPanel(item);
 
@@ -190,7 +190,7 @@ describe("LayerUI filter panel", () => {
     it("stops the write refresh when the setter closed the panel", () => {
       registerPoints();
       const item = findItem(ui, "pnt");
-      const info = ui.c.layerRegistry.get("pnt") as any;
+      const info = ui.c.layerRegistry.get("pnt")!;
       const setter = info.filterSetter;
       info.filterSetter = (filter: any) => {
         setter(filter);
@@ -210,7 +210,7 @@ describe("LayerUI filter panel", () => {
     it("closes instead of writing a retired owner (capability revoked mid-write)", () => {
       registerPoints();
       const item = findItem(ui, "pnt");
-      const info = ui.c.layerRegistry.get("pnt") as any;
+      const info = ui.c.layerRegistry.get("pnt")!;
       // The owner revokes its own capability while the panel writes: the
       // write hook must re-resolve and close, not paint over a dead owner.
       const setter = info.filterSetter;
@@ -264,7 +264,7 @@ describe("LayerUI filter panel", () => {
           key =>
             (key === "filter_result"
               ? "{kept} of {total}"
-              : `LayerControl.${key}`) as any,
+              : `LayerControl.${key}`),
         );
       ui.openFilterPanel(item);
 
@@ -399,7 +399,7 @@ describe("LayerUI filter panel", () => {
         styleApply: vi.fn(),
         filterProvider: owner.filterProvider,
         filterSetter: owner.filterSetter,
-      } as any);
+      });
       const item = findItem(ui, "heat1");
       ui.openFilterPanel(item);
       expect(ui.overlayPanel.activeFilterPanel).not.toBeNull();
@@ -417,7 +417,7 @@ describe("LayerUI filter panel", () => {
         name: "Other",
         role: "overlay",
         layer: { options: {}, eachLayer: vi.fn() },
-      } as any);
+      });
       const item = findItem(ui, "pnt");
       ui.openFilterPanel(item);
       expect(ui.overlayPanel.activeFilterPanel).not.toBeNull();
@@ -456,7 +456,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
         filter,
         kept:
           counts?.kept ??
-          selectIndices(snapshot as any, filter, snapshot.points.length).size,
+          selectIndices(snapshot, filter, snapshot.points.length).size,
         total: counts?.total ?? values.length,
       }),
       filterSetter: (f: LayerFilter) => {
@@ -510,7 +510,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
         key =>
           (key === "filter_result"
             ? "{pct}% ({kept} of {total}) kept"
-            : `LayerControl.${key}`) as any,
+            : `LayerControl.${key}`),
       );
 
     const item = findItem(ui, "pnt");
@@ -650,7 +650,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
       // Row tooltips use the short word; the attrs/type label stays long.
       if (key.endsWith("_short")) return "Point";
       if (key.startsWith("type_")) return "Point Layer";
-      return `LayerControl.${key}` as any;
+      return `LayerControl.${key}`;
     });
 
     ui.events.publish(EVENTS.LAYER_FILTER_CHANGED, { id: "pnt" });
@@ -737,7 +737,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
 
     // Same registry entry, capability revoked in place (no identity event):
     // the LAYER_FILTER_CHANGED refresh must re-resolve and close.
-    (ui.c.layerRegistry.get("pnt") as any).filterProvider = null;
+    ui.c.layerRegistry.get("pnt")!.filterProvider = null;
     ui.events.publish(EVENTS.LAYER_FILTER_CHANGED, { id: "pnt" });
 
     expect(item.querySelector(`.${CONST.CLASSES.FILTER_PANEL}`)).toBeNull();
@@ -758,7 +758,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
     const spy = vi.spyOn(ui, "T").mockImplementation(key => {
       if (key === "filter_row_title") return "{kept} / {total} filtered · {type}";
       if (key.startsWith("type_")) return "Point";
-      return `LayerControl.${key}` as any;
+      return `LayerControl.${key}`;
     });
 
     ui.events.publish(EVENTS.LAYER_FILTER_CHANGED, { id: "pnt" });
@@ -788,7 +788,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
         key =>
           (key === "filter_result"
             ? "{pct}% ({kept} of {total}) kept"
-            : `LayerControl.${key}`) as any,
+            : `LayerControl.${key}`),
       );
 
     const item = findItem(ui, "pnt");
@@ -807,7 +807,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
         key =>
           (key === "filter_result"
             ? "{pct}% ({kept} of {total}) kept"
-            : `LayerControl.${key}`) as any,
+            : `LayerControl.${key}`),
       );
 
     const item = findItem(ui, "pnt");
@@ -828,7 +828,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
         key =>
           (key === "filter_result"
             ? "{pct}% ({kept} of {total}) kept"
-            : `LayerControl.${key}`) as any,
+            : `LayerControl.${key}`),
       );
 
     const item = findItem(ui, "pnt");
@@ -974,7 +974,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
     const spy = vi.spyOn(ui, "T").mockImplementation(key => {
       if (key === "filter_row_title") return "{kept} / {total} filtered · {type}";
       if (key.startsWith("type_")) return "Point";
-      return `LayerControl.${key}` as any;
+      return `LayerControl.${key}`;
     });
 
     ui.events.publish(EVENTS.LAYER_FILTER_CHANGED, { id: "pnt" });

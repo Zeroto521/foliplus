@@ -73,9 +73,9 @@ vi.mock("#core/lifecycle/mode.js", () => ({
 describe("LayerUI focusLayer — interaction lock", () => {
   // Shorthands for the live mock spies. These are the SAME function objects
   // the code under test (focusLayer / dismissFocus) calls.
-  const setModeSpy = modeMocks._setMode as any;
-  const getModeSpy = modeMocks._getMode as any;
-  const guardBlockedSpy = modeMocks.guardBlocked as any;
+  const setModeSpy = vi.mocked(modeMocks._setMode) as ReturnType<typeof vi.fn>;
+  const getModeSpy = vi.mocked(modeMocks._getMode) as ReturnType<typeof vi.fn>;
+  const guardBlockedSpy = vi.mocked(modeMocks.guardBlocked) as ReturnType<typeof vi.fn>;
 
   let ui: LayerUI;
   let map: any;
@@ -714,7 +714,7 @@ describe("LayerUI focus", () => {
         c => (c[1] as { className?: string })?.className === "foliplus-focus-mask",
       );
       expect(maskCall).toBeTruthy();
-      const rings = maskCall![0] as any;
+      const rings = maskCall![0] as Array<[number, number]>;
       expect(rings).toHaveLength(2);
       // Outer ring = the Web-Mercator world envelope: ±85.05° latitude
       // (just inside the Mercator poles) and ±180° longitude. Chosen so the
@@ -740,7 +740,7 @@ describe("LayerUI focus", () => {
 
       ui.focusLayer("overlay1");
 
-      const opts = polygonSpy.mock.calls[0][1] as any;
+      const opts = polygonSpy.mock.calls[0][1] as { className?: string };
       expect(opts.fillOpacity).toBe(CONST.FOCUS.MASK_OPACITY);
       expect(opts.fillColor).toBe("#000000");
       expect(opts.stroke).toBe(false);
@@ -819,7 +819,7 @@ describe("LayerUI focus", () => {
         (c: unknown[]) =>
           Array.isArray((c[0] as unknown[])?.[0]) && (c[0] as unknown[]).length === 2,
       );
-      const hole = (maskCalls.at(-1)![0] as unknown[])[1] as any;
+      const hole = (maskCalls.at(-1)![0] as unknown[])[1] as Array<[number, number]>;
       expect(hole[0]).toEqual({ lat: 35, lng: 105 });
 
       // And it still tears down cleanly.
@@ -1107,7 +1107,7 @@ describe("rowNoun group branch (focusLayer hidden path)", () => {
         ui.focusLayer("overlay1");
         // A later focus replaced the rect the timer captured; the timer must
         // compare before dismissing, or it would tear down the new focus.
-        const replacement = {} as any;
+        const replacement = {} as L.Layer;
         ui.focusController.focusRect = replacement;
 
         vi.advanceTimersByTime(CONST.FOCUS.RECT_DURATION_MS + 1);
@@ -1138,7 +1138,7 @@ describe("rowNoun group branch (focusLayer hidden path)", () => {
       try {
         ui.focusLayer("overlay1");
         ui.focusController.onFocusMapMove?.();
-        const replacement = {} as any;
+        const replacement = {} as L.Layer;
         ui.focusController.focusRect = replacement;
         ui.focusController.focusingLayerId = "overlay2";
 

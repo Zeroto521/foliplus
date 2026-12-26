@@ -183,7 +183,7 @@ describe("LayerUI rename", () => {
         name: "Added",
         role: "overlay",
         layer: { options: {}, eachLayer: vi.fn() },
-      } as any);
+      });
       const item = findItem(ui, "L1");
       ui.renameLayer("L1");
       expect(ui.overlayPanel.activeRenameId).toBe("L1");
@@ -204,13 +204,13 @@ describe("LayerUI rename", () => {
         name: "Added",
         role: "overlay",
         layer: { options: {}, eachLayer: vi.fn() },
-      } as any);
+      });
       manager.registerLayer({
         id: "L2",
         name: "Other",
         role: "overlay",
         layer: { options: {}, eachLayer: vi.fn() },
-      } as any);
+      });
       ui.renameLayer("L1");
       expect(ui.overlayPanel.activeRenameId).toBe("L1");
 
@@ -473,7 +473,7 @@ describe("LayerUI rename", () => {
       input.value = "New Name";
 
       const toggleSpy = vi.fn();
-      (ui as any).toggleFocusedLayer = toggleSpy;
+      (ui as { toggleFocusedLayer: unknown }).toggleFocusedLayer = toggleSpy;
 
       input.dispatchEvent(
         new KeyboardEvent("keydown", {
