@@ -2,7 +2,6 @@
 import { makeManager, resetMeasureControlState } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
-import { ensureInteraction } from "#core/interaction/index.js";
 import { PANEL_CLASS } from "#ui/index.js";
 import * as CONST from "#control/MeasureControl/const.js";
 
@@ -544,54 +543,50 @@ describe("MeasureManager — applyEditMode", () => {
   });
 });
 
-const shortcutsOf = (
-  map: L.Map,
-): Array<{ component: string; priority: number; key: string }> =>
-  (
-    ensureInteraction(map) as unknown as {
-      shortcuts: Array<{ component: string; priority: number; key: string }>;
-    }
-  ).shortcuts;
+// The active-escape registration (component `MeasureControl-escape-active`,
+// priority 1) lives behind InteractionManager's private `shortcuts`, so these
+// lifecycle tests drive it behaviourally through the same document keydown
+// the production hub routes: Escape clears while a mode is active and stops
+// clearing once clearActiveMode has unregistered it.
+const pressEscape = () =>
+  document.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+  );
 
 describe("MeasureManager — active Escape shortcut lifecycle", () => {
   it("setMode registers high-priority active-escape shortcut", () => {
-    const { manager, map } = makeManager();
+    const { manager } = makeManager();
     manager.setMode(CONST.MEASURE_MODE.DISTANCE);
+    const clearSpy = vi.spyOn(manager, "clearActiveMode");
 
-    const shortcuts = shortcutsOf(map);
-    // After setMode, the interaction manager has an active-escape registration
-    const activeReg = shortcuts.find(
-      s => s.component === "MeasureControl-escape-active",
-    );
-    expect(activeReg).toBeDefined();
-    expect(activeReg!.priority).toBe(1);
-    expect(activeReg!.key).toBe("Escape");
+    pressEscape();
+
+    expect(clearSpy).toHaveBeenCalledTimes(1);
+    expect(manager.currentMode).toBeNull();
   });
 
   it("clearActiveMode unregisters active-escape shortcut", () => {
-    const { manager, map } = makeManager();
+    const { manager } = makeManager();
     manager.setMode(CONST.MEASURE_MODE.DISTANCE);
     manager.clearActiveMode();
+    const clearSpy = vi.spyOn(manager, "clearActiveMode");
 
-    const shortcuts = shortcutsOf(map);
-    const activeReg = shortcuts.find(
-      s => s.component === "MeasureControl-escape-active",
-    );
-    expect(activeReg).toBeUndefined();
+    pressEscape();
+
+    expect(clearSpy).not.toHaveBeenCalled();
   });
 
   it("re-entering mode re-registers active-escape shortcut", () => {
-    const { manager, map } = makeManager();
+    const { manager } = makeManager();
     manager.setMode(CONST.MEASURE_MODE.MARKER);
     manager.clearActiveMode();
     manager.setMode(CONST.MEASURE_MODE.POLYGON);
+    const clearSpy = vi.spyOn(manager, "clearActiveMode");
 
-    const shortcuts = shortcutsOf(map);
-    const activeRegs = shortcuts.filter(
-      s => s.component === "MeasureControl-escape-active",
-    );
-    expect(activeRegs).toHaveLength(1);
-    expect(activeRegs[0].priority).toBe(1);
+    pressEscape();
+
+    expect(clearSpy).toHaveBeenCalledTimes(1);
+    expect(manager.currentMode).toBeNull();
   });
 });
 

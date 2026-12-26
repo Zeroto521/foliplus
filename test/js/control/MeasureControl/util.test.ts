@@ -1021,22 +1021,32 @@ describe("coordText", () => {
   });
 });
 
-const geocodeMgr = (): Parameters<typeof Util.geocodeAddress>[0] =>
-  ({ map: {} }) as unknown as Parameters<typeof Util.geocodeAddress>[0];
+// reverseGeocode is mocked, so the map is never really used; a real Leaflet
+// map satisfies the `{ map: L.Map }` parameter structurally with no assertion.
+// Dynamic import: a static `leaflet` import would install the real library
+// over the suite's `window.L` stub before the other describes run.
+const geocodeMgr = async (): Promise<
+  Parameters<typeof Util.geocodeAddress>[0]
+> => {
+  const RealLeaflet = (await import("leaflet")).default;
+  const container = document.createElement("div");
+  document.body.appendChild(container);
+  return { map: RealLeaflet.map(container, { center: [31, 121], zoom: 12 }) };
+};
 
 describe("geocodeAddress", () => {
   it("calls reverseGeocode and returns the resolved address", async () => {
     const resolvedAddr = "123 Main St";
     vi.mocked(reverseGeocode).mockReturnValue(Promise.resolve(resolvedAddr));
-    const mgr = geocodeMgr();
+    const mgr = await geocodeMgr();
     const result = await Util.geocodeAddress(mgr, 121, 31, "en", null);
-    expect(reverseGeocode).toHaveBeenCalledWith({}, 121, 31, "en");
+    expect(reverseGeocode).toHaveBeenCalledWith(mgr.map, 121, 31, "en");
     expect(result).toBe(resolvedAddr);
   });
 
   it("falls back to the previous address on geocode failure", async () => {
     vi.mocked(reverseGeocode).mockReturnValue(Promise.reject(new Error("offline")));
-    const mgr = geocodeMgr();
+    const mgr = await geocodeMgr();
     const prev = "fallback address";
     const result = await Util.geocodeAddress(mgr, 121, 31, "en", prev);
     expect(result).toBe(prev);
@@ -1046,7 +1056,7 @@ describe("geocodeAddress", () => {
     vi.mocked(reverseGeocode).mockReturnValue(
       Promise.resolve(null as unknown as string),
     ); // negative: null result
-    const mgr = geocodeMgr();
+    const mgr = await geocodeMgr();
     const prev = "fallback address";
     const result = await Util.geocodeAddress(mgr, 121, 31, "en", prev);
     expect(result).toBe(prev);
@@ -1054,7 +1064,7 @@ describe("geocodeAddress", () => {
 
   it("returns previous when foliplus.reverseGeocode is unavailable", async () => {
     vi.mocked(reverseGeocode).mockReturnValue(Promise.reject(new Error("offline")));
-    const mgr = geocodeMgr();
+    const mgr = await geocodeMgr();
     const prev = "fallback address";
     const result = await Util.geocodeAddress(mgr, 121, 31, "en", prev);
     expect(result).toBe(prev);

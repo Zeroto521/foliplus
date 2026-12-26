@@ -4,7 +4,7 @@ import { createLabelFixture, finalizeDistance } from "./index.fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import * as CONST from "#control/MeasureControl/const.js";
-import type { MeasureManager } from "#control/MeasureControl/manager/index.js";
+import { MeasureMode } from "#control/MeasureControl/mode/index.js";
 
 const placeLabels = vi.hoisted(() => vi.fn(() => 0));
 vi.mock("#control/MeasureControl/collision.js", () => ({
@@ -201,10 +201,11 @@ describe("MeasureManager — global events", () => {
 describe("MeasureManager — cleanMapEvents", () => {
   it("cleans up modeInstance and hides hints", () => {
     const { manager } = makeManager();
-    const mode = { cleanup: vi.fn() };
-    manager.modeInstance = mode as unknown as MeasureManager["modeInstance"];
+    const mode = new MeasureMode(manager);
+    const cleanupSpy = vi.spyOn(mode, "cleanup");
+    manager.modeInstance = mode;
     manager.cleanMapEvents();
-    expect(mode.cleanup).toHaveBeenCalled();
+    expect(cleanupSpy).toHaveBeenCalled();
     expect(manager.modeInstance).toBeNull();
   });
 

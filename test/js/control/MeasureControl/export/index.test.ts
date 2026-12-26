@@ -1,4 +1,4 @@
-import { loadFeature, makeControlEnv } from "../fixture.js";
+import { loadFeature, makeControlEnv, makeManager } from "../fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import * as downloadMod from "#platform/download.js";
@@ -610,23 +610,14 @@ describe("Export.handleExportClick", () => {
     measurements: MeasureData[] = [markerData],
     visible: MeasureData[] = measurements,
   ) => {
-    // handleExportClick reads mgr.env for the env-typed export functions and
-    // mgr.config/T/log for the hint path — the mock mirrors the real manager.
-    // `visibleMeasurements` is the filter's view of the same rows.
-    const env = makeControlEnv(window.CONFIG, identity);
-    const fake = {
-      store: { all: () => measurements },
-      visibleMeasurements: () => visible,
-      map: {
-        foliplus: { hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() } },
-      },
-      config: window.CONFIG,
-      T: env.T,
-      _: env._,
-      log: env.log,
-      env,
-    };
-    return fake as unknown as MeasureManager & typeof fake;
+    // Real manager over the fixture map: handleExportClick reads env/config/T/
+    // log and the map hint — all real fields. `visibleMeasurements` is the
+    // filter's view of the same rows, so pin it with a spy.
+    const { manager } = makeManager({
+      env: makeControlEnv(window.CONFIG, identity),
+    });
+    vi.spyOn(manager, "visibleMeasurements").mockReturnValue(visible);
+    return manager;
   };
 
   beforeEach(() => {

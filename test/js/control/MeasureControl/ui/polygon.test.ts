@@ -361,8 +361,11 @@ describe("attachPolygonUI — overlay open/close", () => {
     // Open first.
     const openClick = finalPoly.on.mock.calls.find((c: any[]) => c[0] === "click")?.[1];
     openClick({ originalEvent: { target: null } });
-    // Now close via the map-click (empty space).
-    const mapClick = mgr.map.on.mock.calls.find((c: any[]) => c[0] === "click")?.[1];
+    // Now close via the map-click (empty space). The real manager bound its
+    // own click handler at construction, so the overlay's closer is the last
+    // `click` registration on the spied `map.on`.
+    const clickCalls = mgr.map.on.mock.calls.filter((c: any[]) => c[0] === "click");
+    const mapClick = clickCalls[clickCalls.length - 1][1];
     mapClick({ originalEvent: { target: null } });
 
     // Each toggleDelIcon(m, false) call — 5 total (4 nodes + centroid).
