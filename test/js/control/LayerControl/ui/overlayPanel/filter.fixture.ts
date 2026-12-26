@@ -53,7 +53,7 @@ export const makeOwner = (values: number[]) => {
         },
       ],
       filter,
-      kept: selectIndices(snapshot as any, filter, snapshot.points.length).size,
+      kept: selectIndices(snapshot, filter, snapshot.points.length).size,
       total: values.length,
     }),
     filterSetter: (f: LayerFilter) => {

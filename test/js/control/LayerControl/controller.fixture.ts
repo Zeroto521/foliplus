@@ -3,7 +3,7 @@
 // without importing this file (which imports the ui fixture's makeDerivedUI).
 import { seeds } from "./seed.fixture.js";
 import { makeDerivedUI } from "./ui/fixture.js";
-import { vi } from "vitest";
+import { type Mock, vi } from "vitest";
 import {
   type LayerFilterFeatures,
   type LayerIntentDoc,
@@ -53,7 +53,7 @@ export const orderFromRoles = (
   return { blocks, roles: roleNodes };
 };
 
-export const readOrderTreeStorage = (map: any): OrderDoc | null => {
+export const readOrderTreeStorage = (map: L.Map): OrderDoc | null => {
   const raw = window.localStorage.getItem(layerDocKeyOf(map));
   if (!raw) return null;
   const record = JSON.parse(raw) as { order?: OrderDoc };
@@ -63,7 +63,7 @@ export const readOrderTreeStorage = (map: any): OrderDoc | null => {
 /** Seed the layer_doc `order` domain from a flat layer-id order
  *  (the new persistence protocol). Each id becomes a root layer node with a
  *  sequential rank. */
-export const seedOrderDoc = (map: any, order: readonly string[]): void => {
+export const seedOrderDoc = (map: L.Map, order: readonly string[]): void => {
   const nodes: OrderDoc["nodes"] = {};
   let prev: string | null = null;
   for (const id of order) {
@@ -75,7 +75,7 @@ export const seedOrderDoc = (map: any, order: readonly string[]): void => {
 };
 
 /** Read the persisted order document for a map (null when never written). */
-export const readLayoutStorage = (map: any): Record<string, unknown> | null => {
+export const readLayoutStorage = (map: L.Map): Record<string, unknown> | null => {
   const stored = JSON.parse(
     window.localStorage.getItem(layerDocKeyOf(map)) ?? "null",
   ) as {
@@ -104,8 +104,8 @@ const SEED_WRITER: object = {};
 /** Seed the persisted record so a constructor or a replay reads it. The
  *  LayerPersistence class owns the IIFE-global map (the test's window.map), not
  *  the per-test controller map, so the seed must target the same record. */
-export const seedStorage = (_map: any, record: Record<string, unknown>) => {
-  layerIntentDomainOf(window.map as any, SEED_WRITER).submitSync(
+export const seedStorage = (_map: L.Map, record: Record<string, unknown>) => {
+  layerIntentDomainOf(window.map, SEED_WRITER).submitSync(
     () => record as LayerIntentDoc,
   );
 };
@@ -192,13 +192,30 @@ export const between = (field: string, range: readonly [number, number]) => ({
   range,
 });
 
+/** The controller-fixture map stub's face: every Leaflet map method the
+ *  controller suites drive is a `vi.fn` here, so tests read them through
+ *  `vi.mocked(map.hasLayer)` etc. instead of an `as any` reach. The stub is
+ *  built with this explicit type below (no assertion): the rest of the
+ *  Leaflet surface is deliberately absent and no test may reach it. */
+export interface TestMap extends L.Map {
+  _container: HTMLElement;
+  _layers: Record<string, unknown>;
+  _paneRenderers: Record<string, unknown>;
+  attributionControl: { _attributions: Record<string, unknown>; _update: unknown };
+  hasLayer: Mock<(layer: unknown) => boolean>;
+  addLayer: Mock<(layer: unknown) => unknown>;
+  removeLayer: Mock<(layer: unknown) => unknown>;
+  getPane: Mock<(name?: string) => HTMLElement | null>;
+  createPane: Mock<(name?: string) => HTMLElement>;
+}
+
 /** `data` overrides the default two-layer registry (a perf bench builds a
  *  large one in a single constructor pass instead of n applies). */
 export const createLayerControllerFixture = (
   data?: LayerRecord[],
 ): {
   manager: LayerController;
-  map: any;
+  map: TestMap;
 } => {
   // A test that flushes persistence leaves a real record behind, and the next
   // constructor reads it: without this clear, an order written by one test
@@ -263,7 +280,8 @@ export const createLayerControllerFixture = (
     return el;
   };
 
-  const map: any = {
+  const containerEl = document.createElement("div");
+  const map: TestMap = {
     on: vi.fn(),
     off: vi.fn(),
     invalidateSize: vi.fn(),
@@ -275,7 +293,7 @@ export const createLayerControllerFixture = (
     getZoom: vi.fn(() => 5),
     getMaxZoom: vi.fn(() => 18),
     getMinZoom: vi.fn(() => 0),
-    getContainer: vi.fn(() => map._container),
+    getContainer: vi.fn(() => containerEl),
     getPane: vi.fn(() => {
       const p = makePane();
       p.style.zIndex = "0";
@@ -286,7 +304,7 @@ export const createLayerControllerFixture = (
       p.classList.add("foliplus-layer-pane");
       return p;
     }),
-    _container: document.createElement("div"),
+    _container: containerEl,
     _layers: {},
     _paneRenderers: {},
     getPanes: vi.fn(() => ({})),

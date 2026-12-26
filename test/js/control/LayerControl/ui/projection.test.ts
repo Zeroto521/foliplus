@@ -2,7 +2,10 @@
 // the projection formula. `projectLayer` tests cover the composition with
 // intent; those here pin the pure range-vs-map-zoom predicate on its own,
 // including the clamp branches that a basemap switch exercises.
+import { seed } from "../seed.fixture.js";
+import { makeDerivedUI } from "./fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { LayerRecord } from "#core/layer/index.js";
 import { createLogger } from "#platform/log.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
@@ -14,8 +17,8 @@ import {
   projectLayer,
 } from "#control/LayerControl/ui/projection.js";
 
-const makeLayerInfo = (id: string, opts: { opacity?: number } = {}) =>
-  ({ id, layer: null, canvas: null, opacity: opts.opacity }) as any;
+const makeLayerInfo = (id: string, opts: { opacity?: number } = {}): LayerRecord =>
+  seed({ id, layer: null, canvas: null, opacity: opts.opacity });
 
 const makeUI = (
   opts: {
@@ -25,7 +28,7 @@ const makeUI = (
   } = {},
 ): LayerUI => {
   const { minZoom = 0, maxZoom = 18, zoom = 10 } = opts;
-  const ui = {
+  return makeDerivedUI({
     c: {
       map: {
         getMinZoom: () => minZoom,
@@ -37,10 +40,9 @@ const makeUI = (
     // No registry in this unit mock: the author declared nothing, so the
     // caller's `?? true` (folium's default) applies.
     getAuthorVisible: () => undefined,
-    focusController: { focusingLayerId: null },
+    focusController: makeDerivedUI({ focusingLayerId: null }),
     log: createLogger("LayerControl"),
-  } as any;
-  return ui as LayerUI;
+  });
 };
 
 describe("inZoomRange (policy predicate on its own)", () => {
@@ -205,10 +207,10 @@ describe("currentOpacity (resolved opacity read)", () => {
     // layer's folium opacity= stays the draw value, so the declared one wins
     // only the panel's default read, and an intent still beats both.
     const ui = makeUI();
-    const layer = { options: { foliplus: { opacity: 0.55 } } } as any;
-    expect(currentOpacity(ui, { id: "l1", layer, opacity: 0.8 } as any)).toBe(0.55);
+    const layer = { options: { foliplus: { opacity: 0.55 } } } as L.Layer;
+    expect(currentOpacity(ui, seed({ id: "l1", layer, opacity: 0.8 }))).toBe(0.55);
     setIntent(ui, "l1", "opacity", 0.3);
-    expect(currentOpacity(ui, { id: "l1", layer, opacity: 0.8 } as any)).toBe(0.3);
+    expect(currentOpacity(ui, seed({ id: "l1", layer, opacity: 0.8 }))).toBe(0.3);
   });
 });
 
@@ -221,8 +223,10 @@ describe("inZoomRange (author-declared range)", () => {
   const makeUIWith = (opts: { minZoom?: number; maxZoom?: number; zoom?: number }) =>
     makeUI(opts);
 
-  const layerWithZoom = (id: string, zoomRange: { min: number; max: number }) =>
-    ({ id, layer: null, canvas: null, zoomRange }) as any;
+  const layerWithZoom = (
+    id: string,
+    zoomRange: { min: number; max: number },
+  ): LayerRecord => seed({ id, layer: null, canvas: null, zoomRange });
 
   afterEach(() => {
     vi.restoreAllMocks();
@@ -340,7 +344,9 @@ describe("inZoomRange (author-declared range)", () => {
     // be filtered by the declaration, or the declaration is silently dropped
     // for exactly the layers the panel cannot explain it for.
     const ui = makeUIWith({ zoom: 5 });
-    (ui.c as any).surfaceFor = () => ({ capabilities: { zoomRange: "none" } });
+    (ui.c as { surfaceFor: unknown }).surfaceFor = () => ({
+      capabilities: { zoomRange: "none" },
+    });
     const layer = layerWithZoom("cap-none", { min: 8, max: 12 });
     expect(projectLayer(ui, layer).effectiveShown).toBe(false);
   });
@@ -357,8 +363,10 @@ describe("authorZoomRowRange (the row's fallback range)", () => {
     vi.restoreAllMocks();
   });
 
-  const layerWithZoom = (id: string, zoomRange: { min: number; max: number }) =>
-    ({ id, layer: null, canvas: null, zoomRange }) as any;
+  const layerWithZoom = (
+    id: string,
+    zoomRange: { min: number; max: number },
+  ): LayerRecord => seed({ id, layer: null, canvas: null, zoomRange });
 
   it("treats a declaration outside the map as undeclared (row falls back)", () => {
     // The row must never draw a fake collapsed value. A declaration

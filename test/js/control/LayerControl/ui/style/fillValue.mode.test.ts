@@ -2,6 +2,7 @@
 // Canonical file: the applyValueFill paint/replay behavior stays here; the
 // mode-resolution, detail-row and migration-contract aspects are siblings.
 import { repoPath } from "#test/path.js";
+import { makeDerivedUI } from "../fixture.js";
 import {
   intentValues,
   makeRamp,
@@ -39,6 +40,12 @@ vi.mock("#control/LayerControl/ui/style/dimensionRegistry.js", () => ({
       if (patch.opacity !== undefined) intentValues.fillOpacity = patch.opacity;
     },
   }),
+  defineDimension: (dim: unknown) => dim,
+  listDimensions: () => [],
+  registerDimension: () => undefined,
+  resetIntentKeys: () => false,
+  resolveIntent: () => undefined,
+  writeIntentKeys: () => undefined,
 }));
 
 afterEach(() => {
@@ -195,8 +202,7 @@ describe("mode resolution contract — fill side (Section B: migration criteria)
       // Four-cell truth table: (stored, declared) × allowDeclared.
       const stored = makeRamp({ field: "storedCol" });
       const layer = { options: { foliplus: { fill: { field: "declaredCol" } } } };
-      const ui = () =>
-        ({ c: { layerRegistry: new Map(), findLayer: () => layer } }) as any;
+      const ui = () => ({ c: { layerRegistry: new Map(), findLayer: () => layer } });
 
       // Cell 1 + 2: stored present, declared present.
       setIntentValues({ fillValue: stored });
@@ -219,7 +225,7 @@ describe("mode resolution contract — fill side (Section B: migration criteria)
       setIntentValues({ fillValue: stored });
       const noDeclared = {
         c: { layerRegistry: new Map(), findLayer: () => ({ options: {} }) },
-      } as any;
+      };
       expect(
         effectiveFaceValue!(noDeclared, "overlay1", "fill", {
           allowDeclared: true,
@@ -242,13 +248,13 @@ describe("mode resolution contract — fill side (Section B: migration criteria)
       options: { foliplus: { fill: { field: "score" } } },
       eachLayer: (fn: (leaf: unknown) => void) => children.forEach(fn),
     };
-    const ui = {
+    const ui = makeDerivedUI({
       c: {
         label: { collectFields: () => [{ name: "score", numeric: true }] },
         layerRegistry: new Map([["overlay1", { id: "overlay1", layer }]]),
         findLayer: () => layer,
       },
-    } as any;
+    });
     expect(declaredValue(ui, "overlay1")).toBeUndefined();
     children.push({ feature: { properties: { score: 7 } } });
     revalidateDeclaredFill(ui, "overlay1");
@@ -260,9 +266,9 @@ describe("mode resolution contract — fill side (Section B: migration criteria)
   it("revalidation ignores an id with no live layer", () => {
     // A stale content event can name a layer already removed: the hook must
     // return before touching either cache (the layer === null guard).
-    const ui = {
+    const ui = makeDerivedUI({
       c: { layerRegistry: new Map(), findLayer: () => null },
-    } as any;
+    });
     const forgetKind = vi
       .spyOn(valueModule, "forgetInferredKind")
       .mockImplementation(() => undefined);
@@ -281,13 +287,13 @@ describe("mode resolution contract — fill side (Section B: migration criteria)
       options: { foliplus: { fill: { field: "score" } } },
       eachLayer: () => undefined,
     };
-    const ui = {
+    const ui = makeDerivedUI({
       c: {
         label: { collectFields: () => [{ name: "score", numeric: true }] },
         layerRegistry: new Map([["overlay1", { id: "overlay1", layer }]]),
         findLayer: () => layer,
       },
-    } as any;
+    });
     expect(declaredValue(ui, "overlay1")).toBeUndefined();
     revalidateDeclaredFill(ui, "overlay1");
     expect(declaredValue(ui, "overlay1")).toBeUndefined();

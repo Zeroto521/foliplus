@@ -41,30 +41,28 @@ class TestDivIcon {
     this.options = options;
   }
 }
-(window.L as any).Icon = { Default: class {} };
-(window.L as any).DivIcon = TestDivIcon;
+window.L.Icon = { Default: class {} };
+window.L.DivIcon = TestDivIcon;
 // The shared stub's divIcon factory returns a bare {}; the lead's branch
 // produces a real L.DivIcon, so point the factory at our class here.
-(window.L as any).divIcon = vi.fn((options: any) => new TestDivIcon(options));
+window.L.divIcon = vi.fn((options: unknown) => new TestDivIcon(options));
 // jsdom has no FontAwesome stylesheet, so getComputedStyle(..).content is
 // "none" and glyphAvailable probes every glyph unavailable. Stub it to a
 // glyph codepoint by default so the render/reset tests exercise the paint
 // path; a dedicated test flips the flag to model an unavailable name.
-(window as any).__glyphProbePainted = true;
+window.__glyphProbePainted = true;
 beforeEach(() => {
   vi.spyOn(window, "getComputedStyle").mockImplementation(
     (el: Element, pseudo?: string | null) =>
       ({
         content:
-          (window as any).__glyphProbePainted && pseudo === "::before"
-            ? '"\\f00a"'
-            : "none",
+          window.__glyphProbePainted && pseudo === "::before" ? '"\\f00a"' : "none",
       }) as CSSStyleDeclaration,
   );
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  (window as any).__glyphProbePainted = true;
+  window.__glyphProbePainted = true;
 });
 
 // A leaf that carries BOTH a fill (setStyle) and an icon (setIcon) — the
@@ -76,7 +74,7 @@ const makeHybridLeaf = (authorIcon: any, opts: Record<string, unknown> = {}): an
   // An L.Polygon instance (the fixture's real class, so isArealStyleLeaf's
   // `instanceof L.Polygon` step admits it) that also carries setIcon — a
   // layer that can host both a fill (setStyle) and an icon (setIcon) at once.
-  const leaf = Object.create((window.L as any).Polygon.prototype) as any;
+  const leaf = Object.create(window.L.Polygon.prototype);
   leaf.feature = { properties: {} };
   leaf.options = { fillColor: opts.fillColor ?? "#aabbcc", icon: authorIcon };
   leaf.setStyle = vi.fn((style: Record<string, unknown>) => {
@@ -197,12 +195,12 @@ describe("ICON_DIMENSION.row", () => {
         return a;
       })(),
     );
-    const group = makeMarkerGroup(marker, poly as any);
+    const group = makeMarkerGroup(marker, poly);
     // "map-marker" is an FA4 name: syntactically valid but NOT painted by the
     // FA6 stylesheet, so the trigger must show the explicit unavailable state
     // (dashed-outline circle preview + the original name + a hint title), not
     // a silent "Original" label or a blank tofu.
-    (window as any).__glyphProbePainted = false;
+    window.__glyphProbePainted = false;
     const { manager: m8, ui: u8 } = initFixture({
       data: [{ id: "mix3", name: "MIX3", role: "overlay", layer: group }, BASE_LAYER],
     });
@@ -323,7 +321,7 @@ describe("ICON_DIMENSION.row", () => {
       makeMarker({ type: "school" }, makeAuthorIcon()),
     ]);
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    vi.spyOn(u11.c, "findLayer").mockReturnValue(null as never);
+    vi.spyOn(u11.c, "findLayer").mockReturnValue(null);
     const row = ICON_DIMENSION.row!(u11, "overlay1")!;
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
@@ -344,7 +342,7 @@ describe("ICON_DIMENSION.row", () => {
     author.options = { ...author.options, icon: "map-marker" };
     const marker = makeMarker({ type: "school" }, author);
     // FA4 name, syntactically valid, not painted by FA6 -> unavailable state.
-    (window as any).__glyphProbePainted = false;
+    window.__glyphProbePainted = false;
     const { manager: m6, ui: u6 } = fixtureWithMarkers([marker]);
     window.localStorage.removeItem(CONST.STORAGE.KEY);
     const row = ICON_DIMENSION.row!(u6, "overlay1")!;
@@ -955,14 +953,14 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
     // map between the write and the reset) must not crash the walk.
     ICON_DIMENSION.write!(ui, "overlay1", { kind: ICON_KIND.GLYPH, value: "star" });
     flushIcon("overlay1");
-    vi.spyOn(ui.c, "findLayer").mockReturnValue(null as never);
+    vi.spyOn(ui.c, "findLayer").mockReturnValue(null);
     expect(() => resetLayerIcon(ui, "overlay1")).not.toThrow();
     expect(getIntent(ui, "overlay1", DIM.ICON)).toBeUndefined();
     vi.restoreAllMocks();
   });
   it("reset skips a non-marker leaf in the walk", () => {
     const poly = makePoly();
-    const group = makeMarkerGroup(school, poly as any);
+    const group = makeMarkerGroup(school, poly);
     const { manager: m4, ui: u4 } = initFixture({
       data: [{ id: "mix2", name: "MIX2", role: "overlay", layer: group }, BASE_LAYER],
     });
@@ -980,7 +978,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
     writeIntentKeys(ui, "overlay1", [
       [DIM.ICON, { kind: "glyph", value: "map-marker" }],
     ]);
-    (window as any).__glyphProbePainted = false;
+    window.__glyphProbePainted = false;
     const row = ICON_DIMENSION.row!(ui, "overlay1")!;
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
@@ -1030,7 +1028,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
     // A group with a polygon leaf cannot carry an icon; the walk must skip
     // it without touching setIcon.
     const poly = makePoly();
-    const group = makeMarkerGroup(school, poly as any);
+    const group = makeMarkerGroup(school, poly);
     const { manager: m3, ui: u3 } = initFixture({
       data: [{ id: "mix", name: "MIX", role: "overlay", layer: group }, BASE_LAYER],
     });
@@ -1175,7 +1173,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
     expect(marker.setIcon).toHaveBeenCalled();
     // The leaf's icon is now the dedicated divIcon (not a derived chassis),
     // with the Leaflet default anchor pinned so the glyph sits on the point.
-    expect(marker.options.icon).toBeInstanceOf((window.L as any).DivIcon);
+    expect(marker.options.icon).toBeInstanceOf(window.L.DivIcon);
     expect(marker.options.icon.options).toMatchObject({
       className: "foliplus-marker-default",
       iconSize: [25, 41],
@@ -1308,7 +1306,7 @@ describe("icon rehydrate drift guard", () => {
   });
 
   it("paints the applied glyph under the AUTHOR family, not the control knob (e2e)", () => {
-    (window as any).CONFIG.icon_prefix = "fa-regular";
+    (window as { CONFIG: Record<string, unknown> }).CONFIG.icon_prefix = "fa-regular";
     const author = makeAuthorIcon();
     author.options = { ...author.options, icon: "fa-star", prefix: "fas" };
     const marker = makeMarker({ type: "school" }, author);
@@ -1324,7 +1322,7 @@ describe("icon rehydrate drift guard", () => {
   });
 
   it("uses the control prefix when the author declares no family (e2e)", () => {
-    (window as any).CONFIG.icon_prefix = "fa-regular";
+    (window as { CONFIG: Record<string, unknown> }).CONFIG.icon_prefix = "fa-regular";
     const author = makeAuthorIcon();
     author.options = { ...author.options, icon: "fa-map-marker" };
     const marker = makeMarker({ type: "school" }, author);
@@ -1340,7 +1338,7 @@ describe("icon rehydrate drift guard", () => {
   });
 
   it("falls back to the panel default when neither author nor control prefix exists (e2e)", () => {
-    (window as any).CONFIG.icon_prefix = undefined;
+    (window as { CONFIG: Record<string, unknown> }).CONFIG.icon_prefix = undefined;
     const author = makeAuthorIcon();
     author.options = { ...author.options, icon: "fa-map-marker" };
     const marker = makeMarker({ type: "school" }, author);
@@ -1356,7 +1354,7 @@ describe("icon rehydrate drift guard", () => {
   });
   it("shows the unavailable state for a name the author's prefix cannot paint", () => {
     const probed: string[] = [];
-    (window as any).__glyphProbePainted = false;
+    window.__glyphProbePainted = false;
     vi.spyOn(window, "getComputedStyle").mockImplementation(
       (el: Element, pseudo?: string | null) => {
         if (pseudo === "::before") probed.push(el.className);
@@ -1468,7 +1466,7 @@ describe("declared url / divicon trigger + URL-mode color-row sync", () => {
     // glyph value for the derive walk; the walk gets "circle" and the kind
     // routes it to the whole-icon builder (applyIconToLeaves url branch).
     // buildUrlIcon news L.Icon, so give it a constructable stub here.
-    (window.L as any).Icon = class {
+    window.L.Icon = class {
       options: any;
       constructor(opts: any) {
         this.options = { ...opts };

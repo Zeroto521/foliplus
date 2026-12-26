@@ -1,5 +1,6 @@
 // test/js/control/LayerControl/ui/style/state — visibility persistence, label seed and folder state.
 import { createController } from "../controller.fixture.js";
+import { seed } from "../seed.fixture.js";
 import {
   TEST_ENV,
   TileLayer,
@@ -38,6 +39,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           remove: () => void;
           contains: (cls: string) => boolean;
         };
+        appendChild: (node: unknown) => unknown;
       }
     >();
     const getPane = vi.fn((name: string) => {
@@ -48,6 +50,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         p = {
           style: {},
           classList: { add: vi.fn(), remove: vi.fn(), contains: vi.fn(() => true) },
+          appendChild: vi.fn(),
         };
         panes.set(name, p);
       }
@@ -227,12 +230,9 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         ghost: false,
         gone: false,
       });
-      m.pendingRegistrations.push({
-        id: "later",
-        name: "Later",
-        role: "overlay",
-        layer: testPolyLayer,
-      } as any);
+      m.pendingRegistrations.push(
+        seed({ id: "later", name: "Later", role: "overlay", layer: testPolyLayer }),
+      );
 
       u.applyIntentState();
 
@@ -570,11 +570,11 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       const container = document.createElement("div");
       document.body.appendChild(container);
       m.uiContainer = container;
-      map.getPane.mockReturnValue({
+      map.getPane = vi.fn(() => ({
+        style: {},
         classList: { add: vi.fn(), remove: vi.fn(), contains: vi.fn(() => true) },
         appendChild: vi.fn(),
-        style: {},
-      } as any);
+      }));
 
       u.showSolidBasemap("#000000");
 

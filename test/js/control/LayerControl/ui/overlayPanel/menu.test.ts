@@ -533,7 +533,7 @@ describe("LayerUI menu", () => {
         role: "overlay",
         layer: { options: {}, eachLayer: vi.fn() },
         styleApply: vi.fn(),
-      } as any);
+      });
       const item = findItem(ui, "delegated1");
       ui.openMoreMenu(item);
       const styleLi = item.querySelector(
@@ -646,12 +646,10 @@ describe("LayerUI menu", () => {
       li!.styleApply = undefined;
       // Force the surface to report "none" capabilities
       const surface = ui.c.surfaceFor(li!);
-      (surface as unknown as { capabilities: Record<string, string> }).capabilities = {
-        opacity: "none",
-        zoomRange: "none",
-        label: "none",
-        relocatable: false as any,
-      };
+      surface.capabilities.opacity = "none";
+      surface.capabilities.zoomRange = "none";
+      surface.capabilities.label = "none";
+      surface.capabilities.relocatable = false;
 
       const item = findItem(ui, "overlay1");
       ui.openMoreMenu(item);

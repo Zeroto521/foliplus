@@ -7,9 +7,11 @@ import {
   stableStamp,
   teardownLayerControllerFixture,
 } from "./controller.fixture.js";
+import { slotOfId } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { FALLBACK_PANE_PREFIX, GEOM_TYPE, zFor } from "#core/layer/index.js";
+import { NUMBER_FORMAT } from "#platform/format.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 
@@ -60,8 +62,8 @@ describe("LayerController", () => {
     });
     const layerA = { options: {} };
     const layerB = { options: {} };
-    (window as any)["fb_a"] = layerA;
-    (window as any)["fb_b"] = layerB;
+    window.fb_a = layerA;
+    window.fb_b = layerB;
     manager.registerLayer({ id: "fb_a", name: "A", layer: layerA });
     manager.registerLayer({ id: "fb_b", name: "B", layer: layerB });
 
@@ -79,8 +81,8 @@ describe("LayerController", () => {
     expect(map._panes[paneB]).toBeDefined();
     expect(manager.layerPanesOf(layerB)).toEqual([paneB]);
 
-    delete (window as any)["fb_a"];
-    delete (window as any)["fb_b"];
+    delete window.fb_a;
+    delete window.fb_b;
   });
 
   it("routes LabelManager's pane wiring through the surface", () => {
@@ -122,13 +124,13 @@ describe("LayerController", () => {
       field: "name",
       color: "",
       size: 12,
-      format: "default" as any,
+      format: NUMBER_FORMAT.AUTO,
       collide: false,
     });
     // renderLabels ends in refreshLayer (the per-layer repaint) — stubbed
     // here because this fixture's map has no projection; the pane wiring
     // under test happens before it.
-    vi.spyOn(m.label as any, "refreshLayer").mockImplementation(() => {});
+    vi.spyOn(m.label, "refreshLayer").mockImplementation(() => {});
     m.label.renderLabels("lbl");
 
     const paneName = `${CONST.LABEL_PANE_PREFIX}lbl`;
@@ -533,8 +535,10 @@ describe("LayerController", () => {
   });
 
   it("factory slotOf answers null for an id the registry does not hold", () => {
-    const port = (manager as any).factory.deps.slotOf as (id: string) => unknown;
-    expect(port("ghost")).toBeNull();
+    expect(slotOfId(manager, "ghost")).toBeNull();
+    const held = manager.layerRegistry.get("overlay1") ?? manager.layers[0];
+    expect(held).toBeDefined();
+    expect(slotOfId(manager, held!.id)).not.toBeNull();
   });
 
   it("prices a canvas layer's birth z and ordered z from the same slot", () => {

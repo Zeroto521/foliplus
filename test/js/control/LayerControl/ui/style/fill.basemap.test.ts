@@ -61,19 +61,13 @@ describe("LayerUI style panel — fill color", () => {
 
     const li = manager.layerRegistry.get(CONST.SOLID_BASEMAP_ID)!;
 
-    (manager.surfaceFor(li) as any).capabilities = {
-      opacity: "pane",
-
-      zoomRange: "none",
-
-      relocatable: false,
-
-      bounds: false,
-
-      fill: "native",
-
-      stroke: "none",
-    };
+    const caps = manager.surfaceFor(li).capabilities;
+    caps.opacity = "pane";
+    caps.zoomRange = "none";
+    caps.relocatable = false;
+    caps.bounds = false;
+    caps.fill = "native";
+    caps.stroke = "none";
 
     invalidateFieldCache(ui, CONST.SOLID_BASEMAP_ID);
   };

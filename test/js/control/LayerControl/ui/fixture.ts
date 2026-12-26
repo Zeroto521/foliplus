@@ -1,9 +1,10 @@
 import { makeConfig } from "../../configFixture.js";
 import { type LayerSeed, createController } from "../seed.fixture.js";
-import { afterEach, beforeEach, vi } from "vitest";
+import { type Mock, afterEach, beforeEach, vi } from "vitest";
 import { CORE_OWNER_AUTHORITY } from "#core/controlIdentity.js";
 import { EVENTS, EVENT_POLICY_KIND, ensureEvents } from "#core/event/index.js";
 import {
+  type LayerRole,
   ROLE,
   folderDocKey,
   layerDocKeyOf,
@@ -11,7 +12,7 @@ import {
   rankBetween,
   rankStart,
 } from "#core/layer/index.js";
-import { ensureOverlayRegistry } from "#core/overlay/index.js";
+import { type HintAPI, ensureOverlayRegistry } from "#core/overlay/index.js";
 import type { ComponentConfig, ConfigLayer } from "#foliplus/config-schema.js";
 import type { FrameScheduler } from "#platform/frameBatch.js";
 import { createLogger } from "#platform/log.js";
@@ -331,7 +332,19 @@ const orderFromLayout = (doc: Record<string, unknown>): Record<string, unknown> 
   const order = (doc.order ?? {}) as Record<string, unknown[]>;
   const blocks: Record<string, unknown> = {};
   for (const f of folders) blocks[f.key] = { kind: "folder", key: f.key, name: f.key };
-  const roles: Record<string, unknown[]> = { overlay: [], base: [] };
+  const roles: Record<
+    string,
+    Array<{
+      kind: string;
+      key?: string;
+      id?: string;
+      name?: string;
+      children?: unknown[];
+    }>
+  > = {
+    overlay: [],
+    base: [],
+  };
   for (const [role, entries] of Object.entries(order)) {
     if (!roles[role]) roles[role] = [];
     for (const entry of entries) {
@@ -352,11 +365,7 @@ const orderFromLayout = (doc: Record<string, unknown>): Record<string, unknown> 
   // anchor rule) — overlay by default, since the layout-mirror order may only
   // name one.
   for (const f of folders) {
-    if (
-      !Object.values(roles).some(roleNodes =>
-        roleNodes.some(n => (n as any).key === f.key),
-      )
-    ) {
+    if (!Object.values(roles).some(roleNodes => roleNodes.some(n => n.key === f.key))) {
       roles.overlay.push({ kind: "folder", key: f.key, children: [] });
     }
   }
@@ -424,7 +433,7 @@ const orderDocFromSeed = (seed: unknown): Record<string, unknown> | null => {
             name,
             ...(node.kind === "folder" ? { role } : {}),
           };
-          const children = (node as any).children ?? [];
+          const children = node.children ?? [];
           let cprev: string | null = null;
           for (const child of children) {
             if (child?.kind === "layer" && child.id !== undefined) {
@@ -461,6 +470,32 @@ const orderDocFromSeed = (seed: unknown): Record<string, unknown> | null => {
   return null;
 };
 
+/** The ui-fixture map stub's face: the Leaflet methods the suites drive
+ *  through `vi.mocked`, the privates production code reads, and the
+ *  `foliplus.hint` mount the style suites reach. Built with this explicit
+ *  type below (no assertion); the rest of the Leaflet surface is
+ *  deliberately absent and no test may reach it. */
+export interface UiTestMap extends L.Map {
+  _container: HTMLElement;
+  _layers: Record<string, unknown>;
+  attributionControl: { _attributions: Record<string, unknown>; _update: unknown };
+  getContainer: () => HTMLElement & { id: string };
+  hasLayer: Mock<(layer: unknown) => boolean>;
+  addLayer: Mock<(layer: unknown) => unknown>;
+  removeLayer: Mock<(layer: unknown) => unknown>;
+  getPane: Mock<(name?: string) => HTMLElement | null>;
+  createPane: Mock<(name?: string) => HTMLElement>;
+  /** Seeded with only `hint` at construction; ensureEvents mounts the rest
+   *  (registerOwner/events) before any consumer reads them. */
+  foliplus: {
+    hint: HintAPI;
+    registerOwner?: MapFoliplus["registerOwner"];
+    events?: MapFoliplus["events"];
+    LayerAPI?: LayerAPI;
+    onError?: (event: string, error: unknown) => void;
+  };
+}
+
 const initFixture = (
   options: {
     initialZoom?: number;
@@ -487,9 +522,9 @@ const initFixture = (
     filterScheduler?: FrameScheduler;
     /** Runs after the map is assembled and before LayerController binds its
      *  adapter: lets a test mount a standalone control/stub runtime first. */
-    beforeController?: (map: any) => void;
+    beforeController?: (map: UiTestMap) => void;
   } = {},
-): { manager: LayerController; ui: LayerUI; map: any } => {
+): { manager: LayerController; ui: LayerUI; map: UiTestMap } => {
   window.CONFIG.name = "LayerControl";
   window.CONFIG.locale_code = "en";
   window.CONFIG.data = options.configData ?? [];
@@ -510,7 +545,7 @@ const initFixture = (
   if (
     options.seedOrderTree ||
     options.seedLayout ||
-    Array.isArray((options.seed as any)?.order)
+    Array.isArray(options.seed?.order)
   ) {
     const docSeed: {
       nodes: Record<
@@ -549,7 +584,7 @@ const initFixture = (
               }
             >;
           } | null)
-        : (orderDocFromSeed((options.seed as any).order) as {
+        : (orderDocFromSeed(options.seed?.order) as {
             nodes: Record<
               string,
               {
@@ -564,12 +599,12 @@ const initFixture = (
     // A flat seed order names layers the layout may not hold yet (a late
     // registration's future slot). Seed those as root nodes so a late layer
     // registers into its saved position instead of prepending.
-    if (docSeed && options.seedLayout && Array.isArray((options.seed as any)?.order)) {
-      const flat = orderDocFromSeed((options.seed as any).order);
+    if (docSeed && options.seedLayout && Array.isArray(options.seed?.order)) {
+      const flat = orderDocFromSeed(options.seed?.order);
       if (flat) {
         let lastRank: string | null = null;
         for (const k of Object.keys(docSeed.nodes)) {
-          const n = (docSeed.nodes as any)[k];
+          const n = docSeed.nodes[k];
           if (
             n &&
             typeof n.rank === "string" &&
@@ -578,13 +613,13 @@ const initFixture = (
             lastRank = n.rank;
           }
         }
-        for (const [k, n] of Object.entries((flat.nodes as any) ?? {})) {
-          if ((docSeed.nodes as any)[k] === undefined) {
-            (docSeed.nodes as any)[k] = {
-              ...(n as any),
+        for (const [k, n] of Object.entries(flat.nodes ?? {})) {
+          if (docSeed.nodes[k] === undefined) {
+            docSeed.nodes[k] = {
+              ...n,
               rank: lastRank === null ? rankStart() : rankBetween(lastRank, null),
             };
-            lastRank = (docSeed.nodes as any)[k].rank;
+            lastRank = docSeed.nodes[k].rank ?? lastRank;
           }
         }
       }
@@ -593,11 +628,11 @@ const initFixture = (
     // the controller trusts the doc at boot, so the doc must place the layer
     // in its declared folder (create the folder node when the seed did not).
     if (docSeed && Array.isArray(options.data)) {
-      const nodes = (docSeed.nodes as any) ?? {};
+      const nodes = docSeed.nodes ?? {};
       for (const layerInfo of options.data) {
-        const folder = (layerInfo as any)?.folder;
+        const folder = layerInfo.folder;
         if (!folder || typeof folder !== "string") continue;
-        const role = (layerInfo as any)?.role ?? "overlay";
+        const role: LayerRole = layerInfo.role === ROLE.BASE ? ROLE.BASE : ROLE.OVERLAY;
         const fKey = folderDocKey(role, normalizeFolderName(folder));
         const lKey = `layer:${layerInfo.id}`;
         if (nodes[lKey] === undefined) continue;
@@ -652,7 +687,7 @@ const initFixture = (
   // executor treats it as pane-capable.
   Object.setPrototypeOf(polygonLayer, new window.L.Path());
 
-  const map: any = {
+  const map: UiTestMap = {
     on: vi.fn(),
     off: vi.fn(),
     eachLayer: vi.fn(),
@@ -708,7 +743,7 @@ const initFixture = (
   options.beforeController?.(map);
 
   ensureEvents(map);
-  const owner = map.foliplus!.registerOwner(
+  const owner = map.foliplus.registerOwner!(
     {
       namespace: "foliplus.layer",
       displayName: "LayerControl",
@@ -882,7 +917,7 @@ const polygonLayerWithStyle = (
 /** Track real map membership, keyed by the layer the projection diffs against.
  *  A `hasLayer` that always answers the same way turns every add and every
  *  remove into a diff miss. */
-const trackMembership = (map: any): Map<L.Layer, boolean> => {
+const trackMembership = (map: L.Map): Map<L.Layer, boolean> => {
   const onMap = new Map<L.Layer, boolean>();
   map.hasLayer = vi.fn((l: L.Layer) => onMap.get(l) ?? false);
   map.addLayer = vi.fn((l: L.Layer) => {
@@ -1006,7 +1041,7 @@ export const makeAuthorIcon = (
  *  second clause also fires — the dedicated divIcon branch must take it
  *  over. */
 export const makeDefaultIconAuthor = (): any => {
-  const proto = (window.L as any).Icon.Default.prototype;
+  const proto = window.L.Icon.Default.prototype;
   const author = Object.create(proto);
   author.options = { iconSize: [25, 41], iconAnchor: [12, 41] };
   author.createIcon = vi.fn(() => document.createElement("img"));
@@ -1041,6 +1076,50 @@ export const makeImgAuthor = () => ({
     div.className = "leaflet-marker-icon";
   }),
 });
+
+/** The one typed read of the factory deps' slotOf closure. The closure
+ *  answers null for an id the registry does not hold and forwards to
+ *  domain.slotOf otherwise; no public face exposes the unknown-id arm
+ *  (its only production call site is the factory's enqueue guard), so the
+ *  null contract is pinned here by own-field lookup on the factory deps. */
+type SlotOfFn = (id: string) => { index: number; count: number; role: string } | null;
+
+export const slotOfId = (
+  manager: LayerController,
+  id: string,
+): ReturnType<SlotOfFn> => {
+  const factoryDesc = Object.getOwnPropertyDescriptor(manager, "factory");
+  const factory: unknown =
+    factoryDesc && "value" in factoryDesc ? factoryDesc.value : undefined;
+  const depsDesc =
+    factory !== null && typeof factory === "object"
+      ? Object.getOwnPropertyDescriptor(factory, "deps")
+      : undefined;
+  const deps: unknown = depsDesc && "value" in depsDesc ? depsDesc.value : undefined;
+  const slotOf: unknown =
+    deps !== null && typeof deps === "object" ? Reflect.get(deps, "slotOf") : undefined;
+  if (typeof slotOf !== "function") {
+    throw new Error("slotOfId: factory deps expose no slotOf");
+  }
+  return Reflect.apply(slotOf, deps, [id]) as ReturnType<SlotOfFn>;
+};
+
+/** The one typed read of the controller's private filter host. The host's
+ *  replay/counts/applyClass/disposeHosts faces have no public LayerAPI
+ *  equivalent (their public trigger is registration itself), so suites that
+ *  pin the host contract read it here — by own-field lookup, not by a type
+ *  assertion at every call site. */
+export const filterHostOf = (
+  manager: LayerController,
+): ReturnType<
+  typeof import("#control/LayerControl/domain/filterHost.js").createFilterHost
+> => {
+  const desc = Object.getOwnPropertyDescriptor(manager, "filterHost");
+  if (!desc || !("value" in desc)) {
+    throw new Error("filterHostOf: controller has no own filterHost field");
+  }
+  return desc.value;
+};
 
 export {
   allFolded,

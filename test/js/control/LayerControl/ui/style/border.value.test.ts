@@ -500,7 +500,7 @@ describe("value-stroke row and dimension wiring (fix #2 coverage)", () => {
    *  value-stroke tests), this creates a genuine L.Polygon so getGeometryType
    *  returns "Polygon" without mocking. */
   const makePolyLeaf = (count: number): any => {
-    const leaf = new (globalThis as any).L.Polygon() as any;
+    const leaf = new window.L.Polygon();
     leaf.options = { color: "#ff0000", weight: 2, stroke: true };
     leaf.feature = { geometry: { type: "Polygon" }, properties: { count } };
     leaf.setStyle = vi.fn((style: Record<string, unknown>) => {

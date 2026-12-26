@@ -7,7 +7,8 @@
 // the engine's contract — resolve mode from displaySpec, dispatch apply to the
 // hooks, rebuild the detail on a mode switch — is what this locks.
 import { describe, expect, it, vi } from "vitest";
-import { DIM, STYLE_MODE } from "#core/layer/index.js";
+import { DIM, STYLE_MODE, type StyleMode } from "#core/layer/index.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import {
   type PaintDimension,
   type PaintSubDimension,
@@ -19,8 +20,10 @@ import {
 import type { StyleBag, StyleFace } from "#control/LayerControl/ui/style/styleBag.js";
 
 /** A minimal LayerUI duck — the engine only touches ui.c.map.getContainer()
- *  and ui.T() for the row, so a plain object satisfies it. */
-const makeUI = () => {
+ *  and ui.T() for the row; the literal carries those two for real and the
+ *  rest of the panel surface stays absent (the proxy's auto-stub would
+ *  answer container reads with a bare vi.fn instead of the element). */
+const makeUI = (): LayerUI => {
   const container = document.createElement("div");
   document.body.appendChild(container);
   return {
@@ -32,13 +35,13 @@ const makeUI = () => {
       },
     },
     T: (key: string) => key,
-  } as any;
+  } as LayerUI;
 };
 
 /** A mock PaintDimension adapter — the engine's seam. */
 const makeDim = (overrides: Record<string, any> = {}): PaintDimension => {
   const dim = {
-    __stored: undefined as any,
+    __stored: undefined as StyleMode | undefined,
     __displaySpec() {
       return {
         stored: this.__stored,
@@ -80,8 +83,8 @@ const makeDim = (overrides: Record<string, any> = {}): PaintDimension => {
     },
     hasValue: () => true,
     derivedKey: (): keyof StyleBag => "fillColor",
-    writeMode: vi.fn((_ui: any, _id: string, mode: string) => {
-      dim.__stored = mode;
+    writeMode: vi.fn((_ui: unknown, _id: string, mode: string) => {
+      dim.__stored = mode as StyleMode;
       return true;
     }),
     dispose: vi.fn(),

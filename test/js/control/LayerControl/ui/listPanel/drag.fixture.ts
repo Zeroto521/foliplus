@@ -140,7 +140,7 @@ export const makeUi = (
         indexOfId: (id: string) => layers.findIndex(l => l.id === id),
         at: (idx: number) => layers[idx],
       },
-      persistence: { schedule: vi.fn() } as any,
+      persistence: { schedule: vi.fn() },
     },
   } as unknown as LayerUI;
 };

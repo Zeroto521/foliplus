@@ -633,7 +633,7 @@ describe("LayerUI filter panel", () => {
     });
     const openMulti = (): HTMLElement => {
       registerPoints();
-      const reg = ui.c.layerRegistry.get("pnt") as any;
+      const reg = ui.c.layerRegistry.get("pnt")!;
       reg.filterProvider = multiFieldProvider;
       reg.filterSetter = () => {};
       const item = findItem(ui, "pnt");

@@ -488,9 +488,9 @@ describe("applyVisibility", () => {
       });
       try {
         const toggleMock = vi.fn();
-        const fakeContainer = {
-          classList: { toggle: toggleMock, contains: vi.fn(() => false) },
-        };
+        const fakeContainer = document.createElement("div");
+        fakeContainer.classList.toggle = toggleMock;
+        fakeContainer.classList.contains = vi.fn(() => false);
         map2.getContainer = vi.fn(() => fakeContainer);
 
         // Overlay click: syncNoBasemap NOT called, so no NO_BASE_MAP toggle.

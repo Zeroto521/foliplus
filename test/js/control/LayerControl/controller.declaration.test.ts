@@ -33,20 +33,16 @@ describe("generic filter declaration seeding", () => {
     });
 
     // The store carries the committed value read back as the declaration...
-    expect((manager as any).getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual(
-      declared,
-    );
+    expect(manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual(declared);
     // ...but the slot is NOT owned: a declaration is construction-time state,
     // and only a user write (setLayerFilter) takes the slot and persists.
     expect(
-      (manager as any).getFilterSlot("overlay1", FILTER_SOURCE.GENERIC)?.owned === true,
+      manager.getFilterSlot("overlay1", FILTER_SOURCE.GENERIC)?.owned === true,
     ).toBe(false);
     // The registry row keeps the read-only declaration; the committed value is
     // the store's, which reads back the declaration until a user writes.
     expect(manager.layerRegistry.get("overlay1")!.declaredFilter).toEqual(declared);
-    expect((manager as any).getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual(
-      declared,
-    );
+    expect(manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual(declared);
   });
 
   it("a user write takes the slot, and the declaration no longer seeds it", () => {
@@ -68,17 +64,17 @@ describe("generic filter declaration seeding", () => {
       field: "mag",
       op: "between",
       range: [4, 9],
-    } as any);
+    });
     expect(
-      (manager as any).getFilterSlot("overlay1", FILTER_SOURCE.GENERIC)?.owned === true,
+      manager.getFilterSlot("overlay1", FILTER_SOURCE.GENERIC)?.owned === true,
     ).toBe(true);
-    expect((manager as any).getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual({
+    expect(manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual({
       kind: "atom",
       field: "mag",
       op: "between",
       range: [4, 9],
     });
-    expect((manager as any).getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual({
+    expect(manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual({
       kind: "atom",
       field: "mag",
       op: "between",
@@ -92,9 +88,7 @@ describe("generic filter declaration seeding", () => {
         { id: "overlay1", name: "Polygons", role: "overlay", layer: polygonLayer() },
       ],
     });
-    expect(
-      (manager as any).getFilterValue("overlay1", FILTER_SOURCE.GENERIC),
-    ).toBeUndefined();
+    expect(manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toBeUndefined();
     expect(manager.layerRegistry.get("overlay1")!.declaredFilter).toBeUndefined();
   });
 });
@@ -112,7 +106,7 @@ describe("genericFilterModel — enum dimensions", () => {
       enumValues: {},
       total: 0,
       ...features,
-    } as any);
+    });
   };
 
   const makeManager = () => {
@@ -134,7 +128,7 @@ describe("genericFilterModel — enum dimensions", () => {
     });
     manager.ui = makeDerivedUI({
       intentStore: makeStore(),
-      colorSurface: {} as any,
+      colorSurface: {},
       currentColor: "#000000",
       dropPersistedLayerState: vi.fn(),
       saveState: vi.fn(),
@@ -143,7 +137,7 @@ describe("genericFilterModel — enum dimensions", () => {
       renamedNames: {},
       saveNamesState: vi.fn(),
       invalidateFields: vi.fn(),
-    }) as any;
+    });
 
     const model = manager.genericFilterModel("overlay1");
     expect(model).not.toBeNull();
@@ -174,7 +168,7 @@ describe("genericFilterModel — enum dimensions", () => {
     });
     manager.ui = makeDerivedUI({
       intentStore: makeStore(),
-      colorSurface: {} as any,
+      colorSurface: {},
       currentColor: "#000000",
       dropPersistedLayerState: vi.fn(),
       saveState: vi.fn(),
@@ -183,7 +177,7 @@ describe("genericFilterModel — enum dimensions", () => {
       renamedNames: {},
       saveNamesState: vi.fn(),
       invalidateFields: vi.fn(),
-    }) as any;
+    });
 
     const model = manager.genericFilterModel("overlay1");
     expect(model).not.toBeNull();
@@ -200,7 +194,7 @@ describe("genericFilterModel — enum dimensions", () => {
     const manager = makeManager();
     manager.ui = makeDerivedUI({
       intentStore: makeStore(),
-      colorSurface: {} as any,
+      colorSurface: {},
       currentColor: "#000000",
       dropPersistedLayerState: vi.fn(),
       saveState: vi.fn(),
@@ -209,7 +203,7 @@ describe("genericFilterModel — enum dimensions", () => {
       renamedNames: {},
       saveNamesState: vi.fn(),
       invalidateFields: vi.fn(),
-    }) as any;
+    });
 
     expect(manager.genericFilterModel("overlay1")).toBeNull();
   });
@@ -225,7 +219,7 @@ describe("genericFilterModel — enum dimensions", () => {
     });
     manager.ui = makeDerivedUI({
       intentStore: makeStore(),
-      colorSurface: {} as any,
+      colorSurface: {},
       currentColor: "#000000",
       dropPersistedLayerState: vi.fn(),
       saveState: vi.fn(),
@@ -234,7 +228,7 @@ describe("genericFilterModel — enum dimensions", () => {
       renamedNames: {},
       saveNamesState: vi.fn(),
       invalidateFields: vi.fn(),
-    }) as any;
+    });
     // Numeric fields stay empty: the enumeration alone must carry the gate.
     expect(manager.genericFilterModel("overlay1")!.fields).toEqual([
       { value: "kind", label: "kind", numeric: false },
@@ -252,7 +246,7 @@ describe("genericFilterModel — enum dimensions", () => {
     });
     manager.ui = makeDerivedUI({
       intentStore: makeStore(),
-      colorSurface: {} as any,
+      colorSurface: {},
       currentColor: "#000000",
       dropPersistedLayerState: vi.fn(),
       saveState: vi.fn(),
@@ -261,12 +255,13 @@ describe("genericFilterModel — enum dimensions", () => {
       renamedNames: {},
       saveNamesState: vi.fn(),
       invalidateFields: vi.fn(),
-    }) as any;
+    });
 
     const model = manager.genericFilterModel("overlay1");
     expect(model).not.toBeNull();
-    const dim = model!.dimensions[0] as any;
+    const dim = model!.dimensions[0];
     expect(dim.kind).toBe("enum");
+    if (dim.kind !== "enum") throw new Error("expected enum dimension");
     expect(dim.truncated).toBe(true);
     expect(dim.options).toHaveLength(50);
     expect(dim.options[0]).toEqual({ value: "v0", label: "v0" });
@@ -282,7 +277,7 @@ describe("genericFilterModel — enum dimensions", () => {
     });
     manager.ui = makeDerivedUI({
       intentStore: makeStore(),
-      colorSurface: {} as any,
+      colorSurface: {},
       currentColor: "#000000",
       dropPersistedLayerState: vi.fn(),
       saveState: vi.fn(),
@@ -291,12 +286,13 @@ describe("genericFilterModel — enum dimensions", () => {
       renamedNames: {},
       saveNamesState: vi.fn(),
       invalidateFields: vi.fn(),
-    }) as any;
+    });
 
     const model = manager.genericFilterModel("overlay1");
     expect(model).not.toBeNull();
-    const dim = model!.dimensions[0] as any;
+    const dim = model!.dimensions[0];
     expect(dim.kind).toBe("enum");
+    if (dim.kind !== "enum") throw new Error("expected enum dimension");
     expect(dim.options).toEqual([]);
     expect(dim.truncated).toBe(false);
   });
@@ -308,7 +304,7 @@ describe("genericFilterModel — enum dimensions", () => {
       // A bare cache with no seeded filterFeatures row: getFeatures
       // returns undefined, and the defensive read falls back to the empty
       // state (null) instead of throwing on a non-null assertion.
-      colorSurface: {} as any,
+      colorSurface: {},
       currentColor: "#000000",
       dropPersistedLayerState: vi.fn(),
       saveState: vi.fn(),
@@ -317,7 +313,7 @@ describe("genericFilterModel — enum dimensions", () => {
       renamedNames: {},
       saveNamesState: vi.fn(),
       invalidateFields: vi.fn(),
-    }) as any;
+    });
     expect(manager.genericFilterModel("overlay1")).toBeNull();
   });
 });

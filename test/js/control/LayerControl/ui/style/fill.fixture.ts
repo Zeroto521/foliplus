@@ -39,9 +39,13 @@ export const triggerOf = (select: HTMLSelectElement): HTMLButtonElement =>
   dropdownOf(select)!.trigger;
 
 export const makeFillableLayer = () => {
-  const makeLeaf = (options: { fillColor?: string; fillOpacity?: number }) => {
+  const makeLeaf = (options: {
+    fillColor?: string;
+    fillOpacity?: number;
+    fill?: boolean;
+  }) => {
     const leaf = new L.Polygon() as L.Polygon & {
-      options: { fillColor?: string; fillOpacity?: number };
+      options: { fillColor?: string; fillOpacity?: number; fill?: boolean };
 
       setStyle: ReturnType<typeof vi.fn>;
     };
@@ -60,9 +64,9 @@ export const makeFillableLayer = () => {
   // detection has its own fixture below.
 
   const leaves = [
-    makeLeaf({ fillColor: "#aabbcc", fillOpacity: 0.5, fill: true } as any),
+    makeLeaf({ fillColor: "#aabbcc", fillOpacity: 0.5, fill: true }),
 
-    makeLeaf({ fillColor: "#aabbcc", fillOpacity: 0.7, fill: true } as any),
+    makeLeaf({ fillColor: "#aabbcc", fillOpacity: 0.7, fill: true }),
   ];
 
   const parent = {

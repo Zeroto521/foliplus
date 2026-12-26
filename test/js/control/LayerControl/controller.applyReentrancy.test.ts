@@ -1,6 +1,6 @@
 // test/js/control/LayerControl/controller.applyReentrancy - an apply fired from
 // inside an apply's own effects is queued, never nested.
-import { initFixture, polygonLayer } from "./ui/fixture.js";
+import { TEST_ENV, initFixture, polygonLayer } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import {
@@ -22,7 +22,7 @@ const once = (fn: () => void): (() => void) => {
 };
 
 const register = (manager: LayerController, id: string) =>
-  manager.registerLayer({ id, name: id, layer: polygonLayer() } as any);
+  manager.registerLayer({ id, name: id, layer: polygonLayer() });
 
 /** Record how deep the view-change listeners were nested when each later view
  *  change was emitted. A queued command publishes after its triggering handler
@@ -125,20 +125,52 @@ describe("apply reentrancy", () => {
     const { manager } = initFixture({
       data: [{ id: "probe", name: "Probe", role: "overlay", layer: polygonLayer() }],
     });
-    const warn = vi.spyOn((manager as any).log, "warn");
-    const queue = (manager as any).applyQueue as Array<() => void>;
-    let ran = 0;
-    queue.push(() => {
-      throw new Error("queued boom");
+    const warn = vi.spyOn(TEST_ENV.log, "warn");
+    // The queue holds `() => this.applyCommand(cmd)` entries only, so the
+    // failing entry is produced the public way: two commands fired from
+    // inside a view-change handler (both queue), the first made to throw by
+    // a one-shot orderDoc getter stub (the apply ports read it before the
+    // effect sequence's repair guard), the second still draining after it.
+    const orderDocDesc = Object.getOwnPropertyDescriptor(
+      Object.getPrototypeOf(manager),
+      "orderDoc",
+    )!;
+    let docReads = 0;
+    let armed = false;
+    Object.defineProperty(manager, "orderDoc", {
+      configurable: true,
+      get() {
+        if (armed) {
+          docReads += 1;
+          armed = false;
+          throw new Error("queued boom");
+        }
+        return orderDocDesc.get!.call(this);
+      },
     });
-    queue.push(() => {
-      ran += 1;
+    let nested: CommandOutcome[] = [];
+    const depths = observeHandlerDepth(manager, () => {
+      armed = true;
+      nested = [
+        manager.applyCommand({
+          type: COMMAND_TYPES.ABSENT,
+          opts: { persist: false, force: true },
+        }),
+        manager.applyCommand({
+          type: COMMAND_TYPES.ABSENT,
+          opts: { persist: false, force: true },
+        }),
+      ];
     });
-
     register(manager, "probe3");
 
+    expect(depths.filter(depth => depth > 0)).toEqual([]);
+    expect(nested).toEqual([
+      { ok: false, reason: "commandRejection.reentrant" },
+      { ok: false, reason: "commandRejection.reentrant" },
+    ]);
     expect(warn).toHaveBeenCalledWith("queued apply failed:", expect.any(Error));
-    expect(ran).toBe(1);
+    expect(docReads).toBeGreaterThanOrEqual(1);
   });
 
   it("runs a queued command exactly once when the handler throws (R3)", () => {
@@ -147,10 +179,10 @@ describe("apply reentrancy", () => {
     });
     const originalUnregister = manager.unregisterLayer.bind(manager);
     let calls = 0;
-    (manager as any).unregisterLayer = (id: string) => {
+    vi.spyOn(manager, "unregisterLayer").mockImplementation((id: string) => {
       calls += 1;
       return originalUnregister(id);
-    };
+    });
     manager.events.on(
       EVENTS.LAYER_VIEW_CHANGED,
       once(() => {

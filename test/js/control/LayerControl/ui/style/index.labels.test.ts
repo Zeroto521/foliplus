@@ -149,7 +149,10 @@ describe("LayerUI style panel", () => {
       show: true,
       field: "retired",
       format: NUMBER_FORMAT.AUTO,
-    } as any);
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
+      collide: true,
+    });
     invalidateFieldCache(ui, "overlay1");
 
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
@@ -193,7 +196,10 @@ describe("LayerUI style panel", () => {
       show: true,
       field: "name",
       format: NUMBER_FORMAT.AUTO,
-    } as any);
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
+      collide: true,
+    });
 
     ui.openStylePanel("overlay1");
 
@@ -212,7 +218,10 @@ describe("LayerUI style panel", () => {
       show: true,
       field: "count",
       format: NUMBER_FORMAT.AUTO,
-    } as any);
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
+      collide: true,
+    });
 
     ui.openStylePanel("overlay1");
     expect(formatRowOf(item).classList.contains("foliplus-hidden")).toBe(false);
@@ -351,7 +360,10 @@ describe("LayerUI style panel", () => {
       show: true,
       field: "count",
       format: NUMBER_FORMAT.AUTO,
-    } as any);
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
+      collide: true,
+    });
     const item = findItem(ui, "overlay1");
 
     ui.openStylePanel("overlay1");

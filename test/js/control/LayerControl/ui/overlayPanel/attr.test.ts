@@ -77,7 +77,7 @@ describe("LayerUI attrs", () => {
         name: "Added",
         role: "overlay",
         layer: { options: {}, eachLayer: vi.fn() },
-      } as any);
+      });
       const item = findItem(ui, "L1");
       ui.openAttrsPanel(item);
       expect(item.querySelector(`.${CONST.CLASSES.ATTRS_PANEL}`)).not.toBeNull();
@@ -94,13 +94,13 @@ describe("LayerUI attrs", () => {
         name: "Added",
         role: "overlay",
         layer: { options: {}, eachLayer: vi.fn() },
-      } as any);
+      });
       manager.registerLayer({
         id: "L2",
         name: "Other",
         role: "overlay",
         layer: { options: {}, eachLayer: vi.fn() },
-      } as any);
+      });
       const item = findItem(ui, "L1");
       ui.openAttrsPanel(item);
       expect(item.querySelector(`.${CONST.CLASSES.ATTRS_PANEL}`)).not.toBeNull();
@@ -345,7 +345,7 @@ describe("LayerUI attrs", () => {
       ui.openAttrsPanel(item);
       expect(ui.overlayPanel.attrsUnsubscribe).toBe(unsubSpy);
 
-      (ui.closeAttrsPanel as any)(item, false);
+      ui.closeAttrsPanel(false);
       expect(unsubSpy).toHaveBeenCalled();
       expect(ui.overlayPanel.attrsUnsubscribe).toBeNull();
 
@@ -978,7 +978,7 @@ describe("LayerUI attrs", () => {
     });
 
     it("closeAttrsPanel is a no-op when no panel is open", () => {
-      expect(() => (ui.closeAttrsPanel as any)()).not.toThrow();
+      expect(() => ui.closeAttrsPanel(false)).not.toThrow();
       expect(ui.overlayPanel.activeAttrsPanel).toBeNull();
     });
 

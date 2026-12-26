@@ -4,12 +4,13 @@ import {
   createLayerControllerFixture,
   teardownLayerControllerFixture,
 } from "./controller.fixture.js";
-import { attachedPanel, initFixture } from "./ui/fixture.js";
+import { TEST_ENV, attachedPanel, initFixture } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { layerDocKeyOf } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
+import { NO_OP_ENV } from "#control/LayerControl/env.js";
 
 describe("LayerController", () => {
   let manager: LayerController;
@@ -28,7 +29,7 @@ describe("LayerController", () => {
     // stale z in the capture is invisible in the image, so it must be logged.
     // `env.log` defaults to one shared logger for every controller built with
     // the no-op env, so the spy is restored rather than left in place.
-    const log = (manager as any).log as { warn: (...args: unknown[]) => void };
+    const log = NO_OP_ENV.log;
     const warn = vi.spyOn(log, "warn").mockImplementation(() => {});
     const order = vi
       .spyOn(manager, "enforceOrder")
@@ -63,7 +64,7 @@ describe("LayerController", () => {
       panes: [{ name: "g3_sub" }],
     });
     api.register();
-    api.addLayer({ options: {} } as any, "g3_sub");
+    api.addLayer({ options: {} }, "g3_sub");
     api.clearLayers();
     expect(invalidate).toHaveBeenCalledWith("g3");
     expect(refresh).toHaveBeenCalledWith("g3");
@@ -94,7 +95,8 @@ describe("LayerController", () => {
       expect(() => api.register()).not.toThrow();
       expect(m2.layerRegistry.has("gone")).toBe(true);
       expect(
-        ((m2 as any).orderDoc.nodes["layer:gone"] as any)?.tombstone,
+        (m2.orderDoc.nodes["layer:gone"] as { tombstone?: unknown } | undefined)
+          ?.tombstone,
       ).toBeUndefined();
       expect(api.canvas.parentElement).toBeTruthy();
       api.destroy();
@@ -310,17 +312,12 @@ describe("LayerController", () => {
     // though the pricing pass threw.
     expect(save).toHaveBeenCalledTimes(1);
     expect(manager.layers[0].id).toBe("B");
+    type OrderNodeLike = { parent: string | null; kind: string; rank: string };
     const docRoots = Object.entries(
-      ((manager as any).orderDoc?.nodes ?? {}) as Record<string, any>,
+      (manager.orderDoc?.nodes ?? {}) as Record<string, OrderNodeLike>,
     )
       .filter(([, n]) => n.parent === null && n.kind === "layer")
-      .sort((a, b) =>
-        (a[1].rank as string) < (b[1].rank as string)
-          ? -1
-          : (a[1].rank as string) > (b[1].rank as string)
-            ? 1
-            : 0,
-      )
+      .sort((a, b) => (a[1].rank < b[1].rank ? -1 : a[1].rank > b[1].rank ? 1 : 0))
       .map(([k]) => k.replace(/^layer:/, ""));
     expect(docRoots[0]).toBe("B");
     // The rows follow the committed arrangement too: a stale panel was the
@@ -369,7 +366,7 @@ describe("LayerController", () => {
         { id: "B", name: "B", role: "overlay" },
       ],
     });
-    const warn = vi.spyOn((manager as any).log, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(TEST_ENV.log, "warn").mockImplementation(() => {});
     vi.spyOn(manager, "enforceOrder").mockImplementation(() => {
       throw new Error("order boom");
     });
@@ -415,7 +412,7 @@ describe("LayerController", () => {
         { id: "B", name: "B", role: "overlay" },
       ],
     });
-    const warn = vi.spyOn((manager as any).log, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(TEST_ENV.log, "warn").mockImplementation(() => {});
     vi.spyOn(manager, "enforceOrder").mockImplementation(() => {
       throw new Error("order boom");
     });

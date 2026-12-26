@@ -8,7 +8,7 @@
 // visibilityQueryOf is @internal (not on the public LayerAPI). Its only consumer is
 // this guard, until a real consumer appears - see the follow-up card.
 import { createController } from "./controller.fixture.js";
-import { initFixture } from "./ui/fixture.js";
+import { initFixture, makeDerivedUI } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   LAYER_API_CAPABILITIES,
@@ -60,32 +60,28 @@ describe("visibilityQueryOf factor single-source parity", () => {
       let id = 0;
       return vi.fn(() => ++id);
     })();
-    window.L = {
-      Path,
-      Marker,
-      CircleMarker,
-      Polygon,
-      Polyline,
-      GridLayer,
-      Renderer,
-      stamp,
-      TileLayer,
-      layerGroup: vi.fn(() => ({
-        addLayer: vi.fn(),
-        removeLayer: vi.fn(),
-        hasLayer: vi.fn(() => false),
-        getLayers: vi.fn(() => []),
-        clearLayers: vi.fn(),
-        options: {},
-      })),
-    } as any;
+    window.L.Path = Path;
+    window.L.Marker = Marker;
+    window.L.CircleMarker = CircleMarker;
+    window.L.Polygon = Polygon;
+    window.L.Polyline = Polyline;
+    window.L.Renderer = Renderer;
+    window.L.stamp = stamp;
+    window.L.layerGroup = vi.fn(() => ({
+      addLayer: vi.fn(),
+      removeLayer: vi.fn(),
+      hasLayer: vi.fn(() => false),
+      getLayers: vi.fn(() => []),
+      clearLayers: vi.fn(),
+      options: {},
+    }));
     window.L.TileLayer = TileLayer;
     window.L.GridLayer = GridLayer;
     window.L.Path = Path;
     window.L.Marker = Marker;
     window.L.stamp = stamp;
-    window.foliplus = { events: { on: vi.fn(), off: vi.fn(), emit: vi.fn() } } as any;
-    window.foliplus.core = { layer: {} } as any;
+    window.foliplus = { events: { on: vi.fn(), off: vi.fn(), emit: vi.fn() } };
+    window.foliplus.core = { layer: {} };
     const makePane = () => {
       const el = document.createElement("div");
       el.style.zIndex = "0";
@@ -116,12 +112,12 @@ describe("visibilityQueryOf factor single-source parity", () => {
     manager = createController(map, [
       { id: "overlay1", name: "Points", role: "overlay", layer },
     ]);
-    manager.ui = {
+    manager.ui = makeDerivedUI({
       intentVisible: () => true,
       c: { filterCache: new FilterCache() },
       intentStore: { get: () => undefined },
       focusController: { focusingLayerId: null },
-    } as any;
+    });
     manager.debouncedEnforce?.cancel?.();
   });
 
@@ -135,12 +131,12 @@ describe("visibilityQueryOf factor single-source parity", () => {
 
   it("declared factor false when intent hides the layer", () => {
     map.hasLayer.mockReturnValue(true);
-    manager.ui = {
+    manager.ui = makeDerivedUI({
       intentVisible: () => false,
       c: { filterCache: new FilterCache() },
       intentStore: { get: () => undefined },
       focusController: { focusingLayerId: null },
-    } as any;
+    });
     const r = manager.visibilityQueryOf!("overlay1");
     expect(r!.factors.declared).toBe(false);
     expect(r!.reason).toBe("visibility.declared");
@@ -161,12 +157,12 @@ describe("visibilityQueryOf factor single-source parity", () => {
 
   it("reason priority declared > container > zoom > opacity > filter", () => {
     map.hasLayer.mockReturnValue(false);
-    manager.ui = {
+    manager.ui = makeDerivedUI({
       intentVisible: () => false,
       c: { filterCache: new FilterCache() },
       intentStore: { get: () => undefined },
       focusController: { focusingLayerId: null },
-    } as any;
+    });
     const r = manager.visibilityQueryOf!("overlay1");
     expect(r!.visible).toBe(false);
     expect(r!.reason).toBe("visibility.declared");
@@ -204,12 +200,12 @@ describe("visibilityQueryOf factor single-source parity", () => {
 
   it("visibilityOf projects visibilityQueryOf into the public verdict", () => {
     map.hasLayer.mockReturnValue(true);
-    manager.ui = {
+    manager.ui = makeDerivedUI({
       intentVisible: () => false,
       c: { filterCache: new FilterCache() },
       intentStore: { get: () => undefined },
       focusController: { focusingLayerId: null },
-    } as any;
+    });
     const query = manager.visibilityQueryOf("overlay1")!;
     const verdict = manager.visibilityOf("overlay1");
     // One projection, not a second composition: visible + the first reason.
@@ -231,13 +227,13 @@ describe("visibilityQueryOf opacity parity with getStyle", () => {
   it("declared opacity 0 with no mirrored layerInfo.opacity hides the layer in both reads", () => {
     // The parity suite's earlier fixtures replace window.L wholesale; the
     // fixture's deferred color-surface init needs this Leaflet primitive.
-    (window.L as any).DomUtil = { getPosition: () => ({ x: 0, y: 0 }) };
+    window.L.DomUtil = { getPosition: () => ({ x: 0, y: 0 }) };
     const layer = {
       options: { foliplus: { opacity: 0 } },
       feature: { properties: {} },
       getContainer: () => document.createElement("div"),
       eachLayer: () => undefined,
-    } as any;
+    };
     const { manager, map } = initFixture({
       data: [{ id: "declared-opacity", name: "Declared", role: "overlay", layer }],
     });

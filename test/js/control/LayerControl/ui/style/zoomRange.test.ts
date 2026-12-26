@@ -1,13 +1,16 @@
+import { seed } from "../../seed.fixture.js";
 import {
   findItem,
   initFixture,
   installLeafletGlobals,
+  makeDerivedUI,
   oneOverlay,
   polygonLayer,
   trackMembership,
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
+import type { LayerRecord } from "#core/layer/index.js";
 import { SLIDER_CLASS, sliderOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
@@ -28,10 +31,10 @@ const mockMap = {
   hasLayer: vi.fn(() => false),
 };
 
-const mockUI: LayerUI = {
+const mockUI: LayerUI = makeDerivedUI({
   c: {
-    map: mockMap as any,
-    layers: [] as any[],
+    map: mockMap,
+    layers: [],
     layerRegistry: {
       get: () => undefined,
     },
@@ -43,13 +46,13 @@ const mockUI: LayerUI = {
     findLayer: () => undefined,
     events: { on: () => () => {}, emit: () => {} },
     persistence: {
-      load: () => ({}) as any,
+      load: () => ({}),
       schedule: () => {},
     },
     replaySavedOrder: () => {},
   },
   T: (key: string) => key,
-  uiContainer: { querySelector: () => null } as any,
+  uiContainer: document.createElement("div"),
   intentStore: new LayerIntentStore(),
   // No registry in this unit mock: the author declared nothing, so the
   // caller's `?? true` (folium's default) applies.
@@ -61,11 +64,14 @@ const mockUI: LayerUI = {
   styleRefresh: null,
   styleZoomEndHandler: null,
   activeMenu: null,
-} as any;
+});
 
 describe("computeEffectiveShown", () => {
-  const makeLayerInfo = (id: string, overrides: Partial<any> = {}) =>
-    ({
+  const makeLayerInfo = (
+    id: string,
+    overrides: Record<string, unknown> = {},
+  ): LayerRecord =>
+    seed({
       id,
       layer: null,
       canvas: null,
@@ -73,7 +79,7 @@ describe("computeEffectiveShown", () => {
       visible: true,
       opacity: 1,
       ...overrides,
-    }) as any;
+    });
 
   it("returns false when layer is hidden", () => {
     // The new projection reads `intent && policy`; a `intents.visible` entry alone
@@ -156,7 +162,7 @@ describe("zoomRange descriptor write/live/commit/reset", () => {
               getSouthWest: () => ({ lat: 0, lng: 0 }),
               getNorthEast: () => ({ lat: 1, lng: 1 }),
             }),
-          } as any,
+          } as L.Layer,
         },
       ],
     });
@@ -281,7 +287,7 @@ describe("zoomRange resolved endpoints (rowEndpoints)", () => {
               getSouthWest: () => ({ lat: 0, lng: 0 }),
               getNorthEast: () => ({ lat: 1, lng: 1 }),
             }),
-          } as any,
+          } as L.Layer,
         },
       ],
     });
