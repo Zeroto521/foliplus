@@ -4,6 +4,8 @@ import { vi } from "vitest";
 import type { ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
 import { pinStyleOnHighlight } from "#control/LayerControl/ui/style/pin.js";
+import { makeDerivedUI } from "../fixture.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 
 export { installChroma };
 
@@ -51,29 +53,13 @@ export const makeFeatureLayer = (
   };
 };
 
-/** The minimal LayerUI face applyValueFill reads. Typed so suites never
- *  need an `as any` reach; the registry row is the one entry under test. */
-export interface FillValueUI {
-  T: (key: string) => string;
-  _: (key: string) => string;
-  config: { name: string };
-  c: {
-    label: { collectFields: () => Array<{ name: string; numeric: boolean }> };
-    layerRegistry: Map<string, { id: string; layer: unknown }>;
-    findLayer: () => unknown;
-    map: {
-      getContainer: () => HTMLDivElement;
-      on: () => undefined;
-      foliplus: { hint: { set: unknown; clear: unknown; registerIcon: unknown } };
-    };
-  };
-}
-
-/** Create a minimal mock LayerUI for applyValueFill. */
-export const makeUI = (layer: unknown): FillValueUI =>
-  ({
-    T: (key: string) => key,
-    _: (key: string) => key,
+/** Create a minimal mock LayerUI for applyValueFill. Built through the
+ *  shared makeDerivedUI proxy so the return is a real LayerUI without a
+ *  per-suite cast; overrides carry only the collaborators read here. */
+export const makeUI = (layer: unknown): LayerUI =>
+  makeDerivedUI({
+    T: (key: unknown) => key,
+    _: (key: unknown) => key,
     config: { name: "LayerControl" },
     c: {
       label: { collectFields: () => [{ name: "value", numeric: true }] },
@@ -85,7 +71,7 @@ export const makeUI = (layer: unknown): FillValueUI =>
         foliplus: { hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() } },
       },
     },
-  }) satisfies FillValueUI;
+  });
 
 export const makeRamp = (overrides: Partial<ValueConfig> = {}): ValueConfig => ({
   field: "value",

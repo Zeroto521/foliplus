@@ -680,6 +680,9 @@ describe("LayerUI style panel", () => {
       show: true,
       field: "count",
       format: "" as never,
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
+      collide: true,
     });
     const item = findItem(ui, "overlay1");
 

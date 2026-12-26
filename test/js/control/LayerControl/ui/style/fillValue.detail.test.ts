@@ -33,6 +33,12 @@ vi.mock("#control/LayerControl/ui/style/dimensionRegistry.js", () => ({
       if (patch.opacity !== undefined) intentValues.fillOpacity = patch.opacity;
     },
   }),
+  defineDimension: (dim: unknown) => dim,
+  listDimensions: () => [],
+  registerDimension: () => undefined,
+  resetIntentKeys: () => false,
+  resolveIntent: () => undefined,
+  writeIntentKeys: () => undefined,
 }));
 
 afterEach(() => {

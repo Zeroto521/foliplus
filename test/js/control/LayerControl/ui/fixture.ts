@@ -331,7 +331,10 @@ const orderFromLayout = (doc: Record<string, unknown>): Record<string, unknown> 
   const order = (doc.order ?? {}) as Record<string, unknown[]>;
   const blocks: Record<string, unknown> = {};
   for (const f of folders) blocks[f.key] = { kind: "folder", key: f.key, name: f.key };
-  const roles: Record<string, Array<{ kind: string; key?: string; id?: string }>> = {
+  const roles: Record<
+    string,
+    Array<{ kind: string; key?: string; id?: string; name?: string; children?: unknown[] }>
+  > = {
     overlay: [],
     base: [],
   };
@@ -473,7 +476,8 @@ export interface UiTestMap extends L.Map {
   _container: HTMLElement;
   _layers: Record<string, unknown>;
   attributionControl: { _attributions: Record<string, unknown>; _update: unknown };
-  foliplus: { hint: { set: unknown; clear: unknown; registerIcon: unknown } };
+  getContainer: () => HTMLElement & { id: string };
+  foliplus: MapFoliplus & { hint: CoreHintAPI };
 }
 
 const initFixture = (
@@ -599,7 +603,7 @@ const initFixture = (
               ...n,
               rank: lastRank === null ? rankStart() : rankBetween(lastRank, null),
             };
-            lastRank = docSeed.nodes[k].rank;
+            lastRank = docSeed.nodes[k].rank ?? lastRank;
           }
         }
       }
@@ -612,7 +616,8 @@ const initFixture = (
       for (const layerInfo of options.data) {
         const folder = layerInfo.folder;
         if (!folder || typeof folder !== "string") continue;
-        const role = layerInfo.role ?? "overlay";
+        const role: LayerRole =
+          layerInfo.role === ROLE.BASE ? ROLE.BASE : ROLE.OVERLAY;
         const fKey = folderDocKey(role, normalizeFolderName(folder));
         const lKey = `layer:${layerInfo.id}`;
         if (nodes[lKey] === undefined) continue;

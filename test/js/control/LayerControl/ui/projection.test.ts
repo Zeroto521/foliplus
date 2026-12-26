@@ -7,6 +7,8 @@ import { createLogger } from "#platform/log.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
+import { seed } from "../seed.fixture.js";
+import type { LayerRecord } from "#core/layer/index.js";
 import {
   authorZoomRowRange,
   currentOpacity,
@@ -14,8 +16,8 @@ import {
   projectLayer,
 } from "#control/LayerControl/ui/projection.js";
 
-const makeLayerInfo = (id: string, opts: { opacity?: number } = {}) =>
-  ({ id, layer: null, canvas: null, opacity: opts.opacity }) as Partial<LayerInfo> & { id: string };
+const makeLayerInfo = (id: string, opts: { opacity?: number } = {}): LayerRecord =>
+  seed({ id, layer: null, canvas: null, opacity: opts.opacity });
 
 const makeUI = (
   opts: {
@@ -221,8 +223,8 @@ describe("inZoomRange (author-declared range)", () => {
   const makeUIWith = (opts: { minZoom?: number; maxZoom?: number; zoom?: number }) =>
     makeUI(opts);
 
-  const layerWithZoom = (id: string, zoomRange: { min: number; max: number }) =>
-    ({ id, layer: null, canvas: null, zoomRange }) as Partial<LayerInfo> & { id: string };
+  const layerWithZoom = (id: string, zoomRange: { min: number; max: number }): LayerRecord =>
+    seed({ id, layer: null, canvas: null, zoomRange });
 
   afterEach(() => {
     vi.restoreAllMocks();
@@ -357,8 +359,8 @@ describe("authorZoomRowRange (the row's fallback range)", () => {
     vi.restoreAllMocks();
   });
 
-  const layerWithZoom = (id: string, zoomRange: { min: number; max: number }) =>
-    ({ id, layer: null, canvas: null, zoomRange }) as Partial<LayerInfo> & { id: string };
+  const layerWithZoom = (id: string, zoomRange: { min: number; max: number }): LayerRecord =>
+    seed({ id, layer: null, canvas: null, zoomRange });
 
   it("treats a declaration outside the map as undeclared (row falls back)", () => {
     // The row must never draw a fake collapsed value. A declaration

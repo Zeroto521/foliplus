@@ -1,5 +1,5 @@
 import { repoPath } from "#test/path.js";
-import { initFixture, installLeafletGlobals } from "../fixture.js";
+import { initFixture, installLeafletGlobals, makeDerivedUI } from "../fixture.js";
 import { BASE_LAYER } from "./border.fixture.js";
 import { dimensionOf } from "./dimensionLookup.js";
 import { makeMarker } from "./icon.fixture.js";
@@ -200,7 +200,7 @@ describe("restoreStyleDim", () => {
 
 describe("styleBaseOf", () => {
   // Minimal LayerUI mock: styleBaseOf only touches ui.c.findLayer.
-  const mockUi = (layer: unknown) => ({ c: { findLayer: () => layer } });
+  const mockUi = (layer: unknown): LayerUI => makeDerivedUI({ c: { findLayer: () => layer } });
 
   // A Path-like leaf that also declares areal geometry, so the fill walk
   // reaches it the way `isArealStyleLeaf` reaches a real Polygon.
@@ -1196,7 +1196,7 @@ describe("needsDerivation — per-feature gate", () => {
 });
 
 describe("style replay bridge", () => {
-  const ui = { id: "ui-1" };
+  const ui: LayerUI = makeDerivedUI({ id: "ui-1" });
 
   beforeEach(() => {
     vi.clearAllMocks();

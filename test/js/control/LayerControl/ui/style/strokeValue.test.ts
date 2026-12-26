@@ -14,6 +14,8 @@ import type { StyleMode, ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
 import { resolveModeByValue } from "#control/LayerControl/ui/style/fillValue.js";
 import { pinStyleOnHighlight } from "#control/LayerControl/ui/style/pin.js";
+import { makeDerivedUI } from "../fixture.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { applyValueStroke } from "#control/LayerControl/ui/style/strokeValue.js";
 import { paintByValue } from "#control/LayerControl/ui/style/valuePaint.js";
 
@@ -84,18 +86,13 @@ const makeLayer = (...leaves: ReturnType<typeof makeLeaf>[]) => ({
 });
 
 /** Create a minimal mock LayerUI for applyValueStroke. */
-const makeUI = (layer: unknown) =>
-  ({
+const makeUI = (layer: unknown): LayerUI =>
+  makeDerivedUI({
     c: {
       layerRegistry: new Map([["overlay1", { id: "overlay1", layer }]]),
       findLayer: () => layer,
     },
-  }) satisfies {
-    c: {
-      layerRegistry: Map<string, { id: string; layer: unknown }>;
-      findLayer: () => unknown;
-    };
-  };
+  });
 
 const makeRamp = (overrides: Partial<ValueConfig> = {}): ValueConfig => ({
   field: "value",

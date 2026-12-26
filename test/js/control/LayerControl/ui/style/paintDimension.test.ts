@@ -17,10 +17,13 @@ import {
   buildPaintRow,
 } from "#control/LayerControl/ui/style/paintDimension.js";
 import type { StyleBag, StyleFace } from "#control/LayerControl/ui/style/styleBag.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 
 /** A minimal LayerUI duck — the engine only touches ui.c.map.getContainer()
- *  and ui.T() for the row, so a plain object satisfies it. */
-const makeUI = () => {
+ *  and ui.T() for the row; the literal carries those two for real and the
+ *  rest of the panel surface stays absent (the proxy's auto-stub would
+ *  answer container reads with a bare vi.fn instead of the element). */
+const makeUI = (): LayerUI => {
   const container = document.createElement("div");
   document.body.appendChild(container);
   return {
@@ -32,13 +35,13 @@ const makeUI = () => {
       },
     },
     T: (key: string) => key,
-  };
+  } as LayerUI;
 };
 
 /** A mock PaintDimension adapter — the engine's seam. */
 const makeDim = (overrides: Record<string, any> = {}): PaintDimension => {
   const dim = {
-    __stored: undefined,
+    __stored: undefined as string | undefined,
     __displaySpec() {
       return {
         stored: this.__stored,

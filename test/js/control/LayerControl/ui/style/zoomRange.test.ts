@@ -2,13 +2,15 @@ import {
   findItem,
   initFixture,
   installLeafletGlobals,
+  makeDerivedUI,
   oneOverlay,
   polygonLayer,
   trackMembership,
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import type { LayerInfo } from "#core/layer/index.js";
+import { seed } from "../../seed.fixture.js";
+import type { LayerRecord } from "#core/layer/index.js";
 import { SLIDER_CLASS, sliderOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
@@ -29,10 +31,10 @@ const mockMap = {
   hasLayer: vi.fn(() => false),
 };
 
-const mockUI: LayerUI = {
+const mockUI: LayerUI = makeDerivedUI({
   c: {
-    map: mockMap as L.Map,
-    layers: [] as unknown[],
+    map: mockMap,
+    layers: [],
     layerRegistry: {
       get: () => undefined,
     },
@@ -62,11 +64,14 @@ const mockUI: LayerUI = {
   styleRefresh: null,
   styleZoomEndHandler: null,
   activeMenu: null,
-};
+});
 
 describe("computeEffectiveShown", () => {
-  const makeLayerInfo = (id: string, overrides: Partial<LayerInfo> = {}): LayerInfo =>
-    ({
+  const makeLayerInfo = (
+    id: string,
+    overrides: Record<string, unknown> = {},
+  ): LayerRecord =>
+    seed({
       id,
       layer: null,
       canvas: null,
@@ -74,7 +79,7 @@ describe("computeEffectiveShown", () => {
       visible: true,
       opacity: 1,
       ...overrides,
-    }) as LayerInfo;
+    });
 
   it("returns false when layer is hidden", () => {
     // The new projection reads `intent && policy`; a `intents.visible` entry alone

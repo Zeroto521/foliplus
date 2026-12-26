@@ -149,6 +149,9 @@ describe("LayerUI style panel", () => {
       show: true,
       field: "retired",
       format: NUMBER_FORMAT.AUTO,
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
+      collide: true,
     });
     invalidateFieldCache(ui, "overlay1");
 
@@ -193,6 +196,9 @@ describe("LayerUI style panel", () => {
       show: true,
       field: "name",
       format: NUMBER_FORMAT.AUTO,
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
+      collide: true,
     });
 
     ui.openStylePanel("overlay1");
@@ -212,6 +218,9 @@ describe("LayerUI style panel", () => {
       show: true,
       field: "count",
       format: NUMBER_FORMAT.AUTO,
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
+      collide: true,
     });
 
     ui.openStylePanel("overlay1");
@@ -351,6 +360,9 @@ describe("LayerUI style panel", () => {
       show: true,
       field: "count",
       format: NUMBER_FORMAT.AUTO,
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
+      collide: true,
     });
     const item = findItem(ui, "overlay1");
 

@@ -16,6 +16,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
 import { pinStyleOnHighlight } from "#control/LayerControl/ui/style/pin.js";
+import { makeDerivedUI } from "../fixture.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { FACE, walkStyleLeaves } from "#control/LayerControl/ui/style/styleBag.js";
 import {
   type ValueFaceDecl,
@@ -64,8 +66,8 @@ const makeFeatureLayer = (features: Array<{ properties: Record<string, unknown> 
   };
 };
 
-const makeUI = (layer: unknown) =>
-  ({
+const makeUI = (layer: unknown): LayerUI =>
+  makeDerivedUI({
     c: {
       layerRegistry: new Map([["demo1", { id: "demo1", layer }]]),
       findLayer: () => layer,
@@ -73,17 +75,9 @@ const makeUI = (layer: unknown) =>
         foliplus: { hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() } },
       },
     },
-    T: (key: string) => key,
+    T: (key: unknown) => key,
     config: { name: "LayerControl" },
-  }) satisfies {
-    c: {
-      layerRegistry: Map<string, { id: string; layer: unknown }>;
-      findLayer: () => unknown;
-      map: { foliplus: { hint: { set: unknown; clear: unknown; registerIcon: unknown } } };
-    };
-    T: (key: string) => string;
-    config: { name: string };
-  };
+  });
 
 const makeRamp = (overrides: Partial<ValueConfig> = {}): ValueConfig => ({
   field: "value",
