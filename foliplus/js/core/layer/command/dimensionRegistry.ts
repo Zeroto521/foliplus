@@ -136,7 +136,7 @@ const DIMENSION_REGISTRY = [
     key: DIM.ZOOM_RANGE,
     capability: "zoomRange",
     snapshot: true,
-    read: { module: null, reason: "zoom range effective read is not owned yet" },
+    read: { module: "zoomRange", fn: "zoomRangeOf" },
     intent: [{ key: INTENT.ZOOM_RANGE, provenance: true, live: "array" }],
   },
   {
