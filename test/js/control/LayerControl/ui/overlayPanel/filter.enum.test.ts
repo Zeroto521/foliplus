@@ -53,7 +53,7 @@ describe("LayerUI filter panel", () => {
         id,
         name: "Measure",
         role: "overlay",
-        layer: undefined as unknown as L.Layer,
+        layer: undefined,
         filterProvider: owner.filterProvider,
         filterSetter: owner.filterSetter,
       });
@@ -470,7 +470,7 @@ describe("LayerUI filter panel", () => {
         id: "multi",
         name: "Multi",
         role: "overlay",
-        layer: undefined as unknown as L.Layer,
+        layer: undefined,
         filterProvider: () => ({
           dimensions: [
             {
@@ -526,7 +526,7 @@ describe("LayerUI filter panel", () => {
         id: "shape",
         name: "Shape",
         role: "overlay",
-        layer: undefined as unknown as L.Layer,
+        layer: undefined,
         filterProvider: () => ({
           dimensions: [
             {
@@ -584,7 +584,7 @@ describe("LayerUI filter panel", () => {
         id: "enum-owner",
         name: "Enum owner",
         role: "overlay",
-        layer: undefined as unknown as L.Layer,
+        layer: undefined,
         filterProvider: owner.filterProvider,
         filterSetter: owner.filterSetter,
       });

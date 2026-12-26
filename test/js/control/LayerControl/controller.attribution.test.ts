@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/controller.attribution — the attribution table Leaflet keeps.
+import { asLayer } from "#test/core/fixture.js";
 import {
   TileLayer,
   createLayerControllerFixture,
@@ -142,7 +143,7 @@ describe("LayerController", () => {
   });
 
   it("desiredAttribution skips non-TileLayer layers", () => {
-    const nonTile = { options: {} } as unknown as L.Layer;
+    const nonTile = asLayer({ options: {} });
     manager.map.hasLayer.mockImplementation((l: any) => l === nonTile);
     manager.registerLayer({ id: "ng", name: "NG", layer: nonTile, role: "base" });
     expect(manager.desiredAttribution()).toBe("");

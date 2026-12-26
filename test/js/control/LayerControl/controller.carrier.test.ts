@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/controller.carrier — carrier recovery.
+import { asLayer } from "#test/core/fixture.js";
 import {
   ENFORCE_ORDER_DEBOUNCE_MS,
   TestGroup,
@@ -16,7 +17,7 @@ describe("carrier recovery (controller wiring)", () => {
     manager.registerLayer({
       id: "recover-direct",
       name: "Recover",
-      layer: group as unknown as L.Layer,
+      layer: asLayer(group),
     });
     const surface = manager.surfaceFor(manager.layerRegistry.get("recover-direct")!);
     expect(surface.capabilities.opacity).toBe("pane");
@@ -45,7 +46,7 @@ describe("carrier recovery (controller wiring)", () => {
     manager.registerLayer({
       id: "recover-nested",
       name: "Nested",
-      layer: outer as unknown as L.Layer,
+      layer: asLayer(outer),
     });
     const surface = manager.surfaceFor(manager.layerRegistry.get("recover-nested")!);
     expect(surface.capabilities.opacity).toBe("pane");
@@ -73,7 +74,7 @@ describe("carrier recovery (controller wiring)", () => {
     const opts = {
       id: "recover-rereg",
       name: "Rereg",
-      layer: group as unknown as L.Layer,
+      layer: asLayer(group),
     };
     manager.registerLayer(opts);
     const surface = manager.surfaceFor(manager.layerRegistry.get("recover-rereg")!);
@@ -104,7 +105,7 @@ describe("carrier recovery (controller wiring)", () => {
       manager.registerLayer({
         id: "invalidate-only",
         name: "Inv",
-        layer: group as unknown as L.Layer,
+        layer: asLayer(group),
       });
       const surface = manager.surfaceFor(manager.layerRegistry.get("invalidate-only")!);
       await vi.advanceTimersByTimeAsync(ENFORCE_ORDER_DEBOUNCE_MS);
@@ -137,7 +138,7 @@ describe("carrier recovery (controller wiring)", () => {
     manager.registerLayer({
       id: "own-membership",
       name: "Own",
-      layer: group as unknown as L.Layer,
+      layer: asLayer(group),
     });
     const surface = manager.surfaceFor(manager.layerRegistry.get("own-membership")!);
     // Settle the registration pass, then spy: a hide/show of the registered
@@ -210,7 +211,7 @@ describe("carrier recovery (controller wiring)", () => {
         manager.registerLayer({
           id: `scan${i}` as never,
           name: `Scan ${i}`,
-          layer: new TestGroup(leaves) as unknown as L.Layer,
+          layer: asLayer(new TestGroup(leaves)),
         });
         surfaces.push(manager.surfaceFor(manager.layerRegistry.get(`scan${i}`)!));
       }
@@ -236,7 +237,7 @@ describe("carrier recovery (controller wiring)", () => {
     manager.registerLayer({
       id: "re-add",
       name: "Re-add",
-      layer: outer as unknown as L.Layer,
+      layer: asLayer(outer),
     });
     const surface = manager.surfaceFor(manager.layerRegistry.get("re-add")!);
     expect(surface.capabilities.opacity).toBe("pane");
@@ -276,12 +277,12 @@ describe("carrier recovery (controller wiring)", () => {
     manager.registerLayer({
       id: "move-a",
       name: "A",
-      layer: outerA as unknown as L.Layer,
+      layer: asLayer(outerA),
     });
     manager.registerLayer({
       id: "move-b",
       name: "B",
-      layer: outerB as unknown as L.Layer,
+      layer: asLayer(outerB),
     });
     const surfaceA = manager.surfaceFor(manager.layerRegistry.get("move-a")!);
     const surfaceB = manager.surfaceFor(manager.layerRegistry.get("move-b")!);
@@ -319,12 +320,12 @@ describe("carrier recovery (controller wiring)", () => {
     manager.registerLayer({
       id: "own-a",
       name: "A",
-      layer: groupA as unknown as L.Layer,
+      layer: asLayer(groupA),
     });
     manager.registerLayer({
       id: "own-b",
       name: "B",
-      layer: groupB as unknown as L.Layer,
+      layer: asLayer(groupB),
     });
     const surfaceA = manager.surfaceFor(manager.layerRegistry.get("own-a")!);
     const surfaceB = manager.surfaceFor(manager.layerRegistry.get("own-b")!);
@@ -362,7 +363,7 @@ describe("carrier recovery (controller wiring)", () => {
     manager.registerLayer({
       id: "hostile-has-layer",
       name: "Hostile",
-      layer: hostile as unknown as L.Layer,
+      layer: asLayer(hostile),
     });
     const surface = manager.surfaceFor(manager.layerRegistry.get("hostile-has-layer")!);
     const foreign = { options: {}, getElement: () => document.createElement("div") };
@@ -387,7 +388,7 @@ describe("carrier recovery (controller wiring)", () => {
     manager.registerLayer({
       id: "caps",
       name: "Caps",
-      layer: group as unknown as L.Layer,
+      layer: asLayer(group),
     });
     // Seed the snapshot silently: the first observation of a surface is not a
     // change.
@@ -427,7 +428,7 @@ describe("carrier recovery (controller wiring)", () => {
     manager.registerLayer({
       id: "retired-cache",
       name: "Retired",
-      layer: outer as unknown as L.Layer,
+      layer: asLayer(outer),
     });
     const foreign = { options: {}, getElement: () => document.createElement("div") };
     inner.addLayer(foreign);
@@ -449,13 +450,13 @@ describe("carrier recovery (controller wiring)", () => {
     manager.registerLayer({
       id: "retired-owner",
       name: "Owner",
-      layer: ownerGroup as unknown as L.Layer,
+      layer: asLayer(ownerGroup),
     });
     const survivorGroup = new TestGroup([new window.L.Path()]);
     manager.registerLayer({
       id: "retired-survivor",
       name: "Survivor",
-      layer: survivorGroup as unknown as L.Layer,
+      layer: asLayer(survivorGroup),
     });
     const owner = manager.surfaceFor(manager.layerRegistry.get("retired-owner")!);
     const survivor = manager.surfaceFor(manager.layerRegistry.get("retired-survivor")!);

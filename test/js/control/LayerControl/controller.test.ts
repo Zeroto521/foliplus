@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/controller — core registry, layer type probes and find/destroy.
+import { asLayer } from "#test/core/fixture.js";
 import {
   GridLayer,
   createController,
@@ -133,10 +134,10 @@ describe("LayerController", () => {
       id: "labelable",
       name: "Labelable",
       role: "overlay",
-      layer: {
+      layer: asLayer({
         options: {},
         feature: { properties: { name: "x" } },
-      } as unknown as L.Layer,
+      }),
     });
     manager.enforceOrder();
 
@@ -160,10 +161,10 @@ describe("LayerController", () => {
         id: "keepcfg",
         name: "KeepCfg",
         role: "overlay",
-        layer: {
+        layer: asLayer({
           options: {},
           feature: { properties: { n: 1 } },
-        } as unknown as L.Layer,
+        }),
       },
     ]);
     m.map.hasLayer.mockReturnValue(true);
@@ -207,10 +208,10 @@ describe("LayerController", () => {
       name: "ForeignAnn",
       role: "overlay",
       // Labelable, so the probe alone WOULD append its own spec.
-      layer: {
+      layer: asLayer({
         options: {},
         feature: { properties: { name: "x" } },
-      } as unknown as L.Layer,
+      }),
       paneSpecs: [{ role: "label", order: 1, name: "custom-label-pane" }],
     });
 

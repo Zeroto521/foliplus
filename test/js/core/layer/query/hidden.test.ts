@@ -1,4 +1,5 @@
 // test/js/core/layer/query/hidden — read-only hidden Filter projection.
+import { asLayer } from "#test/core/fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   HIDDEN_BIT,
@@ -6,7 +7,7 @@ import {
   createLeafHiddenIndex,
 } from "#core/layer/index.js";
 
-const leafOf = (): L.Layer => ({ id: Math.random() }) as unknown as L.Layer;
+const leafOf = (): L.Layer => asLayer({ id: Math.random() });
 
 describe("hidden Filter query", () => {
   it("projects only the Filter bit and never a second hidden set", () => {

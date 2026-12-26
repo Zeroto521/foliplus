@@ -1,3 +1,4 @@
+import { asLayer } from "#test/core/fixture.js";
 import { repoPath } from "#test/path.js";
 import { initFixture, installLeafletGlobals, makeDerivedUI } from "../fixture.js";
 import { BASE_LAYER } from "./border.fixture.js";
@@ -794,11 +795,11 @@ const makeFillableLayer = () => {
   };
   leaf.options = { fillColor: "#aabbcc", fillOpacity: 0.5, fill: true };
   leaf.setStyle = vi.fn();
-  return {
+  return asLayer({
     options: {},
     eachLayer: vi.fn((fn: (child: unknown) => void) => fn(leaf)),
     leaf,
-  } as unknown as L.Layer & { leaf: typeof leaf };
+  });
 };
 
 /** A pixel-radius leaf: Leaflet's CircleMarker writes through setRadius. */
@@ -840,12 +841,12 @@ const boot = (family: Family): { manager: LayerController; ui: LayerUI } => {
       ? makeFillableLayer()
       : family === "radius"
         ? makeRadiusLeaf()
-        : ({
+        : asLayer({
             options: {},
             eachLayer: vi.fn((fn: (child: unknown) => void) => {
               fn(makeMarker());
             }),
-          } as unknown as L.Layer);
+          });
   const { manager, ui } = initFixture({ data: [OVERLAY(layer), BASE_LAYER] });
   return { manager, ui };
 };

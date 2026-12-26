@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/index — focus layer, mask and the interaction lock.
+import { asLayer } from "#test/core/fixture.js";
 import {
   findItem,
   initFixture,
@@ -636,7 +637,7 @@ describe("LayerUI focus", () => {
       manager.registerLayer({
         id: "overlay2",
         name: "Shapes",
-        layer: {
+        layer: asLayer({
           options: {},
           eachLayer: vi.fn(),
           getBounds: () => ({
@@ -644,7 +645,7 @@ describe("LayerUI focus", () => {
             getSouthWest: () => ({ lat: 30, lng: 100 }),
             getNorthEast: () => ({ lat: 40, lng: 110 }),
           }),
-        } as unknown as L.Layer,
+        }),
       });
       setIntent(ui, "overlay2", "opacity", 0.7);
       ui.intentStore.seedProvenance("overlay2", ["opacity"]);
@@ -798,7 +799,7 @@ describe("LayerUI focus", () => {
       manager.registerLayer({
         id: "overlay2",
         name: "Shapes",
-        layer: {
+        layer: asLayer({
           options: { pane: "custom_pane" },
           eachLayer: vi.fn(),
           getBounds: () => ({
@@ -806,7 +807,7 @@ describe("LayerUI focus", () => {
             getSouthWest: () => ({ lat: 35, lng: 105 }),
             getNorthEast: () => ({ lat: 45, lng: 115 }),
           }),
-        } as unknown as L.Layer,
+        }),
       });
 
       ui.focusLayer("overlay1");
@@ -1072,14 +1073,14 @@ describe("rowNoun group branch (focusLayer hidden path)", () => {
       id: "grp2",
       name: "Grouped",
       role: "overlay",
-      layer: {
+      layer: asLayer({
         options: {},
         eachLayer: (cb: (child: unknown) => void) => {
           cb(leaf("group_a"));
           cb(leaf("group_b"));
         },
         getBounds: () => union,
-      } as unknown as L.Layer,
+      }),
     });
 
     ui.focusLayer("grp2");

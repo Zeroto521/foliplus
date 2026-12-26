@@ -93,7 +93,7 @@ describe("LayerUI filter panel", () => {
         id: "measureRow",
         name: "Measure",
         role: "overlay",
-        layer: undefined as unknown as L.Layer,
+        layer: undefined,
         styleProvider: () => ({}),
         styleApply: vi.fn(),
       });
@@ -112,7 +112,7 @@ describe("LayerUI filter panel", () => {
         id: "bogus",
         name: "Bogus",
         role: "overlay",
-        layer: undefined as unknown as L.Layer,
+        layer: undefined,
         filterProvider: "yes" as unknown as () => LayerFilterModel,
         filterSetter: {} as unknown as (filter: LayerFilter) => void,
       });
@@ -679,7 +679,7 @@ describe("LayerUI filter panel", () => {
         id: "hm",
         name: "Heatmap",
         role: "overlay",
-        layer: undefined as unknown as L.Layer,
+        layer: undefined,
         filterProvider: () => null,
         filterSetter: () => {},
       });
@@ -700,7 +700,7 @@ describe("LayerUI filter panel", () => {
         id: "enum-owner",
         name: "Enum owner",
         role: "overlay",
-        layer: undefined as unknown as L.Layer,
+        layer: undefined,
         filterProvider: owner.filterProvider,
         filterSetter: owner.filterSetter,
       });

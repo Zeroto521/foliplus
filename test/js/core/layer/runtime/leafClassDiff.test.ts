@@ -1,4 +1,5 @@
 // test/js/core/layer/runtime/leafClassDiff — reusable leaf-state class diff applier.
+import { asLayer } from "#test/core/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   applyLeafClass,
@@ -7,8 +8,7 @@ import {
   subjectLeaf,
 } from "#core/layer/index.js";
 
-const leafOf = (el: HTMLElement): L.Layer =>
-  ({ getElement: () => el }) as unknown as L.Layer;
+const leafOf = (el: HTMLElement): L.Layer => asLayer({ getElement: () => el });
 
 describe("leaf class diff applier", () => {
   it("unwraps a subject to its leaf for both accepted shapes", () => {

@@ -1,4 +1,5 @@
 // test/js/control/HeatmapControl/scan/extract.points.test.ts — Heatmap selects vector layers by consumable points, never by the panel geometry type.
+import { asLayer } from "#test/core/fixture.js";
 import { initFixture, trackMembership } from "../../LayerControl/ui/fixture.js";
 import { makeManagerOn } from "../fixture.js";
 import { readFileSync } from "node:fs";
@@ -60,7 +61,7 @@ const pointLeaf = (
   leaf.getLatLng = () => ({ lat, lng });
   leaf.getElement = () => null;
   if (featureEnvelope) leaf.feature = featureEnvelope;
-  return leaf as unknown as L.Layer;
+  return asLayer(leaf);
 };
 
 /** A point leaf whose feature lives on a parent group (MultiPoint /
@@ -76,7 +77,7 @@ const inheritedPointLeaf = (
     unknown
   >;
   leaf._eventParents = { 1: { feature: parentFeature } };
-  return leaf as unknown as L.Layer;
+  return asLayer(leaf);
 };
 
 const polygonLeaf = (value: number): L.Layer =>
@@ -188,7 +189,7 @@ describe("Heatmap source scan follows consumable points, not the panel type", ()
       inheritedPointLeaf(26, 119, multiPoint),
       inheritedPointLeaf(26.1, 119.1, multiPoint),
       inheritedPointLeaf(26.2, 119.2, collection),
-      pathMember as unknown as L.Layer,
+      asLayer(pathMember),
     );
     refresh("inherited");
 

@@ -1,3 +1,4 @@
+import { asLayer } from "#test/core/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type LayerSurface, SurfaceIndex } from "#core/layer/index.js";
 
@@ -8,7 +9,7 @@ beforeEach(() => {
   window.L.stamp = vi.fn(obj => obj.__id ?? (obj.__id = ++count));
 });
 
-const makeLayer = (): L.Layer => ({}) as unknown as L.Layer;
+const makeLayer = (): L.Layer => asLayer({});
 /** Only the two fields the index reads. The real LayerSurface carries the
  *  pane/renderer face; the pair semantics are what this suite pins. */
 const makeSurface = (id: string, layer: L.Layer | null): LayerSurface =>
