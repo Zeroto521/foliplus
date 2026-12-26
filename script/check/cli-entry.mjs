@@ -73,6 +73,22 @@ const ENTRY_ALLOWLIST = new Map();
  *  rename or move of args.mjs has to update it here. */
 const ENTRY_OWNER = "script/args.mjs";
 
+/** Every `script/**` module reports its verdict by returning a code, which the
+ *  shared wire lands on `process.exitCode`. A raw `process.exit(` kills the
+ *  process where it stands, so the statements after it are dead code that
+ *  reads as if it runs. */
+const EXIT_CALL_RE = /\bprocess\s*\.\s*exit\s*\(/g;
+
+/** A local `runCli` is a second wire: it can drift on argv defaults, on the
+ *  exitCode contract, or on the throw handling. Only `script/args.mjs` owns
+ *  one; every other module imports it. */
+const RUN_CLI_DEF_RE = /\b(?:const|function)\s+runCli\b/g;
+
+/** Modules that must call the shared wire. The floor stays well below the real
+ *  count (the failure prints it), so adding or removing a script stays green
+ *  while "nothing calls runCli any more" is RED instead of vacuously green. */
+const RUN_CLI_USERS_FLOOR = 20;
+
 /** 1-based line of `index` in `text`. */
 const lineAt = (text, index) => text.slice(0, index).split("\n").length;
 
@@ -306,6 +322,40 @@ const scanCliEntry = (
   return { scanned, violations, stale };
 };
 
+/**
+ * Scan a tree for the two exit-convention rules the shared wire implies.
+ * @param {string} [root]
+ * @returns {{ scanned: string[], violations: {file: string, line: number, message: string}[], users: number }}
+ */
+const scanExitConvergence = (root = repoRoot(import.meta.url)) => {
+  const files = collectScriptFiles(root);
+  const scanned = files.map(f => path.relative(root, f).split(path.sep).join("/"));
+  const violations = [];
+  let users = 0;
+  files.forEach((file, i) => {
+    const rel = scanned[i];
+    const code = maskNonCode(fs.readFileSync(file, "utf8"));
+    for (const hit of code.matchAll(EXIT_CALL_RE)) {
+      violations.push({
+        file: rel,
+        line: lineAt(code, hit.index),
+        message:
+          "process.exit(...) ends the process where it stands; return the code and let runCli land it on process.exitCode",
+      });
+    }
+    if (rel === ENTRY_OWNER) return;
+    for (const hit of code.matchAll(RUN_CLI_DEF_RE)) {
+      violations.push({
+        file: rel,
+        line: lineAt(code, hit.index),
+        message: "a local runCli is a second wire; import it from script/args.mjs",
+      });
+    }
+    if (/\brunCli\s*\(/.test(code)) users += 1;
+  });
+  return { scanned, violations, users };
+};
+
 /** CLI body.
  *  @param {string} [root]
  *  @param {Map<string, string>} [allowlist] injectable for the stale-entry test
@@ -318,12 +368,19 @@ const main = (root = repoRoot(import.meta.url), allowlist = ENTRY_ALLOWLIST) => 
     );
     return 1;
   }
+  const exits = scanExitConvergence(root);
+  if (exits.users < RUN_CLI_USERS_FLOOR) {
+    console.error(
+      `cli-entry: only ${exits.users} script module(s) call the shared runCli, floor is ${RUN_CLI_USERS_FLOOR} — the wire is unused or the walk is broken`,
+    );
+    return 1;
+  }
   for (const rel of stale) {
     console.error(
       `cli-entry: allowlist entry for ${rel} is stale (file gone or clean) — remove it`,
     );
   }
-  const code = report("cli-entry", violations, {
+  const code = report("cli-entry", [...violations, ...exits.violations], {
     format: v => `${v.file}:${v.line}: ${v.message}`,
   });
   return stale.length > 0 || code === 1 ? 1 : 0;
@@ -336,8 +393,10 @@ if (isEntry(import.meta.url, process.argv[1])) {
 export {
   ENTRY_ALLOWLIST,
   ENTRY_OWNER,
+  RUN_CLI_USERS_FLOOR,
   SCANNED_FILES_FLOOR,
   checkSource,
   main,
   scanCliEntry,
+  scanExitConvergence,
 };

@@ -11,10 +11,12 @@ import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   ENTRY_ALLOWLIST,
+  RUN_CLI_USERS_FLOOR,
   SCANNED_FILES_FLOOR,
   checkSource,
   main,
   scanCliEntry,
+  scanExitConvergence,
 } from "#script/check/cli-entry.mjs";
 import { maskNonCode as maskCode } from "#script/check/lexical-mask.mjs";
 
@@ -244,7 +246,10 @@ describe("cli-entry guard: main", () => {
     Object.fromEntries(
       Array.from({ length: n }, (_, i) => [
         `script/f${i}.mjs`,
-        "export const x = 1;\n",
+        // Shaped like a real script: the exit-convention rules also require the
+        // shared wire to be in use, so a tree of bare modules would trip the
+        // users floor before the case under test.
+        'import { runCli } from "../args.mjs";\nconst main = () => 0;\nrunCli(main, import.meta.url);\n',
       ]),
     );
 
@@ -342,47 +347,69 @@ describe("cli-entry guard: allowlist is neither stale nor decorative", () => {
 });
 
 describe("CLI exit and runCli convergence (relational)", () => {
-  // The same walk the entry guard uses, so the two guards can never disagree
-  // about which files are scripts.
-  const SCANNED = scanCliEntry(REPO_ROOT).scanned;
-  const source = (rel: string): string =>
-    maskCode(readFileSync(resolve(REPO_ROOT, rel), "utf8").replace(/\r\n/g, "\n"));
+  // The guard itself is a lint step (script/check/cli-entry.mjs), so these
+  // assertions drive its exported scanner instead of a second walk: one source
+  // for "which files are scripts" and for both rules.
+  const SCAN = scanExitConvergence(REPO_ROOT);
+  const reported = (re: RegExp): string[] =>
+    SCAN.violations.filter(v => re.test(v.message)).map(v => `${v.file}:${v.line}`);
 
   it("is a real scan: the walk covers the whole script tree", () => {
-    // A walk that returned one file would make both assertions below vacuous.
     // 57 modules today; the floor stays well below the count so adding a
     // script is green while a broken walk (0 files) is RED.
-    expect(SCANNED.length).toBeGreaterThanOrEqual(50);
-    expect(SCANNED).toContain("script/args.mjs");
-    expect(SCANNED).toContain("script/check/persistence-bench.mjs");
+    expect(SCAN.scanned.length).toBeGreaterThanOrEqual(50);
+    expect(SCAN.scanned).toContain("script/args.mjs");
+    expect(SCAN.scanned).toContain("script/check/persistence-bench.mjs");
   });
 
   it("no script calls process.exit; the verdict lands on process.exitCode", () => {
     // process.exit() kills the process where it stands, so every statement
     // after it is dead. The migration replaced each call with a return code,
     // which only stays equivalent while no call comes back.
-    const offenders = SCANNED.filter(rel => /\bprocess\.exit\s*\(/.test(source(rel)));
-    expect(offenders).toEqual([]);
+    expect(reported(/process\.exit/)).toEqual([]);
   });
 
   it("only script/args.mjs defines runCli; every other module imports it", () => {
     // A local copy is a second wire: it can drift on argv defaults, on the
     // exitCode contract, or on the throw handling, and nothing would catch it.
-    const offenders = SCANNED.filter(
-      rel =>
-        rel !== "script/args.mjs" &&
-        /\b(?:const|function)\s+runCli\b/.test(source(rel)),
-    );
-    expect(offenders).toEqual([]);
+    expect(reported(/local runCli/)).toEqual([]);
   });
 
   it("the shared wire is really used: the migrated modules call it", () => {
     // Guards the other direction: deleting every runCli call would leave the
-    // two assertions above green (no local copy, no process.exit) while every
-    // entry silently stopped reporting its code.
-    const users = SCANNED.filter(
-      rel => rel !== "script/args.mjs" && /\brunCli\s*\(/.test(source(rel)),
+    // two assertions above green while every entry stopped reporting its code.
+    expect(SCAN.users).toBeGreaterThanOrEqual(RUN_CLI_USERS_FLOOR);
+  });
+
+  it("teeth: an injected process.exit is reported, in the owner too", () => {
+    withTree(
+      {
+        "script/args.mjs": "process.exit(1);\n",
+        "script/b.mjs": "process.exit(0);\n",
+      },
+      dir => {
+        const exits = scanExitConvergence(dir).violations.filter(v =>
+          /process\.exit/.test(v.message),
+        );
+        expect(exits.map(v => v.file).sort()).toEqual([
+          "script/args.mjs",
+          "script/b.mjs",
+        ]);
+      },
     );
-    expect(users.length).toBeGreaterThanOrEqual(20);
+  });
+
+  it("teeth: a local runCli outside args.mjs is reported, inside it is not", () => {
+    withTree(
+      {
+        "script/args.mjs": "const runCli = (main, selfUrl) => main(selfUrl);\n",
+        "script/c.mjs": "function runCli(argv) { return argv; }\n",
+      },
+      dir => {
+        expect(scanExitConvergence(dir).violations.map(v => v.file)).toEqual([
+          "script/c.mjs",
+        ]);
+      },
+    );
   });
 });

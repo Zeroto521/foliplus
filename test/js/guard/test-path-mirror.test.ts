@@ -471,7 +471,20 @@ const COMMENT_PATH_EXCEPTIONS: ReadonlyArray<{
   file: string;
   token: string;
   reason: string;
-}> = [];
+}> = [
+  {
+    file: "test/js/guard/toolchain-guard.test.ts",
+    token: "script/exports.mjs",
+    reason:
+      "negative example: the comment names a path that never existed, to explain why a script-wide stem is not a subject",
+  },
+  {
+    file: "test/js/guard/toolchain-guard.test.ts",
+    token: "script/tool/build.mjs",
+    reason:
+      "negative example: the comment names the path that no longer resolves, as the fossil the mirror test rejects",
+  },
+];
 
 const COMMENT_SCAN_GLOBS = [
   "foliplus/js/**/*.ts",

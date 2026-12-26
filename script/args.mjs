@@ -206,12 +206,16 @@ const isEntry = (importMetaUrl, argv1) => {
  *
  * Every `script/**` executable ends with `runCli(main, import.meta.url)`
  * instead of comparing `process.argv[1]` by hand or growing a local wrapper;
- * `cli-entry.test.ts` fails on either shape. `main(argv)` may return a number
- * or a Promise of one; the `undefined` a write-only path returns counts as 0.
- * A rejected promise or a synchronous throw is reported on stderr and becomes
- * exit code 1 — the shape `build.mjs` used to hand-roll. When this module is
- * not the entry, nothing runs and `process.exitCode` is untouched, so a test
- * can import a script without side effects.
+ * `script/check/cli-entry.mjs` fails on either shape. `main(argv)` may return
+ * a number or a Promise of one; the `undefined` a write-only path returns
+ * counts as 0. A rejected promise or a synchronous throw is reported on stderr
+ * and becomes exit code 1 — the shape `build.mjs` used to hand-roll. When this
+ * module is not the entry, nothing runs and `process.exitCode` is untouched,
+ * so a test can import a script without side effects.
+ *
+ * The settled code is written to `process.exitCode`, overwriting whatever it
+ * held: one process reports one verdict, and the call returns the code it
+ * settled on so a test can assert it without reading process state.
  *
  * `argv` and `entry` are injectable so a test drives the entry decision
  * in-process: a spawned child process is invisible to the coverage collector.
