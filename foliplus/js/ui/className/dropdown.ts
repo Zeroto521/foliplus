@@ -1,4 +1,4 @@
-// ui/className/dropdownClassName — single source for the shared dropdown class names.
+// ui/className/dropdown — single source for the shared dropdown class names.
 //
 // The dropdown primitive's vocabulary was an inline object in dropdown.ts; the
 // class-owner guard could not see it (dropdown.ts is not a *ClassName.ts owner

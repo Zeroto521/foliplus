@@ -7,7 +7,7 @@
  * persisted DOM contract (the shared input/select chrome across the
  * HeatmapControl template, LayerControl style rows, core/label, and the ui
  * primitives). A caller that spells either literal by hand can drift from
- * FORM_CLASS (ui/formClassName.ts) — a rename in the vocabulary would leave
+ * FORM_CLASS (ui/className/form.ts) — a rename in the vocabulary would leave
  * a hand-spelled site silently un-styled. This guard asserts the two tokens
  * appear ONLY in the vocabulary file that defines them.
  *
@@ -24,7 +24,7 @@
  * The match carries a trailing word boundary, so foliplus-input-skinX or a
  * longer foliplus-input-skin-extra class does not count as the token.
  *
- * Whitelist: foliplus/js/ui/formClassName.ts.
+ * Whitelist: foliplus/js/ui/className/form.ts.
  *
  * Usage: node script/check/form-class-literal.mjs [root]
  *   Prints each violation as file:line: text and exits 1 when any are found.
@@ -45,7 +45,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const FORM_CLASS_TOKENS = new Set(["foliplus-input-skin", "foliplus-form-select"]);
 
 /** The vocabulary file that owns the tokens (never a drift site). */
-const WHITELIST_FILE = "foliplus/js/ui/className/formClassName.ts";
+const WHITELIST_FILE = "foliplus/js/ui/className/form.ts";
 
 /** Strip data-*="..." attribute values (they may carry a class value). */
 const stripDataAttrs = line => line.replace(/\sdata-[a-z0-9-]+="[^"]*"/gi, "");

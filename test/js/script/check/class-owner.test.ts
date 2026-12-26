@@ -64,13 +64,13 @@ describe("scanOwnerFile", () => {
   it("finds a token in a vocabulary object", () => {
     const src =
       'const THING_CLASS = { KEY: "foliplus-thing" } as const;\nexport { THING_CLASS };\n';
-    const root = tempRoot({ "foliplus/js/ui/thingClassName.ts": src });
+    const root = tempRoot({ "foliplus/js/ui/className/panel.ts": src });
     try {
-      const abs = path.join(root, "foliplus/js/ui/thingClassName.ts");
-      const sites = scanOwnerFile(abs, "foliplus/js/ui/thingClassName.ts");
+      const abs = path.join(root, "foliplus/js/ui/className/panel.ts");
+      const sites = scanOwnerFile(abs, "foliplus/js/ui/className/panel.ts");
       expect(sites).toHaveLength(1);
       expect(sites[0].token).toBe("foliplus-thing");
-      expect(sites[0].owner).toBe("foliplus/js/ui/thingClassName.ts");
+      expect(sites[0].owner).toBe("foliplus/js/ui/className/panel.ts");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -106,10 +106,10 @@ describe("scanOwnerFile", () => {
       "} as const;",
       "export { THING_CLASS };",
     ].join("\n");
-    const root = tempRoot({ "foliplus/js/ui/thingClassName.ts": src });
+    const root = tempRoot({ "foliplus/js/ui/className/panel.ts": src });
     try {
-      const abs = path.join(root, "foliplus/js/ui/thingClassName.ts");
-      const sites = scanOwnerFile(abs, "foliplus/js/ui/thingClassName.ts");
+      const abs = path.join(root, "foliplus/js/ui/className/panel.ts");
+      const sites = scanOwnerFile(abs, "foliplus/js/ui/className/panel.ts");
       expect(sites).toHaveLength(1);
       expect(sites[0].token).toBe("foliplus-thing");
     } finally {
@@ -187,7 +187,7 @@ describe("buildOwnerMap", () => {
     const c =
       'const CLASSES = { K: "foliplus-shared" } as const;\nexport { CLASSES };\n';
     const root = tempRoot({
-      "foliplus/js/ui/aClassName.ts": a,
+      "foliplus/js/ui/className/panel.ts": a,
       "foliplus/js/control/X/const.ts": c,
     });
     try {
@@ -209,7 +209,7 @@ describe("scanConsumers", () => {
       "}",
     ].join("\n");
     const root = tempRoot({
-      "foliplus/js/ui/aClassName.ts": vocab,
+      "foliplus/js/ui/className/panel.ts": vocab,
       "foliplus/js/control/X/ui.ts": consumer,
     });
     try {
@@ -218,7 +218,7 @@ describe("scanConsumers", () => {
       expect(hits).toHaveLength(1);
       expect(hits[0].token).toBe("foliplus-x");
       expect(hits[0].file).toBe("foliplus/js/control/X/ui.ts");
-      expect(hits[0].owners[0].owner).toBe("foliplus/js/ui/aClassName.ts");
+      expect(hits[0].owners[0].owner).toBe("foliplus/js/ui/className/panel.ts");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -226,7 +226,7 @@ describe("scanConsumers", () => {
 
   it("does not flag a consumer that is itself the owner", () => {
     const vocab = 'const A = { K: "foliplus-x" } as const;\nexport { A };\n';
-    const root = tempRoot({ "foliplus/js/ui/aClassName.ts": vocab });
+    const root = tempRoot({ "foliplus/js/ui/className/panel.ts": vocab });
     try {
       const ownerMap = buildOwnerMap(root);
       expect(scanConsumers(root, ownerMap, { includeCore: false })).toEqual([]);
@@ -244,7 +244,7 @@ describe("scanConsumers", () => {
       "}",
     ].join("\n");
     const root = tempRoot({
-      "foliplus/js/ui/aClassName.ts": vocab,
+      "foliplus/js/ui/className/panel.ts": vocab,
       "foliplus/js/core/c.ts": coreSrc,
     });
     try {
@@ -263,7 +263,7 @@ describe("scanConsumers", () => {
     // class names, not TS-import consumers — a literal there is not a drift.
     const vocab = 'const A = { K: "foliplus-x" } as const;\nexport { A };\n';
     const root = tempRoot({
-      "foliplus/js/ui/aClassName.ts": vocab,
+      "foliplus/js/ui/className/panel.ts": vocab,
       "test/js/x.ts": 'export const cls = "foliplus-x";',
     });
     try {
@@ -281,7 +281,7 @@ describe("scanConsumers", () => {
     // on the path segments, so a file at foliplus/js/test/x.ts is skipped.
     const vocab = 'const A = { K: "foliplus-x" } as const;\nexport { A };\n';
     const root = tempRoot({
-      "foliplus/js/ui/aClassName.ts": vocab,
+      "foliplus/js/ui/className/panel.ts": vocab,
       "foliplus/js/test/x.ts": 'export const c = "foliplus-x";',
     });
     try {
@@ -300,7 +300,7 @@ describe("scanConsumers", () => {
       "export const b = `foliplus-y`;",
     ].join("\n");
     const root = tempRoot({
-      "foliplus/js/ui/aClassName.ts": vocab,
+      "foliplus/js/ui/className/panel.ts": vocab,
       "foliplus/js/control/X/ui.ts": consumer,
     });
     try {
@@ -318,7 +318,7 @@ describe("scanConsumers", () => {
     const vocab = 'const A = { K: "foliplus-x" } as const;\nexport { A };\n';
     const consumer = "export const t = `foliplus-x ${v}`;";
     const root = tempRoot({
-      "foliplus/js/ui/aClassName.ts": vocab,
+      "foliplus/js/ui/className/panel.ts": vocab,
       "foliplus/js/control/X/ui.ts": consumer,
     });
     try {
@@ -333,7 +333,7 @@ describe("scanConsumers", () => {
     // Unknown tokens are duplicate-class-def's problem, not this guard's.
     const vocab = 'const A = { K: "foliplus-x" } as const;\nexport { A };\n';
     const root = tempRoot({
-      "foliplus/js/ui/aClassName.ts": vocab,
+      "foliplus/js/ui/className/panel.ts": vocab,
       "foliplus/js/control/X/ui.ts": 'export const c = "foliplus-orphan";',
     });
     try {
@@ -399,7 +399,7 @@ describe("scanPyConsumers", () => {
     const vocab = 'const A = { K: "foliplus-x" } as const;\nexport { A };\n';
     const py = 'class X:\n    CLS = "foliplus-x"\n';
     const root = tempRoot({
-      "foliplus/js/ui/aClassName.ts": vocab,
+      "foliplus/js/ui/className/panel.ts": vocab,
       "foliplus/control/X.py": py,
     });
     try {
@@ -408,7 +408,7 @@ describe("scanPyConsumers", () => {
       expect(hits).toHaveLength(1);
       expect(hits[0].token).toBe("foliplus-x");
       expect(hits[0].file).toBe("foliplus/control/X.py");
-      expect(hits[0].owners[0].owner).toBe("foliplus/js/ui/aClassName.ts");
+      expect(hits[0].owners[0].owner).toBe("foliplus/js/ui/className/panel.ts");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -422,7 +422,7 @@ describe("scanPyConsumers", () => {
       "class X: pass",
     ].join("\n");
     const root = tempRoot({
-      "foliplus/js/ui/aClassName.ts": vocab,
+      "foliplus/js/ui/className/panel.ts": vocab,
       "foliplus/control/X.py": py,
     });
     try {
@@ -437,7 +437,7 @@ describe("scanPyConsumers", () => {
     const vocab = 'const A = { K: "foliplus-x" } as const;\nexport { A };\n';
     const py = 'class X:\n    CLS = "foliplus-orphan"\n';
     const root = tempRoot({
-      "foliplus/js/ui/aClassName.ts": vocab,
+      "foliplus/js/ui/className/panel.ts": vocab,
       "foliplus/control/X.py": py,
     });
     try {
@@ -452,7 +452,7 @@ describe("scanPyConsumers", () => {
     const vocab = 'const A = { K: "foliplus-x" } as const;\nexport { A };\n';
     const py = 'CLS = f"foliplus-x-{n}"\n';
     const root = tempRoot({
-      "foliplus/js/ui/aClassName.ts": vocab,
+      "foliplus/js/ui/className/panel.ts": vocab,
       "foliplus/control/X.py": py,
     });
     try {
@@ -467,7 +467,7 @@ describe("scanPyConsumers", () => {
     const vocab = 'const A = { K: "foliplus-x" } as const;\nexport { A };\n';
     const py = 'class X:\n    CLS = "foliplus-x"\n';
     const root = tempRoot({
-      "foliplus/js/ui/aClassName.ts": vocab,
+      "foliplus/js/ui/className/panel.ts": vocab,
       "foliplus/control/X.py": py,
     });
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -543,7 +543,7 @@ describe("scanPyConsumers", () => {
     const vocab = 'const A = { K: "foliplus-x" } as const;\nexport { A };\n';
     const py = 'CLS = "foliplus-x $n"\n';
     const root = tempRoot({
-      "foliplus/js/ui/aClassName.ts": vocab,
+      "foliplus/js/ui/className/panel.ts": vocab,
       "foliplus/control/X.py": py,
     });
     try {
@@ -560,7 +560,7 @@ describe("scanPyConsumers", () => {
     const vocab = 'const A = { K: "foliplus-x" } as const;\nexport { A };\n';
     const py = "class X:\n    CLS = \'foliplus-x\'\n";
     const root = tempRoot({
-      "foliplus/js/ui/aClassName.ts": vocab,
+      "foliplus/js/ui/className/panel.ts": vocab,
       "foliplus/control/X.py": py,
     });
     try {
@@ -579,9 +579,9 @@ describe("main", () => {
     const cleanVocab = 'const A = { K: "foliplus-x" } as const;\nexport { A };\n';
     const dirtyConst =
       'const CLASSES = { K: "foliplus-x" } as const;\nexport { CLASSES };\n';
-    const cleanRoot = tempRoot({ "foliplus/js/ui/aClassName.ts": cleanVocab });
+    const cleanRoot = tempRoot({ "foliplus/js/ui/className/panel.ts": cleanVocab });
     const dirtyRoot = tempRoot({
-      "foliplus/js/ui/aClassName.ts": cleanVocab,
+      "foliplus/js/ui/className/panel.ts": cleanVocab,
       "foliplus/js/control/X/const.ts": dirtyConst,
     });
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -606,7 +606,7 @@ describe("main", () => {
       "}",
     ].join("\n");
     const root = tempRoot({
-      "foliplus/js/ui/aClassName.ts": vocab,
+      "foliplus/js/ui/className/panel.ts": vocab,
       "foliplus/js/control/X/ui.ts": consumer,
     });
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -635,7 +635,7 @@ describe("main", () => {
       "}",
     ].join("\n");
     const root = tempRoot({
-      "foliplus/js/ui/aClassName.ts": vocab,
+      "foliplus/js/ui/className/panel.ts": vocab,
       "foliplus/js/control/X/ui.ts": consumer,
     });
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
@@ -652,7 +652,7 @@ describe("main", () => {
 
   it("reports the all-tiers scope when --include-core is passed", () => {
     const vocab = 'const A = { K: "foliplus-x" } as const;\nexport { A };\n';
-    const root = tempRoot({ "foliplus/js/ui/aClassName.ts": vocab });
+    const root = tempRoot({ "foliplus/js/ui/className/panel.ts": vocab });
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
       expect(main(["--include-core", "--root", root])).toBe(0);
@@ -752,7 +752,7 @@ describe("unowned literal baseline", () => {
   it("flags a stale baseline entry whose token gained an owner", () => {
     const vocab = 'const A = { K: "foliplus-x" } as const;\nexport { A };\n';
     const root = tempRoot({
-      "foliplus/js/ui/aClassName.ts": vocab,
+      "foliplus/js/ui/className/panel.ts": vocab,
       "test/js/script/check/class-owner.baseline.json": JSON.stringify({
         "foliplus-x": { reason: "should be deleted" },
       }),
@@ -774,7 +774,7 @@ describe("unowned literal baseline", () => {
     // guard must refuse and point at the entry to delete.
     const vocab = 'const A = { K: "foliplus-x" } as const;\nexport { A };\n';
     const root = tempRoot({
-      "foliplus/js/ui/aClassName.ts": vocab,
+      "foliplus/js/ui/className/panel.ts": vocab,
       "test/js/script/check/class-owner.baseline.json": JSON.stringify({
         "foliplus-x": { reason: "should be deleted" },
       }),
@@ -818,7 +818,7 @@ describe("unowned literal baseline", () => {
 
   it("scanUnownedPyConsumers finds a no-owner token in a python string", () => {
     const root = tempRoot({
-      "foliplus/js/ui/aClassName.ts": "const A = 1;\n",
+      "foliplus/js/ui/className/panel.ts": "const A = 1;\n",
       "foliplus/control/X.py": 'CLS = "foliplus-orphan"',
     });
     try {
@@ -834,7 +834,7 @@ describe("unowned literal baseline", () => {
 
   it("scanUnownedPyConsumers skips a python literal with interpolation", () => {
     const root = tempRoot({
-      "foliplus/js/ui/aClassName.ts": "const A = 1;\n",
+      "foliplus/js/ui/className/panel.ts": "const A = 1;\n",
       "foliplus/control/X.py": 'CLS = "foliplus-orphan $n"',
     });
     try {
@@ -847,7 +847,7 @@ describe("unowned literal baseline", () => {
 
   it("does not report the owner file's own write as a consumer", () => {
     const vocab = 'const A = { K: "foliplus-x" } as const;\nexport { A };\n';
-    const root = tempRoot({ "foliplus/js/ui/aClassName.ts": vocab });
+    const root = tempRoot({ "foliplus/js/ui/className/panel.ts": vocab });
     try {
       const ownerMap = buildOwnerMap(root);
       expect(scanConsumers(root, ownerMap, { includeCore: false })).toEqual([]);

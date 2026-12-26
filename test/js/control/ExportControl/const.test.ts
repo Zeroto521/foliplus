@@ -172,7 +172,7 @@ describe("CLASSES", () => {
     // not split a multi-token lookup.
     expect(CONST.CLASSES.HANDLE).toBe("foliplus-export-handle");
     expect(CONST.CLASSES.EXPORT_CROP_CENTER).toBe("foliplus-export-center");
-    // The shared dot look tokens are single-sourced in buttonClassName.ts.
+    // The shared dot look tokens are single-sourced in ui/className/button.ts.
     expect(BUTTON_CLASS.DOT).toBe("foliplus-dot");
     expect(BUTTON_CLASS.DOT_HOLLOW).toBe("foliplus-dot-hollow");
     expect(BUTTON_CLASS.DOT_SOLID).toBe("foliplus-dot-solid");
