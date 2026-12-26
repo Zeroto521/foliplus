@@ -59,6 +59,24 @@ class LayerIntentStore {
     return this.rows.get(id)?.intent[key];
   }
 
+  /** Typed string-axis read: the stored value when it is a string, else
+   *  undefined (absent, or the unvalidated write paths `setRaw` /
+   *  `replaceIntents` stored a wrong-typed value — 0/""/false stay live
+   *  exactly as `typeof` dictated before). This is the single narrowing
+   *  for string intent axes; readers must not re-spell the `typeof` test. */
+  getString<K extends IntentKey>(id: string, key: K): string | undefined {
+    const value: unknown = this.rows.get(id)?.intent[key];
+    return typeof value === "string" ? value : undefined;
+  }
+
+  /** Typed number-axis read: the stored value when it is a number
+   *  (explicit 0 included), else undefined. Single narrowing for number
+   *  intent axes — see {@link getString}. */
+  getNumber<K extends IntentKey>(id: string, key: K): number | undefined {
+    const value: unknown = this.rows.get(id)?.intent[key];
+    return typeof value === "number" ? value : undefined;
+  }
+
   /** Whether the user set this override dimension. */
   isIntentSet(id: string, override: LayerOverride): boolean {
     return this.rows.get(id)?.provenance.has(override) ?? false;
