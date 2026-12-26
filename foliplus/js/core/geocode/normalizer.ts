@@ -19,6 +19,7 @@
 // time instead of silently normalizing to a constant. String literals remain
 // legal inside an expression tree.
 import { createLogger } from "#platform/log.js";
+import { asObject } from "#platform/object.js";
 import { isSafeKey } from "#platform/protoSafe.js";
 
 const log = createLogger("foliplus");
@@ -306,10 +307,10 @@ const compileExpr = (
       };
     }
     case "$map": {
-      if (arg === null || typeof arg !== "object" || Array.isArray(arg)) {
+      const entries = asObject(arg);
+      if (entries === null) {
         fail(at, "$map takes { from, to }", providerId);
       }
-      const entries = arg as Record<string, unknown>;
       const mapKeys = Object.keys(entries);
       if (
         mapKeys.length !== 2 ||
@@ -372,17 +373,16 @@ const compileExpr = (
       return data => numberOf(source(data));
     }
     case "$object": {
-      if (arg === null || typeof arg !== "object" || Array.isArray(arg)) {
+      const fieldsRecord = asObject(arg);
+      if (fieldsRecord === null) {
         fail(at, "$object takes an object of expressions", providerId);
       }
-      const fields = Object.entries(arg as Record<string, unknown>).map(
-        ([key, value]) => {
-          if (!isSafeKey(key)) {
-            fail(at, `forbidden key "${key}"`, providerId);
-          }
-          return [key, child(value, undefined)] as const;
-        },
-      );
+      const fields = Object.entries(fieldsRecord).map(([key, value]) => {
+        if (!isSafeKey(key)) {
+          fail(at, `forbidden key "${key}"`, providerId);
+        }
+        return [key, child(value, undefined)] as const;
+      });
       return data => {
         const out: Record<string, unknown> = {};
         for (const [key, read] of fields) out[key] = read(data);
@@ -426,10 +426,10 @@ const compileNormalizer = (
   spec: NormalizerSpec,
   providerId?: string,
 ): CompiledNormalizer => {
-  if (spec === null || typeof spec !== "object" || Array.isArray(spec)) {
+  const record = asObject(spec);
+  if (record === null) {
     return fail(["normalize"], "expected an object", providerId);
   }
-  const record = spec as Record<string, unknown>;
   for (const key of Object.keys(record)) {
     if (!isSafeKey(key)) {
       fail(["normalize", key], `forbidden key "${key}"`, providerId);

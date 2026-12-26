@@ -17,6 +17,7 @@ import {
   isClassifyMethod,
 } from "#core/value/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
+import { asObject } from "#platform/object.js";
 
 /** One mode of the value-based fill. Two shapes, discriminated by `kind`:
  *
@@ -111,8 +112,8 @@ type IconKind = (typeof ICON_KIND)[keyof typeof ICON_KIND];
  *  a way that affects the ramp). A `kind` outside the two drops the record whole
  *  rather than misapplying it as a numeric ramp. */
 const isValueConfig = (value: unknown): value is ValueConfig => {
-  if (value == null || typeof value !== "object" || Array.isArray(value)) return false;
-  const data = value as Record<string, unknown>;
+  const data = asObject(value);
+  if (data === null) return false;
   const isName = (v: unknown): v is string =>
     typeof v === "string" && v.trim().length > 0;
   if (data.kind === VALUE_KIND.CATEGORY) {

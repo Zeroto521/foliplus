@@ -18,6 +18,7 @@ import {
   persistenceKernelOf,
 } from "#core/persistence/index.js";
 import { createScopedTranslator } from "#platform/locale.js";
+import { asObject } from "#platform/object.js";
 import { nextFrame } from "#platform/throttle.js";
 import type { MapLike } from "#platform/type.js";
 
@@ -34,8 +35,9 @@ type ExportDomains = Record<typeof BOUNDS_DOMAIN, SavedBounds>;
 /** Read a stored rectangle only when both corners are objects with finite
  *  numbers: a hand-edited or older payload carries whatever it likes. */
 const asBounds = (raw: unknown): SavedBounds | undefined => {
-  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) return undefined;
-  const { nw, se } = raw as { nw?: unknown; se?: unknown };
+  const bounds = asObject(raw);
+  if (bounds === null) return undefined;
+  const { nw, se } = bounds as { nw?: unknown; se?: unknown };
   const corner = (value: unknown): LatLngPoint | undefined => {
     if (value === null || typeof value !== "object") return undefined;
     const { lat, lng } = value as { lat?: unknown; lng?: unknown };

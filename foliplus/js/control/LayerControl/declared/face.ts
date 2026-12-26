@@ -16,6 +16,7 @@ import { DECLARED_KEY } from "./const.js";
 import { type RejectFn, readDeclaredKey } from "./key.js";
 import { trimDeclaredString } from "./trim.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
+import { asObject } from "#platform/object.js";
 
 /** The declared icon face after normalisation (canonical camelCase keys, only
  *  the sub-keys the author actually declared). */
@@ -179,13 +180,14 @@ const parseIconFace = (
   reject: RejectFn,
 ): { declared?: DeclaredIconFace; invalid: string[] } => {
   if (raw === undefined || raw === null) return { invalid: [] };
-  if (typeof raw !== "object" || Array.isArray(raw)) {
+  const face = asObject(raw);
+  if (face === null) {
     const message = `declared icon: ignoring a non-mapping icon face ${JSON.stringify(raw)} ${warningTarget(layerId)} (expected an object with glyph / color / colorOpacity)`;
     reject("shape", message);
     return { invalid: [message] };
   }
   const { values, invalid } = normalizeFaceKeys(
-    raw as Record<string, unknown>,
+    face,
     ICON_FACE_KEYS,
     DECLARED_KEY.ICON,
     layerId,
@@ -204,13 +206,14 @@ const parseMarkerFace = (
   reject: RejectFn,
 ): { declared?: DeclaredMarkerFace; invalid: string[] } => {
   if (raw === undefined || raw === null) return { invalid: [] };
-  if (typeof raw !== "object" || Array.isArray(raw)) {
+  const face = asObject(raw);
+  if (face === null) {
     const message = `declared marker: ignoring a non-mapping marker face ${JSON.stringify(raw)} ${warningTarget(layerId)} (expected an object with colorOpacity)`;
     reject("shape", message);
     return { invalid: [message] };
   }
   const { values, invalid } = normalizeFaceKeys(
-    raw as Record<string, unknown>,
+    face,
     MARKER_FACE_KEYS,
     DECLARED_KEY.MARKER,
     layerId,
