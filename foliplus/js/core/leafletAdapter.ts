@@ -339,9 +339,8 @@ const primeControlMap = (ctrl: L.Control, map: L.Map): void => {
 /** A private method a Leaflet object carries, read structurally. */
 type PrivateMethod = (...args: never[]) => unknown;
 
-const isMethod = <fn extends PrivateMethod>(
-  value: unknown,
-): value is fn => typeof value === "function";
+const isMethod = <fn extends PrivateMethod>(value: unknown): value is fn =>
+  typeof value === "function";
 
 /** Read one private method off a Leaflet object, or null when absent.
  *
