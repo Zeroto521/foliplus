@@ -1,4 +1,4 @@
-import type * as L from "leaflet";
+import type { Layer } from "leaflet";
 import { vi } from "vitest";
 
 // Shared helpers for core unit tests.
@@ -44,8 +44,8 @@ export interface LayerDouble {
   leaves?: unknown[];
 }
 
-export const asLayer = <T extends LayerDouble>(shape: T): L.Layer & T =>
-  shape as L.Layer & T;
+export const asLayer = <T extends LayerDouble>(shape: T): Layer & T =>
+  shape as Layer & T;
 
 /** A map stand-in: both the overlay registry and the panel controller only
  *  need the map's unload hook, so this hands back the handler's trigger. */

@@ -493,5 +493,10 @@
     "file": "test/js/guard/file-header.canonical.json",
     "reason": "The first #2595 merge (88b0e5756) resolved this registry against the branch's older ordering (495 entries) instead of main's regenerated canonical 441, so its merge result differs from the auto-merge at those hunks. The follow-up merge of main restores main's blob verbatim plus only this PR's five new resolve/dimension modules (446 total), the guard passes, and no main entry is missing at head; the entry covers only the historical merge, pinned to main's current blob so a later main hunk resurfaces.",
     "mainBlob": "37eb852b9f352a0b77270b1fe0a474cfde5f1bdc"
+  },
+  {
+    "file": "test/js/core/fixture.ts",
+    "reason": "Main #2623 (81b6bed17) removed the unused namespace import `import type * as L from \"leaflet\"` together with the map double cast. The historical merge f431e88c8 re-added that namespace import because this PR's typed helper needs the Leaflet Layer type, so the deletion-only hunk is reported. The PR head keeps #2623's cast removal verbatim (`map: { on }`) and imports only the one named type the helper uses (`import type { Layer } from \"leaflet\"`), so no main change is reverted at head; the pin follows main's current blob so a later main hunk in this file resurfaces.",
+    "mainBlob": "59829ed886578c8ce0095315524ad2882fb13fec"
   }
 ]
