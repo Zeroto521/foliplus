@@ -965,18 +965,17 @@ describe("initScan — hints keyed by the injected config", () => {
     const m = makeManager();
     const ctrl = makeCtrl(m, makeConfig());
     const showHint = vi.fn();
-    const api = {
-      LayerControlMounted: true,
-      get layers() {
-        return [];
-      },
-    };
+    const api = m.layerApi;
+    Object.defineProperties(api, {
+      layers: { get: () => [], configurable: true },
+      LayerControlMounted: { get: () => true, configurable: true },
+    });
     (m.map as unknown as { foliplus: unknown }).foliplus = {
       LayerAPI: api,
       hint: { set: showHint, clear: vi.fn(), registerIcon: vi.fn() },
     };
     // The owner table, not the API shape, says a real LayerControl is mounted.
-    registerLayerControl(m.map, api as any);
+    registerLayerControl(m.map, api);
 
     vi.useFakeTimers();
     initScan(ctrl);
@@ -1109,7 +1108,7 @@ describe("buildLayerListItems — null extraBody tolerance", () => {
     m.state.hasScanned = false;
     m.selectedLayerId = null;
     const ctrl = makeCtrl(m, makeConfig());
-    ctrl.extraBody = null as any;
+    Object.assign(ctrl, { extraBody: null });
     expect(() => rebuildLayerDropdown(ctrl)).not.toThrow();
     expect(m.selectedLayerId).toBe("p1");
   });
@@ -1119,7 +1118,7 @@ describe("buildLayerListItems — null extraBody tolerance", () => {
     m.pointLayers = [{ id: "p1", name: "P1", extent: [], count: 1 }];
     const ctrl = makeCtrl(m, makeConfig());
     rebuildLayerDropdown(ctrl);
-    ctrl.extraBody = null as any;
+    Object.assign(ctrl, { extraBody: null });
     ctrl.layerSelect.value = "p1";
     fire(ctrl.layerSelect, "change");
     expect(m.selectedLayerId).toBe("p1");
@@ -1129,7 +1128,7 @@ describe("buildLayerListItems — null extraBody tolerance", () => {
     const m = makeManager();
     m.pointLayers = [{ id: "p1", name: "P1", extent: [], count: 1 }];
     const ctrl = makeCtrl(m, makeConfig());
-    ctrl.extraBody = null as any;
+    Object.assign(ctrl, { extraBody: null });
     rebuildLayerDropdown(ctrl);
     expect(ctrl.layerSelect.value).toBe("p1");
   });
@@ -1139,7 +1138,7 @@ describe("rebuildLayerDropdown — null layerSelect", () => {
   it("no-ops when layerSelect is null", () => {
     const m = makeManager();
     const ctrl = makeCtrl(m, makeConfig());
-    ctrl.layerSelect = null as any;
+    Object.assign(ctrl, { layerSelect: null });
     expect(() => rebuildLayerDropdown(ctrl)).not.toThrow();
   });
 });
@@ -1295,7 +1294,7 @@ describe("updateFieldSelector — concrete field resolution", () => {
 describe("updateFieldSelector — null field controls", () => {
   it("agg change tolerates a null fieldWrap", () => {
     const { ctrl, m } = setup();
-    ctrl.fieldWrap = null as any;
+    Object.assign(ctrl, { fieldWrap: null });
     ctrl.aggSelect.value = CONST.AGG.SUM;
     fire(ctrl.aggSelect, "change");
     expect(m.agg).toBe(CONST.AGG.SUM);
@@ -1303,7 +1302,7 @@ describe("updateFieldSelector — null field controls", () => {
 
   it("agg change tolerates a null fieldSelect", () => {
     const { ctrl, m } = setup();
-    ctrl.fieldSelect = null as any;
+    Object.assign(ctrl, { fieldSelect: null });
     ctrl.aggSelect.value = CONST.AGG.SUM;
     fire(ctrl.aggSelect, "change");
     expect(m.agg).toBe(CONST.AGG.SUM);
