@@ -4,6 +4,7 @@ import { type Mock, afterEach, beforeEach, vi } from "vitest";
 import { CORE_OWNER_AUTHORITY } from "#core/controlIdentity.js";
 import { EVENTS, EVENT_POLICY_KIND, ensureEvents } from "#core/event/index.js";
 import {
+  type LayerRole,
   ROLE,
   folderDocKey,
   layerDocKeyOf,
@@ -11,9 +12,7 @@ import {
   rankBetween,
   rankStart,
 } from "#core/layer/index.js";
-import type { LayerRole } from "#core/layer/index.js";
-import { ensureOverlayRegistry } from "#core/overlay/index.js";
-import type { HintAPI } from "#core/overlay/index.js";
+import { type HintAPI, ensureOverlayRegistry } from "#core/overlay/index.js";
 import type { ComponentConfig, ConfigLayer } from "#foliplus/config-schema.js";
 import type { FrameScheduler } from "#platform/frameBatch.js";
 import { createLogger } from "#platform/log.js";
@@ -1085,18 +1084,20 @@ export const makeImgAuthor = () => ({
  *  null contract is pinned here by own-field lookup on the factory deps. */
 type SlotOfFn = (id: string) => { index: number; count: number; role: string } | null;
 
-export const slotOfId = (manager: LayerController, id: string): ReturnType<SlotOfFn> => {
+export const slotOfId = (
+  manager: LayerController,
+  id: string,
+): ReturnType<SlotOfFn> => {
   const factoryDesc = Object.getOwnPropertyDescriptor(manager, "factory");
-  const factory: unknown = factoryDesc && "value" in factoryDesc ? factoryDesc.value : undefined;
+  const factory: unknown =
+    factoryDesc && "value" in factoryDesc ? factoryDesc.value : undefined;
   const depsDesc =
     factory !== null && typeof factory === "object"
       ? Object.getOwnPropertyDescriptor(factory, "deps")
       : undefined;
   const deps: unknown = depsDesc && "value" in depsDesc ? depsDesc.value : undefined;
   const slotOf: unknown =
-    deps !== null && typeof deps === "object"
-      ? Reflect.get(deps, "slotOf")
-      : undefined;
+    deps !== null && typeof deps === "object" ? Reflect.get(deps, "slotOf") : undefined;
   if (typeof slotOf !== "function") {
     throw new Error("slotOfId: factory deps expose no slotOf");
   }

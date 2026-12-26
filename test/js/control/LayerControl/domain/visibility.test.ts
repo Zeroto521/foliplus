@@ -1,8 +1,8 @@
 // test/js/control/LayerControl/domain/visibility — the visibility part's branches over injected deps.
 import { between, makeFeatures } from "../controller.fixture.js";
 import { seed } from "../seed.fixture.js";
-import { makeDerivedUI, type UiTestMap } from "../ui/fixture.js";
 import { paneCapableLayer } from "../ui/apply.fixture.js";
+import { type UiTestMap, makeDerivedUI } from "../ui/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { LayerRegistry, ensureLayerAPI } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
