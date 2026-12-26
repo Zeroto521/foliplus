@@ -45,7 +45,7 @@ window.L.Icon = { Default: class {} };
 window.L.DivIcon = TestDivIcon;
 // The shared stub's divIcon factory returns a bare {}; the lead's branch
 // produces a real L.DivIcon, so point the factory at our class here.
-window.L.divIcon = vi.fn((options: unknown) => new TestDivIcon(options as never));
+window.L.divIcon = vi.fn((options: unknown) => new TestDivIcon(options));
 // jsdom has no FontAwesome stylesheet, so getComputedStyle(..).content is
 // "none" and glyphAvailable probes every glyph unavailable. Stub it to a
 // glyph codepoint by default so the render/reset tests exercise the paint
@@ -321,7 +321,7 @@ describe("ICON_DIMENSION.row", () => {
       makeMarker({ type: "school" }, makeAuthorIcon()),
     ]);
     window.localStorage.removeItem(CONST.STORAGE.KEY);
-    vi.spyOn(u11.c, "findLayer").mockReturnValue(null as never);
+    vi.spyOn(u11.c, "findLayer").mockReturnValue(null);
     const row = ICON_DIMENSION.row!(u11, "overlay1")!;
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
@@ -953,7 +953,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
     // map between the write and the reset) must not crash the walk.
     ICON_DIMENSION.write!(ui, "overlay1", { kind: ICON_KIND.GLYPH, value: "star" });
     flushIcon("overlay1");
-    vi.spyOn(ui.c, "findLayer").mockReturnValue(null as never);
+    vi.spyOn(ui.c, "findLayer").mockReturnValue(null);
     expect(() => resetLayerIcon(ui, "overlay1")).not.toThrow();
     expect(getIntent(ui, "overlay1", DIM.ICON)).toBeUndefined();
     vi.restoreAllMocks();

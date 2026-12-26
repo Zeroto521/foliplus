@@ -37,7 +37,7 @@ class TestDivIcon {
 beforeEach(() => {
   window.L.Icon = { Default: class {} };
   window.L.DivIcon = TestDivIcon;
-  window.L.divIcon = vi.fn((options: unknown) => new TestDivIcon(options as never));
+  window.L.divIcon = vi.fn((options: unknown) => new TestDivIcon(options));
   window.__glyphProbePainted = true;
   vi.spyOn(window, "getComputedStyle").mockImplementation(
     (el: Element, pseudo?: string | null) =>
@@ -190,7 +190,7 @@ describe("buildMarkerColorRow", () => {
   });
 
   it("row is null when the layer is registered but not findable (findLayer null)", () => {
-    const spy = vi.spyOn(ui.c, "findLayer").mockReturnValue(null as never);
+    const spy = vi.spyOn(ui.c, "findLayer").mockReturnValue(null);
     expect(MARKER_COLOR_DIMENSION.row(ui, "overlay1")).toBeNull();
     expect(MARKER_COLOR_DIMENSION.snapshot!(ui, "overlay1", undefined)).toBeUndefined();
     spy.mockRestore();
@@ -539,7 +539,7 @@ describe("applyMarkerColorToLayer / commitMarkerColor / resetLayerMarkerColor", 
   it("reset is a no-op when the layer left the map", () => {
     MARKER_COLOR_DIMENSION.write!(ui, "overlay1", { value: "#d63e2a" });
     flushMarkerColor("overlay1");
-    vi.spyOn(ui.c, "findLayer").mockReturnValue(null as never);
+    vi.spyOn(ui.c, "findLayer").mockReturnValue(null);
     expect(() => resetLayerMarkerColor(ui, "overlay1")).not.toThrow();
     expect(getIntent(ui, "overlay1", INTENT.MARKER_COLOR)).toBeUndefined();
     vi.restoreAllMocks();
@@ -671,7 +671,7 @@ describe("markerColor dimension descriptor", () => {
   });
   it("apply is a no-op when findLayer returns null", () => {
     writeIntentKeys(ui, "overlay1", [[INTENT.MARKER_COLOR, "#d63e2a"]]);
-    vi.spyOn(ui.c, "findLayer").mockReturnValue(null as never);
+    vi.spyOn(ui.c, "findLayer").mockReturnValue(null);
     applyMarkerColorToLayer(ui, "overlay1");
     expect(school.setIcon).not.toHaveBeenCalled();
     vi.restoreAllMocks();

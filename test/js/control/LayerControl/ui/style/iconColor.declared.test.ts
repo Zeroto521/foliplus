@@ -24,7 +24,7 @@ class TestDivIcon {
 beforeEach(() => {
   window.L.Icon = { Default: class {} };
   window.L.DivIcon = TestDivIcon;
-  window.L.divIcon = vi.fn((options: unknown) => new TestDivIcon(options as never));
+  window.L.divIcon = vi.fn((options: unknown) => new TestDivIcon(options));
   window.__glyphProbePainted = true;
   vi.spyOn(window, "getComputedStyle").mockImplementation(
     (el: Element, pseudo?: string | null) =>

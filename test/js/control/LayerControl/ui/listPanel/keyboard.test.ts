@@ -79,7 +79,7 @@ describe("LayerUI keyboard", () => {
       HTMLInputElement.prototype.dispatchEvent = function (...args: any[]) {
         const ev = args[0] as Event;
         if (ev.type === "change") spy();
-        return orig.apply(this, args as never);
+        return Reflect.apply(orig, this, args);
       };
       return {
         spy,

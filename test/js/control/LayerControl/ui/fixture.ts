@@ -1078,6 +1078,31 @@ export const makeImgAuthor = () => ({
   }),
 });
 
+/** The one typed read of the factory deps' slotOf closure. The closure
+ *  answers null for an id the registry does not hold and forwards to
+ *  domain.slotOf otherwise; no public face exposes the unknown-id arm
+ *  (its only production call site is the factory's enqueue guard), so the
+ *  null contract is pinned here by own-field lookup on the factory deps. */
+type SlotOfFn = (id: string) => { index: number; count: number; role: string } | null;
+
+export const slotOfId = (manager: LayerController, id: string): ReturnType<SlotOfFn> => {
+  const factoryDesc = Object.getOwnPropertyDescriptor(manager, "factory");
+  const factory: unknown = factoryDesc && "value" in factoryDesc ? factoryDesc.value : undefined;
+  const depsDesc =
+    factory !== null && typeof factory === "object"
+      ? Object.getOwnPropertyDescriptor(factory, "deps")
+      : undefined;
+  const deps: unknown = depsDesc && "value" in depsDesc ? depsDesc.value : undefined;
+  const slotOf: unknown =
+    deps !== null && typeof deps === "object"
+      ? Reflect.get(deps, "slotOf")
+      : undefined;
+  if (typeof slotOf !== "function") {
+    throw new Error("slotOfId: factory deps expose no slotOf");
+  }
+  return Reflect.apply(slotOf, deps, [id]) as ReturnType<SlotOfFn>;
+};
+
 /** The one typed read of the controller's private filter host. The host's
  *  replay/counts/applyClass/disposeHosts faces have no public LayerAPI
  *  equivalent (their public trigger is registration itself), so suites that

@@ -7,6 +7,7 @@ import {
   stableStamp,
   teardownLayerControllerFixture,
 } from "./controller.fixture.js";
+import { slotOfId } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { FALLBACK_PANE_PREFIX, GEOM_TYPE, zFor } from "#core/layer/index.js";
@@ -61,8 +62,8 @@ describe("LayerController", () => {
     });
     const layerA = { options: {} };
     const layerB = { options: {} };
-    window["fb_a"] = layerA;
-    window["fb_b"] = layerB;
+    window.fb_a = layerA;
+    window.fb_b = layerB;
     manager.registerLayer({ id: "fb_a", name: "A", layer: layerA });
     manager.registerLayer({ id: "fb_b", name: "B", layer: layerB });
 
@@ -80,8 +81,8 @@ describe("LayerController", () => {
     expect(map._panes[paneB]).toBeDefined();
     expect(manager.layerPanesOf(layerB)).toEqual([paneB]);
 
-    delete window["fb_a"];
-    delete window["fb_b"];
+    delete window.fb_a;
+    delete window.fb_b;
   });
 
   it("routes LabelManager's pane wiring through the surface", () => {
@@ -533,13 +534,11 @@ describe("LayerController", () => {
     map.createPane = realCreatePane;
   });
 
-  it("factory slotOf answers a slot for an id the registry holds", () => {
-    // The factory's deps slotOf forwards to domain.slotOf for a held record
-    // (the unknown-id null arm of the closure is not reachable through any
-    // public face, so the reachable half is pinned here).
+  it("factory slotOf answers null for an id the registry does not hold", () => {
+    expect(slotOfId(manager, "ghost")).toBeNull();
     const held = manager.layerRegistry.get("overlay1") ?? manager.layers[0];
     expect(held).toBeDefined();
-    expect(manager.domain.slotOf(held!)).not.toBeNull();
+    expect(slotOfId(manager, held!.id)).not.toBeNull();
   });
 
   it("prices a canvas layer's birth z and ordered z from the same slot", () => {

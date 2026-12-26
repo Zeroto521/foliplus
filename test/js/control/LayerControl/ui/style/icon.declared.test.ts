@@ -33,7 +33,7 @@ class TestDivIcon {
 beforeEach(() => {
   window.L.Icon = { Default: class {} };
   window.L.DivIcon = TestDivIcon;
-  window.L.divIcon = vi.fn((options: unknown) => new TestDivIcon(options as never));
+  window.L.divIcon = vi.fn((options: unknown) => new TestDivIcon(options));
   window.__glyphProbePainted = true;
   // jsdom has no FontAwesome stylesheet: stub the ::before content probe so a
   // syntactically valid declared glyph reads as painted.

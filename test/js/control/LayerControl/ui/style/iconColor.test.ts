@@ -38,7 +38,7 @@ class TestDivIcon {
 beforeEach(() => {
   window.L.Icon = { Default: class {} };
   window.L.DivIcon = TestDivIcon;
-  window.L.divIcon = vi.fn((options: unknown) => new TestDivIcon(options as never));
+  window.L.divIcon = vi.fn((options: unknown) => new TestDivIcon(options));
   window.__glyphProbePainted = true;
   vi.spyOn(window, "getComputedStyle").mockImplementation(
     (el: Element, pseudo?: string | null) =>
@@ -161,7 +161,7 @@ describe("ICON_COLOR_DIMENSION.gate", () => {
   });
 
   it("declaredOrAuthorIconColor walks past a layer that left the map", () => {
-    vi.spyOn(ui.c, "findLayer").mockReturnValue(null as never);
+    vi.spyOn(ui.c, "findLayer").mockReturnValue(null);
     const row = ICON_COLOR_DIMENSION.row!(ui, "overlay1");
     expect(row).not.toBeNull();
     const input = row!.querySelector("input[type=color]") as HTMLInputElement;
@@ -533,7 +533,7 @@ describe("applyIconColorToLayer / commitIconColor / resetLayerIconColor", () => 
   it("reset is a no-op when the layer left the map", () => {
     ICON_COLOR_DIMENSION.write!(ui, "overlay1", { value: "#ff0000" });
     flushIconColor("overlay1");
-    vi.spyOn(ui.c, "findLayer").mockReturnValue(null as never);
+    vi.spyOn(ui.c, "findLayer").mockReturnValue(null);
     expect(() => resetLayerIconColor(ui, "overlay1")).not.toThrow();
     expect(getIntent(ui, "overlay1", INTENT.ICON_COLOR)).toBeUndefined();
     vi.restoreAllMocks();
@@ -712,7 +712,7 @@ describe("iconColor dimension descriptor", () => {
   });
   it("apply is a no-op when findLayer returns null", () => {
     writeIntentKeys(ui, "overlay1", [[INTENT.ICON_COLOR, "#ff0000"]]);
-    vi.spyOn(ui.c, "findLayer").mockReturnValue(null as never);
+    vi.spyOn(ui.c, "findLayer").mockReturnValue(null);
     applyIconColorToLayer(ui, "overlay1");
     expect(school.setIcon).not.toHaveBeenCalled();
     vi.restoreAllMocks();

@@ -505,7 +505,9 @@ describe("LayerUI style panel", () => {
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
-      styleProvider: (() => provide()) as never,
+      // negative: the provider returning undefined is the illegal shape under test
+      // (production tolerates it via provider() ?? null; the registration type does not).
+      styleProvider: () => provide() as Record<string, unknown>,
       styleApply: apply,
     });
     const item = findItem(ui, "heat1");
@@ -595,7 +597,7 @@ describe("LayerUI style panel", () => {
     manager.layerRegistry.upsert({
       ...current,
       styleApply: secondApply,
-    } as never);
+    });
 
     const toggle = panelOf(item)!.querySelector(
       ".foliplus-style-toggle-input",

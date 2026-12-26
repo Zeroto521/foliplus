@@ -1,55 +1,70 @@
 // test/js/control/LayerControl/domain/visibility — the visibility part's branches over injected deps.
 import { between, makeFeatures } from "../controller.fixture.js";
+import { seed } from "../seed.fixture.js";
+import { makeDerivedUI, type UiTestMap } from "../ui/fixture.js";
+import { paneCapableLayer } from "../ui/apply.fixture.js";
 import { describe, expect, it, vi } from "vitest";
+import { LayerRegistry, ensureLayerAPI } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { createVisibilityPart } from "#control/LayerControl/domain/visibility.js";
 
-const layerInfo = { id: "l1", role: "overlay", opacity: 1 };
+const layerInfo = seed({ id: "l1", role: "overlay", opacity: 1 });
 
 type VisibilityDeps = Parameters<typeof createVisibilityPart>[0];
 
 const makePart = (overrides: Partial<VisibilityDeps> = {}) => {
-  const ui = {
+  const ui = makeDerivedUI({
     intentVisible: vi.fn(() => true),
     applyVisibility: vi.fn(() => true),
     intentStore: { get: () => undefined },
     c: { filterCache: { getRevision: () => 0 } },
-    focusController: { focusingLayerId: null },
-    // The panel face createVisibilityPart reads beyond the two spies above
-    // (intent fold/opacities); inert defaults keep the branches under test.
+    focusController: makeDerivedUI({ focusingLayerId: null }),
     listPanel: {},
     overlayPanel: {},
     config: {},
-    T: (key: string) => key,
-    _: (key: string) => key,
-    log: { warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() },
+  });
+  const registry = new LayerRegistry([layerInfo]);
+  const map: UiTestMap = {
+    on: vi.fn(),
+    off: vi.fn(),
+    eachLayer: vi.fn(),
+    invalidateSize: vi.fn(),
+    hasLayer: vi.fn(() => true),
+    addLayer: vi.fn(),
+    removeLayer: vi.fn(),
+    getZoom: vi.fn(() => 10),
+    getContainer: vi.fn(() => document.createElement("div")),
+    getPane: vi.fn(() => null),
+    createPane: vi.fn(() => document.createElement("div")),
+    getMinZoom: vi.fn(() => 0),
+    getMaxZoom: vi.fn(() => 18),
+    _container: document.createElement("div"),
+    _layers: {},
+    attributionControl: { _attributions: {}, _update: vi.fn() },
+    foliplus: { hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() } },
   };
-  const registry: {
-    has: (id: string) => boolean;
-    get: (id: string) => typeof layerInfo | undefined;
-  } = { has: () => true, get: () => layerInfo };
-  const map = { hasLayer: () => true, getPane: () => null, getZoom: () => 10 };
-  const layer = { getContainer: () => null, __parent: null, options: {} };
+  const layer = paneCapableLayer();
+  const api = ensureLayerAPI(map);
   const deps: VisibilityDeps = {
-    uiOf: () => ui as never,
-    registryOf: () => registry as never,
-    mapOf: () => map as never,
-    resolveLayer: () => layer as never,
+    uiOf: () => ui,
+    registryOf: () => registry,
+    mapOf: () => map,
+    resolveLayer: () => layer,
     ensureFilterFeatures: () => null,
-    layerApiOf: () => ({ getFilterValue: () => undefined }) as never,
+    layerApiOf: () => api,
     warn: vi.fn(),
     ...overrides,
   };
-  return { part: createVisibilityPart(deps), ui, registry, map, layer, deps };
+  return { part: createVisibilityPart(deps), ui, registry, map, layer, deps, api };
 };
 
 describe("domain/visibility part", () => {
   it("answers intent reads from the registry and the panel", () => {
     const { part, ui, registry } = makePart();
     expect(part.intentVisible("l1")).toBe(true);
-    ui.intentVisible.mockReturnValue(false);
+    vi.mocked(ui.intentVisible).mockReturnValue(false);
     expect(part.intentVisible("l1")).toBe(false);
-    registry.has = () => false;
+    registry.remove("l1");
     expect(part.intentVisible("ghost")).toBe(true);
     expect(part.intentVisible("l1")).toBe(true);
   });
@@ -58,12 +73,12 @@ describe("domain/visibility part", () => {
     const { part, ui, registry } = makePart();
     expect(part.setVisibleCore("l1", true)).toBe(true);
     expect(ui.applyVisibility).toHaveBeenCalledWith("l1", true);
-    registry.has = () => false;
+    registry.remove("l1");
     expect(part.setVisibleCore("l1", true)).toBe(false);
-    registry.has = () => true;
+    registry.upsert(layerInfo);
     const detached = makePart({
       uiOf: () => null,
-      registryOf: () => registry as never,
+      registryOf: () => registry,
     });
     expect(detached.part.setVisibleCore("l1", true)).toBe(false);
     expect(detached.deps.warn).toHaveBeenCalledWith(
@@ -74,12 +89,13 @@ describe("domain/visibility part", () => {
   it("returns null for an unknown id, a detached panel or a lost registry entry", () => {
     const { part, registry } = makePart();
     expect(part.visibilityQueryOf("l1")).not.toBeNull();
-    registry.has = () => false;
+    registry.remove("l1");
     expect(part.visibilityQueryOf("ghost")).toBeNull();
-    registry.has = () => true;
+    registry.upsert(layerInfo);
     const detached = makePart({ uiOf: () => null });
     expect(detached.part.visibilityQueryOf("l1")).toBeNull();
-    registry.get = () => undefined;
+    expect(part.visibilityQueryOf("l1")).not.toBeNull();
+    registry.remove("l1");
     expect(part.visibilityQueryOf("l1")).toBeNull();
   });
 
@@ -92,11 +108,11 @@ describe("domain/visibility part", () => {
       __parent: { getContainer: () => folded },
       options: {},
     };
-    const { part } = makePart({
+    const { part, api } = makePart({
       resolveLayer: () => layer,
       ensureFilterFeatures: () => makeFeatures(),
-      layerApiOf: () => ({ getFilterValue: () => between("value", [1, 4]) }) as never,
     });
+    vi.spyOn(api, "getFilterValue").mockReturnValue(between("value", [1, 4]));
     const query = part.visibilityQueryOf("l1");
     expect(query).not.toBeNull();
     expect(query!.factors.container).toBe(true);
@@ -110,7 +126,6 @@ describe("domain/visibility part", () => {
   it("keeps the filter factor true when a layer has features but no filter", () => {
     const { part } = makePart({
       ensureFilterFeatures: () => makeFeatures(),
-      layerApiOf: () => ({ getFilterValue: () => undefined }) as never,
     });
     expect(part.visibilityQueryOf("l1")!.factors.filter).toBe(true);
   });

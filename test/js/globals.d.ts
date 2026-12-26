@@ -113,6 +113,7 @@ interface Window {
   map: any;
   /** Icon-suite glyph-probe flag (LayerControl icon tests). */
   __glyphProbePainted?: boolean;
-  /** Test scratch fields written onto window by controller suites. */
-  [key: string]: unknown;
+  /** Controller surface-suite scratch layer handles (fb_a/fb_b). */
+  fb_a?: unknown;
+  fb_b?: unknown;
 }

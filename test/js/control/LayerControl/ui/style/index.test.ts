@@ -660,6 +660,7 @@ describe("LayerUI style panel", () => {
     // Every future label field (e.g. position) extends the one coercion
     // function; the seed path is where a stored object meets it.
     ui.intentStore.seedValues("label", {
+      // negative: a persisted label row missing show/field/color/format is the illegal input under test.
       overlay1: { collide: false, size: 99 } as unknown as never,
     });
 
