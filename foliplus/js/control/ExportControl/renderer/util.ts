@@ -3,6 +3,7 @@
 // Moved from renderer.ts — nothing here depends on L or the DOM beyond the
 // types themselves, so every pass module can import without a cycle.
 import type { RenderCtx, TileLoadStats } from "../type.js";
+import { isTransparentColor } from "../util.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger(() => CONFIG.name);
@@ -142,6 +143,7 @@ const noteAssetFailure = (rc: RenderCtx, src: string, error: unknown): void => {
 };
 
 export {
+  isTransparentColor,
   isCorsBlocked,
   pooledEach,
   effectiveOpacity,

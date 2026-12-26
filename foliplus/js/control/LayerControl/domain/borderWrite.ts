@@ -7,6 +7,7 @@
 // every controller fact is an explicit dependency, so the controller keeps
 // only the forwarding. It exposes a tri-state plan (the unified setStyle
 // checks every domain before writing any) and the single-domain commit.
+import { STYLE_WRITE_STATUS } from "../type.js";
 import type { StyleWritePlan } from "../type.js";
 import type { LayerUI } from "../ui/index.js";
 import { getDimension } from "../ui/style/registry.js";
@@ -62,8 +63,9 @@ const createBorderWritePart = (deps: BorderWriteDeps) => {
     }
     const supplied = suppliedKeys(patch).length > 0;
     const normalized = borderPatch({}, patch);
-    if (!supplied) return { status: "noop", commit: () => false };
-    if (!normalized.changed) return { status: "invalid", commit: () => false };
+    if (!supplied) return { status: STYLE_WRITE_STATUS.NOOP, commit: () => false };
+    if (!normalized.changed)
+      return { status: STYLE_WRITE_STATUS.INVALID, commit: () => false };
     const apply = layerInfo.styleApply;
     if (typeof apply === "function") {
       // The component's provider keys are its declared capability: a border
@@ -77,13 +79,13 @@ const createBorderWritePart = (deps: BorderWriteDeps) => {
         (current !== undefined &&
           Object.keys(normalized.value).some(key => !Object.hasOwn(current, key)))
       ) {
-        return { status: "invalid", commit: () => false };
+        return { status: STYLE_WRITE_STATUS.INVALID, commit: () => false };
       }
       if (current !== undefined && isNoop(normalized.value, current)) {
-        return { status: "noop", commit: () => false };
+        return { status: STYLE_WRITE_STATUS.NOOP, commit: () => false };
       }
       return {
-        status: "changed",
+        status: STYLE_WRITE_STATUS.CHANGED,
         commit: () => apply({ border: normalized.value }),
       };
     }
@@ -91,10 +93,10 @@ const createBorderWritePart = (deps: BorderWriteDeps) => {
     if (!dim?.write || !dim.gate(ui, id)) return null;
     const current = (dim.value(ui, id) ?? {}) as BorderPatch;
     if (isNoop(normalized.value, current)) {
-      return { status: "noop", commit: () => false };
+      return { status: STYLE_WRITE_STATUS.NOOP, commit: () => false };
     }
     return {
-      status: "changed",
+      status: STYLE_WRITE_STATUS.CHANGED,
       commit: () => {
         writeDimension(DIM.BORDER, ui, id, normalized.value, { origin, announce });
         return true;
@@ -106,7 +108,7 @@ const createBorderWritePart = (deps: BorderWriteDeps) => {
     plan,
     commit(id: string, patch: BorderPatch, origin: EventOrigin): boolean {
       const write = plan(id, patch, origin, true);
-      if (write?.status !== "changed") return false;
+      if (write?.status !== STYLE_WRITE_STATUS.CHANGED) return false;
       const events = uiOf()?.events;
       const delegated = typeof registryOf().get(id)?.styleApply === "function";
       return delegated && events

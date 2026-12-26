@@ -11,6 +11,7 @@ import type { CropState, DragState } from "./host.js";
 import { registerInteractions } from "./interaction.js";
 import { type ExportBoundsRecord, openExportBoundsRecord } from "./persistence.js";
 import { canvasToBlob } from "./session.js";
+import { EXPORT_PHASE } from "./type.js";
 import type {
   CropRect,
   ExportPhase,
@@ -77,9 +78,11 @@ class ExportManager {
   exportOverlay: HTMLElement | null;
   /** Surface-change subscription for the blocker, released with the overlay. */
   exportOverlayCleanup?: (() => void) | null;
-  isExporting: boolean;
-  /** Explicit export session phase — the one owner of the mode claim. */
   exportPhase: ExportPhase;
+  /** Derived read of the phase — never stored, so it cannot disagree. */
+  get isExporting(): boolean {
+    return this.exportPhase === EXPORT_PHASE.EXPORTING;
+  }
   /** Generation of the render in flight; teardown bumps it so a canvas or
    *  progress callback from a retired pipeline is dropped (see doRender). */
   renderToken: number;
@@ -288,8 +291,7 @@ class ExportManager {
     this.exportCtrl = null;
     this.exportToolBar = null;
     this.exportOverlay = null;
-    this.isExporting = false;
-    this.exportPhase = "idle";
+    this.exportPhase = EXPORT_PHASE.IDLE;
     this.renderToken = 0;
     this.pixelOverLimit = false;
     this.lastScreenRect = null;
@@ -342,11 +344,13 @@ class ExportManager {
    */
   setExportPhase(phase: ExportPhase) {
     this.exportPhase = phase;
-    // Derived, never written independently: an in-flight render and the mode
-    // claim are the same fact.
-    this.isExporting = phase === "exporting";
+    // In-flight render and mode claim are the same fact, written here once.
     const mode =
-      phase === "exporting" ? "exporting" : phase === "crop" ? "selecting" : null;
+      phase === EXPORT_PHASE.EXPORTING
+        ? "exporting"
+        : phase === EXPORT_PHASE.CROP
+          ? "selecting"
+          : null;
     this.modes.setMode(this.config.name, mode);
   }
 

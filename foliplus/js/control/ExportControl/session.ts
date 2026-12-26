@@ -5,6 +5,7 @@
 import * as CONST from "./const.js";
 import type { ExportHost } from "./host.js";
 import { ExportRenderer, isCorsBlocked } from "./renderer/index.js";
+import { EXPORT_PHASE } from "./type.js";
 import type { CropRect } from "./type.js";
 import {
   resolveExportBackground,
@@ -61,7 +62,7 @@ const doExport = (m: ExportHost) => {
   // the diagnostic log, and an observer cannot derail the start — the export
   // is committed from here on. setExportPhase() owns the mode claim, so the
   // phase and the ModeManager cannot disagree.
-  m.setExportPhase("exporting");
+  m.setExportPhase(EXPORT_PHASE.EXPORTING);
   // Every render this pipeline starts belongs to this generation; abortExport()
   // bumps it, so callbacks from a retired render are dropped.
   const token = ++m.renderToken;
@@ -400,7 +401,7 @@ const endExport = (m: ExportHost) => {
   // the first failure is raised (MODE_CHANGE here is a notification and
   // cannot derail the cleanup).
   const operation = m.eventProducer.begin();
-  m.setExportPhase("idle");
+  m.setExportPhase(EXPORT_PHASE.IDLE);
   m.removeExportOverlay();
   operation.produce(EVENTS.EXPORT_FINISHED, {
     component: componentNameOf(CONFIG.name),
@@ -552,7 +553,7 @@ const removeExportOverlay = (m: ExportHost) => {
  * export that never started.
  */
 const abortExport = (m: ExportHost) => {
-  const exporting = m.exportPhase === "exporting" || m.isExporting;
+  const exporting = m.exportPhase === EXPORT_PHASE.EXPORTING;
   m.renderToken += 1;
   m.removeExportOverlay();
   if (!exporting) return;

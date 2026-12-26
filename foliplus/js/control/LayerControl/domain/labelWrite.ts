@@ -2,6 +2,7 @@
 //
 // Pure relocation of the controller's setLabel body. The part owns no state: every controller fact (panel, registry, label manager, warning sink) is an explicit dependency, so the public write path has exactly one owner. It exposes a tri-state plan (used by the unified setStyle so every domain is checked before any is written) and the single-domain commit. The announcement is the core style funnel's (core/layer/runtime/styleCommit): the origin is the caller's, never a default.
 import type { LabelManager } from "../label/index.js";
+import { STYLE_WRITE_STATUS } from "../type.js";
 import type { StyleWritePlan } from "../type.js";
 import type { LayerUI } from "../ui/index.js";
 import { getDimension } from "../ui/style/registry.js";
@@ -52,8 +53,9 @@ const createLabelWritePart = (deps: LabelWriteDeps) => {
     const apply = layerInfo.styleApply;
     if (typeof apply === "function") {
       const normalized = labelPatch({}, patch);
-      if (!supplied) return { status: "noop", commit: () => false };
-      if (!normalized.changed) return { status: "invalid", commit: () => false };
+      if (!supplied) return { status: STYLE_WRITE_STATUS.NOOP, commit: () => false };
+      if (!normalized.changed)
+        return { status: STYLE_WRITE_STATUS.INVALID, commit: () => false };
       // The component's own provider keys are its declared capability: a
       // field it never publishes has no owner to paint it, so the domain is
       // invalid instead of being silently ignored by styleApply. A component
@@ -66,20 +68,20 @@ const createLabelWritePart = (deps: LabelWriteDeps) => {
         (current !== undefined &&
           Object.keys(normalized.value).some(key => !Object.hasOwn(current, key)))
       ) {
-        return { status: "invalid", commit: () => false };
+        return { status: STYLE_WRITE_STATUS.INVALID, commit: () => false };
       }
       if (current !== undefined && isNoop(normalized.value, current)) {
-        return { status: "noop", commit: () => false };
+        return { status: STYLE_WRITE_STATUS.NOOP, commit: () => false };
       }
       return {
-        status: "changed",
+        status: STYLE_WRITE_STATUS.CHANGED,
         commit: () => apply({ label: normalized.value }),
       };
     }
     // Same two-layer gate the panel row and getStyle use: a surface that
     // cannot carry labels must not accept a write it can never paint.
     if (!(getDimension(DIM.LABEL)?.gate(ui, id) ?? false)) return null;
-    if (!supplied) return { status: "noop", commit: () => false };
+    if (!supplied) return { status: STYLE_WRITE_STATUS.NOOP, commit: () => false };
     const label = labelOf();
     const current = label.getConfig(id);
     const hadConfig = label.hasConfig(id);
@@ -89,12 +91,13 @@ const createLabelWritePart = (deps: LabelWriteDeps) => {
     const next = labelPatch(current, patch);
     // A wholly wrong-typed patch is not a choice: refuse the whole write
     // instead of stamping an intent record that only repeats the value.
-    if (!next.changed) return { status: "invalid", commit: () => false };
+    if (!next.changed)
+      return { status: STYLE_WRITE_STATUS.INVALID, commit: () => false };
     if (isNoop(next.value, current)) {
-      return { status: "noop", commit: () => false };
+      return { status: STYLE_WRITE_STATUS.NOOP, commit: () => false };
     }
     return {
-      status: "changed",
+      status: STYLE_WRITE_STATUS.CHANGED,
       commit: () => {
         writeConfig(next.value);
         label.renderLabels(id);
@@ -117,7 +120,7 @@ const createLabelWritePart = (deps: LabelWriteDeps) => {
     plan,
     setLabel(id: string, patch: Partial<LabelConfig>, origin: EventOrigin): boolean {
       const write = plan(id, patch);
-      if (write?.status !== "changed") return false;
+      if (write?.status !== STYLE_WRITE_STATUS.CHANGED) return false;
       const events = uiOf()?.events;
       return events ? commitStyle(events, id, write.commit, origin) : write.commit();
     },

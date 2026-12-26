@@ -15,6 +15,7 @@ import {
 import {
   effectiveOpacity,
   inlineSVGComputedStyles,
+  isTransparentColor,
   noteAssetFailure,
   withAlpha,
 } from "./util.js";
@@ -165,8 +166,7 @@ const renderRemaining = async (
     const bgImg = rootCS.backgroundImage;
     const hasSprite = bgImg && bgImg !== "none" && bgImg.includes("url(");
     const bgColor = rootCS.backgroundColor;
-    const hasBgColor =
-      bgColor && bgColor !== "transparent" && bgColor !== "rgba(0, 0, 0, 0)";
+    const hasBgColor = !isTransparentColor(bgColor);
     if (hasBgColor && !hasSprite && !root.querySelector(CONST.SEL.LABEL)) {
       withAlpha(ctx, rootAlpha, () => {
         ctx.save();

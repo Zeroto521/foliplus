@@ -158,6 +158,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "StyleProvenance is one STYLE_PROVENANCE vocabulary; only its two emit blocks are pinned, not the generic word none",
   "captier-literal":
     "capability tiers are one CAP_TIER vocabulary; capability slots name CapTier/NativeOrNoneTier/PaneOrNoneTier and never re-spell the union",
+  "export-phase-vocabulary":
+    "ExportPhase is one EXPORT_PHASE table, the transparent-color pair lives only in ExportControl/util.ts isTransparentColor, StyleWriteStatus is one STYLE_WRITE_STATUS table, and placement SIDE is one SIDE table; no consumer file re-spells any of them",
   "provenance-vocabulary":
     "provenance names and values use author/declared/intent; no retired user/declaration spelling in production modules",
   "config-entry-contract":

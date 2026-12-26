@@ -20,7 +20,16 @@ type ExportImageFormat = "png" | "jpeg" | "webp" | "geotiff";
 /** Export session phase — the single owner of the component's mode claim.
  *  `idle`: no session; `crop`: the crop box holds "selecting"; `exporting`:
  *  the render holds "exporting". */
-type ExportPhase = "idle" | "crop" | "exporting";
+/** The phase vocabulary table — the only place the three literals live.
+ *  `ExportPhase` derives from it, so a comparison against a table member is
+ *  type-checked and a typo'd member is a compile error. */
+const EXPORT_PHASE = {
+  IDLE: "idle",
+  CROP: "crop",
+  EXPORTING: "exporting",
+} as const;
+
+type ExportPhase = (typeof EXPORT_PHASE)[keyof typeof EXPORT_PHASE];
 
 /** Loaded saved bounds from storage. */
 interface SavedBounds {
@@ -98,6 +107,8 @@ interface TileLoadStats {
   /** Tiles whose fetch failed (CORS rejection, timeout, 404). */
   failed: number;
 }
+
+export { EXPORT_PHASE };
 
 export type {
   CropRect,
