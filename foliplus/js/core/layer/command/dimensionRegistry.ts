@@ -101,7 +101,7 @@ const DIMENSION_REGISTRY = [
     key: DIM.FILL,
     capability: "fill",
     snapshot: true,
-    read: { module: null, reason: "fill effective read is not owned yet" },
+    read: { module: "fill", fn: "fillOf" },
     intent: [
       { key: INTENT.FILL_COLOR, provenance: true, live: "string" },
       { key: INTENT.FILL_OPACITY, provenance: true, live: "number" },

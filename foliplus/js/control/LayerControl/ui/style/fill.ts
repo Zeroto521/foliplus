@@ -94,6 +94,7 @@ import {
   STYLE_MODE,
   type StyleMode,
   type ValueConfig,
+  fillOf,
   readFeatureFillColors,
 } from "#core/layer/index.js";
 import { resolveDisplayMode } from "#foliplus/style/displayMode.js";
@@ -754,15 +755,35 @@ const FILL_DIMENSION = defineDimension<{
     // One styleBaseOf call feeds both keys; reading them separately
     // doubled the findLayer + firstStyleLeaf traversal per paint.
     const base = styleBaseOf(ui, layerId);
+    // Pure candidates for the core seam: the stored intent keys, the
+    // declared fill readers (each self-gates on its own intent key, so a
+    // user-owned axis contributes nothing here), and the captured author
+    // base. The seam owns the per-key precedence; the display mode below
+    // stays the control-side carrier judgement it always was.
+    const resolved = fillOf({
+      intent: {
+        color: getIntent(ui, layerId, INTENT.FILL_COLOR),
+        opacity: getIntent(ui, layerId, INTENT.FILL_OPACITY),
+        value: getIntent(ui, layerId, INTENT.FILL_VALUE),
+      },
+      declared: {
+        color: declaredFillColor(ui, layerId),
+        opacity: declaredFillOpacity(ui, layerId),
+        value: declaredValue(ui, layerId),
+      },
+      author: { color: base.fillColor, opacity: base.fillOpacity },
+    }).value;
     return {
-      color: resolveIntent(ui, layerId, INTENT.FILL_COLOR) ?? base.fillColor,
-      opacity: resolveIntent(ui, layerId, INTENT.FILL_OPACITY) ?? base.fillOpacity,
+      color: resolved.color,
+      opacity: resolved.opacity,
       // The same resolver the row and apply use: "solid" is derived, not
       // authored, so the readout defers to whether a value config exists (and,
       // on an explore layer, to the author's own colors) rather than claiming
       // a solid paint the map is not showing.
       mode: displayFillMode(ui, layerId),
-      value: resolvedValue(ui, layerId, effectiveFillValue(ui, layerId)),
+      // Field resolution against the layer's current fields is a data
+      // judgement (control-side), applied to the seam's merged config.
+      value: resolvedValue(ui, layerId, resolved.value),
     };
   },
   row: buildFillRow,
