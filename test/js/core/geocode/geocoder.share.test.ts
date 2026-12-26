@@ -1,6 +1,6 @@
-import type * as L from "leaflet";
+import * as RealLeaflet from "leaflet";
 // test/js/core/geocode/geocoder.share.test.ts - one page-level runtime across maps.
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   geocode,
   lastRequestAt,
@@ -9,12 +9,39 @@ import {
 } from "#core/geocode/index.js";
 import type { ProviderConfig } from "#foliplus/config-schema.js";
 
-// Minimal WGS84 maps: toWgs84 passes coordinates through unchanged.
-const mapOf = (id: string) =>
-  ({
-    options: { crs: { code: "EPSG:3857" } },
-    getContainer: () => ({ id }),
-  }) as unknown as L.Map;
+// Genuine WGS84 (EPSG:3857) maps: toWgs84 passes coordinates through
+// unchanged. The id is carried on the container element the map bound to.
+const liveContainers: HTMLElement[] = [];
+const mapOf = (id: string): RealLeaflet.Map => {
+  const el = document.createElement("div");
+  el.id = id;
+  Object.defineProperties(el, {
+    clientWidth: { value: 800, configurable: true },
+    clientHeight: { value: 600, configurable: true },
+  });
+  el.getBoundingClientRect = () =>
+    ({
+      width: 800,
+      height: 600,
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 800,
+      bottom: 600,
+      toJSON: () => ({}),
+    }) as DOMRect;
+  document.body.appendChild(el);
+  liveContainers.push(el);
+  return RealLeaflet.map(el, {
+    zoomAnimation: false,
+    fadeAnimation: false,
+    markerZoomAnimation: false,
+  }).setView([0, 0], 2);
+};
+afterEach(() => {
+  for (const el of liveContainers.splice(0)) el.remove();
+});
 
 const mapA = mapOf("a");
 const mapB = mapOf("b");
@@ -56,12 +83,12 @@ describe("page-level geocode runtime", () => {
 
   it("does not cache a failure", async () => {
     vi.mocked(globalThis.fetch).mockRejectedValue(new Error("network"));
-    const fast = {
+    const fast: ProviderConfig = {
       id: "fast-fail",
       throttle_ms: 0,
       base_url: "https://fail.example",
       search: { url: "/search?q={q}" },
-    } as unknown as ProviderConfig;
+    };
     const first = await geocode(mapA, "Failing Address", "en", fast);
     const second = await geocode(mapA, "Failing Address", "en", fast);
     expect(first).toBeNull();

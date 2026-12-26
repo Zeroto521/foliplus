@@ -1,8 +1,9 @@
 import { loadGeoJSON } from "../fixture.js";
-// A minimal WGS84 map — toWgs84 passes coordinates through unchanged. The
-// cast is to the one leaflet surface these suites touch (CRS via options).
-import type * as L from "leaflet";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+// Genuine maps: EPSG:3857 passes coordinates through unchanged; the domestic
+// variant mounts a genuine Tianditu tile layer the CRS probe keys on.
+import * as RealLeaflet from "leaflet";
+import { ensureEvents } from "#core/event/index.js";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   cacheSuggestion,
   geocode,
@@ -12,10 +13,49 @@ import {
 } from "#core/geocode/index.js";
 import type { ProviderConfig } from "#foliplus/config-schema.js";
 
-const mockMap = {
-  options: { crs: { code: "EPSG:3857" } },
-  getContainer: () => ({ id: "test" }),
-} as unknown as L.Map;
+/** Genuine maps for the geocode suites: EPSG:3857 by default, EPSG:4326 for
+ *  the domestic cases. Coordinates convert at the provider boundary on the
+ *  real CRS the production code reads. Containers are detached per case,
+ *  like the mode suites' genuine maps. */
+const liveContainers: HTMLElement[] = [];
+const makeGeoMap = (domestic = false): RealLeaflet.Map => {
+  const el = document.createElement("div");
+  Object.defineProperties(el, {
+    clientWidth: { value: 800, configurable: true },
+    clientHeight: { value: 600, configurable: true },
+  });
+  el.getBoundingClientRect = () =>
+    ({
+      width: 800,
+      height: 600,
+      x: 0,
+      y: 0,
+      top: 0,
+      left: 0,
+      right: 800,
+      bottom: 600,
+      toJSON: () => ({}),
+    }) as DOMRect;
+  document.body.appendChild(el);
+  liveContainers.push(el);
+  const map = RealLeaflet.map(el, {
+    zoomAnimation: false,
+    fadeAnimation: false,
+    markerZoomAnimation: false,
+    ...(domestic ? { crs: RealLeaflet.CRS.EPSG4326 } : {}),
+  }).setView([0, 0], 2);
+  if (domestic) {
+    // The domestic probe keys on tile URLs; a genuine Tianditu tile layer
+    // mounted on the map is the real-world shape it looks for.
+    RealLeaflet.tileLayer("https://t0.tianditu.com/cia_w/wmts").addTo(map);
+  }
+  return map;
+};
+afterEach(() => {
+  for (const el of liveContainers.splice(0)) el.remove();
+});
+
+const mockMap = makeGeoMap();
 
 /** The fetch mock every case drives, typed through vitest's own helper. */
 const fetchMock = () => vi.mocked(globalThis.fetch);
@@ -68,11 +108,7 @@ describe("reverseGeocode", () => {
   });
 
   it("shares one provider-space cache across CRS and formats per reading map", async () => {
-    const domesticMap = {
-      _layers: { 0: { _url: "https://t0.tianditu.com/cia_w/wmts" } },
-      options: { crs: { code: "EPSG:4326" } },
-      getContainer: () => ({ id: "test" }),
-    } as unknown as L.Map;
+    const domesticMap = makeGeoMap(true);
     fetchMock().mockResolvedValue(
       jsonResponse({ display_name: "Street,District,City" }),
     );
@@ -99,11 +135,7 @@ describe("geocode (forward)", () => {
   });
 
   it("converts WGS84 result to map CRS for domestic maps (GCJ02)", async () => {
-    const domesticMap = {
-      _layers: { 0: { _url: "https://t0.tianditu.com/cia_w/wmts" } },
-      options: { crs: { code: "EPSG:4326" } },
-      getContainer: () => ({ id: "test" }),
-    } as unknown as L.Map;
+    const domesticMap = makeGeoMap(true);
     // gcoord loaded? If not, conversion is a no-op and coords pass through.
     fetchMock().mockResolvedValue(
       jsonResponse([{ lat: "26.08", lon: "119.3", display_name: "Fuzhou" }]),
@@ -117,11 +149,7 @@ describe("geocode (forward)", () => {
   });
 
   it("shares a forward cache entry across CRS (same address, different maps)", async () => {
-    const domesticMap = {
-      _layers: { 0: { _url: "https://t0.tianditu.com/cia_w/wmts" } },
-      options: { crs: { code: "EPSG:4326" } },
-      getContainer: () => ({ id: "test" }),
-    } as unknown as L.Map;
+    const domesticMap = makeGeoMap(true);
     fetchMock().mockResolvedValue(
       jsonResponse([{ lat: "26.08", lon: "119.3", display_name: "Fuzhou" }]),
     );
@@ -135,11 +163,7 @@ describe("geocode (forward)", () => {
   });
 
   it("shares a forward cache entry across CRS but derives map CRS and locale on read", async () => {
-    const domesticMap = {
-      _layers: { 0: { _url: "https://t0.tianditu.com/cia_w/wmts" } },
-      options: { crs: { code: "EPSG:4326" } },
-      getContainer: () => ({ id: "test" }),
-    } as unknown as L.Map;
+    const domesticMap = makeGeoMap(true);
     fetchMock().mockResolvedValue(
       jsonResponse([
         {
@@ -209,11 +233,7 @@ describe("cacheSuggestion", () => {
   });
 
   it("pre-fills a forward entry that each CRS formats on read", async () => {
-    const domesticMap = {
-      _layers: { 0: { _url: "https://t0.tianditu.com/cia_w/wmts" } },
-      options: { crs: { code: "EPSG:4326" } },
-      getContainer: () => ({ id: "test" }),
-    } as unknown as L.Map;
+    const domesticMap = makeGeoMap(true);
     cacheSuggestion(mockMap, "Raw Sug", 119.41, 32.51, "Street,District,City");
 
     const wgs = await geocode(mockMap, "Raw Sug", "en");
@@ -340,6 +360,9 @@ describe("custom provider (declarative dict)", () => {
       const broken = {
         id: "broken",
         base_url: "https://broken.example.com",
+        // negative: a source-shaped normalizer the registry must reject
+        // (NormalizerSlot excludes strings by design; the rejection path is
+        // what this case exercises).
         normalize: { suggest: "data => data" },
       } as unknown as ProviderConfig;
       cacheSuggestion(mockMap, "Broken One", 1, 2, "Name", broken);
@@ -362,10 +385,9 @@ describe("custom provider (declarative dict)", () => {
 });
 
 describe("map-default provider", () => {
-  const photonMap = {
-    ...mockMap,
-    foliplus: { geocodeProvider: "photon" },
-  } as unknown as L.Map;
+  const photonMap = makeGeoMap();
+  ensureEvents(photonMap);
+  photonMap.foliplus!.geocodeProvider = "photon";
 
   it("geocode falls back to map.foliplus.geocodeProvider without an explicit spec", async () => {
     fetchMock().mockResolvedValue(
@@ -532,7 +554,7 @@ describe("relative and unusable provider URLs", () => {
   });
 
   it("does not fetch the current page when an operation URL is missing", async () => {
-    const noOps = { id: "no-ops", throttle_ms: 0 } as ProviderConfig;
+    const noOps = { id: "no-ops", throttle_ms: 0 };
     const r = await geocode(mockMap, "No Ops Address", "en", noOps);
     expect(r).toBeNull();
     const addr = await reverseGeocode(mockMap, 8.8, 3.3, "en", noOps);
@@ -546,7 +568,7 @@ describe("relative and unusable provider URLs", () => {
       throttle_ms: 0,
       search: { url: "http://[", params: { a: "1" } },
       reverse: { url: "http://[" },
-    } as ProviderConfig;
+    };
     await expect(
       geocode(mockMap, "Broken URL Address", "en", broken),
     ).resolves.toBeNull();

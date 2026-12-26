@@ -42,6 +42,8 @@ describe("nominatim provider URLs", () => {
 describe("formatAddress", () => {
   it("returns empty string for empty input", () => {
     expect(formatAddress("")).toBe("");
+    // negative: null/undefined are outside the declared input type; the
+    // empty-input guard must still answer "" rather than throw.
     expect(formatAddress(null as unknown as never)).toBe("");
     expect(formatAddress(undefined as unknown as never)).toBe("");
   });
