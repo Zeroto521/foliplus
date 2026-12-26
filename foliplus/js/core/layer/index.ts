@@ -127,7 +127,11 @@ export {
   labelPatch,
   labelPatchFromProvider,
 } from "./resolve/dimension/label.js";
-export { borderPatch, borderPatchFromProvider } from "./resolve/dimension/border.js";
+export {
+  borderOf,
+  borderPatch,
+  borderPatchFromProvider,
+} from "./resolve/dimension/border.js";
 export type { BorderPatch } from "./resolve/dimension/border.js";
 export type { LabelResolution } from "./resolve/dimension/label.js";
 // The build registry folds every #core/layer deep import into this barrel, so

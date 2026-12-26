@@ -114,10 +114,7 @@ const DIMENSION_REGISTRY = [
     capability: "stroke",
     snapshot: true,
     publicPatch: DIM.BORDER,
-    read: {
-      module: null,
-      reason: "border effective read is not owned; borderPatch is the write merge",
-    },
+    read: { module: "border", fn: "borderOf" },
     intent: [
       { key: INTENT.BORDER_COLOR, provenance: true, live: "string" },
       { key: INTENT.BORDER_WEIGHT, provenance: true, live: "number" },

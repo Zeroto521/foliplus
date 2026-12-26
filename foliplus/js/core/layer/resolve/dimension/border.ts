@@ -1,14 +1,33 @@
-// core/layer/resolve/dimension/border — the single typed write seam for a layer's border.
+// core/layer/resolve/dimension/border — the single typed seams for a layer's border.
 //
 // Border is a style-value dimension with two owners: a vector layer stores the
 // user's intent keys and paints through eachLayer, while a delegated layer
 // (HeatmapControl) owns its own canvas and accepts the same canonical patch.
-// labelPatch (the sibling seam) established the contract: only known keys are
-// accepted, each keeps its type contract, the result is a sparse record that
-// carries exactly the keys the patch supplied, and `changed` says whether any
-// key landed, so a caller can refuse to record an empty write. Border follows
-// the same shape, which is what keeps the vector and delegated write paths from
-// drifting apart.
+//
+// Three seams live here with distinct roles, split by direction like label:
+//   borderOf                read: intent ?? declared ?? author per key, with
+//                           the mode derived from the merged result (the
+//                           registered DimensionSpec.read)
+//   borderPatch             write: one user patch → the stored record
+//   borderPatchFromProvider write-back: provider keys → the patch a
+//                           component's styleApply receives. The delegated
+//                           provider MERGE onto the read value stays
+//                           control-side in styleQuery (it is a carrier
+//                           special case, not part of the single-owner
+//                           three-tier synthesis).
+//
+// Provenance deliberately does not live in borderOf: the snapshot
+// provenance is derived by the control's prov()/valueSource walk, and a
+// second derivation in the read seam would be a second source.
+//
+// labelPatch (the sibling seam) established the write contract: only known
+// keys are accepted, each keeps its type contract, the result is a sparse
+// record that carries exactly the keys the patch supplied, and `changed`
+// says whether any key landed, so a caller can refuse to record an empty
+// write. Border follows the same shape, which is what keeps the vector and
+// delegated write paths from drifting apart.
+import { STYLE_MODE, type StyleMode } from "#core/layer/intent.js";
+import type { ValueConfig } from "#core/layer/intent.js";
 import { isFiniteNumber } from "#core/value/index.js";
 
 /** One border write. Sparse on purpose: the component or the intent store owns
@@ -59,5 +78,53 @@ const borderPatchFromProvider = (
   return Object.keys(patch).length > 0 ? (patch as BorderPatch) : null;
 };
 
-export { borderPatch, borderPatchFromProvider };
+/** The pure candidates of the border merge, lowest precedence first. The
+ *  author tier is the captured stroke paint as one record. */
+type BorderInputs = {
+  intent: {
+    color?: string;
+    weight?: number;
+    mode?: StyleMode;
+    value?: ValueConfig;
+  };
+  declared: {
+    color?: string;
+    weight?: number;
+    mode?: StyleMode;
+    value?: ValueConfig;
+  };
+  author: {
+    color: string;
+    weight: number;
+  };
+};
+
+/** Resolve a layer's effective border paint (single owner, no provider
+ *  merge): colour/weight merge intent ?? declared ?? author per key;
+ *  the value config merges intent ?? declared; the mode is the merged
+ *  explicit mode, else derived from the merged value's existence
+ *  (value config present → "value", else "solid") — the one derivation
+ *  the control-side `resolveStrokeMode` previously owned locally. */
+const borderOf = ({
+  intent,
+  declared,
+  author,
+}: BorderInputs): {
+  color: string;
+  weight: number;
+  mode: StyleMode;
+  value: ValueConfig | undefined;
+} => {
+  const value = intent.value ?? declared.value;
+  const mode =
+    intent.mode ?? declared.mode ?? (value !== undefined ? STYLE_MODE.VALUE : STYLE_MODE.SOLID);
+  return {
+    color: intent.color ?? declared.color ?? author.color,
+    weight: intent.weight ?? declared.weight ?? author.weight,
+    mode,
+    value,
+  };
+};
+
+export { borderOf, borderPatch, borderPatchFromProvider };
 export type { BorderPatch };

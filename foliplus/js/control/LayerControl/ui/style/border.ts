@@ -75,6 +75,7 @@ import {
   STYLE_MODE,
   type StyleMode,
   type ValueConfig,
+  borderOf,
   isLineGeometryLeaf,
   isPointGeometryLeaf,
 } from "#core/layer/index.js";
@@ -292,16 +293,24 @@ const declaredBorderMode = (ui: LayerUI, layerId: string): StyleMode | undefined
 
 /** The mode the border row shows and the stroke paints.
  *
- *  mode or (value ? value : solid) — the shared stroke resolver. A stored
- *  mode always wins; a mode-less border defers to the author's declared
- *  mode (foliplus.border), then to whether an own value exists. No
- *  fill-side fallback beyond the declaration: the border never inherits
- *  the fill's config. */
+ *  Delegates to the core read seam (`borderOf`), the single owner of the
+ *  derivation: explicit mode (intent, else declared) wins; an absent mode
+ *  defers to whether the merged value config exists. No fill-side
+ *  fallback beyond the declaration: the border never inherits the fill's
+ *  config. The author tier is irrelevant to the mode and supplied as the
+ *  captured stroke for shape completeness. */
 const effectiveBorderMode = (ui: LayerUI, layerId: string): StyleMode =>
-  resolveStrokeMode(
-    resolveIntent(ui, layerId, INTENT.BORDER_STYLE_MODE),
-    effectiveBorderValue(ui, layerId),
-  );
+  borderOf({
+    intent: {
+      mode: getIntent(ui, layerId, INTENT.BORDER_STYLE_MODE),
+      value: getIntent(ui, layerId, INTENT.BORDER_VALUE),
+    },
+    declared: {
+      mode: declaredBorderMode(ui, layerId),
+      value: declaredBorderValue(ui, layerId),
+    },
+    author: authoredBorder(ui, layerId),
+  }).mode;
 
 /** Whether a value config is actually in force on the border face. The value
  *  mode is active exactly when the mode is value and a value exists; anything
@@ -1310,13 +1319,35 @@ const BORDER_DIMENSION = defineDimension<{
   value: (ui, layerId) => {
     const layerInfo = ui.c.layerRegistry.get(layerId);
     if (!layerInfo) return undefined;
-    const author = authoredBorder(ui, layerId);
-    const value = effectiveBorderValue(ui, layerId);
+    // Pure candidates for the core seam: stored intent keys, the declared
+    // border readers (each self-gating on its own intent key), and the
+    // captured author stroke. The seam owns the per-key merge and the
+    // mode derivation; the delegated provider merge stays in styleQuery
+    // on top of this value. Field resolution stays control-side, applied
+    // to the seam's merged config below.
+    const merged = borderOf({
+      intent: {
+        color: getIntent(ui, layerId, INTENT.BORDER_COLOR),
+        weight: getIntent(ui, layerId, INTENT.BORDER_WEIGHT),
+        mode: getIntent(ui, layerId, INTENT.BORDER_STYLE_MODE),
+        value: getIntent(ui, layerId, INTENT.BORDER_VALUE),
+      },
+      declared: {
+        color: declaredBorderColor(ui, layerId),
+        weight: declaredBorderWeight(ui, layerId),
+        mode: declaredBorderMode(ui, layerId),
+        value: declaredBorderValue(ui, layerId),
+      },
+      author: authoredBorder(ui, layerId),
+    });
     return {
-      color: resolveIntent(ui, layerId, INTENT.BORDER_COLOR) ?? author.color,
-      weight: resolveIntent(ui, layerId, INTENT.BORDER_WEIGHT) ?? author.weight,
-      mode: effectiveBorderMode(ui, layerId),
-      value: value === undefined ? undefined : resolvedValue(ui, layerId, value),
+      color: merged.color,
+      weight: merged.weight,
+      mode: merged.mode,
+      value:
+        merged.value === undefined
+          ? undefined
+          : resolvedValue(ui, layerId, merged.value),
     };
   },
   row: buildBorderRow,
