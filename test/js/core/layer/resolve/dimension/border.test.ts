@@ -1,10 +1,72 @@
-// test/js/core/layer/resolve/dimension/border — the single border write seam: sparse patches, type gates and provider-key translation.
+// test/js/core/layer/resolve/dimension/border — the border read seam (single-owner synthesis + mode derivation) and the write seam: sparse patches, type gates and provider-key translation.
 import { describe, expect, it } from "vitest";
 import {
   type BorderPatch,
+  type ValueConfig,
+  borderOf,
   borderPatch,
   borderPatchFromProvider,
 } from "#core/layer/index.js";
+
+const VALUE: ValueConfig = {
+  field: "pop",
+  method: "quantile",
+  classes: 5,
+  scheme: "YlOrBr",
+};
+
+describe("borderOf (read seam)", () => {
+  it("merges colour/weight intent over declared over author, per key", () => {
+    expect(
+      borderOf({
+        intent: { color: "#111111" },
+        declared: { color: "#222222", weight: 5 },
+        author: { color: "#333333", weight: 2 },
+      }),
+    ).toEqual({ color: "#111111", weight: 5, mode: "solid", value: undefined });
+  });
+
+  it("derives the mode from the merged value when no explicit mode exists", () => {
+    expect(
+      borderOf({
+        intent: {},
+        declared: { value: VALUE },
+        author: { color: "#333333", weight: 2 },
+      }),
+    ).toEqual({ color: "#333333", weight: 2, mode: "value", value: VALUE });
+  });
+
+  it("prefers an explicit declared mode over the value-derived mode", () => {
+    expect(
+      borderOf({
+        intent: {},
+        declared: { mode: "solid", value: VALUE },
+        author: { color: "#333333", weight: 2 },
+      }).mode,
+    ).toBe("solid");
+  });
+
+  it("prefers an explicit intent mode and value over the declared tier", () => {
+    const intentValue = { ...VALUE, field: "intent-field" };
+    expect(
+      borderOf({
+        intent: { mode: "value", value: intentValue },
+        declared: { mode: "solid", value: VALUE },
+        author: { color: "#333333", weight: 2 },
+      }),
+    ).toEqual({ color: "#333333", weight: 2, mode: "value", value: intentValue });
+  });
+
+  it("falls back to the captured author stroke with a solid mode", () => {
+    expect(
+      borderOf({
+        intent: {},
+        declared: {},
+        author: { color: "#333333", weight: 2 },
+      }),
+    ).toEqual({ color: "#333333", weight: 2, mode: "solid", value: undefined });
+  });
+});
 
 const BASE: BorderPatch = { color: "#333333", weight: 2 };
 
