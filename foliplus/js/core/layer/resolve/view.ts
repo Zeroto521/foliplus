@@ -99,7 +99,15 @@ const isBranchEntry = (
  *  container of the folder mirror. The View shell and `aggregates` stay
  *  writable because `withAggregates` replaces the table on every panelVersion
  *  bump (the #2121 contract: the Map instance is not a stable identity). One
- *  call site, so the frozen set cannot drift per reader. */
+ *  call site, so the frozen set cannot drift per reader.
+ *
+ *  Writable-surface registration (the one shell exception): exactly two
+ *  slots stay assignable on the shell - `aggregates` (replaced wholesale
+ *  by `withAggregates`, never mutated entry-wise by anyone) and no other.
+ *  Every other shell field is still only type-readonly, so a runtime write
+ *  to one would succeed silently; the guard is the readonly type plus the
+ *  immutability suite (V1/V2), and any NEW writable slot must be added
+ *  here with its reason before it is used. */
 const freezeResolved = (view: OrderView): OrderView => {
   // Element objects too, not only the arrays: a frozen array still hands out
   // mutable row/branch objects. LayerRecord members stay unfrozen - they belong to

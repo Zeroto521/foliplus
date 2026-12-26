@@ -99,4 +99,34 @@ describe("resolved View immutability", () => {
     expect(view.aggregates.get("overlay")?.total).toBe(2);
     expect(view.aggregates.get("base")?.total).toBe(1);
   });
+
+  it("V5: a fresh doc with a different insertion order resolves in its own order", () => {
+    // The declIndex cache keys on doc identity: a NEW doc object (the only
+    // shape production ever hands the resolver - commands always build one)
+    // must not inherit the previous doc's declaration index. Same ranks,
+    // opposite insertion order, opposite tie-break outcome.
+    const registry = [info("a", "overlay"), info("b", "overlay")];
+    const forward = resolveOrderView(
+      defaultDoc([decl("a", "overlay"), decl("b", "overlay")]),
+      registry,
+    );
+    const reversed = resolveOrderView(
+      defaultDoc([decl("b", "overlay"), decl("a", "overlay")]),
+      registry,
+    );
+    expect(forward.z).toEqual(["a", "b"]);
+    expect(reversed.z).toEqual(["b", "a"]);
+  });
+
+  it("V6: aggregates is the only shell slot a refresh may replace", () => {
+    const view = fixture();
+    const rowsRef = view.rows;
+    const entriesRef = view.entries;
+    const zRef = view.z;
+    withAggregates(view, () => false);
+    expect(view.rows).toBe(rowsRef);
+    expect(view.entries).toBe(entriesRef);
+    expect(view.z).toBe(zRef);
+    expect(view.aggregates.get("overlay")?.total).toBe(2);
+  });
 });
