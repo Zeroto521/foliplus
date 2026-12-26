@@ -40,9 +40,9 @@ type VisibilityReasonCode =
  *  There is deliberately no ancestor factor: a folded ancestor hides its
  *  rows in the panel projection (RowModel.hiddenByAncestor), never on the
  *  map container, so no caller could observe a fold from the map side and
- *  the old always-true factor only carried dead weight. The
- *  LAYER_REASON.visibility.ANCESTOR code stays declared (published
- *  vocabulary) but no verdict can name it any more.
+ *  the old always-true factor only carried dead weight. The former
+ *  LAYER_REASON.visibility.ANCESTOR code was removed from the published
+ *  vocabulary with that factor.
  */
 type VisibilityFactors = {
   declared: boolean;
