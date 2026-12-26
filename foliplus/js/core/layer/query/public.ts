@@ -102,7 +102,6 @@ const LAYER_REASON = Object.freeze({
     ZOOM: "visibility.zoom",
     OPACITY: "visibility.opacity",
     FILTER: "visibility.filter",
-    ANCESTOR: "visibility.ancestor",
   }),
   dispatch: Object.freeze({
     UNSUPPORTED: "dispatch.unsupportedCommand",

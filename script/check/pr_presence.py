@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 """Decide whether a feat/fix PR declares its user-visible change.
 
 A feat/fix PR must either touch CHANGELOG.md or say in its body that the change

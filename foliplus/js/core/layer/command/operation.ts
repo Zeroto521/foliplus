@@ -206,17 +206,18 @@ const moveBranch = (
 const deleteBranch = (doc: OrderDoc, key: string): OrderDoc => {
   const node = doc.nodes[key];
   if (node === undefined) return doc;
-  // Two parents, and the measured answer is that two single-parent scans beat
-  // one index here: building the index sorts every bucket, which costs more than
-  // the one extra scan it saves (2,500-node doc with 500 folders: 8,506 reads
-  // before, 9,000 with the index). The index pays when the command asks about
-  // as many parents as the document has, as the empty-folder clean does.
-  const siblings = childrenOf(doc, null);
+  // Two parents asked of one snapshot: build the shared child index once and
+  // answer both lookups from it. The index sorts with the same `byRank`
+  // `childrenOf` uses (production order: declaration index cached per doc),
+  // so the buckets are identical by construction; measured on that path it
+  // beats two whole-map scans at document scale (see impl report).
+  const childIndex = buildChildIndex(doc);
+  const siblings = childIndex.get(null) ?? [];
   const fIdx = siblings.indexOf(key);
   const prevRoot = fIdx > 0 ? doc.nodes[siblings[fIdx - 1]].rank : null;
   const nextRoot =
     fIdx >= 0 && fIdx + 1 < siblings.length ? doc.nodes[siblings[fIdx + 1]].rank : null;
-  const members = childrenOf(doc, key);
+  const members = childIndex.get(key) ?? [];
   const out = clone(doc);
   delete out.nodes[key];
   let boundary = prevRoot;
