@@ -1,3 +1,6 @@
+import type * as L from "leaflet";
+import { vi } from "vitest";
+
 // Shared helpers for core unit tests.
 //
 // The GeoJSON readers live in the suite-wide `test/js/fixture.ts`; re-export
@@ -11,9 +14,6 @@
  *  double casts — is where a shape becomes the layer type the seam
  *  declares. Genuine-instance sites must not use it. */
 export const asLayer = (shape: object): L.Layer => shape as unknown as L.Layer;
-
-import type * as L from "leaflet";
-import { vi } from "vitest";
 
 export { loadFeature, loadGeoJSON, loadGeometry } from "../fixture.js";
 
