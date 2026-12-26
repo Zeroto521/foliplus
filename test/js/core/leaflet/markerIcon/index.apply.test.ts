@@ -4,11 +4,15 @@ import {
   makeAuthorIcon,
   makeDefaultIconAuthor,
 } from "#test/control/LayerControl/ui/fixture.js";
+import type * as L from "leaflet";
 import {
+  glyphProbeWindow,
+  leafletOf,
   makeMarker,
   makeMarkerGroup,
   setupMarkerIconDom,
   teardownMarkerIconDom,
+  TestDivIcon,
 } from "./markerIcon.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -85,7 +89,7 @@ describe("applyMarkerColorToLeaves", () => {
     // buildMarkerIcon's isDefaultIcon branch: an L.Icon.Default author with a
     // non-renderable glyph (glyphAvailable false) must return the author icon
     // unchanged — the honest degradation, never a substituted symbol.
-    (window as any).__glyphProbePainted = false;
+    glyphProbeWindow(window).__glyphProbePainted = false;
     const author = makeDefaultIconAuthor();
     const m = makeMarker(author);
     applyMarkerColorToLeaves(
@@ -112,7 +116,7 @@ describe("applyMarkerColorToLeaves", () => {
   it("derives the chassis through a null author options object (?? null arm)", () => {
     // The author declares no options object at all — Object.assign inherits
     // from Object.create(null) so the markerColor write still lands.
-    const author: any = {
+    const author = {
       createIcon: vi.fn(() => {
         const div = document.createElement("div");
         div.className = "bare-icon";
@@ -139,8 +143,10 @@ describe("in-place paint (no rebuild)", () => {
   // the marker is on the map) and setIcon swaps it, mirroring Leaflet's
   // Marker._initIcon. A pure color/opacity write must paint that element's
   // inner nodes directly and NOT call setIcon.
-  const makeMountedMarker = (icon: unknown): any => {
-    const m = makeMarker(icon);
+  const makeMountedMarker = (icon: unknown) => {
+    const m = makeMarker(icon) as ReturnType<typeof makeMarker> & {
+      _icon: HTMLElement;
+    };
     m._icon = m.options.icon.createIcon();
     m.setIcon = vi.fn((next: unknown) => {
       m.options.icon = next;
@@ -516,9 +522,9 @@ describe("applyIconToLeaves — url source", () => {
   // buildUrlIcon does `new L.Icon(...)`, so the shared beforeEach's plain
   // object stub is not enough here — give the url tests a constructable class.
   beforeEach(() => {
-    (window.L as any).Icon = class {
-      options: any;
-      constructor(opts: any) {
+    leafletOf(window).Icon = class {
+      options: Record<string, unknown> = {};
+      constructor(opts?: Record<string, unknown>) {
         this.options = { ...opts };
       }
     };
@@ -531,7 +537,7 @@ describe("applyIconToLeaves — url source", () => {
       kind: "url",
       value: "https://example.com/a.png",
     });
-    const icon: any = leaf.options.icon;
+    const icon = leaf.options.icon as { options: Record<string, unknown>; createIcon: () => HTMLElement & HTMLImageElement };
     expect(icon).not.toBe(author);
     expect(icon.options.iconUrl).toBe("https://example.com/a.png");
     expect(icon.options.loading).toBe("lazy");
@@ -545,7 +551,7 @@ describe("applyIconToLeaves — url source", () => {
       kind: "url",
       value: "https://example.com/b.png",
     });
-    const icon: any = leaf.options.icon;
+    const icon = leaf.options.icon as { options: Record<string, unknown>; createIcon: () => HTMLElement & HTMLImageElement };
     // The jsdom L stub carries no _createImg, so createIcon falls through to
     // the author's own chassis build (a div here) — the URL icon is still a
     // real L.Icon carrying the URL; only the element factory differs.
@@ -558,9 +564,9 @@ describe("applyIconToLeaves — url source", () => {
     // Give the L stub a _createImg so the error-handler branch is built.
     const author = makeAuthorIcon();
     const leaf = makeMarker(author);
-    (window.L as any).Icon = class {
-      options: any;
-      constructor(opts: any) {
+    leafletOf(window).Icon = class {
+      options: Record<string, unknown> = {};
+      constructor(opts?: Record<string, unknown>) {
         this.options = opts;
       }
       _createImg() {
@@ -582,7 +588,7 @@ describe("applyIconToLeaves — url source", () => {
       kind: "url",
       value: "https://example.com/broken.png",
     });
-    const icon: any = leaf.options.icon;
+    const icon = leaf.options.icon as { options: Record<string, unknown>; createIcon: () => HTMLElement & HTMLImageElement };
     const img: HTMLImageElement = icon.createIcon();
     expect(img.tagName).toBe("IMG");
     expect(img.src).toBe("https://example.com/broken.png");
@@ -600,34 +606,34 @@ describe("applyIconToLeaves — url source fallback", () => {
   // falls to () => document.createElement("img"). Stub L.Icon without
   // _createImg and a bare author (no createIcon) to reach it.
   beforeEach(() => {
-    (window.L as any).Icon = class {
-      options: any;
-      constructor(opts: any) {
+    leafletOf(window).Icon = class {
+      options: Record<string, unknown> = {};
+      constructor(opts?: Record<string, unknown>) {
         this.options = { ...opts };
       }
       _setIconStyles() {}
     };
-    (window.L as any).Icon.Default = class {};
-    (window.L as any).DivIcon = class {
-      constructor(public options: any) {}
-    };
-    (window.L as any).divIcon = vi.fn((o: any) => new (window.L as any).DivIcon(o));
+    leafletOf(window).Icon.Default = class {};
+    leafletOf(window).DivIcon = TestDivIcon;
+    leafletOf(window).divIcon = vi.fn((o?: L.DivIconOptions) => new TestDivIcon(o));
   });
 
   it("uses document.createElement as the img factory when no _createImg/authorCreate exist", () => {
-    const leaf: any = {
+    const leaf = {
       feature: { properties: {} },
-      options: {},
+      options: {} as Record<string, unknown>,
       setIcon: vi.fn(),
       getElement: () => document.createElement("div"),
     };
-    const layer = { options: {}, eachLayer: vi.fn((fn: (l: any) => void) => fn(leaf)) };
+    const layer = { options: {}, eachLayer: vi.fn((fn: (l: unknown) => void) => fn(leaf)) };
     applyIconToLeaves(layer, "star", undefined, undefined, undefined, {
       kind: "url",
       value: "https://example.com/fallback.png",
     });
     expect(leaf.setIcon).toHaveBeenCalled();
-    const icon = leaf.setIcon.mock.calls[0][0];
+    const icon = leaf.setIcon.mock.calls[0][0] as {
+      options: Record<string, unknown>;
+    };
     expect(icon.options.iconUrl).toBe("https://example.com/fallback.png");
   });
 
@@ -636,13 +642,13 @@ describe("applyIconToLeaves — url source fallback", () => {
     // authorCreate is a function. The derived icon replaced the leaf's icon
     // (setIcon was called with it); call its createIcon to hit the arm and
     // assert it yields an IMG element.
-    const leaf: any = {
+    const leaf = {
       feature: { properties: {} },
-      options: {},
+      options: {} as Record<string, unknown>,
       setIcon: vi.fn(),
       getElement: () => document.createElement("div"),
     };
-    const layer = { options: {}, eachLayer: vi.fn((fn: (l: any) => void) => fn(leaf)) };
+    const layer = { options: {}, eachLayer: vi.fn((fn: (l: unknown) => void) => fn(leaf)) };
     applyIconToLeaves(layer, "star", undefined, undefined, undefined, {
       kind: "url",
       value: "https://example.com/fallback2.png",
@@ -661,7 +667,7 @@ describe("applyIconToLeaves — divicon-class source", () => {
       value: "pin",
     });
     expect(window.L.divIcon).toHaveBeenCalled();
-    const opts = (window.L.divIcon as any).mock.calls[0][0];
+    const opts = vi.mocked(leafletOf(window).divIcon).mock.calls[0][0];
     expect(opts.className).toBe("foliplus-shape-pin");
     expect(typeof opts.html).toBe("string");
     expect(opts.html).toContain("foliplus-marker-glyph");
@@ -684,7 +690,7 @@ describe("applyIconToLeaves — divicon-class source", () => {
       kind: "divicon-class",
       value: "square",
     });
-    const opts = (window.L.divIcon as any).mock.calls[0][0];
+    const opts = vi.mocked(leafletOf(window).divIcon).mock.calls[0][0];
     expect(opts.className).toBe("foliplus-shape-square");
     expect(opts.html).toContain("color:");
     // composeColorAlpha(#ff0000, 50) -> rgba with 0.5 alpha.
@@ -704,9 +710,9 @@ describe("applyIconToLeaves — url onerror degradation edge arms", () => {
   it("onerror with no authorCreate leaves the broken img in place", () => {
     // authorCreate null arm (L218 false) + fresh=null (L221 left-false):
     // nothing replaces the img; the browser shows its own broken-image state.
-    (window.L as any).Icon = class {
-      options: any;
-      constructor(opts: any) {
+    leafletOf(window).Icon = class {
+      options: Record<string, unknown> = {};
+      constructor(opts?: Record<string, unknown>) {
         this.options = opts;
       }
       _createImg() {
@@ -714,13 +720,13 @@ describe("applyIconToLeaves — url onerror degradation edge arms", () => {
       }
       _setIconStyles() {}
     };
-    const author: any = {}; // no createIcon -> authorCreate undefined
+    const author = {}; // no createIcon -> authorCreate undefined
     const leaf = makeMarker(author);
     applyIconToLeaves(makeMarkerGroup(leaf), "star", undefined, undefined, undefined, {
       kind: "url",
       value: "https://example.com/broken2.png",
     });
-    const icon: any = leaf.options.icon;
+    const icon = leaf.options.icon as { options: Record<string, unknown>; createIcon: () => HTMLElement & HTMLImageElement };
     const img: HTMLImageElement = icon.createIcon();
     const host = document.createElement("div");
     host.appendChild(img);
@@ -732,9 +738,9 @@ describe("applyIconToLeaves — url onerror degradation edge arms", () => {
   it("onerror with a detached img (no parentNode) leaves it detached", () => {
     // fresh-present but img.parentNode null arm (L221 right-false): the fresh
     // element is built but cannot be swapped in, so nothing changes.
-    (window.L as any).Icon = class {
-      options: any;
-      constructor(opts: any) {
+    leafletOf(window).Icon = class {
+      options: Record<string, unknown> = {};
+      constructor(opts?: Record<string, unknown>) {
         this.options = opts;
       }
       _createImg() {
@@ -750,7 +756,7 @@ describe("applyIconToLeaves — url onerror degradation edge arms", () => {
       kind: "url",
       value: "https://example.com/broken3.png",
     });
-    const icon: any = leaf.options.icon;
+    const icon = leaf.options.icon as { options: Record<string, unknown>; createIcon: () => HTMLElement & HTMLImageElement };
     const img: HTMLImageElement = icon.createIcon();
     // Do NOT mount the img: parentNode stays null.
     img.onerror?.(new Event("error"));
@@ -760,9 +766,9 @@ describe("applyIconToLeaves — url onerror degradation edge arms", () => {
 
   it("skips _setIconStyles when the L stub lacks it", () => {
     // L228 false arm: no _setIconStyles on the stub -> the call is skipped.
-    (window.L as any).Icon = class {
-      options: any;
-      constructor(opts: any) {
+    leafletOf(window).Icon = class {
+      options: Record<string, unknown> = {};
+      constructor(opts?: Record<string, unknown>) {
         this.options = opts;
       }
       _createImg() {
@@ -776,7 +782,7 @@ describe("applyIconToLeaves — url onerror degradation edge arms", () => {
       kind: "url",
       value: "https://example.com/plain.png",
     });
-    const icon: any = leaf.options.icon;
+    const icon = leaf.options.icon as { options: Record<string, unknown>; createIcon: () => HTMLElement & HTMLImageElement };
     const img: HTMLImageElement = icon.createIcon();
     expect(img.tagName).toBe("IMG");
   });
