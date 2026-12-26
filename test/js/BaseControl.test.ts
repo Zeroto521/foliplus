@@ -88,9 +88,11 @@ describe("BaseControl", () => {
     }
     const ctrl = new TestCtrl();
     ctrl._map = map;
+    const clickSpy = vi.spyOn(window.L.DomEvent, "disableClickPropagation");
+    const scrollSpy = vi.spyOn(window.L.DomEvent, "disableScrollPropagation");
     ctrl.onAdd();
-    expect(window.L.DomEvent.disableClickPropagation).toHaveBeenCalled();
-    expect(window.L.DomEvent.disableScrollPropagation).toHaveBeenCalled();
+    expect(clickSpy).toHaveBeenCalled();
+    expect(scrollSpy).toHaveBeenCalled();
   });
 
   it("emits CONTROL_ATTACHED after onAdd (ready signal)", () => {
@@ -272,12 +274,11 @@ describe("BaseControl", () => {
 
   it("claims owner identity when the event runtime cannot mount", () => {
     const degraded = makeGenuineMap();
-    ensureEvents(degraded);
     ensureOwnerApi(degraded);
     const unavailable = vi.fn(() => {
       throw new Error("events unavailable");
     });
-    Object.defineProperty(degraded.foliplus, "events", {
+    Object.defineProperty(degraded.foliplus!, "events", {
       configurable: true,
       get: () => undefined,
       set: unavailable,
@@ -295,7 +296,7 @@ describe("BaseControl", () => {
     const container = ctrl.onAdd();
     expect(container).toBeInstanceOf(HTMLElement);
     expect(unavailable).toHaveBeenCalled();
-    expect(degraded.foliplus.registerOwner).toBeTypeOf("function");
+    expect(degraded.foliplus!.registerOwner).toBeTypeOf("function");
     ctrl.onRemove();
   });
 
@@ -444,17 +445,13 @@ describe("BaseControl", () => {
     ctrl._map = map;
     ctrl.onAdd();
     const el = document.createElement("div");
-    const addSpy = vi.fn();
-    el.addEventListener = addSpy;
+    const addSpy = vi.spyOn(el, "addEventListener");
     const fn = () => {};
 
     ctrl.on(el, "click", fn);
     expect(addSpy).toHaveBeenCalledTimes(1);
-    const [type, passed, options] = addSpy.mock.calls[0] as unknown as [
-      string,
-      unknown,
-      AddEventListenerOptions,
-    ];
+    const [type, passed, rawOptions] = addSpy.mock.calls[0]!;
+    const options = typeof rawOptions === "object" && rawOptions !== null ? rawOptions : {};
     expect(type).toBe("click");
     expect(passed).toBe(fn);
     // The signal handed to addEventListener is the one from this mounting —
@@ -508,21 +505,16 @@ describe("BaseControl", () => {
     ctrl._map = map;
     ctrl.onAdd();
     const el = document.createElement("div");
-    const addSpy = vi.fn();
-    const removeSpy = vi.fn();
-    el.addEventListener = addSpy;
-    el.removeEventListener = removeSpy;
+    const addSpy = vi.spyOn(el, "addEventListener");
+    const removeSpy = vi.spyOn(el, "removeEventListener");
     const fn = () => {};
 
     const unbind = ctrl.on(el, "mousedown", fn, {
       capture: true,
       passive: false,
     });
-    const [, , options] = addSpy.mock.calls[0] as unknown as [
-      string,
-      unknown,
-      AddEventListenerOptions,
-    ];
+    const [, , rawOptions] = addSpy.mock.calls[0]!;
+    const options = typeof rawOptions === "object" && rawOptions !== null ? rawOptions : {};
     expect(options.capture).toBe(true);
     expect(options.signal).toBe(ctrl.signal);
     unbind();
@@ -725,8 +717,7 @@ describe("BaseControl", () => {
     ctrl._map = map;
     ctrl.onAdd();
 
-    // negative: an effect returning a non-cleanup shape exercises the
-    // no-.cancel warning branch; the declared return type excludes it.
+    // negative: malformed effect value exercises warn branch
     ctrl.effect(() => ({ value: 42 }) as unknown as never);
     expect(ctrl.cleanups).toHaveLength(0);
     expect(warn).toHaveBeenCalledTimes(1);
@@ -791,15 +782,11 @@ describe("BaseControl", () => {
     ctrl._map = map;
     ctrl.onAdd();
     const el = document.createElement("div");
-    const addSpy = vi.fn();
-    el.addEventListener = addSpy;
+    const addSpy = vi.spyOn(el, "addEventListener");
     const shared = ctrl.signal;
     ctrl.on(el, "click", () => {});
-    const [, , opts] = addSpy.mock.calls[0] as unknown as [
-      string,
-      unknown,
-      AddEventListenerOptions,
-    ];
+    const [, , rawOpts] = addSpy.mock.calls[0]!;
+    const opts = typeof rawOpts === "object" && rawOpts !== null ? rawOpts : {};
     expect(opts.signal).toBe(shared);
   });
 
@@ -811,28 +798,15 @@ describe("BaseControl", () => {
     // A proxy for "control-owned DOM" is the number of containers still
     // attached to the document. Each mounting builds fresh DOM and
     // registers fresh listeners; each unmount must release every one.
-    class MockMap {
-      _events: Record<string, Array<{ fn: unknown }>> = {};
-      on(type: string, fn: unknown) {
-        (this._events[type] ??= []).push({ fn });
-      }
-      off(type: string, fn: unknown) {
-        if (!this._events[type]) return;
-        this._events[type] = this._events[type].filter(e => e.fn !== fn);
-      }
-      listenerCount() {
-        return Object.values(this._events).reduce((n, arr) => n + arr.length, 0);
-      }
-    }
-
     const cleanupSpy = vi.fn();
     const N = 5;
     for (let i = 0; i < N; i++) {
-      const m = new MockMap();
+      const m = makeGenuineMap();
       const container = document.createElement("div");
       container.id = `cycle-${i}`;
       document.body.appendChild(container);
 
+      const onZoom = (): void => undefined;
       class TestCtrl extends BaseControl {
         buildDOM() {
           // Register everything the lifecycle is responsible for releasing:
@@ -842,34 +816,36 @@ describe("BaseControl", () => {
           // mapListeners array, and BaseControl via the cleanups array.
           const other = document.createElement("div");
           this.on(other, "click", () => {});
-          this.onMap("zoomend", () => {});
+          this.onMap("zoomend", onZoom);
           this.effect(() => cleanupSpy);
           return container;
         }
       }
 
       const c = new TestCtrl();
-      c._map = m as unknown as L.Map;
+      c._map = m;
       c.onAdd();
 
       // Mid-cycle sanity: the control's zoomend listener plus the event
       // bus's per-map unload teardown (ensureEvents wires it), and no
-      // cleanup has fired this cycle yet.
-      expect(m.listenerCount()).toBe(2);
+      // cleanup has fired this cycle yet. Membership is asked through
+      // Leaflet's public listens(type, fn), so the map's own internal
+      // zoomend handler never counts.
+      expect(m.listens("zoomend", onZoom)).toBe(true);
+      expect(m.listens("unload")).toBe(true);
       expect(document.querySelector(`#cycle-${i}`)).not.toBeNull();
       const beforeThisCycle = i;
 
       c.onRemove();
 
-      // Post-cycle: map listener released, and this cycle's cleanup has
-      // run exactly once (so total = i+1 after i+1 cycles). BaseControl
-      // does not remove the container itself — that is Leaflet's job via
-      // addTo — so the container staying in the DOM is not a leak here.
-      // What matters is that the *listener table* is empty and every
-      // effect cleanup has run exactly once per cycle.
-      // The control released its zoomend listener; the bus's unload teardown
-      // intentionally lives for the map's lifetime, not the control's.
-      expect(m.listenerCount(), `cycle ${i}: leftover map listener`).toBe(1);
+      // Post-cycle: the control's zoomend listener is released (the bus's
+      // unload teardown intentionally lives for the map's lifetime), and
+      // this cycle's cleanup has run exactly once.
+      expect(
+        m.listens("zoomend", onZoom),
+        `cycle ${i}: leftover map listener`,
+      ).toBe(false);
+      expect(m.listens("unload")).toBe(true);
       expect(
         cleanupSpy,
         `cycle ${i}: effect cleanup did not run`,
@@ -929,11 +905,12 @@ describe("BaseControl", () => {
     const ctrl = new TestCtrl();
     ctrl._map = map;
     ctrl.onAdd();
+    const signal = ctrl.signal;
 
     expect(() => ctrl.onRemove()).toThrow("boom");
     expect(cleanup).toHaveBeenCalledTimes(1);
     expect(ctrl.cleanups).toHaveLength(0);
-    expect((ctrl as unknown as { ac: AbortController | null }).ac).toBeNull();
+    expect(signal.aborted).toBe(true);
   });
 
   it("reports the step that threw and still unbinds the rest of the mount", () => {

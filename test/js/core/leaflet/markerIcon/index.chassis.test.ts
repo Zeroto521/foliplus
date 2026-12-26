@@ -23,6 +23,10 @@ const withSprite = (sprite: { url: string; position: string; size: string }) => 
     style.backgroundImage = sprite.url;
     style.backgroundPosition = sprite.position;
     style.backgroundSize = sprite.size;
+    // The glyph probe reads ::before content through the same stub; answer
+    // with the painted codepoint the DOM setup stubed, so availability
+    // matches the render path these cases exercise.
+    style.setProperty("content", '"\\f00a"');
     return style;
   });
   return () => real;
@@ -164,13 +168,13 @@ describe("chassis sprite cache", () => {
 
   /** The chassis span of one built icon, or null when the sprite read missed. */
   const chassisOf = (color: string): HTMLElement | null =>
-    (
+    paintedIconOf(
       buildMarkerIcon({
         author: makeAuthorIcon({ bg: "none" }),
         glyph: "circle",
         markerColor: color,
         markerColorOpacity: 50,
-      }));
+      }),
     )
       .createIcon!()
       .querySelector(".foliplus-marker-chassis");

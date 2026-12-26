@@ -72,11 +72,7 @@ describe("core/layer traverse: isGroupLayer", () => {
     const prev = leafletOf(window).GeoJSON;
     leafletOf(window).GeoJSON = RealLeaflet.GeoJSON;
     try {
-      const geo = new RealLeaflet.GeoJSON({
-        type: "Feature",
-        geometry: { type: "Point", coordinates: [0, 0] },
-        properties: {},
-      });
+      const geo = new RealLeaflet.GeoJSON();
       expect(isGroupLayer(geo)).toBe(false);
     } finally {
       leafletOf(window).GeoJSON = prev;
@@ -91,11 +87,7 @@ describe("core/layer traverse: isGroupLayer", () => {
     leafletOf(window).FeatureGroup = RealLeaflet.FeatureGroup;
     leafletOf(window).GeoJSON = RealLeaflet.GeoJSON;
     try {
-      const geo = new RealLeaflet.GeoJSON({
-        type: "Feature",
-        geometry: { type: "Point", coordinates: [0, 0] },
-        properties: {},
-      });
+      const geo = new RealLeaflet.GeoJSON();
       expect(isGroupLayer(geo)).toBe(false);
     } finally {
       leafletOf(window).FeatureGroup = prevFG;
@@ -207,14 +199,11 @@ describe("core/layer traverse: countVisibleChildLayers", () => {
   });
 
   it("returns 0 when the map cannot answer membership", () => {
-    // A map whose hasLayer cannot answer membership yields a 0 count rather
-    // than a throw.
+    // A map without a callable hasLayer yields a 0 count rather than a throw.
     const a = marker();
     const layer = new RealLeaflet.LayerGroup([a]);
     const map = makeMap();
-    vi.spyOn(map, "hasLayer").mockImplementation(() => {
-      throw new Error("boom");
-    });
+    Object.defineProperty(map, "hasLayer", { value: undefined, configurable: true });
     expect(countVisibleChildLayers(layer, map)).toBe(0);
   });
 });
