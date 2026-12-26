@@ -309,6 +309,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the shared menu item state (hover/press/disabled/selected) is declared only in common/menu.css; other common stylesheets cannot redeclare its selectors or menu-row token bodies",
   "import-boundary":
     "the JS layer import-boundary rules (foliplus/js): a layer imports only itself and layers below it, the test/js barrel stays shallow, and core/layer runtime never reaches resolve",
+  "filter-store-single-source":
+    "the generic filter has one source on the layer record and one shared store seam; the controller keeps no layerFilters mirror and filter persistence never bypasses the shared store",
 };
 
 export { GUARD_TREE_SUBJECTS };
