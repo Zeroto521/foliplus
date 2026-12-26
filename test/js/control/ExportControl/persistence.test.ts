@@ -134,11 +134,13 @@ describe("persistenceMethods — loadSavedBounds guards", () => {
     };
     // Shift the mocked map's viewport to the southern hemisphere; the saved
     // northern bounds now fail the overlap check while still passing lat/lng.
-    (manager.map as any).getBounds = () => ({
-      getSouth: () => -90,
-      getNorth: () => -50,
-      getEast: () => 180,
-      getWest: () => -180,
+    Object.assign(manager.map, {
+      getBounds: () => ({
+        getSouth: () => -90,
+        getNorth: () => -50,
+        getEast: () => 180,
+        getWest: () => -180,
+      }),
     });
     manager.loadSavedBounds();
     expect(manager.savedBounds!.nw.lat).toBe(50);
@@ -234,7 +236,7 @@ describe("persistenceMethods — loadSavedBounds guards", () => {
     seed({ nw: { lat: 20, lng: 100 }, se: { lat: 10, lng: 110 } });
     const manager = makeManager();
     manager.savedBounds = null;
-    (manager.map as any).getBounds = () => viewport;
+    Object.assign(manager.map, { getBounds: () => viewport });
     manager.loadSavedBounds();
     expect(manager.savedBounds).toBeNull();
   });
@@ -516,12 +518,12 @@ describe("persistenceMethods — lockMap / unlockMap", () => {
   });
 
   it("lockMap returns early when the map reference is missing", () => {
-    (manager as any).map = null;
+    manager.map = null as unknown as L.Map; // negative: null-map guard
     expect(() => manager.lockMap()).not.toThrow();
   });
 
   it("unlockMap returns early when the map reference is missing", () => {
-    (manager as any).map = null;
+    manager.map = null as unknown as L.Map; // negative: null-map guard
     expect(() => manager.unlockMap()).not.toThrow();
   });
 });
@@ -563,13 +565,13 @@ describe("persistenceMethods — lockMap/unlockMap record-restore (A6)", () => {
   beforeEach(() => {
     manager = makeManager();
     HANDLERS.forEach((name, i) => {
-      (manager.map as any)[name] = makeHandler(HANDLER_STATES[i]);
+      Object.assign(manager.map, { [name]: makeHandler(HANDLER_STATES[i]) });
     });
   });
 
   const expectStates = (wanted: readonly boolean[]) => {
     HANDLERS.forEach((name, i) => {
-      expect((manager.map as any)[name].isEnabled(), name).toBe(wanted[i]);
+      expect(manager.map[name].enabled(), name).toBe(wanted[i]);
     });
   };
 
@@ -597,20 +599,20 @@ describe("persistenceMethods — lockMap/unlockMap record-restore (A6)", () => {
   });
 
   it("a missing optional handler is tolerated and the rest still restore", () => {
-    delete (manager.map as any).touchZoom;
-    delete (manager.map as any).boxZoom;
+    Reflect.deleteProperty(manager.map, "touchZoom");
+    Reflect.deleteProperty(manager.map, "boxZoom");
     manager.lockMap();
     // Only the surviving handlers are asserted while locked; the deleted
     // ones have no state to read back.
-    expect((manager.map as any).dragging.isEnabled()).toBe(false);
-    expect((manager.map as any).scrollWheelZoom.isEnabled()).toBe(false);
-    expect((manager.map as any).doubleClickZoom.isEnabled()).toBe(false);
-    expect((manager.map as any).keyboard.isEnabled()).toBe(false);
+    expect(manager.map.dragging.enabled()).toBe(false);
+    expect(manager.map.scrollWheelZoom.enabled()).toBe(false);
+    expect(manager.map.doubleClickZoom.enabled()).toBe(false);
+    expect(manager.map.keyboard.enabled()).toBe(false);
     manager.unlockMap();
-    expect((manager.map as any).dragging.isEnabled()).toBe(true);
-    expect((manager.map as any).scrollWheelZoom.isEnabled()).toBe(false);
-    expect((manager.map as any).doubleClickZoom.isEnabled()).toBe(true);
-    expect((manager.map as any).keyboard.isEnabled()).toBe(true);
+    expect(manager.map.dragging.enabled()).toBe(true);
+    expect(manager.map.scrollWheelZoom.enabled()).toBe(false);
+    expect(manager.map.doubleClickZoom.enabled()).toBe(true);
+    expect(manager.map.keyboard.enabled()).toBe(true);
   });
 
   it("abortExport mid-export restores the recorded state, and a repeat abort stays put", () => {
@@ -644,7 +646,7 @@ describe("persistenceMethods — lockMap/unlockMap record-restore (A6)", () => {
     };
     const bareHandlers = HANDLERS.map(() => bare(true));
     HANDLERS.forEach((name, i) => {
-      (manager.map as any)[name] = bareHandlers[i];
+      Object.assign(manager.map, { [name]: bareHandlers[i] });
     });
     manager.lockMap();
     HANDLERS.forEach((name, i) => {
@@ -658,7 +660,7 @@ describe("persistenceMethods — lockMap/unlockMap record-restore (A6)", () => {
     // Recorded-disabled + externally re-enabled mid-lock + no enabled():
     // unlock leaves the handler as found now (enable() is the recorded
     // direction only for recorded-enabled) — the state is not guessable.
-    (manager.map as any).scrollWheelZoom = bareHandlers[1];
+    Object.assign(manager.map, { scrollWheelZoom: bareHandlers[1] });
     bareHandlers[1].disable();
     manager.lockMap();
     bareHandlers[1].enable();
@@ -671,11 +673,11 @@ describe("persistenceMethods — lockMap/unlockMap record-restore (A6)", () => {
     // itself: an external change between lock and unlock must not leak
     // into the restored map.
     manager.lockMap();
-    (manager.map as any).scrollWheelZoom.enable();
-    expect((manager.map as any).scrollWheelZoom.isEnabled()).toBe(true);
+    manager.map.scrollWheelZoom.enable();
+    expect(manager.map.scrollWheelZoom.enabled()).toBe(true);
     manager.unlockMap();
-    expect((manager.map as any).scrollWheelZoom.isEnabled()).toBe(false);
-    expect((manager.map as any).dragging.isEnabled()).toBe(true);
+    expect(manager.map.scrollWheelZoom.enabled()).toBe(false);
+    expect(manager.map.dragging.enabled()).toBe(true);
   });
 
   it("unlock leaves a recorded-disabled handler disabled when it still reports disabled", () => {
@@ -684,23 +686,23 @@ describe("persistenceMethods — lockMap/unlockMap record-restore (A6)", () => {
     // touch it (no blind enable, and no redundant disable call needed to
     // reach the already-correct state).
     manager.lockMap();
-    expect((manager.map as any).scrollWheelZoom.isEnabled()).toBe(false);
+    expect(manager.map.scrollWheelZoom.enabled()).toBe(false);
     manager.unlockMap();
-    expect((manager.map as any).scrollWheelZoom.isEnabled()).toBe(false);
-    expect((manager.map as any).scrollWheelZoom.disable).toHaveBeenCalledTimes(1);
+    expect(manager.map.scrollWheelZoom.enabled()).toBe(false);
+    expect(manager.map.scrollWheelZoom.disable).toHaveBeenCalledTimes(1);
   });
 
   it("a handler removed between lock and unlock is skipped on restore", () => {
     manager.lockMap();
-    delete (manager.map as any).touchZoom;
+    Reflect.deleteProperty(manager.map, "touchZoom");
     manager.unlockMap();
-    expect((manager.map as any).dragging.isEnabled()).toBe(true);
-    expect((manager.map as any).scrollWheelZoom.isEnabled()).toBe(false);
-    expect((manager.map as any).keyboard.isEnabled()).toBe(true);
+    expect(manager.map.dragging.enabled()).toBe(true);
+    expect(manager.map.scrollWheelZoom.enabled()).toBe(false);
+    expect(manager.map.keyboard.enabled()).toBe(true);
     // The record was consumed: reinstalling the handler and unlocking
     // again must not resurrect the stale record.
-    (manager.map as any).touchZoom = makeHandler(false);
+    Object.assign(manager.map, { touchZoom: makeHandler(false) });
     manager.unlockMap();
-    expect((manager.map as any).touchZoom.isEnabled()).toBe(false);
+    expect(manager.map.touchZoom.enabled()).toBe(false);
   });
 });
