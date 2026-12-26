@@ -14,7 +14,7 @@ describe("iconColorOf", () => {
   });
 
   it("keeps an opacity-only intent segment without inventing a colour from lower tiers", () => {
-    // Stage 1 present → stage 2 never consulted: the colour axis stays
+    // Intent segment present → fallback never consulted: the colour axis stays
     // undefined here (the writing face may still paint its own default,
     // but the read seam must not merge declared/author colour in).
     expect(

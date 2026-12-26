@@ -6,7 +6,7 @@
 //   1. the intent segment — reported only when the user set at least
 //      one axis (chassis colour or opacity); the descriptor `value()`
 //      shape, whose absence is meaningful;
-//   2. the fallback — used only when stage 1 is absent: colour is
+//   2. the fallback — used only when the intent segment is absent: colour is
 //      declared ?? author, where the author candidate the control
 //      collects is ALREADY the resolved carrier paint (author chassis,
 //      else declared, else the awesome-markers default blue), so the

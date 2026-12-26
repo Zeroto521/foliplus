@@ -336,6 +336,17 @@ const MARKER_COLOR_DIMENSION = defineDimension<{
   key: DIM.MARKER_COLOR,
   gate: layerCanMarkerColor,
   snapshot: (ui, layerId) => {
+    const intentValue = getDimension<{ value?: string; opacity?: number }>(
+      DIM.MARKER_COLOR,
+    )?.value(ui, layerId);
+    if (intentValue) {
+      return {
+        icon: {
+          markerColor: intentValue.value,
+          markerColorOpacity: intentValue.opacity,
+        },
+      };
+    }
     if (!getDimension(DIM.MARKER_COLOR)?.gate(ui, layerId)) return undefined;
     const layer = ui.c.findLayer(layerId);
     if (!layer) return undefined;

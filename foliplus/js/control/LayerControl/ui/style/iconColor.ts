@@ -302,6 +302,17 @@ const ICON_COLOR_DIMENSION = defineDimension<{
   key: DIM.ICON_COLOR,
   gate: layerCanIconColor,
   snapshot: (ui, layerId) => {
+    const intentValue = getDimension<{ value?: string; opacity?: number }>(
+      DIM.ICON_COLOR,
+    )?.value(ui, layerId);
+    if (intentValue) {
+      return {
+        icon: {
+          color: intentValue.value,
+          colorOpacity: intentValue.opacity,
+        },
+      };
+    }
     if (!getDimension(DIM.ICON_COLOR)?.gate(ui, layerId)) return undefined;
     // Collection for the two-stage seam: the intent segment, the declared
     // glyph face, and the author's captured glyph colour
@@ -339,7 +350,7 @@ const ICON_COLOR_DIMENSION = defineDimension<{
     const opacity = getIntent(ui, layerId, INTENT.ICON_COLOR_OPACITY);
     if (typeof color !== "string" && typeof opacity !== "number") return undefined;
     // The intent segment only: declared/author candidates stay absent so
-    // the seam returns stage 1 verbatim (its absence above already
+    // the seam returns the intent segment verbatim (its absence above already
     // encodes "no intent axis set").
     const resolved = coreLayer.iconColorOf({
       intent: {
