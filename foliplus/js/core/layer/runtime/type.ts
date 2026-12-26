@@ -212,7 +212,7 @@ interface LayerCapabilities {
  *  map four times. The recognizers are independent, so collecting their answers
  *  in one visit is the same answer the four walks gave, at the cost of the most
  *  expensive one alone. Each answer is computed exactly as its one-question
- *  probe computes it: same recognizer, same guarded read, same throw behaviour.
+ *  probe computes it: same recognizer, same guarded read, same throw behavior.
  *  The three booleans stop consulting their recognizer once answered; the audit
  *  needs the full visit either way, which is the floor the four walks shared. */
 interface LayerCarrierProbe {
@@ -275,16 +275,16 @@ interface RegisterLayerOpts {
    *  value the caller never gave. */
   show?: boolean;
   /** Author's declared zoom range — mirrors CONFIG `data[].zoom_range`, which
-   *  Python normalises from the `foliplus={"zoom_range": {...}}` declaration.
+   *  Python normalizes from the `foliplus={"zoom_range": {...}}` declaration.
    *  Absent means the author did not declare one. */
   zoomRange?: AuthorZoomRange | null;
-  /** Author's declared folder (CONFIG `data[].folder`, normalised by Python's
+  /** Author's declared folder (CONFIG `data[].folder`, normalized by Python's
    *  `normalize_folder`: NFC + trim + internal-whitespace fold; the JS side
    *  adds the casefold when grouping). Absent/null means a root layer. This
    *  field carries the author's display spelling — the grouping identity is
    *  `normalizeFolderName(folder)`. */
   folder?: string | null;
-  /** Author's declared filter (CONFIG `data[].filter`, normalised by Python's
+  /** Author's declared filter (CONFIG `data[].filter`, normalized by Python's
    *  `normalize_layer_filter` to the shared filter AST). It is carried on the
    *  registry row as the read-only `declaredFilter` and seeds the filter
    *  store's declaration channel; the committed value lives in filterStore.

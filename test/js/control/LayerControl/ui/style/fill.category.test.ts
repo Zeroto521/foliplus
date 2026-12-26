@@ -547,7 +547,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
   });
 
   // ── declared solid (fill.color / fill.opacity) ───────────────────────
-  // The solid mode's colour and opacity are read-time defaults like the
+  // The solid mode's color and opacity are read-time defaults like the
   // ramp's mode: the row shows them, the dimension readout carries them (the
   // getStyle snapshot reads the same value()), and the attach sweep paints
   // them — none of it writes user intent.

@@ -45,7 +45,7 @@ const presetNameOfHex = (hex: string): string | null => {
 
 /** Resolve a `marker_color` value to its chassis hex: a preset name maps
  *  forward through the table, a 3/6-digit CSS hex is expanded and lowercased,
- *  and every other value (a typo, a named colour, a non-string) answers null.
+ *  and every other value (a typo, a named color, a non-string) answers null.
  *  The single mapping point for author, declared and rendered chassis colors —
  *  the panel rows and the paint read both go through it. */
 const markerColorHexOf = (value: unknown): string | null => {

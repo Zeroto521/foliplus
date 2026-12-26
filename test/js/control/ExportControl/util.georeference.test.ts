@@ -88,7 +88,7 @@ describe("GeoTIFF georeferencing", () => {
       expect(bands[0][row * WIDTH]).toBe(row * 10);
     }
 
-    // Pixel-centre latitudes decrease from the NW corner to the SE corner.
+    // Pixel-center latitudes decrease from the NW corner to the SE corner.
     const centreLat = (row: number) => originLat + (row + 0.5) * resY;
     expect(centreLat(0)).toBeLessThan(NW.lat);
     expect(centreLat(0)).toBeGreaterThan(centreLat(HEIGHT - 1));
@@ -103,14 +103,14 @@ describe("GeoTIFF georeferencing", () => {
 
     const col = 3;
     const row = 1;
-    // Centre of the pixel at (row, col), read through the GeoTIFF transform.
+    // Center of the pixel at (row, col), read through the GeoTIFF transform.
     const lng = originLng + (col + 0.5) * resX;
     const lat = originLat + (row + 0.5) * resY;
     // The sampled point is inside the crop box, not north of it.
     expect(lat).toBeLessThan(NW.lat);
     expect(lat).toBeGreaterThan(SE.lat);
 
-    // Inverse transform lands on the same pixel, whose colour encodes it.
+    // Inverse transform lands on the same pixel, whose color encodes it.
     expect(Math.floor((lng - originLng) / resX)).toBe(col);
     expect(Math.floor((lat - originLat) / resY)).toBe(row);
     expect(bands[0][row * WIDTH + col]).toBe(row * 10);

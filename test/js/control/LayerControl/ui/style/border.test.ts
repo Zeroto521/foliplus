@@ -495,7 +495,7 @@ describe("bindBorderRow", () => {
   it("commits the color on every swatch movement", () => {
     const leaf = makeLeaf("#00ff00", 3);
     manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
-    // Editable colour: the border row is read-only in ORIGINAL mode (the
+    // Editable color: the border row is read-only in ORIGINAL mode (the
     // author's own stroke); a stored "solid" mode is what makes it a picker.
     setIntent(ui, "vec1", "borderStyleMode", "solid");
     const row = BORDER_DIMENSION.row(ui, "vec1");

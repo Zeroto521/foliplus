@@ -45,7 +45,7 @@ layer => {
   ui.openStylePanel(layerId);
   const panel = document.querySelector(".foliplus-layer-style-panel");
   if (!panel) return { error: `style panel did not open for ${layer}` };
-  // A data layer's fill row now opens on the original-colours read-only
+  // A data layer's fill row now opens on the original-colors read-only
   // state (no editable color input). The native-activation contract is about
   // the color picker, so drive the row to the solid mode first when a mode
   // select exists. The solid-color basemap (color-map) keeps its single

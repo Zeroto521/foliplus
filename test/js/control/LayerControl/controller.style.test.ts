@@ -244,7 +244,7 @@ describe("LayerAPI.getStyle", () => {
   });
 
   it("reads iconColor and markerColor opacity into the snapshot icon block", () => {
-    // P2-1: the icon-colour / marker-colour dimensions carry {value, opacity};
+    // P2-1: the icon-color / marker-color dimensions carry {value, opacity};
     // the snapshot must not discard the opacity halves.
     const layer = wrap(makeLeaf({ value: 1 }));
     const { manager, ui } = initFixture({
@@ -331,7 +331,7 @@ describe("LayerAPI.getStyle", () => {
 
   it("polygon leaf: a fill carrier reports per-feature paint with no aggregate colour", () => {
     // Areal geometry opens the fill gate, so the author's per-feature
-    // declaration wins and the aggregate colour is withheld.
+    // declaration wins and the aggregate color is withheld.
     const poly = new window.L.Polygon() as any;
     // A real Path answers setStyle: without it the carrier probe calls
     // the leaf non-areal and the fill gate stays closed.

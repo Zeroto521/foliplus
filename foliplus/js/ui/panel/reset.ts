@@ -99,7 +99,7 @@ const firstUsableControl = (root: ParentNode): HTMLElement | null =>
 
 /** Paint a panel-wide Reset/Clear trigger from its live state.
  *
- *  The native `disabled` attribute is the behaviour (no press, no focus, out
+ *  The native `disabled` attribute is the behavior (no press, no focus, out
  *  of the Tab order); `aria-disabled` mirrors it for assistive tech, and the
  *  tooltip explains the disabled state instead of leaving a mute button. One
  *  helper keeps the style panel's Reset and the filter panel's Clear on the

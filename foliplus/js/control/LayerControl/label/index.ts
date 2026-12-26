@@ -71,7 +71,7 @@ interface LayerPlan {
   readonly origin?: { readonly x: number; readonly y: number };
 }
 
-/** The normalised per-layer label declaration, the CONF fact Python ships in
+/** The normalized per-layer label declaration, the CONF fact Python ships in
  *  `data[].label`. `normalize_label` (foliplus/_declaration/label.py) owns
  *  every value judgement — the format vocabulary, the hex shape, the size
  *  bounds, the key types — and warns once at collection time for a key it
@@ -102,7 +102,7 @@ const LABEL_PRIORITY = 50;
  *
  *  The record is read, not re-validated: CONF is the trust boundary here, the
  *  same split `declared/filter` follows. A second shape judgement in JS would
- *  be a second source for a fact Python already normalised, and the two sides
+ *  be a second source for a fact Python already normalized, and the two sides
  *  could disagree on what an author may write. The "declaring a field turns
  *  the labels on" rule lives in the normaliser for the same reason.
  *
@@ -133,7 +133,7 @@ class LabelManager {
   /** The field each layer's labels read, resolved from its config and its
    *  fields. Dropped when the config or the layer's features change. */
   private readonly resolvedFieldCache: Map<string, string>;
-  /** The normalised author declarations, keyed by layer id. CONF is static for
+  /** The normalized author declarations, keyed by layer id. CONF is static for
    *  the life of the rendered control, so one read at construction builds the
    *  whole map; getConfig then runs once per layer per frame
    *  (refreshPan → layerSpec/paintStyle). */

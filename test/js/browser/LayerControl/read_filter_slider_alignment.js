@@ -1,7 +1,7 @@
 // Geometry probe for the filter panel's range slider. Registers two range
 // owners — one with a one-column min / long max and one with both ends long —
 // and measures the end labels against the control's edges (a label no wider
-// than the thumb centres on the parked dot's centre = the control edge; a
+// than the thumb centers on the parked dot's center = the control edge; a
 // label wider than the thumb clamps to the control's edge), so a regression
 // test can assert the rendered-width alignment rule.
 async () => {

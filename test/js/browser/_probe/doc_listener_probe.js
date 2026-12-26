@@ -66,7 +66,7 @@
   // Legacy third arg (`addEventListener(type, fn, useCapture)`) as well as the
   // options-object form.
   const captureOf = options =>
-    // Normalise undefined to false: an add may pass an options object
+    // Normalize undefined to false: an add may pass an options object
     // ({ passive: true }) while its remove passes no options (undefined).
     // The stored entry keeps the resolved capture, so the remove finds it
     // again (false === false; without this the remove computes undefined

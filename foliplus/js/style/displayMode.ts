@@ -65,8 +65,8 @@ type DisplayAndDetail = {
  *    3. the author's declared value fill (#789) → VALUE (fill only;
  *         border never sets declaredValue);
  *    4. neither color nor value intent → ORIGINAL (the map paints the
- *         author's own colours; claiming SOLID would lie about "the user
- *         picked a colour");
+ *         author's own colors; claiming SOLID would lie about "the user
+ *         picked a color");
  *    5. value intent → VALUE (a record without a mode: the config's
  *         presence alone means "paint by value");
  *    6. fallback → SOLID.
@@ -108,7 +108,7 @@ const resolveDisplayMode = (spec: DisplayModeSpec): StyleMode => resolveDisplay(
  *
  *  `detail` equals `display` except for the one deliberate border collapse:
  *  ORIGINAL → SOLID (original and solid both render solid controls; the
- *  border builder reads display again to disable the colour input while the
+ *  border builder reads display again to disable the color input while the
  *  layer is still on the author's own paint). The collapse is border-only
  *  opt-in — fill never folds its ORIGINAL detail, so the default keeps the
  *  detail identical to the display. */

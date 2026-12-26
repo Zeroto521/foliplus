@@ -60,7 +60,7 @@ const updateUI = (
   const { config, T } = env;
   // Native fullscreen is document-global: a sibling map's session must not
   // paint this control's icon as "exit". map.isFullscreen covers pseudo mode.
-  // Normalised to a real boolean: Leaflet's field is optional, and an
+  // Normalized to a real boolean: Leaflet's field is optional, and an
   // `undefined` reaching `classList.toggle(cls, force)` would toggle the class
   // instead of forcing it, which is not what "not fullscreen" means here.
   const isFull = ownsFullscreen(map.getContainer()) || map.isFullscreen === true;

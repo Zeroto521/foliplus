@@ -95,7 +95,7 @@ async data => {
   await new Promise(resolve => requestAnimationFrame(() => resolve(null)));
 
   // The pan region is between the two thumbs; a press at the track's
-  // geometric centre may fall outside it (thumb 0 can sit left of centre),
+  // geometric center may fall outside it (thumb 0 can sit left of center),
   // which would grab a thumb instead of panning the pair.
   const v0 = Number(thumbs[0].getAttribute("aria-valuenow"));
   const v1 = Number(thumbs[1].getAttribute("aria-valuenow"));

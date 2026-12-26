@@ -63,7 +63,7 @@ import {
 } from "#control/LayerControl/declared/index.js";
 
 /** The panel's FontAwesome family. A chassis write re-derives the WHOLE icon,
- *  so it must carry the same family the glyph / icon-colour dimensions paint
+ *  so it must carry the same family the glyph / icon-color dimensions paint
  *  under; otherwise a mounted `fa-regular` glyph silently returns to the
  *  default solid family on the first chassis edit. One read, every chassis
  *  write. */

@@ -207,12 +207,12 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
      *
      *  Returns `{ ok: false, reason }` (and writes nothing) when the name is
      *  blank after normalisation (`reason: "blank"`), when it exceeds the
-     *  readable cap (`"too-long"`), or when a folder with the same normalised
+     *  readable cap (`"too-long"`), or when a folder with the same normalized
      *  name already exists in this role (`"duplicate"`). A different role may
      *  freely reuse the same name — base and overlay folders are distinct.
      *
      * @param role - The UI role the folder belongs to.
-     * @param name - The folder's display name (normalised for the key).
+     * @param name - The folder's display name (normalized for the key).
      * @param opts - Optional control over persistence.
      * @returns `{ ok: true }` when the folder was created, otherwise
      *   `{ ok: false, reason }` where `reason` is the folder refusal code.
@@ -366,8 +366,8 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
      *  does not exist (`reason: "missing"`), when the new name is blank after
      *  normalisation (`"blank"`), when the new name exceeds the readable cap
      *  (`"too-long"`), or when ANOTHER folder in the role already displays the
-     *  same normalised name (`"duplicate"`; the folder itself is not a clash,
-     *  so renaming to its own normalised name still rewrites the spelling and
+     *  same normalized name (`"duplicate"`; the folder itself is not a clash,
+     *  so renaming to its own normalized name still rewrites the spelling and
      *  returns `{ ok: true }`).
      *
      * @param role - The UI role the folder belongs to.

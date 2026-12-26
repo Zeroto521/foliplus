@@ -303,7 +303,7 @@ describe("HeatmapManager — declared filter guards", () => {
 
     // Data change drops the field: the source's rebuilt snapshot no longer
     // carries "score". A public render of the selected source revalidates the
-    // stored filter against it, normalising to undefined and deleting the
+    // stored filter against it, normalizing to undefined and deleting the
     // slot (it is a statement about data that no longer exists).
     manager.cache.snapshot = snapshot({});
     manager.renderHexagons();

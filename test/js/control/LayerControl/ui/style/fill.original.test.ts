@@ -816,11 +816,11 @@ describe("fill row — original colors", () => {
 
     flushStyleDimApply(FACE.FILL, "overlay1");
 
-    // No colour intent is written: the base is derived at apply time, so a
+    // No color intent is written: the base is derived at apply time, so a
 
-    // reset never shows a colour the user never chose. The map still paints
+    // reset never shows a color the user never chose. The map still paints
 
-    // one colour — the authored base, not the per-feature multi-colour face.
+    // one color — the authored base, not the per-feature multi-color face.
 
     expect(getIntent(ui, "overlay1", "fillColor")).toBeUndefined();
 
@@ -955,9 +955,9 @@ describe("fill row — original colors", () => {
   });
 
   it("reuses the solid row colour chrome for the monochrome original block", async () => {
-    // The monochrome ORIGINAL colour block must use the SAME chrome as the
+    // The monochrome ORIGINAL color block must use the SAME chrome as the
     // SOLID row (STYLE_FILL_COLOR_INPUT) so the two paint one box — flex:1,
-    // ctrl-size tall, one border, one radius — and the colour fills the whole
+    // ctrl-size tall, one border, one radius — and the color fills the whole
     // block instead of a small square floating in an empty frame.
     installLeafletGlobals();
     const layer = makeFillableLayer();
@@ -981,8 +981,8 @@ describe("fill row — original colors", () => {
     // ...and it must NOT use the cmap strip (the flex:1 strip belongs to the
     // per-feature multi-row form the monochrome row no longer paints).
     expect(row.querySelector(`.${CONST.CLASSES.STYLE_FILL_ORIGINAL_STRIP}`)).toBeNull();
-    // The block is read-only (no colour picker interaction) and carries the
-    // author's colour as its own background, filling the whole box.
+    // The block is read-only (no color picker interaction) and carries the
+    // author's color as its own background, filling the whole box.
     expect(colorBlock?.classList.contains(PANEL_CLASS.READONLY)).toBe(true);
     expect(colorBlock?.getAttribute("role")).toBe("img");
     expect(colorBlock?.style.background).toBe("rgb(170, 187, 204)");

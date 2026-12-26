@@ -107,7 +107,7 @@ const spriteUrlOf = (value: string | undefined): string | null => {
  *  \`background-color\` is the paint. A preset chassis keeps the sprite in
  *  \`background-image\` instead, so this is the second sprite channel the marker
  *  DOM can paint a pin body with (a custom hex — see core/leaflet/markerIcon/apply.ts
- *  \`paintMountedChassis\`). The export has to know both, or a custom-coloured pin
+ *  \`paintMountedChassis\`). The export has to know both, or a custom-colored pin
  *  exports as its glyph only.
  *
  *  The mask URL is the first of the standard and prefixed values that really
@@ -158,7 +158,7 @@ const maskPositionOf = (cs: CSSStyleDeclaration): string | undefined =>
   );
 
 /** One sprite-painted element: a plain \`background-image\` sprite, or a masked
- *  colour fill (the custom chassis) when \`mask\` is set. */
+ *  color fill (the custom chassis) when \`mask\` is set. */
 type SpriteTarget = {
   el: HTMLElement;
   url: string;
@@ -228,9 +228,9 @@ const spriteGeometryOf = (
   return { sx, sy, sw, sh };
 };
 
-/** Paint a sprite slice in one flat colour — the canvas equivalent of the DOM's
+/** Paint a sprite slice in one flat color — the canvas equivalent of the DOM's
  *  \`mask-image\` + \`background-color\` pair. The sprite's alpha is the shape
- *  (\`source-in\` keeps only where it painted), the colour is the paint. */
+ *  (\`source-in\` keeps only where it painted), the color is the paint. */
 const drawMaskedColor = (
   ctx: CanvasRenderingContext2D,
   sprite: ImageBitmap,
@@ -264,7 +264,7 @@ const drawMaskedColor = (
 };
 
 /** Render markers with sprite paints: a plain \`background-image\` sprite (a
- *  preset chassis, an author icon) or a masked colour fill (a custom chassis
+ *  preset chassis, an author icon) or a masked color fill (a custom chassis
  *  hex). Both channels are collected here so the pin body is painted whichever
  *  way the DOM carries it. */
 const renderMarkers = async (

@@ -105,7 +105,7 @@ const IMPORT_RE =
 // A relative specifier ("./x.js", "../y.js") is the second spelling of an
 // import edge. It is kept here, not dropped: the tier rules must judge it the
 // same way they judge a "#" alias, or a relative import silently bypasses the
-// boundary matrix (the pre-tightening behaviour).
+// boundary matrix (the pre-tightening behavior).
 /** The quoted specifier inside one IMPORT_RE match, whatever its wrapper. */
 const specifierOf = (raw: string): string | null => {
   const open = raw.search(/["']/);

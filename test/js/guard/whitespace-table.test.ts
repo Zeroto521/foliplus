@@ -1,7 +1,7 @@
 // test/js/guard/whitespace-table — one machine-readable table feeds both stacks.
 //
 // The Python and JS hosts disagree about whitespace in both directions, so both
-// stacks normalise with their UNION. The union lives once, in
+// stacks normalize with their UNION. The union lives once, in
 // foliplus/_whitespace.json: foliplus/_whitespace.py reads it at import and
 // script/build/emit-whitespace.mjs renders the JS table from it. This guard
 // fails when either derived side drifts from the source, and its teeth show a
@@ -18,7 +18,7 @@ import {
 
 const SOURCE = "foliplus/_whitespace.json";
 const GENERATED = "foliplus/js/platform/whitespaceTable.ts";
-/** LF-normalised read: a Windows checkout may carry CRLF, and the table's
+/** LF-normalized read: a Windows checkout may carry CRLF, and the table's
  *  content is line-ending independent. */
 const read = (path: string): string =>
   readFileSync(path, "utf8").replace(/\r\n/g, "\n");

@@ -1,7 +1,7 @@
 // Original-colors mode — the read-only presentation of the author's own paint.
 //
 // Shared by both faces: the fill's original mode and a border whose author paints
-// per feature (explore's `cmap`). A per-feature author has no single colour value,
+// per feature (explore's `cmap`). A per-feature author has no single color value,
 // so a swatch would lie; these read-outs state what the author actually declared.
 //
 // The author declared these colors (per feature, a scale, or a plain record);
@@ -277,26 +277,26 @@ const authorFillPaint = (
 });
 
 /** The monochrome original-colors readout: ONE form-row holding the author's
- *  colour swatch and fill opacity side by side, both read-only.
+ *  color swatch and fill opacity side by side, both read-only.
  *
- *  Mirrors the SOLID row's shape ([colour | opacity] on one line) so the two
+ *  Mirrors the SOLID row's shape ([color | opacity] on one line) so the two
  *  modes read as one grid; unlike SOLID neither half is editable — the
  *  author's paint is not the user's to change. Reuses the shared read-only
  *  frame and the existing inline/form-row primitives; no new layout. */
 const buildMonochromeOriginalDetail = (ui: LayerUI, layerId: string): HTMLElement[] => {
   const paint = authorFillPaint(ui, layerId);
   const pct = paint.opacity !== null ? paint.opacity : VISIBLE_FILL_OPACITY;
-  // The read-only colour block reuses the SOLID row's own chrome verbatim:
+  // The read-only color block reuses the SOLID row's own chrome verbatim:
   // the same shared form-color-input element and the same component class, so
   // the two rows paint the same box — flex:1, ctrl-size tall, one border, one
-  // radius, the colour filling the whole block. Only the interaction differs:
-  // a div is not focusable and carries an accessible name naming the colour
-  // and the percentage instead of a colour picker.
+  // radius, the color filling the whole block. Only the interaction differs:
+  // a div is not focusable and carries an accessible name naming the color
+  // and the percentage instead of a color picker.
   const colorBox = dom.el("div", {
     // The SOLID row's own chrome (form-color-input + the component class) with
-    // the shared readonly marker on top: same box as the editable colour input,
+    // the shared readonly marker on top: same box as the editable color input,
     // but the input.css hover/focus rule skips it via :not(.foliplus-readonly)
-    // and the background is the colour itself, not the picker swatch.
+    // and the background is the color itself, not the picker swatch.
     class: `${FORM_CLASS.COLOR_INPUT} ${PANEL_CLASS.READONLY} ${CONST.CLASSES.STYLE_FILL_COLOR_INPUT}`,
     style: `background:${paint.color};cursor:default`,
     role: "img",
