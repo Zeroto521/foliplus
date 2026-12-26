@@ -478,5 +478,10 @@
     "file": "test/js/guard/listener-guard.test.ts",
     "reason": "This PR's file-header pass adds one canonical line atop each headered module, shifting every pinned raw-listener line below it by +1 (here the ExportControl/session entry 377/383 from main's #2597 pin to the measured 378/384, plus the other shifted listener pins). The pins are recomputed from the merged tree and the guard passes; no main listener rule or exemption is reverted.",
     "mainBlob": "e6f888efb000c40be86d58c3d958964930b63846"
+  },
+  {
+    "file": "test/js/guard/file-header.canonical.json",
+    "reason": "Main a5192ec77 carries the expanded 441-entry whole-tree canonical registry verbatim in the merge; the only delta is this rename PR repointing the 13 archived ui entries to their new homes (ui/className/{button,checkbox,glyph,label,scale,slider,panel,form,dropdown,schemePicker}ClassName, ui/listbox/listCursor, ui/label/{labelControl,canvasLabel}), with zero old-path residue, so the registry remains the 441-entry main set under the moved paths rather than a reverted hunk. The mainBlob pins the a5192ec77 blob reviewed here; a later main edit to this file resurfaces instead of being suppressed.",
+    "mainBlob": "e9d597da2abb6e23f461ea0aca79a8ac474198ea"
   }
 ]
