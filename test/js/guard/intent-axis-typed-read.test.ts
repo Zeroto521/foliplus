@@ -38,6 +38,8 @@ describe("LayerIntentStore typed intent-axis readers", () => {
     const store = new LayerIntentStore();
     for (const bad of WRONG_TYPED) {
       store.replaceIntents({
+        // negative: deliberately wrong-typed stored values exercise the
+        // readers' rejection of the unvalidated replaceIntents path.
         bad: { iconColor: bad, iconColorOpacity: bad } as never,
       });
       expect(store.getString("bad", "iconColor")).toBeUndefined();
