@@ -55,10 +55,27 @@ const DECLARATION_ONLY = [
   /^type$/,
   /^const$/,
   // A class-name vocabulary table: the older `*ClassName.ts` spelling and the
-  // de-stuttered `className.ts` (ui/className/panelClassName.ts) are the same kind.
+  // de-stuttered `className.ts` (ui/className/panel.ts) are the same kind.
   /^className$|ClassName$/,
   /\.d$/,
 ];
+
+/** The de-stuttered class-token bucket (`ui/className/<stem>.ts`): pure
+ *  `*_CLASS` data tables whose directory now carries the className fact, so
+ *  the stem no longer matches `ClassName$`. Names are explicit — a future
+ *  vocabulary module joins by name here, never by directory pattern. */
+const CLASS_TOKEN_BUCKET_STEMS = new Set([
+  "ui/className/button",
+  "ui/className/checkbox",
+  "ui/className/dropdown",
+  "ui/className/form",
+  "ui/className/glyph",
+  "ui/className/label",
+  "ui/className/panel",
+  "ui/className/scale",
+  "ui/className/schemePicker",
+  "ui/className/slider",
+]);
 
 /** Tests with no single production module, keyed by stem under test/js/. */
 const NON_MIRRORED_TEST: Record<string, string> = {
@@ -179,6 +196,7 @@ const listModuleStems = (): string[] =>
     .map(rel => rel.replace(/^foliplus\/js\//, "").replace(/\.ts$/, ""));
 
 const isDeclarationOnly = (stem: string): boolean => {
+  if (CLASS_TOKEN_BUCKET_STEMS.has(stem)) return true;
   const name = stem.split("/").pop() ?? "";
   return DECLARATION_ONLY.some(re => re.test(name));
 };

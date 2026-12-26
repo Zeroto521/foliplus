@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PANEL_CLASS } from "#ui/className/panelClassName.js";
+import { PANEL_CLASS } from "#ui/className/panel.js";
 import { CLASSES, containerId } from "#control/FullscreenControl/const.js";
 
 describe("CLASSES", () => {

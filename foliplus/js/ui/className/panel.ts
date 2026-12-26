@@ -1,4 +1,4 @@
-// ui/className/panelClassName — single source for panel class names.
+// ui/className/panel — single source for panel class names.
 //
 // These names are shared across the platform/ui/core layers (form rows are used
 // by ui/rampForm and ui/label/labelControl, affordances by the layer control panels and

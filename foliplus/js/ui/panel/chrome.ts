@@ -6,10 +6,10 @@
 // the markup, so the panel-shell behavior layer (ui/panel/host.ts)
 // owns open/close/outside-press and these builders stay inert.
 //
-// The class names come from ui/className/panelClassName.ts (the single source), so the
+// The class names come from ui/className/panel.ts (the single source), so the
 // vocabulary cannot drift between the style panel, the filter panel and the
 // heatmap template.
-import { PANEL_CLASS } from "../className/panelClassName.js";
+import { PANEL_CLASS } from "../className/panel.js";
 import { dom } from "#platform/dom.js";
 
 /** Section divider — the hairline between panel sections.

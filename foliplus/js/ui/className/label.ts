@@ -1,4 +1,4 @@
-// ui/className/labelClassName — single source for the label style class names.
+// ui/className/label — single source for the label style class names.
 //
 // The shared label-style controls (ui/label/labelControl) and LayerControl's
 // style panel build the same DOM vocabulary: the section toggle, its body, the
