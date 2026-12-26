@@ -8,7 +8,7 @@ import {
   unregisterLayer,
 } from "./layerFactory.fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { LayerFactory, getLayerAlpha, setLayerAlpha, zFor } from "#core/layer/index.js";
+import { LayerFactory, getLayerAlpha, setLayerAlpha, type RegisterLayerOpts, zFor } from "#core/layer/index.js";
 
 beforeEach(resetFactory);
 
@@ -284,12 +284,12 @@ describe("LayerFactory", () => {
     it("color face bakes layerAlpha into its fillRect (R11 commit mode)", () => {
       // Default opacityBake is "commit": the factory supplies onOpacity=paint
       // so a slider commit repaints under the baked alpha without CSS.
-      const registered: Array<Record<string, unknown>> = [];
+      const registered: RegisterLayerOpts[] = [];
       const f = new LayerFactory({
         map,
         panes,
         registerLayer: opts => {
-          registered.push(opts as unknown as Record<string, unknown>);
+          registered.push(opts);
           return null;
         },
         unregisterLayer: () => true,
