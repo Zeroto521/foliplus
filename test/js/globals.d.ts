@@ -15,6 +15,15 @@
 
 declare const L: any;
 declare namespace L {
+  // `Control`, `Path` and `LayerGroup` are the real `@types/leaflet` types.
+  // Measured: 0 test-side errors once one stale fake annotation was widened
+  // to the `L.Layer` contract it already promised (queryWalk.test.ts).
+  // Every other entry stays `any` on purpose: the mocks in `setup.ts` are not
+  // Leaflet instances and the 229 `as unknown as L.Layer` / 62
+  // `as unknown as L.Map` double assertions in test/js/ bypass a narrowed
+  // type anyway, so narrowing them buys nothing and costs (L.Layer alone:
+  // 514 errors / 83 files). Tracked in the P3 ledger; revisit once the double
+  // assertions are gone.
   type Map = any;
   type Marker = any;
   type CircleMarker = any;
@@ -22,7 +31,7 @@ declare namespace L {
   type Polygon = any;
   type Circle = any;
   type Layer = any;
-  type LayerGroup = any;
+  type LayerGroup = import("leaflet").LayerGroup;
   type FeatureGroup = any;
   type LatLng = any;
   type LatLngBounds = any;
@@ -37,9 +46,9 @@ declare namespace L {
   type SVG = any;
   type Renderer = any;
   type Canvas = any;
-  type Path = any;
+  type Path = import("leaflet").Path;
   type CRS = any;
-  type Control = any;
+  type Control = import("leaflet").Control;
   type Popup = any;
   type Tooltip = any;
   type GridLayer = any;

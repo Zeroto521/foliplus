@@ -78,7 +78,10 @@ const placementConsumers = (): string[] => [
 // three words may be spelled.
 const DROP_ZONE_FILE = "foliplus/js/control/LayerControl/ui/listPanel/drag.ts";
 const DROP_ZONE_LITERALS = ['"before"', '"into"', '"after"'] as const;
-const DROP_ZONE_TABLE = /const DROP_ZONE = \{[^}]*\} as const;/;
+/** The table block, tolerant of line breaks and spacing: it runs from the
+ *  declaration to its own `as const` (the non-greedy body stops at the first
+ *  closing brace that is followed by `as const`). */
+const DROP_ZONE_TABLE = /const DROP_ZONE = \{[\s\S]*?\}\s+as\s+const;/;
 
 // The ModeManager mode name for the exporting phase is the same word but a
 // different vocabulary (the interaction manager's claim namespace). Both
@@ -195,6 +198,14 @@ describe("ExportPhase vocabulary single source", () => {
     // word instead of reading a member turns this list non-empty.
     const rest = src.replace(DROP_ZONE_TABLE, "");
     expect(DROP_ZONE_LITERALS.filter(lit => rest.includes(lit))).toEqual([]);
+  });
+
+  it("derives DropZone from the DROP_ZONE table instead of restating it", () => {
+    // Same shape as PlacementSide/SIDE: the union is the table's own key
+    // space, so a new zone reaches `DropZone` without a second edit.
+    expect(read(DROP_ZONE_FILE)).toContain(
+      "type DropZone = (typeof DROP_ZONE)[keyof typeof DROP_ZONE];",
+    );
   });
 
   // Negative controls: the scanners the checks above rely on must be able to

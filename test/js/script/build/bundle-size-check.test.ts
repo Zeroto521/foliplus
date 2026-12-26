@@ -1056,6 +1056,9 @@ describe("toolchain drift", () => {
       }
       return parse(text, reviverArg);
     };
+    // Fixture seam: `reviver` restates the host `JSON.parse` signature so the
+    // temporary override keeps its types; the assertion narrows to that exact
+    // signature (no `any`, no widened escape).
     JSON.parse = reviver as typeof JSON.parse;
     try {
       const out = runCheck(root, {

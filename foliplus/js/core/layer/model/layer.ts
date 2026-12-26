@@ -5,6 +5,7 @@ import { type DIM, LAYER_KIND } from "../const.js";
 import type { LayerRole } from "../role.js";
 import type { LayerCarrier, PaneSpec, StyleApply } from "../runtime/type.js";
 import type { LayerFilter, LayerFilterModel } from "./filterAst.js";
+import type Leaflet from "leaflet";
 
 /** What a registered layer *is* — the target discriminator, not how it paints.
  *
@@ -214,8 +215,12 @@ interface LayerRecord {
  *      group's for its children, so both must be written to survive a
  *      re-attach; `shadowPane` is re-read at every `_initIcon`, so writing it
  *      keeps a later `setIcon` inside the layer's own shadow pane).
+ *
+ *  The base is the real `Leaflet.Layer`, not the ambient `L.Layer`: the test
+ *  program (`test/js/globals.d.ts`) keeps `L.Layer` loose, which would strip
+ *  every `Layer` member here and hide the sub-group handoff from `tsc`.
  */
-interface LabelAwareLayer extends L.Layer {
+interface LabelAwareLayer extends Leaflet.Layer {
   isLabel?: boolean;
 }
 
