@@ -4,16 +4,16 @@ The foliplus={"label": {...}} block is the one declaration whose every
 consumer is the JS panel's label manager. Before this module Python checked
 only that the block was a mapping, so a wrong type, an unknown key or an
 out-of-range value was silently dropped by the JS reader - the author saw a
-built-in default instead of a typo. This normaliser owns the values (the
-format vocabulary, the colour hex shape, the size bounds, the field/collide/
+built-in default instead of a typo. This normalizer owns the values (the
+format vocabulary, the color hex shape, the size bounds, the field/collide/
 show types) and reports every rejected key once, so "declared but unusable"
 is a warning rather than a silent downgrade.
 
-The normalised record is the one fact the JS side reads: _collect.py puts it
+The normalized record is the one fact the JS side reads: _collect.py puts it
 into CONF data[].label, and the label manager applies it as the middle layer
 of its defaults -> declaration -> user-choice merge. The raw
 layer.options.foliplus namespace is no longer a second read channel for
-labels, the same single-normaliser split filter already follows.
+labels, the same single-normalizer split filter already follows.
 
 The JS mirror is readDeclaredLabel in
 foliplus/js/control/LayerControl/label/index.ts (it reads this record rather
@@ -49,7 +49,7 @@ NUMBER_FORMATS: tuple[str, ...] = get_args(NumberFormat)
 #: The label font-size bounds in px. Mirrors LABEL_SIZE in
 #: foliplus/js/ui/form/form.ts (the style panel's number input and the shared
 #: clampLabelSize); a declared size outside them is clamped, not dropped, so
-#: the behaviour matches the panel's own input clamp while the author is told.
+#: the behavior matches the panel's own input clamp while the author is told.
 LABEL_SIZE_MIN = 6
 LABEL_SIZE_MAX = 32
 
@@ -65,7 +65,7 @@ def normalize_label(
     subject: str | None = None,
     source: str | None = None,
 ) -> dict[str, object] | None:
-    """Normalise one declared foliplus={"label": {...}} block.
+    """Normalize one declared foliplus={"label": {...}} block.
 
     Returns the canonical partial record (only the keys the author wrote, plus
     the show a declared field implies) when anything in the block is usable,
@@ -74,7 +74,7 @@ def normalize_label(
     showing a value the author never saw accepted.
 
     Each key is validated on its own, the same way fill/border validate their
-    sub-keys: one bad sibling (a non-hex colour) warns and drops that key,
+    sub-keys: one bad sibling (a non-hex color) warns and drops that key,
     while the others (a valid field, format) still apply. Unknown keys warn
     too. field must be a non-empty string, format one of NUMBER_FORMATS,
     color a CSS hex, size a finite number (clamped to LABEL_SIZE_MIN..

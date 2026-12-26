@@ -31,7 +31,7 @@ def normalize_zoom_range(
     subject: str | None = None,
     source: str | None = None,
 ) -> dict[str, int] | None:
-    """Normalise one declared ``{"min": ..., "max": ...}`` zoom range.
+    """Normalize one declared ``{"min": ..., "max": ...}`` zoom range.
 
     Returns ``{"min": int, "max": int}`` when the declaration is usable, else
     ``None``: "not declared" and "declared but invalid" are the same state

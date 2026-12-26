@@ -189,8 +189,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/overlayPanel/menu.ts",
-    line: 150,
-    lines: [150, 151, 172, 173, 228, 235],
+    line: 151,
+    lines: [151, 152, 173, 174, 229, 236],
     reason: "menu owns window scroll/resize plus events.on subscriptions",
   },
   {

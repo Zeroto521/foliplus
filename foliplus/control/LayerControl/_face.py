@@ -4,7 +4,7 @@ Both face declarations carry the sub-dimensions ONE marker paint face can set:
 
 * `icon` - `glyph` (the FontAwesome name), `color` (the glyph CSS hex) and
   `colorOpacity` (the glyph alpha, 0-100 integer percent).
-* `marker` - `colorOpacity` (the chassis alpha); the chassis colour is the
+* `marker` - `colorOpacity` (the chassis alpha); the chassis color is the
   top-level `marker_color` declaration.
 
 Like the whole-layer opacity they are read-time defaults for the JS panel (the
@@ -15,7 +15,7 @@ the shape validation + one-time warning that the author's spelling is usable.
 
 Each reader mirrors :func:`.declared_border`: the same namespace read, the same
 unknown-key warning family, and the same single read point that owns the
-warning for layers. The shared normaliser in
+warning for layers. The shared normalizer in
 :mod:`foliplus._declaration.face` owns the in-face spelling rule (camel and
 snake are both accepted, the result is canonical camelCase) and the per-value
 shape; the JS panel owns the semantic vocabulary (the glyph name / stylesheet).
@@ -36,7 +36,7 @@ from ._layer import foliplus_namespace
 
 
 def declared_icon(item: Layer, layer_name: str) -> dict[str, object] | None:
-    """Normalise one layer `foliplus={"icon": {...}}` face declaration.
+    """Normalize one layer `foliplus={"icon": {...}}` face declaration.
 
     Returns the canonical record (`glyph` / `color` / `colorOpacity`) when
     the face is a mapping, else `None`: \"not declared\" and \"declared but
@@ -59,7 +59,7 @@ def declared_icon(item: Layer, layer_name: str) -> dict[str, object] | None:
 
 
 def declared_marker(item: Layer, layer_name: str) -> dict[str, object] | None:
-    """Normalise one layer `foliplus={"marker": {...}}` face declaration.
+    """Normalize one layer `foliplus={"marker": {...}}` face declaration.
 
     Returns the canonical record (`colorOpacity`) when the face is a mapping,
     else `None`. Mirrors :func:`.declared_icon`: the same namespace read, the

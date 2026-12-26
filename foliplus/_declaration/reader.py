@@ -130,7 +130,7 @@ class ModeShell:
 
     ``modes`` is in declaration order (the order the error message lists);
     ``value_keys`` are the keys that only make sense in value mode;
-    ``extra_keys`` ride every mode (a solid colour plus its opacity/weight);
+    ``extra_keys`` ride every mode (a solid color plus its opacity/weight);
     ``missing_hint`` is the family's own wording for "names no mode at all".
     """
 
@@ -149,7 +149,7 @@ def parse_mode_shell(
     (reported exactly once through ``reject``). A usable declaration returns
     the common record (``{"mode": mode}``, plus ``field`` in value mode) and
     the narrowed mapping, so the caller can add its own per-mode extras
-    (colour, opacity or weight) without re-checking the container.
+    (color, opacity or weight) without re-checking the container.
     """
     if raw is None:
         return None
@@ -170,8 +170,8 @@ def parse_mode_shell(
         if has_field:
             mode = MODE_VALUE
         elif any(key in raw for key in shell.extra_keys):
-            # The panel's solid row is the extra pair (colour + opacity for
-            # fill, colour + width for border): naming either one is the
+            # The panel's solid row is the extra pair (color + opacity for
+            # fill, color + width for border): naming either one is the
             # solid read-time default.
             mode = MODE_SOLID
         else:
