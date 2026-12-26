@@ -1,6 +1,8 @@
+import * as RealLeaflet from "leaflet";
 import type * as L from "leaflet";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  LAYER_KIND,
   type LayerRecord,
   countChildLayersOf,
   countVisibleChildLayers,
@@ -9,50 +11,38 @@ import {
 } from "#core/layer/index.js";
 import traverseSource from "#core/layer/runtime/traverse?raw";
 
-/** The leaflet global these suites stub classes on, typed once. */
-const leafletOf = (w: Window): typeof L => (w as Window & { L: typeof L }).L;
+/** The leaflet global these suites stub classes on: the two class slots the
+ *  instanceof probes read, restated at their stub shapes; the rest is the
+ *  genuine namespace. */
+type TraverseLeaflet = Omit<typeof L, "FeatureGroup" | "GeoJSON"> & {
+  FeatureGroup: new () => RealLeaflet.LayerGroup;
+  GeoJSON: new () => RealLeaflet.LayerGroup;
+};
+const leafletOf = (w: Window): TraverseLeaflet => w.L as TraverseLeaflet;
 
 describe("core/layer traverse: isGroupLayer", () => {
-  // A minimal group stub: group-like with a child registry + fixed list.
-  const makeGroupStub = (children: unknown[] = []) => {
-    const c: Record<string, unknown> & {
-      options: Record<string, unknown>;
-      clearLayers: ReturnType<typeof vi.fn>;
-      getBounds: ReturnType<typeof vi.fn>;
-      addLayer: ReturnType<typeof vi.fn>;
-      removeLayer: ReturnType<typeof vi.fn>;
-      getLayers: ReturnType<typeof vi.fn>;
-      _layers: Record<string, unknown>;
-      eachLayer: (fn: (child: unknown) => void) => void;
-    } = {
-      options: {},
-      clearLayers: vi.fn(),
-      getBounds: vi.fn(),
-      addLayer: vi.fn(),
-      removeLayer: vi.fn(),
-      getLayers: vi.fn(() => children),
-      _layers: {},
-      eachLayer: vi.fn(),
-    };
-    c.eachLayer = vi.fn((fn: (child: unknown) => void) => {
-      for (const child of children) fn(child);
-    });
-    return c;
+  // Genuine group: a real LayerGroup whose children are registered through
+  // the real addLayer path. Feature-envelope children are genuine markers
+  // carrying a feature property, the shape the GeoJSON fallback probes.
+  const featureChild = (): RealLeaflet.Marker => {
+    const marker = new RealLeaflet.Marker([0, 0]);
+    Object.assign(marker, { feature: { type: "Feature" } });
+    return marker;
+  };
+  const makeGroupStub = (children: RealLeaflet.Layer[] = []): RealLeaflet.LayerGroup => {
+    const group = new RealLeaflet.LayerGroup();
+    for (const child of children) group.addLayer(child);
+    return group;
   };
 
   it("isGroupLayer: group-like true, plain polygon false, GeoJSON shape false", () => {
-    const poly: Record<string, unknown> & { options: Record<string, unknown> } = {
-      options: {},
-    };
-    Object.setPrototypeOf(
-      poly,
-      new (leafletOf(window).Polygon as unknown as new () => object)(),
-    );
-    const group = makeGroupStub([poly]);
-    const geoShape = makeGroupStub([
-      { feature: { type: "Feature" } },
-      { feature: { type: "Feature" } },
+    const poly = new RealLeaflet.Polygon([
+      [0, 0],
+      [0, 1],
+      [1, 1],
     ]);
+    const group = makeGroupStub([poly]);
+    const geoShape = makeGroupStub([featureChild(), featureChild()]);
     expect(isGroupLayer(group)).toBe(true);
     expect(isGroupLayer(poly)).toBe(false);
     // GeoJSON shape: every child carries a feature envelope.
@@ -64,120 +54,73 @@ describe("core/layer traverse: isGroupLayer", () => {
     // A folium FeatureGroup is instanceof L.FeatureGroup but NOT instanceof L.GeoJSON. Its
     // direct children may carry .feature (feature leaves) — the GeoJSON SHAPE fallback would
     // wrongly exclude such a group. The canonical L.FeatureGroup branch must win.
-    class FeatureGroupStub {
-      _layers: Record<string, unknown> = {};
-      eachLayer(fn: (c: unknown) => void): void {
-        for (const c of Object.values(this._layers)) fn(c);
-      }
-    }
-
-    class GeoJSONStub extends FeatureGroupStub {}
-
+    // The global slots the predicate reads get the genuine classes for the
+    // duration of the case.
     const prevFG = leafletOf(window).FeatureGroup;
     const prevGJ = leafletOf(window).GeoJSON;
-    (leafletOf(window) as unknown as Record<string, unknown>).FeatureGroup =
-      FeatureGroupStub;
-    (leafletOf(window) as unknown as Record<string, unknown>).GeoJSON = GeoJSONStub;
+    leafletOf(window).FeatureGroup = RealLeaflet.FeatureGroup;
+    leafletOf(window).GeoJSON = RealLeaflet.GeoJSON;
     try {
-      const fg = new FeatureGroupStub();
-      // Direct children are feature leaves (each carries a .feature envelope).
-      fg._layers["1"] = { feature: { type: "Feature" } };
-      fg._layers["2"] = { feature: { type: "Feature" } };
-      // A folium FeatureGroup: group-like + child registry + instanceof FeatureGroup, not GeoJSON.
-      Object.assign(fg, {
-        options: {},
-        addLayer: vi.fn(),
-        removeLayer: vi.fn(),
-        getLayers: vi.fn(() => Object.values(fg._layers)),
-        clearLayers: vi.fn(),
-        getBounds: vi.fn(),
-      });
-      expect(isGroupLayer(fg as unknown as L.Layer)).toBe(true);
+      const fg = new RealLeaflet.FeatureGroup([featureChild(), featureChild()]);
+      expect(isGroupLayer(fg)).toBe(true);
     } finally {
-      (leafletOf(window) as unknown as Record<string, unknown>).FeatureGroup = prevFG;
-      (leafletOf(window) as unknown as Record<string, unknown>).GeoJSON = prevGJ;
+      leafletOf(window).FeatureGroup = prevFG;
+      leafletOf(window).GeoJSON = prevGJ;
     }
   });
   it("isGroupLayer: excludes a real L.GeoJSON instance", () => {
-    // jsdom has no L.GeoJSON; the predicate guards the instanceof check, so
-    // stub the class to exercise the GeoJSON exclusion branch.
-    class GeoJSONStub {
-      _layers: Record<string, unknown> = {};
-      eachLayer(fn: (c: unknown) => void): void {
-        for (const c of Object.values(this._layers)) fn(c);
-      }
-    }
     const prev = leafletOf(window).GeoJSON;
-    (leafletOf(window) as unknown as Record<string, unknown>).GeoJSON = GeoJSONStub;
+    leafletOf(window).GeoJSON = RealLeaflet.GeoJSON;
     try {
-      const geo = new GeoJSONStub();
-      geo._layers["1"] = { feature: { type: "Feature" } };
-      expect(isGroupLayer(geo as unknown as L.Layer)).toBe(false);
+      const geo = new RealLeaflet.GeoJSON({
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [0, 0] },
+        properties: {},
+      });
+      expect(isGroupLayer(geo)).toBe(false);
     } finally {
-      (leafletOf(window) as unknown as Record<string, unknown>).GeoJSON = prev;
+      leafletOf(window).GeoJSON = prev;
     }
   });
   it("isGroupLayer: a GeoJSON is not a group even when it is also a FeatureGroup", () => {
     // Real Leaflet: L.GeoJSON extends L.FeatureGroup, so a GeoJson layer is
     // instanceof L.GeoJSON AND instanceof L.FeatureGroup. The canonical
     // L.FeatureGroup branch must not claim a GeoJSON data layer as a group.
-    class GeoJSONStub {
-      _layers: Record<string, unknown> = {};
-      eachLayer(fn: (c: unknown) => void): void {
-        for (const c of Object.values(this._layers)) fn(c);
-      }
-    }
     const prevFG = leafletOf(window).FeatureGroup;
     const prevGJ = leafletOf(window).GeoJSON;
-    (leafletOf(window) as unknown as Record<string, unknown>).FeatureGroup =
-      GeoJSONStub;
-    (leafletOf(window) as unknown as Record<string, unknown>).GeoJSON = GeoJSONStub;
+    leafletOf(window).FeatureGroup = RealLeaflet.FeatureGroup;
+    leafletOf(window).GeoJSON = RealLeaflet.GeoJSON;
     try {
-      const geo = new GeoJSONStub();
-      Object.assign(geo, {
-        options: {},
-        addLayer: vi.fn(),
-        removeLayer: vi.fn(),
-        getLayers: vi.fn(() =>
-          Object.values((geo as { _layers: Record<string, unknown> })._layers),
-        ),
-        clearLayers: vi.fn(),
-        getBounds: vi.fn(),
+      const geo = new RealLeaflet.GeoJSON({
+        type: "Feature",
+        geometry: { type: "Point", coordinates: [0, 0] },
+        properties: {},
       });
-      geo._layers["1"] = { feature: { type: "Feature" } };
-      expect(isGroupLayer(geo as unknown as L.Layer)).toBe(false);
+      expect(isGroupLayer(geo)).toBe(false);
     } finally {
-      (leafletOf(window) as unknown as Record<string, unknown>).FeatureGroup = prevFG;
-      (leafletOf(window) as unknown as Record<string, unknown>).GeoJSON = prevGJ;
+      leafletOf(window).FeatureGroup = prevFG;
+      leafletOf(window).GeoJSON = prevGJ;
     }
   });
 });
 describe("core/layer traverse: isGroupRow", () => {
-  const makeGroup = () => {
-    const c: Record<string, unknown> & {
-      options: Record<string, unknown>;
-      clearLayers: ReturnType<typeof vi.fn>;
-      getBounds: ReturnType<typeof vi.fn>;
-      addLayer: ReturnType<typeof vi.fn>;
-      removeLayer: ReturnType<typeof vi.fn>;
-      getLayers: ReturnType<typeof vi.fn>;
-      _layers: Record<string, unknown>;
-      eachLayer: (fn: (child: unknown) => void) => void;
-    } = {
-      options: {},
-      clearLayers: vi.fn(),
-      getBounds: vi.fn(),
-      addLayer: vi.fn(),
-      removeLayer: vi.fn(),
-      getLayers: vi.fn(() => []),
-      _layers: {},
-      eachLayer: vi.fn(),
-    };
-    c.eachLayer = vi.fn();
-    return c;
-  };
-  const info = (extra: Record<string, unknown> = {}): LayerRecord =>
-    ({ id: "L1", name: "L1", role: "overlay", ...extra }) as unknown as LayerRecord;
+  const makeGroup = (): RealLeaflet.LayerGroup => new RealLeaflet.LayerGroup();
+  const info = (
+    extra: Partial<LayerRecord> = {},
+  ): LayerRecord => ({
+    id: "L1",
+    name: "L1",
+    authorName: "L1",
+    layer: null,
+    kind: LAYER_KIND.VECTOR,
+    carrier: { layer: null, canvas: null, element: null, custom: undefined },
+    role: "overlay",
+    paneName: null,
+    paneSpecs: [],
+    iconSvg: null,
+    type: null,
+    ...extra,
+  });
 
   it("is a group row only when the entry declares no featureCountProvider", () => {
     const group = makeGroup();
@@ -196,64 +139,83 @@ describe("core/layer traverse: isGroupRow", () => {
   });
 });
 describe("core/layer traverse: countVisibleChildLayers", () => {
-  const makeMap = (owned: Set<unknown>) =>
-    ({
-      hasLayer: (child: unknown) => owned.has(child),
-    }) as unknown as L.Map;
+  const liveContainers: HTMLElement[] = [];
+  afterEach(() => {
+    for (const el of liveContainers.splice(0)) el.remove();
+  });
+  const makeMap = (): RealLeaflet.Map => {
+    const el = document.createElement("div");
+    Object.defineProperties(el, {
+      clientWidth: { value: 800, configurable: true },
+      clientHeight: { value: 600, configurable: true },
+    });
+    el.getBoundingClientRect = () =>
+      ({
+        width: 800,
+        height: 600,
+        x: 0,
+        y: 0,
+        top: 0,
+        left: 0,
+        right: 800,
+        bottom: 600,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    document.body.appendChild(el);
+    liveContainers.push(el);
+    return RealLeaflet.map(el, {
+      zoomAnimation: false,
+      fadeAnimation: false,
+      markerZoomAnimation: false,
+    }).setView([0, 0], 2);
+  };
+  const marker = (): RealLeaflet.Marker => new RealLeaflet.Marker([0, 0]);
 
   it("counts only children the map still owns (eachLayer path)", () => {
-    const a = { options: {} };
-    const b = { options: {} };
-    const c = { options: {} };
-    const layer = {
-      options: {},
-      eachLayer: (fn: (child: unknown) => void) => {
-        fn(a);
-        fn(b);
-        fn(c);
-      },
-    } as unknown as L.Layer;
-    const map = makeMap(new Set([a, b]));
+    const a = marker();
+    const b = marker();
+    const c = marker();
+    const layer = new RealLeaflet.LayerGroup([a, b, c]);
+    const map = makeMap();
+    map.addLayer(a);
+    map.addLayer(b);
     expect(countVisibleChildLayers(layer, map)).toBe(2);
   });
 
   it("falls back to the internal registry when there is no eachLayer", () => {
-    const a = { options: {} };
-    const b = { options: {} };
-    const layer = {
-      options: {},
-      _layers: { "1": a, "2": b },
-    } as unknown as L.Layer;
-    const map = makeMap(new Set([b]));
+    const a = marker();
+    const b = marker();
+    const layer = new RealLeaflet.LayerGroup([a, b]);
+    const map = makeMap();
+    map.addLayer(b);
     expect(countVisibleChildLayers(layer, map)).toBe(1);
   });
 
   it("returns 0 when the child enumeration throws", () => {
-    const layer = {
-      options: {},
-      eachLayer: () => {
-        throw new Error("boom");
-      },
-    } as unknown as L.Layer;
-    const map = makeMap(new Set());
+    const layer = new RealLeaflet.LayerGroup([marker()]);
+    vi.spyOn(layer, "eachLayer").mockImplementation(() => {
+      throw new Error("boom");
+    });
+    const map = makeMap();
     expect(countVisibleChildLayers(layer, map)).toBe(0);
   });
 
   it("returns 0 when the layer has no children at all", () => {
-    const layer = { options: {} } as unknown as L.Layer;
-    const map = makeMap(new Set());
+    const layer = new RealLeaflet.LayerGroup();
+    const map = makeMap();
     expect(countVisibleChildLayers(layer, map)).toBe(0);
   });
 
   it("returns 0 when the map cannot answer membership", () => {
-    // A stub map without hasLayer cannot say which children are on the map, so
-    // the visible count is 0 rather than a throw.
-    const a = { options: {} };
-    const layer = {
-      options: {},
-      eachLayer: (fn: (child: unknown) => void) => fn(a),
-    } as unknown as L.Layer;
-    expect(countVisibleChildLayers(layer, {} as unknown as L.Map)).toBe(0);
+    // A map whose hasLayer cannot answer membership yields a 0 count rather
+    // than a throw.
+    const a = marker();
+    const layer = new RealLeaflet.LayerGroup([a]);
+    const map = makeMap();
+    vi.spyOn(map, "hasLayer").mockImplementation(() => {
+      throw new Error("boom");
+    });
+    expect(countVisibleChildLayers(layer, map)).toBe(0);
   });
 });
 
@@ -266,25 +228,15 @@ describe("source pins", () => {
 });
 
 describe("core/layer traverse: maxDepth forwarding", () => {
-  const leaf = (tag: string) => ({ options: {}, __tag: tag });
   const outer = () => {
-    const innerChild = leaf("inner-child");
-    const inner = {
-      options: {},
-      eachLayer: (fn: (child: unknown) => void) => fn(innerChild),
-    };
-    const own = leaf("own");
+    const innerChild = new RealLeaflet.Marker([0, 0]);
+    const inner = new RealLeaflet.LayerGroup([innerChild]);
+    const own = new RealLeaflet.Marker([1, 1]);
     return {
       inner,
       innerChild,
       own,
-      layer: {
-        options: {},
-        eachLayer: (fn: (child: unknown) => void) => {
-          fn(inner);
-          fn(own);
-        },
-      } as unknown as L.Layer,
+      layer: new RealLeaflet.LayerGroup([inner, own]),
     };
   };
 
@@ -296,11 +248,34 @@ describe("core/layer traverse: maxDepth forwarding", () => {
 
   it("countVisibleChildLayers forwards maxDepth to the same enumeration", () => {
     const { layer, inner, innerChild, own } = outer();
-    const map = {
-      hasLayer: (child: unknown) => child === innerChild || child === own,
-    } as unknown as L.Map;
+    const el = document.createElement("div");
+    Object.defineProperties(el, {
+      clientWidth: { value: 800, configurable: true },
+      clientHeight: { value: 600, configurable: true },
+    });
+    el.getBoundingClientRect = () =>
+      ({
+        width: 800,
+        height: 600,
+        x: 0,
+        y: 0,
+        top: 0,
+        left: 0,
+        right: 800,
+        bottom: 600,
+        toJSON: () => ({}),
+      }) as DOMRect;
+    document.body.appendChild(el);
+    const map = RealLeaflet.map(el, {
+      zoomAnimation: false,
+      fadeAnimation: false,
+      markerZoomAnimation: false,
+    }).setView([0, 0], 2);
+    map.addLayer(innerChild);
+    map.addLayer(own);
     expect(countVisibleChildLayers(layer, map)).toBe(1);
     expect(countVisibleChildLayers(layer, map, 2)).toBe(2);
     expect(inner).toBeTruthy();
+    el.remove();
   });
 });

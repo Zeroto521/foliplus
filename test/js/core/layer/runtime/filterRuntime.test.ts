@@ -136,9 +136,8 @@ describe("filterRuntime — host lifecycle", () => {
     const slot = runtime.getFilterSlot("L1", "generic") as LayerFilterSlot;
     expect(Object.isFrozen(slot)).toBe(true);
     expect(Object.isFrozen(slot.declared)).toBe(true);
-    expect(
-      Object.isFrozen((slot.declared as unknown as { range: number[] }).range),
-    ).toBe(true);
+    expect(slot.declared).toBe(RANGE);
+    expect(Object.isFrozen(RANGE.kind === "atom" ? RANGE.range : undefined)).toBe(true);
     expect(slot.layerId).toBe("L1");
     expect(slot.source).toBe("generic");
     expect(slot.declared).toBe(RANGE);
@@ -193,15 +192,17 @@ describe("filterRuntime — host lifecycle", () => {
         alwaysExists,
       ),
     ).toEqual({ ok: true, changed: true });
-    const stored = runtime.getFilter("L1", "p")! as unknown as {
-      children: Array<{ range: unknown; values: unknown }>;
-    };
+    const stored = runtime.getFilter("L1", "p")!;
     expect(stored).toBe(mutable);
     expect(Object.isFrozen(stored)).toBe(true);
+    expect(stored?.kind).toBe("or");
+    if (stored?.kind !== "or") throw new Error("expected an or-expr");
     expect(Object.isFrozen(stored.children)).toBe(true);
     expect(Object.isFrozen(stored.children[0])).toBe(true);
-    expect(Object.isFrozen(stored.children[0].range)).toBe(true);
-    expect(Object.isFrozen(stored.children[1].values)).toBe(true);
+    const first = stored.children[0]!;
+    expect(first.kind === "atom" && Object.isFrozen(first.range)).toBe(true);
+    const second = stored.children[1]!;
+    expect(second.kind === "enum" && Object.isFrozen(second.values)).toBe(true);
     expect(runtime.getFilter("L1", "p")).toBe(stored);
     expect(() => (stored.children as unknown[]).push({})).toThrow(TypeError);
   });
@@ -226,28 +227,21 @@ describe("filterRuntime — host lifecycle", () => {
         }),
       ),
     );
-    const declared = {
+    const declared: LayerFilter = {
       kind: "enum",
       field: "kind",
       values: ["a"],
-    } as unknown as LayerFilter & { values: string[] };
+    };
     runtime.setDeclaration("L1", "p", declared);
     expect(Object.isFrozen(declared)).toBe(true);
-    expect(Object.isFrozen(declared.values)).toBe(true);
+    expect(declared?.kind === "enum" && Object.isFrozen(declared.values)).toBe(true);
     const model = runtime.getFilterModel("L1", "p")!;
     expect(Object.isFrozen(model)).toBe(true);
     expect(Object.isFrozen(model.dimensions)).toBe(true);
     expect(Object.isFrozen(model.dimensions[0])).toBe(true);
-    expect(
-      Object.isFrozen(
-        (model.dimensions[0] as unknown as { options: unknown[] }).options,
-      ),
-    ).toBe(true);
-    expect(
-      Object.isFrozen(
-        (model.dimensions[0] as unknown as { options: unknown[] }).options[0],
-      ),
-    ).toBe(true);
+    const dim0 = model.dimensions[0]!;
+    expect(dim0.kind === "enum" && Object.isFrozen(dim0.options)).toBe(true);
+    expect(dim0.kind === "enum" && Object.isFrozen(dim0.options[0])).toBe(true);
     expect(Object.isFrozen(model.fields!)).toBe(true);
     expect(Object.isFrozen(model.fields![0])).toBe(true);
     expect(Object.isFrozen(model.filter)).toBe(true);
@@ -259,11 +253,12 @@ describe("filterRuntime — host lifecycle", () => {
     expect(Object.isFrozen(dimensions[0].options)).toBe(false);
     expect(Object.isFrozen(fields[0])).toBe(false);
     expect(() => (model.dimensions as unknown[]).push({})).toThrow(TypeError);
-    expect(() =>
-      (model.dimensions[0] as unknown as { options: unknown[] }).options.push({}),
-    ).toThrow(TypeError);
     expect(() => {
-      (model.fields![0] as unknown as { label: string }).label = "mutated";
+      if (dim0.kind !== "enum") throw new Error("expected enum dimension");
+      (dim0.options as unknown[]).push({});
+    }).toThrow(TypeError);
+    expect(() => {
+      model.fields![0]!.label = "mutated";
     }).toThrow(TypeError);
     expect(fields[0].label).toBe("score");
     // The slot exposes the same frozen AST identity, not a mutable copy.
