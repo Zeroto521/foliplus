@@ -1,7 +1,6 @@
 // test/js/core/layer/resolve/dimension/fill — the single fill read seam: per-key intent > declared > author, value only (mode stays control-side, provenance stays prov()).
 import { describe, expect, it } from "vitest";
-import { fillOf } from "#core/layer/index.js";
-import type { ValueConfig } from "#core/layer/index.js";
+import { type ValueConfig, fillOf } from "#core/layer/index.js";
 
 const VALUE: ValueConfig = {
   field: "pop",

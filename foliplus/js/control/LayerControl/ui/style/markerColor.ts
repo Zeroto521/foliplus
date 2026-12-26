@@ -367,8 +367,9 @@ const MARKER_COLOR_DIMENSION = defineDimension<{
   value: (ui, layerId) => {
     const markerColor = getIntent(ui, layerId, INTENT.MARKER_COLOR);
     const opacity = getIntent(ui, layerId, INTENT.MARKER_COLOR_OPACITY);
-    if (typeof markerColor !== "string" && typeof opacity !== "number")
+    if (typeof markerColor !== "string" && typeof opacity !== "number") {
       return undefined;
+    }
     const resolved = coreLayer.markerColorOf({
       intent: {
         color: typeof markerColor === "string" ? markerColor : undefined,

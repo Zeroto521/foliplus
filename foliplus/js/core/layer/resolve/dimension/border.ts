@@ -26,8 +26,7 @@
 // says whether any key landed, so a caller can refuse to record an empty
 // write. Border follows the same shape, which is what keeps the vector and
 // delegated write paths from drifting apart.
-import { STYLE_MODE, type StyleMode } from "#core/layer/intent.js";
-import type { ValueConfig } from "#core/layer/intent.js";
+import { STYLE_MODE, type StyleMode, type ValueConfig } from "#core/layer/intent.js";
 import { isFiniteNumber } from "#core/value/index.js";
 
 /** One border write. Sparse on purpose: the component or the intent store owns

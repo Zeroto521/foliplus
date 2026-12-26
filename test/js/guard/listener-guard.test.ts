@@ -195,8 +195,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/style/iconColor.ts",
-    line: 282,
-    lines: [282],
+    line: 283,
+    lines: [283],
     reason: "icon-color input listener is owned by its style row",
   },
   {
@@ -207,8 +207,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/style/markerColor.ts",
-    line: 316,
-    lines: [316],
+    line: 317,
+    lines: [317],
     reason: "marker-color input listener is owned by its style row",
   },
   {

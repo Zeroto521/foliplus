@@ -12,8 +12,8 @@ import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StyleMode, ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
-import { pinStyleOnHighlight } from "#control/LayerControl/ui/style/pin.js";
 import { resolveModeByValue } from "#control/LayerControl/ui/style/fillValue.js";
+import { pinStyleOnHighlight } from "#control/LayerControl/ui/style/pin.js";
 import { applyValueStroke } from "#control/LayerControl/ui/style/strokeValue.js";
 import { paintByValue } from "#control/LayerControl/ui/style/valuePaint.js";
 
