@@ -78,7 +78,7 @@ type AllowEntry = {
 const ALLOW_ENTRIES: readonly AllowEntry[] = [
   {
     rel: "LayerControl/const.ts",
-    nearLine: 39,
+    nearLine: 46,
     lineAnchor: 'identityOf("layer")',
     contextAnchor: "const IDENTITY =",
     reason:
