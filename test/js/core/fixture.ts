@@ -8,14 +8,32 @@ import { vi } from "vitest";
 // climbing back to test/js. The map stand-in below is the shape the overlay
 // registry and the panel controller both need: an `on` hook that records the
 // map's unload handler, plus a way to fire it.
-/** The one narrowing for partial Leaflet doubles handed to `L.Layer`
- *  parameters: the double stays a plain shape (its read surface is what
- *  production probes), and this single conversion — not per-call-site
- *  double casts — is where a shape becomes the layer type the seam
- *  declares. Genuine-instance sites must not use it. */
-export const asLayer = (shape: object): L.Layer => shape as unknown as L.Layer;
-
 export { loadFeature, loadGeoJSON, loadGeometry } from "../fixture.js";
+
+/** The shapes core tests hand to `L.Layer` parameters: every production
+ *  reader of a layer touches only `options` (pane/opacity/bounds flags),
+ *  `feature` (label/field walks), `getBounds`/`getLatLng`/`getElement`
+ *  probes, and `eachLayer` recursion — the exact read face, nothing wider.
+ *  One narrowing lives here; surface fixtures re-export it. */
+export interface LayerDouble {
+  options?: Record<string, unknown>;
+  feature?: { properties?: Record<string, unknown> } | undefined;
+  getBounds?: () => unknown;
+  getLatLng?: () => unknown;
+  getElement?: () => unknown;
+  eachLayer?(fn: (layer: unknown) => void): void;
+  id?: unknown;
+  setStyle?: (style: Record<string, unknown>) => unknown;
+  getRadius?: () => unknown;
+  children?: unknown[];
+  _radius?: number;
+  _mRadius?: number;
+  _map?: unknown;
+  _shadow?: unknown;
+  element?: Element | null;
+}
+
+export const asLayer = (shape: LayerDouble): L.Layer => shape as unknown as L.Layer;
 
 /** A map stand-in: both the overlay registry and the panel controller only
  *  need the map's unload hook, so this hands back the handler's trigger. */

@@ -1,4 +1,5 @@
 // test/js/core/layer/runtime/layerSurface.fixture — Leaflet shapes, pane specs and map stub shared by the layerSurface aspects.
+import { asLayer } from "#test/core/fixture.js";
 import { vi } from "vitest";
 import { PaneManager, type PaneSpec } from "#core/layer/index.js";
 
@@ -81,13 +82,6 @@ class Group {
     return this;
   }
 }
-
-// The one narrowing for fixture doubles handed to `L.Layer` parameters:
-// instances stay the local shapes above (their `instanceof` identities
-// against the mocked `window.L` globals are what the surface probes), and
-// this single conversion — not a per-call-site double cast — is where a
-// shape becomes the Leaflet layer type the seam declares.
-const asLayer = (shape: object): L.Layer => shape as unknown as L.Layer;
 
 let stampId = 0;
 
