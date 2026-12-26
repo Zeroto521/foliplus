@@ -87,23 +87,20 @@ const createStyleQuery = (deps: StyleQueryDeps) => {
       if (!ui) return null;
       const layerInfo = registryOf().get(id);
       if (!layerInfo) return null;
-      // unreachable: prov() keys come from DIM_ORDER; getDimension always finds a match.
-      /* v8 ignore start */
-      const prov = (key: string): StyleProvenance => {
-        const dim = getDimension(key);
-        if (!dim) return STYLE_PROVENANCE.NONE;
-        if (!dim.gate(ui, id)) return STYLE_PROVENANCE.NONE;
-        const src = dim.valueSource?.(ui, id);
-        if (src === STYLE_PROVENANCE.INTENT) return STYLE_PROVENANCE.INTENT;
-        if (src === STYLE_PROVENANCE.AUTHOR) return STYLE_PROVENANCE.AUTHOR;
-        return STYLE_PROVENANCE.DECLARED;
-      };
+      // Provenance has ONE derivation: each descriptor's valueSource
+      // (installed by defineDimension from its gate + intent keys). Snapshot
+      // provenance reads it directly. A dimension without a valueSource
+      // (the label content dimension) reports "declared" here; a missing
+      // descriptor (unreachable — the registry guard pins completeness)
+      // takes the same declared outlet.
+      const provenanceOf = (key: string): StyleProvenance =>
+        getDimension(key)?.valueSource?.(ui, id) ?? STYLE_PROVENANCE.DECLARED;
       const style = getStyleSnapshot(ui, id, layerInfo);
-      // Provenance: walk DIM_ORDER via the same prov() helper. The label
+      // Provenance: walk DIM_ORDER via the same helper. The label
       // content dimension is not in DIM_ORDER — handled below.
       const provenance: Mutable<LayerStyleSnapshot["provenance"]> = {};
       for (const key of DIM_ORDER) {
-        provenance[key as keyof LayerStyleSnapshot["provenance"]] = prov(key);
+        provenance[key as keyof LayerStyleSnapshot["provenance"]] = provenanceOf(key);
       }
       // Label — content dimension, not in DIM_ORDER: the Label role's own
       // paint channel (labelManager), not a layer-role paint dimension. Its
@@ -112,7 +109,11 @@ const createStyleQuery = (deps: StyleQueryDeps) => {
       // keys stay with the component that renders them, never on this read.
       // The gate only decides whether the provenance is reported.
       const labelRes = labelOf().resolveConfig(id);
-      const labelGate = prov(DIM.LABEL);
+      // The label descriptor has no valueSource by design (content
+      // dimension); its gate alone decides whether provenance is reported.
+      const labelGate = getDimension(DIM.LABEL)?.gate(ui, id)
+        ? STYLE_PROVENANCE.DECLARED
+        : STYLE_PROVENANCE.NONE;
       provenance.label =
         labelGate === STYLE_PROVENANCE.NONE
           ? STYLE_PROVENANCE.NONE

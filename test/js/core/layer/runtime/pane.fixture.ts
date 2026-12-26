@@ -1,4 +1,5 @@
 // test/js/core/layer/runtime/pane.fixture — Leaflet stubs and pane fixtures shared by the pane aspects.
+import * as RealLeaflet from "leaflet";
 import { vi } from "vitest";
 import type { PaneManager, PaneSpec } from "#core/layer/index.js";
 
@@ -7,9 +8,12 @@ const resetLeafletMocks = (): void => {
   vi.clearAllMocks();
   window.L.svg = vi.fn(() => ({ addTo: vi.fn() }));
   window.L.stamp = vi.fn(obj => obj.__id ?? (obj.__id = ++count));
-  window.L.Path = class {};
-  window.L.Marker = class {};
-  window.L.ImageOverlay = class {};
+  // Path/Marker/ImageOverlay are the classes the pane walks probe with
+  // `instanceof` against the global; install the genuine classes so the
+  // fixtures below can hand real instances to those probes.
+  window.L.Path = RealLeaflet.Path;
+  window.L.Marker = RealLeaflet.Marker;
+  window.L.ImageOverlay = RealLeaflet.ImageOverlay;
 };
 let count = 0;
 

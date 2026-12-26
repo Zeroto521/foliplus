@@ -12,7 +12,7 @@
 // band); else the full band.
 //
 // Provenance deliberately does not live here: the snapshot provenance is
-// derived by the control's prov()/valueSource walk, and a second
+// derived by the control's valueSource walk, and a second
 // derivation in the read seam would be a second source that can drift
 // from it. The collection contract keeps the tiers mutually exclusive
 // exactly as the control collected them: when an intent range is stored
