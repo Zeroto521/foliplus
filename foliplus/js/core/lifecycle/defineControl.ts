@@ -73,12 +73,13 @@ type DefineControlSpec<M = unknown, C extends ConfigCommon = ComponentConfig> = 
   multiplicity?: OwnerMultiplicity;
   /** Component-owned events this owner claims, with their policies. */
   ownerEvents?: readonly ComponentEventClaim[];
-  /** Build the control DOM. Called by BaseControl.onAdd. */
-  buildDOM?: (this: any) => HTMLElement;
+  /** Build the control DOM. Called by BaseControl.onAdd. `this` is the
+   *  mounted instance of the class this factory returns. */
+  buildDOM?: (this: ControlInstance<M, C>) => HTMLElement;
   /** Component teardown; runs before the factory nulls `this.manager`. */
-  destroy?: (this: any) => void;
+  destroy?: (this: ControlInstance<M, C>) => void;
   /** Extra prototype methods. Object.assigned onto the prototype. */
-  methods?: { [key: string]: (this: any, ...args: any[]) => any };
+  methods?: { [key: string]: (this: ControlInstance<M, C>, ...args: any[]) => any };
 };
 
 /** The constructable class returned by {@link defineControl}. */
@@ -90,6 +91,14 @@ type ControlClass<C extends ConfigCommon = ComponentConfig> = new (
   _: (key: string) => string;
   log: Logger;
 };
+
+/** The mounted instance type the spec hooks run against: the factory class
+ *  plus the lazy manager pair (`manager` / `mgr`) when — and only when —
+ *  the spec supplies `createManager`. */
+type ControlInstance<
+  M = unknown,
+  C extends ConfigCommon = ComponentConfig,
+> = InstanceType<ControlClass<C>> & { manager: M | null; mgr: M };
 
 /** Build the shared control shell and return it as a constructable class. */
 const defineControl = <M = unknown, C extends ConfigCommon = ComponentConfig>(
@@ -162,7 +171,7 @@ const defineControl = <M = unknown, C extends ConfigCommon = ComponentConfig>(
   if (methods) Object.assign(Control.prototype, methods);
   if (buildDOM) {
     Object.assign(Control.prototype, {
-      buildDOM(this: any) {
+      buildDOM(this: Control & { manager: M | null; mgr: M }) {
         return buildDOM.call(this);
       },
     });
@@ -175,7 +184,7 @@ const defineControl = <M = unknown, C extends ConfigCommon = ComponentConfig>(
   if (destroy || createManager) {
     const hasManager = !!createManager;
     Object.assign(Control.prototype, {
-      destroy(this: any) {
+      destroy(this: Control & { manager: M | null; mgr: M }) {
         destroy?.call(this);
         if (hasManager) this.manager = null;
       },
@@ -198,3 +207,4 @@ const defineControl = <M = unknown, C extends ConfigCommon = ComponentConfig>(
 };
 
 export { defineControl };
+export type { ControlInstance };

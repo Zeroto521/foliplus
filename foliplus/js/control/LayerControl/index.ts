@@ -63,7 +63,7 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
     });
     return manager;
   },
-  buildDOM(this: any) {
+  buildDOM() {
     // The patch is installed around the whole build: a build that throws has
     // registered no destroy hook to release it, so the wrapper releases it on
     // the way out. A successful build hands its release back here; the effect
@@ -98,7 +98,7 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
     this.effect(() => release);
     return built;
   },
-  destroy(this: any) {
+  destroy() {
     this.manager?.destroy();
   },
 });

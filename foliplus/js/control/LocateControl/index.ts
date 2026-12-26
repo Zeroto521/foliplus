@@ -1,7 +1,7 @@
 import { CLASSES, IDENTITY } from "./const.js";
 import { locateMe, removeMarker } from "./logic.js";
 import { coreOwnerNamespace } from "#core/controlIdentity.js";
-import { defineControl } from "#core/lifecycle/index.js";
+import { type ControlInstance, defineControl } from "#core/lifecycle/index.js";
 import { ensureHint } from "#core/overlay/index.js";
 import type { ConfigLocate } from "#foliplus/config-schema.js";
 import { createIconButton, dom } from "#platform/dom.js";
@@ -26,13 +26,21 @@ const BTN_HTML = `
 
 const config = CONFIG as ConfigLocate;
 
+/** Instance fields this entry keeps on the mounting (assigned in buildDOM,
+ *  read by destroy and by logic.ts's LocateCtrl surface). */
+interface LocateInstanceFields {
+  btn?: HTMLButtonElement;
+  marker?: L.Marker | null;
+  delIcon?: L.Marker | null;
+}
+
 const LocateControl = defineControl<unknown, ConfigLocate>({
   config,
   ...coreOwnerNamespace(IDENTITY.namespace),
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: CROSSHAIR,
   setup: () => ensureHint(map),
-  buildDOM(this: any) {
+  buildDOM(this: ControlInstance<unknown, ConfigLocate> & LocateInstanceFields) {
     const outer = dom.el("div", { class: "leaflet-bar leaflet-control" });
     const container = dom.el("div", { class: PANEL_CLASS.FOLD, parent: outer });
     this.btn = createIconButton({
@@ -50,7 +58,7 @@ const LocateControl = defineControl<unknown, ConfigLocate>({
     L.DomEvent.disableScrollPropagation(outer);
     return outer;
   },
-  destroy(this: any) {
+  destroy(this: ControlInstance<unknown, ConfigLocate> & LocateInstanceFields) {
     // The "locating…" hint is PERSIST (duration 0) on the per-map hint
     // manager, which outlives this control: without this clear it stays
     // until the next locate or page unload. Only this control's own name
