@@ -8,7 +8,13 @@ import {
   unregisterLayer,
 } from "./layerFactory.fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { LayerFactory, getLayerAlpha, setLayerAlpha, type RegisterLayerOpts, zFor } from "#core/layer/index.js";
+import {
+  LayerFactory,
+  type RegisterLayerOpts,
+  getLayerAlpha,
+  setLayerAlpha,
+  zFor,
+} from "#core/layer/index.js";
 
 beforeEach(resetFactory);
 

@@ -2,8 +2,8 @@ import { loadGeoJSON } from "../fixture.js";
 // Genuine maps: EPSG:3857 passes coordinates through unchanged; the domestic
 // variant mounts a genuine Tianditu tile layer the CRS probe keys on.
 import * as RealLeaflet from "leaflet";
-import { ensureEvents } from "#core/event/index.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ensureEvents } from "#core/event/index.js";
 import {
   cacheSuggestion,
   geocode,

@@ -44,15 +44,17 @@ describe("chassis span face geometry", () => {
       size: "720px 46px",
     });
     try {
-      const derived = paintedIconOf(buildMarkerIcon({
-        author: makeAuthorIcon({ bg: "none" }),
-        glyph: "circle",
-        markerColor: "#f69730",
-        markerColorOpacity: 50,
-      }));
-      const span = derived
-        .createIcon!()
-        .querySelector(".foliplus-marker-chassis") as HTMLElement;
+      const derived = paintedIconOf(
+        buildMarkerIcon({
+          author: makeAuthorIcon({ bg: "none" }),
+          glyph: "circle",
+          markerColor: "#f69730",
+          markerColorOpacity: 50,
+        }),
+      );
+      const span = derived.createIcon!().querySelector(
+        ".foliplus-marker-chassis",
+      ) as HTMLElement;
       expect(span).not.toBeNull();
       expect(span.style.backgroundImage).toContain("url(");
       expect(span.style.backgroundSize).toBe("720px 46px");
@@ -68,14 +70,16 @@ describe("chassis span face geometry", () => {
       size: "720px 46px",
     });
     try {
-      const derived = paintedIconOf(buildMarkerIcon({
-        author: makeAuthorIcon({ bg: "none" }),
-        glyph: "circle",
-        markerColor: "#ff9900",
-      }));
-      const span = derived
-        .createIcon!()
-        .querySelector(".foliplus-marker-chassis") as HTMLElement;
+      const derived = paintedIconOf(
+        buildMarkerIcon({
+          author: makeAuthorIcon({ bg: "none" }),
+          glyph: "circle",
+          markerColor: "#ff9900",
+        }),
+      );
+      const span = derived.createIcon!().querySelector(
+        ".foliplus-marker-chassis",
+      ) as HTMLElement;
       expect(span).not.toBeNull();
       expect(span.style.maskImage).toContain("url(");
       expect(span.style.maskSize).toBe("720px 46px");
@@ -175,9 +179,7 @@ describe("chassis sprite cache", () => {
         markerColor: color,
         markerColorOpacity: 50,
       }),
-    )
-      .createIcon!()
-      .querySelector(".foliplus-marker-chassis");
+    ).createIcon!().querySelector(".foliplus-marker-chassis");
 
   it("does not cache a stylesheet miss", () => {
     // purple: a preset no earlier test in this file reads.

@@ -683,7 +683,7 @@ describe("LayerSurface.setZOverride / restoreZ", () => {
     });
     expect(surface.restoreZ()).toBe(true);
     expect(
-      (Object.getOwnPropertyDescriptor(surface, "overrideZ")?.value),
+      Object.getOwnPropertyDescriptor(surface, "overrideZ")?.value,
     ).toBeUndefined();
   });
 

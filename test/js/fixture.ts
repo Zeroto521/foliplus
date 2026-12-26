@@ -24,30 +24,20 @@
 //   Adding a new field to LayerUI means adding it here too; the completeness
 //   gate in `test/js/fixture.test.ts` fails loudly if the two drift apart.
 // - `makeControlEnv(config?, translators?)` — the ControlEnv shape the factory
-//   hands to logic layers. Default config is `window.CONFIG` (set by setup.ts);
-//   pass a translator pair to pin identity translators (export tests assert
-//   on bare key strings, so they deliberately do not use scoped lookups).
-// - `trapExit()` — replaces `process.exit` with a spy that throws
-//   `exit:<code>`, turning an exit into a rejection instead of killing the
-//   worker. Used by CLI-entry tests in `test/js/script/**`.
-// - `runCli(scriptPath, argv)` — imports a build script with
-//   `process.argv` replaced and `vi.resetModules()` re-running its body,
-//   then restores argv. The CLI-entry branch
-//   (`process.argv[1] === import.meta.url`) is only reachable this way, so
-//   the five CLI entry tests in `test/js/script/**` all go through here.
-//   Keeping the harness out of `test/js/script/` is deliberate: the naming
-//   rule in `test/js/guard/toolchain-guard.test.ts` requires every test file under
-//   `test/js/script/` to name a real module there, and a shared harness is
-//   not a test of a module.
-// - `loadGeoJSON(scope, name)` / `loadFeature(...)` / `loadGeometry(...)` —
-//   read a fixture from `test/data/<scope>/geojson/<name>.geojson` so tests
-//   never inline coordinates.
+//   hands to logic layers (default config `window.CONFIG`).
+// - `trapExit()` — replaces `process.exit` with a spy that throws `exit:<code>`.
+// - `runCli(scriptPath, argv)` — imports a build script with `process.argv`
+//   replaced, then restores argv. The CLI-entry branch
+//   (`process.argv[1] === import.meta.url`) is only reachable this way; the
+//   harness stays out of `test/js/script/` because the guard there requires
+//   every test file to name a real module.
+// - `loadGeoJSON(scope, name)` etc. — read from `test/data/<scope>/geojson/`.
 import { makeConfig as makeControlConfig } from "./configFixture.js";
+import { latLngBounds } from "leaflet";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { vi } from "vitest";
 import type { ControlEnv } from "#core/lifecycle/index.js";
-import { latLngBounds } from "leaflet";
 import { createScopedTranslator, createTranslator } from "#platform/locale.js";
 import { createLogger } from "#platform/log.js";
 // Direct import, not the domain barrel: fixture.ts loads during vitest setup,
@@ -55,7 +45,9 @@ import { createLogger } from "#platform/log.js";
 // whose const.ts reads `map.getContainer()` at module load. LayerIntentStore
 // itself only imports the core/layer barrel, so it is safe to load early.
 import { LayerIntentStore } from "#control/LayerControl/domain/layerIntentStore.js";
+import type { FocusController } from "#control/LayerControl/ui/focus/index.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { ListPanel } from "#control/LayerControl/ui/listPanel/index.js";
 import { readSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
 
 type Overrides = Record<string, unknown>;
@@ -368,9 +360,17 @@ export function mountFixtureRoot(): HTMLElement {
  *  reads these fields directly off the returned object, so the factory
  *  hands them back under this name instead of a cast at the call site. */
 export type LayerUIMock = Omit<LayerUI, "authorDefaults"> & {
-  listPanel: { foldedRoles: Record<string, boolean>; lastDragHintAt: number; dragEntry: unknown; activeIdx: unknown; listCursor: unknown };
+  // Subsystem faces read by the completeness gate, picked from the real
+  // classes so the mock cannot drift from what production exposes.
+  listPanel: Pick<
+    ListPanel,
+    "foldedRoles" | "lastDragHintAt" | "dragEntry" | "activeIdx" | "listCursor"
+  >;
   overlayPanel: { activeRenameId: unknown; stylePanelLayerId: unknown };
-  focusController: { focusRect: unknown; focusingLayerId: unknown; focusedPaneRestores: unknown[] };
+  focusController: Pick<
+    FocusController,
+    "focusRect" | "focusingLayerId" | "focusedPaneRestores"
+  >;
   intentStore: LayerIntentStore;
   authorDefaults: Map<string, boolean>;
   getAuthorVisible: (id: string) => boolean | undefined;

@@ -1,6 +1,6 @@
 import type * as L from "leaflet";
-import { afterEach, describe, expect, it, vi } from "vitest";
 import * as RealLeaflet from "leaflet";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, EventBus } from "#core/event/index.js";
 import {
   ModeManager,
@@ -299,9 +299,7 @@ describe("ensureModes", () => {
     const m1 = ensureModes(map);
     const m2 = ensureModes(map);
     expect(m2).toBe(m1);
-    expect(
-      ((map.foliplus as { modes?: unknown } | undefined)?.modes),
-    ).toBeUndefined();
+    expect((map.foliplus as { modes?: unknown } | undefined)?.modes).toBeUndefined();
     expect(peekMode(map, "ExportControl")).toBeNull();
   });
 
@@ -340,7 +338,7 @@ describe("guardBlocked", () => {
     const { map } = makeMapWithLeaf();
     const showHint = vi.fn();
     ensureModes(map);
-    (map).foliplus!.hint.set = showHint;
+    map.foliplus!.hint.set = showHint;
     return { map, showHint };
   };
 
@@ -348,9 +346,7 @@ describe("guardBlocked", () => {
     const { map, showHint } = makeGuardedMap();
     ensureModes(map).setMode("MeasureControl", "distance");
 
-    expect(guardBlocked(map, "SearchControl", "blocked hint")).toBe(
-      true,
-    );
+    expect(guardBlocked(map, "SearchControl", "blocked hint")).toBe(true);
     expect(showHint).toHaveBeenCalledWith("SearchControl", "", "blocked hint", {
       duration: expect.any(Number),
     });
@@ -359,9 +355,7 @@ describe("guardBlocked", () => {
   it("returns false when nothing blocks the component", () => {
     const { map, showHint } = makeGuardedMap();
 
-    expect(guardBlocked(map, "FullscreenControl", "hint")).toBe(
-      false,
-    );
+    expect(guardBlocked(map, "FullscreenControl", "hint")).toBe(false);
     expect(showHint).not.toHaveBeenCalled();
   });
 
@@ -398,9 +392,7 @@ describe("guardBlocked", () => {
     const { map, showHint } = makeGuardedMap();
     ensureModes(map).setMode("MeasureControl", "distance");
 
-    expect(
-      guardBlocked(map, "ExportControl", "generic blocked"),
-    ).toBe(true);
+    expect(guardBlocked(map, "ExportControl", "generic blocked")).toBe(true);
     expect(showHint).toHaveBeenCalledWith("ExportControl", "", "generic blocked", {
       duration: expect.any(Number),
     });

@@ -568,9 +568,7 @@ describe("kind declaration (cluster / tile|vector)", () => {
     window.L.GridLayer = RealLeaflet.GridLayer;
     expect(deriveLayerKind({ layer: RealLeaflet.gridLayer() })).toBe("tile");
     expect(deriveLayerKind({ layer: new RealLeaflet.Polyline([]) })).toBe("vector");
-    expect(
-      deriveLayerKind({ layer: RealLeaflet.marker([0, 0]) }),
-    ).toBe("vector");
+    expect(deriveLayerKind({ layer: RealLeaflet.marker([0, 0]) })).toBe("vector");
     expect(deriveLayerKind({ layer: RealLeaflet.layerGroup([]) })).toBe("vector");
   });
 

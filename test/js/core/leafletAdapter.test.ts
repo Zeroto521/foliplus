@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from "fs";
-import { join, resolve } from "path";
 import * as RealLeaflet from "leaflet";
+import { join, resolve } from "path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as adapter from "#core/leafletAdapter.js";
 import adapterSource from "#core/leafletAdapter?raw";

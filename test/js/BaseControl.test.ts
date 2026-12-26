@@ -451,7 +451,8 @@ describe("BaseControl", () => {
     ctrl.on(el, "click", fn);
     expect(addSpy).toHaveBeenCalledTimes(1);
     const [type, passed, rawOptions] = addSpy.mock.calls[0]!;
-    const options = typeof rawOptions === "object" && rawOptions !== null ? rawOptions : {};
+    const options =
+      typeof rawOptions === "object" && rawOptions !== null ? rawOptions : {};
     expect(type).toBe("click");
     expect(passed).toBe(fn);
     // The signal handed to addEventListener is the one from this mounting —
@@ -514,7 +515,8 @@ describe("BaseControl", () => {
       passive: false,
     });
     const [, , rawOptions] = addSpy.mock.calls[0]!;
-    const options = typeof rawOptions === "object" && rawOptions !== null ? rawOptions : {};
+    const options =
+      typeof rawOptions === "object" && rawOptions !== null ? rawOptions : {};
     expect(options.capture).toBe(true);
     expect(options.signal).toBe(ctrl.signal);
     unbind();
@@ -841,10 +843,9 @@ describe("BaseControl", () => {
       // Post-cycle: the control's zoomend listener is released (the bus's
       // unload teardown intentionally lives for the map's lifetime), and
       // this cycle's cleanup has run exactly once.
-      expect(
-        m.listens("zoomend", onZoom),
-        `cycle ${i}: leftover map listener`,
-      ).toBe(false);
+      expect(m.listens("zoomend", onZoom), `cycle ${i}: leftover map listener`).toBe(
+        false,
+      );
       expect(m.listens("unload")).toBe(true);
       expect(
         cleanupSpy,

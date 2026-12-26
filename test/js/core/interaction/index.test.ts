@@ -522,7 +522,9 @@ describe("InteractionManager", () => {
     const removeSpy = vi.spyOn(HTMLElement.prototype, "removeEventListener");
     const handler = vi.fn();
     im.register("Doc", [{ key: "Escape", handler }]);
-    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+    );
     expect(handler).toHaveBeenCalledTimes(1);
     im.unregisterAllInstances("Doc");
     // A document-level entry owns no element listener: unregistering it

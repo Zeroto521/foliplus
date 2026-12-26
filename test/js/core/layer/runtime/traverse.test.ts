@@ -29,7 +29,9 @@ describe("core/layer traverse: isGroupLayer", () => {
     Object.assign(marker, { feature: { type: "Feature" } });
     return marker;
   };
-  const makeGroupStub = (children: RealLeaflet.Layer[] = []): RealLeaflet.LayerGroup => {
+  const makeGroupStub = (
+    children: RealLeaflet.Layer[] = [],
+  ): RealLeaflet.LayerGroup => {
     const group = new RealLeaflet.LayerGroup();
     for (const child of children) group.addLayer(child);
     return group;
@@ -97,9 +99,7 @@ describe("core/layer traverse: isGroupLayer", () => {
 });
 describe("core/layer traverse: isGroupRow", () => {
   const makeGroup = (): RealLeaflet.LayerGroup => new RealLeaflet.LayerGroup();
-  const info = (
-    extra: Partial<LayerRecord> = {},
-  ): LayerRecord => ({
+  const info = (extra: Partial<LayerRecord> = {}): LayerRecord => ({
     id: "L1",
     name: "L1",
     authorName: "L1",
