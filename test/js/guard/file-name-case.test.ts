@@ -72,11 +72,14 @@ const staleProblems = (
 ): string[] =>
   Object.entries(table).flatMap(([rel, reason]) => {
     const issues: string[] = [];
-    if (!existsSync(resolve(ROOT, rel)))
+    if (!existsSync(resolve(ROOT, rel))) {
       issues.push(`${rel}: stale entry, file is gone`);
-    else if (!stillViolates(rel))
+    } else if (!stillViolates(rel)) {
       issues.push(`${rel}: no longer violates its role rule`);
-    if (reason.trim().length < 20) issues.push(`${rel}: reason too thin to audit`);
+    }
+    if (reason.trim().length < 20) {
+      issues.push(`${rel}: reason too thin to audit`);
+    }
     return issues;
   });
 
@@ -164,8 +167,9 @@ describe("file-name case by role", () => {
     const files = [...walkFiles(TEST_DIR, { extensions: [".ts"] })].map(relOf);
     expect(files.length, "test scan must not be empty").toBeGreaterThan(500);
     const bad = files.filter(rel => {
-      if (rel.startsWith("test/js/script/") || rel.startsWith("test/js/guard/"))
+      if (rel.startsWith("test/js/script/") || rel.startsWith("test/js/guard/")) {
         return false;
+      }
       if (PROBE_PREFIXES.some(prefix => rel.startsWith(prefix))) return false;
       const name = basename(rel);
       if (name.endsWith(".d.ts")) return false;
@@ -184,8 +188,9 @@ describe("file-name case by role", () => {
     // is gone (renaming production retires both registrations together).
     const problems = Object.keys(TEST_LEGACY_MIRROR).flatMap(rel => {
       const issues: string[] = [];
-      if (!existsSync(resolve(ROOT, rel)))
+      if (!existsSync(resolve(ROOT, rel))) {
         issues.push(`${rel}: stale entry, file is gone`);
+      }
       const mirrored = rel
         .replace(/^test\/js\//, "foliplus/js/")
         .replace(/\.test\.ts$/, ".ts");
