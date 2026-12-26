@@ -19,6 +19,7 @@ const HOST_DOUBLE_SUBJECTS = [
   "test/js/control/SearchControl/logic/search.url.test.ts",
   "test/js/control/ExportControl/renderer/fixture.ts",
   "test/js/control/ExportControl/renderer/marker.sprite.test.ts",
+  "test/js/control/ExportControl/renderer/index.test.ts",
   "test/js/control/HeatmapControl/render/canvas.test.ts",
   "test/js/control/HeatmapControl/render/index.test.ts",
   "test/js/control/LayerControl/label/canvas.test.ts",
@@ -52,7 +53,7 @@ describe("host doubles keep their single typed declaration", () => {
   const sources = HOST_DOUBLE_SUBJECTS.map(rel => ({ rel, text: read(rel) }));
 
   it("scans every host-double subject and each is non-empty", () => {
-    expect(HOST_DOUBLE_SUBJECTS).toHaveLength(15);
+    expect(HOST_DOUBLE_SUBJECTS).toHaveLength(16);
     for (const { rel, text } of sources) {
       expect(text.length, `${rel} must be readable`).toBeGreaterThan(200);
     }
