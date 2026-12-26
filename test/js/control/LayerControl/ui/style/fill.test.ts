@@ -461,7 +461,7 @@ describe("buildFillRow", () => {
 
     // if a UA ever returns garbage, the swatch must not receive it raw.
 
-    const orig = document.createElement.bind(document) as any;
+    const orig = document.createElement.bind(document) as typeof document.createElement;
 
     vi.spyOn(document, "createElement").mockImplementationOnce(
       (tag: string, ...args: unknown[]) => {
@@ -536,7 +536,7 @@ describe("buildFillRow", () => {
 
       _path: { setAttribute: svgFill },
 
-      _renderer: true as any,
+      _renderer: true,
 
       setStyle: vi.fn(function (this: any, style: Record<string, unknown>) {
         Object.assign(this.options, style);

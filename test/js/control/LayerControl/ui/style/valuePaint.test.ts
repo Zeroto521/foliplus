@@ -67,7 +67,7 @@ const makeFeatureLayer = (features: Array<{ properties: Record<string, unknown> 
 const makeUI = (layer: unknown) =>
   ({
     c: {
-      layerRegistry: new Map([["demo1", { id: "demo1", layer }] as any]),
+      layerRegistry: new Map([["demo1", { id: "demo1", layer }]]),
       findLayer: () => layer,
       map: {
         foliplus: { hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() } },
@@ -75,7 +75,15 @@ const makeUI = (layer: unknown) =>
     },
     T: (key: string) => key,
     config: { name: "LayerControl" },
-  }) as any;
+  }) satisfies {
+    c: {
+      layerRegistry: Map<string, { id: string; layer: unknown }>;
+      findLayer: () => unknown;
+      map: { foliplus: { hint: { set: unknown; clear: unknown; registerIcon: unknown } } };
+    };
+    T: (key: string) => string;
+    config: { name: string };
+  };
 
 const makeRamp = (overrides: Partial<ValueConfig> = {}): ValueConfig => ({
   field: "value",
@@ -145,7 +153,7 @@ describe("paintByValue", () => {
     paintByValue(makeUI(layer), "demo1", makeRamp(), demoDecl);
 
     for (const leaf of layer.leaves) {
-      const call = (leaf.setStyle as any).mock.calls[0][0];
+      const call = vi.mocked(leaf.setStyle).mock.calls[0][0];
       // The declared face's own slot and visibility bit, not fill's.
       expect(call.color).toBeDefined();
       expect(call.stroke).toBe(true);
@@ -195,7 +203,7 @@ it("paints category leaves via buildCategoryRamp, not the numeric ramp", () => {
   ]);
   paintByValue(makeUI(layer), "demo1", catRamp, catDecl);
   // Both distinct labels got painted (the walk visited them)
-  const painted = layer.leaves.map(l => (l.setStyle as any).mock.calls[0]?.[0]);
+  const painted = layer.leaves.map(l => vi.mocked(l.setStyle).mock.calls[0]?.[0]);
   expect(painted[0].color).toBeDefined();
   expect(painted[1].color).toBeDefined();
 });
@@ -215,7 +223,7 @@ it("warns and skips the write when chroma throws on the scheme", () => {
   // The mode skipped the paint (color key absent from the write) and ran
   // the restore path — the leaf's author color is what setStyle received.
   for (const leaf of layer.leaves) {
-    const call = (leaf.setStyle as any).mock.calls[0]?.[0];
+    const call = vi.mocked(leaf.setStyle).mock.calls[0]?.[0];
     expect(call?.color).toBe("#000000"); // the author's original, not a ramp color
   }
   warnSpy.mockRestore();
@@ -240,13 +248,13 @@ it("degrades to equal and reports when the classifier dependency is missing", ()
 
   // The ramp was rebuilt with equal — a real ramp color, not the author's.
   for (const leaf of layer.leaves) {
-    const call = (leaf.setStyle as any).mock.calls[0]?.[0];
+    const call = vi.mocked(leaf.setStyle).mock.calls[0]?.[0];
     expect(call?.color).toBeDefined();
     expect(call?.color).not.toBe("#000000");
   }
   // The degradation was reported: a warn and a user-visible hint.
   expect(warnSpy).toHaveBeenCalled();
-  const showHint = (ui.c.map.foliplus as any).hint.set;
+  const showHint = (ui.c.map.foliplus as { hint: { set: unknown } }).hint.set;
   expect(showHint).toHaveBeenCalledTimes(1);
   expect(showHint.mock.calls[0][0]).toBe("LayerControl");
   expect(showHint.mock.calls[0][2]).toBe("style_value_classify_degraded");
@@ -271,7 +279,7 @@ it("reports the classify degradation at most once per layer per page", () => {
 
   // The hint was deduped: the second apply reused the cached decision and
   // did not re-pop the degradation message.
-  const showHint = (ui.c.map.foliplus as any).hint.set;
+  const showHint = (ui.c.map.foliplus as { hint: { set: unknown } }).hint.set;
   expect(showHint).toHaveBeenCalledTimes(1);
   expect(showHint.mock.calls[0][2]).toBe("style_value_classify_degraded");
   warnSpy.mockRestore();
@@ -294,7 +302,7 @@ it("re-arms the hint for a layer id that a removed layer wore", () => {
     { properties: { value: 9 } },
   ]);
   const ui = makeUI(layer);
-  const showHint = (ui.c.map.foliplus as any).hint.set;
+  const showHint = (ui.c.map.foliplus as { hint: { set: unknown } }).hint.set;
 
   paintByValue(ui, "demo1", makeRamp({ method: METHOD.JENKS }), demoDecl);
   expect(showHint).toHaveBeenCalledTimes(1);
@@ -325,7 +333,7 @@ it("restores the author's face when the ramp classifies no leaf", () => {
   // The restore path ran — the author's color (unchanged) is what setStyle
   // received, not a ramp color. The mode skipped the paint.
   for (const leaf of layer.leaves) {
-    const call = (leaf.setStyle as any).mock.calls[0]?.[0];
+    const call = vi.mocked(leaf.setStyle).mock.calls[0]?.[0];
     expect(call?.color).toBe("#000000"); // author's original preserved
   }
 });
@@ -374,7 +382,7 @@ describe("a face without a user flatScalar", () => {
     paintByValue(makeUI(layer), "demo1", makeRamp(), noflatScalarDecl);
 
     for (const leaf of layer.leaves) {
-      const call = (leaf.setStyle as any).mock.calls[0][0];
+      const call = vi.mocked(leaf.setStyle).mock.calls[0][0];
       expect(call.color).toBeDefined();
       expect(call.opacity).toBeUndefined();
       expect(call.stroke).toBe(true);

@@ -244,7 +244,7 @@ describe("hasFillLeaf", () => {
     // must admit CircleMarker itself — quickstart Facility Points are
     // exactly that face.
     const { CircleMarker } = window.L;
-    const leaf: any = Object.assign(new (CircleMarker as any)([0, 0], {}), {
+    const leaf = Object.assign(new window.L.CircleMarker([0, 0], {}), {
       setStyle: vi.fn(),
     });
     expect(hasFillLeaf(leaf)).toBe(true);
@@ -252,7 +252,7 @@ describe("hasFillLeaf", () => {
 
   it("returns true when a CircleMarker is nested in a group", () => {
     const { CircleMarker } = window.L;
-    const leaf: any = Object.assign(new (CircleMarker as any)([0, 0], {}), {
+    const leaf = Object.assign(new window.L.CircleMarker([0, 0], {}), {
       setStyle: vi.fn(),
     });
     const group: any = {
@@ -283,22 +283,22 @@ describe("hasFillLeaf", () => {
 
   it("returns true for a Polygon even when L.Circle is undefined", () => {
     const saved = window.L.Circle;
-    delete (window.L as any).Circle;
+    delete window.L.Circle;
     try {
       const leaf: any = Object.assign(new Polygon(), { setStyle: vi.fn() });
       expect(hasFillLeaf(leaf)).toBe(true);
     } finally {
-      (window.L as any).Circle = saved;
+      window.L.Circle = saved;
     }
   });
 
   it("returns false for a non-Polygon leaf when L.Circle is undefined", () => {
     const saved = window.L.Circle;
-    delete (window.L as any).Circle;
+    delete window.L.Circle;
     try {
       expect(hasFillLeaf({ setStyle: () => {} })).toBe(false);
     } finally {
-      (window.L as any).Circle = saved;
+      window.L.Circle = saved;
     }
   });
 

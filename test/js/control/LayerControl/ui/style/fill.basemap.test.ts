@@ -61,7 +61,7 @@ describe("LayerUI style panel — fill color", () => {
 
     const li = manager.layerRegistry.get(CONST.SOLID_BASEMAP_ID)!;
 
-    (manager.surfaceFor(li) as any).capabilities = {
+    manager.surfaceFor(li).capabilities = {
       opacity: "pane",
 
       zoomRange: "none",

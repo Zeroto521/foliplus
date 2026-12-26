@@ -30,8 +30,8 @@ const mockMap = {
 
 const mockUI: LayerUI = {
   c: {
-    map: mockMap as any,
-    layers: [] as any[],
+    map: mockMap as L.Map,
+    layers: [] as unknown[],
     layerRegistry: {
       get: () => undefined,
     },
@@ -43,13 +43,13 @@ const mockUI: LayerUI = {
     findLayer: () => undefined,
     events: { on: () => () => {}, emit: () => {} },
     persistence: {
-      load: () => ({}) as any,
+      load: () => ({}),
       schedule: () => {},
     },
     replaySavedOrder: () => {},
   },
   T: (key: string) => key,
-  uiContainer: { querySelector: () => null } as any,
+  uiContainer: document.createElement("div"),
   intentStore: new LayerIntentStore(),
   // No registry in this unit mock: the author declared nothing, so the
   // caller's `?? true` (folium's default) applies.
@@ -61,7 +61,7 @@ const mockUI: LayerUI = {
   styleRefresh: null,
   styleZoomEndHandler: null,
   activeMenu: null,
-} as any;
+};
 
 describe("computeEffectiveShown", () => {
   const makeLayerInfo = (id: string, overrides: Partial<any> = {}) =>

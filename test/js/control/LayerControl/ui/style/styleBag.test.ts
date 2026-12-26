@@ -200,7 +200,7 @@ describe("restoreStyleDim", () => {
 
 describe("styleBaseOf", () => {
   // Minimal LayerUI mock: styleBaseOf only touches ui.c.findLayer.
-  const mockUi = (layer: unknown) => ({ c: { findLayer: () => layer } }) as any;
+  const mockUi = (layer: unknown) => ({ c: { findLayer: () => layer } });
 
   // A Path-like leaf that also declares areal geometry, so the fill walk
   // reaches it the way `isArealStyleLeaf` reaches a real Polygon.
@@ -852,7 +852,7 @@ const boot = (family: Family): { manager: LayerController; ui: LayerUI } => {
 // unavailable and the icon dimension's apply aborts before its face lands.
 // Stub the probe the way icon.test.ts does, one codepoint.
 beforeEach(() => {
-  (window.L as any).Icon = { Default: class {} };
+  window.L.Icon = { Default: class {} };
   vi.spyOn(window, "getComputedStyle").mockImplementation(
     (el: Element, pseudo?: string | null) =>
       ({

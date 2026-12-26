@@ -31,17 +31,17 @@ class TestDivIcon {
   }
 }
 beforeEach(() => {
-  (window.L as any).Icon = { Default: class {} };
-  (window.L as any).DivIcon = TestDivIcon;
-  (window.L as any).divIcon = vi.fn((options: any) => new TestDivIcon(options));
-  (window as any).__glyphProbePainted = true;
+  window.L.Icon = { Default: class {} };
+  window.L.DivIcon = TestDivIcon;
+  window.L.divIcon = vi.fn((options: unknown) => new TestDivIcon(options as never));
+  (window as Record<string, unknown>).__glyphProbePainted = true;
   // jsdom has no FontAwesome stylesheet: stub the ::before content probe so a
   // syntactically valid declared glyph reads as painted.
   vi.spyOn(window, "getComputedStyle").mockImplementation(
     (el: Element, pseudo?: string | null) =>
       ({
         content:
-          (window as any).__glyphProbePainted && pseudo === "::before"
+          (window as Record<string, unknown>).__glyphProbePainted && pseudo === "::before"
             ? '"\\f00a"'
             : "none",
       }) as CSSStyleDeclaration,
@@ -50,7 +50,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks();
   document.body.innerHTML = "";
-  (window as any).__glyphProbePainted = true;
+  (window as Record<string, unknown>).__glyphProbePainted = true;
 });
 
 /** A marker layer whose group carries the foliplus={...} declaration. */
