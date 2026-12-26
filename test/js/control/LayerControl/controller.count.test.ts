@@ -3,7 +3,7 @@ import {
   createLayerControllerFixture,
   teardownLayerControllerFixture,
 } from "./controller.fixture.js";
-import { initFixture } from "./ui/fixture.js";
+import { filterHostOf, initFixture } from "./ui/fixture.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -33,12 +33,16 @@ describe("LayerController", () => {
 
   it("extractPoints collects markers with features", () => {
     class Marker {
+      feature?: { type: string; properties?: Record<string, unknown> };
+      getLatLng?: () => { lat: number; lng: number };
+      options: Record<string, unknown> = {};
+      isLabel?: boolean;
       getElement() {
         return null;
       }
     }
     window.L.Marker = Marker;
-    const marker = new Marker() as any;
+    const marker = new Marker();
     marker.feature = { type: "Feature" };
     marker.getLatLng = () => ({ lat: 1, lng: 2 });
     marker.options = {};
@@ -49,7 +53,7 @@ describe("LayerController", () => {
       layer: {
         eachLayer: (cb: (l: unknown) => void) => cb(marker),
         options: {},
-      } as any,
+      },
     });
     const pts = manager.extractPoints("pts");
     expect(pts).toEqual([{ lat: 1, lng: 2, marker }]);
@@ -59,16 +63,20 @@ describe("LayerController", () => {
     // The lazy twin of extractPoints: field scans only read the marker, so
     // the traversal must not allocate {lat, lng, marker} or call getLatLng.
     class Marker {
+      feature?: { type: string; properties?: Record<string, unknown> };
+      getLatLng?: () => { lat: number; lng: number };
+      options: Record<string, unknown> = {};
+      isLabel?: boolean;
       getElement() {
         return null;
       }
     }
     window.L.Marker = Marker;
-    const first = new Marker() as any;
+    const first = new Marker();
     first.feature = { type: "Feature" };
     first.getLatLng = vi.fn(() => ({ lat: 1, lng: 2 }));
     first.options = {};
-    const second = new Marker() as any;
+    const second = new Marker();
     second.feature = { type: "Feature" };
     second.getLatLng = vi.fn(() => ({ lat: 3, lng: 4 }));
     second.options = {};
@@ -83,7 +91,7 @@ describe("LayerController", () => {
           cb(first);
         },
         options: {},
-      } as any,
+      },
     });
 
     const seen: unknown[] = [];
@@ -98,16 +106,20 @@ describe("LayerController", () => {
 
   it("extractPoints excludes label markers (no double-counting)", () => {
     class Marker {
+      feature?: { type: string; properties?: Record<string, unknown> };
+      getLatLng?: () => { lat: number; lng: number };
+      options: Record<string, unknown> = {};
+      isLabel?: boolean;
       getElement() {
         return null;
       }
     }
     window.L.Marker = Marker;
-    const data = new Marker() as any;
+    const data = new Marker();
     data.feature = { type: "Feature" };
     data.getLatLng = () => ({ lat: 1, lng: 2 });
     data.options = {};
-    const label = new Marker() as any;
+    const label = new Marker();
     label.feature = { type: "Feature" };
     label.getLatLng = () => ({ lat: 9, lng: 9 });
     label.options = {};
@@ -122,7 +134,7 @@ describe("LayerController", () => {
           cb(label);
         },
         options: {},
-      } as any,
+      },
     });
     const pts = manager.extractPoints("el");
     expect(pts).toEqual([{ lat: 1, lng: 2, marker: data }]);
@@ -135,15 +147,19 @@ describe("LayerController", () => {
     // (extractPoints / Heatmap / export), so extractPoints rejects the bare
     // Marker while accepting the one WITH .feature.
     class Marker {
+      feature?: { type: string; properties?: Record<string, unknown> };
+      getLatLng?: () => { lat: number; lng: number };
+      options: Record<string, unknown> = {};
+      isLabel?: boolean;
       getElement() {
         return null;
       }
     }
     window.L.Marker = Marker;
-    const plain = new Marker() as any; // no .feature
+    const plain = new Marker(); // no .feature
     plain.getLatLng = () => ({ lat: 1, lng: 2 });
     plain.options = {};
-    const consumed = new Marker() as any;
+    const consumed = new Marker();
     consumed.feature = { type: "Feature", properties: {} };
     consumed.getLatLng = () => ({ lat: 3, lng: 4 });
     consumed.options = {};
@@ -157,7 +173,7 @@ describe("LayerController", () => {
           cb(consumed);
         },
         options: {},
-      } as any,
+      },
     });
     // count treats both as points (count==2), but extractPoints returns only
     // the consumable one — the count-vs-consumable contract held, and the
@@ -172,7 +188,7 @@ describe("LayerController", () => {
   it("extractPoints skips leaves that are not point markers", () => {
     // A line leaf is a legitimate child of a registered group, but it has no
     // latlng — the guard drops it instead of calling getLatLng on it.
-    const line = new (window.L.Polyline as any)();
+    const line = new window.L.Polyline();
     line.options = {};
     manager.map.hasLayer.mockReturnValue(false);
     manager.registerLayer({
@@ -183,7 +199,7 @@ describe("LayerController", () => {
           cb(line);
         },
         options: {},
-      } as any,
+      },
     });
     expect(manager.extractPoints("lines")).toEqual([]);
   });
@@ -199,11 +215,10 @@ describe("LayerController", () => {
         getElement: () => null,
         ...extra,
       });
-    const wrap = (...leaves: unknown[]) =>
-      ({
-        options: {},
-        eachLayer: (cb: (l: unknown) => void) => leaves.forEach(cb),
-      }) as any;
+    const wrap = (...leaves: unknown[]) => ({
+      options: {},
+      eachLayer: (cb: (l: unknown) => void) => leaves.forEach(cb),
+    });
 
     beforeEach(() => {
       manager.map.hasLayer.mockReturnValue(false);
@@ -312,20 +327,29 @@ describe("LayerController", () => {
     });
 
     it("forgets the count cache on unregister (no unbounded map growth)", () => {
+      const provider = vi.fn(() => 5);
       manager.registerLayer({
         id: "gone",
         name: "Gone",
         layer: { options: {} },
-        featureCountProvider: () => 5,
+        featureCountProvider: provider,
       });
       expect(manager.getFeatureCount("gone")).toBe(5);
-      const cache = (manager as any).counts.countCache;
-      // The count was cached (a number), so the cache answers for the id.
-      expect(cache.has("gone")).toBe(true);
+      // The count was cached (a number), so the cache answers for the id
+      // without re-asking the provider.
+      expect(manager.getFeatureCount("gone")).toBe(5);
+      expect(provider).toHaveBeenCalledTimes(1);
       manager.unregisterLayer("gone");
       // forgetCount deletes both maps' entries for the departed id, so a
       // re-add recomputes and a long session does not grow them forever.
-      expect(cache.has("gone")).toBe(false);
+      manager.registerLayer({
+        id: "gone",
+        name: "Gone",
+        layer: { options: {} },
+        featureCountProvider: provider,
+      });
+      expect(manager.getFeatureCount("gone")).toBe(5);
+      expect(provider).toHaveBeenCalledTimes(2);
       expect(layerMod.revisionStore.get("layer:gone", manager.map)).toBe(0);
     });
 
@@ -350,11 +374,10 @@ describe("LayerController", () => {
         getElement: () => null,
         ...extra,
       });
-    const wrap = (...leaves: unknown[]) =>
-      ({
-        options: {},
-        eachLayer: (cb: (l: unknown) => void) => leaves.forEach(cb),
-      }) as any;
+    const wrap = (...leaves: unknown[]) => ({
+      options: {},
+      eachLayer: (cb: (l: unknown) => void) => leaves.forEach(cb),
+    });
     let walkSpy: any;
 
     beforeEach(() => {
@@ -593,7 +616,9 @@ describe("LayerController", () => {
       expect(manager.getFeatureCount("cnt-rev")).toBe(2); // cached at same revision
       manager.dataChanged("cnt-rev");
       expect(manager.getFeatureCount("cnt-rev")).toBe(7);
-      expect((manager as any).countDataVersion).toBeUndefined();
+      expect(layerMod.revisionStore.get("layer:cnt-rev", manager.map)).toBeGreaterThan(
+        0,
+      );
     });
 
     it("refreshCount is one bump and one content event", () => {
@@ -647,7 +672,7 @@ describe("LayerController", () => {
       const { manager: m, ui } = initFixture({
         data: [{ id: "dyn", name: "Dyn", role: "overlay" }],
       });
-      const cascade = vi.spyOn((m as any).filterHost, "contentChanged");
+      const cascade = vi.spyOn(filterHostOf(m), "contentChanged");
       const revision = ui.c.filterCache.getRevision("dyn");
 
       m.dataChanged("dyn");

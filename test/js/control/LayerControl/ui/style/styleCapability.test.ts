@@ -66,7 +66,7 @@ describe("styleCapability parity with the per-dimension gates", () => {
   let ui: LayerUI;
 
   const makePolygonLeaf = (opts: Record<string, unknown> = {}) => {
-    const leaf = Object.create((window.L as any).Polygon.prototype) as any;
+    const leaf = Object.create(window.L.Polygon.prototype);
     leaf.options = { fillColor: "#aabbcc", fillOpacity: 0.5, fill: true, ...opts };
     leaf.setStyle = vi.fn();
     leaf.getLatLngs = () => [
@@ -90,7 +90,7 @@ describe("styleCapability parity with the per-dimension gates", () => {
   });
 
   const makeLineLayer = () => {
-    const line = Object.create((window.L as any).Polyline.prototype) as any;
+    const line = Object.create(window.L.Polyline.prototype);
     line.options = { color: "#000000", weight: 2 };
     line.setStyle = vi.fn();
     line.getLatLngs = () => [
@@ -101,7 +101,7 @@ describe("styleCapability parity with the per-dimension gates", () => {
   };
 
   const makeCircleLayer = () => {
-    const circle = Object.create((window.L as any).Circle.prototype) as any;
+    const circle = Object.create(window.L.Circle.prototype);
     circle.options = { fillColor: "#ff0000" };
     circle.setStyle = vi.fn();
     circle.getRadius = () => 5;
@@ -110,7 +110,7 @@ describe("styleCapability parity with the per-dimension gates", () => {
   };
 
   const makeMarker = (icon?: unknown) => {
-    const leaf: any = Object.create((window.L as any).Marker.prototype);
+    const leaf = Object.create(window.L.Marker.prototype);
     leaf.feature = { properties: {} };
     leaf.options = { icon };
     // Real L.Marker is coordinate-capable; geometry-family classification is
@@ -128,7 +128,7 @@ describe("styleCapability parity with the per-dimension gates", () => {
     eachLayer: vi.fn((fn: (child: unknown) => void) => markers.forEach(fn)),
   });
 
-  const makeGridLayer = () => new (window.L as any).TileLayer();
+  const makeGridLayer = () => new window.L.TileLayer();
 
   beforeEach(() => {
     installLeafletGlobals();
@@ -356,7 +356,7 @@ describe("menu canConfigure equivalence", () => {
   let ui: LayerUI;
 
   const makePolygonLeaf = () => {
-    const leaf = Object.create((window.L as any).Polygon.prototype) as any;
+    const leaf = Object.create(window.L.Polygon.prototype);
     leaf.options = { fillColor: "#aabbcc", fillOpacity: 0.5, fill: true };
     leaf.setStyle = vi.fn();
     leaf.getLatLngs = () => [
@@ -378,7 +378,7 @@ describe("menu canConfigure equivalence", () => {
     })),
   });
   const makeLineLayer = () => {
-    const line = Object.create((window.L as any).Polyline.prototype) as any;
+    const line = Object.create(window.L.Polyline.prototype);
     line.options = { color: "#000000", weight: 2 };
     line.setStyle = vi.fn();
     line.getLatLngs = () => [
@@ -402,7 +402,7 @@ describe("menu canConfigure equivalence", () => {
     options: {},
     eachLayer: vi.fn((fn: (c: unknown) => void) => markers.forEach(fn)),
   });
-  const makeGridLayer = () => new (window.L as any).TileLayer();
+  const makeGridLayer = () => new window.L.TileLayer();
 
   beforeEach(() => {
     installLeafletGlobals();

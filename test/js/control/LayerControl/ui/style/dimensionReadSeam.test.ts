@@ -41,7 +41,7 @@ describe("dimension read seams — face delegates with call evidence", () => {
       ],
     });
     const spy = vi.spyOn(layerMod, "sizeOf");
-    const value = getDimension(DIM.SIZE)?.value((manager as any).ui, "sz1");
+    const value = getDimension(DIM.SIZE)?.value(manager.ui!, "sz1");
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith({
       intent: undefined,
@@ -52,7 +52,7 @@ describe("dimension read seams — face delegates with call evidence", () => {
   });
 
   it("fill snapshot delegates to fillOf exactly once per read", () => {
-    const leaf = Object.assign(Object.create((window.L.Path as any).prototype), {
+    const leaf = Object.assign(Object.create(window.L.Path.prototype), {
       options: { color: "#333333", fillColor: "#2a9d8f", fillOpacity: 0.4, weight: 2 },
       feature: { properties: {} },
       getElement: () => null,
@@ -63,7 +63,7 @@ describe("dimension read seams — face delegates with call evidence", () => {
     const spy = vi.spyOn(layerMod, "fillOf");
     const snap = manager.getStyle("fl1");
     expect(spy.mock.calls.length).toBeGreaterThanOrEqual(1);
-    const first = spy.mock.calls[0][0] as any;
+    const first = spy.mock.calls[0][0] as { args?: unknown; author: unknown };
     expect(first).toHaveProperty("intent");
     expect(first).toHaveProperty("declared");
     expect(first.author).toEqual(
@@ -74,7 +74,7 @@ describe("dimension read seams — face delegates with call evidence", () => {
   });
 
   it("border value delegates to borderOf and styleQuery still merges the provider patch on top", () => {
-    const leaf = Object.assign(Object.create((window.L.Path as any).prototype), {
+    const leaf = Object.assign(Object.create(window.L.Path.prototype), {
       options: { color: "#333333", weight: 2 },
       feature: { properties: {} },
       getElement: () => null,
@@ -82,14 +82,14 @@ describe("dimension read seams — face delegates with call evidence", () => {
     const { manager } = initFixture({
       data: [{ id: "bd1", name: "Border", role: "overlay", layer: leaf }],
     });
-    (manager as any).registerLayer({
+    manager.registerLayer({
       id: "bd-prov",
       name: "Prov",
       role: "overlay",
       layer: { options: {} },
       styleProvider: () => ({ borderColor: "#00ff00", borderWeight: 7 }),
       styleApply: vi.fn(),
-    } as any);
+    });
     const spy = vi.spyOn(layerMod, "borderOf");
     const plain = manager.getStyle("bd1");
     const provided = manager.getStyle("bd-prov");
@@ -103,7 +103,7 @@ describe("dimension read seams — face delegates with call evidence", () => {
   });
 
   it("zoomRange value delegates to zoomRangeOf", () => {
-    const leaf = Object.assign(Object.create((window.L.Path as any).prototype), {
+    const leaf = Object.assign(Object.create(window.L.Path.prototype), {
       options: {},
       feature: { properties: {} },
       getElement: () => null,
@@ -112,7 +112,7 @@ describe("dimension read seams — face delegates with call evidence", () => {
       data: [{ id: "zr1", name: "Zoom", role: "overlay", layer: leaf }],
     });
     const spy = vi.spyOn(layerMod, "zoomRangeOf");
-    const value = getDimension(DIM.ZOOM_RANGE)?.value((manager as any).ui, "zr1");
+    const value = getDimension(DIM.ZOOM_RANGE)?.value(manager.ui!, "zr1");
     expect(spy.mock.calls.length).toBeGreaterThanOrEqual(1);
     expect(value).toEqual(spy.mock.results[0].value);
     spy.mockRestore();

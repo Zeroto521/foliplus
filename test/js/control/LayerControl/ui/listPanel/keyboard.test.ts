@@ -79,7 +79,7 @@ describe("LayerUI keyboard", () => {
       HTMLInputElement.prototype.dispatchEvent = function (...args: any[]) {
         const ev = args[0] as Event;
         if (ev.type === "change") spy();
-        return orig.apply(this, args as any);
+        return Reflect.apply(orig, this, args);
       };
       return {
         spy,
@@ -897,11 +897,12 @@ describe("LayerUI keyboard", () => {
         shiftKey?: boolean;
         metaKey?: boolean;
         altKey?: boolean;
+        bubbles?: boolean;
       } = {},
     ) =>
       new KeyboardEvent("keydown", {
         key,
-        bubbles: true,
+        bubbles: opts.bubbles ?? true,
         cancelable: true,
         ...opts,
       }) as KeyboardEvent;
@@ -1183,11 +1184,12 @@ describe("LayerUI keyboard", () => {
         shiftKey?: boolean;
         metaKey?: boolean;
         altKey?: boolean;
+        bubbles?: boolean;
       } = {},
     ) =>
       new KeyboardEvent("keydown", {
         key,
-        bubbles: true,
+        bubbles: opts.bubbles ?? true,
         cancelable: true,
         ...opts,
       });
@@ -1224,7 +1226,7 @@ describe("LayerUI keyboard", () => {
       const item = findItem(ui, "base1");
       ui.setActiveItem(ui.getNavigableItems().indexOf(item));
       const showHint = vi.fn();
-      (ui.c.map as any).foliplus = {
+      (ui.c.map as { foliplus: unknown }).foliplus = {
         hint: { set: showHint, clear: vi.fn(), registerIcon: vi.fn() },
       };
       ui.handleKeyDown(keyEvent("ArrowUp", { ctrlKey: true }));
@@ -1235,7 +1237,7 @@ describe("LayerUI keyboard", () => {
       const items = ui.getNavigableItems();
       ui.setActiveItem(items.length - 1);
       const showHint = vi.fn();
-      (ui.c.map as any).foliplus = {
+      (ui.c.map as { foliplus: unknown }).foliplus = {
         hint: { set: showHint, clear: vi.fn(), registerIcon: vi.fn() },
       };
       ui.handleKeyDown(keyEvent("ArrowDown", { ctrlKey: true }));
@@ -1351,10 +1353,10 @@ describe("LayerUI keyboard", () => {
     it("ArrowLeft and ArrowRight reach the toggle case", () => {
       ui.setActiveItem(1);
       expect(() =>
-        ui.handleKeyDown(keyEvent("ArrowLeft", { bubbles: true } as any)),
+        ui.handleKeyDown(keyEvent("ArrowLeft", { bubbles: true })),
       ).not.toThrow();
       expect(() =>
-        ui.handleKeyDown(keyEvent("ArrowRight", { bubbles: true } as any)),
+        ui.handleKeyDown(keyEvent("ArrowRight", { bubbles: true })),
       ).not.toThrow();
     });
 

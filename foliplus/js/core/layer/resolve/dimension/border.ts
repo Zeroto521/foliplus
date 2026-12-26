@@ -17,7 +17,7 @@
 //                           three-tier synthesis).
 //
 // Provenance deliberately does not live in borderOf: the snapshot
-// provenance is derived by the control's prov()/valueSource walk, and a
+// provenance is derived by the control's valueSource walk, and a
 // second derivation in the read seam would be a second source.
 //
 // labelPatch (the sibling seam) established the write contract: only known

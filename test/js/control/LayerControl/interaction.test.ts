@@ -24,7 +24,7 @@ vi.mock("#core/interaction/index.js", () => ({
 }));
 
 function getRegisterSpy(): any {
-  return (ensureInteraction as any).mock.results[0]?.value?.register;
+  return vi.mocked(ensureInteraction).mock.results[0]?.value?.register;
 }
 
 function makeUI(): any {

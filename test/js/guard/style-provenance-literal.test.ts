@@ -1,8 +1,8 @@
 // test/js/guard/style-provenance-literal — StyleProvenance is one vocabulary in STYLE_PROVENANCE.
 //
 // Two value emit sites speak this vocabulary: dimensionRegistry.ts is where
-// a dimension source is DECIDED (none / intent / author), styleQuery.ts prov()
-// maps that source onto the host-facing snapshot (adding declared). Both
+// a dimension source is DECIDED (none / intent / author), styleQuery.ts reads
+// that source onto the host-facing snapshot (adding declared). Both
 // types derive from the constant: StyleProvenance in const.ts (re-exported by
 // query/type.ts), and DimensionValueSource in control/LayerControl/type.ts
 // (the same tiers minus declared).
@@ -49,8 +49,8 @@ const emitText = (): string =>
     ),
     between(
       read(STYLE_QUERY),
-      "const prov = (key: string): StyleProvenance => {",
-      "};",
+      "const provenanceOf = (key: string): StyleProvenance =>",
+      "STYLE_PROVENANCE.DECLARED;",
     ),
   ].join("\n");
 
@@ -88,6 +88,10 @@ describe("StyleProvenance vocabulary single source", () => {
   it("emits provenance only through STYLE_PROVENANCE members", () => {
     const emitted = nonVacuous(emitText().split("\n"), "provenance emit blocks");
     expect(bare(emitted.join("\n"))).toEqual([]);
+    // Single derivation: the deleted second derivation must not return.
+    expect(read(STYLE_QUERY)).not.toContain(
+      "const prov = (key: string): StyleProvenance",
+    );
   });
 
   // Negative controls: a reintroduced bare literal and a hand-written union

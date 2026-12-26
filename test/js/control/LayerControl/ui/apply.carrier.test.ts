@@ -252,7 +252,7 @@ describe("executor: carrier dispatch", () => {
         { id: "zv", name: "ZV", role: "overlay", layer },
       ]);
       ui.setAuthorVisible("zv", true);
-      map.hasLayer = vi.fn((l: L.Layer) => onMap.current && l === layer);
+      map.hasLayer = vi.fn((l: unknown) => onMap.current && l === layer);
       map.addLayer = vi.fn(() => {
         onMap.current = true;
       });
@@ -283,7 +283,7 @@ describe("executor: carrier dispatch", () => {
         { id: "zv2", name: "ZV2", role: "overlay", layer },
       ]);
       ui.setAuthorVisible("zv2", true);
-      map.hasLayer = vi.fn((l: L.Layer) => onMap.current && l === layer);
+      map.hasLayer = vi.fn((l: unknown) => onMap.current && l === layer);
       map.addLayer = vi.fn(() => {
         onMap.current = true;
       });
@@ -444,7 +444,7 @@ describe("executor: carrier dispatch", () => {
         { id: "ie-oom", name: "IE-OOM", role: "overlay", layer },
       ]);
       ui.setAuthorVisible("ie-oom", true);
-      map.hasLayer = vi.fn((l: L.Layer) => onMap.current && l === layer);
+      map.hasLayer = vi.fn((l: unknown) => onMap.current && l === layer);
       map.addLayer = vi.fn(() => {
         onMap.current = true;
       });
@@ -877,7 +877,7 @@ describe("executor: carrier dispatch", () => {
     // A later call re-reads the map, not a cached value from the first call.
     // We verify this by advancing the map's maxZoom and seeing the new value
     // — a cached result would still report 18.
-    (ui as any).c.map.getMaxZoom = vi.fn(() => 20);
+    (ui.c.map as { getMaxZoom: unknown }).getMaxZoom = vi.fn(() => 20);
     const second = authorZoomBoundsForLayer(ui, "ghost");
     expect(second).toEqual([0, 20]);
   });

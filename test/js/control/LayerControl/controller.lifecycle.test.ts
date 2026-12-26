@@ -519,7 +519,7 @@ describe("LayerController", () => {
       manager.ui = makeDerivedUI({
         intentStore: makeStore(),
         applyIntentState: vi.fn(() => []),
-      }) as any;
+      });
       const changes: string[] = [];
       manager.events.on(EVENTS.LAYER_VIEW_CHANGED, () => {
         throw new Error("view boom");
@@ -532,7 +532,7 @@ describe("LayerController", () => {
         id: "new1",
         name: "New",
         layer: { options: {} },
-      } as any);
+      });
 
       // VIEW_CHANGED is a notification: a consumer failure is recorded, not
       // raised, so the registration converges and still announces its CHANGE.
@@ -569,7 +569,10 @@ describe("LayerController", () => {
       // degrade into a re-registerable unregister.
       expect(manager.layerRegistry.has("overlay1")).toBe(false);
       expect(
-        ((manager as any).orderDoc.nodes["layer:overlay1"] as any)?.tombstone,
+        (
+          manager.orderDoc.nodes["layer:overlay1"] as
+            { tombstone?: unknown } | undefined
+        )?.tombstone,
       ).toBe(true);
       expect(removed).toEqual(["overlay1"]);
       expect(manager.deleteLayer("overlay1")).toBe(false);
@@ -582,9 +585,9 @@ describe("LayerController", () => {
         name: "Measure",
         layer: { options: {} },
         styleApply: vi.fn(),
-      } as any);
+      });
       const owner = vi.fn();
-      const deleteEntrySpy = vi.spyOn((manager as any).domain, "deleteEntry");
+      const deleteEntrySpy = vi.spyOn(manager.domain, "deleteEntry");
       manager.events.on(EVENTS.LAYER_DELETED, () => {
         throw new Error("deleted boom");
       });
@@ -609,7 +612,7 @@ describe("LayerController", () => {
         { id: "b", name: "B", role: "overlay" },
       ]);
       m.uiContainer = document.createElement("div");
-      m.ui = { bumpPanelVersion: vi.fn() } as any;
+      m.ui = makeDerivedUI({ bumpPanelVersion: vi.fn() });
       const changes: string[] = [];
       m.events.on(EVENTS.LAYER_VIEW_CHANGED, () => {
         throw new Error("view boom");
@@ -679,7 +682,7 @@ describe("LayerController", () => {
       manager.ui = makeDerivedUI({
         intentStore: makeStore(),
         applyIntentState: vi.fn(() => []),
-      }) as any;
+      });
       const changes: string[] = [];
       const removed: string[] = [];
       manager.events.on(EVENTS.LAYER_VIEW_CHANGED, payload => {
@@ -712,7 +715,7 @@ describe("LayerController", () => {
       manager.ui = makeDerivedUI({
         intentStore: makeStore(),
         applyIntentState: vi.fn(() => []),
-      }) as any;
+      });
       const removed: string[] = [];
       let swapped = false;
       manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => {
@@ -745,7 +748,7 @@ describe("LayerController", () => {
       manager.ui = makeDerivedUI({
         intentStore: makeStore(),
         applyIntentState: vi.fn(() => []),
-      }) as any;
+      });
       const changes: string[] = [];
       const removed: string[] = [];
       let swapped = false;
@@ -781,7 +784,7 @@ describe("LayerController", () => {
       manager.ui = makeDerivedUI({
         intentStore: makeStore(),
         applyIntentState: vi.fn(() => []),
-      }) as any;
+      });
       const removed: string[] = [];
       let otherDone = false;
       manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => {
@@ -811,13 +814,13 @@ describe("LayerController", () => {
         name: "color",
         role: "base",
         layer: { options: {} },
-      } as any);
+      });
       const reset = vi.fn();
       manager.ui = makeDerivedUI({
         intentStore: makeStore(),
         resetSolidBasemap: reset,
         invalidateFields: vi.fn(),
-      }) as any;
+      });
       const teardownHints = vi.spyOn(manager.events, "emitSettled");
       let swapped = false;
       manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => {

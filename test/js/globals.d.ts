@@ -111,4 +111,9 @@ interface Window {
   CONFIG: any;
   CONFIG?: any;
   map: any;
+  /** Icon-suite glyph-probe flag (LayerControl icon tests). */
+  __glyphProbePainted?: boolean;
+  /** Controller surface-suite scratch layer handles (fb_a/fb_b). */
+  fb_a?: unknown;
+  fb_b?: unknown;
 }

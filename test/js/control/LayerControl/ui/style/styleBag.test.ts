@@ -1,5 +1,5 @@
 import { repoPath } from "#test/path.js";
-import { initFixture, installLeafletGlobals } from "../fixture.js";
+import { initFixture, installLeafletGlobals, makeDerivedUI } from "../fixture.js";
 import { BASE_LAYER } from "./border.fixture.js";
 import { dimensionOf } from "./dimensionLookup.js";
 import { makeMarker } from "./icon.fixture.js";
@@ -200,7 +200,8 @@ describe("restoreStyleDim", () => {
 
 describe("styleBaseOf", () => {
   // Minimal LayerUI mock: styleBaseOf only touches ui.c.findLayer.
-  const mockUi = (layer: unknown) => ({ c: { findLayer: () => layer } }) as any;
+  const mockUi = (layer: unknown): LayerUI =>
+    makeDerivedUI({ c: { findLayer: () => layer } });
 
   // A Path-like leaf that also declares areal geometry, so the fill walk
   // reaches it the way `isArealStyleLeaf` reaches a real Polygon.
@@ -671,7 +672,8 @@ try {
 const contractUI = (entries: Array<[string, unknown]>): any => ({
   c: {
     layerRegistry: new Map(entries),
-    findLayer: (id: string) => (entries.find(([k]) => k === id)?.[1] as any)?.layer,
+    findLayer: (id: string) =>
+      (entries.find(([k]) => k === id)?.[1] as { layer?: unknown } | undefined)?.layer,
   },
 });
 
@@ -852,7 +854,7 @@ const boot = (family: Family): { manager: LayerController; ui: LayerUI } => {
 // unavailable and the icon dimension's apply aborts before its face lands.
 // Stub the probe the way icon.test.ts does, one codepoint.
 beforeEach(() => {
-  (window.L as any).Icon = { Default: class {} };
+  window.L.Icon = { Default: class {} };
   vi.spyOn(window, "getComputedStyle").mockImplementation(
     (el: Element, pseudo?: string | null) =>
       ({
@@ -1196,7 +1198,7 @@ describe("needsDerivation — per-feature gate", () => {
 });
 
 describe("style replay bridge", () => {
-  const ui = { id: "ui-1" } as any;
+  const ui: LayerUI = makeDerivedUI({ id: "ui-1" });
 
   beforeEach(() => {
     vi.clearAllMocks();

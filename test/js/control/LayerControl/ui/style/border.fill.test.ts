@@ -42,7 +42,7 @@ describe("follow-fill border mode", () => {
   /** A genuine areal leaf: the border is the outline, the fill owns the face. */
   const makeAreaLeaf = (count: number, opts: Record<string, unknown> = {}): any => {
     installLeafletGlobals();
-    const leaf = new (globalThis as any).L.Polygon() as any;
+    const leaf = new window.L.Polygon();
     leaf.options = { color: "#ff0000", weight: 2, stroke: true, ...opts };
     leaf.feature = { geometry: { type: "Polygon" }, properties: { count } };
     leaf.setStyle = vi.fn((style: Record<string, unknown>) => {
@@ -56,7 +56,7 @@ describe("follow-fill border mode", () => {
   /** A genuine line leaf: the border is the element's own primary color. */
   const makeLineLeaf = (count: number): any => {
     installLeafletGlobals();
-    const leaf = new (globalThis as any).L.Polyline() as any;
+    const leaf = new window.L.Polyline();
     leaf.options = { color: "#ff0000", weight: 2, stroke: true };
     leaf.feature = { geometry: { type: "LineString" }, properties: { count } };
     leaf.setStyle = vi.fn((style: Record<string, unknown>) => {
@@ -562,7 +562,7 @@ describe("follow-fill border mode", () => {
     // Overwrite the registry entry to strip the layer object so the
     // !layer early return fires.
     const li = ui.c.layerRegistry.get("no_layer_obj");
-    if (li) (li as any).layer = undefined;
+    if (li) li.layer = null;
     // buildBorderRow reads geometryKindOf: with the layer object absent it
     // falls through 973-974 and the row still renders a mode select.
     const row = BORDER_DIMENSION.row(ui, "no_layer_obj") as HTMLElement;

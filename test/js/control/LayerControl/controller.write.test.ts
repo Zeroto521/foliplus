@@ -14,16 +14,16 @@ describe("label write side", () => {
   // partial patch resolves over the declaration, and the descriptor and the
   // public snapshot agree after the write.
   const makeLeaf = (props: Record<string, unknown> = {}) =>
-    Object.assign(Object.create((window.L.Path as any).prototype), {
+    Object.assign(Object.create(window.L.Path.prototype), {
       options: {},
       feature: { properties: props },
       getElement: () => null,
     });
-  const wrap = (...leaves: unknown[]) =>
+  const wrap = (...leaves: unknown[]): L.Layer =>
     ({
       options: {},
       eachLayer: (cb: (l: unknown) => void) => leaves.forEach(cb),
-    }) as any;
+    }) as L.Layer;
   // The synthetic surface declares no label pane, so the capability gate would
   // reject every write; the panel only exists where the slot is declared.
   const declareLabelCapability = (

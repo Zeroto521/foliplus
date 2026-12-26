@@ -1,8 +1,10 @@
 // test/js/control/LayerControl/ui/style/fillValue.fixture — shared stubs and factories for the fillValue aspect suites.
+import { makeDerivedUI } from "../fixture.js";
 import { installChroma } from "./chroma.fixture.js";
 import { vi } from "vitest";
 import type { ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { pinStyleOnHighlight } from "#control/LayerControl/ui/style/pin.js";
 
 export { installChroma };
@@ -51,23 +53,25 @@ export const makeFeatureLayer = (
   };
 };
 
-/** Create a minimal mock LayerUI for applyValueFill. */
-export const makeUI = (layer: unknown) =>
-  ({
-    T: (key: string) => key,
-    _: (key: string) => key,
+/** Create a minimal mock LayerUI for applyValueFill. Built through the
+ *  shared makeDerivedUI proxy so the return is a real LayerUI without a
+ *  per-suite cast; overrides carry only the collaborators read here. */
+export const makeUI = (layer: unknown): LayerUI =>
+  makeDerivedUI({
+    T: (key: unknown) => key,
+    _: (key: unknown) => key,
     config: { name: "LayerControl" },
     c: {
       label: { collectFields: () => [{ name: "value", numeric: true }] },
-      layerRegistry: new Map([["overlay1", { id: "overlay1", layer }] as any]),
+      layerRegistry: new Map([["overlay1", { id: "overlay1", layer }]]),
       findLayer: () => layer,
       map: {
         getContainer: () => document.createElement("div"),
         on: () => undefined,
         foliplus: { hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() } },
-      } as any,
+      },
     },
-  }) as any;
+  });
 
 export const makeRamp = (overrides: Partial<ValueConfig> = {}): ValueConfig => ({
   field: "value",

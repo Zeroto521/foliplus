@@ -54,7 +54,7 @@ describe("createStyleQuery", () => {
   });
 
   it("matches the controller's getStyle forwarding for a registered layer", () => {
-    const leaf = Object.assign(Object.create((window.L.Path as any).prototype), {
+    const leaf = Object.assign(Object.create(window.L.Path.prototype), {
       options: {},
       feature: { properties: {} },
       getElement: () => null,
@@ -79,7 +79,7 @@ describe("createStyleQuery", () => {
       styleProvider: () => {
         throw new Error("provider boom");
       },
-    } as any);
+    });
     const { part, warn } = partFor(manager);
     expect(part.snapshot("throw1")?.id).toBe("throw1");
     expect(warn).toHaveBeenCalledWith(
@@ -102,7 +102,7 @@ describe("createStyleQuery", () => {
         borderWeight: 3,
       }),
       styleApply: vi.fn(),
-    } as any);
+    });
     const snap = manager.getStyle("hm2")!;
     // The label dimension has ONE owner: the core seam. A delegated provider
     // still owns its border keys and the component's own rendering, but its

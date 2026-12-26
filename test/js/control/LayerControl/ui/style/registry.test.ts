@@ -118,7 +118,7 @@ describe("LayerControl style-panel dimension registry", () => {
     // within a section is the display contract; listDimensions is insertion
     // order.
     const registered = listDimensions().map(d => d.key);
-    const builtIn = registered.filter(k => k !== (TEST_DIM_KEY as any));
+    const builtIn = registered.filter(k => String(k) !== TEST_DIM_KEY);
     const ordered = [...DIM_ORDER, ...LABEL_DIM_ORDER];
     expect(new Set(ordered)).toEqual(new Set(builtIn));
     expect(ordered.length).toBe(new Set(ordered).size);

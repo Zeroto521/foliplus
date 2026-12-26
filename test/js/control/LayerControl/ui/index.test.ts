@@ -333,7 +333,7 @@ describe("LayerUI shell — delegates", () => {
       destroy: vi.fn(),
     }));
     ui.colorSurface = null;
-    (ui as any).showSolidBasemap();
+    ui.showSolidBasemap("#000000");
     ui.hideSolidBasemap();
     expect(setVisible).toHaveBeenCalledWith(false);
   });

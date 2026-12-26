@@ -181,7 +181,14 @@ describe("LayerUI style panel", () => {
 
   it("reports a throwing reset dimension and still refreshes", () => {
     const item = findItem(ui, "overlay1");
-    manager.label.setConfig("overlay1", { show: true, field: "count" } as any);
+    manager.label.setConfig("overlay1", {
+      show: true,
+      field: "count",
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
+      format: NUMBER_FORMAT.AUTO,
+      collide: true,
+    });
     ui.openStylePanel("overlay1");
     const warn = vi.spyOn(ui.log, "warn").mockImplementation(() => {});
     vi.spyOn(ui.c.label, "clearConfig").mockImplementationOnce(() => {
@@ -208,7 +215,10 @@ describe("LayerUI style panel", () => {
       show: true,
       field: "count",
       format: NUMBER_FORMAT.INT,
-    } as any);
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
+      collide: true,
+    });
 
     const btn = panelOf(item)!.querySelector(
       ".foliplus-style-reset-btn",
@@ -239,7 +249,14 @@ describe("LayerUI style panel", () => {
   it("reset preserves the panel's scroll position", () => {
     const item = findItem(ui, "overlay1");
     // A pristine layer disables Reset; the scroll contract needs a live one.
-    manager.label.setConfig("overlay1", { show: true, field: "count" } as any);
+    manager.label.setConfig("overlay1", {
+      show: true,
+      field: "count",
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
+      format: NUMBER_FORMAT.AUTO,
+      collide: true,
+    });
     ui.openStylePanel("overlay1");
     const panel = panelOf(item)!;
     const content = panel.querySelector(".foliplus-panel-content") as HTMLElement;
@@ -257,7 +274,14 @@ describe("LayerUI style panel", () => {
 
   it("reset keeps the panel when the refresh has no panel handle", () => {
     const item = findItem(ui, "overlay1");
-    manager.label.setConfig("overlay1", { show: true, field: "count" } as any);
+    manager.label.setConfig("overlay1", {
+      show: true,
+      field: "count",
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
+      format: NUMBER_FORMAT.AUTO,
+      collide: true,
+    });
     ui.openStylePanel("overlay1");
     const panel = panelOf(item)!;
     ui.overlayPanel.stylePanelEl = null;
@@ -275,7 +299,14 @@ describe("LayerUI style panel", () => {
     // keep walking its original path with no live control ancestor and land on
     // the map (the same guarantee as the ⋮ menu — #807).
     const item = findItem(ui, "overlay1");
-    manager.label.setConfig("overlay1", { show: true, field: "count" } as any);
+    manager.label.setConfig("overlay1", {
+      show: true,
+      field: "count",
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
+      format: NUMBER_FORMAT.AUTO,
+      collide: true,
+    });
     ui.openStylePanel("overlay1");
     const bubbled = vi.fn();
     item.addEventListener("click", bubbled);
@@ -299,9 +330,11 @@ describe("LayerUI style panel", () => {
     manager.label.setConfig("overlay1", {
       show: true,
       field: "count",
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
       format: NUMBER_FORMAT.AUTO,
       collide: false,
-    } as any);
+    });
 
     const btn = panelOf(item)!.querySelector(
       ".foliplus-style-reset-btn",
@@ -322,9 +355,11 @@ describe("LayerUI style panel", () => {
     manager.label.setConfig("overlay1", {
       show: true,
       field: "count",
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
       format: NUMBER_FORMAT.AUTO,
       collide: false,
-    } as any);
+    });
     expect(manager.label.getConfig("overlay1").field).toBe("count");
 
     // Arm the timers before the click: the save is debounced, and the timer
@@ -385,7 +420,10 @@ describe("LayerUI style panel", () => {
       show: true,
       field: "name",
       format: NUMBER_FORMAT.AUTO,
-    } as any);
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
+      collide: true,
+    });
 
     const render = vi.spyOn(manager.label, "renderLabels").mockImplementation(() => []);
     ui.applyStyleLabelState();

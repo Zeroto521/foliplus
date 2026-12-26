@@ -91,7 +91,7 @@ describe("LayerUI style panel", () => {
       name: "Added",
       role: "overlay",
       layer: { options: {}, eachLayer: vi.fn() },
-    } as any);
+    });
     const item = findItem(ui, "L1");
     ui.openStylePanel("L1");
     expect(panelOf(item)).not.toBeUndefined();
@@ -112,13 +112,13 @@ describe("LayerUI style panel", () => {
       name: "Added",
       role: "overlay",
       layer: { options: {}, eachLayer: vi.fn() },
-    } as any);
+    });
     manager.registerLayer({
       id: "L2",
       name: "Other",
       role: "overlay",
       layer: { options: {}, eachLayer: vi.fn() },
-    } as any);
+    });
     const item = findItem(ui, "L1");
     ui.openStylePanel("L1");
     expect(panelOf(item)).not.toBeUndefined();
@@ -220,13 +220,12 @@ describe("LayerUI style panel", () => {
     // label bit included — `label: "none"` is what says "no labelable
     // content" (a missing key would read as capable).
     const li = manager.layerRegistry.get("overlay1")!;
-    (manager.surfaceFor(li) as any).capabilities = {
-      opacity: "none",
-      zoomRange: "none",
-      label: "none",
-      relocatable: false,
-      bounds: false,
-    };
+    const caps = manager.surfaceFor(li).capabilities;
+    caps.opacity = "none";
+    caps.zoomRange = "none";
+    caps.label = "none";
+    caps.relocatable = false;
+    caps.bounds = false;
     ui.openStylePanel("overlay1");
 
     expect(ui.overlayPanel.stylePanelLayerId).toBeNull();
@@ -607,7 +606,8 @@ describe("LayerUI style panel", () => {
       show: true,
       color: "",
       size: 0,
-    } as any);
+      collide: true,
+    });
     const item = findItem(ui, "overlay1");
     ui.openStylePanel("overlay1");
 
@@ -625,9 +625,11 @@ describe("LayerUI style panel", () => {
     manager.label.setConfig("overlay1", {
       show: true,
       field: "count",
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
       format: NUMBER_FORMAT.AUTO,
       collide: false,
-    } as any);
+    });
     ui.applyStyleLabelState();
     const item = findItem(ui, "overlay1");
 
@@ -642,8 +644,9 @@ describe("LayerUI style panel", () => {
   it("normalizes non-string persisted values instead of trusting storage", () => {
     // localStorage is writable by anything on the page, so a field or format of
     // the wrong shape must not reach the config as-is.
+    // negative: persisted label values of the wrong shape (field/format not strings) are the illegal input under test.
     ui.intentStore.seedValues("label", {
-      overlay1: { show: true, field: 42, format: 7 } as any,
+      overlay1: { show: true, field: 42, format: 7 } as unknown as never,
     });
 
     ui.applyStyleLabelState();
@@ -657,7 +660,8 @@ describe("LayerUI style panel", () => {
     // Every future label field (e.g. position) extends the one coercion
     // function; the seed path is where a stored object meets it.
     ui.intentStore.seedValues("label", {
-      overlay1: { collide: false, size: 99 } as any,
+      // negative: a persisted label row missing show/field/color/format is the illegal input under test.
+      overlay1: { collide: false, size: 99 } as unknown as never,
     });
 
     ui.applyStyleLabelState();
@@ -679,7 +683,10 @@ describe("LayerUI style panel", () => {
       show: true,
       field: "count",
       format: "" as never,
-    } as any);
+      color: CONST.DEFAULT_LABEL.color,
+      size: CONST.DEFAULT_LABEL.size,
+      collide: true,
+    });
     const item = findItem(ui, "overlay1");
 
     ui.openStylePanel("overlay1");

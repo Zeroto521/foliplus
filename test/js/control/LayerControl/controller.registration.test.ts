@@ -75,7 +75,7 @@ describe("LayerController", () => {
 
     it("returns the UI's intent for a known layer", () => {
       const ui = vi.fn().mockReturnValue(false);
-      manager.ui = { intentVisible: ui } as any;
+      manager.ui = makeDerivedUI({ intentVisible: ui });
       expect(manager.intentVisible("overlay1")).toBe(false);
       expect(ui).toHaveBeenCalledWith("overlay1");
     });
@@ -101,7 +101,7 @@ describe("LayerController", () => {
 
     it("delegates to the panel's applyVisibility for a known layer", () => {
       const apply = vi.fn(() => true);
-      manager.ui = { applyVisibility: apply } as any;
+      manager.ui = makeDerivedUI({ applyVisibility: apply });
       expect(manager.setVisible("overlay1", false)).toBe(true);
       expect(apply).toHaveBeenCalledWith("overlay1", false);
     });
@@ -114,14 +114,14 @@ describe("LayerController", () => {
       intentStore: makeStore(),
       // The replay entry point always returns a round; the stub has to honour it.
       applyIntentState: vi.fn(() => []),
-    }) as any;
+    });
     vi.spyOn(manager.events, "hasListeners").mockReturnValue(true);
     const emitSpy = vi.spyOn(manager.events, "emitSettled");
     manager.registerLayer({
       id: "new1",
       name: "New",
       layer: { options: {} },
-    } as any);
+    });
     // The row insert and the post-replay refresh are two hinted publications
     // on the one view channel; no per-role or list-rebuild event exists.
     expect(emitSpy).toHaveBeenCalledWith(
@@ -153,8 +153,8 @@ describe("LayerController", () => {
     manager.map.addLayer = addLayer;
     manager.map.removeLayer = removeLayer;
     manager.intentStore = makeStore({ new1: { visible: false } });
-    manager.ui = { saveState: vi.fn(), bumpPanelVersion: vi.fn() } as any;
-    manager.registerLayer({ id: "new1", name: "New", layer } as any);
+    manager.ui = makeDerivedUI({ saveState: vi.fn(), bumpPanelVersion: vi.fn() });
+    manager.registerLayer({ id: "new1", name: "New", layer });
 
     // Hidden layer is kept off the map entirely (no add, no remove) so
     // onAdd side effects never fire.
@@ -169,12 +169,12 @@ describe("LayerController", () => {
     manager.map.addLayer = addLayer;
     manager.map.removeLayer = removeLayer;
     manager.intentStore = makeStore({ canvas1: { visible: false } });
-    manager.ui = { saveState: vi.fn(), bumpPanelVersion: vi.fn() } as any;
+    manager.ui = makeDerivedUI({ saveState: vi.fn(), bumpPanelVersion: vi.fn() });
     manager.registerLayer({
       id: "canvas1",
       name: "Canvas",
       layer: null,
-    } as any);
+    });
 
     // Canvas-only layer has no Leaflet layer to add/remove — the guard
     // skips addLayer and removeLayer.
@@ -190,8 +190,8 @@ describe("LayerController", () => {
     manager.map.addLayer = addLayer;
     manager.map.removeLayer = removeLayer;
     manager.intentStore = makeStore({ new1: { visible: false } });
-    manager.ui = { saveState: vi.fn(), bumpPanelVersion: vi.fn() } as any;
-    manager.registerLayer({ id: "new1", name: "New", layer } as any);
+    manager.ui = makeDerivedUI({ saveState: vi.fn(), bumpPanelVersion: vi.fn() });
+    manager.registerLayer({ id: "new1", name: "New", layer });
 
     // Hidden layers must be kept off the map entirely (skip addLayer) so
     // onAdd side effects never fire.
@@ -205,8 +205,8 @@ describe("LayerController", () => {
     const removeLayer = vi.fn();
     manager.map.removeLayer = removeLayer;
     manager.intentStore = makeStore({ other: { visible: false } });
-    manager.ui = { saveState: vi.fn(), bumpPanelVersion: vi.fn() } as any;
-    manager.registerLayer({ id: "visible1", name: "V", layer } as any);
+    manager.ui = makeDerivedUI({ saveState: vi.fn(), bumpPanelVersion: vi.fn() });
+    manager.registerLayer({ id: "visible1", name: "V", layer });
 
     expect(removeLayer).not.toHaveBeenCalled();
   });
@@ -236,7 +236,7 @@ describe("LayerController", () => {
       </div>
     `;
     manager.uiContainer = container;
-    manager.ui = { rebuildAfterLayoutChange: vi.fn() } as any;
+    manager.ui = makeDerivedUI({ rebuildAfterLayoutChange: vi.fn() });
     // verify DOM structure includes toggle-all rows and every layer item
     // (getNavigableItems is tested via browser tests)
     const items = container.querySelectorAll(
@@ -453,7 +453,7 @@ describe("LayerController", () => {
   });
 
   it("registerLayer sets pane options for non-Path/Marker layers", () => {
-    const layer = { options: {} } as any;
+    const layer = { options: {} as Record<string, unknown> };
     manager.map.hasLayer.mockReturnValue(false);
     manager.registerLayer({ id: "p", name: "P", layer, paneName: "my_pane" });
     expect(layer.options.pane).toBe("my_pane");
@@ -466,7 +466,7 @@ describe("LayerController", () => {
       intentStore: makeStore(),
       // The replay entry point always returns a round; the stub has to honour it.
       applyIntentState: vi.fn(() => []),
-    }) as any;
+    });
     vi.spyOn(manager.events, "hasListeners").mockReturnValue(true);
     const emitSpy = vi.spyOn(manager.events, "emitSettled");
     manager.registerLayer({ id: "overlay1", name: "Renamed" });

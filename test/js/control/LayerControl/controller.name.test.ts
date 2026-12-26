@@ -268,35 +268,35 @@ describe("LayerController user-assigned names", () => {
         name: "Heat",
         layer: null,
         canvas: document.createElement("canvas"),
-      } as any);
+      });
       manager.registerLayer({
         id: "color1",
         name: "Color",
         layer: null,
         canvas: document.createElement("canvas"),
         color: "#000000",
-      } as any);
+      });
       manager.registerLayer({
         id: "third",
         name: "Third",
         layer: null,
         kind: "custom",
         custom: { plugin: 1 },
-      } as any);
-      expect((manager as any).hasUnresolvedLayers()).toBe(false);
+      });
+      expect(manager.domain.hasUnresolvedLayers()).toBe(false);
     });
 
     it("a declared layer carrier that is still null is unresolved", () => {
-      manager.registerLayer({ id: "ghost", name: "G", layer: null } as any);
-      expect((manager as any).hasUnresolvedLayers()).toBe(true);
+      manager.registerLayer({ id: "ghost", name: "G", layer: null });
+      expect(manager.domain.hasUnresolvedLayers()).toBe(true);
     });
 
     it("resolves once a layer appears", () => {
-      manager.registerLayer({ id: "late", name: "L", layer: null } as any);
-      expect((manager as any).hasUnresolvedLayers()).toBe(true);
+      manager.registerLayer({ id: "late", name: "L", layer: null });
+      expect(manager.domain.hasUnresolvedLayers()).toBe(true);
       const li = manager.layerRegistry.get("late");
-      li!.layer = { options: {} } as any;
-      expect((manager as any).hasUnresolvedLayers()).toBe(false);
+      li!.layer = { options: {} } as L.Layer;
+      expect(manager.domain.hasUnresolvedLayers()).toBe(false);
     });
   });
 
@@ -374,9 +374,13 @@ describe("LayerController user-assigned names", () => {
         ["dataChanged", 1],
       ] as const;
       for (const [name, arity] of functions) {
-        expect(typeof (manager as any)[name], `${name} is callable`).toBe("function");
+        const fn = Object.getOwnPropertyDescriptor(
+          Object.getPrototypeOf(manager),
+          name,
+        )?.value;
+        expect(typeof fn, `${name} is callable`).toBe("function");
         expect(
-          (manager as any)[name].length,
+          (fn as (...a: never[]) => unknown).length,
           `${name} arity matches the interface`,
         ).toBeLessThanOrEqual(arity * 2); // optional args (opts bag width) allowed
       }

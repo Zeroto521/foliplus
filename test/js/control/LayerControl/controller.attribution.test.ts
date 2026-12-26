@@ -25,10 +25,12 @@ describe("LayerController", () => {
   it("syncAttribution is a silent no-op when the map has no attribution control", () => {
     // A stripped map (Leaflet built without the control) must not throw — the
     // ordering pass calls this on every reorder.
-    (manager.map as any).attributionControl = null;
+    (manager.map as { attributionControl: unknown }).attributionControl = null;
     expect(manager.syncAttribution()).toBeUndefined();
     // It really was a no-op: no control was materialised on the way through.
-    expect((manager.map as any).attributionControl).toBeNull();
+    expect(
+      (manager.map as { attributionControl: unknown }).attributionControl,
+    ).toBeNull();
   });
 
   // ── initial data normalization ──

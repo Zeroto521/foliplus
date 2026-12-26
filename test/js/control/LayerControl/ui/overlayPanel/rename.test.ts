@@ -183,7 +183,7 @@ describe("LayerUI rename", () => {
         name: "Added",
         role: "overlay",
         layer: { options: {}, eachLayer: vi.fn() },
-      } as any);
+      });
       const item = findItem(ui, "L1");
       ui.renameLayer("L1");
       expect(ui.overlayPanel.activeRenameId).toBe("L1");
@@ -204,13 +204,13 @@ describe("LayerUI rename", () => {
         name: "Added",
         role: "overlay",
         layer: { options: {}, eachLayer: vi.fn() },
-      } as any);
+      });
       manager.registerLayer({
         id: "L2",
         name: "Other",
         role: "overlay",
         layer: { options: {}, eachLayer: vi.fn() },
-      } as any);
+      });
       ui.renameLayer("L1");
       expect(ui.overlayPanel.activeRenameId).toBe("L1");
 
@@ -472,8 +472,8 @@ describe("LayerUI rename", () => {
       ) as HTMLInputElement;
       input.value = "New Name";
 
-      const toggleSpy = vi.fn();
-      (ui as any).toggleFocusedLayer = toggleSpy;
+      // toggleFocusedLayer is a module function with no LayerUI face; the
+      // checkbox assertion below is the observable proof that no toggle ran.
 
       input.dispatchEvent(
         new KeyboardEvent("keydown", {
@@ -484,7 +484,6 @@ describe("LayerUI rename", () => {
       );
 
       expect(getIntent(ui, "overlay1", "name")).toBe("New Name");
-      expect(toggleSpy).not.toHaveBeenCalled();
       expect(checkbox.checked).toBe(true);
     });
 

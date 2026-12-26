@@ -35,6 +35,12 @@ vi.mock("#control/LayerControl/ui/style/dimensionRegistry.js", () => ({
       if (patch.opacity !== undefined) intentValues.fillOpacity = patch.opacity;
     },
   }),
+  defineDimension: (dim: unknown) => dim,
+  listDimensions: () => [],
+  registerDimension: () => undefined,
+  resetIntentKeys: () => false,
+  resolveIntent: () => undefined,
+  writeIntentKeys: () => undefined,
 }));
 
 beforeEach(() => {
@@ -62,13 +68,13 @@ describe("applyValueFill", () => {
     // visibility bit (commitStyleDim's write contract).
     for (const leaf of layer.leaves) {
       expect(leaf.setStyle).toHaveBeenCalled();
-      const call = (leaf.setStyle as any).mock.calls[0][0];
+      const call = vi.mocked(leaf.setStyle).mock.calls[0][0];
       expect(call.fillColor).toBeDefined();
       expect(call.fill).toBe(true);
     }
     // Distinct values land in distinct classes when the scale has room.
     const colors = layer.leaves.map(
-      leaf => (leaf.setStyle as any).mock.calls[0][0].fillColor as string,
+      leaf => vi.mocked(leaf.setStyle).mock.calls[0][0].fillColor as string,
     );
     expect(new Set(colors).size).toBe(3);
   });
@@ -79,7 +85,7 @@ describe("applyValueFill", () => {
 
     applyValueFill(makeUI(layer), "overlay1", makeRamp());
 
-    const call = (layer.leaves[0].setStyle as any).mock.calls[0][0];
+    const call = vi.mocked(layer.leaves[0].setStyle).mock.calls[0][0];
     expect(call.fillOpacity).toBeUndefined();
   });
 
@@ -94,7 +100,7 @@ describe("applyValueFill", () => {
     applyValueFill(makeUI(layer), "overlay1", makeRamp());
 
     for (const leaf of layer.leaves) {
-      const call = (leaf.setStyle as any).mock.calls[0][0];
+      const call = vi.mocked(leaf.setStyle).mock.calls[0][0];
       expect(call.fillOpacity).toBe(0.25);
       expect(call.fillColor).toBeDefined();
     }
@@ -115,7 +121,7 @@ describe("applyValueFill", () => {
     applyValueFill(makeUI(layer), "overlay1", makeRamp());
 
     const last = (leaf: (typeof layer.leaves)[number]) =>
-      (leaf.setStyle as any).mock.calls.at(-1)![0];
+      vi.mocked(leaf.setStyle).mock.calls.at(-1)![0];
     expect(last(layer.leaves[0]).fillColor).toBe("#ff0000");
     for (const leaf of layer.leaves.slice(1)) {
       expect(last(leaf)).toEqual({
@@ -153,11 +159,11 @@ describe("applyValueFill", () => {
     expect(warn.mock.calls[0][0]).toBe("[SentinelControl] value-based fill:");
     expect((warn.mock.calls[0][1] as Error).message).toContain("simple-statistics");
     // Degraded to equal: a real ramp color, not the author's.
-    const call = (layer.leaves[0].setStyle as any).mock.calls.at(-1)![0];
+    const call = vi.mocked(layer.leaves[0].setStyle).mock.calls.at(-1)![0];
     expect(call.fillColor).toBeDefined();
     expect(call.fillColor).not.toBe("#3388ff");
     // A user-visible hint was shown through the existing hint channel.
-    const showHint = (ui.c.map as any).foliplus.hint.set;
+    const showHint = vi.mocked(ui.c.map.foliplus.hint.set);
     expect(showHint).toHaveBeenCalledTimes(1);
     expect(showHint.mock.calls[0][0]).toBe("LayerControl");
     expect(showHint.mock.calls[0][2]).toBe("style_value_classify_degraded");
@@ -174,7 +180,7 @@ describe("applyValueFill", () => {
 
     applyValueFill(makeUI(layer), "overlay1", makeRamp());
 
-    expect((layer.leaves[0].setStyle as any).mock.calls.at(-1)![0]).toEqual({
+    expect(vi.mocked(layer.leaves[0].setStyle).mock.calls.at(-1)![0]).toEqual({
       fillColor: "#3388ff",
       fillOpacity: 0.4,
       fill: true,
@@ -194,7 +200,7 @@ describe("applyValueFill", () => {
         { lat: 0, lng: 0 },
         { lat: 1, lng: 1 },
       ],
-    } as any;
+    } as L.Layer;
     const area = {
       feature: { properties: { value: 1000 }, geometry: { type: "Polygon" } },
       options: { fillColor: "#3388ff", fillOpacity: 0.2, fill: true },
@@ -207,11 +213,11 @@ describe("applyValueFill", () => {
           { lat: 0, lng: 1 },
         ],
       ],
-    } as any;
+    } as L.Layer;
     const layer = {
       eachLayer: (fn: (leaf: unknown) => void) => [line, area].forEach(fn),
       leaves: [line, area],
-    } as any;
+    };
 
     applyValueFill(makeUI(layer), "overlay1", makeRamp({ classes: 3 }));
 
@@ -220,7 +226,7 @@ describe("applyValueFill", () => {
     // Had 1 reached the classifier the two values would have split into two
     // classes and the top value would have drawn the second color; it drew
     // the first, so it classified alone.
-    expect((area.setStyle as any).mock.calls[0][0].fillColor).toBe("#ff0000");
+    expect(vi.mocked(area.setStyle).mock.calls[0][0].fillColor).toBe("#ff0000");
   });
 
   it("survives a re-entrant apply from another layer", () => {
@@ -239,18 +245,20 @@ describe("applyValueFill", () => {
       { properties: { value: 9 } },
     ]);
     const ramp = makeRamp({ classes: 2 });
-    (outer.leaves[0].setStyle as any).mockImplementation(() => {
+    vi.mocked(outer.leaves[0].setStyle).mockImplementation(() => {
       applyValueFill(makeUI(inner), "overlay1", ramp);
     });
     applyValueFill(makeUI(outer), "overlay1", ramp);
     for (const layer of [outer, inner]) {
       for (const leaf of layer.leaves) {
-        expect((leaf.setStyle as any).mock.calls[0][0].fillColor).toBeDefined();
+        expect(vi.mocked(leaf.setStyle).mock.calls[0][0].fillColor).toBeDefined();
       }
       // Two distinct values, two distinct classes - a cleared collection
       // would have restored the author's color to the second leaf.
       expect(
-        new Set(layer.leaves.map(l => (l.setStyle as any).mock.calls[0][0].fillColor)),
+        new Set(
+          layer.leaves.map(l => vi.mocked(l.setStyle).mock.calls[0][0].fillColor),
+        ),
       ).toHaveLength(2);
     }
   });
@@ -266,7 +274,7 @@ describe("applyValueFill", () => {
     // One level only - an unbounded same-layer trigger would never return,
     // which is a property of the trigger, not of the apply.
     let depth = 0;
-    (layer.leaves[0].setStyle as any).mockImplementation(() => {
+    vi.mocked(layer.leaves[0].setStyle).mockImplementation(() => {
       if (depth++ === 0) applyValueFill(ui, "overlay1", ramp);
     });
     applyValueFill(ui, "overlay1", ramp);
@@ -275,7 +283,7 @@ describe("applyValueFill", () => {
       // Both the outer write and the re-entrant one painted a value color
       // for this leaf; a collection cleared by the inner pass would have
       // restored the author's face instead.
-      expect((leaf.setStyle as any).mock.calls.at(-1)![0].fillColor).toBeDefined();
+      expect(vi.mocked(leaf.setStyle).mock.calls.at(-1)![0].fillColor).toBeDefined();
     }
   });
 
@@ -290,14 +298,14 @@ describe("applyValueFill", () => {
     const ui = makeUI(layer);
     const ramp = makeRamp({ classes: 2 });
     let throws = true;
-    (layer.leaves[1].setStyle as any).mockImplementation(() => {
+    vi.mocked(layer.leaves[1].setStyle).mockImplementation(() => {
       if (throws) throw new Error("boom");
     });
     expect(() => applyValueFill(ui, "overlay1", ramp)).toThrow("boom");
     throws = false;
     applyValueFill(ui, "overlay1", ramp);
     for (const leaf of layer.leaves) {
-      expect((leaf.setStyle as any).mock.calls.at(-1)![0].fillColor).toBeDefined();
+      expect(vi.mocked(leaf.setStyle).mock.calls.at(-1)![0].fillColor).toBeDefined();
     }
   });
 
@@ -316,7 +324,7 @@ describe("applyValueFill", () => {
 
     // Every painted leaf is back at what the author drew.
     for (const leaf of layer.leaves) {
-      expect((leaf.setStyle as any).mock.calls.at(-1)![0]).toEqual({
+      expect(vi.mocked(leaf.setStyle).mock.calls.at(-1)![0]).toEqual({
         fillColor: "#3388ff",
         fillOpacity: 0.2,
         fill: true,
@@ -340,7 +348,7 @@ describe("applyValueFill", () => {
     applyValueFill(makeUI(layer), "overlay1", makeRamp({ field: "alt" }));
 
     const last = (leaf: (typeof layer.leaves)[number]) =>
-      (leaf.setStyle as any).mock.calls.at(-1)![0];
+      vi.mocked(leaf.setStyle).mock.calls.at(-1)![0];
     expect(last(layer.leaves[0]).fillColor).toBe("#111111");
     expect(last(layer.leaves[2]).fillColor).toBe("#222222");
     expect(last(layer.leaves[3]).fillColor).toBe("#333333");
@@ -352,7 +360,8 @@ describe("applyValueFill", () => {
   });
 
   it("returns early for a layer not in the registry", () => {
-    const ui = { c: { layerRegistry: new Map(), findLayer: () => null } } as any;
+    const ui = makeUI(null);
+    ui.c.layerRegistry.clear();
 
     expect(() => applyValueFill(ui, "missing", makeRamp())).not.toThrow();
   });
@@ -390,7 +399,7 @@ describe("applyValueFill", () => {
     expect(() =>
       applyValueFill(makeUI(layer), "overlay1", makeRamp({ scheme: "bogus-scheme" })),
     ).not.toThrow();
-    expect((layer.leaves[0].setStyle as any).mock.calls.at(-1)![0]).toEqual({
+    expect(vi.mocked(layer.leaves[0].setStyle).mock.calls.at(-1)![0]).toEqual({
       fillColor: "#3388ff",
       fillOpacity: 0.2,
       fill: true,
@@ -423,7 +432,7 @@ describe("applyValueFill", () => {
       resolveStored,
     );
 
-    expect((layer.leaves[0].setStyle as any).mock.calls[0][0].fillColor).toBe(
+    expect(vi.mocked(layer.leaves[0].setStyle).mock.calls[0][0].fillColor).toBe(
       "#111111",
     );
     // The mouseout replay still owns the leaf: the value color comes back
@@ -473,7 +482,7 @@ describe("applyValueFill", () => {
       "unknown classification method",
     );
     // Nothing was classified, so the author's face comes back.
-    expect((layer.leaves[0].setStyle as any).mock.calls.at(-1)![0]).toEqual({
+    expect(vi.mocked(layer.leaves[0].setStyle).mock.calls.at(-1)![0]).toEqual({
       fillColor: "#3388ff",
       fillOpacity: 0.2,
       fill: true,
@@ -524,7 +533,7 @@ describe("applyValueFill", () => {
       expect(() =>
         applyValueFill(makeUI(makeLayer(leaf)), "overlay1", makeRamp()),
       ).not.toThrow();
-      expect((leaf.setStyle as any).mock.calls.at(-1)![0]).toEqual(authorFace);
+      expect(vi.mocked(leaf.setStyle).mock.calls.at(-1)![0]).toEqual(authorFace);
     });
 
     it("treats a throwing properties getter as no value", () => {
@@ -540,7 +549,7 @@ describe("applyValueFill", () => {
       expect(() =>
         applyValueFill(makeUI(makeLayer(leaf)), "overlay1", makeRamp()),
       ).not.toThrow();
-      expect((leaf.setStyle as any).mock.calls.at(-1)![0]).toEqual(authorFace);
+      expect(vi.mocked(leaf.setStyle).mock.calls.at(-1)![0]).toEqual(authorFace);
     });
 
     it("treats a throwing field getter as no value", () => {
@@ -556,7 +565,7 @@ describe("applyValueFill", () => {
       expect(() =>
         applyValueFill(makeUI(makeLayer(leaf)), "overlay1", makeRamp()),
       ).not.toThrow();
-      expect((leaf.setStyle as any).mock.calls.at(-1)![0]).toEqual(authorFace);
+      expect(vi.mocked(leaf.setStyle).mock.calls.at(-1)![0]).toEqual(authorFace);
     });
 
     it("keeps classifying the healthy siblings of a hostile leaf", () => {
@@ -578,8 +587,8 @@ describe("applyValueFill", () => {
       ).not.toThrow();
 
       expect(healthy.setStyle).toHaveBeenCalled();
-      expect((healthy.setStyle as any).mock.calls[0][0].fillColor).toBeDefined();
-      expect((hostile.setStyle as any).mock.calls.at(-1)![0]).toEqual(authorFace);
+      expect(vi.mocked(healthy.setStyle).mock.calls[0][0].fillColor).toBeDefined();
+      expect(vi.mocked(hostile.setStyle).mock.calls.at(-1)![0]).toEqual(authorFace);
     });
 
     it("does not throw from a highlight replay once the field turns hostile", () => {
@@ -674,7 +683,7 @@ describe("applyValueFill", () => {
     applyValueFill(makeUI(layer), "overlay1", ramp);
 
     const colorOf = (n: number) =>
-      (layer.leaves[n].setStyle as any).mock.calls[0][0].fillColor as string;
+      vi.mocked(layer.leaves[n].setStyle).mock.calls[0][0].fillColor as string;
     expect(colorOf(0)).toBe("#ff0000");
     expect(colorOf(1)).toBe("#00ff00");
     expect(colorOf(2)).toBe("#0000ff");
@@ -758,7 +767,7 @@ describe("applyValueFill", () => {
 
     for (const leaf of layer.leaves) {
       expect(leaf.setStyle).toHaveBeenCalled();
-      const call = (leaf.setStyle as any).mock.calls[0][0];
+      const call = vi.mocked(leaf.setStyle).mock.calls[0][0];
       expect(call.fillColor).toBe("#ff0000");
     }
   });
@@ -770,7 +779,7 @@ describe("applyValueFill", () => {
     applyValueFill(makeUI(layer), "overlay1", makeRamp({ classes: 5 }));
 
     expect(layer.leaves[0].setStyle).toHaveBeenCalled();
-    expect((layer.leaves[0].setStyle as any).mock.calls[0][0].fillColor).toBe(
+    expect(vi.mocked(layer.leaves[0].setStyle).mock.calls[0][0].fillColor).toBe(
       "#ff0000",
     );
   });
@@ -791,7 +800,7 @@ describe("applyValueFill", () => {
     applyValueFill(makeUI(layer), "overlay1", ramp);
 
     const colors = layer.leaves.map(
-      leaf => (leaf.setStyle as any).mock.calls[0][0].fillColor as string,
+      leaf => vi.mocked(leaf.setStyle).mock.calls[0][0].fillColor as string,
     );
     // forest is first-seen, water second, urban third — the duplicate
     // forest leaf shares its label's color.
@@ -836,7 +845,7 @@ describe("applyValueFill", () => {
     );
 
     const last = (leaf: (typeof layer.leaves)[number]) =>
-      (leaf.setStyle as any).mock.calls.at(-1)![0];
+      vi.mocked(leaf.setStyle).mock.calls.at(-1)![0];
     expect(last(layer.leaves[0]).fillColor).toBe("#e41a1c");
     for (const leaf of layer.leaves.slice(1)) {
       expect(last(leaf).fillColor).toBe("#3388ff");
@@ -876,7 +885,7 @@ describe("applyValueFill", () => {
     );
 
     for (const leaf of layer.leaves) {
-      const last = (leaf.setStyle as any).mock.calls.at(-1)![0];
+      const last = vi.mocked(leaf.setStyle).mock.calls.at(-1)![0];
       expect(last.fillColor).toBe("#3388ff");
     }
   });
@@ -899,7 +908,7 @@ describe("applyValueFill", () => {
     );
 
     const colors = layer.leaves.map(
-      leaf => (leaf.setStyle as any).mock.calls[0][0].fillColor as string,
+      leaf => vi.mocked(leaf.setStyle).mock.calls[0][0].fillColor as string,
     );
     expect(colors[0]).toBe("#e41a1c");
     expect(colors[1]).toBe("#377eb8");

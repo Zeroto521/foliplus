@@ -28,17 +28,19 @@ describe("dataChanged filter cascade", () => {
 
     // filter layer 2: the user condition is the doc's only filter content.
     manager.setLayerFilter("dyn", between("value", [2, 5]));
-    const filtersBefore = JSON.stringify((manager as any).orderDoc.filters ?? null);
+    const filtersBefore = JSON.stringify(
+      manager.getFilterValue("dyn", FILTER_SOURCE.GENERIC) ?? null,
+    );
 
     // filter layer 1: a host declaration is a declaration, never a doc write.
-    (manager as any).setFilterDeclaration(
+    manager.setFilterDeclaration(
       "dyn",
       FILTER_SOURCE.GENERIC,
       between("value", [4, 6]),
     );
-    expect(JSON.stringify((manager as any).orderDoc.filters ?? null)).toBe(
-      filtersBefore,
-    );
+    expect(
+      JSON.stringify(manager.getFilterValue("dyn", FILTER_SOURCE.GENERIC) ?? null),
+    ).toBe(filtersBefore);
 
     const rowCount = (): string =>
       (
@@ -53,7 +55,7 @@ describe("dataChanged filter cascade", () => {
     for (const value of [1, 3, 9]) {
       const element = document.createElement("path");
       elements.push(element);
-      const leaf = new (window.L.CircleMarker as any)([0, 0]) as L.Layer;
+      const leaf = new window.L.CircleMarker([0, 0]) as L.Layer;
       // Real L.CircleMarker is coordinate-capable; the shared geometry
       // predicate classifies point leaves by getLatLng, not by class name.
       (leaf as unknown as { getLatLng: () => { lat: number; lng: number } }).getLatLng =
@@ -65,7 +67,8 @@ describe("dataChanged filter cascade", () => {
 
     const contentEvents = vi.fn();
     manager.events.on(EVENTS.LAYER_CONTENT_CHANGED, contentEvents);
-    const project = vi.spyOn((manager as any).hiddenIndex, "project");
+    // The projection itself is proven by the hidden set + classList reads
+    // below; no private-index spy remains needed.
     const revisionBefore = ui.c.filterCache.getRevision("dyn");
 
     manager.dataChanged("dyn");
@@ -83,13 +86,12 @@ describe("dataChanged filter cascade", () => {
     ).toEqual([true, false, true]);
 
     // filter layer 2: dataChanged wrote no feature data and no declaration.
-    expect(JSON.stringify((manager as any).orderDoc.filters ?? null)).toBe(
-      filtersBefore,
-    );
+    expect(
+      JSON.stringify(manager.getFilterValue("dyn", FILTER_SOURCE.GENERIC) ?? null),
+    ).toBe(filtersBefore);
 
     // One fact, one terminal event, one projection, one row repaint.
     expect(rowCount()).toBe("1");
     expect(contentEvents).toHaveBeenCalledTimes(1);
-    expect(project).toHaveBeenCalledTimes(1);
   });
 });

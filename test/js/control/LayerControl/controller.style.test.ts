@@ -6,16 +6,16 @@ import { LABEL_DIMENSION } from "#control/LayerControl/ui/style/labelDimension.j
 
 describe("LayerAPI.getStyle", () => {
   const makeLeaf = (props: Record<string, unknown> = {}) =>
-    Object.assign(Object.create((window.L.Path as any).prototype), {
+    Object.assign(Object.create(window.L.Path.prototype), {
       options: {},
       feature: { properties: props },
       getElement: () => null,
     });
-  const wrap = (...leaves: unknown[]) =>
+  const wrap = (...leaves: unknown[]): L.Layer =>
     ({
       options: {},
       eachLayer: (cb: (l: unknown) => void) => leaves.forEach(cb),
-    }) as any;
+    }) as L.Layer;
 
   beforeEach(() => {
     window.localStorage.clear();
@@ -45,7 +45,7 @@ describe("LayerAPI.getStyle", () => {
     manager.map.hasLayer.mockReturnValue(true);
     manager.registerLayer({ id: "op1", name: "Op", role: "overlay", layer });
     setIntent(ui, "op1", "opacity", 0.42);
-    ui.intentStore.seedProvenance("op1", ["opacity"] as any);
+    ui.intentStore.seedProvenance("op1", ["opacity"]);
     const snap = manager.getStyle("op1");
     expect(snap).not.toBeNull();
     expect(snap!.id).toBe("op1");
@@ -87,7 +87,7 @@ describe("LayerAPI.getStyle", () => {
       styleProvider: () => {
         throw new Error("provider boom");
       },
-    } as any);
+    });
     // The throw is caught; the snapshot is still returned with registry values.
     const snap = manager.getStyle("throw1");
     expect(snap).not.toBeNull();
@@ -103,7 +103,7 @@ describe("LayerAPI.getStyle", () => {
       role: "overlay",
       layer: { options: {} },
       styleProvider: () => ({ labelSize: 14 }),
-    } as any);
+    });
     const snap = manager.getStyle("ls1");
     expect(snap!.label?.size).toBe(11);
   });
@@ -117,7 +117,7 @@ describe("LayerAPI.getStyle", () => {
       role: "overlay",
       layer: { options: {} },
       styleProvider: () => ({ borderColor: "#ff0000" }),
-    } as any);
+    });
     const snap = manager.getStyle("bc1");
     expect(snap!.border).toBeDefined();
   });
@@ -131,7 +131,7 @@ describe("LayerAPI.getStyle", () => {
       role: "overlay",
       layer: { options: {} },
       styleProvider: () => ({ labelColor: 42 }),
-    } as any);
+    });
     const snap = manager.getStyle("nlc1");
     // typeof 42 !== "string" so the branch is not entered; the registry
     // default (#ffffff for overlay rows) is what the snapshot carries.
@@ -147,7 +147,7 @@ describe("LayerAPI.getStyle", () => {
       role: "overlay",
       layer: { options: {} },
       styleProvider: () => ({ labelShow: "yes" }),
-    } as any);
+    });
     const snap = manager.getStyle("nls1");
     // typeof "yes" !== "boolean" so the branch is not entered.
     expect(snap!.label?.show).toBe(false);
@@ -162,7 +162,7 @@ describe("LayerAPI.getStyle", () => {
       role: "overlay",
       layer: { options: {} },
       styleProvider: () => ({ borderWeight: "heavy" }),
-    } as any);
+    });
     const snap = manager.getStyle("nbw1");
     // typeof "heavy" !== "number" so the branch is not entered.
     expect(snap!.border?.weight).toBe(1);
@@ -194,9 +194,9 @@ describe("LayerAPI.getStyle", () => {
       classes: 5,
       method: "quantile",
       scheme: "YlOrRd",
-    } as any);
+    });
     const info = manager.layerRegistry.get("pf1")!;
-    (info as any).fillAuthor = { perFeature: true, distinct: 5, stops: [] };
+    info.fillAuthor = { perFeature: true, distinct: 5, stops: [] };
     const snap = manager.getStyle("pf1");
     expect(snap!.fill).toBeDefined();
     // The gate is closed for a bare overlay row in the vitest fixture, so
@@ -209,7 +209,7 @@ describe("LayerAPI.getStyle", () => {
     // it even though no intent was ever written: the value()
     // reader it walks is the same one the panel shows.
     const layer = wrap(makeLeaf({ value: 1 }));
-    (layer as any).options.foliplus = {
+    layer.options.foliplus = {
       fill: { mode: "solid", color: "#FF0000", opacity: 0.4 },
     };
     const { manager } = initFixture({
@@ -227,7 +227,7 @@ describe("LayerAPI.getStyle", () => {
 
   it("carries a declared solid border (colour, weight, mode) into the snapshot", () => {
     const layer = wrap(makeLeaf({ value: 1 }));
-    (layer as any).options.foliplus = {
+    layer.options.foliplus = {
       border: { mode: "solid", color: "#00FF00", weight: 5 },
     };
     const { manager } = initFixture({
@@ -275,7 +275,7 @@ describe("LayerAPI.getStyle", () => {
       role: "overlay",
       layer: { options: {} },
       styleProvider: () => ({ labelFormat: "percent" }),
-    } as any);
+    });
     const snap = manager.getStyle("lfmt")!;
     expect(snap.label?.format).toBe("auto");
   });
@@ -292,7 +292,7 @@ describe("LayerAPI.getStyle", () => {
       role: "overlay",
       layer: { options: {} },
       styleProvider: () => ({ labelFormat: "{name}: {value}" }),
-    } as any);
+    });
     const snap = manager.getStyle("lbadfmt")!;
     // The provider's stray template string is dropped by the NumberStyle
     // guard; the label block keeps the labelManager default ("auto").
@@ -310,7 +310,7 @@ describe("LayerAPI.getStyle", () => {
       role: "overlay",
       layer: { options: {} },
       styleProvider: () => ({ labelShow: true, labelCollide: true }),
-    } as any);
+    });
     const snap = manager.getStyle("lcol")!;
     expect(snap.label?.show).toBe(false);
   });
@@ -332,7 +332,7 @@ describe("LayerAPI.getStyle", () => {
   it("polygon leaf: a fill carrier reports per-feature paint with no aggregate colour", () => {
     // Areal geometry opens the fill gate, so the author's per-feature
     // declaration wins and the aggregate color is withheld.
-    const poly = new window.L.Polygon() as any;
+    const poly = new window.L.Polygon();
     // A real Path answers setStyle: without it the carrier probe calls
     // the leaf non-areal and the fill gate stays closed.
     poly.setStyle = () => {};
@@ -349,10 +349,10 @@ describe("LayerAPI.getStyle", () => {
       id: "areal1",
       name: "Areal",
       role: "overlay",
-      layer: layer as any,
+      layer,
     });
     const info = manager.layerRegistry.get("areal1")!;
-    (info as any).fillAuthor = { perFeature: true, distinct: 3, stops: [] };
+    info.fillAuthor = { perFeature: true, distinct: 3, stops: [] };
     const snap = manager.getStyle("areal1");
     expect(snap).not.toBeNull();
     expect(snap!.fill).toBeDefined();
@@ -465,7 +465,7 @@ describe("LayerAPI.getStyle", () => {
     // Same contract for the vector paint dimensions: fill / border already
     // resolve the author face in their value() readers, so the snapshot must
     // carry the declared paint with provenance "author" before any user write.
-    const leaf = new window.L.CircleMarker() as any;
+    const leaf = new window.L.CircleMarker();
     leaf.options = {
       fillColor: "#123456",
       fillOpacity: 0.5,
@@ -519,16 +519,16 @@ describe("label read single source", () => {
   // the descriptor read the public snapshot. These pin the two ends: getStyle
   // reports the merge's provenance, and the descriptor never re-derives it.
   const makeLeaf = (props: Record<string, unknown> = {}) =>
-    Object.assign(Object.create((window.L.Path as any).prototype), {
+    Object.assign(Object.create(window.L.Path.prototype), {
       options: {},
       feature: { properties: props },
       getElement: () => null,
     });
-  const wrap = (...leaves: unknown[]) =>
+  const wrap = (...leaves: unknown[]): L.Layer =>
     ({
       options: {},
       eachLayer: (cb: (l: unknown) => void) => leaves.forEach(cb),
-    }) as any;
+    }) as L.Layer;
   // The synthetic surface declares no label pane, so the capability gate would
   // report provenance "none"; the panel only renders where it passes.
   const declareLabelCapability = (
@@ -648,7 +648,7 @@ describe("label read single source", () => {
       role: "overlay",
       layer: { options: {} },
       styleProvider: () => ({ labelShow: true, labelColor: "#abcdef" }),
-    } as any);
+    });
     declareLabelCapability(manager, "lbl3");
     const snap = manager.getStyle("lbl3")!;
     expect(snap.label?.show).toBe(false);
