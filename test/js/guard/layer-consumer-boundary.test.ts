@@ -3,7 +3,7 @@ import {
   admissionProblems as admissionTableProblems,
 } from "./kit/admission.js";
 import { LAYER_CONSUMERS } from "./kit/layerConsumers.js";
-import { walkFiles } from "./kit/source-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
 // Static boundary for first-party layer consumers (Search/Heatmap/Measure):
 // public LayerAPI + event symbols only, never panel DOM, core internals or a
 // second registry/DOM read of layer state.
@@ -36,7 +36,7 @@ const RULES = [
 const violations = (src: string): string[] =>
   RULES.filter(rule => rule.re.test(src)).map(rule => rule.label);
 
-/** One violation, with the file normalised to a repo-relative path so an
+/** One violation, with the file normalized to a repo-relative path so an
  *  admission is a stable identity rather than an absolute checkout path. */
 type Hit = { consumer: string; file: string; rule: string };
 

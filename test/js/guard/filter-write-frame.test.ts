@@ -4,7 +4,7 @@
 // flush the queue; dispose drops pending writes. A capability bound back to the synchronous
 // setter, a reset dispatched as a set, a dropped reset write, a missing flush, or a missing
 // dispose silently restores the per-slider repaint storm this guard exists to prevent.
-import { stripComments } from "./kit/source-scan.js";
+import { stripComments } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";

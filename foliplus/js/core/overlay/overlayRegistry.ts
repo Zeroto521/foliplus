@@ -38,7 +38,7 @@ type OverlayPhase = "mousedown" | "click";
 type EscScope = "document";
 
 /** One press, as seen by the predicates. `consume()` marks the press handled;
- *  the dispatcher then stops walking and the press keeps its native behaviour
+ *  the dispatcher then stops walking and the press keeps its native behavior
  *  (both dispatchers are passive — they never call preventDefault).
  *
  *  Kept exported: a press callback parameter on OverlayEntry. */
@@ -433,7 +433,7 @@ class OverlayRegistryImpl implements OverlayRegistry {
       if (entry.dismissOn !== phase) continue;
       if (outsideOnly) {
         // An outside press decides dismissal only — an inside press must keep
-        // its native behaviour (button activation, focus move).
+        // its native behavior (button activation, focus move).
         if (isInside) continue;
         press.reason = "outside";
         if (entry.dismissOnOutside && !entry.dismissOnOutside(press)) continue;

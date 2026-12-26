@@ -13,7 +13,7 @@
 // call site of the three projections to the barrier (or to an explicit
 // whitelist with the reason each site is legitimate).
 import { initFixture, polygonLayer } from "../control/LayerControl/ui/fixture.js";
-import { walkFiles } from "./kit/source-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

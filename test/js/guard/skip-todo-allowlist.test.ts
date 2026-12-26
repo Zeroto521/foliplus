@@ -1,9 +1,9 @@
 // Every skipped or todo test in test/js is a hole in the suite: it either waits
-// on a capability or hides a deleted behaviour. The per-file baseline below is
+// on a capability or hides a deleted behavior. The per-file baseline below is
 // the reviewed set; a new skip fails until it is justified here, and a removed
 // one fails as stale so the baseline cannot quietly stop tightening.
-import { walkFiles } from "./kit/source-scan.js";
-import { codeOnlyLiterals } from "./kit/vocabulary-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
+import { codeOnlyLiterals } from "./kit/vocabularyScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -34,7 +34,7 @@ const BASELINE: Record<string, number> = {
   // ctx.skip( is a conditional skip at runtime; the host cannot time it.
   "test/js/perf/reorder.bench.test.ts": 1,
   // ctx.skip( is a conditional skip at runtime; the host cannot time it.
-  "test/js/control/LayerControl/label/labelReplay-perf.test.ts": 1,
+  "test/js/control/LayerControl/label/labelReplayPerf.test.ts": 1,
 };
 
 /** `file:line` for every skip/todo site in one source text. */

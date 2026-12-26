@@ -25,6 +25,7 @@ import {
   scaleBox,
   spriteBaseOf,
 } from "./chassis.js";
+import { applyIconStyles, iconImageFactory } from "#core/leafletAdapter.js";
 import { composeColorAlpha, parseColorAlpha } from "#platform/color.js";
 import { createLogger } from "#platform/log.js";
 
@@ -55,19 +56,19 @@ type IconPaintPlan = {
   /** True when the chassis needs a span: a custom hex, or a preset below full
    *  opacity. A preset at 100 paints the library class alone. */
   span: boolean;
-  /** The mounted glyph token a repaint must match, normalised once: an
+  /** The mounted glyph token a repaint must match, normalized once: an
    *  explicit fa- prefix and the circle fallback for a null glyph. */
   glyphToken: string;
   /** The FontAwesome family the token must be mounted under. */
   glyphPrefix: string;
-  /** The chassis paint, or null when the write names no chassis colour. */
+  /** The chassis paint, or null when the write names no chassis color. */
   chassis: { preset: string | null; hex: string; opacity: number } | null;
   /** Whole-icon scale about the pin tip, from the base's own geometry. */
   scale: IconScalePlan;
 };
 
 /** The part of a paint plan the mounted DOM can prove: the glyph it carries,
- *  whether a chassis span exists, and the whole-icon scale. Chassis colour and
+ *  whether a chassis span exists, and the whole-icon scale. Chassis color and
  *  opacity are paint payload, not identity - an in-place write re-derives them,
  *  which is the point of the fast path. Every in-place decision compares this
  *  identity, so a field that cannot be re-painted in place must live here
@@ -114,17 +115,16 @@ const buildUrlIcon = (opts: { url: string; author: unknown }): unknown => {
   const icon = new L.Icon({ iconUrl: opts.url }) as {
     options: { iconUrl: string; loading?: string; decoding?: string };
     createIcon: () => HTMLElement;
-    _createImg?: () => HTMLImageElement;
-    _setIconStyles?: (img: HTMLElement, name: string) => void;
   };
   icon.options.loading = "lazy";
   icon.options.decoding = "async";
   const authorCreate = (opts.author as { createIcon?: unknown } | undefined)
     ?.createIcon;
+  const imageFactory = iconImageFactory(icon);
   const create =
-    typeof icon._createImg === "function"
+    imageFactory !== null
       ? () => {
-          const img = icon._createImg!();
+          const img = imageFactory();
           img.src = opts.url;
           img.alt = "";
           // listener-exempt: leaf-DOM <img> error handler, replaced with the author icon on fallback
@@ -143,9 +143,7 @@ const buildUrlIcon = (opts: { url: string; author: unknown }): unknown => {
               // state) rather than the walk dying mid-tree.
             }
           };
-          if (typeof icon._setIconStyles === "function") {
-            icon._setIconStyles(img, "icon");
-          }
+          applyIconStyles(icon, img, "icon");
           return img;
         }
       : typeof authorCreate === "function"

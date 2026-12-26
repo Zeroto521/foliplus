@@ -1,3 +1,4 @@
+// control/MeasureControl/coordReadout — coordinate readout for measurements
 // MeasureControl coordReadout — cursor-following readout chip, pure helpers.
 //
 // All state stays on the owning manager (coordReadoutEl / coordReadoutEvents);
@@ -34,7 +35,7 @@ const showCoordReadout = (mgr: MeasureHost): void => {
     const size = mgr.map.getSize();
     // The chip is a point-anchored popup in the container's coordinate space:
     // the shared DOM adapter runs the below-first flip, the horizontal clamp,
-    // the gap and the centre conversion the CSS transform expects.
+    // the gap and the center conversion the CSS transform expects.
     placeSurface(container, {
       anchor: { left: x, right: x, top: y, bottom: y },
       bounds: { left: 0, top: 0, right: size.x, bottom: size.y },

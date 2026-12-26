@@ -7,11 +7,11 @@
 // The match is deliberately precise: receivers whose identifier contains
 // "select" count, AND so does any identifier whose declaration or cast is
 // statically typed as HTMLSelectElement — renaming a variable must not hide a
-// select write. input.value (search prompts, colour/size inputs) and
+// select write. input.value (search prompts, color/size inputs) and
 // option.value (fresh <option> nodes) are still out of scope. The one helper
 // write is an exact, reasoned exception below.
 import { sourceFile } from "./kit/ast.js";
-import { walkFiles } from "./kit/source-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import ts from "typescript";

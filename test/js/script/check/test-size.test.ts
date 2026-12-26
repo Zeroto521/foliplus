@@ -80,7 +80,7 @@ describe("checkSize", () => {
   });
 
   it("still cuts at the marker for an outside path that contains it", () => {
-    // Historical behaviour: the fallback is marker-based, so an out-of-tree
+    // Historical behavior: the fallback is marker-based, so an out-of-tree
     // path that happens to contain `test/js/` loses its prefix. Pinned so the
     // comment and the code cannot drift apart.
     const bad = checkSize(
@@ -92,7 +92,7 @@ describe("checkSize", () => {
 
   it("keeps a path with no test/js/ marker as-is", () => {
     // Defensive: a caller may hand a path outside the mirror root; the key then
-    // stays the slash-normalised path instead of collapsing to an empty suffix.
+    // stays the slash-normalized path instead of collapsing to an empty suffix.
     const bad = checkSize([{ file: "/abs/elsewhere.test.ts", lines: LIMIT + 1 }], {});
     expect(bad.map(b => b.file)).toEqual(["/abs/elsewhere.test.ts"]);
   });

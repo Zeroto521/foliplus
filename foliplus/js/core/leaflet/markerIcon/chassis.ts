@@ -81,7 +81,7 @@ const readChassisSprite = (
 
 /** Scale a source's natural box and anchor to a declared whole-icon pixel
  *  edge. One rule for every source (divIcon or sprite): the factor is
- *  declared/width, the box grows by it, the horizontal anchor (a centre) is
+ *  declared/width, the box grows by it, the horizontal anchor (a center) is
  *  floored so it stays inside the box, and the vertical anchor (the pin tip) is
  *  rounded. An absent/invalid declared size is a no-op: factor 1, declared
  *  false, the base geometry unchanged. */

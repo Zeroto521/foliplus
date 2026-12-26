@@ -208,7 +208,7 @@ const resolveGlyph = (name: string): string | null =>
 
 /** A glyph's HTML: the shell class plus the FA classes. `extraClass` lets the
  *  marker scene carry the author's own paint class (`icon-white`, …) and
- *  `style` its inline colour, so the symbol inherits the chassis paint. */
+ *  `style` its inline color, so the symbol inherits the chassis paint. */
 const glyphHtml = (
   name: string,
   extraClass = "",

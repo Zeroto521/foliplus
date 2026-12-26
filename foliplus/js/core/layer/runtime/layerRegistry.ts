@@ -62,7 +62,7 @@ const declaredFolderOf = (
     );
     return null;
   }
-  // Judged on the normalised name by the one shared predicate the panel's
+  // Judged on the normalized name by the one shared predicate the panel's
   // create and rename paths ask as well, so the cap is guarded at every
   // entry rather than only this one.
   if (folderNameTooLong(opts.folder)) {
@@ -72,10 +72,10 @@ const declaredFolderOf = (
     return null;
   }
   // The author's spelling is returned untouched: the cap above is judged on
-  // the normalised length, but this reader never rewrites the string. That is
+  // the normalized length, but this reader never rewrites the string. That is
   // an intentional asymmetry with Python: normalize_folder
   // (foliplus/_declaration/folder.py) returns the NFC/fold/trim name, so a CONF
-  // arriving from Python is already normalised, while a direct JS API call
+  // arriving from Python is already normalized, while a direct JS API call
   // keeps its raw spelling for both storage and display (declaredFolderNode in
   // core/layer/command/present.ts writes it as the folder node's name;
   // FolderEntry.name in core/layer/resolve/folderView.ts is that first-seen
@@ -244,8 +244,8 @@ class LayerRegistry {
       // The one write point for a layer's role: a re-registration keeps the
       // role it already had, and a fresh layer defaults to overlay.
       role: opts.role ?? existingLi?.role ?? ROLE.OVERLAY,
-      // Carried, never normalised: a caller that declared nothing leaves it
-      // absent, and the seed sites apply folium's `true` default. Normalising
+      // Carried, never normalized: a caller that declared nothing leaves it
+      // absent, and the seed sites apply folium's `true` default. Normalizing
       // here would make every reader's `?? true` dead code — and would invent
       // a value for the callers that never spoke.
       show: opts.show ?? existingLi?.show,

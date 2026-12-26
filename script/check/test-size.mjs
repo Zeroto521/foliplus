@@ -73,7 +73,7 @@ const OVERSIZED = {
   "control/LayerControl/ui/listPanel/keyboard.test.ts":
     "split pending — blocked by #1284",
   "ui/listbox/dropdown.test.ts": "split pending — #2325",
-  "script/import-boundary.test.ts":
+  "guard/import-boundary.test.ts":
     "split pending (guard aspects: alias matrix vs tier rules) — #2325",
   "control/LayerControl/ui/style/styleBag.test.ts": "split pending — blocked by #1284",
 };
@@ -109,7 +109,7 @@ const lineCount = file => fs.readFileSync(file, "utf8").split(/\r?\n/).length;
  *  test hands a repo-relative one, and either may carry `.`/`..` segments
  *  (nothing in the walk is a symlink — readdirSync does not descend into one).
  *  A path outside test/js/ falls back to the marker: one that merely CONTAINS
- *  `test/js/` is still cut at it (historical behaviour, pinned by a test),
+ *  `test/js/` is still cut at it (historical behavior, pinned by a test),
  *  while one without the marker keeps its own key. */
 const relUnderTestJs = file => {
   const resolved = path.resolve(repo(), file);

@@ -1,7 +1,7 @@
-// test/js/script/build/prettierConfig.test.ts
+// test/js/script/build/prettier-config.test.ts
 // The one Prettier config resolution every emitter formats its output with.
 import { describe, expect, it, vi } from "vitest";
-import { PrettierOptions } from "#script/build/prettierConfig.mjs";
+import { PrettierOptions } from "#script/build/prettier-config.mjs";
 
 describe("PrettierOptions", () => {
   it("resolves the repo config from package.json", () => {
@@ -21,7 +21,7 @@ describe("PrettierOptions", () => {
     }));
     vi.resetModules();
     try {
-      const mod = await import("#script/build/prettierConfig.mjs");
+      const mod = await import("#script/build/prettier-config.mjs");
       expect(mod.PrettierOptions).toEqual({});
     } finally {
       vi.doUnmock("prettier");

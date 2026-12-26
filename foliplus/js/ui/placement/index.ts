@@ -24,7 +24,7 @@
  *     (the 8px viewport edge of the listbox / picker; `{ x, y }` insets one
  *     axis only, which the row panel's horizontal-only edge needs);
  *   - `align` — "right" right-aligns to the anchor (row panel, menu,
- *     SearchControl), "left" left-aligns (listbox), "center" centres on it
+ *     SearchControl), "left" left-aligns (listbox), "center" centers on it
  *     (the slider bubble);
  *   - `prefer` — try below first (the default, every panel) or above first
  *     (the slider bubble, which sits over its thumb and only flips down).

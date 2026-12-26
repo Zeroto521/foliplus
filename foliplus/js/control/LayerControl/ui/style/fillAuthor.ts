@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/fillAuthor — author fill adoption and agreement for layers
 // Author-paint readouts shared by the fill facade and both fill modes.
 //
 // `authorFill` reads the author's fill record from the layer registry;

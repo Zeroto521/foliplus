@@ -1,5 +1,5 @@
-import { walkFiles } from "./kit/source-scan.js";
-import { codeOnly } from "./kit/vocabulary-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
+import { codeOnly } from "./kit/vocabularyScan.js";
 // test/js/guard/rail-listener-scope — rail pointer wakeups stay on one delegated container.
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";

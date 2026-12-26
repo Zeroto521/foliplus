@@ -12,19 +12,19 @@
 //                `classes` / `scheme` / `kind`; the pre-existing reclassify
 //                instruction.
 //   * solid    — a `color` (CSS hex) and/or an `opacity`; the "one declared
-//                colour" default the panel's solid row can set.
-//   * original — the author's own per-feature paint (no colour of its own).
+//                color" default the panel's solid row can set.
+//   * original — the author's own per-feature paint (no color of its own).
 //
-// `mode` may name one explicitly; absent, a field implies value and a colour
+// `mode` may name one explicitly; absent, a field implies value and a color
 // or opacity implies solid. `opacity` (0-1, Leaflet's fillOpacity unit) rides
 // EVERY mode — it is the sub-dimension the panel shows beside the swatch in
 // all three modes — so it is validated and returned on its own axis, never
-// folded into the mode switch. `color` belongs to the solid mode: a colour on
+// folded into the mode switch. `color` belongs to the solid mode: a color on
 // a value/original declaration is a contradiction and drops the declaration.
 //
 // The old nested `fill.ramp` shell is cancelled — that key is unknown, ignored
 // with a one-time warning, never re-read as a compat shape (no compat read, no
-// version bump). A declaration that names no mode, field, colour or opacity is
+// version bump). A declaration that names no mode, field, color or opacity is
 // dropped whole rather than painted as a misleading face.
 //
 // It is NOT user intent: nothing here touches the intent store. `fill.ts`
@@ -35,10 +35,10 @@
 //
 // The declaration is a PURE ADDITIVE key, the same contract `fillAuthor`
 // follows: a layer that declares no `foliplus.fill` has no CONF change, no
-// panel mode and no behaviour difference from before this reader existed.
+// panel mode and no behavior difference from before this reader existed.
 // Invalid keys degrade one by one (each rejected key is warned once and the
 // rest of the declaration survives), except a contradiction (a field on a
-// solid/original face, a colour on a value/original face) or an unusable mode,
+// solid/original face, a color on a value/original face) or an unusable mode,
 // which drops the declaration whole.
 //
 // The read/cache/warn-once skeleton lives in {@link readDeclaredKey}: this
@@ -62,7 +62,7 @@ import { isHexColor, normalizeHexColor } from "#platform/color.js";
 /** A validated fill declaration for one layer.
  *
  *  `mode` is the row mode the declaration asks for; `value` is present exactly
- *  when that mode is VALUE. `color` is the solid mode's colour (already
+ *  when that mode is VALUE. `color` is the solid mode's color (already
  *  expanded/lowercased) and `opacity` rides every mode. */
 type DeclaredFill = {
   mode: StyleMode;
@@ -96,7 +96,7 @@ const KNOWN_KEYS: ReadonlySet<string> = new Set([
 /** isName is the ONE host trim in this module, and it is deliberate: it tests
  *  the non-hex name channels (data.field, data.scheme) for emptiness only and
  *  the caller stores the value as written - their whitespace is part of the
- *  identifier, not padding around a colour. A new trim in this module must be
+ *  identifier, not padding around a color. A new trim in this module must be
  *  justified, and the exemption in trim.test.ts updated. */
 const isName = (value: unknown): value is string =>
   typeof value === "string" && value.trim().length > 0;
@@ -218,7 +218,7 @@ const parseValueDeclaration = (
  *  `field` turns the value mode on and a `color`/`opacity` turns the solid
  *  mode on. Invalid keys degrade one by one (each rejected key is warned once
  *  and the rest survives), except an unusable mode or a contradiction (a field
- *  on a solid/original face, a colour on a value/original face), which drops
+ *  on a solid/original face, a color on a value/original face), which drops
  *  the whole declaration. `classes` is kept exactly as declared, never
  *  clamped: "declared 12, painted 6" is the silent deviation this reader
  *  exists to prevent, so the editable 2..9 vocabulary is a panel constraint,
@@ -313,7 +313,7 @@ const parseFillDeclaration = (
 
   let color: string | undefined;
   if (data.color !== undefined) {
-    // Same shared trim as Python's _declared_hex: a padded fill colour is one
+    // Same shared trim as Python's _declared_hex: a padded fill color is one
     // declaration on both stacks, never a JS-only rejection.
     const fillColor =
       typeof data.color === "string" ? trimDeclaredString(data.color) : data.color;

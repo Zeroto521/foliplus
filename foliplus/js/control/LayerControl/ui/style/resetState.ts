@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/resetState — style reset state computation
 // Reset-footer state — when the style panel's Reset can do anything.
 //
 // Reset restores the author's declared style. It is worth enabling only when

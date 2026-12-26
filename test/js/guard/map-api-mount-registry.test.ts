@@ -12,7 +12,7 @@
 // R5: every registered public field really mounts through mountMapApi.
 // R6: direct writes to a registered field only exist behind the helper.
 import { sourceFile } from "./kit/ast.js";
-import { productionSources as productionTree } from "./kit/source-scan.js";
+import { productionSources as productionTree } from "./kit/sourceScan.js";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, posix } from "node:path";
 import ts from "typescript";

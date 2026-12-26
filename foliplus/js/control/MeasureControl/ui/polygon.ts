@@ -1,3 +1,4 @@
+// control/MeasureControl/ui/polygon — polygon measurement UI
 // MeasureControl polygon UI — finalized polygon edit bindings: nodes, segment labels, centroid, drag, overlay, delete.
 import * as CONST from "../const.js";
 import { bindNodeDrag, markDragSyntheticClick } from "../edit.js";

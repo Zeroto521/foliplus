@@ -1,17 +1,17 @@
-// core/layer/paint/read — read the paint a layer actually draws, one colour per geometry face.
+// core/layer/paint/read — read the paint a layer actually draws, one color per geometry face.
 //
 // `LayerAPI.getStyle` answers "what did the panel resolve" (declared / intent
-// plus provenance); this answers the downstream question "what colour is the
+// plus provenance); this answers the downstream question "what color is the
 // map drawing". It reads the live Leaflet options of every leaf, so a
 // third-party `setStyle` / `setIcon` is visible here even though no
 // style-change event reports it.
 //
-// Every rule has one home: the colour spelling in `#platform/color`, the
+// Every rule has one home: the color spelling in `#platform/color`, the
 // awesome-markers preset table in `core/leaflet/markerColorPreset`, the
 // chassis chain in `core/leaflet/markerIcon` (`resolveChassisPaint`), the
 // geometry-face predicates in `runtime/capabilityProbe`, the hostile-getter
 // guard in `runtime/safeRead` and the leaf recursion in `runtime/walkLeaf`.
-// Nothing here re-derives a colour algorithm the panel owns.
+// Nothing here re-derives a color algorithm the panel owns.
 import {
   isArealStyleLeaf,
   isLineStyleLeaf,
@@ -26,7 +26,7 @@ import { paintColorOf } from "#platform/color.js";
 /** Which geometry face one leaf paints. */
 type PaintFace = "areal" | "line" | "marker";
 
-/** One leaf's paint. `border` is the stroke colour; a marker has no stroke. */
+/** One leaf's paint. `border` is the stroke color; a marker has no stroke. */
 interface LeafPaint {
   readonly kind: PaintFace;
   readonly color: string;
@@ -37,16 +37,16 @@ interface LeafPaint {
 /** One layer's paint, read once.
  *
  *  - `kind` is the one face the painted leaves share, `mixed` when they
- *    disagree, and `none` when no leaf paints a colour at all (a tile layer,
- *    a grid layer, an empty group, a path with no colour).
- *  - `color` is `colors[0]`: the first distinct primary colour, sorted, so it
+ *    disagree, and `none` when no leaf paints a color at all (a tile layer,
+ *    a grid layer, an empty group, a path with no color).
+ *  - `color` is `colors[0]`: the first distinct primary color, sorted, so it
  *    does not depend on tree order. "" when nothing paints.
  *  - `border` is the first non-empty stroke in walk order; it is not
  *    necessarily the primary paint's stroke (a marker has none).
  *  - `opacity` is the opacity of the leaf that paints `color` (fillOpacity for
  *    a painted areal fill, stroke opacity for a line or a stroke-only areal
  *    leaf, marker chassis alpha for a marker), or 1 when nothing paints.
- *  - `colors` is every distinct primary colour, sorted so two reads of the
+ *  - `colors` is every distinct primary color, sorted so two reads of the
  *    same tree compare equal; `multicolor` is `colors.length > 1`.
  *
  *  A fully transparent fill falls back to the stroke: the fill is not drawn,
@@ -85,7 +85,7 @@ const opacityOf = (value: unknown, fallback: number): number =>
   isFiniteNumber(value) ? Math.min(1, Math.max(0, value)) : fallback;
 
 /** The areal face: the fill is primary and pairs with `fillOpacity`. Leaflet
- *  paints `fillColor || color` when the fill is on, so a blank fill colour is
+ *  paints `fillColor || color` when the fill is on, so a blank fill color is
  *  the stroke. A fill switched off or fully transparent leaves the stroke as
  *  the only paint, paired with the stroke's own `opacity` - reading the
  *  `fillOpacity` there would report an invisible layer for a drawn outline.
@@ -109,7 +109,7 @@ const arealPaintOf = (options: Record<string, unknown>): LeafPaint => {
   };
 };
 
-/** The line face: one stroke colour, paired with the stroke's own `opacity`
+/** The line face: one stroke color, paired with the stroke's own `opacity`
  *  (never `fillOpacity`, which a line does not paint). */
 const linePaintOf = (options: Record<string, unknown>): LeafPaint => {
   const stroke = options.stroke === false ? "" : paintColorOf(options.color);
@@ -147,7 +147,7 @@ const markerPaintOf = (
   return { kind: "marker", color, border: "", opacity };
 };
 
-/** The paint of one leaf, or null for a leaf that paints no colour carrier
+/** The paint of one leaf, or null for a leaf that paints no color carrier
  *  (a tile layer, a grid layer, a non-style node). */
 const leafPaintOf = (
   leaf: unknown,
@@ -178,10 +178,10 @@ const readLeafPaints = (
   return paints;
 };
 
-/** Read the paint a layer draws: the primary colour, the stroke colour, the
- *  opacity paired with the primary colour, the face (or `mixed` / `none`),
- *  and the distinct colour set (sorted) with `multicolor`. An empty tree
- *  answers an empty paint rather than inventing a colour. */
+/** Read the paint a layer draws: the primary color, the stroke color, the
+ *  opacity paired with the primary color, the face (or `mixed` / `none`),
+ *  and the distinct color set (sorted) with `multicolor`. An empty tree
+ *  answers an empty paint rather than inventing a color. */
 const readLayerPaint = (layer: unknown, opts: PaintReadOptions = {}): LayerPaint => {
   const painted = [
     ...readLeafPaints(layer, opts.declaredMarkerColor ?? null).values(),

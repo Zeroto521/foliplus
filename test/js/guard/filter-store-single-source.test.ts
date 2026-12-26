@@ -1,3 +1,5 @@
+// test/js/guard/filter-store-single-source.test — G1/G3b: the generic filter
+// has one source on the layer record and one shared store seam (see below).
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";

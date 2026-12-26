@@ -4,7 +4,7 @@
 import {
   configureTestFilterStore,
   readTestFilterRecord,
-} from "#test/filter-store.fixture.js";
+} from "#test/filterStore.fixture.js";
 import { makeControlEnv } from "../../fixture.js";
 import { mockLayerAPI } from "../fixture.js";
 import { beforeEach, vi } from "vitest";

@@ -239,7 +239,7 @@ const seedDeclaredFilter = (m: HeatmapManager) => {
     return;
   }
   // A range that does not intersect the extent can never keep a point;
-  // normalising it would collapse it onto one bound and silently hide the
+  // normalizing it would collapse it onto one bound and silently hide the
   // data. Report it and start unfiltered — "declared" must never mean
   // "filtered to empty".
   if (declared.range) {

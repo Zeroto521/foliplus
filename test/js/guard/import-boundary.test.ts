@@ -1,3 +1,5 @@
+// test/js/guard/import-boundary.test — the JS layer import-boundary rules:
+// a layer may import itself and the layers below it, never the ones above.
 import {
   JS_ROOT,
   RELATIVE_RE,
@@ -8,7 +10,7 @@ import {
   resolveRelative,
   sourceOf,
   walkOnce,
-} from "./import-boundary.scan.js";
+} from "./kit/importBoundaryScan.js";
 import { existsSync } from "fs";
 import { dirname, join, relative, resolve } from "path";
 import ts from "typescript";
@@ -105,7 +107,7 @@ const IMPORT_RE =
 // A relative specifier ("./x.js", "../y.js") is the second spelling of an
 // import edge. It is kept here, not dropped: the tier rules must judge it the
 // same way they judge a "#" alias, or a relative import silently bypasses the
-// boundary matrix (the pre-tightening behaviour).
+// boundary matrix (the pre-tightening behavior).
 /** The quoted specifier inside one IMPORT_RE match, whatever its wrapper. */
 const specifierOf = (raw: string): string | null => {
   const open = raw.search(/["']/);
@@ -270,7 +272,7 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
       "own test of the shared filter schema gate; normalizeFilterInput stays off the public barrel because its only production consumer imports it relatively, so a barrel re-export would be dead",
   },
   {
-    file: "filter-store.fixture.ts",
+    file: "filterStore.fixture.ts",
     spec: "#core/layer/runtime/filterRuntime.js",
     reason:
       "shared test fixture binds the per-map filter runtime adapter and a runtime-backed test LayerAPI face; the internal entry is not public by design",
@@ -388,7 +390,7 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
 // Files exempt from the test/js barrel rule at the FILE level (paths-as-data).
 const TEST_JS_FILE_EXEMPT = new Set([
   "script/build/build-path.test.ts",
-  "script/import-boundary.test.ts",
+  "guard/import-boundary.test.ts",
 ]);
 
 // Map a test file rel (test/js/...) to its exempt #core deep specs, keyed by

@@ -1,4 +1,4 @@
-import { GUARD_TREE_SUBJECTS } from "./guard/kit/guardTreeSubjects.js";
+import { GUARD_TREE_SUBJECTS } from "./kit/guardTreeSubjects.js";
 import { spawnSync } from "child_process";
 import {
   existsSync,
@@ -219,12 +219,8 @@ describe("eslint root entry", () => {
 // vitest.config.test.ts point at repo-root files that are not in script/. One
 // entry per exception, each naming what the file really tests.
 const NON_MODULE_TEST_SUBJECTS: Record<string, string> = {
-  Makefile: "the root Makefile",
+  Makefile: "the root Makefile (Pascal proper name mirrors its subject)",
   "vitest.config": "vitest.config.mjs",
-  "filter-store-single-source":
-    "the generic-filter single-source + storage-boundary guard over foliplus/js production (controller must not reintroduce a layerFilters mirror; filter persistence only through the shared store), a tree guard not a script module",
-  "import-boundary":
-    "the JS layer import-boundary rules (foliplus/js), a tree guard not a script module",
 };
 
 // `test/js/script/<stem>.test.ts` has a subject when a module exists at the
@@ -558,7 +554,7 @@ describe("guard-tree layout", () => {
 // past the fork point, the base's later commits were attributed to the PR and
 // a CHANGELOG-only PR ran the whole matrix. The shell below is read from the
 // action itself (not copied) and run against throwaway git repositories, so
-// the YAML and its behaviour cannot drift apart.
+// the YAML and its behavior cannot drift apart.
 const CLASSIFY_ACTION = readFileSync(
   resolve(ROOT, ".github/actions/classify-diff/action.yaml"),
   "utf8",

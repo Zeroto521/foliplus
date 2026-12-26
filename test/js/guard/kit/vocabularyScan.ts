@@ -1,4 +1,4 @@
-// test/js/guard/kit/vocabulary-scan — the scanner kit shared by the vocabulary guards.
+// test/js/guard/kit/vocabularyScan — the scanner kit shared by the vocabulary guards.
 //
 // A vocabulary guard does three things: it strips comments so prose does not
 // count as vocabulary, it tokenizes string literals so a union written inside

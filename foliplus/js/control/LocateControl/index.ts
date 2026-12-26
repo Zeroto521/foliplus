@@ -48,11 +48,16 @@ const LocateControl = defineControl<unknown, ConfigLocate>({
     });
     L.DomEvent.disableClickPropagation(outer);
     L.DomEvent.disableScrollPropagation(outer);
-    this.container = outer;
     return outer;
   },
   destroy(this: any) {
+    // The "locating…" hint is PERSIST (duration 0) on the per-map hint
+    // manager, which outlives this control: without this clear it stays
+    // until the next locate or page unload. Only this control's own name
+    // slot is cleared, so no other control's hint is touched.
     removeMarker(this);
+    this._map.foliplus!.hint.clear(this.config.name);
+    if (this.btn) this.btn.classList.remove(CLASSES.LOADING);
   },
 });
 

@@ -1,4 +1,4 @@
-// script/build/prettierConfig — the repo Prettier config, resolved once for every emitter
+// script/build/prettier-config — the repo Prettier config, resolved once for every emitter
 /**
  * Emitters format their generated output through Prettier, and `format()` does
  * not load the repo config on its own: bare defaults would emit a file that

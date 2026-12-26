@@ -2,9 +2,9 @@
 //
 // These exercise createPanel + attachPanel against the real per-map overlay
 // registry (document-level press/Escape dispatch), so they verify the
-// controller's behaviour through the mechanism a component actually drives.
-// They cover the behaviour matrix below plus the idempotency / rollback /
-// destroy contracts, and one negative control per behaviour (each mutation
+// controller's behavior through the mechanism a component actually drives.
+// They cover the behavior matrix below plus the idempotency / rollback /
+// destroy contracts, and one negative control per behavior (each mutation
 // turns a test red; the matrix below names the mutation).
 import { makeUnloadMap } from "#test/core/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -551,7 +551,7 @@ describe("PanelController", () => {
     bareRoot.dispatchEvent(event);
     expect(bubblesToParent).not.toHaveBeenCalled();
     // stopPropagation only: a native control inside the panel must keep its
-    // default behaviour (focus / text selection / select popup).
+    // default behavior (focus / text selection / select popup).
     expect(event.defaultPrevented).toBe(false);
     expect(controller.isOpen()).toBe(true);
     expect(state.closeCalls).toHaveLength(0);

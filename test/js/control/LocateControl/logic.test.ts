@@ -196,7 +196,8 @@ describe("locateMe", () => {
     const ctrl = makeCtrl();
     locateMe(ctrl);
     expect(ctrl.hasLoading()).toBe(true);
-    expect(getCurrentPosition.mock.calls[0]).toHaveLength(2);
+    // A bounded wait: an unanswered permission prompt must not spin forever.
+    expect(getCurrentPosition.mock.calls[0][2]).toEqual({ timeout: 10_000 });
   });
 
   it("does not place a marker when geolocation fails", () => {

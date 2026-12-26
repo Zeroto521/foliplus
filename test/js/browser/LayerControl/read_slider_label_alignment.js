@@ -1,7 +1,7 @@
-// Geometry probe: every number under the scale must centre on the dot it
+// Geometry probe: every number under the scale must center on the dot it
 // names. The end numbers sit on the rail's end dots, the current-level number
 // on its own marker dot — so the probe reports the rail's dots with their
-// positions, letting the assertion compare a label's centre against its own
+// positions, letting the assertion compare a label's center against its own
 // dot instead of an offset. Measured in the live style panel, where the rows
 // get real layout; a long label also truncates (ellipsis) instead of
 // overflowing.

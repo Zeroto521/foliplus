@@ -1,3 +1,4 @@
+// control/LayerControl/type — shared LayerControl types: persistence record schema and row shapes
 // LayerControl shared type definitions — persistence record schema and
 // label config/label contracts. Pure types: everything here is erased at
 // build, so persistence and label sub-modules can import without pulling

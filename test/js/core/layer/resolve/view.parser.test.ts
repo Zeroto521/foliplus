@@ -40,7 +40,7 @@ describe("ViewParser", () => {
     const second = resolveOrderView(doc, reg);
     // Equal projections, distinct identities: a memo would hand back the same
     // View (and the same frozen arrays), a parser that re-projects returns fresh
-    // ones. `present` is a closure, so it is compared by behaviour, not identity.
+    // ones. `present` is a closure, so it is compared by behavior, not identity.
     expect(second).not.toBe(first);
     expect(second.z).toEqual(first.z);
     expect(second.z).not.toBe(first.z);

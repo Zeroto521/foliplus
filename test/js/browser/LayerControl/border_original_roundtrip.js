@@ -3,7 +3,7 @@
 // then reports the mode, the color input's editability, the persisted record,
 // and the COMPUTED style of the map's stroked paths.
 //
-// The point of this snippet is the solid → ORIGINAL round trip: a colour the
+// The point of this snippet is the solid → ORIGINAL round trip: a color the
 // user wrote in solid mode must revert to the author's stroke when the mode
 // returns to original — asserted on getComputedStyle (what the browser paints),
 // never on DOM attributes or source strings.

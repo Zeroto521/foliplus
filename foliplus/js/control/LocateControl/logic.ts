@@ -1,3 +1,4 @@
+// control/LocateControl/logic — locate action and watch handling
 // LocateControl locate logic — locate me via the browser geolocation API.
 import { CLASSES } from "./const.js";
 import { fromWgs84 } from "#core/geo/index.js";
@@ -28,6 +29,12 @@ interface LocateCtrl {
    *  without a mounting, where nothing can be torn down. */
   signal?: AbortSignal;
 }
+
+/** How long the browser may take to answer a locate request before the
+ *  error path runs. Mirrors the fetch layer's client timeout (platform/fetch
+ *  DEFAULT_TIMEOUT_MS): without it an unanswered permission prompt leaves
+ *  the spinner and the PERSIST "locating…" hint up forever. */
+const LOCATE_TIMEOUT_MS = 10_000;
 
 /** Toggle the button's loading state — spinner while geolocation resolves. */
 const setLocating = (ctrl: LocateCtrl, locating: boolean): void => {
@@ -126,6 +133,7 @@ const locateMe = (ctrl: LocateCtrl) => {
         duration: HINT_DURATION.LONG,
       });
     },
+    { timeout: LOCATE_TIMEOUT_MS },
   );
 };
 

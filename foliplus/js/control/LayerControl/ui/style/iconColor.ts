@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/iconColor — icon color resolution for layers
 // ui/style/iconColor — per-layer icon color dimension.
 //
 // The icon color is a WHOLE-LAYER choice: the user picks one color from
@@ -23,8 +24,8 @@
 // paints the glyph white over the marker face), so a no-author-paint icon
 // falls back to white — the same default the derive path uses. It is NOT the
 // fill default (blue): a fill face and a glyph face are semantically different
-// colours, so this is not a candidate for authorFaceOf unification. If a
-// future spec wants a shared colour default, do it by explicit design, not by
+// colors, so this is not a candidate for authorFaceOf unification. If a
+// future spec wants a shared color default, do it by explicit design, not by
 // collapsing these two.
 import { INTENT, type IntentKey, getIntent } from "../intent.js";
 import type { LayerUI } from "../surface.js";
@@ -65,7 +66,7 @@ import { readDeclaredIconColorOpacity } from "#control/LayerControl/declared/ind
  *  divIcon / iconUrl has no glyph-color face to write). */
 const layerCanIconColor = capabilityGate(DIM.ICON_COLOR);
 
-/** The declared glyph colour, else the author's own glyph paint, read with the SAME walk the
+/** The declared glyph color, else the author's own glyph paint, read with the SAME walk the
  *  capability gate uses (walkLeaf — a nested group is descended, not read one
  *  level) and the SAME read the derive uses (authorGlyphColorOf: the inner
  *  <i> inline color first, then the declared iconColor option). The row and
@@ -77,9 +78,9 @@ const layerCanIconColor = capabilityGate(DIM.ICON_COLOR);
 const declaredOrAuthorIconColor = (ui: LayerUI, layerId: string): string | null => {
   const layer = ui.c.findLayer(layerId);
   if (!layer) return null;
-  // The declared glyph colour is the read-time default the row shows and
+  // The declared glyph color is the read-time default the row shows and
   // Reset returns to; the author's drawn paint is the fallback only when the
-  // face declares no colour (declaration beats the draw, intent beats both).
+  // face declares no color (declaration beats the draw, intent beats both).
   const declared = declaredIconOf(layer, layerId)?.color;
   if (declared !== undefined) return declared;
   let found: string | null = null;
@@ -139,7 +140,7 @@ const applyIconColorToLayer = (ui: LayerUI, layerId: string): void => {
  *  that UI's scope, so a late failure reports to this map's observer (never a
  *  neighbouring control's) and the reset path's
  *  `cancelStyleDimApply(..., ui)` finds the walk it is dropping instead of
- *  walking off empty-handed and leaving the user's colour queued behind the
+ *  walking off empty-handed and leaving the user's color queued behind the
  *  authored restore. */
 const commitIconColor = (ui: LayerUI, layerId: string, color: string): void => {
   writeIntentKeys(ui, layerId, [[INTENT.ICON_COLOR, color]]);
@@ -187,7 +188,7 @@ const resetLayerIconColor = (ui: LayerUI, layerId: string): void => {
   if (!layer) return;
   // Re-derive with the read-time default: drop both intents, then walk with
   // the current glyph so the glyph survives the color reset. The declared
-  // colour / alpha is what Reset returns to; without a declaration the derive
+  // color / alpha is what Reset returns to; without a declaration the derive
   // falls back to the author's own paint (parsing its alpha, so an author
   // paint that is translucent stays translucent).
   const declared = declaredIconOf(layer, layerId);
@@ -245,7 +246,7 @@ const buildIconColorRow = (ui: LayerUI, layerId: string): HTMLElement | null => 
   const declaredOrAuthorColor = declaredOrAuthorIconColor(ui, layerId);
   // The author's paint can be an rgb() string (a browser normalizes
   // an inline style.color to rgb form); an <input type=color> only holds
-  // a #rrggbb, so normalise the author paint to hex before it reaches the
+  // a #rrggbb, so normalize the author paint to hex before it reaches the
   // input. The derive consumes the same raw paint fine — rgb is a valid
   // CSS color — so only the row needs this conversion.
   const authorHex = declaredOrAuthorColor

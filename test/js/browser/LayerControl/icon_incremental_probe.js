@@ -1,6 +1,6 @@
-// Verify the icon dimension's colour/opacity write paints the
+// Verify the icon dimension's color/opacity write paints the
 // already-mounted inner glyph node IN PLACE — the same <i> element reference
-// (no rebuild, no setIcon) while the computed colour updates, and that a
+// (no rebuild, no setIcon) while the computed color updates, and that a
 // glyph write still rebuilds (one setIcon). Runs against a real Leaflet
 // runtime with an AwesomeMarkers author icon.
 //
@@ -57,7 +57,7 @@ async () => {
   const afterGlyph = readGlyph();
   const callsAfterGlyph = marker.__setIconCount;
 
-  // 2) Write a colour (in place → setIcon stays).
+  // 2) Write a color (in place → setIcon stays).
   swatch.value = "#00ff00";
   swatch.dispatchEvent(new Event("input", { bubbles: true }));
   await flush();

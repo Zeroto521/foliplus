@@ -1,4 +1,4 @@
-// test/js/script/import-boundary.scan.test.ts - direct tests for the import-boundary scanner primitives.
+// test/js/guard/kit/importBoundaryScan.test — direct tests for the import-boundary scanner primitives.
 //
 // import-boundary.test.ts judges edges (tier direction, barrel rule, runtime ->
 // resolve); this file judges the scanner itself: the path normalizers and the
@@ -12,7 +12,7 @@ import {
   resolveRelative,
   sourceOf,
   walkOnce,
-} from "./import-boundary.scan.js";
+} from "./importBoundaryScan.js";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -20,7 +20,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 const tempDirs: string[] = [];
 const tempDir = (): string => {
-  const dir = mkdtempSync(join(tmpdir(), "import-boundary-scan-"));
+  const dir = mkdtempSync(join(tmpdir(), "importBoundaryScan-"));
   tempDirs.push(dir);
   return dir;
 };

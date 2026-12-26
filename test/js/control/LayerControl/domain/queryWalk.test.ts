@@ -253,7 +253,7 @@ describe("queryWalk point-shape coverage", () => {
 describe("queryWalk against real Leaflet shapes", () => {
   // The outer beforeEach stubs a minimal L for the fake-marker tests; the real
   // shapes need the real classes, or `instanceof` (old walk) would be judged
-  // against the stub and lie about production behaviour.
+  // against the stub and lie about production behavior.
   beforeEach(() => {
     vi.stubGlobal("L", RealLeaflet);
   });

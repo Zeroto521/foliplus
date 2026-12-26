@@ -1,6 +1,6 @@
 // Guard: the slider's half-thumb offset is a single token.
 //
-// The track and the dot-centred end labels both inset by half a thumb
+// The track and the dot-centered end labels both inset by half a thumb
 // (--foliplus-slider-inset). A bare calc(var(--foliplus-slider-thumb-size) / 2)
 // anywhere in slider.css is a second coordinate space that drifts when the
 // thumb size is edited — the exact 7px misalignment the slider refactor

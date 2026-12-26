@@ -1,13 +1,13 @@
 // test/js/guard/config-default-parity — live JS default constants mirror the Python schema fixture
 //
-// `test/js/config-fixture.ts` is generated from `python -m foliplus._config_schema`
+// `test/js/configFixture.ts` is generated from `python -m foliplus._config_schema`
 // and pytest pins that projection, so the js job can read it without Python. A
 // hand-written JS constant that is still a live consumer of the same default must
 // match that fixture: otherwise Python and JS disagree about the offered schemes
 // or the label typography even though every CONFIG field is serialized correctly.
 // Four twins are pinned here: DEFAULT_SCHEMES, LABEL_SIZE.SIZE_DEFAULT,
 // DEFAULT_LABEL_COLOR and the geocode provider fallback (resolveProvider()'s
-// built-in id). The colour compare normalizes hex because Python #fff and the
+// built-in id). The color compare normalizes hex because Python #fff and the
 // JS #ffffff are the same value after platform/color expansion. LocateControl
 // has no JS `config.zoom ?? N` fallback; a second numeric default stays red.
 //
@@ -20,7 +20,7 @@ import { DEFAULT_SCHEMES } from "#core/value/index.js";
 import { normalizeHexColor } from "#platform/color.js";
 import { DEFAULT_LABEL_COLOR, LABEL_SIZE } from "#ui/index.js";
 
-const FIXTURE = resolve(process.cwd(), "test/js/config-fixture.ts");
+const FIXTURE = resolve(process.cwd(), "test/js/configFixture.ts");
 
 /** Read the HeatmapControl.schemes default out of the generated fixture. */
 const fixtureHeatmap = (src: string): string => {

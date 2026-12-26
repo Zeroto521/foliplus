@@ -1,3 +1,4 @@
+// control/HeatmapControl/const — HeatmapControl constants consumed via named exports
 // HeatmapControl constants — independent named exports, consumed via
 // ``import * as CONST`` so callers keep the ``CONST.X`` access pattern.
 // Only pure static constants live here; CONFIG-derived values are accessed

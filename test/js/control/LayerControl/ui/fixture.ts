@@ -1,4 +1,4 @@
-import { makeConfig } from "../../config-fixture.js";
+import { makeConfig } from "../../configFixture.js";
 import { type LayerSeed, createController } from "../seed.fixture.js";
 import { afterEach, beforeEach, vi } from "vitest";
 import { CORE_OWNER_AUTHORITY } from "#core/controlIdentity.js";
@@ -244,7 +244,7 @@ afterEach(() => {
   for (const registry of createdRegistries.splice(0)) registry.destroy();
 });
 
-/** The `ui` fields that are *data*, not behaviour: the DOM root, the three view
+/** The `ui` fields that are *data*, not behavior: the DOM root, the three view
  *  subsystems, the stores and the `on*`/unsubscribe slots. The controller tests
  *  its truthiness (`this.ui?.listPanel ? cursorRef(this.ui) : null`) and reads
  *  members off it, so auto-stubbing these as functions would both flip that
@@ -466,7 +466,7 @@ const initFixture = (
     initialZoom?: number;
     maxZoom?: number;
     data?: LayerSeed[];
-    /** The rendered CONFIG data rows — the normalised declaration facts a
+    /** The rendered CONFIG data rows — the normalized declaration facts a
      *  manager reads at construction (label today). */
     configData?: ComponentConfig["data"];
     /** The persisted record, written before the manager is constructed. */

@@ -60,7 +60,7 @@ export const makePicker = (
         bar.className = "picker-bar";
         bar.textContent = item.label;
         // Row ids are assigned by the engine (activedescendant=trigger shape);
-        // the bar is just the colour content.
+        // the bar is just the color content.
         if (ctx.selected) bar.setAttribute("data-selected", "true");
         return bar;
       },

@@ -1,3 +1,4 @@
+// control/LayerControl/ui/focus/focusController — focus spotlight and inverse-mask subsystem
 // LayerControl UI — FocusController subsystem: focus spotlight + inverse mask.
 //
 // Owns the transient map-level overlay state that "focus a layer" produces:

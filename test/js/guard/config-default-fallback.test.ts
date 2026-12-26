@@ -1,4 +1,4 @@
-import { childDirectoryNames, walkFiles } from "./kit/source-scan.js";
+import { childDirectoryNames, walkFiles } from "./kit/sourceScan.js";
 // test/js/guard/config-default-fallback — no JS-side Python default on a required CONFIG field.
 //
 // BaseControl._build_config() writes every _config_fields attribute, so a JS

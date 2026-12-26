@@ -120,7 +120,7 @@ describe("MeasureManager — mode switching", () => {
     Object.defineProperty(readout, "offsetHeight", { value: 24 });
     Object.defineProperty(readout, "offsetWidth", { value: 140 });
 
-    // The kernel returns the box top (cursor + gap); the CSS only centres the
+    // The kernel returns the box top (cursor + gap); the CSS only centers the
     // box horizontally.
     const move = map.on.mock.calls.find(([ev]: unknown[]) => ev === "mousemove")?.[1];
     move({ latlng: { lat: 31, lng: 121 } });
@@ -142,7 +142,7 @@ describe("MeasureManager — mode switching", () => {
     move({ latlng: { lat: 31, lng: 121 } });
     expect(readout.dataset.side).toBe("below");
 
-    // At the left edge the box is clamped; the inline left stays the centre
+    // At the left edge the box is clamped; the inline left stays the center
     // the transform expects (box left 0 + half the 140px chip).
     px = { x: 10, y: 400 };
     move({ latlng: { lat: 31, lng: 121 } });

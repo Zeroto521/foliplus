@@ -123,7 +123,7 @@ const openSearchHistoryRecord = (owner: MapLike, name: string): SearchHistoryRec
   return {
     read: () => domain.read() ?? [],
     // Absolute projection of the live list; submitSync keeps the old
-    // write-through behaviour (a search is durable when it returns).
+    // write-through behavior (a search is durable when it returns).
     write: entries => domain.submitSync(() => [...entries]),
     flush: () => {
       record.flush();

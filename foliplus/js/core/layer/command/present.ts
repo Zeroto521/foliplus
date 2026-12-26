@@ -114,7 +114,7 @@ const declaredFolderNode = (
  *  for an intent-placed node, a tombstone, a role change, or an already
  *  matching folder. A missing node materialises its declared folder at the
  *  first member position and takes the top/bottom of the target slot.
- *  Deliberate behaviour change for a late top insert: the materialised folder
+ *  Deliberate behavior change for a late top insert: the materialised folder
  *  sits at the head (rank before the first root), not the tail as the old
  *  wrapper did. Bottom inserts and defaultDoc (which still appends by
  *  declaration index via rankAfter) are unchanged.

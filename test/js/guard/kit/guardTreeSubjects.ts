@@ -60,7 +60,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "a declaration whose named specifiers are all type-only is `import type { ... }`; mixed imports stay one inline declaration, counted by AST never by grep",
   "core-control-boundary":
     "the eight core/control concerns have one declared owner each; production scans keep core free of control imports and pin the recorded timer, overlay, bus and DOM sites",
-  viewChangeHint:
+  "view-change-hint":
     "LAYER_VIEW_CHANGED hints come from the one hint-kind table, and internal event names never reach public docs or snippets",
   "event-payload-contract":
     "the event dictionary, the typed payload map and the policy table name exactly the same events; an event added to one without the others is RED",
@@ -257,7 +257,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the layer_doc order domain is the single source of panel order / map z / panel blocks; legacy order representations and registry reorder mutations are gone",
   "order-row-shape":
     "nested row facts stay declared and emitted by the real rail projection, not hand-copied into consumers",
-  twinLiteralSync:
+  "twin-literal-sync":
     "every cross-language twin literal is pinned from one subjects table with its extras",
   "selected-class-guard": "the selected-class spelling has one owner per widget",
   "select-write-single-source":
@@ -307,6 +307,14 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "production code carries no test-only member or TEST-ONLY marker; zero allowlist, so an existing seam is debt to remove rather than an exemption",
   "menu-state-css":
     "the shared menu item state (hover/press/disabled/selected) is declared only in common/menu.css; other common stylesheets cannot redeclare its selectors or menu-row token bodies",
+  "listener-tracking":
+    "tracked listener registrations in foliplus/js stay accounted: no untracked listener land outside the reviewed surfaces",
+  "toolchain-guard":
+    "the toolchain layout contract: script module surface, the #script alias, eslint scoping and script naming stay as registered",
+  "import-boundary":
+    "the JS layer import-boundary rules (foliplus/js): a layer imports only itself and layers below it, the test/js barrel stays shallow, and core/layer runtime never reaches resolve",
+  "filter-store-single-source":
+    "the generic filter has one source on the layer record and one shared store seam; the controller keeps no layerFilters mirror and filter persistence never bypasses the shared store",
 };
 
 export { GUARD_TREE_SUBJECTS };

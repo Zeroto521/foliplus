@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/labelDimension — label dimension registration and intent
 // LayerControl style-panel — the Label section's dimension descriptor.
 //
 // Labels are a dimension of the layer's style, registered in the

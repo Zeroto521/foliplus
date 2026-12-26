@@ -1,3 +1,4 @@
+// control/ExportControl/interaction — keyboard and pointer event registration for export
 // ExportControl interaction — keyboard + pointer event registration.
 import * as CONST from "./const.js";
 import type { ExportHost } from "./host.js";

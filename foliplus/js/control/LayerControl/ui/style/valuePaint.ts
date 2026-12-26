@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/valuePaint — value paint resolution for layers
 // ui/style/valuePaint.ts — the face-independent by-value style mode shared by every LayerControl style dimension that paints a leaf by a feature value.
 /**
  * The by-value style mode — the face-independent skeleton shared by every

@@ -1,3 +1,4 @@
+// control/LayerControl/ui/style/dimensionRegistration — style dimension registration for the panel
 // control/LayerControl/ui/style/dimensionRegistration - the one registration table:
 // every core style dimension's descriptor, registered in panel order.
 //

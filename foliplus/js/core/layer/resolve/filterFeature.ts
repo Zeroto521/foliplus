@@ -8,7 +8,7 @@
 // (Polygon / Polyline / any point-capability leaf, skipping isLabel — the
 // exact `countFeatureGeometry` rule, read from the shared predicates in
 // `../geometry.js`) for `total`, and collecting each one's feature.properties
-// into a normalised attribute bag.
+// into a normalized attribute bag.
 //
 // The filter contract (per the generic-layer-filter design):
 //  ① Field domain: finite number → numeric; non-empty string → enum; boolean
@@ -51,7 +51,7 @@ import {
 } from "#core/value/index.js";
 import { ownDict } from "#platform/protoSafe.js";
 
-/** One feature leaf's normalised attribute bag. number + string + boolean
+/** One feature leaf's normalized attribute bag. number + string + boolean
  *  (boolean is stored raw — never stringified, so bool true and string
  *  "true" stay distinct). */
 type FilterFieldValue = number | string | boolean;

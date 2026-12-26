@@ -1,4 +1,4 @@
-import { childDirectoryNames, walkFiles } from "./kit/source-scan.js";
+import { childDirectoryNames, walkFiles } from "./kit/sourceScan.js";
 // test/js/guard/config-narrowing — every control narrows its CONFIG to its own schema.
 //
 // foliplus/js/config-schema.ts generates one strict Config<Name> interface per

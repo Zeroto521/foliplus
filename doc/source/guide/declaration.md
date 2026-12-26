@@ -336,7 +336,7 @@ single solid color with an opacity.
 # value-based fill: classify each feature by a field and paint it from a palette
 gdf.explore(foliplus={"fill": {"field": "score", "scheme": "Reds"}})
 
-# solid fill: one colour (and optional opacity) for the whole layer
+# solid fill: one color (and optional opacity) for the whole layer
 gdf.explore(foliplus={"fill": {"mode": "solid", "color": "#ff0000", "opacity": 0.6}})
 ```
 
@@ -462,7 +462,7 @@ gdf.explore(foliplus={"border": {"mode": "follow_fill"}})
 # value mode: paint the border by a field
 gdf.explore(foliplus={"border": {"field": "score"}})
 
-# solid stroke: one colour and width for the whole layer
+# solid stroke: one color and width for the whole layer
 gdf.explore(foliplus={"border": {"mode": "solid", "color": "#ff0000", "weight": 3}})
 ```
 

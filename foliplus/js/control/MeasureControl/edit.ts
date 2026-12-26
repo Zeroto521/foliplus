@@ -1,3 +1,4 @@
+// control/MeasureControl/edit — measurement editing interactions
 // MeasureControl edit utilities — shared ✕ overlay + node drag for finalized
 // measurements (distance / polygon / circle / marker). Extracted from util.ts
 // for readability; kept as pure helpers, not a manager class, because edit-mode

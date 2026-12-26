@@ -9,7 +9,7 @@
 // production sources with the TypeScript AST (comments and subscribers never
 // count) and proves each rule can fail with injected RED.
 import { sourceFile } from "./kit/ast.js";
-import { walkProductionTs } from "./kit/source-scan.js";
+import { walkProductionTs } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import ts from "typescript";

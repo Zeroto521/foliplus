@@ -10,7 +10,7 @@
 // Scope is every non-.d.ts source the build reads (production, tests, scripts,
 // config), not only foliplus/js: the style is repo-wide.
 import { sourceFile } from "./kit/ast.js";
-import { walkFiles } from "./kit/source-scan.js";
+import { walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";

@@ -3,13 +3,13 @@
 // DECLARED follow_fill default: a layer stamped with
 // foliplus={"border": {"mode": "follow_fill"}} must open its border mode
 // select on followFill with no stored intent, and the map must paint the
-// leaf's current fill colour as the stroke (derived, never copied).
+// leaf's current fill color as the stroke (derived, never copied).
 //
 // Synchronous (no Promise/setTimeout) per the border_original_roundtrip
 // contract: the driver waits for debounces between calls.
 //
 // Optional [fillColor] sets the leaf's fill through the fill row so the
-// derived stroke can be asserted against a KNOWN fill colour.
+// derived stroke can be asserted against a KNOWN fill color.
 ([layerName, fillColor] = []) => {
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
