@@ -277,6 +277,25 @@ const rankAfterLast = (doc: OrderDoc, parent: string): string => {
   return rankAfter(last);
 };
 
+/** Construct a node from only its known fields. A saved record may carry an
+ *  unknown key (a future shape, a corrupt write); the sanitizer rebuilds every
+ *  node through this constructor so a foreign key never survives a load and is
+ *  written back on the next persist. */
+const cleanOrderNode = (node: Record<string, unknown>): OrderNode => {
+  const clean: OrderNode = {
+    kind: node.kind as OrderKind,
+    parent: node.parent as string | null,
+    rank: node.rank as string,
+  };
+  if (node.name !== undefined) clean.name = node.name as string;
+  if (node.tombstone !== undefined) clean.tombstone = node.tombstone as true;
+  if (node.role !== undefined) clean.role = node.role as LayerRole;
+  if (node.assignment !== undefined) {
+    clean.assignment = node.assignment as PlacementSource;
+  }
+  return clean;
+};
+
 /** Repair a document: clamp any node deeper than the depth cap by promoting its
  *  leaves to the nearest legal container (console.warn) and dropping the
  *  over-deep container itself; return null when the shape is structurally invalid
@@ -296,15 +315,14 @@ const sanitizeOrderDoc = (value: unknown): OrderDoc | null => {
     const nodes: Record<string, unknown> = { ...raw.nodes };
     for (const [key, node] of Object.entries(nodes)) {
       if (node === null || typeof node !== "object") continue;
-      const n = node as Record<string, unknown>;
+      const repaired = cleanOrderNode(node as Record<string, unknown>);
       if (
-        n.assignment !== undefined &&
-        !Object.values(PLACEMENT_SOURCE).includes(n.assignment as PlacementSource)
+        repaired.assignment !== undefined &&
+        !Object.values(PLACEMENT_SOURCE).includes(repaired.assignment)
       ) {
-        const repaired = { ...n };
         delete repaired.assignment;
-        nodes[key] = repaired;
       }
+      nodes[key] = repaired;
     }
     normalized = { ...raw, nodes };
   }
