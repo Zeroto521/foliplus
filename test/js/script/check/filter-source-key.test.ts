@@ -268,6 +268,73 @@ describe("filter source keys use the FILTER_SOURCE constant", () => {
     expect(hits[0].line).toBe(1);
     expect(hits[0].text).toContain("measure");
   });
+
+  it("flags single-quoted and template-literal source keys too", () => {
+    // The scanner once only looked for `"measure"`. A single-quoted or
+    // template spelling is the same persisted key and must drift just as
+    // loudly as the double-quoted one.
+    const dir = mkdtempSync(join(TMP_BASE, "filter-source-quotes-"));
+    mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    writeFileSync(
+      join(dir, "foliplus", "js", "control", "MeasureControl", "bad.ts"),
+      "const a = 'measure';\nconst b = `measure`;\n",
+    );
+    const hits = findBareFilterSourceKeys(dir);
+    rmSync(dir, { recursive: true, force: true });
+    expect(hits.map(hit => hit.line)).toEqual([1, 2]);
+  });
+
+  it("ignores a comment mention and an escaped spelling", () => {
+    // Neither a comment nor a quote inside a regex is a string literal; an
+    // escaped quote inside a literal is not the key either.
+    const dir = mkdtempSync(join(TMP_BASE, "filter-source-negatives-"));
+    mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    writeFileSync(
+      join(dir, "foliplus", "js", "control", "MeasureControl", "ok.ts"),
+      [
+        '// "measure" is the key.',
+        "/* 'measure' is the key too. */",
+        'const a = "mea\\"sure";',
+        "const b = 'mea\\'sure';",
+        'const re = /"/;',
+        "const c = 1;",
+        "",
+      ].join("\n"),
+    );
+    expect(findBareFilterSourceKeys(dir)).toEqual([]);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("keeps scanning after a regex that contains a quote", () => {
+    // A naive literal scanner would read the quote inside /"/ as a string
+    // opener and swallow the real literal after it. The shared masker blanks
+    // the regex body first, so the second line is still reported.
+    const dir = mkdtempSync(join(TMP_BASE, "filter-source-regex-"));
+    mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    writeFileSync(
+      join(dir, "foliplus", "js", "control", "MeasureControl", "bad.ts"),
+      'const re = /"/;\nconst x = "measure";\n',
+    );
+    const hits = findBareFilterSourceKeys(dir);
+    rmSync(dir, { recursive: true, force: true });
+    expect(hits).toHaveLength(1);
+    expect(hits[0].line).toBe(2);
+  });
 });
 
 describe("walk() traversal", () => {

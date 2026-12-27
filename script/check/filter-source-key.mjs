@@ -22,6 +22,7 @@
  */
 import { runCli } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
+import { maskSource } from "./lexical-mask.mjs";
 import { report } from "./report.mjs";
 import { SKIP_DIR, collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
@@ -83,8 +84,57 @@ const IDENTITY_SUFFIX_FIELD = /\bstorageSuffix\s*:\s*"[^"]*"/g;
  */
 const IDENTITY_STEM_ARG = /\bidentityOf\s*\(\s*"[^"]*"\s*\)/g;
 
+/** 1-based line of `index` in `text`. */
+const lineAt = (text, index) => text.slice(0, index).split("\n").length;
+
 /**
- * Find bare `"measure"` string literals in the MeasureControl source tree.
+ * Every string/template literal in already comment-masked `text`, with its
+ * decoded value and start offset. A quoted literal stops at its closing quote
+ * (or a line break when unterminated); an escaped character is consumed as
+ * one unit, so `\'` and `\"` never close the literal. A template keeps its
+ * `${...}` text, which can never equal a bare source key.
+ */
+const literalsIn = text => {
+  const out = [];
+  let i = 0;
+  while (i < text.length) {
+    const quote = text[i];
+    if (quote !== '"' && quote !== "'" && quote !== "`") {
+      i += 1;
+      continue;
+    }
+    const index = i;
+    let value = "";
+    i += 1;
+    while (i < text.length) {
+      const ch = text[i];
+      if (ch === "\\") {
+        const escaped = text[i + 1];
+        if (escaped === undefined) {
+          i += 1;
+          break;
+        }
+        value += escaped;
+        i += 2;
+        continue;
+      }
+      if (ch === quote) {
+        i += 1;
+        break;
+      }
+      if (quote !== "`" && (ch === "\n" || ch === "\r")) break;
+      value += ch;
+      i += 1;
+    }
+    out.push({ value, index });
+  }
+  return out;
+};
+
+/**
+ * Find bare `measure` string literals (single-quoted, double-quoted or a
+ * template) in the MeasureControl source tree. Comments and regex bodies are
+ * masked first, so a mention in prose or a quote inside a regex is not a hit.
  * @param root repo root; MeasureControl is scanned under `<root>/foliplus/js`
  *   and `<root>/test/js`.
  * @returns [{file, line, text}] — `file` is repo-relative, `line` is 1-based.
@@ -94,25 +144,28 @@ const findBareFilterSourceKeys = (root = repoRoot(import.meta.url)) => {
     ...walk(path.join(root, "foliplus", "js", "control", "MeasureControl")),
     ...walk(path.join(root, "test", "js", "control", "MeasureControl")),
   ];
-  const needle = `"${VALUE}"`;
   const hits = [];
   for (const file of targets) {
     const rel = path.relative(root, file).split(path.sep).join("/");
     const src = fs.readFileSync(file, "utf8");
-    const stripped = blankBalancedCall(src, SCOPED_KEY_CALL)
+    // Comments and regex bodies are blanked by the one lexical state machine
+    // before the storage-key exemptions are removed; every remaining literal
+    // is read by value, so neither a comment nor a regex quote can pass for a
+    // source key.
+    const code = blankBalancedCall(maskSource(src, { regex: true }), SCOPED_KEY_CALL)
       .replace(STORAGE_SUFFIX_DECL, match => match.replace(/[^\r\n]/g, " "))
       .replace(IDENTITY_SUFFIX_FIELD, match => match.replace(/[^\r\n]/g, " "))
       .replace(IDENTITY_STEM_ARG, match => match.replace(/[^\r\n]/g, " "));
     const lines = src.split(/\r?\n/);
-    stripped.split(/\r?\n/).forEach((line, i) => {
-      if (line.includes(needle)) {
-        hits.push({
-          file: rel,
-          line: i + 1,
-          text: lines[i].trim(),
-        });
-      }
-    });
+    for (const literal of literalsIn(code)) {
+      if (literal.value !== VALUE) continue;
+      const line = lineAt(code, literal.index);
+      hits.push({
+        file: rel,
+        line,
+        text: lines[line - 1].trim(),
+      });
+    }
   }
   return hits;
 };
