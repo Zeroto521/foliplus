@@ -81,7 +81,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
     const canvas = document.createElement("canvas");
     canvas.style.opacity = "0.4"; // live slider mode left this on
     m.overlay = {
-      canvas: canvas,
+      canvas,
       ctx: canvasContextDouble(),
       register: vi.fn(),
       unregister: vi.fn(),
@@ -576,7 +576,7 @@ describe("onOpacity callback (R11 redraw branch)", () => {
     const canvas = document.createElement("canvas");
     canvas.style.opacity = "0.4";
     m.overlay = {
-      canvas: canvas,
+      canvas,
       ctx: canvasContextDouble(),
       register: vi.fn(),
       unregister: vi.fn(),
@@ -631,7 +631,7 @@ describe("redrawHeatmap — preserveCss branch", () => {
     const m = makeManager();
     const canvas = document.createElement("canvas");
     m.overlay = {
-      canvas: canvas,
+      canvas,
       ctx: canvasContextDouble(),
       register: vi.fn(),
       unregister: vi.fn(),

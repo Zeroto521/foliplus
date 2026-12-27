@@ -59,9 +59,7 @@ describe("content kind vocabulary", () => {
 
   it("SurfaceContent['kind'] and the runtime table name the same word set", () => {
     const src = readLf(FACTORY);
-    expect(unionValues(src, "SurfaceContent").sort()).toEqual(
-      runtimeValues().sort(),
-    );
+    expect(unionValues(src, "SurfaceContent").sort()).toEqual(runtimeValues().sort());
   });
 
   it("turns RED when a union tag is a bare literal instead of the table", () => {
