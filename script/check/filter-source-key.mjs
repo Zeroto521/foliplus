@@ -27,12 +27,12 @@ import { SKIP_DIR, collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
+/** Walk a directory and return source files (`.ts` / `.tsx`), skipping build dirs. */
 const walk = (dir, out = []) =>
   collectSources(dir, { suffixes: [...SOURCE_EXT], skipDirs: SKIP_DIR, out });
 
 const VALUE = "measure";
 const SOURCE_EXT = new Set([".ts", ".tsx"]);
-/** Walk a directory and return source files (`.ts` / `.tsx`), skipping build dirs. */
 /**
  * A storage-key suffix is not a filterStore source name. `scopedStorageKey(map,
  * "measure")` spells the measure record's own key suffix, not a filterStore

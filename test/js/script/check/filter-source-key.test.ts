@@ -271,6 +271,19 @@ describe("filter source keys use the FILTER_SOURCE constant", () => {
 });
 
 describe("walk() traversal", () => {
+  it("documents walk with the directory-walk JSDoc, not a stray one", () => {
+    // The doc belongs to the function that actually walks the tree. A stray
+    // copy left above an unrelated declaration reads as documentation for it.
+    const src = readFileSync(
+      resolve(REPO_ROOT, "script", "check", "filter-source-key.mjs"),
+      "utf-8",
+    );
+    const walkAt = src.indexOf("const walk = ");
+    const docAt = src.lastIndexOf("/**", walkAt);
+    expect(src.slice(docAt, walkAt)).toContain("Walk a directory");
+    expect(src.match(/Walk a directory/g)).toHaveLength(1);
+  });
+
   it("fails loudly for a target directory that does not exist", () => {
     const dir = mkdtempSync(join(TMP_BASE, "filter-source-walk-"));
     const missing = join(dir, "no-such-dir");
