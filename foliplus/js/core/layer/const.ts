@@ -221,14 +221,19 @@ const PANE_OWNER = {
  *  `SurfaceContentOpts` and `SurfaceContentHandle`
  *  ("layers" | "canvas" | "color" | "custom"). Owned by core so
  *  `LayerFactory`'s branch split and stamps read one definition. The
- *  discriminated-union type positions stay literal (they are the type-level
- *  discriminators themselves). */
+ *  discriminated-union type positions derive from it (`typeof CONTENT_KIND.X`),
+ *  so the type-level discriminators cannot drift from the runtime table. */
 const CONTENT_KIND = {
   LAYERS: "layers",
   CANVAS: "canvas",
   COLOR: "color",
   CUSTOM: "custom",
 } as const;
+
+/** The `SurfaceContent.kind` discriminant — the value face of
+ *  `CONTENT_KIND`. Derived so the discriminated-union type positions and the
+ *  runtime table cannot drift apart. */
+type ContentKind = (typeof CONTENT_KIND)[keyof typeof CONTENT_KIND];
 
 export {
   LABEL_PANE_PREFIX,
@@ -255,4 +260,4 @@ export {
   UI_INTENT,
   Z_INDEX,
 };
-export type { StyleProvenance };
+export type { ContentKind, StyleProvenance };

@@ -47,9 +47,9 @@ interface CreateLayersPane {
 
 /** Content options for `createSurface` — the discriminated-union branch. */
 type SurfaceContentOpts =
-  | { kind: "layers"; panes?: CreateLayersPane[] }
+  | { kind: typeof CONTENT_KIND.LAYERS; panes?: CreateLayersPane[] }
   | {
-      kind: "canvas";
+      kind: typeof CONTENT_KIND.CANVAS;
       className?: string;
       getBounds?: (() => L.LatLngBounds | null) | null;
       source?: string | null;
@@ -60,14 +60,14 @@ type SurfaceContentOpts =
       /** A solid-color basemap: no Leaflet layer and no canvas, just a flat
        *  fill written onto the pane the surface owns. Anything the CSS
        *  `background` shorthand accepts. */
-      kind: "color";
+      kind: typeof CONTENT_KIND.COLOR;
       color: string;
     }
   | {
       /** Third-party carrier. Shape first, door later: no public
        *  registerDimension / third-party docs in this step. The factory does
        *  not synthesize panes; capability defaults are the honest `none`. */
-      kind: "custom";
+      kind: typeof CONTENT_KIND.CUSTOM;
       custom: unknown;
       layer?: L.Layer | null;
     };
@@ -96,14 +96,14 @@ interface CreateSurfaceOpts {
 /** Content returned by `createSurface` — the discriminated-union branch. */
 type SurfaceContent =
   | {
-      kind: "layers";
+      kind: typeof CONTENT_KIND.LAYERS;
       mainLayer: L.LayerGroup;
       addLayer: (layer: L.Layer, paneName?: string) => L.Layer;
       removeLayer: (...items: (L.Layer | null | undefined)[]) => void;
       clearLayers: () => void;
     }
   | {
-      kind: "canvas";
+      kind: typeof CONTENT_KIND.CANVAS;
       canvas: HTMLCanvasElement;
       ctx: CanvasRenderingContext2D | null;
       resize: () => void;
@@ -116,7 +116,7 @@ type SurfaceContent =
        *  pane. Full-size viewport canvas, same plumbing as createCanvas:
        *  the pane owns its z in the ladder, the canvas fills it. */
       canvas: HTMLCanvasElement;
-      kind: "color";
+      kind: typeof CONTENT_KIND.COLOR;
       /** The fill currently written onto `canvas`. */
       color: string;
       setColor: (color: string) => void;
@@ -128,7 +128,7 @@ type SurfaceContent =
   | {
       /** Third-party carrier handle. Opaque `custom` payload; no synthesized
        *  content API — the owner writes its own paint. */
-      kind: "custom";
+      kind: typeof CONTENT_KIND.CUSTOM;
       custom: unknown;
       layer: L.Layer | null;
     };
@@ -300,22 +300,24 @@ class LayerFactory {
   }
 
   createSurface(
-    opts: CreateSurfaceOpts & { content: { kind: "layers" } },
+    opts: CreateSurfaceOpts & { content: { kind: typeof CONTENT_KIND.LAYERS } },
   ): SurfaceHandle & {
     content: Extract<SurfaceContent, { kind: typeof CONTENT_KIND.LAYERS }>;
   };
   createSurface(
-    opts: CreateSurfaceOpts & { content: { kind: "canvas" } },
+    opts: CreateSurfaceOpts & { content: { kind: typeof CONTENT_KIND.CANVAS } },
   ): SurfaceHandle & {
     content: Extract<SurfaceContent, { kind: typeof CONTENT_KIND.CANVAS }>;
   };
   createSurface(
-    opts: CreateSurfaceOpts & { content: { kind: "color"; color: string } },
+    opts: CreateSurfaceOpts & {
+      content: { kind: typeof CONTENT_KIND.COLOR; color: string };
+    },
   ): SurfaceHandle & {
     content: Extract<SurfaceContent, { kind: typeof CONTENT_KIND.COLOR }>;
   };
   createSurface(
-    opts: CreateSurfaceOpts & { content: { kind: "custom" } },
+    opts: CreateSurfaceOpts & { content: { kind: typeof CONTENT_KIND.CUSTOM } },
   ): SurfaceHandle & {
     content: Extract<SurfaceContent, { kind: typeof CONTENT_KIND.CUSTOM }>;
   };
