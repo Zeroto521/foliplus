@@ -1097,7 +1097,7 @@ describe("container layer attrs", () => {
     // the attr panel with a null layer: the container ternaries must not
     // dereference it, and the count falls back to getFeatureCount.
     const r = initFixture({
-      data: [{ id: "virtual1", name: "Virtual", role: "overlay" } as never],
+      data: [{ id: "virtual1", name: "Virtual", role: "overlay" }],
     });
     manager = r.manager;
     ui = r.ui;

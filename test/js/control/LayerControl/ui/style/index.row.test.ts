@@ -505,7 +505,7 @@ describe("LayerUI style panel", () => {
           getSouthWest: () => ({ lat: 0, lng: 0 }),
           getNorthEast: () => ({ lat: 1, lng: 1 }),
         })),
-      } as never,
+      },
     });
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "count", numeric: true },
@@ -681,7 +681,7 @@ describe("LayerUI style panel", () => {
           getSouthWest: () => ({ lat: 0, lng: 0 }),
           getNorthEast: () => ({ lat: 1, lng: 1 }),
         })),
-      } as never,
+      },
     });
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "count", numeric: true },
@@ -748,7 +748,7 @@ describe("LayerUI style panel", () => {
       id: "tileBase1",
       name: "OSM",
       role: "base",
-      layer: new GridLayer() as never,
+      layer: new GridLayer(),
     });
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "count", numeric: true },
@@ -797,7 +797,7 @@ describe("LayerUI style panel", () => {
       id: "norange1",
       name: "N",
       role: "base",
-      layer: pathify({ options: {} }) as never,
+      layer: pathify({ options: {} }),
       // An owned pane name: a shared-pane declaration is refused now (the
       // layer gets its own synthesized pane instead of adopting tilePane).
       paneName: "norange-pane",

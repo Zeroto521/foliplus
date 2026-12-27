@@ -35,7 +35,7 @@ const makeHostPanel = (map: object) => {
   host.className = "foliplus-panel";
   document.body.append(host);
   const state = { open: true };
-  const registry = ensureOverlayRegistry(map as never);
+  const registry = ensureOverlayRegistry(map);
   const unregister = registry.register({
     id: OVERLAY_IDS.LAYER_STYLE,
     isOpen: () => state.open,

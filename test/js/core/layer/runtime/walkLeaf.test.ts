@@ -252,21 +252,21 @@ describe("walkTree / walkLeaf", () => {
   it("walks groups and leaves", () => {
     const { a, b, layer } = group();
     const visited: L.Layer[] = [];
-    walkTree(layer as never, l => visited.push(l));
+    walkTree(layer, l => visited.push(l));
     expect(visited).toEqual([layer, a, b]);
   });
 
   it("walkLeaf visits only leaves", () => {
     const { a, b, layer } = group();
     const visited: L.Layer[] = [];
-    walkLeaf(layer as never, l => visited.push(l));
+    walkLeaf(layer, l => visited.push(l));
     expect(visited).toEqual([a, b]);
   });
 
   it("handles a plain layer with no children", () => {
     const plain = {};
     const visited: L.Layer[] = [];
-    walkTree(plain as never, l => visited.push(l));
+    walkTree(plain, l => visited.push(l));
     expect(visited).toEqual([plain]);
   });
 
@@ -274,7 +274,7 @@ describe("walkTree / walkLeaf", () => {
     const a = {};
     const layer = { _layers: { a } };
     const visited: L.Layer[] = [];
-    walkLeaf(layer as never, l => visited.push(l));
+    walkLeaf(layer, l => visited.push(l));
     expect(visited).toEqual([a]);
   });
 
@@ -285,7 +285,7 @@ describe("walkTree / walkLeaf", () => {
     const own = { own: true };
     const registry = Object.assign(Object.create({ inherited: {} }), { own });
     const visited: L.Layer[] = [];
-    walkLeaf({ _layers: registry } as never, l => visited.push(l));
+    walkLeaf({ _layers: registry }, l => visited.push(l));
     expect(visited).toEqual([own]);
   });
 
@@ -297,7 +297,7 @@ describe("walkTree / walkLeaf", () => {
     const leaf = { leaf: true };
     const outer = { _layers: { inner: { _layers: { leaf } } } };
     const visited: L.Layer[] = [];
-    walkLeaf(outer as never, l => visited.push(l));
+    walkLeaf(outer, l => visited.push(l));
     expect(visited).toEqual([leaf]);
   });
 
@@ -312,7 +312,7 @@ describe("walkTree / walkLeaf", () => {
       tail = { eachLayer: (fn: (l: L.Layer) => void) => fn(next as L.Layer) };
     }
     const visited: L.Layer[] = [];
-    walkTree(tail as never, l => visited.push(l));
+    walkTree(tail, l => visited.push(l));
     // traverse() stops once depth exceeds LAYER_DEPTH, so a correct limit
     // visits exactly LAYER_DEPTH + 1 nodes (depths 0..LAYER_DEPTH). An
     // absent limit visits depth + 1; one level early visits LAYER_DEPTH.
@@ -321,7 +321,7 @@ describe("walkTree / walkLeaf", () => {
 
   it("skips a null layer", () => {
     const visited: L.Layer[] = [];
-    walkTree(null as never, l => visited.push(l));
+    walkTree(null, l => visited.push(l));
     expect(visited).toEqual([]);
   });
 });

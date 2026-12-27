@@ -209,13 +209,13 @@ describe("fillValue.perf @6k", { timeout: 300_000 }, () => {
       return typeof v === "number" && Number.isFinite(v) ? v : -1;
     };
     for (let i = 0; i < WARMUP; i++) {
-      walkFillLeaves(layer as never, readProp as never);
+      walkFillLeaves(layer, readProp);
     }
     let wallMs = 0;
     let collected = 0;
     for (let i = 0; i < TICKS; i++) {
       const t0 = performance.now();
-      walkFillLeaves(layer as never, leaf => {
+      walkFillLeaves(layer, leaf => {
         if (readProp(leaf) >= 0) collected++;
       });
       wallMs += performance.now() - t0;

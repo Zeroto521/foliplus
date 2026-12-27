@@ -151,7 +151,7 @@ export const initWithFillLayer = () => {
 
         role: "base",
 
-        layer: { options: {}, setZIndex: vi.fn() } as never,
+        layer: { options: {}, setZIndex: vi.fn() },
 
         paneName: "tilePane",
       },
@@ -445,7 +445,7 @@ export const initWithRampedLayer = (values: number[] = [1, 5, 9]) => {
 
         role: "base",
 
-        layer: { options: {}, setZIndex: vi.fn() } as never,
+        layer: { options: {}, setZIndex: vi.fn() },
 
         paneName: "tilePane",
       },
@@ -546,7 +546,7 @@ export const initWithValues = (values: number[] = [1, 5, 9]) => {
 
         role: "base",
 
-        layer: { options: {}, setZIndex: vi.fn() } as never,
+        layer: { options: {}, setZIndex: vi.fn() },
 
         paneName: "tilePane",
       },

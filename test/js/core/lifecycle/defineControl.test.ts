@@ -48,7 +48,7 @@ describe("defineControl — bare shell", () => {
       ownerNamespace: "foliplus.evil",
     });
     const ctrl = new Ctrl();
-    ctrl._map = { on: vi.fn(), off: vi.fn() } as never;
+    ctrl._map = { on: vi.fn(), off: vi.fn() };
     expect(() => ctrl.onAdd()).toThrow(/\[ControlIdentity\].*reserved/);
   });
 });

@@ -547,7 +547,7 @@ describe("LayerUI style panel — fill color", () => {
 
       name: "Empty",
 
-      layer: { options: {}, eachLayer: vi.fn() } as never,
+      layer: { options: {}, eachLayer: vi.fn() },
     });
 
     setIntent(ui, "empty1", "fillColor", "#123456");
@@ -570,7 +570,7 @@ describe("LayerUI style panel — fill color", () => {
 
     const fixture = initWithFillLayer();
 
-    fixture.fillLayer.leaves[1] = { options: {} } as never;
+    fixture.fillLayer.leaves[1] = { options: {} };
 
     expect(() =>
       FILL_DIMENSION.write!(fixture.ui, "overlay1", { color: "#ff0000" }),
@@ -827,7 +827,7 @@ describe("LayerUI style panel — fill color", () => {
 
       name: "Group",
 
-      layer: group as never,
+      layer: group,
     });
 
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([

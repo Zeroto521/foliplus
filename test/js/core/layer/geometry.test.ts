@@ -153,7 +153,7 @@ describe("isPointGeometryLeaf", () => {
     ["empty object", {}],
     ["non-function getLatLng", { getLatLng: "nope" }],
   ])("is safe and false for %s", (_label, value) => {
-    expect(isPointGeometryLeaf(value as never)).toBe(false);
+    expect(isPointGeometryLeaf(value)).toBe(false);
   });
 });
 
@@ -242,7 +242,7 @@ describe("pointFeatureOf", () => {
     ).toBeUndefined();
     expect(pointFeatureOf(null)).toBeUndefined();
     expect(pointFeatureOf(undefined)).toBeUndefined();
-    expect(pointFeatureOf(7 as never)).toBeUndefined();
+    expect(pointFeatureOf(7)).toBeUndefined();
   });
 
   it("inherits the MultiPoint feature Leaflet stores on the FeatureGroup", () => {
@@ -524,7 +524,7 @@ describe("isPointFeatureLeaf", () => {
   it("is safe for null/non-object input", () => {
     expect(isPointFeatureLeaf(null)).toBe(false);
     expect(isPointFeatureLeaf(undefined)).toBe(false);
-    expect(isPointFeatureLeaf("x" as never)).toBe(false);
+    expect(isPointFeatureLeaf("x")).toBe(false);
   });
 
   it("admits only the point members of a real GeometryCollection", () => {
@@ -587,7 +587,7 @@ describe("getGeometryType", () => {
             [1, 0],
             [0, 1],
           ]),
-        ) as never,
+        ),
       ),
     ).toBe("polygon");
     expect(
@@ -597,7 +597,7 @@ describe("getGeometryType", () => {
             [0, 0],
             [1, 1],
           ]),
-        ) as never,
+        ),
       ),
     ).toBe("polygon");
   });
@@ -610,38 +610,36 @@ describe("getGeometryType", () => {
             [0, 0],
             [1, 1],
           ]),
-        ) as never,
+        ),
       ),
     ).toBe("line");
   });
 
   it("returns point for markers with or without feature", () => {
     const withFeat = withFeature(new RealLeaflet.Marker([1, 2]), pointFeature());
-    expect(getGeometryType(wrap(withFeat) as never)).toBe("point");
-    expect(getGeometryType(wrap(new RealLeaflet.Marker([1, 2])) as never)).toBe(
-      "point",
-    );
+    expect(getGeometryType(wrap(withFeat))).toBe("point");
+    expect(getGeometryType(wrap(new RealLeaflet.Marker([1, 2])))).toBe("point");
   });
 
   it("returns point for a bare CircleMarker/Circle and a custom getLatLng leaf", () => {
-    expect(
-      getGeometryType(wrap(new RealLeaflet.CircleMarker([1, 2], {})) as never),
-    ).toBe("point");
-    expect(
-      getGeometryType(wrap(new RealLeaflet.Circle([1, 2], { radius: 50 })) as never),
-    ).toBe("point");
-    expect(getGeometryType(wrap(customPointLeaf()) as never)).toBe("point");
+    expect(getGeometryType(wrap(new RealLeaflet.CircleMarker([1, 2], {})))).toBe(
+      "point",
+    );
+    expect(getGeometryType(wrap(new RealLeaflet.Circle([1, 2], { radius: 50 })))).toBe(
+      "point",
+    );
+    expect(getGeometryType(wrap(customPointLeaf()))).toBe("point");
   });
 
   it("returns point for a custom getLatLng leaf with own or inherited point feature", () => {
     const own = customPointLeaf({ feature: pointFeature() });
-    expect(getGeometryType(wrap(own) as never)).toBe("point");
+    expect(getGeometryType(wrap(own))).toBe("point");
     const inherited = customPointLeaf({
       _eventParents: {
         1: { feature: feature({ type: "MultiPoint", coordinates: [] }) },
       },
     });
-    expect(getGeometryType(wrap(inherited) as never)).toBe("point");
+    expect(getGeometryType(wrap(inherited))).toBe("point");
   });
 
   it("treats a Marker + CircleMarker mix as one point family", () => {
@@ -650,11 +648,11 @@ describe("getGeometryType", () => {
       new RealLeaflet.CircleMarker([3, 4], {}),
       new RealLeaflet.Circle([5, 6], { radius: 10 }),
     );
-    expect(getGeometryType(group as never)).toBe("point");
+    expect(getGeometryType(group)).toBe("point");
   });
 
   it("returns empty for a group with no leaves and for all-label leaves", () => {
-    expect(getGeometryType({ eachLayer: () => {} } as never)).toBe("empty");
+    expect(getGeometryType({ eachLayer: () => {} })).toBe("empty");
     const labelPoly = new RealLeaflet.Polygon([
       [0, 0],
       [1, 0],
@@ -663,7 +661,7 @@ describe("getGeometryType", () => {
     (labelPoly as unknown as { isLabel: boolean }).isLabel = true;
     const labelMarker = new RealLeaflet.Marker([1, 2]);
     (labelMarker as unknown as { isLabel: boolean }).isLabel = true;
-    expect(getGeometryType(wrap(labelPoly, labelMarker) as never)).toBe("empty");
+    expect(getGeometryType(wrap(labelPoly, labelMarker))).toBe("empty");
   });
 
   it("infers type from data leaves even when labels are present", () => {
@@ -678,26 +676,24 @@ describe("getGeometryType", () => {
       [1, 0],
       [0, 1],
     ]);
-    expect(getGeometryType(wrap(dataPoly, labelPoly) as never)).toBe("polygon");
-    expect(
-      getGeometryType(wrap(new RealLeaflet.Marker([1, 2]), labelPoly) as never),
-    ).toBe("point");
+    expect(getGeometryType(wrap(dataPoly, labelPoly))).toBe("polygon");
+    expect(getGeometryType(wrap(new RealLeaflet.Marker([1, 2]), labelPoly))).toBe(
+      "point",
+    );
   });
 
   it("returns unknown when data exists but no leaf is a recognised geometry family", () => {
-    expect(getGeometryType(wrap({ options: {} } as never) as never)).toBe("unknown");
-    expect(getGeometryType(wrap({ getLatLngs: () => [] } as never) as never)).toBe(
-      "unknown",
-    );
+    expect(getGeometryType(wrap({ options: {} }))).toBe("unknown");
+    expect(getGeometryType(wrap({ getLatLngs: () => [] }))).toBe("unknown");
   });
 
   it("returns unknown when an unrecognised non-label leaf sits beside a recognised family", () => {
-    const opaque = { options: {} } as never;
-    expect(getGeometryType(wrap(new RealLeaflet.Marker([1, 2]), opaque) as never)).toBe(
+    const opaque = { options: {} };
+    expect(getGeometryType(wrap(new RealLeaflet.Marker([1, 2]), opaque))).toBe(
       "unknown",
     );
     expect(
-      getGeometryType(wrap(new RealLeaflet.CircleMarker([1, 2], {}), opaque) as never),
+      getGeometryType(wrap(new RealLeaflet.CircleMarker([1, 2], {}), opaque)),
     ).toBe("unknown");
     expect(
       getGeometryType(
@@ -707,7 +703,7 @@ describe("getGeometryType", () => {
             [1, 1],
           ]),
           opaque,
-        ) as never,
+        ),
       ),
     ).toBe("unknown");
     expect(
@@ -719,7 +715,7 @@ describe("getGeometryType", () => {
             [0, 1],
           ]),
           opaque,
-        ) as never,
+        ),
       ),
     ).toBe("unknown");
     expect(
@@ -732,7 +728,7 @@ describe("getGeometryType", () => {
             [0, 1],
           ]),
           opaque,
-        ) as never,
+        ),
       ),
     ).toBe("unknown");
   });
@@ -789,7 +785,7 @@ describe("getGeometryType", () => {
       ],
     ],
   ])("returns unknown for %s", (_label, leaves) => {
-    expect(getGeometryType(wrap(...(leaves as L.Layer[])) as never)).toBe("unknown");
+    expect(getGeometryType(wrap(...(leaves as L.Layer[])))).toBe("unknown");
   });
 
   it("classifies paths before the point capability (a path subclass with getLatLng)", () => {
@@ -801,7 +797,7 @@ describe("getGeometryType", () => {
       [1, 0],
       [0, 1],
     ]);
-    expect(getGeometryType(wrap(weird) as never)).toBe("polygon");
+    expect(getGeometryType(wrap(weird))).toBe("polygon");
   });
 
   it("reads a real MultiPoint FeatureGroup as point and a mixed GeometryCollection as unknown", () => {
@@ -814,7 +810,7 @@ describe("getGeometryType", () => {
         ],
       }) as Feature,
     );
-    expect(getGeometryType(multi as never)).toBe("point");
+    expect(getGeometryType(multi)).toBe("point");
 
     const mixed = RealLeaflet.geoJSON(
       feature({
@@ -831,7 +827,7 @@ describe("getGeometryType", () => {
         ],
       }) as Feature,
     );
-    expect(getGeometryType(mixed as never)).toBe("unknown");
+    expect(getGeometryType(mixed)).toBe("unknown");
   });
 });
 
@@ -857,7 +853,7 @@ describe("countFeatureGeometry", () => {
         [1, 1],
       ]),
     );
-    expect(countFeatureGeometry(group as never)).toBe(4);
+    expect(countFeatureGeometry(group)).toBe(4);
   });
 
   it("counts every point-family leaf, with or without feature", () => {
@@ -868,7 +864,7 @@ describe("countFeatureGeometry", () => {
       new RealLeaflet.Circle([7, 8], { radius: 10 }),
       customPointLeaf(),
     );
-    expect(countFeatureGeometry(group as never)).toBe(5);
+    expect(countFeatureGeometry(group)).toBe(5);
   });
 
   it("counts a path subclass with getLatLng once as a path, not as a point too", () => {
@@ -882,8 +878,8 @@ describe("countFeatureGeometry", () => {
         [0, 1],
       ]),
     );
-    expect(countFeatureGeometry(group as never)).toBe(1);
-    expect(getGeometryType(group as never)).toBe("polygon");
+    expect(countFeatureGeometry(group)).toBe(1);
+    expect(getGeometryType(group)).toBe("polygon");
   });
 
   it("does not count unrecognised leaves while an unrecognised leaf still makes the type unknown", () => {
@@ -894,10 +890,10 @@ describe("countFeatureGeometry", () => {
         [1, 0],
         [0, 1],
       ]),
-      { options: {} } as never,
+      { options: {} },
     );
-    expect(countFeatureGeometry(group as never)).toBe(2);
-    expect(getGeometryType(group as never)).toBe("unknown");
+    expect(countFeatureGeometry(group)).toBe(2);
+    expect(getGeometryType(group)).toBe("unknown");
   });
 
   it("excludes label layers of every geometry kind", () => {
@@ -911,9 +907,7 @@ describe("countFeatureGeometry", () => {
     (labelMarker as unknown as { isLabel: boolean }).isLabel = true;
     const labelCircle = new RealLeaflet.CircleMarker([1, 2], {});
     (labelCircle as unknown as { isLabel: boolean }).isLabel = true;
-    expect(
-      countFeatureGeometry(wrap(labelPoly, labelMarker, labelCircle) as never),
-    ).toBe(0);
+    expect(countFeatureGeometry(wrap(labelPoly, labelMarker, labelCircle))).toBe(0);
   });
 
   it("counts features nested in a label sub-group (real LayerFactory structure)", () => {
@@ -937,7 +931,7 @@ describe("countFeatureGeometry", () => {
         fn(labelGroup as L.Layer);
       },
     };
-    expect(countFeatureGeometry(mainGroup as never)).toBe(1);
+    expect(countFeatureGeometry(mainGroup)).toBe(1);
   });
 
   it("counts a mixed group as the total of all non-label geometry leaves", () => {
@@ -962,12 +956,12 @@ describe("countFeatureGeometry", () => {
       customPointLeaf(),
       label,
     );
-    expect(countFeatureGeometry(group as never)).toBe(5);
-    expect(getGeometryType(group as never)).toBe("unknown");
+    expect(countFeatureGeometry(group)).toBe(5);
+    expect(getGeometryType(group)).toBe("unknown");
   });
 
   it("returns 0 for an empty group", () => {
-    expect(countFeatureGeometry({ eachLayer: () => {} } as never)).toBe(0);
+    expect(countFeatureGeometry({ eachLayer: () => {} })).toBe(0);
   });
 
   it("counts real GeoJSON MultiPoint and GeometryCollection leaves", () => {
@@ -981,7 +975,7 @@ describe("countFeatureGeometry", () => {
         ],
       }) as Feature,
     );
-    expect(countFeatureGeometry(multi as never)).toBe(3);
+    expect(countFeatureGeometry(multi)).toBe(3);
 
     const gc = RealLeaflet.geoJSON(
       feature({
@@ -1009,7 +1003,7 @@ describe("countFeatureGeometry", () => {
         ],
       }) as Feature,
     );
-    expect(countFeatureGeometry(gc as never)).toBe(3);
+    expect(countFeatureGeometry(gc)).toBe(3);
   });
 });
 
@@ -1017,8 +1011,8 @@ describe("geometry family vs consumable point contract", () => {
   it("a bare Marker is point geometry and type point, though not a consumable feature", () => {
     const marker = new RealLeaflet.Marker([1, 2]);
     const group = wrap(marker);
-    expect(countFeatureGeometry(group as never)).toBe(1);
-    expect(getGeometryType(group as never)).toBe("point");
+    expect(countFeatureGeometry(group)).toBe(1);
+    expect(getGeometryType(group)).toBe("point");
     expect(isPointGeometryLeaf(marker)).toBe(true);
     expect(isPointFeatureLeaf(marker)).toBe(false);
   });
@@ -1026,8 +1020,8 @@ describe("geometry family vs consumable point contract", () => {
   it("a Marker with feature is both point geometry and a consumable point feature", () => {
     const marker = withFeature(new RealLeaflet.Marker([1, 2]), pointFeature());
     const group = wrap(marker);
-    expect(countFeatureGeometry(group as never)).toBe(1);
-    expect(getGeometryType(group as never)).toBe("point");
+    expect(countFeatureGeometry(group)).toBe(1);
+    expect(getGeometryType(group)).toBe("point");
     expect(isPointFeatureLeaf(marker)).toBe(true);
   });
 });

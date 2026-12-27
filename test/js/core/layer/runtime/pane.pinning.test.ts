@@ -440,13 +440,13 @@ describe("PaneManager", () => {
     };
     Object.setPrototypeOf(marker, new window.L.Marker());
 
-    pm.pinLateShadows(marker as never, "foliplus-graph-shadow", "graph");
+    pm.pinLateShadows(marker, "foliplus-graph-shadow", "graph");
 
     expect(shadow.parentNode).toBe(shadowPaneEl);
     expect(sharedShadowPane.children).toHaveLength(0);
     expect(marker.options.shadowPane).toBe("foliplus-graph-shadow");
     // Idempotent: a reconcile re-run must not re-append the shadow.
-    pm.pinLateShadows(marker as never, "foliplus-graph-shadow", "graph");
+    pm.pinLateShadows(marker, "foliplus-graph-shadow", "graph");
     expect(Array.from(shadowPaneEl.children)).toEqual([shadow]);
   });
 
@@ -481,7 +481,7 @@ describe("PaneManager", () => {
       },
     };
 
-    pm.pinLateShadows(group as never, "foliplus-graph-shadow", "graph");
+    pm.pinLateShadows(group, "foliplus-graph-shadow", "graph");
 
     // The path leaf answers the walk but takes no shadow write; the marker's
     // shadow moved.
@@ -493,11 +493,9 @@ describe("PaneManager", () => {
   it("pinLateShadows skips a null shadow pane name or a missing pane", () => {
     const map = { getPane: vi.fn(() => null), createPane: vi.fn() };
     const pm = new PaneManager(map);
+    expect(() => pm.pinLateShadows({ options: {} }, null, "graph")).not.toThrow();
     expect(() =>
-      pm.pinLateShadows({ options: {} } as never, null, "graph"),
-    ).not.toThrow();
-    expect(() =>
-      pm.pinLateShadows({ options: {} } as never, "gone-shadow", "graph"),
+      pm.pinLateShadows({ options: {} }, "gone-shadow", "graph"),
     ).not.toThrow();
   });
 
@@ -519,7 +517,7 @@ describe("PaneManager", () => {
     delete panes["foliplus-graph-shadow"];
 
     expect(() =>
-      pm.pinLateShadows(marker as never, "foliplus-graph-shadow", "graph"),
+      pm.pinLateShadows(marker, "foliplus-graph-shadow", "graph"),
     ).not.toThrow();
     expect(marker.options.shadowPane).toBeUndefined();
   });
@@ -547,12 +545,12 @@ describe("PaneManager", () => {
     };
     Object.setPrototypeOf(marker, new window.L.Marker());
 
-    pm.pinLateShadows(marker as never, "foliplus-graph-shadow", "surface-b");
+    pm.pinLateShadows(marker, "foliplus-graph-shadow", "surface-b");
 
     expect(marker.options.shadowPane).toBeUndefined();
     expect(foreignPaneEl.children).toHaveLength(0);
     // The holder still writes.
-    pm.pinLateShadows(marker as never, "foliplus-graph-shadow", "surface-a");
+    pm.pinLateShadows(marker, "foliplus-graph-shadow", "surface-a");
     expect(marker.options.shadowPane).toBe("foliplus-graph-shadow");
     expect(foreignPaneEl.children).toHaveLength(1);
   });

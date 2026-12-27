@@ -18,6 +18,11 @@ import { describe, expect, it } from "vitest";
 // mirror image: it lives in a comment, so it is matched against comments only (a
 // string that spells "@ts-ignore" disables nothing). Both surfaces keep every
 // offset, so a match still points at the line it came from.
+//
+// The test tree additionally holds `as never` to a two-way burn-down baseline
+// (AS_NEVER_BASELINE): a file may not exceed its measured count, and an entry
+// whose casts are all gone fails stale, so a cleanup batch deletes its entries
+// instead of leaving free budget behind.
 
 // Repo root via vitest's cwd — the convention build.test.ts and the bundle
 // size check use. This test walks the production tree and reads the program
@@ -380,7 +385,135 @@ const narrowCastHits = (): Map<string, number> =>
 const staleAllowances = (
   allowed: ReadonlyArray<{ f: string; n: number }>,
   found: Map<string, number>,
-): string[] => allowed.map(({ f }) => `foliplus/js/${f}`).filter(f => !found.has(f));
+  prefix = "foliplus/js/",
+): string[] => allowed.map(({ f }) => `${prefix}${f}`).filter(f => !found.has(f));
+
+// P3 as never burn-down baseline (test/js): delete entries as batches reach 0;
+// entries with zero casts left fail stale.
+//
+// `as never` is a text property like `as any` above, so the count comes from the
+// same code surface and raw prefilter instead of a second scanner. Unlike
+// `as any`, an `as never` in a test is not always an escape (an overload probe
+// or a deliberately incomplete fixture can need one), so the rule is "no new
+// ones": a file may not exceed its budget, and an entry whose casts are all
+// gone fails stale. Counts are measured on the code surface, so a file that only
+// mentions `as never` in prose or data does not need an entry.
+const AS_NEVER = /\bas\s+never\b/g;
+/** Raw-text prefilter for `as never`, same gap rule as `hasNarrowCast`. */
+const hasAsNever = (source: string): boolean =>
+  hasTokenSequence(source, /\bas\b/g, ["never"]);
+
+/** Paths are repo-relative (`test/js/...`), the shape `rel` yields for the
+ *  test-tree scan. Regenerate an entry only from its measured count. */
+const AS_NEVER_BASELINE = [
+  { f: "test/js/BaseControl.test.ts", n: 2 },
+  { f: "test/js/control/HeatmapControl/index.test.ts", n: 7 },
+  { f: "test/js/control/HeatmapControl/manager/composition.test.ts", n: 6 },
+  { f: "test/js/control/HeatmapControl/manager/persistence.test.ts", n: 6 },
+  { f: "test/js/control/HeatmapControl/manager/state.test.ts", n: 2 },
+  { f: "test/js/control/HeatmapControl/render/canvas.test.ts", n: 14 },
+  { f: "test/js/control/HeatmapControl/scan/data.test.ts", n: 20 },
+  { f: "test/js/control/HeatmapControl/scan/extract.test.ts", n: 6 },
+  { f: "test/js/control/LayerControl/controller.delete.test.ts", n: 2 },
+  { f: "test/js/control/LayerControl/controller.filter.test.ts", n: 2 },
+  { f: "test/js/control/LayerControl/controller.fixture.ts", n: 2 },
+  { f: "test/js/control/LayerControl/controller.persistence.test.ts", n: 5 },
+  { f: "test/js/control/LayerControl/controller.rollback.test.ts", n: 1 },
+  { f: "test/js/control/LayerControl/controller.standalone.test.ts", n: 4 },
+  { f: "test/js/control/LayerControl/controller.test.ts", n: 6 },
+  { f: "test/js/control/LayerControl/controller.view.test.ts", n: 2 },
+  { f: "test/js/control/LayerControl/controller.write.test.ts", n: 16 },
+  { f: "test/js/control/LayerControl/domain/attribution.test.ts", n: 2 },
+  { f: "test/js/control/LayerControl/domain/borderWrite.test.ts", n: 7 },
+  { f: "test/js/control/LayerControl/domain/labelWrite.test.ts", n: 4 },
+  { f: "test/js/control/LayerControl/domain/layerIntentStore.test.ts", n: 7 },
+  { f: "test/js/control/LayerControl/domain/orchestration.test.ts", n: 3 },
+  { f: "test/js/control/LayerControl/domain/orderCommand.test.ts", n: 6 },
+  { f: "test/js/control/LayerControl/domain/styleQuery.provenance.test.ts", n: 3 },
+  { f: "test/js/control/LayerControl/domain/styleWrite.test.ts", n: 4 },
+  { f: "test/js/control/LayerControl/label/index.test.ts", n: 3 },
+  { f: "test/js/control/LayerControl/ui/apply.test.ts", n: 3 },
+  { f: "test/js/control/LayerControl/ui/fixture.ts", n: 2 },
+  { f: "test/js/control/LayerControl/ui/index.test.ts", n: 3 },
+  { f: "test/js/control/LayerControl/ui/lifecycle.teardown.test.ts", n: 1 },
+  { f: "test/js/control/LayerControl/ui/listPanel/drag.test.ts", n: 4 },
+  { f: "test/js/control/LayerControl/ui/listPanel/list.test.ts", n: 3 },
+  { f: "test/js/control/LayerControl/ui/listPanel/rowFrame.test.ts", n: 6 },
+  { f: "test/js/control/LayerControl/ui/listPanel/rowPatch.test.ts", n: 1 },
+  { f: "test/js/control/LayerControl/ui/listPanel/rowView.test.ts", n: 1 },
+  { f: "test/js/control/LayerControl/ui/listPanel/visibility.test.ts", n: 2 },
+  { f: "test/js/control/LayerControl/ui/listPanel/visibility.version.test.ts", n: 1 },
+  { f: "test/js/control/LayerControl/ui/overlayPanel/menu.delete.test.ts", n: 9 },
+  { f: "test/js/control/LayerControl/ui/overlayPanel/menu.dispatch.test.ts", n: 1 },
+  { f: "test/js/control/LayerControl/ui/state.fixture.ts", n: 2 },
+  { f: "test/js/control/LayerControl/ui/state.persist.test.ts", n: 4 },
+  { f: "test/js/control/LayerControl/ui/style/fill.apply.test.ts", n: 3 },
+  { f: "test/js/control/LayerControl/ui/style/fill.option.test.ts", n: 4 },
+  { f: "test/js/control/LayerControl/ui/style/fill.panel.test.ts", n: 12 },
+  { f: "test/js/control/LayerControl/ui/style/fill.style.test.ts", n: 5 },
+  { f: "test/js/control/LayerControl/ui/style/fill.test.ts", n: 6 },
+  { f: "test/js/control/LayerControl/ui/style/fillValue.mode.test.ts", n: 1 },
+  { f: "test/js/control/LayerControl/ui/style/fillValue.test.ts", n: 2 },
+  { f: "test/js/control/LayerControl/ui/style/index.border.test.ts", n: 3 },
+  { f: "test/js/control/LayerControl/ui/style/index.test.ts", n: 3 },
+  { f: "test/js/control/LayerControl/ui/style/originalDetail.test.ts", n: 4 },
+  { f: "test/js/control/LayerControl/ui/style/registry.intent.test.ts", n: 1 },
+  { f: "test/js/control/LayerControl/ui/style/registry.test.ts", n: 41 },
+  { f: "test/js/control/LayerControl/ui/style/size.test.ts", n: 1 },
+  { f: "test/js/control/LayerControl/ui/style/strokeValue.test.ts", n: 3 },
+  { f: "test/js/control/LayerControl/ui/style/styleBag.test.ts", n: 4 },
+  { f: "test/js/control/LayerControl/ui/style/valuePaint.test.ts", n: 3 },
+  { f: "test/js/control/LayerControl/ui/style/zoomRange.test.ts", n: 8 },
+  { f: "test/js/control/LocateControl/config.type.test.ts", n: 1 },
+  { f: "test/js/control/MeasureControl/manager/index.filter.test.ts", n: 1 },
+  { f: "test/js/control/MeasureControl/manager/index.persistence.test.ts", n: 5 },
+  { f: "test/js/core/event/eventBus.test.ts", n: 3 },
+  { f: "test/js/core/geocode/geocoder.share.test.ts", n: 1 },
+  { f: "test/js/core/geocode/nominatim.test.ts", n: 2 },
+  { f: "test/js/core/geocode/providerConfig.test.ts", n: 1 },
+  { f: "test/js/core/geocode/util.test.ts", n: 1 },
+  { f: "test/js/core/interaction/interactionManager.test.ts", n: 1 },
+  { f: "test/js/core/layer/api.test.ts", n: 1 },
+  { f: "test/js/core/layer/command/dimensionRegistry.test.ts", n: 1 },
+  { f: "test/js/core/layer/command/operation.aggregate.test.ts", n: 1 },
+  { f: "test/js/core/layer/model/doc.edge.test.ts", n: 5 },
+  { f: "test/js/core/layer/query/api.test.ts", n: 2 },
+  { f: "test/js/core/layer/resolve/folderView.test.ts", n: 1 },
+  { f: "test/js/core/layer/runtime/filterRuntime.change.test.ts", n: 3 },
+  { f: "test/js/core/layer/runtime/filterRuntime.persistence.test.ts", n: 24 },
+  { f: "test/js/core/layer/runtime/filterRuntime.test.ts", n: 39 },
+  { f: "test/js/core/layer/runtime/filterStore.test.ts", n: 21 },
+  { f: "test/js/core/layer/runtime/layerFactory.canvas.test.ts", n: 13 },
+  { f: "test/js/core/layer/runtime/layerSurface.capabilities.test.ts", n: 1 },
+  { f: "test/js/core/mapApi.test.ts", n: 6 },
+  { f: "test/js/core/overlay/hint.test.ts", n: 8 },
+  { f: "test/js/core/persistence/kernel.test.ts", n: 2 },
+  { f: "test/js/core/persistence/record.ownership.test.ts", n: 4 },
+  { f: "test/js/core/value/classify.test.ts", n: 5 },
+  { f: "test/js/core/value/valueKind.test.ts", n: 1 },
+  { f: "test/js/filterStore.fixture.ts", n: 6 },
+  { f: "test/js/guard/intent-axis-typed-read.test.ts", n: 1 },
+  { f: "test/js/guard/invariant-registry.test.ts", n: 3 },
+  { f: "test/js/guard/label-write-funnel.test.ts", n: 3 },
+  { f: "test/js/guard/layer-kind-vocabulary.test.ts", n: 2 },
+  { f: "test/js/guard/row-order-invariance.test.ts", n: 1 },
+  { f: "test/js/script/build/codecov-bundle-report.test.ts", n: 1 },
+  { f: "test/js/script/build/codecov-bundle-upload.test.ts", n: 3 },
+  { f: "test/js/ui/label/labelControl.test.ts", n: 1 },
+  { f: "test/js/ui/listbox/dropdown.test.ts", n: 3 },
+  { f: "test/js/ui/listbox/listbox.fixture.ts", n: 2 },
+] as const;
+
+/** The `as never` casts the test tree actually holds, by repo path. */
+const asNeverCountOf = (file: string): number =>
+  matchesIn(file, AS_NEVER, "code", hasAsNever);
+const asNeverHits = (): Map<string, number> =>
+  new Map(
+    testFiles
+      .map(f => ({ f: rel(f), n: asNeverCountOf(f) }))
+      .filter(x => x.n > 0)
+      .map(({ f, n }) => [f, n]),
+  );
 
 describe("production type-system bypasses", () => {
   it("scans a non-trivial production tree", () => {
@@ -461,6 +594,42 @@ describe("test type-system bypasses", () => {
       .map(f => ({ f, n: matchesIn(f, AS_ANY, "code", hasAsAnyToken) }))
       .filter(x => x.n > 0);
     expect(hits, hits.map(h => `${rel(h.f)}: ${h.n}`).join("\n")).toEqual([]);
+  });
+
+  it("keeps test-tree `as never` casts within the burn-down baseline", () => {
+    // Two-way like NARROW_CASTS: a file may not exceed its budget (a new cast
+    // in a listed file or an unlisted file fails), and the stale test below
+    // owns the other direction. Fewer casts than the budget is allowed while a
+    // burn-down batch lands; the entry is deleted once the file reaches 0.
+    // Keyed by plain string: the table is `as const`, so the map would otherwise
+    // narrow its keys to the literal union and reject the scanned paths.
+    const allowed = new Map<string, number>(
+      AS_NEVER_BASELINE.map(({ f, n }): [string, number] => [f, n]),
+    );
+    const found = asNeverHits();
+    const problems: string[] = [];
+    for (const [f, n] of found) {
+      if (!allowed.has(f)) problems.push(`${f}: ${n} (no allowance)`);
+      else if (n > allowed.get(f)!) problems.push(`${f}: ${n} > ${allowed.get(f)}`);
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("leaves no stale `as never` baseline entry", () => {
+    // The other direction: an entry must still describe a cast that exists, or
+    // a cleared file leaves budget behind for the next cast added there.
+    const stale = staleAllowances(AS_NEVER_BASELINE, asNeverHits(), "");
+    expect(
+      stale,
+      `stale as-never baseline entries (no cast left — delete the entry): ${stale.join(", ")}`,
+    ).toEqual([]);
+  });
+
+  it("scans the test tree for as never with a real floor", () => {
+    // A walker that returns nothing makes both directions above green, so pin
+    // the tree size and keep the burn-down table non-empty until it reaches 0.
+    expect(testFiles.length).toBeGreaterThanOrEqual(800);
+    expect(AS_NEVER_BASELINE.length).toBeGreaterThan(0);
   });
 });
 
@@ -606,7 +775,41 @@ describe("bypass scan teeth", () => {
     ).toBe(1);
   });
 
+  it("counts `as never` on the code surface only", () => {
+    expect(countOn("const x = y as never;", AS_NEVER)).toBe(1);
+    // Nested casts count each: the inner object and the outer call.
+    expect(countOn("wrap({ a: 1 } as never) as never;", AS_NEVER)).toBe(2);
+    expect(countOn("// keep as never\nconst x = y;", AS_NEVER)).toBe(0);
+    expect(countOn("/* as never */\nconst x = y;", AS_NEVER)).toBe(0);
+    expect(countOn('const s = "as never";', AS_NEVER)).toBe(0);
+    expect(countOn("const t = `as never`;", AS_NEVER)).toBe(0);
+  });
+
+  it("flags a stale as-never entry, never a live one", () => {
+    const live = new Map([["test/js/a.test.ts", 1]]);
+    expect(staleAllowances([{ f: "test/js/a.test.ts", n: 1 }], live, "")).toEqual([]);
+    expect(
+      staleAllowances(
+        [
+          { f: "test/js/a.test.ts", n: 1 },
+          { f: "test/js/b.test.ts", n: 1 },
+        ],
+        live,
+        "",
+      ),
+    ).toEqual(["test/js/b.test.ts"]);
+  });
+
   it("never lets the raw prefilter hide a real match", () => {
+    // as never shares the prefilter gap rule with the narrow-cast shapes.
+    for (const source of [
+      "const x = y as never;",
+      "const x = y\n  as\n  never;",
+      "const x = y as /* comment */ never;",
+    ]) {
+      expect((sourceViews(source).code.match(AS_NEVER) || []).length).toBe(1);
+      expect(hasAsNever(source), source).toBe(true);
+    }
     // The prefilter is a superset: every synthetic source whose masked surface
     // holds a banned pattern must also pass the cheap check that decides
     // whether the file gets parsed at all.

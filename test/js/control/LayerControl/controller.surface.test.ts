@@ -298,12 +298,12 @@ describe("LayerController", () => {
 
     const line = new window.L.Polyline();
     group.addLayer(line);
-    manager.onLayerAdd({ layer: line } as never);
+    manager.onLayerAdd({ layer: line });
     expect(manager.getLayerType("geom-live")).toBe(GEOM_TYPE.UNKNOWN);
 
     // Leaflet fires layerremove while the group still holds the child: the
     // attribution confirms ownership against that pre-removal tree.
-    manager.onLayerRemove({ layer: line } as never);
+    manager.onLayerRemove({ layer: line });
     group.removeLayer(line);
     expect(manager.getLayerType("geom-live")).toBe(GEOM_TYPE.POLYGON);
   });
@@ -365,8 +365,8 @@ describe("LayerController", () => {
     manager.map.hasLayer.mockReturnValue(true);
     const groupA = { options: {}, eachLayer: vi.fn() };
     const groupB = { options: {}, eachLayer: vi.fn() };
-    manager.registerLayer({ id: "ga", name: "A", layer: groupA as never });
-    manager.registerLayer({ id: "gb", name: "B", layer: groupB as never });
+    manager.registerLayer({ id: "ga", name: "A", layer: groupA });
+    manager.registerLayer({ id: "gb", name: "B", layer: groupB });
     const surfaceA = manager.surfaces.get("ga")!;
     const surfaceB = manager.surfaces.get("gb")!;
     const spyA = vi.spyOn(surfaceA, "markContentDirty");
@@ -374,12 +374,12 @@ describe("LayerController", () => {
 
     // A leaf joining group A: attributed to A (membership scan), not to B,
     // and not to the global sweep.
-    const leaf = { options: {} } as never;
+    const leaf = { options: {} };
     groupA.eachLayer = vi.fn();
     (groupA as unknown as { hasLayer: (l: unknown) => boolean }).hasLayer = vi.fn(
       () => true,
     );
-    manager.onLayerAdd({ layer: leaf } as never);
+    manager.onLayerAdd({ layer: leaf });
 
     expect(spyA).toHaveBeenCalledTimes(1);
     expect(spyB).not.toHaveBeenCalled();
@@ -391,18 +391,18 @@ describe("LayerController", () => {
     // running a membership scan at all.
     manager.map.hasLayer.mockReturnValue(true);
     const group = Object.assign({}, { options: {} });
-    manager.registerLayer({ id: "gm", name: "M", layer: group as never });
+    manager.registerLayer({ id: "gm", name: "M", layer: group });
     const surface = manager.surfaces.get("gm")!;
     const spy = vi.spyOn(surface, "markContentDirty");
-    const leaf = { options: {} } as never;
-    manager.panes.rememberChildOwnership(leaf as never, group as never);
+    const leaf = { options: {} };
+    manager.panes.rememberChildOwnership(leaf, group);
 
-    manager.onLayerAdd({ layer: leaf } as never);
+    manager.onLayerAdd({ layer: leaf });
     expect(spy).toHaveBeenCalledTimes(1);
     // A second leaf of the SAME group, also indexed, is O(1) as well.
-    const leaf2 = { options: {} } as never;
-    manager.panes.rememberChildOwnership(leaf2 as never, group as never);
-    manager.onLayerAdd({ layer: leaf2 } as never);
+    const leaf2 = { options: {} };
+    manager.panes.rememberChildOwnership(leaf2, group);
+    manager.onLayerAdd({ layer: leaf2 });
     expect(spy).toHaveBeenCalledTimes(2);
   });
 
@@ -436,9 +436,9 @@ describe("LayerController", () => {
       const indexedSpy = vi.spyOn(indexed, "markContentDirty");
       const otherSpy = vi.spyOn(other, "markContentDirty");
 
-      const leaf = { options: {} } as never;
-      manager.panes.rememberChildOwnership(leaf as never, owned as never);
-      manager.onLayerAdd({ layer: leaf } as never);
+      const leaf = { options: {} };
+      manager.panes.rememberChildOwnership(leaf, owned);
+      manager.onLayerAdd({ layer: leaf });
 
       expect(indexedSpy).toHaveBeenCalledTimes(1);
       expect(otherSpy).not.toHaveBeenCalled();
@@ -462,10 +462,10 @@ describe("LayerController", () => {
       manager.registerLayer({ id: "gi", name: "I", layer: new window.L.TileLayer() });
       const indexed = manager.surfaces.get("gi")!;
       const spy = vi.spyOn(indexed, "markContentDirty");
-      const leaf = { options: {} } as never;
+      const leaf = { options: {} };
       // A parent stamp no registered surface owns.
-      manager.panes.rememberChildOwnership(leaf as never, { options: {} } as never);
-      manager.onLayerAdd({ layer: leaf } as never);
+      manager.panes.rememberChildOwnership(leaf, { options: {} });
+      manager.onLayerAdd({ layer: leaf });
 
       // The sweep marked it — once, and for the reason above, not because the
       // index claimed it.

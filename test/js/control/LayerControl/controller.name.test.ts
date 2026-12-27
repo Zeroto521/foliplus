@@ -403,7 +403,7 @@ describe("LayerController user-assigned names", () => {
       // through the view must throw, so consumers cannot rearrange the registry
       // behind the controller's back.
       expect(() => {
-        (view as unknown[]).push({} as never);
+        (view as unknown[]).push({});
       }).toThrow();
     });
   });

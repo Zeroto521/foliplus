@@ -18,5 +18,5 @@ export const installChroma = (
       mode: () => ({ colors: pick }),
       colors: pick,
     }),
-  } as never;
+  };
 };

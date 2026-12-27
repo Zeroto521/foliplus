@@ -178,7 +178,7 @@ describe("main", () => {
     vi.resetModules();
     try {
       const mod = await import("#script/build/emit-component-registry.mjs");
-      await mod.main({ out } as never);
+      await mod.main({ out });
       expect(readFileSyncMock).toHaveBeenCalledWith(0, "utf8");
       expect(writeFileSyncMock).toHaveBeenCalledWith(out, "formatted", "utf-8");
     } finally {
@@ -208,7 +208,7 @@ describe("main", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const mod = await import("#script/build/emit-component-registry.mjs");
-      expect(await mod.main({ out } as never)).toBe(1);
+      expect(await mod.main({ out })).toBe(1);
       const printed = error.mock.calls.join("\n");
       expect(printed).toContain("stdin is not valid JSON");
       expect(printed).not.toContain("SyntaxError");

@@ -595,7 +595,7 @@ describe("LayerUI style panel", () => {
           getSouthWest: () => ({ lat: 0, lng: 0 }),
           getNorthEast: () => ({ lat: 1, lng: 1 }),
         })),
-      } as never,
+      },
       styleProvider: () => ({ labelShow: true, labelCollide: false }),
       styleApply: apply,
     });

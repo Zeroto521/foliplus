@@ -137,7 +137,7 @@ describe("LayerAPI.getPaint", () => {
       layer: { options: {} },
       styleProvider: () => ({ borderColor: "#ff0000" }),
       styleApply: vi.fn(),
-    } as never);
+    });
 
     // The provider's paint lives on its own canvas, not on Leaflet options:
     // the read declines to fabricate it and answers the empty paint.

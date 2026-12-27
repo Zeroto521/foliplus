@@ -310,9 +310,9 @@ describe("ControlStatePersistence", () => {
       const p = makePersistence();
       // The owner registered at construction: a foreign codec is refused
       // before any load could have happened.
-      expect(() =>
-        layerDocDomainOf(window.map as never, "ui", foreignCodec(), {}),
-      ).toThrow(/another codec/);
+      expect(() => layerDocDomainOf(window.map, "ui", foreignCodec(), {})).toThrow(
+        /another codec/,
+      );
       expect(p.load().foldedRoles).toEqual({ overlay: true });
     });
 
@@ -330,12 +330,10 @@ describe("ControlStatePersistence", () => {
       second.destroy();
       // Released: another codec may own the slice again (it would be refused
       // with "another codec" while the ui codec is still registered).
-      layerDocDomainOf(window.map as never, "ui", foreignCodec(), {}).submitSync(
-        () => ({
-          foldedRoles: { base: true },
-        }),
-      );
-      flushLayerDoc(window.map as never);
+      layerDocDomainOf(window.map, "ui", foreignCodec(), {}).submitSync(() => ({
+        foldedRoles: { base: true },
+      }));
+      flushLayerDoc(window.map);
       expect(storedUi()).toEqual({ foldedRoles: { base: true } });
     });
 
@@ -363,7 +361,7 @@ describe("ControlStatePersistence", () => {
         CONTROL_STORAGE.KEY,
         JSON.stringify({ version: 2, ui: seeded }),
       );
-      saveOrderDoc(window.map as never, { nodes: {} });
+      saveOrderDoc(window.map, { nodes: {} });
       const stored = JSON.parse(
         window.localStorage.getItem(CONTROL_STORAGE.KEY) ?? "null",
       ) as { ui?: unknown; order?: unknown };

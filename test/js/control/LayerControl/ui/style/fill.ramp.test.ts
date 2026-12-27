@@ -44,7 +44,7 @@ describe("fill ramp detail — field / method / classes / scheme", () => {
       classes: 3,
 
       scheme: "Blues",
-    } as never);
+    });
   });
 
   afterEach(() => {
@@ -100,7 +100,7 @@ describe("fill ramp detail — field / method / classes / scheme", () => {
       classes: 3,
 
       scheme: "Blues",
-    } as never);
+    });
 
     const block = FILL_DIMENSION.row!(ui, "overlay1");
 
@@ -284,7 +284,7 @@ describe("fill ramp persistence and reset", () => {
       classes: 3,
 
       scheme: "Reds",
-    } as never);
+    });
 
     replayFillState(ui, "overlay1");
 
@@ -318,7 +318,7 @@ describe("fill ramp persistence and reset", () => {
       classes: 3,
 
       scheme: "Blues",
-    } as never);
+    });
 
     setIntent(ui, "overlay1", "fillColor", "#ff0000");
 
@@ -354,7 +354,7 @@ describe("fill ramp persistence and reset", () => {
       classes: 3,
 
       scheme: "Blues",
-    } as never);
+    });
 
     ui.intentStore.clearValue("overlay1", "fillValue");
 

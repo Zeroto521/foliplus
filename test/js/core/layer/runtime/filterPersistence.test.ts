@@ -17,7 +17,7 @@ const CONTROL_WRITER: object = {};
  *  before the first read, exactly like a control's one mount. */
 const newMap = () => ({ getContainer: () => ({ id: "filterdoc-probe" }) });
 let map = newMap();
-const KEY = layerDocKeyOf(map as never);
+const KEY = layerDocKeyOf(map);
 
 /** One runtime slot: the store's shape, `touched` always true. */
 const intent = <T>(value: T) => ({ touched: true as const, value });
@@ -36,7 +36,7 @@ const storedIntent = (): Record<string, unknown> =>
     }
   ).intent;
 
-const makeDoc = () => createLayerDocFilterAdapter(map as never);
+const makeDoc = () => createLayerDocFilterAdapter(map);
 
 describe("createLayerDocFilterAdapter", () => {
   beforeEach(() => {
@@ -187,7 +187,7 @@ describe("createLayerDocFilterAdapter", () => {
       // The real cross-owner case: the control projection owns layer
       // dimensions while the filter runtime owns the slot on the same entry.
       // Neither write may drop the other's field.
-      layerIntentDomainOf(map as never, CONTROL_WRITER).patch(
+      layerIntentDomainOf(map, CONTROL_WRITER).patch(
         [
           ["layers", "a", "overrides"],
           ["layers", "a", "visible"],
@@ -290,7 +290,7 @@ describe("createLayerDocFilterAdapter", () => {
       // The control projection's pending path write must land before the
       // filter patch reads and writes: the queue keeps the submission order,
       // and the two owners declare disjoint paths, so neither is isolated.
-      layerIntentDomainOf(map as never, CONTROL_WRITER).patch(
+      layerIntentDomainOf(map, CONTROL_WRITER).patch(
         [["renamedNames"], ["layers", "a", "overrides"], ["layers", "a", "visible"]],
         () => ({
           renamedNames: { a: "A2" },

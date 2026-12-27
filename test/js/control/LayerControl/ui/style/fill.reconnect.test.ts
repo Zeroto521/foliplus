@@ -36,7 +36,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
           role: "base",
 
-          layer: { options: {}, setZIndex: vi.fn() } as never,
+          layer: { options: {}, setZIndex: vi.fn() },
 
           paneName: "tilePane",
         },

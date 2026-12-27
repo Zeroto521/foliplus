@@ -619,7 +619,7 @@ describe("removal membership hint — the classify-degradation dedup drops its i
         mode: () => ({ colors: (n: number) => colors.slice(0, n) }),
         colors: (n: number) => colors.slice(0, n),
       }),
-    } as never;
+    };
     delete globalThis.ss;
     manager.layerRegistry.get("overlay1")!.layer = group;
     setIntent(ui, "overlay1", INTENT.FILL_VALUE, ramp());
@@ -716,7 +716,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
           id: "base1",
           name: "OSM",
           role: "base",
-          layer: { options: {}, setZIndex: vi.fn() } as never,
+          layer: { options: {}, setZIndex: vi.fn() },
           paneName: "tilePane",
         },
       ],

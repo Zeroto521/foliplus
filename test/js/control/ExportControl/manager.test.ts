@@ -854,13 +854,13 @@ const makePhaseMap = () => {
     on: vi.fn(),
     off: vi.fn(),
     eachLayer: vi.fn(),
-  } as never;
+  };
 };
 
 const makePhaseManager = () => {
   window.CONFIG = { ...window.CONFIG, name: "ExportControl", timeout: 7500 };
   const map = makePhaseMap();
-  return new ExportManager(map, makeProducer(map as never).producer);
+  return new ExportManager(map, makeProducer(map).producer);
 };
 
 /** Arm a crop box the way showCropBox would, without building the DOM. */

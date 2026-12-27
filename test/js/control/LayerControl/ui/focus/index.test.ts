@@ -1015,7 +1015,7 @@ describe("rowNoun group branch (focusLayer hidden path)", () => {
       id: "grp1",
       name: "Grouped",
       role: "overlay",
-      layer: groupLayer as never,
+      layer: groupLayer,
     });
     window.localStorage.removeItem(CONST.STORAGE.KEY);
   });

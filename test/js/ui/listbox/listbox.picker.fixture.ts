@@ -60,7 +60,7 @@ export const makeRowPicker = (
 
   const activated: number[] = [];
   const onSurfaceChange = vi.fn<() => () => void>(() => () => {});
-  const surface: DropdownSurface = { onSurfaceChange: onSurfaceChange as never };
+  const surface: DropdownSurface = { onSurfaceChange };
 
   const listbox = createListbox({
     trigger,

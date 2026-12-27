@@ -313,7 +313,7 @@ describe("LayerUI style panel — zoom range", () => {
   it("gives a delegated layers-kind layer (Measure shape) a zoom row that hides it", () => {
     // Measure's createLayers shape: a real layer, so the range's carrier is map
     // membership rather than a canvas HIDDEN class.
-    const measureLayer = { options: {}, eachLayer: vi.fn() } as never;
+    const measureLayer = { options: {}, eachLayer: vi.fn() };
     manager.registerLayer({
       id: "measure1",
       name: "Measure",
@@ -511,7 +511,7 @@ describe("LayerUI style panel — zoom range", () => {
     manager.registerLayer({
       id: "cluster3",
       name: "Cluster3",
-      layer: { options: {}, eachLayer: vi.fn(), _topClusterLevel: {} } as never,
+      layer: { options: {}, eachLayer: vi.fn(), _topClusterLevel: {} },
       styleProvider: () => ({ labelShow: true, labelSize: 14, labelColor: "#ff0000" }),
       styleApply: vi.fn(),
     });
@@ -841,7 +841,7 @@ describe("style panel live capability refresh", () => {
     // the layer and miss the rest, so the axis must degrade.
     const foreign = { options: {}, getElement: () => document.createElement("div") };
     group.addLayer(foreign);
-    manager.onLayerAdd({ layer: foreign } as never);
+    manager.onLayerAdd({ layer: foreign });
     manager.enforceOrder();
     expect(surface.capabilities.opacity).toBe("none");
 
@@ -851,7 +851,7 @@ describe("style panel live capability refresh", () => {
 
     // The foreign leaf leaves. A pass re-derives the projection; the panel that
     // is open right now must show the recovered row without a close/reopen.
-    manager.onLayerRemove({ layer: foreign } as never);
+    manager.onLayerRemove({ layer: foreign });
     group.removeLayer(foreign);
     manager.enforceOrder();
 
@@ -862,7 +862,7 @@ describe("style panel live capability refresh", () => {
     // The other direction too: a degrade while the panel is open drops the
     // row instead of leaving a control that would write into a foreign tree.
     group.addLayer(foreign);
-    manager.onLayerAdd({ layer: foreign } as never);
+    manager.onLayerAdd({ layer: foreign });
     manager.enforceOrder();
     expect(surface.capabilities.opacity).toBe("none");
     expect(ui.overlayPanel.stylePanelLayerId).toBe("recover1");

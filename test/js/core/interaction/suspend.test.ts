@@ -25,7 +25,7 @@ describe("suspendMapInteractions", () => {
 
   it("disables interactive leaves and restores exactly those", () => {
     const { map, leaf, el } = makeMapWithLeaf();
-    const restore = suspendMapInteractions(map as never);
+    const restore = suspendMapInteractions(map);
     expect(leaf.options.interactive).toBe(false);
     expect(el.classList.contains("leaflet-interactive")).toBe(false);
     expect(leaf.removeInteractiveTarget).toHaveBeenCalledWith(el);
@@ -38,7 +38,7 @@ describe("suspendMapInteractions", () => {
 
   it("leaves already non-interactive leaves untouched", () => {
     const { map, leaf } = makeMapWithLeaf(false);
-    const restore = suspendMapInteractions(map as never);
+    const restore = suspendMapInteractions(map);
     expect(leaf.options.interactive).toBe(false);
     expect(leaf.removeInteractiveTarget).not.toHaveBeenCalled();
     expect(() => restore()).not.toThrow();
@@ -46,7 +46,7 @@ describe("suspendMapInteractions", () => {
 
   it("walks top-level groups via map.eachLayer", () => {
     const map = { eachLayer: vi.fn() };
-    suspendMapInteractions(map as never);
+    suspendMapInteractions(map);
     expect(map.eachLayer).toHaveBeenCalledTimes(1);
   });
 });
