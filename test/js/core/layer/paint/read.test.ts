@@ -58,7 +58,7 @@ describe("readLayerPaint — areal", () => {
       }),
     );
 
-    expect(paint.kind).toBe("areal");
+    expect(paint.paintKind).toBe("areal");
     expect(paint.color).toBe("#22a06b");
     expect(paint.border).toBe("#111111");
     expect(paint.opacity).toBe(0.24);
@@ -118,7 +118,7 @@ describe("readLayerPaint — areal", () => {
 
     // Nothing is painted, so the summary is the empty paint - not an areal
     // face claiming the (undrawn) stroke.
-    expect(paint.kind).toBe("none");
+    expect(paint.paintKind).toBe("none");
     expect(paint.color).toBe("");
     expect(paint.border).toBe("");
     expect(paint.opacity).toBe(1);
@@ -128,7 +128,7 @@ describe("readLayerPaint — areal", () => {
     // A leaf that paints no color is not a face of the summary: a tree of
     // empty areal leaves draws nothing and answers `none`, never `mixed`.
     expect(readLayerPaint(arealOf({}))).toEqual({
-      kind: "none",
+      paintKind: "none",
       color: "",
       border: "",
       opacity: 1,
@@ -140,7 +140,7 @@ describe("readLayerPaint — areal", () => {
   it("treats an undeclared fill as on (Leaflet default true)", () => {
     const paint = readLayerPaint(arealOf({ fillColor: "#22a06b", fillOpacity: 0.5 }));
 
-    expect(paint.kind).toBe("areal");
+    expect(paint.paintKind).toBe("areal");
     expect(paint.color).toBe("#22a06b");
     expect(paint.opacity).toBe(0.5);
   });
@@ -152,7 +152,7 @@ describe("readLayerPaint — line", () => {
       pathOf({ color: "#FF0000", opacity: 0.6, fillOpacity: 0.2 }),
     );
 
-    expect(paint.kind).toBe("line");
+    expect(paint.paintKind).toBe("line");
     expect(paint.color).toBe("#ff0000");
     expect(paint.border).toBe("#ff0000");
     expect(paint.opacity).toBe(0.6);
@@ -171,7 +171,7 @@ describe("readLayerPaint — line", () => {
   it("answers an empty paint for a style leaf that declares no options", () => {
     const paint = readLayerPaint({ setStyle: () => undefined });
 
-    expect(paint.kind).toBe("none");
+    expect(paint.paintKind).toBe("none");
     expect(paint.color).toBe("");
     expect(paint.border).toBe("");
     expect(paint.opacity).toBe(1);
@@ -180,7 +180,7 @@ describe("readLayerPaint — line", () => {
   it("stays a line when the leaf carries a fillColor but is not fillable", () => {
     const paint = readLayerPaint(pathOf({ color: "#ff0000", fillColor: "#00ff00" }));
 
-    expect(paint.kind).toBe("line");
+    expect(paint.paintKind).toBe("line");
     expect(paint.color).toBe("#ff0000");
   });
 
@@ -207,7 +207,7 @@ describe("readLayerPaint — marker", () => {
   it("maps a preset chassis name to its preset hex", () => {
     const paint = readLayerPaint(markerOf({ markerColor: "green" }));
 
-    expect(paint.kind).toBe("marker");
+    expect(paint.paintKind).toBe("marker");
     expect(paint.color).toBe("#72b026");
     expect(paint.border).toBe("");
   });
@@ -224,7 +224,7 @@ describe("readLayerPaint — marker", () => {
   it("answers the awesome-markers default blue for an icon that declares none", () => {
     const paint = readLayerPaint(new Marker());
 
-    expect(paint.kind).toBe("marker");
+    expect(paint.paintKind).toBe("marker");
     expect(paint.color).toBe("#38aadd");
     expect(paint.opacity).toBe(1);
   });
@@ -294,7 +294,7 @@ describe("readLayerPaint — mixed and multicolor", () => {
       ),
     );
 
-    expect(paint.kind).toBe("mixed");
+    expect(paint.paintKind).toBe("mixed");
     expect(paint.color).toBe("#22a06b");
     expect(paint.multicolor).toBe(true);
     expect(paint.colors).toEqual(["#22a06b", "#72b026"]);
@@ -305,7 +305,7 @@ describe("readLayerPaint — mixed and multicolor", () => {
       groupOf(arealOf({ fillColor: "#440154" }), arealOf({ fillColor: "#21918C" })),
     );
 
-    expect(paint.kind).toBe("areal");
+    expect(paint.paintKind).toBe("areal");
     expect(paint.color).toBe("#21918c");
     expect(paint.multicolor).toBe(true);
     expect(paint.colors).toEqual(["#21918c", "#440154"]);
@@ -325,7 +325,7 @@ describe("readLayerPaint — mixed and multicolor", () => {
       groupOf(arealOf({ fillColor: "#22a06b" }), pathOf({ color: "#22a06b" })),
     );
 
-    expect(paint.kind).toBe("mixed");
+    expect(paint.paintKind).toBe("mixed");
     expect(paint.multicolor).toBe(false);
     expect(paint.colors).toEqual(["#22a06b"]);
   });
@@ -388,7 +388,7 @@ describe("readLayerPaint — mixed and multicolor", () => {
       groupOf(arealOf({}), arealOf({ fillColor: "#22a06b" })),
     );
 
-    expect(paint.kind).toBe("areal");
+    expect(paint.paintKind).toBe("areal");
     expect(paint.color).toBe("#22a06b");
     expect(paint.colors).toEqual(["#22a06b"]);
   });
@@ -430,7 +430,7 @@ describe("readLayerPaint — mixed and multicolor", () => {
       ),
     );
 
-    expect(paint.kind).toBe("mixed");
+    expect(paint.paintKind).toBe("mixed");
     expect(paint.multicolor).toBe(true);
     expect(paint.colors).toEqual(["#22a06b", "#72b026", "#ff0000"]);
   });
@@ -440,7 +440,7 @@ describe("readLayerPaint — degenerate trees", () => {
   it("answers the empty paint for a tree with no paintable leaf", () => {
     const paint = readLayerPaint({ options: {} });
 
-    expect(paint.kind).toBe("none");
+    expect(paint.paintKind).toBe("none");
     expect(paint.color).toBe("");
     expect(paint.border).toBe("");
     expect(paint.opacity).toBe(1);
@@ -449,15 +449,17 @@ describe("readLayerPaint — degenerate trees", () => {
   });
 
   it("answers the empty paint for an empty group and for undefined", () => {
-    expect(readLayerPaint(groupOf()).kind).toBe("none");
+    expect(readLayerPaint(groupOf()).paintKind).toBe("none");
     expect(readLayerPaint(undefined)).toEqual(readLayerPaint(groupOf()));
   });
 
   it("answers none for a tile or image carrier with no style face", () => {
     // A GridLayer/TileLayer/ImageOverlay has options but no setStyle and no
     // marker icon: it paints imagery, not a color the read can name.
-    expect(readLayerPaint({ options: { opacity: 0.5 } }).kind).toBe("none");
-    expect(readLayerPaint({ options: {}, getContainer: () => null }).kind).toBe("none");
+    expect(readLayerPaint({ options: { opacity: 0.5 } }).paintKind).toBe("none");
+    expect(readLayerPaint({ options: {}, getContainer: () => null }).paintKind).toBe(
+      "none",
+    );
   });
 
   it("returns a frozen paint", () => {
@@ -474,7 +476,7 @@ describe("readLayerPaint — degenerate trees", () => {
         throw new Error("hostile options");
       },
     };
-    expect(readLayerPaint(hostile).kind).toBe("none");
+    expect(readLayerPaint(hostile).paintKind).toBe("none");
     expect(
       readLayerPaint(groupOf(hostile, arealOf({ fillColor: "#22a06b" }))).color,
     ).toBe("#22a06b");

@@ -46,7 +46,7 @@ interface LayerView {
 /** Narrow per-layer lookup: structurally omits every internal hook. */
 interface LayerDetail {
   readonly id: string;
-  readonly kind: LayerKind;
+  readonly carrierKind: LayerKind;
   readonly name: string;
   readonly role: LayerRole;
   readonly authorName?: string;
@@ -214,7 +214,7 @@ interface FilterHostRegistration {
 interface LayerExportFacts {
   readonly id: string;
   /** The runtime carrier kind (tile/vector/canvas/...), not the order kind. */
-  readonly kind: LayerKind;
+  readonly carrierKind: LayerKind;
   /** Pane names this layer's content lives in - the same facts
    *  {@link LayerAPI.getLayerPanes} answers. */
   readonly panes: readonly string[];
@@ -453,7 +453,7 @@ interface LayerAPI {
    *  - Unregistered id → `null` (the same unknown-id answer as
    *    `getStyle`); a registered id with no runtime carrier, or a carrier
    *    that paints no color (a tile or grid layer), → the empty paint
-   *    `{ kind: "none", color: "", border: "", opacity: 1, multicolor: false,
+   *    `{ paintKind: "none", color: "", border: "", opacity: 1, multicolor: false,
    *    colors: [] }`, never null.
    *  - This is the ACTUAL paint, the counterpart of `getStyle`: a fill a
    *    stroke replaces when it is switched off or fully transparent, one

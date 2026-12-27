@@ -126,8 +126,8 @@ const LAYER_API_CAPABILITIES = Object.freeze({
   version: LAYER_API_VERSION,
   commands: LAYER_COMMAND_KINDS,
   events: PUBLIC_LAYER_EVENTS,
-  dims: Object.freeze(Object.values(DIM)),
-  kinds: Object.freeze(Object.values(LAYER_KIND)),
+  dimensions: Object.freeze(Object.values(DIM)),
+  carrierKinds: Object.freeze(Object.values(LAYER_KIND)),
   register: Object.freeze({ transient: false, layerType: false, rowAction: false }),
   filter: Object.freeze({ hostContract: FILTER_HOST_CONTRACT_VERSION }),
 } as const);

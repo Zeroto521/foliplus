@@ -68,7 +68,7 @@ type DimensionRead =
  *  records the reason instead of omitting the field, so the guard can pin the
  *  exact burn-down set.
  *  `visible` and `name` are non-dimension entries: they are not `DIM` members,
- *  they gate no capability, and they are not in `capabilities.dims`; they sit
+ *  they gate no capability, and they are not in `capabilities.dimensions`; they sit
  *  here only because they own intent keys like a dimension does. */
 interface DimensionSpec {
   key: (typeof DIM)[keyof typeof DIM] | "visible" | "name";

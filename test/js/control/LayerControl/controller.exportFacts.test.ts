@@ -24,7 +24,7 @@ describe("LayerAPI v6 pure reads", () => {
       const facts = manager.getExportFacts("overlay1")!;
       const info = manager.layerRegistry.get("overlay1")!;
       expect(facts.id).toBe("overlay1");
-      expect(facts.kind).toBe(info.kind);
+      expect(facts.carrierKind).toBe(info.kind);
       // Same fact as the one panes read, not a second derivation.
       expect(facts.panes).toEqual(manager.getLayerPanes("overlay1"));
       expect(facts.canvasPane).toBe(info.canvas ? info.paneName : null);

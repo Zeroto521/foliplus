@@ -111,11 +111,16 @@ void narrow;
 // fields must stay type-identical and the derived fields must never move back
 // onto the registry row.
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
-type SharedKey = "id" | "kind" | "name" | "role";
+type SharedKey = "id" | "name" | "role";
 const sharedSame: Same<
   Pick<LayerDetail, SharedKey>,
   Pick<LayerRecord, SharedKey>
 > = true;
+// `carrierKind` is the renamed public face of the record's `kind`: the same
+// value under the disambiguated name, so it is pinned separately instead of
+// pretending the two field sets are still identical.
+const carrierKindSame: Same<LayerDetail["carrierKind"], LayerRecord["kind"]> = true;
+void carrierKindSame;
 const authorNameSame: Same<
   NonNullable<LayerDetail["authorName"]>,
   LayerRecord["authorName"]
