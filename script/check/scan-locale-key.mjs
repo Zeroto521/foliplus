@@ -30,8 +30,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 /** Default scan root: the production JS tree, never the caller's cwd. */
-const defaultRoot = () =>
-  path.resolve(repoRoot(import.meta.url), "foliplus", "js");
+const defaultRoot = () => path.resolve(repoRoot(import.meta.url), "foliplus", "js");
 
 const CONTROLS = [
   "ExportControl",
