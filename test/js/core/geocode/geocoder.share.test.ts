@@ -3,12 +3,12 @@ import * as RealLeaflet from "leaflet";
 // test/js/core/geocode/geocoder.share.test.ts - one page-level runtime across maps.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  type CustomProvider,
   geocode,
   lastRequestAt,
   resolveProvider,
   reverseGeocode,
 } from "#core/geocode/index.js";
-import type { CustomProvider } from "#core/geocode/index.js";
 
 // Genuine WGS84 (EPSG:3857) maps: toWgs84 passes coordinates through
 // unchanged. The id is carried on the container element the map bound to.

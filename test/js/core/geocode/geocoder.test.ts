@@ -6,13 +6,13 @@ import * as RealLeaflet from "leaflet";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureEvents } from "#core/event/index.js";
 import {
+  type CustomProvider,
   cacheSuggestion,
   geocode,
   lastRequestAt,
   resolveProvider,
   reverseGeocode,
 } from "#core/geocode/index.js";
-import type { CustomProvider } from "#core/geocode/index.js";
 
 /** Genuine maps for the geocode suites: EPSG:3857 by default, EPSG:4326 for
  *  the domestic cases. Coordinates convert at the provider boundary on the

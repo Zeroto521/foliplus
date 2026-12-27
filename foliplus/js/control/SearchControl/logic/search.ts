@@ -265,7 +265,7 @@ const renderSuggestions = (
         const placed = renderAddressResult(ctrl, {
           lat: mlat,
           lng: mlng,
-          displayName: displayName,
+          displayName,
         });
         if (!placed) return false;
         recordHistorySearch(
