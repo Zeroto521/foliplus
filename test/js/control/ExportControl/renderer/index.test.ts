@@ -18,6 +18,7 @@
 //
 // The tile and pass-routing halves live in index.tile.test.ts and
 // index.render.test.ts (one aspect per file).
+import { canvasContextDouble } from "#test/hostDouble.fixture.js";
 import { createController } from "../../LayerControl/controller.fixture.js";
 import { pinBox } from "./fixture.js";
 import L from "leaflet";
@@ -59,27 +60,7 @@ const containerRect = (): DOMRect =>
 
 /** The no-op 2D context both levels hand to the draw passes: jsdom has no
  *  canvas backend, so the shape (not the pixels) is what the passes need. */
-const makeExportCtx = () =>
-  ({
-    drawImage: vi.fn(),
-    fillRect: vi.fn(),
-    save: vi.fn(),
-    restore: vi.fn(),
-    beginPath: vi.fn(),
-    fill: vi.fn(),
-    stroke: vi.fn(),
-    roundRect: vi.fn(),
-    fillText: vi.fn(),
-    globalAlpha: 1,
-    fillStyle: "",
-    strokeStyle: "",
-    font: "",
-    textAlign: "",
-    textBaseline: "",
-    lineWidth: 0,
-  }) as unknown as CanvasRenderingContext2D & {
-    drawImage: { mock: { calls: any[][] } };
-  };
+const makeExportCtx = () => canvasContextDouble();
 
 const img = (src: string) => {
   const el = document.createElement("img");

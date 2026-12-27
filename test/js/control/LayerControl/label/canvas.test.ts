@@ -1,23 +1,12 @@
 // LabelCanvas unit tests — one canvas per layer, mounted in that layer's
 // own pane; it paints the slice the manager hands it and nothing else.
+import { canvasContextDouble } from "#test/hostDouble.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getLayerAlpha } from "#core/layer/index.js";
 import { LabelCanvas } from "#control/LayerControl/label/canvas.js";
 import type { PlannedLabel } from "#control/LayerControl/label/layout.js";
 
-const makeCtx = () => ({
-  font: "",
-  textAlign: "",
-  textBaseline: "",
-  lineJoin: "",
-  strokeStyle: "",
-  lineWidth: 0,
-  fillStyle: "",
-  setTransform: vi.fn(),
-  clearRect: vi.fn(),
-  strokeText: vi.fn(),
-  fillText: vi.fn(),
-});
+const makeCtx = () => canvasContextDouble();
 
 /** A planned label at a given box (the plan has already positioned it). */
 const placed = (text: string, box = { x: 10, y: 20, w: 40, h: 12 }): PlannedLabel => ({
@@ -33,9 +22,7 @@ let ctx: ReturnType<typeof makeCtx>;
 
 beforeEach(() => {
   ctx = makeCtx();
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
-    ctx as unknown as CanvasRenderingContext2D,
-  );
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx);
   (window.L as unknown as { DomUtil: unknown }).DomUtil = {
     getPosition: vi.fn(() => ({ x: 10, y: 20 })),
   };

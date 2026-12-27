@@ -11,6 +11,7 @@
 // and is reported in the PR body from a Chromium profile. A stub ctx is the
 // honest lower bound: a real 2d context is slower, so if this already
 // exceeds 16ms the dual path is mandatory.
+import { canvasContextDouble } from "#test/hostDouble.fixture.js";
 import { loadFeature } from "../fixture.js";
 import { describe, expect, it } from "vitest";
 import { drawHexagon } from "#control/HeatmapControl/render/index.js";
@@ -37,14 +38,10 @@ const makeFeat = (i: number): HexFeature => {
   return feature;
 };
 
-const makeCtx = () => {
-  const canvas = document.createElement("canvas");
-  return {
-    canvas,
-    fillStyle: "",
-    strokeStyle: "",
-    lineWidth: 0,
-    globalAlpha: 1,
+/** The timed loop must measure the draw code, not a spy's call bookkeeping, so
+ *  every member the hex draw touches is a plain no-op instead of a spy. */
+const makeCtx = () =>
+  canvasContextDouble({
     beginPath: () => {},
     moveTo: () => {},
     lineTo: () => {},
@@ -54,8 +51,7 @@ const makeCtx = () => {
     setTransform: () => {},
     clearRect: () => {},
     measureText: () => ({ width: 10 }),
-  };
-};
+  });
 
 const makeMap = () => ({
   latLngToContainerPoint: () => ({ x: 1, y: 1 }),
@@ -67,7 +63,7 @@ describe("heatmap redraw benchmark @5k", () => {
       fill_opacity: 0.7,
       border_opacity: 0.9,
     });
-    const ctx = makeCtx() as unknown as CanvasRenderingContext2D;
+    const ctx = makeCtx();
     const map = makeMap();
     const feats = Array.from({ length: 5000 }, (_, i) => makeFeat(i));
 
@@ -93,7 +89,7 @@ describe("heatmap redraw benchmark @5k", () => {
       border_opacity: 0.9,
     });
     const canvas = document.createElement("canvas");
-    const ctx = makeCtx() as unknown as CanvasRenderingContext2D;
+    const ctx = makeCtx();
     const map = makeMap();
     const feats = Array.from({ length: 5000 }, (_, i) => makeFeat(i));
 

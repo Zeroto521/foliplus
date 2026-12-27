@@ -1,3 +1,4 @@
+import { jsonResponse } from "#test/hostDouble.fixture.js";
 import { loadGeoJSON } from "../fixture.js";
 // Genuine maps: EPSG:3857 passes coordinates through unchanged; the domestic
 // variant mounts a genuine Tianditu tile layer the CRS probe keys on.
@@ -59,9 +60,6 @@ const mockMap = makeGeoMap();
 
 /** The fetch mock every case drives, typed through vitest's own helper. */
 const fetchMock = () => vi.mocked(globalThis.fetch);
-
-const jsonResponse = (data: unknown) =>
-  ({ ok: true, status: 200, json: () => Promise.resolve(data) }) as Response;
 
 beforeEach(() => {
   vi.restoreAllMocks();

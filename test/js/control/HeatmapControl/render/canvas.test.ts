@@ -1,4 +1,5 @@
 // Unit tests for HeatmapControl/canvas — the canvas mixin methods.
+import { canvasContextDouble } from "#test/hostDouble.fixture.js";
 import {
   loadGeometry,
   makeConfig,
@@ -81,18 +82,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
     canvas.style.opacity = "0.4"; // live slider mode left this on
     m.overlay = {
       canvas,
-      ctx: {
-        setTransform: vi.fn(),
-        clearRect: vi.fn(),
-        beginPath: vi.fn(),
-        moveTo: vi.fn(),
-        lineTo: vi.fn(),
-        closePath: vi.fn(),
-        fill: vi.fn(),
-        stroke: vi.fn(),
-        fillText: vi.fn(),
-        measureText: vi.fn(() => ({ width: 10 })),
-      } as unknown as CanvasRenderingContext2D,
+      ctx: canvasContextDouble(),
       register: vi.fn(),
       unregister: vi.fn(),
       setVisible: vi.fn(),
@@ -482,19 +472,7 @@ describe("onMove handler", () => {
 describe("redrawHeatmap — edge cases", () => {
   function setupCanvas(m: HeatmapManager) {
     m.overlay.canvas = { style: {} };
-    m.overlay.ctx = {
-      setTransform: vi.fn(),
-      clearRect: vi.fn(),
-      beginPath: vi.fn(),
-      moveTo: vi.fn(),
-      lineTo: vi.fn(),
-      closePath: vi.fn(),
-      fill: vi.fn(),
-      stroke: vi.fn(),
-      fillText: vi.fn(),
-      strokeText: vi.fn(),
-      measureText: vi.fn(() => ({ width: 10 })),
-    } as unknown as CanvasRenderingContext2D;
+    m.overlay.ctx = canvasContextDouble();
     m.map.getContainer = vi.fn(() => {
       const c = document.createElement("div");
       Object.defineProperty(c, "clientWidth", { value: 100 });
@@ -599,19 +577,7 @@ describe("onOpacity callback (R11 redraw branch)", () => {
     canvas.style.opacity = "0.4";
     m.overlay = {
       canvas,
-      ctx: {
-        setTransform: vi.fn(),
-        clearRect: vi.fn(),
-        beginPath: vi.fn(),
-        moveTo: vi.fn(),
-        lineTo: vi.fn(),
-        closePath: vi.fn(),
-        fill: vi.fn(),
-        stroke: vi.fn(),
-        fillText: vi.fn(),
-        strokeText: vi.fn(),
-        measureText: vi.fn(() => ({ width: 10 })),
-      } as unknown as CanvasRenderingContext2D,
+      ctx: canvasContextDouble(),
       register: vi.fn(),
       unregister: vi.fn(),
       setVisible: vi.fn(),
@@ -666,19 +632,7 @@ describe("redrawHeatmap — preserveCss branch", () => {
     const canvas = document.createElement("canvas");
     m.overlay = {
       canvas,
-      ctx: {
-        setTransform: vi.fn(),
-        clearRect: vi.fn(),
-        beginPath: vi.fn(),
-        moveTo: vi.fn(),
-        lineTo: vi.fn(),
-        closePath: vi.fn(),
-        fill: vi.fn(),
-        stroke: vi.fn(),
-        fillText: vi.fn(),
-        strokeText: vi.fn(),
-        measureText: vi.fn(() => ({ width: 10 })),
-      } as unknown as CanvasRenderingContext2D,
+      ctx: canvasContextDouble(),
       register: vi.fn(),
       unregister: vi.fn(),
       setVisible: vi.fn(),

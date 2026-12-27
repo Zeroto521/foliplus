@@ -1,4 +1,5 @@
 // Unit tests for HeatmapControl/render — the pure canvas draw helpers.
+import { canvasContextDouble } from "#test/hostDouble.fixture.js";
 import { loadFeature } from "../fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getLayerAlpha, setLayerAlpha } from "#core/layer/index.js";
@@ -11,31 +12,7 @@ import {
 } from "#control/HeatmapControl/render/index.js";
 import type { HexFeature } from "#control/HeatmapControl/type.js";
 
-const makeCtx = () => {
-  const canvas = document.createElement("canvas");
-  return {
-    canvas,
-    font: "",
-    textAlign: "",
-    textBaseline: "",
-    lineJoin: "",
-    strokeStyle: "",
-    lineWidth: 0,
-    fillStyle: "",
-    globalAlpha: 1,
-    beginPath: vi.fn(),
-    moveTo: vi.fn(),
-    lineTo: vi.fn(),
-    closePath: vi.fn(),
-    fill: vi.fn(),
-    stroke: vi.fn(),
-    strokeText: vi.fn(),
-    fillText: vi.fn(),
-    setTransform: vi.fn(),
-    clearRect: vi.fn(),
-    measureText: vi.fn(() => ({ width: 10 })),
-  };
-};
+const makeCtx = () => canvasContextDouble();
 
 const makeMap = (): L.Map => ({
   latLngToContainerPoint: vi.fn(() => ({ x: 100, y: 200 })),
@@ -61,16 +38,7 @@ describe("drawHexagon", () => {
 
   it("fills the polygon and strokes the border", () => {
     const ctx = makeCtx();
-    drawHexagon(
-      ctx as unknown as CanvasRenderingContext2D,
-      makeFeat(),
-      makeMap(),
-      VIEW,
-      2,
-      "#000000",
-      0.7,
-      0.9,
-    );
+    drawHexagon(ctx, makeFeat(), makeMap(), VIEW, 2, "#000000", 0.7, 0.9);
     expect(ctx.beginPath).toHaveBeenCalled();
     expect(ctx.moveTo).toHaveBeenCalledWith(100, 200);
     expect(ctx.lineTo).toHaveBeenCalledWith(100, 200);
@@ -86,16 +54,7 @@ describe("drawHexagon", () => {
 
   it("skips the stroke when borderWeight is 0", () => {
     const ctx = makeCtx();
-    drawHexagon(
-      ctx as unknown as CanvasRenderingContext2D,
-      makeFeat(),
-      makeMap(),
-      VIEW,
-      0,
-      "#000000",
-      0.7,
-      0.9,
-    );
+    drawHexagon(ctx, makeFeat(), makeMap(), VIEW, 0, "#000000", 0.7, 0.9);
     expect(ctx.fill).toHaveBeenCalled();
     expect(ctx.stroke).not.toHaveBeenCalled();
   });
@@ -103,16 +62,7 @@ describe("drawHexagon", () => {
   it("skips the stroke when borderOpacity is 0", () => {
     // The `> 0` guard rejects it before the stroke; a declared 0 must miss.
     const ctx = makeCtx();
-    drawHexagon(
-      ctx as unknown as CanvasRenderingContext2D,
-      makeFeat(),
-      makeMap(),
-      VIEW,
-      2,
-      "#000000",
-      0.7,
-      0,
-    );
+    drawHexagon(ctx, makeFeat(), makeMap(), VIEW, 2, "#000000", 0.7, 0);
     expect(ctx.fill).toHaveBeenCalled();
     expect(ctx.stroke).not.toHaveBeenCalled();
   });
@@ -120,7 +70,7 @@ describe("drawHexagon", () => {
   it("falls back to the shared grey fill when the feature has no fillColor", () => {
     const ctx = makeCtx();
     drawHexagon(
-      ctx as unknown as CanvasRenderingContext2D,
+      ctx,
       makeFeat({ properties: { centroid: null, value: 42 } }),
       makeMap(),
       VIEW,
@@ -144,16 +94,7 @@ describe("drawHexagon", () => {
     ctx.stroke = vi.fn(() => {
       alphasDuring.push(ctx.globalAlpha);
     });
-    drawHexagon(
-      ctx as unknown as CanvasRenderingContext2D,
-      makeFeat(),
-      makeMap(),
-      VIEW,
-      2,
-      "#000000",
-      0.7,
-      0.9,
-    );
+    drawHexagon(ctx, makeFeat(), makeMap(), VIEW, 2, "#000000", 0.7, 0.9);
     expect(alphasDuring).toHaveLength(2);
     expect(alphasDuring[0]).toBeCloseTo(0.35);
     expect(alphasDuring[1]).toBeCloseTo(0.45);
@@ -168,16 +109,7 @@ describe("drawHexagon", () => {
     ctx.fill = vi.fn(() => {
       alphasDuring.push(ctx.globalAlpha);
     });
-    drawHexagon(
-      ctx as unknown as CanvasRenderingContext2D,
-      makeFeat(),
-      makeMap(),
-      VIEW,
-      0,
-      "#000000",
-      0.7,
-      0.9,
-    );
+    drawHexagon(ctx, makeFeat(), makeMap(), VIEW, 0, "#000000", 0.7, 0.9);
     // fill_opacity=0.7 unchanged — the existing declaration contract.
     expect(alphasDuring[0]).toBeCloseTo(0.7);
     expect(ctx.globalAlpha).toBe(1);
@@ -192,16 +124,7 @@ describe("drawHexagon", () => {
     ctx.fill = vi.fn(() => {
       alphasDuring.push(ctx.globalAlpha);
     });
-    drawHexagon(
-      ctx as unknown as CanvasRenderingContext2D,
-      makeFeat(),
-      makeMap(),
-      VIEW,
-      0,
-      "#000000",
-      Number.NaN,
-      0.9,
-    );
+    drawHexagon(ctx, makeFeat(), makeMap(), VIEW, 0, "#000000", Number.NaN, 0.9);
     expect(alphasDuring[0]).toBe(1);
     expect(ctx.globalAlpha).toBe(1);
   });
@@ -227,14 +150,7 @@ describe("drawHexLabel", () => {
   it("strokes the halo then fills the value at the centroid", () => {
     const ctx = makeCtx();
     const style = resolveLabelStyle(document.createElement("div"), 14, "#123456");
-    drawHexLabel(
-      ctx as unknown as CanvasRenderingContext2D,
-      makeFeat(),
-      style,
-      makeMap(),
-      VIEW,
-      "auto",
-    );
+    drawHexLabel(ctx, makeFeat(), style, makeMap(), VIEW, "auto");
     expect(ctx.strokeText).toHaveBeenCalledWith("42", 100, 200);
     expect(ctx.fillText).toHaveBeenCalledWith("42", 100, 200);
   });
@@ -243,7 +159,7 @@ describe("drawHexLabel", () => {
     const ctx = makeCtx();
     const style = resolveLabelStyle(document.createElement("div"), 14, "#123456");
     drawHexLabel(
-      ctx as unknown as CanvasRenderingContext2D,
+      ctx,
       makeFeat({ properties: { centroid: null, value: 7 } }),
       style,
       makeMap(),
@@ -258,7 +174,7 @@ describe("drawHexLabel", () => {
     const ctx = makeCtx();
     const style = resolveLabelStyle(document.createElement("div"), 14, "#123456");
     drawHexLabel(
-      ctx as unknown as CanvasRenderingContext2D,
+      ctx,
       makeFeat({ properties: { centroid: [26.08, 119.3] } }),
       style,
       makeMap(),
@@ -312,16 +228,7 @@ describe("projection cache", () => {
     const { map } = makeViewMap();
     const feat = makeFeat();
     const ctx = makeCtx();
-    drawHexagon(
-      ctx as unknown as CanvasRenderingContext2D,
-      feat,
-      map,
-      "v1",
-      0,
-      "#000000",
-      1,
-      1,
-    );
+    drawHexagon(ctx, feat, map, "v1", 0, "#000000", 1, 1);
     const projected = map.latLngToContainerPoint.mock.results.map(
       (result: { value: { x: number; y: number } }) => result.value,
     );
@@ -329,16 +236,7 @@ describe("projection cache", () => {
       projected.map((point: { x: number; y: number }) => [point.x, point.y]),
     );
     const cold = map.latLngToContainerPoint.mock.calls.length;
-    drawHexagon(
-      ctx as unknown as CanvasRenderingContext2D,
-      feat,
-      map,
-      "v1",
-      0,
-      "#000000",
-      1,
-      1,
-    );
+    drawHexagon(ctx, feat, map, "v1", 0, "#000000", 1, 1);
     // A hit skips projection, not painting.
     expect(map.latLngToContainerPoint).toHaveBeenCalledTimes(cold);
     expect(ctx.moveTo).toHaveBeenCalledTimes(2);
@@ -348,28 +246,10 @@ describe("projection cache", () => {
     const { map, setZoom } = makeViewMap();
     const feat = makeFeat();
     const ctx = makeCtx();
-    drawHexagon(
-      ctx as unknown as CanvasRenderingContext2D,
-      feat,
-      map,
-      "v1",
-      0,
-      "#000000",
-      1,
-      1,
-    );
+    drawHexagon(ctx, feat, map, "v1", 0, "#000000", 1, 1);
     const first = ctx.moveTo.mock.calls[0];
     setZoom(9);
-    drawHexagon(
-      ctx as unknown as CanvasRenderingContext2D,
-      feat,
-      map,
-      "v2",
-      0,
-      "#000000",
-      1,
-      1,
-    );
+    drawHexagon(ctx, feat, map, "v2", 0, "#000000", 1, 1);
     expect(map.latLngToContainerPoint).toHaveBeenCalledTimes(
       feat.geometry.coordinates[0].length * 2,
     );
@@ -399,29 +279,11 @@ describe("projection cache", () => {
   it("reprojects a rebuilt feature object even at the same view", () => {
     const { map } = makeViewMap();
     const ctx = makeCtx();
-    drawHexagon(
-      ctx as unknown as CanvasRenderingContext2D,
-      makeFeat(),
-      map,
-      "v1",
-      0,
-      "#000000",
-      1,
-      1,
-    );
+    drawHexagon(ctx, makeFeat(), map, "v1", 0, "#000000", 1, 1);
     const cold = map.latLngToContainerPoint.mock.calls.length;
     // A data/filter change replaces the feature objects: identity is the
     // invalidation, the view key alone must not keep the old geometry.
-    drawHexagon(
-      ctx as unknown as CanvasRenderingContext2D,
-      makeFeat(),
-      map,
-      "v1",
-      0,
-      "#000000",
-      1,
-      1,
-    );
+    drawHexagon(ctx, makeFeat(), map, "v1", 0, "#000000", 1, 1);
     expect(map.latLngToContainerPoint).toHaveBeenCalledTimes(cold * 2);
   });
 
@@ -430,44 +292,14 @@ describe("projection cache", () => {
     const feat = makeFeat();
     const ctx = makeCtx();
     const style = resolveLabelStyle(document.createElement("div"), 14, "#123456");
-    drawHexagon(
-      ctx as unknown as CanvasRenderingContext2D,
-      feat,
-      map,
-      "v1",
-      0,
-      "#000000",
-      1,
-      1,
-    );
+    drawHexagon(ctx, feat, map, "v1", 0, "#000000", 1, 1);
     const afterHex = map.latLngToContainerPoint.mock.calls.length;
-    drawHexLabel(
-      ctx as unknown as CanvasRenderingContext2D,
-      feat,
-      style,
-      map,
-      "v1",
-      "auto",
-    );
+    drawHexLabel(ctx, feat, style, map, "v1", "auto");
     expect(map.latLngToContainerPoint.mock.calls.length).toBe(afterHex + 1);
-    drawHexLabel(
-      ctx as unknown as CanvasRenderingContext2D,
-      feat,
-      style,
-      map,
-      "v1",
-      "auto",
-    );
+    drawHexLabel(ctx, feat, style, map, "v1", "auto");
     expect(map.latLngToContainerPoint.mock.calls.length).toBe(afterHex + 1);
     setZoom(7);
-    drawHexLabel(
-      ctx as unknown as CanvasRenderingContext2D,
-      feat,
-      style,
-      map,
-      "v2",
-      "auto",
-    );
+    drawHexLabel(ctx, feat, style, map, "v2", "auto");
     expect(map.latLngToContainerPoint.mock.calls.length).toBe(afterHex + 2);
   });
 });

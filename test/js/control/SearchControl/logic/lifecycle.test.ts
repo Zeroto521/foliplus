@@ -1,4 +1,5 @@
 import { flushMacrotask } from "#test/helper/flush.js";
+import { jsonResponse } from "#test/hostDouble.fixture.js";
 import { ctx } from "./history.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { markRequest, resolveProvider } from "#core/geocode/index.js";
@@ -164,17 +165,14 @@ describe("destroyControl — late async results", () => {
 
   it("ignores a suggestion response that arrives after destroy", async () => {
     const inflight: Array<() => void> = [];
-    globalThis.fetch = vi.fn(
+    globalThis.fetch = vi.fn<typeof fetch>(
       () =>
-        new Promise<unknown>(resolve => {
+        new Promise<Response>(resolve => {
           inflight.push(() =>
-            resolve({
-              json: () =>
-                Promise.resolve([{ lat: "30", lon: "120", display_name: "A" }]),
-            }),
+            resolve(jsonResponse([{ lat: "30", lon: "120", display_name: "A" }])),
           );
         }),
-    ) as unknown as typeof fetch;
+    );
     // The query must miss the seeded cache, otherwise the cache-hit path
     // renders synchronously and no request is ever in flight.
     const ctrl = makeControl({ inp: inpWithValue("paris") });
@@ -227,7 +225,7 @@ describe("request gates — retired and superseded branches", () => {
   });
 
   it("does not start a suggestion fetch after destroy", () => {
-    globalThis.fetch = vi.fn() as unknown as typeof fetch;
+    globalThis.fetch = vi.fn<typeof fetch>();
     const ctrl = makeControl({ inp: inpWithValue("paris") });
     destroyControl(ctrl);
 
@@ -282,12 +280,12 @@ describe("request gates — retired and superseded branches", () => {
 
   it("ignores a rejection from a suggestion fetch a newer query superseded", async () => {
     const pending: Array<{ reject: (error: Error) => void }> = [];
-    globalThis.fetch = vi.fn(
+    globalThis.fetch = vi.fn<typeof fetch>(
       () =>
-        new Promise<unknown>((_resolve, reject) => {
+        new Promise<Response>((_resolve, reject) => {
           pending.push({ reject });
         }),
-    ) as unknown as typeof fetch;
+    );
     const warn = vi.fn();
     const ctrl = makeControl({
       inp: inpWithValue("paris"),

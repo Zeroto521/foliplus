@@ -114,10 +114,7 @@ describe("ensureFont", () => {
 });
 
 describe("loadImageBitmap", () => {
-  const makeFetchOk = () =>
-    vi.fn(() =>
-      Promise.resolve({ ok: true, blob: () => Promise.resolve(new Blob()) }),
-    ) as unknown as typeof fetch;
+  const makeFetchOk = () => vi.fn<typeof fetch>(async () => new Response(new Blob()));
 
   beforeEach(async () => {
     globalThis.AbortSignal = Object.assign(globalThis.AbortSignal || {}, {
@@ -128,27 +125,29 @@ describe("loadImageBitmap", () => {
 
   it("returns null when fetch response is not ok", async () => {
     const { loadImageBitmap } = await import("#control/ExportControl/util.js");
-    globalThis.fetch = vi.fn(() =>
-      Promise.resolve({ ok: false }),
-    ) as unknown as typeof fetch;
+    globalThis.fetch = vi.fn<typeof fetch>(
+      async () => new Response(null, { status: 500 }),
+    );
     const result = await loadImageBitmap("https://example.com/tile.png");
     expect(result).toBeNull();
   });
 
   it("returns null when fetch rejects (network error)", async () => {
     const { loadImageBitmap } = await import("#control/ExportControl/util.js");
-    globalThis.fetch = vi.fn(() =>
+    globalThis.fetch = vi.fn<typeof fetch>(() =>
       Promise.reject(new TypeError("network error")),
-    ) as unknown as typeof fetch;
+    );
     const result = await loadImageBitmap("https://example.com/tile.png");
     expect(result).toBeNull();
   });
 
   it("returns null when blob() rejects", async () => {
     const { loadImageBitmap } = await import("#control/ExportControl/util.js");
-    globalThis.fetch = vi.fn(() =>
-      Promise.resolve({ ok: true, blob: () => Promise.reject(new Error("blob err")) }),
-    ) as unknown as typeof fetch;
+    // A genuine response's blob() resolves; the rejection is the one host shape
+    // it cannot express, so the method is spied rather than faked.
+    const response = new Response(new Blob());
+    vi.spyOn(response, "blob").mockRejectedValue(new Error("blob err"));
+    globalThis.fetch = vi.fn<typeof fetch>(async () => response);
     const result = await loadImageBitmap("https://example.com/tile.png");
     expect(result).toBeNull();
   });

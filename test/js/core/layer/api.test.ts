@@ -1,3 +1,4 @@
+import { canvasContextDouble } from "#test/hostDouble.fixture.js";
 import * as RealLeaflet from "leaflet";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -98,12 +99,8 @@ describe("ensureLayerAPI", () => {
       Path: class {},
       Marker: class {},
     });
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-      () =>
-        ({
-          setTransform: vi.fn(),
-          clearRect: vi.fn(),
-        }) as unknown as CanvasRenderingContext2D,
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() =>
+      canvasContextDouble(),
     );
     map = {
       foliplus: null,

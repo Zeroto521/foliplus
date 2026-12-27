@@ -1,8 +1,6 @@
+import { jsonResponse } from "#test/hostDouble.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GEOCODE_TIMEOUT_MS, fetchWithTimeout } from "#platform/fetch.js";
-
-const jsonResponse = (data: unknown) =>
-  ({ json: () => Promise.resolve(data) }) as Response;
 
 /**
  * A mock fetch that stays pending until the composed signal aborts it.

@@ -1,6 +1,7 @@
 // Shared fixtures for ExportControl renderer/* tests.
 // Extracted from renderer.test.ts so each module test can import only what it
 // needs without dragging the orchestration suite along.
+import { canvasContextDouble } from "#test/hostDouble.fixture.js";
 import { vi } from "vitest";
 import { ExportRenderer } from "#control/ExportControl/renderer/index.js";
 import * as UTIL from "#control/ExportControl/util.js";
@@ -103,19 +104,15 @@ export function makeRenderer(
 }
 
 export function makeMockCtx() {
-  return {
-    drawImage: vi.fn(),
-    fillRect: vi.fn(),
-    fillText: vi.fn(),
-    save: vi.fn(),
-    restore: vi.fn(),
-    fillStyle: "",
-    globalAlpha: 1,
-    clearRect: vi.fn(),
-  } as unknown as CanvasRenderingContext2D;
+  return canvasContextDouble();
 }
 
-export function makeRC(w: number, h: number, ctx = makeMockCtx(), scale = 1) {
+export function makeRC(
+  w: number,
+  h: number,
+  ctx: CanvasRenderingContext2D = makeMockCtx(),
+  scale = 1,
+) {
   return {
     ctx,
     rect: { left: 0, top: 0, width: w, height: h },
@@ -224,24 +221,7 @@ export const withLayerPanes = (pane: string, roots: unknown) => {
   };
 };
 
-export const textCtx = () =>
-  ({
-    ...makeMockCtx(),
-    beginPath: vi.fn(),
-    fill: vi.fn(),
-    stroke: vi.fn(),
-    strokeRect: vi.fn(),
-    roundRect: vi.fn(),
-    fillText: vi.fn(),
-    save: vi.fn(),
-    restore: vi.fn(),
-    fillStyle: "",
-    strokeStyle: "",
-    lineWidth: 0,
-    font: "",
-    textAlign: "",
-    textBaseline: "",
-  }) as unknown as CanvasRenderingContext2D;
+export const textCtx = () => canvasContextDouble();
 
 export const positionedRC = (w: number, h: number, ctx: CanvasRenderingContext2D) => {
   const rc = makeRC(w, h, ctx);
