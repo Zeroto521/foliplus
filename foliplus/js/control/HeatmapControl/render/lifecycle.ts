@@ -66,7 +66,7 @@ const bindMapEvents = (m: HeatmapHost) => {
       // Whether the departed source carried a filter still gates the local
       // config save; the notification itself is the core runtime's.
       const slot = m.layerApi.getFilterSlot(m.layerId, departed);
-      const hadFilter = slot !== null && (slot.owned || slot.value !== undefined);
+      const hadFilter = slot !== null && (slot.intentOwned || slot.value !== undefined);
       m.selectedLayerId = null;
       m.layerApi.dispatch({
         kind: LAYER_COMMAND.FILTER_DROP,

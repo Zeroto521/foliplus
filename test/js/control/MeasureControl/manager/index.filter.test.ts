@@ -781,7 +781,8 @@ describe("MeasureManager — filter model and dispatch fallbacks", () => {
       total: 3,
     });
     expect(
-      manager.layerApi.getFilterSlot(manager.layerId, FILTER_SOURCE.MEASURE)?.owned,
+      manager.layerApi.getFilterSlot(manager.layerId, FILTER_SOURCE.MEASURE)
+        ?.intentOwned,
     ).toBe(true);
     expect(
       manager.layerApi.getFilterValue(manager.layerId, FILTER_SOURCE.MEASURE),

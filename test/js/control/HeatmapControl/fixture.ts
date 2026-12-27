@@ -333,7 +333,7 @@ export const fsGet = (m: HeatmapManager, src: string) =>
 export const fsHas = (m: HeatmapManager, src: string) => fsGet(m, src) !== undefined;
 /** Whether the user owns the slot (public LayerApi read). */
 export const fsOwned = (m: HeatmapManager, layerId: string, src: string) =>
-  m.layerApi.getFilterSlot(layerId, src)?.owned === true;
+  m.layerApi.getFilterSlot(layerId, src)?.intentOwned === true;
 /** Seed an owned persisted value (test-only restored-state seam). */
 export const fsRestore = (
   m: HeatmapManager,

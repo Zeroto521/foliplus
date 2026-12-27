@@ -183,16 +183,15 @@ type LayerDispatchResult =
  * actually drawn; getPaint is the read that reports that drawn paint.
  */
 /** One filter slot's public state: pure data, frozen, never a store handle.
- *  `declared` is the author declaration; `owned` says the user took the slot;
- *  `value` is the committed intent-or-declaration value; `resolved` is what a
- *  surface draws (the same frozen AST reference, never a copied tree). */
+ *  `declared` is the author declaration; `intentOwned` says the user took the
+ *  slot; `value` is the committed intent-or-declaration value a surface draws
+ *  (the same frozen AST reference, never a copied tree). */
 interface LayerFilterSlot {
   readonly layerId: string;
   readonly source: string;
   readonly declared: LayerFilter;
-  readonly owned: boolean;
+  readonly intentOwned: boolean;
   readonly value: LayerFilter;
-  readonly resolved: LayerFilter;
 }
 
 /** One component's filter-host capability for one of its layers. The

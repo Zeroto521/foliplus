@@ -141,9 +141,8 @@ describe("filterRuntime — host lifecycle", () => {
     expect(slot.layerId).toBe("L1");
     expect(slot.source).toBe("generic");
     expect(slot.declared).toBe(RANGE);
-    expect(slot.owned).toBe(false);
+    expect(slot.intentOwned).toBe(false);
     expect(slot.value).toBe(RANGE);
-    expect(slot.resolved).toBe(RANGE);
     // The read returns the stored AST reference — no copy.
     expect(runtime.getFilter("L1", "generic")).toBe(RANGE);
 
@@ -414,7 +413,7 @@ describe("filterRuntime — host lifecycle", () => {
     const cleared = runtime.getFilterSlot("L1", "p");
     expect(cleared).not.toBeNull();
     expect(cleared?.declared).toBeUndefined();
-    expect(cleared?.owned).toBe(false);
+    expect(cleared?.intentOwned).toBe(false);
     expect(cleared?.value).toBeUndefined();
     release();
     expect(runtime.getFilterSlot("L1", "p")).toBeNull();
@@ -451,7 +450,7 @@ describe("filterRuntime — dispatch filter commands", () => {
     expect(host.invalidate).toHaveBeenCalledTimes(1);
     expect(host.apply).toHaveBeenCalledWith(USER_RANGE);
     expect(runtime.getFilter("L1", "p")).toBe(USER_RANGE);
-    expect(runtime.getFilterSlot("L1", "p")?.owned).toBe(true);
+    expect(runtime.getFilterSlot("L1", "p")?.intentOwned).toBe(true);
     expect(runtime.getFilterSlot("L1", "p")?.declared).toBeUndefined();
     // Same value again is a no-op.
     expect(
@@ -478,7 +477,7 @@ describe("filterRuntime — dispatch filter commands", () => {
         alwaysExists,
       ),
     ).toEqual({ ok: true, changed: true });
-    expect(runtime.getFilterSlot("L1", "p")?.owned).toBe(true);
+    expect(runtime.getFilterSlot("L1", "p")?.intentOwned).toBe(true);
     expect(runtime.getFilter("L1", "p")).toBe(ENUM);
     // Clearing back to the declaration value is a no-op only when nothing is owned.
     expect(
@@ -500,7 +499,7 @@ describe("filterRuntime — dispatch filter commands", () => {
       ),
     ).toEqual({ ok: true, changed: true });
     expect(runtime.getFilter("L1", "p")).toBeUndefined();
-    expect(runtime.getFilterSlot("L1", "p")?.owned).toBe(true);
+    expect(runtime.getFilterSlot("L1", "p")?.intentOwned).toBe(true);
   });
 
   it("keeps a registered host writable after its layer is no longer in the registry", () => {
@@ -532,7 +531,7 @@ describe("filterRuntime — dispatch filter commands", () => {
       ),
     ).toEqual({ ok: true });
     expect(runtime.getFilter("L1", "p")).toBeUndefined();
-    expect(runtime.getFilterSlot("L1", "p")?.owned).toBe(false);
+    expect(runtime.getFilterSlot("L1", "p")?.intentOwned).toBe(false);
     expect(host.apply).toHaveBeenLastCalledWith(undefined);
   });
 
@@ -586,7 +585,7 @@ describe("filterRuntime — dispatch filter commands", () => {
     ).toEqual({ ok: false, reason: "filter.unknownSource" });
     // A re-add registers a fresh host and does not resurrect the old value.
     runtime.registerFilterHost(registration("L1", "p", makeHost()));
-    expect(runtime.getFilterSlot("L1", "p")?.owned).toBe(false);
+    expect(runtime.getFilterSlot("L1", "p")?.intentOwned).toBe(false);
     expect(runtime.getFilterSlot("L1", "p")?.value).toBeUndefined();
     // Whole-layer reset is repaint-free: the caller owns carrier teardown.
     expect(apply).not.toHaveBeenCalled();
@@ -596,7 +595,7 @@ describe("filterRuntime — dispatch filter commands", () => {
   it("drops stale owned and declaration-only state without a live host but rejects unknown slots", () => {
     const runtime = runtimeOf(makeMap("hostless-drop") as never);
     runtime.setDeclaration("L1", "p", RANGE);
-    expect(runtime.getFilterSlot("L1", "p")?.owned).toBe(false);
+    expect(runtime.getFilterSlot("L1", "p")?.intentOwned).toBe(false);
     expect(
       runtime.dispatchFilter(
         { kind: "filterDrop", id: "L1", source: "p" },
@@ -608,7 +607,7 @@ describe("filterRuntime — dispatch filter commands", () => {
 
     runtime.restore("L1", "q", USER_RANGE);
     expect(runtime.getFilter("L1", "q")).toEqual(USER_RANGE);
-    expect(runtime.getFilterSlot("L1", "q")?.owned).toBe(true);
+    expect(runtime.getFilterSlot("L1", "q")?.intentOwned).toBe(true);
     expect(
       runtime.dispatchFilter(
         { kind: "filterDrop", id: "L1", source: "q" },
@@ -775,9 +774,9 @@ describe("filterRuntime — dispatch filter commands", () => {
       ),
     ).toEqual({ ok: true });
     expect(host.apply).toHaveBeenLastCalledWith(RANGE);
-    expect(runtime.getFilterSlot("L1", "p")?.owned).toBe(false);
+    expect(runtime.getFilterSlot("L1", "p")?.intentOwned).toBe(false);
     expect(runtime.getFilter("L1", "p")).toBe(RANGE);
-    expect(runtime.getFilterSlot("L1", "q")?.owned).toBe(true);
+    expect(runtime.getFilterSlot("L1", "q")?.intentOwned).toBe(true);
     expect(
       runtime.dispatchFilter(
         { kind: "filterReset", id: "L1", source: "ghost" },
@@ -816,7 +815,7 @@ describe("filterRuntime — dispatch filter commands", () => {
     expect(runtime.getFilterModel("L1", "q")).toBeNull();
     expect(runtime.getFilter("L1", "q")).toBeUndefined();
     runtime.registerFilterHost(registration("L1", "p", makeHost()));
-    expect(runtime.getFilterSlot("L1", "p")?.owned).toBe(false);
+    expect(runtime.getFilterSlot("L1", "p")?.intentOwned).toBe(false);
     expect(runtime.getFilterSlot("L1", "p")?.value).toBeUndefined();
     expect(runtime.getFilterSlot("L1", "p")?.declared).toBeUndefined();
   });

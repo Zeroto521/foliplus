@@ -769,12 +769,12 @@ class LayerController implements LayerApi {
     // the feature-build slice lands.
     for (const layerInfo of this.layerRegistry.items) {
       const declared = readDeclaredFilter(layerInfo);
-      // One slot read answers both halves of the guard: `owned` says the user
-      // took the slot and `value` is the very read `getFilterValue` returns
-      // (the store's committed filter), so the two questions share one
+      // One slot read answers both halves of the guard: `intentOwned` says the
+      // user took the slot and `value` is the very read `getFilterValue`
+      // returns (the store's committed filter), so the two questions share one
       // snapshot instead of two adjacent reads of the same slot.
       const slot = this.getFilterSlot(layerInfo.id, FILTER_SOURCE.GENERIC);
-      if (declared !== undefined && !slot?.owned && slot?.value === undefined) {
+      if (declared !== undefined && !slot?.intentOwned && slot?.value === undefined) {
         // The Python declaration is a construction-time constant, not a user
         // write: capture it on the store's declaration channel (in-memory,
         // never persisted, never marks the slot owned) so a reload keeps the

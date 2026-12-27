@@ -356,8 +356,8 @@ const createRuntime = (map: L.Map): FilterRuntime => {
     getFilterSlot(layerId, source) {
       if (!nonEmpty(layerId) || !nonEmpty(source)) return null;
       const declared = deepFreezeFilter(store.getDeclaration(layerId, source));
-      const owned = store.isOwned(layerId, source);
-      if (!store.hasHost(layerId, source) && !owned && declared === undefined) {
+      const intentOwned = store.isOwned(layerId, source);
+      if (!store.hasHost(layerId, source) && !intentOwned && declared === undefined) {
         return null;
       }
       const value = deepFreezeFilter(store.getFilter(layerId, source));
@@ -365,9 +365,8 @@ const createRuntime = (map: L.Map): FilterRuntime => {
         layerId,
         source,
         declared,
-        owned,
+        intentOwned,
         value,
-        resolved: value,
       });
     },
     getFilterModel(layerId, source) {

@@ -37,7 +37,7 @@ describe("generic filter declaration seeding", () => {
     // ...but the slot is NOT owned: a declaration is construction-time state,
     // and only a user write (setLayerFilter) takes the slot and persists.
     expect(
-      manager.getFilterSlot("overlay1", FILTER_SOURCE.GENERIC)?.owned === true,
+      manager.getFilterSlot("overlay1", FILTER_SOURCE.GENERIC)?.intentOwned === true,
     ).toBe(false);
     // The registry row keeps the read-only declaration; the committed value is
     // the store's, which reads back the declaration until a user writes.
@@ -66,7 +66,7 @@ describe("generic filter declaration seeding", () => {
       range: [4, 9],
     });
     expect(
-      manager.getFilterSlot("overlay1", FILTER_SOURCE.GENERIC)?.owned === true,
+      manager.getFilterSlot("overlay1", FILTER_SOURCE.GENERIC)?.intentOwned === true,
     ).toBe(true);
     expect(manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual({
       kind: "atom",

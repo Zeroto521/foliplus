@@ -20,7 +20,7 @@ describe("HeatmapControl standalone filter runtime (no LayerControl)", () => {
 
     m.seedDeclaredFilter();
     expect(m.layerApi.getFilterValue(m.layerId, "pts")).toEqual(RANGE);
-    expect(m.layerApi.getFilterSlot(m.layerId, "pts")?.owned).toBe(false);
+    expect(m.layerApi.getFilterSlot(m.layerId, "pts")?.intentOwned).toBe(false);
     const declaredModel = m.layerApi.getFilterModel(m.layerId, "pts");
     expect(declaredModel).not.toBeNull();
     expect(declaredModel?.dimensions[0]).toMatchObject({
@@ -31,12 +31,12 @@ describe("HeatmapControl standalone filter runtime (no LayerControl)", () => {
     m.renderHexagons = vi.fn(() => {});
     m.setFilter(USER_RANGE);
     expect(m.layerApi.getFilterValue(m.layerId, "pts")).toEqual(USER_RANGE);
-    expect(m.layerApi.getFilterSlot(m.layerId, "pts")?.owned).toBe(true);
+    expect(m.layerApi.getFilterSlot(m.layerId, "pts")?.intentOwned).toBe(true);
 
     // A Clear/Reset deletes intent and the declaration seeds again.
     m.setFilter(undefined);
     expect(m.layerApi.getFilterValue(m.layerId, "pts")).toEqual(RANGE);
-    expect(m.layerApi.getFilterSlot(m.layerId, "pts")?.owned).toBe(false);
+    expect(m.layerApi.getFilterSlot(m.layerId, "pts")?.intentOwned).toBe(false);
 
     // Revalidate clamps the stored range to the fresh snapshot extent.
     m.setFilter(USER_RANGE);

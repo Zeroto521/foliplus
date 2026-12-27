@@ -131,7 +131,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
     const runtime = runtimeOf(makeMap("restore") as never);
     runtime.restore("L1", "p", RANGE);
     expect(runtime.getFilter("L1", "p")).toBe(RANGE);
-    expect(runtime.getFilterSlot("L1", "p")?.owned).toBe(true);
+    expect(runtime.getFilterSlot("L1", "p")?.intentOwned).toBe(true);
     expect(runtime.sources("L1")).toContain("p");
   });
 

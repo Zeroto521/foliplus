@@ -102,7 +102,8 @@ class MeasureManager {
    *  returns with the factory defaults. */
   get filtersTouched(): boolean {
     return (
-      this.layerApi.getFilterSlot(this.layerId, FILTER_SOURCE.MEASURE)?.owned === true
+      this.layerApi.getFilterSlot(this.layerId, FILTER_SOURCE.MEASURE)?.intentOwned ===
+      true
     );
   }
 
