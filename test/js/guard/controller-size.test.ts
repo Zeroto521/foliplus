@@ -82,8 +82,8 @@ const CONTROLLER = resolve(
  *  isLayerControlMounted facade slots with their JSDoc and the renamed
  *  visibility/mark/notify/clear forwarding members (+20), for the measured 2080.
  *  The #2632 contract-seam merge base (66571995b) already measured 2087, and
- *  this PR's §1H.1/§1H.6 boundary realignment adds +4 lines, for the measured
- *  2094; the controller split batch will push it back below 2080. */
+ *  this PR's filter tri-state and LayerApi parameter renames add +4 lines, for
+ *  the measured 2094; the controller split batch will push it back below 2080. */
 const BUDGET = 2094;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
