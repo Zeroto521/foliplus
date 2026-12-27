@@ -2,7 +2,7 @@ import { walkFiles } from "./kit/sourceScan.js";
 import { codeOnly } from "./kit/vocabularyScan.js";
 import { readFileSync } from "fs";
 import { relative, resolve } from "path";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 // Bare-timer drift guard.
 //
@@ -223,7 +223,14 @@ function isAllowed(site: CodeSite): boolean {
 const describeSite = (site: CodeSite) => `${site.file}:${site.line} — ${site.text}`;
 
 describe("bare-timer guard", () => {
-  const sites = codeSites();
+  // The whole-tree walk + TS parse is a cold-start cost (measured ~14 s on a
+  // cold cache). Run it once in beforeAll — not at describe collection — with
+  // an explicit suite budget so a slow CI cache miss does not trip the default
+  // hook timeout.
+  let sites: CodeSite[] = [];
+  beforeAll(() => {
+    sites = codeSites();
+  }, 60_000);
 
   it("delayed work goes through the timer owner, not a bare setTimeout/setInterval/rAF", () => {
     const offenders = sites.filter(site => !isAllowed(site));
