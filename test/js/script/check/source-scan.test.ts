@@ -61,6 +61,33 @@ describe("TOKEN_RE", () => {
   });
 });
 
+/** Every script under script/check that still declares its own TOKEN_RE. */
+const tokenReDefinitions = (sources: Record<string, string>): string[] =>
+  Object.keys(sources)
+    .filter(name => /^const TOKEN_RE\b/m.test(sources[name]))
+    .sort();
+
+describe("TOKEN_RE single source", () => {
+  it("is defined once across the check scripts", () => {
+    const dir = path.resolve("script/check");
+    const sources = Object.fromEntries(
+      readdirSync(dir)
+        .filter(name => name.endsWith(".mjs"))
+        .map(name => [name, readFileSync(path.join(dir, name), "utf8")]),
+    );
+    expect(tokenReDefinitions(sources)).toEqual(["source-scan.mjs"]);
+  });
+
+  it("RED: a second local definition is reported", () => {
+    expect(
+      tokenReDefinitions({
+        "source-scan.mjs": "const TOKEN_RE = /x/;",
+        "probe.mjs": "const TOKEN_RE = /x/;",
+      }),
+    ).toEqual(["probe.mjs", "source-scan.mjs"]);
+  });
+});
+
 describe("stripComments", () => {
   it("replaces block comments with spaces, preserving newlines", () => {
     const src = "const A = 1;\n/* a\n   block */\nconst B = 2;\n";

@@ -26,7 +26,6 @@ import { stripComments } from "./lexical-mask.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
-/** A single foliplus class token, exactly. */
 /** Directories no source guard reads: dependencies, build output, the virtual
  *  env, git, coverage and agent worktrees. One definition for every guard. */
 const SKIP_DIR = new Set([
@@ -38,6 +37,7 @@ const SKIP_DIR = new Set([
   ".agents",
 ]);
 
+/** A single foliplus class token, exactly. */
 const TOKEN_RE = /^foliplus-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** Recursively collect source files under `dir`, skipping `skipDirs`. */
