@@ -934,8 +934,12 @@ def build_graph(
             # Forward to the source only for an unaliased re-export: an alias
             # (export { live as alias }) must earn its own consumers, or it
             # silently inherits the source symbol's liveness and can never be
-            # reported dead (the childrenOfTree blind spot).
-            if local_sym == source_sym:
+            # reported dead (the childrenOfTree blind spot). The default name
+            # is the same special case: `export { default } from` re-exports
+            # the source's default under the barrel's default, so it must not
+            # inherit the shared (source, "default") node's liveness either
+            # (that node is also fed by every `import X from source`).
+            if local_sym == source_sym and local_sym != "default":
                 graph[(fp, local_sym)].append((source, source_sym))
 
         for source in fa.star_re_exports:

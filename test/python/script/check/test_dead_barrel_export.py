@@ -532,6 +532,35 @@ class TestReverseValidation:
         dead = mod.find_dead_exports(barrel_files, graph, sinks)
         assert [d[2] for d in dead] == ["alias"]
 
+    def test_default_reexport_does_not_inherit_source_liveness(self, tmp_path):
+        """export { default } from: the barrel's default must not inherit the
+        shared (source, "default") node's liveness through a forward edge.
+
+        ``local_sym == source_sym == "default"`` once slipped past the alias
+        guard (the names match), so the barrel got a forward edge back to the
+        source's default and could never be reported dead while the source's
+        default had any consumer. Same blind spot as an aliased re-export.
+        """
+        a = _make(tmp_path, "a.ts", "export default 1;\n")
+        b = _make(tmp_path, "index.ts", "export { default } from './a.js';\n")
+        c = _make(
+            tmp_path,
+            "consumer.ts",
+            "import X from './a.js';\nconsole.log(X);\n",
+        )
+        analyses = {
+            str(f): mod.parse_file(str(f), f.read_text(), str(tmp_path))
+            for f in (a, b, c)
+        }
+        graph = mod.build_graph(analyses, str(tmp_path))
+        # No forwarding edge from the barrel's default back to the source
+        # default — a source default consumer must not keep the barrel alive.
+        assert (str(a), "default") not in graph.get((str(b), "default"), [])
+        sinks = mod.compute_sinks(analyses, graph, set())
+        barrel_files = {fp: fa for fp, fa in analyses.items() if fa.is_barrel_scope}
+        dead = mod.find_dead_exports(barrel_files, graph, sinks)
+        assert [d[2] for d in dead] == ["default"]
+
     def test_two_hop_alias_does_not_inherit_source_liveness(self, tmp_path):
         """Two alias hops: a source consumer must not keep any alias alive.
 
