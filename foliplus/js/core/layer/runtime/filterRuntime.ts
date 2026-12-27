@@ -436,6 +436,7 @@ type LayerFilterFace = Pick<
   | "getFilterModel"
   | "dispatchFilter"
   | "hasFilterState"
+  | "hasLayerState"
 > & {
   /** Whole-layer reset: release every host registration and clear the
    *  declarations and stored intents of one layer. Returns whether owned or
@@ -451,6 +452,7 @@ const createFilterFace = (runtime: FilterRuntime): LayerFilterFace => ({
   getFilterModel: runtime.getFilterModel,
   dispatchFilter: runtime.dispatchFilter,
   hasFilterState: runtime.hasFilterState,
+  hasLayerState: runtime.hasLayerState,
   resetLayer(layerId) {
     const had = runtime.hasFilterState(layerId);
     runtime.dispatchFilter(

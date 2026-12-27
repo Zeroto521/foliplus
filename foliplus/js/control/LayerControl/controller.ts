@@ -486,14 +486,17 @@ class LayerController implements LayerApi {
   }
 
   /** The committed filter for one slot. Three states: `null` = the layer id
-   *  is not registered; `undefined` = the layer is registered but the source
-   *  has no filter; a `LayerFilter` AST = the stored frozen reference. The
-   *  registry is the existence truth — the runtime's store has no registry
-   *  knowledge, so it cannot answer the `null` state itself. */
+   *  is not registered and has no filter state; `undefined` = the layer is
+   *  registered but the source has no filter; a `LayerFilter` AST = the stored
+   *  frozen reference. Existence is the registry row OR the runtime's own
+   *  layer state: a filter-hosting layer (Heatmap/Measure) owns a synthetic
+   *  layer id that is never a registry row, so the registry alone cannot
+   *  answer the `null` state. */
   getFilterValue(layerId: string, source: string): LayerFilter | null | undefined {
-    return this.getLayer(layerId) === null
-      ? null
-      : this.filterFace.getFilter(layerId, source);
+    if (this.getLayer(layerId) === null && !this.filterFace.hasLayerState(layerId)) {
+      return null;
+    }
+    return this.filterFace.getFilter(layerId, source);
   }
 
   getFilterSlot(layerId: string, source: string): LayerFilterSlot | null {
