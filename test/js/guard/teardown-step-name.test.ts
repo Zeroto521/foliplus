@@ -1,13 +1,13 @@
 // Guard test: one unique, greppable teardown step name per semantic event.
 //
 // LayerControl names each teardown step after the bus event it unsubscribes,
-// so a failure report can say "layer-item-content-change" instead of a queue
-// index. The derivation flattens both the ":" separators and the "-" inside a
-// segment into one character, which is only injective while no event mixes the
-// two: "foliplus:foo-bar:baz" and "foliplus:foo:bar-baz" both derive
-// "foo-bar-baz". A collision would silently point a teardown failure at the
-// wrong subscription, so the EVENTS dictionary is checked against the
-// production derivation itself.
+// so a failure report can say "layer/content-change" instead of a queue
+// index. The derivation strips the bus prefix and keeps the ":" separators as
+// "/": a bus event name uses ":" to separate segments and "-" inside a
+// segment, so flattening both to one character would collide
+// ("foliplus:foo-bar:baz" and "foliplus:foo:bar-baz" both derive
+// "foo-bar-baz"). "/" appears in neither, so the derivation is one-to-one and
+// the EVENTS dictionary is checked against the production derivation itself.
 //
 // The derivation is private to lifecycle.ts. This guard scans its source line,
 // so the local mirror below cannot drift from production unnoticed: a changed
@@ -29,9 +29,9 @@ const LIFECYCLE = join(
 
 /** The production derivation, mirrored locally and pinned by the first test. */
 const teardownStepName = (event: string): string =>
-  event.replace(/^foliplus:/, "").replace(/:/g, "-");
+  event.replace(/^foliplus:/, "").replace(/:/g, "/");
 
-const STEP_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const STEP_NAME = /^[a-z0-9]+(?:[-/][a-z0-9]+)*$/;
 
 /** Step names claimed by more than one event, in first-seen order. */
 const collisions = (events: readonly string[]): string[] => {
@@ -48,12 +48,12 @@ describe("teardown step names", () => {
     // CI checks out LF; Windows working trees are CRLF.
     const source = readFileSync(LIFECYCLE, "utf8").replace(/\r\n/g, "\n");
     const derivations = source.match(
-      /event\.replace\(\/\^foliplus:\/, ""\)\.replace\(\/:\/g, "-"\)/g,
+      /event\.replace\(\/\^foliplus:\/, ""\)\.replace\(\/:\/g, "\/"\)/g,
     );
     expect(derivations).toHaveLength(1);
   });
 
-  it("derives one unique, kebab-case step name for every event", () => {
+  it("derives one unique, greppable step name for every event", () => {
     const events = Object.values(EVENTS);
     expect(events.length).toBeGreaterThan(0);
     expect(collisions(events), "two events flatten to one step name").toEqual([]);
@@ -64,12 +64,13 @@ describe("teardown step names", () => {
     expect(offShape, "a step name must stay greppable").toEqual([]);
   });
 
-  it("flags a hyphenated segment colliding with a nested one", () => {
-    // The exact ambiguity the derivation admits: without this guard the pair
-    // would look fine one name at a time.
-    const colliding = ["foliplus:foo-bar:baz", "foliplus:foo:bar-baz"];
-    expect(teardownStepName(colliding[0])).toBe("foo-bar-baz");
-    expect(collisions(colliding)).toEqual(["foo-bar-baz"]);
+  it("keeps a hyphenated segment distinct from a nested one", () => {
+    // The separator "/" makes the pair one-to-one: the ambiguity a flat "-"
+    // derivation admitted ("foo-bar-baz" for both) is gone.
+    const distinct = ["foliplus:foo-bar:baz", "foliplus:foo:bar-baz"];
+    expect(teardownStepName(distinct[0])).toBe("foo-bar/baz");
+    expect(teardownStepName(distinct[1])).toBe("foo/bar-baz");
+    expect(collisions(distinct)).toEqual([]);
   });
 
   it("keeps the bus prefix out of the step name", () => {
@@ -79,7 +80,7 @@ describe("teardown step names", () => {
       expect(teardownStepName(event).startsWith("foliplus")).toBe(false);
     }
     expect(teardownStepName("not-prefixed:layer:shown-changed")).toBe(
-      "not-prefixed-layer-shown-changed",
+      "not-prefixed/layer/shown-changed",
     );
   });
 });

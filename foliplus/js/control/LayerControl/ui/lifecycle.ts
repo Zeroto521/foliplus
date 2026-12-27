@@ -113,19 +113,19 @@ import type { FrameBatch } from "#platform/frameBatch.js";
 import type { Logger } from "#platform/type.js";
 
 /**
- * The teardown step name for one bus event: strip the bus prefix, then flatten
- * the remaining separators ("foliplus:layer:content-changed" →
- * "layer-item-content-change"). A failed unsubscribe then reports a name a reader
+ * The teardown step name for one bus event: strip the bus prefix, then keep the
+ * remaining separators as "/" ("foliplus:layer:content-changed" →
+ * "layer/content-changed"). A failed unsubscribe then reports a name a reader
  * can grep instead of a queue index.
  *
- * The mapping is injective only while no event name mixes a hyphenated segment
- * with a nested one — `foliplus:foo-bar:baz` and `foliplus:foo:bar-baz` both
- * flatten to "foo-bar-baz". test/js/guard/teardown-step-name.test.ts pins the
- * dictionary's injectivity under this function, so such a pair cannot land
- * silently.
+ * The separator is injective: a bus event name uses ":" to separate segments
+ * and "-" inside a segment, so flattening both to one character would collide
+ * ("foliplus:foo-bar:baz" and "foliplus:foo:bar-baz" both become "foo-bar-baz").
+ * "/" appears in neither, so the derivation stays one-to-one.
+ * test/js/guard/teardown-step-name.test.ts pins the derivation.
  */
 const teardownStepName = (event: string): string =>
-  event.replace(/^foliplus:/, "").replace(/:/g, "-");
+  event.replace(/^foliplus:/, "").replace(/:/g, "/");
 
 /**
  * Attach UI to the given container div.

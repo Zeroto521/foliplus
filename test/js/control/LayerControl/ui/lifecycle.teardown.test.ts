@@ -116,10 +116,10 @@ describe("LayerUI teardown — the ordered scope", () => {
       // versioned view subscription; filter and overlay-clear keep their own
       // contracts. Two clears, not one per surface: the state machine closes
       // whichever surface is open and the focus spotlight is its own map state.
-      "layer-view-changed",
-      "layer-filter-changed",
-      "control-overlay-clear",
-      "control-overlay-clear",
+      "layer/view-changed",
+      "layer/filter-changed",
+      "control/overlay-clear",
+      "control/overlay-clear",
     ]);
   });
 

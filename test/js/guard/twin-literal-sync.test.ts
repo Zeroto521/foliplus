@@ -50,6 +50,7 @@ const PY_SEARCH = "foliplus/control/SearchControl.py";
 const PY_EXPORT = "foliplus/control/ExportControl.py";
 const JS_CLASSIFY = "foliplus/js/core/value/classify.ts";
 const JS_HEATMAP_CONST = "foliplus/js/control/HeatmapControl/const.ts";
+const JS_PALETTE = "foliplus/js/core/value/palette.ts";
 const JS_SEARCH_CONST = "foliplus/js/control/SearchControl/const.ts";
 const JS_EXPORT_CONST = "foliplus/js/control/ExportControl/const.ts";
 
@@ -71,6 +72,13 @@ const jsRoleWords = (literal: string): string[] =>
   literal
     .split(",")
     .map(entry => entry.trim().match(/:\s*["']([^"']+)["']/)?.[1] ?? "")
+    .filter(Boolean);
+
+/** Scheme names out of a DEFAULT_SCHEMES literal (Python list or JS array). */
+const schemeNames = (literal: string): string[] =>
+  literal
+    .split(",")
+    .map(word => word.trim().replace(/^["']|["']$/g, ""))
     .filter(Boolean);
 
 /** The JS isHexColor shape regex, located by its owning function name.
@@ -922,6 +930,22 @@ const TWIN_SUBJECTS: TwinSubject[] = [
         pyLiteralWords(js),
         "JS fill KNOWN_KEYS accepts the Python opacity sub-key",
       ).toContain(py);
+    },
+  },
+  {
+    name: "heatmap default schemes",
+    reason:
+      "the Python HeatmapControl default list and the JS palette vocabulary offer the same scheme names",
+    py: {
+      file: PY_HEATMAP_SPEC,
+      locator: /DEFAULT_SCHEMES: list\[str\] = \[([\s\S]*?)\]/,
+    },
+    js: {
+      file: JS_PALETTE,
+      locator: /DEFAULT_SCHEMES = \[([\s\S]*?)\] as const/,
+    },
+    compare: (py, js) => {
+      expect(schemeNames(js), "JS palette names").toEqual(schemeNames(py));
     },
   },
 ];
