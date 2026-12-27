@@ -28,7 +28,7 @@ describe("public LayerApi type face", () => {
 
   it("derives dimensions and carrier kinds from the one vocabularies", () => {
     expect(LAYER_API_CAPABILITIES.dimensions).toEqual(Object.values(DIM));
-    expect(LAYER_API_CAPABILITIES.carrierKinds).toEqual(Object.values(LAYER_KIND));
+    expect(LAYER_API_CAPABILITIES.kinds).toEqual(Object.values(LAYER_KIND));
   });
 
   it("is frozen at every level", () => {
@@ -37,7 +37,7 @@ describe("public LayerApi type face", () => {
       "commands",
       "events",
       "dimensions",
-      "carrierKinds",
+      "kinds",
       "register",
       "filter",
     ] as const) {

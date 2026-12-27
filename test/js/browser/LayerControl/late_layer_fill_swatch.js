@@ -62,7 +62,7 @@
   const noCarrierKinds = new Set(["canvas", "solid", "custom"]);
   const unresolved = api
     ? layerList()
-        .filter(l => !factsOf(l.id)?.panes.length && !noCarrierKinds.has(l.carrierKind))
+        .filter(l => !factsOf(l.id)?.panes.length && !noCarrierKinds.has(l.kind))
         .map(l => l.id)
     : null;
   return {

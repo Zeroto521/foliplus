@@ -36,7 +36,7 @@ interface LeafPaint {
 
 /** One layer's paint, read once.
  *
- *  - `paintKind` is the one face the painted leaves share, `mixed` when they
+ *  - `kind` is the one face the painted leaves share, `mixed` when they
  *    disagree, and `none` when no leaf paints a color at all (a tile layer,
  *    a grid layer, an empty group, a path with no color).
  *  - `color` is `colors[0]`: the first distinct primary color, sorted, so it
@@ -52,7 +52,7 @@ interface LeafPaint {
  *  A fully transparent fill falls back to the stroke: the fill is not drawn,
  *  so the outline is the only paint, at the stroke's own opacity. */
 interface LayerPaint {
-  readonly paintKind: PaintFace | "mixed" | "none";
+  readonly kind: PaintFace | "mixed" | "none";
   readonly color: string;
   readonly border: string;
   readonly opacity: number;
@@ -190,7 +190,7 @@ const readLayerPaint = (layer: unknown, opts: PaintReadOptions = {}): LayerPaint
   const faces = new Set(painted.map(p => p.kind));
   const primary = painted.find(p => p.color === colors[0]);
   return Object.freeze({
-    paintKind: faces.size === 0 ? "none" : faces.size === 1 ? painted[0].kind : "mixed",
+    kind: faces.size === 0 ? "none" : faces.size === 1 ? painted[0].kind : "mixed",
     color: colors[0] ?? "",
     border: painted.find(p => p.border !== "")?.border ?? "",
     opacity: primary?.opacity ?? 1,

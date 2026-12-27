@@ -145,7 +145,7 @@
       if (!facts) return null;
       const strings = [
         facts.id,
-        facts.carrierKind,
+        facts.kind,
         ...facts.panes,
         ...(facts.shadowPanes ?? []),
         facts.canvasPane ?? "",

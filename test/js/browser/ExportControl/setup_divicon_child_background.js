@@ -11,7 +11,7 @@
   const TILE = window.foliplus?.core?.layer?.LAYER_KIND?.TILE ?? "tile";
   if (!api) return { error: "no LayerApi" };
   for (const li of [...layerList()]) {
-    if (li.carrierKind === TILE)
+    if (li.kind === TILE)
       api.dispatch({ kind: "visibility", id: li.id, visible: false });
   }
 

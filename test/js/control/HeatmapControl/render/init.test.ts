@@ -202,7 +202,7 @@ describe("initScan — single-layer auto-select on first scan only", () => {
     window.map.foliplus.layerApi.getLayer = vi.fn((id: string) => ({
       id,
       name: "Late",
-      carrierKind: "vector",
+      kind: "vector",
       role: "overlay",
       parentKey: null,
       path: [],

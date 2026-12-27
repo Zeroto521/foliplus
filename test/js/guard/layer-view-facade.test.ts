@@ -116,11 +116,10 @@ const sharedSame: Same<
   Pick<LayerDetail, SharedKey>,
   Pick<LayerRecord, SharedKey>
 > = true;
-// `carrierKind` is the renamed public face of the record's `kind`: the same
-// value under the disambiguated name, so it is pinned separately instead of
-// pretending the two field sets are still identical.
-const carrierKindSame: Same<LayerDetail["carrierKind"], LayerRecord["kind"]> = true;
-void carrierKindSame;
+// `kind` is the public face of the record's `kind`: the same value under the
+// same name, so it is pinned here as one fact shared by both field sets.
+const kindSame: Same<LayerDetail["kind"], LayerRecord["kind"]> = true;
+void kindSame;
 const authorNameSame: Same<
   NonNullable<LayerDetail["authorName"]>,
   LayerRecord["authorName"]

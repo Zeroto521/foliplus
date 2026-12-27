@@ -420,7 +420,7 @@ class LayerController implements LayerApi {
     const tile = layer ? this.tileFactsOf(layer) : undefined;
     return Object.freeze({
       id,
-      carrierKind: info.kind,
+      kind: info.kind,
       panes: Object.freeze(this.getLayerPanes(id)),
       canvasPane: info.canvas ? info.paneName : null,
       ...(tile ? { tile } : {}),
@@ -1118,7 +1118,7 @@ class LayerController implements LayerApi {
     const row = this.layerRowById.get(id);
     return Object.freeze({
       id: info.id,
-      carrierKind: info.kind,
+      kind: info.kind,
       name: info.name,
       role: info.role,
       [AUTHOR_NAME_KEY]: info.authorName,

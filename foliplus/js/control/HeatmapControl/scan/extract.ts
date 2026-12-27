@@ -41,7 +41,7 @@ const scanMapLayers = (m: HeatmapManager) => {
     seenIds.add(row.id);
     const info = api.getLayer?.(row.id) ?? null;
     if (!info) continue;
-    if (info.carrierKind !== LAYER_KIND.VECTOR) continue;
+    if (info.kind !== LAYER_KIND.VECTOR) continue;
 
     const extent: Array<{ lat: number; lng: number }> = [];
     let count = 0;

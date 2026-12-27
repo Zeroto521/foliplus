@@ -40,7 +40,7 @@ describe("LayerApi.getPaint", () => {
     });
 
     expect(manager.getPaint("areal1")).toEqual({
-      paintKind: "areal",
+      kind: "areal",
       color: "#22a06b",
       border: "#111111",
       opacity: 0.3,
@@ -56,7 +56,7 @@ describe("LayerApi.getPaint", () => {
     });
 
     expect(manager.getPaint("plain1")).toEqual({
-      paintKind: "none",
+      kind: "none",
       color: "",
       border: "",
       opacity: 1,
@@ -73,7 +73,7 @@ describe("LayerApi.getPaint", () => {
     // Registered but carrier-less is the empty paint, not null: null is the
     // unknown-id boundary asserted above.
     expect(manager.getPaint("noc1")).toEqual({
-      paintKind: "none",
+      kind: "none",
       color: "",
       border: "",
       opacity: 1,
@@ -89,7 +89,7 @@ describe("LayerApi.getPaint", () => {
     });
 
     const paint = manager.getPaint("mix1")!;
-    expect(paint.paintKind).toBe("mixed");
+    expect(paint.kind).toBe("mixed");
     expect(paint.multicolor).toBe(true);
     expect(paint.colors).toEqual(["#440154", "#ff0000"]);
   });
@@ -142,7 +142,7 @@ describe("LayerApi.getPaint", () => {
     // The provider's paint lives on its own canvas, not on Leaflet options:
     // the read declines to fabricate it and answers the empty paint.
     expect(manager.getPaint("hm1")).toEqual({
-      paintKind: "none",
+      kind: "none",
       color: "",
       border: "",
       opacity: 1,
