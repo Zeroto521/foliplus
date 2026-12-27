@@ -8,9 +8,9 @@
 // optional in ComponentConfig (any control may omit any field); per-
 // control interfaces are stricter and use the schema's optional flag.
 import type { ControlPosition } from "leaflet";
-import type { NormalizerSpec } from "#core/geocode/index.js";
+import type { CustomProvider } from "#core/geocode/index.js";
 
-const SCHEMA_FINGERPRINT = "a96ce46ecbb8";
+const SCHEMA_FINGERPRINT = "28c4b91c247a";
 
 type NumberStyle = "auto" | "int" | "comma" | "percent";
 type ZoomRange = { min: number; max: number };
@@ -52,15 +52,10 @@ type LayerData = {
     collide?: boolean;
   };
 }[];
-type ProviderConfig = {
-  id: string;
+type ProviderOverrides = {
   base_url?: string;
   throttle_ms?: number;
   headers?: Record<string, string>;
-  suggest?: { url: string; params?: Record<string, string | number> };
-  search?: { url: string; params?: Record<string, string | number> };
-  reverse?: { url: string; params?: Record<string, string | number> };
-  normalize?: NormalizerSpec;
 };
 
 interface ConfigCommon {
@@ -151,9 +146,9 @@ interface ConfigScale extends ConfigCommon {
 interface ConfigSearch extends ConfigCommon {
   mode: "coord" | "addr";
   zoom: number;
-  provider: string | ProviderConfig; // Built-in provider id or a custom ProviderConfig dict.
+  provider: string | CustomProvider; // Built-in provider id or a custom CustomProvider dict.
   /** Overrides for a built-in provider; only valid with a string provider. */
-  provider_config: ProviderConfig | null;
+  provider_config: ProviderOverrides | null;
   collapse_on_outside: boolean;
   panel_open: boolean;
 }
@@ -209,9 +204,9 @@ interface ComponentConfig {
   export_format?: "geojson" | "csv";
   show_zoom?: boolean;
   mode?: "coord" | "addr";
-  provider?: string | ProviderConfig; // Built-in provider id or a custom ProviderConfig dict.
+  provider?: string | CustomProvider; // Built-in provider id or a custom CustomProvider dict.
   /** Overrides for a built-in provider; only valid with a string provider. */
-  provider_config?: ProviderConfig | null;
+  provider_config?: ProviderOverrides | null;
   /** Escape hatch for truly dynamic keys not in the schema. */
   [key: string]: unknown;
 }
@@ -222,7 +217,7 @@ export type {
   FolderDefaults,
   RoleDefaults,
   LayerData,
-  ProviderConfig,
+  ProviderOverrides,
   ConfigCommon,
   ConfigExport,
   ConfigFullscreen,

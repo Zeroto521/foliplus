@@ -37,9 +37,8 @@ import { fromProviderCoords, toProviderCoords, withMapCRS } from "./mapProvider.
 import { NOMINATIM, formatAddress } from "./nominatim.js";
 import { resolveProvider, warnInvalidProvider } from "./registry.js";
 import { type GeocodeRuntime, defaultGeocodeRuntime } from "./runtime.js";
-import type { GeocodeProvider, GeocodeResult } from "./type.js";
+import type { CustomProvider, GeocodeProvider, GeocodeResult } from "./type.js";
 import { noRequestUrlError } from "./util.js";
-import type { ProviderConfig } from "#foliplus/config-schema.js";
 import { GEOCODE_TIMEOUT_MS, fetchWithTimeout } from "#platform/fetch.js";
 import { createLogger } from "#platform/log.js";
 
@@ -76,7 +75,7 @@ type ResolvedProvider = { raw: GeocodeProvider; mapAware: GeocodeProvider };
 
 const safeResolve = (
   map: L.Map,
-  provider?: string | ProviderConfig,
+  provider?: string | CustomProvider,
   providerConfig?: Record<string, unknown> | null,
 ): ResolvedProvider => {
   const spec = provider ?? map.foliplus?.geocodeProvider;
@@ -145,7 +144,7 @@ const createGeocoder = (runtime: GeocodeRuntime) => {
     lng: number | string,
     lat: number | string,
     code = "en",
-    provider?: string | ProviderConfig,
+    provider?: string | CustomProvider,
     providerConfig?: Record<string, unknown> | null,
   ): Promise<string> => {
     const resolved = safeResolve(map, provider, providerConfig);
@@ -187,7 +186,7 @@ const createGeocoder = (runtime: GeocodeRuntime) => {
     map: L.Map,
     address: string,
     code = "en",
-    provider?: string | ProviderConfig,
+    provider?: string | CustomProvider,
     providerConfig?: Record<string, unknown> | null,
   ): Promise<GeocodeResult | null> => {
     const resolved = safeResolve(map, provider, providerConfig);
@@ -243,7 +242,7 @@ const createGeocoder = (runtime: GeocodeRuntime) => {
     lng: number,
     lat: number,
     displayName: string,
-    provider?: string | ProviderConfig,
+    provider?: string | CustomProvider,
     providerConfig?: Record<string, unknown> | null,
     code = "en",
   ) => {

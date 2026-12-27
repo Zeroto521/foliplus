@@ -30,6 +30,7 @@ import type {
   EventBus as CoreEventBus,
   EventSubscriptionAPI as CoreEventSubscriptionAPI,
 } from "#core/event/index.js";
+import type { CustomProvider } from "#core/geocode/index.js";
 import type {
   CanvasHandle as CoreCanvasHandle,
   LayerApi as CoreLayerApi,
@@ -38,7 +39,6 @@ import type {
 } from "#core/layer/index.js";
 import type { HintAPI as CoreHintAPI } from "#core/overlay/index.js";
 import type { BaseControl } from "#foliplus/BaseControl.js";
-import type { ProviderConfig } from "#foliplus/config-schema.js";
 import type { LocaleTables } from "#platform/locale.js";
 
 // ── Inline CDN typings (no usable @types) ───────────────────────
@@ -178,14 +178,14 @@ declare global {
       lng: number | string,
       lat: number | string,
       code?: string,
-      provider?: string | ProviderConfig,
+      provider?: string | CustomProvider,
       providerConfig?: Record<string, unknown> | null,
     ) => Promise<string>;
     geocode: (
       map: Leaflet.Map,
       address: string,
       code?: string,
-      provider?: string | ProviderConfig,
+      provider?: string | CustomProvider,
       providerConfig?: Record<string, unknown> | null,
     ) => Promise<{ lng: number; lat: number; displayName: string } | null>;
     /** lng/lat are map CRS; displayName is the provider's raw display_name. */
@@ -195,7 +195,7 @@ declare global {
       lng: number,
       lat: number,
       displayName: string,
-      provider?: string | ProviderConfig,
+      provider?: string | CustomProvider,
       providerConfig?: Record<string, unknown> | null,
       code?: string,
     ) => void;
@@ -312,7 +312,7 @@ declare global {
     onError?: (event: string, error: unknown) => void;
     /** Default geocode provider spec for this map, registered by provider-aware
      *  controls (e.g. SearchControl) so indirect geocoding follows it. */
-    geocodeProvider?: string | ProviderConfig;
+    geocodeProvider?: string | CustomProvider;
   }
 
   /** LayerControl public API, exposed on `map.foliplus.layerApi`.

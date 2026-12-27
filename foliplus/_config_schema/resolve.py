@@ -32,7 +32,7 @@ def resolve_tag(
     1. An explicit ``FieldSpec(ts=...)`` — an override the caller wrote
        because the automatic mapping cannot decide (a ``Literal`` that is
        really ``NumberStyle``, a ``str | dict`` union that is really
-       ``ProviderConfig``, …).
+       ``CustomProvider``, …).
     2. ``X | None`` — a nullable variant of whatever ``X`` resolves to.
     3. Bare Python type, ``Literal``, ``list[X]``, ``dict[K, V]``.
 
@@ -81,7 +81,7 @@ def resolve_tag(
             tag, values, inner_nullable, inner_meta = resolve_tag(non_null[0], meta)
             return tag, values, nullable or inner_nullable, meta or inner_meta
         # A union of two unrelated branches is not a JSON shape: the caller must
-        # name it. ProviderConfig's `str | dict` reaches here as
+        # name it. CustomProvider's `str | dict` reaches here as
         # `str | TypedDict` and carries FieldSpec(ts=...) for exactly this.
         raise ValueError(
             f"cannot map union annotation {hint!r} to a TS tag — add "

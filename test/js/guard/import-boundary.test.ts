@@ -149,21 +149,6 @@ const ALLOWED: ReadonlyArray<{
     reason: "type-only NumberStyle contract, erased at compile time",
   },
   {
-    file: "core/geocode/geocoder.ts",
-    spec: "#foliplus/config-schema.js",
-    reason: "type-only ProviderConfig contract, erased at compile time",
-  },
-  {
-    file: "core/geocode/registry.ts",
-    spec: "#foliplus/config-schema.js",
-    reason: "type-only ProviderConfig contract, erased at compile time",
-  },
-  {
-    file: "core/geocode/providerConfig.ts",
-    spec: "#foliplus/config-schema.js",
-    reason: "type-only ProviderConfig contract, erased at compile time",
-  },
-  {
     file: "core/layer/intent.ts",
     spec: "#foliplus/config-schema.js",
     reason: "type-only NumberStyle contract, erased at compile time",

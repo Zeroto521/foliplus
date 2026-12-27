@@ -8,7 +8,7 @@ import {
   resolveProvider,
   reverseGeocode,
 } from "#core/geocode/index.js";
-import type { ProviderConfig } from "#foliplus/config-schema.js";
+import type { CustomProvider } from "#core/geocode/index.js";
 
 // Genuine WGS84 (EPSG:3857) maps: toWgs84 passes coordinates through
 // unchanged. The id is carried on the container element the map bound to.
@@ -81,7 +81,7 @@ describe("page-level geocode runtime", () => {
 
   it("does not cache a failure", async () => {
     vi.mocked(globalThis.fetch).mockRejectedValue(new Error("network"));
-    const fast: ProviderConfig = {
+    const fast: CustomProvider = {
       id: "fast-fail",
       throttle_ms: 0,
       base_url: "https://fail.example",

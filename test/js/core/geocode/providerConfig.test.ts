@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { type NormalizerSpec, resolveProvider } from "#core/geocode/index.js";
+import {
+  type CustomProvider,
+  type NormalizerSpec,
+  resolveProvider,
+} from "#core/geocode/index.js";
 import { providerFromConfig } from "#core/geocode/providerConfig.js";
-import type { ProviderConfig } from "#foliplus/config-schema.js";
 
 describe("providerFromConfig", () => {
-  const custom: ProviderConfig = {
+  const custom: CustomProvider = {
     id: "myapi",
     base_url: "https://geo.example.com",
     throttle_ms: 300,
@@ -177,7 +180,7 @@ describe("providerFromConfig", () => {
       id: "legacy",
       base_url: "https://x.example.com",
       normalize: { suggest: "data => data" },
-    } as unknown as ProviderConfig;
+    } as unknown as CustomProvider;
     expect(() => providerFromConfig(legacy)).toThrow(
       '[foliplus] invalid normalizer spec for provider "legacy": normalize.suggest must be a declarative expression, not source',
     );
@@ -194,7 +197,7 @@ describe("providerFromConfig", () => {
   it("warns once per provider and slot when a response walk fails", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      const config: ProviderConfig = {
+      const config: CustomProvider = {
         id: "hostile",
         base_url: "https://x.example.com",
         normalize: {

@@ -12,7 +12,7 @@ import {
   resolveProvider,
   reverseGeocode,
 } from "#core/geocode/index.js";
-import type { ProviderConfig } from "#foliplus/config-schema.js";
+import type { CustomProvider } from "#core/geocode/index.js";
 
 /** Genuine maps for the geocode suites: EPSG:3857 by default, EPSG:4326 for
  *  the domestic cases. Coordinates convert at the provider boundary on the
@@ -301,7 +301,7 @@ describe("provider selection", () => {
 });
 
 describe("custom provider (declarative dict)", () => {
-  const custom: ProviderConfig = {
+  const custom: CustomProvider = {
     id: "myapi",
     base_url: "https://geo.example.com",
     search: { url: "/search?q={q}" },
@@ -362,7 +362,7 @@ describe("custom provider (declarative dict)", () => {
         // (NormalizerSlot excludes strings by design; the rejection path is
         // what this case exercises).
         normalize: { suggest: "data => data" },
-      } as unknown as ProviderConfig;
+      } as unknown as CustomProvider;
       cacheSuggestion(mockMap, "Broken One", 1, 2, "Name", broken);
       cacheSuggestion(mockMap, "Broken Two", 1, 2, "Name", broken);
       const providerWarns = warn.mock.calls.filter(args =>
@@ -505,7 +505,7 @@ describe("error boundary", () => {
 });
 
 describe("relative and unusable provider URLs", () => {
-  const relative: ProviderConfig = {
+  const relative: CustomProvider = {
     id: "relative-api",
     throttle_ms: 0,
     search: { url: "/search?q={q}", params: { format: "json" } },

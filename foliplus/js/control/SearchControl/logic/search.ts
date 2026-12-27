@@ -15,6 +15,7 @@ import { REQUEST_PATH, beginRequest, requestCurrent } from "./request.js";
 import { type SearchControlCtx, parseCoord } from "./util.js";
 import { fromWgs84, toWgs84 } from "#core/geo/index.js";
 import {
+  type CustomProvider,
   type GeocodeProvider,
   type SuggestItem,
   formatAddress,
@@ -27,7 +28,7 @@ import {
 import { createLocationMarker } from "#core/leaflet/index.js";
 import { guardBlocked } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
-import type { ConfigSearch, ProviderConfig } from "#foliplus/config-schema.js";
+import type { ConfigSearch } from "#foliplus/config-schema.js";
 import { debounce } from "#platform/debounce.js";
 import { fetchWithTimeout } from "#platform/fetch.js";
 import { formatLatLng } from "#platform/format.js";
@@ -36,7 +37,7 @@ import { resolveLocaleCode } from "#platform/locale.js";
 
 /** Resolve the configured geocode provider (falls back to Nominatim). */
 const getProvider = (config: ConfigSearch): GeocodeProvider => {
-  const spec = config.provider as string | ProviderConfig | undefined;
+  const spec = config.provider as string | CustomProvider | undefined;
   try {
     return resolveProvider(spec, config.provider_config);
   } catch (error) {
@@ -50,7 +51,7 @@ const getProvider = (config: ConfigSearch): GeocodeProvider => {
 const providerArgs = (
   config: ConfigSearch,
 ): [
-  string | ProviderConfig | undefined,
+  string | CustomProvider | undefined,
   Record<string, unknown> | null | undefined,
 ] => [config.provider, config.provider_config];
 

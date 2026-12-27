@@ -24,70 +24,38 @@ class ProviderEndpoint(TypedDict):
     params: Mapping[str, object]
 
 
-class ProviderConfig(TypedDict, total=False):
-    """Overrides allowed for a built-in string provider."""
+class ProviderOverrides(TypedDict, total=False):
+    """Overrides allowed for a built-in string provider.
 
-    base_url: str
-    throttle_ms: int
-    headers: Mapping[str, str]
-
-
-class _CustomProviderRequired(TypedDict):
-    id: str
-
-
-class CustomProvider(_CustomProviderRequired, total=False):
-    """Declarative custom geocode provider (serialized to the JS runtime).
-
-    ``id`` is required at runtime (enforced in ``__init__``); the remaining
-    keys are optional endpoint templates and tuning knobs.
+    This is the *override* payload, distinct from ``CustomProvider`` (the
+    declarative custom provider dict).
     """
 
     base_url: str
     throttle_ms: int
     headers: Mapping[str, str]
+
+
+class _CustomProviderId(TypedDict):
+    """The one required ``CustomProvider`` key. Split into its own ``total=True``
+    TypedDict because ``Required`` is inert under ``from __future__ import
+    annotations`` (annotations are strings there, so the wrapper is lost)."""
+
+    id: str
+
+
+class CustomProvider(_CustomProviderId, ProviderOverrides, total=False):
+    """Declarative custom geocode provider (serialized to the JS runtime).
+
+    ``id`` is required at runtime (enforced in ``__init__``); the remaining
+    keys are optional endpoint templates and tuning knobs. Inherits
+    ``base_url`` / ``throttle_ms`` / ``headers`` from ``ProviderOverrides``.
+    """
+
     suggest: ProviderEndpoint
     search: ProviderEndpoint
     reverse: ProviderEndpoint
     normalize: NormalizerSpec
-
-
-# Shape descriptor for the emitted ``ProviderConfig`` alias — the single
-# source for the declarative custom-provider config that
-# ``providerFromConfig()`` consumes. The ``"*"`` key marks a
-# ``Record<string, V>``; ``(X, "?")`` marks an optional field.
-# ``ProviderEndpoint`` (``suggest`` / ``search`` / ``reverse``) is inlined
-# to keep the descriptor flat. ``params`` is the primitive union
-# ``("string", "number")``: ``withParams()`` accepts both, so narrowing it to
-# strings would reject a numeric value the runtime already handles.
-_PROVIDER_CONFIG_SHAPE = {
-    "id": "string",
-    "base_url": ("string", "?"),
-    "throttle_ms": ("number", "?"),
-    "headers": ({"*": "string"}, "?"),
-    "suggest": (
-        {
-            "url": "string",
-            "params": ({"*": ("string", "number")}, "?"),
-        },
-        "?",
-    ),
-    "search": (
-        {
-            "url": "string",
-            "params": ({"*": ("string", "number")}, "?"),
-        },
-        "?",
-    ),
-    "reverse": (
-        {
-            "url": "string",
-            "params": ({"*": ("string", "number")}, "?"),
-        },
-        "?",
-    ),
-    "normalize": ("NormalizerSpec", "?"),
-}
 
 
 class SearchControl(BaseControl):
@@ -256,16 +224,20 @@ class SearchControl(BaseControl):
         provider: Annotated[
             ProviderId | CustomProvider,
             FieldSpec(
-                ts="string | ProviderConfig",
-                note="Built-in provider id or a custom ProviderConfig dict.",
+                ts="string | CustomProvider",
+                note="Built-in provider id or a custom CustomProvider dict.",
             ),
         ] = "nominatim",
         provider_config: Annotated[
-            ProviderConfig | None,
+            ProviderOverrides | None,
             FieldSpec(
-                ts="ProviderConfig",
-                name="ProviderConfig",
-                shape=_PROVIDER_CONFIG_SHAPE,
+                ts="ProviderOverrides",
+                name="ProviderOverrides",
+                shape={
+                    "base_url": ("string", "?"),
+                    "throttle_ms": ("number", "?"),
+                    "headers": ({"*": "string"}, "?"),
+                },
                 note="Overrides for a built-in provider; only valid with a "
                 "string provider.",
             ),
