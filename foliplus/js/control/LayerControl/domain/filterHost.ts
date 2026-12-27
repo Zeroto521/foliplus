@@ -174,7 +174,8 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
   const counts = (id: string): { kept: number; total: number } => {
     const features = deps.getFeatures(id);
     if (!features) return { kept: 0, total: 0 };
-    const filter = deps.layerApiOf().getFilterValue(id, FILTER_SOURCE.GENERIC);
+    const filter =
+      deps.layerApiOf().getFilterValue(id, FILTER_SOURCE.GENERIC) ?? undefined;
     const hidden = filterLeafSet(features.features, filter, {
       revision: deps.cache.getRevision(id),
     });
@@ -293,7 +294,7 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
   const replay = (id: string): void => {
     deps.frame.flushNow();
     const filter = deps.layerApiOf().getFilterValue(id, FILTER_SOURCE.GENERIC);
-    if (filter === undefined) return;
+    if (filter == null) return;
     applyClass(id, filter, true);
   };
 

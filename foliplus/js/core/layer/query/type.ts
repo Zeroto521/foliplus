@@ -363,9 +363,11 @@ interface LayerApi {
   registerFilterHost: (registration: FilterHostRegistration) => () => void;
   /** Write (or `undefined` to clear) the author declaration of one slot. */
   setFilterDeclaration: (layerId: string, source: string, filter: LayerFilter) => void;
-  /** The committed filter for one slot (`undefined` = none). Returns the
-   *  stored frozen AST reference; read-only, never a copy. */
-  getFilterValue: (layerId: string, source: string) => LayerFilter | undefined;
+  /** The committed filter for one slot. Three states: `null` = the layer id
+   *  is not registered; `undefined` = the layer is registered but the source
+   *  has no filter; a `LayerFilter` AST = the stored frozen reference
+   *  (read-only, never a copy). */
+  getFilterValue: (layerId: string, source: string) => LayerFilter | null | undefined;
   /** Pure-data snapshot of one slot, or null when the slot has no host,
    *  declaration or owned intent. */
   getFilterSlot: (layerId: string, source: string) => LayerFilterSlot | null;

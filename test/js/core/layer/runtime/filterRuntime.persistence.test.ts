@@ -208,10 +208,10 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
       }),
     ).toEqual({ ok: true, changed: true });
     expect(api.dispatch({ kind: "filterReset", id: "L1" })).toEqual({ ok: true });
-    expect(api.getFilterValue("L1", "generic")).toBeUndefined();
+    expect(api.getFilterValue("L1", "generic")).toBeNull();
     bindFilterPersistence(map as never, controllerAdapter);
     expect(persisted).toBeUndefined();
-    expect(api.getFilterValue("L1", "generic")).toBeUndefined();
+    expect(api.getFilterValue("L1", "generic")).toBeNull();
   });
 
   it("standalone whole-layer clear removes only that layer from an existing controller doc", () => {
@@ -240,7 +240,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
     api.dispatch({ kind: "filterReset", id: "L1" });
     bindFilterPersistence(map as never, controllerAdapter);
     expect(persisted).toEqual(oldOther);
-    expect(api.getFilterValue("L1", "generic")).toBeUndefined();
+    expect(api.getFilterValue("L1", "generic")).toBeNull();
     expect(api.getFilterValue("OTHER", "generic")).toEqual(RANGE);
   });
 

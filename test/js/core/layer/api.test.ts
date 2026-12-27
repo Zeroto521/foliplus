@@ -217,6 +217,25 @@ describe("ensureLayerApi", () => {
     expect(api.canFilter("stub1")).toBe(true);
   });
 
+  it("lightweight getFilterValue answers the three documented states", () => {
+    const api = ensureLayerApi(map);
+    // null: the layer id has no runtime state (never registered).
+    expect(api.getFilterValue("stub1", "dynamic")).toBeNull();
+    // undefined: the layer is registered (a host answers the slot) but the
+    // source carries no committed value.
+    api.registerFilterHost({
+      layerId: "stub1",
+      source: "dynamic",
+      contractVersion: FILTER_HOST_CONTRACT_VERSION,
+      host: { normalize: filter => filter, apply: () => {}, invalidate: () => {} },
+    });
+    expect(api.getFilterValue("stub1", "dynamic")).toBeUndefined();
+    // a LayerFilter AST: a declared value is returned as the stored reference.
+    const committed = { kind: "atom", field: "v", op: "eq", value: 1 } as const;
+    api.setFilterDeclaration("stub1", "dynamic", committed);
+    expect(api.getFilterValue("stub1", "dynamic")).toEqual(committed);
+  });
+
   it("lightweight canFilter answers true once a host answers a model", () => {
     // A dynamic (non-built-in) source is the only one a third party may host;
     // a host that answers a model is exactly what the panel would render.

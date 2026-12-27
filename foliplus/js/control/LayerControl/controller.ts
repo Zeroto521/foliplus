@@ -485,8 +485,15 @@ class LayerController implements LayerApi {
     this.filterFace.setDeclaration(layerId, source, filter);
   }
 
-  getFilterValue(layerId: string, source: string): LayerFilter | undefined {
-    return this.filterFace.getFilter(layerId, source);
+  /** The committed filter for one slot. Three states: `null` = the layer id
+   *  is not registered; `undefined` = the layer is registered but the source
+   *  has no filter; a `LayerFilter` AST = the stored frozen reference. The
+   *  registry is the existence truth — the runtime's store has no registry
+   *  knowledge, so it cannot answer the `null` state itself. */
+  getFilterValue(layerId: string, source: string): LayerFilter | null | undefined {
+    return this.getLayer(layerId) === null
+      ? null
+      : this.filterFace.getFilter(layerId, source);
   }
 
   getFilterSlot(layerId: string, source: string): LayerFilterSlot | null {

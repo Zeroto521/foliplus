@@ -149,8 +149,13 @@ const ensureLayerApi = (map: L.Map, force = false): LayerApi => {
   // `getFilterValue` is mapped by hand because the runtime's method is named
   // `getFilter`: handing the runtime itself to `layerQueryOf` would read the
   // absent `getFilterValue` slot and answer `undefined` for a committed value.
+  // Behind the stub there is no registry, so the store's own layer-state
+  // probe is the honest existence signal: an unknown layer answers `null`.
   const query = layerQueryOf({
-    getFilterValue: (layerId, source) => filterRuntime.getFilter(layerId, source),
+    getFilterValue: (layerId, source) =>
+      filterRuntime.hasLayerState(layerId)
+        ? filterRuntime.getFilter(layerId, source)
+        : null,
     getFilterSlot: (layerId, source) => filterRuntime.getFilterSlot(layerId, source),
     getFilterModel: (layerId, source) => filterRuntime.getFilterModel(layerId, source),
   });
