@@ -9,8 +9,7 @@
 // the spec: controls that keep state on the instance (Search, Fullscreen,
 // Scale, Locate) omit `createManager` and get no `manager` / `mgr` at all;
 // controls with a heavy class body (Search, Heatmap) extend the factory's
-// return value instead. Extra per-control methods go in the `methods` bag,
-// Object.assigned onto the prototype so `this`-self-calls keep resolving.
+// return value instead.
 //
 // Lives in #core so it ships in the shared bundle and is externalized from
 // every component; `config` is therefore a spec field, not a free-variable read
@@ -78,11 +77,6 @@ type DefineControlSpec<M = never, C extends ConfigCommon = ComponentConfig> = {
   buildDOM?: (this: ControlInstance<M, C>) => HTMLElement;
   /** Component teardown; runs before the factory nulls `this.manager`. */
   destroy?: (this: ControlInstance<M, C>) => void;
-  /** Extra prototype methods. Object.assigned onto the prototype. No entry
-   *  currently supplies `methods`; the signature stays receiver-typed and
-   *  argument-free so the first consumer narrows it with its real shape
-   *  instead of inheriting an `any` surface. */
-  methods?: { [key: string]: (this: ControlInstance<M, C>) => unknown };
 };
 
 /** The constructable class returned by {@link defineControl}. */
@@ -149,7 +143,6 @@ const defineControl = <M = never, C extends ConfigCommon = ComponentConfig>(
     ownerEvents,
     buildDOM,
     destroy,
-    methods,
   } = spec;
 
   if (expectedIdentity) {
@@ -201,7 +194,6 @@ const defineControl = <M = never, C extends ConfigCommon = ComponentConfig>(
     });
   }
 
-  if (methods) Object.assign(Control.prototype, methods);
   if (buildDOM) {
     Object.assign(Control.prototype, {
       buildDOM(this: ControlInstance<M, C>) {
