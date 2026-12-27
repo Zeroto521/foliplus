@@ -63,7 +63,7 @@ describe("HeatmapControl Clear keeps the selection cleared", () => {
   });
 
   it("does not resurrect the declared starting layer", () => {
-    const { m, ctrl, panel } = setup(makeConfig({ layer: "Only" } as never));
+    const { m, ctrl, panel } = setup(makeConfig({ layer: "Only" }));
     stubOnePointLayer();
     m.state.hasScanned = true;
     m.selectedLayerId = "only";

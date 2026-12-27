@@ -139,7 +139,7 @@ describe("layerCanBorder", () => {
           getSouthWest: () => ({ lat: 0, lng: 0 }),
           getNorthEast: () => ({ lat: 1, lng: 1 }),
         })),
-      } as never,
+      },
     });
     expect(BORDER_DIMENSION.gate!(ui, "point1")).toBe(false);
   });
@@ -161,7 +161,7 @@ describe("layerCanBorder", () => {
           getSouthWest: () => ({ lat: 0, lng: 0 }),
           getNorthEast: () => ({ lat: 1, lng: 1 }),
         })),
-      } as never,
+      },
     });
     expect(BORDER_DIMENSION.gate!(ui, "empty1")).toBe(false);
   });

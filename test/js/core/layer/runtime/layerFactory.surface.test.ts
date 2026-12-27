@@ -486,7 +486,7 @@ describe("LayerFactory", () => {
       expect(() =>
         factory.createSurface({
           id: "bad",
-          content: { kind: "nope" } as never,
+          content: { kind: "nope" },
         }),
       ).toThrow(/unhandled surface kind/);
     });

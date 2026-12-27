@@ -33,7 +33,7 @@ describe("getColorScale", () => {
     const colorsSpy = vi.fn(() => ["#a", "#b"]);
     const modeSpy = vi.fn(() => ({ colors: colorsSpy }));
     const scaleSpy = vi.fn(() => ({ mode: modeSpy }));
-    globalThis.chroma = { scale: scaleSpy } as never;
+    globalThis.chroma = { scale: scaleSpy };
     expect(getColorScale("Reds", 2)).toEqual(["#a", "#b"]);
     expect(scaleSpy).toHaveBeenCalledWith("Reds");
     expect(modeSpy).toHaveBeenCalledWith("lab");
@@ -57,7 +57,7 @@ describe("getColorScale", () => {
       scale: () => {
         throw new Error("unknown scheme");
       },
-    } as never;
+    };
     expect(() => getColorScale("NotAScheme", 2)).toThrow(
       /chroma cannot build a scale from "NotAScheme"/,
     );
@@ -74,7 +74,7 @@ describe("getColorScale", () => {
         const thrown: unknown = null;
         throw thrown;
       },
-    } as never;
+    };
     expect(() => getColorScale("Reds", 2)).toThrow(
       /chroma cannot build a scale from "Reds"/,
     );
@@ -91,7 +91,7 @@ describe("getColorScale", () => {
       scale: () => {
         throw new Error("unknown scheme");
       },
-    } as never;
+    };
     expect(safeColorScale("NotAScheme", 2)).toEqual([
       SCHEME_FALLBACK_COLOR,
       SCHEME_FALLBACK_COLOR,
@@ -120,7 +120,7 @@ describe("getCategoryColors", () => {
   it("requests discrete colors without interpolating in lab mode", () => {
     const colorsSpy = vi.fn(() => ["#a", "#b", "#c"]);
     const scaleSpy = vi.fn(() => ({ colors: colorsSpy }));
-    globalThis.chroma = { scale: scaleSpy } as never;
+    globalThis.chroma = { scale: scaleSpy };
     expect(getCategoryColors("Set3", 3)).toEqual(["#a", "#b", "#c"]);
     expect(scaleSpy).toHaveBeenCalledWith("Set3");
     // No .mode() call: a qualitative scheme must stay discrete.
@@ -128,7 +128,7 @@ describe("getCategoryColors", () => {
   });
   it("caps the count at the family max so colors never cycle", () => {
     const colorsSpy = vi.fn(() => ["#1", "#2"]);
-    globalThis.chroma = { scale: () => ({ colors: colorsSpy }) } as never;
+    globalThis.chroma = { scale: () => ({ colors: colorsSpy }) };
     // Set2 has 8 colors; asking for 12 must request only 8.
     getCategoryColors("Set2", 12);
     expect(colorsSpy).toHaveBeenCalledWith(8);
@@ -140,7 +140,7 @@ describe("getCategoryColors", () => {
     Object.setPrototypeOf(CATEGORY_SCHEMES, { inheritedScheme: 1 });
     try {
       const colorsSpy = vi.fn(() => ["#a", "#b"]);
-      globalThis.chroma = { scale: () => ({ colors: colorsSpy }) } as never;
+      globalThis.chroma = { scale: () => ({ colors: colorsSpy }) };
       getCategoryColors("inheritedScheme", 2);
       expect(colorsSpy).toHaveBeenCalledWith(2);
     } finally {
@@ -159,7 +159,7 @@ describe("getCategoryColors", () => {
       scale: () => {
         throw new Error("unknown scheme");
       },
-    } as never;
+    };
     expect(getCategoryColors("NotAScheme", 3)).toEqual([
       SCHEME_FALLBACK_COLOR,
       SCHEME_FALLBACK_COLOR,

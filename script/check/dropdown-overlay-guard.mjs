@@ -37,6 +37,7 @@ import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 
+/** Walk a directory and return source files (`.ts`), skipping build dirs. */
 const walk = (dir, out = []) =>
   collectSources(dir, { suffixes: [".ts"], skipDirs: SKIP_DIR, out });
 
@@ -47,7 +48,6 @@ const DECLARE_FILES = new Set([
   "foliplus/js/ui/form/rampForm.ts",
 ]);
 
-/** Walk a directory and return source files (`.ts`), skipping build dirs. */
 /** Decode \uXXXX escapes so a callee spelled `create\u0044ropdown` is
  *  prefiltered like the parser reads it (`createDropdown`). This decodes the
  *  whole source, strings and comments included, so it is a SUPERSET of the

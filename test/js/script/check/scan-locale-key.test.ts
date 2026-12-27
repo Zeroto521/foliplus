@@ -1,12 +1,13 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { join, resolve } from "node:path";
+import { describe, expect, it, vi } from "vitest";
 import {
   collect,
   collectAll,
   extractLiterals,
   isFullKey,
+  main,
   prefixFor,
   walk,
 } from "#script/check/scan-locale-key.mjs";
@@ -141,6 +142,33 @@ describe("collect", () => {
 });
 
 describe("collectAll / walk", () => {
+  it("reads the scan root from its argv parameter, never at module load", () => {
+    // The module once read process.argv[2] in a top-level const, so importing
+    // it picked up whatever argv the test runner had. The root is a parameter
+    // of main() now; the CLI default stays the production tree.
+    const src = readFileSync(
+      resolve(process.cwd(), "script", "check", "scan-locale-key.mjs"),
+      "utf-8",
+    );
+    expect(src).not.toContain("process.argv[2]");
+    expect(src).toContain("const main = (argv = process.argv.slice(2))");
+  });
+
+  it("prints the sorted keys for the root passed in argv and returns 0", () => {
+    const root = mkdtempSync(join(tmpdir(), "scan-locale-"));
+    const spy = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    try {
+      mkdirSync(join(root, "control", "LayerControl"), { recursive: true });
+      writeFileSync(join(root, "control", "LayerControl", "ui.ts"), 'T("title")');
+      expect(main([root])).toBe(0);
+      const out = spy.mock.calls.map(call => String(call[0])).join("");
+      expect(JSON.parse(out)).toEqual(["LayerControl.title"]);
+    } finally {
+      spy.mockRestore();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("walks a synthetic root and returns the sorted union of keys", () => {
     const root = mkdtempSync(join(tmpdir(), "scan-locale-"));
     try {

@@ -240,7 +240,7 @@ describe("LayerUI style panel", () => {
     manager.registerLayer({
       id: "cluster1",
       name: "Cluster",
-      layer: { options: {}, eachLayer: vi.fn(), _topClusterLevel: {} } as never,
+      layer: { options: {}, eachLayer: vi.fn(), _topClusterLevel: {} },
       styleProvider: () => ({ labelShow: true, labelSize: 14, labelColor: "#ff0000" }),
       styleApply: vi.fn(),
     });
@@ -262,7 +262,7 @@ describe("LayerUI style panel", () => {
     manager.registerLayer({
       id: "cluster2",
       name: "Cluster2",
-      layer: { options: {}, eachLayer: vi.fn(), _topClusterLevel: {} } as never,
+      layer: { options: {}, eachLayer: vi.fn(), _topClusterLevel: {} },
     });
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "count", numeric: true },

@@ -136,20 +136,20 @@ describe("createFilterHost — explicit deps, one funnel", () => {
     const host = createFilterHost(deps);
     const filter = { kind: FILTER_KIND.ENUM, field: "kind", values: ["park"] };
 
-    api.dispatch.mockReturnValueOnce({ ok: false, changed: false } as never);
+    api.dispatch.mockReturnValueOnce({ ok: false, changed: false });
     host.commit("a", undefined);
     expect(bump).not.toHaveBeenCalled();
 
-    api.dispatch.mockReturnValueOnce({ ok: false, changed: false } as never);
-    host.commit("a", filter as never);
+    api.dispatch.mockReturnValueOnce({ ok: false, changed: false });
+    host.commit("a", filter);
     expect(bump).not.toHaveBeenCalled();
 
     api.dispatch.mockReturnValueOnce({ ok: true, changed: false });
-    host.commit("a", filter as never);
+    host.commit("a", filter);
     expect(bump).not.toHaveBeenCalled();
 
     api.dispatch.mockReturnValueOnce({ ok: true, changed: true });
-    host.commit("a", filter as never);
+    host.commit("a", filter);
     expect(bump).toHaveBeenCalledTimes(1);
   });
 

@@ -185,7 +185,7 @@ function makeManager(
     on: vi.fn(),
     off: vi.fn(),
   };
-  if (opts?.pureStub) ensureLayerAPI(map as never);
+  if (opts?.pureStub) ensureLayerAPI(map);
   else configureTestFilterStore(map);
   const manager = new HeatmapManager(map, {
     T: createScopedTranslator(window.CONFIG),

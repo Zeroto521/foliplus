@@ -20,7 +20,7 @@ describe("setInteractive", () => {
 
   it("is a no-op when already at the target value", () => {
     const { leaf, el } = makeLeaf(false);
-    setInteractive(leaf as never, false);
+    setInteractive(leaf, false);
     expect(leaf.removeInteractiveTarget).not.toHaveBeenCalled();
     expect(el.classList.contains("leaflet-interactive")).toBe(false);
   });
@@ -28,7 +28,7 @@ describe("setInteractive", () => {
   it("is a no-op for a detached layer (no _map)", () => {
     const { leaf } = makeLeaf(true);
     delete (leaf as unknown as { _map?: unknown })._map;
-    setInteractive(leaf as never, false);
+    setInteractive(leaf, false);
     // The option still flips (applied on next add), but no targets touched.
     expect(leaf.options.interactive).toBe(false);
     expect(leaf.removeInteractiveTarget).not.toHaveBeenCalled();
@@ -36,7 +36,7 @@ describe("setInteractive", () => {
 
   it("disabling an SVG path removes the class and unregisters its hit target", () => {
     const { leaf, el } = makeLeaf(true);
-    setInteractive(leaf as never, false);
+    setInteractive(leaf, false);
     expect(leaf.options.interactive).toBe(false);
     expect(el.classList.contains("leaflet-interactive")).toBe(false);
     expect(leaf.removeInteractiveTarget).toHaveBeenCalledWith(el);
@@ -45,7 +45,7 @@ describe("setInteractive", () => {
 
   it("enabling an SVG path re-adds the class and re-registers its hit target", () => {
     const { leaf, el } = makeLeaf(false);
-    setInteractive(leaf as never, true);
+    setInteractive(leaf, true);
     expect(leaf.options.interactive).toBe(true);
     expect(el.classList.contains("leaflet-interactive")).toBe(true);
     expect(leaf.addInteractiveTarget).toHaveBeenCalledWith(el);
@@ -63,7 +63,7 @@ describe("setInteractive", () => {
       addInteractiveTarget: vi.fn(),
       removeInteractiveTarget: vi.fn(),
     };
-    setInteractive(leaf as never, false);
+    setInteractive(leaf, false);
     expect(icon.classList.contains("leaflet-interactive")).toBe(false);
     expect(leaf.removeInteractiveTarget).toHaveBeenCalledWith(icon);
   });
@@ -80,7 +80,7 @@ describe("setInteractive", () => {
       addInteractiveTarget: vi.fn(),
       removeInteractiveTarget: vi.fn(),
     };
-    setInteractive(leaf as never, true);
+    setInteractive(leaf, true);
     expect(initInteraction).toHaveBeenCalledTimes(1);
     // The icon is handled by _initInteraction — not double-registered here.
     expect(leaf.addInteractiveTarget).not.toHaveBeenCalled();
@@ -88,7 +88,7 @@ describe("setInteractive", () => {
 
   it("does not throw for a layer without options", () => {
     const layer = { _map: {} as L.Map };
-    expect(() => setInteractive(layer as never, false)).not.toThrow();
+    expect(() => setInteractive(layer, false)).not.toThrow();
   });
 });
 

@@ -164,9 +164,8 @@ describe("ExportControl entry -- destroying mid-export", () => {
     // This unit test reaches the lazy manager without onAdd, so the base
     // class never binds the producer. Install the same capability the mount
     // would, before the getter runs.
-    (ctrl as unknown as { eventProducer: unknown }).eventProducer = makeProducer(
-      mockMap as never,
-    ).producer;
+    (ctrl as unknown as { eventProducer: unknown }).eventProducer =
+      makeProducer(mockMap).producer;
   });
 
   it("removes the blocker, unlocks the map and releases the mode", () => {

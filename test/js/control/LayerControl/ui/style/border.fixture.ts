@@ -126,7 +126,7 @@ export const BASE_LAYER = {
   id: "base1",
   name: "OSM",
   role: "base",
-  layer: { options: {}, setZIndex: vi.fn() } as never,
+  layer: { options: {}, setZIndex: vi.fn() },
   paneName: "tilePane",
 };
 

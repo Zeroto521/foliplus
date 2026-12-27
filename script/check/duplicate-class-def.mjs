@@ -49,7 +49,7 @@
  */
 import { runCli } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
-import { collectSources, parseClassDefs } from "./source-scan.mjs";
+import { TOKEN_RE, collectSources, parseClassDefs } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -88,9 +88,6 @@ const EXEMPTIONS = [
  * @type {{token: string, batch: string, sites: string[], reason: string}[]}
  */
 const BASELINE_PENDING = [];
-
-/** A single `foliplus-*` class name. */
-const TOKEN_RE = /^foliplus-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** Group owner sites by class name and keep the groups with more than one
  *  site. @returns [{token, sites}] sorted by token, for stable output. */

@@ -25,18 +25,18 @@ describe("findLayer", () => {
   it("resolves a layer from map._layers", () => {
     const layer = {};
     const map = { _layers: { foo: layer } };
-    expect(findLayer(map as never, "foo")).toBe(layer);
+    expect(findLayer(map, "foo")).toBe(layer);
   });
 
   it("resolves a layer from a window global", () => {
     const layer = {};
     (window as unknown as Record<string, unknown>).myLayer = layer;
-    expect(findLayer({} as never, "myLayer")).toBe(layer);
+    expect(findLayer({}, "myLayer")).toBe(layer);
     delete (window as unknown as Record<string, unknown>).myLayer;
   });
 
   it("returns null when the layer is unknown", () => {
-    expect(findLayer({} as never, "nope")).toBeNull();
+    expect(findLayer({}, "nope")).toBeNull();
   });
 
   it("returns null when no browser window exists", () => {
@@ -45,7 +45,7 @@ describe("findLayer", () => {
     vi.stubGlobal("window", undefined);
     let found: L.Layer | null;
     try {
-      found = findLayer({} as never, "myLayer");
+      found = findLayer({}, "myLayer");
     } finally {
       vi.unstubAllGlobals();
     }

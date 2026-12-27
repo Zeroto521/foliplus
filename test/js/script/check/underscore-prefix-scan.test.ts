@@ -23,6 +23,31 @@ const makeRoot = (withHit: boolean): string => {
 };
 
 describe("underscore-prefix scan", () => {
+  const makeMaskRoot = (sources: Record<string, string>): string => {
+    const root = mkdtempSync(join(tmpdir(), "underscore-mask-"));
+    roots.push(root);
+    const js = join(root, "foliplus", "js");
+    mkdirSync(js, { recursive: true });
+    for (const [name, content] of Object.entries(sources)) {
+      writeFileSync(join(js, name), content);
+    }
+    return root;
+  };
+
+  it("ignores old spellings that appear only in comments, strings or regexes", () => {
+    const root = makeMaskRoot({
+      "comments.ts": "// const _index = -1;\n/* _cleanup */\n",
+      "strings.ts":
+        'const a = "_index";\nconst b = `_cleanup`;\nconst re = /_TABLES/;\n',
+    });
+    expect(scan(root)).toEqual([]);
+  });
+
+  it("still reports a real code identifier after masking", () => {
+    const root = makeMaskRoot({ "bad.ts": "const _index = -1;\n" });
+    expect(scan(root)).toEqual(["foliplus/js/bad.ts :: _index"]);
+  });
+
   it("finds no old spellings in the production tree", () => {
     expect(scan()).toEqual([]);
   });

@@ -116,7 +116,7 @@ describe("a refused hover never commits", () => {
     ui.c.findLayer = vi.fn(() => ({
       eachLayer: vi.fn(),
       _layers: {},
-    })) as never;
+    }));
     const member = rowOf(ui, "b1");
     pinRect(member, 100, 36);
     const reorder = vi.spyOn(ui.c, "reorderLayer");

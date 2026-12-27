@@ -178,7 +178,7 @@ describe("LayerUI style panel — fill color", () => {
   it("resetLayerFill walks past a leaf with no setStyle or eachLayer", () => {
     const fixture = initWithFillLayer();
 
-    fixture.fillLayer.leaves[1] = { options: {} } as never;
+    fixture.fillLayer.leaves[1] = { options: {} };
 
     commitNow(fixture.ui, "overlay1", "color", "#ff0000");
 

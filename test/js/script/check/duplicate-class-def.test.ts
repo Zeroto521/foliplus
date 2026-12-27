@@ -14,12 +14,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   BASELINE_PENDING,
   EXEMPTIONS,
+  TOKEN_RE,
   findDuplicateClassDefs,
   isExempt,
   isPending,
   main,
   parseClassDefs,
 } from "#script/check/duplicate-class-def.mjs";
+import { TOKEN_RE as SHARED_TOKEN_RE } from "#script/check/source-scan.mjs";
 
 const REPO = process.cwd();
 const PANEL_CLASS_FILE = path.join(
@@ -56,6 +58,13 @@ afterEach(() => {
 });
 
 describe("parseClassDefs", () => {
+  it("re-exports the one shared TOKEN_RE instead of owning a copy", () => {
+    // The class-token grammar belongs to source-scan.mjs: the duplicate
+    // detector and the class-map parser must agree on what a token is, so a
+    // second local copy could drift from the parser's rule.
+    expect(TOKEN_RE).toBe(SHARED_TOKEN_RE);
+  });
+
   it("finds a camelCase key inside a class const map", () => {
     // The scheme picker owns DEFAULT_CLASSES.active in lowercase — the first
     // audit pass dropped it because it only looked at ALL_CAPS keys.

@@ -320,7 +320,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "intent-axis-typed-read":
     "string/number intent axes narrow through the store's typed readers only (getString/getNumber on LayerIntentStore); explicit 0 and empty string stay live, wrong-typed stored values read undefined",
   "host-double-cast":
-    "the host-double suites keep their fetch and 2D-context doubles typed: one shared declaration in the fixture and no `as unknown as` widening back into the tests",
+    "the whole test/js tree is scanned by AST for two host double assertions - `as unknown as typeof fetch` and `as unknown as CanvasRenderingContext2D` - with zero allowlist; both doubles come from the typed factories in test/js/hostDouble.fixture.ts",
 };
 
 export { GUARD_TREE_SUBJECTS };

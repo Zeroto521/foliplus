@@ -36,7 +36,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
           role: "base",
 
-          layer: { options: {}, setZIndex: vi.fn() } as never,
+          layer: { options: {}, setZIndex: vi.fn() },
 
           paneName: "tilePane",
         },
@@ -143,7 +143,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
             role: "base",
 
-            layer: { options: {}, setZIndex: vi.fn() } as never,
+            layer: { options: {}, setZIndex: vi.fn() },
 
             paneName: "tilePane",
           },
@@ -318,7 +318,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
             role: "base",
 
-            layer: { options: {}, setZIndex: vi.fn() } as never,
+            layer: { options: {}, setZIndex: vi.fn() },
 
             paneName: "tilePane",
           },
@@ -339,7 +339,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
         { name: "count", numeric: true },
       ]);
 
-      vi.spyOn(ui.c, "findLayer").mockReturnValue(layer as never);
+      vi.spyOn(ui.c, "findLayer").mockReturnValue(layer);
 
       expect(FILL_DIMENSION.value!(ui, "overlay1")?.mode).toBe("value");
     });
@@ -375,7 +375,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
         return leaf;
       };
 
-      const layer = { leaves: [makeBadLeaf(), makeBadLeaf()], options: {} } as never;
+      const layer = { leaves: [makeBadLeaf(), makeBadLeaf()], options: {} };
 
       installChroma(["#111111", "#222222"]);
 
@@ -392,7 +392,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
             role: "base",
 
-            layer: { options: {}, setZIndex: vi.fn() } as never,
+            layer: { options: {}, setZIndex: vi.fn() },
 
             paneName: "tilePane",
           },

@@ -530,7 +530,7 @@ describe("resetPanel — shared reset (Clear button + more-menu clear)", () => {
     m.scheme = "Greens";
     m.numClasses = 8;
     m.method = "quantile";
-    m.cache.features = [] as never;
+    m.cache.features = [];
 
     resetPanel(ctrl);
 

@@ -1,3 +1,4 @@
+import { fetchResponse } from "#test/hostDouble.fixture.js";
 import { runEntry } from "../fixture.js";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
@@ -149,18 +150,11 @@ describe("loadEvent", () => {
 });
 
 // ── HTTP protocol (presign + PUT) ────────────────────────────────────
-const jsonRes = (status: number, body: unknown) =>
-  ({
-    ok: status >= 200 && status < 300,
-    status,
-    statusText: String(status),
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-  }) as Response;
-
 describe("getPreSignedUrl", () => {
   it("POSTs preProcessed service params and returns data.url", async () => {
-    const fetchImpl = vi.fn(async () => jsonRes(200, { url: "https://signed" }));
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(fetchResponse({ body: { url: "https://signed" } }));
     const url = await getPreSignedUrl({
       token: "tok",
       serviceParams: {
@@ -174,26 +168,28 @@ describe("getPreSignedUrl", () => {
         service: "github-actions",
         slug: "Zeroto521/foliplus",
       },
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl,
     });
     expect(url).toBe("https://signed");
     expect(fetchImpl).toHaveBeenCalledTimes(1);
-    const [reqUrl, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    const [reqUrl, init] = fetchImpl.mock.calls[0];
     expect(reqUrl).toBe("https://api.codecov.io/upload/bundle_analysis/v1");
-    expect(init.method).toBe("POST");
-    expect((init.headers as Record<string, string>).Authorization).toBe("token tok");
-    const body = JSON.parse(String(init.body));
+    expect(init?.method).toBe("POST");
+    expect((init?.headers as Record<string, string>).Authorization).toBe("token tok");
+    const body = JSON.parse(String(init?.body));
     expect(body.slug).toBe("Zeroto521::::foliplus");
     expect(body.branch).toBe("b");
   });
 
   it("throws on a non-ok response", async () => {
-    const fetchImpl = vi.fn(async () => jsonRes(401, { detail: "nope" }));
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(fetchResponse({ status: 401, body: { detail: "nope" } }));
     await expect(
       getPreSignedUrl({
         token: "bad",
         serviceParams: { commit: "c", slug: "a/b" },
-        fetchImpl: fetchImpl as unknown as typeof fetch,
+        fetchImpl,
       }),
     ).rejects.toThrow(/401/);
   });
@@ -201,30 +197,27 @@ describe("getPreSignedUrl", () => {
   it("tolerates a body that cannot be read", async () => {
     // `response.text()` can reject (network teardown); the detail then falls
     // back to an empty string instead of masking the real failure.
-    const fetchImpl = vi.fn(async () => ({
-      ok: false,
-      status: 500,
-      statusText: "boom",
-      text: async () => {
-        throw new Error("read failed");
-      },
-    }));
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
+      Object.assign(fetchResponse({ status: 500, statusText: "boom" }), {
+        text: () => Promise.reject(new Error("read failed")),
+      }),
+    );
     await expect(
       getPreSignedUrl({
         token: "tok",
         serviceParams: { commit: "c", slug: "a/b" },
-        fetchImpl: fetchImpl as unknown as typeof fetch,
+        fetchImpl,
       }),
     ).rejects.toThrow(/500 boom/);
   });
 
   it("throws when the response has no url", async () => {
-    const fetchImpl = vi.fn(async () => jsonRes(200, {}));
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(fetchResponse());
     await expect(
       getPreSignedUrl({
         token: "tok",
         serviceParams: { commit: "c" },
-        fetchImpl: fetchImpl as unknown as typeof fetch,
+        fetchImpl,
       }),
     ).rejects.toThrow(/missing `url`/);
   });
@@ -232,28 +225,30 @@ describe("getPreSignedUrl", () => {
 
 describe("uploadStats", () => {
   it("PUTs the payload JSON to the presigned URL", async () => {
-    const fetchImpl = vi.fn(async () => jsonRes(200, {}));
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(fetchResponse());
     await uploadStats({
       preSignedUrl: "https://signed",
       message: '{"version":"3"}',
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl,
     });
-    const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    const [url, init] = fetchImpl.mock.calls[0];
     expect(url).toBe("https://signed");
-    expect(init.method).toBe("PUT");
-    expect(init.body).toBe('{"version":"3"}');
-    expect((init.headers as Record<string, string>)["Content-Type"]).toBe(
+    expect(init?.method).toBe("PUT");
+    expect(init?.body).toBe('{"version":"3"}');
+    expect((init?.headers as Record<string, string>)["Content-Type"]).toBe(
       "application/json",
     );
   });
 
   it("throws on a non-ok PUT", async () => {
-    const fetchImpl = vi.fn(async () => jsonRes(500, {}));
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(fetchResponse({ status: 500 }));
     await expect(
       uploadStats({
         preSignedUrl: "https://signed",
         message: "{}",
-        fetchImpl: fetchImpl as unknown as typeof fetch,
+        fetchImpl,
       }),
     ).rejects.toThrow(/500/);
   });
@@ -264,12 +259,12 @@ describe("runUpload", () => {
   it("builds a payload and writes --out without touching the network", async () => {
     tmp = mkdtempSync(join(tmpdir(), "foliplus-cb-"));
     writeMetafile(tmp);
-    const fetchImpl = vi.fn();
+    const fetchImpl = vi.fn<typeof fetch>();
     const result = (await runUpload({
       root: tmp,
       metafile: "bundle-metafile.json",
       out: "payload.json",
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl,
       env: {},
       event: null,
     })) as {
@@ -290,11 +285,11 @@ describe("runUpload", () => {
   it("dryRun returns the payload without calling fetch", async () => {
     tmp = mkdtempSync(join(tmpdir(), "foliplus-cb-"));
     writeMetafile(tmp);
-    const fetchImpl = vi.fn();
+    const fetchImpl = vi.fn<typeof fetch>();
     const result = await runUpload({
       root: tmp,
       dryRun: true,
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl,
       env: {},
       event: null,
     });
@@ -339,9 +334,9 @@ describe("runUpload", () => {
     tmp = mkdtempSync(join(tmpdir(), "foliplus-cb-"));
     writeMetafile(tmp);
     const fetchImpl = vi
-      .fn()
-      .mockResolvedValueOnce(jsonRes(200, { url: "https://signed" }))
-      .mockResolvedValueOnce(jsonRes(200, {}));
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(fetchResponse({ body: { url: "https://signed" } }))
+      .mockResolvedValueOnce(fetchResponse());
     const result = (await runUpload({
       root: tmp,
       token: "tok",
@@ -352,7 +347,7 @@ describe("runUpload", () => {
         GITHUB_REF: "refs/heads/main",
       },
       event: null,
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl,
     })) as {
       uploaded: boolean;
       url?: string;
@@ -367,14 +362,16 @@ describe("runUpload", () => {
 // ── Remaining branch arms (tokenless presign, PR-number fallback) ────
 describe("branch arms left open by the happy path", () => {
   it("omits Authorization when getPreSignedUrl has no token (tokenless)", async () => {
-    const fetchImpl = vi.fn(async () => jsonRes(200, { url: "https://signed" }));
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(fetchResponse({ body: { url: "https://signed" } }));
     await getPreSignedUrl({
       token: undefined,
       serviceParams: { commit: "c", slug: "a/b" },
-      fetchImpl: fetchImpl as unknown as typeof fetch,
+      fetchImpl,
     });
-    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
-    expect((init.headers as Record<string, string>).Authorization).toBeUndefined();
+    const [, init] = fetchImpl.mock.calls[0];
+    expect((init?.headers as Record<string, string>).Authorization).toBeUndefined();
   });
 
   it("keeps the GITHUB_REF pr when the event omits pull_request.number", () => {
@@ -500,9 +497,9 @@ describe("CLI entry", () => {
     writeMetafile(tmp);
     process.env.CODECOV_TOKEN = "tok";
     const fetchImpl = vi
-      .fn()
-      .mockResolvedValueOnce(jsonRes(200, { url: "https://signed" }))
-      .mockResolvedValueOnce(jsonRes(200, {}));
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(fetchResponse({ body: { url: "https://signed" } }))
+      .mockResolvedValueOnce(fetchResponse());
     vi.stubGlobal("fetch", fetchImpl);
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     await main([`--root=${tmp}`, "--metafile=bundle-metafile.json"]);
@@ -518,7 +515,10 @@ describe("CLI entry", () => {
     tmp = mkdtempSync(join(tmpdir(), "foliplus-cb-cli-"));
     writeMetafile(tmp);
     process.env.CODECOV_TOKEN = "tok";
-    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network down")));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn<typeof fetch>().mockRejectedValue(new Error("network down")),
+    );
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await main([`--root=${tmp}`, "--metafile=bundle-metafile.json"])).toBe(1);
     expect(error.mock.calls.join("\n")).toContain("network down");

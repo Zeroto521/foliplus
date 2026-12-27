@@ -26,7 +26,7 @@ const row = (over: Partial<SearchHistoryEntry> = {}): SearchHistoryEntry => ({
 let seed = 0;
 const newMap = () => {
   seed += 1;
-  return { getContainer: () => ({ id: `search-record-${seed}` }) } as never;
+  return { getContainer: () => ({ id: `search-record-${seed}` }) };
 };
 const KEY = HISTORY.STORAGE_KEY;
 

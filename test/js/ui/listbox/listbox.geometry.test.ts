@@ -198,7 +198,7 @@ const measure = (rows: number): Sample => {
       up: "is-up",
       open: "is-open",
     },
-    surface: { onSurfaceChange: () => () => {} } as never,
+    surface: { onSurfaceChange: () => () => {} },
     dismiss: { register: () => () => {}, id: "listbox-geometry-probe", rank: 1 },
     onRowActivate: () => {},
   });
