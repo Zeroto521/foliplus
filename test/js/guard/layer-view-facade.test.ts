@@ -6,7 +6,13 @@ import { sourcesUnder } from "./kit/sourceScan.js";
 import { codeOnly } from "./kit/vocabularyScan.js";
 import { relative, resolve } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { LayerAPI, LayerDetail, LayerRecord } from "#core/layer/index.js";
+import type {
+  LayerAPI,
+  LayerDetail,
+  LayerRecord,
+  LayerView,
+  LayerViewRow,
+} from "#core/layer/index.js";
 
 const ROOT = process.cwd();
 const CONTROL_DIR = resolve(ROOT, "foliplus", "js", "control", "LayerControl");
@@ -116,6 +122,31 @@ const authorNameSame: Same<
 > = true;
 type AuthorOptional = undefined extends LayerDetail["authorName"] ? true : never;
 const authorNameStaysOptional: AuthorOptional = true;
+
+// ── the public view stays a row projection, not a second read channel ──────
+// View carries the derived rows and their version and nothing else: a filter
+// value (or any second notification payload) reaches consumers through the
+// per-key read (`getFilterValue`/`getFilterSlot`) and its own event, never
+// through this snapshot. Pinning both levels — the envelope and one row —
+// keeps a future field from being added "just for the view".
+type ViewKey = keyof LayerView;
+const viewIsRowsAndVersionOnly: Same<ViewKey, "rows" | "version"> = true;
+// One row is the render shape the panel paints. Filter state, capabilities and
+// every other derived fact stay out: a row that carried them would be a second
+// source for the same fact.
+type ViewRowKey = keyof LayerViewRow;
+const viewRowIsRenderShapeOnly: Same<
+  ViewRowKey,
+  | "key"
+  | "id"
+  | "kind"
+  | "name"
+  | "role"
+  | "parentKey"
+  | "path"
+  | "order"
+  | "authorName"
+> = true;
 // Never called: the body is a compile-time assertion only, so a cast to the
 // row type cannot throw at runtime.
 const recordHasNoDerivedFields = (row: LayerRecord): void => {
@@ -130,3 +161,5 @@ void recordHasNoDerivedFields;
 void sharedSame;
 void authorNameSame;
 void authorNameStaysOptional;
+void viewIsRowsAndVersionOnly;
+void viewRowIsRenderShapeOnly;
