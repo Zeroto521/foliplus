@@ -69,7 +69,7 @@ class MeasureManager {
   interactionCleanup?: () => void;
   measureEscapeCleanup?: () => void;
   exportClickCleanup?: () => void;
-  layers: CreateLayersApi;
+  layers: LayersHandle;
   currentMode: string | null;
   modeInstance: MeasureMode | null;
   toolBtns: HTMLElement[];

@@ -23,7 +23,7 @@ describe("LayerFactory", () => {
   // ── createCanvas ──
 
   describe("createCanvas", () => {
-    it("returns CreateCanvasApi with expected methods", () => {
+    it("returns CanvasHandle with expected methods", () => {
       const api = factory.createCanvas({ id: "canvas_test", name: "Canvas" });
       expect(api.canvas).toBeInstanceOf(HTMLCanvasElement);
       expect(typeof api.resize).toBe("function");

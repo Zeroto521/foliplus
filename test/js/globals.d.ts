@@ -83,8 +83,8 @@ declare namespace L {
 // retired name, and the legacy-name guard bans it outside the public
 // `global.d.ts` alias.
 type LayerApi = any;
-type CreateLayersApi = any;
-type CreateCanvasApi = any;
+type LayersHandle = any;
+type CanvasHandle = any;
 type CanvasWithHooks = any;
 type MeasureData = any;
 type Foliplus = any;

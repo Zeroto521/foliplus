@@ -327,11 +327,11 @@ export type {
 } from "./runtime/type.js";
 export type { LayerMutation } from "./runtime/presence.js";
 export type {
-  CreateCanvasApi,
+  CanvasHandle,
   CreateCanvasOpts,
-  CreateColorApi,
+  ColorHandle,
   CreateColorOpts,
-  CreateLayersApi,
+  LayersHandle,
   CreateLayersOpts,
   PaneSpec,
   SurfaceHandle,

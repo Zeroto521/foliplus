@@ -16,12 +16,11 @@ import {
 } from "#core/event/index.js";
 import {
   COMMAND_TYPES,
+  type CanvasHandle,
+  type ColorHandle,
   type Command,
-  type CreateCanvasApi,
   type CreateCanvasOpts,
-  type CreateColorApi,
   type CreateColorOpts,
-  type CreateLayersApi,
   type CreateLayersOpts,
   type LayerFactory,
   type LayerFilter,
@@ -30,6 +29,7 @@ import {
   type LayerRecord,
   type LayerRegistry,
   type LayerRole,
+  type LayersHandle,
   type RegisterLayerOpts,
   type StyleApply,
   invalidateFilterLeafSet,
@@ -123,12 +123,11 @@ const createPresenceRegister = (deps: PresenceRegisterDeps) => {
     },
   };
   // LayerApi contract: createLayers / createCanvas delegate to the factory.
-  const createLayers = (opts: CreateLayersOpts): CreateLayersApi =>
+  const createLayers = (opts: CreateLayersOpts): LayersHandle =>
     factory.createLayers(opts);
-  const createCanvas = (opts: CreateCanvasOpts): CreateCanvasApi =>
+  const createCanvas = (opts: CreateCanvasOpts): CanvasHandle =>
     factory.createCanvas(opts);
-  const createColor = (opts: CreateColorOpts): CreateColorApi =>
-    factory.createColor(opts);
+  const createColor = (opts: CreateColorOpts): ColorHandle => factory.createColor(opts);
 
   const registerLayer = (opts: RegisterLayerOpts): HTMLElement | null => {
     if (!opts?.id) throw new Error(log.msg(T("id_required")));

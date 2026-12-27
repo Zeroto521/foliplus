@@ -41,7 +41,7 @@ interface MeasureHost {
   offLayerRetired: () => void;
   offLayerDeleted: () => void;
   currentMode: string | null;
-  layers: CreateLayersApi;
+  layers: LayersHandle;
   // cross-part methods — called through the host so prototype spies still intercept
   itemMatchesFilter(measurement: MeasureData): boolean;
   warnDeclaredFilter(reason: string): void;

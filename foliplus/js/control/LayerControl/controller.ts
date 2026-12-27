@@ -34,13 +34,12 @@ import { type EventBus, SettledOperation, ensureEvents } from "#core/event/index
 import {
   type BorderPatch,
   COMMAND_TYPES,
+  type CanvasHandle,
+  type ColorHandle,
   type Command,
   type CommandOutcome,
-  type CreateCanvasApi,
   type CreateCanvasOpts,
-  type CreateColorApi,
   type CreateColorOpts,
-  type CreateLayersApi,
   type CreateLayersOpts,
   FILTER_SOURCE,
   type FilterHostRegistration,
@@ -75,6 +74,7 @@ import {
   type LayerView,
   type LayerViewRow,
   type LayerVisibilityCommand,
+  type LayersHandle,
   type OrderDoc,
   type OrderView,
   PaneManager,
@@ -1197,15 +1197,15 @@ class LayerController implements LayerApi {
   }
 
   // LayerApi contract: createLayers / createCanvas delegate to the factory.
-  createLayers(opts: CreateLayersOpts): CreateLayersApi {
+  createLayers(opts: CreateLayersOpts): LayersHandle {
     return this.presenceRegister.createLayers(opts);
   }
 
-  createCanvas(opts: CreateCanvasOpts): CreateCanvasApi {
+  createCanvas(opts: CreateCanvasOpts): CanvasHandle {
     return this.presenceRegister.createCanvas(opts);
   }
 
-  createColor(opts: CreateColorOpts): CreateColorApi {
+  createColor(opts: CreateColorOpts): ColorHandle {
     return this.presenceRegister.createColor(opts);
   }
 

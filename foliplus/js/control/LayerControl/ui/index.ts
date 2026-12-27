@@ -90,11 +90,7 @@ import {
   type EventBus,
   ensureEvents,
 } from "#core/event/index.js";
-import {
-  type CreateColorApi,
-  type OrderView,
-  withAggregates,
-} from "#core/layer/index.js";
+import { type ColorHandle, type OrderView, withAggregates } from "#core/layer/index.js";
 import type { ConfigLayer } from "#foliplus/config-schema.js";
 import { createTimers } from "#platform/timer.js";
 import type { Logger, Timers } from "#platform/type.js";
@@ -166,7 +162,7 @@ class LayerUI implements LayerUISurface {
    *  the fill. Built on first show (via `factory.createColor`), which also
    *  upserts the LayerRecord so the pane participates in `enforceOrder`.
    *  Null until the color basemap is first displayed. */
-  colorSurface: CreateColorApi | null;
+  colorSurface: ColorHandle | null;
   /** Cleanup for the geometry-focus marquee (focusin/focusout). */
   geometryMarqueeCleanup?: (() => void) | null;
   declare onChange: ((event: Event) => void) | null;

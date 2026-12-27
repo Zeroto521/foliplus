@@ -17,12 +17,12 @@ import type { LayerRole } from "../role.js";
 import type { LayerRegistry } from "./layerRegistry.js";
 import type { PaneManager } from "./pane.js";
 import type {
-  CreateCanvasApi,
+  CanvasHandle,
+  ColorHandle,
   CreateCanvasOpts,
-  CreateColorApi,
   CreateColorOpts,
-  CreateLayersApi,
   CreateLayersOpts,
+  LayersHandle,
   PaneSpec,
   RegisterLayerOpts,
   StyleApply,
@@ -236,7 +236,7 @@ class LayerFactory {
     this.deps = deps;
   }
 
-  createLayers(opts: CreateLayersOpts): CreateLayersApi {
+  createLayers(opts: CreateLayersOpts): LayersHandle {
     const handle = this.createSurface({
       id: opts.id,
       name: opts.name,
@@ -266,7 +266,7 @@ class LayerFactory {
     };
   }
 
-  createCanvas(opts: CreateCanvasOpts): CreateCanvasApi {
+  createCanvas(opts: CreateCanvasOpts): CanvasHandle {
     const handle = this.createSurface({
       id: opts.id,
       name: opts.name,
@@ -306,7 +306,7 @@ class LayerFactory {
     };
   }
 
-  createColor(opts: CreateColorOpts): CreateColorApi {
+  createColor(opts: CreateColorOpts): ColorHandle {
     const handle = this.createSurface({
       id: opts.id,
       name: opts.name,

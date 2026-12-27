@@ -172,7 +172,7 @@ describe("ensureLayerApi", () => {
     expect(api2).toBe(api1);
   });
 
-  it("createLayers returns a valid CreateLayersApi", () => {
+  it("createLayers returns a valid LayersHandle", () => {
     const api = ensureLayerApi(map);
     const layers = api.createLayers({ id: "test", name: "Test" });
     expect(layers.mainLayer).toBeDefined();
@@ -234,7 +234,7 @@ describe("ensureLayerApi", () => {
     expect(api.canFilter("stub1")).toBe(false);
   });
 
-  it("createCanvas returns a valid CreateCanvasApi", () => {
+  it("createCanvas returns a valid CanvasHandle", () => {
     const api = ensureLayerApi(map);
     const canvas = api.createCanvas({ id: "test", name: "Canvas" });
     expect(canvas.canvas).toBeInstanceOf(HTMLCanvasElement);

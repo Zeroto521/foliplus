@@ -96,7 +96,7 @@ class HeatmapManager {
    *  LAYER_STYLE_CHANGED once, so the component never emits it itself. */
   declare styleApply: (patch: DelegatedStylePatch) => boolean;
   valueFallbackWarned: boolean;
-  declare overlay: CreateCanvasApi;
+  declare overlay: CanvasHandle;
   /**
    * Mutable metadata published to LayerControl's attributes panel (source
    * layer name + aggregation field). Created once and handed to createCanvas

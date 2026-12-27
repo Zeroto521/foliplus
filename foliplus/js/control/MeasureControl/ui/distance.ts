@@ -16,7 +16,7 @@ import { attachDelClick } from "#core/leaflet/index.js";
 
 /** Options for attachDistanceUI. */
 interface AttachOpts {
-  layers: CreateLayersApi;
+  layers: LayersHandle;
   finalPoly: L.Polyline;
   nodeMarkers: L.CircleMarker[];
   segLabels: L.Marker[];

@@ -31,10 +31,10 @@ import type {
   EventSubscriptionAPI as CoreEventSubscriptionAPI,
 } from "#core/event/index.js";
 import type {
-  CreateCanvasApi as CoreCreateCanvasApi,
-  CreateLayersApi as CoreCreateLayersApi,
+  CanvasHandle as CoreCanvasHandle,
   LayerApi as CoreLayerApi,
   LayerDetail as CoreLayerDetail,
+  LayersHandle as CoreLayersHandle,
 } from "#core/layer/index.js";
 import type { HintAPI as CoreHintAPI } from "#core/overlay/index.js";
 import type { BaseControl } from "#foliplus/BaseControl.js";
@@ -271,10 +271,10 @@ declare global {
   }
 
   /** Return type of `LayerApi.createCanvas`. */
-  type CreateCanvasApi = CoreCreateCanvasApi;
+  type CanvasHandle = CoreCanvasHandle;
 
   /** Return type of `LayerApi.createLayers`. */
-  type CreateLayersApi = CoreCreateLayersApi;
+  type LayersHandle = CoreLayersHandle;
 
   /** Per-map foliplus API namespace, attached as `map.foliplus`.
    *

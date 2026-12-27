@@ -554,7 +554,7 @@ interface SurfaceHandle {
 }
 
 /** Return type of `LayerApi.createCanvas`. */
-interface CreateCanvasApi extends SurfaceHandle {
+interface CanvasHandle extends SurfaceHandle {
   /** The canvas that receives draws. Built at `createCanvas` time but mounted
    *  into its own pane only when `register()` runs, so until then the canvas
    *  has no parent. `ctx`, `resize` and `setVisible` are all safe before that
@@ -586,7 +586,7 @@ interface CreateColorOpts {
 /** Return type of the color-surface factory — the solid-color basemap's
  *  rendering face, owned by a dedicated pane so it participates in the
  *  layer z ladder like any other base-role member. */
-interface CreateColorApi extends SurfaceHandle {
+interface ColorHandle extends SurfaceHandle {
   /** The canvas element that carries the fill (inside the color pane). Built
    *  at `createColor` time and mounted into its pane when `register()` runs;
    *  `canvas` is never null, and `setColor` is safe before either — it repaints
@@ -598,7 +598,7 @@ interface CreateColorApi extends SurfaceHandle {
 }
 
 /** Return type of `LayerApi.createLayers`. */
-interface CreateLayersApi extends SurfaceHandle {
+interface LayersHandle extends SurfaceHandle {
   mainLayer: L.LayerGroup;
   /**
    * Add a layer into this layer's tree, pinned to the given sub-pane.
@@ -636,8 +636,8 @@ export type {
   CreateLayersOpts,
   CreateCanvasOpts,
   SurfaceHandle,
-  CreateCanvasApi,
+  CanvasHandle,
   CreateColorOpts,
-  CreateColorApi,
-  CreateLayersApi,
+  ColorHandle,
+  LayersHandle,
 };

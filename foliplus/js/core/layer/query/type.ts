@@ -9,10 +9,10 @@ import type { LayerKind } from "../model/layer.js";
 import type { LayerPaint } from "../paint/read.js";
 import type { LayerRole } from "../role.js";
 import type {
-  CreateCanvasApi,
+  CanvasHandle,
   CreateCanvasOpts,
-  CreateLayersApi,
   CreateLayersOpts,
+  LayersHandle,
 } from "../runtime/type.js";
 import type { VisibilityQuery } from "../visibility.js";
 import type {
@@ -344,8 +344,8 @@ interface LayerApi {
    *  panel is attached or the row cannot be shown). */
   dispatch(command: LayerCommand): LayerDispatchResult;
 
-  createCanvas: (opts: CreateCanvasOpts) => CreateCanvasApi;
-  createLayers: (opts: CreateLayersOpts) => CreateLayersApi;
+  createCanvas: (opts: CreateCanvasOpts) => CanvasHandle;
+  createLayers: (opts: CreateLayersOpts) => LayersHandle;
   /** The one generic feature read: the callback receives one `LayerFeatureData`
    *  (geometry + normalized numeric properties), never a Leaflet object. */
   forEachFeature: (id: string, fn: (feature: LayerFeatureData) => void) => void;

@@ -21,7 +21,7 @@ import { MeasureManager } from "#control/MeasureControl/manager/index.js";
 export { makeControlEnv };
 
 /** The LayerApi option bag the manager registered at construction. */
-type CreateLayersProbe = {
+type LayersProbe = {
   foliplus: { layerApi: { createLayers: { mock: { calls: unknown[][] } } } };
 };
 type CreatedLayersOpts = {
@@ -31,7 +31,7 @@ type CreatedLayersOpts = {
   styleApply: (patch: { label?: { show?: boolean; collide?: boolean } }) => boolean;
   styleDefaultsProvider: () => { labelShow: boolean; labelCollide: boolean };
 };
-const createLayersOpts = (map: CreateLayersProbe): CreatedLayersOpts =>
+const createLayersOpts = (map: LayersProbe): CreatedLayersOpts =>
   (
     map.foliplus.layerApi.createLayers.mock.calls as unknown[][]
   )[0][0] as CreatedLayersOpts;
