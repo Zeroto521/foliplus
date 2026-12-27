@@ -10,7 +10,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CONTENT_KIND } from "#core/layer/const.js";
+import { CONTENT_KIND } from "#core/layer/index.js";
 
 const ROOT = process.cwd();
 const VOCAB = "foliplus/js/core/layer/const.ts";
