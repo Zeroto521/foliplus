@@ -4,6 +4,7 @@ import type { StyleProvenance, UI_INTENT } from "../const.js";
 import type { LabelConfig, StyleMode, ValueConfig } from "../intent.js";
 import type { LayerFilter, LayerFilterModel } from "../model/filterAst.js";
 import type { FilterSourceHost } from "../model/filterSource.js";
+import type { OrderKind } from "../model/kind.js";
 import type { LayerKind } from "../model/layer.js";
 import type { LayerPaint } from "../paint/read.js";
 import type { LayerRole } from "../role.js";
@@ -27,7 +28,7 @@ import type { NumberStyle } from "#foliplus/config-schema.js";
 interface LayerViewRow {
   readonly key: string;
   readonly id?: string;
-  readonly rowKind: "layer" | "folder" | "group";
+  readonly kind: OrderKind;
   readonly name: string;
   readonly role: LayerRole;
   readonly parentKey: string | null;
@@ -276,7 +277,7 @@ interface LayerAPI {
    *  declared default) - it never re-derives `visible` - and `reason` names the
    *  first failing factor of the effective verdict. Use `getLayer(id)` to tell
    *  an unknown id from a detached panel. */
-  getVisibilityVerdict: (
+  getVisibility: (
     id: string,
   ) => (VisibilityVerdict & { readonly intentVisible: boolean }) | null;
   /** Every registered layer id in registry order (transient layers included:
@@ -467,7 +468,7 @@ interface LayerAPI {
    *    paint rather than a fabricated color; Measure draws ordinary Leaflet
    *    vectors, so its carrier reports their fill/stroke.
    *  - Visibility is not applied: a hidden or folded layer still reports its
-   *    carrier paint; `getVisibilityVerdict(id)` is the on-screen answer.
+   *    carrier paint; `getVisibility(id)` is the on-screen answer.
    *
    *  The lightweight stub has no registry to read and answers `null`. */
   getPaint: (id: string) => LayerPaint | null;

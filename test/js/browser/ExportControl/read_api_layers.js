@@ -1,13 +1,13 @@
 () => {
   // List all layers registered on the LayerControl API. `visible` reports
-  // the user's intent via getVisibilityVerdict().intentVisible — the map membership is a
+  // the user's intent via getVisibility().intentVisible — the map membership is a
   // separate fact.
   const api = window.map.foliplus && window.map.foliplus.layerApi;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   if (!api) return [];
   return layerList().map(l => ({
     id: l.id,
-    visible: api.getVisibilityVerdict(l.id)?.intentVisible ?? null,
+    visible: api.getVisibility(l.id)?.intentVisible ?? null,
     role: l.role,
   }));
 };

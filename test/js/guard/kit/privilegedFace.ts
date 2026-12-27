@@ -42,7 +42,7 @@ const layerApiMembers = (src: string): string[] =>
 > = {
   capabilities: "read",
   isLayerControlMounted: "read",
-  getVisibilityVerdict: "read",
+  getVisibility: "read",
   layerIds: "read",
   view: "read",
   getLayer: "read",

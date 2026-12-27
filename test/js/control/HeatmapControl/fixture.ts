@@ -99,7 +99,7 @@ function installHeatmapGlobals(confOverrides: Partial<ComponentConfig> = {}) {
       // registry/DOM read-back. Stub defaults mirror the lightweight API.
       view: vi.fn(() => ({ rows: [], version: 0 })),
       getLayer: vi.fn(() => null),
-      getVisibilityVerdict: vi.fn(() => null),
+      getVisibility: vi.fn(() => null),
       forEachFeature: vi.fn(() => {}),
       clearPersisted: vi.fn(() => true),
       markLayerUpdated: vi.fn(() => true),
@@ -136,7 +136,7 @@ export const stubPointLayers = (
     rows: infos.map((info, i) => ({
       key: info.id,
       id: info.id,
-      rowKind: "layer",
+      kind: "layer",
       name: info.name,
       role: "overlay",
       parentKey: null,
@@ -158,7 +158,7 @@ export const stubPointLayers = (
         }
       : null;
   });
-  api.getVisibilityVerdict = vi.fn((id: string) => {
+  api.getVisibility = vi.fn((id: string) => {
     const visible = infos.find(info => info.id === id)?.visible !== false;
     return { visible, intentVisible: visible, reason: null };
   });

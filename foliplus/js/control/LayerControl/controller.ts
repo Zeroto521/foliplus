@@ -184,7 +184,7 @@ const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   get layerIds() {
     return ctrl.layerIds;
   },
-  getVisibilityVerdict: id => ctrl.getVisibilityVerdict(id),
+  getVisibility: id => ctrl.getVisibility(id),
   unregisterLayer: id => ctrl.unregisterLayer(id),
   deleteLayer: id => ctrl.deleteLayer(id),
   clearPersisted: (id, scope) => ctrl.clearPersisted(id, scope),
@@ -1088,7 +1088,7 @@ class LayerController implements LayerAPI {
         const projected: LayerViewRow = Object.freeze({
           key: row.key,
           ...(id === undefined ? {} : { id }),
-          rowKind: row.kind,
+          kind: row.kind,
           name: nameByKey.get(row.key) ?? "",
           role,
           parentKey,
@@ -1625,7 +1625,7 @@ class LayerController implements LayerAPI {
 
   /** The merged visibility read: effective verdict plus the stored intent
    *  fact. Null follows visibilityOf's convention (unknown id or no panel). */
-  getVisibilityVerdict(
+  getVisibility(
     id: string,
   ): (VisibilityVerdict & { readonly intentVisible: boolean }) | null {
     // Unknown id: no factor gather at all (the null is the lookup answer).
@@ -1810,7 +1810,7 @@ class LayerController implements LayerAPI {
   }
 
   /** Thin forwarder only — gathers the args and hands the z arithmetic to
-   *  `core/layer/z.zFor`. There is no second z-semantics here: the z-space
+   *  `core/layer/runtime/z::zFor`. There is no second z-semantics here: the z-space
    *  is defined in `z.ts`, not in this file. Since production code calls
    *  `zFor` directly, but this wrapper stays because LayerController is the
    *  LayerAPI entry point — removing it would break the contract. Tests and

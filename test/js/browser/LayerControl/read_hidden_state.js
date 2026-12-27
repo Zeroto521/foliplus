@@ -47,7 +47,7 @@
     out.push({
       id,
       checked: cb ? cb.checked : null,
-      visible: api ? (api.getVisibilityVerdict(id)?.intentVisible ?? null) : null,
+      visible: api ? (api.getVisibility(id)?.intentVisible ?? null) : null,
       onMap: resolve(id),
     });
   });

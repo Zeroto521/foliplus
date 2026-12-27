@@ -36,7 +36,7 @@ const realLayerAPI = (): LayerAPI =>
   ({
     capabilities: LAYER_API_CAPABILITIES,
     isLayerControlMounted: false,
-    getVisibilityVerdict: () => null,
+    getVisibility: () => null,
     layerIds: [],
     unregisterLayer: () => false,
     deleteLayer: () => false,

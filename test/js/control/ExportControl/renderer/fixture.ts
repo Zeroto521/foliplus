@@ -55,7 +55,7 @@ export function makeRenderer(
         layers: FixtureLayerEntry[];
         layerIds: string[];
         getLayerPanes: () => never[];
-        getVisibilityVerdict: () => {
+        getVisibility: () => {
           visible: boolean;
           intentVisible: boolean;
           reason: null;
@@ -90,7 +90,7 @@ export function makeRenderer(
         layers: [],
         layerIds: [],
         getLayerPanes: () => [],
-        getVisibilityVerdict: () => ({
+        getVisibility: () => ({
           visible: true,
           intentVisible: true,
           reason: null,
@@ -248,7 +248,7 @@ export const stubFonts = () => {
   });
 };
 
-/** A LayerAPI mock whose getVisibilityVerdict derives from each entry's `visible`
+/** A LayerAPI mock whose getVisibility derives from each entry's `visible`
  *  field (defaulting to true) and whose pane answer is the caller's function. */
 export const withApi = (
   layers: Array<{ id: string; visible?: boolean; layer?: unknown; canvas?: unknown }>,
@@ -257,7 +257,7 @@ export const withApi = (
   layers,
   layerIds: layers.map(entry => entry.id),
   getLayerPanes,
-  getVisibilityVerdict: (id: string) => {
+  getVisibility: (id: string) => {
     const entry = layers.find(l => l.id === id);
     const visible = entry?.visible ?? true;
     return { visible, intentVisible: visible, reason: null };

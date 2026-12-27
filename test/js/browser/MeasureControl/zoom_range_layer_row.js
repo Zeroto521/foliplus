@@ -10,7 +10,7 @@
   if (!li) {
     return { error: "measure layer not registered", ids: layerList().map(l => l.id) };
   }
-  if (!api.getVisibilityVerdict(li.id))
+  if (!api.getVisibility(li.id))
     return { error: "measure layer has no visibility verdict", id: li.id };
 
   // ⋮ → Style, the same two clicks a user makes.
@@ -61,12 +61,12 @@
     track.dispatchEvent(new PointerEvent("pointerup", { ...base, buttons: 0 }));
   };
 
-  const onMapBefore = api.getVisibilityVerdict(li.id)?.visible ?? null;
+  const onMapBefore = api.getVisibility(li.id)?.visible ?? null;
   driveThumb(0, outMin);
-  const onMapOut = api.getVisibilityVerdict(li.id)?.visible ?? null;
+  const onMapOut = api.getVisibility(li.id)?.visible ?? null;
 
   driveThumb(0, mapMin);
-  const onMapBack = api.getVisibilityVerdict(li.id)?.visible ?? null;
+  const onMapBack = api.getVisibility(li.id)?.visible ?? null;
 
   return {
     id: li.id,

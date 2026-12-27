@@ -170,7 +170,7 @@ describe("LayerAPI v6 pure reads", () => {
     });
   });
 
-  describe("getVisibilityVerdict", () => {
+  describe("getVisibility", () => {
     it("assembles intentVisible from the factors the query already computed", () => {
       const query: VisibilityQuery = {
         visible: false,
@@ -185,7 +185,7 @@ describe("LayerAPI v6 pure reads", () => {
       };
       vi.spyOn(manager, "visibilityQueryOf").mockReturnValue(query);
       const intent = vi.spyOn(manager, "intentVisible");
-      expect(manager.getVisibilityVerdict("overlay1")).toEqual({
+      expect(manager.getVisibility("overlay1")).toEqual({
         visible: false,
         intentVisible: true,
         reason: "visibility.zoom",
@@ -197,7 +197,7 @@ describe("LayerAPI v6 pure reads", () => {
 
     it("unknown id is null without gathering factors", () => {
       const gather = vi.spyOn(manager, "visibilityQueryOf");
-      expect(manager.getVisibilityVerdict("ghost")).toBeNull();
+      expect(manager.getVisibility("ghost")).toBeNull();
       expect(gather).not.toHaveBeenCalled();
     });
   });

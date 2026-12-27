@@ -139,7 +139,7 @@ const viewRowIsRenderShapeOnly: Same<
   ViewRowKey,
   | "key"
   | "id"
-  | "rowKind"
+  | "kind"
   | "name"
   | "role"
   | "parentKey"

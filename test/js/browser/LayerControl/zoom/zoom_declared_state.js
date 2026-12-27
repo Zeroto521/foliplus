@@ -13,7 +13,7 @@
   const layerOf = name =>
     (api ? layerList().find(li => li.name === name) : null) ?? null;
   const onMap = li => {
-    const verdict = li ? api.getVisibilityVerdict(li.id) : null;
+    const verdict = li ? api.getVisibility(li.id) : null;
     return verdict ? verdict.visible : null;
   };
   const declared = layerOf("Declared");

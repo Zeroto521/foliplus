@@ -389,12 +389,12 @@ describe("ensureLayerAPI", () => {
     expect(api.capabilities.filter).toEqual({ hostContract: 1 });
   });
 
-  it("answers getVisibilityVerdict with null — no registry, no verdict", () => {
+  it("answers getVisibility with null — no registry, no verdict", () => {
     // A verdict needs the factors; the stub has no registry, so it reports
     // "unregistered" (null) instead of fabricating a visible layer.
     const api = ensureLayerAPI(map);
-    expect(api.getVisibilityVerdict("x")).toBeNull();
-    expect(api.getVisibilityVerdict("")).toBeNull();
+    expect(api.getVisibility("x")).toBeNull();
+    expect(api.getVisibility("")).toBeNull();
   });
 });
 

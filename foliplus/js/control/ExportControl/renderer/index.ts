@@ -260,7 +260,7 @@ class ExportRenderer {
         surface: canvasPane?.querySelector("canvas") ?? undefined,
         tile: facts?.tile,
         shadowPanes: facts?.shadowPanes ?? [],
-        visible: api.getVisibilityVerdict(id)?.intentVisible ?? true,
+        visible: api.getVisibility(id)?.intentVisible ?? true,
       };
     });
     // One painter's order for every draw pass. Reversing once here (not per

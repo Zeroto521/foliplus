@@ -805,8 +805,8 @@ describe("LayerAPI mounted facade", () => {
 
   it("turns RED on an extra member", () => {
     const injected = read(CONTROLLER).replace(
-      "  getVisibilityVerdict: id => ctrl.getVisibilityVerdict(id),",
-      "  getVisibilityVerdict: id => ctrl.getVisibilityVerdict(id),\n  ui: ctrl.ui,",
+      "  getVisibility: id => ctrl.getVisibility(id),",
+      "  getVisibility: id => ctrl.getVisibility(id),\n  ui: ctrl.ui,",
     );
     expect(injected).not.toBe(read(CONTROLLER));
     const contract = new Set(publicInterfaceNames(read(QTYPE)));

@@ -39,7 +39,7 @@ const CONTROLLER = resolve(
  *  to the measured 2086. The documented `isLayerControlMounted` slot adds one getter to the
  *  narrow facade and one to the class (+9) for the measured 2095.
  *  The v6 clean-contract batch adds the new required slots (`layerIds`,
- *  `getVisibilityVerdict`, `getExportFacts`, `moveLayer`, `clearPersisted`), their
+ *  `getVisibility`, `getExportFacts`, `moveLayer`, `clearPersisted`), their
  *  facade entries and the dispatch `uiIntent` arm (+83) for the measured 2178;
  *  the integration deletes the old slots, but the pure export facts
  *  producer and the merged branches net to the measured 2188; every following
@@ -78,8 +78,10 @@ const CONTROLLER = resolve(
  *  detached JSDoc blocks and their stale claims (-13), for the measured 2065.
  *  The file-header pass adds the canonical first line (+1), for the measured 2066.
  *  The P3 residual cleanup deletes the orphaned write-through JSDoc (-6),
- *  for the measured 2060. */
-const BUDGET = 2060;
+ *  for the measured 2060. The #2632 contract seam adds the canFilter and
+ *  isLayerControlMounted facade slots with their JSDoc and the renamed
+ *  visibility/mark/notify/clear forwarding members (+20), for the measured 2080. */
+const BUDGET = 2080;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

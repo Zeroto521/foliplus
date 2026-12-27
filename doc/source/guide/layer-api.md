@@ -28,7 +28,7 @@ required (there is no old-runtime optional fallback), the top-level `version` st
 is gone (read `capabilities.version`), and the read face is pure data.
 `layers`/`extractPoints`/`forEachPoint` are removed (`layerIds` and `forEachFeature`
 replace them), `exportLayerIds` is now `layerIds`, `visibilityOf` + `intentVisible`
-are merged into `getVisibility` (renamed `getVisibilityVerdict` in v10), `exportSnapshot` is `getExportFacts`,
+are merged into `getVisibility` (name unchanged by v10), `exportSnapshot` is `getExportFacts`,
 `getFeatureCount` answers `number | null`, `setVisible`/`reveal` go through
 `dispatch`, the three move slots are `moveLayer(id, to)`, and the two drop slots are
 `dropPersisted(id, scope)` (renamed `clearPersisted` in v10). `capabilities` keeps `version`, `commands`, `events`,
@@ -75,18 +75,19 @@ component-owned model) — so a consumer can tell a filterable row from one whos
 panel would open empty without opening it. The slot is additive (not a breaking
 change).
 
-**Version 10 also renames six slots**, a breaking change under the pre-v0.5.0
+**Version 10 also renames four slots**, a breaking change under the pre-v0.5.0
 policy. `isFilterable` never shipped, so the filter-entry gate is written
 `canFilter` from the start. `touchLayer` becomes `markLayerUpdated`: it only
 stamps the layer's `updatedAt`, publishing no event and moving no revision,
 whereas the funnel that does both is `notifyDataChanged` (formerly
-`dataChanged`). `dropPersisted` becomes `clearPersisted`, `getVisibility`
-becomes `getVisibilityVerdict`, and the boolean `LayerControlMounted` becomes
-`isLayerControlMounted`, matching the `isXxx` property-getter spelling of the
-other state reads. `setFilterDeclaration` keeps its name but names its third
-parameter `filter`. In the public row shape, `LayerViewRow.kind` becomes
-`rowKind`, so a view row no longer reuses the bare `kind` field name that
-`ViewChangeHint` and `LayerKind` carry.
+`dataChanged`). `dropPersisted` becomes `clearPersisted`, and the boolean
+`LayerControlMounted` becomes `isLayerControlMounted`, matching the `isXxx`
+property-getter spelling of the other state reads. `getVisibility` keeps its
+name: like `getLayer`/`getStyle`/`getPaint` it is a plain `getXxx` read, so it
+carries no return-type suffix. `setFilterDeclaration` keeps its name but names
+its third parameter `filter`. In the public row shape, `LayerViewRow.kind`
+keeps its name and is now typed as the shared `OrderKind` vocabulary derived
+from `ORDER_KIND`, so the row shape gains no second spelling of the kind.
 
 The per-map handle is spelled `map.foliplus.layerApi` (formerly `map.foliplus.LayerAPI`); the `LayerAPI` type name is unchanged by this version.
 
@@ -119,7 +120,7 @@ carry their family prefix. Branch on the value, never on a message.
 | ----------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `capabilities`          | read    | Frozen API-shape descriptor (`version`, `commands`, `events`, `dims`, `kinds`, `register`, `filter` with hostContract = 1). Feature-detect here instead of inferring from mounted controls or map contents.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `isLayerControlMounted` | read    | True when the full LayerControl panel is mounted on this map, false while no LayerControl is mounted. Derived from the mounted implementation's owner table, not self-reported.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `getVisibilityVerdict`  | read    | One merged visibility answer `{ visible, intentVisible, reason }`, or `null` for an unknown id or a detached panel. `visible`/`reason` are the effective six-factor verdict; `intentVisible` is the stored intent fact (user choice, else the author's default) and never re-derives `visible`.                                                                                                                                                                                                                                                                                                                                                                                            |
+| `getVisibility`         | read    | One merged visibility answer `{ visible, intentVisible, reason }`, or `null` for an unknown id or a detached panel. `visible`/`reason` are the effective six-factor verdict; `intentVisible` is the stored intent fact (user choice, else the author's default) and never re-derives `visible`.                                                                                                                                                                                                                                                                                                                                                                                            |
 | `layerIds`              | read    | Every registered layer id in registry order, frozen (transient layers included: they are on the map without being in the View). One frozen array per registry revision: repeated reads return the same identity.                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `unregisterLayer`       | write   | Remove a layer from the registry without erasing its stored user state.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `deleteLayer`           | write   | Remove a layer and drop every persisted value the user set for it. The single destructive deletion path.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
@@ -382,8 +383,8 @@ reason and a tracking card.
 
 ## Reading and writing
 
-Read effective state from `view()`, `getLayer(id)`, `getVisibilityVerdict(id)`,
-`getStyle(id)` and `getPaint(id)`; `getVisibilityVerdict(id)` answers
+Read effective state from `view()`, `getLayer(id)`, `getVisibility(id)`,
+`getStyle(id)` and `getPaint(id)`; `getVisibility(id)` answers
 `VisibilityVerdict & { intentVisible } | null` - the six-factor verdict, the
 stored user intent and the first failing reason in one read. Never reconstruct
 state from panel DOM, row order or class names.
@@ -440,7 +441,7 @@ instead of repeating it.
    needs two instances must opt into `multi` and carry per-instance identity
    (see {doc}`event-bus`).
 2. **Read.** Read effective state from `view()`, `getLayer(id)`,
-   `getVisibilityVerdict(id)` and `getStyle(id)`; `getVisibilityVerdict(id)` also carries the
+   `getVisibility(id)` and `getStyle(id)`; `getVisibility(id)` also carries the
    user's stored choice as `intentVisible` (see Reading and writing). Never
    rebuild state from the panel DOM, row order or class names.
 3. **Write.** Use the named LayerAPI methods. `dispatch(command)` is the one

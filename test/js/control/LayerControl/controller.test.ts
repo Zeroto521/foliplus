@@ -429,7 +429,7 @@ describe("LayerController", () => {
     // Getters and reads.
     expect(api.capabilities).toBe(manager.capabilities);
     expect(api.layerIds).toEqual(manager.layerIds);
-    expect(api.getVisibilityVerdict(id)).toEqual(manager.getVisibilityVerdict(id));
+    expect(api.getVisibility(id)).toEqual(manager.getVisibility(id));
     expect(api.view()).toEqual(manager.view());
     expect(api.getLayer(id)).toEqual(manager.getLayer(id));
     api.forEachFeature(id, () => {});

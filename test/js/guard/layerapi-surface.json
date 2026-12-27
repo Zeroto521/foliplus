@@ -4,7 +4,7 @@
   "contract": [
     "capabilities",
     "isLayerControlMounted",
-    "getVisibilityVerdict",
+    "getVisibility",
     "layerIds",
     "unregisterLayer",
     "deleteLayer",

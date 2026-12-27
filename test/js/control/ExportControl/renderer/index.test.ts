@@ -180,7 +180,7 @@ function makeFixture(opts: FixtureOpts = {}): Fixture {
 
   const api: any = {
     layers: [{ id: "markers", visible: true, layer }],
-    getVisibilityVerdict: () => ({ visible: true, intentVisible: true, reason: null }),
+    getVisibility: () => ({ visible: true, intentVisible: true, reason: null }),
     getLayerPanes: () => apiPanes,
     layerIds: ["markers"],
     getExportFacts: () => ({
@@ -547,7 +547,7 @@ describe("render — marker shadows", () => {
             { id: "a", visible: true, layer: layerA },
             { id: "b", visible: true, layer: layerB },
           ],
-          getVisibilityVerdict: () => ({
+          getVisibility: () => ({
             visible: true,
             intentVisible: true,
             reason: null,

@@ -316,7 +316,7 @@ describe("LayerController user-assigned names", () => {
       const required = [
         "capabilities",
         "isLayerControlMounted",
-        "getVisibilityVerdict",
+        "getVisibility",
         "layerIds",
         "unregisterLayer",
         "deleteLayer",
@@ -349,7 +349,7 @@ describe("LayerController user-assigned names", () => {
 
     it("implements every member with its declared callable shape", () => {
       const functions: Array<[string, number]> = [
-        ["getVisibilityVerdict", 1],
+        ["getVisibility", 1],
         ["unregisterLayer", 1],
         ["deleteLayer", 1],
         ["clearPersisted", 2],

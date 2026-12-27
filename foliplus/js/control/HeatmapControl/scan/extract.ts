@@ -37,7 +37,7 @@ const scanMapLayers = (m: HeatmapManager) => {
   m.viewVersion = view.version;
   const seenIds = new Set<string>();
   for (const row of view.rows) {
-    if (!isLeafKind(row.rowKind) || !row.id || seenIds.has(row.id)) continue;
+    if (!isLeafKind(row.kind) || !row.id || seenIds.has(row.id)) continue;
     seenIds.add(row.id);
     const info = api.getLayer?.(row.id) ?? null;
     if (!info) continue;

@@ -38,7 +38,7 @@
         ? layerList().map(li => ({
             id: li.id,
             role: li.role,
-            visible: api.getVisibilityVerdict(li.id)?.intentVisible ?? null,
+            visible: api.getVisibility(li.id)?.intentVisible ?? null,
           }))
         : null,
     layerItems: document.querySelectorAll(".foliplus-layer-item").length,

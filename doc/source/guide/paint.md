@@ -92,7 +92,7 @@ The walk is O(leaves) on every call and is not cached: read it on demand (a
 panel open, a legend refresh), never per frame or per pointer event.
 
 Visibility is not applied: a hidden or folded layer still reports its carrier
-paint - use `getVisibilityVerdict(id)` for whether it is on screen. A legend must not
+paint - use `getVisibility(id)` for whether it is on screen. A legend must not
 go blank when a layer is toggled off.
 
 ## Historical note

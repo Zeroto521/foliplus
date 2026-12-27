@@ -166,7 +166,7 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     },
     // No registry and no panel: there is no verdict to merge, and a fabricated
     // one would be worse than the documented null.
-    getVisibilityVerdict: () => null,
+    getVisibility: () => null,
     layerIds: Object.freeze([]),
     unregisterLayer: () => false,
     deleteLayer: () => false,

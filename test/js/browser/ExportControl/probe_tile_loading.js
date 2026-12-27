@@ -11,7 +11,7 @@
       id,
       name: li ? li.name : null,
       role: li ? li.role : null,
-      visible: api.getVisibilityVerdict(id)?.intentVisible ?? null,
+      visible: api.getVisibility(id)?.intentVisible ?? null,
       paneName: api.getLayerPanes(id)[0] ?? null,
       layerType: li ? li.kind : null,
       opacity: style && style.opacity !== undefined ? style.opacity : null,
