@@ -233,10 +233,10 @@ const createRuntime = (map: L.Map): FilterRuntime => {
       );
       return () => undefined;
     }
-    let disposed = false;
+    let isDisposed = false;
     const dispose = (): void => {
-      if (disposed) return;
-      disposed = true;
+      if (isDisposed) return;
+      isDisposed = true;
       // Identity-checked: an old disposer never removes a replacement host.
       store.unregisterHost(layerId, source, host);
     };

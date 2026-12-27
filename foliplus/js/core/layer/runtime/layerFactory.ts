@@ -357,7 +357,7 @@ class LayerFactory {
       },
     };
 
-    let registered = false;
+    let isRegistered = false;
     // The entry THIS surface registered, taken from the commit token. It is the
     // lease: unregister only ever removes that exact entry, so a failed
     // sibling, or an old owner after a same-id replacement, cannot delete
@@ -368,7 +368,7 @@ class LayerFactory {
     let registeredEntry: LayerRecord | null = null;
     // Whether `dispose` already ran: the release half must be idempotent, so
     // the second call is a no-op instead of re-running map/registry teardown.
-    let disposed = false;
+    let isDisposed = false;
     let layerOpts: RegisterLayerOpts;
     let registerIdempotent = false;
     // Hook slots, overwritten per surface kind (layers vs canvas) below.
@@ -386,10 +386,10 @@ class LayerFactory {
       // fires), the canvas branch true (idempotent). The compiler can't narrow
       // a let across the if (content.kind) split, so the check is kept for
       // canvas; layers never takes the return path.
-      if (registerIdempotent && registered) return;
+      if (registerIdempotent && isRegistered) return;
       // The registration is not owned until every step succeeded: a throw
       // (the controller's role gate, a notification consumer, pane wiring)
-      // leaves `registered` false and the prepared face unmounted, so the
+      // leaves `isRegistered` false and the prepared face unmounted, so the
       // next register() retries for real, and unregister() holds no authority
       // to touch the id. `preRegister` and `postRegister` are inside the try
       // on purpose: the whole register is one transaction, and a throw from
@@ -445,11 +445,11 @@ class LayerFactory {
         );
         throw error;
       }
-      registered = true;
+      isRegistered = true;
     };
 
     const unregister = () => {
-      if (!registered) return;
+      if (!isRegistered) return;
       // shouldUnregister: the canvas branch pins it to () => true (always
       // unregister), the layers branch evaluates remaining content. The check
       // is kept for layers; canvas never takes the return path.
@@ -470,12 +470,12 @@ class LayerFactory {
       // entry is deliberately left alone. No registry wired (`current`
       // undefined) keeps the lightweight path.
       if (current && current !== registeredEntry) {
-        registered = false;
+        isRegistered = false;
         registeredEntry = null;
         preUnregister();
         return;
       }
-      registered = false;
+      isRegistered = false;
       registeredEntry = null;
       preUnregister();
       unregisterLayer(opts.id);
@@ -658,7 +658,7 @@ class LayerFactory {
         register,
         unregister,
         get isRegistered() {
-          return registered;
+          return isRegistered;
         },
         bringToFront,
         // `unregister` alone keeps a surface that still holds content (that is
@@ -667,8 +667,8 @@ class LayerFactory {
         // map and unregisters, leaving nothing for `unregister` to keep alive.
         // Idempotent: the second call finds no content and does not re-register.
         dispose: () => {
-          if (disposed) return;
-          disposed = true;
+          if (isDisposed) return;
+          isDisposed = true;
           clearLayers();
         },
       };
@@ -795,12 +795,12 @@ class LayerFactory {
         register,
         unregister,
         get isRegistered() {
-          return registered;
+          return isRegistered;
         },
         bringToFront,
         dispose: () => {
-          if (disposed) return;
-          disposed = true;
+          if (isDisposed) return;
+          isDisposed = true;
           map.off("move", onMove);
           map.off("resize", onResize);
           onMove.cancel();
@@ -838,7 +838,7 @@ class LayerFactory {
         register,
         unregister,
         get isRegistered() {
-          return registered;
+          return isRegistered;
         },
         bringToFront,
         dispose: unregister,
@@ -931,8 +931,8 @@ class LayerFactory {
     };
     shouldUnregister = () => true;
     const dispose = () => {
-      if (disposed) return;
-      disposed = true;
+      if (isDisposed) return;
+      isDisposed = true;
       map.off("move", onMove);
       map.off("resize", onResize);
       onMove.cancel();
@@ -959,7 +959,7 @@ class LayerFactory {
       register,
       unregister,
       get isRegistered() {
-        return registered;
+        return isRegistered;
       },
       bringToFront,
       dispose,
