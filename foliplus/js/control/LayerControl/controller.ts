@@ -171,23 +171,23 @@ const visibilityCommand = (
  *  members even though the type hides them. Forwarding the contract members
  *  into one narrow object makes the type and the runtime the same boundary;
  *  `test/js/guard/layerapi-contract` pins the exposed key set against the
- *  interface. Getters stay getters: `layerIds` and `LayerControlMounted` are reads, so the
+ *  interface. Getters stay getters: `layerIds` and `isLayerControlMounted` are reads, so the
  *  facade keeps its descriptor shape and cannot be mistaken for the
  *  lightweight stub's plain values. */
 const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   get capabilities() {
     return ctrl.capabilities;
   },
-  get LayerControlMounted() {
-    return ctrl.LayerControlMounted;
+  get isLayerControlMounted() {
+    return ctrl.isLayerControlMounted;
   },
   get layerIds() {
     return ctrl.layerIds;
   },
-  getVisibility: id => ctrl.getVisibility(id),
+  getVisibilityVerdict: id => ctrl.getVisibilityVerdict(id),
   unregisterLayer: id => ctrl.unregisterLayer(id),
   deleteLayer: id => ctrl.deleteLayer(id),
-  dropPersisted: (id, scope) => ctrl.dropPersisted(id, scope),
+  clearPersisted: (id, scope) => ctrl.clearPersisted(id, scope),
   setStyle: (id, patch) => ctrl.setStyle(id, patch),
   view: () => ctrl.view(),
   getLayer: id => ctrl.getLayer(id),
@@ -198,18 +198,18 @@ const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   getLayerPanes: id => ctrl.getLayerPanes(id),
   getExportFacts: id => ctrl.getExportFacts(id),
   registerFilterHost: registration => ctrl.registerFilterHost(registration),
-  setFilterDeclaration: (layerId, source, declared) =>
-    ctrl.setFilterDeclaration(layerId, source, declared),
+  setFilterDeclaration: (layerId, source, filter) =>
+    ctrl.setFilterDeclaration(layerId, source, filter),
   getFilterValue: (layerId, source) => ctrl.getFilterValue(layerId, source),
   getFilterSlot: (layerId, source) => ctrl.getFilterSlot(layerId, source),
   getFilterModel: (layerId, source) => ctrl.getFilterModel(layerId, source),
-  isFilterable: id => ctrl.isFilterable(id),
+  canFilter: id => ctrl.canFilter(id),
   getFeatureCount: id => ctrl.getFeatureCount(id),
-  touchLayer: id => ctrl.touchLayer(id),
+  markLayerUpdated: id => ctrl.markLayerUpdated(id),
   moveLayer: (id, to) => ctrl.moveLayer(id, to),
   getStyle: id => ctrl.getStyle(id),
   getPaint: id => ctrl.getPaint(id),
-  dataChanged: id => ctrl.dataChanged(id),
+  notifyDataChanged: id => ctrl.notifyDataChanged(id),
 });
 
 class LayerController implements LayerAPI {
@@ -219,7 +219,7 @@ class LayerController implements LayerAPI {
   readonly capabilities: LayerApiCapabilities = LAYER_API_CAPABILITIES;
   /** True when a full LayerControl owns this map: the owner table is the one
    *  authority, so the value cannot be self-reported by an implementation. */
-  get LayerControlMounted(): boolean {
+  get isLayerControlMounted(): boolean {
     return hasLayerControl(this.map);
   }
   /** The narrow facade mounted on the map (see narrowLayerApi). */
@@ -481,8 +481,8 @@ class LayerController implements LayerAPI {
   }
 
   /** Write (or clear with `undefined`) the author declaration of one slot. */
-  setFilterDeclaration(layerId: string, source: string, declared: LayerFilter): void {
-    this.filterFace.setDeclaration(layerId, source, declared);
+  setFilterDeclaration(layerId: string, source: string, filter: LayerFilter): void {
+    this.filterFace.setDeclaration(layerId, source, filter);
   }
 
   getFilterValue(layerId: string, source: string): LayerFilter | undefined {
@@ -736,7 +736,7 @@ class LayerController implements LayerAPI {
       "registerLayer",
       "unregisterLayer",
       "bringLayerToFront",
-      "touchLayer",
+      "markLayerUpdated",
       "setVisible",
       "getLayerType",
       "getLayersByType",
@@ -1088,7 +1088,7 @@ class LayerController implements LayerAPI {
         const projected: LayerViewRow = Object.freeze({
           key: row.key,
           ...(id === undefined ? {} : { id }),
-          kind: row.kind,
+          rowKind: row.kind,
           name: nameByKey.get(row.key) ?? "",
           role,
           parentKey,
@@ -1309,7 +1309,7 @@ class LayerController implements LayerAPI {
   /** The one content-change boundary. The core channel owns the ordered
    *  filter invalidation, the per-map revision bump and the terminal event;
    *  this controller only supplies the registry gate and its filter hook. */
-  dataChanged(id: string): void {
+  notifyDataChanged(id: string): void {
     if (!this.layerRegistry.get(id)) return;
     this.contentChange.notify(id);
   }
@@ -1331,7 +1331,7 @@ class LayerController implements LayerAPI {
    *  @param {string} id - Layer id. */
   refreshCount(id: string) {
     if (this.layerRegistry.get(id)?.role === ROLE.BASE) return;
-    this.dataChanged(id);
+    this.notifyDataChanged(id);
   }
 
   /** Re-derive every DOM-structure dimension of the panel from the registry.
@@ -1522,7 +1522,7 @@ class LayerController implements LayerAPI {
 
   /** Stamp `updatedAt` to now — call after a runtime mutation that does not
    *  re-register (heatmap field change, measure add/edit/remove). */
-  touchLayer(id: string): boolean {
+  markLayerUpdated(id: string): boolean {
     return this.layerRegistry.touch(id);
   }
 
@@ -1625,7 +1625,7 @@ class LayerController implements LayerAPI {
 
   /** The merged visibility read: effective verdict plus the stored intent
    *  fact. Null follows visibilityOf's convention (unknown id or no panel). */
-  getVisibility(
+  getVisibilityVerdict(
     id: string,
   ): (VisibilityVerdict & { readonly intentVisible: boolean }) | null {
     // Unknown id: no factor gather at all (the null is the lookup answer).
@@ -1781,7 +1781,7 @@ class LayerController implements LayerAPI {
    *  exact permissions of the named methods they front: `"order"` only the
    *  stored order slot, `"all"` the full user state, which only an explicit
    *  user action reaches. */
-  dropPersisted(id: string, scope: "order" | "all"): boolean {
+  clearPersisted(id: string, scope: "order" | "all"): boolean {
     return scope === "order"
       ? this.forgetSavedOrder(id)
       : this.dropPersistedLayerState(id);
@@ -1930,7 +1930,7 @@ class LayerController implements LayerAPI {
   }
 
   /** The panel gate for one layer — the ⋮ menu's Filter row and the public
-   *  `LayerAPI.isFilterable` are this one method, so the entry a caller sees
+   *  `LayerAPI.canFilter` are this one method, so the entry a caller sees
    *  enabled and the entry the menu renders cannot disagree.
    *
    *  Two halves, in the menu's order: the row must declare the capability
@@ -1938,7 +1938,7 @@ class LayerController implements LayerAPI {
    *  delegation, so Measure's rows stay unfilterable), and it must have
    *  something to filter — the bounded presence probe, a committed generic
    *  value, or a component-owned source that answers a model (Heatmap). */
-  isFilterable(id: string): boolean {
+  canFilter(id: string): boolean {
     const li = this.layerRegistry.get(id);
     if (!isFilterCapable(li)) return false;
     return this.hasFilterFields(id) || li.filterProvider() !== null;
@@ -1950,7 +1950,7 @@ class LayerController implements LayerAPI {
    *  scan, first hit stops. The author-declaration escape hatch: a declared
    *  filter makes the row usable even when the probe reads false (the author
    *  knows a field exists beyond the probe's window). LayerControl-internal:
-   *  the public read is `isFilterable`, which adds the capability half. */
+   *  the public read is `canFilter`, which adds the capability half. */
   hasFilterFields(id: string): boolean {
     const li = this.layerRegistry.get(id);
     if (!li) return false;

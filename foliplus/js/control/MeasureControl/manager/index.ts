@@ -312,7 +312,7 @@ class MeasureManager {
     this.labelCollide = env.config.label_collide !== false;
     this.labelShow = env.config.label_show !== false;
     this.store = new MeasureStore(this.map, env, () =>
-      this.layerApi.dataChanged(this.layerId),
+      this.layerApi.notifyDataChanged(this.layerId),
     );
     // Assemble the three method tables once; the explicit methods above
     // delegate here so each behavior keeps one source module.
@@ -632,7 +632,7 @@ class MeasureManager {
     // the next draw is new content, so the id must leave the stored order or
     // insertOverlayAt will place the re-drawn measurement back at the old
     // slot instead of the top.
-    this.map.foliplus?.LayerAPI?.dropPersisted(this.layerId, "order");
+    this.map.foliplus?.LayerAPI?.clearPersisted(this.layerId, "order");
   }
 
   /** Full cleanup including global events. Called on control removal; the

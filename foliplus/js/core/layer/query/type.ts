@@ -27,7 +27,7 @@ import type { NumberStyle } from "#foliplus/config-schema.js";
 interface LayerViewRow {
   readonly key: string;
   readonly id?: string;
-  readonly kind: "layer" | "folder" | "group";
+  readonly rowKind: "layer" | "folder" | "group";
   readonly name: string;
   readonly role: LayerRole;
   readonly parentKey: string | null;
@@ -269,14 +269,14 @@ interface LayerAPI {
    *  no LayerControl is mounted. Derived from the mounted implementation's owner
    *  table, not a self-reported diagnostic flag: use it instead of probing
    *  other slots to tell the two implementations apart. */
-  readonly LayerControlMounted: boolean;
+  readonly isLayerControlMounted: boolean;
   /** One visibility answer for `id`, or null when the id is not registered (or
    *  no panel can answer). `visible` is the effective verdict,
    *  `intentVisible` is the stored intent fact (user choice, else the author's
    *  declared default) - it never re-derives `visible` - and `reason` names the
    *  first failing factor of the effective verdict. Use `getLayer(id)` to tell
    *  an unknown id from a detached panel. */
-  getVisibility: (
+  getVisibilityVerdict: (
     id: string,
   ) => (VisibilityVerdict & { readonly intentVisible: boolean }) | null;
   /** Every registered layer id in registry order (transient layers included:
@@ -299,7 +299,7 @@ interface LayerAPI {
    *  permission the two old slots carry. The tags are compile-time
    *  discriminants: neither is persisted nor enters an event payload.
    *  @returns true when something was dropped. */
-  dropPersisted: (id: string, scope: "order" | "all") => boolean;
+  clearPersisted: (id: string, scope: "order" | "all") => boolean;
   /** The single public style write: one patch grouped by style domain, one
    *  commit, one announcement. The same call serves an owned vector layer and
    *  a delegated component surface (Heatmap/Measure).
@@ -362,11 +362,7 @@ interface LayerAPI {
    *  disposer that removes only the registration it created. */
   registerFilterHost: (registration: FilterHostRegistration) => () => void;
   /** Write (or `undefined` to clear) the author declaration of one slot. */
-  setFilterDeclaration: (
-    layerId: string,
-    source: string,
-    declared: LayerFilter,
-  ) => void;
+  setFilterDeclaration: (layerId: string, source: string, filter: LayerFilter) => void;
   /** The committed filter for one slot (`undefined` = none). Returns the
    *  stored frozen AST reference; read-only, never a copy. */
   getFilterValue: (layerId: string, source: string) => LayerFilter | undefined;
@@ -376,9 +372,15 @@ interface LayerAPI {
   /** The frozen model a filter panel renders for one source, or null when no
    *  host answers the slot. Contains no callbacks. */
   getFilterModel: (layerId: string, source: string) => LayerFilterModel | null;
-  /** Whether the panel offers a filter entry for this layer — the SAME gate
-   *  the ⋮ menu uses to show its Filter row, exposed so a consumer can tell a
+  /** Whether this layer has a filter entry in the panel — the SAME gate the
+   *  ⋮ menu uses to show its Filter row, exposed so a consumer can tell a
    *  filterable row from one that would open an empty panel.
+   *
+   *  Not to be confused with `isFilterableValue`, which answers whether one
+   *  *value* is a filterable value domain (a number/string/bool leaf), and not
+   *  with the internal `hasFilterFields` probe, which only asks whether a
+   *  layer's field window is non-empty. This slot is the panel-entry decision
+   *  alone.
    *
    *  Pure read, one boolean, no side effect. The capability half is the row's
    *  own declaration (`filterProvider` + `filterSetter`), never inferred from
@@ -392,7 +394,7 @@ interface LayerAPI {
    *  The lightweight stub owns no registry row: it answers from the runtime's
    *  registered state (a committed generic value or a host answering a model),
    *  so it never invents a verdict. */
-  isFilterable: (layerId: string) => boolean;
+  canFilter: (layerId: string) => boolean;
   /** Return the number of geometric features in a registered layer.
    *
    *  Boundary: one no-value state, never two.
@@ -403,8 +405,10 @@ interface LayerAPI {
    *
    *  The lightweight stub has no registry to count from and answers `null`. */
   getFeatureCount: (id: string) => number | null;
-  /** Stamp `updatedAt` to now for a runtime mutation that does not re-register. */
-  touchLayer: (id: string) => boolean;
+  /** Mark a layer as locally updated: stamp its `updatedAt` to now for a
+   *  runtime mutation that does not re-register. Publishes no event and moves
+   *  no revision — `notifyDataChanged` is the funnel that does both. */
+  markLayerUpdated: (id: string) => boolean;
   /** Move a registered layer: `"up"`/`"down"` one position within its role,
    *  `"front"` to the head of its role. Respects the role boundary and returns
    *  false when the layer is unknown, already at the requested edge, or a base
@@ -463,7 +467,7 @@ interface LayerAPI {
    *    paint rather than a fabricated color; Measure draws ordinary Leaflet
    *    vectors, so its carrier reports their fill/stroke.
    *  - Visibility is not applied: a hidden or folded layer still reports its
-   *    carrier paint; `getVisibility(id)` is the on-screen answer.
+   *    carrier paint; `getVisibilityVerdict(id)` is the on-screen answer.
    *
    *  The lightweight stub has no registry to read and answers `null`. */
   getPaint: (id: string) => LayerPaint | null;
@@ -471,7 +475,7 @@ interface LayerAPI {
    *  derived-state revision and publishes LAYER_CONTENT_CHANGED. Providers
    *  call this instead of bumping any cache or emitting a legacy count event.
    *  An empty or unregistered id is a no-op. */
-  dataChanged: (id: string) => void;
+  notifyDataChanged: (id: string) => void;
 }
 
 /** One feature of a registered layer as plain data: no Leaflet handle, no DOM

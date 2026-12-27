@@ -35,12 +35,12 @@ type CapturedControl = {
 const realLayerAPI = (): LayerAPI =>
   ({
     capabilities: LAYER_API_CAPABILITIES,
-    LayerControlMounted: false,
-    getVisibility: () => null,
+    isLayerControlMounted: false,
+    getVisibilityVerdict: () => null,
     layerIds: [],
     unregisterLayer: () => false,
     deleteLayer: () => false,
-    dropPersisted: () => false,
+    clearPersisted: () => false,
     setStyle: () => false,
     view: () => ({ rows: [], version: 0 }),
     getLayer: () => null,
@@ -55,13 +55,13 @@ const realLayerAPI = (): LayerAPI =>
     getFilterValue: () => undefined,
     getFilterSlot: () => null,
     getFilterModel: () => null,
-    isFilterable: () => false,
+    canFilter: () => false,
     getFeatureCount: () => null,
-    touchLayer: () => false,
+    markLayerUpdated: () => false,
     moveLayer: () => false,
     getStyle: () => null,
     getPaint: () => null,
-    dataChanged: () => {},
+    notifyDataChanged: () => {},
   }) satisfies LayerAPI;
 
 const container = document.createElement("div");

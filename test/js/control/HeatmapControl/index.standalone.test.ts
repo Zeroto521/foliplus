@@ -15,7 +15,7 @@ describe("HeatmapControl standalone filter runtime (no LayerControl)", () => {
       pureStub: true,
     });
     expect(m.map.foliplus?.LayerAPI).toBe(m.layerApi);
-    expect(m.layerApi.LayerControlMounted).toBe(false);
+    expect(m.layerApi.isLayerControlMounted).toBe(false);
     prepare(m);
 
     m.seedDeclaredFilter();

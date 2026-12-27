@@ -127,11 +127,11 @@ describe("ensureLayerAPI", () => {
     expect(typeof api.createLayers).toBe("function");
     expect(typeof api.createCanvas).toBe("function");
     expect(api.layerIds).toEqual([]);
-    expect(api.LayerControlMounted).toBe(false);
+    expect(api.isLayerControlMounted).toBe(false);
     // Both implementations answer from the owner table through a getter.
-    expect(Object.getOwnPropertyDescriptor(api, "LayerControlMounted")?.get).toBeTypeOf(
-      "function",
-    );
+    expect(
+      Object.getOwnPropertyDescriptor(api, "isLayerControlMounted")?.get,
+    ).toBeTypeOf("function");
     const walked: unknown[] = [];
     api.forEachFeature("x", feature => walked.push(feature));
     expect(walked).toEqual([]);
@@ -194,15 +194,15 @@ describe("ensureLayerAPI", () => {
     expect(publish).not.toHaveBeenCalled();
   });
 
-  it("lightweight isFilterable answers false with no host and no value", () => {
+  it("lightweight canFilter answers false with no host and no value", () => {
     // The stub owns no registry row, so neither the capability half nor the
     // bounded field probe has anything to read: with no registered host and no
     // committed or declared value there is no evidence of a filterable field.
     const api = ensureLayerAPI(map);
-    expect(api.isFilterable("stub1")).toBe(false);
+    expect(api.canFilter("stub1")).toBe(false);
   });
 
-  it("lightweight isFilterable answers true for a committed generic value", () => {
+  it("lightweight canFilter answers true for a committed generic value", () => {
     // The escape hatch the panel gate documents: a committed (here: declared)
     // generic value targets a field the author knows exists, so the runtime's
     // own state is the evidence the stub can honestly report.
@@ -214,10 +214,10 @@ describe("ensureLayerAPI", () => {
       value: 1,
     });
     expect(api.getFilterValue("stub1", FILTER_SOURCE.GENERIC)).toBeDefined();
-    expect(api.isFilterable("stub1")).toBe(true);
+    expect(api.canFilter("stub1")).toBe(true);
   });
 
-  it("lightweight isFilterable answers true once a host answers a model", () => {
+  it("lightweight canFilter answers true once a host answers a model", () => {
     // A dynamic (non-built-in) source is the only one a third party may host;
     // a host that answers a model is exactly what the panel would render.
     const api = ensureLayerAPI(map);
@@ -228,10 +228,10 @@ describe("ensureLayerAPI", () => {
       contractVersion: FILTER_HOST_CONTRACT_VERSION,
     });
     expect(api.getFilterModel("stub1", "dynamic")).not.toBeNull();
-    expect(api.isFilterable("stub1")).toBe(true);
+    expect(api.canFilter("stub1")).toBe(true);
     // The disposer releases the only evidence, so the answer returns to false.
     dispose();
-    expect(api.isFilterable("stub1")).toBe(false);
+    expect(api.canFilter("stub1")).toBe(false);
   });
 
   it("createCanvas returns a valid CreateCanvasAPI", () => {
@@ -327,10 +327,10 @@ describe("ensureLayerAPI", () => {
     // deleteLayer erases stored state, so the stub cannot claim to do it —
     // false, not undefined, like the other registry-backed no-ops.
     expect(api.deleteLayer("x")).toBe(false);
-    // dropPersisted erases stored state, so the stub cannot claim to have
+    // clearPersisted erases stored state, so the stub cannot claim to have
     // erased anything: false for both scopes.
-    expect(api.dropPersisted("x", "order")).toBe(false);
-    expect(api.dropPersisted("x", "all")).toBe(false);
+    expect(api.clearPersisted("x", "order")).toBe(false);
+    expect(api.clearPersisted("x", "all")).toBe(false);
     // moveLayer is a no-op without a registry to reorder.
     expect(api.moveLayer("x", "up")).toBe(false);
     expect(api.moveLayer("x", "front")).toBe(false);
@@ -343,8 +343,8 @@ describe("ensureLayerAPI", () => {
     expect(api.dispatch({ kind: "uiIntent", id: "x", intent: "reveal" }).ok).toBe(
       false,
     );
-    // touchLayer returns false on the stub — no registry to mark as touched.
-    expect(api.touchLayer("x")).toBe(false);
+    // markLayerUpdated returns false on the stub — no registry to mark as touched.
+    expect(api.markLayerUpdated("x")).toBe(false);
     // getStyle has no registry to read a style from.
     expect(api.getStyle("x")).toBeNull();
     // getPaint has no registry to read a paint from either.
@@ -389,12 +389,12 @@ describe("ensureLayerAPI", () => {
     expect(api.capabilities.filter).toEqual({ hostContract: 1 });
   });
 
-  it("answers getVisibility with null — no registry, no verdict", () => {
+  it("answers getVisibilityVerdict with null — no registry, no verdict", () => {
     // A verdict needs the factors; the stub has no registry, so it reports
     // "unregistered" (null) instead of fabricating a visible layer.
     const api = ensureLayerAPI(map);
-    expect(api.getVisibility("x")).toBeNull();
-    expect(api.getVisibility("")).toBeNull();
+    expect(api.getVisibilityVerdict("x")).toBeNull();
+    expect(api.getVisibilityVerdict("")).toBeNull();
   });
 });
 

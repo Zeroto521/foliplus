@@ -123,7 +123,11 @@ describe("ExportRenderer.render paint order", () => {
           { id: "bottom", layer: bottomLayer },
         ],
         getLayerPanes: () => [],
-        getVisibility: () => ({ visible: true, intentVisible: true, reason: null }),
+        getVisibilityVerdict: () => ({
+          visible: true,
+          intentVisible: true,
+          reason: null,
+        }),
         layerIds: ["top", "bottom"],
         getExportFacts: (id: string) => ({
           id,
@@ -200,7 +204,11 @@ describe("ExportRenderer.render paint order", () => {
           { id: "solid", canvas: solid },
         ],
         getLayerPanes: () => [],
-        getVisibility: () => ({ visible: true, intentVisible: true, reason: null }),
+        getVisibilityVerdict: () => ({
+          visible: true,
+          intentVisible: true,
+          reason: null,
+        }),
         layerIds: ["tile", "solid"],
         getExportFacts: (id: string) =>
           id === "tile"

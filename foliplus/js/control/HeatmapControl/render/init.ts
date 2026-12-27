@@ -88,7 +88,7 @@ const initStyleDelegation = (m: HeatmapHost) => {
     if (showChanged) m.renderHexagons();
     else m.redrawHeatmap();
     m.saveConfig();
-    m.map.foliplus?.LayerAPI?.touchLayer?.(m.layerId);
+    m.map.foliplus?.LayerAPI?.markLayerUpdated?.(m.layerId);
     // No announcement here: LayerAPI.setStyle wraps this hook in the
     // core style funnel, which owns the one LAYER_STYLE_CHANGED (origin from
     // the caller). The component only repaints.

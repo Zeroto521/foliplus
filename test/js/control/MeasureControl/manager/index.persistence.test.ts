@@ -16,10 +16,13 @@ afterEach(resetMeasureControlState);
 describe("MeasureManager — persistence", () => {
   it("restoreMeasurements reports its layer content change on load", () => {
     const { manager } = makeManager();
-    const dataChanged = vi.spyOn(manager.map.foliplus!.LayerAPI, "dataChanged");
+    const notifyDataChanged = vi.spyOn(
+      manager.map.foliplus!.LayerAPI,
+      "notifyDataChanged",
+    );
     // Direct call (after constructor already emitted once).
     manager.restoreMeasurements();
-    expect(dataChanged).toHaveBeenCalledWith(manager.layerId);
+    expect(notifyDataChanged).toHaveBeenCalledWith(manager.layerId);
   });
 
   it("nextMeasurementId increments counter and includes type", () => {
@@ -206,7 +209,7 @@ describe("MeasureManager — standalone filter boundary", () => {
         hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
         interaction: { shortcuts: [] as Array<Record<string, unknown>> },
         events: { emit: vi.fn(), publish: vi.fn() },
-        LayerAPI: { createLayers: vi.fn(() => layers), dataChanged: vi.fn() },
+        LayerAPI: { createLayers: vi.fn(() => layers), notifyDataChanged: vi.fn() },
       },
     };
     // No configureTestFilterStore: the manager uses the map-level runtime's

@@ -315,12 +315,12 @@ describe("LayerController user-assigned names", () => {
     it("exposes every required LayerAPI member", () => {
       const required = [
         "capabilities",
-        "LayerControlMounted",
-        "getVisibility",
+        "isLayerControlMounted",
+        "getVisibilityVerdict",
         "layerIds",
         "unregisterLayer",
         "deleteLayer",
-        "dropPersisted",
+        "clearPersisted",
         "setStyle",
         "view",
         "getLayer",
@@ -336,10 +336,10 @@ describe("LayerController user-assigned names", () => {
         "getFilterSlot",
         "getFilterModel",
         "getFeatureCount",
-        "touchLayer",
+        "markLayerUpdated",
         "moveLayer",
         "getStyle",
-        "dataChanged",
+        "notifyDataChanged",
       ] as const;
       // The v7 clean contract: every implemented member is required.
       for (const name of required) {
@@ -349,10 +349,10 @@ describe("LayerController user-assigned names", () => {
 
     it("implements every member with its declared callable shape", () => {
       const functions: Array<[string, number]> = [
-        ["getVisibility", 1],
+        ["getVisibilityVerdict", 1],
         ["unregisterLayer", 1],
         ["deleteLayer", 1],
-        ["dropPersisted", 2],
+        ["clearPersisted", 2],
         ["setStyle", 2],
         ["view", 0],
         ["getLayer", 1],
@@ -368,10 +368,10 @@ describe("LayerController user-assigned names", () => {
         ["getFilterSlot", 2],
         ["getFilterModel", 2],
         ["getFeatureCount", 1],
-        ["touchLayer", 1],
+        ["markLayerUpdated", 1],
         ["moveLayer", 2],
         ["getStyle", 1],
-        ["dataChanged", 1],
+        ["notifyDataChanged", 1],
       ] as const;
       for (const [name, arity] of functions) {
         const fn = Object.getOwnPropertyDescriptor(

@@ -683,8 +683,8 @@ describe("LayerAPI capability contract", () => {
   });
   it("turns RED on an interface slot missing from the doc table", () => {
     const injected = read(QTYPE).replace(
-      "  dataChanged: (id: string) => void;",
-      "  dataChanged: (id: string) => void;\n  ghostSlot: boolean;",
+      "  notifyDataChanged: (id: string) => void;",
+      "  notifyDataChanged: (id: string) => void;\n  ghostSlot: boolean;",
     );
     expect(injected).not.toBe(read(QTYPE));
     const names = publicInterfaceNames(injected);
@@ -805,8 +805,8 @@ describe("LayerAPI mounted facade", () => {
 
   it("turns RED on an extra member", () => {
     const injected = read(CONTROLLER).replace(
-      "  getVisibility: id => ctrl.getVisibility(id),",
-      "  getVisibility: id => ctrl.getVisibility(id),\n  ui: ctrl.ui,",
+      "  getVisibilityVerdict: id => ctrl.getVisibilityVerdict(id),",
+      "  getVisibilityVerdict: id => ctrl.getVisibilityVerdict(id),\n  ui: ctrl.ui,",
     );
     expect(injected).not.toBe(read(CONTROLLER));
     const contract = new Set(publicInterfaceNames(read(QTYPE)));
@@ -830,13 +830,13 @@ describe("LayerAPI mounted facade", () => {
 
   it("turns RED on a dropped contract member", () => {
     const injected = read(CONTROLLER).replace(
-      "  dataChanged: id => ctrl.dataChanged(id),",
+      "  notifyDataChanged: id => ctrl.notifyDataChanged(id),",
       "",
     );
     expect(injected).not.toBe(read(CONTROLLER));
     const keys = new Set(facadeKeys(injected).keys);
     expect(publicInterfaceNames(read(QTYPE)).filter(key => !keys.has(key))).toEqual([
-      "dataChanged",
+      "notifyDataChanged",
     ]);
   });
 });

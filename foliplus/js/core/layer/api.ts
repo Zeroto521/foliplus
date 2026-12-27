@@ -161,16 +161,16 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     capabilities: LAYER_API_CAPABILITIES,
     // The owner table is the one authority; behind the stub it is empty by
     // construction, so this answers false unless a real control registered.
-    get LayerControlMounted() {
+    get isLayerControlMounted() {
       return hasLayerControl(map);
     },
     // No registry and no panel: there is no verdict to merge, and a fabricated
     // one would be worse than the documented null.
-    getVisibility: () => null,
+    getVisibilityVerdict: () => null,
     layerIds: Object.freeze([]),
     unregisterLayer: () => false,
     deleteLayer: () => false,
-    dropPersisted: () => false,
+    clearPersisted: () => false,
     // No style owner is registered in the lightweight API: a write is refused
     // and the core style funnel is never reached, so no event is fabricated.
     setStyle: () => false,
@@ -183,7 +183,7 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
       command.kind === LAYER_COMMAND.FILTER_REVALIDATE
         ? filterRuntime.dispatchFilter(command, id => filterRuntime.hasLayerState(id))
         : { ok: false, reason: LAYER_REASON.dispatch.NOT_ATTACHED },
-    touchLayer: () => false,
+    markLayerUpdated: () => false,
     createLayers: opts => factory.createLayers(opts),
     createCanvas: opts => factory.createCanvas(opts),
     forEachFeature: (id, fn) => query.forEachFeature(id, fn),
@@ -196,8 +196,8 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     getStyle: () => null,
     getPaint: () => null,
     registerFilterHost: registration => filterRuntime.registerFilterHost(registration),
-    setFilterDeclaration: (layerId, source, declared) =>
-      filterRuntime.setDeclaration(layerId, source, declared),
+    setFilterDeclaration: (layerId, source, filter) =>
+      filterRuntime.setDeclaration(layerId, source, filter),
     getFilterValue: (layerId, source) => query.getFilterValue(layerId, source),
     getFilterSlot: (layerId, source) => query.getFilterSlot(layerId, source),
     getFilterModel: (layerId, source) => query.getFilterModel(layerId, source),
@@ -210,12 +210,12 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     // otherwise a registered host that answers a model is exactly what the
     // panel would render. Cost is bounded by the registered sources of one
     // layer, and this read never walks the layer tree.
-    isFilterable: layerId =>
+    canFilter: layerId =>
       filterRuntime.getFilter(layerId, FILTER_SOURCE.GENERIC) !== undefined ||
       filterRuntime
         .sources(layerId)
         .some(source => filterRuntime.getFilterModel(layerId, source) !== null),
-    dataChanged: id => {
+    notifyDataChanged: id => {
       if (!knownContentIds.has(id)) return;
       contentChange.notify(id);
     },

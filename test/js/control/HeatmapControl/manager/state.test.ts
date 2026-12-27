@@ -42,7 +42,9 @@ describe("HeatmapManager — source meta for the attrs panel", () => {
       "HeatmapControl.meta_agg_field",
       "HeatmapControl.meta_source_layer",
     ]);
-    expect(window.map.foliplus.LayerAPI.touchLayer).toHaveBeenCalledWith(m.layerId);
+    expect(window.map.foliplus.LayerAPI.markLayerUpdated).toHaveBeenCalledWith(
+      m.layerId,
+    );
   });
 
   it("omits the field row under count aggregation", () => {
@@ -113,7 +115,7 @@ describe("HeatmapManager — source meta for the attrs panel", () => {
     m.agg = "count";
 
     m.syncSourceMeta();
-    const touch = window.map.foliplus.LayerAPI.touchLayer;
+    const touch = window.map.foliplus.LayerAPI.markLayerUpdated;
     expect(touch).toHaveBeenCalledTimes(1);
 
     m.syncSourceMeta();

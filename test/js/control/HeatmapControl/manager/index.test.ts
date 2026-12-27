@@ -108,13 +108,13 @@ describe("HeatmapManager — style delegation", () => {
     // makeManager builds a bare map stub; the styleApply patch reaches LayerAPI through
     // this.map.foliplus (makeCtrl wires the same object).
     (m.map as unknown as { foliplus: unknown }).foliplus = window.map.foliplus;
-    const touchLayer = window.map.foliplus.LayerAPI.touchLayer;
+    const markLayerUpdated = window.map.foliplus.LayerAPI.markLayerUpdated;
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
 
     expect(opts.styleApply!({ label: { show: true } })).toBe(true);
 
-    expect(touchLayer).toHaveBeenCalledWith(m.layerId);
+    expect(markLayerUpdated).toHaveBeenCalledWith(m.layerId);
     // LayerAPI.setLabel wraps this hook in core/layer/runtime/styleCommit; the
     // component must not publish a second LAYER_STYLE_CHANGED.
     expect(emitSpy).not.toHaveBeenCalled();
@@ -123,13 +123,13 @@ describe("HeatmapManager — style delegation", () => {
   it("labelFormat styleApply patch touches the layer and leaves the announcement to the funnel", () => {
     const m = makeManager();
     (m.map as unknown as { foliplus: unknown }).foliplus = window.map.foliplus;
-    const touchLayer = window.map.foliplus.LayerAPI.touchLayer;
+    const markLayerUpdated = window.map.foliplus.LayerAPI.markLayerUpdated;
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
 
     expect(opts.styleApply!({ label: { format: "comma" } })).toBe(true);
 
-    expect(touchLayer).toHaveBeenCalledWith(m.layerId);
+    expect(markLayerUpdated).toHaveBeenCalledWith(m.layerId);
     expect(emitSpy).not.toHaveBeenCalled();
   });
 
@@ -311,13 +311,13 @@ describe("HeatmapManager — style delegation", () => {
   it("borderWeight styleApply patch touches the layer and leaves the announcement to the funnel", () => {
     const m = makeManager();
     (m.map as unknown as { foliplus: unknown }).foliplus = window.map.foliplus;
-    const touchLayer = window.map.foliplus.LayerAPI.touchLayer;
+    const markLayerUpdated = window.map.foliplus.LayerAPI.markLayerUpdated;
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
 
     expect(opts.styleApply!({ border: { weight: 2.5 } })).toBe(true);
 
-    expect(touchLayer).toHaveBeenCalledWith(m.layerId);
+    expect(markLayerUpdated).toHaveBeenCalledWith(m.layerId);
     expect(emitSpy).not.toHaveBeenCalled();
   });
 
@@ -348,13 +348,13 @@ describe("HeatmapManager — style delegation", () => {
   it("borderColor styleApply patch touches the layer and leaves the announcement to the funnel", () => {
     const m = makeManager();
     (m.map as unknown as { foliplus: unknown }).foliplus = window.map.foliplus;
-    const touchLayer = window.map.foliplus.LayerAPI.touchLayer;
+    const markLayerUpdated = window.map.foliplus.LayerAPI.markLayerUpdated;
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
 
     expect(opts.styleApply!({ border: { color: "#00ff00" } })).toBe(true);
 
-    expect(touchLayer).toHaveBeenCalledWith(m.layerId);
+    expect(markLayerUpdated).toHaveBeenCalledWith(m.layerId);
     expect(emitSpy).not.toHaveBeenCalled();
   });
 });
@@ -729,7 +729,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
       (window as unknown as { map?: unknown }).map = {
         foliplus: {
           LayerAPI: {
-            LayerControlMounted: true,
+            isLayerControlMounted: true,
             view: () => ({ rows: [], version: 0 }),
           },
         },

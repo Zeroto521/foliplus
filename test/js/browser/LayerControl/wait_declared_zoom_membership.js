@@ -7,7 +7,7 @@
   const api = window.map.foliplus && window.map.foliplus.LayerAPI;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const li = api ? layerList().find(l => l.name === "Declared") : null;
-  const verdict = li ? api.getVisibility(li.id) : null;
+  const verdict = li ? api.getVisibilityVerdict(li.id) : null;
   if (!verdict) return false;
   const z = window.map.getZoom();
   const inRange = z >= 8 && z <= 12;

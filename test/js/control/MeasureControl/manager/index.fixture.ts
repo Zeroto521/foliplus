@@ -118,9 +118,9 @@ const createLabelFixture = (placeLabels: ReturnType<typeof vi.fn>) => {
       foliplus: {
         hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
         LayerAPI: {
-          dataChanged: vi.fn(),
+          notifyDataChanged: vi.fn(),
           createLayers: vi.fn(() => layers),
-          dropPersisted: vi.fn(() => true),
+          clearPersisted: vi.fn(() => true),
         },
       },
     };

@@ -370,7 +370,7 @@ const codeOf = (sources: Record<string, string>, rel: string): string =>
   codeOnlyLiterals((sources[rel] ?? "").replace(/\r\n/g, "\n"));
 
 /** The content-change boundary as one checker: the narrow terminal event, its
- *  only subscriber, and the dataChanged -> filterHost -> presence chain. */
+ *  only subscriber, and the notifyDataChanged -> filterHost -> presence chain. */
 const contentBoundaryProblems = (sources: Record<string, string>): string[] => {
   const { emits, subscribes, other } = classifyContentChangeRefs(sources);
   const problems = [
@@ -387,7 +387,7 @@ const contentBoundaryProblems = (sources: Record<string, string>): string[] => {
   const bumpAt = channel.indexOf("revisionStore.bump(layerKeyOf(id), this.map)");
   const publishAt = channel.indexOf("publish(", bumpAt);
   const orderedBoundary =
-    /dataChanged\(id: string\): void \{\s*if \(!this\.layerRegistry\.get\(id\)\) return;\s*this\.contentChange\.notify\(id\);\s*\}/.test(
+    /notifyDataChanged\(id: string\): void \{\s*if \(!this\.layerRegistry\.get\(id\)\) return;\s*this\.contentChange\.notify\(id\);\s*\}/.test(
       controller,
     ) &&
     invalidateAt >= 0 &&
@@ -395,7 +395,7 @@ const contentBoundaryProblems = (sources: Record<string, string>): string[] => {
     bumpAt < publishAt;
   if (!orderedBoundary) {
     problems.push(
-      "dataChanged is not the registry-gated invalidate -> bump -> publish funnel",
+      "notifyDataChanged is not the registry-gated invalidate -> bump -> publish funnel",
     );
   }
 
@@ -486,7 +486,7 @@ describe("content-change boundary", () => {
     );
   });
 
-  it("rejects a reordered dataChanged boundary", () => {
+  it("rejects a reordered notifyDataChanged boundary", () => {
     const channel = real["core/layer/runtime/contentChange.ts"].replace(/\r\n/g, "\n");
     const reordered = channel.replace(
       "(this.invalidate ?? this.fallbackInvalidate)?.(id);\n    revisionStore.bump(layerKeyOf(id), this.map);",
@@ -498,7 +498,7 @@ describe("content-change boundary", () => {
       "core/layer/runtime/contentChange.ts": reordered,
     };
     expect(contentBoundaryProblems(sources)).toContain(
-      "dataChanged is not the registry-gated invalidate -> bump -> publish funnel",
+      "notifyDataChanged is not the registry-gated invalidate -> bump -> publish funnel",
     );
   });
 });

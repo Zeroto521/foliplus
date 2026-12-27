@@ -117,7 +117,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
   it("clearHeatmapCanvas reports a dropped feature set once", () => {
     const m = makeManager();
     m.cache.features = featuresFixture();
-    const report = vi.spyOn(m.layerApi, "dataChanged");
+    const report = vi.spyOn(m.layerApi, "notifyDataChanged");
     m.clearHeatmapCanvas();
     expect(report).toHaveBeenCalledTimes(1);
     m.clearHeatmapCanvas();
@@ -126,14 +126,14 @@ describe("HeatmapManager — caching & lifecycle", () => {
 
   it("clearHeatmapCanvas drops the layer id from the stored order so a redraw lands on top", () => {
     const m = makeManager();
-    const dropPersisted = vi.fn(() => true);
+    const clearPersisted = vi.fn(() => true);
     (
       m.map as unknown as { foliplus?: { LayerAPI?: Record<string, unknown> } }
     ).foliplus = {
-      LayerAPI: { dropPersisted },
+      LayerAPI: { clearPersisted },
     };
     m.clearHeatmapCanvas();
-    expect(dropPersisted).toHaveBeenCalledWith(m.layerId, "order");
+    expect(clearPersisted).toHaveBeenCalledWith(m.layerId, "order");
   });
 
   it("clearHeatmapCanvas tolerates a map without any LayerAPI", () => {
@@ -147,14 +147,14 @@ describe("HeatmapManager — caching & lifecycle", () => {
     // The intent row (visibility / opacity) lives under LayerControl's own
     // storage key, so clearSavedConfig alone never reached it.
     const m = makeManager();
-    const dropPersisted = vi.fn(() => true);
+    const clearPersisted = vi.fn(() => true);
     (
       m.map as unknown as { foliplus?: { LayerAPI?: Record<string, unknown> } }
     ).foliplus = {
-      LayerAPI: { dropPersisted },
+      LayerAPI: { clearPersisted },
     };
     m.clearLayerState();
-    expect(dropPersisted).toHaveBeenCalledWith(m.layerId, "all");
+    expect(clearPersisted).toHaveBeenCalledWith(m.layerId, "all");
   });
 
   it("clearLayerState tolerates a map without any LayerAPI", () => {
@@ -380,11 +380,11 @@ describe("renderFeatures", () => {
     expect(m.redrawHeatmap).toHaveBeenCalled();
   });
 
-  it("reports a new feature set once through the public dataChanged", () => {
+  it("reports a new feature set once through the public notifyDataChanged", () => {
     const m = makeManager();
     m.overlay.register = vi.fn();
     m.redrawHeatmap = vi.fn();
-    const report = vi.spyOn(m.layerApi, "dataChanged");
+    const report = vi.spyOn(m.layerApi, "notifyDataChanged");
     m.renderFeatures(featuresFixture());
     expect(report).toHaveBeenCalledTimes(1);
     expect(report).toHaveBeenCalledWith(m.layerId);

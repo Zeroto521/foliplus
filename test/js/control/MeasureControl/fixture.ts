@@ -137,8 +137,8 @@ function makeManager(opts?: {
       events: { emit: vi.fn(), publish: vi.fn() },
       LayerAPI: {
         createLayers: vi.fn(() => layers),
-        dropPersisted: vi.fn(() => true),
-        dataChanged: vi.fn(),
+        clearPersisted: vi.fn(() => true),
+        notifyDataChanged: vi.fn(),
       },
     },
   };

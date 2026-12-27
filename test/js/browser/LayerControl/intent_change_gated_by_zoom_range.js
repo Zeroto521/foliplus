@@ -40,7 +40,7 @@ data => {
   ui.applyProjectionAll();
 
   const beforeShow = {
-    intentVisible: api.getVisibility(id)?.intentVisible ?? null,
+    intentVisible: api.getVisibilityVerdict(id)?.intentVisible ?? null,
     onMap: map.hasLayer(layerObj),
   };
 
@@ -55,7 +55,7 @@ data => {
   const ok = api.dispatch({ kind: "visibility", id: id, visible: true }).ok;
 
   const afterShow = {
-    intentVisible: api.getVisibility(id)?.intentVisible ?? null,
+    intentVisible: api.getVisibilityVerdict(id)?.intentVisible ?? null,
     onMap: map.hasLayer(layerObj),
   };
 

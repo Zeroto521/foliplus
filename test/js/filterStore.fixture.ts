@@ -75,9 +75,9 @@ const installFilterApi = (map: MapWithFoliplus, runtime: FilterRuntime): void =>
   Object.assign(api, {
     // Non-filter LayerAPI members the Heatmap manager may reach through its
     // own map before a UI swaps in the richer window.map stub.
-    dropPersisted: () => false,
-    touchLayer: () => false,
-    dataChanged: () => {},
+    clearPersisted: () => false,
+    markLayerUpdated: () => false,
+    notifyDataChanged: () => {},
     registerFilterHost: (registration: unknown) =>
       runtime.registerFilterHost(registration as never),
     setFilterDeclaration: (layerId: string, source: string, declared: LayerFilter) =>

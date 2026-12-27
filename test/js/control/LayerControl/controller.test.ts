@@ -408,8 +408,8 @@ describe("LayerController", () => {
       );
     }
     // Every contract slot consumers feature-detect must stay a getter:
-    // layerIds and LayerControlMounted are reads, capabilities is the frozen table.
-    for (const key of ["layerIds", "capabilities", "LayerControlMounted"]) {
+    // layerIds and isLayerControlMounted are reads, capabilities is the frozen table.
+    for (const key of ["layerIds", "capabilities", "isLayerControlMounted"]) {
       expect(
         Object.getOwnPropertyDescriptor(api, key)?.get,
         `${key} must stay a getter`,
@@ -418,7 +418,7 @@ describe("LayerController", () => {
     expect(api.view).toBeTypeOf("function");
     // The owner table says a full control is mounted, so the documented boolean
     // is true here and false on the lightweight stub (api.test.ts).
-    expect(api.LayerControlMounted).toBe(true);
+    expect(api.isLayerControlMounted).toBe(true);
   });
 
   it("forwards every LayerAPI contract member to the controller", () => {
@@ -429,7 +429,7 @@ describe("LayerController", () => {
     // Getters and reads.
     expect(api.capabilities).toBe(manager.capabilities);
     expect(api.layerIds).toEqual(manager.layerIds);
-    expect(api.getVisibility(id)).toEqual(manager.getVisibility(id));
+    expect(api.getVisibilityVerdict(id)).toEqual(manager.getVisibilityVerdict(id));
     expect(api.view()).toEqual(manager.view());
     expect(api.getLayer(id)).toEqual(manager.getLayer(id));
     api.forEachFeature(id, () => {});
@@ -446,7 +446,7 @@ describe("LayerController", () => {
       "object",
     );
     expect(typeof api.setStyle(id, {})).toBe("boolean");
-    expect(typeof api.touchLayer(id)).toBe("boolean");
+    expect(typeof api.markLayerUpdated(id)).toBe("boolean");
     expect(typeof api.dispatch({ kind: "uiIntent", id, intent: "reveal" })).toBe(
       "object",
     );
@@ -485,12 +485,12 @@ describe("LayerController", () => {
     expect(typeof invalidRelease).toBe("function");
     invalidRelease();
     expect(api.getFilterSlot(id, "generic")).toBeNull();
-    expect(typeof api.dropPersisted(id, "order")).toBe("boolean");
-    expect(typeof api.dropPersisted(id, "all")).toBe("boolean");
+    expect(typeof api.clearPersisted(id, "order")).toBe("boolean");
+    expect(typeof api.clearPersisted(id, "all")).toBe("boolean");
     expect(typeof api.moveLayer(id, "front")).toBe("boolean");
     expect(typeof api.moveLayer(id, "up")).toBe("boolean");
     expect(typeof api.moveLayer(id, "down")).toBe("boolean");
-    expect(api.dataChanged(id)).toBeUndefined();
+    expect(api.notifyDataChanged(id)).toBeUndefined();
     // Registered ids leave through the same contract.
     expect(typeof api.unregisterLayer(id)).toBe("boolean");
     expect(typeof api.deleteLayer("facade_layers")).toBe("boolean");

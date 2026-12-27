@@ -8,7 +8,7 @@ import { MeasureStore } from "#control/MeasureControl/store.js";
 // setup) instead of a mocked helper. The content report is injected: the
 // store's own contract is array + id + persist/report, not the LayerAPI wiring.
 const layerApi = vi.hoisted(() => ({
-  dataChanged: vi.fn(),
+  notifyDataChanged: vi.fn(),
 }));
 
 vi.mock("#core/overlay/hint.js", () => ({
@@ -31,7 +31,7 @@ const makeStore = (sharedMap?: L.Map) => {
     },
   };
   return {
-    store: new MeasureStore(map, makeControlEnv(), layerApi.dataChanged),
+    store: new MeasureStore(map, makeControlEnv(), layerApi.notifyDataChanged),
     showHint,
   };
 };
@@ -64,7 +64,7 @@ const rejectWrites = () =>
     });
 
 beforeEach(() => {
-  layerApi.dataChanged.mockReset();
+  layerApi.notifyDataChanged.mockReset();
 });
 
 describe("MeasureStore — load", () => {
@@ -144,7 +144,7 @@ describe("MeasureStore — add", () => {
     store.add({ id: "a", type: "marker" } as MeasureData);
     expect(store.all()).toHaveLength(1);
     expect(lastEnvelope().items).toHaveLength(1);
-    expect(layerApi.dataChanged).toHaveBeenCalledTimes(1);
+    expect(layerApi.notifyDataChanged).toHaveBeenCalledTimes(1);
   });
 
   it("keeps order of insertion", () => {
@@ -159,11 +159,11 @@ describe("MeasureStore — remove", () => {
   it("filters out the id and persists", () => {
     const store = makeStore().store;
     store.hydrate([{ id: "a" }, { id: "b" }] as MeasureData[]);
-    layerApi.dataChanged.mockClear();
+    layerApi.notifyDataChanged.mockClear();
     store.remove("a");
     expect(store.all().map(m => m.id)).toEqual(["b"]);
     expect(lastEnvelope().items).toEqual([{ id: "b" }]);
-    expect(layerApi.dataChanged).toHaveBeenCalledTimes(1);
+    expect(layerApi.notifyDataChanged).toHaveBeenCalledTimes(1);
   });
 
   it("is a no-op persist when id is absent (still safe)", () => {
@@ -180,7 +180,7 @@ describe("MeasureStore — update", () => {
   it("merges a patch into the matched measurement and persists", () => {
     const store = makeStore().store;
     store.hydrate([{ id: "a", type: "marker", lng: 1, lat: 2 }] as MeasureData[]);
-    layerApi.dataChanged.mockClear();
+    layerApi.notifyDataChanged.mockClear();
     store.update("a", { lat: 9, address: "x" });
     const m = store.all()[0];
     expect(m.lat).toBe(9);
@@ -193,7 +193,7 @@ describe("MeasureStore — update", () => {
       lat: 9,
       address: "x",
     });
-    expect(layerApi.dataChanged).toHaveBeenCalledTimes(1);
+    expect(layerApi.notifyDataChanged).toHaveBeenCalledTimes(1);
   });
 
   it("is a no-op when id is not found (no persist)", () => {
@@ -209,7 +209,7 @@ describe("MeasureStore — mutate", () => {
   it("applies fn to the matched measurement without persisting", () => {
     const store = makeStore().store;
     store.hydrate([{ id: "a", lng: 1, lat: 2 }] as MeasureData[]);
-    layerApi.dataChanged.mockClear();
+    layerApi.notifyDataChanged.mockClear();
     store.mutate("a", m => {
       m.lng = 99;
       m.lat = 98;
@@ -217,7 +217,7 @@ describe("MeasureStore — mutate", () => {
     expect(store.all()[0].lng).toBe(99);
     expect(store.all()[0].lat).toBe(98);
     expect(window.localStorage.getItem(CONST.STORAGE.KEY)).toBeNull();
-    expect(layerApi.dataChanged).not.toHaveBeenCalled();
+    expect(layerApi.notifyDataChanged).not.toHaveBeenCalled();
   });
 
   it("is a no-op when id is not found (fn is not called)", () => {
@@ -234,13 +234,13 @@ describe("MeasureStore — mutateAndPersist", () => {
   it("applies fn and persists + emits count", () => {
     const store = makeStore().store;
     store.hydrate([{ id: "a", lng: 1 }] as MeasureData[]);
-    layerApi.dataChanged.mockClear();
+    layerApi.notifyDataChanged.mockClear();
     store.mutateAndPersist("a", m => {
       m.lng = 42;
     });
     expect(store.all()[0].lng).toBe(42);
     expect(lastEnvelope().items[0].lng).toBe(42);
-    expect(layerApi.dataChanged).toHaveBeenCalledTimes(1);
+    expect(layerApi.notifyDataChanged).toHaveBeenCalledTimes(1);
   });
 
   it("is a no-op when id is not found (fn not called, no persist)", () => {
@@ -284,12 +284,12 @@ describe("MeasureStore — clear", () => {
   it("empties the list and persists", () => {
     const store = makeStore().store;
     store.hydrate([{ id: "a" }, { id: "b" }] as MeasureData[]);
-    layerApi.dataChanged.mockClear();
+    layerApi.notifyDataChanged.mockClear();
     store.clear();
     expect(store.all()).toEqual([]);
     expect(store.count()).toBe(0);
     expect(lastEnvelope().items).toEqual([]);
-    expect(layerApi.dataChanged).toHaveBeenCalledTimes(1);
+    expect(layerApi.notifyDataChanged).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -323,7 +323,7 @@ describe("MeasureStore — persist failure", () => {
       { duration: 0 },
     );
     // Every change still attempts a write and still refreshes the count column.
-    expect(layerApi.dataChanged).toHaveBeenCalledTimes(2);
+    expect(layerApi.notifyDataChanged).toHaveBeenCalledTimes(2);
   });
 
   it("does not hint when the write succeeds", () => {
@@ -337,14 +337,14 @@ describe("MeasureStore — persist failure", () => {
     const { store, showHint } = makeStore();
     store.hydrate([{ id: "a" }] as MeasureData[]);
 
-    layerApi.dataChanged.mockClear();
+    layerApi.notifyDataChanged.mockClear();
     showHint.mockClear();
     store.remove("a");
     store.clear();
     store.update("missing", { lat: 1 });
 
     expect(showHint).toHaveBeenCalledTimes(1);
-    expect(layerApi.dataChanged).toHaveBeenCalledTimes(2);
+    expect(layerApi.notifyDataChanged).toHaveBeenCalledTimes(2);
   });
 
   it("re-hints on the next store once a new session starts", () => {
@@ -364,9 +364,9 @@ describe("MeasureStore — persist failure", () => {
 
   it("does not throw when the map has no hint surface", () => {
     rejectWrites();
-    const store = new MeasureStore({}, makeControlEnv(), layerApi.dataChanged);
+    const store = new MeasureStore({}, makeControlEnv(), layerApi.notifyDataChanged);
     expect(() => store.add({ id: "a", type: "marker" } as MeasureData)).not.toThrow();
-    expect(layerApi.dataChanged).toHaveBeenCalledTimes(1);
+    expect(layerApi.notifyDataChanged).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -374,7 +374,7 @@ describe("MeasureStore — emitCount", () => {
   it("emits without writing to storage", () => {
     const store = makeStore().store;
     store.emitCount();
-    expect(layerApi.dataChanged).toHaveBeenCalledTimes(1);
+    expect(layerApi.notifyDataChanged).toHaveBeenCalledTimes(1);
     expect(window.localStorage.getItem(CONST.STORAGE.KEY)).toBeNull();
   });
 });

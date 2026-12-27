@@ -67,7 +67,7 @@ describe("LayerAPI filter runtime across standalone and LayerController", () => 
         // map is local, so point the ambient binding at it for this scenario.
         (window as unknown as { map: unknown }).map = m;
         standalone = ensureLayerAPI(m);
-        expect(standalone.LayerControlMounted).toBe(false);
+        expect(standalone.isLayerControlMounted).toBe(false);
         standalone.registerFilterHost({
           layerId: "overlay1",
           source: "points",
@@ -88,7 +88,7 @@ describe("LayerAPI filter runtime across standalone and LayerController", () => 
     });
 
     // The controller reuses the same runtime and its bound LayerDoc adapter.
-    expect(standalone.LayerControlMounted).toBe(true);
+    expect(standalone.isLayerControlMounted).toBe(true);
     expect(manager.getFilterValue("overlay1", "points")).toEqual(USER_RANGE);
     expect(manager.getFilterSlot("overlay1", "points")?.declared).toEqual(RANGE);
     expect(manager.getFilterSlot("overlay1", "points")?.owned).toBe(true);

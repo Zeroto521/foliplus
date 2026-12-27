@@ -689,7 +689,7 @@ describe("generic data-layer filter (controller wiring)", () => {
       const features = makeFeatures();
       ui.c.filterCache.setFeatures("flt1", features);
       manager.setLayerFilter("flt1", between("value", [9, 10]));
-      const verdict = manager.getVisibility("flt1");
+      const verdict = manager.getVisibilityVerdict("flt1");
       expect(verdict).not.toBeNull();
       expect(verdict?.visible).toBe(false);
     });

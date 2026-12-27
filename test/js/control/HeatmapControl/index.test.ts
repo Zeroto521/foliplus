@@ -69,8 +69,8 @@ class MockMap {
         dropPersistedLayerState: vi.fn(() => false),
         bringLayerToFront: vi.fn(),
         setVisible: vi.fn(() => false),
-        touchLayer: vi.fn(() => false),
-        dropPersisted: vi.fn(() => false),
+        markLayerUpdated: vi.fn(() => false),
+        clearPersisted: vi.fn(() => false),
       },
     };
     // A runtime-backed public filter face for the mock map's LayerAPI: the

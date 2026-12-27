@@ -436,8 +436,8 @@ const bindLayerEvents = (ui: LayerUI): void => {
   // add a separate container keydown listener here.
 
   // The content funnel's terminal event is the single row-content entry: a
-  // provider count change and a direct LayerAPI.dataChanged both reach it
-  // through the one dataChanged funnel, so there is no second subscription
+  // provider count change and a direct LayerAPI.notifyDataChanged both reach it
+  // through the one notifyDataChanged funnel, so there is no second subscription
   // and no origin split to keep in sync.
   const bus = ensureEvents(ui.c.map);
   const offContentRow = bus.on(

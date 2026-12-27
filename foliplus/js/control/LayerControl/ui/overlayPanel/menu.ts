@@ -304,9 +304,9 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
   // of opening an empty panel.
   const filterInfo = filterCapabilityOf(ui, layerId);
   // One source: the controller's gate is the same judgement the public
-  // `LayerAPI.isFilterable` exposes (capability declaration + presence), so the
+  // `LayerAPI.canFilter` exposes (capability declaration + presence), so the
   // menu row and a programmatic caller cannot disagree.
-  const filterHasFields = ui.c.isFilterable(layerId);
+  const filterHasFields = ui.c.canFilter(layerId);
   // Consistent with style: a hidden layer gets no visual feedback from a
   // filter action (the panel would target an invisible layer), so the entry
   // is disabled for the same reason style is. Tooltip priority mirrors

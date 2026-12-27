@@ -139,7 +139,7 @@ const bindMapEvents = (m: HeatmapHost) => {
     // so reading it here could throw or consult a foreign registry.
     const api = m.layerApi;
     const stillRegistered =
-      !api.LayerControlMounted ||
+      !api.isLayerControlMounted ||
       api.view?.().rows.some(row => row.id === m.selectedLayerId) === true;
     if (!stillRegistered) return;
     const operation = new SettledOperation(m.events);

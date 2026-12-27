@@ -13,7 +13,7 @@ import type { FilterRecord } from "./filterIntent.js";
 
 /** The single persistence seam. The controller owns LayerDoc.layers[id].filter[source] and
  *  hands the store a pair of closures: `read` is a pure lookup, `write`
- *  creates a new doc and funnels it through applyOrder (persist + dataChanged).
+ *  creates a new doc and funnels it through applyOrder (persist + notifyDataChanged).
  *  No other filter module may call localStorage. */
 interface FilterStoreAdapter {
   read(): FilterRecord | undefined;

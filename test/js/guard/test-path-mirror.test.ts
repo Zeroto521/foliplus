@@ -88,8 +88,8 @@ const NON_MIRRORED_TEST: Record<string, string> = {
   tsconfig: "test TypeScript config guard, no single module",
   "control/LayerControl/controller.applyReentrancy":
     "apply reentrancy integration across the controller, an event handler and the filter adapter; no single module file",
-  "control/LayerControl/controller.dataChanged":
-    "integrated dataChanged -> filter snapshot -> row terminal event across controller, filterHost and lifecycle; no single module file",
+  "control/LayerControl/controller.notifyDataChanged":
+    "integrated notifyDataChanged -> filter snapshot -> row terminal event across controller, filterHost and lifecycle; no single module file",
   "control/LayerControl/controller.exportFacts":
     "the v6 pure-read contract across the controller, its facade and the registry id view; there is no controller.exportFacts module",
   "control/LayerControl/ui/style/dimensionReadSeam":
