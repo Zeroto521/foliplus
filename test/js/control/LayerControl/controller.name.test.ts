@@ -300,19 +300,19 @@ describe("LayerController user-assigned names", () => {
     });
   });
 
-  // ── LayerAPI contract ──
+  // ── LayerApi contract ──
   //
-  // LayerController is the map's LayerAPI implementation. A future refactor
+  // LayerController is the map's LayerApi implementation. A future refactor
   // might rename, relocate, or drop a public member while the TypeScript
-  // `implements LayerAPI` check stays green (e.g. via a cast, a stub, or an
+  // `implements LayerApi` check stays green (e.g. via a cast, a stub, or an
   // interface widening). The assertions here pin the *runtime* surface: every
-  // member the LayerAPI interface declares must exist on a real
+  // member the LayerApi interface declares must exist on a real
   // LayerController instance and be the right kind of callable. They
   // deliberately assert presence and shape, not behavior — the tests above
   // cover behavior.
 
-  describe("LayerAPI contract", () => {
-    it("exposes every required LayerAPI member", () => {
+  describe("LayerApi contract", () => {
+    it("exposes every required LayerApi member", () => {
       const required = [
         "capabilities",
         "isLayerControlMounted",

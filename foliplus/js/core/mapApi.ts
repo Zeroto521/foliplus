@@ -1,7 +1,7 @@
 // core/mapApi — the single owner of the per-map `map.foliplus` namespace seed.
 //
 // Four factories build that namespace piecemeal (ensureHint / ensureEvents /
-// ensureLayerAPI / ensureInteraction... modes/interaction are WeakMap-only and
+// ensureLayerApi / ensureInteraction... modes/interaction are WeakMap-only and
 // never mounted), each adding only its own
 // member, yet the rest of the codebase calls `map.foliplus!.hint.set(...)`
 // without narrowing. Keeping the interface's members required is what makes
@@ -17,7 +17,7 @@ const log = createLogger("mapApi");
  * Seed the per-map namespace when absent and return it.
  *
  * The `layerApi: null` entry exists only so the empty object typechecks. Every
- * real caller reaches `LayerAPI` through `ensureLayerAPI`, which replaces the
+ * real caller reaches `LayerApi` through `ensureLayerApi`, which replaces the
  * null — nothing reads the seed value. See `MapFoliplus` in type/global.d.ts.
  */
 const ensureMapFoliplus = (map: L.Map): MapFoliplus => {
@@ -35,7 +35,7 @@ const ensureMapFoliplus = (map: L.Map): MapFoliplus => {
 };
 
 /** The face a mounted field exposes to consumers.
- *  - CONTRACT: the public contract itself (LayerAPI);
+ *  - CONTRACT: the public contract itself (LayerApi);
  *  - PUBLIC_READ: read-only query/data face - no mutating member;
  *  - PUBLIC_ACTION: a documented, validated action API;
  *  - DATA: a plain data field owned by one control.

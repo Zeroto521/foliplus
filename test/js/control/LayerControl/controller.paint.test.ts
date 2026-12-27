@@ -1,4 +1,4 @@
-// test/js/control/LayerControl/controller.paint — LayerAPI.getPaint.
+// test/js/control/LayerControl/controller.paint — LayerApi.getPaint.
 //
 // getStyle is tested next door; this file pins the actual-paint read: the
 // registry boundary (unknown id null, registered id with no carrier an empty
@@ -6,7 +6,7 @@
 import { initFixture } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-describe("LayerAPI.getPaint", () => {
+describe("LayerApi.getPaint", () => {
   const wrap = (...leaves: unknown[]) => ({
     options: {},
     eachLayer: (cb: (l: unknown) => void) => leaves.forEach(cb),

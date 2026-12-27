@@ -1,10 +1,10 @@
-// test/js/control/LayerControl/controller.style — LayerAPI.getStyle and style readout.
+// test/js/control/LayerControl/controller.style — LayerApi.getStyle and style readout.
 import { initFixture, makeAuthorIcon, makePlainDivIconAuthor } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
 import { LABEL_DIMENSION } from "#control/LayerControl/ui/style/labelDimension.js";
 
-describe("LayerAPI.getStyle", () => {
+describe("LayerApi.getStyle", () => {
   const makeLeaf = (props: Record<string, unknown> = {}) =>
     Object.assign(Object.create(window.L.Path.prototype), {
       options: {},

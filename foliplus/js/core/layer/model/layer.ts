@@ -165,7 +165,7 @@ interface LayerRecord {
   /** Third-party feature count provider. Null means 'don't render count'. */
   featureCountProvider?: (() => number) | null;
   /** INTERNAL delegation hook (see RegisterLayerOpts.styleProvider) — never a
-   *  public read API. Hosts read `LayerAPI.getStyle(id)`; the snapshot merges
+   *  public read API. Hosts read `LayerApi.getStyle(id)`; the snapshot merges
    *  this provider's values for component-owned layers. */
   styleProvider?: (() => Record<string, unknown>) | null;
   /** The component's single delegated-style write. See RegisterLayerOpts.styleApply. */

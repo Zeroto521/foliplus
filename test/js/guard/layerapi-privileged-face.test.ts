@@ -1,6 +1,6 @@
 // test/js/guard/layerapi-privileged-face - the public face is classified and every read slot is pure data.
 //
-// The LayerAPI is the one public contract. This guard checks three things on the
+// The LayerApi is the one public contract. This guard checks three things on the
 // interface AST, never on a text regex:
 //   1. every member is classified (read / write / register / factory / action),
 //      with the table matching the interface both ways, and no member optional;
@@ -53,16 +53,16 @@ const readerOf =
   file =>
     files[file] ?? null;
 
-const apiOf = (members: string): string => `interface LayerAPI {\n${members}\n}\n`;
+const apiOf = (members: string): string => `interface LayerApi {\n${members}\n}\n`;
 
-describe("LayerAPI slot classification", () => {
+describe("LayerApi slot classification", () => {
   it("classifies every interface member exactly once", () => {
     expect(slotClassProblems(layerApiMembers(read(QTYPE)), SLOT_CLASS)).toEqual([]);
   });
 
   it("turns RED on an unclassified slot", () => {
     expect(slotClassProblems(["view", "reveal"], { view: "read" })).toContain(
-      "reveal: unclassified LayerAPI slot",
+      "reveal: unclassified LayerApi slot",
     );
   });
 
@@ -72,7 +72,7 @@ describe("LayerAPI slot classification", () => {
         string,
         SlotClass
       >),
-    ).toContain("ghost: classified but not a LayerAPI slot");
+    ).toContain("ghost: classified but not a LayerApi slot");
   });
 
   it("turns RED on an invalid class value", () => {
@@ -83,7 +83,7 @@ describe("LayerAPI slot classification", () => {
 
   it("does not pass vacuously on an empty interface", () => {
     expect(slotClassProblems([], {})).toContain(
-      "anti-vacuous: no LayerAPI member found",
+      "anti-vacuous: no LayerApi member found",
     );
     expect(slotClassProblems(["setVisible"], { setVisible: "write" })).toContain(
       "anti-vacuous: no read slot classified",
@@ -91,7 +91,7 @@ describe("LayerAPI slot classification", () => {
   });
 });
 
-describe("LayerAPI has no optional slot", () => {
+describe("LayerApi has no optional slot", () => {
   // EXPECTED RED at this head: the v6 all-required surface is being
   // implemented on refactor/layerapi-v6-surface; this branch predates it.
   it("keeps every member required (expected RED until the v6 surface lands)", () => {
@@ -105,7 +105,7 @@ describe("LayerAPI has no optional slot", () => {
     );
     expect(injected).not.toBe(read(QTYPE));
     expect(optionalMemberProblems(injected)).toContain(
-      "view: optional LayerAPI slot (the contract is all-required)",
+      "view: optional LayerApi slot (the contract is all-required)",
     );
   });
 });
@@ -179,13 +179,13 @@ describe("public type exports", () => {
   });
 
   it("turns RED on a declared type that is not exported", () => {
-    expect(publicTypeExportProblems("export type { LayerAPI };")).toContain(
+    expect(publicTypeExportProblems("export type { LayerApi };")).toContain(
       "LayerView: declared public type is not exported",
     );
   });
 
   it("turns RED on an empty export list", () => {
-    expect(publicTypeExportProblems("interface LayerAPI {}")).toContain(
+    expect(publicTypeExportProblems("interface LayerApi {}")).toContain(
       "anti-vacuous: no public type export found",
     );
   });

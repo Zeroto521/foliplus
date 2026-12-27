@@ -1,11 +1,11 @@
 // core/layer/runtime/filterRuntime — per-map owner of the internal filter store
-// and the LayerAPI filter slot implementation.
+// and the LayerApi filter slot implementation.
 //
 // One runtime per map (WeakMap). The internal FilterStore still owns host
 // registration, declarations, persistence through the injected adapter and the
 // normalize -> compare -> commit -> apply -> publish funnel. This module is the
 // ONLY public-facing boundary over it: every plugin (first-party included)
-// reaches filters through LayerAPI's registerFilterHost / setFilterDeclaration /
+// reaches filters through LayerApi's registerFilterHost / setFilterDeclaration /
 // getFilterValue / getFilterSlot / getFilterModel / dispatch(filter*) members
 // (the internal store keeps its own getFilter read).
 // Host callbacks are isolated here: a throwing callback is reported to
@@ -59,7 +59,7 @@ const fail = (reason: FilterFailureReason): LayerDispatchResult => ({
   reason,
 });
 
-/** The public LayerAPI filter face over one map's internal store. */
+/** The public LayerApi filter face over one map's internal store. */
 interface FilterRuntime {
   bindAdapter(adapter: FilterStoreAdapter): void;
   releaseAdapter(adapter: FilterStoreAdapter): void;
@@ -68,7 +68,7 @@ interface FilterRuntime {
   getFilter(layerId: string, source: string): LayerFilter | undefined;
   getFilterSlot(layerId: string, source: string): LayerFilterSlot | null;
   getFilterModel(layerId: string, source: string): LayerFilterModel | null;
-  /** Internal layer-existence probe for the lightweight LayerAPI runtime. */
+  /** Internal layer-existence probe for the lightweight LayerApi runtime. */
   hasLayerState(layerId: string): boolean;
   /** Content changed: drop each host's memo and replay its committed filter.
    *  No-op for an unknown layer or source; host failures stay isolated. */
@@ -425,7 +425,7 @@ const bindFilterPersistence = (
   return runtime;
 };
 
-/** The filter slot implementation the LayerAPI owner delegates to. The
+/** The filter slot implementation the LayerApi owner delegates to. The
  *  persistence binding, the fixture seams and the raw store stay behind it: a
  *  consumer never names the runtime. */
 type LayerFilterFace = Pick<
@@ -463,7 +463,7 @@ const createFilterFace = (runtime: FilterRuntime): LayerFilterFace => ({
 });
 
 /** The map's filter slot implementation: the one filter face the mounted
- *  LayerAPI owner delegates to. Created with the runtime, so it is available
+ *  LayerApi owner delegates to. Created with the runtime, so it is available
  *  before the control registers. */
 const layerFilterFaceOf = (map: L.Map): LayerFilterFace => filterFaces.get(map);
 

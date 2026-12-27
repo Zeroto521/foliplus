@@ -76,7 +76,7 @@ describe("getPointValue — additional gaps", () => {
 });
 
 describe("scanMapLayers", () => {
-  it("extracts point layers from LayerAPI", () => {
+  it("extracts point layers from LayerApi", () => {
     const m = makeManager();
     const info = { id: "layer1", name: "Points", extent: [] };
     stubPointLayers([info]);
@@ -218,7 +218,7 @@ describe("getSelectedPoints", () => {
     expect(m.getSelectedPoints()).toEqual([]);
   });
 
-  it("extracts points from LayerAPI and caches them", () => {
+  it("extracts points from LayerApi and caches them", () => {
     const m = makeManager();
     m.selectedLayerId = "layer1";
     m.pointLayers = [{ id: "layer1", name: "P", extent: [], count: 2 }];

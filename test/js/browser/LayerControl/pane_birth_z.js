@@ -2,7 +2,7 @@
   const api = window.map && window.map.foliplus && window.map.foliplus.layerApi;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   if (!api || typeof api.createCanvas !== "function") {
-    return { ok: false, why: "LayerAPI.createCanvas unavailable" };
+    return { ok: false, why: "LayerApi.createCanvas unavailable" };
   }
 
   const id = "canvas-birth";

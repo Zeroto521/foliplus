@@ -11,7 +11,7 @@ fixtures => {
   // Returns the same window layout as focus_three_carriers.js.
 
   const api = window.map.foliplus && window.map.foliplus.layerApi;
-  if (!api) return { error: "no LayerAPI" };
+  if (!api) return { error: "no LayerApi" };
 
   // --- Carrier 1: blue GeoJson polygon (SVG vector in a foliplus pane) ---
   const poly = new L.Polygon(fixtures.polygon, {

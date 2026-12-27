@@ -3,7 +3,7 @@
 // One declaration seam (host variant bits), one persistence seam (the layer
 // document's filter record via injected closures) and the internal store
 // facade. The public host contract is `FilterSourceHost`: a third-party
-// surface implements it and registers through LayerAPI's filter slot
+// surface implements it and registers through LayerApi's filter slot
 // (query/type.ts). The `FilterStore` / `FilterStoreAdapter` facades beside it
 // are internal plumbing between the runtime and the LayerDoc persistence
 // adapter, not a plugin-facing API. No runtime state lives here:
@@ -60,10 +60,10 @@ interface FilterSourceHost {
 }
 
 /** Internal per-map filter store. Not exported from the tier barrel and never
- *  mounted on `map.foliplus`: LayerAPI is its only public face. */
+ *  mounted on `map.foliplus`: LayerApi is its only public face. */
 interface FilterStore {
   /** Whether this layer has any host, declaration or persisted record. The
-   *  lightweight LayerAPI uses it as the layer-existence predicate for filter
+   *  lightweight LayerApi uses it as the layer-existence predicate for filter
    *  commands when no LayerController registry is mounted. */
   hasLayerState(layerId: string): boolean;
   /** Drop each host's memo and replay the committed filter for one layer.

@@ -187,7 +187,7 @@ describe("reveal UI intent consumer", () => {
     );
   });
 
-  it("public LayerAPI.reveal reveals the row without changing visibility", () => {
+  it("public LayerApi.reveal reveals the row without changing visibility", () => {
     const { ui, manager } = fixture(true);
     vi.useFakeTimers();
     const before = manager.intentVisible("rd1");
@@ -206,7 +206,7 @@ describe("reveal UI intent consumer", () => {
     );
   });
 
-  it("public LayerAPI.reveal writes no visibility intent or provenance", () => {
+  it("public LayerApi.reveal writes no visibility intent or provenance", () => {
     const { ui, manager } = fixture(false);
     vi.useFakeTimers();
     const intents = ui.intentStore.dumpIntents();
@@ -219,7 +219,7 @@ describe("reveal UI intent consumer", () => {
     expect(ui.intentStore.isIntentSet("rd1", "visible")).toBe(false);
   });
 
-  it("public LayerAPI.reveal reports the reveal outcome, not a skipped write", () => {
+  it("public LayerApi.reveal reports the reveal outcome, not a skipped write", () => {
     const { ui, manager } = fixture(false);
     // The id is registered and the panel is attached, but no row can be
     // shown: the answer must be false, not the true of a no-op visibility
@@ -238,7 +238,7 @@ describe("reveal UI intent consumer", () => {
     expect(manager.intentVisible("rd1")).toBe(!before);
   });
 
-  it("public LayerAPI.reveal returns false when no panel is attached", () => {
+  it("public LayerApi.reveal returns false when no panel is attached", () => {
     const { manager } = fixture(false);
     manager.ui = null;
     expect(manager.reveal("rd1")).toBe(false);

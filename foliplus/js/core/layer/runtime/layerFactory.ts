@@ -17,11 +17,11 @@ import type { LayerRole } from "../role.js";
 import type { LayerRegistry } from "./layerRegistry.js";
 import type { PaneManager } from "./pane.js";
 import type {
-  CreateCanvasAPI,
+  CreateCanvasApi,
   CreateCanvasOpts,
-  CreateColorAPI,
+  CreateColorApi,
   CreateColorOpts,
-  CreateLayersAPI,
+  CreateLayersApi,
   CreateLayersOpts,
   PaneSpec,
   RegisterLayerOpts,
@@ -199,7 +199,7 @@ interface LayerFactoryDeps {
    * prices. Canvas and color surfaces mount their pane inside `register()` and
    * need its final z before the first paint, so the slot is asked for here
    * rather than assumed. Null when the id never joined a registry (the
-   * lightweight LayerAPI has no ordering pass either): no slot exists to price.
+   * lightweight LayerApi has no ordering pass either): no slot exists to price.
    */
   slotOf?: (id: string) => { index: number; count: number; role: LayerRole } | null;
 }
@@ -231,7 +231,7 @@ class LayerFactory {
     this.deps = deps;
   }
 
-  createLayers(opts: CreateLayersOpts): CreateLayersAPI {
+  createLayers(opts: CreateLayersOpts): CreateLayersApi {
     const handle = this.createSurface({
       id: opts.id,
       name: opts.name,
@@ -258,7 +258,7 @@ class LayerFactory {
     };
   }
 
-  createCanvas(opts: CreateCanvasOpts): CreateCanvasAPI {
+  createCanvas(opts: CreateCanvasOpts): CreateCanvasApi {
     const handle = this.createSurface({
       id: opts.id,
       name: opts.name,
@@ -296,7 +296,7 @@ class LayerFactory {
     };
   }
 
-  createColor(opts: CreateColorOpts): CreateColorAPI {
+  createColor(opts: CreateColorOpts): CreateColorApi {
     const handle = this.createSurface({
       id: opts.id,
       name: opts.name,

@@ -1051,7 +1051,7 @@ class TestMarkerContracts:
         _make(
             tmp_path,
             "foliplus/js/core/layer/type.ts",
-            f"interface LayerAPI {{\n{members}\n}}\n",
+            f"interface LayerApi {{\n{members}\n}}\n",
         )
 
     @staticmethod
@@ -1333,7 +1333,7 @@ class TestMarkerContracts:
         _make(
             tmp_path,
             "foliplus/js/core/layer/type.ts",
-            "interface LayerAPI {\n  getStyle?: (id: string) => unknown;\n"
+            "interface LayerApi {\n  getStyle?: (id: string) => unknown;\n"
             "  register(id: string): void;\n}\n",
         )
         assert mod.collect_public_surface(str(tmp_path)) == {"getStyle", "register"}
@@ -1346,30 +1346,30 @@ class TestMarkerContracts:
         assert mod.collect_public_surface(str(tmp_path)) == set()
 
     def test_collect_public_surface_finds_nested_registry(self, tmp_path):
-        """A LayerAPI moved into a subpackage is still the registry."""
+        """A LayerApi moved into a subpackage is still the registry."""
         _make(
             tmp_path,
             "foliplus/js/core/layer/query/type.ts",
-            "interface LayerAPI {\n  getStyle?: () => unknown;\n}\n",
+            "interface LayerApi {\n  getStyle?: () => unknown;\n}\n",
         )
         assert mod.collect_public_surface(str(tmp_path)) == {"getStyle"}
 
     def test_collect_public_surface_rejects_duplicates(self, tmp_path):
-        """Two LayerAPI declarations are ambiguous, never first-match-wins."""
+        """Two LayerApi declarations are ambiguous, never first-match-wins."""
         _make(
             tmp_path,
             "foliplus/js/core/layer/a.ts",
-            "interface LayerAPI { stale?: () => void; }\n",
+            "interface LayerApi { stale?: () => void; }\n",
         )
         _make(
             tmp_path,
             "foliplus/js/core/layer/z.ts",
-            "interface LayerAPI { getStyle?: () => void; }\n",
+            "interface LayerApi { getStyle?: () => void; }\n",
         )
         with pytest.raises(ValueError) as exc:
             mod.collect_public_surface(str(tmp_path))
         message = str(exc.value)
-        assert "duplicate LayerAPI" in message
+        assert "duplicate LayerApi" in message
         assert "a.ts" in message and "z.ts" in message
 
     def test_duplicate_registry_fails_the_hook(self, tmp_path, monkeypatch, capsys):
@@ -1377,7 +1377,7 @@ class TestMarkerContracts:
         _make(
             tmp_path,
             "foliplus/js/core/layer/duplicate.ts",
-            "interface LayerAPI { stale?: () => void; }\n",
+            "interface LayerApi { stale?: () => void; }\n",
         )
         _make(
             tmp_path,
@@ -1386,11 +1386,11 @@ class TestMarkerContracts:
         )
         rc, out = self._run_repo(tmp_path, monkeypatch, capsys)
         assert rc == 1
-        assert "duplicate LayerAPI" in out.err
+        assert "duplicate LayerApi" in out.err
         assert "duplicate.ts" in out.err
 
     def test_repo_registry_contains_get_style(self):
-        """The live LayerAPI registry carries the host-visible style reader."""
+        """The live LayerApi registry carries the host-visible style reader."""
         assert "getStyle" in mod.collect_public_surface(str(REPO_ROOT))
 
     def test_collect_public_surface_missing_interface(self, tmp_path):
@@ -1418,7 +1418,7 @@ class TestMarkerParsingDefensive:
         _make(
             tmp_path,
             "foliplus/js/core/layer/type.ts",
-            "interface LayerAPI {\n  getStyle?: () => void;\n",
+            "interface LayerApi {\n  getStyle?: () => void;\n",
         )
         assert mod.collect_public_surface(str(tmp_path)) == set()
 

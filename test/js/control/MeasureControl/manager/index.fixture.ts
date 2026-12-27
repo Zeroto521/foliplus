@@ -20,7 +20,7 @@ import { MeasureManager } from "#control/MeasureControl/manager/index.js";
 
 export { makeControlEnv };
 
-/** The LayerAPI option bag the manager registered at construction. */
+/** The LayerApi option bag the manager registered at construction. */
 type CreateLayersProbe = {
   foliplus: { layerApi: { createLayers: { mock: { calls: unknown[][] } } } };
 };

@@ -1,5 +1,5 @@
 () => {
-  // Delete the heatmap's own layer via LayerAPI and report how many rows
+  // Delete the heatmap's own layer via LayerApi and report how many rows
   // were actually removed.
   const m = window.__heatmapCtrl.mgr;
   const before = window.map.foliplus.layerApi.layerIds.length;

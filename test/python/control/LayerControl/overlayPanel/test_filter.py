@@ -505,7 +505,7 @@ class TestFilterApplyBrowser:
                     ),
                 },
             )
-            assert r is not None, "LayerAPI/manager or runtimeStore missing"
+            assert r is not None, "LayerApi/manager or runtimeStore missing"
             assert r["hasVisibleDomOf"], (
                 "visibleDomOf not on window.foliplus.core.layer"
             )

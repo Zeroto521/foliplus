@@ -6,7 +6,7 @@ import type { MeasureStore } from "../store.js";
 import type { CollidableLabel } from "../type.js";
 import type { EditHandle } from "./handleEdit.js";
 import type { EventBus } from "#core/event/index.js";
-import type { LayerAPI, LayerFilter } from "#core/layer/index.js";
+import type { LayerApi, LayerFilter } from "#core/layer/index.js";
 import type { ModeManager } from "#core/lifecycle/index.js";
 import type { ConfigMeasure } from "#foliplus/config-schema.js";
 import type { Logger } from "#platform/type.js";
@@ -19,7 +19,7 @@ interface MeasureHost {
   config: ConfigMeasure;
   layerId: string;
   store: MeasureStore;
-  layerApi: LayerAPI;
+  layerApi: LayerApi;
   measureFilter: LayerFilter;
   itemLeaves: Map<string, L.Layer[]>;
   itemVisible: Map<string, boolean>;
@@ -41,7 +41,7 @@ interface MeasureHost {
   offLayerRetired: () => void;
   offLayerDeleted: () => void;
   currentMode: string | null;
-  layers: CreateLayersAPI;
+  layers: CreateLayersApi;
   // cross-part methods — called through the host so prototype spies still intercept
   itemMatchesFilter(measurement: MeasureData): boolean;
   warnDeclaredFilter(reason: string): void;

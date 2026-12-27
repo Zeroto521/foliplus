@@ -55,7 +55,7 @@ type DefineControlSpec<M = never, C extends ConfigCommon = ComponentConfig> = {
   expectedIdentity?: ExpectedIdentity;
   /** Hint icon SVG. Omitted for ScaleControl (no toggle icon). */
   icon?: string;
-  /** One-time bootstrap: ensureLayerAPI / requireLayerAPI / ensureHint / ... */
+  /** One-time bootstrap: ensureLayerApi / requireLayerApi / ensureHint / ... */
   setup?: (env: ControlEnv<C>) => void;
   /** Lazy manager factory. The second argument is this mounting's event
    *  producer (null for anonymous controls or a bus-less stub map). Omit when

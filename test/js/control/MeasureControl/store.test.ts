@@ -6,7 +6,7 @@ import { MeasureStore } from "#control/MeasureControl/store.js";
 // The generic kernel owns the storage adapter, so the store is exercised
 // against the real jsdom localStorage (cleared before every test by the global
 // setup) instead of a mocked helper. The content report is injected: the
-// store's own contract is array + id + persist/report, not the LayerAPI wiring.
+// store's own contract is array + id + persist/report, not the LayerApi wiring.
 const layerApi = vi.hoisted(() => ({
   notifyDataChanged: vi.fn(),
 }));

@@ -1,6 +1,6 @@
 // core/layer/paint/read — read the paint a layer actually draws, one color per geometry face.
 //
-// `LayerAPI.getStyle` answers "what did the panel resolve" (declared / intent
+// `LayerApi.getStyle` answers "what did the panel resolve" (declared / intent
 // plus provenance); this answers the downstream question "what color is the
 // map drawing". It reads the live Leaflet options of every leaf, so a
 // third-party `setStyle` / `setIcon` is visible here even though no

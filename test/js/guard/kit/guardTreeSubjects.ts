@@ -95,7 +95,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "fold-store-accessor":
     "fold opinions live on ListPanel; consumers read and write them only through its accessor methods, never the raw maps",
   "layerapi-contract":
-    "the LayerAPI capability table is one frozen object referenced by both implementations; an advertised register bit stays false until its implementation lands",
+    "the LayerApi capability table is one frozen object referenced by both implementations; an advertised register bit stays false until its implementation lands",
   "layerapi-contract.deferred-card":
     "a deferred v1 slot is tracked by its own workstream card, never a card already spent on a G3 admission",
   "layerapi-facts-producer":
@@ -103,9 +103,9 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "module-strong-map":
     "module-level strong maps never key on runtime objects; the object-key vocabulary is the tree's own weak keys plus host seeds, and each allowance is exact with a stale check",
   "layerapi-privileged-face":
-    "the public LayerAPI is classified slot by slot (read/write/register/factory/action) with no privileged exception, every read slot's recursive type closure is plain data (Leaflet, DOM, LayerRecord and functions are failures), no slot is optional, and the public type module exports only contract types",
+    "the public LayerApi is classified slot by slot (read/write/register/factory/action) with no privileged exception, every read slot's recursive type closure is plain data (Leaflet, DOM, LayerRecord and functions are failures), no slot is optional, and the public type module exports only contract types",
   "layer-public-surface":
-    "first-party controls import only the public LayerAPI surface from core/layer; internal named imports need a carded, non-stale admission",
+    "first-party controls import only the public LayerApi surface from core/layer; internal named imports need a carded, non-stale admission",
   "layerdoc-single-record":
     "the aggregated LayerDoc record keeps one key, one timer and one debounce value; no production code reads a pre-aggregation key outside the one-shot cleanup",
   "persistence-kernel-ownership":
@@ -233,7 +233,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "listener-guard":
     "raw listener registrations carry an adjacent // listener-exempt: comment",
   "layer-consumer-boundary":
-    "first-party layer consumers read only public LayerAPI/event projections, never panel DOM, core internals, registry read-back or raw map walks",
+    "first-party layer consumers read only public LayerApi/event projections, never panel DOM, core internals, registry read-back or raw map walks",
   "marker-color-preset":
     "MARKER_COLOR_PRESET_HEX stays self-consistent in both directions",
   "marker-icon-set-icon-guard":

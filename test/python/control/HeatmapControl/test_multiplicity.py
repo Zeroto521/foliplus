@@ -54,7 +54,7 @@ def _make_multiplicity_page(browser, tmp_path):
         json.dumps(feature_collection(point_feature(119.30, 26.08, {"val": 26.08})))
     ).add_to(fg)
     fg.add_to(m)
-    # LayerControl registers the point layer with the LayerAPI the Heatmap scan
+    # LayerControl registers the point layer with the LayerApi the Heatmap scan
     # reads; without it the stub exists but the layer is not registered.
     LayerControl().add_to(m)
     HeatmapControl().add_to(m)

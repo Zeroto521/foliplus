@@ -1,13 +1,13 @@
 // control/LayerControl/domain/visibility — the visibility core: intent read, factor query and public verdict.
 //
-// Pure relocation of the controller's visibility block. The part owns no state: the panel, registry, map, resolved-layer walk, filter cache and public LayerAPI are explicit dependencies, so the public LayerAPI methods stay thin forwarders.
+// Pure relocation of the controller's visibility block. The part owns no state: the panel, registry, map, resolved-layer walk, filter cache and public LayerApi are explicit dependencies, so the public LayerApi methods stay thin forwarders.
 import { readDeclaredOpacity } from "../declared/index.js";
 import type { LayerUI } from "../ui/index.js";
 import { INTENT, getIntent } from "../ui/intent.js";
 import {
   FILTER_SOURCE,
   HIDDEN,
-  type LayerAPI,
+  type LayerApi,
   type LayerDispatchResult,
   type LayerFilterFeatures,
   type LayerRecord,
@@ -31,7 +31,7 @@ interface VisibilityDeps {
   mapOf: () => L.Map;
   resolveLayer: (info: LayerRecord) => L.Layer | null;
   ensureFilterFeatures: (id: string) => LayerFilterFeatures | null;
-  layerApiOf: () => LayerAPI;
+  layerApiOf: () => LayerApi;
   warn: (message: string, ...args: unknown[]) => void;
 }
 

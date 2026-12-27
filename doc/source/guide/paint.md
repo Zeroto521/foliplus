@@ -1,9 +1,9 @@
 # Layer style read
 
-See {doc}`layer-api` for the full LayerAPI surface and {doc}`public-api` for
+See {doc}`layer-api` for the full LayerApi surface and {doc}`public-api` for
 the entry points.
 
-`LayerAPI.getStyle(id)` answers one question for a host page: _what style is
+`LayerApi.getStyle(id)` answers one question for a host page: _what style is
 this layer using, and where did each value come from?_ It returns plain,
 recursively pure `LayerStyleSnapshot` data for a registered id (and `null` for
 an unknown one):
@@ -38,7 +38,7 @@ authoritative for what is actually drawn.
 
 ## Actual paint: `getPaint(id)`
 
-`LayerAPI.getPaint(id)` is the read-back the style snapshot is not: it walks
+`LayerApi.getPaint(id)` is the read-back the style snapshot is not: it walks
 the registered layer's live leaves and reports the paint they are drawing.
 `null` means the id is not registered; the lightweight stub, which has no
 registry, answers `null` for every id. A registered carrier that paints no
@@ -100,8 +100,8 @@ go blank when a layer is toggled off.
 An experimental, internal `core.layer` paint read (`readLayerPaint`,
 `readLeafPaints`, `observePaint`) existed on the development line and was
 removed by the dead-export cleanup. It never shipped in a git tag and was never
-a documented `LayerAPI` contract. The official actual-paint read is now
-`LayerAPI.getPaint(id)`. The low-level `core.layer.readLayerPaint(layer, opts?)`
+a documented `LayerApi` contract. The official actual-paint read is now
+`LayerApi.getPaint(id)`. The low-level `core.layer.readLayerPaint(layer, opts?)`
 helper is exported again because the control runtime consumes it, but it is an
 internal implementation seam with no compatibility promise. The old
 `observePaint` aggregate (paint + style source + visibility factors) is not

@@ -252,7 +252,7 @@ class LayerRegistry {
       paneName: opts.paneName ?? existingLi?.paneName ?? null,
       paneSpecs: opts.paneSpecs ?? existingLi?.paneSpecs ?? [],
       // The only externally supplied HTML in the layer model: callers of
-      // LayerAPI.registerLayer / createLayers may pass arbitrary markup, and
+      // LayerApi.registerLayer / createLayers may pass arbitrary markup, and
       // it lands in an innerHTML sink on the type-icon column. Clean it once,
       // here, so all three sinks share one value and a re-registration cannot
       // re-inject a payload the first pass rejected.

@@ -9,14 +9,14 @@ import {
   FILTER_HOST_CONTRACT_VERSION,
   FILTER_SOURCE,
   LAYER_API_CAPABILITIES,
-  type LayerAPI,
-  ensureLayerAPI,
+  type LayerApi,
+  ensureLayerApi,
   hasLayerControl,
   layerControlOf,
   layerDocKeyOf,
   layerFilterFaceOf,
   registerLayerControl,
-  requireLayerAPI,
+  requireLayerApi,
   unregisterLayerControl,
 } from "#core/layer/index.js";
 import typeSource from "#core/layer/query/type?raw";
@@ -68,9 +68,9 @@ describe("source pins", () => {
   });
 });
 
-describe("ensureLayerAPI", () => {
+describe("ensureLayerApi", () => {
   let map: {
-    foliplus: { layerApi?: LayerAPI } | null;
+    foliplus: { layerApi?: LayerApi } | null;
     getContainer: () => { clientWidth: number; clientHeight: number };
     getPanes: () => { mapPane: HTMLDivElement };
     getPane: () => HTMLDivElement;
@@ -121,8 +121,8 @@ describe("ensureLayerAPI", () => {
     };
   });
 
-  it("creates lightweight LayerAPI when missing", () => {
-    const api = ensureLayerAPI(map);
+  it("creates lightweight LayerApi when missing", () => {
+    const api = ensureLayerApi(map);
     expect(api).toBeDefined();
     expect(typeof api.createLayers).toBe("function");
     expect(typeof api.createCanvas).toBe("function");
@@ -139,18 +139,18 @@ describe("ensureLayerAPI", () => {
     // The stub is a value, never an owner.
     expect(hasLayerControl(map)).toBe(false);
   });
-  it("returns existing LayerAPI when already present", () => {
-    const existing = ensureLayerAPI(makeGenuineMap());
+  it("returns existing LayerApi when already present", () => {
+    const existing = ensureLayerApi(makeGenuineMap());
     map.foliplus = { layerApi: existing };
-    const api = ensureLayerAPI(map);
+    const api = ensureLayerApi(map);
     expect(api).toBe(existing);
   });
 
-  it("force=true replaces an existing LayerAPI with a fresh lightweight stub", () => {
-    // negative: non-public foreign LayerAPI attachment exercises force-replace defensive branch unreachable from public API
-    const existing = { layers: [{ id: "a" }] } as unknown as LayerAPI;
+  it("force=true replaces an existing LayerApi with a fresh lightweight stub", () => {
+    // negative: non-public foreign LayerApi attachment exercises force-replace defensive branch unreachable from public API
+    const existing = { layers: [{ id: "a" }] } as unknown as LayerApi;
     map.foliplus = { layerApi: existing };
-    const api = ensureLayerAPI(map, true);
+    const api = ensureLayerApi(map, true);
     expect(api).not.toBe(existing);
     // Nothing registered the existing object as an owner, so the downgrade
     // still happens and the stub itself never claims the map.
@@ -158,34 +158,34 @@ describe("ensureLayerAPI", () => {
   });
 
   it("force=true repeated calls stay idempotent after the first replacement", () => {
-    const existing = ensureLayerAPI(makeGenuineMap());
+    const existing = ensureLayerApi(makeGenuineMap());
     map.foliplus = { layerApi: existing };
-    const first = ensureLayerAPI(map, true);
-    const second = ensureLayerAPI(map, true);
+    const first = ensureLayerApi(map, true);
+    const second = ensureLayerApi(map, true);
     expect(second).toBe(first);
     expect(map.foliplus?.layerApi).toBe(first);
   });
 
   it("is idempotent — repeated calls return the same instance", () => {
-    const api1 = ensureLayerAPI(map);
-    const api2 = ensureLayerAPI(map);
+    const api1 = ensureLayerApi(map);
+    const api2 = ensureLayerApi(map);
     expect(api2).toBe(api1);
   });
 
-  it("createLayers returns a valid CreateLayersAPI", () => {
-    const api = ensureLayerAPI(map);
+  it("createLayers returns a valid CreateLayersApi", () => {
+    const api = ensureLayerApi(map);
     const layers = api.createLayers({ id: "test", name: "Test" });
     expect(layers.mainLayer).toBeDefined();
     expect(typeof layers.addLayer).toBe("function");
   });
 
   it("lightweight setStyle is a no-op with a false result", () => {
-    const api = ensureLayerAPI(map);
+    const api = ensureLayerApi(map);
     expect(api.setStyle?.("ghost", { border: { color: "#ffffff" } })).toBe(false);
   });
 
   it("lightweight setStyle never announces a style change", () => {
-    const api = ensureLayerAPI(map);
+    const api = ensureLayerApi(map);
     const publish = vi.spyOn(ensureEvents(map), "publish");
     expect(api.setStyle?.("ghost", { label: { show: true } })).toBe(false);
     expect(api.setStyle?.("ghost", { border: { color: "#ffffff" } })).toBe(false);
@@ -198,7 +198,7 @@ describe("ensureLayerAPI", () => {
     // The stub owns no registry row, so neither the capability half nor the
     // bounded field probe has anything to read: with no registered host and no
     // committed or declared value there is no evidence of a filterable field.
-    const api = ensureLayerAPI(map);
+    const api = ensureLayerApi(map);
     expect(api.canFilter("stub1")).toBe(false);
   });
 
@@ -206,7 +206,7 @@ describe("ensureLayerAPI", () => {
     // The escape hatch the panel gate documents: a committed (here: declared)
     // generic value targets a field the author knows exists, so the runtime's
     // own state is the evidence the stub can honestly report.
-    const api = ensureLayerAPI(map);
+    const api = ensureLayerApi(map);
     api.setFilterDeclaration("stub1", FILTER_SOURCE.GENERIC, {
       kind: "atom",
       field: "v",
@@ -220,7 +220,7 @@ describe("ensureLayerAPI", () => {
   it("lightweight canFilter answers true once a host answers a model", () => {
     // A dynamic (non-built-in) source is the only one a third party may host;
     // a host that answers a model is exactly what the panel would render.
-    const api = ensureLayerAPI(map);
+    const api = ensureLayerApi(map);
     const dispose = api.registerFilterHost({
       layerId: "stub1",
       source: "dynamic",
@@ -234,8 +234,8 @@ describe("ensureLayerAPI", () => {
     expect(api.canFilter("stub1")).toBe(false);
   });
 
-  it("createCanvas returns a valid CreateCanvasAPI", () => {
-    const api = ensureLayerAPI(map);
+  it("createCanvas returns a valid CreateCanvasApi", () => {
+    const api = ensureLayerApi(map);
     const canvas = api.createCanvas({ id: "test", name: "Canvas" });
     expect(canvas.canvas).toBeInstanceOf(HTMLCanvasElement);
     expect(typeof canvas.register).toBe("function");
@@ -257,7 +257,7 @@ describe("ensureLayerAPI", () => {
       on: vi.fn(),
       off: vi.fn(),
     };
-    const api = ensureLayerAPI(fresh);
+    const api = ensureLayerApi(fresh);
     const layers = api.createLayers({ id: "g", name: "Group", panes: [{ name: "g" }] });
     const layer = new RealLeaflet.LayerGroup();
     layers.addLayer(layer);
@@ -283,7 +283,7 @@ describe("ensureLayerAPI", () => {
       on: vi.fn(),
       off: vi.fn(),
     };
-    const api = ensureLayerAPI(fresh);
+    const api = ensureLayerApi(fresh);
     const layers = api.createLayers({
       id: "g2",
       name: "Group2",
@@ -295,10 +295,10 @@ describe("ensureLayerAPI", () => {
   });
 
   it("lightweight createLayers returns a handle whose bringToFront is a no-op", () => {
-    // The lightweight LayerAPI wraps the factory's createLayers and passes a
+    // The lightweight LayerApi wraps the factory's createLayers and passes a
     // no-op bringLayerToFront callback. Calling bringToFront() on the returned
     // handle must not throw — there is no registry to reorder in the stub.
-    const api = ensureLayerAPI(map);
+    const api = ensureLayerApi(map);
     const layers = api.createLayers({ id: "lt", name: "Lightweight" });
     expect(() => layers.bringToFront()).not.toThrow();
     expect(layers.bringToFront()).toBeUndefined();
@@ -308,7 +308,7 @@ describe("ensureLayerAPI", () => {
     // The factory's unregisterLayer callback is called when unregister() runs —
     // the lightweight API passes () => true so the callback returns a value even
     // though there is no registry to actually remove from.
-    const api = ensureLayerAPI(map);
+    const api = ensureLayerApi(map);
     const layers = api.createLayers({
       id: "lg",
       name: "Group",
@@ -322,7 +322,7 @@ describe("ensureLayerAPI", () => {
   });
 
   it("no-op methods behave as specified", () => {
-    const api = ensureLayerAPI(map);
+    const api = ensureLayerApi(map);
     expect(api.unregisterLayer("x")).toBe(false);
     // deleteLayer erases stored state, so the stub cannot claim to do it —
     // false, not undefined, like the other registry-backed no-ops.
@@ -355,7 +355,7 @@ describe("ensureLayerAPI", () => {
     // The stub has no registry, so forEachFeature must be a true empty walk: it
     // invokes the callback zero times and returns undefined, rather than
     // inventing a layer or throwing for an unknown id.
-    const api = ensureLayerAPI(map);
+    const api = ensureLayerApi(map);
     const seen: unknown[] = [];
     expect(
       api.forEachFeature("unknown", feature => seen.push(feature)),
@@ -367,12 +367,12 @@ describe("ensureLayerAPI", () => {
     // The lightweight stub has no registry to count from. A `() => 0` would
     // report a registered layer with zero features, which a host renders as a
     // count; null is the one honest no-value answer (the caller shows none).
-    const api = ensureLayerAPI(map);
+    const api = ensureLayerApi(map);
     expect(api.getFeatureCount("x")).toBeNull();
   });
 
   it("layerIds is a frozen empty array", () => {
-    const api = ensureLayerAPI(map);
+    const api = ensureLayerApi(map);
     expect(Object.isFrozen(api.layerIds)).toBe(true);
     expect(Array.isArray(api.layerIds)).toBe(true);
     expect(api.layerIds).toEqual([]);
@@ -381,7 +381,7 @@ describe("ensureLayerAPI", () => {
   it("exposes the shared capability table by reference, never a copy", () => {
     // Feature detection must not depend on which implementation is mounted: a
     // same-value copy lets the two drift, so identity is the contract.
-    const api = ensureLayerAPI(map);
+    const api = ensureLayerApi(map);
     expect(api.capabilities).toBe(LAYER_API_CAPABILITIES);
     expect(Object.isFrozen(api.capabilities)).toBe(true);
     expect(Object.isFrozen(api.capabilities.register)).toBe(true);
@@ -392,30 +392,30 @@ describe("ensureLayerAPI", () => {
   it("answers getVisibility with null — no registry, no verdict", () => {
     // A verdict needs the factors; the stub has no registry, so it reports
     // "unregistered" (null) instead of fabricating a visible layer.
-    const api = ensureLayerAPI(map);
+    const api = ensureLayerApi(map);
     expect(api.getVisibility("x")).toBeNull();
     expect(api.getVisibility("")).toBeNull();
   });
 });
 
-describe("LayerAPI contract", () => {
-  it("every LayerAPI member is required, matching the v6 clean contract", () => {
+describe("LayerApi contract", () => {
+  it("every LayerApi member is required, matching the v6 clean contract", () => {
     // No slot is optional any more: the stub and the controller implement the
     // same complete set, so a reintroduced `?` is a contract regression.
-    const layerApiBody = typeSource.slice(typeSource.indexOf("interface LayerAPI"));
+    const layerApiBody = typeSource.slice(typeSource.indexOf("interface LayerApi"));
     expect(layerApiBody).not.toMatch(/^\s+\w+\?:/m);
   });
 
   it("getFeatureCount keeps one no-value state", () => {
     // One no-value state: null covers both an unknown id and a registered but
     // uncountable layer; getLayer(id) tells them apart.
-    const layerApiBody = typeSource.slice(typeSource.indexOf("interface LayerAPI"));
+    const layerApiBody = typeSource.slice(typeSource.indexOf("interface LayerApi"));
     expect(layerApiBody).toMatch(/getFeatureCount:\s*\(id: string\) => number \| null/);
     expect(layerApiBody).not.toMatch(/getFeatureCount[^\n]*undefined/);
   });
 });
 
-describe("LayerAPI documentation pins", () => {
+describe("LayerApi documentation pins", () => {
   const DOC = "doc/source/guide/layer-api.md";
   const docSource = readFileSync(resolve(DOC), "utf8");
 
@@ -451,62 +451,62 @@ describe("LayerAPI documentation pins", () => {
   });
 });
 
-describe("requireLayerAPI", () => {
+describe("requireLayerApi", () => {
   const T = (s: string) => s;
 
-  it("throws when LayerAPI is missing", () => {
+  it("throws when LayerApi is missing", () => {
     const map = makeGenuineMap();
     ensureEvents(map);
     map.foliplus!.hint = { set: mockShowHint, clear: vi.fn(), registerIcon: vi.fn() };
-    expect(() => requireLayerAPI("Test", T, map)).toThrow("no_layercontrol");
+    expect(() => requireLayerApi("Test", T, map)).toThrow("no_layercontrol");
     expect(mockShowHint).toHaveBeenCalled();
   });
 
-  it("throws when LayerAPI is missing even without the hint API", () => {
+  it("throws when LayerApi is missing even without the hint API", () => {
     const map = makeGenuineMap();
-    expect(() => requireLayerAPI("Test", T, map)).toThrow("no_layercontrol");
+    expect(() => requireLayerApi("Test", T, map)).toThrow("no_layercontrol");
   });
 
   it("accepts the registered LayerControl", () => {
     const map = makeGenuineMap();
-    const api = ensureLayerAPI(map);
+    const api = ensureLayerApi(map);
     ensureEvents(map);
     map.foliplus!.layerApi = api;
     registerLayerControl(map, api);
-    expect(requireLayerAPI("Test", T, map)).toBe(api);
+    expect(requireLayerApi("Test", T, map)).toBe(api);
   });
 
-  it("throws for ensureLayerAPI's lightweight stub (no registered owner)", () => {
+  it("throws for ensureLayerApi's lightweight stub (no registered owner)", () => {
     // Without the owner table, a lightweight stub installed by another
     // foliplus subsystem (hint/mode/interaction) would silently pass
-    // requireLayerAPI, letting Export run without a real LayerControl.
+    // requireLayerApi, letting Export run without a real LayerControl.
     const map = makeGenuineMap();
-    ensureLayerAPI(map);
+    ensureLayerApi(map);
     map.foliplus!.hint = { set: mockShowHint, clear: vi.fn(), registerIcon: vi.fn() };
-    expect(() => requireLayerAPI("Test", T, map)).toThrow("no_layercontrol");
+    expect(() => requireLayerApi("Test", T, map)).toThrow("no_layercontrol");
     expect(mockShowHint).toHaveBeenCalled();
   });
 
   it("ignores a tampered layers read: the owner table is the verdict", () => {
     // A layers getter on the mounted object cannot fake an owner...
     const map = makeGenuineMap();
-    const sniffed = ensureLayerAPI(map);
+    const sniffed = ensureLayerApi(map);
     Object.defineProperty(sniffed, "layers", {
       get: () => [],
       configurable: true,
     });
     map.foliplus!.hint = { set: mockShowHint, clear: vi.fn(), registerIcon: vi.fn() };
     map.foliplus!.layerApi = sniffed;
-    expect(() => requireLayerAPI("Test", T, map)).toThrow("no_layercontrol");
+    expect(() => requireLayerApi("Test", T, map)).toThrow("no_layercontrol");
     // ...and a plain data property cannot hide a registered one.
-    const owner = ensureLayerAPI(map);
+    const owner = ensureLayerApi(map);
     registerLayerControl(map, owner);
-    expect(requireLayerAPI("Test", T, map)).toBe(owner);
+    expect(requireLayerApi("Test", T, map)).toBe(owner);
   });
 });
 
 describe("LayerControl owner table", () => {
-  const owner = (): LayerAPI => ensureLayerAPI(makeGenuineMap());
+  const owner = (): LayerApi => ensureLayerApi(makeGenuineMap());
   /** Registering an owner also binds the filter persistence, whose key is
    *  scoped by the map container id. */
   const fakeMap = (): RealLeaflet.Map => makeGenuineMap();
@@ -563,7 +563,7 @@ describe("filter persistence binding", () => {
   it("binds the LayerDoc adapter on register and releases it on unregister", () => {
     window.localStorage.clear();
     const map = makeGenuineMap("filter-bind-probe");
-    const owner = ensureLayerAPI(map);
+    const owner = ensureLayerApi(map);
     const face = layerFilterFaceOf(map);
     face.setDeclaration("L1", "p", ATOM);
     const write = (value: Atom) =>
@@ -584,7 +584,7 @@ describe("filter persistence binding", () => {
 
   it("unregisters a control that never bound a filter adapter", () => {
     const map = makeGenuineMap("no-filter-adapter");
-    const owner = ensureLayerAPI(map);
+    const owner = ensureLayerApi(map);
     registerLayerControl(map, owner);
     expect(hasLayerControl(map)).toBe(true);
 

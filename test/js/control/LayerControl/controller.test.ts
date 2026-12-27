@@ -386,7 +386,7 @@ describe("LayerController", () => {
 
   // ── destroy lifecycle ──
 
-  it("mounts a narrow facade: the map's LayerAPI is not the controller", () => {
+  it("mounts a narrow facade: the map's LayerApi is not the controller", () => {
     // The type hides LayerController's internals, but the mounted object used
     // to be the controller itself, so a runtime holder could still reach
     // ui/domain/orderDoc/init/destroy. The facade makes the type and the
@@ -403,7 +403,7 @@ describe("LayerController", () => {
       "layerRegistry",
       "persistence",
     ]) {
-      expect(internal in api, `internal ${internal} leaked through LayerAPI`).toBe(
+      expect(internal in api, `internal ${internal} leaked through LayerApi`).toBe(
         false,
       );
     }
@@ -421,7 +421,7 @@ describe("LayerController", () => {
     expect(api.isLayerControlMounted).toBe(true);
   });
 
-  it("forwards every LayerAPI contract member to the controller", () => {
+  it("forwards every LayerApi contract member to the controller", () => {
     const api = map.foliplus.layerApi;
     const tile = new window.L.TileLayer();
     const id = "facade_probe";
@@ -496,11 +496,11 @@ describe("LayerController", () => {
     expect(typeof api.deleteLayer("facade_layers")).toBe("boolean");
   });
 
-  it("destroy reverts to lightweight LayerAPI", () => {
+  it("destroy reverts to lightweight LayerApi", () => {
     expect(map.foliplus.layerApi).toBeDefined();
     expect(map.foliplus.layerApi.layerIds.length).toBe(2);
     manager.destroy();
-    // After destroy, LayerAPI is still valid (lightweight default) but
+    // After destroy, LayerApi is still valid (lightweight default) but
     // layerIds is empty and the DOM-typed legacy members are gone.
     expect(map.foliplus.layerApi).toBeDefined();
     expect(map.foliplus.layerApi.layerIds).toEqual([]);

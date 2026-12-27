@@ -1,5 +1,5 @@
 name => {
-  // Wait until the LayerAPI view includes the named layer.
+  // Wait until the LayerApi view includes the named layer.
   const c = window.__layerCtrl;
   if (!c) return false;
   const api = window.map && window.map.foliplus && window.map.foliplus.layerApi;

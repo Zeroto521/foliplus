@@ -13,7 +13,7 @@
   const api = map.foliplus && map.foliplus.layerApi;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const TILE = window.foliplus?.core?.layer?.LAYER_KIND?.TILE ?? "tile";
-  if (!api) return { error: "no LayerAPI" };
+  if (!api) return { error: "no LayerApi" };
 
   for (const li of [...layerList()]) {
     if (li.carrierKind === TILE)

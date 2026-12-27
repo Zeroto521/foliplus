@@ -1,10 +1,10 @@
 // core/layer/visibility — the single-source "is it visible now" aggregation.
 //
 // resolveVisibility ANDs the independent visibility factors and names the
-// FIRST false one. It is pure over an input record: the caller (LayerAPI
+// FIRST false one. It is pure over an input record: the caller (LayerApi
 // visibilityOf, or a control that reads its own sources) gathers each factor
 // from its single source and delegates the composition here. Keeping it pure
-// and DOM-free lets Heatmap/Measure - which do not all go through LayerAPI -
+// and DOM-free lets Heatmap/Measure - which do not all go through LayerApi -
 // reuse the same composition without a second copy of the AND + reason logic.
 //
 // Two named projections answer the two questions the panel actually asks,
@@ -98,6 +98,6 @@ const paintProjection = (f: VisibilityFactors): boolean =>
 const labelProjection = (f: VisibilityFactors, focused: boolean): boolean =>
   f.container && focused;
 
-/** @internal - LayerControl-private composition; not part of the public LayerAPI. */
+/** @internal - LayerControl-private composition; not part of the public LayerApi. */
 export { labelProjection, paintProjection, resolveVisibility };
 export type { VisibilityFactors, VisibilityQuery };

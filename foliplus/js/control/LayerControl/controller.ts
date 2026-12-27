@@ -36,11 +36,11 @@ import {
   COMMAND_TYPES,
   type Command,
   type CommandOutcome,
-  type CreateCanvasAPI,
+  type CreateCanvasApi,
   type CreateCanvasOpts,
-  type CreateColorAPI,
+  type CreateColorApi,
   type CreateColorOpts,
-  type CreateLayersAPI,
+  type CreateLayersApi,
   type CreateLayersOpts,
   FILTER_SOURCE,
   type FilterHostRegistration,
@@ -51,7 +51,7 @@ import {
   LAYER_COMMAND,
   LAYER_REASON,
   type LabelConfig,
-  type LayerAPI,
+  type LayerApi,
   type LayerApiCapabilities,
   type LayerCommand,
   type LayerDeclaration,
@@ -119,7 +119,7 @@ import {
 } from "#platform/frameBatch.js";
 import type { Logger } from "#platform/type.js";
 
-// The public surface is LayerAPI (core/layer/query/type.ts); this class
+// The public surface is LayerApi (core/layer/query/type.ts); this class
 // implements it and narrowLayerApi mounts the facade. The interface, the doc
 // table and the mounted keys are pinned by test/js/guard/layerapi-contract -
 // no boundary list is kept here.
@@ -164,7 +164,7 @@ const visibilityCommand = (
   opts: Omit<LayerVisibilityCommand, "kind">,
 ): LayerVisibilityCommand => ({ ...opts, kind: LAYER_COMMAND.VISIBILITY });
 
-/** The LayerAPI surface mounted on the map: exactly the public contract.
+/** The LayerApi surface mounted on the map: exactly the public contract.
  *
  *  `map.foliplus.layerApi` used to be the LayerController itself, so a runtime
  *  holder could reach the controller's internal ui/domain/label/orderDoc
@@ -174,7 +174,7 @@ const visibilityCommand = (
  *  interface. Getters stay getters: `layerIds` and `isLayerControlMounted` are reads, so the
  *  facade keeps its descriptor shape and cannot be mistaken for the
  *  lightweight stub's plain values. */
-const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
+const narrowLayerApi = (ctrl: LayerController): LayerApi => ({
   get capabilities() {
     return ctrl.capabilities;
   },
@@ -212,7 +212,7 @@ const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   notifyDataChanged: id => ctrl.notifyDataChanged(id),
 });
 
-class LayerController implements LayerAPI {
+class LayerController implements LayerApi {
   /** Published API shape capabilities: the SAME frozen table the lightweight
    *  stub hands out, by reference, so feature detection is implementation-
    *  independent. */
@@ -223,7 +223,7 @@ class LayerController implements LayerAPI {
     return hasLayerControl(this.map);
   }
   /** The narrow facade mounted on the map (see narrowLayerApi). */
-  private layerApi: LayerAPI | null = null;
+  private layerApi: LayerApi | null = null;
   /** The map's one content-change channel; created after the map is set. */
   private contentChange!: ReturnType<typeof contentChangeOf>;
   private unbindContentInvalidation: (() => void) | null = null;
@@ -308,17 +308,17 @@ class LayerController implements LayerAPI {
   declare domain: LayerOrchestration;
   /** Order/folder command part: this class keeps only the public forwarding. */
   private readonly orderCommand: ReturnType<typeof createOrderCommands>;
-  /** Style-snapshot query part: controller keeps only the LayerAPI forwarding. */
+  /** Style-snapshot query part: controller keeps only the LayerApi forwarding. */
   private readonly styleQuery: ReturnType<typeof createStyleQuery>;
-  /** Label write part: controller keeps only the LayerAPI forwarding. */
+  /** Label write part: controller keeps only the LayerApi forwarding. */
   private readonly labelWrite: ReturnType<typeof createLabelWritePart>;
-  /** Border write part: controller keeps only the LayerAPI forwarding. */
+  /** Border write part: controller keeps only the LayerApi forwarding. */
   private readonly borderWrite: ReturnType<typeof createBorderWritePart>;
   /** Public style write part: one commit across the domain owners. */
   private readonly styleWrite: ReturnType<typeof createStyleWritePart>;
-  /** Registration entry points: controller keeps only the LayerAPI forwarding. */
+  /** Registration entry points: controller keeps only the LayerApi forwarding. */
   private presenceRegister!: ReturnType<typeof createPresenceRegister>;
-  /** Retirement/delete transaction: controller keeps only the LayerAPI forwarding. */
+  /** Retirement/delete transaction: controller keeps only the LayerApi forwarding. */
   private presenceRetire!: ReturnType<typeof createPresenceRetire>;
   /** Visibility part: controller keeps only the public forwarding. */
   private readonly visibility: ReturnType<typeof createVisibilityPart>;
@@ -335,7 +335,7 @@ class LayerController implements LayerAPI {
    *  filterSetter, and LAYER_FILTER_CHANGED is published after the state here
    *  is settled. Absent = no filter. Heatmap/Measure own their own filters. */
   /** The core-owned filter slot implementation. This controller is a plain
-   *  LayerAPI consumer for filters: the per-map runtime, its LayerDoc
+   *  LayerApi consumer for filters: the per-map runtime, its LayerDoc
    *  persistence binding and the host lifecycle all live in core, and every
    *  member below is a pure delegation. */
   private get filterFace(): ReturnType<typeof layerFilterFaceOf> {
@@ -663,7 +663,7 @@ class LayerController implements LayerAPI {
     this.onLayerAdd = this.panelHost.onLayerAdd;
     this.onLayerRemove = this.panelHost.onLayerRemove;
     // Delegates to `init` so storage recovery, factory assembly, application
-    // tail, and LayerAPI mounting live in a separate phase (mirrors
+    // tail, and LayerApi mounting live in a separate phase (mirrors
     // MeasureManager). Constructor return completes with init done; external
     // callers never see an intermediate state.
     registerIconReplay(this.onIconReplay);
@@ -672,7 +672,7 @@ class LayerController implements LayerAPI {
 
   /** Second phase: storage recovery, registry/factory/domain assembly,
    *  application tail (loadSavedOrder / normalizeGroups / enforceOrder /
-   *  EXPORT_STARTED listener), and LayerAPI mounting. Called synchronously
+   *  EXPORT_STARTED listener), and LayerApi mounting. Called synchronously
    *  from the constructor so the external API is never observed in an
    *  intermediate state — the phase split is semantic (deps wiring vs state
    *  assembly), not temporal.
@@ -1196,16 +1196,16 @@ class LayerController implements LayerAPI {
     return folder ? normalizeFolderName(folder) : null;
   }
 
-  // LayerAPI contract: createLayers / createCanvas delegate to the factory.
-  createLayers(opts: CreateLayersOpts): CreateLayersAPI {
+  // LayerApi contract: createLayers / createCanvas delegate to the factory.
+  createLayers(opts: CreateLayersOpts): CreateLayersApi {
     return this.presenceRegister.createLayers(opts);
   }
 
-  createCanvas(opts: CreateCanvasOpts): CreateCanvasAPI {
+  createCanvas(opts: CreateCanvasOpts): CreateCanvasApi {
     return this.presenceRegister.createCanvas(opts);
   }
 
-  createColor(opts: CreateColorOpts): CreateColorAPI {
+  createColor(opts: CreateColorOpts): CreateColorApi {
     return this.presenceRegister.createColor(opts);
   }
 
@@ -1400,7 +1400,7 @@ class LayerController implements LayerAPI {
     this.queryWalk.forEachFeature(id, fn);
   }
 
-  /** Host-visible LayerAPI read surface; the query itself lives in domain/styleQuery.
+  /** Host-visible LayerApi read surface; the query itself lives in domain/styleQuery.
    *  @public */
   getStyle(id: string): LayerStyleSnapshot | null {
     return this.styleQuery.snapshot(id);
@@ -1548,7 +1548,7 @@ class LayerController implements LayerAPI {
 
   /**
    * The single public style write: one patch grouped by style domain, one
-   * commit, one announcement (see LayerAPI.setStyle for the full semantics).
+   * commit, one announcement (see LayerApi.setStyle for the full semantics).
    * This public entry is PROGRAMMATIC/SELF; the panel's rows call the
    * FromPanel entries below for INTENT/PANEL.
    */
@@ -1573,7 +1573,7 @@ class LayerController implements LayerAPI {
    * The panel checkbox reads this; the map reflects the projection's
    * `effectiveShown` (intent ∧ policy), which a policy may suppress below
    * what the intent allows. Callers that want "is it drawn right now" ask
-   * the map directly — `map.hasLayer`, `LayerAPI.getLayersByType`, etc.
+   * the map directly — `map.hasLayer`, `LayerApi.getLayersByType`, etc.
    *
    * Returns `true` for an unknown id or a pre-attach call — the author's
    * declared default stands until someone records a choice — so a caller
@@ -1609,7 +1609,7 @@ class LayerController implements LayerAPI {
    *  individual leaves, so a partially filtered layer is still `visible` here -
    *  the factor is "can any leaf show", not "are all leaves showing".
    *
-   *  @internal - LayerControl-private; not on the public LayerAPI.
+   *  @internal - LayerControl-private; not on the public LayerApi.
    */
   visibilityQueryOf(id: string): VisibilityQuery | null {
     return this.visibility.visibilityQueryOf(id);
@@ -1813,7 +1813,7 @@ class LayerController implements LayerAPI {
    *  `core/layer/runtime/z::zFor`. There is no second z-semantics here: the z-space
    *  is defined in `z.ts`, not in this file. Since production code calls
    *  `zFor` directly, but this wrapper stays because LayerController is the
-   *  LayerAPI entry point — removing it would break the contract. Tests and
+   *  LayerApi entry point — removing it would break the contract. Tests and
    *  probes may still call it. Do not grow this into real logic. */
   computeZIndex(i: number, role: LayerRole): number {
     return this.domain.zForSlot(i, role);
@@ -1930,7 +1930,7 @@ class LayerController implements LayerAPI {
   }
 
   /** The panel gate for one layer — the ⋮ menu's Filter row and the public
-   *  `LayerAPI.canFilter` are this one method, so the entry a caller sees
+   *  `LayerApi.canFilter` are this one method, so the entry a caller sees
    *  enabled and the entry the menu renders cannot disagree.
    *
    *  Two halves, in the menu's order: the row must declare the capability

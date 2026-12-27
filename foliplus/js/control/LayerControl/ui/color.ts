@@ -11,9 +11,9 @@
 // checked does not allocate a canvas or a pane in the DOM.
 import * as CONST from "../const.js";
 import type { LayerUI } from "./surface.js";
-import type { CreateColorAPI } from "#core/layer/index.js";
+import type { CreateColorApi } from "#core/layer/index.js";
 
-const getColorSurface = (ui: LayerUI): CreateColorAPI => {
+const getColorSurface = (ui: LayerUI): CreateColorApi => {
   if (!ui.colorSurface) {
     const surface = ui.c.createColor({
       id: CONST.SOLID_BASEMAP_ID,

@@ -12,9 +12,9 @@
   // "anonymous") and a cross-origin anonymous image without CORS fails.
   //
   // A bare map.addLayer(marker) is NOT exported - it is not in the
-  // LayerAPI registry (only registered layers are) and the default
+  // LayerApi registry (only registered layers are) and the default
   // markerPane is excluded from pane discovery. So the marker is
-  // registered through the LayerAPI into a foliplus pane, exactly like a
+  // registered through the LayerApi into a foliplus pane, exactly like a
   // folium Marker that LayerControl collects at map build time.
   //
   // The map is centered at [26.08, 119.30] zoom 12 and the marker sits at
@@ -27,7 +27,7 @@
   const api = window.map.foliplus && window.map.foliplus.layerApi;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const TILE = window.foliplus?.core?.layer?.LAYER_KIND?.TILE ?? "tile";
-  if (!api) return { error: "no LayerAPI" };
+  if (!api) return { error: "no LayerApi" };
 
   // Hide tile layers so the export shows the marker over the plain
   // background, not over opaque OSM tiles (which would mask the blue icon).

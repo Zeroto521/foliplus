@@ -1,5 +1,5 @@
 // test/js/control/ExportControl/renderer/index.compositing.test.ts
-// The export draws layers in painter's order: LayerAPI is top-to-bottom
+// The export draws layers in painter's order: LayerApi is top-to-bottom
 // (core/layer/runtime/z.ts: index 0 is the topmost), so the render passes must
 // paint the last registry entry first and the topmost entry last. A forward
 // walk over api.layers paints the bottom layer last and it covers the top one.

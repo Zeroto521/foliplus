@@ -2,7 +2,7 @@
 // strings from a caller other than this bundle's own icon tables.
 //
 // Two sinks need it: LayerControl's type-icon column (opts.iconSvg from
-// LayerAPI.registerLayer / createLayers), and HintManager's registered hint
+// LayerApi.registerLayer / createLayers), and HintManager's registered hint
 // icons. The two trust domains are disjoint (third-party API options, locale
 // JSON), so the gate has to be an allowlist rather than a per-caller
 // escape hatch.

@@ -2,7 +2,7 @@
 //
 // A filter crosses an untrusted boundary twice: JSON into the runtime (the
 // stored intent record, a control's declared filter) and a JS caller into
-// LayerAPI.dispatch. Both directions used to own their own shape checks and
+// LayerApi.dispatch. Both directions used to own their own shape checks and
 // disagreed, so a value the write gate accepted could vanish or change on the
 // next reload. This module owns the shape, the op vocabulary and the depth
 // cap once; every boundary asks the same function instead of trusting a cast.

@@ -29,14 +29,14 @@ bus through one core funnel, so the list is by entry point, not by component:
   writes are coalesced by `styleBag`, which announces once per committed
   frame batch.
 - The opacity projection -- an opacity write that moved the stored intent.
-- `LayerAPI.setStyle` -- the one public write entry, owned or delegated
+- `LayerApi.setStyle` -- the one public write entry, owned or delegated
   through its `label` / `border` patch domains. A delegated component (`HeatmapControl`,
   `MeasureControl`) updates its own value and repaints, then the funnel
   announces once; the component never publishes the event itself.
 
 The event carries an `origin` in its metadata: `{ kind: "intent", via:
 "panel" }` for a user's panel interaction and `{ kind: "programmatic", via:
-"self" }` for a host call through `LayerAPI`. Consumers that need to tell a
+"self" }` for a host call through `LayerApi`. Consumers that need to tell a
 user edit from an API write read the metadata, not the payload.
 
 A component's own repaint -- a canvas redraw, a label re-plan, a toggle that
@@ -94,7 +94,7 @@ map.foliplus.events.on("foliplus:layer:style-changed", ({ id }) => {
 
 {rubric} Do
 
-- **Read the layer's current style** through `LayerAPI` or the owning
+- **Read the layer's current style** through `LayerApi` or the owning
   component when you need the value. The payload gives you the _which_,
   not the _what_.
 - **Debounce fan-out work.** A color-picker drag publishes on settled
@@ -152,4 +152,4 @@ outside its zoom range fires `visibility-intent-changed` without a
 - The bus is per-map. Two maps on one page have independent buses, so an
   id is only meaningful within the map that published the event.
 - A style change on a layer that is not (or no longer) registered still
-  publishes with its id; guard `LayerAPI.getLayer(id)` returning null.
+  publishes with its id; guard `LayerApi.getLayer(id)` returning null.

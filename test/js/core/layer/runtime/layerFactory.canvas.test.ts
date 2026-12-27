@@ -23,7 +23,7 @@ describe("LayerFactory", () => {
   // ── createCanvas ──
 
   describe("createCanvas", () => {
-    it("returns CreateCanvasAPI with expected methods", () => {
+    it("returns CreateCanvasApi with expected methods", () => {
       const api = factory.createCanvas({ id: "canvas_test", name: "Canvas" });
       expect(api.canvas).toBeInstanceOf(HTMLCanvasElement);
       expect(typeof api.resize).toBe("function");
@@ -501,7 +501,7 @@ describe("LayerFactory", () => {
     });
 
     it("leaves the pane unpriced when there is no registry slot", () => {
-      // The lightweight LayerAPI has no registry and no ordering pass, so
+      // The lightweight LayerApi has no registry and no ordering pass, so
       // nothing prices the pane: the inline z stays empty and the pane renders
       // at Leaflet's own z of 400. That is the value a bare canvas overlay
       // belongs at when no ladder manages it (the same tier as overlayPane) —

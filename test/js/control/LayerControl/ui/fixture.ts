@@ -493,7 +493,7 @@ export interface UiTestMap extends L.Map {
     hint: HintAPI;
     registerOwner?: MapFoliplus["registerOwner"];
     events?: MapFoliplus["events"];
-    layerApi?: LayerAPI;
+    layerApi?: LayerApi;
     onError?: (event: string, error: unknown) => void;
   };
 }
@@ -1138,7 +1138,7 @@ export const slotOfId = (
 };
 
 /** The one typed read of the controller's private filter host. The host's
- *  replay/counts/applyClass/disposeHosts faces have no public LayerAPI
+ *  replay/counts/applyClass/disposeHosts faces have no public LayerApi
  *  equivalent (their public trigger is registration itself), so suites that
  *  pin the host contract read it here — by own-field lookup, not by a type
  *  assertion at every call site. */

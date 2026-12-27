@@ -1,7 +1,7 @@
 import { initFixture } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, EVENT_POLICY, EVENT_POLICY_KIND } from "#core/event/index.js";
-import { ensureLayerAPI } from "#core/layer/index.js";
+import { ensureLayerApi } from "#core/layer/index.js";
 
 const allStorage = (): string =>
   Array.from(
@@ -29,11 +29,11 @@ const applyReal = (manager: any): void => {
   });
 };
 
-describe("LayerAPI view contract", () => {
+describe("LayerApi view contract", () => {
   beforeEach(() => window.localStorage.clear());
 
   it("lightweight stub exposes an empty view, null lookup and no dispatch", () => {
-    const api = ensureLayerAPI(stubMap());
+    const api = ensureLayerApi(stubMap());
     expect(api.view()).toEqual({ rows: [], version: 0 });
     expect(api.getLayer("missing")).toBeNull();
     expect(api.dispatch({ kind: "visibility", id: "missing" })).toEqual({

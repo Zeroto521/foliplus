@@ -1,5 +1,5 @@
 // test/js/control/HeatmapControl/index.standalone.test — Heatmap filters work with no
-// LayerControl: the real ensureLayerAPI stub owns the per-map FilterRuntime.
+// LayerControl: the real ensureLayerApi stub owns the per-map FilterRuntime.
 import { RANGE, USER_RANGE, makeManager, prepare, snapshot } from "./fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";

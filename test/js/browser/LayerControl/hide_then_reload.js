@@ -1,6 +1,6 @@
 () => {
   // Hide every overlay row's checkbox, so whatever the page registered -- from
-  // Python or via LayerAPI -- ends up hidden. The panel is auto-expanded by the
+  // Python or via LayerApi -- ends up hidden. The panel is auto-expanded by the
   // test page. Only layer rows (data-layer-type present) count; the nested
   // foliplus-layer-count row reuses the parent's data-layer-id, and the color
   // row is a separate concern.

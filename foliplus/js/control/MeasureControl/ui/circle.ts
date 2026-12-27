@@ -11,7 +11,7 @@ import { attachDelClick } from "#core/leaflet/index.js";
 
 /** Options for attachCircleUI. */
 interface CircleAttachOpts {
-  layers: CreateLayersAPI;
+  layers: CreateLayersApi;
   circle: L.Circle;
   radiusLine: L.Polyline | null;
   radiusNode: L.CircleMarker | null;

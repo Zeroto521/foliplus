@@ -186,7 +186,7 @@ const inferFieldKind = (layer: unknown, field: string): InferredFieldKind => {
 
 /** Internal content-change hook: drop a layer's provisional/useful inferences.
  *  Re-exported by the value barrel only so scan-registry can publish the core
- *  name the value-fill replay imports; it is not a host-facing LayerAPI method. */
+ *  name the value-fill replay imports; it is not a host-facing LayerApi method. */
 const forgetInferredKind = (layer: object): void => {
   inferredKindCache.delete(layer);
 };

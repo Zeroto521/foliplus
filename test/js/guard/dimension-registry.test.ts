@@ -174,9 +174,9 @@ const looksStyleMember = (name: string): boolean => {
   );
 };
 
-/** The style-related members of the public LayerAPI interface. */
+/** The style-related members of the public LayerApi interface. */
 const layerApiStyleMembers = (src: string): string[] => {
-  const block = /interface LayerAPI \{([\s\S]*?)\n\}/.exec(src)?.[1] ?? "";
+  const block = /interface LayerApi \{([\s\S]*?)\n\}/.exec(src)?.[1] ?? "";
   return [...block.matchAll(/^\s{2}(\w+)\??[:(]/gm)]
     .map(match => match[1]!)
     .filter(looksStyleMember)

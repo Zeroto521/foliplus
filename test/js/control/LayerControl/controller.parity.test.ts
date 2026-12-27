@@ -5,7 +5,7 @@
 // red, so the composition can never silently disagree with the readers the
 // existing panel/label/filter checks use.
 //
-// visibilityQueryOf is @internal (not on the public LayerAPI). Its only consumer is
+// visibilityQueryOf is @internal (not on the public LayerApi). Its only consumer is
 // this guard, until a real consumer appears - see the follow-up card.
 import { createController } from "./controller.fixture.js";
 import { initFixture, makeDerivedUI } from "./ui/fixture.js";

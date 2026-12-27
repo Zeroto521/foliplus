@@ -1,4 +1,4 @@
-// The layer-view facade guard: the public LayerAPI view is one derived projection.
+// The layer-view facade guard: the public LayerApi view is one derived projection.
 // applyOrder resolves once; view()/getLayer()/dispatch() must never open a second
 // row model or re-sort the facade output.
 import { initFixture } from "../control/LayerControl/ui/fixture.js";
@@ -7,7 +7,7 @@ import { codeOnly } from "./kit/vocabularyScan.js";
 import { relative, resolve } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import type {
-  LayerAPI,
+  LayerApi,
   LayerDetail,
   LayerRecord,
   LayerView,
@@ -95,7 +95,7 @@ describe("layer view facade guard", () => {
   });
 });
 
-const narrow = (api: LayerAPI): void => {
+const narrow = (api: LayerApi): void => {
   const layer: LayerDetail | null | undefined = api.getLayer?.("x");
   if (layer) {
     // @ts-expect-error the narrow LayerDetail has no internal hooks

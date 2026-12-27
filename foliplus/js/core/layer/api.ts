@@ -1,10 +1,10 @@
-// core/layer/api — LayerAPI facade management.
-// ensureLayerAPI creates a lightweight stub when no LayerControl exists;
-// requireLayerAPI throws when LayerControl is required (Export/Heatmap).
+// core/layer/api — LayerApi facade management.
+// ensureLayerApi creates a lightweight stub when no LayerControl exists;
+// requireLayerApi throws when LayerControl is required (Export/Heatmap).
 import { FILTER_SOURCE } from "./model/filterIntent.js";
 import { layerQueryOf } from "./query/api.js";
 import { LAYER_API_CAPABILITIES, LAYER_COMMAND, LAYER_REASON } from "./query/public.js";
-import type { LayerAPI } from "./query/type.js";
+import type { LayerApi } from "./query/type.js";
 import { contentChangeOf } from "./runtime/contentChange.js";
 import {
   type LayerDocFilterAdapter,
@@ -24,18 +24,18 @@ import { createLogger } from "#platform/log.js";
 /** One real LayerControl's ownership of a map: the owner and the LayerDoc
  *  filter adapter its runtime persists through. They are one record because
  *  they are created and dropped together - an owner without its adapter (or
- *  the reverse) cannot exist. This table - not the mounted LayerAPI's shape -
+ *  the reverse) cannot exist. This table - not the mounted LayerApi's shape -
  *  is the one answer to "is a real LayerControl here". Weak so a dropped map
  *  leaves nothing behind. */
 const layerControls = new WeakMap<
   L.Map,
-  { readonly owner: LayerAPI; readonly adapter: LayerDocFilterAdapter }
+  { readonly owner: LayerApi; readonly adapter: LayerDocFilterAdapter }
 >();
 
 /** The lightweight stubs this factory minted. A stub is a value, not an owner:
  *  the table above stays empty for it, and keeping its identity here lets
- *  `ensureLayerAPI(map, true)` stay idempotent without inspecting the object. */
-const stubApis = new WeakSet<LayerAPI>();
+ *  `ensureLayerApi(map, true)` stay idempotent without inspecting the object. */
+const stubApis = new WeakSet<LayerApi>();
 
 /** Register `owner` as the map's LayerControl. One map has one LayerControl
  *  (the entry gate refuses a second), so an existing different owner keeps the
@@ -45,7 +45,7 @@ const stubApis = new WeakSet<LayerAPI>();
  *  map's LayerDoc only while a real LayerControl owns the map. The adapter is
  *  created once per map and released by `unregisterLayerControl`, which hands
  *  the runtime back to its in-memory seam. */
-const registerLayerControl = (map: L.Map, owner: LayerAPI): boolean => {
+const registerLayerControl = (map: L.Map, owner: LayerApi): boolean => {
   const existing = layerControls.get(map);
   if (existing !== undefined && existing.owner !== owner) return false;
   if (existing === undefined) {
@@ -59,7 +59,7 @@ const registerLayerControl = (map: L.Map, owner: LayerAPI): boolean => {
 /** Drop `owner` only while it is still the registered one: a control that was
  *  already replaced must never clear the live owner's slot, nor release the
  *  persistence the live owner is writing through. */
-const unregisterLayerControl = (map: L.Map, owner: LayerAPI): void => {
+const unregisterLayerControl = (map: L.Map, owner: LayerApi): void => {
   const binding = layerControls.get(map);
   if (binding?.owner !== owner) return;
   layerControls.delete(map);
@@ -70,7 +70,7 @@ const unregisterLayerControl = (map: L.Map, owner: LayerAPI): void => {
 };
 
 /** The map's LayerControl, or undefined when only the stub is mounted. */
-const layerControlOf = (map: L.Map): LayerAPI | undefined =>
+const layerControlOf = (map: L.Map): LayerApi | undefined =>
   layerControls.get(map)?.owner;
 
 /** Whether a real LayerControl owns this map. */
@@ -98,9 +98,9 @@ const hasLayerControl = (map: L.Map): boolean => layerControls.has(map);
  *     LayerDoc adapter to the same runtime.
  *
  * @param map - Leaflet map instance.
- * @returns The LayerAPI instance (always a valid object).
+ * @returns The LayerApi instance (always a valid object).
  */
-const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
+const ensureLayerApi = (map: L.Map, force = false): LayerApi => {
   // Ensure per-map hint system (creates map.foliplus if needed, idempotent).
   ensureHint(map);
   const current = map.foliplus!.layerApi;
@@ -112,7 +112,7 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     return current;
   }
 
-  // Lightweight LayerAPI — no LayerControl, no registry, no panel.
+  // Lightweight LayerApi — no LayerControl, no registry, no panel.
   // createLayers/createCanvas are fully functional; query methods are no-ops.
   const panes = new PaneManager(map);
   const contentChange = contentChangeOf(map);
@@ -219,18 +219,18 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
       if (!knownContentIds.has(id)) return;
       contentChange.notify(id);
     },
-  } satisfies LayerAPI);
+  } satisfies LayerApi);
   stubApis.add(map.foliplus!.layerApi);
   return map.foliplus!.layerApi;
 };
 
 /**
- * Guard that a real LayerControl (not ensureLayerAPI's lightweight stub)
+ * Guard that a real LayerControl (not ensureLayerApi's lightweight stub)
  * is present.  Shows a persistent hint and throws when the dependency is
  * missing.  Used by components that hard-depend on LayerControl (Export).
  *
  * We can't just test `map.foliplus?.layerApi` — other foliplus subsystems
- * (hint/mode/interaction) install a lightweight LayerAPI stub that is
+ * (hint/mode/interaction) install a lightweight LayerApi stub that is
  * always truthy even when LayerControl was never added.
  *
  * The owner table is the verdict: the stub never registers, so a map entry
@@ -240,14 +240,14 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
  *                         Bound inside the function — the name is a parameter,
  *                         so a file-top `const log = createLogger(...)` is impossible.
  * @param T - Component-scoped translator (from createScopedTranslator).
- * @param map - Leaflet map instance (per-map LayerAPI namespace).
- * @returns The LayerAPI instance (throws if not a real LayerControl).
+ * @param map - Leaflet map instance (per-map LayerApi namespace).
+ * @returns The LayerApi instance (throws if not a real LayerControl).
  */
-const requireLayerAPI = (
+const requireLayerApi = (
   componentName: string,
   T: (key: string) => string,
   map: L.Map,
-): LayerAPI => {
+): LayerApi => {
   const log = createLogger(componentName);
   const owner = layerControlOf(map);
   if (!owner) {
@@ -261,11 +261,11 @@ const requireLayerAPI = (
 };
 
 export {
-  ensureLayerAPI,
+  ensureLayerApi,
   hasLayerControl,
   layerControlOf,
   layerFilterFaceOf,
   registerLayerControl,
-  requireLayerAPI,
+  requireLayerApi,
   unregisterLayerControl,
 };

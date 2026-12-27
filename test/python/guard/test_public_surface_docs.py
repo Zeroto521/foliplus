@@ -3,14 +3,14 @@
 A symbol can be retired or renamed while the Unreleased CHANGELOG and the guide
 prose still advertise it - `core.layer.readLayerPaint` did. The existing guards
 cover the guide's member table against the interface, but nothing reads the
-prose or the CHANGELOG. This guard reuses DEB's one LayerAPI member extraction
+prose or the CHANGELOG. This guard reuses DEB's one LayerApi member extraction
 (:func:`collect_public_surface`) and scans only:
 
 * the CHANGELOG **Unreleased** section - released notes are history and must
   never be rewritten; and
 * ``doc/source/guide/*.md``.
 
-Every ``LayerAPI.<name>`` must be a member of the interface and every
+Every ``LayerApi.<name>`` must be a member of the interface and every
 ``core.layer.<name>`` must be an export of ``core/layer``. A token-level
 allowlist keys an exact ``(path, token)`` with a reason and asserts the token
 still exists, so an allowance cannot outlive what it excused.
@@ -54,7 +54,7 @@ _DEAD_BARREL = runpy.run_path(str(ROOT / "script" / "check" / "dead_barrel_expor
 collect_public_surface = _DEAD_BARREL["collect_public_surface"]
 parse_file = _DEAD_BARREL["parse_file"]
 
-TOKEN_RE = re.compile(r"\b(LayerAPI|core\.layer)\.([A-Za-z_$][\w$]*)")
+TOKEN_RE = re.compile(r"\b(LayerApi|core\.layer)\.([A-Za-z_$][\w$]*)")
 MAP_TOKEN_RE = re.compile(r"\bmap\.foliplus\.([A-Za-z_$][\w$]*)")
 WINDOW_TOKEN_RE = re.compile(r"\bwindow\.foliplus\.([A-Za-z_$][\w$]*)")
 PLATFORM_TOKEN_RE = re.compile(
@@ -359,7 +359,7 @@ def token_problems(
     allowed: Allowance | None = None,
     seen: set[tuple[str, str]] | None = None,
 ) -> list[str]:
-    """Stale LayerAPI/core.layer identifiers, one problem per token."""
+    """Stale LayerApi/core.layer identifiers, one problem per token."""
     allowed = ALLOWED if allowed is None else allowed
     seen = set() if seen is None else seen
     problems: list[str] = []
@@ -368,7 +368,7 @@ def token_problems(
             namespace, name = match.groups()
             if _allowed(path, match.group(0), seen, allowed):
                 continue
-            known = members if namespace == "LayerAPI" else core_exports
+            known = members if namespace == "LayerApi" else core_exports
             if name not in known:
                 problems.append(
                     f"{path}:{lineno}: {namespace}.{name} is not a known symbol"
@@ -553,7 +553,7 @@ def precondition_problems(
     """Anti-vacuous gates: a moved interface or an empty scan must fail loudly."""
     problems: list[str] = []
     if not members:
-        problems.append(f"{CORE_LAYER}: no LayerAPI members found")
+        problems.append(f"{CORE_LAYER}: no LayerApi members found")
     if not core_exports:
         problems.append(f"{CORE_LAYER}: no exports found")
     if not unreleased:
@@ -645,9 +645,9 @@ def scan_problems(root: Path = ROOT) -> list[str]:
 
 def test_flags_an_unknown_layerapi_member() -> None:
     problems = token_problems(
-        [(1, "`LayerAPI.ghost(id)`")], "x.md", {"getStyle"}, {"read"}
+        [(1, "`LayerApi.ghost(id)`")], "x.md", {"getStyle"}, {"read"}
     )
-    assert problems == ["x.md:1: LayerAPI.ghost is not a known symbol"]
+    assert problems == ["x.md:1: LayerApi.ghost is not a known symbol"]
 
 
 def test_flags_an_unknown_core_layer_export() -> None:
@@ -658,12 +658,12 @@ def test_flags_an_unknown_core_layer_export() -> None:
 
 
 def test_released_section_is_not_scanned() -> None:
-    text = "## [Unreleased]\n- fine\n## [0.4.0]\n- `LayerAPI.setVisible` was removed\n"
+    text = "## [Unreleased]\n- fine\n## [0.4.0]\n- `LayerApi.setVisible` was removed\n"
     assert [line for _, line in unreleased_lines(text)] == ["- fine"]
 
 
 def test_nested_capability_access_checks_the_first_segment_only() -> None:
-    lines = [(1, "`LayerAPI.capabilities.events`")]
+    lines = [(1, "`LayerApi.capabilities.events`")]
     assert token_problems(lines, "x.md", {"capabilities"}, set()) == []
 
 
@@ -674,17 +674,17 @@ def test_a_module_path_is_not_a_token() -> None:
 
 
 def test_allowlist_matches_an_exact_token() -> None:
-    allowed = {("x.md", "LayerAPI.ghost"): "released note"}
+    allowed = {("x.md", "LayerApi.ghost"): "released note"}
     seen: set[tuple[str, str]] = set()
-    lines = [(1, "`LayerAPI.ghost` is historical")]
+    lines = [(1, "`LayerApi.ghost` is historical")]
     assert token_problems(lines, "x.md", set(), set(), allowed, seen) == []
-    assert seen == {("x.md", "LayerAPI.ghost")}
+    assert seen == {("x.md", "LayerApi.ghost")}
 
 
 def test_allowlist_that_no_longer_matches_is_stale() -> None:
-    allowed = {("x.md", "LayerAPI.ghost"): "released note"}
+    allowed = {("x.md", "LayerApi.ghost"): "released note"}
     assert stale_allowlist(set(), allowed) == [
-        "x.md: stale allowlist entry: LayerAPI.ghost (released note)"
+        "x.md: stale allowlist entry: LayerApi.ghost (released note)"
     ]
 
 
@@ -697,7 +697,7 @@ def test_missing_unreleased_section_is_a_problem() -> None:
 
 def test_empty_member_set_is_rejected() -> None:
     problems = precondition_problems(set(), set(), [(2, "- x")], 0)
-    assert "foliplus/js/core/layer: no LayerAPI members found" in problems
+    assert "foliplus/js/core/layer: no LayerApi members found" in problems
     assert "foliplus/js/core/layer: no exports found" in problems
     assert "doc/source/guide: no guide pages found" in problems
 
@@ -777,7 +777,7 @@ def test_manifest_parser_rejects_an_unclassified_name() -> None:
 
 
 def test_map_token_must_be_a_member() -> None:
-    problems = map_token_problems([(1, "`map.foliplus.ghost`")], "x.md", {"LayerAPI"})
+    problems = map_token_problems([(1, "`map.foliplus.ghost`")], "x.md", {"LayerApi"})
     assert problems == ["x.md:1: map.foliplus.ghost is not a MapFoliplus member"]
 
 

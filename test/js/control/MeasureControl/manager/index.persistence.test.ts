@@ -214,8 +214,8 @@ describe("MeasureManager — standalone filter boundary", () => {
     };
     // No configureTestFilterStore: the manager uses the map-level runtime's
     // in-memory seam, never a second order-document adapter. The lightweight
-    // standalone runtime behind the test's LayerAPI face mirrors the public
-    // LayerAPI filter slot without a LayerControl registry.
+    // standalone runtime behind the test's LayerApi face mirrors the public
+    // LayerApi filter slot without a LayerControl registry.
     let record: Parameters<typeof bindFilterPersistence>[1] extends {
       write: (next: infer R, layerId: string) => void;
     }

@@ -248,7 +248,7 @@ export const stubFonts = () => {
   });
 };
 
-/** A LayerAPI mock whose getVisibility derives from each entry's `visible`
+/** A LayerApi mock whose getVisibility derives from each entry's `visible`
  *  field (defaulting to true) and whose pane answer is the caller's function. */
 export const withApi = (
   layers: Array<{ id: string; visible?: boolean; layer?: unknown; canvas?: unknown }>,

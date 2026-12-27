@@ -37,7 +37,7 @@ hook and a provider-aware control).
 
 | Member            | What a custom script may do                                     | Guide                   |
 | ----------------- | --------------------------------------------------------------- | ----------------------- |
-| `LayerAPI`        | read layer state, dispatch commands, register a filter host     | {doc}`layer-api`        |
+| `LayerApi`        | read layer state, dispatch commands, register a filter host     | {doc}`layer-api`        |
 | `events`          | subscribe, unsubscribe, read diagnostics (never emit)           | {doc}`event-bus`        |
 | `hint`            | `set` / `clear` / `registerIcon`                                | {doc}`layer-api`        |
 | `registerOwner`   | claim an event namespace and get a typed producer               | {doc}`event-bus`        |
@@ -100,7 +100,7 @@ bundle and the page agree, not that one field is redundant.
 
 ## Versioning
 
-- `LayerAPI.capabilities.version` is the API-shape version (see {doc}`layer-api`).
+- `LayerApi.capabilities.version` is the API-shape version (see {doc}`layer-api`).
 - Event names in `capabilities.events` only grow; the rest of the catalog is
   internal (see {doc}`event-bus`).
 - `window.foliplus.version` is the build version, not an API-shape version.

@@ -318,12 +318,12 @@ describe("genericFilterModel — enum dimensions", () => {
   });
 });
 
-// ── LayerAPI.canFilter: the panel gate as a public read ─────────────────
+// ── LayerApi.canFilter: the panel gate as a public read ─────────────────
 // The ⋮ menu's Filter entry and the public read are one judgement: the row
 // declares the capability (`filterProvider` + `filterSetter`, never inferred
 // from style delegation) and it has something to filter — the bounded probe,
 // a committed/declared value, or a component-owned model.
-describe("LayerAPI.canFilter — the panel gate", () => {
+describe("LayerApi.canFilter — the panel gate", () => {
   it("answers true for a generic data layer that carries a filterable field", () => {
     // The capability half is injected at registration; the presence half is
     // the bounded probe, so the menu renders an entry and the read agrees.
@@ -376,7 +376,7 @@ describe("LayerAPI.canFilter — the panel gate", () => {
   });
 
   it("is mounted on the public facade as the same judgement", () => {
-    // The mounted LayerAPI exposes the gate, not the bare probe: a consumer
+    // The mounted LayerApi exposes the gate, not the bare probe: a consumer
     // reading `canFilter` gets exactly what the menu decides.
     const { manager, map } = initFixture({ data: [] });
     manager.registerLayer({ id: "gate3", name: "G3", role: "overlay" });

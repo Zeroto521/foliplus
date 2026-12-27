@@ -421,7 +421,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
             )
             page.wait_for_timeout(500)
 
-            # Register through LayerAPI, as a component's constructor would.
+            # Register through LayerApi, as a component's constructor would.
             page.evaluate(_js("LayerControl/register/register_hidden_probes"))
             page.wait_for_timeout(100)
 

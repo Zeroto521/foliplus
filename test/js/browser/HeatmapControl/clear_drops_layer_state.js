@@ -9,7 +9,7 @@ async () => {
   // nobody pruned.
   const api = window.map && window.map.foliplus && window.map.foliplus.layerApi;
   const hm = window.__heatmapCtrl;
-  if (!api) return { error: "no LayerAPI" };
+  if (!api) return { error: "no LayerApi" };
   if (!hm) return { error: "heatmap control not exposed" };
 
   // Writes are debounced (SAVE_DEBOUNCE_MS), so every read waits past the flush.

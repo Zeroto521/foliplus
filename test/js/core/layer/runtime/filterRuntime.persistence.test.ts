@@ -6,7 +6,7 @@ import {
   FILTER_HOST_CONTRACT_VERSION,
   type FilterRecord,
   type FilterSourceHost,
-  ensureLayerAPI,
+  ensureLayerApi,
 } from "#core/layer/index.js";
 import { bindFilterPersistence } from "#core/layer/runtime/filterRuntime.js";
 
@@ -197,7 +197,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
         persisted = next;
       },
     };
-    const api = ensureLayerAPI(map as never);
+    const api = ensureLayerApi(map as never);
     api.registerFilterHost(registration("L1", "generic", makeHost()));
     expect(
       api.dispatch({
@@ -229,7 +229,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
         persisted = next;
       },
     };
-    const api = ensureLayerAPI(map as never);
+    const api = ensureLayerApi(map as never);
     api.registerFilterHost(registration("L1", "generic", makeHost()));
     api.dispatch({
       kind: "filter",
@@ -259,7 +259,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
         persisted = next;
       },
     };
-    const api = ensureLayerAPI(map as never);
+    const api = ensureLayerApi(map as never);
     api.registerFilterHost(registration("L1", "generic", makeHost()));
     api.dispatch({
       kind: "filter",
@@ -289,7 +289,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
         persisted = next;
       },
     };
-    const api = ensureLayerAPI(map as never);
+    const api = ensureLayerApi(map as never);
     api.registerFilterHost(registration("L1", "generic", makeHost()));
     bindFilterPersistence(map as never, controllerAdapter);
     expect(api.getFilterValue("L1", "generic")).toEqual(RANGE);

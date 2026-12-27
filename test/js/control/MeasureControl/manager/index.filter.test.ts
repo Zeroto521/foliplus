@@ -764,7 +764,7 @@ describe("MeasureManager — filter model and dispatch fallbacks", () => {
     expect(model.filter).toBeUndefined();
   });
 
-  it("uses ensureLayerAPI as a real standalone runtime: declaration, write, reset, revalidate and host disposal", () => {
+  it("uses ensureLayerApi as a real standalone runtime: declaration, write, reset, revalidate and host disposal", () => {
     window.CONFIG = {
       ...window.CONFIG,
       filter: filter([CONST.MEASURE_MODE.DISTANCE]),

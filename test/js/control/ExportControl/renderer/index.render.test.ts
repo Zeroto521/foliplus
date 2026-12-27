@@ -225,7 +225,7 @@ describe("ExportRenderer — render passes", () => {
       );
 
     it("runs the canvas, pane and marker passes for their layer entries", async () => {
-      // LayerAPI order is top-to-bottom (registry index 0 is the topmost), so
+      // LayerApi order is top-to-bottom (registry index 0 is the topmost), so
       // the paint order is vector -> tile -> canvas. The layer range therefore
       // advances before the tile range here, and the max-monotonic bar keeps
       // only the later value: a tile layer that is not at the bottom can have

@@ -308,7 +308,7 @@ describe("initScan — single-layer auto-select on first scan only", () => {
   // a new manager against the same localStorage — same instance would
   // not surface the bug this round is fixing, since the guard state
   // never leaves the object. makeManager replaces window.map.foliplus
-  // wholesale, so LayerAPI mocks must be re-applied after each call.
+  // wholesale, so LayerApi mocks must be re-applied after each call.
   const seedLonely = () => {
     stubPointLayers([{ id: "lonely", name: "Lonely", extent: [] }]);
     stubFeatures([{ lat: 1, lng: 2 }]);

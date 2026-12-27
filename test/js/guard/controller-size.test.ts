@@ -33,7 +33,7 @@ const CONTROLLER = resolve(
  *  narrow layer lookup (+1 line) for the measured 2085. The single-LayerControl
  *  owner guard adds the ownership predicate to the teardown (+2 net lines),
  *  raising it to the measured 2087.
- *  Pointerizing the boundary comment to the LayerAPI contract lowers it to the
+ *  Pointerizing the boundary comment to the LayerApi contract lowers it to the
  *  measured 2045. The visibility command helper then adds +9 (the constructor
  *  and its JSDoc, plus the reveal call wrapping one line further), raising it
  *  to the measured 2086. The documented `isLayerControlMounted` slot adds one getter to the

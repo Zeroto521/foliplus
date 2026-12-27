@@ -1,4 +1,4 @@
-// Unit tests for core/layer/runtime/filterRuntime — the public LayerAPI filter
+// Unit tests for core/layer/runtime/filterRuntime — the public LayerApi filter
 // slot implementation over the internal per-map store.
 import { describe, expect, it, vi } from "vitest";
 import {

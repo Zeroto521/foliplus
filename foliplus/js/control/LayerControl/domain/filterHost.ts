@@ -2,7 +2,7 @@
 //
 // The value domain and the snapshot-to-dimension mapping are core facts
 // (isFilterableValue / featuresToDimensions); everything stateful here is a
-// single injected owner from the controller: the public LayerAPI filter slot, the hidden
+// single injected owner from the controller: the public LayerApi filter slot, the hidden
 // index, the leaf element cache, the frame batch and the two per-id caches.
 // No second cache, no second write point, no chrome vocabulary in core.
 import type { LayerUI } from "../ui/index.js";
@@ -14,7 +14,7 @@ import {
   type FilterDimension,
   LAYER_COMMAND,
   type LabelAwareLayer,
-  type LayerAPI,
+  type LayerApi,
   type LayerFilter,
   type LayerFilterFeatures,
   type LayerRegistry,
@@ -55,8 +55,8 @@ type FilterHostPorts = {
   readonly getFeatures: (id: string) => LayerFilterFeatures | null;
   /** The per-layer derived snapshot cache and its content revision. */
   readonly cache: FilterCache;
-  /** The public LayerAPI face this host registers/writes through. */
-  readonly layerApiOf: () => LayerAPI;
+  /** The public LayerApi face this host registers/writes through. */
+  readonly layerApiOf: () => LayerApi;
   /** Panel class token, injected: core never learns chrome vocabulary. */
   readonly filterClass: string;
   readonly probeK: number;

@@ -31,9 +31,9 @@ import type {
   EventSubscriptionAPI as CoreEventSubscriptionAPI,
 } from "#core/event/index.js";
 import type {
-  CreateCanvasAPI as CoreCreateCanvasAPI,
-  CreateLayersAPI as CoreCreateLayersAPI,
-  LayerAPI as CoreLayerAPI,
+  CreateCanvasApi as CoreCreateCanvasAPI,
+  CreateLayersApi as CoreCreateLayersAPI,
+  LayerApi as CoreLayerAPI,
   LayerDetail as CoreLayerDetail,
 } from "#core/layer/index.js";
 import type { HintAPI as CoreHintAPI } from "#core/overlay/index.js";
@@ -270,16 +270,16 @@ declare global {
     [key: string]: unknown;
   }
 
-  /** Return type of `LayerAPI.createCanvas`. */
-  type CreateCanvasAPI = CoreCreateCanvasAPI;
+  /** Return type of `LayerApi.createCanvas`. */
+  type CreateCanvasApi = CoreCreateCanvasAPI;
 
-  /** Return type of `LayerAPI.createLayers`. */
-  type CreateLayersAPI = CoreCreateLayersAPI;
+  /** Return type of `LayerApi.createLayers`. */
+  type CreateLayersApi = CoreCreateLayersAPI;
 
   /** Per-map foliplus API namespace, attached as `map.foliplus`.
    *
    * All members are required, but each is seeded by exactly one factory
-   * (ensureHint / ensureLayerAPI / ensureEvents) which runs on first use —
+   * (ensureHint / ensureLayerApi / ensureEvents) which runs on first use —
    * code must therefore only
    * reach a member through the factory, never assume the namespace is
    * complete. {@link ensureMapFoliplus} owns the `layerApi: null` seed; it is
@@ -289,7 +289,7 @@ declare global {
    * TS2722. */
   interface MapFoliplus {
     /** LayerControl public API (always available; lightweight until LayerControl upgrades it). */
-    layerApi: LayerAPI;
+    layerApi: LayerApi;
     /** Per-map hint API (set/clear/registerIcon). */
     hint: CoreHintAPI;
     /** Public read-only event subscription façade (emit/publish are internal). */
@@ -317,8 +317,8 @@ declare global {
 
   /** LayerControl public API, exposed on `map.foliplus.layerApi`.
    * Defined in core/layer/query/type.ts — implemented by both LayerController (full)
-   * and ensureLayerAPI's lightweight default. */
-  type LayerAPI = CoreLayerAPI;
+   * and ensureLayerApi's lightweight default. */
+  type LayerApi = CoreLayerAPI;
 
   /** Per-map cross-component event bus (`map.foliplus.events`). */
   type EventBus = CoreEventBus;

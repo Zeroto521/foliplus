@@ -27,7 +27,7 @@ import type { ListPanel } from "./listPanel/index.js";
 import type { OverlayPanel } from "./overlayPanel/index.js";
 import type { ScopeSubscription } from "./scope.js";
 import type { ControlEventProducer, EventBus } from "#core/event/index.js";
-import type { CreateColorAPI } from "#core/layer/index.js";
+import type { CreateColorApi } from "#core/layer/index.js";
 import type { ConfigLayer } from "#foliplus/config-schema.js";
 import type { Logger, Timers } from "#platform/type.js";
 
@@ -54,7 +54,7 @@ interface LayerUI {
    *  `bumpPanelVersion`; a fold never does (counts do not depend on fold). */
   panelVersion: number;
   currentColor: string;
-  colorSurface: CreateColorAPI | null;
+  colorSurface: CreateColorApi | null;
   geometryMarqueeCleanup?: (() => void) | null;
 
   // ── DOM handler slots ──

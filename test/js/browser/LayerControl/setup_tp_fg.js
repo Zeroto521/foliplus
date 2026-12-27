@@ -1,5 +1,5 @@
 // Registers a test-only FeatureGroup (with a polygon and a marker) so we can
-// exercise LayerAPI registration through the browser.
+// exercise LayerApi registration through the browser.
 fixtures => {
   const api = window.map.foliplus.layerApi;
   const fg = L.featureGroup([L.polygon(fixtures.polygon), L.marker(fixtures.marker)]);

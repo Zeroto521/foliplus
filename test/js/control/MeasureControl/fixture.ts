@@ -1,8 +1,8 @@
 // Shared fixtures for MeasureControl unit tests.
 //
-// makeManager mirrors the measure runtime globals (L, the map, and LayerAPI)
+// makeManager mirrors the measure runtime globals (L, the map, and LayerApi)
 // and returns a manager whose store and filter record can be exercised without
-// a browser; mockLayerAPI is the CreateLayersAPI stub both factories share.
+// a browser; mockLayerAPI is the CreateLayersApi stub both factories share.
 // The module mocks stay in each test file: they must be hoisted above the
 // manager import, and a fixture cannot register them on the caller's behalf.
 import { configureTestFilterStore } from "../../filterStore.fixture.js";
@@ -19,7 +19,7 @@ export { loadFeature, loadGeoJSON, loadGeometry } from "../fixture.js";
 /** Maps makeManager created, torn down by resetMeasureControlState. */
 const createdMaps: L.Map[] = [];
 
-/** Shared mock LayerAPI factory — builds a CreateLayersAPI with spy methods. */
+/** Shared mock LayerApi factory — builds a CreateLayersApi with spy methods. */
 function mockLayerAPI() {
   // The real mainLayer is a Leaflet LayerGroup; the filter's visibility path
   // asks it which leaves are attached, so the mock tracks membership too.

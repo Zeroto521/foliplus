@@ -105,7 +105,7 @@ describe("HeatmapManager — style delegation", () => {
 
   it("labelShow styleApply patch touches the layer and leaves the announcement to the funnel", () => {
     const m = makeManager();
-    // makeManager builds a bare map stub; the styleApply patch reaches LayerAPI through
+    // makeManager builds a bare map stub; the styleApply patch reaches LayerApi through
     // this.map.foliplus (makeCtrl wires the same object).
     (m.map as unknown as { foliplus: unknown }).foliplus = window.map.foliplus;
     const markLayerUpdated = window.map.foliplus.layerApi.markLayerUpdated;
@@ -115,7 +115,7 @@ describe("HeatmapManager — style delegation", () => {
     expect(opts.styleApply!({ label: { show: true } })).toBe(true);
 
     expect(markLayerUpdated).toHaveBeenCalledWith(m.layerId);
-    // LayerAPI.setLabel wraps this hook in core/layer/runtime/styleCommit; the
+    // LayerApi.setLabel wraps this hook in core/layer/runtime/styleCommit; the
     // component must not publish a second LAYER_STYLE_CHANGED.
     expect(emitSpy).not.toHaveBeenCalled();
   });
@@ -405,7 +405,7 @@ describe("featureCountProvider", () => {
 describe("NO_OP_ENV T fallback", () => {
   it("returns prefixed key when env is not provided", () => {
     // This test constructs the manager without an env, so it still needs the
-    // shared LayerAPI stub that makeManager() installs for the other tests.
+    // shared LayerApi stub that makeManager() installs for the other tests.
     // Install it here instead of relying on a previous test having run first.
     installHeatmapGlobals();
     const map = {
@@ -426,7 +426,7 @@ describe("NO_OP_ENV T fallback", () => {
   });
 });
 
-describe("HeatmapControl source content signal (LayerAPI integration)", () => {
+describe("HeatmapControl source content signal (LayerApi integration)", () => {
   let ctrl: LayerController;
   let map: any;
   let mgr: HeatmapManager;
@@ -453,10 +453,10 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     // these assertions are about the owner-unit counts (cells kept / total),
     // so distinct cells keep the mapping to the old point totals legible.
     globalThis.h3.latLngToCell = vi.fn((lat: number, lng: number) => `${lat}:${lng}`);
-    // HeatmapManager reads the LayerAPI through the free `map` global
+    // HeatmapManager reads the LayerApi through the free `map` global
     // (window.map) in getSelectedPoints / publishCount. Point it at the real
     // controller mounted on the fixture map, and put the previous value back
-    // at teardown so a shuffled later test still sees the stub LayerAPI.
+    // at teardown so a shuffled later test still sees the stub LayerApi.
     originalFoliplus = window.map.foliplus;
     window.map.foliplus = map.foliplus;
     // The render path reads the free `map` global and the owner table is keyed

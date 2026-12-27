@@ -62,7 +62,7 @@ describe("LayerControl style-panel dimension registry", () => {
     // The Label section's dimension: registered like every other built-in,
     // its `gate` IS `layerCanLabel` (what the ⋮ menu imports), and its
     // `value` hands back the public snapshot's label block (one read
-    // seam — the descriptor and LayerAPI.getStyle cannot disagree).
+    // seam — the descriptor and LayerApi.getStyle cannot disagree).
     expect(getDimension("label")).toBe(LABEL_DIMENSION);
     expect(LABEL_DIMENSION.key).toBe("label");
     expect(

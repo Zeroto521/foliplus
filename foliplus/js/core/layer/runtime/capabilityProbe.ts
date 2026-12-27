@@ -269,7 +269,7 @@ const hasPixelRadius = (leaf: L.Layer): boolean => isPixelRadiusLeaf(leaf);
  *  of a gap, and the cluster profile is a column rather than a second table.
  *  This is the PER-LAYER carrier profile (what one layer can do). It is not
  *  the API shape: LAYER_API_CAPABILITIES (query/public.ts, surfaced through
- *  api.ts) describes the global LayerAPI surface and is not a second
+ *  api.ts) describes the global LayerApi surface and is not a second
  *  capability fact about a layer. */
 const CAPABILITY_PROFILE = {
   fill: { probe: isArealStyleLeaf, cluster: CAP_TIER.NONE },

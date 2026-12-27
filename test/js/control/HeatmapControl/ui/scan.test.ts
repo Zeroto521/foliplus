@@ -22,7 +22,7 @@ const mountHint = () => {
 /** The manager carries its own map object; makeCtrl mirrors the window.map
  *  foliplus stub onto it, so the owner must be registered on that map. */
 const mountOwner = (map: L.Map) => {
-  // This fixture writes a bare LayerAPI stub; mirror the owner table's verdict.
+  // This fixture writes a bare LayerApi stub; mirror the owner table's verdict.
   Object.defineProperty(map.foliplus!.layerApi!, "isLayerControlMounted", {
     value: true,
     configurable: true,

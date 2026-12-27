@@ -20,7 +20,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
   LAYER_API_CAPABILITIES,
   LAYER_REASON,
-  type LayerAPI,
+  type LayerApi,
 } from "#core/layer/index.js";
 
 type CapturedControl = {
@@ -30,9 +30,9 @@ type CapturedControl = {
   destroy: () => void;
 };
 
-/** A complete LayerAPI double satisfying the real contract, so the entry's
- *  requireLayerAPI() shape check passes on typed ground. */
-const realLayerAPI = (): LayerAPI =>
+/** A complete LayerApi double satisfying the real contract, so the entry's
+ *  requireLayerApi() shape check passes on typed ground. */
+const realLayerAPI = (): LayerApi =>
   ({
     capabilities: LAYER_API_CAPABILITIES,
     isLayerControlMounted: false,
@@ -62,13 +62,13 @@ const realLayerAPI = (): LayerAPI =>
     getStyle: () => null,
     getPaint: () => null,
     notifyDataChanged: () => {},
-  }) satisfies LayerAPI;
+  }) satisfies LayerApi;
 
 const container = document.createElement("div");
 const lock = { disable: vi.fn(), enable: vi.fn() };
 
 class MockMap {
-  foliplus: { layerApi: LayerAPI };
+  foliplus: { layerApi: LayerApi };
   handlers: Record<string, Array<(...args: unknown[]) => void>> = {};
 
   /** The handles lockMap() reaches for, all recording into one stub so the test

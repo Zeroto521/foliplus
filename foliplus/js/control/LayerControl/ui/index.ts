@@ -91,7 +91,7 @@ import {
   ensureEvents,
 } from "#core/event/index.js";
 import {
-  type CreateColorAPI,
+  type CreateColorApi,
   type OrderView,
   withAggregates,
 } from "#core/layer/index.js";
@@ -166,7 +166,7 @@ class LayerUI implements LayerUISurface {
    *  the fill. Built on first show (via `factory.createColor`), which also
    *  upserts the LayerRecord so the pane participates in `enforceOrder`.
    *  Null until the color basemap is first displayed. */
-  colorSurface: CreateColorAPI | null;
+  colorSurface: CreateColorApi | null;
   /** Cleanup for the geometry-focus marquee (focusin/focusout). */
   geometryMarqueeCleanup?: (() => void) | null;
   declare onChange: ((event: Event) => void) | null;

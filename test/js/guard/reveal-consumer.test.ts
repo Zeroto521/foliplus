@@ -21,7 +21,7 @@ import { codeOnly } from "./kit/vocabularyScan.js";
 //      the public `reveal()` - and the shared `revealLayer(` primitive has
 //      exactly one call site, inside `dispatch()`;
 //      a second component assembling its own reveal command bypasses the
-//      public LayerAPI entry and is RED.
+//      public LayerApi entry and is RED.
 // Adding a `uiIntent` use or restructuring `reveal()` must update this guard
 // in the same change — the counts below are the invariant, not a snapshot.
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";

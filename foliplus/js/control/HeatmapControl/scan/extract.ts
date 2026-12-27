@@ -22,7 +22,7 @@ const scanMapLayers = (m: HeatmapManager) => {
   // The published View is the only order/role source. Geometry kind comes
   // from the narrow public layer lookup, not from a second registry scan.
   // Selection is capability-based, never a pure-type gate: any vector layer
-  // with at least one consumable point feature (LayerAPI.forEachFeature) is
+  // with at least one consumable point feature (LayerApi.forEachFeature) is
   // a source, including a mixed layer the panel shows as unknown. The scan
   // must not read the panel's geometry-type probe: a pure line/polygon layer
   // simply yields zero points, a mixed layer yields only its point features,

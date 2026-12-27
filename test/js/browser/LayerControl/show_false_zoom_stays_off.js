@@ -15,7 +15,7 @@ async () => {
   if (!map) return { error: "map not found" };
   const api = map.foliplus && map.foliplus.layerApi;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
-  if (!api) return { error: "LayerAPI not found" };
+  if (!api) return { error: "LayerApi not found" };
 
   const mgr = window.__layerCtrl && window.__layerCtrl.mgr;
   // Debug: inspect what's available.
@@ -26,8 +26,8 @@ async () => {
     mapLayers: map._layers ? Object.keys(map._layers) : null,
   };
 
-  // layerList() reads only the public LayerAPI; findLayer is controller-internal
-  // test support reached through window.__layerCtrl, never the public LayerAPI.
+  // layerList() reads only the public LayerApi; findLayer is controller-internal
+  // test support reached through window.__layerCtrl, never the public LayerApi.
   let layer = null;
   if (mgr) {
     layer = mgr.findLayer(id);

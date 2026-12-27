@@ -9,7 +9,7 @@ Three checks share this hook (no new dependency, no new pre-commit action):
    (file, symbol) dependency graph over production files only and reports
    exports with no reachable consumer. Live roots are the component IIFE
    entries, the shared runtime entry, config-schema.ts, Python string
-   references and the LayerAPI public-surface registry. A consumer imports
+   references and the LayerApi public-surface registry. A consumer imports
    the symbol; a bare re-export is forwarding, not consumption. Files under
    test/js and fixture modules are outside the graph: a test-only surface is
    not a production consumer. Barrel chains are resolved by BFS.
@@ -22,7 +22,7 @@ Three checks share this hook (no new dependency, no new pre-commit action):
 
 3. JSDoc marker contracts: declarations explicitly tagged @internal must
    have at least one code reference outside their declaration file, and
-   declarations tagged @public must be listed in the LayerAPI public
+   declarations tagged @public must be listed in the LayerApi public
    surface registry. Untagged declarations are not checked. Comments and
    string contents never count as references; the declaration file itself
    never counts, and neither does a bare re-export in another file.
@@ -91,13 +91,13 @@ PRIVATE_DECL_RE = re.compile(
 # renamed entry would be reported as a dead export.
 CONTROL_DIR = "foliplus/js/control"
 
-# Public-surface registry: the LayerAPI members a host may rely on. A
+# Public-surface registry: the LayerApi members a host may rely on. A
 # @public declaration must be named here; the registry is the interface
 # itself so the contract has a single source in TypeScript. Its file moved
 # during the layer type split, so discover it under core/layer instead of
 # pinning a path that goes stale on the next relocation.
 PUBLIC_SURFACE_DIR = "foliplus/js/core/layer"
-PUBLIC_SURFACE_TYPE = "LayerAPI"
+PUBLIC_SURFACE_TYPE = "LayerApi"
 
 
 def _control_entry_paths() -> set[str]:
@@ -409,7 +409,7 @@ def parse_marked_declarations(
 
 
 def collect_public_surface(repo_root: str) -> set[str]:
-    """Read the LayerAPI member names that form the public-surface registry.
+    """Read the LayerApi member names that form the public-surface registry.
 
     Searches every .ts under core/layer so relocating the interface does not
     silently turn every @public declaration into a violation.
@@ -435,7 +435,7 @@ def collect_public_surface(repo_root: str) -> set[str]:
     if len(owners) > 1:
         names = ", ".join(name for name, _code, _match in owners)
         raise ValueError(
-            f"duplicate LayerAPI registry declarations at {names} — "
+            f"duplicate LayerApi registry declarations at {names} — "
             "keep exactly one public-surface owner and delete or rename the others"
         )
     if not owners:
@@ -470,7 +470,7 @@ def find_marker_violations(
     """Check every marked declaration against its contract.
 
     @internal needs at least one code reference outside its own file (tests
-    count); @public needs an entry in the LayerAPI registry. A bare re-export
+    count); @public needs an entry in the LayerApi registry. A bare re-export
     counts as code, but comments and string contents were already blanked.
     """
     violations: list[tuple[str, MarkedDeclaration, str]] = []
@@ -961,7 +961,7 @@ def compute_sinks(
     """Return the live sinks reachable from production export nodes.
 
     Live roots are component IIFE entries, the shared runtime entry,
-    config-schema.ts, Python string references and public LayerAPI members.
+    config-schema.ts, Python string references and public LayerApi members.
     A real production file's imports are sinks; a pure barrel only forwards
     names. Files under test/js are outside this graph entirely: a test-only
     surface is not a production consumer. The graph rule does not cover
@@ -1158,7 +1158,7 @@ def main() -> int:
             f"\n{len(dead)} dead export(s). "
             "An export is alive only if reachable from a live root: a component "
             "entry, the shared runtime entry, config-schema.ts, a Python "
-            "reference or the public LayerAPI registry. Test files are not roots; "
+            "reference or the public LayerApi registry. Test files are not roots; "
             "this rule does not cover private dead methods, which the private "
             "member check handles.",
             file=sys.stderr,

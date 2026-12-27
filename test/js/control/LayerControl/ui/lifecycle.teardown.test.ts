@@ -307,13 +307,13 @@ describe("panel host teardown — the destroy transaction order", () => {
     expect(at("unbind-ui")).toBeLessThan(at("flush-persistence-final"));
     expect(at("flush-control-state")).toBeLessThan(at("destroy-control-state"));
     // The intent handle is released after the last flush and before the
-    // LayerAPI slot is torn down, so a remount can claim the same paths.
+    // LayerApi slot is torn down, so a remount can claim the same paths.
     expect(at("destroy-control-state")).toBeLessThan(at("dispose-layer-persistence"));
     expect(at("dispose-layer-persistence")).toBeLessThan(at("install-stub-api"));
     // Listeners first, then the debounce they can reschedule.
     expect(at("detach-layeradd")).toBeLessThan(at("cancel-enforce"));
     expect(at("detach-layerremove")).toBeLessThan(at("cancel-enforce"));
-    // The map must end with a valid LayerAPI even when everything failed.
+    // The map must end with a valid LayerApi even when everything failed.
     expect(order.at(-1)).toBe("install-stub-api");
   });
 

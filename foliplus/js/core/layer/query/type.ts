@@ -9,9 +9,9 @@ import type { LayerKind } from "../model/layer.js";
 import type { LayerPaint } from "../paint/read.js";
 import type { LayerRole } from "../role.js";
 import type {
-  CreateCanvasAPI,
+  CreateCanvasApi,
   CreateCanvasOpts,
-  CreateLayersAPI,
+  CreateLayersApi,
   CreateLayersOpts,
 } from "../runtime/type.js";
 import type { VisibilityQuery } from "../visibility.js";
@@ -159,14 +159,14 @@ type LayerDispatchResult =
  *
  * Two implementations must satisfy this contract:
  *   - LayerController (full: registry + sorting + panel integration)
- *   - ensureLayerAPI's lightweight default (createLayers/createCanvas only;
+ *   - ensureLayerApi's lightweight default (createLayers/createCanvas only;
  *     registry/query methods are no-ops returning empty results)
  *
  * The members declared below are the surface - there is no second list here.
  * test/js/guard/layerapi-contract pins the interface, the tracked guide table
  * (doc/source/guide/layer-api.md) and the mounted facade keys to each other.
  *
- * **Read-only contract.** LayerAPI is the public surface other controls and
+ * **Read-only contract.** LayerApi is the public surface other controls and
  * third-party code interact with. It deliberately does not expose any UI
  * state - no panel visibility, no row positions, no toggle-all state, no
  * focus rectangles. Those live inside LayerUI and are reached via the event
@@ -216,7 +216,7 @@ interface LayerExportFacts {
   /** The runtime carrier kind (tile/vector/canvas/...), not the order kind. */
   readonly carrierKind: LayerKind;
   /** Pane names this layer's content lives in - the same facts
-   *  {@link LayerAPI.getLayerPanes} answers. */
+   *  {@link LayerApi.getLayerPanes} answers. */
   readonly panes: readonly string[];
   /** Extra panes whose DOM the shadow pass draws into. */
   readonly shadowPanes?: readonly string[];
@@ -234,7 +234,7 @@ interface LayerExportFacts {
   };
 }
 
-/** One public style write through {@link LayerAPI.setStyle}. Writes are
+/** One public style write through {@link LayerApi.setStyle}. Writes are
  *  grouped by the domain that owns them and every domain is optional: a call
  *  naming no domain writes nothing.
  *
@@ -256,7 +256,7 @@ type LayerStylePatch = {
  *  cannot name a domain the public contract does not carry. */
 type StylePatchDomain = keyof LayerStylePatch;
 
-interface LayerAPI {
+interface LayerApi {
   /**
    * Null/undefined convention for the methods below that look a layer up
    * by id: `null` = the id is not registered (not found); `undefined` = the
@@ -326,7 +326,7 @@ interface LayerAPI {
    *    partial commit; the throwing owner's own partial write is its contract
    *    and no broader cross-owner rollback is promised.
    *
-   *  Read back through {@link LayerAPI.getStyle}; this is a write surface,
+   *  Read back through {@link LayerApi.getStyle}; this is a write surface,
    *  never a read channel.
    *
    *  @returns true when at least one style field was written. */
@@ -344,8 +344,8 @@ interface LayerAPI {
    *  panel is attached or the row cannot be shown). */
   dispatch(command: LayerCommand): LayerDispatchResult;
 
-  createCanvas: (opts: CreateCanvasOpts) => CreateCanvasAPI;
-  createLayers: (opts: CreateLayersOpts) => CreateLayersAPI;
+  createCanvas: (opts: CreateCanvasOpts) => CreateCanvasApi;
+  createLayers: (opts: CreateLayersOpts) => CreateLayersApi;
   /** The one generic feature read: the callback receives one `LayerFeatureData`
    *  (geometry + normalized numeric properties), never a Leaflet object. */
   forEachFeature: (id: string, fn: (feature: LayerFeatureData) => void) => void;
@@ -500,7 +500,7 @@ type LayerFeatureGeometry = {
 };
 
 /** A layer's current effective style, read once through
- *  {@link LayerAPI.getStyle}. Aggregates the per-dimension `value()`
+ *  {@link LayerApi.getStyle}. Aggregates the per-dimension `value()`
  *  readers — never a second source of truth, so a host page sees the
  *  same numbers the panel publishes. Each dimension's `provenance` is
  *  reported separately so a host can tell "the author wrote this" from
@@ -583,7 +583,7 @@ interface LayerStyleSnapshot {
 }
 
 export type {
-  LayerAPI,
+  LayerApi,
   LayerApiCapabilities,
   LayerCommand,
   LayerDispatchResult,

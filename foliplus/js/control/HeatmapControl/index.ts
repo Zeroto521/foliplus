@@ -3,7 +3,7 @@ import * as SVGs from "./icon.js";
 import { HeatmapManager } from "./manager/index.js";
 import { bindControls, initScan, onPanelCollapse, onPanelExpand } from "./ui/index.js";
 import { coreOwnerNamespace } from "#core/controlIdentity.js";
-import { ensureLayerAPI } from "#core/layer/index.js";
+import { ensureLayerApi } from "#core/layer/index.js";
 import {
   bindControlZoomRange,
   isolatePanelElement,
@@ -21,7 +21,7 @@ class HeatmapControl extends defineControl<never, ConfigHeatmap>({
   ...coreOwnerNamespace(CONST.IDENTITY.namespace),
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_HEXAGON,
-  setup: () => ensureLayerAPI(map),
+  setup: () => ensureLayerApi(map),
 }) {
   /** Backing store for the lazy `mgr` accessor. */
   private manager: HeatmapManager | null = null;

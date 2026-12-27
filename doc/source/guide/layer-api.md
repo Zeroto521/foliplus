@@ -39,7 +39,7 @@ are merged into `getVisibility` (name unchanged by v10), `exportSnapshot` is `ge
 **Version 7 is the clean filter contract**, a breaking change under the pre-v0.5.0
 policy. The public `map.foliplus.filterStore` object, the `FilterStoreReader` type
 and the `ensureFilterStore` / `FilterStore` barrel exports are removed: plugins —
-first-party and third-party alike — reach filters only through the LayerAPI filter
+first-party and third-party alike — reach filters only through the LayerApi filter
 slots (`registerFilterHost`, `setFilterDeclaration`, `getFilterValue`,
 `getFilterSlot`, `getFilterModel` and the `filter*` dispatch commands). `registerHost` is renamed
 `registerFilterHost` (no alias) and takes the `contractVersion` it targets.
@@ -89,13 +89,13 @@ its third parameter `filter`. In the public row shape, `LayerViewRow.kind`
 keeps its name and is now typed as the shared `OrderKind` vocabulary derived
 from `ORDER_KIND`, so the row shape gains no second spelling of the kind.
 
-The per-map handle is spelled `map.foliplus.layerApi` (formerly `map.foliplus.LayerAPI`); the `LayerAPI` type name is unchanged by this version.
+The per-map handle is spelled `map.foliplus.layerApi` (formerly `map.foliplus.LayerAPI`), and the contract type it returns is `LayerApi` (formerly `LayerAPI`); the type name is renamed alongside the mount key.
 
 ## When the API version bumps
 
-- Adding a LayerAPI slot, a public type, or a capability field: bump `LAYER_API_VERSION` and add the slot to the surface table and the machine copy.
+- Adding a LayerApi slot, a public type, or a capability field: bump `LAYER_API_VERSION` and add the slot to the surface table and the machine copy.
 - Changing or removing an existing slot, its parameters, or its return shape: bump and mark the CHANGELOG entry **Breaking** (under the pre-v0.5.0 exception, implement directly without a deprecation window).
-- Internal-only changes (no LayerAPI member and no published capability): no bump.
+- Internal-only changes (no LayerApi member and no published capability): no bump.
 - Consumers gate on `capabilities.version >= N` or on the slot itself, never on a capability bit that predates the slot.
 - The contract has no optional slots: a slot is either implemented by both the controller and the stub, or it is not part of the contract.
 
@@ -154,9 +154,9 @@ added here in the same change, and a row without a slot is an error. Everything
 else — `window.foliplus.core.*`, the tier barrels, panel DOM and the internal
 command/doc types — is non-contract implementation detail and may disappear
 without a version bump. One name is deliberately excluded: `registerLayer`
-is not a `LayerAPI` slot but the `LayerFactory` dependency hook
+is not a `LayerApi` slot but the `LayerFactory` dependency hook
 (`registerLayer: (opts: RegisterLayerOpts) => HTMLElement | null` in
-`core/layer/runtime/layerFactory.ts`, injected by `ensureLayerAPI` and by
+`core/layer/runtime/layerFactory.ts`, injected by `ensureLayerApi` and by
 `LayerController`); third parties register layers through `createLayers` /
 `createCanvas`, which call that hook internally.
 
@@ -242,12 +242,12 @@ implemented. Never probe by calling the slot and catching the error.
 
 `map.foliplus.layerApi` is the public handle. Two module functions wrap it for
 first-party bootstrap and are deliberately outside the tables above (they are not
-`LayerAPI` slots):
+`LayerApi` slots):
 
-- `requireLayerAPI(componentName, T, map)` asserts a **real** LayerControl is
+- `requireLayerApi(componentName, T, map)` asserts a **real** LayerControl is
   mounted (not the lightweight stub), shows the persistent hint and throws
   otherwise; controls that cannot work without the panel use it.
-- `ensureLayerAPI(map, force = false)` returns the mounted API, or mounts the lightweight stub
+- `ensureLayerApi(map, force = false)` returns the mounted API, or mounts the lightweight stub
   when no control has (the controller's destroy path downgrades through it with
   `force`; an existing stub is kept, so the call stays idempotent). The
   lightweight stub owns a real per-map filter runtime (in-memory adapter), so
@@ -263,7 +263,7 @@ reads `map.foliplus.layerApi` and does not need them.
 ## Filter sub-contract
 
 Every filter-capable control — Heatmap, Measure, LayerControl's generic layer
-filter, and any third-party plugin — uses the same public LayerAPI filter
+filter, and any third-party plugin — uses the same public LayerApi filter
 slots. A surface registers one host for its `(layerId, source)` slot with
 `registerFilterHost({ layerId, source, contractVersion: 1, host })`; it writes
 the author declaration with `setFilterDeclaration`, observes state with
@@ -282,11 +282,11 @@ record and host-callback error isolation. There is **no** public
 `ensureFilterStore` / `FilterStore` export from the `#core/layer` barrel; the
 internal store and runtime are not importable by plugins (the static guard
 `map-api-mount-registry` / `filter-host-registration` fails on any such import;
-the only internal-entry allowance is the LayerAPI implementation owner binding
+the only internal-entry allowance is the LayerApi implementation owner binding
 the persistence adapter).
 
 Filter ownership is per map in core, independent of LayerControl. Without a
-controller, the lightweight `LayerAPI` stub delegates its filter members to the
+controller, the lightweight `LayerApi` stub delegates its filter members to the
 same `FilterRuntime` with an in-memory adapter: Heatmap or Measure mounted alone
 can declare, write, read, reset, drop and revalidate filters normally. Mounting
 LayerController later binds the LayerDoc persistence adapter to that runtime and
@@ -373,7 +373,7 @@ a consumer can never mutate the host's own data.
 
 These names are exported from the `#core/layer` barrel for filter-capable
 controls (the tier-barrel rule). Both first-party and third-party plugins obtain
-filter state and writes only through the `LayerAPI` rows above;
+filter state and writes only through the `LayerApi` rows above;
 `window.foliplus.core.*` is not a contract and may disappear with a build. The
 store's engine internals
 (`buildFilterFeatures`, `filterLeafSet`, `normalizeFilter`, `pickFilterField`, ...)
@@ -433,8 +433,8 @@ A first-party control that reads or writes layer state is a consumer. Follow the
 same order the panel does; each step points at the section that owns its detail
 instead of repeating it.
 
-1. **Entry.** Use `requireLayerAPI(name, T, map)` when the control cannot work
-   without a real LayerControl panel, and `ensureLayerAPI(map)` when the
+1. **Entry.** Use `requireLayerApi(name, T, map)` when the control cannot work
+   without a real LayerControl panel, and `ensureLayerApi(map)` when the
    lightweight stub is enough (see Accessor helpers). A first-party control is
    one instance per map: the owner policy refuses a second instance before it
    can register a filter host, a layer id or a pane. A control that genuinely
@@ -444,7 +444,7 @@ instead of repeating it.
    `getVisibility(id)` and `getStyle(id)`; `getVisibility(id)` also carries the
    user's stored choice as `intentVisible` (see Reading and writing). Never
    rebuild state from the panel DOM, row order or class names.
-3. **Write.** Use the named LayerAPI methods. `dispatch(command)` is the one
+3. **Write.** Use the named LayerApi methods. `dispatch(command)` is the one
    command funnel (`capabilities.commands`): a `visibility` command changes
    state, a `uiIntent` command (such as `reveal`) is UI-only, and the four
    `filter*` commands are the only filter writes; it answers

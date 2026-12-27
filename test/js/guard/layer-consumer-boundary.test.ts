@@ -5,7 +5,7 @@ import {
 import { LAYER_CONSUMERS } from "./kit/layerConsumers.js";
 import { walkFiles } from "./kit/sourceScan.js";
 // Static boundary for first-party layer consumers (Search/Heatmap/Measure):
-// public LayerAPI + event symbols only, never panel DOM, core internals or a
+// public LayerApi + event symbols only, never panel DOM, core internals or a
 // second registry/DOM read of layer state.
 // The consumer list lives in kit/layerConsumers.ts; this file owns the
 // rules and their burn-down admissions.

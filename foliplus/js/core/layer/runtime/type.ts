@@ -237,15 +237,15 @@ interface LayerCarrierProbe {
 
 /** Options for registerLayer / createLayerInfo. */
 /** One delegated-style write patch: the public style patch shape, reused so a
- *  component hook and the LayerAPI contract cannot drift into two shapes. A
+ *  component hook and the LayerApi contract cannot drift into two shapes. A
  *  group is absent when the caller wrote nothing for it, so the component
  *  keeps its current value. */
 type DelegatedStylePatch = LayerStylePatch;
 
-/** The component's single delegated-style write. LayerAPI.setStyle
+/** The component's single delegated-style write. LayerApi.setStyle
  *  validates the patch against the core seams and hands it here; the
  *  component owns the value, the repaint and its own persistence, and returns
- *  whether it painted anything. It does not announce: the LayerAPI funnel
+ *  whether it painted anything. It does not announce: the LayerApi funnel
  *  (core/layer/runtime/styleCommit) publishes LAYER_STYLE_CHANGED once for an
  *  accepted
  *  patch, so the event cannot double when a component repaints. */
@@ -336,7 +336,7 @@ interface RegisterLayerOpts {
   featureCountProvider?: (() => number) | null;
   /** INTERNAL delegation hook — the style drawer's read of a component-owned
    *  layer's paint (HeatmapControl / MeasureControl). NOT a read API: hosts
-   *  must call `LayerAPI.getStyle(id)`, the one public read surface, which
+   *  must call `LayerApi.getStyle(id)`, the one public read surface, which
    *  merges this provider into the snapshot. Pulled on demand, never cached
    *  (same contract as featureCountProvider); null for a layer whose paint
    *  the registry owns itself (GeoJson / vector layers). */
@@ -452,7 +452,7 @@ interface CreateLayersPane {
   isLabel?: boolean;
 }
 
-/** Options for `LayerAPI.createLayers`. */
+/** Options for `LayerApi.createLayers`. */
 interface CreateLayersOpts {
   id: string;
   name?: string;
@@ -492,7 +492,7 @@ interface CreateLayersOpts {
   folder?: string | null;
 }
 
-/** Options for `LayerAPI.createCanvas`. */
+/** Options for `LayerApi.createCanvas`. */
 interface CreateCanvasOpts {
   id: string;
   name?: string;
@@ -534,8 +534,8 @@ interface CreateCanvasOpts {
   folder?: string | null;
 }
 
-/** Return type of `LayerAPI.createCanvas`. */
-interface CreateCanvasAPI {
+/** Return type of `LayerApi.createCanvas`. */
+interface CreateCanvasApi {
   /** The canvas that receives draws. Built at `createCanvas` time but mounted
    *  into its own pane only when `register()` runs, so until then the element
    *  has no parent. `ctx`, `resize` and `setVisible` are all safe before that
@@ -572,7 +572,7 @@ interface CreateColorOpts {
 /** Return type of the color-surface factory — the solid-color basemap's
  *  rendering face, owned by a dedicated pane so it participates in the
  *  layer z ladder like any other base-role member. */
-interface CreateColorAPI {
+interface CreateColorApi {
   /** The canvas element that carries the fill (inside the color pane). Built
    *  at `createColor` time and mounted into its pane when `register()` runs;
    *  `element` is never null, and `setColor` is safe before either — it repaints
@@ -588,8 +588,8 @@ interface CreateColorAPI {
   destroy: () => void;
 }
 
-/** Return type of `LayerAPI.createLayers`. */
-interface CreateLayersAPI {
+/** Return type of `LayerApi.createLayers`. */
+interface CreateLayersApi {
   mainLayer: L.LayerGroup;
   /**
    * Add a layer into this layer's tree, pinned to the given sub-pane.
@@ -630,8 +630,8 @@ export type {
   PaneSpec,
   CreateLayersOpts,
   CreateCanvasOpts,
-  CreateCanvasAPI,
+  CreateCanvasApi,
   CreateColorOpts,
-  CreateColorAPI,
-  CreateLayersAPI,
+  CreateColorApi,
+  CreateLayersApi,
 };

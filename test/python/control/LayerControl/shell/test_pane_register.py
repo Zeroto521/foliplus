@@ -116,7 +116,7 @@ class TestLayerPaneRegisterBrowser:
                     "line": leaflet_path("LayerControl", "line_fuzhou_horizontal"),
                 },
             )
-        assert r is not None, "LayerAPI missing"
+        assert r is not None, "LayerApi missing"
         # A marker-bearing layer synthesizes its own shadow pane alongside the
         # base pane, so the pane set is two names — base first, shadow below.
         assert len(r["declared"]) == 2, r
@@ -138,7 +138,7 @@ class TestLayerPaneRegisterBrowser:
             errors,
         ):
             r = page.evaluate(_js("LayerControl/register/register_rebuilds_surface"))
-        assert r is not None, "LayerAPI missing"
+        assert r is not None, "LayerApi missing"
         # The pane set is the base pane plus the marker layer's shadow pane.
         assert len(r["before"]) == 2, r
         assert r["before"][0].startswith("foliplus-pane-"), r
@@ -284,7 +284,7 @@ class TestLayerPaneRegisterBrowser:
         assert all(h["shared"] for h in r["homes"])
 
     def test_probe_third_party_featuregroup_registered(self, browser, tmp_path):
-        """#6 (registered via LayerAPI): everything migrates into a
+        """#6 (registered via LayerApi): everything migrates into a
         per-layer fallback pane; runtime-added markers inherit it. This is
         the C-tier contract — register to get the pane carrier."""
         with use_page(self._probe, browser, tmp_path, slug="p6b") as (page, _):
@@ -471,7 +471,7 @@ class TestPaneZBrowser:
         """register() returns with the pane already at its final z."""
         with use_page(self._probe, browser, tmp_path) as (page, errors):
             r = page.evaluate(_js("LayerControl/pane_birth_z"))
-        assert r is not None, "LayerAPI missing"
+        assert r is not None, "LayerApi missing"
         assert r["ok"] is True, r
         # The pane is not allocated by createCanvas — only the face is built,
         # detached — so there is no window in which it can paint at 400.

@@ -17,11 +17,11 @@ import {
 import {
   COMMAND_TYPES,
   type Command,
-  type CreateCanvasAPI,
+  type CreateCanvasApi,
   type CreateCanvasOpts,
-  type CreateColorAPI,
+  type CreateColorApi,
   type CreateColorOpts,
-  type CreateLayersAPI,
+  type CreateLayersApi,
   type CreateLayersOpts,
   type LayerFactory,
   type LayerFilter,
@@ -122,12 +122,12 @@ const createPresenceRegister = (deps: PresenceRegisterDeps) => {
       return uiContainerOf();
     },
   };
-  // LayerAPI contract: createLayers / createCanvas delegate to the factory.
-  const createLayers = (opts: CreateLayersOpts): CreateLayersAPI =>
+  // LayerApi contract: createLayers / createCanvas delegate to the factory.
+  const createLayers = (opts: CreateLayersOpts): CreateLayersApi =>
     factory.createLayers(opts);
-  const createCanvas = (opts: CreateCanvasOpts): CreateCanvasAPI =>
+  const createCanvas = (opts: CreateCanvasOpts): CreateCanvasApi =>
     factory.createCanvas(opts);
-  const createColor = (opts: CreateColorOpts): CreateColorAPI =>
+  const createColor = (opts: CreateColorOpts): CreateColorApi =>
     factory.createColor(opts);
 
   const registerLayer = (opts: RegisterLayerOpts): HTMLElement | null => {

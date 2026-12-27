@@ -136,7 +136,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
     expect(clearPersisted).toHaveBeenCalledWith(m.layerId, "order");
   });
 
-  it("clearHeatmapCanvas tolerates a map without any LayerAPI", () => {
+  it("clearHeatmapCanvas tolerates a map without any LayerApi", () => {
     // A stripped map (e.g. before any foliplus wiring) must not throw either.
     const m = makeManager();
     (m.map as unknown as { foliplus?: unknown }).foliplus = undefined;
@@ -157,7 +157,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
     expect(clearPersisted).toHaveBeenCalledWith(m.layerId, "all");
   });
 
-  it("clearLayerState tolerates a map without any LayerAPI", () => {
+  it("clearLayerState tolerates a map without any LayerApi", () => {
     const m = makeManager();
     (m.map as unknown as { foliplus?: unknown }).foliplus = undefined;
     expect(() => m.clearLayerState()).not.toThrow();
@@ -263,7 +263,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
     expect(fields.filter(f => f === "options.value")).toHaveLength(1);
   });
 
-  it("collectFields yields no fields on a LayerAPI without forEachFeature", () => {
+  it("collectFields yields no fields on a LayerApi without forEachFeature", () => {
     // A component bundle can pair with an older common runtime that predates
     // the plain-data walk: the scan degrades to no fields instead of a throw.
     const m = makeManager();
@@ -662,13 +662,13 @@ describe("redrawHeatmap — preserveCss branch", () => {
   });
 });
 
-// ── Source content-signal integration (real LayerAPI chain) ──
+// ── Source content-signal integration (real LayerApi chain) ──
 //
 // The unit tests elsewhere clear the caches by hand before calling
 // renderHexagons, which proves the revalidation algorithm but not the runtime
 // chain. These tests drive the real chain instead:
 //
-//   LayerAPI.createLayers() handle addLayer / removeLayer / clearLayers
+//   LayerApi.createLayers() handle addLayer / removeLayer / clearLayers
 //     → LayerFactory's patched group → controller.refreshCount
 //     → LAYER_CONTENT_CHANGED on the shared bus
 //     → HeatmapManager's source-content listener

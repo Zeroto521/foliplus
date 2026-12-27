@@ -44,7 +44,7 @@ import { createLogger } from "#platform/log.js";
 
 const log = createLogger("filterStore");
 
-/** A throwing host callback, wrapped so the public LayerAPI can isolate it
+/** A throwing host callback, wrapped so the public LayerApi can isolate it
  *  without leaking the callback exception into another plugin. Never escapes
  *  the core runtime boundary. */
 class FilterHostFailure extends Error {
@@ -607,6 +607,6 @@ const createFilterStore = (
 /** Per-map singleton: one filter store per map. Every control shares it; the
  *  adapter is rebound to the owning controller's layer document on each
  *  construction so multi-instance pages stay isolated. Per-map ownership and
- *  the public LayerAPI filter face live in filterRuntime.ts. */
+ *  the public LayerApi filter face live in filterRuntime.ts. */
 export { createFilterStore, FilterHostFailure, memoryAdapter };
 export type { FilterSourceHost, FilterStore };

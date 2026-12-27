@@ -93,9 +93,9 @@ interface FixtureOpts {
   /** Declare a CONTENT pane name as the leaf's shadowPane while the shadow
    *  element actually rides in the per-layer shadow pane. */
   misnamedShadowPane?: boolean;
-  /** LayerAPI exists but carries no `panes` host (the lightweight stub). */
+  /** LayerApi exists but carries no `panes` host (the lightweight stub). */
   withoutPaneHost?: boolean;
-  /** No LayerAPI at all. */
+  /** No LayerApi at all. */
   withoutLayerApi?: boolean;
   /** Extra pane names the API reports (a pane another layer owns). */
   extraPanes?: string[];
@@ -287,7 +287,7 @@ describe("resolveExportPanes", () => {
     ).toEqual(["layer-content", "layer-content-shadow"]);
   });
 
-  it("discovers panes without a LayerAPI", () => {
+  it("discovers panes without a LayerApi", () => {
     // Pane discovery no longer depends on the public layerApi: the export
     // renderer falls back to the layer tree when no registry is mounted.
     const fixture = makeFixture({ withoutLayerApi: true });
@@ -709,7 +709,7 @@ describe("export panes over a real LayerController", () => {
   it("splits the panes a real controller reports by role", () => {
     const { map, group, controller } = mountStack();
     try {
-      // The mounted LayerAPI is the narrow contract facade, not the
+      // The mounted LayerApi is the narrow contract facade, not the
       // controller: the runtime surface must not widen back to its internals.
       const api = map.foliplus!.layerApi!;
       expect(api).not.toBe(controller);

@@ -68,7 +68,7 @@ const EVENTS = {
   CONTROL_ATTACHED: "foliplus:control:attached",
   /** The public layer view moved. Versioned notification: payload carries the
    *  one version allocated at the resolve exit plus bounded category+key hints.
-   *  Subscribers still read the full view from LayerAPI.view(). All panel row,
+   *  Subscribers still read the full view from LayerApi.view(). All panel row,
    *  role, order, capability and basemap projections collapse into this one
    *  channel; there is deliberately no compatibility or internal twin. */
   LAYER_VIEW_CHANGED: "foliplus:layer:view-changed",

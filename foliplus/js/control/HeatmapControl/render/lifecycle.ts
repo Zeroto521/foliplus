@@ -129,11 +129,11 @@ const bindMapEvents = (m: HeatmapHost) => {
     // notification (it drops the record and emits exactly once). Rendering
     // here would revalidate + emit a second time — the double notify this
     // guard removes. addLayer/removeLayer keep the row registered, so they
-    // still flow through this content render. The lightweight LayerAPI stub
+    // still flow through this content render. The lightweight LayerApi stub
     // has no registry to consult (no registered owner), so it always renders —
     // the stub has no departure semantics to coordinate with.
     // Membership is read from the published View, never from the registry.
-    // The host's LayerAPI, bound once during init (render/init.ts
+    // The host's LayerApi, bound once during init (render/init.ts
     // initFilterHost, before these listeners): the global `map` is not this
     // manager's map in every integration (ESM, SSR, a page with a second map),
     // so reading it here could throw or consult a foreign registry.

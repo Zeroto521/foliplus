@@ -15,11 +15,11 @@ import {
   FILTER_HOST_CONTRACT_VERSION,
   FILTER_SOURCE,
   type FilterEnumDimension,
-  type LayerAPI,
+  type LayerApi,
   type LayerFilter,
   type LayerFilterModel,
   builtinFilterHostRegistration,
-  ensureLayerAPI,
+  ensureLayerApi,
 } from "#core/layer/index.js";
 import { hideDelIcons } from "#core/leaflet/index.js";
 import {
@@ -69,7 +69,7 @@ class MeasureManager {
   interactionCleanup?: () => void;
   measureEscapeCleanup?: () => void;
   exportClickCleanup?: () => void;
-  layers: CreateLayersAPI;
+  layers: CreateLayersApi;
   currentMode: string | null;
   modeInstance: MeasureMode | null;
   toolBtns: HTMLElement[];
@@ -79,12 +79,12 @@ class MeasureManager {
   editHandles: Map<string, EditHandle> = new Map();
   /** Central store for measurement data + persistence + count emission. */
   readonly store: MeasureStore;
-  /** The public LayerAPI filter slot — one orchestration path
+  /** The public LayerApi filter slot — one orchestration path
    *  (normalize → store → apply → publish) for every setFilter / reset call.
    *  The store is the single source of the committed filter and the
    *  ownership flag; the fields below are test-visible views over it. */
-  layerApi: LayerAPI;
-  /** Idempotent disposer returned by LayerAPI.registerFilterHost. */
+  layerApi: LayerApi;
+  /** Idempotent disposer returned by LayerApi.registerFilterHost. */
   filterHostDisposer: (() => void) | null = null;
   /** One pending filter per source slot, flushed once per frame. */
   readonly filterFrame: ReturnType<typeof createFrameBatch<string, LayerFilter>>;
@@ -334,7 +334,7 @@ class MeasureManager {
       (_, filter) => commitFilter(this, filter),
       opts?.filterFrame,
     );
-    this.layerApi = this.map.foliplus?.layerApi ?? ensureLayerAPI(this.map);
+    this.layerApi = this.map.foliplus?.layerApi ?? ensureLayerApi(this.map);
     const filterHost = {
       normalize: (filter: LayerFilter) => this.normalizeMeasureFilter(filter),
       apply: () => this.applyFilterVisibility(),
@@ -394,7 +394,7 @@ class MeasureManager {
           this.setLabelCollide(label.collide);
           painted = true;
         }
-        // The announcement is the LayerAPI funnel's; the component only
+        // The announcement is the LayerApi funnel's; the component only
         // reports whether it repainted.
         return painted;
       },

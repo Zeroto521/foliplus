@@ -38,7 +38,7 @@ from ..helper_browser import LayerControlBrowserBase
 
 class TestPanelBrowser(LayerControlBrowserBase):
     def test_remove_readd_restores_layer_api(self, browser, tmp_path):
-        """Re-add after removeControl upgrades LayerAPI back to full and re-attaches panel."""
+        """Re-add after removeControl upgrades LayerApi back to full and re-attaches panel."""
         overlay = folium.FeatureGroup(name="Overlay A", overlay=True, show=True)
         with use_page(self._make_page, browser, tmp_path, overlay) as (page, errors):
             panel_ready(page)
@@ -87,7 +87,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
         """layers() returns expected convenience methods."""
         with use_page(self._make_page, browser, tmp_path) as (page, errors):
             api = page.evaluate(_js("LayerControl/create_layers_api"))
-            assert api is not None, "LayerAPI not found"
+            assert api is not None, "LayerApi not found"
             assert api["hasClearLayers"], "clearLayers missing"
             assert api["hasRegister"], "register missing"
             assert api["hasUnregister"], "unregister missing"
@@ -134,7 +134,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
                 _js("LayerControl/geojson_group_pins_children_pane"),
                 load_geojson("LayerControl", "line_polygon_panes"),
             )
-            assert result is not None, "LayerAPI not found"
+            assert result is not None, "LayerApi not found"
             assert result["paneExists"], f"declared pane was never created: {result}"
             assert result["groupPane"] == "__geojson_pane__", result
             assert len(result["kids"]) == 2, f"unexpected child count: {result}"
@@ -252,7 +252,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
             slug="bring_front",
         ) as (page, _):
             result = page.evaluate(_js("LayerControl/bring_layer_to_front"))
-            assert result is not None, "LayerAPI not found"
+            assert result is not None, "LayerApi not found"
             assert result["newIdx"] == 0, (
                 f"Expected layer B at index 0 after bringToFront, got {result['newIdx']} (was {result['initialIdx']})"
             )
@@ -474,7 +474,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
             slug="enforce",
         ) as (page, _):
             result = page.evaluate(_js("LayerControl/read_pane_zindex"))
-            assert result is not None, "LayerAPI not found"
+            assert result is not None, "LayerApi not found"
             assert result["layerCount"] >= 2, f"got {result['layerCount']} layers"
             # Leaflet sets z-index via CSS class, so computed style should be numeric
             assert result["overlayZ"] and result["overlayZ"] != "auto", (
@@ -502,7 +502,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
                 ".leaflet-pane.foliplus-layer-pane", state="attached", timeout=5000
             )
             result = page.evaluate(_js("LayerControl/read_pane_zindex"))
-            assert result is not None, "LayerAPI not found"
+            assert result is not None, "LayerApi not found"
             assert result["dataZ"] is not None, "no data layer pane found"
             assert result["markerZNum"] > result["dataZ"], (
                 f"marker({result['markerZNum']}) should be above data "
@@ -571,7 +571,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
                 _js("LayerControl/register/register_idempotent_keeps_order"),
                 {"line": leaflet_path("common", "line_fuzhou_diag")},
             )
-            assert result is not None, "LayerAPI not found"
+            assert result is not None, "LayerApi not found"
             assert not result["moved"], (
                 f"Re-register reordered layers: {result['orderBefore']} -> {result['orderAfter']}"
             )

@@ -1,6 +1,6 @@
-// core/layer/query/public — the public LayerAPI type face: version, command kinds, event whitelist and the frozen capability record.
+// core/layer/query/public — the public LayerApi type face: version, command kinds, event whitelist and the frozen capability record.
 //
-// The public LayerAPI type face: the numeric contract version, the public
+// The public LayerApi type face: the numeric contract version, the public
 // command kinds, the public event whitelist and the frozen capability record.
 // Nothing here is wired yet; the stub and the controller must share these
 // exact references when they are (toBe).

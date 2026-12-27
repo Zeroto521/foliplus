@@ -1,4 +1,4 @@
-// Resolve the id of the 'ZROffProbe' layer via LayerAPI so the test can
+// Resolve the id of the 'ZROffProbe' layer via LayerApi so the test can
 // re-inject a probe with the actual id.
 () => {
   const el = document.querySelector(".leaflet-container");

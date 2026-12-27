@@ -1,6 +1,6 @@
 // test/js/guard/layer-public-surface — G3 first-party purity: a control that does not own LayerControl may import only public names from #core/layer/*, or an explicitly admitted internal name.
 //
-// The public name set has two sources: the LayerAPI interface (the same surface
+// The public name set has two sources: the LayerApi interface (the same surface
 // the documentation table pins in layerapi-contract.test.ts, G1) and the
 // documented filter sub-contract table in layer-api.md. A documented filter
 // name is public only when it is a real export of a filter-domain module and
@@ -52,13 +52,13 @@ const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
 
 const parse = (rel: string, src: string): ts.SourceFile => sourceFile(rel, src);
 
-/** The public surface is the LayerAPI interface plus its exported contract
+/** The public surface is the LayerApi interface plus its exported contract
  *  types, read from the source, not a copied list. */
 const publicNames = (src: string): string[] => {
   const sf = parse(TYPES, src);
   const names: string[] = [];
   const visit = (node: ts.Node): void => {
-    if (ts.isInterfaceDeclaration(node) && node.name.text === "LayerAPI") {
+    if (ts.isInterfaceDeclaration(node) && node.name.text === "LayerApi") {
       for (const member of node.members) {
         const name = member.name?.getText(sf);
         if (name) names.push(name);

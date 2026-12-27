@@ -17,7 +17,7 @@ describe("LayerFactory", () => {
   // ── createLayers ──
 
   describe("createLayers", () => {
-    it("returns CreateLayersAPI with expected methods", () => {
+    it("returns CreateLayersApi with expected methods", () => {
       const api = factory.createLayers({ id: "test", name: "Test" });
       expect(api.mainLayer).toBeDefined();
       expect(typeof api.addLayer).toBe("function");

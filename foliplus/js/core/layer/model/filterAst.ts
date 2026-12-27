@@ -112,7 +112,7 @@ type FilterDimension = FilterRangeDimension | FilterEnumDimension;
  *  of the filter state exists. The panel is a view over this model —
  *  it never touches the owner's internal maps or caches. The model is pure
  *  data (v7 removed the old `onField` write callback): selecting a field is a
- *  `filterReset` command through LayerAPI.dispatch. */
+ *  `filterReset` command through LayerApi.dispatch. */
 interface LayerFilterModel {
   /** The owner's filterable dimensions, in display order. The v2 panel
    *  renders the first one and ignores the rest; a multi-dimension UI is a

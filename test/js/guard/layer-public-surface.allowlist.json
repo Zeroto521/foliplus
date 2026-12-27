@@ -6,8 +6,8 @@
     }
   },
   "foliplus/js/control/ExportControl/index.ts": {
-    "requireLayerAPI": {
-      "reason": "API accessor is first-party bootstrap, not a LayerAPI member; layer-api.md records it as documented internal, so it stays admitted under #1776 until G3 grows a documented-accessor source",
+    "requireLayerApi": {
+      "reason": "API accessor is first-party bootstrap, not a LayerApi member; layer-api.md records it as documented internal, so it stays admitted under #1776 until G3 grows a documented-accessor source",
       "card": "#1776"
     }
   },
@@ -25,7 +25,7 @@
       "card": "#1776"
     },
     "layerPaneNamesOf": {
-      "reason": "G5 removed the DOM-typed LayerAPI.getLayerPanes; the export renderer now reads the same discovery through a non-DOM runtime helper, admitted under the same public-export-snapshot gap tracked in #1776",
+      "reason": "G5 removed the DOM-typed LayerApi.getLayerPanes; the export renderer now reads the same discovery through a non-DOM runtime helper, admitted under the same public-export-snapshot gap tracked in #1776",
       "card": "#1776"
     }
   },
@@ -36,8 +36,8 @@
     }
   },
   "foliplus/js/control/HeatmapControl/index.ts": {
-    "ensureLayerAPI": {
-      "reason": "API accessor is first-party bootstrap, not a LayerAPI member; layer-api.md records it as documented internal, so it stays admitted under #1776 until G3 grows a documented-accessor source",
+    "ensureLayerApi": {
+      "reason": "API accessor is first-party bootstrap, not a LayerApi member; layer-api.md records it as documented internal, so it stays admitted under #1776 until G3 grows a documented-accessor source",
       "card": "#1776"
     }
   },
@@ -117,15 +117,15 @@
   },
   "foliplus/js/control/HeatmapControl/scan/filter.ts": {
     "commitFilterFrame": {
-      "reason": "the filter-frame protocol is a core-owned helper shared by the two filter controls; it is not a LayerAPI member and stays admitted under the public-surface gap tracked in #1776",
+      "reason": "the filter-frame protocol is a core-owned helper shared by the two filter controls; it is not a LayerApi member and stays admitted under the public-surface gap tracked in #1776",
       "card": "#1776"
     },
     "disposeFilterFrame": {
-      "reason": "the filter-frame protocol is a core-owned helper shared by the two filter controls; it is not a LayerAPI member and stays admitted under the public-surface gap tracked in #1776",
+      "reason": "the filter-frame protocol is a core-owned helper shared by the two filter controls; it is not a LayerApi member and stays admitted under the public-surface gap tracked in #1776",
       "card": "#1776"
     },
     "flushFilterFrame": {
-      "reason": "the filter-frame protocol is a core-owned helper shared by the two filter controls; it is not a LayerAPI member and stays admitted under the public-surface gap tracked in #1776",
+      "reason": "the filter-frame protocol is a core-owned helper shared by the two filter controls; it is not a LayerApi member and stays admitted under the public-surface gap tracked in #1776",
       "card": "#1776"
     },
     "normalizeFilter": {
@@ -137,13 +137,13 @@
       "card": "#1776"
     },
     "queueFilterFrame": {
-      "reason": "the filter-frame protocol is a core-owned helper shared by the two filter controls; it is not a LayerAPI member and stays admitted under the public-surface gap tracked in #1776",
+      "reason": "the filter-frame protocol is a core-owned helper shared by the two filter controls; it is not a LayerApi member and stays admitted under the public-surface gap tracked in #1776",
       "card": "#1776"
     }
   },
   "foliplus/js/control/MeasureControl/index.ts": {
-    "ensureLayerAPI": {
-      "reason": "API accessor is first-party bootstrap, not a LayerAPI member; layer-api.md records it as documented internal, so it stays admitted under #1776 until G3 grows a documented-accessor source",
+    "ensureLayerApi": {
+      "reason": "API accessor is first-party bootstrap, not a LayerApi member; layer-api.md records it as documented internal, so it stays admitted under #1776 until G3 grows a documented-accessor source",
       "card": "#1776"
     }
   },
@@ -154,30 +154,30 @@
     }
   },
   "foliplus/js/control/MeasureControl/manager/index.ts": {
-    "ensureLayerAPI": {
-      "reason": "API accessor is first-party bootstrap, not a LayerAPI member; layer-api.md records it as documented internal, so it stays admitted under #1776 until G3 grows a documented-accessor source",
+    "ensureLayerApi": {
+      "reason": "API accessor is first-party bootstrap, not a LayerApi member; layer-api.md records it as documented internal, so it stays admitted under #1776 until G3 grows a documented-accessor source",
       "card": "#1776"
     },
     "builtinFilterHostRegistration": {
-      "reason": "the measure slot is reserved in core, and its first-party owner marks the registration through this core helper with a module-private symbol; it is not a LayerAPI member and is never exposed to third-party hosts, so it stays admitted under the public-surface gap tracked in #1776",
+      "reason": "the measure slot is reserved in core, and its first-party owner marks the registration through this core helper with a module-private symbol; it is not a LayerApi member and is never exposed to third-party hosts, so it stays admitted under the public-surface gap tracked in #1776",
       "card": "#1776"
     }
   },
   "foliplus/js/control/MeasureControl/manager/filter.ts": {
     "commitFilterFrame": {
-      "reason": "the filter-frame protocol is a core-owned helper shared by the two filter controls; it is not a LayerAPI member and stays admitted under the public-surface gap tracked in #1776",
+      "reason": "the filter-frame protocol is a core-owned helper shared by the two filter controls; it is not a LayerApi member and stays admitted under the public-surface gap tracked in #1776",
       "card": "#1776"
     },
     "disposeFilterFrame": {
-      "reason": "the filter-frame protocol is a core-owned helper shared by the two filter controls; it is not a LayerAPI member and stays admitted under the public-surface gap tracked in #1776",
+      "reason": "the filter-frame protocol is a core-owned helper shared by the two filter controls; it is not a LayerApi member and stays admitted under the public-surface gap tracked in #1776",
       "card": "#1776"
     },
     "flushFilterFrame": {
-      "reason": "the filter-frame protocol is a core-owned helper shared by the two filter controls; it is not a LayerAPI member and stays admitted under the public-surface gap tracked in #1776",
+      "reason": "the filter-frame protocol is a core-owned helper shared by the two filter controls; it is not a LayerApi member and stays admitted under the public-surface gap tracked in #1776",
       "card": "#1776"
     },
     "queueFilterFrame": {
-      "reason": "the filter-frame protocol is a core-owned helper shared by the two filter controls; it is not a LayerAPI member and stays admitted under the public-surface gap tracked in #1776",
+      "reason": "the filter-frame protocol is a core-owned helper shared by the two filter controls; it is not a LayerApi member and stays admitted under the public-surface gap tracked in #1776",
       "card": "#1776"
     }
   },

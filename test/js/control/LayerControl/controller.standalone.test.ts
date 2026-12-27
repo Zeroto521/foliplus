@@ -4,10 +4,10 @@ import { initFixture } from "./ui/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   FILTER_SOURCE,
-  type LayerAPI,
+  type LayerApi,
   type LayerFilter,
   type LayerIntentDoc,
-  ensureLayerAPI,
+  ensureLayerApi,
   flushLayerDoc,
   layerDocKeyOf,
   layerIntentDomainOf,
@@ -43,7 +43,7 @@ const NEXT_RANGE: LayerFilter = {
   range: [1, 3],
 };
 
-describe("LayerAPI filter runtime across standalone and LayerController", () => {
+describe("LayerApi filter runtime across standalone and LayerController", () => {
   it("hands earlier standalone declarations and writes to LayerController and keeps later writes alive after teardown", () => {
     const applied: unknown[] = [];
     const host = {
@@ -60,13 +60,13 @@ describe("LayerAPI filter runtime across standalone and LayerController", () => 
         },
       ],
     };
-    let standalone!: LayerAPI;
+    let standalone!: LayerApi;
     const { manager, map } = initFixture({
       beforeController: m => {
         // LayerPersistence reads/writes the IIFE-bound map; in this fixture the
         // map is local, so point the ambient binding at it for this scenario.
         (window as unknown as { map: unknown }).map = m;
-        standalone = ensureLayerAPI(m);
+        standalone = ensureLayerApi(m);
         expect(standalone.isLayerControlMounted).toBe(false);
         standalone.registerFilterHost({
           layerId: "overlay1",

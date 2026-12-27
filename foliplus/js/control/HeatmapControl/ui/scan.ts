@@ -45,7 +45,7 @@ const initScan = (ctrl: HeatmapControlUI): (() => void) => {
     } else if (final) {
       // Settle: no point layer showed up. Distinguish the two causes so the
       // hint points the user at the right fix: no registered owner means
-      // only the lightweight LayerAPI stub is installed (no LayerControl
+      // only the lightweight LayerApi stub is installed (no LayerControl
       // added), whereas an owner means LayerControl is present but the map has no
       // point layer. Hidden layers are NOT a cause: LayerControl visibility
       // only controls the map draw, and the heatmap selects its own source.
