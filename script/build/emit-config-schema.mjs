@@ -462,26 +462,40 @@ const buildConfigSchema = async (schema, fingerprint) => {
     "interface ComponentConfig {",
   );
 
-  // Collect all fields from shared + all controls, deduplicated.
-  // Order: shared first, then controls alphabetically.
-  const seen = new Set();
+  // Collect all fields from shared + all controls, deduplicated. Order: shared
+  // first, then controls alphabetically. When the same field name appears in
+  // more than one control, the flat type keeps one entry. Two same-named
+  // literal unions (e.g. `export_format` on both MeasureControl and
+  // ExportControl) are merged into their union so the flat type admits every
+  // control's literals instead of silently narrowing to the first one.
+  const seen = new Map();
   const mergedFields = [];
 
   // `seen` is empty on first entry, and a schema object cannot repeat a key,
   // so the guard below can never be false here.
   for (const [name, field] of Object.entries(schema.common)) {
-    /* v8 ignore next -- unreachable: `seen` is empty here and keys are unique */
-    if (!seen.has(name)) {
-      seen.add(name);
-      mergedFields.push([name, field]);
-    }
+    seen.set(name, mergedFields.length);
+    mergedFields.push([name, field]);
   }
 
   for (const controlName of Object.keys(schema.controls)) {
     for (const [name, field] of Object.entries(schema.controls[controlName])) {
-      if (!seen.has(name)) {
-        seen.add(name);
+      const index = seen.get(name);
+      if (index === undefined) {
+        seen.set(name, mergedFields.length);
         mergedFields.push([name, field]);
+        continue;
+      }
+      // Merge two same-named literal unions into one; any other duplicate
+      // keeps the first control's field (the prior first-wins behavior).
+      const existing = mergedFields[index][1];
+      if (
+        existing.ts === "union" &&
+        field.ts === "union" &&
+        Array.isArray(existing.values) &&
+        Array.isArray(field.values)
+      ) {
+        existing.values = [...new Set([...existing.values, ...field.values])];
       }
     }
   }

@@ -10,7 +10,7 @@
 import type { ControlPosition } from "leaflet";
 import type { CustomProvider } from "#core/geocode/index.js";
 
-const SCHEMA_FINGERPRINT = "28c4b91c247a";
+const SCHEMA_FINGERPRINT = "a0a227c8543f";
 
 type NumberStyle = "auto" | "int" | "comma" | "percent";
 type ZoomRange = { min: number; max: number };
@@ -67,7 +67,7 @@ interface ConfigCommon {
 
 interface ConfigExport extends ConfigCommon {
   filename: string;
-  format: "png" | "jpeg" | "webp" | "geotiff";
+  export_format: "png" | "jpeg" | "webp" | "geotiff";
   quality: number;
   scale: number;
   max_pixels: number | null; // Null disables the pixel limit.
@@ -160,7 +160,7 @@ interface ComponentConfig {
   locale_tables?: Record<string, Record<string, string>>; // Locale tables written by BaseControl._config_block.
   locale_code?: string; // Resolved locale code (empty when unset).
   filename?: string;
-  format?: "png" | "jpeg" | "webp" | "geotiff";
+  export_format?: "png" | "jpeg" | "webp" | "geotiff" | "geojson" | "csv";
   quality?: number;
   scale?: number;
   max_pixels?: number | null; // Null disables the pixel limit.
@@ -201,7 +201,6 @@ interface ComponentConfig {
   zoom?: number;
   show_bearing?: boolean;
   show_live_coords?: boolean;
-  export_format?: "geojson" | "csv";
   show_zoom?: boolean;
   mode?: "coord" | "addr";
   provider?: string | CustomProvider; // Built-in provider id or a custom CustomProvider dict.

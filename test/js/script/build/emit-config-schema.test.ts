@@ -502,6 +502,44 @@ describe("buildConfigSchema", () => {
   );
 
   it(
+    "merges same-named literal unions from different controls into the flat type",
+    async () => {
+      const twoControls = {
+        version: 1,
+        common: {},
+        controls: {
+          AlphaControl: {
+            export_format: {
+              ts: "union",
+              optional: false,
+              nullable: false,
+              dynamic: false,
+              values: ["png", "jpeg"],
+              default: "png",
+            },
+          },
+          BetaControl: {
+            export_format: {
+              ts: "union",
+              optional: false,
+              nullable: false,
+              dynamic: false,
+              values: ["geojson", "csv", "png"],
+              default: "geojson",
+            },
+          },
+        },
+      };
+      const text = await buildConfigSchema(twoControls, TEST_FP);
+      const flat = text.slice(text.indexOf("interface ComponentConfig"));
+      // Both controls' literals survive (deduped, in first-seen order), so the
+      // flat type is not silently narrowed to the first control's union.
+      expect(flat).toContain('export_format?: "png" | "jpeg" | "geojson" | "csv";');
+    },
+    SLOW,
+  );
+
+  it(
     "emits a single bottom export type block",
     async () => {
       const text = await formattedSchema();

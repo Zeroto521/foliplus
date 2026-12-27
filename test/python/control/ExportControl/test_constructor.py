@@ -24,7 +24,7 @@ class TestExportControlConstructor:
     def test_default_args(self):
         ctrl = ExportControl()
         assert ctrl.filename == "map"
-        assert ctrl.format == "png"
+        assert ctrl.export_format == "png"
         assert ctrl.quality == 0.92
         assert ctrl.scale == 2.0
         assert ctrl.timeout == 7500
@@ -32,13 +32,13 @@ class TestExportControlConstructor:
     def test_custom_args(self):
         ctrl = ExportControl(
             filename="my_map",
-            format="jpeg",
+            export_format="jpeg",
             quality=0.8,
             scale=3.5,
             timeout=10000,
         )
         assert ctrl.filename == "my_map"
-        assert ctrl.format == "jpeg"
+        assert ctrl.export_format == "jpeg"
         assert ctrl.quality == 0.8
         assert ctrl.scale == 3.5
         assert ctrl.timeout == 10000
@@ -121,21 +121,21 @@ class TestExportControlConstructor:
         assert ctrl.quality == 0.5
         assert ctrl.timeout == 100
 
-    def test_format_default(self):
-        assert ExportControl().format == "png"
+    def test_export_format_default(self):
+        assert ExportControl().export_format == "png"
 
-    def test_format_jpeg(self):
-        assert ExportControl(format="jpeg").format == "jpeg"
+    def test_export_format_jpeg(self):
+        assert ExportControl(export_format="jpeg").export_format == "jpeg"
 
-    def test_format_webp(self):
-        assert ExportControl(format="webp").format == "webp"
+    def test_export_format_webp(self):
+        assert ExportControl(export_format="webp").export_format == "webp"
 
-    def test_format_geotiff(self):
-        assert ExportControl(format="geotiff").format == "geotiff"
+    def test_export_format_geotiff(self):
+        assert ExportControl(export_format="geotiff").export_format == "geotiff"
 
-    def test_format_invalid_raises(self):
-        with pytest.raises(ValueError, match="format must be one of"):
-            ExportControl(format="gif")
+    def test_export_format_invalid_raises(self):
+        with pytest.raises(ValueError, match="export_format must be one of"):
+            ExportControl(export_format="gif")
 
     def test_quality_default(self):
         assert ExportControl().quality == 0.92
