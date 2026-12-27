@@ -33,7 +33,7 @@
  *
  * When GITHUB_STEP_SUMMARY is set, also writes a Markdown summary.
  */
-import { help, isEntry } from "../args.mjs";
+import { help, runCli } from "../args.mjs";
 import {
   EXIT_FUSE,
   EXIT_NO_BASELINE,
@@ -578,7 +578,7 @@ const main = (argv = process.argv.slice(2), deps = {}) => {
   const args = parseArgs(argv);
   if (args.help) {
     console.log(help(SPEC));
-    process.exit(EXIT_OK);
+    return EXIT_OK;
   }
   // Malformed input (an unknown flag, a non-numeric threshold) is an error —
   // running anyway would compare against the wrong threshold and report
@@ -586,15 +586,13 @@ const main = (argv = process.argv.slice(2), deps = {}) => {
   if (args.errors.length) {
     console.error(args.errors.join("\n"));
     console.error(help(SPEC));
-    process.exit(EXIT_FUSE);
+    return EXIT_FUSE;
   }
   const root = args.root ? resolve(args.root) : ROOT;
   const code = args.emit ? emit(args, root, deps) : check(args, root, deps);
-  process.exit(code);
+  return code;
 };
 
 // CLI entry point: `node script/build/bundle-size-check.mjs [--emit=<path>] [--baseline=<path>]`.
 // Guarded so importing this module (for tests) has no side effects.
-if (isEntry(import.meta.url, process.argv[1])) {
-  main();
-}
+runCli(main, import.meta.url);

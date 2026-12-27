@@ -1,4 +1,4 @@
-import { runCli, trapExit } from "../fixture.js";
+import { runEntry } from "../fixture.js";
 import { spawnSync } from "child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
@@ -1403,11 +1403,9 @@ describe("cli entry point", () => {
   const SCRIPT = resolve(process.cwd(), "script", "build", "bundle-size-check.mjs");
 
   it("runs main() when launched directly as a script", async () => {
-    const exit = trapExit();
-    await expect(
-      runCli("#script/build/bundle-size-check.mjs", ["node", SCRIPT, "--help"]),
-    ).rejects.toThrow("exit:0");
-    expect(exit).toHaveBeenCalledWith(0);
+    expect(
+      await runEntry("#script/build/bundle-size-check.mjs", ["node", SCRIPT, "--help"]),
+    ).toBe(0);
   });
 
   it(
@@ -1552,27 +1550,15 @@ describe("cli entry point", () => {
 
   it("--help exits 0 via main() without spawning a process", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    const exit = vi
-      .spyOn(process, "exit")
-      .mockImplementation((code?: string | number | null | undefined) => {
-        throw new Error(`exit:${code}`);
-      });
-    expect(() => main(["--help"])).toThrow("exit:0");
-    expect(exit).toHaveBeenCalledWith(0);
+    expect(main(["--help"])).toBe(0);
     expect(log.mock.calls.join("\n")).toContain("Usage:");
   });
 
   it("malformed flags exit 1 via main() before any comparison", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const exit = vi
-      .spyOn(process, "exit")
-      .mockImplementation((code?: string | number | null | undefined) => {
-        throw new Error(`exit:${code}`);
-      });
     const root = mkTmp();
     mkDist(root, { "a.min.js": "const x = 1;" });
-    expect(() => main([`--root=${root}`, "--threshold=abc"])).toThrow("exit:1");
-    expect(exit).toHaveBeenCalledWith(1);
+    expect(main([`--root=${root}`, "--threshold=abc"])).toBe(1);
     expect(error.mock.calls.join("\n")).toContain("must be a number");
   });
 
@@ -1585,15 +1571,9 @@ describe("cli entry point", () => {
     // `node script/bundle-size-check.mjs` without --root reads the checkout's
     // own dist; without a --baseline that is a bare size listing, which exits
     // 0 regardless of what the dist holds. Same shape as the Makefile target.
-    const exit = vi
-      .spyOn(process, "exit")
-      .mockImplementation((code?: string | number | null | undefined) => {
-        throw new Error(`exit:${code}`);
-      });
     // devDist:false — the real dist may carry a dev marker; this case is the
     // bare-listing verdict, not the guard (which has its own cases below).
-    expect(() => main([], { devDist: false })).toThrow("exit:0");
-    expect(exit).toHaveBeenCalledWith(0);
+    expect(main([], { devDist: false })).toBe(0);
     // The checkout's real dist (1.7 MB) is brotli-compressed at quality 11 by
     // the scan: 4.7 s single-file under coverage, 38.1 s in a loaded full-suite
     // run (junit) — it exceeded the previous 30 s budget there. That is
@@ -1604,13 +1584,7 @@ describe("cli entry point", () => {
     const root = mkTmp();
     mkDist(root, { "a.min.js": "const x = 1;" });
     const out = join(root, "base.json");
-    const exit = vi
-      .spyOn(process, "exit")
-      .mockImplementation((code?: string | number | null | undefined) => {
-        throw new Error(`exit:${code}`);
-      });
-    expect(() => main([`--root=${root}`, `--emit=${out}`])).toThrow("exit:0");
-    expect(exit).toHaveBeenCalledWith(0);
+    expect(main([`--root=${root}`, `--emit=${out}`])).toBe(0);
     expect(existsSync(out)).toBe(true);
   });
 
@@ -1620,15 +1594,7 @@ describe("cli entry point", () => {
     const baseline = writeBaseline(root, {
       files: { "a.min.js": Math.round(brotli(BODY) * 0.8) },
     });
-    const exit = vi
-      .spyOn(process, "exit")
-      .mockImplementation((code?: string | number | null | undefined) => {
-        throw new Error(`exit:${code}`);
-      });
-    expect(() =>
-      main([`--root=${root}`, `--baseline=${baseline}`, "--enforce"]),
-    ).toThrow("exit:2");
-    expect(exit).toHaveBeenCalledWith(2);
+    expect(main([`--root=${root}`, `--baseline=${baseline}`, "--enforce"])).toBe(2);
   });
 
   it("a malformed baseline exits 4 with the contract message via main()", () => {
@@ -1639,20 +1605,11 @@ describe("cli entry point", () => {
     const baseline = join(root, "base.json");
     writeFileSync(baseline, "{not json", "utf-8");
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const exit = vi
-      .spyOn(process, "exit")
-      .mockImplementation((code?: string | number | null | undefined) => {
-        throw new Error(`exit:${code}`);
-      });
     try {
-      expect(() =>
-        main([`--root=${root}`, `--baseline=${baseline}`, "--enforce"]),
-      ).toThrow("exit:4");
-      expect(exit).toHaveBeenCalledWith(EXIT_NO_BASELINE);
+      expect(main([`--root=${root}`, `--baseline=${baseline}`, "--enforce"])).toBe(4);
       expect(error.mock.calls.join("\n")).toContain("missing or unreadable");
     } finally {
       error.mockRestore();
-      exit.mockRestore();
     }
   });
 });

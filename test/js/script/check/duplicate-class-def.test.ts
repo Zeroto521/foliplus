@@ -19,7 +19,6 @@ import {
   isPending,
   main,
   parseClassDefs,
-  runCli,
 } from "#script/check/duplicate-class-def.mjs";
 
 const REPO = process.cwd();
@@ -368,63 +367,5 @@ describe("duplicate-class-def CLI", () => {
     const hidden = realSites().filter(s => s.token === "foliplus-hidden");
     expect(hidden).toHaveLength(1);
     expect(hidden[0].key).toBe("HIDDEN");
-  });
-
-  it("runCli dispatches main when this file is the entry", () => {
-    const dir = tempRoot({
-      "foliplus/js/a.ts": 'const A = { X: "foliplus-probe-dup" };\n',
-      "foliplus/js/b.ts": 'const B = { X: "foliplus-probe-dup" };\n',
-    });
-    const log: string[] = [];
-    const spy = vi.spyOn(console, "log").mockImplementation((...args) => {
-      log.push(args.join(" "));
-    });
-    const original = process.exitCode;
-    process.exitCode = 0;
-    try {
-      runCli(
-        ["--check", "--root", dir],
-        path.resolve(REPO, "script", "check", "duplicate-class-def.mjs"),
-      );
-      expect(process.exitCode).toBe(1);
-      expect(
-        log.some(l => l.includes("foliplus-probe-dup") && l.includes("BLOCKING")),
-      ).toBe(true);
-    } finally {
-      process.exitCode = original;
-      spy.mockRestore();
-      rmSync(dir, { recursive: true, force: true });
-    }
-  });
-
-  it("runCli is a no-op when imported by another entry (the import-time call)", () => {
-    // The module calls runCli(process.argv.slice(2), process.argv[1]) at import
-    // time. In this test process argv[1] belongs to the test runner, not to
-    // this script, so the guard must not dispatch main.
-    const spy = vi.spyOn(console, "log").mockImplementation(() => undefined);
-    const original = process.exitCode;
-    process.exitCode = 7;
-    try {
-      runCli([], process.argv[1]);
-      expect(process.exitCode).toBe(7);
-      expect(spy).not.toHaveBeenCalled();
-    } finally {
-      process.exitCode = original;
-      spy.mockRestore();
-    }
-  });
-
-  it("runCli is a no-op when the entry is not this script", () => {
-    const spy = vi.spyOn(console, "log").mockImplementation(() => undefined);
-    const original = process.exitCode;
-    process.exitCode = 7;
-    try {
-      runCli([], path.join("elsewhere", "other.mjs"));
-      expect(process.exitCode).toBe(7);
-      expect(spy).not.toHaveBeenCalled();
-    } finally {
-      process.exitCode = original;
-      spy.mockRestore();
-    }
   });
 });

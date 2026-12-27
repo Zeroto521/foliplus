@@ -1,7 +1,7 @@
 import { join, relative, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
-import { describe, expect, it } from "vitest";
-import { help, isEntry, parseArgs } from "#script/args.mjs";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { describe, expect, it, vi } from "vitest";
+import { help, isEntry, parseArgs, runCli } from "#script/args.mjs";
 
 const SPEC = {
   dev: { type: "bool", short: "d" },
@@ -252,5 +252,107 @@ describe("isEntry", () => {
     const naive = new URL(`file://${tricky.replace(/\\/g, "/")}`).href;
     expect(naive).not.toBe(pathToFileURL(tricky).href);
     expect(isEntry(naive, tricky)).toBe(false);
+  });
+});
+
+describe("runCli", () => {
+  const SELF = fileURLToPath(import.meta.url);
+
+  /** Run `fn` and report the code it left on process.exitCode, restoring it
+   *  afterwards: a CLI verdict is process-wide, so a leaked 1 would fail every
+   *  later test in this worker. */
+  const settle = async <T>(
+    fn: () => T,
+  ): Promise<{ code: number | string | null | undefined; result: Awaited<T> }> => {
+    const prev = process.exitCode;
+    try {
+      const result = (await fn()) as Awaited<T>;
+      return { code: process.exitCode, result };
+    } finally {
+      process.exitCode = prev;
+    }
+  };
+
+  it("runs main with argv and lands its return on process.exitCode", async () => {
+    const seen: string[][] = [];
+    const { code, result } = await settle(() =>
+      runCli(
+        (argv: string[]) => {
+          seen.push(argv);
+          return 3;
+        },
+        import.meta.url,
+        ["--x"],
+        SELF,
+      ),
+    );
+    expect(seen).toEqual([["--x"]]);
+    expect(result).toBe(3);
+    expect(code).toBe(3);
+  });
+
+  it("leaves main unrun and exitCode untouched when this module is not the entry", async () => {
+    let ran = false;
+    const { code, result } = await settle(() => {
+      process.exitCode = 7;
+      return runCli(
+        () => {
+          ran = true;
+          return 1;
+        },
+        import.meta.url,
+        [],
+        "some/other/entry.mjs",
+      );
+    });
+    expect(ran).toBe(false);
+    expect(result).toBeUndefined();
+    expect(code).toBe(7);
+  });
+
+  it("awaits an async main and lands its resolved code", async () => {
+    const { code } = await settle(() =>
+      runCli(async () => 5, import.meta.url, [], SELF),
+    );
+    expect(code).toBe(5);
+  });
+
+  it("counts a missing return value as success", async () => {
+    const { code } = await settle(() =>
+      runCli(() => undefined, import.meta.url, [], SELF),
+    );
+    expect(code).toBe(0);
+  });
+
+  it("reports a synchronous throw on stderr and exits 1", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { code } = await settle(() =>
+      runCli(
+        () => {
+          throw new Error("boom");
+        },
+        import.meta.url,
+        [],
+        SELF,
+      ),
+    );
+    expect(code).toBe(1);
+    expect(error).toHaveBeenCalledWith(expect.objectContaining({ message: "boom" }));
+  });
+
+  it("reports a rejected promise on stderr and exits 1", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { code } = await settle(() =>
+      runCli(
+        async () => {
+          throw new Error("late");
+        },
+        import.meta.url,
+        [],
+        SELF,
+      ),
+    );
+    expect(code).toBe(1);
+    expect(error).toHaveBeenCalledWith(expect.objectContaining({ message: "late" }));
   });
 });

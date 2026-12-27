@@ -23,12 +23,11 @@
  *   - Dynamic key construction (template literals, ternaries, map lookups)
  *   - Object property values that are keys
  */
-import { isEntry } from "../args.mjs";
+import { runCli } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { collectSources, stripComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
 
 const ROOT =
   process.argv[2] ?? path.resolve(repoRoot(import.meta.url), "foliplus", "js");
@@ -130,12 +129,10 @@ const main = root => {
   process.stdout.write(`${JSON.stringify(keys, null, 2)}\n`);
 };
 
-const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {
-  if (isEntry(pathToFileURL(selfUrl).href, entry)) {
-    main(argv[0] ?? path.resolve(repoRoot(import.meta.url), "foliplus", "js"));
-  }
-};
-runCli(process.argv.slice(2), process.argv[1]);
+runCli(
+  argv => main(argv[0] ?? path.resolve(repoRoot(import.meta.url), "foliplus", "js")),
+  import.meta.url,
+);
 
 export {
   ROOT,
@@ -147,5 +144,4 @@ export {
   walk,
   collectAll,
   main,
-  runCli,
 };

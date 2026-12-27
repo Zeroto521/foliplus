@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   check,
@@ -8,7 +8,6 @@ import {
   inventory,
   legacyAliasCheck,
   main,
-  runCli,
   walk,
 } from "#script/check/style-mode-usage.mjs";
 
@@ -256,20 +255,6 @@ describe("style-mode-usage CLI dispatch and edge cases", () => {
     const code = main(["--root", dir]);
     rmSync(dir, { recursive: true, force: true });
     expect(code).toBe(0);
-  });
-
-  it("runCli with a non-matching entry is a no-op", () => {
-    runCli([], "/some/other/path.js", resolve("script/check/style-mode-usage.mjs"));
-    expect(true).toBe(true);
-  });
-
-  it("runCli with the matching entry dispatches main", () => {
-    runCli(
-      [],
-      resolve("script/check/style-mode-usage.mjs"),
-      resolve("script/check/style-mode-usage.mjs"),
-    );
-    expect(typeof process.exitCode).toBe("number");
   });
 
   it("legacyAliasCheck tolerates a closed block comment in code", () => {

@@ -20,7 +20,7 @@
  * Usage: `node script/check/filter-source-key.mjs [root]`
  *   Prints each violation as `file:line: text` and exits 1 when any are found.
  */
-import { isEntry } from "../args.mjs";
+import { runCli } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { report } from "./report.mjs";
 import { SKIP_DIR, collectSources } from "./source-scan.mjs";
@@ -126,11 +126,6 @@ const main = (root = repoRoot(import.meta.url)) => {
   });
 };
 
-const runCli = (argv, entry) => {
-  if (isEntry(import.meta.url, entry)) {
-    process.exitCode = main(argv[0]);
-  }
-};
-runCli(process.argv.slice(2), process.argv[1]);
+runCli(argv => main(argv[0]), import.meta.url);
 
-export { findBareFilterSourceKeys, main, runCli, walk };
+export { findBareFilterSourceKeys, main, walk };

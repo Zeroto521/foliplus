@@ -25,13 +25,12 @@
  * Usage: `node script/check/replay-convergence.mjs [root]`
  *   Prints each violation as `file:line: text` and exits 1 when any are found.
  */
-import { isEntry } from "../args.mjs";
+import { runCli } from "../args.mjs";
 import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { report } from "./report.mjs";
 import { SKIP_DIR, collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
 
 // The per-dimension replay functions that must be called only from the replay
 // entry (replayStoredState / replayStoredStateAll) or the applyIntentState
@@ -187,12 +186,7 @@ const main = (root = repoRoot(import.meta.url)) => {
   });
 };
 
-const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {
-  if (isEntry(pathToFileURL(selfUrl).href, entry)) {
-    process.exitCode = main(resolveScanRoot(argv[0], import.meta.url));
-  }
-};
-runCli(process.argv.slice(2), process.argv[1]);
+runCli(argv => main(resolveScanRoot(argv[0], import.meta.url)), import.meta.url);
 
 export {
   DIMENSION_REPLAY_CALLS,
@@ -204,5 +198,4 @@ export {
   stripSanctionedBodies,
   findConvergenceViolations,
   main,
-  runCli,
 };

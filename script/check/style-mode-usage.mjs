@@ -44,13 +44,12 @@
  *
  * Exit code: 0 normally; 1 in --check mode when the assertion fails.
  */
-import { isEntry, parseArgs as parseCliArgs } from "../args.mjs";
+import { parseArgs as parseCliArgs, runCli } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { stripComments } from "./lexical-mask.mjs";
 import { SKIP_DIR, collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
 
 const walk = (dir, out = []) =>
   collectSources(dir, { suffixes: [".ts"], skipDirs: SKIP_DIR, out });
@@ -301,11 +300,6 @@ const main = (argv = process.argv.slice(2)) => {
   return 0;
 };
 
-const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {
-  if (isEntry(pathToFileURL(selfUrl).href, entry)) {
-    process.exitCode = main(argv);
-  }
-};
-runCli(process.argv.slice(2), process.argv[1]);
+runCli(main, import.meta.url);
 
-export { check, classifyLine, inventory, legacyAliasCheck, main, runCli, walk };
+export { check, classifyLine, inventory, legacyAliasCheck, main, walk };

@@ -4,12 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
-import {
-  main,
-  parseArgs,
-  readPatchTarget,
-  runCli,
-} from "#script/check/patch-coverage.mjs";
+import { main, parseArgs, readPatchTarget } from "#script/check/patch-coverage.mjs";
 
 describe("parseArgs", () => {
   it("sets help for --help and -h", () => {
@@ -473,26 +468,6 @@ describe("main CLI error paths", () => {
       expect(code).toBe(1);
       const out = log.mock.calls.map(a => a.join(" ")).join("\n");
       expect(out).toContain("branch partial");
-    } finally {
-      log.mockRestore();
-    }
-  }, 30000);
-
-  it("runCli runs main only when entry matches the module URL", () => {
-    if (!baseRef) return;
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    try {
-      runCli(
-        [`--cwd=${repo}`, "--base=HEAD", "--coverage=coverage/coverage-final.json"],
-        resolve("script/check/patch-coverage.mjs"),
-        resolve("script/check/patch-coverage.mjs"),
-      );
-      runCli(
-        [`--cwd=${repo}`, "--base=HEAD"],
-        "/some/other/entry.mjs",
-        resolve("script/check/patch-coverage.mjs"),
-      );
-      expect(log).toHaveBeenCalled();
     } finally {
       log.mockRestore();
     }

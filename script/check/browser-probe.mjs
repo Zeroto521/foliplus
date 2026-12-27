@@ -31,7 +31,7 @@
  *   node script/check/browser-probe.mjs --strict --json browser-probe.json
  *   node script/check/browser-probe.mjs --github-summary
  */
-import { isEntry, parseArgs as parseCliArgs } from "../args.mjs";
+import { parseArgs as parseCliArgs, runCli } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -353,16 +353,9 @@ const main = (argv, env = process.env, root = ROOT) => {
   return 0;
 };
 
-// CLI entry: only when executed directly (`node script/check/browser-probe.mjs`),
-// never when a test imports the helpers. Kept as a function so the entry path is
-// covered by calling it with this module's own file URL in the tests.
-const runCli = (argv, entry, target) => {
-  const sink = target ?? process;
-  if (isEntry(import.meta.url, entry)) {
-    sink.exitCode = main(argv);
-  }
-};
-runCli(process.argv.slice(2), process.argv[1]);
+// CLI entry: the shared wire from args.mjs, so this module has one entry shape
+// like every other script and importing it from a test cannot touch exitCode.
+runCli(main, import.meta.url);
 
 export {
   buildReport,
@@ -375,5 +368,4 @@ export {
   parseProbe,
   renderSummary,
   renderText,
-  runCli,
 };

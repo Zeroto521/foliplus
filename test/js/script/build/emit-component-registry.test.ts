@@ -3,12 +3,13 @@
 // and a stale committed file fails the verify mode instead of passing silently.
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildComponentRegistry,
   componentNames,
   main,
+  runMain,
 } from "#script/build/emit-component-registry.mjs";
 
 const dump = (controls: string[]) => ({
@@ -34,13 +35,6 @@ const tempFile = (name: string, text: string): string => {
   return path;
 };
 
-// Trapping process.exit turns the CLI's exit into a rejection instead of
-// killing the worker, so every contract branch is assertable in-process.
-const trapExit = () =>
-  vi.spyOn(process, "exit").mockImplementation(((code?: string | number | null) => {
-    throw new Error(`exit:${code}`);
-  }) as never);
-
 describe("componentNames", () => {
   it("returns the control keys sorted", () => {
     expect(componentNames(dump(["SearchControl", "ExportControl"]))).toEqual([
@@ -59,55 +53,22 @@ describe("componentNames", () => {
 });
 
 describe("CLI entry", () => {
-  // The top-level parseArgs and the self-detection guard run at import time,
-  // so they are only reachable by re-importing with argv replaced. Trapping
-  // process.exit turns the exit into a rejection instead of killing the worker.
-  const SCRIPT = resolve(
-    process.cwd(),
-    "script",
-    "build",
-    "emit-component-registry.mjs",
-  );
-
-  const runCli = async (argv: string[]) => {
-    const original = process.argv;
-    try {
-      Object.defineProperty(process, "argv", {
-        value: argv,
-        writable: true,
-        configurable: true,
-      });
-      vi.resetModules();
-      return await import("#script/build/emit-component-registry.mjs");
-    } finally {
-      Object.defineProperty(process, "argv", {
-        value: original,
-        writable: true,
-        configurable: true,
-      });
-    }
-  };
-
-  it("--help prints the usage and exits 0", async () => {
+  it("--help prints the usage and returns 0", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    const exit = trapExit();
-    await expect(runCli(["node", SCRIPT, "--help"])).rejects.toThrow("exit:0");
-    expect(exit).toHaveBeenCalledWith(0);
+    expect(await runMain(["--help"])).toBe(0);
     expect(log.mock.calls.join("\n")).toContain("Usage:");
   });
 
-  it("prints the error and exits 1 on an unknown flag", async () => {
+  it("prints the error and returns 1 on an unknown flag", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const exit = trapExit();
-    await expect(runCli(["node", SCRIPT, "--bogus"])).rejects.toThrow("exit:1");
-    expect(exit).toHaveBeenCalledWith(1);
+    expect(await runMain(["--bogus"])).toBe(1);
     expect(error.mock.calls.join("\n")).toContain("Unknown flag: --bogus");
   });
 
-  it("writes the registry when launched directly as a script", async () => {
+  it("renders the registry from argv through the same option pipeline", async () => {
     const json = tempFile("dump.json", JSON.stringify(dump(["MeasureControl"])));
     const out = join(tmp!, "componentRegistry.ts");
-    await runCli(["node", SCRIPT, "--json", json, "--out", out]);
+    expect(await runMain(["--json", json, "--out", out])).toBe(0);
     expect(readFileSync(out, "utf-8")).toContain('MeasureControl: "MeasureControl",');
   });
 });
@@ -139,17 +100,11 @@ describe("main", () => {
     const json = tempFile("dump.json", JSON.stringify(dump(["MeasureControl"])));
     const out = join(tmp!, "componentRegistry.ts");
     await main({ json, out, verify: false });
-    await expect(main({ json, out, verify: true })).resolves.toBeUndefined();
+    expect(await main({ json, out, verify: true })).toBe(0);
 
     writeFileSync(out, "stale\n", "utf-8");
-    const exit = vi.spyOn(process, "exit").mockImplementation(((
-      code?: string | number | null,
-    ) => {
-      throw new Error(`exit:${code}`);
-    }) as never);
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    await expect(main({ json, out, verify: true })).rejects.toThrow("exit:1");
-    expect(exit).toHaveBeenCalledWith(1);
+    expect(await main({ json, out, verify: true })).toBe(1);
     expect(error.mock.calls.join("\n")).toContain("out of date");
   });
 
@@ -158,9 +113,7 @@ describe("main", () => {
     const json = join(tmp, "absent.json");
     const out = join(tmp, "componentRegistry.ts");
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const exit = trapExit();
-    await expect(main({ json, out, verify: false })).rejects.toThrow("exit:1");
-    expect(exit).toHaveBeenCalledWith(1);
+    expect(await main({ json, out, verify: false })).toBe(1);
     const printed = error.mock.calls.join("\n");
     expect(printed).toContain(`cannot read ${json}`);
     expect(printed).not.toContain("ENOENT");
@@ -171,9 +124,7 @@ describe("main", () => {
     const json = tempFile("bad.json", "{not json");
     const out = join(tmp, "componentRegistry.ts");
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const exit = trapExit();
-    await expect(main({ json, out, verify: false })).rejects.toThrow("exit:1");
-    expect(exit).toHaveBeenCalledWith(1);
+    expect(await main({ json, out, verify: false })).toBe(1);
     const printed = error.mock.calls.join("\n");
     expect(printed).toContain(`${json} is not valid JSON`);
     expect(printed).not.toContain("SyntaxError");
@@ -184,9 +135,7 @@ describe("main", () => {
     const json = tempFile("dump.json", JSON.stringify(dump(["MeasureControl"])));
     const out = join(tmp, "absent.ts");
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const exit = trapExit();
-    await expect(main({ json, out, verify: true })).rejects.toThrow("exit:1");
-    expect(exit).toHaveBeenCalledWith(1);
+    expect(await main({ json, out, verify: true })).toBe(1);
     expect(error.mock.calls.join("\n")).toContain(`cannot read ${out}`);
   });
 
@@ -197,9 +146,7 @@ describe("main", () => {
     const json = tempFile("no-controls.json", JSON.stringify({ version: 1 }));
     const out = join(tmp, "componentRegistry.ts");
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const exit = trapExit();
-    await expect(main({ json, out, verify: false })).rejects.toThrow("exit:1");
-    expect(exit).toHaveBeenCalledWith(1);
+    expect(await main({ json, out, verify: false })).toBe(1);
     const printed = error.mock.calls.join("\n");
     expect(printed).toContain(`${json}: schema dump has no \`controls\` object`);
     expect(printed).not.toContain("    at ");
@@ -259,11 +206,9 @@ describe("main", () => {
     }));
     vi.resetModules();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const exit = trapExit();
     try {
       const mod = await import("#script/build/emit-component-registry.mjs");
-      await expect(mod.main({ out } as never)).rejects.toThrow("exit:1");
-      expect(exit).toHaveBeenCalledWith(1);
+      expect(await mod.main({ out } as never)).toBe(1);
       const printed = error.mock.calls.join("\n");
       expect(printed).toContain("stdin is not valid JSON");
       expect(printed).not.toContain("SyntaxError");

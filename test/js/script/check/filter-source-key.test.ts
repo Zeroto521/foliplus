@@ -11,7 +11,6 @@ import { describe, expect, it, vi } from "vitest";
 import {
   findBareFilterSourceKeys,
   main,
-  runCli,
   walk,
 } from "#script/check/filter-source-key.mjs";
 
@@ -393,85 +392,6 @@ describe("main() return codes", () => {
     expect(calls[0]).toContain('bare "measure" literal');
     expect(calls[0]).toMatch(/bad\.ts:1:/);
     expect(calls[1]).toMatch(/bad2\.ts:1:/);
-    rmSync(dir, { recursive: true, force: true });
-  });
-});
-
-describe("runCli() entry gating", () => {
-  it("sets a non-zero exitCode when executed as the entry with hits", () => {
-    const dir = mkdtempSync(join(TMP_BASE, "filter-source-cli-"));
-    mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
-      recursive: true,
-    });
-    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
-      recursive: true,
-    });
-    writeFileSync(
-      join(dir, "foliplus", "js", "control", "MeasureControl", "bad.ts"),
-      'const x = "measure";',
-    );
-    // Drive runCli directly with the SCRIPT's filesystem path as entry so the
-    // guard (path.resolve(entry) === fileURLToPath(import.meta.url)) matches.
-    const scriptPath = resolve(REPO_ROOT, "script", "check", "filter-source-key.mjs");
-    const spy = vi.spyOn(console, "log").mockImplementation(() => {});
-    const prev = process.exitCode;
-    process.exitCode = 0;
-    runCli([dir], scriptPath);
-    // Capture exitCode + calls before mockRestore (vitest clears calls on restore).
-    const exitAfter = process.exitCode;
-    const callCount = spy.mock.calls.length;
-    spy.mockRestore();
-    expect(exitAfter).toBe(1);
-    expect(callCount).toBe(1);
-    process.exitCode = prev;
-    rmSync(dir, { recursive: true, force: true });
-  });
-
-  it("does not touch exitCode when the entry differs (imported, not executed)", () => {
-    const dir = mkdtempSync(join(TMP_BASE, "filter-source-cli-"));
-    mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
-      recursive: true,
-    });
-    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
-      recursive: true,
-    });
-    writeFileSync(
-      join(dir, "foliplus", "js", "control", "MeasureControl", "bad.ts"),
-      'const x = "measure";',
-    );
-    // The test file is not the script entry, so the guard must not fire.
-    const notEntry = resolve(
-      REPO_ROOT,
-      "test",
-      "js",
-      "script",
-      "check",
-      "filter-source-key.test.ts",
-    );
-    const spy = vi.spyOn(console, "log").mockImplementation(() => {});
-    const prev = process.exitCode;
-    process.exitCode = 0;
-    runCli([dir], notEntry);
-    // Capture before mockRestore (vitest clears mock.calls on restore).
-    const exitAfter2 = process.exitCode;
-    const callCount2 = spy.mock.calls.length;
-    spy.mockRestore();
-    expect(exitAfter2).toBe(0);
-    expect(callCount2).toBe(0);
-    process.exitCode = prev;
-    rmSync(dir, { recursive: true, force: true });
-  });
-
-  it("treats an undefined entry as a no-op (imported by a test)", () => {
-    const dir = mkdtempSync(join(TMP_BASE, "filter-source-cli-"));
-    const spy = vi.spyOn(console, "log").mockImplementation(() => {});
-    const prev = process.exitCode;
-    process.exitCode = 0;
-    runCli([dir], undefined);
-    spy.mockRestore();
-    expect(process.exitCode).toBe(0);
-    expect(spy).not.toHaveBeenCalled();
-    process.exitCode = prev;
     rmSync(dir, { recursive: true, force: true });
   });
 });

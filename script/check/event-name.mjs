@@ -35,13 +35,12 @@
  *   Prints each violation as `file:line: text` with a suggested fix and
  *   exits 1 when any are found.
  */
-import { isEntry } from "../args.mjs";
+import { runCli } from "../args.mjs";
 import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { maskNonCode } from "./lexical-mask.mjs";
 import { collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
 
 const CONST_REL = path.join("foliplus", "js", "core", "event", "const.ts");
 const DOC_REL = path.join("doc", "source", "guide", "event-bus.md");
@@ -474,15 +473,9 @@ const main = (root = repoRoot(import.meta.url)) => {
   return violations.length === 0 ? 0 : 1;
 };
 
-/** CLI entry — wire `main` to process.argv when (and only when) this file is
- *  the entry module. `runCli` is exported so a test can drive it in-process
- *  (a spawned subprocess is invisible to the parent's coverage collector). */
-const runCli = (argv, entry, selfUrl = fileURLToPath(import.meta.url)) => {
-  const invoked = isEntry(pathToFileURL(selfUrl).href, entry);
-  if (!invoked) return;
-  process.exitCode = main(resolveScanRoot(argv[0], import.meta.url));
-};
-runCli(process.argv.slice(2), process.argv[1]);
+// CLI entry: the shared wire from args.mjs (main is argv-level, so the root
+// argument is resolved here exactly once).
+runCli(argv => main(resolveScanRoot(argv[0], import.meta.url)), import.meta.url);
 
 export {
   NAME_RE,
@@ -503,5 +496,4 @@ export {
   findUndeclaredEvents,
   findScanFloorViolations,
   main,
-  runCli,
 };

@@ -10,7 +10,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
   findOriginDrift,
-  runCli,
+  main,
   scan,
   scanCommandSeam,
   scanEmissionBypass,
@@ -440,14 +440,14 @@ describe("event-origin: scan and CLI", () => {
     }
   });
 
-  it("runCli exits 0 and reports clean when every publish carries an origin", () => {
+  it("main exits 0 and reports clean when every publish carries an origin", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "evorigin-cli-ok-"));
     try {
       fs.mkdirSync(path.join(root, "foliplus", "js"), { recursive: true });
       fs.writeFileSync(path.join(root, "foliplus/js", "clean.ts"), CLEAN);
       const log = vi.spyOn(console, "log").mockImplementation(() => {});
       try {
-        expect(runCli([root])).toBe(0);
+        expect(main([root])).toBe(0);
         expect(log).toHaveBeenCalledWith(
           "event-origin: OK \u2014 every publish carries an origin; command layer has one publish seam; no event-emission bypass",
         );
@@ -459,14 +459,14 @@ describe("event-origin: scan and CLI", () => {
     }
   });
 
-  it("runCli defaults to the repo root, not the process working directory", () => {
+  it("main defaults to the repo root, not the process working directory", () => {
     // The old fallback was `process.cwd()`, which scanned nothing (and passed)
     // when the caller ran from a subdirectory. Repo root is resolved from this
     // module's own URL instead.
     const cwd = vi.spyOn(process, "cwd");
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
-      expect(runCli([])).toBe(0);
+      expect(main([])).toBe(0);
       expect(cwd).not.toHaveBeenCalled();
     } finally {
       cwd.mockRestore();
@@ -498,7 +498,7 @@ describe("event-origin: scan and CLI", () => {
       fs.rmSync(root, { recursive: true, force: true });
     }
   });
-  it("runCli exits 1, names each violation and counts them", () => {
+  it("main exits 1, names each violation and counts them", () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "evorigin-cli-bad-"));
     try {
       fs.mkdirSync(path.join(root, "foliplus", "js"), { recursive: true });
@@ -506,7 +506,7 @@ describe("event-origin: scan and CLI", () => {
       const log = vi.spyOn(console, "log").mockImplementation(() => {});
       const error = vi.spyOn(console, "error").mockImplementation(() => {});
       try {
-        expect(runCli([root])).toBe(1);
+        expect(main([root])).toBe(1);
         const calls = log.mock.calls.map(c => c.join(" "));
         const named = calls.filter(s => s.includes("bad.ts"));
         expect(named).toHaveLength(1);
@@ -682,7 +682,7 @@ describe("event-origin: emission funnel", () => {
 });
 
 describe("CLI entry", () => {
-  it("exits with runCli's verdict when argv[1] is this module", async () => {
+  it("exits with the shared wire's verdict when argv[1] is this module", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "event-origin-"));
     fs.mkdirSync(path.join(dir, "foliplus", "js"), { recursive: true });
     const prev = process.exitCode;

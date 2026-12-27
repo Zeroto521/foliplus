@@ -25,7 +25,6 @@
 //   gate in `test/js/fixture.test.ts` fails loudly if the two drift apart.
 // - `makeControlEnv(config?, translators?)` — the ControlEnv shape the factory
 //   hands to logic layers (default config `window.CONFIG`).
-// - `trapExit()` — replaces `process.exit` with a spy that throws `exit:<code>`.
 // - `runCli(scriptPath, argv)` — imports a build script with `process.argv`
 //   replaced, then restores argv. The CLI-entry branch
 //   (`process.argv[1] === import.meta.url`) is only reachable this way; the
@@ -559,15 +558,6 @@ export function loadFeature(scope: string, name: string, index = 0): GeoJSON.Fea
 /** Load one geometry from a FeatureCollection fixture. */
 export function loadGeometry(scope: string, name: string, index = 0): GeoJSON.Geometry {
   return loadFeature(scope, name, index).geometry;
-}
-
-/** Replace `process.exit` with a spy that throws `exit:<code>`. */
-export function trapExit() {
-  return vi
-    .spyOn(process, "exit")
-    .mockImplementation((code?: string | number | null | undefined) => {
-      throw new Error(`exit:${code}`);
-    });
 }
 
 /**

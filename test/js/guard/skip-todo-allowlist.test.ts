@@ -26,6 +26,8 @@ const BASELINE: Record<string, number> = {
   "test/js/control/LayerControl/ui/style/styleBag.test.ts": 4,
   "test/js/platform/dragSession.gc.test.ts": 1,
   "test/js/platform/dragSession.retire.test.ts": 1,
+  // describe.skipIf(!BASH): the classify-diff cases only run where bash exists.
+  "test/js/guard/toolchain-guard.test.ts": 1,
   "test/js/script/build/build.test.ts": 5,
   // ctx.skip( is a conditional skip at runtime; the host cannot time it.
   "test/js/perf/list.test.ts": 1,

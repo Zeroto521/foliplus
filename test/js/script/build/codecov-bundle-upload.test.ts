@@ -1,4 +1,4 @@
-import { runCli, trapExit } from "../fixture.js";
+import { runEntry } from "../fixture.js";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join, resolve } from "path";
@@ -417,17 +417,13 @@ describe("CLI entry", () => {
 
   it("--help prints the usage and exits 0", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    const exit = trapExit();
-    await expect(main(["--help"])).rejects.toThrow("exit:0");
-    expect(exit).toHaveBeenCalledWith(0);
+    expect(await main(["--help"])).toBe(0);
     expect(log.mock.calls.join("\n")).toContain("Usage:");
   });
 
   it("prints the error and exits 1 on an unknown flag", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const exit = trapExit();
-    await expect(main(["--bogus"])).rejects.toThrow("exit:1");
-    expect(exit).toHaveBeenCalledWith(1);
+    expect(await main(["--bogus"])).toBe(1);
     expect(error.mock.calls.join("\n")).toContain("Unknown flag: --bogus");
   });
 
@@ -461,11 +457,7 @@ describe("CLI entry", () => {
     writeMetafile(tmp);
     delete process.env.CODECOV_TOKEN;
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const exit = trapExit();
-    await expect(
-      main([`--root=${tmp}`, "--metafile=bundle-metafile.json"]),
-    ).rejects.toThrow("exit:1");
-    expect(exit).toHaveBeenCalledWith(1);
+    expect(await main([`--root=${tmp}`, "--metafile=bundle-metafile.json"])).toBe(1);
     expect(error.mock.calls.join("\n")).toContain("CODECOV_TOKEN");
   });
 
@@ -474,11 +466,7 @@ describe("CLI entry", () => {
     // input and the command that produces it, never the read's stack.
     tmp = mkdtempSync(join(tmpdir(), "foliplus-cb-cli-"));
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const exit = trapExit();
-    await expect(main([`--root=${tmp}`, "--metafile=absent.json"])).rejects.toThrow(
-      "exit:1",
-    );
-    expect(exit).toHaveBeenCalledWith(1);
+    expect(await main([`--root=${tmp}`, "--metafile=absent.json"])).toBe(1);
     const printed = error.mock.calls.join("\n");
     // The CLI resolves the metafile against --root, so the message names the
     // path it actually tried, then the command that produces it.
@@ -491,11 +479,7 @@ describe("CLI entry", () => {
     tmp = mkdtempSync(join(tmpdir(), "foliplus-cb-cli-"));
     writeFileSync(resolve(tmp, "bundle-metafile.json"), "{not json");
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const exit = trapExit();
-    await expect(
-      main([`--root=${tmp}`, "--metafile=bundle-metafile.json"]),
-    ).rejects.toThrow("exit:1");
-    expect(exit).toHaveBeenCalledWith(1);
+    expect(await main([`--root=${tmp}`, "--metafile=bundle-metafile.json"])).toBe(1);
     const printed = error.mock.calls.join("\n");
     expect(printed).toContain("bundle-metafile.json is not valid JSON");
     expect(printed).not.toContain("SyntaxError");
@@ -505,11 +489,7 @@ describe("CLI entry", () => {
     tmp = mkdtempSync(join(tmpdir(), "foliplus-cb-cli-"));
     writeFileSync(resolve(tmp, "bundle-metafile.json"), "{}");
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const exit = trapExit();
-    await expect(
-      main([`--root=${tmp}`, "--metafile=bundle-metafile.json"]),
-    ).rejects.toThrow("exit:1");
-    expect(exit).toHaveBeenCalledWith(1);
+    expect(await main([`--root=${tmp}`, "--metafile=bundle-metafile.json"])).toBe(1);
     const printed = error.mock.calls.join("\n");
     expect(printed).toContain('metafile has no "outputs" object');
     expect(printed).not.toContain("    at ");
@@ -540,19 +520,17 @@ describe("CLI entry", () => {
     process.env.CODECOV_TOKEN = "tok";
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network down")));
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const exit = trapExit();
-    await expect(
-      main([`--root=${tmp}`, "--metafile=bundle-metafile.json"]),
-    ).rejects.toThrow("exit:1");
-    expect(exit).toHaveBeenCalledWith(1);
+    expect(await main([`--root=${tmp}`, "--metafile=bundle-metafile.json"])).toBe(1);
     expect(error.mock.calls.join("\n")).toContain("network down");
   });
 
   it("runs main() only when launched directly as a script", async () => {
-    const exit = trapExit();
-    await expect(
-      runCli("#script/build/codecov-bundle-upload.mjs", ["node", SCRIPT, "--help"]),
-    ).rejects.toThrow("exit:0");
-    expect(exit).toHaveBeenCalledWith(0);
+    expect(
+      await runEntry("#script/build/codecov-bundle-upload.mjs", [
+        "node",
+        SCRIPT,
+        "--help",
+      ]),
+    ).toBe(0);
   });
 });

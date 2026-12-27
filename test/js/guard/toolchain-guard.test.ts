@@ -58,9 +58,11 @@ const at = (n: number): string[] => {
  *  shebang; pure library modules imported by other scripts do not. The sets
  *  are derived from the callers, never a hand list: a directly-launched file
  *  missing its shebang, or a library module that is never imported anywhere,
- *  fails here instead of drifting silently. (Workflow steps and test spawns
- *  are included so entries launched only there — e.g. persistence-bench via
- *  test subprocess, pr_presence.py via a workflow step — are pinned too.) */
+ *  fails here instead of drifting silently. Workflow steps and every test
+ *  launch shape are included — a subprocess spawn, a `SCRIPT` constant handed
+ *  to one, or the fixture helper that imports the entry in-process — so
+ *  entries launched only from a test (persistence-bench, underscore-prefix-scan)
+ *  and entries launched only from a workflow (pr_presence.py) are pinned too. */
 const entryScripts = (): Set<string> => {
   const directCallers = ["Makefile", "package.json", ".pre-commit-config.yaml"]
     .map(rel => readFileSync(resolve(ROOT, rel), "utf8"))
@@ -94,10 +96,30 @@ const entryScripts = (): Set<string> => {
     addReal(m[0]);
   }
   for (const m of testCallers.matchAll(
-    /(?:spawn|spawnSync|execFile|execFileSync)\s*\([\s\S]{0,200}?script\/[\w./-]+\.(?:mjs|py)/g,
+    /(?:spawn|spawnSync|execFile|execFileSync|runCli|runScript|runEntry|importScript)\s*\([\s\S]{0,200}?(?:#)?script\/[\w./-]+\.(?:mjs|py)/g,
   )) {
     const hit = m[0].match(/script\/[\w./-]+\.(?:mjs|py)/)?.[0];
     if (hit) addReal(hit);
+  }
+  // A test may bind the entry to a top-level constant and hand that to spawn:
+  // `const SCRIPT = resolve(process.cwd(), "script", "build", "x.mjs")`.
+  // Reading the literal path only inside the spawn call missed those, so the
+  // constant is resolved back to its path when a launch names it.
+  const scriptConsts = new Map<string, string>();
+  for (const m of testCallers.matchAll(
+    /const\s+([A-Za-z_$][\w$]*)\s*=\s*resolve\(\s*([\s\S]*?)\);/g,
+  )) {
+    const parts = [...m[2].matchAll(/"([^"]+)"/g)].map(x => x[1]);
+    const at = parts.indexOf("script");
+    if (at < 0) continue;
+    const rel = parts.slice(at).join("/");
+    if (/\.(?:mjs|py)$/.test(rel)) scriptConsts.set(m[1], rel);
+  }
+  for (const [name, rel] of scriptConsts) {
+    const launched = new RegExp(
+      `(?:spawn|spawnSync|execFile|execFileSync)\\s*\\([\\s\\S]{0,200}?\\b${name}\\b`,
+    ).test(testCallers);
+    if (launched) addReal(rel);
   }
   return found;
 };
@@ -138,6 +160,19 @@ describe("script entry shebangs", () => {
       if (!first.startsWith("#!") && !stems.has(stem)) orphans.push(rel);
     }
     expect(orphans).toEqual([]);
+  });
+
+  it("derives entries launched only through a test helper or a SCRIPT constant", () => {
+    // The derivation once read only a literal `script/…` inside a spawn call,
+    // so a test that launches through the fixture helper
+    // (`runCli("#script/check/…")`) or a top-level `SCRIPT` constant dropped
+    // out of the entry set: the shebang check never saw those files, and only
+    // the "imported by another script" assertion above kept them honest by
+    // accident. Both shapes are real in this tree, so pin the two entries they
+    // are the only launch path for.
+    const entries = entryScripts();
+    expect(entries).toContain("script/check/persistence-bench.mjs");
+    expect(entries).toContain("script/check/underscore-prefix-scan.mjs");
   });
 });
 

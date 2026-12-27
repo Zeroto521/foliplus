@@ -22,7 +22,7 @@
  *
  * Auth: `CODECOV_TOKEN` env (same GHA secret the coverage uploads use).
  */
-import { help, isEntry, parseArgs } from "../args.mjs";
+import { help, parseArgs, runCli } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { buildCodecovPayload, payloadToJson } from "./codecov-bundle-report.mjs";
 import { FAIL, OK, WARN } from "./glyph.mjs";
@@ -277,12 +277,12 @@ const main = async (argv = process.argv.slice(2)) => {
   const args = parseArgs(argv, SPEC);
   if (args.help) {
     console.log(help(SPEC));
-    process.exit(0);
+    return 0;
   }
   if (args.errors.length) {
     console.error(args.errors.join("\n"));
     console.error(help(SPEC));
-    process.exit(1);
+    return 1;
   }
 
   try {
@@ -313,7 +313,7 @@ const main = async (argv = process.argv.slice(2)) => {
     } else {
       console.error(err);
     }
-    process.exit(1);
+    return 1;
   }
 };
 
@@ -330,6 +330,4 @@ export {
 
 // CLI entry point: `node script/codecov-bundle-upload.mjs [options]`.
 // Guarded so importing this module (e.g. for tests) has no side effects.
-if (isEntry(import.meta.url, process.argv[1])) {
-  await main();
-}
+runCli(main, import.meta.url);

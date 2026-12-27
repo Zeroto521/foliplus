@@ -1,4 +1,4 @@
-import { runCli, trapExit } from "../fixture.js";
+import { runEntry } from "../fixture.js";
 import { spawnSync } from "child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
@@ -642,41 +642,31 @@ describe("CLI entry", () => {
 
   it("--help prints the usage and exits 0", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    const exit = trapExit();
-    expect(() => main(["--help"])).toThrow("exit:0");
-    expect(exit).toHaveBeenCalledWith(0);
+    expect(main(["--help"])).toBe(0);
     expect(log.mock.calls.join("\n")).toContain("Usage:");
   });
 
   it("prints the usage and exits 1 without a name", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const exit = trapExit();
-    expect(() => main([])).toThrow("exit:1");
-    expect(exit).toHaveBeenCalledWith(1);
+    expect(main([])).toBe(1);
     expect(error.mock.calls.join("\n")).toContain("Usage:");
   });
 
   it("prints parse errors and exits 1 on a malformed flag", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const exit = trapExit();
-    expect(() => main(["FooControl", "--bogus"])).toThrow("exit:1");
-    expect(exit).toHaveBeenCalledWith(1);
+    expect(main(["FooControl", "--bogus"])).toBe(1);
     expect(error.mock.calls.join("\n")).toContain("Unknown flag: --bogus");
   });
 
   it("rejects an invalid control name", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const exit = trapExit();
-    expect(() => main(["not-a-control"])).toThrow("exit:1");
-    expect(exit).toHaveBeenCalledWith(1);
+    expect(main(["not-a-control"])).toBe(1);
     expect(error.mock.calls.join("\n")).toContain("PascalCase");
   });
 
   it("rejects an invalid --position", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const exit = trapExit();
-    expect(() => main(["FooControl", "--position=nowhere"])).toThrow("exit:1");
-    expect(exit).toHaveBeenCalledWith(1);
+    expect(main(["FooControl", "--position=nowhere"])).toBe(1);
     expect(error.mock.calls.join("\n")).toContain("--position must be one of");
   });
 
@@ -709,9 +699,7 @@ describe("CLI entry", () => {
       "foliplus/__init__.py": "# package init without registries\n",
     });
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const exit = trapExit();
-    expect(() => main(["FooControl", `--root=${tmpRoot}`])).toThrow("exit:1");
-    expect(exit).toHaveBeenCalledWith(1);
+    expect(main(["FooControl", `--root=${tmpRoot}`])).toBe(1);
     expect(error.mock.calls.join("\n")).toMatch(/__init__/);
   });
 
@@ -734,10 +722,8 @@ describe("CLI entry", () => {
   });
 
   it("runs main() only when launched directly as a script", async () => {
-    const exit = trapExit();
-    await expect(
-      runCli("#script/tool/new-control.mjs", ["node", SCRIPT, "--help"]),
-    ).rejects.toThrow("exit:0");
-    expect(exit).toHaveBeenCalledWith(0);
+    expect(
+      await runEntry("#script/tool/new-control.mjs", ["node", SCRIPT, "--help"]),
+    ).toBe(0);
   });
 });

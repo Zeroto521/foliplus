@@ -25,7 +25,7 @@
  * runs it with `--verify`, which never writes and fails on a stale committed
  * file; the build itself never spawns Python.
  */
-import { help, isEntry, parseArgs } from "../args.mjs";
+import { help, parseArgs, runCli } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { PrettierOptions } from "./prettier-config.mjs";
 import { readJson, readStdinJson, readTextOr } from "./read-input.mjs";
@@ -52,17 +52,21 @@ const SPEC = {
   },
 };
 
-const _raw = parseArgs(process.argv.slice(2), SPEC);
-if (_raw.help) {
-  console.log(help(SPEC));
-  process.exit(0);
-}
-if (_raw.errors.length) {
-  console.error(_raw.errors.join("\n"));
-  console.error(help(SPEC));
-  process.exit(1);
-}
-const opts = _raw;
+/** argv-level CLI front: help and malformed input resolve to their exit code
+ *  here, so `main` stays the option-driven pipeline the tests drive. */
+const runMain = async (argv = process.argv.slice(2)) => {
+  const raw = parseArgs(argv, SPEC);
+  if (raw.help) {
+    console.log(help(SPEC));
+    return 0;
+  }
+  if (raw.errors.length) {
+    console.error(raw.errors.join("\n"));
+    console.error(help(SPEC));
+    return 1;
+  }
+  return main(raw);
+};
 
 // ── Core (exported for unit tests) ─────────────────────────────────────────
 
@@ -124,7 +128,7 @@ const buildComponentRegistry = async schema =>
  *  `o` is injectable so tests can drive every branch against temp paths.
  *  @param {{ json?: string, out: string, verify?: boolean }} [o]
  */
-const main = async (o = opts) => {
+const main = async o => {
   // The dump comes from --json or from stdin (the documented default). Both go
   // through the same contract sentences, so a missing file, a malformed dump
   // and a malformed pipe all report one line instead of a stack.
@@ -142,7 +146,7 @@ const main = async (o = opts) => {
   }
   if (input.error) {
     console.error(`${input.error}. ${hint}`);
-    process.exit(1);
+    return 1;
   }
   // A dump that parses but has no usable roster (no `controls`, an empty one)
   // is still a bad input. Only the roster check is caught: the render below
@@ -156,7 +160,7 @@ const main = async (o = opts) => {
     console.error(
       "  Re-dump the schema with: python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json",
     );
-    process.exit(1);
+    return 1;
   }
   const text = await renderComponentRegistry(names);
 
@@ -172,7 +176,7 @@ const main = async (o = opts) => {
       console.error(
         "  node script/build/emit-component-registry.mjs --json foliplus/.build/js/config-schema.json",
       );
-      process.exit(1);
+      return 1;
     }
     const existing = committed.replace(/\r\n/g, "\n");
     if (existing !== text) {
@@ -185,15 +189,14 @@ const main = async (o = opts) => {
       console.error(
         "  node script/build/emit-component-registry.mjs --json foliplus/.build/js/config-schema.json",
       );
-      process.exit(1);
+      return 1;
     }
   } else {
     writeFileSync(o.out, text, "utf-8");
   }
+  return 0;
 };
 
-export { buildComponentRegistry, componentNames, main };
+export { buildComponentRegistry, componentNames, main, runMain };
 
-if (isEntry(import.meta.url, process.argv[1])) {
-  await main();
-}
+runCli(runMain, import.meta.url);

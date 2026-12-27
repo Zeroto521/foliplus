@@ -1,12 +1,11 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   canHoldViolation,
   findOverlayContractViolations,
   main,
-  runCli,
   walk,
 } from "#script/check/dropdown-overlay-guard.mjs";
 
@@ -231,52 +230,5 @@ describe("walk and CLI paths (coverage)", () => {
     rmSync(dir, { recursive: true, force: true });
     expect(hits.length).toBe(1);
     expect(hits[0].context).toBe("call");
-  });
-
-  it("runCli exits 0 on a clean tree and 1 on a violation", () => {
-    const clean = mkdtempSync(join(tmpdir(), "overlay-guard-"));
-    mkdirSync(join(clean, "foliplus", "js", "ui"), { recursive: true });
-    writeFileSync(
-      join(clean, "foliplus", "js", "ui", "ok.ts"),
-      "const d = createDropdown({ items, overlay });\n",
-    );
-    expect(
-      runCli([clean], undefined, resolve("script/check/dropdown-overlay-guard.mjs")),
-    ).toBe(undefined); // entry mismatch -> no run
-    const prev = process.exitCode;
-    process.exitCode = undefined;
-    try {
-      runCli(
-        [clean],
-        resolve("script/check/dropdown-overlay-guard.mjs"),
-        resolve("script/check/dropdown-overlay-guard.mjs"),
-      );
-      expect(process.exitCode).toBe(0); // clean tree -> exit 0 arm
-    } finally {
-      process.exitCode = prev;
-    }
-    rmSync(clean, { recursive: true, force: true });
-  });
-
-  it("runCli sets exit code for a violation when the entry matches", () => {
-    const dir = mkdtempSync(join(tmpdir(), "overlay-guard-"));
-    mkdirSync(join(dir, "foliplus", "js", "ui"), { recursive: true });
-    writeFileSync(
-      join(dir, "foliplus", "js", "ui", "bad.ts"),
-      "const d = createDropdown({ items });\n",
-    );
-    const prev = process.exitCode;
-    process.exitCode = undefined;
-    try {
-      runCli(
-        [dir],
-        resolve("script/check/dropdown-overlay-guard.mjs"),
-        resolve("script/check/dropdown-overlay-guard.mjs"),
-      );
-      expect(process.exitCode).toBe(1);
-    } finally {
-      process.exitCode = prev;
-    }
-    rmSync(dir, { recursive: true, force: true });
   });
 });
