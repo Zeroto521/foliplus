@@ -104,17 +104,17 @@ const owner = map.foliplus.registerOwner(
 const producer = owner.events;
 producer.declare({ channel: "legend-ready", payload: "json" });
 producer.produce("legend-ready", { bins: 5 });
-// Idempotent; after the last handle releases, this producer is inactive.
-owner.release();
+// Idempotent; after the last handle is disposed, this producer is inactive.
+owner.dispose();
 ```
 
 `registerOwner(descriptor, needs)` is the neutral owner API; `events` is one
-capability it may attach. It returns `{ identity, events?, release }`, never
+capability it may attach. It returns `{ identity, events?, dispose }`, never
 accepts an owner id and never exposes the registry. `identity` is
 `{ ownerId, namespace }`: the namespace is the stable declaration, while the
 owner id is allocated per map, is monotonic and is never reused. Instances of
 one provider share the identity and its reference count when the claim is
-`multi`, which is the public default; the last `release` leaves a tombstone and
+`multi`, which is the public default; the last `dispose` leaves a tombstone and
 invalidates every old handle. A descriptor may declare
 `multiplicity: "single"`: the first registration then owns the namespace and a
 second one is refused with an `OwnerAlreadyMountedError` before it mounts. Every
