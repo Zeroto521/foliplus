@@ -154,9 +154,12 @@ const isExportExcluded = (el: Element): boolean =>
   el.matches(CONST.SEL.SKIP_EXPORT) || el.closest(CONST.SEL.SKIP_EXPORT) != null;
 
 /** The export scale, resolved once for every consumer: the configured scale
- *  when it is a usable number, else the device pixel ratio (or 1). The pixel
- *  limit and the renderer must judge the same exported size, so both read
- *  the scale from here. */
+ *  when it is a number and not NaN — a non-finite value such as Infinity is
+ *  passed through unchanged; the pixel limit then rejects it only when
+ *  `max_pixels` is configured (`max_pixels != null` — a null limit disables
+ *  the check) — else the device pixel ratio (or 1). The pixel limit and the
+ *  renderer must judge the same exported size, so both read the scale from
+ *  here. */
 const resolveExportScale = (): number => {
   const scale = CONFIG.scale;
   return typeof scale === "number" && !Number.isNaN(scale)

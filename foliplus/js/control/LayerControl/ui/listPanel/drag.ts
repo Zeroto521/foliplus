@@ -226,16 +226,24 @@ const entryAfter = (ui: LayerUI, role: string, entry: string): string | null => 
  *  INTO the folder; the edges place it as a root entry before/after the branch,
  *  which is how a layer gets between two folders — the rows are adjacent, so
  *  there is no gap to drop into. */
-const folderDropZone = (
-  row: HTMLElement,
-  clientY: number,
-): "before" | "into" | "after" => {
+/** The drop-zone vocabulary — the only place the three zone words live.
+ *  `DropZone` derives from it, so a comparison against a table member is
+ *  type-checked; the emitted strings are unchanged (an outside consumer that
+ *  compares the raw word still matches). */
+const DROP_ZONE = {
+  BEFORE: "before",
+  INTO: "into",
+  AFTER: "after",
+} as const;
+type DropZone = (typeof DROP_ZONE)[keyof typeof DROP_ZONE];
+
+const folderDropZone = (row: HTMLElement, clientY: number): DropZone => {
   const rect = row.getBoundingClientRect();
-  if (rect.height === 0) return "into";
+  if (rect.height === 0) return DROP_ZONE.INTO;
   const ratio = (clientY - rect.top) / rect.height;
-  if (ratio < 0.25) return "before";
-  if (ratio > 0.75) return "after";
-  return "into";
+  if (ratio < 0.25) return DROP_ZONE.BEFORE;
+  if (ratio > 0.75) return DROP_ZONE.AFTER;
+  return DROP_ZONE.INTO;
 };
 
 /** Why a layer gesture may not land on the row under the pointer, or null
@@ -254,7 +262,7 @@ const layerDropRefusal = (
   // sub-layers).
   if (folderKeyOf(targetRow)) {
     if (targetRow.role !== draggedEntry.role) return "same_role_only";
-    if (zone === "into" && isGroupDrag(ui, draggedEntry.id)) return "no_nest";
+    if (zone === DROP_ZONE.INTO && isGroupDrag(ui, draggedEntry.id)) return "no_nest";
     return null;
   }
   // A non-folder row reaching the verdict is a registered layer: both callers
@@ -263,7 +271,7 @@ const layerDropRefusal = (
   // A group never nests inside a folder (a member row is the same rule reached
   // from the inside) nor inside another group's middle.
   if (isGroupDrag(ui, draggedEntry.id)) {
-    if (isGroupDrag(ui, targetId) && zone === "into") return "no_nest";
+    if (isGroupDrag(ui, targetId) && zone === DROP_ZONE.INTO) return "no_nest";
     if (ui.c.folderNameOf(targetId)) return "no_nest";
   }
   const dragged = dragIdx(ui, draggedEntry);
@@ -340,7 +348,7 @@ const handleDragOverInner = (ui: LayerUI, event: DragEvent) => {
     // A folder never nests inside another folder. The middle of the row is the
     // "into" gesture; the edges still reorder the branch, so the refusal is
     // named rather than silently ignored.
-    if (folderDropZone(row, event.clientY) === "into") {
+    if (folderDropZone(row, event.clientY) === DROP_ZONE.INTO) {
       if (event.dataTransfer) event.dataTransfer.dropEffect = "none";
       row.classList.remove(CONST.CLASSES.DRAG_OVER_TOP, CONST.CLASSES.DRAG_OVER_BOTTOM);
       // Draw the refusal: without it the middle half of the row is a strip
@@ -414,9 +422,9 @@ const handleDragOverInner = (ui: LayerUI, event: DragEvent) => {
       CONST.CLASSES.DRAG_OVER_BLOCKED,
     );
     item.classList.add(
-      zone === "before"
+      zone === DROP_ZONE.BEFORE
         ? CONST.CLASSES.DRAG_OVER_TOP
-        : zone === "after"
+        : zone === DROP_ZONE.AFTER
           ? CONST.CLASSES.DRAG_OVER_BOTTOM
           : CONST.CLASSES.DRAG_OVER_INTO,
       CONST.CLASSES.DRAG_OVER_BLOCKED,
@@ -557,9 +565,9 @@ const handleDrop = (ui: LayerUI, event: DragEvent) => {
         showDragHint(ui, refusal);
         return;
       }
-      if (zone === "into") {
+      if (zone === DROP_ZONE.INTO) {
         ui.c.moveLayerToFolder(draggedEntry.id, folderKey);
-      } else if (zone === "before") {
+      } else if (zone === DROP_ZONE.BEFORE) {
         ui.c.moveLayerToRootAt(draggedEntry.id, folderKey);
       } else {
         ui.c.moveLayerToRootAt(

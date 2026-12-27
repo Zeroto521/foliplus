@@ -101,16 +101,16 @@ interface PlacementOpts {
   prefer?: PlacementSide;
 }
 
-type PlacementSide = "below" | "above";
-
 /** The placement-side vocabulary table — the only place the two literals
- *  live. `Placement.side` and `PlacementOpts.prefer` derive from it via
- *  `PlacementSide`, so a consumer comparing `side === "above"` reads a
- *  table member and a typo'd member is a compile error. */
+ *  live. `PlacementSide` derives from it, so `Placement.side` and
+ *  `PlacementOpts.prefer` cannot drift, and a consumer comparing
+ *  `side === "above"` reads a table member instead. */
 const SIDE = {
   BELOW: "below",
   ABOVE: "above",
-} as const satisfies Record<string, PlacementSide>;
+} as const;
+
+type PlacementSide = (typeof SIDE)[keyof typeof SIDE];
 
 interface Placement {
   top: number;
@@ -218,6 +218,7 @@ export type {
   SurfaceSize,
   PlacementOpts,
   Placement,
+  PlacementSide,
   SchemePicker,
   SliderValue,
   SliderMark,

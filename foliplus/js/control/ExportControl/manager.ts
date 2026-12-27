@@ -13,6 +13,7 @@ import { type ExportBoundsRecord, openExportBoundsRecord } from "./persistence.j
 import { canvasToBlob } from "./session.js";
 import {
   type CropRect,
+  EXPORT_MODE_CLAIM,
   EXPORT_PHASE,
   type ExportPhase,
   type RenderStats,
@@ -347,9 +348,9 @@ class ExportManager {
     // In-flight render and mode claim are the same fact, written here once.
     const mode =
       phase === EXPORT_PHASE.EXPORTING
-        ? "exporting"
+        ? EXPORT_MODE_CLAIM[EXPORT_PHASE.EXPORTING]
         : phase === EXPORT_PHASE.CROP
-          ? "selecting"
+          ? EXPORT_MODE_CLAIM[EXPORT_PHASE.CROP]
           : null;
     this.modes.setMode(this.config.name, mode);
   }

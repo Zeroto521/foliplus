@@ -126,8 +126,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/ui/slider/bubble.ts",
-    line: 98,
-    lines: [98],
+    line: 99,
+    lines: [99],
     reason: "the page-level scroll listener dismisses every live bubble",
   },
   {

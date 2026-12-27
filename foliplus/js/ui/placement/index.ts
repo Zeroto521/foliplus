@@ -36,7 +36,14 @@
  * preference) is passed in as options, not re-implemented.
  */
 import { clamp } from "../math.js";
-import type { Placement, PlacementBox, PlacementOpts, SurfaceSize } from "../type.js";
+import {
+  type Placement,
+  type PlacementBox,
+  type PlacementOpts,
+  type PlacementSide,
+  SIDE,
+  type SurfaceSize,
+} from "../type.js";
 
 const widthOf = (r: PlacementBox): number => r.right - r.left;
 const heightOf = (r: PlacementBox): number => r.bottom - r.top;
@@ -135,19 +142,19 @@ const computePlacement = (
   // even when below is the tighter strip.
   const aboveFits = availAbove >= flipRoom;
   const belowFits = availBelow >= flipRoom;
-  const side: "below" | "above" =
-    opts.prefer === "above"
+  const side: PlacementSide =
+    opts.prefer === SIDE.ABOVE
       ? aboveFits
-        ? "above"
-        : "below"
+        ? SIDE.ABOVE
+        : SIDE.BELOW
       : belowFits || availAbove <= availBelow
-        ? "below"
-        : "above";
+        ? SIDE.BELOW
+        : SIDE.ABOVE;
 
   // ⑤ Height cap: capped to the chosen strip's available space, then the
   // row floor is applied but capped at the frame height, and the result
   // is bounded by the frame.
-  const availH = side === "below" ? availBelow : availAbove;
+  const availH = side === SIDE.BELOW ? availBelow : availAbove;
   const stripCapped = Math.min(desiredH, availH);
   const maxHeight = Math.max(
     0,
@@ -159,7 +166,7 @@ const computePlacement = (
   // away from its anchor.
   const renderedH = Math.min(surface.height, maxHeight);
   const naturalTop =
-    side === "below" ? anchor.bottom + gap : anchor.top - gap - renderedH;
+    side === SIDE.BELOW ? anchor.bottom + gap : anchor.top - gap - renderedH;
   const top = clamp(naturalTop, frame.top, frame.bottom - renderedH);
 
   // ⑦ Horizontal alignment, then clamp into the frame.

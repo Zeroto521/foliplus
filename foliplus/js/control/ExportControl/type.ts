@@ -31,6 +31,19 @@ const EXPORT_PHASE = {
 
 type ExportPhase = (typeof EXPORT_PHASE)[keyof typeof EXPORT_PHASE];
 
+/** The ModeManager claim each non-idle phase registers. The mode strings are
+ *  the interaction-claim vocabulary, not a second phase table: exporting
+ *  reuses its phase word, crop claims "selecting". `setMode` takes
+ *  `string | null`, so the table is stated as `satisfies Record<phase, string>`
+ *  and a typo'd claim fails here instead of at the registry. */
+const EXPORT_MODE_CLAIM = {
+  [EXPORT_PHASE.EXPORTING]: "exporting",
+  [EXPORT_PHASE.CROP]: "selecting",
+} as const satisfies Record<
+  typeof EXPORT_PHASE.EXPORTING | typeof EXPORT_PHASE.CROP,
+  string
+>;
+
 /** Loaded saved bounds from storage. */
 interface SavedBounds {
   nw: LatLngPoint;
@@ -108,7 +121,7 @@ interface TileLoadStats {
   failed: number;
 }
 
-export { EXPORT_PHASE };
+export { EXPORT_MODE_CLAIM, EXPORT_PHASE };
 
 export type {
   CropRect,

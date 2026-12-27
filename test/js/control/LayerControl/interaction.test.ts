@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { type Mock, afterEach, describe, expect, it, vi } from "vitest";
 import { ensureInteraction } from "#core/interaction/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import {
@@ -13,18 +13,23 @@ import {
 
 // ---- Mock the real InteractionManager. The real one creates doc-level
 // listeners + a MutationObserver that don't auto-teardown cleanly in jsdom.
-// The factory is hoisted by vi.mock(), so it creates its own spy internally.
-// Each call to ensureInteraction() returns a fresh object, but that IS the
-// object registerInteractions() uses, so we can grab the register spy from
-// ensureInteraction's mock results after each call.
+// The factory is hoisted by vi.mock(), so the spy it hands back is created
+// first by vi.hoisted(). Its type comes from the manager's own `register`
+// signature: `mock.calls[i][1]` is then the defs array itself, with no cast.
+// The interface behind that signature stays internal to the manager — exporting
+// it for a test would be a dead export (no production consumer), and a deep
+// import would break the test barrel rule.
+type RegisterFn = ReturnType<typeof ensureInteraction>["register"];
+
+const registerSpy = vi.hoisted(() => vi.fn<RegisterFn>(() => () => {}));
+
 vi.mock("#core/interaction/index.js", () => ({
-  ensureInteraction: vi.fn(() => ({
-    register: vi.fn(() => () => {}),
-  })),
+  ensureInteraction: vi.fn(() => ({ register: registerSpy })),
 }));
 
-function getRegisterSpy(): any {
-  return vi.mocked(ensureInteraction).mock.results[0]?.value?.register;
+/** The one register spy the mocked `ensureInteraction` returns. */
+function getRegisterSpy(): Mock<RegisterFn> {
+  return registerSpy;
 }
 
 function makeUI(): any {
@@ -128,7 +133,7 @@ describe("LayerControl registerInteractions", () => {
     const ui = makeUI();
     registerInteractions(ui);
 
-    const defs = getRegisterSpy().mock.calls[0][1] as any[];
+    const defs = getRegisterSpy().mock.calls[0][1];
     const keyDefs = defs.filter(d => d.container);
     expect(keyDefs).toHaveLength(7);
     for (const d of keyDefs) {
@@ -140,7 +145,7 @@ describe("LayerControl registerInteractions", () => {
     const ui = makeUI();
     registerInteractions(ui);
 
-    const defs = getRegisterSpy().mock.calls[0][1] as any[];
+    const defs = getRegisterSpy().mock.calls[0][1];
     const keyDefs = defs.filter(d => d.container);
     for (const d of keyDefs) {
       const event = { key: d.key } as unknown as KeyboardEvent;
@@ -162,7 +167,7 @@ describe("LayerControl registerInteractions", () => {
     const ui = makeUI();
     registerInteractions(ui);
 
-    const defs = getRegisterSpy().mock.calls[0][1] as any[];
+    const defs = getRegisterSpy().mock.calls[0][1];
     const mouseDefs = defs.filter(d => d.event === "mousedown");
     expect(mouseDefs).toHaveLength(1);
     // The press must keep its native behavior (focus move, map drag), so the
@@ -172,7 +177,7 @@ describe("LayerControl registerInteractions", () => {
     expect(mouseDefs[0].container).toBeUndefined();
     expect(mouseDefs[0].key).toBeUndefined();
 
-    mouseDefs[0].handler({ type: "mousedown" });
+    mouseDefs[0].handler(new MouseEvent("mousedown"));
     expect(ui.handleOutsideMousedown).toHaveBeenCalledTimes(1);
   });
 });

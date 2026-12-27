@@ -58,7 +58,7 @@ def _assert_rejected(spec: object, error: str) -> None:
         return
     locator, _, detail = message.partition(": ")
     assert _LOCATED.fullmatch(f"{locator}: "), message
-    # Five curated entries store a fragment of the detail (e.g. "longer than
+    # The curated entries store a fragment of the detail (e.g. "longer than
     # 512" for "$get path is longer than 512"), so the exact pin is the
     # locator: the fragment must sit in the detail, not anywhere in the
     # message. The generated fixture above is pinned by equality.

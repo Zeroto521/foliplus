@@ -43,8 +43,10 @@ const markerOf = (lat: number, lng: number, extra: Extra = {}): L.CircleMarker =
   return marker;
 };
 
-/** A container the leaf walk descends: `eachLayer` is its whole contract. */
-const groupOf = (children: L.Layer[]): L.LayerGroup =>
+/** A container the leaf walk descends: `eachLayer` is its whole contract, and
+ *  `L.Layer` is the whole promise `QueryWalkDeps.resolveLayer` makes — the
+ *  fake is not a `LayerGroup` and must not claim to be one. */
+const groupOf = (children: L.Layer[]): L.Layer =>
   asLayer({
     eachLayer: (fn: (layer: L.Layer) => void) => children.forEach(child => fn(child)),
   });

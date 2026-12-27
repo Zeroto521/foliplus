@@ -531,9 +531,7 @@ describe("attachPolygonUI — drag flow", () => {
 
     // The centroid dot is the first L.circleMarker built (rebuildCentroid).
     // Patch its position AFTER attach so onDrag reads a mutable latlng.
-    const centroidDot = window.L.circleMarker.mock.results[0].value as unknown as {
-      getLatLng: () => L.LatLng;
-    };
+    const centroidDot = window.L.circleMarker.mock.results[0].value;
     const centroidPos: L.LatLng = { lat: 1, lng: 0.5 };
     centroidDot.getLatLng = vi.fn(() => ({ ...centroidPos }));
     const centroidDrag = dragHandlers.at(-1)!;

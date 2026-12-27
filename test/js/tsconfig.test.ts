@@ -42,6 +42,19 @@ const files = walk(SRC);
 const read = (p: string) => readFileSync(p, "utf-8");
 const rel = (p: string) => p.slice(REPO_ROOT.length + 1).replace(/\\/g, "/");
 
+/** The guard's own file states `as any` in prose and in the negative fixtures
+ *  below, so it is the one test file the test-tree scan skips. */
+const GUARD_SELF = "test/js/tsconfig.test.ts";
+
+/** The test tree is a type-escape surface too: `as any` in a test hides a
+ *  wrong fixture exactly as silently as in production. The scan reuses the
+ *  same code surface and prefilter, so comments, strings and templates stay
+ *  prose/data. The @ts-* directives are NOT extended here: a negative type
+ *  test legitimately uses `@ts-expect-error` to prove a shape is rejected. */
+const testFiles = walk(resolve(REPO_ROOT, "test/js")).filter(
+  f => rel(f) !== GUARD_SELF,
+);
+
 // No alias reaches test/js (package.json imports, the build aliases and
 // vitest.config.mjs all stop at foliplus/js and script/), so read the program
 // file through the one const this test needs anyway.
@@ -289,6 +302,10 @@ const matchesIn = (
 // is shared with the teeth tests below, so a change here cannot leave them
 // testing a stale copy.
 const AS_ANY = /\bas\s+any\b/g;
+/** Raw-text prefilter for `as any`, shared by the production and test scans. */
+const hasAsAnyToken = (source: string): boolean =>
+  hasTokenSequence(source, /\bas\b/g, ["any"]);
+
 type BannedPattern = {
   name: string;
   re: RegExp;
@@ -302,7 +319,7 @@ const BANNED: BannedPattern[] = [
     name: "`as any`",
     re: AS_ANY,
     surface: "code",
-    prefilter: source => hasTokenSequence(source, /\bas\b/g, ["any"]),
+    prefilter: hasAsAnyToken,
   },
   {
     name: "`@ts-ignore`",
@@ -432,6 +449,19 @@ describe("production type-system bypasses", () => {
       expect(ambientIncludeProblems(JSON.parse(stripJsonComments(raw)))).toEqual([]);
     });
   }
+});
+
+describe("test type-system bypasses", () => {
+  it("scans a non-trivial test tree", () => {
+    expect(testFiles.length).toBeGreaterThanOrEqual(500);
+  });
+
+  it("contains no `as any`", () => {
+    const hits = testFiles
+      .map(f => ({ f, n: matchesIn(f, AS_ANY, "code", hasAsAnyToken) }))
+      .filter(x => x.n > 0);
+    expect(hits, hits.map(h => `${rel(h.f)}: ${h.n}`).join("\n")).toEqual([]);
+  });
 });
 
 // Teeth: the surface split is what makes the two checks agree with their

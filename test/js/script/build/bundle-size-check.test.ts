@@ -1047,12 +1047,19 @@ describe("toolchain drift", () => {
     const root = mkTmp();
     const size = dist(root);
     const parse = JSON.parse;
-    JSON.parse = ((text: string, ...rest: unknown[]) => {
+    const reviver = (
+      text: string,
+      reviverArg?: Parameters<typeof parse>[1],
+    ): unknown => {
       if (typeof text === "string" && /"name"\s*:\s*"esbuild"/.test(text)) {
         throw new Error("bad json");
       }
-      return parse(text, ...(rest as any[]));
-    }) as typeof JSON.parse;
+      return parse(text, reviverArg);
+    };
+    // Fixture seam: `reviver` restates the host `JSON.parse` signature so the
+    // temporary override keeps its types; the assertion narrows to that exact
+    // signature (no `any`, no widened escape).
+    JSON.parse = reviver as typeof JSON.parse;
     try {
       const out = runCheck(root, {
         files: { "a.min.js": size },
