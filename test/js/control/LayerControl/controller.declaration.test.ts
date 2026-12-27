@@ -333,21 +333,26 @@ describe("LayerAPI.isFilterable — the panel gate", () => {
       getElement: () => document.createElement("path"),
     };
     const layer = { options: {}, eachLayer: (fn: (l: unknown) => void) => fn(leaf) };
-    const { manager } = initFixture({
+    const { manager, map } = initFixture({
       data: [{ id: "gate1", name: "G", role: "overlay", layer }],
     });
     expect(manager.isFilterable("gate1")).toBe(true);
+    // The public slot, not only the class method: the facade forwards to this
+    // one judgement (the probe-true branch).
+    expect(map.foliplus.LayerAPI.isFilterable("gate1")).toBe(true);
   });
 
   it("answers false when the row declares no filter capability", () => {
     // Base layers never receive the generic capability pair, so the menu shows
     // no Filter entry; the public read must not answer a yes the menu
     // contradicts.
-    const { manager } = initFixture({
+    const { manager, map } = initFixture({
       data: [{ id: "gateBase", name: "Base", role: "base", layer: polygonLayer() }],
     });
     expect(manager.layerRegistry.get("gateBase")?.filterProvider).toBeNull();
     expect(manager.isFilterable("gateBase")).toBe(false);
+    // The capability half alone can answer false through the public slot.
+    expect(map.foliplus.LayerAPI.isFilterable("gateBase")).toBe(false);
   });
 
   it("answers true for a component-owned model with no generic field", () => {
@@ -355,7 +360,7 @@ describe("LayerAPI.isFilterable — the panel gate", () => {
     // a model, so the bounded generic probe reads false while the entry the
     // panel offers is real.
     const provider = vi.fn(() => ({ dimensions: [], kept: 0, total: 0 }));
-    const { manager } = initFixture({ data: [] });
+    const { manager, map } = initFixture({ data: [] });
     manager.registerLayer({
       id: "gateOwned",
       name: "Owned",
@@ -366,6 +371,8 @@ describe("LayerAPI.isFilterable — the panel gate", () => {
     });
     expect(manager.hasFilterFields("gateOwned")).toBe(false);
     expect(manager.isFilterable("gateOwned")).toBe(true);
+    // The `filterProvider() !== null` branch, read through the public slot.
+    expect(map.foliplus.LayerAPI.isFilterable("gateOwned")).toBe(true);
   });
 
   it("is mounted on the public facade as the same judgement", () => {

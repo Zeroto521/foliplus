@@ -303,7 +303,10 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
   // (with the empty-state reason as tooltip) so the user is told why, instead
   // of opening an empty panel.
   const filterInfo = filterCapabilityOf(ui, layerId);
-  const filterHasFields = layerSupportsFilter(ui, layerId);
+  // One source: the controller's gate is the same judgement the public
+  // `LayerAPI.isFilterable` exposes (capability declaration + presence), so the
+  // menu row and a programmatic caller cannot disagree.
+  const filterHasFields = ui.c.isFilterable(layerId);
   // Consistent with style: a hidden layer gets no visual feedback from a
   // filter action (the panel would target an invisible layer), so the entry
   // is disabled for the same reason style is. Tooltip priority mirrors
@@ -499,17 +502,6 @@ const deleteModeFor = (ui: LayerUI, layerId: string): DeleteMode => {
 const isComponentLayer = (ui: LayerUI, layerId: string): boolean => {
   return typeof ui.c.layerRegistry.get(layerId)?.styleApply === "function";
 };
-
-/** Gate for the ⋮ filter entry. One source: the controller's `isFilterable`
- *  is the same combined judgement the public `LayerAPI.isFilterable` exposes —
- *  the row's own capability declaration (`filterProvider` + `filterSetter`,
- *  never inferred from style delegation: MeasureControl declares style
- *  delegation too and its rows are not filterable) plus an O(K) presence
- *  probe or a component-owned model. The gate, the panel and the owner read
- *  the same declaration, so the menu row cannot promise a panel that would
- *  open empty. */
-const layerSupportsFilter = (ui: LayerUI, layerId: string): boolean =>
-  ui.c.isFilterable(layerId);
 
 /** A menu entry's label. Every entry wraps its text in a span so the flex
  *  layout (icon left, label right) is identical across the role, folder and

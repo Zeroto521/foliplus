@@ -1,5 +1,5 @@
 // core/layer/runtime/capabilityProbe — leaf-level capability recognizers, one-walk carrier probing, and the surface capability resolution composed from them.
-import * as CONST from "../const.js";
+import { CAP_TIER, LAYER_KIND, PANE_ROLE } from "../const.js";
 import type { LayerKind } from "../model/layer.js";
 import { deriveLayerKind } from "./capabilityQuery.js";
 import { isMigratableLeaf } from "./carrier.js";
@@ -236,7 +236,7 @@ const isArealStyleLeaf = (node: unknown): boolean => {
 };
 
 /** One capability tier: a carrier answer, never a boolean. */
-type CapabilityTier = (typeof CONST.CAP_TIER)[keyof typeof CONST.CAP_TIER];
+type CapabilityTier = (typeof CAP_TIER)[keyof typeof CAP_TIER];
 
 /** The surface facts a declared-only tier reads. Structural on purpose: the
  *  surface owns its full options type, and the profile names only the fields
@@ -272,36 +272,32 @@ const hasPixelRadius = (leaf: L.Layer): boolean => isPixelRadiusLeaf(leaf);
  *  api.ts) describes the global LayerAPI surface and is not a second
  *  capability fact about a layer. */
 const CAPABILITY_PROFILE = {
-  fill: { probe: isArealStyleLeaf, cluster: CONST.CAP_TIER.NONE },
-  stroke: { probe: hasSetStyle, cluster: CONST.CAP_TIER.NONE },
-  size: { probe: hasPixelRadius, cluster: CONST.CAP_TIER.NONE },
-  icon: { probe: hasSetIcon, cluster: CONST.CAP_TIER.NONE },
-  iconColor: { probe: hasIconColorLeaf, cluster: CONST.CAP_TIER.NONE },
-  markerColor: { probe: hasMarkerColorLeaf, cluster: CONST.CAP_TIER.NONE },
-  opacity: { probe: null, cluster: CONST.CAP_TIER.NONE },
+  fill: { probe: isArealStyleLeaf, cluster: CAP_TIER.NONE },
+  stroke: { probe: hasSetStyle, cluster: CAP_TIER.NONE },
+  size: { probe: hasPixelRadius, cluster: CAP_TIER.NONE },
+  icon: { probe: hasSetIcon, cluster: CAP_TIER.NONE },
+  iconColor: { probe: hasIconColorLeaf, cluster: CAP_TIER.NONE },
+  markerColor: { probe: hasMarkerColorLeaf, cluster: CAP_TIER.NONE },
+  opacity: { probe: null, cluster: CAP_TIER.NONE },
   zoomRange: {
     probe: null,
-    cluster: CONST.CAP_TIER.NONE,
+    cluster: CAP_TIER.NONE,
     surface: opts =>
-      opts.layer instanceof L.GridLayer ? CONST.CAP_TIER.NATIVE : CONST.CAP_TIER.NONE,
+      opts.layer instanceof L.GridLayer ? CAP_TIER.NATIVE : CAP_TIER.NONE,
   },
   visibility: {
     probe: null,
-    cluster: CONST.CAP_TIER.NATIVE,
+    cluster: CAP_TIER.NATIVE,
     surface: opts =>
-      opts.layer
-        ? CONST.CAP_TIER.NATIVE
-        : opts.canvas
-          ? CONST.CAP_TIER.PANE
-          : CONST.CAP_TIER.NONE,
+      opts.layer ? CAP_TIER.NATIVE : opts.canvas ? CAP_TIER.PANE : CAP_TIER.NONE,
   },
   label: {
     probe: null,
-    cluster: CONST.CAP_TIER.NONE,
+    cluster: CAP_TIER.NONE,
     surface: opts =>
-      opts.paneSpecs?.some(spec => spec.role === CONST.PANE_ROLE.LABEL)
-        ? CONST.CAP_TIER.PANE
-        : CONST.CAP_TIER.NONE,
+      opts.paneSpecs?.some(spec => spec.role === PANE_ROLE.LABEL)
+        ? CAP_TIER.PANE
+        : CAP_TIER.NONE,
   },
 } as const satisfies Record<CapabilitySlot, CapabilityProfileRow>;
 
@@ -513,18 +509,18 @@ const detectCapabilities = (
     // is no vector stroke axis on a solid color.
     return {
       capabilities: {
-        fill: CONST.CAP_TIER.NATIVE,
-        stroke: CONST.CAP_TIER.NONE,
-        size: CONST.CAP_TIER.NONE,
-        icon: CONST.CAP_TIER.NONE,
-        iconColor: CONST.CAP_TIER.NONE,
-        markerColor: CONST.CAP_TIER.NONE,
-        opacity: CONST.CAP_TIER.PANE,
-        zoomRange: CONST.CAP_TIER.PANE,
+        fill: CAP_TIER.NATIVE,
+        stroke: CAP_TIER.NONE,
+        size: CAP_TIER.NONE,
+        icon: CAP_TIER.NONE,
+        iconColor: CAP_TIER.NONE,
+        markerColor: CAP_TIER.NONE,
+        opacity: CAP_TIER.PANE,
+        zoomRange: CAP_TIER.PANE,
         label,
         relocatable: true,
         bounds: false,
-        visibility: CONST.CAP_TIER.PANE,
+        visibility: CAP_TIER.PANE,
       },
       treeDerived: false,
     };
@@ -535,7 +531,7 @@ const detectCapabilities = (
   // undeclared MarkerCluster still resolves to `kind: "cluster"` through
   // `kindOf`, and a declared `kind: "cluster"` reaches this branch without
   // needing the plugin's group to still look like a MarkerCluster.
-  if (kindOf(opts) === CONST.LAYER_KIND.CLUSTER) {
+  if (kindOf(opts) === LAYER_KIND.CLUSTER) {
     return {
       capabilities: { ...CLUSTER_CAPABILITIES, label },
       treeDerived: false,
@@ -550,18 +546,18 @@ const detectCapabilities = (
     const zoomRange: LayerCapabilities["zoomRange"] = surfaceTierOf("zoomRange", opts);
     return {
       capabilities: {
-        fill: CONST.CAP_TIER.NONE,
-        stroke: CONST.CAP_TIER.NONE,
-        size: CONST.CAP_TIER.NONE,
-        icon: CONST.CAP_TIER.NONE,
-        iconColor: CONST.CAP_TIER.NONE,
-        markerColor: CONST.CAP_TIER.NONE,
-        opacity: CONST.CAP_TIER.NATIVE,
+        fill: CAP_TIER.NONE,
+        stroke: CAP_TIER.NONE,
+        size: CAP_TIER.NONE,
+        icon: CAP_TIER.NONE,
+        iconColor: CAP_TIER.NONE,
+        markerColor: CAP_TIER.NONE,
+        opacity: CAP_TIER.NATIVE,
         zoomRange,
         label,
         relocatable: true,
         bounds: hasBoundsLeaf(layer),
-        visibility: CONST.CAP_TIER.NATIVE,
+        visibility: CAP_TIER.NATIVE,
       },
       treeDerived: false,
     };
@@ -613,8 +609,8 @@ const detectCapabilities = (
         icon: carrier.icon,
         iconColor: carrier.iconColor,
         markerColor: carrier.markerColor,
-        opacity: paneCarrier ? CONST.CAP_TIER.PANE : CONST.CAP_TIER.NONE,
-        zoomRange: CONST.CAP_TIER.PANE,
+        opacity: paneCarrier ? CAP_TIER.PANE : CAP_TIER.NONE,
+        zoomRange: CAP_TIER.PANE,
         label,
         relocatable: paneCarrier,
         bounds: Boolean(opts.getBounds) || hasBoundsLeaf(layer),
@@ -636,8 +632,8 @@ const detectCapabilities = (
         icon: carrier.icon,
         iconColor: carrier.iconColor,
         markerColor: carrier.markerColor,
-        opacity: paneCarrier ? CONST.CAP_TIER.PANE : CONST.CAP_TIER.NONE,
-        zoomRange: CONST.CAP_TIER.PANE,
+        opacity: paneCarrier ? CAP_TIER.PANE : CAP_TIER.NONE,
+        zoomRange: CAP_TIER.PANE,
         label,
         relocatable: paneCarrier,
         bounds: hasBoundsLeaf(layer),
@@ -650,14 +646,14 @@ const detectCapabilities = (
   // No layer at all and no canvas — nothing to write.
   return {
     capabilities: {
-      fill: CONST.CAP_TIER.NONE,
-      stroke: CONST.CAP_TIER.NONE,
-      size: CONST.CAP_TIER.NONE,
-      icon: CONST.CAP_TIER.NONE,
-      iconColor: CONST.CAP_TIER.NONE,
-      markerColor: CONST.CAP_TIER.NONE,
-      opacity: CONST.CAP_TIER.NONE,
-      zoomRange: CONST.CAP_TIER.NONE,
+      fill: CAP_TIER.NONE,
+      stroke: CAP_TIER.NONE,
+      size: CAP_TIER.NONE,
+      icon: CAP_TIER.NONE,
+      iconColor: CAP_TIER.NONE,
+      markerColor: CAP_TIER.NONE,
+      opacity: CAP_TIER.NONE,
+      zoomRange: CAP_TIER.NONE,
       label,
       relocatable: false,
       bounds: false,
