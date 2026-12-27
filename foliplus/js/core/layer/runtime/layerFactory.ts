@@ -26,6 +26,7 @@ import type {
   PaneSpec,
   RegisterLayerOpts,
   StyleApply,
+  SurfaceHandle,
 } from "./type.js";
 import { zFor } from "./z.js";
 import { cancelMapPaneTranslate } from "#core/leaflet/index.js";
@@ -92,8 +93,8 @@ interface CreateSurfaceOpts {
   folder?: string | null;
 }
 
-/** Content handle returned by `createSurface` — the discriminated-union branch. */
-type SurfaceContentHandle =
+/** Content returned by `createSurface` — the discriminated-union branch. */
+type SurfaceContent =
   | {
       kind: "layers";
       mainLayer: L.LayerGroup;
@@ -132,45 +133,13 @@ type SurfaceContentHandle =
       layer: L.Layer | null;
     };
 
-/** Return type of `LayerFactory.createSurface`. Discriminated union over the
- *  content kind: every variant answers the public `SurfaceHandle` half
- *  (`register`/`unregister`/`isRegistered`/`bringToFront`/`dispose`), and the
- *  canvas and color variants own a pane, so only they carry a real `dispose`.
- *  The layers and custom variants release no factory-owned resource, so their
- *  `dispose` is the registry half alone (`unregister()`). */
-type FactorySurfaceHandle =
-  | {
-      content: Extract<SurfaceContentHandle, { kind: "layers" }>;
-      register: () => void;
-      unregister: () => void;
-      isRegistered: boolean;
-      bringToFront: () => void;
-      dispose: () => void;
-    }
-  | {
-      content: Extract<SurfaceContentHandle, { kind: "canvas" }>;
-      register: () => void;
-      unregister: () => void;
-      isRegistered: boolean;
-      bringToFront: () => void;
-      dispose: () => void;
-    }
-  | {
-      content: Extract<SurfaceContentHandle, { kind: "color" }>;
-      register: () => void;
-      unregister: () => void;
-      isRegistered: boolean;
-      bringToFront: () => void;
-      dispose: () => void;
-    }
-  | {
-      content: Extract<SurfaceContentHandle, { kind: "custom" }>;
-      register: () => void;
-      unregister: () => void;
-      isRegistered: boolean;
-      bringToFront: () => void;
-      dispose: () => void;
-    };
+/** Return type of `LayerFactory.createSurface`: the public `SurfaceHandle` half
+ *  (`register`/`unregister`/`isRegistered`/`bringToFront`/`dispose`) plus the
+ *  content discriminant. The canvas and color variants own a pane, so only
+ *  they carry a real `dispose`; the layers and custom variants release no
+ *  factory-owned resource, so their `dispose` is the registry half alone
+ *  (`unregister()`). */
+type CreatedSurface = SurfaceHandle & { content: SurfaceContent };
 
 /** Dependency injection contract for LayerFactory. */
 interface LayerFactoryDeps {
@@ -332,17 +301,25 @@ class LayerFactory {
 
   createSurface(
     opts: CreateSurfaceOpts & { content: { kind: "layers" } },
-  ): Extract<FactorySurfaceHandle, { content: { kind: "layers" } }>;
+  ): SurfaceHandle & {
+    content: Extract<SurfaceContent, { kind: typeof CONTENT_KIND.LAYERS }>;
+  };
   createSurface(
     opts: CreateSurfaceOpts & { content: { kind: "canvas" } },
-  ): Extract<FactorySurfaceHandle, { content: { kind: "canvas" } }>;
+  ): SurfaceHandle & {
+    content: Extract<SurfaceContent, { kind: typeof CONTENT_KIND.CANVAS }>;
+  };
   createSurface(
     opts: CreateSurfaceOpts & { content: { kind: "color"; color: string } },
-  ): Extract<FactorySurfaceHandle, { content: { kind: "color" } }>;
+  ): SurfaceHandle & {
+    content: Extract<SurfaceContent, { kind: typeof CONTENT_KIND.COLOR }>;
+  };
   createSurface(
     opts: CreateSurfaceOpts & { content: { kind: "custom" } },
-  ): Extract<FactorySurfaceHandle, { content: { kind: "custom" } }>;
-  createSurface(opts: CreateSurfaceOpts): FactorySurfaceHandle {
+  ): SurfaceHandle & {
+    content: Extract<SurfaceContent, { kind: typeof CONTENT_KIND.CUSTOM }>;
+  };
+  createSurface(opts: CreateSurfaceOpts): CreatedSurface {
     // Unreachable for typed callers (CreateSurfaceOpts.id is required); kept as a
     // guard for untyped JS callers that skip the overload.
     if (opts.content.kind === CONTENT_KIND.CANVAS && !opts.id) {
@@ -402,7 +379,7 @@ class LayerFactory {
     let preUnregister: () => void = () => {};
     /* eslint-enable @typescript-eslint/no-empty-function */
     let shouldUnregister: () => boolean = () => true;
-    let content: SurfaceContentHandle;
+    let content: SurfaceContent;
 
     const register = () => {
       // registerIdempotent: the layers branch sets it false (register always
