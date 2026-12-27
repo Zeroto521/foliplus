@@ -151,7 +151,7 @@ export const stubPointLayers = (
       ? {
           id,
           name: info.name,
-          kind: info.kind ?? "vector",
+          carrierKind: info.kind ?? "vector",
           role: "overlay",
           parentKey: null,
           path: [],

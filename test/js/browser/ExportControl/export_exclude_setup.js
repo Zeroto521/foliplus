@@ -16,7 +16,7 @@
   if (!api) return { error: "no LayerAPI" };
 
   for (const li of [...layerList()]) {
-    if (li.kind === TILE)
+    if (li.carrierKind === TILE)
       api.dispatch({ kind: "visibility", id: li.id, visible: false });
   }
 

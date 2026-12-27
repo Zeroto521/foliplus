@@ -116,7 +116,7 @@ describe("scanMapLayers", () => {
     api.getLayer = vi.fn((id: string) => ({
       id,
       name: "Row name",
-      kind: "vector" as const,
+      carrierKind: "vector" as const,
       role: "overlay" as const,
       parentKey: null,
       path: [],

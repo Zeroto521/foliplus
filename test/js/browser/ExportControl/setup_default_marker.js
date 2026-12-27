@@ -29,7 +29,7 @@
   // Hide tile layers so the export shows the marker over the plain
   // background, not over opaque OSM tiles (which would mask the red icon).
   for (const li of [...layerList()]) {
-    if (li.kind === TILE)
+    if (li.carrierKind === TILE)
       api.dispatch({ kind: "visibility", id: li.id, visible: false });
   }
 
