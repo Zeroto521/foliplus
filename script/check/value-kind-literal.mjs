@@ -45,6 +45,7 @@ import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 
+/** Walk a directory and return source files (`.ts`), skipping build dirs. */
 const walk = (dir, out = []) =>
   collectSources(dir, { suffixes: [".ts"], skipDirs: SKIP_DIR, out });
 
@@ -57,7 +58,6 @@ const EXCLUDE_FILES = new Set(["foliplus/js/core/layer/resolve/filterFeature.ts"
 /** Files that may legitimately hold the literals (they define the constant). */
 const WHITELIST_FILES = new Set(["foliplus/js/core/value/valueKind.ts"]);
 
-/** Walk a directory and return source files (`.ts`), skipping build dirs. */
 /** Is `node` a property/element access on a `.kind` member? */
 const isKindAccess = node => {
   if (ts.isPropertyAccessExpression(node)) return node.name.text === "kind";

@@ -268,9 +268,89 @@ describe("filter source keys use the FILTER_SOURCE constant", () => {
     expect(hits[0].line).toBe(1);
     expect(hits[0].text).toContain("measure");
   });
+
+  it("flags single-quoted and template-literal source keys too", () => {
+    // The scanner once only looked for `"measure"`. A single-quoted or
+    // template spelling is the same persisted key and must drift just as
+    // loudly as the double-quoted one.
+    const dir = mkdtempSync(join(TMP_BASE, "filter-source-quotes-"));
+    mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    writeFileSync(
+      join(dir, "foliplus", "js", "control", "MeasureControl", "bad.ts"),
+      "const a = 'measure';\nconst b = `measure`;\n",
+    );
+    const hits = findBareFilterSourceKeys(dir);
+    rmSync(dir, { recursive: true, force: true });
+    expect(hits.map(hit => hit.line)).toEqual([1, 2]);
+  });
+
+  it("ignores a comment mention and an escaped spelling", () => {
+    // Neither a comment nor a quote inside a regex is a string literal; an
+    // escaped quote inside a literal is not the key either.
+    const dir = mkdtempSync(join(TMP_BASE, "filter-source-negatives-"));
+    mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    writeFileSync(
+      join(dir, "foliplus", "js", "control", "MeasureControl", "ok.ts"),
+      [
+        '// "measure" is the key.',
+        "/* 'measure' is the key too. */",
+        'const a = "mea\\"sure";',
+        "const b = 'mea\\'sure';",
+        'const re = /"/;',
+        "const c = 1;",
+        "",
+      ].join("\n"),
+    );
+    expect(findBareFilterSourceKeys(dir)).toEqual([]);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("keeps scanning after a regex that contains a quote", () => {
+    // A naive literal scanner would read the quote inside /"/ as a string
+    // opener and swallow the real literal after it. The shared masker blanks
+    // the regex body first, so the second line is still reported.
+    const dir = mkdtempSync(join(TMP_BASE, "filter-source-regex-"));
+    mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    writeFileSync(
+      join(dir, "foliplus", "js", "control", "MeasureControl", "bad.ts"),
+      'const re = /"/;\nconst x = "measure";\n',
+    );
+    const hits = findBareFilterSourceKeys(dir);
+    rmSync(dir, { recursive: true, force: true });
+    expect(hits).toHaveLength(1);
+    expect(hits[0].line).toBe(2);
+  });
 });
 
 describe("walk() traversal", () => {
+  it("documents walk with the directory-walk JSDoc, not a stray one", () => {
+    // The doc belongs to the function that actually walks the tree. A stray
+    // copy left above an unrelated declaration reads as documentation for it.
+    const src = readFileSync(
+      resolve(REPO_ROOT, "script", "check", "filter-source-key.mjs"),
+      "utf-8",
+    );
+    const walkAt = src.indexOf("const walk = ");
+    const docAt = src.lastIndexOf("/**", walkAt);
+    expect(src.slice(docAt, walkAt)).toContain("Walk a directory");
+    expect(src.match(/Walk a directory/g)).toHaveLength(1);
+  });
+
   it("fails loudly for a target directory that does not exist", () => {
     const dir = mkdtempSync(join(TMP_BASE, "filter-source-walk-"));
     const missing = join(dir, "no-such-dir");
@@ -393,5 +473,56 @@ describe("main() return codes", () => {
     expect(calls[0]).toMatch(/bad\.ts:1:/);
     expect(calls[1]).toMatch(/bad2\.ts:1:/);
     rmSync(dir, { recursive: true, force: true });
+  });
+});
+
+describe("literal scanner recovery", () => {
+  /** One synthetic MeasureControl tree holding `source` as probe.ts. */
+  const makeProbe = (source: string): string => {
+    const dir = mkdtempSync(join(TMP_BASE, "filter-source-recovery-"));
+    mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    writeFileSync(
+      join(dir, "foliplus", "js", "control", "MeasureControl", "probe.ts"),
+      source,
+    );
+    return dir;
+  };
+
+  it("recovers at a line break inside an unterminated quoted literal", () => {
+    // A raw newline cannot appear inside a quoted string. The scanner must
+    // stop there instead of swallowing the rest of the file, so a real key on
+    // a later line is still reported.
+    const dir = makeProbe("const a = \"mea\nsure\";\nconst b = 'measure';\n");
+    const hits = findBareFilterSourceKeys(dir);
+    rmSync(dir, { recursive: true, force: true });
+    expect(hits).toHaveLength(1);
+    expect(hits[0].line).toBe(3);
+    expect(hits[0].text).toContain("measure");
+  });
+
+  it("recovers at a carriage return inside an unterminated quoted literal", () => {
+    // CRLF input must recover on the same rule; line numbers still count LF.
+    const dir = makeProbe('const a = "mea\r\nsure";\r\nconst b = "measure";\r\n');
+    const hits = findBareFilterSourceKeys(dir);
+    rmSync(dir, { recursive: true, force: true });
+    expect(hits).toHaveLength(1);
+    expect(hits[0].line).toBe(3);
+  });
+
+  it("stops cleanly when the file ends on a trailing escape", () => {
+    // An unterminated literal whose last character is the escape has no next
+    // character to consume: the scanner must stop without throwing, and the
+    // literal it never closed is not a source-key hit.
+    const quoted = makeProbe('const a = "abc\\');
+    const templated = makeProbe("const t = `abc\\");
+    expect(findBareFilterSourceKeys(quoted)).toEqual([]);
+    expect(findBareFilterSourceKeys(templated)).toEqual([]);
+    rmSync(quoted, { recursive: true, force: true });
+    rmSync(templated, { recursive: true, force: true });
   });
 });

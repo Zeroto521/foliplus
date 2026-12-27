@@ -29,8 +29,8 @@ import { collectSources, stripComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
-const ROOT =
-  process.argv[2] ?? path.resolve(repoRoot(import.meta.url), "foliplus", "js");
+/** Default scan root: the production JS tree, never the caller's cwd. */
+const defaultRoot = () => path.resolve(repoRoot(import.meta.url), "foliplus", "js");
 
 const CONTROLS = [
   "ExportControl",
@@ -124,18 +124,18 @@ const collectAll = root => {
   return [...used].sort();
 };
 
-const main = root => {
+/** CLI body. The positional root is read here, never at module load, so a
+ *  test importing this module cannot pick up the runner's own argv. */
+const main = (argv = process.argv.slice(2)) => {
+  const root = argv[0] ?? defaultRoot();
   const keys = collectAll(root);
   process.stdout.write(`${JSON.stringify(keys, null, 2)}\n`);
+  return 0;
 };
 
-runCli(
-  argv => main(argv[0] ?? path.resolve(repoRoot(import.meta.url), "foliplus", "js")),
-  import.meta.url,
-);
+runCli(main, import.meta.url);
 
 export {
-  ROOT,
   CONTROLS,
   prefixFor,
   extractLiterals,

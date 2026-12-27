@@ -1,9 +1,12 @@
 #!/usr/bin/env node
 // script/check/underscore-prefix-scan — guard against old own-code underscore spellings.
 // It walks one root's foliplus/js tree, reporting old spellings of identifiers
-// that were renamed to semantic names. The CLI exits 1 when any hit remains.
+// that were renamed to semantic names. Comments, string/template text and
+// regex bodies are blanked first by the shared lexical masker, so a mention in
+// prose is not a hit. The CLI exits 1 when any hit remains.
 import { isEntry } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
+import { maskNonCode } from "./lexical-mask.mjs";
 import { report } from "./report.mjs";
 import { collectSources } from "./source-scan.mjs";
 import { readFileSync } from "node:fs";
@@ -20,9 +23,13 @@ const scan = (root = repoRoot(import.meta.url)) => {
   const js = join(base, "foliplus", "js");
   const hits = [];
   for (const file of walk(js)) {
-    const source = readFileSync(file, "utf8");
+    // Only identifiers count. The shared masker blanks comments, strings,
+    // templates and regex bodies with the same length and line numbers, so a
+    // prose mention of an old spelling no longer false-flags while a real
+    // code identifier is still matched.
+    const code = maskNonCode(readFileSync(file, "utf8"));
     for (const name of FORBIDDEN) {
-      if (new RegExp(`\\b${name}\\b`).test(source)) {
+      if (new RegExp(`\\b${name}\\b`).test(code)) {
         hits.push(`${relative(base, file).replace(/\\/g, "/")} :: ${name}`);
       }
     }

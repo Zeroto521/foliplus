@@ -1,6 +1,6 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   canHoldViolation,
@@ -174,6 +174,19 @@ describe("prefilter is a superset of the AST rules", () => {
 });
 
 describe("walk and CLI paths (coverage)", () => {
+  it("documents walk with the directory-walk JSDoc, not a stray one", () => {
+    // The doc belongs to the function that actually walks the tree. A stray
+    // copy left above an unrelated declaration reads as documentation for it.
+    const src = readFileSync(
+      resolve(REPO_ROOT, "script", "check", "dropdown-overlay-guard.mjs"),
+      "utf-8",
+    );
+    const walkAt = src.indexOf("const walk = ");
+    const docAt = src.lastIndexOf("/**", walkAt);
+    expect(src.slice(docAt, walkAt)).toContain("Walk a directory");
+    expect(src.match(/Walk a directory/g)).toHaveLength(1);
+  });
+
   it("walk fails loudly for a missing directory", () => {
     expect(() => walk(join(tmpdir(), "overlay-guard-does-not-exist"))).toThrow(
       /cannot read/,
