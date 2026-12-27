@@ -45,9 +45,9 @@ fixtures => {
   });
   cvs.register();
   const ctx = cvs.ctx;
-  const cx = 0.4 * cvs.element.width;
-  const cy = 0.4 * cvs.element.height;
-  const sz = 0.2 * cvs.element.width;
+  const cx = 0.4 * cvs.canvas.width;
+  const cy = 0.4 * cvs.canvas.height;
+  const sz = 0.2 * cvs.canvas.width;
   ctx.fillStyle = "rgb(230,30,30)";
   ctx.fillRect(cx, cy, sz, sz);
 

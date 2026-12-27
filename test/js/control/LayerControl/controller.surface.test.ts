@@ -596,7 +596,7 @@ describe("LayerController", () => {
     try {
       const api = map.foliplus.layerApi;
       const canvas = api.createCanvas({ id: "api_canvas", name: "API" });
-      expect(canvas.element).toBeInstanceOf(HTMLCanvasElement);
+      expect(canvas.canvas).toBeInstanceOf(HTMLCanvasElement);
       canvas.dispose();
       const created = api.createLayers({
         id: "api_layers",

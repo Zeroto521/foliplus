@@ -13,7 +13,7 @@
 // the top-level layer. A Path leaf pins correctly. (A known limitation.)
 fixtures => {
   const api = window.map.foliplus.layerApi;
-  const mg = api.createLayers({
+  const layers = api.createLayers({
     id: "__probe_mixed__",
     name: "Mixed",
     panes: [
@@ -22,7 +22,7 @@ fixtures => {
     ],
   });
   const poly = L.polygon(fixtures.polygon);
-  mg.addLayer(poly, "__probe_mixed_data__");
+  layers.addLayer(poly, "__probe_mixed_data__");
   const labelPane = window.map.getPane("__probe_mixed_label__");
   const canvas = document.createElement("canvas");
   canvas.width = 200;

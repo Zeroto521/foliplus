@@ -237,7 +237,7 @@ describe("ensureLayerApi", () => {
   it("createCanvas returns a valid CreateCanvasApi", () => {
     const api = ensureLayerApi(map);
     const canvas = api.createCanvas({ id: "test", name: "Canvas" });
-    expect(canvas.element).toBeInstanceOf(HTMLCanvasElement);
+    expect(canvas.canvas).toBeInstanceOf(HTMLCanvasElement);
     expect(typeof canvas.register).toBe("function");
     expect(typeof canvas.unregister).toBe("function");
     expect(typeof canvas.dispose).toBe("function");

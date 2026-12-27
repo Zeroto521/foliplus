@@ -69,7 +69,6 @@ const VERB_CONTRACT = {
   destroy: {
     reason: "control or object lifecycle end only",
     names: [
-      "destroyCanvas",
       "destroyControl",
       "destroyLayer",
       "destroyManager",

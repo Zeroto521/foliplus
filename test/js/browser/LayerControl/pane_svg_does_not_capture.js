@@ -16,7 +16,7 @@ geo => {
   // GeoJSON coordinates are [longitude, latitude]. Small box around the map
   // center ([26.08, 119.30]) so the container's far corner stays free.
 
-  const mg = api.createLayers({
+  const layers = api.createLayers({
     id: "__pane_svg_capture_layers__",
     name: "PaneSvgCapture",
     panes: [{ name: PANE }],
@@ -26,7 +26,7 @@ geo => {
   gj.on("click", () => {
     clicked = true;
   });
-  mg.mainLayer.addLayer(gj);
+  layers.mainLayer.addLayer(gj);
   if (window.__layerCtrl && window.__layerCtrl.mgr) {
     window.__layerCtrl.mgr.enforceOrder();
   }

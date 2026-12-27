@@ -290,7 +290,7 @@ class LayerFactory {
       },
     });
     return {
-      element: handle.content.canvas,
+      canvas: handle.content.canvas,
       ctx: handle.content.ctx,
       resize: handle.content.resize,
       getSize: handle.content.getSize,
@@ -317,7 +317,7 @@ class LayerFactory {
     // register() is called by the caller (LayerControl UI) after setting
     // ui.colorSurface, to avoid a recursive call through applyProjection.
     return {
-      element: handle.content.element,
+      canvas: handle.content.element,
       setColor: handle.content.setColor,
       setVisible: handle.content.setVisible,
       register: handle.register,
@@ -773,9 +773,13 @@ class LayerFactory {
       };
 
       const onMove = throttleRaf(() => updatePosition());
+      // listener-exempt: map move sync is owned by this factory runtime and
+      // torn down with the map runtime, never per-call.
       map.on("move", onMove);
 
       const onResize = () => resize();
+      // listener-exempt: map resize sync is owned by this factory runtime and
+      // torn down with the map runtime, never per-call.
       map.on("resize", onResize);
 
       registerIdempotent = true;
@@ -921,9 +925,13 @@ class LayerFactory {
     };
 
     const onMove = throttleRaf(() => updatePosition());
+    // listener-exempt: map move sync is owned by this factory runtime and
+    // torn down with the map runtime, never per-call.
     map.on("move", onMove);
 
     const onResize = () => resize();
+    // listener-exempt: map resize sync is owned by this factory runtime and
+    // torn down with the map runtime, never per-call.
     map.on("resize", onResize);
 
     registerIdempotent = true;

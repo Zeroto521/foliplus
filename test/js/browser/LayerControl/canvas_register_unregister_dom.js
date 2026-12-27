@@ -10,7 +10,7 @@
   // Pane model: canvas lives in its own foliplus-layer-pane, registered on the map.
   const pane = window.map.getPane(paneName);
   const inPane = !!pane && pane.classList.contains("foliplus-layer-pane");
-  const canvasParent = cvs.element.parentElement === pane;
+  const canvasParent = cvs.canvas.parentElement === pane;
 
   // register() only *debounces* the ordering pass, so run it now — the same
   // flush every other pane probe does — and read the z it wrote, so the

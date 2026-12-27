@@ -91,7 +91,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
             assert api["hasClearLayers"], "clearLayers missing"
             assert api["hasRegister"], "register missing"
             assert api["hasUnregister"], "unregister missing"
-            assert api["hasRegistered"], "registered missing"
+            assert api["hasIsRegistered"], "registered missing"
             assert api["hasMainLayer"], "mainLayer missing"
             assert api["hasBringToFront"], "bringToFront missing"
 
@@ -159,7 +159,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
             assert api["hasCanvas"]
             assert api["hasCtx"]
             assert api["hasResize"]
-            assert api["hasDestroy"]
+            assert api["hasDispose"]
             assert api["hasUpdatePosition"]
             assert api["hasSetVisible"]
             assert api["hasGetSize"]

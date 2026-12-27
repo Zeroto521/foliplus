@@ -31,16 +31,16 @@
   const out = {
     registerShownEmits: our().length,
     registerMembershipEmits: ourMembership().length,
-    hiddenBefore: cvs.element.classList.contains("hidden"),
+    hiddenBefore: cvs.canvas.classList.contains("hidden"),
   };
 
   api.dispatch({ kind: "visibility", id: "__test_canvas_vis__", visible: false });
-  out.hiddenAfterFalse = cvs.element.classList.contains("hidden");
+  out.hiddenAfterFalse = cvs.canvas.classList.contains("hidden");
   out.eventsAfterFalse = our().length - baseline;
   out.lastAfterFalse = our()[our().length - 1] || null;
 
   api.dispatch({ kind: "visibility", id: "__test_canvas_vis__", visible: true });
-  out.hiddenAfterTrue = cvs.element.classList.contains("hidden");
+  out.hiddenAfterTrue = cvs.canvas.classList.contains("hidden");
   out.eventsAfterTrue = our().length - baseline;
   out.lastAfterTrue = our()[our().length - 1] || null;
 

@@ -63,7 +63,7 @@ describe("LayerFactory", () => {
       const c = handle.content as Extract<typeof handle.content, { kind: "canvas" }>;
       expect(Object.keys(wrapperApi).sort()).toEqual(
         Object.keys({
-          element: c.canvas,
+          canvas: c.canvas,
           ctx: c.ctx,
           resize: c.resize,
           getSize: c.getSize,
@@ -188,8 +188,8 @@ describe("LayerFactory", () => {
 
       expect(() => h.register()).toThrow("role change");
       expect(h.isRegistered).toBe(false);
-      expect(h.element.parentElement).toBeNull();
-      expect(h.element.classList.contains("hidden")).toBe(true);
+      expect(h.canvas.parentElement).toBeNull();
+      expect(h.canvas.classList.contains("hidden")).toBe(true);
       warn.mockRestore();
     });
 
@@ -211,11 +211,11 @@ describe("LayerFactory", () => {
         invalidateType: () => {},
       });
       const h = f.createColor({ id: "solid", color: "#3366cc" });
-      face = h.element;
+      face = h.canvas;
 
       expect(() => h.register()).toThrow("role change");
-      expect(h.element.parentElement).toBeNull();
-      expect(h.element.classList.contains("hidden")).toBe(true);
+      expect(h.canvas.parentElement).toBeNull();
+      expect(h.canvas.classList.contains("hidden")).toBe(true);
       warn.mockRestore();
     });
 
@@ -243,7 +243,7 @@ describe("LayerFactory", () => {
 
       expect(() => h.register()).toThrow("role change");
       expect(h.isRegistered).toBe(false);
-      expect(h.element.parentElement).toBeNull();
+      expect(h.canvas.parentElement).toBeNull();
       expect(foreignPane.classList.contains("foliplus-layer-pane")).toBe(false);
       expect(foreignPane.childElementCount).toBe(1);
       warn.mockRestore();
@@ -309,9 +309,9 @@ describe("LayerFactory", () => {
       expect(opts.opacityBake).toBe("commit");
       expect(typeof opts.onOpacity).toBe("function");
       // Invoking the hook repaints — the bake helper reads getLayerAlpha.
-      setLayerAlpha(h.element, 0.5);
+      setLayerAlpha(h.canvas, 0.5);
       (opts.onOpacity as (v: number) => void)(0.5);
-      expect(getLayerAlpha(h.element)).toBeCloseTo(0.5);
+      expect(getLayerAlpha(h.canvas)).toBeCloseTo(0.5);
     });
 
     it("map move and resize events drive the counter-translate and the face size", () => {

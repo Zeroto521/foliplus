@@ -98,7 +98,7 @@ describe("LayerController", () => {
         (m2.orderDoc.nodes["layer:gone"] as { tombstone?: unknown } | undefined)
           ?.tombstone,
       ).toBeUndefined();
-      expect(api.element.parentElement).toBeTruthy();
+      expect(api.canvas.parentElement).toBeTruthy();
       api.dispose();
     } finally {
       vi.restoreAllMocks();
@@ -125,7 +125,7 @@ describe("LayerController", () => {
 
     expect(() => canvas.register()).toThrow(/role change/);
     expect(canvas.isRegistered).toBe(false);
-    expect(canvas.element.parentElement).toBeNull();
+    expect(canvas.canvas.parentElement).toBeNull();
     // The refused pane kept only its own content.
     expect(foreignPane.childElementCount).toBe(1);
 
@@ -152,7 +152,7 @@ describe("LayerController", () => {
     expect(() => canvas.register()).toThrow("notify boom");
 
     expect(canvas.isRegistered).toBe(false);
-    expect(canvas.element.parentElement).toBeNull();
+    expect(canvas.canvas.parentElement).toBeNull();
     expect(manager.layerRegistry.has("heat")).toBe(false);
   });
 
@@ -199,7 +199,7 @@ describe("LayerController", () => {
     expect(() => canvas.register()).not.toThrow();
 
     expect(canvas.isRegistered).toBe(false);
-    expect(canvas.element.parentElement).toBeNull();
+    expect(canvas.canvas.parentElement).toBeNull();
     expect(manager.layerRegistry.get("heat")?.name).toBe("Replacement");
 
     // The failed registration holds no authority over the id.
@@ -225,7 +225,7 @@ describe("LayerController", () => {
     expect(() => canvas.register()).toThrow("materialize boom");
 
     expect(canvas.isRegistered).toBe(false);
-    expect(canvas.element.parentElement).toBeNull();
+    expect(canvas.canvas.parentElement).toBeNull();
     expect(manager.layerRegistry.has("heat")).toBe(false);
     surfaceFor.mockRestore();
   });
@@ -283,7 +283,7 @@ describe("LayerController", () => {
     // canvas must not keep drawing under the replacement's.
     expect(manager.layerRegistry.has("A")).toBe(true);
     expect(first.isRegistered).toBe(false);
-    expect(first.element.classList.contains("hidden")).toBe(true);
+    expect(first.canvas.classList.contains("hidden")).toBe(true);
 
     second.unregister();
     expect(manager.layerRegistry.has("A")).toBe(false);

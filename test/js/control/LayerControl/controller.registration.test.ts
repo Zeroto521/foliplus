@@ -561,20 +561,20 @@ describe("LayerController", () => {
     // The face was prepared for mount and rolled back: no pane parent. (The
     // fixture's panes are detached divs, so "connected" is read through the
     // parent link, not isConnected.)
-    expect(canvas.element.parentElement).toBeNull();
+    expect(canvas.canvas.parentElement).toBeNull();
     canvas.unregister();
     expect(manager.layerRegistry.get("A")?.role).toBe("base");
 
     // A second failure while the conflict persists: the rollback is
     // idempotent — the face was already detached, nothing to undo.
     expect(() => canvas.register()).toThrow(/role change/);
-    expect(canvas.element.parentElement).toBeNull();
+    expect(canvas.canvas.parentElement).toBeNull();
 
     // Once the conflict is gone, the same surface retries for real.
     manager.unregisterLayer("A");
     canvas.register();
     expect(canvas.isRegistered).toBe(true);
-    expect(canvas.element.parentElement).not.toBeNull();
+    expect(canvas.canvas.parentElement).not.toBeNull();
     canvas.unregister();
     expect(canvas.isRegistered).toBe(false);
   });

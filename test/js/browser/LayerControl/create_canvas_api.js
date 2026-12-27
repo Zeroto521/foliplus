@@ -6,18 +6,18 @@
   // the factory prices a canvas pane at its slot (#509), so the pane
   // assertions below only make sense after register.
   const shape = {
-    hasElement: !!cvs.element,
+    hasCanvas: !!cvs.canvas,
     hasCtx: !!cvs.ctx,
     hasResize: typeof cvs.resize === "function",
     hasDispose: typeof cvs.dispose === "function",
     hasUpdatePosition: typeof cvs.updatePosition === "function",
     hasSetVisible: typeof cvs.setVisible === "function",
     hasGetSize: typeof cvs.getSize === "function",
-    canvasTag: cvs.element.tagName,
-    canvasClass: cvs.element.classList.contains("foliplus-canvas-layer"),
+    canvasTag: cvs.canvas.tagName,
+    canvasClass: cvs.canvas.classList.contains("foliplus-canvas-layer"),
   };
   cvs.register();
-  const pane = cvs.element.parentElement;
+  const pane = cvs.canvas.parentElement;
   const paneName = "foliplus-canvas-__test_canvas__";
   return {
     ...shape,
