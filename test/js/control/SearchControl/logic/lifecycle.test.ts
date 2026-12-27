@@ -117,7 +117,7 @@ describe("destroyControl — owned resources", () => {
     const ctrl = makeControl({
       log: { ...ctx().log, warn },
       panelFloating: {
-        release: () => {
+        dispose: () => {
           throw new Error("boom");
         },
         repin: () => {},

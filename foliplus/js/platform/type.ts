@@ -48,7 +48,7 @@ interface Floating {
   /** Re-pin in place (re-run the coordinate algorithm). */
   repin: () => void;
   /** Idempotent teardown: detach listeners, release the portal root. */
-  release: () => void;
+  dispose: () => void;
 }
 
 type LocaleTables = Record<string, Record<string, string>>;

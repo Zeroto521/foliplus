@@ -59,7 +59,7 @@ const attachSearchDelIcon = (ctrl: SearchControlCtx, latlng: L.LatLngExpression)
 
 const removePanel = (ctrl: SearchControlCtx) => {
   if (ctrl.panelFloating) {
-    ctrl.panelFloating.release();
+    ctrl.panelFloating.dispose();
     ctrl.panelFloating = null;
   }
   if (ctrl.panelWrap) {

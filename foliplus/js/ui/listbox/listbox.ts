@@ -489,7 +489,7 @@ const close = (state: InternalState, opts?: { restoreFocus?: boolean }): void =>
   state.trigger.classList.remove(state.spec.classes.open);
   applyTriggerA11y({ el: state.trigger, expanded: false });
   state.trigger.removeAttribute("aria-activedescendant");
-  state.floating?.release();
+  state.floating?.dispose();
   state.floating = null;
   state.mountCleanup.forEach(fn => fn());
   state.mountCleanup = [];

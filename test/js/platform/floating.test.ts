@@ -39,7 +39,7 @@ describe("mountFloating", () => {
     expect(root.parentElement).toBe(host);
     window.dispatchEvent(new Event("resize"));
     expect(position).toHaveBeenCalledTimes(1);
-    floating.release();
+    floating.dispose();
   });
 
   it("does not re-pin on a scroll that starts inside the root", () => {
@@ -52,7 +52,7 @@ describe("mountFloating", () => {
     // A scroll inside the root is the root's own overflow — it must not re-pin.
     inner.dispatchEvent(new Event("scroll", { bubbles: true }));
     expect(position).not.toHaveBeenCalled();
-    floating.release();
+    floating.dispose();
     root.remove();
   });
 
@@ -67,23 +67,23 @@ describe("mountFloating", () => {
     surfaceChange?.();
     expect(root.parentElement).toBe(nextHost);
     expect(position).toHaveBeenCalled();
-    floating.release();
+    floating.dispose();
     nextHost.remove();
   });
 
-  it("release is idempotent and detaches the re-pin listeners", () => {
+  it("dispose is idempotent and detaches the re-pin listeners", () => {
     const root = document.createElement("div");
     const position = vi.fn();
     const floating = mountFloating({ root, anchor: host, position, surface });
-    floating.release();
-    floating.release();
-    expect(() => floating.release()).not.toThrow();
-    // After release a resize must not re-pin.
+    floating.dispose();
+    floating.dispose();
+    expect(() => floating.dispose()).not.toThrow();
+    // After dispose a resize must not re-pin.
     window.dispatchEvent(new Event("resize"));
     expect(position).not.toHaveBeenCalled();
   });
 
-  it("releases the portal root even when one cleanup throws", () => {
+  it("disposes the portal root even when one cleanup throws", () => {
     const root = document.createElement("div");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
@@ -103,9 +103,9 @@ describe("mountFloating", () => {
         scrollTargets: [badTarget],
         registerPortalRoot: () => releasePortalRoot,
       });
-      // No assertion wrapper: a throwing release fails the test by itself, and
-      // the portal root must still be released after the failing step.
-      floating.release();
+      // No assertion wrapper: a throwing dispose fails the test by itself, and
+      // the portal root must still be disposed after the failing step.
+      floating.dispose();
       expect(releasePortalRoot).toHaveBeenCalledTimes(1);
     } finally {
       warn.mockRestore();
