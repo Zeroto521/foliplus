@@ -385,7 +385,7 @@ describe("normalizer response shapes and totality", () => {
             $object: {
               lng: { $toString: { $index: [{ $get: "$.geometry.coordinates" }, 0] } },
               lat: { $toString: { $index: [{ $get: "$.geometry.coordinates" }, 1] } },
-              display_name: {
+              displayName: {
                 $coalesce: [{ $get: "$.properties.name" }, ""],
               },
             },
@@ -400,7 +400,7 @@ describe("normalizer response shapes and totality", () => {
     });
     expect(out).toEqual({
       ok: true,
-      value: [{ lng: "119.3", lat: "26.08", display_name: "A" }],
+      value: [{ lng: "119.3", lat: "26.08", displayName: "A" }],
     });
   });
 

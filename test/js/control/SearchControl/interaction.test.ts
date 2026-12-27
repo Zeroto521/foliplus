@@ -599,7 +599,7 @@ describe("bindEvents", () => {
     vi.mocked(map.flyTo).mockClear();
     vi.mocked(window.map.foliplus.hint.clear).mockClear();
 
-    pending[0]({ lat: 2, lng: 2, display_name: "B place" });
+    pending[0]({ lat: 2, lng: 2, displayName: "B place" });
     await flushMacrotask();
     await flushMacrotask();
 

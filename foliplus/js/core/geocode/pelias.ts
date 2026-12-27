@@ -60,7 +60,7 @@ const createPelias = (baseUrl: string = DEFAULT_BASE_URL): GeocodeProvider => {
       return normalizeSuggest(data)[0] ?? null;
     },
     normalizeReverse(data) {
-      return normalizeSuggest(data)[0]?.display_name ?? "";
+      return normalizeSuggest(data)[0]?.displayName ?? "";
     },
   };
 };

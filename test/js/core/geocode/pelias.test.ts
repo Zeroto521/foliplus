@@ -45,7 +45,7 @@ describe("Pelias provider — normalizers", () => {
       lng: "13.405",
       lat: "52.52",
       name: "Berlin",
-      display_name: "Berlin, Germany",
+      displayName: "Berlin, Germany",
     });
   });
 
@@ -53,11 +53,11 @@ describe("Pelias provider — normalizers", () => {
     const items = provider.normalizeSuggest(
       loadGeoJSON("core", "pelias_berlin_name_only"),
     );
-    expect(items[0].display_name).toBe("Berlin");
+    expect(items[0].displayName).toBe("Berlin");
   });
 
   it("normalizeSearch returns first item, normalizeReverse its display name", () => {
-    expect(provider.normalizeSearch(featureCollection)?.display_name).toBe(
+    expect(provider.normalizeSearch(featureCollection)?.displayName).toBe(
       "Berlin, Germany",
     );
     expect(provider.normalizeReverse(featureCollection)).toBe("Berlin, Germany");
@@ -78,13 +78,13 @@ describe("Pelias provider — normalizers", () => {
     const empty = provider.normalizeSuggest({
       features: [{ geometry: { coordinates: [0, 0] }, properties: { label: "" } }],
     });
-    expect(empty[0].display_name).toBe("");
+    expect(empty[0].displayName).toBe("");
     const nameFallback = provider.normalizeSuggest({
       features: [
         { geometry: { coordinates: [0, 0] }, properties: { label: "", name: "X" } },
       ],
     });
-    expect(nameFallback[0].display_name).toBe("X");
+    expect(nameFallback[0].displayName).toBe("X");
   });
 
   it("normalizeSearch/normalizeReverse return null/'' for empty results", () => {

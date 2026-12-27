@@ -114,24 +114,24 @@ describe("toItems", () => {
   it("keeps only SuggestItem-shaped elements", () => {
     expect(
       toItems([
-        { lng: "1", lat: "2", display_name: "ok" },
-        { lng: "3" }, // missing lat/display_name → dropped
+        { lng: "1", lat: "2", displayName: "ok" },
+        { lng: "3" }, // missing lat/displayName → dropped
         null,
       ]),
-    ).toEqual([{ lng: "1", lat: "2", display_name: "ok" }]);
+    ).toEqual([{ lng: "1", lat: "2", displayName: "ok" }]);
   });
 
   it("returns [] for non-arrays", () => {
-    expect(toItems({ lng: "1", lat: "2", display_name: "x" })).toEqual([]);
+    expect(toItems({ lng: "1", lat: "2", displayName: "x" })).toEqual([]);
   });
 
   it("drops entries with non-numeric coordinate strings", () => {
     expect(
       toItems([
-        { lng: "abc", lat: "2", display_name: "bad" },
-        { lng: "1", lat: "2", display_name: "ok" },
+        { lng: "abc", lat: "2", displayName: "bad" },
+        { lng: "1", lat: "2", displayName: "ok" },
       ]),
-    ).toEqual([{ lng: "1", lat: "2", display_name: "ok" }]);
+    ).toEqual([{ lng: "1", lat: "2", displayName: "ok" }]);
   });
 });
 
@@ -147,7 +147,7 @@ describe("featuresToItems", () => {
       p => String(p.name ?? ""),
     );
     expect(items).toHaveLength(1);
-    expect(items[0]).toEqual({ lng: "1", lat: "2", name: "A", display_name: "A" });
+    expect(items[0]).toEqual({ lng: "1", lat: "2", name: "A", displayName: "A" });
   });
 
   it("handles features without properties", () => {
@@ -155,7 +155,7 @@ describe("featuresToItems", () => {
       { features: [{ geometry: { coordinates: [1, 2] } }] },
       p => String(p.name ?? ""),
     );
-    expect(items).toEqual([{ lng: "1", lat: "2", name: undefined, display_name: "" }]);
+    expect(items).toEqual([{ lng: "1", lat: "2", name: undefined, displayName: "" }]);
   });
 });
 

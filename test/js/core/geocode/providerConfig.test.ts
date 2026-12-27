@@ -20,7 +20,7 @@ describe("providerFromConfig", () => {
             $object: {
               lng: { $toString: { $get: "$.lon" } },
               lat: { $toString: { $get: "$.lat" } },
-              display_name: { $default: [{ $get: "$.label" }, ""] },
+              displayName: { $default: [{ $get: "$.label" }, ""] },
             },
           },
         },
@@ -33,7 +33,7 @@ describe("providerFromConfig", () => {
               $object: {
                 lng: { $toString: { $get: "$.lon" } },
                 lat: { $toString: { $get: "$.lat" } },
-                display_name: { $get: "$.label" },
+                displayName: { $get: "$.label" },
               },
             },
           },
@@ -106,13 +106,13 @@ describe("providerFromConfig", () => {
     const provider = providerFromConfig(custom);
     const raw = { results: [{ lon: 1, lat: 2, label: "A" }] };
     expect(provider.normalizeSuggest(raw)).toEqual([
-      { lng: "1", lat: "2", name: undefined, display_name: "A" },
+      { lng: "1", lat: "2", name: undefined, displayName: "A" },
     ]);
     expect(provider.normalizeSearch(raw)).toEqual({
       lng: "1",
       lat: "2",
       name: undefined,
-      display_name: "A",
+      displayName: "A",
     });
     expect(provider.normalizeReverse({ label: "B" })).toBe("B");
   });
@@ -134,11 +134,11 @@ describe("providerFromConfig", () => {
       base_url: "https://x.example.com",
       suggest: { url: "/suggest?q={q}" },
       normalize: {
-        suggest: { $object: { lng: "1", lat: "2", display_name: "A" } },
+        suggest: { $object: { lng: "1", lat: "2", displayName: "A" } },
       },
     });
     expect(provider.normalizeSuggest({})).toEqual([
-      { lng: "1", lat: "2", name: undefined, display_name: "A" },
+      { lng: "1", lat: "2", name: undefined, displayName: "A" },
     ]);
   });
 
@@ -257,7 +257,7 @@ describe("providerFromConfig", () => {
               $object: {
                 lng: { $toString: { $get: "$.lon" } },
                 lat: { $toString: { $get: "$.lat" } },
-                display_name: { $get: "$.label" },
+                displayName: { $get: "$.label" },
               },
             },
           },
@@ -266,7 +266,7 @@ describe("providerFromConfig", () => {
     });
     expect(
       provider.normalizeSearch({ hits: [{ lon: 1, lat: 2, label: "A" }] }),
-    ).toEqual({ lng: "1", lat: "2", name: undefined, display_name: "A" });
+    ).toEqual({ lng: "1", lat: "2", name: undefined, displayName: "A" });
     expect(provider.normalizeSearch({ hits: [] })).toBeNull();
   });
 

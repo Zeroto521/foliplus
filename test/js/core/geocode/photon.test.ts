@@ -43,7 +43,7 @@ describe("Photon provider — normalizers", () => {
     expect(items).toHaveLength(2);
     expect(items[0].lng).toBe("13.405");
     expect(items[0].lat).toBe("52.52");
-    expect(items[0].display_name).toBe("Berlin, Pariser Platz, Berlin, Germany");
+    expect(items[0].displayName).toBe("Berlin, Pariser Platz, Berlin, Germany");
   });
 
   it("skips features without coordinates", () => {
@@ -60,8 +60,8 @@ describe("Photon provider — normalizers", () => {
 
   it("normalizeSearch returns first item, normalizeReverse its display name", () => {
     const item = provider.normalizeSearch(featureCollection);
-    expect(item?.display_name).toContain("Berlin");
-    expect(provider.normalizeReverse(featureCollection)).toBe(item?.display_name);
+    expect(item?.displayName).toContain("Berlin");
+    expect(provider.normalizeReverse(featureCollection)).toBe(item?.displayName);
   });
 
   it("search/reverse omit lang when code is empty", () => {
@@ -76,6 +76,6 @@ describe("Photon provider — normalizers", () => {
 
   it("filters non-string properties fields (e.g. numeric housenumber)", () => {
     const items = provider.normalizeSuggest(loadGeoJSON("core", "photon_housenumber"));
-    expect(items[0].display_name).toBe("A, C");
+    expect(items[0].displayName).toBe("A, C");
   });
 });

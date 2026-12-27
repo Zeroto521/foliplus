@@ -201,7 +201,7 @@ const createGeocoder = (runtime: GeocodeRuntime) => {
         return Promise.resolve({
           lng: mlng,
           lat: mlat,
-          display_name: formatAddress(name.join(SEP), map, code),
+          displayName: formatAddress(name.join(SEP), map, code),
         });
       }
     }
@@ -210,10 +210,10 @@ const createGeocoder = (runtime: GeocodeRuntime) => {
       resolved.mapAware,
       () => resolved.mapAware.search(address, code),
       data => {
-        // Raw normalizer keeps WGS84 coordinates and the original display_name.
+        // Raw normalizer keeps WGS84 coordinates and the original displayName.
         const item = resolved.raw.normalizeSearch(data);
         if (!item) return null;
-        const raw = item.display_name;
+        const raw = item.displayName;
         runtime.cache.set(key, `${item.lng}${SEP}${item.lat}${SEP}${raw}`);
         const [mlng, mlat] = fromProviderCoords(
           map,
@@ -223,7 +223,7 @@ const createGeocoder = (runtime: GeocodeRuntime) => {
         const result: GeocodeResult = {
           lng: mlng,
           lat: mlat,
-          display_name: formatAddress(raw, map, code),
+          displayName: formatAddress(raw, map, code),
         };
         return result;
       },

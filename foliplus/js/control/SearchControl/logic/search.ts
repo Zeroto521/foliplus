@@ -170,7 +170,7 @@ const searchAddress = (ctrl: SearchControlCtx, query: string) => {
       const wgs = toWgs84(map, result.lng, result.lat);
       const coordDisplay = formatLatLng(wgs[0], wgs[1]);
       const addrDisplay =
-        formatAddress(result.display_name, map, ctrl.config.locale_code) || query;
+        formatAddress(result.displayName, map, ctrl.config.locale_code) || query;
       recordHistorySearch(
         ctrl,
         query,
@@ -194,7 +194,7 @@ const searchAddress = (ctrl: SearchControlCtx, query: string) => {
 
 const renderAddressResult = (
   ctrl: SearchControlCtx,
-  result: { lat: number; lng: number; display_name: string },
+  result: { lat: number; lng: number; displayName: string },
 ): boolean => {
   // The panel can stay open while another control holds a mode, so a picked
   // suggestion must not fly the map. Suggestion picks, history entry clicks,
@@ -205,7 +205,7 @@ const renderAddressResult = (
   // suggestion) convert at their own boundary, so this shared placement path
   // never converts again.
   const { lng, lat } = result;
-  const displayName = result.display_name ?? "";
+  const displayName = result.displayName ?? "";
 
   const zoom = Math.min(
     ZOOM.MAX,
@@ -247,7 +247,7 @@ const renderSuggestions = (
 
   const items: ResultItem[] = results.map((item: SuggestItem) => {
     const displayName =
-      formatAddress(item.display_name, map, ctrl.config.locale_code) ||
+      formatAddress(item.displayName, map, ctrl.config.locale_code) ||
       (item.name ?? "");
     const wlng = parseFloat(item.lng);
     const wlat = parseFloat(item.lat);
@@ -264,7 +264,7 @@ const renderSuggestions = (
         const placed = renderAddressResult(ctrl, {
           lat: mlat,
           lng: mlng,
-          display_name: displayName,
+          displayName: displayName,
         });
         if (!placed) return false;
         recordHistorySearch(
@@ -401,7 +401,7 @@ const fetchSuggestions = (ctrl: SearchControlCtx, query: string) => {
           query,
           mlng,
           mlat,
-          first.display_name || query,
+          first.displayName || query,
           ...providerArgs(ctrl.config),
           resolveLocaleCode(ctrl.config),
         );

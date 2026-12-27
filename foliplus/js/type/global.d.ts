@@ -187,7 +187,7 @@ declare global {
       code?: string,
       provider?: string | ProviderConfig,
       providerConfig?: Record<string, unknown> | null,
-    ) => Promise<{ lng: number; lat: number; display_name: string } | null>;
+    ) => Promise<{ lng: number; lat: number; displayName: string } | null>;
     /** lng/lat are map CRS; displayName is the provider's raw display_name. */
     cacheSuggestion: (
       map: Leaflet.Map,

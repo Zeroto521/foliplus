@@ -235,7 +235,7 @@ class SearchControl(BaseControl):
     ...                             "$object": {
     ...                                 "lng": {"$toString": {"$get": "$.lon"}},
     ...                                 "lat": {"$toString": {"$get": "$.lat"}},
-    ...                                 "display_name": {"$get": "$.label"},
+    ...                                 "displayName": {"$get": "$.label"},
     ...                             }
     ...                         },
     ...                     }

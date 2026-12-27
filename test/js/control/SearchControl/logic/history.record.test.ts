@@ -197,7 +197,7 @@ describe("searchAddress — history recording", () => {
     vi.mocked(window.foliplus.geocode).mockResolvedValue({
       lat: 48.8,
       lng: 2.3,
-      display_name: "Paris, France",
+      displayName: "Paris, France",
     });
     const ctrl: any = {
       ...ctx(),

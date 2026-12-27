@@ -7,7 +7,7 @@ interface SuggestItem {
   lng: string;
   lat: string;
   name?: string;
-  display_name: string;
+  displayName: string;
 }
 
 /**
@@ -66,7 +66,7 @@ interface GeocodeProvider {
 interface GeocodeResult {
   lng: number;
   lat: number;
-  display_name: string;
+  displayName: string;
 }
 
 export type { GeocodeProvider, GeocodeResult, SuggestItem };
