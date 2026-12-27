@@ -19,11 +19,11 @@ import { describe, expect, it } from "vitest";
 // test/js/script/ mirrors script/ — one test file per real module, subdirectories
 // included — that every third-party action is pinned to a single ref across all
 // of `.github` (workflows plus nested composite actions), and that composite
-// manifests keep `${{ … }}` out of the fields the runner never evaluates. None of
-// these test a module in script/, so none of them live in test/js/script/: that
-// directory stays a strict one-test-file-per-module mapping, and this file —
-// named for what it guards, not for a module — owes no entry to the naming rule
-// it enforces.
+// manifests only name contexts the runner supplies and keep `${{ … }}` out of
+// their prose. None of these test a module in script/, so none of them live in
+// test/js/script/: that directory stays a strict one-test-file-per-module
+// mapping, and this file — named for what it guards, not for a module — owes no
+// entry to the naming rule it enforces.
 //
 // Resolved against cwd, the same repo root every build script assumes.
 const ROOT = resolve(".");
@@ -808,13 +808,19 @@ describe("third-party action versions", () => {
   });
 });
 
-// ── action metadata: `${{ … }}` is a validation error, not a no-op ──
-// The runner validates every string field of an action manifest, so an
-// expression in a field it never evaluates fails the whole composite before a
-// single step runs: `Unrecognized named-value: 'job'`. A `uses:` scan cannot see
-// this and neither can a YAML parse — both find the field perfectly well-formed.
-// A description is prose, so an expression in it is always a mistake; the
-// top-level `name` is pinned for the same reason.
+// ── action metadata: composite manifests get a narrower context set ──
+// A composite manifest is template-validated when the runner loads it, before a
+// single step runs, and the contexts it accepts are only the ones the runner
+// itself supplies. `job`, `needs`, `matrix`, `secrets`, `strategy` and `vars`
+// belong to the workflow that CALLS the action, so naming one here fails the
+// whole load: `Unrecognized named-value: 'job'`. A `uses:` scan cannot see this
+// and neither can a YAML parse — both find the file perfectly well-formed.
+//
+// Two separate mistakes, so two checks:
+//   1. a description is prose; an expression there is a mistake even when the
+//      context happens to resolve, because the reader sees a substituted value
+//      instead of the sentence the author wrote;
+//   2. a workflow-only context anywhere in the manifest is a load error.
 const metadataExpressionProblems = (path: string, text: string): string[] => {
   const problems: string[] = [];
   let blockIndent: number | null = null;
@@ -849,6 +855,41 @@ const metadataExpressionProblems = (path: string, text: string): string[] => {
     }
     if (watched && value.includes("${{")) {
       problems.push(`${where}: ${key} is not evaluated — ${value.trim()}`);
+    }
+  });
+  return problems;
+};
+
+/** Contexts a composite manifest may NOT name. The runner supplies its own
+ *  scope — `github`, `env`, `inputs`, `runner`, `steps` — and never the calling
+ *  workflow's job graph, secrets or variables. `strategy` and `matrix` are both
+ *  listed because matrix expansion happens in the workflow: a composite sees
+ *  neither. */
+const WORKFLOW_ONLY_CONTEXTS = [
+  "job",
+  "needs",
+  "matrix",
+  "strategy",
+  "secrets",
+  "vars",
+] as const;
+
+/** `file:line` for every `${{ … }}` in a composite manifest that names a
+ *  workflow-only context. Inline `#` comments are stripped first so an example
+ *  in prose is not reported, and every expression on the line is inspected. */
+const workflowOnlyContextProblems = (path: string, text: string): string[] => {
+  const problems: string[] = [];
+  text.split(/\r?\n/).forEach((line, index) => {
+    const body = withoutComment(line);
+    for (const hit of body.matchAll(/\$\{\{([^}]*)\}\}/g)) {
+      const named = WORKFLOW_ONLY_CONTEXTS.filter(context =>
+        new RegExp(`(^|[^\\w.])${context}\\s*\\.`).test(hit[1]),
+      );
+      if (named.length > 0) {
+        problems.push(
+          `${path}:${index + 1}: ${named.join(", ")} unavailable in a composite — ${hit[0].trim()}`,
+        );
+      }
     }
   });
   return problems;
@@ -894,6 +935,62 @@ describe("action metadata expressions", () => {
       metadataExpressionProblems(
         "x.yaml",
         "description: >-\n  Plain prose.\nsteps:\n  - name: Resolve version\n",
+      ),
+    ).toEqual([]);
+  });
+
+  it("never names a context only the calling workflow supplies", () => {
+    // Floors: 5 composite manifests today; the scan and the counter-proof below
+    // both go vacuous if the glob stops matching.
+    expect(compositeYamls().length).toBeGreaterThanOrEqual(2);
+    const files = readActionFiles(compositeYamls());
+    const problems = files.flatMap(file =>
+      workflowOnlyContextProblems(file.path, file.text),
+    );
+    expect(
+      problems,
+      `pass the value in through an input instead:\n${problems.join("\n")}`,
+    ).toEqual([]);
+
+    // RED: the real incident — `job.name` inside a `flags` description. The
+    // runner validates this text and has no `job` context to resolve it with.
+    expect(
+      workflowOnlyContextProblems(
+        "x.yaml",
+        "description: >-\n  Callers pass `${{ job.name }}` here.\n",
+      ),
+    ).toHaveLength(1);
+    // RED: a secret read directly, and a matrix gate written inside the action.
+    expect(
+      workflowOnlyContextProblems(
+        "x.yaml",
+        "steps:\n  - uses: codecov/codecov-action@v7\n    with:\n      token: ${{ secrets.CODECOV_TOKEN }}\n",
+      ),
+    ).toHaveLength(1);
+    expect(
+      workflowOnlyContextProblems(
+        "x.yaml",
+        "steps:\n  - uses: codecov/codecov-action@v7\n    if: ${{ needs.classify.outputs.code == 'true' }}\n",
+      ),
+    ).toHaveLength(1);
+
+    // GREEN: everything a composite is allowed to read, plus the plain prose
+    // spelling the description was corrected to.
+    expect(
+      workflowOnlyContextProblems(
+        "x.yaml",
+        [
+          "steps:",
+          "  - uses: codecov/codecov-action@v7",
+          "    with:",
+          "      token: ${{ inputs.token }}",
+          "      flags: ${{ inputs.flags }}",
+          "      key: playwright-${{ runner.os }}-${{ steps.pwver.outputs.version }}",
+          "    if: ${{ github.event_name == 'pull_request' }}",
+          "description: >-",
+          "  Callers pass the `job.name` they already hold.",
+          "",
+        ].join("\n"),
       ),
     ).toEqual([]);
   });
