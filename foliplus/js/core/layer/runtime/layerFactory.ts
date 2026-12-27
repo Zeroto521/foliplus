@@ -115,13 +115,13 @@ type SurfaceContent =
       /** The canvas element that paints the fill, inside a dedicated
        *  pane. Full-size viewport canvas, same plumbing as createCanvas:
        *  the pane owns its z in the ladder, the canvas fills it. */
-      element: HTMLCanvasElement;
+      canvas: HTMLCanvasElement;
       kind: "color";
-      /** The fill currently written onto `element`. */
+      /** The fill currently written onto `canvas`. */
       color: string;
       setColor: (color: string) => void;
       /** Show or hide the color basemap. Visibility toggles the HIDDEN
-       *  class on `element`; the pane itself stays in the DOM so its z
+       *  class on `canvas`; the pane itself stays in the DOM so its z
        *  in the ladder is preserved across toggles. */
       setVisible: (v: boolean) => void;
     }
@@ -286,7 +286,7 @@ class LayerFactory {
     // register() is called by the caller (LayerControl UI) after setting
     // ui.colorSurface, to avoid a recursive call through applyProjection.
     return {
-      canvas: handle.content.element,
+      canvas: handle.content.canvas,
       setColor: handle.content.setColor,
       setVisible: handle.content.setVisible,
       register: handle.register,
@@ -782,7 +782,7 @@ class LayerFactory {
       shouldUnregister = () => true;
       content = {
         kind: CONTENT_KIND.COLOR,
-        element: face,
+        canvas: face,
         get color() {
           return fill;
         },

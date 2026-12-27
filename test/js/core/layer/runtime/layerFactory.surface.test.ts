@@ -279,7 +279,7 @@ describe("LayerFactory", () => {
       });
       try {
         const h = make("solid");
-        expect(content(h).element.width).toBe(800);
+        expect(content(h).canvas.width).toBe(800);
       } finally {
         Object.defineProperty(window, "devicePixelRatio", {
           value: original,
@@ -336,13 +336,13 @@ describe("LayerFactory", () => {
         handlers.move();
         expect(frames).toHaveLength(1);
         frames[0]();
-        expect(content(h).element.style.left).toBe("30px");
-        expect(content(h).element.style.top).toBe("12px");
+        expect(content(h).canvas.style.left).toBe("30px");
+        expect(content(h).canvas.style.top).toBe("12px");
 
         map.getContainer.mockReturnValue({ clientWidth: 400, clientHeight: 300 });
         handlers.resize();
-        expect(content(h).element.width).toBe(400);
-        expect(content(h).element.height).toBe(300);
+        expect(content(h).canvas.width).toBe(400);
+        expect(content(h).canvas.height).toBe(300);
       } finally {
         window.requestAnimationFrame = raf;
         window.cancelAnimationFrame = cancel;
@@ -354,12 +354,12 @@ describe("LayerFactory", () => {
       h.register();
       expect(map.createPane).toHaveBeenCalledWith("foliplus-color-solid");
       expect(
-        content(h).element.parentElement?.classList.contains("foliplus-layer-pane"),
+        content(h).canvas.parentElement?.classList.contains("foliplus-layer-pane"),
       ).toBe(true);
       // A canvas face, not an invented fourth element kind: the geometry
       // plumbing (sizing, counter-translation) is the canvas branch's.
-      expect(content(h).element).toBeInstanceOf(HTMLCanvasElement);
-      expect(content(h).element.classList.contains("foliplus-canvas-layer")).toBe(true);
+      expect(content(h).canvas).toBeInstanceOf(HTMLCanvasElement);
+      expect(content(h).canvas.classList.contains("foliplus-canvas-layer")).toBe(true);
       expect(window.L.svg).not.toHaveBeenCalled();
     });
 
@@ -371,7 +371,7 @@ describe("LayerFactory", () => {
           id: "solid",
           role: "base",
           color: "#3366cc",
-          canvas: content(h).element,
+          canvas: content(h).canvas,
           paneName: "foliplus-color-solid",
         }),
       );
@@ -381,7 +381,7 @@ describe("LayerFactory", () => {
       const h = make("solid");
       const c = content(h);
       expect(() => c.setVisible(true)).not.toThrow();
-      expect(c.element.classList.contains("hidden")).toBe(false);
+      expect(c.canvas.classList.contains("hidden")).toBe(false);
     });
 
     it("setColor repaints and the handle reports the live fill", () => {
@@ -420,7 +420,7 @@ describe("LayerFactory", () => {
       const tilePane = document.createElement("div");
       map._panes["tilePane"] = tilePane;
       const h = make("solid");
-      const face = content(h).element;
+      const face = content(h).canvas;
 
       // The leak this guards against: the caller showed the color through
       // `setVisible` but never registered, so `preUnregister` will not run. No
