@@ -64,7 +64,11 @@ interface FilterRuntime {
   bindAdapter(adapter: FilterStoreAdapter): void;
   releaseAdapter(adapter: FilterStoreAdapter): void;
   registerFilterHost(registration: FilterHostRegistration): () => void;
-  setDeclaration(layerId: string, source: string, declared: LayerFilter): void;
+  setDeclaration(
+    layerId: string,
+    source: string,
+    declared: LayerFilter | undefined,
+  ): void;
   getFilter(layerId: string, source: string): LayerFilter | undefined;
   getFilterSlot(layerId: string, source: string): LayerFilterSlot | null;
   getFilterModel(layerId: string, source: string): LayerFilterModel | null;
@@ -79,7 +83,7 @@ interface FilterRuntime {
   /** Internal fixture seam: registered source names for one layer. */
   sources(layerId: string): readonly string[];
   /** Internal fixture seam: seed an owned persisted value without callbacks. */
-  restore(layerId: string, source: string, filter: LayerFilter): void;
+  restore(layerId: string, source: string, filter: LayerFilter | undefined): void;
   dispatchFilter(
     command: LayerFilterCommandUnion,
     layerExists: (id: string) => boolean,

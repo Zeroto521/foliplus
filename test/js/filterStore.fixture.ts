@@ -138,7 +138,7 @@ const restoreTestFilter = (
   map: MapWithFoliplus,
   layerId: string,
   source: string,
-  filter: LayerFilter,
+  filter: LayerFilter | undefined,
 ): void => {
   testFilterRuntimeOf(map).restore(layerId, source, filter);
 };

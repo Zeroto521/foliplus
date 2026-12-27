@@ -62,9 +62,10 @@ type FilterExpr =
   | { readonly kind: "and"; readonly children: ReadonlyArray<FilterExpr> }
   | { readonly kind: "or"; readonly children: ReadonlyArray<FilterExpr> };
 
-/** A filter is a tree or absent. Absent = no filtering; empty `and` and
- *  empty `or` are stated below and treated as different things. */
-type LayerFilter = FilterExpr | undefined;
+/** A filter is a tree. Absence (no filtering) is spelled `LayerFilter | undefined`
+ *  at the boundary; empty `and` and empty `or` are stated below and treated as
+ *  different things. */
+type LayerFilter = FilterExpr;
 
 /** One dimension a filter-capable owner exposes to the panel. The owner
  *  supplies the value domain — numeric extents for `range`, a closed option
@@ -143,8 +144,13 @@ const deeplyFrozenFilters = new WeakSet<object>();
  *  normalized tree, declarations and persisted values are frozen before they
  *  escape, and repeated reads reuse the same frozen reference (no copy). Only
  *  roots this function has already frozen deeply take the cache shortcut, so a
- *  merely shallow-frozen input still has its nested nodes/arrays frozen. */
-const deepFreezeFilter = (filter: LayerFilter): LayerFilter => {
+ *  merely shallow-frozen input still has its nested nodes/arrays frozen.
+ *  Overloads preserve absence: an `undefined` input stays `undefined`, a
+ *  present filter stays a present filter (the write path never re-introduces a
+ *  "no filter" it did not carry). */
+function deepFreezeFilter(filter: LayerFilter): LayerFilter;
+function deepFreezeFilter(filter: LayerFilter | undefined): LayerFilter | undefined;
+function deepFreezeFilter(filter: LayerFilter | undefined): LayerFilter | undefined {
   if (filter === undefined) return undefined;
   if (deeplyFrozenFilters.has(filter)) return filter;
   const seen = new WeakSet<object>();
@@ -161,7 +167,7 @@ const deepFreezeFilter = (filter: LayerFilter): LayerFilter => {
   visit(filter);
   deeplyFrozenFilters.add(filter);
   return filter;
-};
+}
 
 export { FILTER_KIND, FILTER_OP, deepFreezeFilter };
 export type {

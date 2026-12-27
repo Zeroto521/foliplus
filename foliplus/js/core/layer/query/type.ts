@@ -89,7 +89,8 @@ interface LayerFilterCommand {
   readonly kind: typeof LAYER_COMMAND.FILTER;
   readonly id: string;
   readonly source: string;
-  readonly value: LayerFilter;
+  /** The committed value, or `undefined` to clear (the declaration re-seeds). */
+  readonly value: LayerFilter | undefined;
 }
 
 /** Clear one source's user intent (declaration re-seeds) or, without
@@ -189,9 +190,9 @@ type LayerDispatchResult =
 interface LayerFilterSlot {
   readonly layerId: string;
   readonly source: string;
-  readonly declared: LayerFilter;
+  readonly declared: LayerFilter | undefined;
   readonly intentOwned: boolean;
-  readonly value: LayerFilter;
+  readonly value: LayerFilter | undefined;
 }
 
 /** One component's filter-host capability for one of its layers. The
@@ -362,7 +363,11 @@ interface LayerApi {
    *  disposer that removes only the registration it created. */
   registerFilterHost: (registration: FilterHostRegistration) => () => void;
   /** Write (or `undefined` to clear) the author declaration of one slot. */
-  setFilterDeclaration: (layerId: string, source: string, filter: LayerFilter) => void;
+  setFilterDeclaration: (
+    layerId: string,
+    source: string,
+    filter: LayerFilter | undefined,
+  ) => void;
   /** The committed filter for one slot. Three states: `null` = the layer id
    *  is not registered; `undefined` = the layer is registered but the source
    *  has no filter; a `LayerFilter` AST = the stored frozen reference

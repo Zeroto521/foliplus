@@ -87,10 +87,12 @@ class MeasureManager {
   /** Idempotent disposer returned by LayerApi.registerFilterHost. */
   filterHostDisposer: (() => void) | null = null;
   /** One pending filter per source slot, flushed once per frame. */
-  readonly filterFrame: ReturnType<typeof createFrameBatch<string, LayerFilter>>;
+  readonly filterFrame: ReturnType<
+    typeof createFrameBatch<string, LayerFilter | undefined>
+  >;
   /** The committed type filter (undefined = no filter). Kept apart from the
    *  measurements record so that record's shape stays unchanged. */
-  get measureFilter(): LayerFilter {
+  get measureFilter(): LayerFilter | undefined {
     return this.normalizeMeasureFilter(
       this.layerApi.getFilterValue(this.layerId, FILTER_SOURCE.MEASURE) ?? undefined,
     );
@@ -157,7 +159,7 @@ class MeasureManager {
   filterDimension(): FilterEnumDimension {
     return this.parts.filter.filterDimension(this);
   }
-  normalizeMeasureFilter(filter: LayerFilter): LayerFilter {
+  normalizeMeasureFilter(filter: LayerFilter | undefined): LayerFilter | undefined {
     return this.parts.filter.normalizeMeasureFilter(this, filter);
   }
   itemMatchesFilter(measurement: MeasureData): boolean {
@@ -175,7 +177,7 @@ class MeasureManager {
   setFilter(filter: LayerFilter): void {
     return this.parts.filter.setFilter(this, filter);
   }
-  queueFilter(filter: LayerFilter): void {
+  queueFilter(filter: LayerFilter | undefined): void {
     return this.parts.filter.queueFilter(this, filter);
   }
   flushFilterFrame(): void {
@@ -214,7 +216,7 @@ class MeasureManager {
   pruneItemLeaves(): void {
     return this.parts.filter.pruneItemLeaves(this);
   }
-  declaredMeasureFilter(): LayerFilter {
+  declaredMeasureFilter(): LayerFilter | undefined {
     return this.parts.filter.declaredMeasureFilter(this);
   }
   warnDeclaredFilter(reason: string): void {

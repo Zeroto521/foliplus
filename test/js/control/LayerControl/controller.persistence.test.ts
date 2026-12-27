@@ -178,7 +178,9 @@ describe("LayerControl persistence — absent live rows never revive stale field
 
     expect(manager.clearPersisted("ghostLayer", "all")).toBe(true);
     expect(save).toHaveBeenCalledTimes(1);
-    expect(manager.getFilterValue("ghostLayer", "points")).toBeUndefined();
+    // Three-state contract: ghostLayer is not a live registry row and no
+    // filter state remains, so the read answers `null` (not registered).
+    expect(manager.getFilterValue("ghostLayer", "points")).toBeNull();
     expect(manager.getFilterSlot("ghostLayer", "points")).toBeNull();
 
     expect(manager.clearPersisted("ghostLayer", "all")).toBe(false);
@@ -200,8 +202,10 @@ describe("LayerControl persistence — absent live rows never revive stale field
     flushLayerDoc(map);
 
     expect(storedLayer(map)).toBeUndefined();
-    expect(manager.getFilterValue("base1", "points")).toBeUndefined();
-    expect(manager.getFilterValue("base1", "measure")).toBeUndefined();
+    // Three-state contract: after delete the layer id is not registered, so
+    // the read answers `null` for both sources.
+    expect(manager.getFilterValue("base1", "points")).toBeNull();
+    expect(manager.getFilterValue("base1", "measure")).toBeNull();
     expect(manager.getFilterSlot("base1", "measure")).toBeNull();
   });
 });

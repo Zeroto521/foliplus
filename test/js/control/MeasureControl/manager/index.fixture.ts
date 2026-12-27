@@ -25,7 +25,7 @@ type LayersProbe = {
   foliplus: { layerApi: { createLayers: { mock: { calls: unknown[][] } } } };
 };
 type CreatedLayersOpts = {
-  filterSetter: (v: LayerFilter) => void;
+  filterSetter: (v: LayerFilter | undefined) => void;
   filterProvider: () => LayerFilterModel;
   styleProvider: () => { labelShow: boolean; labelCollide: boolean };
   styleApply: (patch: { label?: { show?: boolean; collide?: boolean } }) => boolean;

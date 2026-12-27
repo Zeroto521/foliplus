@@ -18,7 +18,7 @@ import type { FrameBatch } from "#platform/frameBatch.js";
  *  without a wrapper object. */
 interface FilterFrameHost {
   readonly filterFrame: Pick<
-    FrameBatch<string, LayerFilter>,
+    FrameBatch<string, LayerFilter | undefined>,
     "add" | "flushNow" | "dispose"
   >;
   readonly layerApi: Pick<LayerApi, "dispatch">;
@@ -29,7 +29,7 @@ interface FilterFrameHost {
 const queueFilterFrame = (
   host: FilterFrameHost,
   source: string,
-  filter: LayerFilter,
+  filter: LayerFilter | undefined,
 ): void => {
   host.filterFrame.add(source, filter);
 };
@@ -50,7 +50,7 @@ const disposeFilterFrame = (host: FilterFrameHost): void => {
 const commitFilterFrame = (
   host: FilterFrameHost,
   sourceId: string,
-  filter: LayerFilter,
+  filter: LayerFilter | undefined,
 ): LayerDispatchResult =>
   filter === undefined
     ? host.layerApi.dispatch({

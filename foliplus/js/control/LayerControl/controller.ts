@@ -481,7 +481,11 @@ class LayerController implements LayerApi {
   }
 
   /** Write (or clear with `undefined`) the author declaration of one slot. */
-  setFilterDeclaration(layerId: string, source: string, filter: LayerFilter): void {
+  setFilterDeclaration(
+    layerId: string,
+    source: string,
+    filter: LayerFilter | undefined,
+  ): void {
     this.filterFace.setDeclaration(layerId, source, filter);
   }
 

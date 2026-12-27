@@ -32,7 +32,8 @@ const FILTER_OPS: ReadonlySet<string> = new Set<string>(Object.values(FILTER_OP)
  *  the legal "no filter"; a refusal stays distinct so the write boundary can
  *  answer `filter.invalidValue` instead of silently clearing. */
 type FilterInput =
-  { readonly ok: true; readonly value: LayerFilter } | { readonly ok: false };
+  | { readonly ok: true; readonly value: LayerFilter | undefined }
+  | { readonly ok: false };
 
 const INVALID: FilterInput = { ok: false };
 
@@ -156,7 +157,7 @@ const normalizeFilterInput = (raw: unknown, depth = 0): FilterInput => {
 
 /** The read-boundary answer: an unreadable node is `undefined` (= no filter),
  *  never a partially-applied condition. */
-const parsePersistedFilter = (raw: unknown): LayerFilter => {
+const parsePersistedFilter = (raw: unknown): LayerFilter | undefined => {
   const input = normalizeFilterInput(raw);
   return input.ok ? input.value : undefined;
 };

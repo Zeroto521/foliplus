@@ -339,7 +339,7 @@ export const fsRestore = (
   m: HeatmapManager,
   layerId: string,
   src: string,
-  filter: LayerFilter,
+  filter: LayerFilter | undefined,
 ) => restoreTestFilter(m.map, layerId, src, filter);
 /** Write an author declaration through the public LayerApi slot. */
 export const fsDeclare = (

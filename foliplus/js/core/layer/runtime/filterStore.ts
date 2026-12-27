@@ -288,13 +288,18 @@ const createFilterStore = (
 
   /** Coerce a tombstone to the carrier's "no filter" value. Ownership stays
    *  with the intent entry, so a declaration cannot re-seed a cleared slot. */
-  const carrierValue = (value: LayerFilter | null | undefined): LayerFilter =>
-    value === null ? undefined : value;
+  const carrierValue = (
+    value: LayerFilter | null | undefined,
+  ): LayerFilter | undefined => (value === null ? undefined : value);
 
   /** Attach and persist one source entry. Unlike the read path, a write has
    *  to create the namespace here, explicitly, so persistence stays a
    *  write-side concern. */
-  const commit = (layerId: string, name: string, next: LayerFilter): void => {
+  const commit = (
+    layerId: string,
+    name: string,
+    next: LayerFilter | undefined,
+  ): void => {
     const frozen = deepFreezeFilter(next);
     touchSource(layerId, name);
     writeFilters(writeFilterCondition(readFilters(), layerId, name, frozen), layerId);
@@ -479,7 +484,7 @@ const createFilterStore = (
     resolve(layerId, name, declared) {
       return carrierValue(
         resolveFilterIntent(readFilters(), layerId, namespaceOf(name), declared).value,
-      ) as LayerFilter;
+      );
     },
     setDeclaration(layerId, name, declared) {
       let bySource = declarations.get(layerId);

@@ -20,7 +20,7 @@ interface MeasureHost {
   layerId: string;
   store: MeasureStore;
   layerApi: LayerApi;
-  measureFilter: LayerFilter;
+  measureFilter: LayerFilter | undefined;
   itemLeaves: Map<string, L.Layer[]>;
   itemVisible: Map<string, boolean>;
   collidableLabels: CollidableLabel[];
@@ -46,17 +46,20 @@ interface MeasureHost {
   itemMatchesFilter(measurement: MeasureData): boolean;
   warnDeclaredFilter(reason: string): void;
   setItemVisible(id: string, visible: boolean): void;
-  queueFilter(filter: LayerFilter): void;
+  queueFilter(filter: LayerFilter | undefined): void;
   flushFilterFrame(): void;
   disposeFilterFrame(): void;
   requestLabelPlan(): void;
   filterFrame: ReturnType<
-    typeof import("#platform/frameBatch.js").createFrameBatch<string, LayerFilter>
+    typeof import("#platform/frameBatch.js").createFrameBatch<
+      string,
+      LayerFilter | undefined
+    >
   >;
   refreshItemVisibility(id: string): void;
   pruneItemLeaves(): void;
   requestLabelPlan(): void;
-  normalizeMeasureFilter(filter: LayerFilter): LayerFilter;
+  normalizeMeasureFilter(filter: LayerFilter | undefined): LayerFilter | undefined;
   bindLabelMapEvents(): void;
   unbindLabelMapEvents(): void;
   handleFor(id: string): EditHandle;

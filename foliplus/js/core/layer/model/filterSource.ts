@@ -29,9 +29,9 @@ interface FilterStoreAdapter {
 interface FilterSourceHost {
   /** Clamp a candidate into the surface's domain. `undefined` means "no
    *  filter" — never a partially-applied condition. */
-  normalize(filter: LayerFilter): LayerFilter;
-  /** Write the committed filter to the surface's carrier. */
-  apply(filter: LayerFilter): void;
+  normalize(filter: LayerFilter | undefined): LayerFilter | undefined;
+  /** Write the committed filter to the surface's carrier. `undefined` = clear. */
+  apply(filter: LayerFilter | undefined): void;
   /** Drop any memoised leaf-set for this surface before `apply` consumes the
    *  new filter. Called by the store inside its one commit, so a surface that
    *  keeps such a cache never needs a second invalidation path. Every surface
@@ -56,7 +56,7 @@ interface FilterSourceHost {
    *  committed-or-declared value, return the value aligned with the fresh
    *  snapshot. The store keeps the ownership/declaration commit rules;
    *  `filterRevalidate` is the public trigger. */
-  revalidate?(current: LayerFilter): LayerFilter;
+  revalidate?(current: LayerFilter | undefined): LayerFilter | undefined;
 }
 
 /** Internal per-map filter store. Not exported from the tier barrel and never
@@ -81,10 +81,14 @@ interface FilterStore {
   /** Whether a host is registered for the slot. */
   hasHost(layerId: string, name: string): boolean;
   /** The author declaration captured for the slot (`undefined` = none). */
-  getDeclaration(layerId: string, name: string): LayerFilter;
+  getDeclaration(layerId: string, name: string): LayerFilter | undefined;
   /** Read one source: the user's committed value when they took the slot,
    *  else `declared`. Read-only — never writes, never touches the record. */
-  resolve(layerId: string, name: string, declared: LayerFilter): LayerFilter;
+  resolve(
+    layerId: string,
+    name: string,
+    declared: LayerFilter | undefined,
+  ): LayerFilter | undefined;
   /** The model a filter panel renders for one source. */
   filterModel(layerId: string, name: string): LayerFilterModel;
   /** Swap the persistence adapter. A re-mounted controller on the same map
@@ -127,12 +131,16 @@ interface FilterStore {
    *  is the render path's job. Distinct from `setFilter` (a user operation:
    *  normalize + apply + ownership); `restore` writes value + owned and
    *  nothing else. */
-  restore(layerId: string, name: string, filter: LayerFilter): void;
+  restore(layerId: string, name: string, filter: LayerFilter | undefined): void;
   /** Capture a surface's Python-declared starting filter. Not persisted — a
    *  declaration is a construction-time constant, and persisting it would let
    *  a stale one win over a newer control config. `reset(layerId, name)`
    *  returns the surface to this value. */
-  setDeclaration(layerId: string, name: string, declared: LayerFilter): void;
+  setDeclaration(
+    layerId: string,
+    name: string,
+    declared: LayerFilter | undefined,
+  ): void;
   /** Factory reset. With `source`: drop that one namespace (an explicit
    *  Reset), leaving every other surface on the layer intact. Without
    *  `source`: drop the whole layer's intents (a layer delete, not a panel

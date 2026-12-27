@@ -232,7 +232,7 @@ type FilterLeafSetOptions = {
 
 const filterLeafSet = (
   features: ReadonlyArray<FilterFeature>,
-  filter: LayerFilter,
+  filter: LayerFilter | undefined,
   opts?: FilterLeafSetOptions,
 ): ReadonlySet<L.Layer> => {
   const compute = (): ReadonlySet<L.Layer> => {

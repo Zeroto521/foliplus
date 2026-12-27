@@ -163,7 +163,10 @@ describe("LayerApi filter runtime across standalone and LayerController", () => 
     expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
 
     expect(manager.deleteLayer("base1")).toBe(true);
-    expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+    // Three-state contract: after delete the layer id is not registered, so
+    // the read answers `null` (not `undefined`, which means registered-but-
+    // no-filter).
+    expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toBeNull();
     expect(manager.getFilterSlot("base1", FILTER_SOURCE.GENERIC)).toBeNull();
 
     manager.registerLayer({ id: "base1", name: "Again", role: "overlay" });

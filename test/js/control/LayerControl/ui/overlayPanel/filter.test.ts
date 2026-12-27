@@ -114,7 +114,7 @@ describe("LayerUI filter panel", () => {
         role: "overlay",
         layer: undefined,
         filterProvider: "yes" as unknown as () => LayerFilterModel,
-        filterSetter: {} as unknown as (filter: LayerFilter) => void,
+        filterSetter: {} as unknown as (filter: LayerFilter | undefined) => void,
       });
       const item = findItem(ui, "bogus");
       ui.openMoreMenu(item);
@@ -241,7 +241,7 @@ describe("LayerUI filter panel", () => {
               { value: "depth", label: "depth", numeric: true },
             ],
           }),
-          filterSetter: (f: LayerFilter) => {
+          filterSetter: (f: LayerFilter | undefined) => {
             filter = f;
           },
           get filter() {
@@ -500,7 +500,7 @@ describe("LayerUI filter panel", () => {
           total: 10,
           fields: [],
         });
-        reg.filterSetter = (f: LayerFilter) => {
+        reg.filterSetter = (f: LayerFilter | undefined) => {
           filter = f;
         };
         const item = findItem(ui, "pnt");
@@ -564,7 +564,7 @@ describe("LayerUI filter panel", () => {
             { value: "kind", label: "kind", numeric: false },
           ],
         });
-        reg.filterSetter = (f: LayerFilter) => {
+        reg.filterSetter = (f: LayerFilter | undefined) => {
           filter = f;
         };
         const item = findItem(ui, "pnt");
