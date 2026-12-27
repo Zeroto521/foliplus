@@ -475,3 +475,54 @@ describe("main() return codes", () => {
     rmSync(dir, { recursive: true, force: true });
   });
 });
+
+describe("literal scanner recovery", () => {
+  /** One synthetic MeasureControl tree holding `source` as probe.ts. */
+  const makeProbe = (source: string): string => {
+    const dir = mkdtempSync(join(TMP_BASE, "filter-source-recovery-"));
+    mkdirSync(join(dir, "foliplus", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    mkdirSync(join(dir, "test", "js", "control", "MeasureControl"), {
+      recursive: true,
+    });
+    writeFileSync(
+      join(dir, "foliplus", "js", "control", "MeasureControl", "probe.ts"),
+      source,
+    );
+    return dir;
+  };
+
+  it("recovers at a line break inside an unterminated quoted literal", () => {
+    // A raw newline cannot appear inside a quoted string. The scanner must
+    // stop there instead of swallowing the rest of the file, so a real key on
+    // a later line is still reported.
+    const dir = makeProbe("const a = \"mea\nsure\";\nconst b = 'measure';\n");
+    const hits = findBareFilterSourceKeys(dir);
+    rmSync(dir, { recursive: true, force: true });
+    expect(hits).toHaveLength(1);
+    expect(hits[0].line).toBe(3);
+    expect(hits[0].text).toContain("measure");
+  });
+
+  it("recovers at a carriage return inside an unterminated quoted literal", () => {
+    // CRLF input must recover on the same rule; line numbers still count LF.
+    const dir = makeProbe('const a = "mea\r\nsure";\r\nconst b = "measure";\r\n');
+    const hits = findBareFilterSourceKeys(dir);
+    rmSync(dir, { recursive: true, force: true });
+    expect(hits).toHaveLength(1);
+    expect(hits[0].line).toBe(3);
+  });
+
+  it("stops cleanly when the file ends on a trailing escape", () => {
+    // An unterminated literal whose last character is the escape has no next
+    // character to consume: the scanner must stop without throwing, and the
+    // literal it never closed is not a source-key hit.
+    const quoted = makeProbe('const a = "abc\\');
+    const templated = makeProbe("const t = `abc\\");
+    expect(findBareFilterSourceKeys(quoted)).toEqual([]);
+    expect(findBareFilterSourceKeys(templated)).toEqual([]);
+    rmSync(quoted, { recursive: true, force: true });
+    rmSync(templated, { recursive: true, force: true });
+  });
+});
