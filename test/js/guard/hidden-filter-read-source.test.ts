@@ -1,4 +1,4 @@
-import { walkFiles } from "./kit/sourceScan.js";
+import { stripComments, walkFiles } from "./kit/sourceScan.js";
 // test/js/guard/hidden-filter-read-source — the hidden mask has one read facade and the visibility verdict one assembly point.
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -151,7 +151,9 @@ const visibilityViolations = (files: Record<string, string>): string[] => {
   const found: string[] = [];
   for (const [file, src] of Object.entries(files)) {
     if (!file.startsWith("control/LayerControl/")) continue;
-    const calls = [...src.matchAll(VERDICT_ASSEMBLY)].length;
+    // Comments are stripped first: a doc comment naming the assembly call must
+    // not count as a second chain (a reader greps the call, not the prose).
+    const calls = [...stripComments(src).matchAll(VERDICT_ASSEMBLY)].length;
     if (calls === 0) continue;
     if (file !== VISIBILITY_OWNER) {
       found.push(`${file}: visibility verdict assembled outside ${VISIBILITY_OWNER}`);
@@ -242,8 +244,17 @@ describe("hidden filter read source", () => {
   it("assembles the visibility verdict in exactly one place", () => {
     const files = sources();
     expect(files[VISIBILITY_OWNER]).toBeDefined();
-    expect([...files[VISIBILITY_OWNER].matchAll(VERDICT_ASSEMBLY)].length).toBe(1);
+    expect(
+      [...stripComments(files[VISIBILITY_OWNER]).matchAll(VERDICT_ASSEMBLY)].length,
+    ).toBe(1);
     expect(visibilityViolations(files)).toEqual([]);
+  });
+
+  it("a comment naming the assembly call is not a second chain", () => {
+    // The guard strips comments before counting, so a doc comment that names
+    // resolveVisibility must not read as a second assembly point.
+    const prose = `// see resolveVisibility for the verdict\nresolveVisibility({} as never);\n`;
+    expect([...stripComments(prose).matchAll(VERDICT_ASSEMBLY)].length).toBe(1);
   });
 
   it("a second visibility chain is RED", () => {

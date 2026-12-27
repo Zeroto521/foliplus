@@ -486,6 +486,13 @@ describe("LayerApi capability contract", () => {
       staleImplemented(LAYER_API_CAPABILITIES.register, IMPLEMENTED),
       "stale IMPLEMENTED entry: the bit is not advertised true",
     ).toEqual([]);
+    // An implementation entry names WHY the bit is deferred: a reader greps the
+    // guide by reason, so an empty one would point nowhere.
+    for (const [bit, reason] of IMPLEMENTED) {
+      expect(reason.trim(), `IMPLEMENTED reason for ${bit} must be non-empty`).not.toBe(
+        "",
+      );
+    }
   });
 
   it("pins one numeric API version literal", () => {
