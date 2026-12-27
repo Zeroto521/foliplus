@@ -138,10 +138,13 @@ describe("doc edges", () => {
         name: "F",
         role: "overlay",
       },
-    });
+      // The foreign key is a real malformed-record possibility, not a type the
+      // model owns: cast the fixture through unknown, exactly as a load of a
+      // legacy record would arrive.
+    } as unknown as OrderDoc["nodes"]);
     const out = sanitizeOrderDoc(d);
     expect(out).not.toBeNull();
-    const node = out!.nodes["layer:a"] as Record<string, unknown>;
+    const node = out!.nodes["layer:a"] as unknown as Record<string, unknown>;
     expect(node.kind).toBe(ORDER_KIND.LAYER);
     expect(Object.hasOwn(node, "unexpected")).toBe(false);
     // A legal folder node keeps exactly its known fields.
