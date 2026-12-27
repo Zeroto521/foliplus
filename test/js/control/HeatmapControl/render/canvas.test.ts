@@ -81,7 +81,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
     const canvas = document.createElement("canvas");
     canvas.style.opacity = "0.4"; // live slider mode left this on
     m.overlay = {
-      element: canvas,
+      canvas: canvas,
       ctx: canvasContextDouble(),
       register: vi.fn(),
       unregister: vi.fn(),
@@ -300,20 +300,20 @@ describe("HeatmapManager — layer visibility vs zoom", () => {
     // class is the LayerControl intent channel, and stamping it would make
     // "zoom hid it" indistinguishable from "the user hid it" at restore.
     const m = makeManager();
-    m.overlay.element = document.createElement("canvas");
+    m.overlay.canvas = document.createElement("canvas");
     zoomstartHandler(m)();
-    expect(m.overlay.element.style.visibility).toBe("hidden");
-    expect(m.overlay.element.classList.contains("hidden")).toBe(false);
+    expect(m.overlay.canvas.style.visibility).toBe("hidden");
+    expect(m.overlay.canvas.classList.contains("hidden")).toBe(false);
     expect(m.overlay.setVisible).not.toHaveBeenCalled();
   });
 
   it("zoomend hands the visibility style back and never touches the HIDDEN class", () => {
     const m = makeManager();
-    m.overlay.element = document.createElement("canvas");
+    m.overlay.canvas = document.createElement("canvas");
     zoomstartHandler(m)();
     zoomendHandlers(m).forEach(fn => fn());
-    expect(m.overlay.element.style.visibility).toBe("");
-    expect(m.overlay.element.classList.contains("hidden")).toBe(false);
+    expect(m.overlay.canvas.style.visibility).toBe("");
+    expect(m.overlay.canvas.classList.contains("hidden")).toBe(false);
     expect(m.overlay.setVisible).not.toHaveBeenCalledWith(true);
     expect(m.overlay.setVisible).not.toHaveBeenCalledWith(false);
   });
@@ -323,33 +323,33 @@ describe("HeatmapManager — layer visibility vs zoom", () => {
     // returns only the style, so the user's hide survives untouched — no
     // LayerControl state mirror needed on this side anymore.
     const m = makeManager();
-    m.overlay.element = document.createElement("canvas");
-    m.overlay.element.classList.add("hidden"); // LayerControl checkbox off
+    m.overlay.canvas = document.createElement("canvas");
+    m.overlay.canvas.classList.add("hidden"); // LayerControl checkbox off
     zoomstartHandler(m)();
     zoomendHandlers(m).forEach(fn => fn());
-    expect(m.overlay.element.classList.contains("hidden")).toBe(true);
-    expect(m.overlay.element.style.visibility).toBe("");
+    expect(m.overlay.canvas.classList.contains("hidden")).toBe(true);
+    expect(m.overlay.canvas.style.visibility).toBe("");
     expect(m.overlay.setVisible).not.toHaveBeenCalledWith(true);
   });
 
   it("onZoomEnd re-renders and still leaves the intent channel alone", () => {
     const m = makeManager();
     m.selectedLayerId = "layer1";
-    m.overlay.element = document.createElement("canvas");
-    m.overlay.element.classList.add("hidden");
+    m.overlay.canvas = document.createElement("canvas");
+    m.overlay.canvas.classList.add("hidden");
     const renderSpy = vi.spyOn(m, "renderHexagons").mockImplementation(() => {});
 
     m.onZoomEnd();
     m.onZoomEnd.flush();
 
     expect(renderSpy).toHaveBeenCalled();
-    expect(m.overlay.element.classList.contains("hidden")).toBe(true);
-    expect(m.overlay.element.style.visibility).toBe("");
+    expect(m.overlay.canvas.classList.contains("hidden")).toBe(true);
+    expect(m.overlay.canvas.style.visibility).toBe("");
     expect(m.overlay.setVisible).not.toHaveBeenCalledWith(true);
   });
 
   it("the zoom cycle is a no-op before the canvas exists", () => {
-    // The style borrows guard on the element: a zoom that lands between
+    // The style borrows guard on the canvas: a zoom that lands between
     // construction and the first draw (fixture default: canvas null) must
     // not throw or fall back to the setVisible stub.
     const m = makeManager();
@@ -441,7 +441,7 @@ describe("onMove handler", () => {
   it("calls redrawHeatmap when canvas and features are both set", () => {
     const m = makeManager();
     const handler = getMoveHandler(m);
-    m.overlay.element = { style: {} };
+    m.overlay.canvas = { style: {} };
     m.cache.features = [{}] as never;
     const redrawSpy = vi.spyOn(m, "redrawHeatmap");
     handler();
@@ -451,7 +451,7 @@ describe("onMove handler", () => {
   it("does not call redrawHeatmap when canvas is null", () => {
     const m = makeManager();
     const handler = getMoveHandler(m);
-    m.overlay.element = null;
+    m.overlay.canvas = null;
     m.cache.features = [{}] as never;
     const redrawSpy = vi.spyOn(m, "redrawHeatmap");
     handler();
@@ -461,7 +461,7 @@ describe("onMove handler", () => {
   it("does not call redrawHeatmap when cachedFeatures is null", () => {
     const m = makeManager();
     const handler = getMoveHandler(m);
-    m.overlay.element = { style: {} };
+    m.overlay.canvas = { style: {} };
     m.cache.features = null;
     const redrawSpy = vi.spyOn(m, "redrawHeatmap");
     handler();
@@ -471,7 +471,7 @@ describe("onMove handler", () => {
 
 describe("redrawHeatmap — edge cases", () => {
   function setupCanvas(m: HeatmapManager) {
-    m.overlay.element = { style: {} };
+    m.overlay.canvas = { style: {} };
     m.overlay.ctx = canvasContextDouble();
     m.map.getContainer = vi.fn(() => {
       const c = document.createElement("div");
@@ -493,7 +493,7 @@ describe("redrawHeatmap — edge cases", () => {
 
   it("returns early when ctx is null", () => {
     const m = makeManager();
-    m.overlay.element = { style: {} };
+    m.overlay.canvas = { style: {} };
     m.overlay.ctx = null;
     m.cache.features = [makeFeature([0, 0])] as never;
     expect(() => m.redrawHeatmap()).not.toThrow();
@@ -576,7 +576,7 @@ describe("onOpacity callback (R11 redraw branch)", () => {
     const canvas = document.createElement("canvas");
     canvas.style.opacity = "0.4";
     m.overlay = {
-      element: canvas,
+      canvas: canvas,
       ctx: canvasContextDouble(),
       register: vi.fn(),
       unregister: vi.fn(),
@@ -631,7 +631,7 @@ describe("redrawHeatmap — preserveCss branch", () => {
     const m = makeManager();
     const canvas = document.createElement("canvas");
     m.overlay = {
-      element: canvas,
+      canvas: canvas,
       ctx: canvasContextDouble(),
       register: vi.fn(),
       unregister: vi.fn(),
