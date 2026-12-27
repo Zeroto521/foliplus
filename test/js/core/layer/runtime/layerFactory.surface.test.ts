@@ -46,8 +46,9 @@ describe("LayerFactory", () => {
           clearLayers: c.clearLayers,
           register: handle.register,
           unregister: handle.unregister,
-          registered: handle.registered,
+          isRegistered: handle.isRegistered,
           bringToFront: handle.bringToFront,
+          dispose: handle.dispose,
         }).sort(),
       );
     });
@@ -62,15 +63,15 @@ describe("LayerFactory", () => {
       const c = handle.content as Extract<typeof handle.content, { kind: "canvas" }>;
       expect(Object.keys(wrapperApi).sort()).toEqual(
         Object.keys({
-          canvas: c.canvas,
+          element: c.canvas,
           ctx: c.ctx,
           resize: c.resize,
           getSize: c.getSize,
           updatePosition: c.updatePosition,
           register: handle.register,
           unregister: handle.unregister,
-          registered: handle.registered,
-          destroy: handle.destroy,
+          isRegistered: handle.isRegistered,
+          dispose: handle.dispose,
           bringToFront: handle.bringToFront,
           setVisible: c.setVisible,
         }).sort(),
@@ -108,7 +109,7 @@ describe("LayerFactory", () => {
       expect(c.canvas.classList).toContain("foliplus-canvas-layer");
       expect(c.canvas.classList).toContain("custom");
       expect(c.ctx).not.toBeNull();
-      expect(handle.destroy).toBeDefined();
+      expect(handle.dispose).toBeDefined();
       handle.register();
       expect(registerLayer).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -186,7 +187,7 @@ describe("LayerFactory", () => {
       const h = f.createColor({ id: "solid", color: "#3366cc" });
 
       expect(() => h.register()).toThrow("role change");
-      expect(h.registered()).toBe(false);
+      expect(h.isRegistered).toBe(false);
       expect(h.element.parentElement).toBeNull();
       expect(h.element.classList.contains("hidden")).toBe(true);
       warn.mockRestore();
@@ -241,7 +242,7 @@ describe("LayerFactory", () => {
       const h = f.createColor({ id: "solid", color: "#3366cc" });
 
       expect(() => h.register()).toThrow("role change");
-      expect(h.registered()).toBe(false);
+      expect(h.isRegistered).toBe(false);
       expect(h.element.parentElement).toBeNull();
       expect(foreignPane.classList.contains("foliplus-layer-pane")).toBe(false);
       expect(foreignPane.childElementCount).toBe(1);
@@ -425,7 +426,7 @@ describe("LayerFactory", () => {
       // `setVisible` but never registered, so `preUnregister` will not run. No
       // pane was allocated either, which is what register-time creation buys.
       content(h).setVisible(true);
-      h.destroy();
+      h.dispose();
 
       expect(map.off).toHaveBeenCalled();
       expect(face.parentElement).toBeNull();
@@ -436,9 +437,9 @@ describe("LayerFactory", () => {
     it("destroy unregisters a registered surface too", () => {
       const h = make("solid");
       h.register();
-      h.destroy();
+      h.dispose();
       expect(unregisterLayer).toHaveBeenCalledWith("solid");
-      expect(h.registered()).toBe(false);
+      expect(h.isRegistered).toBe(false);
       expect(map._panes["foliplus-color-solid"]).toBeUndefined();
     });
 
@@ -475,9 +476,9 @@ describe("LayerFactory", () => {
         id: "third2",
         content: { kind: "custom", custom: {}, layer },
       });
-      expect(handle.registered()).toBe(false);
+      expect(handle.isRegistered).toBe(false);
       handle.register();
-      expect(handle.registered()).toBe(true);
+      expect(handle.isRegistered).toBe(true);
       const opts = registerLayer.mock.calls[0][0] as { layer?: L.Layer | null };
       expect(opts.layer).toBe(layer);
     });

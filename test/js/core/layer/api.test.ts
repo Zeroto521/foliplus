@@ -237,10 +237,10 @@ describe("ensureLayerApi", () => {
   it("createCanvas returns a valid CreateCanvasApi", () => {
     const api = ensureLayerApi(map);
     const canvas = api.createCanvas({ id: "test", name: "Canvas" });
-    expect(canvas.canvas).toBeInstanceOf(HTMLCanvasElement);
+    expect(canvas.element).toBeInstanceOf(HTMLCanvasElement);
     expect(typeof canvas.register).toBe("function");
     expect(typeof canvas.unregister).toBe("function");
-    expect(typeof canvas.destroy).toBe("function");
+    expect(typeof canvas.dispose).toBe("function");
   });
 
   it("lightweight createLayers registers layers into the map via the factory", () => {
@@ -316,9 +316,9 @@ describe("ensureLayerApi", () => {
     });
     const layer = new RealLeaflet.LayerGroup([], { pane: "g" });
     layers.addLayer(layer);
-    expect(layers.registered()).toBe(true);
+    expect(layers.isRegistered).toBe(true);
     layers.unregister();
-    expect(layers.registered()).toBe(false);
+    expect(layers.isRegistered).toBe(false);
   });
 
   it("no-op methods behave as specified", () => {

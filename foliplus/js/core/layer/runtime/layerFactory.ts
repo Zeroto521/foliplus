@@ -132,39 +132,44 @@ type SurfaceContentHandle =
       layer: L.Layer | null;
     };
 
-/** Return type of `LayerFactory.createSurface`. Discriminated union:
- *  the canvas variant carries a `destroy` (canvas panes must be cleaned up);
- *  the layers variant does not (Leaflet layers are removed by the registry). */
-type SurfaceHandle =
+/** Return type of `LayerFactory.createSurface`. Discriminated union over the
+ *  content kind: every variant answers the public `SurfaceHandle` half
+ *  (`register`/`unregister`/`isRegistered`/`bringToFront`/`dispose`), and the
+ *  canvas and color variants own a pane, so only they carry a real `dispose`.
+ *  The layers and custom variants release no factory-owned resource, so their
+ *  `dispose` is the registry half alone (`unregister()`). */
+type FactorySurfaceHandle =
   | {
       content: Extract<SurfaceContentHandle, { kind: "layers" }>;
       register: () => void;
       unregister: () => void;
-      registered: () => boolean;
+      isRegistered: boolean;
       bringToFront: () => void;
+      dispose: () => void;
     }
   | {
       content: Extract<SurfaceContentHandle, { kind: "canvas" }>;
       register: () => void;
       unregister: () => void;
-      registered: () => boolean;
+      isRegistered: boolean;
       bringToFront: () => void;
-      destroy: () => void;
+      dispose: () => void;
     }
   | {
       content: Extract<SurfaceContentHandle, { kind: "color" }>;
       register: () => void;
       unregister: () => void;
-      registered: () => boolean;
+      isRegistered: boolean;
       bringToFront: () => void;
-      destroy: () => void;
+      dispose: () => void;
     }
   | {
       content: Extract<SurfaceContentHandle, { kind: "custom" }>;
       register: () => void;
       unregister: () => void;
-      registered: () => boolean;
+      isRegistered: boolean;
       bringToFront: () => void;
+      dispose: () => void;
     };
 
 /** Dependency injection contract for LayerFactory. */
@@ -253,8 +258,11 @@ class LayerFactory {
       clearLayers: handle.content.clearLayers,
       register: handle.register,
       unregister: handle.unregister,
-      registered: handle.registered,
+      get isRegistered() {
+        return handle.isRegistered;
+      },
       bringToFront: handle.bringToFront,
+      dispose: handle.dispose,
     };
   }
 
@@ -282,15 +290,17 @@ class LayerFactory {
       },
     });
     return {
-      canvas: handle.content.canvas,
+      element: handle.content.canvas,
       ctx: handle.content.ctx,
       resize: handle.content.resize,
       getSize: handle.content.getSize,
       updatePosition: handle.content.updatePosition,
       register: handle.register,
       unregister: handle.unregister,
-      registered: handle.registered,
-      destroy: handle.destroy,
+      get isRegistered() {
+        return handle.isRegistered;
+      },
+      dispose: handle.dispose,
       bringToFront: handle.bringToFront,
       setVisible: handle.content.setVisible,
     };
@@ -312,25 +322,27 @@ class LayerFactory {
       setVisible: handle.content.setVisible,
       register: handle.register,
       unregister: handle.unregister,
-      registered: handle.registered,
+      get isRegistered() {
+        return handle.isRegistered;
+      },
       bringToFront: handle.bringToFront,
-      destroy: handle.destroy,
+      dispose: handle.dispose,
     };
   }
 
   createSurface(
     opts: CreateSurfaceOpts & { content: { kind: "layers" } },
-  ): Extract<SurfaceHandle, { content: { kind: "layers" } }>;
+  ): Extract<FactorySurfaceHandle, { content: { kind: "layers" } }>;
   createSurface(
     opts: CreateSurfaceOpts & { content: { kind: "canvas" } },
-  ): Extract<SurfaceHandle, { content: { kind: "canvas" } }>;
+  ): Extract<FactorySurfaceHandle, { content: { kind: "canvas" } }>;
   createSurface(
     opts: CreateSurfaceOpts & { content: { kind: "color"; color: string } },
-  ): Extract<SurfaceHandle, { content: { kind: "color" } }>;
+  ): Extract<FactorySurfaceHandle, { content: { kind: "color" } }>;
   createSurface(
     opts: CreateSurfaceOpts & { content: { kind: "custom" } },
-  ): Extract<SurfaceHandle, { content: { kind: "custom" } }>;
-  createSurface(opts: CreateSurfaceOpts): SurfaceHandle {
+  ): Extract<FactorySurfaceHandle, { content: { kind: "custom" } }>;
+  createSurface(opts: CreateSurfaceOpts): FactorySurfaceHandle {
     // Unreachable for typed callers (CreateSurfaceOpts.id is required); kept as a
     // guard for untyped JS callers that skip the overload.
     if (opts.content.kind === CONTENT_KIND.CANVAS && !opts.id) {
@@ -377,6 +389,9 @@ class LayerFactory {
     // replacement inside the registration fan-out, and a read-back would adopt
     // the replacement as this surface's lease.
     let registeredEntry: LayerRecord | null = null;
+    // Whether `dispose` already ran: the release half must be idempotent, so
+    // the second call is a no-op instead of re-running map/registry teardown.
+    let disposed = false;
     let layerOpts: RegisterLayerOpts;
     let registerIdempotent = false;
     // Hook slots, overwritten per surface kind (layers vs canvas) below.
@@ -665,8 +680,20 @@ class LayerFactory {
         content,
         register,
         unregister,
-        registered: () => registered,
+        get isRegistered() {
+          return registered;
+        },
         bringToFront,
+        // `unregister` alone keeps a surface that still holds content (that is
+        // the registry rule for layers). Disposal means the handle is over, so
+        // it drops the content first — `clearLayers` removes the group from the
+        // map and unregisters, leaving nothing for `unregister` to keep alive.
+        // Idempotent: the second call finds no content and does not re-register.
+        dispose: () => {
+          if (disposed) return;
+          disposed = true;
+          clearLayers();
+        },
       };
     }
 
@@ -786,9 +813,13 @@ class LayerFactory {
         content,
         register,
         unregister,
-        registered: () => registered,
+        get isRegistered() {
+          return registered;
+        },
         bringToFront,
-        destroy: () => {
+        dispose: () => {
+          if (disposed) return;
+          disposed = true;
           map.off("move", onMove);
           map.off("resize", onResize);
           onMove.cancel();
@@ -825,8 +856,11 @@ class LayerFactory {
         content,
         register,
         unregister,
-        registered: () => registered,
+        get isRegistered() {
+          return registered;
+        },
         bringToFront,
+        dispose: unregister,
       };
     }
 
@@ -911,7 +945,9 @@ class LayerFactory {
       canvas.classList.add(HIDDEN);
     };
     shouldUnregister = () => true;
-    const destroyCanvas = () => {
+    const dispose = () => {
+      if (disposed) return;
+      disposed = true;
       map.off("move", onMove);
       map.off("resize", onResize);
       onMove.cancel();
@@ -937,9 +973,11 @@ class LayerFactory {
       content,
       register,
       unregister,
-      registered: () => registered,
+      get isRegistered() {
+        return registered;
+      },
       bringToFront,
-      destroy: destroyCanvas,
+      dispose,
     };
   }
 }

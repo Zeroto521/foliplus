@@ -11,6 +11,6 @@ fixtures => {
   return {
     pane: poly.options.pane,
     hasRenderer: !!poly._renderer,
-    registered: mg.registered(),
+    registered: mg.isRegistered,
   };
 };

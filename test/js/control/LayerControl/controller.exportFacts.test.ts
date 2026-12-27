@@ -112,7 +112,7 @@ describe("LayerApi v6 pure reads", () => {
         // No canvas on this one: the other ternary arm.
         expect(manager.getExportFacts("overlay1")?.canvasPane).toBeNull();
       } finally {
-        canvas.destroy();
+        canvas.dispose();
       }
     });
 

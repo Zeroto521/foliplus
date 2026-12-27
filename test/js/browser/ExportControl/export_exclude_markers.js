@@ -12,7 +12,7 @@
       id: "__export_exclude_probe__",
       name: "Probe",
     });
-    createCanvasUnmarked = probe.canvas.getAttribute("data-foliplus-export") === null;
+    createCanvasUnmarked = probe.element.getAttribute("data-foliplus-export") === null;
   }
   return {
     exportCtrlMarked: exportCtrl?.getAttribute("data-foliplus-export") === "exclude",

@@ -10,5 +10,5 @@ fixtures => {
   // Use the public API with an explicit pane name → the wrapper then routes
   // the marker into the sub-layer matching that pane (not the base).
   mg.addLayer(mkr, "__test_label_pane__");
-  return { pane: mkr.options.pane, registered: mg.registered() };
+  return { pane: mkr.options.pane, registered: mg.isRegistered };
 };

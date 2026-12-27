@@ -25,14 +25,14 @@ describe("LayerFactory", () => {
   describe("createCanvas", () => {
     it("returns CreateCanvasApi with expected methods", () => {
       const api = factory.createCanvas({ id: "canvas_test", name: "Canvas" });
-      expect(api.canvas).toBeInstanceOf(HTMLCanvasElement);
+      expect(api.element).toBeInstanceOf(HTMLCanvasElement);
       expect(typeof api.resize).toBe("function");
       expect(typeof api.getSize).toBe("function");
       expect(typeof api.updatePosition).toBe("function");
       expect(typeof api.register).toBe("function");
       expect(typeof api.unregister).toBe("function");
-      expect(typeof api.registered).toBe("function");
-      expect(typeof api.destroy).toBe("function");
+      expect(typeof api.isRegistered).toBe("boolean");
+      expect(typeof api.dispose).toBe("function");
       expect(typeof api.bringToFront).toBe("function");
       expect(typeof api.setVisible).toBe("function");
     });
@@ -124,8 +124,8 @@ describe("LayerFactory", () => {
       const api = f.createCanvas({ id: "canvas_test" });
 
       expect(() => api.register()).toThrow("role change");
-      expect(api.registered()).toBe(false);
-      expect(api.canvas.parentElement).toBeNull();
+      expect(api.isRegistered).toBe(false);
+      expect(api.element.parentElement).toBeNull();
       // The refused pane was never adopted or written to.
       expect(foreignPane.classList.contains("foliplus-layer-pane")).toBe(false);
       expect(foreignPane.childElementCount).toBe(1);
@@ -166,9 +166,9 @@ describe("LayerFactory", () => {
       expect(() => api.register()).toThrow("slot boom");
       expect(register).toHaveBeenCalledTimes(1);
       expect(unreg).toHaveBeenCalledWith("canvas_test");
-      expect(api.registered()).toBe(false);
-      expect(api.canvas.parentElement).toBeNull();
-      expect(api.canvas.classList.contains("hidden")).toBe(true);
+      expect(api.isRegistered).toBe(false);
+      expect(api.element.parentElement).toBeNull();
+      expect(api.element.classList.contains("hidden")).toBe(true);
 
       // No authority survives the failed attempt: a later unregister cannot
       // touch whatever now owns the id.
@@ -205,8 +205,8 @@ describe("LayerFactory", () => {
       const api = f.createCanvas({ id: "canvas_test" });
 
       expect(() => api.register()).toThrow("slot boom");
-      expect(api.registered()).toBe(false);
-      expect(api.canvas.parentElement).toBeNull();
+      expect(api.isRegistered).toBe(false);
+      expect(api.element.parentElement).toBeNull();
       expect(warn).toHaveBeenCalledWith(
         expect.stringContaining("register rollback step"),
         expect.any(Error),
@@ -246,9 +246,9 @@ describe("LayerFactory", () => {
       // surface only declines to claim ownership.
       expect(() => api.register()).not.toThrow();
       expect(unreg).not.toHaveBeenCalled();
-      expect(api.registered()).toBe(false);
-      expect(api.canvas.parentElement).toBeNull();
-      expect(api.canvas.classList.contains("hidden")).toBe(true);
+      expect(api.isRegistered).toBe(false);
+      expect(api.element.parentElement).toBeNull();
+      expect(api.element.classList.contains("hidden")).toBe(true);
 
       // No authority survives: the replacement keeps the id even after the
       // failed surface is unregistered again.
@@ -300,7 +300,7 @@ describe("LayerFactory", () => {
       const api = f.createCanvas({ id: "canvas_test" });
 
       expect(() => api.register()).not.toThrow();
-      expect(api.registered()).toBe(false);
+      expect(api.isRegistered).toBe(false);
       expect(warn).toHaveBeenCalledWith(
         expect.stringContaining("register fail-closed step"),
         expect.any(Error),
@@ -328,13 +328,13 @@ describe("LayerFactory", () => {
       });
       const api = f.createCanvas({ id: "canvas_test" });
       api.register();
-      expect(api.registered()).toBe(true);
+      expect(api.isRegistered).toBe(true);
 
       api.unregister();
 
       expect(unreg).not.toHaveBeenCalled();
-      expect(api.registered()).toBe(false);
-      expect(api.canvas.classList.contains("hidden")).toBe(true);
+      expect(api.isRegistered).toBe(false);
+      expect(api.element.classList.contains("hidden")).toBe(true);
     });
 
     it("normalizes a pane name that would not be a valid element id", () => {
@@ -391,7 +391,7 @@ describe("LayerFactory", () => {
 
     it("register adds className when provided", () => {
       const api = factory.createCanvas({ id: "canvas_test", className: "my-canvas" });
-      expect(api.canvas.classList.contains("my-canvas")).toBe(true);
+      expect(api.element.classList.contains("my-canvas")).toBe(true);
     });
 
     it("register is idempotent", () => {
@@ -432,45 +432,45 @@ describe("LayerFactory", () => {
       expect(unregisterLayer).not.toHaveBeenCalled();
     });
 
-    it("registered() tracks state", () => {
+    it("isRegistered tracks state", () => {
       const api = factory.createCanvas({ id: "canvas_test" });
-      expect(api.registered()).toBe(false);
+      expect(api.isRegistered).toBe(false);
       api.register();
-      expect(api.registered()).toBe(true);
+      expect(api.isRegistered).toBe(true);
       api.unregister();
-      expect(api.registered()).toBe(false);
+      expect(api.isRegistered).toBe(false);
     });
 
     it("destroy unbinds events and removes canvas", () => {
       const api = factory.createCanvas({ id: "canvas_test" });
       api.register();
-      api.destroy();
+      api.dispose();
       expect(map.off).toHaveBeenCalled();
       expect(unregisterLayer).toHaveBeenCalledWith("canvas_test");
-      expect(api.canvas.parentElement).toBeNull();
+      expect(api.element.parentElement).toBeNull();
     });
 
     it("setVisible toggles hidden class", () => {
       const api = factory.createCanvas({ id: "canvas_test" });
       api.setVisible(false);
-      expect(api.canvas.classList.contains("hidden")).toBe(true);
+      expect(api.element.classList.contains("hidden")).toBe(true);
       api.setVisible(true);
-      expect(api.canvas.classList.contains("hidden")).toBe(false);
+      expect(api.element.classList.contains("hidden")).toBe(false);
     });
 
     it("mounts the canvas in a dedicated foliplus-layer-pane", () => {
       const api = factory.createCanvas({ id: "canvas_test" });
-      expect(api.canvas.parentElement).toBeNull();
+      expect(api.element.parentElement).toBeNull();
       api.register();
-      const pane = api.canvas.parentElement;
+      const pane = api.element.parentElement;
       expect(pane?.classList.contains("foliplus-layer-pane")).toBe(true);
       expect(map.createPane).toHaveBeenCalledWith("foliplus-canvas-canvas_test");
     });
 
     it("uses the generic foliplus-canvas-layer class, not a component class", () => {
       const api = factory.createCanvas({ id: "canvas_test" });
-      expect(api.canvas.classList.contains("foliplus-canvas-layer")).toBe(true);
-      expect(api.canvas.classList.contains("foliplus-heatmap-canvas")).toBe(false);
+      expect(api.element.classList.contains("foliplus-canvas-layer")).toBe(true);
+      expect(api.element.classList.contains("foliplus-heatmap-canvas")).toBe(false);
     });
 
     it("keeps no SVG renderer on the canvas pane", () => {
@@ -518,8 +518,8 @@ describe("LayerFactory", () => {
       api.register();
       const paneName = "foliplus-canvas-canvas_test";
       expect(map._panes[paneName]).toBeTruthy();
-      api.destroy();
-      expect(api.canvas.parentElement).toBeNull();
+      api.dispose();
+      expect(api.element.parentElement).toBeNull();
       expect(map._panes[paneName]).toBeUndefined();
     });
 
@@ -539,7 +539,7 @@ describe("LayerFactory", () => {
       try {
         const api = factory.createCanvas({ id: "test" });
         api.resize();
-        expect(api.canvas.width).toBe(800);
+        expect(api.element.width).toBe(800);
       } finally {
         Object.defineProperty(window, "devicePixelRatio", {
           value: original,
@@ -570,13 +570,13 @@ describe("LayerFactory", () => {
         handlers.move();
         expect(frames).toHaveLength(1);
         frames[0]();
-        expect(api.canvas.style.left).toBe("30px");
-        expect(api.canvas.style.top).toBe("12px");
+        expect(api.element.style.left).toBe("30px");
+        expect(api.element.style.top).toBe("12px");
 
         map.getContainer.mockReturnValue({ clientWidth: 400, clientHeight: 300 });
         handlers.resize();
-        expect(api.canvas.width).toBe(400);
-        expect(api.canvas.height).toBe(300);
+        expect(api.element.width).toBe(400);
+        expect(api.element.height).toBe(300);
       } finally {
         window.requestAnimationFrame = raf;
         window.cancelAnimationFrame = cancel;
@@ -606,11 +606,11 @@ describe("LayerFactory", () => {
       });
       const labelLayer = new window.L.Marker();
       api.addLayer(labelLayer, "label1");
-      expect(api.registered()).toBe(true);
+      expect(api.isRegistered).toBe(true);
       api.removeLayer(labelLayer);
       // Label layer was removed from the label sub-layer; registered stays true
       // (removeLayer does not auto-unregister; only clearLayers does)
-      expect(api.registered()).toBe(true);
+      expect(api.isRegistered).toBe(true);
     });
 
     it("passes iconSvg to registerLayer", () => {

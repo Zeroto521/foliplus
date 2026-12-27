@@ -7,8 +7,8 @@ fixtures => {
     panes: [{ name: "__test_unreg_graph__" }],
   });
   mg.mainLayer.addLayer(L.polyline(fixtures.line));
-  const before = mg.registered();
+  const before = mg.isRegistered;
   mg.clearLayers();
-  const after = mg.registered();
+  const after = mg.isRegistered;
   return { before, after };
 };

@@ -11,7 +11,7 @@
   const mkr = L.circleMarker([26.08, 119.3]);
   mkr.options.pane = "test_graph";
   layers.mainLayer.addLayer(mkr);
-  const wasRegistered = layers.registered();
+  const wasRegistered = layers.isRegistered;
   // Simulate uncheck: remove mainLayer from map (Leaflet's public Map API)
   window.map.removeLayer(layers.mainLayer);
   const onMapAfterUncheck = window.map.hasLayer(layers.mainLayer);

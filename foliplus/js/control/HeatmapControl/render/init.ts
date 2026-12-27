@@ -147,7 +147,7 @@ const initOverlay = (m: HeatmapHost, defaults: StyleDefaults) => {
     onOpacity: () => {
       // Opacity-change repaint: drop the slider's CSS carrier first so
       // drawHexagon bakes layerAlpha into pixels and the two never compound.
-      if (m.overlay.canvas) m.overlay.canvas.style.opacity = "";
+      if (m.overlay.element) m.overlay.element.style.opacity = "";
       m.redrawHeatmap();
     },
   });

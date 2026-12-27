@@ -196,7 +196,7 @@ class HeatmapControl extends defineControl<never, ConfigHeatmap>({
         // released either way. It also closes the picker's dropdown through
         // close() on the picker — a no-op once it was destroyed.
         ["clear-canvas", () => this.manager?.clearHeatmapCanvas()],
-        ["destroy-overlay", () => this.manager?.overlay.destroy()],
+        ["destroy-overlay", () => this.manager?.overlay.dispose()],
       ],
       failure => this.log.warn(`destroy step "${failure.name}" threw`, failure.error),
     );

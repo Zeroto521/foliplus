@@ -596,15 +596,15 @@ describe("LayerController", () => {
     try {
       const api = map.foliplus.layerApi;
       const canvas = api.createCanvas({ id: "api_canvas", name: "API" });
-      expect(canvas.canvas).toBeInstanceOf(HTMLCanvasElement);
-      canvas.destroy();
+      expect(canvas.element).toBeInstanceOf(HTMLCanvasElement);
+      canvas.dispose();
       const created = api.createLayers({
         id: "api_layers",
         name: "API",
         panes: [{ name: "api_layers_base" }],
       });
       created.register();
-      expect(created.registered()).toBe(true);
+      expect(created.isRegistered).toBe(true);
       created.unregister();
     } finally {
       map.getPane = realGetPane;

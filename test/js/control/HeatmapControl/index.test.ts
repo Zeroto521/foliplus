@@ -24,7 +24,7 @@ type CapturedControl = {
 
 type CanvasStub = {
   unregister: () => void;
-  destroy: () => void;
+  dispose: () => void;
 };
 
 let captured: CapturedControl | null = null;
@@ -47,12 +47,12 @@ class MockMap {
         createCanvas: vi.fn(() => {
           const stub: CanvasStub = {
             id: "heatmap-canvas",
-            canvas: document.createElement("canvas"),
+            element: document.createElement("canvas"),
             ctx: null,
             register: vi.fn(),
             unregister: vi.fn(),
             setVisible: vi.fn(),
-            destroy: vi.fn(),
+            dispose: vi.fn(),
             hooks: { before: [], after: [] },
           } as unknown as CanvasStub;
           this.canvases.push(stub);
@@ -215,7 +215,7 @@ describe("HeatmapControl entry — half-initialised manager", () => {
       "the export subscription init() made must be released",
     ).toHaveBeenCalledTimes(1);
     // Teardown ran to the tail: the overlay created before the throw is gone.
-    expect(mockMap.canvases.at(-1)!.destroy).toHaveBeenCalledTimes(1);
+    expect(mockMap.canvases.at(-1)!.dispose).toHaveBeenCalledTimes(1);
     expect(ctrl.manager).toBeNull();
 
     failOnEvent = null;

@@ -132,6 +132,7 @@ const VALID_CLASSES: readonly SlotClass[] = [
     "ProjectedEntry",
     "StylePatchDomain",
     "StyleProvenance",
+    "SurfaceHandle",
     "VisibilityVerdict",
   ];
 /** Names in the `export type { ... }` list of the public type module. */ const publicTypeExportsOf =

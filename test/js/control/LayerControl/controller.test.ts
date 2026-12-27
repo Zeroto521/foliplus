@@ -573,14 +573,14 @@ describe("LayerController", () => {
     );
     try {
       const api = manager.createCanvas({ id: "canvas1" });
-      expect(api.canvas).toBeInstanceOf(HTMLCanvasElement);
+      expect(api.element).toBeInstanceOf(HTMLCanvasElement);
       expect(typeof api.register).toBe("function");
       expect(typeof api.bringToFront).toBe("function");
       api.register();
-      expect(api.canvas.parentElement?.classList.contains("foliplus-layer-pane")).toBe(
+      expect(api.element.parentElement?.classList.contains("foliplus-layer-pane")).toBe(
         true,
       );
-      api.destroy();
+      api.dispose();
     } finally {
       map.getPane = realGetPane;
     }

@@ -25,7 +25,7 @@ describe("LayerFactory", () => {
       expect(typeof api.clearLayers).toBe("function");
       expect(typeof api.register).toBe("function");
       expect(typeof api.unregister).toBe("function");
-      expect(typeof api.registered).toBe("function");
+      expect(typeof api.isRegistered).toBe("boolean");
       expect(typeof api.bringToFront).toBe("function");
     });
 
@@ -460,15 +460,38 @@ describe("LayerFactory", () => {
       expect(unregisterLayer).not.toHaveBeenCalled();
     });
 
-    it("registered() tracks state", () => {
+    it("isRegistered tracks state", () => {
       const api = factory.createLayers({
         id: "test",
         name: "Test",
         panes: [{ name: "graph1" }],
       });
-      expect(api.registered()).toBe(false);
+      expect(api.isRegistered).toBe(false);
       api.addLayer(new window.L.Path());
-      expect(api.registered()).toBe(true);
+      expect(api.isRegistered).toBe(true);
+    });
+
+    it("dispose unregisters and leaves the handle terminal", () => {
+      const api = factory.createLayers({
+        id: "test",
+        name: "Test",
+        panes: [{ name: "graph1" }],
+      });
+      api.addLayer(new window.L.Path());
+      expect(api.isRegistered).toBe(true);
+      api.dispose();
+      expect(api.isRegistered).toBe(false);
+      expect(unregisterLayer).toHaveBeenCalledWith("test");
+    });
+
+    it("dispose twice is a no-op and does not throw", () => {
+      const api = factory.createLayers({ id: "test", name: "Test" });
+      api.addLayer(new window.L.Path());
+      api.dispose();
+      const calls = unregisterLayer.mock.calls.length;
+      api.dispose();
+      expect(api.isRegistered).toBe(false);
+      expect(unregisterLayer.mock.calls.length).toBe(calls);
     });
 
     it("addLayer with L.Path triggers ensureVector for the declared pane", () => {
@@ -600,7 +623,7 @@ describe("LayerFactory", () => {
       api.addLayer(new window.L.Path(), "g1");
       api.unregister();
       expect(unreg).not.toHaveBeenCalled();
-      expect(api.registered()).toBe(true);
+      expect(api.isRegistered).toBe(true);
     });
 
     it("clearLayers skips onDataChange when featureCountProvider is supplied", () => {

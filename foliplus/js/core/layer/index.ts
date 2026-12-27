@@ -334,6 +334,7 @@ export type {
   CreateLayersApi,
   CreateLayersOpts,
   PaneSpec,
+  SurfaceHandle,
 } from "./runtime/type.js";
 export type {
   LayerApi,

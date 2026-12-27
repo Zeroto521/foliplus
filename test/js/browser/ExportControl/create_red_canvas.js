@@ -21,10 +21,10 @@
   const ctx = cvs.ctx;
   ctx.fillStyle = "rgb(230, 30, 30)";
   ctx.fillRect(
-    0.4 * cvs.canvas.width,
-    0.4 * cvs.canvas.height,
-    0.2 * cvs.canvas.width,
-    0.2 * cvs.canvas.height,
+    0.4 * cvs.element.width,
+    0.4 * cvs.element.height,
+    0.2 * cvs.element.width,
+    0.2 * cvs.element.height,
   );
   return true;
 };

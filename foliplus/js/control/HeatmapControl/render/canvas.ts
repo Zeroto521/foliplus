@@ -117,7 +117,7 @@ const renderHexagons = (
 
 /** Redraw the heatmap canvas from cached features. */
 const redrawHeatmap = (m: HeatmapManager) => {
-  if (!m.overlay.canvas || !m.cache.features) return;
+  if (!m.overlay.element || !m.cache.features) return;
   // R11 dual-path handoff. Two cases:
   //
   //  1. CSS empty (default, or cleared by `onOpacity`): bake layerAlpha
@@ -131,12 +131,12 @@ const redrawHeatmap = (m: HeatmapManager) => {
   //     carry the opacity — visually identical, no double-counting.
   //     Restore layerAlpha after the pass so the next repaint that does
   //     bake (post-debounce `onOpacity`) sees the slider value.
-  const layerAlpha = getLayerAlpha(m.overlay.canvas);
-  const preserveCss = m.overlay.canvas.style.opacity !== "" && layerAlpha !== 1;
+  const layerAlpha = getLayerAlpha(m.overlay.element);
+  const preserveCss = m.overlay.element.style.opacity !== "" && layerAlpha !== 1;
   if (preserveCss) {
-    setLayerAlpha(m.overlay.canvas, 1);
+    setLayerAlpha(m.overlay.element, 1);
   } else {
-    m.overlay.canvas.style.opacity = "";
+    m.overlay.element.style.opacity = "";
   }
   const ctx = m.overlay.ctx;
   if (!ctx) return;
@@ -161,7 +161,7 @@ const redrawHeatmap = (m: HeatmapManager) => {
     m.drawHexagon(ctx, feat, view);
     if (m.labelShow) m.drawHexLabel(ctx, feat, labelCfg, view);
   });
-  if (preserveCss) setLayerAlpha(m.overlay.canvas, layerAlpha);
+  if (preserveCss) setLayerAlpha(m.overlay.element, layerAlpha);
 };
 
 const clearHeatmapCanvas = (

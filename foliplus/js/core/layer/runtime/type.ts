@@ -534,8 +534,27 @@ interface CreateCanvasOpts {
   folder?: string | null;
 }
 
+/** The registration half every factory handle shares: joining the registry,
+ *  leaving it, reading whether this handle currently owns its id, lifting its
+ *  pane, and releasing what the handle itself owns.
+ *
+ *  `isRegistered` is a property getter, not a method: it reads the handle's
+ *  current state and takes no argument, so a plain field read is the honest
+ *  call shape (same reason `LayerSurfaceContract` keeps state on fields).
+ *  `dispose()` is the resource-release verb from the lifecycle table — it
+ *  unregisters and then frees the pane/element the handle owns; calling it
+ *  twice is a no-op because both halves are idempotent. */
+interface SurfaceHandle {
+  register: () => void;
+  unregister: () => void;
+  /** Whether this handle currently owns its id in the registry. */
+  readonly isRegistered: boolean;
+  bringToFront: () => void;
+  dispose: () => void;
+}
+
 /** Return type of `LayerApi.createCanvas`. */
-interface CreateCanvasApi {
+interface CreateCanvasApi extends SurfaceHandle {
   /** The canvas that receives draws. Built at `createCanvas` time but mounted
    *  into its own pane only when `register()` runs, so until then the element
    *  has no parent. `ctx`, `resize` and `setVisible` are all safe before that
@@ -544,16 +563,11 @@ interface CreateCanvasApi {
    *  draw made before register is not a reliable carrier: the owner re-draws
    *  from its own state at register, which is why HeatmapControl re-renders on
    *  attach. Unlike the color surface, nothing here repaints the owner's pixels. */
-  canvas: HTMLCanvasElement;
+  element: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D | null;
   resize: () => void;
   getSize: () => { width: number; height: number };
   updatePosition: () => void;
-  register: () => void;
-  unregister: () => void;
-  registered: () => boolean;
-  destroy: () => void;
-  bringToFront: () => void;
   setVisible: (v: boolean) => void;
 }
 
@@ -572,7 +586,7 @@ interface CreateColorOpts {
 /** Return type of the color-surface factory — the solid-color basemap's
  *  rendering face, owned by a dedicated pane so it participates in the
  *  layer z ladder like any other base-role member. */
-interface CreateColorApi {
+interface CreateColorApi extends SurfaceHandle {
   /** The canvas element that carries the fill (inside the color pane). Built
    *  at `createColor` time and mounted into its pane when `register()` runs;
    *  `element` is never null, and `setColor` is safe before either — it repaints
@@ -581,15 +595,10 @@ interface CreateColorApi {
   element: HTMLCanvasElement;
   setColor: (color: string) => void;
   setVisible: (v: boolean) => void;
-  register: () => void;
-  unregister: () => void;
-  registered: () => boolean;
-  bringToFront: () => void;
-  destroy: () => void;
 }
 
 /** Return type of `LayerApi.createLayers`. */
-interface CreateLayersApi {
+interface CreateLayersApi extends SurfaceHandle {
   mainLayer: L.LayerGroup;
   /**
    * Add a layer into this layer's tree, pinned to the given sub-pane.
@@ -610,10 +619,6 @@ interface CreateLayersApi {
   addLayer: (layer: L.Layer, paneName?: string) => L.Layer;
   removeLayer: (...items: (L.Layer | null | undefined)[]) => void;
   clearLayers: () => void;
-  register: () => void;
-  unregister: () => void;
-  registered: () => boolean;
-  bringToFront: () => void;
 }
 
 export type {
@@ -630,6 +635,7 @@ export type {
   PaneSpec,
   CreateLayersOpts,
   CreateCanvasOpts,
+  SurfaceHandle,
   CreateCanvasApi,
   CreateColorOpts,
   CreateColorApi,

@@ -289,9 +289,11 @@ describe("LayerUI shell — delegates", () => {
       setVisible,
       register: vi.fn(),
       unregister: vi.fn(),
-      registered: vi.fn(() => true),
+      get isRegistered() {
+        return true;
+      },
       bringToFront: vi.fn(),
-      destroy: vi.fn(),
+      dispose: vi.fn(),
     }));
     ui.colorSurface = null;
     ui.currentColor = "#ff0000";
@@ -328,9 +330,11 @@ describe("LayerUI shell — delegates", () => {
       setVisible,
       register: vi.fn(),
       unregister: vi.fn(),
-      registered: vi.fn(() => true),
+      get isRegistered() {
+        return true;
+      },
       bringToFront: vi.fn(),
-      destroy: vi.fn(),
+      dispose: vi.fn(),
     }));
     ui.colorSurface = null;
     ui.showSolidBasemap("#000000");

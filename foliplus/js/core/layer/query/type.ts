@@ -610,3 +610,4 @@ export type {
 // Type-only on purpose: no runtime value crosses this re-export.
 export type { OrderView, ProjectedEntry } from "../resolve/view.js";
 export type { LabelAwareLayer } from "../model/layer.js";
+export type { SurfaceHandle } from "../runtime/type.js";

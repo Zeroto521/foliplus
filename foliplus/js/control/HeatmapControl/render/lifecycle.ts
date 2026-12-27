@@ -18,7 +18,7 @@ const bindMapEvents = (m: HeatmapHost) => {
     hideEvents: ["zoomstart"],
     showEvents: ["zoomend"],
     onMove: () => {
-      if (m.overlay.canvas && m.cache.features) m.redrawHeatmap();
+      if (m.overlay.element && m.cache.features) m.redrawHeatmap();
     },
     // Anti-flicker: the painted bitmap is borrowed away for the zoom and
     // handed back on zoomend. This rides the element's own `visibility`
@@ -27,11 +27,11 @@ const bindMapEvents = (m: HeatmapHost) => {
     // stamped it cannot tell "user hid it" apart from "zoom hid it" at
     // restore time.
     onHide: () => {
-      const el = m.overlay.canvas;
+      const el = m.overlay.element;
       if (el) el.style.visibility = "hidden";
     },
     onShow: () => {
-      const el = m.overlay.canvas;
+      const el = m.overlay.element;
       if (el) el.style.visibility = "";
     },
   });
@@ -42,7 +42,7 @@ const bindMapEvents = (m: HeatmapHost) => {
       // Safety clear in case a rebuild swapped the canvas between the
       // immediate handler and this debounced one; the style write is
       // idempotent and never touches the HIDDEN class.
-      const el = m.overlay.canvas;
+      const el = m.overlay.element;
       if (el) el.style.visibility = "";
     }
   }, CONST.TIMING.ZOOM_DEBOUNCE);
