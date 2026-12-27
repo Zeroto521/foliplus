@@ -15,9 +15,10 @@ inputs:
     required: true
   flags:
     description: >-
-      Codecov flag naming the uploading job. Callers pass `${{ job.name }}` so
-      the matrix-expanded job name remains the one source of truth for the
-      label.
+      Codecov flag naming the uploading job. Callers pass the job's own name so
+      the matrix-expanded label stays the one source of truth. Written without
+      an expression on purpose: action metadata validates every string field,
+      and the `job` context is not available here.
     required: true
 
 runs:

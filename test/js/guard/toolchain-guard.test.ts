@@ -17,11 +17,13 @@ import { describe, expect, it } from "vitest";
 // Guards on the build toolchain: how the scripts expose themselves, how the
 // `#script/*` alias is declared, how the lint config claims them, that
 // test/js/script/ mirrors script/ — one test file per real module, subdirectories
-// included — and that every third-party action is pinned to a single ref across
-// all of `.github` (workflows plus nested composite actions). None of these test
-// a module in script/, so none of them live in test/js/script/: that directory
-// stays a strict one-test-file-per-module mapping, and this file — named for what
-// it guards, not for a module — owes no entry to the naming rule it enforces.
+// included — that every third-party action is pinned to a single ref across all
+// of `.github` (workflows plus nested composite actions), and that composite
+// manifests keep `${{ … }}` out of the fields the runner never evaluates. None of
+// these test a module in script/, so none of them live in test/js/script/: that
+// directory stays a strict one-test-file-per-module mapping, and this file —
+// named for what it guards, not for a module — owes no entry to the naming rule
+// it enforces.
 //
 // Resolved against cwd, the same repo root every build script assumes.
 const ROOT = resolve(".");
@@ -803,6 +805,97 @@ describe("third-party action versions", () => {
     const local =
       "steps:\n  - uses: ./.github/actions/setup-deps\n  - uses: docker://alpine:3\n";
     expect(collectThirdPartyUses("d.yaml", local)).toEqual([]);
+  });
+});
+
+// ── action metadata: `${{ … }}` is a validation error, not a no-op ──
+// The runner validates every string field of an action manifest, so an
+// expression in a field it never evaluates fails the whole composite before a
+// single step runs: `Unrecognized named-value: 'job'`. A `uses:` scan cannot see
+// this and neither can a YAML parse — both find the field perfectly well-formed.
+// A description is prose, so an expression in it is always a mistake; the
+// top-level `name` is pinned for the same reason.
+const metadataExpressionProblems = (path: string, text: string): string[] => {
+  const problems: string[] = [];
+  let blockIndent: number | null = null;
+  let blockKey = "";
+  text.split(/\r?\n/).forEach((line, index) => {
+    if (line.trim() === "") return;
+    const where = `${path}:${index + 1}`;
+    const indent = (line.match(/^\s*/) ?? [""])[0].length;
+
+    if (blockIndent !== null) {
+      // Still inside the block scalar: every deeper line belongs to its value.
+      if (indent > blockIndent) {
+        if (blockKey === "description" && line.includes("${{")) {
+          problems.push(`${where}: ${blockKey} is not evaluated — ${line.trim()}`);
+        }
+        return;
+      }
+      blockIndent = null;
+    }
+
+    // `key: value` or `key: |` / `key: >` (optionally with a chomping marker).
+    // A `- name: …` list item does not match: the dash is followed by a space,
+    // not by `:`.
+    const hit = /^(\s*)([A-Za-z_-]+):\s*([|>][-+]?)?\s*(.*)$/.exec(line);
+    if (!hit) return;
+    const [, , key, blockFlag, value] = hit;
+    const watched = key === "description" || (key === "name" && indent === 0);
+    if (blockFlag) {
+      blockKey = key;
+      blockIndent = indent;
+      return;
+    }
+    if (watched && value.includes("${{")) {
+      problems.push(`${where}: ${key} is not evaluated — ${value.trim()}`);
+    }
+  });
+  return problems;
+};
+
+describe("action metadata expressions", () => {
+  it("keeps `${{ … }}` out of fields the runner does not evaluate", () => {
+    // Floor: 5 composite manifests today. Both this scan and the counter-proof
+    // below would go vacuous if the glob stopped matching.
+    expect(compositeYamls().length).toBeGreaterThanOrEqual(2);
+    const problems = readActionFiles(compositeYamls()).flatMap(file =>
+      metadataExpressionProblems(file.path, file.text),
+    );
+    expect(
+      problems,
+      `the runner validates these fields but never evaluates them:\n${problems.join("\n")}`,
+    ).toEqual([]);
+  });
+
+  it("catches a block-scalar description and a top-level name, and nothing else", () => {
+    // RED: the real incident — an expression inside a multi-line description.
+    expect(
+      metadataExpressionProblems(
+        "x.yaml",
+        "description: >-\n  Callers pass `${{ job.name }}` here.\n",
+      ),
+    ).toHaveLength(1);
+    // RED: a single-line top-level name.
+    expect(
+      metadataExpressionProblems("x.yaml", "name: Upload ${{ github.ref }}\n"),
+    ).toHaveLength(1);
+
+    // GREEN: the same shape in an evaluated field is the whole point of the
+    // action, so it must not be reported.
+    expect(
+      metadataExpressionProblems(
+        "x.yaml",
+        "steps:\n  - uses: codecov/codecov-action@v7\n    with:\n      flags: ${{ inputs.flags }}\n",
+      ),
+    ).toEqual([]);
+    // GREEN: prose with no expression, and a step's own `name:` (a list item).
+    expect(
+      metadataExpressionProblems(
+        "x.yaml",
+        "description: >-\n  Plain prose.\nsteps:\n  - name: Resolve version\n",
+      ),
+    ).toEqual([]);
   });
 });
 
