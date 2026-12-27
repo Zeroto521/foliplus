@@ -11,6 +11,7 @@
 import { readDeclaredOpacity } from "../declared/index.js";
 import type { LabelManager } from "../label/index.js";
 import type { LayerPersistence } from "../persistence/index.js";
+import { RAIL_PUSH } from "../ui/listPanel/railVocabulary.js";
 import { writeIntent } from "./intentWrite.js";
 import type { LayerIntentStore } from "./layerIntentStore.js";
 import { hasLabelField } from "#core/label/index.js";
@@ -463,7 +464,7 @@ class LayerOrchestration {
     if (existingLi) this.layerRegistry.upsert(layerInfo);
     else if (layerInfo.role === ROLE.BASE) {
       const firstBaseIdx = this.layerRegistry.firstBaseIdx;
-      const atBottom = opts.baseInsert === "bottom";
+      const atBottom = opts.baseInsert === RAIL_PUSH.BOTTOM;
       if (firstBaseIdx === -1 || atBottom) {
         this.layerRegistry.insertAt(layerInfo, this.layers.length);
       } else {

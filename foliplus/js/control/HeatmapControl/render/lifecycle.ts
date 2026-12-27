@@ -2,7 +2,7 @@
 import * as CONST from "../const.js";
 import type { HeatmapHost } from "../manager/type.js";
 import { rebuildLayerDropdown, resetPanel } from "../ui/index.js";
-import { EVENTS, SettledOperation } from "#core/event/index.js";
+import { EVENTS, SettledOperation, VIEW_CHANGE_HINT_KIND } from "#core/event/index.js";
 import { LAYER_COMMAND, NO_FEATURE_TREE_KINDS } from "#core/layer/index.js";
 import { bindMapSync } from "#core/leaflet/index.js";
 import { debounce } from "#platform/debounce.js";
@@ -183,8 +183,8 @@ const bindMapEvents = (m: HeatmapHost) => {
         hint =>
           hint.key &&
           hint.key !== m.layerId &&
-          hint.kind !== "view" &&
-          hint.kind !== "aggregate",
+          hint.kind !== VIEW_CHANGE_HINT_KIND.VIEW &&
+          hint.kind !== VIEW_CHANGE_HINT_KIND.AGGREGATE,
       );
       m.viewVersion = payload.version;
       // A cleared canvas has no content to refresh: rebuilding the dropdown

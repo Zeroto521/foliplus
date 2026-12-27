@@ -1308,7 +1308,7 @@ const BORDER_DIMENSION = defineDimension<{
         mode: v.mode,
         value: v.value,
         // Border per-feature is the ORIGINAL mode (author's own stroke).
-        perFeature: v.mode === "original",
+        perFeature: v.mode === STYLE_MODE.ORIGINAL,
         note: undefined,
       },
     };
