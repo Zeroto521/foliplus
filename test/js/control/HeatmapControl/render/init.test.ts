@@ -517,7 +517,7 @@ describe("manager.init — six-phase order and data flow", () => {
     const styleSpy = vi
       .spyOn(HeatmapManager.prototype, "initStyleDelegation")
       .mockImplementation(function (this: HeatmapManager) {
-        return sentinel as never;
+        return sentinel;
       });
     const overlaySpy = vi.spyOn(HeatmapManager.prototype, "initOverlay");
 

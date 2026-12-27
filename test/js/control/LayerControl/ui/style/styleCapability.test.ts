@@ -199,7 +199,7 @@ describe("styleCapability parity with the per-dimension gates", () => {
           [makeMarker(), makeMarker()].forEach(fn),
         ),
         _topClusterLevel: {},
-      } as never,
+      },
     });
     return [
       "poly",
@@ -479,7 +479,7 @@ describe("menu canConfigure equivalence", () => {
     manager.registerLayer({
       id: "cluster",
       name: "Cluster",
-      layer: { options: {}, eachLayer: vi.fn(), _topClusterLevel: {} } as never,
+      layer: { options: {}, eachLayer: vi.fn(), _topClusterLevel: {} },
     });
     for (const id of ids) {
       expect(newMenuCanConfigure(id), `menu gate drifted for ${id}`).toBe(

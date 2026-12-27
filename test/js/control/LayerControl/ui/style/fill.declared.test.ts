@@ -45,7 +45,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
           role: "base",
 
-          layer: { options: {}, setZIndex: vi.fn() } as never,
+          layer: { options: {}, setZIndex: vi.fn() },
 
           paneName: "tilePane",
         },
@@ -175,7 +175,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
           role: "base",
 
-          layer: { options: {}, setZIndex: vi.fn() } as never,
+          layer: { options: {}, setZIndex: vi.fn() },
 
           paneName: "tilePane",
         },
@@ -453,7 +453,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
       })),
 
       leaves,
-    } as never;
+    };
 
     declare(layer, { field: "mix", method: "equal", classes: 3, scheme: "Reds" });
 
@@ -468,7 +468,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
           role: "base",
 
-          layer: { options: {}, setZIndex: vi.fn() } as never,
+          layer: { options: {}, setZIndex: vi.fn() },
 
           paneName: "tilePane",
         },
@@ -546,7 +546,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
     // reads through it rather than the null registry reference.
 
-    vi.spyOn(ui.c, "findLayer").mockReturnValue(rampLayer as never);
+    vi.spyOn(ui.c, "findLayer").mockReturnValue(rampLayer);
 
     const when = (
       FILL_DIMENSION.contentChange as {

@@ -70,13 +70,13 @@ describe("PaneManager", () => {
     const parentB = { options: {} };
     const childA = { options: {} };
     const childB = { options: {} };
-    pm.rememberChildOwnership(childA as never, parentA as never);
-    pm.rememberChildOwnership(childB as never, parentB as never);
+    pm.rememberChildOwnership(childA, parentA);
+    pm.rememberChildOwnership(childB, parentB);
 
-    pm.forgetAllChildOwnership(parentA as never);
+    pm.forgetAllChildOwnership(parentA);
 
-    expect(pm.childOwnerOf(childA as never)).toBeUndefined();
-    expect(pm.childOwnerOf(childB as never)).toBe(window.L.stamp(parentB as never));
+    expect(pm.childOwnerOf(childA)).toBeUndefined();
+    expect(pm.childOwnerOf(childB)).toBe(window.L.stamp(parentB));
   });
 
   it("registerPaneSpecs is idempotent", () => {

@@ -37,7 +37,7 @@ describe("LayerController isRetired", () => {
     manager.unregisterLayer("overlay1");
     expect(isRetired("overlay1", first)).toBe(true);
 
-    manager.registerLayer({ id: "overlay1", name: "Points", role: "overlay" } as never);
+    manager.registerLayer({ id: "overlay1", name: "Points", role: "overlay" });
     const second = entryOf("overlay1");
     expect(second).toBeDefined();
     expect(second).not.toBe(first);

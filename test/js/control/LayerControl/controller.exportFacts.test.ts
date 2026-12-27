@@ -147,7 +147,7 @@ describe("LayerAPI v6 pure reads", () => {
 
       vi.spyOn(manager.map, "getPanes").mockReturnValue({
         overlayPane: pane,
-      } as never);
+      });
       expect(manager.getExportFacts("shadow_in")?.shadowPanes).toEqual(["overlayPane"]);
       expect(manager.getExportFacts("shadow_out")?.shadowPanes).toBeUndefined();
     });

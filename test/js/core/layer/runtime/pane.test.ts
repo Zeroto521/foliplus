@@ -204,7 +204,7 @@ describe("layerPaneNamesOf", () => {
         fn({ options: {} });
       },
     };
-    expect(layerPaneNamesOf(group as never)).toEqual(["customPane"]);
+    expect(layerPaneNamesOf(group)).toEqual(["customPane"]);
   });
 });
 

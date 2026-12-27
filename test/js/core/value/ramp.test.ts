@@ -27,7 +27,7 @@ describe("buildRamp", () => {
   it("requests colors for the break span, not the raw class count", () => {
     const colorsSpy = vi.fn(() => ["#1", "#2", "#3"]);
     const scaleSpy = vi.fn(() => ({ mode: () => ({ colors: colorsSpy }) }));
-    globalThis.chroma = { scale: scaleSpy } as never;
+    globalThis.chroma = { scale: scaleSpy };
 
     const ramp = buildRamp([1, 5, 9], EQUAL);
 
@@ -93,7 +93,7 @@ describe("buildRamp", () => {
     const scaleSpy = vi.fn(() => ({
       mode: () => ({ colors: () => ["#1", "#9"] }),
     }));
-    globalThis.chroma = { scale: scaleSpy } as never;
+    globalThis.chroma = { scale: scaleSpy };
 
     const ramp = buildRamp([], EQUAL);
 
@@ -163,7 +163,7 @@ describe("buildCategoryRamp", () => {
       scale: () => ({
         colors: (n: number) => ["#1", "#2", "#3"].slice(0, Math.max(0, n)),
       }),
-    } as never;
+    };
     const ramp = buildCategoryRamp(["forest", "lake", "urban"], "Set3");
     expect(ramp.colors.size).toBe(3);
     expect(ramp.colors.get("forest")).toBeTruthy();
@@ -180,7 +180,7 @@ describe("buildCategoryRamp", () => {
   it("paints the fallback grey when the palette is empty", () => {
     // chroma returned no colors at all: every category must degrade to the
     // shared fallback, not read palette[palette.length - 1] (undefined).
-    globalThis.chroma = { scale: () => ({ colors: () => [] }) } as never;
+    globalThis.chroma = { scale: () => ({ colors: () => [] }) };
     const ramp = buildCategoryRamp(["forest", "lake"], "Set3");
     expect(ramp.colors.get("forest")).toBe(SCHEME_FALLBACK_COLOR);
     expect(ramp.colors.get("lake")).toBe(SCHEME_FALLBACK_COLOR);
@@ -198,7 +198,7 @@ describe("buildCategoryRamp", () => {
     const colors = ["#0", "#1", "#2", "#3", "#4", "#5", "#6", "#7"];
     globalThis.chroma = {
       scale: () => ({ colors: (n: number) => colors.slice(0, Math.max(0, n)) }),
-    } as never;
+    };
     const values = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"];
     const ramp = buildCategoryRamp(values, "Set2");
     expect(ramp.colors.size).toBe(10);

@@ -25,14 +25,14 @@ describe("carrier recovery (controller wiring)", () => {
     const foreignEl = document.createElement("div");
     const foreign = { options: {}, getElement: () => foreignEl };
     group.addLayer(foreign);
-    manager.onLayerAdd({ layer: foreign } as never);
+    manager.onLayerAdd({ layer: foreign });
     manager.enforceOrder();
     expect(surface.capabilities.opacity).toBe("none");
 
     // Leaflet fires `layerremove` while the group still holds the child;
     // mark first, then let the group finish the removal — the production
     // order for `LayerGroup.removeLayer`.
-    manager.onLayerRemove({ layer: foreign } as never);
+    manager.onLayerRemove({ layer: foreign });
     group.removeLayer(foreign);
     manager.enforceOrder();
     expect(surface.capabilities.opacity).toBe("pane");
@@ -57,11 +57,11 @@ describe("carrier recovery (controller wiring)", () => {
     // per-surface tree scan does not.
     const foreign = { options: {}, getElement: () => document.createElement("div") };
     inner.addLayer(foreign);
-    manager.onLayerAdd({ layer: foreign } as never);
+    manager.onLayerAdd({ layer: foreign });
     manager.enforceOrder();
     expect(surface.capabilities.opacity).toBe("none");
 
-    manager.onLayerRemove({ layer: foreign } as never);
+    manager.onLayerRemove({ layer: foreign });
     inner.removeLayer(foreign);
     manager.enforceOrder();
     expect(surface.capabilities.opacity).toBe("pane");
@@ -149,7 +149,7 @@ describe("carrier recovery (controller wiring)", () => {
     const mark = vi.spyOn(surface, "markContentDirty");
     const pass = vi.spyOn(manager, "enforceOrder");
     try {
-      manager.onLayerRemove({ layer: group } as never);
+      manager.onLayerRemove({ layer: group });
       vi.advanceTimersByTime(ENFORCE_ORDER_DEBOUNCE_MS);
       expect(mark).not.toHaveBeenCalled();
       expect(pass).not.toHaveBeenCalled();
@@ -173,11 +173,11 @@ describe("carrier recovery (controller wiring)", () => {
     window.L.stamp = stableStamp;
     try {
       const group = new TestGroup([new window.L.Path()]);
-      manager.registerLayer({ id: "own-stamp", name: "Own", layer: group as never });
+      manager.registerLayer({ id: "own-stamp", name: "Own", layer: group });
       manager.registerLayer({
         id: "other-stamp",
         name: "Other",
-        layer: new TestGroup([new window.L.Path()]) as never,
+        layer: new TestGroup([new window.L.Path()]),
       });
       const surface = manager.surfaceFor(manager.layerRegistry.get("own-stamp")!);
       const other = manager.surfaceFor(manager.layerRegistry.get("other-stamp")!);
@@ -185,7 +185,7 @@ describe("carrier recovery (controller wiring)", () => {
       const mark = vi.spyOn(surface, "markContentDirty");
       const otherMark = vi.spyOn(other, "markContentDirty");
       const pass = vi.spyOn(manager, "enforceOrder");
-      manager.onLayerRemove({ layer: group } as never);
+      manager.onLayerRemove({ layer: group });
       vi.advanceTimersByTime(ENFORCE_ORDER_DEBOUNCE_MS);
       expect(mark).not.toHaveBeenCalled();
       expect(otherMark).not.toHaveBeenCalled();
@@ -209,7 +209,7 @@ describe("carrier recovery (controller wiring)", () => {
       for (let i = 0; i < 5; i++) {
         const leaves = Array.from({ length: 40 }, () => new window.L.Path());
         manager.registerLayer({
-          id: `scan${i}` as never,
+          id: `scan${i}`,
           name: `Scan ${i}`,
           layer: asLayer(new TestGroup(leaves)),
         });
@@ -218,7 +218,7 @@ describe("carrier recovery (controller wiring)", () => {
       const marks = surfaces.map(surface => vi.spyOn(surface, "markContentDirty"));
 
       // A layer nothing provably owns (a third-party control's own layer).
-      manager.onLayerAdd({ layer: { options: {}, eachLayer: vi.fn() } } as never);
+      manager.onLayerAdd({ layer: { options: {}, eachLayer: vi.fn() } });
 
       for (const mark of marks) expect(mark).toHaveBeenCalledTimes(1);
     } finally {
@@ -244,19 +244,19 @@ describe("carrier recovery (controller wiring)", () => {
     try {
       const foreign = { options: {}, getElement: () => document.createElement("div") };
       inner.addLayer(foreign);
-      manager.onLayerAdd({ layer: foreign } as never);
+      manager.onLayerAdd({ layer: foreign });
       manager.enforceOrder();
       expect(surface.capabilities.opacity).toBe("none");
 
       // Remove (tree becomes migratable again), then re-add: neither the
       // remove nor the re-add may scan a tree for the owner.
-      manager.onLayerRemove({ layer: foreign } as never);
+      manager.onLayerRemove({ layer: foreign });
       inner.removeLayer(foreign);
       manager.enforceOrder();
       expect(surface.capabilities.opacity).toBe("pane");
 
       inner.addLayer(foreign);
-      manager.onLayerAdd({ layer: foreign } as never);
+      manager.onLayerAdd({ layer: foreign });
       manager.enforceOrder();
 
       expect(surface.capabilities.opacity).toBe("none");
@@ -292,7 +292,7 @@ describe("carrier recovery (controller wiring)", () => {
 
     const foreign = { options: {}, getElement: () => document.createElement("div") };
     innerA.addLayer(foreign);
-    manager.onLayerAdd({ layer: foreign } as never);
+    manager.onLayerAdd({ layer: foreign });
     manager.enforceOrder();
     expect(surfaceA.capabilities.opacity).toBe("none");
 
@@ -300,7 +300,7 @@ describe("carrier recovery (controller wiring)", () => {
     // child removals, so no re-attribution event reaches the controller.
     innerA.removeLayer(foreign);
     outerB.addLayer(foreign);
-    manager.onLayerAdd({ layer: foreign } as never);
+    manager.onLayerAdd({ layer: foreign });
     manager.enforceOrder();
 
     // B holds the leaf now, so B must report the degrade. A is left
@@ -333,13 +333,13 @@ describe("carrier recovery (controller wiring)", () => {
 
     const foreign = { options: {}, getElement: () => document.createElement("div") };
     groupA.addLayer(foreign);
-    manager.onLayerAdd({ layer: foreign } as never);
+    manager.onLayerAdd({ layer: foreign });
     manager.enforceOrder();
     expect(surfaceA.capabilities.opacity).toBe("none");
 
     groupA.removeLayer(foreign);
     groupB.addLayer(foreign);
-    manager.onLayerAdd({ layer: foreign } as never);
+    manager.onLayerAdd({ layer: foreign });
     manager.enforceOrder();
 
     expect(surfaceB.capabilities.opacity).toBe("none");
@@ -369,7 +369,7 @@ describe("carrier recovery (controller wiring)", () => {
     const foreign = { options: {}, getElement: () => document.createElement("div") };
     const mark = vi.spyOn(surface, "markContentDirty");
     try {
-      expect(() => manager.onLayerAdd({ layer: foreign } as never)).not.toThrow();
+      expect(() => manager.onLayerAdd({ layer: foreign })).not.toThrow();
       // Confirmation failed, so the fallback marked the one live tree.
       expect(mark).toHaveBeenCalledTimes(1);
       expect(hostile.hasLayer).toHaveBeenCalled();
@@ -405,7 +405,7 @@ describe("carrier recovery (controller wiring)", () => {
 
     const foreign = { options: {}, getElement: () => document.createElement("div") };
     group.addLayer(foreign);
-    manager.onLayerAdd({ layer: foreign } as never);
+    manager.onLayerAdd({ layer: foreign });
     manager.enforceOrder();
     expect(seen).toEqual([{ id: "caps" }]);
 
@@ -414,7 +414,7 @@ describe("carrier recovery (controller wiring)", () => {
     expect(seen).toHaveLength(1);
 
     // Recovery is a change too.
-    manager.onLayerRemove({ layer: foreign } as never);
+    manager.onLayerRemove({ layer: foreign });
     group.removeLayer(foreign);
     manager.enforceOrder();
     expect(seen).toEqual([{ id: "caps" }, { id: "caps" }]);
@@ -432,10 +432,10 @@ describe("carrier recovery (controller wiring)", () => {
     });
     const foreign = { options: {}, getElement: () => document.createElement("div") };
     inner.addLayer(foreign);
-    manager.onLayerAdd({ layer: foreign } as never);
+    manager.onLayerAdd({ layer: foreign });
     manager.unregisterLayer("retired-cache");
 
-    expect(() => manager.onLayerRemove({ layer: foreign } as never)).not.toThrow();
+    expect(() => manager.onLayerRemove({ layer: foreign })).not.toThrow();
   });
 
   it("re-attributes after a cached owner retired instead of steering its mark", () => {
@@ -464,7 +464,7 @@ describe("carrier recovery (controller wiring)", () => {
     const foreign = { options: {}, getElement: () => document.createElement("div") };
     ownerGroup.addLayer(foreign);
     // Direct membership, so this attribution is cached for the leaf.
-    manager.onLayerAdd({ layer: foreign } as never);
+    manager.onLayerAdd({ layer: foreign });
 
     manager.unregisterLayer("retired-owner");
     expect(owner.retired).toBe(true);
@@ -472,7 +472,7 @@ describe("carrier recovery (controller wiring)", () => {
     const ownerMark = vi.spyOn(owner, "markContentDirty");
     const survivorMark = vi.spyOn(survivor, "markContentDirty");
     try {
-      expect(() => manager.onLayerAdd({ layer: foreign } as never)).not.toThrow();
+      expect(() => manager.onLayerAdd({ layer: foreign })).not.toThrow();
       expect(ownerMark).not.toHaveBeenCalled();
       // Unattributed now (no live tree holds it): the mark-all fallback marks
       // the one live tree-bearing surface.

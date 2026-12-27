@@ -928,7 +928,7 @@ describe("main", () => {
       vi.resetModules();
       try {
         const mod = await import("#script/build/emit-config-schema.mjs");
-        expect(await mod.main({ out: outPath } as never)).toBe(1);
+        expect(await mod.main({ out: outPath })).toBe(1);
         const printed = errorSpy.mock.calls.join("\n");
         expect(printed).toContain("stdin is not valid JSON");
         expect(printed).not.toContain("SyntaxError");

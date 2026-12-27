@@ -732,7 +732,7 @@ describe("LayerController", () => {
       const save = vi.fn(() => saveState(m.ui!));
       m.ui = makeDerivedUI({
         c: m,
-        listPanel: {} as never,
+        listPanel: {},
         intentStore: makeStore(
           {
             H: { visible: false, opacity: 0.35 },
@@ -806,7 +806,7 @@ describe("LayerController", () => {
       const save = vi.fn(() => saveState(m.ui!));
       m.ui = makeDerivedUI({
         c: m,
-        listPanel: {} as never,
+        listPanel: {},
         intentStore: makeStore(
           { H: { visible: false, opacity: 0.35 } },
           { H: ["visible", "opacity"] },

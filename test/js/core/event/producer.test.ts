@@ -377,7 +377,7 @@ describe("control event producer", () => {
       ),
     ).toThrow(/\[EventProducer\].*core-owned or not claimed/);
     expect(() =>
-      producer.own(EVENTS.LAYER_SHOWN_CHANGED as never, { kind: "terminal" }),
+      producer.own(EVENTS.LAYER_SHOWN_CHANGED, { kind: "terminal" }),
     ).toThrow(/\[EventProducer\].*core-owned/);
   });
 

@@ -265,7 +265,7 @@ describe("export-rectangle record ownership", () => {
   });
 
   it("shares one record per map and releases it only with the last owner", () => {
-    const map = { getContainer: () => ({ id: "export-shared" }) } as never;
+    const map = { getContainer: () => ({ id: "export-shared" }) };
     const nw = { lat: 26.1, lng: 119.2 };
     const se = { lat: 26.0, lng: 119.4 };
     const first = openExportBoundsRecord(map, "ExportControl");
@@ -287,7 +287,7 @@ describe("export-rectangle record ownership", () => {
   });
 
   it("flushes and releases the record on dispose", () => {
-    const map = { getContainer: () => ({ id: "export-dispose" }) } as never;
+    const map = { getContainer: () => ({ id: "export-dispose" }) };
     const nw = { lat: 26.1, lng: 119.2 };
     const se = { lat: 26.0, lng: 119.4 };
     const record = openExportBoundsRecord(map, "ExportControl");

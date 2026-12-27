@@ -543,12 +543,12 @@ it("unchecking a nested group removes the whole group in one call", () => {
         id: "a",
         name: "Group",
         role: "overlay",
-        layer: outer as never,
+        layer: outer,
       },
     ],
   });
   const onMap = trackMembership(map);
-  onMap.set(outer as never, true);
+  onMap.set(outer, true);
   ui.setAuthorVisible("a", true);
   (map.removeLayer as ReturnType<typeof vi.fn>).mockClear();
 

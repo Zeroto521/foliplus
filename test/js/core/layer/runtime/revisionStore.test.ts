@@ -56,9 +56,9 @@ describe("revisionStore", () => {
   it("rejects unknown scopes including an empty layer id", () => {
     const bad = ["style:fill", "feature:a", "layer:", "", "Panel", "panel"];
     for (const scope of bad) {
-      expect(() => revisionStore.get(scope as never, mapA)).toThrow(/unknown scope/);
-      expect(() => revisionStore.bump(scope as never, mapA)).toThrow(/unknown scope/);
-      expect(() => revisionStore.delete(scope as never, mapA)).toThrow(/unknown scope/);
+      expect(() => revisionStore.get(scope, mapA)).toThrow(/unknown scope/);
+      expect(() => revisionStore.bump(scope, mapA)).toThrow(/unknown scope/);
+      expect(() => revisionStore.delete(scope, mapA)).toThrow(/unknown scope/);
     }
   });
 });

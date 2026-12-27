@@ -328,7 +328,7 @@ describe("event-driven row refresh", () => {
               Array.from({ length: n }, (_, i) => ["#a00000", "#ff7f00"][i % 2]),
           }),
         }),
-      } as never;
+      };
       const leaves = attachFeatures([1, 5, 9]);
       ui.intentStore.seedValues("fillValue", {
         overlay1: {
@@ -359,7 +359,7 @@ describe("event-driven row refresh", () => {
               Array.from({ length: n }, (_, i) => ["#a00000", "#ff7f00"][i % 2]),
           }),
         }),
-      } as never;
+      };
       const leaves = attachFeatures([1, 5, 9]);
       ui.intentStore.seedValues("fillValue", {
         overlay1: {
@@ -389,7 +389,7 @@ describe("event-driven row refresh", () => {
       // one frame would make the streaming cost linear in the batch.
       globalThis.chroma = {
         scale: () => ({ mode: () => ({ colors: () => ["#a00000", "#ff7f00"] }) }),
-      } as never;
+      };
       const leaves = attachFeatures([1, 5, 9]);
       ui.intentStore.seedValues("fillValue", {
         overlay1: {

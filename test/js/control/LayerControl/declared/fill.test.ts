@@ -10,7 +10,7 @@ const wrapperWith = (foliplus: unknown) => {
   return {
     options: {},
     eachLayer: (fn: (node: unknown) => void) => fn(child),
-  } as never;
+  };
 };
 
 // The declaration is a flat mapping. Fill accepts two modes expressed by the
@@ -329,7 +329,7 @@ describe("readDeclaredFill", () => {
   });
 
   it("returns empty for a layer with no foliplus namespace", () => {
-    expect(readDeclaredFill({ options: {} } as never).declared).toBeUndefined();
+    expect(readDeclaredFill({ options: {} }).declared).toBeUndefined();
     expect(readDeclaredFill(null).declared).toBeUndefined();
     expect(readDeclaredFill(undefined).declared).toBeUndefined();
   });
@@ -349,9 +349,9 @@ describe("readDeclaredFill", () => {
 
   it("caches the declaration per layer object", () => {
     const layer = { options: { foliplus: { fill: { field: "a" } } } };
-    const first = readDeclaredFill(layer as never);
+    const first = readDeclaredFill(layer);
     (layer.options.foliplus.fill as Record<string, unknown>).field = "b";
-    const second = readDeclaredFill(layer as never);
+    const second = readDeclaredFill(layer);
     expect(second).toBe(first);
     expect(second.declared?.value?.field).toBe("a");
   });

@@ -433,7 +433,7 @@ describe("LayerPersistence", () => {
       vi.useFakeTimers();
       const save = spySave();
       const p = makePersistence();
-      p.schedule({ layers: () => loaded.layers as never });
+      p.schedule({ layers: () => loaded.layers });
       flushLayerDoc(window.map);
 
       expect(lastRecord(save).layers.a?.fillStyleMode).toBe("value");

@@ -57,7 +57,7 @@ describe("createSourceTransformPlugin", () => {
       ) => {
         handlers.onLoad = cb;
       },
-    } as never);
+    });
     return handlers;
   };
 
