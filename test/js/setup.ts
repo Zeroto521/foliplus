@@ -115,7 +115,7 @@ vi.stubGlobal("__FOLIPLUS_SCHEMA__", "test-schema");
 
 // Mock window.foliplus runtime (must be set before module imports that capture it)
 window.foliplus = {
-  hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
+  hintModule: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
   geocode: vi.fn(),
   reverseGeocode: vi.fn(() => Promise.resolve("")),
   cacheSuggestion: vi.fn(),

@@ -10,7 +10,7 @@
  *     automatically by script/build/build.mjs (see generateSharedRegistry) so new
  *     core/platform modules need no manual wiring here.
  *   - foliplus.BaseControl - base class shared by all components.
- *   - foliplus.hint - module-level hint icon registry (per-map hint lives on map.foliplus)
+ *   - foliplus.hintModule - module-level hint icon registry (per-map hint lives on map.foliplus)
  *
  * Component bundles externalize #core/* and #platform/* imports to these globals
  * (see script/build/global-namespace-plugin.mjs), so shared code is included exactly
@@ -96,7 +96,7 @@ if (!foliplus.isInitialized) {
     // BaseControl base class (shared by all components).
     BaseControl,
     // Hint module (per-map HintManager factory + shared icon registry).
-    hint: { ensureHint, HINT_DURATION, HintManager, registerHintIcon },
+    hintModule: { ensureHint, HINT_DURATION, HintManager, registerHintIcon },
   });
 } else {
   // A second shared runtime is executing on a page that already initialized

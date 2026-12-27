@@ -870,7 +870,7 @@ describe("bindEvents", () => {
     );
     // The coord display is parsed as coordinates and searched — no coord_error.
     expect(map.flyTo).toHaveBeenCalled();
-    expect(window.foliplus.hint.set).not.toHaveBeenCalledWith(
+    expect(window.foliplus.hintModule.set).not.toHaveBeenCalledWith(
       "SearchControl",
       expect.stringContaining("coord"),
     );

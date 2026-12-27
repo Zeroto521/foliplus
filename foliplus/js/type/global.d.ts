@@ -170,7 +170,7 @@ declare global {
      *  "runtime" or "component" when a component bundle differs. */
     onError?: (event: string, error: unknown) => void;
     /** Hint module: per-map manager factory + shared icon registry. */
-    hint: Record<string, unknown>;
+    hintModule: Record<string, unknown>;
     /** Leaflet `BaseControl` base class shared by every component. */
     BaseControl: typeof BaseControl;
     reverseGeocode: (
