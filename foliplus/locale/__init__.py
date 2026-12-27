@@ -185,7 +185,7 @@ def resolve_locale(locale: str | LocaleConfig | None, component: str) -> LocaleC
                 f"available: {list(tables)}"
             )
         # No built-in table carries a locale.code header, so the requested
-        # language is the config's language: `.code` then answers the language
+        # language is the config's language: `.language` answers the language
         # even though the table does not declare it.
         obj = LocaleConfig(language=locale)
         obj._strings = dict(tables[locale])
@@ -305,7 +305,7 @@ class LocaleConfig:
                 f"or from_json() returns a table, the constructor does not"
             )
         out = dict(self._strings)
-        out["locale.code"] = self.code
+        out["locale.code"] = self._strings.get("locale.code", self.language)
         Path(path).write_text(
             dumps(out, ensure_ascii=False, indent=2),
             encoding="utf-8",
@@ -320,7 +320,3 @@ class LocaleConfig:
         if default is not None:
             return self._strings.get(key, default)
         return self._strings.get(key, key)
-
-    @property
-    def code(self) -> str:
-        return self._strings.get("locale.code", self.language)

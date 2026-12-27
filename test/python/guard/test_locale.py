@@ -351,14 +351,14 @@ class TestLocaleConfig:
         # A bare LocaleConfig carries no strings, so it means "auto-detect at runtime".
         # Keep this assertion: it guards the empty-table fallback in BaseControl.
         cfg = LocaleConfig()
-        assert cfg.code == "en"
+        assert cfg.language == "en"
         assert cfg._strings == {}
         assert cfg.get("HeatmapControl.title") == "HeatmapControl.title"
 
     def test_language_without_strings_does_not_load_builtin_table(self):
         """LocaleConfig(language=...) records the code only — no built-in strings."""
         cfg = LocaleConfig("zh")
-        assert cfg.code == "zh"
+        assert cfg.language == "zh"
         assert cfg._strings == {}
         assert cfg.get("HeatmapControl.title") == "HeatmapControl.title"
 
@@ -380,8 +380,8 @@ class TestLocaleConfig:
         assert config["locale_tables"] == {}
 
     def test_code_property(self):
-        assert resolve_locale("en", "HeatmapControl").code == "en"
-        assert resolve_locale("zh", "HeatmapControl").code == "zh"
+        assert resolve_locale("en", "HeatmapControl").language == "en"
+        assert resolve_locale("zh", "HeatmapControl").language == "zh"
 
     def test_all_english_keys_have_values(self):
         """Verify every locale key has a non-empty string."""
@@ -763,7 +763,7 @@ class TestFromFile:
             tmp = f.name
         try:
             cfg = LocaleConfig.from_json(tmp)
-            assert cfg.code == "fr"
+            assert cfg.language == "fr"
             assert cfg.get("hello") == "Bonjour"
         finally:
             os.unlink(tmp)
@@ -923,7 +923,7 @@ class TestToFile:
         try:
             cfg.to_json(tmp)
             loaded = LocaleConfig.from_json(tmp)
-            assert loaded.code == "zh"
+            assert loaded.language == "zh"
             assert loaded.get("HeatmapControl.title") == "网格聚合"
             assert loaded.get("HeatmapControl.layer") == "聚合图层"
         finally:
@@ -949,14 +949,14 @@ class TestToFile:
         loaded.to_json(tmp)
         written = json.loads(tmp.read_text(encoding="utf-8"))
         assert written["locale.code"] == "ja"
-        assert LocaleConfig.from_json(tmp).code == "ja"
+        assert LocaleConfig.from_json(tmp).language == "ja"
 
 
 class TestResolveLocale:
     def test_resolve_en(self):
         """resolve_locale('en') returns an en LocaleConfig."""
         result = resolve_locale("en", "HeatmapControl")
-        assert result.code == "en"
+        assert result.language == "en"
         # The header is common's; a component table carries only its own keys.
         assert "locale.name" not in result._strings
 
@@ -981,7 +981,7 @@ class TestResolveLocale:
     def test_resolve_zh(self):
         """resolve_locale('zh') returns a zh LocaleConfig."""
         result = resolve_locale("zh", "HeatmapControl")
-        assert result.code == "zh"
+        assert result.language == "zh"
         assert "locale.name" not in result._strings
 
 
