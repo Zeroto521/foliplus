@@ -4,7 +4,7 @@
   const el = document.querySelector(".leaflet-container");
   const map = (el && window[el.id]) || window.map;
   if (!map) return { error: "map not found" };
-  const api = map.foliplus && map.foliplus.LayerAPI;
+  const api = map.foliplus && map.foliplus.layerApi;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   if (!api) return { error: "LayerAPI not found" };
   const layer = layerList().find(l => l.name === "ZROffReload");

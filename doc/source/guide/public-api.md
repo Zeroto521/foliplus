@@ -64,23 +64,23 @@ carry real per-instance identity (storage key, overlay/DOM id, mode key) - see
 `platform.storage` is a declared public module; the rest is runtime plumbing
 that first-party components use.
 
-| Member               | Status                                                                                |
-| -------------------- | ------------------------------------------------------------------------------------- |
-| `platform`           | tier namespace; `storage` is its only public module (see below)                       |
-| `core`               | implementation detail: no contract, may disappear with a build                        |
-| `ui`                 | implementation detail: no contract, may disappear with a build                        |
-| `BaseControl`        | published so a control can extend it; the JS extension contract is not documented yet |
-| `hint`               | the module-level icon registry, not the per-map hint API                              |
-| `isInitialized`      | runtime plumbing                                                                      |
-| `version`            | runtime plumbing                                                                      |
-| `schema`             | the schema generation this JS bundle was built against                                |
-| `schema_fingerprint` | the schema generation the page's CONF was rendered with                               |
-| `onError`            | optional host hook: the runtime reads it, a custom script may assign it               |
-| `geocode`            | runtime plumbing used by first-party controls                                         |
-| `reverseGeocode`     | runtime plumbing used by first-party controls                                         |
-| `cacheSuggestion`    | runtime plumbing used by first-party controls                                         |
-| `localeTables`       | per-Figure table injected by the Python header                                        |
-| `componentTables`    | per-Figure table injected by the Python header                                        |
+| Member                | Status                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------- |
+| `platform`            | tier namespace; `storage` is its only public module (see below)                       |
+| `core`                | implementation detail: no contract, may disappear with a build                        |
+| `ui`                  | implementation detail: no contract, may disappear with a build                        |
+| `BaseControl`         | published so a control can extend it; the JS extension contract is not documented yet |
+| `hint`                | the module-level icon registry, not the per-map hint API                              |
+| `isInitialized`       | runtime plumbing                                                                      |
+| `version`             | runtime plumbing                                                                      |
+| `runtimeFingerprint`  | the schema generation this JS bundle was built against                                |
+| `contractFingerprint` | the schema generation the page's CONF was rendered with                               |
+| `onError`             | optional host hook: the runtime reads it, a custom script may assign it               |
+| `geocode`             | runtime plumbing used by first-party controls                                         |
+| `reverseGeocode`      | runtime plumbing used by first-party controls                                         |
+| `cacheSuggestion`     | runtime plumbing used by first-party controls                                         |
+| `localeTables`        | per-Figure table injected by the Python header                                        |
+| `componentTables`     | per-Figure table injected by the Python header                                        |
 
 :::{note}
 `window.foliplus.platform.storage` is the one public module: `scopedStorageKey`,
@@ -89,9 +89,9 @@ that first-party components use.
 :::
 
 :::{note}
-`schema` and `schema_fingerprint` usually hold the same 12-hex value, and that
-is the point: `schema` is what the JS bundle expects (stamped at build time from
-the config schema), while `schema_fingerprint` is what the page actually
+`runtimeFingerprint` and `contractFingerprint` usually hold the same 12-hex value, and that
+is the point: `runtimeFingerprint` is what the JS bundle expects (stamped at build time from
+the config schema), while `contractFingerprint` is what the page actually
 rendered (stamped by the Python package from this Figure's CONF schema dump).
 The runtime compares them at startup; when they differ it warns about a schema
 generation mismatch and reports it through `onError`. Equal values mean the

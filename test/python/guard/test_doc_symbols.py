@@ -34,7 +34,7 @@ REFERENCE = re.compile(r"foliplus(?:\.\w+)+")
 JS_RUNTIME = {
     "foliplus.componentTables": "JS global injected once per map",
     "foliplus.localeTables": "JS global holding the built-in locale tables",
-    "foliplus.schema_fingerprint": "JS global carrying the CONFIG fingerprint",
+    "foliplus.contractFingerprint": "JS global carrying the CONFIG fingerprint",
 }
 
 

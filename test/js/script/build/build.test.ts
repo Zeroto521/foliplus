@@ -57,7 +57,7 @@ describe("component compatibility wiring", () => {
     expect(source).toContain("const buildVersion = __FOLIPLUS_VERSION__;");
     expect(source).toContain("const schemaFingerprint = __FOLIPLUS_SCHEMA__;");
     expect(source).toContain("foliplus.version = buildVersion;");
-    expect(source).toContain("foliplus.schema = schemaFingerprint;");
+    expect(source).toContain("foliplus.runtimeFingerprint = schemaFingerprint;");
     expect(source).not.toContain("buildIdentity");
   });
 
@@ -90,7 +90,9 @@ describe("component compatibility wiring", () => {
       );
       expect(source, component).not.toContain("assertCompatible");
       expect(source, component).not.toContain("typeof window.foliplus.version");
-      expect(source, component).not.toContain("typeof window.foliplus.schema");
+      expect(source, component).not.toContain(
+        "typeof window.foliplus.runtimeFingerprint",
+      );
     }
   });
 });

@@ -42,7 +42,7 @@ class MockMap {
 
   constructor() {
     this.foliplus = {
-      LayerAPI: {
+      layerApi: {
         layers: [],
         createCanvas: vi.fn(() => {
           const stub: CanvasStub = {
@@ -73,14 +73,14 @@ class MockMap {
         clearPersisted: vi.fn(() => false),
       },
     };
-    // A runtime-backed public filter face for the mock map's LayerAPI: the
+    // A runtime-backed public filter face for the mock map's layerApi: the
     // entry's manager registers/reads through these exactly as in production.
     const runtime = bindFilterPersistence(this as never, {
       read: () => undefined,
       write: () => {},
     });
     this.runtime = runtime;
-    Object.assign(this.foliplus.LayerAPI as Record<string, unknown>, {
+    Object.assign(this.foliplus.layerApi as Record<string, unknown>, {
       registerFilterHost: (registration: unknown) =>
         runtime.registerFilterHost(registration as never),
       setFilterDeclaration: (layerId: string, source: string, declared: unknown) =>

@@ -493,7 +493,7 @@ export interface UiTestMap extends L.Map {
     hint: HintAPI;
     registerOwner?: MapFoliplus["registerOwner"];
     events?: MapFoliplus["events"];
-    LayerAPI?: LayerAPI;
+    layerApi?: LayerAPI;
     onError?: (event: string, error: unknown) => void;
   };
 }

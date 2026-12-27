@@ -770,7 +770,7 @@ describe("MeasureManager — filter model and dispatch fallbacks", () => {
       filter: filter([CONST.MEASURE_MODE.DISTANCE]),
     };
     const { manager, map } = makeManager({ bareFilterApi: true });
-    expect(manager.layerApi).toBe(map.foliplus.LayerAPI);
+    expect(manager.layerApi).toBe(map.foliplus.layerApi);
     addMeasurements(manager);
     expect(manager.filterModel().filter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
     expect(manager.filterModel()).toMatchObject({ kept: 1, total: 3 });

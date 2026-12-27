@@ -1,7 +1,7 @@
 () => {
   const map = window.map;
   if (!map) return { error: "no window.map" };
-  const api = map.foliplus && map.foliplus.LayerAPI;
+  const api = map.foliplus && map.foliplus.layerApi;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   if (!api) return { error: "no LayerAPI" };
 

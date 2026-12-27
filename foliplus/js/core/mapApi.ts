@@ -16,13 +16,13 @@ const log = createLogger("mapApi");
 /**
  * Seed the per-map namespace when absent and return it.
  *
- * The `LayerAPI: null` entry exists only so the empty object typechecks. Every
+ * The `layerApi: null` entry exists only so the empty object typechecks. Every
  * real caller reaches `LayerAPI` through `ensureLayerAPI`, which replaces the
  * null — nothing reads the seed value. See `MapFoliplus` in type/global.d.ts.
  */
 const ensureMapFoliplus = (map: L.Map): MapFoliplus => {
   map.foliplus ??= {
-    LayerAPI: null!,
+    layerApi: null!,
     // Inert until `ensureHint` replaces it: a hint call before the control
     // bootstrap (or on a map whose control never ran) is a no-op, not a crash.
     hint: {
@@ -63,7 +63,7 @@ type HostInjectedField = "onError";
  *  hook like `onError` can never be mounted by accident. */
 const MAP_API_MOUNTS = [
   {
-    field: "LayerAPI",
+    field: "layerApi",
     owners: ["core/layer/api.ts", "control/LayerControl/ui/lifecycle.ts"],
     face: "CONTRACT",
     reason: "the public layer contract itself",

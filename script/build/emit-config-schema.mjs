@@ -482,7 +482,7 @@ const buildConfigSchema = async (schema, fingerprint) => {
 /** Schema fingerprint, byte-identical to Python `schema_fingerprint()`.
  *
  * The Python layer hashes `schema_to_json()` (sha256(...)[:12]) and writes the
- * result as `window.foliplus.schema_fingerprint` in the page header. This is
+ * result as `window.foliplus.contractFingerprint` in the page header. This is
  * the same hash over the same bytes (the `--json` file *is* the dump text), so
  * the JS build can compare a committed stamp against the page value without
  * ever spawning Python. Kept here rather than in esbuild-config so `--verify`

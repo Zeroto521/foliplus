@@ -14,7 +14,7 @@ describe("HeatmapControl standalone filter runtime (no LayerControl)", () => {
     const m: HeatmapManager = makeManager({ filter: RANGE }, undefined, {
       pureStub: true,
     });
-    expect(m.map.foliplus?.LayerAPI).toBe(m.layerApi);
+    expect(m.map.foliplus?.layerApi).toBe(m.layerApi);
     expect(m.layerApi.isLayerControlMounted).toBe(false);
     prepare(m);
 

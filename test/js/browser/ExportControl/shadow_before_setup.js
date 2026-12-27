@@ -3,7 +3,7 @@
   // two registered marker layers with their own shadow panes, then one shadow
   // moved into a shared pane, an unregistered marker sharing that pane, and a
   // suppressed shadow. Only real Leaflet DOM is used.
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   if (!api) return { error: "no LayerAPI" };
   const px =
     "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAYAAADED76LAAAAFklEQVR4nGN8Jif3nwEPYMInOXwUAAA19gIxetnLYAAAAABJRU5ErkJggg==";

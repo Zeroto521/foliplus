@@ -122,7 +122,7 @@ describe("implementations match the contract", () => {
   });
 
   it("turns RED on a stub member the contract does not declare", () => {
-    const stub = 'mountMapApi(map, "LayerAPI", { capabilities, ghost });';
+    const stub = 'mountMapApi(map, "layerApi", { capabilities, ghost });';
     expect(
       implementationProblems(["capabilities"], mountedApiKeys(stub, "stub"), [
         "capabilities",

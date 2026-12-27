@@ -21,7 +21,7 @@
   // icon lands at canvas (616..665, 278..359), so an 80x100 window at
   // {x:600,y:270} covers it.
 
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const TILE = window.foliplus?.core?.layer?.LAYER_KIND?.TILE ?? "tile";
   if (!api) return { error: "no LayerAPI" };

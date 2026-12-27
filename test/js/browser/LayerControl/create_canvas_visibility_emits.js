@@ -1,6 +1,6 @@
 () => {
   const map = window.map;
-  const api = map && map.foliplus && map.foliplus.LayerAPI;
+  const api = map && map.foliplus && map.foliplus.layerApi;
   if (!api) return { error: "LayerAPI not found" };
   if (typeof api.createCanvas !== "function") {
     return { error: "LayerAPI.createCanvas missing" };

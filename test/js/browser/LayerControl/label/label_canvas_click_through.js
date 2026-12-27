@@ -1,5 +1,5 @@
 fixtures => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   if (!api) return null;
   const DATA = "__ni_data_pane__";
   const LABEL = "__ni_label_pane__";

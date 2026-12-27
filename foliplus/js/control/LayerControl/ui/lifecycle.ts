@@ -1006,7 +1006,7 @@ const createPanelHost = (deps: PanelHostDeps) => {
     // LayerController itself implements LayerAPI, so it becomes the map's API.
     ensureLayerAPI(deps.mapOf());
     const api = deps.layerApiOf();
-    mountMapApi(deps.mapOf(), "LayerAPI", api);
+    mountMapApi(deps.mapOf(), "layerApi", api);
     // The owner table is the one answer to "is a real LayerControl here"; the
     // mounted object's shape is never inspected.
     registerLayerControl(deps.mapOf(), api);

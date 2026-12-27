@@ -7,7 +7,7 @@ async () => {
   // and a reload resurrected it as well. Both the panel's Clear button and the
   // row menu's Clear Data must drop their half, or the redraw inherits the half
   // nobody pruned.
-  const api = window.map && window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map && window.map.foliplus && window.map.foliplus.layerApi;
   const hm = window.__heatmapCtrl;
   if (!api) return { error: "no LayerAPI" };
   if (!hm) return { error: "heatmap control not exposed" };

@@ -4,7 +4,7 @@
  * Bundled once into dist/foliplus-common.min.js and injected by BaseControl
  * into the shared header. Exposes:
  *   - foliplus.version - build version (`git describe`), same value as the artifact banner
- *   - foliplus.schema - schema fingerprint string used by component compatibility checks
+ *   - foliplus.runtimeFingerprint - schema fingerprint string used by component compatibility checks
  *   - foliplus.geocode / foliplus.reverseGeocode - global geocoding (bidirectional cache)
  *   - foliplus.core / foliplus.platform.<module> - shared modules, registered
  *     automatically by script/build/build.mjs (see generateSharedRegistry) so new
@@ -65,18 +65,18 @@ if (!foliplus.isInitialized) {
   // Component bundles compare their own build-time values against these
   // flat fields; older runtimes simply do not expose them.
   foliplus.version = buildVersion;
-  foliplus.schema = schemaFingerprint;
+  foliplus.runtimeFingerprint = schemaFingerprint;
 
   // Schema-generation consistency: the page header stamps
-  // `window.foliplus.schema_fingerprint` (Python schema_fingerprint() over the
+  // `window.foliplus.contractFingerprint` (Python schema_fingerprint() over the
   // same dump) and this bundle carries its own build-time schema fingerprint.
   // A mismatch means the rendered CONF and this bundle were built against
   // different schema generations — a control can silently ignore an option the
   // Python layer emits. The page value is optional (an older shared header
   // predates the stamp), so the check only fires when both sides are present.
-  const pageSchema = foliplus.schema_fingerprint;
-  if (pageSchema !== undefined && pageSchema !== schemaFingerprint) {
-    const message = `schema generation mismatch: this bundle expects ${schemaFingerprint}, the page CONF was built with ${pageSchema}`;
+  const pageFingerprint = foliplus.contractFingerprint;
+  if (pageFingerprint !== undefined && pageFingerprint !== schemaFingerprint) {
+    const message = `schema generation mismatch: this bundle expects ${schemaFingerprint}, the page CONF was built with ${pageFingerprint}`;
     const error = new Error(log.msg(message));
     log.warn(
       `${message} — page CONF and bundle schema differ; reinstall foliplus or clear the CDN cache`,

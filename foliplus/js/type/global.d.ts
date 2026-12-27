@@ -155,14 +155,14 @@ declare global {
     isInitialized: boolean;
     /** Build version (`git describe`), set once by the shared runtime. */
     version: string;
-    /** Schema fingerprint string (not a schema object) built into this runtime. */
-    schema: string;
+    /** Runtime fingerprint string (not a schema object) built into this runtime. */
+    runtimeFingerprint: string;
     /** Page-level diagnostic: the CONFIG contract fingerprint (a short SHA-256
      *  of the schema dump), written into this page's shared header by the
      *  Python package that rendered it. Not a CONF field — no component reads it;
      *  a page mixing two runtime builds can name the contract each was built
      *  against. */
-    schema_fingerprint?: string;
+    contractFingerprint?: string;
     /** Optional bootstrap-time diagnostic hook, same signature as the per-map
      *  `map.foliplus.onError`. The shared runtime executes in the page `<head>`
      *  before any map exists, so this global hook is the only one reachable
@@ -282,14 +282,14 @@ declare global {
    * (ensureHint / ensureLayerAPI / ensureEvents) which runs on first use —
    * code must therefore only
    * reach a member through the factory, never assume the namespace is
-   * complete. {@link ensureMapFoliplus} owns the `LayerAPI: null` seed; it is
+   * complete. {@link ensureMapFoliplus} owns the `layerApi: null` seed; it is
    * the single place that lies about the interface, and it is load-bearing:
    * the factories read their members off `map.foliplus!` unguarded, so
    * `MapFoliplus` must stay a complete object or those call sites become
    * TS2722. */
   interface MapFoliplus {
     /** LayerControl public API (always available; lightweight until LayerControl upgrades it). */
-    LayerAPI: LayerAPI;
+    layerApi: LayerAPI;
     /** Per-map hint API (set/clear/registerIcon). */
     hint: CoreHintAPI;
     /** Public read-only event subscription façade (emit/publish are internal). */
@@ -315,7 +315,7 @@ declare global {
     geocodeProvider?: string | ProviderConfig;
   }
 
-  /** LayerControl public API, exposed on `map.foliplus.LayerAPI`.
+  /** LayerControl public API, exposed on `map.foliplus.layerApi`.
    * Defined in core/layer/query/type.ts — implemented by both LayerController (full)
    * and ensureLayerAPI's lightweight default. */
   type LayerAPI = CoreLayerAPI;

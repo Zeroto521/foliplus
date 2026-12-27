@@ -10,7 +10,7 @@
   // Hide tiles first so opaque basemap pixels cannot mask the positive control
   // (same approach as export_opacity_blend.js).
   const map = window.map;
-  const api = map.foliplus && map.foliplus.LayerAPI;
+  const api = map.foliplus && map.foliplus.layerApi;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const TILE = window.foliplus?.core?.layer?.LAYER_KIND?.TILE ?? "tile";
   if (!api) return { error: "no LayerAPI" };

@@ -1,5 +1,5 @@
 () => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   if (!api) return null;
   const cvs = api.createCanvas({ id: "__test_canvas__" });
   // Method shape is readable at create; the pane is born at register() —

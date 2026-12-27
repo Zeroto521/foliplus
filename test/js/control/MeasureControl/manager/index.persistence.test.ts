@@ -17,7 +17,7 @@ describe("MeasureManager — persistence", () => {
   it("restoreMeasurements reports its layer content change on load", () => {
     const { manager } = makeManager();
     const notifyDataChanged = vi.spyOn(
-      manager.map.foliplus!.LayerAPI,
+      manager.map.foliplus!.layerApi,
       "notifyDataChanged",
     );
     // Direct call (after constructor already emitted once).
@@ -36,7 +36,7 @@ describe("MeasureManager — persistence", () => {
   it("featureCountProvider reports the live measurement count to LayerControl", () => {
     const { manager, map } = makeManager();
     const opts = (
-      map.foliplus.LayerAPI.createLayers.mock.calls as unknown as unknown[][]
+      map.foliplus.layerApi.createLayers.mock.calls as unknown as unknown[][]
     )[0][0] as { featureCountProvider: () => number };
     manager.store.hydrate([{}, {}, {}]);
     expect(opts.featureCountProvider()).toBe(3);
@@ -47,7 +47,7 @@ describe("MeasureManager — persistence", () => {
   it("metaProvider reports per-mode counts with T-locale keys", () => {
     const { manager, map } = makeManager();
     const opts = (
-      map.foliplus.LayerAPI.createLayers.mock.calls as unknown as unknown[][]
+      map.foliplus.layerApi.createLayers.mock.calls as unknown as unknown[][]
     )[0][0] as { metaProvider: () => Record<string, number> };
     expect(typeof opts.metaProvider).toBe("function");
 
@@ -209,7 +209,7 @@ describe("MeasureManager — standalone filter boundary", () => {
         hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
         interaction: { shortcuts: [] as Array<Record<string, unknown>> },
         events: { emit: vi.fn(), publish: vi.fn() },
-        LayerAPI: { createLayers: vi.fn(() => layers), notifyDataChanged: vi.fn() },
+        layerApi: { createLayers: vi.fn(() => layers), notifyDataChanged: vi.fn() },
       },
     };
     // No configureTestFilterStore: the manager uses the map-level runtime's
@@ -227,7 +227,7 @@ describe("MeasureManager — standalone filter boundary", () => {
         record = next;
       },
     });
-    Object.assign(map.foliplus.LayerAPI as Record<string, unknown>, {
+    Object.assign(map.foliplus.layerApi as Record<string, unknown>, {
       registerFilterHost: (registration: unknown) =>
         runtime.registerFilterHost(registration as never),
       setFilterDeclaration: (layerId: string, source: string, declared: unknown) =>

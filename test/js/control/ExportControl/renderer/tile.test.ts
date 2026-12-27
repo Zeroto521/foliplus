@@ -50,7 +50,7 @@ describe("calcTiles", () => {
     const map = {
       options: {},
       getContainer: () => container,
-      foliplus: { LayerAPI: { layers: [], getLayerPanes: () => [] } },
+      foliplus: { layerApi: { layers: [], getLayerPanes: () => [] } },
     };
     const tiles = calcTiles(
       map,

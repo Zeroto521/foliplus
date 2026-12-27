@@ -4,7 +4,7 @@
 // Registers a capability layer whose committed filter paints the funnel, reads
 // the computed values, then unregisters the probe row.
 () => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   if (!api) return null;
   const ID = "__filter_funnel_probe__";
   window.__layerCtrl.mgr.registerLayer({

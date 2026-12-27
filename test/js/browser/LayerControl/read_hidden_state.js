@@ -21,7 +21,7 @@
   const el = document.querySelector(".leaflet-container");
   const globalMap = el ? window[el.id] : undefined;
   const map = globalMap || window.map;
-  const api = map && map.foliplus ? map.foliplus.LayerAPI : null;
+  const api = map && map.foliplus ? map.foliplus.layerApi : null;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   // Registry entries carry no .layer for folium's TileLayer/FeatureGroup, so
   // the registry view alone cannot answer "is it on the map" -- the manager's

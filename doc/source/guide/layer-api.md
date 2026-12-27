@@ -1,10 +1,10 @@
 # Layer API
 
-This page documents `map.foliplus.LayerAPI`; see {doc}`public-api` for the
+This page documents `map.foliplus.layerApi`; see {doc}`public-api` for the
 complete entry-point set.
 
 First-party and third-party controls both reach layer state through
-`map.foliplus.LayerAPI`. Third-party code reads that handle directly; first-party
+`map.foliplus.layerApi`. Third-party code reads that handle directly; first-party
 controls bootstrap it with the accessor helpers described under Accessor helpers.
 The lightweight stub and the full LayerController expose the same slots, so a
 consumer never has to branch on which one is mounted; data-backed slots answer
@@ -87,6 +87,8 @@ other state reads. `setFilterDeclaration` keeps its name but names its third
 parameter `filter`. In the public row shape, `LayerViewRow.kind` becomes
 `rowKind`, so a view row no longer reuses the bare `kind` field name that
 `ViewChangeHint` and `LayerKind` carry.
+
+The per-map handle is spelled `map.foliplus.layerApi` (formerly `map.foliplus.LayerAPI`); the `LayerAPI` type name is unchanged by this version.
 
 ## When the API version bumps
 
@@ -237,7 +239,7 @@ implemented. Never probe by calling the slot and catching the error.
 
 ## Accessor helpers
 
-`map.foliplus.LayerAPI` is the public handle. Two module functions wrap it for
+`map.foliplus.layerApi` is the public handle. Two module functions wrap it for
 first-party bootstrap and are deliberately outside the tables above (they are not
 `LayerAPI` slots):
 
@@ -255,7 +257,7 @@ first-party bootstrap and are deliberately outside the tables above (they are no
 
 Both stay first-party internal: they are imported from the `#core/layer` barrel
 under the G3 admission list rather than re-exported as public API. A third party
-reads `map.foliplus.LayerAPI` and does not need them.
+reads `map.foliplus.layerApi` and does not need them.
 
 ## Filter sub-contract
 

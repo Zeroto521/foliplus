@@ -1,5 +1,5 @@
 () => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   if (!api) return null;
   // Create a managed layer group (like MeasureControl does)
   const layers = api.createLayers({

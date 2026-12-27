@@ -113,8 +113,8 @@ describe("rebuildLayerDropdown — single-layer auto-select gating", () => {
 
 describe("initScan — single-layer auto-select on first scan only", () => {
   beforeEach(() => {
-    window.map.foliplus.LayerAPI = {
-      ...window.map.foliplus.LayerAPI,
+    window.map.foliplus.layerApi = {
+      ...window.map.foliplus.layerApi,
       getLayersByType: vi.fn(() => []),
       createCanvas: vi.fn(() => {
         const canvas = document.createElement("canvas");
@@ -173,12 +173,12 @@ describe("initScan — single-layer auto-select on first scan only", () => {
     // First scan finds nothing; a layer appears once LayerControl finishes
     // attaching (CONTROL_ATTACHED). This is still the initial scan phase
     // (hasScanned not yet set), so it auto-selects.
-    Object.defineProperty(window.map.foliplus.LayerAPI, "layers", {
+    Object.defineProperty(window.map.foliplus.layerApi, "layers", {
       get: () => [],
       configurable: true,
     });
     let calls = 0;
-    window.map.foliplus.LayerAPI.view = vi.fn(() => {
+    window.map.foliplus.layerApi.view = vi.fn(() => {
       calls++;
       return {
         rows:
@@ -199,7 +199,7 @@ describe("initScan — single-layer auto-select on first scan only", () => {
         version: calls,
       };
     });
-    window.map.foliplus.LayerAPI.getLayer = vi.fn((id: string) => ({
+    window.map.foliplus.layerApi.getLayer = vi.fn((id: string) => ({
       id,
       name: "Late",
       kind: "vector",
@@ -230,7 +230,7 @@ describe("initScan — single-layer auto-select on first scan only", () => {
       clear: vi.fn(),
       registerIcon: vi.fn(),
     };
-    Object.defineProperty(window.map.foliplus.LayerAPI, "layers", {
+    Object.defineProperty(window.map.foliplus.layerApi, "layers", {
       value: [],
       configurable: true,
     });
@@ -251,12 +251,12 @@ describe("initScan — single-layer auto-select on first scan only", () => {
   it("cleanup unsubscribes CONTROL_ATTACHED and is idempotent", async () => {
     const { initScan } = await import("#control/HeatmapControl/ui/index.js");
     const m = makeManager();
-    Object.defineProperty(window.map.foliplus.LayerAPI, "layers", {
+    Object.defineProperty(window.map.foliplus.layerApi, "layers", {
       get: () => [],
       configurable: true,
     });
     let calls = 0;
-    window.map.foliplus.LayerAPI.view = vi.fn(() => {
+    window.map.foliplus.layerApi.view = vi.fn(() => {
       calls++;
       return { rows: [], version: calls };
     });
@@ -402,8 +402,8 @@ describe("initScan — single-layer auto-select on first scan only", () => {
 
 describe("initOverlay — the author's folder declaration reaches createCanvas", () => {
   beforeEach(() => {
-    window.map.foliplus.LayerAPI = {
-      ...window.map.foliplus.LayerAPI,
+    window.map.foliplus.layerApi = {
+      ...window.map.foliplus.layerApi,
       createCanvas: vi.fn(() => {
         const canvas = document.createElement("canvas");
         return {
@@ -420,7 +420,7 @@ describe("initOverlay — the author's folder declaration reaches createCanvas",
 
   function getCanvasOpts() {
     const createCanvas = (
-      window.map.foliplus!.LayerAPI as unknown as {
+      window.map.foliplus!.layerApi as unknown as {
         createCanvas: ReturnType<typeof vi.fn>;
       }
     ).createCanvas;

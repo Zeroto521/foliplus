@@ -59,7 +59,7 @@ const makeConfig = configFactoryFor("HeatmapControl", {
  *  (the LayerAPI integration suite) gets the same globals without the stub
  *  map's LayerAPI overwriting the real one for longer than construction.
  *
- *  NOTE: this writes a stub `window.map.foliplus.LayerAPI`. A caller that
+ *  NOTE: this writes a stub `window.map.foliplus.layerApi`. A caller that
  *  needs the global `map` to resolve a real LayerAPI must restore it after
  *  construction — the manager's own reads go through `this.map`. */
 function installHeatmapGlobals(confOverrides: Partial<ComponentConfig> = {}) {
@@ -94,7 +94,7 @@ function installHeatmapGlobals(confOverrides: Partial<ComponentConfig> = {}) {
   };
 
   window.map.foliplus = {
-    LayerAPI: {
+    layerApi: {
       // Public View reads: the scan consumes rows + narrow lookups, never a
       // registry/DOM read-back. Stub defaults mirror the lightweight API.
       view: vi.fn(() => ({ rows: [], version: 0 })),
@@ -131,7 +131,7 @@ export const stubPointLayers = (
     count?: unknown;
   }>,
 ): void => {
-  const api = window.map.foliplus!.LayerAPI;
+  const api = window.map.foliplus!.layerApi;
   api.view = vi.fn((): LayerView => ({
     rows: infos.map((info, i) => ({
       key: info.id,
@@ -206,7 +206,7 @@ function makeManager(
 
 /** Build a HeatmapManager on a caller-supplied map (a real LayerController
  *  fixture, for the createLayers content-signal integration tests). The map's
- *  `foliplus.LayerAPI` and `foliplus.events` are used as-is; the overlay comes
+ *  `foliplus.layerApi` and `foliplus.events` are used as-is; the overlay comes
  *  from that map's real `createCanvas`. */
 function makeManagerOn(
   map: any,
@@ -462,7 +462,7 @@ export const stubFeatures = (
     properties?: Record<string, unknown>;
   }>,
 ): void => {
-  const api = window.map.foliplus!.LayerAPI;
+  const api = window.map.foliplus!.layerApi;
   api.forEachFeature = vi.fn((_id: string, fn) => {
     features.forEach((f, i) =>
       fn({

@@ -70,7 +70,7 @@ describe("source pins", () => {
 
 describe("ensureLayerAPI", () => {
   let map: {
-    foliplus: { LayerAPI?: LayerAPI } | null;
+    foliplus: { layerApi?: LayerAPI } | null;
     getContainer: () => { clientWidth: number; clientHeight: number };
     getPanes: () => { mapPane: HTMLDivElement };
     getPane: () => HTMLDivElement;
@@ -141,7 +141,7 @@ describe("ensureLayerAPI", () => {
   });
   it("returns existing LayerAPI when already present", () => {
     const existing = ensureLayerAPI(makeGenuineMap());
-    map.foliplus = { LayerAPI: existing };
+    map.foliplus = { layerApi: existing };
     const api = ensureLayerAPI(map);
     expect(api).toBe(existing);
   });
@@ -149,7 +149,7 @@ describe("ensureLayerAPI", () => {
   it("force=true replaces an existing LayerAPI with a fresh lightweight stub", () => {
     // negative: non-public foreign LayerAPI attachment exercises force-replace defensive branch unreachable from public API
     const existing = { layers: [{ id: "a" }] } as unknown as LayerAPI;
-    map.foliplus = { LayerAPI: existing };
+    map.foliplus = { layerApi: existing };
     const api = ensureLayerAPI(map, true);
     expect(api).not.toBe(existing);
     // Nothing registered the existing object as an owner, so the downgrade
@@ -159,11 +159,11 @@ describe("ensureLayerAPI", () => {
 
   it("force=true repeated calls stay idempotent after the first replacement", () => {
     const existing = ensureLayerAPI(makeGenuineMap());
-    map.foliplus = { LayerAPI: existing };
+    map.foliplus = { layerApi: existing };
     const first = ensureLayerAPI(map, true);
     const second = ensureLayerAPI(map, true);
     expect(second).toBe(first);
-    expect(map.foliplus?.LayerAPI).toBe(first);
+    expect(map.foliplus?.layerApi).toBe(first);
   });
 
   it("is idempotent — repeated calls return the same instance", () => {
@@ -471,7 +471,7 @@ describe("requireLayerAPI", () => {
     const map = makeGenuineMap();
     const api = ensureLayerAPI(map);
     ensureEvents(map);
-    map.foliplus!.LayerAPI = api;
+    map.foliplus!.layerApi = api;
     registerLayerControl(map, api);
     expect(requireLayerAPI("Test", T, map)).toBe(api);
   });
@@ -496,7 +496,7 @@ describe("requireLayerAPI", () => {
       configurable: true,
     });
     map.foliplus!.hint = { set: mockShowHint, clear: vi.fn(), registerIcon: vi.fn() };
-    map.foliplus!.LayerAPI = sniffed;
+    map.foliplus!.layerApi = sniffed;
     expect(() => requireLayerAPI("Test", T, map)).toThrow("no_layercontrol");
     // ...and a plain data property cannot hide a registered one.
     const owner = ensureLayerAPI(map);

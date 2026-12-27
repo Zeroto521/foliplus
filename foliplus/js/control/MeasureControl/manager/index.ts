@@ -334,7 +334,7 @@ class MeasureManager {
       (_, filter) => commitFilter(this, filter),
       opts?.filterFrame,
     );
-    this.layerApi = this.map.foliplus?.LayerAPI ?? ensureLayerAPI(this.map);
+    this.layerApi = this.map.foliplus?.layerApi ?? ensureLayerAPI(this.map);
     const filterHost = {
       normalize: (filter: LayerFilter) => this.normalizeMeasureFilter(filter),
       apply: () => this.applyFilterVisibility(),
@@ -362,7 +362,7 @@ class MeasureManager {
     // toggle so Reset cannot drift.
     const defaultLabelShow = this.labelShow;
     const defaultLabelCollide = this.labelCollide;
-    this.layers = requireFoliplus(this.map).LayerAPI.createLayers({
+    this.layers = requireFoliplus(this.map).layerApi.createLayers({
       id: this.layerId,
       name: this.T("tool_toggle"),
       panes: [
@@ -632,7 +632,7 @@ class MeasureManager {
     // the next draw is new content, so the id must leave the stored order or
     // insertOverlayAt will place the re-drawn measurement back at the old
     // slot instead of the top.
-    this.map.foliplus?.LayerAPI?.clearPersisted(this.layerId, "order");
+    this.map.foliplus?.layerApi?.clearPersisted(this.layerId, "order");
   }
 
   /** Full cleanup including global events. Called on control removal; the

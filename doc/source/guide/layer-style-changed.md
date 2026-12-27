@@ -72,7 +72,7 @@ with `foliplus:layer:filter-changed`:
 - The style's owner (the component that declared `styleApply`) has
   already applied and rendered the change by the time the event publishes.
 - A subscriber that needs the _value_ of the change pulls it from the owner
-  through the same channel the owner reads -- `map.foliplus.LayerAPI`, or
+  through the same channel the owner reads -- `map.foliplus.layerApi`, or
   the component's own style accessor. It never reconstructs the value from
   the payload.
 - Carrying only the id keeps the event cheap to publish on every settled
@@ -83,7 +83,7 @@ Example:
 
 ```javascript
 map.foliplus.events.on("foliplus:layer:style-changed", ({ id }) => {
-  const layer = map.foliplus.LayerAPI.getLayer(id);
+  const layer = map.foliplus.layerApi.getLayer(id);
   if (!layer) return;
   // read the fresh style from the layer, not from the payload
   syncMyExternalLegend(layer);
@@ -122,13 +122,13 @@ map.foliplus.events.on("foliplus:layer:style-changed", ({ id }) => {
 The two events are easy to confuse because both carry a small payload and
 both are terminal. They answer different questions:
 
-|                     | `foliplus:layer:shown-changed`                                                                 | `foliplus:layer:style-changed`                                        |
-| ------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Question it answers | _Is this layer's shown face on the map, and what is it?_                                       | _Did this layer's committed style change?_                            |
-| Payload             | `{ id, kind }`                                                                                 | `{ id }`                                                              |
-| Fires when          | Registry/membership changes: registered, unregistered, toggled on/off, re-attached.            | A style dimension moves through the foliplus write path.              |
-| Semantic scope      | **Effective** map membership after policy (focus, zoom range) is applied.                      | The **committed style** of a layer that is already a member.          |
-| Does NOT fire on    | A pure style change (paint moved, membership did not).                                         | A membership change (layer added/removed/reordered, paint unchanged). |
+|                     | `foliplus:layer:shown-changed`                                                      | `foliplus:layer:style-changed`                                        |
+| ------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Question it answers | _Is this layer's shown face on the map, and what is it?_                            | _Did this layer's committed style change?_                            |
+| Payload             | `{ id, kind }`                                                                      | `{ id }`                                                              |
+| Fires when          | Registry/membership changes: registered, unregistered, toggled on/off, re-attached. | A style dimension moves through the foliplus write path.              |
+| Semantic scope      | **Effective** map membership after policy (focus, zoom range) is applied.           | The **committed style** of a layer that is already a member.          |
+| Does NOT fire on    | A pure style change (paint moved, membership did not).                              | A membership change (layer added/removed/reordered, paint unchanged). |
 
 A concrete walk-through: unchecking a layer's visibility checkbox fires
 `foliplus:layer:shown-changed` (shown face flipped) but not

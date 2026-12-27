@@ -117,7 +117,7 @@ describe("ExportRenderer.render paint order", () => {
       tiles.map(t => ({ ...t, dx: 0, dy: 0, dw: W, dh: W })),
     );
     renderer.map.foliplus = {
-      LayerAPI: {
+      layerApi: {
         layers: [
           { id: "top", layer: topLayer },
           { id: "bottom", layer: bottomLayer },
@@ -198,7 +198,7 @@ describe("ExportRenderer.render paint order", () => {
     ]);
     vi.spyOn(renderer, "tilePositions").mockImplementation((_rc, tiles) => tiles);
     renderer.map.foliplus = {
-      LayerAPI: {
+      layerApi: {
         layers: [
           { id: "tile", layer: tileLayer },
           { id: "solid", canvas: solid },

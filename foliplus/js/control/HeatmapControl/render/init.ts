@@ -88,7 +88,7 @@ const initStyleDelegation = (m: HeatmapHost) => {
     if (showChanged) m.renderHexagons();
     else m.redrawHeatmap();
     m.saveConfig();
-    m.map.foliplus?.LayerAPI?.markLayerUpdated?.(m.layerId);
+    m.map.foliplus?.layerApi?.markLayerUpdated?.(m.layerId);
     // No announcement here: LayerAPI.setStyle wraps this hook in the
     // core style funnel, which owns the one LAYER_STYLE_CHANGED (origin from
     // the caller). The component only repaints.
@@ -106,7 +106,7 @@ const initStyleDelegation = (m: HeatmapHost) => {
 };
 
 const initOverlay = (m: HeatmapHost, defaults: StyleDefaults) => {
-  m.overlay = map.foliplus!.LayerAPI!.createCanvas({
+  m.overlay = map.foliplus!.layerApi!.createCanvas({
     id: m.layerId,
     name: m.T("title"),
     iconSvg: SVGs.ICON_HEXAGON,
@@ -181,7 +181,7 @@ const initCaches = (m: HeatmapHost) => {
 };
 
 const initFilterHost = (m: HeatmapHost) => {
-  m.layerApi = m.map.foliplus!.LayerAPI!;
+  m.layerApi = m.map.foliplus!.layerApi!;
   m.filterHostDisposers = new Map();
   // One host for every source this heatmap touches: the variant bits
   // (normalize/apply/dimensions/counts) read the CURRENT selection at

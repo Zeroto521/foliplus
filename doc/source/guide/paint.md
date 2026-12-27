@@ -9,7 +9,7 @@ recursively pure `LayerStyleSnapshot` data for a registered id (and `null` for
 an unknown one):
 
 ```js
-map.foliplus.LayerAPI.getStyle(id);
+map.foliplus.layerApi.getStyle(id);
 // {
 //   id: "districts-1",
 //   opacity: 0.8,                       // whole-layer opacity, 0..1
@@ -46,7 +46,7 @@ color (a tile layer, a grid layer, an empty group) answers the empty paint
 `{ kind: "none", color: "", border: "", opacity: 1, multicolor: false, colors: [] }`.
 
 ```js
-map.foliplus.LayerAPI.getPaint(id);
+map.foliplus.layerApi.getPaint(id);
 // {
 //   kind: "areal",          // "areal" | "line" | "marker" | "mixed" | "none"
 //   color: "#22a06b",       // the primary color the leaves paint

@@ -8,7 +8,7 @@
   const ctrl = window.__layerCtrl;
   if (!ctrl) return { error: "no __layerCtrl" };
   const ui = ctrl.mgr.ui;
-  const api = ctrl.mgr.map.foliplus.LayerAPI;
+  const api = ctrl.mgr.map.foliplus.layerApi;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const boxOf = el => {
     if (!el) return null;

@@ -4,7 +4,7 @@
   // surface was never excluded by the canvas gate, so this probe pins the row
   // as a regression guard rather than a new capability.
   const map = window.__map;
-  const api = map.foliplus.LayerAPI;
+  const api = map.foliplus.layerApi;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const li = layerList().find(l => l.id.startsWith("foliplus_measure"));
   if (!li) {

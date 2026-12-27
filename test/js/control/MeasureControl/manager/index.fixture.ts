@@ -22,7 +22,7 @@ export { makeControlEnv };
 
 /** The LayerAPI option bag the manager registered at construction. */
 type CreateLayersProbe = {
-  foliplus: { LayerAPI: { createLayers: { mock: { calls: unknown[][] } } } };
+  foliplus: { layerApi: { createLayers: { mock: { calls: unknown[][] } } } };
 };
 type CreatedLayersOpts = {
   filterSetter: (v: LayerFilter) => void;
@@ -33,7 +33,7 @@ type CreatedLayersOpts = {
 };
 const createLayersOpts = (map: CreateLayersProbe): CreatedLayersOpts =>
   (
-    map.foliplus.LayerAPI.createLayers.mock.calls as unknown[][]
+    map.foliplus.layerApi.createLayers.mock.calls as unknown[][]
   )[0][0] as CreatedLayersOpts;
 
 /** Three measurements, one per type, so a declared subset has something to keep. */
@@ -117,7 +117,7 @@ const createLabelFixture = (placeLabels: ReturnType<typeof vi.fn>) => {
       eachLayer: vi.fn(),
       foliplus: {
         hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
-        LayerAPI: {
+        layerApi: {
           notifyDataChanged: vi.fn(),
           createLayers: vi.fn(() => layers),
           clearPersisted: vi.fn(() => true),

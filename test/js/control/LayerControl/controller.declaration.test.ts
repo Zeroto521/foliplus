@@ -339,7 +339,7 @@ describe("LayerAPI.canFilter — the panel gate", () => {
     expect(manager.canFilter("gate1")).toBe(true);
     // The public slot, not only the class method: the facade forwards to this
     // one judgement (the probe-true branch).
-    expect(map.foliplus.LayerAPI.canFilter("gate1")).toBe(true);
+    expect(map.foliplus.layerApi.canFilter("gate1")).toBe(true);
   });
 
   it("answers false when the row declares no filter capability", () => {
@@ -352,7 +352,7 @@ describe("LayerAPI.canFilter — the panel gate", () => {
     expect(manager.layerRegistry.get("gateBase")?.filterProvider).toBeNull();
     expect(manager.canFilter("gateBase")).toBe(false);
     // The capability half alone can answer false through the public slot.
-    expect(map.foliplus.LayerAPI.canFilter("gateBase")).toBe(false);
+    expect(map.foliplus.layerApi.canFilter("gateBase")).toBe(false);
   });
 
   it("answers true for a component-owned model with no generic field", () => {
@@ -372,7 +372,7 @@ describe("LayerAPI.canFilter — the panel gate", () => {
     expect(manager.hasFilterFields("gateOwned")).toBe(false);
     expect(manager.canFilter("gateOwned")).toBe(true);
     // The `filterProvider() !== null` branch, read through the public slot.
-    expect(map.foliplus.LayerAPI.canFilter("gateOwned")).toBe(true);
+    expect(map.foliplus.layerApi.canFilter("gateOwned")).toBe(true);
   });
 
   it("is mounted on the public facade as the same judgement", () => {
@@ -380,6 +380,6 @@ describe("LayerAPI.canFilter — the panel gate", () => {
     // reading `canFilter` gets exactly what the menu decides.
     const { manager, map } = initFixture({ data: [] });
     manager.registerLayer({ id: "gate3", name: "G3", role: "overlay" });
-    expect(map.foliplus.LayerAPI.canFilter("gate3")).toBe(manager.canFilter("gate3"));
+    expect(map.foliplus.layerApi.canFilter("gate3")).toBe(manager.canFilter("gate3"));
   });
 });

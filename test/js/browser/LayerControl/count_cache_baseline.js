@@ -11,7 +11,7 @@
 // The ratio locks in the cost the cache removes. No absolute threshold is
 // asserted: CI machine speed must not decide correctness.
 () => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   const ctrl = window.__layerCtrl;
   const m = ctrl && ctrl.mgr;
   const ui = m && m.ui;

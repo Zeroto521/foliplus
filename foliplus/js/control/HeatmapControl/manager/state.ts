@@ -79,7 +79,7 @@ const disposePersistence = (m: HeatmapManager) => {
  * run it — a reload is not a clear.
  */
 const clearLayerState = (m: HeatmapManager) => {
-  m.map.foliplus?.LayerAPI?.clearPersisted(m.layerId, "all");
+  m.map.foliplus?.layerApi?.clearPersisted(m.layerId, "all");
 };
 
 /**
@@ -111,7 +111,7 @@ const syncSourceMeta = (m: HeatmapManager) => {
   // Stamp updatedAt so the panel's "Updated" row tracks the latest binding.
   // Free `map` (window.map) — same channel createCanvas / scanMapLayers use;
   // `m.map` is the Leaflet instance and may not carry the foliplus namespace.
-  map.foliplus?.LayerAPI?.markLayerUpdated?.(m.layerId);
+  map.foliplus?.layerApi?.markLayerUpdated?.(m.layerId);
 };
 
 const stateMethods = {

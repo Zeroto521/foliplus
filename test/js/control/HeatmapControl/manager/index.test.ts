@@ -34,7 +34,7 @@ import type { LayerController } from "#control/LayerControl/controller.js";
 describe("HeatmapManager — style delegation", () => {
   function getCanvasOpts() {
     const createCanvas = (
-      window.map.foliplus!.LayerAPI as unknown as {
+      window.map.foliplus!.layerApi as unknown as {
         createCanvas: ReturnType<typeof vi.fn>;
       }
     ).createCanvas;
@@ -108,7 +108,7 @@ describe("HeatmapManager — style delegation", () => {
     // makeManager builds a bare map stub; the styleApply patch reaches LayerAPI through
     // this.map.foliplus (makeCtrl wires the same object).
     (m.map as unknown as { foliplus: unknown }).foliplus = window.map.foliplus;
-    const markLayerUpdated = window.map.foliplus.LayerAPI.markLayerUpdated;
+    const markLayerUpdated = window.map.foliplus.layerApi.markLayerUpdated;
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
 
@@ -123,7 +123,7 @@ describe("HeatmapManager — style delegation", () => {
   it("labelFormat styleApply patch touches the layer and leaves the announcement to the funnel", () => {
     const m = makeManager();
     (m.map as unknown as { foliplus: unknown }).foliplus = window.map.foliplus;
-    const markLayerUpdated = window.map.foliplus.LayerAPI.markLayerUpdated;
+    const markLayerUpdated = window.map.foliplus.layerApi.markLayerUpdated;
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
 
@@ -311,7 +311,7 @@ describe("HeatmapManager — style delegation", () => {
   it("borderWeight styleApply patch touches the layer and leaves the announcement to the funnel", () => {
     const m = makeManager();
     (m.map as unknown as { foliplus: unknown }).foliplus = window.map.foliplus;
-    const markLayerUpdated = window.map.foliplus.LayerAPI.markLayerUpdated;
+    const markLayerUpdated = window.map.foliplus.layerApi.markLayerUpdated;
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
 
@@ -348,7 +348,7 @@ describe("HeatmapManager — style delegation", () => {
   it("borderColor styleApply patch touches the layer and leaves the announcement to the funnel", () => {
     const m = makeManager();
     (m.map as unknown as { foliplus: unknown }).foliplus = window.map.foliplus;
-    const markLayerUpdated = window.map.foliplus.LayerAPI.markLayerUpdated;
+    const markLayerUpdated = window.map.foliplus.layerApi.markLayerUpdated;
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
 
@@ -387,7 +387,7 @@ describe("constructor — CONTRACT fields", () => {
 describe("featureCountProvider", () => {
   it("returns 0 when cachedFeatures is null", () => {
     makeManager();
-    const opts = window.map.foliplus.LayerAPI.createCanvas.mock.calls[0][0];
+    const opts = window.map.foliplus.layerApi.createCanvas.mock.calls[0][0];
     expect(opts.featureCountProvider()).toBe(0);
   });
 
@@ -397,7 +397,7 @@ describe("featureCountProvider", () => {
     // the row therefore report the kept features, while the unfiltered cell
     // total lives only in getFilterModel / the filter panel's Result.
     m.cache.features = [{}, {}, {}] as HeatmapManager["cache"]["features"];
-    const opts = window.map.foliplus.LayerAPI.createCanvas.mock.calls[0][0];
+    const opts = window.map.foliplus.layerApi.createCanvas.mock.calls[0][0];
     expect(opts.featureCountProvider()).toBe(3);
   });
 });
@@ -461,7 +461,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     window.map.foliplus = map.foliplus;
     // The render path reads the free `map` global and the owner table is keyed
     // by that map object, so register the fixture's control on it.
-    registerLayerControl(window.map, map.foliplus!.LayerAPI!);
+    registerLayerControl(window.map, map.foliplus!.layerApi!);
     vi.spyOn(mgr, "redrawHeatmap").mockImplementation(() => {});
 
     vi.useFakeTimers();
@@ -728,7 +728,7 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
       // repaint that the host's own API still owes.
       (window as unknown as { map?: unknown }).map = {
         foliplus: {
-          LayerAPI: {
+          layerApi: {
             isLayerControlMounted: true,
             view: () => ({ rows: [], version: 0 }),
           },

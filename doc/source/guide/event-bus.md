@@ -78,14 +78,14 @@ that adds a listener from a page-level script should store it and call it when
 the listener is no longer needed.
 
 :::{note}
-The events in `map.foliplus.LayerAPI.capabilities.events` are the
+The events in `map.foliplus.layerApi.capabilities.events` are the
 **stable public API** — their names are part of the public contract and only
 grow. The other events in the catalog are internal: they may be renamed,
 removed or change behavior without a version bump. The **payload fields are
 implementation details**: they are documented here for the current release,
 but a consumer should treat a payload it does not recognize as opaque and
 should not assume a field it does not see. If you need a value that is not
-in the payload, read it from `map.foliplus.LayerAPI` or the owning control
+in the payload, read it from `map.foliplus.layerApi` or the owning control
 rather than reconstructing it.
 :::
 
@@ -174,7 +174,7 @@ producer boundary with the original error preserved as `cause`.
 | `foliplus:control:attached`                | notification | `{ component }` — a control finished attaching to the map (`onAdd` complete). Lets LayerControl run its init pass from a ready signal instead of a timer.                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `foliplus:control:overlay-clear`           | notification | `(void)` — a floating overlay is being opened; every peer overlay (menu, attrs, style, rename, focus, and Leaflet's popups) tears itself down. Each peer decides for itself whether to close and how.                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `foliplus:layer:filter-changed`            | notification | `{ id }` — a component's filter changed. It is a **notification in the public event set** (listed in `capabilities.events`), not a public intent event: the filter's owner has already applied and re-rendered when it publishes, and observers pull the fresh model with `LayerAPI.getFilterModel(layerId, source)` (or the raw AST with `getFilterValue`). The public intent channel is `foliplus:layer:visibility-intent-changed`, which carries `{ visible }`.                                                                                                                                                  |
-| `foliplus:layer:view-changed`              | notification | `{ version, changes }` — the public layer view moved: `version` is the one version allocated at the resolve exit and `changes` are bounded category+key hints. Subscribers read the full view from `map.foliplus.LayerAPI.view()`; this is the one channel for panel row, role, order, capability and basemap projections.                                                                                                                                                                                                                                                                                          |
+| `foliplus:layer:view-changed`              | notification | `{ version, changes }` — the public layer view moved: `version` is the one version allocated at the resolve exit and `changes` are bounded category+key hints. Subscribers read the full view from `map.foliplus.layerApi.view()`; this is the one channel for panel row, role, order, capability and basemap projections.                                                                                                                                                                                                                                                                                          |
 
 ## Policy
 
@@ -205,7 +205,7 @@ the payload.
 
 ```javascript
 map.foliplus.events.on("foliplus:layer:style-changed", ({ id }) => {
-  const layer = map.foliplus.LayerAPI.getLayer(id);
+  const layer = map.foliplus.layerApi.getLayer(id);
   if (!layer) return;
   // read the fresh style from the layer, not from the payload
   syncMyExternalLegend(layer);
@@ -220,7 +220,7 @@ controls) ride this channel, not `foliplus:layer:shown-changed`.
 ```javascript
 map.foliplus.events.on("foliplus:layer:visibility-intent-changed", ({ id, intent }) => {
   if (!intent.visible) return;
-  const layer = map.foliplus.LayerAPI.getLayer(id);
+  const layer = map.foliplus.layerApi.getLayer(id);
   if (layer) bringToFront(layer);
 });
 ```
@@ -268,7 +268,7 @@ instead and inject the same script into the map it returns.
 ## Contract boundary
 
 The **public event names are the stable API.** The events listed in
-`map.foliplus.LayerAPI.capabilities.events` are a public contract: a consumer
+`map.foliplus.layerApi.capabilities.events` are a public contract: a consumer
 may subscribe to them and rely on them firing with the documented payload
 shape. The rest of the catalog is internal and may change without notice. The
 **payload fields are implementation details** — they are typed and documented per release, but a

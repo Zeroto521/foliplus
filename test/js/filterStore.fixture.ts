@@ -21,7 +21,7 @@ type FilterRuntime = ReturnType<typeof bindFilterPersistence>;
 type MapWithFoliplus = {
   getContainer?: () => { id: string };
   foliplus?: {
-    LayerAPI?: Record<string, unknown>;
+    layerApi?: Record<string, unknown>;
     [key: string]: unknown;
   };
 };
@@ -62,7 +62,7 @@ const filterRecordOf = (map: MapWithFoliplus): FilterRecord | undefined => {
  *  through the same runtime and host callback isolation as production). */
 const installFilterApi = (map: MapWithFoliplus, runtime: FilterRuntime): void => {
   map.foliplus ??= {};
-  const api = (map.foliplus.LayerAPI ??= {});
+  const api = (map.foliplus.layerApi ??= {});
   // A real LayerController facade already carries the public filter face and
   // its own layer-existence validation: leave it untouched.
   if (

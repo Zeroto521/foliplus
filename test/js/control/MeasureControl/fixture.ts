@@ -135,7 +135,7 @@ function makeManager(opts?: {
       hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
       interaction: { shortcuts: [] as Array<Record<string, unknown>> },
       events: { emit: vi.fn(), publish: vi.fn() },
-      LayerAPI: {
+      layerApi: {
         createLayers: vi.fn(() => layers),
         clearPersisted: vi.fn(() => true),
         notifyDataChanged: vi.fn(),
@@ -145,7 +145,7 @@ function makeManager(opts?: {
 
   createdMaps.push(map);
   if (opts?.bareFilterApi) {
-    delete (map.foliplus as { LayerAPI?: unknown }).LayerAPI;
+    delete (map.foliplus as { layerApi?: unknown }).layerApi;
   } else {
     configureTestFilterStore(map);
   }

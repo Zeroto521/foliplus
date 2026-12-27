@@ -9,7 +9,7 @@
 //   - on the geometry, the path is the hit target and the cursor is `pointer`
 //   - off the geometry, nothing inside the foliplus pane is the hit target
 geo => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   if (!api) return null;
 
   const PANE = "__pane_svg_capture__";

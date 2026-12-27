@@ -22,7 +22,7 @@ const initScan = (ctrl: HeatmapControlUI): (() => void) => {
       ctrl.mgr.scanMapLayers();
     } catch {
       // scanMapLayers may throw when LayerControl is missing (e.g.
-      // map.foliplus.LayerAPI is the lightweight stub that lacks the
+      // map.foliplus.layerApi is the lightweight stub that lacks the
       // full registry methods). The error is harmless — we just
       // treat it as "no layers found" and continue to the hint logic.
     }
@@ -50,7 +50,7 @@ const initScan = (ctrl: HeatmapControlUI): (() => void) => {
       // point layer. Hidden layers are NOT a cause: LayerControl visibility
       // only controls the map draw, and the heatmap selects its own source.
       const missingLayerControl =
-        !ctrl.mgr.map.foliplus!.LayerAPI!.isLayerControlMounted;
+        !ctrl.mgr.map.foliplus!.layerApi!.isLayerControlMounted;
       ctrl.mgr.map.foliplus!.hint.set(
         ctrl.config.name,
         "",

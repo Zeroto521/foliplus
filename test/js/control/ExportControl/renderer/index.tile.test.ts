@@ -64,7 +64,7 @@ const rcTiles = (rc: ReturnType<typeof makeRC>, n: number) => {
     getZoom: () => 2,
     getCenter: () => ({ lat: 26.08, lng: 119.3 }),
     getContainer: () => document.createElement("div"),
-    foliplus: { LayerAPI: withApi([]) },
+    foliplus: { layerApi: withApi([]) },
   };
   return new ExportRenderer(map).tilePositions(rc, withPixels(tilesNearCenter(n)));
 };
@@ -385,7 +385,7 @@ describe("ExportRenderer — render passes", () => {
       // bar from the top of the tile range to the end of render()'s budget.
       const vector = { options: {} };
       renderer.map.foliplus = {
-        LayerAPI: withApi([
+        layerApi: withApi([
           { id: "bottom", visible: true, layer: bottomLayer },
           { id: "top", visible: true, layer: topLayer },
           { id: "vector", visible: true, layer: vector },
@@ -414,7 +414,7 @@ describe("ExportRenderer — render passes", () => {
       stubBitmaps();
       stubCanvas();
       renderer.map.foliplus = {
-        LayerAPI: withApi([
+        layerApi: withApi([
           { id: "hidden", visible: false, layer: hidden },
           { id: "empty", visible: true, layer: {} },
           { id: "visible", visible: true, layer: visible },
@@ -462,7 +462,7 @@ describe("ExportRenderer — render passes", () => {
       // bar must still leave the 0-70 range rather than sit at 0.
       const vector = { options: {} };
       renderer.map.foliplus = {
-        LayerAPI: withApi([
+        layerApi: withApi([
           { id: "a", visible: true, layer },
           { id: "vector", visible: true, layer: vector },
         ]),
@@ -495,7 +495,7 @@ describe("ExportRenderer — render passes", () => {
       stubBitmaps();
       const renderTileLayer = vi.spyOn(renderer, "renderTileLayer");
       renderer.map.foliplus = {
-        LayerAPI: withApi([
+        layerApi: withApi([
           { id: "empty", visible: true, layer: emptyLayer },
           { id: "real", visible: true, layer: realLayer },
         ]),
@@ -523,7 +523,7 @@ describe("ExportRenderer — render passes", () => {
       // A vector layer, not a TileLayer instance: a makeTileLayer() fixture would
       // pass the `instanceof L.TileLayer` gate and be sized as a tile layer.
       renderer.map.foliplus = {
-        LayerAPI: withApi([{ id: "vec", visible: true, layer: { options: {} } }]),
+        layerApi: withApi([{ id: "vec", visible: true, layer: { options: {} } }]),
       };
 
       const onProgress = vi.fn();
@@ -548,7 +548,7 @@ describe("ExportRenderer — render passes", () => {
         tilesNearCenter(CONST.TILE_CONCURRENCY),
       );
       renderer.map.foliplus = {
-        LayerAPI: withApi([{ id: "a", visible: true, layer }]),
+        layerApi: withApi([{ id: "a", visible: true, layer }]),
       };
 
       await runRender(() => {});
@@ -574,7 +574,7 @@ describe("ExportRenderer — render passes", () => {
       const hidden = makeTileLayer();
       const calcTiles = vi.spyOn(renderer, "calcTiles");
       renderer.map.foliplus = {
-        LayerAPI: {
+        layerApi: {
           layers: [{ id: "hidden", layer: hidden }],
           layerIds: ["hidden"],
           getLayerPanes: () => [],
@@ -604,7 +604,7 @@ describe("ExportRenderer — render passes", () => {
         .spyOn(renderer, "calcTiles")
         .mockReturnValue(tilesNearCenter(CONST.TILE_CONCURRENCY));
       renderer.map.foliplus = {
-        LayerAPI: {
+        layerApi: {
           layers: [{ id: "tile", layer }],
           getLayerPanes: () => [],
           getVisibilityVerdict: () => null,
@@ -668,7 +668,7 @@ describe("ExportRenderer — render passes", () => {
         getZoom: () => 2,
         getCenter: () => ({ lat: 26.08, lng: 119.3 }),
         getContainer: () => document.createElement("div"),
-        foliplus: { LayerAPI: withApi([]) },
+        foliplus: { layerApi: withApi([]) },
       };
 
       const rc = makeRC(4096, 4096);

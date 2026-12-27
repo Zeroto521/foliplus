@@ -278,7 +278,7 @@ const barrelTypeProblems = (
   }
   return problems;
 };
-/** Keys of the object literal mounted as the map's LayerAPI: the stub passes it  *  to `mountMapApi`, the controller returns it from `narrowLayerApi`. Parsed,  *  not grepped, so a comment cannot satisfy the pin. */ const mountedApiKeys =
+/** Keys of the object literal mounted as the map's layerApi: the stub passes it  *  to `mountMapApi`, the controller returns it from `narrowLayerApi`. Parsed,  *  not grepped, so a comment cannot satisfy the pin. */ const mountedApiKeys =
   (src: string, mount: "stub" | "controller"): string[] => {
     const sf = parse(mount === "stub" ? "api.ts" : "controller.ts", src);
     let literal: ts.ObjectLiteralExpression | null = null;

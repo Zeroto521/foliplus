@@ -1,6 +1,6 @@
 // core — shared layer-management primitives (pure logic, no CONFIG/DOM).
 // LayerControl composes these via LayerController; other controls consume the
-// LayerAPI facade (map.foliplus.LayerAPI) rather than importing core directly.
+// LayerAPI facade (map.foliplus.layerApi) rather than importing core directly.
 export {
   LABEL_PANE_PREFIX,
   CANVAS_PANE_PREFIX,

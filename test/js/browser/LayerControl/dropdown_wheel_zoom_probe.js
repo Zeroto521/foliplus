@@ -8,7 +8,7 @@
 // scrollWheelZoom fires. The Python test drives a real mouse wheel over the
 // popup and asserts the map zoom is unchanged and the list stays open.
 async () => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   if (!api) return null;
   const ID = "__filter_wheel_probe__";
   const VALUES = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"];

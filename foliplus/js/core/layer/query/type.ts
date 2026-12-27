@@ -154,7 +154,7 @@ type LayerDispatchResult =
   | { readonly ok: true; readonly changed?: boolean }
   | { readonly ok: false; readonly reason: LayerReason };
 
-/** LayerControl public API, exposed on `map.foliplus.LayerAPI`.
+/** LayerControl public API, exposed on `map.foliplus.layerApi`.
  *
  * Two implementations must satisfy this contract:
  *   - LayerController (full: registry + sorting + panel integration)

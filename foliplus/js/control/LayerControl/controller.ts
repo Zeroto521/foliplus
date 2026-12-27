@@ -166,7 +166,7 @@ const visibilityCommand = (
 
 /** The LayerAPI surface mounted on the map: exactly the public contract.
  *
- *  `map.foliplus.LayerAPI` used to be the LayerController itself, so a runtime
+ *  `map.foliplus.layerApi` used to be the LayerController itself, so a runtime
  *  holder could reach the controller's internal ui/domain/label/orderDoc
  *  members even though the type hides them. Forwarding the contract members
  *  into one narrow object makes the type and the runtime the same boundary;

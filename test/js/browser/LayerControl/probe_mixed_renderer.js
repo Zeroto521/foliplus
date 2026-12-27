@@ -12,7 +12,7 @@
 // to the declared pane — LayerFactory.addLayer only sets options.pane on
 // the top-level layer. A Path leaf pins correctly. (A known limitation.)
 fixtures => {
-  const api = window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus.layerApi;
   const mg = api.createLayers({
     id: "__probe_mixed__",
     name: "Mixed",

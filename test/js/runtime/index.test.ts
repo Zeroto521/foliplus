@@ -38,8 +38,8 @@ const installErrorHook = (onError: (event: string, error: unknown) => void): voi
 
 /** Stamp the page's schema fingerprint, as the shared header does. */
 const installPageSchema = (fingerprint: string): void => {
-  (window as unknown as { foliplus?: { schema_fingerprint?: string } }).foliplus = {
-    schema_fingerprint: fingerprint,
+  (window as unknown as { foliplus?: { contractFingerprint?: string } }).foliplus = {
+    contractFingerprint: fingerprint,
   };
 };
 
@@ -57,7 +57,7 @@ describe("runtime mixed-build guard", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     await loadRuntime("1.0.0");
     expect(window.foliplus.version).toBe("1.0.0");
-    expect(window.foliplus.schema).toBe(DEFAULT_SCHEMA);
+    expect(window.foliplus.runtimeFingerprint).toBe(DEFAULT_SCHEMA);
     expect(window.foliplus.isInitialized).toBe(true);
     expect(warn).not.toHaveBeenCalled();
   });
@@ -160,13 +160,13 @@ describe("runtime schema-generation guard", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     installPageSchema("000000000000");
     await loadRuntime("1.0.0", DEFAULT_SCHEMA);
-    expect(window.foliplus.schema_fingerprint).toBe("000000000000");
+    expect(window.foliplus.contractFingerprint).toBe("000000000000");
     expect(warn).toHaveBeenCalledTimes(1);
     expect(String(warn.mock.calls[0][0])).toContain("schema generation mismatch");
   });
 
   it("does not warn when the page header predates the schema stamp", async () => {
-    // An older shared header never writes window.foliplus.schema_fingerprint;
+    // An older shared header never writes window.foliplus.contractFingerprint;
     // the check must stay silent (the value is optional) rather than treating
     // a missing stamp as a mismatch.
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});

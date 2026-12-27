@@ -5,7 +5,7 @@
   // the user's own choice (persisted), so `true` here means the intent
   // default stood through the re-registration; `false` means the hide
   // recorded by `dispatch` still stands.
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   if (!api) return null;
   const fg = L.featureGroup();
   window.__layerCtrl.mgr.registerLayer({ id: "__test_vis__", layer: fg });

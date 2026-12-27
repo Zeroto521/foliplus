@@ -77,9 +77,9 @@ const layerControlOf = (map: L.Map): LayerAPI | undefined =>
 const hasLayerControl = (map: L.Map): boolean => layerControls.has(map);
 
 /**
- * Ensure that `map.foliplus.LayerAPI` is available, creating a lightweight
+ * Ensure that `map.foliplus.layerApi` is available, creating a lightweight
  * default if no LayerControl has been added. This lets consumers always
- * call `map.foliplus.LayerAPI.xxx` without null checks — the lightweight
+ * call `map.foliplus.layerApi.xxx` without null checks — the lightweight
  * version provides createLayers/createCanvas directly; the full version
  * (from LayerControl) adds registry, sorting, and panel integration.
  *
@@ -103,7 +103,7 @@ const hasLayerControl = (map: L.Map): boolean => layerControls.has(map);
 const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
   // Ensure per-map hint system (creates map.foliplus if needed, idempotent).
   ensureHint(map);
-  const current = map.foliplus!.LayerAPI;
+  const current = map.foliplus!.layerApi;
   if (!force && current) return current;
   // force (LayerControl teardown) downgrades the map's live API to the stub.
   // The owner table, not the API's shape, says whether a real control is
@@ -155,7 +155,7 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     getFilterModel: (layerId, source) => filterRuntime.getFilterModel(layerId, source),
   });
   contentChange.setFallbackInvalidator(id => filterRuntime.invalidateContent(id));
-  mountMapApi(map, "LayerAPI", {
+  mountMapApi(map, "layerApi", {
     // Same frozen object LayerController publishes, by reference: feature
     // detection must not depend on which implementation is mounted.
     capabilities: LAYER_API_CAPABILITIES,
@@ -220,8 +220,8 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
       contentChange.notify(id);
     },
   } satisfies LayerAPI);
-  stubApis.add(map.foliplus!.LayerAPI);
-  return map.foliplus!.LayerAPI;
+  stubApis.add(map.foliplus!.layerApi);
+  return map.foliplus!.layerApi;
 };
 
 /**
@@ -229,7 +229,7 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
  * is present.  Shows a persistent hint and throws when the dependency is
  * missing.  Used by components that hard-depend on LayerControl (Export).
  *
- * We can't just test `map.foliplus?.LayerAPI` — other foliplus subsystems
+ * We can't just test `map.foliplus?.layerApi` — other foliplus subsystems
  * (hint/mode/interaction) install a lightweight LayerAPI stub that is
  * always truthy even when LayerControl was never added.
  *

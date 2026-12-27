@@ -842,7 +842,7 @@ describe("layer dropdown — source meta publish", () => {
       "HeatmapControl.meta_agg_field",
       "HeatmapControl.meta_source_layer",
     ]);
-    expect(window.map.foliplus.LayerAPI.markLayerUpdated).toHaveBeenCalledWith(
+    expect(window.map.foliplus.layerApi.markLayerUpdated).toHaveBeenCalledWith(
       m.layerId,
     );
   });
@@ -946,7 +946,7 @@ describe("initScan — hints keyed by the injected config", () => {
     const ctrl = makeCtrl(m, makeConfig());
     const showHint = vi.fn();
     (m.map as unknown as { foliplus: unknown }).foliplus = {
-      LayerAPI: { layers: [], isLayerControlMounted: false },
+      layerApi: { layers: [], isLayerControlMounted: false },
       hint: { set: showHint, clear: vi.fn(), registerIcon: vi.fn() },
     };
 
@@ -973,7 +973,7 @@ describe("initScan — hints keyed by the injected config", () => {
       isLayerControlMounted: { get: () => true, configurable: true },
     });
     (m.map as unknown as { foliplus: unknown }).foliplus = {
-      LayerAPI: api,
+      layerApi: api,
       hint: { set: showHint, clear: vi.fn(), registerIcon: vi.fn() },
     };
     // The owner table, not the API shape, says a real LayerControl is mounted.

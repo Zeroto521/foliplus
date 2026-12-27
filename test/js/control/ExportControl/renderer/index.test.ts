@@ -12,7 +12,7 @@
 //   - the fixture cases drive `render()` against hand-built panes and leaves,
 //     answering `getLayerPanes` the way a surface does (shadow pane included);
 //   - the last block runs the production stack — real Leaflet, a real
-//     `LayerController` as `map.foliplus.LayerAPI` — because a hand-built list
+//     `LayerController` as `map.foliplus.layerApi` — because a hand-built list
 //     is exactly what hid the P1 defect: the resolver must split the shadow out
 //     of the list the controller really returns.
 //
@@ -206,7 +206,7 @@ function makeFixture(opts: FixtureOpts = {}): Fixture {
     getCenter: () => ({ lat: 0, lng: 0 }),
     getPane: (name: string) => panes[name] ?? null,
     getPanes: () => panes,
-    foliplus: opts.withoutLayerApi ? {} : { LayerAPI: api },
+    foliplus: opts.withoutLayerApi ? {} : { layerApi: api },
   };
   // The internal shadow walk resolves the layer by the exported id.
   map._layers = { markers: layer };
@@ -288,7 +288,7 @@ describe("resolveExportPanes", () => {
   });
 
   it("discovers panes without a LayerAPI", () => {
-    // Pane discovery no longer depends on the public LayerAPI: the export
+    // Pane discovery no longer depends on the public layerApi: the export
     // renderer falls back to the layer tree when no registry is mounted.
     const fixture = makeFixture({ withoutLayerApi: true });
     install(fixture);
@@ -542,7 +542,7 @@ describe("render — marker shadows", () => {
       getPane: (name: string) => panes[name] ?? null,
       getPanes: () => panes,
       foliplus: {
-        LayerAPI: {
+        layerApi: {
           layers: [
             { id: "a", visible: true, layer: layerA },
             { id: "b", visible: true, layer: layerB },
@@ -711,7 +711,7 @@ describe("export panes over a real LayerController", () => {
     try {
       // The mounted LayerAPI is the narrow contract facade, not the
       // controller: the runtime surface must not widen back to its internals.
-      const api = map.foliplus!.LayerAPI!;
+      const api = map.foliplus!.layerApi!;
       expect(api).not.toBe(controller);
       expect(api.getLayerPanes("markers")).toEqual(controller.layerPanesOf(group));
 

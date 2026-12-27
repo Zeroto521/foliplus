@@ -3,5 +3,5 @@
   // against the pinned compatibility version directly.
   ((window.L && window.L.version) || "").split("+")[0],
   // The shared LayerAPI is the gate that all controls mount through.
-  !!(window.map && window.map.foliplus && window.map.foliplus.LayerAPI),
+  !!(window.map && window.map.foliplus && window.map.foliplus.layerApi),
 ];

@@ -6,7 +6,7 @@
   //   (they paint via the li.canvas special path and must stay in the export).
   const exportCtrl = document.querySelector(".foliplus-export-ctrl");
   let createCanvasUnmarked = false;
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   if (api) {
     const probe = api.createCanvas({
       id: "__export_exclude_probe__",

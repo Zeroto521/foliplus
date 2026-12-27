@@ -391,7 +391,7 @@ describe("LayerController", () => {
     // to be the controller itself, so a runtime holder could still reach
     // ui/domain/orderDoc/init/destroy. The facade makes the type and the
     // runtime the same boundary; layerapi-contract pins the full key set.
-    const api = map.foliplus.LayerAPI as unknown as Record<string, unknown>;
+    const api = map.foliplus.layerApi as unknown as Record<string, unknown>;
     expect(api).not.toBe(manager);
     for (const internal of [
       "ui",
@@ -422,7 +422,7 @@ describe("LayerController", () => {
   });
 
   it("forwards every LayerAPI contract member to the controller", () => {
-    const api = map.foliplus.LayerAPI;
+    const api = map.foliplus.layerApi;
     const tile = new window.L.TileLayer();
     const id = "facade_probe";
     manager.registerLayer({ id, name: "Facade", layer: tile });
@@ -497,14 +497,14 @@ describe("LayerController", () => {
   });
 
   it("destroy reverts to lightweight LayerAPI", () => {
-    expect(map.foliplus.LayerAPI).toBeDefined();
-    expect(map.foliplus.LayerAPI.layerIds.length).toBe(2);
+    expect(map.foliplus.layerApi).toBeDefined();
+    expect(map.foliplus.layerApi.layerIds.length).toBe(2);
     manager.destroy();
     // After destroy, LayerAPI is still valid (lightweight default) but
     // layerIds is empty and the DOM-typed legacy members are gone.
-    expect(map.foliplus.LayerAPI).toBeDefined();
-    expect(map.foliplus.LayerAPI.layerIds).toEqual([]);
-    expect(map.foliplus.LayerAPI.registerLayer).toBeUndefined();
+    expect(map.foliplus.layerApi).toBeDefined();
+    expect(map.foliplus.layerApi.layerIds).toEqual([]);
+    expect(map.foliplus.layerApi.registerLayer).toBeUndefined();
   });
 
   it("normalizes initial data into the full layerInfo field set", () => {

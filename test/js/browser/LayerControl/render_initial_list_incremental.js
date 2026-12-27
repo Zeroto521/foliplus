@@ -1,5 +1,5 @@
 fixtures => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   if (!api) return null;
   // Count full-list rebuilds via ui.renderInitialList call
   let renderCalls = 0;

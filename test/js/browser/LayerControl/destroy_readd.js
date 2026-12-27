@@ -9,7 +9,7 @@
   // With the control gone the guard must have restored Leaflet's original.
   const originalBringToFront = L.Path.prototype.bringToFront;
   const isStub = () => {
-    const api = window.map.foliplus.LayerAPI;
+    const api = window.map.foliplus.layerApi;
     const probe =
       Object.getOwnPropertyDescriptor(api, "layerIds") ??
       Object.getOwnPropertyDescriptor(Object.getPrototypeOf(api), "layerIds");

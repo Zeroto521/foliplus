@@ -594,7 +594,7 @@ describe("LayerController", () => {
     );
     map.getPanes = vi.fn(() => ({ mapPane: document.createElement("div") }));
     try {
-      const api = map.foliplus.LayerAPI;
+      const api = map.foliplus.layerApi;
       const canvas = api.createCanvas({ id: "api_canvas", name: "API" });
       expect(canvas.canvas).toBeInstanceOf(HTMLCanvasElement);
       canvas.destroy();

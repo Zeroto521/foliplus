@@ -51,7 +51,7 @@ export function makeRenderer(
     getContainer: () => HTMLElement;
     getPane: (name: string) => HTMLElement | null;
     foliplus: {
-      LayerAPI: {
+      layerApi: {
         layers: FixtureLayerEntry[];
         layerIds: string[];
         getLayerPanes: () => never[];
@@ -75,7 +75,7 @@ export function makeRenderer(
     getPane: (name: string) => {
       const known = panes.get(name);
       if (known) return known;
-      const entry = map.foliplus?.LayerAPI?.layers?.find(
+      const entry = map.foliplus?.layerApi?.layers?.find(
         (e: { id?: string; canvas?: HTMLElement }) =>
           e.canvas && name === `${e.id}-canvas`,
       );
@@ -86,7 +86,7 @@ export function makeRenderer(
       return holder;
     },
     foliplus: {
-      LayerAPI: {
+      layerApi: {
         layers: [],
         layerIds: [],
         getLayerPanes: () => [],
@@ -104,7 +104,7 @@ export function makeRenderer(
   map._layers = new Proxy({} as Record<string, unknown>, {
     get: (target: Record<string, unknown>, id: string) =>
       target[id] ??
-      map.foliplus?.LayerAPI?.layers?.find(
+      map.foliplus?.layerApi?.layers?.find(
         (e: { id?: string; layer?: unknown }) => e.id === id,
       )?.layer,
   });
@@ -214,7 +214,7 @@ export const withLayerPanes = (pane: string, roots: unknown) => {
   Object.defineProperty(globalThis, "map", {
     value: {
       foliplus: {
-        LayerAPI: {
+        layerApi: {
           getLayerPanes: () => [pane],
           layerIds: ["L1"],
           getExportFacts: () => null,

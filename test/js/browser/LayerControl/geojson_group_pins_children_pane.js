@@ -1,5 +1,5 @@
 data => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   if (!api) return null;
   const PANE = "__geojson_pane__";
   const mg = api.createLayers({

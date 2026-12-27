@@ -18,7 +18,7 @@ const finitePoint = (pt: {
 
 const scanMapLayers = (m: HeatmapManager) => {
   m.pointLayers = [];
-  const api = map.foliplus!.LayerAPI!;
+  const api = map.foliplus!.layerApi!;
   // The published View is the only order/role source. Geometry kind comes
   // from the narrow public layer lookup, not from a second registry scan.
   // Selection is capability-based, never a pure-type gate: any vector layer
@@ -66,7 +66,7 @@ const scanMapLayers = (m: HeatmapManager) => {
 const collectFields = (m: HeatmapManager, layers: Array<{ id: string }>) => {
   const fields: string[] = [];
   const seen = new Set<string>();
-  const api = map.foliplus!.LayerAPI!;
+  const api = map.foliplus!.layerApi!;
   // forEachFeature is the lazy plain-data walk: the scan only reads fields,
   // so it must not allocate a marker or call getLatLng just to drop the
   // coordinates again. An older common bundle (or a test stub) that lacks it
@@ -104,7 +104,7 @@ const getSelectedPoints = (m: HeatmapManager) => {
     lng: number;
     fields: Readonly<Record<string, number>>;
   }> = [];
-  map.foliplus!.LayerAPI!.forEachFeature?.(info.id, feature => {
+  map.foliplus!.layerApi!.forEachFeature?.(info.id, feature => {
     const { lat, lng } = feature.geometry;
     pts.push({ lat, lng, value: m.getPointValue(feature) });
     rawPts.push({ lat, lng, fields: feature.properties });

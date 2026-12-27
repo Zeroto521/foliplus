@@ -2,7 +2,7 @@
 // dropdown shows at once, so the test can assert the portalled popup is
 // height-capped and scrolls internally instead of running past the viewport.
 async () => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   const bus = window.map.foliplus && window.map.foliplus.events;
   if (!api || !bus) return null;
   const ID = "__filter_enum_scroll_probe__";

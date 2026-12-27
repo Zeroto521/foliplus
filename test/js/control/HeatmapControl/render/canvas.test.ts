@@ -128,9 +128,9 @@ describe("HeatmapManager — caching & lifecycle", () => {
     const m = makeManager();
     const clearPersisted = vi.fn(() => true);
     (
-      m.map as unknown as { foliplus?: { LayerAPI?: Record<string, unknown> } }
+      m.map as unknown as { foliplus?: { layerApi?: Record<string, unknown> } }
     ).foliplus = {
-      LayerAPI: { clearPersisted },
+      layerApi: { clearPersisted },
     };
     m.clearHeatmapCanvas();
     expect(clearPersisted).toHaveBeenCalledWith(m.layerId, "order");
@@ -149,9 +149,9 @@ describe("HeatmapManager — caching & lifecycle", () => {
     const m = makeManager();
     const clearPersisted = vi.fn(() => true);
     (
-      m.map as unknown as { foliplus?: { LayerAPI?: Record<string, unknown> } }
+      m.map as unknown as { foliplus?: { layerApi?: Record<string, unknown> } }
     ).foliplus = {
-      LayerAPI: { clearPersisted },
+      layerApi: { clearPersisted },
     };
     m.clearLayerState();
     expect(clearPersisted).toHaveBeenCalledWith(m.layerId, "all");
@@ -267,7 +267,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
     // A component bundle can pair with an older common runtime that predates
     // the plain-data walk: the scan degrades to no fields instead of a throw.
     const m = makeManager();
-    Reflect.deleteProperty(window.map.foliplus.LayerAPI, "forEachFeature");
+    Reflect.deleteProperty(window.map.foliplus.layerApi, "forEachFeature");
     expect(m.collectFields([{ id: "a" }])).toEqual([]);
   });
 
@@ -275,7 +275,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
     const m = makeManager();
     stubWalk({ properties: { price: 1 } });
     m.collectFields([{ id: "a" }, { id: "b" }]);
-    expect(window.map.foliplus.LayerAPI.forEachFeature).toHaveBeenCalledTimes(2);
+    expect(window.map.foliplus.layerApi.forEachFeature).toHaveBeenCalledTimes(2);
   });
 
   it("collectFields still enumerates value when no GeoJSON property exists", () => {
@@ -596,7 +596,7 @@ describe("onOpacity callback (R11 redraw branch)", () => {
 
     const redrawSpy = vi.spyOn(m, "redrawHeatmap");
     // Trigger the onOpacity callback registered in the constructor.
-    const opts = window.map.foliplus.LayerAPI.createCanvas.mock.calls[0][0] as {
+    const opts = window.map.foliplus.layerApi.createCanvas.mock.calls[0][0] as {
       onOpacity: () => void;
     };
     opts.onOpacity();
@@ -617,7 +617,7 @@ describe("onOpacity callback (R11 redraw branch)", () => {
     };
 
     const redrawSpy = vi.spyOn(m, "redrawHeatmap");
-    const opts = window.map.foliplus.LayerAPI.createCanvas.mock.calls[0][0] as {
+    const opts = window.map.foliplus.layerApi.createCanvas.mock.calls[0][0] as {
       onOpacity: () => void;
     };
     opts.onOpacity();

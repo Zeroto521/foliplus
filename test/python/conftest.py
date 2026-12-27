@@ -1036,7 +1036,7 @@ def _inject_window_map(html: str) -> str:
 
     Folium names the map variable ``map_<name>`` and renders its scripts after
     ``</body>`` but before ``</html>``; snippets run in ``page.evaluate`` and
-    need a stable global to reach per-map APIs (e.g. ``map.foliplus.LayerAPI``).
+    need a stable global to reach per-map APIs (e.g. ``map.foliplus.layerApi``).
     The name travels as a data attribute; the JS is
     ``test/js/browser/_probe/_expose_window_map.js``.
     """
@@ -1054,7 +1054,7 @@ def _inject_layer_ctrl(html: str) -> str:
     """Expose the LayerControl instance as window.__layerCtrl for probes.
 
     Browser probes that need controller-internal test support read it here;
-    the public map.foliplus.LayerAPI is a narrow contract facade and must not
+    the public map.foliplus.layerApi is a narrow contract facade and must not
     grow members just for tests. The instance is resolved from the captured
     controls by ``CONFIG.name`` (``expose_layer_ctrl.js``), never by editing
     the bundle source. Idempotent: a page that already injects it keeps
