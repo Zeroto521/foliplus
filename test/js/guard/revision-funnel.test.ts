@@ -387,7 +387,7 @@ const contentBoundaryProblems = (sources: Record<string, string>): string[] => {
   const bumpAt = channel.indexOf("revisionStore.bump(layerKeyOf(id), this.map)");
   const publishAt = channel.indexOf("publish(", bumpAt);
   const orderedBoundary =
-    /notifyDataChanged\(id: string\): void \{\s*if \(!this\.layerRegistry\.get\(id\)\) return;\s*this\.contentChange\.notify\(id\);\s*\}/.test(
+    /notifyDataChanged\(layerId: string\): void \{\s*if \(!this\.layerRegistry\.get\(layerId\)\) return;\s*this\.contentChange\.notify\(layerId\);\s*\}/.test(
       controller,
     ) &&
     invalidateAt >= 0 &&
