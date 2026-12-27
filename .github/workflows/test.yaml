@@ -165,16 +165,19 @@ jobs:
 
       - run: make test-js
 
-      - uses: ./.github/actions/upload-coverage
+      - uses: codecov/codecov-action@v7
         with:
+          fail_ci_if_error: true
           token: ${{ secrets.CODECOV_TOKEN }}
+          verbose: true
           flags: ${{ job.name }}
-      - uses: ./.github/actions/upload-test-results
+      - uses: codecov/codecov-action@v7
         if: ${{ !cancelled() }}
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          flags: ${{ job.name }}
+          report_type: test_results
           files: test-js.junit.xml
+          flags: ${{ job.name }}
 
   python:
     # Matrix-expanded per slot; codecov flags reference `job.name` so there is
@@ -236,15 +239,18 @@ jobs:
       - run: uv run make test-python-fast
         if: needs.classify.outputs.code == 'true'
 
-      - uses: ./.github/actions/upload-coverage
+      - uses: codecov/codecov-action@v7
         if: needs.classify.outputs.code == 'true'
         with:
+          fail_ci_if_error: true
           token: ${{ secrets.CODECOV_TOKEN }}
+          verbose: true
           flags: ${{ job.name }}
-      - uses: ./.github/actions/upload-test-results
+      - uses: codecov/codecov-action@v7
         if: ${{ !cancelled() && needs.classify.outputs.code == 'true' }}
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
+          report_type: test_results
           flags: ${{ job.name }}
 
   browser:
@@ -275,9 +281,6 @@ jobs:
       - uses: ./.github/actions/setup-playwright
 
       # Persist the CDN cache proxy's download dir across runs (see conftest).
-      # Independent of the Playwright browser cache above (different path), so
-      # restoring it after the install is equivalent — it only has to land
-      # before `make test-browser`.
       - uses: actions/cache@v6
         with:
           path: /tmp/foliplus-cdn-cache
@@ -287,16 +290,19 @@ jobs:
 
       - run: uv run make test-browser
 
-      - uses: ./.github/actions/upload-coverage
+      - uses: codecov/codecov-action@v7
         with:
+          fail_ci_if_error: true
           token: ${{ secrets.CODECOV_TOKEN }}
+          verbose: true
           flags: ${{ job.name }}
-      - uses: ./.github/actions/upload-test-results
+      - uses: codecov/codecov-action@v7
         if: ${{ !cancelled() }}
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          flags: ${{ job.name }}
+          report_type: test_results
           files: test-browser.junit.xml
+          flags: ${{ job.name }}
 
   # Informational gate over the browser probe corpus (test/js/browser).
   # The `browser` job above runs the probes a Python test references; this job

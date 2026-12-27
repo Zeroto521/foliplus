@@ -751,11 +751,12 @@ const readActionFiles = (paths: string[]): ActionFile[] =>
 
 describe("third-party action versions", () => {
   it("scans every workflow and every nested composite action", () => {
-    // Floors, not equalities: measured 2026-12-27 — 3 workflows, 5 composite
-    // actions, 31 non-local `uses:` entries. A glob that silently stopped
-    // matching would leave the drift assertion below vacuously green.
+    // Floors, not equalities: measured 2026-12-27 — 3 workflows, 3 composite
+    // actions (classify-diff, setup-deps, setup-playwright), 34 non-local
+    // `uses:` entries. A glob that silently stopped matching would leave the
+    // drift assertion below vacuously green.
     expect(workflowYamls().length).toBeGreaterThanOrEqual(2);
-    expect(compositeYamls().length).toBeGreaterThanOrEqual(2);
+    expect(compositeYamls().length).toBeGreaterThanOrEqual(3);
     const uses = readActionFiles([...workflowYamls(), ...compositeYamls()]).flatMap(
       file => collectThirdPartyUses(file.path, file.text),
     );
@@ -897,9 +898,9 @@ const workflowOnlyContextProblems = (path: string, text: string): string[] => {
 
 describe("action metadata expressions", () => {
   it("keeps `${{ … }}` out of fields the runner does not evaluate", () => {
-    // Floor: 5 composite manifests today. Both this scan and the counter-proof
-    // below would go vacuous if the glob stopped matching.
-    expect(compositeYamls().length).toBeGreaterThanOrEqual(2);
+    // Floor: 3 composite manifests today (measured 3). Both this scan and the
+    // counter-proof below would go vacuous if the glob stopped matching.
+    expect(compositeYamls().length).toBeGreaterThanOrEqual(3);
     const problems = readActionFiles(compositeYamls()).flatMap(file =>
       metadataExpressionProblems(file.path, file.text),
     );
@@ -940,9 +941,9 @@ describe("action metadata expressions", () => {
   });
 
   it("never names a context only the calling workflow supplies", () => {
-    // Floors: 5 composite manifests today; the scan and the counter-proof below
-    // both go vacuous if the glob stops matching.
-    expect(compositeYamls().length).toBeGreaterThanOrEqual(2);
+    // Floors: 3 composite manifests today (measured 3); the scan and the
+    // counter-proof below both go vacuous if the glob stops matching.
+    expect(compositeYamls().length).toBeGreaterThanOrEqual(3);
     const files = readActionFiles(compositeYamls());
     const problems = files.flatMap(file =>
       workflowOnlyContextProblems(file.path, file.text),
