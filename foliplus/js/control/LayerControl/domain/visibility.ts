@@ -25,6 +25,26 @@ const reject = (
   reason: Extract<LayerDispatchResult, { ok: false }>["reason"],
 ): LayerDispatchResult => ({ ok: false, reason });
 
+/** Whether a layer is on the map and its paint face is not carrying the
+ *  HIDDEN class. A layer's paint lands in its own container when it has one,
+ *  else in the auto pane `leaflet-<id>`; the HIDDEN class on that face is what
+ *  visibility toggles. The visibility query and the orchestration capability
+ *  read must agree on the exact face and the judgement, so the read lives here
+ *  once (a null/undefined layer or a stub map without `hasLayer` answers false
+ *  — nothing paints). */
+const containerFacePaints = (
+  map: L.Map,
+  id: string,
+  layer: L.Layer | null | undefined,
+): boolean => {
+  if (!layer || typeof map.hasLayer !== "function") return false;
+  if (!map.hasLayer(layer)) return false;
+  const element =
+    (layer as { getContainer?: () => HTMLElement | null }).getContainer?.() ?? null;
+  const face = element ?? map.getPane(`leaflet-${id}`) ?? null;
+  return !(face?.classList.contains(HIDDEN) ?? false);
+};
+
 interface VisibilityDeps {
   uiOf: () => LayerUI | null;
   registryOf: () => LayerRegistry;
@@ -87,22 +107,9 @@ const createVisibilityPart = (deps: VisibilityDeps) => {
     const declared = intentVisible(id);
 
     // container: on the map AND not carrying the HIDDEN class. The face may be
-    // the layer itself or (canvas-only) its auto pane; read both.
-    let container = false;
-    if (layer && typeof map.hasLayer === "function") {
-      const onMap = map.hasLayer(layer);
-      let face: HTMLElement | null = null;
-      const el =
-        (layer as { getContainer?: () => HTMLElement | null }).getContainer?.() ?? null;
-      if (el) {
-        face = el;
-      } else {
-        const pane = map.getPane(`leaflet-${id}`);
-        face = pane ?? null;
-      }
-      const hidden = face ? face.classList.contains(HIDDEN) : false;
-      container = onMap && !hidden;
-    }
+    // the layer itself or (canvas-only) its auto pane; the shared read owns
+    // the exact face and judgement (see containerFacePaints).
+    const container = containerFacePaints(map, id, layer);
 
     // filter: "can any leaf show" - a layer with every leaf hidden by its
     // current filter is not visible. Reuses the shared cached features.
@@ -158,4 +165,4 @@ const createVisibilityPart = (deps: VisibilityDeps) => {
   return { setVisibleCore, intentVisible, visibilityQueryOf, visibilityOf };
 };
 
-export { createVisibilityPart, reject };
+export { containerFacePaints, createVisibilityPart, reject };

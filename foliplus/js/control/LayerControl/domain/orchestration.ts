@@ -14,9 +14,9 @@ import type { LayerPersistence } from "../persistence/index.js";
 import { RAIL_PUSH } from "../ui/listPanel/railVocabulary.js";
 import { writeIntent } from "./intentWrite.js";
 import type { LayerIntentStore } from "./layerIntentStore.js";
+import { containerFacePaints } from "./visibility.js";
 import { hasLabelField } from "#core/label/index.js";
 import {
-  HIDDEN,
   INTENT,
   LAYER_KIND,
   type LayerFactory,
@@ -200,24 +200,11 @@ class LayerOrchestration {
     });
     return {
       declared: true,
-      container: this.containerPaints(layerInfo.id, layer),
+      container: containerFacePaints(this.map, layerInfo.id, layer),
       zoom: paintsAtZoom(this.map, layer),
       opacity: opacity > 0,
       filter: true,
     };
-  }
-
-  /** On the map and not carrying the HIDDEN class on the face its paint
-   *  lands in - the layer own container when it has one, else its auto pane.
-   *  The same read `visibilityQueryOf` performs; it lives here because the domain
-   *  owns the map and no ui handle reaches this class.
-   */
-  private containerPaints(id: string, layer: L.Layer): boolean {
-    if (!this.map.hasLayer(layer)) return false;
-    const element =
-      (layer as { getContainer?: () => HTMLElement | null }).getContainer?.() ?? null;
-    const face = element ?? this.map.getPane(`leaflet-${id}`) ?? null;
-    return !(face?.classList.contains(HIDDEN) ?? false);
   }
 
   /** Syncs the attribution control to show exactly one entry: the topmost
