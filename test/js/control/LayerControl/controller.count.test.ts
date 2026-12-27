@@ -736,10 +736,10 @@ describe("LayerController", () => {
         resolve(process.cwd(), "foliplus/js/control/LayerControl/controller.ts"),
         "utf8",
       );
-      const start = controllerSrc.indexOf("notifyDataChanged(id: string): void {");
+      const start = controllerSrc.indexOf("notifyDataChanged(layerId: string): void {");
       expect(start).toBeGreaterThan(-1);
       const body = controllerSrc.slice(start, controllerSrc.indexOf("}", start));
-      expect(body).toContain("this.contentChange.notify(id)");
+      expect(body).toContain("this.contentChange.notify(layerId)");
       expect(funnelRefs(body)).toEqual([]);
     });
   });

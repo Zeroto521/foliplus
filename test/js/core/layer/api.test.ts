@@ -429,7 +429,9 @@ describe("LayerApi contract", () => {
     // One no-value state: null covers both an unknown id and a registered but
     // uncountable layer; getLayer(id) tells them apart.
     const layerApiBody = typeSource.slice(typeSource.indexOf("interface LayerApi"));
-    expect(layerApiBody).toMatch(/getFeatureCount:\s*\(id: string\) => number \| null/);
+    expect(layerApiBody).toMatch(
+      /getFeatureCount:\s*\(layerId: string\) => number \| null/,
+    );
     expect(layerApiBody).not.toMatch(/getFeatureCount[^\n]*undefined/);
   });
 });

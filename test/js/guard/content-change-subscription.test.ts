@@ -37,7 +37,7 @@ const subscribers = (sources: Readonly<Record<string, string>>): string[] =>
 
 /** Content-funnel calls found inside the count handler (must be none). */
 const contentCallsInCount = (src: string): string[] => {
-  const body = bodyAfter(src, "notifyDataChanged(id: string");
+  const body = bodyAfter(src, "notifyDataChanged(layerId: string");
   return ["contentChanged", "filterHost"].filter(token => body.includes(token));
 };
 
@@ -57,9 +57,9 @@ const stateWritesInCountHandler = (src: string): string[] => {
 
 /** The controller hands the whole boundary to the one core channel. */
 const controllerDelegates = (src: string): boolean => {
-  const body = bodyAfter(src, "notifyDataChanged(id: string): void {");
+  const body = bodyAfter(src, "notifyDataChanged(layerId: string): void {");
   return (
-    body.includes("this.contentChange.notify(id)") &&
+    body.includes("this.contentChange.notify(layerId)") &&
     !body.includes("filterHost") &&
     !body.includes("counts.")
   );
@@ -97,7 +97,7 @@ describe("content-change subscription", () => {
     expect(subscribers(injected)).toHaveLength(2);
     expect(
       contentCallsInCount(
-        "notifyDataChanged(id: string): void { this.filterHost.contentChanged(id); }",
+        "notifyDataChanged(layerId: string): void { this.filterHost.contentChanged(layerId); }",
       ),
     ).toEqual(["contentChanged", "filterHost"]);
     expect(

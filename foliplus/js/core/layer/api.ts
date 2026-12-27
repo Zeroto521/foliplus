@@ -180,7 +180,7 @@ const ensureLayerApi = (map: L.Map, force = false): LayerApi => {
     // and the core style funnel is never reached, so no event is fabricated.
     setStyle: () => false,
     view: () => query.view(),
-    getLayer: id => query.getLayer(id),
+    getLayer: layerId => query.getLayer(layerId),
     dispatch: command =>
       command.kind === LAYER_COMMAND.FILTER ||
       command.kind === LAYER_COMMAND.FILTER_RESET ||
@@ -191,7 +191,7 @@ const ensureLayerApi = (map: L.Map, force = false): LayerApi => {
     markLayerUpdated: () => false,
     createLayers: opts => factory.createLayers(opts),
     createCanvas: opts => factory.createCanvas(opts),
-    forEachFeature: (id, fn) => query.forEachFeature(id, fn),
+    forEachFeature: (layerId, fn) => query.forEachFeature(layerId, fn),
     getLayerPanes: () => [],
     // No registry: there is no export fact to report, and a placeholder
     // object would claim a layer that does not exist.
@@ -220,9 +220,9 @@ const ensureLayerApi = (map: L.Map, force = false): LayerApi => {
       filterRuntime
         .sources(layerId)
         .some(source => filterRuntime.getFilterModel(layerId, source) !== null),
-    notifyDataChanged: id => {
-      if (!knownContentIds.has(id)) return;
-      contentChange.notify(id);
+    notifyDataChanged: layerId => {
+      if (!knownContentIds.has(layerId)) return;
+      contentChange.notify(layerId);
     },
   } satisfies LayerApi);
   stubApis.add(map.foliplus!.layerApi);

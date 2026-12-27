@@ -278,7 +278,7 @@ interface LayerApi {
    *  first failing factor of the effective verdict. Use `getLayer(id)` to tell
    *  an unknown id from a detached panel. */
   getVisibility: (
-    id: string,
+    layerId: string,
   ) => (VisibilityVerdict & { readonly intentVisible: boolean }) | null;
   /** Every registered layer id in registry order (transient layers included:
    *  a layer on the map stays out of the View by design but is still an id),
@@ -286,12 +286,12 @@ interface LayerApi {
    *  revision return the same identity. */
   readonly layerIds: readonly string[];
   /** Unregister and remove a layer; returns true if removed. */
-  unregisterLayer: (id: string) => boolean;
+  unregisterLayer: (layerId: string) => boolean;
   /** Delete a layer and drop every persisted value the user set for it — the
    *  single path that erases stored state. Unregister alone never does,
    *  because a component that unregisters itself may simply be temporarily
    *  empty. */
-  deleteLayer: (id: string) => boolean;
+  deleteLayer: (layerId: string) => boolean;
   /** Drop persisted user state for one id: `"order"` only its stored order
    *  slot (the layer stays registerable and lands by the next declaration),
    *  `"all"` every persisted value the user set (visibility, opacity, zoom
@@ -300,7 +300,7 @@ interface LayerApi {
    *  permission the two old slots carry. The tags are compile-time
    *  discriminants: neither is persisted nor enters an event payload.
    *  @returns true when something was dropped. */
-  clearPersisted: (id: string, scope: "order" | "all") => boolean;
+  clearPersisted: (layerId: string, scope: "order" | "all") => boolean;
   /** The single public style write: one patch grouped by style domain, one
    *  commit, one announcement. The same call serves an owned vector layer and
    *  a delegated component surface (Heatmap/Measure).
@@ -330,14 +330,14 @@ interface LayerApi {
    *  never a read channel.
    *
    *  @returns true when at least one style field was written. */
-  setStyle: (id: string, patch: LayerStylePatch) => boolean;
+  setStyle: (layerId: string, patch: LayerStylePatch) => boolean;
   /** One read-only projection derived from the same resolveOrderViewOf facade
    *  as the panel rows. Both implementations provide it; the lightweight stub
    *  returns an empty view, so a consumer never has to guard the slot. */
   view(): LayerView;
   /** Narrow layer lookup. `null` means the id is not registered; the
    *  lightweight stub owns no registry and also returns `null`. */
-  getLayer(id: string): LayerDetail | null;
+  getLayer(layerId: string): LayerDetail | null;
   /** The single public visibility write. Returns false for unknown ids,
    *  unsupported commands and pre-attach calls. A REVEAL command that repeats
    *  the stored visibility returns the reveal outcome instead (false when no
@@ -348,15 +348,15 @@ interface LayerApi {
   createLayers: (opts: CreateLayersOpts) => LayersHandle;
   /** The one generic feature read: the callback receives one `LayerFeatureData`
    *  (geometry + normalized numeric properties), never a Leaflet object. */
-  forEachFeature: (id: string, fn: (feature: LayerFeatureData) => void) => void;
+  forEachFeature: (layerId: string, fn: (feature: LayerFeatureData) => void) => void;
   /** Pane names a registered layer's content lives in (the surface's
    *  synthesized panes included). Unknown id → empty list. */
-  getLayerPanes: (id: string) => string[];
+  getLayerPanes: (layerId: string) => string[];
   /** One layer's export-facing facts as plain data, or null for an unknown
    *  id. The read never returns a Leaflet carrier, a canvas element, a DOM
    *  node or a function: a consumer resolves those from `map` by the reported
    *  pane names. */
-  getExportFacts: (id: string) => LayerExportFacts | null;
+  getExportFacts: (layerId: string) => LayerExportFacts | null;
   /** Register one filter host for (layerId, source). The source is a
    *  layer-level channel: a second, different host is refused with
    *  `filter.hostConflict` and the first stays active. Returns an idempotent
@@ -411,18 +411,18 @@ interface LayerApi {
    *    but uncountable"; `null` never reads as zero features.
    *
    *  The lightweight stub has no registry to count from and answers `null`. */
-  getFeatureCount: (id: string) => number | null;
+  getFeatureCount: (layerId: string) => number | null;
   /** Mark a layer as locally updated: stamp its `updatedAt` to now for a
    *  runtime mutation that does not re-register. Publishes no event and moves
    *  no revision — `notifyDataChanged` is the funnel that does both. */
-  markLayerUpdated: (id: string) => boolean;
+  markLayerUpdated: (layerId: string) => boolean;
   /** Move a registered layer: `"up"`/`"down"` one position within its role,
    *  `"front"` to the head of its role. Respects the role boundary and returns
    *  false when the layer is unknown, already at the requested edge, or a base
    *  layer cannot cross the overlay/base boundary. The direction tag is a
    *  compile-time discriminant: it is not persisted and never enters an event
    *  payload. */
-  moveLayer: (id: string, to: "up" | "down" | "front") => boolean;
+  moveLayer: (layerId: string, to: "up" | "down" | "front") => boolean;
   /** Read one layer's current effective style. Aggregates every style
    *  dimension's `value()` reader — the single source of truth the
    *  panel already publishes, so a host page sees the same numbers.
@@ -449,7 +449,7 @@ interface LayerApi {
    *  that reads it directly sees nothing for a GeoJson layer.
    *
    *  The lightweight stub returns `null`. */
-  getStyle: (id: string) => LayerStyleSnapshot | null;
+  getStyle: (layerId: string) => LayerStyleSnapshot | null;
   /** The paint a registered layer actually draws, read from the live Leaflet
    *  options of every leaf: the primary color, the stroke color, the
    *  opacity paired with the primary color, the geometry face (or `mixed` /
@@ -477,12 +477,12 @@ interface LayerApi {
    *    carrier paint; `getVisibility(id)` is the on-screen answer.
    *
    *  The lightweight stub has no registry to read and answers `null`. */
-  getPaint: (id: string) => LayerPaint | null;
+  getPaint: (layerId: string) => LayerPaint | null;
   /** The single write funnel for a layer's content change: bumps that layer's
    *  derived-state revision and publishes LAYER_CONTENT_CHANGED. Providers
    *  call this instead of bumping any cache or emitting a legacy count event.
    *  An empty or unregistered id is a no-op. */
-  notifyDataChanged: (id: string) => void;
+  notifyDataChanged: (layerId: string) => void;
 }
 
 /** One feature of a registered layer as plain data: no Leaflet handle, no DOM

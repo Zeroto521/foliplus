@@ -184,32 +184,32 @@ const narrowLayerApi = (ctrl: LayerController): LayerApi => ({
   get layerIds() {
     return ctrl.layerIds;
   },
-  getVisibility: id => ctrl.getVisibility(id),
-  unregisterLayer: id => ctrl.unregisterLayer(id),
-  deleteLayer: id => ctrl.deleteLayer(id),
-  clearPersisted: (id, scope) => ctrl.clearPersisted(id, scope),
-  setStyle: (id, patch) => ctrl.setStyle(id, patch),
+  getVisibility: layerId => ctrl.getVisibility(layerId),
+  unregisterLayer: layerId => ctrl.unregisterLayer(layerId),
+  deleteLayer: layerId => ctrl.deleteLayer(layerId),
+  clearPersisted: (layerId, scope) => ctrl.clearPersisted(layerId, scope),
+  setStyle: (layerId, patch) => ctrl.setStyle(layerId, patch),
   view: () => ctrl.view(),
-  getLayer: id => ctrl.getLayer(id),
+  getLayer: layerId => ctrl.getLayer(layerId),
   dispatch: command => ctrl.dispatch(command),
   createCanvas: opts => ctrl.createCanvas(opts),
   createLayers: opts => ctrl.createLayers(opts),
-  forEachFeature: (id, fn) => ctrl.forEachFeature(id, fn),
-  getLayerPanes: id => ctrl.getLayerPanes(id),
-  getExportFacts: id => ctrl.getExportFacts(id),
+  forEachFeature: (layerId, fn) => ctrl.forEachFeature(layerId, fn),
+  getLayerPanes: layerId => ctrl.getLayerPanes(layerId),
+  getExportFacts: layerId => ctrl.getExportFacts(layerId),
   registerFilterHost: registration => ctrl.registerFilterHost(registration),
   setFilterDeclaration: (layerId, source, filter) =>
     ctrl.setFilterDeclaration(layerId, source, filter),
   getFilterValue: (layerId, source) => ctrl.getFilterValue(layerId, source),
   getFilterSlot: (layerId, source) => ctrl.getFilterSlot(layerId, source),
   getFilterModel: (layerId, source) => ctrl.getFilterModel(layerId, source),
-  canFilter: id => ctrl.canFilter(id),
-  getFeatureCount: id => ctrl.getFeatureCount(id),
-  markLayerUpdated: id => ctrl.markLayerUpdated(id),
-  moveLayer: (id, to) => ctrl.moveLayer(id, to),
-  getStyle: id => ctrl.getStyle(id),
-  getPaint: id => ctrl.getPaint(id),
-  notifyDataChanged: id => ctrl.notifyDataChanged(id),
+  canFilter: layerId => ctrl.canFilter(layerId),
+  getFeatureCount: layerId => ctrl.getFeatureCount(layerId),
+  markLayerUpdated: layerId => ctrl.markLayerUpdated(layerId),
+  moveLayer: (layerId, to) => ctrl.moveLayer(layerId, to),
+  getStyle: layerId => ctrl.getStyle(layerId),
+  getPaint: layerId => ctrl.getPaint(layerId),
+  notifyDataChanged: layerId => ctrl.notifyDataChanged(layerId),
 });
 
 class LayerController implements LayerApi {
@@ -403,25 +403,25 @@ class LayerController implements LayerApi {
   declare layerPanesOf: (layer: L.Layer) => string[];
 
   /** Pane names a registered layer's content lives in (public, id-based). */
-  getLayerPanes(id: string): string[] {
+  getLayerPanes(layerId: string): string[] {
     // O(1) by key: the registry owns the id index, so a public read must not
     // scan the ordered list (one linear find per id is O(n^2) over an export).
-    const layer = this.layerRegistry.get(id)?.layer;
+    const layer = this.layerRegistry.get(layerId)?.layer;
     return layer ? this.layerPanesOf(layer) : [];
   }
 
   /** The pure export facts: pane names and the canvas pane, with no carrier or
    *  canvas element. ExportControl resolves the DOM from `map` by name. */
-  getExportFacts(id: string): LayerExportFacts | null {
-    const info = this.layerRegistry.get(id);
+  getExportFacts(layerId: string): LayerExportFacts | null {
+    const info = this.layerRegistry.get(layerId);
     if (!info) return null;
     const layer = info.layer ?? null;
     const shadowPanes = layer ? this.shadowPanesOf(layer) : [];
     const tile = layer ? this.tileFactsOf(layer) : undefined;
     return Object.freeze({
-      id,
+      id: layerId,
       kind: info.kind,
-      panes: Object.freeze(this.getLayerPanes(id)),
+      panes: Object.freeze(this.getLayerPanes(layerId)),
       canvasPane: info.canvas ? info.paneName : null,
       ...(tile ? { tile } : {}),
       ...(shadowPanes.length ? { shadowPanes } : {}),
@@ -1126,10 +1126,10 @@ class LayerController implements LayerApi {
   }
 
   /** Narrow lookup by id; null when the id is not registered. */
-  getLayer(id: string): LayerDetail | null {
-    const info = this.layerRegistry.get(id);
+  getLayer(layerId: string): LayerDetail | null {
+    const info = this.layerRegistry.get(layerId);
     if (!info) return null;
-    const row = this.layerRowById.get(id);
+    const row = this.layerRowById.get(layerId);
     return Object.freeze({
       id: info.id,
       kind: info.kind,
@@ -1138,7 +1138,7 @@ class LayerController implements LayerApi {
       [AUTHOR_NAME_KEY]: info.authorName,
       parentKey: row?.parentKey ?? null,
       path: row?.path ?? [],
-      label: this.label.resolveConfig(id),
+      label: this.label.resolveConfig(layerId),
     });
   }
 
@@ -1314,18 +1314,18 @@ class LayerController implements LayerApi {
    *  @param {string} id - Layer id.
    *  @returns {number|null|undefined} Feature count, `null` = id not found,
    *   `undefined` = id exists but has no countable features. */
-  getFeatureCount(id: string): number | null {
+  getFeatureCount(layerId: string): number | null {
     // One no-value state on the public face: the registry's "no countable
     // provider" answers null like an unknown id, and getLayer tells them apart.
-    return this.counts.getFeatureCount(id) ?? null;
+    return this.counts.getFeatureCount(layerId) ?? null;
   }
 
   /** The one content-change boundary. The core channel owns the ordered
    *  filter invalidation, the per-map revision bump and the terminal event;
    *  this controller only supplies the registry gate and its filter hook. */
-  notifyDataChanged(id: string): void {
-    if (!this.layerRegistry.get(id)) return;
-    this.contentChange.notify(id);
+  notifyDataChanged(layerId: string): void {
+    if (!this.layerRegistry.get(layerId)) return;
+    this.contentChange.notify(layerId);
   }
 
   /** Notify subscribers that a layer's feature count may have changed.
@@ -1410,14 +1410,14 @@ class LayerController implements LayerApi {
 
   /** Plain-data twin of {@link forEachPoint}: the callback never sees a
    *  Leaflet marker, only serializable fields. */
-  forEachFeature(id: string, fn: (feature: LayerFeatureData) => void): void {
-    this.queryWalk.forEachFeature(id, fn);
+  forEachFeature(layerId: string, fn: (feature: LayerFeatureData) => void): void {
+    this.queryWalk.forEachFeature(layerId, fn);
   }
 
   /** Host-visible LayerApi read surface; the query itself lives in domain/styleQuery.
    *  @public */
-  getStyle(id: string): LayerStyleSnapshot | null {
-    return this.styleQuery.snapshot(id);
+  getStyle(layerId: string): LayerStyleSnapshot | null {
+    return this.styleQuery.snapshot(layerId);
   }
 
   /** Host-visible actual-paint read: the colors a registered layer is drawing
@@ -1425,8 +1425,8 @@ class LayerController implements LayerApi {
    *  core/layer/paint/read; this method owns only the registry lookup that
    *  tells an unknown id (null) from a registered layer with no paint.
    *  @public */
-  getPaint(id: string): LayerPaint | null {
-    const info = this.layerRegistry.get(id);
+  getPaint(layerId: string): LayerPaint | null {
+    const info = this.layerRegistry.get(layerId);
     if (!info) return null;
     // The declared chassis segment is the control's fact (it owns the
     // declaration reader), so it is injected into the one shared chain rather
@@ -1536,8 +1536,8 @@ class LayerController implements LayerApi {
 
   /** Stamp `updatedAt` to now — call after a runtime mutation that does not
    *  re-register (heatmap field change, measure add/edit/remove). */
-  markLayerUpdated(id: string): boolean {
-    return this.layerRegistry.touch(id);
+  markLayerUpdated(layerId: string): boolean {
+    return this.layerRegistry.touch(layerId);
   }
 
   /**
@@ -1566,8 +1566,8 @@ class LayerController implements LayerApi {
    * This public entry is PROGRAMMATIC/SELF; the panel's rows call the
    * FromPanel entries below for INTENT/PANEL.
    */
-  setStyle(id: string, patch: LayerStylePatch): boolean {
-    return this.styleWrite.commit(id, patch, STYLE_ORIGIN.PROGRAMMATIC);
+  setStyle(layerId: string, patch: LayerStylePatch): boolean {
+    return this.styleWrite.commit(layerId, patch, STYLE_ORIGIN.PROGRAMMATIC);
   }
 
   /** The panel's label-row write (user intent). */
@@ -1640,13 +1640,13 @@ class LayerController implements LayerApi {
   /** The merged visibility read: effective verdict plus the stored intent
    *  fact. Null follows visibilityOf's convention (unknown id or no panel). */
   getVisibility(
-    id: string,
+    layerId: string,
   ): (VisibilityVerdict & { readonly intentVisible: boolean }) | null {
     // Unknown id: no factor gather at all (the null is the lookup answer).
-    if (!this.layerRegistry.has(id)) return null;
+    if (!this.layerRegistry.has(layerId)) return null;
     // One gather: the factor query already reads the intent as its declared
     // factor, so a second intentVisible(id) lookup would repeat the same work.
-    const query = this.visibilityQueryOf(id);
+    const query = this.visibilityQueryOf(layerId);
     if (!query) return null;
     return Object.freeze({
       visible: query.visible,
@@ -1665,11 +1665,11 @@ class LayerController implements LayerApi {
    * back at the author default. Erasing stored state is an explicit user
    * action, and it has its own entry point: {@link deleteLayer}.
    *
-   * @param {string} id - The layer ID previously passed to registerLayer().
+   * @param {string} layerId - The layer ID previously passed to registerLayer().
    * @returns {boolean} true if layer was found and removed, false otherwise.
    */
-  unregisterLayer(id: string): boolean {
-    return this.presenceRetire.unregisterLayer(id);
+  unregisterLayer(layerId: string): boolean {
+    return this.presenceRetire.unregisterLayer(layerId);
   }
 
   /**
@@ -1688,11 +1688,11 @@ class LayerController implements LayerApi {
    * level. Deletion is one level deeper still — nothing about generic
    * teardown can say the id is retired.
    *
-   * @param {string} id - The layer ID previously passed to registerLayer().
+   * @param {string} layerId - The layer ID previously passed to registerLayer().
    * @returns {boolean} true if the layer existed, false otherwise.
    */
-  deleteLayer(id: string): boolean {
-    return this.presenceRetire.deleteLayer(id);
+  deleteLayer(layerId: string): boolean {
+    return this.presenceRetire.deleteLayer(layerId);
   }
   /** Folder and row commands — see domain/orderCommand.ts. */
   createFolder(
@@ -1795,10 +1795,10 @@ class LayerController implements LayerApi {
    *  exact permissions of the named methods they front: `"order"` only the
    *  stored order slot, `"all"` the full user state, which only an explicit
    *  user action reaches. */
-  clearPersisted(id: string, scope: "order" | "all"): boolean {
+  clearPersisted(layerId: string, scope: "order" | "all"): boolean {
     return scope === "order"
-      ? this.forgetSavedOrder(id)
-      : this.dropPersistedLayerState(id);
+      ? this.forgetSavedOrder(layerId)
+      : this.dropPersistedLayerState(layerId);
   }
 
   /** Recursively clear every child of a layer. Kept as a hand-written recursion
@@ -1952,10 +1952,10 @@ class LayerController implements LayerApi {
    *  delegation, so Measure's rows stay unfilterable), and it must have
    *  something to filter — the bounded presence probe, a committed generic
    *  value, or a component-owned source that answers a model (Heatmap). */
-  canFilter(id: string): boolean {
-    const li = this.layerRegistry.get(id);
+  canFilter(layerId: string): boolean {
+    const li = this.layerRegistry.get(layerId);
     if (!isFilterCapable(li)) return false;
-    return this.hasFilterFields(id) || li.filterProvider() !== null;
+    return this.hasFilterFields(layerId) || li.filterProvider() !== null;
   }
 
   /** Bounded presence probe: does this layer carry a filterable field?
@@ -2070,10 +2070,10 @@ class LayerController implements LayerApi {
 
   /** One move entry for the three directions; the role boundary and the
    *  already-at-the-edge answer stay with the per-direction commands. */
-  moveLayer(id: string, to: "up" | "down" | "front"): boolean {
-    if (to === "up") return this.moveLayerUp(id);
-    if (to === "down") return this.moveLayerDown(id);
-    return this.orderCommand.bringLayerToFront(id);
+  moveLayer(layerId: string, to: "up" | "down" | "front"): boolean {
+    if (to === "up") return this.moveLayerUp(layerId);
+    if (to === "down") return this.moveLayerDown(layerId);
+    return this.orderCommand.bringLayerToFront(layerId);
   }
 
   destroy() {
