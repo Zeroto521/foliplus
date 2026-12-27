@@ -419,7 +419,7 @@ describe("mask channel", () => {
       canvasContextDouble(),
     );
     await renderMarkers(makeRenderer().container, positionedRC(1000, 1000, ctx), [el]);
-    return ctx.drawImage as unknown as ReturnType<typeof vi.fn>;
+    return ctx.drawImage;
   };
 
   it("falls back to the webkit mask when the standard one computes to none", () => {
