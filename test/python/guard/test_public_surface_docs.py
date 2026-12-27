@@ -81,9 +81,21 @@ ALLOWED: Allowance = {
     ("CHANGELOG.md", "window.foliplus.common"): (
         "Breaking note: the common tier was renamed to platform"
     ),
+    ("CHANGELOG.md", "map.foliplus.LayerAPI"): (
+        "Breaking note: the per-map handle is renamed to layerApi"
+    ),
+    ("CHANGELOG.md", "window.foliplus.schema"): (
+        "Breaking note: schema is renamed to runtimeFingerprint"
+    ),
+    ("CHANGELOG.md", "window.foliplus.schema_fingerprint"): (
+        "Breaking note: schema_fingerprint is renamed to contractFingerprint"
+    ),
     # The guide explains what was retired; the sentence must stay truthful.
     ("doc/source/guide/layer-api.md", "map.foliplus.filterStore"): (
         "explains the retired filter store"
+    ),
+    ("doc/source/guide/layer-api.md", "map.foliplus.LayerAPI"): (
+        "explains the renamed per-map handle"
     ),
 }
 
