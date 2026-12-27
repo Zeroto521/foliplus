@@ -55,6 +55,7 @@ const realLayerAPI = (): LayerAPI =>
     getFilterValue: () => undefined,
     getFilterSlot: () => null,
     getFilterModel: () => null,
+    isFilterable: () => false,
     getFeatureCount: () => null,
     touchLayer: () => false,
     moveLayer: () => false,

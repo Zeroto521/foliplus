@@ -55,6 +55,7 @@ const layerApiMembers = (src: string): string[] =>
   getFilterValue: "read",
   getFilterSlot: "read",
   getFilterModel: "read",
+  isFilterable: "read",
   setStyle: "write",
   setFilterDeclaration: "write",
   dataChanged: "write",

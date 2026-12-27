@@ -1,6 +1,7 @@
 // core/layer/api — LayerAPI facade management.
 // ensureLayerAPI creates a lightweight stub when no LayerControl exists;
 // requireLayerAPI throws when LayerControl is required (Export/Heatmap).
+import { FILTER_SOURCE } from "./model/filterIntent.js";
 import { layerQueryOf } from "./query/api.js";
 import { LAYER_API_CAPABILITIES, LAYER_COMMAND, LAYER_REASON } from "./query/public.js";
 import type { LayerAPI } from "./query/type.js";
@@ -137,11 +138,22 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     /* eslint-enable @typescript-eslint/no-empty-function */
   });
 
-  const query = layerQueryOf({});
   // Filter runtime ownership is per-map in core, independent of LayerControl:
   // the stub is a real filter API over the in-memory seam, and a later
   // controller binds its LayerDoc adapter to this same runtime.
   const filterRuntime = ensureFilterRuntime(map);
+  // The stub's read facade is built from the filter runtime alone: it owns no
+  // registry, so `view`/`getLayer`/`forEachFeature` keep the documented
+  // empty-source fallbacks (`EMPTY_VIEW` / `null` / an empty walk), while the
+  // three filter reads take the same facade path a real controller takes.
+  // `getFilterValue` is mapped by hand because the runtime's method is named
+  // `getFilter`: handing the runtime itself to `layerQueryOf` would read the
+  // absent `getFilterValue` slot and answer `undefined` for a committed value.
+  const query = layerQueryOf({
+    getFilterValue: (layerId, source) => filterRuntime.getFilter(layerId, source),
+    getFilterSlot: (layerId, source) => filterRuntime.getFilterSlot(layerId, source),
+    getFilterModel: (layerId, source) => filterRuntime.getFilterModel(layerId, source),
+  });
   contentChange.setFallbackInvalidator(id => filterRuntime.invalidateContent(id));
   mountMapApi(map, "LayerAPI", {
     // Same frozen object LayerController publishes, by reference: feature
@@ -186,9 +198,23 @@ const ensureLayerAPI = (map: L.Map, force = false): LayerAPI => {
     registerFilterHost: registration => filterRuntime.registerFilterHost(registration),
     setFilterDeclaration: (layerId, source, declared) =>
       filterRuntime.setDeclaration(layerId, source, declared),
-    getFilterValue: (layerId, source) => filterRuntime.getFilter(layerId, source),
-    getFilterSlot: (layerId, source) => filterRuntime.getFilterSlot(layerId, source),
-    getFilterModel: (layerId, source) => filterRuntime.getFilterModel(layerId, source),
+    getFilterValue: (layerId, source) => query.getFilterValue(layerId, source),
+    getFilterSlot: (layerId, source) => query.getFilterSlot(layerId, source),
+    getFilterModel: (layerId, source) => query.getFilterModel(layerId, source),
+    // The panel gate answers "does this row get a filter entry". Behind the
+    // stub there is no registry row, so neither the capability gate
+    // (`filterProvider`/`filterSetter` on the record) nor the bounded
+    // field-window probe has anything to read; the runtime's own registered
+    // state is the only honest evidence. A committed generic value is the
+    // user's (or the author's) declaration of a filterable field, and
+    // otherwise a registered host that answers a model is exactly what the
+    // panel would render. Cost is bounded by the registered sources of one
+    // layer, and this read never walks the layer tree.
+    isFilterable: layerId =>
+      filterRuntime.getFilter(layerId, FILTER_SOURCE.GENERIC) !== undefined ||
+      filterRuntime
+        .sources(layerId)
+        .some(source => filterRuntime.getFilterModel(layerId, source) !== null),
     dataChanged: id => {
       if (!knownContentIds.has(id)) return;
       contentChange.notify(id);

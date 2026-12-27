@@ -98,7 +98,7 @@ describe("LayerAPI.getPaint", () => {
     const { map } = initFixture();
     const api = map.foliplus.LayerAPI;
 
-    expect(api.capabilities.version).toBe(9);
+    expect(api.capabilities.version).toBe(10);
     expect(api.getPaint("ghost")).toBeNull();
   });
 

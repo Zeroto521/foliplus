@@ -7,7 +7,7 @@ import { saveState } from "../state.js";
 import { styleCapability } from "../style/index.js";
 import type { LayerUI } from "../surface.js";
 import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
-import { filterCapabilityOf, isFilterCapable } from "./filter.js";
+import { filterCapabilityOf } from "./filter.js";
 import { clearSurface, openSurface, registerSurfaceCloser } from "./openSurface.js";
 import { finishRename } from "./rename.js";
 import { EVENTS, VIEW_CHANGE_HINT_KIND } from "#core/event/index.js";
@@ -500,23 +500,16 @@ const isComponentLayer = (ui: LayerUI, layerId: string): boolean => {
   return typeof ui.c.layerRegistry.get(layerId)?.styleApply === "function";
 };
 
-/** Gate for the ⋮ filter entry. A row is filterable only
- *  when it declares the explicit filter capability (`filterProvider` +
- *  `filterSetter` — the component that owns the row's data, HeatmapControl
- *  today). Never inferred from style delegation: MeasureControl declares
- *  style delegation too and its rows are not filterable. The panel's
- *  reads and writes derive from the same declaration, so the gate, the
- *  panel and the owner cannot drift apart. */
-const layerSupportsFilter = (ui: LayerUI, layerId: string): boolean => {
-  const layer = ui.c.layerRegistry.get(layerId);
-  if (!isFilterCapable(layer)) return false;
-  // Generic data layers (LayerControl's own): an O(K) presence probe — never
-  // a full model build, so the menu row render stays O(K) per row.
-  // Heatmap/Measure/third-party owners declare their own model; their
-  // presence is dimension-driven and read through the existing fallback
-  // (a capable owner with a null model is an empty layer — disabled).
-  return ui.c.isFilterable(layerId) || layer.filterProvider() !== null;
-};
+/** Gate for the ⋮ filter entry. One source: the controller's `isFilterable`
+ *  is the same combined judgement the public `LayerAPI.isFilterable` exposes —
+ *  the row's own capability declaration (`filterProvider` + `filterSetter`,
+ *  never inferred from style delegation: MeasureControl declares style
+ *  delegation too and its rows are not filterable) plus an O(K) presence
+ *  probe or a component-owned model. The gate, the panel and the owner read
+ *  the same declaration, so the menu row cannot promise a panel that would
+ *  open empty. */
+const layerSupportsFilter = (ui: LayerUI, layerId: string): boolean =>
+  ui.c.isFilterable(layerId);
 
 /** A menu entry's label. Every entry wraps its text in a span so the flex
  *  layout (icon left, label right) is identical across the role, folder and

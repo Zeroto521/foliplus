@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureEvents } from "#core/event/index.js";
 import apiSource from "#core/layer/api?raw";
 import {
+  FILTER_HOST_CONTRACT_VERSION,
+  FILTER_SOURCE,
   LAYER_API_CAPABILITIES,
   type LayerAPI,
   ensureLayerAPI,
@@ -192,6 +194,46 @@ describe("ensureLayerAPI", () => {
     expect(publish).not.toHaveBeenCalled();
   });
 
+  it("lightweight isFilterable answers false with no host and no value", () => {
+    // The stub owns no registry row, so neither the capability half nor the
+    // bounded field probe has anything to read: with no registered host and no
+    // committed or declared value there is no evidence of a filterable field.
+    const api = ensureLayerAPI(map);
+    expect(api.isFilterable("stub1")).toBe(false);
+  });
+
+  it("lightweight isFilterable answers true for a committed generic value", () => {
+    // The escape hatch the panel gate documents: a committed (here: declared)
+    // generic value targets a field the author knows exists, so the runtime's
+    // own state is the evidence the stub can honestly report.
+    const api = ensureLayerAPI(map);
+    api.setFilterDeclaration("stub1", FILTER_SOURCE.GENERIC, {
+      kind: "atom",
+      field: "v",
+      op: "eq",
+      value: 1,
+    });
+    expect(api.getFilterValue("stub1", FILTER_SOURCE.GENERIC)).toBeDefined();
+    expect(api.isFilterable("stub1")).toBe(true);
+  });
+
+  it("lightweight isFilterable answers true once a host answers a model", () => {
+    // A dynamic (non-built-in) source is the only one a third party may host;
+    // a host that answers a model is exactly what the panel would render.
+    const api = ensureLayerAPI(map);
+    const dispose = api.registerFilterHost({
+      layerId: "stub1",
+      source: "dynamic",
+      host: { normalize: filter => filter, apply: () => {}, invalidate: () => {} },
+      contractVersion: FILTER_HOST_CONTRACT_VERSION,
+    });
+    expect(api.getFilterModel("stub1", "dynamic")).not.toBeNull();
+    expect(api.isFilterable("stub1")).toBe(true);
+    // The disposer releases the only evidence, so the answer returns to false.
+    dispose();
+    expect(api.isFilterable("stub1")).toBe(false);
+  });
+
   it("createCanvas returns a valid CreateCanvasAPI", () => {
     const api = ensureLayerAPI(map);
     const canvas = api.createCanvas({ id: "test", name: "Canvas" });
@@ -343,7 +385,7 @@ describe("ensureLayerAPI", () => {
     expect(api.capabilities).toBe(LAYER_API_CAPABILITIES);
     expect(Object.isFrozen(api.capabilities)).toBe(true);
     expect(Object.isFrozen(api.capabilities.register)).toBe(true);
-    expect(api.capabilities.version).toBe(9);
+    expect(api.capabilities.version).toBe(10);
     expect(api.capabilities.filter).toEqual({ hostContract: 1 });
   });
 

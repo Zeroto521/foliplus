@@ -28,6 +28,7 @@ import { createPersistenceSavedOrder } from "./persistence/savedOrder.js";
 import type { VisibilityCommitBatch } from "./ui/apply.js";
 import type { LayerUI } from "./ui/index.js";
 import { createPanelHost } from "./ui/lifecycle.js";
+import { isFilterCapable } from "./ui/overlayPanel/filter.js";
 import { revealLayer } from "./ui/reveal.js";
 import { type EventBus, SettledOperation, ensureEvents } from "#core/event/index.js";
 import {
@@ -202,6 +203,7 @@ const narrowLayerApi = (ctrl: LayerController): LayerAPI => ({
   getFilterValue: (layerId, source) => ctrl.getFilterValue(layerId, source),
   getFilterSlot: (layerId, source) => ctrl.getFilterSlot(layerId, source),
   getFilterModel: (layerId, source) => ctrl.getFilterModel(layerId, source),
+  isFilterable: id => ctrl.isFilterable(id),
   getFeatureCount: id => ctrl.getFeatureCount(id),
   touchLayer: id => ctrl.touchLayer(id),
   moveLayer: (id, to) => ctrl.moveLayer(id, to),
@@ -767,11 +769,12 @@ class LayerController implements LayerAPI {
     // the feature-build slice lands.
     for (const layerInfo of this.layerRegistry.items) {
       const declared = readDeclaredFilter(layerInfo);
-      if (
-        declared !== undefined &&
-        !this.getFilterSlot(layerInfo.id, FILTER_SOURCE.GENERIC)?.owned &&
-        this.getFilterValue(layerInfo.id, FILTER_SOURCE.GENERIC) === undefined
-      ) {
+      // One slot read answers both halves of the guard: `owned` says the user
+      // took the slot and `value` is the very read `getFilterValue` returns
+      // (the store's committed filter), so the two questions share one
+      // snapshot instead of two adjacent reads of the same slot.
+      const slot = this.getFilterSlot(layerInfo.id, FILTER_SOURCE.GENERIC);
+      if (declared !== undefined && !slot?.owned && slot?.value === undefined) {
         // The Python declaration is a construction-time constant, not a user
         // write: capture it on the store's declaration channel (in-memory,
         // never persisted, never marks the slot owned) so a reload keeps the
@@ -1926,12 +1929,29 @@ class LayerController implements LayerAPI {
     return features;
   }
 
-  /** Public presence probe for the menu: can this layer be filtered at all?
+  /** The panel gate for one layer — the ⋮ menu's Filter row and the public
+   *  `LayerAPI.isFilterable` are this one method, so the entry a caller sees
+   *  enabled and the entry the menu renders cannot disagree.
+   *
+   *  Two halves, in the menu's order: the row must declare the capability
+   *  (`filterProvider` + `filterSetter` — never inferred from style
+   *  delegation, so Measure's rows stay unfilterable), and it must have
+   *  something to filter — the bounded presence probe, a committed generic
+   *  value, or a component-owned source that answers a model (Heatmap). */
+  isFilterable(id: string): boolean {
+    const li = this.layerRegistry.get(id);
+    if (!isFilterCapable(li)) return false;
+    return this.hasFilterFields(id) || li.filterProvider() !== null;
+  }
+
+  /** Bounded presence probe: does this layer carry a filterable field?
+   *
    *  Never opens the panel / never builds the full model — an O(K) bounded
    *  scan, first hit stops. The author-declaration escape hatch: a declared
    *  filter makes the row usable even when the probe reads false (the author
-   *  knows a field exists beyond the probe's window). */
-  isFilterable(id: string): boolean {
+   *  knows a field exists beyond the probe's window). LayerControl-internal:
+   *  the public read is `isFilterable`, which adds the capability half. */
+  hasFilterFields(id: string): boolean {
     const li = this.layerRegistry.get(id);
     if (!li) return false;
     // Escape hatch: a committed value (the user's own intent, or the author

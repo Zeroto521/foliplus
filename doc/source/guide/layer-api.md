@@ -12,9 +12,9 @@ empty/false/null on the stub, and there is no optional fallback to branch on.
 
 ## Version and capabilities
 
-`api.capabilities.version` is the API contract version (currently `9`), independent of
-the foliplus package version. It is the numeric literal type `9`
-(`LAYER_API_VERSION = 9 as const`); the persisted `RECORD_VERSION` is numeric as
+`api.capabilities.version` is the API contract version (currently `10`), independent of
+the foliplus package version. It is the numeric literal type `10`
+(`LAYER_API_VERSION = 10 as const`); the persisted `RECORD_VERSION` is numeric as
 well, while semver, build and schema fingerprints stay strings - do not compare
 across those domains. `api.capabilities` is a frozen descriptor of API
 _shape_ — not of how many layers are on the map. Feature-detect a new slot there
@@ -45,7 +45,9 @@ slots (`registerFilterHost`, `setFilterDeclaration`, `getFilterValue`,
 `registerFilterHost` (no alias) and takes the `contractVersion` it targets.
 `getFilterValue`, `getFilterSlot` and `getFilterModel` return deeply frozen pure data:
 the `onField` write callback is gone, and a panel switches fields through a
-`filterReset` command. `map.foliplus.events` is a read-only subscription façade
+`filterReset` command. `isFilterable(layerId)` (added in v10) is the panel's
+filter-entry gate exposed as a read, so a consumer never re-implements the
+menu's capability-plus-presence judgement. `map.foliplus.events` is a read-only subscription façade
 (subscriptions and diagnostics only; emit/publish stay internal). `modes` and
 `interaction` are **not mounted on `map.foliplus` and not declared on
 `MapFoliplus`**: core owns them in per-map WeakMaps; first-party controls import
@@ -63,6 +65,15 @@ and commits once.
 drawing through its live Leaflet options, as opposed to `getStyle(id)`'s resolved
 declared / intent values. The return type `LayerPaint` joins the public type
 exports; the slot is additive (an API-shape addition, not a breaking change).
+
+**Version 10 added `isFilterable(layerId)`**, the panel's filter-entry gate as a
+public read. It answers the same question the ⋮ menu asks before it renders its
+Filter row — the row declares the filter capability (`filterProvider` +
+`filterSetter`, never inferred from style delegation) and it has something to
+filter (a committed value, a bounded O(K) field-window probe, or a
+component-owned model) — so a consumer can tell a filterable row from one whose
+panel would open empty without opening it. The slot is additive (not a breaking
+change).
 
 ## When the API version bumps
 
@@ -112,6 +123,7 @@ carry their family prefix. Branch on the value, never on a message.
 | `getFilterValue`       | read    | The current effective filter for one slot (`undefined` = none), returning the stored **deep-frozen** AST reference (the complete tree, including nested `children`/`values`/`range` arrays). Never copies a tree on read and never exposes a store handle or `onField` callback.                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `getFilterSlot`        | read    | One **deep-frozen** pure-data snapshot `LayerFilterSlot` (`layerId`, `source`, `declared`, `owned`, `value`, `resolved`; the AST members are frozen deeply), or `null` when the slot has no host, declaration or owned intent.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `getFilterModel`       | read    | One **deep-frozen** `LayerFilterModel` (dimensions, committed filter, kept/total counts, optional fields) for the slot's registered host, or `null` when no host answers. Dimensions/fields are detached frozen copies of the host's data; no callbacks.                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `isFilterable`         | read    | Whether the panel offers a filter entry for this layer — the same gate the menu's Filter row asks: the row declares the capability (`filterProvider` + `filterSetter`, never inferred from style delegation) and it has something to filter (a committed value, an O(K) bounded field-window probe that never builds the full model, or a component-owned model). Pure boolean read, no side effect. The lightweight stub owns no registry row and answers from the filter runtime's registered state (a committed generic value or a host answering a model).                                                                                                                             |
 | `getFeatureCount`      | read    | Number of countable features, or `null` when the id is unknown or the layer has no countable provider; `getLayer(id)` distinguishes the two.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `touchLayer`           | write   | Stamp a runtime mutation that did not re-register the layer.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `moveLayer`            | write   | One move entry: `up`/`down` step one slot within the role, `front` moves to the head of the role. Respects the role boundary; false for an unknown id or when already at the requested edge. The direction tag is a compile-time discriminant (not persisted, not in events).                                                                                                                                                                                                                                                                                                                                                                                                              |

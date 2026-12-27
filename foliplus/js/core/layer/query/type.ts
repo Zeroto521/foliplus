@@ -376,6 +376,23 @@ interface LayerAPI {
   /** The frozen model a filter panel renders for one source, or null when no
    *  host answers the slot. Contains no callbacks. */
   getFilterModel: (layerId: string, source: string) => LayerFilterModel | null;
+  /** Whether the panel offers a filter entry for this layer — the SAME gate
+   *  the ⋮ menu uses to show its Filter row, exposed so a consumer can tell a
+   *  filterable row from one that would open an empty panel.
+   *
+   *  Pure read, one boolean, no side effect. The capability half is the row's
+   *  own declaration (`filterProvider` + `filterSetter`), never inferred from
+   *  style delegation: a component that only delegates style (Measure) is not
+   *  filterable. The presence half is the committed value of the generic
+   *  source — the author-declaration escape hatch, since a committed value
+   *  targets a field the author knows exists — or an O(K) bounded field-window
+   *  probe that never builds the full model. A registered host that answers a
+   *  model (a component-owned source) is the remaining positive.
+   *
+   *  The lightweight stub owns no registry row: it answers from the runtime's
+   *  registered state (a committed generic value or a host answering a model),
+   *  so it never invents a verdict. */
+  isFilterable: (layerId: string) => boolean;
   /** Return the number of geometric features in a registered layer.
    *
    *  Boundary: one no-value state, never two.

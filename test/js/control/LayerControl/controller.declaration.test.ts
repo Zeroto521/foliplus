@@ -233,7 +233,7 @@ describe("genericFilterModel — enum dimensions", () => {
     expect(manager.genericFilterModel("overlay1")!.fields).toEqual([
       { value: "kind", label: "kind", numeric: false },
     ]);
-    expect(manager.isFilterable("overlay1")).toBe(true);
+    expect(manager.hasFilterFields("overlay1")).toBe(true);
   });
 
   it("truncates a large enum domain to the panel limit and marks it", () => {
@@ -315,5 +315,66 @@ describe("genericFilterModel — enum dimensions", () => {
       invalidateFields: vi.fn(),
     });
     expect(manager.genericFilterModel("overlay1")).toBeNull();
+  });
+});
+
+// ── LayerAPI.isFilterable: the panel gate as a public read ─────────────────
+// The ⋮ menu's Filter entry and the public read are one judgement: the row
+// declares the capability (`filterProvider` + `filterSetter`, never inferred
+// from style delegation) and it has something to filter — the bounded probe,
+// a committed/declared value, or a component-owned model.
+describe("LayerAPI.isFilterable — the panel gate", () => {
+  it("answers true for a generic data layer that carries a filterable field", () => {
+    // The capability half is injected at registration; the presence half is
+    // the bounded probe, so the menu renders an entry and the read agrees.
+    const leaf = {
+      options: {},
+      feature: { properties: { mag: 1 } },
+      getElement: () => document.createElement("path"),
+    };
+    const layer = { options: {}, eachLayer: (fn: (l: unknown) => void) => fn(leaf) };
+    const { manager } = initFixture({
+      data: [{ id: "gate1", name: "G", role: "overlay", layer }],
+    });
+    expect(manager.isFilterable("gate1")).toBe(true);
+  });
+
+  it("answers false when the row declares no filter capability", () => {
+    // Base layers never receive the generic capability pair, so the menu shows
+    // no Filter entry; the public read must not answer a yes the menu
+    // contradicts.
+    const { manager } = initFixture({
+      data: [{ id: "gateBase", name: "Base", role: "base", layer: polygonLayer() }],
+    });
+    expect(manager.layerRegistry.get("gateBase")?.filterProvider).toBeNull();
+    expect(manager.isFilterable("gateBase")).toBe(false);
+  });
+
+  it("answers true for a component-owned model with no generic field", () => {
+    // The Heatmap shape: the row declares its own pair and its provider answers
+    // a model, so the bounded generic probe reads false while the entry the
+    // panel offers is real.
+    const provider = vi.fn(() => ({ dimensions: [], kept: 0, total: 0 }));
+    const { manager } = initFixture({ data: [] });
+    manager.registerLayer({
+      id: "gateOwned",
+      name: "Owned",
+      role: "overlay",
+      layer: null,
+      filterProvider: provider,
+      filterSetter: () => {},
+    });
+    expect(manager.hasFilterFields("gateOwned")).toBe(false);
+    expect(manager.isFilterable("gateOwned")).toBe(true);
+  });
+
+  it("is mounted on the public facade as the same judgement", () => {
+    // The mounted LayerAPI exposes the gate, not the bare probe: a consumer
+    // reading `isFilterable` gets exactly what the menu decides.
+    const { manager, map } = initFixture({ data: [] });
+    manager.registerLayer({ id: "gate3", name: "G3", role: "overlay" });
+    expect(map.foliplus.LayerAPI.isFilterable("gate3")).toBe(
+      manager.isFilterable("gate3"),
+    );
   });
 });
