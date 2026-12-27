@@ -174,11 +174,11 @@ describe.skipIf(!distReady)("build artifacts", () => {
     ).toBe(true);
   });
 
-  it("common JS exposes the flat schema fingerprint", () => {
+  it("common JS exposes the flat runtime fingerprint", () => {
     const content = readFileSync(resolve(distDir, "foliplus-common.min.js"), "utf-8");
-    const assignments = [...content.matchAll(/\.schema\s*=\s*([^,;]+)/g)].map(match =>
-      match[1].trim(),
-    );
+    const assignments = [
+      ...content.matchAll(/\.runtimeFingerprint\s*=\s*([^,;]+)/g),
+    ].map(match => match[1].trim());
     expect(
       assignments.some(
         assignment =>
@@ -186,7 +186,7 @@ describe.skipIf(!distReady)("build artifacts", () => {
           assignment === `'${SCHEMA_FINGERPRINT}'` ||
           /^[A-Za-z_$][\w$]*$/.test(assignment),
       ),
-      `unexpected schema assignments: ${assignments.join(" | ")}`,
+      `unexpected runtime fingerprint assignments: ${assignments.join(" | ")}`,
     ).toBe(true);
     expect(content).not.toContain("buildIdentity");
   });
