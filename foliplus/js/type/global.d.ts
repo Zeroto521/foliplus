@@ -31,9 +31,9 @@ import type {
   EventSubscriptionAPI as CoreEventSubscriptionAPI,
 } from "#core/event/index.js";
 import type {
-  CreateCanvasApi as CoreCreateCanvasAPI,
-  CreateLayersApi as CoreCreateLayersAPI,
-  LayerApi as CoreLayerAPI,
+  CreateCanvasApi as CoreCreateCanvasApi,
+  CreateLayersApi as CoreCreateLayersApi,
+  LayerApi as CoreLayerApi,
   LayerDetail as CoreLayerDetail,
 } from "#core/layer/index.js";
 import type { HintAPI as CoreHintAPI } from "#core/overlay/index.js";
@@ -271,10 +271,10 @@ declare global {
   }
 
   /** Return type of `LayerApi.createCanvas`. */
-  type CreateCanvasApi = CoreCreateCanvasAPI;
+  type CreateCanvasApi = CoreCreateCanvasApi;
 
   /** Return type of `LayerApi.createLayers`. */
-  type CreateLayersApi = CoreCreateLayersAPI;
+  type CreateLayersApi = CoreCreateLayersApi;
 
   /** Per-map foliplus API namespace, attached as `map.foliplus`.
    *
@@ -318,7 +318,7 @@ declare global {
   /** LayerControl public API, exposed on `map.foliplus.layerApi`.
    * Defined in core/layer/query/type.ts — implemented by both LayerController (full)
    * and ensureLayerApi's lightweight default. */
-  type LayerApi = CoreLayerAPI;
+  type LayerApi = CoreLayerApi;
 
   /** Per-map cross-component event bus (`map.foliplus.events`). */
   type EventBus = CoreEventBus;

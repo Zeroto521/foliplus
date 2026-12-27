@@ -32,7 +32,7 @@ type CapturedControl = {
 
 /** A complete LayerApi double satisfying the real contract, so the entry's
  *  requireLayerApi() shape check passes on typed ground. */
-const realLayerAPI = (): LayerApi =>
+const realLayerApi = (): LayerApi =>
   ({
     capabilities: LAYER_API_CAPABILITIES,
     isLayerControlMounted: false,
@@ -81,7 +81,7 @@ class MockMap {
   touchZoom = lock;
 
   constructor() {
-    this.foliplus = { layerApi: realLayerAPI() };
+    this.foliplus = { layerApi: realLayerApi() };
   }
 
   on(type: string, fn: (...args: unknown[]) => void): this {

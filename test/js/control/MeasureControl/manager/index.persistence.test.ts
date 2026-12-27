@@ -2,7 +2,7 @@
 import {
   makeControlEnv,
   makeManager,
-  mockLayerAPI,
+  mockLayerApi,
   resetMeasureControlState,
 } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -196,7 +196,7 @@ describe("MeasureManager — standalone filter boundary", () => {
       filter: null,
     };
     const env = makeControlEnv();
-    const layers = mockLayerAPI();
+    const layers = mockLayerApi();
     const container = document.createElement("div");
     const map = {
       getContainer: () => container,

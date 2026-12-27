@@ -6,7 +6,7 @@ import {
   readTestFilterRecord,
 } from "#test/filterStore.fixture.js";
 import { makeControlEnv } from "../../fixture.js";
-import { mockLayerAPI } from "../fixture.js";
+import { mockLayerApi } from "../fixture.js";
 import { beforeEach, vi } from "vitest";
 import {
   FILTER_SOURCE,
@@ -107,7 +107,7 @@ const createLabelFixture = (placeLabels: ReturnType<typeof vi.fn>) => {
   const makeLabelManager = (config: Partial<typeof window.CONFIG> = {}) => {
     window.CONFIG = { name: "MeasureControl", locale_code: "en", ...config };
     const env = makeControlEnv();
-    const layers = mockLayerAPI();
+    const layers = mockLayerApi();
     const container = document.createElement("div");
     container.id = "test-map";
     const map = {
