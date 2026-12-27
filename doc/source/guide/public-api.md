@@ -84,7 +84,7 @@ that first-party components use.
 
 :::{note}
 `window.foliplus.platform.storage` is the one public module: `scopedStorageKey`,
-`loadRecord`, `saveRecord` and `removeRecord` are documented in
+`loadRecord`, `saveRecord` and `deleteRecord` are documented in
 {doc}`platform-storage`.
 :::
 

@@ -20,7 +20,7 @@ it.
 
 ```javascript
 const storage = window.foliplus.platform.storage;
-// { scopedStorageKey, loadRecord, saveRecord, removeRecord }
+// { scopedStorageKey, loadRecord, saveRecord, deleteRecord }
 ```
 
 :::{note}
@@ -37,7 +37,7 @@ map's HTML (see the example below).
 | `scopedStorageKey` | `(map, suffix)`      | `string`    | Build the per-map key `foliplus_<suffix>_<mapId>` from `map.getContainer().id`. It touches no storage.                                                                                                              |
 | `loadRecord<T>`    | `(key, name?)`       | `T or null` | Read the key and `JSON.parse` it. A missing (or empty) key returns `null` silently; corrupt JSON or a throwing backend returns `null` and logs a warning.                                                           |
 | `saveRecord`       | `(key, data, name?)` | `boolean`   | `JSON.stringify` the value and write the key. Returns `false` when `JSON.stringify` throws (circular structure, `BigInt`) or the backend throws (quota, private mode, policy); the failure is logged, never thrown. |
-| `removeRecord`     | `(key, name?)`       | `boolean`   | Delete the key. Returns whether it existed; `false` also covers a throwing backend, which is logged.                                                                                                                |
+| `deleteRecord`     | `(key, name?)`       | `boolean`   | Delete the key. Returns whether it existed; `false` also covers a throwing backend, which is logged.                                                                                                                |
 
 `map` is anything shaped like a Leaflet map (`{ getContainer: () => ({ id }) }`).
 `name` is only the log prefix (default `"foliplus"`), never part of the key.
@@ -75,7 +75,7 @@ A custom inline control that remembers a panel position per map:
     if (!ok) console.warn("panel position was not persisted");
 
     // Forget the record.
-    // storage.removeRecord(key, "AcmePanel");
+    // storage.deleteRecord(key, "AcmePanel");
   };
 
   // Call it with the Leaflet map instance your page created.

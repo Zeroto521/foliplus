@@ -80,7 +80,7 @@ describe("PUBLIC_RUNTIME_EXPORT manifest", () => {
   it("is exported and accurate for the real source tree", () => {
     expect(PUBLIC_RUNTIME_EXPORTS["platform/storage"].public).toEqual([
       "loadRecord",
-      "removeRecord",
+      "deleteRecord",
       "saveRecord",
       "scopedStorageKey",
     ]);

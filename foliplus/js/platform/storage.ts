@@ -5,12 +5,12 @@
 //   - custom inline scripts have no module loader, so they read the same
 //     helpers off `window.foliplus.platform.storage`. The shared runtime always
 //     publishes all four names there (scopedStorageKey, loadRecord, saveRecord,
-//     removeRecord) through PUBLIC_RUNTIME_EXPORTS in
+//     deleteRecord) through PUBLIC_RUNTIME_EXPORTS in
 //     script/build/scan-registry.mjs: a component importing only one name must
 //     not tree-shake the rest out of that global.
 //
 // scopedStorageKey only builds the per-map key. loadRecord/saveRecord/
-// removeRecord own the localStorage I/O, the JSON encoding and the logged
+// deleteRecord own the localStorage I/O, the JSON encoding and the logged
 // failure fallback (null / false / false). A component that owns a durable
 // record should use the persistence kernel (#core/persistence) instead: it adds
 // the version gate, debounce, retry and record ownership on top of these raw
@@ -23,7 +23,7 @@
 //
 // Parse boundary: `loadRecord` is the ONLY reader here, and its JSON.parse
 // sits inside the try/catch - malformed stored JSON logs and returns null,
-// never throws to the caller. `removeRecord`/`saveRecord` failures are
+// never throws to the caller. `deleteRecord`/`saveRecord` failures are
 // likewise swallowed to their false returns. Callers that need shape
 // validation beyond "parses" validate at THEIR record boundary (the
 // persistence kernel's envelope check, the filter parser's whole-tree
@@ -66,7 +66,7 @@ const loadRecord = <T>(key: string, name = "foliplus"): T | null => {
  * @param name - Caller component name, used as the log prefix.
  * @returns Whether the key was deleted (false when the key didn't exist).
  */
-const removeRecord = (key: string, name = "foliplus"): boolean => {
+const deleteRecord = (key: string, name = "foliplus"): boolean => {
   try {
     const existed = window.localStorage.getItem(key) !== null;
     window.localStorage.removeItem(key);
@@ -97,4 +97,4 @@ const saveRecord = (key: string, data: unknown, name = "foliplus"): boolean => {
   }
 };
 
-export { loadRecord, removeRecord, saveRecord, scopedStorageKey };
+export { loadRecord, deleteRecord, saveRecord, scopedStorageKey };

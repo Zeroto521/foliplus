@@ -5,7 +5,7 @@
 // window.localStorage itself. Keeping the port this thin is what lets the
 // kernel tests run against an in-memory fake without a DOM.
 import type { StoragePort } from "./type.js";
-import { loadRecord, removeRecord, saveRecord } from "#platform/storage.js";
+import { deleteRecord, loadRecord, saveRecord } from "#platform/storage.js";
 
 /** The record name used when a caller does not name its record. The kernel
  *  owner (`record.ts`) still spells the same fallback; it is being edited in
@@ -16,7 +16,7 @@ const DEFAULT_RECORD_NAME = "persistence";
 const platformStorage: StoragePort = {
   read: (key, name) => loadRecord<unknown>(key, name ?? DEFAULT_RECORD_NAME),
   write: (key, value, name) => saveRecord(key, value, name ?? DEFAULT_RECORD_NAME),
-  remove: (key, name) => removeRecord(key, name ?? DEFAULT_RECORD_NAME),
+  remove: (key, name) => deleteRecord(key, name ?? DEFAULT_RECORD_NAME),
 };
 
 export { DEFAULT_RECORD_NAME, platformStorage };

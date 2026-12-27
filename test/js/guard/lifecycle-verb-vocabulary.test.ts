@@ -44,7 +44,6 @@ const VERB_CONTRACT = {
       "removePressListener",
       "removePreview",
       "removeProperty",
-      "removeRecord",
       "removeViewChangeListener",
     ],
   },
@@ -52,6 +51,7 @@ const VERB_CONTRACT = {
     reason: "user-deleted data or branch only",
     names: [
       "deleteBranch",
+      "deleteRecord",
       "deleteByLayer",
       "deleteByStamp",
       "deleteConfirmKey",

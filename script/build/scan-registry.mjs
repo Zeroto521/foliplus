@@ -287,7 +287,7 @@ const collectExportedNames = filePath => {
  *  (script/build/global-namespace-plugin.mjs). */
 const PUBLIC_RUNTIME_EXPORTS = {
   "platform/storage": {
-    public: ["loadRecord", "removeRecord", "saveRecord", "scopedStorageKey"],
+    public: ["loadRecord", "deleteRecord", "saveRecord", "scopedStorageKey"],
     internal: [],
   },
 };

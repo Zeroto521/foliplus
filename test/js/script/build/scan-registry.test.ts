@@ -194,7 +194,7 @@ describe("generateRegistry", () => {
     "export const scopedStorageKey = () => {};",
     "export const loadRecord = () => {};",
     "export const saveRecord = () => {};",
-    "export const removeRecord = () => {};",
+    "export const deleteRecord = () => {};",
   ].join("\n");
 
   /** Build a fake foliplus/js tree and return (jsDir, outputDir). `seed`
@@ -277,10 +277,10 @@ describe("generateRegistry", () => {
     generate(jsDir, buildDir, PUBLIC_RUNTIME_EXPORTS);
     const output = readRegistry(buildDir);
     expect(output).toContain(
-      'import { loadRecord, removeRecord, saveRecord, scopedStorageKey } from "#platform/storage.js";',
+      'import { deleteRecord, loadRecord, saveRecord, scopedStorageKey } from "#platform/storage.js";',
     );
     expect(output).toMatch(
-      /window\.foliplus\.platform\["storage"\] \?\?= \{ [^}]*loadRecord[^}]*removeRecord[^}]*saveRecord[^}]*scopedStorageKey[^}]* \};/,
+      /window\.foliplus\.platform\["storage"\] \?\?= \{ [^}]*deleteRecord[^}]*loadRecord[^}]*saveRecord[^}]*scopedStorageKey[^}]* \};/,
     );
     // Other modules still publish exactly what components import.
     expect(output).toContain('window.foliplus.platform["dom"] ??= { dom };');
