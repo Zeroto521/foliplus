@@ -243,7 +243,7 @@ type CapabilityTier = (typeof CAP_TIER)[keyof typeof CAP_TIER];
  *  its rows read. */
 type SurfaceReads = {
   readonly layer: L.Layer | null;
-  readonly canvas?: boolean;
+  readonly hasCanvas?: boolean;
   readonly paneSpecs?: readonly { readonly role: string }[];
 };
 
@@ -289,7 +289,7 @@ const CAPABILITY_PROFILE = {
     probe: null,
     cluster: CAP_TIER.NATIVE,
     surface: opts =>
-      opts.layer ? CAP_TIER.NATIVE : opts.canvas ? CAP_TIER.PANE : CAP_TIER.NONE,
+      opts.layer ? CAP_TIER.NATIVE : opts.hasCanvas ? CAP_TIER.PANE : CAP_TIER.NONE,
   },
   label: {
     probe: null,
@@ -414,7 +414,7 @@ interface SurfaceFaceOpts {
   /** The panes this layer paints into, in draw order. */
   paneSpecs?: readonly PaneSpec[];
   /** True for a `createCanvas` surface: its pane carries a canvas, not SVG. */
-  canvas?: boolean;
+  hasCanvas?: boolean;
   /** The fill of a solid-color basemap. Its presence decides the surface's
    *  shape, not its value — see `SurfaceDeclaration.color`. */
   color?: string | null;
@@ -564,7 +564,7 @@ const detectCapabilities = (
   }
 
   // The surface paints into panes we own — declared, sub, or synthesized — so
-  // one style write per pane covers every child. `opts.canvas` covers the
+  // one style write per pane covers every child. `opts.hasCanvas` covers the
   // createCanvas shape, whose canvas element sits inside its own dedicated
   // pane. Since R11 the canvas face bakes layerAlpha into its draws
   // (`#core/layer/paint/canvasAlpha.js`); the capability still reports `"pane"` because
@@ -574,7 +574,7 @@ const detectCapabilities = (
   const hasContentPanes =
     Boolean(opts.paneName) ||
     (opts.paneSpecs && opts.paneSpecs.length > 0) || // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing -- left side can be false
-    opts.canvas;
+    opts.hasCanvas;
 
   // The pane carrier is real for this surface when the FULL tree audits
   // migratable — every visible leaf belongs to a family the migrator
@@ -585,7 +585,7 @@ const detectCapabilities = (
   // an opacity write the carrier never delivers. The probe above answered
   // this and the two vector axes plus size in one visit.
   const paneCarrier =
-    Boolean(opts.canvas) || (layer != null && carrier.migratable !== "mixed");
+    Boolean(opts.hasCanvas) || (layer != null && carrier.migratable !== "mixed");
 
   // Visibility carrier: "native" for any surface backed by a real L.Layer
   // (map membership), "pane" for canvas-only surfaces (heatmap / color face),
@@ -598,7 +598,7 @@ const detectCapabilities = (
   // (not through the tree), and the other early branches are declaration-
   // fixed; re-probing them on an audit would overwrite an honest answer with
   // a probe that does not apply.
-  const treeDerived = !opts.canvas && layer != null;
+  const treeDerived = !opts.hasCanvas && layer != null;
 
   if (hasContentPanes) {
     return {

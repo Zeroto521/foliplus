@@ -76,7 +76,7 @@ interface SurfaceDeclaration {
   kind: LayerKind;
   custom: boolean;
   paneName: string | null;
-  canvas: boolean;
+  hasCanvas: boolean;
   /** Whether the declaration names a color fill. Presence, not value: a color
    *  that changes is a repaint, not a rebuild, so the value stays out of the
    *  declaration — but a layer that stops being a color surface does describe
@@ -256,7 +256,7 @@ class LayerSurface implements LayerSurfaceContract {
       kind: kindOf(opts),
       custom: opts.custom !== undefined,
       paneName: declared,
-      canvas: opts.canvas === true,
+      hasCanvas: opts.hasCanvas === true,
       color: opts.color != null,
       getBounds: opts.getBounds ?? null,
     };
@@ -288,7 +288,7 @@ class LayerSurface implements LayerSurfaceContract {
       );
       // The base pane books first (panes[0] is the content pane), then the
       // admitted sub-panes in declaration order.
-      this.addPane(declared, !opts.canvas, base?.role, base?.order);
+      this.addPane(declared, !opts.hasCanvas, base?.role, base?.order);
       for (const spec of bookable) {
         if (spec.name === declared) continue;
         this.addPane(spec.name, false, spec.role, spec.order);
@@ -620,7 +620,7 @@ class LayerSurface implements LayerSurfaceContract {
     // path that deletes its DOM. Releasing the lease here would leave that call
     // with nothing to check against, and the element would stay on the map with
     // nobody left to take it off.
-    const canvasPane = this.surfaceDecl.canvas ? this.surfaceDecl.paneName : null;
+    const canvasPane = this.surfaceDecl.hasCanvas ? this.surfaceDecl.paneName : null;
     for (const name of this.acquiredPanes) {
       if (name === canvasPane) continue;
       this.host.releasePane(
@@ -721,7 +721,7 @@ class LayerSurface implements LayerSurfaceContract {
       this.surfaceDecl.kind === kindOf(opts) &&
       this.surfaceDecl.custom === (opts.custom !== undefined) &&
       this.surfaceDecl.paneName === this.normalizeDeclared(opts.paneName) &&
-      this.surfaceDecl.canvas === Boolean(opts.canvas) &&
+      this.surfaceDecl.hasCanvas === Boolean(opts.hasCanvas) &&
       this.surfaceDecl.color === (opts.color != null) &&
       Boolean(this.surfaceDecl.getBounds) === Boolean(opts.getBounds ?? null) &&
       samePanes

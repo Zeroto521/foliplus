@@ -94,7 +94,7 @@ const kindFor = (opts: RegisterLayerOpts, layer: L.Layer | null): LayerKind =>
     kind: opts.kind,
     color: opts.color,
     custom: opts.custom,
-    canvas: Boolean(opts.canvas),
+    hasCanvas: Boolean(opts.canvas),
     layer,
   });
 

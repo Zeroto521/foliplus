@@ -100,7 +100,7 @@ describe("LayerSurface pane resolution", () => {
       id: "heat",
       layer: null,
       paneName: `${CONST.CANVAS_PANE_PREFIX}heat`,
-      canvas: true,
+      hasCanvas: true,
     });
     expect(surface.paneNames).toEqual([`${CONST.CANVAS_PANE_PREFIX}heat`]);
     expect(surface.panes[0].renderer).toBeNull();

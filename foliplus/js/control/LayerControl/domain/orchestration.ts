@@ -276,7 +276,7 @@ class LayerOrchestration {
       custom: layerInfo.carrier.custom,
       paneName: layerInfo.paneName,
       paneSpecs: withLabelSpec(layerInfo, layer),
-      canvas: Boolean(layerInfo.carrier.canvas),
+      hasCanvas: Boolean(layerInfo.carrier.canvas),
       getBounds: layerInfo.getBounds,
       color: layerInfo.color,
     };
