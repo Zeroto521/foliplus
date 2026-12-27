@@ -238,6 +238,15 @@ const sortedRecord = (record: Record<string, string[]>): string =>
       .map(key => [key, record[key]]),
   );
 
+/** The JS ICON_FACE_KEYS record body, as text — the symmetric counterpart of
+ *  {@link pyIconFaceBlock}, so neither side is parsed from the whole file. */
+const jsIconFaceBlock = (src: string): string =>
+  /const ICON_FACE_KEYS[^=]*=\s*\{([\s\S]*?)\n\};/.exec(src)?.[1] ?? "";
+/** The JS MARKER_FACE_KEYS record body, as text — the symmetric counterpart of
+ *  {@link pyMarkerFaceBlock}. */
+const jsMarkerFaceBlock = (src: string): string =>
+  /const MARKER_FACE_KEYS[^=]*=\s*\{([\s\S]*?)\n\};/.exec(src)?.[1] ?? "";
+
 /** True when name is imported from module, whatever the import style: one
  *  line, parenthesised multi-line, reordered names, or aliased. Pinning one
  *  exact import statement would false-fail on a legal reformat. */
@@ -617,7 +626,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
         name: "every multi-word face key accepts its snake spelling on both sides",
         run: () => {
           const py = pyFaceKeys(pyIconFaceBlock(readSource(PY_FACE)));
-          const js = jsFaceKeys(readSource(JS_FACE));
+          const js = jsFaceKeys(jsIconFaceBlock(readSource(JS_FACE)));
           expect(py.colorOpacity).toEqual(["colorOpacity", "color_opacity"]);
           expect(js.colorOpacity).toEqual(["colorOpacity", "color_opacity"]);
         },
@@ -628,10 +637,10 @@ const TWIN_SUBJECTS: TwinSubject[] = [
           expect(
             Object.keys(pyFaceKeys(pyMarkerFaceBlock(readSource(PY_FACE)))),
           ).toEqual(["colorOpacity"]);
-          const marker =
-            /const MARKER_FACE_KEYS[^=]*=\s*\{([\s\S]*?)\n\};/.exec(
-              readSource(JS_FACE),
-            )?.[1] ?? "";
+          // The JS marker block aliases the icon key spec (`colorOpacity:
+          // ICON_FACE_KEYS.colorOpacity`), so it is read by key name rather
+          // than by an inline spellings array — same as its Python twin.
+          const marker = jsMarkerFaceBlock(readSource(JS_FACE));
           expect([...marker.matchAll(/(\w+):/g)].map(m => m[1])).toEqual([
             "colorOpacity",
           ]);
