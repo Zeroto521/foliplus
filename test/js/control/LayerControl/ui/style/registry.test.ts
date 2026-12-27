@@ -659,22 +659,6 @@ describe("LayerControl style-panel dimension registry — default valueSource", 
     expect(registered.valueSource!(ui, "overlay1")).toBe("author");
   });
 
-  it("rejects a hand-written intentKeys list", () => {
-    // Intent keys are derived from DIMENSION_REGISTRY; a descriptor that
-    // copies them is a second source and must fail loudly.
-    const copiedDim = {
-      key: "test.dim.copied",
-      gate: () => true,
-      value: () => 1,
-      row: () => document.createElement("div"),
-      intentKeys: ["opacity"] as never,
-      contentChange: { kind: "none" },
-    } as unknown as LayerDimension<number>;
-    expect(() => registerDimension(copiedDim)).toThrow(
-      /derived from DIMENSION_REGISTRY/,
-    );
-  });
-
   it("a content dim (label) without intentKeys gets no valueSource", () => {
     expect(LABEL_DIMENSION.valueSource).toBeUndefined();
   });

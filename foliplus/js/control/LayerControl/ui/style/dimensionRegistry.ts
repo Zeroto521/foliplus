@@ -49,13 +49,16 @@ const log = createLogger(() => CONFIG.name);
  *  owning module exports, so the registry and the module constant are the
  *  same object (identity is pinned by registry.test.ts). */
 const defineDimension = <D>(d: LayerDimension<D>): LayerDimension<D> => {
+  // Intent keys are a domain fact of the core table, never a descriptor
+  // literal: the array is derived here and only feeds the default
+  // three-state valueSource below, so a descriptor never carries a second
+  // parallel list (a content dimension has no keys and gets no valueSource).
   const intentKeys = intentKeysOf(d.key);
-  const base = { ...d, intentKeys };
-  return intentKeys.length > 0 && !base.valueSource
+  return intentKeys.length > 0 && !d.valueSource
     ? {
-        ...base,
+        ...d,
         valueSource: (ui: LayerUI, layerId: string): DimensionValueSource => {
-          if (!base.gate(ui, layerId)) return STYLE_PROVENANCE.NONE;
+          if (!d.gate(ui, layerId)) return STYLE_PROVENANCE.NONE;
           // Every owned key is a provenance-marked override (the style dims
           // that install this default all stamp LayerOverride keys); the type
           // is IntentKey[] because PaintDimension.intentKeys is that wide, but
@@ -67,7 +70,7 @@ const defineDimension = <D>(d: LayerDimension<D>): LayerDimension<D> => {
             : STYLE_PROVENANCE.AUTHOR;
         },
       }
-    : base;
+    : d;
 };
 
 /** Store one defined descriptor. Throws on a duplicate key - a registry that
@@ -76,17 +79,6 @@ const defineDimension = <D>(d: LayerDimension<D>): LayerDimension<D> => {
 const registerDimension = <D>(d: LayerDimension<D>): LayerDimension<D> => {
   if (registry.has(d.key)) {
     throw new Error(log.msg(`dimension "${d.key}" already registered`));
-  }
-  // Intent keys are a domain fact of the core table, never a descriptor
-  // literal: a hand-written list that disagrees is a second source and fails
-  // loudly instead of drifting.
-  const intentKeys = intentKeysOf(d.key);
-  if (d.intentKeys && [...d.intentKeys].join() !== intentKeys.join()) {
-    throw new Error(
-      log.msg(
-        `dimension "${d.key}" intentKeys must be derived from DIMENSION_REGISTRY`,
-      ),
-    );
   }
   registry.set(d.key, d);
   return d;
