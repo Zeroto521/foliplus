@@ -15,12 +15,13 @@ import { globSync } from "tinyglobby";
 import { describe, expect, it } from "vitest";
 
 // Guards on the build toolchain: how the scripts expose themselves, how the
-// `#script/*` alias is declared, how the lint config claims them, and that
+// `#script/*` alias is declared, how the lint config claims them, that
 // test/js/script/ mirrors script/ — one test file per real module, subdirectories
-// included. None of these test a module in script/, so none of them live in
-// test/js/script/: that directory stays a strict one-test-file-per-module
-// mapping, and this file — named for what it guards, not for a module — owes
-// no entry to the naming rule it enforces.
+// included — and that every third-party action is pinned to a single ref across
+// all of `.github` (workflows plus nested composite actions). None of these test
+// a module in script/, so none of them live in test/js/script/: that directory
+// stays a strict one-test-file-per-module mapping, and this file — named for what
+// it guards, not for a module — owes no entry to the naming rule it enforces.
 //
 // Resolved against cwd, the same repo root every build script assumes.
 const ROOT = resolve(".");
@@ -668,6 +669,140 @@ describe("guard-tree layout", () => {
       misplaced,
       `has a script/check twin — belongs in script/check/: ${misplaced.join(", ")}`,
     ).toEqual([]);
+  });
+});
+
+// ── third-party actions: one ref per action across all of `.github` ──
+// Dependabot's `github-actions` ecosystem scans the repository root, so a
+// composite under `.github/actions/<name>/` is invisible to it and its pinned
+// versions fall behind the workflows that call it on their own. That drift is
+// silent: the job still runs, just on two different releases of the same action.
+// The fix is a single source of truth — every `uses:` of one action must name the
+// same ref — so this scans the whole `.github` tree, not just workflows.
+type ActionFile = { path: string; text: string };
+
+/** One non-local `uses:` entry: the action name, its ref, and where it sits. */
+type ActionUse = { name: string; ref: string; where: string };
+
+/** YAML starts a comment at `#` only at line start or after whitespace, so a
+ *  `#` inside a value (`a#b`) survives and a trailing note does not. */
+const withoutComment = (line: string): string => {
+  const hit = /(^|\s)#/.exec(line);
+  return hit ? line.slice(0, hit.index) : line;
+};
+
+/** Every non-local `uses:` in one YAML text, in document order. Local
+ *  (`./…`) actions carry no version and `docker://` refs are images, not
+ *  actions — neither can drift, so neither is collected. A `# uses:` comment is
+ *  not a pin and is stripped first. */
+const collectThirdPartyUses = (path: string, text: string): ActionUse[] => {
+  const found: ActionUse[] = [];
+  text.split(/\r?\n/).forEach((line, index) => {
+    const hit = /^\s*(?:-\s*)?uses:\s*([^\s#]+)\s*$/.exec(withoutComment(line));
+    if (!hit) return;
+    const spec = hit[1];
+    if (spec.startsWith("./") || spec.startsWith("docker://")) return;
+    const at = spec.lastIndexOf("@");
+    if (at < 1) return;
+    found.push({
+      name: spec.slice(0, at),
+      ref: spec.slice(at + 1),
+      where: `${path}:${index + 1}`,
+    });
+  });
+  return found;
+};
+
+/** One problem per action whose ref is not the same in every file: the refs it
+ *  was found under, each with its `file:line`. */
+const versionDriftProblems = (files: ActionFile[]): string[] => {
+  const byAction = new Map<string, ActionUse[]>();
+  for (const { path, text } of files) {
+    for (const use of collectThirdPartyUses(path, text)) {
+      byAction.set(use.name, [...(byAction.get(use.name) ?? []), use]);
+    }
+  }
+  const problems: string[] = [];
+  for (const name of [...byAction.keys()].sort()) {
+    const uses = byAction.get(name) ?? [];
+    const refs = new Set(uses.map(use => use.ref));
+    if (refs.size < 2) continue;
+    const detail = uses
+      .map(use => `${use.ref} at ${use.where}`)
+      .sort()
+      .join("; ");
+    problems.push(`${name}: ${refs.size} refs — ${detail}`);
+  }
+  return problems;
+};
+
+const workflowYamls = (): string[] =>
+  globSync({ cwd: ROOT, patterns: [".github/workflows/*.{yml,yaml}"] }).sort();
+
+/** Recursive: the drift this guards lives in nested composites, not at the
+ *  `.github/actions/` top level alone. */
+const compositeYamls = (): string[] =>
+  globSync({ cwd: ROOT, patterns: [".github/actions/**/action.{yml,yaml}"] }).sort();
+
+const readActionFiles = (paths: string[]): ActionFile[] =>
+  paths.map(path => ({ path, text: readFileSync(resolve(ROOT, path), "utf8") }));
+
+describe("third-party action versions", () => {
+  it("scans every workflow and every nested composite action", () => {
+    // Floors, not equalities: measured 2026-12-27 — 3 workflows, 5 composite
+    // actions, 31 non-local `uses:` entries. A glob that silently stopped
+    // matching would leave the drift assertion below vacuously green.
+    expect(workflowYamls().length).toBeGreaterThanOrEqual(2);
+    expect(compositeYamls().length).toBeGreaterThanOrEqual(2);
+    const uses = readActionFiles([...workflowYamls(), ...compositeYamls()]).flatMap(
+      file => collectThirdPartyUses(file.path, file.text),
+    );
+    expect(uses.length).toBeGreaterThanOrEqual(30);
+    // Both halves must contribute, or the scan covers only one of them.
+    expect(uses.some(use => use.where.startsWith(".github/actions/"))).toBe(true);
+    expect(uses.some(use => use.where.startsWith(".github/workflows/"))).toBe(true);
+  });
+
+  it("pins each third-party action to one ref everywhere it is used", () => {
+    const problems = versionDriftProblems(
+      readActionFiles([...workflowYamls(), ...compositeYamls()]),
+    );
+    expect(
+      problems,
+      `one action, one ref — bump every call site together:\n${problems.join("\n")}`,
+    ).toEqual([]);
+  });
+
+  it("reports drift, accepts one ref, and ignores a commented-out ref", () => {
+    const file = (path: string, ref: string): ActionFile => ({
+      path,
+      text: `steps:\n  - uses: actions/cache@${ref}\n`,
+    });
+
+    // RED: the same action under two refs is the failure this guard exists for.
+    const drifted = versionDriftProblems([file("a.yaml", "v4"), file("b.yaml", "v6")]);
+    expect(drifted).toHaveLength(1);
+    expect(drifted[0]).toContain("actions/cache");
+    expect(drifted[0]).toContain("v4 at a.yaml:2");
+    expect(drifted[0]).toContain("v6 at b.yaml:2");
+
+    // GREEN: the same ref everywhere is not drift.
+    expect(versionDriftProblems([file("a.yaml", "v6"), file("b.yaml", "v6")])).toEqual(
+      [],
+    );
+
+    // A comment is not a pin: a commented-out old ref must not count, and a
+    // trailing note must not become part of the ref.
+    const commented =
+      "# uses: actions/cache@v1\nsteps:\n  - uses: actions/cache@v6 # was v4\n";
+    expect(collectThirdPartyUses("c.yaml", commented)).toEqual([
+      { name: "actions/cache", ref: "v6", where: "c.yaml:3" },
+    ]);
+
+    // Local actions and docker images carry no ref to compare.
+    const local =
+      "steps:\n  - uses: ./.github/actions/setup-deps\n  - uses: docker://alpine:3\n";
+    expect(collectThirdPartyUses("d.yaml", local)).toEqual([]);
   });
 });
 

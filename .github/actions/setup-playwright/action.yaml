@@ -1,0 +1,35 @@
+name: Setup Playwright
+description: >-
+  Restore the Playwright browser cache and install Chromium. `browser` and
+  `browser-probe` ran the identical three steps — resolve the installed
+  Playwright version, cache `~/.cache/ms-playwright` under that version, install
+  Chromium — so they live here once.
+
+  Keying the cache by the resolved version needs no lockfile: `playwright
+  install` still diffs the restored browsers against its own `browsers.json`, so
+  a stale cache can never hide a required revision, and the key only governs the
+  hit rate. No outputs are exposed because no caller reads the version outside
+  this action.
+
+  The CDN cache proxy's `/tmp/foliplus-cdn-cache` entry is NOT part of this
+  action: only `browser` populates it, and it is an independent path, so the
+  caller restores it on its own schedule (before `make test-browser`).
+
+runs:
+  using: composite
+  steps:
+    - id: pwver
+      name: Resolve Playwright version
+      shell: bash
+      run: |
+        version=$(uv run python -c 'import importlib.metadata as m; print(m.version("playwright"))')
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/cache@v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.pwver.outputs.version }}
+        restore-keys: playwright-${{ runner.os }}-
+
+    - shell: bash
+      run: uv run playwright install chromium
