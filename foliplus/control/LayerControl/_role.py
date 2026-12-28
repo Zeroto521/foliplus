@@ -17,7 +17,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Literal, get_args
 
-from foliplus._declaration import warn_foliplus
+from foliplus._declaration import reject_section
 
 LayerRole = Literal["base", "overlay"]
 
@@ -76,11 +76,7 @@ def normalize_role_defaults(
         return None
 
     def reject(section: str, reason: str) -> None:
-        note = f"{owner}:roles:{section}:{reason}"
-        warn_foliplus(
-            note,
-            f"{owner} declares {source}[{section!r}] {reason} - ignored",
-        )
+        reject_section(owner, source, section, reason, vocab="roles")
 
     if not isinstance(raw, Mapping):
         reject("-", f"as {type(raw).__name__}; expected a mapping of sections")

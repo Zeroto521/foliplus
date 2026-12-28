@@ -19,7 +19,7 @@ from __future__ import annotations
 import unicodedata
 from collections.abc import Mapping
 
-from foliplus._declaration import normalize_folder, warn_foliplus
+from foliplus._declaration import normalize_folder, reject_section, warn_foliplus
 from foliplus._whitespace import fold_shared_whitespace, trim_shared_whitespace
 
 from ._role import LAYER_ROLES
@@ -71,11 +71,7 @@ def normalize_folder_defaults(
         return None
 
     def reject(section: str, reason: str) -> None:
-        note = f"{owner}:folders:{section}:{reason}"
-        warn_foliplus(
-            note,
-            f"{owner} declares {source}[{section!r}] {reason} - ignored",
-        )
+        reject_section(owner, source, section, reason, vocab="folders")
 
     if not isinstance(raw, Mapping):
         reject("-", f"as {type(raw).__name__}; expected a mapping of sections")
