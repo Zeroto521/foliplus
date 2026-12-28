@@ -103,6 +103,33 @@ describe("assertDerivedAgree", () => {
     ).toThrow(/rebuilt reference: byId has 1 rows/);
   });
 
+  it("reports a rebuild whose idsView disagrees with the live projection", () => {
+    const rebuilt = makeSnapshot();
+    rebuilt.idsView = ["b1", "o1"];
+    expect(() =>
+      assertDerivedAgree(makeSnapshot(), { rebuild: () => rebuilt }),
+    ).toThrow(/idsView .* != rebuilt/);
+  });
+
+  it("reports a rebuild whose positionById disagrees with the live projection", () => {
+    const rebuilt = makeSnapshot();
+    rebuilt.positionById = new Map([
+      ["o1", 1],
+      ["b1", 0],
+    ]);
+    expect(() =>
+      assertDerivedAgree(makeSnapshot(), { rebuild: () => rebuilt }),
+    ).toThrow(/positionById\["o1"\] = 0, rebuilt 1/);
+  });
+
+  it("reports a rebuild whose base boundary disagrees with the live projection", () => {
+    const rebuilt = makeSnapshot();
+    rebuilt.firstBaseIdx = 0;
+    expect(() =>
+      assertDerivedAgree(makeSnapshot(), { rebuild: () => rebuilt }),
+    ).toThrow(/firstBaseIdx = 1, rebuilt 0/);
+  });
+
   it("aggregates every problem into one labelled error", () => {
     const snapshot = makeSnapshot();
     snapshot.idsView = ["b1"];
