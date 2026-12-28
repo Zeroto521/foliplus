@@ -16,6 +16,7 @@ import {
   stepNode,
   suppress,
 } from "#core/layer/index.js";
+import { asInvalidInput } from "../../fixture.js";
 
 const doc = (nodes: OrderDoc["nodes"]): OrderDoc => ({ nodes });
 
@@ -47,7 +48,11 @@ describe("isOrderDoc", () => {
     expect(
       isOrderDoc(
         doc({
-          "layer:a": { kind: "bogus", parent: null, rank: "a0" } as never,
+          "layer:a": {
+            kind: asInvalidInput<(typeof ORDER_KIND)[keyof typeof ORDER_KIND]>("bogus"),
+            parent: null,
+            rank: "a0",
+          },
         }),
       ),
     ).toBe(false);

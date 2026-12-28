@@ -1,6 +1,7 @@
 // test/js/core/layer/query/api — facade delegation and no-bypass pins.
 import { describe, expect, it, vi } from "vitest";
 import { type Command, forwardDispatch, layerQueryOf } from "#core/layer/index.js";
+import { asDouble } from "../../fixture.js";
 
 const source = {
   view: () => ({ rows: [], version: 7 }),
@@ -9,11 +10,11 @@ const source = {
   getFilterValue: () => ({ kind: "atom" }),
   getFilterSlot: () => ({ source: "generic" }),
   getFilterModel: () => ({ dimensions: [], filter: undefined, kept: 1, total: 2 }),
-} as never;
+};
 
 describe("layerQueryOf", () => {
   it("delegates the read slots it owns", () => {
-    const q = layerQueryOf(source);
+    const q = layerQueryOf(asDouble<Parameters<typeof layerQueryOf>[0]>(source));
     expect(q.view().version).toBe(7);
     expect(q.getLayer("a")).toEqual({ id: "a" });
     expect(q.getLayerPanes("a")).toEqual(["overlayPane"]);
@@ -28,7 +29,7 @@ describe("layerQueryOf", () => {
   });
 
   it("keeps the lightweight stub's fallbacks for absent slots", () => {
-    const q = layerQueryOf({} as never);
+    const q = layerQueryOf({});
     expect(q.view()).toEqual({ rows: [], version: 0 });
     expect(q.getLayer("x")).toBeNull();
     expect(q.getLayerPanes("x")).toEqual([]);

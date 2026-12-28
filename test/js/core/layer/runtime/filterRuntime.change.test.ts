@@ -13,6 +13,7 @@ import {
   builtinFilterHostRegistration,
 } from "#core/layer/index.js";
 import { bindFilterPersistence } from "#core/layer/runtime/filterRuntime.js";
+import { asInvalidInput } from "../../fixture.js";
 
 type FilterRuntime = ReturnType<typeof bindFilterPersistence>;
 
@@ -40,7 +41,7 @@ const mapOf = () => ({
 });
 
 const runtimeOf = (map: ReturnType<typeof mapOf>): FilterRuntime =>
-  bindFilterPersistence(map as never, memoryAdapter());
+  bindFilterPersistence(map, memoryAdapter());
 
 const hostOf = (overrides: Partial<FilterSourceHost> = {}): FilterSourceHost => ({
   normalize: filter => filter,
@@ -64,7 +65,7 @@ const alwaysExists = () => true;
 
 const watch = (map: ReturnType<typeof mapOf>) => {
   const spy = vi.fn();
-  ensureEvents(map as never).on(EVENTS.LAYER_FILTER_CHANGED, spy);
+  ensureEvents(map).on(EVENTS.LAYER_FILTER_CHANGED, spy);
   return spy;
 };
 
@@ -97,7 +98,10 @@ describe("filterRuntime - one filter-change notification", () => {
     );
     runtime.dispatchFilter(filter("p", RANGE), alwaysExists);
     expect(spy).toHaveBeenCalledTimes(1);
-    runtime.dispatchFilter(filter("p", { kind: "atom" } as never), alwaysExists);
+    runtime.dispatchFilter(
+      filter("p", asInvalidInput<LayerFilter>({ kind: "atom" })),
+      alwaysExists,
+    );
     expect(spy).toHaveBeenCalledTimes(1);
   });
 

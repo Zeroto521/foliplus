@@ -5,6 +5,7 @@
 // released with the handle, and a no-op patch never dirties the record.
 import { describe, expect, it } from "vitest";
 import { type DomainHandle, persistenceKernelOf } from "#core/persistence/index.js";
+import { asDouble } from "../fixture.js";
 
 type Tree = Record<string, unknown>;
 
@@ -652,10 +653,10 @@ describe("path merge rejection and pruning through the public capability", () =>
     const failures: string[] = [];
     const { record } = open(error => failures.push(error.message));
     const a = record.domain("intent", treeCodec);
-    a.submit(() => [1, 2] as never);
+    a.submit(() => asDouble<Tree>([1, 2]));
     expect(record.flush()).toBe(true);
     // The authority root is an array: it only takes index segments.
-    a.patch([["x"]], () => ({ x: 1 }) as never);
+    a.patch([["x"]], () => ({ x: 1 }));
     expect(record.flush()).toBe(true);
     expect(record.read()?.intent).toEqual([1, 2]);
     expect(failures).toEqual([
@@ -667,11 +668,11 @@ describe("path merge rejection and pruning through the public capability", () =>
     const failures: string[] = [];
     const { record } = open(error => failures.push(error.message));
     const a = record.domain("intent", treeCodec);
-    a.submit(() => "text" as never);
+    a.submit(() => asDouble<Tree>("text"));
     expect(record.flush()).toBe(true);
     // "0" is an own index of the string, so the path reads as present; the
     // write then refuses to replace the scalar root with an object.
-    a.patch([["0"]], () => ({ "0": "T" }) as never);
+    a.patch([["0"]], () => ({ "0": "T" }));
     expect(record.flush()).toBe(true);
     expect(record.read()?.intent).toBe("text");
     expect(failures).toHaveLength(1);

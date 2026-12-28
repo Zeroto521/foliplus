@@ -8,6 +8,7 @@ import {
   toItems,
   withParams,
 } from "#core/geocode/index.js";
+import { asInvalidInput } from "../../fixture.js";
 
 describe("interpolate", () => {
   it("substitutes known placeholders and URL-encodes values", () => {
@@ -82,7 +83,7 @@ describe("withParams", () => {
       size: "5",
       // negative: null is outside the declared param value type; the
       // nullish-skip branch must drop it instead of serializing "null".
-      skip: null as unknown as never,
+      skip: asInvalidInput<string | number>(null),
     });
     expect(url).toContain("q=x");
     expect(url).toContain("size=5");

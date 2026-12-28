@@ -31,11 +31,10 @@
 //   harness stays out of `test/js/script/` because the guard there requires
 //   every test file to name a real module.
 // - `loadGeoJSON(scope, name)` etc. — read from `test/data/<scope>/geojson/`.
-// - `asInvalidInput<T>(value)` — one controlled assertion for negative tests
-//   that hand a wrong-shaped value across a typed seam.
-// - `asDouble<T>(shape)` — one controlled assertion for incomplete doubles;
-//   production reads only the declared fields, so the real type stays in
-//   position without `as unknown as`.
+// - `asInvalidInput<T>(value)` / `asDouble<T>(shape)` — re-exported from
+//   `./narrowCast.js`: one controlled assertion for a deliberately invalid
+//   value, and one for an incomplete double, so no call site needs an
+//   `as unknown as` to cross a typed seam.
 import { makeConfig as makeControlConfig } from "./configFixture.js";
 import { latLngBounds } from "leaflet";
 import { readFileSync } from "node:fs";
@@ -56,21 +55,7 @@ import { readSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.j
 
 type Overrides = Record<string, unknown>;
 
-/** A deliberately invalid value crossing into a typed parameter (negative
- *  tests): callers state the target type, and production is expected to reject
- *  or ignore it. One controlled assertion; no `any`, no `as unknown as`, no
- *  `as never` — the only `as T` in the negative-input path. */
-export const asInvalidInput = <T>(value: unknown): T => value as T;
-
-/** An incomplete stand-in for a production type: production reads only the
- *  fields the shape declares, so the double keeps the real type in position
- *  while retaining the shape the test authored. Generalizes the `asLayer`
- *  narrowing in core/fixture (which constrains the shape to a documented read
- *  face); `T & S` is a downcast, so one controlled assertion suffices and no
- *  `as unknown as` appears. With no shape (`S` left as `unknown`) it asserts
- *  a value forwarded through an untyped seam back to its production type. */
-export const asDouble = <T extends object, S = unknown>(shape: S): T & S =>
-  shape as T & S;
+export { asDouble, asInvalidInput } from "./narrowCast.js";
 
 /** One genuine zero-area bounds every LeafletBase stub answers with;
  *  production reads only the four corner getters and isValid. */

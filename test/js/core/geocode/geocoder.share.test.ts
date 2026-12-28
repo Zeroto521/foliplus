@@ -9,6 +9,7 @@ import {
   resolveProvider,
   reverseGeocode,
 } from "#core/geocode/index.js";
+import { asDouble } from "../../fixture.js";
 
 // Genuine WGS84 (EPSG:3857) maps: toWgs84 passes coordinates through
 // unchanged. The id is carried on the container element the map bound to.
@@ -128,7 +129,12 @@ describe("page-level geocode runtime", () => {
     );
     const cyclic: Record<string, unknown> = {};
     cyclic.self = cyclic;
-    const result = await geocode(mapA, "Cyclic Address", "en", cyclic as never);
+    const result = await geocode(
+      mapA,
+      "Cyclic Address",
+      "en",
+      asDouble<CustomProvider>(cyclic),
+    );
     expect(result).not.toBeNull();
     const providerWarns = warn.mock.calls.filter(call =>
       String(call[0]).includes("geocode provider"),
