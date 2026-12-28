@@ -71,7 +71,7 @@ that first-party components use.
 | `ui`                  | implementation detail: no contract, may disappear with a build                        |
 | `BaseControl`         | published so a control can extend it; the JS extension contract is not documented yet |
 | `isInitialized`       | runtime plumbing                                                                      |
-| `version`             | runtime plumbing                                                                      |
+| `version`             | published build version (`git describe`), same value as the artifact banner           |
 | `runtimeFingerprint`  | the schema generation this JS bundle was built against                                |
 | `contractFingerprint` | the schema generation the page's CONF was rendered with                               |
 | `onError`             | optional host hook: the runtime reads it, a custom script may assign it               |

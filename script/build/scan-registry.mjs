@@ -27,6 +27,7 @@
  */
 import { help, parseArgs, runCli } from "../args.mjs";
 import { repoRoot, resolveJsRoot } from "./build-path.mjs";
+import { PUBLIC_RUNTIME_MODULES } from "./global-surface.mjs";
 import { canonicalSpec, scanSharedImports } from "./import-scan.mjs";
 import {
   existsSync,
@@ -285,12 +286,7 @@ const collectExportedNames = filePath => {
  *  This widens the shared runtime only. Component bundles still externalize to
  *  the global and tree-shake to their own imports
  *  (script/build/global-namespace-plugin.mjs). */
-const PUBLIC_RUNTIME_EXPORTS = {
-  "platform/storage": {
-    public: ["loadRecord", "deleteRecord", "saveRecord", "scopedStorageKey"],
-    internal: [],
-  },
-};
+const PUBLIC_RUNTIME_EXPORTS = PUBLIC_RUNTIME_MODULES;
 
 /** The namespace key the generated registry publishes a spec under.
  *

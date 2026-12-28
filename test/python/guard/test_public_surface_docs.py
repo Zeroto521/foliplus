@@ -46,7 +46,7 @@ GUIDE_INDEX = "doc/source/guide/index.md"
 CORE_LAYER = "foliplus/js/core/layer"
 GLOBAL_TYPES = "foliplus/js/type/global.d.ts"
 MAP_API = "foliplus/js/core/mapApi.ts"
-SCAN_REGISTRY = "script/build/scan-registry.mjs"
+GLOBAL_SURFACE = "script/build/global-surface.mjs"
 
 # The check script is not an installed package (no __init__.py chain), so load
 # it by path like test/python/script/check/test_dead_barrel_export.py does.
@@ -237,27 +237,32 @@ def map_api_mount_fields(text: str) -> set[str]:
 
 
 def _string_list(surface: str, key: str) -> list[str] | None:
-    """The quoted names of ``key: [...]`` inside one manifest entry."""
-    match = re.search(rf"\b{key}\s*:\s*\[([^\]]*)\]", surface)
+    """The quoted names of ``key: [...]`` inside one manifest entry (the value
+    may be wrapped in ``Object.freeze([...])``)."""
+    match = re.search(rf"\b{key}\s*:\s*(?:Object\.freeze\(\s*)?\[([^\]]*)\]", surface)
     if match is None:
         return None
     return re.findall(r'"([^"]*)"', match.group(1))
 
 
 def public_runtime_exports(text: str) -> dict[str, dict[str, list[str]]]:
-    """``PUBLIC_RUNTIME_EXPORTS`` as ``spec -> {public: [...], internal: [...]}``.
+    """``PUBLIC_RUNTIME_MODULES`` as ``spec -> {public: [...], internal: [...]}``.
 
-    Read from the object literal in ``scan-registry.mjs`` (the same single
-    source the build consumes) so this guard never keeps a copy of the list;
-    a malformed literal raises instead of returning a smaller manifest.
+    Read from the single-source manifest in ``global-surface.mjs`` (the same
+    table scan-registry.mjs derives its ``PUBLIC_RUNTIME_EXPORTS`` from) so this
+    guard never keeps a copy of the list; a malformed literal raises instead of
+    returning a smaller manifest.
     """
     source = strip_js_comments(text)
-    match = re.search(r"\bPUBLIC_RUNTIME_EXPORTS\s*=\s*\{", source)
+    match = re.search(
+        r"\bPUBLIC_RUNTIME_(?:MODULES|EXPORTS)\s*=\s*(?:Object\.freeze\(\s*)?\{",
+        source,
+    )
     if match is None:
         return {}
     body = balanced_body(source, match.end() - 1, "{", "}")
     manifest: dict[str, dict[str, list[str]]] = {}
-    entries = list(re.finditer(r'"([^"]+)"\s*:\s*\{', body))
+    entries = list(re.finditer(r'"([^"]+)"\s*:\s*(?:Object\.freeze\(\s*)?\{', body))
     for entry in entries:
         spec = entry.group(1)
         if spec in manifest:
@@ -578,7 +583,7 @@ def surface_precondition_problems(
     if not mounts:
         problems.append(f"{MAP_API}: no MAP_API_MOUNTS fields found")
     if not manifest:
-        problems.append(f"{SCAN_REGISTRY}: no PUBLIC_RUNTIME_EXPORTS entries found")
+        problems.append(f"{GLOBAL_SURFACE}: no PUBLIC_RUNTIME_MODULES entries found")
     return problems
 
 
@@ -591,7 +596,7 @@ def scan_problems(root: Path = ROOT) -> list[str]:
     window_members = interface_members(global_types, "Foliplus")
     mounts = map_api_mount_fields((root / MAP_API).read_text(encoding="utf-8"))
     manifest = public_runtime_exports(
-        (root / SCAN_REGISTRY).read_text(encoding="utf-8")
+        (root / GLOBAL_SURFACE).read_text(encoding="utf-8")
     )
 
     changelog = (root / CHANGELOG).read_text(encoding="utf-8")
@@ -912,7 +917,7 @@ def test_surface_preconditions_reject_empty_sources() -> None:
         "foliplus/js/type/global.d.ts: no MapFoliplus members found",
         "foliplus/js/type/global.d.ts: no Foliplus members found",
         "foliplus/js/core/mapApi.ts: no MAP_API_MOUNTS fields found",
-        "script/build/scan-registry.mjs: no PUBLIC_RUNTIME_EXPORTS entries found",
+        "script/build/global-surface.mjs: no PUBLIC_RUNTIME_MODULES entries found",
     ]
 
 

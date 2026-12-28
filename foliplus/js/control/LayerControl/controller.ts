@@ -970,9 +970,8 @@ class LayerController implements LayerApi {
     this.orderDocValue = doc;
   }
 
-  /** The single resolve: rows/entries/z from one resolveView call (design note: rows, entries and z come from one single resolveView call
-   *  single-source). The UI + the registry read from it; the layout mirror is
-   *  only for the legacy folder-metadata reads. */
+  /** The single resolve: rows/entries/z from one resolveView call. The UI + the
+   *  registry read from it; the layout mirror is only for the legacy folder reads. */
   /** The panel's view of the order: the LAST derived projection (rows/entries/z).
    *  Never recomputed here — applyCommand owns the projection, so a reader cannot
    *  see a stale row next to a fresh z. */
@@ -2070,8 +2069,7 @@ class LayerController implements LayerApi {
     return this.orderCommand.moveLayerDown(id);
   }
 
-  /** One move entry for the three directions; the role boundary and the
-   *  already-at-the-edge answer stay with the per-direction commands. */
+  /** One move entry for the three directions; the edge answer stays per-direction. */
   moveLayer(layerId: string, to: LayerMove): boolean {
     if (to === LAYER_MOVE.UP) return this.moveLayerUp(layerId);
     if (to === LAYER_MOVE.DOWN) return this.moveLayerDown(layerId);
