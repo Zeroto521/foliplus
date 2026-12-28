@@ -122,16 +122,16 @@ const createNominatim = (baseUrl: string = DEFAULT_BASE_URL): GeocodeProvider =>
       baseUrl,
     );
   },
-  normalizeSuggest(data) {
-    if (!Array.isArray(data)) return [];
-    return data.map(toItem).filter((x): x is SuggestItem => x != null);
+  normalizeSuggest(response) {
+    if (!Array.isArray(response)) return [];
+    return response.map(toItem).filter((x): x is SuggestItem => x != null);
   },
-  normalizeSearch(data) {
-    const first = Array.isArray(data) ? data[0] : null;
+  normalizeSearch(response) {
+    const first = Array.isArray(response) ? response[0] : null;
     return toItem(first);
   },
-  normalizeReverse(data) {
-    const d = data as { display_name?: unknown } | null;
+  normalizeReverse(response) {
+    const d = response as { display_name?: unknown } | null;
     return typeof d?.display_name === "string" ? d.display_name : "";
   },
 });

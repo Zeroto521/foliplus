@@ -29,8 +29,8 @@ const createPhoton = (baseUrl: string = DEFAULT_BASE_URL): GeocodeProvider => {
     return url.toString();
   };
 
-  const normalizeSuggest = (data: unknown): SuggestItem[] =>
-    featuresToItems(data, photonDisplayName);
+  const normalizeSuggest = (response: unknown): SuggestItem[] =>
+    featuresToItems(response, photonDisplayName);
 
   return {
     kind: PROVIDER_KIND.PHOTON,
@@ -51,11 +51,11 @@ const createPhoton = (baseUrl: string = DEFAULT_BASE_URL): GeocodeProvider => {
       return url.toString();
     },
     normalizeSuggest,
-    normalizeSearch(data) {
-      return normalizeSuggest(data)[0] ?? null;
+    normalizeSearch(response) {
+      return normalizeSuggest(response)[0] ?? null;
     },
-    normalizeReverse(data) {
-      const items = normalizeSuggest(data);
+    normalizeReverse(response) {
+      const items = normalizeSuggest(response);
       return items[0]?.displayName ?? "";
     },
   };

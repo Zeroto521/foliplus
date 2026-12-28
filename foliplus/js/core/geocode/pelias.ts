@@ -31,8 +31,8 @@ const createPelias = (baseUrl: string = DEFAULT_BASE_URL): GeocodeProvider => {
     return url.toString();
   };
 
-  const normalizeSuggest = (data: unknown): SuggestItem[] =>
-    featuresToItems(data, peliasDisplayName);
+  const normalizeSuggest = (response: unknown): SuggestItem[] =>
+    featuresToItems(response, peliasDisplayName);
 
   return {
     kind: PROVIDER_KIND.PELIAS,
@@ -56,11 +56,11 @@ const createPelias = (baseUrl: string = DEFAULT_BASE_URL): GeocodeProvider => {
       return url.toString();
     },
     normalizeSuggest,
-    normalizeSearch(data) {
-      return normalizeSuggest(data)[0] ?? null;
+    normalizeSearch(response) {
+      return normalizeSuggest(response)[0] ?? null;
     },
-    normalizeReverse(data) {
-      return normalizeSuggest(data)[0]?.displayName ?? "";
+    normalizeReverse(response) {
+      return normalizeSuggest(response)[0]?.displayName ?? "";
     },
   };
 };
