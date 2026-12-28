@@ -795,9 +795,10 @@ class LayerController implements LayerApi {
         // write: capture it on the store's declaration channel (in-memory,
         // never persisted, never marks the slot owned) so a reload keeps the
         // user's own committed value when they took the slot. The committed
-        // mirror on the registry row is deliberately not seeded here:
-        // filterHost.commit is its single write funnel, and a read with no
-        // intent already falls back to this declaration.
+        // value lives on the filter store, not on the registry row — the
+        // LayerInfo filter mirror was retired. setLayerFilter is its single
+        // write-through, and a read with no intent already falls back to this
+        // declaration.
         this.filterHost.ensureHost(layerInfo.id);
         this.setFilterDeclaration(layerInfo.id, FILTER_SOURCE.GENERIC, declared);
         this.filterHost.applyClass(layerInfo.id, declared);
