@@ -38,7 +38,7 @@ import path from "node:path";
 import ts from "typescript";
 
 /** Files that declare the overlay contract (required, not violations). */
-const DECLARE_FILES = new Set([
+const DECLARATION_RELS = new Set([
   "foliplus/js/ui/listbox/dropdown.ts",
   "foliplus/js/ui/label/labelControl.ts",
   "foliplus/js/ui/form/rampForm.ts",
@@ -122,7 +122,7 @@ const findOverlayContractViolations = (
   const hits = [];
   for (const file of targets) {
     const rel = path.relative(root, file).split(path.sep).join("/");
-    if (DECLARE_FILES.has(rel)) continue;
+    if (DECLARATION_RELS.has(rel)) continue;
     const content = fs.readFileSync(file, "utf8");
     // Cheap text prefilter before the AST (see canHoldViolation): all three
     // rules need either the `createDropdown` callee or an `overlay ?` token,
