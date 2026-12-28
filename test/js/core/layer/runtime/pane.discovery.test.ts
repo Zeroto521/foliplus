@@ -94,7 +94,7 @@ describe("PaneManager", () => {
   // ── Injection gate: name validation + role enum ────────────────
   // `PaneSpec.name` lands on the DOM as a Leaflet pane id and CSS class
   // (createPane does both). A third party passing a name outside
-  // PANE_NAME_PATTERN would plant an id collision, a compound-selector
+  // PANE_NAME_RE would plant an id collision, a compound-selector
   // escape, or a script tag into the map container. Same for `role` —
   // anything outside the enum would silently price as "base" in z
   // arithmetic. Bad specs are skipped (with a warn), not thrown.
@@ -127,7 +127,7 @@ describe("PaneManager", () => {
     }
   });
 
-  it("registerPaneSpecs skips a spec with a name outside PANE_NAME_PATTERN", () => {
+  it("registerPaneSpecs skips a spec with a name outside PANE_NAME_RE", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       const map = { getPane: vi.fn(), createPane: vi.fn() };
@@ -140,7 +140,7 @@ describe("PaneManager", () => {
     }
   });
 
-  it("registerPaneSpecs accepts a name that satisfies PANE_NAME_PATTERN", () => {
+  it("registerPaneSpecs accepts a name that satisfies PANE_NAME_RE", () => {
     const map = { getPane: vi.fn(), createPane: vi.fn() };
     const pm = new PaneManager(map);
     pm.registerPaneSpecs(specs("valid-name_123", "another.valid"));

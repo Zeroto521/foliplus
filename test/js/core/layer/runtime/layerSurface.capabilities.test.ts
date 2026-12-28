@@ -485,7 +485,7 @@ describe("LayerSurface capabilities", () => {
   });
 
   it("warns when paneName fails injection safety (covers log.warn)", () => {
-    // PANE_NAME_PATTERN is /^[a-zA-Z0-9_-]+$/ — a paneName with a space or
+    // PANE_NAME_RE is /^[a-zA-Z0-9_-]+$/ — a paneName with a space or
     // special character is rejected, and the surface synthesizes a fallback
     // pane instead. The same degradation now also covers a paneName naming
     // one of Leaflet's shared panes: adopting one would route the layer's

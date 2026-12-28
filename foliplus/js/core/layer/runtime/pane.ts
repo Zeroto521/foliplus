@@ -666,7 +666,7 @@ class PaneManager {
    *
    * Injection gate: `PaneSpec.name` lands on the DOM as a pane element id
    * and CSS class (Leaflet's `createPane` does both), so a third party
-   * passing a name outside `PANE_NAME_PATTERN` would plant an id collision,
+   * passing a name outside `PANE_NAME_RE` would plant an id collision,
    * a compound-selector escape, or a script tag into the map container.
    * Same story for `role` — anything outside the enum would silently price
    * as "base" in z arithmetic and desynchronise the stack. Bad specs are
@@ -675,7 +675,7 @@ class PaneManager {
    */
   registerPaneSpecs(specs: readonly PaneSpec[]): void {
     for (const spec of specs) {
-      if (typeof spec.name !== "string" || !CONST.PANE_NAME_PATTERN.test(spec.name)) {
+      if (typeof spec.name !== "string" || !CONST.PANE_NAME_RE.test(spec.name)) {
         log.warn(`PaneSpec.name rejected for injection safety: ${String(spec.name)}`);
         continue;
       }

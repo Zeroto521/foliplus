@@ -184,7 +184,7 @@ const log = createLogger("LayerFactory");
 
 /** The pane a canvas or color surface paints into. `opts.id` is caller input
  *  and this name reaches Leaflet's `createPane` as both an element id and a
- *  CSS class, so it has to satisfy `PANE_NAME_PATTERN` first — the same gate
+ *  CSS class, so it has to satisfy `PANE_NAME_RE` first — the same gate
  *  `PaneSpec.name` and the declared `paneName` pass through. Such a pane
  *  cannot be dropped the way an invalid spec is (the content has to live
  *  somewhere), so disallowed runs collapse to `-` instead: the pane stays

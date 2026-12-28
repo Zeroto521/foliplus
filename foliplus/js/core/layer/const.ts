@@ -96,7 +96,7 @@ const COLOR_PANE_PREFIX = "foliplus-color-";
  *  land here too — the ids in `createCanvas`/`createLayers` must already
  *  satisfy this shape, and they do today because a numeric-or-alphanumeric id
  *  is what foliplus callers use. */
-const PANE_NAME_PATTERN = /^[a-zA-Z0-9_-]+$/;
+const PANE_NAME_RE = /^[a-zA-Z0-9_-]+$/;
 
 /** Geometry type names (used by layer traversal / type detection). */
 const GEOM_TYPE = {
@@ -272,7 +272,7 @@ export {
   GEOM_TYPE,
   HIDDEN,
   LAYER_KIND,
-  PANE_NAME_PATTERN,
+  PANE_NAME_RE,
   PANE_OWNER,
   PANE_ROLE,
   PAINT_KIND,
