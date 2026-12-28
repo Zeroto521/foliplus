@@ -9,7 +9,7 @@
 // A row is either enforced by named rules or explicitly planned for a later batch
 // with a reason. A planned row is not a waiver: the batch is a fixed list, so an
 // unowned row cannot hide behind free text.
-import { stripComments } from "./sourceScan.js";
+import { maskComments } from "./sourceScan.js";
 
 type BoundaryOwner = "core" | "control" | "split";
 
@@ -263,7 +263,7 @@ const BOUNDARY_RULES: readonly BoundaryRule[] = [
 
 type Hit = { readonly file: string; readonly line: number; readonly message: string };
 
-const codeLines = (src: string): string[] => stripComments(src).split(/\r?\n/);
+const codeLines = (src: string): string[] => maskComments(src).split(/\r?\n/);
 
 const scanLines = (
   sources: Record<string, string>,

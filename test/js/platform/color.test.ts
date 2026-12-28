@@ -9,7 +9,7 @@ import {
   paintColorOf,
   parseColorAlpha,
 } from "#platform/color.js";
-import { stripComments } from "#script/check/source-scan.mjs";
+import { maskComments } from "#script/check/source-scan.mjs";
 
 /** Contract boundary for the single-source hex scan.
  *
@@ -30,7 +30,7 @@ import { stripComments } from "#script/check/source-scan.mjs";
  *  What it cannot see, left to review by contract:
  *   1. a value tested after slice(1) — the '#' is gone before the test;
  *   2. a string-built regex — new RegExp("^#[0-9a-f]{6}$");
- *   3. a regex after '//' on the same line — stripComments cuts the line at a
+ *   3. a regex after '//' on the same line — maskComments cuts the line at a
  *      '//' inside an earlier string literal (a URL), hiding the real regex;
  *   4. an escaped spelling: the scan skips a '#' whose preceding character is
  *      a backslash, so a genuine '\\#' (escaped backslash, unescaped '#') is
@@ -241,7 +241,7 @@ describe("single home for the hex color regexes", () => {
     const offenders: string[] = [];
     for (const file of files) {
       if (file.endsWith(path.join("platform", "color.ts"))) continue;
-      const src = stripComments(fs.readFileSync(file, "utf8"));
+      const src = maskComments(fs.readFileSync(file, "utf8"));
       if (regexLiterals(src).some(isHandRolledHexLiteral)) {
         offenders.push(path.relative(root, file));
       }

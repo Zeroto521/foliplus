@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { stripComments } from "#script/check/source-scan.mjs";
+import { maskComments } from "#script/check/source-scan.mjs";
 
 const ROOT = resolve(".");
 const RECT = "getBoundingClientRect()";
@@ -118,7 +118,7 @@ const functionRange = (code: string, fn: string): Range | undefined => {
 const load = (): Record<string, string> => {
   const out: Record<string, string> = {};
   for (const file of new Set(RULES.map(rule => rule.file))) {
-    out[file] = stripComments(readFileSync(join(ROOT, file), "utf8"));
+    out[file] = maskComments(readFileSync(join(ROOT, file), "utf8"));
   }
   return out;
 };

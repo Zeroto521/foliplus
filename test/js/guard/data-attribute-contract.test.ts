@@ -6,7 +6,7 @@
 // occurrence in production code means a second, invisible owner — if the
 // contract changes, that site quietly keeps the old spelling. Comments and
 // documentation strings are not executable and are stripped before the scan.
-import { stripComments, walkFiles } from "./kit/sourceScan.js";
+import { maskComments, walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -39,7 +39,7 @@ const bareAttributeSites = (
 ): string[] => {
   const found: string[] = [];
   for (const { rel, src } of sources) {
-    stripComments(src)
+    maskComments(src)
       .split("\n")
       .forEach((line, i) => {
         for (const attr of Object.keys(contract)) {
@@ -64,7 +64,7 @@ const staleContractEntries = (
       const source = sources.find(s => s.rel === owner);
       // Comments are not executable: a renamed constant whose old name survives
       // only in a comment is stale, not live (same strip the bare-site scan uses).
-      if (!source || !mentionsAttribute(stripComments(source.src), attr)) {
+      if (!source || !mentionsAttribute(maskComments(source.src), attr)) {
         stale.push(`${attr}: ${owner}`);
       }
     }

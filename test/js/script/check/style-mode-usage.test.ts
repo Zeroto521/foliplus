@@ -317,7 +317,7 @@ describe("style-mode-usage remaining branch coverage", () => {
     expect(intentHits.length).toBeGreaterThanOrEqual(1);
   });
 
-  it("stripComments keeps a // comment that precedes a /* block on the same line", () => {
+  it("maskComments keeps a // comment that precedes a /* block on the same line", () => {
     const dir = synthMany({
       "foliplus/js/control/LayerControl/persistence/index.ts":
         "const m = data.fillStyleMode; // note /* fillMode */ extra\n",

@@ -247,7 +247,7 @@
   {
     "file": "test/js/guard/data-attribute-contract.test.ts",
     "mainBlob": "d1b1d58ba5fa3783ad0171c837a81c85d71e5e30",
-    "reason": "Main's #2051 added the comment-blind owner check !source.src.includes(attr); this PR intentionally supersedes that one line with the comment-aware stripComments(source.src).includes(attr) and adds the matrix test. The rest of main's hunk is carried verbatim, so this is a reviewed replacement, not a revert."
+    "reason": "Main's #2051 added the comment-blind owner check !source.src.includes(attr); this PR intentionally supersedes that one line with the comment-aware maskComments(source.src).includes(attr) and adds the matrix test. The rest of main's hunk is carried verbatim, so this is a reviewed replacement, not a revert."
   },
   {
     "file": "test/js/guard/layerapi-surface.json",

@@ -2,7 +2,7 @@ import { walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";
-import { stripComments } from "#script/check/source-scan.mjs";
+import { maskComments } from "#script/check/source-scan.mjs";
 
 const REPO_ROOT = process.cwd();
 const JS_ROOT = resolve(REPO_ROOT, "foliplus", "js");
@@ -70,7 +70,7 @@ const ALLOWLIST: readonly { file: string; count: number; reason: string }[] = [
 const relOf = (file: string) => relative(REPO_ROOT, file).split(sep).join("/");
 
 const findWrites = (src: string): number[] => {
-  const stripped = stripComments(src);
+  const stripped = maskComments(src);
   return [...stripped.matchAll(BARE_WRITE)].map(m => {
     const before = stripped.slice(0, m.index);
     return before.split("\n").length - 1;

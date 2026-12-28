@@ -36,7 +36,7 @@
 import { runCli } from "../args.mjs";
 import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { report } from "./report.mjs";
-import { SKIP_DIR, collectSources, stripComments } from "./source-scan.mjs";
+import { SKIP_DIR, collectSources, maskComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -75,7 +75,7 @@ const findBareFormClassLiterals = (root = repoRoot(import.meta.url)) => {
   for (const file of targets) {
     const rel = path.relative(root, file).split(path.sep).join("/");
     if (rel === VOCABULARY_FILE) continue;
-    const src = stripComments(fs.readFileSync(file, "utf8"));
+    const src = maskComments(fs.readFileSync(file, "utf8"));
     const lines = src.split(/\r?\n/);
     for (const [i, line] of lines.entries()) {
       for (const token of FORM_CLASS_TOKENS) {

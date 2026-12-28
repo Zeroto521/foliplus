@@ -28,7 +28,7 @@
 //
 // The contract keys are read from the generated `foliplus/js/config-schema.ts`,
 // so a schema rename updates the guard's subject instead of silently passing.
-import { stripComments, walkFiles } from "./kit/sourceScan.js";
+import { maskComments, walkFiles } from "./kit/sourceScan.js";
 import { existsSync, readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -111,7 +111,7 @@ const strippedCache = new Map<string, string>();
 const strippedOf = (rel: string): string => {
   let src = strippedCache.get(rel);
   if (src === undefined) {
-    src = stripComments(read(rel));
+    src = maskComments(read(rel));
     strippedCache.set(rel, src);
   }
   return src;
@@ -131,7 +131,7 @@ const jsFiles = (): string[] =>
 /** Property keys declared in the generated schema module. */
 const schemaKeys = (src: string): string[] => {
   const keys: string[] = [];
-  for (const match of stripComments(src).matchAll(
+  for (const match of maskComments(src).matchAll(
     /(?:^|[;{])\s*([A-Za-z_$][\w$]*)\??\s*:/gm,
   )) {
     if (!keys.includes(match[1])) keys.push(match[1]);
@@ -154,7 +154,7 @@ const findCamelConfReadsStripped = (src: string, key: string): string[] => {
 
 /** camelCase reads of a contract key off a CONF-shaped receiver. */
 const findCamelConfReads = (src: string, key: string): string[] =>
-  findCamelConfReadsStripped(stripComments(src), key);
+  findCamelConfReadsStripped(maskComments(src), key);
 
 /** Files in the tree that read `.key` in code (comments do not count). */
 const snakeReaders = (key: string): string[] =>
@@ -208,7 +208,7 @@ describe("CONFIG contract keys — one spelling per side", () => {
           `${rel} is missing`,
         ).toBe(true);
         expect(
-          stripComments(read(`foliplus/js/${rel}`)),
+          maskComments(read(`foliplus/js/${rel}`)),
           `${rel} no longer carries the internal name ${internal} (renamed to ${key}?)`,
         ).toContain(internal);
       }
@@ -217,7 +217,7 @@ describe("CONFIG contract keys — one spelling per side", () => {
 
   it("keeps the Leaflet adapter file and the INTENT vocabulary camelCase", () => {
     expect(existsSync(resolve(JS_ROOT, "core", "leaflet", "zoomRange.ts"))).toBe(true);
-    expect(stripComments(read("foliplus/js/core/layer/intent.ts"))).toContain(
+    expect(maskComments(read("foliplus/js/core/layer/intent.ts"))).toContain(
       'ZOOM_RANGE: "zoomRange"',
     );
   });

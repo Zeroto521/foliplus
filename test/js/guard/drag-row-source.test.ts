@@ -8,7 +8,7 @@
 // element the event landed in. This guard fails on any attribute/identity read
 // or row-order scan in drag.ts, and on a drag.ts that stopped consuming the
 // frame at all (so the guard cannot pass vacuously).
-import { stripComments } from "./kit/sourceScan.js";
+import { maskComments } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -67,7 +67,7 @@ describe("drag row source", () => {
   // Comments become spaces and newlines stay, so the `drag.ts:~<line>` a hit
   // reports below is the real source line; a stripper that deleted the
   // comment would shift every later line.
-  const src = stripComments(raw);
+  const src = maskComments(raw);
 
   it("scans a real drag module, so the checks cannot pass on an empty file", () => {
     expect(raw.length).toBeGreaterThan(8000);
@@ -85,10 +85,10 @@ describe("drag row source", () => {
     // still must, and the reported line must be the real line even after a
     // comment line: blanking keeps newlines, deleting would shift it.
     const prose = "// el.querySelectorAll(rows) was the old order scan\nconst x = 1;\n";
-    expect(domAnswerHits(stripComments(prose))).toEqual([]);
+    expect(domAnswerHits(maskComments(prose))).toEqual([]);
     const real =
       "// explains the change\nconst rows = el.querySelectorAll('[data-id]');\n";
-    const hits = domAnswerHits(stripComments(real));
+    const hits = domAnswerHits(maskComments(real));
     expect(hits).toHaveLength(1);
     expect(hits[0]).toContain(":~2");
     expect(hits[0]).toContain("DOM row scan");

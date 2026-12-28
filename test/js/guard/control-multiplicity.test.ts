@@ -13,7 +13,7 @@
 // retired LayerControl entry gate, so a silent flip is RED here rather than a
 // behavior change discovered by a browser test.
 import { nonVacuous } from "./kit/guardHygiene.js";
-import { objectLiteralAt, productionSources, stripComments } from "./kit/sourceScan.js";
+import { objectLiteralAt, productionSources, maskComments } from "./kit/sourceScan.js";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -61,7 +61,7 @@ const DEFINE_CONTROL_CALL = /defineControl(?:<[^(]*>)?\s*\(/g;
 const defineControlCallSites = (sources: ProductionSources): CallSite[] => {
   const sites: CallSite[] = [];
   for (const [file, source] of [...sources].sort(([a], [b]) => a.localeCompare(b))) {
-    const code = stripComments(source);
+    const code = maskComments(source);
     for (const match of code.matchAll(DEFINE_CONTROL_CALL)) {
       const afterCall = (match.index ?? 0) + match[0].length;
       sites.push({ file, spec: objectLiteralAt(code, afterCall) });
@@ -237,7 +237,7 @@ const pinProblems = (sources: ProductionSources): string[] => {
       problems.push(`${pin.file}: missing pin target`);
       continue;
     }
-    const count = [...stripComments(source).matchAll(pin.pattern)].length;
+    const count = [...maskComments(source).matchAll(pin.pattern)].length;
     if (count !== pin.expected) {
       problems.push(
         `${pin.file}: ${pin.why} (pin ${pin.pattern.source} matched ${count}, expected ${pin.expected})`,
@@ -245,7 +245,7 @@ const pinProblems = (sources: ProductionSources): string[] => {
     }
   }
   const hintFiles = [...sources].flatMap(([file, source]) =>
-    [...stripComments(source).matchAll(SINGLE_CONTROL_HINT)].map(() => file),
+    [...maskComments(source).matchAll(SINGLE_CONTROL_HINT)].map(() => file),
   );
   if (hintFiles.length !== 1 || hintFiles[0] !== DEFINE_CONTROL_FILE) {
     problems.push(
@@ -275,7 +275,7 @@ const retiredGateProblems = (sources: ProductionSources): string[] => {
     const hits = [...sources]
       .filter(([file]) => pin.file === undefined || file === pin.file)
       .flatMap(([file, source]) =>
-        [...stripComments(source).matchAll(new RegExp(`\\b${pin.token}\\b`, "g"))].map(
+        [...maskComments(source).matchAll(new RegExp(`\\b${pin.token}\\b`, "g"))].map(
           () => file,
         ),
       );

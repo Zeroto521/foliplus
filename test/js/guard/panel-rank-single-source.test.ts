@@ -2,7 +2,7 @@
 // A new panel whose id is absent from RANK_KEY_OF_ID, a hand-filled rank at a
 // createPanel site, or a port that drops the rank all silently split the
 // Escape/press priority into a second source. This guard fails on each.
-import { stripComments, walkFiles } from "./kit/sourceScan.js";
+import { maskComments, walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -16,7 +16,7 @@ const PORT = "foliplus/js/core/leaflet/panelOverlay.ts";
 const panelSites = (): { file: string; owner: string; localId: string }[] => {
   const out: { file: string; owner: string; localId: string }[] = [];
   for (const file of walkFiles(CTRL_ROOT, { extensions: [".ts"] })) {
-    const src = stripComments(readFileSync(file, "utf8"));
+    const src = maskComments(readFileSync(file, "utf8"));
     for (const m of src.matchAll(/createPanel\(\{([\s\S]*?)\}\)/g)) {
       const body = m[1];
       const owner = body.match(/owner:\s*"([^"]+)"/)?.[1];
@@ -38,7 +38,7 @@ describe("panel rank single source", () => {
   it("no createPanel site hand-fills a rank number", () => {
     const handFilled: string[] = [];
     for (const file of walkFiles(CTRL_ROOT, { extensions: [".ts"] })) {
-      const src = stripComments(readFileSync(file, "utf8"));
+      const src = maskComments(readFileSync(file, "utf8"));
       for (const m of src.matchAll(/createPanel\(\{([\s\S]*?)\}\)/g)) {
         if (/\brank:\s*\d/.test(m[1])) handFilled.push(file);
       }
@@ -47,7 +47,7 @@ describe("panel rank single source", () => {
   });
 
   it("the fold-panel port injects the central rank, never a hand-filled one", () => {
-    const src = stripComments(readFileSync(resolve(ROOT, PORT), "utf8"));
+    const src = maskComments(readFileSync(resolve(ROOT, PORT), "utf8"));
     expect(src, "port derives pressPriority from rankForId").toMatch(
       /rankForId\(entry\.id\)/,
     );

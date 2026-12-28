@@ -32,7 +32,7 @@
 import { runCli } from "../args.mjs";
 import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { report } from "./report.mjs";
-import { SKIP_DIR, collectSources, stripComments } from "./source-scan.mjs";
+import { SKIP_DIR, collectSources, maskComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
@@ -80,7 +80,7 @@ const canHoldViolation = src => {
   const text = normalizeUnicodeEscapes(src);
   if (text.includes("createDropdown")) return true;
   if (OVERLAY_OPTIONAL_WITH_COMMENTS_RE.test(text)) return true;
-  const stripped = normalizeUnicodeEscapes(stripComments(src));
+  const stripped = normalizeUnicodeEscapes(maskComments(src));
   return stripped.includes("createDropdown") || /overlay\s*\?/.test(stripped);
 };
 

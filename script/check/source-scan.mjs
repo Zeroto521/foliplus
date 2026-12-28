@@ -11,7 +11,7 @@
 //     (single-line, multi-line and nested) plus every file-level
 //     `const NAME = "..."` named const, into {token, key, owner, line} sites.
 //
-// `stripComments` is re-exported from lexical-mask.mjs for existing callers;
+// `maskComments` is re-exported from lexical-mask.mjs for existing callers;
 // the lexical state machine itself has one owner there.
 //
 // The object-literal parser is deliberately tolerant: it brace-matches the
@@ -22,7 +22,7 @@
 // never accidentally claims one of its parts. Like the predecessor, only a
 // column-0 `const` / `export const` declaration is an owner site, so a
 // function-local map is not misread as a class vocabulary.
-import { stripComments } from "./lexical-mask.mjs";
+import { maskComments } from "./lexical-mask.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -87,7 +87,7 @@ const lineAt = (src, index) => src.slice(0, index).split("\n").length;
  * @returns {{token: string, key: string, owner: string, line: number}[]}
  */
 const parseClassDefs = source => {
-  const code = stripComments(source);
+  const code = maskComments(source);
   const sites = [];
 
   // Object maps: `const NAME = {` / `export const NAME = {` at column 0.
@@ -196,7 +196,7 @@ const DESTRUCTURE_RE = /\b(?:const|let|var)\s*\{([^}]+)\}\s*=\s*(?:CONFIG|config
 const DESTRUCTURE_KEY_RE = /^\s*([a-z_]\w*)\s*(?::\s*[A-Za-z_$][\w$]*)?\s*=/;
 
 const findDefaultIdioms = (source, required) => {
-  const code = stripComments(source);
+  const code = maskComments(source);
   const hits = [];
   for (const match of code.matchAll(DEFAULT_IDIOM_RE)) {
     const key = match[1] ?? match[2];
@@ -221,5 +221,5 @@ export {
   collectSources,
   findDefaultIdioms,
   parseClassDefs,
-  stripComments,
+  maskComments,
 };

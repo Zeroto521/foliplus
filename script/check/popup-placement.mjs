@@ -47,7 +47,7 @@
  */
 import { isEntry } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
-import { stripComments } from "./lexical-mask.mjs";
+import { maskComments } from "./lexical-mask.mjs";
 import { collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -105,7 +105,7 @@ const exemptionAt = (rawLines, index) => {
 const scanSource = (rel, source) => {
   const rawLines = source.split(/\r?\n/);
   // One shared lexical pass masks every comment; the line structure is kept.
-  const codeLines = stripComments(source).split(/\r?\n/);
+  const codeLines = maskComments(source).split(/\r?\n/);
   const findings = [];
   const exemptions = [];
 
@@ -155,7 +155,7 @@ const scanAdapters = root => {
     if (KERNEL_FILES.has(rel)) continue;
     const absolute = path.join(root, ...rel.split("/"));
     if (!fs.existsSync(absolute)) continue;
-    const code = stripComments(fs.readFileSync(absolute, "utf8"));
+    const code = maskComments(fs.readFileSync(absolute, "utf8"));
     if (!/\bcomputePlacement\b/.test(code)) {
       findings.push({
         file: rel,

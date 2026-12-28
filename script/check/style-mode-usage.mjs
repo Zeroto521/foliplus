@@ -46,7 +46,7 @@
  */
 import { parseArgs as parseCliArgs, runCli } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
-import { stripComments } from "./lexical-mask.mjs";
+import { maskComments } from "./lexical-mask.mjs";
 import { SKIP_DIR, collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -237,7 +237,7 @@ const legacyAliasCheck = (root = repoRoot(import.meta.url)) => {
     // One shared pass masks every comment (multi-line block state included).
     // The mask keeps each code character at its original index, so a hit whose
     // span is blank in the mask sits in a comment.
-    const codeLines = stripComments(content).split("\n");
+    const codeLines = maskComments(content).split("\n");
     lines.forEach((line, idx) => {
       if (!/\bfillMode\b/.test(line)) return;
       const code = codeLines[idx] ?? "";

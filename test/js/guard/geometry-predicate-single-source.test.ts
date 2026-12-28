@@ -17,7 +17,7 @@
 // Those aliases still have to be reviewed; the shared predicates remain the
 // default and the tests pin the family behavior.
 import { GEOMETRY_CLASSES, classificationHits } from "./kit/leafletClassRefs.js";
-import { stripComments, walkProductionTs } from "./kit/sourceScan.js";
+import { maskComments, walkProductionTs } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -53,7 +53,7 @@ const ALLOWED: Readonly<Record<string, string>> = {
 const sources = (): Record<string, string> => {
   const out: Record<string, string> = {};
   for (const file of walkProductionTs(JS)) {
-    out[relative(JS, file).replace(/\\/g, "/")] = stripComments(
+    out[relative(JS, file).replace(/\\/g, "/")] = maskComments(
       readFileSync(file, "utf8"),
     );
   }
@@ -180,7 +180,7 @@ describe("geometry-family predicates have one source", () => {
       "const { map: M } = L;",
     ];
     for (const src of clean) {
-      expect(hitsOf(stripComments(src))).toEqual([]);
+      expect(hitsOf(maskComments(src))).toEqual([]);
     }
   });
 });

@@ -14,8 +14,8 @@ import {
   TOKEN_RE,
   collectSources,
   findDefaultIdioms,
+  maskComments,
   parseClassDefs,
-  stripComments,
 } from "#script/check/source-scan.mjs";
 
 /** The shared module owns the only SKIP_DIR definition; every guard imports
@@ -88,49 +88,49 @@ describe("TOKEN_RE single source", () => {
   });
 });
 
-describe("stripComments", () => {
+describe("maskComments", () => {
   it("replaces block comments with spaces, preserving newlines", () => {
     const src = "const A = 1;\n/* a\n   block */\nconst B = 2;\n";
-    const out = stripComments(src);
+    const out = maskComments(src);
     expect(out).toBe("const A = 1;\n    \n           \nconst B = 2;\n");
   });
 
   it("replaces line comments with spaces, preserving newlines", () => {
     const src = "const A = 1; // note\nconst B = 2;\n";
-    const out = stripComments(src);
+    const out = maskComments(src);
     expect(out).toBe("const A = 1;        \nconst B = 2;\n");
   });
 
   it("keeps a // inside a string literal (URL, data URI) as content", () => {
     const src = 'const URL = "https://example.com/a";\nconst B = 2;\n';
-    expect(stripComments(src)).toBe(src);
+    expect(maskComments(src)).toBe(src);
   });
 
   it("keeps a /* inside a string literal as content", () => {
     const src = 'const X = "a /* b */ c";\nconst B = 2;\n';
-    expect(stripComments(src)).toBe(src);
+    expect(maskComments(src)).toBe(src);
   });
 
   it("keeps a // inside a single-quoted string as content", () => {
     const src = "const X = 'a // b';\nconst B = 2;\n";
-    expect(stripComments(src)).toBe(src);
+    expect(maskComments(src)).toBe(src);
   });
 
   it("keeps a // inside a template literal as content", () => {
     const src = "const url = `http://x`; const y = CONFIG.zoom ?? 15;\n";
-    expect(stripComments(src)).toBe(src);
+    expect(maskComments(src)).toBe(src);
   });
 
   it("strips a real comment after a template literal", () => {
     const src = "const url = `http://x`; // note\nconst B = 2;\n";
-    expect(stripComments(src)).toBe(src.replace("// note", "       "));
+    expect(maskComments(src)).toBe(src.replace("// note", "       "));
   });
 
   it("does not throw on a trailing escape in a quoted string or template", () => {
     const quoted = 'const x = "abc\\';
     const templated = "`abc\\";
-    expect(stripComments(quoted)).toBe(quoted);
-    expect(stripComments(templated)).toBe(templated);
+    expect(maskComments(quoted)).toBe(quoted);
+    expect(maskComments(templated)).toBe(templated);
   });
 });
 

@@ -47,7 +47,7 @@
  */
 import { isEntry } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
-import { collectSources, stripComments } from "./source-scan.mjs";
+import { collectSources, maskComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -159,7 +159,7 @@ const isOwnerFile = rel =>
  *  key, one string value) by convention and duplicate-class-def already
  *  enforces it, so a regex over the file body is sufficient. */
 const scanOwnerFile = (absPath, rel) => {
-  const text = stripComments(fs.readFileSync(absPath, "utf8"));
+  const text = maskComments(fs.readFileSync(absPath, "utf8"));
   const owners = [];
   const re = /:\s*"([^"\`]*)"/g;
   let match;
@@ -228,7 +228,7 @@ const scanConsumers = (root, ownerMap, { includeCore }) => {
     if (!includeCore && rel.startsWith("foliplus/js/core/")) continue;
     if (isOwnerFile(rel)) continue;
     if (EXCLUDED_DIR_PARTS.some(part => rel.split("/").includes(part))) continue;
-    const text = stripComments(fs.readFileSync(file, "utf8"));
+    const text = maskComments(fs.readFileSync(file, "utf8"));
     const re = /"([^"\`]*)"|'([^'\`]*)'|`([^`\\]*)`/g;
     let match;
     while ((match = re.exec(text)) !== null) {
@@ -291,7 +291,7 @@ const scanUnownedConsumers = (root, ownerMap, { includeCore }) => {
     if (!includeCore && rel.startsWith("foliplus/js/core/")) continue;
     if (isOwnerFile(rel)) continue;
     if (EXCLUDED_DIR_PARTS.some(part => rel.split("/").includes(part))) continue;
-    const text = stripComments(fs.readFileSync(file, "utf8"));
+    const text = maskComments(fs.readFileSync(file, "utf8"));
     const re = /"([^"`]*)"|'([^'`]*)'|`([^`\\]*)`/g;
     let match;
     while ((match = re.exec(text)) !== null) {

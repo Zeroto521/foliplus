@@ -1,5 +1,5 @@
 // test/js/guard/filter-doc-boundary — filter intents have one document shape and no second writer.
-import { stripComments, walkFiles } from "./kit/sourceScan.js";
+import { maskComments, walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -18,7 +18,7 @@ const sources = (): Record<string, string> => {
 
 const q = String.fromCharCode(96);
 const strip = (src: string): string =>
-  stripComments(src).replace(
+  maskComments(src).replace(
     new RegExp(
       `"(?:\\\\.|[^"\\\\])*"|'(?:\\\\.|[^'\\\\])*'|${q}(?:\\\\.|[^${q}\\\\])*${q}`,
       "g",
@@ -54,7 +54,7 @@ const wholeLayerResets = (src: string): number =>
 const violations = (files: Record<string, string>): string[] => {
   const found: string[] = [];
   for (const [file, raw] of Object.entries(files)) {
-    const src = stripComments(raw);
+    const src = maskComments(raw);
     const code = strip(raw);
     if (/\blayerFilters\b/.test(code)) found.push(`${file}: layerFilters`);
     if (/\bfiltersTouched\s*[:=]/.test(code)) {

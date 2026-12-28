@@ -1,5 +1,5 @@
 // test/js/guard/query-api-facade — the read facade stays read-only and the write funnel stays single.
-import { stripComments, walkProductionTs } from "./kit/sourceScan.js";
+import { maskComments, walkProductionTs } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -24,12 +24,12 @@ const BANNED = [
 ];
 
 const violations = (apiSrc: string, ctrlSrc: string): string[] => {
-  const api = stripComments(apiSrc);
+  const api = maskComments(apiSrc);
   const out: string[] = [];
   for (const { label, re } of BANNED) {
     if (re.test(api)) out.push(`${API}: ${label}`);
   }
-  const ctrl = stripComments(ctrlSrc);
+  const ctrl = maskComments(ctrlSrc);
   const applies = [...ctrl.matchAll(/^\s*(?:private\s+)?applyCommand\s*\(/gm)].length;
   if (applies !== 1) out.push(`${CONTROLLER}: applyCommand count ${applies}`);
   if (/dispatchCommand\s*\([^)]*\)\s*[;{]/.test(api)) {
@@ -60,7 +60,7 @@ const FIRST_PARTY_BANNED = [
 const firstPartyViolations = (sources: Map<string, string>): string[] => {
   const out: string[] = [];
   for (const [rel, src] of sources) {
-    const code = stripComments(src);
+    const code = maskComments(src);
     for (const { label, re } of FIRST_PARTY_BANNED) {
       if (re.test(code)) out.push(`${rel}: ${label}`);
     }
@@ -95,7 +95,7 @@ const FILTER_STORE = "foliplus/js/core/layer/runtime/filterStore.ts";
  *  a direct OrderDoc import or an `orderDoc` reference would be a second doc
  *  channel beside read/write. */
 const filterStoreViolations = (src: string): string[] => {
-  const code = stripComments(src);
+  const code = maskComments(src);
   const out: string[] = [];
   if (/\bOrderDoc\b/.test(code)) out.push(`${FILTER_STORE}: OrderDoc reference`);
   if (/\borderDoc\b/.test(code)) out.push(`${FILTER_STORE}: orderDoc reference`);

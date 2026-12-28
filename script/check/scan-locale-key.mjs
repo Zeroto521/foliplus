@@ -25,7 +25,7 @@
  */
 import { runCli } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
-import { collectSources, stripComments } from "./source-scan.mjs";
+import { collectSources, maskComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -75,7 +75,7 @@ const isFullKey = k => k.includes(".");
 
 const collect = (rel, src) => {
   const prefix = prefixFor(rel);
-  const text = stripComments(src);
+  const text = maskComments(src);
   const keys = new Set();
 
   // T(...) / _(....) — scoped vs unscoped.

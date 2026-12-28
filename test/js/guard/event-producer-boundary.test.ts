@@ -4,7 +4,7 @@
 // TypeScript AST (not a whole-file grep), keeps an exact allowlist for the
 // state-derived migration still in flight, and proves each rule can fail.
 import { sourceFile } from "./kit/ast.js";
-import { stripComments, walkProductionTs } from "./kit/sourceScan.js";
+import { maskComments, walkProductionTs } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 import ts from "typescript";
@@ -648,7 +648,7 @@ describe("event producer boundary", () => {
 
   it("declares the core owner authority at component entries, not in a manifest", () => {
     const users = files.filter(file =>
-      /\bcoreOwnerNamespace\s*\(/.test(stripComments(read(file))),
+      /\bcoreOwnerNamespace\s*\(/.test(maskComments(read(file))),
     );
     expect(users).toHaveLength(8);
     for (const file of users) {

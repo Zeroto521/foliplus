@@ -28,7 +28,7 @@
  */
 import { isEntry } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
-import { collectSources, stripComments } from "./source-scan.mjs";
+import { collectSources, maskComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -82,7 +82,7 @@ const walk = dir => collectSources(dir);
 
 const tokensOf = (root, file) => {
   const rel = path.relative(root, file).split(path.sep).join("/");
-  const src = stripComments(fs.readFileSync(file, "utf8"));
+  const src = maskComments(fs.readFileSync(file, "utf8"));
   const tokens = [];
   const re = createTokenRe();
   let m;

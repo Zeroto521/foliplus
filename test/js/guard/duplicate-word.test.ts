@@ -5,7 +5,7 @@
 // the comment-stripped text (class names, CSS values and test data are code, not
 // prose), plus every line of doc/**/*.md. Legitimate collisions are allowlisted
 // one by one with a reason; a stale entry is RED.
-import { stripComments, walkFiles } from "./kit/sourceScan.js";
+import { maskComments, walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -37,7 +37,7 @@ const duplicateProblems = (
   const seen = new Set<string>();
   for (const [path, raw] of Object.entries(sources)) {
     const isDoc = path.endsWith(".md");
-    const code = isDoc ? null : stripComments(raw).split("\n");
+    const code = isDoc ? null : maskComments(raw).split("\n");
     raw.split("\n").forEach((line, index) => {
       for (const match of line.matchAll(PATTERN)) {
         if (match[1].length < 2) {

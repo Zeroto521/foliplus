@@ -1,4 +1,4 @@
-import { childDirectoryNames, stripComments, walkFiles } from "./kit/sourceScan.js";
+import { childDirectoryNames, maskComments, walkFiles } from "./kit/sourceScan.js";
 // test/js/guard/config-entry-contract — CONFIG types stay bound per control and leak-free.
 //
 // Batch C of the config-schema audit: three invariants over the generated Config<Name> types.
@@ -39,7 +39,7 @@ const sourceFiles = (dir: string): string[] =>
   );
 
 const cleanSource = (rel: string): string =>
-  stripComments(readFileSync(join(CONTROL_ROOT, rel), "utf8"));
+  maskComments(readFileSync(join(CONTROL_ROOT, rel), "utf8"));
 
 const configToDir = (type: string): string | undefined =>
   Object.keys(ENTRY_CONFIG).find(dir => ENTRY_CONFIG[dir] === type);
@@ -105,7 +105,7 @@ describe("generated CONFIG contract", () => {
     expect(configToDir("ConfigMissing")).toBeUndefined();
     expect(configToDir("ConfigGhost")).toBeUndefined();
     expect(
-      stripComments("type Loose = ComponentConfig;").includes("ComponentConfig"),
+      maskComments("type Loose = ComponentConfig;").includes("ComponentConfig"),
     ).toBe(true);
   });
 });

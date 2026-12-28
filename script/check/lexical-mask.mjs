@@ -283,10 +283,10 @@ const maskSource = (source, { strings = false, regex = false } = {}) => {
 };
 
 /** Comments only: strings, templates and regexes are kept verbatim. */
-const stripComments = source => maskSource(source);
+const maskComments = source => maskSource(source);
 
 /** Code only: comments plus string, template and regex contents are blanked;
  *  length and line numbers are preserved. */
 const maskNonCode = source => maskSource(source, { strings: true, regex: true });
 
-export { maskNonCode, maskSource, stripComments };
+export { maskComments, maskNonCode, maskSource };

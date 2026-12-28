@@ -16,7 +16,7 @@
 // annotation, which is a comment by nature). The scan must be non-vacuous, every
 // row needs a teeth sample proving its pattern can match, ids must be unique,
 // and a synthetic hit must be reported for every row.
-import { stripComments, walkProductionTs } from "./kit/sourceScan.js";
+import { maskComments, walkProductionTs } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -129,7 +129,7 @@ const violations = (
   for (const claim of claims) {
     const pattern = globalPattern(claim.pattern);
     for (const [file, source] of files) {
-      const text = claim.surface === "raw" ? source : stripComments(source);
+      const text = claim.surface === "raw" ? source : maskComments(source);
       for (const match of text.matchAll(pattern)) {
         const line = text.slice(0, match.index ?? 0).split("\n").length;
         found.push(`${claim.id} (${claim.statement}) at ${file}:${line}: ${match[0]}`);

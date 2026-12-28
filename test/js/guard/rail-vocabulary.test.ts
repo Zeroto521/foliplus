@@ -1,5 +1,5 @@
 // test/js/guard/rail-vocabulary — rail row/state/event/attribute literals stay in railVocabulary.ts.
-import { stripComments, walkFiles } from "./kit/sourceScan.js";
+import { maskComments, walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -67,7 +67,7 @@ const listRailSources = (): { rel: string; src: string }[] => {
 const scanRailVocabulary = (sources: { rel: string; src: string }[]): string[] => {
   const violations: string[] = [];
   for (const { rel, src } of sources) {
-    stripComments(src)
+    maskComments(src)
       .split("\n")
       .forEach((line, index) => {
         for (const word of FORBIDDEN) {
@@ -87,7 +87,7 @@ const scanRailVocabulary = (sources: { rel: string; src: string }[]): string[] =
 describe("rail vocabulary guard", () => {
   it("has exactly one rolesWithHeader definition", () => {
     const definitions = listRailSources().filter(({ src }) =>
-      /\bconst\s+rolesWithHeader\s*=/.test(stripComments(src)),
+      /\bconst\s+rolesWithHeader\s*=/.test(maskComments(src)),
     );
     expect(definitions.map(source => source.rel)).toEqual([
       "foliplus/js/control/LayerControl/ui/listPanel/rolesWithHeader.ts",
