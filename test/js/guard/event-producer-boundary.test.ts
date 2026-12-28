@@ -381,7 +381,7 @@ const RAW_IMPORT_ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
     reason: "core filter runtime: the only LAYER_FILTER_CHANGED emitter",
   },
   {
-    file: "foliplus/js/BaseControl.ts",
+    file: "foliplus/js/baseControl.ts",
     reason: "core lifecycle: CONTROL_ATTACHED/origin stays core-owned",
   },
   {
@@ -518,7 +518,7 @@ const ownerClaimProblems = (
 
 /** Files whose throwable messages must go through their logger. */
 const LOGGED_ERROR_FILES = [
-  "foliplus/js/BaseControl.ts",
+  "foliplus/js/baseControl.ts",
   "foliplus/js/core/controlIdentity.ts",
   "foliplus/js/core/event/eventBus.ts",
   "foliplus/js/core/event/producer.ts",
@@ -619,7 +619,7 @@ describe("event producer boundary", () => {
     // Exact pin: a new dispatch site, or a silently skipped one, is a reviewed
     // change. Four dispatches carry a component today.
     expect(sites.map(site => `${site.file}:${site.event}`).sort()).toEqual([
-      "foliplus/js/BaseControl.ts:CONTROL_ATTACHED",
+      "foliplus/js/baseControl.ts:CONTROL_ATTACHED",
       "foliplus/js/control/ExportControl/session.ts:EXPORT_FINISHED",
       "foliplus/js/control/ExportControl/session.ts:EXPORT_STARTED",
       "foliplus/js/core/lifecycle/mode.ts:MODE_CHANGE",

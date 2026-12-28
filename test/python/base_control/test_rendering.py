@@ -24,7 +24,7 @@ from PIL import Image
 
 from foliplus import FullscreenControl, HeatmapControl, LayerControl, SearchControl
 from foliplus._asset import _SHARED_ASSETS_NAME
-from foliplus.BaseControl import _SHARED_ASSETS_MARKER, BaseControl
+from foliplus.base_control import _SHARED_ASSETS_MARKER, BaseControl
 
 
 class TestBaseControlRendering:
@@ -66,7 +66,7 @@ class TestBaseControlRendering:
     def test_all_languages_of_the_common_tables_are_injected(
         self, base_map: folium.Map
     ):
-        """Both language tables are injected into HTML by BaseControl.py."""
+        """Both language tables are injected into HTML by base_control.py."""
         html = render_control(SearchControl())
         blob = html.split("window.foliplus.localeTables = ", 1)[1].split(";", 1)[0]
         assert set(json.loads(blob)) == {"en", "zh"}

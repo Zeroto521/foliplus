@@ -123,7 +123,7 @@ export default [
       // component) enforce this: each component is forbidden from importing
       // from any other component directory.
       //
-      // `#foliplus/config-schema.js` and `#foliplus/BaseControl.js` are
+      // `#foliplus/config-schema.js` and `#foliplus/baseControl.js` are
       // top-level shared modules at the same layer as common/ and core/
       // (imported by both); they are intentionally NOT in these targets —
       // only cross-layer upward edges are forbidden. Ten zones total (2

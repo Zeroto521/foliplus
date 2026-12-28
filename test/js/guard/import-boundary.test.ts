@@ -165,16 +165,16 @@ const ALLOWED: ReadonlyArray<{
   },
   {
     file: "core/lifecycle/defineControl.ts",
-    spec: "#foliplus/BaseControl.js",
+    spec: "#foliplus/baseControl.js",
     reason: "BaseControl is the shared base class (see SHARED_MODULE_EXACTS)",
   },
   {
     file: "runtime/index.ts",
-    spec: "#foliplus/BaseControl.js",
+    spec: "#foliplus/baseControl.js",
     reason: "runtime bootstrap imports the shared base class",
   },
   {
-    file: "BaseControl.ts",
+    file: "baseControl.ts",
     spec: "#core/lifecycle/component.js",
     reason:
       "the base class names itself in the CONTROL_ATTACHED payload; the lifecycle barrel re-exports defineControl, which imports BaseControl, so the barrel would close a value cycle while component.ts is a zero-dependency leaf",

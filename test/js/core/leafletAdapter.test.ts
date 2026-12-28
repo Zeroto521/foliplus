@@ -65,7 +65,7 @@ afterEach(() => {
 //
 // `this.` is excluded by lookbehind, because the reach this module owns is one
 // that goes *inward* at another object's private field. `this._map` in
-// BaseControl.ts and ScaleControl/index.ts is Leaflet's own field on the
+// baseControl.ts and ScaleControl/index.ts is Leaflet's own field on the
 // L.Control subclass they *are* (set by Control.addTo) — their own state, not
 // an inward reach. The `\b` is what makes the exclusion tight: bare
 // `(?<!this)` would also exempt `_this._map`, where `_this` is `this` held

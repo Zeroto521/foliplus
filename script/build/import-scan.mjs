@@ -69,7 +69,7 @@ const parseImportNames = list =>
 // The shared-spec pattern is composed once in script/build/build-path.mjs — one
 // spelling with the global-namespace plugin and the esbuild alias table.
 // Capture group 3 is the full spec including `#` (`#platform/…`, `#core/…`,
-// or the exact `#foliplus/BaseControl.js`).
+// or the exact `#foliplus/baseControl.js`).
 const SHARED_IMPORT_RE = new RegExp(
   `import\\s*(?:\\{([^}]+)\\}|\\*\\s*as\\s*(\\w+))\\s*from\\s*["'](${SHARED_SPEC_REGEX_SOURCE})["']`,
   "g",

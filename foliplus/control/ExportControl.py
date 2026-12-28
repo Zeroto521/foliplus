@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 from foliplus._config_schema import FieldSpec
 from foliplus._typing import ControlPosition, PositiveInt, UnitInterval
 from foliplus._validate import Bound, validate
-from foliplus.BaseControl import BaseControl
+from foliplus.base_control import BaseControl
 from foliplus.locale import LocaleConfig
 
 ExportImageFormat = Literal["png", "jpeg", "webp", "geotiff"]

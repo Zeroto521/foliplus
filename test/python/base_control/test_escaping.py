@@ -22,7 +22,7 @@ import folium
 from conftest import resolve_js_unicode
 
 from foliplus import ExportControl, LayerControl, locale
-from foliplus.BaseControl import BaseControl, _build_shared_header, _safe_json
+from foliplus.base_control import BaseControl, _build_shared_header, _safe_json
 from foliplus.locale import _load_component_tables
 
 from .helper import (

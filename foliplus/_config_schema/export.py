@@ -16,7 +16,7 @@ from .tag import UNSET, verify_tags
 from .wire import wire_key
 
 if TYPE_CHECKING:
-    from ..BaseControl import BaseControl
+    from ..base_control import BaseControl
 
 
 def all_subclasses(base: type) -> list[type]:

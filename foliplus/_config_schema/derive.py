@@ -20,7 +20,7 @@ from .spec import COMMON_PARAMS, ControlSchema, FieldSpec, field_spec_in
 from .tag import TS_OBJECTS, TS_PRIMITIVES, UNSET
 
 if TYPE_CHECKING:
-    from ..BaseControl import BaseControl
+    from ..base_control import BaseControl
 
 
 def is_json_serializable(value: Any) -> bool:

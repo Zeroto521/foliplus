@@ -88,7 +88,7 @@ describe("build-path.mjs", () => {
   it("SHARED_MODULE_PREFIXES is #platform/#core only — #foliplus is aliased but not shared", () => {
     // The alias table has five entries (#platform/#core/#ui/#control/#foliplus), but only
     // #platform and #core have their whole namespace published on
-    // window.foliplus. #foliplus/BaseControl.js is shared by exact name
+    // window.foliplus. #foliplus/baseControl.js is shared by exact name
     // (see SHARED_MODULE_EXACTS); every other #foliplus/* path — a component
     // importing its own const.js or config-schema.js — bundles normally
     // through esbuild's alias and must NOT be externalized. The old test
@@ -101,12 +101,12 @@ describe("build-path.mjs", () => {
     expect(SHARED_MODULE_PREFIXES).not.toContain("foliplus");
   });
 
-  it("SHARED_MODULE_EXACTS names only #foliplus/BaseControl.js", () => {
+  it("SHARED_MODULE_EXACTS names only #foliplus/baseControl.js", () => {
     // The single escape hatch: BaseControl is imported from
-    // #foliplus/BaseControl.js (not #core/… or #platform/…), but the runtime
+    // #foliplus/baseControl.js (not #core/… or #platform/…), but the runtime
     // publishes it on window.foliplus.BaseControl, so it must still be
     // externalized.
-    expect(SHARED_MODULE_EXACTS).toEqual(["#foliplus/BaseControl.js"]);
+    expect(SHARED_MODULE_EXACTS).toEqual(["#foliplus/baseControl.js"]);
   });
 
   it("SHARED_SPEC_REGEX_SOURCE matches the shared set and rejects non-shared #foliplus/*", () => {
@@ -116,7 +116,7 @@ describe("build-path.mjs", () => {
     expect(re.test("#core/overlay/hint.js")).toBe(true);
     expect(re.test("#core/layer/layerFactory.js")).toBe(true);
     // Exact shared spec
-    expect(re.test("#foliplus/BaseControl.js")).toBe(true);
+    expect(re.test("#foliplus/baseControl.js")).toBe(true);
     // #foliplus/* self-imports — bundled, not externalized
     expect(re.test("#foliplus/config-schema.js")).toBe(false);
     expect(re.test("#control/LayerControl/const.js")).toBe(false);
@@ -126,7 +126,7 @@ describe("build-path.mjs", () => {
     expect(re.test("#script/build.mjs")).toBe(false);
     expect(re.test("#core")).toBe(false); // bare prefix without /
     expect(re.test("#platform")).toBe(false);
-    expect(re.test("#foliplus/BaseControl.js")).toBe(true); // exact, sanity
+    expect(re.test("#foliplus/baseControl.js")).toBe(true); // exact, sanity
   });
 
   it("repoRoot walks up to the nearest package.json from a nested dir", () => {

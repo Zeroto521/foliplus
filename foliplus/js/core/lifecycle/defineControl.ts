@@ -38,7 +38,7 @@ import type { ControlEnv } from "./type.js";
 import type { OwnerMultiplicity } from "#core/controlIdentity.js";
 import type { ComponentEventClaim, ControlEventProducer } from "#core/event/index.js";
 import { type HintManager, ensureHint } from "#core/overlay/index.js";
-import { BaseControl } from "#foliplus/BaseControl.js";
+import { BaseControl } from "#foliplus/baseControl.js";
 import { createScopedTranslator, createTranslator } from "#platform/locale.js";
 import { createLogger } from "#platform/log.js";
 import type { Logger } from "#platform/type.js";

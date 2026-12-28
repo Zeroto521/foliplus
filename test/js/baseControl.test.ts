@@ -5,7 +5,7 @@ import { CORE_OWNER_AUTHORITY, ensureOwnerApi } from "#core/controlIdentity.js";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
 import { HintManager } from "#core/overlay/index.js";
-import { BaseControl } from "#foliplus/BaseControl.js";
+import { BaseControl } from "#foliplus/baseControl.js";
 
 /** Genuine maps for the cases whose production entries take a full L.Map.
  *  Containers are detached per case (a genuine map's remove() reaches for

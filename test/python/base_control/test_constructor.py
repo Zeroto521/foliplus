@@ -25,7 +25,7 @@ from foliplus import (
     MeasureControl,
     SearchControl,
 )
-from foliplus.BaseControl import PANEL_OPEN_DEFAULT
+from foliplus.base_control import PANEL_OPEN_DEFAULT
 
 
 class TestBaseControlConstructor:

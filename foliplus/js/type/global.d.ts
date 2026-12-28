@@ -38,7 +38,7 @@ import type {
   LayersHandle as CoreLayersHandle,
 } from "#core/layer/index.js";
 import type { HintAPI as CoreHintAPI } from "#core/overlay/index.js";
-import type { BaseControl } from "#foliplus/BaseControl.js";
+import type { BaseControl } from "#foliplus/baseControl.js";
 import type { LocaleTables } from "#platform/locale.js";
 
 // ── Inline CDN typings (no usable @types) ───────────────────────
@@ -201,7 +201,7 @@ declare global {
       code?: string,
     ) => void;
     localeTables: LocaleTables;
-    /** Per-component locale tables injected once per map by BaseControl.py.
+    /** Per-component locale tables injected once per map by base_control.py.
      *  Maps component name to a dict of language code → string table, so
      *  the browser can auto-detect language at runtime. */
     componentTables?: Record<string, Record<string, Record<string, string>>>;

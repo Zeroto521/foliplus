@@ -1,5 +1,5 @@
 [
-  "BaseControl",
+  "baseControl",
   "config-schema",
   "control/ExportControl/composition",
   "control/ExportControl/const",

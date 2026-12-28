@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from foliplus._typing import ControlPosition, Zoom
 from foliplus._validate import validate
-from foliplus.BaseControl import BaseControl
+from foliplus.base_control import BaseControl
 from foliplus.locale import LocaleConfig
 
 

@@ -316,7 +316,7 @@ class TestDiscoverControlClasses:
         monkeypatch.setattr(mod, "_REPO_ROOT", tmp_path)
         monkeypatch.setattr(mod, "_CONTROL_DIR", tmp_path / "foliplus" / "control")
         result = mod._discover_control_classes()
-        assert result["BaseControl"] == "foliplus/BaseControl.py"
+        assert result["BaseControl"] == "foliplus/base_control.py"
 
 
 class TestControlClassesComplete:
@@ -330,7 +330,7 @@ class TestControlClassesComplete:
         actual shipped set to the registered set.
         """
         control_dir = REPO_ROOT / "foliplus" / "control"
-        actual = {"foliplus/BaseControl.py"}
+        actual = {"foliplus/base_control.py"}
         for py in sorted(control_dir.glob("*.py")):
             if py.name != "__init__.py":
                 actual.add(f"foliplus/control/{py.name}")

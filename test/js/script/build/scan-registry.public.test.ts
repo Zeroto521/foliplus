@@ -68,7 +68,7 @@ describe("namespaceKeyOf", () => {
     expect(namespaceKeyOf("ui/index")).toBe("ui");
     expect(namespaceKeyOf("ui")).toBe("ui");
     expect(namespaceKeyOf("ui/panelChrome")).toBe("ui/panelChrome");
-    expect(namespaceKeyOf("foliplus/BaseControl")).toBe("foliplus/BaseControl");
+    expect(namespaceKeyOf("foliplus/baseControl")).toBe("foliplus/baseControl");
     expect(namespaceKeyOf("platform/nested/helper")).toBe("platform/nested/helper");
     // A `core/` spec with no sub segment has no namespace to fold onto; it
     // keeps its own key instead of producing `core/undefined`.
@@ -182,10 +182,10 @@ describe("spec domain matches the emit domain", () => {
   it("registers BaseControl through its spec", () => {
     const [jsDir, buildDir] = mkTree({
       ...BASE_TREE,
-      "BaseControl.ts": "class BaseControl {}\nexport { BaseControl };",
+      "baseControl.ts": "class BaseControl {}\nexport { BaseControl };",
     });
     const manifest: Manifest = {
-      "foliplus/BaseControl": { public: ["BaseControl"], internal: [] },
+      "foliplus/baseControl": { public: ["BaseControl"], internal: [] },
     };
     expect(publicRuntimeProblems(jsDir, manifest)).toEqual([]);
     generateRegistry(jsDir, buildDir, manifest);
@@ -262,17 +262,17 @@ describe("post-generation assertion", () => {
   it("fails when a declared public name never reaches its registration", () => {
     const [jsDir, buildDir] = mkTree({
       ...BASE_TREE,
-      "BaseControl.ts":
+      "baseControl.ts":
         "class BaseControl {}\nclass Extra {}\nexport { BaseControl, Extra };",
     });
     const manifest: Manifest = {
-      "foliplus/BaseControl": { public: ["BaseControl", "Extra"], internal: [] },
+      "foliplus/baseControl": { public: ["BaseControl", "Extra"], internal: [] },
     };
     // Validation passes: both names are real value exports...
     expect(publicRuntimeProblems(jsDir, manifest)).toEqual([]);
     // ...but the flat BaseControl registration publishes one value only.
     expect(() => generateRegistry(jsDir, buildDir, manifest)).toThrow(
-      /foliplus\/BaseControl: public "Extra" is not published under namespace "foliplus\/BaseControl"/,
+      /foliplus\/baseControl: public "Extra" is not published under namespace "foliplus\/baseControl"/,
     );
   });
 

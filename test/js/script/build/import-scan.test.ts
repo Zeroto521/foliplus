@@ -84,7 +84,7 @@ const EQUIV_CORPUS: Record<string, string> = {
     'import { type Theta, iota } from "#core/iota.js";',
     'import type { kappa } from "#core/kappa.js";',
     'import { lambda } from "#core/lambda/index.js";',
-    'import { BaseControl } from "#foliplus/BaseControl.js";',
+    'import { BaseControl } from "#foliplus/baseControl.js";',
   ].join("\n"),
   "Stars.ts": [
     'import * as Storage from "#platform/store.js";',
@@ -108,7 +108,7 @@ const EQUIV_REGISTRY_VIEW = {
   "core/iota": ["iota"],
   "core/lambda": ["lambda"],
   "core/nested": ["nested"],
-  "foliplus/BaseControl": ["BaseControl"],
+  "foliplus/baseControl": ["BaseControl"],
 } as const;
 
 const EQUIV_PLUGIN_VIEW = {
@@ -119,7 +119,7 @@ const EQUIV_PLUGIN_VIEW = {
     "#core/iota.js": ["iota"],
     "#core/lambda/index.js": ["lambda"],
     "#core/nested/index.js": ["nested"],
-    "#foliplus/BaseControl.js": ["BaseControl"],
+    "#foliplus/baseControl.js": ["BaseControl"],
   },
   starUsed: {
     "#platform/icons.js": ["ICON_CLOSE", "ICON_DOWNLOAD"],
@@ -252,12 +252,12 @@ const DIVERGENCES: DivergenceRow[] = [
     id: "star import of #foliplus",
     files: {
       "a.ts":
-        'import * as BC from "#foliplus/BaseControl.js";\nconst c = BC.BaseControl;\n',
+        'import * as BC from "#foliplus/baseControl.js";\nconst c = BC.BaseControl;\n',
     },
     registryBefore: {},
-    pluginBefore: { "foliplus/BaseControl": ["BaseControl"] },
+    pluginBefore: { "foliplus/baseControl": ["BaseControl"] },
     // Registry's star regex only allowed `#platform|#core`. Takes the plugin.
-    engineNow: { "foliplus/BaseControl": ["BaseControl"] },
+    engineNow: { "foliplus/baseControl": ["BaseControl"] },
   },
   {
     id: "dot-dir source",
@@ -372,7 +372,7 @@ describe("canonicalSpec", () => {
   it("strips the hash, the .js extension and a trailing /index", () => {
     expect(canonicalSpec("#core/geo/index.js")).toBe("core/geo");
     expect(canonicalSpec("#platform/dom.js")).toBe("platform/dom");
-    expect(canonicalSpec("#foliplus/BaseControl.js")).toBe("foliplus/BaseControl");
+    expect(canonicalSpec("#foliplus/baseControl.js")).toBe("foliplus/baseControl");
     expect(canonicalSpec("#core/index.js")).toBe("core");
     expect(canonicalSpec("#core/layer/api.js")).toBe("core/layer/api");
   });

@@ -42,7 +42,7 @@ from foliplus.locale import _load_component_tables
 AssetsModule = importlib.import_module("foliplus._asset")
 
 from foliplus import ExportControl, SearchControl
-from foliplus.BaseControl import (
+from foliplus.base_control import (
     MissingAssetsError,
     _build_component_template,
     _build_shared_header,

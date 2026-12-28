@@ -3,7 +3,7 @@
 // exposed by foliplus-common.min.js:
 //   - #platform/*  → window.foliplus.platform.<mod>
 //   - #core/*    → window.foliplus.core.<sub>
-//   - #foliplus/BaseControl.js → window.foliplus.BaseControl
+//   - #foliplus/baseControl.js → window.foliplus.BaseControl
 // Other #foliplus/* paths (a component's own const.js, icon.js,
 // config-schema.js, LayerControl/*.js, …) resolve through esbuild's alias
 // and bundle normally into the component — they are NOT externalized.
@@ -84,7 +84,7 @@ const collectExports = (filePath, seen = new Set(), depth = 0) => {
  *  the sub's used exports into (the barrel-backed `foliplus.core.<sub>`),
  *  so a shim never reads a flattened `core.<last>` that nobody publishes.
  *  `platform.<sub>` follows the same rule; `BaseControl` (i.e.
- *  `#foliplus/BaseControl.js`) is a bare top-level export.
+ *  `#foliplus/baseControl.js`) is a bare top-level export.
  *
  *  When the canonical form still carries a `#` — which only happens for the
  *  deleted `core/index.ts` barrel — it is returned as-is so
@@ -109,6 +109,12 @@ const runtimeTarget = spec => {
     const sub = spec.split("/")[1];
     return sub === "index" ? `#${spec}` : `core.${sub}`;
   }
+  // The base control keeps its public publish key (`window.foliplus.BaseControl`)
+  // even though the source file is lower-camelCase (`#foliplus/baseControl.js`
+  // → spec `foliplus/baseControl`). The class name is the contract; the module
+  // path is an implementation detail. Without this, the spec's last segment
+  // (`baseControl`) would be read off the global as `foliplus.baseControl`.
+  if (spec === "foliplus/baseControl") return "BaseControl";
   if (spec.startsWith("foliplus/")) return spec.slice("foliplus/".length);
   return spec;
 };
@@ -116,7 +122,7 @@ const runtimeTarget = spec => {
 /** Map a shared-module specifier to the global namespace holding its exports:
  *  `#core/<sub>` → `foliplus.core.<sub>`, `#platform/<mod>` →
  *  `foliplus.platform.<mod>`, `#ui/<mod>` → `foliplus.ui` (the ui barrel) or
- *  `foliplus.ui.<mod>`, and `#foliplus/BaseControl.js` → `foliplus.BaseControl`.
+ *  `foliplus.ui.<mod>`, and `#foliplus/baseControl.js` → `foliplus.BaseControl`.
  *  The shim generated below reads exactly this string, so a wrong value makes
  *  the import resolve to `undefined` at runtime while the build still prints
  *  a tick for it.

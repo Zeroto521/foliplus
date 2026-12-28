@@ -276,7 +276,7 @@ class BaseControl(JSCSSMixin, MacroElement):
         figure = self.get_root()
         # The header child table is read through foliplus._folium_tree, the
         # single folium/branca private-surface read point. The shared-asset
-        # tests in test/python/BaseControl/test_rendering.py pin the dedupe
+        # tests in test/python/base_control/test_rendering.py pin the dedupe
         # and suffix contract on it.
         if isinstance(figure, Figure) and not any(
             getattr(child, _SHARED_ASSETS_MARKER, False)
@@ -308,7 +308,7 @@ class BaseControl(JSCSSMixin, MacroElement):
         """
         # The walk itself lives in foliplus._folium_tree (the single
         # folium/branca private-surface read point); it is read-only and
-        # tolerates non-control children, and test/python/BaseControl/
+        # tolerates non-control children, and test/python/base_control/
         # test_rendering.py fails loudly if folium changes the shape, so
         # no second version guard is kept here.
         return _tree_figure_controls(figure)

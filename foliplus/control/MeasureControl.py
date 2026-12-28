@@ -11,7 +11,7 @@ from foliplus._declaration import (
 )
 from foliplus._typing import ControlPosition
 from foliplus._validate import validate
-from foliplus.BaseControl import PANEL_OPEN_DEFAULT, BaseControl
+from foliplus.base_control import PANEL_OPEN_DEFAULT, BaseControl
 from foliplus.locale import LocaleConfig
 
 ExportDataFormat = Literal["geojson", "csv"]

@@ -53,7 +53,7 @@ type AllowEntry = {
 
 const BARE_ADD_EVENT_LISTENER: ReadonlyArray<AllowEntry> = [
   {
-    f: "BaseControl.ts",
+    f: "baseControl.ts",
     n: 1,
     pairedOff: 0,
     reason: "the only sanctioned entry point — `on()` is the sole implementation",
@@ -541,12 +541,12 @@ describe("no bare addEventListener in foliplus/js", () => {
     ).toEqual([]);
   });
 
-  it("BaseControl.ts is actually the sole addEventListener implementation", () => {
+  it("baseControl.ts is actually the sole addEventListener implementation", () => {
     // Counter-proof. Without this the allow-list's BaseControl entry would
     // let the guard pass vacuously after someone moved the entry point out
     // (e.g. inlined it into each component) — the whole point of the guard
     // would collapse silently.
-    const src = readFileSync(resolve(ROOT, "foliplus/js/BaseControl.ts"), "utf8");
+    const src = readFileSync(resolve(ROOT, "foliplus/js/baseControl.ts"), "utf8");
     expect(stripComments(src)).toMatch(/target\.addEventListener\(/);
     expect(stripComments(src)).toMatch(/signal/);
   });
@@ -654,11 +654,11 @@ describe("the listener allow-list guard still bites", () => {
   it("flags a count drift on a pinned file", () => {
     const problems = checkListenerRegistrations(
       "bare addEventListener",
-      [{ f: "BaseControl.ts", n: 2 }],
-      [{ f: "BaseControl.ts", n: 1, pairedOff: 0, reason: "test" }],
+      [{ f: "baseControl.ts", n: 2 }],
+      [{ f: "baseControl.ts", n: 1, pairedOff: 0, reason: "test" }],
     );
     expect(problems).toEqual([
-      `BaseControl.ts: 2 bare addEventListener call(s), allow-list pins 1 — a new one crept in, or the file was already migrated (drop the entry)`,
+      `baseControl.ts: 2 bare addEventListener call(s), allow-list pins 1 — a new one crept in, or the file was already migrated (drop the entry)`,
     ]);
   });
 

@@ -206,19 +206,19 @@ const DEFAULT_PINS: readonly SourcePin[] = [
     why: "the multiplicity vocabulary has exactly two values",
   },
   {
-    file: `${JS_ROOT}/BaseControl.ts`,
+    file: `${JS_ROOT}/baseControl.ts`,
     pattern: /\bCtor\.ownerMultiplicity\s*\?/g,
     expected: 1,
     why: "the declared multiplicity reaches the owner descriptor",
   },
   {
-    file: `${JS_ROOT}/BaseControl.ts`,
+    file: `${JS_ROOT}/baseControl.ts`,
     pattern: /instanceof OwnerAlreadyMountedError/g,
     expected: 1,
     why: "only the single-owner refusal is caught and turned into a hint",
   },
   {
-    file: `${JS_ROOT}/BaseControl.ts`,
+    file: `${JS_ROOT}/baseControl.ts`,
     pattern: /this\.onOwnerRefused\(\)/g,
     expected: 1,
     why: "the refusal hint has one call site",

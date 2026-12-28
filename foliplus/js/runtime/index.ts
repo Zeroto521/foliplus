@@ -25,7 +25,7 @@
 // (see resolveSharedRegistryPlugin). Tests keep importing the stub.
 import "./_shared-registry.js";
 import { cacheSuggestion, geocode, reverseGeocode } from "#core/geocode/index.js";
-import { BaseControl } from "#foliplus/BaseControl.js";
+import { BaseControl } from "#foliplus/baseControl.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("runtime");

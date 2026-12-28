@@ -63,7 +63,7 @@ def _discover_control_classes() -> dict[str, str]:
         found[module.stem] = module.relative_to(_REPO_ROOT).as_posix()
     for package in sorted(_CONTROL_DIR.glob("*/control.py")):
         found[package.parent.name] = package.relative_to(_REPO_ROOT).as_posix()
-    found["BaseControl"] = "foliplus/BaseControl.py"
+    found["BaseControl"] = "foliplus/base_control.py"
     return found
 
 

@@ -138,7 +138,7 @@ describe("runtimeTarget", () => {
 
 describe("sharedGlobalNamespace", () => {
   it("maps BaseControl to foliplus.BaseControl", () => {
-    expect(sharedGlobalNamespace("#foliplus/BaseControl.js")).toBe(
+    expect(sharedGlobalNamespace("#foliplus/baseControl.js")).toBe(
       "foliplus.BaseControl",
     );
   });
@@ -504,7 +504,7 @@ describe("scanSharedImports", () => {
       [
         'import { ensureHint, HINT_DURATION, ensureHint as H } from "#core/overlay/index.js";',
         'import { Foo } from "#core/layer/index.js";',
-        'import { BaseControl } from "#foliplus/BaseControl.js";',
+        'import { BaseControl } from "#foliplus/baseControl.js";',
         'import { dom, createIconButton } from "#platform/dom.js";',
         'import { createTranslator } from "#platform/locale.js";',
       ].join("\n"),
@@ -523,8 +523,8 @@ describe("scanSharedImports", () => {
       );
       expect(used.has("#core/layer/index.js")).toBe(true);
       expect(used.get("#core/layer/index.js")).toEqual(new Set(["Foo"]));
-      expect(used.has("#foliplus/BaseControl.js")).toBe(true);
-      expect(used.get("#foliplus/BaseControl.js")).toEqual(new Set(["BaseControl"]));
+      expect(used.has("#foliplus/baseControl.js")).toBe(true);
+      expect(used.get("#foliplus/baseControl.js")).toEqual(new Set(["BaseControl"]));
       expect(used.has("#platform/dom.js")).toBe(true);
       expect(used.get("#platform/dom.js")).toEqual(
         new Set(["dom", "createIconButton"]),
@@ -539,8 +539,8 @@ describe("scanSharedImports", () => {
     }
   });
 
-  it("scans #foliplus/BaseControl.js but not component self-imports", () => {
-    // Regression for #628: only #foliplus/BaseControl.js is shared; a
+  it("scans #foliplus/baseControl.js but not component self-imports", () => {
+    // Regression for #628: only #foliplus/baseControl.js is shared; a
     // component's own #foliplus/<Component>/… imports bundle normally via
     // esbuild's alias. The scanner must not record them, so the registry
     // generator and the plugin don't try to shim them.
@@ -552,7 +552,7 @@ describe("scanSharedImports", () => {
     fs.writeFileSync(
       path.join(base, "comp.ts"),
       [
-        'import { BaseControl } from "#foliplus/BaseControl.js";',
+        'import { BaseControl } from "#foliplus/baseControl.js";',
         'import { CONST } from "#control/LayerControl/const.js";',
         'import { Z_INDEX } from "#control/LayerControl/ui/style/zoomRange.js";',
         'import { ConfigSchema } from "#foliplus/config-schema.js";',
@@ -561,8 +561,8 @@ describe("scanSharedImports", () => {
     );
     try {
       const { used } = scanSharedImports(base);
-      expect(used.has("#foliplus/BaseControl.js")).toBe(true);
-      expect(used.get("#foliplus/BaseControl.js")).toEqual(new Set(["BaseControl"]));
+      expect(used.has("#foliplus/baseControl.js")).toBe(true);
+      expect(used.get("#foliplus/baseControl.js")).toEqual(new Set(["BaseControl"]));
       expect(used.has("#control/LayerControl/const.js")).toBe(false);
       expect(used.has("#control/LayerControl/ui/style/zoomRange.js")).toBe(false);
       expect(used.has("#foliplus/config-schema.js")).toBe(false);
@@ -676,17 +676,17 @@ describe("globalNamespacePlugin", () => {
     // externalized component self-imports (#control/LayerControl/const.js,
     // #foliplus/config-schema.js) as empty shims, which then resolved to
     // `undefined` at runtime. The new filter is anchored and only accepts
-    // #platform/*, #core/*, and the exact #foliplus/BaseControl.js.
+    // #platform/*, #core/*, and the exact #foliplus/baseControl.js.
     const { onResolveOpts } = setupPlugin([join(dir, "index.ts")]);
     const filter = onResolveOpts!.filter;
     expect(filter.test("#core/layer.js")).toBe(true);
     expect(filter.test("#platform/dom.js")).toBe(true);
     expect(filter.test("#core/layer/layerFactory.js")).toBe(true);
-    expect(filter.test("#foliplus/BaseControl.js")).toBe(true);
+    expect(filter.test("#foliplus/baseControl.js")).toBe(true);
     expect(filter.test("#control/LayerControl/const.js")).toBe(false);
     expect(filter.test("#control/LayerControl/ui/index.js")).toBe(false);
     expect(filter.test("#foliplus/config-schema.js")).toBe(false);
-    expect(filter.test("#foliplus/BaseControl.js")).toBe(true);
+    expect(filter.test("#foliplus/baseControl.js")).toBe(true);
     expect(filter.test("#script/build.mjs")).toBe(false);
     expect(filter.test("#core")).toBe(false);
   });
@@ -750,11 +750,11 @@ describe("globalNamespacePlugin", () => {
     // property index — the old ["BaseControl"] access would read undefined.
     writeFileSync(
       join(dir, "index.ts"),
-      'import { BaseControl } from "#foliplus/BaseControl.js";\n',
+      'import { BaseControl } from "#foliplus/baseControl.js";\n',
       "utf-8",
     );
     const { onLoad } = setupPlugin([join(dir, "index.ts")]);
-    const result = onLoad({ path: "#foliplus/BaseControl.js" });
+    const result = onLoad({ path: "#foliplus/baseControl.js" });
     expect(result.loader).toBe("js");
     expect(result.contents).toContain("globalThis.foliplus.BaseControl");
     expect(result.contents).toContain("export const BaseControl =");

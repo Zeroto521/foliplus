@@ -74,7 +74,7 @@ NO_PRIVATE_TEST = {
         "hands to the shared header"
     ),
     "_asset": (
-        "the dist/ artifact pipeline split out of BaseControl.py; its contract "
+        "the dist/ artifact pipeline split out of base_control.py; its contract "
         "(a missing artifact fails loudly) is pinned by "
         "test/python/script/build/test_asset.py, which names the behaviour rather "
         "than the module"
