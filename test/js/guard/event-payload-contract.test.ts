@@ -138,6 +138,7 @@ const violations = (constSrc: string, typeSrc: string): string[] => {
   }
   if (payloads.length === 0) problems.push("no EventPayloadMap arms parsed");
   if (policies.length === 0) problems.push("no EVENT_POLICY entries parsed");
+  if (voidFlags.length === 0) problems.push("no VOID_EVENT_FLAGS entries parsed");
 
   for (const event of dictionary) {
     if (!payloads.includes(event)) {
