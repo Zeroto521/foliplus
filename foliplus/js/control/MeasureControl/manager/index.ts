@@ -625,11 +625,12 @@ class MeasureManager {
   clearAll() {
     this.clearTransientState();
     this.store.clear();
-    // The CLEAR mode is a factory Reset for the filter: the record is deleted
-    // and `filtersTouched` returns to false, so the Python declaration
-    // re-seeds both this session and on reload — the same semantics as
-    // Heatmap's panel Reset. An ordinary filter edit writes the flag and
-    // sticks.
+    // The CLEAR mode resets the measure filter source to its declared default:
+    // the record is deleted and `filtersTouched` returns to false, so the
+    // Python declaration re-seeds both this session and on reload. This is a
+    // SINGLE-source reset (the measure source) — the same default scope as
+    // Heatmap's panel Reset, whose `scope` defaults to "source" (focus.ts:34).
+    // An ordinary filter edit writes the flag and sticks.
     this.clearFilter();
     // Same reason as Heatmap's clearHeatmapCanvas: the panel row is gone and
     // the next draw is new content, so the id must leave the stored order or

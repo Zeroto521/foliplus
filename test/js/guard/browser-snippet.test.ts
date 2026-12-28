@@ -23,6 +23,13 @@
 // the cases below feed them an uncited snippet and a whitespace-only copy. A
 // relaxation into a prefix match or a shape-only comparison turns the
 // real-corpus assertions green while these stay red.
+//
+// The citation scan is deliberately an over-approximation: QUOTED_RE runs over
+// the RAW consumer text, so a quoted snippet name inside a comment (a docstring
+// example, a "see _js(...)" note) also counts as a citation. That is the safe
+// direction — a comment never hides a real orphan — but it means the guard
+// cannot prove a snippet is UNUSED by code, only that no quoted mention of it
+// exists anywhere. A comment that names a snippet keeps it alive here.
 import { walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
