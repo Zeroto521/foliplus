@@ -32,7 +32,7 @@ import path from "node:path";
 /** Default scan root: the production JS tree, never the caller's cwd. */
 const defaultRoot = () => path.resolve(repoRoot(import.meta.url), "foliplus", "js");
 
-const CONTROLS = [
+const CONTROL_NAMES = [
   "ExportControl",
   "FullscreenControl",
   "HeatmapControl",
@@ -47,7 +47,7 @@ const CONTROLS = [
 const prefixFor = rel => {
   const seg = rel.split(/[\\/]/);
   const top = seg[0] === "control" ? (seg[1] ?? "") : seg[0];
-  return CONTROLS.includes(top) ? top : null;
+  return CONTROL_NAMES.includes(top) ? top : null;
 };
 
 /** Extract all quoted string literals from a string. */
@@ -59,7 +59,7 @@ const extractLiterals = text => {
 
 // Combined T(...)/_(...) matcher — one pass instead of two. `[^()]*` keeps
 // us from crossing nested parens; `T(foo("a"))` truncates at the first `)`.
-const CALL_RE = /\b([T_])\s*\(([^()]*)\)/g;
+const TRANSLATOR_CALL_RE = /\b([T_])\s*\(([^()]*)\)/g;
 
 // localeFallback(code, "key", "fallback") — second arg is the key.
 const LOCALE_FALLBACK_RE = /\blocaleFallback\s*\(\s*[^,]+,\s*(['"])((?:(?!\1).)+)\1/g;
@@ -79,7 +79,7 @@ const collect = (rel, src) => {
   const keys = new Set();
 
   // T(...) / _(....) — scoped vs unscoped.
-  for (const m of text.matchAll(CALL_RE)) {
+  for (const m of text.matchAll(TRANSLATOR_CALL_RE)) {
     const scoped = m[1] === "T";
     for (const lit of extractLiterals(m[2])) {
       if (isFullKey(lit)) keys.add(lit);
@@ -127,4 +127,12 @@ const main = (argv = process.argv.slice(2)) => {
 
 runCli(main, import.meta.url);
 
-export { CONTROLS, prefixFor, extractLiterals, isFullKey, collect, collectAll, main };
+export {
+  CONTROL_NAMES,
+  prefixFor,
+  extractLiterals,
+  isFullKey,
+  collect,
+  collectAll,
+  main,
+};

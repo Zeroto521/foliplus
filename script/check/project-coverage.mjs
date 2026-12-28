@@ -173,7 +173,7 @@ const CLI_SPEC = {
 /** CLI options, all injectable so the boundary cases stay off the real disk.
  *  The shared parser owns the grammar; this wrapper keeps the module's own
  *  fail-closed policy (throw) and its percent syntax. */
-const parseArgs = argv => {
+const parseProjectCoverageArgs = argv => {
   const parsed = parseCliArgs(argv, CLI_SPEC);
   const mapped = parsed.errors.map(error => {
     const unknown = /^Unknown (?:flag|argument): (.+)$/.exec(error);
@@ -205,7 +205,7 @@ const loadPy = (report, cwd, readFile) =>
   parseCobertura(readFile(path.resolve(cwd, report), "utf8"), cwd);
 
 /** Compute the verdict; exit 0 PASS, 1 FAIL, 2 missing config/reports. */
-const main = (opts = parseArgs(process.argv.slice(2)), deps = {}) => {
+const main = (opts = parseProjectCoverageArgs(process.argv.slice(2)), deps = {}) => {
   const log = deps.log ?? console.log;
   const readFile = deps.readFile ?? fs.readFileSync;
   const exists = deps.exists ?? (p => fs.existsSync(p));
@@ -268,7 +268,7 @@ export {
   globToRegExp,
   main,
   mergeCoverage,
-  parseArgs,
+  parseProjectCoverageArgs,
   roundDelta,
   roundPct,
   statusFor,

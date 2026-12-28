@@ -65,7 +65,7 @@ const EXEMPT_RE = /\/\/\s*placement-adapter\b(?::\s*(.*))?/;
 
 /** What counts as placement writing. Order is priority: a coordinate write is
  *  reported as such even when the same line also reads a viewport metric. */
-const RULES = [
+const PLACEMENT_RULES = [
   {
     id: "coordinate",
     re: /\.style\.(?:top|left|bottom|right)\s*=|\.style\[\s*["'](?:top|left|bottom|right)["']\s*\]\s*=|\.style\.setProperty\(\s*["'](?:top|left|bottom|right)["']/,
@@ -104,7 +104,7 @@ const scanSource = (rel, source) => {
   const exemptions = [];
 
   for (let index = 0; index < codeLines.length; index++) {
-    const rule = RULES.find(candidate => candidate.re.test(codeLines[index]));
+    const rule = PLACEMENT_RULES.find(candidate => candidate.re.test(codeLines[index]));
     if (!rule) continue;
 
     const exempt = exemptionAt(rawLines, index);

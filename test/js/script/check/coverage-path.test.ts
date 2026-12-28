@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_JS_REPORTS, DEFAULT_PY_REPORT } from "#script/check/coverage-path.mjs";
 import { parsePatchCoverageArgs } from "#script/check/patch-coverage.mjs";
-import { parseArgs } from "#script/check/project-coverage.mjs";
+import { parseProjectCoverageArgs } from "#script/check/project-coverage.mjs";
 
 describe("coverage-path", () => {
   it("owns the exact defaults the coverage mirrors consume", () => {
@@ -16,7 +16,7 @@ describe("coverage-path", () => {
   });
 
   it("project-coverage reads its Python default from the same single source", () => {
-    expect(parseArgs([]).py).toBe(DEFAULT_PY_REPORT);
+    expect(parseProjectCoverageArgs([]).py).toBe(DEFAULT_PY_REPORT);
   });
 
   it("patch-coverage reads its JS and Python defaults from the same single source", () => {

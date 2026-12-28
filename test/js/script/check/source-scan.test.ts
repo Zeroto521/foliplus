@@ -10,7 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  SKIP_DIR,
+  SKIP_DIRS,
   TOKEN_RE,
   collectSources,
   findDefaultIdioms,
@@ -18,13 +18,13 @@ import {
   parseClassDefs,
 } from "#script/check/source-scan.mjs";
 
-/** The shared module owns the only SKIP_DIR definition; every guard imports
+/** The shared module owns the only SKIP_DIRS definition; every guard imports
  *  it. An entry here would pin a path + line for a copy that is still local,
  *  so it is stale (and RED) once that copy moves or leaves. Empty by design:
  *  the mechanism is exercised by the injected table in the RED probe. */
 const LOCAL_SKIP_DIR_ALLOWED: Record<string, number> = {};
 
-/** Every script that still declares its own SKIP_DIR, or an allowance that no
+/** Every script that still declares its own SKIP_DIRS, or an allowance that no
  *  longer matches the file it was written for. */
 const localSkipDirProblems = (
   sources: Record<string, string>,
@@ -33,15 +33,15 @@ const localSkipDirProblems = (
   const problems: string[] = [];
   for (const [name, src] of Object.entries(sources)) {
     if (name === "source-scan.mjs") continue;
-    const line = src.split("\n").findIndex(l => /^const SKIP_DIR\b/.test(l)) + 1;
+    const line = src.split("\n").findIndex(l => /^const SKIP_DIRS\b/.test(l)) + 1;
     const allowed = allowedByPath[name];
     if (line === 0) {
-      if (allowed !== undefined) problems.push(`${name}: stale SKIP_DIR allowance`);
+      if (allowed !== undefined) problems.push(`${name}: stale SKIP_DIRS allowance`);
       continue;
     }
-    if (allowed === undefined) problems.push(`${name}: local SKIP_DIR`);
+    if (allowed === undefined) problems.push(`${name}: local SKIP_DIRS`);
     else if (allowed !== line) {
-      problems.push(`${name}: SKIP_DIR moved from ${allowed} to ${line}`);
+      problems.push(`${name}: SKIP_DIRS moved from ${allowed} to ${line}`);
     }
   }
   return problems.sort();
@@ -273,9 +273,9 @@ describe("parseClassDefs", () => {
   });
 });
 
-describe("SKIP_DIR", () => {
+describe("SKIP_DIRS", () => {
   it("is one exact set, not a subset", () => {
-    expect([...SKIP_DIR].sort()).toEqual([
+    expect([...SKIP_DIRS].sort()).toEqual([
       ".agents",
       ".git",
       ".venv",
@@ -285,7 +285,7 @@ describe("SKIP_DIR", () => {
     ]);
     // Exact: a guard that needs another directory adds it here (one source),
     // never as a local copy.
-    expect(SKIP_DIR.size).toBe(6);
+    expect(SKIP_DIRS.size).toBe(6);
   });
 
   it("has one definition across the check scripts", () => {
@@ -300,19 +300,19 @@ describe("SKIP_DIR", () => {
   });
 
   it("RED: a second local definition and a stale allowance are reported", () => {
-    const shared = 'const SKIP_DIR = new Set(["node_modules"]);';
+    const shared = 'const SKIP_DIRS = new Set(["node_modules"]);';
     expect(
       localSkipDirProblems({ "source-scan.mjs": shared, "probe.mjs": shared }),
-    ).toEqual(["probe.mjs: local SKIP_DIR"]);
+    ).toEqual(["probe.mjs: local SKIP_DIRS"]);
     // The live table is empty, so the injected one proves the allowance paths:
     // a copy that left without its entry, and an entry whose line moved.
     const allowed = { "probe.mjs": 4 };
     expect(localSkipDirProblems({ "probe.mjs": "no definition" }, allowed)).toEqual([
-      "probe.mjs: stale SKIP_DIR allowance",
+      "probe.mjs: stale SKIP_DIRS allowance",
     ]);
     expect(
       localSkipDirProblems({ "probe.mjs": `// a\n// b\n${shared}` }, allowed),
-    ).toEqual(["probe.mjs: SKIP_DIR moved from 4 to 3"]);
+    ).toEqual(["probe.mjs: SKIP_DIRS moved from 4 to 3"]);
   });
 });
 
@@ -355,7 +355,7 @@ describe("the shared walker", () => {
     expect(
       collectSources(root, { skipDirs: new Set(["node_modules"]) }).sort(),
     ).toEqual([path.join(root, "c.ts"), path.join(root, "keep", "a.ts")].sort());
-    // The safe default is SKIP_DIR: a caller must opt out to walk
+    // The safe default is SKIP_DIRS: a caller must opt out to walk
     // node_modules.
     expect(collectSources(root).length).toBe(2);
     expect(collectSources(root, { skipDirs: new Set() }).length).toBe(3);

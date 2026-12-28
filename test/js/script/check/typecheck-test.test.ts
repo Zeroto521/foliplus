@@ -10,7 +10,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import {
-  PRODUCTION,
+  PRODUCTION_PATH_RE,
   filterProduction,
   isMain,
   main,
@@ -91,7 +91,7 @@ describe("filterProduction", () => {
     );
     expect(filtered).toBe(1);
     expect(gated).toEqual([{ path: "test/js/y.test.ts", lines: [testError] }]);
-    expect(PRODUCTION.test(gated[0].path)).toBe(false);
+    expect(PRODUCTION_PATH_RE.test(gated[0].path)).toBe(false);
   });
 
   it("keeps every non-production path, not just test/js", () => {

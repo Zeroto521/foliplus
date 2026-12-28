@@ -36,7 +36,7 @@
 import { runCli } from "../args.mjs";
 import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { report } from "./report.mjs";
-import { SKIP_DIR, collectSources, maskComments } from "./source-scan.mjs";
+import { SKIP_DIRS, collectSources, maskComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -69,7 +69,7 @@ const hasBareToken = (line, token) => {
  */
 const findBareFormClassLiterals = (root = repoRoot(import.meta.url)) => {
   const targets = collectSources(path.join(root, "foliplus", "js"), {
-    skipDirs: SKIP_DIR,
+    skipDirs: SKIP_DIRS,
   });
   const hits = [];
   for (const file of targets) {

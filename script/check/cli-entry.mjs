@@ -54,7 +54,7 @@ import { isEntry } from "../args.mjs";
 import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { maskNonCode } from "./lexical-mask.mjs";
 import { report } from "./report.mjs";
-import { SKIP_DIR, collectSources, lineAt } from "./source-scan.mjs";
+import { SKIP_DIRS, collectSources, lineAt } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -299,7 +299,7 @@ const checkSource = (source, { isEntryOwner = false } = {}) => {
 const collectScriptFiles = root =>
   collectSources(path.join(root, "script"), {
     suffixes: [".mjs"],
-    skipDirs: SKIP_DIR,
+    skipDirs: SKIP_DIRS,
     // A root without script/ is the floor's job below: it fails loud with a
     // count instead of a read error, and the floor is what protects the walk.
     missing: "empty",

@@ -3,15 +3,15 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
-  DIMENSION_REPLAY_CALLS,
-  SANCTIONED_BODIES,
+  DIMENSION_REPLAY_CALL_NAMES,
+  SANCTIONED_BODY_NAMES,
   findConvergenceViolations,
   isDefinition,
+  isSanctionedBodyStart,
   main,
-  startsSanctionedBody,
   stripSanctionedBodies,
 } from "#script/check/replay-convergence.mjs";
-import { SKIP_DIR, walkTs } from "#script/check/source-scan.mjs";
+import { SKIP_DIRS, walkTs } from "#script/check/source-scan.mjs";
 
 // LayerControl replay-path convergence guard (replay convergence): the two registration
 // paths (construction-seeded A path and layeradd/registerLayer B path) must
@@ -47,13 +47,13 @@ const makeTree = (files: Record<string, string>) => {
 
 describe("convergence vocabularies", () => {
   it("lists every per-dimension replay function the guard watches", () => {
-    expect(DIMENSION_REPLAY_CALLS).toContain("replayFilter");
-    expect(DIMENSION_REPLAY_CALLS).toContain("applyIntentState");
-    expect(DIMENSION_REPLAY_CALLS).toContain("replaySavedOrder");
+    expect(DIMENSION_REPLAY_CALL_NAMES).toContain("replayFilter");
+    expect(DIMENSION_REPLAY_CALL_NAMES).toContain("applyIntentState");
+    expect(DIMENSION_REPLAY_CALL_NAMES).toContain("replaySavedOrder");
   });
 
   it("sanctions exactly the replay entries and the style-dims helper", () => {
-    expect(SANCTIONED_BODIES).toEqual([
+    expect(SANCTIONED_BODY_NAMES).toEqual([
       "replayStoredState",
       "replayStoredStateAll",
       "applyIntentState",
@@ -61,9 +61,9 @@ describe("convergence vocabularies", () => {
   });
 
   it("skips node_modules / dist / .venv / .git / coverage / .agents", () => {
-    for (const d of SKIP_DIR) expect(d).toBeTruthy();
-    expect(SKIP_DIR.has("node_modules")).toBe(true);
-    expect(SKIP_DIR.has("dist")).toBe(true);
+    for (const d of SKIP_DIRS) expect(d).toBeTruthy();
+    expect(SKIP_DIRS.has("node_modules")).toBe(true);
+    expect(SKIP_DIRS.has("dist")).toBe(true);
   });
 });
 
@@ -77,7 +77,7 @@ describe("walk", () => {
     }
   });
 
-  it("collects .ts files recursively and skips SKIP_DIR entries", () => {
+  it("collects .ts files recursively and skips SKIP_DIRS entries", () => {
     const dir = makeTree({
       "a.ts": "",
       "sub/b.ts": "",
@@ -98,38 +98,38 @@ describe("walk", () => {
   });
 });
 
-describe("startsSanctionedBody", () => {
+describe("isSanctionedBodyStart", () => {
   it("recognizes a class-method definition with a same-line brace", () => {
     expect(
-      startsSanctionedBody("  replayStoredState(id: string): VisibilityCommitBatch {"),
+      isSanctionedBodyStart("  replayStoredState(id: string): VisibilityCommitBatch {"),
     ).toBe(true);
   });
 
   it("recognizes a function declaration and a bare const name", () => {
-    expect(startsSanctionedBody("function applyIntentState(id) {")).toBe(true);
-    expect(startsSanctionedBody("const applyIntentState = id => {")).toBe(false);
+    expect(isSanctionedBodyStart("function applyIntentState(id) {")).toBe(true);
+    expect(isSanctionedBodyStart("const applyIntentState = id => {")).toBe(false);
   });
 
   it("does not treat a receiver call as a definition", () => {
-    expect(startsSanctionedBody("const moved = ui.c.replayStoredStateAll();")).toBe(
+    expect(isSanctionedBodyStart("const moved = ui.c.replayStoredStateAll();")).toBe(
       false,
     );
-    expect(startsSanctionedBody("this.replayFilter(id);")).toBe(false);
+    expect(isSanctionedBodyStart("this.replayFilter(id);")).toBe(false);
   });
 
   it("covers the fnRe path: a const/function declaration line that headRe misses", () => {
     // fnRe path (line 94): headRe needs the name followed by "(" AND a brace on
     // the same line; "function applyIntentState(id)" has no brace, so headRe's
     // method branch (m && /\{/) fails and fnRe is the only matcher that fires.
-    expect(startsSanctionedBody("function applyIntentState(id)")).toBe(true);
+    expect(isSanctionedBodyStart("function applyIntentState(id)")).toBe(true);
   });
 
   it("rejects a receiver call with a same-line brace (headRe excludes the dot)", () => {
     // A receiver call (this./ui./c.) never matches headRe because its prefix
     // class [^A-Za-z0-9_.] rejects a preceding dot — so it falls through and
     // must not be treated as a sanctioned body.
-    expect(startsSanctionedBody("const x = this.replayStoredState(id) {")).toBe(false);
-    expect(startsSanctionedBody("ui.replayStoredState(id) {")).toBe(false);
+    expect(isSanctionedBodyStart("const x = this.replayStoredState(id) {")).toBe(false);
+    expect(isSanctionedBodyStart("ui.replayStoredState(id) {")).toBe(false);
   });
 });
 

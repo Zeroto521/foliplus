@@ -4,11 +4,11 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { walkTs } from "#script/check/source-scan.mjs";
 import {
-  check,
   classifyLine,
   inventory,
   legacyAliasCheck,
   main,
+  migrationCheck,
 } from "#script/check/style-mode-usage.mjs";
 
 // step 4 survey + migration-completeness gate: style-mode-usage.mjs
@@ -104,7 +104,7 @@ describe("style-mode-usage inventory", () => {
       "core/layer/intent.ts",
       "if (m === FILL_MODE.VALUE) {}\nconst f = (m: FillMode) => m;\n",
     );
-    const { failing } = check(dir) as unknown as { failing: boolean };
+    const { failing } = migrationCheck(dir) as unknown as { failing: boolean };
     rmSync(dir, { recursive: true, force: true });
     expect(failing).toBe(true);
   });
@@ -114,7 +114,7 @@ describe("style-mode-usage inventory", () => {
       "core/layer/intent.ts",
       'const STYLE_MODE = { SOLID: "solid" };\n// FILL_MODE comment stays\n',
     );
-    const { failing } = check(dir) as unknown as { failing: boolean };
+    const { failing } = migrationCheck(dir) as unknown as { failing: boolean };
     rmSync(dir, { recursive: true, force: true });
     expect(failing).toBe(false);
   });
@@ -300,7 +300,7 @@ describe("style-mode-usage remaining branch coverage", () => {
 
   it("check reports failing on a tree with a violation", () => {
     const dir = synth("core/layer/intent.ts", "const m = FILL_MODE.VALUE;");
-    const r = check(dir) as unknown as { failing: boolean };
+    const r = migrationCheck(dir) as unknown as { failing: boolean };
     rmSync(dir, { recursive: true, force: true });
     expect(r.failing).toBe(true);
   });
@@ -351,7 +351,7 @@ describe("style-mode-usage remaining branch coverage", () => {
     const dir = synthMany({
       "core/layer/intent.ts": "const m: FillMode = FILL_MODE.VALUE;\n",
     });
-    const r = check(dir) as unknown as {
+    const r = migrationCheck(dir) as unknown as {
       failing: boolean;
       perFace: Record<string, { value: number; type: number }>;
     };

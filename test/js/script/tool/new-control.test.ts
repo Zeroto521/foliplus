@@ -5,14 +5,14 @@ import { tmpdir } from "os";
 import { join, resolve } from "path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  CLI_SPEC,
   POSITIONS,
-  SPEC,
   buildSkeleton,
   controlSlug,
   insertSortedLine,
   isValidControlName,
   main,
-  parseArgs,
+  parseNewControlArgs,
   patchApiRst,
   patchInitPy,
   patchLocaleKeys,
@@ -34,7 +34,7 @@ type NewControlArgs = {
 };
 
 const nArgs = (argv: string[] = []): NewControlArgs =>
-  parseArgs(argv) as unknown as NewControlArgs;
+  parseNewControlArgs(argv) as unknown as NewControlArgs;
 
 const COMPONENT_TS = `const COMPONENTS = {
   MeasureControl: "MeasureControl",
@@ -73,7 +73,7 @@ const LOCALE_PY = `_JS_USED_KEYS = {
 }
 `;
 
-const SCANNER_MJS = `const CONTROLS = [
+const SCANNER_MJS = `const CONTROL_NAMES = [
   "ExportControl",
   "FullscreenControl",
   "HeatmapControl",
@@ -172,7 +172,7 @@ describe("splitArgv", () => {
   });
 });
 
-describe("parseArgs", () => {
+describe("parseNewControlArgs", () => {
   it("lifts the positional name onto the result", () => {
     const opts = nArgs(["FooControl", "--force"]);
     expect(opts.name).toBe("FooControl");
@@ -624,12 +624,12 @@ describe("report", () => {
   });
 });
 
-describe("SPEC", () => {
+describe("CLI_SPEC", () => {
   it("documents root / description / position / icon / force", () => {
     for (const key of ["root", "description", "position", "icon", "force", "help"]) {
-      expect(SPEC).toHaveProperty(key);
+      expect(CLI_SPEC).toHaveProperty(key);
     }
-    expect(SPEC.root.default).toBeTruthy();
+    expect(CLI_SPEC.root.default).toBeTruthy();
   });
 });
 

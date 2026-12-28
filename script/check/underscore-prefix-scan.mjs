@@ -12,7 +12,7 @@ import { walkTs } from "./source-scan.mjs";
 import { readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
-const FORBIDDEN = ["_index", "_cleanup", "_TABLES", "_COMPONENT_TABLES"];
+const FORBIDDEN_NAMES = ["_index", "_cleanup", "_TABLES", "_COMPONENT_TABLES"];
 
 /** Scan one root containing foliplus/js; defaults to this repo. */
 const scan = (root = repoRoot(import.meta.url)) => {
@@ -25,7 +25,7 @@ const scan = (root = repoRoot(import.meta.url)) => {
     // prose mention of an old spelling no longer false-flags while a real
     // code identifier is still matched.
     const code = maskNonCode(readFileSync(file, "utf8"));
-    for (const name of FORBIDDEN) {
+    for (const name of FORBIDDEN_NAMES) {
       if (new RegExp(`\\b${name}\\b`).test(code)) {
         hits.push(`${relative(base, file).replace(/\\/g, "/")} :: ${name}`);
       }

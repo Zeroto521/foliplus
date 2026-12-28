@@ -9,8 +9,8 @@
 // an absolute path back to its test/js/ key.
 import { describe, expect, it, vi } from "vitest";
 import {
-  LIMIT,
   SUPPORT_LIMIT,
+  TEST_LIMIT,
   checkSize,
   checkSupportSize,
   entriesWithoutCard,
@@ -24,19 +24,19 @@ import {
 describe("checkSize", () => {
   it("reports an unlisted oversized file as red", () => {
     const bad = checkSize(
-      [{ file: "test/js/ui/listbox.test.ts", lines: LIMIT + 1 }],
+      [{ file: "test/js/ui/listbox.test.ts", lines: TEST_LIMIT + 1 }],
       {},
     );
     expect(bad).toHaveLength(1);
     expect(bad[0].file).toBe("ui/listbox.test.ts");
-    expect(bad[0].lines).toBe(LIMIT + 1);
+    expect(bad[0].lines).toBe(TEST_LIMIT + 1);
   });
 
   it("keeps an allowlisted oversized file quiet", () => {
     // The file is over the cap, but the allowlist carries its split card, so
     // the guard stays green until the split lands and the entry is deleted.
     const bad = checkSize(
-      [{ file: "test/js/ui/listbox.test.ts", lines: LIMIT + 500 }],
+      [{ file: "test/js/ui/listbox.test.ts", lines: TEST_LIMIT + 500 }],
       { "ui/listbox.test.ts": "split pending" },
     );
     expect(bad).toEqual([]);
@@ -44,7 +44,7 @@ describe("checkSize", () => {
 
   it("keeps a file at or under the cap quiet", () => {
     expect(
-      checkSize([{ file: "test/js/ui/listbox.test.ts", lines: LIMIT }], {}),
+      checkSize([{ file: "test/js/ui/listbox.test.ts", lines: TEST_LIMIT }], {}),
     ).toEqual([]);
   });
 
@@ -56,7 +56,7 @@ describe("checkSize", () => {
       [
         {
           file: "/abs/repo/test/js/core/layer/folderView.test.ts",
-          lines: LIMIT + 1,
+          lines: TEST_LIMIT + 1,
         },
       ],
       { "core/layer/folderView.test.ts": "split pending" },
@@ -71,7 +71,7 @@ describe("checkSize", () => {
       [
         {
           file: "/abs/repo/test/js/ui/../ui/listbox.test.ts",
-          lines: LIMIT + 1,
+          lines: TEST_LIMIT + 1,
         },
       ],
       { "ui/listbox.test.ts": "split pending" },
@@ -84,7 +84,7 @@ describe("checkSize", () => {
     // path that happens to contain `test/js/` loses its prefix. Pinned so the
     // comment and the code cannot drift apart.
     const bad = checkSize(
-      [{ file: "/elsewhere/test/js/ui/listbox.test.ts", lines: LIMIT + 1 }],
+      [{ file: "/elsewhere/test/js/ui/listbox.test.ts", lines: TEST_LIMIT + 1 }],
       {},
     );
     expect(bad.map(b => b.file)).toEqual(["ui/listbox.test.ts"]);
@@ -93,16 +93,19 @@ describe("checkSize", () => {
   it("keeps a path with no test/js/ marker as-is", () => {
     // Defensive: a caller may hand a path outside the mirror root; the key then
     // stays the slash-normalized path instead of collapsing to an empty suffix.
-    const bad = checkSize([{ file: "/abs/elsewhere.test.ts", lines: LIMIT + 1 }], {});
+    const bad = checkSize(
+      [{ file: "/abs/elsewhere.test.ts", lines: TEST_LIMIT + 1 }],
+      {},
+    );
     expect(bad.map(b => b.file)).toEqual(["/abs/elsewhere.test.ts"]);
   });
 
   it("splits several oversized files, listing each unlisted one", () => {
     const bad = checkSize(
       [
-        { file: "test/js/a.test.ts", lines: LIMIT + 1 },
-        { file: "test/js/b.test.ts", lines: LIMIT },
-        { file: "test/js/c.test.ts", lines: LIMIT + 99 },
+        { file: "test/js/a.test.ts", lines: TEST_LIMIT + 1 },
+        { file: "test/js/b.test.ts", lines: TEST_LIMIT },
+        { file: "test/js/c.test.ts", lines: TEST_LIMIT + 99 },
       ],
       {},
     );
@@ -147,11 +150,11 @@ describe("staleAllowlist", () => {
     // The split landed but the entry stayed: the burn-down list owes nothing
     // here, so the gate must say "delete this entry" instead of staying quiet.
     const stale = staleAllowlist(
-      [{ file: "test/js/ui/listbox.test.ts", lines: LIMIT }],
+      [{ file: "test/js/ui/listbox.test.ts", lines: TEST_LIMIT }],
       { "ui/listbox.test.ts": "split pending" },
     );
     expect(stale.map(entry => entry.stem)).toEqual(["ui/listbox.test.ts"]);
-    expect(stale[0].lines).toBe(LIMIT);
+    expect(stale[0].lines).toBe(TEST_LIMIT);
     expect(stale[0].reason).toContain("delete");
   });
 
@@ -164,7 +167,7 @@ describe("staleAllowlist", () => {
 
   it("keeps an entry for a file still over the cap", () => {
     expect(
-      staleAllowlist([{ file: "test/js/ui/listbox.test.ts", lines: LIMIT + 1 }], {
+      staleAllowlist([{ file: "test/js/ui/listbox.test.ts", lines: TEST_LIMIT + 1 }], {
         "ui/listbox.test.ts": "split pending",
       }),
     ).toEqual([]);
@@ -178,7 +181,7 @@ describe("staleAllowlist", () => {
         [
           {
             file: "/abs/repo/test/js/core/layer/folderLayout.test.ts",
-            lines: LIMIT + 1,
+            lines: TEST_LIMIT + 1,
           },
         ],
         { "core/layer/folderLayout.test.ts": "split pending" },
@@ -277,7 +280,7 @@ describe("the real tree", () => {
     // The reporting branch: one line per offending file, non-zero exit.
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const code = main([
-      { file: "test/js/ui/not-allowlisted.test.ts", lines: LIMIT + 1 },
+      { file: "test/js/ui/not-allowlisted.test.ts", lines: TEST_LIMIT + 1 },
     ]);
     expect(code).toBe(1);
     expect(log.mock.calls.flat().join(" ")).toContain("ui/not-allowlisted.test.ts");
@@ -315,7 +318,7 @@ describe("the real tree", () => {
     // Before this the summary and owed rows read the module table and the disk.
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const code = main(
-      [{ file: "test/js/ui/injected.test.ts", lines: LIMIT + 1 }],
+      [{ file: "test/js/ui/injected.test.ts", lines: TEST_LIMIT + 1 }],
       ["node", "test-size.mjs", "--list"],
       undefined,
       { "ui/injected.test.ts": "split pending - #2325" },
@@ -344,11 +347,11 @@ describe("the real tree", () => {
     // The sample is a real allowlisted file, not a name: a split deletes its
     // entry, and a hard-coded name would turn this test red for the wrong
     // reason on every split PR.
-    const sample = listTestFiles().find(entry => entry.lines > LIMIT);
+    const sample = listTestFiles().find(entry => entry.lines > TEST_LIMIT);
     expect(sample, "no oversized file left to sample").toBeDefined();
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const code = main(
-      [{ ...sample!, lines: LIMIT }],
+      [{ ...sample!, lines: TEST_LIMIT }],
       ["node", "test-size.mjs", "--list"],
     );
     expect(code).toBe(1);
@@ -365,10 +368,10 @@ describe("the real tree", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     // Shrink one real allowlisted file (see the stale case above) instead of
     // naming a file that a split may remove.
-    const sample = listTestFiles().find(entry => entry.lines > LIMIT);
+    const sample = listTestFiles().find(entry => entry.lines > TEST_LIMIT);
     expect(sample, "no oversized file left to sample").toBeDefined();
     const entries = listTestFiles().map(entry =>
-      entry.file === sample!.file ? { ...entry, lines: LIMIT } : entry,
+      entry.file === sample!.file ? { ...entry, lines: TEST_LIMIT } : entry,
     );
     expect(main(entries, ["node", "test-size.mjs", "--list"])).toBe(1);
     const lines = log.mock.calls.flat().map(String);

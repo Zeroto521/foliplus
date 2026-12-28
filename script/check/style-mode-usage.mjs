@@ -52,7 +52,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 /** The identifiers this inventory tracks (the vocabulary being migrated away). */
-const WORD = /(?<![.\w])FILL_MODE\b|\bFillMode\b/;
+const FILL_MODE_RE = /(?<![.\w])FILL_MODE\b|\bFillMode\b/;
 
 /** Files where the border face consumes the fill vocabulary (the overflow). */
 const BORDER_FILES = new Set([
@@ -116,7 +116,7 @@ const classifyLine = (line, inBlock) => {
     codePart = codePart.slice(0, block) + codePart.slice(end + 2);
     i = block;
   }
-  if (new RegExp(WORD.source).test(codePart.replace(/\bFILL_MODE\s*:/g, ""))) {
+  if (FILL_MODE_RE.test(codePart.replace(/\bFILL_MODE\s*:/g, ""))) {
     if (/\bFILL_MODE\s*\./.test(codePart) || /\bFILL_MODE\b/.test(codePart)) {
       if (/type\s+FillMode\b/.test(codePart)) kinds.push("type");
       else if (
@@ -135,7 +135,7 @@ const classifyLine = (line, inBlock) => {
       kinds.push("type");
     }
   }
-  if (new RegExp(WORD.source).test(commentPart)) kinds.push("comment");
+  if (FILL_MODE_RE.test(commentPart)) kinds.push("comment");
   return { kinds, inBlock: inBlockNow };
 };
 
@@ -165,7 +165,7 @@ const inventory = (root = repoRoot(import.meta.url)) => {
     lines.forEach((line, idx) => {
       const res = classifyLine(line, inBlock);
       inBlock = res.inBlock;
-      if (!new RegExp(WORD.source).test(line)) return;
+      if (!FILL_MODE_RE.test(line)) return;
       for (const kind of res.kinds) {
         hits.push({
           file: rel,
@@ -204,7 +204,7 @@ const printHuman = hits => {
  * remain but are reported.
  * @returns {failing: boolean, perFace: Record<string, {value, type}>}
  */
-const check = (root = repoRoot(import.meta.url)) => {
+const migrationCheck = (root = repoRoot(import.meta.url)) => {
   const hits = inventory(root);
   const perFace = {};
   for (const h of hits) {
@@ -266,7 +266,7 @@ const CLI_SPEC = {
   },
 };
 
-const parseArgs = argv => {
+const parseStyleModeUsageArgs = argv => {
   const parsed = parseCliArgs(argv, CLI_SPEC);
   return {
     json: parsed.json,
@@ -277,14 +277,14 @@ const parseArgs = argv => {
 };
 
 const main = (argv = process.argv.slice(2)) => {
-  const { json, checkMode, legacyAlias, root } = parseArgs(argv);
+  const { json, checkMode, legacyAlias, root } = parseStyleModeUsageArgs(argv);
   if (legacyAlias) {
     const { failing, sites } = legacyAliasCheck(root);
     console.log(JSON.stringify({ failing, sites }, null, 2));
     return failing ? 1 : 0;
   }
   if (checkMode) {
-    const { failing, perFace } = check(root);
+    const { failing, perFace } = migrationCheck(root);
     console.log(JSON.stringify({ failing, perFace }, null, 2));
     return failing ? 1 : 0;
   }
@@ -299,4 +299,4 @@ const main = (argv = process.argv.slice(2)) => {
 
 runCli(main, import.meta.url);
 
-export { check, classifyLine, inventory, legacyAliasCheck, main };
+export { migrationCheck, classifyLine, inventory, legacyAliasCheck, main };

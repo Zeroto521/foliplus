@@ -34,7 +34,7 @@ import path from "node:path";
 // The per-dimension replay functions that must be called only from the replay
 // entry (replayStoredState / replayStoredStateAll) or the applyIntentState
 // helper — never from the two registration paths directly.
-const DIMENSION_REPLAY_CALLS = [
+const DIMENSION_REPLAY_CALL_NAMES = [
   "applyIntentState",
   "replayFilter",
   "replaySavedOrder",
@@ -52,17 +52,17 @@ const DIMENSION_REPLAY_CALLS = [
 
 // Sanctioned body names: inside these method/function bodies, dimension calls
 // are allowed (they are the replay entries or the style-dims helper).
-const SANCTIONED_BODIES = [
+const SANCTIONED_BODY_NAMES = [
   "replayStoredState",
   "replayStoredStateAll",
   "applyIntentState",
 ];
 
 /** Whether a line starts a sanctioned body: a class method, const or function
- *  whose name is in SANCTIONED_BODIES, followed by a signature and an opening
+ *  whose name is in SANCTIONED_BODY_NAMES, followed by a signature and an opening
  *  brace on the same or next line. */
-const startsSanctionedBody = line => {
-  for (const name of SANCTIONED_BODIES) {
+const isSanctionedBodyStart = line => {
+  for (const name of SANCTIONED_BODY_NAMES) {
     // A sanctioned entry body starts at a method/const/function DEFINITION:
     // the name is not preceded by a receiver dot (this./ui./c. — that would be
     // a CALL, not a definition), and a body brace is on the same line.
@@ -94,7 +94,7 @@ const stripSanctionedBodies = text => {
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
-    if (startsSanctionedBody(line)) {
+    if (isSanctionedBodyStart(line)) {
       let depth = 0;
       let started = false;
       let j = i;
@@ -154,7 +154,7 @@ const findConvergenceViolations = (root = repoRoot(import.meta.url)) => {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
       if (/^\s*(\/\/|\*|\/\*)/.test(line)) continue;
-      for (const fn of DIMENSION_REPLAY_CALLS) {
+      for (const fn of DIMENSION_REPLAY_CALL_NAMES) {
         // Call via this/ui/ui.c receiver, or a bare module call. Exclude
         // definitions (the name followed by a signature and an opening brace).
         const callRe = new RegExp(`(?:this|ui(?:\\.c)?|\\bc)\\.${fn}\\s*\\(`);
@@ -185,9 +185,9 @@ const main = (root = repoRoot(import.meta.url)) => {
 runCli(argv => main(resolveScanRoot(argv[0], import.meta.url)), import.meta.url);
 
 export {
-  DIMENSION_REPLAY_CALLS,
-  SANCTIONED_BODIES,
-  startsSanctionedBody,
+  DIMENSION_REPLAY_CALL_NAMES,
+  SANCTIONED_BODY_NAMES,
+  isSanctionedBodyStart,
   isDefinition,
   stripSanctionedBodies,
   findConvergenceViolations,

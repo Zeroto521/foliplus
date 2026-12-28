@@ -28,7 +28,7 @@ import path from "node:path";
 
 /** Directories no source guard reads: dependencies, build output, the virtual
  *  env, git, coverage and agent worktrees. One definition for every guard. */
-const SKIP_DIR = new Set([
+const SKIP_DIRS = new Set([
   "node_modules",
   "dist",
   ".venv",
@@ -48,7 +48,7 @@ const collectSources = (
     // Every guard wants the same ignore set. A caller that really scans a tree
     // containing dependencies/outputs (the browser-probe corpus) passes its
     // own set explicitly instead of silently walking node_modules.
-    skipDirs = SKIP_DIR,
+    skipDirs = SKIP_DIRS,
     out = [],
     // A missing or unreadable directory is an input error, not an empty tree:
     // returning [] let a guard with a wrong root pass green. An optional probe
@@ -80,12 +80,12 @@ const IDENT_RE = /[A-Za-z_$][\w$]*/;
  *  skipping the shared ignore set. The engine is `collectSources`; this is
  *  the one name every TypeScript guard imports. */
 const walkTs = (dir, opts = {}) =>
-  collectSources(dir, { suffixes: [".ts"], skipDirs: SKIP_DIR, ...opts });
+  collectSources(dir, { suffixes: [".ts"], skipDirs: SKIP_DIRS, ...opts });
 
 /** Walk a directory and return source files (all code extensions, plus
  *  `opts.suffixes` when given), skipping the shared ignore set. */
 const walkSources = (dir, opts = {}) =>
-  collectSources(dir, { skipDirs: SKIP_DIR, ...opts });
+  collectSources(dir, { skipDirs: SKIP_DIRS, ...opts });
 
 /** Line number (1-based) of the absolute `index` in `src`. */
 const lineAt = (src, index) => src.slice(0, index).split("\n").length;
@@ -227,7 +227,7 @@ const findDefaultIdioms = (source, required) => {
 };
 
 export {
-  SKIP_DIR,
+  SKIP_DIRS,
   TOKEN_RE,
   collectSources,
   findDefaultIdioms,

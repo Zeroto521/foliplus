@@ -56,7 +56,7 @@ const resolveRoot = (argv = process.argv.slice(2)) => {
  * prefix — `.claude/` and similar siblings are not in the program's include
  * set and can never surface here.
  */
-const PRODUCTION = /^foliplus\//;
+const PRODUCTION_PATH_RE = /^foliplus\//;
 
 /**
  * The subset of spawnSync's result this script reads. Looser than
@@ -104,7 +104,7 @@ const filterProduction = blocks => {
   const gated = [];
   let filtered = 0;
   for (const block of blocks) {
-    if (PRODUCTION.test(block.path)) filtered += 1;
+    if (PRODUCTION_PATH_RE.test(block.path)) filtered += 1;
     else gated.push(block);
   }
   return { gated, filtered };
@@ -205,4 +205,12 @@ process.exitCode = isEntry(import.meta.url, process.argv[1])
   ? main()
   : process.exitCode;
 
-export { PRODUCTION, filterProduction, isMain, main, parseErrors, resolveRoot, runTsc };
+export {
+  PRODUCTION_PATH_RE,
+  filterProduction,
+  isMain,
+  main,
+  parseErrors,
+  resolveRoot,
+  runTsc,
+};
