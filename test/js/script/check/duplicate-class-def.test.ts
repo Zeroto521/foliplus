@@ -4,20 +4,17 @@
 // site; the const-map scanner `parseClassDefs` is the parser that feeds it.
 //
 // The red case below manufactures a duplicate in a throwaway tree and proves
-// the checker finds it *without* touching `BASELINE_PENDING` — the pending
-// list is a work queue of known deferrals, not an exemption the checker has
-// been told to honour, so adding to it must never silence a new duplicate.
+// the checker finds it *without* touching `EXEMPTIONS` — the exemption list
+// is a documented decision, not a place to hide a duplicate.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  BASELINE_PENDING,
   EXEMPTIONS,
   TOKEN_RE,
   findDuplicateClassDefs,
   isExempt,
-  isPending,
   main,
   parseClassDefs,
 } from "#script/check/duplicate-class-def.mjs";
@@ -161,79 +158,6 @@ describe("findDuplicateClassDefs", () => {
       "foliplus-a",
       "foliplus-z",
     ]);
-  });
-});
-
-describe("isPending", () => {
-  it("rejects every duplicate when the pending list is empty", () => {
-    // The audit's deferred work is done: BASELINE_PENDING is empty, so nothing
-    // is deferred and a duplicate of any name is new work.
-    const dup = {
-      token: "foliplus-tool-btn",
-      sites: [
-        { rel: "foliplus/js/control/ExportControl/const.ts" },
-        { rel: "foliplus/js/control/FullscreenControl/const.ts" },
-      ],
-    };
-    expect(isPending(dup, BASELINE_PENDING)).toBe(false);
-    expect(BASELINE_PENDING).toEqual([]);
-  });
-
-  it("rejects a listed duplicate that gained a third owner", () => {
-    // A new site for a listed name is a *new* duplicate, so the pending
-    // list must not swallow it.
-    const pending = [
-      {
-        token: "foliplus-tool-btn",
-        sites: [
-          "foliplus/js/control/ExportControl/const.ts",
-          "foliplus/js/control/FullscreenControl/const.ts",
-        ],
-      },
-    ];
-    const dup = {
-      token: "foliplus-tool-btn",
-      sites: [
-        { rel: "foliplus/js/control/ExportControl/const.ts" },
-        { rel: "foliplus/js/control/FullscreenControl/const.ts" },
-        { rel: "foliplus/js/control/LocateControl/const.ts" },
-      ],
-    };
-    expect(isPending(dup, pending)).toBe(false);
-  });
-
-  it("rejects a duplicate nobody has listed", () => {
-    expect(
-      isPending(
-        { token: "foliplus-brand-new", sites: [{ rel: "a.ts" }, { rel: "b.ts" }] },
-        BASELINE_PENDING,
-      ),
-    ).toBe(false);
-  });
-
-  it("accepts a listed duplicate whose owner files match exactly", () => {
-    const pending = [
-      {
-        token: "foliplus-tool-btn",
-        sites: [
-          "foliplus/js/control/ExportControl/const.ts",
-          "foliplus/js/control/FullscreenControl/const.ts",
-        ],
-      },
-    ];
-    const dup = {
-      token: "foliplus-tool-btn",
-      sites: [
-        { rel: "foliplus/js/control/ExportControl/const.ts" },
-        { rel: "foliplus/js/control/FullscreenControl/const.ts" },
-      ],
-    };
-    expect(isPending(dup, pending)).toBe(true);
-  });
-
-  it("has no exemptions at all: an empty pending list clears nothing", () => {
-    const dup = { token: "foliplus-x", sites: [{ rel: "a.ts" }, { rel: "b.ts" }] };
-    expect(isPending(dup, [])).toBe(false);
   });
 });
 

@@ -37,15 +37,8 @@
  *
  * Usage: `node script/check/duplicate-class-def.mjs [--check] [--root <dir>]`
  *   Without `--check` the script prints an inventory and always exits 0. With
- *   `--check` it exits 1 when any duplicate sits outside `BASELINE_PENDING`.
- *
- * `BASELINE_PENDING` was the audit's remaining work -- duplicate names whose
- * resolution needs an ownership decision (a new panel shell state vocabulary,
- * or sinking a name from a component into `ui/`) rather than a mechanical
- * delete. Each entry recorded the owning batch and why it was deferred, so the list
- * read as a work queue: an entry was dropped the moment its batch landed. A name
- * absent from the list, or a *new* site for a listed name, fails `--check`.
- * The list is now empty; `EXEMPTIONS` below is the only allowed repeat.
+ *   `--check` it exits 1 when any duplicate is not an `EXEMPTIONS` entry. The
+ *   only allowed repeat is `EXEMPTIONS`, and that needs a written reason.
  */
 import { runCli } from "../args.mjs";
 import { repoRoot, resolveJsRoot } from "../build/build-path.mjs";
@@ -73,18 +66,6 @@ const EXEMPTIONS = [
   },
 ];
 
-/** The audit's remaining work. Every deferred duplicate has landed its batch,
- *  so the list is empty. A name on this list would be a *known* duplicate
- *  awaiting its batch; a name absent from it fails `--check`. Do not add an
- *  entry here to silence a duplicate; fix the duplicate.
- *
- *  The only allowed repeat is `EXEMPTIONS` below, and that needs a written
- *  reason for two spellings of one name to be correct.
- *
- * @type {{token: string, batch: string, sites: string[], reason: string}[]}
- */
-const BASELINE_PENDING = [];
-
 /** Group owner sites by class name and keep the groups with more than one
  *  site. @returns [{token, sites}] sorted by token, for stable output. */
 const findDuplicateClassDefs = sites => {
@@ -97,15 +78,6 @@ const findDuplicateClassDefs = sites => {
     .filter(([, group]) => group.length > 1)
     .map(([token, group]) => ({ token, sites: group }))
     .sort((a, b) => a.token.localeCompare(b.token));
-};
-
-/** True when `dup` is a known, deferred duplicate whose owner files match the
- *  recorded set exactly -- a sixth site for a listed name is a new duplicate. */
-const isPending = (dup, pending) => {
-  const entry = pending.find(p => p.token === dup.token);
-  if (!entry) return false;
-  const actual = new Set(dup.sites.map(s => s.rel));
-  return actual.size === entry.sites.length && entry.sites.every(f => actual.has(f));
 };
 
 /** True when `dup` is an intentionally repeated spelling on the exemption
@@ -133,20 +105,16 @@ const main = (argv = [], root = repoRoot(import.meta.url)) => {
     }
   }
   const dupes = findDuplicateClassDefs(sites);
-  // `--check` is the gate: the pending list applies only there. Without it the
-  // script is an inventory and reports what it finds without failing.
-  const pendingList = check ? BASELINE_PENDING : [];
-  const blocking = check
-    ? dupes.filter(d => !isPending(d, pendingList) && !isExempt(d))
-    : [];
+  // `--check` is the gate: without it the script is an inventory and reports
+  // what it finds without failing.
+  const blocking = check ? dupes.filter(d => !isExempt(d)) : [];
 
   console.log(
     `duplicate-class-def: ${sites.length} owner sites scanned, ${dupes.length} ` +
       `class name(s) owned more than once, ${blocking.length} blocking`,
   );
   for (const dup of dupes) {
-    const deferred = pendingList.find(p => p.token === dup.token);
-    const tag = deferred ? ` [PENDING: ${deferred.batch}]` : " [BLOCKING]";
+    const tag = " [BLOCKING]";
     console.log(`  ${dup.token} -- ${dup.sites.length} owners${tag}`);
     for (const s of dup.sites) {
       console.log(`    ${s.rel}:${s.line}  ${s.owner}.${s.key}`);
@@ -154,8 +122,8 @@ const main = (argv = [], root = repoRoot(import.meta.url)) => {
   }
   if (blocking.length > 0) {
     console.log(
-      `\nGive each blocking class name one owner and drop its BASELINE_PENDING ` +
-        `entry if one exists. Do not extend BASELINE_PENDING to silence a duplicate.`,
+      `\nGive each blocking class name one owner. The only allowed repeat is ` +
+        `EXEMPTIONS, and that needs a written reason.`,
     );
     return 1;
   }
@@ -169,16 +137,7 @@ const main = (argv = [], root = repoRoot(import.meta.url)) => {
   return 0;
 };
 
-export {
-  BASELINE_PENDING,
-  EXEMPTIONS,
-  TOKEN_RE,
-  findDuplicateClassDefs,
-  isExempt,
-  isPending,
-  main,
-  parseClassDefs,
-};
+export { EXEMPTIONS, TOKEN_RE, findDuplicateClassDefs, isExempt, main, parseClassDefs };
 
 // CLI entry: the shared wire from args.mjs, so importing this file in a test
 // cannot set the collector's exit code.
