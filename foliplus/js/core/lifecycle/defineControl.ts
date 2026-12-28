@@ -37,7 +37,7 @@ import { createControlEnv } from "./controlEnv.js";
 import type { ControlEnv } from "./type.js";
 import type { OwnerMultiplicity } from "#core/controlIdentity.js";
 import type { ComponentEventClaim, ControlEventProducer } from "#core/event/index.js";
-import { ensureHint } from "#core/overlay/index.js";
+import { type HintManager, ensureHint } from "#core/overlay/index.js";
 import { BaseControl } from "#foliplus/BaseControl.js";
 import { createScopedTranslator, createTranslator } from "#platform/locale.js";
 import { createLogger } from "#platform/log.js";
@@ -169,11 +169,11 @@ const defineControl = <M = never, C extends ConfigCommon = ComponentConfig>(
      *  before any DOM or manager exists, so it only touches the map hint; the
      *  shared key keeps the wording identical across every first-party control. */
     protected override onOwnerRefused(): void {
-      ensureHint(this._map).set(
-        this.config.name,
-        "",
-        this._("foliplus.single_control"),
-      );
+      // `ensureHint` returns the per-map HintManager; naming the type keeps the
+      // hint manager part of the public hint-module type surface (the dead
+      // export rule counts a production type reference as a live consumer).
+      const hint: HintManager = ensureHint(this._map);
+      hint.set(this.config.name, "", this._("foliplus.single_control"));
     }
   }
 

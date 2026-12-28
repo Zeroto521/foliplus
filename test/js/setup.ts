@@ -114,17 +114,10 @@ vi.stubGlobal("__FOLIPLUS_VERSION__", "test-version");
 vi.stubGlobal("__FOLIPLUS_SCHEMA__", "test-schema");
 
 // Mock window.foliplus runtime (must be set before module imports that capture
-// it). `hintModule` is the module-level hint registry shape the shared runtime
-// publishes (`runtime/index.ts`): it OWNS `HINT_DURATION` — there is no
-// top-level `window.foliplus.HINT_DURATION`. The per-map `map.foliplus.hint`
-// (set/clear/registerIcon) is a different object with a different shape.
+// it). The hint module exports are internal to `#core/overlay` (the per-map
+// `map.foliplus.hint` set/clear/registerIcon API is the public hint surface;
+// there is no `window.foliplus.hintModule`).
 window.foliplus = {
-  hintModule: {
-    ensureHint: vi.fn(),
-    HINT_DURATION: { SHORT: 1200, MEDIUM: 2500, LONG: 4000, PERSIST: 0 },
-    HintManager: vi.fn(),
-    registerHintIcon: vi.fn(),
-  },
   geocode: vi.fn(),
   reverseGeocode: vi.fn(() => Promise.resolve("")),
   cacheSuggestion: vi.fn(),

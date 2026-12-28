@@ -70,7 +70,6 @@ that first-party components use.
 | `core`                | implementation detail: no contract, may disappear with a build                        |
 | `ui`                  | implementation detail: no contract, may disappear with a build                        |
 | `BaseControl`         | published so a control can extend it; the JS extension contract is not documented yet |
-| `hintModule`          | the module-level icon registry, not the per-map hint API                              |
 | `isInitialized`       | runtime plumbing                                                                      |
 | `version`             | runtime plumbing                                                                      |
 | `runtimeFingerprint`  | the schema generation this JS bundle was built against                                |
@@ -86,6 +85,13 @@ that first-party components use.
 `window.foliplus.platform.storage` is the one public module: `scopedStorageKey`,
 `loadRecord`, `saveRecord` and `deleteRecord` are documented in
 {doc}`platform-storage`.
+:::
+
+:::{note}
+There is no module-level hint registry on `window.foliplus` — the hint API is
+per-map only (`map.foliplus.hint.set` / `clear` / `registerIcon`); the hint
+module exports are internal to `#core/overlay`. A host page that wants a custom
+hint icon registers it through the per-map `map.foliplus.hint.registerIcon`.
 :::
 
 :::{note}

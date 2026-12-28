@@ -37,13 +37,7 @@ import type {
   LayerDetail as CoreLayerDetail,
   LayersHandle as CoreLayersHandle,
 } from "#core/layer/index.js";
-import type {
-  HintAPI as CoreHintAPI,
-  HINT_DURATION,
-  HintManager,
-  ensureHint,
-  registerHintIcon,
-} from "#core/overlay/index.js";
+import type { HintAPI as CoreHintAPI } from "#core/overlay/index.js";
 import type { BaseControl } from "#foliplus/BaseControl.js";
 import type { LocaleTables } from "#platform/locale.js";
 
@@ -155,8 +149,10 @@ declare global {
    *
    * Hint instances deliberately do NOT appear on this interface: the per-map
    * `hint` API (set/clear/registerIcon) lives only on `map.foliplus` (see
-   * {@link MapFoliplus}). The hint *module* factory `ensureHint` is what
-   * reaches the per-map namespace. */
+   * {@link MapFoliplus}). The hint module exports (`ensureHint` /
+   * `HINT_DURATION` / `HintManager` / `registerHintIcon`) stay internal to
+   * `#core/overlay` — `window.foliplus.hintModule` was removed, so a host page
+   * registers an icon through the per-map `map.foliplus.hint.registerIcon`. */
   interface Foliplus {
     isInitialized: boolean;
     /** Build version (`git describe`), set once by the shared runtime. */
@@ -175,16 +171,6 @@ declare global {
      *  there; a page mixing foliplus builds reports through it with event
      *  "runtime" or "component" when a component bundle differs. */
     onError?: (event: string, error: unknown) => void;
-    /** Hint module: the module-level hint registry + `HintManager` factory the
-     *  shared runtime publishes (`runtime/index.ts`). It owns `HINT_DURATION` —
-     *  there is no top-level `window.foliplus.HINT_DURATION`. (The per-map
-     *  `map.foliplus.hint` set/clear/registerIcon API is a different object.) */
-    hintModule: {
-      ensureHint: typeof ensureHint;
-      HINT_DURATION: typeof HINT_DURATION;
-      HintManager: typeof HintManager;
-      registerHintIcon: typeof registerHintIcon;
-    };
     /** Leaflet `BaseControl` base class shared by every component. */
     BaseControl: typeof BaseControl;
     reverseGeocode: (

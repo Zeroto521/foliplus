@@ -10,7 +10,6 @@
  *     automatically by script/build/build.mjs (see generateSharedRegistry) so new
  *     core/platform modules need no manual wiring here.
  *   - foliplus.BaseControl - base class shared by all components.
- *   - foliplus.hintModule - module-level hint icon registry (per-map hint lives on map.foliplus)
  *
  * Component bundles externalize #core/* and #platform/* imports to these globals
  * (see script/build/global-namespace-plugin.mjs), so shared code is included exactly
@@ -26,12 +25,6 @@
 // (see resolveSharedRegistryPlugin). Tests keep importing the stub.
 import "./_shared-registry.js";
 import { cacheSuggestion, geocode, reverseGeocode } from "#core/geocode/index.js";
-import {
-  HINT_DURATION,
-  HintManager,
-  ensureHint,
-  registerHintIcon,
-} from "#core/overlay/index.js";
 import { BaseControl } from "#foliplus/BaseControl.js";
 import { createLogger } from "#platform/log.js";
 
@@ -95,8 +88,6 @@ if (!foliplus.isInitialized) {
     cacheSuggestion,
     // BaseControl base class (shared by all components).
     BaseControl,
-    // Hint module (per-map HintManager factory + shared icon registry).
-    hintModule: { ensureHint, HINT_DURATION, HintManager, registerHintIcon },
   });
 } else {
   // A second shared runtime is executing on a page that already initialized
