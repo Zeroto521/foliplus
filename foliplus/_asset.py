@@ -87,10 +87,10 @@ def _template_stamp(name: str) -> tuple[int, int] | None:
     if stat is None:
         return None
     try:
-        info = stat()
+        fileStat = stat()
     except OSError:
         return None
-    return (info.st_size, info.st_mtime_ns)
+    return (fileStat.st_size, fileStat.st_mtime_ns)
 
 
 def _read_template(name: str) -> str:
