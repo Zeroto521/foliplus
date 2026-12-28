@@ -528,7 +528,7 @@ const initFixture = (
   } = {},
 ): { manager: LayerController; ui: LayerUI; map: UiTestMap } => {
   window.CONFIG.name = "LayerControl";
-  window.CONFIG.locale_code = "en";
+  window.CONFIG.localeCode = "en";
   window.CONFIG.data = options.configData ?? [];
   const container = document.createElement("div");
   document.body.appendChild(container);

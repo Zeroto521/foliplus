@@ -193,7 +193,7 @@ const EXPORT_FORMAT_META: Record<ExportDataFormat, ExportFormatSpec> = {
   },
 };
 
-/** Resolve a runtime `CONFIG.export_format` to a table key. Python's
+/** Resolve a runtime `CONFIG.exportFormat` to a table key. Python's
  * `MeasureControl` rejects anything outside `EXPORT_FORMAT`, so this only
  * guards misconfiguration. */
 const resolveExportFormat = (raw: unknown): ExportDataFormat =>
@@ -202,9 +202,9 @@ const resolveExportFormat = (raw: unknown): ExportDataFormat =>
     ? (raw as ExportDataFormat)
     : CONST.DEFAULT_EXPORT_FORMAT;
 
-/** The record for `CONFIG.export_format` — no cast, no fallback lookup. */
+/** The record for `CONFIG.exportFormat` — no cast, no fallback lookup. */
 const currentExportFormat = (env: ControlEnv): ExportFormatSpec =>
-  EXPORT_FORMAT_META[resolveExportFormat(env.config.export_format)];
+  EXPORT_FORMAT_META[resolveExportFormat(env.config.exportFormat)];
 
 /** Filename the export writes to — shared with the success hint so
  * the two cannot drift. */
@@ -251,7 +251,7 @@ const handleExportClick = (mgr: MeasureManager) => (event: Event) => {
   // Serialization and the download anchor are pure local operations, so a
   // failure is a developer error rather than a user error — but it is
   // still reported to the user, since the file was not saved.
-  const format = resolveExportFormat(mgr.config.export_format);
+  const format = resolveExportFormat(mgr.config.exportFormat);
   try {
     exportMeasurements(mgr.env, measurements, format);
   } catch (err) {

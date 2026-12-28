@@ -828,7 +828,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
   it("formats the readout with the en fallback when the locale is unset", () => {
     const { owner } = registerPoints();
     commit(owner);
-    (ui.config as { locale_code?: string }).locale_code = undefined;
+    (ui.config as { localeCode?: string }).localeCode = undefined;
 
     const item = findItem(ui, "pnt");
     expect(() => ui.openFilterPanel(item)).not.toThrow();

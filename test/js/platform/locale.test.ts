@@ -53,35 +53,35 @@ describe("resolveLocaleCode", () => {
 
   it("returns an explicit code without probing", () => {
     withLanguage("zh-CN", () => {
-      expect(resolveLocaleCode({ locale_code: "fr" })).toBe("fr");
+      expect(resolveLocaleCode({ localeCode: "fr" })).toBe("fr");
     });
   });
 
   it("probes an empty code and writes the resolved code back", () => {
     withLanguage("zh-CN", () => {
       const config = {
-        locale_code: "",
-        locale_tables: { zh: { "locale.code": "zh" } },
+        localeCode: "",
+        localeTables: { zh: { "locale.code": "zh" } },
       };
       expect(resolveLocaleCode(config)).toBe("zh");
-      expect(config.locale_code).toBe("zh");
+      expect(config.localeCode).toBe("zh");
     });
   });
 
   it("probes an absent code", () => {
     withLanguage("zh-CN", () => {
-      const config = { locale_tables: { zh: { "locale.code": "zh" } } };
+      const config = { localeTables: { zh: { "locale.code": "zh" } } };
       expect(resolveLocaleCode(config)).toBe("zh");
     });
   });
 
   it("treats a runtime null code like an absent one", () => {
-    // The generated schema types locale_code as optional string, but a CONF
+    // The generated schema types localeCode as optional string, but a CONF
     // round-trip can carry null; the shared rule reads it as "not resolved".
     withLanguage("zh-CN", () => {
       const config = {
-        locale_code: null as unknown as string,
-        locale_tables: { zh: { "locale.code": "zh" } },
+        localeCode: null as unknown as string,
+        localeTables: { zh: { "locale.code": "zh" } },
       };
       expect(resolveLocaleCode(config)).toBe("zh");
     });
@@ -89,11 +89,11 @@ describe("resolveLocaleCode", () => {
 
   it("falls back to en when the probed language has no table", () => {
     withLanguage("fr-FR", () => {
-      expect(resolveLocaleCode({ locale_code: "" })).toBe("en");
+      expect(resolveLocaleCode({ localeCode: "" })).toBe("en");
     });
   });
 
-  it("prefers config locale_tables over the component table for the probed language", () => {
+  it("prefers config localeTables over the component table for the probed language", () => {
     withLanguage("zh-CN", () => {
       const saved = window.foliplus.componentTables;
       window.foliplus.componentTables = {
@@ -102,8 +102,8 @@ describe("resolveLocaleCode", () => {
       try {
         const config = {
           name: "Probe",
-          locale_code: "",
-          locale_tables: { zh: { "locale.code": "custom" } },
+          localeCode: "",
+          localeTables: { zh: { "locale.code": "custom" } },
         };
         expect(resolveLocaleCode(config)).toBe("custom");
       } finally {
@@ -134,19 +134,19 @@ describe("createTranslator", () => {
 
   it("uses explicit locale code from config", () => {
     const config = {
-      locale_code: "zh",
-      locale_tables: { zh: { ok: "确定" } },
+      localeCode: "zh",
+      localeTables: { zh: { ok: "确定" } },
     };
     const t = createTranslator(config);
-    expect(config.locale_code).toBe("zh");
+    expect(config.localeCode).toBe("zh");
     expect(t("ok")).toBe("确定");
     expect(t("greeting")).toBe("你好");
   });
 
   it("merges component tables over common tables", () => {
     const config = {
-      locale_code: "en",
-      locale_tables: { en: { ok: "YES" } },
+      localeCode: "en",
+      localeTables: { en: { ok: "YES" } },
     };
     const t = createTranslator(config);
     expect(t("ok")).toBe("YES"); // component overrides common
@@ -154,7 +154,7 @@ describe("createTranslator", () => {
   });
 
   it("returns the key when missing from the table", () => {
-    const config = { locale_code: "en", locale_tables: {} };
+    const config = { localeCode: "en", localeTables: {} };
     const t = createTranslator(config);
     expect(t("missing.key")).toBe("missing.key");
   });
@@ -163,7 +163,7 @@ describe("createTranslator", () => {
     // Translation keys are external. The merged table is a plain object, so
     // an unguarded read hands back Object.prototype members instead of the
     // key the caller asked for.
-    const t = createTranslator({ locale_code: "en", locale_tables: {} });
+    const t = createTranslator({ localeCode: "en", localeTables: {} });
     for (const key of ["constructor", "toString", "__proto__", "valueOf"]) {
       expect(t(key), key).toBe(key);
     }
@@ -173,8 +173,8 @@ describe("createTranslator", () => {
     // Own-key rejection must not become a blacklist: a table that really
     // defines "constructor" keeps working.
     const t = createTranslator({
-      locale_code: "en",
-      locale_tables: { en: { constructor: "C" } },
+      localeCode: "en",
+      localeTables: { en: { constructor: "C" } },
     });
     expect(t("constructor")).toBe("C");
   });
@@ -187,11 +187,11 @@ describe("createTranslator", () => {
     });
     try {
       const config = {
-        locale_code: "",
-        locale_tables: { zh: { ok: "确定", "locale.code": "zh" } },
+        localeCode: "",
+        localeTables: { zh: { ok: "确定", "locale.code": "zh" } },
       };
       const t = createTranslator(config);
-      expect(config.locale_code).toBe("zh");
+      expect(config.localeCode).toBe("zh");
       expect(t("ok")).toBe("确定");
     } finally {
       Object.defineProperty(navigator, "language", {
@@ -209,11 +209,11 @@ describe("createTranslator", () => {
     });
     try {
       const config = {
-        locale_code: "",
-        locale_tables: { en: { ok: "OK", "locale.code": "en" } },
+        localeCode: "",
+        localeTables: { en: { ok: "OK", "locale.code": "en" } },
       };
       const t = createTranslator(config);
-      expect(config.locale_code).toBe("en");
+      expect(config.localeCode).toBe("en");
       expect(t("ok")).toBe("OK");
     } finally {
       Object.defineProperty(navigator, "language", {
@@ -225,16 +225,16 @@ describe("createTranslator", () => {
 
   it("handles missing common tables", () => {
     delete window.foliplus.localeTables;
-    const config = { locale_code: "en", locale_tables: { en: { ok: "OK" } } };
+    const config = { localeCode: "en", localeTables: { en: { ok: "OK" } } };
     const t = createTranslator(config);
     expect(t("ok")).toBe("OK");
   });
 
-  it("handles a config with no locale_tables of its own", () => {
-    // locale_tables is optional in ComponentConfig -- a CONFIG written before
+  it("handles a config with no localeTables of its own", () => {
+    // localeTables is optional in ComponentConfig -- a CONFIG written before
     // BaseControl learned to inject it, or by a hand-authored page, omits the
     // key entirely. The translator must fall back to the common tables.
-    const config = { locale_code: "en" };
+    const config = { localeCode: "en" };
     const t = createTranslator(config);
     expect(t("ok")).toBe("OK");
     expect(t("greeting")).toBe("Hello");
@@ -244,9 +244,9 @@ describe("createTranslator", () => {
     const saved = window.foliplus.localeTables;
     delete window.foliplus.localeTables;
     try {
-      const config: any = { locale_code: "en" };
+      const config: any = { localeCode: "en" };
       const t = createTranslator(config);
-      expect(config.locale_code).toBe("en");
+      expect(config.localeCode).toBe("en");
       expect(t("anything")).toBe("anything");
     } finally {
       window.foliplus.localeTables = saved;
@@ -260,11 +260,11 @@ describe("createTranslator", () => {
       get: () => "fr-FR",
     });
     try {
-      // No locale_code and no tables at all -- the auto-detect chain finds no
+      // No localeCode and no tables at all -- the auto-detect chain finds no
       // table for the browser language, so the code settles on en.
       const config: any = {};
       const t = createTranslator(config);
-      expect(config.locale_code).toBe("en");
+      expect(config.localeCode).toBe("en");
       expect(t("locale.code")).toBe("en");
     } finally {
       Object.defineProperty(navigator, "language", {
@@ -281,9 +281,9 @@ describe("createTranslator", () => {
       get: () => "zh-CN",
     });
     try {
-      const config = { locale_code: "en", locale_tables: { en: { ok: "OK" } } };
+      const config = { localeCode: "en", localeTables: { en: { ok: "OK" } } };
       const t = createTranslator(config);
-      expect(config.locale_code).toBe("en");
+      expect(config.localeCode).toBe("en");
       expect(t("ok")).toBe("OK");
     } finally {
       Object.defineProperty(navigator, "language", {
@@ -303,11 +303,11 @@ describe("createTranslator", () => {
     });
     try {
       const config = {
-        locale_code: "",
-        locale_tables: { zh: { ok: "确定", "locale.code": "zh" } },
+        localeCode: "",
+        localeTables: { zh: { ok: "确定", "locale.code": "zh" } },
       };
       const t = createTranslator(config);
-      expect(config.locale_code).toBe("zh");
+      expect(config.localeCode).toBe("zh");
       expect(t("ok")).toBe("确定");
     } finally {
       Reflect.deleteProperty(window, "parent");
@@ -324,11 +324,11 @@ describe("createTranslator", () => {
     });
     try {
       const config = {
-        locale_code: "",
-        locale_tables: { zh: { ok: "确定", "locale.code": "zh" } },
+        localeCode: "",
+        localeTables: { zh: { ok: "确定", "locale.code": "zh" } },
       };
       createTranslator(config);
-      expect(config.locale_code).toBe("zh");
+      expect(config.localeCode).toBe("zh");
     } finally {
       Reflect.deleteProperty(window, "parent");
     }
@@ -341,11 +341,11 @@ describe("createTranslator", () => {
     });
     try {
       const config = {
-        locale_code: "",
-        locale_tables: { en: { ok: "OK", "locale.code": "en" } },
+        localeCode: "",
+        localeTables: { en: { ok: "OK", "locale.code": "en" } },
       };
       createTranslator(config);
-      expect(config.locale_code).toBe("en");
+      expect(config.localeCode).toBe("en");
     } finally {
       Reflect.deleteProperty(window, "parent");
     }
@@ -359,11 +359,11 @@ describe("createTranslator", () => {
     });
     try {
       const config = {
-        locale_code: "",
-        locale_tables: { zh: { ok: "确定", "locale.code": "zh" } },
+        localeCode: "",
+        localeTables: { zh: { ok: "确定", "locale.code": "zh" } },
       };
       createTranslator(config);
-      expect(config.locale_code).toBe("zh");
+      expect(config.localeCode).toBe("zh");
     } finally {
       Object.defineProperty(window, "location", {
         configurable: true,
@@ -380,11 +380,11 @@ describe("createTranslator", () => {
     });
     try {
       const config = {
-        locale_code: "",
-        locale_tables: { zh: { ok: "确定", "locale.code": "zh" } },
+        localeCode: "",
+        localeTables: { zh: { ok: "确定", "locale.code": "zh" } },
       };
       createTranslator(config);
-      expect(config.locale_code).toBe("zh");
+      expect(config.localeCode).toBe("zh");
     } finally {
       Object.defineProperty(document, "referrer", {
         configurable: true,
@@ -398,11 +398,11 @@ describe("createTranslator", () => {
     document.documentElement.lang = "zh-CN";
     try {
       const config = {
-        locale_code: "",
-        locale_tables: { zh: { ok: "确定", "locale.code": "zh" } },
+        localeCode: "",
+        localeTables: { zh: { ok: "确定", "locale.code": "zh" } },
       };
       createTranslator(config);
-      expect(config.locale_code).toBe("zh");
+      expect(config.localeCode).toBe("zh");
     } finally {
       document.documentElement.lang = original;
     }
@@ -421,11 +421,11 @@ describe("createTranslator", () => {
     });
     try {
       const config = {
-        locale_code: "",
-        locale_tables: { en: { ok: "OK", "locale.code": "en" } },
+        localeCode: "",
+        localeTables: { en: { ok: "OK", "locale.code": "en" } },
       };
       createTranslator(config);
-      expect(config.locale_code).toBe("en");
+      expect(config.localeCode).toBe("en");
     } finally {
       Reflect.deleteProperty(window, "parent");
     }
@@ -440,11 +440,11 @@ describe("createTranslator", () => {
     });
     try {
       const config = {
-        locale_code: "",
-        locale_tables: { en: { ok: "OK", "locale.code": "en" } },
+        localeCode: "",
+        localeTables: { en: { ok: "OK", "locale.code": "en" } },
       };
       createTranslator(config);
-      expect(config.locale_code).toBe("en");
+      expect(config.localeCode).toBe("en");
     } finally {
       Reflect.deleteProperty(document, "referrer");
     }
@@ -458,11 +458,11 @@ describe("createTranslator", () => {
     document.documentElement.lang = "fr";
     try {
       const config = {
-        locale_code: "",
-        locale_tables: { en: { ok: "OK", "locale.code": "en" } },
+        localeCode: "",
+        localeTables: { en: { ok: "OK", "locale.code": "en" } },
       };
       createTranslator(config);
-      expect(config.locale_code).toBe("en");
+      expect(config.localeCode).toBe("en");
     } finally {
       document.documentElement.lang = original;
     }
@@ -483,11 +483,11 @@ describe("createTranslator", () => {
     });
     try {
       const config = {
-        locale_code: "",
-        locale_tables: { en: { ok: "OK", "locale.code": "en" } },
+        localeCode: "",
+        localeTables: { en: { ok: "OK", "locale.code": "en" } },
       };
       createTranslator(config);
-      expect(config.locale_code).toBe("en");
+      expect(config.localeCode).toBe("en");
     } finally {
       if (originalDescriptor) {
         Object.defineProperty(navigator, "language", originalDescriptor);
@@ -496,7 +496,7 @@ describe("createTranslator", () => {
     }
   });
 
-  it("auto-detects zh from componentTables when locale_tables is empty", () => {
+  it("auto-detects zh from componentTables when localeTables is empty", () => {
     // Reproduces the user's scenario: locale=None (auto-detect), browser
     // is zh-CN, and componentTables has zh. The translator must pick zh.
     const original = navigator.language;
@@ -507,11 +507,11 @@ describe("createTranslator", () => {
     try {
       const config = {
         name: "HeatmapControl",
-        locale_code: "",
-        locale_tables: {},
+        localeCode: "",
+        localeTables: {},
       };
       const t = createTranslator(config);
-      expect(config.locale_code).toBe("zh");
+      expect(config.localeCode).toBe("zh");
       expect(t("HeatmapControl.title")).toBe("网格聚合");
     } finally {
       Object.defineProperty(navigator, "language", {
@@ -527,7 +527,7 @@ describe("createTranslator", () => {
     delete window.foliplus.componentTables;
     const config: any = {};
     createTranslator(config);
-    expect(config.locale_code).toBe("en");
+    expect(config.localeCode).toBe("en");
   });
 
   it("custom strings override component built-in tables", () => {
@@ -539,20 +539,20 @@ describe("createTranslator", () => {
     };
     const config = {
       name: "HeatmapControl",
-      locale_code: "zh",
-      locale_tables: { zh: { "HeatmapControl.title": "自定义" } },
+      localeCode: "zh",
+      localeTables: { zh: { "HeatmapControl.title": "自定义" } },
     };
     const t = createTranslator(config);
     expect(t("HeatmapControl.title")).toBe("自定义"); // custom overrides zh
   });
 
-  it("falls back to config.locale_tables when componentTables is absent", () => {
+  it("falls back to config.localeTables when componentTables is absent", () => {
     // Backward compat: old foliplus without componentTables injection.
     delete window.foliplus.componentTables;
     const config = {
       name: "HeatmapControl",
-      locale_code: "zh",
-      locale_tables: { zh: { "HeatmapControl.title": "网格聚合" } },
+      localeCode: "zh",
+      localeTables: { zh: { "HeatmapControl.title": "网格聚合" } },
     };
     const t = createTranslator(config);
     expect(t("HeatmapControl.title")).toBe("网格聚合");
@@ -571,8 +571,8 @@ describe("createTranslator", () => {
     };
     const config = {
       name: "HeatmapControl",
-      locale_code: "ja",
-      locale_tables: { ja: { "HeatmapControl.title": "こんにちは" } },
+      localeCode: "ja",
+      localeTables: { ja: { "HeatmapControl.title": "こんにちは" } },
     };
     const t = createTranslator(config);
     expect(t("HeatmapControl.title")).toBe("こんにちは"); // custom wins
@@ -590,8 +590,8 @@ describe("createScopedTranslator", () => {
   it("prepends config.name to the key", () => {
     const config = {
       name: "LayerControl",
-      locale_code: "en",
-      locale_tables: { en: { "LayerControl.focus": "Focus layer" } },
+      localeCode: "en",
+      localeTables: { en: { "LayerControl.focus": "Focus layer" } },
     };
     const T = createScopedTranslator(config);
     expect(T("focus")).toBe("Focus layer");
@@ -601,8 +601,8 @@ describe("createScopedTranslator", () => {
   it("falls back to the prefixed key when translation is absent", () => {
     const config = {
       name: "SearchControl",
-      locale_code: "en",
-      locale_tables: { en: {} },
+      localeCode: "en",
+      localeTables: { en: {} },
     };
     const T = createScopedTranslator(config);
     expect(T("bar")).toBe("SearchControl.bar");
@@ -617,8 +617,8 @@ describe("createScopedTranslator", () => {
     };
     const config = {
       name: "LayerControl",
-      locale_code: "en",
-      locale_tables: { en: {} },
+      localeCode: "en",
+      localeTables: { en: {} },
     };
     const T = createScopedTranslator(config);
     expect(T("ok")).toBe("Layer OK");
@@ -630,8 +630,8 @@ describe("createScopedTranslator", () => {
     };
     const config = {
       name: "LayerControl",
-      locale_code: "en",
-      locale_tables: { en: { "LayerControl.ok": "Layer Override" } },
+      localeCode: "en",
+      localeTables: { en: { "LayerControl.ok": "Layer Override" } },
     };
     const T = createScopedTranslator(config);
     expect(T("ok")).toBe("Layer Override");

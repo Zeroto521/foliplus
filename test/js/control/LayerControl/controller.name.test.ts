@@ -31,7 +31,7 @@ describe("LayerController user-assigned names", () => {
 
   beforeEach(() => {
     window.localStorage.clear();
-    window.CONFIG = { ...window.CONFIG, name: "LayerControl", locale_code: "en" };
+    window.CONFIG = { ...window.CONFIG, name: "LayerControl", localeCode: "en" };
 
     class Renderer {}
 

@@ -735,7 +735,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
   {
     name: "heatmap class count window",
     reason:
-      "the Python num_classes bound and the JS CLASS_COUNT table name one 2..9 window with one default",
+      "the Python numClasses bound and the JS CLASS_COUNT table name one 2..9 window with one default",
     py: {
       file: PY_HEATMAP_CONTROL,
       // The whole annotation fragment, not one number: the window and its

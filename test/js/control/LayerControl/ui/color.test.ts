@@ -51,7 +51,7 @@ const makeUi = (layers: Array<{ id: string; role: "base" | "overlay" }> = []) =>
     getAuthorVisible: () => undefined,
     focusingLayerId: null,
     T: () => "",
-    config: { locale_code: "en" },
+    config: { localeCode: "en" },
     c: {
       layers,
       findLayer: () => ({ role: "base" }),

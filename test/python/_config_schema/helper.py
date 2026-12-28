@@ -37,7 +37,7 @@ from foliplus._config_schema import (
 _JS_CONFIG_SCHEMA = Path(__file__).resolve().parents[3] / "foliplus/js/config-schema.ts"
 # Fields set on every control by BaseControl, not declared in a subclass —
 # JS reads them, Python exports them, neither side needs to enumerate them.
-CONF_COMMON = frozenset({"name", "position", "locale_code", "locale_tables"})
+CONF_COMMON = frozenset({"name", "position", "localeCode", "localeTables"})
 _JS_INTERFACE_NAME_RE = re.compile(r"interface\s+Config(\w+)(?:\s+extends\s+\w+)?\s*\{")
 _JS_FIELD_RE = re.compile(r"(?m)^\s*([a-z][A-Za-z0-9_]*)\??\s*:")
 _JS_CONFIG_READ_RE = re.compile(r"(?<![_A-Za-z0-9])CONFIG\.([A-Za-z_][A-Za-z0-9_]*)")

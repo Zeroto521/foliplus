@@ -148,12 +148,12 @@ describe("fetchSuggestions request URL", () => {
   });
 
   it("sends the active locale as accept-language so results match the UI language", () => {
-    const ctrl = makeFixture({ config: { ...ctx().config, locale_code: "zh" } });
+    const ctrl = makeFixture({ config: { ...ctx().config, localeCode: "zh" } });
     expect(urlFor(ctrl, "test")).toContain("accept-language=zh");
   });
 
   it("falls back to en when no locale is configured", () => {
-    const ctrl = makeFixture({ config: { ...ctx().config, locale_code: undefined } });
+    const ctrl = makeFixture({ config: { ...ctx().config, localeCode: undefined } });
     expect(urlFor(ctrl, "test")).toContain("accept-language=en");
   });
 
@@ -169,12 +169,12 @@ describe("fetchSuggestions request URL", () => {
       const ctrl = makeFixture({
         config: {
           ...ctx().config,
-          locale_code: undefined,
-          locale_tables: { zh: { "locale.code": "zh" } },
+          localeCode: undefined,
+          localeTables: { zh: { "locale.code": "zh" } },
         },
       });
       expect(urlFor(ctrl, "test")).toContain("accept-language=zh");
-      expect(ctrl.config.locale_code).toBe("zh");
+      expect(ctrl.config.localeCode).toBe("zh");
     } finally {
       Object.defineProperty(navigator, "language", {
         configurable: true,
@@ -307,7 +307,7 @@ describe("searchAddress", () => {
       config: {
         ...ctx().config,
         provider: { id: "myapi", base_url: "https://x.example.com" },
-        provider_config: null,
+        providerConfig: null,
       },
       cachedAddress: {},
       addrAbortController: null,
@@ -489,7 +489,7 @@ describe("fetchSuggestions", () => {
     globalThis.fetch = vi.fn();
     const ctrl: any = {
       ...ctx(),
-      config: { ...ctx().config, locale_code: "zh" },
+      config: { ...ctx().config, localeCode: "zh" },
       mode: "addr",
       cachedSuggestions: (() => {
         const c = new Cache(50);
@@ -1178,7 +1178,7 @@ describe("fetchSuggestions: render behavior", () => {
     const cacheSuggestionSpy = vi.spyOn(window.foliplus, "cacheSuggestion");
     const ctrl: any = {
       ...ctx(),
-      config: { ...ctx().config, locale_code: undefined },
+      config: { ...ctx().config, localeCode: undefined },
       mode: "addr",
       cachedSuggestions: new Cache(50),
       panelWrap: null,

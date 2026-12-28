@@ -134,7 +134,7 @@ class TestSearchControlProviderConfig:
 
     def test_provider_serialized_in_config(self):
         ctrl = SearchControl(provider="photon")
-        assert_config_block(ctrl, {"provider": "photon", "provider_config": None})
+        assert_config_block(ctrl, {"provider": "photon", "providerConfig": None})
 
     def test_provider_config_serialized_in_config(self):
         ctrl = SearchControl(
@@ -145,7 +145,7 @@ class TestSearchControlProviderConfig:
             ctrl,
             {
                 "provider": "pelias",
-                "provider_config": {"base_url": "https://geocode.example.com"},
+                "providerConfig": {"base_url": "https://geocode.example.com"},
             },
         )
 

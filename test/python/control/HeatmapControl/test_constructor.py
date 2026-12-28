@@ -32,15 +32,15 @@ class TestHeatmapControlConstructor:
     def test_default_params(self):
         """Default params produce correct CONFIG JSON."""
         html = render_control(HeatmapControl())
-        assert_config_value(html, "color_scheme", "Reds")
+        assert_config_value(html, "colorScheme", "Reds")
         assert_config_value(html, "method", "jenks")
-        assert_config_value(html, "num_classes", 6)
+        assert_config_value(html, "numClasses", 6)
         assert_config_value(html, "agg", "count")
-        assert_config_value(html, "border_weight", 1.5)
-        assert_config_value(html, "label_show", True)
-        assert_config_value(html, "label_color", "#fff")
-        assert_config_value(html, "label_size", 11)
-        assert_config_value(html, "label_format", "auto")
+        assert_config_value(html, "borderWeight", 1.5)
+        assert_config_value(html, "labelShow", True)
+        assert_config_value(html, "labelColor", "#fff")
+        assert_config_value(html, "labelSize", 11)
+        assert_config_value(html, "labelFormat", "auto")
 
     def test_declared_layer_and_field_serialize(self):
         """layer/field declarations reach CONFIG for the JS startup path."""
@@ -68,13 +68,13 @@ class TestHeatmapControlConstructor:
                 label_format="percent",
             )
         )
-        assert_config_value(html, "color_scheme", "Reds")
+        assert_config_value(html, "colorScheme", "Reds")
         assert_config_value(html, "method", "quantile")
-        assert_config_value(html, "num_classes", 4)
+        assert_config_value(html, "numClasses", 4)
         assert_config_value(html, "agg", "sum")
-        assert_config_value(html, "border_weight", 2.0)
-        assert_config_value(html, "label_show", False)
-        assert_config_value(html, "label_format", "percent")
+        assert_config_value(html, "borderWeight", 2.0)
+        assert_config_value(html, "labelShow", False)
+        assert_config_value(html, "labelFormat", "percent")
 
     def test_invalid_label_format_raises(self):
         with pytest.raises(ValueError, match="label_format must be one of"):

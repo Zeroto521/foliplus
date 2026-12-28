@@ -278,18 +278,18 @@ const buildRowCell = (ui: LayerUI, layerInfo: LayerRecord): RowCell => {
     typeof groupCount === "string"
       ? groupCount
       : rawCount != null
-        ? formatNumber(rawCount as number, "auto", ui.config.locale_code)
+        ? formatNumber(rawCount as number, "auto", ui.config.localeCode)
         : "";
   const filterTitle = filtered
     ? ui
         .T("filter_row_title")
         .replace(
           "{kept}",
-          formatNumber(filterModel!.kept, "comma", ui.config.locale_code, 0),
+          formatNumber(filterModel!.kept, "comma", ui.config.localeCode, 0),
         )
         .replace(
           "{total}",
-          formatNumber(filterModel!.total, "comma", ui.config.locale_code, 0),
+          formatNumber(filterModel!.total, "comma", ui.config.localeCode, 0),
         )
         .replace("{type}", titleTypeLabel)
     : "";

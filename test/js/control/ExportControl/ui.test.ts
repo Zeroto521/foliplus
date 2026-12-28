@@ -53,7 +53,7 @@ function makeManager() {
     ...window.CONFIG,
     name: "ExportControl",
     timeout: 7500,
-    max_pixels: null,
+    maxPixels: null,
     scale: 2,
     format: "png",
     filename: "map",
@@ -345,9 +345,9 @@ describe("ExportControl ui — hints and toolbar via the injected config", () =>
   const inject = (manager: ExportManager, overrides: Partial<ComponentConfig> = {}) => {
     manager.config = {
       name: "ExportControl",
-      locale_code: "en",
-      max_pixels: 100,
-      locale_tables: {
+      localeCode: "en",
+      maxPixels: 100,
+      localeTables: {
         en: {
           "ExportControl.label_size_prefix": "SZ ",
           "ExportControl.label_size_suffix": " px",
@@ -385,11 +385,11 @@ describe("ExportControl ui — hints and toolbar via the injected config", () =>
     expect(size![2]).toContain("px");
   });
 
-  it("pixel-limit hint formats the config max_pixels when the crop overflows", () => {
+  it("pixel-limit hint formats the config maxPixels when the crop overflows", () => {
     const manager = inject(makeManager());
     // checkPixelLimit reads the ambient manager CONFIG — the hint text itself
     // still comes from the injected table above.
-    window.CONFIG = { ...window.CONFIG, max_pixels: 100 };
+    window.CONFIG = { ...window.CONFIG, maxPixels: 100 };
     showCropBox(manager);
     manager.cropState!.rect = { left: 0, top: 0, width: 50, height: 50 };
     manager.showHintWithInfo(manager.cropState!.rect);
@@ -499,7 +499,7 @@ describe("ExportControl ui — crop-state guards and locked map sync", () => {
       ...window.CONFIG,
       name: "ExportControl",
       timeout: 7500,
-      max_pixels: null,
+      maxPixels: null,
       scale: 2,
       format: "png",
       filename: "map",

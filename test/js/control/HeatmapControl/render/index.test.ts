@@ -31,8 +31,8 @@ const makeFeat = (overrides: Partial<HexFeature> = {}): HexFeature => ({
 describe("drawHexagon", () => {
   beforeEach(() => {
     Object.assign(window.CONFIG, {
-      fill_opacity: 0.7,
-      border_opacity: 0.9,
+      fillOpacity: 0.7,
+      borderOpacity: 0.9,
     });
   });
 
@@ -83,7 +83,7 @@ describe("drawHexagon", () => {
   });
 
   it("stacks declared fill/border opacity with layerAlpha (R11 multiply)", () => {
-    // fill_opacity=0.7, border_opacity=0.9 from beforeEach; layerAlpha=0.5
+    // fillOpacity=0.7, borderOpacity=0.9 from beforeEach; layerAlpha=0.5
     // → fill draws at 0.35, border at 0.45, then globalAlpha restores to 1.
     const ctx = makeCtx();
     setLayerAlpha(ctx.canvas, 0.5);
@@ -103,21 +103,21 @@ describe("drawHexagon", () => {
     expect(getLayerAlpha(ctx.canvas)).toBeCloseTo(0.5);
   });
 
-  it("keeps declared fill_opacity semantics when layerAlpha is 1", () => {
+  it("keeps declared fillOpacity semantics when layerAlpha is 1", () => {
     const ctx = makeCtx();
     const alphasDuring: number[] = [];
     ctx.fill = vi.fn(() => {
       alphasDuring.push(ctx.globalAlpha);
     });
     drawHexagon(ctx, makeFeat(), makeMap(), VIEW, 0, "#000000", 0.7, 0.9);
-    // fill_opacity=0.7 unchanged — the existing declaration contract.
+    // fillOpacity=0.7 unchanged — the existing declaration contract.
     expect(alphasDuring[0]).toBeCloseTo(0.7);
     expect(ctx.globalAlpha).toBe(1);
   });
 
   it("drawAlpha clamps a non-finite fill opacity to 1 (contract safety)", () => {
     // drawAlpha's Number.isFinite guard is the only remaining safety net: the
-    // Python layer writes fill_opacity, so an undefined value is a broken
+    // Python layer writes fillOpacity, so an undefined value is a broken
     // page, not a fallback. The guard keeps that from painting 0 alpha.
     const ctx = makeCtx();
     const alphasDuring: number[] = [];
@@ -144,7 +144,7 @@ describe("resolveLabelStyle", () => {
 
 describe("drawHexLabel", () => {
   beforeEach(() => {
-    Object.assign(window.CONFIG, { locale_code: "en" });
+    Object.assign(window.CONFIG, { localeCode: "en" });
   });
 
   it("strokes the halo then fills the value at the centroid", () => {
@@ -187,7 +187,7 @@ describe("drawHexLabel", () => {
 
 describe("projection cache", () => {
   beforeEach(() => {
-    Object.assign(window.CONFIG, { locale_code: "en" });
+    Object.assign(window.CONFIG, { localeCode: "en" });
   });
 
   /** A map stub whose projection is an affine function of mutable view state,

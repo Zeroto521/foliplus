@@ -612,7 +612,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       }>,
     ) => {
       window.CONFIG.name = "LayerControl";
-      window.CONFIG.locale_code = "en";
+      window.CONFIG.localeCode = "en";
       const removeLayer = vi.fn();
       const container = document.createElement("div");
       document.body.appendChild(container);

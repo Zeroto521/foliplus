@@ -366,7 +366,7 @@ const createFoldControl = (opts: {
   /** Leaflet gesture isolation, supplied by the core-side adapter. */
   isolate?: IsolateElement;
   /** Start expanded instead of the built collapsed state. Required: the
-   *  caller owns the default (CONFIG.panel_open), so the shell must not
+   *  caller owns the default (CONFIG.panelOpen), so the shell must not
    *  invent a second one. */
   initialOpen: boolean;
 }): {

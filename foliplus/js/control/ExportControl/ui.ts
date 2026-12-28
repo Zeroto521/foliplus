@@ -140,7 +140,7 @@ const showHintWithInfo = (mgr: ExportManager, r: CropRect, instruction?: string)
         .T("err_too_large")
         .replace(
           "{limit}",
-          formatNumber(mgr.config.max_pixels!, "auto", mgr.config.locale_code),
+          formatNumber(mgr.config.maxPixels!, "auto", mgr.config.localeCode),
         ),
       { duration: HINT_DURATION.PERSIST },
     );

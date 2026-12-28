@@ -60,8 +60,8 @@ const makeMap = () => ({
 describe("heatmap redraw benchmark @5k", () => {
   it("drawHexagon × 5000 stays under the 16ms jank budget (stub ctx)", () => {
     Object.assign(window.CONFIG, {
-      fill_opacity: 0.7,
-      border_opacity: 0.9,
+      fillOpacity: 0.7,
+      borderOpacity: 0.9,
     });
     const ctx = makeCtx();
     const map = makeMap();
@@ -85,8 +85,8 @@ describe("heatmap redraw benchmark @5k", () => {
 
   it("CSS slider commit is O(1) vs bake redraw of 5000 hexes", () => {
     Object.assign(window.CONFIG, {
-      fill_opacity: 0.7,
-      border_opacity: 0.9,
+      fillOpacity: 0.7,
+      borderOpacity: 0.9,
     });
     const canvas = document.createElement("canvas");
     const ctx = makeCtx();

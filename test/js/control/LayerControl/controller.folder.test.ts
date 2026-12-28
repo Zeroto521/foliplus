@@ -12,7 +12,7 @@ import { FILTER_SOURCE, FOLDER_NAME_MAX, layerDocKeyOf } from "#core/layer/index
 describe("deleteFolder", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.CONFIG = { ...window.CONFIG, name: "LayerControl", locale_code: "en" };
+    window.CONFIG = { ...window.CONFIG, name: "LayerControl", localeCode: "en" };
   });
 
   it("deleting a non-empty folder keeps its layers, pins them to root, and removes the order key: one layout write", () => {
@@ -191,7 +191,7 @@ describe("deleteFolder", () => {
 describe("cleanEmptyFolders", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.CONFIG = { ...window.CONFIG, name: "LayerControl", locale_code: "en" };
+    window.CONFIG = { ...window.CONFIG, name: "LayerControl", localeCode: "en" };
   });
 
   it("cleanEmptyFolders removes each empty key and writes the layout once", () => {
@@ -371,7 +371,7 @@ describe("cleanEmptyFolders", () => {
 describe("createFolder", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.CONFIG = { ...window.CONFIG, name: "LayerControl", locale_code: "en" };
+    window.CONFIG = { ...window.CONFIG, name: "LayerControl", localeCode: "en" };
   });
 
   it("creates an empty folder and materialises it at the role tail", () => {
@@ -525,7 +525,7 @@ describe("createFolder", () => {
 describe("reorderFolder", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.CONFIG = { ...window.CONFIG, name: "LayerControl", locale_code: "en" };
+    window.CONFIG = { ...window.CONFIG, name: "LayerControl", localeCode: "en" };
   });
 
   it("reorders author-declared folders whose role order is still empty", () => {
@@ -583,7 +583,7 @@ describe("reorderFolder", () => {
 describe("moveLayerToFolder / moveLayerToRootAt", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.CONFIG = { ...window.CONFIG, name: "LayerControl", locale_code: "en" };
+    window.CONFIG = { ...window.CONFIG, name: "LayerControl", localeCode: "en" };
   });
 
   it("moves a root layer into a folder and back out", () => {
@@ -641,7 +641,7 @@ describe("moveLayerToFolder / moveLayerToRootAt", () => {
 describe("renameFolder", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.CONFIG = { ...window.CONFIG, name: "LayerControl", locale_code: "en" };
+    window.CONFIG = { ...window.CONFIG, name: "LayerControl", localeCode: "en" };
   });
 
   it("renameFolder rewrites only the display name, keeping the order key and member assignments", () => {
@@ -920,7 +920,7 @@ describe("renameFolder", () => {
 describe("folder identity after rename", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.CONFIG = { ...window.CONFIG, name: "LayerControl", locale_code: "en" };
+    window.CONFIG = { ...window.CONFIG, name: "LayerControl", localeCode: "en" };
   });
 
   it("refuses to create a folder whose display name a renamed folder already shows", () => {

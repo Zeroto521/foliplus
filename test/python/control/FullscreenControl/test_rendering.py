@@ -20,12 +20,12 @@ class TestFullscreenControlRendering:
     def test_hide_self_default(self):
         """hide_self=true is passed via CONFIG."""
         html = render_control(FullscreenControl())
-        assert_config_value(html, "hide_self", True)
+        assert_config_value(html, "hideSelf", True)
 
     def test_hide_self_false(self):
         """hide_self=false is passed via CONFIG."""
         html = render_control(FullscreenControl(hide_self=False))
-        assert_config_value(html, "hide_self", False)
+        assert_config_value(html, "hideSelf", False)
 
     def test_locale_zh(self):
         html = render_control(FullscreenControl(locale="zh"))
@@ -68,13 +68,13 @@ class TestFullscreenControlRendering:
     def test_hide_others_false_skips_others_block(self):
         """hide_others=false is passed via CONFIG."""
         html = render_control(FullscreenControl(hide_others=False))
-        assert_config_value(html, "hide_others", False)
+        assert_config_value(html, "hideOthers", False)
 
     def test_hide_self_independent_of_hide_others(self):
         """hide_self still works when hide_others=false."""
         html = render_control(FullscreenControl(hide_self=True, hide_others=False))
-        assert_config_value(html, "hide_self", True)
-        assert_config_value(html, "hide_others", False)
+        assert_config_value(html, "hideSelf", True)
+        assert_config_value(html, "hideOthers", False)
 
     def test_zoom_buttons_hidden_with_hide_self(self):
         """hide_self hides zoom +/- together with the fullscreen button."""
@@ -88,5 +88,5 @@ class TestFullscreenControlRendering:
         html = render_control(FullscreenControl(hide_self=False, hide_others=False))
         assert "foliplus-zoom-in" in html
         assert "foliplus-zoom-out" in html
-        assert_config_value(html, "hide_self", False)
-        assert_config_value(html, "hide_others", False)
+        assert_config_value(html, "hideSelf", False)
+        assert_config_value(html, "hideOthers", False)

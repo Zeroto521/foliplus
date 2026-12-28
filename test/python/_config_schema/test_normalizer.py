@@ -176,7 +176,7 @@ def test_non_integer_index_kinds_are_rejected(index: object) -> None:
 
 def test_provider_config_schema_uses_inline_override_shape() -> None:
     data = json.loads(schema_to_json())
-    shape = data["controls"]["SearchControl"]["provider_config"]["shape"]
+    shape = data["controls"]["SearchControl"]["providerConfig"]["shape"]
     assert shape == {
         "base_url": ["string", "?"],
         "throttle_ms": ["number", "?"],

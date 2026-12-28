@@ -34,6 +34,7 @@ from foliplus._config_schema import (
     schema_fingerprint,
     schema_to_json,
     validate_shape,
+    wire_key,
 )
 from foliplus._config_schema.__main__ import main
 
@@ -79,10 +80,12 @@ class TestSchemaDump:
 
     def test_dump_order_is_signature_order(self) -> None:
         # Schema order becomes CONFIG key order; pin it so a reordered
-        # signature is a visible contract change, not a silent one.
+        # signature is a visible contract change, not a silent one. The dump's
+        # top-level keys are the camelCase wire names, so the schema's
+        # snake_case names are mapped through wire_key for the comparison.
         data = json.loads(schema_to_json())
         for name in CONTROL_CLASSES:
-            assert list(data["controls"][name]) == list(_derived(name))
+            assert list(data["controls"][name]) == [wire_key(k) for k in _derived(name)]
 
     def test_main_writes_out_file(self, tmp_path: Path) -> None:
         # ``--out`` is how the JS generators consume the schema; exercise the

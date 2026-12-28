@@ -39,7 +39,7 @@ import { resolveLocaleCode } from "#platform/locale.js";
 const getProvider = (config: ConfigSearch): GeocodeProvider => {
   const spec = config.provider as string | CustomProvider | undefined;
   try {
-    return resolveProvider(spec, config.provider_config);
+    return resolveProvider(spec, config.providerConfig);
   } catch (error) {
     warnInvalidProvider(spec, error);
     return resolveProvider();
@@ -53,7 +53,7 @@ const providerArgs = (
 ): [
   string | CustomProvider | undefined,
   Record<string, unknown> | null | undefined,
-] => [config.provider, config.provider_config];
+] => [config.provider, config.providerConfig];
 
 // ── Search execution ─────────────────────────────────────────────
 
@@ -91,7 +91,7 @@ const searchCoord = (ctrl: SearchControlCtx, raw: string) => {
       ctrl.T("popup_loc_label"),
       ctrl.T("popup_addr_label"),
       ctrl._("foliplus.close_label"),
-      ctrl.config.locale_code,
+      ctrl.config.localeCode,
       ctrl.marker,
     ),
   );
@@ -110,13 +110,7 @@ const searchCoord = (ctrl: SearchControlCtx, raw: string) => {
   // history after a newer search or after the control was removed.
   const reverseSeq = beginRequest(ctrl, REQUEST_PATH.reverse);
   window.foliplus
-    .reverseGeocode(
-      map,
-      lng,
-      lat,
-      ctrl.config.locale_code,
-      ...providerArgs(ctrl.config),
-    )
+    .reverseGeocode(map, lng, lat, ctrl.config.localeCode, ...providerArgs(ctrl.config))
     .then(addr => {
       if (!requestCurrent(ctrl, REQUEST_PATH.reverse, reverseSeq)) return;
       if (addr) {
@@ -151,7 +145,7 @@ const searchAddress = (ctrl: SearchControlCtx, query: string) => {
   // invalidates the counter so a late response cannot place a pin.
   const addrSeq = beginRequest(ctrl, REQUEST_PATH.address);
   window.foliplus
-    .geocode(map, query, ctrl.config.locale_code, ...providerArgs(ctrl.config))
+    .geocode(map, query, ctrl.config.localeCode, ...providerArgs(ctrl.config))
     .then(result => {
       if (!requestCurrent(ctrl, REQUEST_PATH.address, addrSeq)) return;
       map.foliplus!.hint.clear(ctrl.config.name);
@@ -171,7 +165,7 @@ const searchAddress = (ctrl: SearchControlCtx, query: string) => {
       const wgs = toWgs84(map, result.lng, result.lat);
       const coordDisplay = formatLatLng(wgs[0], wgs[1]);
       const addrDisplay =
-        formatAddress(result.displayName, map, ctrl.config.locale_code) || query;
+        formatAddress(result.displayName, map, ctrl.config.localeCode) || query;
       recordHistorySearch(
         ctrl,
         query,
@@ -226,7 +220,7 @@ const renderAddressResult = (
       ctrl.T("popup_loc_label"),
       ctrl.T("popup_addr_label"),
       ctrl._("foliplus.close_label"),
-      ctrl.config.locale_code,
+      ctrl.config.localeCode,
       ctrl.marker,
     ),
   );
@@ -248,8 +242,7 @@ const renderSuggestions = (
 
   const items: ResultItem[] = results.map((item: SuggestItem) => {
     const displayName =
-      formatAddress(item.displayName, map, ctrl.config.locale_code) ||
-      (item.name ?? "");
+      formatAddress(item.displayName, map, ctrl.config.localeCode) || (item.name ?? "");
     const wlng = parseFloat(item.lng);
     const wlat = parseFloat(item.lat);
     // One conversion per suggestion: the panel display and the picked marker

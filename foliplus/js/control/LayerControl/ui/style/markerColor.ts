@@ -70,7 +70,7 @@ import {
  *  default solid family on the first chassis edit. One read, every chassis
  *  write. */
 const panelGlyphPrefix = (ui: LayerUI): string =>
-  coerceGlyphPrefix(ui.config.icon_prefix);
+  coerceGlyphPrefix(ui.config.iconPrefix);
 
 /** The row gate: the layer must be in the registry, then its surface must
  *  declare the marker-color capability (an awesome-markers chassis carrier —

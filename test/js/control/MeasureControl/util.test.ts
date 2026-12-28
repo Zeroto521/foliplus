@@ -21,7 +21,7 @@ type FakeEvent = Pick<Event, "preventDefault" | "stopPropagation">;
 const fakeEv = (): FakeEvent => ({ preventDefault: vi.fn(), stopPropagation: vi.fn() });
 
 const makeEnv = (): ControlEnv => {
-  window.CONFIG = { ...window.CONFIG, name: "MeasureControl", locale_code: "en" };
+  window.CONFIG = { ...window.CONFIG, name: "MeasureControl", localeCode: "en" };
   return makeControlEnv();
 };
 
@@ -234,17 +234,17 @@ describe("recalculateSegments", () => {
 });
 
 describe("formatSegmentLabel", () => {
-  it("returns only distance when show_bearing is off", () => {
+  it("returns only distance when showBearing is off", () => {
     const env = makeEnv();
-    env.config.show_bearing = false;
+    env.config.showBearing = false;
     expect(
       Util.formatSegmentLabel(env, { lng: 0, lat: 0 }, { lng: 0, lat: 1 }, 500),
     ).toBe("500 m");
   });
 
-  it("includes bearing when show_bearing is on", () => {
+  it("includes bearing when showBearing is on", () => {
     const env = makeEnv();
-    env.config.show_bearing = true;
+    env.config.showBearing = true;
     globalThis.turf.bearing = vi.fn(() => 45);
     const a = { lng: 0, lat: 0 };
     const b = { lng: 0, lat: 1 };

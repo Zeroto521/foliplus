@@ -269,8 +269,8 @@ const drawHexagon = (
     view,
     m.borderWeight,
     m.borderColor,
-    m.config.fill_opacity,
-    m.config.border_opacity,
+    m.config.fillOpacity,
+    m.config.borderOpacity,
   );
 };
 

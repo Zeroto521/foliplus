@@ -42,7 +42,7 @@ from ._asset import (
     src_dir,
 )
 from ._cdn_loader import load_cdn
-from ._config_schema import config_fields, derive_schema
+from ._config_schema import config_fields, derive_schema, wire_key
 from ._folium_tree import (
     figure_controls as _tree_figure_controls,
 )
@@ -213,8 +213,8 @@ class BaseControl(JSCSSMixin, MacroElement):
         strings = self._locale._strings if self._locale else {}
         builtins = _load_tables(f"{self._name}.*.json")
         custom = strings and strings != builtins.get(code, {})
-        config["locale_tables"] = {code: strings} if custom else {}
-        config["locale_code"] = code
+        config["localeTables"] = {code: strings} if custom else {}
+        config["localeCode"] = code
 
         # config always contains at least name/position — never empty.
         return _safe_json(config)
@@ -251,12 +251,16 @@ class BaseControl(JSCSSMixin, MacroElement):
         config: dict[str, object] = {"name": self._name, "position": self.position}
         for f in self._config_fields:
             try:
-                config[f] = getattr(self, f)
+                # The schema key is the Python-side name (snake_case, also the
+                # instance attribute); the CONFIG wire key the TS side reads is
+                # its camelCase form, mapped here so the payload matches the
+                # generated ComponentConfig type.
+                config[wire_key(f)] = getattr(self, f)
             except AttributeError:
                 raise ValueError(
                     f"{self._name}._config_fields: '{f}' not set in __init__"
                 ) from None
-        config.update(self._extra_config())
+        config.update({wire_key(k): v for k, v in self._extra_config().items()})
         self._config = config
         return config
 

@@ -136,11 +136,11 @@ describe("attachDistanceUI", () => {
     window.CONFIG = {
       ...savedConf,
       name: "MeasureControl",
-      locale_tables: { en: { "MeasureControl.del_all": "AMBIENT del_all" } },
+      localeTables: { en: { "MeasureControl.del_all": "AMBIENT del_all" } },
     };
     try {
       const config = makeConfig({
-        locale_tables: { en: { "MeasureControl.del_all": "INJECTED del_all" } },
+        localeTables: { en: { "MeasureControl.del_all": "INJECTED del_all" } },
       });
       const mgr = makeMgr(config);
       UI.attachDistanceUI(mgr, makeOpts());

@@ -67,7 +67,7 @@ class MarkerMode extends MeasureMode {
           m.lng = latlng.lng;
           m.lat = latlng.lat;
         });
-        const code = mgr.config.locale_code;
+        const code = mgr.config.localeCode;
         // onEnd is a sync callback (bindNodeDrag doesn't await it), so the
         // geocode runs as a detached fire-and-forget chain. Swallow rejections
         // to keep a failed lookup from surfacing as an unhandled rejection.
@@ -206,7 +206,7 @@ class MarkerMode extends MeasureMode {
       mgr.T("popup_loc_label"),
       mgr.T("popup_addr_label"),
       mgr._("foliplus.close_label"),
-      mgr.config.locale_code,
+      mgr.config.localeCode,
       null,
       mgr.layers.mainLayer,
       addr => {
@@ -282,7 +282,7 @@ class MarkerMode extends MeasureMode {
       this.T("popup_loc_label"),
       this.T("popup_addr_label"),
       this._("foliplus.close_label"),
-      this.config.locale_code,
+      this.config.localeCode,
       null,
       this.layers.mainLayer,
       addr => {

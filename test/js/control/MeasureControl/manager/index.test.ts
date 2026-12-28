@@ -19,10 +19,10 @@ describe("MeasureManager — lifecycle", () => {
     expect(map.off.mock.calls.length).toBeGreaterThanOrEqual(calls);
   });
 
-  it("skips the coord readout when show_live_coords is false", () => {
-    window.CONFIG.show_live_coords = false;
+  it("skips the coord readout when showLiveCoords is false", () => {
+    window.CONFIG.showLiveCoords = false;
     const { manager } = makeManager();
     expect(manager.coordReadoutEl).toBeNull();
-    delete window.CONFIG.show_live_coords;
+    delete window.CONFIG.showLiveCoords;
   });
 });

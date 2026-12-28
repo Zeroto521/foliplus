@@ -433,11 +433,11 @@ describe("LabelManager — config", () => {
     expect(painted(0)).toHaveLength(1);
   });
 
-  it("defaults collision off when the page sets label_collide false", () => {
+  it("defaults collision off when the page sets labelCollide false", () => {
     const saved = (window as { CONFIG?: Record<string, unknown> }).CONFIG;
     (window as { CONFIG?: Record<string, unknown> }).CONFIG = {
       ...saved,
-      label_collide: false,
+      labelCollide: false,
     };
     try {
       const { map } = makeMap();
@@ -522,8 +522,8 @@ describe("LabelManager — author-declared label", () => {
   const withDeclared = (label: Record<string, unknown> | undefined, fn: () => void) =>
     withConfig({ data: label ? [{ id: "l1", label }] : [] }, fn);
 
-  it("falls back to the en locale when the injected conf has no locale_code", () => {
-    withConfig({ locale_code: undefined }, () => {
+  it("falls back to the en locale when the injected conf has no localeCode", () => {
+    withConfig({ localeCode: undefined }, () => {
       const { map } = makeMap();
       const mgr = new LabelManager({
         config: window.CONFIG,
@@ -542,7 +542,7 @@ describe("LabelManager — author-declared label", () => {
   });
 
   it("resolves an absent locale through the shared platform rule and saves it", () => {
-    // The label path used to keep its own `locale_code ?? "en"`. It now calls
+    // The label path used to keep its own `localeCode ?? "en"`. It now calls
     // the platform resolver, which probes and writes the code back.
     const original = navigator.language;
     Object.defineProperty(navigator, "language", {
@@ -551,7 +551,7 @@ describe("LabelManager — author-declared label", () => {
     });
     try {
       withConfig(
-        { locale_code: undefined, locale_tables: { zh: { "locale.code": "zh" } } },
+        { localeCode: undefined, localeTables: { zh: { "locale.code": "zh" } } },
         () => {
           const { map } = makeMap();
           const mgr = new LabelManager({
@@ -567,7 +567,7 @@ describe("LabelManager — author-declared label", () => {
             format: NUMBER_FORMAT.COMMA,
           });
           mgr.renderLabels("a");
-          expect(window.CONFIG.locale_code).toBe("zh");
+          expect(window.CONFIG.localeCode).toBe("zh");
         },
       );
     } finally {
@@ -601,12 +601,12 @@ describe("LabelManager — author-declared label", () => {
     );
   });
 
-  it("merges a nested child's declaration from CONF nested_labels", () => {
+  it("merges a nested child's declaration from CONF nestedLabels", () => {
     // A layer inside a container never becomes a row, so its declaration ships
-    // in its own CONF key (nested_labels) and the manager merges it into the
+    // in its own CONF key (nestedLabels) and the manager merges it into the
     // same declared map data[].label feeds: the nested child's label reaches
     // the panel without the child turning into a row.
-    withConfig({ nested_labels: { l1: { field: "store", is_shown: true } } }, () => {
+    withConfig({ nestedLabels: { l1: { field: "store", is_shown: true } } }, () => {
       const { map } = makeMap();
       const mgr = new LabelManager({
         config: window.CONFIG,
@@ -622,13 +622,13 @@ describe("LabelManager — author-declared label", () => {
     });
   });
 
-  it("keeps a row's own declaration over a nested_labels entry for the same id", () => {
+  it("keeps a row's own declaration over a nestedLabels entry for the same id", () => {
     // Python guarantees the two key sets are disjoint, but a hand-built CONF
     // could overlap: the row's declaration (data[]) wins, never the nested copy.
     withConfig(
       {
         data: [{ id: "l1", label: { field: "row", is_shown: true } }],
-        nested_labels: { l1: { field: "nested", is_shown: true } },
+        nestedLabels: { l1: { field: "nested", is_shown: true } },
       },
       () => {
         const { map } = makeMap();
@@ -692,7 +692,7 @@ describe("LabelManager — author-declared label", () => {
 
   it("keeps the page-level collide when only a field is declared", () => {
     withConfig(
-      { label_collide: false, data: [{ id: "l1", label: { field: "store" } }] },
+      { labelCollide: false, data: [{ id: "l1", label: { field: "store" } }] },
       () => {
         const { map } = makeMap();
         const mgr = new LabelManager({
@@ -713,7 +713,7 @@ describe("LabelManager — author-declared label", () => {
   it("lets the declared collide win over the page-level default", () => {
     withConfig(
       {
-        label_collide: false,
+        labelCollide: false,
         data: [{ id: "l1", label: { field: "store", is_collision_avoided: true } }],
       },
       () => {
@@ -829,12 +829,12 @@ describe("LabelManager — render & plan", () => {
     expect(painted(0)[0]!.text).toBe("1.2K");
   });
 
-  it("falls back to English when the optional locale_code is absent", () => {
-    // locale_code is optional in the generated schema; the other branch
+  it("falls back to English when the optional localeCode is absent", () => {
+    // localeCode is optional in the generated schema; the other branch
     // (a resolved code) is covered by the rendering tests above.
     const w = window as { CONFIG?: Record<string, unknown> };
     const saved = w.CONFIG;
-    w.CONFIG = { ...saved, locale_code: undefined };
+    w.CONFIG = { ...saved, localeCode: undefined };
     try {
       const { map } = makeMap();
       const mgr = new LabelManager({

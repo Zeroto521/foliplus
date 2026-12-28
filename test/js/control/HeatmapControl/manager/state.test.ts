@@ -130,14 +130,14 @@ describe("resetState — CONTRACT fields", () => {
     m.method = "quantile";
     m.scheme = "Greens";
     m.numClasses = 9;
-    // CONFIG.agg/num_classes/method/color_scheme are CONTRACT fields: the
+    // CONFIG.agg/numClasses/method/colorScheme are CONTRACT fields: the
     // Python layer writes them, so resetState copies them verbatim. An
     // undefined value passes through (the page is broken, not defaulted).
     m.resetState({
       agg: "sum",
-      num_classes: 5,
+      numClasses: 5,
       method: "equal",
-      color_scheme: "Blues",
+      colorScheme: "Blues",
     } as never);
     expect(m.agg).toBe("sum");
     expect(m.numClasses).toBe(5);

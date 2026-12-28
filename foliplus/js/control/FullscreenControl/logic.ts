@@ -38,7 +38,7 @@ const applySiblingVisibility = (
   config: ConfigFullscreen,
   isFull: boolean,
 ) => {
-  if (!config.hide_others) return;
+  if (!config.hideOthers) return;
   const controls = map
     .getContainer()
     .querySelectorAll(`.leaflet-control, ${SCALE_CLASS.WRAP}`);
@@ -76,7 +76,7 @@ const updateUI = (
 
   applySiblingVisibility(map, container, config, isFull);
 
-  if (config.hide_self) {
+  if (config.hideSelf) {
     const selfBtns = container.querySelectorAll(
       `.${CLASSES.TOGGLE}, .${CLASSES.ZOOM_IN}, .${CLASSES.ZOOM_OUT}`,
     );

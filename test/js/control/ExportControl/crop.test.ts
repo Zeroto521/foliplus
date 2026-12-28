@@ -203,36 +203,36 @@ describe("cropMethods — checkPixelLimit", () => {
     manager = makeManager();
   });
 
-  it("checkPixelLimit sets pixelOverLimit when over max_pixels", () => {
-    window.CONFIG.max_pixels = 10000; // 100x100
+  it("checkPixelLimit sets pixelOverLimit when over maxPixels", () => {
+    window.CONFIG.maxPixels = 10000; // 100x100
     manager.checkPixelLimit({ left: 0, top: 0, width: 200, height: 200 });
     expect(manager.pixelOverLimit).toBe(true);
   });
 
-  it("checkPixelLimit does not flag when under max_pixels", () => {
-    window.CONFIG.max_pixels = 10000;
+  it("checkPixelLimit does not flag when under maxPixels", () => {
+    window.CONFIG.maxPixels = 10000;
     manager.checkPixelLimit({ left: 0, top: 0, width: 50, height: 50 });
     expect(manager.pixelOverLimit).toBe(false);
   });
 
-  it("checkPixelLimit does not flag when max_pixels is null", () => {
-    window.CONFIG.max_pixels = null;
+  it("checkPixelLimit does not flag when maxPixels is null", () => {
+    window.CONFIG.maxPixels = null;
     manager.checkPixelLimit({ left: 0, top: 0, width: 9999, height: 9999 });
     expect(manager.pixelOverLimit).toBe(false);
   });
 
   // The limit judges the exported image (crop CSS size × scale), exactly as
   // the renderer computes it: sw = round(width*scale), sh = round(height*scale).
-  it("flags a crop whose exported size exceeds max_pixels at the default scale", () => {
-    window.CONFIG.max_pixels = 10_240_000;
+  it("flags a crop whose exported size exceeds maxPixels at the default scale", () => {
+    window.CONFIG.maxPixels = 10_240_000;
     window.CONFIG.scale = 2;
     // 3200x3200 CSS exports at 6400x6400 = 40.96M pixels: over the limit.
     manager.checkPixelLimit({ left: 0, top: 0, width: 3200, height: 3200 });
     expect(manager.pixelOverLimit).toBe(true);
   });
 
-  it("allows a crop whose exported size exactly equals max_pixels", () => {
-    window.CONFIG.max_pixels = 10_240_000;
+  it("allows a crop whose exported size exactly equals maxPixels", () => {
+    window.CONFIG.maxPixels = 10_240_000;
     window.CONFIG.scale = 2;
     // 1600x1600 CSS exports at 3200x3200 = 10.24M: equal is allowed (strict >).
     manager.checkPixelLimit({ left: 0, top: 0, width: 1600, height: 1600 });
@@ -240,7 +240,7 @@ describe("cropMethods — checkPixelLimit", () => {
   });
 
   it("rounds the exported size like the renderer (non-square, fractional CSS)", () => {
-    window.CONFIG.max_pixels = 100;
+    window.CONFIG.maxPixels = 100;
     window.CONFIG.scale = 1.5;
     // round(10.4*1.5)=16, round(4.3*1.5)=6 -> 96 <= 100 allowed. Without the
     // renderer's rounding the product is 15.6*6.45=100.62 > 100, so this
@@ -253,7 +253,7 @@ describe("cropMethods — checkPixelLimit", () => {
   });
 
   it("keeps the old crop-area verdict at scale 1", () => {
-    window.CONFIG.max_pixels = 10000;
+    window.CONFIG.maxPixels = 10000;
     window.CONFIG.scale = 1;
     manager.checkPixelLimit({ left: 0, top: 0, width: 200, height: 200 });
     expect(manager.pixelOverLimit).toBe(true);
@@ -262,7 +262,7 @@ describe("cropMethods — checkPixelLimit", () => {
   });
 
   it("falls back to 1 when scale is unusable and devicePixelRatio is 0", () => {
-    window.CONFIG.max_pixels = 100;
+    window.CONFIG.maxPixels = 100;
     window.CONFIG.scale = Number.NaN;
     const dpr = Object.defineProperty(window, "devicePixelRatio", {
       value: 0,
@@ -275,7 +275,7 @@ describe("cropMethods — checkPixelLimit", () => {
   });
 
   it("falls back to devicePixelRatio when scale is not a usable number", () => {
-    window.CONFIG.max_pixels = 100;
+    window.CONFIG.maxPixels = 100;
     window.CONFIG.scale = "2" as unknown as number;
     const dpr = Object.defineProperty(window, "devicePixelRatio", {
       value: 3,

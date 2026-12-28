@@ -166,6 +166,6 @@ class TestExportControlConstructor:
         ctrl = ExportControl(locale=cfg)
         assert ctrl._locale_code == "zh"
         config = json.loads(ctrl._config_block)
-        assert config["locale_code"] == "zh"
+        assert config["localeCode"] == "zh"
         # Built-in tables are in the shared bundle, not per-instance CONFIG.
-        assert config["locale_tables"] == {}
+        assert config["localeTables"] == {}

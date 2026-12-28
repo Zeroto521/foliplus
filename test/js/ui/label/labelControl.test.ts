@@ -275,8 +275,8 @@ describe("renderLabelControls — shared vocabulary", () => {
       values: { labelShow: true, labelCollide: true },
       T: createTranslator({
         name: "AnyControl",
-        locale_code: "en",
-        locale_tables: null,
+        localeCode: "en",
+        localeTables: null,
       } as never),
     });
 

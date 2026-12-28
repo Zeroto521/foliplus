@@ -135,7 +135,7 @@ const renderHistory = (ctrl: SearchControlCtx, mode: SearchType) => {
             ctrl.T("popup_loc_label"),
             ctrl.T("popup_addr_label"),
             ctrl._("foliplus.close_label"),
-            ctrl.config.locale_code,
+            ctrl.config.localeCode,
             ctrl.marker,
           ),
         );

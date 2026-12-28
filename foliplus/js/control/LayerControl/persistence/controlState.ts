@@ -66,7 +66,7 @@ const parseRecord = (raw: unknown): ControlStateRecord => {
     [UI_FIELD.FOLDED_ROLES]: parseOpinions(data[UI_FIELD.FOLDED_ROLES]),
     [UI_FIELD.FOLDED_FOLDERS]: parseOpinions(data[UI_FIELD.FOLDED_FOLDERS]),
     // Absent reads as "no user intent": the panel falls back to the author's
-    // CONFIG.panel_open rather than inventing a closed opinion.
+    // CONFIG.panelOpen rather than inventing a closed opinion.
     [UI_FIELD.PANEL_OPEN]: parseBoolean(data[UI_FIELD.PANEL_OPEN]),
   };
 };

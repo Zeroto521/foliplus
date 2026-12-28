@@ -11,7 +11,7 @@ import { vi } from "vitest";
  *  defaults come from the generated config fixture; only the locale tables
  *  are test-specific overrides. */
 const makeConfig = configFactoryFor("MeasureControl", {
-  locale_tables: {
+  localeTables: {
     en: {
       "MeasureControl.del_all": "Delete measurement",
       "MeasureControl.del_node": "Delete point",

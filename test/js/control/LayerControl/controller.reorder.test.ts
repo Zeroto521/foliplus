@@ -25,7 +25,7 @@ describe("LayerController moveLayerUp / moveLayerDown", () => {
     // constructor reads it: without this clear, an order written by one test
     // decides where the next test's layers land.
     window.localStorage.clear();
-    window.CONFIG = { ...window.CONFIG, name: "LayerControl", locale_code: "en" };
+    window.CONFIG = { ...window.CONFIG, name: "LayerControl", localeCode: "en" };
 
     class Renderer {}
 
@@ -583,7 +583,7 @@ describe("LayerController", () => {
 describe("LayerController moveLayerUp / moveLayerDown within and across folders", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.CONFIG = { ...window.CONFIG, name: "LayerControl", locale_code: "en" };
+    window.CONFIG = { ...window.CONFIG, name: "LayerControl", localeCode: "en" };
   });
 
   // The tree is the single order source: a folder member's registry position is
@@ -681,7 +681,7 @@ describe("LayerController moveLayerUp / moveLayerDown within and across folders"
 describe("LayerController moveRow (node-level keyboard reorder)", () => {
   beforeEach(() => {
     window.localStorage.clear();
-    window.CONFIG = { ...window.CONFIG, name: "LayerControl", locale_code: "en" };
+    window.CONFIG = { ...window.CONFIG, name: "LayerControl", localeCode: "en" };
   });
 
   const visibleOrder = (manager: LayerController): string[] =>

@@ -552,8 +552,8 @@ describe("MeasureManager — label cleanup", () => {
     expect(() => manager.setLabelsVisible(false)).not.toThrow();
   });
 
-  it("registerLabel with label_show=false tolerates a marker whose chip is missing", () => {
-    const { manager } = makeLabelManager({ label_show: false });
+  it("registerLabel with labelShow=false tolerates a marker whose chip is missing", () => {
+    const { manager } = makeLabelManager({ labelShow: false });
     const bareMarker = makeLabelMarker();
 
     expect(() => manager.registerLabel(bareMarker, 60)).not.toThrow();

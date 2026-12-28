@@ -96,6 +96,7 @@ from .tag import (
     validate_shape,
     verify_tags,
 )
+from .wire import wire_key
 
 __all__ = [
     "ARRAY_TAGS",
@@ -129,4 +130,5 @@ __all__ = [
     "schema_to_json",
     "validate_shape",
     "verify_tags",
+    "wire_key",
 ]

@@ -127,8 +127,8 @@ describe("LayerUI attrs", () => {
       // from T("attr_type").
       ui.T = createScopedTranslator({
         name: "LayerControl",
-        locale_code: "en",
-        locale_tables: {
+        localeCode: "en",
+        localeTables: {
           en: {
             "LayerControl.attributes_layer": "ATTRIBUTES PANEL",
             "LayerControl.attr_type": "KIND",
@@ -198,7 +198,7 @@ describe("LayerUI attrs", () => {
       expect(rendered.find(([k]) => k === "LayerControl.attr_updated_at")?.[1]).toBe(
         // Expectation built with the same formatTimestamp options, so the
         // assertion holds regardless of the runner's timezone / ICU data.
-        new Date("2026-09-01T08:00:00Z").toLocaleString(CONFIG.locale_code, {
+        new Date("2026-09-01T08:00:00Z").toLocaleString(CONFIG.localeCode, {
           dateStyle: "medium",
           timeStyle: "short",
         }),
@@ -388,7 +388,7 @@ describe("LayerUI attrs", () => {
         // Derived from the same Date + options the implementation formats, so
         // this passes under any runner timezone or ICU build.
       ).toBe(
-        new Date(Date.UTC(2026, 8, 1, 8, 0, 0)).toLocaleString(CONFIG.locale_code, {
+        new Date(Date.UTC(2026, 8, 1, 8, 0, 0)).toLocaleString(CONFIG.localeCode, {
           dateStyle: "medium",
           timeStyle: "short",
         }),

@@ -400,18 +400,18 @@ class HeatmapManager {
     this.state.declaredFilterInvalid =
       rawDeclaredFilter != null && !this.state.declaredFilter;
     this.state.declarationWarned = new Set();
-    this.scheme = this.config.color_scheme;
+    this.scheme = this.config.colorScheme;
     this.method = resolveClassifyMethod(this.config.method);
-    this.numClasses = this.config.num_classes;
-    this.borderColor = this.config.border_color;
-    this.borderWeight = this.config.border_weight;
+    this.numClasses = this.config.numClasses;
+    this.borderColor = this.config.borderColor;
+    this.borderWeight = this.config.borderWeight;
     // Python default is True; only an explicit false turns labels off — same
     // `!== false` rule MeasureControl uses for label_show / label_collide.
-    this.labelShow = this.config.label_show !== false;
+    this.labelShow = this.config.labelShow !== false;
     // Color inputs require #rrggbb — normalize the short #fff Python default.
-    this.labelColor = normalizeHexColor(this.config.label_color);
-    this.labelSize = clampLabelSize(this.config.label_size);
-    this.labelFormat = this.config.label_format;
+    this.labelColor = normalizeHexColor(this.config.labelColor);
+    this.labelSize = clampLabelSize(this.config.labelSize);
+    this.labelFormat = this.config.labelFormat;
     this.valueFallbackWarned = false;
     this.sourceMeta = {};
     this.filterFrame = createFrameBatch(

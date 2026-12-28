@@ -55,7 +55,7 @@ describe("drawAlpha", () => {
   });
 
   it("keeps declared fill/border semantics when layerAlpha is 1", () => {
-    // Existing HeatmapControl fill_opacity / border_opacity tests pin the
+    // Existing HeatmapControl fillOpacity / borderOpacity tests pin the
     // declared path; drawAlpha must be a no-op multiplier at layerAlpha=1.
     expect(drawAlpha(0.25, 1)).toBeCloseTo(0.25);
     expect(drawAlpha(0, 1)).toBe(0);
@@ -133,7 +133,7 @@ describe("withCanvasLayerAlpha", () => {
 //     draw time, so the overlap region is (a×a) rather than (a).
 // That difference is inherent to canvas alpha mixing vs layer compositing and
 // is documented here rather than papered over. Heatmap hexes are opaque
-// fills at a declared fill_opacity; label labels are opaque text. Color
+// fills at a declared fillOpacity; label labels are opaque text. Color
 // is a single rect. The three bake carriers therefore match CSS for every
 // case they actually draw today.
 describe("visual consistency: bake vs CSS (single shape)", () => {

@@ -44,7 +44,7 @@ const makeConfig = configFactoryFor("HeatmapControl", {
   schemes: ["Reds", "Blues", "Greens"],
   // Locale tables normally arrive inside CONFIG from the Python bridge; provide
   // the keys the hint assertions rely on so the scoped translator resolves.
-  locale_tables: {
+  localeTables: {
     en: {
       "HeatmapControl.no_layer": "No point layers found",
       "HeatmapControl.no_layercontrol": "HeatmapControl requires LayerControl",

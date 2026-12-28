@@ -34,6 +34,7 @@ from foliplus._config_schema import (
     render_ts_type,
     schema_to_json,
     validate_shape,
+    wire_key,
 )
 from foliplus._config_schema.export import all_subclasses
 
@@ -242,7 +243,7 @@ class TestSchemaDefaultsMatchPython:
         data = json.loads(schema_to_json())
         for field_name, spec in _derived(name).items():
             if spec.default is None:
-                entry = data["controls"][name][field_name]
+                entry = data["controls"][name][wire_key(field_name)]
                 assert "default" in entry and entry["default"] is None, (
                     f"{name}.{field_name} default=None must be serialized as "
                     f"JSON null (got entry without a default key)."

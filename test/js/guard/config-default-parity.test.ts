@@ -74,13 +74,13 @@ const assertSchemes = (src: string, schemes: readonly string[]): void => {
 /** The expected value is explicit so a negative test can pass a drifted value
  *  without mutating the production constants. */
 const assertLabelSize = (src: string, expected: number): void => {
-  expect(Number(fixtureScalar(src, "label_size")), "LABEL_SIZE.SIZE_DEFAULT").toBe(
+  expect(Number(fixtureScalar(src, "labelSize")), "LABEL_SIZE.SIZE_DEFAULT").toBe(
     expected,
   );
 };
 
 const assertLabelColor = (src: string, expected: string): void => {
-  const actual = fixtureScalar(src, "label_color").replace(/^"|"$/g, "");
+  const actual = fixtureScalar(src, "labelColor").replace(/^"|"$/g, "");
   expect(normalizeHexColor(actual), "DEFAULT_LABEL_COLOR").toBe(
     normalizeHexColor(expected),
   );
@@ -91,11 +91,11 @@ describe("Python schema default parity for live JS constants", () => {
     assertSchemes(committedFixture(), DEFAULT_SCHEMES);
   });
 
-  it("keeps LABEL_SIZE.SIZE_DEFAULT equal to the generated label_size default", () => {
+  it("keeps LABEL_SIZE.SIZE_DEFAULT equal to the generated labelSize default", () => {
     assertLabelSize(committedFixture(), LABEL_SIZE.SIZE_DEFAULT);
   });
 
-  it("keeps DEFAULT_LABEL_COLOR equal to the generated label_color after normalization", () => {
+  it("keeps DEFAULT_LABEL_COLOR equal to the generated labelColor after normalization", () => {
     assertLabelColor(committedFixture(), DEFAULT_LABEL_COLOR);
   });
 
@@ -125,28 +125,28 @@ describe("Python schema default parity for live JS constants", () => {
     expect(() => assertSchemes(committedFixture(), drifted)).toThrow();
   });
 
-  it("rejects a drifted fixture label_size (negative fixture)", () => {
-    const drifted = committedFixture().replace(/(label_size: )\d+/, "$112");
+  it("rejects a drifted fixture labelSize (negative fixture)", () => {
+    const drifted = committedFixture().replace(/(labelSize: )\d+/, "$112");
     expect(drifted).not.toBe(committedFixture());
     expect(() => assertLabelSize(drifted, LABEL_SIZE.SIZE_DEFAULT)).toThrow();
   });
 
-  it("rejects a drifted JS label_size constant (negative fixture)", () => {
+  it("rejects a drifted JS labelSize constant (negative fixture)", () => {
     expect(() =>
       assertLabelSize(committedFixture(), LABEL_SIZE.SIZE_DEFAULT + 1),
     ).toThrow();
   });
 
-  it("rejects a drifted fixture label_color (negative fixture)", () => {
+  it("rejects a drifted fixture labelColor (negative fixture)", () => {
     const drifted = committedFixture().replace(
-      `label_color: "#fff"`,
-      `label_color: "#000000"`,
+      `labelColor: "#fff"`,
+      `labelColor: "#000000"`,
     );
     expect(drifted).not.toBe(committedFixture());
     expect(() => assertLabelColor(drifted, DEFAULT_LABEL_COLOR)).toThrow();
   });
 
-  it("rejects a drifted JS label_color constant (negative fixture)", () => {
+  it("rejects a drifted JS labelColor constant (negative fixture)", () => {
     expect(() => assertLabelColor(committedFixture(), "#000000")).toThrow();
   });
 

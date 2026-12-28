@@ -312,8 +312,8 @@ class MeasureManager {
     this._ = env._;
     this.log = env.log;
     this.layerId = generateId(CONST.IDENTITY.idPrefix, opts?.id);
-    this.labelCollide = env.config.label_collide !== false;
-    this.labelShow = env.config.label_show !== false;
+    this.labelCollide = env.config.labelCollide !== false;
+    this.labelShow = env.config.labelShow !== false;
     this.store = new MeasureStore(this.map, env, () =>
       this.layerApi.notifyDataChanged(this.layerId),
     );
@@ -442,7 +442,7 @@ class MeasureManager {
     this.isEditMode = false;
 
     this.coordReadoutEl =
-      this.config.show_live_coords !== false ? this.buildCoordReadout() : null;
+      this.config.showLiveCoords !== false ? this.buildCoordReadout() : null;
 
     this.bindGlobalEvents();
     this.bindLayerRetired();

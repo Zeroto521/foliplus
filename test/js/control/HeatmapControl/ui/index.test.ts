@@ -155,7 +155,7 @@ describe("bindControls — template render and initial values", () => {
     // separately instead of the row label twice.
     const { ctrl } = setup(
       makeConfig({
-        locale_tables: {
+        localeTables: {
           en: {
             "foliplus.classification_method": "Method",
             "HeatmapControl.class_count": "Classes",
@@ -178,8 +178,8 @@ describe("bindControls — template render and initial values", () => {
   it("uses the shared zh vocabulary for the same row", () => {
     const { ctrl } = setup(
       makeConfig({
-        locale_code: "zh",
-        locale_tables: {
+        localeCode: "zh",
+        localeTables: {
           zh: {
             "foliplus.classification_method": "分类方法",
             "HeatmapControl.class_count": "分级数",
@@ -412,8 +412,8 @@ describe("clear outcome helpers", () => {
 describe("bindControls — clear (reset) button", () => {
   it("resets every control to config defaults and keeps the panel expanded", () => {
     const config = makeConfig({
-      color_scheme: "Blues",
-      num_classes: 4,
+      colorScheme: "Blues",
+      numClasses: 4,
       method: "equal",
     });
     const { ctrl, m, panel } = setup(config);
@@ -435,9 +435,9 @@ describe("bindControls — clear (reset) button", () => {
     expect(m.selectedLayerId).toBeNull();
     expect(m.agg).toBe(CONST.AGG.COUNT);
     expect(m.field).toBe("");
-    expect(m.numClasses).toBe(config.num_classes);
+    expect(m.numClasses).toBe(config.numClasses);
     expect(m.method).toBe(config.method);
-    expect(m.scheme).toBe(config.color_scheme);
+    expect(m.scheme).toBe(config.colorScheme);
     expect(clearSaved).toHaveBeenCalledTimes(1);
 
     expect(ctrl.extraBody.classList.contains(PANEL_CLASS.HIDDEN)).toBe(true);
@@ -445,9 +445,9 @@ describe("bindControls — clear (reset) button", () => {
     expect(ctrl.ctrl.classList.contains(PANEL_CLASS.EXPANDED)).toBe(true);
 
     expect(ctrl.aggSelect.value).toBe(CONST.AGG.COUNT);
-    expect(ctrl.classSelect.value).toBe(String(config.num_classes));
+    expect(ctrl.classSelect.value).toBe(String(config.numClasses));
     expect(ctrl.methodSelect.value).toBe(config.method);
-    expect(ctrl.schemeSelectHidden.value).toBe(config.color_scheme);
+    expect(ctrl.schemeSelectHidden.value).toBe(config.colorScheme);
   });
 
   it("clear drops the LayerControl-side record too, so a redraw starts clean", () => {
@@ -489,15 +489,15 @@ describe("bindControls — clear (reset) button", () => {
   });
 
   it("clear restores the declared CONFIG style fields verbatim (contract)", () => {
-    // color_scheme/method/num_classes are CONTRACT fields (the Python layer
+    // colorScheme/method/numClasses are CONTRACT fields (the Python layer
     // writes them), so reset copies them directly instead of swapping in a
     // library default. A page that truly omits them is broken — the value
     // passes through undefined rather than being silently defaulted.
     const { ctrl, m, panel } = setup(
       makeConfig({
-        color_scheme: "Blues",
+        colorScheme: "Blues",
         method: "equal",
-        num_classes: 4,
+        numClasses: 4,
       }),
     );
     m.scheme = "Greens";
@@ -519,8 +519,8 @@ describe("bindControls — clear (reset) button", () => {
 describe("resetPanel — shared reset (Clear button + more-menu clear)", () => {
   it("resets state, canvas, and every dropdown back to the declared defaults", () => {
     const config = makeConfig({
-      color_scheme: "Blues",
-      num_classes: 4,
+      colorScheme: "Blues",
+      numClasses: 4,
       method: "equal",
     });
     const { ctrl, m } = setup(config);
@@ -538,15 +538,15 @@ describe("resetPanel — shared reset (Clear button + more-menu clear)", () => {
     expect(m.agg).toBe(CONST.AGG.COUNT);
     expect(m.field).toBe("");
     expect(m.method).toBe(config.method);
-    expect(m.scheme).toBe(config.color_scheme);
-    expect(m.numClasses).toBe(config.num_classes);
+    expect(m.scheme).toBe(config.colorScheme);
+    expect(m.numClasses).toBe(config.numClasses);
     expect(m.cache.features).toBeNull();
 
     expect(ctrl.layerSelect.value).toBe("");
     expect(ctrl.aggSelect.value).toBe(CONST.AGG.COUNT);
-    expect(ctrl.classSelect.value).toBe(String(config.num_classes));
+    expect(ctrl.classSelect.value).toBe(String(config.numClasses));
     expect(ctrl.methodSelect.value).toBe(config.method);
-    expect(ctrl.schemeSelectHidden.value).toBe(config.color_scheme);
+    expect(ctrl.schemeSelectHidden.value).toBe(config.colorScheme);
     // The field row goes back to no selection with no options to show — it is
     // hidden under the count aggregation anyway.
     expect(ctrl.fieldSelect.value).toBe("");
@@ -1042,7 +1042,7 @@ describe("selectScheme — CONFIG.schemes edge cases", () => {
 });
 
 // A scheme restored from storage (persistence accepts any string — it is a
-// chroma palette name) or a CONFIG.color_scheme outside CONFIG.schemes used to
+// chroma palette name) or a CONFIG.colorScheme outside CONFIG.schemes used to
 // reach createSchemePicker's RangeError and abort the whole control build.
 // The panel clamps to the first offered scheme instead.
 describe("scheme validation — restored scheme no longer offered", () => {
@@ -1058,9 +1058,9 @@ describe("scheme validation — restored scheme no longer offered", () => {
     expect(ctrl.schemePicker).not.toBeNull();
   });
 
-  it("resetPanel clamps config.color_scheme that is not in config.schemes", () => {
+  it("resetPanel clamps config.colorScheme that is not in config.schemes", () => {
     const { ctrl, m } = setup(
-      makeConfig({ color_scheme: "Viridis", schemes: ["Reds", "Blues"] }),
+      makeConfig({ colorScheme: "Viridis", schemes: ["Reds", "Blues"] }),
     );
     expect(() => resetPanel(ctrl)).not.toThrow();
     expect(m.scheme).toBe("Reds");
@@ -1085,8 +1085,8 @@ describe("scheme trigger accessible name", () => {
 
   it("resolves the localized label from the locale tables", () => {
     const config = makeConfig({
-      locale_code: "zh",
-      locale_tables: { zh: { "HeatmapControl.scheme": "色带" } },
+      localeCode: "zh",
+      localeTables: { zh: { "HeatmapControl.scheme": "色带" } },
     });
     const { ctrl } = setup(config);
     expect(ctrl.T("scheme")).toBe("色带");

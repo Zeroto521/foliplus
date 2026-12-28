@@ -200,7 +200,7 @@ class LabelManager {
     // label reaches the panel without the child turning into a row. Python
     // guarantees the two key sets are disjoint, but a hand-built CONF could
     // overlap: the row's own declaration (data[]) wins, never the nested copy.
-    for (const [id, label] of Object.entries(this.configRef.nested_labels ?? {})) {
+    for (const [id, label] of Object.entries(this.configRef.nestedLabels ?? {})) {
       if (!this.declared.has(id)) this.declared.set(id, readDeclaredLabel(label));
     }
 
@@ -301,7 +301,7 @@ class LabelManager {
   defaultConfig(): LabelConfig {
     return {
       ...CONST.DEFAULT_LABEL,
-      is_collision_avoided: this.configRef.label_collide,
+      is_collision_avoided: this.configRef.labelCollide,
     };
   }
 

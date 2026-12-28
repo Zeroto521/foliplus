@@ -100,20 +100,39 @@ class TestTsProperties:
         source = "type X = { readonly: boolean };\n"
         assert mod.ts_property_violations(source, "schema.ts") == []
 
-    def test_known_boundary_non_declaration_shapes_are_reported(self):
+    def test_known_boundary_non_declaration_members_are_skipped(self):
         """Pin the deliberate text-pattern boundary, do not hide it.
 
-        The gate only reads the generated declaration file, where a comma is
-        always a member separator. On arbitrary TS the same anchor fires on
-        function parameters and object-literal values; that false positive is
-        accepted instead of teaching the check a TS grammar.
+        The gate only reads the generated declaration file, where every member
+        sits inside an ``interface`` / ``type`` declaration. A member outside
+        one (a function parameter, an object-literal value) is not a contract
+        key and is skipped — teaching the check a TS grammar would be a
+        40-line text check for a parser.
         """
-        assert mod.ts_property_violations(
-            "function f(a: string, zoomRange?: string) {}\n", "schema.ts"
-        ) == ["schema.ts:1: contract key 'zoomRange' is not snake_case"]
-        assert mod.ts_property_violations(
-            "const x = { min: 1, zoomRange: 2 };\n", "schema.ts"
-        ) == ["schema.ts:1: contract key 'zoomRange' is not snake_case"]
+        assert (
+            mod.ts_property_violations(
+                "function f(a: string, zoomRange?: string) {}\n", "schema.ts"
+            )
+            == []
+        )
+        assert (
+            mod.ts_property_violations(
+                "const x = { min: 1, zoomRange: 2 };\n", "schema.ts"
+            )
+            == []
+        )
+
+    def test_snake_key_in_config_interface_is_reported(self):
+        source = "interface ConfigHeatmap {\n  border_color: string;\n}\n"
+        assert mod.ts_property_violations(source, "schema.ts") == [
+            "schema.ts:2: contract key 'border_color' is not camelCase"
+        ]
+
+    def test_camel_key_in_named_type_is_reported(self):
+        source = "type LayerData = {\n  isShown: boolean;\n};\n"
+        assert mod.ts_property_violations(source, "schema.ts") == [
+            "schema.ts:2: contract key 'isShown' is not snake_case"
+        ]
 
     def test_snake_properties_pass(self):
         source = "type X = {\n  zoom_range?: { min: number; max: number };\n};\n"
@@ -145,15 +164,15 @@ class TestDump:
         payload = {"version": 1, "common": {}, "controls": {"LayerControl": {}}}
         assert mod.dump_violations(payload, "dump") == []
 
-    def test_camel_field_key_is_reported(self):
+    def test_snake_field_key_is_reported(self):
         payload = {
             "version": 1,
             "common": {},
-            "controls": {"HeatmapControl": {"zoomRange": {"ts": "object"}}},
+            "controls": {"HeatmapControl": {"zoom_range": {"ts": "object"}}},
         }
         assert mod.dump_violations(payload, "dump") == [
-            "dump:controls.HeatmapControl.zoomRange: contract key 'zoomRange' "
-            "is not snake_case"
+            "dump:controls.HeatmapControl.zoom_range: contract key 'zoom_range' "
+            "is not camelCase"
         ]
 
     def test_camel_shape_key_is_reported(self):
@@ -189,7 +208,7 @@ class TestDump:
             "common": {},
             "controls": {
                 "SearchControl": {
-                    "provider_config": {"shape": {"headers": ({"*": "string"}, "?")}}
+                    "providerConfig": {"shape": {"headers": ({"*": "string"}, "?")}}
                 }
             },
         }
@@ -243,11 +262,11 @@ class TestCli:
     def test_committed_schema_passes(self, monkeypatch):
         assert _run([], monkeypatch=monkeypatch) == 0
 
-    def test_camel_dump_fails_and_names_the_key(self, tmp_path, monkeypatch, capsys):
-        payload = {"version": 1, "common": {}, "controls": {"X": {"baseUrl": {}}}}
+    def test_snake_dump_fails_and_names_the_key(self, tmp_path, monkeypatch, capsys):
+        payload = {"version": 1, "common": {}, "controls": {"X": {"base_url": {}}}}
         path = _dump(tmp_path, payload)
         assert _run(["--dump", str(path)], monkeypatch=monkeypatch) == 1
-        assert "baseUrl" in capsys.readouterr().out
+        assert "base_url" in capsys.readouterr().out
 
     def test_clean_dump_passes(self, tmp_path, monkeypatch):
         path = _dump(tmp_path, {"version": 1, "common": {}, "controls": {}})

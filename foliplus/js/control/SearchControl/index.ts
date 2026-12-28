@@ -88,7 +88,7 @@ class SearchControl extends defineControl<never, ConfigSearch>({
       id: "search.panel",
       exclusiveGroup: "map:panel",
       panels: () => (this.panelWrap ? [this.panelWrap] : []),
-      canClose: () => this.config.collapse_on_outside !== false,
+      canClose: () => this.config.collapseOnOutside !== false,
     });
     this.effect(() => fold.detach);
     this.foldGroupOpen = fold.groupOpen;
@@ -106,7 +106,7 @@ class SearchControl extends defineControl<never, ConfigSearch>({
       toggleTitle: this.T("btn_title"),
       toggleSvg: SVGs.ICON_SEARCH,
       position: this.config.position,
-      initialOpen: this.config.panel_open,
+      initialOpen: this.config.panelOpen,
     });
     ctrl.id = `${this.config.name}_${this.config.position}_ctrl`;
     this.container = container;

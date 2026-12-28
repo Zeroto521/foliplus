@@ -154,12 +154,12 @@ class TestLayerControlRendering:
     def test_label_collide_default_true(self):
         """label_collide defaults to true and renders as a JS boolean."""
         html = render_control(LayerControl())
-        assert_config_value(html, "label_collide", True)
+        assert_config_value(html, "labelCollide", True)
 
     def test_label_collide_false(self):
         """label_collide=False renders false and disables collision detection."""
         html = render_control(LayerControl(label_collide=False))
-        assert_config_value(html, "label_collide", False)
+        assert_config_value(html, "labelCollide", False)
 
     def test_multiple_base_layers(self):
         """Multiple base layers are all collected by render()."""

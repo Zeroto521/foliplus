@@ -246,20 +246,20 @@ describe("HeatmapManager — style delegation", () => {
     expect(m.labelFormat).toBe("auto");
   });
 
-  it("labelFormat seeds from CONFIG.label_format", () => {
-    const m = makeManager({ label_format: "percent" });
+  it("labelFormat seeds from CONFIG.labelFormat", () => {
+    const m = makeManager({ labelFormat: "percent" });
     expect(m.labelFormat).toBe("percent");
   });
 
   it("labelFormat reads the declared CONFIG field directly (contract)", () => {
-    const m = makeManager({ label_format: "decimal" });
+    const m = makeManager({ labelFormat: "decimal" });
     expect(m.labelFormat).toBe("decimal");
   });
 
-  it("labelShow defaults to true when CONFIG omits label_show", () => {
-    // Python serializes label_show=True by default; a missing key must not
+  it("labelShow defaults to true when CONFIG omits labelShow", () => {
+    // Python serializes labelShow=True by default; a missing key must not
     // silently flip labels off — the same `!== false` rule MeasureControl uses.
-    const m = makeManager({ label_show: undefined });
+    const m = makeManager({ labelShow: undefined });
     const opts = getCanvasOpts() as {
       styleDefaultsProvider?: () => Record<string, unknown>;
     };
@@ -269,7 +269,7 @@ describe("HeatmapManager — style delegation", () => {
   });
 
   it("borderWeight reads the declared CONFIG field directly (contract)", () => {
-    const m = makeManager({ border_weight: 2.5 });
+    const m = makeManager({ borderWeight: 2.5 });
     expect(m.borderWeight).toBe(2.5);
   });
 
@@ -361,18 +361,18 @@ describe("HeatmapManager — style delegation", () => {
 
 describe("constructor — CONTRACT fields", () => {
   it("reads the declared CONFIG fields directly (no library default)", () => {
-    // agg/color_scheme/method/num_classes/border_color/label_color/label_size
+    // agg/colorScheme/method/numClasses/borderColor/labelColor/labelSize
     // are CONTRACT fields (the Python layer writes them). The manager copies
     // them verbatim; an undefined value passes through instead of silently
     // swapping in a library default that the page did not declare.
     const m = makeManager({
       agg: "sum",
-      color_scheme: "Blues",
+      colorScheme: "Blues",
       method: "quantile",
-      num_classes: 5,
-      border_color: "#123456",
-      label_color: "#abcdef",
-      label_size: 13,
+      numClasses: 5,
+      borderColor: "#123456",
+      labelColor: "#abcdef",
+      labelSize: 13,
     });
     expect(m.agg).toBe("sum");
     expect(m.scheme).toBe("Blues");

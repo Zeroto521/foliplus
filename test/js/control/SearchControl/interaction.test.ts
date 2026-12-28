@@ -380,7 +380,7 @@ describe("bindEvents", () => {
     expect(window.foliplus.geocode).toHaveBeenCalledWith(
       map,
       "Paris",
-      CONFIG.locale_code,
+      CONFIG.localeCode,
       undefined,
       undefined,
     );

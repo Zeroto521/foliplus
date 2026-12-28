@@ -71,7 +71,7 @@ const placeMarker = (ctrl: LocateCtrl, lng: number, lat: number, titleKey: strin
     T("popup_loc_label"),
     T("popup_addr_label"),
     _("foliplus.close_label"),
-    config.locale_code,
+    config.localeCode,
     null,
     undefined,
     undefined,

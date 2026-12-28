@@ -192,7 +192,7 @@ describe("MeasureManager — standalone filter boundary", () => {
     window.CONFIG = {
       ...window.CONFIG,
       name: "MeasureControl",
-      locale_code: "en",
+      localeCode: "en",
       filter: null,
     };
     const env = makeControlEnv();

@@ -50,7 +50,7 @@ const schema = {
       runtime_only: false,
       dynamic: false,
     },
-    locale_tables: {
+    localeTables: {
       ts: "object_nested",
       optional: true,
       nullable: false,
@@ -111,7 +111,7 @@ const schema = {
   },
   controls: {
     FullscreenControl: {
-      hide_self: {
+      hideSelf: {
         ts: "bool",
         optional: false,
         nullable: false,
@@ -119,7 +119,7 @@ const schema = {
         dynamic: false,
         default: true,
       },
-      hide_others: {
+      hideOthers: {
         ts: "bool",
         optional: false,
         nullable: false,
@@ -159,7 +159,7 @@ const schema = {
         values: ["coord", "addr"],
         default: "coord",
       },
-      provider_config: {
+      providerConfig: {
         ts: "ProviderOverrides",
         name: "ProviderOverrides",
         shape: {
@@ -176,9 +176,9 @@ const schema = {
       },
     },
     // A named type driven by `values` rather than `shape` — the union half of
-    // collectNamedTypes, mirroring HeatmapControl.label_format.
+    // collectNamedTypes, mirroring HeatmapControl.labelFormat.
     HeatmapControl: {
-      label_format: {
+      labelFormat: {
         ts: "union",
         name: "NumberStyle",
         values: ["auto", "int", "comma"],
@@ -395,7 +395,7 @@ describe("collectNamedTypes", () => {
       common: {},
       controls: {
         SearchControl: {
-          provider_config: { ts: "ProviderOverrides", name: "ProviderOverrides" },
+          providerConfig: { ts: "ProviderOverrides", name: "ProviderOverrides" },
         },
       },
     };
@@ -441,7 +441,7 @@ describe("buildConfigSchema", () => {
     async () => {
       const text = await formattedSchema();
       expect(text).toMatch(/interface ComponentConfig \{\n  name: string;/);
-      expect(text).toContain("hide_self?: boolean;");
+      expect(text).toContain("hideSelf?: boolean;");
       expect(text).toContain("position?: ControlPosition;");
       expect(text).toContain("  [key: string]: unknown;");
     },
@@ -467,7 +467,7 @@ describe("buildConfigSchema", () => {
     async () => {
       const text = await formattedSchema();
       expect(text).toContain('mode: "coord" | "addr";');
-      expect(text).toContain("provider_config?: ProviderOverrides | null;");
+      expect(text).toContain("providerConfig?: ProviderOverrides | null;");
       expect(text).toContain("entries?: LayerData;");
     },
     SLOW,
@@ -511,7 +511,7 @@ describe("buildConfigSchema", () => {
         common: {},
         controls: {
           AlphaControl: {
-            export_format: {
+            exportFormat: {
               ts: "union",
               optional: false,
               nullable: false,
@@ -521,7 +521,7 @@ describe("buildConfigSchema", () => {
             },
           },
           BetaControl: {
-            export_format: {
+            exportFormat: {
               ts: "union",
               optional: false,
               nullable: false,
@@ -536,7 +536,7 @@ describe("buildConfigSchema", () => {
       const flat = text.slice(text.indexOf("interface ComponentConfig"));
       // Both controls' literals survive (deduped, in first-seen order), so the
       // flat type is not silently narrowed to the first control's union.
-      expect(flat).toContain('export_format?: "png" | "jpeg" | "geojson" | "csv";');
+      expect(flat).toContain('exportFormat?: "png" | "jpeg" | "geojson" | "csv";');
     },
     SLOW,
   );
@@ -576,8 +576,8 @@ describe("buildConfigSchema", () => {
       );
       expect(flat).toContain('type NumberStyle = "auto" | "int" | "comma";');
       // The field carries the alias, not an inlined copy of its shape.
-      expect(flat).toContain("label_format?: NumberStyle;");
-      expect(flat).not.toContain("label_format?: {");
+      expect(flat).toContain("labelFormat?: NumberStyle;");
+      expect(flat).not.toContain("labelFormat?: {");
     },
     SLOW,
   );
@@ -598,7 +598,7 @@ describe("buildConfigSchema", () => {
         },
         controls: {
           FullscreenControl: {
-            hide_self: {
+            hideSelf: {
               ts: "bool",
               optional: false,
               nullable: false,
@@ -1052,7 +1052,7 @@ describe("shape and alias fail-loud", () => {
       common: {},
       controls: {
         SearchControl: {
-          provider_config: { ts: "ProviderOverrides", name: "ProviderOverrides" },
+          providerConfig: { ts: "ProviderOverrides", name: "ProviderOverrides" },
         },
       },
     };

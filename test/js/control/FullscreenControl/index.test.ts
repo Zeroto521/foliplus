@@ -19,7 +19,7 @@ import { CLASSES } from "#control/FullscreenControl/const.js";
 
 const container = document.createElement("div");
 
-/** A sibling control in the map container, so `hide_others` (on by default for
+/** A sibling control in the map container, so `hideOthers` (on by default for
  *  this control) has something to hide. */
 const sibling = document.createElement("div");
 sibling.className = "leaflet-control sibling-probe";
@@ -112,7 +112,7 @@ afterAll(() => {
 
 describe("FullscreenControl entry — pseudo session lifecycle", () => {
   it("ends an active pseudo session on a real Escape keydown", () => {
-    // hide_self hides the toggle in pseudo mode, so the keyboard is the only
+    // hideSelf hides the toggle in pseudo mode, so the keyboard is the only
     // exit a real user has. Dispatch the event the browser would.
     const fsBtn = container.querySelector(`.${CLASSES.TOGGLE}`) as HTMLButtonElement;
     fsBtn.click();
@@ -126,7 +126,7 @@ describe("FullscreenControl entry — pseudo session lifecycle", () => {
     document.dispatchEvent(escape);
 
     expect(container.classList.contains(CLASSES.PSEUDO_FULLSCREEN)).toBe(false);
-    // Leaving normally restores the siblings `hide_others` hid on entry.
+    // Leaving normally restores the siblings `hideOthers` hid on entry.
     expect(
       sibling.classList.contains(PANEL_CLASS.HIDDEN),
       "a normal exit restores the siblings it hid",
@@ -175,7 +175,7 @@ describe("FullscreenControl entry — pseudo session lifecycle", () => {
     ).toBe(true);
     expect(
       sibling.classList.contains(PANEL_CLASS.HIDDEN),
-      "hide_others hides the sibling while the session runs",
+      "hideOthers hides the sibling while the session runs",
     ).toBe(true);
 
     // The fourth pseudo exit: the control goes away. The native and

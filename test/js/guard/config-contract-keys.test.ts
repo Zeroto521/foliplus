@@ -1,32 +1,43 @@
-// test/js/guard/config-contract-keys — the CONFIG payload keeps one spelling.
+// test/js/guard/config-contract-keys — the CONFIG value keys keep one spelling.
 //
-// The CONFIG payload is the only surface both languages own, so its keys are
-// snake_case on the Python side and read snake_case on the JS side.
-// TypeScript's own vocabulary for the same concepts stays camelCase — the two
-// must not converge. That is why this guard states both spellings per concept
+// The CONFIG payload is the only surface both languages own. Its keys are split
+// by class, and each class has exactly one spelling (`wire_key` is the single
+// mapping between the two):
+//
+//   * top-level wire keys (borderColor, panelOpen, zoomRange on the config
+//     object itself) are camelCase — Python emits them and the TS Config<Name>
+//     interfaces read them. `script/check/config_key_style.py` enforces that
+//     class.
+//   * value / shape keys (data[].zoom_range, fill_author.per_feature,
+//     provider_config.base_url, provider_config.throttle_ms) are NOT wire names
+//     and keep the snake_case the shape grammar declares. This guard enforces
+//     that class.
+//
+// This guard is the value-key half. It states both spellings per concept
 // instead of scanning for one pattern:
 //
-//   contract key    TS internal name   where TS keeps the internal name
-//   zoom_range      zoomRange          LayerInfo.zoomRange, INTENT.ZOOM_RANGE
-//   fill_author     fillAuthor         LayerInfo.fillAuthor
-//   per_feature     perFeature         FillAuthor.perFeature
-//   base_url        baseUrl            CONF-only (CustomProvider payload)
-//   throttle_ms     throttleMs         GeocodeProvider.throttleMs
+//   value key        TS internal name   where TS keeps the internal name
+//   zoom_range       zoomRange          LayerInfo.zoomRange, INTENT.ZOOM_RANGE
+//   fill_author      fillAuthor         LayerInfo.fillAuthor
+//   per_feature      perFeature         FillAuthor.perFeature
+//   base_url         baseUrl            CONF-only (CustomProvider payload)
+//   throttle_ms      throttleMs         GeocodeProvider.throttleMs
 //
-// Three failure modes, all of them shipped or nearly shipped before:
+// Two failure modes remain, both of the pre-#1341 drift class that a cast hides
+// from tsc:
 //
-//   1. a camelCase read off a CONF-shaped receiver (`CONF.zoomRange`,
-//      `row.fillAuthor`, `this.config.baseUrl`). The generated schema declares
-//      the snake key, so such a read only compiles through a cast — and a cast
-//      is exactly how the pre-#1341 drift stayed invisible to tsc.
-//   2. a snake read outside the seam set. The rename crosses the language
+//   1. a camelCase read of a VALUE key off a value-shaped receiver
+//      (`row.zoomRange`, `row.fillAuthor`). The generated schema declares the
+//      snake key, so such a read only compiles through a cast.
+//   2. a snake read outside the seam set. The value key crosses the language
 //      boundary in a handful of files; a new one is a new seam and must be
 //      added here deliberately, not discovered at runtime.
-//   3. the TS internal name disappearing (renamed to snake). camelCase is
-//      load-bearing: persisted user-state records (`overrides: ["zoomRange"]`),
-//      the public `INTENT.ZOOM_RANGE` vocabulary, and the Leaflet adapter name.
 //
-// The contract keys are read from the generated `foliplus/js/config-schema.ts`,
+// The TS internal name staying camelCase is also load-bearing: persisted
+// user-state records (`overrides: ["zoomRange"]`), the public
+// `INTENT.ZOOM_RANGE` vocabulary, and the Leaflet adapter name.
+//
+// The value keys are read from the generated `foliplus/js/config-schema.ts`,
 // so a schema rename updates the guard's subject instead of silently passing.
 import { stripComments, walkFiles } from "./kit/sourceScan.js";
 import { existsSync, readFileSync } from "node:fs";
@@ -37,12 +48,12 @@ const REPO_ROOT = process.cwd();
 const SCHEMA_FILE = "foliplus/js/config-schema.ts";
 const JS_ROOT = resolve(REPO_ROOT, "foliplus", "js");
 
-/** One renamed concept: its CONF spelling, its TS spelling, and the TS owners
- *  that must keep the camelCase name alive. */
+/** One renamed concept: its CONF value-key spelling, its TS spelling, and the
+ *  TS owners that must keep the camelCase name alive. */
 type ContractVocabulary = {
   key: string;
   internal: string;
-  /** Files allowed to read the snake key, with the reason it is a seam. */
+  /** Files allowed to read the snake value key, with the reason it is a seam. */
   seams: string[];
   /** Files that declare/own the camelCase internal name. */
   internalOwners: string[];
@@ -52,11 +63,10 @@ const CONTRACT_VOCABULARY: ContractVocabulary[] = [
   {
     key: "zoom_range",
     internal: "zoomRange",
-    seams: [
-      "control/HeatmapControl/index.ts",
-      "control/LayerControl/index.ts",
-      "control/MeasureControl/index.ts",
-    ],
+    // After wire_key the top-level CONF read (config.zoomRange) is camelCase in
+    // Heatmap/Measure; only the data[] VALUE read (row.zoom_range) stays snake,
+    // in LayerControl.
+    seams: ["control/LayerControl/index.ts"],
     internalOwners: ["core/layer/model/layer.ts", "core/layer/intent.ts"],
   },
   {
@@ -89,8 +99,12 @@ const CONTRACT_VOCABULARY: ContractVocabulary[] = [
   },
 ];
 
-/** The CONF-shaped receivers a contract key may be read from. */
-const CONF_RECEIVERS = "CONF|conf|config|this\\.config|env\\.config|row|dataRow";
+/** The value-shaped receivers a value key may be read from. Top-level CONF
+ *  receivers (config/CONF) are deliberately absent: after wire_key those are
+ *  camelCase reads, which is the contract — the drift risk this guard blocks is
+ *  a VALUE key read camelCase off a row/dataRow, where the schema still
+ *  declares snake_case. */
+const VALUE_RECEIVERS = "row|dataRow";
 
 /** Read a repo-relative file, once per run. */
 const rawCache = new Map<string, string>();
@@ -143,16 +157,16 @@ const schemaKeys = (src: string): string[] => {
 const camelOf = (key: string): string =>
   key.replace(/_([a-z0-9])/g, (_all, ch: string) => ch.toUpperCase());
 
-/** camelCase reads of a contract key in already comment-stripped source. */
+/** camelCase reads of a value key in already comment-stripped source. */
 const findCamelConfReadsStripped = (src: string, key: string): string[] => {
   const camel = camelOf(key);
   // Prefilter before the regex: a hit needs the camelCase spelling to exist.
   if (!src.includes(camel)) return [];
-  const pattern = new RegExp(`\\b(?:${CONF_RECEIVERS})\\.${camel}\\b`, "g");
+  const pattern = new RegExp(`\\b(?:${VALUE_RECEIVERS})\\.${camel}\\b`, "g");
   return [...src.matchAll(pattern)].map(m => m[0]);
 };
 
-/** camelCase reads of a contract key off a CONF-shaped receiver. */
+/** camelCase reads of a value key off a value-shaped receiver. */
 const findCamelConfReads = (src: string, key: string): string[] =>
   findCamelConfReadsStripped(stripComments(src), key);
 
@@ -178,7 +192,7 @@ describe("CONFIG contract keys — one spelling per side", () => {
     }
   });
 
-  it("never reads a contract key off a CONF-shaped receiver in camelCase", () => {
+  it("never reads a value key off a value receiver in camelCase", () => {
     const violations: string[] = [];
     for (const { key } of CONTRACT_VOCABULARY) {
       for (const rel of jsFileList()) {
@@ -224,13 +238,20 @@ describe("CONFIG contract keys — one spelling per side", () => {
 });
 
 describe("CONFIG contract keys — guard teeth", () => {
-  it("flags a camelCase read off CONF", () => {
-    expect(findCamelConfReads("const v = CONF.zoomRange;", "zoom_range")).toEqual([
-      "CONF.zoomRange",
+  it("flags a camelCase read of a value key off a value receiver", () => {
+    expect(findCamelConfReads("row.zoomRange ? 1 : 0", "zoom_range")).toEqual([
+      "row.zoomRange",
     ]);
     expect(findCamelConfReads("row.fillAuthor ? 1 : 0", "fill_author")).toEqual([
       "row.fillAuthor",
     ]);
+  });
+
+  it("does not flag a top-level camelCase read (that is the contract now)", () => {
+    // After wire_key the top-level CONF read is camelCase; it is not a value
+    // key, so the value-key guard must not flag it.
+    expect(findCamelConfReads("const v = CONF.zoomRange;", "zoom_range")).toEqual([]);
+    expect(findCamelConfReads("this.config.zoomRange", "zoom_range")).toEqual([]);
   });
 
   it("does not flag the camelCase internal name on a TS-owned receiver", () => {

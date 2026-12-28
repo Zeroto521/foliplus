@@ -122,7 +122,7 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
       // compacted — and `comma` defaults to one fraction digit, which would
       // render a whole number as "1,234.0", so pass 0 explicitly.
       const grouped = (n: number): string =>
-        formatNumber(n, "comma", ui.config.locale_code, 0);
+        formatNumber(n, "comma", ui.config.localeCode, 0);
       const value = model?.filter
         ? ui
             .T("attr_feature_count_pair")
@@ -167,7 +167,7 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
           ? formatNumber(
               value,
               "comma",
-              ui.config.locale_code,
+              ui.config.localeCode,
               Number.isInteger(value) ? 0 : 1,
             )
           : String(value),

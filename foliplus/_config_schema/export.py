@@ -13,6 +13,7 @@ import foliplus
 from .derive import derive_schema
 from .spec import COMMON_SCHEMA, ControlSchema, FieldSpec
 from .tag import UNSET, verify_tags
+from .wire import wire_key
 
 if TYPE_CHECKING:
     from ..BaseControl import BaseControl
@@ -100,6 +101,12 @@ def schema_to_field_dicts(schema: ControlSchema) -> dict[str, dict[str, Any]]:
     emitted when set: they carry the descriptor the generator needs to emit a
     named alias in ``config-schema.ts``, and the field's TS type renders as
     the name.
+
+    The top-level key of each entry is the wire name the TS side reads, so it
+    is mapped through :func:`wire_key` (snake_case → camelCase). The entry's
+    own metadata keys (``ts``, ``shape``, ...) and the value dictionaries under
+    them are not wire names and stay as declared — a value dict key such as
+    ``data[].is_shown`` keeps its snake_case spelling.
     """
     out: dict[str, dict[str, Any]] = {}
     for name, spec in schema.items():
@@ -118,8 +125,11 @@ def schema_to_field_dicts(schema: ControlSchema) -> dict[str, dict[str, Any]]:
         if spec.shape is not None:
             entry["shape"] = spec.shape
         if spec.name is not None:
-            entry["name"] = spec.name
-        out[name] = entry
+            # The alias name is a TS type name (PascalCase), never a wire key,
+            # so wire_key is a no-op here — applied unconditionally so the
+            # two exits of the contract stay in lockstep.
+            entry["name"] = wire_key(spec.name)
+        out[wire_key(name)] = entry
     return out
 
 

@@ -53,7 +53,7 @@ class TestBaseControlRendering:
         fc.add_to(base_map)
         render(base_map)
         assert sc._config["mode"] == "addr"
-        assert fc._config["hide_self"] is False
+        assert fc._config["hideSelf"] is False
 
     def test_injects_the_common_locale_tables(self, base_map: folium.Map):
         html = render_control(SearchControl())

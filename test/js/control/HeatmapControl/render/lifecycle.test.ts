@@ -436,8 +436,8 @@ describe("HeatmapManager — EVENTS.LAYER_DELETED auto-clear", () => {
 
   it("resets the panel to its initial state when own layer is deleted", () => {
     const config = makeConfig({
-      color_scheme: "Blues",
-      num_classes: 4,
+      colorScheme: "Blues",
+      numClasses: 4,
       method: "equal",
     });
     const m = makeManager();
@@ -477,16 +477,16 @@ describe("HeatmapManager — EVENTS.LAYER_DELETED auto-clear", () => {
     expect(m.agg).toBe(CONST.AGG.COUNT);
     expect(m.field).toBe("");
     expect(m.method).toBe(config.method);
-    expect(m.scheme).toBe(config.color_scheme);
-    expect(m.numClasses).toBe(config.num_classes);
+    expect(m.scheme).toBe(config.colorScheme);
+    expect(m.numClasses).toBe(config.numClasses);
     expect(m.cache.features).toBeNull();
     // Every dropdown reflects the reset — the reported bug was the panel
     // still showing the cleared layer and field.
     expect(ctrl.layerSelect.value).toBe("");
     expect(ctrl.aggSelect.value).toBe(CONST.AGG.COUNT);
     expect(ctrl.methodSelect.value).toBe(config.method);
-    expect(ctrl.classSelect.value).toBe(String(config.num_classes));
-    expect(ctrl.schemeSelectHidden.value).toBe(config.color_scheme);
+    expect(ctrl.classSelect.value).toBe(String(config.numClasses));
+    expect(ctrl.schemeSelectHidden.value).toBe(config.colorScheme);
     expect(ctrl.extraBody.classList.contains(PANEL_CLASS.HIDDEN)).toBe(true);
     // The cleared selection is persisted rather than the record dropped: a
     // stored layerId: null consumes the one-shot auto-select guard, so a reload

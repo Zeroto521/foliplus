@@ -66,7 +66,7 @@ class TestScaleControlRendering:
 
     def test_hide_zoom(self):
         html = render_control(ScaleControl(show_zoom=False))
-        assert_config_value(html, "show_zoom", False)
+        assert_config_value(html, "showZoom", False)
 
     def test_locale_zh(self):
         html = render_control(ScaleControl(locale="zh"))

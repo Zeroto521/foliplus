@@ -6,7 +6,7 @@ import type { LocaleTables } from "./type.js";
 //
 // Detects the browser language and selects a locale table from the
 // component tables injected once per map (`window.foliplus.componentTables`).
-// CONFIG.locale_tables carries only user-custom strings (from LocaleConfig.from_json).
+// CONFIG.localeTables carries only user-custom strings (from LocaleConfig.from_json).
 
 /** The one URL-path language marker: /en/ or /zh/ in a path or referrer. */
 const PATH_LANG_RE = /\/(en|zh)\//i;
@@ -16,8 +16,8 @@ const PATH_LANG_RE = /\/(en|zh)\//i;
  *  flat index signature, so it must fit this contract without a cast. */
 type LocaleConfig = {
   name?: string;
-  locale_tables?: LocaleTables;
-  locale_code?: string;
+  localeTables?: LocaleTables;
+  localeCode?: string;
 };
 
 /**
@@ -114,29 +114,29 @@ const intlLocale = (code: string): string => INTL_LOCALES[code] ?? code;
 /**
  * Resolve the active locale code from a component's CONFIG.
  * Uses explicit code when provided, otherwise auto-detects via URL/HTML/browser.
- * Mutates ``config.locale_code`` with the resolved code so subsequent calls
+ * Mutates ``config.localeCode`` with the resolved code so subsequent calls
  * short-circuit without repeating the detection.
  */
 const resolveLocaleCode = (config: LocaleConfig): string => {
-  if (config.locale_code) return config.locale_code;
+  if (config.localeCode) return config.localeCode;
   const componentTablesByName = ownDict(window.foliplus.componentTables);
   const componentTables = ownDict(componentTablesByName[config.name ?? ""]);
-  const custom = ownDict(config.locale_tables);
+  const custom = ownDict(config.localeTables);
   const tables = ownDict({ ...componentTables, ...custom });
   const key = resolveLocaleKey(tables);
   // A built-in component table carries no header, so its injected key is the
   // language. A custom table is external data with no filename convention:
   // its own locale.code stays its identity, and it wins for the probed key.
   const customCode = key === null ? undefined : ownDict(custom[key])["locale.code"];
-  config.locale_code = customCode ?? key ?? "en";
-  return config.locale_code;
+  config.localeCode = customCode ?? key ?? "en";
+  return config.localeCode;
 };
 
 /**
  * Create a translator function for a component.
  * Merges common tables with component-specific tables (from the shared
  * ``window.foliplus.componentTables`` injection) and user-custom strings
- * (``config.locale_tables``).
+ * (``config.localeTables``).
  *
  * The common tables are an optional injection seam: pass them in to keep
  * the function pure, or omit them to fall back to the runtime global
@@ -155,7 +155,7 @@ const createTranslator = (
   const componentTables = ownDict(window.foliplus.componentTables);
   const componentTable = ownDict(componentTables[name]);
   const component = ownDict(componentTable[code] ?? componentTable["en"]);
-  const custom = ownDict(ownDict(config.locale_tables)[code]);
+  const custom = ownDict(ownDict(config.localeTables)[code]);
   const table = ownDict({ ...common, ...component, ...custom });
   table["locale.code"] = code;
 

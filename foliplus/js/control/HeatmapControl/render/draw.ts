@@ -50,7 +50,7 @@ const projectionOf = (feat: HexFeature, view: string): ProjectedFeature => {
 };
 
 /** Draw a single hexagon polygon (fill + stroke).
- *  Declared fill/border opacity (CONFIG.fill_opacity / CONFIG.border_opacity)
+ *  Declared fill/border opacity (CONFIG.fillOpacity / CONFIG.borderOpacity)
  *  stacks multiplicatively with the layer alpha the opacity slider baked
  *  onto the canvas — do not write either one as a bare `globalAlpha`. */
 const drawHexagon = (
@@ -130,7 +130,7 @@ const drawHexLabel = (
   const text = formatLabelNumber(
     feat.properties.value ?? 0,
     labelFormat,
-    CONFIG.locale_code,
+    CONFIG.localeCode,
   );
   withCanvasLayerAlpha(ctx, () => {
     prepareCanvasLabel(ctx, style);

@@ -100,7 +100,7 @@ class TestBaseControlConstructor:
         # forwards it, so a subclass must serialize the same CONFIG key.
         ctrl = LayerControl(panel_open=True)
         assert ctrl.panel_open is True
-        assert_config_block(ctrl, {"panel_open": True})
+        assert_config_block(ctrl, {"panelOpen": True})
 
     def test_invalid_position_raises(self):
         """An unknown position is rejected instead of silently falling back."""
@@ -172,19 +172,19 @@ class TestBaseControlConstructor:
                 super().__init__()
                 self.late_value = 42
 
-        assert_config_block(LateControl(), {"late_value": 42})
+        assert_config_block(LateControl(), {"lateValue": 42})
 
     def test_config_block_includes_locale_tables(self, base_map: folium.Map):
         html = render_control(SearchControl(locale="en"))
-        assert '"locale_code": "en"' in html
-        assert '"locale_tables"' in html
+        assert '"localeCode": "en"' in html
+        assert '"localeTables"' in html
 
     def test_config_block_does_not_pollute_config_cache(self):
         """_config_block copies _build_config before adding locale overlay."""
         ctrl = BaseControl()
         _ = ctrl._config_block
-        assert "locale_tables" not in ctrl._config
-        assert "locale_code" not in ctrl._config
+        assert "localeTables" not in ctrl._config
+        assert "localeCode" not in ctrl._config
         assert not any(k.startswith("__") for k in ctrl._config), (
             "the diagnostic envelope is page-level, not a CONF field"
         )
@@ -192,7 +192,7 @@ class TestBaseControlConstructor:
     def test_config_fields_are_serialized_in_config(self):
         assert_config_block(
             FullscreenControl(hide_self=False, hide_others=True),
-            {"hide_self": False, "hide_others": True},
+            {"hideSelf": False, "hideOthers": True},
         )
 
     def test_extra_config_merged_into_build_config(self):
@@ -229,5 +229,5 @@ class TestBaseControlConstructor:
         parsed = json.loads(ctrl._config_block)
         assert parsed["name"] == "BaseControl"
         assert parsed["position"] == "topleft"
-        assert "locale_tables" in parsed
-        assert "locale_code" in parsed
+        assert "localeTables" in parsed
+        assert "localeCode" in parsed

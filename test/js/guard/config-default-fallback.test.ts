@@ -4,8 +4,8 @@ import { childDirectoryNames, walkFiles } from "./kit/sourceScan.js";
 // BaseControl._build_config() writes every _config_fields attribute, so a JS
 // read of `CONFIG.x ?? <literal>` on a REQUIRED field never fires on a normal
 // page — it is dead code that hides Python/JS default drift (the #1440 class of
-// bug: border_color #333333 vs #999 shipped hidden behind a fallback). The
-// CONTRACT form is a direct read; only genuinely optional fields (locale_code,
+// bug: borderColor #333333 vs #999 shipped hidden behind a fallback). The
+// CONTRACT form is a direct read; only genuinely optional fields (localeCode,
 // data) keep a fallback.
 //
 // This guard bans the fallback shape on required fields for every control.
@@ -47,7 +47,7 @@ const requiredKeys = (control: string): Set<string> => {
   if (!m) return new Set();
   const keys = new Set<string>();
   for (const line of m[0].split("\n")) {
-    const field = line.match(/^\s{2}([a-z_]+)(\?)?:/);
+    const field = line.match(/^\s{2}([a-z][a-zA-Z0-9_]*)(\?)?:/);
     if (field && !field[2]) keys.add(field[1]);
   }
   // ConfigCommon is inherited by every Config<Name>: its required fields are
@@ -55,7 +55,7 @@ const requiredKeys = (control: string): Set<string> => {
   const common = text.match(/interface ConfigCommon \{[\s\S]*?\n\}/);
   if (common) {
     for (const line of common[0].split("\n")) {
-      const field = line.match(/^\s{2}([a-z_]+)(\?)?:/);
+      const field = line.match(/^\s{2}([a-z][a-zA-Z0-9_]*)(\?)?:/);
       if (field && !field[2]) keys.add(field[1]);
     }
   }
@@ -66,20 +66,20 @@ const requiredKeys = (control: string): Set<string> => {
  * is keyed by file + exact source line so a line move cannot silently widen the
  * exemption, and the reason names the Python default it mirrors. */
 const ALLOWED_BOOLEAN_DEFAULTS: Record<string, string> = {
-  "HeatmapControl/manager/core.ts|this.labelShow = this.config.label_show !== false;":
-    "label_show — Python default True; explicit false turns labels off",
-  "HeatmapControl/index.ts|canClose: () => this.config.collapse_on_outside !== false,":
-    "collapse_on_outside — Python default True",
-  "MeasureControl/index.ts|this.mgr.currentMode === null && this.config.collapse_on_outside !== false,":
-    "collapse_on_outside — Python default True",
-  "MeasureControl/manager/index.ts|this.labelCollide = env.config.label_collide !== false;":
-    "label_collide — Python default True",
-  "MeasureControl/manager/index.ts|this.labelShow = env.config.label_show !== false;":
-    "label_show — Python default True",
-  "SearchControl/index.ts|canClose: () => this.config.collapse_on_outside !== false,":
-    "collapse_on_outside — Python default True",
-  "MeasureControl/manager/index.ts|this.config.show_live_coords !== false ? this.buildCoordReadout() : null;":
-    "show_live_coords — Python default True",
+  "HeatmapControl/manager/core.ts|this.labelShow = this.config.labelShow !== false;":
+    "labelShow — Python default True; explicit false turns labels off",
+  "HeatmapControl/index.ts|canClose: () => this.config.collapseOnOutside !== false,":
+    "collapseOnOutside — Python default True",
+  "MeasureControl/index.ts|this.mgr.currentMode === null && this.config.collapseOnOutside !== false,":
+    "collapseOnOutside — Python default True",
+  "MeasureControl/manager/index.ts|this.labelCollide = env.config.labelCollide !== false;":
+    "labelCollide — Python default True",
+  "MeasureControl/manager/index.ts|this.labelShow = env.config.labelShow !== false;":
+    "labelShow — Python default True",
+  "SearchControl/index.ts|canClose: () => this.config.collapseOnOutside !== false,":
+    "collapseOnOutside — Python default True",
+  "MeasureControl/manager/index.ts|this.config.showLiveCoords !== false ? this.buildCoordReadout() : null;":
+    "showLiveCoords — Python default True",
 };
 
 /** The shared scanner plus this file's file+line boolean allowlist. */
@@ -153,11 +153,11 @@ describe("no JS-side default on a required CONFIG field", () => {
 
   it("rejects default idioms other than ?? on required fields", () => {
     const required = requiredKeys("HeatmapControl");
-    expect(required.has("label_show")).toBe(true);
+    expect(required.has("labelShow")).toBe(true);
     for (const source of [
-      "const show = CONFIG.label_show || true;",
-      "const show = CONFIG.label_show === undefined;",
-      "CONFIG.label_show ??= true;",
+      "const show = CONFIG.labelShow || true;",
+      "const show = CONFIG.labelShow === undefined;",
+      "CONFIG.labelShow ??= true;",
     ]) {
       expect(
         findDefaultIdioms("HeatmapControl/manager/core.ts", source, required),
@@ -171,14 +171,14 @@ describe("no JS-side default on a required CONFIG field", () => {
     expect(
       findDefaultIdioms(
         "HeatmapControl/ui/panel.ts",
-        "const show = CONFIG.label_show !== false;",
+        "const show = CONFIG.labelShow !== false;",
         required,
       ),
     ).toHaveLength(1);
     expect(
       findDefaultIdioms(
         "HeatmapControl/manager/core.ts",
-        "this.labelShow = this.config.label_show !== false;",
+        "this.labelShow = this.config.labelShow !== false;",
         required,
       ),
     ).toEqual([]);

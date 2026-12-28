@@ -170,7 +170,7 @@ const nudgeStart = (m: ExportHost, key: string) => {
 const checkPixelLimit = (m: ExportHost, r: CropRect) => {
   const size = exportedPixelSize(r, resolveExportScale());
   m.pixelOverLimit =
-    CONFIG.max_pixels != null && size.width * size.height > CONFIG.max_pixels;
+    CONFIG.maxPixels != null && size.width * size.height > CONFIG.maxPixels;
 };
 
 const onPointerDown = (m: ExportHost, event: PointerEvent) => {

@@ -10,7 +10,7 @@
 import type { ControlPosition } from "leaflet";
 import type { CustomProvider } from "#core/geocode/index.js";
 
-const SCHEMA_FINGERPRINT = "0131dff674f2";
+const SCHEMA_FINGERPRINT = "b8c92341d1bd";
 
 type NumberStyle = "auto" | "int" | "comma" | "percent";
 type ZoomRange = { min: number; max: number };
@@ -72,22 +72,22 @@ type ProviderOverrides = {
 interface ConfigCommon {
   name: string; // Control class name (Python self._name).
   position?: ControlPosition; // Leaflet control position.
-  locale_tables?: Record<string, Record<string, string>>; // Locale tables written by BaseControl._config_block.
-  locale_code?: string; // Resolved locale code (empty when unset).
+  localeTables?: Record<string, Record<string, string>>; // Locale tables written by BaseControl._config_block.
+  localeCode?: string; // Resolved locale code (empty when unset).
 }
 
 interface ConfigExport extends ConfigCommon {
   filename: string;
-  export_format: "png" | "jpeg" | "webp" | "geotiff";
+  exportFormat: "png" | "jpeg" | "webp" | "geotiff";
   quality: number;
   scale: number;
-  max_pixels: number | null; // Null disables the pixel limit.
+  maxPixels: number | null; // Null disables the pixel limit.
   timeout: number;
 }
 
 interface ConfigFullscreen extends ConfigCommon {
-  hide_self: boolean;
-  hide_others: boolean;
+  hideSelf: boolean;
+  hideOthers: boolean;
 }
 
 interface ConfigHeatmap extends ConfigCommon {
@@ -99,36 +99,36 @@ interface ConfigHeatmap extends ConfigCommon {
   /** Declared filter on the aggregation field: a mapping with min and max (bound to field=), normalized to the shared filter AST; a persisted user filter wins. */
   filter: Record<string, unknown> | null;
   method: "jenks" | "quantile" | "equal" | "heads";
-  num_classes: number;
-  color_scheme: string;
+  numClasses: number;
+  colorScheme: string;
   schemes: string[]; // Available color scheme names.
-  border_color: string;
-  border_weight: number;
-  border_opacity: number;
-  fill_opacity: number;
-  label_show: boolean;
-  label_color: string;
-  label_size: number;
-  label_format: NumberStyle; // Number format for hexagon value labels.
-  collapse_on_outside: boolean;
+  borderColor: string;
+  borderWeight: number;
+  borderOpacity: number;
+  fillOpacity: number;
+  labelShow: boolean;
+  labelColor: string;
+  labelSize: number;
+  labelFormat: NumberStyle; // Number format for hexagon value labels.
+  collapseOnOutside: boolean;
   /** Declared zoom range: the control is visible only while the map's zoom is inside it; a malformed or unreachable range is treated as undeclared. */
-  zoom_range: ZoomRange | null;
+  zoomRange: ZoomRange | null;
   /** Declared folder name the control's layer joins in the LayerControl panel: the layer registers with this folder assignment, so a new page (no persisted layout) already places it inside the folder. A user drag to another folder wins over this declaration. */
   folder: string | null;
-  panel_open: boolean;
+  panelOpen: boolean;
 }
 
 interface ConfigLayer extends ConfigCommon {
-  label_collide: boolean;
-  collapse_on_outside: boolean;
-  icon_prefix: "fa-solid" | "fa-regular";
+  labelCollide: boolean;
+  collapseOnOutside: boolean;
+  iconPrefix: "fa-solid" | "fa-regular";
   folders: FolderDefaults | null; // Central folder-defaults config: author-declared default folded state per folder, keyed by role. Entries are {name, is_folded}; a name may be declared even with no members yet. A user override is tri-state: an explicit expand wins over an author-folded default; same-name declarations merge (first spelling, is_folded last-wins).
   roles: RoleDefaults | null; // Central role-defaults config: author-declared default folded state per role. Entries are {is_folded}; an absent role keeps the built-in expanded default. A user override is tri-state: an explicit fold or expand wins over the author default.
-  panel_open: boolean;
+  panelOpen: boolean;
   /** Layer list collected from the parent map at render time via _extra_config. */
   data?: LayerData;
   /** The author-declared label blocks of layers that live inside a container (never a row), keyed by layer id. Normalized by _declaration.label exactly like data[].label; the JS label manager merges this key into the same declared map so a nested child's label reaches the panel without turning it into a row. */
-  nested_labels?: NestedLabels;
+  nestedLabels?: NestedLabels;
 }
 
 interface ConfigLocate extends ConfigCommon {
@@ -136,24 +136,24 @@ interface ConfigLocate extends ConfigCommon {
 }
 
 interface ConfigMeasure extends ConfigCommon {
-  show_bearing: boolean;
-  label_show: boolean;
-  label_collide: boolean;
-  show_live_coords: boolean;
+  showBearing: boolean;
+  labelShow: boolean;
+  labelCollide: boolean;
+  showLiveCoords: boolean;
   /** Declared measurement-type filter: the shared filter AST normalized from the friendly list of type names the argument takes; a persisted user filter wins. */
   filter: Record<string, unknown> | null;
   filename: string;
-  export_format: "geojson" | "csv";
-  collapse_on_outside: boolean;
+  exportFormat: "geojson" | "csv";
+  collapseOnOutside: boolean;
   /** Declared zoom range: the control is visible only while the map's zoom is inside it; a malformed or unreachable range is treated as undeclared. */
-  zoom_range: ZoomRange | null;
+  zoomRange: ZoomRange | null;
   /** Declared folder name the control's layer joins in the LayerControl panel: the layer registers with this folder assignment, so a new page (no persisted layout) already places it inside the folder. A user drag to another folder wins over this declaration. */
   folder: string | null;
-  panel_open: boolean;
+  panelOpen: boolean;
 }
 
 interface ConfigScale extends ConfigCommon {
-  show_zoom: boolean;
+  showZoom: boolean;
 }
 
 interface ConfigSearch extends ConfigCommon {
@@ -161,25 +161,25 @@ interface ConfigSearch extends ConfigCommon {
   zoom: number;
   provider: string | CustomProvider; // Built-in provider id or a custom CustomProvider dict.
   /** Overrides for a built-in provider; only valid with a string provider. */
-  provider_config: ProviderOverrides | null;
-  collapse_on_outside: boolean;
-  panel_open: boolean;
+  providerConfig: ProviderOverrides | null;
+  collapseOnOutside: boolean;
+  panelOpen: boolean;
 }
 
 /** Flat CONFIG type for all controls. All fields optional except `name`. */
 interface ComponentConfig {
   name: string; // Control class name (Python self._name).
   position?: ControlPosition; // Leaflet control position.
-  locale_tables?: Record<string, Record<string, string>>; // Locale tables written by BaseControl._config_block.
-  locale_code?: string; // Resolved locale code (empty when unset).
+  localeTables?: Record<string, Record<string, string>>; // Locale tables written by BaseControl._config_block.
+  localeCode?: string; // Resolved locale code (empty when unset).
   filename?: string;
-  export_format?: "png" | "jpeg" | "webp" | "geotiff" | "geojson" | "csv";
+  exportFormat?: "png" | "jpeg" | "webp" | "geotiff" | "geojson" | "csv";
   quality?: number;
   scale?: number;
-  max_pixels?: number | null; // Null disables the pixel limit.
+  maxPixels?: number | null; // Null disables the pixel limit.
   timeout?: number;
-  hide_self?: boolean;
-  hide_others?: boolean;
+  hideSelf?: boolean;
+  hideOthers?: boolean;
   /** Point layer name selected on first load; a persisted user selection wins. */
   layer?: string | null;
   agg?: "count" | "sum" | "avg" | "min" | "max";
@@ -188,39 +188,39 @@ interface ComponentConfig {
   /** Declared filter on the aggregation field: a mapping with min and max (bound to field=), normalized to the shared filter AST; a persisted user filter wins. */
   filter?: Record<string, unknown> | null;
   method?: "jenks" | "quantile" | "equal" | "heads";
-  num_classes?: number;
-  color_scheme?: string;
+  numClasses?: number;
+  colorScheme?: string;
   schemes?: string[]; // Available color scheme names.
-  border_color?: string;
-  border_weight?: number;
-  border_opacity?: number;
-  fill_opacity?: number;
-  label_show?: boolean;
-  label_color?: string;
-  label_size?: number;
-  label_format?: NumberStyle; // Number format for hexagon value labels.
-  collapse_on_outside?: boolean;
+  borderColor?: string;
+  borderWeight?: number;
+  borderOpacity?: number;
+  fillOpacity?: number;
+  labelShow?: boolean;
+  labelColor?: string;
+  labelSize?: number;
+  labelFormat?: NumberStyle; // Number format for hexagon value labels.
+  collapseOnOutside?: boolean;
   /** Declared zoom range: the control is visible only while the map's zoom is inside it; a malformed or unreachable range is treated as undeclared. */
-  zoom_range?: ZoomRange | null;
+  zoomRange?: ZoomRange | null;
   /** Declared folder name the control's layer joins in the LayerControl panel: the layer registers with this folder assignment, so a new page (no persisted layout) already places it inside the folder. A user drag to another folder wins over this declaration. */
   folder?: string | null;
-  panel_open?: boolean;
-  label_collide?: boolean;
-  icon_prefix?: "fa-solid" | "fa-regular";
+  panelOpen?: boolean;
+  labelCollide?: boolean;
+  iconPrefix?: "fa-solid" | "fa-regular";
   folders?: FolderDefaults | null; // Central folder-defaults config: author-declared default folded state per folder, keyed by role. Entries are {name, is_folded}; a name may be declared even with no members yet. A user override is tri-state: an explicit expand wins over an author-folded default; same-name declarations merge (first spelling, is_folded last-wins).
   roles?: RoleDefaults | null; // Central role-defaults config: author-declared default folded state per role. Entries are {is_folded}; an absent role keeps the built-in expanded default. A user override is tri-state: an explicit fold or expand wins over the author default.
   /** Layer list collected from the parent map at render time via _extra_config. */
   data?: LayerData;
   /** The author-declared label blocks of layers that live inside a container (never a row), keyed by layer id. Normalized by _declaration.label exactly like data[].label; the JS label manager merges this key into the same declared map so a nested child's label reaches the panel without turning it into a row. */
-  nested_labels?: NestedLabels;
+  nestedLabels?: NestedLabels;
   zoom?: number;
-  show_bearing?: boolean;
-  show_live_coords?: boolean;
-  show_zoom?: boolean;
+  showBearing?: boolean;
+  showLiveCoords?: boolean;
+  showZoom?: boolean;
   mode?: "coord" | "addr";
   provider?: string | CustomProvider; // Built-in provider id or a custom CustomProvider dict.
   /** Overrides for a built-in provider; only valid with a string provider. */
-  provider_config?: ProviderOverrides | null;
+  providerConfig?: ProviderOverrides | null;
   /** Escape hatch for truly dynamic keys not in the schema. */
   [key: string]: unknown;
 }

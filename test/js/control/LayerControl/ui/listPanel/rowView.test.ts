@@ -492,7 +492,7 @@ describe("applyRowView (the single DOM write point)", () => {
       focusController: { focusingLayerId: null },
       listPanel: { checkedCount: {}, foldedRoles: {} },
       T: (k: string) => k,
-      config: { locale_code: "en" },
+      config: { localeCode: "en" },
     } as unknown as LayerUI;
 
     const info = { id: "x", layer: { options: {} } } as LayerRecord;
