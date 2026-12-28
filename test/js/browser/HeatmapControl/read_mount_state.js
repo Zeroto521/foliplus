@@ -3,7 +3,7 @@
     // The backing field only: `c.mgr` is a lazy getter that would construct a
     // manager and turn "was one built?" into always-true.
     hasManager: c.manager != null,
-    refused: c.refused === true,
+    refused: c.isRefused === true,
     hidden: !!(c._container && c._container.hidden),
     childCount: c._container ? c._container.children.length : -1,
     // Leaflet's `_container` is the outer control bar; the component root
