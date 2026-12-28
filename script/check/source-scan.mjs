@@ -220,6 +220,7 @@ export {
   TOKEN_RE,
   collectSources,
   findDefaultIdioms,
+  lineAt,
   parseClassDefs,
   maskComments,
 };

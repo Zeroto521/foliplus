@@ -54,7 +54,7 @@ import { isEntry } from "../args.mjs";
 import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { maskNonCode } from "./lexical-mask.mjs";
 import { report } from "./report.mjs";
-import { SKIP_DIR, collectSources } from "./source-scan.mjs";
+import { SKIP_DIR, collectSources, lineAt } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -96,9 +96,6 @@ const RUN_CLI_DEF_RE = /\b(?:const|function)\s+runCli\b/g;
  *  count (the failure prints it), so adding or removing a script stays green
  *  while "nothing calls runCli any more" is RED instead of vacuously green. */
 const RUN_CLI_USERS_FLOOR = 20;
-
-/** 1-based line of `index` in `text`. */
-const lineAt = (text, index) => text.slice(0, index).split("\n").length;
 
 /** The innermost call `(` enclosing `index`, with its callee name. */
 const enclosingCall = (code, index) => {

@@ -24,7 +24,7 @@ import { runCli } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { maskSource } from "./lexical-mask.mjs";
 import { report } from "./report.mjs";
-import { SKIP_DIR, collectSources } from "./source-scan.mjs";
+import { SKIP_DIR, collectSources, lineAt } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -83,9 +83,6 @@ const IDENTITY_SUFFIX_FIELD_RE = /\bstorageSuffix\s*:\s*"[^"]*"/g;
  * `"measure"` anywhere else is still a filter-source-key drift.
  */
 const IDENTITY_STEM_ARG_RE = /\bidentityOf\s*\(\s*"[^"]*"\s*\)/g;
-
-/** 1-based line of `index` in `text`. */
-const lineAt = (text, index) => text.slice(0, index).split("\n").length;
 
 /**
  * Every string/template literal in already comment-masked `text`, with its
