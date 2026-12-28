@@ -48,7 +48,7 @@ const TABLE_KEYS = ["_doc", "evidenceGap", "rows"] as const;
  *  standalone PR/issue id. Both arms need a boundary, so prose that merely
  *  names "foo.ts" or "#123abc" is not a pointer. */
 const POINTER =
-  /(?<![\w/.-])(?:foliplus|test|doc|script)\/[A-Za-z0-9_./-]+\.(?:ts|tsx|md|json|py|mjs|cjs)(?::\d+(?:[,-]\d+)*)?|(?<![\w#])#[1-9]\d*(?!\w)/i;
+  /(?<![\w/.-])(?:foliplus|test|doc|script|config)\/[A-Za-z0-9_./-]+\.(?:ts|tsx|md|json|py|mjs|cjs)(?::\d+(?:[,-]\d+)*)?|(?<![\w#])#[1-9]\d*(?!\w)/;
 /** A decided row may instead state the decision itself, dated, when no repo evidence exists. */
 const DATED_DECISION = /^decided \d{4}-\d{2}-\d{2}:/;
 /** Rows whose ref is one reviewed exact coordinate. A changed or deleted pin is
@@ -113,7 +113,13 @@ const pinProblems = (rows: readonly DecisionRow[]): string[] => {
   return Object.entries(EXACT_REF).flatMap(([id, expected]) => {
     const actual = byId.get(id);
     if (actual === undefined) return [`${id}: pinned row is missing`];
-    return actual.includes(expected) ? [] : [`${id}: ref does not name ${expected}`];
+    // The coordinate must match as a full coordinate: `:103` must not be
+    // accepted as a prefix of `:1030` (the `includes` form let a drifted pin
+    // to a later line silently pass).
+    const needle = expected.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`${needle}(?![0-9])`).test(actual)
+      ? []
+      : [`${id}: ref does not name ${expected}`];
   });
 };
 
@@ -296,6 +302,7 @@ describe("decision records", () => {
       "we looked at foo.ts and decided",
       "we read controller.ts:12",
       "see #123abc",
+      "FoliPlus/js/core/layer/model/doc.ts:35 - wrong-case root is prose",
     ]) {
       expect(problems([{ ...copy[0]!, status: "decided", ref }])).toContain(
         `${copy[0]!.id}: a decided row has no pointer or dated decision`,
@@ -304,6 +311,7 @@ describe("decision records", () => {
     // Boundary positives: a repo-rooted file and a standalone id still count.
     for (const ref of [
       "foliplus/js/core/layer/model/doc.ts:35-36 - the pin",
+      "config/eslint/typed.mjs - the config root is a repo pointer",
       "#2167 tracks the rename",
     ]) {
       expect(problems([{ ...copy[0]!, status: "decided", ref }])).not.toContain(
@@ -320,6 +328,18 @@ describe("decision records", () => {
       ref: "foliplus/js/core/layer/resolve/view.ts:92-102 - the old range",
     };
     expect(problems(copy)).toContain(
+      "9-4: ref does not name foliplus/js/core/layer/resolve/view.ts:103",
+    );
+  });
+
+  it("RED: a 9-4 pin to a later line (:1030) is not accepted as :103", () => {
+    const copy = rows();
+    const index = copy.findIndex(row => row.id === "9-4");
+    copy[index] = {
+      ...copy[index]!,
+      ref: "foliplus/js/core/layer/resolve/view.ts:1030 - drifted",
+    };
+    expect(pinProblems(copy)).toContain(
       "9-4: ref does not name foliplus/js/core/layer/resolve/view.ts:103",
     );
   });
