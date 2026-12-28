@@ -18,7 +18,7 @@ keep ``import folium`` / ``import foliplus`` inside ``main()`` because
 (numpy/pandas/branca) and stubs ``sys.modules`` for the call only — hoisting
 the import would make the test stub ineffective and defeat the source-checkout
 detection. That exception is exactly one file and the reason is real (see
-``test/js/script/check/test_smoke_wheel.py`` docstring).
+``test/python/script/check/test_smoke_wheel.py`` docstring).
 """
 
 from __future__ import annotations
