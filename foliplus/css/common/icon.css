@@ -71,7 +71,7 @@
     display: flex;
   }
   &:hover {
-    background: rgba(var(--foliplus-red-rgb), var(--foliplus-alpha-95));
+    background: rgba(var(--foliplus-red-500-rgb), var(--foliplus-alpha-95));
     box-shadow: var(--foliplus-shadow-xs);
     transform: scale(var(--foliplus-scale-hover));
   }

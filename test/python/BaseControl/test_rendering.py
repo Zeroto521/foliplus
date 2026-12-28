@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -245,11 +246,11 @@ class TestBaseControlRendering:
         assert "JS-managed by runtime.js" not in css
 
     def test_motion_ladder_tokens(self):
-        """The motion ladder is tokenized in token.css. `quick` is the entrance
+        """The motion ladder is tokenized in token.css. `fastest` is the entrance
         tier; fast/normal/slow carry the per-component --*-duration values over.
         No value moves."""
         tokens = read_css_dir("foliplus/css/common", "token.css")
-        assert "--foliplus-motion-quick: 0.2s" in tokens
+        assert "--foliplus-motion-fastest: 0.2s" in tokens
         assert "--foliplus-motion-fast: 0.5s" in tokens
         assert "--foliplus-motion-normal: 0.7s" in tokens
         assert "--foliplus-motion-slow: 0.8s" in tokens
@@ -258,7 +259,26 @@ class TestBaseControlRendering:
         """The hint entrance reads its duration from the motion ladder instead
         of carrying a bare 0.2s."""
         css = read_css_dir("foliplus/css/common", "hint.css")
-        assert "animation: foliplus-hint-in var(--foliplus-motion-quick)" in css
+        assert "animation: foliplus-hint-in var(--foliplus-motion-fastest)" in css
+
+    def test_brand_red_rgb_is_same_source(self):
+        """--foliplus-red-500-rgb stays the same source as --foliplus-red-500.
+
+        The rgb triple is the hex colour: recolouring the brand red must not
+        leave the alpha-composited glow/focus halo on a different red, or the
+        two hand-written literals drift. A drift fails here before it ships.
+        """
+        tokens = read_css_dir("foliplus/css/common", "token.css")
+        hex_match = re.search(r"--foliplus-red-500:\s*(#[0-9a-fA-F]{6})", tokens)
+        rgb_match = re.search(
+            r"--foliplus-red-500-rgb:\s*(\d+),\s*(\d+),\s*(\d+)", tokens
+        )
+        assert hex_match is not None, "token sheet must declare --foliplus-red-500"
+        assert rgb_match is not None, "token sheet must declare --foliplus-red-500-rgb"
+        r, g, b = (int(part) for part in rgb_match.groups())
+        assert (r, g, b) == tuple(
+            int(hex_match.group(1)[i : i + 2], 16) for i in (1, 3, 5)
+        )
 
     def test_ctrl_fold_classes(self, base_map: folium.Map):
         """ctrl-fold is a common pattern for expand/collapse panels."""

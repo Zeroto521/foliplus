@@ -546,7 +546,7 @@ class TestLayerControlRendering:
         )
         # Checked color basemap keeps the wash on hover.
         assert "foliplus-active" in css
-        assert "--foliplus-panel-header-hover" not in recipe
+        assert "--foliplus-panel-header-hover-bg" not in recipe
         # Top/bottom red glow (blurred box-shadow) is part of the SHARED recipe,
         # not cursor-only, so mouse hover and Tab focus match the arrow-key cursor
         # exactly. A 0 X-offset keeps it vertical (only top/bottom glow, no

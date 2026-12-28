@@ -49,7 +49,7 @@
 
 path.foliplus-focus-mask {
   pointer-events: none;
-  animation: foliplus-focus-mask-in var(--foliplus-motion-quick) ease-out;
+  animation: foliplus-focus-mask-in var(--foliplus-motion-fastest) ease-out;
 }
 @keyframes foliplus-focus-mask-in {
   from {
@@ -62,12 +62,12 @@ path.foliplus-focus-mask {
 
 /* Soft lift on the focused layer pane — one filter on one element. */
 .foliplus-focus-pane.foliplus-focus-glow {
-  animation: foliplus-focus-glow-in var(--foliplus-motion-quick) ease-out;
+  animation: foliplus-focus-glow-in var(--foliplus-motion-fastest) ease-out;
   filter: drop-shadow(0 0 var(--foliplus-size-4) var(--foliplus-accent-primary));
 }
 @keyframes foliplus-focus-glow-in {
   from {
-    filter: drop-shadow(0 0 0 rgba(var(--foliplus-red-rgb), 0));
+    filter: drop-shadow(0 0 0 rgba(var(--foliplus-red-500-rgb), 0));
   }
   to {
     filter: drop-shadow(0 0 var(--foliplus-size-4) var(--foliplus-accent-primary));

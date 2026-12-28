@@ -38,7 +38,7 @@
   --foliplus-red-50: #fde8e8;
   --foliplus-red-500: #e74c3c;
   --foliplus-red-600: #c0392b;
-  --foliplus-red-rgb: 231, 76, 60;
+  --foliplus-red-500-rgb: 231, 76, 60;
 
   /* ── Colors ── */
   --foliplus-ctrl-bg: var(--foliplus-neutral-0);
@@ -49,7 +49,7 @@
 
   --foliplus-input-bg: var(--foliplus-neutral-0);
   --foliplus-input-border: var(--foliplus-neutral-300);
-  --foliplus-input-focus-border: var(--foliplus-red-500);
+  --foliplus-accent-border: var(--foliplus-red-500);
 
   --foliplus-divider-color: var(--foliplus-neutral-300);
   /* The fold-tree guide is a structural line, not a hairline separator: it has
@@ -58,7 +58,7 @@
   --foliplus-tree-line-color: var(--foliplus-text-muted);
 
   --foliplus-panel-header-bg: var(--foliplus-neutral-100);
-  --foliplus-panel-header-hover: var(--foliplus-neutral-300);
+  --foliplus-panel-header-hover-bg: var(--foliplus-neutral-300);
 
   --foliplus-accent-primary: var(--foliplus-red-500);
   --foliplus-accent-hover: var(--foliplus-red-600);
@@ -78,7 +78,7 @@
   /* Semi-transparent red glow used in focus rings, breathing animation,
      button active-state inset shadow, and ExportControl crop glow. */
   --foliplus-accent-soft-shadow: rgba(
-    var(--foliplus-red-rgb),
+    var(--foliplus-red-500-rgb),
     var(--foliplus-alpha-50)
   );
   /* Focus is not brand emphasis: a themed UI may recolor it independently
@@ -86,13 +86,16 @@
      legible when the accent sits right next to it. The default keeps today's
      accent red. */
   --foliplus-focus-color: var(--foliplus-accent-primary);
-  --foliplus-focus-halo: rgba(var(--foliplus-red-rgb), var(--foliplus-alpha-50));
+  --foliplus-focus-halo: rgba(var(--foliplus-red-500-rgb), var(--foliplus-alpha-50));
   /* Unified keyboard focus ring: thin accent hairline + soft glow.
      Single source of truth for all :focus-visible rules across foliplus. */
   --foliplus-focus-ring:
     0 0 0 var(--foliplus-border-thin) var(--foliplus-focus-color),
     0 0 0 var(--foliplus-size-4) var(--foliplus-focus-halo);
-  --foliplus-accent-soft-bg: rgba(var(--foliplus-red-rgb), var(--foliplus-alpha-05));
+  --foliplus-accent-soft-bg: rgba(
+    var(--foliplus-red-500-rgb),
+    var(--foliplus-alpha-05)
+  );
   --foliplus-ctrl-bg-translucent: rgba(255, 255, 255, var(--foliplus-alpha-70));
   --foliplus-panel-shadow: 0 var(--foliplus-size-4) var(--foliplus-size-12)
     rgba(0, 0, 0, var(--foliplus-alpha-20));
@@ -301,15 +304,15 @@
     rgba(0, 0, 0, var(--foliplus-alpha-50));
 
   /* ── Motion ──
-     Animation durations, ascending. `quick` gathers the entrance animations
+     Animation durations, ascending. `fastest` gathers the entrance animations
      (hint, focus glow, measure labels) that all shared a bare 0.2s; fast /
      normal / slow are the per-component --*-duration values carried over
      unchanged. No value moves — the point is a vocabulary a new animation picks
      a step from. Transitions below are a different family: 0.15s shorthands
      that carry an easing, and a transition is not an animation. The two 0.15s
-     `foliplus-dropdown-in` entrances sit just under `quick` and are deliberate
+     `foliplus-dropdown-in` entrances sit just under `fastest` and are deliberate
      exceptions rather than steps. */
-  --foliplus-motion-quick: 0.2s;
+  --foliplus-motion-fastest: 0.2s;
   --foliplus-motion-fast: 0.5s;
   --foliplus-motion-normal: 0.7s;
   --foliplus-motion-slow: 0.8s;
@@ -447,10 +450,6 @@
     left var(--foliplus-transition-fast), top var(--foliplus-transition-fast),
     width var(--foliplus-transition-fast), height var(--foliplus-transition-fast);
 
-  /* ── HeatmapControl ──
-     Inline control geometry. */
-  --foliplus-heatmap-inline-height: var(--foliplus-icon-size-md);
-
   /* ── Dropdown / menu shell ──
      One recipe for every dropdown surface (common/menu.css,
      common/dropdown.css, common/scheme-picker.css): the gap under the
@@ -483,7 +482,7 @@
   --foliplus-menu-max-height: 240px;
   /* Entrance duration/easing for the shared dropdown-in animation. The two
      former 0.15s entrances (dropdown + scheme picker) were identical; this is
-     the single duration both use. Deliberately just under --foliplus-motion-quick. */
+     the single duration both use. Deliberately just under --foliplus-motion-fastest. */
   --foliplus-menu-in-duration: 0.15s;
   --foliplus-menu-in-easing: ease-out;
 

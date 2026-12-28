@@ -589,7 +589,7 @@ class TestLayerControlRendering:
         """The focus-pane glow entrance reads its duration from the motion
         ladder."""
         css = read_css("foliplus/css/control/LayerControl/index.css")
-        assert "animation: foliplus-focus-glow-in var(--foliplus-motion-quick)" in css
+        assert "animation: foliplus-focus-glow-in var(--foliplus-motion-fastest)" in css
 
     def test_indeterminate_css_style_present(self):
         """:indeterminate CSS style exists for partial selection state."""

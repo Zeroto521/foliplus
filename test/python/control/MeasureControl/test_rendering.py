@@ -150,9 +150,9 @@ class TestMeasureControlRendering:
         """Both label entrances read their duration from the motion ladder."""
         css = read_css("foliplus/css/control/MeasureControl.css")
         assert (
-            "animation: foliplus-measure-label-in var(--foliplus-motion-quick)" in css
+            "animation: foliplus-measure-label-in var(--foliplus-motion-fastest)" in css
         )
         assert (
-            "animation: foliplus-measure-label-in-radius var(--foliplus-motion-quick)"
+            "animation: foliplus-measure-label-in-radius var(--foliplus-motion-fastest)"
             in css
         )
