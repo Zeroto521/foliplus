@@ -131,9 +131,9 @@ describe("Export.currentExportFormat", () => {
   });
 });
 
-describe("Export.toGeoJSON", () => {
+describe("Export.toGeoJson", () => {
   it("converts marker to Point feature", () => {
-    const json = Export.toGeoJSON(env, [markerData]);
+    const json = Export.toGeoJson(env, [markerData]);
     const data = JSON.parse(json);
     expect(data.type).toBe("FeatureCollection");
     expect(data.features.length).toBe(1);
@@ -145,7 +145,7 @@ describe("Export.toGeoJSON", () => {
   });
 
   it("converts distance to LineString feature", () => {
-    const json = Export.toGeoJSON(env, [distanceData]);
+    const json = Export.toGeoJson(env, [distanceData]);
     const data = JSON.parse(json);
     expect(data.features.length).toBe(1);
     expect(data.features[0].geometry.type).toBe("LineString");
@@ -159,7 +159,7 @@ describe("Export.toGeoJSON", () => {
   });
 
   it("converts polygon to closed Polygon feature", () => {
-    const json = Export.toGeoJSON(env, [polygonData]);
+    const json = Export.toGeoJson(env, [polygonData]);
     const data = JSON.parse(json);
     expect(data.features.length).toBe(1);
     expect(data.features[0].geometry.type).toBe("Polygon");
@@ -170,7 +170,7 @@ describe("Export.toGeoJSON", () => {
   });
 
   it("converts circle to Polygon feature with 8 points", () => {
-    const json = Export.toGeoJSON(env, [circleData]);
+    const json = Export.toGeoJson(env, [circleData]);
     const data = JSON.parse(json);
     expect(data.features.length).toBe(1);
     expect(data.features[0].geometry.type).toBe("Polygon");
@@ -182,14 +182,14 @@ describe("Export.toGeoJSON", () => {
   });
 
   it("handles empty array", () => {
-    const json = Export.toGeoJSON(env, []);
+    const json = Export.toGeoJson(env, []);
     const data = JSON.parse(json);
     expect(data.type).toBe("FeatureCollection");
     expect(data.features.length).toBe(0);
   });
 
   it("skips unknown type gracefully (no crash)", () => {
-    const json = Export.toGeoJSON(env, [
+    const json = Export.toGeoJson(env, [
       { id: "x", type: "unknown_type" } as MeasureData,
     ]);
     const data = JSON.parse(json);
@@ -197,13 +197,13 @@ describe("Export.toGeoJSON", () => {
   });
 
   it("skips measurement with null type", () => {
-    const json = Export.toGeoJSON(env, [{ id: "x" } as MeasureData]);
+    const json = Export.toGeoJson(env, [{ id: "x" } as MeasureData]);
     const data = JSON.parse(json);
     expect(data.features.length).toBe(0);
   });
 
   it("handles multiple measurement types", () => {
-    const json = Export.toGeoJSON(env, [
+    const json = Export.toGeoJson(env, [
       markerData,
       distanceData,
       polygonData,
@@ -217,22 +217,22 @@ describe("Export.toGeoJSON", () => {
   });
 
   it("omits crs member (RFC 7946 — coordinates are always WGS 84)", () => {
-    const json = Export.toGeoJSON(env, [markerData]);
+    const json = Export.toGeoJson(env, [markerData]);
     const data = JSON.parse(json);
     expect(data.crs).toBeUndefined();
   });
 
   it("omits bbox (optional per RFC 7946)", () => {
     // Consumers (QGIS / PostGIS / Leaflet) compute bounds from geometry.
-    const json = Export.toGeoJSON(env, [markerData, distanceData]);
+    const json = Export.toGeoJson(env, [markerData, distanceData]);
     const data = JSON.parse(json);
     expect(data.bbox).toBeUndefined();
   });
 });
 
-describe("Export.toCSV", () => {
+describe("Export.toCsv", () => {
   it("produces CSV with header and rows", () => {
-    const csv = Export.toCSV(env, [markerData, distanceData]);
+    const csv = Export.toCsv(env, [markerData, distanceData]);
     const lines = csv.split("\n");
     expect(lines.length).toBe(3); // header + 2 data rows
     const header = lines[0].split(",");
@@ -248,42 +248,42 @@ describe("Export.toCSV", () => {
   });
 
   it("marker row includes id", () => {
-    const csv = Export.toCSV(env, [markerData]);
+    const csv = Export.toCsv(env, [markerData]);
     const lines = csv.split("\n");
     const markerRow = lines[1];
     expect(markerRow).toContain(markerData.id!);
   });
 
   it("marker row includes address", () => {
-    const csv = Export.toCSV(env, [markerData]);
+    const csv = Export.toCsv(env, [markerData]);
     const lines = csv.split("\n");
     const markerRow = lines[1];
     expect(markerRow).toContain("Taiwan");
   });
 
   it("distance row includes totalDistance", () => {
-    const csv = Export.toCSV(env, [distanceData]);
+    const csv = Export.toCsv(env, [distanceData]);
     const lines = csv.split("\n");
     const distRow = lines[1];
     expect(distRow).toContain("3700");
   });
 
   it("polygon row includes area", () => {
-    const csv = Export.toCSV(env, [polygonData]);
+    const csv = Export.toCsv(env, [polygonData]);
     const lines = csv.split("\n");
     const polyRow = lines[1];
     expect(polyRow).toContain("3300000");
   });
 
   it("circle row includes radius", () => {
-    const csv = Export.toCSV(env, [circleData]);
+    const csv = Export.toCsv(env, [circleData]);
     const lines = csv.split("\n");
     const circleRow = lines[1];
     expect(circleRow).toContain("5000");
   });
 
   it("polygon row includes saved centroid in center column", () => {
-    const csv = Export.toCSV(env, [
+    const csv = Export.toCsv(env, [
       { ...polygonData, center: { lng: 119.315, lat: 26.085 } } as MeasureData,
     ]);
     const lines = csv.split("\n");
@@ -292,21 +292,21 @@ describe("Export.toCSV", () => {
   });
 
   it("wkt column contains WKT geometry", () => {
-    const csv = Export.toCSV(env, [distanceData]);
+    const csv = Export.toCsv(env, [distanceData]);
     const lines = csv.split("\n");
     const distRow = lines[1];
     expect(distRow).toContain("LINESTRING(119.3");
   });
 
   it("wkt polygon is a closed ring", () => {
-    const csv = Export.toCSV(env, [polygonData]);
+    const csv = Export.toCsv(env, [polygonData]);
     const lines = csv.split("\n");
     const polyRow = lines[1];
     expect(polyRow).toContain("POLYGON((119.3");
   });
 
   it("wkt marker is a POINT", () => {
-    const csv = Export.toCSV(env, [markerData]);
+    const csv = Export.toCsv(env, [markerData]);
     const lines = csv.split("\n");
     const markerRow = lines[1];
     expect(markerRow).toContain("POINT(119.3");
@@ -321,7 +321,7 @@ describe("Export.toCSV", () => {
       lng: 119.3,
       lat: 26.08,
     };
-    const csv = Export.toCSV(env, [data]);
+    const csv = Export.toCsv(env, [data]);
     const lines = csv.split("\n");
     const row = lines[1];
     const fields = row.split(",");
@@ -371,7 +371,7 @@ describe("Export.currentExportFormat — serialize hooks", () => {
     window.CONFIG.export_format = "csv";
     const csv = Export.currentExportFormat(env).serialize(env, [markerData]);
     if (prev !== undefined) window.CONFIG.export_format = prev;
-    expect(csv.slice(1)).toBe(Export.toCSV(env, [markerData]));
+    expect(csv.slice(1)).toBe(Export.toCsv(env, [markerData]));
   });
 
   it("serializers are pure — same input yields the same output", () => {
@@ -499,16 +499,16 @@ describe("Export.getNameForType", () => {
   });
 });
 
-describe("Export.toCSV edge cases", () => {
+describe("Export.toCsv edge cases", () => {
   it("returns the header alone for an empty array", () => {
-    const csv = Export.toCSV(env, []);
+    const csv = Export.toCsv(env, []);
     const lines = csv.split("\n");
     expect(lines.length).toBe(1);
     expect(lines[0]).toContain("type");
   });
 
   it("skips entries without a type", () => {
-    const csv = Export.toCSV(env, [markerData, { id: "bad" } as MeasureData]);
+    const csv = Export.toCsv(env, [markerData, { id: "bad" } as MeasureData]);
     const lines = csv.split("\n");
     expect(lines.length).toBe(2); // header + 1 valid row only
   });
@@ -520,7 +520,7 @@ describe("Export.toCSV edge cases", () => {
       lat: undefined,
       lng: undefined,
     } as MeasureData;
-    const row = Export.toCSV(env, [marker]).split("\n")[1].split(",");
+    const row = Export.toCsv(env, [marker]).split("\n")[1].split(",");
     expect(row[3]).toBe("");
   });
 
@@ -532,7 +532,7 @@ describe("Export.toCSV edge cases", () => {
       lng: 119.3,
       address: "City, District",
     } as MeasureData;
-    expect(Export.toCSV(env, [marker])).toContain('"City, District"');
+    expect(Export.toCsv(env, [marker])).toContain('"City, District"');
   });
 
   it("leaves the center column empty for a null-center circle", () => {
@@ -541,7 +541,7 @@ describe("Export.toCSV edge cases", () => {
       type: CONST.MEASURE_MODE.CIRCLE,
       center: null,
     } as MeasureData;
-    const row = Export.toCSV(env, [circle]).split("\n")[1].split(",");
+    const row = Export.toCsv(env, [circle]).split("\n")[1].split(",");
     expect(row[3]).toBe("");
   });
 
@@ -551,20 +551,20 @@ describe("Export.toCSV edge cases", () => {
       type: CONST.MEASURE_MODE.DISTANCE,
       points: [],
     } as MeasureData;
-    expect(Export.toCSV(env, [dist]).split("\n").length).toBe(2);
+    expect(Export.toCsv(env, [dist]).split("\n").length).toBe(2);
   });
 });
 
-describe("Export.toGeoJSON edge cases", () => {
+describe("Export.toGeoJson edge cases", () => {
   it("drops entries without a type", () => {
-    const json = Export.toGeoJSON(env, [markerData, { id: "bad" } as MeasureData]);
+    const json = Export.toGeoJson(env, [markerData, { id: "bad" } as MeasureData]);
     const data = JSON.parse(json);
     expect(data.features.length).toBe(1);
     expect(data.features[0].geometry.type).toBe("Point");
   });
 
   it("round-trips through JSON.parse", () => {
-    const json = Export.toGeoJSON(env, [markerData]);
+    const json = Export.toGeoJson(env, [markerData]);
     const parsed = JSON.parse(json);
     expect(JSON.parse(JSON.stringify(parsed))).toEqual(parsed);
   });
@@ -726,15 +726,15 @@ describe("Export.handleExportClick", () => {
   });
 });
 
-describe("Export.toWKT — unknown type", () => {
+describe("Export.toWkt — unknown type", () => {
   it("wkt column is empty when the type has no mode", () => {
-    const csv = Export.toCSV(env, [{ id: "x", type: "unknown" } as MeasureData]);
+    const csv = Export.toCsv(env, [{ id: "x", type: "unknown" } as MeasureData]);
     const row = csv.split("\n")[1].split(",");
     expect(row[8]).toBe("");
   });
 
   it("wkt column is empty when the mode returns an unrecognized geometry", () => {
-    // featureToWKT's switch handles only Point/LineString/Polygon — the
+    // featureToWkt's switch handles only Point/LineString/Polygon — the
     // three geometry types the built-in modes emit. Anything else hits the
     // default branch and returns an empty string.
     const spy = vi
@@ -742,7 +742,7 @@ describe("Export.toWKT — unknown type", () => {
       .mockReturnValue(loadFeature("common", "multipoint_1193_2608"));
     try {
       // No address/center so csvEscape quotes no field and row[8] is unambiguously wkt.
-      const csv = Export.toCSV(env, [
+      const csv = Export.toCsv(env, [
         { id: "x", type: CONST.MEASURE_MODE.MARKER } as MeasureData,
       ]);
       const row = csv.split("\n")[1].split(",");
@@ -753,13 +753,13 @@ describe("Export.toWKT — unknown type", () => {
   });
 
   it("id column is empty when data.id is undefined", () => {
-    const csv = Export.toCSV(env, [{ type: CONST.MEASURE_MODE.MARKER } as MeasureData]);
+    const csv = Export.toCsv(env, [{ type: CONST.MEASURE_MODE.MARKER } as MeasureData]);
     const row = csv.split("\n")[1].split(",");
     expect(row[0]).toBe("");
   });
 
   it("address column is empty when data.address is undefined", () => {
-    const csv = Export.toCSV(env, [
+    const csv = Export.toCsv(env, [
       { id: "x", type: CONST.MEASURE_MODE.MARKER } as MeasureData,
     ]);
     const row = csv.split("\n")[1].split(",");
@@ -773,7 +773,7 @@ describe("Export.toWKT — unknown type", () => {
       properties: {},
     } as unknown as GeoJSON.Feature);
     try {
-      const csv = Export.toCSV(env, [
+      const csv = Export.toCsv(env, [
         { id: "x", type: CONST.MEASURE_MODE.MARKER } as MeasureData,
       ]);
       const row = csv.split("\n")[1].split(",");
