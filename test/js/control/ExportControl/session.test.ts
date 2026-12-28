@@ -346,7 +346,7 @@ describe("sessionMethods — download paths", () => {
   ])(
     "onRenderSuccess with exportFormat=%s encodes and names the file from the FORMAT table",
     async (exportFormat, mime, filename) => {
-      window.CONFIG = { ...window.CONFIG, exportFormat: exportFormat };
+      window.CONFIG = { ...window.CONFIG, exportFormat };
       const toBlobCalls: unknown[][] = [];
       const origToBlob = HTMLCanvasElement.prototype.toBlob;
       HTMLCanvasElement.prototype.toBlob = function (
