@@ -153,4 +153,6 @@ ControlPosition = Literal["topleft", "topright", "bottomleft", "bottomright"]
 # a single control is written inline at that parameter instead of living here.
 Zoom = Annotated[int, Bound(1, 18)]
 PositiveInt = Annotated[int, Bound(0, None, exclusive_low=True)]
-Fraction = Annotated[float, Bound(0.0, 1.0)]
+# A 0..1 float interval (border_opacity / fill_opacity / quality). Named
+# UnitInterval so it does not shadow the stdlib ``fractions.Fraction``.
+UnitInterval = Annotated[float, Bound(0.0, 1.0)]

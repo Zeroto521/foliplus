@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Annotated, Literal
 
 from foliplus._config_schema import FieldSpec
-from foliplus._typing import ControlPosition, Fraction, PositiveInt
+from foliplus._typing import ControlPosition, PositiveInt, UnitInterval
 from foliplus._validate import Bound, validate
 from foliplus.BaseControl import BaseControl
 from foliplus.locale import LocaleConfig
@@ -142,7 +142,7 @@ class ExportControl(BaseControl):
         position: ControlPosition = "bottomright",
         filename: str = "map",
         export_format: FORMAT = "png",
-        quality: Fraction = 0.92,
+        quality: UnitInterval = 0.92,
         scale: Annotated[float, Bound(0.0, None, exclusive_low=True)] = 2.0,
         max_pixels: Annotated[
             PositiveInt | None,

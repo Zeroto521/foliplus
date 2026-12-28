@@ -50,10 +50,15 @@ class TestVersion:
 
     def test_type_aliases_are_usable_in_annotations(self):
         """The aliases carry the constraints @validate enforces."""
-        from foliplus._typing import ControlPosition, Fraction, PositiveInt, Zoom
+        from foliplus._typing import (
+            ControlPosition,
+            PositiveInt,
+            UnitInterval,
+            Zoom,
+        )
 
         assert "topleft" in ControlPosition.__args__  # Literal[...] membership
-        for alias in (Zoom, PositiveInt, Fraction):
+        for alias in (Zoom, PositiveInt, UnitInterval):
             assert hasattr(alias, "__metadata__")  # Annotated[...] alias
 
     def test_typing_helpers_are_internal(self):
@@ -61,7 +66,7 @@ class TestVersion:
         constructor signatures, nothing else re-exports them."""
         import foliplus._typing as typing_
 
-        for name in ("ControlPosition", "Fraction", "PositiveInt", "Zoom"):
+        for name in ("ControlPosition", "PositiveInt", "UnitInterval", "Zoom"):
             assert hasattr(typing_, name), f"Missing alias: {name}"
             assert not hasattr(foliplus, name), f"Re-exported at the root: {name}"
 

@@ -14,7 +14,7 @@ from foliplus._declaration import (
     normalize_folder,
     normalize_zoom_range,
 )
-from foliplus._typing import ControlPosition, Fraction, PositiveInt
+from foliplus._typing import ControlPosition, PositiveInt, UnitInterval
 from foliplus._validate import Bound, validate
 from foliplus.BaseControl import PANEL_OPEN_DEFAULT, BaseControl
 from foliplus.locale import LocaleConfig
@@ -264,8 +264,8 @@ class HeatmapControl(BaseControl):
         schemes: SCHEMES_ARG = list(DEFAULT_SCHEMES),
         border_color: str = "#333333",
         border_weight: Annotated[float, Bound(0.0, None)] = 1.5,
-        border_opacity: Fraction = 0.9,
-        fill_opacity: Fraction = 0.7,
+        border_opacity: UnitInterval = 0.9,
+        fill_opacity: UnitInterval = 0.7,
         label_show: bool = True,
         label_color: str = "#fff",
         label_size: PositiveInt = 11,
