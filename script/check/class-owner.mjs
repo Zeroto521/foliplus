@@ -113,9 +113,6 @@ const walkPy = (dir, acc = []) =>
 
 const prodFiles = root => collectSources(path.join(root, JS_ROOT_REL));
 
-/** The shared `collectSources` is the walk — no alias. */
-const walk = collectSources;
-
 /** Split a string-literal body into individual `foliplus-...` tokens. A
  *  composite value ("a foliplus-x foliplus-y") yields both tokens; a
  *  non-foliplus token ("is-dragging") yields none. */
@@ -453,6 +450,5 @@ export {
   scanOwnerFile,
   stripPyCommentsAndDocstrings,
   tokensIn,
-  walk,
   walkPy,
 };

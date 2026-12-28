@@ -24,13 +24,9 @@ import { runCli } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { maskSource } from "./lexical-mask.mjs";
 import { report } from "./report.mjs";
-import { SKIP_DIR, collectSources, lineAt } from "./source-scan.mjs";
+import { lineAt, walkSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
-
-/** Walk a directory and return source files (`.ts` / `.tsx`), skipping build dirs. */
-const walk = (dir, out = []) =>
-  collectSources(dir, { suffixes: [...SOURCE_EXT], skipDirs: SKIP_DIR, out });
 
 const MEASURE_SOURCE_KEY = "measure";
 const SOURCE_EXT = new Set([".ts", ".tsx"]);
@@ -138,8 +134,12 @@ const literalsIn = text => {
  */
 const findBareFilterSourceKeys = (root = repoRoot(import.meta.url)) => {
   const targets = [
-    ...walk(path.join(root, "foliplus", "js", "control", "MeasureControl")),
-    ...walk(path.join(root, "test", "js", "control", "MeasureControl")),
+    ...walkSources(path.join(root, "foliplus", "js", "control", "MeasureControl"), {
+      suffixes: [...SOURCE_EXT],
+    }),
+    ...walkSources(path.join(root, "test", "js", "control", "MeasureControl"), {
+      suffixes: [...SOURCE_EXT],
+    }),
   ];
   const hits = [];
   for (const file of targets) {
@@ -178,4 +178,4 @@ const main = (root = repoRoot(import.meta.url)) => {
 
 runCli(argv => main(argv[0]), import.meta.url);
 
-export { findBareFilterSourceKeys, main, walk };
+export { findBareFilterSourceKeys, main };

@@ -76,6 +76,17 @@ const collectSources = (
 
 const IDENT_RE = /[A-Za-z_$][\w$]*/;
 
+/** Walk the standard `.ts` production tree: every `.ts` file under `dir`,
+ *  skipping the shared ignore set. The engine is `collectSources`; this is
+ *  the one name every TypeScript guard imports. */
+const walkTs = (dir, opts = {}) =>
+  collectSources(dir, { suffixes: [".ts"], skipDirs: SKIP_DIR, ...opts });
+
+/** Walk a directory and return source files (all code extensions, plus
+ *  `opts.suffixes` when given), skipping the shared ignore set. */
+const walkSources = (dir, opts = {}) =>
+  collectSources(dir, { skipDirs: SKIP_DIR, ...opts });
+
 /** Line number (1-based) of the absolute `index` in `src`. */
 const lineAt = (src, index) => src.slice(0, index).split("\n").length;
 
@@ -223,4 +234,6 @@ export {
   lineAt,
   parseClassDefs,
   maskComments,
+  walkSources,
+  walkTs,
 };

@@ -25,7 +25,7 @@
  */
 import { runCli } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
-import { collectSources, maskComments } from "./source-scan.mjs";
+import { maskComments, walkSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -106,18 +106,10 @@ const collect = (rel, src) => {
   return keys;
 };
 
-/** Reuses the one shared walker (and its default ignore set); locale keys only
- *  live in TS sources. */
-const walk = (dir, out = []) =>
-  collectSources(dir, {
-    suffixes: [".ts", ".tsx"],
-    out,
-  });
-
 /** Scan a JS source root for locale keys and return the sorted full-key set. */
 const collectAll = root => {
   const used = new Set();
-  for (const file of walk(root)) {
+  for (const file of walkSources(root, { suffixes: [".ts", ".tsx"] })) {
     const src = fs.readFileSync(file, "utf8");
     for (const k of collect(path.relative(root, file), src)) used.add(k);
   }
@@ -135,13 +127,4 @@ const main = (argv = process.argv.slice(2)) => {
 
 runCli(main, import.meta.url);
 
-export {
-  CONTROLS,
-  prefixFor,
-  extractLiterals,
-  isFullKey,
-  collect,
-  walk,
-  collectAll,
-  main,
-};
+export { CONTROLS, prefixFor, extractLiterals, isFullKey, collect, collectAll, main };

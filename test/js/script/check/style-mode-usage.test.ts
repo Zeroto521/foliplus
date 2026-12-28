@@ -2,13 +2,13 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { walkTs } from "#script/check/source-scan.mjs";
 import {
   check,
   classifyLine,
   inventory,
   legacyAliasCheck,
   main,
-  walk,
 } from "#script/check/style-mode-usage.mjs";
 
 // step 4 survey + migration-completeness gate: style-mode-usage.mjs
@@ -206,7 +206,7 @@ describe("style-mode-usage CLI dispatch and edge cases", () => {
   });
 
   it("walk fails loudly on a missing directory", () => {
-    expect(() => walk("C:/no-such-dir-xyz")).toThrow(/cannot read/);
+    expect(() => walkTs("C:/no-such-dir-xyz")).toThrow(/cannot read/);
   });
 
   it("main --check-legacy-alias returns 0 on a clean tree", () => {
@@ -291,7 +291,7 @@ describe("style-mode-usage remaining branch coverage", () => {
       "core/.git": "",
       "core/node_modules": "",
     });
-    const files = walk(dir);
+    const files = walkTs(dir);
     expect(files.some(f => f.endsWith("intent.ts"))).toBe(true);
     expect(files.some(f => f.endsWith("note.txt"))).toBe(false);
     expect(files.some(f => f.includes("node_modules"))).toBe(false);

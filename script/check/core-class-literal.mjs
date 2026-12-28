@@ -77,9 +77,6 @@ const SUFFIX = "[a-z0-9]+(?:-[a-z0-9]+)*(?![a-zA-Z0-9_-])";
 /** Fresh regex per file: a global regex carries lastIndex between files. */
 const createTokenRe = () => new RegExp(`${PREFIX}foliplus-${SUFFIX}`, "g");
 
-/** Alias kept for the test surface: the shared collectSources is the walk. */
-const walk = dir => collectSources(dir);
-
 const tokensOf = (root, file) => {
   const rel = path.relative(root, file).split(path.sep).join("/");
   const src = maskComments(fs.readFileSync(file, "utf8"));
@@ -146,4 +143,4 @@ if (isEntry(import.meta.url, process.argv[1])) {
   process.exitCode = main(process.argv.slice(2));
 }
 
-export { ALLOWED_TOKENS, main, scan, staleAllowlist, walk };
+export { ALLOWED_TOKENS, main, scan, staleAllowlist };

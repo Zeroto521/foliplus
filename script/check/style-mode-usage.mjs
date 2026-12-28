@@ -47,12 +47,9 @@
 import { parseArgs as parseCliArgs, runCli } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { maskComments } from "./lexical-mask.mjs";
-import { SKIP_DIR, collectSources } from "./source-scan.mjs";
+import { walkTs } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
-
-const walk = (dir, out = []) =>
-  collectSources(dir, { suffixes: [".ts"], skipDirs: SKIP_DIR, out });
 
 /** The identifiers this inventory tracks (the vocabulary being migrated away). */
 const WORD = /(?<![.\w])FILL_MODE\b|\bFillMode\b/;
@@ -157,7 +154,7 @@ const faceOf = rel => {
  * @returns [{file, line, kind, face, text}]
  */
 const inventory = (root = repoRoot(import.meta.url)) => {
-  const targets = walk(path.join(root, "foliplus", "js"));
+  const targets = walkTs(path.join(root, "foliplus", "js"));
   const hits = [];
   for (const file of targets) {
     const rel = path.relative(root, file).split(path.sep).join("/");
@@ -228,7 +225,7 @@ const check = (root = repoRoot(import.meta.url)) => {
  * @returns {{failing: boolean, sites: {file: string, line: number, text: string, fatal: boolean}[]}}
  */
 const legacyAliasCheck = (root = repoRoot(import.meta.url)) => {
-  const targets = walk(path.join(root, "foliplus", "js"));
+  const targets = walkTs(path.join(root, "foliplus", "js"));
   const sites = [];
   for (const file of targets) {
     const rel = path.relative(root, file).split(path.sep).join("/");
@@ -302,4 +299,4 @@ const main = (argv = process.argv.slice(2)) => {
 
 runCli(main, import.meta.url);
 
-export { check, classifyLine, inventory, legacyAliasCheck, main, walk };
+export { check, classifyLine, inventory, legacyAliasCheck, main };

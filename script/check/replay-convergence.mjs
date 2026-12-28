@@ -28,7 +28,7 @@
 import { runCli } from "../args.mjs";
 import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { report } from "./report.mjs";
-import { SKIP_DIR, collectSources } from "./source-scan.mjs";
+import { walkTs } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -58,9 +58,6 @@ const SANCTIONED_BODIES = [
   "replayStoredStateAll",
   "applyIntentState",
 ];
-
-const walk = (dir, out = []) =>
-  collectSources(dir, { suffixes: [".ts"], skipDirs: SKIP_DIR, out });
 
 /** Whether a line starts a sanctioned body: a class method, const or function
  *  whose name is in SANCTIONED_BODIES, followed by a signature and an opening
@@ -191,8 +188,6 @@ runCli(argv => main(resolveScanRoot(argv[0], import.meta.url)), import.meta.url)
 export {
   DIMENSION_REPLAY_CALLS,
   SANCTIONED_BODIES,
-  SKIP_DIR,
-  walk,
   startsSanctionedBody,
   isDefinition,
   stripSanctionedBodies,

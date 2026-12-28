@@ -9,9 +9,8 @@ import {
   isFullKey,
   main,
   prefixFor,
-  walk,
 } from "#script/check/scan-locale-key.mjs";
-import { maskComments } from "#script/check/source-scan.mjs";
+import { maskComments, walkSources } from "#script/check/source-scan.mjs";
 
 // scan-locale-key.mjs — the locale-key scanner drives the Python test suite's
 // _JS_USED_KEYS derivation. Test the pure extractors/collectors against
@@ -37,9 +36,11 @@ describe("walk", () => {
       }
       mkdirSync(join(dir, "keep"), { recursive: true });
       writeFileSync(join(dir, "keep", "a.ts"), "export {};");
-      expect(walk(dir).map(f => f.slice(dir.length).replace(/\\/g, "/"))).toEqual([
-        "/keep/a.ts",
-      ]);
+      expect(
+        walkSources(dir, { suffixes: [".ts", ".tsx"] }).map(f =>
+          f.slice(dir.length).replace(/\\/g, "/"),
+        ),
+      ).toEqual(["/keep/a.ts"]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -200,7 +201,7 @@ describe("collectAll / walk", () => {
       writeFileSync(join(root, "node_modules", "dep", "x.ts"), 'T("hidden")');
       writeFileSync(join(root, "dist", "y.ts"), 'T("bundled")');
       writeFileSync(join(root, "a.ts"), '_("visible")');
-      const files = walk(root);
+      const files = walkSources(root, { suffixes: [".ts", ".tsx"] });
       expect(files.length).toBe(1);
       expect(collectAll(root)).toEqual(["visible"]);
     } finally {

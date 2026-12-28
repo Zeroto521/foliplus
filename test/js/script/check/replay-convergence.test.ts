@@ -5,14 +5,13 @@ import { describe, expect, it, vi } from "vitest";
 import {
   DIMENSION_REPLAY_CALLS,
   SANCTIONED_BODIES,
-  SKIP_DIR,
   findConvergenceViolations,
   isDefinition,
   main,
   startsSanctionedBody,
   stripSanctionedBodies,
-  walk,
 } from "#script/check/replay-convergence.mjs";
+import { SKIP_DIR, walkTs } from "#script/check/source-scan.mjs";
 
 // LayerControl replay-path convergence guard (replay convergence): the two registration
 // paths (construction-seeded A path and layeradd/registerLayer B path) must
@@ -72,7 +71,7 @@ describe("walk", () => {
   it("fails loudly for a missing dir", () => {
     const dir = mkdtempSync(join(TMP_BASE, "replay-convergence-"));
     try {
-      expect(() => walk(join(dir, "nope"))).toThrow(/cannot read/);
+      expect(() => walkTs(join(dir, "nope"))).toThrow(/cannot read/);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -87,7 +86,7 @@ describe("walk", () => {
       "dist/d.ts": "",
     });
     try {
-      const files = walk(dir);
+      const files = walkTs(dir);
       const rels = files.map(f => resolve(f));
       expect(files.length).toBe(2);
       expect(rels).toContain(resolve(dir, "a.ts"));

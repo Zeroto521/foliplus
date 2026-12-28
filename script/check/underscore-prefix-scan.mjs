@@ -8,21 +8,18 @@ import { isEntry } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { maskNonCode } from "./lexical-mask.mjs";
 import { report } from "./report.mjs";
-import { collectSources } from "./source-scan.mjs";
+import { walkTs } from "./source-scan.mjs";
 import { readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
 const FORBIDDEN = ["_index", "_cleanup", "_TABLES", "_COMPONENT_TABLES"];
-
-/** Reuses the one shared walker instead of a second hand-rolled traversal. */
-const walk = dir => collectSources(dir, { suffixes: [".ts"] });
 
 /** Scan one root containing foliplus/js; defaults to this repo. */
 const scan = (root = repoRoot(import.meta.url)) => {
   const base = resolve(root);
   const js = join(base, "foliplus", "js");
   const hits = [];
-  for (const file of walk(js)) {
+  for (const file of walkTs(js)) {
     // Only identifiers count. The shared masker blanks comments, strings,
     // templates and regex bodies with the same length and line numbers, so a
     // prose mention of an old spelling no longer false-flags while a real

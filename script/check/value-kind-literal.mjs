@@ -40,14 +40,10 @@
 import { runCli } from "../args.mjs";
 import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { report } from "./report.mjs";
-import { SKIP_DIR, collectSources } from "./source-scan.mjs";
+import { walkTs } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-
-/** Walk a directory and return source files (`.ts`), skipping build dirs. */
-const walk = (dir, out = []) =>
-  collectSources(dir, { suffixes: [".ts"], skipDirs: SKIP_DIR, out });
 
 /** The two ramp-arm kind literals that belong to VALUE_KIND. */
 const KIND_LITERALS = new Set(["numeric", "category"]);
@@ -74,7 +70,7 @@ const isKindAccess = node => {
  * @returns [{file, line, text, context}] — `file` is repo-relative.
  */
 const findBareValueKindLiterals = (root = repoRoot(import.meta.url)) => {
-  const targets = walk(path.join(root, "foliplus", "js"));
+  const targets = walkTs(path.join(root, "foliplus", "js"));
   const hits = [];
   for (const file of targets) {
     const rel = path.relative(root, file).split(path.sep).join("/");
@@ -158,4 +154,4 @@ const main = (root = repoRoot(import.meta.url)) => {
 
 runCli(argv => main(resolveScanRoot(argv[0], import.meta.url)), import.meta.url);
 
-export { findBareValueKindLiterals, main, walk };
+export { findBareValueKindLiterals, main };

@@ -48,7 +48,7 @@
 import { isEntry } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { maskComments } from "./lexical-mask.mjs";
-import { collectSources } from "./source-scan.mjs";
+import { walkTs } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -85,9 +85,6 @@ const RULES = [
     hint: "reads a viewport metric for placement",
   },
 ];
-
-/** Reuses the one shared walker; the name stays for the test surface. */
-const walkTs = (dir, acc = []) => collectSources(dir, { suffixes: [".ts"], out: acc });
 
 /** The exemption attached to a hit: same line first, then the line above. */
 const exemptionAt = (rawLines, index) => {
