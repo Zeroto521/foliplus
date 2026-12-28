@@ -1,6 +1,6 @@
 // core/layer/runtime/capabilityProbe — leaf-level capability recognizers, one-walk carrier probing, and the surface capability resolution composed from them.
 import { CAP_TIER, LAYER_KIND, PANE_ROLE } from "../const.js";
-import type { LayerKind } from "../model/layer.js";
+import type { LayerKind } from "../model/type.js";
 import { deriveLayerKind } from "./capabilityQuery.js";
 import { isMigratableLeaf } from "./carrier.js";
 import { safeRead } from "./safeRead.js";

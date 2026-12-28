@@ -1,7 +1,7 @@
 // core/layer/runtime/presence — registry-derived presence and per-layer runtime rows.
 // One runtime module for the registry projection and its derived/transient state.
 import { layerIdOf } from "../model/kind.js";
-import type { LayerRecord } from "../model/layer.js";
+import type { LayerRecord } from "../model/type.js";
 
 /** A registry snapshot projected once: the id set, the id-to-info map and the
  *  present predicate all come from the same registry read. The resolve tier

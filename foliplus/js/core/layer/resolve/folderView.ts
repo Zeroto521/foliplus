@@ -19,7 +19,7 @@
 import { layerKeyOf } from "../model/default.js";
 import { FOLDER_NAME_MAX, normalizeFolderName } from "../model/folderName.js";
 import { NODE_KEY_PREFIX } from "../model/kind.js";
-import type { LayerRecord } from "../model/layer.js";
+import type { LayerRecord } from "../model/type.js";
 import type { LayerRole } from "../role.js";
 
 /** One folder identity entry: stable key + the display name a rename rewrites

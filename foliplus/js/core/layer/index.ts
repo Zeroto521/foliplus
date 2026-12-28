@@ -318,7 +318,8 @@ export type {
   LayerDimKey,
   LayerRecord,
   LayerKind,
-} from "./model/layer.js";
+  LabelAwareLayer,
+} from "./model/type.js";
 export type {
   CapTier,
   LayerCapabilities,
@@ -354,7 +355,6 @@ export type {
   FilterHostRegistration,
   LayerFilterCommandUnion,
   LayerFilterSlot,
-  LabelAwareLayer,
   OrderView,
   ProjectedEntry,
   LayerStyleSnapshot,

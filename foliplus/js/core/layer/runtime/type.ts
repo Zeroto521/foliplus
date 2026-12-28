@@ -7,7 +7,7 @@ import type {
   FillAuthor,
   LayerKind,
   LayerRecord,
-} from "../model/layer.js";
+} from "../model/type.js";
 import type {
   DelegatedStylePatch,
   FilterStoreAdapter,

@@ -31,7 +31,7 @@ import {
   PANE_ROLE,
 } from "../const.js";
 import { getGeometryType } from "../geometry.js";
-import type { LayerKind } from "../model/layer.js";
+import type { LayerKind } from "../model/type.js";
 import {
   detectCapabilities,
   hasMarkerLeaf,

@@ -14,8 +14,7 @@ import {
   isLeafKind,
   layerIdOf,
 } from "../model/kind.js";
-import type { LayerRecord } from "../model/layer.js";
-import type { BranchKind, OrderDoc } from "../model/type.js";
+import type { BranchKind, LayerRecord, OrderDoc } from "../model/type.js";
 import type { LayerRole } from "../role.js";
 import { derivePresenceIndex } from "../runtime/presence.js";
 import { type RoleAggregates, buildRoleAggregates } from "./aggregate.js";

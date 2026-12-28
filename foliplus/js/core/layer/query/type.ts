@@ -2,11 +2,11 @@
 // Final ownership follows query/api; do not anchor new logic here.
 import type { StyleProvenance, UI_INTENT } from "../const.js";
 import type { LabelConfig, StyleMode, ValueConfig } from "../intent.js";
-import type { LayerKind } from "../model/layer.js";
 import type {
   FilterSourceHost,
   LayerFilter,
   LayerFilterModel,
+  LayerKind,
   LayerStylePatch,
   OrderKind,
 } from "../model/type.js";
@@ -603,5 +603,4 @@ export type {
 // type exit, so a plugin imports them here instead of a deep owner module.
 // Type-only on purpose: no runtime value crosses this re-export.
 export type { OrderView, ProjectedEntry } from "../resolve/view.js";
-export type { LabelAwareLayer } from "../model/layer.js";
 export type { SurfaceHandle } from "../runtime/type.js";
