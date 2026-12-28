@@ -272,6 +272,25 @@ class TestModeShell:
         ]
 
 
+def _strip_call_offenders(package: Path) -> list[str]:
+    """Every ``.strip()`` call in a package tree, as ``file:line`` offenders.
+
+    Recursive (``rglob``): the guard must catch a reader added to a subpackage
+    this package does not have yet, not only the modules it has today.
+    """
+    offenders: list[str] = []
+    for path in sorted(package.rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "strip"
+            ):
+                offenders.append(f"{path.name}:{node.lineno}")
+    return offenders
+
+
 class TestTrimPolicy:
     def test_declaration_readers_never_call_host_strip(self) -> None:
         """One trim policy: every declared string goes through the shared set.
@@ -282,14 +301,19 @@ class TestTrimPolicy:
         allowed, with or without an argument.
         """
         package = Path(declaration.__file__).parent
-        offenders: list[str] = []
-        for path in sorted(package.glob("*.py")):
-            tree = ast.parse(path.read_text(encoding="utf-8"))
-            for node in ast.walk(tree):
-                if (
-                    isinstance(node, ast.Call)
-                    and isinstance(node.func, ast.Attribute)
-                    and node.func.attr == "strip"
-                ):
-                    offenders.append(f"{path.name}:{node.lineno}")
-        assert not offenders, offenders
+        assert not _strip_call_offenders(package)
+
+    def test_the_guard_catches_a_strip_call_in_a_subpackage(
+        self, tmp_path: Path
+    ) -> None:
+        """Injected RED: the recursive scan is not vacuous.
+
+        A host ``strip()`` anywhere in the tree - including a subpackage the
+        package does not have yet - is an offender, so the guard cannot
+        silently rot when a reader moves into a subpackage.
+        """
+        (tmp_path / "subpackage").mkdir()
+        (tmp_path / "subpackage" / "sneaky.py").write_text(
+            "def read(raw):\n    return raw.strip()\n", encoding="utf-8"
+        )
+        assert _strip_call_offenders(tmp_path) == ["sneaky.py:2"]
