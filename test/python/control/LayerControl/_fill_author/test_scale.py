@@ -53,7 +53,7 @@ def test_continuous_scale_is_read_from_the_map():
     assert meta["scale"]["kind"] == "continuous"
     # A paired scale's stops are domain order, so the record carries no
     # ordered flag: the bar trusts the shipped order.
-    assert "ordered" not in meta["scale"]
+    assert "is_ordered" not in meta["scale"]
     assert meta["scale"]["column"] == "score"
     assert meta["scale"]["vmin"] == 0
     assert meta["scale"]["vmax"] == 100
@@ -215,7 +215,7 @@ def test_the_color_scan_samples_across_a_sorted_layer(monkeypatch):
 
     assert meta["per_feature"] is True
     assert meta["stops"] == ["#0d0887", "#b12a90"]
-    assert "capped" not in meta
+    assert "is_capped" not in meta
 
 
 def test_a_caption_sample_skips_values_the_scale_cannot_draw(monkeypatch):
@@ -401,7 +401,7 @@ def test_more_than_the_strip_cap_is_capped(monkeypatch):
     monkeypatch.setattr(_scale_mod, "FILL_AUTHOR_STOP_COUNT", 2)
     meta = _meta(_geo(["#0d0887", "#f0f921", "#6a00a8"]))
 
-    assert meta["capped"] is True
+    assert meta["is_capped"] is True
     assert len(meta["stops"]) == 2
 
 
@@ -534,7 +534,7 @@ def test_no_scale_many_distinct_colors_reads_as_continuous():
     # maximum is read as a continuous ramp: ship a {kind: continuous} so the
     # panel states Equal Interval (the honest statement that a LinearColormap
     # is an interval ramp). stops stay the sampled strip in feature-discovery
-    # order, so the record marks it "ordered": False — only a paired scale's
+    # order, so the record marks it "is_ordered": False — only a paired scale's
     # stops are domain order, and the bar must sort a discovery-order strip
     # (by lightness) instead of trusting it. column / vmin / vmax / method are
     # deliberately NOT written — a guess at the drive column and extent would
@@ -544,7 +544,7 @@ def test_no_scale_many_distinct_colors_reads_as_continuous():
 
     assert meta["per_feature"] is True
     assert meta["distinct"] == 12
-    assert meta["scale"] == {"kind": "continuous", "ordered": False}
+    assert meta["scale"] == {"kind": "continuous", "is_ordered": False}
     assert "column" not in meta["scale"]
     assert "vmin" not in meta["scale"]
     assert "vmax" not in meta["scale"]
@@ -561,7 +561,7 @@ def test_no_scale_at_the_continuous_threshold_boundary():
     nine = ["#%06x" % (i * 0x111111) for i in range(9)]
     assert "scale" not in _meta(_geo(nine))
     ten = ["#%06x" % (i * 0x111111) for i in range(10)]
-    assert _meta(_geo(ten))["scale"] == {"kind": "continuous", "ordered": False}
+    assert _meta(_geo(ten))["scale"] == {"kind": "continuous", "is_ordered": False}
 
 
 def test_real_scale_high_cardinality_still_pairs():
@@ -576,7 +576,7 @@ def test_real_scale_high_cardinality_still_pairs():
     assert meta["scale"]["kind"] == "continuous"
     # Paired path: a real scale is the author's own declaration, its stops are
     # domain order, so no ordered flag is written.
-    assert "ordered" not in meta["scale"]
+    assert "is_ordered" not in meta["scale"]
     assert meta["scale"]["column"] == "score"
     assert meta["scale"]["vmin"] == 0
     assert meta["scale"]["vmax"] == 100

@@ -207,12 +207,12 @@ const bindStylePanel = (
       if (fmtRow) {
         syncFormatRow(fields, fmtRow, resolveSelectedField(chosen, fields));
       }
-      ui.c.setLabelFromPanel(layerId, { show });
+      ui.c.setLabelFromPanel(layerId, { is_shown: show });
     } else if (
       t instanceof HTMLInputElement &&
       t.classList.contains(CONST.CLASSES.STYLE_COLLIDE_INPUT)
     ) {
-      ui.c.setLabelFromPanel(layerId, { collide: t.checked });
+      ui.c.setLabelFromPanel(layerId, { is_collision_avoided: t.checked });
     } else if (
       t instanceof HTMLSelectElement &&
       t.classList.contains(CONST.CLASSES.STYLE_FIELD_SELECT)

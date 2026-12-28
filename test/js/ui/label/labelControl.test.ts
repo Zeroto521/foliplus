@@ -119,7 +119,7 @@ describe("renderLabelControls — body collapse", () => {
     fire(toggle, "change");
 
     expect(bodyOf(root).classList.contains("foliplus-hidden")).toBe(false);
-    expect(apply).toHaveBeenCalledWith({ show: true });
+    expect(apply).toHaveBeenCalledWith({ is_shown: true });
   });
 
   it("collapses again when the toggle goes back off", () => {
@@ -147,7 +147,7 @@ describe("renderLabelControls — change dispatch", () => {
     const collide = inRoot<HTMLInputElement>(root, ".foliplus-style-collide-input");
     collide.checked = false;
     fire(collide, "change");
-    expect(apply).toHaveBeenCalledWith({ collide: false });
+    expect(apply).toHaveBeenCalledWith({ is_collision_avoided: false });
   });
 
   it("binds color and size live and clamps the size on commit", () => {

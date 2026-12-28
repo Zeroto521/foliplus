@@ -154,7 +154,9 @@ describe("label write funnel", () => {
     ).toBe(false);
     expect(applied).toEqual([]);
     // Non-vacuous: the same branch commits one valid patch.
-    expect(part.setLabel("delegated", { show: false }, STYLE_ORIGIN.PANEL)).toBe(true);
+    expect(part.setLabel("delegated", { is_shown: false }, STYLE_ORIGIN.PANEL)).toBe(
+      true,
+    );
     expect(applied).toHaveLength(1);
   });
 });

@@ -9,7 +9,7 @@
 # ternary or the literal tuple.
 #
 # It also owns the author's central role-defaults declaration
-# (roles={"overlay": {"folded": True}}): that payload is role vocabulary too —
+# (roles={"overlay": {"is_folded": True}}): that payload is role vocabulary too —
 # which roles exist, and what each one defaults to — so it normalizes here
 # rather than in a second module that would have to import this one back.
 from __future__ import annotations
@@ -30,7 +30,7 @@ LAYER_ROLES: tuple[LayerRole, ...] = get_args(LayerRole)
 
 #: The entry keys v1 understands. Anything else rejects the whole entry (warn
 #: once) — a future key is its own card, never silently dropped.
-ROLE_DEFAULT_KEYS = ("folded",)
+ROLE_DEFAULT_KEYS = ("is_folded",)
 
 
 def layer_role(layer: object) -> LayerRole:
@@ -65,12 +65,12 @@ def normalize_role_defaults(
     state downstream, every role stays on its built-in default (expanded)
     rather than folding on a payload the author never saw validated.
 
-    v1 understands one entry shape: ``{"folded": <bool>}``. An unknown key
+    v1 understands one entry shape: ``{"is_folded": <bool>}``. An unknown key
     rejects the whole entry (warn once). A non-mapping *raw*, an unknown
-    section, or a non-bool ``folded`` all warn once and are ignored per-item;
-    a non-bool ``folded`` is treated as expanded (``False``). An absent
-    section becomes an empty mapping — no author opinion, so the role keeps
-    the built-in expanded default.
+    section, or a non-bool ``is_folded`` all warn once and are ignored
+    per-item; a non-bool ``is_folded`` is treated as expanded (``False``). An
+    absent section becomes an empty mapping — no author opinion, so the role
+    keeps the built-in expanded default.
     """
     if raw is None:
         return None
@@ -100,17 +100,17 @@ def normalize_role_defaults(
         if extra:
             reject(
                 section,
-                f"with unknown key(s) {extra}; expected only folded",
+                f"with unknown key(s) {extra}; expected only is_folded",
             )
             out[section] = {}
             continue
-        raw_folded = entry.get("folded", False)
+        raw_folded = entry.get("is_folded", False)
         if isinstance(raw_folded, bool):
-            out[section] = {"folded": raw_folded}
+            out[section] = {"is_folded": raw_folded}
         else:
             reject(
                 section,
-                f"with folded={raw_folded!r}; expected a bool (treated as expanded)",
+                f"with is_folded={raw_folded!r}; expected a bool (treated as expanded)",
             )
             out[section] = {}
     return out

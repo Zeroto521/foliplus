@@ -193,7 +193,7 @@ const makeMap = (n: number) => {
     layerFind: (id: string) => groups[id] ?? null,
   });
   for (const id of Object.keys(groups)) {
-    mgr.setConfig(id, { ...mgr.defaultConfig(), show: true, field: "name" });
+    mgr.setConfig(id, { ...mgr.defaultConfig(), is_shown: true, field: "name" });
     // Builds that layer's canvas and its first plan.
     mgr.renderLabels(id);
   }

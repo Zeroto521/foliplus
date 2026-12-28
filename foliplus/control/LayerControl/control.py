@@ -111,8 +111,8 @@ class LayerControl(BaseControl):
         per folder, keyed by role (multiple folders per role — hence the
         plural ``folders``, unlike the per-layer ``foliplus={"folder": ...}``
         which is singular because one layer belongs to one folder). Entries
-        are ``{"name": ..., "folded": ...}``; only ``name`` is required (a
-        non-empty string), ``folded`` is an optional bool (default expanded).
+        are ``{"name": ..., "is_folded": ...}``; only ``name`` is required (a
+        non-empty string), ``is_folded`` is an optional bool (default expanded).
         This payload declares folder defaults only: membership comes from each
         layer's own `foliplus={"folder": ...}` declaration, never from here.
         A name may be declared even with no members yet — it then has no row to
@@ -122,7 +122,7 @@ class LayerControl(BaseControl):
         survives.
         Declarations of the same name (NFC → whitespace-fold → trim →
         lower-case) merge within one section: the display name keeps the first
-        spelling, ``folded`` is last-wins.
+        spelling, ``is_folded`` is last-wins.
 
     panel_open : bool, default False
         Initial open state of the panel, when the control has one. A stored
@@ -152,7 +152,7 @@ class LayerControl(BaseControl):
 
     Declare per-layer text labels:
 
-    >>> gdf.explore(foliplus={"label": {"field": "name", "collide": False}})
+    >>> gdf.explore(foliplus={"label": {"field": "name", "is_collision_avoided": False}})
 
     Declare a value-based fill that classifies each feature at load:
 
@@ -178,7 +178,7 @@ class LayerControl(BaseControl):
            ``mode`` may name ``solid`` / ``value`` / ``original``.
        * - ``label``
          - dict
-         - the layer's text labels (field + optional format/color/size/collide/show).
+         - the layer's text labels (field + optional format/color/size/is_collision_avoided/is_shown).
        * - ``zoom_range``
          - dict
          - the layer's visible zoom range (``min`` / ``max``).
@@ -260,17 +260,17 @@ class LayerControl(BaseControl):
                 ts="FolderDefaults",
                 name="FolderDefaults",
                 shape={
-                    "overlay": [{"name": "string", "folded": ("bool", "?")}],
-                    "base": [{"name": "string", "folded": ("bool", "?")}],
+                    "overlay": [{"name": "string", "is_folded": ("bool", "?")}],
+                    "base": [{"name": "string", "is_folded": ("bool", "?")}],
                 },
                 config_key="folders",
                 note=(
                     "Central folder-defaults config: author-declared default "
                     "folded state per folder, keyed by role. Entries are "
-                    "{name, folded}; a name may be declared even with no "
+                    "{name, is_folded}; a name may be declared even with no "
                     "members yet. A user override is tri-state: an explicit expand wins "
                     "over an author-folded default; same-name declarations merge "
-                    "(first spelling, folded last-wins).",
+                    "(first spelling, is_folded last-wins).",
                 ),
             ),
         ] = None,
@@ -280,13 +280,13 @@ class LayerControl(BaseControl):
                 ts="RoleDefaults",
                 name="RoleDefaults",
                 shape={
-                    "overlay": {"folded": ("bool", "?")},
-                    "base": {"folded": ("bool", "?")},
+                    "overlay": {"is_folded": ("bool", "?")},
+                    "base": {"is_folded": ("bool", "?")},
                 },
                 config_key="roles",
                 note=(
                     "Central role-defaults config: author-declared default "
-                    "folded state per role. Entries are {folded}; an absent "
+                    "folded state per role. Entries are {is_folded}; an absent "
                     "role keeps the built-in expanded default. A user override is "
                     "tri-state: an explicit fold or expand wins over the "
                     "author default.",
@@ -301,12 +301,12 @@ class LayerControl(BaseControl):
         self.collapse_on_outside = collapse_on_outside
         self.icon_prefix = icon_prefix
         # The author writes folders={"overlay": [...], "base": [...]}; CONF
-        # carries the normalized {name, folded} lists under the shared
+        # carries the normalized {name, is_folded} lists under the shared
         # `folders` key. Invalid declarations warn once and stay None (every
         # folder keeps the built-in expanded default).
         self.folders = normalize_folder_defaults(folders)
-        # The author writes roles={"overlay": {"folded": True}, ...}; CONF
-        # carries the normalized {folded} mappings under the shared `roles`
+        # The author writes roles={"overlay": {"is_folded": True}, ...}; CONF
+        # carries the normalized {is_folded} mappings under the shared `roles`
         # key. Invalid declarations warn once and stay None (every role keeps
         # the built-in expanded default).
         self.roles = normalize_role_defaults(roles)
@@ -326,7 +326,7 @@ class LayerControl(BaseControl):
         Returns
         -------
         dict
-            ``{"data": [{"name", "id", "role", "show"}, ...]}`` with optional
+            ``{"data": [{"name", "id", "role", "is_shown"}, ...]}`` with optional
             ``fill_author`` / ``zoom_range`` — the ``data`` key is merged into the JS
             ``CONFIG`` object by :meth:`BaseControl._build_config`.
         """

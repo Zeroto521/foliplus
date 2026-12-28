@@ -25,7 +25,7 @@ const staleLayer = {
   overrides: ["visible", "opacity"],
   visible: false,
   opacity: 0.4,
-  label: { show: true, field: "score", color: "#445566" },
+  label: { is_shown: true, field: "score", color: "#445566" },
   filter: { generic: { value: RANGE, owned: true } },
 };
 
@@ -57,7 +57,7 @@ describe("LayerControl persistence — absent live rows never revive stale field
   it("deleteLayer removes a layer that has overrides, label and a persisted filter", () => {
     const { manager, map } = initFixture({ beforeController: seedStale(staleLayer) });
     manager.label.setConfig("base1", {
-      show: true,
+      is_shown: true,
       field: "score",
       color: "#445566",
     } as never);
@@ -79,7 +79,7 @@ describe("LayerControl persistence — absent live rows never revive stale field
   it('clearPersisted("all") clears overrides, label, visible and filters from storage', () => {
     const { manager, map } = initFixture({ beforeController: seedStale(staleLayer) });
     manager.label.setConfig("base1", {
-      show: true,
+      is_shown: true,
       field: "score",
       color: "#445566",
     } as never);
@@ -124,7 +124,7 @@ describe("LayerControl persistence — absent live rows never revive stale field
       },
     });
     manager.label.setConfig("base1", {
-      show: true,
+      is_shown: true,
       field: "score",
       color: "#445566",
     } as never);

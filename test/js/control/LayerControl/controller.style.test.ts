@@ -73,7 +73,7 @@ describe("LayerApi.getStyle", () => {
     // The provider owns the component's paint, not the label dimension: its
     // label keys never override the value the core seam resolved.
     expect(snap!.label?.color).toBe("#ffffff");
-    expect(snap!.label?.show).toBe(false);
+    expect(snap!.label?.is_shown).toBe(false);
   });
 
   it("catches a throwing styleProvider and returns registry values", () => {
@@ -150,7 +150,7 @@ describe("LayerApi.getStyle", () => {
     });
     const snap = manager.getStyle("nls1");
     // typeof "yes" !== "boolean" so the branch is not entered.
-    expect(snap!.label?.show).toBe(false);
+    expect(snap!.label?.is_shown).toBe(false);
   });
 
   it("styleProvider non-number borderWeight falls through to registry default", () => {
@@ -312,7 +312,7 @@ describe("LayerApi.getStyle", () => {
       styleProvider: () => ({ labelShow: true, labelCollide: true }),
     });
     const snap = manager.getStyle("lcol")!;
-    expect(snap.label?.show).toBe(false);
+    expect(snap.label?.is_shown).toBe(false);
   });
 
   it("no label config means no label block in snapshot", () => {
@@ -326,7 +326,7 @@ describe("LayerApi.getStyle", () => {
     // setup, so the snapshot always has a label block for an overlay row.
     const snap = manager.getStyle("nolbl1");
     expect(snap!.label).toBeDefined();
-    expect(snap!.label!.show).toBe(false);
+    expect(snap!.label!.is_shown).toBe(false);
   });
 
   it("polygon leaf: a fill carrier reports per-feature paint with no aggregate colour", () => {
@@ -384,7 +384,7 @@ describe("LayerApi.getStyle", () => {
     // declaration -> intent), which always yields a complete config; the
     // capability gate only decides whether the provenance is reported.
     const snap = manager.getStyle("nolbl2");
-    expect(snap!.label?.show).toBe(false);
+    expect(snap!.label?.is_shown).toBe(false);
     expect(snap!.provenance.label).toBe("author");
   });
 
@@ -550,21 +550,21 @@ describe("label read single source", () => {
     manager.registerLayer({ id: "lbl1", name: "Lbl", role: "overlay", layer });
     declareLabelCapability(manager, "lbl1");
     ui.c.label.setConfig("lbl1", {
-      show: true,
+      is_shown: true,
       field: "value",
       color: "#102030",
       size: 13,
       format: "int",
-      collide: false,
+      is_collision_avoided: false,
     });
     const snap = manager.getStyle("lbl1")!;
     expect(snap.label).toEqual({
-      show: true,
+      is_shown: true,
       field: "value",
       color: "#102030",
       size: 13,
       format: "int",
-      collide: false,
+      is_collision_avoided: false,
     });
     expect(snap.provenance.label).toBe("intent");
   });
@@ -578,7 +578,7 @@ describe("label read single source", () => {
     manager.registerLayer({ id: "lbl0", name: "Lbl0", role: "overlay", layer });
     declareLabelCapability(manager, "lbl0");
     const snap = manager.getStyle("lbl0")!;
-    expect(snap.label?.show).toBe(false);
+    expect(snap.label?.is_shown).toBe(false);
     expect(snap.provenance.label).toBe("author");
   });
 
@@ -591,8 +591,8 @@ describe("label read single source", () => {
           id: "lbl2",
           name: "Lbl2",
           role: "overlay",
-          show: true,
-          label: { show: true, field: "value", color: "#445566" },
+          is_shown: true,
+          label: { is_shown: true, field: "value", color: "#445566" },
         },
       ],
     });
@@ -600,7 +600,7 @@ describe("label read single source", () => {
     manager.registerLayer({ id: "lbl2", name: "Lbl2", role: "overlay", layer });
     declareLabelCapability(manager, "lbl2");
     const snap = manager.getStyle("lbl2")!;
-    expect(snap.label?.show).toBe(true);
+    expect(snap.label?.is_shown).toBe(true);
     expect(snap.label?.color).toBe("#445566");
     expect(snap.provenance.label).toBe("declared");
   });
@@ -617,8 +617,8 @@ describe("label read single source", () => {
           id: "lbl5",
           name: "Lbl5",
           role: "overlay",
-          show: true,
-          label: { show: true, field: "value", color: "#445566", size: 11 },
+          is_shown: true,
+          label: { is_shown: true, field: "value", color: "#445566", size: 11 },
         },
       ],
     });
@@ -626,12 +626,12 @@ describe("label read single source", () => {
     manager.registerLayer({ id: "lbl5", name: "Lbl5", role: "overlay", layer });
     declareLabelCapability(manager, "lbl5");
     ui.c.label.setConfig("lbl5", {
-      show: true,
+      is_shown: true,
       field: "value",
       color: "#0f0f0f",
       size: 12,
       format: "auto",
-      collide: true,
+      is_collision_avoided: true,
     });
     const snap = manager.getStyle("lbl5")!;
     expect(snap.label?.color).toBe("#0f0f0f");
@@ -651,7 +651,7 @@ describe("label read single source", () => {
     });
     declareLabelCapability(manager, "lbl3");
     const snap = manager.getStyle("lbl3")!;
-    expect(snap.label?.show).toBe(false);
+    expect(snap.label?.is_shown).toBe(false);
     expect(snap.label?.color).toBe("#ffffff");
     expect(snap.provenance.label).toBe("author");
   });
@@ -668,25 +668,25 @@ describe("label read single source", () => {
     // will render, not an empty/raw store record. A descriptor that read the
     // store directly (or returned undefined) fails here.
     expect(LABEL_DIMENSION.value(ui, "lbl4")).toMatchObject({
-      show: false,
+      is_shown: false,
       field: "",
       format: "auto",
     });
     ui.c.label.setConfig("lbl4", {
-      show: true,
+      is_shown: true,
       field: "value",
       color: "#0f0f0f",
       size: 12,
       format: "auto",
-      collide: true,
+      is_collision_avoided: true,
     });
     expect(LABEL_DIMENSION.value(ui, "lbl4")).toEqual({
-      show: true,
+      is_shown: true,
       field: "value",
       color: "#0f0f0f",
       size: 12,
       format: "auto",
-      collide: true,
+      is_collision_avoided: true,
     });
   });
 });

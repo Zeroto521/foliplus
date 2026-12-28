@@ -5,8 +5,8 @@ consumer is the JS panel's label manager. Before this module Python checked
 only that the block was a mapping, so a wrong type, an unknown key or an
 out-of-range value was silently dropped by the JS reader - the author saw a
 built-in default instead of a typo. This normalizer owns the values (the
-format vocabulary, the color hex shape, the size bounds, the field/collide/
-show types) and reports every rejected key once, so "declared but unusable"
+format vocabulary, the color hex shape, the size bounds, the field/
+is_collision_avoided/is_shown types) and reports every rejected key once, so "declared but unusable"
 is a warning rather than a silent downgrade.
 
 The normalized record is the one fact the JS side reads: _collect.py puts it
@@ -55,7 +55,9 @@ LABEL_SIZE_MAX = 32
 
 #: The keys the block accepts - the dimensions the style drawer's label row
 #: can set. A reported unknown key is dropped; the remaining keys still apply.
-_LABEL_KEYS = ("field", "format", "color", "size", "collide", "show")
+#: The booleans carry the is_ prefix (is_shown / is_collision_avoided) so the
+#: label-record keys stay unambiguous against the flat surfaces' label_* keys.
+_LABEL_KEYS = ("field", "format", "color", "size", "is_collision_avoided", "is_shown")
 
 
 def normalize_label(
@@ -68,7 +70,7 @@ def normalize_label(
     """Normalize one declared foliplus={"label": {...}} block.
 
     Returns the canonical partial record (only the keys the author wrote, plus
-    the show a declared field implies) when anything in the block is usable,
+    the is_shown a declared field implies) when anything in the block is usable,
     else None: "not declared" and "declared but unusable" are the same state
     downstream - the label config stays on its built-in default rather than
     showing a value the author never saw accepted.
@@ -78,9 +80,9 @@ def normalize_label(
     while the others (a valid field, format) still apply. Unknown keys warn
     too. field must be a non-empty string, format one of NUMBER_FORMATS,
     color a CSS hex, size a finite number (clamped to LABEL_SIZE_MIN..
-    LABEL_SIZE_MAX with a warning), and collide / show booleans.
+    LABEL_SIZE_MAX with a warning), and is_collision_avoided / is_shown booleans.
 
-    Declaring a field turns the labels on unless show says otherwise - the
+    Declaring a field turns the labels on unless is_shown says otherwise - the
     built-in default is off, so the field alone would only be the panel's
     starting value. That rule lives here rather than in the JS reader so the
     record stays the single, complete declaration fact.
@@ -181,24 +183,27 @@ def normalize_label(
                 whole = int(clamped)
                 record["size"] = whole if clamped == whole else clamped
 
-    if "collide" in raw:
-        if not isinstance(raw["collide"], bool):
-            message = f"with a collide {raw['collide']!r}; expected a bool"
+    if "is_collision_avoided" in raw:
+        if not isinstance(raw["is_collision_avoided"], bool):
+            message = (
+                f"with a is_collision_avoided {raw['is_collision_avoided']!r}; "
+                "expected a bool"
+            )
             reject(message, message)
         else:
-            record["collide"] = raw["collide"]
+            record["is_collision_avoided"] = raw["is_collision_avoided"]
 
-    if "show" in raw:
-        if not isinstance(raw["show"], bool):
-            message = f"with a show {raw['show']!r}; expected a bool"
+    if "is_shown" in raw:
+        if not isinstance(raw["is_shown"], bool):
+            message = f"with a is_shown {raw['is_shown']!r}; expected a bool"
             reject(message, message)
         else:
-            record["show"] = raw["show"]
-    if "show" not in record and "field" in record:
-        # A declared field turns the labels on; an explicit show:false remains
-        # the escape hatch (name the field for the panel, keep the map clean).
-        # An invalid show is ignored like an absent one, so the field rule
-        # still applies rather than leaving the labels silently off.
-        record["show"] = True
+            record["is_shown"] = raw["is_shown"]
+    if "is_shown" not in record and "field" in record:
+        # A declared field turns the labels on; an explicit is_shown:false
+        # remains the escape hatch (name the field for the panel, keep the map
+        # clean). An invalid is_shown is ignored like an absent one, so the
+        # field rule still applies rather than leaving the labels silently off.
+        record["is_shown"] = True
 
     return record or None

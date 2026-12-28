@@ -48,7 +48,7 @@ describe("label write side", () => {
 
   it("returns false for an unregistered id", () => {
     const { manager } = initFixture();
-    expect(manager.setStyle("ghost", { label: { show: true } })).toBe(false);
+    expect(manager.setStyle("ghost", { label: { is_shown: true } })).toBe(false);
   });
 
   it("returns false before attach", () => {
@@ -59,7 +59,7 @@ describe("label write side", () => {
     manager.map.hasLayer.mockReturnValue(true);
     manager.registerLayer({ id: "w4", name: "W4", role: "overlay", layer });
     manager.ui = null;
-    expect(manager.setStyle("w4", { label: { show: true } })).toBe(false);
+    expect(manager.setStyle("w4", { label: { is_shown: true } })).toBe(false);
   });
 
   it("returns false for a surface with no label dimension", () => {
@@ -76,7 +76,7 @@ describe("label write side", () => {
       capabilities: Record<string, unknown>;
     };
     surface.capabilities = { ...surface.capabilities, label: "none" };
-    expect(manager.setStyle("w0", { label: { show: true } })).toBe(false);
+    expect(manager.setStyle("w0", { label: { is_shown: true } })).toBe(false);
     expect(manager.getStyle("w0")!.provenance.label).toBe("none");
   });
 
@@ -90,12 +90,12 @@ describe("label write side", () => {
     declareLabelCapability(manager, "w1");
     const { rendered, saved } = silenceLabelSideEffects(ui);
     const patch = {
-      show: true,
+      is_shown: true,
       field: "value",
       color: "#102030",
       size: 13,
       format: "int" as const,
-      collide: false,
+      is_collision_avoided: false,
     };
     expect(manager.setStyle("w1", { label: patch })).toBe(true);
     expect(rendered).toHaveBeenCalledWith("w1");
@@ -114,8 +114,8 @@ describe("label write side", () => {
           id: "w2",
           name: "W2",
           role: "overlay",
-          show: true,
-          label: { show: true, field: "value", color: "#445566" },
+          is_shown: true,
+          label: { is_shown: true, field: "value", color: "#445566" },
         },
       ],
     });
@@ -128,7 +128,7 @@ describe("label write side", () => {
     expect(manager.setStyle("w2", { label: { size: 15 } })).toBe(true);
     const snap = manager.getStyle("w2")!;
     expect(snap.label).toMatchObject({
-      show: true,
+      is_shown: true,
       field: "value",
       color: "#445566",
       size: 15,
@@ -141,11 +141,11 @@ describe("label write side", () => {
     // already parses), not the sparse patch: a later layer update cannot make
     // an unpatched declaration key fall back to the built-in default.
     expect(Object.keys(ui.c.label.getConfig("w2")).sort()).toEqual([
-      "collide",
       "color",
       "field",
       "format",
-      "show",
+      "is_collision_avoided",
+      "is_shown",
       "size",
     ]);
   });
@@ -176,17 +176,17 @@ describe("label write side", () => {
     silenceLabelSideEffects(ui);
     // A host may pass a wider object (JSON payload, spread of defaults): the
     // known key lands, the unknown key is dropped rather than persisted.
-    const mixed = { show: true, bogus: "x" } as unknown as Partial<LabelConfig>;
+    const mixed = { is_shown: true, bogus: "x" } as unknown as Partial<LabelConfig>;
     expect(manager.setStyle("w5", { label: mixed })).toBe(true);
-    expect(manager.getStyle("w5")!.label?.show).toBe(true);
+    expect(manager.getStyle("w5")!.label?.is_shown).toBe(true);
     expect(manager.getStyle("w5")!.provenance.label).toBe("intent");
     const stored = ui.c.label.getConfig("w5");
     expect(Object.keys(stored).sort()).toEqual([
-      "collide",
       "color",
       "field",
       "format",
-      "show",
+      "is_collision_avoided",
+      "is_shown",
       "size",
     ]);
     expect(stored).not.toHaveProperty("bogus");
@@ -210,13 +210,13 @@ describe("label write side", () => {
       capabilities: Record<string, unknown>;
     };
     surface.capabilities = { ...surface.capabilities, label: "pane" };
-    expect(manager.setStyle("w6", { label: { show: false } })).toBe(true);
-    expect(apply).toHaveBeenCalledWith({ label: { show: false } });
+    expect(manager.setStyle("w6", { label: { is_shown: false } })).toBe(true);
+    expect(apply).toHaveBeenCalledWith({ label: { is_shown: false } });
     expect(ui.c.label.hasConfig("w6")).toBe(false);
     // The component's own write never reaches the dimension read: the seam
     // reports the stored intent (none here), not the provider's fields.
     const snap = manager.getStyle("w6")!;
-    expect(snap.label?.show).toBe(false);
+    expect(snap.label?.is_shown).toBe(false);
     expect(snap.provenance.label).toBe("author");
   });
 
@@ -233,7 +233,7 @@ describe("label write side", () => {
     const seen: string[] = [];
     ui.events.on(EVENTS.LAYER_STYLE_CHANGED, payload => seen.push(payload.id));
 
-    expect(manager.setStyle("w7", { label: { show: true } })).toBe(true);
+    expect(manager.setStyle("w7", { label: { is_shown: true } })).toBe(true);
 
     expect(seen).toEqual(["w7"]);
     expect(publish).toHaveBeenCalledTimes(1);
@@ -264,8 +264,8 @@ describe("label write side", () => {
     const { manager, ui } = initFixture();
     manager.map.hasLayer.mockReturnValue(true);
     let currentShow = true;
-    const apply = vi.fn((patch: { label?: { show?: boolean } }) => {
-      currentShow = patch.label?.show ?? currentShow;
+    const apply = vi.fn((patch: { label?: { is_shown?: boolean } }) => {
+      currentShow = patch.label?.is_shown ?? currentShow;
       return true;
     });
     manager.registerLayer({
@@ -282,13 +282,13 @@ describe("label write side", () => {
     surface.capabilities = { ...surface.capabilities, label: "pane" };
     const publish = vi.spyOn(ui.events, "publish");
 
-    expect(manager.setStyle("w9", { label: { show: false } })).toBe(true);
+    expect(manager.setStyle("w9", { label: { is_shown: false } })).toBe(true);
     expect(publish).toHaveBeenLastCalledWith(
       "foliplus:layer:style-changed",
       { id: "w9" },
       { kind: "programmatic", via: "self" },
     );
-    expect(manager.setLabelFromPanel("w9", { show: true })).toBe(true);
+    expect(manager.setLabelFromPanel("w9", { is_shown: true })).toBe(true);
     expect(publish).toHaveBeenLastCalledWith(
       "foliplus:layer:style-changed",
       { id: "w9" },
@@ -316,7 +316,7 @@ describe("label write side", () => {
     surface.capabilities = { ...surface.capabilities, label: "pane" };
     const publish = vi.spyOn(ui.events, "publish");
 
-    expect(() => manager.setStyle("wa", { label: { show: false } })).toThrow(
+    expect(() => manager.setStyle("wa", { label: { is_shown: false } })).toThrow(
       "delegated boom",
     );
 
@@ -364,7 +364,7 @@ describe("label write side", () => {
 
     expect(
       manager.setStyle("wc", {
-        label: { show: true },
+        label: { is_shown: true },
         border: { color: "#102030", weight: 3 },
       }),
     ).toBe(true);
@@ -414,7 +414,7 @@ describe("label write side", () => {
 
     expect(
       manager.setStyle("we", {
-        label: { show: true },
+        label: { is_shown: true },
         border: { weight: "wide" as never },
       }),
     ).toBe(false);
@@ -459,7 +459,7 @@ describe("label write side", () => {
 
     expect(
       manager.setStyle("wg", {
-        label: { show: current.show },
+        label: { is_shown: current.is_shown },
         border: { weight: 4 },
       }),
     ).toBe(true);
@@ -487,7 +487,7 @@ describe("label write side", () => {
     const publish = vi.spyOn(ui.events, "publish");
 
     expect(
-      manager.setStyle("wh", { label: { show: true }, border: { weight: 2 } }),
+      manager.setStyle("wh", { label: { is_shown: true }, border: { weight: 2 } }),
     ).toBe(true);
 
     expect(publish).toHaveBeenCalledTimes(1);
@@ -518,7 +518,7 @@ describe("label write side", () => {
 
     expect(
       manager.setStyle("wi", {
-        label: { show: current.show },
+        label: { is_shown: current.is_shown },
         border: { weight: 7 },
       }),
     ).toBe(false);
@@ -541,7 +541,7 @@ describe("label write side", () => {
     const publish = vi.spyOn(ui.events, "publish");
 
     expect(
-      manager.setStyle("wj", { label: { show: true }, border: { weight: 5 } }),
+      manager.setStyle("wj", { label: { is_shown: true }, border: { weight: 5 } }),
     ).toBe(true);
 
     expect(apply).toHaveBeenCalledTimes(1);
@@ -564,7 +564,7 @@ describe("label write side", () => {
     const publish = vi.spyOn(ui.events, "publish");
 
     expect(
-      manager.setStyle("wk", { label: { show: true }, border: { weight: 2 } }),
+      manager.setStyle("wk", { label: { is_shown: true }, border: { weight: 2 } }),
     ).toBe(false);
 
     expect(apply).not.toHaveBeenCalled();
@@ -587,13 +587,13 @@ describe("label write side", () => {
     const publish = vi.spyOn(ui.events, "publish");
 
     expect(
-      manager.setStyle("wo", { label: { show: false }, border: { weight: 5 } }),
+      manager.setStyle("wo", { label: { is_shown: false }, border: { weight: 5 } }),
     ).toBe(false);
     expect(apply).not.toHaveBeenCalled();
     expect(publish).not.toHaveBeenCalled();
 
     // The declared domain alone still commits.
-    expect(manager.setStyle("wo", { label: { show: false } })).toBe(true);
+    expect(manager.setStyle("wo", { label: { is_shown: false } })).toBe(true);
     expect(apply).toHaveBeenCalledTimes(1);
   });
 
@@ -658,7 +658,7 @@ describe("label write side", () => {
     const publish = vi.spyOn(ui.events, "publish");
 
     expect(() =>
-      manager.setStyle("wm", { label: { show: true }, border: { weight: 2 } }),
+      manager.setStyle("wm", { label: { is_shown: true }, border: { weight: 2 } }),
     ).toThrow("border boom");
 
     // No silent partial commit: the label write was undone and nothing was
@@ -697,7 +697,7 @@ describe("label write side", () => {
     const publish = vi.spyOn(ui.events, "publish");
 
     expect(() =>
-      manager.setStyle("wn", { label: { show: true }, border: { weight: 2 } }),
+      manager.setStyle("wn", { label: { is_shown: true }, border: { weight: 2 } }),
     ).toThrow("border boom");
 
     expect(ui.c.label.getConfig("wn")).toEqual(before);

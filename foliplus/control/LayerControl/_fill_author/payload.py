@@ -107,7 +107,7 @@ def fill_author(
         "stops": colors,
     }
     if capped:
-        payload["capped"] = True
+        payload["is_capped"] = True
     if not per_feature:
         return payload
     paired = pair_scale(colormaps, features, claimed)
@@ -120,7 +120,7 @@ def fill_author(
         # panel reads a bare {"kind": "continuous"} as Equal Interval, the
         # honest statement that a LinearColormap is an interval ramp, not a
         # claim about the author's scheme. stops stay the sampled strip in
-        # feature-discovery order, so the record marks it "ordered": False:
+        # feature-discovery order, so the record marks it "is_ordered": False:
         # only a paired scale's stops are domain order, and the bar must sort
         # a discovery-order strip (by lightness) instead of trusting it.
         # column / vmin / vmax / method are deliberately NOT written (a guess
@@ -130,7 +130,7 @@ def fill_author(
         # panel can still describe from its own colors, and reading it as
         # continuous would be the approximation this threshold exists to avoid.
         if per_feature and (capped or len(colors) > FILL_AUTHOR_CONTINUOUS_THRESHOLD):
-            payload["scale"] = {"kind": "continuous", "ordered": False}
+            payload["scale"] = {"kind": "continuous", "is_ordered": False}
         return payload
     colormap, column = paired
     scale, stops = scale_payload(colormap, column)

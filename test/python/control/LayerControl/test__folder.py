@@ -4,7 +4,7 @@ The author passes ``folders={"overlay": [...], "base": [...]}`` to
 ``LayerControl``; this module normalises it into the CONF contract the JS
 side reads. These tests pin the verdict rules: a malformed declaration warns
 once and is ignored (never raises, never hides data), same-name declarations
-merge last-wins on ``folded``, and the returned mapping always carries both
+merge last-wins on ``is_folded``, and the returned mapping always carries both
 sections.
 """
 
@@ -34,18 +34,18 @@ class TestNormalizeFolders:
     def test_basic_entries_round_trip(self) -> None:
         result = normalize_folder_defaults(
             {
-                "overlay": [{"name": "业务数据", "folded": True}],
+                "overlay": [{"name": "业务数据", "is_folded": True}],
                 "base": [{"name": "底图"}],
             }
         )
         assert result == {
-            "overlay": [{"name": "业务数据", "folded": True}],
-            "base": [{"name": "底图", "folded": False}],
+            "overlay": [{"name": "业务数据", "is_folded": True}],
+            "base": [{"name": "底图", "is_folded": False}],
         }
 
     def test_missing_section_becomes_empty_list(self) -> None:
         result = normalize_folder_defaults({"overlay": [{"name": "A"}]})
-        assert result == {"overlay": [{"name": "A", "folded": False}], "base": []}
+        assert result == {"overlay": [{"name": "A", "is_folded": False}], "base": []}
 
     def test_unknown_section_warns_once_and_is_ignored(self) -> None:
         # A section nobody declares is a typo the author would never hear about
@@ -61,8 +61,8 @@ class TestNormalizeFolders:
                 }
             )
         assert result == {
-            "overlay": [{"name": "A", "folded": False}],
-            "base": [{"name": "B", "folded": False}],
+            "overlay": [{"name": "A", "is_folded": False}],
+            "base": [{"name": "B", "is_folded": False}],
         }
         assert sum("unknown section" in str(w.message) for w in record) == 1
 
@@ -74,9 +74,9 @@ class TestNormalizeFolders:
     def test_non_bool_folded_warns_and_treats_as_expanded(self) -> None:
         with pytest.warns(UserWarning, match="expected a bool"):
             result = normalize_folder_defaults(
-                {"overlay": [{"name": "A", "folded": "yes"}]}
+                {"overlay": [{"name": "A", "is_folded": "yes"}]}
             )
-        assert result == {"overlay": [{"name": "A", "folded": False}], "base": []}
+        assert result == {"overlay": [{"name": "A", "is_folded": False}], "base": []}
 
     def test_non_string_name_warns_and_is_ignored(self) -> None:
         with pytest.warns(UserWarning, match="non-empty string"):
@@ -92,13 +92,13 @@ class TestNormalizeFolders:
         result = normalize_folder_defaults(
             {
                 "overlay": [
-                    {"name": "业务数据", "folded": True},
-                    {"name": " 业务数据 ", "folded": False},
+                    {"name": "业务数据", "is_folded": True},
+                    {"name": " 业务数据 ", "is_folded": False},
                 ],
             }
         )
         assert result == {
-            "overlay": [{"name": "业务数据", "folded": False}],
+            "overlay": [{"name": "业务数据", "is_folded": False}],
             "base": [],
         }
 
@@ -112,7 +112,7 @@ class TestNormalizeFolders:
             }
         )
         assert result == {
-            "overlay": [{"name": "业务数据", "folded": False}],
+            "overlay": [{"name": "业务数据", "is_folded": False}],
             "base": [],
         }
 
@@ -156,12 +156,12 @@ class TestFolderKey:
         result = normalize_folder_defaults(
             {
                 "overlay": [
-                    {"name": "A\u001cB", "folded": True},
-                    {"name": "A B", "folded": False},
+                    {"name": "A\u001cB", "is_folded": True},
+                    {"name": "A B", "is_folded": False},
                 ],
             }
         )
-        assert result == {"overlay": [{"name": "A B", "folded": False}], "base": []}
+        assert result == {"overlay": [{"name": "A B", "is_folded": False}], "base": []}
 
     def test_matches_js_to_lowercase_not_casefold(self) -> None:
         # The shared folder identity is Default Case Conversion (JS
@@ -192,13 +192,15 @@ class TestLayerControlFoldersConfig:
 
     def test_folders_serialises_into_config(self) -> None:
 
-        ctrl = LayerControl(folders={"overlay": [{"name": "业务数据", "folded": True}]})
+        ctrl = LayerControl(
+            folders={"overlay": [{"name": "业务数据", "is_folded": True}]}
+        )
         # No layer claims the declared folder yet, so serialising it warns; the
         # declaration still reaches CONF (it carries the fold default, not a row).
         with pytest.warns(UserWarning, match="no layer declares"):
             cfg = ctrl._build_config()
         assert cfg["folders"] == {
-            "overlay": [{"name": "业务数据", "folded": True}],
+            "overlay": [{"name": "业务数据", "is_folded": True}],
             "base": [],
         }
 
@@ -221,9 +223,9 @@ class TestUnclaimedFolderDeclaration:
     def test_unclaimed_folder_warns(self) -> None:
 
         m = folium.Map(location=[26.08, 119.30], zoom_start=12)
-        LayerControl(folders={"overlay": [{"name": "Phantom", "folded": True}]}).add_to(
-            m
-        )
+        LayerControl(
+            folders={"overlay": [{"name": "Phantom", "is_folded": True}]}
+        ).add_to(m)
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
             m.get_root().render()
@@ -238,7 +240,9 @@ class TestUnclaimedFolderDeclaration:
         )
         m = folium.Map(location=[26.08, 119.30], zoom_start=12)
         layer.add_to(m)
-        LayerControl(folders={"overlay": [{"name": "Live", "folded": True}]}).add_to(m)
+        LayerControl(folders={"overlay": [{"name": "Live", "is_folded": True}]}).add_to(
+            m
+        )
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
             m.get_root().render()
@@ -252,9 +256,9 @@ class TestUnclaimedFolderDeclaration:
         # the control alone (no layers) and read the serialised folders= payload.
 
         m = folium.Map(location=[26.08, 119.30], zoom_start=12)
-        LayerControl(folders={"overlay": [{"name": "Phantom", "folded": True}]}).add_to(
-            m
-        )
+        LayerControl(
+            folders={"overlay": [{"name": "Phantom", "is_folded": True}]}
+        ).add_to(m)
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
             html = m.get_root().render()
@@ -263,7 +267,7 @@ class TestUnclaimedFolderDeclaration:
         end = html.index(";", start)
         conf = json.loads(html[start:end])
         assert conf["folders"] == {
-            "overlay": [{"name": "Phantom", "folded": True}],
+            "overlay": [{"name": "Phantom", "is_folded": True}],
             "base": [],
         }
         # The warning fired exactly once for the one unclaimed declaration.

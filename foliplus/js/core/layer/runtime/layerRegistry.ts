@@ -248,7 +248,7 @@ class LayerRegistry {
       // absent, and the seed sites apply folium's `true` default. Normalizing
       // here would make every reader's `?? true` dead code — and would invent
       // a value for the callers that never spoke.
-      show: opts.show ?? existingLi?.show,
+      is_shown: opts.is_shown ?? existingLi?.is_shown,
       paneName: opts.paneName ?? existingLi?.paneName ?? null,
       paneSpecs: opts.paneSpecs ?? existingLi?.paneSpecs ?? [],
       // The only externally supplied HTML in the layer model: callers of

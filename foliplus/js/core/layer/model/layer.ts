@@ -97,7 +97,7 @@ interface FillAuthor {
   stops: string[];
   /** True when the layer paints more distinct colors than the strip samples,
    *  so `distinct` is a cap (the panel shows "64+"). */
-  capped?: boolean;
+  is_capped?: boolean;
   /** Absent when the author declared no scale for this layer, or when the
    *  scale's caption belonged to another layer (the panel then shows the strip
    *  without a field, and a stepped layer keeps its colors but not its levels
@@ -144,13 +144,13 @@ interface LayerRecord {
   /** See {@link RegisterLayerOpts.opacityBake}. */
   opacityBake?: "commit" | "redraw";
   role: LayerRole;
-  /** Author's declared initial visibility — carried from CONFIG `data[].show`
+  /** Author's declared initial visibility — carried from CONFIG `data[].is_shown`
    *  (Python's `item.show` on the folium Layer). Absent means the author did
    *  not declare one; the UI reads it through `?? true` (folium's own
    *  default) at the seed sites. This is the single source those seeds write
    *  into the UI's author-default overrides, replacing the old
    *  `snapshotAuthorVisible` inference from `map.hasLayer`. */
-  show?: boolean;
+  is_shown?: boolean;
   paneName: string | null;
   /** The panes this layer paints into, in draw order. */
   paneSpecs: PaneSpec[];

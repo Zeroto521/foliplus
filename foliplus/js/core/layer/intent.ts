@@ -142,14 +142,14 @@ const isValueConfig = (value: unknown): value is ValueConfig => {
 
 /** Per-layer label config (matches what persistence stores). */
 interface LabelConfig {
-  show: boolean;
+  is_shown: boolean;
   field: string;
   /** Runtime paint overrides — fall back to the shared --foliplus-label-* tokens. */
   color: string;
   size: number;
   format: NumberStyle;
   /** Whether this layer's own labels thin themselves out where they overlap. */
-  collide: boolean;
+  is_collision_avoided: boolean;
 }
 
 /** A dimension the user has actually set. `overrides` is the provenance half of
@@ -209,7 +209,7 @@ type LayerOverride =
  *     feeding an incremental write → freeze on first write (a re-read would
  *     feed the leaf its own last write — the slider compounds); no carrier
  *     to read → seed once at the delivery point, where a *fact* (Python's
- *     `data[].show`) beats an observation of map state. The readers
+ *     `data[].is_shown`) beats an observation of map state. The readers
  *     today follow exactly this split — `styleBaseOf` (fill and border
  *     color/weight/opacity) live, `authorOpacityBase` / `authorZoomBounds`
  *     frozen, `authorVisible` seeded.

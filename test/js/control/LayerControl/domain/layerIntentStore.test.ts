@@ -12,12 +12,12 @@ import type { LayerOverride, PersistedLayerState } from "#control/LayerControl/t
 
 const ann = (over: Record<string, unknown> = {}) =>
   ({
-    show: true,
+    is_shown: true,
     field: "name",
     color: "#333333",
     size: 12,
     format: "plain",
-    collide: true,
+    is_collision_avoided: true,
     ...over,
   }) as never;
 

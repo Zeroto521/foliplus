@@ -139,7 +139,7 @@ const authorZoomRowRange = (
  *  Two sources, one predicate. The user's stored range wins when it exists
  *  (the persisted choice is the user's, and nothing in foliplus writes
  *  through it); otherwise the author's `foliplus={"zoom_range": {...}}` declaration
- *  is the policy, exactly as `data[].show` is the author default for
+ *  is the policy, exactly as `data[].is_shown` is the author default for
  *  visibility. A layer with neither is unconstrained.
  *
  *  The map's range can be narrower than either range's endpoints (a basemap
@@ -194,7 +194,7 @@ const policyOf = (ui: LayerUI, layerInfo: LayerRecord): boolean => {
 };
 
 /** The user's own visibility choice, or the author's declared default
- *  (read from CONFIG `data[].show`, seeded into the UI's author-default
+ *  (read from CONFIG `data[].is_shown`, seeded into the UI's author-default
  *  overrides at attach time) when the user never touched it. This is the single entry
  *  point other modules — `syncNoBasemap`, `rowView`, and the executor's
  *  baseline — read the intent through, so no mirror is stored on the layer
@@ -253,7 +253,7 @@ function currentOpacity(
  *  policy inputs (focus, map zoom). Read-only. */
 const projectLayer = (ui: LayerUI, layerInfo: LayerRecord): Projection => {
   const id = layerInfo.id;
-  // The author's default is the CONFIG `data[].show` fact, seeded into
+  // The author's default is the CONFIG `data[].is_shown` fact, seeded into
   // author-default overrides at attach time (initial layers) or
   // registration time (late-registered layers) — read through
   // `intentVisibleOf` below, never off the map's own state.

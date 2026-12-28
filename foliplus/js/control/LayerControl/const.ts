@@ -467,7 +467,7 @@ const AUTHOR_ZOOM_FALLBACK_MAX = 20;
 
 /** Default label config for a layer (disabled). */
 const DEFAULT_LABEL = {
-  show: false,
+  is_shown: false,
   field: "",
   color: DEFAULT_LABEL_COLOR,
   size: LABEL_SIZE.SIZE_DEFAULT,

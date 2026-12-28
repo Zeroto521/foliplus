@@ -67,10 +67,10 @@ describe("LayerControl style-panel dimension registry", () => {
     expect(LABEL_DIMENSION.key).toBe("label");
     expect(
       LABEL_DIMENSION.value(
-        { c: { getStyle: () => ({ label: { show: true } }) } } as never,
+        { c: { getStyle: () => ({ label: { is_shown: true } }) } } as never,
         "x",
       ),
-    ).toEqual({ show: true });
+    ).toEqual({ is_shown: true });
     expect(
       LABEL_DIMENSION.value({ c: { getStyle: () => null } } as never, "x"),
     ).toBeUndefined();

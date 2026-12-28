@@ -17,7 +17,7 @@
       m.feature = { properties: { name: text } };
       g.mainLayer.addLayer(m);
     }
-    mgr.setConfig(id, { show: true, field: "name", format: "auto" });
+    mgr.setConfig(id, { is_shown: true, field: "name", format: "auto" });
     mgr.renderLabels(id);
   };
   build("__fa__", [

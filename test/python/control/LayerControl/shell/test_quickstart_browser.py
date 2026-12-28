@@ -243,7 +243,7 @@ class TestQuickstartReload:
         boundary.explore(
             m=m,
             name="Municipal Boundaries",
-            foliplus={"label": {"field": "NAME_3", "collide": False}},
+            foliplus={"label": {"field": "NAME_3", "is_collision_avoided": False}},
             color="gray",
             style_kwds={"fillOpacity": 0.05, "weight": 1.5, "dashArray": "5, 5"},
             tooltip="NAME_3",

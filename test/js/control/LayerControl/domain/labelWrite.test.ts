@@ -34,13 +34,13 @@ describe("createLabelWritePart edge gates", () => {
       registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,
       labelOf: () =>
         ({
-          getConfig: vi.fn(() => ({ show: true })),
+          getConfig: vi.fn(() => ({ is_shown: true })),
           setConfig,
           renderLabels: vi.fn(),
         }) as unknown as LabelManager,
       warn: vi.fn(),
     });
-    expect(part.setLabel("x", { show: false }, STYLE_ORIGIN.PANEL)).toBe(false);
+    expect(part.setLabel("x", { is_shown: false }, STYLE_ORIGIN.PANEL)).toBe(false);
     expect(setConfig).not.toHaveBeenCalled();
   });
 
@@ -52,12 +52,12 @@ describe("createLabelWritePart edge gates", () => {
       gate: () => true,
     } as never);
     const base = {
-      show: false,
+      is_shown: false,
       field: "",
       color: "#ffffff",
       size: 12,
       format: "auto",
-      collide: true,
+      is_collision_avoided: true,
     };
     const setConfig = vi.fn();
     const part = createLabelWritePart({
@@ -74,9 +74,13 @@ describe("createLabelWritePart edge gates", () => {
       warn: vi.fn(),
     });
     expect(
-      part.setLabel("x", { show: true, unknownKey: 1 } as never, STYLE_ORIGIN.PANEL),
+      part.setLabel(
+        "x",
+        { is_shown: true, unknownKey: 1 } as never,
+        STYLE_ORIGIN.PANEL,
+      ),
     ).toBe(true);
-    expect(setConfig).toHaveBeenCalledWith("x", { ...base, show: true });
+    expect(setConfig).toHaveBeenCalledWith("x", { ...base, is_shown: true });
   });
 
   it("a delegated layer hands the patch to styleApply and never persists", () => {
@@ -97,8 +101,8 @@ describe("createLabelWritePart edge gates", () => {
       labelOf: () => ({ setConfig }) as unknown as LabelManager,
       warn: vi.fn(),
     });
-    expect(part.setLabel("x", { show: false }, STYLE_ORIGIN.PANEL)).toBe(true);
-    expect(apply).toHaveBeenCalledWith({ label: { show: false } });
+    expect(part.setLabel("x", { is_shown: false }, STYLE_ORIGIN.PANEL)).toBe(true);
+    expect(apply).toHaveBeenCalledWith({ label: { is_shown: false } });
     expect(setConfig).not.toHaveBeenCalled();
     expect(saveState).not.toHaveBeenCalled();
   });
@@ -111,14 +115,14 @@ describe("createLabelWritePart edge gates", () => {
       registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,
       labelOf: () =>
         ({
-          getConfig: () => ({ show: false }),
+          getConfig: () => ({ is_shown: false }),
           hasConfig: () => true,
           setConfig: vi.fn(),
           renderLabels: vi.fn(),
         }) as unknown as LabelManager,
       warn: vi.fn(),
     });
-    expect(part.setLabel("x", { show: true }, STYLE_ORIGIN.PANEL)).toBe(true);
+    expect(part.setLabel("x", { is_shown: true }, STYLE_ORIGIN.PANEL)).toBe(true);
     expect(publish).toHaveBeenCalledTimes(1);
     expect(publish).toHaveBeenCalledWith(
       "foliplus:layer:style-changed",
@@ -136,7 +140,9 @@ describe("createLabelWritePart edge gates", () => {
       labelOf: () => ({}) as LabelManager,
       warn: vi.fn(),
     });
-    expect(part.setLabel("x", { show: true }, STYLE_ORIGIN.PROGRAMMATIC)).toBe(false);
+    expect(part.setLabel("x", { is_shown: true }, STYLE_ORIGIN.PROGRAMMATIC)).toBe(
+      false,
+    );
     expect(publish).not.toHaveBeenCalled();
   });
 
@@ -157,7 +163,7 @@ describe("createLabelWritePart edge gates", () => {
       warn: vi.fn(),
     });
     expect(() =>
-      part.setLabel("x", { show: false }, STYLE_ORIGIN.PROGRAMMATIC),
+      part.setLabel("x", { is_shown: false }, STYLE_ORIGIN.PROGRAMMATIC),
     ).toThrow("style boom");
     expect(publish).not.toHaveBeenCalled();
   });
@@ -170,7 +176,7 @@ describe("createLabelWritePart edge gates", () => {
       labelOf: () => ({}) as LabelManager,
       warn,
     });
-    expect(part.setLabel("x", { show: true }, STYLE_ORIGIN.PANEL)).toBe(false);
+    expect(part.setLabel("x", { is_shown: true }, STYLE_ORIGIN.PANEL)).toBe(false);
     expect(warn).toHaveBeenCalled();
   });
 
@@ -188,7 +194,7 @@ describe("createLabelWritePart edge gates", () => {
       labelOf: () => ({}) as LabelManager,
       warn: vi.fn(),
     });
-    expect(part.setLabel("x", { show: false }, STYLE_ORIGIN.PANEL)).toBe(false);
+    expect(part.setLabel("x", { is_shown: false }, STYLE_ORIGIN.PANEL)).toBe(false);
     expect(apply).not.toHaveBeenCalled();
   });
 
@@ -201,7 +207,7 @@ describe("createLabelWritePart edge gates", () => {
       labelOf: () => ({}) as LabelManager,
       warn: vi.fn(),
     });
-    expect(part.setLabel("x", { show: true }, STYLE_ORIGIN.PANEL)).toBe(false);
+    expect(part.setLabel("x", { is_shown: true }, STYLE_ORIGIN.PANEL)).toBe(false);
     expect(apply).not.toHaveBeenCalled();
   });
 
@@ -229,7 +235,7 @@ describe("createLabelWritePart edge gates", () => {
       labelOf: () => ({}) as LabelManager,
       warn: vi.fn(),
     });
-    expect(part.setLabel("x", { show: "yes" } as never, STYLE_ORIGIN.PANEL)).toBe(
+    expect(part.setLabel("x", { is_shown: "yes" } as never, STYLE_ORIGIN.PANEL)).toBe(
       false,
     );
     expect(apply).not.toHaveBeenCalled();

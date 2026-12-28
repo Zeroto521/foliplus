@@ -10,25 +10,25 @@
 import type { ControlPosition } from "leaflet";
 import type { CustomProvider } from "#core/geocode/index.js";
 
-const SCHEMA_FINGERPRINT = "0ef1d19ac5d2";
+const SCHEMA_FINGERPRINT = "0131dff674f2";
 
 type NumberStyle = "auto" | "int" | "comma" | "percent";
 type ZoomRange = { min: number; max: number };
 type FolderDefaults = {
-  overlay: { name: string; folded?: boolean }[];
-  base: { name: string; folded?: boolean }[];
+  overlay: { name: string; is_folded?: boolean }[];
+  base: { name: string; is_folded?: boolean }[];
 };
-type RoleDefaults = { overlay: { folded?: boolean }; base: { folded?: boolean } };
+type RoleDefaults = { overlay: { is_folded?: boolean }; base: { is_folded?: boolean } };
 type LayerData = {
   name: string;
   id: string;
   role: "base" | "overlay";
-  show: boolean;
+  is_shown: boolean;
   fill_author?: {
     per_feature: boolean;
     distinct: number;
     stops: string[];
-    capped?: boolean;
+    is_capped?: boolean;
     scale?: {
       kind: "continuous" | "stepped";
       column?: string;
@@ -36,7 +36,7 @@ type LayerData = {
       vmax?: number;
       levels?: number;
       breaks?: number[];
-      ordered?: boolean;
+      is_ordered?: boolean;
       method?: "equal" | null;
     };
   };
@@ -44,23 +44,23 @@ type LayerData = {
   folder?: string | null;
   filter?: Record<string, unknown> | null;
   label?: {
-    show?: boolean;
+    is_shown?: boolean;
     field?: string;
     format?: "auto" | "int" | "comma" | "percent";
     color?: string;
     size?: number;
-    collide?: boolean;
+    is_collision_avoided?: boolean;
   };
 }[];
 type NestedLabels = Record<
   string,
   {
-    show?: boolean;
+    is_shown?: boolean;
     field?: string;
     format?: "auto" | "int" | "comma" | "percent";
     color?: string;
     size?: number;
-    collide?: boolean;
+    is_collision_avoided?: boolean;
   }
 >;
 type ProviderOverrides = {
@@ -122,8 +122,8 @@ interface ConfigLayer extends ConfigCommon {
   label_collide: boolean;
   collapse_on_outside: boolean;
   icon_prefix: "fa-solid" | "fa-regular";
-  folders: FolderDefaults | null; // Central folder-defaults config: author-declared default folded state per folder, keyed by role. Entries are {name, folded}; a name may be declared even with no members yet. A user override is tri-state: an explicit expand wins over an author-folded default; same-name declarations merge (first spelling, folded last-wins).
-  roles: RoleDefaults | null; // Central role-defaults config: author-declared default folded state per role. Entries are {folded}; an absent role keeps the built-in expanded default. A user override is tri-state: an explicit fold or expand wins over the author default.
+  folders: FolderDefaults | null; // Central folder-defaults config: author-declared default folded state per folder, keyed by role. Entries are {name, is_folded}; a name may be declared even with no members yet. A user override is tri-state: an explicit expand wins over an author-folded default; same-name declarations merge (first spelling, is_folded last-wins).
+  roles: RoleDefaults | null; // Central role-defaults config: author-declared default folded state per role. Entries are {is_folded}; an absent role keeps the built-in expanded default. A user override is tri-state: an explicit fold or expand wins over the author default.
   panel_open: boolean;
   /** Layer list collected from the parent map at render time via _extra_config. */
   data?: LayerData;
@@ -207,8 +207,8 @@ interface ComponentConfig {
   panel_open?: boolean;
   label_collide?: boolean;
   icon_prefix?: "fa-solid" | "fa-regular";
-  folders?: FolderDefaults | null; // Central folder-defaults config: author-declared default folded state per folder, keyed by role. Entries are {name, folded}; a name may be declared even with no members yet. A user override is tri-state: an explicit expand wins over an author-folded default; same-name declarations merge (first spelling, folded last-wins).
-  roles?: RoleDefaults | null; // Central role-defaults config: author-declared default folded state per role. Entries are {folded}; an absent role keeps the built-in expanded default. A user override is tri-state: an explicit fold or expand wins over the author default.
+  folders?: FolderDefaults | null; // Central folder-defaults config: author-declared default folded state per folder, keyed by role. Entries are {name, is_folded}; a name may be declared even with no members yet. A user override is tri-state: an explicit expand wins over an author-folded default; same-name declarations merge (first spelling, is_folded last-wins).
+  roles?: RoleDefaults | null; // Central role-defaults config: author-declared default folded state per role. Entries are {is_folded}; an absent role keeps the built-in expanded default. A user override is tri-state: an explicit fold or expand wins over the author default.
   /** Layer list collected from the parent map at render time via _extra_config. */
   data?: LayerData;
   /** The author-declared label blocks of layers that live inside a container (never a row), keyed by layer id. Normalized by _declaration.label exactly like data[].label; the JS label manager merges this key into the same declared map so a nested child's label reaches the panel without turning it into a row. */

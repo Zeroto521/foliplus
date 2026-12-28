@@ -324,12 +324,12 @@ def test_label_key_reaches_the_layer_options() -> None:
     # Label is normalised into CONF like zoom_range/folder; the raw namespace
     # above stays on the layer options for folium, but it is not the read
     # channel anymore.
-    assert entry["label"] == {"field": "name", "show": True}
+    assert entry["label"] == {"field": "name", "is_shown": True}
 
 
 def test_declared_label_returns_the_normalized_record():
     layer = _geo(foliplus={"label": {"field": "name"}})
-    assert declared_label(layer, "Declared") == {"field": "name", "show": True}
+    assert declared_label(layer, "Declared") == {"field": "name", "is_shown": True}
 
 
 def test_declared_label_is_normalized_into_conf():
@@ -342,7 +342,7 @@ def test_declared_label_is_normalized_into_conf():
         "field": "name",
         "color": "#00ff00",
         "size": 32,
-        "show": True,
+        "is_shown": True,
     }
 
 

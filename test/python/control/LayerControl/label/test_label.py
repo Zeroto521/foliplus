@@ -89,7 +89,7 @@ class TestLabelBrowser(LayerControlBrowserBase):
             cfg = declared["cfg"]
             assert cfg["color"] == "#00ff00", cfg
             assert cfg["size"] == 24, cfg
-            assert cfg["show"] is True, cfg
+            assert cfg["is_shown"] is True, cfg
             assert declared["pixels"]["green"] > 100, declared["pixels"]
             bbox = declared["pixels"]["bbox"]
             assert bbox and 12 <= bbox["h"] <= 60, bbox
@@ -143,7 +143,7 @@ class TestLabelBrowser(LayerControlBrowserBase):
         coords = [(26.08, 119.30), (26.08, 119.3076)]
         layer = self._declared_label_layer(
             "Declared Collide",
-            {"field": "name", "collide": False},
+            {"field": "name", "is_collision_avoided": False},
             coords,
         )
         with use_page(self._make_page, browser, tmp_path, layer) as (page, errors):
@@ -157,11 +157,11 @@ class TestLabelBrowser(LayerControlBrowserBase):
             )
             assert result and not result.get("error"), result
             declared = result["declared"]
-            assert declared["cfg"]["collide"] is False, declared["cfg"]
+            assert declared["cfg"]["is_collision_avoided"] is False, declared["cfg"]
             assert declared["labels"] == 2, declared
             assert declared["opaque"] > 0, declared
             collided = result["collided"]
-            assert collided["cfg"]["collide"] is True
+            assert collided["cfg"]["is_collision_avoided"] is True
             # collide=true drops the overlapping label: the same canvas holds
             # visibly fewer pixels (measured 1362 -> 1049, ~1.3x).
             assert declared["opaque"] > collided["opaque"] * 1.15, (
@@ -176,13 +176,17 @@ class TestLabelBrowser(LayerControlBrowserBase):
             )
             assert toggled and not toggled.get("error"), toggled
             assert toggled["declared"]["checked"] is False, toggled["declared"]
-            assert toggled["declared"]["cfg"]["collide"] is False, toggled["declared"]
+            assert toggled["declared"]["cfg"]["is_collision_avoided"] is False, toggled[
+                "declared"
+            ]
             assert toggled["flipped"]["checked"] is True, toggled["flipped"]
-            assert toggled["flipped"]["cfg"]["collide"] is True, toggled["flipped"]
+            assert toggled["flipped"]["cfg"]["is_collision_avoided"] is True, toggled[
+                "flipped"
+            ]
             assert (
                 toggled["declared"]["opaque"] > toggled["flipped"]["opaque"] * 1.15
             ), toggled
-            assert toggled["stored"] and "collide" in toggled["stored"], (
+            assert toggled["stored"] and "is_collision_avoided" in toggled["stored"], (
                 f"the toggle change did not persist: {toggled['stored']}"
             )
 
@@ -198,7 +202,9 @@ class TestLabelBrowser(LayerControlBrowserBase):
             after = page.evaluate(_js("LayerControl/label/label_collide_toggle"), False)
             assert after and not after.get("error"), after
             assert after["declared"]["checked"] is True, after["declared"]
-            assert after["declared"]["cfg"]["collide"] is True, after["declared"]
+            assert after["declared"]["cfg"]["is_collision_avoided"] is True, after[
+                "declared"
+            ]
 
             assert not errors, f"JS errors: {errors}"
 

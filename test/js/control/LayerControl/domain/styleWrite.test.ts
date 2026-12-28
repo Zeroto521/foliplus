@@ -83,7 +83,7 @@ describe("createStyleWritePart", () => {
     expect(
       part.commit(
         "x",
-        { label: { show: true }, border: { weight: 2 } },
+        { label: { is_shown: true }, border: { weight: 2 } },
         STYLE_ORIGIN.PANEL,
       ),
     ).toBe(true);
@@ -106,7 +106,7 @@ describe("createStyleWritePart", () => {
     expect(() =>
       part.commit(
         "x",
-        { label: { show: true }, border: { weight: 2 } },
+        { label: { is_shown: true }, border: { weight: 2 } },
         STYLE_ORIGIN.PANEL,
       ),
     ).toThrow("boom");
@@ -151,7 +151,7 @@ describe("createStyleWritePart", () => {
     expect(
       part.commit(
         "x",
-        { label: { show: true }, border: { weight: 2 } },
+        { label: { is_shown: true }, border: { weight: 2 } },
         STYLE_ORIGIN.PANEL,
       ),
     ).toBe(false);
@@ -161,7 +161,9 @@ describe("createStyleWritePart", () => {
   it("runs the owned commit without an event bus", () => {
     const labelCommit = vi.fn(() => true);
     const { part } = setup({ label: planOf("changed", labelCommit) });
-    expect(part.commit("x", { label: { show: true } }, STYLE_ORIGIN.PANEL)).toBe(true);
+    expect(part.commit("x", { label: { is_shown: true } }, STYLE_ORIGIN.PANEL)).toBe(
+      true,
+    );
     expect(labelCommit).toHaveBeenCalledTimes(1);
   });
 
@@ -234,7 +236,7 @@ describe("createStyleWritePart", () => {
     expect(
       part.commit(
         "x",
-        { label: { show: true }, border: { weight: 2 } },
+        { label: { is_shown: true }, border: { weight: 2 } },
         STYLE_ORIGIN.PANEL,
       ),
     ).toBe(true);
@@ -250,7 +252,7 @@ describe("createStyleWritePart", () => {
     expect(
       part.commit(
         "x",
-        { label: { show: true }, border: { weight: 2 } },
+        { label: { is_shown: true }, border: { weight: 2 } },
         STYLE_ORIGIN.PANEL,
       ),
     ).toBe(true);

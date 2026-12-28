@@ -497,7 +497,7 @@ describe("MeasureManager — label cleanup", () => {
     };
     const spy = vi.spyOn(manager, "setLabelsVisible");
 
-    opts.styleApply({ label: { show: false } });
+    opts.styleApply({ label: { is_shown: false } });
 
     expect(spy).toHaveBeenCalledWith(false);
   });
@@ -512,7 +512,7 @@ describe("MeasureManager — label cleanup", () => {
     };
     const spy = vi.spyOn(manager, "setLabelCollide");
 
-    opts.styleApply({ label: { collide: false } });
+    opts.styleApply({ label: { is_collision_avoided: false } });
 
     expect(spy).toHaveBeenCalledWith(false);
   });

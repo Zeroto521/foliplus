@@ -5,7 +5,7 @@ deduplicates by ``get_name()``, folds each layer's declarations into one entry
 and hands the rows back in writing order (the panel's overlay-first grouping
 is the JS side's, by role — CONF.data order is the only source here).
 These tests drive it with real folium layers and assert the shipped row
-(name/id/role/show), the dedup contract, the declaration facts and the
+(name/id/role/is_shown), the dedup contract, the declaration facts and the
 validate-on-collect warnings. The walk was split out of control.py in #1319
 to meet the 300-code-line criterion, so its consumers (the render tests) are
 not a substitute for pinning the collection contract itself.
@@ -54,11 +54,11 @@ def test_collect_layer_data_returns_one_entry_per_layer() -> None:
 def test_collect_layer_data_row_has_the_core_shape() -> None:
     layer = folium.GeoJson(feature_collection(), name="a")
     row = _row(collect_layer_data(_control_with(layer)), "a")
-    for key in ("name", "id", "role", "show"):
+    for key in ("name", "id", "role", "is_shown"):
         assert key in row, key
     assert row["id"] == layer.get_name()
     assert row["role"] == "overlay"
-    assert row["show"] is True
+    assert row["is_shown"] is True
 
 
 def test_collect_layer_data_deduplicates_one_layer_reached_twice() -> None:
@@ -192,7 +192,7 @@ def test_collect_layer_data_carries_the_normalized_label_fact() -> None:
     assert row["label"] == {
         "field": "name",
         "color": "#00ff00",
-        "show": True,
+        "is_shown": True,
     }, row
 
 
@@ -220,7 +220,7 @@ def test_collect_layer_data_carries_the_container_own_declared_facts() -> None:
     assert row["label"] == {
         "field": "name",
         "color": "#00ff00",
-        "show": True,
+        "is_shown": True,
     }, row
     assert "folder" not in row, row
 
@@ -277,7 +277,7 @@ class TestNestedLabel:
         # Only the container is a row; the child stays out of data[].
         assert [row["name"] for row in data["data"]] == ["grp"], data
         assert data["nested_labels"] == {
-            child.get_name(): {"field": "name", "color": "#00ff00", "show": True}
+            child.get_name(): {"field": "name", "color": "#00ff00", "is_shown": True}
         }, data
         assert not caught, [str(w.message) for w in caught]
 
@@ -321,7 +321,7 @@ class TestNestedLabel:
         child.add_to(control._parent)  # also a root candidate, still nested
         data = collect_layer_data(control)
         row = _row(data, "child")
-        assert row["label"] == {"field": "name", "show": True}, row
+        assert row["label"] == {"field": "name", "is_shown": True}, row
         assert "nested_labels" not in data, data
 
 

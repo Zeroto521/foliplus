@@ -352,7 +352,7 @@ export const initWithAuthorScale = ({
 
           stops: [...stops],
 
-          ...(capped ? { capped: true } : {}),
+          ...(capped ? { is_capped: true } : {}),
 
           ...(scale ? { scale } : {}),
         },

@@ -76,7 +76,7 @@ describe("style utility guards", () => {
     toggle.dispatchEvent(new Event("change", { bubbles: true }));
 
     // The patch is applied despite the missing elements.
-    expect(ui.c.label.getConfig("overlay1")!.show).toBe(true);
+    expect(ui.c.label.getConfig("overlay1")!.is_shown).toBe(true);
   });
 
   it("label panel setup tolerates missing color/size inputs", () => {

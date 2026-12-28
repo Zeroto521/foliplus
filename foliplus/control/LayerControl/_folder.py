@@ -1,6 +1,6 @@
 # foliplus/control/LayerControl/_folder — the central folder-defaults declaration.
 #
-# The author passes folders={"overlay": [{"name": ..., "folded": ...}], "base": [...]}
+# The author passes folders={"overlay": [{"name": ..., "is_folded": ...}], "base": [...]}
 # to LayerControl. This module is the single place that normalizes that payload
 # into the CONF contract the JS side reads: author-default folded state per
 # folder, keyed by role. One module, one vocabulary — the JS reader
@@ -26,7 +26,7 @@ from ._role import LAYER_ROLES
 
 #: The entry keys v1 understands. Anything else rejects the whole entry (warn
 #: once) — a future key is its own card, never silently dropped.
-FOLDER_DEFAULT_KEYS = ("name", "folded")
+FOLDER_DEFAULT_KEYS = ("name", "is_folded")
 
 
 #: The folder-default identity key. Mirrors the JS reader's normalizeFolderName
@@ -58,14 +58,14 @@ def normalize_folder_defaults(
     every folder stays on its built-in default (expanded) rather than folding
     on a payload the author never saw validated.
 
-    v1 understands one entry shape: ``{"name": <str>, "folded": <bool>}`` with
+    v1 understands one entry shape: ``{"name": <str>, "is_folded": <bool>}`` with
     only ``name`` required. An unknown key rejects the whole entry (warn once).
     An unknown section warns once and is ignored (only the two role sections
     are read); a non-mapping *raw*, a non-string/blank/over-long name, or a
-    non-bool ``folded`` all warn once and are ignored per-item; a non-bool
-    ``folded`` is treated as expanded (``False``). Same-name (NFC → ws fold →
+    non-bool ``is_folded`` all warn once and are ignored per-item; a non-bool
+    ``is_folded`` is treated as expanded (``False``). Same-name (NFC → ws fold →
     trim → lower) declarations merge within a section: the display name keeps
-    the first spelling seen, ``folded`` is last-wins.
+    the first spelling seen, ``is_folded`` is last-wins.
     """
     if raw is None:
         return None
@@ -111,7 +111,7 @@ def normalize_folder_defaults(
                 reject(
                     section,
                     f"entry {idx} with unknown key(s) {extra}; "
-                    "expected only name and folded",
+                    "expected only name and is_folded",
                 )
                 continue
             name = normalize_folder(
@@ -123,22 +123,22 @@ def normalize_folder_defaults(
             if name is None:
                 # normalize_folder already warned (non-string/blank/over-long).
                 continue
-            raw_folded = item.get("folded", False)
+            raw_folded = item.get("is_folded", False)
             if isinstance(raw_folded, bool):
                 folded = raw_folded
             else:
                 reject(
                     section,
-                    f"entry {idx} with folded={raw_folded!r}; "
+                    f"entry {idx} with is_folded={raw_folded!r}; "
                     "expected a bool (treated as expanded)",
                 )
                 folded = False
             key = _folder_key(name)
             if key in merged:
-                # Same-name merge: first display name wins, folded is last-wins.
-                merged[key]["folded"] = folded
+                # Same-name merge: first display name wins, is_folded is last-wins.
+                merged[key]["is_folded"] = folded
             else:
-                merged[key] = {"name": name, "folded": folded}
+                merged[key] = {"name": name, "is_folded": folded}
         out[section] = list(merged.values())
     return out
 
@@ -154,7 +154,7 @@ def warn_unclaimed_folders(
 
     A ``folders=[...]`` entry whose name no layer declares via
     ``foliplus={"folder": ...}`` never appears on the panel, so its author
-    ``folded`` default points at a key that does not exist - the default fold
+    ``is_folded`` default points at a key that does not exist - the default fold
     fails silently. Report the miss once (the same name/role pair is
     deduplicated through :func:`warn_foliplus`) so a typo is attributable;
     never raise, and leave the declaration in the payload so the panel keeps

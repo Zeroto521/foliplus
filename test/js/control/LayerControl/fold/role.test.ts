@@ -18,8 +18,8 @@ describe("authorDefaultRoleFolds", () => {
 
   it("derives the author default folded map from CONF.roles", () => {
     const roles = {
-      overlay: { folded: true },
-      base: { folded: false },
+      overlay: { is_folded: true },
+      base: { is_folded: false },
     };
     expect(authorDefaultRoleFolds(roles)).toEqual({
       overlay: true,
@@ -31,8 +31,8 @@ describe("authorDefaultRoleFolds", () => {
     // The Python normaliser guarantees bool or absent; a hand-built CONF must
     // not leak a non-boolean into the fold state.
     const roles = {
-      overlay: { folded: "yes" as unknown as boolean },
-      base: { folded: false },
+      overlay: { is_folded: "yes" as unknown as boolean },
+      base: { is_folded: false },
     };
     expect(authorDefaultRoleFolds(roles)).toEqual({ base: false });
   });
@@ -41,9 +41,9 @@ describe("authorDefaultRoleFolds", () => {
     // The Python normaliser rejects unknown sections; the derivation is
     // tolerant of a stray key in a hand-built CONF.
     const roles = {
-      overlay: { folded: true },
-      base: { folded: false },
-      bogus: { folded: true },
+      overlay: { is_folded: true },
+      base: { is_folded: false },
+      bogus: { is_folded: true },
     };
     expect(authorDefaultRoleFolds(roles)).toEqual({
       overlay: true,

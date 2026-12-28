@@ -31,7 +31,7 @@ def test_layer_data_fields_declares_data_and_nested_labels() -> None:
 
 def test_layer_data_shape_declares_the_core_row() -> None:
     shape = _field_of(LAYER_DATA_FIELDS["data"]).shape[0]
-    for key in ("name", "id", "role", "show"):
+    for key in ("name", "id", "role", "is_shown"):
         assert key in shape, key
 
 

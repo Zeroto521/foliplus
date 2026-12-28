@@ -125,10 +125,10 @@ def test_stepped_scale_payload_keys_are_all_declared():
 
 
 def test_continuous_fallback_payload_keys_are_all_declared():
-    """The discovery-order fallback emits ``ordered``, declared in the shape."""
+    """The discovery-order fallback emits ``is_ordered``, declared in the shape."""
     colors = [f"#{index:02x}0000" for index in range(10)]
     meta = _meta(_geo(colors))
 
-    assert meta["scale"] == {"kind": "continuous", "ordered": False}
-    assert {"ordered", "breaks"} <= _declared_scale_keys()
+    assert meta["scale"] == {"kind": "continuous", "is_ordered": False}
+    assert {"is_ordered", "breaks"} <= _declared_scale_keys()
     assert set(meta["scale"]) <= _declared_scale_keys()

@@ -186,7 +186,7 @@ def collect_layer_data(control: LayerControl) -> dict[str, object]:
             # folium.overlay <-> foliplus role: the single mapping point
             # (see _role.py). overlay=True is a data layer, False a basemap.
             "role": layer_role(item),
-            "show": bool(item.show),
+            "is_shown": bool(item.show),
         }
         author = fill_author(item, colormaps, claimed)
         if author is not None:

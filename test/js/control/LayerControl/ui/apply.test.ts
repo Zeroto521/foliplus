@@ -35,7 +35,7 @@ describe("executor: only intent authorises display", () => {
     const { container, layer, map } = makeOffMapFixture();
 
     const manager = createController(map, [
-      { id: "authorHidden", name: "Hidden", role: "overlay", layer, show: false },
+      { id: "authorHidden", name: "Hidden", role: "overlay", layer, is_shown: false },
     ]);
     manager.ui = new LayerUI(manager, TEST_ENV);
 
@@ -58,7 +58,7 @@ describe("executor: only intent authorises display", () => {
     const { container, layer, map } = makeOffMapFixture();
 
     const manager = createController(map, [
-      { id: "a", name: "A", role: "overlay", layer, show: false },
+      { id: "a", name: "A", role: "overlay", layer, is_shown: false },
     ]);
     manager.ui = new LayerUI(manager, TEST_ENV);
     const ui = manager.ui as LayerUI;
@@ -540,7 +540,7 @@ describe("executor: idempotent writes", () => {
     const { container, layer, map } = makeOffMapFixture();
 
     const manager = createController(map, [
-      { id: "p", name: "P", role: "overlay", layer, show: false },
+      { id: "p", name: "P", role: "overlay", layer, is_shown: false },
     ]);
     manager.ui = new LayerUI(manager, TEST_ENV);
     const ui = manager.ui as LayerUI;
@@ -902,12 +902,12 @@ describe("membership invariants: only intent + author snapshot authorise members
   });
 
   /** Boot a manager with one leaflet layer that the author declared
-   *  hidden (`show: false`) and is not on the map. No user intent. */
+   *  hidden (`is_shown: false`) and is not on the map. No user intent. */
   const bootUnobserved = (id = "x") => {
     const { container, map } = makeOffMapFixture();
     const layer = paneCapableLayer();
     const manager = createController(map, [
-      { id, name: id, role: "overlay", layer, show: false },
+      { id, name: id, role: "overlay", layer, is_shown: false },
     ]);
     manager.ui = new LayerUI(manager, TEST_ENV);
     const ui = manager.ui as LayerUI;

@@ -57,11 +57,11 @@ interface RenderLabelControlsOptions {
   available: ReadonlySet<string>;
   /** Submit one validated label patch through the public write path. */
   apply: (patch: {
-    show?: boolean;
+    is_shown?: boolean;
     color?: string;
     size?: number;
     format?: string;
-    collide?: boolean;
+    is_collision_avoided?: boolean;
   }) => void;
   T: (key: string) => string;
   /** Popup host contract for the format dropdown (platform/fullscreen's
@@ -270,13 +270,13 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
         `.${LABEL_CLASS.STYLE_BODY}`,
       ) as HTMLElement | null;
       if (body) body.classList.toggle(PANEL_CLASS.HIDDEN, !t.checked);
-      apply({ show: t.checked });
+      apply({ is_shown: t.checked });
     } else if (
       t instanceof HTMLInputElement &&
       t.classList.contains(LABEL_CLASS.STYLE_COLLIDE_INPUT) &&
       available.has("labelCollide")
     ) {
-      apply({ collide: t.checked });
+      apply({ is_collision_avoided: t.checked });
     } else if (
       t instanceof HTMLSelectElement &&
       t.classList.contains(LABEL_CLASS.STYLE_FORMAT_SELECT) &&

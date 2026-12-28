@@ -19,12 +19,12 @@ from ._role import LayerRole
 #: declare: both are the output of _declaration.label, which owns every value
 #: judgement (format vocabulary, hex shape, size bounds, key types).
 _LABEL_RECORD_SHAPE: dict[str, object] = {
-    "show": ("bool", "?"),
+    "is_shown": ("bool", "?"),
     "field": ("string", "?"),
     "format": (NUMBER_FORMATS, "?"),
     "color": ("string", "?"),
     "size": ("number", "?"),
-    "collide": ("bool", "?"),
+    "is_collision_avoided": ("bool", "?"),
 }
 
 LAYER_DATA_FIELDS = {
@@ -37,7 +37,7 @@ LAYER_DATA_FIELDS = {
                     "name": "string",
                     "id": "string",
                     "role": get_args(LayerRole),
-                    "show": "bool",
+                    "is_shown": "bool",
                     # Optional: what Python computed for the author's
                     # per-feature paint (explore's baked colors). The panel
                     # reads it as the author default behind fill by value;
@@ -47,7 +47,7 @@ LAYER_DATA_FIELDS = {
                             "per_feature": "bool",
                             "distinct": "number",
                             "stops": "array_string",
-                            "capped": ("bool", "?"),
+                            "is_capped": ("bool", "?"),
                             # The scale the author mounted (continuous) or
                             # the classified blocks they drew (stepped).
                             "scale": (
@@ -64,7 +64,7 @@ LAYER_DATA_FIELDS = {
                                     # _fill_author.payload, so the shape must
                                     # declare them.
                                     "breaks": ("array_number", "?"),
-                                    "ordered": ("bool", "?"),
+                                    "is_ordered": ("bool", "?"),
                                     "method": (("equal", "null"), "?"),
                                 },
                                 "?",

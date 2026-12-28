@@ -377,10 +377,12 @@ describe("LayerUI style panel", () => {
 
     // Python CONFIG defaults — never the live / persisted values.
     expect(apply).toHaveBeenCalledWith(
-      expect.objectContaining({ label: expect.objectContaining({ show: false }) }),
+      expect.objectContaining({ label: expect.objectContaining({ is_shown: false }) }),
     );
     expect(apply).toHaveBeenCalledWith(
-      expect.objectContaining({ label: expect.objectContaining({ collide: true }) }),
+      expect.objectContaining({
+        label: expect.objectContaining({ is_collision_avoided: true }),
+      }),
     );
     expect(panelOf(item)).toBeDefined();
     expect(focusSpy).not.toHaveBeenCalled();
@@ -405,7 +407,7 @@ describe("LayerUI style panel", () => {
     btn.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
 
     expect(apply).toHaveBeenCalledTimes(1);
-    expect(apply).toHaveBeenCalledWith({ label: { show: false } });
+    expect(apply).toHaveBeenCalledWith({ label: { is_shown: false } });
   });
 
   it("delegated panel tolerates a missing styleProvider (empty values)", () => {
@@ -605,7 +607,7 @@ describe("LayerUI style panel", () => {
     toggle.checked = false;
     toggle.dispatchEvent(new Event("change", { bubbles: true }));
 
-    expect(secondApply).toHaveBeenCalledWith({ label: { show: false } });
+    expect(secondApply).toHaveBeenCalledWith({ label: { is_shown: false } });
     expect(firstApply).not.toHaveBeenCalled();
   });
 

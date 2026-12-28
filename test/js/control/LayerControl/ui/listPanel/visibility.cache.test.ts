@@ -103,7 +103,7 @@ describe("roleAggregates cache", () => {
           name: "Hidden",
           role: "overlay" as const,
           layer: { options: {} },
-          show: false,
+          is_shown: false,
         },
       ],
     });

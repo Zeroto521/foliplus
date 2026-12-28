@@ -245,11 +245,11 @@ interface RegisterLayerOpts {
    *  time from the GeoJson features' `__folium_color` property (geopandas
    *  explore output). Absent for every other layer. */
   fillAuthor?: FillAuthor | null;
-  /** Author's declared initial visibility — mirrors CONFIG `data[].show`.
+  /** Author's declared initial visibility — mirrors CONFIG `data[].is_shown`.
    *  Absent means the author did not specify; readers default it to `true`
    *  (folium's own default), so the registry does not have to invent a
    *  value the caller never gave. */
-  show?: boolean;
+  is_shown?: boolean;
   /** Author's declared zoom range — mirrors CONFIG `data[].zoom_range`, which
    *  Python normalizes from the `foliplus={"zoom_range": {...}}` declaration.
    *  Absent means the author did not declare one. */

@@ -81,7 +81,7 @@ const invalidateFieldCache = (
  *  No-op when the layer's labels are off, so a layer the user never labeled
  *  is never written. */
 const replayLabelState = (ui: LayerUI, layerId: string): void => {
-  if (!ui.c.label.getConfig(layerId).show) return;
+  if (!ui.c.label.getConfig(layerId).is_shown) return;
   ui.c.label.renderLabels(layerId);
 };
 
@@ -127,7 +127,7 @@ const resetStyleLabel = (ui: LayerUI, layerId: string): void => {
 const coerceLabelFields = (raw: unknown): LabelConfig => {
   const cfg = (raw && typeof raw === "object" ? raw : {}) as Partial<LabelConfig>;
   return {
-    show: !!cfg.show,
+    is_shown: !!cfg.is_shown,
     field: typeof cfg.field === "string" ? cfg.field : "",
     color:
       typeof cfg.color === "string"
@@ -139,7 +139,7 @@ const coerceLabelFields = (raw: unknown): LabelConfig => {
         : CONST.DEFAULT_LABEL.size,
     format: typeof cfg.format === "string" ? cfg.format : NUMBER_FORMAT.AUTO,
     // Absent in configs stored before the switch existed: default to on.
-    collide: cfg.collide !== false,
+    is_collision_avoided: cfg.is_collision_avoided !== false,
   };
 };
 
@@ -152,7 +152,7 @@ const coerceLabelFields = (raw: unknown): LabelConfig => {
  *
  *  The trailing sweep is the declaration's load-time render: a declaration is the
  *  author's default, not user intent, so the seed loop never sees it, and
- *  getConfig's `show: true` alone draws nothing — the canvas is only built by
+ *  getConfig's `is_shown: true` alone draws nothing — the canvas is only built by
  *  renderLabels. Without it `field` would be visible in the panel but never on the
  *  map. */
 const applyStyleLabelState = (ui: LayerUI): void => {
@@ -164,15 +164,15 @@ const applyStyleLabelState = (ui: LayerUI): void => {
     if (ui.c.label.hasConfig(id)) continue; // live state wins
     const cfg = coerceLabelFields(raw);
     ui.c.label.setConfig(id, cfg);
-    // A stored `show: false` still has to act: labels left over from an earlier
+    // A stored `is_shown: false` still has to act: labels left over from an earlier
     // pass would otherwise stay on the map with the toggle reading off.
-    if (cfg.show) ui.c.label.renderLabels(id);
+    if (cfg.is_shown) ui.c.label.renderLabels(id);
     else ui.c.label.clearLabels(id);
   }
   for (const layerInfo of ui.c.layers) {
     const id = layerInfo.id;
     if (ui.c.label.hasConfig(id)) continue; // live state wins
-    if (!ui.c.label.getConfig(id).show) continue;
+    if (!ui.c.label.getConfig(id).is_shown) continue;
     if (!layerHasLabelFields(ui, id)) continue;
     ui.c.label.renderLabels(id);
   }

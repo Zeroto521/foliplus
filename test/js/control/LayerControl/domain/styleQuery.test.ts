@@ -107,7 +107,7 @@ describe("createStyleQuery", () => {
     // The label dimension has ONE owner: the core seam. A delegated provider
     // still owns its border keys and the component's own rendering, but its
     // label keys must not override the dimension's value or provenance.
-    expect(snap.label?.show).toBe(false);
+    expect(snap.label?.is_shown).toBe(false);
     expect(snap.label?.color).toBe("#ffffff");
     expect(snap.border?.weight).toBe(3);
   });

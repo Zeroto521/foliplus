@@ -564,12 +564,12 @@ interface LayerStyleSnapshot {
    *  (built-in default ⊕ author declaration ⊕ user intent), unlike the paint
    *  dimensions whose value comes from the style reader table. */
   readonly label?: {
-    readonly show?: boolean;
+    readonly is_shown?: boolean;
     readonly field?: string;
     readonly color?: string;
     readonly size?: number;
     readonly format?: NumberStyle;
-    readonly collide?: boolean;
+    readonly is_collision_avoided?: boolean;
   };
 }
 

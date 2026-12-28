@@ -92,11 +92,11 @@ const isStr = (v: unknown): boolean => typeof v === "string";
  *  it owns and that field's type gate. The write-back translation is the only
  *  reader, and no consumer keeps a second key list. */
 const LABEL_PROVIDER_KEYS: readonly LabelProviderSpec[] = [
-  { key: "labelShow", field: "show", accept: isBool },
+  { key: "labelShow", field: "is_shown", accept: isBool },
   { key: "labelColor", field: "color", accept: isStr },
   { key: "labelSize", field: "size", accept: v => typeof v === "number" },
   { key: "labelFormat", field: "format", accept: isNumberStyle },
-  { key: "labelCollide", field: "collide", accept: isBool },
+  { key: "labelCollide", field: "is_collision_avoided", accept: isBool },
 ];
 
 /** The write-side counterpart of labelOf: merge one user patch over the
@@ -117,8 +117,8 @@ function labelPatch(
   patch: Partial<LabelConfig>,
 ): PartialLabelPatchResult {
   let value = base;
-  if (typeof patch.show === "boolean") {
-    value = { ...value, show: patch.show };
+  if (typeof patch.is_shown === "boolean") {
+    value = { ...value, is_shown: patch.is_shown };
   }
   if (typeof patch.field === "string") {
     value = { ...value, field: patch.field };
@@ -132,8 +132,8 @@ function labelPatch(
   if (isNumberStyle(patch.format)) {
     value = { ...value, format: patch.format };
   }
-  if (typeof patch.collide === "boolean") {
-    value = { ...value, collide: patch.collide };
+  if (typeof patch.is_collision_avoided === "boolean") {
+    value = { ...value, is_collision_avoided: patch.is_collision_avoided };
   }
   return { value, changed: value !== base };
 }

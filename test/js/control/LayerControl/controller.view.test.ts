@@ -137,7 +137,7 @@ describe("LayerApi view contract", () => {
     const layer = manager.getLayer(row.id!)!;
     // The label dimension's one resolved value and owner ride the public
     // projection, so a consumer never re-runs the priority chain.
-    expect(layer.label?.value).toMatchObject({ show: false, format: "auto" });
+    expect(layer.label?.value).toMatchObject({ is_shown: false, format: "auto" });
     expect(layer.label?.provenance).toBe("author");
   });
 

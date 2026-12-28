@@ -395,7 +395,7 @@ export function makeLayerUIMock(extra: Overrides = {}): LayerUIMock {
     log: createLogger("LayerControl"),
     intentStore: new LayerIntentStore(),
     // Author-default overrides, mirroring the real LayerUI map: the registry
-    // declaration (LayerInfo.show) stays the source, this only records what
+    // declaration (LayerInfo.is_shown) stays the source, this only records what
     // the panel observed or overrode.
     authorDefaults: new Map<string, boolean>(),
     panelVersion: 0,
