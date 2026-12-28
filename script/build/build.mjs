@@ -44,16 +44,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, resolve } from "node:path";
-
-// Sonda is only loaded when --sonda is passed (lazy dynamic import).
-// Returns the API used to merge per-build metafiles into one combined report.
-let sondaApi = null;
-const loadSonda = async () => {
-  if (sondaApi) return sondaApi;
-  const { Config, processEsbuildMetafile } = await import("sonda");
-  sondaApi = { Config, processEsbuildMetafile };
-  return sondaApi;
-};
+import { Config, processEsbuildMetafile } from "sonda";
 
 // ── Config ──────────────────────────────────────────────────────
 // Central path/flag config. `dev` toggles minification & identifier
@@ -441,7 +432,7 @@ const main = async (argv = process.argv.slice(2)) => {
 
       // ── Step 3: Discover components & build entries ───────────────
       const components = findComponents();
-      const sonda = CFG.sonda ? await loadSonda() : null;
+      const sonda = CFG.sonda ? { Config, processEsbuildMetafile } : null;
       if (sonda) {
         console.log("  Sonda analysis enabled (combined report → bundle-treemap.html)");
       }

@@ -15,6 +15,7 @@ import { finalize } from "#platform/finalize.js";
 import { createTimers } from "#platform/timer.js";
 import type { Timers } from "#platform/type.js";
 import { bindFoldOverlay, createPanelControl } from "#ui/index.js";
+import type { SchemePicker } from "#ui/index.js";
 
 class HeatmapControl extends defineControl<never, ConfigHeatmap>({
   config: CONFIG as ConfigHeatmap,
@@ -25,7 +26,7 @@ class HeatmapControl extends defineControl<never, ConfigHeatmap>({
 }) {
   /** Backing store for the lazy `mgr` accessor. */
   private manager: HeatmapManager | null = null;
-  schemePicker: import("#ui/index.js").SchemePicker | null;
+  schemePicker: SchemePicker | null;
   declare ctrl: HTMLElement;
   declare layerSelect: HTMLSelectElement;
   declare extraBody: HTMLElement;
