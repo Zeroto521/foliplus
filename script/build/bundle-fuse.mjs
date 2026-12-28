@@ -45,11 +45,11 @@
  */
 import { help, runCli } from "../args.mjs";
 import {
+  BASE_SPEC,
   EXIT_FUSE,
   EXIT_OK,
   EXIT_UNKNOWN,
   ROOT,
-  baseSpec,
   devDistMessage,
   fmtBytes,
   parseArgsWithBase,
@@ -83,7 +83,7 @@ const FUSE_CAPS = {
   "foliplus-LocateControl.min.css": 5_000, // measured 105
 };
 
-const render = rows => {
+const renderTable = rows => {
   const lines = [];
   const fileWidth = Math.max(...rows.map(r => r.file.length), "artifact".length);
   lines.push(
@@ -176,7 +176,7 @@ const fuse = (args, root = ROOT, deps = {}) => {
   const trips = rows.filter(r => r.status === "over");
   const unknowns = rows.filter(r => r.status === "missing");
 
-  console.log(render(rows));
+  console.log(renderTable(rows));
 
   for (const line of headroomWarnings(rows)) {
     console.log(`${WARN}  ${line}`);
@@ -227,12 +227,12 @@ export {
 const main = (argv = process.argv.slice(2), deps = {}) => {
   const args = parseArgsWithBase(argv);
   if (args.help) {
-    console.log(help(baseSpec));
+    console.log(help(BASE_SPEC));
     return EXIT_OK;
   }
   if (args.errors.length) {
     console.error(args.errors.join("\n"));
-    console.error(help(baseSpec));
+    console.error(help(BASE_SPEC));
     return EXIT_FUSE;
   }
   const root = args.root ? resolve(args.root) : ROOT;

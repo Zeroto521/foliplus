@@ -118,15 +118,15 @@ const fmtBytes = n => `${(n / 1024).toFixed(2)} KB`;
 // Both gates accept `--root=<path>` for reading a different checkout's dist.
 // `bundle-size-check` also takes `--emit` / `--baseline` / `--report` /
 // `--threshold` / `--enforce` / `--base` / `--head`; `bundle-fuse` takes no
-// extra flags. They each spread `baseSpec` into their own SPEC.
-const baseSpec = {
+// extra flags. They each spread `BASE_SPEC` into their own SPEC.
+const BASE_SPEC = {
   root: { type: "string", desc: "Project root (reads <root>/foliplus/dist)" },
 };
 
-/** Parse CLI args with `baseSpec` merged in. Same as parseArgs but with the
+/** Parse CLI args with `BASE_SPEC` merged in. Same as parseArgs but with the
  *  `--root` flag always present. */
 const parseArgsWithBase = (argv, extraSpec = {}) =>
-  parseArgsCore(argv, { ...baseSpec, ...extraSpec });
+  parseArgsCore(argv, { ...BASE_SPEC, ...extraSpec });
 
 export {
   EXIT_FUSE,
@@ -135,7 +135,7 @@ export {
   EXIT_THRESHOLD,
   EXIT_UNKNOWN,
   ROOT,
-  baseSpec,
+  BASE_SPEC,
   devDistMessage,
   distDir,
   fmtBytes,

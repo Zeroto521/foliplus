@@ -28,7 +28,7 @@ const BUNDLE_NAME_RE = /^[\w\d_:/@\.{}\[\]$-]+$/;
 
 const PAYLOAD_VERSION = "3";
 
-const PLUGIN = {
+const CODECOV_PLUGIN = {
   name: "foliplus-codecov-bundle-adapter",
   version: "0.1.0",
 };
@@ -282,7 +282,7 @@ const buildCodecovPayload = ({
     duration: 0,
     bundleName,
     bundler: { name: BUNDLER, version: bundlerVersion },
-    plugin: { ...PLUGIN },
+    plugin: { ...CODECOV_PLUGIN },
     assets,
     chunks,
     modules,

@@ -140,7 +140,7 @@ const toolMismatch = baseline => {
 /** Flag spec — parsed by the shared `args.mjs` parser used by the other build
  *  scripts. It defaults flags it does not see to `false`, so the `?`/`!`
  *  checks below keep their usual meaning. `--root` is inherited from
- *  baseSpec in script/build/bundle-size-lib.mjs. */
+ *  BASE_SPEC in script/build/bundle-size-lib.mjs. */
 const SPEC = {
   emit: { type: "string", desc: "Write the current sizes to this JSON file" },
   baseline: { type: "string", desc: "JSON file to diff against" },
@@ -310,7 +310,7 @@ const totalCells = t => ({
  *  reads worse than no range at all. */
 const shortSha = sha => (sha && sha.length > 7 ? sha.slice(0, 7) : sha);
 
-const rangeLine = (base, head) => {
+const rangeLines = (base, head) => {
   const b = shortSha(base);
   const h = shortSha(head);
   if (!b || !h) return [];
@@ -325,7 +325,7 @@ const renderTable = (rows, threshold, base, head) => {
     "",
     `## Bundle Size Check (threshold: ${threshold}%, floor: ${MIN_GROWTH_BYTES} B)`,
     "",
-    ...rangeLine(base, head),
+    ...rangeLines(base, head),
     "",
     `A bundle gates only when its growth crosses **both** bars: more than ${threshold}% and more than ${MIN_GROWTH_BYTES} B. Growth below the floor is shown as "trivial" and does not gate.`,
     "",
@@ -563,7 +563,7 @@ export {
   fmtPct,
   main,
   parseArgs,
-  rangeLine,
+  rangeLines,
   rowCells,
   shortSha,
   summarize,
