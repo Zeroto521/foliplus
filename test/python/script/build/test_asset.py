@@ -827,7 +827,7 @@ class TestAssetCacheFreshness:
         monkeypatch.setattr(AssetsModule, "dist_dir", tmp_path)
         assert AssetsModule._manifest_hash() == ""
 
-    def test_locale_signature_skips_vanished_file(self, monkeypatch, tmp_path):
+    def test_locale_stamp_skips_vanished_file(self, monkeypatch, tmp_path):
         """A file removed between glob and stat must not break the key."""
         locale_module = importlib.import_module("foliplus.locale")
         staged = tmp_path / "locale"
@@ -844,8 +844,8 @@ class TestAssetCacheFreshness:
 
         monkeypatch.setattr(Path, "stat", flaky_stat)
         monkeypatch.setattr(locale_module, "_LOCALE_DIR", staged)
-        signature = locale_module._locale_signature()
-        names = [name for name, _, _ in signature[1]]
+        stamp = locale_module._locale_stamp()
+        names = [name for name, _, _ in stamp[1]]
         assert "common.en.json" in names
         assert "vanished.zh.json" not in names
 

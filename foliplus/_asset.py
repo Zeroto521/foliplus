@@ -20,7 +20,7 @@ from jinja2 import Environment, Template
 from jinja2.utils import htmlsafe_json_dumps
 
 from ._config_schema import schema_fingerprint
-from .locale import _load_component_tables, _load_tables, _locale_signature
+from .locale import _load_component_tables, _load_tables, _locale_stamp
 
 src_dir = Path(__file__).parent
 dist_dir = src_dir / "dist"
@@ -304,7 +304,7 @@ def _build_shared_header(
     key = None if components is None else tuple(sorted(set(components)))
     return _build_shared_header_cached(
         _dist_signature(),
-        _locale_signature(),
+        _locale_stamp(),
         key,
         locale_code,
         _template_key("bootstrap.js"),

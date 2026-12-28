@@ -49,7 +49,7 @@ def _language_of(path: Path) -> str:
     return path.stem.rsplit(".", 1)[-1]
 
 
-def _locale_signature() -> tuple[str, tuple[tuple[str, int, int], ...]]:
+def _locale_stamp() -> tuple[str, tuple[tuple[str, int, int], ...]]:
     """Cheap fingerprint of the locale directory for process-wide caches.
 
     Uses file size + mtime rather than reading every table again. A staged or
@@ -68,7 +68,7 @@ def _locale_signature() -> tuple[str, tuple[tuple[str, int, int], ...]]:
 
 @lru_cache(maxsize=8)
 def _load_tables_cached(
-    pattern: str, signature: tuple[str, tuple[tuple[str, int, int], ...]]
+    pattern: str, stamp: tuple[str, tuple[tuple[str, int, int], ...]]
 ) -> dict[str, dict[str, str]]:
     """Load locale tables matching a glob pattern (cache implementation)."""
     tables: dict[str, dict[str, str]] = {}
@@ -92,12 +92,12 @@ def _load_tables(pattern: str) -> dict[str, dict[str, str]]:
     per-component payload. The browser picks a language at runtime regardless
     of the Python-side ``locale`` parameter.
     """
-    return _load_tables_cached(pattern, _locale_signature())
+    return _load_tables_cached(pattern, _locale_stamp())
 
 
 @lru_cache(maxsize=8)
 def _load_component_tables_cached(
-    signature: tuple[str, tuple[tuple[str, int, int], ...]],
+    stamp: tuple[str, tuple[tuple[str, int, int], ...]],
 ) -> dict[str, dict[str, dict[str, str]]]:
     """Load all per-component locale tables (cache implementation)."""
     result: dict[str, dict[str, dict[str, str]]] = {}
@@ -144,7 +144,7 @@ def _load_component_tables(
     falls back to en. ``None`` (the default) keeps every language, so the
     injected payload is unchanged.
     """
-    tables = _load_component_tables_cached(_locale_signature())
+    tables = _load_component_tables_cached(_locale_stamp())
     if locale_code is None:
         return tables
     filtered: dict[str, dict[str, dict[str, str]]] = {}
