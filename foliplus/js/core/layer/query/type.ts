@@ -438,13 +438,13 @@ interface LayerApi {
   /** The paint a registered layer actually draws, read from the live Leaflet
    *  options of every leaf: the primary color, the stroke color, the
    *  opacity paired with the primary color, the geometry face (or `mixed` /
-   *  `none`), the distinct color set (sorted) and `multicolor`.
+   *  `none`), the distinct color set (sorted) and `isMulticolor`.
    *
    *  Boundary:
    *  - Unregistered id → `null` (the same unknown-id answer as
    *    `getStyle`); a registered id with no runtime carrier, or a carrier
    *    that paints no color (a tile or grid layer), → the empty paint
-   *    `{ kind: "none", color: "", border: "", opacity: 1, multicolor: false,
+   *    `{ kind: "none", color: "", border: "", opacity: 1, isMulticolor: false,
    *    colors: [] }`, never null.
    *  - This is the ACTUAL paint, the counterpart of `getStyle`: a fill a
    *    stroke replaces when it is switched off or fully transparent, one

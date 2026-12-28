@@ -62,7 +62,7 @@ describe("readLayerPaint — areal", () => {
     expect(paint.color).toBe("#22a06b");
     expect(paint.border).toBe("#111111");
     expect(paint.opacity).toBe(0.24);
-    expect(paint.multicolor).toBe(false);
+    expect(paint.isMulticolor).toBe(false);
     expect(paint.colors).toEqual(["#22a06b"]);
   });
 
@@ -132,7 +132,7 @@ describe("readLayerPaint — areal", () => {
       color: "",
       border: "",
       opacity: 1,
-      multicolor: false,
+      isMulticolor: false,
       colors: [],
     });
   });
@@ -296,7 +296,7 @@ describe("readLayerPaint — mixed and multicolor", () => {
 
     expect(paint.kind).toBe("mixed");
     expect(paint.color).toBe("#22a06b");
-    expect(paint.multicolor).toBe(true);
+    expect(paint.isMulticolor).toBe(true);
     expect(paint.colors).toEqual(["#22a06b", "#72b026"]);
   });
 
@@ -307,7 +307,7 @@ describe("readLayerPaint — mixed and multicolor", () => {
 
     expect(paint.kind).toBe("areal");
     expect(paint.color).toBe("#21918c");
-    expect(paint.multicolor).toBe(true);
+    expect(paint.isMulticolor).toBe(true);
     expect(paint.colors).toEqual(["#21918c", "#440154"]);
   });
 
@@ -316,7 +316,7 @@ describe("readLayerPaint — mixed and multicolor", () => {
       groupOf(arealOf({ fillColor: "#22a06b" }), arealOf({ fillColor: "#22A06B" })),
     );
 
-    expect(paint.multicolor).toBe(false);
+    expect(paint.isMulticolor).toBe(false);
     expect(paint.colors).toEqual(["#22a06b"]);
   });
 
@@ -326,7 +326,7 @@ describe("readLayerPaint — mixed and multicolor", () => {
     );
 
     expect(paint.kind).toBe("mixed");
-    expect(paint.multicolor).toBe(false);
+    expect(paint.isMulticolor).toBe(false);
     expect(paint.colors).toEqual(["#22a06b"]);
   });
 
@@ -418,7 +418,7 @@ describe("readLayerPaint — mixed and multicolor", () => {
     expect(walks).toBe(1);
     expect(optionReads).toBe(2000);
     expect(paint.colors).toHaveLength(2000);
-    expect(paint.multicolor).toBe(true);
+    expect(paint.isMulticolor).toBe(true);
   });
 
   it("aggregates every leaf's own face and keeps all three colours", () => {
@@ -431,7 +431,7 @@ describe("readLayerPaint — mixed and multicolor", () => {
     );
 
     expect(paint.kind).toBe("mixed");
-    expect(paint.multicolor).toBe(true);
+    expect(paint.isMulticolor).toBe(true);
     expect(paint.colors).toEqual(["#22a06b", "#72b026", "#ff0000"]);
   });
 });
@@ -444,7 +444,7 @@ describe("readLayerPaint — degenerate trees", () => {
     expect(paint.color).toBe("");
     expect(paint.border).toBe("");
     expect(paint.opacity).toBe(1);
-    expect(paint.multicolor).toBe(false);
+    expect(paint.isMulticolor).toBe(false);
     expect(paint.colors).toEqual([]);
   });
 

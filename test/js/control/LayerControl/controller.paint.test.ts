@@ -44,7 +44,7 @@ describe("LayerApi.getPaint", () => {
       color: "#22a06b",
       border: "#111111",
       opacity: 0.3,
-      multicolor: false,
+      isMulticolor: false,
       colors: ["#22a06b"],
     });
   });
@@ -60,7 +60,7 @@ describe("LayerApi.getPaint", () => {
       color: "",
       border: "",
       opacity: 1,
-      multicolor: false,
+      isMulticolor: false,
       colors: [],
     });
   });
@@ -77,7 +77,7 @@ describe("LayerApi.getPaint", () => {
       color: "",
       border: "",
       opacity: 1,
-      multicolor: false,
+      isMulticolor: false,
       colors: [],
     });
   });
@@ -90,7 +90,7 @@ describe("LayerApi.getPaint", () => {
 
     const paint = manager.getPaint("mix1")!;
     expect(paint.kind).toBe("mixed");
-    expect(paint.multicolor).toBe(true);
+    expect(paint.isMulticolor).toBe(true);
     expect(paint.colors).toEqual(["#440154", "#ff0000"]);
   });
 
@@ -146,7 +146,7 @@ describe("LayerApi.getPaint", () => {
       color: "",
       border: "",
       opacity: 1,
-      multicolor: false,
+      isMulticolor: false,
       colors: [],
     });
   });
