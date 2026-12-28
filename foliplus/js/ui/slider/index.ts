@@ -18,7 +18,7 @@ import { SLIDER_CLASS } from "../className/slider.js";
 import { clamp } from "../math.js";
 import type { SliderCurrent, SliderMark, SliderOptions, SliderValue } from "../type.js";
 import {
-  dropParkedBubble,
+  destroyParkedBubble,
   hideAnchor,
   isParkedBubble,
   liveBubble,
@@ -1046,7 +1046,7 @@ class Slider {
       if (!anchor) continue;
       // A fade may have already moved the anchor to the parked set; cancel
       // that timer and drop the node now (destroy must not leave it behind).
-      dropParkedBubble(anchor);
+      destroyParkedBubble(anchor);
       hideAnchor(anchor, immediate);
       this.bubbleAnchors.delete(anchor);
     }
