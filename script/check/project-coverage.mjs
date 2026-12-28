@@ -205,28 +205,30 @@ const loadPy = (report, cwd, readFile) =>
   parseCobertura(readFile(path.resolve(cwd, report), "utf8"), cwd);
 
 /** Compute the verdict; exit 0 PASS, 1 FAIL, 2 missing config/reports. */
-const main = (opts = parseProjectCoverageArgs(process.argv.slice(2)), deps = {}) => {
+const main = (options = parseProjectCoverageArgs(process.argv.slice(2)), deps = {}) => {
   const log = deps.log ?? console.log;
   const readFile = deps.readFile ?? fs.readFileSync;
   const exists = deps.exists ?? (p => fs.existsSync(p));
-  if (opts.help) {
+  if (options.help) {
     log(
       "[project-coverage] usage: node script/check/project-coverage.mjs [--config=<yaml>] [--js=<report>] [--py=<coverage.xml>] [--cwd=<root>] [--target=<pct>] [--threshold=<pct>]",
     );
     return 0;
   }
-  if (!exists(path.resolve(opts.cwd, opts.config))) {
-    log(`[project-coverage] config not found: ${opts.config}`);
+  if (!exists(path.resolve(options.cwd, options.config))) {
+    log(`[project-coverage] config not found: ${options.config}`);
     return 2;
   }
   const config = parseCodecovConfig(
-    readFile(path.resolve(opts.cwd, opts.config), "utf8"),
+    readFile(path.resolve(options.cwd, options.config), "utf8"),
   );
-  if (opts.target !== null) config.projectTarget = opts.target;
-  if (opts.threshold !== null) config.projectThreshold = opts.threshold;
-  const candidates = opts.js ? [opts.js] : DEFAULT_JS_REPORTS;
-  const js = candidates.find(report => exists(path.resolve(opts.cwd, report))) ?? null;
-  const py = opts.py && exists(path.resolve(opts.cwd, opts.py)) ? opts.py : null;
+  if (options.target !== null) config.projectTarget = options.target;
+  if (options.threshold !== null) config.projectThreshold = options.threshold;
+  const candidates = options.js ? [options.js] : DEFAULT_JS_REPORTS;
+  const js =
+    candidates.find(report => exists(path.resolve(options.cwd, report))) ?? null;
+  const py =
+    options.py && exists(path.resolve(options.cwd, options.py)) ? options.py : null;
   if (!js && !py) {
     log(
       "[project-coverage] no coverage report found; run make test or npx vitest run --coverage first",
@@ -236,11 +238,11 @@ const main = (opts = parseProjectCoverageArgs(process.argv.slice(2)), deps = {})
   const maps = [];
   const used = [];
   if (js) {
-    maps.push(loadJs(js, opts.cwd, readFile));
+    maps.push(loadJs(js, options.cwd, readFile));
     used.push(js);
   }
   if (py) {
-    maps.push(loadPy(py, opts.cwd, readFile));
+    maps.push(loadPy(py, options.cwd, readFile));
     used.push(py);
   }
   if (used.length < 2) {

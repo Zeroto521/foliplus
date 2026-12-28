@@ -9,7 +9,7 @@ import {
   isDefinition,
   isSanctionedBodyStart,
   main,
-  stripSanctionedBodies,
+  maskSanctionedBodies,
 } from "#script/check/replay-convergence.mjs";
 import { SKIP_DIRS, walkTs } from "#script/check/source-scan.mjs";
 
@@ -143,21 +143,23 @@ describe("isDefinition", () => {
   });
 });
 
-describe("stripSanctionedBodies", () => {
-  it("removes the sanctioned entry bodies and keeps outside code", () => {
+describe("maskSanctionedBodies", () => {
+  it("masks the sanctioned entry bodies and keeps outside code", () => {
     const src = [
       "class C {",
       "  replayStoredState(id) { this.ui.applyIntentState(id); this.replayFilter(id); }",
       "  outside() { this.replayFilter(id); }",
       "}",
     ].join("\n");
-    const out = stripSanctionedBodies(src);
+    const out = maskSanctionedBodies(src);
     expect(out).toContain("outside() { this.replayFilter(id); }");
     expect(out).not.toContain("replayStoredState(id) {");
+    // The mask keeps every source line so reported line numbers stay aligned.
+    expect(out.split("\n")).toHaveLength(src.split("\n").length);
   });
 
   it("keeps a lone outside line when no sanctioned body starts", () => {
-    expect(stripSanctionedBodies("const x = 1;")).toBe("const x = 1;");
+    expect(maskSanctionedBodies("const x = 1;")).toBe("const x = 1;");
   });
 });
 

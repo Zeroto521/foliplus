@@ -191,9 +191,6 @@ const main = ({
  * @param {string | undefined} argv1 node's `process.argv[1]`
  * @returns {boolean}
  */
-// Kept for the existing import surface; the primitive is isEntry.
-const isMain = isEntry;
-
 // The module's only load-time side effect. One expression, so the decision and
 // the action sit on the same line and importing the module leaves nothing
 // behind.
@@ -205,12 +202,4 @@ process.exitCode = isEntry(import.meta.url, process.argv[1])
   ? main()
   : process.exitCode;
 
-export {
-  PRODUCTION_PATH_RE,
-  filterProduction,
-  isMain,
-  main,
-  parseErrors,
-  resolveRoot,
-  runTsc,
-};
+export { PRODUCTION_PATH_RE, filterProduction, main, parseErrors, resolveRoot, runTsc };

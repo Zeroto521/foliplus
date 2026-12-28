@@ -15,7 +15,6 @@ import {
   parseNewControlArgs,
   patchApiRst,
   patchInitPy,
-  patchLocaleKeys,
   patchReadme,
   report,
   scaffoldControl,
@@ -66,13 +65,6 @@ const README = `| Control | Description |
 | 🔥 **HeatmapControl**    | Hexbin heatmap. |
 `;
 
-const LOCALE_PY = `_JS_USED_KEYS = {
-    "foliplus.close_label",
-    # ExportControl
-    "ExportControl.btn_title",
-}
-`;
-
 const SCANNER_MJS = `const CONTROL_NAMES = [
   "ExportControl",
   "FullscreenControl",
@@ -101,7 +93,6 @@ const FIXTURE = {
   "foliplus/js/core/lifecycle/componentRegistry.ts": COMPONENT_TS,
   "doc/source/api.rst": API_RST,
   "README.md": README,
-  "test/python/test_locale.py": LOCALE_PY,
   "script/check/scan-locale-key.mjs": SCANNER_MJS,
 };
 
@@ -384,35 +375,6 @@ describe("patchReadme", () => {
   it("throws when no control table row exists", () => {
     expect(() => patchReadme("no table", "FooControl", "x")).toThrow(
       /README control table/,
-    );
-  });
-});
-
-describe("patchLocaleKeys", () => {
-  it("seeds a per-control key block before the set close", () => {
-    const out = patchLocaleKeys(LOCALE_PY, "ScaleControl");
-    expect(out).toContain("# ScaleControl");
-    expect(out).toContain('"ScaleControl.title"');
-    expect(out.indexOf("ScaleControl.title")).toBeLessThan(out.indexOf("\n}"));
-  });
-
-  it("is a no-op when the key already exists", () => {
-    const text = `_JS_USED_KEYS = {
-    "ScaleControl.title",
-}
-`;
-    expect(patchLocaleKeys(text, "ScaleControl")).toBe(text);
-  });
-
-  it("throws when _JS_USED_KEYS is missing", () => {
-    expect(() => patchLocaleKeys("nothing", "FooControl")).toThrow(
-      /_JS_USED_KEYS not found/,
-    );
-  });
-
-  it("throws when the set has no closing brace line", () => {
-    expect(() => patchLocaleKeys("_JS_USED_KEYS = {\n", "FooControl")).toThrow(
-      /closing brace/,
     );
   });
 });

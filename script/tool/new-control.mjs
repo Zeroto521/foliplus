@@ -211,17 +211,6 @@ const patchReadme = (text, name, description, icon = "🧩") => {
   return lines.join("\n");
 };
 
-/** Seed `{Name}.title` into `_JS_USED_KEYS`. */
-const patchLocaleKeys = (text, name, key = `${name}.title`) => {
-  if (text.includes(`"${key}"`)) return text;
-  const marker = `    # ${name}\n    "${key}",\n`;
-  const idx = text.indexOf("_JS_USED_KEYS = {");
-  if (idx < 0) throw new Error("_JS_USED_KEYS not found");
-  const close = text.indexOf("\n}\n", idx);
-  if (close < 0) throw new Error("_JS_USED_KEYS closing brace not found");
-  return text.slice(0, close + 1) + marker + text.slice(close + 1);
-};
-
 /** Add `${name}` to the locale-key scanner's CONTROL_NAMES list (alphabetical). */
 const patchScannerControls = (text, name) => {
   if (text.includes(`  "${name}",`)) return text;
@@ -372,12 +361,12 @@ class Test${name}Rendering:
  * Write skeleton files and patch every registration point under `root`.
  * Returns { created, patched, skipped } of repo-relative paths.
  */
-const scaffoldControl = (opts, root = ROOT) => {
-  const name = opts.name;
-  const description = opts.description || `${name} for foliplus maps.`;
-  const position = opts.position ?? "topleft";
-  const icon = opts.icon ?? "🧩";
-  const force = Boolean(opts.force);
+const scaffoldControl = (options, root = ROOT) => {
+  const name = options.name;
+  const description = options.description || `${name} for foliplus maps.`;
+  const position = options.position ?? "topleft";
+  const icon = options.icon ?? "🧩";
+  const force = Boolean(options.force);
   const { files } = buildSkeleton({ name, description, position, icon });
 
   const abs = (...parts) => resolve(root, ...parts);
@@ -518,7 +507,6 @@ export {
   parseNewControlArgs,
   patchApiRst,
   patchInitPy,
-  patchLocaleKeys,
   patchReadme,
   report,
   scaffoldControl,

@@ -86,15 +86,18 @@ const isDefinition = (line, name) => {
   return re.test(line) && !/(?:this|ui|c)\./.test(line) && /\{/.test(line);
 };
 
-/** Strip the sanctioned bodies (replay entries + applyIntentState helper) so
- *  only "outside" code is scanned. Handles nested braces. */
-const stripSanctionedBodies = text => {
+/** Mask the sanctioned bodies (replay entries + applyIntentState helper) so
+ *  only "outside" code is scanned. Each masked line keeps its position (blank
+ *  content) so reported line numbers stay aligned with the source file.
+ *  Handles nested braces. */
+const maskSanctionedBodies = text => {
   const lines = text.split(/\r?\n/);
-  const kept = [];
+  const masked = [];
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
     if (isSanctionedBodyStart(line)) {
+      const start = i;
       let depth = 0;
       let started = false;
       let j = i;
@@ -109,12 +112,13 @@ const stripSanctionedBodies = text => {
         if (started && depth <= 0) break;
       }
       i = j;
+      for (let k = start; k < j; k++) masked.push("");
       continue;
     }
-    kept.push(line);
+    masked.push(line);
     i++;
   }
-  return kept.join("\n");
+  return masked.join("\n");
 };
 
 /** Find direct dimension-replay calls outside the sanctioned bodies.
@@ -149,7 +153,7 @@ const findConvergenceViolations = (root = repoRoot(import.meta.url)) => {
   for (const file of targets) {
     if (!fs.existsSync(file)) continue;
     const text = fs.readFileSync(file, "utf8");
-    const outside = stripSanctionedBodies(text);
+    const outside = maskSanctionedBodies(text);
     const lines = outside.split("\n");
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
@@ -189,7 +193,7 @@ export {
   SANCTIONED_BODY_NAMES,
   isSanctionedBodyStart,
   isDefinition,
-  stripSanctionedBodies,
+  maskSanctionedBodies,
   findConvergenceViolations,
   main,
 };
