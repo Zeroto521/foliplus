@@ -246,7 +246,7 @@ export type {
   ResolvedFilterIntent,
 } from "./model/type.js";
 export { snapshotFromFeatures } from "./snapshot.js";
-export { FILTER_KIND, FILTER_OP } from "./model/filterAst.js";
+export { FILTER_GROUP, FILTER_KIND, FILTER_OP } from "./model/filterAst.js";
 export {
   booleanEnumLabel,
   compiledMatches,

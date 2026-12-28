@@ -10,7 +10,7 @@
 // `{ SnapshotPoint, LayerFilter }`, so it is unit-testable without a
 // browser. `matches` decides a single point; `select` maps it over a
 // snapshot.
-import { FILTER_KIND, FILTER_OP } from "../model/filterAst.js";
+import { FILTER_GROUP, FILTER_KIND, FILTER_OP } from "../model/filterAst.js";
 import type {
   FilterDimension,
   FilterEnumDimension,
@@ -44,12 +44,12 @@ const matchesValues = (
 ): boolean => {
   if (!expr) return true;
   switch (expr.kind) {
-    case "and":
+    case FILTER_GROUP.AND:
       for (const child of expr.children) {
         if (!matchesValues(fields, child)) return false;
       }
       return true;
-    case "or":
+    case FILTER_GROUP.OR:
       for (const child of expr.children) {
         if (matchesValues(fields, child)) return true;
       }
@@ -104,14 +104,14 @@ type CompiledPredicate = (fields: Readonly<Record<string, unknown>>) => boolean;
 
 const compileExpr = (expr: FilterExpr): CompiledPredicate => {
   switch (expr.kind) {
-    case "and": {
+    case FILTER_GROUP.AND: {
       const children = expr.children.map(compileExpr);
       return fields => {
         for (const child of children) if (!child(fields)) return false;
         return true;
       };
     }
-    case "or": {
+    case FILTER_GROUP.OR: {
       const children = expr.children.map(compileExpr);
       return fields => {
         for (const child of children) if (child(fields)) return true;

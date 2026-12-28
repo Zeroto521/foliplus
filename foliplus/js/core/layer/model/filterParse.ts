@@ -8,7 +8,7 @@
 // cap once; every boundary asks the same function instead of trusting a cast.
 // No DOM, no Leaflet, no evaluator: it only rebuilds a canonical AST or
 // refuses the node.
-import { FILTER_KIND, FILTER_OP, type FilterOp } from "./filterAst.js";
+import { FILTER_GROUP, FILTER_KIND, FILTER_OP, type FilterOp } from "./filterAst.js";
 import type { FilterExpr, LayerFilter } from "./type.js";
 import { isFiniteNumber } from "#core/value/index.js";
 import { asObject } from "#platform/object.js";
@@ -124,7 +124,7 @@ const normalizeFilterInput = (raw: unknown, depth = 0): FilterInput => {
       },
     };
   }
-  if (node.kind === "and" || node.kind === "or") {
+  if (node.kind === FILTER_GROUP.AND || node.kind === FILTER_GROUP.OR) {
     if (!Array.isArray(node.children)) return INVALID;
     const children: NonNullable<LayerFilter>[] = [];
     let same = true;

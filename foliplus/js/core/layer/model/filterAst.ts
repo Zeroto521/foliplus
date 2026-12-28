@@ -26,7 +26,18 @@ const FILTER_OP = {
   IN: "in",
 } as const;
 
+/** The two logical group kinds persisted in filters. Only this table spells
+ *  the strings; a raw group literal is a drift risk because the persisted value
+ *  is a plain string. The evaluator switches assert exhaustiveness with `never`,
+ *  so adding a value here is a compile error until each switch decides how it
+ *  matches — same rule as FILTER_OP. */
+const FILTER_GROUP = {
+  AND: "and",
+  OR: "or",
+} as const;
+
 type FilterOp = (typeof FILTER_OP)[keyof typeof FILTER_OP];
+type FilterGroup = (typeof FILTER_GROUP)[keyof typeof FILTER_GROUP];
 
 /** Roots already deep-frozen by `deepFreezeFilter`: repeated filter/slot/model
  *  reads hit this O(1) path instead of walking the tree again. */
@@ -62,5 +73,5 @@ function deepFreezeFilter(filter: LayerFilter | undefined): LayerFilter | undefi
   return filter;
 }
 
-export { FILTER_KIND, FILTER_OP, deepFreezeFilter };
-export type { FilterOp };
+export { FILTER_GROUP, FILTER_KIND, FILTER_OP, deepFreezeFilter };
+export type { FilterGroup, FilterOp };

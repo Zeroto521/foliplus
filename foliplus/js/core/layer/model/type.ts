@@ -14,7 +14,7 @@ import type { DIM, LAYER_KIND, PANE_ROLE } from "../const.js";
 import type { LabelConfig } from "../intent.js";
 import type { LayerRole } from "../role.js";
 import type { PlacementSource } from "./doc.js";
-import type { FILTER_KIND, FilterOp } from "./filterAst.js";
+import type { FILTER_KIND, FilterGroup, FilterOp } from "./filterAst.js";
 import type { FilterIntent } from "./filterIntent.js";
 import type { ORDER_KIND } from "./kind.js";
 import type Leaflet from "leaflet";
@@ -132,8 +132,7 @@ type FilterEnumAtom = {
 type FilterExpr =
   | FilterAtom
   | FilterEnumAtom
-  | { readonly kind: "and"; readonly children: ReadonlyArray<FilterExpr> }
-  | { readonly kind: "or"; readonly children: ReadonlyArray<FilterExpr> };
+  | { readonly kind: FilterGroup; readonly children: ReadonlyArray<FilterExpr> };
 
 /** A filter is a tree. Absence (no filtering) is spelled `LayerFilter | undefined`
  *  at the boundary; empty `and` and empty `or` are stated below and treated as
