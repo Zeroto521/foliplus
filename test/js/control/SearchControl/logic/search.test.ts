@@ -394,6 +394,35 @@ describe("searchAddress", () => {
     expect(ctrl.searchHistory[0].query).toBe("fallback-query");
   });
 
+  it("places the marker when a provider returns a nullish displayName", async () => {
+    // renderAddressResult reads `result.displayName ?? ""`: a provider may
+    // hand back a nullish display_name (the rename moved the field), and the
+    // marker label must degrade to "" instead of rendering "null". The history
+    // entry still falls back to the raw query so the panel can re-run it.
+    vi.mocked(window.foliplus.geocode).mockResolvedValue({
+      lat: 30.2,
+      lng: 120.5,
+      displayName: null as unknown as string,
+    });
+    const ctrl: any = {
+      ...ctx(),
+      cachedAddress: {},
+      addrAbortController: null,
+      inp: inpWithValue("fallback-query"),
+      marker: null,
+      delIcon: null,
+      searchHistory: [],
+    };
+    searchAddress(ctrl, "fallback-query");
+    await flushMacrotask();
+    await flushMacrotask();
+    expect(ctrl.marker).not.toBeNull();
+    expect(map.flyTo).toHaveBeenCalledWith([30.2, 120.5], expect.any(Number));
+    expect(ctrl.searchHistory).toHaveLength(1);
+    expect(ctrl.searchHistory[0].addrDisplay).toBe("fallback-query");
+    expect(ctrl.searchHistory[0].query).toBe("fallback-query");
+  });
+
   it("loading hint is plain text, not an inline SVG string", async () => {
     vi.mocked(window.foliplus.geocode).mockResolvedValue(null);
     const ctrl: any = {
