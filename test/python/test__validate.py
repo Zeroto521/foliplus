@@ -18,6 +18,7 @@ from foliplus._validate import (
     choice_rule,
     describe,
     is_integer_like,
+    native_number,
     optional,
     rule_for,
     rules_for,
@@ -544,6 +545,22 @@ class TestJsonNativeValues:
         assert control.border_weight == 10**400
         assert type(control.border_weight) is int
         assert "Infinity" not in json.dumps(control._build_config())
+
+    def test_an_integer_like_value_whose_int_leaks_reports_the_parameter(self):
+        """A value ``__index__`` accepts but ``int()`` cannot carry (a custom
+        ``__int__`` raising beside a working ``__index__``, the numpy-array
+        anomaly) must report the parameter instead of leaking the raw
+        conversion exception from ``native_number``'s int branch."""
+
+        class _IntLeaks:
+            def __index__(self) -> int:
+                return 7
+
+            def __int__(self) -> int:
+                raise ValueError("cannot convert to int")
+
+        with pytest.raises(ValueError, match="scale must be an integer"):
+            native_number("scale", _IntLeaks(), int)
 
     def test_a_finite_decimal_is_still_normalized(self):
         """A ``Decimal`` a float can carry converts as before."""
