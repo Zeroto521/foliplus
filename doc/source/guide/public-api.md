@@ -37,7 +37,7 @@ hook and a provider-aware control).
 
 | Member            | What a custom script may do                                     | Guide                   |
 | ----------------- | --------------------------------------------------------------- | ----------------------- |
-| `LayerApi`        | read layer state, dispatch commands, register a filter host     | {doc}`layer-api`        |
+| `layerApi`        | read layer state, dispatch commands, register a filter host     | {doc}`layer-api`        |
 | `events`          | subscribe, unsubscribe, read diagnostics (never emit)           | {doc}`event-bus`        |
 | `hint`            | `set` / `clear` / `registerIcon`                                | {doc}`layer-api`        |
 | `registerOwner`   | claim an event namespace and get a typed producer               | {doc}`event-bus`        |
@@ -70,7 +70,7 @@ that first-party components use.
 | `core`                | implementation detail: no contract, may disappear with a build                        |
 | `ui`                  | implementation detail: no contract, may disappear with a build                        |
 | `BaseControl`         | published so a control can extend it; the JS extension contract is not documented yet |
-| `hint`                | the module-level icon registry, not the per-map hint API                              |
+| `hintModule`          | the module-level icon registry, not the per-map hint API                              |
 | `isInitialized`       | runtime plumbing                                                                      |
 | `version`             | runtime plumbing                                                                      |
 | `runtimeFingerprint`  | the schema generation this JS bundle was built against                                |

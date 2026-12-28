@@ -113,13 +113,21 @@ HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
 vi.stubGlobal("__FOLIPLUS_VERSION__", "test-version");
 vi.stubGlobal("__FOLIPLUS_SCHEMA__", "test-schema");
 
-// Mock window.foliplus runtime (must be set before module imports that capture it)
+// Mock window.foliplus runtime (must be set before module imports that capture
+// it). `hintModule` is the module-level hint registry shape the shared runtime
+// publishes (`runtime/index.ts`): it OWNS `HINT_DURATION` — there is no
+// top-level `window.foliplus.HINT_DURATION`. The per-map `map.foliplus.hint`
+// (set/clear/registerIcon) is a different object with a different shape.
 window.foliplus = {
-  hintModule: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
+  hintModule: {
+    ensureHint: vi.fn(),
+    HINT_DURATION: { SHORT: 1200, MEDIUM: 2500, LONG: 4000, PERSIST: 0 },
+    HintManager: vi.fn(),
+    registerHintIcon: vi.fn(),
+  },
   geocode: vi.fn(),
   reverseGeocode: vi.fn(() => Promise.resolve("")),
   cacheSuggestion: vi.fn(),
-  HINT_DURATION: { SHORT: 1200, MEDIUM: 2500, LONG: 4000, PERSIST: 0 },
 };
 
 // Mock L (Leaflet)

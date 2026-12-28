@@ -869,8 +869,11 @@ describe("bindEvents", () => {
       new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
     );
     // The coord display is parsed as coordinates and searched — no coord_error.
+    // The hint SearchControl writes is the PER-MAP `map.foliplus.hint` (not the
+    // module-level `window.foliplus.hintModule`), so the assertion is against
+    // the per-map mock and is not vacuous.
     expect(map.flyTo).toHaveBeenCalled();
-    expect(window.foliplus.hintModule.set).not.toHaveBeenCalledWith(
+    expect(window.map.foliplus.hint.set).not.toHaveBeenCalledWith(
       "SearchControl",
       expect.stringContaining("coord"),
     );

@@ -114,10 +114,12 @@ const runtimeTarget = spec => {
 };
 
 /** Map a shared-module specifier to the global namespace holding its exports:
- *  foliplus.BaseControl / foliplus.core.<mod> /
- *  foliplus.platform.<mod>. The shim generated below reads exactly this string,
- *  so a wrong value makes the import resolve to `undefined` at runtime while
- *  the build still prints a tick for it.
+ *  `#core/<sub>` → `foliplus.core.<sub>`, `#platform/<mod>` →
+ *  `foliplus.platform.<mod>`, `#ui/<mod>` → `foliplus.ui` (the ui barrel) or
+ *  `foliplus.ui.<mod>`, and `#foliplus/BaseControl.js` → `foliplus.BaseControl`.
+ *  The shim generated below reads exactly this string, so a wrong value makes
+ *  the import resolve to `undefined` at runtime while the build still prints
+ *  a tick for it.
  *
  *  The mapping itself lives in `runtimeTarget` above — this wrapper just
  *  strips the `#` prefix and `.js` extension, then prefixes `foliplus.`.
