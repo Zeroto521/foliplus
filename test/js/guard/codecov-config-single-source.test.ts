@@ -27,7 +27,7 @@ describe("codecov thresholds have one source", () => {
 
   it("throws when the patch target key is missing instead of defaulting", () => {
     expect(() => reader.requireCodecovConfig(yamlText(null))).toThrow(
-      /coverage\.status\.patchTarget\.default\.target/,
+      /coverage\.status\.patch\.default\.target/,
     );
   });
 
