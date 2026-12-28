@@ -235,6 +235,29 @@ const CONTENT_KIND = {
  *  runtime table cannot drift apart. */
 type ContentKind = (typeof CONTENT_KIND)[keyof typeof CONTENT_KIND];
 
+/** Paint-kind names — the `LayerPaint.kind` vocabulary ("areal" | "line" |
+ *  "marker" | "mixed" | "none"). Owned by core so the paint reader and every
+ *  consumer compare against one definition; `PaintKind` derives from it, so
+ *  the vocabulary cannot drift. `mixed` and `none` are aggregate answers (the
+ *  painted leaves disagree / nothing paints a color), not geometry faces. */
+const PAINT_KIND = {
+  AREAL: "areal",
+  LINE: "line",
+  MARKER: "marker",
+  MIXED: "mixed",
+  NONE: "none",
+} as const;
+
+/** The `LayerPaint.kind` value face, derived from `PAINT_KIND`. */
+type PaintKind = (typeof PAINT_KIND)[keyof typeof PAINT_KIND];
+
+/** One leaf's paint face: the three real geometry faces, never the aggregate
+ *  `mixed` or `none` answers (a single leaf always paints exactly one face). */
+type PaintFace = Exclude<
+  PaintKind,
+  (typeof PAINT_KIND)["MIXED"] | (typeof PAINT_KIND)["NONE"]
+>;
+
 export {
   LABEL_PANE_PREFIX,
   LAYER_PANE_CLASS,
@@ -252,6 +275,7 @@ export {
   PANE_NAME_PATTERN,
   PANE_OWNER,
   PANE_ROLE,
+  PAINT_KIND,
   BORDER_WEIGHT,
   RECURSION,
   ROLE,
@@ -260,4 +284,4 @@ export {
   UI_INTENT,
   Z_INDEX,
 };
-export type { ContentKind, StyleProvenance };
+export type { ContentKind, PaintFace, PaintKind, StyleProvenance };

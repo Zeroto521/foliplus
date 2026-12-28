@@ -14,6 +14,7 @@ export {
   LAYER_KIND,
   PANE_OWNER,
   PANE_ROLE,
+  PAINT_KIND,
   BORDER_WEIGHT,
   CACHE,
   RECURSION,
@@ -23,6 +24,7 @@ export {
   UI_INTENT,
   Z_INDEX,
 } from "./const.js";
+export type { PaintFace, PaintKind } from "./const.js";
 export { readFeatureFillColors } from "./paint/authorFill.js";
 export {
   assertInsideOwnedPanes,
