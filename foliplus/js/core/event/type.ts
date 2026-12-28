@@ -64,7 +64,7 @@ interface EventPayloadMap {
   [EVENTS.LAYER_VISIBILITY_INTENT_CHANGED]: LayerVisibilityIntentChangedPayload;
   [EVENTS.LAYER_RETIRED]: { id: string };
   [EVENTS.LAYER_DELETED]: { id: string };
-  [EVENTS.MODE_CHANGE]: { component: string; mode: string | null };
+  [EVENTS.MODE_CHANGED]: { component: string; mode: string | null };
   [EVENTS.EXPORT_STARTED]: { component: string };
   [EVENTS.EXPORT_FINISHED]: { component: string };
   [EVENTS.LAYER_CONTENT_CHANGED]: { id: string };

@@ -56,7 +56,7 @@ const doExport = (m: ExportHost) => {
   }
   m.lastTileFailures = null;
   m.lastRenderStats = null;
-  // Start as one operation. MODE_CHANGE and EXPORT_STARTED are *notifications*
+  // Start as one operation. MODE_CHANGED and EXPORT_STARTED are *notifications*
   // (see EVENT_POLICY): listeners all run, consumer failures are recorded to
   // the diagnostic log, and an observer cannot derail the start — the export
   // is committed from here on. setExportPhase() owns the mode claim, so the
@@ -397,7 +397,7 @@ const showPreview = (m: ExportHost, blob: Blob) => {
 const endExport = (m: ExportHost) => {
   // Local cleanup first: isExporting/mode/blocker must not depend on whether
   // a subscriber throws. EXPORT_FINISHED is terminal — every listener runs, then
-  // the first failure is raised (MODE_CHANGE here is a notification and
+  // the first failure is raised (MODE_CHANGED here is a notification and
   // cannot derail the cleanup).
   const operation = m.eventProducer.begin();
   m.setExportPhase(EXPORT_PHASE.IDLE);

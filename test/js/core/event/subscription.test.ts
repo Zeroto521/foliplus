@@ -93,20 +93,20 @@ describe("subscribe", () => {
     vi.unstubAllGlobals();
   });
 
-  it("merges a non-layer event (MODE_CHANGE) into one delivery of the latest payload", async () => {
+  it("merges a non-layer event (MODE_CHANGED) into one delivery of the latest payload", async () => {
     const map = makeMap();
     const handler = vi.fn();
-    subscribe(map, { events: [EVENTS.MODE_CHANGE] }, handler);
+    subscribe(map, { events: [EVENTS.MODE_CHANGED] }, handler);
 
     const bus = ensureEvents(map);
-    bus.publish(EVENTS.MODE_CHANGE, { component: "MeasureControl", mode: "distance" });
-    bus.publish(EVENTS.MODE_CHANGE, { component: "MeasureControl", mode: "polygon" });
+    bus.publish(EVENTS.MODE_CHANGED, { component: "MeasureControl", mode: "distance" });
+    bus.publish(EVENTS.MODE_CHANGED, { component: "MeasureControl", mode: "polygon" });
     await nextFrame();
 
     expect(handler).toHaveBeenCalledTimes(1);
     const batch = handler.mock.calls[0][0];
     expect(batch).toHaveLength(1);
-    expect(batch[0].event).toBe(EVENTS.MODE_CHANGE);
+    expect(batch[0].event).toBe(EVENTS.MODE_CHANGED);
     // No id on this payload: the key is the event alone, so the latest wins.
     expect(batch[0].payload).toEqual({
       component: "MeasureControl",
@@ -151,10 +151,10 @@ describe("subscribe", () => {
     subscribe(
       map,
       {
-        events: [EVENTS.LAYER_SHOWN_CHANGED, EVENTS.MODE_CHANGE],
+        events: [EVENTS.LAYER_SHOWN_CHANGED, EVENTS.MODE_CHANGED],
         match: (_payload, event) => {
           seen.push(event);
-          return event === EVENTS.MODE_CHANGE;
+          return event === EVENTS.MODE_CHANGED;
         },
       },
       handler,
@@ -162,12 +162,12 @@ describe("subscribe", () => {
 
     const bus = ensureEvents(map);
     bus.publish(EVENTS.LAYER_SHOWN_CHANGED, layerChange("a"));
-    bus.publish(EVENTS.MODE_CHANGE, { component: "MeasureControl", mode: "distance" });
+    bus.publish(EVENTS.MODE_CHANGED, { component: "MeasureControl", mode: "distance" });
     await nextFrame();
 
-    expect(seen).toEqual([EVENTS.LAYER_SHOWN_CHANGED, EVENTS.MODE_CHANGE]);
+    expect(seen).toEqual([EVENTS.LAYER_SHOWN_CHANGED, EVENTS.MODE_CHANGED]);
     expect(handler.mock.calls[0][0]).toHaveLength(1);
-    expect(handler.mock.calls[0][0][0].event).toBe(EVENTS.MODE_CHANGE);
+    expect(handler.mock.calls[0][0][0].event).toBe(EVENTS.MODE_CHANGED);
   });
   it("tags each delivery with its event across a multi-event subscription", async () => {
     const map = makeMap();

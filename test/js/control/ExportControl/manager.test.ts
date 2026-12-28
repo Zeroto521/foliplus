@@ -823,7 +823,7 @@ describe("ExportManager — export progress", () => {
 // setExportPhase() is the single owner of the component's mode claim. Two P1s
 // lived in its absence: doExport() registered "exporting" and then
 // removeCropBox() cleared it (so guardBlocked() was ineffective for the whole
-// render and MODE_CHANGE reported exporting then null), and destroy() left the
+// render and MODE_CHANGED reported exporting then null), and destroy() left the
 // blocker overlay, the map lock and the render in flight behind. These tests
 // pin the state machine; index.test.ts covers destroy() through the real entry.
 //
@@ -923,10 +923,10 @@ describe("ExportControl — the export phase owns the mode registration", () => 
     expect(phaseManager.modes.isBlocked("MeasureControl")).toBe(false);
   });
 
-  it("MODE_CHANGE reports exporting once, not exporting then null", () => {
+  it("MODE_CHANGED reports exporting once, not exporting then null", () => {
     const seen: Array<string | null> = [];
     ensureEvents(phaseManager.map).on(
-      "foliplus:mode:change",
+      "foliplus:mode:changed",
       (p: { mode: string | null }) => {
         seen.push(p.mode);
       },

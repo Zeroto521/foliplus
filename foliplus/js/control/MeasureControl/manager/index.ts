@@ -138,7 +138,7 @@ class MeasureManager {
   offLayerRetired!: () => void;
   /** Event bus unsubscribe for EVENTS.LAYER_DELETED. */
   offLayerDeleted!: () => void;
-  /** Event bus unsubscribe for the EVENTS.MODE_CHANGE export-pause interrupt. */
+  /** Event bus unsubscribe for the EVENTS.MODE_CHANGED export-pause interrupt. */
   offModeChange!: () => void;
   onMapClick!: (event: L.LeafletMouseEvent) => void;
   onKeyDown!: (event: KeyboardEvent) => void;
@@ -429,7 +429,7 @@ class MeasureManager {
     this.events = ensureEvents(this.map);
     // When ExportControl enters crop interaction or export, interrupt the
     // active measurement so map clicks are not captured while exporting.
-    this.offModeChange = this.events.on(EVENTS.MODE_CHANGE, ({ component, mode }) => {
+    this.offModeChange = this.events.on(EVENTS.MODE_CHANGED, ({ component, mode }) => {
       if (component === COMPONENTS.ExportControl && mode !== null && this.currentMode) {
         this.clearActiveMode();
         this.map.foliplus?.hint.set(this.config.name, "", this.T("export_paused"), {

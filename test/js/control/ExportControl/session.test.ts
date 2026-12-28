@@ -112,15 +112,15 @@ describe("sessionMethods — export events", () => {
     expect(manager.modes.getMode("ExportControl")).toBe("exporting");
   });
 
-  it("a MODE_CHANGE consumer throwing during start is recorded, not fatal", () => {
+  it("a MODE_CHANGED consumer throwing during start is recorded, not fatal", () => {
     const events = ensureEvents(manager.map);
-    events.on(EVENTS.MODE_CHANGE, payload => {
+    events.on(EVENTS.MODE_CHANGED, payload => {
       if (payload.mode === "exporting") throw new Error("mode boom");
     });
 
     expect(() => manager.doExport()).not.toThrow();
 
-    // MODE_CHANGE is a notification: the mode stays committed and the export
+    // MODE_CHANGED is a notification: the mode stays committed and the export
     // continues past the start.
     expect(manager.isExporting).toBe(true);
     expect(manager.modes.getMode("ExportControl")).toBe("exporting");

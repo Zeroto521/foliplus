@@ -237,7 +237,7 @@ const dismissFocus = (ui: LayerUI): void => {
   // on the map.
   //
   // Release whenever the mode is registered — not only when the focus UI
-  // state exists. If a MODE_CHANGE consumer ever threw before the focus
+  // state exists. If a MODE_CHANGED consumer ever threw before the focus
   // state landed (a failure mode this notification policy prevents going
   // forward), the map would otherwise stay permanently dimmed with no
   // recovery entry: mode says "focusing" but isFocusing() is false, so the
