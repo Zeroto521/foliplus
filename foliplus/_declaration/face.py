@@ -30,7 +30,7 @@ from collections.abc import Mapping
 from .key import ICON_KEY, MARKER_KEY
 from .opacity import normalize_color_opacity
 from .paint import _declared_hex, trim_declared_string
-from .reader import make_rejector, require_mapping, warn_declaration
+from .reader import face_key_rejector, require_mapping, warn_declaration
 from .warning import expected_one_of
 
 #: The icon face sub-dimensions: canonical camelCase key -> accepted spellings
@@ -100,14 +100,7 @@ def normalize_face_keys(
     }
     canonical_names = list(keys)
 
-    def reject_key(key: object, reason: str) -> None:
-        reject = make_rejector(
-            owner,
-            subject,
-            kind=f"{name}:{key}",
-            target=f"{declared}[{key!r}]",
-        )
-        reject(reason)
+    reject_key = face_key_rejector(owner, subject, face_key=name, declared=declared)
 
     normalized: dict[str, object] = {}
     seen: set[str] = set()
@@ -166,14 +159,7 @@ def normalize_icon_face(
 
     declared = source or f"foliplus[{ICON_KEY!r}]"
 
-    def reject(key: str, reason: str) -> None:
-        rejector = make_rejector(
-            owner,
-            subject,
-            kind=f"{ICON_KEY}:{key}",
-            target=f"{declared}[{key!r}]",
-        )
-        rejector(reason)
+    reject = face_key_rejector(owner, subject, face_key=ICON_KEY, declared=declared)
 
     normalized: dict[str, object] = {}
     if "glyph" in face:
@@ -246,14 +232,9 @@ def normalize_marker_face(
         opacity = face["colorOpacity"]
         if opacity is None:
             # Declared but unusable, not absent - the JS reader warns too.
-            reason = "as None; expected a whole number from 0 to 100"
-            reject = make_rejector(
-                owner,
-                subject,
-                kind=f"{MARKER_KEY}:colorOpacity",
-                target=f"{declared}['colorOpacity']",
+            face_key_rejector(owner, subject, face_key=MARKER_KEY, declared=declared)(
+                "colorOpacity", "as None; expected a whole number from 0 to 100"
             )
-            reject(reason)
         else:
             normalized_opacity = normalize_color_opacity(
                 opacity,

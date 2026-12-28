@@ -103,6 +103,35 @@ def make_rejector(
     return reject
 
 
+def face_key_rejector(
+    owner: str,
+    subject: str | None,
+    *,
+    face_key: str,
+    declared: str,
+) -> Callable[[object, str], None]:
+    """Build the one reject callback a face reader reports a sub-key through.
+
+    A face declares its defect as ``{face_key}:{key}`` and points the author at
+    ``{declared}[{key!r}]`` (an icon's colour is ``icon:color`` at
+    ``foliplus['icon']['color']``). The shared key-normalization pass and the
+    icon/marker face readers all built the same closure by hand; this owns it
+    once so the warning note and the message target cannot drift between
+    readers.
+    """
+
+    def reject_key(key: object, reason: str) -> None:
+        rejector = make_rejector(
+            owner,
+            subject,
+            kind=f"{face_key}:{key}",
+            target=f"{declared}[{key!r}]",
+        )
+        rejector(reason)
+
+    return reject_key
+
+
 def require_mapping(raw: object, reject: Reject) -> Mapping[Any, Any] | None:
     """Gate a declaration's container: the mapping itself, or one rejection.
 
