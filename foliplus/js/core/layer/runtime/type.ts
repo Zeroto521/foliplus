@@ -574,6 +574,7 @@ export type {
   PaneRole,
   PaneSpec,
   CreateLayersOpts,
+  CreateLayersPane,
   CreateCanvasOpts,
   SurfaceHandle,
   CanvasHandle,
