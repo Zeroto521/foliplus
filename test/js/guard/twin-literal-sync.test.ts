@@ -74,7 +74,7 @@ const jsRoleWords = (literal: string): string[] =>
     .map(entry => entry.trim().match(/:\s*["']([^"']+)["']/)?.[1] ?? "")
     .filter(Boolean);
 
-/** Scheme names out of a DEFAULT_SCHEMES literal (Python list or JS array). */
+/** Scheme names out of a DEFAULT_SCHEMES literal (Python tuple or JS array). */
 const schemeNames = (literal: string): string[] =>
   literal
     .split(",")
@@ -947,7 +947,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
       "the Python HeatmapControl default list and the JS palette vocabulary offer the same scheme names",
     py: {
       file: PY_HEATMAP_SPEC,
-      locator: /DEFAULT_SCHEMES: list\[str\] = \[([\s\S]*?)\]/,
+      locator: /DEFAULT_SCHEMES: tuple\[str, \.\.\.\] = \(([\s\S]*?)\)/,
     },
     js: {
       file: JS_PALETTE,
