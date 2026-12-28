@@ -44,7 +44,7 @@ const violationsOf = (
   const hits: string[] = [];
   for (const [i, line] of src.split("\n").entries()) {
     const m = line.match(
-      /\b(kind|filterValue)\s*(?::|===|!==|=)\s*(["'])(enum|range|atom|and|or)\2|\bcase\s+(["'])(enum|range|atom|and|or)\3/,
+      /\b(kind|filterValue)\s*(?::|===|!==|=)\s*(["'])(enum|range|atom|and|or)\2|\bcase\s+(["'])(enum|range|atom|and|or)\4/,
     );
     if (!m) continue;
     const key = `${file}|${line.trim()}`;
@@ -116,6 +116,16 @@ describe("filter kind vocabulary", () => {
       .replace("case FILTER_KIND.ENUM:", 'case "enum":');
     expect(injected).not.toBe(src);
     expect(violationsOf(file, injected)).not.toEqual([]);
+  });
+
+  it("does not flag a kind-word-prefixed case label", () => {
+    // The closing quote must be anchored: a label that merely *starts* with a
+    // kind word (e.g. "atomBomb") is not the persisted kind and must not be
+    // flagged. The control below proves the scan still catches a real kind.
+    for (const word of ["atomBomb", "andromeda", "rangeX", "oracle"]) {
+      expect(violationsOf("probe.ts", `case "${word}":`)).toEqual([]);
+    }
+    expect(violationsOf("probe.ts", 'case "atom":')).not.toEqual([]);
   });
 
   it("anchors the exact allowlist and proves stale entries fail", () => {
