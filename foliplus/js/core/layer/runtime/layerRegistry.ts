@@ -166,8 +166,8 @@ class LayerRegistry {
   private idsView: readonly string[] | null = null;
   private view: LayerRecord[];
 
-  constructor(data: LayerRecord[] = [], map?: L.Map) {
-    this.list = data.map(l => this.createLayerInfo(l, undefined, map));
+  constructor(records: LayerRecord[] = [], map?: L.Map) {
+    this.list = records.map(l => this.createLayerInfo(l, undefined, map));
     this.byId = new Map();
     this.positionById = new Map();
     this.baseIndex = -1;
@@ -317,13 +317,13 @@ class LayerRegistry {
    *  together. A rejected list throws before anything is written. */
   private commitItems(next: LayerRecord[]): void {
     const byId = new Map<string, LayerRecord>();
-    for (const info of next) {
-      if (byId.has(info.id)) {
+    for (const layerInfo of next) {
+      if (byId.has(layerInfo.id)) {
         throw new Error(
-          log.msg(`duplicate layer id "${info.id}" in the registry list`),
+          log.msg(`duplicate layer id "${layerInfo.id}" in the registry list`),
         );
       }
-      byId.set(info.id, info);
+      byId.set(layerInfo.id, layerInfo);
     }
     let baseIndex = -1;
     for (let i = 0; i < next.length; i++) {
@@ -337,7 +337,7 @@ class LayerRegistry {
     // the one exception (registration order, not doc order).
     const partitioned =
       baseIndex === -1 ||
-      next.every((info, i) => i < baseIndex || info.role === ROLE.BASE);
+      next.every((layerInfo, i) => i < baseIndex || layerInfo.role === ROLE.BASE);
     if (this.partition === "partitioned" && !partitioned) {
       throw new Error(
         log.msg("overlay/base partition broken: an overlay would follow a base layer"),
@@ -632,16 +632,16 @@ class LayerRegistry {
     const orderSet = new Set(ordered);
     const display = ordered
       .map(id => this.byId.get(id))
-      .filter((info): info is LayerRecord => info !== undefined)
-      .concat(this.list.filter(info => !orderSet.has(info.id)));
+      .filter((layerInfo): layerInfo is LayerRecord => layerInfo !== undefined)
+      .concat(this.list.filter(layerInfo => !orderSet.has(layerInfo.id)));
     // `z` is the role ladder (resolve builds it role by role), so the tail may
     // only add a layer the doc does not name yet; keeping the tail inside its
     // role block keeps the partition instead of stranding an overlay after the
     // base role.
     this.commitItems(
       display
-        .filter(info => info.role !== ROLE.BASE)
-        .concat(display.filter(info => info.role === ROLE.BASE)),
+        .filter(layerInfo => layerInfo.role !== ROLE.BASE)
+        .concat(display.filter(layerInfo => layerInfo.role === ROLE.BASE)),
     );
   }
 

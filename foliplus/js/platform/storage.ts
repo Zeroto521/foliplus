@@ -51,8 +51,8 @@ const scopedStorageKey = (map: MapLike, suffix: string): string =>
  */
 const loadRecord = <T>(key: string, name = "foliplus"): T | null => {
   try {
-    const data = window.localStorage.getItem(key);
-    return data ? (JSON.parse(data) as T) : null;
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
   } catch (err) {
     createLogger(name).warn(`failed to load saved data (key=${key})`, err);
     return null;
@@ -81,15 +81,15 @@ const deleteRecord = (key: string, name = "foliplus"): boolean => {
  * Serialize and write a value to localStorage. Published on
  * `window.foliplus.platform.storage` for inline scripts.
  * @param key - localStorage key.
- * @param data - Value to persist (must be JSON-serializable).
+ * @param value - Value to persist (must be JSON-serializable).
  * @param name - Caller component name, used as the log prefix.
  * @returns Whether the value was actually written. False means the storage
  *  backend rejected the write (quota exhausted, private-mode restrictions) —
  *  callers that lose user data on a failed write can surface it.
  */
-const saveRecord = (key: string, data: unknown, name = "foliplus"): boolean => {
+const saveRecord = (key: string, value: unknown, name = "foliplus"): boolean => {
   try {
-    window.localStorage.setItem(key, JSON.stringify(data));
+    window.localStorage.setItem(key, JSON.stringify(value));
     return true;
   } catch (err) {
     createLogger(name).warn(`failed to save data (key=${key})`, err);
