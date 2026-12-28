@@ -2,7 +2,8 @@
 
 ``collect_layer_data`` unions the control's children with the parent map's,
 deduplicates by ``get_name()``, folds each layer's declarations into one entry
-and hands the rows back in the panel's order (overlays first, then base maps).
+and hands the rows back in writing order (the panel's overlay-first grouping
+is the JS side's, by role — CONF.data order is the only source here).
 These tests drive it with real folium layers and assert the shipped row
 (name/id/role/show), the dedup contract, the declaration facts and the
 validate-on-collect warnings. The walk was split out of control.py in #1319
@@ -80,11 +81,25 @@ def test_collect_layer_data_skips_the_control_itself() -> None:
     assert len(data["data"]) == 1, data
 
 
-def test_collect_layer_data_orders_overlays_before_base_maps() -> None:
+def test_collect_layer_data_keeps_writing_order() -> None:
+    # CONF.data order is the only source: the panel's overlay-first grouping is
+    # the JS side's (resolve/view.ts rows[role]), never Python's.
     overlay = folium.GeoJson(feature_collection(), name="data")
     base = folium.TileLayer("OpenStreetMap", name="basemap")
     data = collect_layer_data(_control_with(base, overlay))
-    assert [row["role"] for row in data["data"]] == ["overlay", "base"], data
+    assert [row["name"] for row in data["data"]] == ["basemap", "data"], data
+    assert [row["role"] for row in data["data"]] == ["base", "overlay"], data
+
+
+def test_collect_layer_data_keeps_writing_order_when_roles_interleave() -> None:
+    # The JS acceptance matrix scenario: a(overlay), b(base), c(overlay) rows in
+    # declaration order, not grouped by role.
+    a = folium.GeoJson(feature_collection(), name="a")
+    b = folium.TileLayer("OpenStreetMap", name="b")
+    c = folium.GeoJson(feature_collection(), name="c")
+    data = collect_layer_data(_control_with(a, b, c))
+    assert [row["name"] for row in data["data"]] == ["a", "b", "c"], data
+    assert [row["role"] for row in data["data"]] == ["overlay", "base", "overlay"], data
 
 
 def test_collect_layer_data_without_a_parent_map_returns_no_rows() -> None:
