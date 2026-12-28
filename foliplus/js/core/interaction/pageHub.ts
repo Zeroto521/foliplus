@@ -28,7 +28,7 @@ interface HubCandidate {
    *  more specific). */
   containerDepth: number | null;
   /** True when focus lies inside the host map's own container. */
-  mapAttributed: boolean;
+  isMapAttributed: boolean;
   /** Global activation sequence: a later activation wins (LIFO). */
   sequence: number;
   /** Registration order inside the host: the final stable tie-break. */
@@ -97,7 +97,7 @@ const compareCandidates = (a: HubCandidate, b: HubCandidate): number => {
   if (aBound && bBound && a.containerDepth !== b.containerDepth) {
     return (a.containerDepth as number) - (b.containerDepth as number);
   }
-  if (a.mapAttributed !== b.mapAttributed) return a.mapAttributed ? -1 : 1;
+  if (a.isMapAttributed !== b.isMapAttributed) return a.isMapAttributed ? -1 : 1;
   if (a.sequence !== b.sequence) return b.sequence - a.sequence;
   return b.order - a.order;
 };
