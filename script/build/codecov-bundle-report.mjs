@@ -18,7 +18,7 @@
  * dependency-edge field. Do not invent one — if the UI later needs edges,
  * that is a schema change upstream, not a local extension.
  */
-import { readJsonOr } from "./read-input.mjs";
+import { readJsonOrNull } from "./read-input.mjs";
 import { readFileSync } from "node:fs";
 import { basename, isAbsolute, relative, resolve, sep } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -137,11 +137,13 @@ const versionFromRange = range => {
  * @returns {string} a version string, or "unknown" when neither source exists
  */
 const readEsbuildVersion = root => {
-  const installed = readJsonOr(resolve(root, "node_modules", BUNDLER, "package.json"));
+  const installed = readJsonOrNull(
+    resolve(root, "node_modules", BUNDLER, "package.json"),
+  );
   if (typeof installed?.version === "string" && installed.version) {
     return installed.version;
   }
-  const pkg = readJsonOr(resolve(root, "package.json"));
+  const pkg = readJsonOrNull(resolve(root, "package.json"));
   const declared = pkg?.devDependencies?.[BUNDLER] ?? pkg?.dependencies?.[BUNDLER];
   if (typeof declared === "string") {
     const version = versionFromRange(declared);

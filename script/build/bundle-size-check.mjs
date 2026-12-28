@@ -47,7 +47,7 @@ import {
 } from "./bundle-size-lib.mjs";
 import { baselineStaleProblems } from "./bundle-stale.mjs";
 import { FAIL, OK, STATUS_GLYPH, WARN } from "./glyph.mjs";
-import { readJsonOr } from "./read-input.mjs";
+import { readJsonOrNull } from "./read-input.mjs";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
@@ -167,7 +167,7 @@ const readBaseline = path => {
   if (!path) return null;
   // A missing file, a directory, a permission error and malformed JSON all
   // land in the same caller branch with the contract message and exit code.
-  return readJsonOr(path);
+  return readJsonOrNull(path);
 };
 
 const fmtDelta = (curr, prev) => {

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  dependencyOrder,
   expandEntry,
   mergeCss,
-  orderCss,
   parseImports,
   stripImports,
 } from "#script/build/merge-css.mjs";
@@ -11,13 +11,13 @@ import {
 const src = (imports: string[], body = ".x { color: red; }") =>
   imports.map(i => `@import "${i}";`).join("\n") + (imports.length ? "\n" : "") + body;
 
-describe("orderCss", () => {
+describe("dependencyOrder", () => {
   it("puts an imported module before its importer", () => {
     const sources = new Map([
       ["panel.css", src(["token.css"])],
       ["token.css", src([])],
     ]);
-    expect(orderCss(sources, "common")).toEqual(["token.css", "panel.css"]);
+    expect(dependencyOrder(sources, "common")).toEqual(["token.css", "panel.css"]);
   });
 
   it("resolves transitive dependencies", () => {
@@ -26,7 +26,7 @@ describe("orderCss", () => {
       ["b.css", src(["token.css"])],
       ["token.css", src([])],
     ]);
-    expect(orderCss(sources, "common")).toEqual(["token.css", "b.css", "a.css"]);
+    expect(dependencyOrder(sources, "common")).toEqual(["token.css", "b.css", "a.css"]);
   });
 
   it("keeps sibling modules in insertion order (deterministic tie-break)", () => {
@@ -37,23 +37,23 @@ describe("orderCss", () => {
     ]);
     // a.css and z.css do not import each other, so their relative order is
     // the caller's insertion order — build.mjs feeds keys sorted by filename.
-    expect(orderCss(sources, "common")).toEqual(["token.css", "a.css", "z.css"]);
+    expect(dependencyOrder(sources, "common")).toEqual(["token.css", "a.css", "z.css"]);
   });
 
   it("accepts an empty set", () => {
-    expect(orderCss(new Map(), "common")).toEqual([]);
+    expect(dependencyOrder(new Map(), "common")).toEqual([]);
   });
 
   it("throws on an import that resolves outside the set", () => {
     const sources = new Map([["a.css", src(["missing.css"])]]);
-    expect(() => orderCss(sources, "common")).toThrow(
+    expect(() => dependencyOrder(sources, "common")).toThrow(
       /a\.css imports "missing\.css" which is not in css\/common/,
     );
   });
 
   it("throws on a self import", () => {
     const sources = new Map([["a.css", src(["a.css"])]]);
-    expect(() => orderCss(sources, "common")).toThrow(/a\.css imports itself/);
+    expect(() => dependencyOrder(sources, "common")).toThrow(/a\.css imports itself/);
   });
 
   it("throws on an import cycle and names the cycle path", () => {
@@ -61,14 +61,14 @@ describe("orderCss", () => {
       ["a.css", src(["b.css"])],
       ["b.css", src(["a.css"])],
     ]);
-    expect(() => orderCss(sources, "common")).toThrow(
+    expect(() => dependencyOrder(sources, "common")).toThrow(
       /import cycle: a\.css → b\.css → a\.css/,
     );
   });
 
   it("names the component directory in error messages", () => {
     const sources = new Map([["a.css", src(["missing.css"])]]);
-    expect(() => orderCss(sources, "LayerControl")).toThrow(
+    expect(() => dependencyOrder(sources, "LayerControl")).toThrow(
       /which is not in css\/LayerControl\//,
     );
   });

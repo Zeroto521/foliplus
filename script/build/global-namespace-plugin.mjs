@@ -96,7 +96,7 @@ const collectExports = (filePath, seen = new Set(), depth = 0) => {
 // the same last segment would have collided there and aborted the build, so
 // no per-spec fallback is needed here — the registry is the single source of
 // the flat-key contract, and this mapping trusts it.
-const runtimeTarget = spec => {
+const flatKeyOf = spec => {
   if (spec.startsWith("#")) return spec;
   if (spec.startsWith("platform/")) return `platform.${spec.split("/").at(-1)}`;
   if (spec.startsWith("ui/")) {
@@ -121,14 +121,14 @@ const runtimeTarget = spec => {
  *  the import resolve to `undefined` at runtime while the build still prints
  *  a tick for it.
  *
- *  The mapping itself lives in `runtimeTarget` above — this wrapper just
+ *  The mapping itself lives in `flatKeyOf` above — this wrapper just
  *  strips the `#` prefix and `.js` extension, then prefixes `foliplus.`.
  *  Keeping the two in one file (and one helper) means a new shared module
  *  can only be misrouted in one place. `test/js/script/build/
  *  global-namespace-plugin.test.ts` walks the directory and fails on any
  *  entry that does not parse.
  *
- *  The `core/index` fall-through (see `runtimeTarget`) returns the leading
+ *  The `core/index` fall-through (see `flatKeyOf`) returns the leading
  *  `#` intact, which is what keeps `var foliplus_common_#core/index_shim = …`
  *  from ever being a valid declaration — the barrel is dead code, and this
  *  failure mode is intentional.
@@ -139,10 +139,10 @@ const runtimeTarget = spec => {
  *  why those entries were deleted.
  */
 const sharedGlobalNamespace = spec => {
-  // `core/index` is handled inside `runtimeTarget` (it returns a `#`-prefixed
+  // `core/index` is handled inside `flatKeyOf` (it returns a `#`-prefixed
   // form so the shim declaration is invalid JS and the build fails loudly).
   const canonical = spec.replace(/^#/, "").replace(/\.js$/, "");
-  return `foliplus.${runtimeTarget(canonical)}`;
+  return `foliplus.${flatKeyOf(canonical)}`;
 };
 
 /** Engine-backed scan, in the shape this plugin has always consumed:
@@ -224,7 +224,7 @@ export {
   collectSources,
   exportNames,
   createGlobalNamespacePlugin,
-  runtimeTarget,
+  flatKeyOf,
   scanSharedImports,
   sharedGlobalNamespace,
 };

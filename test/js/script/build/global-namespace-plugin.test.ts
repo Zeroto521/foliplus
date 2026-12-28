@@ -6,14 +6,14 @@ import {
   collectExports,
   collectSources,
   createGlobalNamespacePlugin,
-  runtimeTarget,
+  flatKeyOf,
   scanSharedImports,
   sharedGlobalNamespace,
 } from "#script/build/global-namespace-plugin.mjs";
 
 // Tests for script/build/global-namespace-plugin.mjs — every exported symbol plus the
 // plugin object itself:
-//   runtimeTarget          — canonical spec → dotted runtime target (the unit
+//   flatKeyOf              — canonical spec → dotted runtime target (the unit
 //                            mapping; sharedGlobalNamespace is a thin wrapper
 //                            around this + `foliplus.` prefix)
 //   sharedGlobalNamespace  — the wrapper's public surface, exercised against
@@ -67,23 +67,23 @@ const aliasedSpecifiers = (): Map<string, string[]> => {
   return seen;
 };
 
-describe("runtimeTarget", () => {
+describe("flatKeyOf", () => {
   it("keeps BaseControl at the top level", () => {
-    expect(runtimeTarget("BaseControl")).toBe("BaseControl");
+    expect(flatKeyOf("BaseControl")).toBe("BaseControl");
   });
 
   it("maps core subdirectories to core.<sub>", () => {
-    expect(runtimeTarget("core/layer")).toBe("core.layer");
-    expect(runtimeTarget("core/layer/index")).toBe("core.layer");
-    expect(runtimeTarget("core/layer/LayerFactory")).toBe("core.layer");
-    expect(runtimeTarget("core/event")).toBe("core.event");
+    expect(flatKeyOf("core/layer")).toBe("core.layer");
+    expect(flatKeyOf("core/layer/index")).toBe("core.layer");
+    expect(flatKeyOf("core/layer/LayerFactory")).toBe("core.layer");
+    expect(flatKeyOf("core/event")).toBe("core.event");
   });
 
   it("maps every deep layer module to the cluster barrel", () => {
     // No private core module exists: the retired internal entry used to be the
     // one exception with its own nested namespace.
-    expect(runtimeTarget("core/layer/registry")).toBe("core.layer");
-    expect(runtimeTarget("core/layer/runtime/filterRuntime")).toBe("core.layer");
+    expect(flatKeyOf("core/layer/registry")).toBe("core.layer");
+    expect(flatKeyOf("core/layer/runtime/filterRuntime")).toBe("core.layer");
     expect(sharedGlobalNamespace("#core/layer/runtime/filterRuntime.js")).toBe(
       "foliplus.core.layer",
     );
@@ -92,7 +92,7 @@ describe("runtimeTarget", () => {
   it("maps every core subdirectory deep path to core.<sub> (not a flattened core.<last>)", () => {
     // Regression guard for the 452 browser failures: a component import of
     // #core/<sub>/<file>.js shims to foliplus.core.<sub> — the namespace
-    // scan-registry folds the sub's used exports into. A runtimeTarget
+    // scan-registry folds the sub's used exports into. A flatKeyOf
     // special case that flattens the deep path onto core.<last> (e.g.
     // core/lifecycle/defineControl → core.defineControl) leaves the shim
     // reading a namespace nobody publishes and crashes every component.
@@ -104,8 +104,8 @@ describe("runtimeTarget", () => {
     for (const sub of subs) {
       // A deep file path inside the sub, and the barrel path, must both land
       // on core.<sub> — never core.<last>, never a flattened single name.
-      expect(runtimeTarget(`core/${sub}/file`)).toBe(`core.${sub}`);
-      expect(runtimeTarget(`core/${sub}/index`)).toBe(`core.${sub}`);
+      expect(flatKeyOf(`core/${sub}/file`)).toBe(`core.${sub}`);
+      expect(flatKeyOf(`core/${sub}/index`)).toBe(`core.${sub}`);
       expect(sharedGlobalNamespace(`#core/${sub}/file.js`)).toBe(
         `foliplus.core.${sub}`,
       );
@@ -113,26 +113,26 @@ describe("runtimeTarget", () => {
   });
 
   it("maps platform subdirectories to platform.<sub>", () => {
-    expect(runtimeTarget("platform/dom")).toBe("platform.dom");
-    expect(runtimeTarget("platform/log")).toBe("platform.log");
-    expect(runtimeTarget("platform/engine/foo")).toBe("platform.foo");
+    expect(flatKeyOf("platform/dom")).toBe("platform.dom");
+    expect(flatKeyOf("platform/log")).toBe("platform.log");
+    expect(flatKeyOf("platform/engine/foo")).toBe("platform.foo");
   });
 
   it("maps ui modules to ui.<mod>", () => {
-    expect(runtimeTarget("ui/panelChrome")).toBe("ui.panelChrome");
-    expect(runtimeTarget("ui/style/icon")).toBe("ui.icon");
+    expect(flatKeyOf("ui/panelChrome")).toBe("ui.panelChrome");
+    expect(flatKeyOf("ui/style/icon")).toBe("ui.icon");
     // The ui barrel (ui/index) is the package __init__: its names publish on
     // the flat foliplus.ui root, so it maps to "ui", not "ui.index".
-    expect(runtimeTarget("ui/index")).toBe("ui");
+    expect(flatKeyOf("ui/index")).toBe("ui");
     expect(sharedGlobalNamespace("#ui/index.js")).toBe("foliplus.ui");
   });
 
   it("returns a #-prefixed spec untouched", () => {
-    // The barrel fall-through: runtimeTarget("#core/index") keeps the `#`
+    // The barrel fall-through: flatKeyOf("#core/index") keeps the `#`
     // so the shim declaration is invalid JS and the build fails loudly.
     // sharedGlobalNamespace strips the `#` before calling, so this branch
-    // only fires when runtimeTarget is called directly with a raw spec.
-    expect(runtimeTarget("#core/index")).toBe("#core/index");
+    // only fires when flatKeyOf is called directly with a raw spec.
+    expect(flatKeyOf("#core/index")).toBe("#core/index");
   });
 });
 
@@ -729,7 +729,7 @@ describe("createGlobalNamespacePlugin", () => {
 
   it("shims the ui barrel import to the flat foliplus.ui root", () => {
     // #ui/index.js is a shared spec (the ui prefix branch): the strip chain
-    // maps it to the source-relative path, and runtimeTarget resolves
+    // maps it to the source-relative path, and flatKeyOf resolves
     // "ui/index" → "ui" (the package __init__). The shim must read the flat
     // foliplus.ui — the namespace the generated registry publishes the
     // barrel's re-exports under — and must NOT index into foliplus.ui.index.
