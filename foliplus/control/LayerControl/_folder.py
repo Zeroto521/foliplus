@@ -60,8 +60,8 @@ def normalize_folder_defaults(
 
     v1 understands one entry shape: ``{"name": <str>, "folded": <bool>}`` with
     only ``name`` required. An unknown key rejects the whole entry (warn once).
-    An unknown section is ignored silently (only the two role sections are
-    read); a non-mapping *raw*, a non-string/blank/over-long name, or a
+    An unknown section warns once and is ignored (only the two role sections
+    are read); a non-mapping *raw*, a non-string/blank/over-long name, or a
     non-bool ``folded`` all warn once and are ignored per-item; a non-bool
     ``folded`` is treated as expanded (``False``). Same-name (NFC → ws fold →
     trim → lower) declarations merge within a section: the display name keeps
@@ -76,6 +76,14 @@ def normalize_folder_defaults(
     if not isinstance(raw, Mapping):
         reject("-", f"as {type(raw).__name__}; expected a mapping of sections")
         return None
+
+    # The same unknown-section check the roles normalizer does: only the two
+    # role sections are read, and a section nobody declares is a typo the
+    # author would otherwise never hear about. Warn once per unknown section,
+    # then keep reading the two real ones.
+    unknown = sorted((key for key in raw if key not in LAYER_ROLES), key=repr)
+    for section in unknown:
+        reject(section, "unknown section; expected only overlay and base")
 
     out: dict[str, list[dict[str, object]]] = {}
     for section in LAYER_ROLES:

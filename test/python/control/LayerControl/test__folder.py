@@ -47,9 +47,24 @@ class TestNormalizeFolders:
         result = normalize_folder_defaults({"overlay": [{"name": "A"}]})
         assert result == {"overlay": [{"name": "A", "folded": False}], "base": []}
 
-    def test_unknown_section_is_ignored(self) -> None:
-        result = normalize_folder_defaults({"bogus": [{"name": "A"}]})
-        assert result == {"overlay": [], "base": []}
+    def test_unknown_section_warns_once_and_is_ignored(self) -> None:
+        # A section nobody declares is a typo the author would never hear about
+        # if it were silently dropped. It warns once (the same "unknown section"
+        # family the roles normalizer uses), is ignored, and the two real role
+        # sections still parse.
+        with pytest.warns(UserWarning, match="unknown section") as record:
+            result = normalize_folder_defaults(
+                {
+                    "misc": [{"name": "Typo"}],
+                    "overlay": [{"name": "A"}],
+                    "base": [{"name": "B"}],
+                }
+            )
+        assert result == {
+            "overlay": [{"name": "A", "folded": False}],
+            "base": [{"name": "B", "folded": False}],
+        }
+        assert sum("unknown section" in str(w.message) for w in record) == 1
 
     def test_unknown_key_rejects_the_entry(self) -> None:
         with pytest.warns(UserWarning, match=r"unknown key\(s\)"):
