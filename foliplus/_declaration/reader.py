@@ -7,9 +7,10 @@ optional ``subject`` and ``source``) and warn once through
 de-duplicated note. This module owns that skeleton once, so the families cannot
 drift on the note format, the message shape or the warn-once family.
 
-It also owns the two verdicts every reader reaches before it can look at a
-value: the container gate (:func:`require_mapping` - "did the author write a
-mapping?") and the mode-shell parse shared by ``fill`` and ``border``. The
+It also owns the verdicts a mapping-valued reader reaches before it can look
+at a value: the container gate (:func:`require_mapping` - "did the author write
+a mapping?") and the mode-shell parse shared by ``fill`` and ``border`` (a
+string-valued reader such as ``folder`` does not pass through the gate). The
 parser reads the two declaration shapes those families share - a mode shell
 carrying a ``mode`` key, and the flat value form carrying a ``field`` key - and
 they differ only in their mode words, their value keys and their per-mode
