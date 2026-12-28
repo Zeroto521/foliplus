@@ -4,16 +4,14 @@
 import type { CAP_TIER } from "../const.js";
 import type {
   AuthorZoomRange,
-  FillAuthor,
-  LayerKind,
-  LayerRecord,
-} from "../model/type.js";
-import type {
   DelegatedStylePatch,
+  FillAuthor,
   FilterStoreAdapter,
   LayerCarrier,
   LayerFilter,
   LayerFilterModel,
+  LayerKind,
+  LayerRecord,
   PaneRole,
   PaneSpec,
   StyleApply,

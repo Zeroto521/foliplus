@@ -252,7 +252,7 @@ const PRIMITIVES: Primitive[] = [
         exceptions: [
           {
             file: "core/layer/api.ts",
-            line: 30,
+            line: 28,
             reason:
               "a register/replace ownership slot, not get-or-create: registerLayerControl writes the owner plus its adapter and unregisterLayerControl already gates on the registered owner",
           },

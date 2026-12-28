@@ -10,8 +10,12 @@ import {
   PANE_ROLE,
   ROLE,
 } from "../const.js";
-import type { LabelAwareLayer, LayerRecord } from "../model/type.js";
-import type { LayerFilter, LayerFilterModel } from "../model/type.js";
+import type {
+  LabelAwareLayer,
+  LayerFilter,
+  LayerFilterModel,
+  LayerRecord,
+} from "../model/type.js";
 import { withCanvasLayerAlpha } from "../paint/canvasAlpha.js";
 import type { LayerRole } from "../role.js";
 import type { LayerRegistry } from "./layerRegistry.js";

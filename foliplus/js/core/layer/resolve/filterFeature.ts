@@ -30,11 +30,11 @@
 // LayerFilter }, so it is unit-testable without a browser.
 import { isPathGeometryLeaf, isPointGeometryLeaf } from "../geometry.js";
 import { FILTER_KIND } from "../model/filterAst.js";
-import type { LabelAwareLayer } from "../model/type.js";
 import type {
   FilterDimension,
   FilterEnumDimension,
   FilterRangeDimension,
+  LabelAwareLayer,
   LayerFilter,
 } from "../model/type.js";
 import { walkLeaf } from "../runtime/walkLeaf.js";
