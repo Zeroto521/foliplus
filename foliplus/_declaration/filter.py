@@ -13,7 +13,7 @@ from .reader import require_mapping, warn_declaration
 from .warning import warn_filter
 
 #: The filter's kind discriminator (a declared filter is a range or an enum).
-FilterKind = Literal["range", "enum"]
+DeclaredFilterKind = Literal["range", "enum"]
 
 #: The runtime filter operator for a min/max range atom. The JS reader's
 #: FILTER_OP.BETWEEN is the same word; test/js/guard/twin-literal-sync.test.ts
@@ -145,11 +145,11 @@ def enum_atom(
     return {"kind": "enum", "field": enum_field, "values": values}
 
 
-def normalize_declared_filter(
+def normalize_control_filter(
     raw: object,
     *,
     owner: str,
-    kind: FilterKind,
+    kind: DeclaredFilterKind,
     enum_field: str | None = None,
     bound_field: str | None = None,
 ) -> dict[str, Any] | None:

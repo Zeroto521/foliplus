@@ -10,7 +10,7 @@ from typing import Annotated
 
 from foliplus._config_schema import FOLDER_ARG, ZOOM_RANGE_ARG
 from foliplus._declaration import (
-    normalize_declared_filter,
+    normalize_control_filter,
     normalize_folder,
     normalize_zoom_range,
 )
@@ -291,7 +291,7 @@ class HeatmapControl(BaseControl):
         # list of value names (the list form, which belongs to MeasureControl)
         # raises ValueError; a data-shaped problem warns and drops the
         # declaration instead of filtering to nothing.
-        self.filter = normalize_declared_filter(
+        self.filter = normalize_control_filter(
             filter,
             owner="HeatmapControl",
             kind="range",

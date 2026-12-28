@@ -17,7 +17,7 @@ from foliplus._declaration import (
     enum_atom,
     json_number,
     normalize_border,
-    normalize_declared_filter,
+    normalize_control_filter,
     normalize_fill,
     normalize_folder,
     normalize_icon_size,

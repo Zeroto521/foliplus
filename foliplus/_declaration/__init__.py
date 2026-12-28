@@ -17,10 +17,10 @@ from __future__ import annotations
 from .face import normalize_face_keys, normalize_icon_face, normalize_marker_face
 from .fill import normalize_fill
 from .filter import (
-    FilterKind,
+    DeclaredFilterKind,
     enum_atom,
     json_number,
-    normalize_declared_filter,
+    normalize_control_filter,
     normalize_layer_filter,
     range_atom,
 )
@@ -82,7 +82,7 @@ __all__ = [
     "OPACITY_KEY",
     "PACKAGE_DIR",
     "ZOOM_RANGE_KEY",
-    "FilterKind",
+    "DeclaredFilterKind",
     "NumberFormat",
     "caller_stacklevel",
     "enum_atom",
@@ -101,7 +101,7 @@ __all__ = [
     "normalize_marker_color",
     "normalize_marker_face",
     "normalize_opacity",
-    "normalize_declared_filter",
+    "normalize_control_filter",
     "normalize_zoom_range",
     "range_atom",
     "refused_captions",
