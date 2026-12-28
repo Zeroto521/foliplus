@@ -16,16 +16,16 @@
 // manifest self-check below asserts every entry has a reason and a known
 // status/publisher, and the RED tests prove the checks fire on a tampered
 // source.
-import {
-  GLOBAL_SURFACE,
-  assignedFlatMembers,
-  liveFlatMembers,
-} from "../../../script/build/global-surface.mjs";
 import { sourceFile } from "./kit/ast.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import {
+  GLOBAL_SURFACE,
+  assignedFlatMembers,
+  liveFlatMembers,
+} from "#script/build/global-surface.mjs";
 
 const ROOT = process.cwd();
 
@@ -226,14 +226,16 @@ const analyze = (
 
   // 3. Foliplus interface members == manifest live members.
   const interfaceMembers = foliplusInterfaceMembers(sources.globalDts);
-  if (interfaceMembers.length === 0)
+  if (interfaceMembers.length === 0) {
     problems.push("global.d.ts: no Foliplus members found");
+  }
   compareSet("Foliplus interface members", interfaceMembers, [...live], problems);
 
   // 4. public-api Page-level table rows == manifest live members (with status).
   const tableRows = publicApiTableRows(sources.publicApi);
-  if (tableRows.length === 0)
+  if (tableRows.length === 0) {
     problems.push("public-api: no Page-level table rows found");
+  }
   compareSet(
     "public-api Page-level table rows",
     tableRows.map(r => r.name),
@@ -251,8 +253,9 @@ const analyze = (
 
   // 5. setup mock keys == manifest mocked members.
   const mockKeys = setupMockKeys(sources.setup);
-  if (mockKeys.length === 0)
+  if (mockKeys.length === 0) {
     problems.push("setup.ts: no window.foliplus mock keys found");
+  }
   compareSet("setup.ts mock keys", mockKeys, [...mocked], problems);
 
   return problems;

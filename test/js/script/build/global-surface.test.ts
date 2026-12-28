@@ -1,11 +1,11 @@
 // test/js/script/build/global-surface.test.ts — the flat window.foliplus surface manifest is coherent and single-sourced.
+import { describe, expect, it } from "vitest";
 import {
   GLOBAL_SURFACE,
   PUBLIC_RUNTIME_MODULES,
   assignedFlatMembers,
   liveFlatMembers,
-} from "../../../../script/build/global-surface.mjs";
-import { describe, expect, it } from "vitest";
+} from "#script/build/global-surface.mjs";
 
 describe("global surface manifest", () => {
   it("classifies the full flat surface with a reason per entry", () => {
