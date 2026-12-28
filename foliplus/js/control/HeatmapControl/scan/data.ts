@@ -163,9 +163,9 @@ const aggregateData = (
   // the surplus colors would sit unused next to a class index that can never
   // reach them.
   const classColors = safeColorScale(scheme, Math.max(0, breaks.length - 1));
-  const valueToClassIdx = (val: number): number => {
+  const valueToClassIdx = (value: number): number => {
     if (breaks.length < 2) return 0;
-    for (let i = 1; i < breaks.length; i++) if (val <= breaks[i]) return i - 1;
+    for (let i = 1; i < breaks.length; i++) if (value <= breaks[i]) return i - 1;
     return breaks.length - 2;
   };
   return {
@@ -183,8 +183,8 @@ const buildFeatures = (
 ): HexFeature[] => {
   const features: HexFeature[] = [];
   for (const [h3Idx, cell] of Object.entries(hexCells)) {
-    const val = getAggValue(cell);
-    const classIdx = valueToClassIdx(val);
+    const value = getAggValue(cell);
+    const classIdx = valueToClassIdx(value);
     const fillColor = classColors[classIdx];
     let centroid: [number, number] | null = null;
     try {
@@ -204,7 +204,7 @@ const buildFeatures = (
       features.push({
         type: "Feature",
         geometry: { type: "Polygon", coordinates: [coords] },
-        properties: { value: val, classIdx, fillColor, h3: h3Idx, centroid },
+        properties: { value, classIdx, fillColor, h3: h3Idx, centroid },
       });
     } catch (err) {
       log.warn("h3 boundary conversion failed", h3Idx, err);

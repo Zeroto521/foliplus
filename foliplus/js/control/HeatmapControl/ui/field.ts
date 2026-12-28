@@ -36,8 +36,8 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
     ctrl.T("layer_placeholder"),
   );
 
-  ctrl.mgr.pointLayers.forEach(info => {
-    dom.el("option", { value: info.id, parent: sel }, info.name);
+  ctrl.mgr.pointLayers.forEach(pointLayer => {
+    dom.el("option", { value: pointLayer.id, parent: sel }, pointLayer.name);
   });
 
   // Python declaration: `HeatmapControl(layer=...)` names the point layer to
@@ -158,7 +158,7 @@ const updateFieldSelector = (ctrl: HeatmapControlUI) => {
   if (!ctrl.fieldWrap || !ctrl.fieldSelect) return;
 
   const selected = ctrl.mgr.pointLayers.filter(
-    info => info.id === ctrl.mgr.selectedLayerId,
+    pointLayer => pointLayer.id === ctrl.mgr.selectedLayerId,
   );
   const fields = ctrl.mgr.collectFields(selected);
   // Hand the scan's field list to the manager and let it resolve the effective

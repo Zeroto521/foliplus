@@ -90,9 +90,9 @@ const parseSavedConfig = (raw: unknown): SavedConfig | null => {
   // The field list is the entry whitelist: a record from an older build, a
   // hand-edited one, or one written by a future version can carry keys this
   // build does not know, and none of them may reach the manager.
-  const data: Record<string, unknown> = {};
+  const rawFields: Record<string, unknown> = {};
   for (const key of SAVED_FIELDS) {
-    if (Object.hasOwn(source, key)) data[key] = source[key];
+    if (Object.hasOwn(source, key)) rawFields[key] = source[key];
   }
   const out: SavedConfig = {};
   const str = (v: unknown): string | undefined =>
@@ -100,44 +100,44 @@ const parseSavedConfig = (raw: unknown): SavedConfig | null => {
   const finite = (v: unknown): number | undefined =>
     typeof v === "number" && Number.isFinite(v) ? v : undefined;
 
-  if (data.version !== undefined) {
-    const version = finite(data.version);
+  if (rawFields.version !== undefined) {
+    const version = finite(rawFields.version);
     if (version !== undefined && Number.isInteger(version) && version > 0) {
       out.version = version;
     }
   }
   // `null` is a real value here - it means "the user cleared the
   // selection" - so it is preserved rather than treated as absent.
-  if (data.layerId === null || typeof data.layerId === "string") {
-    out.layerId = data.layerId;
+  if (rawFields.layerId === null || typeof rawFields.layerId === "string") {
+    out.layerId = rawFields.layerId;
   }
-  const agg = str(data.agg);
+  const agg = str(rawFields.agg);
   if (agg !== undefined && AGGS.includes(agg)) out.agg = agg;
-  if (isClassifyMethod(data.method)) out.method = data.method;
-  const scheme = str(data.scheme);
+  if (isClassifyMethod(rawFields.method)) out.method = rawFields.method;
+  const scheme = str(rawFields.scheme);
   if (scheme !== undefined) out.scheme = scheme;
-  const numClasses = finite(data.numClasses);
+  const numClasses = finite(rawFields.numClasses);
   if (numClasses !== undefined && Number.isInteger(numClasses)) {
     out.numClasses = Math.min(CLASS_COUNT.MAX, Math.max(CLASS_COUNT.MIN, numClasses));
   }
-  const borderWeight = finite(data.borderWeight);
+  const borderWeight = finite(rawFields.borderWeight);
   // The live setter clamps to BORDER_WEIGHT; a record must not enter the
   // manager through a wider gate than the panel itself offers.
   if (borderWeight !== undefined) {
     out.borderWeight = clampBorderWeight(borderWeight);
   }
-  const borderColor = str(data.borderColor);
+  const borderColor = str(rawFields.borderColor);
   if (borderColor !== undefined) out.borderColor = borderColor;
-  if (typeof data.labelShow === "boolean") out.labelShow = data.labelShow;
-  const labelColor = str(data.labelColor);
+  if (typeof rawFields.labelShow === "boolean") out.labelShow = rawFields.labelShow;
+  const labelColor = str(rawFields.labelColor);
   if (labelColor !== undefined) out.labelColor = labelColor;
-  const labelSize = finite(data.labelSize);
+  const labelSize = finite(rawFields.labelSize);
   if (labelSize !== undefined) out.labelSize = labelSize;
-  const labelFormat = data.labelFormat;
+  const labelFormat = rawFields.labelFormat;
   if (typeof labelFormat === "string" && Object.hasOwn(LABEL_FORMATS, labelFormat)) {
     out.labelFormat = labelFormat as NumberStyle;
   }
-  const field = str(data.field);
+  const field = str(rawFields.field);
   if (field !== undefined) out.field = field;
   return out;
 };
