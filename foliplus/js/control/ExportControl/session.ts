@@ -68,7 +68,7 @@ const doExport = (m: ExportHost) => {
   m.eventProducer.produce(EVENTS.EXPORT_STARTED, {
     component: componentNameOf(CONFIG.name),
   });
-  const r = Object.assign({}, m.cropState.rect);
+  const cropRect = Object.assign({}, m.cropState.rect);
   const geoBounds = m.cropState.geoBounds;
   if (geoBounds) {
     m.saveBounds(geoBounds);
@@ -86,7 +86,7 @@ const doExport = (m: ExportHost) => {
   // Re-judge the limit at export scale before rendering: the editing-time
   // flag can be stale (scale/DPR changed, or the flag was never computed
   // for this rect), so the refusal must not trust it blindly.
-  m.checkPixelLimit(r);
+  m.checkPixelLimit(cropRect);
   // Abort if pixel limit is exceeded (warning already shown by showHintWithInfo).
   if (m.pixelOverLimit) {
     // Clear all of this component's hints first. The crop-box size/limit
@@ -120,16 +120,16 @@ const doExport = (m: ExportHost) => {
   const vpW = m.mapContainer.clientWidth;
   const vpH = m.mapContainer.clientHeight;
   const needsBigger =
-    r.width > vpW * 1.02 ||
-    r.height > vpH * 1.02 ||
-    r.left < -vpW * 0.02 ||
-    r.top < -vpH * 0.02 ||
-    r.left + r.width > vpW * 1.02 ||
-    r.top + r.height > vpH * 1.02;
+    cropRect.width > vpW * 1.02 ||
+    cropRect.height > vpH * 1.02 ||
+    cropRect.left < -vpW * 0.02 ||
+    cropRect.top < -vpH * 0.02 ||
+    cropRect.left + cropRect.width > vpW * 1.02 ||
+    cropRect.top + cropRect.height > vpH * 1.02;
 
   if (needsBigger && geoBounds?.nw) {
-    m.enlargeAndRender(r, scaleValue, bg, geoBounds, vpW, vpH, onProgress);
-  } else void m.doRender(r, scaleValue, bg, geoBounds, onProgress);
+    m.enlargeAndRender(cropRect, scaleValue, bg, geoBounds, vpW, vpH, onProgress);
+  } else void m.doRender(cropRect, scaleValue, bg, geoBounds, onProgress);
 };
 
 /** Render the crop area to a canvas and trigger download.  Returns the
@@ -137,7 +137,7 @@ const doExport = (m: ExportHost) => {
  *  after the render completes. */
 const doRender = (
   m: ExportHost,
-  r: CropRect,
+  cropRect: CropRect,
   scaleValue: number,
   bg: string | undefined,
   geoBounds: GeoBounds | undefined,
@@ -157,10 +157,10 @@ const doRender = (
 
   if (geoBounds?.nw) {
     const rect = boundsToRect(m.map, geoBounds);
-    r.left = rect.left;
-    r.top = rect.top;
-    r.width = rect.width;
-    r.height = rect.height;
+    cropRect.left = rect.left;
+    cropRect.top = rect.top;
+    cropRect.width = rect.width;
+    cropRect.height = rect.height;
   }
 
   const renderer = new ExportRenderer(m.map);
@@ -169,7 +169,7 @@ const doRender = (
   // but its hide-pass still has to be undone.
   const drop = () => hideEls.forEach(el => el.classList.remove(PANEL_CLASS.HIDDEN));
   return renderer
-    .render(r, scaleValue, bg ?? undefined, geoBounds, onProgress)
+    .render(cropRect, scaleValue, bg ?? undefined, geoBounds, onProgress)
     .then(canvas => {
       if (!live()) {
         drop();
@@ -191,7 +191,7 @@ const doRender = (
 /** Enlarge the container for over-size exports and render. */
 const enlargeAndRender = (
   m: ExportHost,
-  r: CropRect,
+  cropRect: CropRect,
   scaleValue: number,
   bg: string | undefined,
   geoBounds: GeoBounds,
@@ -213,8 +213,10 @@ const enlargeAndRender = (
   const savedAnim = m.map.options.zoomAnimation;
   m.map.options.zoomAnimation = false;
 
-  const bigW = Math.max(vpW, r.left + r.width) + CONST.CROP.CONTAINER_PADDING;
-  const bigH = Math.max(vpH, r.top + r.height) + CONST.CROP.CONTAINER_PADDING;
+  const bigW =
+    Math.max(vpW, cropRect.left + cropRect.width) + CONST.CROP.CONTAINER_PADDING;
+  const bigH =
+    Math.max(vpH, cropRect.top + cropRect.height) + CONST.CROP.CONTAINER_PADDING;
   m.mapContainer.style.width = `${Math.ceil(bigW)}px`;
   m.mapContainer.style.height = `${Math.ceil(bigH)}px`;
   m.mapContainer.style.minHeight = `${Math.ceil(bigH)}px`;
@@ -249,7 +251,7 @@ const enlargeAndRender = (
       return;
     }
     void m
-      .doRender(r, scaleValue, bg, geoBounds, onProgress)
+      .doRender(cropRect, scaleValue, bg, geoBounds, onProgress)
       .finally(restore)
       .catch(() => undefined);
   });

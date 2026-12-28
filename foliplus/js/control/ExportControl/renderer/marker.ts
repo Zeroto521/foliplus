@@ -62,8 +62,8 @@ const renderRemaining = async (
   };
 
   /** A zero-area or off-crop box paints nothing. */
-  const drawable = (g: ReturnType<typeof measure>): boolean =>
-    g.w >= 1 && g.h >= 1 && isVisible(g.dx, g.dy, g.dw, g.dh, cw, ch);
+  const drawable = (box: ReturnType<typeof measure>): boolean =>
+    box.w >= 1 && box.h >= 1 && isVisible(box.dx, box.dy, box.dw, box.dh, cw, ch);
 
   for (const root of markerRoots) {
     // Optimisation only: skip the load for a root that cannot draw.  The draw
@@ -95,9 +95,9 @@ const renderRemaining = async (
         // must use, not the one the pre-cull saw.  A box that ended up outside
         // the crop needs no guard — the canvas clips the draw, and that is
         // exactly what the browser does for the same element.
-        const g = measure(root);
+        const box = measure(root);
         withAlpha(ctx, rootAlpha, () => {
-          ctx.drawImage(img!, g.dx, g.dy, g.dw, g.dh);
+          ctx.drawImage(img!, box.dx, box.dy, box.dw, box.dh);
         });
         continue;
       }
@@ -139,9 +139,9 @@ const renderRemaining = async (
           if (img) {
             // Same draw-time measurement as the <img> branch: the blob load
             // is an await, and the layout may have settled during it.
-            const g = measure(root);
+            const box = measure(root);
             withAlpha(ctx, rootAlpha, () => {
-              ctx.drawImage(img!, g.dx, g.dy, g.dw, g.dh);
+              ctx.drawImage(img!, box.dx, box.dy, box.dw, box.dh);
             });
           }
         } finally {
@@ -160,7 +160,7 @@ const renderRemaining = async (
     if (rc.paintedBackgrounds?.has(root)) continue;
     // No await on this branch, so the pre-cull's box is still the current one;
     // reusing it keeps the fill and its border on the same measured geometry.
-    const g = initial;
+    const box = initial;
     const rootCS = window.getComputedStyle(root);
     const bgImg = rootCS.backgroundImage;
     const hasSprite = bgImg && bgImg !== "none" && bgImg.includes("url(");
@@ -173,9 +173,9 @@ const renderRemaining = async (
         const br = parseFloat(rootCS.borderRadius) || 0;
         if (br > 0) {
           ctx.beginPath();
-          ctx.roundRect(g.dx, g.dy, g.dw, g.dh, br * scale);
+          ctx.roundRect(box.dx, box.dy, box.dw, box.dh, br * scale);
           ctx.fill();
-        } else ctx.fillRect(g.dx, g.dy, g.dw, g.dh);
+        } else ctx.fillRect(box.dx, box.dy, box.dw, box.dh);
 
         const bw = parseFloat(rootCS.borderWidth) || 0;
         if (bw > 0 && rootCS.borderStyle !== "none" && rootCS.borderColor) {
@@ -183,9 +183,9 @@ const renderRemaining = async (
           ctx.lineWidth = bw * scale;
           if (br > 0) {
             ctx.beginPath();
-            ctx.roundRect(g.dx, g.dy, g.dw, g.dh, br * scale);
+            ctx.roundRect(box.dx, box.dy, box.dw, box.dh, br * scale);
             ctx.stroke();
-          } else ctx.strokeRect(g.dx, g.dy, g.dw, g.dh);
+          } else ctx.strokeRect(box.dx, box.dy, box.dw, box.dh);
         }
         ctx.restore();
       });

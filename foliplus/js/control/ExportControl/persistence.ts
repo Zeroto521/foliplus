@@ -104,16 +104,16 @@ const loadSavedBounds = (m: ExportHost) => {
   // Only the current envelope version is a record; a pre-envelope flat record
   // is discarded by the kernel version gate (the upgrade drops old preferences
   // once) instead of migrated.
-  const data = m.boundsRecord.read();
-  if (!data?.nw || !data.se) return;
+  const bounds = m.boundsRecord.read();
+  if (!bounds?.nw || !bounds.se) return;
   const mapB = m.map.getBounds();
   const overlap =
-    data.nw.lat >= mapB.getSouth() &&
-    data.se.lat <= mapB.getNorth() &&
-    data.nw.lng <= mapB.getEast() &&
-    data.se.lng >= mapB.getWest();
+    bounds.nw.lat >= mapB.getSouth() &&
+    bounds.se.lat <= mapB.getNorth() &&
+    bounds.nw.lng <= mapB.getEast() &&
+    bounds.se.lng >= mapB.getWest();
   if (!overlap) return;
-  m.savedBounds = data;
+  m.savedBounds = bounds;
 };
 
 const saveBounds = (m: ExportHost, bounds: GeoBounds) => {
