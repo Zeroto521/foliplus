@@ -75,8 +75,9 @@ const authorFoldedKeys = (
     const entries = folders[role];
     if (!Array.isArray(entries)) continue;
     for (const entry of entries) {
-      if (!entry || typeof entry.name !== "string" || entry.is_folded !== true)
+      if (!entry || typeof entry.name !== "string" || entry.is_folded !== true) {
         continue;
+      }
       keys.add(folderFoldKey(role, identityOf?.(role, entry.name) ?? entry.name));
     }
   }
