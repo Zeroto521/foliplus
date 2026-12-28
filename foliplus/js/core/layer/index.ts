@@ -283,7 +283,7 @@ export type { IconKind } from "./intent.js";
 // The filter store is internal implementation (runtime/filterRuntime.ts):
 // neither FilterStore nor ensureFilterStore is exported from this public
 // barrel. Plugins reach filters only through the LayerApi filter slot below.
-export type { FilterSourceHost } from "./model/filterSource.js";
+export type { FilterSourceHost } from "./model/type.js";
 export type {
   FilterDimension,
   FilterEnumDimension,

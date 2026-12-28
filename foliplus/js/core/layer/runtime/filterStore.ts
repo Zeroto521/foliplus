@@ -35,7 +35,7 @@ import type {
   FilterSourceHost,
   FilterStore,
   FilterStoreAdapter,
-} from "../model/filterSource.js";
+} from "../model/type.js";
 import type { LayerFilter } from "../model/type.js";
 import type {
   FilterNamespace,

@@ -2,9 +2,9 @@
 // Final ownership follows query/api; do not anchor new logic here.
 import type { StyleProvenance, UI_INTENT } from "../const.js";
 import type { LabelConfig, StyleMode, ValueConfig } from "../intent.js";
-import type { FilterSourceHost } from "../model/filterSource.js";
 import type { OrderKind } from "../model/kind.js";
 import type { LayerKind } from "../model/layer.js";
+import type { FilterSourceHost } from "../model/type.js";
 import type { LayerFilter, LayerFilterModel } from "../model/type.js";
 import type { LayerStylePatch } from "../model/type.js";
 import type { LayerPaint } from "../paint/read.js";
