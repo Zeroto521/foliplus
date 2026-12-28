@@ -813,7 +813,8 @@ const TWIN_SUBJECTS: TwinSubject[] = [
   },
   {
     name: "search mode words",
-    reason: "the Python Search SearchType literal and the JS MODE table name the same modes",
+    reason:
+      "the Python Search SearchType literal and the JS MODE table name the same modes",
     py: {
       file: PY_SEARCH,
       locator: /SearchType\s*=\s*Literal\[([^\]]+)\]/,
