@@ -195,12 +195,12 @@ const writeToggleAllCheckbox = (
   ui: LayerUI,
   allCb: HTMLInputElement,
   role: string,
-  c: RoleAggregates,
+  aggregates: RoleAggregates,
 ): void => {
   // One tri-state writer for every group row: the role header and the folder
   // headers paint checked / indeterminate / aria-checked from the same rule
   // (the shared ui/checkbox primitive's setCheckboxState).
-  setCheckboxState(allCb, triStateOf(c.total, c.on));
+  setCheckboxState(allCb, triStateOf(aggregates.total, aggregates.on));
   allCb.title = ui.T(
     allCb.checked || allCb.indeterminate
       ? "toggle_all_deselect_tooltip"
@@ -215,19 +215,19 @@ const writeToggleAllCheckbox = (
   const row =
     allCb.closest(CONST.SEL.TOGGLE_ALL_ROW) ?? allCb.closest(CONST.SEL.TOGGLE_ALL);
   // The icon wake follows the same aggregate as the checkbox and the count.
-  row?.classList.toggle(CONST.CLASSES.ACTIVE, c.on > 0);
+  row?.classList.toggle(CONST.CLASSES.ACTIVE, aggregates.on > 0);
   if (row) {
     writeRoleCount(
       row,
-      c.total,
-      c.on,
-      countTooltip(ui, "layers_count_tooltip", c.on, c.total),
+      aggregates.total,
+      aggregates.on,
+      countTooltip(ui, "layers_count_tooltip", aggregates.on, aggregates.total),
     );
   }
   // Every group row of the role repaints on the same cadence: both the click
   // path and the full rescan funnel through here, so a folder header can never
   // lag the role header it sits under.
-  syncFolderRows(ui, role, c);
+  syncFolderRows(ui, role, aggregates);
 };
 
 /**

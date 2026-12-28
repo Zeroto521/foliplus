@@ -11,7 +11,7 @@ interface HeaderGateInput {
 }
 
 const rolesWithHeader = (input: HeaderGateInput, role: LayerRole): boolean =>
-  input.layers.some(info => info.role === role) ||
+  input.layers.some(layer => layer.role === role) ||
   Boolean(input.folderView?.order[role]?.length);
 
 export { rolesWithHeader };

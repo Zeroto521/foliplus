@@ -798,8 +798,8 @@ const emptyFolderKeys = (ui: LayerUI, role: string): string[] => {
   return keys.filter(
     k =>
       !ui.c.layers.some(l => {
-        const info = ui.c.layerRegistry.get(l.id);
-        return info !== undefined && folderOf(layout, info) === k;
+        const layerInfo = ui.c.layerRegistry.get(l.id);
+        return layerInfo !== undefined && folderOf(layout, layerInfo) === k;
       }),
   );
 };

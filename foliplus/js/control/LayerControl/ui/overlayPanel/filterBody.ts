@@ -40,7 +40,7 @@ type FilterBodyDeps = {
   /** Field-switch write channel (present only when the model offers fields). */
   selectField: (field: string) => void;
   formatCount: (n: number) => string;
-  formatValue: (n: number) => string;
+  formatValue: (value: number) => string;
   surface: DropdownSurface;
   /** Overlay-registry hook (single Escape dispatcher) for the enum popup. */
   overlay: DropdownOverlay;

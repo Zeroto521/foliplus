@@ -66,8 +66,8 @@ const CONTROL_LAYER_KEYS: readonly string[] = [
  * survives with an empty `overrides` array (a layer configured only for
  * labels is still a stored layer).
  */
-const parseLayerState = (data: LayerIntentEntry): PersistedLayerState | null => {
-  const persistedOverridesRaw = data[OVERRIDES_KEY];
+const parseLayerState = (entry: LayerIntentEntry): PersistedLayerState | null => {
+  const persistedOverridesRaw = entry[OVERRIDES_KEY];
   // The provenance marker spells the same key as the value: no alias map.
   const declared = Array.isArray(persistedOverridesRaw)
     ? OVERRIDE_VALUES.filter(override => persistedOverridesRaw.includes(override))
@@ -75,16 +75,16 @@ const parseLayerState = (data: LayerIntentEntry): PersistedLayerState | null => 
   const out: PersistedLayerState = { [OVERRIDES_KEY]: [] };
   for (const override of declared) {
     // The disk key is the provenance key; `null` means "drop this marker".
-    const value = PARSE_OVERRIDE[override](data);
+    const value = PARSE_OVERRIDE[override](entry);
     if (value !== null) {
       (out as Record<LayerOverride, unknown>)[override] = value;
       out[OVERRIDES_KEY].push(override);
     }
   }
-  const label = parseLabel(data[DIM.LABEL]);
+  const label = parseLabel(entry[DIM.LABEL]);
   if (label) out[DIM.LABEL] = label;
   // The intent codec already applied the filter shape and AST gate.
-  const filter = data[INTENT_FIELD.FILTER];
+  const filter = entry[INTENT_FIELD.FILTER];
   if (filter) out[INTENT_FIELD.FILTER] = filter;
   return out[OVERRIDES_KEY].length > 0 || out[DIM.LABEL] || out[INTENT_FIELD.FILTER]
     ? out

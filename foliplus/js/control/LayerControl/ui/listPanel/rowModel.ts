@@ -223,8 +223,8 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
   if (input.roleOrder) {
     orderedRoles.push(...input.roleOrder);
   } else {
-    for (const info of input.layers) {
-      if (!orderedRoles.includes(info.role)) orderedRoles.push(info.role);
+    for (const layerInfo of input.layers) {
+      if (!orderedRoles.includes(layerInfo.role)) orderedRoles.push(layerInfo.role);
     }
     orderedRoles.push(...ROLE_ORDER);
   }

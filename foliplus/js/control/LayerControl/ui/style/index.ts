@@ -178,15 +178,15 @@ const bindStylePanel = (
   // What remains here is the label toggle and the delegated rows.
 
   panel.addEventListener("change", (event: Event) => {
-    const t = event.target as HTMLElement;
+    const target = event.target as HTMLElement;
     // Delegated label controls handle their own changes (stopPropagation on
     // the shared root). Only the label panel's changes reach here.
     if (delegated) return;
     if (
-      t instanceof HTMLInputElement &&
-      t.classList.contains(CONST.CLASSES.STYLE_TOGGLE_INPUT)
+      target instanceof HTMLInputElement &&
+      target.classList.contains(CONST.CLASSES.STYLE_TOGGLE_INPUT)
     ) {
-      const show = t.checked;
+      const show = target.checked;
       // Reveal / collapse the body under the toggle. No field is written here:
       // the picker already shows a concrete field, and leaving the stored value
       // untouched is what lets a fieldless config keep resolving to the layer's
@@ -209,13 +209,13 @@ const bindStylePanel = (
       }
       ui.c.setLabelFromPanel(layerId, { show });
     } else if (
-      t instanceof HTMLInputElement &&
-      t.classList.contains(CONST.CLASSES.STYLE_COLLIDE_INPUT)
+      target instanceof HTMLInputElement &&
+      target.classList.contains(CONST.CLASSES.STYLE_COLLIDE_INPUT)
     ) {
-      ui.c.setLabelFromPanel(layerId, { collide: t.checked });
+      ui.c.setLabelFromPanel(layerId, { collide: target.checked });
     } else if (
-      t instanceof HTMLSelectElement &&
-      t.classList.contains(CONST.CLASSES.STYLE_FIELD_SELECT)
+      target instanceof HTMLSelectElement &&
+      target.classList.contains(CONST.CLASSES.STYLE_FIELD_SELECT)
     ) {
       const fmtRow = panel.querySelector(
         `.${CONST.CLASSES.STYLE_FORMAT_ROW}`,
@@ -224,21 +224,21 @@ const bindStylePanel = (
         syncFormatRow(
           layerFields(ui, layerId),
           fmtRow,
-          resolveSelectedField(t.value, layerFields(ui, layerId)),
+          resolveSelectedField(target.value, layerFields(ui, layerId)),
         );
       }
       const fmtSel = panel.querySelector(
         `.${CONST.CLASSES.STYLE_FORMAT_SELECT}`,
       ) as HTMLSelectElement | null;
       ui.c.setLabelFromPanel(layerId, {
-        field: t.value,
+        field: target.value,
         ...(fmtSel ? { format: fmtSel.value as NumberStyle } : {}),
       });
     } else if (
-      t instanceof HTMLSelectElement &&
-      t.classList.contains(CONST.CLASSES.STYLE_FORMAT_SELECT)
+      target instanceof HTMLSelectElement &&
+      target.classList.contains(CONST.CLASSES.STYLE_FORMAT_SELECT)
     ) {
-      ui.c.setLabelFromPanel(layerId, { format: t.value as NumberStyle });
+      ui.c.setLabelFromPanel(layerId, { format: target.value as NumberStyle });
     } else {
       return;
     }
@@ -257,13 +257,13 @@ const bindStylePanel = (
   // Reset); the header (or ×) closes — the same header-dismiss affordance the
   // attrs panel uses.
   panel.addEventListener("click", (event: Event) => {
-    const t = event.target as HTMLElement;
+    const target = event.target as HTMLElement;
     // A press inside the control must not reach the map as a click. The header
     // detaches the panel mid-dispatch, so the click would keep walking its
     // original path with no live control ancestor — swallow it here (the same
     // guarantee as the ⋮ menu and the other row panels). Reset no longer
     // detaches, but it still must not leak onto the map.
-    const resetBtn = t.closest<HTMLElement>(`.${CONST.CLASSES.STYLE_RESET_BTN}`);
+    const resetBtn = target.closest<HTMLElement>(`.${CONST.CLASSES.STYLE_RESET_BTN}`);
     if (resetBtn) {
       controller.swallowClick(event as MouseEvent);
       // The whole Reset is one operation: every dimension restores first, then
@@ -363,7 +363,7 @@ const bindStylePanel = (
       announceCommits(ui, moved);
       return;
     }
-    if (t.closest(`.${PANEL_CLASS.HEADER}`)) {
+    if (target.closest(`.${PANEL_CLASS.HEADER}`)) {
       controller.closeFromClick(event as MouseEvent);
     }
   });
