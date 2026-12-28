@@ -77,12 +77,18 @@ const scannedPrune = (doc: OrderDoc): OrderDoc => {
 };
 
 /** The step as it was written: find the index, then let the move scan the same
- *  parent again. */
-const scannedStep = (doc: OrderDoc, key: string): OrderDoc => {
+ *  parent again (no handed-over siblings). Mirrors `stepNode` exactly - same
+ *  unknown/boundary guards - so the two paths are a differential oracle for
+ *  every node and direction, not only for a mid-parent key. */
+const scannedStep = (doc: OrderDoc, key: string, delta: number): OrderDoc => {
   const node = doc.nodes[key];
+  if (node === undefined) return doc;
   const siblings = childrenOf(doc, node.parent);
   const index = siblings.indexOf(key);
-  return moveToIndex(doc, key, node.parent, index + 1);
+  if (index < 0) return doc;
+  const target = index + delta;
+  if (target < 0 || target >= siblings.length) return doc;
+  return moveToIndex(doc, key, node.parent, target);
 };
 
 describe("the order commands read the node map a bounded number of times", () => {
@@ -140,19 +146,48 @@ describe("the order commands read the node map a bounded number of times", () =>
     expect(pruneEmptyFolders(doc, "base")).toBe(doc);
   });
 
-  it("steps a node after one scan, not two", () => {
+  it("steps a node after one scan, and agrees with the re-scan for every kind of parent and boundary", () => {
     const { doc } = buildOrderFixture(MIXED);
-    const stepped = stepNode(doc, "layer:ov-root-0", 1);
-    const rescanned = scannedStep(doc, "layer:ov-root-0");
-    // Same document either way: the handed-over siblings are the ones the move
-    // would have scanned itself.
-    expect(stepped).toEqual(rescanned);
+    // One layer key per parent kind (root, folder member, group member), a mid
+    // and a boundary sibling, and both directions: the handed-over siblings
+    // must agree with the scan for each, so a stale array cannot hide behind
+    // one fixture or one position. Containers are left out: the public re-scan
+    // oracle (`moveToIndex`) refuses branch kinds by contract, while `stepNode`
+    // moves them, so only layer keys have a public equivalent to compare
+    // against. The last root/base key is the end boundary that returns the
+    // document unchanged; the first folder/group member is the start boundary.
+    const keys = [
+      "layer:ov-root-0", // root overlay, mid
+      "layer:ov-root-499", // root overlay, last before the bases
+      "layer:base-root-299", // root base, last = the end boundary
+      "layer:ov-f0-l0", // folder member, first = the start boundary
+      "layer:ov-f0-l9", // folder member, last = the end boundary
+      "layer:base-g0-l0", // group member, first
+      "layer:base-g0-l14", // group member, last = the end boundary
+    ];
+    // Both paths call the same rank-between, so a fixture stand-in rank that is
+    // not a valid order key throws in each; the oracle must agree on that too.
+    const outcome = (fn: () => OrderDoc): { ok: boolean; value?: OrderDoc } => {
+      try {
+        return { ok: true, value: fn() };
+      } catch {
+        return { ok: false };
+      }
+    };
+    for (const key of keys) {
+      for (const delta of [1, -1]) {
+        const stepped = outcome(() => stepNode(doc, key, delta));
+        const rescanned = outcome(() => scannedStep(doc, key, delta));
+        expect(stepped.ok).toBe(rescanned.ok);
+        if (stepped.ok) expect(stepped.value).toEqual(rescanned.value);
+      }
+    }
     // 2.9 x N measured; 4 x N is the ceiling and the two-scan form is the RED
     // control.
     expect(readCount(doc, d => stepNode(d, "layer:ov-root-0", 1))).toBeLessThanOrEqual(
       4 * 2000,
     );
-    expect(readCount(doc, d => scannedStep(d, "layer:ov-root-0"))).toBeGreaterThan(
+    expect(readCount(doc, d => scannedStep(d, "layer:ov-root-0", 1))).toBeGreaterThan(
       4 * 2000,
     );
   });
