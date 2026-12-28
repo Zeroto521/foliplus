@@ -323,10 +323,12 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "string/number intent axes narrow through the store's typed readers only (getString/getNumber on LayerIntentStore); explicit 0 and empty string stay live, wrong-typed stored values read undefined",
   "host-double-cast":
     "the whole test/js tree is scanned by AST for two host double assertions - `as unknown as typeof fetch` and `as unknown as CanvasRenderingContext2D` - with zero allowlist; both doubles come from the typed factories in test/js/hostDouble.fixture.ts",
-  "type-name-verb-prefix":
-    "an operation-verb-prefixed type name ends with a product suffix (Opts/Options/Result/Context/Outcome/Failure/Ports/Ctx/Pane/Spec); a noun object type never takes an operation verb prefix, with a reviewed, stale-checked allowlist",
   "layer-api-member-prefix":
     "every LayerApi member is a read (get*/view), a predicate (is*/has*/can*), an allowed action verb, or a data property; a resolve* member is banned because resolve functions are pure projections, not a public surface member",
+  "type-name-verb-prefix":
+    "an operation-verb-prefixed type name ends with a product suffix (Opts/Options/Result/Context/Outcome/Failure/Ports/Ctx/Pane/Spec); a noun object type never takes an operation verb prefix, with a reviewed, stale-checked allowlist",
+  "version-matrix":
+    "the Python floor, the CI python matrix boundary pair, setup-node's package.json pin source, and the engines.node / @types/node / .nvmrc majors keep one relation each, failing closed when a field cannot be parsed",
 };
 
 export { GUARD_TREE_SUBJECTS };

@@ -277,19 +277,8 @@ jobs:
 
       - run: uv sync --group test
 
-      # Playwright browsers keyed by the resolved playwright version — no
-      # lockfile needed, and `playwright install` still diffs against its own
-      # browsers.json so a stale cache can never hide a required revision.
-      - id: pwver
-        name: Resolve Playwright version
-        run: |
-          version=$(uv run python -c 'import importlib.metadata as m; print(m.version("playwright"))')
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pwver.outputs.version }}
-          restore-keys: playwright-${{ runner.os }}-
+      # Playwright browser cache + Chromium install, shared with browser-probe.
+      - uses: ./.github/actions/setup-playwright
 
       # Persist the CDN cache proxy's download dir across runs (see conftest).
       - uses: actions/cache@v6
@@ -297,7 +286,6 @@ jobs:
           path: /tmp/foliplus-cdn-cache
           key: foliplus-cdn-cache-${{ runner.os }}-${{ hashFiles('foliplus/cdn.json') }}
 
-      - run: uv run playwright install chromium
       - run: uv run make info
 
       - run: uv run make test-browser
@@ -343,18 +331,8 @@ jobs:
 
       - run: uv sync --group test
 
-      - id: pwver
-        name: Resolve Playwright version
-        run: |
-          version=$(uv run python -c 'import importlib.metadata as m; print(m.version("playwright"))')
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.pwver.outputs.version }}
-          restore-keys: playwright-${{ runner.os }}-
-
-      - run: uv run playwright install chromium
+      # Playwright browser cache + Chromium install, shared with browser.
+      - uses: ./.github/actions/setup-playwright
 
       # Smoke first, inventory last: a corpus gate failure is the job's verdict.
       - name: Headless Chromium smoke

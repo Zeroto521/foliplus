@@ -15,12 +15,15 @@ import { globSync } from "tinyglobby";
 import { describe, expect, it } from "vitest";
 
 // Guards on the build toolchain: how the scripts expose themselves, how the
-// `#script/*` alias is declared, how the lint config claims them, and that
+// `#script/*` alias is declared, how the lint config claims them, that
 // test/js/script/ mirrors script/ — one test file per real module, subdirectories
-// included. None of these test a module in script/, so none of them live in
+// included — that every third-party action is pinned to a single ref across all
+// of `.github` (workflows plus nested composite actions), and that composite
+// manifests only name contexts the runner supplies and keep `${{ … }}` out of
+// their prose. None of these test a module in script/, so none of them live in
 // test/js/script/: that directory stays a strict one-test-file-per-module
-// mapping, and this file — named for what it guards, not for a module — owes
-// no entry to the naming rule it enforces.
+// mapping, and this file — named for what it guards, not for a module — owes no
+// entry to the naming rule it enforces.
 //
 // Resolved against cwd, the same repo root every build script assumes.
 const ROOT = resolve(".");
@@ -667,6 +670,329 @@ describe("guard-tree layout", () => {
     expect(
       misplaced,
       `has a script/check twin — belongs in script/check/: ${misplaced.join(", ")}`,
+    ).toEqual([]);
+  });
+});
+
+// ── third-party actions: one ref per action across all of `.github` ──
+// Dependabot's `github-actions` ecosystem scans the repository root, so a
+// composite under `.github/actions/<name>/` is invisible to it and its pinned
+// versions fall behind the workflows that call it on their own. That drift is
+// silent: the job still runs, just on two different releases of the same action.
+// The fix is a single source of truth — every `uses:` of one action must name the
+// same ref — so this scans the whole `.github` tree, not just workflows.
+type ActionFile = { path: string; text: string };
+
+/** One non-local `uses:` entry: the action name, its ref, and where it sits. */
+type ActionUse = { name: string; ref: string; where: string };
+
+/** YAML starts a comment at `#` only at line start or after whitespace, so a
+ *  `#` inside a value (`a#b`) survives and a trailing note does not. */
+const withoutComment = (line: string): string => {
+  const hit = /(^|\s)#/.exec(line);
+  return hit ? line.slice(0, hit.index) : line;
+};
+
+/** Every non-local `uses:` in one YAML text, in document order. Local
+ *  (`./…`) actions carry no version and `docker://` refs are images, not
+ *  actions — neither can drift, so neither is collected. A `# uses:` comment is
+ *  not a pin and is stripped first. */
+const collectThirdPartyUses = (path: string, text: string): ActionUse[] => {
+  const found: ActionUse[] = [];
+  text.split(/\r?\n/).forEach((line, index) => {
+    const hit = /^\s*(?:-\s*)?uses:\s*([^\s#]+)\s*$/.exec(withoutComment(line));
+    if (!hit) return;
+    const spec = hit[1];
+    if (spec.startsWith("./") || spec.startsWith("docker://")) return;
+    const at = spec.lastIndexOf("@");
+    if (at < 1) return;
+    found.push({
+      name: spec.slice(0, at),
+      ref: spec.slice(at + 1),
+      where: `${path}:${index + 1}`,
+    });
+  });
+  return found;
+};
+
+/** One problem per action whose ref is not the same in every file: the refs it
+ *  was found under, each with its `file:line`. */
+const versionDriftProblems = (files: ActionFile[]): string[] => {
+  const byAction = new Map<string, ActionUse[]>();
+  for (const { path, text } of files) {
+    for (const use of collectThirdPartyUses(path, text)) {
+      byAction.set(use.name, [...(byAction.get(use.name) ?? []), use]);
+    }
+  }
+  const problems: string[] = [];
+  for (const name of [...byAction.keys()].sort()) {
+    const uses = byAction.get(name) ?? [];
+    const refs = new Set(uses.map(use => use.ref));
+    if (refs.size < 2) continue;
+    const detail = uses
+      .map(use => `${use.ref} at ${use.where}`)
+      .sort()
+      .join("; ");
+    problems.push(`${name}: ${refs.size} refs — ${detail}`);
+  }
+  return problems;
+};
+
+const workflowYamls = (): string[] =>
+  globSync({ cwd: ROOT, patterns: [".github/workflows/*.{yml,yaml}"] }).sort();
+
+/** Recursive: the drift this guards lives in nested composites, not at the
+ *  `.github/actions/` top level alone. */
+const compositeYamls = (): string[] =>
+  globSync({ cwd: ROOT, patterns: [".github/actions/**/action.{yml,yaml}"] }).sort();
+
+const readActionFiles = (paths: string[]): ActionFile[] =>
+  paths.map(path => ({ path, text: readFileSync(resolve(ROOT, path), "utf8") }));
+
+describe("third-party action versions", () => {
+  it("scans every workflow and every nested composite action", () => {
+    // Floors, not equalities: measured 2026-12-27 — 3 workflows, 3 composite
+    // actions (classify-diff, setup-deps, setup-playwright), 34 non-local
+    // `uses:` entries. A glob that silently stopped matching would leave the
+    // drift assertion below vacuously green.
+    expect(workflowYamls().length).toBeGreaterThanOrEqual(2);
+    expect(compositeYamls().length).toBeGreaterThanOrEqual(3);
+    const uses = readActionFiles([...workflowYamls(), ...compositeYamls()]).flatMap(
+      file => collectThirdPartyUses(file.path, file.text),
+    );
+    expect(uses.length).toBeGreaterThanOrEqual(30);
+    // Both halves must contribute, or the scan covers only one of them.
+    expect(uses.some(use => use.where.startsWith(".github/actions/"))).toBe(true);
+    expect(uses.some(use => use.where.startsWith(".github/workflows/"))).toBe(true);
+  });
+
+  it("pins each third-party action to one ref everywhere it is used", () => {
+    const problems = versionDriftProblems(
+      readActionFiles([...workflowYamls(), ...compositeYamls()]),
+    );
+    expect(
+      problems,
+      `one action, one ref — bump every call site together:\n${problems.join("\n")}`,
+    ).toEqual([]);
+  });
+
+  it("reports drift, accepts one ref, and ignores a commented-out ref", () => {
+    const file = (path: string, ref: string): ActionFile => ({
+      path,
+      text: `steps:\n  - uses: actions/cache@${ref}\n`,
+    });
+
+    // RED: the same action under two refs is the failure this guard exists for.
+    const drifted = versionDriftProblems([file("a.yaml", "v4"), file("b.yaml", "v6")]);
+    expect(drifted).toHaveLength(1);
+    expect(drifted[0]).toContain("actions/cache");
+    expect(drifted[0]).toContain("v4 at a.yaml:2");
+    expect(drifted[0]).toContain("v6 at b.yaml:2");
+
+    // GREEN: the same ref everywhere is not drift.
+    expect(versionDriftProblems([file("a.yaml", "v6"), file("b.yaml", "v6")])).toEqual(
+      [],
+    );
+
+    // A comment is not a pin: a commented-out old ref must not count, and a
+    // trailing note must not become part of the ref.
+    const commented =
+      "# uses: actions/cache@v1\nsteps:\n  - uses: actions/cache@v6 # was v4\n";
+    expect(collectThirdPartyUses("c.yaml", commented)).toEqual([
+      { name: "actions/cache", ref: "v6", where: "c.yaml:3" },
+    ]);
+
+    // Local actions and docker images carry no ref to compare.
+    const local =
+      "steps:\n  - uses: ./.github/actions/setup-deps\n  - uses: docker://alpine:3\n";
+    expect(collectThirdPartyUses("d.yaml", local)).toEqual([]);
+  });
+});
+
+// ── action metadata: composite manifests get a narrower context set ──
+// A composite manifest is template-validated when the runner loads it, before a
+// single step runs, and the contexts it accepts are only the ones the runner
+// itself supplies. `job`, `needs`, `matrix`, `secrets`, `strategy` and `vars`
+// belong to the workflow that CALLS the action, so naming one here fails the
+// whole load: `Unrecognized named-value: 'job'`. A `uses:` scan cannot see this
+// and neither can a YAML parse — both find the file perfectly well-formed.
+//
+// Two separate mistakes, so two checks:
+//   1. a description is prose; an expression there is a mistake even when the
+//      context happens to resolve, because the reader sees a substituted value
+//      instead of the sentence the author wrote;
+//   2. a workflow-only context anywhere in the manifest is a load error.
+const metadataExpressionProblems = (path: string, text: string): string[] => {
+  const problems: string[] = [];
+  let blockIndent: number | null = null;
+  let blockKey = "";
+  text.split(/\r?\n/).forEach((line, index) => {
+    if (line.trim() === "") return;
+    const where = `${path}:${index + 1}`;
+    const indent = (line.match(/^\s*/) ?? [""])[0].length;
+
+    if (blockIndent !== null) {
+      // Still inside the block scalar: every deeper line belongs to its value.
+      if (indent > blockIndent) {
+        if (blockKey === "description" && line.includes("${{")) {
+          problems.push(`${where}: ${blockKey} is not evaluated — ${line.trim()}`);
+        }
+        return;
+      }
+      blockIndent = null;
+    }
+
+    // `key: value` or `key: |` / `key: >` (optionally with a chomping marker).
+    // A `- name: …` list item does not match: the dash is followed by a space,
+    // not by `:`.
+    const hit = /^(\s*)([A-Za-z_-]+):\s*([|>][-+]?)?\s*(.*)$/.exec(line);
+    if (!hit) return;
+    const [, , key, blockFlag, value] = hit;
+    const watched = key === "description" || (key === "name" && indent === 0);
+    if (blockFlag) {
+      blockKey = key;
+      blockIndent = indent;
+      return;
+    }
+    if (watched && value.includes("${{")) {
+      problems.push(`${where}: ${key} is not evaluated — ${value.trim()}`);
+    }
+  });
+  return problems;
+};
+
+/** Contexts a composite manifest may NOT name. The runner supplies its own
+ *  scope — `github`, `env`, `inputs`, `runner`, `steps` — and never the calling
+ *  workflow's job graph, secrets or variables. `strategy` and `matrix` are both
+ *  listed because matrix expansion happens in the workflow: a composite sees
+ *  neither. */
+const WORKFLOW_ONLY_CONTEXTS = [
+  "job",
+  "needs",
+  "matrix",
+  "strategy",
+  "secrets",
+  "vars",
+] as const;
+
+/** `file:line` for every `${{ … }}` in a composite manifest that names a
+ *  workflow-only context. Inline `#` comments are stripped first so an example
+ *  in prose is not reported, and every expression on the line is inspected. */
+const workflowOnlyContextProblems = (path: string, text: string): string[] => {
+  const problems: string[] = [];
+  text.split(/\r?\n/).forEach((line, index) => {
+    const body = withoutComment(line);
+    for (const hit of body.matchAll(/\$\{\{([^}]*)\}\}/g)) {
+      const named = WORKFLOW_ONLY_CONTEXTS.filter(context =>
+        new RegExp(`(^|[^\\w.])${context}\\s*\\.`).test(hit[1]),
+      );
+      if (named.length > 0) {
+        problems.push(
+          `${path}:${index + 1}: ${named.join(", ")} unavailable in a composite — ${hit[0].trim()}`,
+        );
+      }
+    }
+  });
+  return problems;
+};
+
+describe("action metadata expressions", () => {
+  it("keeps `${{ … }}` out of fields the runner does not evaluate", () => {
+    // Floor: 3 composite manifests today (measured 3). Both this scan and the
+    // counter-proof below would go vacuous if the glob stopped matching.
+    expect(compositeYamls().length).toBeGreaterThanOrEqual(3);
+    const problems = readActionFiles(compositeYamls()).flatMap(file =>
+      metadataExpressionProblems(file.path, file.text),
+    );
+    expect(
+      problems,
+      `the runner validates these fields but never evaluates them:\n${problems.join("\n")}`,
+    ).toEqual([]);
+  });
+
+  it("catches a block-scalar description and a top-level name, and nothing else", () => {
+    // RED: the real incident — an expression inside a multi-line description.
+    expect(
+      metadataExpressionProblems(
+        "x.yaml",
+        "description: >-\n  Callers pass `${{ job.name }}` here.\n",
+      ),
+    ).toHaveLength(1);
+    // RED: a single-line top-level name.
+    expect(
+      metadataExpressionProblems("x.yaml", "name: Upload ${{ github.ref }}\n"),
+    ).toHaveLength(1);
+
+    // GREEN: the same shape in an evaluated field is the whole point of the
+    // action, so it must not be reported.
+    expect(
+      metadataExpressionProblems(
+        "x.yaml",
+        "steps:\n  - uses: codecov/codecov-action@v7\n    with:\n      flags: ${{ inputs.flags }}\n",
+      ),
+    ).toEqual([]);
+    // GREEN: prose with no expression, and a step's own `name:` (a list item).
+    expect(
+      metadataExpressionProblems(
+        "x.yaml",
+        "description: >-\n  Plain prose.\nsteps:\n  - name: Resolve version\n",
+      ),
+    ).toEqual([]);
+  });
+
+  it("never names a context only the calling workflow supplies", () => {
+    // Floors: 3 composite manifests today (measured 3); the scan and the
+    // counter-proof below both go vacuous if the glob stops matching.
+    expect(compositeYamls().length).toBeGreaterThanOrEqual(3);
+    const files = readActionFiles(compositeYamls());
+    const problems = files.flatMap(file =>
+      workflowOnlyContextProblems(file.path, file.text),
+    );
+    expect(
+      problems,
+      `pass the value in through an input instead:\n${problems.join("\n")}`,
+    ).toEqual([]);
+
+    // RED: the real incident — `job.name` inside a `flags` description. The
+    // runner validates this text and has no `job` context to resolve it with.
+    expect(
+      workflowOnlyContextProblems(
+        "x.yaml",
+        "description: >-\n  Callers pass `${{ job.name }}` here.\n",
+      ),
+    ).toHaveLength(1);
+    // RED: a secret read directly, and a matrix gate written inside the action.
+    expect(
+      workflowOnlyContextProblems(
+        "x.yaml",
+        "steps:\n  - uses: codecov/codecov-action@v7\n    with:\n      token: ${{ secrets.CODECOV_TOKEN }}\n",
+      ),
+    ).toHaveLength(1);
+    expect(
+      workflowOnlyContextProblems(
+        "x.yaml",
+        "steps:\n  - uses: codecov/codecov-action@v7\n    if: ${{ needs.classify.outputs.code == 'true' }}\n",
+      ),
+    ).toHaveLength(1);
+
+    // GREEN: everything a composite is allowed to read, plus the plain prose
+    // spelling the description was corrected to.
+    expect(
+      workflowOnlyContextProblems(
+        "x.yaml",
+        [
+          "steps:",
+          "  - uses: codecov/codecov-action@v7",
+          "    with:",
+          "      token: ${{ inputs.token }}",
+          "      flags: ${{ inputs.flags }}",
+          "      key: playwright-${{ runner.os }}-${{ steps.pwver.outputs.version }}",
+          "    if: ${{ github.event_name == 'pull_request' }}",
+          "description: >-",
+          "  Callers pass the `job.name` they already hold.",
+          "",
+        ].join("\n"),
+      ),
     ).toEqual([]);
   });
 });
