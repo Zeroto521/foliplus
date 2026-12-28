@@ -33,6 +33,7 @@ from conftest import (
 )
 
 from foliplus import LayerControl
+from foliplus.control.LayerControl._folder import _folder_key
 
 from ..helper_browser import LayerControlBrowserBase
 from .helper_rail_style import (
@@ -201,7 +202,9 @@ class TestFolderRowBrowser(LayerControlBrowserBase):
             folder_row = page.query_selector(".foliplus-layer-item-folder")
             assert folder_row is not None, "folder row not rendered"
             fk = folder_row.get_attribute("data-folder-key")
-            assert fk == "roads", f"expected data-folder-key=roads, got {fk}"
+            assert fk == _folder_key("Roads"), (
+                f"expected data-folder-key={_folder_key('Roads')}, got {fk}"
+            )
             assert folder_row.get_attribute("data-role") == "overlay"
             member_guide = page.query_selector(
                 ".foliplus-layer-item:not(.foliplus-layer-item-folder) .foliplus-layer-rail .foliplus-fold-tree"
@@ -339,7 +342,7 @@ class TestFolderRowBrowser(LayerControlBrowserBase):
             after = get_folder_names()
             print(f"  before={before} after={after}")
             # The dragged folder (roads) moves after water: the order flips.
-            assert after == ["water", "roads"], (
+            assert after == [_folder_key("Water"), _folder_key("Roads")], (
                 f"folder order did not change after drag: before={before} after={after}"
             )
 
