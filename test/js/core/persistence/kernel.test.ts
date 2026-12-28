@@ -856,7 +856,11 @@ describe("persistence kernel", () => {
       {
         message: "[PersistenceKernel] persistence transaction failed",
         event: "TX_FAILED",
-        cause: undefined,
+        // The thrown non-Error is preserved as the failure's cause: the kernel
+        // chains the original throw onto the reported Error (kernel.ts
+        // `reportTransactionFailure`), so a caller can inspect what actually
+        // failed even when it was not an Error instance.
+        cause: "plain string",
       },
     ]);
     // The hook's own throw was swallowed: the record still answers.

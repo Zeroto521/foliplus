@@ -620,6 +620,11 @@
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
+    "file": "test/js/script/build/codecov-bundle-report.test.ts",
+    "count": 1,
+    "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
+  },
+  {
     "file": "test/js/script/build/dist-marker.test.ts",
     "count": 1,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
