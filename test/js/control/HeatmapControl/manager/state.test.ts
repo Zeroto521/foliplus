@@ -6,6 +6,8 @@ import { CLASS_COUNT, METHOD } from "#core/value/index.js";
 import { BORDER_WEIGHT } from "#ui/index.js";
 import * as CONST from "#control/HeatmapControl/const.js";
 import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
+import type { ConfigHeatmap } from "#foliplus/config-schema.js";
+import { asDouble, asInvalidInput } from "../../../fixture.js";
 
 afterEach(() => {
   delete globalThis.h3;
@@ -133,12 +135,14 @@ describe("resetState — CONTRACT fields", () => {
     // CONFIG.agg/num_classes/method/color_scheme are CONTRACT fields: the
     // Python layer writes them, so resetState copies them verbatim. An
     // undefined value passes through (the page is broken, not defaulted).
-    m.resetState({
-      agg: "sum",
-      num_classes: 5,
-      method: "equal",
-      color_scheme: "Blues",
-    } as never);
+    m.resetState(
+      asDouble<ConfigHeatmap>({
+        agg: "sum",
+        num_classes: 5,
+        method: "equal",
+        color_scheme: "Blues",
+      }),
+    );
     expect(m.agg).toBe("sum");
     expect(m.numClasses).toBe(5);
     expect(m.method).toBe("equal");
@@ -343,7 +347,7 @@ describe("HeatmapManager — versioned persisted config", () => {
       store([1, 2, 3]);
       const m = makeManager();
       expect(m.loadSavedConfig()).toBeNull();
-      m.applySavedConfig([1, 2, 3] as never);
+      m.applySavedConfig(asInvalidInput<Parameters<typeof m.applySavedConfig>[0]>([1, 2, 3]));
       expect(m.state.hasScanned).toBe(false);
     });
   });

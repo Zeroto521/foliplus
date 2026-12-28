@@ -15,6 +15,8 @@ import { initMethods } from "#control/HeatmapControl/render/init.js";
 import { lifecycleMethods } from "#control/HeatmapControl/render/lifecycle.js";
 import { extractMethods } from "#control/HeatmapControl/scan/extract.js";
 import { filterMethods } from "#control/HeatmapControl/scan/filter.js";
+import type { StyleDefaults } from "#control/HeatmapControl/type.js";
+import { asDouble } from "../../../fixture.js";
 
 const INIT_NAMES = [
   "initPersistence",
@@ -32,7 +34,7 @@ const LIFE_NAMES = ["bindMapEvents", "onExportFinished", "onExportStarted"] as c
  * are the live implementation.
  */
 function withParts(host: HeatmapManager): HeatmapManager {
-  (host as never as { parts: unknown }).parts = {
+  (host as { parts: unknown }).parts = {
     canvas: createHeatmapCanvas(host),
     extract: createHeatmapExtract(host),
     filter: createHeatmapFilter(host),
@@ -43,7 +45,7 @@ function withParts(host: HeatmapManager): HeatmapManager {
   return host;
 }
 
-const noop = () => undefined as never;
+const noop = () => undefined;
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -65,8 +67,8 @@ describe("HeatmapManager explicit init/lifecycle composition", () => {
     expect(initMethods.initPersistence).toHaveBeenCalledWith(host);
     init.initStyleDelegation();
     expect(initMethods.initStyleDelegation).toHaveBeenCalledWith(host);
-    const defaults = {} as never;
-    init.initOverlay(defaults);
+    const defaults = {};
+    init.initOverlay(asDouble<StyleDefaults>(defaults));
     expect(initMethods.initOverlay).toHaveBeenCalledWith(host, defaults);
     init.initEventSubscriptions();
     expect(initMethods.initEventSubscriptions).toHaveBeenCalledWith(host);
@@ -95,8 +97,8 @@ describe("HeatmapManager explicit init/lifecycle composition", () => {
     expect(initMethods.initPersistence).toHaveBeenCalledWith(m);
     m.initStyleDelegation();
     expect(initMethods.initStyleDelegation).toHaveBeenCalledWith(m);
-    const defaults = {} as never;
-    m.initOverlay(defaults);
+    const defaults = {};
+    m.initOverlay(asDouble<StyleDefaults>(defaults));
     expect(initMethods.initOverlay).toHaveBeenCalledWith(m, defaults);
     m.initEventSubscriptions();
     expect(initMethods.initEventSubscriptions).toHaveBeenCalledWith(m);
@@ -137,11 +139,11 @@ describe("HeatmapManager part composition surface", () => {
 
   it("every contracted method routes into its own part table with the manager as host", () => {
     const m = withParts(Object.create(HeatmapManager.prototype) as HeatmapManager);
-    const surface = m as never as Record<string, () => unknown>;
+    const surface = asDouble<Record<string, () => unknown>>(m);
     for (const [part, { table }] of Object.entries(PARTS)) {
       for (const name of Object.keys(table)) {
         const spy = vi
-          .spyOn(table as never as Record<string, () => unknown>, name)
+          .spyOn(asDouble<Record<string, () => unknown>>(table), name)
           .mockImplementation(noop);
         surface[name]();
         expect(spy, `${part}.${name}`).toHaveBeenCalled();

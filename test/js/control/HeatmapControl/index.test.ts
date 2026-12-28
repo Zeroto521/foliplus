@@ -13,7 +13,14 @@
 import { makeConfig } from "../configFixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { bindFilterPersistence } from "#core/layer/runtime/filterRuntime.js";
+import type { FilterHostRegistration, FilterSourceHost, LayerFilter } from "#core/layer/index.js";
 import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
+import { asDouble } from "../../fixture.js";
+
+/** The filter command union `dispatchFilter` accepts; named through the
+ *  registration seam below rather than imported as a dead test-only type. */
+type CommandOf = Parameters<FilterRuntime["dispatchFilter"]>[0];
+type FilterRuntime = ReturnType<typeof bindFilterPersistence>;
 
 type CapturedControl = {
   log: { warn: (...args: unknown[]) => void };
@@ -75,16 +82,16 @@ class MockMap {
     };
     // A runtime-backed public filter face for the mock map's layerApi: the
     // entry's manager registers/reads through these exactly as in production.
-    const runtime = bindFilterPersistence(this as never, {
+    const runtime = bindFilterPersistence(this, {
       read: () => undefined,
       write: () => {},
     });
     this.runtime = runtime;
     Object.assign(this.foliplus.layerApi as Record<string, unknown>, {
       registerFilterHost: (registration: unknown) =>
-        runtime.registerFilterHost(registration as never),
+        runtime.registerFilterHost(asDouble<FilterHostRegistration>(registration)),
       setFilterDeclaration: (layerId: string, source: string, declared: unknown) =>
-        runtime.setFilterDeclaration(layerId, source, declared as never),
+        runtime.setFilterDeclaration(layerId, source, asDouble<LayerFilter>(declared)),
       getFilterValue: (layerId: string, source: string) =>
         runtime.getFilter(layerId, source),
       getFilterSlot: (layerId: string, source: string) =>
@@ -93,7 +100,7 @@ class MockMap {
         runtime.getFilterModel(layerId, source),
       dispatch: (command: { kind: string }) =>
         command.kind.startsWith("filter")
-          ? runtime.dispatchFilter(command as never, () => true)
+          ? runtime.dispatchFilter(asDouble<CommandOf>(command), () => true)
           : { ok: false, reason: "dispatch.notAttached" },
     });
   }
@@ -249,7 +256,7 @@ describe("HeatmapControl entry — half-initialised manager", () => {
       layerId: first.layerId,
       source: "points",
       contractVersion: 1,
-      host: oldHost as never,
+      host: asDouble<FilterSourceHost>(oldHost),
     });
     ctrl.destroy();
 
@@ -263,7 +270,7 @@ describe("HeatmapControl entry — half-initialised manager", () => {
       layerId: first.layerId,
       source: "points",
       contractVersion: 1,
-      host: freshHost as never,
+      host: asDouble<FilterSourceHost>(freshHost),
     });
     // The stale host still owns the channel: the fresh registration is refused
     // and the refused disposer cannot steal it.
@@ -277,7 +284,7 @@ describe("HeatmapControl entry — half-initialised manager", () => {
       layerId: first.layerId,
       source: "points",
       contractVersion: 1,
-      host: freshHost as never,
+      host: asDouble<FilterSourceHost>(freshHost),
     });
     expect(runtime.sources(first.layerId)).toEqual(["points"]);
     expect(runtime.getFilterModel(first.layerId, "points")?.dimensions).toEqual([
