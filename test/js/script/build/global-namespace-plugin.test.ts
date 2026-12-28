@@ -355,7 +355,7 @@ describe("collectExports", () => {
   });
 
   it("follows a bare `export * from` re-export", () => {
-    // The STAR_RE branch (as opposed to RE_EXPORT_RE). A barrel that
+    // The STAR_RE branch (as opposed to EXPORT_FROM_RE). A barrel that
     // star-re-exports a sub-module must surface every name the sub-module
     // exports — the shim generator keys on this so an `import * as` from
     // the barrel lands on real exports instead of `undefined`.

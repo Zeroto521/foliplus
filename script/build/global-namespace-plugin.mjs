@@ -29,7 +29,7 @@ const DECL_RE =
   /export\s+(?:const|let|var|function|class|async\s+function)\s+([A-Za-z_$][\w$]*)/g;
 const NAMED_RE = /export\s*\{([^}]+)\}/g;
 const STAR_RE = /export\s*\*\s*from\s*["']([^"']+)["']/g;
-const RE_EXPORT_RE = /export\s*\{([^}]+)\}\s*from\s*["']([^"']+)["']/g;
+const EXPORT_FROM_RE = /export\s*\{([^}]+)\}\s*from\s*["']([^"']+)["']/g;
 
 /** Parse a comma-separated export list, returning value export names (respects
  *  as) and dropping type-only entries. `type` is a modifier (`type A`,
@@ -63,7 +63,7 @@ const collectExports = (filePath, seen = new Set(), depth = 0) => {
     const sub = resolve(dirname(srcPath), m[1]);
     for (const n of collectExports(sub, seen, depth + 1)) names.add(n);
   }
-  while ((m = RE_EXPORT_RE.exec(src))) {
+  while ((m = EXPORT_FROM_RE.exec(src))) {
     const sub = resolve(dirname(srcPath), m[2]);
     exportNames(m[1]).forEach(n => names.add(n));
     for (const n of collectExports(sub, seen, depth + 1)) names.add(n);
