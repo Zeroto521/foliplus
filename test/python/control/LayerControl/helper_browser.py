@@ -39,7 +39,9 @@ class LayerControlBrowserBase:
             layer.add_to(m)
         html = m.get_root().render()
         # Expose the control instance for re-entry tests (dev build keeps names).
-        assert "new LayerControl(" in html, "LayerControl instantiation not found"
+        assert html.count("new LayerControl(") == 1, (
+            "expected exactly one LayerControl instantiation"
+        )
         html = _inject_layer_ctrl(html)
         page, errors = make_browser_page(browser, tmp_path, html, slug, prelude=prelude)
         page.wait_for_selector(".foliplus-layer-ctrl", state="attached", timeout=10000)

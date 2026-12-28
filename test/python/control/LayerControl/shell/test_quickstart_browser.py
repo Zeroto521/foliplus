@@ -111,7 +111,9 @@ class TestQuickstartFacilityPoints:
         _expand_panel(m)
         html = m.get_root().render()
 
-        assert "new LayerControl(" in html, "LayerControl instantiation not found"
+        assert html.count("new LayerControl(") == 1, (
+            "expected exactly one LayerControl instantiation"
+        )
         html = _inject_layer_ctrl(html)
         page, errors = make_browser_page(browser, tmp_path, html, slug)
         page.wait_for_selector(".foliplus-layer-ctrl", state="attached", timeout=10000)
@@ -287,7 +289,9 @@ class TestQuickstartReload:
     def _make_page(browser, tmp_path, slug="quickstart_reload"):
         m = TestQuickstartReload._quickstart_map()
         html = m.get_root().render()
-        assert "new LayerControl(" in html, "LayerControl instantiation not found"
+        assert html.count("new LayerControl(") == 1, (
+            "expected exactly one LayerControl instantiation"
+        )
         html = _inject_layer_ctrl(html)
         page, errors = make_browser_page(browser, tmp_path, html, slug)
         page.wait_for_selector(".foliplus-layer-ctrl", state="attached", timeout=15000)
@@ -380,7 +384,9 @@ class TestExploreReload:
             legend=False,
         )
         html = m.get_root().render()
-        assert "new LayerControl(" in html, "LayerControl instantiation not found"
+        assert html.count("new LayerControl(") == 1, (
+            "expected exactly one LayerControl instantiation"
+        )
         html = _inject_layer_ctrl(html)
         page, errors = make_browser_page(browser, tmp_path, html, slug)
         page.wait_for_selector(".foliplus-layer-ctrl", state="attached", timeout=10000)

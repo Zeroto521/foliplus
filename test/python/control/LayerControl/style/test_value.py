@@ -46,7 +46,9 @@ class TestStyleBrowser(LayerControlBrowserBase):
         _expand_panel(m)
         # Expose the control instance for the probe (dev build keeps names).
         html = m.get_root().render()
-        assert "new LayerControl(" in html, "LayerControl instantiation not found"
+        assert html.count("new LayerControl(") == 1, (
+            "expected exactly one LayerControl instantiation"
+        )
         html = _inject_layer_ctrl(html)
         html_path = tmp_path / "test_sole_basemap_opacity.html"
         html_path.write_text(html, encoding="utf-8")

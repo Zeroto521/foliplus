@@ -53,10 +53,18 @@ def _make_page(
     # them by CONFIG.name at the end of the page. The scheduler stub rides the
     # ExportControl IIFE (see _stub_html), so it exists before the manager is
     # built during addTo.
-    assert "new ExportControl(" in html, "ExportControl instantiation not found"
-    assert "new LayerControl(" in html, "LayerControl instantiation not found"
+    # Exactly one mount per control: a substring assert would not see a second
+    # instantiation, which is the double-mount this page exists to catch.
+    assert html.count("new ExportControl(") == 1, (
+        "expected exactly one ExportControl instantiation"
+    )
+    assert html.count("new LayerControl(") == 1, (
+        "expected exactly one LayerControl instantiation"
+    )
     if any(isinstance(layer, MeasureControl) for layer in layers):
-        assert "new MeasureControl(" in html, "MeasureControl instantiation not found"
+        assert html.count("new MeasureControl(") == 1, (
+            "expected exactly one MeasureControl instantiation"
+        )
     html = _capture_controls(html)
     for script in (
         "_probe/_expose_export_ctrl",

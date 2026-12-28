@@ -339,7 +339,9 @@ class TestBorderValueFirstFrameBrowser:
     def _write(m, tmp_path, slug):
         html_path = pathlib.Path(tmp_path) / f"{slug}.html"
         html = m.get_root().render()
-        assert "new LayerControl(" in html, "LayerControl instantiation not found"
+        assert html.count("new LayerControl(") == 1, (
+            "expected exactly one LayerControl instantiation"
+        )
         html = _inject_layer_ctrl(html)
         html_path.write_text(html, encoding="utf-8")
         return html_path
