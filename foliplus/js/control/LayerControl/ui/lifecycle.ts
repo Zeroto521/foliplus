@@ -253,10 +253,10 @@ const bindLayerEvents = (ui: LayerUI): void => {
       const role = row.dataset.role ?? "";
       const items = getLayerItems(ui, role);
       const on = Array.from(items).filter((item: Element) => {
-        const checkbox = item.querySelector(
+        const itemCheckbox = item.querySelector(
           'input[type="checkbox"]',
         ) as HTMLInputElement | null;
-        return checkbox?.checked;
+        return itemCheckbox?.checked;
       }).length;
       toggleAll(ui, role, toggleTarget(on));
       return;
