@@ -21,6 +21,8 @@ from typing import TYPE_CHECKING, Any
 
 from branca.element import Element, Figure
 
+import foliplus
+
 if TYPE_CHECKING:
     from foliplus.BaseControl import BaseControl
 
@@ -64,13 +66,11 @@ def figure_controls(figure: Figure) -> tuple[BaseControl, ...]:
     serves the component set and the locale decision, so the two can
     never disagree about which controls a page has.
     """
-    from foliplus.BaseControl import BaseControl
-
     controls: list[BaseControl] = []
     stack: list[object] = list(children_of(figure))
     while stack:
         child = stack.pop()
-        if isinstance(child, BaseControl):
+        if isinstance(child, foliplus.BaseControl):
             controls.append(child)
         stack.extend(children_of(child))
     return tuple(controls)

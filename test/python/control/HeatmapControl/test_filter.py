@@ -39,7 +39,7 @@ from conftest import (
     use_page,
 )
 
-from foliplus import HeatmapControl
+from foliplus import HeatmapControl, LayerControl
 
 from .helper import _expose_ctrl, _stub_html
 
@@ -258,7 +258,6 @@ def _make_page(
     wait_for_render waits for the first aggregated frame; a page with more than
     one source has nothing selected yet, so the probe waits for the pick.
     """
-    from foliplus import HeatmapControl, LayerControl
 
     m = folium.Map(location=[26.08, 119.30], zoom_start=12)
     for name, lats in layers:

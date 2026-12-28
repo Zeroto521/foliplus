@@ -21,6 +21,7 @@ import time
 
 import folium
 import geopandas as gpd
+import matplotlib
 import numpy as np
 import pandas as pd
 from conftest import (
@@ -31,6 +32,7 @@ from conftest import (
     snippet,
     use_page,
 )
+from matplotlib import cm
 from shapely.geometry import LineString
 
 from foliplus import (
@@ -81,9 +83,6 @@ class TestQuickstartFacilityPoints:
         Computed here rather than hardcoded so the assertion tracks the colormap
         and the feature order, not a frozen list of hexes.
         """
-        import matplotlib
-        import numpy as np
-        from matplotlib import cm
 
         scores = [
             feat["properties"]["score"]

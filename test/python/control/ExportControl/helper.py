@@ -7,13 +7,14 @@ import io
 
 import folium
 from conftest import _capture_controls, _js, make_browser_page
+from PIL import Image
 
-from foliplus import ExportControl, MeasureControl
+from foliplus import ExportControl, LayerControl, MeasureControl
+from foliplus._cdn_loader import load_cdn
 
 
 def _stub_html(html: str) -> str:
     """Remove blocking CDN <script> tags and inject stubs for GeoTIFF/pako."""
-    from foliplus._cdn_loader import load_cdn
 
     for _name, url in load_cdn("ExportControl"):
         html = html.replace(f'<script src="{url}"></script>', "")
@@ -38,7 +39,6 @@ def _make_page(
     csp=None,
     prelude=None,
 ):
-    from foliplus import LayerControl
 
     m = folium.Map(location=[26.08, 119.30], zoom_start=12)
     # A non-None locale pins the rendered language for gates that read a
@@ -93,7 +93,6 @@ def _solid_tile_url(rgb: tuple[int, int, int]) -> str:
     pixels with no network at all — browser tests block every tile host —
     so a test can assert on what two basemaps composite to in an export.
     """
-    from PIL import Image
 
     buf = io.BytesIO()
     Image.new("RGB", (256, 256), rgb).save(buf, "PNG")

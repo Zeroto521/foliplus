@@ -30,6 +30,7 @@ from foliplus._config_schema import (
     derive_schema,
     derived_control_schemas,
     render_ts_type,
+    resolve_union_branch,
     schema_to_json,
     validate_shape,
 )
@@ -90,7 +91,6 @@ class TestFieldSpecValidation:
 def test_resolve_union_branch_never_executes_annotation_text() -> None:
     # A union branch annotation is text from the source; only a module-level
     # name or a literal resolves, arbitrary code must raise instead of running.
-    from foliplus._config_schema import resolve_union_branch
 
     assert resolve_union_branch("None") is type(None)
     assert resolve_union_branch("int") is int

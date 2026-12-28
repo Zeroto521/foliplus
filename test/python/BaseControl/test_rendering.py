@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import io
 import json
+import pickle
 import re
 from pathlib import Path
 from types import SimpleNamespace
 
 import folium
+from branca.element import Element
 from conftest import (
     _js,
     make_browser_page,
@@ -21,7 +23,8 @@ from conftest import (
 from PIL import Image
 
 from foliplus import FullscreenControl, HeatmapControl, LayerControl, SearchControl
-from foliplus.BaseControl import BaseControl
+from foliplus._asset import _SHARED_ASSETS_NAME
+from foliplus.BaseControl import _SHARED_ASSETS_MARKER, BaseControl
 
 
 class TestBaseControlRendering:
@@ -88,9 +91,6 @@ class TestBaseControlRendering:
 
     def test_shared_assets_survive_a_foreign_name_collision(self, base_map: folium.Map):
         """A foreign header child named foliplus_shared must not suppress the runtime bundle."""
-        from branca.element import Element
-
-        from foliplus._asset import _SHARED_ASSETS_NAME
 
         author = Element("<meta name='author-owned' content='1'>")
         base_map.get_root().header.add_child(author, name=_SHARED_ASSETS_NAME)
@@ -107,8 +107,6 @@ class TestBaseControlRendering:
         self, base_map: folium.Map
     ):
         """No foreign child: the bundle owns the canonical header name."""
-        from foliplus._asset import _SHARED_ASSETS_NAME
-        from foliplus.BaseControl import _SHARED_ASSETS_MARKER
 
         SearchControl().add_to(base_map)
         render(base_map)
@@ -123,10 +121,6 @@ class TestBaseControlRendering:
         self, base_map: folium.Map
     ):
         """The author keeps the canonical name; the bundle takes the first suffix."""
-        from branca.element import Element
-
-        from foliplus._asset import _SHARED_ASSETS_NAME
-        from foliplus.BaseControl import _SHARED_ASSETS_MARKER
 
         author = Element("<meta name='author-owned' content='1'>")
         header = base_map.get_root().header
@@ -140,10 +134,6 @@ class TestBaseControlRendering:
 
     def test_shared_assets_marker_survives_pickle(self, base_map: folium.Map):
         """branca's pickle round-trip must preserve the identity marker."""
-        import pickle
-
-        from foliplus._asset import _SHARED_ASSETS_NAME
-        from foliplus.BaseControl import _SHARED_ASSETS_MARKER
 
         SearchControl().add_to(base_map)
         render(base_map)
@@ -157,10 +147,6 @@ class TestBaseControlRendering:
     ):
         """A late author overwrite loses the marker; the next control must still
         leave exactly one bundle on the page."""
-        from branca.element import Element
-
-        from foliplus._asset import _SHARED_ASSETS_NAME
-        from foliplus.BaseControl import _SHARED_ASSETS_MARKER
 
         header = base_map.get_root().header
         SearchControl().add_to(base_map)

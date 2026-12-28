@@ -20,7 +20,8 @@ import folium
 import pytest
 from conftest import feature_collection, point_feature
 
-from foliplus import LayerControl
+from foliplus import LayerControl, _declaration
+from foliplus.control.LayerControl import _collect
 from foliplus.control.LayerControl._collect import collect_layer_data
 
 
@@ -115,7 +116,6 @@ def test_collect_layer_data_visits_a_layer_shared_by_two_containers_once(
     # it once, and both container rows still render. The walk's per-entry tail
     # reads each visited layer's declared folder, so counting those reads is
     # the visit count: a duplicate frontier entry would read it twice.
-    from foliplus.control.LayerControl import _collect
 
     leaf = folium.GeoJson(feature_collection(), name="leaf")
     other = folium.GeoJson(feature_collection(), name="other")
@@ -259,7 +259,6 @@ class TestNestedLabel:
     def _fresh_reports(self) -> None:
         # warn_foliplus deduplicates through a process-wide set; clear it so
         # each test sees the warning it would see on a fresh render.
-        from foliplus import _declaration
 
         _declaration.foliplus_reports.clear()
 
@@ -339,7 +338,6 @@ class TestFolderRootOnly:
     def _fresh_reports(self) -> None:
         # warn_foliplus deduplicates through a process-wide set; clear it so
         # each test sees the warning it would see on a fresh render.
-        from foliplus import _declaration
 
         _declaration.foliplus_reports.clear()
 

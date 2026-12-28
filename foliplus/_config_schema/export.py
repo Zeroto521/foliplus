@@ -8,6 +8,8 @@ from collections import deque
 from functools import cache
 from typing import TYPE_CHECKING, Any
 
+import foliplus
+
 from .derive import derive_schema
 from .spec import COMMON_SCHEMA, ControlSchema, FieldSpec
 from .tag import UNSET, verify_tags
@@ -143,9 +145,7 @@ def schema_to_json() -> str:
     metadata and every typed field would fail to resolve. Path pinning for
     script mode lives in ``__main__`` below.
     """
-    from foliplus import BaseControl
-
-    control_schemas = derived_control_schemas(BaseControl)
+    control_schemas = derived_control_schemas(foliplus.BaseControl)
     payload = {
         "version": 1,
         "common": schema_to_field_dicts(COMMON_SCHEMA),

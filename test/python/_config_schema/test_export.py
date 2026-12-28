@@ -35,6 +35,7 @@ from foliplus._config_schema import (
     schema_to_json,
     validate_shape,
 )
+from foliplus._config_schema.__main__ import main
 
 from .helper import (
     _JS_CONFIG_READ_RE,
@@ -116,7 +117,6 @@ class TestSchemaDump:
     def test_main_out_and_dump_go_through_the_cli_parser(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        from foliplus._config_schema.__main__ import main
 
         out = tmp_path / "config-schema.json"
         assert main(["--out", str(out)]) == 0

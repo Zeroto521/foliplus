@@ -12,6 +12,7 @@ from typing import Annotated, Any
 
 import pytest
 
+import foliplus
 from foliplus import (
     BaseControl,
     ExportControl,
@@ -97,7 +98,6 @@ class TestSchemaCoverage:
         # The control classes live in submodules (``foliplus.FullscreenControl``),
         # so the module check must be a prefix match — the earlier
         # ``== "foliplus"`` excluded every control and made this test a no-op.
-        import foliplus
 
         for attr in dir(foliplus):
             obj = getattr(foliplus, attr)

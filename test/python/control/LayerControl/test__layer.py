@@ -24,6 +24,7 @@ import pytest
 from conftest import feature_collection
 
 from foliplus import LayerControl
+from foliplus._declaration import normalize_layer_filter
 from foliplus.control.LayerControl._layer import (
     FOLIPLUS_KEYS,
     declared_border,
@@ -599,7 +600,6 @@ def test_third_source_reuses_shared_normalizer():
     # the same AST as LayerControl, so a per-layer filter means the same thing
     # on every source. This is the proof the shared layer needs no third
     # source-specific branch.
-    from foliplus._declaration import normalize_layer_filter
 
     layer = _geo(
         name="Pop", foliplus={"filter": {"field": "pop", "min": 0, "max": 100}}
