@@ -47,7 +47,9 @@ class TestHeatmapSpec:
         assert get_args(NumberFormat) == ("auto", "int", "comma", "percent")
 
     def test_the_default_schemes_are_the_seven_shared_names(self) -> None:
-        assert DEFAULT_SCHEMES == [
+        # A tuple: the read-only single source the constructor copies per
+        # instance, so the built-in list is never a shared mutable default.
+        assert DEFAULT_SCHEMES == (
             "Blues",
             "Greens",
             "Reds",
@@ -55,7 +57,8 @@ class TestHeatmapSpec:
             "Purples",
             "YlOrRd",
             "Viridis",
-        ]
+        )
+        assert isinstance(DEFAULT_SCHEMES, tuple)
 
     @pytest.mark.parametrize(
         ("alias", "base", "expected"),

@@ -261,7 +261,7 @@ class HeatmapControl(BaseControl):
         method: METHOD = "jenks",
         num_classes: Annotated[int, Bound(2, 9)] = 6,
         color_scheme: str = "Reds",
-        schemes: SCHEMES_ARG = DEFAULT_SCHEMES,
+        schemes: SCHEMES_ARG = list(DEFAULT_SCHEMES),
         border_color: str = "#333333",
         border_weight: Annotated[float, Bound(0.0, None)] = 1.5,
         border_opacity: Fraction = 0.9,
@@ -302,7 +302,10 @@ class HeatmapControl(BaseControl):
         self.method = method
         self.num_classes = num_classes
         self.color_scheme = color_scheme
-        self.schemes = schemes
+        # The instance owns its scheme list: the default is the read-only
+        # DEFAULT_SCHEMES, and a caller's list must not be shared back into a
+        # later constructor or the constant.
+        self.schemes = list(schemes)
         self.border_color = border_color
         self.border_weight = border_weight
         self.border_opacity = border_opacity

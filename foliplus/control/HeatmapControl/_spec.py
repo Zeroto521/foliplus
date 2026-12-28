@@ -62,7 +62,10 @@ SCHEMES_ARG = Annotated[
 ]
 
 #: The built-in scheme list, shared by the constructor default and the schema.
-DEFAULT_SCHEMES: list[str] = [
+#: A tuple: the one read-only source of the built-in schemes. An instance
+#: copies it at construction (``list(DEFAULT_SCHEMES)``), so no instance or
+#: caller can write back into the shared constant.
+DEFAULT_SCHEMES: tuple[str, ...] = (
     "Blues",
     "Greens",
     "Reds",
@@ -70,4 +73,4 @@ DEFAULT_SCHEMES: list[str] = [
     "Purples",
     "YlOrRd",
     "Viridis",
-]
+)
