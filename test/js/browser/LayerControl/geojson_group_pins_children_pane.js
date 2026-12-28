@@ -1,8 +1,8 @@
 data => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   if (!api) return null;
   const PANE = "__geojson_pane__";
-  const mg = api.createLayers({
+  const layers = api.createLayers({
     id: "__geojson_pane__",
     name: "GeoJsonPane",
     panes: [{ name: PANE }],
@@ -11,7 +11,7 @@ data => {
   // joins the map and ignores a group's pane for its children, so each child
   // has to carry the pane itself or it renders into the map's default pane.
   const geo = L.geoJSON(data);
-  mg.mainLayer.addLayer(geo);
+  layers.mainLayer.addLayer(geo);
   const kids = [];
   const declaredPane = window.map.getPane(PANE);
   geo.eachLayer(c => {

@@ -6,13 +6,13 @@ import * as RealLeaflet from "leaflet";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureEvents } from "#core/event/index.js";
 import {
+  type CustomProvider,
   cacheSuggestion,
   geocode,
   lastRequestAt,
   resolveProvider,
   reverseGeocode,
 } from "#core/geocode/index.js";
-import type { ProviderConfig } from "#foliplus/config-schema.js";
 
 /** Genuine maps for the geocode suites: EPSG:3857 by default, EPSG:4326 for
  *  the domestic cases. Coordinates convert at the provider boundary on the
@@ -126,7 +126,7 @@ describe("geocode (forward)", () => {
       jsonResponse([{ lat: "26.08", lon: "119.3", display_name: "Fuzhou" }]),
     );
     const r1 = await geocode(mockMap, "UniqueCity A1", "en");
-    expect(r1).toEqual({ lng: 119.3, lat: 26.08, display_name: "Fuzhou" });
+    expect(r1).toEqual({ lng: 119.3, lat: 26.08, displayName: "Fuzhou" });
     const r2 = await geocode(mockMap, "UniqueCity A1", "en");
     expect(r2).toEqual(r1);
     expect(globalThis.fetch).toHaveBeenCalledTimes(1); // cached
@@ -178,12 +178,12 @@ describe("geocode (forward)", () => {
     expect(wgs).toEqual({
       lng: 116.41,
       lat: 39.91,
-      display_name: "Street,District,City",
+      displayName: "Street,District,City",
     });
     expect(domestic).toEqual({
       lng: 116.41,
       lat: 39.91,
-      display_name: "City,District,Street",
+      displayName: "City,District,Street",
     });
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
   });
@@ -211,14 +211,14 @@ describe("cacheSuggestion", () => {
   it("pre-populates geoCache for both forward and reverse lookups", async () => {
     cacheSuggestion(mockMap, "CachTest", 114.1, 22.5, "Shenzhen,China");
     const r = await geocode(mockMap, "CachTest", "en");
-    expect(r).toEqual({ lng: 114.1, lat: 22.5, display_name: "Shenzhen,China" });
+    expect(r).toEqual({ lng: 114.1, lat: 22.5, displayName: "Shenzhen,China" });
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
   it("geocode after cacheSuggestion hits cache (no fetch)", async () => {
     cacheSuggestion(mockMap, "SugHit", 114.1, 22.5, "Shenzhen,China");
     const r = await geocode(mockMap, "SugHit", "en");
-    expect(r).toEqual({ lng: 114.1, lat: 22.5, display_name: "Shenzhen,China" });
+    expect(r).toEqual({ lng: 114.1, lat: 22.5, displayName: "Shenzhen,China" });
     expect(globalThis.fetch).not.toHaveBeenCalled(); // cache hit — no API call
   });
 
@@ -237,8 +237,8 @@ describe("cacheSuggestion", () => {
     const wgs = await geocode(mockMap, "Raw Sug", "en");
     const domestic = await geocode(domesticMap, "Raw Sug", "en");
 
-    expect(wgs?.display_name).toBe("Street,District,City");
-    expect(domestic?.display_name).toBe("City,District,Street");
+    expect(wgs?.displayName).toBe("Street,District,City");
+    expect(domestic?.displayName).toBe("City,District,Street");
     expect(globalThis.fetch).not.toHaveBeenCalled();
   });
 
@@ -261,7 +261,7 @@ describe("provider selection", () => {
       jsonResponse(loadGeoJSON("core", "photon_berlin_single")),
     );
     const r = await geocode(mockMap, "Berlin Provider", "en", "photon");
-    expect(r).toEqual({ lng: 13.405, lat: 52.52, display_name: "Berlin,Germany" });
+    expect(r).toEqual({ lng: 13.405, lat: 52.52, displayName: "Berlin,Germany" });
     const [url, init] = fetchMock().mock.calls[0];
     expect(url).toContain("photon.komoot.io");
     expect((init!.headers as Record<string, string>)["X-User-Agent"]).toBe("foliplus");
@@ -294,14 +294,14 @@ describe("provider selection", () => {
       jsonResponse([{ lon: "119.3", lat: "26.08", display_name: "Fuzhou" }]),
     );
     const r = await geocode(mockMap, "Unknown Provider", "en", "bogus");
-    expect(r).toEqual({ lng: 119.3, lat: 26.08, display_name: "Fuzhou" });
+    expect(r).toEqual({ lng: 119.3, lat: 26.08, displayName: "Fuzhou" });
     const [url] = fetchMock().mock.calls[0];
     expect(url).toContain("nominatim.openstreetmap.org");
   });
 });
 
 describe("custom provider (declarative dict)", () => {
-  const custom: ProviderConfig = {
+  const custom: CustomProvider = {
     id: "myapi",
     base_url: "https://geo.example.com",
     search: { url: "/search?q={q}" },
@@ -315,7 +315,7 @@ describe("custom provider (declarative dict)", () => {
               $object: {
                 lng: { $toString: { $get: "$.lon" } },
                 lat: { $toString: { $get: "$.lat" } },
-                display_name: { $get: "$.label" },
+                displayName: { $get: "$.label" },
               },
             },
           },
@@ -330,7 +330,7 @@ describe("custom provider (declarative dict)", () => {
       jsonResponse({ results: [{ lon: 12.3, lat: 45.6, label: "Custom Place" }] }),
     );
     const r = await geocode(mockMap, "Custom Place", "en", custom);
-    expect(r).toEqual({ lng: 12.3, lat: 45.6, display_name: "Custom Place" });
+    expect(r).toEqual({ lng: 12.3, lat: 45.6, displayName: "Custom Place" });
     const [url] = fetchMock().mock.calls[0];
     // Custom-provider templates encode via encodeURIComponent (space → %20).
     expect(url).toBe("https://geo.example.com/search?q=Custom%20Place");
@@ -348,7 +348,7 @@ describe("custom provider (declarative dict)", () => {
   it("cacheSuggestion with a custom provider pre-fills its own cache key", async () => {
     cacheSuggestion(mockMap, "Cached Custom", 20.2, 10.1, "Custom, Place", custom);
     const r = await geocode(mockMap, "Cached Custom", "en", custom);
-    expect(r).toEqual({ lng: 20.2, lat: 10.1, display_name: "Custom,Place" });
+    expect(r).toEqual({ lng: 20.2, lat: 10.1, displayName: "Custom,Place" });
     expect(globalThis.fetch).not.toHaveBeenCalled(); // cache hit, no API call
   });
 
@@ -362,7 +362,7 @@ describe("custom provider (declarative dict)", () => {
         // (NormalizerSlot excludes strings by design; the rejection path is
         // what this case exercises).
         normalize: { suggest: "data => data" },
-      } as unknown as ProviderConfig;
+      } as unknown as CustomProvider;
       cacheSuggestion(mockMap, "Broken One", 1, 2, "Name", broken);
       cacheSuggestion(mockMap, "Broken Two", 1, 2, "Name", broken);
       const providerWarns = warn.mock.calls.filter(args =>
@@ -392,7 +392,7 @@ describe("map-default provider", () => {
       jsonResponse(loadGeoJSON("core", "photon_berlin_single")),
     );
     const r = await geocode(photonMap, "Berlin MapDefault", "en");
-    expect(r).toEqual({ lng: 13.405, lat: 52.52, display_name: "Berlin,Germany" });
+    expect(r).toEqual({ lng: 13.405, lat: 52.52, displayName: "Berlin,Germany" });
     const [url, init] = fetchMock().mock.calls[0];
     expect(url).toContain("photon.komoot.io");
     expect((init!.headers as Record<string, string>)["X-User-Agent"]).toBe("foliplus");
@@ -413,7 +413,7 @@ describe("map-default provider", () => {
       jsonResponse([{ lon: "119.3", lat: "26.08", display_name: "Fuzhou" }]),
     );
     const r = await geocode(photonMap, "Fuzhou Override", "en", "nominatim");
-    expect(r).toEqual({ lng: 119.3, lat: 26.08, display_name: "Fuzhou" });
+    expect(r).toEqual({ lng: 119.3, lat: 26.08, displayName: "Fuzhou" });
     const [url] = fetchMock().mock.calls[0];
     expect(url).toContain("nominatim.openstreetmap.org");
   });
@@ -481,7 +481,7 @@ describe("error boundary", () => {
     const first = await geocode(mockMap, "Recover Address", "en");
     expect(first).toBeNull();
     const second = await geocode(mockMap, "Recover Address", "en");
-    expect(second).toEqual({ lng: 119.3, lat: 26.08, display_name: "Fuzhou" });
+    expect(second).toEqual({ lng: 119.3, lat: 26.08, displayName: "Fuzhou" });
   });
 
   it("uses the default fail text when the runtime locale tables are missing", async () => {
@@ -505,7 +505,7 @@ describe("error boundary", () => {
 });
 
 describe("relative and unusable provider URLs", () => {
-  const relative: ProviderConfig = {
+  const relative: CustomProvider = {
     id: "relative-api",
     throttle_ms: 0,
     search: { url: "/search?q={q}", params: { format: "json" } },
@@ -519,7 +519,7 @@ describe("relative and unusable provider URLs", () => {
               $object: {
                 lng: { $toString: { $get: "$.lon" } },
                 lat: { $toString: { $get: "$.lat" } },
-                display_name: { $get: "$.label" },
+                displayName: { $get: "$.label" },
               },
             },
           },
@@ -534,7 +534,7 @@ describe("relative and unusable provider URLs", () => {
       jsonResponse({ results: [{ lon: 1.5, lat: 2.5, label: "Relative Place" }] }),
     );
     const r = await geocode(mockMap, "RelativeAddress", "en", relative);
-    expect(r).toEqual({ lng: 1.5, lat: 2.5, display_name: "Relative Place" });
+    expect(r).toEqual({ lng: 1.5, lat: 2.5, displayName: "Relative Place" });
     const [url] = fetchMock().mock.calls[0];
     expect(url).toBe(
       new URL("/search?q=RelativeAddress&format=json", window.location.href).toString(),

@@ -1,7 +1,7 @@
 import { initFixture } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, EVENT_POLICY, EVENT_POLICY_KIND } from "#core/event/index.js";
-import { ensureLayerAPI } from "#core/layer/index.js";
+import { FILTER_SOURCE, ensureLayerApi } from "#core/layer/index.js";
 
 const allStorage = (): string =>
   Array.from(
@@ -29,11 +29,11 @@ const applyReal = (manager: any): void => {
   });
 };
 
-describe("LayerAPI view contract", () => {
+describe("LayerApi view contract", () => {
   beforeEach(() => window.localStorage.clear());
 
   it("lightweight stub exposes an empty view, null lookup and no dispatch", () => {
-    const api = ensureLayerAPI(stubMap());
+    const api = ensureLayerApi(stubMap());
     expect(api.view()).toEqual({ rows: [], version: 0 });
     expect(api.getLayer("missing")).toBeNull();
     expect(api.dispatch({ kind: "visibility", id: "missing" })).toEqual({
@@ -51,7 +51,7 @@ describe("LayerAPI view contract", () => {
     expect(typeof release).toBe("function");
     release();
     expect(api.setFilterDeclaration("missing", "generic", undefined)).toBeUndefined();
-    expect(api.getFilterValue("missing", "generic")).toBeUndefined();
+    expect(api.getFilterValue("missing", "generic")).toBeNull();
     expect(api.getFilterSlot("missing", "generic")).toBeNull();
     expect(api.getFilterModel("missing", "generic")).toBeNull();
     expect(api.dispatch({ kind: "filterReset", id: "missing" })).toEqual({
@@ -73,6 +73,19 @@ describe("LayerAPI view contract", () => {
     expect(layer).not.toHaveProperty("layer");
     expect(layer).not.toHaveProperty("styleProvider");
     expect(manager.getLayer("not-registered")).toBeNull();
+  });
+
+  it("real controller getFilterValue answers the three documented states", () => {
+    const { manager } = initFixture({});
+    // null: the layer id is not registered.
+    expect(manager.getFilterValue("not-registered", FILTER_SOURCE.GENERIC)).toBeNull();
+    const row = manager.view().rows.find(r => r.id !== undefined)!;
+    // undefined: the layer is registered but the source carries no value.
+    expect(manager.getFilterValue(row.id!, FILTER_SOURCE.GENERIC)).toBeUndefined();
+    // a LayerFilter AST: a declared value is returned as the stored reference.
+    const committed = { kind: "atom", field: "v", op: "eq", value: 1 } as const;
+    manager.setFilterDeclaration(row.id!, FILTER_SOURCE.GENERIC, committed);
+    expect(manager.getFilterValue(row.id!, FILTER_SOURCE.GENERIC)).toEqual(committed);
   });
 
   it("the lookup path is immutable at runtime, not only in its type", () => {

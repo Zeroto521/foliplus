@@ -60,7 +60,7 @@ const declaredKeys = (values: Record<string, unknown> | null): Set<string> =>
 
 /** Build the border-style row for a delegated layer (only HeatmapControl
  *  publishes border provisioning today). The row reads the effective values
- *  through LayerAPI.getStyle and writes through the panel style entries — the same
+ *  through LayerApi.getStyle and writes through the panel style entries — the same
  *  pair a host page uses — so the drawer and the public API cannot drift.
  *  Returns null when the layer publishes no delegated border. */
 const buildDelegatedBorderRow = (ui: LayerUI, layerId: string): HTMLElement | null => {

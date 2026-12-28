@@ -4,7 +4,7 @@
 // (rather than sleeping) is what makes the test deterministic. Passed to
 // page.wait_for_function.
 () => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const li = api ? layerList().find(l => l.name === "Declared") : null;
   const verdict = li ? api.getVisibility(li.id) : null;

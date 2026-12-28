@@ -12,7 +12,7 @@
 //   - the fixture cases drive `render()` against hand-built panes and leaves,
 //     answering `getLayerPanes` the way a surface does (shadow pane included);
 //   - the last block runs the production stack — real Leaflet, a real
-//     `LayerController` as `map.foliplus.LayerAPI` — because a hand-built list
+//     `LayerController` as `map.foliplus.layerApi` — because a hand-built list
 //     is exactly what hid the P1 defect: the resolver must split the shadow out
 //     of the list the controller really returns.
 //
@@ -93,9 +93,9 @@ interface FixtureOpts {
   /** Declare a CONTENT pane name as the leaf's shadowPane while the shadow
    *  element actually rides in the per-layer shadow pane. */
   misnamedShadowPane?: boolean;
-  /** LayerAPI exists but carries no `panes` host (the lightweight stub). */
+  /** LayerApi exists but carries no `panes` host (the lightweight stub). */
   withoutPaneHost?: boolean;
-  /** No LayerAPI at all. */
+  /** No LayerApi at all. */
   withoutLayerApi?: boolean;
   /** Extra pane names the API reports (a pane another layer owns). */
   extraPanes?: string[];
@@ -206,7 +206,7 @@ function makeFixture(opts: FixtureOpts = {}): Fixture {
     getCenter: () => ({ lat: 0, lng: 0 }),
     getPane: (name: string) => panes[name] ?? null,
     getPanes: () => panes,
-    foliplus: opts.withoutLayerApi ? {} : { LayerAPI: api },
+    foliplus: opts.withoutLayerApi ? {} : { layerApi: api },
   };
   // The internal shadow walk resolves the layer by the exported id.
   map._layers = { markers: layer };
@@ -287,8 +287,8 @@ describe("resolveExportPanes", () => {
     ).toEqual(["layer-content", "layer-content-shadow"]);
   });
 
-  it("discovers panes without a LayerAPI", () => {
-    // Pane discovery no longer depends on the public LayerAPI: the export
+  it("discovers panes without a LayerApi", () => {
+    // Pane discovery no longer depends on the public layerApi: the export
     // renderer falls back to the layer tree when no registry is mounted.
     const fixture = makeFixture({ withoutLayerApi: true });
     install(fixture);
@@ -542,12 +542,16 @@ describe("render — marker shadows", () => {
       getPane: (name: string) => panes[name] ?? null,
       getPanes: () => panes,
       foliplus: {
-        LayerAPI: {
+        layerApi: {
           layers: [
             { id: "a", visible: true, layer: layerA },
             { id: "b", visible: true, layer: layerB },
           ],
-          getVisibility: () => ({ visible: true, intentVisible: true, reason: null }),
+          getVisibility: () => ({
+            visible: true,
+            intentVisible: true,
+            reason: null,
+          }),
           getLayerPanes: (carrier: any) =>
             carrier === layerA ? ["a", "shared-shadow"] : ["b"],
           layerIds: ["a", "b"],
@@ -705,9 +709,9 @@ describe("export panes over a real LayerController", () => {
   it("splits the panes a real controller reports by role", () => {
     const { map, group, controller } = mountStack();
     try {
-      // The mounted LayerAPI is the narrow contract facade, not the
+      // The mounted LayerApi is the narrow contract facade, not the
       // controller: the runtime surface must not widen back to its internals.
-      const api = map.foliplus!.LayerAPI!;
+      const api = map.foliplus!.layerApi!;
       expect(api).not.toBe(controller);
       expect(api.getLayerPanes("markers")).toEqual(controller.layerPanesOf(group));
 

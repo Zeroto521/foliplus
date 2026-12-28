@@ -31,7 +31,12 @@ import type { LayerUI } from "../surface.js";
 import { resolveModeByValue } from "./fillValue.js";
 import { FACE, walkStyleLeaves } from "./styleBag.js";
 import { type ValueFaceDecl, paintByValue } from "./valuePaint.js";
-import { DIM, type StyleMode, type ValueConfig } from "#core/layer/index.js";
+import {
+  DIM,
+  STYLE_MODE,
+  type StyleMode,
+  type ValueConfig,
+} from "#core/layer/index.js";
 
 /** The stroke mode in force for the value-paint path. An absent mode defers
  *  to whether a value config exists — the pre-mode record shape, where a
@@ -85,7 +90,8 @@ const applyValueStroke = (
     colorKey: "color",
     flatScalar: weight !== undefined ? { key: "weight", read: () => weight } : null,
     walkLeaves: walkStyleLeaves,
-    isValueActive: (_, __, value) => resolveStrokeMode(liveMode(), value) === "value",
+    isValueActive: (_, __, value) =>
+      resolveStrokeMode(liveMode(), value) === STYLE_MODE.VALUE,
     // The caller's live reader IS the config reader — no second thunk. The
     // shared mode defaults its own live reader to this when the caller passes
     // none, so a passthrough closure here would only ever be dead.

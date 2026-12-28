@@ -42,6 +42,7 @@ import {
   defineDimension,
   getDimension,
   resetIntentKeys,
+  resolveIntent,
   writeIntentKeys,
 } from "./dimensionRegistry.js";
 import { FACE, cancelStyleDimApply, scheduleStyleDimApply } from "./styleBag.js";
@@ -176,7 +177,8 @@ const buildSizeRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
     label,
     inlineControls(
       numberInput({
-        value: getIntent(ui, layerId, INTENT.SIZE) ?? firstAuthorRadius(ui, layerId),
+        value:
+          resolveIntent(ui, layerId, INTENT.SIZE) ?? firstAuthorRadius(ui, layerId),
         min: CONST.SIZE.MIN,
         max: CONST.SIZE.MAX,
         step: CONST.SIZE.STEP,

@@ -110,7 +110,14 @@ const nextFolderDefaultName = (
   role: LayerRole,
   base: string,
 ): string => {
+  // Occupied identities: the branch keys plus the display spellings of the
+  // folders this role holds. A rename never rewrites the key but changes the
+  // display name, so a fresh folder whose base equals a renamed branch's
+  // current spelling would collide even though no key matches.
   const taken = new Set(folderKeysOfRole(layout, role));
+  for (const folder of layout.folders) {
+    if (taken.has(folder.key)) taken.add(normalizeFolderName(folder.name));
+  }
   if (!taken.has(normalizeFolderName(base))) return base;
   // Bounded by construction: `taken.size + 1` distinct candidates cannot all
   // be taken, so the loop provably terminates instead of relying on "it will

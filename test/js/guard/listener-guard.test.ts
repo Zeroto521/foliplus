@@ -94,13 +94,6 @@ const FILE_WHITELIST: readonly {
     reason: "range visibility is driven by map zoom events with cleanup",
   },
   {
-    file: "foliplus/js/core/layer/runtime/layerFactory.ts",
-    line: 749,
-    lines: [749, 752, 890, 893],
-    reason: "runtime layer binding is torn down with the map runtime",
-  },
-
-  {
     file: "foliplus/js/ui/label/labelControl.ts",
     line: 259,
     lines: [259],
@@ -219,8 +212,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/MeasureControl/manager/index.ts",
-    line: 486,
-    lines: [486, 517],
+    line: 489,
+    lines: [489, 520],
     reason: "measure manager owns map events and events.on subscriptions",
   },
   {

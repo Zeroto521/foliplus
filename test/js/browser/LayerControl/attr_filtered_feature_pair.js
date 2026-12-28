@@ -3,7 +3,7 @@
 // the Features row, then unregisters the probe. Returns the rendered pair (and
 // the row's label text) so the caller can assert the grouped kept / total value.
 () => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   if (!api) return null;
   const ID = "__attr_pair_probe__";
   window.__layerCtrl.mgr.registerLayer({

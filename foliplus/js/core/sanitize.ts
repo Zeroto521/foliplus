@@ -2,7 +2,7 @@
 // strings from a caller other than this bundle's own icon tables.
 //
 // Two sinks need it: LayerControl's type-icon column (opts.iconSvg from
-// LayerAPI.registerLayer / createLayers), and HintManager's registered hint
+// LayerApi.registerLayer / createLayers), and HintManager's registered hint
 // icons. The two trust domains are disjoint (third-party API options, locale
 // JSON), so the gate has to be an allowlist rather than a per-caller
 // escape hatch.
@@ -133,6 +133,15 @@ const decodeHexEscape = (matched: string): string => {
     : "\uFFFD";
 };
 
+/** Decode CSS backslash escapes in two passes.
+ *
+ *  Pass 1 decodes hex escapes (`\41` → `A`); pass 2 removes the remaining
+ *  single-character escapes (`\#` → `#`, `\"` → `"`). The second pass also
+ *  removes a backslash that pass 1 itself produced: a hex escape such as
+ *  `\5c` decodes to a literal backslash, which pass 2 then drops. That is a
+ *  deliberate over-decode — the safe direction for a sanitizer is to reject
+ *  more than the browser accepts, not less — and it is why `\5c\41` ends up
+ *  `A` here while a browser (which decodes escapes once) reads `\A`. */
 const unescapeCss = (value: string): string =>
   value
     .replace(/\\([0-9a-fA-F]{1,6})[ \n\r\t\f]?/g, decodeHexEscape)

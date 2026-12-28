@@ -50,6 +50,7 @@ const PY_SEARCH = "foliplus/control/SearchControl.py";
 const PY_EXPORT = "foliplus/control/ExportControl.py";
 const JS_CLASSIFY = "foliplus/js/core/value/classify.ts";
 const JS_HEATMAP_CONST = "foliplus/js/control/HeatmapControl/const.ts";
+const JS_PALETTE = "foliplus/js/core/value/palette.ts";
 const JS_SEARCH_CONST = "foliplus/js/control/SearchControl/const.ts";
 const JS_EXPORT_CONST = "foliplus/js/control/ExportControl/const.ts";
 
@@ -71,6 +72,13 @@ const jsRoleWords = (literal: string): string[] =>
   literal
     .split(",")
     .map(entry => entry.trim().match(/:\s*["']([^"']+)["']/)?.[1] ?? "")
+    .filter(Boolean);
+
+/** Scheme names out of a DEFAULT_SCHEMES literal (Python list or JS array). */
+const schemeNames = (literal: string): string[] =>
+  literal
+    .split(",")
+    .map(word => word.trim().replace(/^["']|["']$/g, ""))
     .filter(Boolean);
 
 /** The JS isHexColor shape regex, located by its owning function name.
@@ -229,6 +237,15 @@ const sortedRecord = (record: Record<string, string[]>): string =>
       .sort()
       .map(key => [key, record[key]]),
   );
+
+/** The JS ICON_FACE_KEYS record body, as text — the symmetric counterpart of
+ *  {@link pyIconFaceBlock}, so neither side is parsed from the whole file. */
+const jsIconFaceBlock = (src: string): string =>
+  /const ICON_FACE_KEYS[^=]*=\s*\{([\s\S]*?)\n\};/.exec(src)?.[1] ?? "";
+/** The JS MARKER_FACE_KEYS record body, as text — the symmetric counterpart of
+ *  {@link pyMarkerFaceBlock}. */
+const jsMarkerFaceBlock = (src: string): string =>
+  /const MARKER_FACE_KEYS[^=]*=\s*\{([\s\S]*?)\n\};/.exec(src)?.[1] ?? "";
 
 /** True when name is imported from module, whatever the import style: one
  *  line, parenthesised multi-line, reordered names, or aliased. Pinning one
@@ -609,7 +626,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
         name: "every multi-word face key accepts its snake spelling on both sides",
         run: () => {
           const py = pyFaceKeys(pyIconFaceBlock(readSource(PY_FACE)));
-          const js = jsFaceKeys(readSource(JS_FACE));
+          const js = jsFaceKeys(jsIconFaceBlock(readSource(JS_FACE)));
           expect(py.colorOpacity).toEqual(["colorOpacity", "color_opacity"]);
           expect(js.colorOpacity).toEqual(["colorOpacity", "color_opacity"]);
         },
@@ -620,10 +637,10 @@ const TWIN_SUBJECTS: TwinSubject[] = [
           expect(
             Object.keys(pyFaceKeys(pyMarkerFaceBlock(readSource(PY_FACE)))),
           ).toEqual(["colorOpacity"]);
-          const marker =
-            /const MARKER_FACE_KEYS[^=]*=\s*\{([\s\S]*?)\n\};/.exec(
-              readSource(JS_FACE),
-            )?.[1] ?? "";
+          // The JS marker block aliases the icon key spec (`colorOpacity:
+          // ICON_FACE_KEYS.colorOpacity`), so it is read by key name rather
+          // than by an inline spellings array — same as its Python twin.
+          const marker = jsMarkerFaceBlock(readSource(JS_FACE));
           expect([...marker.matchAll(/(\w+):/g)].map(m => m[1])).toEqual([
             "colorOpacity",
           ]);
@@ -922,6 +939,22 @@ const TWIN_SUBJECTS: TwinSubject[] = [
         pyLiteralWords(js),
         "JS fill KNOWN_KEYS accepts the Python opacity sub-key",
       ).toContain(py);
+    },
+  },
+  {
+    name: "heatmap default schemes",
+    reason:
+      "the Python HeatmapControl default list and the JS palette vocabulary offer the same scheme names",
+    py: {
+      file: PY_HEATMAP_SPEC,
+      locator: /DEFAULT_SCHEMES: list\[str\] = \[([\s\S]*?)\]/,
+    },
+    js: {
+      file: JS_PALETTE,
+      locator: /DEFAULT_SCHEMES = \[([\s\S]*?)\] as const/,
+    },
+    compare: (py, js) => {
+      expect(schemeNames(js), "JS palette names").toEqual(schemeNames(py));
     },
   },
 ];

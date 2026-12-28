@@ -26,11 +26,11 @@ TS_OBJECTS: dict[str, str] = {
     # union imported from Leaflet in the generated TS.
     "ControlPosition": "ControlPosition",
     # `provider` is `str | dict` — the string is a built-in provider id, the
-    # dict is a custom ProviderConfig. Kept as a special tag so the emitted
-    # TS reads `string | ProviderConfig` (typed via the ProviderConfig alias
-    # generated in config-schema.ts) rather than the generic
+    # dict is a custom CustomProvider. Kept as a special tag so the emitted
+    # TS reads `string | CustomProvider` (typed via the CustomProvider
+    # interface imported from core/geocode) rather than the generic
     # `Record<string, unknown>`. Not a bare type name.
-    "string | ProviderConfig": "string | ProviderConfig",
+    "string | CustomProvider": "string | CustomProvider",
 }
 SUPPORTED_TAGS = set(TS_PRIMITIVES) | set(TS_OBJECTS)
 
@@ -41,10 +41,11 @@ SUPPORTED_TAGS = set(TS_PRIMITIVES) | set(TS_OBJECTS)
 # `NormalizerSpec` is the declarative geocode normalizer owned by
 # `core/geocode/normalizer.ts` and re-exported through the `#core/geocode`
 # tier barrel; it is a shape leaf too (see TS_PRIMITIVE_NAMES) so
-# `ProviderConfig.normalize` renders as that named type without inlining the
+# `CustomProvider.normalize` renders as that named type without inlining the
 # recursive expression grammar the generator cannot spell.
 IMPORTS: dict[str, str] = {
     "ControlPosition": "leaflet",
+    "CustomProvider": "#core/geocode/index.js",
     "NormalizerSpec": "#core/geocode/index.js",
 }
 
@@ -173,13 +174,13 @@ def validate_shape(x: Any, path: str = "", in_dict_value: bool = False) -> None:
 
 def verify_tags(tags: set[str], named_types: set[str]) -> None:
     """Fail loud when a tag is not a supported primitive/base-object, a
-    union, the special ``string | ProviderConfig`` case, an imported name,
+    union, the special ``string | CustomProvider`` case, an imported name,
     or a generated named type.
 
     ``named_types`` are the :attr:`FieldSpec.name` values across the schema —
     types the generator emits as aliases. Any tag not in
     :data:`SUPPORTED_TAGS` (which covers primitives, base objects,
-    ``ControlPosition``, and the ``string | ProviderConfig`` special case)
+    ``ControlPosition``, and the ``string | CustomProvider`` special case)
     must be a named type; otherwise it is a typo or a rename that landed on
     one side only.
     """

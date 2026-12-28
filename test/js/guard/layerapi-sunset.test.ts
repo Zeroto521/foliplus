@@ -18,7 +18,7 @@ const publicInterfaceNames = (src: string): string[] => {
   const sf = parse(QTYPE, src);
   const names: string[] = [];
   const visit = (node: ts.Node): void => {
-    if (ts.isInterfaceDeclaration(node) && node.name.text === "LayerAPI") {
+    if (ts.isInterfaceDeclaration(node) && node.name.text === "LayerApi") {
       for (const member of node.members) {
         const name = member.name?.getText(sf);
         if (name) names.push(name);
@@ -38,7 +38,7 @@ const isG5Token = (text: string): boolean =>
 type G5Hit = { context: string; text: string; token: string };
 
 /** Every DOM/Leaflet type token in the public type file, with the declaration
- *  (and LayerAPI member) that owns it. AST-based, so comments cannot satisfy or
+ *  (and LayerApi member) that owns it. AST-based, so comments cannot satisfy or
  *  trip it. */
 const g5Hits = (src: string, file: string = QTYPE): G5Hit[] => {
   const sf = parse(file, src);
@@ -183,8 +183,8 @@ const G5_ALLOWLIST: readonly G5Allowance[] = [];
 /** The two pre-#2080 entries, kept as retirement proof: re-adding either to the
  *  live list must be rejected as stale. */
 const G5_RETIRED: readonly G5Allowance[] = [
-  { context: "LayerAPI.registerLayer", token: "HTMLElement", sunset: G5_SUNSET },
-  { context: "LayerAPI.getLayerPanes", token: "L.Layer", sunset: G5_SUNSET },
+  { context: "LayerApi.registerLayer", token: "HTMLElement", sunset: G5_SUNSET },
+  { context: "LayerApi.getLayerPanes", token: "L.Layer", sunset: G5_SUNSET },
 ];
 
 /** Exemptions that no longer match a token: pointing at a deleted line is RED. */
@@ -214,7 +214,7 @@ describe("G5 public DOM surface", () => {
     // No live allowance remains; exercise the horizon/reason mechanism with a
     // synthetic entry so its teeth stay proven.
     const live: G5Allowance = {
-      context: "LayerAPI.view",
+      context: "LayerApi.view",
       token: "LayerView",
       sunset: G5_NEW_SUNSET,
       reason: "synthetic live allowance for the horizon checks (#1776)",
@@ -267,8 +267,8 @@ describe("G5 public DOM surface", () => {
 
   it("turns RED on an allowlist entry whose token is gone", () => {
     expect(staleG5([], G5_RETIRED)).toEqual([
-      "LayerAPI.registerLayer:HTMLElement (sunset v1.1)",
-      "LayerAPI.getLayerPanes:L.Layer (sunset v1.1)",
+      "LayerApi.registerLayer:HTMLElement (sunset v1.1)",
+      "LayerApi.getLayerPanes:L.Layer (sunset v1.1)",
     ]);
   });
 
@@ -280,12 +280,12 @@ describe("G5 public DOM surface", () => {
 
     const dom = inject("  probeDom(el: HTMLElement): void;");
     expect(dom).not.toBe(read(QTYPE));
-    expect(contexts(dom)).toContain("LayerAPI.probeDom:HTMLElement");
+    expect(contexts(dom)).toContain("LayerApi.probeDom:HTMLElement");
 
     const canvas = inject("  probeCanvas(el: HTMLCanvasElement): void;");
-    expect(contexts(canvas)).toContain("LayerAPI.probeCanvas:HTMLCanvasElement");
+    expect(contexts(canvas)).toContain("LayerApi.probeCanvas:HTMLCanvasElement");
 
     const leaflet = inject("  probeLayer(l: L.Layer): void;");
-    expect(contexts(leaflet)).toContain("LayerAPI.probeLayer:L.Layer");
+    expect(contexts(leaflet)).toContain("LayerApi.probeLayer:L.Layer");
   });
 });

@@ -172,7 +172,7 @@ interface BorderRowBindTarget {
  *  Pure capability check: `capabilities.stroke === "native"`.
  *
  *  The stroke capability is probe-derived at the surface (see
- *  `detectCapabilities` in core/layer/runtime/layerSurface.ts) — a layer whose
+ *  `detectCapabilities` in core/layer/runtime/capabilityProbe.ts) — a layer whose
  *  tree has no `setStyle` leaf declares `"none"`, so the gate rejects
  *  it naturally. Canvas layers, MarkerCluster, GridLayer / ImageOverlay,
  *  and the color basemap all declare `"none"` for stroke. No extra
@@ -1308,7 +1308,7 @@ const BORDER_DIMENSION = defineDimension<{
         mode: v.mode,
         value: v.value,
         // Border per-feature is the ORIGINAL mode (author's own stroke).
-        perFeature: v.mode === "original",
+        perFeature: v.mode === STYLE_MODE.ORIGINAL,
         note: undefined,
       },
     };

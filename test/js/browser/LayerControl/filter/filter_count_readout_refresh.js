@@ -1,7 +1,7 @@
 fixtures => {
   const ctrl = window.__layerCtrl;
   const mgr = ctrl && ctrl.mgr;
-  const api = window.map && window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map && window.map.foliplus && window.map.foliplus.layerApi;
   const ui = mgr && mgr.ui;
   if (!api || !mgr || !ui || !ui.uiContainer) return null;
   const ID = "__agg_filter__";

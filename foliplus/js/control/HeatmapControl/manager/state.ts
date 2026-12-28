@@ -79,7 +79,7 @@ const disposePersistence = (m: HeatmapManager) => {
  * run it — a reload is not a clear.
  */
 const clearLayerState = (m: HeatmapManager) => {
-  m.map.foliplus?.LayerAPI?.dropPersisted(m.layerId, "all");
+  m.map.foliplus?.layerApi?.clearPersisted(m.layerId, "all");
 };
 
 /**
@@ -87,7 +87,7 @@ const clearLayerState = (m: HeatmapManager) => {
  * `sourceMeta` (the object createCanvas registered), so LayerControl's
  * attributes panel can answer "where did this heatmap come from?".
  * Empty values are written too — the attrs panel drops blank rows.
- * `touchLayer` fires only when a published value actually changed, so a
+ * `markLayerUpdated` fires only when a published value actually changed, so a
  * no-op dropdown rebuild does not bump the panel's Updated stamp.
  */
 const syncSourceMeta = (m: HeatmapManager) => {
@@ -111,7 +111,7 @@ const syncSourceMeta = (m: HeatmapManager) => {
   // Stamp updatedAt so the panel's "Updated" row tracks the latest binding.
   // Free `map` (window.map) — same channel createCanvas / scanMapLayers use;
   // `m.map` is the Leaflet instance and may not carry the foliplus namespace.
-  map.foliplus?.LayerAPI?.touchLayer?.(m.layerId);
+  map.foliplus?.layerApi?.markLayerUpdated?.(m.layerId);
 };
 
 const stateMethods = {

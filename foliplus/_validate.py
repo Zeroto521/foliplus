@@ -4,7 +4,7 @@ A control declares what it accepts **in its own type annotations**, so there is
 no second table to keep in sync with the signature:
 
 * ``Literal[...]`` — the value must be one of the literal's options
-  (``position``, ``mode``, ``format``, ``method``, ``agg``, ``export_format``,
+  (``position``, ``mode``, ``method``, ``agg``, ``export_format``,
   ``label_format``).
 * ``Annotated[T, Bound(...)]`` — the value must be a real number inside the
   bounds (``zoom``, ``num_classes``, ``quality``, ``opacity``, ``scale``, ...).

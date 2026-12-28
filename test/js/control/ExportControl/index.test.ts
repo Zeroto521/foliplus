@@ -20,7 +20,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
   LAYER_API_CAPABILITIES,
   LAYER_REASON,
-  type LayerAPI,
+  type LayerApi,
 } from "#core/layer/index.js";
 
 type CapturedControl = {
@@ -30,17 +30,17 @@ type CapturedControl = {
   destroy: () => void;
 };
 
-/** A complete LayerAPI double satisfying the real contract, so the entry's
- *  requireLayerAPI() shape check passes on typed ground. */
-const realLayerAPI = (): LayerAPI =>
+/** A complete LayerApi double satisfying the real contract, so the entry's
+ *  requireLayerApi() shape check passes on typed ground. */
+const realLayerApi = (): LayerApi =>
   ({
     capabilities: LAYER_API_CAPABILITIES,
-    LayerControlMounted: false,
+    isLayerControlMounted: false,
     getVisibility: () => null,
     layerIds: [],
     unregisterLayer: () => false,
     deleteLayer: () => false,
-    dropPersisted: () => false,
+    clearPersisted: () => false,
     setStyle: () => false,
     view: () => ({ rows: [], version: 0 }),
     getLayer: () => null,
@@ -55,19 +55,20 @@ const realLayerAPI = (): LayerAPI =>
     getFilterValue: () => undefined,
     getFilterSlot: () => null,
     getFilterModel: () => null,
+    canFilter: () => false,
     getFeatureCount: () => null,
-    touchLayer: () => false,
+    markLayerUpdated: () => false,
     moveLayer: () => false,
     getStyle: () => null,
     getPaint: () => null,
-    dataChanged: () => {},
-  }) satisfies LayerAPI;
+    notifyDataChanged: () => {},
+  }) satisfies LayerApi;
 
 const container = document.createElement("div");
 const lock = { disable: vi.fn(), enable: vi.fn() };
 
 class MockMap {
-  foliplus: { LayerAPI: LayerAPI };
+  foliplus: { layerApi: LayerApi };
   handlers: Record<string, Array<(...args: unknown[]) => void>> = {};
 
   /** The handles lockMap() reaches for, all recording into one stub so the test
@@ -80,7 +81,7 @@ class MockMap {
   touchZoom = lock;
 
   constructor() {
-    this.foliplus = { LayerAPI: realLayerAPI() };
+    this.foliplus = { layerApi: realLayerApi() };
   }
 
   on(type: string, fn: (...args: unknown[]) => void): this {
@@ -156,7 +157,7 @@ describe("ExportControl entry -- destroying mid-export", () => {
     // symbol and the fresh registry would refuse the reserved namespace.
     const core = await import("#core/layer/index.js");
     const { makeProducer } = await import("./fixture.js");
-    core.registerLayerControl(mockMap, mockMap.foliplus.LayerAPI);
+    core.registerLayerControl(mockMap, mockMap.foliplus.layerApi);
     await import("#control/ExportControl/index.js");
     expect(captured, "the IIFE should have mounted the control").not.toBeNull();
     ctrl = captured as CapturedControl;

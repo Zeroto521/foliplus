@@ -17,7 +17,7 @@ import { stopEvent } from "#platform/dom.js";
 
 /** Options for attachPolygonUI. */
 interface PolygonAttachOpts {
-  layers: CreateLayersAPI;
+  layers: LayersHandle;
   finalPoly: L.Polygon;
   nodeMarkers: L.CircleMarker[];
   segLabels: L.Marker[];

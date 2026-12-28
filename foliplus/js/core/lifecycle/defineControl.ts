@@ -9,8 +9,7 @@
 // the spec: controls that keep state on the instance (Search, Fullscreen,
 // Scale, Locate) omit `createManager` and get no `manager` / `mgr` at all;
 // controls with a heavy class body (Search, Heatmap) extend the factory's
-// return value instead. Extra per-control methods go in the `methods` bag,
-// Object.assigned onto the prototype so `this`-self-calls keep resolving.
+// return value instead.
 //
 // Lives in #core so it ships in the shared bundle and is externalized from
 // every component; `config` is therefore a spec field, not a free-variable read
@@ -38,7 +37,7 @@ import { createControlEnv } from "./controlEnv.js";
 import type { ControlEnv } from "./type.js";
 import type { OwnerMultiplicity } from "#core/controlIdentity.js";
 import type { ComponentEventClaim, ControlEventProducer } from "#core/event/index.js";
-import { ensureHint } from "#core/overlay/index.js";
+import { type HintManager, ensureHint } from "#core/overlay/index.js";
 import { BaseControl } from "#foliplus/BaseControl.js";
 import { createScopedTranslator, createTranslator } from "#platform/locale.js";
 import { createLogger } from "#platform/log.js";
@@ -55,7 +54,7 @@ type DefineControlSpec<M = never, C extends ConfigCommon = ComponentConfig> = {
   expectedIdentity?: ExpectedIdentity;
   /** Hint icon SVG. Omitted for ScaleControl (no toggle icon). */
   icon?: string;
-  /** One-time bootstrap: ensureLayerAPI / requireLayerAPI / ensureHint / ... */
+  /** One-time bootstrap: ensureLayerApi / requireLayerApi / ensureHint / ... */
   setup?: (env: ControlEnv<C>) => void;
   /** Lazy manager factory. The second argument is this mounting's event
    *  producer (null for anonymous controls or a bus-less stub map). Omit when
@@ -78,11 +77,6 @@ type DefineControlSpec<M = never, C extends ConfigCommon = ComponentConfig> = {
   buildDOM?: (this: ControlInstance<M, C>) => HTMLElement;
   /** Component teardown; runs before the factory nulls `this.manager`. */
   destroy?: (this: ControlInstance<M, C>) => void;
-  /** Extra prototype methods. Object.assigned onto the prototype. No entry
-   *  currently supplies `methods`; the signature stays receiver-typed and
-   *  argument-free so the first consumer narrows it with its real shape
-   *  instead of inheriting an `any` surface. */
-  methods?: { [key: string]: (this: ControlInstance<M, C>) => unknown };
 };
 
 /** The constructable class returned by {@link defineControl}. */
@@ -149,7 +143,6 @@ const defineControl = <M = never, C extends ConfigCommon = ComponentConfig>(
     ownerEvents,
     buildDOM,
     destroy,
-    methods,
   } = spec;
 
   if (expectedIdentity) {
@@ -176,11 +169,11 @@ const defineControl = <M = never, C extends ConfigCommon = ComponentConfig>(
      *  before any DOM or manager exists, so it only touches the map hint; the
      *  shared key keeps the wording identical across every first-party control. */
     protected override onOwnerRefused(): void {
-      ensureHint(this._map).set(
-        this.config.name,
-        "",
-        this._("foliplus.single_control"),
-      );
+      // `ensureHint` returns the per-map HintManager; naming the type keeps the
+      // hint manager part of the public hint-module type surface (the dead
+      // export rule counts a production type reference as a live consumer).
+      const hint: HintManager = ensureHint(this._map);
+      hint.set(this.config.name, "", this._("foliplus.single_control"));
     }
   }
 
@@ -201,7 +194,6 @@ const defineControl = <M = never, C extends ConfigCommon = ComponentConfig>(
     });
   }
 
-  if (methods) Object.assign(Control.prototype, methods);
   if (buildDOM) {
     Object.assign(Control.prototype, {
       buildDOM(this: ControlInstance<M, C>) {

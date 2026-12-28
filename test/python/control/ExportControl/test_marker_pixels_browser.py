@@ -105,7 +105,7 @@ class TestExportMarkerPixelsBrowser:
         which loads ``marker-icon.png`` from the Leaflet CDN path) has no pixel
         assertion in the export tests, because the default icon URL is not in
         the CDN list and the image load races the export. A bare marker is
-        also NOT exported: it is not in the LayerAPI registry (only registered
+        also NOT exported: it is not in the LayerApi registry (only registered
         layers are) and the default ``markerPane`` is excluded from pane
         discovery. This test covers the export path for a marker that keeps
         the DEFAULT Leaflet icon geometry (25x41, anchor [12,41]) but uses a
@@ -113,7 +113,7 @@ class TestExportMarkerPixelsBrowser:
         pixels the icon element's ``src`` points at — no CDN lookup, no load
         race.
 
-        The marker is registered through the LayerAPI into a foliplus pane
+        The marker is registered through the LayerApi into a foliplus pane
         (as a folium Marker is when LayerControl collects layers at map build
         time), and tile layers are hidden so the opaque OSM tiles cannot mask
         the red icon. The exported canvas is sampled in an 80x100 window that
@@ -180,7 +180,7 @@ class TestExportMarkerPixelsBrowser:
             cross-origin anonymous image without CORS would fail to load.
 
         The marker is a bare ``L.marker`` (no icon option), registered through
-        the LayerAPI into a foliplus pane (a bare ``map.addLayer`` marker is
+        the LayerApi into a foliplus pane (a bare ``map.addLayer`` marker is
         not exported). The exported canvas is classified over its FULL area:
         the background is opaque (the renderer fills the map container's
         computed background, Leaflet's default #ddd, before any pass draws),

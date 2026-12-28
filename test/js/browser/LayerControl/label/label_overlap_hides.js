@@ -1,7 +1,7 @@
 () => {
   const ctrl = window.__layerCtrl;
   const mgr = ctrl && ctrl.mgr.label;
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   if (!mgr || !api) return null;
 
   // Two labels on the same horizontal line, 20px apart, with a text long enough

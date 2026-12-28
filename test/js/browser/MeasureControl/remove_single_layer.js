@@ -5,5 +5,5 @@ fixtures => {
   mm.layers.mainLayer.addLayer(p1);
   mm.layers.mainLayer.addLayer(p2);
   mm.layers.mainLayer.removeLayer(p1);
-  window.__test = mm.layers.registered();
+  window.__test = mm.layers.isRegistered;
 };

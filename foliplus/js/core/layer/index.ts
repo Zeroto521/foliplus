@@ -1,10 +1,11 @@
 // core — shared layer-management primitives (pure logic, no CONFIG/DOM).
 // LayerControl composes these via LayerController; other controls consume the
-// LayerAPI facade (map.foliplus.LayerAPI) rather than importing core directly.
+// LayerApi facade (map.foliplus.layerApi) rather than importing core directly.
 export {
   LABEL_PANE_PREFIX,
   CANVAS_PANE_PREFIX,
   CAP_TIER,
+  CONTENT_KIND,
   COLOR_PANE_PREFIX,
   DIM,
   FALLBACK_PANE_PREFIX,
@@ -13,6 +14,7 @@ export {
   LAYER_KIND,
   PANE_OWNER,
   PANE_ROLE,
+  PAINT_KIND,
   BORDER_WEIGHT,
   CACHE,
   RECURSION,
@@ -22,6 +24,7 @@ export {
   UI_INTENT,
   Z_INDEX,
 } from "./const.js";
+export type { PaintFace, PaintKind } from "./const.js";
 export { readFeatureFillColors } from "./paint/authorFill.js";
 export {
   assertInsideOwnedPanes,
@@ -151,12 +154,12 @@ export {
 export { resolvePaintOpacity } from "./paint/observation.js";
 export { readLayerPaint } from "./paint/read.js";
 export {
-  ensureLayerAPI,
+  ensureLayerApi,
   hasLayerControl,
   layerControlOf,
   layerFilterFaceOf,
   registerLayerControl,
-  requireLayerAPI,
+  requireLayerApi,
   unregisterLayerControl,
 } from "./api.js";
 export { forwardDispatch, layerQueryOf } from "./query/api.js";
@@ -279,7 +282,7 @@ export type { IntentSpec, LiveRule } from "./command/dimensionRegistry.js";
 export type { IconKind } from "./intent.js";
 // The filter store is internal implementation (runtime/filterRuntime.ts):
 // neither FilterStore nor ensureFilterStore is exported from this public
-// barrel. Plugins reach filters only through the LayerAPI filter slot below.
+// barrel. Plugins reach filters only through the LayerApi filter slot below.
 export type { FilterSourceHost } from "./model/filterSource.js";
 export type {
   FilterDimension,
@@ -327,16 +330,17 @@ export type {
 } from "./runtime/type.js";
 export type { LayerMutation } from "./runtime/presence.js";
 export type {
-  CreateCanvasAPI,
+  CanvasHandle,
   CreateCanvasOpts,
-  CreateColorAPI,
+  ColorHandle,
   CreateColorOpts,
-  CreateLayersAPI,
+  LayersHandle,
   CreateLayersOpts,
   PaneSpec,
+  SurfaceHandle,
 } from "./runtime/type.js";
 export type {
-  LayerAPI,
+  LayerApi,
   LayerApiCapabilities,
   LayerCommand,
   LayerDispatchResult,
@@ -384,8 +388,10 @@ export {
   FILTER_HOST_CONTRACT_VERSION,
   LAYER_API_CAPABILITIES,
   LAYER_COMMAND,
+  LAYER_MOVE,
   LAYER_REASON,
 } from "./query/public.js";
+export type { LayerMove } from "./query/public.js";
 export {
   LAYER_DOC_DOMAIN,
   SAVE_DEBOUNCE_MS,

@@ -1,7 +1,7 @@
 // test/js/control/HeatmapControl/filter.host — the filter host registry's teardown contract
 import { fsSources, makeManager } from "./fixture.js";
 import { describe, expect, it, vi } from "vitest";
-import type { LayerAPI } from "#core/layer/index.js";
+import type { LayerApi } from "#core/layer/index.js";
 
 describe("HeatmapManager — filter host teardown", () => {
   it("is a no-op with no registered hosts and stays idempotent", () => {
@@ -11,10 +11,10 @@ describe("HeatmapManager — filter host teardown", () => {
     expect(() => m.unregisterFilterHosts()).not.toThrow();
   });
 
-  it("registers and releases through the public LayerAPI host slot", () => {
+  it("registers and releases through the public LayerApi host slot", () => {
     const m = makeManager();
     const release = vi.fn();
-    const api: LayerAPI = {
+    const api: LayerApi = {
       ...m.layerApi,
       registerFilterHost: () => release,
     };

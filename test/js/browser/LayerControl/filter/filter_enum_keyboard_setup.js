@@ -2,7 +2,7 @@
 // enum dropdown's trigger, so the Python test can drive the real browser
 // keyboard path (Playwright key events, not synthetic DOM events).
 async () => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   const bus = window.__layerCtrl.mgr.events;
   if (!api || !bus) return null;
   const ID = "__filter_enum_keyboard_probe__";

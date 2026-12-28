@@ -127,7 +127,7 @@ type OwnerCapabilityFactory = (
 interface OwnerHandle {
   readonly identity: OwnerIdentity;
   readonly active: boolean;
-  release(): void;
+  dispose(): void;
 }
 
 type OwnerRegistration = OwnerHandle;
@@ -319,7 +319,7 @@ const registerOwner = (
     registry.release(entry.identity.namespace, entry.identity.ownerId);
     throw error;
   }
-  const release = (): void => {
+  const dispose = (): void => {
     if (released) return;
     released = true;
     for (const binding of bindings.reverse()) binding.deactivate();
@@ -330,7 +330,7 @@ const registerOwner = (
     get active() {
       return isActive();
     },
-    release,
+    dispose,
     ...capabilities,
   }) as OwnerRegistration;
 };

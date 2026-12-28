@@ -15,11 +15,11 @@ import {
   FILTER_HOST_CONTRACT_VERSION,
   FILTER_SOURCE,
   type FilterEnumDimension,
-  type LayerAPI,
+  type LayerApi,
   type LayerFilter,
   type LayerFilterModel,
   builtinFilterHostRegistration,
-  ensureLayerAPI,
+  ensureLayerApi,
 } from "#core/layer/index.js";
 import { hideDelIcons } from "#core/leaflet/index.js";
 import {
@@ -69,7 +69,7 @@ class MeasureManager {
   interactionCleanup?: () => void;
   measureEscapeCleanup?: () => void;
   exportClickCleanup?: () => void;
-  layers: CreateLayersAPI;
+  layers: LayersHandle;
   currentMode: string | null;
   modeInstance: MeasureMode | null;
   toolBtns: HTMLElement[];
@@ -79,20 +79,22 @@ class MeasureManager {
   editHandles: Map<string, EditHandle> = new Map();
   /** Central store for measurement data + persistence + count emission. */
   readonly store: MeasureStore;
-  /** The public LayerAPI filter slot — one orchestration path
+  /** The public LayerApi filter slot — one orchestration path
    *  (normalize → store → apply → publish) for every setFilter / reset call.
    *  The store is the single source of the committed filter and the
    *  ownership flag; the fields below are test-visible views over it. */
-  layerApi: LayerAPI;
-  /** Idempotent disposer returned by LayerAPI.registerFilterHost. */
+  layerApi: LayerApi;
+  /** Idempotent disposer returned by LayerApi.registerFilterHost. */
   filterHostDisposer: (() => void) | null = null;
   /** One pending filter per source slot, flushed once per frame. */
-  readonly filterFrame: ReturnType<typeof createFrameBatch<string, LayerFilter>>;
+  readonly filterFrame: ReturnType<
+    typeof createFrameBatch<string, LayerFilter | undefined>
+  >;
   /** The committed type filter (undefined = no filter). Kept apart from the
    *  measurements record so that record's shape stays unchanged. */
-  get measureFilter(): LayerFilter {
+  get measureFilter(): LayerFilter | undefined {
     return this.normalizeMeasureFilter(
-      this.layerApi.getFilterValue(this.layerId, FILTER_SOURCE.MEASURE),
+      this.layerApi.getFilterValue(this.layerId, FILTER_SOURCE.MEASURE) ?? undefined,
     );
   }
   /** Whether the user owns the filter slot (see the filter record's
@@ -102,7 +104,8 @@ class MeasureManager {
    *  returns with the factory defaults. */
   get filtersTouched(): boolean {
     return (
-      this.layerApi.getFilterSlot(this.layerId, FILTER_SOURCE.MEASURE)?.owned === true
+      this.layerApi.getFilterSlot(this.layerId, FILTER_SOURCE.MEASURE)?.intentOwned ===
+      true
     );
   }
 
@@ -156,7 +159,7 @@ class MeasureManager {
   filterDimension(): FilterEnumDimension {
     return this.parts.filter.filterDimension(this);
   }
-  normalizeMeasureFilter(filter: LayerFilter): LayerFilter {
+  normalizeMeasureFilter(filter: LayerFilter | undefined): LayerFilter | undefined {
     return this.parts.filter.normalizeMeasureFilter(this, filter);
   }
   itemMatchesFilter(measurement: MeasureData): boolean {
@@ -174,7 +177,7 @@ class MeasureManager {
   setFilter(filter: LayerFilter): void {
     return this.parts.filter.setFilter(this, filter);
   }
-  queueFilter(filter: LayerFilter): void {
+  queueFilter(filter: LayerFilter | undefined): void {
     return this.parts.filter.queueFilter(this, filter);
   }
   flushFilterFrame(): void {
@@ -213,7 +216,7 @@ class MeasureManager {
   pruneItemLeaves(): void {
     return this.parts.filter.pruneItemLeaves(this);
   }
-  declaredMeasureFilter(): LayerFilter {
+  declaredMeasureFilter(): LayerFilter | undefined {
     return this.parts.filter.declaredMeasureFilter(this);
   }
   warnDeclaredFilter(reason: string): void {
@@ -312,7 +315,7 @@ class MeasureManager {
     this.labelCollide = env.config.label_collide !== false;
     this.labelShow = env.config.label_show !== false;
     this.store = new MeasureStore(this.map, env, () =>
-      this.layerApi.dataChanged(this.layerId),
+      this.layerApi.notifyDataChanged(this.layerId),
     );
     // Assemble the three method tables once; the explicit methods above
     // delegate here so each behavior keeps one source module.
@@ -334,7 +337,7 @@ class MeasureManager {
       (_, filter) => commitFilter(this, filter),
       opts?.filterFrame,
     );
-    this.layerApi = this.map.foliplus?.LayerAPI ?? ensureLayerAPI(this.map);
+    this.layerApi = this.map.foliplus?.layerApi ?? ensureLayerApi(this.map);
     const filterHost = {
       normalize: (filter: LayerFilter) => this.normalizeMeasureFilter(filter),
       apply: () => this.applyFilterVisibility(),
@@ -362,7 +365,7 @@ class MeasureManager {
     // toggle so Reset cannot drift.
     const defaultLabelShow = this.labelShow;
     const defaultLabelCollide = this.labelCollide;
-    this.layers = requireFoliplus(this.map).LayerAPI.createLayers({
+    this.layers = requireFoliplus(this.map).layerApi.createLayers({
       id: this.layerId,
       name: this.T("tool_toggle"),
       panes: [
@@ -394,7 +397,7 @@ class MeasureManager {
           this.setLabelCollide(label.collide);
           painted = true;
         }
-        // The announcement is the LayerAPI funnel's; the component only
+        // The announcement is the LayerApi funnel's; the component only
         // reports whether it repainted.
         return painted;
       },
@@ -622,17 +625,18 @@ class MeasureManager {
   clearAll() {
     this.clearTransientState();
     this.store.clear();
-    // The CLEAR mode is a factory Reset for the filter: the record is deleted
-    // and `filtersTouched` returns to false, so the Python declaration
-    // re-seeds both this session and on reload — the same semantics as
-    // Heatmap's panel Reset. An ordinary filter edit writes the flag and
-    // sticks.
+    // The CLEAR mode resets the measure filter source to its declared default:
+    // the record is deleted and `filtersTouched` returns to false, so the
+    // Python declaration re-seeds both this session and on reload. This is a
+    // SINGLE-source reset (the measure source) — the same default scope as
+    // Heatmap's panel Reset, whose `scope` defaults to "source" (focus.ts:34).
+    // An ordinary filter edit writes the flag and sticks.
     this.clearFilter();
     // Same reason as Heatmap's clearHeatmapCanvas: the panel row is gone and
     // the next draw is new content, so the id must leave the stored order or
     // insertOverlayAt will place the re-drawn measurement back at the old
     // slot instead of the top.
-    this.map.foliplus?.LayerAPI?.dropPersisted(this.layerId, "order");
+    this.map.foliplus?.layerApi?.clearPersisted(this.layerId, "order");
   }
 
   /** Full cleanup including global events. Called on control removal; the

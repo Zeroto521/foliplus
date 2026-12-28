@@ -27,19 +27,18 @@
 import {
   CAP_TIER,
   FALLBACK_PANE_PREFIX,
-  LAYER_KIND,
   PANE_NAME_PATTERN,
   PANE_ROLE,
 } from "../const.js";
 import { getGeometryType } from "../geometry.js";
 import type { LayerKind } from "../model/layer.js";
 import {
-  CLUSTER_CAPABILITIES,
+  type SurfaceFaceOpts,
+  detectCapabilities,
   hasMarkerLeaf,
+  kindOf,
   probeLayerCarrier,
-  surfaceTierOf,
 } from "./capabilityProbe.js";
-import { deriveLayerKind } from "./capabilityQuery.js";
 import { assertInsideOwnedPanes, visibleDomOf } from "./carrier.js";
 import type { PaneManager } from "./pane.js";
 import type {
@@ -49,7 +48,6 @@ import type {
   PaneSpec,
   PinnableNode,
 } from "./type.js";
-import { someLeaf } from "./walkLeaf.js";
 import { zFor } from "./z.js";
 import { createLogger } from "#platform/log.js";
 
@@ -63,62 +61,6 @@ const log = createLogger("LayerSurface");
  *  and the constructor's fallback synthesis takes over. */
 const declaredPaneName = (raw: string | null | undefined): string | null =>
   raw != null && PANE_NAME_PATTERN.test(raw) ? raw : null;
-
-/** Whether a layer carries its own `getBounds()`. Presence of the method, not
- *  its answer: the answer depends on what the layer currently holds, while
- *  `capabilities.bounds` is a static declaration made at register time. */
-const hasBoundsProvider = (layer: L.Layer | null | undefined): boolean =>
-  layer != null &&
-  typeof (layer as L.Layer & { getBounds?: () => L.LatLngBounds }).getBounds ===
-    "function";
-
-/** Whether the layer or any leaf under it carries `getBounds()`. A container's
- *  own extent is not required when its members have one: the focus path already
- *  unions the leaves (ui/focus/overlay.ts computeLayerBounds), so the capability
- *  must answer the same question or the menu disables a focus that would work. */
-const hasBoundsLeaf = (layer: L.Layer | null | undefined): boolean =>
-  hasBoundsProvider(layer) || someLeaf(layer, hasBoundsProvider);
-
-/** Resolve a face's kind: the declaration wins, otherwise probe the layer
- *  family — the same precedence as the registry's `kindFor`, so the two
- *  resolve points cannot disagree when both are handed the same facts.
- *
- *  The registry is the authority for a registered layer: it always hands its
- *  own `LayerInfo.kind` down, and the probe below then only ever serves a
- *  direct `LayerSurface` caller that declared nothing. Reading the declaration
- *  is what keeps an explicitly typed layer honest — a caller that declares
- *  `kind: "custom"` or `kind: "vector"` on a layer whose tree looks like
- *  something else used to be re-derived away from its own declaration here. */
-const kindOf = (opts: SurfaceFaceOpts): LayerKind => opts.kind ?? deriveLayerKind(opts);
-
-/** Options a surface is resolved from — the register-time declaration only. */
-interface SurfaceFaceOpts {
-  id: string;
-  layer: L.Layer | null;
-  /** Declared kind — the registry's authority (`LayerRegistry.kindFor` is
-   * the single place a registered layer's kind is derived), which
-   * `LayerController.surfaceFor` forwards down here. When a direct caller
-   * declares nothing, `kindOf` probes the layer family. */
-  kind?: LayerKind;
-  /** Third-party carrier payload (`kind: "custom"`). The registry forwards
-   * `carrier.custom`; without it a caller that only supplies a payload would
-   * be probed into whatever its `layer` happens to look like. */
-  custom?: unknown;
-  /** The pane the caller declared for this layer, if any. */
-  paneName?: string | null;
-  /** The panes this layer paints into, in draw order. */
-  paneSpecs?: readonly PaneSpec[];
-  /** True for a `createCanvas` surface: its pane carries a canvas, not SVG. */
-  canvas?: boolean;
-  /** The fill of a solid-color basemap. Its presence decides the surface's
-   *  shape, not its value — see `SurfaceDeclaration.color`. */
-  color?: string | null;
-  /** Bounds provider the caller declared (canvas surfaces). Drives the
-   *  `capabilities.bounds` answer — a canvas without a provider has no
-   *  honest carrier for focus, so the UI disables the action rather than
-   *  letting a click land as a silent no-op. */
-  getBounds?: (() => L.LatLngBounds | null) | null;
-}
 
 /** Whether a node enumerates children. `eachLayer`, not `isGroupLike`: the pin
  *  walk must treat a child-bearing node exactly as the move it delegates to does, and a
@@ -134,7 +76,7 @@ interface SurfaceDeclaration {
   kind: LayerKind;
   custom: boolean;
   paneName: string | null;
-  canvas: boolean;
+  hasCanvas: boolean;
   /** Whether the declaration names a color fill. Presence, not value: a color
    *  that changes is a repaint, not a rebuild, so the value stays out of the
    *  declaration — but a layer that stops being a color surface does describe
@@ -314,7 +256,7 @@ class LayerSurface implements LayerSurfaceContract {
       kind: kindOf(opts),
       custom: opts.custom !== undefined,
       paneName: declared,
-      canvas: opts.canvas === true,
+      hasCanvas: opts.hasCanvas === true,
       color: opts.color != null,
       getBounds: opts.getBounds ?? null,
     };
@@ -346,7 +288,7 @@ class LayerSurface implements LayerSurfaceContract {
       );
       // The base pane books first (panes[0] is the content pane), then the
       // admitted sub-panes in declaration order.
-      this.addPane(declared, !opts.canvas, base?.role, base?.order);
+      this.addPane(declared, !opts.hasCanvas, base?.role, base?.order);
       for (const spec of bookable) {
         if (spec.name === declared) continue;
         this.addPane(spec.name, false, spec.role, spec.order);
@@ -678,7 +620,7 @@ class LayerSurface implements LayerSurfaceContract {
     // path that deletes its DOM. Releasing the lease here would leave that call
     // with nothing to check against, and the element would stay on the map with
     // nobody left to take it off.
-    const canvasPane = this.surfaceDecl.canvas ? this.surfaceDecl.paneName : null;
+    const canvasPane = this.surfaceDecl.hasCanvas ? this.surfaceDecl.paneName : null;
     for (const name of this.acquiredPanes) {
       if (name === canvasPane) continue;
       this.host.releasePane(
@@ -779,7 +721,7 @@ class LayerSurface implements LayerSurfaceContract {
       this.surfaceDecl.kind === kindOf(opts) &&
       this.surfaceDecl.custom === (opts.custom !== undefined) &&
       this.surfaceDecl.paneName === this.normalizeDeclared(opts.paneName) &&
-      this.surfaceDecl.canvas === Boolean(opts.canvas) &&
+      this.surfaceDecl.hasCanvas === Boolean(opts.hasCanvas) &&
       this.surfaceDecl.color === (opts.color != null) &&
       Boolean(this.surfaceDecl.getBounds) === Boolean(opts.getBounds ?? null) &&
       samePanes
@@ -993,245 +935,5 @@ class LayerSurface implements LayerSurfaceContract {
     }
   }
 }
-
-/** Whether the layer paints through a setter of its own (not a pane of ours).
- *
- *  `GridLayer` and `ImageOverlay` both fall into this bucket, for different
- *  reasons. `GridLayer` (and its `TileLayer` subclass) carries
- *  `options.opacity` + `minZoom`/`maxZoom` and reads them at `addLayer`.
- *  `ImageOverlay`'s `<img>` is relocated into the layer's own pane by
- *  `PaneManager.pinLateContent`, and its z placement plus the pane-scoped
- *  focus rules depend on that. Its opacity is still written through the
- *  layer's own `setOpacity`: that is the honest carrier for a single image —
- *  a capability answer, not a "the pane write cannot reach it" fallback. */
-const usesNativeSetter = (layer: L.Layer): boolean =>
-  (typeof L.GridLayer !== "undefined" && layer instanceof L.GridLayer) ||
-  (typeof L.ImageOverlay !== "undefined" && layer instanceof L.ImageOverlay);
-
-/** Resolve a surface's capabilities from what it actually owns.
- *
- *  Every situation where content could land outside our panes is either given
- *  a carrier or honestly downgraded to "none" here — that is the precondition
- *  for deleting the per-feature walk: no case is left with a write that is
- *  neither owned nor declared impossible.
- *
- *    - MarkerCluster → "none" for both. The cluster icons stay in the shared
- *      `markerPane`, `eachLayer` cannot reach them.
- *    - GridLayer / ImageOverlay → "native". `ImageOverlay`
- *      `setOpacity` immediate-and-correct; `GridLayer` options immediate at
- *      addLayer (zoomRange honest only for GridLayer, not ImageOverlay).
- *    - Everything else registered with a content surface → "pane" (declared
- *      or synthesized). Includes createCanvas whose canvas sits in its own
- *      dedicated pane.
- *
- *  The only "none" left is a layer that has no content we can route: the
- *  constructor synthesizes no pane and none is declared — e.g. a third-party
- *  plugin that builds its own canvas in Leaflet's `overlayPane`. Its content
- *  is not ours to write.
- *
- *  `bounds` answers a different question — "can we ask this surface for a
- *  geographic extent to focus on?" — and its rules are different:
- *
- *    - MarkerCluster's group bounds are unreliable (Leaflet's own docs warn
- *      that they're a bounding box of the leaves' bounds, but individual
- *      cluster markers may sit outside), so we treat them as having no
- *      honest carrier and let the UI disable focus.
- *    - GridLayer / ImageOverlay carry their own `getBounds` — `native`.
- *    - A Layer with a `getBounds()` method (most Leaflet vector layers,
- *      groups with leaves that expose bounds) gets `true`.
- *    - A canvas surface gets `true` only if the caller provided a
- *      `getBounds` provider; a bare canvas has no idea what it covers.
- *
- *  `treeDerived` is the audit contract: true only for the pane-carrier
- *  branches, whose style axes and opacity tier are projections of the live
- *  tree rather than of the declaration. */
-interface CapabilityResolution {
-  capabilities: LayerCapabilities;
-  /** True when the style axes and the opacity carrier are projections of the
-   *  live tree (the pane-carrier branches), so every audit re-derives them. */
-  treeDerived: boolean;
-}
-
-/** Resolve the initial capability answer — and whether the tree re-derives
- *  it — from the declaration plus the one probe visit the caller already
- *  paid for. */
-const detectCapabilities = (
-  opts: SurfaceFaceOpts,
-  carrier: LayerCarrierProbe,
-): CapabilityResolution => {
-  const layer = opts.layer;
-  // The label pane is a declared carrier, read like `bounds` rather than
-  // probed: the registration edge (`LayerController.surfaceFor`) appends the
-  // `role: "label"` spec exactly when the layer's features expose
-  // labelable `feature.properties`, and the constructor below materializes
-  // that spec's pane in every branch — so the capability and the pane are
-  // the same fact. Every branch reports it, early returns included: a
-  // MarkerCluster whose children carry properties still has an honest
-  // label pane (the probe decides the spec, not the branch shape).
-  const label: LayerCapabilities["label"] = surfaceTierOf("label", opts);
-
-  if (opts.color != null) {
-    // A solid-color basemap owns one pane of its own, so a CSS write on that
-    // pane is the only honest opacity carrier. It carries no geographic
-    // extent, so the UI disables focus rather than offering a click that is a
-    // silent no-op. `fill: "native"` — the pane's paint *is* the fill — and
-    // `zoomRange: "pane"` so the row renders (the executor's `visible` op is
-    // the carrier, same as every other surface). Stroke stays "none": there
-    // is no vector stroke axis on a solid color.
-    return {
-      capabilities: {
-        fill: CAP_TIER.NATIVE,
-        stroke: CAP_TIER.NONE,
-        size: CAP_TIER.NONE,
-        icon: CAP_TIER.NONE,
-        iconColor: CAP_TIER.NONE,
-        markerColor: CAP_TIER.NONE,
-        opacity: CAP_TIER.PANE,
-        zoomRange: CAP_TIER.PANE,
-        label,
-        relocatable: true,
-        bounds: false,
-        visibility: CAP_TIER.PANE,
-      },
-      treeDerived: false,
-    };
-  }
-
-  // Cluster is a first-class kind: capability dispatch goes through the
-  // discriminant (`CLUSTER_CAPABILITIES`), not a duck-typed side path. An
-  // undeclared MarkerCluster still resolves to `kind: "cluster"` through
-  // `kindOf`, and a declared `kind: "cluster"` reaches this branch without
-  // needing the plugin's group to still look like a MarkerCluster.
-  if (kindOf(opts) === LAYER_KIND.CLUSTER) {
-    return {
-      capabilities: { ...CLUSTER_CAPABILITIES, label },
-      treeDerived: false,
-    };
-  }
-
-  if (layer && usesNativeSetter(layer)) {
-    // ImageOverlay's zoomRange is declared in options but not runtime-effective
-    // once attached: only GridLayer honors min/maxZoom live. Native setter
-    // surfaces (GridLayer / ImageOverlay) own no `setStyle` leaf, so both
-    // vector axes are "none".
-    const zoomRange: LayerCapabilities["zoomRange"] = surfaceTierOf("zoomRange", opts);
-    return {
-      capabilities: {
-        fill: CAP_TIER.NONE,
-        stroke: CAP_TIER.NONE,
-        size: CAP_TIER.NONE,
-        icon: CAP_TIER.NONE,
-        iconColor: CAP_TIER.NONE,
-        markerColor: CAP_TIER.NONE,
-        opacity: CAP_TIER.NATIVE,
-        zoomRange,
-        label,
-        relocatable: true,
-        bounds: hasBoundsLeaf(layer),
-        visibility: CAP_TIER.NATIVE,
-      },
-      treeDerived: false,
-    };
-  }
-
-  // The surface paints into panes we own — declared, sub, or synthesized — so
-  // one style write per pane covers every child. `opts.canvas` covers the
-  // createCanvas shape, whose canvas element sits inside its own dedicated
-  // pane. Since R11 the canvas face bakes layerAlpha into its draws
-  // (`#core/layer/paint/canvasAlpha.js`); the capability still reports `"pane"` because
-  // that is the honest "we own this face" tier — the bake-vs-CSS mechanism
-  // distinction belongs to a separate capabilities shape (`"baked"`/
-  // `"redraw"`), not something this detector invents.
-  const hasContentPanes =
-    Boolean(opts.paneName) ||
-    (opts.paneSpecs && opts.paneSpecs.length > 0) || // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing -- left side can be false
-    opts.canvas;
-
-  // The pane carrier is real for this surface when the FULL tree audits
-  // migratable — every visible leaf belongs to a family the migrator
-  // relocates. An empty group is provisional (its leaves arrive later
-  // and are re-audited on the next dirty cycle); the first unknown leaf — a
-  // plugin with its own getElement, a canvas painter that never joins a
-  // pane — flips the answer, because promising "pane" there would advertise
-  // an opacity write the carrier never delivers. The probe above answered
-  // this and the two vector axes plus size in one visit.
-  const paneCarrier =
-    Boolean(opts.canvas) || (layer != null && carrier.migratable !== "mixed");
-
-  // Visibility carrier: "native" for any surface backed by a real L.Layer
-  // (map membership), "pane" for canvas-only surfaces (heatmap / color face),
-  // "none" only when neither exists — a layer with no map to add to and no
-  // canvas to hide would have no honest toggle at all.
-  const visibility: LayerCapabilities["visibility"] = surfaceTierOf("visibility", opts);
-
-  // Only the pane-carrier branches project the style axes and the opacity
-  // tier from the live tree. A canvas face owns its paint through the pane
-  // (not through the tree), and the other early branches are declaration-
-  // fixed; re-probing them on an audit would overwrite an honest answer with
-  // a probe that does not apply.
-  const treeDerived = !opts.canvas && layer != null;
-
-  if (hasContentPanes) {
-    return {
-      capabilities: {
-        fill: carrier.fill,
-        stroke: carrier.stroke,
-        size: carrier.size,
-        icon: carrier.icon,
-        iconColor: carrier.iconColor,
-        markerColor: carrier.markerColor,
-        opacity: paneCarrier ? CAP_TIER.PANE : CAP_TIER.NONE,
-        zoomRange: CAP_TIER.PANE,
-        label,
-        relocatable: paneCarrier,
-        bounds: Boolean(opts.getBounds) || hasBoundsLeaf(layer),
-        visibility,
-      },
-      treeDerived,
-    };
-  }
-
-  // A non-grid, non-native layer with no declared pane and no canvas: the
-  // constructor would synthesize a fallback (any non-grid `layer` gets one).
-  // That pane is addressable on its own.
-  if (layer) {
-    return {
-      capabilities: {
-        fill: carrier.fill,
-        stroke: carrier.stroke,
-        size: carrier.size,
-        icon: carrier.icon,
-        iconColor: carrier.iconColor,
-        markerColor: carrier.markerColor,
-        opacity: paneCarrier ? CAP_TIER.PANE : CAP_TIER.NONE,
-        zoomRange: CAP_TIER.PANE,
-        label,
-        relocatable: paneCarrier,
-        bounds: hasBoundsLeaf(layer),
-        visibility,
-      },
-      treeDerived: true,
-    };
-  }
-
-  // No layer at all and no canvas — nothing to write.
-  return {
-    capabilities: {
-      fill: CAP_TIER.NONE,
-      stroke: CAP_TIER.NONE,
-      size: CAP_TIER.NONE,
-      icon: CAP_TIER.NONE,
-      iconColor: CAP_TIER.NONE,
-      markerColor: CAP_TIER.NONE,
-      opacity: CAP_TIER.NONE,
-      zoomRange: CAP_TIER.NONE,
-      label,
-      relocatable: false,
-      bounds: false,
-      visibility,
-    },
-    treeDerived: false,
-  };
-};
 
 export { LayerSurface };

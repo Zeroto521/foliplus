@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import {
   contentChangeOf,
-  ensureLayerAPI,
+  ensureLayerApi,
   layerKeyOf,
   revisionStore,
 } from "#core/layer/index.js";
@@ -139,15 +139,15 @@ describe("ContentChangeChannel", () => {
     expect(channel.revisionOf("b")).toBe(1);
   });
 
-  it("ignores empty and unknown ids on the standalone LayerAPI", () => {
+  it("ignores empty and unknown ids on the standalone LayerApi", () => {
     const map = makeMap();
     const bus = ensureEvents(map);
     const handler = vi.fn();
     bus.on(EVENTS.LAYER_CONTENT_CHANGED, handler);
-    const api = ensureLayerAPI(map);
+    const api = ensureLayerApi(map);
 
-    api.dataChanged("");
-    api.dataChanged("ghost");
+    api.notifyDataChanged("");
+    api.notifyDataChanged("ghost");
 
     expect(handler).not.toHaveBeenCalled();
     expect(revisionStore.get(layerKeyOf("ghost"), map)).toBe(0);
@@ -158,11 +158,11 @@ describe("ContentChangeChannel", () => {
     const bus = ensureEvents(map);
     const handler = vi.fn();
     bus.on(EVENTS.LAYER_CONTENT_CHANGED, handler);
-    const api = ensureLayerAPI(map);
+    const api = ensureLayerApi(map);
     const layers = api.createLayers({ id: "known", name: "Known", panes: [] });
     layers.register();
 
-    api.dataChanged("known");
+    api.notifyDataChanged("known");
 
     expect(handler).toHaveBeenCalledTimes(1);
     expect(revisionStore.get(layerKeyOf("known"), map)).toBe(1);

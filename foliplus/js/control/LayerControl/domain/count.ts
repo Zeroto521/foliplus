@@ -1,7 +1,7 @@
 // control/LayerControl/domain/count — the one geometry-type and feature-count cache writer.
 //
 // Pure relocation from controller.ts (G6). The cache is instance-owned and all
-// controller access is injected; dataChanged is the one count-content funnel
+// controller access is injected; notifyDataChanged is the one count-content funnel
 // (it publishes the terminal event), while invalidateType is a cache reset that
 // only drops the cached count and the surface probe. The derived-state barrier
 // (invalidateDerived) stays in the orchestrator, so the barrier guard keeps
@@ -77,7 +77,7 @@ const createCounts = (deps: CountsDeps) => {
 
     /** Drop the surface's cached geometry type, the registry snapshot and the
      *  cached count. This is a cache reset, not a content fact: the caller's
-     *  content funnel (`refreshCount`/`dataChanged`) owns the one terminal
+     *  content funnel (`refreshCount`/`notifyDataChanged`) owns the one terminal
      *  event and the one revision bump, so a factory invalidate + notify pair
      *  bumps once instead of twice. */
     invalidateType(id: string): void {

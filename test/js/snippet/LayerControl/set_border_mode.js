@@ -3,7 +3,7 @@
 // assert that a user solid choice overrides a declared follow_fill.
 // Synchronous (no Promise/setTimeout).
 ([name, mode, color, weight]) => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   let row = document.querySelector(
     `[data-layer-id="${CSS.escape(name)}"][data-layer-type]`,
   );

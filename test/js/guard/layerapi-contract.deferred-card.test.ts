@@ -3,7 +3,7 @@
 //
 // #1776 is the G3 first-party purity burn-down: its body tracks internal named
 // imports admitted through layer-public-surface.allowlist.json, not the four
-// deferred LayerAPI slots. All four used to borrow it. The rule below is
+// deferred LayerApi slots. All four used to borrow it. The rule below is
 // general (no hardcoded card id), and the injected probe proves it is not
 // vacuous.
 import { readFileSync } from "node:fs";
@@ -32,7 +32,7 @@ const g3Cards = (): Set<string> =>
       .filter((card): card is string => Boolean(card)),
   );
 
-describe("LayerAPI deferred-slot cards", () => {
+describe("LayerApi deferred-slot cards", () => {
   it("keeps every deferred slot off the G3 admission cards", () => {
     const g3 = g3Cards();
     expect(g3.size).toBeGreaterThan(0);

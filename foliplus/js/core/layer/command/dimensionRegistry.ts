@@ -68,7 +68,7 @@ type DimensionRead =
  *  records the reason instead of omitting the field, so the guard can pin the
  *  exact burn-down set.
  *  `visible` and `name` are non-dimension entries: they are not `DIM` members,
- *  they gate no capability, and they are not in `capabilities.dims`; they sit
+ *  they gate no capability, and they are not in `capabilities.dimensions`; they sit
  *  here only because they own intent keys like a dimension does. */
 interface DimensionSpec {
   key: (typeof DIM)[keyof typeof DIM] | "visible" | "name";
@@ -83,7 +83,7 @@ interface DimensionSpec {
    *  implementing the reader are one compile-time step. */
   snapshot?: true;
   /** The LayerStylePatch domain key this dimension serves on the public
-   *  `LayerAPI.setStyle` surface. Absent = the dimension is panel-internal
+   *  `LayerApi.setStyle` surface. Absent = the dimension is panel-internal
    *  only. The public patch type and this table are pinned to each other by
    *  test/js/guard/dimension-registry, so a new public domain cannot exist on
    *  one face alone. */
@@ -200,7 +200,7 @@ const dimensionOfIntentKey = (key: IntentKey): DimensionSpec["key"] | undefined 
 
 /** LayerStylePatch domain key -> the dimension that owns it. The public style
  *  write surface is exactly this projection: a domain that is not here is not
- *  writable through LayerAPI.setStyle, and a dimension that declares no
+ *  writable through LayerApi.setStyle, and a dimension that declares no
  *  `publicPatch` stays panel-internal. */
 const publicPatchOf = (dimension: DimensionSpec): StylePatchDomain | undefined =>
   Object.hasOwn(dimension, "publicPatch") ? dimension.publicPatch : undefined;

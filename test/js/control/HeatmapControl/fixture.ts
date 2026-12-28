@@ -1,5 +1,5 @@
 // Shared fixtures for HeatmapControl unit tests.
-// makeManager mirrors the heatmap runtime globals (h3/chroma/ss/LayerAPI);
+// makeManager mirrors the heatmap runtime globals (h3/chroma/ss/LayerApi);
 // makeCtrl builds the HeatmapControlUI state object carrying its own CONFIG so
 // the UI functions can be exercised with per-instance configuration.
 import { makeConfig as makeControlConfig } from "#test/configFixture.js";
@@ -14,7 +14,7 @@ import { EVENTS, type ensureEvents } from "#core/event/index.js";
 import {
   type LayerFilter,
   type LayerView,
-  ensureLayerAPI,
+  ensureLayerApi,
   snapshotFromFeatures,
 } from "#core/layer/index.js";
 import { isInternalProperty } from "#core/value/index.js";
@@ -56,11 +56,11 @@ const makeConfig = configFactoryFor("HeatmapControl", {
 
 /** Install the process-wide HeatmapControl dependencies (CONFIG, h3, chroma,
  *  ss). Split from the manager builder so a test that supplies its own map
- *  (the LayerAPI integration suite) gets the same globals without the stub
- *  map's LayerAPI overwriting the real one for longer than construction.
+ *  (the LayerApi integration suite) gets the same globals without the stub
+ *  map's LayerApi overwriting the real one for longer than construction.
  *
- *  NOTE: this writes a stub `window.map.foliplus.LayerAPI`. A caller that
- *  needs the global `map` to resolve a real LayerAPI must restore it after
+ *  NOTE: this writes a stub `window.map.foliplus.layerApi`. A caller that
+ *  needs the global `map` to resolve a real LayerApi must restore it after
  *  construction — the manager's own reads go through `this.map`. */
 function installHeatmapGlobals(confOverrides: Partial<ComponentConfig> = {}) {
   // Mutate in place — module-level `T = createScopedTranslator(CONFIG)` captured
@@ -94,16 +94,16 @@ function installHeatmapGlobals(confOverrides: Partial<ComponentConfig> = {}) {
   };
 
   window.map.foliplus = {
-    LayerAPI: {
+    layerApi: {
       // Public View reads: the scan consumes rows + narrow lookups, never a
       // registry/DOM read-back. Stub defaults mirror the lightweight API.
       view: vi.fn(() => ({ rows: [], version: 0 })),
       getLayer: vi.fn(() => null),
       getVisibility: vi.fn(() => null),
       forEachFeature: vi.fn(() => {}),
-      dropPersisted: vi.fn(() => true),
-      touchLayer: vi.fn(() => true),
-      dataChanged: vi.fn(),
+      clearPersisted: vi.fn(() => true),
+      markLayerUpdated: vi.fn(() => true),
+      notifyDataChanged: vi.fn(),
       createCanvas: vi.fn(() => {
         const canvas = document.createElement("canvas");
         return {
@@ -131,7 +131,7 @@ export const stubPointLayers = (
     count?: unknown;
   }>,
 ): void => {
-  const api = window.map.foliplus!.LayerAPI;
+  const api = window.map.foliplus!.layerApi;
   api.view = vi.fn((): LayerView => ({
     rows: infos.map((info, i) => ({
       key: info.id,
@@ -185,7 +185,7 @@ function makeManager(
     on: vi.fn(),
     off: vi.fn(),
   };
-  if (opts?.pureStub) ensureLayerAPI(map);
+  if (opts?.pureStub) ensureLayerApi(map);
   else configureTestFilterStore(map);
   const manager = new HeatmapManager(map, {
     T: createScopedTranslator(window.CONFIG),
@@ -206,7 +206,7 @@ function makeManager(
 
 /** Build a HeatmapManager on a caller-supplied map (a real LayerController
  *  fixture, for the createLayers content-signal integration tests). The map's
- *  `foliplus.LayerAPI` and `foliplus.events` are used as-is; the overlay comes
+ *  `foliplus.layerApi` and `foliplus.events` are used as-is; the overlay comes
  *  from that map's real `createCanvas`. */
 function makeManagerOn(
   map: any,
@@ -230,7 +230,7 @@ function makeCtrl(
   config: ComponentConfig = makeConfig(),
 ): HeatmapControlUI {
   // initScan reaches the map via ctrl.mgr.map — mirror the window.map foliplus
-  // stub (LayerAPI + showHint) onto the manager's map so the API and hint
+  // stub (LayerApi + showHint) onto the manager's map so the API and hint
   // paths resolve to the same mocks the tests stub.
   (mgr.map as unknown as { foliplus?: unknown }).foliplus = window.map.foliplus;
   return {
@@ -298,7 +298,7 @@ export const snapshot = (
           ],
     ),
   );
-/** Give a manager the inputs seedDeclaredFilter needs without a LayerAPI scan. */
+/** Give a manager the inputs seedDeclaredFilter needs without a LayerApi scan. */
 export const prepare = (manager: HeatmapManager) => {
   manager.selectedLayerId = "pts";
   manager.availableFields = ["score"];
@@ -331,17 +331,17 @@ export const fsGet = (m: HeatmapManager, src: string) =>
   m.layerApi.getFilterValue(m.layerId, src);
 /** Whether the source carries a filter (committed value or declaration). */
 export const fsHas = (m: HeatmapManager, src: string) => fsGet(m, src) !== undefined;
-/** Whether the user owns the slot (public LayerAPI read). */
+/** Whether the user owns the slot (public LayerApi read). */
 export const fsOwned = (m: HeatmapManager, layerId: string, src: string) =>
-  m.layerApi.getFilterSlot(layerId, src)?.owned === true;
+  m.layerApi.getFilterSlot(layerId, src)?.intentOwned === true;
 /** Seed an owned persisted value (test-only restored-state seam). */
 export const fsRestore = (
   m: HeatmapManager,
   layerId: string,
   src: string,
-  filter: LayerFilter,
+  filter: LayerFilter | undefined,
 ) => restoreTestFilter(m.map, layerId, src, filter);
-/** Write an author declaration through the public LayerAPI slot. */
+/** Write an author declaration through the public LayerApi slot. */
 export const fsDeclare = (
   m: HeatmapManager,
   layerId: string,
@@ -462,7 +462,7 @@ export const stubFeatures = (
     properties?: Record<string, unknown>;
   }>,
 ): void => {
-  const api = window.map.foliplus!.LayerAPI;
+  const api = window.map.foliplus!.layerApi;
   api.forEachFeature = vi.fn((_id: string, fn) => {
     features.forEach((f, i) =>
       fn({

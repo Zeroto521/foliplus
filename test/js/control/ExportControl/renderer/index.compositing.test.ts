@@ -1,5 +1,5 @@
 // test/js/control/ExportControl/renderer/index.compositing.test.ts
-// The export draws layers in painter's order: LayerAPI is top-to-bottom
+// The export draws layers in painter's order: LayerApi is top-to-bottom
 // (core/layer/runtime/z.ts: index 0 is the topmost), so the render passes must
 // paint the last registry entry first and the topmost entry last. A forward
 // walk over api.layers paints the bottom layer last and it covers the top one.
@@ -117,13 +117,17 @@ describe("ExportRenderer.render paint order", () => {
       tiles.map(t => ({ ...t, dx: 0, dy: 0, dw: W, dh: W })),
     );
     renderer.map.foliplus = {
-      LayerAPI: {
+      layerApi: {
         layers: [
           { id: "top", layer: topLayer },
           { id: "bottom", layer: bottomLayer },
         ],
         getLayerPanes: () => [],
-        getVisibility: () => ({ visible: true, intentVisible: true, reason: null }),
+        getVisibility: () => ({
+          visible: true,
+          intentVisible: true,
+          reason: null,
+        }),
         layerIds: ["top", "bottom"],
         getExportFacts: (id: string) => ({
           id,
@@ -194,13 +198,17 @@ describe("ExportRenderer.render paint order", () => {
     ]);
     vi.spyOn(renderer, "tilePositions").mockImplementation((_rc, tiles) => tiles);
     renderer.map.foliplus = {
-      LayerAPI: {
+      layerApi: {
         layers: [
           { id: "tile", layer: tileLayer },
           { id: "solid", canvas: solid },
         ],
         getLayerPanes: () => [],
-        getVisibility: () => ({ visible: true, intentVisible: true, reason: null }),
+        getVisibility: () => ({
+          visible: true,
+          intentVisible: true,
+          reason: null,
+        }),
         layerIds: ["tile", "solid"],
         getExportFacts: (id: string) =>
           id === "tile"

@@ -90,7 +90,7 @@ SearchControl(
                         "$object": {
                             "lng": {"$index": [{"$get": "$.geometry.coordinates"}, 0]},
                             "lat": {"$index": [{"$get": "$.geometry.coordinates"}, 1]},
-                            "display_name": {
+                            "displayName": {
                                 "$coalesce": [
                                     {"$get": "$.properties.display_name"},
                                     {"$get": "$.properties.name"},
@@ -108,8 +108,8 @@ SearchControl(
 ).add_to(m)
 ```
 
-The Python `normalize` shape is generated into the TypeScript `ProviderConfig`
-type from the same schema as the other CONFIG fields: `ProviderConfig.normalize`
+The Python `normalize` shape is generated into the TypeScript `CustomProvider`
+type from the same schema as the other CONFIG fields: `CustomProvider.normalize`
 is typed as `NormalizerSpec` from `core/geocode/normalizer.ts`. Python and the
 TypeScript compiler validate the same cases, pinned by the shared fixtures in
 `test/data/core/geocode/normalizer_cases.json`.
@@ -143,7 +143,7 @@ source`.
 
 `compileNormalizer` validates and compiles a `NormalizerSpec` into three pure
 slot walkers once per CONFIG object; `providerFromConfig` caches the built
-provider in a `WeakMap` keyed by the `ProviderConfig` object identity (the
+provider in a `WeakMap` keyed by the `CustomProvider` object identity (the
 compiled normalizer lives inside that provider). Repeated suggestions, searches and reverse lookups reuse the
 same provider and never re-parse or rebuild an expression tree. A discarded
 CONFIG is collectable. Per-response cost is one bounded tree walk (at most 256

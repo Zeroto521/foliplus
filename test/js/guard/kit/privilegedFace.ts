@@ -1,7 +1,7 @@
-// test/js/guard/kit/privilegedFace - the public LayerAPI is classified, and every read slot is a pure-data closure.
+// test/js/guard/kit/privilegedFace - the public LayerApi is classified, and every read slot is a pure-data closure.
 //
 // The slots are not all reads: writes, host registration, factories and actions are
-// explicitly classified, and the classification must match the LayerAPI members both
+// explicitly classified, and the classification must match the LayerApi members both
 // ways. There is no `privileged` exception any more: a slot that hands out a runtime
 // object is a read-face violation, not a declared privilege. The recursive type
 // check itself lives in layerTypeGraph.ts.
@@ -24,7 +24,7 @@ interface SlotMember {
 const layerApiSlotsOf = (sf: ts.SourceFile): SlotMember[] => {
   const slots: SlotMember[] = [];
   for (const statement of sf.statements) {
-    if (!ts.isInterfaceDeclaration(statement) || statement.name.text !== "LayerAPI") {
+    if (!ts.isInterfaceDeclaration(statement) || statement.name.text !== "LayerApi") {
       continue;
     }
     for (const member of statement.members) {
@@ -37,11 +37,11 @@ const layerApiSlotsOf = (sf: ts.SourceFile): SlotMember[] => {
 };
 const layerApiMembers = (src: string): string[] =>
   layerApiSlotsOf(parse("query/type.ts", src)).map(slot => slot.name);
-/** The real classification. Keys must equal the LayerAPI members both ways. */ const SLOT_CLASS: Readonly<
+/** The real classification. Keys must equal the LayerApi members both ways. */ const SLOT_CLASS: Readonly<
   Record<string, SlotClass>
 > = {
   capabilities: "read",
-  LayerControlMounted: "read",
+  isLayerControlMounted: "read",
   getVisibility: "read",
   layerIds: "read",
   view: "read",
@@ -55,12 +55,13 @@ const layerApiMembers = (src: string): string[] =>
   getFilterValue: "read",
   getFilterSlot: "read",
   getFilterModel: "read",
+  canFilter: "read",
   setStyle: "write",
   setFilterDeclaration: "write",
-  dataChanged: "write",
-  touchLayer: "write",
+  notifyDataChanged: "write",
+  markLayerUpdated: "write",
   moveLayer: "write",
-  dropPersisted: "write",
+  clearPersisted: "write",
   dispatch: "write",
   registerFilterHost: "register",
   createCanvas: "factory",
@@ -84,17 +85,17 @@ const VALID_CLASSES: readonly SlotClass[] = [
     const memberSet = new Set(members);
     for (const name of members) {
       const slot = classes[name];
-      if (slot === undefined) hits.push(`${name}: unclassified LayerAPI slot`);
+      if (slot === undefined) hits.push(`${name}: unclassified LayerApi slot`);
       else if (!VALID_CLASSES.includes(slot)) {
         hits.push(`${name}: invalid class ${slot}`);
       }
     }
     for (const name of Object.keys(classes)) {
       if (!memberSet.has(name)) {
-        hits.push(`${name}: classified but not a LayerAPI slot`);
+        hits.push(`${name}: classified but not a LayerApi slot`);
       }
     }
-    if (members.length === 0) hits.push("anti-vacuous: no LayerAPI member found");
+    if (members.length === 0) hits.push("anti-vacuous: no LayerApi member found");
     if (members.filter(name => classes[name] === "read").length === 0) {
       hits.push("anti-vacuous: no read slot classified");
     }
@@ -105,7 +106,7 @@ const VALID_CLASSES: readonly SlotClass[] = [
     layerApiSlotsOf(parse("query/type.ts", src))
       .filter(slot => slot.node.questionToken !== undefined)
       .map(
-        slot => `${slot.name}: optional LayerAPI slot (the contract is all-required)`,
+        slot => `${slot.name}: optional LayerApi slot (the contract is all-required)`,
       );
 /** The public type module exports only the contract's own types. Internal  *  snapshot shapes live in their owner modules and are not re-exported here. */ const PUBLIC_TYPE_EXPORTS: readonly string[] =
   [
@@ -113,7 +114,7 @@ const VALID_CLASSES: readonly SlotClass[] = [
     "LabelAwareLayer",
     "LayerFilterCommandUnion",
     "LayerFilterSlot",
-    "LayerAPI",
+    "LayerApi",
     "LayerApiCapabilities",
     "LayerCommand",
     "LayerDispatchResult",
@@ -131,6 +132,7 @@ const VALID_CLASSES: readonly SlotClass[] = [
     "ProjectedEntry",
     "StylePatchDomain",
     "StyleProvenance",
+    "SurfaceHandle",
     "VisibilityVerdict",
   ];
 /** Names in the `export type { ... }` list of the public type module. */ const publicTypeExportsOf =
@@ -277,7 +279,7 @@ const barrelTypeProblems = (
   }
   return problems;
 };
-/** Keys of the object literal mounted as the map's LayerAPI: the stub passes it  *  to `mountMapApi`, the controller returns it from `narrowLayerApi`. Parsed,  *  not grepped, so a comment cannot satisfy the pin. */ const mountedApiKeys =
+/** Keys of the object literal mounted as the map's layerApi: the stub passes it  *  to `mountMapApi`, the controller returns it from `narrowLayerApi`. Parsed,  *  not grepped, so a comment cannot satisfy the pin. */ const mountedApiKeys =
   (src: string, mount: "stub" | "controller"): string[] => {
     const sf = parse(mount === "stub" ? "api.ts" : "controller.ts", src);
     let literal: ts.ObjectLiteralExpression | null = null;

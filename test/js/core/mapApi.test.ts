@@ -9,7 +9,7 @@ describe("mapApi mount helpers", () => {
     const bus = { id: "bus" };
     expect(mountMapApi(map, "events", bus as never)).toBe(bus);
     expect(map.foliplus!.events).toBe(bus);
-    expect(map.foliplus!.LayerAPI).toBeNull();
+    expect(map.foliplus!.layerApi).toBeNull();
     unmountMapApi(map, "events");
     expect("events" in map.foliplus!).toBe(false);
   });

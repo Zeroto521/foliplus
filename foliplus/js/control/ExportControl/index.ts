@@ -4,7 +4,7 @@ import { ExportManager } from "./manager.js";
 import { coreOwnerNamespace } from "#core/controlIdentity.js";
 import { EVENTS, EVENT_POLICY_KIND } from "#core/event/index.js";
 import { EXPORT_ATTR, EXPORT_VALUE } from "#core/exportContract.js";
-import { requireLayerAPI } from "#core/layer/index.js";
+import { requireLayerApi } from "#core/layer/index.js";
 import { isolatePanelElement } from "#core/leaflet/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
 import type { ConfigExport } from "#foliplus/config-schema.js";
@@ -30,7 +30,7 @@ const ExportControl = defineControl<ExportManager, ConfigExport>({
     },
     { name: EVENTS.EXPORT_FINISHED, policy: { kind: EVENT_POLICY_KIND.TERMINAL } },
   ],
-  setup: env => requireLayerAPI(env.config.name, env.T, map),
+  setup: env => requireLayerApi(env.config.name, env.T, map),
   createManager: (env, events) => {
     if (!events) {
       throw new Error(env.log.msg(`${env.config.name} requires an event producer`));

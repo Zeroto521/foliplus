@@ -6,10 +6,10 @@
   // visible pin is an arbitrary HTML descendant. The export's remaining
   // pass only painted the ROOT's background-color, so such a marker
   // exported nothing at all. The child's background must reach the canvas.
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const TILE = window.foliplus?.core?.layer?.LAYER_KIND?.TILE ?? "tile";
-  if (!api) return { error: "no LayerAPI" };
+  if (!api) return { error: "no LayerApi" };
   for (const li of [...layerList()]) {
     if (li.kind === TILE)
       api.dispatch({ kind: "visibility", id: li.id, visible: false });

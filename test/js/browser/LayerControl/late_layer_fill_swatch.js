@@ -7,7 +7,7 @@
 // `#3388ff`.
 //
 // This probe runs the whole chain end-to-end: open the row's style panel,
-// read the fill color input, then cross-check the public LayerAPI reads for any
+// read the fill color input, then cross-check the public LayerApi reads for any
 // entry still at `layer: null`. Both halves must be green, otherwise the
 // fix is silent in one and broken in the other.
 () => {
@@ -15,7 +15,7 @@
   if (ctrl && !ctrl.classList.contains("foliplus-is-expanded")) {
     ctrl.querySelector(".foliplus-toggle-btn").click();
   }
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const factsOf = id => api.getExportFacts(id);
   const byName = api ? layerList().find(l => l.name === "Zone") : undefined;

@@ -58,7 +58,7 @@ const EVENTS = {
   /** Export completed (success / failure / abort). */
   EXPORT_FINISHED: "foliplus:export:finished",
   /** A layer's content changed (features/fields/geometry); all layer-scope
-   *  derived caches are invalidated by the single dataChanged funnel. */
+   *  derived caches are invalidated by the single notifyDataChanged funnel. */
   LAYER_CONTENT_CHANGED: "foliplus:layer:content-changed",
   /** A layer's style value changed — subscribers pull the fresh value from
    *  the layer's styleProvider (the event carries the id, never the value). */
@@ -68,7 +68,7 @@ const EVENTS = {
   CONTROL_ATTACHED: "foliplus:control:attached",
   /** The public layer view moved. Versioned notification: payload carries the
    *  one version allocated at the resolve exit plus bounded category+key hints.
-   *  Subscribers still read the full view from LayerAPI.view(). All panel row,
+   *  Subscribers still read the full view from LayerApi.view(). All panel row,
    *  role, order, capability and basemap projections collapse into this one
    *  channel; there is deliberately no compatibility or internal twin. */
   LAYER_VIEW_CHANGED: "foliplus:layer:view-changed",

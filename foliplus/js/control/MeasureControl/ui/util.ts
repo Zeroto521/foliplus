@@ -8,7 +8,7 @@ import * as Util from "../util.js";
  * Re-order layers so they render in the correct z-order.
  * Removes and re-adds each collection in sequence.
  */
-const resortLayers = (layers: CreateLayersAPI, ...collections: L.Layer[][]): void => {
+const resortLayers = (layers: LayersHandle, ...collections: L.Layer[][]): void => {
   collections.forEach(c => c.forEach(l => layers.removeLayer(l)));
   collections.forEach(c => c.forEach(l => layers.addLayer(l)));
 };

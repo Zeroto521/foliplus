@@ -37,7 +37,7 @@ import { writeIntent } from "#control/LayerControl/domain/intentWrite.js";
  *  Pure capability check: capabilities.zoomRange !== "none".
  *
  *  The zoomRange capability is derived at the surface (see
- *  detectCapabilities in core/layer/runtime/layerSurface.ts). MarkerCluster
+ *  detectCapabilities in core/layer/runtime/capabilityProbe.ts). MarkerCluster
  *  and ImageOverlay declare "none" — a row that persists a value
  *  the write cannot apply is a lie that survives reload. The color
  *  basemap declares "pane" (the executor's visible op is the

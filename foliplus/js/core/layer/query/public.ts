@@ -1,6 +1,6 @@
-// core/layer/query/public — the public LayerAPI type face: version, command kinds, event whitelist and the frozen capability record.
+// core/layer/query/public — the public LayerApi type face: version, command kinds, event whitelist and the frozen capability record.
 //
-// The public LayerAPI type face: the numeric contract version, the public
+// The public LayerApi type face: the numeric contract version, the public
 // command kinds, the public event whitelist and the frozen capability record.
 // Nothing here is wired yet; the stub and the controller must share these
 // exact references when they are (toBe).
@@ -10,7 +10,7 @@ import { EVENTS } from "#core/event/index.js";
 
 /** Structural contract version: a numeric literal, so the capability record
  *  carries the same value with no string-to-number conversion. */
-const LAYER_API_VERSION = 9 as const;
+const LAYER_API_VERSION = 10 as const;
 
 /** Version of the host callback contract a surface registers with. One source:
  *  the registration type, the runtime validation and the capability record read
@@ -118,6 +118,21 @@ const LAYER_REASON = Object.freeze({
   }),
 });
 
+/** Move directions a caller may pass to `LayerApi.moveLayer`. One frozen
+ *  table: the public signature, the controller's branch, and every consumer
+ *  read the same members, so a direction cannot drift between the type and
+ *  the runtime. The direction is a compile-time discriminant (never persisted,
+ *  never in an event payload), so the `LayerMove` union derives from it. */
+const LAYER_MOVE = Object.freeze({
+  UP: "up",
+  DOWN: "down",
+  FRONT: "front",
+} as const);
+
+/** The direction union of `LayerApi.moveLayer`, derived from `LAYER_MOVE` so
+ *  the public type and the runtime table cannot drift. */
+type LayerMove = (typeof LAYER_MOVE)[keyof typeof LAYER_MOVE];
+
 /** One frozen capability record: the stub and the controller read the same
  *  object. This is the GLOBAL API shape, not a per-layer capability profile -
  *  what one layer's carrier can do lives in runtime/capabilityProbe.ts
@@ -126,7 +141,7 @@ const LAYER_API_CAPABILITIES = Object.freeze({
   version: LAYER_API_VERSION,
   commands: LAYER_COMMAND_KINDS,
   events: PUBLIC_LAYER_EVENTS,
-  dims: Object.freeze(Object.values(DIM)),
+  dimensions: Object.freeze(Object.values(DIM)),
   kinds: Object.freeze(Object.values(LAYER_KIND)),
   register: Object.freeze({ transient: false, layerType: false, rowAction: false }),
   filter: Object.freeze({ hostContract: FILTER_HOST_CONTRACT_VERSION }),
@@ -136,5 +151,7 @@ export {
   FILTER_HOST_CONTRACT_VERSION,
   LAYER_API_CAPABILITIES,
   LAYER_COMMAND,
+  LAYER_MOVE,
   LAYER_REASON,
 };
+export type { LayerMove };

@@ -4,7 +4,7 @@
 // rows must be addressable by their stable data-* identity, not by a shared
 // class that a multi-condition tree could reuse.
 async () => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   const bus = window.__layerCtrl.mgr.events;
   if (!api || !bus) return null;
   const ID = "__filter_field_picker__";

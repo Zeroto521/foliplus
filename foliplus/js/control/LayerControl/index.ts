@@ -103,10 +103,10 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
   },
 });
 
-// One full LayerControl per map: a second one would mount a second LayerAPI
+// One full LayerControl per map: a second one would mount a second LayerApi
 // over the owner and rebind the shared filter store to its own layer document.
 // The shared owner policy refuses it (multiplicity "single", the defineControl
 // default) in BaseControl.onAdd before any DOM, controller, persistence,
 // adapter binding or doc writer exists, and shows the common single-control
-// hint instead. hasLayerControl stays the LayerAPI owner-table query.
+// hint instead. hasLayerControl stays the LayerApi owner-table query.
 new LayerControl({ position: CONFIG.position }).addTo(map);

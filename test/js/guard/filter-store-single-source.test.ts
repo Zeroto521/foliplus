@@ -88,7 +88,7 @@ describe("filter persistence only through the shared store (G3b)", () => {
 
   it.each(filterFiles)("no direct storage write of a filter key in %s", file => {
     const src = read(file);
-    const filterKeyCall = /(saveRecord|loadRecord|removeRecord)\s*\([^)]*filter/i;
+    const filterKeyCall = /(saveRecord|loadRecord|deleteRecord)\s*\([^)]*filter/i;
     expect(src).not.toMatch(filterKeyCall);
   });
 

@@ -28,6 +28,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the host-union whitespace table has one JSON source; the generated JS table and both readers stay in step with it",
   "content-change-subscription":
     "the content funnel has one terminal event, one narrow View-reading subscriber, and no count -> content edge",
+  "content-kind-vocabulary":
+    "layers/canvas/color/custom live in CONTENT_KIND and every SurfaceContent/SurfaceContentOpts tag derives from it; no bare literal kind tag reaches the factory unions",
   "filter-write-frame":
     "panel filter writes are coalesced per source per frame; public setFilter and teardown flush, dispose drops",
   "filter-predicate-cache":
@@ -95,7 +97,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "fold-store-accessor":
     "fold opinions live on ListPanel; consumers read and write them only through its accessor methods, never the raw maps",
   "layerapi-contract":
-    "the LayerAPI capability table is one frozen object referenced by both implementations; an advertised register bit stays false until its implementation lands",
+    "the LayerApi capability table is one frozen object referenced by both implementations; an advertised register bit stays false until its implementation lands",
   "layerapi-contract.deferred-card":
     "a deferred v1 slot is tracked by its own workstream card, never a card already spent on a G3 admission",
   "layerapi-facts-producer":
@@ -103,9 +105,9 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "module-strong-map":
     "module-level strong maps never key on runtime objects; the object-key vocabulary is the tree's own weak keys plus host seeds, and each allowance is exact with a stale check",
   "layerapi-privileged-face":
-    "the public LayerAPI is classified slot by slot (read/write/register/factory/action) with no privileged exception, every read slot's recursive type closure is plain data (Leaflet, DOM, LayerRecord and functions are failures), no slot is optional, and the public type module exports only contract types",
+    "the public LayerApi is classified slot by slot (read/write/register/factory/action) with no privileged exception, every read slot's recursive type closure is plain data (Leaflet, DOM, LayerRecord and functions are failures), no slot is optional, and the public type module exports only contract types",
   "layer-public-surface":
-    "first-party controls import only the public LayerAPI surface from core/layer; internal named imports need a carded, non-stale admission",
+    "first-party controls import only the public LayerApi surface from core/layer; internal named imports need a carded, non-stale admission",
   "layerdoc-single-record":
     "the aggregated LayerDoc record keeps one key, one timer and one debounce value; no production code reads a pre-aggregation key outside the one-shot cleanup",
   "persistence-kernel-ownership":
@@ -233,7 +235,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "listener-guard":
     "raw listener registrations carry an adjacent // listener-exempt: comment",
   "layer-consumer-boundary":
-    "first-party layer consumers read only public LayerAPI/event projections, never panel DOM, core internals, registry read-back or raw map walks",
+    "first-party layer consumers read only public LayerApi/event projections, never panel DOM, core internals, registry read-back or raw map walks",
   "marker-color-preset":
     "MARKER_COLOR_PRESET_HEX stays self-consistent in both directions",
   "marker-icon-set-icon-guard":
@@ -321,8 +323,14 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "string/number intent axes narrow through the store's typed readers only (getString/getNumber on LayerIntentStore); explicit 0 and empty string stay live, wrong-typed stored values read undefined",
   "host-double-cast":
     "the whole test/js tree is scanned by AST for two host double assertions - `as unknown as typeof fetch` and `as unknown as CanvasRenderingContext2D` - with zero allowlist; both doubles come from the typed factories in test/js/hostDouble.fixture.ts",
+  "layer-api-member-prefix":
+    "every LayerApi member is a read (get*/view), a predicate (is*/has*/can*), an allowed action verb, or a data property; a resolve* member is banned because resolve functions are pure projections, not a public surface member",
+  "type-name-verb-prefix":
+    "an operation-verb-prefixed type name ends with a product suffix (Opts/Options/Result/Context/Outcome/Failure/Ports/Ctx/Pane/Spec); a noun object type never takes an operation verb prefix, with a reviewed, stale-checked allowlist",
   "version-matrix":
     "the Python floor, the CI python matrix boundary pair, setup-node's package.json pin source, and the engines.node / @types/node / .nvmrc majors keep one relation each, failing closed when a field cannot be parsed",
+  "global-surface-contract":
+    "the flat window.foliplus surface is one source of truth (script/build/global-surface.mjs) pinned against the runtime Object.assign keys, scan-registry public modules, the Foliplus interface members, the public-api page table and the setup mock — a member added or removed in only one of the five places is RED",
 };
 
 export { GUARD_TREE_SUBJECTS };

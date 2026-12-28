@@ -118,7 +118,7 @@ describe("Heatmap source scan follows consumable points, not the panel type", ()
     mgr = makeManagerOn(map);
     originalFoliplus = window.map.foliplus;
     window.map.foliplus = map.foliplus;
-    registerLayerControl(window.map, map.foliplus!.LayerAPI!);
+    registerLayerControl(window.map, map.foliplus!.layerApi!);
     return boxes;
   };
 

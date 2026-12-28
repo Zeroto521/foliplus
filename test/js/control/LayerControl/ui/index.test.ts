@@ -284,14 +284,16 @@ describe("LayerUI shell — delegates", () => {
     const setColor = vi.fn();
     const setVisible = vi.fn();
     ui.c.createColor = vi.fn(() => ({
-      element: document.createElement("canvas"),
+      canvas: document.createElement("canvas"),
       setColor,
       setVisible,
       register: vi.fn(),
       unregister: vi.fn(),
-      registered: vi.fn(() => true),
+      get isRegistered() {
+        return true;
+      },
       bringToFront: vi.fn(),
-      destroy: vi.fn(),
+      dispose: vi.fn(),
     }));
     ui.colorSurface = null;
     ui.currentColor = "#ff0000";
@@ -323,14 +325,16 @@ describe("LayerUI shell — delegates", () => {
   it("hideSolidBasemap delegates to the color module", () => {
     const setVisible = vi.fn();
     ui.c.createColor = vi.fn(() => ({
-      element: document.createElement("canvas"),
+      canvas: document.createElement("canvas"),
       setColor: vi.fn(),
       setVisible,
       register: vi.fn(),
       unregister: vi.fn(),
-      registered: vi.fn(() => true),
+      get isRegistered() {
+        return true;
+      },
       bringToFront: vi.fn(),
-      destroy: vi.fn(),
+      dispose: vi.fn(),
     }));
     ui.colorSurface = null;
     ui.showSolidBasemap("#000000");

@@ -193,8 +193,8 @@ describe("kind derivation", () => {
   it("a declared kind wins over every derived source", () => {
     expect(deriveLayerKind({ kind: "cluster", color: "#fff" })).toBe("cluster");
     expect(deriveLayerKind({ color: "#fff", custom: {} })).toBe("solid");
-    expect(deriveLayerKind({ custom: {}, canvas: true })).toBe("custom");
-    expect(deriveLayerKind({ canvas: true })).toBe("canvas");
+    expect(deriveLayerKind({ custom: {}, hasCanvas: true })).toBe("custom");
+    expect(deriveLayerKind({ hasCanvas: true })).toBe("canvas");
   });
 
   it("an unknown or absent carrier falls back to vector", () => {

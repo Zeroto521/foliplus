@@ -244,7 +244,7 @@ def _build_shared_header_cached(
     js = (dist_dir / "foliplus-common.min.js").read_text(encoding="utf-8")
 
     # Page data must be in place BEFORE the bundle IIFE runs: the shared
-    # runtime reads window.foliplus.schema_fingerprint synchronously during
+    # runtime reads window.foliplus.contractFingerprint synchronously during
     # initialization, so a stamp written after {js} is invisible to the guard.
     # Keep both tables in the same pre-bundle script — they are page data too,
     # and a future consumer must not have to guess which stamps come first.

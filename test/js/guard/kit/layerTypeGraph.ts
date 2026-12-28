@@ -1,6 +1,6 @@
 // test/js/guard/kit/layerTypeGraph - follows one declared type through the AST type graph.
 //
-// Used by privilegedFace.ts: a LayerAPI read slot is checked by walking its type
+// Used by privilegedFace.ts: a LayerApi read slot is checked by walking its type
 // through interfaces, aliases, imports, arrays, unions, optionals and generic
 // arguments. The graph is parsed from TypeScript AST, never from a text regex, so
 // a nested alias (`type Carrier = { nested: L.Layer }`) cannot hide.
@@ -248,7 +248,7 @@ const declarationViolations = (
 
 /** Check one type expression in the pure-data closure.
  *
- *  `mode` is `slot` for a LayerAPI member's own type, `param` for a parameter of
+ *  `mode` is `slot` for a LayerApi member's own type, `param` for a parameter of
  *  that member (a callback is legal there, but its own signature is still
  *  checked) and `strict` everywhere else, where a function type is a violation. */
 const typeViolations = (

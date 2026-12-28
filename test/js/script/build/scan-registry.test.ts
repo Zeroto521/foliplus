@@ -2,8 +2,8 @@ import { runCli, runEntry } from "../fixture.js";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { join, resolve } from "path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PUBLIC_RUNTIME_MODULES } from "#script/build/global-surface.mjs";
 import {
-  PUBLIC_RUNTIME_EXPORTS,
   collectExportSurface,
   collectExportedNames,
   generateRegistry,
@@ -194,7 +194,7 @@ describe("generateRegistry", () => {
     "export const scopedStorageKey = () => {};",
     "export const loadRecord = () => {};",
     "export const saveRecord = () => {};",
-    "export const removeRecord = () => {};",
+    "export const deleteRecord = () => {};",
   ].join("\n");
 
   /** Build a fake foliplus/js tree and return (jsDir, outputDir). `seed`
@@ -274,13 +274,13 @@ describe("generateRegistry", () => {
         const node = dom;
       `,
     });
-    generate(jsDir, buildDir, PUBLIC_RUNTIME_EXPORTS);
+    generate(jsDir, buildDir, PUBLIC_RUNTIME_MODULES);
     const output = readRegistry(buildDir);
     expect(output).toContain(
-      'import { loadRecord, removeRecord, saveRecord, scopedStorageKey } from "#platform/storage.js";',
+      'import { deleteRecord, loadRecord, saveRecord, scopedStorageKey } from "#platform/storage.js";',
     );
     expect(output).toMatch(
-      /window\.foliplus\.platform\["storage"\] \?\?= \{ [^}]*loadRecord[^}]*removeRecord[^}]*saveRecord[^}]*scopedStorageKey[^}]* \};/,
+      /window\.foliplus\.platform\["storage"\] \?\?= \{ [^}]*deleteRecord[^}]*loadRecord[^}]*saveRecord[^}]*scopedStorageKey[^}]* \};/,
     );
     // Other modules still publish exactly what components import.
     expect(output).toContain('window.foliplus.platform["dom"] ??= { dom };');
@@ -292,7 +292,7 @@ describe("generateRegistry", () => {
       "platform/storage.ts": `export const scopedStorageKey = () => {};`,
       "core/empty.ts": ``,
     });
-    expect(() => generate(jsDir, buildDir, PUBLIC_RUNTIME_EXPORTS)).toThrow(
+    expect(() => generate(jsDir, buildDir, PUBLIC_RUNTIME_MODULES)).toThrow(
       /platform\/storage: "loadRecord" is classified but not exported/,
     );
   });
@@ -302,7 +302,7 @@ describe("generateRegistry", () => {
       "platform/storage.ts": `${STORAGE_MODULE}\nexport const newHelper = () => {};`,
       "core/empty.ts": ``,
     });
-    expect(() => generate(jsDir, buildDir, PUBLIC_RUNTIME_EXPORTS)).toThrow(
+    expect(() => generate(jsDir, buildDir, PUBLIC_RUNTIME_MODULES)).toThrow(
       /platform\/storage: "newHelper" is exported but not classified/,
     );
   });
@@ -312,7 +312,7 @@ describe("generateRegistry", () => {
       { "platform/dom.ts": `export const dom = {};`, "core/empty.ts": `` },
       {},
     );
-    expect(() => generate(jsDir, buildDir, PUBLIC_RUNTIME_EXPORTS)).toThrow(
+    expect(() => generate(jsDir, buildDir, PUBLIC_RUNTIME_MODULES)).toThrow(
       /platform\/storage: module is missing/,
     );
   });

@@ -4,8 +4,8 @@
 // map-scoped layer_doc record (`layers[id].filter[source] = { value, owned }`),
 // so a "reloaded" manager on the same map still sees its intents and the tests
 // observe the same single document shape as production. It also gives a
-// control-only test map a LayerAPI filter face backed by that same runtime, so
-// tests drive Heatmap/Measure through the public LayerAPI contract only.
+// control-only test map a LayerApi filter face backed by that same runtime, so
+// tests drive Heatmap/Measure through the public LayerApi contract only.
 import {
   type FilterRecord,
   type LayerFilter,
@@ -21,7 +21,7 @@ type FilterRuntime = ReturnType<typeof bindFilterPersistence>;
 type MapWithFoliplus = {
   getContainer?: () => { id: string };
   foliplus?: {
-    LayerAPI?: Record<string, unknown>;
+    layerApi?: Record<string, unknown>;
     [key: string]: unknown;
   };
 };
@@ -62,7 +62,7 @@ const filterRecordOf = (map: MapWithFoliplus): FilterRecord | undefined => {
  *  through the same runtime and host callback isolation as production). */
 const installFilterApi = (map: MapWithFoliplus, runtime: FilterRuntime): void => {
   map.foliplus ??= {};
-  const api = (map.foliplus.LayerAPI ??= {});
+  const api = (map.foliplus.layerApi ??= {});
   // A real LayerController facade already carries the public filter face and
   // its own layer-existence validation: leave it untouched.
   if (
@@ -73,15 +73,15 @@ const installFilterApi = (map: MapWithFoliplus, runtime: FilterRuntime): void =>
     return;
   }
   Object.assign(api, {
-    // Non-filter LayerAPI members the Heatmap manager may reach through its
+    // Non-filter LayerApi members the Heatmap manager may reach through its
     // own map before a UI swaps in the richer window.map stub.
-    dropPersisted: () => false,
-    touchLayer: () => false,
-    dataChanged: () => {},
+    clearPersisted: () => false,
+    markLayerUpdated: () => false,
+    notifyDataChanged: () => {},
     registerFilterHost: (registration: unknown) =>
       runtime.registerFilterHost(registration as never),
     setFilterDeclaration: (layerId: string, source: string, declared: LayerFilter) =>
-      runtime.setDeclaration(layerId, source, declared),
+      runtime.setFilterDeclaration(layerId, source, declared),
     getFilterValue: (layerId: string, source: string) =>
       runtime.getFilter(layerId, source),
     getFilterSlot: (layerId: string, source: string) =>
@@ -138,7 +138,7 @@ const restoreTestFilter = (
   map: MapWithFoliplus,
   layerId: string,
   source: string,
-  filter: LayerFilter,
+  filter: LayerFilter | undefined,
 ): void => {
   testFilterRuntimeOf(map).restore(layerId, source, filter);
 };

@@ -148,10 +148,6 @@ class ModeManager {
     return null;
   }
 
-  keys(): string[] {
-    return [...this.modes.keys()];
-  }
-
   /** Drop every active mode and re-derive the map interaction lock.
    *
    *  Not a `finalize` list: the two `Map.clear()` calls cannot throw, and

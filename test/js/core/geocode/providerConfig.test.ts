@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { type NormalizerSpec, resolveProvider } from "#core/geocode/index.js";
+import {
+  type CustomProvider,
+  type NormalizerSpec,
+  resolveProvider,
+} from "#core/geocode/index.js";
 import { providerFromConfig } from "#core/geocode/providerConfig.js";
-import type { ProviderConfig } from "#foliplus/config-schema.js";
 
 describe("providerFromConfig", () => {
-  const custom: ProviderConfig = {
+  const custom: CustomProvider = {
     id: "myapi",
     base_url: "https://geo.example.com",
     throttle_ms: 300,
@@ -20,7 +23,7 @@ describe("providerFromConfig", () => {
             $object: {
               lng: { $toString: { $get: "$.lon" } },
               lat: { $toString: { $get: "$.lat" } },
-              display_name: { $default: [{ $get: "$.label" }, ""] },
+              displayName: { $default: [{ $get: "$.label" }, ""] },
             },
           },
         },
@@ -33,7 +36,7 @@ describe("providerFromConfig", () => {
               $object: {
                 lng: { $toString: { $get: "$.lon" } },
                 lat: { $toString: { $get: "$.lat" } },
-                display_name: { $get: "$.label" },
+                displayName: { $get: "$.label" },
               },
             },
           },
@@ -106,13 +109,13 @@ describe("providerFromConfig", () => {
     const provider = providerFromConfig(custom);
     const raw = { results: [{ lon: 1, lat: 2, label: "A" }] };
     expect(provider.normalizeSuggest(raw)).toEqual([
-      { lng: "1", lat: "2", name: undefined, display_name: "A" },
+      { lng: "1", lat: "2", name: undefined, displayName: "A" },
     ]);
     expect(provider.normalizeSearch(raw)).toEqual({
       lng: "1",
       lat: "2",
       name: undefined,
-      display_name: "A",
+      displayName: "A",
     });
     expect(provider.normalizeReverse({ label: "B" })).toBe("B");
   });
@@ -134,11 +137,11 @@ describe("providerFromConfig", () => {
       base_url: "https://x.example.com",
       suggest: { url: "/suggest?q={q}" },
       normalize: {
-        suggest: { $object: { lng: "1", lat: "2", display_name: "A" } },
+        suggest: { $object: { lng: "1", lat: "2", displayName: "A" } },
       },
     });
     expect(provider.normalizeSuggest({})).toEqual([
-      { lng: "1", lat: "2", name: undefined, display_name: "A" },
+      { lng: "1", lat: "2", name: undefined, displayName: "A" },
     ]);
   });
 
@@ -177,7 +180,7 @@ describe("providerFromConfig", () => {
       id: "legacy",
       base_url: "https://x.example.com",
       normalize: { suggest: "data => data" },
-    } as unknown as ProviderConfig;
+    } as unknown as CustomProvider;
     expect(() => providerFromConfig(legacy)).toThrow(
       '[foliplus] invalid normalizer spec for provider "legacy": normalize.suggest must be a declarative expression, not source',
     );
@@ -194,7 +197,7 @@ describe("providerFromConfig", () => {
   it("warns once per provider and slot when a response walk fails", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      const config: ProviderConfig = {
+      const config: CustomProvider = {
         id: "hostile",
         base_url: "https://x.example.com",
         normalize: {
@@ -257,7 +260,7 @@ describe("providerFromConfig", () => {
               $object: {
                 lng: { $toString: { $get: "$.lon" } },
                 lat: { $toString: { $get: "$.lat" } },
-                display_name: { $get: "$.label" },
+                displayName: { $get: "$.label" },
               },
             },
           },
@@ -266,7 +269,7 @@ describe("providerFromConfig", () => {
     });
     expect(
       provider.normalizeSearch({ hits: [{ lon: 1, lat: 2, label: "A" }] }),
-    ).toEqual({ lng: "1", lat: "2", name: undefined, display_name: "A" });
+    ).toEqual({ lng: "1", lat: "2", name: undefined, displayName: "A" });
     expect(provider.normalizeSearch({ hits: [] })).toBeNull();
   });
 

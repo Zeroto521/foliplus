@@ -842,7 +842,9 @@ describe("layer dropdown — source meta publish", () => {
       "HeatmapControl.meta_agg_field",
       "HeatmapControl.meta_source_layer",
     ]);
-    expect(window.map.foliplus.LayerAPI.touchLayer).toHaveBeenCalledWith(m.layerId);
+    expect(window.map.foliplus.layerApi.markLayerUpdated).toHaveBeenCalledWith(
+      m.layerId,
+    );
   });
 
   it("clears the published rows when the selection is cleared", () => {
@@ -944,7 +946,7 @@ describe("initScan — hints keyed by the injected config", () => {
     const ctrl = makeCtrl(m, makeConfig());
     const showHint = vi.fn();
     (m.map as unknown as { foliplus: unknown }).foliplus = {
-      LayerAPI: { layers: [], LayerControlMounted: false },
+      layerApi: { layers: [], isLayerControlMounted: false },
       hint: { set: showHint, clear: vi.fn(), registerIcon: vi.fn() },
     };
 
@@ -968,10 +970,10 @@ describe("initScan — hints keyed by the injected config", () => {
     const api = m.layerApi;
     Object.defineProperties(api, {
       layers: { get: () => [], configurable: true },
-      LayerControlMounted: { get: () => true, configurable: true },
+      isLayerControlMounted: { get: () => true, configurable: true },
     });
     (m.map as unknown as { foliplus: unknown }).foliplus = {
-      LayerAPI: api,
+      layerApi: api,
       hint: { set: showHint, clear: vi.fn(), registerIcon: vi.fn() },
     };
     // The owner table, not the API shape, says a real LayerControl is mounted.

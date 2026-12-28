@@ -44,7 +44,7 @@ import { createLogger } from "#platform/log.js";
 
 const log = createLogger("filterStore");
 
-/** A throwing host callback, wrapped so the public LayerAPI can isolate it
+/** A throwing host callback, wrapped so the public LayerApi can isolate it
  *  without leaking the callback exception into another plugin. Never escapes
  *  the core runtime boundary. */
 class FilterHostFailure extends Error {
@@ -288,13 +288,18 @@ const createFilterStore = (
 
   /** Coerce a tombstone to the carrier's "no filter" value. Ownership stays
    *  with the intent entry, so a declaration cannot re-seed a cleared slot. */
-  const carrierValue = (value: LayerFilter | null | undefined): LayerFilter =>
-    value === null ? undefined : value;
+  const carrierValue = (
+    value: LayerFilter | null | undefined,
+  ): LayerFilter | undefined => (value === null ? undefined : value);
 
   /** Attach and persist one source entry. Unlike the read path, a write has
    *  to create the namespace here, explicitly, so persistence stays a
    *  write-side concern. */
-  const commit = (layerId: string, name: string, next: LayerFilter): void => {
+  const commit = (
+    layerId: string,
+    name: string,
+    next: LayerFilter | undefined,
+  ): void => {
     const frozen = deepFreezeFilter(next);
     touchSource(layerId, name);
     writeFilters(writeFilterCondition(readFilters(), layerId, name, frozen), layerId);
@@ -479,7 +484,7 @@ const createFilterStore = (
     resolve(layerId, name, declared) {
       return carrierValue(
         resolveFilterIntent(readFilters(), layerId, namespaceOf(name), declared).value,
-      ) as LayerFilter;
+      );
     },
     setDeclaration(layerId, name, declared) {
       let bySource = declarations.get(layerId);
@@ -607,6 +612,6 @@ const createFilterStore = (
 /** Per-map singleton: one filter store per map. Every control shares it; the
  *  adapter is rebound to the owning controller's layer document on each
  *  construction so multi-instance pages stay isolated. Per-map ownership and
- *  the public LayerAPI filter face live in filterRuntime.ts. */
+ *  the public LayerApi filter face live in filterRuntime.ts. */
 export { createFilterStore, FilterHostFailure, memoryAdapter };
 export type { FilterSourceHost, FilterStore };

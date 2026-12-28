@@ -1,11 +1,11 @@
 // core/layer/runtime/filterRuntime — per-map owner of the internal filter store
-// and the LayerAPI filter slot implementation.
+// and the LayerApi filter slot implementation.
 //
 // One runtime per map (WeakMap). The internal FilterStore still owns host
 // registration, declarations, persistence through the injected adapter and the
 // normalize -> compare -> commit -> apply -> publish funnel. This module is the
 // ONLY public-facing boundary over it: every plugin (first-party included)
-// reaches filters through LayerAPI's registerFilterHost / setFilterDeclaration /
+// reaches filters through LayerApi's registerFilterHost / setFilterDeclaration /
 // getFilterValue / getFilterSlot / getFilterModel / dispatch(filter*) members
 // (the internal store keeps its own getFilter read).
 // Host callbacks are isolated here: a throwing callback is reported to
@@ -59,16 +59,20 @@ const fail = (reason: FilterFailureReason): LayerDispatchResult => ({
   reason,
 });
 
-/** The public LayerAPI filter face over one map's internal store. */
+/** The public LayerApi filter face over one map's internal store. */
 interface FilterRuntime {
   bindAdapter(adapter: FilterStoreAdapter): void;
   releaseAdapter(adapter: FilterStoreAdapter): void;
   registerFilterHost(registration: FilterHostRegistration): () => void;
-  setDeclaration(layerId: string, source: string, declared: LayerFilter): void;
+  setFilterDeclaration(
+    layerId: string,
+    source: string,
+    declared: LayerFilter | undefined,
+  ): void;
   getFilter(layerId: string, source: string): LayerFilter | undefined;
   getFilterSlot(layerId: string, source: string): LayerFilterSlot | null;
   getFilterModel(layerId: string, source: string): LayerFilterModel | null;
-  /** Internal layer-existence probe for the lightweight LayerAPI runtime. */
+  /** Internal layer-existence probe for the lightweight LayerApi runtime. */
   hasLayerState(layerId: string): boolean;
   /** Content changed: drop each host's memo and replay its committed filter.
    *  No-op for an unknown layer or source; host failures stay isolated. */
@@ -79,7 +83,7 @@ interface FilterRuntime {
   /** Internal fixture seam: registered source names for one layer. */
   sources(layerId: string): readonly string[];
   /** Internal fixture seam: seed an owned persisted value without callbacks. */
-  restore(layerId: string, source: string, filter: LayerFilter): void;
+  restore(layerId: string, source: string, filter: LayerFilter | undefined): void;
   dispatchFilter(
     command: LayerFilterCommandUnion,
     layerExists: (id: string) => boolean,
@@ -233,10 +237,10 @@ const createRuntime = (map: L.Map): FilterRuntime => {
       );
       return () => undefined;
     }
-    let disposed = false;
+    let isDisposed = false;
     const dispose = (): void => {
-      if (disposed) return;
-      disposed = true;
+      if (isDisposed) return;
+      isDisposed = true;
       // Identity-checked: an old disposer never removes a replacement host.
       store.unregisterHost(layerId, source, host);
     };
@@ -340,7 +344,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
       store.releaseAdapter(adapter);
     },
     registerFilterHost,
-    setDeclaration(layerId, source, declared) {
+    setFilterDeclaration(layerId, source, declared) {
       if (!nonEmpty(layerId) || !nonEmpty(source)) return;
       const input = normalizeFilterInput(declared);
       if (!input.ok) {
@@ -356,8 +360,8 @@ const createRuntime = (map: L.Map): FilterRuntime => {
     getFilterSlot(layerId, source) {
       if (!nonEmpty(layerId) || !nonEmpty(source)) return null;
       const declared = deepFreezeFilter(store.getDeclaration(layerId, source));
-      const owned = store.isOwned(layerId, source);
-      if (!store.hasHost(layerId, source) && !owned && declared === undefined) {
+      const intentOwned = store.isOwned(layerId, source);
+      if (!store.hasHost(layerId, source) && !intentOwned && declared === undefined) {
         return null;
       }
       const value = deepFreezeFilter(store.getFilter(layerId, source));
@@ -365,9 +369,8 @@ const createRuntime = (map: L.Map): FilterRuntime => {
         layerId,
         source,
         declared,
-        owned,
+        intentOwned,
         value,
-        resolved: value,
       });
     },
     getFilterModel(layerId, source) {
@@ -425,18 +428,19 @@ const bindFilterPersistence = (
   return runtime;
 };
 
-/** The filter slot implementation the LayerAPI owner delegates to. The
+/** The filter slot implementation the LayerApi owner delegates to. The
  *  persistence binding, the fixture seams and the raw store stay behind it: a
  *  consumer never names the runtime. */
 type LayerFilterFace = Pick<
   FilterRuntime,
   | "registerFilterHost"
-  | "setDeclaration"
+  | "setFilterDeclaration"
   | "getFilter"
   | "getFilterSlot"
   | "getFilterModel"
   | "dispatchFilter"
   | "hasFilterState"
+  | "hasLayerState"
 > & {
   /** Whole-layer reset: release every host registration and clear the
    *  declarations and stored intents of one layer. Returns whether owned or
@@ -446,12 +450,13 @@ type LayerFilterFace = Pick<
 
 const createFilterFace = (runtime: FilterRuntime): LayerFilterFace => ({
   registerFilterHost: runtime.registerFilterHost,
-  setDeclaration: runtime.setDeclaration,
+  setFilterDeclaration: runtime.setFilterDeclaration,
   getFilter: runtime.getFilter,
   getFilterSlot: runtime.getFilterSlot,
   getFilterModel: runtime.getFilterModel,
   dispatchFilter: runtime.dispatchFilter,
   hasFilterState: runtime.hasFilterState,
+  hasLayerState: runtime.hasLayerState,
   resetLayer(layerId) {
     const had = runtime.hasFilterState(layerId);
     runtime.dispatchFilter(
@@ -463,7 +468,7 @@ const createFilterFace = (runtime: FilterRuntime): LayerFilterFace => ({
 });
 
 /** The map's filter slot implementation: the one filter face the mounted
- *  LayerAPI owner delegates to. Created with the runtime, so it is available
+ *  LayerApi owner delegates to. Created with the runtime, so it is available
  *  before the control registers. */
 const layerFilterFaceOf = (map: L.Map): LayerFilterFace => filterFaces.get(map);
 

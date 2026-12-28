@@ -1,4 +1,4 @@
-// control/LayerControl/domain/styleWrite — the one public LayerAPI.setStyle commit: validate every named domain, write the changed ones, announce once.
+// control/LayerControl/domain/styleWrite — the one public LayerApi.setStyle commit: validate every named domain, write the changed ones, announce once.
 //
 // The public patch is grouped by style domain (LayerStylePatch). The domain
 // keys are the core dimension registry's `publicPatch` projection, so the

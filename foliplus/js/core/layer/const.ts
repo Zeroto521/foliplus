@@ -30,7 +30,7 @@ type StyleProvenance = (typeof STYLE_PROVENANCE)[keyof typeof STYLE_PROVENANCE];
 /** The `uiIntent` vocabulary — UI-only metadata a visibility write may carry.
  *  `REVEAL` asks the panel to show a row (unfold it, scroll it into view,
  *  briefly highlight) without touching stored visibility; `NONE` is the
- *  explicit "no UI work" value. The words cross the LayerAPI boundary, so they
+ *  explicit "no UI work" value. The words cross the LayerApi boundary, so they
  *  live in one table and `UIIntent` (query/type.ts) derives from it. */
 const UI_INTENT = { REVEAL: "reveal", NONE: "none" } as const;
 
@@ -221,14 +221,42 @@ const PANE_OWNER = {
  *  `SurfaceContentOpts` and `SurfaceContentHandle`
  *  ("layers" | "canvas" | "color" | "custom"). Owned by core so
  *  `LayerFactory`'s branch split and stamps read one definition. The
- *  discriminated-union type positions stay literal (they are the type-level
- *  discriminators themselves). */
+ *  discriminated-union type positions derive from it (`typeof CONTENT_KIND.X`),
+ *  so the type-level discriminators cannot drift from the runtime table. */
 const CONTENT_KIND = {
   LAYERS: "layers",
   CANVAS: "canvas",
   COLOR: "color",
   CUSTOM: "custom",
 } as const;
+
+/** The `SurfaceContent.kind` discriminant — the value face of
+ *  `CONTENT_KIND`. Derived so the discriminated-union type positions and the
+ *  runtime table cannot drift apart. */
+type ContentKind = (typeof CONTENT_KIND)[keyof typeof CONTENT_KIND];
+
+/** Paint-kind names — the `LayerPaint.kind` vocabulary ("areal" | "line" |
+ *  "marker" | "mixed" | "none"). Owned by core so the paint reader and every
+ *  consumer compare against one definition; `PaintKind` derives from it, so
+ *  the vocabulary cannot drift. `mixed` and `none` are aggregate answers (the
+ *  painted leaves disagree / nothing paints a color), not geometry faces. */
+const PAINT_KIND = {
+  AREAL: "areal",
+  LINE: "line",
+  MARKER: "marker",
+  MIXED: "mixed",
+  NONE: "none",
+} as const;
+
+/** The `LayerPaint.kind` value face, derived from `PAINT_KIND`. */
+type PaintKind = (typeof PAINT_KIND)[keyof typeof PAINT_KIND];
+
+/** One leaf's paint face: the three real geometry faces, never the aggregate
+ *  `mixed` or `none` answers (a single leaf always paints exactly one face). */
+type PaintFace = Exclude<
+  PaintKind,
+  (typeof PAINT_KIND)["MIXED"] | (typeof PAINT_KIND)["NONE"]
+>;
 
 export {
   LABEL_PANE_PREFIX,
@@ -247,6 +275,7 @@ export {
   PANE_NAME_PATTERN,
   PANE_OWNER,
   PANE_ROLE,
+  PAINT_KIND,
   BORDER_WEIGHT,
   RECURSION,
   ROLE,
@@ -255,4 +284,4 @@ export {
   UI_INTENT,
   Z_INDEX,
 };
-export type { StyleProvenance };
+export type { ContentKind, PaintFace, PaintKind, StyleProvenance };

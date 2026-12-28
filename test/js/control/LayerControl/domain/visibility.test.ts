@@ -4,7 +4,7 @@ import { seed } from "../seed.fixture.js";
 import { paneCapableLayer } from "../ui/apply.fixture.js";
 import { type UiTestMap, makeDerivedUI } from "../ui/fixture.js";
 import { describe, expect, it, vi } from "vitest";
-import { LayerRegistry, ensureLayerAPI } from "#core/layer/index.js";
+import { LayerRegistry, ensureLayerApi } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { createVisibilityPart } from "#control/LayerControl/domain/visibility.js";
 
@@ -44,7 +44,7 @@ const makePart = (overrides: Partial<VisibilityDeps> = {}) => {
     foliplus: { hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() } },
   };
   const layer = paneCapableLayer();
-  const api = ensureLayerAPI(map);
+  const api = ensureLayerApi(map);
   const deps: VisibilityDeps = {
     uiOf: () => ui,
     registryOf: () => registry,

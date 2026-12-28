@@ -76,7 +76,7 @@ describe("LayerControl persistence — absent live rows never revive stale field
     expect(manager.label.configEntries().some(([id]) => id === "base1")).toBe(false);
   });
 
-  it('dropPersisted("all") clears overrides, label, visible and filters from storage', () => {
+  it('clearPersisted("all") clears overrides, label, visible and filters from storage', () => {
     const { manager, map } = initFixture({ beforeController: seedStale(staleLayer) });
     manager.label.setConfig("base1", {
       show: true,
@@ -86,7 +86,7 @@ describe("LayerControl persistence — absent live rows never revive stale field
     expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
     expect(manager.label.configEntries().some(([id]) => id === "base1")).toBe(true);
 
-    expect(manager.dropPersisted("base1", "all")).toBe(true);
+    expect(manager.clearPersisted("base1", "all")).toBe(true);
     flushLayerDoc(map);
 
     expect(storedLayer(map)).toBeUndefined();
@@ -117,7 +117,7 @@ describe("LayerControl persistence — absent live rows never revive stale field
     expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
   });
 
-  it('dropPersisted("all") returns true and saves when only a label config exists', () => {
+  it('clearPersisted("all") returns true and saves when only a label config exists', () => {
     const { manager, map } = initFixture({
       beforeController: (m: any) => {
         (window as unknown as { map: unknown }).map = m;
@@ -128,13 +128,13 @@ describe("LayerControl persistence — absent live rows never revive stale field
       field: "score",
       color: "#445566",
     } as never);
-    expect(manager.dropPersisted("base1", "all")).toBe(true);
+    expect(manager.clearPersisted("base1", "all")).toBe(true);
     flushLayerDoc(map);
     expect(storedLayer(map)).toBeUndefined();
     expect(manager.label.configEntries().some(([id]) => id === "base1")).toBe(false);
   });
 
-  it('dropPersisted("all") clears a hostless filter-only record and returns true', () => {
+  it('clearPersisted("all") clears a hostless filter-only record and returns true', () => {
     const { manager, map } = initFixture({
       beforeController: seedStale({
         overrides: [],
@@ -142,13 +142,13 @@ describe("LayerControl persistence — absent live rows never revive stale field
       }),
     });
     expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
-    expect(manager.dropPersisted("base1", "all")).toBe(true);
+    expect(manager.clearPersisted("base1", "all")).toBe(true);
     flushLayerDoc(map);
     expect(storedLayer(map)).toBeUndefined();
     expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
   });
 
-  it('dropPersisted("all") returns false without saving when only a bare live host exists', () => {
+  it('clearPersisted("all") returns false without saving when only a bare live host exists', () => {
     const { manager } = initFixture();
     manager.registerFilterHost({
       layerId: "ghostProbe",
@@ -162,11 +162,11 @@ describe("LayerControl persistence — absent live rows never revive stale field
     });
     expect(manager.getFilterSlot("ghostProbe", "bare")).not.toBeNull();
     const save = vi.spyOn(manager.ui!, "saveState");
-    expect(manager.dropPersisted("ghostProbe", "all")).toBe(false);
+    expect(manager.clearPersisted("ghostProbe", "all")).toBe(false);
     expect(save).not.toHaveBeenCalled();
   });
 
-  it('dropPersisted("all") clears a declaration-only slot and reports true once', () => {
+  it('clearPersisted("all") clears a declaration-only slot and reports true once', () => {
     const { manager } = initFixture({
       beforeController: (m: any) => {
         (window as unknown as { map: unknown }).map = m;
@@ -176,12 +176,14 @@ describe("LayerControl persistence — absent live rows never revive stale field
     manager.setFilterDeclaration("ghostLayer", "points", RANGE);
     expect(manager.getFilterValue("ghostLayer", "points")).toEqual(RANGE);
 
-    expect(manager.dropPersisted("ghostLayer", "all")).toBe(true);
+    expect(manager.clearPersisted("ghostLayer", "all")).toBe(true);
     expect(save).toHaveBeenCalledTimes(1);
-    expect(manager.getFilterValue("ghostLayer", "points")).toBeUndefined();
+    // Three-state contract: ghostLayer is not a live registry row and no
+    // filter state remains, so the read answers `null` (not registered).
+    expect(manager.getFilterValue("ghostLayer", "points")).toBeNull();
     expect(manager.getFilterSlot("ghostLayer", "points")).toBeNull();
 
-    expect(manager.dropPersisted("ghostLayer", "all")).toBe(false);
+    expect(manager.clearPersisted("ghostLayer", "all")).toBe(false);
     expect(save).toHaveBeenCalledTimes(1);
   });
 
@@ -200,8 +202,10 @@ describe("LayerControl persistence — absent live rows never revive stale field
     flushLayerDoc(map);
 
     expect(storedLayer(map)).toBeUndefined();
-    expect(manager.getFilterValue("base1", "points")).toBeUndefined();
-    expect(manager.getFilterValue("base1", "measure")).toBeUndefined();
+    // Three-state contract: after delete the layer id is not registered, so
+    // the read answers `null` for both sources.
+    expect(manager.getFilterValue("base1", "points")).toBeNull();
+    expect(manager.getFilterValue("base1", "measure")).toBeNull();
     expect(manager.getFilterSlot("base1", "measure")).toBeNull();
   });
 });

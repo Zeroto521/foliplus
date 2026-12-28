@@ -99,7 +99,7 @@ describe("LayerController", () => {
           ?.tombstone,
       ).toBeUndefined();
       expect(api.canvas.parentElement).toBeTruthy();
-      api.destroy();
+      api.dispose();
     } finally {
       vi.restoreAllMocks();
     }
@@ -124,7 +124,7 @@ describe("LayerController", () => {
     const canvas = manager.createCanvas({ id: "A", name: "A" });
 
     expect(() => canvas.register()).toThrow(/role change/);
-    expect(canvas.registered()).toBe(false);
+    expect(canvas.isRegistered).toBe(false);
     expect(canvas.canvas.parentElement).toBeNull();
     // The refused pane kept only its own content.
     expect(foreignPane.childElementCount).toBe(1);
@@ -151,7 +151,7 @@ describe("LayerController", () => {
 
     expect(() => canvas.register()).toThrow("notify boom");
 
-    expect(canvas.registered()).toBe(false);
+    expect(canvas.isRegistered).toBe(false);
     expect(canvas.canvas.parentElement).toBeNull();
     expect(manager.layerRegistry.has("heat")).toBe(false);
   });
@@ -175,7 +175,7 @@ describe("LayerController", () => {
 
     expect(() => canvas.register()).toThrow("notify boom");
 
-    expect(canvas.registered()).toBe(false);
+    expect(canvas.isRegistered).toBe(false);
     expect(manager.layerRegistry.get("heat")?.name).toBe("Replacement");
   });
 
@@ -198,7 +198,7 @@ describe("LayerController", () => {
 
     expect(() => canvas.register()).not.toThrow();
 
-    expect(canvas.registered()).toBe(false);
+    expect(canvas.isRegistered).toBe(false);
     expect(canvas.canvas.parentElement).toBeNull();
     expect(manager.layerRegistry.get("heat")?.name).toBe("Replacement");
 
@@ -224,7 +224,7 @@ describe("LayerController", () => {
 
     expect(() => canvas.register()).toThrow("materialize boom");
 
-    expect(canvas.registered()).toBe(false);
+    expect(canvas.isRegistered).toBe(false);
     expect(canvas.canvas.parentElement).toBeNull();
     expect(manager.layerRegistry.has("heat")).toBe(false);
     surfaceFor.mockRestore();
@@ -256,7 +256,7 @@ describe("LayerController", () => {
 
     expect(() => canvas.register()).toThrow("notify boom");
 
-    expect(canvas.registered()).toBe(false);
+    expect(canvas.isRegistered).toBe(false);
     expect(manager.layerRegistry.has("heat")).toBe(false);
     expect(announcements).toEqual([
       { id: "heat", registered: true },
@@ -270,7 +270,7 @@ describe("LayerController", () => {
     });
     const first = manager.createCanvas({ id: "A", name: "A" });
     first.register();
-    expect(first.registered()).toBe(true);
+    expect(first.isRegistered).toBe(true);
 
     // A second surface replaces the entry under the same id; the first
     // owner's lease has lapsed.
@@ -282,7 +282,7 @@ describe("LayerController", () => {
     // in its terminal state: not registered anymore, face hidden — the old
     // canvas must not keep drawing under the replacement's.
     expect(manager.layerRegistry.has("A")).toBe(true);
-    expect(first.registered()).toBe(false);
+    expect(first.isRegistered).toBe(false);
     expect(first.canvas.classList.contains("hidden")).toBe(true);
 
     second.unregister();

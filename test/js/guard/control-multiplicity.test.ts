@@ -265,7 +265,7 @@ const RETIRED_PINS: readonly { file?: string; token: string; why: string }[] = [
   {
     file: `${JS_ROOT}/control/LayerControl/index.ts`,
     token: "hasLayerControl",
-    why: "the entry constructs unconditionally; hasLayerControl stays a LayerAPI query",
+    why: "the entry constructs unconditionally; hasLayerControl stays a LayerApi query",
   },
 ];
 

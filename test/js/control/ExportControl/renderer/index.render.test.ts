@@ -78,7 +78,7 @@ describe("ExportRenderer — render passes", () => {
         options: { crs: makeEPSG3857Mock() },
         getContainer: () => container,
         foliplus: {
-          LayerAPI: {
+          layerApi: {
             layers: [],
             getLayerPanes: () => [],
             layerIds: [],
@@ -140,7 +140,7 @@ describe("ExportRenderer — render passes", () => {
         options: { crs: makeEPSG3857Mock() },
         getContainer: () => container,
         foliplus: {
-          LayerAPI: {
+          layerApi: {
             layerIds: [],
             getLayerPanes: () => [],
             getExportFacts: () => null,
@@ -186,14 +186,14 @@ describe("ExportRenderer — render passes", () => {
         getContainer: () => container,
         getZoom: () => 2,
         getCenter: () => ({ lat: 26.08, lng: 119.3 }),
-        foliplus: { LayerAPI: withApi([]) },
+        foliplus: { layerApi: withApi([]) },
       };
       // findLayer's internal handle: resolve an exported id through the same
       // registry list the API hands the renderer.
       map._layers = new Proxy({} as Record<string, unknown>, {
         get: (target: Record<string, unknown>, id: string) =>
           target[id] ??
-          map.foliplus?.LayerAPI?.layers?.find(
+          map.foliplus?.layerApi?.layers?.find(
             (e: { id?: string; layer?: unknown }) => e.id === id,
           )?.layer,
       });
@@ -225,7 +225,7 @@ describe("ExportRenderer — render passes", () => {
       );
 
     it("runs the canvas, pane and marker passes for their layer entries", async () => {
-      // LayerAPI order is top-to-bottom (registry index 0 is the topmost), so
+      // LayerApi order is top-to-bottom (registry index 0 is the topmost), so
       // the paint order is vector -> tile -> canvas. The layer range therefore
       // advances before the tile range here, and the max-monotonic bar keeps
       // only the later value: a tile layer that is not at the bottom can have
@@ -269,7 +269,7 @@ describe("ExportRenderer — render passes", () => {
       const getLayerPanes = vi.fn(() => ["vector-pane"]);
       const map = (globalThis as { map: L.Map }).map;
       Object.assign(map.foliplus!, {
-        LayerAPI: withApi(
+        layerApi: withApi(
           [
             { id: "canvas", visible: true, canvas: canvasLayer },
             { id: "tile", visible: true, layer: makeTileLayer() },
@@ -415,7 +415,7 @@ describe("ExportRenderer — render passes", () => {
       const vector = { options: {} };
       const map = (globalThis as { map: L.Map }).map;
       Object.assign(map.foliplus!, {
-        LayerAPI: withApi(
+        layerApi: withApi(
           [
             { id: "canvas", visible: true, canvas: canvasLayer },
             { id: "tile", visible: true, layer: makeTileLayer() },
@@ -466,7 +466,7 @@ describe("ExportRenderer — render passes", () => {
           name === `${CONST.LABEL_PANE_PREFIX}vec` ? labelPane : null,
       });
       Object.assign(map.foliplus!, {
-        LayerAPI: withApi([{ id: "vec", visible: true, layer: { options: {} } }]),
+        layerApi: withApi([{ id: "vec", visible: true, layer: { options: {} } }]),
       });
 
       // The label pass no longer reads the live canvas at pass time: render()
@@ -529,7 +529,7 @@ describe("ExportRenderer — render passes", () => {
           name === `${CONST.LABEL_PANE_PREFIX}vec` ? labelPane : null,
       });
       Object.assign(map.foliplus!, {
-        LayerAPI: withApi([{ id: "vec", visible: true, layer: { options: {} } }]),
+        layerApi: withApi([{ id: "vec", visible: true, layer: { options: {} } }]),
       });
 
       // The label canvas reports PAINTED pixels at export start.
@@ -596,7 +596,7 @@ describe("ExportRenderer — render passes", () => {
           name === `${CONST.LABEL_PANE_PREFIX}vec` ? labelPane : null,
       });
       Object.assign(map.foliplus!, {
-        LayerAPI: withApi([{ id: "vec", visible: true, layer: { options: {} } }]),
+        layerApi: withApi([{ id: "vec", visible: true, layer: { options: {} } }]),
       });
       // Grow the container before the export (the enlarge+setView path).
       const container = map.getContainer();
@@ -671,7 +671,7 @@ describe("ExportRenderer — render passes", () => {
       const vector = { options: {} };
       const map = (globalThis as { map: L.Map }).map;
       Object.assign(map.foliplus!, {
-        LayerAPI: withApi([{ id: "vec", visible: true, layer: vector }], () => [
+        layerApi: withApi([{ id: "vec", visible: true, layer: vector }], () => [
           "vector-pane",
         ]),
       });
@@ -729,7 +729,7 @@ describe("ExportRenderer — render passes", () => {
       const vector = { options: {} };
       const map = (globalThis as { map: L.Map }).map;
       Object.assign(map.foliplus!, {
-        LayerAPI: withApi([{ id: "vec", visible: true, layer: vector }], () => [
+        layerApi: withApi([{ id: "vec", visible: true, layer: vector }], () => [
           "gone-pane",
         ]),
       });
@@ -772,7 +772,7 @@ describe("ExportRenderer — render passes", () => {
         // re-reading the live entry: the entry is torn down after one read.
         map._layers = { torn: fakeLayer };
         Object.assign(map.foliplus!, {
-          LayerAPI: withApi([
+          layerApi: withApi([
             {
               id: "torn",
               visible: true,
@@ -847,7 +847,7 @@ describe("ExportRenderer — render passes", () => {
             name.startsWith(CONST.LABEL_PANE_PREFIX) ? labelPane : null,
         });
         Object.assign(map.foliplus!, {
-          LayerAPI: withApi([
+          layerApi: withApi([
             { id: "first", visible: true, layer: { options: {} } },
             { id: "second", visible: true, layer: { options: {} } },
           ]),
@@ -890,7 +890,7 @@ describe("ExportRenderer — render passes", () => {
             name.startsWith(CONST.LABEL_PANE_PREFIX) ? labelPane : null,
         });
         Object.assign(map.foliplus!, {
-          LayerAPI: withApi([{ id: "quiet", visible: true, layer: { options: {} } }]),
+          layerApi: withApi([{ id: "quiet", visible: true, layer: { options: {} } }]),
         });
 
         const proto = ExportRenderer.prototype;

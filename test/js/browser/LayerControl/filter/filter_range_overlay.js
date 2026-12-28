@@ -7,7 +7,7 @@
 // really there (not a vacuous assertion), then asserts that no visible bubble
 // intersects the field row's bounding box at rest and after a gesture.
 async () => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   const bus = window.__layerCtrl.mgr.events;
   if (!api || !bus) return null;
   const ID = "__filter_range_overlay__";

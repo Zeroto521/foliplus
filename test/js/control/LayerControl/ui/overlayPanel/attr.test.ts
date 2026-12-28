@@ -929,7 +929,7 @@ describe("LayerUI attrs", () => {
       expect(rowValue(ui.T("attr_updated_at"))).toBe(formatTimestamp(firstUpdated));
 
       // A runtime mutation stamps updatedAt, then publishes the content change.
-      manager.touchLayer("attr-live-rows");
+      manager.markLayerUpdated("attr-live-rows");
       countSpy.mockReturnValue(2);
       ui.events.emit("foliplus:layer:content-changed", { id: "attr-live-rows" });
       expect(rowValue(ui.T("attr_feature_count"))).toBe("2");

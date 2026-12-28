@@ -127,7 +127,7 @@ describe("filterRuntime - one filter-change notification", () => {
       runtime.dispatchFilter(command("filterRevalidate", "p"), alwaysExists);
     };
     register(runtime, "p", hostOf({ apply: nested, revalidate: () => RANGE }));
-    runtime.setDeclaration("L1", "p", RANGE);
+    runtime.setFilterDeclaration("L1", "p", RANGE);
     runtime.dispatchFilter(filter("p", { ...RANGE, range: [2, 4] }), alwaysExists);
     // The outer write and the nested revalidate both changed state; the bus
     // sees the one notification the outer dispatch owes.

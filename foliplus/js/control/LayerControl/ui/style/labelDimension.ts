@@ -233,7 +233,7 @@ const buildLabelBlock = (ui: LayerUI, layerId: string): HTMLElement => {
 };
 
 /** The Label section's registry entry. `value` hands back the snapshot's
- *  label block — the same read LayerAPI.getStyle publishes, resolved by the
+ *  label block — the same read LayerApi.getStyle publishes, resolved by the
  *  core label seam, so a consumer never re-derives the merge. */
 const LABEL_DIMENSION = defineDimension<Partial<LabelConfig>>({
   key: DIM.LABEL,

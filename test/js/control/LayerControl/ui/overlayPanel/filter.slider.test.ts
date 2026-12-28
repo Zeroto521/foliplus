@@ -434,7 +434,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
       numericFields: ["magnitude"],
       ranges: { magnitude: range },
     };
-    let filter: LayerFilter;
+    let filter: LayerFilter | undefined;
     const owner = {
       filterProvider: (): LayerFilterModel => ({
         dimensions: [
@@ -450,7 +450,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
           counts?.kept ?? selectIndices(snapshot, filter, snapshot.points.length).size,
         total: counts?.total ?? values.length,
       }),
-      filterSetter: (f: LayerFilter) => {
+      filterSetter: (f: LayerFilter | undefined) => {
         filter = f;
       },
       get filter() {
@@ -471,7 +471,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
     return { id, owner };
   };
 
-  const commit = (owner: { filterSetter: (f: LayerFilter) => void }) =>
+  const commit = (owner: { filterSetter: (f: LayerFilter | undefined) => void }) =>
     owner.filterSetter({
       kind: "atom",
       field: "magnitude",
@@ -854,10 +854,10 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
     commit(owner);
     const item = findItem(ui, "pnt");
     const info = ui.c.layerRegistry.get("pnt") as {
-      filterSetter: (f: LayerFilter) => void;
+      filterSetter: (f: LayerFilter | undefined) => void;
     };
     const setter = info.filterSetter;
-    const echo = vi.fn((f: LayerFilter) => {
+    const echo = vi.fn((f: LayerFilter | undefined) => {
       setter(f);
       // The owner repaints synchronously inside its setter: the panel's own
       // write must not rebuild under the drag that triggered it.

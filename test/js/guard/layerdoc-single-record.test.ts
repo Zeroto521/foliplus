@@ -98,7 +98,7 @@ const debounceValueDeclarations = (
  *  the tree keeps its layers in directories, so only the tier's own entry
  *  points live at the root. Each reason says what the module is. */
 const ROOT_ALLOWLIST: readonly { file: string; reason: string }[] = [
-  { file: "api.ts", reason: "the LayerAPI facade and the control registration" },
+  { file: "api.ts", reason: "the LayerApi facade and the control registration" },
   { file: "const.ts", reason: "shared layer constants and the closed vocabularies" },
   { file: "geometry.ts", reason: "geometry predicates over layer features" },
   { file: "hitTarget.ts", reason: "the interactive hit-target helper" },

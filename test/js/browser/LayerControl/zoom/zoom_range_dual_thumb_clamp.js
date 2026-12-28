@@ -2,7 +2,7 @@ async data => {
   const ctrl = window.__layerCtrl;
   const map = ctrl.mgr.map;
   const ui = ctrl.mgr.ui;
-  const api = map.foliplus.LayerAPI;
+  const api = map.foliplus.layerApi;
   // The control starts folded; a row (and the panel anchored inside it) only
   // has layout once it is expanded.
   const control = document.querySelector(".foliplus-layer-ctrl");

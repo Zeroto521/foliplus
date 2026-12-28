@@ -124,7 +124,7 @@ const resolveFilterIntent = (
   filters: FilterRecord | undefined,
   layerId: string,
   namespace: FilterNamespace,
-  declared: LayerFilter,
+  declared: LayerFilter | undefined,
 ): ResolvedFilterIntent => {
   const intent = readFilterIntent(filters, layerId, namespace);
   return intent === undefined

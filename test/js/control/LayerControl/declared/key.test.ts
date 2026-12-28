@@ -2,6 +2,7 @@ import { layerWith } from "./fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   type RejectFn,
+  forgetDeclaredKey,
   readDeclaredKey,
 } from "#control/LayerControl/declared/index.js";
 
@@ -75,6 +76,11 @@ describe("readDeclaredKey", () => {
       return { invalid: [] };
     };
     readDeclaredKey(layer, "overlay1", "fill", parse, warn);
+    // Drop the per-layer cache between the two reads so the second read really
+    // re-parses and exercises the warn-once dedupe; without this the cached
+    // read short-circuits before the warn path, so the assertion below would
+    // pass even if the dedupe were removed.
+    forgetDeclaredKey(layer, "fill");
     readDeclaredKey(layer, "overlay1", "fill", parse, warn);
     expect(warn).toHaveBeenCalledTimes(1);
   });

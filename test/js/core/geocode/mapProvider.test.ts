@@ -52,8 +52,8 @@ const makeProvider = (): GeocodeProvider => ({
   ),
   search: vi.fn(),
   reverse: vi.fn((lng: number, lat: number) => `r(${lng},${lat})`),
-  normalizeSuggest: vi.fn(() => [{ lng: "100", lat: "20", display_name: "A" }]),
-  normalizeSearch: vi.fn(() => ({ lng: "100", lat: "20", display_name: "A" })),
+  normalizeSuggest: vi.fn(() => [{ lng: "100", lat: "20", displayName: "A" }]),
+  normalizeSearch: vi.fn(() => ({ lng: "100", lat: "20", displayName: "A" })),
   normalizeReverse: vi.fn(() => "addr"),
 });
 
@@ -90,7 +90,7 @@ describe("withMapCRS", () => {
   it("converts normalizeSuggest results WGS84 → map", () => {
     const wrapped = withMapCRS(makeProvider(), domesticMap);
     const items = wrapped.normalizeSuggest({});
-    expect(items[0]).toMatchObject({ lng: "101", lat: "21", display_name: "A" });
+    expect(items[0]).toMatchObject({ lng: "101", lat: "21", displayName: "A" });
   });
 
   it("converts normalizeSearch results WGS84 → map", () => {
