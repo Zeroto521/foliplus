@@ -27,12 +27,10 @@
 import { isEntry, parseArgs as parseCliArgs } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { DEFAULT_CONFIG, parseCodecovConfig, parsePercent } from "./codecov-config.mjs";
+import { DEFAULT_JS_REPORTS, DEFAULT_PY_REPORT } from "./coverage-path.mjs";
 import { parseCobertura, parseIstanbul, parseLcov } from "./patch-coverage.mjs";
 import fs from "node:fs";
 import path from "node:path";
-
-const DEFAULT_JS = ["coverage/coverage-final.json", "coverage/lcov.info"];
-const DEFAULT_PY = "coverage.xml";
 
 /** Forward-slash path, matching codecov's glob spelling on every platform. */
 const slash = p => String(p).replace(/\\/g, "/");
@@ -166,7 +164,7 @@ const formatReport = (result, files = result.files) => {
 const CLI_SPEC = {
   config: { type: "string", default: DEFAULT_CONFIG, desc: "codecov.yaml" },
   js: { type: "string", desc: "JS coverage report" },
-  py: { type: "string", default: DEFAULT_PY, desc: "Python coverage report" },
+  py: { type: "string", default: DEFAULT_PY_REPORT, desc: "Python coverage report" },
   cwd: { type: "string", default: repoRoot(import.meta.url), desc: "Repository root" },
   target: { type: "string", desc: "Project target override (percent)" },
   threshold: { type: "string", desc: "Allowed drop below target (pp)" },
@@ -226,7 +224,7 @@ const main = (opts = parseArgs(process.argv.slice(2)), deps = {}) => {
   );
   if (opts.target !== null) config.projectTarget = opts.target;
   if (opts.threshold !== null) config.projectThreshold = opts.threshold;
-  const candidates = opts.js ? [opts.js] : DEFAULT_JS;
+  const candidates = opts.js ? [opts.js] : DEFAULT_JS_REPORTS;
   const js = candidates.find(report => exists(path.resolve(opts.cwd, report))) ?? null;
   const py = opts.py && exists(path.resolve(opts.cwd, opts.py)) ? opts.py : null;
   if (!js && !py) {

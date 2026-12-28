@@ -51,14 +51,14 @@ import {
   parseCodecovConfig,
   requireCodecovConfig,
 } from "./codecov-config.mjs";
+import { DEFAULT_JS_REPORTS, DEFAULT_PY_REPORT } from "./coverage-path.mjs";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
 const DEFAULT_BASE = "origin/main";
-const DEFAULT_COVERAGE_FILE = "coverage/coverage-final.json";
-const DEFAULT_LCOV_FILE = "coverage/lcov.info";
-const DEFAULT_PY_COVERAGE_FILE = "coverage.xml";
+const [DEFAULT_COVERAGE_FILE, DEFAULT_LCOV_FILE] = DEFAULT_JS_REPORTS;
+const DEFAULT_PY_COVERAGE_FILE = DEFAULT_PY_REPORT;
 
 /**
  * A changed file counts toward the patch only when vitest can cover it
