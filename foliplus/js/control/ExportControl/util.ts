@@ -146,9 +146,10 @@ const resolveGeoTiffModelTags = (
 
 /**
  * True when the node itself is export-excluded, or sits under a marked
- * ancestor (chrome host trees). Shared by pane-canvas and marker passes
- * for the "self or ancestor" rule. SVG clone pruning stays on
- * `querySelectorAll(SKIP_EXPORT)` — it removes marked nodes, not subtrees.
+ * ancestor (chrome host trees). Shared by the pane-canvas, marker, and SVG
+ * passes for the "self or ancestor" rule. A marked SVG root drops the whole
+ * svg (the SVG pass draws whole roots), while within an unmarked svg the
+ * clone prune removes marked nodes.
  */
 const isExportExcluded = (el: Element): boolean =>
   el.matches(CONST.SEL.SKIP_EXPORT) || el.closest(CONST.SEL.SKIP_EXPORT) != null;

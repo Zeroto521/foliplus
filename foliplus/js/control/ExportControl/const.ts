@@ -135,7 +135,9 @@ const SEL = {
    *   - `collectPaneRoots` / `renderPaneCanvas`: `isExportExcluded` —
    *     self or ancestor; markers also drop roots that contain a marked
    *     descendant (pass draws whole roots).
-   *   - `renderPaneSVG`: marked nodes are pruned from the clone only.
+   *   - `renderPaneSVG`: an excluded root (or a marked ancestor) drops the
+   *     whole svg via `isExportExcluded` — the self-or-ancestor rule, shared
+   *     with the canvas/marker passes.
    * Pane-level hiding (focus) is a transient view state and the export
    * ignores it — see renderPaneSVG.  Content canvases (Heatmap via
    * `layerInfo.canvas`) are painted by the special path and must NOT carry this
