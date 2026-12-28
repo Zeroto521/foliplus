@@ -11,11 +11,20 @@ const ALLOWED: Record<string, readonly string[]> = {
   "aria-expanded": ["foliplus/js/ui/aria.ts", "foliplus/js/ui/listbox/optionRow.ts"],
   "aria-checked": ["foliplus/js/ui/checkbox.ts"],
   "aria-selected": ["foliplus/js/ui/listbox/optionRow.ts"],
+  "aria-disabled": [
+    "foliplus/js/control/LayerControl/ui/overlayPanel/filterBody.ts",
+    "foliplus/js/control/LayerControl/ui/overlayPanel/menu.ts",
+    "foliplus/js/control/LayerControl/ui/style/originalDetail.ts",
+    "foliplus/js/control/LayerControl/ui/style/panelField.ts",
+    "foliplus/js/ui/panel/reset.ts",
+    "foliplus/js/ui/slider/index.ts",
+  ],
 };
 const PATTERNS: Record<string, RegExp> = {
   "aria-expanded": /setAttribute\(\s*["']aria-expanded["']|["']aria-expanded["']\s*:/,
   "aria-checked": /setAttribute\(\s*["']aria-checked["']|["']aria-checked["']\s*:/,
   "aria-selected": /setAttribute\(\s*["']aria-selected["']|["']aria-selected["']\s*:/,
+  "aria-disabled": /setAttribute\(\s*["']aria-disabled["']|["']aria-disabled["']\s*:/,
 };
 
 const sources = () =>
@@ -58,7 +67,7 @@ const violations = (files: Record<string, string>): string[] => {
 };
 
 describe("ARIA contract writers stay single-sourced", () => {
-  it("has no bare aria-expanded/selected/checked write outside the owners", () => {
+  it("has no bare aria-disabled/expanded/selected/checked write outside the owners", () => {
     expect(violations(sources())).toEqual([]);
   });
 
@@ -97,5 +106,12 @@ describe("ARIA contract writers stay single-sourced", () => {
     const rel = "foliplus/js/control/LayerControl/ui/style/icon.ts";
     files[rel] += '\nrow.setAttribute("aria-selected", "true");\n';
     expect(violations(files)).toContain(`${rel}: bare aria-selected write`);
+  });
+
+  it("goes RED on a second aria-disabled writer in a consumer", () => {
+    const files = sources();
+    const rel = "foliplus/js/control/LayerControl/ui/overlayPanel/openSurface.ts";
+    files[rel] += '\nconst x = { "aria-disabled": "true" };\n';
+    expect(violations(files)).toContain(`${rel}: bare aria-disabled write`);
   });
 });

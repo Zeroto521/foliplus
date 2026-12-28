@@ -21,7 +21,7 @@ import { HINT_DURATION } from "#core/overlay/index.js";
 import { createInlineEditInput, dom } from "#platform/dom.js";
 import * as Icons from "#platform/icon.js";
 import { throttleRaf } from "#platform/throttle.js";
-import { FORM_CLASS, PANEL_CLASS, SIDE, placeSurface } from "#ui/index.js";
+import { FORM_CLASS, PANEL_CLASS, SIDE, ariaBool, placeSurface } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { writeUiPreference } from "#control/LayerControl/domain/uiPreferenceWrite.js";
 import { readFolderFold } from "#control/LayerControl/fold/index.js";
@@ -327,7 +327,7 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
               : filterHasFields
                 ? ui.T("filter_layer_tooltip")
                 : ui.T("filter_empty"),
-          "aria-disabled": filterDisabled ? "true" : "false",
+          "aria-disabled": ariaBool(filterDisabled),
         },
         { html: SVGs.ICON_FILTER },
         menuLabel(ui.T("filter_layer")),
@@ -372,7 +372,7 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
           : styleDisabled
             ? ui.T("style_label_no_data")
             : ui.T("style_layer_tooltip"),
-        "aria-disabled": styleDisabled ? "true" : "false",
+        "aria-disabled": ariaBool(styleDisabled),
       },
       { html: SVGs.ICON_STYLE },
       menuLabel(ui.T("style_layer")),
@@ -387,7 +387,7 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
     [CONST.DATA.ACTION]: CONST.ACTION.FOCUS_LAYER,
     role: "menuitem",
     title: focusDisabledTitle,
-    "aria-disabled": focusDisabled ? "true" : "false",
+    "aria-disabled": ariaBool(focusDisabled),
   };
 
   menu.appendChild(
@@ -970,7 +970,7 @@ const openRoleMenu = (ui: LayerUI, item: HTMLElement) => {
         [CONST.DATA.ACTION]: CONST.ACTION.EXPAND_ALL,
         role: "menuitem",
         title: expandDisabled ? ui.T("expand_all_none") : ui.T("expand_all_tooltip"),
-        "aria-disabled": expandDisabled ? "true" : "false",
+        "aria-disabled": ariaBool(expandDisabled),
       },
       { html: SVGs.ICON_EXPAND_ALL },
       menuLabel(ui.T("expand_all")),
@@ -986,7 +986,7 @@ const openRoleMenu = (ui: LayerUI, item: HTMLElement) => {
         title: collapseDisabled
           ? ui.T("collapse_all_none")
           : ui.T("collapse_all_tooltip"),
-        "aria-disabled": collapseDisabled ? "true" : "false",
+        "aria-disabled": ariaBool(collapseDisabled),
       },
       { html: SVGs.ICON_COLLAPSE_ALL },
       menuLabel(ui.T("collapse_all")),
@@ -1014,7 +1014,7 @@ const openRoleMenu = (ui: LayerUI, item: HTMLElement) => {
         title: cleanDisabled
           ? ui.T("clean_empty_folders_none")
           : ui.T("clean_empty_folders_tooltip"),
-        "aria-disabled": cleanDisabled ? "true" : "false",
+        "aria-disabled": ariaBool(cleanDisabled),
       },
       { html: Icons.ICON_DELETE },
       dom.el(
