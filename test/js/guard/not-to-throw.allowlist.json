@@ -1,6 +1,6 @@
 [
   {
-    "file": "test/js/BaseControl.test.ts",
+    "file": "test/js/baseControl.test.ts",
     "count": 6,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
