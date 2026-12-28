@@ -123,22 +123,22 @@ const componentUsedExports = controlDir => {
 const MAX_EXPORT_DEPTH = 16;
 
 // `export { A, B as C } from "./mod.js"` — a named re-export clause.
-const RE_EXPORT_NAMED_FROM = /export\s*\{([^}]*)\}\s*from\s*["']([^"']+)["']/g;
+const EXPORT_NAMED_FROM_RE = /export\s*\{([^}]*)\}\s*from\s*["']([^"']+)["']/g;
 // `export type { A, B as C }` (with or without `from`) — a type-only clause.
-const RE_EXPORT_TYPE = /export\s+type\s*\{([^}]*)\}(?:\s*from\s*["']([^"']+)["'])?/g;
+const EXPORT_TYPE_RE = /export\s+type\s*\{([^}]*)\}(?:\s*from\s*["']([^"']+)["'])?/g;
 // `export * from "./mod.js"` — a star re-export clause.
-const RE_EXPORT_STAR_FROM = /export\s*\*\s*from\s*["']([^"']+)["']/g;
+const EXPORT_STAR_FROM_RE = /export\s*\*\s*from\s*["']([^"']+)["']/g;
 // `export { A, B as C }` — a local re-export clause (no `from`).
-const RE_EXPORT_NAMED_LOCAL = /export\s*\{([^}]*)\}/g;
+const EXPORT_NAMED_LOCAL_RE = /export\s*\{([^}]*)\}/g;
 // `export const X` / `export function X` / `export class X` — a direct value export.
-const RE_EXPORT_DECL =
+const EXPORT_DECL_RE =
   /export\s+(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/g;
 // `export type X =` / `export interface X` — a direct type export.
-const RE_TYPE_DECL = /export\s+(?:declare\s+)?(?:type|interface)\s+([A-Za-z_$][\w$]*)/g;
+const TYPE_DECL_RE = /export\s+(?:declare\s+)?(?:type|interface)\s+([A-Za-z_$][\w$]*)/g;
 // Locally declared names, used to classify a bare `export { X }` clause.
-const RE_LOCAL_VALUE_DECL =
+const LOCAL_VALUE_DECL_RE =
   /(?:^|\n)\s*(?:export\s+)?(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/g;
-const RE_LOCAL_TYPE_DECL =
+const LOCAL_TYPE_DECL_RE =
   /(?:^|\n)\s*(?:export\s+)?(?:type|interface)\s+([A-Za-z_$][\w$]*)/g;
 
 /** Split an `export { ... }` clause by kind: `A, type B, C as D` →
@@ -219,11 +219,11 @@ const collectExportSurface = (filePath, seen = new Set(), depth = 0) => {
   };
   // Type-only clauses first: every name in one is a type, whatever an inner
   // `type` modifier says.
-  for (const m of source.matchAll(RE_EXPORT_TYPE)) {
+  for (const m of source.matchAll(EXPORT_TYPE_RE)) {
     const parsed = parseExportNames(m[1]);
     for (const n of [...parsed.values, ...parsed.types]) types.add(n);
   }
-  for (const m of source.matchAll(RE_EXPORT_NAMED_FROM)) {
+  for (const m of source.matchAll(EXPORT_NAMED_FROM_RE)) {
     const parsed = parseExportNames(m[1]);
     for (const n of parsed.types) types.add(n);
     const target = resolveModuleSpecifier(dir, m[2]);
@@ -235,7 +235,7 @@ const collectExportSurface = (filePath, seen = new Set(), depth = 0) => {
       else values.add(n);
     }
   }
-  for (const m of source.matchAll(RE_EXPORT_STAR_FROM)) {
+  for (const m of source.matchAll(EXPORT_STAR_FROM_RE)) {
     const target = resolveModuleSpecifier(dir, m[1]);
     if (!target) continue;
     const surface = collectExportSurface(target, new Set(seen), depth + 1);
@@ -245,15 +245,15 @@ const collectExportSurface = (filePath, seen = new Set(), depth = 0) => {
   // Local `export { ... }` clauses (no `from`) after the `from` forms are
   // removed, so a clause that ends in `from "..."` is not counted twice.
   const withoutFrom = source
-    .replace(RE_EXPORT_NAMED_FROM, "")
-    .replace(RE_EXPORT_TYPE, "");
+    .replace(EXPORT_NAMED_FROM_RE, "")
+    .replace(EXPORT_TYPE_RE, "");
   const localValues = new Set(
-    [...withoutFrom.matchAll(RE_LOCAL_VALUE_DECL)].map(m => m[1]),
+    [...withoutFrom.matchAll(LOCAL_VALUE_DECL_RE)].map(m => m[1]),
   );
   const localTypes = new Set(
-    [...withoutFrom.matchAll(RE_LOCAL_TYPE_DECL)].map(m => m[1]),
+    [...withoutFrom.matchAll(LOCAL_TYPE_DECL_RE)].map(m => m[1]),
   );
-  for (const m of withoutFrom.matchAll(RE_EXPORT_NAMED_LOCAL)) {
+  for (const m of withoutFrom.matchAll(EXPORT_NAMED_LOCAL_RE)) {
     const parsed = parseExportNames(m[1]);
     for (const n of parsed.types) types.add(n);
     for (const n of parsed.values) {
@@ -261,8 +261,8 @@ const collectExportSurface = (filePath, seen = new Set(), depth = 0) => {
       else values.add(n);
     }
   }
-  for (const m of source.matchAll(RE_EXPORT_DECL)) values.add(m[1]);
-  for (const m of source.matchAll(RE_TYPE_DECL)) types.add(m[1]);
+  for (const m of source.matchAll(EXPORT_DECL_RE)) values.add(m[1]);
+  for (const m of source.matchAll(TYPE_DECL_RE)) types.add(m[1]);
   return { values, types };
 };
 

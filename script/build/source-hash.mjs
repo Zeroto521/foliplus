@@ -151,7 +151,7 @@ const CONFIG_FILES = ["package.json", "tsconfig.json"];
 const EXCLUDED_DIRS = new Set([".build", "dist", "node_modules"]);
 
 /** Sourcemaps are build side products, not source. */
-const EXCLUDED_FILE = /\.map$/;
+const EXCLUDED_FILE_RE = /\.map$/;
 
 /** Every source file under `root`, as repo-relative POSIX paths, sorted.
  *  Directory prefixes are walked; file prefixes are single files. */
@@ -163,14 +163,14 @@ const sourceFiles = root => {
       const path = join(dir, entry.name);
       const rel = `${prefix}/${entry.name}`;
       if (entry.isDirectory()) walk(path, rel);
-      else if (!EXCLUDED_FILE.test(entry.name)) files.push(rel);
+      else if (!EXCLUDED_FILE_RE.test(entry.name)) files.push(rel);
     }
   };
   for (const prefix of buildInputs(root)) {
     const target = resolve(root, prefix);
     if (!existsSync(target)) continue;
     if (statSync(target).isDirectory()) walk(target, prefix);
-    else if (!EXCLUDED_FILE.test(prefix)) files.push(prefix);
+    else if (!EXCLUDED_FILE_RE.test(prefix)) files.push(prefix);
   }
   for (const name of CONFIG_FILES) {
     if (existsSync(resolve(root, name))) files.push(name);
@@ -194,7 +194,7 @@ export {
   BUILD_ENTRY,
   CONFIG_FILES,
   EXCLUDED_DIRS,
-  EXCLUDED_FILE,
+  EXCLUDED_FILE_RE,
   GATE_SCRIPTS,
   SOURCE_TREES,
   buildInputScripts,
