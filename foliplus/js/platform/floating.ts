@@ -80,7 +80,7 @@ const bindFloatingGestures = (root: HTMLElement): (() => void) => {
   };
 };
 /** Mount a floating layer and start its re-pin / re-seat lifecycle.
- *  Returns a release that is safe to call more than once. */
+ *  Returns a dispose that is safe to call more than once. */
 const mountFloating = (opts: FloatingOptions): Floating => {
   const { root, anchor, position } = opts;
   let released = false;
@@ -144,7 +144,7 @@ const mountFloating = (opts: FloatingOptions): Floating => {
     repin: () => {
       if (!released) position();
     },
-    release: () => {
+    dispose: () => {
       if (released) return;
       released = true;
       // A teardown is a list of things that must ALL happen: one throwing
@@ -155,7 +155,7 @@ const mountFloating = (opts: FloatingOptions): Floating => {
           ...cleanups.map((fn, i) => [`cleanup:${i}`, fn] as const),
           ["release-portal-root", () => releasePortalRoot?.()],
         ],
-        failure => log.warn(`release step "${failure.name}" threw`, failure.error),
+        failure => log.warn(`dispose step "${failure.name}" threw`, failure.error),
       );
       cleanups.length = 0;
     },

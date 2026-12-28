@@ -100,7 +100,7 @@ const toItems = (value: unknown): SuggestItem[] => {
       typeof v === "object" &&
       Object.hasOwn(v, "lng") &&
       Object.hasOwn(v, "lat") &&
-      Object.hasOwn(v, "display_name") &&
+      Object.hasOwn(v, "displayName") &&
       !Number.isNaN(parseFloat(v.lng as string)) &&
       !Number.isNaN(parseFloat(v.lat as string)),
   );
@@ -129,7 +129,7 @@ const featuresToItems = (
       lng: String(coords[0]),
       lat: String(coords[1]),
       name: typeof props.name === "string" ? props.name : undefined,
-      display_name: displayNameOf(props),
+      displayName: displayNameOf(props),
     });
   }
   return out;

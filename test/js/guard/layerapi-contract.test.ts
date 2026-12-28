@@ -1,11 +1,11 @@
-// test/js/guard/layerapi-contract — the LayerAPI capability table is one frozen
+// test/js/guard/layerapi-contract — the LayerApi capability table is one frozen
 // object, referenced (never copied) by both implementations, and it advertises
 // only bits the code can honour today.
 //
 // Third parties feature-detect against capabilities instead of sniffing the
 // mounted implementation, so two rules must hold:
 //   1. one value, one owner - the table is declared once in core/layer/const.ts
-//      and every LayerAPI implementation references that binding. A same-value
+//      and every LayerApi implementation references that binding. A same-value
 //      copy would let the lightweight stub and LayerController drift apart.
 //   2. no aspirational bits - register.* true means the entry point exists. A
 //      true bit without an implementation is a lie the consumer cannot detect.
@@ -316,7 +316,7 @@ const publicInterfaceNames = (src: string): string[] => {
   const sf = parse(QTYPE, src);
   const names: string[] = [];
   const visit = (node: ts.Node): void => {
-    if (ts.isInterfaceDeclaration(node) && node.name.text === "LayerAPI") {
+    if (ts.isInterfaceDeclaration(node) && node.name.text === "LayerApi") {
       for (const member of node.members) {
         const name = member.name?.getText(sf);
         if (name) names.push(name);
@@ -348,13 +348,13 @@ const documentedSurfaceNames = (src: string): string[] =>
     .map(([name]) => name)
     .sort();
 
-/** Members of the LayerAPI interface declared optional (`?`): the type tells a
+/** Members of the LayerApi interface declared optional (`?`): the type tells a
  *  consumer the slot may be absent at runtime. */
 const optionalInterfaceNames = (src: string): string[] => {
   const sf = parse(QTYPE, src);
   const names: string[] = [];
   const visit = (node: ts.Node): void => {
-    if (ts.isInterfaceDeclaration(node) && node.name.text === "LayerAPI") {
+    if (ts.isInterfaceDeclaration(node) && node.name.text === "LayerApi") {
       for (const member of node.members) {
         if (
           (ts.isPropertySignature(member) || ts.isMethodSignature(member)) &&
@@ -440,7 +440,7 @@ const readonlyProblems = (file: string, src: string): string[] => {
   return problems;
 };
 
-describe("LayerAPI capability contract", () => {
+describe("LayerApi capability contract", () => {
   const sources = productionSources(ROOT);
   const surface = readSurface();
 
@@ -458,7 +458,7 @@ describe("LayerAPI capability contract", () => {
     expect(surface.version).toBe(LAYER_API_CAPABILITIES.version);
     expect(documentedVersion(read(DOC))).toBe(LAYER_API_CAPABILITIES.version);
     // The reason vocabulary is published in the guide, family by family, and
-    // is not a LayerAPI member (the contract count must not move).
+    // is not a LayerApi member (the contract count must not move).
     const guide = read(DOC);
     const reasonStart = guide.indexOf("## Reason codes");
     const reasonEnd = guide.indexOf("## Public surface");
@@ -486,6 +486,13 @@ describe("LayerAPI capability contract", () => {
       staleImplemented(LAYER_API_CAPABILITIES.register, IMPLEMENTED),
       "stale IMPLEMENTED entry: the bit is not advertised true",
     ).toEqual([]);
+    // An implementation entry names WHY the bit is deferred: a reader greps the
+    // guide by reason, so an empty one would point nowhere.
+    for (const [bit, reason] of IMPLEMENTED) {
+      expect(reason.trim(), `IMPLEMENTED reason for ${bit} must be non-empty`).not.toBe(
+        "",
+      );
+    }
   });
 
   it("pins one numeric API version literal", () => {
@@ -683,8 +690,8 @@ describe("LayerAPI capability contract", () => {
   });
   it("turns RED on an interface slot missing from the doc table", () => {
     const injected = read(QTYPE).replace(
-      "  dataChanged: (id: string) => void;",
-      "  dataChanged: (id: string) => void;\n  ghostSlot: boolean;",
+      "  notifyDataChanged: (layerId: string) => void;",
+      "  notifyDataChanged: (layerId: string) => void;\n  ghostSlot: boolean;",
     );
     expect(injected).not.toBe(read(QTYPE));
     const names = publicInterfaceNames(injected);
@@ -791,7 +798,7 @@ const mountViolations = (src: string): string[] => {
   return hits;
 };
 
-describe("LayerAPI mounted facade", () => {
+describe("LayerApi mounted facade", () => {
   it("exposes exactly the contract members, never the controller", () => {
     // The mounted object is the runtime entry point: a member outside the
     // interface is a second entry point the type never showed. The key set is
@@ -805,8 +812,8 @@ describe("LayerAPI mounted facade", () => {
 
   it("turns RED on an extra member", () => {
     const injected = read(CONTROLLER).replace(
-      "  getVisibility: id => ctrl.getVisibility(id),",
-      "  getVisibility: id => ctrl.getVisibility(id),\n  ui: ctrl.ui,",
+      "  getVisibility: layerId => ctrl.getVisibility(layerId),",
+      "  getVisibility: layerId => ctrl.getVisibility(layerId),\n  ui: ctrl.ui,",
     );
     expect(injected).not.toBe(read(CONTROLLER));
     const contract = new Set(publicInterfaceNames(read(QTYPE)));
@@ -830,13 +837,13 @@ describe("LayerAPI mounted facade", () => {
 
   it("turns RED on a dropped contract member", () => {
     const injected = read(CONTROLLER).replace(
-      "  dataChanged: id => ctrl.dataChanged(id),",
+      "  notifyDataChanged: layerId => ctrl.notifyDataChanged(layerId),",
       "",
     );
     expect(injected).not.toBe(read(CONTROLLER));
     const keys = new Set(facadeKeys(injected).keys);
     expect(publicInterfaceNames(read(QTYPE)).filter(key => !keys.has(key))).toEqual([
-      "dataChanged",
+      "notifyDataChanged",
     ]);
   });
 });
@@ -945,7 +952,7 @@ const capabilityViolations = (
   return hits;
 };
 
-describe("LayerAPI v1 contract copy", () => {
+describe("LayerApi v1 contract copy", () => {
   it("keeps the machine whitelist closed over the public interface", () => {
     const surface = readSurface();
     expect(new Set(surface.contract).size).toBe(surface.contract.length);

@@ -46,11 +46,6 @@ const ALLOWED: Record<string, { reads: readonly string[]; reason: string }> = {
     reason:
       "the pseudo-fullscreen class is the platform's rendered fullscreen fact (platform/fullscreen.ts owns the write)",
   },
-  "control/LayerControl/domain/orchestration.ts": {
-    reads: ["HIDDEN"],
-    reason:
-      "HIDDEN is the rendered truth (on the map and painted), not a persisted intent",
-  },
   "control/LayerControl/domain/visibility.ts": {
     reads: ["HIDDEN"],
     reason:

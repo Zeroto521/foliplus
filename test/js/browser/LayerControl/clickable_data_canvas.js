@@ -1,14 +1,14 @@
 () => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   if (!api) return null;
   const DATA = "__clickable_data_pane__";
-  const mg = api.createLayers({
+  const layers = api.createLayers({
     id: "__clickable_data__",
     name: "ClickableDataPane",
     panes: [{ name: DATA }],
   });
   // Force pane creation by adding a dummy layer.
-  mg.mainLayer.addLayer(L.polyline([]));
+  layers.mainLayer.addLayer(L.polyline([]));
   const pane = window.map.getPane(DATA);
   if (!pane) return { ready: false, hasPane: false };
 

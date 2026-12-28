@@ -51,11 +51,15 @@ export function makeRenderer(
     getContainer: () => HTMLElement;
     getPane: (name: string) => HTMLElement | null;
     foliplus: {
-      LayerAPI: {
+      layerApi: {
         layers: FixtureLayerEntry[];
         layerIds: string[];
         getLayerPanes: () => never[];
-        getVisibility: () => { visible: boolean; intentVisible: boolean; reason: null };
+        getVisibility: () => {
+          visible: boolean;
+          intentVisible: boolean;
+          reason: null;
+        };
         getExportFacts: () => null;
       };
     };
@@ -71,7 +75,7 @@ export function makeRenderer(
     getPane: (name: string) => {
       const known = panes.get(name);
       if (known) return known;
-      const entry = map.foliplus?.LayerAPI?.layers?.find(
+      const entry = map.foliplus?.layerApi?.layers?.find(
         (e: { id?: string; canvas?: HTMLElement }) =>
           e.canvas && name === `${e.id}-canvas`,
       );
@@ -82,11 +86,15 @@ export function makeRenderer(
       return holder;
     },
     foliplus: {
-      LayerAPI: {
+      layerApi: {
         layers: [],
         layerIds: [],
         getLayerPanes: () => [],
-        getVisibility: () => ({ visible: true, intentVisible: true, reason: null }),
+        getVisibility: () => ({
+          visible: true,
+          intentVisible: true,
+          reason: null,
+        }),
         getExportFacts: () => null,
       },
     },
@@ -96,7 +104,7 @@ export function makeRenderer(
   map._layers = new Proxy({} as Record<string, unknown>, {
     get: (target: Record<string, unknown>, id: string) =>
       target[id] ??
-      map.foliplus?.LayerAPI?.layers?.find(
+      map.foliplus?.layerApi?.layers?.find(
         (e: { id?: string; layer?: unknown }) => e.id === id,
       )?.layer,
   });
@@ -206,7 +214,7 @@ export const withLayerPanes = (pane: string, roots: unknown) => {
   Object.defineProperty(globalThis, "map", {
     value: {
       foliplus: {
-        LayerAPI: {
+        layerApi: {
           getLayerPanes: () => [pane],
           layerIds: ["L1"],
           getExportFacts: () => null,
@@ -240,7 +248,7 @@ export const stubFonts = () => {
   });
 };
 
-/** A LayerAPI mock whose getVisibility derives from each entry's `visible`
+/** A LayerApi mock whose getVisibility derives from each entry's `visible`
  *  field (defaulting to true) and whose pane answer is the caller's function. */
 export const withApi = (
   layers: Array<{ id: string; visible?: boolean; layer?: unknown; canvas?: unknown }>,

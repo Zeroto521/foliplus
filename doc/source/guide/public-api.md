@@ -37,7 +37,7 @@ hook and a provider-aware control).
 
 | Member            | What a custom script may do                                     | Guide                   |
 | ----------------- | --------------------------------------------------------------- | ----------------------- |
-| `LayerAPI`        | read layer state, dispatch commands, register a filter host     | {doc}`layer-api`        |
+| `layerApi`        | read layer state, dispatch commands, register a filter host     | {doc}`layer-api`        |
 | `events`          | subscribe, unsubscribe, read diagnostics (never emit)           | {doc}`event-bus`        |
 | `hint`            | `set` / `clear` / `registerIcon`                                | {doc}`layer-api`        |
 | `registerOwner`   | claim an event namespace and get a typed producer               | {doc}`event-bus`        |
@@ -64,34 +64,40 @@ carry real per-instance identity (storage key, overlay/DOM id, mode key) - see
 `platform.storage` is a declared public module; the rest is runtime plumbing
 that first-party components use.
 
-| Member               | Status                                                                                |
-| -------------------- | ------------------------------------------------------------------------------------- |
-| `platform`           | tier namespace; `storage` is its only public module (see below)                       |
-| `core`               | implementation detail: no contract, may disappear with a build                        |
-| `ui`                 | implementation detail: no contract, may disappear with a build                        |
-| `BaseControl`        | published so a control can extend it; the JS extension contract is not documented yet |
-| `hint`               | the module-level icon registry, not the per-map hint API                              |
-| `isInitialized`      | runtime plumbing                                                                      |
-| `version`            | runtime plumbing                                                                      |
-| `schema`             | the schema generation this JS bundle was built against                                |
-| `schema_fingerprint` | the schema generation the page's CONF was rendered with                               |
-| `onError`            | optional host hook: the runtime reads it, a custom script may assign it               |
-| `geocode`            | runtime plumbing used by first-party controls                                         |
-| `reverseGeocode`     | runtime plumbing used by first-party controls                                         |
-| `cacheSuggestion`    | runtime plumbing used by first-party controls                                         |
-| `localeTables`       | per-Figure table injected by the Python header                                        |
-| `componentTables`    | per-Figure table injected by the Python header                                        |
+| Member                | Status                                                                                |
+| --------------------- | ------------------------------------------------------------------------------------- |
+| `platform`            | tier namespace; `storage` is its only public module (see below)                       |
+| `core`                | implementation detail: no contract, may disappear with a build                        |
+| `ui`                  | implementation detail: no contract, may disappear with a build                        |
+| `BaseControl`         | published so a control can extend it; the JS extension contract is not documented yet |
+| `isInitialized`       | runtime plumbing                                                                      |
+| `version`             | published build version (`git describe`), same value as the artifact banner           |
+| `runtimeFingerprint`  | the schema generation this JS bundle was built against                                |
+| `contractFingerprint` | the schema generation the page's CONF was rendered with                               |
+| `onError`             | optional host hook: the runtime reads it, a custom script may assign it               |
+| `geocode`             | runtime plumbing used by first-party controls                                         |
+| `reverseGeocode`      | runtime plumbing used by first-party controls                                         |
+| `cacheSuggestion`     | runtime plumbing used by first-party controls                                         |
+| `localeTables`        | per-Figure table injected by the Python header                                        |
+| `componentTables`     | per-Figure table injected by the Python header                                        |
 
 :::{note}
 `window.foliplus.platform.storage` is the one public module: `scopedStorageKey`,
-`loadRecord`, `saveRecord` and `removeRecord` are documented in
+`loadRecord`, `saveRecord` and `deleteRecord` are documented in
 {doc}`platform-storage`.
 :::
 
 :::{note}
-`schema` and `schema_fingerprint` usually hold the same 12-hex value, and that
-is the point: `schema` is what the JS bundle expects (stamped at build time from
-the config schema), while `schema_fingerprint` is what the page actually
+There is no module-level hint registry on `window.foliplus` — the hint API is
+per-map only (`map.foliplus.hint.set` / `clear` / `registerIcon`); the hint
+module exports are internal to `#core/overlay`. A host page that wants a custom
+hint icon registers it through the per-map `map.foliplus.hint.registerIcon`.
+:::
+
+:::{note}
+`runtimeFingerprint` and `contractFingerprint` usually hold the same 12-hex value, and that
+is the point: `runtimeFingerprint` is what the JS bundle expects (stamped at build time from
+the config schema), while `contractFingerprint` is what the page actually
 rendered (stamped by the Python package from this Figure's CONF schema dump).
 The runtime compares them at startup; when they differ it warns about a schema
 generation mismatch and reports it through `onError`. Equal values mean the
@@ -100,7 +106,7 @@ bundle and the page agree, not that one field is redundant.
 
 ## Versioning
 
-- `LayerAPI.capabilities.version` is the API-shape version (see {doc}`layer-api`).
+- `LayerApi.capabilities.version` is the API-shape version (see {doc}`layer-api`).
 - Event names in `capabilities.events` only grow; the rest of the catalog is
   internal (see {doc}`event-bus`).
 - `window.foliplus.version` is the build version, not an API-shape version.

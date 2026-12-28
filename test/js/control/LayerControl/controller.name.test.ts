@@ -300,27 +300,27 @@ describe("LayerController user-assigned names", () => {
     });
   });
 
-  // ── LayerAPI contract ──
+  // ── LayerApi contract ──
   //
-  // LayerController is the map's LayerAPI implementation. A future refactor
+  // LayerController is the map's LayerApi implementation. A future refactor
   // might rename, relocate, or drop a public member while the TypeScript
-  // `implements LayerAPI` check stays green (e.g. via a cast, a stub, or an
+  // `implements LayerApi` check stays green (e.g. via a cast, a stub, or an
   // interface widening). The assertions here pin the *runtime* surface: every
-  // member the LayerAPI interface declares must exist on a real
+  // member the LayerApi interface declares must exist on a real
   // LayerController instance and be the right kind of callable. They
   // deliberately assert presence and shape, not behavior — the tests above
   // cover behavior.
 
-  describe("LayerAPI contract", () => {
-    it("exposes every required LayerAPI member", () => {
+  describe("LayerApi contract", () => {
+    it("exposes every required LayerApi member", () => {
       const required = [
         "capabilities",
-        "LayerControlMounted",
+        "isLayerControlMounted",
         "getVisibility",
         "layerIds",
         "unregisterLayer",
         "deleteLayer",
-        "dropPersisted",
+        "clearPersisted",
         "setStyle",
         "view",
         "getLayer",
@@ -336,10 +336,10 @@ describe("LayerController user-assigned names", () => {
         "getFilterSlot",
         "getFilterModel",
         "getFeatureCount",
-        "touchLayer",
+        "markLayerUpdated",
         "moveLayer",
         "getStyle",
-        "dataChanged",
+        "notifyDataChanged",
       ] as const;
       // The v7 clean contract: every implemented member is required.
       for (const name of required) {
@@ -352,7 +352,7 @@ describe("LayerController user-assigned names", () => {
         ["getVisibility", 1],
         ["unregisterLayer", 1],
         ["deleteLayer", 1],
-        ["dropPersisted", 2],
+        ["clearPersisted", 2],
         ["setStyle", 2],
         ["view", 0],
         ["getLayer", 1],
@@ -368,10 +368,10 @@ describe("LayerController user-assigned names", () => {
         ["getFilterSlot", 2],
         ["getFilterModel", 2],
         ["getFeatureCount", 1],
-        ["touchLayer", 1],
+        ["markLayerUpdated", 1],
         ["moveLayer", 2],
         ["getStyle", 1],
-        ["dataChanged", 1],
+        ["notifyDataChanged", 1],
       ] as const;
       for (const [name, arity] of functions) {
         const fn = Object.getOwnPropertyDescriptor(

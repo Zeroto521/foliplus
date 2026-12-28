@@ -53,9 +53,9 @@ class ExportControl(BaseControl):
     filename : str, default "map"
         Base filename for the exported image, without the extension. The correct
         extension (``.png``, ``.jpeg``, ``.webp``, ``.tif``) is appended automatically
-        based on ``format``.
+        based on ``export_format``.
 
-    format : str, default "png"
+    export_format : str, default "png"
         Image format for the export. One of ``"png"``, ``"jpeg"``, ``"webp"``, or
         ``"geotiff"``. JPEG and WebP are lossy and much smaller than PNG; PNG preserves
         transparency. ``"geotiff"`` writes a DEFLATE-compressed GeoTIFF (TIFF code 8)
@@ -93,8 +93,8 @@ class ExportControl(BaseControl):
     >>> from foliplus import ExportControl
     >>> m = folium.Map()
     >>> ExportControl(position="bottomright").add_to(m)
-    >>> ExportControl(format="jpeg", quality=0.8).add_to(m)
-    >>> ExportControl(format="geotiff", filename="raster").add_to(m)
+    >>> ExportControl(export_format="jpeg", quality=0.8).add_to(m)
+    >>> ExportControl(export_format="geotiff", filename="raster").add_to(m)
     >>> ExportControl(scale=3.0, filename="print").add_to(m)
 
     Notes
@@ -141,7 +141,7 @@ class ExportControl(BaseControl):
         *,
         position: ControlPosition = "bottomright",
         filename: str = "map",
-        format: FORMAT = "png",
+        export_format: FORMAT = "png",
         quality: Fraction = 0.92,
         scale: Annotated[float, Bound(0.0, None, exclusive_low=True)] = 2.0,
         max_pixels: Annotated[
@@ -153,7 +153,7 @@ class ExportControl(BaseControl):
     ):
         super().__init__(position=position, locale=locale)
         self.filename = filename
-        self.format = format
+        self.export_format = export_format
         self.quality = quality
         self.scale = scale
         self.max_pixels = max_pixels

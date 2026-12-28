@@ -584,12 +584,12 @@ describe("LayerController", () => {
       expect(layerMod.revisionStore.get("layer:ghost", manager.map)).toBe(0);
     });
 
-    it("dataChanged is the single layer revision bump and publishes the content-change event", () => {
+    it("notifyDataChanged is the single layer revision bump and publishes the content-change event", () => {
       const bus = map.foliplus!.events;
       const handler = vi.fn();
       bus.on(EVENTS.LAYER_CONTENT_CHANGED, handler);
       manager.registerLayer({ id: "alpha-rev", name: "Alpha", layer: { options: {} } });
-      manager.dataChanged("alpha-rev");
+      manager.notifyDataChanged("alpha-rev");
       expect(layerMod.revisionStore.get("layer:alpha-rev", manager.map)).toBe(1);
       expect(handler).toHaveBeenCalledTimes(1);
       expect(handler).toHaveBeenCalledWith(
@@ -599,7 +599,7 @@ describe("LayerController", () => {
           revision: expect.any(Number),
         },
       );
-      manager.dataChanged("alpha-rev");
+      manager.notifyDataChanged("alpha-rev");
       expect(layerMod.revisionStore.get("layer:alpha-rev", manager.map)).toBe(2);
     });
 
@@ -614,7 +614,7 @@ describe("LayerController", () => {
       expect(manager.getFeatureCount("cnt-rev")).toBe(2);
       count = 7;
       expect(manager.getFeatureCount("cnt-rev")).toBe(2); // cached at same revision
-      manager.dataChanged("cnt-rev");
+      manager.notifyDataChanged("cnt-rev");
       expect(manager.getFeatureCount("cnt-rev")).toBe(7);
       expect(layerMod.revisionStore.get("layer:cnt-rev", manager.map)).toBeGreaterThan(
         0,
@@ -663,19 +663,19 @@ describe("LayerController", () => {
           origins.push(meta?.origin?.kind),
       );
       count.mockClear();
-      m.dataChanged("dyn");
+      m.notifyDataChanged("dyn");
       expect(count).toHaveBeenCalledTimes(1);
       expect(origins).toEqual(["programmatic"]);
     });
 
-    it("dataChanged bumps the content revision and replays the filter", () => {
+    it("notifyDataChanged bumps the content revision and replays the filter", () => {
       const { manager: m, ui } = initFixture({
         data: [{ id: "dyn", name: "Dyn", role: "overlay" }],
       });
       const cascade = vi.spyOn(filterHostOf(m), "contentChanged");
       const revision = ui.c.filterCache.getRevision("dyn");
 
-      m.dataChanged("dyn");
+      m.notifyDataChanged("dyn");
 
       // One funnel: the revision the filter snapshot is keyed by moved and the
       // cascade was asked to replay the committed filter before the terminal
@@ -708,14 +708,14 @@ describe("LayerController", () => {
       expect(rowCount()).toBe("1");
 
       count = 5;
-      m.dataChanged("dyn");
+      m.notifyDataChanged("dyn");
 
       expect(rowCount()).toBe("5");
       expect(derived).not.toHaveBeenCalled();
     });
 
     it("keeps the count handler out of the content funnel (injected RED)", () => {
-      // R3: the count half may only reach counts.dataChanged. A re-entry into
+      // R3: the count half may only reach counts.notifyDataChanged. A re-entry into
       // filterHost/contentChanged would double-project, so the scan forbids it
       // in both the count module and the controller's countChanged body.
       const funnelRefs = (src: string): string[] =>
@@ -736,10 +736,10 @@ describe("LayerController", () => {
         resolve(process.cwd(), "foliplus/js/control/LayerControl/controller.ts"),
         "utf8",
       );
-      const start = controllerSrc.indexOf("dataChanged(id: string): void {");
+      const start = controllerSrc.indexOf("notifyDataChanged(layerId: string): void {");
       expect(start).toBeGreaterThan(-1);
       const body = controllerSrc.slice(start, controllerSrc.indexOf("}", start));
-      expect(body).toContain("this.contentChange.notify(id)");
+      expect(body).toContain("this.contentChange.notify(layerId)");
       expect(funnelRefs(body)).toEqual([]);
     });
   });

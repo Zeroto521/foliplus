@@ -36,7 +36,7 @@ import { NUMBER_FORMAT } from "#platform/format.js";
  *  delegated drawer use. Single-sourced in ui/className/label so the shared
  *  runtime renderer and the LayerControl panel cannot drift again. */
 
-/** Style value shape read through LayerAPI.getStyle (the provider's vocabulary). */
+/** Style value shape read through LayerApi.getStyle (the provider's vocabulary). */
 interface LabelStyleValues {
   labelShow?: boolean;
   labelColor?: string;

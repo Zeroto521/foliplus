@@ -118,7 +118,7 @@ export default [
       //   {Component}Control/   (LayerControl, SearchControl, MeasureControl, …)
       //
       // Components are peers — they communicate via `window.foliplus.events`
-      // (event bus) and `map.foliplus.LayerAPI` (shared runtime), never by
+      // (event bus) and `map.foliplus.layerApi` (shared runtime), never by
       // importing each other's private implementations. Eight zones (one per
       // component) enforce this: each component is forbidden from importing
       // from any other component directory.
@@ -162,7 +162,7 @@ export default [
             },
             // Zones 3–10: Component-to-component isolation — peers
             // communicate via window.foliplus.events (event bus) and
-            // map.foliplus.LayerAPI, never by importing each other's
+            // map.foliplus.layerApi, never by importing each other's
             // private implementations. Generated from COMPONENT_DIRS.
             ...COMPONENT_DIRS.map((dir, i) => ({
               target: [`./foliplus/js/control/${dir}/**`],

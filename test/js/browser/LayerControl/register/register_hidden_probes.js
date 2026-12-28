@@ -2,7 +2,7 @@
   // Register two overlay layers through the same path a third-party component
   // would use -- its own constructor runs after the LayerControl IIFE has
   // attached its panel, so registerLayer lands while `ui` already exists.
-  const api = window.map?.foliplus?.LayerAPI;
+  const api = window.map?.foliplus?.layerApi;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   if (!api) return null;
   window.__layerCtrl.mgr.registerLayer({

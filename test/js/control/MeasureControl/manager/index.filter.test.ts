@@ -764,13 +764,13 @@ describe("MeasureManager — filter model and dispatch fallbacks", () => {
     expect(model.filter).toBeUndefined();
   });
 
-  it("uses ensureLayerAPI as a real standalone runtime: declaration, write, reset, revalidate and host disposal", () => {
+  it("uses ensureLayerApi as a real standalone runtime: declaration, write, reset, revalidate and host disposal", () => {
     window.CONFIG = {
       ...window.CONFIG,
       filter: filter([CONST.MEASURE_MODE.DISTANCE]),
     };
     const { manager, map } = makeManager({ bareFilterApi: true });
-    expect(manager.layerApi).toBe(map.foliplus.LayerAPI);
+    expect(manager.layerApi).toBe(map.foliplus.layerApi);
     addMeasurements(manager);
     expect(manager.filterModel().filter).toEqual(filter([CONST.MEASURE_MODE.DISTANCE]));
     expect(manager.filterModel()).toMatchObject({ kept: 1, total: 3 });
@@ -781,7 +781,8 @@ describe("MeasureManager — filter model and dispatch fallbacks", () => {
       total: 3,
     });
     expect(
-      manager.layerApi.getFilterSlot(manager.layerId, FILTER_SOURCE.MEASURE)?.owned,
+      manager.layerApi.getFilterSlot(manager.layerId, FILTER_SOURCE.MEASURE)
+        ?.intentOwned,
     ).toBe(true);
     expect(
       manager.layerApi.getFilterValue(manager.layerId, FILTER_SOURCE.MEASURE),

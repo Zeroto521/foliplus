@@ -5,10 +5,10 @@
   // which has no stylesheet — class-derived fill/stroke is lost and the
   // shape falls back to the default black fill. The clone must carry the
   // computed styles of the live elements.
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const TILE = window.foliplus?.core?.layer?.LAYER_KIND?.TILE ?? "tile";
-  if (!api) return { error: "no LayerAPI" };
+  if (!api) return { error: "no LayerApi" };
   for (const li of [...layerList()]) {
     if (li.kind === TILE)
       api.dispatch({ kind: "visibility", id: li.id, visible: false });

@@ -1,5 +1,5 @@
 () => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   if (!api) return null;
 
   // Everything after the opening tag is executable; nothing of it should land.

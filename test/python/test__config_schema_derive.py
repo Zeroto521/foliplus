@@ -176,7 +176,9 @@ class _NamedType(_ReflectBase):
         *,
         cfg: Annotated[
             dict,
-            FieldSpec(ts="ProviderConfig", name="ProviderConfig", shape=_CFG_SHAPE),
+            FieldSpec(
+                ts="ProviderOverrides", name="ProviderOverrides", shape=_CFG_SHAPE
+            ),
         ] = None,
     ):
         self.cfg = cfg
@@ -189,7 +191,7 @@ class _NamedTypeNoShape(_ReflectBase):
         self,
         *,
         cfg: Annotated[
-            dict, FieldSpec(ts="ProviderConfig", name="ProviderConfig")
+            dict, FieldSpec(ts="ProviderOverrides", name="ProviderOverrides")
         ] = None,
     ):
         self.cfg = cfg
@@ -363,8 +365,8 @@ def test_dynamic_field_without_a_field_spec_fails_loud() -> None:
 def test_named_non_union_type_reads_its_shape_from_the_annotation() -> None:
     """A named object type carries its descriptor on its own FieldSpec."""
     schema = derive_schema(_NamedType)
-    assert schema["cfg"].ts == "ProviderConfig"
-    assert schema["cfg"].name == "ProviderConfig"
+    assert schema["cfg"].ts == "ProviderOverrides"
+    assert schema["cfg"].name == "ProviderOverrides"
     assert schema["cfg"].shape == {"base_url": ("string", "?")}
 
 
@@ -381,16 +383,16 @@ def test_nullable_annotation_does_not_drop_the_field_spec() -> None:
     must be taken back out rather than dropped — dropping it loses a named
     type's ``name``.
     """
-    spec = FieldSpec(ts="ProviderConfig", name="ProviderConfig")
+    spec = FieldSpec(ts="ProviderOverrides", name="ProviderOverrides")
     tag, values, nullable, meta = resolve_tag(Annotated[dict, spec] | None, None)
-    assert tag == "ProviderConfig"
+    assert tag == "ProviderOverrides"
     assert values is None
     assert nullable is True
     # The whole point: the spec is not dropped. Assert on content rather than
     # identity -- typing may hand back an equal alias, and derive_schema
     # rebuilds its own FieldSpec anyway, so identity is not a contract.
     assert meta is not None
-    assert (meta.ts, meta.name) == ("ProviderConfig", "ProviderConfig")
+    assert (meta.ts, meta.name) == ("ProviderOverrides", "ProviderOverrides")
 
 
 def test_derivation_preserves_signature_order() -> None:

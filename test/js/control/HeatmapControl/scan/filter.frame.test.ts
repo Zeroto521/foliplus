@@ -112,10 +112,14 @@ describe("heatmap filter frame batch", () => {
     const { scheduler } = manualFrame();
     const manager = setupManager(scheduler);
     manager.setFilter(RANGE);
-    expect(manager.layerApi.getFilterSlot(manager.layerId, "pts")?.owned).toBe(true);
+    expect(manager.layerApi.getFilterSlot(manager.layerId, "pts")?.intentOwned).toBe(
+      true,
+    );
     manager.setFilter(undefined);
     // A clear is FILTER_RESET: the slot returns to the declaration (none here),
     // so ownership is gone. A tombstone would keep it owned.
-    expect(manager.layerApi.getFilterSlot(manager.layerId, "pts")?.owned).toBe(false);
+    expect(manager.layerApi.getFilterSlot(manager.layerId, "pts")?.intentOwned).toBe(
+      false,
+    );
   });
 });

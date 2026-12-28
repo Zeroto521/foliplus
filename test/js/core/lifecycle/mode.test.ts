@@ -130,18 +130,10 @@ describe("ModeManager", () => {
     expect(bus.publish).not.toHaveBeenCalled();
   });
 
-  it("keys returns all registered components", () => {
-    const mm = new ModeManager(makeBus(), makeMap());
-    mm.setMode("A", "a");
-    mm.setMode("B", "b");
-    expect(mm.keys().sort()).toEqual(["A", "B"]);
-  });
-
   it("clear resets all modes", () => {
     const mm = new ModeManager(makeBus(), makeMap());
     mm.setMode("A", "a");
     mm.clear();
-    expect(mm.keys()).toHaveLength(0);
     expect(mm.getMode("A")).toBeNull();
   });
 
@@ -327,7 +319,7 @@ describe("ensureModes", () => {
     // map; firing the event runs them through the genuine Leaflet path.
     map.fire("unload");
 
-    expect(mm.keys()).toHaveLength(0);
+    expect(mm.getMode("MeasureControl")).toBeNull();
     expect(leaf.options.interactive).toBe(true);
   });
 });

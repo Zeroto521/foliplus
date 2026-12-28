@@ -3,8 +3,8 @@
 // Transient home; no logic. Final ownership follows the runtime split.
 import { type DIM, LAYER_KIND } from "../const.js";
 import type { LayerRole } from "../role.js";
-import type { LayerCarrier, PaneSpec, StyleApply } from "../runtime/type.js";
 import type { LayerFilter, LayerFilterModel } from "./filterAst.js";
+import type { LayerCarrier, PaneSpec, StyleApply } from "./type.js";
 import type Leaflet from "leaflet";
 
 /** What a registered layer *is* — the target discriminator, not how it paints.
@@ -165,7 +165,7 @@ interface LayerRecord {
   /** Third-party feature count provider. Null means 'don't render count'. */
   featureCountProvider?: (() => number) | null;
   /** INTERNAL delegation hook (see RegisterLayerOpts.styleProvider) — never a
-   *  public read API. Hosts read `LayerAPI.getStyle(id)`; the snapshot merges
+   *  public read API. Hosts read `LayerApi.getStyle(id)`; the snapshot merges
    *  this provider's values for component-owned layers. */
   styleProvider?: (() => Record<string, unknown>) | null;
   /** The component's single delegated-style write. See RegisterLayerOpts.styleApply. */

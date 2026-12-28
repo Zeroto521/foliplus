@@ -6,7 +6,7 @@
 // pinned at the source by the surface's group wrapper — has to end up in the
 // same pane as the content that was there from the start.
 () => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   if (!api) return null;
   const first = L.marker([26.08, 119.3]);
   const group = L.featureGroup([first]);
@@ -43,7 +43,7 @@
     secondMarkerPane: second._icon ? paneNameOf(second._icon) : null,
     firstShadowPane: first._shadow ? paneNameOf(first._shadow) : null,
     secondShadowPane: second._shadow ? paneNameOf(second._shadow) : null,
-    rowCount: window.map.foliplus.LayerAPI.layerIds.filter(id => id === "__rebuild__")
+    rowCount: window.map.foliplus.layerApi.layerIds.filter(id => id === "__rebuild__")
       .length,
   };
 };

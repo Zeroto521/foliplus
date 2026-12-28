@@ -1,5 +1,5 @@
 () => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   if (!api) return false;
   const overlay = document.querySelector(
     '.foliplus-layer-item:not([data-layer-type="base"])',

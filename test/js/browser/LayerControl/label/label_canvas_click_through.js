@@ -1,9 +1,9 @@
 fixtures => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   if (!api) return null;
   const DATA = "__ni_data_pane__";
   const LABEL = "__ni_label_pane__";
-  const mg = api.createLayers({
+  const layers = api.createLayers({
     id: "__ni_pane__",
     name: "LabelCanvas",
     panes: [{ name: DATA }, { name: LABEL, isLabel: true }],
@@ -14,7 +14,7 @@ fixtures => {
     polyClicked = true;
   });
   // Routes to the base pane: the data layer sits under the label pane.
-  mg.mainLayer.addLayer(poly);
+  layers.mainLayer.addLayer(poly);
   // A label marker lives in the non-interactive label pane. The pane's
   // pointer-events: none must not swallow the marker's own click handler —
   // `pointer-events` is per-element and not inherited, so a descendant with

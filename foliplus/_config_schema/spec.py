@@ -133,7 +133,7 @@ class FieldSpec:
             validate_shape(self.shape, self.name)
         elif self.name is not None and self.ts != "union":
             # A named non-union type names its alias in both ``ts`` and
-            # ``name`` (e.g. ``ts="ProviderConfig", name="ProviderConfig"``).
+            # ``name`` (e.g. ``ts="ProviderOverrides", name="ProviderOverrides"``).
             # render_ts_type renders ``name``, so ``ts`` is a naming
             # declaration rather than a render instruction and is not checked
             # against SUPPORTED_TAGS. Its descriptor arrives as a class
@@ -290,7 +290,7 @@ def is_nullable(hint: Any) -> bool:
     """Whether ``hint`` admits JSON ``null`` at its outermost level.
 
     Strips ``Annotated`` first: a tag override names the type, it does not
-    license dropping the null. ``Annotated[ProviderConfig | None, FieldSpec(
+    license dropping the null. ``Annotated[ProviderOverrides | None, FieldSpec(
     ts="object")]`` is still nullable.
     """
     origin = get_origin(hint)

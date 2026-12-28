@@ -3,12 +3,12 @@ import * as RealLeaflet from "leaflet";
 // test/js/core/geocode/geocoder.share.test.ts - one page-level runtime across maps.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  type CustomProvider,
   geocode,
   lastRequestAt,
   resolveProvider,
   reverseGeocode,
 } from "#core/geocode/index.js";
-import type { ProviderConfig } from "#foliplus/config-schema.js";
 
 // Genuine WGS84 (EPSG:3857) maps: toWgs84 passes coordinates through
 // unchanged. The id is carried on the container element the map bound to.
@@ -81,7 +81,7 @@ describe("page-level geocode runtime", () => {
 
   it("does not cache a failure", async () => {
     vi.mocked(globalThis.fetch).mockRejectedValue(new Error("network"));
-    const fast: ProviderConfig = {
+    const fast: CustomProvider = {
       id: "fast-fail",
       throttle_ms: 0,
       base_url: "https://fail.example",

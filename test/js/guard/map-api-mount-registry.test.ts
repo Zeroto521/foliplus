@@ -532,7 +532,7 @@ describe("mapApi mount registry", () => {
   it("declares every namespace field with its owning modules (R1/R5)", () => {
     expect(registry.map(e => ({ field: e.field, owners: e.owners }))).toEqual([
       {
-        field: "LayerAPI",
+        field: "layerApi",
         owners: ["core/layer/api.ts", "control/LayerControl/ui/lifecycle.ts"],
       },
       { field: "hint", owners: ["core/overlay/hint.ts"] },
@@ -551,7 +551,7 @@ describe("mapApi mount registry", () => {
     expect(faceProblems(registry)).toEqual([]);
     // The classification is a decision, not a default: pin the reviewed faces.
     expect(registry.map(e => [e.field, e.face])).toEqual([
-      ["LayerAPI", "CONTRACT"],
+      ["layerApi", "CONTRACT"],
       ["hint", "PUBLIC_ACTION"],
       ["events", "PUBLIC_READ"],
       ["registerOwner", "PUBLIC_ACTION"],

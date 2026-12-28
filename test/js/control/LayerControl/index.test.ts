@@ -55,9 +55,9 @@ describe("LayerControl single-owner entry", () => {
     expect(INDEX).not.toMatch(/multiplicity\s*:\s*"multi"/);
   });
 
-  it("constructs exactly one control and mounts no LayerAPI itself", () => {
+  it("constructs exactly one control and mounts no LayerApi itself", () => {
     expect(INDEX.match(/new LayerControl\(/g)).toHaveLength(1);
     expect(INDEX.match(/\.addTo\(map\)/g)).toHaveLength(1);
-    expect(INDEX).not.toMatch(/mountMapApi|ensureLayerAPI/);
+    expect(INDEX).not.toMatch(/mountMapApi|ensureLayerApi/);
   });
 });

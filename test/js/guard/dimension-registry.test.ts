@@ -174,9 +174,9 @@ const looksStyleMember = (name: string): boolean => {
   );
 };
 
-/** The style-related members of the public LayerAPI interface. */
+/** The style-related members of the public LayerApi interface. */
 const layerApiStyleMembers = (src: string): string[] => {
-  const block = /interface LayerAPI \{([\s\S]*?)\n\}/.exec(src)?.[1] ?? "";
+  const block = /interface LayerApi \{([\s\S]*?)\n\}/.exec(src)?.[1] ?? "";
   return [...block.matchAll(/^\s{2}(\w+)\??[:(]/gm)]
     .map(match => match[1]!)
     .filter(looksStyleMember)
@@ -253,15 +253,20 @@ describe("dimension registry table", () => {
   });
 });
 
-type IntentRow = { key: string; intent: readonly { key: string }[] };
-type DimensionDescriptor = { key: string; intentKeys?: readonly string[] };
+type IntentRow = {
+  key: string;
+  intent: readonly { key: string; provenance?: boolean }[];
+};
+type DimensionDescriptor = { key: string };
 
-/** Every disagreement between the registry rows and the panel descriptors:
- *  an intent key owned twice, a descriptor whose intentKeys differ from the
- *  rows that own its dimension, or a duplicated intentKeys entry. */
+/** Every disagreement between the registry rows and the table projection:
+ *  an intent key owned twice, or a row whose declared intent keys differ from
+ *  the projection `intentKeysOf` derives for its dimension. A descriptor no
+ *  longer carries intentKeys (the registry derives them), so the check runs on
+ *  the rows, which are the one table that owns the mapping. */
 const intentMismatches = (
   rows: readonly IntentRow[],
-  descriptors: ReadonlyMap<string, DimensionDescriptor>,
+  _descriptors: ReadonlyMap<string, DimensionDescriptor>,
   project: (dimKey: string) => readonly string[] = intentKeysOf,
 ): string[] => {
   const problems: string[] = [];
@@ -274,15 +279,13 @@ const intentMismatches = (
       }
       owners.set(spec.key, row.key);
     }
-  }
-  for (const [key, descriptor] of descriptors) {
-    const expected = [...project(key)].sort();
-    const actual = [...(descriptor.intentKeys ?? [])].sort();
-    if (new Set(actual).size !== actual.length) {
-      problems.push(`${key}: duplicate intentKeys`);
-    }
+    const expected = [...project(row.key)].sort();
+    const actual = row.intent
+      .filter(spec => spec.provenance)
+      .map(spec => spec.key)
+      .sort();
     if (actual.join("|") !== expected.join("|")) {
-      problems.push(`${key}: intentKeys [${actual}] != table [${expected}]`);
+      problems.push(`${row.key}: intent [${actual}] != table [${expected}]`);
     }
   }
   return problems;
@@ -316,10 +319,10 @@ describe("control-side table and descriptors", () => {
     for (const spec of STYLE_DIM_TABLE) {
       expect(spec, spec.key).not.toHaveProperty("intentKeys");
     }
-    // End-to-end: the registered descriptor owns exactly the table's keys.
-    expect([...(getDimension(DIM.OPACITY)?.intentKeys ?? [])]).toEqual([
-      INTENT.OPACITY,
-    ]);
+    // End-to-end: a style-value dimension that owns keys gets the derived
+    // valueSource (the provenance answer), never a hand-carried list.
+    expect(intentKeysOf(DIM.OPACITY)).toEqual([INTENT.OPACITY]);
+    expect(getDimension(DIM.OPACITY)?.valueSource).toBeDefined();
     // Unknown keys are total by contract: dimensions are extensible at
     // runtime, so a probe before registration returns [] instead of throwing.
     // The price is that a misspelled DIM key is silent; callers stay literal.
@@ -345,24 +348,31 @@ describe("control-side table and descriptors", () => {
     }
   });
 
-  it("catches a wrong non-opacity intentKeys set that the opacity-only check misses", () => {
+  it("catches a wrong non-opacity intent set that the opacity-only check misses", () => {
     const descriptors = new Map<string, DimensionDescriptor>(
       Object.values(DIM).map(key => [key, dimensionOf(key)]),
     );
-    descriptors.set(DIM.SIZE, { ...descriptors.get(DIM.SIZE)!, intentKeys: [] });
+    // Inject a wrong SIZE row: its declared intent keys no longer match the
+    // table projection, which the row-side check below must catch.
+    const wrongRows = DIMENSION_REGISTRY.map(row =>
+      row.key === DIM.SIZE ? { ...row, intent: [] } : row,
+    );
     expect(
-      intentMismatches(DIMENSION_REGISTRY, descriptors).some(problem =>
+      intentMismatches(wrongRows, descriptors).some(problem =>
         problem.startsWith(DIM.SIZE),
       ),
     ).toBe(true);
     // The old assertion sampled OPACITY only, so it stays green under this injection.
-    const opacityOnly = (map: ReadonlyMap<string, DimensionDescriptor>): string[] => {
-      const row = DIMENSION_REGISTRY.find(candidate => candidate.key === DIM.OPACITY)!;
-      const expected = row.intent.map(spec => spec.key).sort();
-      const actual = [...(map.get(DIM.OPACITY)?.intentKeys ?? [])].sort();
+    const opacityOnly = (rows: readonly IntentRow[]): string[] => {
+      const row = rows.find(candidate => candidate.key === DIM.OPACITY)!;
+      const expected = row.intent
+        .filter(spec => spec.provenance)
+        .map(spec => spec.key)
+        .sort();
+      const actual = [...intentKeysOf(DIM.OPACITY)].sort();
       return actual.join("|") === expected.join("|") ? [] : [DIM.OPACITY];
     };
-    expect(opacityOnly(descriptors)).toEqual([]);
+    expect(opacityOnly(wrongRows)).toEqual([]);
   });
 
   it("fails by key name when a dimension is not registered", () => {
@@ -963,8 +973,12 @@ describe("intentKeysOf is the R3 projection of the declared intents", () => {
 
 describe("public style patch contract", () => {
   const QTYPE = "foliplus/js/core/layer/query/type.ts";
+  const MTYPE = "foliplus/js/core/layer/model/type.ts";
   const qtype = readFileSync(resolve(ROOT, QTYPE), "utf8");
-  const patchKeys = layerStylePatchKeys(qtype);
+  // LayerStylePatch moved to the model tier (the record's shape fact); the
+  // LayerApi interface stays in query/type.ts.
+  const mtype = readFileSync(resolve(ROOT, MTYPE), "utf8");
+  const patchKeys = layerStylePatchKeys(mtype);
   const apiStyleMembers = layerApiStyleMembers(qtype);
   const rows = DIMENSION_REGISTRY as ReadonlyArray<{
     key: string;

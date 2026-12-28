@@ -167,7 +167,7 @@ describe("Nominatim provider — normalizers", () => {
       lng: "120.0",
       lat: "30.0",
       name: "A",
-      display_name: "A, Place",
+      displayName: "A, Place",
     });
     expect(items[1].lng).toBe("121.0");
   });
@@ -175,7 +175,7 @@ describe("Nominatim provider — normalizers", () => {
   it("normalizeSearch returns the first valid item or null", () => {
     expect(
       provider.normalizeSearch([{ lon: "1", lat: "2", display_name: "X" }]),
-    ).toEqual({ lng: "1", lat: "2", name: undefined, display_name: "X" });
+    ).toEqual({ lng: "1", lat: "2", name: undefined, displayName: "X" });
     expect(provider.normalizeSearch([])).toBeNull();
     expect(provider.normalizeSearch("not-an-array")).toBeNull();
   });
@@ -192,12 +192,12 @@ describe("Nominatim provider — normalizers", () => {
     expect(provider.normalizeSuggest(null)).toEqual([]);
   });
 
-  it("normalizes non-string name/display_name to undefined/''", () => {
+  it("normalizes non-string name/displayName to undefined/''", () => {
     const items = provider.normalizeSuggest([
       { lon: "1", lat: "2", name: 123, display_name: 456 },
     ]);
     expect(items[0].name).toBeUndefined();
-    expect(items[0].display_name).toBe("");
+    expect(items[0].displayName).toBe("");
   });
 });
 

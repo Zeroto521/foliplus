@@ -45,12 +45,12 @@ class TestListBrowser(LayerControlBrowserBase):
     def test_layers_view_is_readonly(self, browser, tmp_path):
         """api.view().rows and api.layerIds are read-only views - direct mutation is blocked.
 
-        External callers must go through LayerAPI (registerLayer/unregisterLayer
+        External callers must go through LayerApi (registerLayer/unregisterLayer
         etc.) so the registry index can never be bypassed or drift from the list.
         """
         with use_page(self._make_page, browser, tmp_path) as (page, _):
             result = page.evaluate(_js("LayerControl/layers_view_readonly"))
-            assert result is not None, "LayerAPI not found"
+            assert result is not None, "LayerApi not found"
             assert result["length"] > 0, "read length failed"
             assert result["firstId"], "read index failed"
             assert result["mapped"] == result["length"], "read map failed"
@@ -77,7 +77,7 @@ class TestListPerformanceBrowser(LayerControlBrowserBase):
                 _js("LayerControl/render_initial_list_incremental"),
                 {"line": leaflet_path("common", "line_fuzhou_diag")},
             )
-            assert result is not None, "LayerAPI not found"
+            assert result is not None, "LayerApi not found"
             # After the initial attachUI render (1 call), dynamic registrations
             # must not trigger additional full rebuilds.
             assert result["afterSecond"] <= 1, (

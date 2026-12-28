@@ -3,7 +3,7 @@
   // function of the DOM + window state (callers set window.__test_layer_name).
   const name = window.__test_layer_name;
   delete window.__test_layer_name;
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   if (!api || name == null) return null;
   // The display name is not a DOM attribute — resolve it through the API, then

@@ -24,7 +24,7 @@ type CapturedControl = {
 
 type CanvasStub = {
   unregister: () => void;
-  destroy: () => void;
+  dispose: () => void;
 };
 
 let captured: CapturedControl | null = null;
@@ -42,17 +42,17 @@ class MockMap {
 
   constructor() {
     this.foliplus = {
-      LayerAPI: {
+      layerApi: {
         layers: [],
         createCanvas: vi.fn(() => {
           const stub: CanvasStub = {
             id: "heatmap-canvas",
-            canvas: document.createElement("canvas"),
+            element: document.createElement("canvas"),
             ctx: null,
             register: vi.fn(),
             unregister: vi.fn(),
             setVisible: vi.fn(),
-            destroy: vi.fn(),
+            dispose: vi.fn(),
             hooks: { before: [], after: [] },
           } as unknown as CanvasStub;
           this.canvases.push(stub);
@@ -69,22 +69,22 @@ class MockMap {
         dropPersistedLayerState: vi.fn(() => false),
         bringLayerToFront: vi.fn(),
         setVisible: vi.fn(() => false),
-        touchLayer: vi.fn(() => false),
-        dropPersisted: vi.fn(() => false),
+        markLayerUpdated: vi.fn(() => false),
+        clearPersisted: vi.fn(() => false),
       },
     };
-    // A runtime-backed public filter face for the mock map's LayerAPI: the
+    // A runtime-backed public filter face for the mock map's layerApi: the
     // entry's manager registers/reads through these exactly as in production.
     const runtime = bindFilterPersistence(this as never, {
       read: () => undefined,
       write: () => {},
     });
     this.runtime = runtime;
-    Object.assign(this.foliplus.LayerAPI as Record<string, unknown>, {
+    Object.assign(this.foliplus.layerApi as Record<string, unknown>, {
       registerFilterHost: (registration: unknown) =>
         runtime.registerFilterHost(registration as never),
       setFilterDeclaration: (layerId: string, source: string, declared: unknown) =>
-        runtime.setDeclaration(layerId, source, declared as never),
+        runtime.setFilterDeclaration(layerId, source, declared as never),
       getFilterValue: (layerId: string, source: string) =>
         runtime.getFilter(layerId, source),
       getFilterSlot: (layerId: string, source: string) =>
@@ -215,7 +215,7 @@ describe("HeatmapControl entry — half-initialised manager", () => {
       "the export subscription init() made must be released",
     ).toHaveBeenCalledTimes(1);
     // Teardown ran to the tail: the overlay created before the throw is gone.
-    expect(mockMap.canvases.at(-1)!.destroy).toHaveBeenCalledTimes(1);
+    expect(mockMap.canvases.at(-1)!.dispose).toHaveBeenCalledTimes(1);
     expect(ctrl.manager).toBeNull();
 
     failOnEvent = null;

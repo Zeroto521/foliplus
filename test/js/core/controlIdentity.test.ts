@@ -80,7 +80,7 @@ describe("owner registration lifecycle", () => {
     const second = setup(map, "acme.two", "Two", "Two");
     expect(first.identity.ownerId).toBe(1);
     expect(second.identity.ownerId).toBe(2);
-    first.release();
+    first.dispose();
     expect(first.active).toBe(false);
     const reused = setup(map, "acme.one", "One", "One");
     expect(reused.identity.ownerId).toBe(3);
@@ -91,10 +91,10 @@ describe("owner registration lifecycle", () => {
     const first = setup(map, "acme.probe", "Acme Probe", "acme");
     const second = setup(map, "acme.probe", "Acme Probe", "acme");
     expect(second.identity).toBe(first.identity);
-    first.release();
+    first.dispose();
     expect(first.active).toBe(false);
     expect(second.active).toBe(true);
-    second.release();
+    second.dispose();
   });
 
   it("refuses two active providers on one namespace and names both", () => {
@@ -105,17 +105,17 @@ describe("owner registration lifecycle", () => {
     );
   });
 
-  it("makes the old handle invalid after the last release and lets a new one reuse the name", () => {
+  it("makes the old handle invalid after the last dispose and lets a new one reuse the name", () => {
     const map = {} as L.Map;
     const old = setup(map, "acme.probe", "Acme Probe", "acme");
-    old.release();
-    old.release();
+    old.dispose();
+    old.dispose();
     expect(old.active).toBe(false);
 
     const fresh = setup(map, "acme.probe", "Acme Probe", "acme");
     expect(fresh.identity.ownerId).toBeGreaterThan(old.identity.ownerId);
     expect(fresh.active).toBe(true);
-    fresh.release();
+    fresh.dispose();
   });
 
   it("isolates the same namespace across maps", () => {
@@ -125,20 +125,20 @@ describe("owner registration lifecycle", () => {
     const second = setup(secondMap, "acme.probe", "Acme Probe", "acme");
     expect(first.identity.ownerId).toBe(1);
     expect(second.identity.ownerId).toBe(1);
-    first.release();
+    first.dispose();
     expect(second.active).toBe(true);
-    second.release();
+    second.dispose();
   });
 
   it("keeps persistent data outside the registry across a hot reload", () => {
     const map = {} as L.Map;
     const persisted = new Map<string, string>([["acme.probe", "saved"]]);
     const old = setup(map, "acme.probe", "Acme Probe", "acme");
-    old.release();
+    old.dispose();
     const fresh = setup(map, "acme.probe", "Acme Probe", "acme");
     expect(persisted.get("acme.probe")).toBe("saved");
     expect(fresh.identity.ownerId).not.toBe(old.identity.ownerId);
-    fresh.release();
+    fresh.dispose();
   });
 
   it("names both providers' class and package in a conflict", () => {
@@ -163,7 +163,7 @@ describe("owner registration lifecycle", () => {
     );
   });
 
-  it("provides each capability once and releases a failed registration", () => {
+  it("provides each capability once and disposes a failed registration", () => {
     const map = {} as L.Map;
     const factory = () => ({
       value: Object.freeze({ ok: true }),
@@ -175,7 +175,7 @@ describe("owner registration lifecycle", () => {
     expect((registration as unknown as { probe: { ok: boolean } }).probe).toEqual({
       ok: true,
     });
-    registration.release();
+    registration.dispose();
 
     expect(() =>
       registerOwner(map, { namespace: "acme.missing" }, { absent: true }),
@@ -190,7 +190,7 @@ describe("owner registration lifecycle", () => {
       deactivate: () => {
         context.onRelease(() => {
           // A nested resource registers its own teardown while the outer
-          // release is running; the owner entry is already gone by then.
+          // dispose is running; the owner entry is already gone by then.
           context.onRelease(() => {
             nestedRan = true;
           });
@@ -203,7 +203,7 @@ describe("owner registration lifecycle", () => {
       { nested: true },
     );
 
-    registration.release();
+    registration.dispose();
 
     expect(nestedRan).toBe(true);
   });
@@ -250,10 +250,10 @@ describe("owner multiplicity", () => {
     const first = registerOwner(map, descriptor);
     const second = registerOwner(map, descriptor);
     expect(second.identity).toBe(first.identity);
-    first.release();
+    first.dispose();
     expect(first.active).toBe(false);
     expect(second.active).toBe(true);
-    second.release();
+    second.dispose();
   });
 
   it("keeps the public registration multi by default", () => {
@@ -261,9 +261,9 @@ describe("owner multiplicity", () => {
     const first = setup(map, "acme.default", "Acme Default", "acme");
     const second = setup(map, "acme.default", "Acme Default", "acme");
     expect(second.identity).toBe(first.identity);
-    first.release();
+    first.dispose();
     expect(second.active).toBe(true);
-    second.release();
+    second.dispose();
   });
 
   it("refuses a single claim when a multi entry is already mounted", () => {
@@ -290,12 +290,12 @@ describe("owner multiplicity", () => {
     ).toThrow(OwnerAlreadyMountedError);
   });
 
-  it("admits a new single instance after the previous one released", () => {
+  it("admits a new single instance after the previous one disposed", () => {
     const map = {} as L.Map;
     const first = single(map);
-    first.release();
+    first.dispose();
     const second = single(map);
     expect(second.active).toBe(true);
-    second.release();
+    second.dispose();
   });
 });

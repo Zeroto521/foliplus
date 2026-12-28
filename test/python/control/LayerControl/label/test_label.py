@@ -31,7 +31,7 @@ class TestLabelBrowser(LayerControlBrowserBase):
                 _js("LayerControl/label/label_canvas_draws"),
                 {"points": load_geojson("common", "points_fuzhou_alpha_beta")},
             )
-            assert result is not None, "label manager or LayerAPI not found"
+            assert result is not None, "label manager or LayerApi not found"
             assert result["canvas"] is True, f"canvas not created: {result}"
             assert result["opaque"] > 0, "canvas has no drawn pixels"
             assert not errors, f"JS errors: {errors}"
@@ -41,7 +41,7 @@ class TestLabelBrowser(LayerControlBrowserBase):
         with use_page(self._make_page, browser, tmp_path) as (page, errors):
             panel_ready(page)
             result = page.evaluate(_js("LayerControl/label/label_overlap_hides"))
-            assert result is not None, "label manager or LayerAPI not found"
+            assert result is not None, "label manager or LayerApi not found"
             assert result["canvas"] is True, f"canvas not created: {result}"
             assert result["aOpaque"] > 0, "first (kept) label was not drawn"
             assert result["bOpaque"] == 0, "second (hidden) label was drawn"
@@ -271,7 +271,7 @@ class TestLabelPaneBrowser(LayerControlBrowserBase):
                     "markerClick": [26.1, 119.3],
                 },
             )
-            assert result is not None, "LayerAPI not found"
+            assert result is not None, "LayerApi not found"
             assert result["ready"] is True, f"fixture not ready: {result}"
             assert result["labelPointerEvents"] == "none", result
             assert result["dataPointerEvents"] == "none", (
@@ -314,7 +314,7 @@ class TestLabelPaneBrowser(LayerControlBrowserBase):
             errors,
         ):
             result = page.evaluate(_js("LayerControl/clickable_data_canvas"))
-            assert result is not None, "LayerAPI not found"
+            assert result is not None, "LayerApi not found"
             assert result["ready"] is True, f"fixture not ready: {result}"
             assert result["pointerEvents"] == "none", (
                 "the pane div itself stays pointer-events:none (it is a "

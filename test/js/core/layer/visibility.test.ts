@@ -1,6 +1,6 @@
 // Unit tests for core/layer/visibility - the single-source "is it visible now"
 // aggregation. resolveVisibility is pure over an input record (the caller
-// gathers each factor from its own single source); the LayerAPI visibilityOf
+// gathers each factor from its own single source); the LayerApi visibilityOf
 // wrapper gathers those inputs and delegates here.
 //
 // Five factors AND together; visible is true only when all five hold. When

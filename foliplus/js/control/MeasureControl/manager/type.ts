@@ -6,7 +6,7 @@ import type { MeasureStore } from "../store.js";
 import type { CollidableLabel } from "../type.js";
 import type { EditHandle } from "./handleEdit.js";
 import type { EventBus } from "#core/event/index.js";
-import type { LayerAPI, LayerFilter } from "#core/layer/index.js";
+import type { LayerApi, LayerFilter } from "#core/layer/index.js";
 import type { ModeManager } from "#core/lifecycle/index.js";
 import type { ConfigMeasure } from "#foliplus/config-schema.js";
 import type { Logger } from "#platform/type.js";
@@ -19,8 +19,8 @@ interface MeasureHost {
   config: ConfigMeasure;
   layerId: string;
   store: MeasureStore;
-  layerApi: LayerAPI;
-  measureFilter: LayerFilter;
+  layerApi: LayerApi;
+  measureFilter: LayerFilter | undefined;
   itemLeaves: Map<string, L.Layer[]>;
   itemVisible: Map<string, boolean>;
   collidableLabels: CollidableLabel[];
@@ -41,22 +41,25 @@ interface MeasureHost {
   offLayerRetired: () => void;
   offLayerDeleted: () => void;
   currentMode: string | null;
-  layers: CreateLayersAPI;
+  layers: LayersHandle;
   // cross-part methods — called through the host so prototype spies still intercept
   itemMatchesFilter(measurement: MeasureData): boolean;
   warnDeclaredFilter(reason: string): void;
   setItemVisible(id: string, visible: boolean): void;
-  queueFilter(filter: LayerFilter): void;
+  queueFilter(filter: LayerFilter | undefined): void;
   flushFilterFrame(): void;
   disposeFilterFrame(): void;
   requestLabelPlan(): void;
   filterFrame: ReturnType<
-    typeof import("#platform/frameBatch.js").createFrameBatch<string, LayerFilter>
+    typeof import("#platform/frameBatch.js").createFrameBatch<
+      string,
+      LayerFilter | undefined
+    >
   >;
   refreshItemVisibility(id: string): void;
   pruneItemLeaves(): void;
   requestLabelPlan(): void;
-  normalizeMeasureFilter(filter: LayerFilter): LayerFilter;
+  normalizeMeasureFilter(filter: LayerFilter | undefined): LayerFilter | undefined;
   bindLabelMapEvents(): void;
   unbindLabelMapEvents(): void;
   handleFor(id: string): EditHandle;

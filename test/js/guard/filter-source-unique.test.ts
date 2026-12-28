@@ -1,6 +1,6 @@
 // test/js/guard/filter-source-unique — first-party filter sources stay layer-unique.
 //
-// `source` is one layer-level filter channel: the public LayerAPI addresses a
+// `source` is one layer-level filter channel: the public LayerApi addresses a
 // slot by (layerId, source) and the store keeps one host per pair. A control
 // must therefore use a stable, layer-unique source name, never a generic word
 // or another control's name. This guard pins the three first-party producers and

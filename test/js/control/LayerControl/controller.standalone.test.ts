@@ -4,10 +4,10 @@ import { initFixture } from "./ui/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   FILTER_SOURCE,
-  type LayerAPI,
+  type LayerApi,
   type LayerFilter,
   type LayerIntentDoc,
-  ensureLayerAPI,
+  ensureLayerApi,
   flushLayerDoc,
   layerDocKeyOf,
   layerIntentDomainOf,
@@ -43,7 +43,7 @@ const NEXT_RANGE: LayerFilter = {
   range: [1, 3],
 };
 
-describe("LayerAPI filter runtime across standalone and LayerController", () => {
+describe("LayerApi filter runtime across standalone and LayerController", () => {
   it("hands earlier standalone declarations and writes to LayerController and keeps later writes alive after teardown", () => {
     const applied: unknown[] = [];
     const host = {
@@ -60,14 +60,14 @@ describe("LayerAPI filter runtime across standalone and LayerController", () => 
         },
       ],
     };
-    let standalone!: LayerAPI;
+    let standalone!: LayerApi;
     const { manager, map } = initFixture({
       beforeController: m => {
         // LayerPersistence reads/writes the IIFE-bound map; in this fixture the
         // map is local, so point the ambient binding at it for this scenario.
         (window as unknown as { map: unknown }).map = m;
-        standalone = ensureLayerAPI(m);
-        expect(standalone.LayerControlMounted).toBe(false);
+        standalone = ensureLayerApi(m);
+        expect(standalone.isLayerControlMounted).toBe(false);
         standalone.registerFilterHost({
           layerId: "overlay1",
           source: "points",
@@ -88,10 +88,10 @@ describe("LayerAPI filter runtime across standalone and LayerController", () => 
     });
 
     // The controller reuses the same runtime and its bound LayerDoc adapter.
-    expect(standalone.LayerControlMounted).toBe(true);
+    expect(standalone.isLayerControlMounted).toBe(true);
     expect(manager.getFilterValue("overlay1", "points")).toEqual(USER_RANGE);
     expect(manager.getFilterSlot("overlay1", "points")?.declared).toEqual(RANGE);
-    expect(manager.getFilterSlot("overlay1", "points")?.owned).toBe(true);
+    expect(manager.getFilterSlot("overlay1", "points")?.intentOwned).toBe(true);
     expect(manager.getFilterModel("overlay1", "points")?.filter).toEqual(USER_RANGE);
     flushLayerDoc(map as never);
     expect(storedIntent(map)?.layers?.overlay1?.filter?.["dynamic:points"]).toEqual({
@@ -119,7 +119,7 @@ describe("LayerAPI filter runtime across standalone and LayerController", () => 
       }),
     ).toEqual({ ok: true });
     expect(standalone.getFilterValue("overlay1", "points")).toEqual(RANGE);
-    expect(standalone.getFilterSlot("overlay1", "points")?.owned).toBe(false);
+    expect(standalone.getFilterSlot("overlay1", "points")?.intentOwned).toBe(false);
 
     manager.destroy();
     // Controller teardown releases only its adapter: the standalone runtime
@@ -157,16 +157,23 @@ describe("LayerAPI filter runtime across standalone and LayerController", () => 
       },
     });
     // base1 is a base layer: no generic host is registered for it.
-    expect(manager.getFilterSlot("base1", FILTER_SOURCE.GENERIC)?.owned).toBe(true);
+    expect(manager.getFilterSlot("base1", FILTER_SOURCE.GENERIC)?.intentOwned).toBe(
+      true,
+    );
     expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
 
     expect(manager.deleteLayer("base1")).toBe(true);
-    expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+    // Three-state contract: after delete the layer id is not registered, so
+    // the read answers `null` (not `undefined`, which means registered-but-
+    // no-filter).
+    expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toBeNull();
     expect(manager.getFilterSlot("base1", FILTER_SOURCE.GENERIC)).toBeNull();
 
     manager.registerLayer({ id: "base1", name: "Again", role: "overlay" });
     expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
-    expect(manager.getFilterSlot("base1", FILTER_SOURCE.GENERIC)?.owned).toBe(false);
+    expect(manager.getFilterSlot("base1", FILTER_SOURCE.GENERIC)?.intentOwned).toBe(
+      false,
+    );
     flushLayerDoc(map as never);
     expect(storedIntent(map)?.layers?.base1?.filter).toBeUndefined();
   });

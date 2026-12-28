@@ -1,6 +1,6 @@
 // core/geocode/providerConfig — builds a custom geocode provider from JSON config.
 import { compileNormalizer } from "./normalizer.js";
-import type { GeocodeProvider } from "./type.js";
+import type { CustomProvider, GeocodeProvider } from "./type.js";
 import {
   interpolate,
   joinUrl,
@@ -9,7 +9,6 @@ import {
   toItems,
   withParams,
 } from "./util.js";
-import type { ProviderConfig } from "#foliplus/config-schema.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("geocode");
@@ -17,14 +16,14 @@ const log = createLogger("geocode");
 /** One provider per config object. The provider owns the warn-once state for
  *  bad responses, so resolving the same CONFIG again must return the same
  *  instance instead of silently resetting the deduplication. */
-const providerCache = new WeakMap<ProviderConfig, GeocodeProvider>();
+const providerCache = new WeakMap<CustomProvider, GeocodeProvider>();
 
 /**
  * Build a `GeocodeProvider` from a declarative (JSON-serializable) config.
  * The normalizer is a closed declarative expression compiled by
  * `compileNormalizer`, which throws on malformed input.
  */
-const providerFromConfig = (config: ProviderConfig): GeocodeProvider => {
+const providerFromConfig = (config: CustomProvider): GeocodeProvider => {
   if (!config.id) throw new Error(log.msg("custom provider requires an id"));
   const cached = providerCache.get(config);
   if (cached) return cached;
@@ -40,7 +39,7 @@ const providerFromConfig = (config: ProviderConfig): GeocodeProvider => {
   };
 
   const buildUrl = (
-    op: ProviderConfig["suggest"],
+    op: CustomProvider["suggest"],
     vars: Record<string, string | number>,
   ): string => {
     if (!op?.url) return "";

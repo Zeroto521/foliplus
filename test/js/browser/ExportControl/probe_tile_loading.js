@@ -2,7 +2,7 @@
   // Diagnostic for the two-basemap composite test. Reports each LayerControl
   // entry's panes / kind / opacity so a failure tells you which basemap
   // was missing from the export.
-  const api = window.map && window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map && window.map.foliplus && window.map.foliplus.layerApi;
   const ids = api ? api.layerIds : [];
   const layers = ids.map(id => {
     const li = api.getLayer(id);

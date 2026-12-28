@@ -167,7 +167,7 @@ def schema_fingerprint() -> str:
     small enough to stamp on every page that carries the runtime.
 
     This is the value ``foliplus._asset._build_shared_header()`` writes as
-    ``window.foliplus.schema_fingerprint`` in the page's shared header: two
+    ``window.foliplus.contractFingerprint`` in the page's shared header: two
     pages built from different schema generations can be told apart at a
     glance, which is what distinguishes "the panel ignores this option" from
     "the panel was built against a different contract". The fingerprint is of

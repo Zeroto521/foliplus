@@ -25,10 +25,10 @@ inline TS construct (``"object"`` → ``Record<string, unknown>``, ``"object_str
 → ``Record<string, string>``, ``"object_nested"`` →
 ``Record<string, Record<string, string>>``, ``"array_string"`` / ``"array_unknown"``),
 the special ``"ControlPosition"`` tag (imported from Leaflet), or the special
-``"string | ProviderConfig"`` union tag.
+``"string | CustomProvider"`` union tag.
 
 Named type aliases — types that appear in the TS surface as named types
-(``NumberStyle``, ``LayerData``, ``ProviderConfig`` …) — are declared via
+(``NumberStyle``, ``LayerData``, ``ProviderOverrides`` …) — are declared via
 :attr:`FieldSpec.name` together with a shape descriptor or a ``ts="union"`` +
 ``values`` pair. The generator emits the alias at the top of
 ``config-schema.ts`` and the field's TS type renders as the name. This is how
@@ -38,8 +38,8 @@ Special-cased (not bare type names):
 
 * ``"Record<string, ...>"`` / ``"string[]"`` / ``"unknown[]"`` — inline TS
   constructs, rendered by base-object tags (see :data:`TS_OBJECTS`).
-* ``"string | ProviderConfig"`` — the SearchControl ``provider`` field is a
-  union of a built-in provider id and a custom ``ProviderConfig`` dict; the tag
+* ``"string | CustomProvider"`` — the SearchControl ``provider`` field is a
+  union of a built-in provider id and a custom ``CustomProvider`` dict; the tag
   renders the union inline because Python has no alias to name that union.
 
 :func:`verify_tags` checks every tag against the union of

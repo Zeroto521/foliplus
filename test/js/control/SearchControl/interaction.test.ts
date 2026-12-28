@@ -599,7 +599,7 @@ describe("bindEvents", () => {
     vi.mocked(map.flyTo).mockClear();
     vi.mocked(window.map.foliplus.hint.clear).mockClear();
 
-    pending[0]({ lat: 2, lng: 2, display_name: "B place" });
+    pending[0]({ lat: 2, lng: 2, displayName: "B place" });
     await flushMacrotask();
     await flushMacrotask();
 
@@ -869,8 +869,11 @@ describe("bindEvents", () => {
       new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
     );
     // The coord display is parsed as coordinates and searched — no coord_error.
+    // The hint SearchControl writes is the PER-MAP `map.foliplus.hint` (there is
+    // no module-level hint registry on `window.foliplus`), so the assertion is
+    // against the per-map mock and is not vacuous.
     expect(map.flyTo).toHaveBeenCalled();
-    expect(window.foliplus.hint.set).not.toHaveBeenCalledWith(
+    expect(window.map.foliplus.hint.set).not.toHaveBeenCalledWith(
       "SearchControl",
       expect.stringContaining("coord"),
     );

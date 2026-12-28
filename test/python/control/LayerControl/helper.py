@@ -58,7 +58,7 @@ def _write_html(m: folium.Map, path) -> None:
     if "data-foliplus-map-var" not in html:
         html = _inject_window_map(html)
     # Browser probes that need controller-internal test support read
-    # window.__layerCtrl; the public map.foliplus.LayerAPI is a narrow facade.
+    # window.__layerCtrl; the public map.foliplus.layerApi is a narrow facade.
     # Unlike make_browser_page this helper renders raw pages, so the injection
     # has to happen here too - and it asserts instead of silently no-oping when
     # the page does instantiate LayerControl.

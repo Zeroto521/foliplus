@@ -14,7 +14,7 @@ afterEach(() => {
 
 describe("HeatmapManager — source meta for the attrs panel", () => {
   const metaOf = (m: HeatmapManager) =>
-    window.map.foliplus.LayerAPI.createCanvas.mock.calls.find(
+    window.map.foliplus.layerApi.createCanvas.mock.calls.find(
       ([opts]: [{ id?: string }]) => opts.id === m.layerId,
     )![0].meta as Record<string, string | number>;
 
@@ -42,7 +42,9 @@ describe("HeatmapManager — source meta for the attrs panel", () => {
       "HeatmapControl.meta_agg_field",
       "HeatmapControl.meta_source_layer",
     ]);
-    expect(window.map.foliplus.LayerAPI.touchLayer).toHaveBeenCalledWith(m.layerId);
+    expect(window.map.foliplus.layerApi.markLayerUpdated).toHaveBeenCalledWith(
+      m.layerId,
+    );
   });
 
   it("omits the field row under count aggregation", () => {
@@ -113,7 +115,7 @@ describe("HeatmapManager — source meta for the attrs panel", () => {
     m.agg = "count";
 
     m.syncSourceMeta();
-    const touch = window.map.foliplus.LayerAPI.touchLayer;
+    const touch = window.map.foliplus.layerApi.markLayerUpdated;
     expect(touch).toHaveBeenCalledTimes(1);
 
     m.syncSourceMeta();

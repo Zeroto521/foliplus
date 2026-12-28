@@ -82,7 +82,7 @@ class TestLeafletCompatBrowser:
 
             loaded, has_api = page.evaluate(_js("leaflet_compat/read_leaflet_api"))
             assert loaded == version, f"expected Leaflet {version}, got {loaded}"
-            assert has_api, "map.foliplus.LayerAPI missing"
+            assert has_api, "map.foliplus.layerApi missing"
 
             page.click(".foliplus-measure-ctrl .foliplus-toggle-btn")
             page.wait_for_selector(

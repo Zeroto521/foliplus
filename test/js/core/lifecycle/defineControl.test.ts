@@ -115,22 +115,6 @@ describe("defineControl — optional spec arms", () => {
     expect(createManager).toHaveBeenCalledTimes(1);
   });
 
-  it("methods bag lands on the prototype with this bound to the instance", () => {
-    const methods = {
-      greet(this: { config: ComponentConfig }) {
-        return `hi ${this.config.name}`;
-      },
-    };
-    const Ctrl = defineControl({ config: makeConfig(), methods });
-    const ctrl = new Ctrl() as InstanceType<typeof Ctrl> & {
-      manager?: unknown;
-      mgr?: { id: string };
-      greet?: () => string;
-      buildDOM?: () => string;
-    };
-    expect(ctrl.greet!()).toBe("hi TestControl");
-  });
-
   it("buildDOM proxies the spec fn with the instance as this", () => {
     const buildDOM = vi.fn(function (this: { config: ComponentConfig }) {
       return this.config.name;

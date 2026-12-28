@@ -60,7 +60,7 @@ const renderHexagons = (
   const zoom = m.map.getZoom();
   const res = getH3Res(zoom);
   const sourceId = m.selectedLayerId;
-  const activeFilter = m.layerApi.getFilterValue(m.layerId, sourceId!);
+  const activeFilter = m.layerApi.getFilterValue(m.layerId, sourceId!) ?? undefined;
   const fKey = filterKey(activeFilter);
   const includeSet = selectIndices(m.cache.snapshot, activeFilter, allPts.length);
   // Bins cache: geometry only, independent of the filter. A filter
@@ -184,14 +184,14 @@ const clearHeatmapCanvas = (
   // onLayerChange), not with every canvas repaint.
   // The row count provider reads cache.features: report the content fact while
   // the id is still registered, then release the surface.
-  if (hadFeatures) m.layerApi.dataChanged(m.layerId);
+  if (hadFeatures) m.layerApi.notifyDataChanged(m.layerId);
   if (m.overlay) m.overlay.unregister();
   // The panel row is gone and the next draw is new content: drop this id
   // from the stored order so the next registration lands at the top of the
   // overlay stack instead of returning to the slot the user arranged.
   // Without this, insertOverlayAt would find a stored rank and placeBeforeSavedNeighbor
   // would put the redrawn heatmap back where it was, not on top.
-  m.map.foliplus?.LayerAPI?.dropPersisted(m.layerId, "order");
+  m.map.foliplus?.layerApi?.clearPersisted(m.layerId, "order");
   m.ui?.schemePicker?.close({ restoreFocus: false });
 };
 
@@ -231,7 +231,7 @@ const renderFeatures = (
   m.redrawHeatmap();
   // A new feature set is a content fact (the row count reads it); the canvas
   // repaint above is not. One report per render, coalesced if reentrant.
-  m.layerApi.dataChanged(m.layerId);
+  m.layerApi.notifyDataChanged(m.layerId);
 };
 
 /** Resolve label styling from the shared --foliplus-label-* tokens (cached once). The

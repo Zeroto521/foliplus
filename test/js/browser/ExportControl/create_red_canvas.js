@@ -11,7 +11,7 @@
   // Draw AFTER register: createCanvas calls resize() which sets the backing
   // store to viewport * dpr; drawing before register would put pixels into a
   // canvas that resize() subsequently clears.
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   if (!api) return false;
   const cvs = api.createCanvas({
     id: "__export_pixel_canvas__",

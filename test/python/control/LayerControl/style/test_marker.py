@@ -276,7 +276,7 @@ class TestMarkerShadowBrowser:
                 _js("LayerControl/marker_shadow_carrier"),
                 {"polygon": leaflet_path("LayerControl", "polygon_fuzhou_shadow_band")},
             )
-            assert r is not None, "LayerAPI missing"
+            assert r is not None, "LayerApi missing"
             assert "scen1" in {s["scenarioId"] for s in r["states"]}
             # The shadow pane is a foliplus pane one step below its layer's
             # base pane — its z must sit between the layer's data panes and
@@ -318,7 +318,7 @@ class TestMarkerShadowBrowser:
                 _js("LayerControl/marker_shadow_carrier"),
                 {"polygon": leaflet_path("LayerControl", "polygon_fuzhou_shadow_band")},
             )
-            assert r is not None, "LayerAPI missing"
+            assert r is not None, "LayerApi missing"
             scen3 = [s for s in r["states"] if s["scenarioId"] == "scen3"]
             assert len(scen3) == 1, f"expected 1 feed-red state, got {len(scen3)}"
             m = scen3[0]["markers"][0]
@@ -351,7 +351,7 @@ class TestMarkerShadowBrowser:
                 _js("LayerControl/marker_shadow_carrier"),
                 {"polygon": leaflet_path("LayerControl", "polygon_fuzhou_shadow_band")},
             )
-            assert r is not None, "LayerAPI missing"
+            assert r is not None, "LayerApi missing"
             polys = [s for s in r["states"] if s["scenarioId"].startswith("poly")]
             assert len(polys) == 2, f"expected 2 polygon states, got {len(polys)}"
             occlusion = []
@@ -391,7 +391,7 @@ class TestMarkerShadowBrowser:
                 _js("LayerControl/marker_shadow_carrier"),
                 {"polygon": leaflet_path("LayerControl", "polygon_fuzhou_shadow_band")},
             )
-            assert r is not None, "LayerAPI missing"
+            assert r is not None, "LayerApi missing"
             zoom_labels = {"zoom-min", "zoom-max-ish"}
             zoom_states = [s for s in r["states"] if s["label"] in zoom_labels]
             assert len(zoom_states) == 2, (

@@ -46,8 +46,9 @@ describe("LayerFactory", () => {
           clearLayers: c.clearLayers,
           register: handle.register,
           unregister: handle.unregister,
-          registered: handle.registered,
+          isRegistered: handle.isRegistered,
           bringToFront: handle.bringToFront,
+          dispose: handle.dispose,
         }).sort(),
       );
     });
@@ -69,8 +70,8 @@ describe("LayerFactory", () => {
           updatePosition: c.updatePosition,
           register: handle.register,
           unregister: handle.unregister,
-          registered: handle.registered,
-          destroy: handle.destroy,
+          isRegistered: handle.isRegistered,
+          dispose: handle.dispose,
           bringToFront: handle.bringToFront,
           setVisible: c.setVisible,
         }).sort(),
@@ -108,7 +109,7 @@ describe("LayerFactory", () => {
       expect(c.canvas.classList).toContain("foliplus-canvas-layer");
       expect(c.canvas.classList).toContain("custom");
       expect(c.ctx).not.toBeNull();
-      expect(handle.destroy).toBeDefined();
+      expect(handle.dispose).toBeDefined();
       handle.register();
       expect(registerLayer).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -186,9 +187,9 @@ describe("LayerFactory", () => {
       const h = f.createColor({ id: "solid", color: "#3366cc" });
 
       expect(() => h.register()).toThrow("role change");
-      expect(h.registered()).toBe(false);
-      expect(h.element.parentElement).toBeNull();
-      expect(h.element.classList.contains("hidden")).toBe(true);
+      expect(h.isRegistered).toBe(false);
+      expect(h.canvas.parentElement).toBeNull();
+      expect(h.canvas.classList.contains("hidden")).toBe(true);
       warn.mockRestore();
     });
 
@@ -210,11 +211,11 @@ describe("LayerFactory", () => {
         invalidateType: () => {},
       });
       const h = f.createColor({ id: "solid", color: "#3366cc" });
-      face = h.element;
+      face = h.canvas;
 
       expect(() => h.register()).toThrow("role change");
-      expect(h.element.parentElement).toBeNull();
-      expect(h.element.classList.contains("hidden")).toBe(true);
+      expect(h.canvas.parentElement).toBeNull();
+      expect(h.canvas.classList.contains("hidden")).toBe(true);
       warn.mockRestore();
     });
 
@@ -241,8 +242,8 @@ describe("LayerFactory", () => {
       const h = f.createColor({ id: "solid", color: "#3366cc" });
 
       expect(() => h.register()).toThrow("role change");
-      expect(h.registered()).toBe(false);
-      expect(h.element.parentElement).toBeNull();
+      expect(h.isRegistered).toBe(false);
+      expect(h.canvas.parentElement).toBeNull();
       expect(foreignPane.classList.contains("foliplus-layer-pane")).toBe(false);
       expect(foreignPane.childElementCount).toBe(1);
       warn.mockRestore();
@@ -278,7 +279,7 @@ describe("LayerFactory", () => {
       });
       try {
         const h = make("solid");
-        expect(content(h).element.width).toBe(800);
+        expect(content(h).canvas.width).toBe(800);
       } finally {
         Object.defineProperty(window, "devicePixelRatio", {
           value: original,
@@ -308,9 +309,9 @@ describe("LayerFactory", () => {
       expect(opts.opacityBake).toBe("commit");
       expect(typeof opts.onOpacity).toBe("function");
       // Invoking the hook repaints — the bake helper reads getLayerAlpha.
-      setLayerAlpha(h.element, 0.5);
+      setLayerAlpha(h.canvas, 0.5);
       (opts.onOpacity as (v: number) => void)(0.5);
-      expect(getLayerAlpha(h.element)).toBeCloseTo(0.5);
+      expect(getLayerAlpha(h.canvas)).toBeCloseTo(0.5);
     });
 
     it("map move and resize events drive the counter-translate and the face size", () => {
@@ -335,13 +336,13 @@ describe("LayerFactory", () => {
         handlers.move();
         expect(frames).toHaveLength(1);
         frames[0]();
-        expect(content(h).element.style.left).toBe("30px");
-        expect(content(h).element.style.top).toBe("12px");
+        expect(content(h).canvas.style.left).toBe("30px");
+        expect(content(h).canvas.style.top).toBe("12px");
 
         map.getContainer.mockReturnValue({ clientWidth: 400, clientHeight: 300 });
         handlers.resize();
-        expect(content(h).element.width).toBe(400);
-        expect(content(h).element.height).toBe(300);
+        expect(content(h).canvas.width).toBe(400);
+        expect(content(h).canvas.height).toBe(300);
       } finally {
         window.requestAnimationFrame = raf;
         window.cancelAnimationFrame = cancel;
@@ -353,12 +354,12 @@ describe("LayerFactory", () => {
       h.register();
       expect(map.createPane).toHaveBeenCalledWith("foliplus-color-solid");
       expect(
-        content(h).element.parentElement?.classList.contains("foliplus-layer-pane"),
+        content(h).canvas.parentElement?.classList.contains("foliplus-layer-pane"),
       ).toBe(true);
       // A canvas face, not an invented fourth element kind: the geometry
       // plumbing (sizing, counter-translation) is the canvas branch's.
-      expect(content(h).element).toBeInstanceOf(HTMLCanvasElement);
-      expect(content(h).element.classList.contains("foliplus-canvas-layer")).toBe(true);
+      expect(content(h).canvas).toBeInstanceOf(HTMLCanvasElement);
+      expect(content(h).canvas.classList.contains("foliplus-canvas-layer")).toBe(true);
       expect(window.L.svg).not.toHaveBeenCalled();
     });
 
@@ -370,7 +371,7 @@ describe("LayerFactory", () => {
           id: "solid",
           role: "base",
           color: "#3366cc",
-          canvas: content(h).element,
+          canvas: content(h).canvas,
           paneName: "foliplus-color-solid",
         }),
       );
@@ -380,7 +381,7 @@ describe("LayerFactory", () => {
       const h = make("solid");
       const c = content(h);
       expect(() => c.setVisible(true)).not.toThrow();
-      expect(c.element.classList.contains("hidden")).toBe(false);
+      expect(c.canvas.classList.contains("hidden")).toBe(false);
     });
 
     it("setColor repaints and the handle reports the live fill", () => {
@@ -419,13 +420,13 @@ describe("LayerFactory", () => {
       const tilePane = document.createElement("div");
       map._panes["tilePane"] = tilePane;
       const h = make("solid");
-      const face = content(h).element;
+      const face = content(h).canvas;
 
       // The leak this guards against: the caller showed the color through
       // `setVisible` but never registered, so `preUnregister` will not run. No
       // pane was allocated either, which is what register-time creation buys.
       content(h).setVisible(true);
-      h.destroy();
+      h.dispose();
 
       expect(map.off).toHaveBeenCalled();
       expect(face.parentElement).toBeNull();
@@ -436,9 +437,9 @@ describe("LayerFactory", () => {
     it("destroy unregisters a registered surface too", () => {
       const h = make("solid");
       h.register();
-      h.destroy();
+      h.dispose();
       expect(unregisterLayer).toHaveBeenCalledWith("solid");
-      expect(h.registered()).toBe(false);
+      expect(h.isRegistered).toBe(false);
       expect(map._panes["foliplus-color-solid"]).toBeUndefined();
     });
 
@@ -475,9 +476,9 @@ describe("LayerFactory", () => {
         id: "third2",
         content: { kind: "custom", custom: {}, layer },
       });
-      expect(handle.registered()).toBe(false);
+      expect(handle.isRegistered).toBe(false);
       handle.register();
-      expect(handle.registered()).toBe(true);
+      expect(handle.isRegistered).toBe(true);
       const opts = registerLayer.mock.calls[0][0] as { layer?: L.Layer | null };
       expect(opts.layer).toBe(layer);
     });

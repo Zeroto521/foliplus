@@ -5,7 +5,7 @@ import {
 import { LAYER_CONSUMERS } from "./kit/layerConsumers.js";
 import { walkFiles } from "./kit/sourceScan.js";
 // Static boundary for first-party layer consumers (Search/Heatmap/Measure):
-// public LayerAPI + event symbols only, never panel DOM, core internals or a
+// public LayerApi + event symbols only, never panel DOM, core internals or a
 // second registry/DOM read of layer state.
 // The consumer list lives in kit/layerConsumers.ts; this file owns the
 // rules and their burn-down admissions.
@@ -29,7 +29,7 @@ const RULES = [
   },
   { label: "panel DOM selector", re: /data-layer-id|\.foliplus-layer-item/ },
   { label: "raw Leaflet layer walk", re: /\beachLayer\s*\(/ },
-  { label: "registry read-back", re: /(?:LayerAPI[!?]?\.|\bapi\.)layers\b/ },
+  { label: "registry read-back", re: /(?:layerApi[!?]?\.|\bapi\.)layers\b/ },
   { label: "type scan read-back", re: /getLayersByType\s*\(/ },
 ] as const;
 
@@ -213,7 +213,7 @@ describe("layer consumer boundary guard", () => {
       'import { buildRows } from "#core/layer/' + 'resolve/rows.js";',
       'querySelector("[data-layer-id]")',
       "map.eachLayer(layer => {});",
-      "const info = map.foliplus!.LayerAPI!.layers[0];",
+      "const info = map.foliplus!.layerApi!.layers[0];",
       'api.getLayersByType("point")',
     ];
     samples.forEach((sample, i) => {

@@ -120,6 +120,43 @@ describe("doc edges", () => {
     expect(sanitizeOrderDoc({ nodes: { "layer:a": { kind: "bogus" } } })).toBeNull();
   });
 
+  it("sanitizeOrderDoc strips an unknown node key so it is never written back", () => {
+    // A saved record may carry a key no current reader owns (a future shape, a
+    // corrupt write). The sanitizer must not hand it back, or the next persist
+    // would write the foreign key.
+    const d = doc({
+      "layer:a": {
+        kind: ORDER_KIND.LAYER,
+        parent: null,
+        rank: "a0",
+        unexpected: "keep-me-out",
+      },
+      "folder:overlay:f": {
+        kind: ORDER_KIND.FOLDER,
+        parent: null,
+        rank: "a1",
+        name: "F",
+        role: "overlay",
+      },
+      // The foreign key is a real malformed-record possibility, not a type the
+      // model owns: cast the fixture through unknown, exactly as a load of a
+      // legacy record would arrive.
+    } as unknown as OrderDoc["nodes"]);
+    const out = sanitizeOrderDoc(d);
+    expect(out).not.toBeNull();
+    const node = out!.nodes["layer:a"] as unknown as Record<string, unknown>;
+    expect(node.kind).toBe(ORDER_KIND.LAYER);
+    expect(Object.hasOwn(node, "unexpected")).toBe(false);
+    // A legal folder node keeps exactly its known fields.
+    expect(Object.keys(out!.nodes["folder:overlay:f"]).sort()).toEqual([
+      "kind",
+      "name",
+      "parent",
+      "rank",
+      "role",
+    ]);
+  });
+
   it("sanitizeOrderDoc promotes an over-deep leaf to the nearest legal container", () => {
     // f(d1) → g(d2) → h(d3) → x(d4): x is past the cap, so it is promoted to the
     // nearest legal container (g, depth MAX-1=2); h stays at depth 3.

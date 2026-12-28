@@ -32,7 +32,7 @@ import type { CanvasLabelStyle } from "#ui/index.js";
  *  group migrates; this round owns the declared filter pair, the declared
  *  starting layer and field, the warned-name set, the export un-clip flag and the one-shot auto-select guard. */
 interface HeatmapSharedState {
-  declaredFilter: LayerFilter;
+  declaredFilter: LayerFilter | undefined;
   declaredFilterInvalid: boolean;
   declaredLayer: string | null;
   declaredField: string | null;

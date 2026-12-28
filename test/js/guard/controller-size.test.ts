@@ -33,13 +33,13 @@ const CONTROLLER = resolve(
  *  narrow layer lookup (+1 line) for the measured 2085. The single-LayerControl
  *  owner guard adds the ownership predicate to the teardown (+2 net lines),
  *  raising it to the measured 2087.
- *  Pointerizing the boundary comment to the LayerAPI contract lowers it to the
+ *  Pointerizing the boundary comment to the LayerApi contract lowers it to the
  *  measured 2045. The visibility command helper then adds +9 (the constructor
  *  and its JSDoc, plus the reveal call wrapping one line further), raising it
- *  to the measured 2086. The documented `LayerControlMounted` slot adds one getter to the
+ *  to the measured 2086. The documented `isLayerControlMounted` slot adds one getter to the
  *  narrow facade and one to the class (+9) for the measured 2095.
  *  The v6 clean-contract batch adds the new required slots (`layerIds`,
- *  `getVisibility`, `getExportFacts`, `moveLayer`, `dropPersisted`), their
+ *  `getVisibility`, `getExportFacts`, `moveLayer`, `clearPersisted`), their
  *  facade entries and the dispatch `uiIntent` arm (+83) for the measured 2178;
  *  the integration deletes the old slots, but the pure export facts
  *  producer and the merged branches net to the measured 2188; every following
@@ -51,7 +51,7 @@ const CONTROLLER = resolve(
  *  the per-map filter runtime and contracted the controller-side fields to
  *  `filterRuntime`; its first-review follow-up binds the adapter after the
  *  LayerDoc persistence part exists (+2), and the delta-review fix makes
- *  `dropPersisted("all")` clear label and real filter state as well (+11),
+ *  `clearPersisted("all")` clear label and real filter state as well (+11),
  *  plus the corrected drop-all JSDoc (+1), for the measured merged 2190; the
  *  named LAYER_COMMAND import adds one more line (+1 => 2191), and merging the
  *  latest main controller changes adds three (+3 => 2194); a following slice
@@ -78,8 +78,13 @@ const CONTROLLER = resolve(
  *  detached JSDoc blocks and their stale claims (-13), for the measured 2065.
  *  The file-header pass adds the canonical first line (+1), for the measured 2066.
  *  The P3 residual cleanup deletes the orphaned write-through JSDoc (-6),
- *  for the measured 2060. */
-const BUDGET = 2060;
+ *  for the measured 2060. The #2632 contract seam adds the canFilter and
+ *  isLayerControlMounted facade slots with their JSDoc and the renamed
+ *  visibility/mark/notify/clear forwarding members (+20), for the measured 2080.
+ *  The #2632 contract-seam merge base (66571995b) already measured 2087, and
+ *  this PR's filter tri-state and LayerApi parameter renames add +4 lines, for
+ *  the measured 2094; the controller split batch will push it back below 2080. */
+const BUDGET = 2094;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

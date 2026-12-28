@@ -273,6 +273,7 @@
   "core/layer/model/layerDoc/order",
   "core/layer/model/layerDoc/record",
   "core/layer/model/layerDoc/type",
+  "core/layer/model/type",
   "core/layer/model/merge",
   "core/layer/model/order",
   "core/layer/model/util",

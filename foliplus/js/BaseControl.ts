@@ -262,7 +262,7 @@ class BaseControl extends L.Control {
   }
 
   private disposeEventProducer(): void {
-    this.owner?.release();
+    this.owner?.dispose();
     this.owner = null;
     this.eventProducer = null;
   }

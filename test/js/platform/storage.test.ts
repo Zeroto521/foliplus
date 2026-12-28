@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { loadRecord, removeRecord, saveRecord } from "#platform/storage.js";
+import { deleteRecord, loadRecord, saveRecord } from "#platform/storage.js";
 
 // jsdom implements Storage#getOwnPropertyDescriptor as a trap that throws on
 // any descriptor rewrite, so vi.spyOn(localStorage, "setItem") silently no-ops
@@ -98,15 +98,15 @@ describe("storage", () => {
     );
   });
 
-  describe("removeRecord", () => {
+  describe("deleteRecord", () => {
     it("returns true when the key existed and was deleted", () => {
       window.localStorage.setItem("del_key", JSON.stringify({ a: 1 }));
-      expect(removeRecord("del_key")).toBe(true);
+      expect(deleteRecord("del_key")).toBe(true);
       expect(window.localStorage.getItem("del_key")).toBeNull();
     });
 
     it("returns false when the key did not exist", () => {
-      expect(removeRecord("missing_key")).toBe(false);
+      expect(deleteRecord("missing_key")).toBe(false);
     });
 
     it("returns false and warns when getItem throws", () => {
@@ -121,7 +121,7 @@ describe("storage", () => {
         },
       });
       try {
-        expect(removeRecord("blocked_key")).toBe(false);
+        expect(deleteRecord("blocked_key")).toBe(false);
         expect(console.warn).toHaveBeenCalled();
       } finally {
         Object.defineProperty(Storage.prototype, "getItem", descriptor);
@@ -130,7 +130,7 @@ describe("storage", () => {
 
     it("passes a custom caller name to the warning", () => {
       window.localStorage.setItem("named", "x");
-      expect(removeRecord("named", "MyControl")).toBe(true);
+      expect(deleteRecord("named", "MyControl")).toBe(true);
       expect(console.warn).not.toHaveBeenCalled();
     });
   });

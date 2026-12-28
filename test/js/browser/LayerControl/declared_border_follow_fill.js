@@ -11,7 +11,7 @@
 // Optional [fillColor] sets the leaf's fill through the fill row so the
 // derived stroke can be asserted against a KNOWN fill color.
 ([layerName, fillColor] = []) => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const byName =
     api && Array.isArray(layerList())

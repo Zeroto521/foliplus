@@ -1,9 +1,9 @@
 () => {
   // Snapshot before deleting the heatmap's own layer: what's selected, the
   // heatmap's layer id, cache status, whether the canvas is still registered
-  // with LayerAPI, and the total row count.
+  // with LayerApi, and the total row count.
   const m = window.__heatmapCtrl.mgr;
-  const api = window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus.layerApi;
   const layers = api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   return {
     selected: m.selectedLayerId,

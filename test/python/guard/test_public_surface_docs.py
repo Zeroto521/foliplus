@@ -3,14 +3,14 @@
 A symbol can be retired or renamed while the Unreleased CHANGELOG and the guide
 prose still advertise it - `core.layer.readLayerPaint` did. The existing guards
 cover the guide's member table against the interface, but nothing reads the
-prose or the CHANGELOG. This guard reuses DEB's one LayerAPI member extraction
+prose or the CHANGELOG. This guard reuses DEB's one LayerApi member extraction
 (:func:`collect_public_surface`) and scans only:
 
 * the CHANGELOG **Unreleased** section - released notes are history and must
   never be rewritten; and
 * ``doc/source/guide/*.md``.
 
-Every ``LayerAPI.<name>`` must be a member of the interface and every
+Every ``LayerApi.<name>`` must be a member of the interface and every
 ``core.layer.<name>`` must be an export of ``core/layer``. A token-level
 allowlist keys an exact ``(path, token)`` with a reason and asserts the token
 still exists, so an allowance cannot outlive what it excused.
@@ -21,7 +21,7 @@ The same scan owns the public entry points:
   ``MAP_API_MOUNTS`` must be documented;
 * ``window.foliplus.<name>`` must be a ``Foliplus`` member;
 * ``window.foliplus.platform.<module>[.<export>]`` must name a module in
-  ``PUBLIC_RUNTIME_EXPORTS`` (and an export in that module's ``public`` list);
+  ``PUBLIC_RUNTIME_MODULES`` (and an export in that module's ``public`` list);
   a guide page that names a module must name every ``public`` export and no
   ``internal`` one, and every manifest module must be documented somewhere;
 * the ``guide/index.md`` toctree must equal the ``guide/*.md`` page set.
@@ -46,7 +46,7 @@ GUIDE_INDEX = "doc/source/guide/index.md"
 CORE_LAYER = "foliplus/js/core/layer"
 GLOBAL_TYPES = "foliplus/js/type/global.d.ts"
 MAP_API = "foliplus/js/core/mapApi.ts"
-SCAN_REGISTRY = "script/build/scan-registry.mjs"
+GLOBAL_SURFACE = "script/build/global-surface.mjs"
 
 # The check script is not an installed package (no __init__.py chain), so load
 # it by path like test/python/script/check/test_dead_barrel_export.py does.
@@ -54,7 +54,7 @@ _DEAD_BARREL = runpy.run_path(str(ROOT / "script" / "check" / "dead_barrel_expor
 collect_public_surface = _DEAD_BARREL["collect_public_surface"]
 parse_file = _DEAD_BARREL["parse_file"]
 
-TOKEN_RE = re.compile(r"\b(LayerAPI|core\.layer)\.([A-Za-z_$][\w$]*)")
+TOKEN_RE = re.compile(r"\b(LayerApi|core\.layer)\.([A-Za-z_$][\w$]*)")
 MAP_TOKEN_RE = re.compile(r"\bmap\.foliplus\.([A-Za-z_$][\w$]*)")
 WINDOW_TOKEN_RE = re.compile(r"\bwindow\.foliplus\.([A-Za-z_$][\w$]*)")
 PLATFORM_TOKEN_RE = re.compile(
@@ -81,9 +81,21 @@ ALLOWED: Allowance = {
     ("CHANGELOG.md", "window.foliplus.common"): (
         "Breaking note: the common tier was renamed to platform"
     ),
+    ("CHANGELOG.md", "map.foliplus.LayerAPI"): (
+        "Breaking note: the per-map handle is renamed to layerApi"
+    ),
+    ("CHANGELOG.md", "window.foliplus.schema"): (
+        "Breaking note: schema is renamed to runtimeFingerprint"
+    ),
+    ("CHANGELOG.md", "window.foliplus.schema_fingerprint"): (
+        "Breaking note: schema_fingerprint is renamed to contractFingerprint"
+    ),
     # The guide explains what was retired; the sentence must stay truthful.
     ("doc/source/guide/layer-api.md", "map.foliplus.filterStore"): (
         "explains the retired filter store"
+    ),
+    ("doc/source/guide/layer-api.md", "map.foliplus.LayerAPI"): (
+        "explains the renamed per-map handle"
     ),
 }
 
@@ -225,40 +237,45 @@ def map_api_mount_fields(text: str) -> set[str]:
 
 
 def _string_list(surface: str, key: str) -> list[str] | None:
-    """The quoted names of ``key: [...]`` inside one manifest entry."""
-    match = re.search(rf"\b{key}\s*:\s*\[([^\]]*)\]", surface)
+    """The quoted names of ``key: [...]`` inside one manifest entry (the value
+    may be wrapped in ``Object.freeze([...])``)."""
+    match = re.search(rf"\b{key}\s*:\s*(?:Object\.freeze\(\s*)?\[([^\]]*)\]", surface)
     if match is None:
         return None
     return re.findall(r'"([^"]*)"', match.group(1))
 
 
 def public_runtime_exports(text: str) -> dict[str, dict[str, list[str]]]:
-    """``PUBLIC_RUNTIME_EXPORTS`` as ``spec -> {public: [...], internal: [...]}``.
+    """``PUBLIC_RUNTIME_MODULES`` as ``spec -> {public: [...], internal: [...]}``.
 
-    Read from the object literal in ``scan-registry.mjs`` (the same single
-    source the build consumes) so this guard never keeps a copy of the list;
-    a malformed literal raises instead of returning a smaller manifest.
+    Read from the single-source manifest in ``global-surface.mjs`` (the same
+    table scan-registry.mjs derives its public runtime surface from) so this
+    guard never keeps a copy of the list; a malformed literal raises instead of
+    returning a smaller manifest.
     """
     source = strip_js_comments(text)
-    match = re.search(r"\bPUBLIC_RUNTIME_EXPORTS\s*=\s*\{", source)
+    match = re.search(
+        r"\bPUBLIC_RUNTIME_MODULES\s*=\s*(?:Object\.freeze\(\s*)?\{",
+        source,
+    )
     if match is None:
         return {}
     body = balanced_body(source, match.end() - 1, "{", "}")
     manifest: dict[str, dict[str, list[str]]] = {}
-    entries = list(re.finditer(r'"([^"]+)"\s*:\s*\{', body))
+    entries = list(re.finditer(r'"([^"]+)"\s*:\s*(?:Object\.freeze\(\s*)?\{', body))
     for entry in entries:
         spec = entry.group(1)
         if spec in manifest:
-            raise ValueError(f"PUBLIC_RUNTIME_EXPORTS: duplicate entry {spec}")
+            raise ValueError(f"PUBLIC_RUNTIME_MODULES: duplicate entry {spec}")
         surface = balanced_body(body, entry.end() - 1, "{", "}")
         public = _string_list(surface, "public")
         internal = _string_list(surface, "internal")
         if public is None or internal is None:
-            raise ValueError(f"PUBLIC_RUNTIME_EXPORTS: {spec} lacks public/internal")
+            raise ValueError(f"PUBLIC_RUNTIME_MODULES: {spec} lacks public/internal")
         overlap = set(public) & set(internal)
         if overlap:
             raise ValueError(
-                f"PUBLIC_RUNTIME_EXPORTS: {spec} classifies {sorted(overlap)} twice"
+                f"PUBLIC_RUNTIME_MODULES: {spec} classifies {sorted(overlap)} twice"
             )
         manifest[spec] = {"public": public, "internal": internal}
     return manifest
@@ -347,7 +364,7 @@ def token_problems(
     allowed: Allowance | None = None,
     seen: set[tuple[str, str]] | None = None,
 ) -> list[str]:
-    """Stale LayerAPI/core.layer identifiers, one problem per token."""
+    """Stale LayerApi/core.layer identifiers, one problem per token."""
     allowed = ALLOWED if allowed is None else allowed
     seen = set() if seen is None else seen
     problems: list[str] = []
@@ -356,7 +373,7 @@ def token_problems(
             namespace, name = match.groups()
             if _allowed(path, match.group(0), seen, allowed):
                 continue
-            known = members if namespace == "LayerAPI" else core_exports
+            known = members if namespace == "LayerApi" else core_exports
             if name not in known:
                 problems.append(
                     f"{path}:{lineno}: {namespace}.{name} is not a known symbol"
@@ -411,7 +428,7 @@ def window_token_problems(
             if surface is None:
                 problems.append(
                     f"{path}:{lineno}: window.foliplus.platform.{module} "
-                    "is not in PUBLIC_RUNTIME_EXPORTS"
+                    "is not in PUBLIC_RUNTIME_MODULES"
                 )
             elif export is not None and export not in surface["public"]:
                 problems.append(
@@ -541,7 +558,7 @@ def precondition_problems(
     """Anti-vacuous gates: a moved interface or an empty scan must fail loudly."""
     problems: list[str] = []
     if not members:
-        problems.append(f"{CORE_LAYER}: no LayerAPI members found")
+        problems.append(f"{CORE_LAYER}: no LayerApi members found")
     if not core_exports:
         problems.append(f"{CORE_LAYER}: no exports found")
     if not unreleased:
@@ -566,7 +583,7 @@ def surface_precondition_problems(
     if not mounts:
         problems.append(f"{MAP_API}: no MAP_API_MOUNTS fields found")
     if not manifest:
-        problems.append(f"{SCAN_REGISTRY}: no PUBLIC_RUNTIME_EXPORTS entries found")
+        problems.append(f"{GLOBAL_SURFACE}: no PUBLIC_RUNTIME_MODULES entries found")
     return problems
 
 
@@ -579,7 +596,7 @@ def scan_problems(root: Path = ROOT) -> list[str]:
     window_members = interface_members(global_types, "Foliplus")
     mounts = map_api_mount_fields((root / MAP_API).read_text(encoding="utf-8"))
     manifest = public_runtime_exports(
-        (root / SCAN_REGISTRY).read_text(encoding="utf-8")
+        (root / GLOBAL_SURFACE).read_text(encoding="utf-8")
     )
 
     changelog = (root / CHANGELOG).read_text(encoding="utf-8")
@@ -633,9 +650,9 @@ def scan_problems(root: Path = ROOT) -> list[str]:
 
 def test_flags_an_unknown_layerapi_member() -> None:
     problems = token_problems(
-        [(1, "`LayerAPI.ghost(id)`")], "x.md", {"getStyle"}, {"read"}
+        [(1, "`LayerApi.ghost(id)`")], "x.md", {"getStyle"}, {"read"}
     )
-    assert problems == ["x.md:1: LayerAPI.ghost is not a known symbol"]
+    assert problems == ["x.md:1: LayerApi.ghost is not a known symbol"]
 
 
 def test_flags_an_unknown_core_layer_export() -> None:
@@ -646,12 +663,12 @@ def test_flags_an_unknown_core_layer_export() -> None:
 
 
 def test_released_section_is_not_scanned() -> None:
-    text = "## [Unreleased]\n- fine\n## [0.4.0]\n- `LayerAPI.setVisible` was removed\n"
+    text = "## [Unreleased]\n- fine\n## [0.4.0]\n- `LayerApi.setVisible` was removed\n"
     assert [line for _, line in unreleased_lines(text)] == ["- fine"]
 
 
 def test_nested_capability_access_checks_the_first_segment_only() -> None:
-    lines = [(1, "`LayerAPI.capabilities.events`")]
+    lines = [(1, "`LayerApi.capabilities.events`")]
     assert token_problems(lines, "x.md", {"capabilities"}, set()) == []
 
 
@@ -662,17 +679,17 @@ def test_a_module_path_is_not_a_token() -> None:
 
 
 def test_allowlist_matches_an_exact_token() -> None:
-    allowed = {("x.md", "LayerAPI.ghost"): "released note"}
+    allowed = {("x.md", "LayerApi.ghost"): "released note"}
     seen: set[tuple[str, str]] = set()
-    lines = [(1, "`LayerAPI.ghost` is historical")]
+    lines = [(1, "`LayerApi.ghost` is historical")]
     assert token_problems(lines, "x.md", set(), set(), allowed, seen) == []
-    assert seen == {("x.md", "LayerAPI.ghost")}
+    assert seen == {("x.md", "LayerApi.ghost")}
 
 
 def test_allowlist_that_no_longer_matches_is_stale() -> None:
-    allowed = {("x.md", "LayerAPI.ghost"): "released note"}
+    allowed = {("x.md", "LayerApi.ghost"): "released note"}
     assert stale_allowlist(set(), allowed) == [
-        "x.md: stale allowlist entry: LayerAPI.ghost (released note)"
+        "x.md: stale allowlist entry: LayerApi.ghost (released note)"
     ]
 
 
@@ -685,7 +702,7 @@ def test_missing_unreleased_section_is_a_problem() -> None:
 
 def test_empty_member_set_is_rejected() -> None:
     problems = precondition_problems(set(), set(), [(2, "- x")], 0)
-    assert "foliplus/js/core/layer: no LayerAPI members found" in problems
+    assert "foliplus/js/core/layer: no LayerApi members found" in problems
     assert "foliplus/js/core/layer: no exports found" in problems
     assert "doc/source/guide: no guide pages found" in problems
 
@@ -723,7 +740,7 @@ def test_mount_parser_reads_every_field() -> None:
 
 def test_manifest_parser_reads_public_and_internal() -> None:
     source = """
-    const PUBLIC_RUNTIME_EXPORTS = {
+    const PUBLIC_RUNTIME_MODULES = {
       "platform/demo": {
         public: ["a", "b"],
         internal: ["c"],
@@ -737,7 +754,7 @@ def test_manifest_parser_reads_public_and_internal() -> None:
 
 def test_manifest_parser_rejects_a_duplicate_entry() -> None:
     source = """
-    const PUBLIC_RUNTIME_EXPORTS = {
+    const PUBLIC_RUNTIME_MODULES = {
       "platform/demo": { public: ["a"], internal: [] },
       "platform/demo": { public: ["b"], internal: [] },
     };
@@ -752,7 +769,7 @@ def test_manifest_parser_rejects_a_duplicate_entry() -> None:
 
 def test_manifest_parser_rejects_an_unclassified_name() -> None:
     source = """
-    const PUBLIC_RUNTIME_EXPORTS = {
+    const PUBLIC_RUNTIME_MODULES = {
       "platform/demo": { public: ["a"], internal: ["a"] },
     };
     """
@@ -765,7 +782,7 @@ def test_manifest_parser_rejects_an_unclassified_name() -> None:
 
 
 def test_map_token_must_be_a_member() -> None:
-    problems = map_token_problems([(1, "`map.foliplus.ghost`")], "x.md", {"LayerAPI"})
+    problems = map_token_problems([(1, "`map.foliplus.ghost`")], "x.md", {"LayerApi"})
     assert problems == ["x.md:1: map.foliplus.ghost is not a MapFoliplus member"]
 
 
@@ -782,7 +799,7 @@ def test_platform_module_must_be_in_the_manifest() -> None:
         [(1, "`window.foliplus.platform.ghost`")], "x.md", {"platform"}, {}
     )
     assert problems == [
-        "x.md:1: window.foliplus.platform.ghost is not in PUBLIC_RUNTIME_EXPORTS"
+        "x.md:1: window.foliplus.platform.ghost is not in PUBLIC_RUNTIME_MODULES"
     ]
 
 
@@ -900,7 +917,7 @@ def test_surface_preconditions_reject_empty_sources() -> None:
         "foliplus/js/type/global.d.ts: no MapFoliplus members found",
         "foliplus/js/type/global.d.ts: no Foliplus members found",
         "foliplus/js/core/mapApi.ts: no MAP_API_MOUNTS fields found",
-        "script/build/scan-registry.mjs: no PUBLIC_RUNTIME_EXPORTS entries found",
+        "script/build/global-surface.mjs: no PUBLIC_RUNTIME_MODULES entries found",
     ]
 
 

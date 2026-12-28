@@ -37,7 +37,7 @@ describe("generic filter declaration seeding", () => {
     // ...but the slot is NOT owned: a declaration is construction-time state,
     // and only a user write (setLayerFilter) takes the slot and persists.
     expect(
-      manager.getFilterSlot("overlay1", FILTER_SOURCE.GENERIC)?.owned === true,
+      manager.getFilterSlot("overlay1", FILTER_SOURCE.GENERIC)?.intentOwned === true,
     ).toBe(false);
     // The registry row keeps the read-only declaration; the committed value is
     // the store's, which reads back the declaration until a user writes.
@@ -66,7 +66,7 @@ describe("generic filter declaration seeding", () => {
       range: [4, 9],
     });
     expect(
-      manager.getFilterSlot("overlay1", FILTER_SOURCE.GENERIC)?.owned === true,
+      manager.getFilterSlot("overlay1", FILTER_SOURCE.GENERIC)?.intentOwned === true,
     ).toBe(true);
     expect(manager.getFilterValue("overlay1", FILTER_SOURCE.GENERIC)).toEqual({
       kind: "atom",
@@ -233,7 +233,7 @@ describe("genericFilterModel — enum dimensions", () => {
     expect(manager.genericFilterModel("overlay1")!.fields).toEqual([
       { value: "kind", label: "kind", numeric: false },
     ]);
-    expect(manager.isFilterable("overlay1")).toBe(true);
+    expect(manager.hasFilterFields("overlay1")).toBe(true);
   });
 
   it("truncates a large enum domain to the panel limit and marks it", () => {
@@ -315,5 +315,71 @@ describe("genericFilterModel — enum dimensions", () => {
       invalidateFields: vi.fn(),
     });
     expect(manager.genericFilterModel("overlay1")).toBeNull();
+  });
+});
+
+// ── LayerApi.canFilter: the panel gate as a public read ─────────────────
+// The ⋮ menu's Filter entry and the public read are one judgement: the row
+// declares the capability (`filterProvider` + `filterSetter`, never inferred
+// from style delegation) and it has something to filter — the bounded probe,
+// a committed/declared value, or a component-owned model.
+describe("LayerApi.canFilter — the panel gate", () => {
+  it("answers true for a generic data layer that carries a filterable field", () => {
+    // The capability half is injected at registration; the presence half is
+    // the bounded probe, so the menu renders an entry and the read agrees.
+    const leaf = {
+      options: {},
+      feature: { properties: { mag: 1 } },
+      getElement: () => document.createElement("path"),
+    };
+    const layer = { options: {}, eachLayer: (fn: (l: unknown) => void) => fn(leaf) };
+    const { manager, map } = initFixture({
+      data: [{ id: "gate1", name: "G", role: "overlay", layer }],
+    });
+    expect(manager.canFilter("gate1")).toBe(true);
+    // The public slot, not only the class method: the facade forwards to this
+    // one judgement (the probe-true branch).
+    expect(map.foliplus.layerApi.canFilter("gate1")).toBe(true);
+  });
+
+  it("answers false when the row declares no filter capability", () => {
+    // Base layers never receive the generic capability pair, so the menu shows
+    // no Filter entry; the public read must not answer a yes the menu
+    // contradicts.
+    const { manager, map } = initFixture({
+      data: [{ id: "gateBase", name: "Base", role: "base", layer: polygonLayer() }],
+    });
+    expect(manager.layerRegistry.get("gateBase")?.filterProvider).toBeNull();
+    expect(manager.canFilter("gateBase")).toBe(false);
+    // The capability half alone can answer false through the public slot.
+    expect(map.foliplus.layerApi.canFilter("gateBase")).toBe(false);
+  });
+
+  it("answers true for a component-owned model with no generic field", () => {
+    // The Heatmap shape: the row declares its own pair and its provider answers
+    // a model, so the bounded generic probe reads false while the entry the
+    // panel offers is real.
+    const provider = vi.fn(() => ({ dimensions: [], kept: 0, total: 0 }));
+    const { manager, map } = initFixture({ data: [] });
+    manager.registerLayer({
+      id: "gateOwned",
+      name: "Owned",
+      role: "overlay",
+      layer: null,
+      filterProvider: provider,
+      filterSetter: () => {},
+    });
+    expect(manager.hasFilterFields("gateOwned")).toBe(false);
+    expect(manager.canFilter("gateOwned")).toBe(true);
+    // The `filterProvider() !== null` branch, read through the public slot.
+    expect(map.foliplus.layerApi.canFilter("gateOwned")).toBe(true);
+  });
+
+  it("is mounted on the public facade as the same judgement", () => {
+    // The mounted LayerApi exposes the gate, not the bare probe: a consumer
+    // reading `canFilter` gets exactly what the menu decides.
+    const { manager, map } = initFixture({ data: [] });
+    manager.registerLayer({ id: "gate3", name: "G3", role: "overlay" });
+    expect(map.foliplus.layerApi.canFilter("gate3")).toBe(manager.canFilter("gate3"));
   });
 });

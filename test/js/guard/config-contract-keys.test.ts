@@ -10,7 +10,7 @@
 //   zoom_range      zoomRange          LayerInfo.zoomRange, INTENT.ZOOM_RANGE
 //   fill_author     fillAuthor         LayerInfo.fillAuthor
 //   per_feature     perFeature         FillAuthor.perFeature
-//   base_url        baseUrl            CONF-only (ProviderConfig payload)
+//   base_url        baseUrl            CONF-only (CustomProvider payload)
 //   throttle_ms     throttleMs         GeocodeProvider.throttleMs
 //
 // Three failure modes, all of them shipped or nearly shipped before:

@@ -13,6 +13,7 @@ class TestVersion:
     def test_all_exports(self):
         expected = [
             "BaseControl",
+            "CustomProvider",
             "ExportControl",
             "FullscreenControl",
             "HeatmapControl",
@@ -20,6 +21,8 @@ class TestVersion:
             "LocaleConfig",
             "LocateControl",
             "MeasureControl",
+            "ProviderEndpoint",
+            "ProviderOverrides",
             "ScaleControl",
             "SearchControl",
         ]
@@ -30,6 +33,7 @@ class TestVersion:
         """__all__ must match actual public API."""
         expected = {
             "BaseControl",
+            "CustomProvider",
             "ExportControl",
             "FullscreenControl",
             "HeatmapControl",
@@ -37,6 +41,8 @@ class TestVersion:
             "LocaleConfig",
             "LocateControl",
             "MeasureControl",
+            "ProviderEndpoint",
+            "ProviderOverrides",
             "ScaleControl",
             "SearchControl",
         }

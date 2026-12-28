@@ -1,8 +1,8 @@
 // Shared fixtures for MeasureControl unit tests.
 //
-// makeManager mirrors the measure runtime globals (L, the map, and LayerAPI)
+// makeManager mirrors the measure runtime globals (L, the map, and LayerApi)
 // and returns a manager whose store and filter record can be exercised without
-// a browser; mockLayerAPI is the CreateLayersAPI stub both factories share.
+// a browser; mockLayerApi is the LayersHandle stub both factories share.
 // The module mocks stay in each test file: they must be hoisted above the
 // manager import, and a fixture cannot register them on the caller's behalf.
 import { configureTestFilterStore } from "../../filterStore.fixture.js";
@@ -19,8 +19,8 @@ export { loadFeature, loadGeoJSON, loadGeometry } from "../fixture.js";
 /** Maps makeManager created, torn down by resetMeasureControlState. */
 const createdMaps: L.Map[] = [];
 
-/** Shared mock LayerAPI factory — builds a CreateLayersAPI with spy methods. */
-function mockLayerAPI() {
+/** Shared mock LayerApi factory — builds a LayersHandle with spy methods. */
+function mockLayerApi() {
   // The real mainLayer is a Leaflet LayerGroup; the filter's visibility path
   // asks it which leaves are attached, so the mock tracks membership too.
   const attached = new Set<unknown>();
@@ -85,7 +85,7 @@ function makeManager(opts?: {
 
   const env = opts?.env ?? makeControlEnv();
 
-  const layers = mockLayerAPI();
+  const layers = mockLayerApi();
 
   // Mock L marker / circleMarker / divIcon for mode.ts side effects
   const mkMarker = () => {
@@ -135,17 +135,17 @@ function makeManager(opts?: {
       hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
       interaction: { shortcuts: [] as Array<Record<string, unknown>> },
       events: { emit: vi.fn(), publish: vi.fn() },
-      LayerAPI: {
+      layerApi: {
         createLayers: vi.fn(() => layers),
-        dropPersisted: vi.fn(() => true),
-        dataChanged: vi.fn(),
+        clearPersisted: vi.fn(() => true),
+        notifyDataChanged: vi.fn(),
       },
     },
   };
 
   createdMaps.push(map);
   if (opts?.bareFilterApi) {
-    delete (map.foliplus as { LayerAPI?: unknown }).LayerAPI;
+    delete (map.foliplus as { layerApi?: unknown }).layerApi;
   } else {
     configureTestFilterStore(map);
   }
@@ -177,4 +177,4 @@ function resetMeasureControlState() {
   window.CONFIG = { ...window.CONFIG, filter: null };
 }
 
-export { makeManager, mockLayerAPI, resetMeasureControlState };
+export { makeManager, mockLayerApi, resetMeasureControlState };

@@ -161,7 +161,7 @@ describe("LayerSurface.materialize", () => {
       id: "heat",
       layer: null,
       paneName: `${CONST.CANVAS_PANE_PREFIX}heat`,
-      canvas: true,
+      hasCanvas: true,
     });
     // A canvas surface has no layer to pin — materialize is a no-op.
     const reconcile = vi.spyOn(host, "pinLateContent");
@@ -310,7 +310,7 @@ describe("LayerSurface.destroy", () => {
     const surface = new LayerSurface(host, {
       id: "heat",
       layer: null,
-      canvas: true,
+      hasCanvas: true,
       paneName: "foliplus-canvas-heat",
     });
     surface.materialize();
@@ -445,7 +445,7 @@ describe("LayerSurface.geometryType / invalidate", () => {
       id: "heat",
       layer: null,
       paneName: `${CONST.CANVAS_PANE_PREFIX}heat`,
-      canvas: true,
+      hasCanvas: true,
     });
     expect(surface.geometryType()).toBeNull();
     expect(surface.geometryType()).toBeNull();
@@ -520,7 +520,7 @@ describe("LayerSurface.geometryType / invalidate", () => {
       id: "empty",
       layer: null,
       paneName: `${CONST.CANVAS_PANE_PREFIX}empty`,
-      canvas: true,
+      hasCanvas: true,
     });
     expect(() => surface.invalidate()).not.toThrow();
     expect(surface.geometryType()).toBeNull();

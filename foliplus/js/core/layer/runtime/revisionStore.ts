@@ -11,7 +11,7 @@
 //
 // Page-global by design: this is one module-level store shared by every map and
 // LayerControl on the page. A revision is keyed by (owner, layer scope), where
-// owner is the map itself: the standalone LayerAPI and a mounted
+// owner is the map itself: the standalone LayerApi and a mounted
 // LayerController share one counter per map, one layer object mounted on two
 // maps keeps one counter per map, and map A forgetting the layer cannot reset
 // map B's counter to zero.

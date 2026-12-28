@@ -41,7 +41,7 @@ export const makeOwner = (values: number[]) => {
     numericFields: ["magnitude"],
     ranges: { magnitude: range },
   };
-  let filter: LayerFilter;
+  let filter: LayerFilter | undefined;
   return {
     filterProvider: (): LayerFilterModel => ({
       dimensions: [
@@ -56,7 +56,7 @@ export const makeOwner = (values: number[]) => {
       kept: selectIndices(snapshot, filter, snapshot.points.length).size,
       total: values.length,
     }),
-    filterSetter: (f: LayerFilter) => {
+    filterSetter: (f: LayerFilter | undefined) => {
       filter = f;
     },
     get filter() {
@@ -93,7 +93,7 @@ export const makeEnumOwner = (
         total: options.length * 2,
       };
     },
-    filterSetter: (next: LayerFilter) => {
+    filterSetter: (next: LayerFilter | undefined) => {
       filter = next;
     },
     get filter() {

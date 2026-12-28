@@ -174,10 +174,14 @@ def test_non_integer_index_kinds_are_rejected(index: object) -> None:
         validate_normalizer({"suggest": {"$index": [{"$get": "$.a"}, index]}})
 
 
-def test_provider_config_schema_references_the_named_normalizer_type() -> None:
+def test_provider_config_schema_uses_inline_override_shape() -> None:
     data = json.loads(schema_to_json())
     shape = data["controls"]["SearchControl"]["provider_config"]["shape"]
-    assert shape["normalize"] == ["NormalizerSpec", "?"]
+    assert shape == {
+        "base_url": ["string", "?"],
+        "throttle_ms": ["number", "?"],
+        "headers": [{"*": "string"}, "?"],
+    }
 
 
 _GENERATED: dict[str, Any] = json.loads(_GENERATED_CASES.read_text(encoding="utf-8"))

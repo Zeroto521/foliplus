@@ -44,7 +44,7 @@ interface LayerFilterChangePayload {
 
 /** A bounded category+key signal about one part of the view that moved.
  *  Hints are advisory: subscribers pull the authoritative rows from
- *  LayerAPI.view(). More than the cap collapses to one aggregate hint. */
+ *  LayerApi.view(). More than the cap collapses to one aggregate hint. */
 type ViewChangeHintKind =
   (typeof VIEW_CHANGE_HINT_KIND)[keyof typeof VIEW_CHANGE_HINT_KIND];
 

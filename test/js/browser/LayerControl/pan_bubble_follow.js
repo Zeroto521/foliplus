@@ -7,7 +7,7 @@ async data => {
   const ctrl = window.__layerCtrl;
   if (!ctrl) return { error: "no __layerCtrl" };
   const ui = ctrl.mgr.ui;
-  const api = ctrl.mgr.map.foliplus.LayerAPI;
+  const api = ctrl.mgr.map.foliplus.layerApi;
   const control = document.querySelector(".foliplus-layer-ctrl");
   if (control && !control.classList.contains("foliplus-is-expanded")) {
     control.querySelector(".foliplus-toggle-btn")?.click();

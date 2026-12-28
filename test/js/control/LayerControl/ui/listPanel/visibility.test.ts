@@ -29,7 +29,7 @@ import { intentVisibleOf } from "#control/LayerControl/ui/projection.js";
 // transition.
 //
 // Two entry points drive `applyVisibility`: the panel's checkbox and
-// `LayerAPI.setVisible`, which a host page calls to hide a layer by id.
+// `LayerApi.setVisible`, which a host page calls to hide a layer by id.
 // `handleChange` is the original caller and was the only one when the
 // transition had a body ?the bottom half pins the checkbox side, so the
 // delegation cannot regress silently.
@@ -519,7 +519,7 @@ describe("applyVisibility", () => {
 // ---------------------------------------------------------------------------
 // Manager façade
 //
-// `LayerController.setVisible` is the `LayerAPI` entry point. It adds only the
+// `LayerController.setVisible` is the `LayerApi` entry point. It adds only the
 // pre-flight checks ?id resolution, panel presence, the registry warning ?
 // and then delegates, so a layer can be controlled from outside the panel.
 // ---------------------------------------------------------------------------

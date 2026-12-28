@@ -113,13 +113,14 @@ HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
 vi.stubGlobal("__FOLIPLUS_VERSION__", "test-version");
 vi.stubGlobal("__FOLIPLUS_SCHEMA__", "test-schema");
 
-// Mock window.foliplus runtime (must be set before module imports that capture it)
+// Mock window.foliplus runtime (must be set before module imports that capture
+// it). The hint module exports are internal to `#core/overlay`; the per-map
+// `map.foliplus.hint` set/clear/registerIcon API is the public hint surface and
+// there is no module-level hint registry on `window.foliplus`.
 window.foliplus = {
-  hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
   geocode: vi.fn(),
   reverseGeocode: vi.fn(() => Promise.resolve("")),
   cacheSuggestion: vi.fn(),
-  HINT_DURATION: { SHORT: 1200, MEDIUM: 2500, LONG: 4000, PERSIST: 0 },
 };
 
 // Mock L (Leaflet)

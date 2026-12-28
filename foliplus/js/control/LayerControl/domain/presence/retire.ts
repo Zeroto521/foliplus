@@ -20,7 +20,7 @@ import {
   type Command,
   type FolderView,
   LAYER_COMMAND,
-  type LayerAPI,
+  type LayerApi,
   type LayerKind,
   type LayerRecord,
   type LayerRegistry,
@@ -64,7 +64,7 @@ interface PresenceRetireDeps {
   leafClassCache: ReturnType<typeof createLeafElementCache>;
   filterProbe: Map<string, { revision: number; has: boolean }>;
   filterCache: FilterCache;
-  layerApiOf: () => LayerAPI;
+  layerApiOf: () => LayerApi;
   counts: ReturnType<typeof createCounts>;
   label: LabelManager;
   apply: (cmd: Command) => void;

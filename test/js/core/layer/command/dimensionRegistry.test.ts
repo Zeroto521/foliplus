@@ -30,10 +30,10 @@ describe("dimension registry projections", () => {
     expect(dimensionOfIntentKey("not-an-intent" as never)).toBeUndefined();
   });
 
-  it("advertises exactly the DIM dimensions as capabilities.dims", () => {
-    // capabilities.dims is Object.values(DIM): a missing or ghost dimension
+  it("advertises exactly the DIM dimensions as capabilities.dimensions", () => {
+    // capabilities.dimensions is Object.values(DIM): a missing or ghost dimension
     // would advertise a capability the runtime does not have (or hide one).
-    expect(LAYER_API_CAPABILITIES.dims).toEqual(Object.values(DIM));
+    expect(LAYER_API_CAPABILITIES.dimensions).toEqual(Object.values(DIM));
   });
 
   it("turns RED on a missing dimension and on a ghost dimension", () => {
@@ -45,7 +45,7 @@ describe("dimension registry projections", () => {
         ...[...actual].filter(key => !expected.has(key)).map(key => `ghost ${key}`),
       ];
     };
-    const real = [...LAYER_API_CAPABILITIES.dims];
+    const real = [...LAYER_API_CAPABILITIES.dimensions];
     expect(problems(real)).toEqual([]);
     expect(problems(real.filter(key => key !== DIM.OPACITY))).toEqual([
       `missing ${DIM.OPACITY}`,

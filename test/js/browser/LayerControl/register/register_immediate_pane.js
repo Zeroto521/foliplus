@@ -8,7 +8,7 @@
 // is the whole promise of the step. Read the DOM (and the public
 // `getLayerPanes`), not the manager's private records.
 fixtures => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   if (!api) return null;
   const marker = L.marker(fixtures.marker);
   const poly = L.polyline(fixtures.line);

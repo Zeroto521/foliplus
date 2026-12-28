@@ -7,7 +7,7 @@
   const ctrl = window.__layerCtrl;
   if (!ctrl) return { error: "no __layerCtrl" };
   const map = ctrl.mgr.map;
-  const api = map.foliplus.LayerAPI;
+  const api = map.foliplus.layerApi;
 
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const layerOf = name =>

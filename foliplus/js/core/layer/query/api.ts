@@ -1,4 +1,4 @@
-// core/layer/query/api — the single read facade over LayerAPI's pure read slots.
+// core/layer/query/api — the single read facade over LayerApi's pure read slots.
 //
 // A host or a sibling control reads a layer through this facade, never through
 // a second registry/DOM entry. The facade only delegates: it does not resolve a
@@ -6,10 +6,10 @@
 // is the one write-side bridge and forwards verbatim to the controller's
 // existing applyCommand funnel.
 import type { Command, CommandOutcome } from "../command/dispatch.js";
-import type { LayerAPI, LayerView } from "./type.js";
+import type { LayerApi, LayerView } from "./type.js";
 
 type LayerQueryFacade = Pick<
-  LayerAPI,
+  LayerApi,
   | "view"
   | "getLayer"
   | "forEachFeature"
@@ -32,7 +32,7 @@ const EMPTY_VIEW: LayerView = Object.freeze({
   version: 0,
 });
 
-/** Bind the read surface of either LayerAPI implementation. A source slot the
+/** Bind the read surface of either LayerApi implementation. A source slot the
  *  caller does not supply keeps the lightweight stub's documented fallback, so
  *  a facade read never invents a verdict, a layer or a count. */
 const layerQueryOf = (source: LayerQuerySource): Required<LayerQueryFacade> => ({

@@ -170,7 +170,7 @@ class TestSearchControlDeclarativeNormalizer:
                     "$object": {
                         "lng": {"$index": [{"$get": "$.geometry.coordinates"}, 0]},
                         "lat": {"$index": [{"$get": "$.geometry.coordinates"}, 1]},
-                        "display_name": {
+                        "displayName": {
                             "$coalesce": [{"$get": "$.properties.name"}, ""]
                         },
                     }

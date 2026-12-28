@@ -1,6 +1,6 @@
 // core/layer/paint/read — read the paint a layer actually draws, one color per geometry face.
 //
-// `LayerAPI.getStyle` answers "what did the panel resolve" (declared / intent
+// `LayerApi.getStyle` answers "what did the panel resolve" (declared / intent
 // plus provenance); this answers the downstream question "what color is the
 // map drawing". It reads the live Leaflet options of every leaf, so a
 // third-party `setStyle` / `setIcon` is visible here even though no
@@ -12,6 +12,7 @@
 // geometry-face predicates in `runtime/capabilityProbe`, the hostile-getter
 // guard in `runtime/safeRead` and the leaf recursion in `runtime/walkLeaf`.
 // Nothing here re-derives a color algorithm the panel owns.
+import { PAINT_KIND, type PaintFace, type PaintKind } from "../const.js";
 import {
   isArealStyleLeaf,
   isLineStyleLeaf,
@@ -22,9 +23,6 @@ import { walkLeaf } from "../runtime/walkLeaf.js";
 import { markerColorHexOf, resolveChassisPaint } from "#core/leaflet/index.js";
 import { isFiniteNumber } from "#core/value/index.js";
 import { paintColorOf } from "#platform/color.js";
-
-/** Which geometry face one leaf paints. */
-type PaintFace = "areal" | "line" | "marker";
 
 /** One leaf's paint. `border` is the stroke color; a marker has no stroke. */
 interface LeafPaint {
@@ -52,7 +50,7 @@ interface LeafPaint {
  *  A fully transparent fill falls back to the stroke: the fill is not drawn,
  *  so the outline is the only paint, at the stroke's own opacity. */
 interface LayerPaint {
-  readonly kind: PaintFace | "mixed" | "none";
+  readonly kind: PaintKind;
   readonly color: string;
   readonly border: string;
   readonly opacity: number;
@@ -96,13 +94,18 @@ const arealPaintOf = (options: Record<string, unknown>): LeafPaint => {
   const fillOpacity = opacityOf(options.fillOpacity, 0.2);
   const paintsFill = options.fill !== false && fillOpacity > 0 && fill !== "";
   if (paintsFill) {
-    return { kind: "areal", color: fill, border: stroke, opacity: fillOpacity };
+    return {
+      kind: PAINT_KIND.AREAL,
+      color: fill,
+      border: stroke,
+      opacity: fillOpacity,
+    };
   }
   if (stroke === "") {
-    return { kind: "areal", color: "", border: "", opacity: 1 };
+    return { kind: PAINT_KIND.AREAL, color: "", border: "", opacity: 1 };
   }
   return {
-    kind: "areal",
+    kind: PAINT_KIND.AREAL,
     color: stroke,
     border: stroke,
     opacity: opacityOf(options.opacity, 1),
@@ -114,7 +117,7 @@ const arealPaintOf = (options: Record<string, unknown>): LeafPaint => {
 const linePaintOf = (options: Record<string, unknown>): LeafPaint => {
   const stroke = options.stroke === false ? "" : paintColorOf(options.color);
   return {
-    kind: "line",
+    kind: PAINT_KIND.LINE,
     color: stroke,
     border: stroke,
     opacity: stroke === "" ? 1 : opacityOf(options.opacity, 1),
@@ -144,7 +147,7 @@ const markerPaintOf = (
   const percent = options.markerColorOpacity ?? options.marker_color_opacity;
   const opacity =
     color === "" || !isFiniteNumber(percent) ? 1 : opacityOf(percent / 100, 1);
-  return { kind: "marker", color, border: "", opacity };
+  return { kind: PAINT_KIND.MARKER, color, border: "", opacity };
 };
 
 /** The paint of one leaf, or null for a leaf that paints no color carrier
@@ -190,7 +193,12 @@ const readLayerPaint = (layer: unknown, opts: PaintReadOptions = {}): LayerPaint
   const faces = new Set(painted.map(p => p.kind));
   const primary = painted.find(p => p.color === colors[0]);
   return Object.freeze({
-    kind: faces.size === 0 ? "none" : faces.size === 1 ? painted[0].kind : "mixed",
+    kind:
+      faces.size === 0
+        ? PAINT_KIND.NONE
+        : faces.size === 1
+          ? painted[0].kind
+          : PAINT_KIND.MIXED,
     color: colors[0] ?? "",
     border: painted.find(p => p.border !== "")?.border ?? "",
     opacity: primary?.opacity ?? 1,

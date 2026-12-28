@@ -149,21 +149,6 @@ const ALLOWED: ReadonlyArray<{
     reason: "type-only NumberStyle contract, erased at compile time",
   },
   {
-    file: "core/geocode/geocoder.ts",
-    spec: "#foliplus/config-schema.js",
-    reason: "type-only ProviderConfig contract, erased at compile time",
-  },
-  {
-    file: "core/geocode/registry.ts",
-    spec: "#foliplus/config-schema.js",
-    reason: "type-only ProviderConfig contract, erased at compile time",
-  },
-  {
-    file: "core/geocode/providerConfig.ts",
-    spec: "#foliplus/config-schema.js",
-    reason: "type-only ProviderConfig contract, erased at compile time",
-  },
-  {
     file: "core/layer/intent.ts",
     spec: "#foliplus/config-schema.js",
     reason: "type-only NumberStyle contract, erased at compile time",
@@ -245,19 +230,19 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
     file: "core/layer/runtime/filterRuntime.test.ts",
     spec: "#core/layer/runtime/filterRuntime.js",
     reason:
-      "own test of the internal filter runtime; the public LayerAPI has no direct handle to this module and tests reach it through the reviewed internal entry",
+      "own test of the internal filter runtime; the public LayerApi has no direct handle to this module and tests reach it through the reviewed internal entry",
   },
   {
     file: "core/layer/runtime/filterRuntime.change.test.ts",
     spec: "#core/layer/runtime/filterRuntime.js",
     reason:
-      "own test of the core filter-change notification; the public LayerAPI has no direct handle to this internal entry, so it uses the same reviewed exception as filterRuntime.test.ts",
+      "own test of the core filter-change notification; the public LayerApi has no direct handle to this internal entry, so it uses the same reviewed exception as filterRuntime.test.ts",
   },
   {
     file: "core/layer/runtime/filterRuntime.persistence.test.ts",
     spec: "#core/layer/runtime/filterRuntime.js",
     reason:
-      "per-map persistence and adapter-binding aspect of the filter runtime; the public LayerAPI has no direct handle to the binding entry, so it uses the same reviewed exception as filterRuntime.test.ts",
+      "per-map persistence and adapter-binding aspect of the filter runtime; the public LayerApi has no direct handle to the binding entry, so it uses the same reviewed exception as filterRuntime.test.ts",
   },
   {
     file: "core/layer/runtime/filterStore.test.ts",
@@ -275,19 +260,19 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
     file: "filterStore.fixture.ts",
     spec: "#core/layer/runtime/filterRuntime.js",
     reason:
-      "shared test fixture binds the per-map filter runtime adapter and a runtime-backed test LayerAPI face; the internal entry is not public by design",
+      "shared test fixture binds the per-map filter runtime adapter and a runtime-backed test LayerApi face; the internal entry is not public by design",
   },
   {
     file: "control/HeatmapControl/index.test.ts",
     spec: "#core/layer/runtime/filterRuntime.js",
     reason:
-      "entry-level teardown test drives the manager's public LayerAPI face through a runtime-backed test map and inspects the raw per-map store for host-release assertions",
+      "entry-level teardown test drives the manager's public LayerApi face through a runtime-backed test map and inspects the raw per-map store for host-release assertions",
   },
   {
     file: "control/MeasureControl/manager/index.persistence.test.ts",
     spec: "#core/layer/runtime/filterRuntime.js",
     reason:
-      "standalone in-memory boundary test wraps the test map's LayerAPI filter slot over the internal runtime without a LayerControl registry",
+      "standalone in-memory boundary test wraps the test map's LayerApi filter slot over the internal runtime without a LayerControl registry",
   },
   {
     file: "core/layer/resolve/filterEval.test.ts",

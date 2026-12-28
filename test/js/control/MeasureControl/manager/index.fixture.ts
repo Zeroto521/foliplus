@@ -6,7 +6,7 @@ import {
   readTestFilterRecord,
 } from "#test/filterStore.fixture.js";
 import { makeControlEnv } from "../../fixture.js";
-import { mockLayerAPI } from "../fixture.js";
+import { mockLayerApi } from "../fixture.js";
 import { beforeEach, vi } from "vitest";
 import {
   FILTER_SOURCE,
@@ -20,20 +20,20 @@ import { MeasureManager } from "#control/MeasureControl/manager/index.js";
 
 export { makeControlEnv };
 
-/** The LayerAPI option bag the manager registered at construction. */
-type CreateLayersProbe = {
-  foliplus: { LayerAPI: { createLayers: { mock: { calls: unknown[][] } } } };
+/** The LayerApi option bag the manager registered at construction. */
+type LayersProbe = {
+  foliplus: { layerApi: { createLayers: { mock: { calls: unknown[][] } } } };
 };
 type CreatedLayersOpts = {
-  filterSetter: (v: LayerFilter) => void;
+  filterSetter: (v: LayerFilter | undefined) => void;
   filterProvider: () => LayerFilterModel;
   styleProvider: () => { labelShow: boolean; labelCollide: boolean };
   styleApply: (patch: { label?: { show?: boolean; collide?: boolean } }) => boolean;
   styleDefaultsProvider: () => { labelShow: boolean; labelCollide: boolean };
 };
-const createLayersOpts = (map: CreateLayersProbe): CreatedLayersOpts =>
+const createLayersOpts = (map: LayersProbe): CreatedLayersOpts =>
   (
-    map.foliplus.LayerAPI.createLayers.mock.calls as unknown[][]
+    map.foliplus.layerApi.createLayers.mock.calls as unknown[][]
   )[0][0] as CreatedLayersOpts;
 
 /** Three measurements, one per type, so a declared subset has something to keep. */
@@ -107,7 +107,7 @@ const createLabelFixture = (placeLabels: ReturnType<typeof vi.fn>) => {
   const makeLabelManager = (config: Partial<typeof window.CONFIG> = {}) => {
     window.CONFIG = { name: "MeasureControl", locale_code: "en", ...config };
     const env = makeControlEnv();
-    const layers = mockLayerAPI();
+    const layers = mockLayerApi();
     const container = document.createElement("div");
     container.id = "test-map";
     const map = {
@@ -117,10 +117,10 @@ const createLabelFixture = (placeLabels: ReturnType<typeof vi.fn>) => {
       eachLayer: vi.fn(),
       foliplus: {
         hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
-        LayerAPI: {
-          dataChanged: vi.fn(),
+        layerApi: {
+          notifyDataChanged: vi.fn(),
           createLayers: vi.fn(() => layers),
-          dropPersisted: vi.fn(() => true),
+          clearPersisted: vi.fn(() => true),
         },
       },
     };

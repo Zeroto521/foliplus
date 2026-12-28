@@ -30,15 +30,15 @@ import type {
   EventBus as CoreEventBus,
   EventSubscriptionAPI as CoreEventSubscriptionAPI,
 } from "#core/event/index.js";
+import type { CustomProvider } from "#core/geocode/index.js";
 import type {
-  CreateCanvasAPI as CoreCreateCanvasAPI,
-  CreateLayersAPI as CoreCreateLayersAPI,
-  LayerAPI as CoreLayerAPI,
+  CanvasHandle as CoreCanvasHandle,
+  LayerApi as CoreLayerApi,
   LayerDetail as CoreLayerDetail,
+  LayersHandle as CoreLayersHandle,
 } from "#core/layer/index.js";
 import type { HintAPI as CoreHintAPI } from "#core/overlay/index.js";
 import type { BaseControl } from "#foliplus/BaseControl.js";
-import type { ProviderConfig } from "#foliplus/config-schema.js";
 import type { LocaleTables } from "#platform/locale.js";
 
 // ── Inline CDN typings (no usable @types) ───────────────────────
@@ -149,28 +149,29 @@ declare global {
    *
    * Hint instances deliberately do NOT appear on this interface: the per-map
    * `hint` API (set/clear/registerIcon) lives only on `map.foliplus` (see
-   * {@link MapFoliplus}). The hint *module* factory `ensureHint` is what
-   * reaches the per-map namespace. */
+   * {@link MapFoliplus}). The hint module exports (`ensureHint` /
+   * `HINT_DURATION` / `HintManager` / `registerHintIcon`) stay internal to
+   * `#core/overlay` — there is no module-level hint registry on
+   * `window.foliplus`, so a host page registers an icon through the per-map
+   * `map.foliplus.hint.registerIcon`. */
   interface Foliplus {
     isInitialized: boolean;
     /** Build version (`git describe`), set once by the shared runtime. */
     version: string;
-    /** Schema fingerprint string (not a schema object) built into this runtime. */
-    schema: string;
+    /** Runtime fingerprint string (not a schema object) built into this runtime. */
+    runtimeFingerprint: string;
     /** Page-level diagnostic: the CONFIG contract fingerprint (a short SHA-256
      *  of the schema dump), written into this page's shared header by the
      *  Python package that rendered it. Not a CONF field — no component reads it;
      *  a page mixing two runtime builds can name the contract each was built
      *  against. */
-    schema_fingerprint?: string;
+    contractFingerprint?: string;
     /** Optional bootstrap-time diagnostic hook, same signature as the per-map
      *  `map.foliplus.onError`. The shared runtime executes in the page `<head>`
      *  before any map exists, so this global hook is the only one reachable
      *  there; a page mixing foliplus builds reports through it with event
      *  "runtime" or "component" when a component bundle differs. */
     onError?: (event: string, error: unknown) => void;
-    /** Hint module: per-map manager factory + shared icon registry. */
-    hint: Record<string, unknown>;
     /** Leaflet `BaseControl` base class shared by every component. */
     BaseControl: typeof BaseControl;
     reverseGeocode: (
@@ -178,16 +179,16 @@ declare global {
       lng: number | string,
       lat: number | string,
       code?: string,
-      provider?: string | ProviderConfig,
+      provider?: string | CustomProvider,
       providerConfig?: Record<string, unknown> | null,
     ) => Promise<string>;
     geocode: (
       map: Leaflet.Map,
       address: string,
       code?: string,
-      provider?: string | ProviderConfig,
+      provider?: string | CustomProvider,
       providerConfig?: Record<string, unknown> | null,
-    ) => Promise<{ lng: number; lat: number; display_name: string } | null>;
+    ) => Promise<{ lng: number; lat: number; displayName: string } | null>;
     /** lng/lat are map CRS; displayName is the provider's raw display_name. */
     cacheSuggestion: (
       map: Leaflet.Map,
@@ -195,7 +196,7 @@ declare global {
       lng: number,
       lat: number,
       displayName: string,
-      provider?: string | ProviderConfig,
+      provider?: string | CustomProvider,
       providerConfig?: Record<string, unknown> | null,
       code?: string,
     ) => void;
@@ -270,26 +271,26 @@ declare global {
     [key: string]: unknown;
   }
 
-  /** Return type of `LayerAPI.createCanvas`. */
-  type CreateCanvasAPI = CoreCreateCanvasAPI;
+  /** Return type of `LayerApi.createCanvas`. */
+  type CanvasHandle = CoreCanvasHandle;
 
-  /** Return type of `LayerAPI.createLayers`. */
-  type CreateLayersAPI = CoreCreateLayersAPI;
+  /** Return type of `LayerApi.createLayers`. */
+  type LayersHandle = CoreLayersHandle;
 
   /** Per-map foliplus API namespace, attached as `map.foliplus`.
    *
    * All members are required, but each is seeded by exactly one factory
-   * (ensureHint / ensureLayerAPI / ensureEvents) which runs on first use —
+   * (ensureHint / ensureLayerApi / ensureEvents) which runs on first use —
    * code must therefore only
    * reach a member through the factory, never assume the namespace is
-   * complete. {@link ensureMapFoliplus} owns the `LayerAPI: null` seed; it is
+   * complete. {@link ensureMapFoliplus} owns the `layerApi: null` seed; it is
    * the single place that lies about the interface, and it is load-bearing:
    * the factories read their members off `map.foliplus!` unguarded, so
    * `MapFoliplus` must stay a complete object or those call sites become
    * TS2722. */
   interface MapFoliplus {
     /** LayerControl public API (always available; lightweight until LayerControl upgrades it). */
-    LayerAPI: LayerAPI;
+    layerApi: LayerApi;
     /** Per-map hint API (set/clear/registerIcon). */
     hint: CoreHintAPI;
     /** Public read-only event subscription façade (emit/publish are internal). */
@@ -312,13 +313,13 @@ declare global {
     onError?: (event: string, error: unknown) => void;
     /** Default geocode provider spec for this map, registered by provider-aware
      *  controls (e.g. SearchControl) so indirect geocoding follows it. */
-    geocodeProvider?: string | ProviderConfig;
+    geocodeProvider?: string | CustomProvider;
   }
 
-  /** LayerControl public API, exposed on `map.foliplus.LayerAPI`.
+  /** LayerControl public API, exposed on `map.foliplus.layerApi`.
    * Defined in core/layer/query/type.ts — implemented by both LayerController (full)
-   * and ensureLayerAPI's lightweight default. */
-  type LayerAPI = CoreLayerAPI;
+   * and ensureLayerApi's lightweight default. */
+  type LayerApi = CoreLayerApi;
 
   /** Per-map cross-component event bus (`map.foliplus.events`). */
   type EventBus = CoreEventBus;

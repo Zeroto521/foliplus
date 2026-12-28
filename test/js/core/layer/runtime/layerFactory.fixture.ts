@@ -111,7 +111,7 @@ export const resetFactory = (): void => {
   unregisterLayer = vi.fn(() => true);
   bringLayerToFront = vi.fn();
   invalidateType = vi.fn();
-  // A real registry answers a slot; the lightweight LayerAPI answers null,
+  // A real registry answers a slot; the lightweight LayerApi answers null,
   // which leaves the pane at Leaflet's own z.
   slotOf = vi.fn(() => ({ index: 0, count: 3, role: "overlay" as const }));
 

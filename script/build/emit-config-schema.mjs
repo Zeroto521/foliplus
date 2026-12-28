@@ -91,7 +91,7 @@ const OBJECTS = new Set([
   "ControlPosition",
   // Inline union, not a name — mirrors TS_OBJECTS on the Python side, and is
   // deliberately absent from IMPORTS (there is nothing to import for it).
-  "string | ProviderConfig",
+  "string | CustomProvider",
 ]);
 
 const RENDER = {
@@ -107,10 +107,10 @@ const RENDER = {
   array_unknown: "unknown[]",
   ControlPosition: "ControlPosition",
   // Not a name: the SearchControl `provider` field is a union of a built-in
-  // provider id and a custom ProviderConfig dict. Python has no alias to
+  // provider id and a custom CustomProvider dict. Python has no alias to
   // name that union, so the tag renders it inline. Kept out of IMPORTS and
   // of the Python ↔ TS name check for exactly this reason.
-  "string | ProviderConfig": "string | ProviderConfig",
+  "string | CustomProvider": "string | CustomProvider",
 };
 
 /** Names imported from other modules in the generated file. Mirrored by
@@ -118,12 +118,13 @@ const RENDER = {
  *  tag which renders as a name appears here, so a rename on one side fails
  *  the dump instead of emitting an unimported type. `NormalizerSpec` is the
  *  recursive declarative-normalizer type owned by core/geocode/normalizer.ts;
- *  it is referenced as a shape leaf so `ProviderConfig.normalize` stays typed
+ *  it is referenced as a shape leaf so `CustomProvider.normalize` stays typed
  *  without the generator having to inline a recursive union grammar. The
  *  import goes through the `#core/geocode` tier barrel, as the import-boundary
  *  guard requires for cross-tier core imports. */
 const IMPORTS = [
   { name: "ControlPosition", from: "leaflet" },
+  { name: "CustomProvider", from: "#core/geocode/index.js" },
   { name: "NormalizerSpec", from: "#core/geocode/index.js" },
 ];
 
@@ -356,11 +357,50 @@ const collectNamedTypes = schema => {
   return named;
 };
 
+/** Collect the IMPORTS names a schema actually references, so the generated
+ *  file imports only what it uses (a static IMPORTS list would otherwise emit
+ *  a type that no field references — e.g. NormalizerSpec once its only
+ *  consumer became a core/geocode interface rather than a generated shape).
+ *  The IMPORTS constant stays the full vocabulary for the Python ↔ TS mirror
+ *  check; this filters only the emitted import lines. */
+const collectUsedImports = schema => {
+  const used = new Set();
+  const importNames = new Set(IMPORTS.map(item => item.name));
+  const visitShape = node => {
+    if (typeof node === "string") {
+      if (importNames.has(node)) used.add(node);
+    } else if (Array.isArray(node)) {
+      for (const item of node) visitShape(item);
+    } else if (node && typeof node === "object") {
+      for (const value of Object.values(node)) visitShape(value);
+    }
+  };
+  const visitField = field => {
+    if (typeof field.ts === "string") {
+      for (const name of importNames) {
+        // A tag is either the bare name or a union containing it
+        // (e.g. `string | CustomProvider`).
+        if (field.ts === name || field.ts.includes(name)) used.add(name);
+      }
+    }
+    if (field.shape) visitShape(field.shape);
+  };
+  const visitFields = fields => {
+    for (const field of Object.values(fields)) visitField(field);
+  };
+  visitFields(schema.common);
+  for (const controlSchema of Object.values(schema.controls)) {
+    visitFields(controlSchema);
+  }
+  return used;
+};
+
 /** Generate the config-schema.ts text for one parsed schema JSON object.
  *  Formatted through Prettier with the repo config so the output byte-matches
  *  what format:check enforces on the committed file. */
 const buildConfigSchema = async (schema, fingerprint) => {
   const namedTypes = collectNamedTypes(schema);
+  const usedImports = collectUsedImports(schema);
 
   const lines = [
     "// config-schema — generated CONFIG schema types from the Python config-schema package",
@@ -378,6 +418,7 @@ const buildConfigSchema = async (schema, fingerprint) => {
 
   // Imports
   for (const imp of IMPORTS) {
+    if (!usedImports.has(imp.name)) continue;
     lines.push(`import type { ${imp.name} } from "${imp.from}";`);
   }
   lines.push("");
@@ -421,26 +462,40 @@ const buildConfigSchema = async (schema, fingerprint) => {
     "interface ComponentConfig {",
   );
 
-  // Collect all fields from shared + all controls, deduplicated.
-  // Order: shared first, then controls alphabetically.
-  const seen = new Set();
+  // Collect all fields from shared + all controls, deduplicated. Order: shared
+  // first, then controls alphabetically. When the same field name appears in
+  // more than one control, the flat type keeps one entry. Two same-named
+  // literal unions (e.g. `export_format` on both MeasureControl and
+  // ExportControl) are merged into their union so the flat type admits every
+  // control's literals instead of silently narrowing to the first one.
+  const seen = new Map();
   const mergedFields = [];
 
   // `seen` is empty on first entry, and a schema object cannot repeat a key,
   // so the guard below can never be false here.
   for (const [name, field] of Object.entries(schema.common)) {
-    /* v8 ignore next -- unreachable: `seen` is empty here and keys are unique */
-    if (!seen.has(name)) {
-      seen.add(name);
-      mergedFields.push([name, field]);
-    }
+    seen.set(name, mergedFields.length);
+    mergedFields.push([name, field]);
   }
 
   for (const controlName of Object.keys(schema.controls)) {
     for (const [name, field] of Object.entries(schema.controls[controlName])) {
-      if (!seen.has(name)) {
-        seen.add(name);
+      const index = seen.get(name);
+      if (index === undefined) {
+        seen.set(name, mergedFields.length);
         mergedFields.push([name, field]);
+        continue;
+      }
+      // Merge two same-named literal unions into one; any other duplicate
+      // keeps the first control's field (the prior first-wins behavior).
+      const existing = mergedFields[index][1];
+      if (
+        existing.ts === "union" &&
+        field.ts === "union" &&
+        Array.isArray(existing.values) &&
+        Array.isArray(field.values)
+      ) {
+        existing.values = [...new Set([...existing.values, ...field.values])];
       }
     }
   }
@@ -482,7 +537,7 @@ const buildConfigSchema = async (schema, fingerprint) => {
 /** Schema fingerprint, byte-identical to Python `schema_fingerprint()`.
  *
  * The Python layer hashes `schema_to_json()` (sha256(...)[:12]) and writes the
- * result as `window.foliplus.schema_fingerprint` in the page header. This is
+ * result as `window.foliplus.contractFingerprint` in the page header. This is
  * the same hash over the same bytes (the `--json` file *is* the dump text), so
  * the JS build can compare a committed stamp against the page value without
  * ever spawning Python. Kept here rather than in esbuild-config so `--verify`

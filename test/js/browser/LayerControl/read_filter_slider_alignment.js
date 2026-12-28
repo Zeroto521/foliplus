@@ -5,7 +5,7 @@
 // label wider than the thumb clamps to the control's edge), so a regression
 // test can assert the rendered-width alignment rule.
 async () => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   const bus = window.__layerCtrl.mgr.events;
   if (!api || !bus) return { error: "no api/bus" };
   const boxOf = el => {

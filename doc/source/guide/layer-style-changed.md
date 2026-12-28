@@ -29,14 +29,14 @@ bus through one core funnel, so the list is by entry point, not by component:
   writes are coalesced by `styleBag`, which announces once per committed
   frame batch.
 - The opacity projection -- an opacity write that moved the stored intent.
-- `LayerAPI.setStyle` -- the one public write entry, owned or delegated
+- `LayerApi.setStyle` -- the one public write entry, owned or delegated
   through its `label` / `border` patch domains. A delegated component (`HeatmapControl`,
   `MeasureControl`) updates its own value and repaints, then the funnel
   announces once; the component never publishes the event itself.
 
 The event carries an `origin` in its metadata: `{ kind: "intent", via:
 "panel" }` for a user's panel interaction and `{ kind: "programmatic", via:
-"self" }` for a host call through `LayerAPI`. Consumers that need to tell a
+"self" }` for a host call through `LayerApi`. Consumers that need to tell a
 user edit from an API write read the metadata, not the payload.
 
 A component's own repaint -- a canvas redraw, a label re-plan, a toggle that
@@ -72,7 +72,7 @@ with `foliplus:layer:filter-changed`:
 - The style's owner (the component that declared `styleApply`) has
   already applied and rendered the change by the time the event publishes.
 - A subscriber that needs the _value_ of the change pulls it from the owner
-  through the same channel the owner reads -- `map.foliplus.LayerAPI`, or
+  through the same channel the owner reads -- `map.foliplus.layerApi`, or
   the component's own style accessor. It never reconstructs the value from
   the payload.
 - Carrying only the id keeps the event cheap to publish on every settled
@@ -83,7 +83,7 @@ Example:
 
 ```javascript
 map.foliplus.events.on("foliplus:layer:style-changed", ({ id }) => {
-  const layer = map.foliplus.LayerAPI.getLayer(id);
+  const layer = map.foliplus.layerApi.getLayer(id);
   if (!layer) return;
   // read the fresh style from the layer, not from the payload
   syncMyExternalLegend(layer);
@@ -94,7 +94,7 @@ map.foliplus.events.on("foliplus:layer:style-changed", ({ id }) => {
 
 {rubric} Do
 
-- **Read the layer's current style** through `LayerAPI` or the owning
+- **Read the layer's current style** through `LayerApi` or the owning
   component when you need the value. The payload gives you the _which_,
   not the _what_.
 - **Debounce fan-out work.** A color-picker drag publishes on settled
@@ -122,13 +122,13 @@ map.foliplus.events.on("foliplus:layer:style-changed", ({ id }) => {
 The two events are easy to confuse because both carry a small payload and
 both are terminal. They answer different questions:
 
-|                     | `foliplus:layer:shown-changed`                                                                 | `foliplus:layer:style-changed`                                        |
-| ------------------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Question it answers | _Is this layer's shown face on the map, and what is it?_                                       | _Did this layer's committed style change?_                            |
-| Payload             | `{ id, kind }`                                                                                 | `{ id }`                                                              |
-| Fires when          | Registry/membership changes: registered, unregistered, toggled on/off, re-attached.            | A style dimension moves through the foliplus write path.              |
-| Semantic scope      | **Effective** map membership after policy (focus, zoom range) is applied.                      | The **committed style** of a layer that is already a member.          |
-| Does NOT fire on    | A pure style change (paint moved, membership did not).                                         | A membership change (layer added/removed/reordered, paint unchanged). |
+|                     | `foliplus:layer:shown-changed`                                                      | `foliplus:layer:style-changed`                                        |
+| ------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Question it answers | _Is this layer's shown face on the map, and what is it?_                            | _Did this layer's committed style change?_                            |
+| Payload             | `{ id, kind }`                                                                      | `{ id }`                                                              |
+| Fires when          | Registry/membership changes: registered, unregistered, toggled on/off, re-attached. | A style dimension moves through the foliplus write path.              |
+| Semantic scope      | **Effective** map membership after policy (focus, zoom range) is applied.           | The **committed style** of a layer that is already a member.          |
+| Does NOT fire on    | A pure style change (paint moved, membership did not).                              | A membership change (layer added/removed/reordered, paint unchanged). |
 
 A concrete walk-through: unchecking a layer's visibility checkbox fires
 `foliplus:layer:shown-changed` (shown face flipped) but not
@@ -152,4 +152,4 @@ outside its zoom range fires `visibility-intent-changed` without a
 - The bus is per-map. Two maps on one page have independent buses, so an
   id is only meaningful within the map that published the event.
 - A style change on a layer that is not (or no longer) registered still
-  publishes with its id; guard `LayerAPI.getLayer(id)` returning null.
+  publishes with its id; guard `LayerApi.getLayer(id)` returning null.

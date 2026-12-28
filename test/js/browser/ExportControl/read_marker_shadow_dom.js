@@ -1,8 +1,8 @@
 () => {
   // Read the DOM the export's shadow channel has to paint for the marker on
   // this page: the leaf's shadow element and the sprite it carries.
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
-  if (!api) return { error: "no LayerAPI" };
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
+  if (!api) return { error: "no LayerApi" };
   // Leaflet classes the default <img> shadow, but a divIcon shadow
   // (awesome-markers) is the plugin's own DIV; cover both shapes.
   const shadows = Array.from(

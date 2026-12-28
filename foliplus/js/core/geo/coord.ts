@@ -86,7 +86,7 @@ const hasCrsCode = (code: string, codePattern: string): boolean =>
  * Detect whether the map uses Baidu coordinate system (BD-09).
  * Checks L.CRS.Baidu, crs.code, and tile URL patterns.
  */
-const isBaiduCRS = (map: L.Map | null, probe: Probe): boolean => {
+const isBaiduCrs = (map: L.Map | null, probe: Probe): boolean => {
   try {
     const LCRS = L.CRS as { Baidu?: L.CRS };
     if (LCRS?.Baidu && map?.options.crs === LCRS.Baidu) return true;
@@ -137,7 +137,7 @@ const ensureGcoord = (): boolean => {
  */
 const getMapCrsType = (map: L.Map | null): CrsType => {
   const probe = probeMap(map);
-  if (isBaiduCRS(map, probe)) return CRS_TYPE.BD09;
+  if (isBaiduCrs(map, probe)) return CRS_TYPE.BD09;
   if (isDomesticMap(probe)) return CRS_TYPE.GCJ02;
   return CRS_TYPE.WGS84;
 };

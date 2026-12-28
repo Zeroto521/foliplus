@@ -11,7 +11,7 @@ async fixtures => {
   const ctrl = window.__layerCtrl;
   if (!ctrl) return null;
   const mgr = ctrl.mgr;
-  const api = window.map && window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map && window.map.foliplus && window.map.foliplus.layerApi;
   if (!api || !mgr.ui || !mgr.filterCache) return null;
   const layerCore =
     window.foliplus && window.foliplus.core && window.foliplus.core.layer;
