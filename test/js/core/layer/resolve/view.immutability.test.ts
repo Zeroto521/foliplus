@@ -70,13 +70,26 @@ describe("resolved View immutability", () => {
     expect(Object.isFrozen(view)).toBe(false);
     expect(Object.isFrozen(view.aggregates)).toBe(false);
     for (const row of view.rows.overlay) expect(Object.isFrozen(row)).toBe(true);
+    let branchEntries = 0;
     for (const entry of view.entries.overlay) {
       expect(Object.isFrozen(entry)).toBe(true);
       // LayerRecord stays registry-owned: freezing the projection never deep-freezes it.
       if (entry.kind === ORDER_KIND.LAYER) {
         expect(Object.isFrozen(entry.layer)).toBe(false);
+      } else {
+        branchEntries += 1;
+        // A branch entry's member list is this projection's, so the array is
+        // frozen; its LayerRecord elements still belong to the registry and
+        // stay unfrozen (P3-2165-B1-DECISION).
+        expect(Object.isFrozen(entry.members)).toBe(true);
+        for (const member of entry.members) {
+          expect(Object.isFrozen(member)).toBe(false);
+        }
       }
     }
+    // The fixture carries one folder ("Roads"), so the branch arm above must
+    // actually run rather than pass vacuously.
+    expect(branchEntries).toBeGreaterThan(0);
   });
 
   it("V3: writing a frozen array throws and leaves it unchanged", () => {
