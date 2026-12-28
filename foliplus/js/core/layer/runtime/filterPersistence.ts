@@ -6,17 +6,14 @@
 // intent owners: it declares exactly the filter slot paths it writes, so the
 // layer entry keeps every dimension the other owner wrote. It holds no state
 // and never emits an event.
-import {
-  type FilterRecord,
-  type LayerFilterState,
-  toFilterRecord,
-} from "../model/filterIntent.js";
+import { toFilterRecord } from "../model/filterIntent.js";
 import {
   INTENT_FIELD,
   LAYER_DOC_DOMAINS,
   layerIntentDomainDispose,
 } from "../model/layerDoc/index.js";
 import type { LayerIntentDoc, LayerIntentEntry } from "../model/layerDoc/type.js";
+import type { FilterRecord, LayerFilterState } from "../model/type.js";
 import type { LayerDocFilterAdapter } from "./type.js";
 import type { DomainHandle, LayerPath } from "#core/persistence/index.js";
 import type { MapLike } from "#platform/type.js";

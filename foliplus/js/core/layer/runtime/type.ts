@@ -2,7 +2,6 @@
 // Final ownership follows the runtime split; do not anchor new logic here
 // — add it to the owning runtime module.
 import type { CAP_TIER } from "../const.js";
-import type { LayerFilter, LayerFilterModel } from "../model/filterAst.js";
 import type { FilterStoreAdapter } from "../model/filterSource.js";
 import type {
   AuthorZoomRange,
@@ -10,6 +9,7 @@ import type {
   LayerKind,
   LayerRecord,
 } from "../model/layer.js";
+import type { LayerFilter, LayerFilterModel } from "../model/type.js";
 import type {
   DelegatedStylePatch,
   LayerCarrier,

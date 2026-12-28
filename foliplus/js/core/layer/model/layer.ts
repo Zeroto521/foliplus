@@ -3,7 +3,7 @@
 // Transient home; no logic. Final ownership follows the runtime split.
 import { type DIM, LAYER_KIND } from "../const.js";
 import type { LayerRole } from "../role.js";
-import type { LayerFilter, LayerFilterModel } from "./filterAst.js";
+import type { LayerFilter, LayerFilterModel } from "./type.js";
 import type { LayerCarrier, PaneSpec, StyleApply } from "./type.js";
 import type Leaflet from "leaflet";
 

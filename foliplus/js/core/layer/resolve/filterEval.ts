@@ -10,17 +10,16 @@
 // `{ SnapshotPoint, LayerFilter }`, so it is unit-testable without a
 // browser. `matches` decides a single point; `select` maps it over a
 // snapshot.
-import {
-  FILTER_KIND,
-  FILTER_OP,
-  type FilterDimension,
-  type FilterEnumDimension,
-  type FilterExpr,
-  type FilterKind,
-  type FilterRangeDimension,
-  type LayerFilter,
-  type LayerFilterModel,
-} from "../model/filterAst.js";
+import { FILTER_KIND, FILTER_OP } from "../model/filterAst.js";
+import type {
+  FilterDimension,
+  FilterEnumDimension,
+  FilterExpr,
+  FilterKind,
+  FilterRangeDimension,
+  LayerFilter,
+  LayerFilterModel,
+} from "../model/type.js";
 import type { LayerSnapshot } from "../snapshot.js";
 import { isFiniteNumber } from "#core/value/index.js";
 

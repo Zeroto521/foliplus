@@ -5,15 +5,7 @@
 // resolve/filterEval owns the parser and the evaluator that read and write it;
 // keeping the shape in the model means a data document never depends on a
 // parser, and the dependency runs resolve -> model.
-import type {
-  FilterDimension,
-  FilterEnumDimension,
-  FilterExpr,
-  FilterKind,
-  FilterRangeDimension,
-  LayerFilter,
-  LayerFilterModel,
-} from "./type.js";
+import type { LayerFilter } from "./type.js";
 
 /** The three leaf/dimension kinds persisted in filters and offered to panels.
  *  Only this table spells the strings; consumers use the named constants. */
@@ -71,13 +63,4 @@ function deepFreezeFilter(filter: LayerFilter | undefined): LayerFilter | undefi
 }
 
 export { FILTER_KIND, FILTER_OP, deepFreezeFilter };
-export type {
-  FilterDimension,
-  FilterEnumDimension,
-  FilterExpr,
-  FilterKind,
-  FilterOp,
-  FilterRangeDimension,
-  LayerFilter,
-  LayerFilterModel,
-};
+export type { FilterOp };

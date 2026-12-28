@@ -244,7 +244,7 @@ export type {
   FilterValue,
   LayerFilterState,
   ResolvedFilterIntent,
-} from "./model/filterIntent.js";
+} from "./model/type.js";
 export { snapshotFromFeatures } from "./snapshot.js";
 export { FILTER_KIND, FILTER_OP } from "./model/filterAst.js";
 export {
@@ -290,7 +290,7 @@ export type {
   FilterRangeDimension,
   LayerFilter,
   LayerFilterModel,
-} from "./model/filterAst.js";
+} from "./model/type.js";
 export {
   buildFilterFeatures,
   featuresToDimensions,

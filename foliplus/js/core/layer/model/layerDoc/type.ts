@@ -6,7 +6,7 @@
 // against; it holds no runtime code. The domain names themselves live with the
 // registry in ./record.
 import type { OrderDoc } from "../doc.js";
-import type { LayerFilterState } from "../filterIntent.js";
+import type { LayerFilterState } from "../type.js";
 
 /** One layer entry: the filter slice is parsed; every other dimension stays
  *  opaque to core and is owned by the component that wrote it. */

@@ -202,11 +202,4 @@ export {
   resolveFilterIntent,
   setFilterIntent,
 };
-export type {
-  FilterNamespace,
-  FilterRecord,
-  FilterValue,
-  LayerFilterState,
-  ResolvedFilterIntent,
-  FilterIntent,
-};
+export type { FilterIntent };

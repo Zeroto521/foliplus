@@ -8,8 +8,12 @@
 // are internal plumbing between the runtime and the LayerDoc persistence
 // adapter, not a plugin-facing API. No runtime state lives here:
 // filterStore.ts owns the per-map registry.
-import type { FilterDimension, LayerFilter, LayerFilterModel } from "./filterAst.js";
-import type { FilterRecord } from "./filterIntent.js";
+import type {
+  FilterDimension,
+  FilterRecord,
+  LayerFilter,
+  LayerFilterModel,
+} from "./type.js";
 
 /** The single persistence seam. The controller owns LayerDoc.layers[id].filter[source] and
  *  hands the store a pair of closures: `read` is a pure lookup, `write`

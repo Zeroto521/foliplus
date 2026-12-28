@@ -8,13 +8,8 @@
 // cap once; every boundary asks the same function instead of trusting a cast.
 // No DOM, no Leaflet, no evaluator: it only rebuilds a canonical AST or
 // refuses the node.
-import {
-  FILTER_KIND,
-  FILTER_OP,
-  type FilterExpr,
-  type FilterOp,
-  type LayerFilter,
-} from "./filterAst.js";
+import { FILTER_KIND, FILTER_OP, type FilterOp } from "./filterAst.js";
+import type { FilterExpr, LayerFilter } from "./type.js";
 import { isFiniteNumber } from "#core/value/index.js";
 import { asObject } from "#platform/object.js";
 

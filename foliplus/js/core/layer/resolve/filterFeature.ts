@@ -29,14 +29,14 @@
 // No DOM, no h3 — `filterLeafSet` is pure over { LayerFilterFeatures,
 // LayerFilter }, so it is unit-testable without a browser.
 import { isPathGeometryLeaf, isPointGeometryLeaf } from "../geometry.js";
-import {
-  FILTER_KIND,
-  type FilterDimension,
-  type FilterEnumDimension,
-  type FilterRangeDimension,
-  type LayerFilter,
-} from "../model/filterAst.js";
+import { FILTER_KIND } from "../model/filterAst.js";
 import type { LabelAwareLayer } from "../model/layer.js";
+import type {
+  FilterDimension,
+  FilterEnumDimension,
+  FilterRangeDimension,
+  LayerFilter,
+} from "../model/type.js";
 import { walkLeaf } from "../runtime/walkLeaf.js";
 import {
   booleanEnumLabel,

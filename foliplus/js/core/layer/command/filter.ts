@@ -5,13 +5,12 @@
 // reads storage, touches DOM, applies a filter or publishes an event. The
 // filter store owns those ports and is the only caller of these commands.
 import {
-  type FilterRecord,
-  type FilterValue,
   filterNamespaceOf,
   readFilterIntent,
   resetFilterIntent,
   setFilterIntent,
 } from "../model/filterIntent.js";
+import type { FilterRecord, FilterValue } from "../model/type.js";
 
 /** The one condition write. `undefined` is encoded on disk as the explicit
  *  null tombstone, never a missing key; ownership is always set by the user
