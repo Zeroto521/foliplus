@@ -8,11 +8,12 @@ import type {
   LayerKind,
   LayerRecord,
 } from "../model/layer.js";
-import type { FilterStoreAdapter } from "../model/type.js";
-import type { LayerFilter, LayerFilterModel } from "../model/type.js";
 import type {
   DelegatedStylePatch,
+  FilterStoreAdapter,
   LayerCarrier,
+  LayerFilter,
+  LayerFilterModel,
   PaneRole,
   PaneSpec,
   StyleApply,

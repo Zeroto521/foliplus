@@ -32,14 +32,12 @@ import {
   resolveFilterIntent,
 } from "../model/filterIntent.js";
 import type {
+  FilterNamespace,
+  FilterRecord,
   FilterSourceHost,
   FilterStore,
   FilterStoreAdapter,
-} from "../model/type.js";
-import type { LayerFilter } from "../model/type.js";
-import type {
-  FilterNamespace,
-  FilterRecord,
+  LayerFilter,
   ResolvedFilterIntent,
 } from "../model/type.js";
 import { filtersEqual } from "../resolve/filterEval.js";

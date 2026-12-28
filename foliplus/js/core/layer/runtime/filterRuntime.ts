@@ -14,8 +14,11 @@
 import { deepFreezeFilter } from "../model/filterAst.js";
 import { BUILTIN_FILTER_HOST, isBuiltinFilterSource } from "../model/filterIntent.js";
 import { normalizeFilterInput } from "../model/filterParse.js";
-import type { FilterStoreAdapter } from "../model/type.js";
-import type { LayerFilter, LayerFilterModel } from "../model/type.js";
+import type {
+  FilterStoreAdapter,
+  LayerFilter,
+  LayerFilterModel,
+} from "../model/type.js";
 import {
   FILTER_HOST_CONTRACT_VERSION,
   LAYER_COMMAND,
