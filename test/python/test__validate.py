@@ -58,8 +58,14 @@ class _Indexable:
 class TestNonFinitePredicate:
     """The exact non-finite predicate that :meth:`Bound.contains` consults."""
 
-    def test_a_signaling_decimal_nan_is_refused_rather_than_raised(self):
-        """``Decimal('sNaN')`` raises on comparison; the predicate answers first."""
+    def test_a_signaling_decimal_nan_is_declined_rather_than_propagated(self):
+        """``Decimal('sNaN')`` raises ``InvalidOperation`` when compared.
+
+        The predicate cannot answer first: the comparison raises, so the verdict
+        is the catch's - a declined question, not a "false" it earned.
+        Declining rather than propagating is what keeps an exotic ``__ne__``
+        from taking the page down.
+        """
         assert _is_non_finite(Decimal("sNaN")) is False
 
     def test_a_non_scalar_real_leaves_the_verdict_to_the_comparisons(self):
