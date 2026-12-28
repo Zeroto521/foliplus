@@ -6,7 +6,14 @@
 // user chose no filter); a missing namespace means no user choice and the
 // declaration/author default applies. No DOM, no storage, no events: callers
 // own apply, publish and persistence.
-import type { LayerFilter } from "./filterAst.js";
+import type {
+  FilterNamespace,
+  FilterRecord,
+  FilterValue,
+  LayerFilter,
+  LayerFilterState,
+  ResolvedFilterIntent,
+} from "./type.js";
 import { asObject } from "#platform/object.js";
 
 /** The two built-in filter slots. Kept here (not in filterStore) so the pure
@@ -41,9 +48,6 @@ const builtinFilterHostRegistration = <T extends object>(
  *  before that control is mounted, so decoding cannot depend on it. */
 const DYNAMIC_NAMESPACE_PREFIX = "dynamic" as const;
 
-type FilterNamespace = string;
-type FilterValue = NonNullable<LayerFilter> | null;
-
 /** One user-owned slot. `touched` stays `true` for every stored entry: the
  *  `{touched, value}` shape is read verbatim, and `touched:false` never
  *  becomes a second source of truth. */
@@ -51,19 +55,6 @@ interface FilterIntent {
   readonly touched: true;
   readonly value: FilterValue;
 }
-
-type FilterRecord = Record<string, Record<FilterNamespace, FilterIntent>>;
-
-/** One owned slot as persisted on the layer record: the chosen value plus the
- *  user's ownership mark. `null` is the explicit clear (a tombstone), not a
- *  missing key. */
-interface FilterSlot {
-  readonly value: FilterValue;
-  readonly owned: true;
-}
-
-/** One layer's owned filter slots, keyed by namespace. */
-type LayerFilterState = Record<FilterNamespace, FilterSlot>;
 
 /** Shape gate for one layer's stored filter slots. A slot needs `owned: true`
  *  and a `value` key (null allowed); the AST itself is resolve's schema and is
@@ -104,18 +95,6 @@ const readFilterIntent = (
   layerId: string,
   namespace: FilterNamespace,
 ): FilterIntent | undefined => filters?.[layerId]?.[namespace];
-
-/** Where a resolved filter came from: the user's stored intent or the
- *  declaration fallback. Callers that mirror a value in their own UI need the
- *  distinction; the value alone cannot tell a seeded declaration from a user
- *  choice. */
-type FilterIntentSource = "intent" | "declared";
-
-/** One resolved filter slot: the value plus the channel it came from. */
-interface ResolvedFilterIntent {
-  readonly value: FilterValue | undefined;
-  readonly source: FilterIntentSource;
-}
 
 /** One read path for the panel: an explicit tombstone is `null`, a missing
  *  intent falls back to the declaration (which may itself be absent). The
@@ -229,4 +208,5 @@ export type {
   FilterValue,
   LayerFilterState,
   ResolvedFilterIntent,
+  FilterIntent,
 };

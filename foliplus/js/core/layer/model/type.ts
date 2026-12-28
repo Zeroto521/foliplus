@@ -13,6 +13,7 @@
 import type { PANE_ROLE } from "../const.js";
 import type { LabelConfig } from "../intent.js";
 import type { FILTER_KIND, FilterOp } from "./filterAst.js";
+import type { FilterIntent } from "./filterIntent.js";
 
 /** Pane-role names — the `PaneSpec.role` vocabulary. Derived from `PANE_ROLE`
  *  (const.ts) so the runtime vocabulary and the type are one definition —
@@ -203,6 +204,40 @@ interface LayerFilterModel {
   readonly fields?: readonly { value: string; label: string; numeric: boolean }[];
 }
 
+/** A filter namespace — the slot name under which one owner's filter intent is
+ *  stored. Built-in slots spell the bare name; a dynamic source is namespaced
+ *  under one neutral prefix (see `filterNamespaceOf`). */
+type FilterNamespace = string;
+
+/** A filter intent value: a present filter, or an explicit `null` tombstone. */
+type FilterValue = NonNullable<LayerFilter> | null;
+
+/** One layer's stored filter intents, keyed by layer id then namespace. */
+type FilterRecord = Record<string, Record<FilterNamespace, FilterIntent>>;
+
+/** One owned slot as persisted on the layer record: the chosen value plus the
+ *  user's ownership mark. `null` is the explicit clear (a tombstone), not a
+ *  missing key. */
+interface FilterSlot {
+  readonly value: FilterValue;
+  readonly owned: true;
+}
+
+/** One layer's owned filter slots, keyed by namespace. */
+type LayerFilterState = Record<FilterNamespace, FilterSlot>;
+
+/** Where a resolved filter came from: the user's stored intent or the
+ *  declaration fallback. Callers that mirror a value in their own UI need the
+ *  distinction; the value alone cannot tell a seeded declaration from a user
+ *  choice. */
+type FilterIntentSource = "intent" | "declared";
+
+/** One resolved filter slot: the value plus the channel it came from. */
+interface ResolvedFilterIntent {
+  readonly value: FilterValue | undefined;
+  readonly source: FilterIntentSource;
+}
+
 export type {
   PaneRole,
   LayerStylePatch,
@@ -217,4 +252,9 @@ export type {
   FilterEnumDimension,
   FilterDimension,
   LayerFilterModel,
+  FilterNamespace,
+  FilterRecord,
+  FilterValue,
+  LayerFilterState,
+  ResolvedFilterIntent,
 };
