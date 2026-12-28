@@ -4,10 +4,10 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
   parseAddedLines,
-  parseArgs,
   parseCobertura,
   parseIstanbul,
   parseLcov,
+  parsePatchCoverageArgs,
   toRel,
 } from "#script/check/patch-coverage.mjs";
 
@@ -642,9 +642,9 @@ describe("parseCobertura", () => {
     expect(fc.lines.get(2)).toBe("uncovered");
   });
 });
-describe("parseArgs", () => {
+describe("parsePatchCoverageArgs", () => {
   it("parses inline and spaced forms with the historical defaults", () => {
-    const inline = parseArgs([
+    const inline = parsePatchCoverageArgs([
       "--base=abc",
       "--threshold=10.5",
       "--coverage=lcov.info",
@@ -657,13 +657,13 @@ describe("parseArgs", () => {
     expect(inline.pyCoverage).toBe("cov.xml");
     expect(inline.cwd).toBe("/tmp/x");
 
-    const spaced = parseArgs(["--base", "def", "--threshold", "3"]);
+    const spaced = parsePatchCoverageArgs(["--base", "def", "--threshold", "3"]);
     expect(spaced.base).toBe("def");
     expect(spaced.threshold).toBe(3);
   });
 
   it("keeps the defaults and a null threshold when no flag is given", () => {
-    const opts = parseArgs([]);
+    const opts = parsePatchCoverageArgs([]);
     expect(typeof opts.base).toBe("string");
     expect(opts.threshold).toBeNull();
     expect(opts.help).toBe(false);
@@ -671,8 +671,8 @@ describe("parseArgs", () => {
 
   it("warns on an unknown argument instead of exiting", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const opts = parseArgs(["--bogus"]);
-    expect(opts.base).toBe(parseArgs([]).base);
+    const opts = parsePatchCoverageArgs(["--bogus"]);
+    expect(opts.base).toBe(parsePatchCoverageArgs([]).base);
     expect(error).toHaveBeenCalledWith(
       expect.stringContaining("Unknown flag: --bogus"),
     );
@@ -681,7 +681,7 @@ describe("parseArgs", () => {
 
   it("reports a non-numeric threshold as an error", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
-    const opts = parseArgs(["--threshold=nope"]);
+    const opts = parsePatchCoverageArgs(["--threshold=nope"]);
     expect(opts.threshold).toBeNull();
     expect(error).toHaveBeenCalledWith(
       expect.stringContaining("--threshold must be a number"),
@@ -690,6 +690,6 @@ describe("parseArgs", () => {
   });
 
   it("sets help for --help", () => {
-    expect(parseArgs(["--help"]).help).toBe(true);
+    expect(parsePatchCoverageArgs(["--help"]).help).toBe(true);
   });
 });

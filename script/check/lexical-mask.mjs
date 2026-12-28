@@ -46,12 +46,12 @@ const CONTROL_PAREN_WORDS = new Set(["if", "for", "while", "switch", "catch", "w
  * `]` the slash is normally a division. The control-header exception above is
  * what keeps `if (x) /re/.test(y)` from being read as a division.
  */
-const startsRegex = text => {
+const canStartRegex = text => {
   let j = text.length - 1;
   while (j >= 0 && /\s/.test(text[j])) j -= 1;
   if (j < 0) return true;
   const ch = text[j];
-  if (ch === ")") return closesControlParen(text, j);
+  if (ch === ")") return isControlHeaderClose(text, j);
   // `x++ / 2` and `x-- / 2` are divisions even though `+`/`-` are prefixes.
   if ((ch === "+" || ch === "-") && text[j - 1] === ch) return false;
   if (REGEX_PREFIX_CHARS.has(ch)) return true;
@@ -63,7 +63,7 @@ const startsRegex = text => {
 
 /** True when the `)` at `close` closes a control-flow header. Scans backwards
  *  over the already-masked prefix; token-level, not a parser. */
-const closesControlParen = (text, close) => {
+const isControlHeaderClose = (text, close) => {
   let depth = 0;
   for (let i = close; i >= 0; i -= 1) {
     if (text[i] === ")") depth += 1;
@@ -89,7 +89,7 @@ const closesControlParen = (text, close) => {
  *
  * @returns {{text: string, width: number, newline: boolean}}
  */
-const consumeEscape = (source, index, mask) => {
+const readEscape = (source, index, mask) => {
   const next = source[index + 1];
   if (next === undefined) {
     return { text: mask ? " " : source[index], width: 1, newline: false };
@@ -153,7 +153,7 @@ const maskSource = (source, { strings = false, regex = false } = {}) => {
 
     if (frame.kind === "regex") {
       if (ch === "\\") {
-        const escape = consumeEscape(source, i, regex);
+        const escape = readEscape(source, i, regex);
         if (escape.newline) stack.pop();
         out += escape.text;
         i += escape.width;
@@ -189,7 +189,7 @@ const maskSource = (source, { strings = false, regex = false } = {}) => {
 
     if (frame.kind === "string") {
       if (ch === "\\") {
-        const escape = consumeEscape(source, i, strings);
+        const escape = readEscape(source, i, strings);
         out += escape.text;
         i += escape.width;
         continue;
@@ -215,7 +215,7 @@ const maskSource = (source, { strings = false, regex = false } = {}) => {
 
     if (frame.kind === "template") {
       if (ch === "\\") {
-        const escape = consumeEscape(source, i, strings);
+        const escape = readEscape(source, i, strings);
         out += escape.text;
         i += escape.width;
         continue;
@@ -262,7 +262,7 @@ const maskSource = (source, { strings = false, regex = false } = {}) => {
       i += 1;
       continue;
     }
-    if (ch === "/" && startsRegex(out)) {
+    if (ch === "/" && canStartRegex(out)) {
       stack.push({ kind: "regex" });
       regexClass = false;
       out += ch;

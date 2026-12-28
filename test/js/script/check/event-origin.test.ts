@@ -126,7 +126,7 @@ describe("event-origin: bus calls must carry an origin", () => {
   });
 
   it("ignores a call whose event arg is not an EVENTS member", () => {
-    // The eventNameOf arm: only `EVENTS.UPPER_SNAKE` spells a semantic event.
+    // The eventNameOfOrNull arm: only `EVENTS.UPPER_SNAKE` spells a semantic event.
     // A lower-case member (`EVENTS.foo`) is not a bus event name — the checker
     // returns null and the call is not scanned for an origin, so no violation.
     const v = check(

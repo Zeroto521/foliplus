@@ -59,7 +59,7 @@ const normalizeUnicodeEscapes = src =>
 
 /** An `overlay` optional marker that may be separated from the `?` by
  *  whitespace or a comment (`overlay /* gap *\/ ?: unknown`). */
-const OVERLAY_OPTIONAL_WITH_COMMENTS =
+const OVERLAY_OPTIONAL_WITH_COMMENTS_RE =
   /overlay(?:(?:\s+|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*)*)\?/;
 
 /** Whether a source can hold one of the three violations.
@@ -79,7 +79,7 @@ const OVERLAY_OPTIONAL_WITH_COMMENTS =
 const canHoldViolation = src => {
   const text = normalizeUnicodeEscapes(src);
   if (text.includes("createDropdown")) return true;
-  if (OVERLAY_OPTIONAL_WITH_COMMENTS.test(text)) return true;
+  if (OVERLAY_OPTIONAL_WITH_COMMENTS_RE.test(text)) return true;
   const stripped = normalizeUnicodeEscapes(stripComments(src));
   return stripped.includes("createDropdown") || /overlay\s*\?/.test(stripped);
 };

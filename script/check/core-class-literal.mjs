@@ -75,7 +75,7 @@ const PREFIX = "(?<![A-Za-z0-9_.-])";
 const SUFFIX = "[a-z0-9]+(?:-[a-z0-9]+)*(?![a-zA-Z0-9_-])";
 
 /** Fresh regex per file: a global regex carries lastIndex between files. */
-const tokenRe = () => new RegExp(`${PREFIX}foliplus-${SUFFIX}`, "g");
+const createTokenRe = () => new RegExp(`${PREFIX}foliplus-${SUFFIX}`, "g");
 
 /** Alias kept for the test surface: the shared collectSources is the walk. */
 const walk = dir => collectSources(dir);
@@ -84,7 +84,7 @@ const tokensOf = (root, file) => {
   const rel = path.relative(root, file).split(path.sep).join("/");
   const src = stripComments(fs.readFileSync(file, "utf8"));
   const tokens = [];
-  const re = tokenRe();
+  const re = createTokenRe();
   let m;
   while ((m = re.exec(src)) !== null) {
     tokens.push({ rel, token: m[0], line: src.slice(0, m.index).split("\n").length });

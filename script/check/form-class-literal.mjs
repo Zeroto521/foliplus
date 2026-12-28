@@ -44,7 +44,7 @@ import path from "node:path";
 const FORM_CLASS_TOKENS = new Set(["foliplus-input-skin", "foliplus-form-select"]);
 
 /** The vocabulary file that owns the tokens (never a drift site). */
-const WHITELIST_FILE = "foliplus/js/ui/className/form.ts";
+const VOCABULARY_FILE = "foliplus/js/ui/className/form.ts";
 
 /** Strip data-*="..." attribute values (they may carry a class value). */
 const stripDataAttrs = line => line.replace(/\sdata-[a-z0-9-]+="[^"]*"/gi, "");
@@ -74,7 +74,7 @@ const findBareFormClassLiterals = (root = repoRoot(import.meta.url)) => {
   const hits = [];
   for (const file of targets) {
     const rel = path.relative(root, file).split(path.sep).join("/");
-    if (rel === WHITELIST_FILE) continue;
+    if (rel === VOCABULARY_FILE) continue;
     const src = stripComments(fs.readFileSync(file, "utf8"));
     const lines = src.split(/\r?\n/);
     for (const [i, line] of lines.entries()) {

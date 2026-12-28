@@ -32,7 +32,7 @@ import path from "node:path";
 const walk = (dir, out = []) =>
   collectSources(dir, { suffixes: [...SOURCE_EXT], skipDirs: SKIP_DIR, out });
 
-const VALUE = "measure";
+const MEASURE_SOURCE_KEY = "measure";
 const SOURCE_EXT = new Set([".ts", ".tsx"]);
 /**
  * A storage-key suffix is not a filterStore source name. `scopedStorageKey(map,
@@ -40,7 +40,7 @@ const SOURCE_EXT = new Set([".ts", ".tsx"]);
  * source name — the two only share the word. Strip the balanced call so the
  * scanner cannot confuse the two.
  */
-const SCOPED_KEY_CALL = /scopedStorageKey\s*\(/g;
+const SCOPED_KEY_CALL_RE = /scopedStorageKey\s*\(/g;
 
 /** Blank a balanced call, preserving newlines so reported line numbers stay true.
  *  A line-bounded regex snapped when the call was formatted across lines: the
@@ -73,16 +73,16 @@ const blankBalancedCall = (src, opener) => {
  * scoped key call or a suffix declaration) is a filter-source-key drift and
  * must still be flagged.
  */
-const STORAGE_SUFFIX_DECL =
+const STORAGE_SUFFIX_DECL_RE =
   /const\s+STORAGE_SUFFIX(?:\s*:\s*[^=;]+)?\s*=\s*"[^"]*"\s*(?:as\s+const|satisfies\s+[^;]+)?\s*;/g;
-const IDENTITY_SUFFIX_FIELD = /\bstorageSuffix\s*:\s*"[^"]*"/g;
+const IDENTITY_SUFFIX_FIELD_RE = /\bstorageSuffix\s*:\s*"[^"]*"/g;
 /**
  * The identity helper takes a component stem, not a filterStore source key:
  * `identityOf("measure")` derives the namespace, the artifact prefix and the
  * storage suffix from the stem. Strip that helper call's argument; a bare
  * `"measure"` anywhere else is still a filter-source-key drift.
  */
-const IDENTITY_STEM_ARG = /\bidentityOf\s*\(\s*"[^"]*"\s*\)/g;
+const IDENTITY_STEM_ARG_RE = /\bidentityOf\s*\(\s*"[^"]*"\s*\)/g;
 
 /** 1-based line of `index` in `text`. */
 const lineAt = (text, index) => text.slice(0, index).split("\n").length;
@@ -152,13 +152,13 @@ const findBareFilterSourceKeys = (root = repoRoot(import.meta.url)) => {
     // before the storage-key exemptions are removed; every remaining literal
     // is read by value, so neither a comment nor a regex quote can pass for a
     // source key.
-    const code = blankBalancedCall(maskSource(src, { regex: true }), SCOPED_KEY_CALL)
-      .replace(STORAGE_SUFFIX_DECL, match => match.replace(/[^\r\n]/g, " "))
-      .replace(IDENTITY_SUFFIX_FIELD, match => match.replace(/[^\r\n]/g, " "))
-      .replace(IDENTITY_STEM_ARG, match => match.replace(/[^\r\n]/g, " "));
+    const code = blankBalancedCall(maskSource(src, { regex: true }), SCOPED_KEY_CALL_RE)
+      .replace(STORAGE_SUFFIX_DECL_RE, match => match.replace(/[^\r\n]/g, " "))
+      .replace(IDENTITY_SUFFIX_FIELD_RE, match => match.replace(/[^\r\n]/g, " "))
+      .replace(IDENTITY_STEM_ARG_RE, match => match.replace(/[^\r\n]/g, " "));
     const lines = src.split(/\r?\n/);
     for (const literal of literalsIn(code)) {
-      if (literal.value !== VALUE) continue;
+      if (literal.value !== MEASURE_SOURCE_KEY) continue;
       const line = lineAt(code, literal.index);
       hits.push({
         file: rel,
@@ -175,7 +175,7 @@ const main = (root = repoRoot(import.meta.url)) => {
   const hits = findBareFilterSourceKeys(root);
   return report("filter-source-key", hits, {
     format: h =>
-      `${h.file}:${h.line}: bare "${VALUE}" literal — use FILTER_SOURCE.MEASURE`,
+      `${h.file}:${h.line}: bare "${MEASURE_SOURCE_KEY}" literal — use FILTER_SOURCE.MEASURE`,
   });
 };
 

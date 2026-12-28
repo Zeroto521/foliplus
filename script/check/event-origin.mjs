@@ -47,7 +47,7 @@ const EXEMPT_RE = /\/\/\s*origin-exempt:\s*\S+/;
 
 /** Names that publish or emit on the event bus. The guard matches a call
  *  expression whose callee (or callee's property) is one of these. */
-const BUS_CALLS = new Set([
+const BUS_CALL_NAMES = new Set([
   "publish",
   "emit",
   "emitSettled",
@@ -61,7 +61,7 @@ const BUS_CALLS = new Set([
  *  drift cannot silence it) and a stale check (an entry that no longer matches
  *  a call fails the guard instead of quietly widening it). */
 const COMMAND_SEAM_PREFIX = "foliplus/js/core/layer/command/";
-const COMMAND_SEAM_ALLOW = [
+const COMMAND_SEAM_ALLOWLIST = [
   {
     file: "foliplus/js/core/layer/command/effect.ts",
     callee: "ports.publish",
@@ -98,9 +98,9 @@ const scanCommandSeam = sources => {
           : ts.isIdentifier(callee)
             ? callee.text
             : "";
-        if (BUS_CALLS.has(name)) {
+        if (BUS_CALL_NAMES.has(name)) {
           const calleeText = callee.getText(sf);
-          const allowed = COMMAND_SEAM_ALLOW.find(
+          const allowed = COMMAND_SEAM_ALLOWLIST.find(
             entry => entry.file === file && entry.callee === calleeText,
           );
           if (allowed) used.add(allowed);
@@ -135,7 +135,7 @@ const scanCommandSeam = sources => {
   // Only judge staleness when the command layer was actually scanned: a
   // synthetic root without it cannot know whether the seam call exists.
   if (!sawCommand) return out;
-  for (const entry of COMMAND_SEAM_ALLOW) {
+  for (const entry of COMMAND_SEAM_ALLOWLIST) {
     if (!used.has(entry)) {
       out.push({
         file: entry.file,
@@ -151,8 +151,8 @@ const scanCommandSeam = sources => {
  *  `fire`/`fireEvent` and a raw DOM `dispatchEvent`. The two DOM `change`
  *  dispatches below are the only reviewed exceptions - they re-notify a
  *  native input, not a foliplus semantic event. */
-const EMIT_BYPASS_CALLS = new Set(["fire", "fireEvent", "dispatchEvent"]);
-const EMIT_BYPASS_ALLOW = [
+const EMIT_BYPASS_CALL_NAMES = new Set(["fire", "fireEvent", "dispatchEvent"]);
+const EMIT_BYPASS_ALLOWLIST = [
   {
     file: "foliplus/js/control/LayerControl/ui/focus/index.ts",
     callee: "dispatchEvent",
@@ -188,8 +188,8 @@ const scanEmissionBypass = sources => {
     const visit = node => {
       if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
         const name = node.expression.name.getText();
-        if (EMIT_BYPASS_CALLS.has(name)) {
-          const allowed = EMIT_BYPASS_ALLOW.find(
+        if (EMIT_BYPASS_CALL_NAMES.has(name)) {
+          const allowed = EMIT_BYPASS_ALLOWLIST.find(
             entry => entry.file === file && entry.callee === name,
           );
           if (allowed) {
@@ -212,7 +212,7 @@ const scanEmissionBypass = sources => {
   }
   // A stale entry is judged only when its file was scanned: a synthetic
   // root without the ui cannot know whether the native dispatch exists.
-  for (const entry of EMIT_BYPASS_ALLOW) {
+  for (const entry of EMIT_BYPASS_ALLOWLIST) {
     if (scannedFiles.has(entry.file) && !used.has(entry)) {
       out.push({
         file: entry.file,
@@ -249,7 +249,7 @@ const unwrapOriginExpr = node => {
 /** An `EventOrigin` in a binding's annotation is direct evidence: the binding
  *  already is the origin union (`origin: EventOrigin`, `EventOrigin | null`),
  *  even though the guard cannot see the value it will hold. */
-const typeMentionsOrigin = node =>
+const isOriginAnnotated = node =>
   !!node.type && /\bEventOrigin\b/.test(node.type.getText());
 
 /** Index every origin-capable binding in one file by name: variables,
@@ -384,7 +384,7 @@ const originEvidence = (node, ctx, seen = new Set()) => {
  *  initializer that resolves to an origin. A destructured binding reads the
  *  annotation of the parameter/variable that owns the pattern. */
 const declarationEvidence = (decl, ctx, seen) => {
-  if (typeMentionsOrigin(decl)) return { ok: true, literals: [] };
+  if (isOriginAnnotated(decl)) return { ok: true, literals: [] };
   if (ts.isBindingElement(decl)) {
     let owner = decl.parent;
     while (owner && !ts.isVariableDeclaration(owner) && !ts.isParameter(owner)) {
@@ -466,7 +466,7 @@ const bareOriginFields = node => {
 /** Recognise `EVENTS.X` as the event name. Semantic events are spelled
  *  as the dictionary constant, never a bare string — a bare string is a DOM
  *  or module-local event (e.g. slider's own `emit("input")`), not a bus call. */
-const eventNameOf = arg => {
+const eventNameOfOrNull = arg => {
   if (!arg) return null;
   if (ts.isPropertyAccessExpression(arg)) {
     const text = arg.getText();
@@ -495,18 +495,18 @@ const findOriginDrift = (source, fileRel) => {
         : ts.isIdentifier(callee)
           ? callee.text
           : "";
-      if (BUS_CALLS.has(calleeText)) {
+      if (BUS_CALL_NAMES.has(calleeText)) {
         const args = node.arguments;
         // Find the event name. Method form (bus.emit(EVENTS.X, ...),
         // operation.emit(EVENTS.X, ...)) puts EVENTS.X at args[0]; the
         // free-function facade publish(bus, EVENTS.X, ...) puts it at
         // args[1] (args[0] is the bus). Check both, preferring the method
         // form first.
-        const evName = eventNameOf(args[0]) ?? eventNameOf(args[1]);
+        const evName = eventNameOfOrNull(args[0]) ?? eventNameOfOrNull(args[1]);
         if (evName !== null) {
           // Which arg holds the event name? Method form: args[0].
           // Free-function publish(bus, EVENTS.X, ...): args[1].
-          const eventIndex = eventNameOf(args[0]) !== null ? 0 : 1;
+          const eventIndex = eventNameOfOrNull(args[0]) !== null ? 0 : 1;
           // The origin is the last arg after the event name (never EVENTS.X
           // itself), and it counts only when the evidence resolves.
           const lastArg =

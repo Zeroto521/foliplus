@@ -56,9 +56,9 @@ import fs from "node:fs";
 import path from "node:path";
 
 const DEFAULT_BASE = "origin/main";
-const DEFAULT_COVERAGE = "coverage/coverage-final.json";
-const DEFAULT_LCOV = "coverage/lcov.info";
-const DEFAULT_PY_COVERAGE = "coverage.xml";
+const DEFAULT_COVERAGE_FILE = "coverage/coverage-final.json";
+const DEFAULT_LCOV_FILE = "coverage/lcov.info";
+const DEFAULT_PY_COVERAGE_FILE = "coverage.xml";
 
 /** Normalize a Windows/Posix path to forward slashes. */
 const slash = p => p.replace(/\\/g, "/");
@@ -338,19 +338,19 @@ const parseCobertura = (text, cwd, pathExists = p => fs.existsSync(p)) => {
  * Print one file's patch detail (no side prefix — keeps the JS line format
  * stable). `side` labels the report the file was scored against.
  */
-const reportFile = (f, side) => {
+const reportFile = (file, side) => {
   const covName = side === "Python" ? "Python coverage" : "coverage";
-  if (f.status === "no-coverage") {
+  if (file.status === "no-coverage") {
     console.log(
-      `  ${f.file}: not in the ${covName} report — all ${f.missing.length} added ${f.missing.length === 1 ? "line" : "lines"} counted as uncovered`,
+      `  ${file.file}: not in the ${covName} report — all ${file.missing.length} added ${file.missing.length === 1 ? "line" : "lines"} counted as uncovered`,
     );
   } else {
-    if (f.missing.length) {
-      console.log(`  ${f.file}: uncovered added lines ${f.missing.join(", ")}`);
+    if (file.missing.length) {
+      console.log(`  ${file.file}: uncovered added lines ${file.missing.join(", ")}`);
     }
-    for (const pr of f.partials) {
+    for (const pr of file.partials) {
       console.log(
-        `  ${f.file}:${pr.line}: branch partial — ${pr.total - pr.untaken}/${pr.total} targets taken`,
+        `  ${file.file}:${pr.line}: branch partial — ${pr.total - pr.untaken}/${pr.total} targets taken`,
       );
     }
   }
@@ -460,17 +460,17 @@ const readIgnoreGlobs = (cwd = repoRoot(import.meta.url)) => {
 const CLI_SPEC = {
   base: { type: "string", default: DEFAULT_BASE, desc: "Base ref" },
   threshold: { type: "number", desc: "Patch target override (percent)" },
-  coverage: { type: "string", default: DEFAULT_COVERAGE, desc: "LCOV report" },
+  coverage: { type: "string", default: DEFAULT_COVERAGE_FILE, desc: "LCOV report" },
   "py-coverage": {
     type: "string",
-    default: DEFAULT_PY_COVERAGE,
+    default: DEFAULT_PY_COVERAGE_FILE,
     desc: "Python coverage report",
   },
   cwd: { type: "string", default: repoRoot(import.meta.url), desc: "Repository root" },
 };
 
 /** The shared parser owns the grammar; an unknown argument stays a warning. */
-const parseArgs = argv => {
+const parsePatchCoverageArgs = argv => {
   const parsed = parseCliArgs(argv, CLI_SPEC);
   for (const error of parsed.errors) console.error(`[patch-coverage] ${error}`);
   return {
@@ -518,57 +518,59 @@ const printHelp = () => {
  * Read and parse the coverage report. Prefers coverage-final.json (istanbul),
  * falls back to lcov.info. Returns { covByRel, source }.
  */
-const loadCoverage = opts => {
-  const candidates = [opts.coverage, DEFAULT_LCOV];
+const loadCoverage = options => {
+  const candidates = [options.coverage, DEFAULT_LCOV_FILE];
   for (const candidate of candidates) {
-    const p = path.resolve(opts.cwd, candidate);
+    const p = path.resolve(options.cwd, candidate);
     if (!fs.existsSync(p)) {
       continue;
     }
     const text = fs.readFileSync(p, "utf8");
-    if (candidate === opts.coverage && p.endsWith(".json")) {
-      return { covByRel: parseIstanbul(JSON.parse(text), opts.cwd), source: p };
+    if (candidate === options.coverage && p.endsWith(".json")) {
+      return { covByRel: parseIstanbul(JSON.parse(text), options.cwd), source: p };
     }
-    return { covByRel: parseLcov(text, opts.cwd), source: p };
+    return { covByRel: parseLcov(text, options.cwd), source: p };
   }
   return null;
 };
 
 /**
  * CLI entry — orchestrates the diff read, coverage read and the gate.
- * @param opts parsed options; injectable for tests.
+ * @param options parsed options; injectable for tests.
  */
-const main = (opts = parseArgs(process.argv.slice(2))) => {
-  if (opts.help) {
+const main = (options = parsePatchCoverageArgs(process.argv.slice(2))) => {
+  if (options.help) {
     printHelp();
     return 0;
   }
-  const threshold = Number.isFinite(opts.threshold)
-    ? opts.threshold
-    : readPatchTarget(opts.cwd);
+  const threshold = Number.isFinite(options.threshold)
+    ? options.threshold
+    : readPatchTarget(options.cwd);
   let diffText;
   try {
     diffText = execFileSync(
       "git",
-      ["diff", "--unified=0", `${opts.base}...HEAD`, "--"],
-      { cwd: opts.cwd, encoding: "utf8", maxBuffer: 1 << 26 },
+      ["diff", "--unified=0", `${options.base}...HEAD`, "--"],
+      { cwd: options.cwd, encoding: "utf8", maxBuffer: 1 << 26 },
     );
   } catch (e) {
     console.error(
-      `[patch-coverage] git diff failed for base "${opts.base}" in ${opts.cwd}: ${e.message}`,
+      `[patch-coverage] git diff failed for base "${options.base}" in ${options.cwd}: ${e.message}`,
     );
     return 2;
   }
   const diffAdded = parseAddedLines(diffText);
   if (diffAdded.size === 0) {
-    console.log(`[patch-coverage] no diff against ${opts.base}; patch is empty — pass`);
+    console.log(
+      `[patch-coverage] no diff against ${options.base}; patch is empty — pass`,
+    );
     return 0;
   }
   // Scope split: JS/TS files are scored against the vitest report; Python
   // files (.py, test/python/) are scored against the pytest Cobertura report.
   // codecov.yaml-ignored paths (test/**, doc/**, foliplus/css/**) are outside
   // codecov's patch scope; other files (markdown, yaml, configs) are skipped.
-  const ignoreGlobs = readIgnoreGlobs(opts.cwd);
+  const ignoreGlobs = readIgnoreGlobs(options.cwd);
   const jsFiles = new Map();
   const pythonFiles = new Map();
   const ignoredFiles = [];
@@ -596,14 +598,14 @@ const main = (opts = parseArgs(process.argv.slice(2))) => {
   }
 
   // ---- JS side ----
-  const jsLoaded = loadCoverage(opts);
+  const jsLoaded = loadCoverage(options);
   const hasJsPatch = jsFiles.size > 0;
   let jsRes = null;
   if (hasJsPatch) {
     if (!jsLoaded) {
       console.error(
-        `[patch-coverage] no JS coverage report at ${path.resolve(opts.cwd, opts.coverage)}` +
-          ` or ${path.resolve(opts.cwd, DEFAULT_LCOV)}. Run "npx vitest run --coverage" first.`,
+        `[patch-coverage] no JS coverage report at ${path.resolve(options.cwd, options.coverage)}` +
+          ` or ${path.resolve(options.cwd, DEFAULT_LCOV_FILE)}. Run "npx vitest run --coverage" first.`,
       );
       return 2;
     }
@@ -618,7 +620,7 @@ const main = (opts = parseArgs(process.argv.slice(2))) => {
   }
 
   // ---- Python side ----
-  const pyPath = path.resolve(opts.cwd, opts.pyCoverage);
+  const pyPath = path.resolve(options.cwd, options.pyCoverage);
   const hasPyPatch = pythonFiles.size > 0;
   let pyRes = null;
   if (hasPyPatch) {
@@ -629,7 +631,7 @@ const main = (opts = parseArgs(process.argv.slice(2))) => {
       return 2;
     }
     const pyText = fs.readFileSync(pyPath, "utf8");
-    const pyCov = parseCobertura(pyText, opts.cwd);
+    const pyCov = parseCobertura(pyText, options.cwd);
     pyRes = computePatch(pythonFiles, pyCov);
     const got = (pyRes.pct * 100).toFixed(1);
     console.log(
@@ -662,7 +664,7 @@ const main = (opts = parseArgs(process.argv.slice(2))) => {
   return 0;
 };
 
-runCli(argv => main(parseArgs(argv)), import.meta.url);
+runCli(argv => main(parsePatchCoverageArgs(argv)), import.meta.url);
 
 export {
   toRel,
@@ -671,7 +673,7 @@ export {
   parseLcov,
   parseCobertura,
   computePatch,
-  parseArgs,
+  parsePatchCoverageArgs,
   loadCoverage,
   readPatchTarget,
   isJsFile,

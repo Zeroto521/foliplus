@@ -4,16 +4,20 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterAll, describe, expect, it, vi } from "vitest";
-import { main, parseArgs, readPatchTarget } from "#script/check/patch-coverage.mjs";
+import {
+  main,
+  parsePatchCoverageArgs,
+  readPatchTarget,
+} from "#script/check/patch-coverage.mjs";
 
-describe("parseArgs", () => {
+describe("parsePatchCoverageArgs", () => {
   it("sets help for --help and -h", () => {
-    expect(parseArgs(["--help"]).help).toBe(true);
-    expect(parseArgs(["-h"]).help).toBe(true);
+    expect(parsePatchCoverageArgs(["--help"]).help).toBe(true);
+    expect(parsePatchCoverageArgs(["-h"]).help).toBe(true);
   });
 
   it("parses the value options", () => {
-    const opts = parseArgs([
+    const opts = parsePatchCoverageArgs([
       "--base=origin/dev",
       "--threshold=0.9",
       "--coverage=coverage/x.json",
@@ -29,7 +33,7 @@ describe("parseArgs", () => {
   it("warns on an unknown arg but keeps going", () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      const opts = parseArgs(["--base=origin/main", "--bogus"]);
+      const opts = parsePatchCoverageArgs(["--base=origin/main", "--bogus"]);
       expect(opts.base).toBe("origin/main");
       expect(err).toHaveBeenCalled();
     } finally {
@@ -40,7 +44,7 @@ describe("parseArgs", () => {
   it("uses the default threshold when the parsed value is not finite", () => {
     // `Number.isFinite(opts.threshold)` false side in main: a NaN threshold
     // (e.g. --threshold=abc) falls back to the default.
-    const opts = parseArgs(["--threshold=abc"]);
+    const opts = parsePatchCoverageArgs(["--threshold=abc"]);
     expect(Number.isFinite(opts.threshold)).toBe(false);
   });
 });
@@ -84,7 +88,7 @@ describe("printHelp / help path", () => {
   it("main returns 0 and prints help when opts.help is set", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
-      const code = main(parseArgs(["--help"]));
+      const code = main(parsePatchCoverageArgs(["--help"]));
       expect(code).toBe(0);
       expect(log).toHaveBeenCalled();
     } finally {
@@ -137,7 +141,7 @@ describe("main (CLI, real throwaway git repo)", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
       const code = main(
-        parseArgs([
+        parsePatchCoverageArgs([
           `--cwd=${repo}`,
           `--base=${baseRef}`,
           "--threshold=0.95",
@@ -161,7 +165,7 @@ describe("main (CLI, real throwaway git repo)", () => {
     cov[Object.keys(cov)[0]].s["1"] = 1; // cover line 2
     writeFileSync(covPath, JSON.stringify(cov));
     const code = main(
-      parseArgs([
+      parsePatchCoverageArgs([
         `--cwd=${repo}`,
         `--base=${baseRef}`,
         "--threshold=0.95",
@@ -174,7 +178,7 @@ describe("main (CLI, real throwaway git repo)", () => {
   it("exits 2 when the coverage report is missing", () => {
     if (!baseRef) return;
     const code = main(
-      parseArgs([
+      parsePatchCoverageArgs([
         `--cwd=${repo}`,
         `--base=${baseRef}`,
         "--coverage=coverage/nope.json",
@@ -187,7 +191,7 @@ describe("main (CLI, real throwaway git repo)", () => {
     if (!baseRef) return;
     // HEAD already has the change; diffing HEAD against itself is empty.
     const code = main(
-      parseArgs([
+      parsePatchCoverageArgs([
         `--cwd=${repo}`,
         "--base=HEAD",
         "--coverage=coverage/coverage-final.json",
@@ -212,7 +216,7 @@ describe("main (CLI, real throwaway git repo)", () => {
     ].join("\n");
     writeFileSync(join(repo, "coverage", "lcov.info"), lcov);
     const code = main(
-      parseArgs([
+      parsePatchCoverageArgs([
         `--cwd=${repo}`,
         `--base=${baseRef}`,
         "--threshold=0.95",
@@ -272,7 +276,7 @@ describe("main CLI error paths", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
       const code = main(
-        parseArgs([
+        parsePatchCoverageArgs([
           `--cwd=${repo}`,
           `--base=${baseRef}`,
           "--threshold=0.95",
@@ -313,7 +317,7 @@ describe("main CLI error paths", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
       const code = main(
-        parseArgs([
+        parsePatchCoverageArgs([
           `--cwd=${repo}`,
           `--base=${baseRef}`,
           "--threshold=0.95",
@@ -333,7 +337,7 @@ describe("main CLI error paths", () => {
     const err = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const code = main(
-        parseArgs([
+        parsePatchCoverageArgs([
           `--cwd=${repo}`,
           "--base=no-such-ref",
           "--coverage=coverage/coverage-final.json",
@@ -359,7 +363,7 @@ describe("main CLI error paths", () => {
       // --threshold=abc parses to NaN -> main falls back to readPatchTarget
       // (0.95), and the still-uncovered added line 2 fails the check.
       const code = main(
-        parseArgs([
+        parsePatchCoverageArgs([
           `--cwd=${repo}`,
           `--base=${baseRef}`,
           "--threshold=abc",
@@ -394,7 +398,7 @@ describe("main CLI error paths", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
       const code = main(
-        parseArgs([
+        parsePatchCoverageArgs([
           `--cwd=${repo}`,
           `--base=${baseRef}`,
           "--threshold=0.95",
@@ -416,7 +420,7 @@ describe("main CLI error paths", () => {
       cov[key].b = { "0": [1, 0], "1": [1, 0] };
       writeFileSync(covPath, JSON.stringify(cov));
       const partialCode = main(
-        parseArgs([
+        parsePatchCoverageArgs([
           `--cwd=${repo}`,
           `--base=${baseRef}`,
           "--threshold=0.95",
@@ -456,7 +460,7 @@ describe("main CLI error paths", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
       const code = main(
-        parseArgs([
+        parsePatchCoverageArgs([
           `--cwd=${repo}`,
           `--base=${baseRef}`,
           "--threshold=0.95",
@@ -519,7 +523,7 @@ describe("main without codecov.yaml", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
       const code = main(
-        parseArgs([
+        parsePatchCoverageArgs([
           `--cwd=${repo}`,
           `--base=${baseRef}`,
           "--threshold=0.95",
@@ -611,7 +615,7 @@ describe("scope CLI tests (Python scored, JS counted, mixed)", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
       const code = main(
-        parseArgs([
+        parsePatchCoverageArgs([
           `--cwd=${repo}`,
           `--base=${baseRef}`,
           "--threshold=0.95",
@@ -636,7 +640,7 @@ describe("scope CLI tests (Python scored, JS counted, mixed)", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
       const code = main(
-        parseArgs([
+        parsePatchCoverageArgs([
           `--cwd=${repo}`,
           `--base=${baseRef}`,
           "--threshold=0.95",
@@ -664,7 +668,7 @@ describe("scope CLI tests (Python scored, JS counted, mixed)", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
       const code = main(
-        parseArgs([
+        parsePatchCoverageArgs([
           `--cwd=${repo}`,
           `--base=${baseRef}`,
           "--threshold=0.95",
@@ -694,7 +698,7 @@ describe("scope CLI tests (Python scored, JS counted, mixed)", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
       const code = main(
-        parseArgs([
+        parsePatchCoverageArgs([
           `--cwd=${repo}`,
           `--base=${baseRef}`,
           "--threshold=0.95",
@@ -722,7 +726,7 @@ describe("scope CLI tests (Python scored, JS counted, mixed)", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
       const code = main(
-        parseArgs([
+        parsePatchCoverageArgs([
           `--cwd=${repo}`,
           `--base=${prevHead}`,
           "--threshold=0.95",
@@ -746,7 +750,7 @@ describe("scope CLI tests (Python scored, JS counted, mixed)", () => {
     git(["commit", "-q", "-m", "py-no-report"]);
     rmSync(join(repo, "coverage.xml"), { force: true });
     const code = main(
-      parseArgs([
+      parsePatchCoverageArgs([
         `--cwd=${repo}`,
         `--base=${baseRef}`,
         "--threshold=0.95",
