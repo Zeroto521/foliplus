@@ -407,16 +407,18 @@ describe("LayerUI focus", () => {
         color?: boolean;
         type?: string;
         checked?: boolean;
+        indeterminate?: boolean;
         layerId?: string;
       } = {},
     ) => {
       const item = document.createElement("div");
       if (opts.color) item.dataset.layerType = ROLE.BASE;
       if (opts.type !== undefined) item.dataset.layerType = opts.type;
-      if (opts.checked !== undefined) {
+      if (opts.checked !== undefined || opts.indeterminate !== undefined) {
         const box = document.createElement("input");
         box.type = "checkbox";
-        box.checked = opts.checked;
+        if (opts.checked !== undefined) box.checked = opts.checked;
+        if (opts.indeterminate !== undefined) box.indeterminate = opts.indeterminate;
         item.appendChild(box);
       }
       if (opts.layerId) item.setAttribute(CONST.DATA.LAYER_ID, opts.layerId);
@@ -435,6 +437,14 @@ describe("LayerUI focus", () => {
 
     it("returns 'hidden' for a hidden row", () => {
       expect(focusDisabledReason(ui, row({ checked: false }))).toBe("hidden");
+    });
+
+    it("does not treat an indeterminate (partially visible) group row as hidden", () => {
+      // A group row's checkbox is tri-state; only a fully unchecked row is
+      // hidden, so a partially visible branch stays focusable.
+      expect(
+        focusDisabledReason(ui, row({ checked: false, indeterminate: true })),
+      ).toBeUndefined();
     });
 
     it("returns 'hidden' for an unchecked basemap row — same rule as data rows", () => {

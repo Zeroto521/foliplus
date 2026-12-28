@@ -42,12 +42,14 @@ const focusDisabledText = (
 
 /** Why the ⋮ menu / keyboard / double-click path should not focus `item`.
  *
- *  An unchecked row comes first: it is hidden, so there is nothing to focus
- *  and nothing to style. That check sits ahead of the basemap branches so a
- *  basemap row obeys the same "checked first" rule as every data row — the
- *  branches below only say "no useful extent", which is true whether or not
- *  the row is on, so consulting them first would let an off basemap keep an
- *  enabled Style entry.
+ *  A fully unchecked row comes first: it is hidden, so there is nothing to
+ *  focus and nothing to style. A group row's checkbox is tri-state (checked /
+ *  indeterminate / unchecked) and only a fully unchecked one is hidden — an
+ *  indeterminate branch is partially visible and stays focusable. That check
+ *  sits ahead of the basemap branches so a basemap row obeys the same
+ *  "checked first" rule as every data row — the branches below only say "no
+ *  useful extent", which is true whether or not the row is on, so consulting
+ *  them first would let an off basemap keep an enabled Style entry.
  *
  *  Basemaps (no useful extent) and surfaces whose `capabilities.bounds` is
  *  false (no honest carrier to focus on — a MarkerCluster group, a canvas
@@ -55,7 +57,7 @@ const focusDisabledText = (
  *  a bounds) are off for focus only. */
 const focusDisabledReason = (ui: LayerUI, item: HTMLElement): FocusDisabledReason => {
   const box = item.querySelector('input[type="checkbox"]') as HTMLInputElement | null;
-  if (box !== null && !box.checked) return "hidden";
+  if (box !== null && !box.checked && !box.indeterminate) return "hidden";
   if (item.dataset.layerType === ROLE.BASE) return ROLE.BASE;
   const layerId = item.getAttribute(CONST.DATA.LAYER_ID) ?? "";
   const layerInfo = ui.c.layerRegistry.get(layerId);
