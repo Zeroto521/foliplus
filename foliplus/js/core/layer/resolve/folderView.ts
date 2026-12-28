@@ -13,7 +13,7 @@
 //
 // A folder's identity is the order doc's node key, which a rename never
 // rewrites; the display name is the node's name. normalize = NFC → whitespace
-// fold → trim → casefold (locale-independent) is the name spelling used for
+// fold → trim → lowercase (locale-independent) is the name spelling used for
 // matching and for the key a NEW folder is created under. displayName =
 // first-seen original (trim only) — never used for identity / sort / store.
 import { layerKeyOf } from "../model/default.js";
