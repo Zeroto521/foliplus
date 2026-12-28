@@ -11,7 +11,7 @@
 // raw member access outside the two owner files. Comments are stripped first
 // (prose names the fields naturally); the scan is line-based so a violation
 // reports its exact line.
-import { sourcesUnder, maskComments } from "./kit/sourceScan.js";
+import { maskComments, sourcesUnder } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
