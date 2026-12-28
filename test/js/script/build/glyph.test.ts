@@ -4,7 +4,7 @@ import {
   buildRows,
   parseArgs,
 } from "#script/build/bundle-size-check.mjs";
-import { FAIL, OK, STATUS, WARN } from "#script/build/glyph.mjs";
+import { FAIL, OK, STATUS_GLYPH, WARN } from "#script/build/glyph.mjs";
 
 const GlyphArgs = (argv: string[] = []): { threshold: number } =>
   parseArgs(argv) as unknown as { threshold: number };
@@ -17,27 +17,29 @@ const ALL: [string, string][] = [
   ["FAIL", FAIL],
   ["OK", OK],
   ["WARN", WARN],
-  ...Object.entries(STATUS).map(([k, v]) => [`STATUS.${k}`, v] as [string, string]),
+  ...Object.entries(STATUS_GLYPH).map(
+    ([k, v]) => [`STATUS_GLYPH.${k}`, v] as [string, string],
+  ),
 ];
 
 // Distinct outcomes that are allowed to render the same glyph. Each entry is a
 // judgment, so each names the reason: the two must be unreadable-as-one, not
 // merely different strings.
 //
-//   STATUS.over ≡ FAIL — over marks a threshold breach, FAIL marks a failed
+//   STATUS_GLYPH.over ≡ FAIL — over marks a threshold breach, FAIL marks a failed
 //   read or write. A run that cannot write its report never reaches the verdict,
-//   so they do not co-occur; where they could, STATUS.over is a table cell and
+//   so they do not co-occur; where they could, STATUS_GLYPH.over is a table cell and
 //   FAIL is a line prefix.
 //
-//   WARN ≡ STATUS.low — WARN prefixes an advisory block, STATUS.low marks a
+//   WARN ≡ STATUS_GLYPH.low — WARN prefixes an advisory block, STATUS_GLYPH.low marks a
 //   per-row status. These two DO appear in the same console output: the
 //   low-margin advisory is printed under the table. They stay readable because
 //   they sit in different columns and carry different text — the advisory says
 //   "N bundle(s) with <X% margin", the row names a file. If that ever feels
 //   too close, give `low` its own marker rather than widening this list.
 const DOCUMENTED_SHARED: [string, string][] = [
-  ["STATUS.over", "FAIL"],
-  ["WARN", "STATUS.low"],
+  ["STATUS_GLYPH.over", "FAIL"],
+  ["WARN", "STATUS_GLYPH.low"],
 ];
 
 // U+FE0E (text) and U+FE0F (emoji) are the variation selectors. The file exists
@@ -92,7 +94,7 @@ describe("marker shape", () => {
       }
     }
 
-    // The exemption is not decorative: if STATUS.over ever stopped sharing a
+    // The exemption is not decorative: if STATUS_GLYPH.over ever stopped sharing a
     // glyph with FAIL, this would keep passing on a stale entry.
     for (const [a, b] of DOCUMENTED_SHARED) {
       expect(
@@ -103,7 +105,7 @@ describe("marker shape", () => {
   });
 });
 
-// bundle-size-check's `rowCells` renders a row as `STATUS[r.status] || "·"`.
+// bundle-size-check's `rowCells` renders a row as `STATUS_GLYPH[r.status] || "·"`.
 // An unmarked status therefore does not fail — it renders as the "unchanged"
 // dot while the label column still says OVER. Both directions are pinned here:
 // every status the tool can emit must have a marker, and every marker must name
@@ -145,6 +147,6 @@ describe("marker table matches the status vocabulary", () => {
   };
 
   it("every emitted status has a marker and vice versa", () => {
-    expect(statuses()).toEqual(new Set(Object.keys(STATUS)));
+    expect(statuses()).toEqual(new Set(Object.keys(STATUS_GLYPH)));
   });
 });

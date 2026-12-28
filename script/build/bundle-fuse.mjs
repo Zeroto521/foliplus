@@ -55,7 +55,7 @@ import {
   parseArgsWithBase,
   readSizes,
 } from "./bundle-size-lib.mjs";
-import { FAIL, OK, STATUS, WARN } from "./glyph.mjs";
+import { FAIL, OK, STATUS_GLYPH, WARN } from "./glyph.mjs";
 import { resolve } from "node:path";
 
 // Absolute brotli-byte ceiling per artifact. Each value is `2 * measured`
@@ -95,7 +95,7 @@ const renderTable = rows => {
       r.cap == null ? "     —" : `${(headroom / 1024).toFixed(1)} KB`.padStart(8);
     const capStr = r.cap == null ? "   —" : fmtBytes(r.cap).padStart(7);
     lines.push(
-      `${r.file.padEnd(fileWidth)}   ${fmtBytes(r.measured).padStart(8)}  ${capStr}  ${headroomStr}  ${STATUS[r.status]}`,
+      `${r.file.padEnd(fileWidth)}   ${fmtBytes(r.measured).padStart(8)}  ${capStr}  ${headroomStr}  ${STATUS_GLYPH[r.status]}`,
     );
   }
   // The totalCap column excludes uncapped rows (they have no cap to sum),
@@ -187,7 +187,7 @@ const fuse = (options, root = ROOT, deps = {}) => {
 
   if (trips.length > 0) {
     console.error(
-      `\n${STATUS.over} ${trips.length} bundle(s) over fuse cap:\n${trips
+      `\n${STATUS_GLYPH.over} ${trips.length} bundle(s) over fuse cap:\n${trips
         .map(
           r =>
             `  ${r.file}: ${fmtBytes(r.measured)} / cap ${fmtBytes(r.cap)} (+${fmtBytes(r.measured - r.cap)})`,
@@ -201,7 +201,7 @@ const fuse = (options, root = ROOT, deps = {}) => {
   }
   if (unknowns.length > 0) {
     console.error(
-      `\n${STATUS.missing} ${unknowns.length} bundle(s) with no fuse cap:\n${unknowns.map(r => `  ${r.file}: ${fmtBytes(r.measured)}`).join("\n")}\n${WARN} add a cap in script/build/bundle-fuse.mjs after review, or rename the bundle so it matches an existing cap.`,
+      `\n${STATUS_GLYPH.missing} ${unknowns.length} bundle(s) with no fuse cap:\n${unknowns.map(r => `  ${r.file}: ${fmtBytes(r.measured)}`).join("\n")}\n${WARN} add a cap in script/build/bundle-fuse.mjs after review, or rename the bundle so it matches an existing cap.`,
     );
     return EXIT_UNKNOWN;
   }

@@ -44,9 +44,10 @@
  * Imports only fs/crypto/path on purpose: the gate and its tests must never load
  * esbuild just to read a hash.
  */
+import { toPosixRelative } from "./build-path.mjs";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 
 /** The one build entry. `npm run build` runs exactly this file. */
 const BUILD_ENTRY = "script/build/build.mjs";
@@ -94,9 +95,6 @@ const IMPORT_SPECIFIER_PATTERNS = [
   /\b(?:spawnSync|spawn|execFileSync|execFile)\s*\(\s*process\.execPath\s*,\s*\[\s*resolve\(\s*import\.meta\.dirname\s*,\s*["']([^"']+\.mjs)["']/g,
 ];
 
-/** Repo-relative POSIX path of `abs` under `root`. */
-const posixRelative = (root, abs) => relative(root, abs).split(sep).join("/");
-
 /** Local module specifiers mentioned by `source`, in file order. */
 const localSpecifiers = source => {
   const specs = [];
@@ -124,7 +122,7 @@ const buildInputScripts = root => {
     const abs = resolve(root, rel);
     if (!existsSync(abs)) continue;
     for (const spec of localSpecifiers(readFileSync(abs, "utf-8"))) {
-      const target = posixRelative(root, resolve(dirname(abs), spec));
+      const target = toPosixRelative(root, resolve(dirname(abs), spec));
       if (seen.has(target) || target.startsWith("..")) continue;
       if (!existsSync(resolve(root, target))) continue;
       seen.add(target);

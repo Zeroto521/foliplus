@@ -31,9 +31,9 @@ describe("parseCodecovConfig", () => {
 
   it("reads project target/threshold, patch target and ignore globs", () => {
     const cfg = parseCodecovConfig(YAML);
-    expect(cfg.target).toBe(95);
-    expect(cfg.threshold).toBe(2);
-    expect(cfg.patch).toBe(90);
+    expect(cfg.projectTarget).toBe(95);
+    expect(cfg.projectThreshold).toBe(2);
+    expect(cfg.patchTarget).toBe(90);
     expect(cfg.ignore).toEqual(["foliplus/css/**", "test/**"]);
   });
 
@@ -48,13 +48,13 @@ describe("parseCodecovConfig", () => {
         "",
       ].join("\n"),
     );
-    expect(cfg.patch).toBeNull();
+    expect(cfg.patchTarget).toBeNull();
   });
 
   it("returns null for a non-numeric percent and skips non-key YAML lines", () => {
     expect(parsePercent("auto")).toBeNull();
     const cfg = parseCodecovConfig(["- stray", "coverage:", "  key:", ""].join("\n"));
-    expect(cfg.target).toBeNull();
+    expect(cfg.projectTarget).toBeNull();
   });
 
   it("accepts a bare number and leaves absent values null", () => {
@@ -68,9 +68,9 @@ describe("parseCodecovConfig", () => {
         "",
       ].join("\n"),
     );
-    expect(cfg.target).toBe(95);
-    expect(cfg.threshold).toBeNull();
-    expect(cfg.patch).toBeNull();
+    expect(cfg.projectTarget).toBe(95);
+    expect(cfg.projectThreshold).toBeNull();
+    expect(cfg.patchTarget).toBeNull();
     expect(cfg.ignore).toEqual([]);
   });
 });

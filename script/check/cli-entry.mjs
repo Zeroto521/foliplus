@@ -200,11 +200,11 @@ const checkRunCli = code => {
 /**
  * Check one module's source.
  * @param {string} source
- * @param {{ owner?: boolean }} [o] `owner: true` for `script/args.mjs` itself,
+ * @param {{ isEntryOwner?: boolean }} [o] `isEntryOwner: true` for `script/args.mjs` itself,
  *   the one module that may read `process.argv[1]` directly
  * @returns {{ line: number, message: string }[]}
  */
-const checkSource = (source, { owner = false } = {}) => {
+const checkSource = (source, { isEntryOwner = false } = {}) => {
   const code = maskNonCode(source);
   const hits = [];
   const aliases = new Set();
@@ -221,7 +221,7 @@ const checkSource = (source, { owner = false } = {}) => {
     const indexed = /^\s*\[\s*(\d+)\s*\]/.exec(after);
     if (indexed && indexed[1] !== "1") continue; // argv[0] / argv[2]: not the entry
     // The wire's owner reads the entry exactly once, as a default parameter.
-    if (indexed && owner) continue;
+    if (indexed && isEntryOwner) continue;
 
     if (!indexed) {
       const whole = /^\s*(?=[,;)}\n]|$)/.test(after);
@@ -322,8 +322,8 @@ const scanCliEntry = (
   const scanned = files.map(f => path.relative(root, f).split(path.sep).join("/"));
   const raw = [];
   files.forEach((file, i) => {
-    const owner = scanned[i] === ENTRY_OWNER;
-    for (const hit of checkSource(fs.readFileSync(file, "utf8"), { owner })) {
+    const isEntryOwner = scanned[i] === ENTRY_OWNER;
+    for (const hit of checkSource(fs.readFileSync(file, "utf8"), { isEntryOwner })) {
       raw.push({ file: scanned[i], ...hit });
     }
   });

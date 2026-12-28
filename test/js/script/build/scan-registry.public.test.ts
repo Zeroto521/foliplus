@@ -11,8 +11,8 @@ import { PUBLIC_RUNTIME_MODULES } from "#script/build/global-surface.mjs";
 import {
   generateRegistry,
   namespaceKeyOf,
-  publicRuntimeProblems,
-  publicSurfaceProblems,
+  publicManifestProblems,
+  publicPublishedProblems,
 } from "#script/build/scan-registry.mjs";
 
 const FS = require("fs");
@@ -84,11 +84,11 @@ describe("PUBLIC_RUNTIME_MODULES manifest", () => {
       "saveRecord",
       "scopedStorageKey",
     ]);
-    expect(publicRuntimeProblems(resolve(process.cwd(), "foliplus/js"))).toEqual([]);
+    expect(publicManifestProblems(resolve(process.cwd(), "foliplus/js"))).toEqual([]);
   });
 
   it("accepts an injected manifest instead of the real one", () => {
-    expect(publicRuntimeProblems(resolve(process.cwd(), "foliplus/js"), {})).toEqual(
+    expect(publicManifestProblems(resolve(process.cwd(), "foliplus/js"), {})).toEqual(
       [],
     );
   });
@@ -97,7 +97,7 @@ describe("PUBLIC_RUNTIME_MODULES manifest", () => {
     // emittableNamespaceKeys only adds platform/core namespaces when those
     // dirs exist; an empty manifest stays valid instead of throwing.
     const [jsDir] = mkTree({ "ui/index.ts": "export const panelButton = 1;" });
-    expect(publicRuntimeProblems(jsDir, {})).toEqual([]);
+    expect(publicManifestProblems(jsDir, {})).toEqual([]);
   });
 
   it("declares each spec once in the manifest literal", () => {
@@ -125,7 +125,7 @@ describe("spec domain matches the emit domain", () => {
       "ui/index.ts": 'export { GLYPH_CLASS } from "./className/glyph.js";',
     });
     const manifest: Manifest = { ui: { public: ["GLYPH_CLASS"], internal: [] } };
-    expect(publicRuntimeProblems(jsDir, manifest)).toEqual([]);
+    expect(publicManifestProblems(jsDir, manifest)).toEqual([]);
     generateRegistry(jsDir, buildDir, manifest);
     expect(registryText(buildDir)).toContain("GLYPH_CLASS");
   });
@@ -147,7 +147,7 @@ describe("spec domain matches the emit domain", () => {
     const manifest: Manifest = {
       "ui/index": { public: ["GLYPH_CLASS"], internal: ["panelButton"] },
     };
-    expect(publicRuntimeProblems(jsDir, manifest)).toEqual([]);
+    expect(publicManifestProblems(jsDir, manifest)).toEqual([]);
     generateRegistry(jsDir, buildDir, manifest);
     const text = registryText(buildDir);
     expect(text).toContain("GLYPH_CLASS");
@@ -160,7 +160,7 @@ describe("spec domain matches the emit domain", () => {
       "core/layer/index.ts": "export const HIDDEN = 1;",
     });
     const manifest: Manifest = { "core/layer": { public: ["HIDDEN"], internal: [] } };
-    expect(publicRuntimeProblems(jsDir, manifest)).toEqual([]);
+    expect(publicManifestProblems(jsDir, manifest)).toEqual([]);
     generateRegistry(jsDir, buildDir, manifest);
     expect(registryText(buildDir)).toContain('window.foliplus.core["layer"]');
   });
@@ -174,7 +174,7 @@ describe("spec domain matches the emit domain", () => {
     const manifest: Manifest = {
       "core/layer/const": { public: ["HIDDEN"], internal: [] },
     };
-    expect(publicRuntimeProblems(jsDir, manifest)).toEqual([]);
+    expect(publicManifestProblems(jsDir, manifest)).toEqual([]);
     generateRegistry(jsDir, buildDir, manifest);
     expect(registryText(buildDir)).toContain('from "#core/layer/index.js"');
   });
@@ -187,7 +187,7 @@ describe("spec domain matches the emit domain", () => {
     const manifest: Manifest = {
       "foliplus/BaseControl": { public: ["BaseControl"], internal: [] },
     };
-    expect(publicRuntimeProblems(jsDir, manifest)).toEqual([]);
+    expect(publicManifestProblems(jsDir, manifest)).toEqual([]);
     generateRegistry(jsDir, buildDir, manifest);
     expect(registryText(buildDir)).toContain(
       "window.foliplus.BaseControl ??= BaseControl;",
@@ -202,7 +202,7 @@ describe("spec domain matches the emit domain", () => {
     const manifest: Manifest = {
       "platform/nested/helper": { public: ["helper"], internal: [] },
     };
-    expect(publicRuntimeProblems(jsDir, manifest)).toEqual([
+    expect(publicManifestProblems(jsDir, manifest)).toEqual([
       'platform/nested/helper: namespace "platform/nested/helper" is never emitted by the registry generator',
     ]);
     expect(() => generateRegistry(jsDir, buildDir, manifest)).toThrow(/never emitted/);
@@ -222,7 +222,7 @@ describe("manifest validation", () => {
         internal: ["loadRecord", "saveRecord"],
       },
     };
-    expect(publicRuntimeProblems(jsDir, manifest)).toContain(
+    expect(publicManifestProblems(jsDir, manifest)).toContain(
       'platform/storage: "loadRecord" is classified as both public and internal',
     );
     expect(() => generateRegistry(jsDir, buildDir, manifest)).toThrow(
@@ -238,7 +238,7 @@ describe("manifest validation", () => {
     const manifest: Manifest = {
       "platform/typed": { public: ["OnlyType"], internal: ["value"] },
     };
-    expect(publicRuntimeProblems(jsDir, manifest)).toEqual([
+    expect(publicManifestProblems(jsDir, manifest)).toEqual([
       'platform/typed: "OnlyType" is type-only and cannot be public (classify it internal)',
     ]);
     expect(() => generateRegistry(jsDir, buildDir, manifest)).toThrow(/type-only/);
@@ -269,7 +269,7 @@ describe("post-generation assertion", () => {
       "foliplus/BaseControl": { public: ["BaseControl", "Extra"], internal: [] },
     };
     // Validation passes: both names are real value exports...
-    expect(publicRuntimeProblems(jsDir, manifest)).toEqual([]);
+    expect(publicManifestProblems(jsDir, manifest)).toEqual([]);
     // ...but the flat BaseControl registration publishes one value only.
     expect(() => generateRegistry(jsDir, buildDir, manifest)).toThrow(
       /foliplus\/BaseControl: public "Extra" is not published under namespace "foliplus\/BaseControl"/,
@@ -279,17 +279,17 @@ describe("post-generation assertion", () => {
   it("checks the generated text, not just the emitter's record", () => {
     const published = new Map([["ui", new Set(["A"])]]);
     expect(
-      publicSurfaceProblems("A B", published, {
+      publicPublishedProblems("A B", published, {
         ui: { public: ["A", "B"], internal: [] },
       }),
     ).toEqual(['ui: public "B" is not published under namespace "ui"']);
     expect(
-      publicSurfaceProblems("nothing", published, {
+      publicPublishedProblems("nothing", published, {
         ui: { public: ["A"], internal: [] },
       }),
     ).toEqual(['ui: public "A" is missing from the generated registry text']);
     expect(
-      publicSurfaceProblems("A", published, {
+      publicPublishedProblems("A", published, {
         ui: { public: ["A"], internal: [] },
       }),
     ).toEqual([]);

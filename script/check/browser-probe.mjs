@@ -32,7 +32,7 @@
  *   node script/check/browser-probe.mjs --github-summary
  */
 import { parseArgs as parseCliArgs, runCli } from "../args.mjs";
-import { repoRoot } from "../build/build-path.mjs";
+import { repoRoot, toPosixRelative } from "../build/build-path.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
@@ -49,8 +49,6 @@ const walk = dir =>
     const full = path.join(dir, entry.name);
     return entry.isDirectory() ? walk(full) : [full];
   });
-
-const relPosix = (abs, base) => path.relative(base, abs).split(path.sep).join("/");
 
 /** Message text for an unknown thrown value (V8 throws Error for parse errors). */
 const errorMessage = error => (error instanceof Error ? error.message : String(error));
@@ -92,7 +90,7 @@ const collectReferences = root => {
   const indirect = [];
   if (!fs.existsSync(pythonRoot)) return { references, indirect };
   for (const file of walk(pythonRoot).filter(entry => entry.endsWith(".py"))) {
-    const rel = relPosix(file, root);
+    const rel = toPosixRelative(root, file);
     const fileLines = fs.readFileSync(file, "utf8").split(/\r?\n/);
     for (const [index, line] of fileLines.entries()) {
       const callCount = (line.match(CALL_RE) || []).length;
@@ -136,7 +134,7 @@ const collectInlineJs = root => {
   const hits = [];
   if (!fs.existsSync(pythonRoot)) return hits;
   for (const file of walk(pythonRoot).filter(entry => entry.endsWith(".py"))) {
-    const rel = relPosix(file, root);
+    const rel = toPosixRelative(root, file);
     const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
     for (const [index, line] of lines.entries()) {
       if (!INLINE_JS_RE.test(line)) continue;
@@ -162,7 +160,9 @@ const buildReport = root => {
   const files = walk(probeRoot)
     .filter(file => file.endsWith(".js"))
     .sort();
-  const names = files.map(file => relPosix(file, probeRoot).replace(/\.js$/, ""));
+  const names = files.map(file =>
+    toPosixRelative(probeRoot, file).replace(/\.js$/, ""),
+  );
   const supportFiles = names.filter(isSupportName);
   const probes = names
     .filter(name => !isSupportName(name))
@@ -215,7 +215,7 @@ const buildReport = root => {
 };
 
 /** The human-readable report body, one line per array entry. */
-const renderText = report => {
+const reportLines = report => {
   const { totals, byDir, parseErrors, orphans, dangling, indirect, inlineJs } = report;
   const output = [
     `browser probes: ${totals.probes} files under test/js/browser`,
@@ -257,7 +257,7 @@ const renderText = report => {
 };
 
 /** Job-summary markdown (GitHub Actions fallback UI for the artifact). */
-const renderSummary = report => {
+const summaryLines = report => {
   const { totals, parseErrors, orphans, dangling } = report;
   const output = [
     "## Browser probes (informational)",
@@ -326,7 +326,7 @@ const parseProbeArgs = argv => {
 const main = (argv, env = process.env, root = ROOT) => {
   const args = parseProbeArgs(argv);
   const report = buildReport(root);
-  console.log(renderText(report).join("\n"));
+  console.log(reportLines(report).join("\n"));
 
   if (args.jsonPath) {
     const out = path.resolve(root, args.jsonPath);
@@ -334,7 +334,7 @@ const main = (argv, env = process.env, root = ROOT) => {
     console.log(`\nwrote ${args.jsonPath}`);
   }
   if (args.githubSummary && env.GITHUB_STEP_SUMMARY) {
-    fs.appendFileSync(env.GITHUB_STEP_SUMMARY, `${renderSummary(report).join("\n")}\n`);
+    fs.appendFileSync(env.GITHUB_STEP_SUMMARY, `${summaryLines(report).join("\n")}\n`);
   }
 
   const failed =
@@ -366,6 +366,6 @@ export {
   main,
   parseProbeArgs,
   probeParseError,
-  renderSummary,
-  renderText,
+  summaryLines,
+  reportLines,
 };

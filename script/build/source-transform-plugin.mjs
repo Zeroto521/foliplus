@@ -4,10 +4,9 @@
 // importing the build orchestrator (or esbuild, whose WASM entry trips an
 // environment invariant under jsdom). build.mjs binds it to the real source
 // dir; tests bind it to a temp dir.
+import { toPosixPath } from "./build-path.mjs";
 import { transformSource } from "./compress.mjs";
 import { readFileSync } from "node:fs";
-
-const normPath = p => p.replaceAll("\\", "/");
 
 /** True when a plugin path lies under the source dir.
  *
@@ -16,7 +15,7 @@ const normPath = p => p.replaceAll("\\", "/");
  *  forward slashes before the prefix check — a hardcoded "/" suffix on a
  *  `path.resolve()`-based dir silently skipped EVERY file on Windows. */
 const isSourceFile = (srcDir, path) =>
-  normPath(path).startsWith(`${normPath(srcDir)}/`);
+  toPosixPath(path).startsWith(`${toPosixPath(srcDir)}/`);
 
 /** The source-transform plugin, bound to the source dir it guards. */
 const createSourceTransformPlugin = srcDir => ({

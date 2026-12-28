@@ -9,8 +9,8 @@ import {
   main,
   parseProbeArgs,
   probeParseError,
-  renderSummary,
-  renderText,
+  reportLines,
+  summaryLines,
 } from "#script/check/browser-probe.mjs";
 
 // The runner only reads a checkout, so every branch runs against throwaway
@@ -235,7 +235,7 @@ describe("buildReport — inventory", () => {
 /** Assemble a report in memory the way `buildReport` does, without scanning a
  * corpus.
  *
- * These renderer tests are about `renderText` and `renderSummary`, not about
+ * These renderer tests are about `reportLines` and `summaryLines`, not about
  * walking a directory tree. Feeding them a real fixture made them disk-bound:
  * measured ~82 ms of fixture writes plus `buildReport`'s acorn parses per
  * call against 0.03 ms of actual rendering, and under the full suite's load
@@ -301,7 +301,7 @@ describe("renderers", () => {
     });
 
   it("renders the issue sections and truncates long lists", () => {
-    const text = renderText(issues()).join("\n");
+    const text = reportLines(issues()).join("\n");
     expect(text).toContain("files under test/js/browser");
     expect(text).toContain("parse errors:");
     expect(text).toContain("orphan probes (no _js() reference):");
@@ -311,7 +311,7 @@ describe("renderers", () => {
   });
 
   it("renders the GitHub job summary with details blocks", () => {
-    const markdown = renderSummary(issues()).join("\n");
+    const markdown = summaryLines(issues()).join("\n");
     expect(markdown).toContain("## Browser probes (informational)");
     expect(markdown).toContain("<details>");
     expect(markdown).toContain("parse errors");
@@ -319,7 +319,7 @@ describe("renderers", () => {
   });
 
   it("renders a clean summary without details sections", () => {
-    const markdown = renderSummary(makeReport({ probes: 2 })).join("\n");
+    const markdown = summaryLines(makeReport({ probes: 2 })).join("\n");
     expect(markdown).not.toContain("<details>");
   });
 });

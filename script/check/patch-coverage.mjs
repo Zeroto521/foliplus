@@ -441,7 +441,7 @@ const readPatchTarget = (cwd = repoRoot(import.meta.url)) => {
   const config = requireCodecovConfig(
     fs.readFileSync(path.resolve(cwd, DEFAULT_CONFIG), "utf-8"),
   );
-  return config.patch / 100;
+  return config.patchTarget / 100;
 };
 
 /**

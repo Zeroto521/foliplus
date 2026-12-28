@@ -84,11 +84,11 @@ const TOKEN_PREFIX = "foliplus-";
 
 /** Right-boundary for a token: not followed by another name character, so a
  *  longer class sharing the prefix never absorbs the match. */
-const TOKEN_SUFFIX = "(?![A-Za-z0-9_-])";
+const TOKEN_RIGHT_BOUNDARY = "(?![A-Za-z0-9_-])";
 
 /** Left-boundary: not preceded by another name character. Keeps
  *  `data-foliplus-*` and `--foliplus-*` out of the hit list. */
-const TOKEN_PREFIX_GUARD = "(?<![A-Za-z0-9_-])";
+const TOKEN_LEFT_BOUNDARY = "(?<![A-Za-z0-9_-])";
 
 /** All production TS files under JS_ROOT. */
 /** Strip Python docstrings (triple-quoted) + line comments so a mention in
@@ -113,15 +113,15 @@ const walkPy = (dir, acc = []) =>
 
 const prodFiles = root => collectSources(path.join(root, JS_ROOT_REL));
 
-/** Alias kept for the test surface: the shared `collectSources` is the walk. */
-const walk = dir => collectSources(dir);
+/** The shared `collectSources` is the walk — no alias. */
+const walk = collectSources;
 
 /** Split a string-literal body into individual `foliplus-...` tokens. A
  *  composite value ("a foliplus-x foliplus-y") yields both tokens; a
  *  non-foliplus token ("is-dragging") yields none. */
 const tokensIn = literal => {
   const re = new RegExp(
-    `${TOKEN_PREFIX_GUARD + TOKEN_PREFIX}[a-z0-9]+(?:-[a-z0-9]+)*${TOKEN_SUFFIX}`,
+    `${TOKEN_LEFT_BOUNDARY + TOKEN_PREFIX}[a-z0-9]+(?:-[a-z0-9]+)*${TOKEN_RIGHT_BOUNDARY}`,
     "g",
   );
   return literal.match(re) ?? [];

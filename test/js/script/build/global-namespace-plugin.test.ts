@@ -5,7 +5,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import {
   collectExports,
   collectSources,
-  globalNamespacePlugin,
+  createGlobalNamespacePlugin,
   runtimeTarget,
   scanSharedImports,
   sharedGlobalNamespace,
@@ -21,7 +21,7 @@ import {
 //   collectExports         — unit
 //   collectSources         — unit
 //   scanSharedImports      — unit
-//   globalNamespacePlugin  — end to end, wired to a mock `build`
+//   createGlobalNamespacePlugin  — end to end, wired to a mock `build`
 //
 // They live in one file on purpose: this module once had a second test file,
 // named for a script that never existed, and the two asserted the same mappings
@@ -619,7 +619,7 @@ describe("scanSharedImports", () => {
   });
 });
 
-describe("globalNamespacePlugin", () => {
+describe("createGlobalNamespacePlugin", () => {
   const dir = mkdtempSync(join(tmpdir(), "foliplus-plugin-"));
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -644,7 +644,7 @@ describe("globalNamespacePlugin", () => {
     if (entryPoints !== undefined) {
       build.initialOptions = { entryPoints };
     }
-    globalNamespacePlugin(dir).setup({
+    createGlobalNamespacePlugin(dir).setup({
       ...build,
       onResolve: (
         opts: { filter: RegExp },
@@ -659,7 +659,9 @@ describe("globalNamespacePlugin", () => {
       ) => {
         handlers.onLoad = cb;
       },
-    } as unknown as Parameters<ReturnType<typeof globalNamespacePlugin>["setup"]>[0]);
+    } as unknown as Parameters<
+      ReturnType<typeof createGlobalNamespacePlugin>["setup"]
+    >[0]);
     return handlers;
   };
 

@@ -35,7 +35,7 @@ import path from "node:path";
 /** Production source root, relative to the repo root. Tests are out of scope:
  *  the parity contract is enforced by the source itself reading the vocabulary,
  *  not by a test-side literal. */
-const JS_ROOT_REL = path.join("foliplus", "js", "core");
+const CORE_ROOT_REL = path.join("foliplus", "js", "core");
 
 /** Core-owned class tokens, keyed `<repo-relative file>|<token>`.
  *
@@ -94,7 +94,7 @@ const tokensOf = (root, file) => {
 
 const scan = root => {
   const hits = [];
-  for (const file of collectSources(path.join(root, JS_ROOT_REL))) {
+  for (const file of collectSources(path.join(root, CORE_ROOT_REL))) {
     for (const t of tokensOf(root, file)) {
       if (`${t.rel}|${t.token}` in ALLOWED_TOKENS) continue;
       hits.push({ file: t.rel, line: t.line, token: t.token });
@@ -107,7 +107,7 @@ const scan = root => {
  *  deleted, so the exemption must go with it (a dead exemption hides drift). */
 const staleAllowlist = root => {
   const seen = new Set();
-  for (const file of collectSources(path.join(root, JS_ROOT_REL))) {
+  for (const file of collectSources(path.join(root, CORE_ROOT_REL))) {
     for (const t of tokensOf(root, file)) seen.add(`${t.rel}|${t.token}`);
   }
   return Object.keys(ALLOWED_TOKENS).filter(key => !seen.has(key));
@@ -125,11 +125,11 @@ const main = (argv = [], root = repoRoot(import.meta.url)) => {
   }
   const hits = scan(root);
   if (hits.length === 0) {
-    console.log(`core-class-literal: class vocabulary clean in ${JS_ROOT_REL}`);
+    console.log(`core-class-literal: class vocabulary clean in ${CORE_ROOT_REL}`);
     return 0;
   }
   console.error(
-    `core-class-literal: ${hits.length} bare literal(s) in ${JS_ROOT_REL}:`,
+    `core-class-literal: ${hits.length} bare literal(s) in ${CORE_ROOT_REL}:`,
   );
   for (const h of hits) console.error(`  ${h.file}:${h.line}  ${h.token}`);
   console.error(

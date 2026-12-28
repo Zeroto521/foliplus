@@ -104,13 +104,13 @@ const statusFor = (pct, target, threshold) => {
  * Total line coverage for the merged, ignore-filtered reports.
  * @param {{
  *   maps?: Map<string, { lines: Map<number, string>, partials: unknown[] }>[],
- *   config?: { target?: number, threshold?: number, ignore?: string[] },
+ *   config?: { projectTarget?: number, projectThreshold?: number, ignore?: string[] },
  *   files?: string[],
  * }} [options]
  */
 const computeProject = ({ maps = [], config = {}, files = [] } = {}) => {
-  const target = config.target;
-  const threshold = config.threshold;
+  const target = config.projectTarget;
+  const threshold = config.projectThreshold;
   const ignore = config.ignore ?? [];
   const merged = mergeCoverage(maps);
   let covered = 0;
@@ -224,8 +224,8 @@ const main = (opts = parseArgs(process.argv.slice(2)), deps = {}) => {
   const config = parseCodecovConfig(
     readFile(path.resolve(opts.cwd, opts.config), "utf8"),
   );
-  if (opts.target !== null) config.target = opts.target;
-  if (opts.threshold !== null) config.threshold = opts.threshold;
+  if (opts.target !== null) config.projectTarget = opts.target;
+  if (opts.threshold !== null) config.projectThreshold = opts.threshold;
   const candidates = opts.js ? [opts.js] : DEFAULT_JS;
   const js = candidates.find(report => exists(path.resolve(opts.cwd, report))) ?? null;
   const py = opts.py && exists(path.resolve(opts.cwd, opts.py)) ? opts.py : null;

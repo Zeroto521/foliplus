@@ -92,7 +92,7 @@ describe("statusFor and roundPct", () => {
 });
 
 describe("computeProject", () => {
-  const cfg = { target: 95, threshold: 2, ignore: [] };
+  const cfg = { projectTarget: 95, projectThreshold: 2, ignore: [] };
 
   it("drops ignored files before counting lines", () => {
     const result = computeProject({
@@ -143,7 +143,7 @@ describe("formatReport and parseArgs", () => {
   it("prints PASS/FAIL with the delta and the reproducible files", () => {
     const result = computeProject({
       maps: [mapOf("foliplus/js/a.ts", lines([1, 1], [2, 0]))],
-      config: { target: 95, threshold: 2, ignore: [] },
+      config: { projectTarget: 95, projectThreshold: 2, ignore: [] },
     });
     const out = formatReport(result, ["coverage/lcov.info", "coverage.xml"]);
     expect(out.join("\n")).toContain("FAIL");

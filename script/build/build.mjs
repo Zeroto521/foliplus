@@ -27,7 +27,7 @@ import {
 } from "./dist-marker.mjs";
 import { verifyDist } from "./dist-verify.mjs";
 import { esbuildCfgFor } from "./esbuild-config.mjs";
-import { globalNamespacePlugin } from "./global-namespace-plugin.mjs";
+import { createGlobalNamespacePlugin } from "./global-namespace-plugin.mjs";
 import { FAIL, OK } from "./glyph.mjs";
 import { expandEntry, mergeCss } from "./merge-css.mjs";
 import { registryProblems } from "./registry-assert.mjs";
@@ -135,7 +135,7 @@ const main = async (argv = process.argv.slice(2)) => {
     const bannerText = `/*! foliplus@${BUILD_VERSION} · ${name} */\n`;
     const plugins = shared
       ? [...esbuildCfg.plugins, resolveSharedRegistryPlugin]
-      : [...esbuildCfg.plugins, globalNamespacePlugin(srcDir)];
+      : [...esbuildCfg.plugins, createGlobalNamespacePlugin(srcDir)];
     return {
       entryPoints,
       outfile,

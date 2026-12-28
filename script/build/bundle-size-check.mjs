@@ -46,7 +46,7 @@ import {
   readSizes,
 } from "./bundle-size-lib.mjs";
 import { baselineStaleProblems } from "./bundle-stale.mjs";
-import { FAIL, OK, STATUS, WARN } from "./glyph.mjs";
+import { FAIL, OK, STATUS_GLYPH, WARN } from "./glyph.mjs";
 import { readJsonOr } from "./read-input.mjs";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
@@ -264,7 +264,7 @@ const buildRows = (current, baseline, threshold) => {
 
 /** Shared per-row formatting for both the console and Markdown renderers. */
 const rowCells = r => ({
-  icon: STATUS[r.status] || "·",
+  icon: STATUS_GLYPH[r.status] || "·",
   currStr: r.curr != null ? fmtBytes(r.curr) : "—",
   prevStr: r.prev != null ? fmtBytes(r.prev) : "—",
   label: r.status === "over" ? `OVER ${fmtPct(r.curr, r.prev)}` : r.status,
@@ -529,7 +529,7 @@ const check = (options, root = ROOT, deps = {}) => {
   }
   if (failures.length > 0) {
     console.error(
-      `\n${STATUS.over} ${failures.length} bundle(s) exceeded threshold:\n${failures
+      `\n${STATUS_GLYPH.over} ${failures.length} bundle(s) exceeded threshold:\n${failures
         .map(
           f =>
             `  ${f.file}: ${fmtBytes(f.prev)} → ${fmtBytes(f.curr)} (${f.pct.toFixed(1)}%)`,

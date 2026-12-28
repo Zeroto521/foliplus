@@ -155,7 +155,7 @@ const scanSharedImports = dir => {
 };
 
 /** Create the plugin for a given source root. */
-const globalNamespacePlugin = sourceRoot => ({
+const createGlobalNamespacePlugin = srcDir => ({
   name: "foliplus-global-namespace",
   setup(build) {
     // Pre-scan: discover which shared-module exports are actually imported.
@@ -188,7 +188,7 @@ const globalNamespacePlugin = sourceRoot => ({
           spec,
         )
         .replace(/^#foliplus\//, "");
-      const sourcePath = resolve(sourceRoot, rel);
+      const sourcePath = resolve(srcDir, rel);
       const ns = sharedGlobalNamespace(spec);
 
       // Which exports to shim:
@@ -223,7 +223,7 @@ export {
   collectExports,
   collectSources,
   exportNames,
-  globalNamespacePlugin,
+  createGlobalNamespacePlugin,
   runtimeTarget,
   scanSharedImports,
   sharedGlobalNamespace,

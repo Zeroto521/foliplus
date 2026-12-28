@@ -56,7 +56,7 @@ const SCAN_SPEC = {
  *  importing module's flags can never be consumed here.
  *  @param {string[]} argv
  *  @returns {ParsedOptions} */
-const parseOptions = argv => {
+const parseArgv = argv => {
   const raw = parseArgs(argv, SCAN_SPEC);
   return { opts: raw, help: raw.help, errors: raw.errors };
 };
@@ -78,8 +78,8 @@ const resolvePaths = ({ root }) => {
  *  (`core/geo`, `platform/dom`). Named `registryUsedExports` rather than
  *  `scanImports`: the actual scan is script/build/import-scan.mjs, and this is only
  *  the registry's adapter over it. */
-const registryUsedExports = dir => {
-  const { named, starUsed } = scanSharedImports(dir);
+const registryUsedExports = componentDir => {
+  const { named, starUsed } = scanSharedImports(componentDir);
   const merged = new Map();
   for (const [spec, names] of [...named.entries(), ...starUsed.entries()]) {
     const key = canonicalSpec(spec);
@@ -395,7 +395,7 @@ const foldNamespaceKeys = specMap => {
  *  @param {string} srcDir
  *  @param {Record<string, {public: string[], internal: string[]}>} [manifest]
  *  @returns {string[]} */
-const publicRuntimeProblems = (srcDir, manifest = PUBLIC_RUNTIME_MODULES) => {
+const publicManifestProblems = (srcDir, manifest = PUBLIC_RUNTIME_MODULES) => {
   const problems = [];
   const emittable = emittableNamespaceKeys(srcDir);
   for (const [spec, surface] of Object.entries(manifest)) {
@@ -447,7 +447,7 @@ const publicRuntimeProblems = (srcDir, manifest = PUBLIC_RUNTIME_MODULES) => {
  *  @param {Map<string, Set<string>>} publishedNames
  *  @param {Record<string, {public: string[], internal: string[]}>} [manifest]
  *  @returns {string[]} */
-const publicSurfaceProblems = (
+const publicPublishedProblems = (
   text,
   publishedNames,
   manifest = PUBLIC_RUNTIME_MODULES,
@@ -511,14 +511,14 @@ const assertBarrelExports = (sourceDir, barrelName, names) => {
  *  registration object keeps the published name (`X: X__<scopeKey>`), so each
  *  namespace resolves to the module's OWN value. scopeKey must be unique per
  *  namespace and distinct from any real name. */
-const emitNamespace = (
+const emitNamespace = ({
   lines,
   usedNames,
   scopeKey,
   registrationTarget,
   names,
   specifier,
-) => {
+}) => {
   const sorted = [...names].sort();
   /* v8 ignore next -- defensive: every caller guards against an empty name list */
   if (sorted.length === 0) return;
@@ -548,18 +548,14 @@ const emitNamespace = (
     );
   }
 };
-/** @param {string} [srcDirParam]
- *  @param {string} [buildJsParam]
+/** @param {string} [srcDir]
+ *  @param {string} [buildJs]
  *  @param {Record<string, {public: string[], internal: string[]}>} [manifest]
  *  @returns {RegistryResult} */
-const generateRegistry = (
-  srcDirParam,
-  buildJsParam,
-  manifest = PUBLIC_RUNTIME_MODULES,
-) => {
+const generateRegistry = (srcDir, buildJs, manifest = PUBLIC_RUNTIME_MODULES) => {
   const defaults = resolvePaths({ root: repoRoot(import.meta.url) });
-  const sourceDir = srcDirParam ?? defaults.srcDir;
-  const buildDir = buildJsParam ?? defaults.buildJs;
+  const sourceDir = srcDir ?? defaults.srcDir;
+  const buildDir = buildJs ?? defaults.buildJs;
   mkdirSync(buildDir, { recursive: true });
   const commonDir = resolve(sourceDir, "platform");
   const uiDir = resolve(sourceDir, "ui");
@@ -587,7 +583,7 @@ const generateRegistry = (
     .sort();
 
   const componentExports = componentUsedExports(resolve(sourceDir, "control"));
-  const publicProblems = publicRuntimeProblems(sourceDir, manifest);
+  const publicProblems = publicManifestProblems(sourceDir, manifest);
   if (publicProblems.length) {
     throw new Error(
       [
@@ -631,7 +627,14 @@ const generateRegistry = (
   const publish = (namespaceKey, scopeKey, registrationTarget, specifier) => {
     const names = published[namespaceKey] || [];
     if (names.length === 0) return;
-    emitNamespace(lines, usedNames, scopeKey, registrationTarget, names, specifier);
+    emitNamespace({
+      lines,
+      usedNames,
+      scopeKey,
+      registrationTarget,
+      names,
+      specifier,
+    });
     publishedNames.set(namespaceKey, new Set(names));
   };
 
@@ -688,7 +691,14 @@ const generateRegistry = (
         );
       }
     }
-    emitNamespace(lines, usedNames, "ui", `ui`, barrelNames, "#ui/index.js");
+    emitNamespace({
+      lines,
+      usedNames,
+      scopeKey: "ui",
+      registrationTarget: `ui`,
+      names: barrelNames,
+      specifier: "#ui/index.js",
+    });
     publishedNames.set("ui", new Set(barrelNames));
   }
 
@@ -707,7 +717,11 @@ const generateRegistry = (
   }
 
   const registryText = lines.join("\n");
-  const surfaceProblems = publicSurfaceProblems(registryText, publishedNames, manifest);
+  const surfaceProblems = publicPublishedProblems(
+    registryText,
+    publishedNames,
+    manifest,
+  );
   if (surfaceProblems.length) {
     throw new Error(
       [
@@ -738,7 +752,7 @@ const registrySummary = (publishedExports, lineCount) =>
 
 /** Run the registry scan for the current working tree. */
 const main = (argv = process.argv.slice(2)) => {
-  const { opts, help: wantsHelp, errors } = parseOptions(argv);
+  const { opts, help: wantsHelp, errors } = parseArgv(argv);
   if (wantsHelp) {
     console.log(help(SCAN_SPEC));
     return 0;
@@ -765,9 +779,9 @@ export {
   main,
   mergePublicRuntimeExports,
   namespaceKeyOf,
-  parseOptions,
-  publicRuntimeProblems,
-  publicSurfaceProblems,
+  parseArgv,
+  publicManifestProblems,
+  publicPublishedProblems,
   registrySummary,
   registryUsedExports,
   resolvePaths,
