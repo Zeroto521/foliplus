@@ -196,19 +196,19 @@ export const SHAPE_EXCEPTIONS: readonly ShapeException[] = [
     shape: "productionSources",
     file: "test/js/script/check/event-name.test.ts",
     reason:
-      "known-unmigrated copy in the script/check domain: that owner moves it to sourcesUnder, this tree cannot edit its file",
+      "retained guard-tree copy: this test reads production source via readFileSync and its pins are computed against that copy; the shared sourcesUnder landed (#2594) but does not replace this scanner",
   },
   {
     shape: "productionSources",
     file: "test/js/guard/import-boundary.test.ts",
     reason:
-      "known-unmigrated copy in the script/check domain: that owner moves it to sourcesUnder, this tree cannot edit its file",
+      "retained guard-tree copy: this test reads production source directly and its pins are computed against that copy; the shared sourcesUnder landed (#2594) but does not replace this scanner",
   },
   {
     shape: "sourceFile",
     file: "test/js/guard/import-boundary.test.ts",
     reason:
-      "known-unmigrated parser in the script/check domain: that owner moves it to kit/ast sourceFile, this tree cannot edit its file",
+      "retained guard-tree parser: this test builds its own ts.createSourceFile walker; the shared kit/ast sourceFile landed (#2594) but does not replace it",
   },
   {
     shape: "stripComments",
@@ -478,7 +478,7 @@ export const STRIPPER_EXCEPTIONS: readonly StripperException[] = [
   {
     file: "test/js/guard/import-boundary.test.ts",
     reason:
-      "known-unmigrated copy in the script/check domain: that owner moves it to the shared stripComments; this tree cannot edit its file",
+      "retained guard-tree copy: this test keeps its own stripComments; the shared implementation landed (#2594) but does not replace it",
   },
 ];
 
