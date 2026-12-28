@@ -127,10 +127,10 @@ const foliplusInterfaceMembers = (src: string): string[] => {
 
 /** The member + status rows of the public-api.md Page-level table. */
 const publicApiTableRows = (src: string): Array<{ name: string; status: string }> => {
-  const section = src.match(/## Page-level API\n([\s\S]*?)\n(?=:::|## )/)?.[1];
-  if (!section) return [];
+  const guideBlock = src.match(/## Page-level API\n([\s\S]*?)\n(?=:::|## )/)?.[1];
+  if (!guideBlock) return [];
   const rows: Array<{ name: string; status: string }> = [];
-  for (const line of section.split("\n")) {
+  for (const line of guideBlock.split("\n")) {
     const m = line.match(/^\| `([^`]+)`\s+\|\s(.+?)\s*\|$/);
     if (m) rows.push({ name: m[1], status: m[2] });
   }
