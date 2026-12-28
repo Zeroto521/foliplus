@@ -10,9 +10,10 @@ import { walkFiles } from "./kit/sourceScan.js";
 //
 // Exactly one assembly shape is sanctioned:
 //   - defineControl (core/lifecycle/defineControl.ts) is the control factory:
-//     its `methods` argument and its DOM/destroy wiring are the documented
-//     prototype extension point, so its three assigns are CONTROLLED assembly,
-//     pinned by count so a silent growth still trips the guard.
+//     its DOM/destroy wiring is the documented prototype extension point, so
+//     its assigns are CONTROLLED assembly, pinned by count so a silent growth
+//     still trips the guard. (defineControl.methods, the third assign, was
+//     retired with the unused option.)
 // ExportManager's table was the second shape; a later refactor replaced it with explicit
 // class delegates, so a new assign there is an ordinary violation now.
 // Instance binding (Object.assign(this, {...}) in controllers) is out of scope:
@@ -43,9 +44,9 @@ interface ControlledAssembly {
 const CONTROLLED_ASSEMBLY: ControlledAssembly[] = [
   {
     file: "foliplus/js/core/lifecycle/defineControl.ts",
-    count: 3,
+    count: 2,
     reason:
-      "defineControl is the control factory: its methods/DOM/destroy assigns are the documented prototype extension point",
+      "defineControl is the control factory: its DOM/destroy assigns are the documented prototype extension point (the methods assign was retired with defineControl.methods)",
   },
 ];
 
@@ -286,9 +287,9 @@ describe("prototype assembly guard", () => {
     expect([...walkFiles(JS_ROOT, { extensions: [".ts"] })].length).toBeGreaterThan(
       100,
     );
-    // Anti-vacuous: the one sanctioned file must still be found by the scan.
+    // Anti-vacuous: the sanctioned file must still be found by the scan.
     const found = scan();
-    expect(found).toHaveLength(3);
+    expect(found).toHaveLength(2);
     expect(violations()).toEqual([]);
   });
 
