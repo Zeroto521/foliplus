@@ -14,8 +14,7 @@ import type { ConfigHeatmap } from "#foliplus/config-schema.js";
 import { finalize } from "#platform/finalize.js";
 import { createTimers } from "#platform/timer.js";
 import type { Timers } from "#platform/type.js";
-import { bindFoldOverlay, createPanelControl } from "#ui/index.js";
-import type { SchemePicker } from "#ui/index.js";
+import { type SchemePicker, bindFoldOverlay, createPanelControl } from "#ui/index.js";
 
 class HeatmapControl extends defineControl<never, ConfigHeatmap>({
   config: CONFIG as ConfigHeatmap,
