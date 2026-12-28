@@ -3,7 +3,8 @@
 // The filter model owns enum/range/atom in FILTER_KIND and the group kinds
 // and/or in FILTER_GROUP. Producers and readers in foliplus/js must use the
 // named constants: a raw kind literal is a drift risk because the persisted
-// value is a plain string. Other kind domains (value kind, filter field kind,
+// value is a plain string. The scan covers both the `kind:`/comparison read
+// sites and `case` labels. Other kind domains (value kind, filter field kind,
 // dispatch kind) are separate vocabularies.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -43,12 +44,12 @@ const violationsOf = (
   const hits: string[] = [];
   for (const [i, line] of src.split("\n").entries()) {
     const m = line.match(
-      /\b(kind|filterValue)\s*(?::|===|!==|=)\s*(["'])(enum|range|atom|and|or)\2/,
+      /\b(kind|filterValue)\s*(?::|===|!==|=)\s*(["'])(enum|range|atom|and|or)\2|\bcase\s+(["'])(enum|range|atom|and|or)\3/,
     );
     if (!m) continue;
     const key = `${file}|${line.trim()}`;
     if (ALLOWED_RAW_KINDS[key] !== undefined || overrides[key] !== undefined) continue;
-    hits.push(`${file}:${i + 1}: raw ${m[3]} filter kind`);
+    hits.push(`${file}:${i + 1}: raw ${m[3] ?? m[5]} filter kind`);
   }
   return hits;
 };
@@ -101,6 +102,18 @@ describe("filter kind vocabulary", () => {
     const file = "foliplus/js/core/layer/model/filterParse.ts";
     const src = readFileSync(resolve(ROOT, file), "utf8");
     const injected = src.replace("FILTER_GROUP.AND", '"and"');
+    expect(injected).not.toBe(src);
+    expect(violationsOf(file, injected)).not.toEqual([]);
+  });
+
+  it("detects an injected raw case literal in a consumer", () => {
+    // The evaluator reads the persisted kinds via `case`; a raw case literal
+    // must be caught too, or a `case "and"` / `case "enum"` drifts silently.
+    const file = "foliplus/js/core/layer/resolve/filterEval.ts";
+    const src = readFileSync(resolve(ROOT, file), "utf8");
+    const injected = src
+      .replace("case FILTER_GROUP.AND:", 'case "and":')
+      .replace("case FILTER_KIND.ENUM:", 'case "enum":');
     expect(injected).not.toBe(src);
     expect(violationsOf(file, injected)).not.toEqual([]);
   });

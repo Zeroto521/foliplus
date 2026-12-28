@@ -54,7 +54,7 @@ const matchesValues = (
         if (matchesValues(fields, child)) return true;
       }
       return false;
-    case "enum": {
+    case FILTER_KIND.ENUM: {
       if (expr.values.length === 0) return true;
       const v = fields[expr.field];
       // A boolean field carries the raw value in the bag but is offered to the
@@ -63,7 +63,7 @@ const matchesValues = (
       const word = typeof v === "boolean" ? booleanEnumLabel(v) : v;
       return typeof word === "string" && expr.values.includes(word);
     }
-    case "atom": {
+    case FILTER_KIND.ATOM: {
       const v = fields[expr.field];
       if (!isFiniteNumber(v)) return false;
       switch (expr.op) {
