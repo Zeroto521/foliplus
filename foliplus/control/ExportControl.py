@@ -8,7 +8,7 @@ from foliplus._validate import Bound, validate
 from foliplus.BaseControl import BaseControl
 from foliplus.locale import LocaleConfig
 
-FORMAT = Literal["png", "jpeg", "webp", "geotiff"]
+ExportImageFormat = Literal["png", "jpeg", "webp", "geotiff"]
 
 # DOM export-marker contract — mirrors core/exportContract.ts so the documented
 # opt-out and label spellings stay identical on both sides of the bridge.
@@ -141,7 +141,7 @@ class ExportControl(BaseControl):
         *,
         position: ControlPosition = "bottomright",
         filename: str = "map",
-        export_format: FORMAT = "png",
+        export_format: ExportImageFormat = "png",
         quality: UnitInterval = 0.92,
         scale: Annotated[float, Bound(0.0, None, exclusive_low=True)] = 2.0,
         max_pixels: Annotated[
