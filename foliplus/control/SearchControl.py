@@ -21,7 +21,9 @@ class ProviderEndpoint(TypedDict):
     """One geocode endpoint template: ``url`` plus query ``params``."""
 
     url: str
-    params: Mapping[str, object]
+    # JSON number is either an int or a float, matching the JS side
+    # ``Record<string, string | number>`` (``withParams`` stringifies values).
+    params: Mapping[str, str | int | float]
 
 
 class ProviderOverrides(TypedDict, total=False):
