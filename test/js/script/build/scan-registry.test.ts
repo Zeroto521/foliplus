@@ -2,8 +2,8 @@ import { runCli, runEntry } from "../fixture.js";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
 import { join, resolve } from "path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PUBLIC_RUNTIME_MODULES } from "#script/build/global-surface.mjs";
 import {
-  PUBLIC_RUNTIME_EXPORTS,
   collectExportSurface,
   collectExportedNames,
   generateRegistry,
@@ -274,7 +274,7 @@ describe("generateRegistry", () => {
         const node = dom;
       `,
     });
-    generate(jsDir, buildDir, PUBLIC_RUNTIME_EXPORTS);
+    generate(jsDir, buildDir, PUBLIC_RUNTIME_MODULES);
     const output = readRegistry(buildDir);
     expect(output).toContain(
       'import { deleteRecord, loadRecord, saveRecord, scopedStorageKey } from "#platform/storage.js";',
@@ -292,7 +292,7 @@ describe("generateRegistry", () => {
       "platform/storage.ts": `export const scopedStorageKey = () => {};`,
       "core/empty.ts": ``,
     });
-    expect(() => generate(jsDir, buildDir, PUBLIC_RUNTIME_EXPORTS)).toThrow(
+    expect(() => generate(jsDir, buildDir, PUBLIC_RUNTIME_MODULES)).toThrow(
       /platform\/storage: "loadRecord" is classified but not exported/,
     );
   });
@@ -302,7 +302,7 @@ describe("generateRegistry", () => {
       "platform/storage.ts": `${STORAGE_MODULE}\nexport const newHelper = () => {};`,
       "core/empty.ts": ``,
     });
-    expect(() => generate(jsDir, buildDir, PUBLIC_RUNTIME_EXPORTS)).toThrow(
+    expect(() => generate(jsDir, buildDir, PUBLIC_RUNTIME_MODULES)).toThrow(
       /platform\/storage: "newHelper" is exported but not classified/,
     );
   });
@@ -312,7 +312,7 @@ describe("generateRegistry", () => {
       { "platform/dom.ts": `export const dom = {};`, "core/empty.ts": `` },
       {},
     );
-    expect(() => generate(jsDir, buildDir, PUBLIC_RUNTIME_EXPORTS)).toThrow(
+    expect(() => generate(jsDir, buildDir, PUBLIC_RUNTIME_MODULES)).toThrow(
       /platform\/storage: module is missing/,
     );
   });

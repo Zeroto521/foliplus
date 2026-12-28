@@ -5,7 +5,8 @@
 // depend on that surface and pins each to the manifest, so a new member or a
 // status/publisher change cannot drift in only one of them:
 //   1. runtime/index.ts Object.assign keys == manifest assigned members;
-//   2. scan-registry.mjs PUBLIC_RUNTIME_EXPORTS public names == manifest public modules;
+//   2. scan-registry.mjs uses PUBLIC_RUNTIME_MODULES (imported from the manifest,
+//      no local alias and no literal copy) == manifest public modules;
 //   3. global.d.ts Foliplus interface members == manifest live members;
 //   4. public-api.md Page-level table rows == manifest live members (status text
 //      must agree with the manifest status);
@@ -94,14 +95,14 @@ const scanRegistryDerivesFromManifest = (src: string): string[] => {
       "scan-registry: no longer imports PUBLIC_RUNTIME_MODULES from global-surface.mjs",
     );
   }
-  if (!/const\s+PUBLIC_RUNTIME_EXPORTS\s*=\s*PUBLIC_RUNTIME_MODULES\s*;/.test(src)) {
+  if (/const\s+PUBLIC_RUNTIME_EXPORTS\b/.test(src)) {
     problems.push(
-      "scan-registry: PUBLIC_RUNTIME_EXPORTS is no longer the manifest alias",
+      "scan-registry: PUBLIC_RUNTIME_EXPORTS alias must be gone; use PUBLIC_RUNTIME_MODULES",
     );
   }
-  if (/PUBLIC_RUNTIME_EXPORTS\s*=\s*\{\s*"platform\/storage"/.test(src)) {
+  if (/const\s+PUBLIC_RUNTIME_MODULES\s*=\s*\{/.test(src)) {
     problems.push(
-      "scan-registry: PUBLIC_RUNTIME_EXPORTS holds a literal copy, not the manifest",
+      "scan-registry: PUBLIC_RUNTIME_MODULES holds a literal copy, not the manifest",
     );
   }
   return problems;
@@ -310,6 +311,19 @@ describe("global surface contract", () => {
     };
     expect(analyze(tampered)).toContain(
       "runtime Object.assign keys: unexpected ghostMember",
+    );
+  });
+
+  it("RED: a PUBLIC_RUNTIME_EXPORTS alias in scan-registry is reported", () => {
+    const tampered = {
+      ...sources,
+      scanRegistry: sources.scanRegistry.replace(
+        /(import \{ PUBLIC_RUNTIME_MODULES \} from "\.\/global-surface\.mjs";)/,
+        "$1\nconst PUBLIC_RUNTIME_EXPORTS = PUBLIC_RUNTIME_MODULES;",
+      ),
+    };
+    expect(scanRegistryDerivesFromManifest(tampered.scanRegistry)).toContain(
+      "scan-registry: PUBLIC_RUNTIME_EXPORTS alias must be gone; use PUBLIC_RUNTIME_MODULES",
     );
   });
 

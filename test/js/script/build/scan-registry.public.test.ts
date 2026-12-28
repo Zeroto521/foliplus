@@ -7,8 +7,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from "fs";
 import { resolve } from "path";
 import { afterEach, describe, expect, it } from "vitest";
+import { PUBLIC_RUNTIME_MODULES } from "#script/build/global-surface.mjs";
 import {
-  PUBLIC_RUNTIME_EXPORTS,
   generateRegistry,
   namespaceKeyOf,
   publicRuntimeProblems,
@@ -76,9 +76,9 @@ describe("namespaceKeyOf", () => {
   });
 });
 
-describe("PUBLIC_RUNTIME_EXPORT manifest", () => {
+describe("PUBLIC_RUNTIME_MODULES manifest", () => {
   it("is exported and accurate for the real source tree", () => {
-    expect(PUBLIC_RUNTIME_EXPORTS["platform/storage"].public).toEqual([
+    expect(PUBLIC_RUNTIME_MODULES["platform/storage"].public).toEqual([
       "loadRecord",
       "deleteRecord",
       "saveRecord",
@@ -104,10 +104,10 @@ describe("PUBLIC_RUNTIME_EXPORT manifest", () => {
     // The manifest is an object literal, so a repeated spec key would be
     // silently collapsed by JS (last wins) before any validator could see it.
     const source = readFileSync(
-      resolve(process.cwd(), "script/build/scan-registry.mjs"),
+      resolve(process.cwd(), "script/build/global-surface.mjs"),
       "utf-8",
     );
-    const literal = source.match(/const PUBLIC_RUNTIME_EXPORTS = \{([\s\S]*?)\n\};/);
+    const literal = source.match(/const PUBLIC_RUNTIME_MODULES = \{([\s\S]*?)\n\};/);
     expect(literal, "the manifest literal is found").toBeTruthy();
     const keys = [...literal![1].matchAll(/^\s*"([^"]+)":\s*\{/gm)].map(m => m[1]);
     expect(keys.length, "the manifest is not empty").toBeGreaterThan(0);

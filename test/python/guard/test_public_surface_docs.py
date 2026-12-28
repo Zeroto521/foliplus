@@ -21,7 +21,7 @@ The same scan owns the public entry points:
   ``MAP_API_MOUNTS`` must be documented;
 * ``window.foliplus.<name>`` must be a ``Foliplus`` member;
 * ``window.foliplus.platform.<module>[.<export>]`` must name a module in
-  ``PUBLIC_RUNTIME_EXPORTS`` (and an export in that module's ``public`` list);
+  ``PUBLIC_RUNTIME_MODULES`` (and an export in that module's ``public`` list);
   a guide page that names a module must name every ``public`` export and no
   ``internal`` one, and every manifest module must be documented somewhere;
 * the ``guide/index.md`` toctree must equal the ``guide/*.md`` page set.
@@ -249,13 +249,13 @@ def public_runtime_exports(text: str) -> dict[str, dict[str, list[str]]]:
     """``PUBLIC_RUNTIME_MODULES`` as ``spec -> {public: [...], internal: [...]}``.
 
     Read from the single-source manifest in ``global-surface.mjs`` (the same
-    table scan-registry.mjs derives its ``PUBLIC_RUNTIME_EXPORTS`` from) so this
+    table scan-registry.mjs derives its public runtime surface from) so this
     guard never keeps a copy of the list; a malformed literal raises instead of
     returning a smaller manifest.
     """
     source = strip_js_comments(text)
     match = re.search(
-        r"\bPUBLIC_RUNTIME_(?:MODULES|EXPORTS)\s*=\s*(?:Object\.freeze\(\s*)?\{",
+        r"\bPUBLIC_RUNTIME_MODULES\s*=\s*(?:Object\.freeze\(\s*)?\{",
         source,
     )
     if match is None:
@@ -266,16 +266,16 @@ def public_runtime_exports(text: str) -> dict[str, dict[str, list[str]]]:
     for entry in entries:
         spec = entry.group(1)
         if spec in manifest:
-            raise ValueError(f"PUBLIC_RUNTIME_EXPORTS: duplicate entry {spec}")
+            raise ValueError(f"PUBLIC_RUNTIME_MODULES: duplicate entry {spec}")
         surface = balanced_body(body, entry.end() - 1, "{", "}")
         public = _string_list(surface, "public")
         internal = _string_list(surface, "internal")
         if public is None or internal is None:
-            raise ValueError(f"PUBLIC_RUNTIME_EXPORTS: {spec} lacks public/internal")
+            raise ValueError(f"PUBLIC_RUNTIME_MODULES: {spec} lacks public/internal")
         overlap = set(public) & set(internal)
         if overlap:
             raise ValueError(
-                f"PUBLIC_RUNTIME_EXPORTS: {spec} classifies {sorted(overlap)} twice"
+                f"PUBLIC_RUNTIME_MODULES: {spec} classifies {sorted(overlap)} twice"
             )
         manifest[spec] = {"public": public, "internal": internal}
     return manifest
@@ -428,7 +428,7 @@ def window_token_problems(
             if surface is None:
                 problems.append(
                     f"{path}:{lineno}: window.foliplus.platform.{module} "
-                    "is not in PUBLIC_RUNTIME_EXPORTS"
+                    "is not in PUBLIC_RUNTIME_MODULES"
                 )
             elif export is not None and export not in surface["public"]:
                 problems.append(
@@ -740,7 +740,7 @@ def test_mount_parser_reads_every_field() -> None:
 
 def test_manifest_parser_reads_public_and_internal() -> None:
     source = """
-    const PUBLIC_RUNTIME_EXPORTS = {
+    const PUBLIC_RUNTIME_MODULES = {
       "platform/demo": {
         public: ["a", "b"],
         internal: ["c"],
@@ -754,7 +754,7 @@ def test_manifest_parser_reads_public_and_internal() -> None:
 
 def test_manifest_parser_rejects_a_duplicate_entry() -> None:
     source = """
-    const PUBLIC_RUNTIME_EXPORTS = {
+    const PUBLIC_RUNTIME_MODULES = {
       "platform/demo": { public: ["a"], internal: [] },
       "platform/demo": { public: ["b"], internal: [] },
     };
@@ -769,7 +769,7 @@ def test_manifest_parser_rejects_a_duplicate_entry() -> None:
 
 def test_manifest_parser_rejects_an_unclassified_name() -> None:
     source = """
-    const PUBLIC_RUNTIME_EXPORTS = {
+    const PUBLIC_RUNTIME_MODULES = {
       "platform/demo": { public: ["a"], internal: ["a"] },
     };
     """
@@ -799,7 +799,7 @@ def test_platform_module_must_be_in_the_manifest() -> None:
         [(1, "`window.foliplus.platform.ghost`")], "x.md", {"platform"}, {}
     )
     assert problems == [
-        "x.md:1: window.foliplus.platform.ghost is not in PUBLIC_RUNTIME_EXPORTS"
+        "x.md:1: window.foliplus.platform.ghost is not in PUBLIC_RUNTIME_MODULES"
     ]
 
 

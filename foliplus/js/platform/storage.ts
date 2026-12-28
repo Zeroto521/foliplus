@@ -5,8 +5,8 @@
 //   - custom inline scripts have no module loader, so they read the same
 //     helpers off `window.foliplus.platform.storage`. The shared runtime always
 //     publishes all four names there (scopedStorageKey, loadRecord, saveRecord,
-//     deleteRecord) through PUBLIC_RUNTIME_EXPORTS in
-//     script/build/scan-registry.mjs: a component importing only one name must
+//     deleteRecord) through PUBLIC_RUNTIME_MODULES in
+//     script/build/global-surface.mjs: a component importing only one name must
 //     not tree-shake the rest out of that global.
 //
 // scopedStorageKey only builds the per-map key. loadRecord/saveRecord/
