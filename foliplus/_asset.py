@@ -76,7 +76,7 @@ _CSS_VAR = "foliplus_css"
 _JS_VAR = "foliplus_js"
 
 
-def _template_signature(name: str) -> tuple[int, int] | None:
+def _template_stamp(name: str) -> tuple[int, int] | None:
     """Size + mtime of one template asset, or None when the resource has no stat.
 
     A zip-backed resource exposes no stat; the caller then reads fresh instead
@@ -102,25 +102,25 @@ def _read_template(name: str) -> str:
 
 
 @lru_cache(maxsize=8)
-def _template_text_cached(name: str, signature: tuple[int, int]) -> str:
+def _template_text_cached(name: str, stamp: tuple[int, int]) -> str:
     """Read one template asset for a file signature (cache implementation)."""
     return _read_template(name)
 
 
 def _template_text(name: str) -> str:
-    """Read one packaged template asset, cached by name *and* file signature.
+    """Read one packaged template asset, cached by name *and* file stamp.
 
     Editing a template is visible on the next call; a resource without stat is
     read fresh. A missing asset fails loudly at the first render instead of
     emitting an empty ``<script>`` tag with no clue in the console.
     """
-    signature = _template_signature(name)
-    if signature is None:
+    stamp = _template_stamp(name)
+    if stamp is None:
         return _read_template(name)
-    return _template_text_cached(name, signature)
+    return _template_text_cached(name, stamp)
 
 
-def _template_key(name: str) -> str:
+def _template_digest(name: str) -> str:
     """Template content digest for the outer cache keys (see the cache comment)."""
     return hashlib.sha256(_template_text(name).encode("utf-8")).hexdigest()
 
@@ -155,7 +155,7 @@ _SHARED_ASSETS_NAME = "foliplus_shared"
 
 
 _FileStamp = tuple[int, int] | None
-_DistSignature = tuple[str, str, tuple[tuple[str, _FileStamp], ...]]
+_DistStamp = tuple[str, str, tuple[tuple[str, _FileStamp], ...]]
 
 
 def _file_stamp(path: Path) -> _FileStamp:
@@ -179,7 +179,7 @@ def _manifest_hash() -> str:
         return ""
 
 
-def _dist_signature(name: str | None = None) -> _DistSignature:
+def _dist_stamp(name: str | None = None) -> _DistStamp:
     """Cheap freshness key for the dist files a cached builder embeds.
 
     The path keeps two staged/ installed copies from sharing a cache entry;
@@ -200,19 +200,19 @@ def _dist_signature(name: str | None = None) -> _DistSignature:
     )
 
 
-# Keyed by (dist signature, locale signature, component set, template digest).
+# Keyed by (dist stamp, locale stamp, component set, template digest).
 # maxsize=8 bounds the retained bundles: more than 8 distinct control sets in
 # one process can evict an entry and rebuild it, which costs time only - the key
 # is complete, so a rebuilt entry is never stale. The component set stays in
 # the key so a one-control page and a full page never share locale tables.
 # maxsize=8 is a memory bound, not a correctness bound: an evicted entry is
 # rebuilt from the same signature. The shared header has one entry per
-# dist/locale signature, so a normal page fits; raise it only with a measured
+# dist/locale stamp, so a normal page fits; raise it only with a measured
 # miss rate.
 @lru_cache(maxsize=8)
 def _build_shared_header_cached(
-    dist_signature: _DistSignature,
-    locale_signature: object,
+    dist_stamp: _DistStamp,
+    locale_stamp: object,
     components: tuple[str, ...] | None,
     locale_code: str | None,
     _bootstrap_key: str,
@@ -303,11 +303,11 @@ def _build_shared_header(
     """
     key = None if components is None else tuple(sorted(set(components)))
     return _build_shared_header_cached(
-        _dist_signature(),
+        _dist_stamp(),
         _locale_stamp(),
         key,
         locale_code,
-        _template_key("bootstrap.js"),
+        _template_digest("bootstrap.js"),
     )
 
 
@@ -358,7 +358,7 @@ def expected_artifacts() -> list[str]:
 # template, never changes its output.
 @lru_cache(maxsize=8)
 def _build_component_template_cached(
-    name: str, dist_signature: _DistSignature, _component_key: str
+    name: str, dist_stamp: _DistStamp, _component_key: str
 ) -> Template:
     """Compile a component template (cache implementation).
 
@@ -387,7 +387,7 @@ def _build_component_template(name: str) -> Template:
     """Return this component's template, cached by name, dist freshness and the
     template digest."""
     return _build_component_template_cached(
-        name, _dist_signature(name), _template_key("component.js.j2")
+        name, _dist_stamp(name), _template_digest("component.js.j2")
     )
 
 
