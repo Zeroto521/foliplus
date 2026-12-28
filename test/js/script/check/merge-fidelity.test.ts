@@ -972,18 +972,22 @@ describe("content-level merge fidelity", () => {
   }, 30000);
 
   it("reports allowlist entries that suppressed nothing", () => {
-    expect(staleAllowlist(["F.txt", "G.txt"], new Set(["F.txt"]))).toEqual(["G.txt"]);
-    expect(staleAllowlist([], new Set())).toEqual([]);
+    const allow = (files: string[]) => new Map(files.map(f => [f, new Set()]));
+    expect(staleAllowlist(allow(["F.txt", "G.txt"]), new Set(["F.txt"]))).toEqual([
+      "G.txt",
+    ]);
+    expect(staleAllowlist(new Map(), new Set())).toEqual([]);
   });
 
   it("enforces only the entries this branch added", () => {
     const previous = new Set(["old.txt"]);
+    const allow = (files: string[]) => new Map(files.map(f => [f, new Set()]));
     expect(
-      staleNewEntries(["old.txt", "new.txt"], previous, new Set(["new.txt"])),
+      staleNewEntries(allow(["old.txt", "new.txt"]), previous, new Set(["new.txt"])),
     ).toEqual([]);
-    expect(staleNewEntries(["old.txt", "new.txt"], previous, new Set())).toEqual([
-      "new.txt",
-    ]);
+    expect(staleNewEntries(allow(["old.txt", "new.txt"]), previous, new Set())).toEqual(
+      ["new.txt"],
+    );
   });
 });
 describe("low-level git helpers", () => {

@@ -56,16 +56,6 @@ const mergeTreeOf = (base, main, branch, repo) => {
 
 const normalizeRepoPath = value => toPosixPath(value).replace(/^\.\//, "");
 
-const toAllowlistSet = allowlist => {
-  if (allowlist instanceof Map) {
-    return new Set([...allowlist.keys()].map(normalizeRepoPath));
-  }
-  if (allowlist instanceof Set) {
-    return new Set([...allowlist].map(normalizeRepoPath));
-  }
-  return new Set(allowlist.map(normalizeRepoPath));
-};
-
 const DEFAULT_ALLOWLIST_FILE = "script/check/merge-fidelity-allowlist.json";
 
 /** Validated allowlist entries at a path (the checked-in file by default). */
@@ -341,11 +331,17 @@ const scanMergeReverts = ({
     return { error: `git rev-list --merges failed for ${baseRef}..${branch}` };
   }
   const merges = mergesText.split("\n").filter(Boolean);
-  // A bare list of files is the legacy shape: excused by name, no pin.
+  // The internal representation is Map<file, Set<pin>>; a bare list of files
+  // (legacy shape, excused by name with no pin) is normalized to it here.
   const allowlistPins =
     allowlist instanceof Map
       ? allowlist
-      : new Map([...toAllowlistSet(allowlist)].map(file => [file, new Set()]));
+      : new Map(
+          [...new Set([...allowlist].map(normalizeRepoPath))].map(file => [
+            file,
+            new Set(),
+          ]),
+        );
   const violations = [];
   const hits = new Set();
   if (merges.length === 0) return { violations, hits };
@@ -481,7 +477,7 @@ const findMergeReverts = options => {
  *  no longer diverges from main, or the entry never needed to exist. Reported
  *  so a permanent exemption cannot hide a future revert unnoticed. */
 const staleAllowlist = (allowlist, hits) =>
-  [...toAllowlistSet(allowlist)].filter(file => !hits.has(file)).sort();
+  [...allowlist.keys()].filter(file => !hits.has(file)).sort();
 
 /** Entries this branch ADDED since `previous` and that suppressed nothing in
  *  the scan. Only new entries are enforced: the checked-in allowlist is
@@ -489,7 +485,11 @@ const staleAllowlist = (allowlist, hits) =>
  *  global check would fail every branch forever. */
 const staleNewEntries = (allowlist, previous, hits) =>
   staleAllowlist(
-    [...toAllowlistSet(allowlist)].filter(file => !previous.has(file)),
+    new Map(
+      [...allowlist.keys()]
+        .filter(file => !previous.has(file))
+        .map(file => [file, new Set()]),
+    ),
     hits,
   );
 
