@@ -118,7 +118,7 @@ interface InternalState {
   hint: string;
   selectedLabel: (labels: readonly string[]) => string;
   onChange: ((value: string, values: readonly string[]) => void) | null;
-  destroyed: boolean;
+  isDestroyed: boolean;
   listbox: ReturnType<typeof createListbox> | null;
 }
 
@@ -269,7 +269,7 @@ const createDropdown = (opts: DropdownOptions): Dropdown => {
     selectedLabel:
       opts.selectedLabel ?? (labels => `${String(labels.length)} selected`),
     onChange: opts.onChange ?? null,
-    destroyed: false,
+    isDestroyed: false,
     listbox: null,
   };
 
@@ -337,7 +337,7 @@ const createDropdown = (opts: DropdownOptions): Dropdown => {
   };
 
   const refresh = (): void => {
-    if (state.destroyed) return;
+    if (state.isDestroyed) return;
     syncFromNative();
     renderLabel(state);
     if (listboxOf(state).isOpen()) {
@@ -371,39 +371,39 @@ const createDropdown = (opts: DropdownOptions): Dropdown => {
     getValue: () => valuesOf(state)[0] ?? "",
     getValues: () => valuesOf(state),
     setValue(value: string) {
-      if (state.destroyed) return;
+      if (state.isDestroyed) return;
       if (state.native) state.native.value = value;
       state.values = new Set(value === "" ? [] : [value]);
       refresh();
     },
     setValues(values: readonly string[]) {
-      if (state.destroyed || !state.multiple) return;
+      if (state.isDestroyed || !state.multiple) return;
       state.values = new Set(values);
       renderLabel(state);
       if (listboxOf(state).isOpen()) listboxOf(state).refresh();
     },
     refresh,
     setHint(text: string) {
-      if (state.destroyed) return;
+      if (state.isDestroyed) return;
       state.hint = text;
       renderLabel(state);
     },
     open() {
-      if (state.destroyed) return;
+      if (state.isDestroyed) return;
       listboxOf(state).open();
     },
     close(closeOpts) {
-      if (state.destroyed) return;
+      if (state.isDestroyed) return;
       listboxOf(state).close(closeOpts);
     },
     toggle() {
-      if (state.destroyed) return;
+      if (state.isDestroyed) return;
       listboxOf(state).toggle();
     },
     destroy() {
-      if (state.destroyed) return;
+      if (state.isDestroyed) return;
       listboxOf(state).destroy();
-      state.destroyed = true;
+      state.isDestroyed = true;
       if (native) {
         native.removeEventListener("change", onChangeNative);
         ownerMap.delete(native);
