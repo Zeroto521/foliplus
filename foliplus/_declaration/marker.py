@@ -6,7 +6,7 @@ import numbers
 from typing import Any
 
 from .key import ICON_SIZE_KEY, MARKER_COLOR_KEY
-from .paint import _HEX_COLOR_RE, trim_declared_string
+from .paint import _HEX_COLOR_RE, expand_hex, trim_declared_string
 from .reader import make_rejector
 
 
@@ -64,13 +64,11 @@ def normalize_marker_color(
     # shape defect and warns at collection time (a malformed hex is not a
     # preset the JS reader owns).
     if _HEX_COLOR_RE.match(name):
-        # Expand #rgb to #rrggbb here too - the JS reader paints the expanded
-        # form (normalizeHexColor), so the two channels must agree on the
-        # string for one chassis color (single source, not shape-only).
-        if len(name) == 4:  # "#rgb"
-            r, g, b = name[1], name[2], name[3]
-            return f"#{r}{r}{g}{g}{b}{b}".lower()
-        return name.lower()
+        # Expand #rgb to #rrggbb through the shared paint primitive - the JS
+        # reader paints the expanded form (normalizeHexColor), so the two
+        # channels must agree on the string for one chassis color (single
+        # source, not a second inline copy).
+        return expand_hex(name)
     return name
 
 

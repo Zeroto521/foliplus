@@ -48,7 +48,6 @@ from .paint import (
     _declared_hex,
     _declared_opacity,
     _declared_weight,
-    _expand_hex,
     normalize_border,
 )
 from .warning import (

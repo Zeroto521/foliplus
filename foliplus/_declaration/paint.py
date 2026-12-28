@@ -43,17 +43,19 @@ _BORDER_SHELL = ModeShell(
 )
 
 
-def _expand_hex(name: str) -> str:
+def expand_hex(value: str) -> str:
     """Expand a CSS hex to 6-digit lowercase (#rgb -> #rrggbb).
 
     Mirrors normalizeHexColor in foliplus/js/platform/color.ts: both stacks
     must carry one spelling for one declared color, or one side's value would
-    miss the other side's comparison.
+    miss the other side's comparison. One implementation, shared by the
+    fill/border color reader and the marker chassis color (not two inline
+    copies that can drift).
     """
-    if len(name) == 4:  # "#rgb"
-        r, g, b = name[1], name[2], name[3]
+    if len(value) == 4:  # "#rgb"
+        r, g, b = value[1], value[2], value[3]
         return f"#{r}{r}{g}{g}{b}{b}".lower()
-    return name.lower()
+    return value.lower()
 
 
 def trim_declared_string(value: str) -> str:
@@ -92,7 +94,7 @@ def _declared_hex(
     if not _HEX_COLOR_RE.match(color):
         reject(f"with a color {raw!r}; expected a CSS hex (#rgb or #rrggbb)")
         return None
-    return _expand_hex(color)
+    return expand_hex(color)
 
 
 def _declared_weight(
