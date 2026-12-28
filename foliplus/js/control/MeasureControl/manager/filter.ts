@@ -244,7 +244,7 @@ const requestLabelPlan = (host: MeasureHost): void => {
   host.scheduleLabelPlan();
 };
 
-const filterMethods = {
+const FILTER_METHODS = {
   filterDimension,
   normalizeMeasureFilter,
   itemMatchesFilter,
@@ -269,4 +269,4 @@ const filterMethods = {
   requestLabelPlan,
 };
 
-export { filterMethods, commitFilter };
+export { FILTER_METHODS, commitFilter };
