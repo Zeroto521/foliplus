@@ -84,7 +84,7 @@ class MockMap {
       registerFilterHost: (registration: unknown) =>
         runtime.registerFilterHost(registration as never),
       setFilterDeclaration: (layerId: string, source: string, declared: unknown) =>
-        runtime.setDeclaration(layerId, source, declared as never),
+        runtime.setFilterDeclaration(layerId, source, declared as never),
       getFilterValue: (layerId: string, source: string) =>
         runtime.getFilter(layerId, source),
       getFilterSlot: (layerId: string, source: string) =>

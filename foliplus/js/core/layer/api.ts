@@ -202,7 +202,7 @@ const ensureLayerApi = (map: L.Map, force = false): LayerApi => {
     getPaint: () => null,
     registerFilterHost: registration => filterRuntime.registerFilterHost(registration),
     setFilterDeclaration: (layerId, source, filter) =>
-      filterRuntime.setDeclaration(layerId, source, filter),
+      filterRuntime.setFilterDeclaration(layerId, source, filter),
     getFilterValue: (layerId, source) => query.getFilterValue(layerId, source),
     getFilterSlot: (layerId, source) => query.getFilterSlot(layerId, source),
     getFilterModel: (layerId, source) => query.getFilterModel(layerId, source),

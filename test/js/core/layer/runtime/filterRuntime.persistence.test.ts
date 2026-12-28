@@ -141,7 +141,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
     runtime.registerFilterHost(registration("L1", "p", makeHost()));
     expect(runtime.hasLayerState("L1")).toBe(true);
     const declaredOnly = runtimeOf(makeMap("layer-state-declared") as never);
-    declaredOnly.setDeclaration("D1", "p", RANGE);
+    declaredOnly.setFilterDeclaration("D1", "p", RANGE);
     expect(declaredOnly.hasLayerState("D1")).toBe(true);
     expect(declaredOnly.hasLayerState("ghost")).toBe(false);
     const recorded = runtimeOf(makeMap("layer-state-record") as never);
@@ -162,7 +162,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
     // A bare registered host is not droppable state.
     runtime.registerFilterHost(registration("L1", "p", makeHost()));
     expect(runtime.hasFilterState("L1")).toBe(false);
-    runtime.setDeclaration("L1", "p", RANGE);
+    runtime.setFilterDeclaration("L1", "p", RANGE);
     expect(runtime.hasFilterState("L1")).toBe(true);
     const written = runtimeOf(makeMap("filter-state-written") as never);
     written.restore("R1", "p", USER_RANGE);

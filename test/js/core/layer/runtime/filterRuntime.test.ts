@@ -131,7 +131,7 @@ describe("filterRuntime — host lifecycle", () => {
     const runtime = runtimeOf(makeMap() as never);
     const host = makeHost();
     const release = runtime.registerFilterHost(registration("L1", "generic", host));
-    runtime.setDeclaration("L1", "generic", RANGE);
+    runtime.setFilterDeclaration("L1", "generic", RANGE);
 
     const slot = runtime.getFilterSlot("L1", "generic") as LayerFilterSlot;
     expect(Object.isFrozen(slot)).toBe(true);
@@ -231,7 +231,7 @@ describe("filterRuntime — host lifecycle", () => {
       field: "kind",
       values: ["a"],
     };
-    runtime.setDeclaration("L1", "p", declared);
+    runtime.setFilterDeclaration("L1", "p", declared);
     expect(Object.isFrozen(declared)).toBe(true);
     expect(declared?.kind === "enum" && Object.isFrozen(declared.values)).toBe(true);
     const model = runtime.getFilterModel("L1", "p")!;
@@ -406,9 +406,9 @@ describe("filterRuntime — host lifecycle", () => {
   it("clears a declaration with undefined and returns null when only a tombstone remains", () => {
     const runtime = runtimeOf(makeMap() as never);
     const release = runtime.registerFilterHost(registration("L1", "p", makeHost()));
-    runtime.setDeclaration("L1", "p", RANGE);
+    runtime.setFilterDeclaration("L1", "p", RANGE);
     expect(runtime.getFilterSlot("L1", "p")?.declared).toBe(RANGE);
-    runtime.setDeclaration("L1", "p", undefined);
+    runtime.setFilterDeclaration("L1", "p", undefined);
     // The registered host still answers the slot; only the declaration is gone.
     const cleared = runtime.getFilterSlot("L1", "p");
     expect(cleared).not.toBeNull();
@@ -419,13 +419,13 @@ describe("filterRuntime — host lifecycle", () => {
     expect(runtime.getFilterSlot("L1", "p")).toBeNull();
     // Declaration-only slot: set -> visible, undefined -> null, invalid -> ignored.
     const bare = runtimeOf(makeMap() as never);
-    bare.setDeclaration("L1", "p", RANGE);
+    bare.setFilterDeclaration("L1", "p", RANGE);
     expect(bare.getFilterSlot("L1", "p")?.declared).toBe(RANGE);
-    bare.setDeclaration("L1", "p", undefined);
+    bare.setFilterDeclaration("L1", "p", undefined);
     expect(bare.getFilterSlot("L1", "p")).toBeNull();
-    bare.setDeclaration("", "p", RANGE);
-    bare.setDeclaration("L1", "", RANGE);
-    bare.setDeclaration("L1", "p", { bad: true } as never);
+    bare.setFilterDeclaration("", "p", RANGE);
+    bare.setFilterDeclaration("L1", "", RANGE);
+    bare.setFilterDeclaration("L1", "p", { bad: true } as never);
     expect(bare.getFilterSlot("L1", "p")).toBeNull();
   });
 });
@@ -470,7 +470,7 @@ describe("filterRuntime — dispatch filter commands", () => {
         alwaysExists,
       ),
     ).toEqual({ ok: false, reason: "filter.unknownSource" });
-    runtime.setDeclaration("L1", "p", RANGE);
+    runtime.setFilterDeclaration("L1", "p", RANGE);
     expect(
       runtime.dispatchFilter(
         { kind: "filter", id: "L1", source: "p", value: ENUM },
@@ -491,7 +491,7 @@ describe("filterRuntime — dispatch filter commands", () => {
   it("accepts the legal undefined value as a clear on a declared slot", () => {
     const runtime = runtimeOf(makeMap() as never);
     runtime.registerFilterHost(registration("L1", "p", makeHost()));
-    runtime.setDeclaration("L1", "p", RANGE);
+    runtime.setFilterDeclaration("L1", "p", RANGE);
     expect(
       runtime.dispatchFilter(
         { kind: "filter", id: "L1", source: "p", value: undefined },
@@ -538,7 +538,7 @@ describe("filterRuntime — dispatch filter commands", () => {
   it("revalidates a host without its own callback as an unchanged no-op", () => {
     const runtime = runtimeOf(makeMap() as never);
     runtime.registerFilterHost(registration("L1", "p", makeHost()));
-    runtime.setDeclaration("L1", "p", RANGE);
+    runtime.setFilterDeclaration("L1", "p", RANGE);
     expect(
       runtime.dispatchFilter(
         { kind: "filterRevalidate", id: "L1", source: "p" },
@@ -549,7 +549,7 @@ describe("filterRuntime — dispatch filter commands", () => {
 
   it("clears declaration-only layers on whole-layer reset without calling host callbacks", () => {
     const declaredOnly = runtimeOf(makeMap("declared-only") as never);
-    declaredOnly.setDeclaration("D1", "p", RANGE);
+    declaredOnly.setFilterDeclaration("D1", "p", RANGE);
     expect(declaredOnly.getFilterSlot("D1", "p")).not.toBeNull();
     expect(
       declaredOnly.dispatchFilter({ kind: "filterReset", id: "D1" }, alwaysExists),
@@ -563,7 +563,7 @@ describe("filterRuntime — dispatch filter commands", () => {
     runtime.registerFilterHost(
       registration("L1", "p", makeHost({ apply, invalidate })),
     );
-    runtime.setDeclaration("L1", "p", RANGE);
+    runtime.setFilterDeclaration("L1", "p", RANGE);
     runtime.dispatchFilter(
       { kind: "filter", id: "L1", source: "p", value: USER_RANGE },
       alwaysExists,
@@ -594,7 +594,7 @@ describe("filterRuntime — dispatch filter commands", () => {
 
   it("drops stale owned and declaration-only state without a live host but rejects unknown slots", () => {
     const runtime = runtimeOf(makeMap("hostless-drop") as never);
-    runtime.setDeclaration("L1", "p", RANGE);
+    runtime.setFilterDeclaration("L1", "p", RANGE);
     expect(runtime.getFilterSlot("L1", "p")?.intentOwned).toBe(false);
     expect(
       runtime.dispatchFilter(
@@ -758,7 +758,7 @@ describe("filterRuntime — dispatch filter commands", () => {
     const runtime = runtimeOf(makeMap() as never);
     runtime.registerFilterHost(registration("L1", "p", host));
     runtime.registerFilterHost(registration("L1", "q", makeHost()));
-    runtime.setDeclaration("L1", "p", RANGE);
+    runtime.setFilterDeclaration("L1", "p", RANGE);
     runtime.dispatchFilter(
       { kind: "filter", id: "L1", source: "p", value: USER_RANGE },
       alwaysExists,
@@ -823,7 +823,7 @@ describe("filterRuntime — dispatch filter commands", () => {
   it("drop requires a live host, clears value + declaration + host and may run after the layer left", () => {
     const runtime = runtimeOf(makeMap() as never);
     runtime.registerFilterHost(registration("L1", "p", makeHost()));
-    runtime.setDeclaration("L1", "p", RANGE);
+    runtime.setFilterDeclaration("L1", "p", RANGE);
     runtime.dispatchFilter(
       { kind: "filter", id: "L1", source: "p", value: USER_RANGE },
       alwaysExists,
@@ -891,7 +891,7 @@ describe("filterRuntime — dispatch filter commands", () => {
       ),
     ).toEqual({ ok: false, reason: "filter.unknownSource" });
     runtime.registerFilterHost(registration("L1", "p", host));
-    runtime.setDeclaration("L1", "p", RANGE);
+    runtime.setFilterDeclaration("L1", "p", RANGE);
     expect(
       runtime.dispatchFilter(
         { kind: "filterRevalidate", id: "L1", source: "p" },
@@ -1022,7 +1022,7 @@ describe("filterRuntime — host error isolation", () => {
         }),
       ),
     );
-    runtime.setDeclaration("L1", "r", RANGE);
+    runtime.setFilterDeclaration("L1", "r", RANGE);
     expect(
       runtime.dispatchFilter(
         { kind: "filterRevalidate", id: "L1", source: "r" },
@@ -1041,7 +1041,7 @@ describe("filterRuntime — host error isolation", () => {
         }),
       ),
     );
-    runtime.setDeclaration("L1", "s", RANGE);
+    runtime.setFilterDeclaration("L1", "s", RANGE);
     runtime.dispatchFilter(
       { kind: "filter", id: "L1", source: "s", value: USER_RANGE },
       alwaysExists,

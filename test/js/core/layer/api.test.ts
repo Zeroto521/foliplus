@@ -586,7 +586,7 @@ describe("filter persistence binding", () => {
     const map = makeGenuineMap("filter-bind-probe");
     const owner = ensureLayerApi(map);
     const face = layerFilterFaceOf(map);
-    face.setDeclaration("L1", "p", ATOM);
+    face.setFilterDeclaration("L1", "p", ATOM);
     const write = (value: Atom) =>
       face.dispatchFilter({ kind: "filter", id: "L1", source: "p", value }, () => true);
     const key = layerDocKeyOf(map as never);

@@ -486,7 +486,7 @@ class LayerController implements LayerApi {
     source: string,
     filter: LayerFilter | undefined,
   ): void {
-    this.filterFace.setDeclaration(layerId, source, filter);
+    this.filterFace.setFilterDeclaration(layerId, source, filter);
   }
 
   /** The committed filter for one slot. Three states: `null` = the layer id

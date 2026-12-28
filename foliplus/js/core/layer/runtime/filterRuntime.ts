@@ -64,7 +64,7 @@ interface FilterRuntime {
   bindAdapter(adapter: FilterStoreAdapter): void;
   releaseAdapter(adapter: FilterStoreAdapter): void;
   registerFilterHost(registration: FilterHostRegistration): () => void;
-  setDeclaration(
+  setFilterDeclaration(
     layerId: string,
     source: string,
     declared: LayerFilter | undefined,
@@ -344,7 +344,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
       store.releaseAdapter(adapter);
     },
     registerFilterHost,
-    setDeclaration(layerId, source, declared) {
+    setFilterDeclaration(layerId, source, declared) {
       if (!nonEmpty(layerId) || !nonEmpty(source)) return;
       const input = normalizeFilterInput(declared);
       if (!input.ok) {
@@ -434,7 +434,7 @@ const bindFilterPersistence = (
 type LayerFilterFace = Pick<
   FilterRuntime,
   | "registerFilterHost"
-  | "setDeclaration"
+  | "setFilterDeclaration"
   | "getFilter"
   | "getFilterSlot"
   | "getFilterModel"
@@ -450,7 +450,7 @@ type LayerFilterFace = Pick<
 
 const createFilterFace = (runtime: FilterRuntime): LayerFilterFace => ({
   registerFilterHost: runtime.registerFilterHost,
-  setDeclaration: runtime.setDeclaration,
+  setFilterDeclaration: runtime.setFilterDeclaration,
   getFilter: runtime.getFilter,
   getFilterSlot: runtime.getFilterSlot,
   getFilterModel: runtime.getFilterModel,
