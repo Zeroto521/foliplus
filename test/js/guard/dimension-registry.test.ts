@@ -973,8 +973,12 @@ describe("intentKeysOf is the R3 projection of the declared intents", () => {
 
 describe("public style patch contract", () => {
   const QTYPE = "foliplus/js/core/layer/query/type.ts";
+  const MTYPE = "foliplus/js/core/layer/model/type.ts";
   const qtype = readFileSync(resolve(ROOT, QTYPE), "utf8");
-  const patchKeys = layerStylePatchKeys(qtype);
+  // LayerStylePatch moved to the model tier (the record's shape fact); the
+  // LayerApi interface stays in query/type.ts.
+  const mtype = readFileSync(resolve(ROOT, MTYPE), "utf8");
+  const patchKeys = layerStylePatchKeys(mtype);
   const apiStyleMembers = layerApiStyleMembers(qtype);
   const rows = DIMENSION_REGISTRY as ReadonlyArray<{
     key: string;

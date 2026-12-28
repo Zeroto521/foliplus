@@ -45,7 +45,7 @@ const emitText = (): string =>
     between(
       read(REGISTRY),
       "valueSource: (ui: LayerUI, layerId: string): DimensionValueSource => {",
-      "        },\n      }\n    : base;",
+      "        },\n      }\n    : d;",
     ),
     between(
       read(STYLE_QUERY),
