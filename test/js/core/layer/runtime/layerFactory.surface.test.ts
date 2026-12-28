@@ -443,6 +443,23 @@ describe("LayerFactory", () => {
       expect(map._panes["foliplus-color-solid"]).toBeUndefined();
     });
 
+    it("dispose is idempotent: a second call does not re-run teardown", () => {
+      const h = make("solid");
+      h.register();
+      h.dispose();
+      const offCalls = map.off.mock.calls.length;
+      const unregisterCalls = unregisterLayer.mock.calls.length;
+      // The color dialect owns a pane, so its dispose is the full teardown
+      // (unbind + unregister + release pane). The isDisposed guard makes a
+      // second call a no-op — re-running it would re-release an already
+      // retired pane.
+      expect(() => h.dispose()).not.toThrow();
+      expect(map.off.mock.calls.length).toBe(offCalls);
+      expect(unregisterLayer.mock.calls.length).toBe(unregisterCalls);
+      expect(content(h).canvas.parentElement).toBeNull();
+      expect(map._panes["foliplus-color-solid"]).toBeUndefined();
+    });
+
     it("register is idempotent at the callback level", () => {
       const h = make("solid");
       h.register();

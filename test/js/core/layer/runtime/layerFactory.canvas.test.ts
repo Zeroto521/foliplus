@@ -450,6 +450,22 @@ describe("LayerFactory", () => {
       expect(api.canvas.parentElement).toBeNull();
     });
 
+    it("dispose is idempotent: a second call does not re-run teardown", () => {
+      const api = factory.createCanvas({ id: "canvas_test" });
+      api.register();
+      api.dispose();
+      const offCalls = map.off.mock.calls.length;
+      const unregisterCalls = unregisterLayer.mock.calls.length;
+      // The release half is guarded by the isDisposed flag: a second dispose
+      // must be a no-op, or it would re-run map/registry teardown and try to
+      // release a pane that is already gone.
+      expect(() => api.dispose()).not.toThrow();
+      expect(map.off.mock.calls.length).toBe(offCalls);
+      expect(unregisterLayer.mock.calls.length).toBe(unregisterCalls);
+      expect(api.canvas.parentElement).toBeNull();
+      expect(map._panes["foliplus-canvas-canvas_test"]).toBeUndefined();
+    });
+
     it("setVisible toggles hidden class", () => {
       const api = factory.createCanvas({ id: "canvas_test" });
       api.setVisible(false);
