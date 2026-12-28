@@ -86,12 +86,12 @@ const CASES: readonly RejectionCase[] = [
 describe("dispatchCommand rejections", () => {
   for (const { name, command, reason } of CASES) {
     it(`rejects ${name} with ${reason} before any port`, () => {
-      const originalDoc = command.doc;
+      const originalDoc = "doc" in command ? command.doc : undefined;
       const { p, calls } = ports(doc());
       expect(dispatchCommand(command, p)).toEqual({ ok: false, reason });
       // A rejection never re-points or mutates the command's doc: the caller
       // keeps the same reference it handed in (P3-2043-4).
-      expect(command.doc).toBe(originalDoc);
+      expect("doc" in command ? command.doc : undefined).toBe(originalDoc);
       expect(calls).toEqual([]);
     });
   }
