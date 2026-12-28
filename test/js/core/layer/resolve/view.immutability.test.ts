@@ -1,6 +1,8 @@
 // test/js/core/layer/resolve/view.immutability.test.ts - the resolved View is
 // readonly by type and frozen where it is immutable; the panel-refresh slot
 // stays the one writable field.
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   type LayerDeclaration,
@@ -12,6 +14,9 @@ import {
   resolveOrderView,
   withAggregates,
 } from "#core/layer/index.js";
+
+/** The one freeze point lives in the resolve adapter. */
+const VIEW_PATH = "foliplus/js/core/layer/resolve/view.ts";
 
 const decl = (
   id: string,
@@ -31,6 +36,57 @@ const fixture = (): OrderView =>
     ]),
     [info("a", "overlay"), info("b", "overlay"), info("c", "base")],
   );
+
+/** Every frozen half of one resolve, asserted against one View. The shell and
+ *  the aggregates table are the two intentional exceptions and stay unfrozen. */
+const expectFrozenProjection = (view: OrderView): void => {
+  expect(Object.isFrozen(view.z)).toBe(true);
+  for (const role of ["overlay", "base"] as const) {
+    expect(Object.isFrozen(view.rows[role])).toBe(true);
+    expect(Object.isFrozen(view.entries[role])).toBe(true);
+    for (const row of view.rows[role]) expect(Object.isFrozen(row)).toBe(true);
+    for (const entry of view.entries[role]) {
+      expect(Object.isFrozen(entry)).toBe(true);
+      if (entry.kind === ORDER_KIND.LAYER) {
+        // LayerRecord stays registry-owned: freezing the projection never
+        // deep-freezes it.
+        expect(Object.isFrozen(entry.layer)).toBe(false);
+      } else {
+        // A branch entry's member list is this projection's (frozen); its
+        // LayerRecord elements still belong to the registry (unfrozen).
+        expect(Object.isFrozen(entry.members)).toBe(true);
+        for (const member of entry.members) expect(Object.isFrozen(member)).toBe(false);
+      }
+    }
+  }
+  expect(Object.isFrozen(view.resolved)).toBe(true);
+  expect(Object.isFrozen(view.resolved.rows)).toBe(true);
+  expect(Object.isFrozen(view.resolved.leaves)).toBe(true);
+  expect(Object.isFrozen(view.resolved.branches)).toBe(true);
+  for (const row of view.resolved.rows) expect(Object.isFrozen(row)).toBe(true);
+  for (const branch of view.resolved.branches) {
+    expect(Object.isFrozen(branch)).toBe(true);
+    expect(Object.isFrozen(branch.children)).toBe(true);
+  }
+  // The folder mirror is owned by this resolve: every level is frozen.
+  expect(Object.isFrozen(view.folderView)).toBe(true);
+  expect(Object.isFrozen(view.folderView.folders)).toBe(true);
+  for (const folder of view.folderView.folders)
+    expect(Object.isFrozen(folder)).toBe(true);
+  expect(Object.isFrozen(view.folderView.order)).toBe(true);
+  for (const ordered of Object.values(view.folderView.order)) {
+    expect(Object.isFrozen(ordered)).toBe(true);
+  }
+  expect(Object.isFrozen(view.folderView.members)).toBe(true);
+  for (const member of Object.values(view.folderView.members)) {
+    expect(Object.isFrozen(member)).toBe(true);
+  }
+  expect(Object.isFrozen(view.present)).toBe(true);
+  // The other half is writable on purpose (#2121): the refresh replaces the
+  // aggregates Map and the shell, so freezing them would break the contract.
+  expect(Object.isFrozen(view)).toBe(false);
+  expect(Object.isFrozen(view.aggregates)).toBe(false);
+};
 
 describe("resolved View immutability", () => {
   it("V1: the types reject writes to the immutable fields", () => {
@@ -145,5 +201,42 @@ describe("resolved View immutability", () => {
     expect(view.entries).toBe(entriesRef);
     expect(view.z).toBe(zRef);
     expect(view.aggregates.get("overlay")?.total).toBe(2);
+  });
+
+  it("V7: freezeResolved is the one freeze point, called once from parse", () => {
+    const src = readFileSync(resolve(process.cwd(), VIEW_PATH), "utf8");
+    // One definition, one call site, and the call hands the frozen view back.
+    expect(src.match(/const freezeResolved\s*=/g)).toHaveLength(1);
+    expect(src.match(/freezeResolved\(/g)).toHaveLength(1);
+    expect(src).toMatch(/return freezeResolved\(view\)/);
+    // The one writable-slot exception is stated next to the freeze, so a new
+    // writable shell slot cannot be added silently.
+    expect(src).toMatch(/one writable slot|one shell exception/i);
+  });
+
+  it("V8: the freeze property holds for every generated shape", () => {
+    // Edge and mixed compositions: empty, a single root of each role, one
+    // folder, two folders with a shared role, and a root+base+folder mix. The
+    // freeze set must not depend on any one shape, so every generated View is
+    // checked against the same full-frozen predicate.
+    const shapes: readonly (readonly LayerDeclaration[])[] = [
+      [],
+      [decl("a", "overlay")],
+      [decl("a", "base")],
+      [decl("a", "overlay"), decl("b", "overlay", "Roads")],
+      [decl("a", "overlay", "Roads"), decl("b", "overlay", "Roads"), decl("c", "base")],
+      [
+        decl("a", "overlay", "F1"),
+        decl("b", "overlay", "F1"),
+        decl("c", "overlay", "F2"),
+        decl("d", "base", "G1"),
+        decl("e", "overlay"),
+        decl("f", "base"),
+      ],
+    ];
+    for (const decls of shapes) {
+      const registry = decls.map(d => info(d.id, d.role));
+      expectFrozenProjection(resolveOrderView(defaultDoc(decls), registry));
+    }
   });
 });
