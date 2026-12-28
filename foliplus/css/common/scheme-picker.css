@@ -122,7 +122,7 @@
       calc(var(--foliplus-scheme-picker-bar-inset-x) - var(--foliplus-scrollbar-lane))
     )
     0 var(--foliplus-scheme-picker-bar-inset-x);
-  height: var(--foliplus-menu-row-h);
+  height: var(--foliplus-menu-row-height);
   box-sizing: border-box;
   cursor: pointer;
   font-size: var(--foliplus-font-size-sm);

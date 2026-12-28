@@ -31,7 +31,7 @@
     boxSizing: cs.boxSizing,
     rectHeight: el.getBoundingClientRect().height,
     listRowToken: resolve("--foliplus-row-min-height", "minHeight"),
-    menuRowToken: resolve("--foliplus-menu-row-h", "minHeight"),
+    menuRowToken: resolve("--foliplus-menu-row-height", "minHeight"),
     toggleSizeToken: resolve("--foliplus-toggle-size", "minHeight"),
     ctrlSizeToken: resolve("--foliplus-ctrl-size", "height"),
     layerPadToken: resolve("--foliplus-layer-item-pad-x", "paddingLeft"),

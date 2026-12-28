@@ -12,6 +12,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "control loggers take their prefix from CONFIG.name and shared ui loggers never claim a component name; no hardcoded control name or generic foliplus literal, with a live allowlist",
   "control-multiplicity":
     "one first-party control instance per map: every defineControl caller is a roster entry inheriting one owner policy, multi is an exact empty allowlist, and the first-party default stays single while public registerOwner stays multi",
+  "css-token-reference":
+    "every var(--foliplus-*) in foliplus/css resolves to a token.css declaration or a fallback/allowlisted dangling hook; a typo'd or retired token degrades the theme silently otherwise",
   "event-producer-boundary":
     "component-owned and custom wire events only leave through the owner capability; raw bus imports stay an exact, shrinking migration debt list",
   "codecov-config-single-source":

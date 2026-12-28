@@ -526,7 +526,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      line-height: var(--foliplus-line-height-hint);
+      line-height: var(--foliplus-line-height-base);
       padding: 0 0 0 var(--foliplus-space-xs);
 
       &.foliplus-layer-count-filtered {

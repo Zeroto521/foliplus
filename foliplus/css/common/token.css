@@ -19,7 +19,7 @@
 
   /* ── Alpha Scale ── */
   --foliplus-alpha-05: 0.05;
-  --foliplus-alpha-10: 0.1;
+  --foliplus-alpha-10: 0.1; /* reserved theme role: no consumer yet; kept for alpha-scale completeness */
   --foliplus-alpha-15: 0.15;
   --foliplus-alpha-20: 0.2;
   --foliplus-alpha-30: 0.3;
@@ -69,7 +69,9 @@
      a page surface (which inverts with the theme) and text painted on a
      colored chip (which must stay light). One token cannot serve both. */
   --foliplus-surface: var(--foliplus-neutral-0);
-  --foliplus-surface-raised: var(--foliplus-neutral-100);
+  --foliplus-surface-raised: var(
+    --foliplus-neutral-100
+  ); /* reserved theme role: no consumer yet; kept for surface elevation */
   --foliplus-on-accent: var(--foliplus-neutral-0);
 
   --foliplus-btn-secondary-border: var(--foliplus-neutral-300);
@@ -86,7 +88,11 @@
      legible when the accent sits right next to it. The default keeps today's
      accent red. */
   --foliplus-focus-color: var(--foliplus-accent-primary);
-  --foliplus-focus-halo: rgba(var(--foliplus-red-500-rgb), var(--foliplus-alpha-50));
+  --foliplus-focus-halo: color-mix(
+    in srgb,
+    var(--foliplus-focus-color) 50%,
+    transparent
+  );
   /* Unified keyboard focus ring: thin accent hairline + soft glow.
      Single source of truth for all :focus-visible rules across foliplus. */
   --foliplus-focus-ring:
@@ -107,7 +113,7 @@
   --foliplus-font-weight-normal: 400;
   --foliplus-font-weight-medium: 500;
   --foliplus-font-weight-semibold: 600;
-  --foliplus-line-height-hint: 1.4;
+  --foliplus-line-height-base: 1.4;
   --foliplus-line-height-popup: 1.8;
   --foliplus-letter-spacing-tight: 0.5px;
 
@@ -460,7 +466,7 @@
      dropdown option, scheme picker item, search result. A member must not
      declare its own height. The ⋮ action menu is NOT a member: it is a
      compact action list, tighter than an option row by design. */
-  --foliplus-menu-row-h: var(--foliplus-ctrl-size);
+  --foliplus-menu-row-height: var(--foliplus-ctrl-size);
   --foliplus-menu-row-hover-bg: var(--foliplus-accent-light);
   --foliplus-menu-row-hover-ink: var(--foliplus-accent-primary);
   --foliplus-menu-row-selected-bg: var(--foliplus-accent-soft-bg);
@@ -554,7 +560,7 @@
      - list rows (--foliplus-row-min-height): multi-column content + controls
        (layer rows). 35.6px = the row two 8px insets + the 14px label 1.4
        line box.
-     - menu rows (--foliplus-menu-row-h, above): one clickable option line
+     - menu rows (--foliplus-menu-row-height, above): one clickable option line
        (dropdown option, scheme item, search result, more-menu button). 30px
        = the shared control height.
      A form row is a control row, not a list row: it hosts 30px controls and a
@@ -562,7 +568,7 @@
      height plus breathing room, not the list-row rhythm. */
   --foliplus-row-min-height: calc(
     var(--foliplus-space-md) * 2 + var(--foliplus-font-size-md) *
-      var(--foliplus-line-height-hint)
+      var(--foliplus-line-height-base)
   );
 
   /* ── Common (dot anchors) ──

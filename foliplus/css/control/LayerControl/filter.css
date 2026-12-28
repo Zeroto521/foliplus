@@ -48,7 +48,7 @@
      they change; the element carries aria-live=polite. */
   .foliplus-layer-filter-panel .foliplus-filter-result {
     display: block;
-    color: var(--foliplus-text-secondary);
+    color: var(--foliplus-text-muted);
     font-size: var(--foliplus-font-size-sm);
     font-variant-numeric: tabular-nums;
     text-align: left;
@@ -57,7 +57,7 @@
      as the panel's body, muted color, inset like a row. */
   .foliplus-layer-filter-panel .foliplus-filter-empty {
     font-size: var(--foliplus-font-size-sm);
-    color: var(--foliplus-text-secondary);
+    color: var(--foliplus-text-muted);
     padding: var(--foliplus-space-sm) var(--foliplus-space-lg);
   }
   /* Header icon (funnel glyph) sized inside the shared .foliplus-header-icon
@@ -80,7 +80,7 @@
      state, but inline with the control cell rather than a full-width block. */
   .foliplus-layer-filter-panel .foliplus-filter-enum-hint {
     font-size: var(--foliplus-font-size-sm);
-    color: var(--foliplus-text-secondary);
+    color: var(--foliplus-text-muted);
     margin-top: var(--foliplus-space-xs);
   }
 }

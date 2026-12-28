@@ -425,7 +425,7 @@ const positionList = (state: InternalState): void => {
 
   // Single concentrated read pass: two boxes of the SAME layout snapshot and a
   // bounded pair of row measurements. Every menu row uses one shared height
-  // recipe (--foliplus-menu-row-h), so the first and last row bound the value
+  // recipe (--foliplus-menu-row-height), so the first and last row bound the value
   // the old full-map Math.max found without an O(N) walk.
   const natural = list.getBoundingClientRect().height;
   const contentWidth = list.getBoundingClientRect().width;
