@@ -124,14 +124,19 @@ class TestOrphanGuardSeesIndirectSubclasses:
 
     def test_indirect_control_joins_the_shipped_set(self) -> None:
         cls = make_indirect_control(ScaleControl)
+        name = cls.__name__
         try:
-            assert cls.__name__ not in {
-                c.__name__ for c in BaseControl.__subclasses__()
-            }
-            assert cls.__name__ in _shipped_control_names()
+            assert name not in {c.__name__ for c in BaseControl.__subclasses__()}
+            assert name in _shipped_control_names()
         finally:
             del cls
             gc.collect()
+            # Symmetric release: dropping the test's last strong reference
+            # must also drop the class from the recursive walk, or a schema
+            # cache / registry holds it and later tests see a phantom control.
+            assert name not in _shipped_control_names(), (
+                f"the injected control {name} was not released after the test"
+            )
 
 
 class TestSchemaMatchesConfigFields:
