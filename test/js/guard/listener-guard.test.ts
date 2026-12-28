@@ -138,8 +138,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/ExportControl/session.ts",
-    line: 378,
-    lines: [378, 384],
+    line: 386,
+    lines: [386],
     reason: "export preview click is owned by the export session",
   },
   {
@@ -170,8 +170,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/overlayPanel/attr.ts",
-    line: 295,
-    lines: [295],
+    line: 303,
+    lines: [303],
     reason: "attribute panel owns its events.on subscription",
   },
   {

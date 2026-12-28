@@ -177,9 +177,9 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/overlayPanel/attr.ts",
-    nearLine: 273,
+    nearLine: 281,
     lineAnchor: 'owner: "layer",',
-    contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
+    contextAnchor: "const controller: PanelController = createPanel({",
     reason: 'createPanel owner:"layer" — UI panel owner tag',
   },
   {
@@ -213,16 +213,15 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/scan/extract.ts",
-    nearLine: 178,
+    nearLine: 180,
     lineAnchor: 'm.warnDeclaration("layer", m.state.declaredLayer);',
-    contextAnchor:
-      'if (!hit) { m.warnDeclaration("layer", m.state.declaredLayer); return null;',
+    contextAnchor: 'm.warnDeclaration("layer", m.state.declaredLayer);',
     reason:
       'warnDeclaration("layer", ...) — Heatmap declaration kind (layer vs field), NOT order node kind; the declared layer now lives on the state holder',
   },
   {
     rel: "HeatmapControl/scan/extract.ts",
-    nearLine: 232,
+    nearLine: 234,
     lineAnchor:
       'const warnDeclaration = (m: HeatmapManager, kind: "layer" | "field", name: string) => {',
     contextAnchor:
