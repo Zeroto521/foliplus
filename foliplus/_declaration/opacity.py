@@ -57,11 +57,13 @@ def normalize_opacity(
     reject = make_rejector(owner, subject, kind=OPACITY_KEY, source=source)
 
     if isinstance(raw, bool) or not isinstance(raw, numbers.Real):
-        reject(f"as {type(raw).__name__}; expected a number from 0 to 1")
+        message = f"as {type(raw).__name__}; expected a number from 0 to 1"
+        reject(message, message)
         return None
     opacity = float(raw)
     if not math.isfinite(opacity) or not 0 <= opacity <= 1:
-        reject(f"as {opacity}; expected a number from 0 to 1")
+        message = f"as {opacity}; expected a number from 0 to 1"
+        reject(message, message)
         return None
     return opacity
 
@@ -105,14 +107,17 @@ def normalize_color_opacity(
     # the float spelling on Python alone would make a declaration work in the
     # panel and fail collection. A non-integral float or a bool is still no alpha.
     if isinstance(raw, bool) or not isinstance(raw, numbers.Real):
-        reject(f"as {type(raw).__name__}; expected a whole number from 0 to 100")
+        message = f"as {type(raw).__name__}; expected a whole number from 0 to 100"
+        reject(message, message)
         return None
     value = float(raw)
     if not math.isfinite(value) or not value.is_integer():
-        reject(f"as {raw!r}; expected a whole number from 0 to 100")
+        message = f"as {raw!r}; expected a whole number from 0 to 100"
+        reject(message, message)
         return None
     opacity = int(value)
     if not 0 <= opacity <= 100:
-        reject(f"as {opacity}; expected a whole number from 0 to 100")
+        message = f"as {opacity}; expected a whole number from 0 to 100"
+        reject(message, message)
         return None
     return opacity

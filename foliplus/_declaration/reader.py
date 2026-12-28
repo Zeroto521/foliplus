@@ -26,8 +26,14 @@ from typing import Any
 from .key import COLOR_KEY, FIELD_KEY, MODE_KEY, MODE_SOLID, MODE_VALUE
 from .warning import warn_foliplus
 
-#: Reports one rejected declaration value; the message is already complete.
-Reject = Callable[[str], None]
+#: Reports one rejected declaration value.
+#: ``message`` is the human phrase after the declared thing; ``reason`` is the
+#: short de-duplication token (``owner:subject:kind:reason``) for the same
+#: defect, so a reader can carry a long sentence and a stable short token
+#: separately (the filter reader reports ``missing-bound`` with a longer
+#: sentence). A reader whose only word for the defect is the sentence passes
+#: the same string as both.
+Reject = Callable[[str, str], None]
 
 
 def declaration_site(owner: str, subject: str | None = None) -> str:
@@ -90,13 +96,13 @@ def make_rejector(
         else source or f"foliplus[{(default_key or kind)!r}]"
     )
 
-    def reject(reason: str) -> None:
+    def reject(message: str, reason: str) -> None:
         warn_declaration(
             owner,
             subject,
             kind=kind,
             reason=reason,
-            message=reason,
+            message=message,
             target=declared,
         )
 
@@ -127,7 +133,9 @@ def face_key_rejector(
             kind=f"{face_key}:{key}",
             target=f"{declared}[{key!r}]",
         )
-        rejector(reason)
+        # The sub-key reporter's reason is its message: one string, both roles
+        # (the same mapping the pre-two-arg Reject used).
+        rejector(reason, reason)
 
     return reject_key
 
@@ -149,7 +157,8 @@ def require_mapping(raw: object, reject: Reject) -> Mapping[Any, Any] | None:
     """
     if isinstance(raw, Mapping):
         return raw
-    reject(f"as {type(raw).__name__}; expected a mapping")
+    message = f"as {type(raw).__name__}; expected a mapping"
+    reject(message, message)
     return None
 
 
@@ -188,10 +197,11 @@ def parse_mode_shell(
 
     allowed = {MODE_KEY, *shell.extra_keys, *shell.value_keys}
     for key in sorted((key for key in raw if key not in allowed), key=repr):
-        reject(
+        message = (
             f"with unknown key {key!r}; expected only "
             f"{', '.join(sorted(allowed, key=repr))}"
         )
+        reject(message, message)
 
     has_field = FIELD_KEY in raw
     mode = raw.get(MODE_KEY)
@@ -204,27 +214,34 @@ def parse_mode_shell(
             # solid read-time default.
             mode = MODE_SOLID
         else:
-            reject(shell.missing_hint)
+            reject(shell.missing_hint, shell.missing_hint)
             return None
     elif mode not in shell.modes:
         expected = ", ".join(repr(word) for word in shell.modes[:-1])
-        reject(f"with a mode {mode!r}; expected {expected} or {shell.modes[-1]!r}")
+        message = f"with a mode {mode!r}; expected {expected} or {shell.modes[-1]!r}"
+        reject(message, message)
         return None
 
     if mode != MODE_VALUE:
         if has_field:
-            reject(f"with a field; {mode!r} contradicts a value-mode field")
+            message = f"with a field; {mode!r} contradicts a value-mode field"
+            reject(message, message)
             return None
         extra = [key for key in shell.value_keys if key != FIELD_KEY and key in raw]
         if extra:
-            reject(f"with {', '.join(extra)}; {mode!r} does not classify by value")
+            message = f"with {', '.join(extra)}; {mode!r} does not classify by value"
+            reject(message, message)
             return None
     elif not has_field:
-        reject("with a mode 'value' but no field; value mode requires a field")
+        reject(
+            "with a mode 'value' but no field; value mode requires a field",
+            "with a mode 'value' but no field; value mode requires a field",
+        )
         return None
 
     if mode != MODE_SOLID and COLOR_KEY in raw:
-        reject(f"with a color; {mode!r} contradicts a solid color")
+        message = f"with a color; {mode!r} contradicts a solid color"
+        reject(message, message)
         return None
 
     record: dict[str, object] = {MODE_KEY: mode}

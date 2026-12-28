@@ -51,14 +51,16 @@ def normalize_marker_color(
     reject = make_rejector(owner, subject, kind=MARKER_COLOR_KEY, source=source)
 
     if not isinstance(raw, str):
-        reject(f"as {type(raw).__name__}; expected a non-empty string")
+        message = f"as {type(raw).__name__}; expected a non-empty string"
+        reject(message, message)
         return None
     # The shared declared-string trim, not str.strip(): the preset/hex channel
     # must accept the same padded spelling the JS reader accepts (and vice
     # versa), and Python's host default disagrees with trim() on U+FEFF.
     name = trim_declared_string(raw)
     if not name:
-        reject("as an empty or whitespace-only string; expected a non-empty string")
+        message = "as an empty or whitespace-only string; expected a non-empty string"
+        reject(message, message)
         return None
     # A hex shape must be a valid CSS hex (3 or 6 digits); anything else is a
     # shape defect and warns at collection time (a malformed hex is not a
@@ -103,10 +105,12 @@ def normalize_icon_size(
     reject = make_rejector(owner, subject, kind=ICON_SIZE_KEY, source=source)
 
     if isinstance(raw, bool) or not isinstance(raw, numbers.Integral):
-        reject(f"as {type(raw).__name__}; expected a positive whole number of pixels")
+        message = f"as {type(raw).__name__}; expected a positive whole number of pixels"
+        reject(message, message)
         return None
     size = int(raw)
     if size <= 0:
-        reject(f"as {size}; expected a positive whole number of pixels")
+        message = f"as {size}; expected a positive whole number of pixels"
+        reject(message, message)
         return None
     return size

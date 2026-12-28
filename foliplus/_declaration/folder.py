@@ -38,21 +38,22 @@ def normalize_folder(
     reject = make_rejector(owner, subject, kind=FOLDER_KEY, source=source)
 
     if not isinstance(raw, str):
-        reject(f"as {type(raw).__name__}; expected a non-empty string")
+        message = f"as {type(raw).__name__}; expected a non-empty string"
+        reject(message, message)
         return None
     name = trim_shared_whitespace(
         fold_shared_whitespace(unicodedata.normalize("NFC", raw))
     )
     if not name:
-        reject("as an empty or whitespace-only string; expected a non-empty string")
+        message = "as an empty or whitespace-only string; expected a non-empty string"
+        reject(message, message)
         return None
     # The cap is measured on the normalized name: the same strip/fold that
     # keeps a padded name from looking long is what the panel will show, so a
     # name the author intends is not rejected by whitespace they never see.
     if len(name) > FOLDER_NAME_MAX:
-        reject(
-            f"at {len(name)} code points; expected at most {FOLDER_NAME_MAX}",
-        )
+        message = f"at {len(name)} code points; expected at most {FOLDER_NAME_MAX}"
+        reject(message, message)
         return None
     return name
 

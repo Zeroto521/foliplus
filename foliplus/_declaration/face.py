@@ -77,9 +77,11 @@ def normalize_face_keys(
 
     declared = source or f"foliplus[{name!r}]"
 
-    def reject_shape(message: str) -> None:
+    def reject_shape(message: str, _reason: str) -> None:
         # This reader owns its face's value shape: a non-mapping face is
-        # reported here, once, and read as "not declared".
+        # reported here, once, and read as "not declared". The reason is
+        # always the "shape" token; the passed one (the message, from the
+        # container gate) is the defect sentence, not the token.
         warn_declaration(
             owner,
             subject,
@@ -177,9 +179,11 @@ def normalize_icon_face(
             reject("color", "as None; expected a CSS hex (#rgb or #rrggbb)")
         else:
             # _declared_hex trims with the shared declared-string trim; the
-            # color path must not carry a second, host-default strip().
+            # color path must not carry a second, host-default strip(). The
+            # adapter routes the shared two-arg Reject into the face's
+            # sub-key reporter.
             normalized_color = _declared_hex(
-                color, lambda reason: reject("color", reason)
+                color, lambda message, _reason: reject("color", message)
             )
             if normalized_color is not None:
                 normalized["color"] = normalized_color

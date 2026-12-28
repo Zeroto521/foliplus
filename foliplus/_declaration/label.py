@@ -103,18 +103,21 @@ def normalize_label(
     # inside sorted: a malformed declaration warns, it never takes the page
     # down.
     for key in sorted((key for key in raw if key not in _LABEL_KEYS), key=repr):
-        reject(f"with unknown key {key!r}; expected only {', '.join(_LABEL_KEYS)}")
+        message = f"with unknown key {key!r}; expected only {', '.join(_LABEL_KEYS)}"
+        reject(message, message)
 
     record: dict[str, object] = {}
 
     if "field" in raw:
         field = raw["field"]
         if not isinstance(field, str):
-            reject(f"with a field {field!r}; expected a non-empty string")
+            message = f"with a field {field!r}; expected a non-empty string"
+            reject(message, message)
         elif not trim_declared_string(field):
-            reject(
+            message = (
                 "with an empty or whitespace-only field; expected a non-empty string"
             )
+            reject(message, message)
         else:
             # One trim for the emptiness check and the stored value: the JS
             # reader receives the same string the check judged, and the shared
@@ -124,16 +127,18 @@ def normalize_label(
     if "format" in raw:
         fmt = raw["format"]
         if not isinstance(fmt, str) or fmt not in NUMBER_FORMATS:
-            reject(
+            message = (
                 f"with a format {fmt!r}; expected one of {', '.join(NUMBER_FORMATS)}"
             )
+            reject(message, message)
         else:
             record["format"] = fmt
 
     if "color" in raw:
         color = raw["color"]
         if color is None:
-            reject(f"with a color {color!r}; expected a CSS hex (#rgb or #rrggbb)")
+            message = f"with a color {color!r}; expected a CSS hex (#rgb or #rrggbb)"
+            reject(message, message)
         else:
             normalized_color = _declared_hex(color, reject)
             if normalized_color is not None:
@@ -142,17 +147,19 @@ def normalize_label(
     if "size" in raw:
         size = raw["size"]
         if isinstance(size, bool) or not isinstance(size, numbers.Real):
-            reject(
+            message = (
                 f"with a size {size!r}; expected a number from "
                 f"{LABEL_SIZE_MIN} to {LABEL_SIZE_MAX}"
             )
+            reject(message, message)
         else:
             value = float(size)
             if not math.isfinite(value):
-                reject(
+                message = (
                     f"with a size {value}; expected a number from "
                     f"{LABEL_SIZE_MIN} to {LABEL_SIZE_MAX}"
                 )
+                reject(message, message)
             else:
                 clamped = min(LABEL_SIZE_MAX, max(LABEL_SIZE_MIN, value))
                 if clamped != value:
@@ -176,13 +183,15 @@ def normalize_label(
 
     if "collide" in raw:
         if not isinstance(raw["collide"], bool):
-            reject(f"with a collide {raw['collide']!r}; expected a bool")
+            message = f"with a collide {raw['collide']!r}; expected a bool"
+            reject(message, message)
         else:
             record["collide"] = raw["collide"]
 
     if "show" in raw:
         if not isinstance(raw["show"], bool):
-            reject(f"with a show {raw['show']!r}; expected a bool")
+            message = f"with a show {raw['show']!r}; expected a bool"
+            reject(message, message)
         else:
             record["show"] = raw["show"]
     if "show" not in record and "field" in record:

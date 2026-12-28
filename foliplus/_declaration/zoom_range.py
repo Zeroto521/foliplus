@@ -57,17 +57,21 @@ def normalize_zoom_range(
     # the page down.
     extra = sorted((key for key in raw if key not in {"min", "max"}), key=repr)
     if extra:
-        reject(f"with unknown key(s) {extra}; expected only min and max")
+        message = f"with unknown key(s) {extra}; expected only min and max"
+        reject(message, message)
         return None
     raw_lo, raw_hi = raw.get("min"), raw.get("max")
     lo, hi = zoom_level(raw_lo), zoom_level(raw_hi)
     if lo is None:
-        reject(f"with a non-integer min={raw_lo!r}")
+        message = f"with a non-integer min={raw_lo!r}"
+        reject(message, message)
         return None
     if hi is None:
-        reject(f"with a non-integer max={raw_hi!r}")
+        message = f"with a non-integer max={raw_hi!r}"
+        reject(message, message)
         return None
     if lo > hi:
-        reject(f"with min={lo} > max={hi}")
+        message = f"with min={lo} > max={hi}"
+        reject(message, message)
         return None
     return {"min": lo, "max": hi}

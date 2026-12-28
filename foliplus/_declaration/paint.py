@@ -5,7 +5,6 @@ from __future__ import annotations
 import math
 import numbers
 import re
-from collections.abc import Callable
 from typing import Any, Literal
 
 from .._whitespace import trim_shared_whitespace
@@ -17,7 +16,7 @@ from .key import (
     VALUE_KEYS,
     WEIGHT_KEY,
 )
-from .reader import ModeShell, make_rejector, parse_mode_shell
+from .reader import ModeShell, Reject, make_rejector, parse_mode_shell
 
 #: The CSS hex shapes a declared marker chassis color may take (#rgb or
 #: #rrggbb). The shape is validated here so a malformed hex warns at
@@ -72,7 +71,7 @@ def trim_declared_string(value: str) -> str:
 
 def _declared_hex(
     raw: object,
-    reject: Callable[[str], None],
+    reject: Reject,
 ) -> str | None:
     """Normalize one declared color, or reject it and return None.
 
@@ -88,18 +87,20 @@ def _declared_hex(
     if raw is None:
         return None
     if not isinstance(raw, str):
-        reject(f"with a color {raw!r}; expected a CSS hex (#rgb or #rrggbb)")
+        message = f"with a color {raw!r}; expected a CSS hex (#rgb or #rrggbb)"
+        reject(message, message)
         return None
     color = trim_declared_string(raw)
     if not _HEX_COLOR_RE.match(color):
-        reject(f"with a color {raw!r}; expected a CSS hex (#rgb or #rrggbb)")
+        message = f"with a color {raw!r}; expected a CSS hex (#rgb or #rrggbb)"
+        reject(message, message)
         return None
     return expand_hex(color)
 
 
 def _declared_weight(
     raw: object,
-    reject: Callable[[str], None],
+    reject: Reject,
 ) -> int | float | None:
     """Normalize one declared border weight, or reject it and return None.
 
@@ -111,11 +112,13 @@ def _declared_weight(
     if raw is None:
         return None
     if isinstance(raw, bool) or not isinstance(raw, numbers.Real):
-        reject(f"with a weight {raw!r}; expected a positive number")
+        message = f"with a weight {raw!r}; expected a positive number"
+        reject(message, message)
         return None
     weight = float(raw)
     if not math.isfinite(weight) or weight <= 0:
-        reject(f"with a weight {raw!r}; expected a positive number")
+        message = f"with a weight {raw!r}; expected a positive number"
+        reject(message, message)
         return None
     return int(weight) if weight.is_integer() else weight
 
