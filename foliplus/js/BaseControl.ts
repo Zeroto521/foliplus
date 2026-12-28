@@ -103,21 +103,21 @@ class BaseControl extends L.Control {
    * `null` between construction and the first `onAdd()`, which is why
    * the `signal` getter throws on a detached read.
    */
-  private ac: AbortController | null = null;
+  private abortController: AbortController | null = null;
 
   /**
-   * Idempotency flag for `onRemove()`. Distinct from `ac === null`:
+   * Idempotency flag for `onRemove()`. Distinct from `abortController === null`:
    * the latter also covers "never mounted", and a component that calls
    * `onRemove()` without a preceding `onAdd()` (the unit-test pattern)
    * must still have its registered listeners cleaned up. Only the
    * second call within the same mounting cycle short-circuits.
    */
-  private removed = false;
+  private isRemoved = false;
 
   /** This mounting was refused by the owner policy (a second `single`
    *  instance): no DOM or manager was built, so `onRemove` must not run the
    *  component's destroy hook against a half-initialized instance. */
-  private refused = false;
+  private isRefused = false;
 
   /** Active owner handle for this mounting; null when not registered. */
   private owner: OwnerWithEvents | null = null;
@@ -147,9 +147,9 @@ class BaseControl extends L.Control {
     // would silently disable every `{signal}` listener registered against
     // it — no error, no warning, just dead handlers — so a stale
     // controller is exactly the failure mode to prevent.
-    this.ac = new AbortController();
-    this.removed = false;
-    this.refused = false;
+    this.abortController = new AbortController();
+    this.isRemoved = false;
+    this.isRefused = false;
     // Claim the namespace before the DOM/build runs: a manager constructed
     // from buildDOM may need its producer during construction. A refused
     // single-instance mount returns inert; any other claim failure releases
@@ -170,7 +170,7 @@ class BaseControl extends L.Control {
         // persistence record. Return an inert hidden container instead of a
         // half-mount and tell the user why nothing appeared.
         if (error instanceof OwnerAlreadyMountedError) {
-          this.refused = true;
+          this.isRefused = true;
           this.onOwnerRefused();
           const inert = dom.el("div");
           inert.hidden = true;
@@ -220,13 +220,13 @@ class BaseControl extends L.Control {
     // matches "never mounted", and a component that calls `onRemove()`
     // without a preceding `onAdd()` (the unit-test pattern) must still
     // have its registered listeners cleaned up.
-    if (this.removed) return;
-    this.removed = true;
+    if (this.isRemoved) return;
+    this.isRemoved = true;
     try {
       // A refused mounting never built DOM or a manager, so its destroy hook
       // would run against uninitialized state; skip it and release only the
       // lifecycle resources this onAdd did install (the abort controller).
-      if (!this.refused) this.destroy();
+      if (!this.isRefused) this.destroy();
     } finally {
       // Auto-unbind tracked listeners — always runs, cannot be skipped by
       // subclasses or by a throwing destroy(). Order matters: map listeners
@@ -248,7 +248,7 @@ class BaseControl extends L.Control {
               [`map-listener:${event}`, () => this._map.off(event, fn)] as const,
           ),
           ...this.cleanups.map((fn, i) => [`cleanup:${i}`, fn] as const),
-          ["abort-signal", () => this.ac?.abort()],
+          ["abort-signal", () => this.abortController?.abort()],
         ],
         failure => log.warn(`onRemove step "${failure.name}" threw`, failure.error),
       );
@@ -256,7 +256,7 @@ class BaseControl extends L.Control {
       // must not depend on a step having succeeded.
       this.mapListeners = [];
       this.cleanups = [];
-      this.ac = null;
+      this.abortController = null;
       this.disposeEventProducer();
     }
   }
@@ -318,14 +318,14 @@ class BaseControl extends L.Control {
    * it.
    */
   get signal(): AbortSignal {
-    if (!this.ac) {
+    if (!this.abortController) {
       throw new Error(
         log.msg(
           `${this.constructor.name}: read of \`signal\` on a detached control — register listeners inside onAdd/buildDOM, not at construction.`,
         ),
       );
     }
-    return this.ac.signal;
+    return this.abortController.signal;
   }
 
   /**

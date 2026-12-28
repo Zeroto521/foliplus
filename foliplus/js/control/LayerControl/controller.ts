@@ -924,7 +924,7 @@ class LayerController implements LayerApi {
       emitLayerChange: (id, kind, operation) =>
         this.emitLayerChange(id, kind, operation),
       invalidateDerived: () => this.invalidateDerived(),
-      dropOrderSlot: id => this.dropOrderSlot(id),
+      dropOrderSlot: id => this.deleteOrderSlot(id),
       clearAllLayers: layer => this.clearAllLayers(layer),
     });
     this.panelHost.runApplicationTail();
@@ -1738,7 +1738,7 @@ class LayerController implements LayerApi {
     return this.orderCommand.cleanEmptyFolders(role);
   }
 
-  private dropOrderSlot(id: string): boolean {
+  private deleteOrderSlot(id: string): boolean {
     return this.orderCommand.dropOrderSlot(id);
   }
 
@@ -1747,7 +1747,7 @@ class LayerController implements LayerApi {
     // dropping the node, so a re-register has no stored rank and lands by the
     // caller's baseInsert (prepend for the default "top"). A fresh page has
     // only the default doc, not a saved slot — return false (nothing to forget).
-    return this.dropOrderSlot(id);
+    return this.deleteOrderSlot(id);
   }
 
   /**
@@ -1772,7 +1772,7 @@ class LayerController implements LayerApi {
    *   stored for this id (nothing to erase is not an error).
    */
   dropPersistedLayerState(id: string): boolean {
-    const orderDropped = this.dropOrderSlot(id);
+    const orderDropped = this.deleteOrderSlot(id);
     const hadLabel = this.label.configEntries().some(([layerId]) => layerId === id);
     if (hadLabel) this.label.destroyLayer(id);
     const intentDropped = this.ui ? this.ui.dropPersistedLayerState(id) : false;
