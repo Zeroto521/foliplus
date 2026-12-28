@@ -15,8 +15,8 @@ import pytest
 from foliplus._config_schema import (
     FieldSpec,
     derive_schema,
-    evaluate,
     resolve_tag,
+    resolve_union_branch,
     verify_tags,
 )
 from foliplus._validate import Bound
@@ -255,15 +255,15 @@ def test_pep604_string_annotation_is_nullable_too() -> None:
     assert schema["s"].nullable is True
 
 
-def test_evaluate_resolves_a_stringified_union_arm() -> None:
+def test_resolve_union_branch_resolves_a_stringified_union_arm() -> None:
     """A union arm can reach the reflector as a string; resolve it.
 
     ``get_type_hints`` evaluates a spelled-out union as a whole, so an arm
     normally arrives as a type. The string path keeps ``"None"`` equivalent
     to ``None``, so a nullable union resolves however it is spelled.
     """
-    assert evaluate("None") is type(None)
-    assert evaluate("list") is list
+    assert resolve_union_branch("None") is type(None)
+    assert resolve_union_branch("list") is list
 
 
 def test_bound_metadata_is_ignored_by_the_reflector() -> None:
