@@ -37,7 +37,7 @@ const FILES = {
   setup: "test/js/setup.ts",
 } as const;
 
-/** The live members (not removed) and the members the shared runtime assigns. */
+/** The live members and the members the shared runtime assigns. */
 const live = new Set(liveFlatMembers);
 const assigned = new Set(assignedFlatMembers);
 
@@ -186,8 +186,6 @@ const docStatusMatches = (status: string, text: string): boolean => {
       return /runtime plumbing|per-figure table/.test(t);
     case "internal":
       return /no contract|tier namespace|implementation detail/.test(t);
-    case "removed":
-      return /removed|no module-level/.test(t);
     default:
       return false;
   }
@@ -205,11 +203,11 @@ const analyze = (
     if (!entry.why || entry.why.trim().length < 10) {
       problems.push(`manifest ${name}: missing a one-line reason`);
     }
-    if (!["public", "runtime", "internal", "removed"].includes(entry.status)) {
+    if (!["public", "runtime", "internal"].includes(entry.status)) {
       problems.push(`manifest ${name}: unknown status '${entry.status}'`);
     }
     if (
-      !["runtime.assign", "runtime.direct", "external", "registry", "none"].includes(
+      !["runtime.assign", "runtime.direct", "external", "registry"].includes(
         entry.publisher,
       )
     ) {
@@ -304,11 +302,11 @@ describe("global surface contract", () => {
       ...sources,
       runtime: sources.runtime.replace(
         /(    BaseControl,\r?\n)(  \}\);)/,
-        "$1    hintModule,\n$2",
+        "$1    ghostMember,\n$2",
       ),
     };
     expect(analyze(tampered)).toContain(
-      "runtime Object.assign keys: unexpected hintModule",
+      "runtime Object.assign keys: unexpected ghostMember",
     );
   });
 

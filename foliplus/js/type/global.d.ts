@@ -151,8 +151,9 @@ declare global {
    * `hint` API (set/clear/registerIcon) lives only on `map.foliplus` (see
    * {@link MapFoliplus}). The hint module exports (`ensureHint` /
    * `HINT_DURATION` / `HintManager` / `registerHintIcon`) stay internal to
-   * `#core/overlay` — `window.foliplus.hintModule` was removed, so a host page
-   * registers an icon through the per-map `map.foliplus.hint.registerIcon`. */
+   * `#core/overlay` — there is no module-level hint registry on
+   * `window.foliplus`, so a host page registers an icon through the per-map
+   * `map.foliplus.hint.registerIcon`. */
   interface Foliplus {
     isInitialized: boolean;
     /** Build version (`git describe`), set once by the shared runtime. */

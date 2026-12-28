@@ -160,8 +160,8 @@ const schema = {
         default: "coord",
       },
       provider_config: {
-        ts: "ProviderConfig",
-        name: "ProviderConfig",
+        ts: "ProviderOverrides",
+        name: "ProviderOverrides",
         shape: {
           id: "string",
           baseUrl: ["string", "?"],
@@ -333,14 +333,14 @@ describe("renderShape", () => {
   });
 
   it("rejects the optional marker outside a dict value, naming the path", () => {
-    expect(() => renderShape(["string", "?"], "ProviderConfig.baseUrl")).toThrow(
-      'Optional marker (X, "?") at ProviderConfig.baseUrl is only valid as a dict value',
+    expect(() => renderShape(["string", "?"], "ProviderOverrides.baseUrl")).toThrow(
+      'Optional marker (X, "?") at ProviderOverrides.baseUrl is only valid as a dict value',
     );
   });
 
   it("rejects a shape value with no known type, naming the path", () => {
-    expect(() => renderShape(42, "ProviderConfig.id")).toThrow(
-      "Unknown shape type at ProviderConfig.id: number",
+    expect(() => renderShape(42, "ProviderOverrides.id")).toThrow(
+      "Unknown shape type at ProviderOverrides.id: number",
     );
   });
 
@@ -358,7 +358,7 @@ describe("renderShape", () => {
   });
 
   it("renders a named external shape leaf without inlining its definition", () => {
-    // ProviderConfig.normalize references the recursive NormalizerSpec owned
+    // ProviderOverrides.normalize references the recursive NormalizerSpec owned
     // by core/geocode/normalizer.ts; the generator emits the name and imports
     // the type instead of trying to spell a recursive union grammar.
     expect(renderShape({ normalize: ["NormalizerSpec", "?"] })).toBe(
@@ -373,13 +373,13 @@ describe("collectNamedTypes", () => {
     expect([...named.keys()].sort()).toEqual([
       "LayerData",
       "NumberStyle",
-      "ProviderConfig",
+      "ProviderOverrides",
     ]);
     // No prettier here: this is the raw grammar output before layout.
     expect(named.get("LayerData")).toBe(
       '{ name: string; id: string; role: "base" | "overlay" }[]',
     );
-    expect(named.get("ProviderConfig")).toBe(
+    expect(named.get("ProviderOverrides")).toBe(
       "{ id: string; baseUrl?: string; headers?: Record<string, string>; params?: Record<string, string | number> }",
     );
     expect(named.get("NumberStyle")).toBe('"auto" | "int" | "comma"');
@@ -395,11 +395,11 @@ describe("collectNamedTypes", () => {
       common: {},
       controls: {
         SearchControl: {
-          provider_config: { ts: "ProviderConfig", name: "ProviderConfig" },
+          provider_config: { ts: "ProviderOverrides", name: "ProviderOverrides" },
         },
       },
     };
-    expect(() => collectNamedTypes(orphan)).toThrow(/ProviderConfig/);
+    expect(() => collectNamedTypes(orphan)).toThrow(/ProviderOverrides/);
   });
 });
 
@@ -467,7 +467,7 @@ describe("buildConfigSchema", () => {
     async () => {
       const text = await formattedSchema();
       expect(text).toContain('mode: "coord" | "addr";');
-      expect(text).toContain("provider_config?: ProviderConfig | null;");
+      expect(text).toContain("provider_config?: ProviderOverrides | null;");
       expect(text).toContain("entries?: LayerData;");
     },
     SLOW,
@@ -482,8 +482,8 @@ describe("buildConfigSchema", () => {
         controls: {
           DemoControl: {
             cfg: {
-              ts: "ProviderConfig",
-              name: "ProviderConfig",
+              ts: "ProviderOverrides",
+              name: "ProviderOverrides",
               shape: { normalize: ["NormalizerSpec", "?"] },
               optional: true,
               nullable: false,
@@ -496,7 +496,9 @@ describe("buildConfigSchema", () => {
       expect(text).toContain(
         'import type { NormalizerSpec } from "#core/geocode/index.js";',
       );
-      expect(text).toContain("type ProviderConfig = { normalize?: NormalizerSpec };");
+      expect(text).toContain(
+        "type ProviderOverrides = { normalize?: NormalizerSpec };",
+      );
     },
     SLOW,
   );
@@ -551,11 +553,11 @@ describe("buildConfigSchema", () => {
       expect(tail).toContain("ComponentConfig");
       // Named aliases are declared without `export` and re-exported here.
       expect(tail).toContain("LayerData");
-      expect(tail).toContain("ProviderConfig");
+      expect(tail).toContain("ProviderOverrides");
       // No inline exports anywhere else.
       expect(text.indexOf("export type")).toBe(text.lastIndexOf("export type"));
       expect(text).not.toContain("export type LayerData");
-      expect(text).not.toContain("export type ProviderConfig");
+      expect(text).not.toContain("export type ProviderOverrides");
     },
     SLOW,
   );
@@ -570,7 +572,7 @@ describe("buildConfigSchema", () => {
         'type LayerData = { name: string; id: string; role: "base" | "overlay" }[];',
       );
       expect(flat).toContain(
-        "type ProviderConfig = { id: string; baseUrl?: string; headers?: Record<string, string>; params?: Record<string, string | number>; };",
+        "type ProviderOverrides = { id: string; baseUrl?: string; headers?: Record<string, string>; params?: Record<string, string | number>; };",
       );
       expect(flat).toContain('type NumberStyle = "auto" | "int" | "comma";');
       // The field carries the alias, not an inlined copy of its shape.
@@ -1050,11 +1052,11 @@ describe("shape and alias fail-loud", () => {
       common: {},
       controls: {
         SearchControl: {
-          provider_config: { ts: "ProviderConfig", name: "ProviderConfig" },
+          provider_config: { ts: "ProviderOverrides", name: "ProviderOverrides" },
         },
       },
     };
-    expect(() => collectNamedTypes(orphan)).toThrow(/ProviderConfig/);
+    expect(() => collectNamedTypes(orphan)).toThrow(/ProviderOverrides/);
   });
 });
 

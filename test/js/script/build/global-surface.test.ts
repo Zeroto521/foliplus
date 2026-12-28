@@ -9,23 +9,14 @@ import { describe, expect, it } from "vitest";
 
 describe("global surface manifest", () => {
   it("classifies the full flat surface with a reason per entry", () => {
-    // 15 flat members: 5 public + 6 runtime + 3 internal namespaces + 1 removed.
-    expect(Object.keys(GLOBAL_SURFACE)).toHaveLength(15);
-    for (const [name, entry] of Object.entries(GLOBAL_SURFACE)) {
+    // 14 flat members: 5 public + 6 runtime + 3 internal namespaces.
+    expect(Object.keys(GLOBAL_SURFACE)).toHaveLength(14);
+    for (const [, entry] of Object.entries(GLOBAL_SURFACE)) {
       expect(entry.why.trim().length).toBeGreaterThanOrEqual(10);
-      expect(["public", "runtime", "internal", "removed"]).toContain(entry.status);
-      expect([
-        "runtime.assign",
-        "runtime.direct",
-        "external",
-        "registry",
-        "none",
-      ]).toContain(entry.publisher);
-      // A removed member is never live or assigned.
-      if (entry.status === "removed") {
-        expect(liveFlatMembers).not.toContain(name);
-        expect(assignedFlatMembers).not.toContain(name);
-      }
+      expect(["public", "runtime", "internal"]).toContain(entry.status);
+      expect(["runtime.assign", "runtime.direct", "external", "registry"]).toContain(
+        entry.publisher,
+      );
     }
   });
 

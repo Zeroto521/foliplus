@@ -114,9 +114,9 @@ vi.stubGlobal("__FOLIPLUS_VERSION__", "test-version");
 vi.stubGlobal("__FOLIPLUS_SCHEMA__", "test-schema");
 
 // Mock window.foliplus runtime (must be set before module imports that capture
-// it). The hint module exports are internal to `#core/overlay` (the per-map
-// `map.foliplus.hint` set/clear/registerIcon API is the public hint surface;
-// there is no `window.foliplus.hintModule`).
+// it). The hint module exports are internal to `#core/overlay`; the per-map
+// `map.foliplus.hint` set/clear/registerIcon API is the public hint surface and
+// there is no module-level hint registry on `window.foliplus`.
 window.foliplus = {
   geocode: vi.fn(),
   reverseGeocode: vi.fn(() => Promise.resolve("")),
