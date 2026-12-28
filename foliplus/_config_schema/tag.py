@@ -40,7 +40,7 @@ SUPPORTED_TAGS = set(TS_PRIMITIVES) | set(TS_OBJECTS)
 # generated named type (see :attr:`FieldSpec.name`).
 # `NormalizerSpec` is the declarative geocode normalizer owned by
 # `core/geocode/normalizer.ts` and re-exported through the `#core/geocode`
-# tier barrel; it is a shape leaf too (see TS_PRIMITIVE_NAMES) so
+# tier barrel; it is a shape leaf too (see SHAPE_PRIMITIVES) so
 # `CustomProvider.normalize` renders as that named type without inlining the
 # recursive expression grammar the generator cannot spell.
 IMPORTS: dict[str, str] = {
@@ -96,7 +96,7 @@ UNSET = object()
 # primitive union, any other all-string list a literal union, and a list
 # holding a non-string an array.
 
-TS_PRIMITIVE_NAMES = {
+SHAPE_PRIMITIVES = {
     "string",
     "number",
     "bool",
@@ -114,10 +114,10 @@ def validate_shape(x: Any, path: str = "", in_dict_value: bool = False) -> None:
     if x is None:
         return
     if isinstance(x, str):
-        if x not in TS_PRIMITIVE_NAMES:
+        if x not in SHAPE_PRIMITIVES:
             raise ValueError(
                 f"shape at {path}: unknown primitive {x!r} — "
-                f"expected one of {sorted(TS_PRIMITIVE_NAMES)}"
+                f"expected one of {sorted(SHAPE_PRIMITIVES)}"
             )
         return
     if isinstance(x, tuple):

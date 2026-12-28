@@ -17,7 +17,7 @@ from typing import (
 
 from .resolve import resolve_tag
 from .spec import COMMON_PARAMS, ControlSchema, FieldSpec, field_spec_in
-from .tag import TS_OBJECTS, TS_PRIMITIVE_NAMES, TS_PRIMITIVES, UNSET
+from .tag import TS_OBJECTS, TS_PRIMITIVES, UNSET
 
 if TYPE_CHECKING:
     from ..BaseControl import BaseControl

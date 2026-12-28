@@ -88,9 +88,9 @@ from .spec import (
 )
 from .tag import (
     IMPORTS,
+    SHAPE_PRIMITIVES,
     SUPPORTED_TAGS,
     TS_OBJECTS,
-    TS_PRIMITIVE_NAMES,
     TS_PRIMITIVES,
     UNSET,
     validate_shape,
@@ -109,7 +109,7 @@ __all__ = [
     "SUPPORTED_TAGS",
     "TS_OBJECTS",
     "TS_PRIMITIVES",
-    "TS_PRIMITIVE_NAMES",
+    "SHAPE_PRIMITIVES",
     "UNSET",
     "ControlSchema",
     "FieldSpec",
