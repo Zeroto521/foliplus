@@ -172,8 +172,8 @@ const readBaseline = path => {
 
 const fmtDelta = (curr, prev) => {
   if (curr == null || prev == null) return "—";
-  const d = curr - prev;
-  return `${d > 0 ? "+" : ""}${(d / 1024).toFixed(2)} KB`;
+  const delta = curr - prev;
+  return `${delta > 0 ? "+" : ""}${(delta / 1024).toFixed(2)} KB`;
 };
 // In bytes: the floor is stated in bytes, so the growth it was held against
 // must be too. A 7 B change reads "+0.01 KB" in the table above, which drops

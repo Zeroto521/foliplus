@@ -460,29 +460,31 @@ class PaneManager {
       }
       const paneEl = this.map.getPane(paneName);
       if (!groups.has(container)) groups.set(container, []);
-      const collect = (l: L.Layer): void => {
+      const collect = (node: L.Layer): void => {
         if (
-          (l as L.Layer & { eachLayer?: (fn: (c: L.Layer) => void) => void }).eachLayer
+          (node as L.Layer & { eachLayer?: (fn: (c: L.Layer) => void) => void })
+            .eachLayer
         ) {
-          (l as L.Layer & { eachLayer: (fn: (c: L.Layer) => void) => void }).eachLayer(
-            collect,
-          );
+          (
+            node as L.Layer & { eachLayer: (fn: (c: L.Layer) => void) => void }
+          ).eachLayer(collect);
           return;
         }
-        l.options.pane = paneName;
+        node.options.pane = paneName;
         // `container` was read off `renderer._container` (see the guard
         // above), so the renderer is non-null here — the `renderer ??
         // undefined` this replaces was a branch no test could reach.
-        if (l instanceof L.Path) l.options.renderer = renderer as L.SVG;
-        const pathEl = l instanceof L.Path ? (l.getElement() as HTMLElement) : null;
+        if (node instanceof L.Path) node.options.renderer = renderer as L.SVG;
+        const pathEl =
+          node instanceof L.Path ? (node.getElement() as HTMLElement) : null;
         if (pathEl && pathEl.parentNode !== container) {
           groups.get(container)!.push(pathEl);
         }
         // DOM/shadow carrier branch: only L.Marker owns icon + shadow panes.
         // This is not geometry classification (CircleMarker is a point leaf
         // with no marker icon/shadow); see core/layer/geometry.ts for family.
-        if (l instanceof L.Marker) {
-          const iconEl = l.getElement();
+        if (node instanceof L.Marker) {
+          const iconEl = node.getElement();
           if (paneEl && iconEl && iconEl.parentNode !== paneEl) {
             if (!markerGroups.has(paneEl)) markerGroups.set(paneEl, []);
             markerGroups.get(paneEl)!.push(iconEl);
@@ -496,12 +498,12 @@ class PaneManager {
           // ownership, so a refused or already-leased shadow pane can never be
           // pointed at here.
           if (paneEl && shadowPaneName && this.leasedBy(shadowPaneName, owner)) {
-            l.options.shadowPane = shadowPaneName;
+            node.options.shadowPane = shadowPaneName;
             // Back to the L.Layer view: the instanceof above narrows to
             // Marker, whose @types declaration holds `_shadow` protected —
             // the probe reads it structurally, like every other internals
             // reach.
-            const shadowEl = layerShadow(l as L.Layer);
+            const shadowEl = layerShadow(node as L.Layer);
             const shadowPaneEl = this.map.getPane(shadowPaneName);
             if (shadowEl && shadowPaneEl && shadowEl.parentNode !== shadowPaneEl) {
               if (!markerGroups.has(shadowPaneEl)) markerGroups.set(shadowPaneEl, []);
@@ -518,11 +520,12 @@ class PaneManager {
         // the GridLayer analogue. The `getContainer` guard keeps a stripped
         // Leaflet mock (no GridLayer implementation) from blowing up the pin.
         if (
-          l instanceof L.GridLayer &&
+          node instanceof L.GridLayer &&
           paneEl &&
-          typeof (l as { getContainer?: () => HTMLElement }).getContainer === "function"
+          typeof (node as { getContainer?: () => HTMLElement }).getContainer ===
+            "function"
         ) {
-          const tileContainer = l.getContainer();
+          const tileContainer = node.getContainer();
           if (tileContainer && tileContainer.parentNode !== paneEl) {
             if (!markerGroups.has(paneEl)) markerGroups.set(paneEl, []);
             markerGroups.get(paneEl)!.push(tileContainer);
@@ -539,10 +542,11 @@ class PaneManager {
         // on `instanceof undefined`, like the GridLayer check above.
         if (
           typeof L.ImageOverlay !== "undefined" &&
-          l instanceof L.ImageOverlay &&
+          node instanceof L.ImageOverlay &&
           paneEl
         ) {
-          const image = (l as L.ImageOverlay & { _image?: HTMLElement | null })._image;
+          const image = (node as L.ImageOverlay & { _image?: HTMLElement | null })
+            ._image;
           if (image && image.parentNode !== paneEl) {
             if (!markerGroups.has(paneEl)) markerGroups.set(paneEl, []);
             markerGroups.get(paneEl)!.push(image);
