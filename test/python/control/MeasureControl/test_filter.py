@@ -30,7 +30,7 @@ import folium
 import pytest
 from conftest import _capture_controls, _js, make_browser_page, use_page
 
-from foliplus import MeasureControl
+from foliplus import LayerControl, MeasureControl
 
 from .helper import _TURF_STUB, _make_page, _stub_cdn
 
@@ -500,8 +500,6 @@ def _declared_make_page(browser, tmp_path, **ctrl_kwargs):
     addTo, so the hooks are injected into the rendered script) but forwards
     control kwargs, which the shared helper does not.
     """
-    from foliplus import LayerControl, MeasureControl
-
     m = folium.Map(location=[26.08, 119.30], zoom_start=12)
     LayerControl().add_to(m)
     MeasureControl(**ctrl_kwargs).add_to(m)

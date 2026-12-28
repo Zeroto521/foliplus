@@ -33,6 +33,8 @@ from conftest import (
     use_raw_page,
 )
 from folium import Element
+from folium.plugins import HeatMap, MarkerCluster
+from folium.raster_layers import ImageOverlay
 
 from foliplus import HeatmapControl, LayerControl
 
@@ -203,8 +205,6 @@ class TestLayerPaneRegisterBrowser:
     def test_probe_marker_cluster_leaves(self, browser, tmp_path):
         """#3 MarkerCluster: individual marker icons migrate to a per-layer
         pane; runtime-added markers inherit it (after enforceOrder)."""
-        from folium.plugins import MarkerCluster
-
         mc = MarkerCluster(name="Probe Cluster")
         for lat, lng in leaflet_points("LayerControl", "points_cluster_3offset"):
             folium.Marker([lat, lng], name="c").add_to(mc)
@@ -218,8 +218,6 @@ class TestLayerPaneRegisterBrowser:
     def test_probe_marker_cluster_icon_shared(self, browser, tmp_path):
         """#3 (cluster icon): the ``.marker-cluster`` icon is NOT reached by
         pinLateContent's eachLayer recursion, so it stays in markerPane."""
-        from folium.plugins import MarkerCluster
-
         mc = MarkerCluster(name="Probe Cluster")
         # Two markers at the same spot force a cluster icon at any zoom.
         folium.Marker([26.10, 119.25], name="a").add_to(mc)
@@ -236,8 +234,6 @@ class TestLayerPaneRegisterBrowser:
         """#4 HeatMap: leaflet-heat appends its canvas to overlayPane; the
         fallback pane enforceOrder assigns is never moved into, so a
         per-layer pane carrier does NOT reach it today (shared pane)."""
-        from folium.plugins import HeatMap
-
         heat = HeatMap([[26.08, 119.30, 1.0]], name="Probe Heat")
         with use_page(self._probe, browser, tmp_path, heat, slug="p4") as (
             page,
@@ -260,8 +256,6 @@ class TestLayerPaneRegisterBrowser:
         z ordering and the pane-scoped focus rules reach it, and a pane
         opacity write no longer touches the shared ``overlayPane``.
         ``setOpacity`` stays immediate on the ``<img>``."""
-        from folium.raster_layers import ImageOverlay
-
         img = ImageOverlay(_tiny_png, [[26.0, 119.2], [26.2, 119.4]], name="Img")
         with use_page(self._probe, browser, tmp_path, img, slug="p5") as (
             page,
