@@ -187,9 +187,9 @@ def resolve_locale(locale: str | LocaleConfig | None, component: str) -> LocaleC
         # No built-in table carries a locale.code header, so the requested
         # language is the config's language: `.language` answers the language
         # even though the table does not declare it.
-        obj = LocaleConfig(language=locale)
-        obj._strings = dict(tables[locale])
-        return obj
+        config = LocaleConfig(language=locale)
+        config._strings = dict(tables[locale])
+        return config
 
     if isinstance(locale, LocaleConfig):
         return locale
@@ -287,9 +287,9 @@ class LocaleConfig:
                 f"locale values must all be strings, got non-string entries: "
                 f"{sorted(bad)}: {path}"
             )
-        obj = cls(language=raw["locale.code"])
-        obj._strings = dict(raw)
-        return obj
+        config = cls(language=raw["locale.code"])
+        config._strings = dict(raw)
+        return config
 
     def to_json(self, path: str | Path) -> None:
         """Export the current string table to a JSON file.
