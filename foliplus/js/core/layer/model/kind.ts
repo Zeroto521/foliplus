@@ -13,15 +13,13 @@
 // physical Leaflet container is a runtime fact (traverse/isGroupLayer) and is
 // deliberately NOT a doc kind; the two vocabularies never mix.
 import type { LayerRole } from "../role.js";
+import type { BranchKind, OrderKind } from "./type.js";
 
 const ORDER_KIND = {
   LAYER: "layer",
   FOLDER: "folder",
   GROUP: "group",
 } as const;
-
-type OrderKind = (typeof ORDER_KIND)[keyof typeof ORDER_KIND];
-type BranchKind = Exclude<OrderKind, typeof ORDER_KIND.LAYER>;
 
 /** The node facts a kind face may read. Deliberately narrower than OrderNode
  *  so this model module does not depend on the document module. */
@@ -225,4 +223,3 @@ export {
   layerIdOf,
   parseGroupKey,
 };
-export type { BranchKind, OrderKind };

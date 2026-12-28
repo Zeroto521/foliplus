@@ -3,8 +3,8 @@
 // Sequenced from the controller so the order doc has one write funnel: no-op
 // gate, assign, one resolve, commit, normalize/persist/rebuild, publish. Every
 // side effect is an injected port; this module is pure core (no DOM/Leaflet).
-import type { OrderDoc } from "../model/doc.js";
 import type { LayerRecord } from "../model/layer.js";
+import type { OrderDoc } from "../model/type.js";
 import {
   type OrderView,
   resolveOrderView as resolveOrderViewOf,

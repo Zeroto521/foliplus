@@ -12,8 +12,11 @@
 // registration edge; the delegated-style patch is the one public patch shape.
 import type { PANE_ROLE } from "../const.js";
 import type { LabelConfig } from "../intent.js";
+import type { LayerRole } from "../role.js";
+import type { PlacementSource } from "./doc.js";
 import type { FILTER_KIND, FilterOp } from "./filterAst.js";
 import type { FilterIntent } from "./filterIntent.js";
+import type { ORDER_KIND } from "./kind.js";
 
 /** Pane-role names — the `PaneSpec.role` vocabulary. Derived from `PANE_ROLE`
  *  (const.ts) so the runtime vocabulary and the type are one definition —
@@ -395,6 +398,52 @@ interface FilterStore {
   ): boolean;
 }
 
+/** The node kinds of the order document. Derived from `ORDER_KIND` (kind.ts) so
+ *  the vocabulary and the type are one definition — same rule as
+ *  `LayerKind`/`LAYER_KIND`. */
+type OrderKind = (typeof ORDER_KIND)[keyof typeof ORDER_KIND];
+
+/** A branch kind: any order kind that opens a branch (folder/group). */
+type BranchKind = Exclude<OrderKind, typeof ORDER_KIND.LAYER>;
+
+/** One node of the order document. `name` is only set on folder/group nodes. */
+interface OrderNode {
+  kind: OrderKind;
+  /** Parent node key; null means the role root level. */
+  parent: string | null;
+  /** Fractional sibling rank (lexicographic order within the same parent). */
+  rank: string;
+  /** Display name (folder/group only; a folder key is stable under rename). */
+  name?: string;
+  /** The user-deleted layer marker (tombstone); reversible by clearing it. */
+  tombstone?: true;
+  /** The role a folder branch belongs to. Required on folder nodes (an empty
+   *  folder must still render in a role segment and do role-aware duplicate
+   *  checks); forbidden on layer/group nodes, whose role is the registry's. */
+  role?: LayerRole;
+  /** Why this node sits at its current parent/rank. Two sources: declared =
+   *  a foliplus read-time declaration, intent = a user panel action. Optional:
+   *  a legacy saved node without it is read as intent (never moved by a late
+   *  declaration), and an unrecognized value is dropped by `sanitizeOrderDoc`
+   *  and read as intent too. Restoring the original layout is not a value here —
+   *  it is derived from the doc matching the declaration layout. */
+  assignment?: PlacementSource;
+}
+
+/** The persisted layer-order document: layout nodes only. User filter intent
+ *  lives in the layer record (layers[id].filter), never here. */
+interface OrderDoc {
+  nodes: Record<string, OrderNode>;
+}
+
+/** One layer declaration as the panel receives it (CONF.data row, folded). */
+interface LayerDeclaration {
+  id: string;
+  role: LayerRole;
+  /** Author-declared folder display spelling (null = root). */
+  folder?: string | null;
+}
+
 export type {
   PaneRole,
   LayerStylePatch,
@@ -417,4 +466,9 @@ export type {
   FilterStoreAdapter,
   FilterSourceHost,
   FilterStore,
+  OrderKind,
+  BranchKind,
+  OrderNode,
+  OrderDoc,
+  LayerDeclaration,
 };
