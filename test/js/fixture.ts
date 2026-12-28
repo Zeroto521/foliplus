@@ -2,7 +2,7 @@
 // mock factory, a ControlEnv builder, and a CLI harness for scripts that
 // keep their argv/help/error handling at module top level.
 //
-// Eight pieces, all exported:
+// Ten pieces, all exported:
 //
 // - `installWindowLExtensions()` — called once from `setup.ts`. Extends the
 //   base `window.L` stub with the constructors/factories that individual test
@@ -31,6 +31,11 @@
 //   harness stays out of `test/js/script/` because the guard there requires
 //   every test file to name a real module.
 // - `loadGeoJSON(scope, name)` etc. — read from `test/data/<scope>/geojson/`.
+// - `asInvalidInput<T>(value)` — one controlled assertion for negative tests
+//   that hand a wrong-shaped value across a typed seam.
+// - `asDouble<T>(shape)` — one controlled assertion for incomplete doubles;
+//   production reads only the declared fields, so the real type stays in
+//   position without `as unknown as`.
 import { makeConfig as makeControlConfig } from "./configFixture.js";
 import { latLngBounds } from "leaflet";
 import { readFileSync } from "node:fs";
@@ -50,6 +55,22 @@ import type { ListPanel } from "#control/LayerControl/ui/listPanel/index.js";
 import { readSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
 
 type Overrides = Record<string, unknown>;
+
+/** A deliberately invalid value crossing into a typed parameter (negative
+ *  tests): callers state the target type, and production is expected to reject
+ *  or ignore it. One controlled assertion; no `any`, no `as unknown as`, no
+ *  `as never` — the only `as T` in the negative-input path. */
+export const asInvalidInput = <T>(value: unknown): T => value as T;
+
+/** An incomplete stand-in for a production type: production reads only the
+ *  fields the shape declares, so the double keeps the real type in position
+ *  while retaining the shape the test authored. Generalizes the `asLayer`
+ *  narrowing in core/fixture (which constrains the shape to a documented read
+ *  face); `T & S` is a downcast, so one controlled assertion suffices and no
+ *  `as unknown as` appears. With no shape (`S` left as `unknown`) it asserts
+ *  a value forwarded through an untyped seam back to its production type. */
+export const asDouble = <T extends object, S = unknown>(shape: S): T & S =>
+  shape as T & S;
 
 /** One genuine zero-area bounds every LeafletBase stub answers with;
  *  production reads only the four corner getters and isValid. */
