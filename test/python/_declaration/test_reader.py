@@ -251,7 +251,7 @@ class TestModeShell:
             )
             is None
         )
-        assert rejections == ["with a color; 'beta' contradicts a solid colour"]
+        assert rejections == ["with a color; 'beta' contradicts a solid color"]
 
     def test_an_unknown_mode_lists_the_vocabulary(self) -> None:
         rejections: list[str] = []

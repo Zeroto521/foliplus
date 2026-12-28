@@ -1,7 +1,7 @@
 """The icon / marker face declaration readers
 (foliplus.control.LayerControl._face).
 
-The shared normaliser owns the spelling rule and the per-value shape; this
+The shared normalizer owns the spelling rule and the per-value shape; this
 reader owns the layer channel: it reads the face off one layer's
 `foliplus={...}` namespace and warns once, the same single read point the
 other declared* readers use.

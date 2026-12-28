@@ -2,7 +2,7 @@
 
 The pixel assertions below are deliberately kept in one module: they are the
 single vocabulary for "what counts as a drawn marker" in the export, shared by
-the opacity / default-icon / chassis-colour browser scenarios. A regression in
+the opacity / default-icon / chassis-color browser scenarios. A regression in
 a sampling threshold must be fixed once here, not copied across tests.
 """
 
@@ -21,10 +21,10 @@ def assert_red_marker(result: dict, result_label: str = "marker") -> None:
 
 
 def assert_window_dominant(window: dict, label: str, ratio_floor: float) -> None:
-    """A sampled window has pixels and is colour-dominant above the floor."""
+    """A sampled window has pixels and is color-dominant above the floor."""
     assert window["total"] > 0, f"{label} window has no pixels in export: {window}"
-    assert window["hit"] > 0, f"{label} colour pixels missing from export: {window}"
+    assert window["hit"] > 0, f"{label} color pixels missing from export: {window}"
     ratio = window["hit"] / window["total"]
     assert ratio >= ratio_floor, (
-        f"{label} window not colour-dominant (ratio {ratio:.3f}): {window}"
+        f"{label} window not color-dominant (ratio {ratio:.3f}): {window}"
     )

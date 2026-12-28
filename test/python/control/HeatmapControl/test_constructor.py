@@ -181,7 +181,7 @@ class TestHeatmapControlConstructor:
         assert_config_value(html, "folder", None)
 
     def test_declared_folder_normalizes_whitespace(self):
-        """A padded declaration normalises (trim + internal-whitespace fold)."""
+        """A padded declaration normalizes (trim + internal-whitespace fold)."""
         html = render_control(HeatmapControl(folder="  数据分析  "))
         assert_config_value(html, "folder", "数据分析")
 

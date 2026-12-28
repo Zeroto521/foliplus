@@ -113,7 +113,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
             assert solid["colorInput"]["readOnly"] is False, solid
             for stroke in solid["strokes"]:
                 assert stroke["stroke"] == "rgb(255, 0, 0)", (
-                    f"solid colour did not reach the map: {solid}"
+                    f"solid color did not reach the map: {solid}"
                 )
                 assert stroke["strokeWidth"] == "6px", (
                     f"solid width did not reach the map: {solid}"

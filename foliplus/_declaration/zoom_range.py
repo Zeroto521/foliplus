@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import numbers
-from typing import Any
 
 from .key import ZOOM_RANGE_KEY
 from .reader import make_rejector, require_mapping

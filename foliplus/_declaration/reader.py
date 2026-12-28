@@ -195,7 +195,7 @@ def parse_mode_shell(
         return None
 
     if mode != MODE_SOLID and COLOR_KEY in raw:
-        reject(f"with a color; {mode!r} contradicts a solid colour")
+        reject(f"with a color; {mode!r} contradicts a solid color")
         return None
 
     record: dict[str, object] = {MODE_KEY: mode}
