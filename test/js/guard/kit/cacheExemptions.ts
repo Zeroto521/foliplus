@@ -232,7 +232,7 @@ const CACHE_EXEMPTIONS: readonly CacheExemption[] = [
   {
     cache: "foliplus/js/core/layer/runtime/surfaceIndex.ts|this.byStamp",
     reason:
-      "asserted derived index: L.stamp -> surface mirror written together with byId by register/delete/clear and validated by SurfaceIndex.assertConsistent(registryIds); not a cache with an invalidation",
+      "asserted derived index: L.stamp -> surface mirror written together with byId by register/delete/clear and dropped alone by deleteByStamp/deleteByLayer (the teardown path), validated by SurfaceIndex.assertConsistent(registryIds); not a cache with an invalidation",
   },
 ];
 
