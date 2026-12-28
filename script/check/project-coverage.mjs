@@ -110,9 +110,7 @@ const statusFor = (pct, target, threshold) => {
  */
 const computeProject = ({ maps = [], config = {}, files = [] } = {}) => {
   const target = config.target;
-  const threshold = Number.isFinite(config.threshold)
-    ? config.threshold
-    : config.threshold;
+  const threshold = config.threshold;
   const ignore = config.ignore ?? [];
   const merged = mergeCoverage(maps);
   let covered = 0;

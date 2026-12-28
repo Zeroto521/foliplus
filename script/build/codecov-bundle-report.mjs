@@ -100,10 +100,11 @@ const versionFromRange = range => {
   if (typeof range !== "string" || !range.trim()) return null;
   const floors = [];
   for (const alternative of range.split("||")) {
-    // A hyphen range has no operator, so a comparator-by-comparator read would
-    // treat its upper bound as a lower one. Refuse rather than misreport.
-    if (/^\S+\s+-\s+\S+$/.test(alternative.trim())) return null;
     const comparators = alternative.trim().split(/\s+/).filter(Boolean);
+    // A hyphen range (or any bare `-` comparator) has no operator, so a
+    // comparator-by-comparator read would treat its upper bound as a lower one.
+    // Refuse rather than misreport.
+    if (comparators.includes("-")) return null;
     if (comparators.length === 0) return null;
     let floor = null;
     for (const comparator of comparators) {
@@ -149,8 +150,16 @@ const readEsbuildVersion = root => {
   return "unknown";
 };
 
-/** Default gzip meter: real `zlib.gzip` over the file bytes. */
-const gzipSizeOfFile = filePath => gzipSync(readFileSync(filePath)).length;
+/** Default gzip meter: real `zlib.gzip` over the file bytes. A metafile can
+ *  reference a bundle that is no longer on disk (stale metafile / cleaned
+ *  build), which must not throw an ENOENT stack into the report — report 0. */
+const gzipSizeOfFile = filePath => {
+  try {
+    return gzipSync(readFileSync(filePath)).length;
+  } catch {
+    return 0;
+  }
+};
 
 /**
  * Module path as the Codecov UI shows it: project-relative, POSIX separators,
