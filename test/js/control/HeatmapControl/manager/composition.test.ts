@@ -1,4 +1,5 @@
 // Tests for manager/composition — real calls through the factories and the explicit class delegates.
+import { asDouble } from "#test/fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   createHeatmapCanvas,
@@ -16,7 +17,6 @@ import { lifecycleMethods } from "#control/HeatmapControl/render/lifecycle.js";
 import { extractMethods } from "#control/HeatmapControl/scan/extract.js";
 import { filterMethods } from "#control/HeatmapControl/scan/filter.js";
 import type { StyleDefaults } from "#control/HeatmapControl/type.js";
-import { asDouble } from "../../../fixture.js";
 
 const INIT_NAMES = [
   "initPersistence",

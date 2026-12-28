@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/ui/style/fill.panel — panel row rendering and the fillability gate.
-import { asDouble } from "../../../../fixture.js";
+import { asDouble } from "#test/fixture.js";
 import { findItem } from "../fixture.js";
 import { initWithFillLayer, triggerOf } from "./fill.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

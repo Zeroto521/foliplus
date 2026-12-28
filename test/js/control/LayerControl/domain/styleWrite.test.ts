@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/domain/styleWrite.test.ts
-import { asDouble, asInvalidInput } from "../../../fixture.js";
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   type LayerRegistry,

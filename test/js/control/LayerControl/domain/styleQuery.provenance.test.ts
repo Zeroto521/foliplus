@@ -7,13 +7,9 @@
 // gate reject -> "none", user-set key -> "intent", otherwise "author", and
 // a dimension without a valueSource (label content dimension) -> "declared"
 // (its own gate still decides none-vs-report below).
-import { asDouble, asInvalidInput } from "../../../fixture.js";
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  type LabelConfig,
-  type LayerRecord,
-  type LayerRegistry,
-} from "#core/layer/index.js";
+import type { LabelConfig, LayerRecord, LayerRegistry } from "#core/layer/index.js";
 import { createStyleQuery } from "#control/LayerControl/domain/styleQuery.js";
 import type { LabelManager } from "#control/LayerControl/label/index.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";

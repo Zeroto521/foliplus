@@ -1,6 +1,6 @@
 // test/js/control/LayerControl/ui/listPanel/visibility.version.test.ts - the View's role
 // tables refresh at the one version writer (bumpPanelVersion) and never on a fold.
-import { asInvalidInput } from "../../../../fixture.js";
+import { asInvalidInput } from "#test/fixture.js";
 import { initFixture } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { INTENT, type OrderView, ROLE } from "#core/layer/index.js";

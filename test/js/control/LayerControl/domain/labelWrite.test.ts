@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/domain/labelWrite — direct coverage for the two guard gates that the controller behavior suite cannot reach.
-import { asDouble, asInvalidInput } from "../../../fixture.js";
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   type LabelConfig,

@@ -1,4 +1,5 @@
 // Unit tests for HeatmapControl/extract — the extract mixin methods.
+import { asDouble } from "#test/fixture.js";
 import {
   loadGeometry,
   makeManager,
@@ -6,10 +7,9 @@ import {
   stubPointLayers,
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import * as CONST from "#control/HeatmapControl/const.js";
 import type { ConfigHeatmap } from "#foliplus/config-schema.js";
+import * as CONST from "#control/HeatmapControl/const.js";
 import type { HexFeature } from "#control/HeatmapControl/type.js";
-import { asDouble } from "../../../fixture.js";
 
 // The shared window.L stub is installed once by setup.ts. Capture it before
 // any test replaces the property, then restore the property (not the mock

@@ -1,5 +1,7 @@
 // Unit tests for HeatmapControl/data — the pure aggregation helpers.
+import { asDouble } from "#test/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { LayerFeatureData } from "#core/layer/index.js";
 import { SCHEME_FALLBACK_COLOR, getColorScale } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 import * as CONST from "#control/HeatmapControl/const.js";
@@ -10,9 +12,7 @@ import {
   getH3Res,
   readFeatureField,
 } from "#control/HeatmapControl/scan/data.js";
-import type { LayerFeatureData } from "#core/layer/index.js";
 import type { SelectedPoint } from "#control/HeatmapControl/type.js";
-import { asDouble } from "../../../fixture.js";
 
 const LOG = createLogger("HeatmapControl");
 
@@ -73,7 +73,10 @@ describe("getH3Res", () => {
 describe("readFeatureField", () => {
   it("reads the value / options.value contract and bare property keys", () => {
     expect(
-      readFeatureField(asDouble<LayerFeatureData>({ properties: { value: 1 } }), "value"),
+      readFeatureField(
+        asDouble<LayerFeatureData>({ properties: { value: 1 } }),
+        "value",
+      ),
     ).toBe(1);
     expect(
       readFeatureField(
@@ -82,7 +85,10 @@ describe("readFeatureField", () => {
       ),
     ).toBe(2);
     expect(
-      readFeatureField(asDouble<LayerFeatureData>({ properties: { price: 3 } }), "price"),
+      readFeatureField(
+        asDouble<LayerFeatureData>({ properties: { price: 3 } }),
+        "price",
+      ),
     ).toBe(3);
   });
 
@@ -98,7 +104,9 @@ describe("readFeatureField", () => {
   });
 
   it("returns undefined for null or unknown fields", () => {
-    expect(readFeatureField(asDouble<LayerFeatureData>({ properties: {} }), null)).toBeUndefined();
+    expect(
+      readFeatureField(asDouble<LayerFeatureData>({ properties: {} }), null),
+    ).toBeUndefined();
     expect(
       readFeatureField(asDouble<LayerFeatureData>({ properties: {} }), "missing"),
     ).toBeUndefined();
@@ -106,7 +114,10 @@ describe("readFeatureField", () => {
 
   it("returns undefined for an unknown deep path or a missing property key", () => {
     expect(
-      readFeatureField(asDouble<LayerFeatureData>({ properties: {} }), "some.random.path"),
+      readFeatureField(
+        asDouble<LayerFeatureData>({ properties: {} }),
+        "some.random.path",
+      ),
     ).toBeUndefined();
     expect(
       readFeatureField(

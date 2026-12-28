@@ -1,4 +1,4 @@
-import { asInvalidInput } from "../../../../fixture.js";
+import { asInvalidInput } from "#test/fixture.js";
 import { type LayerSeed, createController } from "../../controller.fixture.js";
 import {
   TEST_ENV,

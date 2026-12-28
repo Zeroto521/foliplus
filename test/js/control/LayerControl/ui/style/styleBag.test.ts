@@ -1,6 +1,6 @@
 import { asLayer } from "#test/core/fixture.js";
+import { asInvalidInput } from "#test/fixture.js";
 import { repoPath } from "#test/path.js";
-import { asInvalidInput } from "../../../../fixture.js";
 import { initFixture, installLeafletGlobals, makeDerivedUI } from "../fixture.js";
 import { BASE_LAYER } from "./border.fixture.js";
 import { dimensionOf } from "./dimensionLookup.js";

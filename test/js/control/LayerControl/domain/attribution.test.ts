@@ -1,13 +1,13 @@
 // test/js/control/LayerControl/domain/attribution — the attribution part's surface ownership and capability diff over injected deps.
 import { asLayer } from "#test/core/fixture.js";
-import { asDouble } from "../../../fixture.js";
+import { asDouble } from "#test/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   ORIGIN_KIND,
   PROGRAMMATIC_VIA,
   VIEW_CHANGE_HINT_KIND,
 } from "#core/event/index.js";
-import { type SettledOperation } from "#core/event/index.js";
+import type { SettledOperation } from "#core/event/index.js";
 import type {
   LayerCapabilities,
   LayerSurface,

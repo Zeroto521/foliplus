@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/domain/borderWrite.test.ts
-import { asDouble, asInvalidInput } from "../../../fixture.js";
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type LayerRegistry, STYLE_ORIGIN } from "#core/layer/index.js";
 import { createBorderWritePart } from "#control/LayerControl/domain/borderWrite.js";

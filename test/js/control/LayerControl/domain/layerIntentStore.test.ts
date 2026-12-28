@@ -3,7 +3,7 @@
 // PR① acceptance: toPersisted vs old buildLayerStates field-by-field,
 // loadFromPersisted vs parseLayerState + PARSE_OVERRIDE, overrides array ↔
 // Set round-trip. Values and behavior must match the pre-store twin.
-import { asDouble, asInvalidInput } from "../../../fixture.js";
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   ICON_KIND,

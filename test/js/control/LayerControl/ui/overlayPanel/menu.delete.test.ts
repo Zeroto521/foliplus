@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/ui/style/menu.delete — the delete and focus menu entries.
-import { asDouble } from "../../../../fixture.js";
+import { asDouble } from "#test/fixture.js";
 import { attachedPanel, findItem, initFixture } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type RegisterLayerOpts, normalizeFolderName } from "#core/layer/index.js";

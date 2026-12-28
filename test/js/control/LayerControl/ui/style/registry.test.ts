@@ -11,7 +11,7 @@
 // happen exactly once per file to avoid collisions. That registration
 // is at file scope below; every test after it can rely on the test dim
 // being present.
-import { asDouble, asInvalidInput } from "../../../../fixture.js";
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { initFixture, installLeafletGlobals } from "../fixture.js";
 import { dimensionOf } from "./dimensionLookup.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

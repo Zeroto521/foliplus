@@ -1,13 +1,13 @@
 // Unit tests for HeatmapControl/state — the state mixin methods.
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { fsGet, fsOwned, fsRestore, makeManager } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { layerDocKeyOf } from "#core/layer/index.js";
 import { CLASS_COUNT, METHOD } from "#core/value/index.js";
+import type { ConfigHeatmap } from "#foliplus/config-schema.js";
 import { BORDER_WEIGHT } from "#ui/index.js";
 import * as CONST from "#control/HeatmapControl/const.js";
 import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
-import type { ConfigHeatmap } from "#foliplus/config-schema.js";
-import { asDouble, asInvalidInput } from "../../../fixture.js";
 
 afterEach(() => {
   delete globalThis.h3;
@@ -347,7 +347,9 @@ describe("HeatmapManager — versioned persisted config", () => {
       store([1, 2, 3]);
       const m = makeManager();
       expect(m.loadSavedConfig()).toBeNull();
-      m.applySavedConfig(asInvalidInput<Parameters<typeof m.applySavedConfig>[0]>([1, 2, 3]));
+      m.applySavedConfig(
+        asInvalidInput<Parameters<typeof m.applySavedConfig>[0]>([1, 2, 3]),
+      );
       expect(m.state.hasScanned).toBe(false);
     });
   });

@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/ui/listPanel/rowPatch — pure keyed frame diff.
-import { asDouble } from "../../../../fixture.js";
+import { asDouble } from "#test/fixture.js";
 import { describe, expect, it } from "vitest";
 import { ROW_KIND } from "#control/LayerControl/ui/listPanel/railVocabulary.js";
 import type { RowModel } from "#control/LayerControl/ui/listPanel/rowModel.js";

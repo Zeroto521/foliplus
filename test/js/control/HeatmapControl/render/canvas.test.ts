@@ -1,4 +1,5 @@
 // Unit tests for HeatmapControl/canvas — the canvas mixin methods.
+import { asDouble } from "#test/fixture.js";
 import { canvasContextDouble } from "#test/hostDouble.fixture.js";
 import {
   loadGeometry,
@@ -14,7 +15,6 @@ import { getLayerAlpha, setLayerAlpha } from "#core/layer/index.js";
 import * as CONST from "#control/HeatmapControl/const.js";
 import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
 import type { HexFeature } from "#control/HeatmapControl/type.js";
-import { asDouble } from "../../../fixture.js";
 import type { HeatmapControlUI } from "#control/HeatmapControl/ui/index.js";
 
 const featuresFixture = (): NonNullable<HeatmapManager["cache"]["features"]> => [

@@ -1,4 +1,4 @@
-import { asDouble } from "../../../../fixture.js";
+import { asDouble } from "#test/fixture.js";
 import { seed } from "../../seed.fixture.js";
 import {
   findItem,

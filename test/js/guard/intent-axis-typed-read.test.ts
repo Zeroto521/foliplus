@@ -2,7 +2,7 @@
 // are the single narrowing for string/number intent dimensions.
 import { asDouble } from "../fixture.js";
 import { describe, expect, it } from "vitest";
-import { type LayerIntent } from "#core/layer/index.js";
+import type { LayerIntent } from "#core/layer/index.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/layerIntentStore.js";
 
 const WRONG_TYPED: readonly unknown[] = [

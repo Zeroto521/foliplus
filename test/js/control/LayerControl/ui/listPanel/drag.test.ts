@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/ui/style/drag — the drag engine, blocked hint and hover chrome.
-import { asDouble } from "../../../../fixture.js";
+import { asDouble } from "#test/fixture.js";
 import { attachedPanel, initFixture } from "../fixture.js";
 import {
   dragEvent,

@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/ui/style/fill.style — derivation invariants, string categories and future rows.
-import { asDouble } from "../../../../fixture.js";
+import { asDouble } from "#test/fixture.js";
 import { initFixture, installLeafletGlobals } from "../fixture.js";
 import {
   details,

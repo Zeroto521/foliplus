@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/ui/style/fill.option — the original-colors option, readout geometry and availability.
-import { type LayerSeed } from "../../seed.fixture.js";
+import type { LayerSeed } from "../../seed.fixture.js";
 import { initFixture, installLeafletGlobals } from "../fixture.js";
 import {
   type LeafOpts,

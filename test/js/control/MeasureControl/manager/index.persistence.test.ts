@@ -1,5 +1,5 @@
 // MeasureManager aspect tests: persistence. Split from the canonical suite; shared builders live in manager.fixture.ts.
-import { asInvalidInput } from "../../../fixture.js";
+import { asInvalidInput } from "#test/fixture.js";
 import {
   makeControlEnv,
   makeManager,

@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/ui/style/fill.apply — fillMode dispatch and the solid/value mode row.
-import { asDouble } from "../../../../fixture.js";
+import { asDouble } from "#test/fixture.js";
 import {
   RING,
   details,

@@ -1,11 +1,11 @@
 // test/js/control/LayerControl/ui/listPanel/rowFrame — keyed patch commit.
-import { asDouble } from "../../../../fixture.js";
+import { asDouble } from "#test/fixture.js";
 import { attachedPanel, initFixture, polygonLayer } from "../fixture.js";
 import { folderFixture } from "./drag.fixture.js";
 import { benchData, rowOf } from "./list.fixture.js";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { type LayerRecord, type OrderView } from "#core/layer/index.js";
+import type { LayerRecord, OrderView } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { syncRowOrder } from "#control/LayerControl/ui/listPanel/index.js";
 import { ROW_KIND } from "#control/LayerControl/ui/listPanel/railVocabulary.js";
