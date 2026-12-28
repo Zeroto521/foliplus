@@ -9,7 +9,7 @@ from functools import cache
 from typing import TYPE_CHECKING, Any
 
 from .derive import derive_schema
-from .spec import COMMON, ControlSchema, FieldSpec
+from .spec import COMMON_SCHEMA, ControlSchema, FieldSpec
 from .tag import UNSET, verify_tags
 
 if TYPE_CHECKING:
@@ -148,12 +148,12 @@ def schema_to_json() -> str:
     control_schemas = derived_control_schemas(BaseControl)
     payload = {
         "version": 1,
-        "common": field_dict_list(COMMON),
+        "common": field_dict_list(COMMON_SCHEMA),
         "controls": {name: field_dict_list(schema) for name, schema in control_schemas},
     }
     verify_tags(
-        collect_tags(COMMON, *(s for _, s in control_schemas)),
-        collect_named_types(COMMON, *(s for _, s in control_schemas)),
+        collect_tags(COMMON_SCHEMA, *(s for _, s in control_schemas)),
+        collect_named_types(COMMON_SCHEMA, *(s for _, s in control_schemas)),
     )
     return json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=False) + "\n"
 

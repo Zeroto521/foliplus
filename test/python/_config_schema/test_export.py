@@ -24,7 +24,7 @@ from foliplus import (
     SearchControl,
 )
 from foliplus._config_schema import (
-    COMMON,
+    COMMON_SCHEMA,
     UNSET,
     FieldSpec,
     config_fields,
@@ -95,7 +95,7 @@ class TestSchemaDump:
         text = json.dumps(
             {
                 "version": 1,
-                "common": {n: _spec_dict(s) for n, s in COMMON.items()},
+                "common": {n: _spec_dict(s) for n, s in COMMON_SCHEMA.items()},
                 "controls": {n: _schema_dict(schema) for n, schema in control_schemas},
             },
             indent=2,

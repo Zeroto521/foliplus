@@ -24,7 +24,7 @@ from foliplus import (
     SearchControl,
 )
 from foliplus._config_schema import (
-    COMMON,
+    COMMON_SCHEMA,
     UNSET,
     FieldSpec,
     config_fields,

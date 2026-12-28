@@ -75,7 +75,7 @@ from .export import (
 from .resolve import resolve_tag
 from .spec import (
     ARRAY_TAGS,
-    COMMON,
+    COMMON_SCHEMA,
     COMMON_PARAMS,
     DICT_TAGS,
     PRIMITIVES,
@@ -102,7 +102,7 @@ __all__ = [
     "DICT_TAGS",
     "IMPORTS",
     "PRIMITIVES",
-    "COMMON",
+    "COMMON_SCHEMA",
     "COMMON_PARAMS",
     "FOLDER_ARG",
     "ZOOM_RANGE_ARG",
