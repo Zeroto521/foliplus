@@ -10,7 +10,8 @@ from .key import (
     OPACITY_KEY,
     VALUE_KEYS,
 )
-from .paint import _declared_hex, _declared_opacity
+from .opacity import normalize_opacity
+from .paint import _declared_hex
 from .reader import ModeShell, make_rejector, parse_mode_shell
 
 #: The fill declaration's vocabulary. Only the words and the per-mode extras
@@ -59,7 +60,10 @@ def normalize_fill(
     declared color/opacity shape); the value-mode field TYPE validation lives
     in the JS reader, the same division border follows.
     """
-    reject = make_rejector(owner, subject, kind=FILL_KEY, source=source)
+    # One spelling for the fill entry point, used both for the shell defects
+    # and to point the opacity sub-key at the key the author actually wrote.
+    fill_source = source or f"foliplus[{FILL_KEY!r}]"
+    reject = make_rejector(owner, subject, kind=FILL_KEY, source=fill_source)
     parsed = parse_mode_shell(raw, _FILL_SHELL, reject)
     if parsed is None:
         return None
@@ -67,7 +71,15 @@ def normalize_fill(
     color = _declared_hex(declared.get(COLOR_KEY), reject)
     if color is not None:
         record[COLOR_KEY] = color
-    opacity = _declared_opacity(declared.get(OPACITY_KEY), reject)
+    # The 0-1 opacity rule lives in one place: the reader the whole-layer
+    # `foliplus={"opacity": ...}` declaration uses, so fill cannot drift onto a
+    # second 0-1 rule with different wording for the same defect.
+    opacity = normalize_opacity(
+        declared.get(OPACITY_KEY),
+        owner=owner,
+        subject=subject,
+        source=f"{fill_source}['opacity']",
+    )
     if opacity is not None:
         record[OPACITY_KEY] = opacity
     return record

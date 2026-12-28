@@ -46,7 +46,6 @@ from .opacity import normalize_color_opacity, normalize_opacity
 from .paint import (
     _HEX_COLOR_RE,
     _declared_hex,
-    _declared_opacity,
     _declared_weight,
     normalize_border,
 )

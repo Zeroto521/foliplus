@@ -120,28 +120,6 @@ def _declared_weight(
     return int(weight) if weight.is_integer() else weight
 
 
-def _declared_opacity(
-    raw: object,
-    reject: Callable[[str], None],
-) -> float | None:
-    """Normalize one declared fill opacity, or reject it and return None.
-
-    The unit is Leaflet's fillOpacity (0 = transparent, 1 = opaque), the same
-    0-1 unit the panel stores; a bool and a non-finite/out-of-range value are
-    rejected so the runtime never paints an unvalidated opacity.
-    """
-    if raw is None:
-        return None
-    if isinstance(raw, bool) or not isinstance(raw, numbers.Real):
-        reject(f"with an opacity {raw!r}; expected a number from 0 to 1")
-        return None
-    opacity = float(raw)
-    if not math.isfinite(opacity) or not 0 <= opacity <= 1:
-        reject(f"with an opacity {raw!r}; expected a number from 0 to 1")
-        return None
-    return opacity
-
-
 # ── Border declaration ────────────────────────────────────────────────
 def normalize_border(
     raw: object,
