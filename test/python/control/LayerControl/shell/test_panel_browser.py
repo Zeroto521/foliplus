@@ -23,6 +23,14 @@ TOGGLE = PANEL + " .foliplus-toggle-btn"
 # affordance (the fold toggle button is CSS-hidden then).
 HEADER = PANEL + " .foliplus-panel-header"
 
+# The restored panel's control band is re-priced in a microtask after mount:
+# ui/panel/fold.ts (`adjustPanelZIndex`) raises the corner and bar this many
+# steps above the floating base (`--foliplus-z-index-floating`). Pinned as
+# offsets from the base — never as absolute z-index magic numbers — so a page
+# that overrides the token still stacks the restored panel in the control band.
+BAR_Z_OFFSET = 1
+CORNER_Z_OFFSET = 9
+
 # Installed before the page's own scripts on every navigation (add_init_script),
 # so a reload restarts both counters. It answers the two P2 questions a class
 # assertion cannot: (1) did the mount write the record back (Storage.setItem
@@ -146,16 +154,24 @@ class TestPanelOpenRestore(LayerControlPanelOpenBase):
             )
             # The corner re-price runs in a microtask after mount; a restored
             # panel must stack in the control band on the first readable frame.
-            # Read the token so the expected offsets stay single-sourced.
+            # The probe reads the panel's real control band (stable selectors +
+            # computed z-index) and fails loudly when the band is missing, so
+            # this is a real-DOM assertion, not a null comparison. Read the base
+            # token so the expected offsets stay single-sourced with fold.ts.
             base = page.evaluate(_js("LayerControl/read_floating_z_index_base"))
-            assert restore["cornerZ"] == str(base + 9), (
-                "restored corner z not re-priced: {} (expected {})".format(
-                    restore["cornerZ"], base + 9
+            assert restore["cornerZ"] is not None and restore["barZ"] is not None, (
+                f"restored panel has no re-priced control band: {restore}"
+            )
+            corner_z = int(restore["cornerZ"])
+            bar_z = int(restore["barZ"])
+            assert corner_z - base == CORNER_Z_OFFSET, (
+                "restored corner z not re-priced: {} (expected base+{})".format(
+                    restore["cornerZ"], CORNER_Z_OFFSET
                 )
             )
-            assert restore["barZ"] == str(base + 1), (
-                "restored bar z not re-priced: {} (expected {})".format(
-                    restore["barZ"], base + 1
+            assert bar_z - base == BAR_Z_OFFSET, (
+                "restored bar z not re-priced: {} (expected base+{})".format(
+                    restore["barZ"], BAR_Z_OFFSET
                 )
             )
             assert not errors, f"JS errors: {errors}"
