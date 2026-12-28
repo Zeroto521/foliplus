@@ -34,6 +34,33 @@ const isReportingCall = (call: ts.CallExpression): boolean =>
   ts.isPropertyAccessExpression(call.expression) &&
   REPORTING_METHODS.has(call.expression.name.text);
 
+/** Whether an identifier sits in a name position rather than a reference: a
+ *  member/property name, a declaration name, a binding element or a
+ *  parameter/variable name. Those are not uses of the caught binding, so the
+ *  text match must skip them (`obj.e`, `{ e: 1 }`, `function e(){}`) or a
+ *  property key hides a real silent catch. */
+const isNamePosition = (node: ts.Identifier): boolean => {
+  const parent = node.parent;
+  return (
+    (ts.isPropertyAccessExpression(parent) && parent.name === node) ||
+    (ts.isPropertyAssignment(parent) && parent.name === node) ||
+    (ts.isMethodDeclaration(parent) && parent.name === node) ||
+    (ts.isPropertyDeclaration(parent) && parent.name === node) ||
+    (ts.isBindingElement(parent) && parent.name === node) ||
+    (ts.isVariableDeclaration(parent) && parent.name === node) ||
+    (ts.isParameter(parent) && parent.name === node) ||
+    (ts.isFunctionDeclaration(parent) && parent.name === node) ||
+    (ts.isClassDeclaration(parent) && parent.name === node) ||
+    (ts.isEnumDeclaration(parent) && parent.name === node) ||
+    (ts.isTypeAliasDeclaration(parent) && parent.name === node) ||
+    (ts.isInterfaceDeclaration(parent) && parent.name === node) ||
+    (ts.isTypeParameterDeclaration(parent) && parent.name === node) ||
+    (ts.isImportClause(parent) && parent.name === node) ||
+    (ts.isImportSpecifier(parent) && parent.name === node) ||
+    (ts.isExportSpecifier(parent) && parent.name === node)
+  );
+};
+
 /** Whether a catch clause swallows its error: no rethrow, no logger report and
  *  no use of the caught binding (so it cannot leave through a return value or a
  *  port either). A bindingless `catch {}` that only returns a fallback is the
@@ -48,7 +75,12 @@ const swallows = (clause: ts.CatchClause): boolean => {
   const visit = (node: ts.Node): void => {
     if (ts.isThrowStatement(node)) rethrows = true;
     else if (ts.isCallExpression(node) && isReportingCall(node)) reports = true;
-    else if (caught !== null && ts.isIdentifier(node) && node.text === caught) {
+    else if (
+      caught !== null &&
+      ts.isIdentifier(node) &&
+      node.text === caught &&
+      !isNamePosition(node)
+    ) {
       // The binding's own declaration is not a use.
       if (node !== binding) usesError = true;
     }
@@ -173,10 +205,20 @@ const attributionProblems = (
       );
     }
   }
-  const found = new Set(silent);
+  // Count per site instead of deduping: a registered site is allowed exactly
+  // ONE silent catch (the exemption is written for that one containment
+  // decision), so a second silent catch at the same site is a new un-reviewed
+  // decision and must not hide behind the first.
+  const found = new Map<string, number>();
+  for (const site of silent) found.set(site, (found.get(site) ?? 0) + 1);
   for (const entry of allowed) {
-    if (!found.has(entry.site)) {
+    const count = found.get(entry.site) ?? 0;
+    if (count === 0) {
       problems.push(`${entry.site}: stale - no silent catch at this site`);
+    } else if (count > 1) {
+      problems.push(
+        `${entry.site}: ${count} silent catches - one exemption covers exactly one decision`,
+      );
     }
   }
   return problems;
@@ -223,6 +265,23 @@ describe("a silent catch in core/layer is a reviewed decision", () => {
     ).toEqual([]);
   });
 
+  it("treats a binding used only as an object key as silent (RED)", () => {
+    // `e` appears only as an object key (`e: 1`), never as a reference to the
+    // caught binding: a text-only match counts the key as a use and hides the
+    // catch. The key position must not be a use.
+    expect(
+      attributionProblems(
+        scanSource(
+          "probe.ts",
+          "const f = () => { try { g(); } catch (e) { return { ok: false, e: 1 }; } };",
+        ).silent,
+        [],
+      ),
+    ).toEqual([
+      "probe.ts#f: silent catch - rethrow, report through the module logger, or register a reason",
+    ]);
+  });
+
   it("turns RED on a stale or reasonless registry row", () => {
     expect(
       attributionProblems([], [{ site: "core/layer/retired.ts#gone", reason: "gone" }]),
@@ -230,5 +289,18 @@ describe("a silent catch in core/layer is a reviewed decision", () => {
     expect(
       attributionProblems(["probe.ts#f"], [{ site: "probe.ts#f", reason: "  " }]),
     ).toEqual(["probe.ts#f: needs a reason"]);
+  });
+
+  it("turns RED on a second silent catch at one registered site", () => {
+    // One exemption is written for one containment decision; a second silent
+    // catch in the same function must not be hidden by the dedup.
+    expect(
+      attributionProblems(
+        ["probe.ts#f", "probe.ts#f"],
+        [{ site: "probe.ts#f", reason: "one reviewed decision" }],
+      ),
+    ).toEqual([
+      "probe.ts#f: 2 silent catches - one exemption covers exactly one decision",
+    ]);
   });
 });
