@@ -11,7 +11,7 @@ The fill-author code is four modules, one concern each:
 - ``payload`` — the ``fill_author`` record and its strip.
 
 This package is the facade the rest of the control imports. It re-exports every
-public name so ``from ._fill_author import fill_author, map_colormaps`` (and the
+   public name so ``from ._fill_author import fill_author, mounted_colormaps`` (and the
 tests that read the module surface) stay stable while the code lives in four
 navigable modules.
 """
@@ -25,9 +25,9 @@ from .caption import (
 )
 from .colormap import (
     colormap_sample,
-    column_agreement,
+    continuous_agreement,
     continuous_stops,
-    map_colormaps,
+    mounted_colormaps,
     palette_hex,
     provable_equal_interval,
     rgba_hex,
@@ -35,12 +35,12 @@ from .colormap import (
 )
 from .payload import fill_author, scale_payload
 from .scale import (
-    FILL_AUTHOR_AGREE,
+    FILL_AUTHOR_AGREE_RATIO,
     FILL_AUTHOR_CONTINUOUS_THRESHOLD,
     FILL_AUTHOR_RGB_SLACK,
-    FILL_AUTHOR_SAMPLE,
+    FILL_AUTHOR_SAMPLE_SIZE,
     FILL_AUTHOR_SCAN_LIMIT,
-    FILL_AUTHOR_STOPS,
+    FILL_AUTHOR_STOP_COUNT,
     FOLIUM_COLOR_PROP,
     author_colors,
     author_rows,
@@ -53,24 +53,24 @@ from .scale import (
 )
 
 __all__ = [
-    "FILL_AUTHOR_AGREE",
+    "FILL_AUTHOR_AGREE_RATIO",
     "FILL_AUTHOR_CONTINUOUS_THRESHOLD",
     "FILL_AUTHOR_RGB_SLACK",
-    "FILL_AUTHOR_SAMPLE",
+    "FILL_AUTHOR_SAMPLE_SIZE",
     "FILL_AUTHOR_SCAN_LIMIT",
-    "FILL_AUTHOR_STOPS",
+    "FILL_AUTHOR_STOP_COUNT",
     "FOLIUM_COLOR_PROP",
     "author_colors",
     "author_rows",
     "caption_names_a_value",
     "colormap_sample",
-    "column_agreement",
+    "continuous_agreement",
     "continuous_stops",
     "feature_properties",
     "fill_author",
     "fill_author_color",
     "geojson_data",
-    "map_colormaps",
+    "mounted_colormaps",
     "numeric_value",
     "pair_scale",
     "palette_hex",

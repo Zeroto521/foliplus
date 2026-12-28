@@ -26,7 +26,7 @@ from foliplus._declaration import (
 from foliplus._folium_tree import children_of, parent_of
 
 from ._face import declared_icon, declared_marker
-from ._fill_author import fill_author, map_colormaps
+from ._fill_author import fill_author, mounted_colormaps
 from ._folder import _folder_key, warn_unclaimed_folders
 from ._layer import (
     declared_border,
@@ -148,8 +148,8 @@ def collect_layer_data(control: LayerControl) -> dict[str, object]:
             _warn_nested_folder(child, folder, reason)
     # The explore scales live on the map, not on the layer: read them once
     # for the whole pass, from the control's own parent chain (see
-    # map_colormaps). ``claimed`` keeps one scale per layer.
-    colormaps = map_colormaps(control)
+    # mounted_colormaps). ``claimed`` keeps one scale per layer.
+    colormaps = mounted_colormaps(control)
     claimed: set[int] = set()
 
     for item in candidates:

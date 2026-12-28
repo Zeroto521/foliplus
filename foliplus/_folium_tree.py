@@ -36,7 +36,7 @@ def children_of(node: object) -> tuple[Element, ...]:
     return tuple(_child_table(node).values())
 
 
-def named_child_keys(node: object) -> frozenset[str]:
+def child_names(node: object) -> frozenset[str]:
     """The node's direct-child names (empty when the node has no table)."""
     return frozenset(_child_table(node))
 
@@ -48,7 +48,7 @@ def header_children(figure: Figure) -> tuple[Element, ...]:
 
 def header_child_names(figure: Figure) -> frozenset[str]:
     """The figure header's direct-child names (collision suffix use)."""
-    return named_child_keys(figure.header)
+    return child_names(figure.header)
 
 
 def parent_of(node: object) -> Element | None:

@@ -1,4 +1,4 @@
-"""The central folder-defaults declaration: normalize_folders.
+"""The central folder-defaults declaration: normalize_folder_defaults.
 
 The author passes ``folders={"overlay": [...], "base": [...]}`` to
 ``LayerControl``; this module normalises it into the CONF contract the JS
@@ -18,21 +18,21 @@ import pytest
 from conftest import feature_collection
 
 from foliplus import LayerControl, _declaration
-from foliplus.control.LayerControl._folder import _folder_key, normalize_folders
+from foliplus.control.LayerControl._folder import _folder_key, normalize_folder_defaults
 
 
 class TestNormalizeFolders:
-    """normalize_folders verdicts: usable / ignored-with-warning."""
+    """normalize_folder_defaults verdicts: usable / ignored-with-warning."""
 
     def test_none_is_undeclared(self) -> None:
-        assert normalize_folders(None) is None
+        assert normalize_folder_defaults(None) is None
 
     def test_non_mapping_is_undeclared(self) -> None:
         with pytest.warns(UserWarning, match="expected a mapping of sections"):
-            assert normalize_folders("not a mapping") is None
+            assert normalize_folder_defaults("not a mapping") is None
 
     def test_basic_entries_round_trip(self) -> None:
-        result = normalize_folders(
+        result = normalize_folder_defaults(
             {
                 "overlay": [{"name": "业务数据", "folded": True}],
                 "base": [{"name": "底图"}],
@@ -44,35 +44,37 @@ class TestNormalizeFolders:
         }
 
     def test_missing_section_becomes_empty_list(self) -> None:
-        result = normalize_folders({"overlay": [{"name": "A"}]})
+        result = normalize_folder_defaults({"overlay": [{"name": "A"}]})
         assert result == {"overlay": [{"name": "A", "folded": False}], "base": []}
 
     def test_unknown_section_is_ignored(self) -> None:
-        result = normalize_folders({"bogus": [{"name": "A"}]})
+        result = normalize_folder_defaults({"bogus": [{"name": "A"}]})
         assert result == {"overlay": [], "base": []}
 
     def test_unknown_key_rejects_the_entry(self) -> None:
         with pytest.warns(UserWarning, match=r"unknown key\(s\)"):
-            result = normalize_folders({"overlay": [{"name": "A", "extra": 1}]})
+            result = normalize_folder_defaults({"overlay": [{"name": "A", "extra": 1}]})
         assert result == {"overlay": [], "base": []}
 
     def test_non_bool_folded_warns_and_treats_as_expanded(self) -> None:
         with pytest.warns(UserWarning, match="expected a bool"):
-            result = normalize_folders({"overlay": [{"name": "A", "folded": "yes"}]})
+            result = normalize_folder_defaults(
+                {"overlay": [{"name": "A", "folded": "yes"}]}
+            )
         assert result == {"overlay": [{"name": "A", "folded": False}], "base": []}
 
     def test_non_string_name_warns_and_is_ignored(self) -> None:
         with pytest.warns(UserWarning, match="non-empty string"):
-            result = normalize_folders({"overlay": [{"name": 42}]})
+            result = normalize_folder_defaults({"overlay": [{"name": 42}]})
         assert result == {"overlay": [], "base": []}
 
     def test_blank_name_warns_and_is_ignored(self) -> None:
         with pytest.warns(UserWarning, match="empty or whitespace-only"):
-            result = normalize_folders({"overlay": [{"name": "   "}]})
+            result = normalize_folder_defaults({"overlay": [{"name": "   "}]})
         assert result == {"overlay": [], "base": []}
 
     def test_same_name_merges_last_wins_on_folded(self) -> None:
-        result = normalize_folders(
+        result = normalize_folder_defaults(
             {
                 "overlay": [
                     {"name": "业务数据", "folded": True},
@@ -86,7 +88,7 @@ class TestNormalizeFolders:
         }
 
     def test_same_name_keeps_first_display_spelling(self) -> None:
-        result = normalize_folders(
+        result = normalize_folder_defaults(
             {
                 "overlay": [
                     {"name": "业务数据"},
@@ -101,20 +103,20 @@ class TestNormalizeFolders:
 
     def test_entries_must_be_mappings(self) -> None:
         with pytest.warns(UserWarning, match="expected a mapping"):
-            result = normalize_folders({"overlay": ["not a mapping"]})
+            result = normalize_folder_defaults({"overlay": ["not a mapping"]})
         assert result == {"overlay": [], "base": []}
 
     def test_non_sequence_section_value_warns_and_is_ignored(self) -> None:
         # A section value that is not a sequence (a bare string, a mapping, an
         # int) is rejected wholesale rather than iterated as if it were entries.
         with pytest.warns(UserWarning, match="expected a list"):
-            result = normalize_folders({"overlay": "not a list"})
+            result = normalize_folder_defaults({"overlay": "not a list"})
         assert result == {"overlay": [], "base": []}
 
     def test_mapping_section_value_warns_and_is_ignored(self) -> None:
         # A mapping as a section value is also not a sequence and is rejected.
         with pytest.warns(UserWarning, match="expected a list"):
-            result = normalize_folders({"overlay": {"name": "A"}})
+            result = normalize_folder_defaults({"overlay": {"name": "A"}})
         assert result == {"overlay": [], "base": []}
 
 
@@ -136,7 +138,7 @@ class TestFolderKey:
         assert _folder_key("Roads") == _folder_key("\ufeffRoads")
 
     def test_names_that_differ_only_by_host_whitespace_merge(self) -> None:
-        result = normalize_folders(
+        result = normalize_folder_defaults(
             {
                 "overlay": [
                     {"name": "A\u001cB", "folded": True},

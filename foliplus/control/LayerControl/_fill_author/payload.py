@@ -16,7 +16,7 @@ from .caption import pair_scale
 from .colormap import continuous_stops, provable_equal_interval, rgba_hex
 from .scale import (
     FILL_AUTHOR_CONTINUOUS_THRESHOLD,
-    FILL_AUTHOR_STOPS,
+    FILL_AUTHOR_STOP_COUNT,
     author_colors,
     geojson_data,
 )
@@ -71,7 +71,7 @@ def scale_payload(
         )
     else:
         scale["method"] = None
-    return scale, stops[:FILL_AUTHOR_STOPS]
+    return scale, stops[:FILL_AUTHOR_STOP_COUNT]
 
 
 def fill_author(
@@ -115,7 +115,7 @@ def fill_author(
         # No colormap paired: a legend=False explore layer mounts none, so no
         # scale can be proven and the record ships without one. A per-feature
         # layer painting more distinct colors than any classification the panel
-        # offers (a 10+ color ramp, or a scan that capped at FILL_AUTHOR_STOPS)
+        # offers (a 10+ color ramp, or a scan that capped at FILL_AUTHOR_STOP_COUNT)
         # is almost certainly a continuous ramp the author did not label — the
         # panel reads a bare {"kind": "continuous"} as Equal Interval, the
         # honest statement that a LinearColormap is an interval ramp, not a

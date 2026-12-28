@@ -43,7 +43,7 @@ def _folder_key(name: str) -> str:
     return trim_shared_whitespace(fold_shared_whitespace(normalized)).lower()
 
 
-def normalize_folders(
+def normalize_folder_defaults(
     raw: object,
     *,
     owner: str = "LayerControl",

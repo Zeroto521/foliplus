@@ -8,7 +8,7 @@ from foliplus.BaseControl import PANEL_OPEN_DEFAULT, BaseControl
 from foliplus.locale import LocaleConfig
 
 from ._collect import collect_layer_data
-from ._folder import normalize_folders
+from ._folder import normalize_folder_defaults
 from ._role import normalize_role_defaults
 from ._spec import LAYER_DATA_FIELDS
 
@@ -304,7 +304,7 @@ class LayerControl(BaseControl):
         # carries the normalized {name, folded} lists under the shared
         # `folders` key. Invalid declarations warn once and stay None (every
         # folder keeps the built-in expanded default).
-        self.folders = normalize_folders(folders)
+        self.folders = normalize_folder_defaults(folders)
         # The author writes roles={"overlay": {"folded": True}, ...}; CONF
         # carries the normalized {folded} mappings under the shared `roles`
         # key. Invalid declarations warn once and stay None (every role keeps

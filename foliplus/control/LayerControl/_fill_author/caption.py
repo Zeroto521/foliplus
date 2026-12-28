@@ -14,9 +14,9 @@ from branca.colormap import StepColormap
 
 from foliplus._declaration import refused_captions, should_report
 
-from .colormap import column_agreement, stepped_agreement
+from .colormap import continuous_agreement, stepped_agreement
 from .scale import (
-    FILL_AUTHOR_AGREE,
+    FILL_AUTHOR_AGREE_RATIO,
     author_rows,
     numeric_value,
 )
@@ -89,8 +89,8 @@ def pair_scale(
             agrees = total == 0 or hits == total
             criterion = "carry one of its blocks"
         else:
-            hits, total = column_agreement(colormap, rows, caption)
-            agrees = not total or hits / total >= FILL_AUTHOR_AGREE
+            hits, total = continuous_agreement(colormap, rows, caption)
+            agrees = not total or hits / total >= FILL_AUTHOR_AGREE_RATIO
             criterion = "match its colors"
         if not agrees:
             warn_refused_caption(caption, hits, total, criterion=criterion)
@@ -107,7 +107,7 @@ def warn_refused_caption(
 
     ``criterion`` names the test that failed, so the message says which one: the
     stepped variant tests exact block membership, the continuous variant tests the
-    color-match ratio against FILL_AUTHOR_AGREE.
+    color-match ratio against FILL_AUTHOR_AGREE_RATIO.
     """
     if not should_report(
         ("caption", caption, criterion, str(hits), str(total)), refused_captions

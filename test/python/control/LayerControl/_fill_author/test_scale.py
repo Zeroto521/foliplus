@@ -230,7 +230,7 @@ def test_a_caption_sample_skips_values_the_scale_cannot_draw(monkeypatch):
         return None if calls["count"] == 1 else original(colormap, value)
 
     monkeypatch.setattr(_colormap_mod, "colormap_sample", flaky)
-    hits, total = _layer_control_mod.column_agreement(scale, rows, "score")
+    hits, total = _layer_control_mod.continuous_agreement(scale, rows, "score")
 
     # One feature could not be sampled: it neither counts nor breaks agreement.
     assert (hits, total) == (2, 2)
@@ -339,7 +339,7 @@ def test_scale_walk_ignores_nodes_without_children():
         _children = None
         _parent = None
 
-    assert _layer_control_mod.map_colormaps(Node()) == []
+    assert _layer_control_mod.mounted_colormaps(Node()) == []
 
 
 def test_scale_walk_follows_the_parent_chain_to_the_map():
@@ -351,7 +351,7 @@ def test_scale_walk_follows_the_parent_chain_to_the_map():
     control = foliplus.LayerControl()
     control.add_to(group)
 
-    assert _layer_control_mod.map_colormaps(control) == [scale]
+    assert _layer_control_mod.mounted_colormaps(control) == [scale]
 
 
 def test_scale_walk_keeps_stepped_scales_too():
@@ -359,18 +359,18 @@ def test_scale_walk_keeps_stepped_scales_too():
     stepped = branca_cm.StepColormap(["#440154", "#21918c"], index=[0, 1])
     stepped.add_to(page)
 
-    assert _layer_control_mod.map_colormaps(page) == [stepped]
+    assert _layer_control_mod.mounted_colormaps(page) == [stepped]
 
 
 def test_scale_walk_ignores_ordinary_children():
     page = folium.Map(location=[0, 0])
     page.add_child(Element("chrome"))
 
-    assert _layer_control_mod.map_colormaps(page) == []
+    assert _layer_control_mod.mounted_colormaps(page) == []
 
 
 def test_scale_walk_ends_at_a_root_without_a_parent():
-    assert _layer_control_mod.map_colormaps(Element("root")) == []
+    assert _layer_control_mod.mounted_colormaps(Element("root")) == []
 
 
 def test_scale_walk_terminates_on_a_parent_cycle():
@@ -379,7 +379,7 @@ def test_scale_walk_terminates_on_a_parent_cycle():
     first.add_child(second)
     second.add_child(first)
 
-    assert _layer_control_mod.map_colormaps(first) == []
+    assert _layer_control_mod.mounted_colormaps(first) == []
 
 
 def test_a_scale_without_stops_is_not_shipped(monkeypatch):
@@ -398,7 +398,7 @@ def test_a_scale_without_stops_is_not_shipped(monkeypatch):
 
 
 def test_more_than_the_strip_cap_is_capped(monkeypatch):
-    monkeypatch.setattr(_scale_mod, "FILL_AUTHOR_STOPS", 2)
+    monkeypatch.setattr(_scale_mod, "FILL_AUTHOR_STOP_COUNT", 2)
     meta = _meta(_geo(["#0d0887", "#f0f921", "#6a00a8"]))
 
     assert meta["capped"] is True
