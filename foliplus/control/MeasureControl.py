@@ -14,7 +14,7 @@ from foliplus._validate import validate
 from foliplus.BaseControl import PANEL_OPEN_DEFAULT, BaseControl
 from foliplus.locale import LocaleConfig
 
-ExportFormat = Literal["geojson", "csv"]
+ExportDataFormat = Literal["geojson", "csv"]
 
 
 class MeasureControl(BaseControl):
@@ -250,7 +250,7 @@ class MeasureControl(BaseControl):
             ),
         ] = None,
         filename: str = "measurements",
-        export_format: ExportFormat = "geojson",
+        export_format: ExportDataFormat = "geojson",
         collapse_on_outside: bool = True,
         zoom_range: ZOOM_RANGE_ARG = None,
         folder: FOLDER_ARG = None,
