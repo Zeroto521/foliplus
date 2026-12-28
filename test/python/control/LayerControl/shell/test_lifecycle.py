@@ -419,6 +419,25 @@ class TestPanelBrowser(LayerControlBrowserBase):
             assert abs(result["lng0"] - 119.30) < 0.001
             assert abs(result["lat1"] - 26.09) < 0.001
             assert abs(result["lng1"] - 119.31) < 0.001
+            # The walk hands out PLAIN DATA, not Leaflet handles: every feature
+            # is the closed key set of LayerFeatureData (id, layerId, geometry,
+            # properties) with a `point` geometry, numeric lat/lng, no marker
+            # handle and an object properties record. Without this the snippet's
+            # diagnostics would go unconsumed and a regression to a raw Leaflet
+            # layer would pass silently.
+            assert len(result["shapes"]) == 2, result["shapes"]
+            for shape in result["shapes"]:
+                assert shape["keys"] == [
+                    "geometry",
+                    "id",
+                    "layerId",
+                    "properties",
+                ], shape
+                assert shape["geometryType"] == "point", shape
+                assert shape["latType"] == "number", shape
+                assert shape["lngType"] == "number", shape
+                assert shape["hasMarker"] is False, shape
+                assert shape["propertiesType"] == "object", shape
 
     def test_paneset_reset_after_hide_show(self, browser, tmp_path):
         """Hiding and re-showing a layer re-pins the leaf marker to its sub-pane.
