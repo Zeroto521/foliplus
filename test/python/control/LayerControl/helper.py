@@ -139,7 +139,11 @@ def _stepped(
 
 
 def _render(*layers: folium.Layer, scales: tuple[object, ...] = ()) -> str:
-    m = folium.Map(location=[26.08, 119.30], zoom_start=12)
+    # No tiles= default: CONF.data is in writing order (the contract), so the
+    # auto-added basemap would be the first row and the declared layer the one
+    # under test is data[0] only without it. These tests are about the
+    # declared layer's fill-author record, not the basemap row.
+    m = folium.Map(location=[26.08, 119.30], zoom_start=12, tiles=None)
     for scale in scales:
         scale.add_to(m)  # type: ignore[attr-defined]
     for layer in layers:

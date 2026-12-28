@@ -41,7 +41,11 @@ _EMPTY = json.dumps(feature_collection())
 
 
 def _render(*layers: folium.Layer) -> str:
-    m = folium.Map(location=[26.08, 119.30], zoom_start=12)
+    # No tiles= default: CONF.data is in writing order (the contract), so the
+    # auto-added basemap would be the first row and the declared layer the one
+    # under test is data[0] only without it. These tests are about the
+    # declared layer's declaration channel, not the basemap row.
+    m = folium.Map(location=[26.08, 119.30], zoom_start=12, tiles=None)
     for layer in layers:
         layer.add_to(m)
     LayerControl().add_to(m)
