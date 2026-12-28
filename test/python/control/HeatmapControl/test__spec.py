@@ -7,7 +7,7 @@ from typing import Any, get_args, get_type_hints
 import pytest
 
 from foliplus._config_schema import FieldSpec
-from foliplus._declaration import NumberFormat
+from foliplus._declaration import NumberStyle
 from foliplus.control.HeatmapControl import HeatmapControl
 from foliplus.control.HeatmapControl._spec import (
     AGG,
@@ -44,7 +44,7 @@ class TestHeatmapSpec:
     def test_the_vocabularies_keep_their_words(self) -> None:
         assert get_args(METHOD) == ("jenks", "quantile", "equal", "heads")
         assert get_args(AGG) == ("count", "sum", "avg", "min", "max")
-        assert get_args(NumberFormat) == ("auto", "int", "comma", "percent")
+        assert get_args(NumberStyle) == ("auto", "int", "comma", "percent")
 
     def test_the_default_schemes_are_the_seven_shared_names(self) -> None:
         # A tuple: the read-only single source the constructor copies per

@@ -181,7 +181,7 @@ const widenFirstNumber = (raw: string, pattern: RegExp): string =>
 
 const PY_NUMBER_FORMATS = {
   file: PY_LABEL,
-  locator: /NumberFormat\s*=\s*Literal\[([^\]]+)\]/,
+  locator: /NumberStyle\s*=\s*Literal\[([^\]]+)\]/,
 };
 const JS_NUMBER_FORMATS = {
   file: JS_FORMAT,
@@ -192,7 +192,7 @@ const TS_NUMBER_STYLES = {
   locator: /type NumberStyle = ([^;]+);/,
 };
 
-/** Format words out of the Python NumberFormat Literal alias, in order.
+/** Format words out of the Python NumberStyle Literal alias, in order.
  *  Single- and double-quoted literals alike: a quote-style change is not a
  *  vocabulary change. */
 const pythonFormats = (literal: string): string[] =>
@@ -584,7 +584,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
           // And label.py owns the words once: the tuple is derived, not a
           // second list.
           expect(readSource(PY_LABEL)).toMatch(
-            /NUMBER_FORMATS\s*(?::\s*[^=\n]+)?=\s*get_args\(\s*NumberFormat\s*\)/,
+            /NUMBER_FORMATS\s*(?::\s*[^=\n]+)?=\s*get_args\(\s*NumberStyle\s*\)/,
           );
         },
       },

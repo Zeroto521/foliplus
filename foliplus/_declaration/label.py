@@ -39,12 +39,12 @@ from .reader import make_rejector, require_mapping, warn_declaration
 #: from this literal rather than hand-copied a fourth time; the JS presets in
 #: foliplus/js/platform/format.ts are pinned to it by
 #: test/js/guard/twin-literal-sync.test.ts.
-NumberFormat = Literal["auto", "int", "comma", "percent"]
+NumberStyle = Literal["auto", "int", "comma", "percent"]
 
 #: The same vocabulary as a runtime tuple, for shape descriptors that need
 #: values rather than a type (LayerData.label.format in LayerControl/_spec.py).
 #: Order is the order the format dropdown and the warning messages render.
-NUMBER_FORMATS: tuple[str, ...] = get_args(NumberFormat)
+NUMBER_FORMATS: tuple[str, ...] = get_args(NumberStyle)
 
 #: The label font-size bounds in px. Mirrors LABEL_SIZE in
 #: foliplus/js/ui/form/form.ts (the style panel's number input and the shared

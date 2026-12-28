@@ -14,14 +14,14 @@ from __future__ import annotations
 from typing import Annotated, Any, Literal
 
 from foliplus._config_schema import FieldSpec
-from foliplus._declaration import NumberFormat
+from foliplus._declaration import NumberStyle
 
 METHOD = Literal["jenks", "quantile", "equal", "heads"]
 AGG = Literal["count", "sum", "avg", "min", "max"]
 LABEL_FORMAT = Annotated[
     # The alias, not a second literal list: the generated NumberStyle union is
-    # derived from _declaration.label.NumberFormat.
-    NumberFormat,
+    # derived from _declaration.label.NumberStyle.
+    NumberStyle,
     FieldSpec(name="NumberStyle", note="Number format for hexagon value labels."),
 ]
 

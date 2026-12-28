@@ -40,7 +40,7 @@ from .key import (
     OPACITY_KEY,
     ZOOM_RANGE_KEY,
 )
-from .label import NUMBER_FORMATS, NumberFormat, normalize_label
+from .label import NUMBER_FORMATS, NumberStyle, normalize_label
 from .marker import normalize_icon_size, normalize_marker_color
 from .opacity import normalize_color_opacity, normalize_opacity
 from .paint import (
@@ -82,7 +82,7 @@ __all__ = [
     "PACKAGE_DIR",
     "ZOOM_RANGE_KEY",
     "DeclaredFilterKind",
-    "NumberFormat",
+    "NumberStyle",
     "caller_stacklevel",
     "enum_atom",
     "foliplus_reports",

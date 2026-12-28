@@ -129,7 +129,7 @@ class HeatmapControl(BaseControl):
     label_size : int, default 11
         Label font size (px), clamped to the ``foliplus._declaration.label`` bounds.
 
-    label_format : NumberFormat, default "auto"
+    label_format : NumberStyle, default "auto"
         Number format for hexagon value labels (alias in ``_declaration.label``):
 
         - ``"auto"``: locale-native compact notation (en ``10K``, zh ``1.2万``);
