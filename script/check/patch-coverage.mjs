@@ -45,7 +45,7 @@
  * stays a standalone check; run it before push.
  */
 import { parseArgs as parseCliArgs, runCli } from "../args.mjs";
-import { repoRoot } from "../build/build-path.mjs";
+import { repoRoot, toPosixPath, toPosixRelative } from "../build/build-path.mjs";
 import {
   DEFAULT_CONFIG,
   parseCodecovConfig,
@@ -60,27 +60,12 @@ const DEFAULT_COVERAGE_FILE = "coverage/coverage-final.json";
 const DEFAULT_LCOV_FILE = "coverage/lcov.info";
 const DEFAULT_PY_COVERAGE_FILE = "coverage.xml";
 
-/** Normalize a Windows/Posix path to forward slashes. */
-const slash = p => p.replace(/\\/g, "/");
-
-/**
- * Normalize a coverage-report path (absolute or repo-relative) to a
- * repo-relative forward-slash path. Absolute paths under `cwd` are stripped of
- * the cwd prefix; other paths pass through unchanged (they are already
- * relative or outside the repo — left as-is for diagnostics).
- */
-const toRel = (absPath, cwd) => {
-  const p = slash(path.resolve(cwd, absPath));
-  const normCwd = slash(path.resolve(cwd)).replace(/\/+$/, "");
-  return p.startsWith(`${normCwd}/`) ? p.slice(normCwd.length + 1) : p;
-};
-
 /**
  * A changed file counts toward the patch only when vitest can cover it
  * (JS/TS sources). Everything else — Python, markdown, yaml, configs — is
  * outside this mirror's scope.
  */
-const isJsFile = rel => /\.(ts|tsx|js|jsx|mjs|cjs)$/.test(slash(rel));
+const isJsFile = rel => /\.(ts|tsx|js|jsx|mjs|cjs)$/.test(toPosixPath(rel));
 
 /**
  * A Python-scope file is scored against the pytest Cobertura report
@@ -92,7 +77,7 @@ const isJsFile = rel => /\.(ts|tsx|js|jsx|mjs|cjs)$/.test(slash(rel));
  * for future non-.py files).
  */
 const isPythonFile = rel =>
-  /\.py$/.test(slash(rel)) || slash(rel).startsWith("test/python/");
+  /\.py$/.test(toPosixPath(rel)) || toPosixPath(rel).startsWith("test/python/");
 
 /**
  * Parse a unified diff into { <relativePath>: Set<addedLine> }.
@@ -151,7 +136,7 @@ const parseAddedLines = diffText => {
 const parseIstanbul = (coverage, cwd) => {
   const out = new Map();
   for (const [abs, entry] of Object.entries(coverage)) {
-    const rel = toRel(abs, cwd);
+    const rel = toPosixRelative(cwd, abs);
     const lines = new Map();
     for (const [id, stmt] of Object.entries(entry.statementMap)) {
       const covered = (entry.s[id] ?? 0) > 0;
@@ -190,7 +175,7 @@ const parseLcov = (text, cwd) => {
   const byLine = new Map();
   const flush = () => {
     if (file !== null) {
-      out.set(toRel(file, cwd), { lines, partials });
+      out.set(toPosixRelative(cwd, file), { lines, partials });
     }
     file = null;
     lines = null;
@@ -284,7 +269,7 @@ const parseCobertura = (text, cwd, pathExists = p => fs.existsSync(p)) => {
       const filename = classMatch[1];
       let rel = null;
       for (const source of sources) {
-        const candidate = toRel(path.resolve(source, filename), cwd);
+        const candidate = toPosixRelative(cwd, path.resolve(source, filename));
         if (pathExists(path.resolve(cwd, candidate))) {
           rel = candidate;
           break;
@@ -293,8 +278,8 @@ const parseCobertura = (text, cwd, pathExists = p => fs.existsSync(p)) => {
       if (rel === null) {
         // No source resolves — fall back to the first source join (defensive).
         rel = sources.length
-          ? toRel(path.resolve(sources[0], filename), cwd)
-          : slash(filename);
+          ? toPosixRelative(cwd, path.resolve(sources[0], filename))
+          : toPosixPath(filename);
       }
       file = rel;
       lines = new Map();
@@ -373,7 +358,7 @@ const computePatch = (diffAdded, covByRel) => {
   const files = [];
   const missing = [];
   for (const [rel, lines] of diffAdded) {
-    const entry = covByRel.get(slash(rel));
+    const entry = covByRel.get(toPosixPath(rel));
     if (!entry) {
       const missLines = [...lines].sort((a, b) => a - b);
       files.push({
@@ -576,7 +561,7 @@ const main = (options = parsePatchCoverageArgs(process.argv.slice(2))) => {
   const ignoredFiles = [];
   const otherFiles = [];
   for (const [rel, lines] of diffAdded) {
-    if (ignoreGlobs.some(pattern => path.matchesGlob(slash(rel), pattern))) {
+    if (ignoreGlobs.some(pattern => path.matchesGlob(toPosixPath(rel), pattern))) {
       ignoredFiles.push(rel);
     } else if (isPythonFile(rel)) {
       pythonFiles.set(rel, lines);
@@ -667,7 +652,6 @@ const main = (options = parsePatchCoverageArgs(process.argv.slice(2))) => {
 runCli(argv => main(parsePatchCoverageArgs(argv)), import.meta.url);
 
 export {
-  toRel,
   parseAddedLines,
   parseIstanbul,
   parseLcov,

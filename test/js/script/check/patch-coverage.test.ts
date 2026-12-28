@@ -1,14 +1,14 @@
 // test/js/script/check/patch-coverage.test.ts - the patch-coverage parser aspects: added diff lines, repo-relative paths, and the Istanbul/LCOV/Cobertura coverage readers.
 import { REPO, entry, stmt } from "./patch-coverage.fixture.js";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { toPosixRelative } from "#script/build/build-path.mjs";
 import {
   parseAddedLines,
   parseCobertura,
   parseIstanbul,
   parseLcov,
   parsePatchCoverageArgs,
-  toRel,
 } from "#script/check/patch-coverage.mjs";
 
 describe("parseAddedLines", () => {
@@ -139,24 +139,17 @@ describe("parseAddedLines", () => {
     expect(parseAddedLines(diff).size).toBe(0);
   });
 });
-describe("toRel", () => {
-  it("returns the path unchanged when it is outside the cwd", () => {
-    // The other toRel side: a path not under cwd passes through untouched.
-    expect(toRel("other/rel.ts", REPO)).toBe("other/rel.ts");
-  });
-
-  it("normalizes backslashes and strips the cwd prefix", () => {
-    const r = toRel(join(REPO, "foliplus/js/x.ts"), REPO);
+describe("toPosixRelative", () => {
+  it("normalizes backslashes and yields the repo-relative path", () => {
+    const r = toPosixRelative(REPO, join(REPO, "foliplus/js/x.ts"));
     expect(r).toBe("foliplus/js/x.ts");
     expect(r.includes("\\")).toBe(false);
   });
 
-  it("returns an absolute path outside the cwd unchanged", () => {
-    // A path outside cwd takes the `p.startsWith(normCwd + "/")` false side
-    // and passes through untouched on every host.
-    const r = toRel("/outside/repo/other.ts", REPO);
-    expect(r.startsWith("outside/repo/other.ts")).toBe(false);
+  it("yields a ../-relative path for a path outside the root", () => {
+    const r = toPosixRelative(REPO, resolve(REPO, "..", "sibling", "other.ts"));
     expect(r.endsWith("other.ts")).toBe(true);
+    expect(r.startsWith("..")).toBe(true);
   });
 });
 describe("parseIstanbul", () => {

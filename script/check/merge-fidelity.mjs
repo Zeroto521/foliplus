@@ -24,7 +24,7 @@
  * in script/check/merge-fidelity-allowlist.json; --allowlist=none disables them.
  */
 import { parseArgs as parseCliArgs, runCli } from "../args.mjs";
-import { repoRoot } from "../build/build-path.mjs";
+import { repoRoot, toPosixPath } from "../build/build-path.mjs";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -54,7 +54,7 @@ const mergeTreeOf = (base, main, branch, repo) => {
   }
 };
 
-const normalizeRepoPath = value => value.replaceAll("\\", "/").replace(/^\.\//, "");
+const normalizeRepoPath = value => toPosixPath(value).replace(/^\.\//, "");
 
 const toAllowlistSet = allowlist => {
   if (allowlist instanceof Map) {
