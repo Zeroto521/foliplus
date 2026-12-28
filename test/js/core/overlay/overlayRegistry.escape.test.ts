@@ -34,7 +34,7 @@ describe("OverlayRegistry", () => {
       expect(attrs.closeCalls).toEqual([true]);
       expect(seen).toHaveLength(1);
       expect(seen[0]).toMatchObject({
-        handled: true,
+        isHandled: true,
         entryId: OVERLAY_IDS.LAYER_ATTRS,
         target: document.body,
         origin: "capture",
@@ -50,7 +50,7 @@ describe("OverlayRegistry", () => {
         panels: () => [own],
       });
       registry.register(fake.entry);
-      const seen: { handled: boolean; entryId: string | null }[] = [];
+      const seen: { isHandled: boolean; entryId: string | null }[] = [];
       registry.onEscapeHandled(payload => seen.push(payload));
 
       const event = escape(inner);
@@ -59,7 +59,7 @@ describe("OverlayRegistry", () => {
       expect(event.defaultPrevented).toBe(true);
       expect(seen).toEqual([
         {
-          handled: true,
+          isHandled: true,
           entryId: OVERLAY_IDS.LAYER_MENU,
           target: inner,
           origin: "capture",
@@ -231,7 +231,7 @@ describe("OverlayRegistry", () => {
         closable: () => false,
       });
       registry.register(fake.entry);
-      const seen: { handled: boolean; entryId: string | null }[] = [];
+      const seen: { isHandled: boolean; entryId: string | null }[] = [];
       registry.onEscapeHandled(payload => seen.push(payload));
 
       const event = escape(child(own));
@@ -241,7 +241,7 @@ describe("OverlayRegistry", () => {
       expect(event.defaultPrevented).toBe(false);
       expect(seen).toEqual([
         {
-          handled: false,
+          isHandled: false,
           entryId: OVERLAY_IDS.LAYER_FOCUS,
           target: expect.anything(),
           origin: "capture",
@@ -285,7 +285,7 @@ describe("OverlayRegistry", () => {
       });
       registry.register(rename.entry);
       registry.register(attrs.entry);
-      const seen: { handled: boolean; entryId: string | null }[] = [];
+      const seen: { isHandled: boolean; entryId: string | null }[] = [];
       registry.onEscapeHandled(payload => seen.push(payload));
 
       const event = escape(input);
@@ -295,7 +295,7 @@ describe("OverlayRegistry", () => {
       expect(event.defaultPrevented).toBe(false);
       expect(seen).toEqual([
         {
-          handled: true,
+          isHandled: true,
           entryId: OVERLAY_IDS.LAYER_RENAME,
           target: input,
           origin: "capture",
@@ -312,7 +312,7 @@ describe("OverlayRegistry", () => {
       // containment would miss it).
       const byId = new Map<string, FakeEntry>();
       registry.onEscapeHandled(payload => {
-        if (payload.handled) {
+        if (payload.isHandled) {
           const closed = payload.entryId ? byId.get(payload.entryId) : undefined;
           if (closed?.entry.clearsCursorOnClose) cursor.cleared += 1;
           return;
@@ -320,7 +320,7 @@ describe("OverlayRegistry", () => {
         if (payload.target && container.contains(payload.target)) cursor.cleared += 1;
       });
 
-      // Rule 1: a handled close of a surface that owns the cursor clears it.
+      // Rule 1: an isHandled close of a surface that owns the cursor clears it.
       const rowPanel = panel("attrs");
       rowPanel.dataset.owner = "cursor";
       const attrs = makeEntry({
@@ -397,23 +397,23 @@ describe("OverlayRegistry", () => {
         escPassthroughOnEditable: true,
       });
       registry.register(passthrough.entry);
-      const seen: { handled: boolean; entryId: string | null }[] = [];
+      const seen: { isHandled: boolean; entryId: string | null }[] = [];
       registry.onEscapeHandled(payload => {
         if (payload.entryId) {
-          seen.push({ handled: payload.handled, entryId: payload.entryId });
+          seen.push({ isHandled: payload.isHandled, entryId: payload.entryId });
         }
       });
 
       escape(editor);
       expect(passthrough.closeCalls).toHaveLength(0);
-      expect(seen).toEqual([{ handled: true, entryId: OVERLAY_IDS.LAYER_RENAME }]);
+      expect(seen).toEqual([{ isHandled: true, entryId: OVERLAY_IDS.LAYER_RENAME }]);
 
       // A plain element is not an editor: the passthrough does not swallow a
       // close of the same surface.
       seen.length = 0;
       escape(child(own));
       expect(passthrough.closeCalls).toHaveLength(1);
-      expect(seen).toEqual([{ handled: true, entryId: OVERLAY_IDS.LAYER_RENAME }]);
+      expect(seen).toEqual([{ isHandled: true, entryId: OVERLAY_IDS.LAYER_RENAME }]);
     });
 
     it("does not crash when Escape targets a node that is not an element", () => {

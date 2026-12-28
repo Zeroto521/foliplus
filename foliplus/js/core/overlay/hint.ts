@@ -95,7 +95,7 @@ interface HintOptions {
  *  manager's own `hintMap` — there is no second store to keep in sync, and a
  *  caller that re-applies its state every frame is a no-op instead of a DOM
  *  rebuild (see {@link HintManager.set}). */
-interface HintAPI {
+interface HintApi {
   /** Set the hint in one slot; identical text + icon is a no-op. */
   set: (key: string, slot: string, text: string, opts?: HintOptions) => void;
   /** Clear one slot, or every slot of the key when `slot` is omitted. */
@@ -286,13 +286,13 @@ class HintManager {
     if (slot !== undefined) {
       // `""` is the key's default slot, exactly as `set` encodes it; only an
       // omitted slot clears every slot of the key.
-      this.dropEntry(slot === "" ? key : `${key}|${slot}`);
+      this.removeEntry(slot === "" ? key : `${key}|${slot}`);
       this.repositionHints();
       return;
     }
     for (const storeKey of [...this.hintMap.keys()]) {
       if (storeKey === key || storeKey.startsWith(`${key}|`)) {
-        this.dropEntry(storeKey);
+        this.removeEntry(storeKey);
       }
     }
     this.repositionHints();
@@ -300,7 +300,7 @@ class HintManager {
 
   /** Drop one entry by its store key. Guards a malformed entry (no element) so
    *  external mutation cannot make teardown throw. */
-  private dropEntry(storeKey: string) {
+  private removeEntry(storeKey: string) {
     const entry = this.hintMap.get(storeKey);
     if (!entry) return;
     this.timers.clear(timerName(storeKey));
@@ -356,7 +356,7 @@ class HintManager {
 
 /** The hint face a torn-down map keeps: every call is inert, and `set` says why
  *  instead of silently appending to a manager whose nodes and timers are gone. */
-const INERT_HINT_API: HintAPI = {
+const INERT_HINT_API: HintApi = {
   set: () => log.warn("hint.set called after the map unloaded"),
   /* eslint-disable-next-line @typescript-eslint/no-empty-function -- post-unload: clear/register are harmless, set warns */
   clear: () => {},
@@ -368,7 +368,7 @@ const INERT_HINT_API: HintAPI = {
  *  validation. Invalid input is warned about and ignored (never thrown into a
  *  caller's render pass); `registerIcon` still sanitises the SVG through
  *  `parseSVG` inside `registerHintIcon`. */
-const validatedHintApi = (mgr: HintManager): HintAPI => ({
+const validatedHintApi = (mgr: HintManager): HintApi => ({
   set(key, slot, text, opts) {
     if (
       typeof key !== "string" ||
@@ -463,4 +463,4 @@ const ensureHint = (map: L.Map): HintManager => {
 };
 
 export { ensureHint, HINT_DURATION, HintManager, registerHintIcon };
-export type { HintAPI };
+export type { HintApi };

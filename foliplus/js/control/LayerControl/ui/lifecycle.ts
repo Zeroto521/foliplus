@@ -144,7 +144,7 @@ const attachUI = (ui: LayerUI, containerDiv: HTMLElement): void => {
   // such as the scheme picker do not own the row cursor, so their Escape
   // leaves it alone.
   ui.unsubscribeEscape = ensureOverlayRegistry(ui.c.map).onEscapeHandled(payload => {
-    if (payload.handled) {
+    if (payload.isHandled) {
       if (payload.clearsCursorOnClose) blurActiveItem(ui);
       return;
     }
