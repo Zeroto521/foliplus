@@ -7,8 +7,8 @@ import {
   buildReport,
   errorMessage,
   main,
-  parseArgs,
-  parseProbe,
+  parseProbeArgs,
+  probeParseError,
   renderSummary,
   renderText,
 } from "#script/check/browser-probe.mjs";
@@ -83,21 +83,23 @@ afterEach(() => {
   }
 });
 
-describe("parseProbe — Playwright evaluate contract", () => {
+describe("probeParseError — Playwright evaluate contract", () => {
   it("accepts the two forms Playwright accepts", () => {
-    expect(parseProbe("() => 1;")).toBeNull();
-    expect(parseProbe("sel => getComputedStyle(sel).borderRadius;")).toBeNull();
-    expect(parseProbe("const el = document.body; el.dataset.x = 1;")).toBeNull();
+    expect(probeParseError("() => 1;")).toBeNull();
+    expect(probeParseError("sel => getComputedStyle(sel).borderRadius;")).toBeNull();
+    expect(probeParseError("const el = document.body; el.dataset.x = 1;")).toBeNull();
   });
 
   it("returns the V8 message when neither form parses", () => {
-    expect(parseProbe("const = ;")).toContain("Unexpected token");
+    expect(probeParseError("const = ;")).toContain("Unexpected token");
   });
 });
 
-describe("parseArgs", () => {
+describe("parseProbeArgs", () => {
   it("parses the CLI flags", () => {
-    expect(parseArgs(["--strict", "--github-summary", "--json", "out.json"])).toEqual({
+    expect(
+      parseProbeArgs(["--strict", "--github-summary", "--json", "out.json"]),
+    ).toEqual({
       strict: true,
       githubSummary: true,
       jsonPath: "out.json",
@@ -105,12 +107,12 @@ describe("parseArgs", () => {
   });
 
   it("treats a trailing --json as no path and defaults the rest off", () => {
-    expect(parseArgs([])).toEqual({
+    expect(parseProbeArgs([])).toEqual({
       strict: false,
       githubSummary: false,
       jsonPath: undefined,
     });
-    expect(parseArgs(["--json"]).jsonPath).toBeUndefined();
+    expect(parseProbeArgs(["--json"]).jsonPath).toBeUndefined();
   });
 });
 

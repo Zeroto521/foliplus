@@ -59,7 +59,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 /** The token every rule below is about. Spelled once, as data. */
-const ARGV = ["process", "argv"].join(".");
+const ARGV_TOKEN = ["process", "argv"].join(".");
 
 /** Calls that may receive process.argv[1] as a whole data argument. */
 const ENTRY_ALLOWED_CALLEES = new Set(["isEntry", "runCli"]);
@@ -209,9 +209,13 @@ const checkSource = (source, { owner = false } = {}) => {
   const hits = [];
   const aliases = new Set();
 
-  for (let i = code.indexOf(ARGV); i !== -1; i = code.indexOf(ARGV, i + ARGV.length)) {
+  for (
+    let i = code.indexOf(ARGV_TOKEN);
+    i !== -1;
+    i = code.indexOf(ARGV_TOKEN, i + ARGV_TOKEN.length)
+  ) {
     const line = lineAt(code, i);
-    const after = code.slice(i + ARGV.length);
+    const after = code.slice(i + ARGV_TOKEN.length);
     if (/^\s*\.\s*slice\s*\(/.test(after)) continue;
 
     const indexed = /^\s*\[\s*(\d+)\s*\]/.exec(after);
@@ -263,7 +267,7 @@ const checkSource = (source, { owner = false } = {}) => {
         : arg.slot >= 1;
     if (
       !ENTRY_ALLOWED_CALLEES.has(call.name) ||
-      arg.text.trim() !== `${ARGV}[1]` ||
+      arg.text.trim() !== `${ARGV_TOKEN}[1]` ||
       !positioned
     ) {
       hits.push({

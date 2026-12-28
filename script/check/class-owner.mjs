@@ -94,7 +94,7 @@ const TOKEN_PREFIX_GUARD = "(?<![A-Za-z0-9_-])";
 /** Strip Python docstrings (triple-quoted) + line comments so a mention in
  *  prose does not count as a hit. A class name documented in a docstring is
  *  not a spelling of the token in control code. */
-const stripPyComments = src =>
+const stripPyCommentsAndDocstrings = src =>
   src
     .replace(/"""[\s\S]*?"""/g, "")
     .replace(/'''[\s\S]*?'''/g, "")
@@ -262,7 +262,7 @@ const scanPyConsumers = (root, ownerMap) => {
   const hits = [];
   for (const file of pyFiles(root)) {
     const rel = path.relative(root, file).split(path.sep).join("/");
-    const text = stripPyComments(fs.readFileSync(file, "utf8"));
+    const text = stripPyCommentsAndDocstrings(fs.readFileSync(file, "utf8"));
     const re = /"([^"\n]*)"|'([^'\n]*)'/g;
     let match;
     while ((match = re.exec(text)) !== null) {
@@ -315,7 +315,7 @@ const scanUnownedPyConsumers = (root, ownerMap) => {
   const hits = [];
   for (const file of pyFiles(root)) {
     const rel = path.relative(root, file).split(path.sep).join("/");
-    const text = stripPyComments(fs.readFileSync(file, "utf8"));
+    const text = stripPyCommentsAndDocstrings(fs.readFileSync(file, "utf8"));
     const re = /"([^"\n]*)"|'([^'\n]*)'/g;
     let match;
     while ((match = re.exec(text)) !== null) {
@@ -451,7 +451,7 @@ export {
   loadBaseline,
   scanPyConsumers,
   scanOwnerFile,
-  stripPyComments,
+  stripPyCommentsAndDocstrings,
   tokensIn,
   walk,
   walkPy,

@@ -24,7 +24,7 @@ import {
   scanPyConsumers,
   scanUnownedConsumers,
   scanUnownedPyConsumers,
-  stripPyComments,
+  stripPyCommentsAndDocstrings,
   tokensIn,
   walk,
   walkPy,
@@ -502,13 +502,13 @@ describe("scanPyConsumers", () => {
     }
   });
 
-  it("stripPyComments removes docstrings and comments", () => {
+  it("stripPyCommentsAndDocstrings removes docstrings and comments", () => {
     const py = [
       '"""module docstring foliplus-x"""',
       "# comment foliplus-x",
       'CLS = "foliplus-x"  # trailing foliplus-x',
     ].join("\n");
-    const stripped = stripPyComments(py);
+    const stripped = stripPyCommentsAndDocstrings(py);
     expect(stripped).not.toContain("module docstring");
     expect(stripped).not.toContain("# comment");
     expect(stripped).toContain('CLS = "foliplus-x"');

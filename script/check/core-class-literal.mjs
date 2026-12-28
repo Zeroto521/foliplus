@@ -43,7 +43,7 @@ const JS_ROOT_REL = path.join("foliplus", "js", "core");
  *  owned. Anything else in core must read its name from the owner module
  *  (ui vocabulary through #ui/index.js). Keep this list exact and stale-checked
  *  — a broad entry would hide the drift the guard exists for. */
-const ALLOWED = {
+const ALLOWED_TOKENS = {
   "foliplus/js/core/layer/const.ts|foliplus-layer-pane":
     "the layer pane class is a core pane fact, owned by core/layer/const",
   "foliplus/js/core/leaflet/deliconClassName.ts|foliplus-del-icon":
@@ -96,7 +96,7 @@ const scan = root => {
   const hits = [];
   for (const file of collectSources(path.join(root, JS_ROOT_REL))) {
     for (const t of tokensOf(root, file)) {
-      if (`${t.rel}|${t.token}` in ALLOWED) continue;
+      if (`${t.rel}|${t.token}` in ALLOWED_TOKENS) continue;
       hits.push({ file: t.rel, line: t.line, token: t.token });
     }
   }
@@ -110,7 +110,7 @@ const staleAllowlist = root => {
   for (const file of collectSources(path.join(root, JS_ROOT_REL))) {
     for (const t of tokensOf(root, file)) seen.add(`${t.rel}|${t.token}`);
   }
-  return Object.keys(ALLOWED).filter(key => !seen.has(key));
+  return Object.keys(ALLOWED_TOKENS).filter(key => !seen.has(key));
 };
 
 const main = (argv = [], root = repoRoot(import.meta.url)) => {
@@ -133,7 +133,7 @@ const main = (argv = [], root = repoRoot(import.meta.url)) => {
   );
   for (const h of hits) console.error(`  ${h.file}:${h.line}  ${h.token}`);
   console.error(
-    "Read these from their owner module (ui vocabulary via #ui/index.js), or add an exact ALLOWED entry with its reason.",
+    "Read these from their owner module (ui vocabulary via #ui/index.js), or add an exact ALLOWED_TOKENS entry with its reason.",
   );
   return check ? 1 : 0;
 };
@@ -146,4 +146,4 @@ if (isEntry(import.meta.url, process.argv[1])) {
   process.exitCode = main(process.argv.slice(2));
 }
 
-export { ALLOWED, main, scan, staleAllowlist, walk };
+export { ALLOWED_TOKENS, main, scan, staleAllowlist, walk };

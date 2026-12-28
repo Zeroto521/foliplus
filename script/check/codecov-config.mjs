@@ -11,7 +11,7 @@
  * triples from being mistaken for coverage status.
  */
 const DEFAULT_CONFIG = "codecov.yaml";
-// codecov.yaml is the only source: a missing status key throws in readCodecovConfig.
+// codecov.yaml is the only source: a missing status key throws in requireCodecovConfig.
 
 /** Parse "95%" / "95" into a number; anything else is an absent setting. */
 const parsePercent = value => {
@@ -55,7 +55,7 @@ const parseCodecovConfig = text => {
 
 /** The parsed status, or a throw: codecov.yaml must carry every key the
  *  mirrors score against, so a fallback constant can never disagree with it. */
-const readCodecovConfig = text => {
+const requireCodecovConfig = text => {
   const config = parseCodecovConfig(text);
   const missing = [
     ["coverage.status.project.default.target", config.target],
@@ -70,4 +70,10 @@ const readCodecovConfig = text => {
   return config;
 };
 
-export { DEFAULT_CONFIG, parseCodecovConfig, readCodecovConfig, parsePercent, unquote };
+export {
+  DEFAULT_CONFIG,
+  parseCodecovConfig,
+  requireCodecovConfig,
+  parsePercent,
+  unquote,
+};

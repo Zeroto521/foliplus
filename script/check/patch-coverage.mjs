@@ -49,7 +49,7 @@ import { repoRoot } from "../build/build-path.mjs";
 import {
   DEFAULT_CONFIG,
   parseCodecovConfig,
-  readCodecovConfig,
+  requireCodecovConfig,
 } from "./codecov-config.mjs";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -438,7 +438,7 @@ const computePatch = (diffAdded, covByRel) => {
  *  usable through the documented fallback; CI's verdict is Codecov's, not
  *  this mirror's. */
 const readPatchTarget = (cwd = repoRoot(import.meta.url)) => {
-  const config = readCodecovConfig(
+  const config = requireCodecovConfig(
     fs.readFileSync(path.resolve(cwd, DEFAULT_CONFIG), "utf-8"),
   );
   return config.patch / 100;
@@ -446,7 +446,7 @@ const readPatchTarget = (cwd = repoRoot(import.meta.url)) => {
 
 /**
  * codecov.yaml's coverage.ignore globs, or [] when the file is absent.
- * parseCodecovConfig (not readCodecovConfig) is enough: the ignore list does
+ * parseCodecovConfig (not requireCodecovConfig) is enough: the ignore list does
  * not depend on the status keys readPatchTarget requires.
  */
 const readIgnoreGlobs = (cwd = repoRoot(import.meta.url)) => {

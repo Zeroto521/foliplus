@@ -62,7 +62,7 @@ const errorMessage = error => (error instanceof Error ? error.message : String(e
  * compiling it as a function body; only a source that fails BOTH is
  * unrunnable. Returns the failure message, or null when it parses.
  */
-const parseProbe = source => {
+const probeParseError = source => {
   try {
     new Function(`return (${source})`);
     return null;
@@ -171,7 +171,7 @@ const buildReport = root => {
   const parseErrors = [];
   for (const probe of probes) {
     const source = fs.readFileSync(path.join(root, probe.file), "utf8");
-    const error = parseProbe(source);
+    const error = probeParseError(source);
     if (error) parseErrors.push({ probe: probe.name, error });
   }
 
@@ -310,7 +310,7 @@ const CLI_SPEC = {
   json: { type: "string", desc: "Write the JSON report to this path" },
 };
 
-const parseArgs = argv => {
+const parseProbeArgs = argv => {
   const parsed = parseCliArgs(argv, CLI_SPEC);
   return {
     strict: parsed.strict,
@@ -324,7 +324,7 @@ const parseArgs = argv => {
  * call it with a fixture root; the CLI wrapper below sets `process.exitCode`.
  */
 const main = (argv, env = process.env, root = ROOT) => {
-  const args = parseArgs(argv);
+  const args = parseProbeArgs(argv);
   const report = buildReport(root);
   console.log(renderText(report).join("\n"));
 
@@ -364,8 +364,8 @@ export {
   errorMessage,
   isSupportName,
   main,
-  parseArgs,
-  parseProbe,
+  parseProbeArgs,
+  probeParseError,
   renderSummary,
   renderText,
 };

@@ -145,10 +145,10 @@ const LOCAL_TYPE_DECL_RE =
  *  `{values: {A, D}, types: {B}}`. The `as` alias is the exported name; a
  *  `type` modifier marks the name as type-only. `default` publishes no named
  *  export, so it is dropped. */
-const parseExportNames = list => {
+const parseExportNames = exportList => {
   const values = new Set();
   const types = new Set();
-  for (const part of list.split(",")) {
+  for (const part of exportList.split(",")) {
     const trimmed = part.trim();
     if (!trimmed) continue;
     const typeOnly = /^type\s+/.test(trimmed);
@@ -164,7 +164,7 @@ const parseExportNames = list => {
 /** Resolve a relative specifier in an `export * from` clause to an existing
  *  source file. `./mod.js` may live on disk as `mod.ts`; a bare specifier
  *  (an alias such as `#platform/dom.js`) is left to esbuild and returns null. */
-const resolveModuleSpecifier = (dir, spec) => {
+const resolveModuleFile = (dir, spec) => {
   if (!spec.startsWith(".")) return null;
   const base = resolve(dir, spec);
   const candidates = spec.endsWith(".js")
@@ -226,7 +226,7 @@ const collectExportSurface = (filePath, seen = new Set(), depth = 0) => {
   for (const m of source.matchAll(EXPORT_NAMED_FROM_RE)) {
     const parsed = parseExportNames(m[1]);
     for (const n of parsed.types) types.add(n);
-    const target = resolveModuleSpecifier(dir, m[2]);
+    const target = resolveModuleFile(dir, m[2]);
     const surface = target
       ? collectExportSurface(target, new Set(seen), depth + 1)
       : null;
@@ -236,7 +236,7 @@ const collectExportSurface = (filePath, seen = new Set(), depth = 0) => {
     }
   }
   for (const m of source.matchAll(EXPORT_STAR_FROM_RE)) {
-    const target = resolveModuleSpecifier(dir, m[1]);
+    const target = resolveModuleFile(dir, m[1]);
     if (!target) continue;
     const surface = collectExportSurface(target, new Set(seen), depth + 1);
     for (const n of surface.values) values.add(n);
