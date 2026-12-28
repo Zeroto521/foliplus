@@ -10,7 +10,7 @@ from foliplus._validate import validate
 from foliplus.BaseControl import PANEL_OPEN_DEFAULT, BaseControl
 from foliplus.locale import LocaleConfig
 
-MODE = Literal["coord", "addr"]
+SearchType = Literal["coord", "addr"]
 # Single source of truth: the Literal drives both the annotation (static
 # checks) and the runtime allowlist below.
 ProviderId = Literal["nominatim", "photon", "pelias"]
@@ -221,7 +221,7 @@ class SearchControl(BaseControl):
         self,
         *,
         position: ControlPosition = "topleft",
-        mode: MODE = "coord",
+        mode: SearchType = "coord",
         zoom: Zoom = 15,
         provider: Annotated[
             ProviderId | CustomProvider,

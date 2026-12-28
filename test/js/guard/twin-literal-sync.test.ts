@@ -813,10 +813,10 @@ const TWIN_SUBJECTS: TwinSubject[] = [
   },
   {
     name: "search mode words",
-    reason: "the Python Search MODE literal and the JS MODE table name the same modes",
+    reason: "the Python Search SearchType literal and the JS MODE table name the same modes",
     py: {
       file: PY_SEARCH,
-      locator: /MODE\s*=\s*Literal\[([^\]]+)\]/,
+      locator: /SearchType\s*=\s*Literal\[([^\]]+)\]/,
     },
     js: {
       file: JS_SEARCH_CONST,
@@ -841,10 +841,10 @@ const TWIN_SUBJECTS: TwinSubject[] = [
   {
     name: "export format words",
     reason:
-      "the Python Export FORMAT literal and the JS format table name the same formats",
+      "the Python Export ExportImageFormat literal and the JS format table name the same formats",
     py: {
       file: PY_EXPORT,
-      locator: /FORMAT\s*=\s*Literal\[([^\]]+)\]/,
+      locator: /ExportImageFormat\s*=\s*Literal\[([^\]]+)\]/,
     },
     js: {
       file: JS_EXPORT_CONST,
