@@ -18,12 +18,6 @@ import {
 } from "#control/LayerControl/ui/style/size.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
-// The retired commit helper was the descriptor write's one-line delegate; the
-// tests keep their call shape through the public field.
-const commitSize = (ui: LayerUI, layerId: string, px: number): void => {
-  SIZE_DIMENSION.write!(ui, layerId, px);
-};
-
 // A pixel-radius leaf: Leaflet's CircleMarker, which keeps its radius in
 // `options.radius` and `_radius` and writes both through `setRadius`.
 const makeRadiusLeaf = (radius = 10): any => {
@@ -249,7 +243,7 @@ describe("SIZE_DIMENSION.row", () => {
   });
 
   it("prefers the stored choice over the authored radius", () => {
-    commitSize(ui, "overlay1", 30);
+    SIZE_DIMENSION.write!(ui, "overlay1", 30);
     expect(sizeInput(SIZE_DIMENSION.row(ui, "overlay1")!).value).toBe("30");
   });
 
@@ -257,7 +251,7 @@ describe("SIZE_DIMENSION.row", () => {
     // commitSize then clear the intent without restoring: the row must still
     // show the frozen authored value even though the leaf now holds 30.
     ({ manager, ui, layer } = fixtureWithRadiusLayer(10));
-    commitSize(ui, "overlay1", 30);
+    SIZE_DIMENSION.write!(ui, "overlay1", 30);
     flushSize("overlay1");
     ui.intentStore.clear("overlay1", "size");
     expect(layer.getRadius()).toBe(30);
@@ -283,7 +277,7 @@ describe("SIZE_DIMENSION.write", () => {
 
   it("records intent and provenance, then writes the leaf", () => {
     ({ manager, ui, layer } = fixtureWithRadiusLayer());
-    commitSize(ui, "overlay1", 30);
+    SIZE_DIMENSION.write!(ui, "overlay1", 30);
     expect(getIntent(ui, "overlay1", "size")).toBe(30);
     expect(ui.intentStore.isIntentSet("overlay1", "size")).toBe(true);
     flushSize("overlay1");
@@ -292,10 +286,10 @@ describe("SIZE_DIMENSION.write", () => {
 
   it("is a no-op when the value has not moved", () => {
     ({ manager, ui, layer } = fixtureWithRadiusLayer());
-    commitSize(ui, "overlay1", 30);
+    SIZE_DIMENSION.write!(ui, "overlay1", 30);
     flushSize("overlay1");
     vi.clearAllMocks();
-    commitSize(ui, "overlay1", 30);
+    SIZE_DIMENSION.write!(ui, "overlay1", 30);
     // No second walk is queued, and even a replay would not rewrite a leaf
     // that already shows the value.
     flushSize("overlay1");
@@ -311,7 +305,7 @@ describe("SIZE_DIMENSION.write", () => {
       role: "overlay",
       layer: makeGroup(a, b),
     });
-    commitSize(ui, "grp1", 25);
+    SIZE_DIMENSION.write!(ui, "grp1", 25);
     flushSize("grp1");
     expect(a.setRadius).toHaveBeenCalledWith(25);
     expect(b.setRadius).toHaveBeenCalledWith(25);
@@ -326,14 +320,14 @@ describe("SIZE_DIMENSION.write", () => {
       role: "overlay",
       layer: makeGroup(cm, metre),
     });
-    commitSize(ui, "mix1", 30);
+    SIZE_DIMENSION.write!(ui, "mix1", 30);
     flushSize("mix1");
     expect(cm.setRadius).toHaveBeenCalledWith(30);
     expect(metre.setRadius).not.toHaveBeenCalled();
   });
 
   it("persists under layers[id].size with its provenance marker", () => {
-    commitSize(ui, "overlay1", 30);
+    SIZE_DIMENSION.write!(ui, "overlay1", 30);
     flushLayerDoc(window.map);
     const rec = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent;
     expect(rec.layers.overlay1.size).toBe(30);
@@ -341,7 +335,7 @@ describe("SIZE_DIMENSION.write", () => {
   });
 
   it("only writes the radius key", () => {
-    commitSize(ui, "overlay1", 30);
+    SIZE_DIMENSION.write!(ui, "overlay1", 30);
     flushLayerDoc(window.map);
     const entry = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent
       .layers.overlay1;
@@ -373,9 +367,9 @@ describe("applySizeToLayer", () => {
 
   it("freezes the authored radius on the first write, never on a later one", () => {
     ({ manager, ui, layer } = fixtureWithRadiusLayer(10));
-    commitSize(ui, "overlay1", 30);
+    SIZE_DIMENSION.write!(ui, "overlay1", 30);
     flushSize("overlay1");
-    commitSize(ui, "overlay1", 45);
+    SIZE_DIMENSION.write!(ui, "overlay1", 45);
     flushSize("overlay1");
     resetLayerSize(ui, "overlay1");
     expect(layer.getRadius()).toBe(10);
@@ -383,9 +377,9 @@ describe("applySizeToLayer", () => {
 
   it("restores the author's value, not the user's last choice", () => {
     ({ manager, ui, layer } = fixtureWithRadiusLayer(10));
-    commitSize(ui, "overlay1", 30);
+    SIZE_DIMENSION.write!(ui, "overlay1", 30);
     flushSize("overlay1");
-    commitSize(ui, "overlay1", 45);
+    SIZE_DIMENSION.write!(ui, "overlay1", 45);
     flushSize("overlay1");
     resetLayerSize(ui, "overlay1");
     resetLayerSize(ui, "overlay1");
@@ -416,7 +410,7 @@ describe("resetLayerSize", () => {
 
   it("restores the authored radius and drops value, provenance and disk entry", () => {
     ({ manager, ui, layer } = fixtureWithRadiusLayer(12));
-    commitSize(ui, "overlay1", 40);
+    SIZE_DIMENSION.write!(ui, "overlay1", 40);
     flushSize("overlay1");
     resetLayerSize(ui, "overlay1");
     flushLayerDoc(window.map);
@@ -454,7 +448,7 @@ describe("resetLayerSize", () => {
       role: "overlay",
       layer: makeGroup(a, b),
     });
-    commitSize(ui, "grp1", 30);
+    SIZE_DIMENSION.write!(ui, "grp1", 30);
     flushSize("grp1");
     resetLayerSize(ui, "grp1");
     expect(a.getRadius()).toBe(8);
@@ -463,7 +457,7 @@ describe("resetLayerSize", () => {
 
   it("is safe to call twice", () => {
     ({ manager, ui, layer } = fixtureWithRadiusLayer(10));
-    commitSize(ui, "overlay1", 30);
+    SIZE_DIMENSION.write!(ui, "overlay1", 30);
     flushSize("overlay1");
     resetLayerSize(ui, "overlay1");
     expect(() => resetLayerSize(ui, "overlay1")).not.toThrow();
@@ -676,7 +670,7 @@ describe("SIZE_DIMENSION", () => {
     // No user choice yet: the value is the authored radius, source "author".
     expect(SIZE_DIMENSION.value(ui, "overlay1")).toBe(10);
     expect(SIZE_DIMENSION.valueSource!(ui, "overlay1")).toBe("author");
-    commitSize(ui, "overlay1", 30);
+    SIZE_DIMENSION.write!(ui, "overlay1", 30);
     expect(SIZE_DIMENSION.value(ui, "overlay1")).toBe(30);
     expect(SIZE_DIMENSION.valueSource!(ui, "overlay1")).toBe("intent");
     // The descriptor builds the same row the direct helper builds.
@@ -745,7 +739,7 @@ describe("SIZE_DIMENSION", () => {
       role: "overlay",
       layer: makeGroup(shape, leaf),
     });
-    commitSize(ui, "mix1", 30);
+    SIZE_DIMENSION.write!(ui, "mix1", 30);
     flushSize("mix1");
     expect(leaf.getRadius()).toBe(30);
     resetLayerSize(ui, "mix1");
@@ -800,7 +794,7 @@ describe("size walk coalescing", () => {
       role: "overlay",
       layer: makeGroup(a, b),
     });
-    for (const px of [10, 20, 30, 40]) commitSize(ui, "grp1", px);
+    for (const px of [10, 20, 30, 40]) SIZE_DIMENSION.write!(ui, "grp1", px);
     // One pending frame holds the latest value; nothing has walked yet.
     expect(a.setRadius).not.toHaveBeenCalled();
     flushSize("grp1");
@@ -812,7 +806,7 @@ describe("size walk coalescing", () => {
 
   it("does not rewrite a leaf that already shows the value", () => {
     ({ manager, ui, layer } = fixtureWithRadiusLayer(10));
-    commitSize(ui, "overlay1", 10);
+    SIZE_DIMENSION.write!(ui, "overlay1", 10);
     flushSize("overlay1");
     expect(layer.setRadius).not.toHaveBeenCalled();
     expect(layer.getRadius()).toBe(10);
@@ -820,8 +814,8 @@ describe("size walk coalescing", () => {
 
   it("cancels a pending walk on reset so it cannot land after the restore", () => {
     ({ manager, ui, layer } = fixtureWithRadiusLayer(10));
-    commitSize(ui, "overlay1", 30);
-    commitSize(ui, "overlay1", 45);
+    SIZE_DIMENSION.write!(ui, "overlay1", 30);
+    SIZE_DIMENSION.write!(ui, "overlay1", 45);
     resetLayerSize(ui, "overlay1");
     expect(layer.getRadius()).toBe(10);
     // The cancelled walk must not resurrect the user's value afterwards.
@@ -857,7 +851,7 @@ describe("content-change replay", () => {
         BASE_LAYER,
       ],
     }));
-    commitSize(ui, "grp1", 30);
+    SIZE_DIMENSION.write!(ui, "grp1", 30);
     flushSize("grp1");
     expect(early.getRadius()).toBe(30);
 
@@ -883,7 +877,7 @@ describe("content-change replay", () => {
         BASE_LAYER,
       ],
     }));
-    commitSize(ui, "grp1", 30);
+    SIZE_DIMENSION.write!(ui, "grp1", 30);
     flushSize("grp1");
     expect(early.setRadius).toHaveBeenCalledTimes(1);
 

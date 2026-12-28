@@ -33,8 +33,8 @@ const projectionKey = (map: L.Map): string => {
 type ContainerPoint = { readonly x: number; readonly y: number };
 type ProjectedFeature = {
   readonly view: string;
-  points?: ContainerPoint[];
-  centroid?: ContainerPoint | null;
+  points?: readonly ContainerPoint[];
+  centroid?: ContainerPoint;
 };
 
 const projectedFeatures = new WeakMap<HexFeature, ProjectedFeature>();
@@ -126,7 +126,8 @@ const drawHexLabel = (
       : (projected.centroid = map.latLngToContainerPoint(
           L.latLng(centroid[0], centroid[1]),
         ));
-  if (!pt) return;
+  // `pt` is always a ContainerPoint here: `latLngToContainerPoint` returns a
+  // Point, so the projection is never falsy once the assignment above ran.
   const text = formatLabelNumber(
     feat.properties.value ?? 0,
     labelFormat,
