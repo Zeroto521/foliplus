@@ -125,18 +125,18 @@ const buildComponentRegistry = async schema =>
 // ── CLI entry ──────────────────────────────────────────────────────────────
 
 /** Read the schema JSON, render the registry, then write or verify `out`.
- *  `o` is injectable so tests can drive every branch against temp paths.
- *  @param {{ json?: string, out: string, verify?: boolean }} [o]
+ *  `options` is injectable so tests can drive every branch against temp paths.
+ *  @param {{ json?: string, out: string, verify?: boolean }} [options]
  */
-const main = async o => {
+const main = async options => {
   // The dump comes from --json or from stdin (the documented default). Both go
   // through the same contract sentences, so a missing file, a malformed dump
   // and a malformed pipe all report one line instead of a stack.
   let input;
   let label;
   let hint;
-  if (o.json) {
-    label = resolve(o.json);
+  if (options.json) {
+    label = resolve(options.json);
     input = readJson(label);
     hint = `Dump the schema first with: python -m foliplus._config_schema --out ${label}`;
   } else {
@@ -166,10 +166,10 @@ const main = async o => {
 
   // CRLF is normalized before the comparison: git's autocrlf re-emits CRLF on
   // Windows checkouts while prettier emits LF.
-  if (o.verify) {
-    const committed = readTextOr(o.out);
+  if (options.verify) {
+    const committed = readTextOr(options.out);
     if (committed === null) {
-      console.error(`cannot read ${o.out} for --verify. Regenerate it with:`);
+      console.error(`cannot read ${options.out} for --verify. Regenerate it with:`);
       console.error(
         "  python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json",
       );
@@ -192,7 +192,7 @@ const main = async o => {
       return 1;
     }
   } else {
-    writeFileSync(o.out, text, "utf-8");
+    writeFileSync(options.out, text, "utf-8");
   }
   return 0;
 };

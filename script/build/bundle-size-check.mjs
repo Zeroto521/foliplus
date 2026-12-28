@@ -388,7 +388,7 @@ const appendSummary = text => {
 
 /** Write the current dist sizes to a JSON file (CI captures the base branch's
  *  sizes this way, so a PR can diff against them). */
-const emit = (args, root = ROOT, deps = {}) => {
+const emit = (options, root = ROOT, deps = {}) => {
   // Capturing a baseline off a dev dist would bake inflated sizes into the
   // baseline every later PR diffs against; refuse it here too.
   const devMsg = devDistMessage(root, deps);
@@ -401,7 +401,7 @@ const emit = (args, root = ROOT, deps = {}) => {
     console.error("No bundles found in foliplus/dist/. Run build first.");
     return EXIT_FUSE;
   }
-  const path = resolve(args.emit);
+  const path = resolve(options.emit);
   mkdirSync(dirname(path), { recursive: true });
   // Recorded from ROOT, the tree that is diffed against this capture — the
   // capture root (`--root=/tmp/base`) is a bare checkout with no node_modules.
@@ -421,23 +421,23 @@ const emit = (args, root = ROOT, deps = {}) => {
   return EXIT_OK;
 };
 
-const check = (args, root = ROOT, deps = {}) => {
+const check = (options, root = ROOT, deps = {}) => {
   const devMsg = devDistMessage(root, deps);
   if (devMsg) {
     console.error(`${FAIL}  ${devMsg}`);
     return EXIT_FUSE;
   }
   const current = readSizes(root);
-  const baseline = readBaseline(args.baseline);
+  const baseline = readBaseline(options.baseline);
   // No baseline: nothing to diff against — list sizes instead of a
   // misleading all-"new" table. `--enforce` re-adds the exit code: skipping
   // a hard gate because the base wasn't captured is not "passing", and
   // letting it through silently would hide the gap from the PR.
   if (!baseline) {
-    const reason = args.baseline
-      ? `baseline file ${args.baseline} is missing or unreadable`
+    const reason = options.baseline
+      ? `baseline file ${options.baseline} is missing or unreadable`
       : "no --baseline was passed";
-    if (args.enforce) {
+    if (options.enforce) {
       console.error(
         `${FAIL}  skipped (no base artifact) — ${reason}. Capture the base sizes first with --emit=<path>, then re-run with --baseline=<path>.`,
       );
@@ -459,7 +459,7 @@ const check = (args, root = ROOT, deps = {}) => {
   const staleness = baselineStaleProblems(baseline, current, { root });
   if (staleness.length) {
     for (const problem of staleness) console.warn(`\n${WARN}  ${problem}`);
-    if (args.enforce) {
+    if (options.enforce) {
       console.error(
         `\n${FAIL}  baseline is stale - any size verdict from this comparison is untrustworthy. Fix the problems named above, then re-run.`,
       );
@@ -467,7 +467,7 @@ const check = (args, root = ROOT, deps = {}) => {
     }
   }
 
-  const threshold = args.threshold;
+  const threshold = options.threshold;
   const rows = buildRows(current, baseline, threshold);
   const failures = rows.filter(r => r.over);
   const lowMargin = rows.filter(r => r.status === "low");
@@ -476,11 +476,11 @@ const check = (args, root = ROOT, deps = {}) => {
   // point at the capture step so the base can be re-sampled.
   const drift = toolMismatch(baseline);
 
-  const table = renderTable(rows, threshold, args.base, args.head);
+  const table = renderTable(rows, threshold, options.base, options.head);
   console.log(renderConsole(rows));
   appendSummary(table);
-  if (args.report) {
-    const reportPath = resolve(args.report);
+  if (options.report) {
+    const reportPath = resolve(options.report);
     try {
       mkdirSync(dirname(reportPath), { recursive: true });
       writeFileSync(reportPath, `${table}\n`);
@@ -540,11 +540,11 @@ const check = (args, root = ROOT, deps = {}) => {
     // non-zero exit here would only hide the report from the PR comment that
     // follows. Report the verdict; let the caller decide whether it gates.
     console.error(
-      args.enforce
+      options.enforce
         ? "\nBundle growth exceeded the threshold — the build fails here."
         : `\nBundle growth exceeded the threshold — review the change. Use --enforce to fail the build.`,
     );
-    return args.enforce ? EXIT_THRESHOLD : EXIT_OK;
+    return options.enforce ? EXIT_THRESHOLD : EXIT_OK;
   }
   console.log(`\n${OK} All bundles within threshold.`);
   return EXIT_OK;

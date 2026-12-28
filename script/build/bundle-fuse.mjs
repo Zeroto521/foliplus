@@ -147,7 +147,7 @@ const headroomFloorWarnings = rows =>
         `${r.file}: cap ${fmtBytes(r.cap)} leaves under 1 KB over measured (${fmtBytes(r.measured)}) - raise the cap or shrink the bundle`,
     );
 
-const fuse = (args, root = ROOT, deps = {}) => {
+const fuse = (options, root = ROOT, deps = {}) => {
   // A dev (unminified) dist would make every cap verdict misleading; refuse it
   // up front rather than publishing a table nobody can act on.
   const devMsg = devDistMessage(root, deps);
