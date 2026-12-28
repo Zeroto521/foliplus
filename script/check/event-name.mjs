@@ -36,7 +36,7 @@
  *   exits 1 when any are found.
  */
 import { runCli } from "../args.mjs";
-import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
+import { repoRoot, resolveJsRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { maskNonCode } from "./lexical-mask.mjs";
 import { collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
@@ -44,7 +44,6 @@ import path from "node:path";
 
 const EVENTS_CONST_REL = path.join("foliplus", "js", "core", "event", "const.ts");
 const EVENT_DOC_REL = path.join("doc", "source", "guide", "event-bus.md");
-const JS_REL = path.join("foliplus", "js");
 /** Files that name every event as a declaration: the dictionary itself and the
  *  payload map. Counting their mentions would make every entry look referenced,
  *  so an event nothing ever publishes could never be caught. */
@@ -418,7 +417,7 @@ const findScanFloorViolations = ({ fileCount, referenceCount, entryCount }) => {
  *  @returns Record<repo-relative posix path, source text> */
 const productionSources = root => {
   const sources = {};
-  for (const file of collectSources(path.join(root, JS_REL), { suffixes: [".ts"] })) {
+  for (const file of collectSources(resolveJsRoot(root), { suffixes: [".ts"] })) {
     if (file.endsWith(".d.ts")) continue;
     const rel = path.relative(root, file).split(path.sep).join("/");
     if (DECLARATION_RELS.has(rel)) continue;
@@ -434,7 +433,7 @@ const main = (root = repoRoot(import.meta.url)) => {
   const docFile = path.join(root, EVENT_DOC_REL);
   const rel = path.relative(root, file).split(path.sep).join("/");
   const docRel = path.relative(root, docFile).split(path.sep).join("/");
-  const jsRel = path.relative(root, path.join(root, JS_REL)).split(path.sep).join("/");
+  const jsRel = path.relative(root, resolveJsRoot(root)).split(path.sep).join("/");
   const source = fs.readFileSync(file, "utf8");
   const entries = parseEvents(source);
   const knownDomains = new Set(entries.map(e => e.value.split(":")[1]).filter(Boolean));

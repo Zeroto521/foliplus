@@ -48,14 +48,10 @@
  * The list is now empty; `EXEMPTIONS` below is the only allowed repeat.
  */
 import { runCli } from "../args.mjs";
-import { repoRoot } from "../build/build-path.mjs";
+import { repoRoot, resolveJsRoot } from "../build/build-path.mjs";
 import { TOKEN_RE, collectSources, parseClassDefs } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
-
-/** Production source root, relative to the repo root. Tests are out of scope:
- *  a test may spell a class name to assert on the DOM it builds. */
-const JS_ROOT_REL = path.join("foliplus", "js");
 
 /**
  * Exempted duplicates -- class names intentionally owned more than once.
@@ -130,7 +126,7 @@ const main = (argv = [], root = repoRoot(import.meta.url)) => {
   const rootIdx = args.indexOf("--root");
   if (rootIdx !== -1) root = path.resolve(args[rootIdx + 1] ?? root);
   const sites = [];
-  for (const file of collectSources(path.join(root, JS_ROOT_REL))) {
+  for (const file of collectSources(resolveJsRoot(root))) {
     const rel = path.relative(root, file).split(path.sep).join("/");
     for (const site of parseClassDefs(fs.readFileSync(file, "utf8"))) {
       sites.push({ ...site, rel });

@@ -35,14 +35,13 @@
  *   Prints each violation as `file:line: message` and exits 1 on any.
  */
 import { runCli } from "../args.mjs";
-import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
+import { repoRoot, resolveJsRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { report } from "./report.mjs";
 import { collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 
-const JS_ROOT = path.join("foliplus", "js");
 const EXEMPT_RE = /\/\/\s*origin-exempt:\s*\S+/;
 
 /** Names that publish or emit on the event bus. The guard matches a call
@@ -547,7 +546,7 @@ const findOriginDrift = (source, fileRel) => {
 
 /** Scan every production .ts under foliplus/js and report violations. */
 const scan = (root = repoRoot(import.meta.url)) => {
-  const base = path.join(root, JS_ROOT);
+  const base = resolveJsRoot(root);
   // One shared walker: this guard reads TypeScript sources only.
   const files = collectSources(base, { suffixes: [".ts"] });
   const all = [];

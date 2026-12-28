@@ -46,13 +46,10 @@
  * non-owner bare literal.
  */
 import { isEntry } from "../args.mjs";
-import { repoRoot } from "../build/build-path.mjs";
+import { repoRoot, resolveJsRoot } from "../build/build-path.mjs";
 import { collectSources, maskComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
-
-/** Production source root, relative to the repo root. */
-const JS_ROOT_REL = path.join("foliplus", "js");
 
 /** Python source root, relative to the repo root. The Python surface is a
  *  separate world from the TS import graph: a token spelled in a Python
@@ -111,7 +108,7 @@ const walkPy = (dir, acc = []) =>
     out: acc,
   });
 
-const prodFiles = root => collectSources(path.join(root, JS_ROOT_REL));
+const prodFiles = root => collectSources(resolveJsRoot(root));
 
 /** Split a string-literal body into individual `foliplus-...` tokens. A
  *  composite value ("a foliplus-x foliplus-y") yields both tokens; a

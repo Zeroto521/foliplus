@@ -46,14 +46,11 @@
  * it exits 1 on any violation.
  */
 import { isEntry } from "../args.mjs";
-import { repoRoot } from "../build/build-path.mjs";
+import { repoRoot, resolveJsRoot } from "../build/build-path.mjs";
 import { maskComments } from "./lexical-mask.mjs";
 import { walkTs } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
-
-/** Production source root, relative to the repo root. */
-const JS_ROOT_REL = path.join("foliplus", "js");
 
 /** Files allowed to write a floating surface's coordinates: the kernel itself
  *  and the shared DOM adapter. Adding a surface means routing it through the
@@ -166,7 +163,7 @@ const scanAdapters = root => {
 };
 
 const scan = (root = repoRoot(import.meta.url)) => {
-  const files = walkTs(path.join(root, JS_ROOT_REL));
+  const files = walkTs(resolveJsRoot(root));
   const findings = [];
   const exemptions = [];
   for (const absolute of files) {
