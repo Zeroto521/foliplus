@@ -99,4 +99,3 @@ const createLayerDocFilterAdapter = (map: MapLike): LayerDocFilterAdapter => {
 };
 
 export { createLayerDocFilterAdapter };
-export type { LayerDocFilterAdapter } from "./type.js";

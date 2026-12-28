@@ -647,4 +647,3 @@ export {
 // `surfaceTierOf` and `CapabilityResolution` stay module-private: their one
 // consumer is `detectCapabilities`, which now lives in this module, so an
 // export would be a name no live reader resolves (the dead-export gate).
-export type { SurfaceFaceOpts } from "./type.js";

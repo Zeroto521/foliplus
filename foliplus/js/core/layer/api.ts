@@ -6,10 +6,7 @@ import { layerQueryOf } from "./query/api.js";
 import { LAYER_API_CAPABILITIES, LAYER_COMMAND, LAYER_REASON } from "./query/public.js";
 import type { LayerApi } from "./query/type.js";
 import { contentChangeOf } from "./runtime/contentChange.js";
-import {
-  type LayerDocFilterAdapter,
-  createLayerDocFilterAdapter,
-} from "./runtime/filterPersistence.js";
+import { createLayerDocFilterAdapter } from "./runtime/filterPersistence.js";
 import {
   bindFilterPersistence,
   ensureFilterRuntime,
@@ -17,6 +14,7 @@ import {
 } from "./runtime/filterRuntime.js";
 import { LayerFactory } from "./runtime/layerFactory.js";
 import { PaneManager } from "./runtime/pane.js";
+import type { LayerDocFilterAdapter } from "./runtime/type.js";
 import { mountMapApi } from "#core/mapApi.js";
 import { ensureHint } from "#core/overlay/index.js";
 import { createLogger } from "#platform/log.js";

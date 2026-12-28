@@ -30,4 +30,3 @@ const derivePresenceIndex = (registry: readonly LayerRecord[]): PresenceIndex =>
 };
 
 export { derivePresenceIndex };
-export type { LayerMutation } from "./type.js";

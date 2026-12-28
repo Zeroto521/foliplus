@@ -328,7 +328,7 @@ export type {
   RegisterLayerOpts,
   StyleApply,
 } from "./runtime/type.js";
-export type { LayerMutation } from "./runtime/presence.js";
+export type { LayerMutation } from "./runtime/type.js";
 export type {
   CanvasHandle,
   CreateCanvasOpts,
