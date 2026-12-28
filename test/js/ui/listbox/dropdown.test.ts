@@ -4,8 +4,7 @@ import { asDouble } from "../../fixture.js";
 import { makeCell } from "../fixture.js";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ensureOverlayRegistry } from "#core/overlay/index.js";
-import type { OverlayEntry } from "#core/overlay/index.js";
+import { type OverlayEntry, ensureOverlayRegistry } from "#core/overlay/index.js";
 import {
   type Dropdown,
   POPUP_OVERLAY_RANK,

@@ -3,9 +3,9 @@
 // A patch declares the field paths it may write; another handle owning the
 // same path (or an ancestor/descendant) is isolated and reported. Ownership is
 // released with the handle, and a no-op patch never dirties the record.
+import { asDouble } from "../fixture.js";
 import { describe, expect, it } from "vitest";
 import { type DomainHandle, persistenceKernelOf } from "#core/persistence/index.js";
-import { asDouble } from "../fixture.js";
 
 type Tree = Record<string, unknown>;
 

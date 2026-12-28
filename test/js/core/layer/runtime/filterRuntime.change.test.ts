@@ -2,6 +2,7 @@
 // single LAYER_FILTER_CHANGED emitter: one notification per top-level changed
 // command, none for a no-op/invalid/unchanged one, and one for a nested write.
 // Host failures on the content-invalidation path stay isolated from each other.
+import { asInvalidInput } from "../../fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import {
@@ -13,7 +14,6 @@ import {
   builtinFilterHostRegistration,
 } from "#core/layer/index.js";
 import { bindFilterPersistence } from "#core/layer/runtime/filterRuntime.js";
-import { asInvalidInput } from "../../fixture.js";
 
 type FilterRuntime = ReturnType<typeof bindFilterPersistence>;
 

@@ -665,8 +665,9 @@ try {
     string,
     unknown
   >;
-  if (typeof mod.solidColorOf === "function")
+  if (typeof mod.solidColorOf === "function") {
     solidColorOf = asInvalidInput<NonNullable<typeof solidColorOf>>(mod.solidColorOf);
+  }
 } catch {
   /* not exported yet */
 }

@@ -10,12 +10,16 @@
 // Leaflet runtime and is covered by the browser suite; the lazy getter and
 // destroy() do not. Each test re-imports the entry, so every test gets its
 // own freshly mounted control — no test depends on mount order.
+import { asDouble } from "../../fixture.js";
 import { makeConfig } from "../configFixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type {
+  FilterHostRegistration,
+  FilterSourceHost,
+  LayerFilter,
+} from "#core/layer/index.js";
 import { bindFilterPersistence } from "#core/layer/runtime/filterRuntime.js";
-import type { FilterHostRegistration, FilterSourceHost, LayerFilter } from "#core/layer/index.js";
 import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
-import { asDouble } from "../../fixture.js";
 
 /** The filter command union `dispatchFilter` accepts; named through the
  *  registration seam below rather than imported as a dead test-only type. */

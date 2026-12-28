@@ -6,8 +6,8 @@ import {
   type LayerStylePatch,
   STYLE_ORIGIN,
 } from "#core/layer/index.js";
-import { createBorderWritePart } from "#control/LayerControl/domain/borderWrite.js";
-import { createLabelWritePart } from "#control/LayerControl/domain/labelWrite.js";
+import type { createBorderWritePart } from "#control/LayerControl/domain/borderWrite.js";
+import type { createLabelWritePart } from "#control/LayerControl/domain/labelWrite.js";
 import { createStyleWritePart } from "#control/LayerControl/domain/styleWrite.js";
 import type { StyleWritePlan } from "#control/LayerControl/type.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";

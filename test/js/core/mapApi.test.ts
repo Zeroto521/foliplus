@@ -1,6 +1,6 @@
+import { asDouble, asInvalidInput } from "../fixture.js";
 import { describe, expect, it } from "vitest";
 import { mountMapApi, unmountMapApi } from "#core/mapApi.js";
-import { asDouble, asInvalidInput } from "../fixture.js";
 
 const newMap = (): L.Map => ({});
 

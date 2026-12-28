@@ -45,7 +45,7 @@ export const makePicker = (
 
   const activated: number[] = [];
   const onSurfaceChange = vi.fn<() => () => void>(() => () => {});
-  const surface: DropdownSurface = { onSurfaceChange: onSurfaceChange };
+  const surface: DropdownSurface = { onSurfaceChange };
 
   const listbox = createListbox({
     trigger,

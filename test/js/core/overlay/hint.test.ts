@@ -1,3 +1,4 @@
+import { asInvalidInput } from "../../fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   HINT_DURATION,
@@ -7,7 +8,6 @@ import {
   registerHintIcon,
 } from "#core/overlay/index.js";
 import { setPseudoFullscreen } from "#platform/fullscreen.js";
-import { asInvalidInput } from "../../fixture.js";
 
 beforeEach(() => {
   document.body.innerHTML = "";

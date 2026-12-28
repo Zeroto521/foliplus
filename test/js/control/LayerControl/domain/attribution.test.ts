@@ -5,9 +5,9 @@ import { describe, expect, it, vi } from "vitest";
 import {
   ORIGIN_KIND,
   PROGRAMMATIC_VIA,
+  type SettledOperation,
   VIEW_CHANGE_HINT_KIND,
 } from "#core/event/index.js";
-import type { SettledOperation } from "#core/event/index.js";
 import type {
   LayerCapabilities,
   LayerSurface,

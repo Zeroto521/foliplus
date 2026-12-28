@@ -505,12 +505,13 @@ describe("LayerIntentStore — disk-shape equality with the old twin", () => {
       // seed values then provenance (old twin)
       for (const [id, intent] of Object.entries(sc.intents)) {
         for (const [k, v] of Object.entries(intent)) {
-          if (v !== undefined)
+          if (v !== undefined) {
             store.setValue(
               id,
               asInvalidInput<IntentKey>(k),
               asInvalidInput<NonNullable<LayerIntent[IntentKey]>>(v),
             );
+          }
         }
       }
       for (const [id, ov] of Object.entries(sc.provenance)) {

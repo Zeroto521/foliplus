@@ -6,9 +6,10 @@
 // observe the same single document shape as production. It also gives a
 // control-only test map a LayerApi filter face backed by that same runtime, so
 // tests drive Heatmap/Measure through the public LayerApi contract only.
+import { asDouble } from "./fixture.js";
 import {
-  type FilterRecord,
   type FilterHostRegistration,
+  type FilterRecord,
   type LayerFilter,
   type LayerFilterCommandUnion,
   type LayerFilterState,
@@ -17,7 +18,6 @@ import {
   layerIntentDomainOf,
 } from "#core/layer/index.js";
 import { bindFilterPersistence } from "#core/layer/runtime/filterRuntime.js";
-import { asDouble } from "./fixture.js";
 
 type FilterRuntime = ReturnType<typeof bindFilterPersistence>;
 
@@ -45,7 +45,8 @@ type PersistedIntent = {
 const READER: object = {};
 
 const recordOf = (map: MapWithFoliplus): PersistedIntent =>
-  (layerIntentDomainOf(asDouble<MapLikeOf>(map), READER).read() ?? {}) as PersistedIntent;
+  (layerIntentDomainOf(asDouble<MapLikeOf>(map), READER).read() ??
+    {}) as PersistedIntent;
 
 const runtimes = new WeakMap<MapWithFoliplus, FilterRuntime>();
 

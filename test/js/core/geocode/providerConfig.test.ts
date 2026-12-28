@@ -1,3 +1,4 @@
+import { asDouble } from "../../fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   type CustomProvider,
@@ -5,7 +6,6 @@ import {
   resolveProvider,
 } from "#core/geocode/index.js";
 import { providerFromConfig } from "#core/geocode/providerConfig.js";
-import { asDouble } from "../../fixture.js";
 
 describe("providerFromConfig", () => {
   const custom: CustomProvider = {
@@ -159,7 +159,9 @@ describe("providerFromConfig", () => {
 
   it("throws on a missing id", () => {
     expect(() =>
-      providerFromConfig(asDouble<CustomProvider>({ base_url: "https://x.example.com" })),
+      providerFromConfig(
+        asDouble<CustomProvider>({ base_url: "https://x.example.com" }),
+      ),
     ).toThrow(/requires an id/);
   });
 

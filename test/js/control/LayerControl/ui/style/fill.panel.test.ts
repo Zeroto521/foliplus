@@ -391,7 +391,7 @@ describe("LayerUI style panel — fill color", () => {
 
       name: "Circles",
 
-      layer: layer,
+      layer,
     });
 
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([

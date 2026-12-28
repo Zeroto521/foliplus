@@ -1,4 +1,5 @@
 // test/js/core/layer/command/operation.aggregate.test.ts — document validation and the command library (reached through the #core/layer barrel).
+import { asInvalidInput } from "../../fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   ORDER_KIND,
@@ -16,7 +17,6 @@ import {
   stepNode,
   suppress,
 } from "#core/layer/index.js";
-import { asInvalidInput } from "../../fixture.js";
 
 const doc = (nodes: OrderDoc["nodes"]): OrderDoc => ({ nodes });
 

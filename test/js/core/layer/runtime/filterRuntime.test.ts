@@ -1,5 +1,6 @@
 // Unit tests for core/layer/runtime/filterRuntime — the public LayerApi filter
 // slot implementation over the internal per-map store.
+import { asDouble, asInvalidInput } from "../../fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   BUILTIN_FILTER_HOST,
@@ -15,7 +16,6 @@ import {
   type LayerFilterSlot,
 } from "#core/layer/index.js";
 import { bindFilterPersistence } from "#core/layer/runtime/filterRuntime.js";
-import { asDouble, asInvalidInput } from "../../fixture.js";
 
 /** The runtime handle the owner module hands back. Its type is not exported: a
  *  test-only import would make it a dead export. */
@@ -186,7 +186,11 @@ describe("filterRuntime — host lifecycle", () => {
       ],
     };
     runtime.registerFilterHost(
-      registration("L1", "p", makeHost({ normalize: () => asDouble<LayerFilter>(mutable) })),
+      registration(
+        "L1",
+        "p",
+        makeHost({ normalize: () => asDouble<LayerFilter>(mutable) }),
+      ),
     );
     expect(
       runtime.dispatchFilter(
@@ -274,7 +278,11 @@ describe("filterRuntime — host lifecycle", () => {
     const children = [{ kind: "atom", field: "score", op: "eq", value: 2 }];
     const shallow = Object.freeze({ kind: "or", children });
     runtime.registerFilterHost(
-      registration("L1", "p", makeHost({ normalize: () => asDouble<LayerFilter>(shallow) })),
+      registration(
+        "L1",
+        "p",
+        makeHost({ normalize: () => asDouble<LayerFilter>(shallow) }),
+      ),
     );
     runtime.dispatchFilter(
       { kind: "filter", id: "L1", source: "p", value: RANGE },
@@ -672,7 +680,12 @@ describe("filterRuntime — dispatch filter commands", () => {
     ]) {
       expect(
         runtime.dispatchFilter(
-          { kind: "filter", id: "L1", source: "p", value: asInvalidInput<LayerFilter>(bad) },
+          {
+            kind: "filter",
+            id: "L1",
+            source: "p",
+            value: asInvalidInput<LayerFilter>(bad),
+          },
           alwaysExists,
         ),
         JSON.stringify(bad),
@@ -929,7 +942,10 @@ describe("filterRuntime — dispatch filter commands", () => {
     ).toEqual({ ok: true, changed: false });
     // The default branch rejects unknown commands defensively.
     expect(
-      runtime.dispatchFilter(asInvalidInput<LayerFilterCommandUnion>({ kind: "bogus" }), alwaysExists),
+      runtime.dispatchFilter(
+        asInvalidInput<LayerFilterCommandUnion>({ kind: "bogus" }),
+        alwaysExists,
+      ),
     ).toEqual({
       ok: false,
       reason: "dispatch.unsupportedCommand",

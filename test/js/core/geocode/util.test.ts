@@ -1,3 +1,4 @@
+import { asInvalidInput } from "../../fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   featuresToItems,
@@ -8,7 +9,6 @@ import {
   toItems,
   withParams,
 } from "#core/geocode/index.js";
-import { asInvalidInput } from "../../fixture.js";
 
 describe("interpolate", () => {
   it("substitutes known placeholders and URL-encodes values", () => {
