@@ -27,7 +27,7 @@ class MeasureMode {
 
   mgr: MeasureManager;
   map: L.Map;
-  layers: CreateLayersAPI;
+  layers: LayersHandle;
   modeCleanup: (() => void) | null;
   /** Config, translators and logger are the manager's — one translation table
    *  per control instance, not per mode. */
@@ -240,7 +240,7 @@ class PreviewMode extends MeasureMode {
  * directly when toggling visibility or tearing down.
  */
 const mountMeasureDelIcon = (
-  layers: CreateLayersAPI,
+  layers: LayersHandle,
   latlng: L.LatLngExpression,
   opts: { title?: string; iconAnchor?: [number, number] },
   /** Omit for pure create+mount (no click handler) — circle wires delete in
@@ -324,7 +324,7 @@ const wireFinalized = (
  */
 const attachDelLifecycle = (
   mgr: MeasureManager,
-  layers: CreateLayersAPI,
+  layers: LayersHandle,
   delMarkers: L.Marker[],
   opts: {
     id: string;

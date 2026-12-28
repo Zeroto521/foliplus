@@ -22,12 +22,12 @@ const mountHint = () => {
 /** The manager carries its own map object; makeCtrl mirrors the window.map
  *  foliplus stub onto it, so the owner must be registered on that map. */
 const mountOwner = (map: L.Map) => {
-  // This fixture writes a bare LayerAPI stub; mirror the owner table's verdict.
-  Object.defineProperty(map.foliplus!.LayerAPI!, "LayerControlMounted", {
+  // This fixture writes a bare LayerApi stub; mirror the owner table's verdict.
+  Object.defineProperty(map.foliplus!.layerApi!, "isLayerControlMounted", {
     value: true,
     configurable: true,
   });
-  registerLayerControl(map, map.foliplus!.LayerAPI!);
+  registerLayerControl(map, map.foliplus!.layerApi!);
 };
 
 const settle = async (ctrl: ReturnType<typeof makeCtrl>) => {
@@ -55,7 +55,7 @@ describe("HeatmapControl empty-source hint", () => {
     // LayerControl visibility only controls the map draw: the heatmap keeps
     // its own source list, so a hidden layer is selectable and not "missing".
     const m = makeManager();
-    Object.defineProperty(window.map.foliplus!.LayerAPI!, "layers", {
+    Object.defineProperty(window.map.foliplus!.layerApi!, "layers", {
       get: () => [],
       configurable: true,
     });
@@ -75,7 +75,7 @@ describe("HeatmapControl empty-source hint", () => {
 
   it("keeps the no-layer hint when the map really has no point layer", async () => {
     const m = makeManager();
-    Object.defineProperty(window.map.foliplus!.LayerAPI!, "layers", {
+    Object.defineProperty(window.map.foliplus!.layerApi!, "layers", {
       get: () => [],
       configurable: true,
     });
@@ -95,7 +95,7 @@ describe("HeatmapControl empty-source hint", () => {
     );
   });
 
-  it("reads LayerControlMounted from the handle even when an owner is registered", async () => {
+  it("reads isLayerControlMounted from the handle even when an owner is registered", async () => {
     // The death RED for the documented slot: a regression back to the owner
     // table would see hasLayerControl=true here and show no_layer instead.
     const m = makeManager();
@@ -104,7 +104,7 @@ describe("HeatmapControl empty-source hint", () => {
     const ctrl = makeCtrl(m);
     mounted.push({ ctrl });
     mountOwner(ctrl.mgr.map);
-    Object.defineProperty(ctrl.mgr.map.foliplus!.LayerAPI!, "LayerControlMounted", {
+    Object.defineProperty(ctrl.mgr.map.foliplus!.layerApi!, "isLayerControlMounted", {
       value: false,
       configurable: true,
     });
@@ -121,7 +121,7 @@ describe("HeatmapControl empty-source hint", () => {
 
   it("clears the stale hint when a source appears after the settle pass", async () => {
     const m = makeManager();
-    Object.defineProperty(window.map.foliplus!.LayerAPI!, "layers", {
+    Object.defineProperty(window.map.foliplus!.layerApi!, "layers", {
       get: () => [],
       configurable: true,
     });

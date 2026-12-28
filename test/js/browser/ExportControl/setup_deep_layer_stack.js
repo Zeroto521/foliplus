@@ -5,7 +5,7 @@
   // layers put the top pane at 600 + 30*10 = 900.
   //
   // folium names the map uniquely (`var map_xxx = L.map(...)`); recover it
-  // from the page the same way read_map_name does, then look up LayerAPI.
+  // from the page the same way read_map_name does, then look up LayerApi.
   let map = window.map || window.__map;
   if (!map || !map.foliplus) {
     for (const s of document.querySelectorAll("script")) {
@@ -16,10 +16,10 @@
       }
     }
   }
-  const api = map && map.foliplus && map.foliplus.LayerAPI;
+  const api = map && map.foliplus && map.foliplus.layerApi;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   if (!api || typeof api.createCanvas !== "function") {
-    return { ok: false, why: "LayerAPI.createCanvas unavailable", hasMap: !!map };
+    return { ok: false, why: "LayerApi.createCanvas unavailable", hasMap: !!map };
   }
   for (let i = 0; i < 30; i++) {
     const cvs = api.createCanvas({

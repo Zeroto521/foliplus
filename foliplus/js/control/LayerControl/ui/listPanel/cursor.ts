@@ -80,8 +80,10 @@ const refOf = (el: HTMLElement): CursorRef => {
   return key ? { kind: ROW_KIND.FOLDER, role, key } : { kind: ROW_KIND.ROLE, role };
 };
 
-/** The one row lookup both re-home paths share (the rebuild-grade restore
- *  and the incremental reconcile): kind-keyed, so a layer named "overlay"
+/** The one row lookup all three re-home paths share — the rebuild-grade
+ *  restore (`restoreCursor`), the incremental identity reconcile
+ *  (`reconcileCursorByIdentity`) and the in-place fold repaint
+ *  (`reconcileCursorAfterFold`): kind-keyed, so a layer named "overlay"
  *  never resolves to the overlay role header and back.
  *
  *  Linear over the panel rows on purpose: the row count is the visible

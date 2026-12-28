@@ -28,7 +28,7 @@ const makeControl = <E extends Partial<SearchControlCtx>>(
   const marker = { kind: "marker" } as unknown as L.Marker;
   const delIcon = { kind: "delIcon" } as unknown as L.Marker;
   const cache = new Cache<string, object>(50);
-  cache.set("abc", [{ display_name: "cached" }]);
+  cache.set("abc", [{ displayName: "cached" }]);
   return {
     ...ctx(),
     inp: inpWithValue("B"),
@@ -117,7 +117,7 @@ describe("destroyControl — owned resources", () => {
     const ctrl = makeControl({
       log: { ...ctx().log, warn },
       panelFloating: {
-        release: () => {
+        dispose: () => {
           throw new Error("boom");
         },
         repin: () => {},
@@ -154,7 +154,7 @@ describe("destroyControl — late async results", () => {
     vi.mocked(window.map.foliplus.hint.clear).mockClear();
     vi.mocked(map.flyTo).mockClear();
 
-    pending[0]({ lat: 2, lng: 2, display_name: "B place" });
+    pending[0]({ lat: 2, lng: 2, displayName: "B place" });
     await flushMacrotask();
     await flushMacrotask();
 

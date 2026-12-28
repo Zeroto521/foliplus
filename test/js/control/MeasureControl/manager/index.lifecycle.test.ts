@@ -490,7 +490,7 @@ describe("MeasureManager — label cleanup", () => {
   it("styleApply.labelShow calls setLabelsVisible", () => {
     const { manager, map } = makeLabelManager();
     const createLayers = (
-      map.foliplus!.LayerAPI as unknown as { createLayers: ReturnType<typeof vi.fn> }
+      map.foliplus!.layerApi as unknown as { createLayers: ReturnType<typeof vi.fn> }
     ).createLayers;
     const opts = createLayers.mock.calls[0][0] as {
       styleApply: (patch: { label?: Record<string, unknown> }) => void;
@@ -505,7 +505,7 @@ describe("MeasureManager — label cleanup", () => {
   it("styleApply.labelCollide calls setLabelCollide", () => {
     const { manager, map } = makeLabelManager();
     const createLayers = (
-      map.foliplus!.LayerAPI as unknown as { createLayers: ReturnType<typeof vi.fn> }
+      map.foliplus!.layerApi as unknown as { createLayers: ReturnType<typeof vi.fn> }
     ).createLayers;
     const opts = createLayers.mock.calls[0][0] as {
       styleApply: (patch: { label?: Record<string, unknown> }) => void;
@@ -520,7 +520,7 @@ describe("MeasureManager — label cleanup", () => {
   it("styleApply ignores a patch without typed label fields", () => {
     const { manager, map } = makeLabelManager();
     const createLayers = (
-      map.foliplus!.LayerAPI as unknown as { createLayers: ReturnType<typeof vi.fn> }
+      map.foliplus!.layerApi as unknown as { createLayers: ReturnType<typeof vi.fn> }
     ).createLayers;
     const opts = createLayers.mock.calls[0][0] as {
       styleApply: (patch: { label?: Record<string, unknown> }) => void;

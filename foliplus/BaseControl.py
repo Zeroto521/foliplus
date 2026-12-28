@@ -180,7 +180,7 @@ class BaseControl(JSCSSMixin, MacroElement):
         A lightweight assertion point: it exposes the resolved code without
         rendering, which would otherwise require the full Jinja2 + dist pipeline.
         """
-        return self._locale.code if self._locale else ""
+        return self._locale.language if self._locale else ""
 
     @property
     def _config_block(self) -> str:
@@ -209,7 +209,7 @@ class BaseControl(JSCSSMixin, MacroElement):
         # Built-in component tables are injected once per map in
         # window.foliplus.componentTables. Only user-custom strings
         # (LocaleConfig.from_json) need to ship per-instance in CONFIG.
-        code = self._locale.code if self._locale else ""
+        code = self._locale.language if self._locale else ""
         strings = self._locale._strings if self._locale else {}
         builtins = _load_tables(f"{self._name}.*.json")
         custom = strings and strings != builtins.get(code, {})

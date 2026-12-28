@@ -154,6 +154,16 @@ describe("pure folder helpers (kept from the order-helper era)", () => {
     expect(next.endsWith(" 2")).toBe(true);
   });
 
+  it("nextFolderDefaultName counts a renamed branch's display name as taken", () => {
+    // The branch keeps its key "roads" but displays "Highways" after a rename;
+    // a fresh folder whose base is the current spelling must not collide.
+    const l = layout({
+      folders: [{ key: "roads", name: "Highways" }],
+      order: { overlay: ["roads"] },
+    });
+    expect(nextFolderDefaultName(l, "overlay", "Highways")).toBe("Highways 2");
+  });
+
   it("nextFolderDefaultName ignores members of a different role", () => {
     const l = layout({
       folders: [{ key: "new folder", name: "new folder" }],

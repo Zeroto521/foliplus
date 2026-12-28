@@ -1,5 +1,5 @@
 () => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   if (!api) return null;
   const z = sel => {

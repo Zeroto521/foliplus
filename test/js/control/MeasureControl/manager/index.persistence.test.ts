@@ -2,7 +2,7 @@
 import {
   makeControlEnv,
   makeManager,
-  mockLayerAPI,
+  mockLayerApi,
   resetMeasureControlState,
 } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -16,10 +16,13 @@ afterEach(resetMeasureControlState);
 describe("MeasureManager — persistence", () => {
   it("restoreMeasurements reports its layer content change on load", () => {
     const { manager } = makeManager();
-    const dataChanged = vi.spyOn(manager.map.foliplus!.LayerAPI, "dataChanged");
+    const notifyDataChanged = vi.spyOn(
+      manager.map.foliplus!.layerApi,
+      "notifyDataChanged",
+    );
     // Direct call (after constructor already emitted once).
     manager.restoreMeasurements();
-    expect(dataChanged).toHaveBeenCalledWith(manager.layerId);
+    expect(notifyDataChanged).toHaveBeenCalledWith(manager.layerId);
   });
 
   it("nextMeasurementId increments counter and includes type", () => {
@@ -33,7 +36,7 @@ describe("MeasureManager — persistence", () => {
   it("featureCountProvider reports the live measurement count to LayerControl", () => {
     const { manager, map } = makeManager();
     const opts = (
-      map.foliplus.LayerAPI.createLayers.mock.calls as unknown as unknown[][]
+      map.foliplus.layerApi.createLayers.mock.calls as unknown as unknown[][]
     )[0][0] as { featureCountProvider: () => number };
     manager.store.hydrate([{}, {}, {}]);
     expect(opts.featureCountProvider()).toBe(3);
@@ -44,7 +47,7 @@ describe("MeasureManager — persistence", () => {
   it("metaProvider reports per-mode counts with T-locale keys", () => {
     const { manager, map } = makeManager();
     const opts = (
-      map.foliplus.LayerAPI.createLayers.mock.calls as unknown as unknown[][]
+      map.foliplus.layerApi.createLayers.mock.calls as unknown as unknown[][]
     )[0][0] as { metaProvider: () => Record<string, number> };
     expect(typeof opts.metaProvider).toBe("function");
 
@@ -193,7 +196,7 @@ describe("MeasureManager — standalone filter boundary", () => {
       filter: null,
     };
     const env = makeControlEnv();
-    const layers = mockLayerAPI();
+    const layers = mockLayerApi();
     const container = document.createElement("div");
     const map = {
       getContainer: () => container,
@@ -206,13 +209,13 @@ describe("MeasureManager — standalone filter boundary", () => {
         hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
         interaction: { shortcuts: [] as Array<Record<string, unknown>> },
         events: { emit: vi.fn(), publish: vi.fn() },
-        LayerAPI: { createLayers: vi.fn(() => layers), dataChanged: vi.fn() },
+        layerApi: { createLayers: vi.fn(() => layers), notifyDataChanged: vi.fn() },
       },
     };
     // No configureTestFilterStore: the manager uses the map-level runtime's
     // in-memory seam, never a second order-document adapter. The lightweight
-    // standalone runtime behind the test's LayerAPI face mirrors the public
-    // LayerAPI filter slot without a LayerControl registry.
+    // standalone runtime behind the test's LayerApi face mirrors the public
+    // LayerApi filter slot without a LayerControl registry.
     let record: Parameters<typeof bindFilterPersistence>[1] extends {
       write: (next: infer R, layerId: string) => void;
     }
@@ -224,11 +227,11 @@ describe("MeasureManager — standalone filter boundary", () => {
         record = next;
       },
     });
-    Object.assign(map.foliplus.LayerAPI as Record<string, unknown>, {
+    Object.assign(map.foliplus.layerApi as Record<string, unknown>, {
       registerFilterHost: (registration: unknown) =>
         runtime.registerFilterHost(registration as never),
       setFilterDeclaration: (layerId: string, source: string, declared: unknown) =>
-        runtime.setDeclaration(layerId, source, declared as never),
+        runtime.setFilterDeclaration(layerId, source, declared as never),
       getFilterValue: (layerId: string, source: string) =>
         runtime.getFilter(layerId, source),
       getFilterSlot: (layerId: string, source: string) =>

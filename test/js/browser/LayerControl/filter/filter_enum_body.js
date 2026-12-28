@@ -6,7 +6,7 @@
 // publishes the same events a real component would, so the row and the panel
 // repaint through the normal signal path.
 async () => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   const bus = window.__layerCtrl.mgr.events;
   if (!api || !bus) return null;
   const ID = "__filter_enum_probe__";

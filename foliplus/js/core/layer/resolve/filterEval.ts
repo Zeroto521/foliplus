@@ -189,7 +189,9 @@ const compileExpr = (expr: FilterExpr): CompiledPredicate => {
 const COMPILED_LIMIT = 512;
 const compiledCache = new Map<string, CompiledPredicate>();
 
-const compileFilter = (filter: LayerFilter): CompiledPredicate | undefined => {
+const compileFilter = (
+  filter: LayerFilter | undefined,
+): CompiledPredicate | undefined => {
   if (!filter) return undefined;
   const key = filterKey(filter);
   const hit = compiledCache.get(key);
@@ -208,7 +210,7 @@ const compileFilter = (filter: LayerFilter): CompiledPredicate | undefined => {
  *  matches everything, exactly as in {@link matchesValues}. */
 const compiledMatches = (
   fields: Readonly<Record<string, unknown>>,
-  filter: LayerFilter,
+  filter: LayerFilter | undefined,
 ): boolean => {
   const compiled = compileFilter(filter);
   return compiled ? compiled(fields) : true;
@@ -233,7 +235,7 @@ const filterStep = (range: readonly [number, number]): number => {
 
 /** Stable string key for a filter AST — same shape, same key, so a drag
  *  that keeps the same band does not invalidate a render cache. */
-const filterKey = (filter: LayerFilter): string =>
+const filterKey = (filter: LayerFilter | undefined): string =>
   filter ? JSON.stringify(filter) : "";
 
 /** Validate + clamp a filter AST against a snapshot: an unknown field or
@@ -241,9 +243,9 @@ const filterKey = (filter: LayerFilter): string =>
  *  equal to the full extent is the same state as "no filter" because a
  *  full-range atom would still exclude points missing the field. */
 const normalizeFilter = (
-  filter: LayerFilter,
+  filter: LayerFilter | undefined,
   snapshot: LayerSnapshot | null,
-): LayerFilter => {
+): LayerFilter | undefined => {
   if (!filter) return undefined;
   if (filter.kind !== FILTER_KIND.ATOM) return filter;
   const bounds = snapshot?.ranges[filter.field];
@@ -262,7 +264,7 @@ const normalizeFilter = (
  *  the aggregation reads. No filter or no snapshot → every index. */
 const selectIndices = (
   snapshot: LayerSnapshot | null,
-  filter: LayerFilter,
+  filter: LayerFilter | undefined,
   total: number,
 ): Set<number> => {
   const include = new Set<number>();
@@ -290,8 +292,10 @@ const pickFilterField = (
 
 /** Equality for stored filters (undefined = no filter). One canonical
  *  comparison so the write path and the revalidation tail cannot disagree. */
-const filtersEqual = (a: LayerFilter, b: LayerFilter): boolean =>
-  JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
+const filtersEqual = (
+  a: LayerFilter | undefined,
+  b: LayerFilter | undefined,
+): boolean => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /** A filter survives a field change only while it is still bound to that
  *  field; a different effective field drops it. A boolean tree has no field
@@ -305,7 +309,10 @@ const filtersEqual = (a: LayerFilter, b: LayerFilter): boolean =>
  *  `pickFilterField` and may be empty when the snapshot exposes no numeric
  *  field; an empty value simply fails the leaf comparison, while a tree is
  *  still kept. */
-const dropStaleFilter = (prev: LayerFilter, field: string): LayerFilter =>
+const dropStaleFilter = (
+  prev: LayerFilter | undefined,
+  field: string,
+): LayerFilter | undefined =>
   prev && (!("field" in prev) || prev.field === field) ? prev : undefined;
 
 export {

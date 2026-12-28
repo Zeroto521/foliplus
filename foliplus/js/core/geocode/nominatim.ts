@@ -92,7 +92,7 @@ const toItem = (r: Record<string, unknown> | null | undefined): SuggestItem | nu
     lng: String(r.lon ?? r.lng),
     lat: String(r.lat),
     name: typeof r.name === "string" ? r.name : undefined,
-    display_name: typeof r.display_name === "string" ? r.display_name : "",
+    displayName: typeof r.display_name === "string" ? r.display_name : "",
   };
 };
 

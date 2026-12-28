@@ -7,7 +7,7 @@ import { saveState } from "../state.js";
 import { styleCapability } from "../style/index.js";
 import type { LayerUI } from "../surface.js";
 import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
-import { filterCapabilityOf, isFilterCapable } from "./filter.js";
+import { filterCapabilityOf } from "./filter.js";
 import { clearSurface, openSurface, registerSurfaceCloser } from "./openSurface.js";
 import { finishRename } from "./rename.js";
 import { EVENTS, VIEW_CHANGE_HINT_KIND } from "#core/event/index.js";
@@ -21,7 +21,7 @@ import { HINT_DURATION } from "#core/overlay/index.js";
 import { createInlineEditInput, dom } from "#platform/dom.js";
 import * as Icons from "#platform/icon.js";
 import { throttleRaf } from "#platform/throttle.js";
-import { FORM_CLASS, PANEL_CLASS, SIDE, placeSurface } from "#ui/index.js";
+import { FORM_CLASS, PANEL_CLASS, SIDE, ariaBool, placeSurface } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { writeUiPreference } from "#control/LayerControl/domain/uiPreferenceWrite.js";
 import { readFolderFold } from "#control/LayerControl/fold/index.js";
@@ -303,7 +303,10 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
   // (with the empty-state reason as tooltip) so the user is told why, instead
   // of opening an empty panel.
   const filterInfo = filterCapabilityOf(ui, layerId);
-  const filterHasFields = layerSupportsFilter(ui, layerId);
+  // One source: the controller's gate is the same judgement the public
+  // `LayerApi.canFilter` exposes (capability declaration + presence), so the
+  // menu row and a programmatic caller cannot disagree.
+  const filterHasFields = ui.c.canFilter(layerId);
   // Consistent with style: a hidden layer gets no visual feedback from a
   // filter action (the panel would target an invisible layer), so the entry
   // is disabled for the same reason style is. Tooltip priority mirrors
@@ -324,7 +327,7 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
               : filterHasFields
                 ? ui.T("filter_layer_tooltip")
                 : ui.T("filter_empty"),
-          "aria-disabled": filterDisabled ? "true" : "false",
+          "aria-disabled": ariaBool(filterDisabled),
         },
         { html: SVGs.ICON_FILTER },
         menuLabel(ui.T("filter_layer")),
@@ -369,7 +372,7 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
           : styleDisabled
             ? ui.T("style_label_no_data")
             : ui.T("style_layer_tooltip"),
-        "aria-disabled": styleDisabled ? "true" : "false",
+        "aria-disabled": ariaBool(styleDisabled),
       },
       { html: SVGs.ICON_STYLE },
       menuLabel(ui.T("style_layer")),
@@ -384,7 +387,7 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
     [CONST.DATA.ACTION]: CONST.ACTION.FOCUS_LAYER,
     role: "menuitem",
     title: focusDisabledTitle,
-    "aria-disabled": focusDisabled ? "true" : "false",
+    "aria-disabled": ariaBool(focusDisabled),
   };
 
   menu.appendChild(
@@ -498,24 +501,6 @@ const deleteModeFor = (ui: LayerUI, layerId: string): DeleteMode => {
  *  `deleteModeFor` and returns "delete" instead of "clear". */
 const isComponentLayer = (ui: LayerUI, layerId: string): boolean => {
   return typeof ui.c.layerRegistry.get(layerId)?.styleApply === "function";
-};
-
-/** Gate for the ⋮ filter entry. A row is filterable only
- *  when it declares the explicit filter capability (`filterProvider` +
- *  `filterSetter` — the component that owns the row's data, HeatmapControl
- *  today). Never inferred from style delegation: MeasureControl declares
- *  style delegation too and its rows are not filterable. The panel's
- *  reads and writes derive from the same declaration, so the gate, the
- *  panel and the owner cannot drift apart. */
-const layerSupportsFilter = (ui: LayerUI, layerId: string): boolean => {
-  const layer = ui.c.layerRegistry.get(layerId);
-  if (!isFilterCapable(layer)) return false;
-  // Generic data layers (LayerControl's own): an O(K) presence probe — never
-  // a full model build, so the menu row render stays O(K) per row.
-  // Heatmap/Measure/third-party owners declare their own model; their
-  // presence is dimension-driven and read through the existing fallback
-  // (a capable owner with a null model is an empty layer — disabled).
-  return ui.c.isFilterable(layerId) || layer.filterProvider() !== null;
 };
 
 /** A menu entry's label. Every entry wraps its text in a span so the flex
@@ -985,7 +970,7 @@ const openRoleMenu = (ui: LayerUI, item: HTMLElement) => {
         [CONST.DATA.ACTION]: CONST.ACTION.EXPAND_ALL,
         role: "menuitem",
         title: expandDisabled ? ui.T("expand_all_none") : ui.T("expand_all_tooltip"),
-        "aria-disabled": expandDisabled ? "true" : "false",
+        "aria-disabled": ariaBool(expandDisabled),
       },
       { html: SVGs.ICON_EXPAND_ALL },
       menuLabel(ui.T("expand_all")),
@@ -1001,7 +986,7 @@ const openRoleMenu = (ui: LayerUI, item: HTMLElement) => {
         title: collapseDisabled
           ? ui.T("collapse_all_none")
           : ui.T("collapse_all_tooltip"),
-        "aria-disabled": collapseDisabled ? "true" : "false",
+        "aria-disabled": ariaBool(collapseDisabled),
       },
       { html: SVGs.ICON_COLLAPSE_ALL },
       menuLabel(ui.T("collapse_all")),
@@ -1029,7 +1014,7 @@ const openRoleMenu = (ui: LayerUI, item: HTMLElement) => {
         title: cleanDisabled
           ? ui.T("clean_empty_folders_none")
           : ui.T("clean_empty_folders_tooltip"),
-        "aria-disabled": cleanDisabled ? "true" : "false",
+        "aria-disabled": ariaBool(cleanDisabled),
       },
       { html: Icons.ICON_DELETE },
       dom.el(

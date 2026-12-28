@@ -65,13 +65,13 @@ const makeMgr = (config: ComponentConfig = makeConfig()) => {
   });
 };
 
-/** Complete `CreateLayersAPI` fake typed against the production contract, so
+/** Complete `LayersHandle` fake typed against the production contract, so
  *  UI attach opts can be built without per-call assertions. `mainLayer` is a
  *  real Leaflet `LayerGroup` — captured once at module load from the real
  *  library before `installStubs()` replaces `window.L` (whose stub has no
  *  such class) — so the factory stays synchronous with no cast. */
 const realMainLayer = new RealLeaflet.LayerGroup();
-const makeFakeLayers = (): CreateLayersAPI => ({
+const makeFakeLayers = (): LayersHandle => ({
   mainLayer: realMainLayer,
   addLayer: vi.fn((l: L.Layer) => l),
   removeLayer: vi.fn(),

@@ -34,7 +34,7 @@ import type { LayerController } from "#control/LayerControl/controller.js";
 describe("HeatmapManager — style delegation", () => {
   function getCanvasOpts() {
     const createCanvas = (
-      window.map.foliplus!.LayerAPI as unknown as {
+      window.map.foliplus!.layerApi as unknown as {
         createCanvas: ReturnType<typeof vi.fn>;
       }
     ).createCanvas;
@@ -105,17 +105,17 @@ describe("HeatmapManager — style delegation", () => {
 
   it("labelShow styleApply patch touches the layer and leaves the announcement to the funnel", () => {
     const m = makeManager();
-    // makeManager builds a bare map stub; the styleApply patch reaches LayerAPI through
+    // makeManager builds a bare map stub; the styleApply patch reaches LayerApi through
     // this.map.foliplus (makeCtrl wires the same object).
     (m.map as unknown as { foliplus: unknown }).foliplus = window.map.foliplus;
-    const touchLayer = window.map.foliplus.LayerAPI.touchLayer;
+    const markLayerUpdated = window.map.foliplus.layerApi.markLayerUpdated;
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
 
     expect(opts.styleApply!({ label: { show: true } })).toBe(true);
 
-    expect(touchLayer).toHaveBeenCalledWith(m.layerId);
-    // LayerAPI.setLabel wraps this hook in core/layer/runtime/styleCommit; the
+    expect(markLayerUpdated).toHaveBeenCalledWith(m.layerId);
+    // LayerApi.setLabel wraps this hook in core/layer/runtime/styleCommit; the
     // component must not publish a second LAYER_STYLE_CHANGED.
     expect(emitSpy).not.toHaveBeenCalled();
   });
@@ -123,13 +123,13 @@ describe("HeatmapManager — style delegation", () => {
   it("labelFormat styleApply patch touches the layer and leaves the announcement to the funnel", () => {
     const m = makeManager();
     (m.map as unknown as { foliplus: unknown }).foliplus = window.map.foliplus;
-    const touchLayer = window.map.foliplus.LayerAPI.touchLayer;
+    const markLayerUpdated = window.map.foliplus.layerApi.markLayerUpdated;
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
 
     expect(opts.styleApply!({ label: { format: "comma" } })).toBe(true);
 
-    expect(touchLayer).toHaveBeenCalledWith(m.layerId);
+    expect(markLayerUpdated).toHaveBeenCalledWith(m.layerId);
     expect(emitSpy).not.toHaveBeenCalled();
   });
 
@@ -311,13 +311,13 @@ describe("HeatmapManager — style delegation", () => {
   it("borderWeight styleApply patch touches the layer and leaves the announcement to the funnel", () => {
     const m = makeManager();
     (m.map as unknown as { foliplus: unknown }).foliplus = window.map.foliplus;
-    const touchLayer = window.map.foliplus.LayerAPI.touchLayer;
+    const markLayerUpdated = window.map.foliplus.layerApi.markLayerUpdated;
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
 
     expect(opts.styleApply!({ border: { weight: 2.5 } })).toBe(true);
 
-    expect(touchLayer).toHaveBeenCalledWith(m.layerId);
+    expect(markLayerUpdated).toHaveBeenCalledWith(m.layerId);
     expect(emitSpy).not.toHaveBeenCalled();
   });
 
@@ -348,13 +348,13 @@ describe("HeatmapManager — style delegation", () => {
   it("borderColor styleApply patch touches the layer and leaves the announcement to the funnel", () => {
     const m = makeManager();
     (m.map as unknown as { foliplus: unknown }).foliplus = window.map.foliplus;
-    const touchLayer = window.map.foliplus.LayerAPI.touchLayer;
+    const markLayerUpdated = window.map.foliplus.layerApi.markLayerUpdated;
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
 
     expect(opts.styleApply!({ border: { color: "#00ff00" } })).toBe(true);
 
-    expect(touchLayer).toHaveBeenCalledWith(m.layerId);
+    expect(markLayerUpdated).toHaveBeenCalledWith(m.layerId);
     expect(emitSpy).not.toHaveBeenCalled();
   });
 });
@@ -387,7 +387,7 @@ describe("constructor — CONTRACT fields", () => {
 describe("featureCountProvider", () => {
   it("returns 0 when cachedFeatures is null", () => {
     makeManager();
-    const opts = window.map.foliplus.LayerAPI.createCanvas.mock.calls[0][0];
+    const opts = window.map.foliplus.layerApi.createCanvas.mock.calls[0][0];
     expect(opts.featureCountProvider()).toBe(0);
   });
 
@@ -397,7 +397,7 @@ describe("featureCountProvider", () => {
     // the row therefore report the kept features, while the unfiltered cell
     // total lives only in getFilterModel / the filter panel's Result.
     m.cache.features = [{}, {}, {}] as HeatmapManager["cache"]["features"];
-    const opts = window.map.foliplus.LayerAPI.createCanvas.mock.calls[0][0];
+    const opts = window.map.foliplus.layerApi.createCanvas.mock.calls[0][0];
     expect(opts.featureCountProvider()).toBe(3);
   });
 });
@@ -405,7 +405,7 @@ describe("featureCountProvider", () => {
 describe("NO_OP_ENV T fallback", () => {
   it("returns prefixed key when env is not provided", () => {
     // This test constructs the manager without an env, so it still needs the
-    // shared LayerAPI stub that makeManager() installs for the other tests.
+    // shared LayerApi stub that makeManager() installs for the other tests.
     // Install it here instead of relying on a previous test having run first.
     installHeatmapGlobals();
     const map = {
@@ -426,7 +426,7 @@ describe("NO_OP_ENV T fallback", () => {
   });
 });
 
-describe("HeatmapControl source content signal (LayerAPI integration)", () => {
+describe("HeatmapControl source content signal (LayerApi integration)", () => {
   let ctrl: LayerController;
   let map: any;
   let mgr: HeatmapManager;
@@ -453,15 +453,15 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
     // these assertions are about the owner-unit counts (cells kept / total),
     // so distinct cells keep the mapping to the old point totals legible.
     globalThis.h3.latLngToCell = vi.fn((lat: number, lng: number) => `${lat}:${lng}`);
-    // HeatmapManager reads the LayerAPI through the free `map` global
+    // HeatmapManager reads the LayerApi through the free `map` global
     // (window.map) in getSelectedPoints / publishCount. Point it at the real
     // controller mounted on the fixture map, and put the previous value back
-    // at teardown so a shuffled later test still sees the stub LayerAPI.
+    // at teardown so a shuffled later test still sees the stub LayerApi.
     originalFoliplus = window.map.foliplus;
     window.map.foliplus = map.foliplus;
     // The render path reads the free `map` global and the owner table is keyed
     // by that map object, so register the fixture's control on it.
-    registerLayerControl(window.map, map.foliplus!.LayerAPI!);
+    registerLayerControl(window.map, map.foliplus!.layerApi!);
     vi.spyOn(mgr, "redrawHeatmap").mockImplementation(() => {});
 
     vi.useFakeTimers();
@@ -728,8 +728,8 @@ describe("HeatmapControl source content signal (LayerAPI integration)", () => {
       // repaint that the host's own API still owes.
       (window as unknown as { map?: unknown }).map = {
         foliplus: {
-          LayerAPI: {
-            LayerControlMounted: true,
+          layerApi: {
+            isLayerControlMounted: true,
             view: () => ({ rows: [], version: 0 }),
           },
         },

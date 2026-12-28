@@ -239,7 +239,7 @@ class ExportRenderer {
     // when they pressed Export. A layer registered or unregistered after this
     // point does not join (or leave) the image — that is the contract, not an
     // oversight.
-    const api = this.map.foliplus!.LayerAPI;
+    const api = this.map.foliplus!.layerApi;
     // The id source is the registry order (layerIds), not view().rows: a
     // transient layer is on the map but stays out of the View by design. Each id
     // resolves to one frozen snapshot, so the export answers one question: the

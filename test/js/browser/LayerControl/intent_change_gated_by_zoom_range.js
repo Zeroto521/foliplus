@@ -16,7 +16,7 @@ data => {
   if (!ctrl) return { error: "no __layerCtrl" };
   const map = ctrl.mgr.map;
   const ui = ctrl.mgr.ui;
-  const api = map.foliplus.LayerAPI;
+  const api = map.foliplus.layerApi;
   const events = map.foliplus.events;
 
   const geo = L.geoJson(data);

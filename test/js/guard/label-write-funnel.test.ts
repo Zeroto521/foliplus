@@ -8,7 +8,7 @@
 // snapshot once, before any user intent exists.
 //
 // The write body moved to control/LayerControl/domain/labelWrite.ts; the
-// public style contract (LayerAPI.setStyle) reaches it through the owner. The allowlist
+// public style contract (LayerApi.setStyle) reaches it through the owner. The allowlist
 // follows the writer, not the controller; the three injected negatives prove
 // the scan can see a second call, a second writer stem and a deleted writer.
 import { walkFiles } from "./kit/sourceScan.js";

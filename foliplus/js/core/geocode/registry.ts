@@ -6,8 +6,7 @@ import { createNominatim } from "./nominatim.js";
 import { createPelias } from "./pelias.js";
 import { createPhoton } from "./photon.js";
 import { providerFromConfig } from "./providerConfig.js";
-import type { GeocodeProvider } from "./type.js";
-import type { ProviderConfig } from "#foliplus/config-schema.js";
+import type { CustomProvider, GeocodeProvider } from "./type.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("geocode");
@@ -75,7 +74,7 @@ const applyConfig = (
  * those as a declarative custom provider with distinct `id`s.
  */
 const resolveProvider = (
-  provider?: string | ProviderConfig,
+  provider?: string | CustomProvider,
   config?: Record<string, unknown> | null,
 ): GeocodeProvider => {
   if (typeof provider === "string") {

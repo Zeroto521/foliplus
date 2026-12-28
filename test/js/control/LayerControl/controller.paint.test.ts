@@ -1,4 +1,4 @@
-// test/js/control/LayerControl/controller.paint — LayerAPI.getPaint.
+// test/js/control/LayerControl/controller.paint — LayerApi.getPaint.
 //
 // getStyle is tested next door; this file pins the actual-paint read: the
 // registry boundary (unknown id null, registered id with no carrier an empty
@@ -6,7 +6,7 @@
 import { initFixture } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-describe("LayerAPI.getPaint", () => {
+describe("LayerApi.getPaint", () => {
   const wrap = (...leaves: unknown[]) => ({
     options: {},
     eachLayer: (cb: (l: unknown) => void) => leaves.forEach(cb),
@@ -96,9 +96,9 @@ describe("LayerAPI.getPaint", () => {
 
   it("is mounted on the public facade and versioned", () => {
     const { map } = initFixture();
-    const api = map.foliplus.LayerAPI;
+    const api = map.foliplus.layerApi;
 
-    expect(api.capabilities.version).toBe(9);
+    expect(api.capabilities.version).toBe(10);
     expect(api.getPaint("ghost")).toBeNull();
   });
 
@@ -109,7 +109,7 @@ describe("LayerAPI.getPaint", () => {
     });
     expect(manager.getPaint("gone1")?.color).toBe("#22a06b");
 
-    map.foliplus.LayerAPI.unregisterLayer("gone1");
+    map.foliplus.layerApi.unregisterLayer("gone1");
 
     expect(manager.getPaint("gone1")).toBeNull();
   });
@@ -120,7 +120,7 @@ describe("LayerAPI.getPaint", () => {
       data: [{ id: "hid1", name: "Hid", role: "overlay", layer }],
     });
     manager.map.hasLayer.mockReturnValue(true);
-    map.foliplus.LayerAPI.dispatch({ kind: "visibility", id: "hid1", visible: false });
+    map.foliplus.layerApi.dispatch({ kind: "visibility", id: "hid1", visible: false });
 
     // Paint is a property of the carrier, not of its visibility: a hidden
     // layer keeps its colors (a legend must not go blank on a toggle).

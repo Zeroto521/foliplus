@@ -116,7 +116,7 @@ const EMITTERS: Readonly<Record<StateDerivedEvent, readonly Permit[]>> = {
     {
       file: "foliplus/js/control/HeatmapControl/render/canvas.ts",
       reason:
-        "UI-local content-change repaint only (never when the core runtime already emitted for the same render); CONTENT/dataChanged ownership will absorb it",
+        "UI-local content-change repaint only (never when the core runtime already emitted for the same render); CONTENT/notifyDataChanged ownership will absorb it",
     },
     {
       file: "foliplus/js/control/HeatmapControl/ui/control.ts",

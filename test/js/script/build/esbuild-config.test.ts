@@ -63,7 +63,7 @@ describe("esbuildCfgFor", () => {
 
   it("attaches the schema fingerprint placeholder for the runtime check", () => {
     // The runtime compares __FOLIPLUS_SCHEMA__ (inlined) against the page's
-    // window.foliplus.schema_fingerprint and reports a schema-generation
+    // window.foliplus.contractFingerprint and reports a schema-generation
     // mismatch. Missing or malformed stamp fails the build in esbuildCfgFor.
     const cfg = esbuildCfgFor({ dev: false, root: ROOT });
     expect(cfg.define).toHaveProperty("__FOLIPLUS_SCHEMA__");

@@ -76,7 +76,7 @@ describe("getPointValue — additional gaps", () => {
 });
 
 describe("scanMapLayers", () => {
-  it("extracts point layers from LayerAPI", () => {
+  it("extracts point layers from LayerApi", () => {
     const m = makeManager();
     const info = { id: "layer1", name: "Points", extent: [] };
     stubPointLayers([info]);
@@ -89,7 +89,7 @@ describe("scanMapLayers", () => {
   it("keeps an empty source list on a lightweight API without view()", () => {
     const m = makeManager();
     stubPointLayers([{ id: "layer1", name: "Points" }]);
-    const api = window.map.foliplus!.LayerAPI;
+    const api = window.map.foliplus!.layerApi;
     Reflect.deleteProperty(api, "view");
 
     m.scanMapLayers();
@@ -101,7 +101,7 @@ describe("scanMapLayers", () => {
   it("treats a missing getLayer lookup as no source", () => {
     const m = makeManager();
     stubPointLayers([{ id: "layer1", name: "Points" }]);
-    const api = window.map.foliplus!.LayerAPI;
+    const api = window.map.foliplus!.layerApi;
     Reflect.deleteProperty(api, "getLayer");
 
     m.scanMapLayers();
@@ -112,7 +112,7 @@ describe("scanMapLayers", () => {
   it("falls back to the View row name when the layer lookup has none", () => {
     const m = makeManager();
     stubPointLayers([{ id: "layer1", name: "Row name" }]);
-    const api = window.map.foliplus!.LayerAPI;
+    const api = window.map.foliplus!.layerApi;
     api.getLayer = vi.fn((id: string) => ({
       id,
       name: "Row name",
@@ -218,7 +218,7 @@ describe("getSelectedPoints", () => {
     expect(m.getSelectedPoints()).toEqual([]);
   });
 
-  it("extracts points from LayerAPI and caches them", () => {
+  it("extracts points from LayerApi and caches them", () => {
     const m = makeManager();
     m.selectedLayerId = "layer1";
     m.pointLayers = [{ id: "layer1", name: "P", extent: [], count: 2 }];
@@ -359,7 +359,7 @@ describe("getBounds callback", () => {
       extend: vi.fn(),
     }));
     makeManager();
-    const opts = window.map.foliplus.LayerAPI.createCanvas.mock.calls[0][0] as {
+    const opts = window.map.foliplus.layerApi.createCanvas.mock.calls[0][0] as {
       getBounds: () => unknown;
     };
     expect(opts.getBounds()).toBeNull();

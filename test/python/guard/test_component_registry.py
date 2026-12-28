@@ -37,7 +37,15 @@ _NON_COMPONENT_JS_DIRS = frozenset({"core", "common", "runtime", "type"})
 _NON_CONTROL_DOC_ENTRIES = frozenset({"BaseControl", "LocaleConfig", "locale"})
 
 #: __all__ entries that are not control components.
-_NON_CONTROL_INIT_EXPORTS = frozenset({"BaseControl", "LocaleConfig"})
+_NON_CONTROL_INIT_EXPORTS = frozenset(
+    {
+        "BaseControl",
+        "CustomProvider",
+        "LocaleConfig",
+        "ProviderEndpoint",
+        "ProviderOverrides",
+    }
+)
 
 #: Locale tables shared by every control, not owned by one.
 _NON_LOCALE_TABLES = frozenset({"common"})
@@ -109,8 +117,33 @@ def _assert_two_way(rows: list[str], controls: set[str], *, source: str) -> None
 
 
 def _init_import_rows(text: str) -> list[str]:
-    """Control names in foliplus/__init__.py's import table."""
-    return re.findall(r"^from \.control\.(\w+) import \1$", text, re.M)
+    """Control names in foliplus/__init__.py's import table.
+
+    A control may be imported alone (``from .control.X import X``) or as part of
+    a parenthesized multi-name import (``from .control.X import A, B, X``); the
+    import module names the control in both forms, so long as the control is
+    actually one of the imported names.
+    """
+    rows: list[str] = []
+    lines = text.splitlines()
+    for index, line in enumerate(lines):
+        match = re.match(r"^from \.control\.(\w+) import\s*(.*)$", line)
+        if not match:
+            continue
+        module = match.group(1)
+        imported = match.group(2)
+        # A parenthesized multi-name import wraps across lines; gather until
+        # the closing paren so every imported name is visible to the check.
+        while "(" in imported and ")" not in imported and index + 1 < len(lines):
+            index += 1
+            imported += lines[index]
+        names = {
+            part.strip()
+            for part in imported.replace("(", " ").replace(")", " ").split(",")
+        }
+        if module in names:
+            rows.append(module)
+    return rows
 
 
 def _init_all_rows(text: str) -> list[str]:

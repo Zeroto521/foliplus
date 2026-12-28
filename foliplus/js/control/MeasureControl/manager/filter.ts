@@ -39,8 +39,8 @@ const filterDimension = (host: MeasureHost): FilterEnumDimension => {
 
 const normalizeMeasureFilter = (
   host: MeasureHost,
-  filter: LayerFilter,
-): LayerFilter => {
+  filter: LayerFilter | undefined,
+): LayerFilter | undefined => {
   if (filter?.kind !== FILTER_KIND.ENUM || filter.field !== CONST.FILTER.FIELD) {
     return undefined;
   }
@@ -93,7 +93,7 @@ const setFilter = (host: MeasureHost, filter: LayerFilter): void => {
 };
 
 /** The committed half — the store is the single write funnel. */
-const commitFilter = (host: MeasureHost, filter: LayerFilter): void => {
+const commitFilter = (host: MeasureHost, filter: LayerFilter | undefined): void => {
   const result = commitFilterFrame(host, FILTER_SOURCE.MEASURE, filter);
   if (!result.ok) return;
   if (filter === undefined) {
@@ -106,7 +106,7 @@ const commitFilter = (host: MeasureHost, filter: LayerFilter): void => {
 
 /** Panel-originated writes are coalesced: one store write per frame.
  *  The public setFilter stays synchronous and flushes pending first. */
-const queueFilter = (host: MeasureHost, filter: LayerFilter): void => {
+const queueFilter = (host: MeasureHost, filter: LayerFilter | undefined): void => {
   queueFilterFrame(host, FILTER_SOURCE.MEASURE, filter);
 };
 
@@ -202,7 +202,7 @@ const pruneItemLeaves = (host: MeasureHost): void => {
   }
 };
 
-const declaredMeasureFilter = (host: MeasureHost): LayerFilter => {
+const declaredMeasureFilter = (host: MeasureHost): LayerFilter | undefined => {
   const raw: unknown = host.config.filter;
   if (raw == null) return undefined;
   const declared = parsePersistedFilter(raw);

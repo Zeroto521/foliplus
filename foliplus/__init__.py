@@ -18,11 +18,17 @@ from .control.LayerControl import LayerControl
 from .control.LocateControl import LocateControl
 from .control.MeasureControl import MeasureControl
 from .control.ScaleControl import ScaleControl
-from .control.SearchControl import SearchControl
+from .control.SearchControl import (
+    CustomProvider,
+    ProviderEndpoint,
+    ProviderOverrides,
+    SearchControl,
+)
 from .locale import LocaleConfig
 
 __all__ = [
     "BaseControl",
+    "CustomProvider",
     "ExportControl",
     "FullscreenControl",
     "HeatmapControl",
@@ -30,6 +36,8 @@ __all__ = [
     "LocaleConfig",
     "LocateControl",
     "MeasureControl",
+    "ProviderEndpoint",
+    "ProviderOverrides",
     "ScaleControl",
     "SearchControl",
 ]

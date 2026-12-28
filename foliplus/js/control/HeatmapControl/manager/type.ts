@@ -7,7 +7,7 @@ import type { EventBus, SettledOperation } from "#core/event/index.js";
 import type {
   DelegatedStylePatch,
   FilterSourceHost,
-  LayerAPI,
+  LayerApi,
   LayerFilter,
   LayerFilterModel,
 } from "#core/layer/index.js";
@@ -21,7 +21,7 @@ import type { Logger } from "#platform/type.js";
 interface PointLayerInfo {
   id: string;
   name: string;
-  /** Source extent read as coordinates through LayerAPI, never a Leaflet handle. */
+  /** Source extent read as coordinates through LayerApi, never a Leaflet handle. */
   extent: Array<{ lat: number; lng: number }>;
   count: number;
 }
@@ -38,7 +38,7 @@ type HeatmapManagerEnv = {
 };
 
 /** The canvas API each manager owns (global alias from type/global.d.ts). */
-type CanvasAPI = CreateCanvasAPI;
+type CanvasApi = CanvasHandle;
 
 /** Which filter intents a reset clears: the selected source only (the panel's
  *  Clear button) or every source on the layer (a layer delete). */
@@ -76,10 +76,10 @@ interface HeatmapHost {
   styleProvider: () => Record<string, unknown>;
   styleApply: (patch: DelegatedStylePatch) => boolean;
   valueFallbackWarned: boolean;
-  overlay: CanvasAPI;
+  overlay: CanvasApi;
   sourceMeta: Record<string, string | number>;
   ui: HeatmapControlUI | null;
-  layerApi: LayerAPI;
+  layerApi: LayerApi;
   filterHost: FilterSourceHost;
   /** One idempotent unregister per registered source, keyed by source id. */
   filterHostDisposers: Map<string, () => void>;

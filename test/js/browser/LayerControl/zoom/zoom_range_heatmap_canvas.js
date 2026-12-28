@@ -4,7 +4,7 @@
   // map membership. This probe drives the row through the same two clicks a
   // user makes, then reads the canvas back to prove the write reached it.
   const map = window.map;
-  const api = map && map.foliplus && map.foliplus.LayerAPI;
+  const api = map && map.foliplus && map.foliplus.layerApi;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const factsOf = id => api.getExportFacts(id);
   const li = api ? layerList().find(l => l.id.startsWith("foliplus_heatmap")) : null;

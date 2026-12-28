@@ -57,7 +57,7 @@ describe("component compatibility wiring", () => {
     expect(source).toContain("const buildVersion = __FOLIPLUS_VERSION__;");
     expect(source).toContain("const schemaFingerprint = __FOLIPLUS_SCHEMA__;");
     expect(source).toContain("foliplus.version = buildVersion;");
-    expect(source).toContain("foliplus.schema = schemaFingerprint;");
+    expect(source).toContain("foliplus.runtimeFingerprint = schemaFingerprint;");
     expect(source).not.toContain("buildIdentity");
   });
 
@@ -90,7 +90,9 @@ describe("component compatibility wiring", () => {
       );
       expect(source, component).not.toContain("assertCompatible");
       expect(source, component).not.toContain("typeof window.foliplus.version");
-      expect(source, component).not.toContain("typeof window.foliplus.schema");
+      expect(source, component).not.toContain(
+        "typeof window.foliplus.runtimeFingerprint",
+      );
     }
   });
 });
@@ -172,11 +174,11 @@ describe.skipIf(!distReady)("build artifacts", () => {
     ).toBe(true);
   });
 
-  it("common JS exposes the flat schema fingerprint", () => {
+  it("common JS exposes the flat runtime fingerprint", () => {
     const content = readFileSync(resolve(distDir, "foliplus-common.min.js"), "utf-8");
-    const assignments = [...content.matchAll(/\.schema\s*=\s*([^,;]+)/g)].map(match =>
-      match[1].trim(),
-    );
+    const assignments = [
+      ...content.matchAll(/\.runtimeFingerprint\s*=\s*([^,;]+)/g),
+    ].map(match => match[1].trim());
     expect(
       assignments.some(
         assignment =>
@@ -184,7 +186,7 @@ describe.skipIf(!distReady)("build artifacts", () => {
           assignment === `'${SCHEMA_FINGERPRINT}'` ||
           /^[A-Za-z_$][\w$]*$/.test(assignment),
       ),
-      `unexpected schema assignments: ${assignments.join(" | ")}`,
+      `unexpected runtime fingerprint assignments: ${assignments.join(" | ")}`,
     ).toBe(true);
     expect(content).not.toContain("buildIdentity");
   });
@@ -250,16 +252,16 @@ describe.skipIf(!distReady)("build artifacts", () => {
       page.window.eval(content);
       const storage = page.window.foliplus.platform.storage;
       expect(Object.keys(storage).sort()).toEqual([
+        "deleteRecord",
         "loadRecord",
-        "removeRecord",
         "saveRecord",
         "scopedStorageKey",
       ]);
       // The published functions are the real ones, not empty placeholders.
       expect(storage.saveRecord("record", { a: 1 })).toBe(true);
       expect(storage.loadRecord("record")).toEqual({ a: 1 });
-      expect(storage.removeRecord("record")).toBe(true);
-      expect(storage.removeRecord("record")).toBe(false);
+      expect(storage.deleteRecord("record")).toBe(true);
+      expect(storage.deleteRecord("record")).toBe(false);
       expect(storage.loadRecord("record")).toBeNull();
       const map = { getContainer: () => ({ id: "map-7" }) };
       expect(storage.scopedStorageKey(map, "layer_doc")).toBe(
@@ -280,7 +282,7 @@ describe.skipIf(!distReady)("build artifacts", () => {
         },
       });
       expect(storage.loadRecord("record")).toBeNull();
-      expect(storage.removeRecord("record")).toBe(false);
+      expect(storage.deleteRecord("record")).toBe(false);
     } finally {
       page.window.close();
     }
@@ -483,7 +485,7 @@ const GATE_STORAGE = [
   "export const scopedStorageKey = () => {};",
   "export const loadRecord = () => {};",
   "export const saveRecord = () => {};",
-  "export const removeRecord = () => {};",
+  "export const deleteRecord = () => {};",
 ].join("\n");
 
 /** A throwaway project root with a foliplus/js + foliplus/css source tree. */

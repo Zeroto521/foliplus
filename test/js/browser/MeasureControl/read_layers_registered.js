@@ -1,1 +1,1 @@
-() => window.__measureManager.layers.registered();
+() => window.__measureManager.layers.isRegistered;

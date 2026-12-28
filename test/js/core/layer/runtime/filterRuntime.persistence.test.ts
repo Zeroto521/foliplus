@@ -6,7 +6,7 @@ import {
   FILTER_HOST_CONTRACT_VERSION,
   type FilterRecord,
   type FilterSourceHost,
-  ensureLayerAPI,
+  ensureLayerApi,
 } from "#core/layer/index.js";
 import { bindFilterPersistence } from "#core/layer/runtime/filterRuntime.js";
 
@@ -131,7 +131,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
     const runtime = runtimeOf(makeMap("restore") as never);
     runtime.restore("L1", "p", RANGE);
     expect(runtime.getFilter("L1", "p")).toBe(RANGE);
-    expect(runtime.getFilterSlot("L1", "p")?.owned).toBe(true);
+    expect(runtime.getFilterSlot("L1", "p")?.intentOwned).toBe(true);
     expect(runtime.sources("L1")).toContain("p");
   });
 
@@ -141,7 +141,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
     runtime.registerFilterHost(registration("L1", "p", makeHost()));
     expect(runtime.hasLayerState("L1")).toBe(true);
     const declaredOnly = runtimeOf(makeMap("layer-state-declared") as never);
-    declaredOnly.setDeclaration("D1", "p", RANGE);
+    declaredOnly.setFilterDeclaration("D1", "p", RANGE);
     expect(declaredOnly.hasLayerState("D1")).toBe(true);
     expect(declaredOnly.hasLayerState("ghost")).toBe(false);
     const recorded = runtimeOf(makeMap("layer-state-record") as never);
@@ -162,7 +162,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
     // A bare registered host is not droppable state.
     runtime.registerFilterHost(registration("L1", "p", makeHost()));
     expect(runtime.hasFilterState("L1")).toBe(false);
-    runtime.setDeclaration("L1", "p", RANGE);
+    runtime.setFilterDeclaration("L1", "p", RANGE);
     expect(runtime.hasFilterState("L1")).toBe(true);
     const written = runtimeOf(makeMap("filter-state-written") as never);
     written.restore("R1", "p", USER_RANGE);
@@ -197,7 +197,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
         persisted = next;
       },
     };
-    const api = ensureLayerAPI(map as never);
+    const api = ensureLayerApi(map as never);
     api.registerFilterHost(registration("L1", "generic", makeHost()));
     expect(
       api.dispatch({
@@ -208,10 +208,10 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
       }),
     ).toEqual({ ok: true, changed: true });
     expect(api.dispatch({ kind: "filterReset", id: "L1" })).toEqual({ ok: true });
-    expect(api.getFilterValue("L1", "generic")).toBeUndefined();
+    expect(api.getFilterValue("L1", "generic")).toBeNull();
     bindFilterPersistence(map as never, controllerAdapter);
     expect(persisted).toBeUndefined();
-    expect(api.getFilterValue("L1", "generic")).toBeUndefined();
+    expect(api.getFilterValue("L1", "generic")).toBeNull();
   });
 
   it("standalone whole-layer clear removes only that layer from an existing controller doc", () => {
@@ -229,7 +229,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
         persisted = next;
       },
     };
-    const api = ensureLayerAPI(map as never);
+    const api = ensureLayerApi(map as never);
     api.registerFilterHost(registration("L1", "generic", makeHost()));
     api.dispatch({
       kind: "filter",
@@ -240,7 +240,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
     api.dispatch({ kind: "filterReset", id: "L1" });
     bindFilterPersistence(map as never, controllerAdapter);
     expect(persisted).toEqual(oldOther);
-    expect(api.getFilterValue("L1", "generic")).toBeUndefined();
+    expect(api.getFilterValue("L1", "generic")).toBeNull();
     expect(api.getFilterValue("OTHER", "generic")).toEqual(RANGE);
   });
 
@@ -259,7 +259,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
         persisted = next;
       },
     };
-    const api = ensureLayerAPI(map as never);
+    const api = ensureLayerApi(map as never);
     api.registerFilterHost(registration("L1", "generic", makeHost()));
     api.dispatch({
       kind: "filter",
@@ -289,7 +289,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
         persisted = next;
       },
     };
-    const api = ensureLayerAPI(map as never);
+    const api = ensureLayerApi(map as never);
     api.registerFilterHost(registration("L1", "generic", makeHost()));
     bindFilterPersistence(map as never, controllerAdapter);
     expect(api.getFilterValue("L1", "generic")).toEqual(RANGE);

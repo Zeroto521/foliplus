@@ -189,9 +189,9 @@ const seedDeclaredFilter = (m: HeatmapManager) => {
   m.ensureFilterHost(sourceId);
   // A slot the user owns (a persisted record that says "cleared" or a
   // committed value) keeps the user out; a restored per-source filter
-  // (owned) also wins. Only an un-owned slot takes the declaration.
+  // (intentOwned) also wins. Only an un-owned slot takes the declaration.
   const slot = m.layerApi.getFilterSlot(m.layerId, sourceId);
-  if (slot?.owned) return;
+  if (slot?.intentOwned) return;
   if (slot?.value !== undefined) return;
   if (!m.state.declaredFilter) {
     if (m.state.declaredFilterInvalid) {

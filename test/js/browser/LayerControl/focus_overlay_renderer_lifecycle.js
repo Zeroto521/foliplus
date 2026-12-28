@@ -18,7 +18,7 @@
   const countSvgs = () => getPane()?.querySelectorAll("svg").length ?? 0;
 
   // Three layer rows so the probe can focus more than once.
-  const api = window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus.layerApi;
   const layerIds = [];
   for (let i = 0; i < 3; i++) {
     const id = `__fcyc_${i}`;

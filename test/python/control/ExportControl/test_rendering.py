@@ -19,7 +19,7 @@ class TestExportControlRendering:
         html = render_control(
             ExportControl(
                 filename="custom",
-                format="jpeg",
+                export_format="jpeg",
                 quality=0.8,
                 scale=1.5,
                 timeout=5000,
@@ -30,7 +30,7 @@ class TestExportControlRendering:
 
     def test_geotiff_format_in_html(self):
         """geotiff format is passed through to the HTML template."""
-        html = render_control(ExportControl(format="geotiff"))
+        html = render_control(ExportControl(export_format="geotiff"))
         assert "geotiff" in html
 
     def test_css_loaded(self):

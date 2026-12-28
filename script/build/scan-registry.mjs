@@ -8,7 +8,7 @@
  * (resolved via property-access patterns).  Output registers the exports used
  * by components on window.foliplus.core / .platform / BaseControl, enabling
  * esbuild to tree-shake unused exports from component bundles, plus the
- * explicitly declared public runtime surface (PUBLIC_RUNTIME_EXPORTS) that
+ * explicitly declared public runtime surface (PUBLIC_RUNTIME_MODULES) that
  * custom inline scripts read off the same globals.
  *
  * The scan is script/build/import-scan.mjs, shared with
@@ -27,6 +27,7 @@
  */
 import { help, parseArgs, runCli } from "../args.mjs";
 import { repoRoot, resolveJsRoot } from "./build-path.mjs";
+import { PUBLIC_RUNTIME_MODULES } from "./global-surface.mjs";
 import { canonicalSpec, scanSharedImports } from "./import-scan.mjs";
 import {
   existsSync,
@@ -284,13 +285,9 @@ const collectExportedNames = filePath => {
  *
  *  This widens the shared runtime only. Component bundles still externalize to
  *  the global and tree-shake to their own imports
- *  (script/build/global-namespace-plugin.mjs). */
-const PUBLIC_RUNTIME_EXPORTS = {
-  "platform/storage": {
-    public: ["loadRecord", "removeRecord", "saveRecord", "scopedStorageKey"],
-    internal: [],
-  },
-};
+ *  (script/build/global-namespace-plugin.mjs). `PUBLIC_RUNTIME_MODULES` is
+ *  imported from script/build/global-surface.mjs (the ONE source of truth);
+ *  there is no local alias, so the build and the guard cannot diverge. */
 
 /** The namespace key the generated registry publishes a spec under.
  *
@@ -371,7 +368,7 @@ const emittableNamespaceKeys = srcDir => {
  *  @param {Record<string, string[]>} usedExports
  *  @param {Record<string, {public: string[], internal: string[]}>} [manifest]
  *  @returns {Record<string, string[]>} */
-const mergePublicRuntimeExports = (usedExports, manifest = PUBLIC_RUNTIME_EXPORTS) => {
+const mergePublicRuntimeExports = (usedExports, manifest = PUBLIC_RUNTIME_MODULES) => {
   const merged = {};
   for (const [spec, names] of Object.entries(usedExports)) merged[spec] = [...names];
   for (const [spec, surface] of Object.entries(manifest)) {
@@ -398,7 +395,7 @@ const foldNamespaceKeys = specMap => {
  *  @param {string} srcDir
  *  @param {Record<string, {public: string[], internal: string[]}>} [manifest]
  *  @returns {string[]} */
-const publicRuntimeProblems = (srcDir, manifest = PUBLIC_RUNTIME_EXPORTS) => {
+const publicRuntimeProblems = (srcDir, manifest = PUBLIC_RUNTIME_MODULES) => {
   const problems = [];
   const emittable = emittableNamespaceKeys(srcDir);
   for (const [spec, surface] of Object.entries(manifest)) {
@@ -453,7 +450,7 @@ const publicRuntimeProblems = (srcDir, manifest = PUBLIC_RUNTIME_EXPORTS) => {
 const publicSurfaceProblems = (
   text,
   publishedNames,
-  manifest = PUBLIC_RUNTIME_EXPORTS,
+  manifest = PUBLIC_RUNTIME_MODULES,
 ) => {
   const problems = [];
   for (const [spec, surface] of Object.entries(manifest)) {
@@ -558,7 +555,7 @@ const emitNamespace = (
 const generateRegistry = (
   srcDirParam,
   buildJsParam,
-  manifest = PUBLIC_RUNTIME_EXPORTS,
+  manifest = PUBLIC_RUNTIME_MODULES,
 ) => {
   const defaults = resolvePaths({ root: repoRoot(import.meta.url) });
   const sourceDir = srcDirParam ?? defaults.srcDir;
@@ -596,7 +593,7 @@ const generateRegistry = (
       [
         "public runtime surface is out of sync with the source modules:",
         ...publicProblems.map(problem => `  - ${problem}`),
-        "Update PUBLIC_RUNTIME_EXPORTS in script/build/scan-registry.mjs.",
+        "Update PUBLIC_RUNTIME_MODULES in script/build/global-surface.mjs.",
       ].join("\n"),
     );
   }
@@ -716,7 +713,7 @@ const generateRegistry = (
       [
         "public runtime surface is declared but missing from the generated registry:",
         ...surfaceProblems.map(problem => `  - ${problem}`),
-        "Update PUBLIC_RUNTIME_EXPORTS or the emitter in script/build/scan-registry.mjs.",
+        "Update PUBLIC_RUNTIME_MODULES in script/build/global-surface.mjs or the emitter in script/build/scan-registry.mjs.",
       ].join("\n"),
     );
   }
@@ -759,7 +756,6 @@ const main = (argv = process.argv.slice(2)) => {
 };
 
 export {
-  PUBLIC_RUNTIME_EXPORTS,
   assertBarrelExports,
   collectExportSurface,
   collectExportedNames,

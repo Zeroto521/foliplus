@@ -40,29 +40,53 @@ _LAYER_ONLY_CONTEXTS = (
 )
 
 
+def _mask_strings(text: str) -> str:
+    """Blank every character inside (and the quotes of) a CSS string.
+
+    Same length as *text*, so indices line up. A ``;``, ``{`` or ``}`` inside a
+    quoted string (e.g. an attribute selector whose value is a data URI) is
+    selector text, not a block boundary — blanking it lets the scanner below
+    see only the structural punctuation.
+    """
+    out = list(text)
+    in_string: str | None = None
+    for index, char in enumerate(text):
+        if in_string is not None:
+            out[index] = " "
+            if char == in_string:
+                in_string = None
+            continue
+        if char in ("'", '"'):
+            in_string = char
+            out[index] = " "
+            continue
+    return "".join(out)
+
+
 def _rules(css: str) -> list[tuple[str, str]]:
     """Return (selector list, declarations) for every block in a nested sheet.
 
     The sheet is authored with nesting, so a block's selector is the text
-    between the previous `{`, `}` or `;` and its own `{`; declarations run to
-    the matching close brace. Comments are stripped first — prose is not a
-    selector.
+    between the previous structural `{`, `}` or `;` and its own `{`;
+    declarations run to the matching close brace. Comments are stripped first
+    — prose is not a selector.
 
-    This is a heuristic, not a parser: it assumes a selector carries no literal
-    `{`, `}` or `;`. That holds for the three sheets this guard reads (row.css,
-    menu.css, control.css — no data-URI, no custom-property value in a
-    selector). A stylesheet that ever puts one there needs a real parser; the
-    failure mode is a garbled selector, which surfaces as a confusing assertion
-    rather than a silent pass.
+    This is a scanner, not a full parser: it tracks braces over the text with
+    strings blanked, so a quoted `;`/`{`/`}` in a selector (an attribute value)
+    cannot move a boundary. Outside a string those three characters are
+    structural in CSS, so the scan is exact for a valid nested sheet; the only
+    residual is an at-rule body (``@media { ... }``), which surfaces as a rule
+    whose selector names no row class and is skipped by the callers.
     """
     text = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    structural = _mask_strings(text)
     rules: list[tuple[str, str]] = []
-    for match in re.finditer(r"\{", text):
+    for match in re.finditer(r"\{", structural):
         open_at = match.start()
         boundary = max(
-            text.rfind("{", 0, open_at),
-            text.rfind("}", 0, open_at),
-            text.rfind(";", 0, open_at),
+            structural.rfind("{", 0, open_at),
+            structural.rfind("}", 0, open_at),
+            structural.rfind(";", 0, open_at),
         )
         selector = re.sub(r"\s+", " ", text[boundary + 1 : open_at]).strip()
         if not selector:
@@ -70,9 +94,9 @@ def _rules(css: str) -> list[tuple[str, str]]:
         depth = 0
         close_at = len(text) - 1
         for index in range(open_at, len(text)):
-            if text[index] == "{":
+            if structural[index] == "{":
                 depth += 1
-            elif text[index] == "}":
+            elif structural[index] == "}":
                 depth -= 1
                 if depth == 0:
                     close_at = index
@@ -163,6 +187,17 @@ def test_has_class_rejects_a_longer_class_sharing_the_prefix():
     assert not _has_class(f".foliplus-drag{ROW[1:]}", ROW)
     assert _has_class(f"{ROLE_COMPOUND}:hover", ROLE_COMPOUND)
     assert not _has_class(f"{ROLE_COMPOUND}-extra", ROLE_COMPOUND)
+
+
+def test_rules_ignores_punctuation_inside_a_quoted_string():
+    """A `;`/`{`/`}` inside a quoted attribute value is selector text, not a
+    block boundary. The scanner blanks strings first, so a data-URI value
+    cannot move the boundary and garble the selector list.
+    """
+    css = '[data-x="a;b"] { color: red }'
+    assert _rules(css) == [('[data-x="a;b"]', " color: red ")]
+    nested = '[data-x="a;{b}"] &[data-y="c"] { color: red }'
+    assert _rules(nested) == [('[data-x="a;{b}"] &[data-y="c"]', " color: red ")]
 
 
 @pytest.mark.parametrize(

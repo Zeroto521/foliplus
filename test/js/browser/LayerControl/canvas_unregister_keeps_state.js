@@ -12,9 +12,9 @@ async () => {
   // deleteLayer dispatches by ownership (#499) — a component-owned layer
   // (styleApply present) only gets a LAYER_DELETED event and keeps its
   // stored state, while a user layer is retired and its record is pruned.
-  const api = window.map?.foliplus?.LayerAPI;
+  const api = window.map?.foliplus?.layerApi;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
-  if (!api) return { error: "no LayerAPI" };
+  if (!api) return { error: "no LayerApi" };
   // Writes are debounced (SAVE_DEBOUNCE_MS), so every read waits past the flush.
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const id = "__del_probe__";

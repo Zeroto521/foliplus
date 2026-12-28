@@ -467,12 +467,12 @@ describe("MeasureManager — applyEditMode", () => {
 
   it("clearAll drops the layer id from the stored order so a redraw lands on top", () => {
     const { manager, map } = makeManager();
-    const dropPersisted = vi.fn(() => true);
-    map.foliplus.LayerAPI.dropPersisted = dropPersisted;
+    const clearPersisted = vi.fn(() => true);
+    map.foliplus.layerApi.clearPersisted = clearPersisted;
 
     manager.clearAll();
 
-    expect(dropPersisted).toHaveBeenCalledWith(manager.layerId, "order");
+    expect(clearPersisted).toHaveBeenCalledWith(manager.layerId, "order");
   });
 
   it("setMode EDIT enters edit mode when off", () => {

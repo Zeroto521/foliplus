@@ -27,10 +27,10 @@ describe("LayerController", () => {
     vi.restoreAllMocks();
   });
 
-  describe("touchLayer", () => {
+  describe("markLayerUpdated", () => {
     it("delegates to the registry and reports whether the id was known", () => {
-      expect(manager.touchLayer("overlay1")).toBe(true);
-      expect(manager.touchLayer("nope")).toBe(false);
+      expect(manager.markLayerUpdated("overlay1")).toBe(true);
+      expect(manager.markLayerUpdated("nope")).toBe(false);
     });
 
     it("overwrites a published timestamp when the content changes at runtime", () => {
@@ -43,7 +43,7 @@ describe("LayerController", () => {
       manager.registerLayer({ id: "pub1", name: "Published", updatedAt: 1 });
       expect(manager.layerRegistry.get("pub1")?.updatedAt).toBe(1);
 
-      manager.touchLayer("pub1");
+      manager.markLayerUpdated("pub1");
       expect(manager.layerRegistry.get("pub1")?.updatedAt).toBe(1_000_000);
       clock.mockRestore();
     });
@@ -52,7 +52,7 @@ describe("LayerController", () => {
       // The lightweight stub and destroyed managers both report false rather
       // than throwing, so callers can use the boolean to decide whether to
       // show a hint.
-      expect(manager.touchLayer("ghost")).toBe(false);
+      expect(manager.markLayerUpdated("ghost")).toBe(false);
     });
   });
 
@@ -557,7 +557,7 @@ describe("LayerController", () => {
     const canvas = manager.createCanvas({ id: "A", name: "A" });
 
     expect(() => canvas.register()).toThrow(/role change/);
-    expect(canvas.registered()).toBe(false);
+    expect(canvas.isRegistered).toBe(false);
     // The face was prepared for mount and rolled back: no pane parent. (The
     // fixture's panes are detached divs, so "connected" is read through the
     // parent link, not isConnected.)
@@ -573,9 +573,9 @@ describe("LayerController", () => {
     // Once the conflict is gone, the same surface retries for real.
     manager.unregisterLayer("A");
     canvas.register();
-    expect(canvas.registered()).toBe(true);
+    expect(canvas.isRegistered).toBe(true);
     expect(canvas.canvas.parentElement).not.toBeNull();
     canvas.unregister();
-    expect(canvas.registered()).toBe(false);
+    expect(canvas.isRegistered).toBe(false);
   });
 });

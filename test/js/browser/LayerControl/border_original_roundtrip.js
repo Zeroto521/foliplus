@@ -26,7 +26,7 @@
 // Page.evaluate takes one argument, so the four arrive as a list. An omitted
 // tail stays undefined, which is what the read-only calls rely on.
 ([layerName, mode, color, weight] = []) => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const byName =
     api && Array.isArray(layerList())

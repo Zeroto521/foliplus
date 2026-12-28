@@ -16,7 +16,7 @@ import {
 } from "#core/event/index.js";
 
 /** The two origins a style commit carries on the public bus: a panel write is
- *  user intent, a host call through LayerAPI is programmatic. One definition
+ *  user intent, a host call through LayerApi is programmatic. One definition
  *  so no call site can drift a kind/via spelling. */
 const STYLE_ORIGIN = {
   PANEL: { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },

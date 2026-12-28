@@ -242,7 +242,7 @@ const EXPORT_FORMAT_SPEC: Record<ExportImageFormat, FormatSpec> = {
  * applied once, at download time. */
 const MIME_LOSSLESS = EXPORT_FORMAT_SPEC.png.mime;
 
-/** Resolve a runtime `CONFIG.format` to a table key. Python's `ExportControl`
+/** Resolve a runtime `CONFIG.export_format` to a table key. Python's `ExportControl`
  * rejects anything outside `EXPORT_FORMAT_SPEC`, so this only guards misconfiguration. */
 const resolveFormat = (raw: unknown): ExportImageFormat =>
   typeof raw === "string" &&
@@ -250,9 +250,9 @@ const resolveFormat = (raw: unknown): ExportImageFormat =>
     ? (raw as ExportImageFormat)
     : "png";
 
-/** The record for `CONFIG.format` — no cast, no DEFAULT fallback. */
+/** The record for `CONFIG.export_format` — no cast, no DEFAULT fallback. */
 const currentFormat = (): FormatSpec =>
-  EXPORT_FORMAT_SPEC[resolveFormat(CONFIG.format)];
+  EXPORT_FORMAT_SPEC[resolveFormat(CONFIG.export_format)];
 
 /**
  * Components that can hold a mode an export session conflicts with. The one

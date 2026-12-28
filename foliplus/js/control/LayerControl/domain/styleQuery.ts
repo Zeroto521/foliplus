@@ -81,7 +81,7 @@ const createStyleQuery = (deps: StyleQueryDeps) => {
      *  this returns null — callers that need a snapshot before the panel
      *  is ready should wait for the control's attach.
      *
-     *  @internal read surface; controller.getStyle is the public LayerAPI. */
+     *  @internal read surface; controller.getStyle is the public LayerApi. */
     snapshot(id: string): LayerStyleSnapshot | null {
       const ui = uiOf();
       if (!ui) return null;

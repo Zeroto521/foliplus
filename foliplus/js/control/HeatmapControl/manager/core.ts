@@ -90,13 +90,13 @@ class HeatmapManager {
    *  label controls (ui/label/labelControl). Reads live state; the drawer refreshes on
    *  LAYER_STYLE_CHANGED. */
   declare styleProvider: () => Record<string, unknown>;
-  /** The one delegated-style write — LayerAPI.setStyle validates the
+  /** The one delegated-style write — LayerApi.setStyle validates the
    *  patch and hand it here. It updates state, renders and persists, then
-   *  returns whether it painted. The LayerAPI funnel announces
+   *  returns whether it painted. The LayerApi funnel announces
    *  LAYER_STYLE_CHANGED once, so the component never emits it itself. */
   declare styleApply: (patch: DelegatedStylePatch) => boolean;
   valueFallbackWarned: boolean;
-  declare overlay: CreateCanvasAPI;
+  declare overlay: CanvasHandle;
   /**
    * Mutable metadata published to LayerControl's attributes panel (source
    * layer name + aggregation field). Created once and handed to createCanvas
@@ -119,11 +119,11 @@ class HeatmapManager {
    *  changes. `snapshotFromFeatures` normalizes the walked features; the
    *  filter evaluator (`matches`) reads `fields` directly.
    *  Invalidation: `onLayerChange` / `clearHeatmapCanvas`. */
-  /** The public LayerAPI filter slot — the Heatmap's single filter owner.
+  /** The public LayerApi filter slot — the Heatmap's single filter owner.
    *  Keyed by (this.layerId, source id), so a source switch keeps each
    *  source's filter attributed correctly (A → B → A restores A's filter).
    *  Every read/write/revalidate/drop goes through this public contract. */
-  declare layerApi: LayerAPI;
+  declare layerApi: LayerApi;
   /** One idempotent unregister per registered source, keyed by source id. */
   declare filterHostDisposers: Map<string, () => void>;
   /** The shared host object registered under every source's (layerId,

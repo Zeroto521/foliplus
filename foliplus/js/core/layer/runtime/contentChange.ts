@@ -3,7 +3,7 @@
 // A content change is one fact with three ordered effects: invalidate the
 // filter-derived snapshot, bump the per-map content revision, and publish the
 // terminal event. The revision owner is the map, not the LayerControl registry,
-// so the standalone LayerAPI and a mounted LayerController share one row.
+// so the standalone LayerApi and a mounted LayerController share one row.
 //
 // Reentrant calls are queued: a subscriber may report another content change
 // while the current one is dispatching. A report for an id already in flight

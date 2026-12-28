@@ -386,12 +386,12 @@ describe("LayerController", () => {
 
   // ── destroy lifecycle ──
 
-  it("mounts a narrow facade: the map's LayerAPI is not the controller", () => {
+  it("mounts a narrow facade: the map's LayerApi is not the controller", () => {
     // The type hides LayerController's internals, but the mounted object used
     // to be the controller itself, so a runtime holder could still reach
     // ui/domain/orderDoc/init/destroy. The facade makes the type and the
     // runtime the same boundary; layerapi-contract pins the full key set.
-    const api = map.foliplus.LayerAPI as unknown as Record<string, unknown>;
+    const api = map.foliplus.layerApi as unknown as Record<string, unknown>;
     expect(api).not.toBe(manager);
     for (const internal of [
       "ui",
@@ -403,13 +403,13 @@ describe("LayerController", () => {
       "layerRegistry",
       "persistence",
     ]) {
-      expect(internal in api, `internal ${internal} leaked through LayerAPI`).toBe(
+      expect(internal in api, `internal ${internal} leaked through LayerApi`).toBe(
         false,
       );
     }
     // Every contract slot consumers feature-detect must stay a getter:
-    // layerIds and LayerControlMounted are reads, capabilities is the frozen table.
-    for (const key of ["layerIds", "capabilities", "LayerControlMounted"]) {
+    // layerIds and isLayerControlMounted are reads, capabilities is the frozen table.
+    for (const key of ["layerIds", "capabilities", "isLayerControlMounted"]) {
       expect(
         Object.getOwnPropertyDescriptor(api, key)?.get,
         `${key} must stay a getter`,
@@ -418,11 +418,11 @@ describe("LayerController", () => {
     expect(api.view).toBeTypeOf("function");
     // The owner table says a full control is mounted, so the documented boolean
     // is true here and false on the lightweight stub (api.test.ts).
-    expect(api.LayerControlMounted).toBe(true);
+    expect(api.isLayerControlMounted).toBe(true);
   });
 
-  it("forwards every LayerAPI contract member to the controller", () => {
-    const api = map.foliplus.LayerAPI;
+  it("forwards every LayerApi contract member to the controller", () => {
+    const api = map.foliplus.layerApi;
     const tile = new window.L.TileLayer();
     const id = "facade_probe";
     manager.registerLayer({ id, name: "Facade", layer: tile });
@@ -446,7 +446,7 @@ describe("LayerController", () => {
       "object",
     );
     expect(typeof api.setStyle(id, {})).toBe("boolean");
-    expect(typeof api.touchLayer(id)).toBe("boolean");
+    expect(typeof api.markLayerUpdated(id)).toBe("boolean");
     expect(typeof api.dispatch({ kind: "uiIntent", id, intent: "reveal" })).toBe(
       "object",
     );
@@ -485,26 +485,26 @@ describe("LayerController", () => {
     expect(typeof invalidRelease).toBe("function");
     invalidRelease();
     expect(api.getFilterSlot(id, "generic")).toBeNull();
-    expect(typeof api.dropPersisted(id, "order")).toBe("boolean");
-    expect(typeof api.dropPersisted(id, "all")).toBe("boolean");
+    expect(typeof api.clearPersisted(id, "order")).toBe("boolean");
+    expect(typeof api.clearPersisted(id, "all")).toBe("boolean");
     expect(typeof api.moveLayer(id, "front")).toBe("boolean");
     expect(typeof api.moveLayer(id, "up")).toBe("boolean");
     expect(typeof api.moveLayer(id, "down")).toBe("boolean");
-    expect(api.dataChanged(id)).toBeUndefined();
+    expect(api.notifyDataChanged(id)).toBeUndefined();
     // Registered ids leave through the same contract.
     expect(typeof api.unregisterLayer(id)).toBe("boolean");
     expect(typeof api.deleteLayer("facade_layers")).toBe("boolean");
   });
 
-  it("destroy reverts to lightweight LayerAPI", () => {
-    expect(map.foliplus.LayerAPI).toBeDefined();
-    expect(map.foliplus.LayerAPI.layerIds.length).toBe(2);
+  it("destroy reverts to lightweight LayerApi", () => {
+    expect(map.foliplus.layerApi).toBeDefined();
+    expect(map.foliplus.layerApi.layerIds.length).toBe(2);
     manager.destroy();
-    // After destroy, LayerAPI is still valid (lightweight default) but
+    // After destroy, LayerApi is still valid (lightweight default) but
     // layerIds is empty and the DOM-typed legacy members are gone.
-    expect(map.foliplus.LayerAPI).toBeDefined();
-    expect(map.foliplus.LayerAPI.layerIds).toEqual([]);
-    expect(map.foliplus.LayerAPI.registerLayer).toBeUndefined();
+    expect(map.foliplus.layerApi).toBeDefined();
+    expect(map.foliplus.layerApi.layerIds).toEqual([]);
+    expect(map.foliplus.layerApi.registerLayer).toBeUndefined();
   });
 
   it("normalizes initial data into the full layerInfo field set", () => {
@@ -580,7 +580,7 @@ describe("LayerController", () => {
       expect(api.canvas.parentElement?.classList.contains("foliplus-layer-pane")).toBe(
         true,
       );
-      api.destroy();
+      api.dispose();
     } finally {
       map.getPane = realGetPane;
     }

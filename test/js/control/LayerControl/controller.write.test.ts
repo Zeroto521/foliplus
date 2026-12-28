@@ -1,4 +1,4 @@
-// test/js/control/LayerControl/controller.write — LayerAPI.setStyle write contract across the style domains.
+// test/js/control/LayerControl/controller.write — LayerApi.setStyle write contract across the style domains.
 import { initFixture } from "./ui/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
@@ -8,7 +8,7 @@ import { LABEL_DIMENSION } from "#control/LayerControl/ui/style/labelDimension.j
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
 describe("label write side", () => {
-  // The owned panel has one public write entry: LayerAPI.setLabel merges
+  // The owned panel has one public write entry: LayerApi.setLabel merges
   // the patch in the core label seam, stores the result as intent, repaints and
   // persists. These pin the write contract against the read side pinned above — a
   // partial patch resolves over the declaration, and the descriptor and the

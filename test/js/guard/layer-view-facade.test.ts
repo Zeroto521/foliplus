@@ -1,4 +1,4 @@
-// The layer-view facade guard: the public LayerAPI view is one derived projection.
+// The layer-view facade guard: the public LayerApi view is one derived projection.
 // applyOrder resolves once; view()/getLayer()/dispatch() must never open a second
 // row model or re-sort the facade output.
 import { initFixture } from "../control/LayerControl/ui/fixture.js";
@@ -6,7 +6,13 @@ import { sourcesUnder } from "./kit/sourceScan.js";
 import { codeOnly } from "./kit/vocabularyScan.js";
 import { relative, resolve } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { LayerAPI, LayerDetail, LayerRecord } from "#core/layer/index.js";
+import type {
+  LayerApi,
+  LayerDetail,
+  LayerRecord,
+  LayerView,
+  LayerViewRow,
+} from "#core/layer/index.js";
 
 const ROOT = process.cwd();
 const CONTROL_DIR = resolve(ROOT, "foliplus", "js", "control", "LayerControl");
@@ -89,7 +95,7 @@ describe("layer view facade guard", () => {
   });
 });
 
-const narrow = (api: LayerAPI): void => {
+const narrow = (api: LayerApi): void => {
   const layer: LayerDetail | null | undefined = api.getLayer?.("x");
   if (layer) {
     // @ts-expect-error the narrow LayerDetail has no internal hooks
@@ -105,17 +111,46 @@ void narrow;
 // fields must stay type-identical and the derived fields must never move back
 // onto the registry row.
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
-type SharedKey = "id" | "kind" | "name" | "role";
+type SharedKey = "id" | "name" | "role";
 const sharedSame: Same<
   Pick<LayerDetail, SharedKey>,
   Pick<LayerRecord, SharedKey>
 > = true;
+// `kind` is the public face of the record's `kind`: the same value under the
+// same name, so it is pinned here as one fact shared by both field sets.
+const kindSame: Same<LayerDetail["kind"], LayerRecord["kind"]> = true;
+void kindSame;
 const authorNameSame: Same<
   NonNullable<LayerDetail["authorName"]>,
   LayerRecord["authorName"]
 > = true;
 type AuthorOptional = undefined extends LayerDetail["authorName"] ? true : never;
 const authorNameStaysOptional: AuthorOptional = true;
+
+// ── the public view stays a row projection, not a second read channel ──────
+// View carries the derived rows and their version and nothing else: a filter
+// value (or any second notification payload) reaches consumers through the
+// per-key read (`getFilterValue`/`getFilterSlot`) and its own event, never
+// through this snapshot. Pinning both levels — the envelope and one row —
+// keeps a future field from being added "just for the view".
+type ViewKey = keyof LayerView;
+const viewIsRowsAndVersionOnly: Same<ViewKey, "rows" | "version"> = true;
+// One row is the render shape the panel paints. Filter state, capabilities and
+// every other derived fact stay out: a row that carried them would be a second
+// source for the same fact.
+type ViewRowKey = keyof LayerViewRow;
+const viewRowIsRenderShapeOnly: Same<
+  ViewRowKey,
+  | "key"
+  | "id"
+  | "kind"
+  | "name"
+  | "role"
+  | "parentKey"
+  | "path"
+  | "order"
+  | "authorName"
+> = true;
 // Never called: the body is a compile-time assertion only, so a cast to the
 // row type cannot throw at runtime.
 const recordHasNoDerivedFields = (row: LayerRecord): void => {
@@ -130,3 +165,5 @@ void recordHasNoDerivedFields;
 void sharedSame;
 void authorNameSame;
 void authorNameStaysOptional;
+void viewIsRowsAndVersionOnly;
+void viewRowIsRenderShapeOnly;

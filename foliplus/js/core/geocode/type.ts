@@ -1,13 +1,14 @@
 // core/geocode/type — Geocode provider layer: shared type definitions.
 // Pure types only (no runtime logic); imported by the runtime geocoder and
 // by components (e.g. SearchControl) so the provider contract lives in one place.
+import type { NormalizerSpec } from "./normalizer.js";
 
 /** A normalized geocoding result, provider-agnostic (WGS84, strings for precision). */
 interface SuggestItem {
   lng: string;
   lat: string;
   name?: string;
-  display_name: string;
+  displayName: string;
 }
 
 /**
@@ -66,7 +67,20 @@ interface GeocodeProvider {
 interface GeocodeResult {
   lng: number;
   lat: number;
-  display_name: string;
+  displayName: string;
 }
 
-export type { GeocodeProvider, GeocodeResult, SuggestItem };
+/** Declarative custom geocode provider, serialized from Python CONFIG. */
+interface CustomProvider {
+  /** Unique provider id (required at runtime). */
+  id: string;
+  base_url?: string;
+  throttle_ms?: number;
+  headers?: Record<string, string>;
+  suggest?: { url: string; params?: Record<string, string | number> };
+  search?: { url: string; params?: Record<string, string | number> };
+  reverse?: { url: string; params?: Record<string, string | number> };
+  normalize?: NormalizerSpec;
+}
+
+export type { CustomProvider, GeocodeProvider, GeocodeResult, SuggestItem };

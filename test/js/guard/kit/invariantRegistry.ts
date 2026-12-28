@@ -619,7 +619,7 @@ const CACHE_REGISTRY: readonly CacheEntry[] = [
   },
   {
     cache: "foliplus/js/core/layer/api.ts|stubApis",
-    owner: "ensureLayerAPI",
+    owner: "ensureLayerApi",
     invalidate: "minted stub identities: entries die with the API object",
   },
 ];

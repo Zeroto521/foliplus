@@ -2,7 +2,7 @@
 import * as CONST from "../const.js";
 import type { HeatmapHost } from "../manager/type.js";
 import { rebuildLayerDropdown, resetPanel } from "../ui/index.js";
-import { EVENTS, SettledOperation } from "#core/event/index.js";
+import { EVENTS, SettledOperation, VIEW_CHANGE_HINT_KIND } from "#core/event/index.js";
 import { LAYER_COMMAND, NO_FEATURE_TREE_KINDS } from "#core/layer/index.js";
 import { bindMapSync } from "#core/leaflet/index.js";
 import { debounce } from "#platform/debounce.js";
@@ -66,7 +66,7 @@ const bindMapEvents = (m: HeatmapHost) => {
       // Whether the departed source carried a filter still gates the local
       // config save; the notification itself is the core runtime's.
       const slot = m.layerApi.getFilterSlot(m.layerId, departed);
-      const hadFilter = slot !== null && (slot.owned || slot.value !== undefined);
+      const hadFilter = slot !== null && (slot.intentOwned || slot.value !== undefined);
       m.selectedLayerId = null;
       m.layerApi.dispatch({
         kind: LAYER_COMMAND.FILTER_DROP,
@@ -129,17 +129,17 @@ const bindMapEvents = (m: HeatmapHost) => {
     // notification (it drops the record and emits exactly once). Rendering
     // here would revalidate + emit a second time — the double notify this
     // guard removes. addLayer/removeLayer keep the row registered, so they
-    // still flow through this content render. The lightweight LayerAPI stub
+    // still flow through this content render. The lightweight LayerApi stub
     // has no registry to consult (no registered owner), so it always renders —
     // the stub has no departure semantics to coordinate with.
     // Membership is read from the published View, never from the registry.
-    // The host's LayerAPI, bound once during init (render/init.ts
+    // The host's LayerApi, bound once during init (render/init.ts
     // initFilterHost, before these listeners): the global `map` is not this
     // manager's map in every integration (ESM, SSR, a page with a second map),
     // so reading it here could throw or consult a foreign registry.
     const api = m.layerApi;
     const stillRegistered =
-      !api.LayerControlMounted ||
+      !api.isLayerControlMounted ||
       api.view?.().rows.some(row => row.id === m.selectedLayerId) === true;
     if (!stillRegistered) return;
     const operation = new SettledOperation(m.events);
@@ -183,8 +183,8 @@ const bindMapEvents = (m: HeatmapHost) => {
         hint =>
           hint.key &&
           hint.key !== m.layerId &&
-          hint.kind !== "view" &&
-          hint.kind !== "aggregate",
+          hint.kind !== VIEW_CHANGE_HINT_KIND.VIEW &&
+          hint.kind !== VIEW_CHANGE_HINT_KIND.AGGREGATE,
       );
       m.viewVersion = payload.version;
       // A cleared canvas has no content to refresh: rebuilding the dropdown

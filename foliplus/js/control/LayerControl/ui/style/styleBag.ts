@@ -486,7 +486,7 @@ type StyleApplySchedule = {
   source?: string;
   owner?: StyleApplyOwner;
   /** Who initiated the write that scheduled this walk. Omitted means a panel
-   *  write; the public LayerAPI passes its programmatic origin. */
+   *  write; the public LayerApi passes its programmatic origin. */
   origin?: EventOrigin;
   /** Whether this box's flush publishes LAYER_STYLE_CHANGED. Defaults true;
    *  the unified setStyle passes false because it announces once for the
@@ -561,7 +561,7 @@ const applyKey = (face: SchedulerFace, layerId: string): string => `${face}:${la
  *  newly added leaves (not a user style edit), the second exercises the
  *  scheduler without a live map to notify. One intent converges to one
  *  event per rAF batch. The origin is the scheduling write's (panel by
- *  default, programmatic from the public LayerAPI), so the box carries it
+ *  default, programmatic from the public LayerApi), so the box carries it
  *  across the frame instead of guessing at flush time. */
 const announceStyleChange = (owner: StyleApplyOwner, box: ApplyBox): void => {
   if (!box.announce) return;

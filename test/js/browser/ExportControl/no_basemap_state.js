@@ -22,7 +22,7 @@
   c.classList.add("foliplus-no-base-map");
   const manual = read();
   c.classList.remove("foliplus-no-base-map");
-  const api = window.map && window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map && window.map.foliplus && window.map.foliplus.layerApi;
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const panel = document.querySelector(".foliplus-panel-content");
   const baseLabel = document.querySelector(

@@ -2,7 +2,7 @@
 // Component bundles externalize shared-module imports to the global namespace
 // exposed by foliplus-common.min.js:
 //   - #platform/*  → window.foliplus.platform.<mod>
-//   - #core/*    → window.foliplus.core.<sub>  (or .hint for the top-level hint)
+//   - #core/*    → window.foliplus.core.<sub>
 //   - #foliplus/BaseControl.js → window.foliplus.BaseControl
 // Other #foliplus/* paths (a component's own const.js, icon.js,
 // config-schema.js, LayerControl/*.js, …) resolve through esbuild's alias
@@ -73,7 +73,7 @@ const collectExports = (filePath, seen = new Set(), depth = 0) => {
   return result;
 };
 
-/** Map a canonical spec (`core/hint`, `platform/log`, `BaseControl`) to its
+/** Map a canonical spec (`core/overlay/hint`, `platform/log`, `BaseControl`) to its
  *  runtime-relative dotted form — the string the shared runtime registers
  *  under on `window.foliplus`. Shared between the shim generator (which
  *  prefixes `foliplus.` for the global lookup) and the build script (which
@@ -114,10 +114,12 @@ const runtimeTarget = spec => {
 };
 
 /** Map a shared-module specifier to the global namespace holding its exports:
- *  foliplus.BaseControl / foliplus.hint / foliplus.core.<mod> /
- *  foliplus.platform.<mod>. The shim generated below reads exactly this string,
- *  so a wrong value makes the import resolve to `undefined` at runtime while
- *  the build still prints a tick for it.
+ *  `#core/<sub>` → `foliplus.core.<sub>`, `#platform/<mod>` →
+ *  `foliplus.platform.<mod>`, `#ui/<mod>` → `foliplus.ui` (the ui barrel) or
+ *  `foliplus.ui.<mod>`, and `#foliplus/BaseControl.js` → `foliplus.BaseControl`.
+ *  The shim generated below reads exactly this string, so a wrong value makes
+ *  the import resolve to `undefined` at runtime while the build still prints
+ *  a tick for it.
  *
  *  The mapping itself lives in `runtimeTarget` above — this wrapper just
  *  strips the `#` prefix and `.js` extension, then prefixes `foliplus.`.

@@ -1,5 +1,5 @@
 async () => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   if (!api) return false;
   const ID = "__touch_probe__";
   const VALUES = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l"];

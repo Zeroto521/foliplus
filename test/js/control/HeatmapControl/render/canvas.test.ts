@@ -117,7 +117,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
   it("clearHeatmapCanvas reports a dropped feature set once", () => {
     const m = makeManager();
     m.cache.features = featuresFixture();
-    const report = vi.spyOn(m.layerApi, "dataChanged");
+    const report = vi.spyOn(m.layerApi, "notifyDataChanged");
     m.clearHeatmapCanvas();
     expect(report).toHaveBeenCalledTimes(1);
     m.clearHeatmapCanvas();
@@ -126,17 +126,17 @@ describe("HeatmapManager — caching & lifecycle", () => {
 
   it("clearHeatmapCanvas drops the layer id from the stored order so a redraw lands on top", () => {
     const m = makeManager();
-    const dropPersisted = vi.fn(() => true);
+    const clearPersisted = vi.fn(() => true);
     (
-      m.map as unknown as { foliplus?: { LayerAPI?: Record<string, unknown> } }
+      m.map as unknown as { foliplus?: { layerApi?: Record<string, unknown> } }
     ).foliplus = {
-      LayerAPI: { dropPersisted },
+      layerApi: { clearPersisted },
     };
     m.clearHeatmapCanvas();
-    expect(dropPersisted).toHaveBeenCalledWith(m.layerId, "order");
+    expect(clearPersisted).toHaveBeenCalledWith(m.layerId, "order");
   });
 
-  it("clearHeatmapCanvas tolerates a map without any LayerAPI", () => {
+  it("clearHeatmapCanvas tolerates a map without any LayerApi", () => {
     // A stripped map (e.g. before any foliplus wiring) must not throw either.
     const m = makeManager();
     (m.map as unknown as { foliplus?: unknown }).foliplus = undefined;
@@ -147,17 +147,17 @@ describe("HeatmapManager — caching & lifecycle", () => {
     // The intent row (visibility / opacity) lives under LayerControl's own
     // storage key, so clearSavedConfig alone never reached it.
     const m = makeManager();
-    const dropPersisted = vi.fn(() => true);
+    const clearPersisted = vi.fn(() => true);
     (
-      m.map as unknown as { foliplus?: { LayerAPI?: Record<string, unknown> } }
+      m.map as unknown as { foliplus?: { layerApi?: Record<string, unknown> } }
     ).foliplus = {
-      LayerAPI: { dropPersisted },
+      layerApi: { clearPersisted },
     };
     m.clearLayerState();
-    expect(dropPersisted).toHaveBeenCalledWith(m.layerId, "all");
+    expect(clearPersisted).toHaveBeenCalledWith(m.layerId, "all");
   });
 
-  it("clearLayerState tolerates a map without any LayerAPI", () => {
+  it("clearLayerState tolerates a map without any LayerApi", () => {
     const m = makeManager();
     (m.map as unknown as { foliplus?: unknown }).foliplus = undefined;
     expect(() => m.clearLayerState()).not.toThrow();
@@ -263,11 +263,11 @@ describe("HeatmapManager — caching & lifecycle", () => {
     expect(fields.filter(f => f === "options.value")).toHaveLength(1);
   });
 
-  it("collectFields yields no fields on a LayerAPI without forEachFeature", () => {
+  it("collectFields yields no fields on a LayerApi without forEachFeature", () => {
     // A component bundle can pair with an older common runtime that predates
     // the plain-data walk: the scan degrades to no fields instead of a throw.
     const m = makeManager();
-    Reflect.deleteProperty(window.map.foliplus.LayerAPI, "forEachFeature");
+    Reflect.deleteProperty(window.map.foliplus.layerApi, "forEachFeature");
     expect(m.collectFields([{ id: "a" }])).toEqual([]);
   });
 
@@ -275,7 +275,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
     const m = makeManager();
     stubWalk({ properties: { price: 1 } });
     m.collectFields([{ id: "a" }, { id: "b" }]);
-    expect(window.map.foliplus.LayerAPI.forEachFeature).toHaveBeenCalledTimes(2);
+    expect(window.map.foliplus.layerApi.forEachFeature).toHaveBeenCalledTimes(2);
   });
 
   it("collectFields still enumerates value when no GeoJSON property exists", () => {
@@ -349,7 +349,7 @@ describe("HeatmapManager — layer visibility vs zoom", () => {
   });
 
   it("the zoom cycle is a no-op before the canvas exists", () => {
-    // The style borrows guard on the element: a zoom that lands between
+    // The style borrows guard on the canvas: a zoom that lands between
     // construction and the first draw (fixture default: canvas null) must
     // not throw or fall back to the setVisible stub.
     const m = makeManager();
@@ -380,11 +380,11 @@ describe("renderFeatures", () => {
     expect(m.redrawHeatmap).toHaveBeenCalled();
   });
 
-  it("reports a new feature set once through the public dataChanged", () => {
+  it("reports a new feature set once through the public notifyDataChanged", () => {
     const m = makeManager();
     m.overlay.register = vi.fn();
     m.redrawHeatmap = vi.fn();
-    const report = vi.spyOn(m.layerApi, "dataChanged");
+    const report = vi.spyOn(m.layerApi, "notifyDataChanged");
     m.renderFeatures(featuresFixture());
     expect(report).toHaveBeenCalledTimes(1);
     expect(report).toHaveBeenCalledWith(m.layerId);
@@ -596,7 +596,7 @@ describe("onOpacity callback (R11 redraw branch)", () => {
 
     const redrawSpy = vi.spyOn(m, "redrawHeatmap");
     // Trigger the onOpacity callback registered in the constructor.
-    const opts = window.map.foliplus.LayerAPI.createCanvas.mock.calls[0][0] as {
+    const opts = window.map.foliplus.layerApi.createCanvas.mock.calls[0][0] as {
       onOpacity: () => void;
     };
     opts.onOpacity();
@@ -617,7 +617,7 @@ describe("onOpacity callback (R11 redraw branch)", () => {
     };
 
     const redrawSpy = vi.spyOn(m, "redrawHeatmap");
-    const opts = window.map.foliplus.LayerAPI.createCanvas.mock.calls[0][0] as {
+    const opts = window.map.foliplus.layerApi.createCanvas.mock.calls[0][0] as {
       onOpacity: () => void;
     };
     opts.onOpacity();
@@ -662,13 +662,13 @@ describe("redrawHeatmap — preserveCss branch", () => {
   });
 });
 
-// ── Source content-signal integration (real LayerAPI chain) ──
+// ── Source content-signal integration (real LayerApi chain) ──
 //
 // The unit tests elsewhere clear the caches by hand before calling
 // renderHexagons, which proves the revalidation algorithm but not the runtime
 // chain. These tests drive the real chain instead:
 //
-//   LayerAPI.createLayers() handle addLayer / removeLayer / clearLayers
+//   LayerApi.createLayers() handle addLayer / removeLayer / clearLayers
 //     → LayerFactory's patched group → controller.refreshCount
 //     → LAYER_CONTENT_CHANGED on the shared bus
 //     → HeatmapManager's source-content listener

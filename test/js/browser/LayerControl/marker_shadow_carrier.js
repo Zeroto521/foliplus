@@ -2,7 +2,7 @@ async fixtures => {
   const ctrl = window.__layerCtrl;
   if (!ctrl) return null;
   const map = ctrl.mgr.map;
-  const api = map.foliplus.LayerAPI;
+  const api = map.foliplus.layerApi;
 
   const baseZoom = map.getZoom();
   const paneZ = () => {

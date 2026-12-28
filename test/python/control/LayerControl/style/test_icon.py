@@ -40,7 +40,7 @@ class TestIconBrowser(LayerControlBrowserBase):
         """A hostile iconSvg survives the innerHTML sink as inert markup only.
 
         ``iconSvg`` is the one piece of third-party-supplied HTML in the layer
-        model — callers of ``LayerAPI.registerLayer`` / ``createLayers`` hand it
+        model — callers of ``LayerApi.registerLayer`` / ``createLayers`` hand it
         in unchecked and it lands in an ``innerHTML`` sink on the type-icon
         column.  The payload carries three independent vectors: an ``onload``
         handler on the svg root, a nested ``<script>``, and an ``<img>``
@@ -52,7 +52,7 @@ class TestIconBrowser(LayerControlBrowserBase):
             _,
         ):
             result = page.evaluate(_js("LayerControl/icon_svg_sanitized"))
-            assert result is not None, "LayerAPI not found"
+            assert result is not None, "LayerApi not found"
             assert result["ctrlPresent"], "layer control not mounted"
 
             assert not any(result["leaked"]), (
@@ -98,7 +98,7 @@ class TestIconBrowser(LayerControlBrowserBase):
                 _js("LayerControl/pane_svg_does_not_capture"),
                 load_geojson("common", "polygon_fuzhou_box"),
             )
-            assert result is not None, "LayerAPI not found"
+            assert result is not None, "LayerApi not found"
             assert result["ready"] is True, f"fixture not ready: {result}"
 
             assert result["svgPointerEvents"] == "none", (

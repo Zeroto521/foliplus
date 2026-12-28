@@ -2,7 +2,7 @@ async data => {
   const ctrl = window.__layerCtrl;
   const map = ctrl.mgr.map;
   const ui = ctrl.mgr.ui;
-  const api = map.foliplus.LayerAPI;
+  const api = map.foliplus.layerApi;
 
   const geo = L.geoJson(data);
   window.__layerCtrl.mgr.registerLayer({

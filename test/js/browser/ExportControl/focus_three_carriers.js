@@ -21,8 +21,8 @@ fixtures => {
   // Canvas coords (×2):   x = 2*(320 + f*640), y = 2*(240 + 0.5*360)
   // Window size: 80 canvas px (40 CSS px)
 
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
-  if (!api) return { error: "no LayerAPI" };
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
+  if (!api) return { error: "no LayerApi" };
 
   // --- Carrier 1: red GeoJson polygon (SVG vector in a foliplus pane) ---
   // Center at [26.08, 104.30] (~15 degrees west of map center).

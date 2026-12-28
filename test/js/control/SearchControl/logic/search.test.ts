@@ -274,7 +274,7 @@ describe("searchAddress", () => {
     const mockResult = {
       lat: 30.2,
       lng: 120.5,
-      display_name: "X, Y",
+      displayName: "X, Y",
     };
     vi.mocked(window.foliplus.geocode).mockResolvedValue(mockResult);
     const ctrl: any = {
@@ -300,7 +300,7 @@ describe("searchAddress", () => {
     vi.mocked(window.foliplus.geocode).mockResolvedValue({
       lat: 1,
       lng: 2,
-      display_name: "A",
+      displayName: "A",
     });
     const ctrl: any = {
       ...ctx(),
@@ -350,7 +350,7 @@ describe("searchAddress", () => {
     const mockResult = {
       lat: 30.2,
       lng: 120.5,
-      display_name: "X, Y",
+      displayName: "X, Y",
     };
     vi.mocked(window.foliplus.geocode).mockResolvedValue(mockResult);
     const ctrl: any = {
@@ -370,12 +370,12 @@ describe("searchAddress", () => {
   });
 
   it("falls back to the raw query for history when formatAddress is empty", async () => {
-    // formatAddress returns "" for an empty display_name; the history entry
+    // formatAddress returns "" for an empty displayName; the history entry
     // must keep the raw query so the panel can re-run the same search later.
     vi.mocked(window.foliplus.geocode).mockResolvedValue({
       lat: 30.2,
       lng: 120.5,
-      display_name: "",
+      displayName: "",
     });
     const ctrl: any = {
       ...ctx(),
@@ -445,7 +445,7 @@ describe("fetchSuggestions", () => {
   it("renders cached suggestions without fetching", () => {
     globalThis.fetch = vi.fn();
     const cache = new Cache(50);
-    cache.set("abc", [{ display_name: "Cached" }]);
+    cache.set("abc", [{ displayName: "Cached" }]);
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
@@ -493,7 +493,7 @@ describe("fetchSuggestions", () => {
       mode: "addr",
       cachedSuggestions: (() => {
         const c = new Cache(50);
-        c.set("abc", [{ display_name: "Rue de Rivoli, 75001, Paris, France" }]);
+        c.set("abc", [{ displayName: "Rue de Rivoli, 75001, Paris, France" }]);
         return c;
       })(),
       panelWrap: null,
@@ -726,7 +726,7 @@ describe("searchAddress error paths", () => {
     vi.mocked(window.foliplus.geocode).mockResolvedValue({
       lat: 30,
       lng: 120,
-      display_name: "X",
+      displayName: "X",
     });
     const ctrl: any = {
       ...ctx(),
@@ -950,7 +950,7 @@ describe("fetchSuggestions: throttle and abort", () => {
         AUTOCOMPLETE.CACHE_TTL_MS,
       ),
     });
-    ctrl.cachedSuggestions.set("abc", [{ lat: "30", lng: "120", display_name: "A" }]);
+    ctrl.cachedSuggestions.set("abc", [{ lat: "30", lng: "120", displayName: "A" }]);
     // Inside the TTL the entry still serves: no request, panel painted.
     fetchSuggestions(ctrl, "abc");
     expect(fetches.calls).toHaveLength(0);
@@ -1135,7 +1135,7 @@ describe("fetchSuggestions: render behavior", () => {
   });
 
   it("falls back to the raw query when the suggestion address is unformattable", async () => {
-    // A purely numeric display_name gets filtered to "" by formatAddress, so
+    // A purely numeric displayName gets filtered to "" by formatAddress, so
     // the fetch handler's cacheSuggestion call uses the query fallback.
     globalThis.fetch = vi.fn<typeof fetch>(async () =>
       jsonResponse([{ lat: "30.0", lon: "120.0", display_name: "12345" }]),
@@ -1163,7 +1163,7 @@ describe("fetchSuggestions: render behavior", () => {
       "abc",
       120,
       30,
-      "12345", // raw provider display_name; formatting happens on cache read
+      "12345", // raw provider displayName; formatting happens on cache read
       undefined,
       undefined,
       "en",
@@ -1541,7 +1541,7 @@ describe("fetchSuggestions — empty input renders history", () => {
 describe("fetchSuggestions — history does not interfere with suggestions", () => {
   it("shows suggestions instead of history when input has text", () => {
     const cache = new Cache(50);
-    cache.set("abc", [{ display_name: "Result" }]);
+    cache.set("abc", [{ displayName: "Result" }]);
     const ctrl: any = {
       ...ctx(),
       mode: "addr",
@@ -1608,7 +1608,7 @@ describe("searchAddress request lifecycle", () => {
     searchAddress(ctrl, "B");
 
     // B (the newest request) settles first and paints the map.
-    pending[1]({ lat: 2, lng: 2, display_name: "B place" });
+    pending[1]({ lat: 2, lng: 2, displayName: "B place" });
     await flushMacrotask();
     await flushMacrotask();
     expect(map.flyTo).toHaveBeenLastCalledWith([2, 2], expect.any(Number));
@@ -1618,7 +1618,7 @@ describe("searchAddress request lifecycle", () => {
 
     // A arrives after its query was superseded — it must not fly back, replace
     // B's pin, or clear the loading hint for a search nobody is running.
-    pending[0]({ lat: 1, lng: 1, display_name: "A place" });
+    pending[0]({ lat: 1, lng: 1, displayName: "A place" });
     await flushMacrotask();
     await flushMacrotask();
     expect(map.flyTo).not.toHaveBeenCalled();

@@ -1,4 +1,4 @@
-// test/js/control/LayerControl/controller.dataChanged.test.ts — the dataChanged funnel cascades the filter snapshot and the row count.
+// test/js/control/LayerControl/controller.notifyDataChanged.test.ts — the notifyDataChanged funnel cascades the filter snapshot and the row count.
 import { asLayer } from "#test/core/fixture.js";
 import { between } from "./controller.fixture.js";
 import { initFixture } from "./ui/fixture.js";
@@ -7,8 +7,8 @@ import { EVENTS } from "#core/event/index.js";
 import { FILTER_SOURCE } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 
-describe("dataChanged filter cascade", () => {
-  it("dataChanged cascades filter snapshot and row count", () => {
+describe("notifyDataChanged filter cascade", () => {
+  it("notifyDataChanged cascades filter snapshot and row count", () => {
     // A mutable group: registration sees zero leaves, addData pushes three.
     const leaves: L.Layer[] = [];
     const group = {
@@ -72,7 +72,7 @@ describe("dataChanged filter cascade", () => {
     // below; no private-index spy remains needed.
     const revisionBefore = ui.c.filterCache.getRevision("dyn");
 
-    manager.dataChanged("dyn");
+    manager.notifyDataChanged("dyn");
 
     // filter layer 3: the engine is re-derived from the View.
     expect(ui.c.filterCache.getRevision("dyn")).toBeGreaterThan(revisionBefore);
@@ -86,7 +86,7 @@ describe("dataChanged filter cascade", () => {
       elements.map(element => element.classList.contains(CONST.CLASSES.FILTER_HIDDEN)),
     ).toEqual([true, false, true]);
 
-    // filter layer 2: dataChanged wrote no feature data and no declaration.
+    // filter layer 2: notifyDataChanged wrote no feature data and no declaration.
     expect(
       JSON.stringify(manager.getFilterValue("dyn", FILTER_SOURCE.GENERIC) ?? null),
     ).toBe(filtersBefore);

@@ -98,7 +98,7 @@ describe("LayerSurface.matches", () => {
       id: "solid",
       layer: null,
       paneName: `${CONST.COLOR_PANE_PREFIX}solid`,
-      canvas: true,
+      hasCanvas: true,
       color: "#000000",
     };
     const surface = new LayerSurface(host, base);
@@ -116,7 +116,7 @@ describe("LayerSurface.matches", () => {
       id: "solid",
       layer: null,
       paneName: `${CONST.COLOR_PANE_PREFIX}solid`,
-      canvas: true,
+      hasCanvas: true,
       color: "#000000",
     };
     const surface = new LayerSurface(host, color);
@@ -190,7 +190,7 @@ describe("LayerSurface.matches", () => {
       id: "heat",
       layer: null,
       paneName: `${CONST.CANVAS_PANE_PREFIX}heat`,
-      canvas: true,
+      hasCanvas: true,
     };
     const surface = new LayerSurface(host, base);
     // No provider → provider: capabilities.bounds false → true.
@@ -273,7 +273,7 @@ describe("LayerSurface capabilities", () => {
       id: "solid",
       layer: null,
       paneName: `${CONST.COLOR_PANE_PREFIX}solid`,
-      canvas: true,
+      hasCanvas: true,
       color: "#000000",
     });
     expect(surface.capabilities).toEqual({
@@ -310,7 +310,7 @@ describe("LayerSurface capabilities", () => {
       id: "heat",
       layer: null,
       paneName: `${CONST.CANVAS_PANE_PREFIX}heat`,
-      canvas: true,
+      hasCanvas: true,
     });
     expect(surface.capabilities.zoomRange).toBe("pane");
     // Same read: the canvas owns the visibility face, so the profile answers
@@ -411,7 +411,7 @@ describe("LayerSurface capabilities", () => {
     const surface = new LayerSurface(host, {
       id: "canvas",
       layer: null,
-      canvas: true,
+      hasCanvas: true,
       getBounds: () => null,
     });
     expect(surface.capabilities.bounds).toBe(true);
@@ -422,7 +422,7 @@ describe("LayerSurface capabilities", () => {
     const surface = new LayerSurface(host, {
       id: "canvas",
       layer: null,
-      canvas: true,
+      hasCanvas: true,
     });
     expect(surface.capabilities.bounds).toBe(false);
   });
@@ -576,7 +576,7 @@ describe("kind declaration (cluster / tile|vector)", () => {
       deriveLayerKind({ layer: new RealLeaflet.Polyline([]), kind: "cluster" }),
     ).toBe("cluster");
     expect(deriveLayerKind({ layer: null, color: "#000" })).toBe("solid");
-    expect(deriveLayerKind({ layer: null, canvas: true })).toBe("canvas");
+    expect(deriveLayerKind({ layer: null, hasCanvas: true })).toBe("canvas");
     expect(deriveLayerKind({ layer: null, custom: {} })).toBe("custom");
     // Pending Leaflet-layer registration is NOT custom (see hasUnresolvedLayers).
     expect(deriveLayerKind({ layer: null })).toBe("vector");

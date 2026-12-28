@@ -1,4 +1,4 @@
-// removeControl → addControl must tear down the full LayerAPI (back to the
+// removeControl → addControl must tear down the full LayerApi (back to the
 // lightweight stub) and then upgrade it again (fresh LayerController), with the
 // panel re-attached. The bringToFront patch is a second lifetime: it stays
 // installed while the control is mounted and is restored on remove.
@@ -9,7 +9,7 @@
   // With the control gone the guard must have restored Leaflet's original.
   const originalBringToFront = L.Path.prototype.bringToFront;
   const isStub = () => {
-    const api = window.map.foliplus.LayerAPI;
+    const api = window.map.foliplus.layerApi;
     const probe =
       Object.getOwnPropertyDescriptor(api, "layerIds") ??
       Object.getOwnPropertyDescriptor(Object.getPrototypeOf(api), "layerIds");

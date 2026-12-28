@@ -4,14 +4,16 @@ import type { StyleProvenance, UI_INTENT } from "../const.js";
 import type { LabelConfig, StyleMode, ValueConfig } from "../intent.js";
 import type { LayerFilter, LayerFilterModel } from "../model/filterAst.js";
 import type { FilterSourceHost } from "../model/filterSource.js";
+import type { OrderKind } from "../model/kind.js";
 import type { LayerKind } from "../model/layer.js";
+import type { LayerStylePatch } from "../model/type.js";
 import type { LayerPaint } from "../paint/read.js";
 import type { LayerRole } from "../role.js";
 import type {
-  CreateCanvasAPI,
+  CanvasHandle,
   CreateCanvasOpts,
-  CreateLayersAPI,
   CreateLayersOpts,
+  LayersHandle,
 } from "../runtime/type.js";
 import type { VisibilityQuery } from "../visibility.js";
 import type {
@@ -19,6 +21,7 @@ import type {
   LAYER_API_CAPABILITIES,
   LAYER_COMMAND,
   LAYER_REASON,
+  LayerMove,
 } from "./public.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 
@@ -27,7 +30,7 @@ import type { NumberStyle } from "#foliplus/config-schema.js";
 interface LayerViewRow {
   readonly key: string;
   readonly id?: string;
-  readonly kind: "layer" | "folder" | "group";
+  readonly kind: OrderKind;
   readonly name: string;
   readonly role: LayerRole;
   readonly parentKey: string | null;
@@ -88,7 +91,8 @@ interface LayerFilterCommand {
   readonly kind: typeof LAYER_COMMAND.FILTER;
   readonly id: string;
   readonly source: string;
-  readonly value: LayerFilter;
+  /** The committed value, or `undefined` to clear (the declaration re-seeds). */
+  readonly value: LayerFilter | undefined;
 }
 
 /** Clear one source's user intent (declaration re-seeds) or, without
@@ -154,18 +158,18 @@ type LayerDispatchResult =
   | { readonly ok: true; readonly changed?: boolean }
   | { readonly ok: false; readonly reason: LayerReason };
 
-/** LayerControl public API, exposed on `map.foliplus.LayerAPI`.
+/** LayerControl public API, exposed on `map.foliplus.layerApi`.
  *
  * Two implementations must satisfy this contract:
  *   - LayerController (full: registry + sorting + panel integration)
- *   - ensureLayerAPI's lightweight default (createLayers/createCanvas only;
+ *   - ensureLayerApi's lightweight default (createLayers/createCanvas only;
  *     registry/query methods are no-ops returning empty results)
  *
  * The members declared below are the surface - there is no second list here.
  * test/js/guard/layerapi-contract pins the interface, the tracked guide table
  * (doc/source/guide/layer-api.md) and the mounted facade keys to each other.
  *
- * **Read-only contract.** LayerAPI is the public surface other controls and
+ * **Read-only contract.** LayerApi is the public surface other controls and
  * third-party code interact with. It deliberately does not expose any UI
  * state - no panel visibility, no row positions, no toggle-all state, no
  * focus rectangles. Those live inside LayerUI and are reached via the event
@@ -182,16 +186,15 @@ type LayerDispatchResult =
  * actually drawn; getPaint is the read that reports that drawn paint.
  */
 /** One filter slot's public state: pure data, frozen, never a store handle.
- *  `declared` is the author declaration; `owned` says the user took the slot;
- *  `value` is the committed intent-or-declaration value; `resolved` is what a
- *  surface draws (the same frozen AST reference, never a copied tree). */
+ *  `declared` is the author declaration; `intentOwned` says the user took the
+ *  slot; `value` is the committed intent-or-declaration value a surface draws
+ *  (the same frozen AST reference, never a copied tree). */
 interface LayerFilterSlot {
   readonly layerId: string;
   readonly source: string;
-  readonly declared: LayerFilter;
-  readonly owned: boolean;
-  readonly value: LayerFilter;
-  readonly resolved: LayerFilter;
+  readonly declared: LayerFilter | undefined;
+  readonly intentOwned: boolean;
+  readonly value: LayerFilter | undefined;
 }
 
 /** One component's filter-host capability for one of its layers. The
@@ -215,7 +218,7 @@ interface LayerExportFacts {
   /** The runtime carrier kind (tile/vector/canvas/...), not the order kind. */
   readonly kind: LayerKind;
   /** Pane names this layer's content lives in - the same facts
-   *  {@link LayerAPI.getLayerPanes} answers. */
+   *  {@link LayerApi.getLayerPanes} answers. */
   readonly panes: readonly string[];
   /** Extra panes whose DOM the shadow pass draws into. */
   readonly shadowPanes?: readonly string[];
@@ -233,29 +236,12 @@ interface LayerExportFacts {
   };
 }
 
-/** One public style write through {@link LayerAPI.setStyle}. Writes are
- *  grouped by the domain that owns them and every domain is optional: a call
- *  naming no domain writes nothing.
- *
- *  `label` is the label config patch (the same fields the panel's Label rows
- *  write). `border` is the stroke color / width patch.
- *
- *  Extension rule: a future label field (for example a label position) only
- *  extends {@link LabelConfig} - no new API method. A new style domain adds a
- *  key here plus one `publicPatch` row in the core dimension registry
- *  (`core/layer/command/dimensionRegistry.ts`), so the public surface and the
- *  owner routing stay one table. */
-type LayerStylePatch = {
-  label?: Partial<LabelConfig>;
-  border?: Partial<{ color: string; weight: number }>;
-};
-
 /** The public style-write domain names, derived from the one patch shape. The
  *  dimension registry types its `publicPatch` rows with this union, so a row
  *  cannot name a domain the public contract does not carry. */
 type StylePatchDomain = keyof LayerStylePatch;
 
-interface LayerAPI {
+interface LayerApi {
   /**
    * Null/undefined convention for the methods below that look a layer up
    * by id: `null` = the id is not registered (not found); `undefined` = the
@@ -269,7 +255,7 @@ interface LayerAPI {
    *  no LayerControl is mounted. Derived from the mounted implementation's owner
    *  table, not a self-reported diagnostic flag: use it instead of probing
    *  other slots to tell the two implementations apart. */
-  readonly LayerControlMounted: boolean;
+  readonly isLayerControlMounted: boolean;
   /** One visibility answer for `id`, or null when the id is not registered (or
    *  no panel can answer). `visible` is the effective verdict,
    *  `intentVisible` is the stored intent fact (user choice, else the author's
@@ -277,7 +263,7 @@ interface LayerAPI {
    *  first failing factor of the effective verdict. Use `getLayer(id)` to tell
    *  an unknown id from a detached panel. */
   getVisibility: (
-    id: string,
+    layerId: string,
   ) => (VisibilityVerdict & { readonly intentVisible: boolean }) | null;
   /** Every registered layer id in registry order (transient layers included:
    *  a layer on the map stays out of the View by design but is still an id),
@@ -285,12 +271,12 @@ interface LayerAPI {
    *  revision return the same identity. */
   readonly layerIds: readonly string[];
   /** Unregister and remove a layer; returns true if removed. */
-  unregisterLayer: (id: string) => boolean;
+  unregisterLayer: (layerId: string) => boolean;
   /** Delete a layer and drop every persisted value the user set for it — the
    *  single path that erases stored state. Unregister alone never does,
    *  because a component that unregisters itself may simply be temporarily
    *  empty. */
-  deleteLayer: (id: string) => boolean;
+  deleteLayer: (layerId: string) => boolean;
   /** Drop persisted user state for one id: `"order"` only its stored order
    *  slot (the layer stays registerable and lands by the next declaration),
    *  `"all"` every persisted value the user set (visibility, opacity, zoom
@@ -299,7 +285,7 @@ interface LayerAPI {
    *  permission the two old slots carry. The tags are compile-time
    *  discriminants: neither is persisted nor enters an event payload.
    *  @returns true when something was dropped. */
-  dropPersisted: (id: string, scope: "order" | "all") => boolean;
+  clearPersisted: (layerId: string, scope: "order" | "all") => boolean;
   /** The single public style write: one patch grouped by style domain, one
    *  commit, one announcement. The same call serves an owned vector layer and
    *  a delegated component surface (Heatmap/Measure).
@@ -325,37 +311,37 @@ interface LayerAPI {
    *    partial commit; the throwing owner's own partial write is its contract
    *    and no broader cross-owner rollback is promised.
    *
-   *  Read back through {@link LayerAPI.getStyle}; this is a write surface,
+   *  Read back through {@link LayerApi.getStyle}; this is a write surface,
    *  never a read channel.
    *
    *  @returns true when at least one style field was written. */
-  setStyle: (id: string, patch: LayerStylePatch) => boolean;
+  setStyle: (layerId: string, patch: LayerStylePatch) => boolean;
   /** One read-only projection derived from the same resolveOrderViewOf facade
    *  as the panel rows. Both implementations provide it; the lightweight stub
    *  returns an empty view, so a consumer never has to guard the slot. */
   view(): LayerView;
   /** Narrow layer lookup. `null` means the id is not registered; the
    *  lightweight stub owns no registry and also returns `null`. */
-  getLayer(id: string): LayerDetail | null;
+  getLayer(layerId: string): LayerDetail | null;
   /** The single public visibility write. Returns false for unknown ids,
    *  unsupported commands and pre-attach calls. A REVEAL command that repeats
    *  the stored visibility returns the reveal outcome instead (false when no
    *  panel is attached or the row cannot be shown). */
   dispatch(command: LayerCommand): LayerDispatchResult;
 
-  createCanvas: (opts: CreateCanvasOpts) => CreateCanvasAPI;
-  createLayers: (opts: CreateLayersOpts) => CreateLayersAPI;
+  createCanvas: (opts: CreateCanvasOpts) => CanvasHandle;
+  createLayers: (opts: CreateLayersOpts) => LayersHandle;
   /** The one generic feature read: the callback receives one `LayerFeatureData`
    *  (geometry + normalized numeric properties), never a Leaflet object. */
-  forEachFeature: (id: string, fn: (feature: LayerFeatureData) => void) => void;
+  forEachFeature: (layerId: string, fn: (feature: LayerFeatureData) => void) => void;
   /** Pane names a registered layer's content lives in (the surface's
    *  synthesized panes included). Unknown id → empty list. */
-  getLayerPanes: (id: string) => string[];
+  getLayerPanes: (layerId: string) => string[];
   /** One layer's export-facing facts as plain data, or null for an unknown
    *  id. The read never returns a Leaflet carrier, a canvas element, a DOM
    *  node or a function: a consumer resolves those from `map` by the reported
    *  pane names. */
-  getExportFacts: (id: string) => LayerExportFacts | null;
+  getExportFacts: (layerId: string) => LayerExportFacts | null;
   /** Register one filter host for (layerId, source). The source is a
    *  layer-level channel: a second, different host is refused with
    *  `filter.hostConflict` and the first stays active. Returns an idempotent
@@ -365,17 +351,42 @@ interface LayerAPI {
   setFilterDeclaration: (
     layerId: string,
     source: string,
-    declared: LayerFilter,
+    filter: LayerFilter | undefined,
   ) => void;
-  /** The committed filter for one slot (`undefined` = none). Returns the
-   *  stored frozen AST reference; read-only, never a copy. */
-  getFilterValue: (layerId: string, source: string) => LayerFilter | undefined;
+  /** The committed filter for one slot. Three states: `null` = the layer id
+   *  is not registered; `undefined` = the layer is registered but the source
+   *  has no filter; a `LayerFilter` AST = the stored frozen reference
+   *  (read-only, never a copy). */
+  getFilterValue: (layerId: string, source: string) => LayerFilter | null | undefined;
   /** Pure-data snapshot of one slot, or null when the slot has no host,
    *  declaration or owned intent. */
   getFilterSlot: (layerId: string, source: string) => LayerFilterSlot | null;
   /** The frozen model a filter panel renders for one source, or null when no
    *  host answers the slot. Contains no callbacks. */
   getFilterModel: (layerId: string, source: string) => LayerFilterModel | null;
+  /** Whether this layer has a filter entry in the panel — the SAME gate the
+   *  ⋮ menu uses to show its Filter row, exposed so a consumer can tell a
+   *  filterable row from one that would open an empty panel.
+   *
+   *  Not to be confused with `isFilterableValue`, which answers whether one
+   *  *value* is a filterable value domain (a number/string/bool leaf), and not
+   *  with the internal `hasFilterFields` probe, which only asks whether a
+   *  layer's field window is non-empty. This slot is the panel-entry decision
+   *  alone.
+   *
+   *  Pure read, one boolean, no side effect. The capability half is the row's
+   *  own declaration (`filterProvider` + `filterSetter`), never inferred from
+   *  style delegation: a component that only delegates style (Measure) is not
+   *  filterable. The presence half is the committed value of the generic
+   *  source — the author-declaration escape hatch, since a committed value
+   *  targets a field the author knows exists — or an O(K) bounded field-window
+   *  probe that never builds the full model. A registered host that answers a
+   *  model (a component-owned source) is the remaining positive.
+   *
+   *  The lightweight stub owns no registry row: it answers from the runtime's
+   *  registered state (a committed generic value or a host answering a model),
+   *  so it never invents a verdict. */
+  canFilter: (layerId: string) => boolean;
   /** Return the number of geometric features in a registered layer.
    *
    *  Boundary: one no-value state, never two.
@@ -385,16 +396,18 @@ interface LayerAPI {
    *    but uncountable"; `null` never reads as zero features.
    *
    *  The lightweight stub has no registry to count from and answers `null`. */
-  getFeatureCount: (id: string) => number | null;
-  /** Stamp `updatedAt` to now for a runtime mutation that does not re-register. */
-  touchLayer: (id: string) => boolean;
+  getFeatureCount: (layerId: string) => number | null;
+  /** Mark a layer as locally updated: stamp its `updatedAt` to now for a
+   *  runtime mutation that does not re-register. Publishes no event and moves
+   *  no revision — `notifyDataChanged` is the funnel that does both. */
+  markLayerUpdated: (layerId: string) => boolean;
   /** Move a registered layer: `"up"`/`"down"` one position within its role,
    *  `"front"` to the head of its role. Respects the role boundary and returns
    *  false when the layer is unknown, already at the requested edge, or a base
    *  layer cannot cross the overlay/base boundary. The direction tag is a
    *  compile-time discriminant: it is not persisted and never enters an event
    *  payload. */
-  moveLayer: (id: string, to: "up" | "down" | "front") => boolean;
+  moveLayer: (layerId: string, to: LayerMove) => boolean;
   /** Read one layer's current effective style. Aggregates every style
    *  dimension's `value()` reader — the single source of truth the
    *  panel already publishes, so a host page sees the same numbers.
@@ -421,7 +434,7 @@ interface LayerAPI {
    *  that reads it directly sees nothing for a GeoJson layer.
    *
    *  The lightweight stub returns `null`. */
-  getStyle: (id: string) => LayerStyleSnapshot | null;
+  getStyle: (layerId: string) => LayerStyleSnapshot | null;
   /** The paint a registered layer actually draws, read from the live Leaflet
    *  options of every leaf: the primary color, the stroke color, the
    *  opacity paired with the primary color, the geometry face (or `mixed` /
@@ -449,12 +462,12 @@ interface LayerAPI {
    *    carrier paint; `getVisibility(id)` is the on-screen answer.
    *
    *  The lightweight stub has no registry to read and answers `null`. */
-  getPaint: (id: string) => LayerPaint | null;
+  getPaint: (layerId: string) => LayerPaint | null;
   /** The single write funnel for a layer's content change: bumps that layer's
    *  derived-state revision and publishes LAYER_CONTENT_CHANGED. Providers
    *  call this instead of bumping any cache or emitting a legacy count event.
    *  An empty or unregistered id is a no-op. */
-  dataChanged: (id: string) => void;
+  notifyDataChanged: (layerId: string) => void;
 }
 
 /** One feature of a registered layer as plain data: no Leaflet handle, no DOM
@@ -478,7 +491,7 @@ type LayerFeatureGeometry = {
 };
 
 /** A layer's current effective style, read once through
- *  {@link LayerAPI.getStyle}. Aggregates the per-dimension `value()`
+ *  {@link LayerApi.getStyle}. Aggregates the per-dimension `value()`
  *  readers — never a second source of truth, so a host page sees the
  *  same numbers the panel publishes. Each dimension's `provenance` is
  *  reported separately so a host can tell "the author wrote this" from
@@ -561,7 +574,7 @@ interface LayerStyleSnapshot {
 }
 
 export type {
-  LayerAPI,
+  LayerApi,
   LayerApiCapabilities,
   LayerCommand,
   LayerDispatchResult,
@@ -588,3 +601,4 @@ export type {
 // Type-only on purpose: no runtime value crosses this re-export.
 export type { OrderView, ProjectedEntry } from "../resolve/view.js";
 export type { LabelAwareLayer } from "../model/layer.js";
+export type { SurfaceHandle } from "../runtime/type.js";

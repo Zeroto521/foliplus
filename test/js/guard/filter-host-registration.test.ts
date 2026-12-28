@@ -1,10 +1,10 @@
 // test/js/guard/filter-host-registration — plugins (first-party included) reach
-// filters ONLY through the public LayerAPI filter slot.
+// filters ONLY through the public LayerApi filter slot.
 //
 // v7 removed the public `map.foliplus.filterStore`, the `FilterStoreReader`
 // face and the `ensureFilterStore` / `FilterStore` barrel exports. The former
 // internal entry `core/layer/internal.ts` is gone too: core owns the filter
-// runtime and its LayerDoc persistence, and LayerControl is a plain LayerAPI
+// runtime and its LayerDoc persistence, and LayerControl is a plain LayerApi
 // consumer. No plugin-side file may import a filter runtime/store module; the
 // retired internal spec stays in the forbidden pattern so a re-introduction is
 // RED. Every control imports nothing from the filter runtime, and no control
@@ -304,7 +304,7 @@ const globalTypeProblems = (src: string): string[] => {
   return [];
 };
 
-describe("plugins reach filters only through the public LayerAPI slot", () => {
+describe("plugins reach filters only through the public LayerApi slot", () => {
   const controls = controlSources();
   const all = allProductionSources();
 

@@ -1,5 +1,5 @@
 () => {
-  const api = window.map.foliplus && window.map.foliplus.LayerAPI;
+  const api = window.map.foliplus && window.map.foliplus.layerApi;
   if (!api) return null;
   // Initial li.layer is lazily resolved (LayerControl script runs before the
   // layer scripts), so walk the live Leaflet map for the FeatureGroup instead.

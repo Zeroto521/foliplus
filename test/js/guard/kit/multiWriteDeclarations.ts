@@ -308,11 +308,11 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/core/controlIdentity.ts",
     storage: "registerOwner::bindings",
-    producers: ["registerOwner", "release"],
+    producers: ["registerOwner", "dispose"],
     disposition: {
       kind: "exempt",
       reason:
-        "registerOwner builds a per-call capability list and release unwinds it only in the catch of that same call; the list never outlives the call, so registerOwner and release are one acquire/release transaction",
+        "registerOwner builds a per-call capability list and dispose unwinds it once (guarded by released) or on the constructor's failure path; the list never outlives the call, so registerOwner and dispose are one acquire/dispose transaction",
     },
   },
   {

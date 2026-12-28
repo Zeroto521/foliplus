@@ -44,7 +44,6 @@ const VERB_CONTRACT = {
       "removePressListener",
       "removePreview",
       "removeProperty",
-      "removeRecord",
       "removeViewChangeListener",
     ],
   },
@@ -52,6 +51,7 @@ const VERB_CONTRACT = {
     reason: "user-deleted data or branch only",
     names: [
       "deleteBranch",
+      "deleteRecord",
       "deleteByLayer",
       "deleteByStamp",
       "deleteConfirmKey",
@@ -69,7 +69,6 @@ const VERB_CONTRACT = {
   destroy: {
     reason: "control or object lifecycle end only",
     names: [
-      "destroyCanvas",
       "destroyControl",
       "destroyLayer",
       "destroyManager",
@@ -249,6 +248,88 @@ const structureProblems = (
   return problems;
 };
 
+/** The public LayerApi method first-verb whitelist.
+ *
+ *  This is the EXACT set of first camelCase words across the LayerApi
+ *  interface's function members, derived from the current surface. A new
+ *  public method whose first word is outside this set is RED, so adding a
+ *  verb (or renaming one) is a reviewed change. Data properties
+ *  (`capabilities` / `layerIds` / `isLayerControlMounted`) are not methods
+ *  and are not scanned. `view()` is a verb like the rest, not a `get`
+ *  misspelling. */
+const LAYER_API_METHOD_VERBS = [
+  "can",
+  "clear",
+  "create",
+  "delete",
+  "dispatch",
+  "forEach",
+  "get",
+  "mark",
+  "move",
+  "notify",
+  "register",
+  "set",
+  "unregister",
+  "view",
+] as const;
+
+const LAYER_API_FILE = "foliplus/js/core/layer/query/type.ts";
+
+/** The first lowercase run of a method name, for a readable problem message. */
+const firstToken = (name: string): string => name.match(/^[a-z]+/)?.[0] ?? name;
+
+/** Whether `name` starts with `verb` at a camelCase word boundary. `forEach`
+ *  is one word, so `forEachFeature` matches `forEach`, not `for`. */
+const startsWithVerb = (name: string, verb: string): boolean =>
+  name === verb ||
+  (name.startsWith(verb) &&
+    name.length > verb.length &&
+    /[A-Z]/.test(name[verb.length] ?? ""));
+
+/** The method names of a LayerApi interface text (function members only: a
+ *  `readonly` line is a data property, and a 4-space-indented line is a
+ *  method parameter, not a member). */
+const layerApiMethodNames = (interfaceText: string): string[] => {
+  const names: string[] = [];
+  for (const raw of interfaceText.split("\n")) {
+    if (raw.startsWith("  readonly ")) continue;
+    const m = raw.match(/^ {2}([a-zA-Z][a-zA-Z0-9]*)\s*[:(]/);
+    if (m) names.push(m[1]);
+  }
+  return names;
+};
+
+/** The LayerApi interface block from a comment-stripped source. */
+const layerApiBlock = (code: string): string => {
+  const marker = "interface LayerApi {";
+  const start = code.indexOf(marker);
+  if (start < 0) throw new Error(`${LAYER_API_FILE}: LayerApi interface not found`);
+  let depth = 0;
+  for (let i = start; i < code.length; i++) {
+    if (code[i] === "{") depth += 1;
+    else if (code[i] === "}") {
+      depth -= 1;
+      if (depth === 0) return code.slice(start, i + 1);
+    }
+  }
+  throw new Error(`${LAYER_API_FILE}: LayerApi interface not closed`);
+};
+
+/** Methods whose first word is not a whitelisted LayerApi verb. */
+const layerApiMethodProblems = (interfaceText: string): string[] => {
+  const problems: string[] = [];
+  for (const name of layerApiMethodNames(interfaceText)) {
+    const verb = LAYER_API_METHOD_VERBS.find(v => startsWithVerb(name, v));
+    if (!verb) {
+      problems.push(
+        `${name}: first word '${firstToken(name)}' is not a whitelisted LayerApi verb`,
+      );
+    }
+  }
+  return problems;
+};
+
 describe("lifecycle verb vocabulary", () => {
   const sources = productionSources(ROOT);
   const scanned = scanLifecycle(sources);
@@ -332,5 +413,44 @@ describe("lifecycle verb vocabulary", () => {
     expect(synonymProblems({ verbs: stale.verbs, synonyms: staleSynonyms })).toContain(
       "cleanup: missing cleanupPin",
     );
+  });
+
+  it("pins the public LayerApi method first-verb whitelist exactly", () => {
+    const src = sources.get(LAYER_API_FILE);
+    expect(src).toBeTruthy();
+    const block = layerApiBlock(codeOnly(src!));
+    const names = layerApiMethodNames(block);
+    // The scan sees the real surface, not an empty walk.
+    expect(names.length).toBeGreaterThan(20);
+    for (const known of [
+      "getStyle",
+      "dispatch",
+      "view",
+      "forEachFeature",
+      "notifyDataChanged",
+    ]) {
+      expect(names).toContain(known);
+    }
+    expect(layerApiMethodProblems(block)).toEqual([]);
+    // Exact: every real first verb is whitelisted, and every whitelist entry
+    // is a real verb (no stale entry, no unguarded verb).
+    const verbs = new Set(
+      names.map(name => LAYER_API_METHOD_VERBS.find(v => startsWithVerb(name, v))!),
+    );
+    expect([...verbs].sort()).toEqual([...LAYER_API_METHOD_VERBS].sort());
+  });
+
+  it("RED: a public LayerApi method whose first word is not whitelisted", () => {
+    expect(
+      layerApiMethodProblems(`interface LayerApi {
+  dropLayerX: (layerId: string) => boolean;
+}`),
+    ).toContain("dropLayerX: first word 'drop' is not a whitelisted LayerApi verb");
+    // A whitelisted verb still passes.
+    expect(
+      layerApiMethodProblems(`interface LayerApi {
+  getLayerX(): boolean;
+}`),
+    ).toEqual([]);
   });
 });

@@ -56,7 +56,7 @@ const createPhoton = (baseUrl: string = DEFAULT_BASE_URL): GeocodeProvider => {
     },
     normalizeReverse(data) {
       const items = normalizeSuggest(data);
-      return items[0]?.display_name ?? "";
+      return items[0]?.displayName ?? "";
     },
   };
 };

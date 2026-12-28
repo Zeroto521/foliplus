@@ -39,7 +39,7 @@ const makePt = (fields: Record<string, number> = {}): SnapshotPoint => ({
 
 const selectedPoints = (
   snap: LayerSnapshot,
-  filter: LayerFilter,
+  filter: LayerFilter | undefined,
 ): ReadonlyArray<SnapshotPoint> => {
   const include = selectIndices(snap, filter, snap.points.length);
   return snap.points.filter((_, i) => include.has(i));
@@ -208,7 +208,7 @@ describe("and / or", () => {
 
 describe("undefined filter", () => {
   it("an absent filter matches every point", () => {
-    const expr: LayerFilter = undefined;
+    const expr: LayerFilter | undefined = undefined;
     expect(matchesValues({ count: 1 }, expr)).toBe(true);
     expect(matchesValues({}, expr)).toBe(true);
   });
@@ -728,9 +728,15 @@ describe("compiled predicate parity with the interpreter", () => {
   /** Pairs where two predicates disagree. The parity assertion and its teeth
    *  both go through this one comparison, so a vacuous helper cannot pass. */
   const disagreements = (
-    left: (fields: Readonly<Record<string, unknown>>, filter: LayerFilter) => boolean,
-    right: (fields: Readonly<Record<string, unknown>>, filter: LayerFilter) => boolean,
-    filters: ReadonlyArray<LayerFilter> = [...FILTERS, ...OP_FILTERS],
+    left: (
+      fields: Readonly<Record<string, unknown>>,
+      filter: LayerFilter | undefined,
+    ) => boolean,
+    right: (
+      fields: Readonly<Record<string, unknown>>,
+      filter: LayerFilter | undefined,
+    ) => boolean,
+    filters: ReadonlyArray<LayerFilter | undefined> = [...FILTERS, ...OP_FILTERS],
   ): string[] => {
     const out: string[] = [];
     for (const filter of filters) {
@@ -764,7 +770,7 @@ describe("compiled predicate parity with the interpreter", () => {
     // exact off-by-one the old hand-written case table could not see.
     const exclusiveUpper = (
       fields: Readonly<Record<string, unknown>>,
-      filter: LayerFilter,
+      filter: LayerFilter | undefined,
     ): boolean =>
       filter?.kind === "atom" &&
       filter.op === FILTER_OP.BETWEEN &&

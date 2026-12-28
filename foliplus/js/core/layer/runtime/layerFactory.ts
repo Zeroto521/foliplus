@@ -17,15 +17,16 @@ import type { LayerRole } from "../role.js";
 import type { LayerRegistry } from "./layerRegistry.js";
 import type { PaneManager } from "./pane.js";
 import type {
-  CreateCanvasAPI,
+  CanvasHandle,
+  ColorHandle,
   CreateCanvasOpts,
-  CreateColorAPI,
   CreateColorOpts,
-  CreateLayersAPI,
   CreateLayersOpts,
+  LayersHandle,
   PaneSpec,
   RegisterLayerOpts,
   StyleApply,
+  SurfaceHandle,
 } from "./type.js";
 import { zFor } from "./z.js";
 import { cancelMapPaneTranslate } from "#core/leaflet/index.js";
@@ -46,9 +47,9 @@ interface CreateLayersPane {
 
 /** Content options for `createSurface` — the discriminated-union branch. */
 type SurfaceContentOpts =
-  | { kind: "layers"; panes?: CreateLayersPane[] }
+  | { kind: typeof CONTENT_KIND.LAYERS; panes?: CreateLayersPane[] }
   | {
-      kind: "canvas";
+      kind: typeof CONTENT_KIND.CANVAS;
       className?: string;
       getBounds?: (() => L.LatLngBounds | null) | null;
       source?: string | null;
@@ -59,14 +60,14 @@ type SurfaceContentOpts =
       /** A solid-color basemap: no Leaflet layer and no canvas, just a flat
        *  fill written onto the pane the surface owns. Anything the CSS
        *  `background` shorthand accepts. */
-      kind: "color";
+      kind: typeof CONTENT_KIND.COLOR;
       color: string;
     }
   | {
       /** Third-party carrier. Shape first, door later: no public
        *  registerDimension / third-party docs in this step. The factory does
        *  not synthesize panes; capability defaults are the honest `none`. */
-      kind: "custom";
+      kind: typeof CONTENT_KIND.CUSTOM;
       custom: unknown;
       layer?: L.Layer | null;
     };
@@ -92,17 +93,17 @@ interface CreateSurfaceOpts {
   folder?: string | null;
 }
 
-/** Content handle returned by `createSurface` — the discriminated-union branch. */
-type SurfaceContentHandle =
+/** Content returned by `createSurface` — the discriminated-union branch. */
+type SurfaceContent =
   | {
-      kind: "layers";
+      kind: typeof CONTENT_KIND.LAYERS;
       mainLayer: L.LayerGroup;
       addLayer: (layer: L.Layer, paneName?: string) => L.Layer;
       removeLayer: (...items: (L.Layer | null | undefined)[]) => void;
       clearLayers: () => void;
     }
   | {
-      kind: "canvas";
+      kind: typeof CONTENT_KIND.CANVAS;
       canvas: HTMLCanvasElement;
       ctx: CanvasRenderingContext2D | null;
       resize: () => void;
@@ -114,58 +115,31 @@ type SurfaceContentHandle =
       /** The canvas element that paints the fill, inside a dedicated
        *  pane. Full-size viewport canvas, same plumbing as createCanvas:
        *  the pane owns its z in the ladder, the canvas fills it. */
-      element: HTMLCanvasElement;
-      kind: "color";
-      /** The fill currently written onto `element`. */
+      canvas: HTMLCanvasElement;
+      kind: typeof CONTENT_KIND.COLOR;
+      /** The fill currently written onto `canvas`. */
       color: string;
       setColor: (color: string) => void;
       /** Show or hide the color basemap. Visibility toggles the HIDDEN
-       *  class on `element`; the pane itself stays in the DOM so its z
+       *  class on `canvas`; the pane itself stays in the DOM so its z
        *  in the ladder is preserved across toggles. */
       setVisible: (v: boolean) => void;
     }
   | {
       /** Third-party carrier handle. Opaque `custom` payload; no synthesized
        *  content API — the owner writes its own paint. */
-      kind: "custom";
+      kind: typeof CONTENT_KIND.CUSTOM;
       custom: unknown;
       layer: L.Layer | null;
     };
 
-/** Return type of `LayerFactory.createSurface`. Discriminated union:
- *  the canvas variant carries a `destroy` (canvas panes must be cleaned up);
- *  the layers variant does not (Leaflet layers are removed by the registry). */
-type SurfaceHandle =
-  | {
-      content: Extract<SurfaceContentHandle, { kind: "layers" }>;
-      register: () => void;
-      unregister: () => void;
-      registered: () => boolean;
-      bringToFront: () => void;
-    }
-  | {
-      content: Extract<SurfaceContentHandle, { kind: "canvas" }>;
-      register: () => void;
-      unregister: () => void;
-      registered: () => boolean;
-      bringToFront: () => void;
-      destroy: () => void;
-    }
-  | {
-      content: Extract<SurfaceContentHandle, { kind: "color" }>;
-      register: () => void;
-      unregister: () => void;
-      registered: () => boolean;
-      bringToFront: () => void;
-      destroy: () => void;
-    }
-  | {
-      content: Extract<SurfaceContentHandle, { kind: "custom" }>;
-      register: () => void;
-      unregister: () => void;
-      registered: () => boolean;
-      bringToFront: () => void;
-    };
+/** Return type of `LayerFactory.createSurface`: the public `SurfaceHandle` half
+ *  (`register`/`unregister`/`isRegistered`/`bringToFront`/`dispose`) plus the
+ *  content discriminant. The canvas and color variants own a pane, so only
+ *  they carry a real `dispose`; the layers and custom variants release no
+ *  factory-owned resource, so their `dispose` is the registry half alone
+ *  (`unregister()`). */
+type CreatedSurface = SurfaceHandle & { content: SurfaceContent };
 
 /** Dependency injection contract for LayerFactory. */
 interface LayerFactoryDeps {
@@ -199,7 +173,7 @@ interface LayerFactoryDeps {
    * prices. Canvas and color surfaces mount their pane inside `register()` and
    * need its final z before the first paint, so the slot is asked for here
    * rather than assumed. Null when the id never joined a registry (the
-   * lightweight LayerAPI has no ordering pass either): no slot exists to price.
+   * lightweight LayerApi has no ordering pass either): no slot exists to price.
    */
   slotOf?: (id: string) => { index: number; count: number; role: LayerRole } | null;
 }
@@ -231,7 +205,7 @@ class LayerFactory {
     this.deps = deps;
   }
 
-  createLayers(opts: CreateLayersOpts): CreateLayersAPI {
+  createLayers(opts: CreateLayersOpts): LayersHandle {
     const handle = this.createSurface({
       id: opts.id,
       name: opts.name,
@@ -253,12 +227,15 @@ class LayerFactory {
       clearLayers: handle.content.clearLayers,
       register: handle.register,
       unregister: handle.unregister,
-      registered: handle.registered,
+      get isRegistered() {
+        return handle.isRegistered;
+      },
       bringToFront: handle.bringToFront,
+      dispose: handle.dispose,
     };
   }
 
-  createCanvas(opts: CreateCanvasOpts): CreateCanvasAPI {
+  createCanvas(opts: CreateCanvasOpts): CanvasHandle {
     const handle = this.createSurface({
       id: opts.id,
       name: opts.name,
@@ -289,14 +266,16 @@ class LayerFactory {
       updatePosition: handle.content.updatePosition,
       register: handle.register,
       unregister: handle.unregister,
-      registered: handle.registered,
-      destroy: handle.destroy,
+      get isRegistered() {
+        return handle.isRegistered;
+      },
+      dispose: handle.dispose,
       bringToFront: handle.bringToFront,
       setVisible: handle.content.setVisible,
     };
   }
 
-  createColor(opts: CreateColorOpts): CreateColorAPI {
+  createColor(opts: CreateColorOpts): ColorHandle {
     const handle = this.createSurface({
       id: opts.id,
       name: opts.name,
@@ -307,30 +286,42 @@ class LayerFactory {
     // register() is called by the caller (LayerControl UI) after setting
     // ui.colorSurface, to avoid a recursive call through applyProjection.
     return {
-      element: handle.content.element,
+      canvas: handle.content.canvas,
       setColor: handle.content.setColor,
       setVisible: handle.content.setVisible,
       register: handle.register,
       unregister: handle.unregister,
-      registered: handle.registered,
+      get isRegistered() {
+        return handle.isRegistered;
+      },
       bringToFront: handle.bringToFront,
-      destroy: handle.destroy,
+      dispose: handle.dispose,
     };
   }
 
   createSurface(
-    opts: CreateSurfaceOpts & { content: { kind: "layers" } },
-  ): Extract<SurfaceHandle, { content: { kind: "layers" } }>;
+    opts: CreateSurfaceOpts & { content: { kind: typeof CONTENT_KIND.LAYERS } },
+  ): SurfaceHandle & {
+    content: Extract<SurfaceContent, { kind: typeof CONTENT_KIND.LAYERS }>;
+  };
   createSurface(
-    opts: CreateSurfaceOpts & { content: { kind: "canvas" } },
-  ): Extract<SurfaceHandle, { content: { kind: "canvas" } }>;
+    opts: CreateSurfaceOpts & { content: { kind: typeof CONTENT_KIND.CANVAS } },
+  ): SurfaceHandle & {
+    content: Extract<SurfaceContent, { kind: typeof CONTENT_KIND.CANVAS }>;
+  };
   createSurface(
-    opts: CreateSurfaceOpts & { content: { kind: "color"; color: string } },
-  ): Extract<SurfaceHandle, { content: { kind: "color" } }>;
+    opts: CreateSurfaceOpts & {
+      content: { kind: typeof CONTENT_KIND.COLOR; color: string };
+    },
+  ): SurfaceHandle & {
+    content: Extract<SurfaceContent, { kind: typeof CONTENT_KIND.COLOR }>;
+  };
   createSurface(
-    opts: CreateSurfaceOpts & { content: { kind: "custom" } },
-  ): Extract<SurfaceHandle, { content: { kind: "custom" } }>;
-  createSurface(opts: CreateSurfaceOpts): SurfaceHandle {
+    opts: CreateSurfaceOpts & { content: { kind: typeof CONTENT_KIND.CUSTOM } },
+  ): SurfaceHandle & {
+    content: Extract<SurfaceContent, { kind: typeof CONTENT_KIND.CUSTOM }>;
+  };
+  createSurface(opts: CreateSurfaceOpts): CreatedSurface {
     // Unreachable for typed callers (CreateSurfaceOpts.id is required); kept as a
     // guard for untyped JS callers that skip the overload.
     if (opts.content.kind === CONTENT_KIND.CANVAS && !opts.id) {
@@ -368,7 +359,7 @@ class LayerFactory {
       },
     };
 
-    let registered = false;
+    let isRegistered = false;
     // The entry THIS surface registered, taken from the commit token. It is the
     // lease: unregister only ever removes that exact entry, so a failed
     // sibling, or an old owner after a same-id replacement, cannot delete
@@ -377,6 +368,9 @@ class LayerFactory {
     // replacement inside the registration fan-out, and a read-back would adopt
     // the replacement as this surface's lease.
     let registeredEntry: LayerRecord | null = null;
+    // Whether `dispose` already ran: the release half must be idempotent, so
+    // the second call is a no-op instead of re-running map/registry teardown.
+    let isDisposed = false;
     let layerOpts: RegisterLayerOpts;
     let registerIdempotent = false;
     // Hook slots, overwritten per surface kind (layers vs canvas) below.
@@ -387,17 +381,17 @@ class LayerFactory {
     let preUnregister: () => void = () => {};
     /* eslint-enable @typescript-eslint/no-empty-function */
     let shouldUnregister: () => boolean = () => true;
-    let content: SurfaceContentHandle;
+    let content: SurfaceContent;
 
     const register = () => {
       // registerIdempotent: the layers branch sets it false (register always
       // fires), the canvas branch true (idempotent). The compiler can't narrow
       // a let across the if (content.kind) split, so the check is kept for
       // canvas; layers never takes the return path.
-      if (registerIdempotent && registered) return;
+      if (registerIdempotent && isRegistered) return;
       // The registration is not owned until every step succeeded: a throw
       // (the controller's role gate, a notification consumer, pane wiring)
-      // leaves `registered` false and the prepared face unmounted, so the
+      // leaves `isRegistered` false and the prepared face unmounted, so the
       // next register() retries for real, and unregister() holds no authority
       // to touch the id. `preRegister` and `postRegister` are inside the try
       // on purpose: the whole register is one transaction, and a throw from
@@ -453,11 +447,11 @@ class LayerFactory {
         );
         throw error;
       }
-      registered = true;
+      isRegistered = true;
     };
 
     const unregister = () => {
-      if (!registered) return;
+      if (!isRegistered) return;
       // shouldUnregister: the canvas branch pins it to () => true (always
       // unregister), the layers branch evaluates remaining content. The check
       // is kept for layers; canvas never takes the return path.
@@ -478,12 +472,12 @@ class LayerFactory {
       // entry is deliberately left alone. No registry wired (`current`
       // undefined) keeps the lightweight path.
       if (current && current !== registeredEntry) {
-        registered = false;
+        isRegistered = false;
         registeredEntry = null;
         preUnregister();
         return;
       }
-      registered = false;
+      isRegistered = false;
       registeredEntry = null;
       preUnregister();
       unregisterLayer(opts.id);
@@ -665,8 +659,20 @@ class LayerFactory {
         content,
         register,
         unregister,
-        registered: () => registered,
+        get isRegistered() {
+          return isRegistered;
+        },
         bringToFront,
+        // `unregister` alone keeps a surface that still holds content (that is
+        // the registry rule for layers). Disposal means the handle is over, so
+        // it drops the content first — `clearLayers` removes the group from the
+        // map and unregisters, leaving nothing for `unregister` to keep alive.
+        // Idempotent: the second call finds no content and does not re-register.
+        dispose: () => {
+          if (isDisposed) return;
+          isDisposed = true;
+          clearLayers();
+        },
       };
     }
 
@@ -746,9 +752,13 @@ class LayerFactory {
       };
 
       const onMove = throttleRaf(() => updatePosition());
+      // listener-exempt: map move sync is owned by this factory runtime and
+      // torn down with the map runtime, never per-call.
       map.on("move", onMove);
 
       const onResize = () => resize();
+      // listener-exempt: map resize sync is owned by this factory runtime and
+      // torn down with the map runtime, never per-call.
       map.on("resize", onResize);
 
       registerIdempotent = true;
@@ -774,7 +784,7 @@ class LayerFactory {
       shouldUnregister = () => true;
       content = {
         kind: CONTENT_KIND.COLOR,
-        element: face,
+        canvas: face,
         get color() {
           return fill;
         },
@@ -786,9 +796,13 @@ class LayerFactory {
         content,
         register,
         unregister,
-        registered: () => registered,
+        get isRegistered() {
+          return isRegistered;
+        },
         bringToFront,
-        destroy: () => {
+        dispose: () => {
+          if (isDisposed) return;
+          isDisposed = true;
           map.off("move", onMove);
           map.off("resize", onResize);
           onMove.cancel();
@@ -825,8 +839,11 @@ class LayerFactory {
         content,
         register,
         unregister,
-        registered: () => registered,
+        get isRegistered() {
+          return isRegistered;
+        },
         bringToFront,
+        dispose: unregister,
       };
     }
 
@@ -887,9 +904,13 @@ class LayerFactory {
     };
 
     const onMove = throttleRaf(() => updatePosition());
+    // listener-exempt: map move sync is owned by this factory runtime and
+    // torn down with the map runtime, never per-call.
     map.on("move", onMove);
 
     const onResize = () => resize();
+    // listener-exempt: map resize sync is owned by this factory runtime and
+    // torn down with the map runtime, never per-call.
     map.on("resize", onResize);
 
     registerIdempotent = true;
@@ -911,7 +932,9 @@ class LayerFactory {
       canvas.classList.add(HIDDEN);
     };
     shouldUnregister = () => true;
-    const destroyCanvas = () => {
+    const dispose = () => {
+      if (isDisposed) return;
+      isDisposed = true;
       map.off("move", onMove);
       map.off("resize", onResize);
       onMove.cancel();
@@ -937,9 +960,11 @@ class LayerFactory {
       content,
       register,
       unregister,
-      registered: () => registered,
+      get isRegistered() {
+        return isRegistered;
+      },
       bringToFront,
-      destroy: destroyCanvas,
+      dispose,
     };
   }
 }

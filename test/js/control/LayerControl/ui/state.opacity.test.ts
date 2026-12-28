@@ -195,7 +195,7 @@ describe("event-driven row refresh", () => {
     info.featureCountProvider = () => 42;
 
     const item = findItem(ui, "overlay1");
-    manager.dataChanged("overlay1");
+    manager.notifyDataChanged("overlay1");
 
     expect(item.title).toContain("42");
     expect(item.querySelector(CONST.SEL.COUNT_COL)?.textContent).toContain("42");

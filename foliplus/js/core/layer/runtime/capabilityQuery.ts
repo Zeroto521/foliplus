@@ -86,7 +86,7 @@ type KindDerivationInput = {
   kind?: LayerKind;
   color?: string | null;
   custom?: unknown;
-  canvas?: boolean;
+  hasCanvas?: boolean;
   layer?: L.Layer | null;
 };
 
@@ -105,7 +105,7 @@ const KIND_DERIVATIONS = [
   },
   {
     kind: CONST.LAYER_KIND.CANVAS,
-    matches: (input: KindDerivationInput) => Boolean(input.canvas) && !input.layer,
+    matches: (input: KindDerivationInput) => Boolean(input.hasCanvas) && !input.layer,
   },
   {
     kind: CONST.LAYER_KIND.CLUSTER,

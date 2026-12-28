@@ -6,8 +6,8 @@ import type { ComponentConfig } from "#foliplus/config-schema.js";
 /** Default CONFIG values per control, from the Python schema. */
 const CONFIG_DEFAULTS: Record<string, Partial<ComponentConfig>> = {
   ExportControl: {
+    export_format: "png",
     filename: "map",
-    format: "png",
     max_pixels: 10240000,
     quality: 0.92,
     scale: 2,

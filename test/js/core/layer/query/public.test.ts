@@ -1,15 +1,15 @@
-// test/js/core/layer/query/public.test.ts — the public LayerAPI type face is one frozen record.
+// test/js/core/layer/query/public.test.ts — the public LayerApi type face is one frozen record.
 import { describe, expect, it } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { DIM, LAYER_API_CAPABILITIES, LAYER_KIND } from "#core/layer/index.js";
 
-describe("public LayerAPI type face", () => {
+describe("public LayerApi type face", () => {
   it("pins the contract version", () => {
-    expect(LAYER_API_CAPABILITIES.version).toBe(9);
+    expect(LAYER_API_CAPABILITIES.version).toBe(10);
   });
 
   it("keeps the contract version a numeric literal type", () => {
-    // Compile-time: `version` is the literal 8, not widened to `number`.
+    // Compile-time: `version` is the literal 10, not widened to `number`.
     const literal: number extends typeof LAYER_API_CAPABILITIES.version ? never : true =
       true;
     expect(literal).toBe(true);
@@ -26,8 +26,8 @@ describe("public LayerAPI type face", () => {
     }
   });
 
-  it("derives dims and kinds from the one vocabularies", () => {
-    expect(LAYER_API_CAPABILITIES.dims).toEqual(Object.values(DIM));
+  it("derives dimensions and carrier kinds from the one vocabularies", () => {
+    expect(LAYER_API_CAPABILITIES.dimensions).toEqual(Object.values(DIM));
     expect(LAYER_API_CAPABILITIES.kinds).toEqual(Object.values(LAYER_KIND));
   });
 
@@ -36,7 +36,7 @@ describe("public LayerAPI type face", () => {
     for (const key of [
       "commands",
       "events",
-      "dims",
+      "dimensions",
       "kinds",
       "register",
       "filter",

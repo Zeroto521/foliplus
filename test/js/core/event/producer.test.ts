@@ -313,11 +313,11 @@ describe("control event producer", () => {
     expect(emitted).toHaveLength(1);
   });
 
-  it("re-checks the owner at settle and drops the queued events after release", () => {
+  it("re-checks the owner at settle and drops the queued events after dispose", () => {
     const { producer, registration, emitted } = harness();
     const operation = producer.begin();
     operation.produce(EVENTS.EXPORT_STARTED, { component: "ProbeControl" });
-    registration.release();
+    registration.dispose();
     expect(operation.settle()).toMatchObject({ ok: false });
     expect(emitted).toEqual([]);
   });
@@ -356,9 +356,9 @@ describe("control event producer", () => {
     expect(error.cause).toBe(boom);
   });
 
-  it("ignores every call after release", () => {
+  it("ignores every call after dispose", () => {
     const { producer, registration } = harness();
-    registration.release();
+    registration.dispose();
     expect(producer.declare({ channel: "late" })).toBe(false);
     expect(producer.own(EVENTS.EXPORT_FINISHED, { kind: "terminal" })).toBe(false);
     producer.produce(EVENTS.CONTROL_OVERLAY_CLEAR);
@@ -425,7 +425,7 @@ describe("public map registration", () => {
         origin: { kind: "programmatic", via: "self" },
       },
     ]);
-    registration.release();
+    registration.dispose();
     expect(producer.active).toBe(false);
   });
 
@@ -451,7 +451,7 @@ describe("public map registration", () => {
     });
 
     expect(thrownBy(() => producer.produce("boom"))).toBeUndefined();
-    registration.release();
+    registration.dispose();
   });
 
   it("upgrades an already-subscribed custom event from terminal to notification", () => {
@@ -468,7 +468,7 @@ describe("public map registration", () => {
 
     expect(producer.declare({ channel: "ready" })).toBe(true);
     expect(thrownBy(() => producer.produce("ready"))).toBeUndefined();
-    registration.release();
+    registration.dispose();
   });
 
   it("can register an owner without the event capability", () => {
@@ -479,10 +479,10 @@ describe("public map registration", () => {
       { events: false },
     );
     expect(registration.events).toBeUndefined();
-    registration.release();
+    registration.dispose();
   });
 
-  it("shares identity across instances and deactivates each producer on release", () => {
+  it("shares identity across instances and deactivates each producer on dispose", () => {
     const map = bareMap();
     ensureEvents(map);
     const descriptor = {
@@ -494,16 +494,16 @@ describe("public map registration", () => {
     const second = map.foliplus!.registerOwner(descriptor, { events: true });
     expect(second.identity).toBe(first.identity);
 
-    first.release();
+    first.dispose();
     expect(first.events!.active).toBe(false);
     expect(second.events!.active).toBe(true);
     const oldId = second.identity.ownerId;
-    second.release();
+    second.dispose();
     expect(second.events!.active).toBe(false);
 
     const fresh = map.foliplus!.registerOwner(descriptor, { events: true });
     expect(fresh.identity.ownerId).toBeGreaterThan(oldId);
-    fresh.release();
+    fresh.dispose();
   });
 
   it("shares a component-event claim across owner instances", () => {
@@ -517,9 +517,9 @@ describe("public map registration", () => {
     first.events!.own(EVENTS.EXPORT_FINISHED, policy);
     second.events!.own(EVENTS.EXPORT_FINISHED, policy);
 
-    first.release();
+    first.dispose();
     expect(second.events!.active).toBe(true);
-    second.release();
+    second.dispose();
   });
 
   it("releases a claim after the bus was cleared on map unload", () => {
@@ -532,7 +532,7 @@ describe("public map registration", () => {
     registration.events!.own(EVENTS.EXPORT_FINISHED, { kind: "terminal" });
     bus.clear();
 
-    registration.release();
+    registration.dispose();
 
     expect(registration.events!.active).toBe(false);
   });
@@ -556,8 +556,8 @@ describe("public map registration", () => {
     expect(seen).toEqual([]);
     second.events!.produce("data", { from: "second" });
     expect(seen).toEqual([{ from: "second" }]);
-    first.release();
+    first.dispose();
     expect(second.events!.active).toBe(true);
-    second.release();
+    second.dispose();
   });
 });

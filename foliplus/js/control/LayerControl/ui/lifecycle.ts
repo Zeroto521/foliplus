@@ -88,14 +88,14 @@ import {
 import {
   COMMAND_TYPES,
   type Command,
-  type LayerAPI,
+  type LayerApi,
   type LayerFilter,
   type LayerKind,
   type LayerRegistry,
   type OrderDoc,
   type PaneManager,
   ROLE,
-  ensureLayerAPI,
+  ensureLayerApi,
   findLayer,
   flushLayerDoc,
   layerControlOf,
@@ -113,19 +113,19 @@ import type { FrameBatch } from "#platform/frameBatch.js";
 import type { Logger } from "#platform/type.js";
 
 /**
- * The teardown step name for one bus event: strip the bus prefix, then flatten
- * the remaining separators ("foliplus:layer:content-changed" →
- * "layer-item-content-change"). A failed unsubscribe then reports a name a reader
+ * The teardown step name for one bus event: strip the bus prefix, then keep the
+ * remaining separators as "/" ("foliplus:layer:content-changed" →
+ * "layer/content-changed"). A failed unsubscribe then reports a name a reader
  * can grep instead of a queue index.
  *
- * The mapping is injective only while no event name mixes a hyphenated segment
- * with a nested one — `foliplus:foo-bar:baz` and `foliplus:foo:bar-baz` both
- * flatten to "foo-bar-baz". test/js/guard/teardown-step-name.test.ts pins the
- * dictionary's injectivity under this function, so such a pair cannot land
- * silently.
+ * The separator is injective: a bus event name uses ":" to separate segments
+ * and "-" inside a segment, so flattening both to one character would collide
+ * ("foliplus:foo-bar:baz" and "foliplus:foo:bar-baz" both become "foo-bar-baz").
+ * "/" appears in neither, so the derivation stays one-to-one.
+ * test/js/guard/teardown-step-name.test.ts pins the derivation.
  */
 const teardownStepName = (event: string): string =>
-  event.replace(/^foliplus:/, "").replace(/:/g, "-");
+  event.replace(/^foliplus:/, "").replace(/:/g, "/");
 
 /**
  * Attach UI to the given container div.
@@ -436,8 +436,8 @@ const bindLayerEvents = (ui: LayerUI): void => {
   // add a separate container keydown listener here.
 
   // The content funnel's terminal event is the single row-content entry: a
-  // provider count change and a direct LayerAPI.dataChanged both reach it
-  // through the one dataChanged funnel, so there is no second subscription
+  // provider count change and a direct LayerApi.notifyDataChanged both reach it
+  // through the one notifyDataChanged funnel, so there is no second subscription
   // and no origin split to keep in sync.
   const bus = ensureEvents(ui.c.map);
   const offContentRow = bus.on(
@@ -466,7 +466,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
   // The one public view channel replaces the eight row/role/order/capability
   // signals. Version filters stale batches; hints only choose which existing
   // effect helpers to run — every value is read back from the registry or
-  // LayerAPI.view(), never from the payload.
+  // LayerApi.view(), never from the payload.
   let appliedViewVersion = -1;
   const viewIdOf = (key: string): string => layerIdOf(key) ?? key;
   const applyRowEffects = (
@@ -837,7 +837,7 @@ interface PanelHostDeps {
   persistenceOf: () => LayerPersistence;
   eventsOf: () => EventBus;
   logOf: () => Logger;
-  layerApiOf: () => LayerAPI;
+  layerApiOf: () => LayerApi;
   onIconReplayOf: () => (leaf: L.Layer) => void;
   markOwningSurfaceDirty: (layer: L.Layer, opts?: { includeSelf?: boolean }) => boolean;
   hasUnresolvedLayers: () => boolean;
@@ -967,7 +967,7 @@ const createPanelHost = (deps: PanelHostDeps) => {
   };
 
   /** The mount tail: persisted order replay, role normalization, first
-   *  enforce, the export listener, count subscription, and LayerAPI mounting.
+   *  enforce, the export listener, count subscription, and LayerApi mounting.
    *  Runs after the controller's assembly phase, so every port it reads is
    *  populated. */
   const runApplicationTail = (): void => {
@@ -1001,12 +1001,12 @@ const createPanelHost = (deps: PanelHostDeps) => {
       },
       "internal",
     );
-    // Ensure the lightweight LayerAPI exists (consumers always have a valid
-    // LayerAPI even without LayerControl), then upgrade to the full version.
-    // LayerController itself implements LayerAPI, so it becomes the map's API.
-    ensureLayerAPI(deps.mapOf());
+    // Ensure the lightweight LayerApi exists (consumers always have a valid
+    // LayerApi even without LayerControl), then upgrade to the full version.
+    // LayerController itself implements LayerApi, so it becomes the map's API.
+    ensureLayerApi(deps.mapOf());
     const api = deps.layerApiOf();
-    mountMapApi(deps.mapOf(), "LayerAPI", api);
+    mountMapApi(deps.mapOf(), "layerApi", api);
     // The owner table is the one answer to "is a real LayerControl here"; the
     // mounted object's shape is never inspected.
     registerLayerControl(deps.mapOf(), api);
@@ -1060,7 +1060,7 @@ const createPanelHost = (deps: PanelHostDeps) => {
           },
         ],
         ["destroy-panes", () => deps.panesOf().destroy()],
-        // Last: the map must end with a valid LayerAPI even when every step
+        // Last: the map must end with a valid LayerApi even when every step
         // above failed, or consumers keep holding this destroyed manager.
         // `force` is required: without it the existing (destroyed) manager
         // would short-circuit the stub replacement and stay live on the map.
@@ -1073,7 +1073,7 @@ const createPanelHost = (deps: PanelHostDeps) => {
             const api = deps.layerApiOf();
             if (layerControlOf(map) !== api) return;
             unregisterLayerControl(map, api);
-            ensureLayerAPI(map, true);
+            ensureLayerApi(map, true);
           },
         ],
       ],

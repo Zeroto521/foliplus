@@ -37,9 +37,8 @@ import { fromProviderCoords, toProviderCoords, withMapCRS } from "./mapProvider.
 import { NOMINATIM, formatAddress } from "./nominatim.js";
 import { resolveProvider, warnInvalidProvider } from "./registry.js";
 import { type GeocodeRuntime, defaultGeocodeRuntime } from "./runtime.js";
-import type { GeocodeProvider, GeocodeResult } from "./type.js";
+import type { CustomProvider, GeocodeProvider, GeocodeResult } from "./type.js";
 import { noRequestUrlError } from "./util.js";
-import type { ProviderConfig } from "#foliplus/config-schema.js";
 import { GEOCODE_TIMEOUT_MS, fetchWithTimeout } from "#platform/fetch.js";
 import { createLogger } from "#platform/log.js";
 
@@ -76,7 +75,7 @@ type ResolvedProvider = { raw: GeocodeProvider; mapAware: GeocodeProvider };
 
 const safeResolve = (
   map: L.Map,
-  provider?: string | ProviderConfig,
+  provider?: string | CustomProvider,
   providerConfig?: Record<string, unknown> | null,
 ): ResolvedProvider => {
   const spec = provider ?? map.foliplus?.geocodeProvider;
@@ -145,7 +144,7 @@ const createGeocoder = (runtime: GeocodeRuntime) => {
     lng: number | string,
     lat: number | string,
     code = "en",
-    provider?: string | ProviderConfig,
+    provider?: string | CustomProvider,
     providerConfig?: Record<string, unknown> | null,
   ): Promise<string> => {
     const resolved = safeResolve(map, provider, providerConfig);
@@ -187,7 +186,7 @@ const createGeocoder = (runtime: GeocodeRuntime) => {
     map: L.Map,
     address: string,
     code = "en",
-    provider?: string | ProviderConfig,
+    provider?: string | CustomProvider,
     providerConfig?: Record<string, unknown> | null,
   ): Promise<GeocodeResult | null> => {
     const resolved = safeResolve(map, provider, providerConfig);
@@ -201,7 +200,7 @@ const createGeocoder = (runtime: GeocodeRuntime) => {
         return Promise.resolve({
           lng: mlng,
           lat: mlat,
-          display_name: formatAddress(name.join(SEP), map, code),
+          displayName: formatAddress(name.join(SEP), map, code),
         });
       }
     }
@@ -210,10 +209,10 @@ const createGeocoder = (runtime: GeocodeRuntime) => {
       resolved.mapAware,
       () => resolved.mapAware.search(address, code),
       data => {
-        // Raw normalizer keeps WGS84 coordinates and the original display_name.
+        // Raw normalizer keeps WGS84 coordinates and the original displayName.
         const item = resolved.raw.normalizeSearch(data);
         if (!item) return null;
-        const raw = item.display_name;
+        const raw = item.displayName;
         runtime.cache.set(key, `${item.lng}${SEP}${item.lat}${SEP}${raw}`);
         const [mlng, mlat] = fromProviderCoords(
           map,
@@ -223,7 +222,7 @@ const createGeocoder = (runtime: GeocodeRuntime) => {
         const result: GeocodeResult = {
           lng: mlng,
           lat: mlat,
-          display_name: formatAddress(raw, map, code),
+          displayName: formatAddress(raw, map, code),
         };
         return result;
       },
@@ -243,7 +242,7 @@ const createGeocoder = (runtime: GeocodeRuntime) => {
     lng: number,
     lat: number,
     displayName: string,
-    provider?: string | ProviderConfig,
+    provider?: string | CustomProvider,
     providerConfig?: Record<string, unknown> | null,
     code = "en",
   ) => {

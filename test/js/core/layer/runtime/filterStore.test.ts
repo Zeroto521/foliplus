@@ -397,7 +397,7 @@ describe("filterStore — invariants", () => {
 
   it("restore writes value and ownership without normalising or applying", () => {
     const { store } = createMemoryStore();
-    const applied: LayerFilter[] = [];
+    const applied: Array<LayerFilter | undefined> = [];
     store.registerHost("L1", FILTER_SOURCE.GENERIC, {
       ...makeEnumHost(["marker"]),
       apply: filter => applied.push(filter),
@@ -496,8 +496,8 @@ describe("filterStore — invariants", () => {
 
   it("revalidate transforms a committed value without applying or publishing", () => {
     const { store } = createMemoryStore();
-    const applied: LayerFilter[] = [];
-    const published: LayerFilter[] = [];
+    const applied: Array<LayerFilter | undefined> = [];
+    const published: Array<LayerFilter | undefined> = [];
     store.registerHost("L1", FILTER_SOURCE.GENERIC, {
       ...makeEnumHost(["marker", "distance"]),
       apply: filter => applied.push(filter),
