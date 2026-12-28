@@ -193,6 +193,16 @@ class LabelManager {
     for (const row of this.configRef.data ?? []) {
       if (row.label) this.declared.set(row.id, readDeclaredLabel(row.label));
     }
+    // A layer inside a container never becomes a row, so its label declaration
+    // ships in its own CONF key (`nested_labels`) rather than data[] — the
+    // panel seeds data[] into rows, so a nested child in that list would be a
+    // phantom row. Merge it into the same declared map so a nested child's
+    // label reaches the panel without the child turning into a row. Python
+    // guarantees the two key sets are disjoint, but a hand-built CONF could
+    // overlap: the row's own declaration (data[]) wins, never the nested copy.
+    for (const [id, label] of Object.entries(this.configRef.nested_labels ?? {})) {
+      if (!this.declared.has(id)) this.declared.set(id, readDeclaredLabel(label));
+    }
 
     // The same event contract HeatmapControl's canvas uses. A pan translates
     // every label by the same delta, so the collision decision stands — only

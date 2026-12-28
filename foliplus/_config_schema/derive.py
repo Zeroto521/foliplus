@@ -17,7 +17,7 @@ from typing import (
 
 from .resolve import resolve_tag
 from .spec import COMMON_PARAMS, ControlSchema, FieldSpec, field_spec_in
-from .tag import TS_OBJECTS, TS_PRIMITIVE_NAMES, TS_PRIMITIVES
+from .tag import TS_OBJECTS, TS_PRIMITIVE_NAMES, TS_PRIMITIVES, UNSET
 
 if TYPE_CHECKING:
     from ..BaseControl import BaseControl
@@ -161,8 +161,17 @@ def derive_schema(cls: type[BaseControl]) -> ControlSchema:
             shape=meta.shape,
             dynamic=True,
             optional=True,
-            default=[],
-            note="Layer list collected from the parent map at render time via _extra_config.",
+            # A dynamic field's default drives the vitest fixture (an empty
+            # list for data, an empty map for nested_labels); the FieldSpec
+            # may declare its own, else the layer-list default stands. The
+            # note follows the same rule: the generic note names the layer
+            # list, a dynamic field that means something else (nested_labels)
+            # carries its own.
+            default=meta.default if meta.default is not UNSET else [],
+            note=(
+                meta.note
+                or "Layer list collected from the parent map at render time via _extra_config."
+            ),
         )
 
     return out

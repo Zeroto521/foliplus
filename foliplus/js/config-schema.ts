@@ -10,7 +10,7 @@
 import type { ControlPosition } from "leaflet";
 import type { CustomProvider } from "#core/geocode/index.js";
 
-const SCHEMA_FINGERPRINT = "a0a227c8543f";
+const SCHEMA_FINGERPRINT = "0ef1d19ac5d2";
 
 type NumberStyle = "auto" | "int" | "comma" | "percent";
 type ZoomRange = { min: number; max: number };
@@ -52,6 +52,17 @@ type LayerData = {
     collide?: boolean;
   };
 }[];
+type NestedLabels = Record<
+  string,
+  {
+    show?: boolean;
+    field?: string;
+    format?: "auto" | "int" | "comma" | "percent";
+    color?: string;
+    size?: number;
+    collide?: boolean;
+  }
+>;
 type ProviderOverrides = {
   base_url?: string;
   throttle_ms?: number;
@@ -116,6 +127,8 @@ interface ConfigLayer extends ConfigCommon {
   panel_open: boolean;
   /** Layer list collected from the parent map at render time via _extra_config. */
   data?: LayerData;
+  /** The author-declared label blocks of layers that live inside a container (never a row), keyed by layer id. Normalized by _declaration.label exactly like data[].label; the JS label manager merges this key into the same declared map so a nested child's label reaches the panel without turning it into a row. */
+  nested_labels?: NestedLabels;
 }
 
 interface ConfigLocate extends ConfigCommon {
@@ -198,6 +211,8 @@ interface ComponentConfig {
   roles?: RoleDefaults | null; // Central role-defaults config: author-declared default folded state per role. Entries are {folded}; an absent role keeps the built-in expanded default. A user override is tri-state: an explicit fold or expand wins over the author default.
   /** Layer list collected from the parent map at render time via _extra_config. */
   data?: LayerData;
+  /** The author-declared label blocks of layers that live inside a container (never a row), keyed by layer id. Normalized by _declaration.label exactly like data[].label; the JS label manager merges this key into the same declared map so a nested child's label reaches the panel without turning it into a row. */
+  nested_labels?: NestedLabels;
   zoom?: number;
   show_bearing?: boolean;
   show_live_coords?: boolean;
@@ -216,6 +231,7 @@ export type {
   FolderDefaults,
   RoleDefaults,
   LayerData,
+  NestedLabels,
   ProviderOverrides,
   ConfigCommon,
   ConfigExport,

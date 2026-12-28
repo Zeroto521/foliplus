@@ -22,8 +22,11 @@ def _field_of(entry: object) -> FieldSpec:
     return args[1]
 
 
-def test_layer_data_fields_has_one_data_key() -> None:
-    assert list(LAYER_DATA_FIELDS) == ["data"]
+def test_layer_data_fields_declares_data_and_nested_labels() -> None:
+    # `data` is the row list; `nested_labels` carries the label declarations of
+    # layers inside a container (never a row) so they reach the panel without
+    # the child turning into a row. Both are dynamic (render-time) fields.
+    assert list(LAYER_DATA_FIELDS) == ["data", "nested_labels"]
 
 
 def test_layer_data_shape_declares_the_core_row() -> None:
