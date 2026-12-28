@@ -195,11 +195,11 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
   ]);
 
   ctrl.on(ctrl.inp, "focus", () => {
-    const val = ctrl.inp.value.trim();
+    const query = ctrl.inp.value.trim();
     // Empty input — show search history for current mode;
     // non-empty — fetch suggestions (addr mode only)
-    if (val.length === 0) fetchSuggestions(ctrl, "");
-    else if (ctrl.mode === MODE.ADDR) fetchSuggestions(ctrl, val);
+    if (query.length === 0) fetchSuggestions(ctrl, "");
+    else if (ctrl.mode === MODE.ADDR) fetchSuggestions(ctrl, query);
   });
 
   ctrl.repositionHandler = () => positionPanel(ctrl);

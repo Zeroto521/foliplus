@@ -34,11 +34,11 @@ class CircleMode extends PreviewMode {
   static restore(mgr: MeasureManager, data: MeasureData) {
     const centerLatLng = L.latLng(data.center!.lat, data.center!.lng);
     const targetLatLng = L.latLng(data.target!.lat, data.target!.lng);
-    const r = data.radius ?? 0;
+    const radius = data.radius ?? 0;
 
     const circle = mgr.layers.addLayer(
       L.circle(centerLatLng, {
-        radius: r,
+        radius,
         className: `${Util.pathClass(CONST.CLASSES.PATH_SOLID)} ${CONST.CLASSES.SHAPE_FILL}`,
         interactive: true,
       }),
@@ -68,7 +68,7 @@ class CircleMode extends PreviewMode {
     const radiusLabel = mgr.layers.addLayer(
       L.marker([mid.lat, mid.lng], {
         icon: Util.buildLabelDivIcon(
-          Util.formatDistance(r),
+          Util.formatDistance(radius),
           CONST.LABEL.RADIUS_ANCHOR as [number, number],
           CONST.LABEL.CLASS_RADIUS,
         ),
@@ -159,10 +159,10 @@ class CircleMode extends PreviewMode {
           { duration: HINT_DURATION.PERSIST },
         );
       } else if (phase === 1) {
-        const r = Util.distance(center!, event.latlng);
+        const radius = Util.distance(center!, event.latlng);
         // Ignore clicks too close to center — radius 0 creates an invisible
         // circle that cannot be interacted with and has no visual effect.
-        if (r < 1) return;
+        if (radius < 1) return;
         phase = 2;
         lastFinishTime = Date.now();
         const savedCenter = center;
@@ -175,7 +175,7 @@ class CircleMode extends PreviewMode {
         this.mgr.timers.timeout(
           "circle-finalize",
           () => {
-            finishCircle(savedCenter!, r, event.latlng);
+            finishCircle(savedCenter!, radius, event.latlng);
             isFinalizing = false;
           },
           CONST.TIMING.FINALIZE_DELAY,
@@ -185,17 +185,17 @@ class CircleMode extends PreviewMode {
 
     const onMouseMove = (event: L.LeafletMouseEvent) => {
       if (phase !== 1 || !center || this.mgr.currentMode !== this.type) return;
-      const r = Util.distance(center!, event.latlng);
+      const radius = Util.distance(center!, event.latlng);
 
       if (!previews.circle) {
         previews.circle = this.addPreview(
           L.circle(center, {
-            radius: r,
+            radius,
             className: `${Util.pathClass(CONST.CLASSES.PATH_PREVIEW)} ${CONST.CLASSES.SHAPE_FILL}`,
             interactive: false,
           }),
         );
-      } else previews.circle.setRadius(r);
+      } else previews.circle.setRadius(radius);
 
       if (!previews.line) {
         previews.line = this.addPreview(
@@ -215,7 +215,7 @@ class CircleMode extends PreviewMode {
       previews.label = this.updateOrCreateLabel(
         previews.label,
         mid,
-        Util.formatDistance(r),
+        Util.formatDistance(radius),
         t =>
           Util.buildLabelDivIcon(
             t,
@@ -241,15 +241,15 @@ class CircleMode extends PreviewMode {
 
     const finishCircle = (
       centerLatLng: L.LatLng,
-      r: number,
+      radius: number,
       targetLatLng: L.LatLng,
     ) => {
       const finalTargetLatLng =
-        targetLatLng || L.CRS.Earth.destination!(centerLatLng, r, 90);
+        targetLatLng || L.CRS.Earth.destination!(centerLatLng, radius, 90);
 
       const circle = this.layers.addLayer(
         L.circle(centerLatLng, {
-          radius: r,
+          radius,
           className: `${Util.pathClass(CONST.CLASSES.PATH_SOLID)} ${CONST.CLASSES.SHAPE_FILL}`,
           interactive: true,
         }),
@@ -257,7 +257,7 @@ class CircleMode extends PreviewMode {
 
       const ripple = this.layers.addLayer(
         L.circle(centerLatLng, {
-          radius: r,
+          radius,
           className: CONST.CLASSES.RIPPLE,
           interactive: false,
         }),
@@ -295,7 +295,7 @@ class CircleMode extends PreviewMode {
       const radiusLabel = this.layers.addLayer(
         L.marker([mid.lat, mid.lng], {
           icon: Util.buildLabelDivIcon(
-            Util.formatDistance(r),
+            Util.formatDistance(radius),
             CONST.LABEL.RADIUS_ANCHOR as [number, number],
             CONST.LABEL.CLASS_RADIUS,
           ),
@@ -310,8 +310,8 @@ class CircleMode extends PreviewMode {
         type: this.type,
         center: { lng: centerLatLng.lng, lat: centerLatLng.lat },
         target: { lng: finalTargetLatLng.lng, lat: finalTargetLatLng.lat },
-        radius: r,
-        area: Math.PI * r * r,
+        radius,
+        area: Math.PI * radius * radius,
       });
 
       this.mgr.registerItemLayers(circleId, [
@@ -372,18 +372,18 @@ class CircleMode extends PreviewMode {
     data: MeasureData,
   ): GeoJSON.Feature {
     const center = data.center;
-    const r = data.radius ?? 0;
-    if (!center || r <= 0) {
+    const radius = data.radius ?? 0;
+    if (!center || radius <= 0) {
       return {
         type: CONST.GEOJSON.FEATURE,
-        properties: { id: data.id, type: this.TYPE, radius: r },
+        properties: { id: data.id, type: this.TYPE, radius },
         geometry: {
           type: CONST.GEOJSON.POINT,
           coordinates: [center?.lng ?? 0, center?.lat ?? 0],
         },
       };
     }
-    const circle = turf.circle([center.lng, center.lat], r / 1000, {
+    const circle = turf.circle([center.lng, center.lat], radius / 1000, {
       steps: 64,
       units: "kilometers",
     });
@@ -393,7 +393,7 @@ class CircleMode extends PreviewMode {
         id: data.id,
         type: this.TYPE,
         name: this.getNameLabel(env),
-        radius: r,
+        radius,
         center,
         area: data.area,
       },
