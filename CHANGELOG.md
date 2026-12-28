@@ -26,6 +26,7 @@
 - `core/event`: third-party owners register one namespace through `map.foliplus.registerOwner` and receive a typed event producer; namespaces are layered dot-separated names (at most 64 characters), wire names are at most 128, component-owned events use the same capability, and owner/producer diagnostics share the `[ControlIdentity]`/`[EventProducer]` prefix ([#2392](https://github.com/Zeroto521/foliplus/pull/2392))
 - `LayerControl`: `LayerApi.getPaint(id)` reads the paint a layer actually draws from its live Leaflet options - areal fill (with the transparent-fill-to-stroke rule), line stroke or marker chassis, plus `mixed`/`none`, `multicolor` and the sorted colour set - while `getStyle(id)` stays the resolved declared / intent read (API version 9, additive) ([#2446](https://github.com/Zeroto521/foliplus/pull/2446))
 - `LayerApi`: `canFilter(id)` reads whether the panel offers a filter entry for a layer - the same capability-plus-presence judgement the ⋮ menu's Filter row uses, so a consumer no longer re-implements it and the two cannot disagree (API version 10, additive); the lightweight stub's filter reads and the constructor's declared-filter seed go through the same facade and one slot read ([#2632](https://github.com/Zeroto521/foliplus/pull/2632))
+- `LayerApi`: `moveLayer`'s direction is one vocabulary (`LAYER_MOVE`), so a caller spells a named member instead of a string literal ([#2632](https://github.com/Zeroto521/foliplus/pull/2632))
 
 ### Changed
 

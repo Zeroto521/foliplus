@@ -21,6 +21,7 @@ import type {
   LAYER_API_CAPABILITIES,
   LAYER_COMMAND,
   LAYER_REASON,
+  LayerMove,
 } from "./public.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 
@@ -406,7 +407,7 @@ interface LayerApi {
    *  layer cannot cross the overlay/base boundary. The direction tag is a
    *  compile-time discriminant: it is not persisted and never enters an event
    *  payload. */
-  moveLayer: (layerId: string, to: "up" | "down" | "front") => boolean;
+  moveLayer: (layerId: string, to: LayerMove) => boolean;
   /** Read one layer's current effective style. Aggregates every style
    *  dimension's `value()` reader — the single source of truth the
    *  panel already publishes, so a host page sees the same numbers.

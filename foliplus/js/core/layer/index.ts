@@ -386,8 +386,10 @@ export {
   FILTER_HOST_CONTRACT_VERSION,
   LAYER_API_CAPABILITIES,
   LAYER_COMMAND,
+  LAYER_MOVE,
   LAYER_REASON,
 } from "./query/public.js";
+export type { LayerMove } from "./query/public.js";
 export {
   LAYER_DOC_DOMAIN,
   SAVE_DEBOUNCE_MS,

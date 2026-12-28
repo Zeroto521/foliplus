@@ -118,6 +118,21 @@ const LAYER_REASON = Object.freeze({
   }),
 });
 
+/** Move directions a caller may pass to `LayerApi.moveLayer`. One frozen
+ *  table: the public signature, the controller's branch, and every consumer
+ *  read the same members, so a direction cannot drift between the type and
+ *  the runtime. The direction is a compile-time discriminant (never persisted,
+ *  never in an event payload), so the `LayerMove` union derives from it. */
+const LAYER_MOVE = Object.freeze({
+  UP: "up",
+  DOWN: "down",
+  FRONT: "front",
+} as const);
+
+/** The direction union of `LayerApi.moveLayer`, derived from `LAYER_MOVE` so
+ *  the public type and the runtime table cannot drift. */
+type LayerMove = (typeof LAYER_MOVE)[keyof typeof LAYER_MOVE];
+
 /** One frozen capability record: the stub and the controller read the same
  *  object. This is the GLOBAL API shape, not a per-layer capability profile -
  *  what one layer's carrier can do lives in runtime/capabilityProbe.ts
@@ -136,5 +151,7 @@ export {
   FILTER_HOST_CONTRACT_VERSION,
   LAYER_API_CAPABILITIES,
   LAYER_COMMAND,
+  LAYER_MOVE,
   LAYER_REASON,
 };
+export type { LayerMove };

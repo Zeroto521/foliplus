@@ -48,6 +48,7 @@ import {
   type HiddenBit,
   LAYER_API_CAPABILITIES,
   LAYER_COMMAND,
+  LAYER_MOVE,
   LAYER_REASON,
   type LabelConfig,
   type LayerApi,
@@ -64,6 +65,7 @@ import {
   type LayerFilterModel,
   type LayerFilterSlot,
   type LayerKind,
+  type LayerMove,
   type LayerPaint,
   type LayerRecord,
   LayerRegistry,
@@ -2070,9 +2072,9 @@ class LayerController implements LayerApi {
 
   /** One move entry for the three directions; the role boundary and the
    *  already-at-the-edge answer stay with the per-direction commands. */
-  moveLayer(layerId: string, to: "up" | "down" | "front"): boolean {
-    if (to === "up") return this.moveLayerUp(layerId);
-    if (to === "down") return this.moveLayerDown(layerId);
+  moveLayer(layerId: string, to: LayerMove): boolean {
+    if (to === LAYER_MOVE.UP) return this.moveLayerUp(layerId);
+    if (to === LAYER_MOVE.DOWN) return this.moveLayerDown(layerId);
     return this.orderCommand.bringLayerToFront(layerId);
   }
 
