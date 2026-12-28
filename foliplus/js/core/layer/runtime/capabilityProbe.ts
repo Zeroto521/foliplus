@@ -4,7 +4,7 @@ import type { LayerKind } from "../model/layer.js";
 import { deriveLayerKind } from "./capabilityQuery.js";
 import { isMigratableLeaf } from "./carrier.js";
 import { safeRead } from "./safeRead.js";
-import type { LayerCapabilities, LayerCarrierProbe, PaneSpec } from "./type.js";
+import type { LayerCapabilities, LayerCarrierProbe, SurfaceFaceOpts } from "./type.js";
 import { isGroupNode, someLeaf, walkLeaf } from "./walkLeaf.js";
 import { isPixelRadiusLeaf } from "#core/leafletAdapter.js";
 
@@ -396,35 +396,6 @@ const hasBoundsProvider = (layer: L.Layer | null | undefined): boolean =>
 const hasBoundsLeaf = (layer: L.Layer | null | undefined): boolean =>
   hasBoundsProvider(layer) || someLeaf(layer, hasBoundsProvider);
 
-/** Options a surface is resolved from — the register-time declaration only. */
-interface SurfaceFaceOpts {
-  id: string;
-  layer: L.Layer | null;
-  /** Declared kind — the registry's authority (`LayerRegistry.kindFor` is
-   * the single place a registered layer's kind is derived), which
-   * `LayerController.surfaceFor` forwards down here. When a direct caller
-   * declares nothing, `kindOf` probes the layer family. */
-  kind?: LayerKind;
-  /** Third-party carrier payload (`kind: "custom"`). The registry forwards
-   * `carrier.custom`; without it a caller that only supplies a payload would
-   * be probed into whatever its `layer` happens to look like. */
-  custom?: unknown;
-  /** The pane the caller declared for this layer, if any. */
-  paneName?: string | null;
-  /** The panes this layer paints into, in draw order. */
-  paneSpecs?: readonly PaneSpec[];
-  /** True for a `createCanvas` surface: its pane carries a canvas, not SVG. */
-  hasCanvas?: boolean;
-  /** The fill of a solid-color basemap. Its presence decides the surface's
-   *  shape, not its value — see `SurfaceDeclaration.color`. */
-  color?: string | null;
-  /** Bounds provider the caller declared (canvas surfaces). Drives the
-   *  `capabilities.bounds` answer — a canvas without a provider has no
-   *  honest carrier for focus, so the UI disables the action rather than
-   *  letting a click land as a silent no-op. */
-  getBounds?: (() => L.LatLngBounds | null) | null;
-}
-
 /** Resolve a face's kind: the declaration wins, otherwise probe the layer
  *  family — the same precedence as the registry's `kindFor`, so the two
  *  resolve points cannot disagree when both are handed the same facts.
@@ -676,4 +647,4 @@ export {
 // `surfaceTierOf` and `CapabilityResolution` stay module-private: their one
 // consumer is `detectCapabilities`, which now lives in this module, so an
 // export would be a name no live reader resolves (the dead-export gate).
-export type { SurfaceFaceOpts };
+export type { SurfaceFaceOpts } from "./type.js";
