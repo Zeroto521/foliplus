@@ -4,7 +4,7 @@
 // wiring to raw Leaflet map events — decoupled, auto-unbindable, and testable.
 //
 // Reentrancy rule: a handler must not synchronously emit a terminal event
-// (LAYER_SHOWN_CHANGED, LAYER_ITEM_*, EXPORT_FINISHED, ...). A terminal event is the
+// (LAYER_SHOWN_CHANGED, EXPORT_FINISHED, ...). A terminal event is the
 // operation's last step; emitting one from inside a handler re-enters the bus
 // while the outer delivery is still walking its listener snapshot, and the
 // supersede/generation machinery only softens that — it does not make it

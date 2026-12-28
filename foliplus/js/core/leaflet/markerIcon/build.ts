@@ -9,6 +9,7 @@
 import {
   DEFAULT_GLYPH,
   DEFAULT_GLYPH_PREFIX,
+  faToken,
   glyphAvailable,
   glyphHtml,
   resolveGlyph,
@@ -94,7 +95,7 @@ const planIconPaint = (input: IconPaintInput): IconPaintPlan => {
   const name = input.glyph ?? DEFAULT_GLYPH;
   return {
     span: input.markerColor !== undefined && (preset === null || opacity < 100),
-    glyphToken: name.startsWith("fa-") ? name : `fa-${name}`,
+    glyphToken: faToken(name),
     glyphPrefix: input.prefix,
     chassis:
       input.markerColor === undefined
