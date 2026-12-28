@@ -8,7 +8,7 @@ from typing import Annotated, Any, Literal, Union, get_args, get_origin
 from .spec import (
     ARRAY_TAGS,
     DICT_TAGS,
-    PRIMITIVES,
+    PRIMITIVE_TAGS,
     FieldSpec,
     evaluate,
     field_spec_in,
@@ -105,8 +105,8 @@ def resolve_tag(
             "bare Literal unions are decided automatically"
         )
 
-    if base in PRIMITIVES:
-        return PRIMITIVES[base], None, False, None
+    if base in PRIMITIVE_TAGS:
+        return PRIMITIVE_TAGS[base], None, False, None
 
     if get_origin(base) is list:
         return ARRAY_TAGS.get(get_args(base), "array_unknown"), None, False, None

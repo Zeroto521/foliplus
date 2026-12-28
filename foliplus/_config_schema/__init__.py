@@ -75,10 +75,10 @@ from .export import (
 from .resolve import resolve_tag
 from .spec import (
     ARRAY_TAGS,
-    COMMON_SCHEMA,
     COMMON_PARAMS,
+    COMMON_SCHEMA,
     DICT_TAGS,
-    PRIMITIVES,
+    PRIMITIVE_TAGS,
     ControlSchema,
     FieldSpec,
     evaluate,
@@ -101,7 +101,7 @@ __all__ = [
     "ARRAY_TAGS",
     "DICT_TAGS",
     "IMPORTS",
-    "PRIMITIVES",
+    "PRIMITIVE_TAGS",
     "COMMON_SCHEMA",
     "COMMON_PARAMS",
     "FOLDER_ARG",

@@ -218,7 +218,7 @@ COMMON_SCHEMA: ControlSchema = {
 # alias it is declared with (see ``foliplus/_typing.py``).
 
 # Bare Python type → TS tag, for annotations the reflector can decide alone.
-PRIMITIVES: dict[type, str] = {
+PRIMITIVE_TAGS: dict[type, str] = {
     str: "string",
     bool: "bool",
     int: "number",
