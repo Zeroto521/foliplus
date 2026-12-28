@@ -28,7 +28,6 @@
 import { runCli } from "../args.mjs";
 import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { report } from "./report.mjs";
-import { walkTs } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
