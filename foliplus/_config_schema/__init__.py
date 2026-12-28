@@ -68,8 +68,8 @@ from .export import (
     collect_named_types,
     collect_tags,
     derived_control_schemas,
-    field_dict_list,
     schema_fingerprint,
+    schema_to_field_dicts,
     schema_to_json,
 )
 from .resolve import resolve_tag
@@ -119,7 +119,7 @@ __all__ = [
     "derive_schema",
     "derived_control_schemas",
     "resolve_union_branch",
-    "field_dict_list",
+    "schema_to_field_dicts",
     "field_spec_in",
     "is_json_serializable",
     "is_nullable",

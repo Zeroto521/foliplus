@@ -90,7 +90,7 @@ def collect_named_types(*schemas: ControlSchema) -> set[str]:
     return {spec.name for schema in schemas for spec in schema.values() if spec.name}
 
 
-def field_dict_list(schema: ControlSchema) -> dict[str, dict[str, Any]]:
+def schema_to_field_dicts(schema: ControlSchema) -> dict[str, dict[str, Any]]:
     """Convert one ControlSchema to a JSON-friendly dict of field dicts.
 
     Drops the Python-only ``item`` field the generators don't need; ``note`` is
@@ -148,8 +148,10 @@ def schema_to_json() -> str:
     control_schemas = derived_control_schemas(BaseControl)
     payload = {
         "version": 1,
-        "common": field_dict_list(COMMON_SCHEMA),
-        "controls": {name: field_dict_list(schema) for name, schema in control_schemas},
+        "common": schema_to_field_dicts(COMMON_SCHEMA),
+        "controls": {
+            name: schema_to_field_dicts(schema) for name, schema in control_schemas
+        },
     }
     verify_tags(
         collect_tags(COMMON_SCHEMA, *(s for _, s in control_schemas)),
