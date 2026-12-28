@@ -71,8 +71,9 @@ const expectFrozenProjection = (view: OrderView): void => {
   // The folder mirror is owned by this resolve: every level is frozen.
   expect(Object.isFrozen(view.folderView)).toBe(true);
   expect(Object.isFrozen(view.folderView.folders)).toBe(true);
-  for (const folder of view.folderView.folders)
+  for (const folder of view.folderView.folders) {
     expect(Object.isFrozen(folder)).toBe(true);
+  }
   expect(Object.isFrozen(view.folderView.order)).toBe(true);
   for (const ordered of Object.values(view.folderView.order)) {
     expect(Object.isFrozen(ordered)).toBe(true);
