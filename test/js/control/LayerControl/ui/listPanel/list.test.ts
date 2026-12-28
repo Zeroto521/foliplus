@@ -691,7 +691,7 @@ describe("ui/list row placement", () => {
       folders: new Map(),
       total: 0,
       on: 0,
-    } as never);
+    });
     renderInitialList(ui);
     const folder = attachedPanel(ui).querySelector<HTMLElement>(
       `[${CONST.DATA.FOLDER_KEY}="roads"]`,
@@ -709,7 +709,7 @@ describe("ui/list row placement", () => {
     vi.spyOn(ui.c, "orderView").mockReturnValue({
       ...realView,
       rows: { ...realView.rows, overlay: [folderRow] },
-    } as never);
+    });
     insertLateRow(ui, manager.layerRegistry.get("A")!);
     const folder = attachedPanel(ui).querySelector<HTMLElement>(
       `[${CONST.DATA.FOLDER_KEY}="roads"]`,
@@ -1137,9 +1137,7 @@ describe("role header identity key", () => {
       expect(key, "the toggle-all checkbox sentinel is not a role key").not.toBe(
         CONST.TOGGLE_ALL_ROLE,
       );
-      expect(Object.values(ROLE), `header key ${key} is a LayerRole`).toContain(
-        key as never,
-      );
+      expect(Object.values(ROLE), `header key ${key} is a LayerRole`).toContain(key);
     }
   });
 

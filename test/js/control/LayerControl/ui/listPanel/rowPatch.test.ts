@@ -1,13 +1,15 @@
 // test/js/control/LayerControl/ui/listPanel/rowPatch — pure keyed frame diff.
+import { asDouble } from "../../../../fixture.js";
 import { describe, expect, it } from "vitest";
 import { ROW_KIND } from "#control/LayerControl/ui/listPanel/railVocabulary.js";
+import type { RowModel } from "#control/LayerControl/ui/listPanel/rowModel.js";
 import { computeRowPatch } from "#control/LayerControl/ui/listPanel/rowPatch.js";
 
 const row = (
   key: string,
   kind: (typeof ROW_KIND)[keyof typeof ROW_KIND] = ROW_KIND.LAYER,
-) =>
-  ({
+): RowModel =>
+  asDouble<RowModel>({
     key,
     kind,
     depth: 0,
@@ -16,7 +18,7 @@ const row = (
     folded: false,
     hiddenByAncestor: false,
     ariaExpanded: null,
-  }) as never;
+  });
 
 describe("computeRowPatch", () => {
   it("creates absent keys in desired order", () => {

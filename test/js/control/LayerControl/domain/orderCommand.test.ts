@@ -1,8 +1,17 @@
 // test/js/control/LayerControl/domain/orderCommand — direct coverage for the moved folder/order command part.
+import { asDouble, asInvalidInput } from "../../../fixture.js";
 import { initFixture } from "../ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { COMMAND_TYPES, ORDER_KIND, folderDocKey } from "#core/layer/index.js";
+import {
+  COMMAND_TYPES,
+  type FolderView,
+  type LayerRegistry,
+  ORDER_KIND,
+  type OrderDoc,
+  folderDocKey,
+} from "#core/layer/index.js";
 import { createOrderCommands } from "#control/LayerControl/domain/orderCommand.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 
 type Internals = {
   orderDoc: { nodes: Record<string, unknown> };
@@ -16,9 +25,9 @@ type Deps = Parameters<typeof createOrderCommands>[0];
 const depsFor = (manager: unknown, applySpy = vi.fn()): Deps => {
   const i = manager as Internals;
   return {
-    docOf: () => i.orderDoc as never,
-    registryOf: () => i.layerRegistry as never,
-    folderViewOf: () => i.folderViewValue as never,
+    docOf: () => asInvalidInput<OrderDoc>(i.orderDoc),
+    registryOf: () => asInvalidInput<LayerRegistry>(i.layerRegistry),
+    folderViewOf: () => asInvalidInput<FolderView>(i.folderViewValue),
     uiOf: () => null,
     uiContainerOf: () => null,
     apply: cmd => {
@@ -166,8 +175,8 @@ describe("createOrderCommands", () => {
     canReorderBetween: () => boolean = () => true,
   ) =>
     partFor(manager, vi.fn(), {
-      docOf: () => doc as never,
-      registryOf: () => registry as never,
+      docOf: () => asInvalidInput<OrderDoc>(doc),
+      registryOf: () => asInvalidInput<LayerRegistry>(registry),
       apply: vi.fn(),
       canReorderBetween,
     }).part;
@@ -365,7 +374,7 @@ describe("createOrderCommands", () => {
     const { manager } = initFixture();
     const rebuild = vi.fn();
     const { part, applySpy } = partFor(manager, vi.fn(), {
-      uiOf: () => ({ rebuildAfterLayoutChange: rebuild }) as never,
+      uiOf: () => asDouble<LayerUI>({ rebuildAfterLayoutChange: rebuild }),
     });
     expect(part.createFolder("overlay", "Ops")).toEqual({ ok: true, key: "ops" });
     rebuild.mockClear();

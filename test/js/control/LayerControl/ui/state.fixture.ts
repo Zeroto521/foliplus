@@ -1,6 +1,8 @@
 // test/js/control/LayerControl/ui/style/state.fixture — shared stubs for the state aspect suites.
-import type { PaneSpec } from "#core/layer/index.js";
+import { asDouble } from "../../fixture.js";
+import { type PaneSpec } from "#core/layer/index.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
+import type { LayerOverride } from "#control/LayerControl/type.js";
 
 /** The pane spec list `createLayers` derives from an ordered name list: the
  *  first name is the base pane, everything after it a `sub`. */
@@ -13,7 +15,7 @@ export const makeStore = (
   provenance: Record<string, string[]> = {},
 ): LayerIntentStore => {
   const store = new LayerIntentStore();
-  store.replaceIntents(intents as never);
-  store.replaceProvenance(provenance as never);
+  store.replaceIntents(intents);
+  store.replaceProvenance(asDouble<Record<string, LayerOverride[]>>(provenance));
   return store;
 };

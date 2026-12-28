@@ -1,8 +1,9 @@
 // test/js/control/LayerControl/ui/listPanel/visibility.version.test.ts - the View's role
 // tables refresh at the one version writer (bumpPanelVersion) and never on a fold.
+import { asInvalidInput } from "../../../../fixture.js";
 import { initFixture } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { INTENT, ROLE } from "#core/layer/index.js";
+import { INTENT, type OrderView, ROLE } from "#core/layer/index.js";
 import { roleAggregates } from "#control/LayerControl/ui/listPanel/visibility.js";
 
 const data = [
@@ -69,7 +70,9 @@ describe("role aggregate version refresh", () => {
   it("advances the version without a View, then fills the table on the next bump", () => {
     const { ui } = fixture();
     const baseline = roleAggregates(ui, ROLE.OVERLAY);
-    const orderView = vi.spyOn(ui.c, "orderView").mockReturnValue(undefined as never);
+    const orderView = vi
+      .spyOn(ui.c, "orderView")
+      .mockReturnValue(asInvalidInput<OrderView>(undefined));
     const before = ui.panelVersion;
 
     ui.bumpPanelVersion();

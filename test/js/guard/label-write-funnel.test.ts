@@ -11,12 +11,14 @@
 // public style contract (LayerApi.setStyle) reaches it through the owner. The allowlist
 // follows the writer, not the controller; the three injected negatives prove
 // the scan can see a second call, a second writer stem and a deleted writer.
+import { asDouble, asInvalidInput } from "../fixture.js";
 import { walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { STYLE_ORIGIN } from "#core/layer/index.js";
+import { type LayerRegistry, STYLE_ORIGIN } from "#core/layer/index.js";
 import { createLabelWritePart } from "#control/LayerControl/domain/labelWrite.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 
 const JS_ROOT = join(process.cwd(), "foliplus", "js");
 const SKIP = new Set(["node_modules", "dist", "coverage", ".agents"]);
@@ -131,9 +133,9 @@ describe("label write funnel", () => {
   it("a delegated write that refuses the patch commits nothing", () => {
     const applied: unknown[] = [];
     const part = createLabelWritePart({
-      uiOf: () => ({ events: { publish: () => {} } }) as never,
+      uiOf: () => asDouble<LayerUI>({ events: { publish: () => {} } }),
       registryOf: () =>
-        ({
+        asDouble<LayerRegistry>({
           get: () => ({
             styleApply: (patch: unknown) => {
               applied.push(patch);
@@ -141,7 +143,7 @@ describe("label write funnel", () => {
             },
             styleProvider: () => ({ labelShow: true }),
           }),
-        }) as never,
+        }),
       labelOf: () => {
         throw new Error("the delegated path must not touch the label manager");
       },
@@ -150,7 +152,11 @@ describe("label write funnel", () => {
     // Refused patches: empty, and a known key with the wrong type.
     expect(part.setLabel("delegated", {}, STYLE_ORIGIN.PANEL)).toBe(false);
     expect(
-      part.setLabel("delegated", { size: "huge" as never }, STYLE_ORIGIN.PANEL),
+      part.setLabel(
+        "delegated",
+        { size: asInvalidInput<number>("huge") },
+        STYLE_ORIGIN.PANEL,
+      ),
     ).toBe(false);
     expect(applied).toEqual([]);
     // Non-vacuous: the same branch commits one valid patch.

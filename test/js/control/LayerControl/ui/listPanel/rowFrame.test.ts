@@ -1,9 +1,11 @@
 // test/js/control/LayerControl/ui/listPanel/rowFrame — keyed patch commit.
+import { asDouble } from "../../../../fixture.js";
 import { attachedPanel, initFixture, polygonLayer } from "../fixture.js";
 import { folderFixture } from "./drag.fixture.js";
 import { benchData, rowOf } from "./list.fixture.js";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
+import { type LayerRecord, type OrderView } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { syncRowOrder } from "#control/LayerControl/ui/listPanel/index.js";
 import { ROW_KIND } from "#control/LayerControl/ui/listPanel/railVocabulary.js";
@@ -15,6 +17,7 @@ import {
   rowAt,
   rowNode,
 } from "#control/LayerControl/ui/listPanel/rowFrame.js";
+import type { RowModel } from "#control/LayerControl/ui/listPanel/rowModel.js";
 import { computeRowPatch } from "#control/LayerControl/ui/listPanel/rowPatch.js";
 
 type FixtureUI = ReturnType<typeof folderFixture>["ui"];
@@ -298,10 +301,14 @@ describe("commitRowFrame", () => {
 
   it("buildRowFrame includes a late layer already absent from the view", () => {
     const { ui } = folderFixture(["a"]);
-    const late = { id: "late", name: "Late", role: "overlay" } as never;
+    const late = asDouble<LayerRecord>({
+      id: "late",
+      name: "Late",
+      role: "overlay",
+    });
     const frame = buildRowFrame(ui, late);
     expect(frame.some(r => r.key === "layer:late")).toBe(true);
-    const present = { ...(late as object), id: "a1" } as never;
+    const present = asDouble<LayerRecord>({ ...late, id: "a1" });
     const same = buildRowFrame(ui, present);
     expect(same.filter(r => r.key === "layer:a1")).toHaveLength(1);
   });
@@ -476,7 +483,11 @@ describe("commitRowFrame", () => {
   it("adds a late layer to a missing role bucket and resolves folder identity variants", () => {
     const { ui } = folderFixture([]);
     const panel = attachedPanel(ui);
-    const late = { id: "late", name: "Late", role: "overlay" } as never;
+    const late = asDouble<LayerRecord>({
+      id: "late",
+      name: "Late",
+      role: "overlay",
+    });
     const frame = buildRowFrame(ui, late);
     const created = commitRowFrame(ui, frame, {
       createNode: r => {
@@ -510,7 +521,7 @@ describe("commitRowFrame", () => {
     mk("layer:ghost", { [CONST.DATA.LAYER_ID]: "" });
     const frame = [
       ...buildRowFrame(ui),
-      {
+      asDouble<RowModel>({
         key: "group:absent",
         kind: ROW_KIND.GROUP,
         role: "overlay",
@@ -521,7 +532,7 @@ describe("commitRowFrame", () => {
         folded: false,
         hiddenByAncestor: false,
         ariaExpanded: null,
-      } as never,
+      }),
     ];
     const onDuplicate = vi.fn();
     commitRowFrame(ui, frame, {
@@ -534,11 +545,14 @@ describe("commitRowFrame", () => {
   it("places a late layer into a role bucket with no mounted rows", () => {
     const { ui } = folderFixture([]);
     const realView = ui.c.orderView();
-    const late = { id: "late", name: "Late", role: "overlay" } as never;
-    vi.spyOn(ui.c, "orderView").mockReturnValue({
-      ...realView,
-      entries: {},
-    } as never);
+    const late = asDouble<LayerRecord>({
+      id: "late",
+      name: "Late",
+      role: "overlay",
+    });
+    vi.spyOn(ui.c, "orderView").mockReturnValue(
+      asDouble<OrderView>({ ...realView, entries: {} }),
+    );
     const frame = buildRowFrame(ui, late);
     const created = commitRowFrame(ui, frame, {
       createNode: r => {

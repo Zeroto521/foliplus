@@ -1,4 +1,5 @@
 // MeasureManager aspect tests: persistence. Split from the canonical suite; shared builders live in manager.fixture.ts.
+import { asInvalidInput } from "../../../fixture.js";
 import {
   makeControlEnv,
   makeManager,
@@ -6,6 +7,11 @@ import {
   resetMeasureControlState,
 } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type {
+  FilterHostRegistration,
+  LayerFilter,
+  LayerFilterCommandUnion,
+} from "#core/layer/index.js";
 import { bindFilterPersistence } from "#core/layer/runtime/filterRuntime.js";
 import { PANEL_CLASS } from "#ui/index.js";
 import * as CONST from "#control/MeasureControl/const.js";
@@ -221,7 +227,7 @@ describe("MeasureManager — standalone filter boundary", () => {
     }
       ? R
       : never;
-    const runtime = bindFilterPersistence(map as never, {
+    const runtime = bindFilterPersistence(map, {
       read: () => record,
       write: next => {
         record = next;
@@ -229,9 +235,15 @@ describe("MeasureManager — standalone filter boundary", () => {
     });
     Object.assign(map.foliplus.layerApi as Record<string, unknown>, {
       registerFilterHost: (registration: unknown) =>
-        runtime.registerFilterHost(registration as never),
+        runtime.registerFilterHost(
+          asInvalidInput<FilterHostRegistration>(registration),
+        ),
       setFilterDeclaration: (layerId: string, source: string, declared: unknown) =>
-        runtime.setFilterDeclaration(layerId, source, declared as never),
+        runtime.setFilterDeclaration(
+          layerId,
+          source,
+          asInvalidInput<LayerFilter | undefined>(declared),
+        ),
       getFilterValue: (layerId: string, source: string) =>
         runtime.getFilter(layerId, source),
       getFilterSlot: (layerId: string, source: string) =>
@@ -240,10 +252,13 @@ describe("MeasureManager — standalone filter boundary", () => {
         runtime.getFilterModel(layerId, source),
       dispatch: (command: { kind: string }) =>
         command.kind.startsWith("filter")
-          ? runtime.dispatchFilter(command as never, () => true)
+          ? runtime.dispatchFilter(
+              asInvalidInput<LayerFilterCommandUnion>(command),
+              () => true,
+            )
           : { ok: false, reason: "dispatch.notAttached" },
     });
-    const manager = new MeasureManager(map as never, env);
+    const manager = new MeasureManager(map, env);
     manager.init();
     const filter = { kind: "enum", field: "type", values: ["distance"] } as const;
     manager.setFilter(filter);

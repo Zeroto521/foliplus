@@ -1,3 +1,4 @@
+import { asInvalidInput } from "../../../../fixture.js";
 import { type LayerSeed, createController } from "../../controller.fixture.js";
 import {
   TEST_ENV,
@@ -8,7 +9,7 @@ import {
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { HIDDEN, ROLE, flushLayerDoc } from "#core/layer/index.js";
+import { HIDDEN, type LayerSurface, ROLE, flushLayerDoc } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
@@ -172,7 +173,9 @@ describe("applyVisibility", () => {
     // own-commit slot is empty and nothing is announced for it.
     const seen = vi.fn();
     ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, seen);
-    vi.spyOn(ui.c, "surfaceFor").mockReturnValueOnce(null as never);
+    vi.spyOn(ui.c, "surfaceFor").mockReturnValueOnce(
+      asInvalidInput<LayerSurface>(null),
+    );
 
     expect(applyVisibility(ui, "overlay1", false)).toBe(true);
 
@@ -1332,7 +1335,9 @@ describe("ui/list folder rows (visibility)", () => {
     const folderCb = ui.uiContainer!.querySelector(
       `.${CONST.CLASSES.FOLDER_ROW} input[type="checkbox"]`,
     ) as HTMLInputElement;
-    vi.spyOn(ui.c, "surfaceFor").mockReturnValueOnce(null as never);
+    vi.spyOn(ui.c, "surfaceFor").mockReturnValueOnce(
+      asInvalidInput<LayerSurface>(null),
+    );
     folderCb.checked = false;
 
     ui.handleChange({ target: folderCb } as unknown as Event);

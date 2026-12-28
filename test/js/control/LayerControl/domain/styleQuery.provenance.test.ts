@@ -7,8 +7,16 @@
 // gate reject -> "none", user-set key -> "intent", otherwise "author", and
 // a dimension without a valueSource (label content dimension) -> "declared"
 // (its own gate still decides none-vs-report below).
+import { asDouble, asInvalidInput } from "../../../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  type LabelConfig,
+  type LayerRecord,
+  type LayerRegistry,
+} from "#core/layer/index.js";
 import { createStyleQuery } from "#control/LayerControl/domain/styleQuery.js";
+import type { LabelManager } from "#control/LayerControl/label/index.js";
+import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { DIM_ORDER } from "#control/LayerControl/ui/style/registry.js";
 
 vi.mock("#control/LayerControl/ui/style/registry.js", () => ({
@@ -20,15 +28,18 @@ const mockDimensions = new Map<string, unknown>();
 
 const makeQuery = (ui: unknown, layerInfo: unknown) =>
   createStyleQuery({
-    uiOf: () => ui as never,
-    registryOf: () => ({ get: () => layerInfo }) as never,
+    uiOf: () => asInvalidInput<LayerUI | null>(ui),
+    registryOf: () =>
+      asDouble<LayerRegistry>({
+        get: () => asInvalidInput<LayerRecord | undefined>(layerInfo),
+      }),
     labelOf: () =>
-      ({
+      asDouble<LabelManager>({
         resolveConfig: () => ({
-          value: {},
+          value: asDouble<LabelConfig>({}),
           provenance: "author",
         }),
-      }) as never,
+      }),
     warn: () => undefined,
   });
 

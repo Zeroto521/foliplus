@@ -1,6 +1,13 @@
 // test/js/control/LayerControl/domain/styleWrite.test.ts
+import { asDouble, asInvalidInput } from "../../../fixture.js";
 import { describe, expect, it, vi } from "vitest";
-import { type LayerRegistry, STYLE_ORIGIN } from "#core/layer/index.js";
+import {
+  type LayerRegistry,
+  type LayerStylePatch,
+  STYLE_ORIGIN,
+} from "#core/layer/index.js";
+import { createBorderWritePart } from "#control/LayerControl/domain/borderWrite.js";
+import { createLabelWritePart } from "#control/LayerControl/domain/labelWrite.js";
 import { createStyleWritePart } from "#control/LayerControl/domain/styleWrite.js";
 import type { StyleWritePlan } from "#control/LayerControl/type.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
@@ -29,8 +36,12 @@ const setup = ({
   const part = createStyleWritePart({
     uiOf: () => ui,
     registryOf: () => ({ get: () => layer }) as unknown as LayerRegistry,
-    labelWrite: { plan: labelPlan } as never,
-    borderWrite: { plan: borderPlan } as never,
+    labelWrite: asDouble<ReturnType<typeof createLabelWritePart>>({
+      plan: labelPlan,
+    }),
+    borderWrite: asDouble<ReturnType<typeof createBorderWritePart>>({
+      plan: borderPlan,
+    }),
   });
   return { part, publish, labelPlan, borderPlan };
 };
@@ -39,14 +50,26 @@ describe("createStyleWritePart", () => {
   it("refuses an empty patch and an unknown domain before any owner", () => {
     const { part, labelPlan, borderPlan } = setup();
     expect(part.commit("x", {}, STYLE_ORIGIN.PANEL)).toBe(false);
-    expect(part.commit("x", { ghost: {} } as never, STYLE_ORIGIN.PANEL)).toBe(false);
+    expect(
+      part.commit(
+        "x",
+        asInvalidInput<LayerStylePatch>({ ghost: {} }),
+        STYLE_ORIGIN.PANEL,
+      ),
+    ).toBe(false);
     expect(labelPlan).not.toHaveBeenCalled();
     expect(borderPlan).not.toHaveBeenCalled();
   });
 
   it("refuses a non-object domain value", () => {
     const { part } = setup();
-    expect(part.commit("x", { label: "no" } as never, STYLE_ORIGIN.PANEL)).toBe(false);
+    expect(
+      part.commit(
+        "x",
+        asInvalidInput<LayerStylePatch>({ label: "no" }),
+        STYLE_ORIGIN.PANEL,
+      ),
+    ).toBe(false);
   });
 
   it("commits only the changed domain and announces once", () => {

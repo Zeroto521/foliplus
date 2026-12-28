@@ -1,5 +1,6 @@
 // Shared listbox engine factories for the aspect test files.
 // Callers own vi.mock hoisting and call afterEach(drainCleanup) themselves.
+import { asDouble } from "../../fixture.js";
 import {
   activeRegistry,
   cleanup,
@@ -7,6 +8,7 @@ import {
   stubOverlay,
 } from "./listbox.shared.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { OverlayEntry } from "#core/overlay/index.js";
 import {
   type Dropdown,
   type DropdownSurface,
@@ -43,7 +45,7 @@ export const makePicker = (
 
   const activated: number[] = [];
   const onSurfaceChange = vi.fn<() => () => void>(() => () => {});
-  const surface: DropdownSurface = { onSurfaceChange: onSurfaceChange as never };
+  const surface: DropdownSurface = { onSurfaceChange: onSurfaceChange };
 
   const listbox = createListbox({
     trigger,
@@ -235,7 +237,9 @@ export const describeListboxFixture = (fixtures: ListboxFixture[]): void => {
           pressPriority: 500,
           escapeRank: 500,
         };
-        const unregisterPanel = activeRegistry!.register(panelEntry as never);
+        const unregisterPanel = activeRegistry!.register(
+          asDouble<OverlayEntry>(panelEntry),
+        );
         try {
           surface.open();
           const row = surface.rows()[0];

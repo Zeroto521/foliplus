@@ -1,12 +1,18 @@
 // test/js/control/LayerControl/domain/attribution — the attribution part's surface ownership and capability diff over injected deps.
 import { asLayer } from "#test/core/fixture.js";
+import { asDouble } from "../../../fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   ORIGIN_KIND,
   PROGRAMMATIC_VIA,
   VIEW_CHANGE_HINT_KIND,
 } from "#core/event/index.js";
-import type { LayerCapabilities, LayerSurface } from "#core/layer/index.js";
+import { type SettledOperation } from "#core/event/index.js";
+import type {
+  LayerCapabilities,
+  LayerSurface,
+  SurfaceIndex,
+} from "#core/layer/index.js";
 import { createAttributionPart } from "#control/LayerControl/domain/attribution.js";
 
 type SurfaceStub = {
@@ -36,10 +42,10 @@ const makeHarness = (surfaces: SurfaceStub[] = []) => {
   let snapshot = new Map<string, string>();
   const childOwnerOf = vi.fn((_layer: L.Layer): number | undefined => undefined);
   const announceViewChange = vi.fn();
-  const beginOperation = vi.fn(() => ({}) as never);
+  const beginOperation = vi.fn(() => asDouble<SettledOperation>({}));
   const part = createAttributionPart({
     surfaceIndexOf: () =>
-      ({
+      asDouble<SurfaceIndex>({
         getByStamp: (stamp: number) =>
           byStamp.get(stamp) as unknown as LayerSurface | undefined,
         values: () => surfaces.values() as unknown as IterableIterator<LayerSurface>,
@@ -47,7 +53,7 @@ const makeHarness = (surfaces: SurfaceStub[] = []) => {
           surfaces
             .map(s => [s.id, s] as unknown as [string, LayerSurface])
             [Symbol.iterator](),
-      }) as never,
+      }),
     childOwnerOf,
     attributedOwnerOf: () => owner,
     capabilitySnapshotOf: () => snapshot,
