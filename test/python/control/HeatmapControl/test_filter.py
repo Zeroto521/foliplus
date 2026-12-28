@@ -366,6 +366,57 @@ class TestDeclaredHeatmapFilterBrowser:
             assert reloaded["values"] == state["values"], (state, reloaded)
             assert not errors, f"JS errors: {errors}"
 
+    def test_panel_clear_reseeds_the_declaration_on_reload(self, browser, tmp_path):
+        """The panel's Clear deletes the saved record, so a reload re-seeds the
+        declaration: it is a starting condition replayed on every reload, not a
+        one-time seed that the clear consumes.
+        """
+        with use_page(
+            _make_page,
+            browser,
+            tmp_path,
+            agg="sum",
+            field="val",
+            filter={"min": 26.075, "max": 26.085},
+        ) as (page, errors):
+            # The declaration is the starting condition: seeded, slot unowned.
+            seeded = page.evaluate(_READ)
+            assert seeded["filter"] == _DECLARED, seeded
+            assert seeded["touched"] is False, seeded
+            assert seeded["values"][0] == pytest.approx(_KEPT), seeded
+
+            # A user write owns the slot and persists: a reload restores the
+            # user's range, not the declaration.
+            queued = page.evaluate(_QUEUE)
+            assert queued["pending"] == 1, queued
+            page.wait_for_function(
+                _js("HeatmapControl/wait_filter_frame_settled"),
+                timeout=5000,
+            )
+            written = page.evaluate(_READ)
+            assert written["filter"] != _DECLARED, written
+            assert written["touched"] is True, written
+
+            page.reload(wait_until="domcontentloaded")
+            _open_panel(page)
+            _wait_for_frame(page)
+            restored = page.evaluate(_READ)
+            assert restored["filter"] != _DECLARED, restored
+            assert restored["touched"] is True, restored
+
+            # The panel's Clear deletes that saved record ...
+            page.evaluate(_js("HeatmapControl/click_clear_button"))
+            page.wait_for_timeout(500)
+            # ... so a reload re-seeds the declaration.
+            page.reload(wait_until="domcontentloaded")
+            _open_panel(page)
+            _wait_for_frame(page)
+            replayed = page.evaluate(_READ)
+            assert replayed["filter"] == _DECLARED, replayed
+            assert replayed["touched"] is False, replayed
+            assert replayed["values"][0] == pytest.approx(_KEPT), replayed
+            assert not errors, f"JS errors: {errors}"
+
     def test_without_a_declaration_every_point_is_counted(self, browser, tmp_path):
         with use_page(_make_page, browser, tmp_path, agg="sum", field="val") as (
             page,
