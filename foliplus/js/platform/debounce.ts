@@ -20,7 +20,7 @@ const debounce = (func: (...args: unknown[]) => void, delayMs: number): Debounce
     if (timer) clearTimeout(timer);
     timer = setTimeout(() => {
       timer = null;
-      func(...args);
+      func(...lastArgs);
     }, delayMs);
   };
   debounced.cancel = () => {
