@@ -1,3 +1,4 @@
+import { asDouble } from "../../../../fixture.js";
 import { seed } from "../../seed.fixture.js";
 import {
   findItem,
@@ -14,6 +15,7 @@ import type { LayerRecord } from "#core/layer/index.js";
 import { SLIDER_CLASS, sliderOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
+import type { LayerPersistence } from "#control/LayerControl/persistence/index.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
 import { projectLayer } from "#control/LayerControl/ui/projection.js";
@@ -193,17 +195,17 @@ describe("zoomRange descriptor write/live/commit/reset", () => {
 
   it("write with only min takes the else branch (no stored value)", () => {
     const schedule = vi.fn();
-    ui.c.persistence = { schedule } as never;
-    ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", { min: 2 } as never);
+    ui.c.persistence = asDouble<LayerPersistence>({ schedule });
+    ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", { min: 2 });
     expect(ui.intentStore.isIntentSet("overlay1", "zoomRange")).toBe(false);
     expect(schedule).not.toHaveBeenCalled();
   });
 
   it("write with only min after a live preview commits the stored range", () => {
     const schedule = vi.fn();
-    ui.c.persistence = { schedule } as never;
+    ui.c.persistence = asDouble<LayerPersistence>({ schedule });
     ui.intentStore.setValue("overlay1", "zoomRange", [4, 9]);
-    ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", { min: 4 } as never);
+    ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", { min: 4 });
     expect(ui.intentStore.get("overlay1", "zoomRange")).toEqual([4, 9]);
     expect(ui.intentStore.isIntentSet("overlay1", "zoomRange")).toBe(true);
     expect(schedule).toHaveBeenCalled();
@@ -227,7 +229,7 @@ describe("zoomRange descriptor write/live/commit/reset", () => {
     });
     trackMembership(fixture.map);
     const schedule = vi.fn();
-    fixture.ui.c.persistence = { schedule } as never;
+    fixture.ui.c.persistence = asDouble<LayerPersistence>({ schedule });
     ZOOM_RANGE_DIMENSION.write!(fixture.ui, "overlay1", { min: 18, max: 18 });
     expect(fixture.ui.intentStore.get("overlay1", "zoomRange")).toEqual([18, 18]);
     expect(schedule).toHaveBeenCalled();
@@ -236,7 +238,7 @@ describe("zoomRange descriptor write/live/commit/reset", () => {
 
   it("commit marks the live value and persists", () => {
     const schedule = vi.fn();
-    ui.c.persistence = { schedule } as never;
+    ui.c.persistence = asDouble<LayerPersistence>({ schedule });
     ui.intentStore.setValue("overlay1", "zoomRange", [3, 7]);
     ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", {});
     expect(ui.intentStore.get("overlay1", "zoomRange")).toEqual([3, 7]);
@@ -246,7 +248,7 @@ describe("zoomRange descriptor write/live/commit/reset", () => {
 
   it("commit with no stored range is a no-op", () => {
     const schedule = vi.fn();
-    ui.c.persistence = { schedule } as never;
+    ui.c.persistence = asDouble<LayerPersistence>({ schedule });
     ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", {});
     expect(ui.intentStore.isIntentSet("overlay1", "zoomRange")).toBe(false);
     expect(schedule).not.toHaveBeenCalled();
@@ -254,7 +256,7 @@ describe("zoomRange descriptor write/live/commit/reset", () => {
 
   it("reset clears the override", () => {
     const schedule = vi.fn();
-    ui.c.persistence = { schedule } as never;
+    ui.c.persistence = asDouble<LayerPersistence>({ schedule });
     ui.intentStore.setValue("overlay1", "zoomRange", [1, 5]);
     ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", {});
     resetLayerZoomRange(ui, "overlay1");

@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/fill.option — the original-colors option, readout geometry and availability.
+import { type LayerSeed } from "../../seed.fixture.js";
 import { initFixture, installLeafletGlobals } from "../fixture.js";
 import {
   type LeafOpts,
@@ -525,21 +526,21 @@ describe("fill original availability (P1)", () => {
       leaves,
     };
 
-    const entry: Record<string, unknown> = {
+    const entry: LayerSeed = {
       id: "overlay1",
 
       name: "Polygons",
 
       role: "overlay",
 
-      layer: parent as never,
+      layer: parent,
     };
 
     if (fillAuthor !== undefined) entry.fillAuthor = fillAuthor;
 
     const { ui } = initFixture({
       data: [
-        entry as never,
+        entry,
 
         {
           id: "base1",
@@ -548,14 +549,14 @@ describe("fill original availability (P1)", () => {
 
           role: "base",
 
-          layer: { options: {}, setZIndex: vi.fn() } as never,
+          layer: { options: {}, setZIndex: vi.fn() },
 
           paneName: "tilePane",
         },
       ],
     });
 
-    return { ui, layer: parent as never };
+    return { ui, layer: parent };
   };
 
   const origSelect = (block: HTMLElement): HTMLSelectElement =>

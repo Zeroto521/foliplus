@@ -2,6 +2,7 @@
 // Canonical file: the applyValueFill paint/replay behavior stays here; the
 // mode-resolution, detail-row and migration-contract aspects are siblings.
 import { repoPath } from "#test/path.js";
+import { asInvalidInput } from "../../../../fixture.js";
 import { makeDerivedUI } from "../fixture.js";
 import {
   intentValues,
@@ -138,7 +139,9 @@ try {
     unknown
   >;
   if (typeof mod.effectiveFaceValue === "function") {
-    effectiveFaceValue = mod.effectiveFaceValue as never;
+    effectiveFaceValue = asInvalidInput<NonNullable<typeof effectiveFaceValue>>(
+      mod.effectiveFaceValue,
+    );
   }
 } catch {
   /* not exported yet — the source guard catches a missing export without depending on this */

@@ -8,6 +8,7 @@
 //
 // Revert guard: if the monochrome form regresses to the cmap multi-row form (or
 // to editable inputs), these assertions go red.
+import { type LayerSeed } from "../../seed.fixture.js";
 import { initFixture, installLeafletGlobals } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FORM_CLASS } from "#ui/className/form.js";
@@ -40,26 +41,26 @@ const makeFillLayer = (leafOpts: LeafOpts[], fillAuthor?: unknown) => {
     })),
     leaves,
   };
-  const entry: Record<string, unknown> = {
+  const entry: LayerSeed = {
     id: "overlay1",
     name: "Polygons",
     role: "overlay",
-    layer: parent as never,
+    layer: parent,
   };
   if (fillAuthor !== undefined) entry.fillAuthor = fillAuthor;
   const { ui } = initFixture({
     data: [
-      entry as never,
+      entry,
       {
         id: "base1",
         name: "OSM",
         role: "base",
-        layer: { options: {}, setZIndex: vi.fn() } as never,
+        layer: { options: {}, setZIndex: vi.fn() },
         paneName: "tilePane",
       },
     ],
   });
-  return { ui, layer: parent as never };
+  return { ui, layer: parent };
 };
 
 const modeSelect = (block: HTMLElement): HTMLSelectElement =>

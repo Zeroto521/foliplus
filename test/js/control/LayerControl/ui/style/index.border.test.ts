@@ -1,8 +1,10 @@
 // test/js/control/LayerControl/ui/style/index.border — the delegated border section.
+import { asDouble } from "../../../../fixture.js";
 import { findItem, initFixture } from "../fixture.js";
 import { keepBubble, restoreBubble } from "./index.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BORDER_WEIGHT } from "#core/layer/index.js";
+import type { LayerStyleSnapshot } from "#core/layer/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
@@ -152,9 +154,11 @@ describe("LayerUI style panel", () => {
     });
     // The row reads the public snapshot, not the raw provider: a snapshot
     // without a weight must still show the one shared border default.
-    vi.spyOn(manager, "getStyle").mockReturnValue({
-      border: { color: "#abcdef" },
-    } as never);
+    vi.spyOn(manager, "getStyle").mockReturnValue(
+      asDouble<LayerStyleSnapshot>({
+        border: { color: "#abcdef" },
+      }),
+    );
     const row = renderDelegatedStylePanel(ui, "heat1")!;
     const weight = row.querySelector("input[type=number]") as HTMLInputElement;
     expect(weight.value).toBe(String(BORDER_WEIGHT.DEFAULT));
@@ -174,7 +178,7 @@ describe("LayerUI style panel", () => {
     const weight = panelOf(item)!.querySelector(
       "input[type=number]",
     ) as HTMLInputElement;
-    vi.spyOn(manager, "getStyle").mockReturnValue({} as never);
+    vi.spyOn(manager, "getStyle").mockReturnValue(asDouble<LayerStyleSnapshot>({}));
     (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
       "foliplus:layer:style-changed",
       { id: "heat1" },
@@ -198,9 +202,11 @@ describe("LayerUI style panel", () => {
     const weight = panelOf(item)!.querySelector(
       "input[type=number]",
     ) as HTMLInputElement;
-    vi.spyOn(manager, "getStyle").mockReturnValue({
-      border: { color: 42, weight: "3" },
-    } as never);
+    vi.spyOn(manager, "getStyle").mockReturnValue(
+      asDouble<LayerStyleSnapshot>({
+        border: { color: 42, weight: "3" },
+      }),
+    );
     (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
       "foliplus:layer:style-changed",
       { id: "heat1" },

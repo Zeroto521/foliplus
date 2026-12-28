@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/fill.apply — fillMode dispatch and the solid/value mode row.
+import { asDouble } from "../../../../fixture.js";
 import {
   RING,
   details,
@@ -16,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CLASS_COUNT } from "#core/value/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
+import type { LayerPersistence } from "#control/LayerControl/persistence/index.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import { FILL_DIMENSION, resetLayerFill } from "#control/LayerControl/ui/style/fill.js";
@@ -363,7 +365,7 @@ describe("applyFillToLayer — fillMode dispatch", () => {
   it("FILL_DIMENSION.write selects the ramp mode and paints on the next frame", () => {
     const schedule = vi.fn();
 
-    ui.c.persistence = { schedule } as never;
+    ui.c.persistence = asDouble<LayerPersistence>({ schedule });
 
     FILL_DIMENSION.write!(ui, "overlay1", {
       mode: "value",
@@ -441,7 +443,7 @@ describe("applyFillToLayer — fillMode dispatch", () => {
       }),
     };
 
-    rampLayer.leaves[0] = leaf as never;
+    rampLayer.leaves[0] = leaf;
 
     setIntent(ui, "overlay1", "fillStyleMode", "value");
 
@@ -776,7 +778,7 @@ describe("fill mode row — solid ↔ color by value", () => {
       classes: 3,
 
       scheme: "Blues",
-    } as never);
+    });
 
     const block = FILL_DIMENSION.row!(ui, "overlay1");
 
