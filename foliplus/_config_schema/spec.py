@@ -255,7 +255,7 @@ def field_spec_in(*args: Any) -> FieldSpec | None:
     return None
 
 
-def evaluate(arg: Any) -> Any:
+def resolve_union_branch(arg: Any) -> Any:
     """Resolve one ``Union`` branch that may still be a string.
 
     With `from __future__ import annotations` the branch of a spelled-out union
@@ -298,6 +298,6 @@ def is_nullable(hint: Any) -> bool:
         return is_nullable(get_args(hint)[0])
     if origin not in (Union, UnionType):
         return False
-    branches = [evaluate(a) for a in get_args(hint)]
+    branches = [resolve_union_branch(a) for a in get_args(hint)]
     non_null = [a for a in branches if a is not type(None)]
     return len(non_null) == 1 and len(non_null) != len(branches)

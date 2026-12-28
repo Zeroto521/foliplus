@@ -10,9 +10,9 @@ from .spec import (
     DICT_TAGS,
     PRIMITIVE_TAGS,
     FieldSpec,
-    evaluate,
     field_spec_in,
     is_nullable,
+    resolve_union_branch,
 )
 from .tag import SUPPORTED_TAGS, TS_OBJECTS, TS_PRIMITIVES
 
@@ -68,7 +68,7 @@ def resolve_tag(
         return tag, values, nullable, meta or inner_meta
 
     if origin in (Union, UnionType):
-        branches = [evaluate(a) for a in get_args(hint)]
+        branches = [resolve_union_branch(a) for a in get_args(hint)]
         non_null = [a for a in branches if a is not type(None)]
         nullable = len(non_null) != len(branches)
         if len(non_null) == 1:

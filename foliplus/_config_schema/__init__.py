@@ -81,10 +81,10 @@ from .spec import (
     PRIMITIVE_TAGS,
     ControlSchema,
     FieldSpec,
-    evaluate,
     field_spec_in,
     is_nullable,
     render_ts_type,
+    resolve_union_branch,
 )
 from .tag import (
     IMPORTS,
@@ -118,7 +118,7 @@ __all__ = [
     "config_fields",
     "derive_schema",
     "derived_control_schemas",
-    "evaluate",
+    "resolve_union_branch",
     "field_dict_list",
     "field_spec_in",
     "is_json_serializable",
