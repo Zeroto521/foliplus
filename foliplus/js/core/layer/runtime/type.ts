@@ -1,7 +1,7 @@
 // core/layer/runtime/type — transient type landing spot.
 // Final ownership follows the runtime split; do not anchor new logic here
 // — add it to the owning runtime module.
-import type { CAP_TIER, PANE_ROLE } from "../const.js";
+import type { CAP_TIER } from "../const.js";
 import type { LayerFilter, LayerFilterModel } from "../model/filterAst.js";
 import type {
   AuthorZoomRange,
@@ -9,23 +9,14 @@ import type {
   LayerKind,
   LayerRecord,
 } from "../model/layer.js";
-import type { LayerStylePatch } from "../query/type.js";
+import type {
+  DelegatedStylePatch,
+  LayerCarrier,
+  PaneRole,
+  PaneSpec,
+  StyleApply,
+} from "../model/type.js";
 import type { LayerRole } from "../role.js";
-
-/** Where a layer's paint actually lives. `LayerRegistry.carrierFor` builds it
- *  once at the registration edge from the flat registration fields, and it is
- *  never written again — the flat `layer` / `canvas` / `color` on `LayerRecord`
- *  are read-only snapshots of this projection, kept for the many existing read
- *  sites rather than a second, driftable source of truth. */
-interface LayerCarrier {
-  layer?: L.Layer | null;
-  canvas?: HTMLCanvasElement | null;
-  /** DOM face for a solid-color basemap (its pane canvas). */
-  element?: HTMLElement | null;
-  /** Third-party carrier payload for `kind: "custom"`. Opaque here — the
-   *  public extension door is deferred. */
-  custom?: unknown;
-}
 
 /** Capability-tier names — the value face of every `LayerCapabilities`
  *  and `LayerCarrierProbe` tier slot. Derived from `CAP_TIER` (const.ts) so
@@ -236,21 +227,6 @@ interface LayerCarrierProbe {
 }
 
 /** Options for registerLayer / createLayerInfo. */
-/** One delegated-style write patch: the public style patch shape, reused so a
- *  component hook and the LayerApi contract cannot drift into two shapes. A
- *  group is absent when the caller wrote nothing for it, so the component
- *  keeps its current value. */
-type DelegatedStylePatch = LayerStylePatch;
-
-/** The component's single delegated-style write. LayerApi.setStyle
- *  validates the patch against the core seams and hands it here; the
- *  component owns the value, the repaint and its own persistence, and returns
- *  whether it painted anything. It does not announce: the LayerApi funnel
- *  (core/layer/runtime/styleCommit) publishes LAYER_STYLE_CHANGED once for an
- *  accepted
- *  patch, so the event cannot double when a component repaints. */
-type StyleApply = (patch: DelegatedStylePatch) => boolean;
-
 interface RegisterLayerOpts {
   id: string;
   name?: string | null;
@@ -405,42 +381,6 @@ interface Projection {
  *  vocabulary. */
 interface PinnableNode extends L.Layer {
   eachLayer?: (fn: (layer: L.Layer) => void) => void;
-}
-
-/** What a surface's pane is for. `label` and `preview` have no producer
- *  yet — they arrive with the components that declare them (label pane,
- *  measure preview) — but they are spelled here so the union is the contract
- *  rather than a local invention.
- *
- *  Derived from `PANE_ROLE` (const.ts) so the runtime vocabulary and the type
- *  are one definition — changing a role name updates both or neither. */
-type PaneRole = (typeof PANE_ROLE)[keyof typeof PANE_ROLE];
-
-/** One pane a surface declares: what it is for, where it sits in the layer's
- *  own draw stack, and the pane it paints into.
- *
- *  `role` and `order` are a **frozen contract whose readers have not landed
- *  yet — read this before deleting either as unused**:
- *    - `order` is the draw offset z arithmetic reads. It replaced the flat
- *      `subPanes: string[]` whose position was re-derived at every z write
- *      (the removed `bumpPanes` + `CHILD_PANE_STEP` pair).
- *    - `role` is what the planned z convergence (`z = f(layerIndex, role)`)
- *      and the per-role renderer defaults will read, and it is where the
- *      `label` / `preview` panes get their name once the components that
- *      declare them exist.
- *
- *  Today `LayerFactory` derives both from the entry's index, so nothing
- *  branches on them yet. That is why they look write-only. */
-interface PaneSpec {
-  role: PaneRole;
-  /** Draw offset above the layer's base z. Unique within one surface, 0 for
-   *  the base pane. This is the value z arithmetic reads. */
-  order: number;
-  name: string;
-  /** Marks the leaves routed here as labels (`isLabel`), which
-   *  `countFeatureGeometry` / `getGeometryType` exclude from
-   *  feature-geometry counts. */
-  isLabel?: boolean;
 }
 
 /** One entry in `CreateLayersOpts.panes`. The caller names the pane and its

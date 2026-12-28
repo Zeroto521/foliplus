@@ -6,6 +6,7 @@ import type { LayerFilter, LayerFilterModel } from "../model/filterAst.js";
 import type { FilterSourceHost } from "../model/filterSource.js";
 import type { OrderKind } from "../model/kind.js";
 import type { LayerKind } from "../model/layer.js";
+import type { LayerStylePatch } from "../model/type.js";
 import type { LayerPaint } from "../paint/read.js";
 import type { LayerRole } from "../role.js";
 import type {
@@ -233,23 +234,6 @@ interface LayerExportFacts {
     readonly maxZoom?: number;
   };
 }
-
-/** One public style write through {@link LayerApi.setStyle}. Writes are
- *  grouped by the domain that owns them and every domain is optional: a call
- *  naming no domain writes nothing.
- *
- *  `label` is the label config patch (the same fields the panel's Label rows
- *  write). `border` is the stroke color / width patch.
- *
- *  Extension rule: a future label field (for example a label position) only
- *  extends {@link LabelConfig} - no new API method. A new style domain adds a
- *  key here plus one `publicPatch` row in the core dimension registry
- *  (`core/layer/command/dimensionRegistry.ts`), so the public surface and the
- *  owner routing stay one table. */
-type LayerStylePatch = {
-  label?: Partial<LabelConfig>;
-  border?: Partial<{ color: string; weight: number }>;
-};
 
 /** The public style-write domain names, derived from the one patch shape. The
  *  dimension registry types its `publicPatch` rows with this union, so a row
