@@ -102,7 +102,7 @@ const testPathAliases = root => ({
  * the shared global namespace (`window.foliplus.platform` / `window.foliplus.core` / `window.foliplus.ui`).
  *
  * Deliberately narrower than `SHARED_ALIASES`: `#foliplus` is an alias but
- * NOT a shared prefix. Only `#foliplus/baseControl.js` is shared (see
+ * NOT a shared prefix. Only `#foliplus/BaseControl.js` is shared (see
  * `SHARED_MODULE_EXACTS`); every other `#foliplus/*` — a component's own
  * `const.js`, `icon.js`, or `config-schema.js` — resolves through esbuild's
  * alias table and bundles into the component.
@@ -145,12 +145,12 @@ const namespacePrefixRules = () =>
 
 /**
  * Exact `#…` specs that are shared but don't fall under a shared prefix.
- * `#foliplus/baseControl.js` is the only entry today; the shared runtime
+ * `#foliplus/BaseControl.js` is the only entry today; the shared runtime
  * publishes it on `window.foliplus.BaseControl`. Adding new entries is a
  * two-line change here — no scanner or plugin update needed, because both
  * read through `SHARED_SPEC_REGEX_SOURCE`.
  */
-const SHARED_MODULE_EXACTS = ["#foliplus/baseControl.js"];
+const SHARED_MODULE_EXACTS = ["#foliplus/BaseControl.js"];
 
 /**
  * Regex source for a shared-module specifier, with the `#` prefix. Not
@@ -161,7 +161,7 @@ const SHARED_MODULE_EXACTS = ["#foliplus/baseControl.js"];
  *
  * Matches:
  *   - `#platform/…` and `#core/…` (prefix branch consumes the path)
- *   - `#foliplus/baseControl.js` (exact branch, no path)
+ *   - `#foliplus/BaseControl.js` (exact branch, no path)
  *
  * Rejects:
  *   - `#foliplus/<anything-else>` — bundled into the component, not shared

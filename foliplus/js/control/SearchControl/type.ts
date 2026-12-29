@@ -4,7 +4,7 @@
 // to avoid a type-level circular dependency (index → event → index).
 import type { MODE, SearchSource } from "./const.js";
 import type { SuggestItem } from "#core/geocode/index.js";
-import type { BaseControl } from "#foliplus/baseControl.js";
+import type { BaseControl } from "#foliplus/BaseControl.js";
 import type { Cache } from "#platform/cache.js";
 import type { Debounced } from "#platform/debounce.js";
 import type { Floating } from "#platform/floating.js";

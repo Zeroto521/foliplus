@@ -4,7 +4,7 @@
  * Generate _shared-registry.ts by scanning component imports.
  *
  * Scans component .ts files for imports from #core/*, #platform/*, and
- * #foliplus/baseControl.js — both targeted named imports and import * as
+ * #foliplus/BaseControl.js — both targeted named imports and import * as
  * (resolved via property-access patterns).  Output registers the exports used
  * by components on window.foliplus.core / .platform / BaseControl, enabling
  * esbuild to tree-shake unused exports from component bundles, plus the
@@ -296,7 +296,7 @@ const collectExportedNames = filePath => {
  *  from) and the post-generation assertion (which registration must hold a
  *  name) all call it. Without it, validation resolved `<spec>.ts` while the
  *  emitter read six hand-written keys, so `ui/index` validated but was never
- *  emitted, and `ui` / `core/layer` / `foliplus/baseControl` could not be
+ *  emitted, and `ui` / `core/layer` / `foliplus/BaseControl` could not be
  *  registered at all.
  *
  *  - core specs fold onto their sub's barrel namespace (`core/layer/registry`
@@ -314,14 +314,14 @@ const namespaceKeyOf = spec => {
 
 /** The source module a manifest spec names. Specs are namespace keys, not file
  *  paths: `ui` is ui/index.ts, `core/layer` is the sub barrel, and
- *  `foliplus/baseControl` is the top-level baseControl.ts (its `#foliplus/`
+ *  `foliplus/BaseControl` is the top-level BaseControl.ts (its `#foliplus/`
  *  alias resolves to the js root). Tries the direct file first, then the
  *  namespace's file and index forms; returns the most specific candidate when
  *  none exists so the error names the path a reader would expect. */
 const moduleFileOf = (srcDir, spec) => {
   const key = namespaceKeyOf(spec);
-  if (key === "foliplus/baseControl") {
-    return resolve(srcDir, "baseControl.ts");
+  if (key === "foliplus/BaseControl") {
+    return resolve(srcDir, "BaseControl.ts");
   }
   const candidates = [
     resolve(srcDir, `${spec}.ts`),
@@ -335,7 +335,7 @@ const moduleFileOf = (srcDir, spec) => {
  *  read. A manifest entry whose namespace is not in here would be validated
  *  and then silently dropped, so the validator rejects it instead. */
 const emittableNamespaceKeys = srcDir => {
-  const keys = new Set(["ui", "foliplus/baseControl"]);
+  const keys = new Set(["ui", "foliplus/BaseControl"]);
   const platformDir = resolve(srcDir, "platform");
   if (existsSync(platformDir)) {
     for (const file of readdirSync(platformDir)) {
@@ -692,18 +692,18 @@ const generateRegistry = (
     publishedNames.set("ui", new Set(barrelNames));
   }
 
-  const baseNames = published["foliplus/baseControl"] || ["BaseControl"];
+  const baseNames = published["foliplus/BaseControl"] || ["BaseControl"];
   if (baseNames.length > 0) {
     // BaseControl publishes the class itself, not a { BaseControl } wrapper:
     // foliplus.BaseControl IS the class, so a consumer can write
     // `class MyControl extends foliplus.BaseControl`. The component shim for
-    // #foliplus/baseControl.js reads it directly (no ["BaseControl"] index).
+    // #foliplus/BaseControl.js reads it directly (no ["BaseControl"] index).
     const baseName = baseNames.includes("BaseControl") ? "BaseControl" : baseNames[0];
-    lines.push(`import { ${baseNames.join(", ")} } from "#foliplus/baseControl.js";`);
+    lines.push(`import { ${baseNames.join(", ")} } from "#foliplus/BaseControl.js";`);
     // ??=: the first build's BaseControl is authoritative too (the runtime's
     // own isInitialized guard skips its assignment on a second evaluation).
     lines.push(`window.foliplus.BaseControl ??= ${baseName};`);
-    publishedNames.set("foliplus/baseControl", new Set([baseName]));
+    publishedNames.set("foliplus/BaseControl", new Set([baseName]));
   }
 
   const registryText = lines.join("\n");

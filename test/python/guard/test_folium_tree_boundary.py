@@ -6,7 +6,7 @@ shape must go through ``foliplus._folium_tree``. This guard scans the
 production Python tree for dot and string-form reaches at those two
 fields and allows only that module — the Python counterpart of the JS
 ``leafletAdapter`` guard. Test files are not intercepted: contract
-tests (for example ``test/python/base_control/test_rendering.py`` pinning
+tests (for example ``test/python/BaseControl/test_rendering.py`` pinning
 the header table) read the real folium tree on purpose and are the loud
 failure the adapter relies on when folium changes shape.
 """

@@ -4,7 +4,7 @@ from typing import Annotated, Any, Literal
 
 from foliplus._config_schema import FieldSpec
 from foliplus._typing import ControlPosition
-from foliplus.base_control import PANEL_OPEN_DEFAULT, BaseControl
+from foliplus.BaseControl import PANEL_OPEN_DEFAULT, BaseControl
 from foliplus.locale import LocaleConfig
 
 from ._collect import collect_layer_data

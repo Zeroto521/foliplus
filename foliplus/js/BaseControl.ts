@@ -1,4 +1,4 @@
-// baseControl — lifecycle hooks and auto-cleanup of listeners for every control
+// BaseControl — lifecycle hooks and auto-cleanup of listeners for every control
 // Provides lifecycle hooks and auto-cleanup of listeners.
 //
 // Lifecycle contract:

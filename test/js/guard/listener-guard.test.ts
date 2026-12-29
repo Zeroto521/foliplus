@@ -22,7 +22,7 @@ import { codeOnly } from "./kit/vocabularyScan.js";
 //     (it removes a handler) and is never flagged.
 //
 // Whitelist policy:
-//   - baseControl.ts (repo root) is the implementation itself (on / onMap /
+//   - BaseControl.ts (repo root) is the implementation itself (on / onMap /
 //     effect); it IS scanned, and its two sanctioned raw calls are pinned in
 //     FILE_WHITELIST so any new raw site there fails the guard.
 //   - platform/** — DOM primitives (dom.ts, floating.ts, etc.); these are
@@ -39,9 +39,9 @@ import { describe, expect, it } from "vitest";
 const REPO_ROOT = resolve(".");
 const JS_ROOT = resolve(REPO_ROOT, "foliplus/js");
 const SCOPED_DIRS = ["control", "core", "ui"].map(d => resolve(JS_ROOT, d));
-// baseControl.ts sits at the js root, not in a scoped dir, but it is where the
+// BaseControl.ts sits at the js root, not in a scoped dir, but it is where the
 // sanctioned listener lifecycle lives: scan it too so a new raw call there fails.
-const SCOPED_FILES = [resolve(JS_ROOT, "baseControl.ts")];
+const SCOPED_FILES = [resolve(JS_ROOT, "BaseControl.ts")];
 
 // A raw DOM listener is any of:
 //   - .addEventListener( / .removeEventListener(  — the Node methods
@@ -229,7 +229,7 @@ const FILE_WHITELIST: readonly {
     reason: "measure util owns the animationend cleanup helper",
   },
   {
-    file: "foliplus/js/baseControl.ts",
+    file: "foliplus/js/BaseControl.ts",
     line: 348,
     lines: [348, 353],
     reason: "BaseControl implements the sanctioned on/onMap/effect listener lifecycle",

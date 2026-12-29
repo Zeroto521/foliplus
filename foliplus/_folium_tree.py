@@ -24,7 +24,7 @@ from branca.element import Element, Figure
 import foliplus
 
 if TYPE_CHECKING:
-    from foliplus.base_control import BaseControl
+    from foliplus.BaseControl import BaseControl
 
 
 def _child_table(node: object) -> dict[str, Any]:

@@ -5,6 +5,7 @@ import { walkFiles } from "./kit/sourceScan.js";
 // is enumerated below with its reason and a stale check; an unregistered
 // name in any role is RED. This replaces the former blanket "kebab or camel"
 // script rule and Pascal-only test rule with one style per role.
+import { existsSync } from "node:fs";
 import { basename, relative, resolve, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -43,15 +44,44 @@ const isKebabTestFile = (name: string): boolean =>
  *  may not be generalised to new hand-written files. */
 const PROD_EXEMPT = new Set(["index.ts", "config-schema.ts", "_shared-registry.ts"]);
 
+/** Legacy production PascalCase: renamed only when its owning tier moves. */
+const PROD_LEGACY: Record<string, string> = {
+  "foliplus/js/BaseControl.ts": "rename when the owning tier moves; no earlier card",
+};
+
 /** Script tools follow kebab-case with NO entry exceptions: single-token
  *  lowercase names (args/build/...) are ordinary kebab stems, and the one
  *  former lowerCamel entry was renamed (prettierConfig -> prettier-config).
  *  Tooling mirrors under test/js/script/ likewise carry no exceptions; the
  *  root-Makefile mirror keeps its subject's proper name (Makefile.test.ts). */
 
+/** Ordinary-test legacy: a test of the legacy production module keeps its
+ *  mirror's Pascal stem until the production rename lands. */
+const TEST_LEGACY_MIRROR: Record<string, string> = {
+  "test/js/BaseControl.test.ts":
+    "mirrors foliplus/js/BaseControl.ts (registered legacy production name)",
+};
+
 /** Browser/snippet probe scripts are data artifacts, not modules: snake_case
  *  is their registered role here and they are out of the module-case scan. */
 const PROBE_PREFIXES = ["test/js/browser/", "test/js/snippet/"];
+
+const staleProblems = (
+  table: Record<string, string>,
+  stillViolates: (rel: string) => boolean,
+): string[] =>
+  Object.entries(table).flatMap(([rel, reason]) => {
+    const issues: string[] = [];
+    if (!existsSync(resolve(ROOT, rel))) {
+      issues.push(`${rel}: stale entry, file is gone`);
+    } else if (!stillViolates(rel)) {
+      issues.push(`${rel}: no longer violates its role rule`);
+    }
+    if (reason.trim().length < 20) {
+      issues.push(`${rel}: reason too thin to audit`);
+    }
+    return issues;
+  });
 
 describe("file-name case by role", () => {
   it("production modules use lower-camelCase filenames", () => {
@@ -60,12 +90,18 @@ describe("file-name case by role", () => {
     const bad = files.filter(rel => {
       const name = basename(rel);
       if (PROD_EXEMPT.has(name) || name.endsWith(".d.ts")) return false;
-      return !isLowerCamelFile(name);
+      return !isLowerCamelFile(name) && !(rel in PROD_LEGACY);
     });
     expect(
       bad,
       "production name must be lower-camelCase or a registered exemption",
     ).toEqual([]);
+  });
+
+  it("legacy production exemptions are still present and still violating", () => {
+    expect(staleProblems(PROD_LEGACY, rel => !isLowerCamelFile(basename(rel)))).toEqual(
+      [],
+    );
   });
 
   it("script tools use kebab-case with no entry exceptions", () => {
@@ -137,6 +173,7 @@ describe("file-name case by role", () => {
       if (PROBE_PREFIXES.some(prefix => rel.startsWith(prefix))) return false;
       const name = basename(rel);
       if (name.endsWith(".d.ts")) return false;
+      if (rel in TEST_LEGACY_MIRROR) return false;
       const stem = name.replace(/(\.bench)?(\.test)?(\.fixture)?\.ts$/, "");
       return !segmentsOk(stem, seg => LOWER_CAMEL.test(seg));
     });
@@ -144,6 +181,25 @@ describe("file-name case by role", () => {
       bad,
       "ordinary test and fixture stems must be lower-camelCase per segment",
     ).toEqual([]);
+  });
+
+  it("ordinary-test legacy mirror entry is present and its production legacy stands", () => {
+    // Stale = the test file is gone, or its mirrored production legacy entry
+    // is gone (renaming production retires both registrations together).
+    const problems = Object.keys(TEST_LEGACY_MIRROR).flatMap(rel => {
+      const issues: string[] = [];
+      if (!existsSync(resolve(ROOT, rel))) {
+        issues.push(`${rel}: stale entry, file is gone`);
+      }
+      const mirrored = rel
+        .replace(/^test\/js\//, "foliplus/js/")
+        .replace(/\.test\.ts$/, ".ts");
+      if (!(mirrored in PROD_LEGACY)) {
+        issues.push(`${rel}: mirrored production legacy ${mirrored} is not registered`);
+      }
+      return issues;
+    });
+    expect(problems).toEqual([]);
   });
 
   it("the role predicates reject the shapes they exist to catch", () => {

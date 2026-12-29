@@ -29,7 +29,7 @@ const REQUIRED_NAMESPACES = [
 const importCandidates = spec => {
   const key = namespaceKeyOf(spec);
   if (key === "ui") return ["#ui/index.js"];
-  if (key === "foliplus/baseControl") return ["#foliplus/baseControl.js"];
+  if (key === "foliplus/BaseControl") return ["#foliplus/BaseControl.js"];
   const coreSub = key.match(/^core\/([^/]+)(?:\/(.+))?$/);
   if (coreSub) {
     return [`#core/${coreSub[1]}/index.js`, `#core/${coreSub[1]}.js`];

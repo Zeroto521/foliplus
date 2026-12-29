@@ -7,7 +7,7 @@ from foliplus._config_schema import FieldSpec
 from foliplus._config_schema.normalizer import NormalizerSpec, validate_normalizer
 from foliplus._typing import ControlPosition, Zoom
 from foliplus._validate import validate
-from foliplus.base_control import PANEL_OPEN_DEFAULT, BaseControl
+from foliplus.BaseControl import PANEL_OPEN_DEFAULT, BaseControl
 from foliplus.locale import LocaleConfig
 
 SearchType = Literal["coord", "addr"]

@@ -161,7 +161,7 @@ const parseAllEntries = body => {
  */
 const patchInitPy = (text, name) => {
   const importLine = `from .control.${name} import ${name}`;
-  const importAnchor = /(from \.base_control import BaseControl\n)/;
+  const importAnchor = /(from \.BaseControl import BaseControl\n)/;
   const allBlock = /(__all__ = \[\n)([\s\S]*?)(\n\])/;
   const allMatch = text.match(allBlock);
   const items = allMatch ? parseAllEntries(allMatch[2]) : [];
@@ -173,7 +173,7 @@ const patchInitPy = (text, name) => {
   if (!hasImport) {
     if (!importAnchor.test(out)) {
       throw new Error(
-        'foliplus/__init__.py: import anchor "from .base_control import BaseControl" not found',
+        'foliplus/__init__.py: import anchor "from .BaseControl import BaseControl" not found',
       );
     }
     out = out.replace(importAnchor, `$1${importLine}\n`);
@@ -254,7 +254,7 @@ const buildSkeleton = ({ name, description, position, icon = "🧩" }) => {
     `from __future__ import annotations
 
 from ._typing import Position
-from .base_control import BaseControl
+from .BaseControl import BaseControl
 from .locale import LocaleConfig
 
 
@@ -295,7 +295,7 @@ class ${name}(BaseControl):
   files.set(
     `foliplus/js/control/${name}/index.ts`,
     `import { createControlEnv } from "#core/lifecycle/index.js";
-import { BaseControl } from "#foliplus/baseControl.js";
+import { BaseControl } from "#foliplus/BaseControl.js";
 import { createScopedTranslator } from "#platform/locale.js";
 
 // ==================== Runtime Guard ====================

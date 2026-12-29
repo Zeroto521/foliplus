@@ -14,7 +14,7 @@ from typing import Annotated, Any, get_args, get_origin, get_type_hints
 import foliplus
 from foliplus import HeatmapControl, MeasureControl
 from foliplus._config_schema import FOLDER_ARG, UNSET, ZOOM_RANGE_ARG, FieldSpec
-from foliplus.base_control import BaseControl
+from foliplus.BaseControl import BaseControl
 
 
 def _discovered_controls() -> set[type[BaseControl]]:

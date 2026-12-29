@@ -19,7 +19,7 @@ from foliplus import (
     ScaleControl,
     SearchControl,
 )
-from foliplus.base_control import _build_component_template
+from foliplus.BaseControl import _build_component_template
 
 # All controls with their CONST.name value
 _CONTROLS = {

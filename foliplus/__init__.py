@@ -10,7 +10,7 @@ except ImportError:
     except PackageNotFoundError:
         __version__ = "unknown"
 
-from .base_control import BaseControl
+from .BaseControl import BaseControl
 from .control.ExportControl import ExportControl
 from .control.FullscreenControl import FullscreenControl
 from .control.HeatmapControl import HeatmapControl

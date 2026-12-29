@@ -161,5 +161,5 @@ ignore_missing_imports = true
 # which 0.20 still leaves untyped; the override replaces the per-line
 # `type: ignore[no-untyped-call]` comments. Other strict rules still apply
 # (render's return is narrowed via an annotated local).
-module = "foliplus.base_control"
+module = "foliplus.BaseControl"
 disable_error_code = ["no-untyped-call"]

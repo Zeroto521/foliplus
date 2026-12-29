@@ -16,7 +16,7 @@ from foliplus._declaration import (
 )
 from foliplus._typing import ControlPosition, PositiveInt, UnitInterval
 from foliplus._validate import Bound, validate
-from foliplus.base_control import PANEL_OPEN_DEFAULT, BaseControl
+from foliplus.BaseControl import PANEL_OPEN_DEFAULT, BaseControl
 from foliplus.locale import LocaleConfig
 
 from ._spec import (

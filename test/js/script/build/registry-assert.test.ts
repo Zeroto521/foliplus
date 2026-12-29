@@ -22,7 +22,7 @@ const USED = {
   "platform/dom": ["dom"],
   ui: ["createDropdown"],
   "ui/listbox": ["createListbox"],
-  "foliplus/baseControl": ["BaseControl"],
+  "foliplus/BaseControl": ["BaseControl"],
 };
 
 const COMPLETE = registryText(
@@ -31,7 +31,7 @@ const COMPLETE = registryText(
   'import { dom } from "#platform/dom.js";',
   'import { createDropdown } from "#ui/index.js";',
   'import { createListbox } from "#ui/listbox.js";',
-  'import { BaseControl } from "#foliplus/baseControl.js";',
+  'import { BaseControl } from "#foliplus/BaseControl.js";',
 );
 
 describe("registryProblems", () => {
@@ -92,8 +92,8 @@ describe("importCandidates", () => {
       "#platform/dom/index.js",
     ]);
     expect(importCandidates("ui")).toEqual(["#ui/index.js"]);
-    expect(importCandidates("foliplus/baseControl")).toEqual([
-      "#foliplus/baseControl.js",
+    expect(importCandidates("foliplus/BaseControl")).toEqual([
+      "#foliplus/BaseControl.js",
     ]);
     expect(importCandidates("weird")).toEqual([]);
   });

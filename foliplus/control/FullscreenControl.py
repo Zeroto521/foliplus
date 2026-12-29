@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from foliplus._typing import ControlPosition
-from foliplus.base_control import BaseControl
+from foliplus.BaseControl import BaseControl
 from foliplus.locale import LocaleConfig
 
 

@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from foliplus import HeatmapControl, SearchControl, locale
-from foliplus.base_control import _build_shared_header
+from foliplus.BaseControl import _build_shared_header
 from foliplus.locale import (
     _LOCALE_DIR,
     LocaleConfig,

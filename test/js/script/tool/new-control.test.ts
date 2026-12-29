@@ -51,7 +51,7 @@ const API_RST = `.. autosummary::
    locale
 `;
 
-const INIT_PY = `from .base_control import BaseControl
+const INIT_PY = `from .BaseControl import BaseControl
 from .ExportControl import ExportControl
 
 __all__ = [
@@ -277,7 +277,7 @@ describe("patchInitPy", () => {
   });
 
   it("adds the missing __all__ entry even when the import already exists", () => {
-    const text = `from .base_control import BaseControl
+    const text = `from .BaseControl import BaseControl
 from .control.ScaleControl import ScaleControl
 
 __all__ = [
@@ -290,7 +290,7 @@ __all__ = [
   });
 
   it("adds the import when only __all__ already lists the name", () => {
-    const text = `from .base_control import BaseControl
+    const text = `from .BaseControl import BaseControl
 
 __all__ = [
     "BaseControl",
@@ -303,7 +303,7 @@ __all__ = [
   });
 
   it("tolerates blank lines in the __all__ body", () => {
-    const text = `from .base_control import BaseControl
+    const text = `from .BaseControl import BaseControl
 
 __all__ = [
     "BaseControl",
@@ -325,12 +325,12 @@ __all__ = [
 
   it("throws when the __all__ block is missing", () => {
     expect(() =>
-      patchInitPy("from .base_control import BaseControl\n", "FooControl"),
+      patchInitPy("from .BaseControl import BaseControl\n", "FooControl"),
     ).toThrow(/__all__ block/);
   });
 
   it("throws on an unrecognized __all__ entry instead of rewriting it", () => {
-    const text = `from .base_control import BaseControl
+    const text = `from .BaseControl import BaseControl
 
 __all__ = [
     "BaseControl",  # keep this comment

@@ -1,7 +1,7 @@
 {
   "foliplus-common": {
     "permanent": true,
-    "reason": "Asset filename (foliplus-common.min.css/.js) written by base_control.py, not a class token in the foliplus-* vocabulary."
+    "reason": "Asset filename (foliplus-common.min.css/.js) written by BaseControl.py, not a class token in the foliplus-* vocabulary."
   },
   "foliplus-listbox": {
     "permanent": true,

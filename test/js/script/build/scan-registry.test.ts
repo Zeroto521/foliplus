@@ -131,10 +131,10 @@ import { HIDDEN } from "#core/layer/index.js";
 
   it("scans BaseControl import", () => {
     const dir = mkDir("test", {
-      "Component1/index.ts": `import { BaseControl } from "#foliplus/baseControl.js";`,
+      "Component1/index.ts": `import { BaseControl } from "#foliplus/BaseControl.js";`,
     });
     const result = usedExports(dir);
-    expect(result["foliplus/baseControl"]).toContain("BaseControl");
+    expect(result["foliplus/BaseControl"]).toContain("BaseControl");
   });
 
   it("aggregates imports across files", () => {
@@ -468,23 +468,23 @@ describe("generateRegistry", () => {
       "platform/dom.ts": `export const dom = {};`,
       "core/empty.ts": ``,
       "runtime/index.ts": ``,
-      "control/MyComponent/index.ts": `import { BaseControl } from "#foliplus/baseControl.js";`,
+      "control/MyComponent/index.ts": `import { BaseControl } from "#foliplus/BaseControl.js";`,
     });
     generate(jsDir, buildDir);
     const output = readRegistry(buildDir);
     expect(output).toContain("window.foliplus.BaseControl");
-    expect(output).toContain("#foliplus/baseControl.js");
+    expect(output).toContain("#foliplus/BaseControl.js");
   });
 
   it("skips BaseControl when the import names nothing", () => {
-    // An empty named import `import { } from "#foliplus/baseControl.js"`
+    // An empty named import `import { } from "#foliplus/BaseControl.js"`
     // records an empty names array for the spec, so `baseNames` is `[]`
     // rather than falling back to `["BaseControl"]` — the `if` false branch.
     const [jsDir, buildDir] = buildFakeTree({
       "platform/dom.ts": `export const dom = {};`,
       "core/empty.ts": ``,
       "runtime/index.ts": ``,
-      "control/MyComponent/index.ts": `import { } from "#foliplus/baseControl.js";`,
+      "control/MyComponent/index.ts": `import { } from "#foliplus/BaseControl.js";`,
     });
     generate(jsDir, buildDir);
     const output = readRegistry(buildDir);
@@ -499,12 +499,12 @@ describe("generateRegistry", () => {
       "platform/dom.ts": `export const dom = {};`,
       "core/empty.ts": ``,
       "runtime/index.ts": ``,
-      "control/MyComponent/index.ts": `import { NotBase } from "#foliplus/baseControl.js";`,
+      "control/MyComponent/index.ts": `import { NotBase } from "#foliplus/BaseControl.js";`,
     });
     generate(jsDir, buildDir);
     const output = readRegistry(buildDir);
     expect(output).toContain("window.foliplus.BaseControl ??= NotBase;");
-    expect(output).toContain('import { NotBase } from "#foliplus/baseControl.js";');
+    expect(output).toContain('import { NotBase } from "#foliplus/BaseControl.js";');
   });
 
   it("uses an empty ui list when no ui/ directory exists", () => {
