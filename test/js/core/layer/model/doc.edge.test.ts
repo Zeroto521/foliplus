@@ -1,7 +1,9 @@
 // test/js/core/layer/model/doc.edge.test.ts — drive the document model's
 // defensive branches so the order-system rework keeps whole patch coverage.
+import { asInvalidInput } from "../../fixture.js";
 import { describe, expect, it } from "vitest";
 import {
+  type LayerRole,
   ORDER_KIND,
   type OrderDoc,
   folderBareOf,
@@ -20,7 +22,11 @@ describe("doc edges", () => {
 
   it("isOrderDoc rejects a node with a non-string parent", () => {
     const d = doc({
-      "layer:a": { kind: ORDER_KIND.LAYER, parent: 5 as never, rank: "a0" },
+      "layer:a": {
+        kind: ORDER_KIND.LAYER,
+        parent: asInvalidInput<string | null>(5),
+        rank: "a0",
+      },
     });
     expect(isOrderDoc(d)).toBe(false);
   });
@@ -38,7 +44,7 @@ describe("doc edges", () => {
         kind: ORDER_KIND.FOLDER,
         parent: null,
         rank: "a0",
-        name: 5 as never,
+        name: asInvalidInput<string>(5),
         role: "overlay",
       },
     });
@@ -51,7 +57,7 @@ describe("doc edges", () => {
         kind: ORDER_KIND.LAYER,
         parent: null,
         rank: "a0",
-        tombstone: false as never,
+        tombstone: asInvalidInput<true>(false),
       },
     });
     expect(isOrderDoc(d)).toBe(false);
@@ -94,7 +100,7 @@ describe("doc edges", () => {
         parent: null,
         rank: "a0",
         name: "F",
-        role: "bogus" as never,
+        role: asInvalidInput<LayerRole>("bogus"),
       },
     });
     expect(isOrderDoc(d)).toBe(false);
@@ -360,7 +366,7 @@ describe("order doc structural contract", () => {
       const d = doc({
         "layer:a": {
           kind: ORDER_KIND.LAYER,
-          parent: parent as never,
+          parent,
           rank: "a0",
         },
       });

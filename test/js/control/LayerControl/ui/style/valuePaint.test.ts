@@ -10,6 +10,7 @@
 // The reverse assertion reads the mode's source and requires no FACE / DIM
 // vocabulary reference and no fill/stroke style-key literal, so a future
 // edit that hardcodes a face cannot pass.
+import { asInvalidInput } from "../../../../fixture.js";
 import { makeDerivedUI } from "../fixture.js";
 import { installChroma } from "./chroma.fixture.js";
 import { readFileSync } from "node:fs";
@@ -124,7 +125,7 @@ describe("paintByValue", () => {
         paintByValue(
           makeUI(makeFeatureLayer([{ properties: { value: 1 } }])),
           "demo1",
-          makeRamp({ method: "bogus" as never }),
+          makeRamp({ method: asInvalidInput<ValueConfig["method"]>("bogus") }),
           demoDecl,
         );
         expect(reads.length).toBeGreaterThan(0);
@@ -210,7 +211,7 @@ it("warns and skips the write when chroma throws on the scheme", () => {
     scale: () => {
       throw new Error("unknown scheme");
     },
-  } as never;
+  };
   const layer = makeFeatureLayer([{ properties: { value: 1 } }]);
   paintByValue(makeUI(layer), "demo1", makeRamp(), demoDecl);
   expect(warnSpy).toHaveBeenCalled();
@@ -318,7 +319,7 @@ it("restores the author's face when the ramp classifies no leaf", () => {
   // the mode takes the restore (commitStyleDimMerged) branch, not paint.
   globalThis.chroma = {
     scale: () => ({ mode: () => ({ colors: () => [] }), colors: () => [] }),
-  } as never;
+  };
   const layer = makeFeatureLayer([
     { properties: { value: 1 } },
     { properties: { value: 99 } },

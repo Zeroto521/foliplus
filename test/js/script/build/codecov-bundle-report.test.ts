@@ -1,3 +1,4 @@
+import { asInvalidInput } from "../../fixture.js";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join, resolve } from "path";
@@ -107,7 +108,11 @@ describe("buildCodecovPayload input", () => {
       buildCodecovPayload({ metafile: { inputs: {} }, root: "/tmp" }),
     ).toThrow(/outputs/);
     expect(() =>
-      buildCodecovPayload({ metafile: null as never, root: "/tmp" }),
+      buildCodecovPayload({
+        metafile:
+          asInvalidInput<Parameters<typeof buildCodecovPayload>[0]["metafile"]>(null),
+        root: "/tmp",
+      }),
     ).toThrow(/outputs/);
   });
 });

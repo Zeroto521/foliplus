@@ -1,6 +1,7 @@
 // test/js/control/LayerControl/ui/style/registry.intent - the one intent >
 // declared resolver: precedence, the declared-reader table and the guard that
 // keeps raw intent/declared merges out of every other style module.
+import { asInvalidInput } from "../../../../fixture.js";
 import { initFixture } from "../fixture.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -63,7 +64,13 @@ describe("resolveIntent: the one intent > declared merge", () => {
 
   it("answers undefined for an intent key no dimension owns", () => {
     const { ui } = initFixture();
-    expect(resolveIntent(ui, "layer-x", "not.an.intent" as never)).toBeUndefined();
+    expect(
+      resolveIntent(
+        ui,
+        "layer-x",
+        asInvalidInput<Parameters<typeof resolveIntent>[2]>("not.an.intent"),
+      ),
+    ).toBeUndefined();
   });
 
   it("keeps the fill fallback table on the declared readers", () => {

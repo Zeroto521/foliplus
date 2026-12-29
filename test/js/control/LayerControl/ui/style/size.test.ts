@@ -1,3 +1,4 @@
+import { asInvalidInput } from "../../../../fixture.js";
 import { findItem, initFixture } from "../fixture.js";
 import { BASE_LAYER } from "./border.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -693,7 +694,7 @@ describe("SIZE_DIMENSION", () => {
     expect(layer.getRadius()).toBe(30);
     // A patch the descriptor cannot interpret is dropped rather than coerced
     // to a number, so a bad call cannot write a radius it was never given.
-    SIZE_DIMENSION.write!(ui, "overlay1", undefined as never);
+    SIZE_DIMENSION.write!(ui, "overlay1", asInvalidInput<number>(undefined));
     expect(getIntent(ui, "overlay1", "size")).toBe(30);
     flushSize("overlay1");
     expect(layer.getRadius()).toBe(30);
