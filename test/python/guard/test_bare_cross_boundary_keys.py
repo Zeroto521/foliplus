@@ -3,8 +3,8 @@
 The author-facing declaration surface (``foliplus={"label": {...}}``) and the
 CONF payload LayerControl emits are the cross-boundary words: Python writes
 them into the page and the JS panel reads them, so one spelling must be the
-contract. ``foliplus/_declaration/key.py`` owns those words (``LABEL_KEYS``,
-``MIN_KEY``/``MAX_KEY``, ``DATA_KEY``/``NAME_KEY``/..., the fill-author and face
+contract. ``foliplus/_declaration/key.py`` owns those words (``LabelKey``,
+``ZoomRangeKey``, ``ConfKey``/..., the fill-author and face
 words); the declaration readers and the LayerControl payload modules must use
 the constants, never a second bare string that can drift.
 
@@ -31,7 +31,8 @@ real reason:
   through ``ast.literal_eval``, so the keys must stay string literals;
 * the filter ``kind`` discriminator comparison (``kind == "range"`` in
   ``foliplus/_declaration/filter.py``) — a compile-time discriminated-union tag,
-  which AGENTS §3.6 deliberately keeps out of the vocabulary tables.
+  which the AGENTS.md cross-boundary vocabulary rule deliberately keeps out of
+  the vocabulary tables.
 
 Known boundary: a bare string inside a set/sequence literal used as a
 membership test (``key in {"min", "max"}``) is a ``Set``/``List`` node, not a
@@ -58,39 +59,40 @@ SCAN_ROOTS = (
 ALLOWLIST: dict[tuple[str, int, str, str], str] = {
     (
         "foliplus/_declaration/face.py",
-        46,
+        41,
         "dict",
         "glyph",
     ): "the icon face vocabulary table key; test_face_vocabulary.py reads "
     "_ICON_FACE_KEYS via ast.literal_eval, so it must stay a string literal",
     (
         "foliplus/_declaration/face.py",
-        47,
+        42,
         "dict",
         "color",
     ): "the icon face vocabulary table key; test_face_vocabulary.py reads "
     "_ICON_FACE_KEYS via ast.literal_eval, so it must stay a string literal",
     (
         "foliplus/_declaration/face.py",
-        48,
+        43,
         "dict",
         "colorOpacity",
     ): "the icon face vocabulary table key; test_face_vocabulary.py reads "
     "_ICON_FACE_KEYS via ast.literal_eval, so it must stay a string literal",
     (
         "foliplus/_declaration/face.py",
-        54,
+        49,
         "dict",
         "colorOpacity",
     ): "the marker face vocabulary table key; test_face_vocabulary.py reads "
     "_MARKER_FACE_KEYS via ast.literal_eval, so it must stay a string literal",
     (
         "foliplus/_declaration/filter.py",
-        191,
+        187,
         "compare",
         "range",
     ): "the filter kind discriminator tag (kind == 'range'); a compile-time "
-    "discriminated-union value, which AGENTS §3.6 keeps out of the vocabulary",
+    "discriminated-union value, which the AGENTS.md cross-boundary vocabulary "
+    "rule keeps out of the vocabulary",
 }
 
 
@@ -172,8 +174,8 @@ def test_red_injection_caught() -> None:
     real = next(path for path in _py_files() if path.name == "_collect.py")
     source = real.read_text(encoding="utf-8")
     injected = source.replace(
-        "payload: dict[str, object] = {DATA_KEY: data}",
-        'payload: dict[str, object] = {DATA_KEY: data, "__red__": None}',
+        "payload: dict[str, object] = {ConfKey.DATA: data}",
+        'payload: dict[str, object] = {ConfKey.DATA: data, "__red__": None}',
         1,
     )
     assert injected != source

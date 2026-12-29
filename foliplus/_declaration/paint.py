@@ -10,11 +10,10 @@ from typing import Any, Literal
 from .._whitespace import trim_shared_whitespace
 from .key import (
     BORDER_EXTRA_KEYS,
-    BORDER_KEY,
     BORDER_MODES,
-    COLOR_KEY,
     VALUE_KEYS,
-    WEIGHT_KEY,
+    DeclarationKey,
+    ShellKey,
 )
 from .reader import ModeShell, Reject, make_rejector, parse_mode_shell
 
@@ -165,17 +164,17 @@ def normalize_border(
     fill's fields), so Python can never be stricter or looser than JS on what
     an author may write.
     """
-    reject = make_rejector(owner, subject, kind=BORDER_KEY, source=source)
+    reject = make_rejector(owner, subject, kind=DeclarationKey.BORDER, source=source)
     parsed = parse_mode_shell(raw, _BORDER_SHELL, reject)
     if parsed is None:
         return None
     record, declared = parsed
-    color = _declared_hex(declared.get(COLOR_KEY), reject)
+    color = _declared_hex(declared.get(ShellKey.COLOR), reject)
     if color is not None:
-        record[COLOR_KEY] = color
-    weight = _declared_weight(declared.get(WEIGHT_KEY), reject)
+        record[ShellKey.COLOR] = color
+    weight = _declared_weight(declared.get(ShellKey.WEIGHT), reject)
     if weight is not None:
-        record[WEIGHT_KEY] = weight
+        record[ShellKey.WEIGHT] = weight
     return record
 
 

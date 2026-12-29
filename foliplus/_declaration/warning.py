@@ -6,6 +6,7 @@ import os
 import sys
 import warnings
 from collections.abc import Sequence
+from enum import StrEnum
 from pathlib import Path
 from types import FrameType
 
@@ -103,9 +104,14 @@ def expected_one_of(choices: Sequence[object]) -> str:
     """The shared tail of every unknown-key diagnostic.
 
     Both emitters (the declaration face and the layer foliplus= keys) render
-    the accepted values here, so the two messages cannot drift apart.
+    the accepted values here, so the two messages cannot drift apart. A
+    ``StrEnum`` member's ``repr`` is ``<Domain.MEMBER: 'value'>``, not the
+    word, so a member is rendered through its ``.value``.
     """
-    return f"expected one of {choices}"
+    words = [
+        choice.value if isinstance(choice, StrEnum) else choice for choice in choices
+    ]
+    return f"expected one of {words}"
 
 
 def reject_section(

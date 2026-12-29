@@ -26,8 +26,7 @@ from __future__ import annotations
 from folium.map import Layer
 
 from foliplus._declaration import (
-    ICON_KEY,
-    MARKER_KEY,
+    DeclarationKey,
     normalize_icon_face,
     normalize_marker_face,
 )
@@ -51,10 +50,10 @@ def declared_icon(item: Layer, layer_name: str) -> dict[str, object] | None:
     if namespace is None:
         return None
     return normalize_icon_face(
-        namespace.get(ICON_KEY),
+        namespace.get(DeclarationKey.ICON),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
-        source=f"foliplus[{ICON_KEY!r}]",
+        source=f"foliplus[{DeclarationKey.ICON.value!r}]",
     )
 
 
@@ -70,8 +69,8 @@ def declared_marker(item: Layer, layer_name: str) -> dict[str, object] | None:
     if namespace is None:
         return None
     return normalize_marker_face(
-        namespace.get(MARKER_KEY),
+        namespace.get(DeclarationKey.MARKER),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
-        source=f"foliplus[{MARKER_KEY!r}]",
+        source=f"foliplus[{DeclarationKey.MARKER.value!r}]",
     )

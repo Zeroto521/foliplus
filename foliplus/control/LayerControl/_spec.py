@@ -11,39 +11,14 @@ from typing import Annotated, get_args
 
 from foliplus._config_schema import FieldSpec
 from foliplus._declaration import (
-    FILTER_KEY,
-    FOLDER_KEY,
-    LABEL_KEY,
     NUMBER_FORMATS,
-    ZOOM_RANGE_KEY,
+    DeclarationKey,
 )
 from foliplus._declaration.key import (
-    BREAKS_KEY,
-    COLOR_KEY,
-    DATA_KEY,
-    DISTINCT_KEY,
-    FIELD_KEY,
-    FILL_AUTHOR_KEY,
-    FORMAT_KEY,
-    ID_KEY,
-    IS_CAPPED_KEY,
-    IS_COLLISION_AVOIDED_KEY,
-    IS_ORDERED_KEY,
-    IS_SHOWN_KEY,
-    KIND_KEY,
-    LEVELS_KEY,
-    MAX_KEY,
-    METHOD_KEY,
-    MIN_KEY,
-    NAME_KEY,
-    PER_FEATURE_KEY,
-    ROLE_KEY,
-    SCALE_COLUMN_KEY,
-    SCALE_KEY,
-    SIZE_KEY,
-    STOPS_KEY,
-    VALUE_MAX_KEY,
-    VALUE_MIN_KEY,
+    ConfKey,
+    FillAuthorKey,
+    LabelKey,
+    ZoomRangeKey,
 )
 
 from ._role import LayerRole
@@ -52,53 +27,53 @@ from ._role import LayerRole
 #: _declaration.label, which owns every value judgement (format vocabulary, hex
 #: shape, size bounds, key types).
 _LABEL_RECORD_SHAPE: dict[str, object] = {
-    IS_SHOWN_KEY: ("bool", "?"),
-    FIELD_KEY: ("string", "?"),
-    FORMAT_KEY: (NUMBER_FORMATS, "?"),
-    COLOR_KEY: ("string", "?"),
-    SIZE_KEY: ("number", "?"),
-    IS_COLLISION_AVOIDED_KEY: ("bool", "?"),
+    LabelKey.IS_SHOWN: ("bool", "?"),
+    LabelKey.FIELD: ("string", "?"),
+    LabelKey.FORMAT: (NUMBER_FORMATS, "?"),
+    LabelKey.COLOR: ("string", "?"),
+    LabelKey.SIZE: ("number", "?"),
+    LabelKey.IS_COLLISION_AVOIDED: ("bool", "?"),
 }
 
 LAYER_DATA_FIELDS = {
-    DATA_KEY: Annotated[
+    ConfKey.DATA: Annotated[
         list,
         FieldSpec(
             name="LayerData",
             shape=[
                 {
-                    NAME_KEY: "string",
-                    ID_KEY: "string",
-                    ROLE_KEY: get_args(LayerRole),
-                    IS_SHOWN_KEY: "bool",
+                    ConfKey.NAME: "string",
+                    ConfKey.ID: "string",
+                    ConfKey.ROLE: get_args(LayerRole),
+                    ConfKey.IS_SHOWN: "bool",
                     # Optional: what Python computed for the author's
                     # per-feature paint (explore's baked colors). The panel
                     # reads it as the author default behind fill by value;
                     # absent on a layer with no author paint.
-                    FILL_AUTHOR_KEY: (
+                    ConfKey.FILL_AUTHOR: (
                         {
-                            PER_FEATURE_KEY: "bool",
-                            DISTINCT_KEY: "number",
-                            STOPS_KEY: "array_string",
-                            IS_CAPPED_KEY: ("bool", "?"),
+                            FillAuthorKey.PER_FEATURE: "bool",
+                            FillAuthorKey.DISTINCT: "number",
+                            FillAuthorKey.STOPS: "array_string",
+                            FillAuthorKey.IS_CAPPED: ("bool", "?"),
                             # The scale the author mounted (continuous) or
                             # the classified blocks they drew (stepped).
-                            SCALE_KEY: (
+                            FillAuthorKey.SCALE: (
                                 {
-                                    KIND_KEY: ("continuous", "stepped"),
-                                    SCALE_COLUMN_KEY: ("string", "?"),
-                                    VALUE_MIN_KEY: ("number", "?"),
-                                    VALUE_MAX_KEY: ("number", "?"),
-                                    LEVELS_KEY: ("number", "?"),
+                                    FillAuthorKey.KIND: ("continuous", "stepped"),
+                                    FillAuthorKey.SCALE_COLUMN: ("string", "?"),
+                                    FillAuthorKey.VALUE_MIN: ("number", "?"),
+                                    FillAuthorKey.VALUE_MAX: ("number", "?"),
+                                    FillAuthorKey.LEVELS: ("number", "?"),
                                     # The author's real class edges (stepped
                                     # scales) and the discovery-order marker of
                                     # a continuous fallback whose stops are not
                                     # domain order. Both are emitted by
                                     # _fill_author.payload, so the shape must
                                     # declare them.
-                                    BREAKS_KEY: ("array_number", "?"),
-                                    IS_ORDERED_KEY: ("bool", "?"),
-                                    METHOD_KEY: (("equal", "null"), "?"),
+                                    FillAuthorKey.BREAKS: ("array_number", "?"),
+                                    FillAuthorKey.IS_ORDERED: ("bool", "?"),
+                                    FillAuthorKey.METHOD: (("equal", "null"), "?"),
                                 },
                                 "?",
                             ),
@@ -109,25 +84,25 @@ LAYER_DATA_FIELDS = {
                     # normalized from foliplus={"zoom_range": {...}}.
                     # Absent when the layer declares none - the
                     # visibility policy then keeps the map range.
-                    ZOOM_RANGE_KEY: (
-                        {MIN_KEY: "number", MAX_KEY: "number"},
+                    DeclarationKey.ZOOM_RANGE: (
+                        {ZoomRangeKey.MIN: "number", ZoomRangeKey.MAX: "number"},
                         "?",
                     ),
                     # Optional: the author-declared folder, normalized from
                     # `foliplus={"folder": ...}` the same way the map range
                     # is. Declared here so the generated schema owns every
                     # LayerData key instead of leaving this one hand-written.
-                    FOLDER_KEY: (("string", "null"), "?"),
+                    DeclarationKey.FOLDER: (("string", "null"), "?"),
                     # Optional: the author-declared filter, normalized to the
                     # shared filter AST by _declaration.filter.
-                    FILTER_KEY: (("object_unknown", "null"), "?"),
+                    DeclarationKey.FILTER: (("object_unknown", "null"), "?"),
                     # Optional: the author-declared label block, normalized
                     # from foliplus={"label": ...} by _declaration.label.
                     # The JS label manager reads this record as the middle
                     # layer of its defaults -> declaration -> user merge; a
                     # key the normalizer rejected is absent here instead of
                     # shipping raw to be silently dropped again.
-                    LABEL_KEY: (_LABEL_RECORD_SHAPE, "?"),
+                    DeclarationKey.LABEL: (_LABEL_RECORD_SHAPE, "?"),
                 }
             ],
         ),

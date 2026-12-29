@@ -22,10 +22,21 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Any
 
-from .key import COLOR_KEY, FIELD_KEY, MODE_KEY, MODE_SOLID, MODE_VALUE
+from .key import ModeKey, ShellKey
 from .warning import warn_foliplus
+
+
+def _word(value: str | StrEnum) -> str:
+    """The plain string behind a vocabulary member (or the string itself).
+
+    An ``enum.StrEnum`` member's ``repr`` is ``<Domain.MEMBER: 'value'>``, not
+    ``'value'``, so a message that quotes the word must read ``.value``.
+    """
+    return value.value if isinstance(value, StrEnum) else value
+
 
 #: Reports one rejected declaration value.
 #: ``message`` is the human phrase after the declared thing; ``reason`` is the
@@ -46,7 +57,7 @@ def warn_declaration(
     owner: str,
     subject: str | None,
     *,
-    kind: str,
+    kind: str | StrEnum,
     reason: str,
     message: str,
     target: str | None = None,
@@ -69,7 +80,7 @@ def warn_declaration(
     warn_foliplus(
         f"{owner}:{subject or '-'}:{kind}:{reason}",
         f"{declaration_site(owner, subject)} declares "
-        f"{target or f'foliplus[{kind!r}]'} {message} - {outcome}",
+        f"{target or f'foliplus[{_word(kind)!r}]'} {message} - {outcome}",
     )
 
 
@@ -77,10 +88,10 @@ def make_rejector(
     owner: str,
     subject: str | None = None,
     *,
-    kind: str,
+    kind: str | StrEnum,
     source: str | None = None,
     target: str | None = None,
-    default_key: str | None = None,
+    default_key: str | StrEnum | None = None,
 ) -> Reject:
     """Build the one reject callback a declaration reader reports through.
 
@@ -94,7 +105,7 @@ def make_rejector(
     declared = (
         target
         if target is not None
-        else source or f"foliplus[{(default_key or kind)!r}]"
+        else source or f"foliplus[{_word(default_key or kind)!r}]"
     )
 
     def reject(message: str, reason: str) -> None:
@@ -196,41 +207,48 @@ def parse_mode_shell(
     if raw is None:
         return None
 
-    allowed = {MODE_KEY, *shell.extra_keys, *shell.value_keys}
+    allowed = {ShellKey.MODE, *shell.extra_keys, *shell.value_keys}
     for key in sorted((key for key in raw if key not in allowed), key=repr):
         message = (
             f"with unknown key {key!r}; expected only "
-            f"{', '.join(sorted(allowed, key=repr))}"
+            f"{', '.join(sorted(allowed, key=_word))}"
         )
         reject(message, message)
 
-    has_field = FIELD_KEY in raw
-    mode = raw.get(MODE_KEY)
+    has_field = ShellKey.FIELD in raw
+    mode = raw.get(ShellKey.MODE)
     if mode is None:
         if has_field:
-            mode = MODE_VALUE
+            mode = ModeKey.VALUE
         elif any(key in raw for key in shell.extra_keys):
             # The panel's solid row is the extra pair (color + opacity for
             # fill, color + width for border): naming either one is the
             # solid read-time default.
-            mode = MODE_SOLID
+            mode = ModeKey.SOLID
         else:
             reject(shell.missing_hint, shell.missing_hint)
             return None
     elif mode not in shell.modes:
-        expected = ", ".join(repr(word) for word in shell.modes[:-1])
-        message = f"with a mode {mode!r}; expected {expected} or {shell.modes[-1]!r}"
+        expected = ", ".join(repr(_word(word)) for word in shell.modes[:-1])
+        message = (
+            f"with a mode {_word(mode)!r}; expected {expected} "
+            f"or {_word(shell.modes[-1])!r}"
+        )
         reject(message, message)
         return None
 
-    if mode != MODE_VALUE:
+    if mode != ModeKey.VALUE:
         if has_field:
-            message = f"with a field; {mode!r} contradicts a value-mode field"
+            message = f"with a field; {_word(mode)!r} contradicts a value-mode field"
             reject(message, message)
             return None
-        extra = [key for key in shell.value_keys if key != FIELD_KEY and key in raw]
+        extra = [
+            key for key in shell.value_keys if key != ShellKey.FIELD and key in raw
+        ]
         if extra:
-            message = f"with {', '.join(extra)}; {mode!r} does not classify by value"
+            message = (
+                f"with {', '.join(extra)}; {_word(mode)!r} does not classify by value"
+            )
             reject(message, message)
             return None
     elif not has_field:
@@ -240,12 +258,12 @@ def parse_mode_shell(
         )
         return None
 
-    if mode != MODE_SOLID and COLOR_KEY in raw:
-        message = f"with a color; {mode!r} contradicts a solid color"
+    if mode != ModeKey.SOLID and ShellKey.COLOR in raw:
+        message = f"with a color; {_word(mode)!r} contradicts a solid color"
         reject(message, message)
         return None
 
-    record: dict[str, object] = {MODE_KEY: mode}
-    if mode == MODE_VALUE:
-        record[FIELD_KEY] = raw[FIELD_KEY]
+    record: dict[str, object] = {ShellKey.MODE: mode}
+    if mode == ModeKey.VALUE:
+        record[ShellKey.FIELD] = raw[ShellKey.FIELD]
     return record, raw

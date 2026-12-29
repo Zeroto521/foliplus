@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Annotated, Any, Literal
 
 from foliplus._config_schema import FieldSpec
-from foliplus._declaration.key import IS_FOLDED_KEY, NAME_KEY
+from foliplus._declaration.key import ConfKey
 from foliplus._typing import ControlPosition
 from foliplus.BaseControl import PANEL_OPEN_DEFAULT, BaseControl
 from foliplus.locale import LocaleConfig
@@ -261,8 +261,12 @@ class LayerControl(BaseControl):
                 ts="FolderDefaults",
                 name="FolderDefaults",
                 shape={
-                    OVERLAY_ROLE: [{NAME_KEY: "string", IS_FOLDED_KEY: ("bool", "?")}],
-                    BASE_ROLE: [{NAME_KEY: "string", IS_FOLDED_KEY: ("bool", "?")}],
+                    OVERLAY_ROLE: [
+                        {ConfKey.NAME: "string", ConfKey.IS_FOLDED: ("bool", "?")}
+                    ],
+                    BASE_ROLE: [
+                        {ConfKey.NAME: "string", ConfKey.IS_FOLDED: ("bool", "?")}
+                    ],
                 },
                 config_key="folders",
                 note=(
@@ -281,8 +285,8 @@ class LayerControl(BaseControl):
                 ts="RoleDefaults",
                 name="RoleDefaults",
                 shape={
-                    OVERLAY_ROLE: {IS_FOLDED_KEY: ("bool", "?")},
-                    BASE_ROLE: {IS_FOLDED_KEY: ("bool", "?")},
+                    OVERLAY_ROLE: {ConfKey.IS_FOLDED: ("bool", "?")},
+                    BASE_ROLE: {ConfKey.IS_FOLDED: ("bool", "?")},
                 },
                 config_key="roles",
                 note=(

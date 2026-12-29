@@ -8,12 +8,12 @@
 //
 //   * the JS single source is control/LayerControl/declared/const.ts
 //     (DECLARED_KEY) and the Python single source is _declaration/key.py
-//     (*_KEY constants) — the two value SETS must be equal, derived from the
-//     source, never a hand-copied list;
+//     (the DeclarationKey StrEnum members) — the two value SETS must be equal,
+//     derived from the source, never a hand-copied list;
 //   * a bare declaration-key string literal in a READ position (declared/,
 //     fold/, control/LayerControl, _declaration/) is a regression toward the
 //     old hand-written strings — the guard flags it. Definition sites (the
-//     DECLARED_KEY / *_KEY assignments), comments, and the nested
+//     DECLARED_KEY / DeclarationKey member assignments), comments, and the nested
 //     face/fill/border/label/filter sub-key tables are exempt;
 //   * Python's runtime accepted-key set (FOLIPLUS_KEYS) is the third linked
 //     set: it must equal both constant sets, so a key cannot be declared and
@@ -53,7 +53,7 @@ const ROLE_WORDS = ["overlay", "base"] as const;
  *  opacity sub-key (a number from 0 to 1). The bare `"opacity"` literal in the
  *  fill declaration schema (fill.ts / fill.py) is the SUB-KEY, not a top-level
  *  read — allow it there, flag it everywhere else (a top-level opacity read must
- *  use DECLARED_KEY.OPACITY / OPACITY_KEY). */
+ *  use DECLARED_KEY.OPACITY / DeclarationKey.OPACITY). */
 const OPACITY_SUBKEY_FILES = [
   "foliplus/js/control/LayerControl/declared/fill.ts",
   "foliplus/_declaration/fill.py",
@@ -98,15 +98,20 @@ const jsDeclaredKeysFrom = (src: string): string[] => {
 const jsDeclaredKeys = (): string[] =>
   jsDeclaredKeysFrom(readSource("foliplus/js/control/LayerControl/declared/const.ts"));
 
-/** Pull the declaration-key value set out of the Python *_KEY constants. */
+/** Pull the declaration-key value set out of the Python DeclarationKey enum. */
 const pyDeclaredKeyMapFrom = (src: string): Record<string, string> => {
   const out: Record<string, string> = {};
-  // Every *_KEY = "value" constant that is a declaration key (not a bound or a
-  // measure-type field). The value is a plain string literal.
-  for (const m of src.matchAll(/^([A-Z_]+_KEY)\s*=\s*"([^"]+)"/gm)) {
-    const name = m[1];
-    if (name === "MEASURE_TYPE_FIELD") continue; // not a foliplus namespace key
-    out[name] = m[2];
+  // The top-level namespace keys are exactly the DeclarationKey StrEnum members:
+  // the sub-key domains (LabelKey / FilterKey / ...) are NOT top-level keys, so
+  // scanning every *_KEY assignment would misread them as declaration keys.
+  const body = src.match(/class DeclarationKey\(StrEnum\):([\s\S]*?)(?=\nclass |$)/);
+  if (!body) {
+    throw new Error(
+      "declared-key-sync: could not locate the DeclarationKey enum in key.py",
+    );
+  }
+  for (const m of body[1].matchAll(/^\s{4}([A-Z_]+)\s*=\s*"([^"]+)"/gm)) {
+    out[m[1]] = m[2];
   }
   return out;
 };
@@ -192,14 +197,18 @@ const pyRuntimeKeysFrom = (src: string, declared: Record<string, string>): strin
       "declared-key-sync: could not locate FOLIPLUS_KEYS in LayerControl/_layer.py",
     );
   }
-  const values = [...body[1].matchAll(/\b[A-Z_]+_KEY\b/g)].map(m => {
-    const value = declared[m[0]];
+  const values = [...body[1].matchAll(/\bDeclarationKey\.([A-Z_]+)\b/g)].map(m => {
+    const value = declared[m[1]];
     if (value === undefined) {
-      throw new Error(`declared-key-sync: FOLIPLUS_KEYS references unknown ${m[0]}`);
+      throw new Error(
+        `declared-key-sync: FOLIPLUS_KEYS references unknown DeclarationKey.${m[1]}`,
+      );
     }
     return value;
   });
-  const residue = body[1].replace(/\b[A-Z_]+_KEY\b/g, "").replace(/[,\s]/g, "");
+  const residue = body[1]
+    .replace(/\bDeclarationKey\.[A-Z_]+/g, "")
+    .replace(/[,\s]/g, "");
   if (residue) {
     throw new Error(`declared-key-sync: unsupported FOLIPLUS_KEYS entry: ${residue}`);
   }
@@ -338,8 +347,10 @@ const isDefinitionSite = (
   // ":" on the next line, which would otherwise exempt a real bare read.
   const restOfLine = code.slice(token.end).split("\n")[0];
   if (/^\s*:/.test(restOfLine)) return true;
-  // Python/JS constant: FILL_KEY = "fill"
-  if (new RegExp(`^\\s*(?:const\\s+)?[A-Z_]+_KEY\\s*=\\s*["']${key}["']`).test(line)) {
+  // Python constant or enum member: FILL_KEY = "fill" / FILL = "fill"
+  if (
+    new RegExp(`^\\s*(?:const\\s+)?[A-Z_][A-Z0-9_]*\\s*=\\s*["']${key}["']`).test(line)
+  ) {
     return true;
   }
   // JS object member value: FILL: "fill" (or FILL: on the previous line)
@@ -431,7 +442,7 @@ describe("declared-key vocabulary stays in step across Python and JS", () => {
     const py = [...pyDeclaredKeys()].sort();
     expect(js, "JS DECLARED_KEY set length").toHaveLength(TOP_LEVEL_KEYS.length);
     expect(js, "JS DECLARED_KEY set").toEqual([...TOP_LEVEL_KEYS].sort());
-    expect(py, "Python *_KEY set").toEqual(js);
+    expect(py, "Python DeclarationKey set").toEqual(js);
   });
 
   it("pins the Python runtime accepted-key set", () => {
@@ -496,7 +507,9 @@ describe("declared-key scanner teeth", () => {
 
   it("flags a missing declaration key in synthetic Python source", () => {
     const actual = Object.values(
-      pyDeclaredKeyMapFrom('FILL_KEY = "fill"\nBORDER_KEY = "border"\n'),
+      pyDeclaredKeyMapFrom(
+        'class DeclarationKey(StrEnum):\n    FILL = "fill"\n    BORDER = "border"\n',
+      ),
     );
     const { missing } = delta(actual, TOP_LEVEL_KEYS);
     expect(missing).toEqual([
@@ -514,17 +527,19 @@ describe("declared-key scanner teeth", () => {
 
   it("flags an extra declaration key in synthetic Python source", () => {
     const actual = Object.values(
-      pyDeclaredKeyMapFrom('FILL_KEY = "fill"\nEXTRA_KEY = "extra"\n'),
+      pyDeclaredKeyMapFrom(
+        'class DeclarationKey(StrEnum):\n    FILL = "fill"\n    EXTRA = "extra"\n',
+      ),
     );
     expect(delta(actual, TOP_LEVEL_KEYS).extra).toEqual(["extra"]);
   });
 
   it("flags a runtime accepted-key set that drops a declared key", () => {
     const declared = Object.fromEntries(
-      TOP_LEVEL_KEYS.map(key => [`${key.toUpperCase()}_KEY`, key]),
+      TOP_LEVEL_KEYS.map(key => [key.toUpperCase(), key]),
     );
     const runtime = pyRuntimeKeysFrom(
-      "FOLIPLUS_KEYS = frozenset({ FILL_KEY, BORDER_KEY })",
+      "FOLIPLUS_KEYS = frozenset({ DeclarationKey.FILL, DeclarationKey.BORDER })",
       declared,
     );
     expect(runtime).toEqual(["fill", "border"]);

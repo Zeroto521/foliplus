@@ -5,7 +5,7 @@ from __future__ import annotations
 import unicodedata
 
 from .._whitespace import fold_shared_whitespace, trim_shared_whitespace
-from .key import FOLDER_KEY, FOLDER_NAME_MAX
+from .key import FOLDER_NAME_MAX, DeclarationKey
 from .reader import make_rejector
 
 
@@ -35,7 +35,7 @@ def normalize_folder(
     if raw is None:
         return None
 
-    reject = make_rejector(owner, subject, kind=FOLDER_KEY, source=source)
+    reject = make_rejector(owner, subject, kind=DeclarationKey.FOLDER, source=source)
 
     if not isinstance(raw, str):
         message = f"as {type(raw).__name__}; expected a non-empty string"

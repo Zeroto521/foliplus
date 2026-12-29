@@ -5,7 +5,7 @@ from __future__ import annotations
 import numbers
 from typing import Any
 
-from .key import ICON_SIZE_KEY, MARKER_COLOR_KEY
+from .key import DeclarationKey
 from .paint import _HEX_COLOR_RE, expand_hex, trim_declared_string
 from .reader import make_rejector
 
@@ -48,7 +48,9 @@ def normalize_marker_color(
     if raw is None:
         return None
 
-    reject = make_rejector(owner, subject, kind=MARKER_COLOR_KEY, source=source)
+    reject = make_rejector(
+        owner, subject, kind=DeclarationKey.MARKER_COLOR, source=source
+    )
 
     if not isinstance(raw, str):
         message = f"as {type(raw).__name__}; expected a non-empty string"
@@ -102,7 +104,7 @@ def normalize_icon_size(
     if raw is None:
         return None
 
-    reject = make_rejector(owner, subject, kind=ICON_SIZE_KEY, source=source)
+    reject = make_rejector(owner, subject, kind=DeclarationKey.ICON_SIZE, source=source)
 
     if isinstance(raw, bool) or not isinstance(raw, numbers.Integral):
         message = f"as {type(raw).__name__}; expected a positive whole number of pixels"

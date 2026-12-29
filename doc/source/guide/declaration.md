@@ -63,17 +63,17 @@ The recognized keys are:
 <!-- prettier-ignore -->
 | Key | Python constant | Detail |
 | --- | --- | --- |
-| `zoom_range` | `ZOOM_RANGE_KEY` | {ref}`zoom_range` |
-| `folder` | `FOLDER_KEY` | {ref}`folder` |
-| `fill` | `FILL_KEY` | {ref}`fill` |
-| `label` | `LABEL_KEY` | {ref}`label` |
-| `filter` | `FILTER_KEY` | {ref}`filter` |
-| `border` | `BORDER_KEY` | {ref}`border` |
-| `marker_color` | `MARKER_COLOR_KEY` | {ref}`marker_color` |
-| `icon_size` | `ICON_SIZE_KEY` | {ref}`icon_size` |
-| `opacity` | `OPACITY_KEY` | {ref}`opacity` |
-| `icon` | `ICON_KEY` | {ref}`icon_face` |
-| `marker` | `MARKER_KEY` | {ref}`icon_face` |
+| `label` | `DeclarationKey.LABEL` | {ref}`label` |
+| `fill` | `DeclarationKey.FILL` | {ref}`fill` |
+| `filter` | `DeclarationKey.FILTER` | {ref}`filter` |
+| `border` | `DeclarationKey.BORDER` | {ref}`border` |
+| `zoom_range` | `DeclarationKey.ZOOM_RANGE` | {ref}`zoom_range` |
+| `folder` | `DeclarationKey.FOLDER` | {ref}`folder` |
+| `marker_color` | `DeclarationKey.MARKER_COLOR` | {ref}`marker_color` |
+| `icon_size` | `DeclarationKey.ICON_SIZE` | {ref}`icon_size` |
+| `opacity` | `DeclarationKey.OPACITY` | {ref}`opacity` |
+| `icon` | `DeclarationKey.ICON` | {ref}`icon_face` |
+| `marker` | `DeclarationKey.MARKER` | {ref}`icon_face` |
 <!-- declaration-keys-end -->
 
 An unknown key warns once and is ignored:

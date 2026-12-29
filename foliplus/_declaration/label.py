@@ -29,16 +29,7 @@ import math
 import numbers
 from typing import Literal, get_args
 
-from .key import (
-    COLOR_KEY,
-    FIELD_KEY,
-    FORMAT_KEY,
-    IS_COLLISION_AVOIDED_KEY,
-    IS_SHOWN_KEY,
-    LABEL_KEY,
-    LABEL_KEYS,
-    SIZE_KEY,
-)
+from .key import LABEL_KEYS, DeclarationKey, LabelKey
 from .paint import _declared_hex, trim_declared_string
 from .reader import make_rejector, require_mapping, warn_declaration
 
@@ -104,7 +95,7 @@ def normalize_label(
     if raw is None:
         return None
 
-    reject = make_rejector(owner, subject, kind=LABEL_KEY, source=source)
+    reject = make_rejector(owner, subject, kind=DeclarationKey.LABEL, source=source)
 
     raw = require_mapping(raw, reject)
     if raw is None:
@@ -119,8 +110,8 @@ def normalize_label(
 
     record: dict[str, object] = {}
 
-    if FIELD_KEY in raw:
-        field = raw[FIELD_KEY]
+    if LabelKey.FIELD in raw:
+        field = raw[LabelKey.FIELD]
         if not isinstance(field, str):
             message = f"with a field {field!r}; expected a non-empty string"
             reject(message, message)
@@ -133,30 +124,30 @@ def normalize_label(
             # One trim for the emptiness check and the stored value: the JS
             # reader receives the same string the check judged, and the shared
             # set (not host str.strip) is what both stacks trim.
-            record[FIELD_KEY] = trim_declared_string(field)
+            record[LabelKey.FIELD] = trim_declared_string(field)
 
-    if FORMAT_KEY in raw:
-        fmt = raw[FORMAT_KEY]
+    if LabelKey.FORMAT in raw:
+        fmt = raw[LabelKey.FORMAT]
         if not isinstance(fmt, str) or fmt not in NUMBER_FORMATS:
             message = (
                 f"with a format {fmt!r}; expected one of {', '.join(NUMBER_FORMATS)}"
             )
             reject(message, message)
         else:
-            record[FORMAT_KEY] = fmt
+            record[LabelKey.FORMAT] = fmt
 
-    if COLOR_KEY in raw:
-        color = raw[COLOR_KEY]
+    if LabelKey.COLOR in raw:
+        color = raw[LabelKey.COLOR]
         if color is None:
             message = f"with a color {color!r}; expected a CSS hex (#rgb or #rrggbb)"
             reject(message, message)
         else:
             normalized_color = _declared_hex(color, reject)
             if normalized_color is not None:
-                record[COLOR_KEY] = normalized_color
+                record[LabelKey.COLOR] = normalized_color
 
-    if SIZE_KEY in raw:
-        size = raw[SIZE_KEY]
+    if LabelKey.SIZE in raw:
+        size = raw[LabelKey.SIZE]
         if isinstance(size, bool) or not isinstance(size, numbers.Real):
             message = (
                 f"with a size {size!r}; expected a number from "
@@ -180,7 +171,7 @@ def normalize_label(
                     warn_declaration(
                         owner,
                         subject,
-                        kind=LABEL_KEY,
+                        kind=DeclarationKey.LABEL,
                         reason=f"size:{value}",
                         message=(
                             f"with a size {value}; expected "
@@ -190,29 +181,29 @@ def normalize_label(
                         outcome=f"clamped to {clamped:g}",
                     )
                 whole = int(clamped)
-                record[SIZE_KEY] = whole if clamped == whole else clamped
+                record[LabelKey.SIZE] = whole if clamped == whole else clamped
 
-    if IS_COLLISION_AVOIDED_KEY in raw:
-        if not isinstance(raw[IS_COLLISION_AVOIDED_KEY], bool):
+    if LabelKey.IS_COLLISION_AVOIDED in raw:
+        if not isinstance(raw[LabelKey.IS_COLLISION_AVOIDED], bool):
             message = (
-                f"with a is_collision_avoided {raw[IS_COLLISION_AVOIDED_KEY]!r}; "
+                f"with a is_collision_avoided {raw[LabelKey.IS_COLLISION_AVOIDED]!r}; "
                 "expected a bool"
             )
             reject(message, message)
         else:
-            record[IS_COLLISION_AVOIDED_KEY] = raw[IS_COLLISION_AVOIDED_KEY]
+            record[LabelKey.IS_COLLISION_AVOIDED] = raw[LabelKey.IS_COLLISION_AVOIDED]
 
-    if IS_SHOWN_KEY in raw:
-        if not isinstance(raw[IS_SHOWN_KEY], bool):
-            message = f"with a is_shown {raw[IS_SHOWN_KEY]!r}; expected a bool"
+    if LabelKey.IS_SHOWN in raw:
+        if not isinstance(raw[LabelKey.IS_SHOWN], bool):
+            message = f"with a is_shown {raw[LabelKey.IS_SHOWN]!r}; expected a bool"
             reject(message, message)
         else:
-            record[IS_SHOWN_KEY] = raw[IS_SHOWN_KEY]
-    if IS_SHOWN_KEY not in record and FIELD_KEY in record:
+            record[LabelKey.IS_SHOWN] = raw[LabelKey.IS_SHOWN]
+    if LabelKey.IS_SHOWN not in record and LabelKey.FIELD in record:
         # A declared field turns the labels on; an explicit is_shown:false
         # remains the escape hatch (name the field for the panel, keep the map
         # clean). An invalid is_shown is ignored like an absent one, so the
         # field rule still applies rather than leaving the labels silently off.
-        record[IS_SHOWN_KEY] = True
+        record[LabelKey.IS_SHOWN] = True
 
     return record or None

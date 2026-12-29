@@ -17,19 +17,11 @@ from branca.element import Element
 from folium.map import FeatureGroup, Layer
 
 from foliplus._declaration import (
-    FILTER_KEY,
-    FOLDER_KEY,
-    LABEL_KEY,
-    ZOOM_RANGE_KEY,
+    DeclarationKey,
     warn_foliplus,
 )
 from foliplus._declaration.key import (
-    DATA_KEY,
-    FILL_AUTHOR_KEY,
-    ID_KEY,
-    IS_SHOWN_KEY,
-    NAME_KEY,
-    ROLE_KEY,
+    ConfKey,
 )
 from foliplus._folium_tree import children_of, parent_of
 
@@ -170,19 +162,19 @@ def collect_layer_data(control: LayerControl) -> dict[str, object]:
         seen.add(name)
 
         entry: dict[str, object] = {
-            NAME_KEY: item.layer_name,
-            ID_KEY: name,
+            ConfKey.NAME: item.layer_name,
+            ConfKey.ID: name,
             # folium.overlay <-> foliplus role: the single mapping point
             # (see _role.py). overlay=True is a data layer, False a basemap.
-            ROLE_KEY: layer_role(item),
-            IS_SHOWN_KEY: bool(item.show),
+            ConfKey.ROLE: layer_role(item),
+            ConfKey.IS_SHOWN: bool(item.show),
         }
         author = fill_author(item, colormaps, claimed)
         if author is not None:
-            entry[FILL_AUTHOR_KEY] = author
+            entry[ConfKey.FILL_AUTHOR] = author
         zoom_range = declared_zoom_range(item, item.layer_name)
         if zoom_range is not None:
-            entry[ZOOM_RANGE_KEY] = zoom_range
+            entry[DeclarationKey.ZOOM_RANGE] = zoom_range
         folder = declared_folder(item, item.layer_name)
         if folder is not None:
             if item in containers:
@@ -190,18 +182,18 @@ def collect_layer_data(control: LayerControl) -> dict[str, object]:
             elif item in nested:
                 _warn_nested_folder(item, folder, "a layer inside a container")
             else:
-                entry[FOLDER_KEY] = folder
+                entry[DeclarationKey.FOLDER] = folder
                 claimed_folders.add((layer_role(item), _folder_key(folder)))
         filter_decl = declared_filter(item, item.layer_name)
         if filter_decl is not None:
-            entry[FILTER_KEY] = filter_decl
+            entry[DeclarationKey.FILTER] = filter_decl
         # The label block is the one declaration the JavaScript panel does not
         # re-read off layer.options.foliplus: the normalized record is the
         # single channel (CONF data[].label), so a key the normalizer rejected
         # cannot reach the browser as an unvalidated label default.
         label_decl = declared_label(item, item.layer_name)
         if label_decl is not None:
-            entry[LABEL_KEY] = label_decl
+            entry[DeclarationKey.LABEL] = label_decl
         # A border declaration is read by the JS panel straight off
         # layer.options.foliplus (same channel as fill). Python's
         # only job here is the shape validation + one-time warning: a
@@ -248,5 +240,5 @@ def collect_layer_data(control: LayerControl) -> dict[str, object]:
     # (CONF.data order is the only source). The overlay-first grouping is the
     # JS side's job - resolve/view.ts splits the rows into rows[role] by
     # ROLE_ORDER, so Python never re-orders here.
-    payload: dict[str, object] = {DATA_KEY: data}
+    payload: dict[str, object] = {ConfKey.DATA: data}
     return payload

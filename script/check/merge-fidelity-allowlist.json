@@ -452,7 +452,7 @@
   {
     "file": "script/check/merge-fidelity-allowlist.json",
     "reason": "This merge appends reviewed pin provenance for the BaseControl resolution, its listener-guard pin and this self entry, and re-pins the order-vocabulary production count after this branch added the filter-frame module; the self pin follows main's current blob so a later main hunk resurfaces instead of being suppressed.",
-    "mainBlob": "0c50a3c582b902d017941b0cd3fff20fd2eba9ad"
+    "mainBlob": "668e720f5bee0b8de1c98ecedd9825de3ab4a7a3"
   },
   {
     "file": "test/js/core/layer/runtime/layerRegistry.test.ts",
@@ -498,5 +498,50 @@
     "file": "test/js/core/fixture.ts",
     "reason": "Main #2623 (81b6bed17) removed the unused namespace import `import type * as L from \"leaflet\"` together with the map double cast. The historical merge f431e88c8 re-added that namespace import because this PR's typed helper needs the Leaflet Layer type, so the deletion-only hunk is reported. The PR head keeps #2623's cast removal verbatim (`map: { on }`) and imports only the one named type the helper uses (`import type { Layer } from \"leaflet\"`), so no main change is reverted at head; the pin follows main's current blob so a later main hunk in this file resurfaces.",
     "mainBlob": "59829ed886578c8ce0095315524ad2882fb13fec"
+  },
+  {
+    "file": "foliplus/js/core/layer/model/type.ts",
+    "reason": "Main #2636 rewrote the type.ts layer-record hunks; PR #2634 D renames the page-level is_ kwarg fields (is_shown / is_capped / is_label_shown) on top of the merged tree. The merge carries main's hunks verbatim and the D renames are the reviewed vocabulary change, so the one-hunk fidelity delta is PR-owned, not a reverted main change.",
+    "mainBlob": "85f1d4bacb6e964e2ba2f59075336349cf55d30c"
+  },
+  {
+    "file": "test/js/control/HeatmapControl/manager/state.test.ts",
+    "reason": "PR #2634 D renames the page-level is_ kwarg assertions (isBearingShown / isLiveCoordsShown / isZoomShown) in the Heatmap state suite; main's other assertions are preserved verbatim by the merge, so the fidelity delta is PR-owned, not a reverted main change.",
+    "mainBlob": "bbd4cc3d8a6cf929a03d7a812372fcb6ccc72f49"
+  },
+  {
+    "file": "test/js/control/LayerControl/controller.persistence.test.ts",
+    "reason": "PR #2634 D renames the persisted is_* keys in the LayerControl persistence scenario; main's persistence assertions are preserved verbatim by the merge, so the fidelity delta is PR-owned, not a reverted main change.",
+    "mainBlob": "c9d9818d5c6cd46e85852b3ef80475a49622d3b2"
+  },
+  {
+    "file": "test/js/control/LayerControl/domain/labelWrite.test.ts",
+    "reason": "PR #2634 D renames the label kwarg reads (isLabelCollisionAvoided / isLabelShown) in the label write scenario; main's other assertions are preserved verbatim by the merge, so the fidelity delta is PR-owned, not a reverted main change.",
+    "mainBlob": "a10f8f051b539989a1b84361bb6ce4070d7e4763"
+  },
+  {
+    "file": "test/js/control/LayerControl/ui/state.persist.test.ts",
+    "reason": "PR #2634 D renames the is_* persisted keys in the LayerControl ui state scenario; main's other assertions are preserved verbatim by the merge, so the fidelity delta is PR-owned, not a reverted main change.",
+    "mainBlob": "ed14d4078913e6450ff4f6aff59ff20feb59bf6e"
+  },
+  {
+    "file": "test/js/control/LayerControl/ui/style/index.test.ts",
+    "reason": "PR #2634 D renames the is_* kwarg reads in the style scenario; main's other assertions are preserved verbatim by the merge, so the fidelity delta is PR-owned, not a reverted main change.",
+    "mainBlob": "ed9c450a3e22d9380fe81e1b2a219fd82cc232fe"
+  },
+  {
+    "file": "test/js/control/LayerControl/ui/style/registry.test.ts",
+    "reason": "PR #2634 D renames the is_* kwarg reads in the style registry scenario; main's other assertions are preserved verbatim by the merge, so the fidelity delta is PR-owned, not a reverted main change.",
+    "mainBlob": "ecf0d9627702580083c67e3850bc863c6dc00854"
+  },
+  {
+    "file": "test/js/ui/label/labelControl.test.ts",
+    "reason": "PR #2634 D renames the label kwarg reads (isLabelCollisionAvoided / isLabelShown) in the ui label scenario; main's other assertions are preserved verbatim by the merge, so the fidelity delta is PR-owned, not a reverted main change.",
+    "mainBlob": "a753cf3ef9961d592236c744693eedc9c40b4f12"
+  },
+  {
+    "file": "test/python/guard/test_locale.py",
+    "reason": "PR #2634 D renames the page-level panel_open kwarg to is_panel_open and keeps the locale key foliplus.label_collide; main's other locale assertions are preserved verbatim by the merge, so the fidelity delta is PR-owned, not a reverted main change.",
+    "mainBlob": "dc906b62e2b704e51eb0dfe316833fc264cf92ab"
   }
 ]

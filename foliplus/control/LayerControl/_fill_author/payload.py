@@ -13,19 +13,7 @@ from branca.colormap import StepColormap
 from folium.map import Layer
 
 from foliplus._declaration.key import (
-    BREAKS_KEY,
-    DISTINCT_KEY,
-    IS_CAPPED_KEY,
-    IS_ORDERED_KEY,
-    KIND_KEY,
-    LEVELS_KEY,
-    METHOD_KEY,
-    PER_FEATURE_KEY,
-    SCALE_COLUMN_KEY,
-    SCALE_KEY,
-    STOPS_KEY,
-    VALUE_MAX_KEY,
-    VALUE_MIN_KEY,
+    FillAuthorKey,
 )
 
 from .caption import pair_scale
@@ -65,28 +53,28 @@ def scale_payload(
     else:
         stops = continuous_stops(colormap)
     scale: dict[str, Any] = {
-        KIND_KEY: "stepped" if stepped else "continuous",
-        VALUE_MIN_KEY: float(colormap.vmin),
-        VALUE_MAX_KEY: float(colormap.vmax),
+        FillAuthorKey.KIND: "stepped" if stepped else "continuous",
+        FillAuthorKey.VALUE_MIN: float(colormap.vmin),
+        FillAuthorKey.VALUE_MAX: float(colormap.vmax),
     }
     if column is not None:
         # A column is named only on evidence: a scale is shipped only after its
         # caption named a numeric property of the layer and the sampled colors
         # agreed with it. The None branch exists for a hand-built record (tests)
         # and must not invent a name.
-        scale[SCALE_COLUMN_KEY] = column
+        scale[FillAuthorKey.SCALE_COLUMN] = column
     if stepped:
-        scale[LEVELS_KEY] = len(colormap.colors)
+        scale[FillAuthorKey.LEVELS] = len(colormap.colors)
         # The author's real class edges: the panel states the classification
         # instead of re-deriving one. np.float64 is not JSON-serializable.
-        scale[BREAKS_KEY] = [float(edge) for edge in colormap.index]
-        scale[METHOD_KEY] = (
+        scale[FillAuthorKey.BREAKS] = [float(edge) for edge in colormap.index]
+        scale[FillAuthorKey.METHOD] = (
             "equal"
             if provable_equal_interval([float(edge) for edge in colormap.index])
             else None
         )
     else:
-        scale[METHOD_KEY] = None
+        scale[FillAuthorKey.METHOD] = None
     return scale, stops[:FILL_AUTHOR_STOP_COUNT]
 
 
@@ -118,12 +106,12 @@ def fill_author(
         return None
     per_feature = len(colors) >= 2
     payload: dict[str, Any] = {
-        PER_FEATURE_KEY: per_feature,
-        DISTINCT_KEY: len(colors),
-        STOPS_KEY: colors,
+        FillAuthorKey.PER_FEATURE: per_feature,
+        FillAuthorKey.DISTINCT: len(colors),
+        FillAuthorKey.STOPS: colors,
     }
     if capped:
-        payload[IS_CAPPED_KEY] = True
+        payload[FillAuthorKey.IS_CAPPED] = True
     if not per_feature:
         return payload
     paired = pair_scale(colormaps, features, claimed)
@@ -146,11 +134,14 @@ def fill_author(
         # panel can still describe from its own colors, and reading it as
         # continuous would be the approximation this threshold exists to avoid.
         if per_feature and (capped or len(colors) > FILL_AUTHOR_CONTINUOUS_THRESHOLD):
-            payload[SCALE_KEY] = {KIND_KEY: "continuous", IS_ORDERED_KEY: False}
+            payload[FillAuthorKey.SCALE] = {
+                FillAuthorKey.KIND: "continuous",
+                FillAuthorKey.IS_ORDERED: False,
+            }
         return payload
     colormap, column = paired
     scale, stops = scale_payload(colormap, column)
     if stops:
-        payload[SCALE_KEY] = scale
-        payload[STOPS_KEY] = stops
+        payload[FillAuthorKey.SCALE] = scale
+        payload[FillAuthorKey.STOPS] = stops
     return payload

@@ -18,7 +18,7 @@ from collections.abc import Mapping
 from typing import Literal, get_args
 
 from foliplus._declaration import reject_section
-from foliplus._declaration.key import IS_FOLDED_KEY
+from foliplus._declaration.key import ConfKey
 
 LayerRole = Literal["base", "overlay"]
 
@@ -34,7 +34,7 @@ BASE_ROLE, OVERLAY_ROLE = LAYER_ROLES
 
 #: The entry keys v1 understands. Anything else rejects the whole entry (warn
 #: once) — a future key is its own card, never silently dropped.
-ROLE_DEFAULT_KEYS = (IS_FOLDED_KEY,)
+ROLE_DEFAULT_KEYS = (ConfKey.IS_FOLDED,)
 
 
 def layer_role(layer: object) -> LayerRole:
@@ -108,9 +108,9 @@ def normalize_role_defaults(
             )
             out[section] = {}
             continue
-        raw_folded = entry.get(IS_FOLDED_KEY, False)
+        raw_folded = entry.get(ConfKey.IS_FOLDED, False)
         if isinstance(raw_folded, bool):
-            out[section] = {IS_FOLDED_KEY: raw_folded}
+            out[section] = {ConfKey.IS_FOLDED: raw_folded}
         else:
             reject(
                 section,

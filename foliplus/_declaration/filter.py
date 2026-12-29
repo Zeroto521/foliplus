@@ -7,17 +7,7 @@ import numbers
 from collections.abc import Mapping, Sequence
 from typing import Any, Literal
 
-from .key import (
-    FIELD_KEY,
-    FILTER_KEY,
-    KIND_KEY,
-    MAX_KEY,
-    MEASURE_TYPE_FIELD,
-    MIN_KEY,
-    OP_KEY,
-    RANGE_KEY,
-    VALUES_KEY,
-)
+from .key import MEASURE_TYPE_FIELD, DeclarationKey, FilterKey
 from .paint import trim_declared_string
 from .reader import Reject, require_mapping, warn_declaration
 from .warning import warn_filter
@@ -61,7 +51,7 @@ def range_atom(
     AST is serialised, not interpreted.
     """
     reject = reject or (lambda message, _reason: warn_filter(message))
-    if FIELD_KEY in raw:
+    if FilterKey.FIELD in raw:
         raise ValueError(
             f"{owner}: drop 'field' from filter= — the range is bound to the "
             f"aggregation field (field={bound_field!r})."
@@ -71,7 +61,9 @@ def range_atom(
             f"{owner}: filter= needs the aggregation field it binds to — pass "
             f"field='<column>' (a value aggregation, not agg='count')."
         )
-    unknown = sorted(str(key) for key in raw if key not in {MIN_KEY, MAX_KEY})
+    unknown = sorted(
+        str(key) for key in raw if key not in {FilterKey.MIN, FilterKey.MAX}
+    )
     if unknown:
         key_list = ",".join(unknown)
         reject(
@@ -80,14 +72,14 @@ def range_atom(
             f"unknown-key:{key_list}",
         )
         return None
-    if MIN_KEY not in raw or MAX_KEY not in raw:
+    if FilterKey.MIN not in raw or FilterKey.MAX not in raw:
         reject(
             f"{owner}: filter= needs both 'min' and 'max'; "
             f"got key(s) {sorted(str(key) for key in raw)}; ignored",
             "missing-bound",
         )
         return None
-    for key in (MIN_KEY, MAX_KEY):
+    for key in (FilterKey.MIN, FilterKey.MAX):
         value = raw[key]
         if (
             isinstance(value, bool)
@@ -100,15 +92,15 @@ def range_atom(
                 f"non-finite:{key}",
             )
             return None
-    low, high = raw[MIN_KEY], raw[MAX_KEY]
+    low, high = raw[FilterKey.MIN], raw[FilterKey.MAX]
     if low > high:
         reject(f"{owner}: filter= is inverted (min > max); ignored", "inverted")
         return None
     return {
-        KIND_KEY: "atom",
-        FIELD_KEY: bound_field,
-        OP_KEY: FILTER_OP_BETWEEN,
-        RANGE_KEY: [json_number(low), json_number(high)],
+        FilterKey.KIND: "atom",
+        FilterKey.FIELD: bound_field,
+        FilterKey.OP: FILTER_OP_BETWEEN,
+        FilterKey.RANGE: [json_number(low), json_number(high)],
     }
 
 
@@ -152,7 +144,11 @@ def enum_atom(
             "empty-values",
         )
         return None
-    return {KIND_KEY: "enum", FIELD_KEY: enum_field, VALUES_KEY: values}
+    return {
+        FilterKey.KIND: "enum",
+        FilterKey.FIELD: enum_field,
+        FilterKey.VALUES: values,
+    }
 
 
 def normalize_control_filter(
@@ -249,13 +245,13 @@ def normalize_layer_filter(
     if raw is None:
         return None
 
-    declared = source or f"foliplus[{FILTER_KEY!r}]"
+    declared = source or f"foliplus[{DeclarationKey.FILTER.value!r}]"
 
     def reject(message: str, reason: str) -> None:
         warn_declaration(
             owner,
             subject,
-            kind=FILTER_KEY,
+            kind=DeclarationKey.FILTER,
             reason=reason,
             message=message,
             target=declared,
@@ -266,7 +262,7 @@ def normalize_layer_filter(
     raw = require_mapping(raw, lambda message, _reason: reject(message, "shape"))
     if raw is None:
         return None
-    raw_field = raw.get(FIELD_KEY)
+    raw_field = raw.get(FilterKey.FIELD)
     if not isinstance(raw_field, str) or not trim_declared_string(raw_field):
         reject("without a non-empty 'field' string", "field")
         return None
@@ -275,7 +271,12 @@ def normalize_layer_filter(
     # already treated as absent.
     field = trim_declared_string(raw_field)
     extra = sorted(
-        (key for key in raw if key not in {FIELD_KEY, MIN_KEY, MAX_KEY, VALUES_KEY}),
+        (
+            key
+            for key in raw
+            if key
+            not in {FilterKey.FIELD, FilterKey.MIN, FilterKey.MAX, FilterKey.VALUES}
+        ),
         key=repr,
     )
     if extra:
@@ -284,11 +285,11 @@ def normalize_layer_filter(
             "unknown-key:" + ",".join(map(repr, extra)),
         )
         return None
-    if VALUES_KEY in raw:
-        if MIN_KEY in raw or MAX_KEY in raw:
+    if FilterKey.VALUES in raw:
+        if FilterKey.MIN in raw or FilterKey.MAX in raw:
             reject("with both 'values' and min/max; choose one form", "both-forms")
             return None
-        raw_values = raw[VALUES_KEY]
+        raw_values = raw[FilterKey.VALUES]
         if not isinstance(raw_values, Sequence) or isinstance(raw_values, (str, bytes)):
             reject(
                 f"with 'values' as {type(raw_values).__name__}; expected a list",
@@ -296,11 +297,11 @@ def normalize_layer_filter(
             )
             return None
         return enum_atom(raw_values, owner, field, reject=reject)
-    if MIN_KEY not in raw or MAX_KEY not in raw:
+    if FilterKey.MIN not in raw or FilterKey.MAX not in raw:
         reject("needing both 'min' and 'max' (range) or 'values' (enum)", "form")
         return None
     return range_atom(
-        {key: raw[key] for key in (MIN_KEY, MAX_KEY)},
+        {key: raw[key] for key in (FilterKey.MIN, FilterKey.MAX)},
         owner,
         field,
         reject=reject,

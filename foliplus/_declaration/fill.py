@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 from .key import (
-    COLOR_KEY,
     FILL_EXTRA_KEYS,
-    FILL_KEY,
     FILL_MODES,
-    OPACITY_KEY,
     VALUE_KEYS,
+    DeclarationKey,
+    ShellKey,
 )
 from .opacity import normalize_opacity
 from .paint import _declared_hex
@@ -62,26 +61,26 @@ def normalize_fill(
     """
     # One spelling for the fill entry point, used both for the shell defects
     # and to point the opacity sub-key at the key the author actually wrote.
-    fill_source = source or f"foliplus[{FILL_KEY!r}]"
-    reject = make_rejector(owner, subject, kind=FILL_KEY, source=fill_source)
+    fill_source = source or f"foliplus[{DeclarationKey.FILL.value!r}]"
+    reject = make_rejector(owner, subject, kind=DeclarationKey.FILL, source=fill_source)
     parsed = parse_mode_shell(raw, _FILL_SHELL, reject)
     if parsed is None:
         return None
     record, declared = parsed
-    color = _declared_hex(declared.get(COLOR_KEY), reject)
+    color = _declared_hex(declared.get(ShellKey.COLOR), reject)
     if color is not None:
-        record[COLOR_KEY] = color
+        record[ShellKey.COLOR] = color
     # The 0-1 opacity rule lives in one place: the reader the whole-layer
     # `foliplus={"opacity": ...}` declaration uses, so fill cannot drift onto a
     # second 0-1 rule with different wording for the same defect.
     opacity = normalize_opacity(
-        declared.get(OPACITY_KEY),
+        declared.get(DeclarationKey.OPACITY),
         owner=owner,
         subject=subject,
         source=f"{fill_source}['opacity']",
     )
     if opacity is not None:
-        record[OPACITY_KEY] = opacity
+        record[DeclarationKey.OPACITY] = opacity
     return record
 
 

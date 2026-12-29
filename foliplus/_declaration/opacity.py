@@ -24,7 +24,7 @@ from __future__ import annotations
 import math
 import numbers
 
-from .key import ICON_KEY, MARKER_KEY, OPACITY_KEY
+from .key import DeclarationKey
 from .reader import make_rejector
 
 
@@ -54,7 +54,7 @@ def normalize_opacity(
     if raw is None:
         return None
 
-    reject = make_rejector(owner, subject, kind=OPACITY_KEY, source=source)
+    reject = make_rejector(owner, subject, kind=DeclarationKey.OPACITY, source=source)
 
     if isinstance(raw, bool) or not isinstance(raw, numbers.Real):
         message = f"as {type(raw).__name__}; expected a number from 0 to 1"
@@ -99,7 +99,7 @@ def normalize_color_opacity(
         subject,
         kind="color_opacity",
         source=source,
-        default_key=ICON_KEY,
+        default_key=DeclarationKey.ICON,
     )
 
     # An integer-valued real is accepted: 40.0 and 40 are the same number to
