@@ -72,7 +72,7 @@ import {
 const renderStylePanel = (ui: LayerUI, layerId: string): HTMLElement | null => {
   // Third-party canvas layers (heatmap, measure) declare their own controls
   // via styleApply — render those instead of the label panel.
-  if (styleCapability(ui, layerId).styleDelegation) {
+  if (styleCapability(ui, layerId).canDelegateStyle) {
     return renderDelegatedStylePanel(ui, layerId);
   }
   // Both sections are discovered through the dimension registry: the Layer
@@ -148,7 +148,7 @@ const bindStylePanel = (
     `.${CONST.CLASSES.STYLE_RESET_BTN}`,
   );
 
-  const delegated = styleCapability(ui, layerId).styleDelegation;
+  const delegated = styleCapability(ui, layerId).canDelegateStyle;
   // Label color/size commit live, same bindLive* recipe as the
   // heatmap panel and the delegated drawer.
   if (!delegated) {

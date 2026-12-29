@@ -55,7 +55,7 @@ interface StyleCapability {
   geometry: StyleGeometry;
   /** The layer publishes styleApply (third-party canvas layers: Heatmap,
    *  Measure) — the menu's delegation gate. */
-  styleDelegation: boolean;
+  canDelegateStyle: boolean;
 }
 
 /** Resolve the full style-capability answer for one layer.
@@ -69,7 +69,7 @@ const styleCapability = (ui: LayerUI, layerId: string): StyleCapability => {
   if (!layerInfo) {
     return {
       dims: EMPTY_DIMS,
-      styleDelegation: false,
+      canDelegateStyle: false,
       geometry: null,
     };
   }
@@ -80,7 +80,7 @@ const styleCapability = (ui: LayerUI, layerId: string): StyleCapability => {
     : (surface.geometryType() as StyleGeometry);
   return {
     dims: projectDims(caps),
-    styleDelegation: typeof layerInfo.styleApply === "function",
+    canDelegateStyle: typeof layerInfo.styleApply === "function",
     geometry,
   };
 };

@@ -623,8 +623,8 @@ describe("LayerUI menu", () => {
     });
 
     it("does not disable the style entry when the layer has styleApply but no label fields", () => {
-      // Set styleApply on the layer info in the registry — styleDelegation
-      // reads from ui.c.layerRegistry, not window.foliplus.styleDelegation.
+      // Set styleApply on the layer info in the registry — canDelegateStyle
+      // reads from ui.c.layerRegistry, not window.foliplus.canDelegateStyle.
       const li = manager.layerRegistry.get("overlay1");
       li!.styleApply = vi.fn();
 

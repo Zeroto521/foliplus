@@ -30,11 +30,11 @@ import {
   authorFaceOf,
   cancelStyleDimApply,
   commitStyleDim,
-  dropStyleDimApplies,
+  disposeStyleApplyOwner,
+  disposeStyleDimApplies,
   flushStyleDimApplies,
   flushStyleDimApply,
-  needsDerivation,
-  releaseStyleApplyOwner,
+  isDerivationNeeded,
   restoreStyleDim,
   scheduleStyleDimApply,
   setStyleApplyFailureReporter,
@@ -431,7 +431,7 @@ describe("styleBaseOf", () => {
 
 describe("per-id face sweeps", () => {
   // The queue is keyed on (face, layerId), and two per-id sweeps retire it:
-  // `flushStyleDimApplies` at the panel-close boundary, `dropStyleDimApplies`
+  // `flushStyleDimApplies` at the panel-close boundary, `disposeStyleDimApplies`
   // on unregister. Both enumerate `FACE` rather than a hand-written list, so
   // adding a face member reaches both. These two tests are the guard: the
   // expectation is derived from `FACE` on the same side as the code, so a
@@ -453,7 +453,7 @@ describe("per-id face sweeps", () => {
       const runs = vi.fn();
       const id = `drop-${face}`;
       scheduleStyleDimApply(face, id, runs);
-      dropStyleDimApplies(id);
+      disposeStyleDimApplies(id);
       expect(runs, `${face} ran after drop`).not.toHaveBeenCalled();
     }
   });
@@ -567,7 +567,7 @@ describe("apply ownership", () => {
     expect(runA).toHaveBeenCalledTimes(1);
     expect(runB).not.toHaveBeenCalled();
 
-    dropStyleDimApplies("shared-id", ownerB);
+    disposeStyleDimApplies("shared-id", ownerB);
     flushStyleDimApply(FACE.FILL, "shared-id", ownerB);
     expect(runB).not.toHaveBeenCalled();
   });
@@ -578,7 +578,7 @@ describe("apply ownership", () => {
     scheduleStyleDimApply(FACE.LABEL, "lcA", runA, { owner: ownerA });
     scheduleStyleDimApply(FACE.LABEL, "lcB", runB, { owner: ownerB });
 
-    releaseStyleApplyOwner(ownerA);
+    disposeStyleApplyOwner(ownerA);
 
     flushStyleDimApplies("lcB", ownerB);
     expect(runA).not.toHaveBeenCalled();
@@ -615,7 +615,7 @@ describe("apply ownership", () => {
       // Releasing A drops its reporter with its boxes: a frame that still
       // runs under that scope (a re-entrant schedule) records nothing on a
       // dead host.
-      releaseStyleApplyOwner(ownerA);
+      disposeStyleApplyOwner(ownerA);
       scheduleStyleDimApply(
         FACE.SIZE,
         "lcA2",
@@ -627,8 +627,8 @@ describe("apply ownership", () => {
       flushStyleDimApply(FACE.SIZE, "lcA2", ownerA);
       expect(failuresA).toHaveLength(1);
     } finally {
-      releaseStyleApplyOwner(ownerA);
-      releaseStyleApplyOwner(ownerB);
+      disposeStyleApplyOwner(ownerA);
+      disposeStyleApplyOwner(ownerB);
     }
   });
 });
@@ -1155,12 +1155,12 @@ describe("authorFaceOf — priority chain", () => {
 });
 
 // ────────────────────────────────────────────────────────────────────────
-// needsDerivation: per-feature gate.
+// isDerivationNeeded: per-feature gate.
 // ────────────────────────────────────────────────────────────────────────
 
-describe("needsDerivation — per-feature gate", () => {
-  /** Minimal LayerUI mock for needsDerivation: a live registry + findLayer.
-   *  Same shape as contractUI above — needsDerivation only touches
+describe("isDerivationNeeded — per-feature gate", () => {
+  /** Minimal LayerUI mock for isDerivationNeeded: a live registry + findLayer.
+   *  Same shape as contractUI above — isDerivationNeeded only touches
    *  ui.c.layerRegistry.get. */
   const layerReg = (fillAuthor?: unknown): any => ({
     c: {
@@ -1175,26 +1175,26 @@ describe("needsDerivation — per-feature gate", () => {
       distinct: 2,
       stops: ["#aabbcc", "#ffffff"],
     });
-    expect(needsDerivation(ui, "overlay1", FACE.FILL)).toBe(true);
-    expect(needsDerivation(ui, "overlay1", FACE.STROKE)).toBe(true);
+    expect(isDerivationNeeded(ui, "overlay1", FACE.FILL)).toBe(true);
+    expect(isDerivationNeeded(ui, "overlay1", FACE.STROKE)).toBe(true);
   });
 
   it("uniform author: false", () => {
     const ui = layerReg({ perFeature: false, distinct: 1, stops: ["#aabbcc"] });
-    expect(needsDerivation(ui, "overlay1", FACE.FILL)).toBe(false);
-    expect(needsDerivation(ui, "overlay1", FACE.STROKE)).toBe(false);
+    expect(isDerivationNeeded(ui, "overlay1", FACE.FILL)).toBe(false);
+    expect(isDerivationNeeded(ui, "overlay1", FACE.STROKE)).toBe(false);
   });
 
   it("unregistered layer: false", () => {
     const ui = layerReg(undefined);
-    expect(needsDerivation(ui, "overlay1", FACE.FILL)).toBe(false);
+    expect(isDerivationNeeded(ui, "overlay1", FACE.FILL)).toBe(false);
   });
 
   it("stroke face is not unconditionally true (border apply contract)", () => {
     // A uniform line layer has one author stroke; a solid border with no intent
     // must NOT derive and write the author stroke as a user override.
     const ui = layerReg({ perFeature: false, distinct: 1, stops: ["#334455"] });
-    expect(needsDerivation(ui, "overlay1", FACE.STROKE)).toBe(false);
+    expect(isDerivationNeeded(ui, "overlay1", FACE.STROKE)).toBe(false);
   });
 });
 

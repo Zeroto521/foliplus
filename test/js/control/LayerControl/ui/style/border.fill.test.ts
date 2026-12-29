@@ -727,7 +727,7 @@ describe("follow-fill border mode", () => {
   it("per-feature solid with no intent: the engine passes the derived author base (435 base arm)", () => {
     // Line 435 `base ?? solidColorOf`: the base (left) side is the missing
     // branch. It is reached only when a per-feature layer derives a base AND
-    // the engine passes it — i.e. needsDerivation=true and no color intent,
+    // the engine passes it — i.e. isDerivationNeeded=true and no color intent,
     // so deriveSolidBase=true and the engine's authorFace("color") supplies a
     // concrete base. A uniform layer would have base=undefined (solidColorOf
     // side); a per-feature layer whose author paints per feature is the state
@@ -749,7 +749,7 @@ describe("follow-fill border mode", () => {
       },
     });
     // No borderStyleMode / borderColor / borderWeight intent: the mode
-    // resolves to SOLID (no value), needsDerivation=true, so the engine
+    // resolves to SOLID (no value), isDerivationNeeded=true, so the engine
     // derives base=authorFace("color")=the first leaf's author stroke.
     applyBorderToLayer(ui, "pf_solid");
     // The walk wrote the derived base onto the leaves (the solid arm's
@@ -784,7 +784,7 @@ describe("follow-fill border mode", () => {
         scale: { kind: "continuous", column: "count" },
       },
     });
-    // No intent: mode resolves to SOLID, needsDerivation=true, but the engine's
+    // No intent: mode resolves to SOLID, isDerivationNeeded=true, but the engine's
     // authorFace returns undefined -> base=undefined -> solidColorOf supplies
     // the face default (Leaflet's "#3388ff").
     applyBorderToLayer(ui, "pf_nocolor");

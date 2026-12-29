@@ -268,7 +268,7 @@ describe("styleCapability parity with the per-dimension gates", () => {
       false,
       false,
     ]);
-    expect(cap.styleDelegation).toBe(false);
+    expect(cap.canDelegateStyle).toBe(false);
     // The missing-layer short circuit publishes every key (border included),
     // so a reader never sees an undefined dim.
     expect(cap.dims.border).toBe(false);
@@ -340,14 +340,14 @@ describe("styleCapability parity with the per-dimension gates", () => {
     expect(cap.geometry).toBeNull();
   });
 
-  it("styleDelegation reflects the styleApply presence", () => {
+  it("canDelegateStyle reflects the styleApply presence", () => {
     const li = manager.layerRegistry.get("overlay1");
     li!.styleApply = undefined;
-    expect(styleCapability(ui, "overlay1").styleDelegation).toBe(false);
+    expect(styleCapability(ui, "overlay1").canDelegateStyle).toBe(false);
     li!.styleApply = vi.fn();
-    expect(styleCapability(ui, "overlay1").styleDelegation).toBe(true);
+    expect(styleCapability(ui, "overlay1").canDelegateStyle).toBe(true);
     li!.styleApply = undefined;
-    expect(styleCapability(ui, "overlay1").styleDelegation).toBe(false);
+    expect(styleCapability(ui, "overlay1").canDelegateStyle).toBe(false);
   });
 });
 
@@ -431,7 +431,7 @@ describe("menu canConfigure equivalence", () => {
 
   const newMenuCanConfigure = (id: string): boolean => {
     const m = styleCapability(ui, id);
-    return m.dims.opacity || m.dims.zoomRange || m.dims.label || m.styleDelegation;
+    return m.dims.opacity || m.dims.zoomRange || m.dims.label || m.canDelegateStyle;
   };
 
   it("menu gate equals the old primitive on every representative surface", () => {
@@ -488,10 +488,10 @@ describe("menu canConfigure equivalence", () => {
     }
   });
 
-  it("turns red when the styleDelegation term is dropped", () => {
+  it("turns red when the canDelegateStyle term is dropped", () => {
     // A layer with only styleApply and no opacity/zoomRange/label must still
     // enable the menu — this is exactly what the old primitive's delegation
-    // probe guarded, and what the reader's styleDelegation bit now carries.
+    // probe guarded, and what the reader's canDelegateStyle bit now carries.
     const li = manager.layerRegistry.get("overlay1");
     li!.styleApply = vi.fn();
     const surface = ui.c.surfaceFor(li!);
@@ -504,7 +504,7 @@ describe("menu canConfigure equivalence", () => {
     expect(m.dims.opacity).toBe(false);
     expect(m.dims.zoomRange).toBe(false);
     expect(m.dims.label).toBe(false);
-    expect(m.styleDelegation).toBe(true);
+    expect(m.canDelegateStyle).toBe(true);
     expect(newMenuCanConfigure("overlay1")).toBe(true);
   });
 

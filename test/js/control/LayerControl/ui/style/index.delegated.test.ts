@@ -491,8 +491,8 @@ describe("LayerUI style panel", () => {
     );
   });
 
-  it("styleDelegation is true only for layers with styleApply", () => {
-    expect(styleCapability(ui, "overlay1").styleDelegation).toBe(false);
+  it("canDelegateStyle is true only for layers with styleApply", () => {
+    expect(styleCapability(ui, "overlay1").canDelegateStyle).toBe(false);
 
     manager.registerLayer({
       id: "heat1",
@@ -501,7 +501,7 @@ describe("LayerUI style panel", () => {
       styleProvider: () => ({ labelShow: true }),
       styleApply: apply,
     });
-    expect(styleCapability(ui, "heat1").styleDelegation).toBe(true);
+    expect(styleCapability(ui, "heat1").canDelegateStyle).toBe(true);
   });
 
   it("delegated panel renders only the controls the component declared", () => {
@@ -748,7 +748,7 @@ describe("LayerUI style panel", () => {
     });
     // The single hook replaced the per-key setter map: it is the declaration,
     // so an empty provider cannot make delegation disappear.
-    expect(styleCapability(ui, "heat1").styleDelegation).toBe(true);
+    expect(styleCapability(ui, "heat1").canDelegateStyle).toBe(true);
   });
 
   it("a styleApply layer without a provider keeps the full delegated vocabulary", () => {

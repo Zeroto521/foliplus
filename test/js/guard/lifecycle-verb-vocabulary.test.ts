@@ -85,6 +85,7 @@ const VERB_CONTRACT = {
     reason: "resource, row or handle release only",
     names: [
       "disposeAllHandles",
+      "disposeAllStyleDimApplies",
       "disposeBorderRow",
       "disposeDomain",
       "disposeEventProducer",
@@ -98,6 +99,9 @@ const VERB_CONTRACT = {
       "disposePseudo",
       "disposeRailAdapter",
       "disposeSavedBounds",
+      "disposeStyleApplies",
+      "disposeStyleApplyOwner",
+      "disposeStyleDimApplies",
     ],
   },
   retire: {
@@ -134,8 +138,6 @@ const LEGACY_SYNONYMS = {
     "releasePane",
     "releasePointerCapture",
     "releasePortalRoot",
-    "releaseStyleApplies",
-    "releaseStyleApplyOwner",
     "releaseTarget",
   ],
 } as const;

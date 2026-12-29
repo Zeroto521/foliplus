@@ -81,9 +81,9 @@ interface PaintDimension {
     layerId: string,
     key: K,
   ) => StyleBag[K] | undefined;
-  /** Whether the channel needs a per-feature base derivation (needsDerivation
+  /** Whether the channel needs a per-feature base derivation (isDerivationNeeded
    *  bound to this face). */
-  needsDerivation: (ui: LayerUI, layerId: string) => boolean;
+  isDerivationNeeded: (ui: LayerUI, layerId: string) => boolean;
   /** The resolution spec the engine parses — the single source of truth for
    *  which mode this channel currently shows. */
   displaySpec: (ui: LayerUI, layerId: string) => DisplayModeSpec;
@@ -326,7 +326,7 @@ const applyPaintToLayer = (dim: PaintDimension, ui: LayerUI, layerId: string): v
     }
     return;
   }
-  const derived = dim.needsDerivation(ui, layerId)
+  const derived = dim.isDerivationNeeded(ui, layerId)
     ? dim.authorFace(ui, layerId, dim.derivedKey(ui, layerId))
     : undefined;
   const base = typeof derived === "string" ? derived : undefined;

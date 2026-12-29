@@ -65,7 +65,7 @@ const makeDim = (overrides: Record<string, any> = {}): PaintDimension => {
     gate: () => true,
     authorFace: <K extends keyof StyleBag>(_ui: any, _id: string, key: K) =>
       (key === "fillColor" ? "#aabbcc" : undefined) as StyleBag[K] | undefined,
-    needsDerivation: () => false,
+    isDerivationNeeded: () => false,
     displaySpec: (_ui: any, _id: string) => dim.__displaySpec(),
     modes: () => [STYLE_MODE.ORIGINAL, STYLE_MODE.SOLID, STYLE_MODE.VALUE],
     inherits: undefined,
@@ -350,7 +350,7 @@ describe("applyPaintToLayer", () => {
     expect(dim.applyHooks.original).toHaveBeenCalledWith(ui, "overlay1");
   });
 
-  it("dispatches SOLID with a derived base when needsDerivation", () => {
+  it("dispatches SOLID with a derived base when isDerivationNeeded", () => {
     const ui = makeUI();
     const dim = makeDim({
       displaySpec: () => ({
@@ -361,7 +361,7 @@ describe("applyPaintToLayer", () => {
         carriesValue: true,
         supportsInherit: false,
       }),
-      needsDerivation: () => true,
+      isDerivationNeeded: () => true,
     });
     applyPaintToLayer(dim, ui, "overlay1");
     expect(dim.applyHooks.solid).toHaveBeenCalledWith(ui, "overlay1", "#aabbcc");
@@ -394,7 +394,7 @@ describe("applyPaintToLayer", () => {
         carriesValue: true,
         supportsInherit: false,
       }),
-      needsDerivation: () => false,
+      isDerivationNeeded: () => false,
     });
     applyPaintToLayer(dim, ui, "overlay1");
     expect(dim.applyHooks.solid).toHaveBeenCalledWith(ui, "overlay1", undefined);
@@ -412,7 +412,7 @@ describe("applyPaintToLayer", () => {
         supportsInherit: false,
       }),
       hasValue: () => false,
-      needsDerivation: () => false,
+      isDerivationNeeded: () => false,
     });
     applyPaintToLayer(dim, ui, "overlay1");
     expect(dim.applyHooks.value).not.toHaveBeenCalled();
@@ -433,7 +433,7 @@ describe("applyPaintToLayer", () => {
       // The display mode would read ORIGINAL (no stored, no color intent),
       // but the adapter's applyMode (border's effectiveBorderMode) reads SOLID.
       applyMode: () => STYLE_MODE.SOLID,
-      needsDerivation: () => false,
+      isDerivationNeeded: () => false,
     });
     applyPaintToLayer(dim, ui, "overlay1");
     expect(dim.applyHooks.original).not.toHaveBeenCalled();

@@ -357,7 +357,7 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
   // use, so the entry can never enable a panel whose rows would not render
   // (or vice versa) — and it cannot drift from the panel's dimension list.
   const cap = styleCapability(ui, layerId);
-  const canConfigure = Object.values(cap.dims).some(Boolean) || cap.styleDelegation;
+  const canConfigure = Object.values(cap.dims).some(Boolean) || cap.canDelegateStyle;
   const styleDisabled = isGroup || focusReason === "hidden" || !canConfigure;
 
   menu.appendChild(

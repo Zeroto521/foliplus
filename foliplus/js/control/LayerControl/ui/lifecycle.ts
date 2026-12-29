@@ -71,8 +71,8 @@ import {
 } from "./style/index.js";
 import { listDimensions } from "./style/registry.js";
 import {
-  dropStyleDimApplies,
-  releaseStyleApplyOwner,
+  disposeStyleApplyOwner,
+  disposeStyleDimApplies,
   scheduleStyleDimApply,
 } from "./style/styleBag.js";
 import { forgetDegradedHint } from "./style/valuePaint.js";
@@ -479,7 +479,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
       // A retired id: the label/canvas teardown already happened; only the
       // keyed caches and the classify-degradation dedup follow the view.
       invalidateFieldCache(ui, id);
-      dropStyleDimApplies(id, ui);
+      disposeStyleDimApplies(id, ui);
       forgetDegradedHint(ui.c.map, id);
       return;
     }
@@ -679,7 +679,7 @@ const createTeardownScope = (ui: LayerUI): PanelScope => {
   if (!container) {
     // No panel to close, but the UI still owns whatever it scheduled — a
     // detached UI must not leave a trailing frame (or its reporter) behind.
-    scope.step("release-style-apply-owner", () => releaseStyleApplyOwner(ui));
+    scope.step("release-style-apply-owner", () => disposeStyleApplyOwner(ui));
     return scope;
   }
 
@@ -795,7 +795,7 @@ const createTeardownScope = (ui: LayerUI): PanelScope => {
   // Last: the close steps above flushed their trailing writes, so releasing
   // the scheduler here cancels only frames that no longer have a UI to land
   // on. Scoped to this UI — another map keeps its own boxes.
-  scope.step("release-style-apply-owner", () => releaseStyleApplyOwner(ui));
+  scope.step("release-style-apply-owner", () => disposeStyleApplyOwner(ui));
   return scope;
 };
 
@@ -806,9 +806,9 @@ const unbindEvents = (ui: LayerUI): void => {
   createTeardownScope(ui).dispose().throwIfFailed();
 };
 /** The panel-facing surface of the UI shell: the members the host drives. */
-type PanelUI = LayerUI & {
+type PanelUi = LayerUI & {
   attachUI: (containerDiv: HTMLElement) => void;
-  releaseStyleApplies: () => void;
+  disposeStyleApplies: () => void;
   unbindEvents: () => void;
 };
 
@@ -817,7 +817,7 @@ type PanelUI = LayerUI & {
  *  mid-call observes the same values a direct field read would have. */
 interface PanelHostDeps {
   mapOf: () => L.Map;
-  uiOf: () => PanelUI | null;
+  uiOf: () => PanelUi | null;
   uiContainerOf: () => HTMLElement | null;
   clearUi: () => void;
   clearUiContainer: () => void;
@@ -1030,7 +1030,7 @@ const createPanelHost = (deps: PanelHostDeps) => {
         // touch go away: the UI's ownership scope dies here, so no trailing
         // frame can outlive the control and no failure can be reported for a
         // dead UI. Scoped to this UI — another map's pending writes stand.
-        ["release-style-applies", () => deps.uiOf()?.releaseStyleApplies()],
+        ["release-style-applies", () => deps.uiOf()?.disposeStyleApplies()],
         [
           "detach-layeradd",
           // No guards: the handler is bound unconditionally in init, and the
