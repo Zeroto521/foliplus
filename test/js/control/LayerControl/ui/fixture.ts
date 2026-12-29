@@ -1,5 +1,5 @@
-import { asLayer } from "#test/core/fixture.js";
 import { makeConfig } from "#test/control/configFixture.js";
+import { asLayer } from "#test/core/fixture.js";
 import { type LayerSeed, createController } from "../seed.fixture.js";
 import { type Mock, afterEach, beforeEach, vi } from "vitest";
 import { CORE_OWNER_AUTHORITY } from "#core/controlIdentity.js";

@@ -1,11 +1,11 @@
 // Shared fixtures for MeasureManager aspect tests. Mocks (vi.mock / vi.hoisted)
 // stay in each test file: those are compile-time directives the fixture cannot
 // register on the caller's behalf. This module owns only pure builders/readers.
+import { makeControlEnv } from "#test/control/fixture.js";
 import {
   configureTestFilterStore,
   readTestFilterRecord,
 } from "#test/filterStore.fixture.js";
-import { makeControlEnv } from "#test/control/fixture.js";
 import { mockLayerApi } from "../fixture.js";
 import { beforeEach, vi } from "vitest";
 import {

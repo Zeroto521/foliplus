@@ -1,5 +1,5 @@
-import { asDouble } from "#test/fixture.js";
 import { seed } from "#test/control/LayerControl/seed.fixture.js";
+import { asDouble } from "#test/fixture.js";
 import {
   findItem,
   initFixture,

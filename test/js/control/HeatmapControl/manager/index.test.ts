@@ -1,6 +1,6 @@
 // Unit tests for HeatmapControl/manager — the manager assembly layer and cross-mixin integration.
-import { asLayer } from "#test/core/fixture.js";
 import { initFixture, trackMembership } from "#test/control/LayerControl/ui/fixture.js";
+import { asLayer } from "#test/core/fixture.js";
 import {
   FakeGroup,
   SCAN_DEBOUNCE,
