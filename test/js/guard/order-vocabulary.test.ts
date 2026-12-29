@@ -249,10 +249,11 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   {
     rel: "HeatmapControl/template.ts",
     nearLine: 24,
-    lineAnchor: '<label class="${PANEL_CLASS.FORM_LABEL}">${T("layer")}</label>',
+    lineAnchor:
+      '<label class="${PANEL_CLASS.FORM_LABEL}">${translate("layer")}</label>',
     contextAnchor:
-      '<div class="${PANEL_CLASS.FORM_ROW}"> <label class="${PANEL_CLASS.FORM_LABEL}">${T("layer")}</label>',
-    reason: 'T("layer") — Heatmap locale key, not the order kind',
+      '<div class="${PANEL_CLASS.FORM_ROW}"> <label class="${PANEL_CLASS.FORM_LABEL}">${translate("layer")}</label>',
+    reason: 'translate("layer") — Heatmap locale key, not the order kind',
   },
   {
     rel: "HeatmapControl/ui/panel.ts",
@@ -871,7 +872,8 @@ describe("node-record membership tests use own keys", () => {
   // core/perMap.ts: 479.
   // The six dimension read seams add five modules (border exists): 484.
   // core/layer/model/type.ts (record runtime-facing types moved to the model): 485.
-  const PRODUCTION_FILES = 484;
+  // core/layer/model/util.ts inlined into doc.ts (E) removes one module: 483.
+  const PRODUCTION_FILES = 483;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact

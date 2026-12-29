@@ -41,6 +41,7 @@ const VERB_CONTRACT = {
       "removeLayerDeletedListener",
       "removeLayers",
       "removeMarker",
+      "removeMarkerIcons",
       "removeMarkerLayers",
       "removeOwnedLayers",
       "removePanel",
