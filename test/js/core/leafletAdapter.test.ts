@@ -22,10 +22,12 @@ afterEach(() => {
 // confined. Confining them to one module is what makes a Leaflet upgrade a
 // single-file problem, and this scan is what keeps them confined.
 //
-// WHAT THIS COVERS — exactly these twenty field names, and nothing else:
+// WHAT THIS COVERS — exactly these twenty-three field names, and nothing else:
 //   _panes, _paneRenderers              (pane registry: adapter-owned)
-//   _container, _icon, _initInteraction, _layers, _map, _path, _shadow
+//   _container, _icon, _image, _initInteraction, _layers, _map, _path, _shadow
 //                                       (leaf + renderer internals: adapter-owned)
+//   _eventParents                       (leaf parent registry: adapter-owned)
+//   _topClusterLevel                    (cluster level marker: adapter-owned)
 //   _url                                (tile URL template: adapter-owned)
 //   _radius, _mRadius                   (pixel-radius carrier: adapter-owned)
 //   _attributions, _update              (attribution control: adapter-owned)
@@ -39,8 +41,8 @@ afterEach(() => {
 // Anchoring: four branches, each deliberately narrow rather than one wide
 // pattern that would match loosely inside strings.
 //
-//   1. Dot-anchored — `layer._map`. These eleven names are generic enough that
-//      a bare word would false-positive (`_update`, `_path`, `_map`).
+//   1. Dot-anchored — `layer._map`. These twenty-one names are generic enough
+//      that a bare word would false-positive (`_update`, `_path`, `_map`).
 //   2. Bare pane-registry names — `_panes`, `_paneRenderers`. Distinctive enough
 //      to match without an anchor, which is what catches `map["_panes"]` and
 //      `const { _panes } = map`.
@@ -84,7 +86,7 @@ afterEach(() => {
 // rather than written as a literal. The quote class is a plain template
 // literal, because a backtick cannot appear inside a raw one.
 const FIELD_NAMES =
-  "attributions|closeButton|container|createImg|icon|initInteraction|layers|map|mRadius|path|radius|removeIcon|removeShadow|resetView|setIconStyles|shadow|update|url";
+  "attributions|closeButton|container|createImg|eventParents|icon|image|initInteraction|layers|map|mRadius|path|radius|removeIcon|removeShadow|resetView|setIconStyles|shadow|topClusterLevel|update|url";
 const QUOTES = `['"\`]`;
 
 const PRIVATE_FIELD_RE = new RegExp(
@@ -188,7 +190,9 @@ describe("leafletAdapter is the only module touching the named Leaflet privates"
       "_closeButton",
       "_container",
       "_createImg",
+      "_eventParents",
       "_icon",
+      "_image",
       "_initInteraction",
       "_layers",
       "_mRadius",
@@ -201,6 +205,7 @@ describe("leafletAdapter is the only module touching the named Leaflet privates"
       "_removeShadow",
       "_setIconStyles",
       "_shadow",
+      "_topClusterLevel",
       "_update",
       "_url",
     ]);
@@ -306,10 +311,13 @@ describe("source pins", () => {
       "applyIconStyles",
       "attributionEntries",
       "destroyPane",
+      "eventParentsOf",
       "getRendererContainer",
       "getRendererFor",
       "hasAttachedPath",
+      "hasTopClusterLevel",
       "iconImageFactory",
+      "imageOverlayElementOf",
       "internalLayers",
       "isGroupLike",
       "isPixelRadiusLeaf",
@@ -603,6 +611,91 @@ describe("layerIcon / layerElements", () => {
     const icon = document.createElement("img");
     expect(adapter.layerIcon({ _icon: icon })).toBe(icon);
     expect(adapter.layerIcon({})).toBeNull();
+  });
+});
+
+describe("imageOverlayElementOf", () => {
+  const saved = window.L.ImageOverlay;
+
+  beforeEach(() => {
+    window.L.ImageOverlay = RealLeaflet.ImageOverlay;
+  });
+
+  afterEach(() => {
+    window.L.ImageOverlay = saved;
+  });
+
+  it("returns the ImageOverlay's painted <img>", () => {
+    const img = document.createElement("img");
+    const overlay = new RealLeaflet.ImageOverlay("http://x/img.png", [
+      [0, 0],
+      [1, 1],
+    ]);
+    Object.defineProperty(overlay, "_image", { value: img, configurable: true });
+    expect(adapter.imageOverlayElementOf(overlay)).toBe(img);
+  });
+
+  it("is null for a node that is not an ImageOverlay, without throwing", () => {
+    expect(adapter.imageOverlayElementOf(new RealLeaflet.Layer({}))).toBeNull();
+    expect(adapter.imageOverlayElementOf(new RealLeaflet.Marker([0, 0]))).toBeNull();
+  });
+
+  it("is null when Leaflet has no ImageOverlay constructor (stripped mock)", () => {
+    const desc = Object.getOwnPropertyDescriptor(window.L, "ImageOverlay");
+    Object.defineProperty(window.L, "ImageOverlay", {
+      value: undefined,
+      configurable: true,
+    });
+    try {
+      expect(adapter.imageOverlayElementOf(new RealLeaflet.Layer({}))).toBeNull();
+    } finally {
+      if (desc) Object.defineProperty(window.L, "ImageOverlay", desc);
+    }
+  });
+});
+
+describe("eventParentsOf", () => {
+  it("returns the layer's Leaflet parent registry", () => {
+    const parent = new RealLeaflet.LayerGroup();
+    const leaf = new RealLeaflet.Marker([0, 0]);
+    Object.defineProperty(leaf, "_eventParents", {
+      value: { 7: parent },
+      configurable: true,
+    });
+    const record = adapter.eventParentsOf(leaf);
+    expect(record).toEqual({ 7: parent });
+  });
+
+  it("is null for a layer that carries no parent registry, without throwing", () => {
+    expect(adapter.eventParentsOf(new RealLeaflet.Layer({}))).toBeNull();
+  });
+
+  it("is null when the registry is absent and passes an empty one through", () => {
+    const leaf = new RealLeaflet.Marker([0, 0]);
+    Object.defineProperty(leaf, "_eventParents", {
+      value: {},
+      configurable: true,
+    });
+    // An empty record is a real (if useless) registry — the same pass-through
+    // the other adapter reads do (`_url`, `_map`). Callers treat both empty and
+    // absent as "no parents"; geometry's walk yields nothing either way.
+    expect(adapter.eventParentsOf(leaf)).toEqual({});
+  });
+});
+
+describe("hasTopClusterLevel", () => {
+  it("is true for a layer carrying the cluster level marker", () => {
+    const layer = new RealLeaflet.LayerGroup();
+    Object.defineProperty(layer, "_topClusterLevel", {
+      value: { getChildCount: () => 1 },
+      configurable: true,
+    });
+    expect(adapter.hasTopClusterLevel(layer)).toBe(true);
+  });
+
+  it("is false for an ordinary layer and for an absent marker", () => {
+    expect(adapter.hasTopClusterLevel(new RealLeaflet.LayerGroup())).toBe(false);
+    expect(adapter.hasTopClusterLevel(new RealLeaflet.Layer({}))).toBe(false);
   });
 });
 

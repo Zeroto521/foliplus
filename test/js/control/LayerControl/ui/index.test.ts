@@ -1,7 +1,7 @@
 // LayerUI shell (ui/index.ts) — attach sequence, event subscriptions, and the
 // thin delegates to the ui/* modules. DOM interaction specifics live in the
 // per-module suites (list/keyboard/focus/...); this file pins the wiring.
-import { asDouble } from "../../fixture.js";
+import { asDouble } from "#test/control/fixture.js";
 import { createController } from "../controller.fixture.js";
 import {
   TEST_ENV,

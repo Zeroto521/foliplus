@@ -167,7 +167,7 @@ const applyIntentState = (ui: LayerUI, id?: string): VisibilityCommitBatch => {
     // The order dimension is replayed on the same pass: this path runs once per
     // late registration, so without it the layer would keep the slot it was
     // inserted into rather than the position the user already arranged.
-    ui.c.replaySavedOrder();
+    ui.c.reapplyCurrentDoc();
     // The round is returned, not announced here: a late registration can join
     // the map on this replay, and the caller owns the complete operation (the
     // registration entry refreshes the row and the role count first, then
@@ -218,7 +218,7 @@ const applyIntentState = (ui: LayerUI, id?: string): VisibilityCommitBatch => {
   // The order comes from the same read as the dimensions above, which lands
   // before late registrations -- so it is replayed across the registry that
   // exists now, and each later registration refines its own slot.
-  ui.c.replaySavedOrder();
+  ui.c.reapplyCurrentDoc();
 
   // The batch goes back, not out: the full replay is not finished here — the
   // shell still has to replay border and fill, which are direct setStyle

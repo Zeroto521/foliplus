@@ -434,12 +434,11 @@ export default [
 
       // Relative path depth: one level (`./`, `../`) is fine; two+ (`../../`
       // and above) means the caller should reach for an alias (`#common/…`,
-      // `#core/…`, `#foliplus/…`, `#script/…`). Deeper relatives mean the
-      // module tree is out of shape — the alias is the source of truth for
-      // where a shared module lives. Source-only: tests reach up to
-      // `test/js/fixture.js` (2 levels) in six places, and adding a `#test`
-      // alias for that would be an infrastructure change with no consumer
-      // outside those test files.
+      // `#core/…`, `#foliplus/…`, `#script/…`, `#test/…`). Deeper relatives
+      // mean the module tree is out of shape — the alias is the source of
+      // truth for where a shared module lives. Tests now use `#test/…` for
+      // test-internal fixtures too, so `../../` is gone from the whole tree
+      // (guarded by test/js/guard/deep-relative-path.test.ts).
       "no-restricted-imports": [
         "error",
         {

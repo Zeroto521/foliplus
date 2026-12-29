@@ -1,7 +1,7 @@
 // test/js/control/LayerControl/controller.persistence — deleting, dropping or
 // resetting the last live intent never resurrects old persisted fields, while
 // a filter-only layer survives an ordinary save until the filter writer clears it.
-import { asDouble } from "../../fixture.js";
+import { asDouble } from "#test/fixture.js";
 import { initFixture } from "./ui/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import {

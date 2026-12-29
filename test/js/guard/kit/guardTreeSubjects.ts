@@ -181,7 +181,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "declared-key-sync":
     "the declared-key vocabulary is one set across Python key.py, JS declared/const.ts and the runtime accepted FOLIPLUS_KEYS set, and no bare declaration-key literal reaches a reader",
   "deep-relative-path":
-    "no test file reaches outside its own subtree with three or more ../ segments",
+    "no source or test file reaches outside its own subtree with two or more ../ segments in an import/export/require/dynamic-import specifier — the #test/#core/#control/… aliases are the single source for where a shared module lives",
   "geometry-read-points":
     "listed layout-read functions keep a fixed number of geometry reads independent of row/label/chip count",
   "geometry-predicate-single-source":

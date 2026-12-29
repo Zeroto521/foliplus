@@ -1,5 +1,4 @@
 // core/layer/model/layerDoc/order — load/save the `order` domain of the layer_doc record.
-// Transient home; no new logic here.
 //
 // The key is map-scoped through layerDocKeyOf and the domain has NO version field
 // and NO migrator of its own: the layer_doc record version is the one shape gate,

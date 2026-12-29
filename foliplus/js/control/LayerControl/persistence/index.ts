@@ -209,7 +209,7 @@ class LayerPersistence {
    * position, or losing a label config -- and every refresh. Order and
    * label config are user intent exactly like hidden state and names;
    * the only difference is that their replay is deferred until the id
-   * resolves. `LayerController.replaySavedOrder` re-applies the order when a
+   * resolves. `LayerController.reapplyCurrentDoc` re-applies the order when a
    * layer registers late, and `applyStyleLabelState` re-applies the config on
    * `CONTROL_ATTACHED`.
    *

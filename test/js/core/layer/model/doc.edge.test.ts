@@ -1,6 +1,6 @@
 // test/js/core/layer/model/doc.edge.test.ts — drive the document model's
 // defensive branches so the order-system rework keeps whole patch coverage.
-import { asInvalidInput } from "../../fixture.js";
+import { asInvalidInput } from "#test/core/fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   type LayerRole,

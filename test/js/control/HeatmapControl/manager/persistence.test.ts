@@ -3,7 +3,7 @@
 // `toSavedConfig` writes exactly those keys. These tests pin the two together
 // through the public load/apply/save surface: a field added on one side and
 // forgotten on the other must fail, not silently drift.
-import { asInvalidInput } from "../../fixture.js";
+import { asInvalidInput } from "#test/control/fixture.js";
 import { makeManager } from "../fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { persistenceKernelOf } from "#core/persistence/index.js";

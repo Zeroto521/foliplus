@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/ui/style/apply — the executor gates, idempotence and membership invariants.
-import { asDouble } from "../../fixture.js";
+import { asDouble } from "#test/control/fixture.js";
 import { type LayerSeed, createController } from "../controller.fixture.js";
 import { seed } from "../seed.fixture.js";
 import {

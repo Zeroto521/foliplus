@@ -102,7 +102,7 @@ describe("role aggregate version refresh", () => {
   it("refreshes after an order-doc apply", () => {
     const { ui, manager } = fixture();
     const before = roleAggregates(ui, ROLE.OVERLAY);
-    manager.loadSavedOrder();
+    manager.reapplyCurrentDoc();
     expect(roleAggregates(manager.ui!, ROLE.OVERLAY)).not.toBe(before);
   });
 });

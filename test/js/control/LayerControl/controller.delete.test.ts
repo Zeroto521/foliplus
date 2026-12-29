@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/controller.delete — deleting a layer and its ownership.
-import { asInvalidInput } from "../../fixture.js";
+import { asInvalidInput } from "#test/fixture.js";
 import {
   createController,
   createLayerControllerFixture,

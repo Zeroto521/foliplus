@@ -337,6 +337,30 @@ __all__ = [
   });
 });
 
+describe("scaffoldControl — locale scanner guards", () => {
+  it("fails when the scanner has no CONTROL_NAMES list", () => {
+    tmpRoot = mkFixture({
+      ...FIXTURE,
+      "script/check/scan-locale-key.mjs": "// no scanner list here\n",
+    });
+    expect(() =>
+      scaffoldControl({ name: "FooControl", description: "Foo." }, tmpRoot),
+    ).toThrow(/CONTROL_NAMES list not found/);
+  });
+
+  it("fails when the scanner list has no closing bracket", () => {
+    tmpRoot = mkFixture({
+      ...FIXTURE,
+      "script/check/scan-locale-key.mjs": `const CONTROL_NAMES = [
+  "ExportControl",
+`,
+    });
+    expect(() =>
+      scaffoldControl({ name: "FooControl", description: "Foo." }, tmpRoot),
+    ).toThrow(/CONTROL_NAMES closing bracket not found/);
+  });
+});
+
 describe("patchApiRst", () => {
   it("inserts before locale", () => {
     const out = patchApiRst(API_RST, "ScaleControl");

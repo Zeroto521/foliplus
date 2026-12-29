@@ -1,6 +1,6 @@
 // test/js/script/check/underscore-prefix-scan.test.ts — canonical scanner coverage.
 // Temp trees exercise both outcomes, all walk legs and the CLI entry.
-import { runCli as runScript } from "../../fixture.js";
+import { runCli as runScript } from "#test/fixture.js";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

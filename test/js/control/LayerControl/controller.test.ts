@@ -1,6 +1,6 @@
 // test/js/control/LayerControl/controller — core registry, layer type probes and find/destroy.
 import { asLayer } from "#test/core/fixture.js";
-import { asDouble, asInvalidInput } from "../../fixture.js";
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import {
   GridLayer,
   createController,

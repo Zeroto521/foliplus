@@ -536,7 +536,7 @@ class LayerController implements LayerApi {
       uiContainerOf: () => this.uiContainer,
       apply: cmd => this.applyCommand(cmd),
       enforceOrder: () => this.enforceOrder(),
-      reapplyOrder: () => this.reapplyOrder(),
+      reapplyCurrentDoc: () => this.reapplyCurrentDoc(),
       canReorderBetween: (from, to) => this.canReorderBetween(from, to),
       warn: (message, ...args) => this.log.warn(message, ...args),
     });
@@ -665,7 +665,7 @@ class LayerController implements LayerApi {
       installGetLayerPanes: () => {
         this.layerPanesOf = layer => this.domain.resolveLayerPanes(layer);
       },
-      loadSavedOrder: () => this.loadSavedOrder(),
+      reapplyCurrentDoc: () => this.reapplyCurrentDoc(),
       applyCommand: cmd => this.applyCommand(cmd),
       orderDocOf: () => this.orderDoc,
       enforceOrder: () => this.enforceOrder(),
@@ -687,7 +687,7 @@ class LayerController implements LayerApi {
   }
 
   /** Second phase: storage recovery, registry/factory/domain assembly,
-   *  application tail (loadSavedOrder / normalizeGroups / enforceOrder /
+   *  application tail (reapplyCurrentDoc / normalizeGroups / enforceOrder /
    *  EXPORT_STARTED listener), and LayerApi mounting. Called synchronously
    *  from the constructor so the external API is never observed in an
    *  intermediate state — the phase split is semantic (deps wiring vs state
@@ -1240,16 +1240,8 @@ class LayerController implements LayerApi {
 
   // Order-domain forward: re-apply the persisted order document so the
   // registry follows the persisted ranks.
-  loadSavedOrder() {
-    this.persistenceSavedOrder.loadSavedOrder();
-  }
-
-  reapplyOrder() {
-    this.persistenceSavedOrder.reapplyOrder();
-  }
-
-  replaySavedOrder() {
-    this.persistenceSavedOrder.replaySavedOrder();
+  reapplyCurrentDoc() {
+    this.persistenceSavedOrder.reapplyCurrentDoc();
   }
 
   /** The single replay entry for every stored dimension of one layer.

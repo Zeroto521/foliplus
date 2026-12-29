@@ -1,6 +1,6 @@
 // test/js/core/layer/command/dimensionRegistry.test.ts - the derived intent ->
 // dimension route is the table's projection, never a second hand-written map.
-import { asInvalidInput } from "../../fixture.js";
+import { asInvalidInput } from "#test/core/fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   DIM,

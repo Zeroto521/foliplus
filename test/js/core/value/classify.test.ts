@@ -1,7 +1,7 @@
 // Unit tests for core/classify — the shared value-classification breaks.
 // The `ss` global is injected by the build; tests stub it here the same way
 // the old HeatmapControl/data.test.ts did.
-import { asInvalidInput } from "../../fixture.js";
+import { asInvalidInput } from "#test/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CLASS_COUNT,

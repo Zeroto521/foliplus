@@ -1,6 +1,6 @@
 // test/js/core/persistence/kernel — the generic registry: one read per record,
 // typed domain capabilities, raw passthrough and per-map isolation.
-import { asInvalidInput } from "../../fixture.js";
+import { asInvalidInput } from "#test/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { type DomainHandle, persistenceKernelOf } from "#core/persistence/index.js";
 

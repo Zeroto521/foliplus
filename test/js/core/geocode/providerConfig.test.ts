@@ -1,4 +1,4 @@
-import { asDouble } from "../../fixture.js";
+import { asDouble } from "#test/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   type CustomProvider,

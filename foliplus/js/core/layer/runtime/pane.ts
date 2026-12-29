@@ -22,6 +22,7 @@ import {
   destroyPane,
   getRendererContainer,
   getRendererFor,
+  imageOverlayElementOf,
   layerShadow,
 } from "#core/leafletAdapter.js";
 import { createLogger } from "#platform/log.js";
@@ -538,16 +539,12 @@ class PaneManager {
         // consequence: an image that joined the map before the pin stays in
         // the shared `overlayPane`, invisible to the surface's z ladder
         // (LayerSurface.setZ writes the panes, not the layer) and to every
-        // pane-scoped focus rule. Same fix, symmetric branch. The typeof
-        // guard keeps a stripped Leaflet mock (no ImageOverlay) from throwing
-        // on `instanceof undefined`, like the GridLayer check above.
-        if (
-          typeof L.ImageOverlay !== "undefined" &&
-          node instanceof L.ImageOverlay &&
-          paneEl
-        ) {
-          const image = (node as L.ImageOverlay & { _image?: HTMLElement | null })
-            ._image;
+        // pane-scoped focus rule. Same fix, symmetric branch. The element is
+        // read through the leaflet adapter (imageOverlayElementOf), so
+        // core/runtime never reaches the ImageOverlay's private element field;
+        // the adapter carries the stripped-mock guard.
+        if (paneEl) {
+          const image = imageOverlayElementOf(node);
           if (image && image.parentNode !== paneEl) {
             if (!markerGroups.has(paneEl)) markerGroups.set(paneEl, []);
             markerGroups.get(paneEl)!.push(image);

@@ -1,4 +1,4 @@
-import { asInvalidInput } from "../../fixture.js";
+import { asInvalidInput } from "#test/fixture.js";
 import { describe, expect, it } from "vitest";
 import { createNominatim, formatAddress } from "#core/geocode/index.js";
 

@@ -1,6 +1,6 @@
 // LayerControl ui/lifecycle.ts — the teardown contract: one ordered step list,
 // every subscription released exactly once, and the container-less exit kept.
-import { asDouble } from "../../fixture.js";
+import { asDouble } from "#test/control/fixture.js";
 import { initFixture } from "./fixture.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

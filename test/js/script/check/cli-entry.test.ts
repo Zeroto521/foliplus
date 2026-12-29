@@ -3,7 +3,7 @@
 // hand-rolled entries), proves the scanner is a real scan (file floor), and
 // drives every rejected shape (V1/V3/V4/V5/V6/V7) plus the masked-comment and
 // allowlist probes, so the guard cannot go decorative.
-import { runCli as runScript } from "../../fixture.js";
+import { runCli as runScript } from "#test/fixture.js";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

@@ -185,7 +185,7 @@ describe("LayerController", () => {
   it("a raw registry reorder never writes back into the order document", () => {
     // The registry is a derived cache, not a second order source. Moving it
     // directly (an external Leaflet reorder) must leave the persisted doc and
-    // its ranks untouched even if reapplyOrder is called afterwards.
+    // its ranks untouched even if reapplyCurrentDoc is called afterwards.
     manager.registerLayer({ id: "a", name: "A", layer: new window.L.TileLayer() });
     manager.registerLayer({ id: "b", name: "B", layer: new window.L.TileLayer() });
     const before = manager.orderView().rows.overlay.map((r: any) => r.key);
@@ -195,13 +195,13 @@ describe("LayerController", () => {
       manager.layerRegistry.layers.slice().reverse(),
     );
     const spy = vi.spyOn(Storage, "saveRecord");
-    manager.reapplyOrder();
+    manager.reapplyCurrentDoc();
     expect(spy).not.toHaveBeenCalled();
     expect(manager.orderView().rows.overlay.map((r: any) => r.key)).toEqual(before);
     spy.mockRestore();
   });
 
-  describe("loadSavedOrder", () => {
+  describe("reapplyCurrentDoc", () => {
     it("restores a persisted overlay/base order", () => {
       seedOrderDoc(map, ["overlay1", "base1"]);
       const m = createController(map, [
@@ -316,7 +316,7 @@ describe("LayerController", () => {
       }
       expect(m.layers.map(l => l.id)).toEqual(["B", "A"]);
 
-      m.replaySavedOrder();
+      m.reapplyCurrentDoc();
 
       expect(m.layers.map(l => l.id)).toEqual(["A", "B"]);
     });
@@ -325,7 +325,7 @@ describe("LayerController", () => {
       seedOrderDoc(map, ["A"]);
       const m = createController(map, [{ id: "A", name: "A", role: "overlay" }]);
 
-      expect(() => m.replaySavedOrder()).not.toThrow();
+      expect(() => m.reapplyCurrentDoc()).not.toThrow();
       expect(m.layers.map(l => l.id)).toEqual(["A"]);
     });
 
@@ -348,7 +348,7 @@ describe("LayerController", () => {
       }
       expect(m.layers.map(l => l.id)).toEqual(["A", "B", "D", "C"]);
 
-      m.replaySavedOrder();
+      m.reapplyCurrentDoc();
 
       expect(m.layers.map(l => l.id)).toEqual(["D", "A", "B", "C"]);
     });
@@ -744,7 +744,7 @@ describe("LayerController", () => {
         saveState: save,
         invalidateFields: vi.fn(),
       });
-      // A component clear always unregisters first (reapplyOrder would otherwise
+      // A component clear always unregisters first (reapplyCurrentDoc would otherwise
       // re-insert an id that is still live).
       m.unregisterLayer("H");
 

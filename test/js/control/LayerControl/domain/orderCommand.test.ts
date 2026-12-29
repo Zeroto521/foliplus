@@ -35,7 +35,7 @@ const depsFor = (manager: unknown, applySpy = vi.fn()): Deps => {
       i.applyCommand(cmd);
     },
     enforceOrder: () => {},
-    reapplyOrder: () => {},
+    reapplyCurrentDoc: () => {},
     canReorderBetween: () => true,
     warn: vi.fn(),
   };
@@ -121,13 +121,13 @@ describe("createOrderCommands", () => {
   it("reports a second commit failure, then throws the first", () => {
     const { manager } = initFixture();
     const first = new Error("price-order failed");
-    const second = new Error("reapply-order failed");
+    const second = new Error("reapply-current-doc failed");
     const warn = vi.fn();
     const { part } = partFor(manager, vi.fn(), {
       enforceOrder: () => {
         throw first;
       },
-      reapplyOrder: () => {
+      reapplyCurrentDoc: () => {
         throw second;
       },
       warn,

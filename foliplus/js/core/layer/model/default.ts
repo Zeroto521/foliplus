@@ -1,5 +1,4 @@
 // core/layer/model/default — build the default order document from declarations.
-// Transient home; no new logic here.
 //
 // The default is a pure function of CONF.data (declaration order): each layer gets
 // a rank by its declaration index, so the default layout is independent of the JS

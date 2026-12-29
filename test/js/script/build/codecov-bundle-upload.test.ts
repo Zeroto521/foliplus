@@ -1,5 +1,5 @@
+import { asInvalidInput } from "#test/fixture.js";
 import { fetchResponse } from "#test/hostDouble.fixture.js";
-import { asInvalidInput } from "../../fixture.js";
 import { runEntry } from "../fixture.js";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
