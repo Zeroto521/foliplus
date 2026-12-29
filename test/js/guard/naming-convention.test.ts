@@ -11,10 +11,14 @@
 //           allowed single-letter-acronym shape).
 //   RULE 2  first letter: class/interface/type alias/enum names are PascalCase;
 //           variables/params/functions/methods/properties are lowerCamelCase.
-//           A class-valued binding (Ctor, MODE_MAP[mode], defineControl(...)),
-//           a leading-underscore private field (_map), a $ operator name (the
-//           geocode normalizer $op DSL) and an all-caps constant candidate are
-//           the deliberate exceptions.
+//           An all-caps name is legal only on a const binding or a static class
+//           constant; on a function/let/param it is a camel-case violation. A
+//           class-valued binding (new X(), defineControl(...), this.constructor,
+//           MODE_MAP[mode], class {}), a leading-underscore private field
+//           (_map), a single-letter shorthand (T, K, V, i), a $ operator name
+//           (the geocode normalizer $op DSL) and an all-caps parameter (CONFIG)
+//           are the deliberate exceptions — an all-caps parameter keeps the
+//           acronym rule (R1) but not the first-letter rule (R2).
 //   RULE 3  no snake_case in JS identifiers (foo_bar): leading _ is the private
 //           / unused-param marker and is allowed; interface and type-literal
 //           members are exempt because they mirror cross-language wire contracts
@@ -25,11 +29,14 @@
 //
 // Exclusions: only declaration identifiers are scanned (a DOM/Leaflet member
 // name like classList/innerHTML appears as a property access, not a definition,
-// so external API names are inherently out). Object-literal keys, string
-// literals and comments are not identifiers. test/js is out of scope (fixtures
-// and mocks create noise; a follow-up guard can mirror the production scan).
-// config-schema.ts is a generated CONFIG wire contract (snake_case by design,
-// pinned by config-contract-keys) and is exempt at file level.
+// so external API names are inherently out). An `as` cast type mirrors an
+// external API shape (L.CRS as { Baidu }, window.L as { MarkerClusterGroup })
+// and is not scanned; object-literal keys and their accessor names are property
+// names, not declarations. String literals and comments are not identifiers.
+// test/js is out of scope (fixtures and mocks create noise; a follow-up guard
+// can mirror the production scan). config-schema.ts is a generated CONFIG wire
+// contract (snake_case by design, pinned by config-contract-keys) and is exempt
+// at file level.
 //
 // The existing violations are a burn-down baseline: one row per file with the
 // exact acronym count. A count that grows, a file that stops violating, or a
@@ -125,16 +132,30 @@ const isStaticData = (node: ts.Node | undefined): boolean => {
 
 /** A value binding that holds a class or constructor: `const X = class {...}`,
  *  `const LayerControl = defineControl(...)`, `const Ctor = this.constructor`,
- *  `const ModeClass = MODE_MAP[mode]`. Such a binding is PascalCase by the
- *  class convention, not a lowerCamelCase value. */
+ *  `const ModeClass = MODE_MAP[mode]`, `const Alias = SomeClass`. Such a binding
+ *  is PascalCase by the class convention, not a lowerCamelCase value. The
+ *  predicate is deliberately narrow — only a class literal, the control-class
+ *  factory, a constructor handle (`new`), a PascalCase identifier reference, a
+ *  `constructor` member or an all-caps class-map lookup — so an ordinary
+ *  PascalCase factory/property/index binding is NOT exempt and is flagged. */
 const isClassLikeBinding = (init: ts.Node | undefined): boolean => {
   if (!init) return false;
   if (ts.isClassExpression(init)) return true;
-  if (ts.isCallExpression(init)) return true;
   if (ts.isNewExpression(init)) return true;
+  if (ts.isCallExpression(init)) {
+    const callee = init.expression;
+    const name = ts.isIdentifier(callee)
+      ? callee.text
+      : ts.isPropertyAccessExpression(callee)
+        ? callee.name.text
+        : "";
+    return name === "defineControl" || name === "registerControl";
+  }
   if (ts.isIdentifier(init) && isPascal(init.text)) return true;
-  if (ts.isPropertyAccessExpression(init)) return true;
-  if (ts.isElementAccessExpression(init)) return true;
+  if (ts.isPropertyAccessExpression(init)) return init.name.text === "constructor";
+  if (ts.isElementAccessExpression(init)) {
+    return ts.isIdentifier(init.expression) && isAllCapsish(init.expression.text);
+  }
   if (ts.isAsExpression(init)) return isClassLikeBinding(init.expression);
   if (ts.isParenthesizedExpression(init)) return isClassLikeBinding(init.expression);
   return false;
@@ -160,6 +181,7 @@ type ScanOptions = {
   readonly isStaticDataInit?: boolean;
   readonly isConstLevel?: boolean;
   readonly isTypeMember?: boolean;
+  readonly isParam?: boolean;
 };
 
 /** Scan one source and return the naming violations it declares. A declaration
@@ -178,8 +200,11 @@ const scanSource = (file: string, src: string): Violation[] => {
   ): void => {
     if (!name) return;
     const isTypePosition = kind === "type";
+    // An all-caps name is the constant shape and is only legal on a const
+    // binding; on a function/let/param it is a camel-case violation (R1 + R2).
+    const isConstName = isAllCapsish(name) && opts.isConst === true;
     const acr = acronymRun(name);
-    if (acr && !isAllCapsish(name)) out.push({ rule: "acronym", line, name });
+    if (acr && !isConstName) out.push({ rule: "acronym", line, name });
     if (hasSnake(name) && !isAllCapsish(name) && !opts.isTypeMember) {
       out.push({ rule: "snake", line, name });
     }
@@ -189,11 +214,31 @@ const scanSource = (file: string, src: string): Violation[] => {
       const ok =
         isCamel(name) ||
         isPrivateish(name) ||
-        isAllCapsish(name) ||
+        isConstName ||
         isDollar(name) ||
+        // A single-letter name (T, K, V, i, n) is a loop counter, a generic
+        // shorthand or the translator alias — it carries no case propriety.
+        name.length === 1 ||
         opts.classLike === true ||
-        (opts.isConst === true && opts.isStaticDataInit === true);
+        (opts.isConst === true && opts.isStaticDataInit === true) ||
+        // Option B: an all-caps parameter is the config/key shorthand (CONFIG,
+        // KEY, T); it keeps the acronym rule (R1) but not the first-letter rule.
+        (opts.isParam === true && isAllCapsish(name));
       if (!ok) out.push({ rule: "firstLetter", line, name });
+    }
+  };
+
+  /** A bare `_`/`__` positional parameter is an unused placeholder, never a
+   *  naming decision. */
+  const isPlaceholder = (name: string): boolean => name === "_" || name === "__";
+
+  /** Scan a function-like node's parameters: every named identifier parameter is
+   *  a value declaration (camelCase + acronym + snake), placeholders excluded. */
+  const checkParams = (params: readonly ts.ParameterDeclaration[]): void => {
+    for (const p of params) {
+      if (ts.isIdentifier(p.name) && !isPlaceholder(p.name.text)) {
+        check(p.name.text, lineOf(p), "value", { isParam: true });
+      }
     }
   };
 
@@ -211,7 +256,12 @@ const scanSource = (file: string, src: string): Violation[] => {
 
   const visit = (
     node: ts.Node,
-    ctx: { inClass: boolean; funcDepth: number; isTypeMember?: boolean },
+    ctx: {
+      inClass: boolean;
+      funcDepth: number;
+      isTypeMember?: boolean;
+      inObjectLiteral?: boolean;
+    },
   ): void => {
     const { inClass, funcDepth } = ctx;
 
@@ -240,6 +290,7 @@ const scanSource = (file: string, src: string): Violation[] => {
     }
     if (ts.isFunctionDeclaration(node)) {
       if (node.name) check(node.name.text, lineOf(node), "value", {});
+      checkParams(node.parameters);
       if (node.body) visit(node.body, { inClass, funcDepth: funcDepth + 1 });
       return;
     }
@@ -259,6 +310,11 @@ const scanSource = (file: string, src: string): Violation[] => {
         if (isConst && isModuleLevel) {
           checkConstUpper(decl.name.text, line, decl.initializer);
         }
+        // Recurse into the initializer so a const-arrow's parameters and body
+        // (const createControlEnv = (CONFIG, icon) => {}) are scanned too.
+        if (decl.initializer) {
+          visit(decl.initializer, { inClass, funcDepth });
+        }
       }
       return;
     }
@@ -266,15 +322,18 @@ const scanSource = (file: string, src: string): Violation[] => {
       if (node.name && ts.isIdentifier(node.name)) {
         check(node.name.text, lineOf(node), "value", {});
       }
+      checkParams(node.parameters);
       if (node.body) visit(node.body, { inClass, funcDepth: funcDepth + 1 });
       return;
     }
     if (ts.isPropertyDeclaration(node) && node.name && ts.isIdentifier(node.name)) {
       const line = lineOf(node);
-      check(node.name.text, line, "value", {});
       const isStatic =
         ts.getModifiers(node)?.some(m => m.kind === ts.SyntaxKind.StaticKeyword) ??
         false;
+      // A static class property is a class-level constant (all-caps legal);
+      // an instance property is a per-instance field (lowerCamelCase).
+      check(node.name.text, line, "value", { isConst: isStatic });
       if (inClass && isStatic) {
         checkConstUpper(node.name.text, line, node.initializer);
       }
@@ -293,7 +352,9 @@ const scanSource = (file: string, src: string): Violation[] => {
       node.name &&
       ts.isIdentifier(node.name)
     ) {
-      check(node.name.text, lineOf(node), "value", {});
+      // An object-literal getter/setter name is a property key (like an object
+      // key), not a declaration; only a class accessor is a real identifier.
+      if (!ctx.inObjectLiteral) check(node.name.text, lineOf(node), "value", {});
       return;
     }
     if (
@@ -301,7 +362,21 @@ const scanSource = (file: string, src: string): Violation[] => {
       ts.isArrowFunction(node) ||
       ts.isConstructorDeclaration(node)
     ) {
+      checkParams(node.parameters);
       if (node.body) visit(node.body, { inClass, funcDepth: funcDepth + 1 });
+      return;
+    }
+    // An `as` assertion casts to a shape mirroring an external API (e.g.
+    // `L.CRS as { Baidu?: L.CRS }`, `window.L as { MarkerClusterGroup?: ... }`).
+    // The cast TYPE is not our declaration; scan the value side, skip the type.
+    if (ts.isAsExpression(node)) {
+      visit(node.expression, ctx);
+      return;
+    }
+    // Object-literal keys (and accessor names on them) are property names, not
+    // declarations; recurse for nested functions but keep the key out of scope.
+    if (ts.isObjectLiteralExpression(node)) {
+      ts.forEachChild(node, child => visit(child, { ...ctx, inObjectLiteral: true }));
       return;
     }
     ts.forEachChild(node, child => visit(child, ctx));
@@ -335,6 +410,15 @@ const ACRONYM_BASELINE: Readonly<Record<string, { count: number; reason: string 
   "foliplus/js/control/ExportControl/renderer/index.ts": {
     count: 1,
     reason: "renderPaneSVG method: the SVG acronym must be renderPaneSvg",
+  },
+  "foliplus/js/control/ExportControl/renderer/marker.ts": {
+    count: 1,
+    reason: "rootCS const: the CS acronym must be rootCs",
+  },
+  "foliplus/js/control/ExportControl/renderer/markerIcon.ts": {
+    count: 7,
+    reason:
+      "iconCS/iconDX/iconDY/iconDW/iconDH/rootCS/textCS locals: the CS/DX/DY/DW/DH acronyms must be lowercased (iconCs, iconDx, ...)",
   },
   "foliplus/js/control/ExportControl/renderer/svg.ts": {
     count: 1,
@@ -401,6 +485,10 @@ const ACRONYM_BASELINE: Readonly<Record<string, { count: number; reason: string 
     reason:
       "UIIntent type alias + LayerUIIntentCommand interface: the UI acronym must be UiIntent / LayerUiIntentCommand",
   },
+  "foliplus/js/core/lifecycle/controlEnv.ts": {
+    count: 1,
+    reason: "CONFIG parameter: the all-caps config shorthand must be config",
+  },
   "foliplus/js/core/sanitize.ts": {
     count: 2,
     reason: "parseSVG + safeSVG consts: the SVG acronym must be parseSvg / safeSvg",
@@ -411,7 +499,6 @@ const ACRONYM_BASELINE: Readonly<Record<string, { count: number; reason: string 
 
 describe("naming convention", () => {
   const sources = productionSources(ROOT);
-
   it("scans the real production tree, not an empty walk", () => {
     expect(sources.size).toBeGreaterThan(400);
   });
@@ -481,6 +568,47 @@ describe("naming convention", () => {
     // scan-level: a new `MAX_Value` constant is reported.
     const v = scanSource("probe.ts", "const MAX_Value = 5;");
     expect(v.some(x => x.rule === "constUpper" && x.name === "MAX_Value")).toBe(true);
+  });
+
+  it("RED: a parameter acronym is reported (params are in scope)", () => {
+    // P2-1: function/arrow parameters are value declarations and are scanned,
+    // so the CONFIG parameter (controlEnv.ts) is a reported acronym.
+    const v = scanSource(
+      "probe.ts",
+      "const createControlEnv = (CONFIG: string, icon?: string): void => {};",
+    );
+    expect(v.some(x => x.rule === "acronym" && x.name === "CONFIG")).toBe(true);
+    // A single-letter parameter (translator T) is a shorthand, not a decision.
+    const t = scanSource("probe.ts", "const f = (T: string): string => T;");
+    expect(t.filter(x => x.rule === "acronym" || x.rule === "firstLetter")).toEqual([]);
+  });
+
+  it("RED: an all-caps name on a non-const value is a violation", () => {
+    // P3-3: all-caps is the constant shape and is only legal on a const;
+    // `function FOO` / `let MAX` are camel-case violations (R1 + R2).
+    const fn = scanSource("probe.ts", "function FOO() {}");
+    expect(fn.some(x => x.rule === "acronym" && x.name === "FOO")).toBe(true);
+    expect(fn.some(x => x.rule === "firstLetter" && x.name === "FOO")).toBe(true);
+    const letV = scanSource("probe.ts", "let MAX = 5;");
+    expect(letV.some(x => x.rule === "acronym" && x.name === "MAX")).toBe(true);
+    expect(letV.some(x => x.rule === "firstLetter" && x.name === "MAX")).toBe(true);
+    // A UPPER_SNAKE const is the legal all-caps shape.
+    const ok = scanSource("probe.ts", "const MAX_LEVELS = 5;");
+    expect(ok).toEqual([]);
+  });
+
+  it("RED: a non-class factory call is a value, not a class binding", () => {
+    // P3-2: an ordinary PascalCase factory call is NOT a class binding; only a
+    // class literal / constructor handle / control factory / class map is.
+    const factory = scanSource("probe.ts", "const FooBar = makeWidget();");
+    expect(factory.some(x => x.rule === "firstLetter" && x.name === "FooBar")).toBe(
+      true,
+    );
+    // The narrowed class-like shapes stay legal.
+    expect(scanSource("probe.ts", "const ModeClass = MODE_MAP[k];")).toEqual([]);
+    expect(scanSource("probe.ts", "const Ctor = this.constructor;")).toEqual([]);
+    expect(scanSource("probe.ts", "const C = class {};")).toEqual([]);
+    expect(scanSource("probe.ts", "const LayerControl = defineControl();")).toEqual([]);
   });
 
   it("GREEN: legal names pass every rule", () => {
