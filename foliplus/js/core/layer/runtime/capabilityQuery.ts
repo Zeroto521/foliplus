@@ -2,7 +2,7 @@
 import * as CONST from "../const.js";
 import type { LayerKind } from "../model/type.js";
 import { layerLookupOf } from "./layerLookup.js";
-import { internalLayers } from "#core/leafletAdapter.js";
+import { hasTopClusterLevel, internalLayers } from "#core/leafletAdapter.js";
 
 const findLayer = (map: L.Map, id: string): L.Layer | null => {
   // The registry's answer is authoritative: a layer registered through
@@ -58,8 +58,9 @@ const paintsAtZoom = (map: L.Map, layer: L.Layer | null | undefined): boolean =>
  *  dispatch goes through `kind: "cluster"` + `CLUSTER_CAPABILITIES`, not
  *  through this probe; callers should declare `kind: "cluster"`.
  *
- *  Two tells: the plugin attaches `_topClusterLevel`, and (when loaded) the
- *  group is an `L.MarkerClusterGroup`. Why the honest tier drops opacity:
+ *  Two tells: the plugin attaches the level marker (read through the leaflet
+ *  adapter's `hasTopClusterLevel`), and (when loaded) the group is an
+ *  `L.MarkerClusterGroup`. Why the honest tier drops opacity:
  *  `eachLayer` reaches the individual markers, but the cluster icons live in
  *  the shared `markerPane` and never enter `eachLayer` — a pane write would
  *  fade the leaves and not the clusters (half the layer). */
@@ -72,7 +73,7 @@ const isMarkerCluster = (layer: L.Layer): boolean => {
   ) {
     return true;
   }
-  return !!(layer as L.Layer & { _topClusterLevel?: unknown })._topClusterLevel;
+  return hasTopClusterLevel(layer);
 };
 
 /** Whether the layer is a tile-family GridLayer (TileLayer is a subclass). */

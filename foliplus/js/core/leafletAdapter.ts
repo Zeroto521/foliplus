@@ -23,7 +23,10 @@
 //   - an icon's private image factory and style hook: `icon._createImg` /
 //     `_setIconStyles`, which the URL-marker path builds its own <img> with;
 //   - a marker's private detach hooks: `marker._removeIcon` / `_removeShadow`;
-//   - a popup's private close button: `popup._closeButton`.
+//   - a popup's private close button: `popup._closeButton`;
+//   - a leaf's parent registry and the cluster plugin's level marker:
+//     `layer._eventParents` / `layer._topClusterLevel`, which geometry's
+//     inherited-feature walk and the kind derivation both read.
 //
 // Every such reach in foliplus goes through this module and nowhere else, so a
 // Leaflet upgrade is a one-file problem instead of a grep across the tree.
@@ -177,6 +180,29 @@ const mountedIconElement = (layer: L.Layer): HTMLElement | null => {
  *  from `layerElements` for the same reason as `layerIcon`: shadows are not
  *  hit targets, so the interactive passes must not see them. */
 const layerShadow = (layer: LeafInternals): HTMLElement | null => layer._shadow ?? null;
+
+/** A layer's Leaflet parent registry — the `_eventParents` record
+ *  `FeatureGroup.addLayer` fills via `addEventParent`, or null.
+ *
+ *  Geometry walks it as a best-effort inherited-feature fallback: a GeoJSON
+ *  layer puts a MultiPoint/GeometryCollection feature on the FeatureGroup it
+ *  builds, while the child leaves only carry this parent chain. The read lives
+ *  here so core/layer/geometry never names the private field; the walk
+ *  (cycle/depth guard, `feature` read) stays in geometry, which owns that
+ *  algorithm. A future Leaflet that stops keeping `_eventParents` answers
+ *  null and the inherited envelope is simply lost — the leaf's own
+ *  geometry/capability still decides its family. */
+const eventParentsOf = (layer: L.Layer): Record<number, L.Layer> | null =>
+  (layer as L.Layer & { _eventParents?: Record<number, L.Layer> })._eventParents ??
+  null;
+
+/** Whether a layer carries the MarkerCluster plugin's level marker —
+ *  the `_topClusterLevel` private tell, used as the kind-derivation fallback
+ *  when the plugin's public `MarkerClusterGroup` constructor is not loaded.
+ *  The `instanceof` probe against the public constructor stays with the
+ *  caller (capabilityQuery); only this private reach is adapter-owned. */
+const hasTopClusterLevel = (layer: L.Layer): boolean =>
+  !!(layer as L.Layer & { _topClusterLevel?: unknown })._topClusterLevel;
 
 /** An ImageOverlay's painted <img>, or null. VideoOverlay (an ImageOverlay
  *  subclass) included: Leaflet appends the image to `options.pane` once at
@@ -430,9 +456,11 @@ export {
   applyIconStyles,
   attributionEntries,
   destroyPane,
+  eventParentsOf,
   getRendererContainer,
   getRendererFor,
   hasAttachedPath,
+  hasTopClusterLevel,
   iconImageFactory,
   imageOverlayElementOf,
   internalLayers,
