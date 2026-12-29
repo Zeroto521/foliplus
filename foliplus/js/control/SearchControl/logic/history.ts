@@ -114,8 +114,9 @@ const renderHistory = (ctrl: SearchControlCtx, mode: SearchType) => {
       query: reEntry,
       coordDisplay: entry.coordDisplay || null,
       onClick: () => {
-        if (guardBlocked(map, ctrl.config.name, ctrl.translate("blocked")))
+        if (guardBlocked(map, ctrl.config.name, ctrl.translate("blocked"))) {
           return false;
+        }
         ctrl.inp.value = reEntry;
         // Stored entries are WGS84 (type.ts); this is the one map boundary
         // where a replayed entry becomes map coordinates again.
