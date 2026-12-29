@@ -5,6 +5,7 @@ from __future__ import annotations
 import folium
 from conftest import _capture_controls, _js, make_browser_page, snippet
 
+from foliplus import LayerControl, MeasureControl
 from foliplus._cdn_loader import load_cdn
 
 # CDN stubs keyed by the entry name returned by ``load_cdn``. Browser tests
@@ -34,8 +35,6 @@ def _make_page(browser, tmp_path, show_bearing=True, export_format="geojson"):
     ``window.__measureCtrl`` (the control instance), ``window.__measureManager``
     (its lazily-created manager) and ``window.__map``.
     """
-    from foliplus import LayerControl, MeasureControl
-
     m = folium.Map(location=[26.08, 119.30], zoom_start=12)
     LayerControl().add_to(m)
     MeasureControl(show_bearing=show_bearing, export_format=export_format).add_to(m)

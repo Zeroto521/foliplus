@@ -1,5 +1,7 @@
 // Unit tests for HeatmapControl/data — the pure aggregation helpers.
+import { asDouble } from "#test/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { LayerFeatureData } from "#core/layer/index.js";
 import { SCHEME_FALLBACK_COLOR, getColorScale } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 import * as CONST from "#control/HeatmapControl/const.js";
@@ -46,7 +48,7 @@ describe("shared color scale — migration parity", () => {
     const colorsSpy = vi.fn(() => ["#a", "#b", "#c"]);
     const modeSpy = vi.fn(() => ({ colors: colorsSpy }));
     const scaleSpy = vi.fn(() => ({ mode: modeSpy }));
-    globalThis.chroma = { scale: scaleSpy } as never;
+    globalThis.chroma = { scale: scaleSpy };
 
     expect(getColorScale("Viridis", 3)).toEqual(["#a", "#b", "#c"]);
     expect(scaleSpy).toHaveBeenCalledWith("Viridis");
@@ -70,35 +72,58 @@ describe("getH3Res", () => {
 
 describe("readFeatureField", () => {
   it("reads the value / options.value contract and bare property keys", () => {
-    expect(readFeatureField({ properties: { value: 1 } } as never, "value")).toBe(1);
     expect(
       readFeatureField(
-        { properties: { "options.value": 2 } } as never,
+        asDouble<LayerFeatureData>({ properties: { value: 1 } }),
+        "value",
+      ),
+    ).toBe(1);
+    expect(
+      readFeatureField(
+        asDouble<LayerFeatureData>({ properties: { "options.value": 2 } }),
         "options.value",
       ),
     ).toBe(2);
-    expect(readFeatureField({ properties: { price: 3 } } as never, "price")).toBe(3);
+    expect(
+      readFeatureField(
+        asDouble<LayerFeatureData>({ properties: { price: 3 } }),
+        "price",
+      ),
+    ).toBe(3);
   });
 
   it("does not resolve a legacy properties.-prefixed id (old configs dropped)", () => {
     // A stored "properties.price" id now resolves as the literal property key
     // "properties.price", which no feature carries — the old config is dropped.
     expect(
-      readFeatureField({ properties: { price: 100 } } as never, "properties.price"),
+      readFeatureField(
+        asDouble<LayerFeatureData>({ properties: { price: 100 } }),
+        "properties.price",
+      ),
     ).toBeUndefined();
   });
 
   it("returns undefined for null or unknown fields", () => {
-    expect(readFeatureField({ properties: {} } as never, null)).toBeUndefined();
-    expect(readFeatureField({ properties: {} } as never, "missing")).toBeUndefined();
+    expect(
+      readFeatureField(asDouble<LayerFeatureData>({ properties: {} }), null),
+    ).toBeUndefined();
+    expect(
+      readFeatureField(asDouble<LayerFeatureData>({ properties: {} }), "missing"),
+    ).toBeUndefined();
   });
 
   it("returns undefined for an unknown deep path or a missing property key", () => {
     expect(
-      readFeatureField({ properties: {} } as never, "some.random.path"),
+      readFeatureField(
+        asDouble<LayerFeatureData>({ properties: {} }),
+        "some.random.path",
+      ),
     ).toBeUndefined();
     expect(
-      readFeatureField({ properties: { foo: 1 } } as never, "properties.bar"),
+      readFeatureField(
+        asDouble<LayerFeatureData>({ properties: { foo: 1 } }),
+        "properties.bar",
+      ),
     ).toBeUndefined();
   });
 });
@@ -107,18 +132,18 @@ describe("aggregateData", () => {
   beforeEach(() => {
     globalThis.h3 = {
       latLngToCell: vi.fn(() => "cell_a"),
-    } as never;
+    };
     globalThis.chroma = {
       scale: vi.fn(() => ({
         mode: vi.fn(() => ({
           colors: vi.fn(() => ["#a", "#b"]),
         })),
       })),
-    } as never;
+    };
     globalThis.ss = {
       ckmeans: vi.fn((data: any) => data.map((v: any) => [v])),
       quantileSorted: vi.fn(),
-    } as never;
+    };
   });
 
   it("aggregates with SUM / MIN / MAX / default agg", () => {
@@ -166,7 +191,7 @@ describe("aggregateData", () => {
           throw new Error("h3 fail");
         })
         .mockImplementation(() => "cell_b"),
-    } as never;
+    };
     const pts = [makePt({ value: 1 }), makePt({ value: 2 })];
     const result = aggregateData(pts, 4, "count", 3, "equal", "Reds", vi.fn(), LOG);
     expect(result).not.toBeNull();
@@ -229,7 +254,7 @@ describe("aggregateData", () => {
       quantileSorted: () => {
         throw new Error("boom");
       },
-    } as never;
+    };
     globalThis.h3.latLngToCell = vi.fn(lat => `cell_${lat}`);
     const pts = [makePt({ lat: 26.08 }), makePt({ lat: 26.09 })];
     expect(() =>
@@ -247,7 +272,7 @@ describe("buildFeatures", () => {
         [26.09, 119.31],
         [26.08, 119.3],
       ]),
-    } as never;
+    };
   });
 
   it("builds GeoJSON features from aggregated hex data", () => {
@@ -325,7 +350,7 @@ describe("buildFeatures", () => {
 
 describe("binPoints", () => {
   beforeEach(() => {
-    globalThis.h3 = { latLngToCell: vi.fn(() => "cell_a") } as never;
+    globalThis.h3 = { latLngToCell: vi.fn(() => "cell_a") };
   });
 
   it("groups points by h3 index, preserving encounter order within a cell", () => {
@@ -354,7 +379,7 @@ describe("binPoints", () => {
           throw new Error("h3 fail");
         })
         .mockImplementation(() => "cell_ok"),
-    } as never;
+    };
     const bins = binPoints([makePt({ value: 1 }), makePt({ value: 2 })], 4, LOG);
     expect(bins).toEqual(new Map([["cell_ok", [1]]]));
     expect(warn).toHaveBeenCalledTimes(1);
@@ -377,11 +402,11 @@ describe("aggregateData over precomputed bins", () => {
           colors: vi.fn(() => ["#a", "#b"]),
         })),
       })),
-    } as never;
+    };
     globalThis.ss = {
       ckmeans: vi.fn((data: any) => data.map((v: any) => [v])),
       quantileSorted: vi.fn(),
-    } as never;
+    };
   });
 
   const aggregate = (
@@ -440,7 +465,7 @@ describe("aggregateData over precomputed bins", () => {
     // but changes the points runs the arithmetic alone, so spying on h3
     // confirms the call path stays away from the geometry.
     const h3Calls = vi.fn();
-    globalThis.h3 = { latLngToCell: h3Calls } as never;
+    globalThis.h3 = { latLngToCell: h3Calls };
     const pts = [makePt({ value: 1 }), makePt({ value: 2 })];
     aggregate(pts, new Map([["cell_a", [0, 1]]]));
     expect(h3Calls).not.toHaveBeenCalled();

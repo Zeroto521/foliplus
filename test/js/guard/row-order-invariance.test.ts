@@ -6,12 +6,13 @@
 // green while silently disagreeing with the View after a late registration.
 import { attachedPanel } from "../control/LayerControl/ui/fixture.js";
 import { folderFixture } from "../control/LayerControl/ui/listPanel/drag.fixture.js";
+import { asDouble } from "../fixture.js";
 import { walkFiles } from "./kit/sourceScan.js";
 import { codeOnlyLiterals } from "./kit/vocabularyScan.js";
 import { readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { expect, it, vi } from "vitest";
-import { ORDER_KIND } from "#core/layer/index.js";
+import { ORDER_KIND, type OrderView } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { buildRowFrame } from "#control/LayerControl/ui/listPanel/rowFrame.js";
@@ -242,7 +243,7 @@ it("a late View projection change with an unchanged DOM is RED", () => {
   const sample = ui.c.layers.find(layer => layer.role === "overlay");
   if (!sample) throw new Error("fixture has no overlay layer");
   const lateLayer = { ...sample, id: "late" };
-  const lateProjection = {
+  const lateProjection = asDouble<OrderView>({
     ...view,
     rows: {
       ...view.rows,
@@ -255,8 +256,8 @@ it("a late View projection change with an unchanged DOM is RED", () => {
       ...view.entries,
       overlay: [{ kind: ORDER_KIND.LAYER, layer: lateLayer }, ...view.entries.overlay],
     },
-  };
-  const spy = vi.spyOn(ui.c, "orderView").mockReturnValue(lateProjection as never);
+  });
+  const spy = vi.spyOn(ui.c, "orderView").mockReturnValue(lateProjection);
   try {
     expect(() => assertRowOrder(ui)).toThrow(/item by item/);
   } finally {

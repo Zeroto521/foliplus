@@ -1,3 +1,4 @@
+import { asDouble } from "../../fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   type CustomProvider,
@@ -158,7 +159,9 @@ describe("providerFromConfig", () => {
 
   it("throws on a missing id", () => {
     expect(() =>
-      providerFromConfig({ base_url: "https://x.example.com" } as never),
+      providerFromConfig(
+        asDouble<CustomProvider>({ base_url: "https://x.example.com" }),
+      ),
     ).toThrow(/requires an id/);
   });
 

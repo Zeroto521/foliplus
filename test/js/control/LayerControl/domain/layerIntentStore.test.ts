@@ -3,15 +3,23 @@
 // PR① acceptance: toPersisted vs old buildLayerStates field-by-field,
 // loadFromPersisted vs parseLayerState + PARSE_OVERRIDE, overrides array ↔
 // Set round-trip. Values and behavior must match the pre-store twin.
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { describe, expect, it } from "vitest";
-import { ICON_KIND, STYLE_MODE, flushLayerDoc } from "#core/layer/index.js";
+import {
+  ICON_KIND,
+  type IntentKey,
+  type LabelConfig,
+  type LayerIntent,
+  STYLE_MODE,
+  flushLayerDoc,
+} from "#core/layer/index.js";
 import { STYLE_KEYS } from "#control/LayerControl/domain/dimensionVocabulary.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 import { LayerPersistence } from "#control/LayerControl/persistence/index.js";
 import type { LayerOverride, PersistedLayerState } from "#control/LayerControl/type.js";
 
-const ann = (over: Record<string, unknown> = {}) =>
-  ({
+const ann = (over: Record<string, unknown> = {}): LabelConfig =>
+  asDouble<LabelConfig>({
     show: true,
     field: "name",
     color: "#333333",
@@ -19,7 +27,7 @@ const ann = (over: Record<string, unknown> = {}) =>
     format: "plain",
     collide: true,
     ...over,
-  }) as never;
+  });
 
 describe("LayerIntentStore — get/set/clear/mark/unmark", () => {
   it("set writes the value and marks provenance for override keys", () => {
@@ -183,7 +191,7 @@ describe("LayerIntentStore — seed / replace helpers", () => {
     store.set("a", "opacity", 0.2);
     store.replaceIntents({
       a: { visible: false, name: "N" },
-      b: { fillColor: undefined as never },
+      b: { fillColor: undefined },
     });
     expect(store.get("a", "visible")).toBe(false);
     expect(store.get("a", "opacity")).toBeUndefined();
@@ -276,7 +284,7 @@ describe("LayerIntentStore — toPersisted ↔ buildLayerStates field-level", ()
     // value present but not marked → not written
     store.setValue("a", "opacity", 0.9);
     // marker present but value not LIVE → filtered from toPersisted
-    store.setValue("b", "borderWeight", "3" as never);
+    store.setValue("b", "borderWeight", asInvalidInput<number>("3"));
     store.seedProvenance("b", ["borderWeight"]);
 
     const out = store.toPersisted();
@@ -352,7 +360,7 @@ describe("LayerIntentStore — loadFromPersisted ↔ parseLayerState + PARSE_OVE
       layers: {
         a: {
           overrides: ["opacity", "visible"],
-          opacity: "not-a-number" as never,
+          opacity: asInvalidInput<number>("not-a-number"),
           visible: true,
         },
       },
@@ -497,7 +505,13 @@ describe("LayerIntentStore — disk-shape equality with the old twin", () => {
       // seed values then provenance (old twin)
       for (const [id, intent] of Object.entries(sc.intents)) {
         for (const [k, v] of Object.entries(intent)) {
-          if (v !== undefined) store.setValue(id, k as never, v as never);
+          if (v !== undefined) {
+            store.setValue(
+              id,
+              asInvalidInput<IntentKey>(k),
+              asInvalidInput<NonNullable<LayerIntent[IntentKey]>>(v),
+            );
+          }
         }
       }
       for (const [id, ov] of Object.entries(sc.provenance)) {
@@ -571,7 +585,11 @@ describe("LayerIntentStore — persistence round-trip matrix (#1029)", () => {
     "round-trips the value for %s through the real persistence channel",
     ov => {
       const store = new LayerIntentStore();
-      store.set("x", ov, VALUE[ov] as never);
+      store.set(
+        "x",
+        ov,
+        asInvalidInput<NonNullable<LayerIntent[LayerOverride]>>(VALUE[ov]),
+      );
       const persist = new LayerPersistence();
       persist.schedule({ layers: () => store.toPersisted() });
       flushLayerDoc(window.map);

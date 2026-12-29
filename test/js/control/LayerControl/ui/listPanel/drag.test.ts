@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/drag — the drag engine, blocked hint and hover chrome.
+import { asDouble } from "#test/fixture.js";
 import { attachedPanel, initFixture } from "../fixture.js";
 import {
   dragEvent,
@@ -12,7 +13,7 @@ import {
 } from "./drag.fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { ROLE } from "#core/layer/index.js";
+import { type LayerRecord, ROLE } from "#core/layer/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
@@ -791,7 +792,7 @@ describe("ui/drag", () => {
       ui.c.findLayer = vi.fn(() => ({
         eachLayer: vi.fn(),
         _layers: {},
-      })) as never;
+      }));
       const row = folderRowOf(ui, "b");
       withRect(row, 100, 36);
 
@@ -811,7 +812,7 @@ describe("ui/drag", () => {
       ui.c.findLayer = vi.fn(() => ({
         eachLayer: vi.fn(),
         _layers: {},
-      })) as never;
+      }));
       const showHint = vi.spyOn(ui.c.map.foliplus.hint, "set");
       const member = rowOf(ui, "b1");
       withRect(member, 100, 36);
@@ -897,7 +898,7 @@ describe("ui/drag", () => {
       const { ui } = initFixture({ data: overlays(3) });
       // A session whose entry left the registry without the retire path —
       // the over handler owns its own teardown, not just the drop's.
-      ui.listPanel.dragEntry = { id: "ghost" } as never;
+      ui.listPanel.dragEntry = asDouble<LayerRecord>({ id: "ghost" });
       const rowL0 = rowOf(ui, "L0");
       rowL0.classList.add(CONST.CLASSES.DRAG_OVER_TOP);
       ui.listPanel.lastDragOverItem = rowL0;
@@ -911,7 +912,7 @@ describe("ui/drag", () => {
 
     it("a stale session clears with its hover chrome on drop", () => {
       const { ui } = initFixture({ data: overlays(3) });
-      ui.listPanel.dragEntry = { id: "ghost" } as never;
+      ui.listPanel.dragEntry = asDouble<LayerRecord>({ id: "ghost" });
       const rowL0 = rowOf(ui, "L0");
       rowL0.classList.add(CONST.CLASSES.DRAG_OVER_BOTTOM);
       ui.listPanel.lastDragOverItem = rowL0;

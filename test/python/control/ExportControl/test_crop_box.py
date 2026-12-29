@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import io as _io
+
 import pytest
 from conftest import _js, use_page
+from PIL import Image
 
 from .helper import _make_page
 
@@ -135,9 +138,6 @@ class TestExportCropBoxBrowser:
         bounding-box corners sit outside the fill; a square box would fill
         them solid pink.
         """
-        import io as _io
-
-        from PIL import Image
 
         def _corner_pink(shot: bytes, inset: int = 0):
             img = Image.open(_io.BytesIO(shot)).convert("RGBA")

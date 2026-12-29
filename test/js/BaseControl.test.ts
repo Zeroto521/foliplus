@@ -1,4 +1,4 @@
-import { configFactoryFor } from "./fixture.js";
+import { asInvalidInput, configFactoryFor } from "./fixture.js";
 import * as RealLeaflet from "leaflet";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CORE_OWNER_AUTHORITY, ensureOwnerApi } from "#core/controlIdentity.js";
@@ -361,7 +361,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = null as never;
+    ctrl._map = null;
 
     // `ensureEvents(null)` throws while seeding the namespace; that is the one
     // failure onAdd tolerates, and it still returns the built container.
@@ -720,7 +720,9 @@ describe("BaseControl", () => {
     ctrl.onAdd();
 
     // negative: malformed effect value exercises warn branch
-    ctrl.effect(() => ({ value: 42 }) as unknown as never);
+    ctrl.effect(
+      asInvalidInput<Parameters<BaseControl["effect"]>[0]>(() => ({ value: 42 })),
+    );
     expect(ctrl.cleanups).toHaveLength(0);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0][0]).toMatch(/effect\(\).*no \.cancel/);

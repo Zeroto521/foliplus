@@ -1,4 +1,5 @@
 import { jsonResponse } from "#test/hostDouble.fixture.js";
+import { asDouble } from "../../fixture.js";
 import * as RealLeaflet from "leaflet";
 // test/js/core/geocode/geocoder.share.test.ts - one page-level runtime across maps.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -128,7 +129,12 @@ describe("page-level geocode runtime", () => {
     );
     const cyclic: Record<string, unknown> = {};
     cyclic.self = cyclic;
-    const result = await geocode(mapA, "Cyclic Address", "en", cyclic as never);
+    const result = await geocode(
+      mapA,
+      "Cyclic Address",
+      "en",
+      asDouble<CustomProvider>(cyclic),
+    );
     expect(result).not.toBeNull();
     const providerWarns = warn.mock.calls.filter(call =>
       String(call[0]).includes("geocode provider"),

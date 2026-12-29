@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/apply — the executor gates, idempotence and membership invariants.
+import { asDouble } from "../../fixture.js";
 import { type LayerSeed, createController } from "../controller.fixture.js";
 import { seed } from "../seed.fixture.js";
 import {
@@ -740,7 +741,7 @@ describe("executor: the branches behind the gates", () => {
     // `if (!layer) return` — a stale registry entry whose layer object has
     // already left. Nothing to carry the write, and nothing to throw on.
     const { ui, manager } = boot([
-      { id: "stale", name: "Stale", role: "overlay", layer: null as never },
+      { id: "stale", name: "Stale", role: "overlay", layer: null },
     ]);
     vi.spyOn(manager, "surfaceFor").mockReturnValue({
       capabilities: { opacity: "pane", zoomRange: "none" },
@@ -758,7 +759,7 @@ describe("executor: the branches behind the gates", () => {
     // `if (pane)` — a pane released mid-session (teardown racing a write)
     // must be skipped rather than throw.
     const { container, map } = makeOffMapFixture();
-    map.getPane = vi.fn(() => null as never);
+    map.getPane = vi.fn(() => null);
     const layer = paneCapableLayer({
       // The group holds one migratable leaf, so the carrier probe sees a
       // family the migrator can relocate (an empty group reads as unknown).
@@ -785,7 +786,7 @@ describe("executor: the branches behind the gates", () => {
     // The `?? false` fallbacks on both choice axes: `applyProjection`,
     // `intentVisibleOf` and `projectLayer` treat an empty store as "no user
     // choice", so a thin stub degrades to the author default.
-    const bare = {
+    const bare = asDouble<LayerUI>({
       intentStore: new LayerIntentStore(),
       getAuthorVisible: () => undefined,
       hasAuthorVisible: () => false,
@@ -809,7 +810,7 @@ describe("executor: the branches behind the gates", () => {
           hasLayer: vi.fn(() => false),
         },
       },
-    } as never;
+    });
 
     const info = seed({ id: "n", layer: { options: {} } });
     const projection = projectLayer(bare, info);

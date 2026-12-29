@@ -476,7 +476,7 @@ describe("EventBus", () => {
 
   it("notification failures are reported to the per-map onError hook", () => {
     const onError = vi.fn();
-    const map = { foliplus: { onError } } as never;
+    const map = { foliplus: { onError } };
     const bus = new EventBus(map);
     bus.on(EVENTS.MODE_CHANGE, () => {
       throw new Error("mode boom");
@@ -499,7 +499,7 @@ describe("EventBus", () => {
           throw new Error("hook boom");
         }),
       },
-    } as never;
+    };
     const bus = new EventBus(map);
     bus.on(EVENTS.MODE_CHANGE, () => {
       throw new Error("mode boom");
@@ -836,10 +836,12 @@ it("hasListeners reports a watched channel and clears with its last listener", (
 
 describe("event constants", () => {
   it("declares a static policy only for core-owned events", () => {
-    const declared = new Set(Object.keys(EVENT_POLICY));
+    const declared = new Set<(typeof EVENTS)[keyof typeof EVENTS]>(
+      Object.keys(EVENT_POLICY) as (typeof EVENTS)[keyof typeof EVENTS][],
+    );
     const all = new Set(Object.values(EVENTS));
     for (const name of declared) {
-      expect(all.has(name as never)).toBe(true);
+      expect(all.has(name)).toBe(true);
     }
     expect(declared.has(EVENTS.EXPORT_STARTED)).toBe(false);
     expect(declared.has(EVENTS.EXPORT_FINISHED)).toBe(false);

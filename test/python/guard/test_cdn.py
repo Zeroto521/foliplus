@@ -15,6 +15,9 @@ import json
 import re
 from pathlib import Path
 
+import folium
+from conftest import _is_cdn_url
+
 ROOT = Path(__file__).resolve().parents[3]
 PKG = ROOT / "foliplus"
 
@@ -125,8 +128,6 @@ class TestCdnNpmVersionConsistency:
 
 def _rendered_asset_urls() -> set[str]:
     """Every external script/link URL a plain folium page references."""
-    import folium
-
     html = folium.Map(location=[0, 0], zoom_start=2).get_root().render()
     return set(_ASSET_TAG_RE.findall(html))
 
@@ -143,8 +144,6 @@ class TestRenderedPageAssetsAreCached:
     """
 
     def test_every_rendered_asset_is_in_the_cdn_cache(self):
-        from conftest import _is_cdn_url
-
         missing = sorted(url for url in _rendered_asset_urls() if not _is_cdn_url(url))
         assert not missing, (
             "rendered folium page references assets missing from "
@@ -162,8 +161,6 @@ class TestTestCacheCoversProductionCdn:
     """
 
     def test_every_production_cdn_url_is_cached(self):
-        from conftest import _is_cdn_url
-
         production = json.loads(
             (ROOT / "foliplus" / "cdn.json").read_text(encoding="utf-8")
         )

@@ -58,6 +58,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "built-in geocode provider kinds come from PROVIDER_KIND; registry keys, factory kinds and identity keys never spell a raw literal",
   "command-type-vocabulary":
     "command types come from the dispatcher vocabulary; controller and command modules never spell a raw type literal",
+  "type-import-query":
+    'foliplus/js has no type-position import("...").T; a module\'s dependency contract is its top-level import type, counted by AST never by grep',
   "type-import-style":
     "a declaration whose named specifiers are all type-only is `import type { ... }`; mixed imports stay one inline declaration, counted by AST never by grep",
   "core-control-boundary":

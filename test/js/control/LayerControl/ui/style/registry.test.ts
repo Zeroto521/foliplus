@@ -11,10 +11,17 @@
 // happen exactly once per file to avoid collisions. That registration
 // is at file scope below; every test after it can rely on the test dim
 // being present.
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { initFixture, installLeafletGlobals } from "../fixture.js";
 import { dimensionOf } from "./dimensionLookup.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type {
+  LayerCapabilities,
+  LayerStyleSnapshot,
+  LayerSurface,
+} from "#core/layer/index.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
+import type { LayerPersistence } from "#control/LayerControl/persistence/index.js";
 import type { LayerDimension } from "#control/LayerControl/type.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
@@ -39,6 +46,18 @@ import {
   ZOOM_RANGE_DIMENSION,
   resetLayerZoomRange,
 } from "#control/LayerControl/ui/style/zoomRange.js";
+
+// A surface double for the style-panel dimension rows: the real surface needs
+// the layer to be materialized, which the fixture never is, so these rows are
+// exercised through an unregistered double. The capabilities projection is the
+// one field each row reads, so only that is typed; the rest is shape-only.
+const surfaceDouble = <C extends object>(caps: C) =>
+  asDouble<LayerSurface>({
+    capabilities: asDouble<LayerCapabilities>(caps),
+    paneNames: [],
+    panes: [],
+    geometryType: () => "polygon",
+  });
 
 const TEST_DIM_KEY = "test.dim.registry";
 const testDim = {
@@ -67,12 +86,16 @@ describe("LayerControl style-panel dimension registry", () => {
     expect(LABEL_DIMENSION.key).toBe("label");
     expect(
       LABEL_DIMENSION.value(
-        { c: { getStyle: () => ({ label: { show: true } }) } } as never,
+        asDouble<LayerUI>({
+          c: {
+            getStyle: () => asDouble<LayerStyleSnapshot>({ label: { show: true } }),
+          },
+        }),
         "x",
       ),
     ).toEqual({ show: true });
     expect(
-      LABEL_DIMENSION.value({ c: { getStyle: () => null } } as never, "x"),
+      LABEL_DIMENSION.value(asDouble<LayerUI>({ c: { getStyle: () => null } }), "x"),
     ).toBeUndefined();
   });
 
@@ -202,7 +225,7 @@ describe("LayerControl style-panel dimension registry — writeIntentKeys", () =
     });
     ui = fixture.ui;
     schedule = vi.fn();
-    ui.c.persistence = { schedule } as never;
+    ui.c.persistence = asDouble<LayerPersistence>({ schedule });
   });
 
   afterEach(() => {
@@ -254,7 +277,7 @@ describe("LayerControl style-panel dimension registry — resetIntentKeys", () =
     });
     ui = fixture.ui;
     schedule = vi.fn();
-    ui.c.persistence = { schedule } as never;
+    ui.c.persistence = asDouble<LayerPersistence>({ schedule });
   });
 
   afterEach(() => {
@@ -429,7 +452,7 @@ describe("LayerControl style-panel dimension registry — opacity descriptor", (
           id: "base1",
           name: "OSM",
           role: "base",
-          layer: { options: {}, setZIndex: vi.fn() } as never,
+          layer: { options: {}, setZIndex: vi.fn() },
           paneName: "tilePane",
         },
       ],
@@ -496,7 +519,7 @@ describe("LayerControl style-panel dimension registry — opacity descriptor", (
     vi.spyOn(ui.c.layerRegistry, "get").mockReturnValue({
       ...ui.c.layerRegistry.get("overlay1")!,
       opacity: 0.7,
-    } as never);
+    });
     expect(OPACITY_DIMENSION.value(ui, "overlay1")).toBe(0.7);
   });
 
@@ -510,13 +533,8 @@ describe("LayerControl style-panel dimension registry — opacity descriptor", (
 
   it("write marks provenance for opacity < 1", () => {
     const schedule = vi.fn();
-    ui.c.persistence = { schedule } as never;
-    vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
-      capabilities: { opacity: "pane" },
-      paneNames: [],
-      panes: [],
-      geometryType: () => "polygon",
-    } as never);
+    ui.c.persistence = asDouble<LayerPersistence>({ schedule });
+    vi.spyOn(ui.c, "surfaceFor").mockReturnValue(surfaceDouble({ opacity: "pane" }));
     OPACITY_DIMENSION.write!(ui, "overlay1", 0.45);
     expect(ui.intentStore.get("overlay1", "opacity")).toBe(0.45);
     expect(ui.intentStore.isIntentSet("overlay1", "opacity")).toBe(true);
@@ -524,13 +542,8 @@ describe("LayerControl style-panel dimension registry — opacity descriptor", (
 
   it("write with opacity === 1 clears the override (does not mark)", () => {
     const schedule = vi.fn();
-    ui.c.persistence = { schedule } as never;
-    vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
-      capabilities: { opacity: "pane" },
-      paneNames: [],
-      panes: [],
-      geometryType: () => "polygon",
-    } as never);
+    ui.c.persistence = asDouble<LayerPersistence>({ schedule });
+    vi.spyOn(ui.c, "surfaceFor").mockReturnValue(surfaceDouble({ opacity: "pane" }));
     OPACITY_DIMENSION.write!(ui, "overlay1", 0.45);
     OPACITY_DIMENSION.write!(ui, "overlay1", 1);
     expect(ui.intentStore.get("overlay1", "opacity")).toBeUndefined();
@@ -539,13 +552,11 @@ describe("LayerControl style-panel dimension registry — opacity descriptor", (
 
   it("write ignores a non-number patch", () => {
     const schedule = vi.fn();
-    ui.c.persistence = { schedule } as never;
-    OPACITY_DIMENSION.write!(ui, "overlay1", {
-      opacity: 0.4,
-    } as never);
-    OPACITY_DIMENSION.write!(ui, "overlay1", "0.5" as never);
-    OPACITY_DIMENSION.write!(ui, "overlay1", null as never);
-    OPACITY_DIMENSION.write!(ui, "overlay1", undefined as never);
+    ui.c.persistence = asDouble<LayerPersistence>({ schedule });
+    OPACITY_DIMENSION.write!(ui, "overlay1", asInvalidInput<number>({ opacity: 0.4 }));
+    OPACITY_DIMENSION.write!(ui, "overlay1", asInvalidInput<number>("0.5"));
+    OPACITY_DIMENSION.write!(ui, "overlay1", asInvalidInput<number>(null));
+    OPACITY_DIMENSION.write!(ui, "overlay1", asInvalidInput<number>(undefined));
     expect(ui.intentStore.get("overlay1", "opacity")).toBeUndefined();
     expect(ui.intentStore.isIntentSet("overlay1", "opacity")).toBe(false);
     expect(schedule).not.toHaveBeenCalled();
@@ -553,25 +564,15 @@ describe("LayerControl style-panel dimension registry — opacity descriptor", (
 
   it("reset clears opacity override", () => {
     const schedule = vi.fn();
-    ui.c.persistence = { schedule } as never;
-    vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
-      capabilities: { opacity: "pane" },
-      paneNames: [],
-      panes: [],
-      geometryType: () => "polygon",
-    } as never);
+    ui.c.persistence = asDouble<LayerPersistence>({ schedule });
+    vi.spyOn(ui.c, "surfaceFor").mockReturnValue(surfaceDouble({ opacity: "pane" }));
     OPACITY_DIMENSION.write!(ui, "overlay1", 0.2);
     OPACITY_DIMENSION.reset!(ui, "overlay1");
     expect(ui.intentStore.get("overlay1", "opacity")).toBeUndefined();
   });
 
   it("valueSource is none/author/user across the three states", () => {
-    vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
-      capabilities: { opacity: "pane" },
-      paneNames: [],
-      panes: [],
-      geometryType: () => "polygon",
-    } as never);
+    vi.spyOn(ui.c, "surfaceFor").mockReturnValue(surfaceDouble({ opacity: "pane" }));
     expect(OPACITY_DIMENSION.valueSource!(ui, "not-registered")).toBe("none");
     expect(OPACITY_DIMENSION.valueSource!(ui, "overlay1")).toBe("author");
     OPACITY_DIMENSION.write!(ui, "overlay1", 0.3);
@@ -608,7 +609,7 @@ describe("LayerControl style-panel dimension registry — default valueSource", 
           id: "base1",
           name: "OSM",
           role: "base",
-          layer: { options: {}, setZIndex: vi.fn() } as never,
+          layer: { options: {}, setZIndex: vi.fn() },
           paneName: "tilePane",
         },
       ],
@@ -631,12 +632,7 @@ describe("LayerControl style-panel dimension registry — default valueSource", 
     // user-set → "intent"; else "author". This locks the contract that
     // a style-value dim gets its provenance answer from the descriptor's own
     // gate + intentKeys, never a second hand-copied implementation.
-    vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
-      capabilities: { opacity: "pane" },
-      paneNames: [],
-      panes: [],
-      geometryType: () => "polygon",
-    } as never);
+    vi.spyOn(ui.c, "surfaceFor").mockReturnValue(surfaceDouble({ opacity: "pane" }));
     expect(OPACITY_DIMENSION.valueSource!(ui, "not-registered")).toBe("none");
     expect(OPACITY_DIMENSION.valueSource!(ui, "overlay1")).toBe("author");
     OPACITY_DIMENSION.write!(ui, "overlay1", 0.3);
@@ -722,25 +718,19 @@ describe("LayerControl style-panel dimension registry — fill descriptor", () =
   });
 
   it("valueSource is author when the user has not set either slot", () => {
-    vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
-      capabilities: { fill: "native" },
-      geometryType: () => "polygon",
-    } as never);
+    vi.spyOn(ui.c, "surfaceFor").mockReturnValue(surfaceDouble({ fill: "native" }));
     expect(FILL_DIMENSION.valueSource!(ui, "overlay1")).toBe("author");
   });
 
   it("valueSource is user once provenance marks a fill slot", () => {
-    vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
-      capabilities: { fill: "native" },
-      geometryType: () => "polygon",
-    } as never);
+    vi.spyOn(ui.c, "surfaceFor").mockReturnValue(surfaceDouble({ fill: "native" }));
     ui.intentStore.set("overlay1", "fillColor", "#ff0000");
     expect(FILL_DIMENSION.valueSource!(ui, "overlay1")).toBe("intent");
   });
 
   it("write persists the patch through IntentStore and marks provenance", () => {
     const schedule = vi.fn();
-    ui.c.persistence = { schedule } as never;
+    ui.c.persistence = asDouble<LayerPersistence>({ schedule });
     FILL_DIMENSION.write!(ui, "overlay1", {
       color: "#00ff00",
       opacity: 0.4,
@@ -761,7 +751,7 @@ describe("LayerControl style-panel dimension registry — fill descriptor", () =
 
   it("write with an empty patch is a no-op", () => {
     const schedule = vi.fn();
-    ui.c.persistence = { schedule } as never;
+    ui.c.persistence = asDouble<LayerPersistence>({ schedule });
     FILL_DIMENSION.write!(ui, "overlay1", {});
     expect(ui.intentStore.dumpProvenance()).toEqual({});
     expect(schedule).not.toHaveBeenCalled();
@@ -769,7 +759,7 @@ describe("LayerControl style-panel dimension registry — fill descriptor", () =
 
   it("reset clears both fill slots and their provenance", () => {
     const schedule = vi.fn();
-    ui.c.persistence = { schedule } as never;
+    ui.c.persistence = asDouble<LayerPersistence>({ schedule });
     FILL_DIMENSION.write!(ui, "overlay1", {
       color: "#ff0000",
       opacity: 0.5,
@@ -839,25 +829,19 @@ describe("LayerControl style-panel dimension registry — border descriptor", ()
   });
 
   it("valueSource is author when the user has not set either slot", () => {
-    vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
-      capabilities: { stroke: "native" },
-      geometryType: () => "polygon",
-    } as never);
+    vi.spyOn(ui.c, "surfaceFor").mockReturnValue(surfaceDouble({ stroke: "native" }));
     expect(BORDER_DIMENSION.valueSource!(ui, "overlay1")).toBe("author");
   });
 
   it("valueSource is user once provenance marks a border slot", () => {
-    vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
-      capabilities: { stroke: "native" },
-      geometryType: () => "polygon",
-    } as never);
+    vi.spyOn(ui.c, "surfaceFor").mockReturnValue(surfaceDouble({ stroke: "native" }));
     ui.intentStore.set("overlay1", "borderWeight", 2);
     expect(BORDER_DIMENSION.valueSource!(ui, "overlay1")).toBe("intent");
   });
 
   it("write persists the patch through IntentStore and marks provenance", () => {
     const schedule = vi.fn();
-    ui.c.persistence = { schedule } as never;
+    ui.c.persistence = asDouble<LayerPersistence>({ schedule });
     BORDER_DIMENSION.write!(ui, "overlay1", {
       color: "#00ff00",
       weight: 4,
@@ -871,7 +855,7 @@ describe("LayerControl style-panel dimension registry — border descriptor", ()
 
   it("write with an empty patch is a no-op", () => {
     const schedule = vi.fn();
-    ui.c.persistence = { schedule } as never;
+    ui.c.persistence = asDouble<LayerPersistence>({ schedule });
     BORDER_DIMENSION.write!(ui, "overlay1", {});
     expect(ui.intentStore.dumpProvenance()).toEqual({});
     expect(schedule).not.toHaveBeenCalled();
@@ -879,7 +863,7 @@ describe("LayerControl style-panel dimension registry — border descriptor", ()
 
   it("reset clears both border slots and their provenance", () => {
     const schedule = vi.fn();
-    ui.c.persistence = { schedule } as never;
+    ui.c.persistence = asDouble<LayerPersistence>({ schedule });
     BORDER_DIMENSION.write!(ui, "overlay1", {
       color: "#ff0000",
       weight: 3,
@@ -941,13 +925,8 @@ describe("LayerControl style-panel dimension registry — zoomRange descriptor",
 
   it("write with {min,max} persists the range and marks provenance", () => {
     const schedule = vi.fn();
-    ui.c.persistence = { schedule } as never;
-    vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
-      capabilities: { zoomRange: "pane" },
-      paneNames: [],
-      panes: [],
-      geometryType: () => "polygon",
-    } as never);
+    ui.c.persistence = asDouble<LayerPersistence>({ schedule });
+    vi.spyOn(ui.c, "surfaceFor").mockReturnValue(surfaceDouble({ zoomRange: "pane" }));
     ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", { min: 2, max: 8 });
     expect(ui.intentStore.get("overlay1", "zoomRange")).toEqual([2, 8]);
     expect(ui.intentStore.isIntentSet("overlay1", "zoomRange")).toBe(true);
@@ -955,13 +934,8 @@ describe("LayerControl style-panel dimension registry — zoomRange descriptor",
 
   it("write with empty patch commits an already-written live preview", () => {
     const schedule = vi.fn();
-    ui.c.persistence = { schedule } as never;
-    vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
-      capabilities: { zoomRange: "pane" },
-      paneNames: [],
-      panes: [],
-      geometryType: () => "polygon",
-    } as never);
+    ui.c.persistence = asDouble<LayerPersistence>({ schedule });
+    vi.spyOn(ui.c, "surfaceFor").mockReturnValue(surfaceDouble({ zoomRange: "pane" }));
     ui.intentStore.setValue("overlay1", "zoomRange", [4, 9]);
     ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", {});
     expect(ui.intentStore.get("overlay1", "zoomRange")).toEqual([4, 9]);
@@ -970,7 +944,7 @@ describe("LayerControl style-panel dimension registry — zoomRange descriptor",
 
   it("write with empty patch and no stored value is a no-op", () => {
     const schedule = vi.fn();
-    ui.c.persistence = { schedule } as never;
+    ui.c.persistence = asDouble<LayerPersistence>({ schedule });
     ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", {});
     expect(schedule).not.toHaveBeenCalled();
     expect(ui.intentStore.isIntentSet("overlay1", "zoomRange")).toBe(false);
@@ -978,25 +952,15 @@ describe("LayerControl style-panel dimension registry — zoomRange descriptor",
 
   it("reset clears the zoomRange override", () => {
     const schedule = vi.fn();
-    ui.c.persistence = { schedule } as never;
-    vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
-      capabilities: { zoomRange: "pane" },
-      paneNames: [],
-      panes: [],
-      geometryType: () => "polygon",
-    } as never);
+    ui.c.persistence = asDouble<LayerPersistence>({ schedule });
+    vi.spyOn(ui.c, "surfaceFor").mockReturnValue(surfaceDouble({ zoomRange: "pane" }));
     ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", { min: 1, max: 5 });
     ZOOM_RANGE_DIMENSION.reset!(ui, "overlay1");
     expect(ui.intentStore.get("overlay1", "zoomRange")).toBeUndefined();
   });
 
   it("valueSource is none/author/user across the three states", () => {
-    vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
-      capabilities: { zoomRange: "pane" },
-      paneNames: [],
-      panes: [],
-      geometryType: () => "polygon",
-    } as never);
+    vi.spyOn(ui.c, "surfaceFor").mockReturnValue(surfaceDouble({ zoomRange: "pane" }));
     expect(ZOOM_RANGE_DIMENSION.valueSource!(ui, "not-registered")).toBe("none");
     expect(ZOOM_RANGE_DIMENSION.valueSource!(ui, "overlay1")).toBe("author");
     ZOOM_RANGE_DIMENSION.write!(ui, "overlay1", { min: 3, max: 6 });
@@ -1043,21 +1007,21 @@ describe("dimension bind contract", () => {
     const { ui } = initFixture();
     // All style dims available (fill/stroke native, opacity/zoomRange pane,
     // label native) so every row builder runs.
-    vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
-      capabilities: {
-        fill: "native",
-        stroke: "native",
-        opacity: "pane",
-        zoomRange: "pane",
-        label: "native",
-        size: "native",
-        icon: "native",
-        iconColor: "native",
-        markerColor: "native",
-      },
-      paneNames: [],
-      geometryType: () => "polygon",
-    } as never);
+    vi.spyOn(ui.c, "surfaceFor").mockReturnValue(
+      surfaceDouble(
+        asDouble<LayerCapabilities>({
+          fill: "native",
+          stroke: "native",
+          opacity: "pane",
+          zoomRange: "pane",
+          label: "native",
+          size: "native",
+          icon: "native",
+          iconColor: "native",
+          markerColor: "native",
+        }),
+      ),
+    );
     for (const key of [...DIM_ORDER, ...LABEL_DIM_ORDER]) {
       const dim = dimensionOf(key);
       const row = dim.row(ui, "overlay1") as HTMLElement;
@@ -1102,7 +1066,7 @@ describe("panel calls descriptor bind with the exact row it built", () => {
           id: "base1",
           name: "OSM",
           role: "base",
-          layer: { options: {}, setZIndex: vi.fn() } as never,
+          layer: { options: {}, setZIndex: vi.fn() },
           paneName: "tilePane",
         },
       ],
