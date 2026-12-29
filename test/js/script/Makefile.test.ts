@@ -150,7 +150,11 @@ const ciJobs = (yaml: string): CiJob[] => {
   expect(start, "the workflow has no jobs: map").toBeGreaterThan(-1);
   const jobs: CiJob[] = [];
   for (const line of lines.slice(start + 1)) {
-    const header = /^ {2}([a-z][a-z0-9-]*):\s*$/.exec(line);
+    // A GitHub workflow job id may use any of [A-Za-z0-9_-] and may start with
+    // a letter or an underscore; release.yaml already uses mixed-case ids
+    // (TestPyPI, PyPI), so a lowercase-only header would silently skip a real
+    // job and the gate list would stop matching.
+    const header = /^ {2}([A-Za-z_][A-Za-z0-9_-]*):\s*$/.exec(line);
     if (header) {
       jobs.push({ name: header[1], runs: [] });
       continue;
@@ -297,6 +301,32 @@ describe("local entry points mirror CI", () => {
       undocumented,
       "every script/check/*.py guard needs a row in the runtime matrix",
     ).toEqual([]);
+  });
+
+  it("the runtime matrix names only real guards and a run location", () => {
+    // The existing assertion covers guard -> row. This is the reverse and the
+    // truth check: a row that names a guard that no longer exists is stale, and
+    // a row with an empty "Runs where" cell documents nothing.
+    const readme = readFileSync(resolve(ROOT, "script", "README.md"), "utf-8");
+    const matrix = readme.split("## Guard runtime matrix")[1]?.split("\n## ")[0] ?? "";
+    const rows = [...matrix.matchAll(/^\|\s*`([^`]+)`\s*\|\s*(.+?)\s*\|\s*$/gm)].map(
+      match => ({ guard: match[1], runs: match[2].trim() }),
+    );
+    expect(rows.length, "the runtime matrix is empty").toBeGreaterThan(0);
+    const guards = new Set(
+      readdirSync(resolve(ROOT, "script", "check"))
+        .filter(name => name.endsWith(".py"))
+        .sort(),
+    );
+    for (const row of rows) {
+      expect(
+        guards.has(row.guard),
+        `${row.guard}: matrix row names a guard that does not exist`,
+      ).toBe(true);
+      expect(row.runs.length, `${row.guard}: matrix row carries no run location`).toBeGreaterThan(
+        0,
+      );
+    }
   });
 
   it("keeps the pytest flags in one variable, not four copies", () => {
