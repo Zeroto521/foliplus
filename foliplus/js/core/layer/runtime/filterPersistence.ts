@@ -8,10 +8,10 @@
 // and never emits an event.
 import { toFilterRecord } from "../model/filterIntent.js";
 import {
+  INTENT_FIELD,
   LAYER_DOC_DOMAINS,
   layerIntentDomainDispose,
 } from "../model/layerDoc/index.js";
-import { INTENT_FIELD } from "../model/layerDoc/intent.js";
 import type { LayerIntentDoc, LayerIntentEntry } from "../model/layerDoc/type.js";
 import type { FilterRecord, LayerFilterState } from "../model/type.js";
 import type { LayerDocFilterAdapter } from "./type.js";

@@ -51,4 +51,15 @@ const LAYER_DOC_DOMAINS = {
   intent: domainKit(LAYER_DOC_DOMAIN.INTENT, INTENT_CODEC, layerIntentDomainOf),
 } as const;
 
+export {
+  LAYER_DOC_DOMAIN,
+  SAVE_DEBOUNCE_MS,
+  flushLayerDoc,
+  layerDocDomainDispose,
+  layerDocDomainOf,
+  layerDocKeyOf,
+} from "./record.js";
+export { loadOrderDoc, saveOrderDoc } from "./order.js";
+export { INTENT_FIELD } from "./intent.js";
+export type { LayerIntentDoc, LayerIntentEntry } from "./type.js";
 export { LAYER_DOC_DOMAINS, layerIntentDomainDispose, layerIntentDomainOf };
