@@ -25,6 +25,12 @@ import { createLogger } from "#platform/log.js";
 
 const log = createLogger(() => CONFIG.name);
 
+/** Per-map set of currently attached ids: the duplicate guard that the
+ *  registry's warn-only register cannot provide (the contract wants a hard
+ *  throw on a duplicate owner+localId). Cleaned by the detach (destroy) path,
+ *  so removeControl + addControl on the same id does not throw. */
+const attached = new WeakMap<L.Map, Set<string>>();
+
 /** What dismisses the surface, decided by the registry's dispatcher. */
 type Dismiss = {
   /** Registry Escape dispatch closes it; default true. Fold panels start
@@ -235,12 +241,6 @@ class PanelControllerImpl implements PanelController {
     internals.delete(this);
   }
 }
-
-/** Per-map set of currently attached ids: the duplicate guard that the
- *  registry's warn-only register cannot provide (the contract wants a hard
- *  throw on a duplicate owner+localId). Cleaned by the detach (destroy) path,
- *  so removeControl + addControl on the same id does not throw. */
-const attached = new WeakMap<L.Map, Set<string>>();
 
 const createPanel = (spec: PanelSpec): PanelController => new PanelControllerImpl(spec);
 

@@ -23,6 +23,11 @@ import { perMap } from "#core/perMap.js";
 
 type Invalidate = (id: string) => void;
 
+/** One content-change channel per map. The factory closure runs on first
+ *  `get`, so the ContentChangeChannel class below is only touched at runtime,
+ *  never at module init. */
+const channels = perMap((map: L.Map) => new ContentChangeChannel(map));
+
 class ContentChangeChannel {
   private readonly map: L.Map;
   private fallbackInvalidate: Invalidate | null = null;
@@ -94,8 +99,6 @@ class ContentChangeChannel {
     );
   }
 }
-
-const channels = perMap((map: L.Map) => new ContentChangeChannel(map));
 
 /** The map's one content-change channel. */
 const contentChangeOf = (map: L.Map): ContentChangeChannel => channels.get(map);

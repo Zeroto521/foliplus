@@ -134,6 +134,16 @@ interface HintMount {
   readonly mgr: HintManager;
 }
 
+/** The hint face a torn-down map keeps: every call is inert, and `set` says why
+ *  instead of silently appending to a manager whose nodes and timers are gone. */
+const INERT_HINT_API: HintApi = {
+  set: () => log.warn("hint.set called after the map unloaded"),
+  /* eslint-disable-next-line @typescript-eslint/no-empty-function -- post-unload: clear/register are harmless, set warns */
+  clear: () => {},
+  /* eslint-disable-next-line @typescript-eslint/no-empty-function -- post-unload: clear/register are harmless, set warns */
+  registerIcon: () => {},
+};
+
 class HintManager {
   hintMap: Map<string, HintEntry>;
   /** Terminal-state flag: once `destroy` ran, no write may grow the DOM again
@@ -353,16 +363,6 @@ class HintManager {
     this.hintMap.clear();
   }
 }
-
-/** The hint face a torn-down map keeps: every call is inert, and `set` says why
- *  instead of silently appending to a manager whose nodes and timers are gone. */
-const INERT_HINT_API: HintApi = {
-  set: () => log.warn("hint.set called after the map unloaded"),
-  /* eslint-disable-next-line @typescript-eslint/no-empty-function -- post-unload: clear/register are harmless, set warns */
-  clear: () => {},
-  /* eslint-disable-next-line @typescript-eslint/no-empty-function -- post-unload: clear/register are harmless, set warns */
-  registerIcon: () => {},
-};
 
 /** The mounted hint actions: documented PUBLIC_ACTION API with argument
  *  validation. Invalid input is warned about and ignored (never thrown into a
