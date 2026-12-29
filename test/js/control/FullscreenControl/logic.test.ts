@@ -38,8 +38,8 @@ const makeContainer = (): HTMLElement => {
   const el = document.createElement("div");
   el.innerHTML = `
     <button class="foliplus-fullscreen-toggle"></button>
-    <button class="foliplus-zoom-in"></button>
-    <button class="foliplus-zoom-out"></button>
+    <button class="foliplus-fullscreen-zoom-in"></button>
+    <button class="foliplus-fullscreen-zoom-out"></button>
   `;
   return el;
 };
@@ -138,7 +138,7 @@ describe("updateUI through the fullscreenchange handler", () => {
     container.classList.add(CLASSES.PSEUDO_FULLSCREEN);
     run();
     const selfBtns = container.querySelectorAll(
-      ".foliplus-fullscreen-toggle, .foliplus-zoom-in, .foliplus-zoom-out",
+      ".foliplus-fullscreen-toggle, .foliplus-fullscreen-zoom-in, .foliplus-fullscreen-zoom-out",
     );
     for (const btn of selfBtns) {
       expect(btn.classList.contains(PANEL_CLASS.HIDDEN)).toBe(false);
@@ -166,7 +166,7 @@ describe("updateUI through the fullscreenchange handler", () => {
     container.classList.add(CLASSES.PSEUDO_FULLSCREEN);
     run(makeEnv({ hide_self: true }));
     const selfBtns = container.querySelectorAll(
-      ".foliplus-fullscreen-toggle, .foliplus-zoom-in, .foliplus-zoom-out",
+      ".foliplus-fullscreen-toggle, .foliplus-fullscreen-zoom-in, .foliplus-fullscreen-zoom-out",
     );
     for (const btn of selfBtns) {
       expect(btn.classList.contains(PANEL_CLASS.HIDDEN)).toBe(true);

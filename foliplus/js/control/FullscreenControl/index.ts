@@ -37,7 +37,7 @@ const FullscreenControl = defineControl<never, ConfigFullscreen>({
       id: containerId(this.config.name, this.config.position as string),
     });
     const container = dom.el("div", {
-      class: `${PANEL_CLASS.FOLD} ${CLASSES.FULLSCREEN_BAR}`,
+      class: `${PANEL_CLASS.FOLD} ${CLASSES.BAR}`,
       parent: outer,
     });
 
