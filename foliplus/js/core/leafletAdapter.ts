@@ -7,7 +7,7 @@
 //     `getRenderer` and pane teardown have to agree with;
 //   - a renderer's root element: `renderer._container`;
 //   - a layer's DOM nodes and map back-reference: `layer._icon` / `_path` /
-//     `_container` / `_map` (runtime state, not API);
+//     `_container` / `_map` / `_image` (runtime state, not API);
 //   - a marker's drop shadow: `marker._shadow`;
 //   - the hook that re-registers a marker's hit target and drag handles:
 //     `layer._initInteraction`;
@@ -177,6 +177,20 @@ const mountedIconElement = (layer: L.Layer): HTMLElement | null => {
  *  from `layerElements` for the same reason as `layerIcon`: shadows are not
  *  hit targets, so the interactive passes must not see them. */
 const layerShadow = (layer: LeafInternals): HTMLElement | null => layer._shadow ?? null;
+
+/** An ImageOverlay's painted <img>, or null. VideoOverlay (an ImageOverlay
+ *  subclass) included: Leaflet appends the image to `options.pane` once at
+ *  addLayer, and a surface that adopts a declared pane must physically move it
+ *  (`PaneManager.pinLateContent`). The `_image` field is the only handle, so
+ *  the reach lives here — never in core/runtime — keeping a Leaflet upgrade a
+ *  one-file problem. The `typeof` guard keeps a stripped Leaflet mock (no
+ *  ImageOverlay) from throwing on `instanceof undefined`, like the GridLayer
+ *  probe's `getContainer` check in pane.ts. */
+const imageOverlayElementOf = (layer: L.Layer): HTMLElement | null => {
+  if (typeof L.ImageOverlay === "undefined") return null;
+  if (!(layer instanceof L.ImageOverlay)) return null;
+  return (layer as L.ImageOverlay & { _image?: HTMLElement | null })._image ?? null;
+};
 
 /** Detach a marker's icon + drop-shadow DOM before `setIcon` swaps them.
  *
@@ -420,6 +434,7 @@ export {
   getRendererFor,
   hasAttachedPath,
   iconImageFactory,
+  imageOverlayElementOf,
   internalLayers,
   isGroupLike,
   isPixelRadiusLeaf,

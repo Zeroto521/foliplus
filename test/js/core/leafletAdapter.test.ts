@@ -22,9 +22,9 @@ afterEach(() => {
 // confined. Confining them to one module is what makes a Leaflet upgrade a
 // single-file problem, and this scan is what keeps them confined.
 //
-// WHAT THIS COVERS — exactly these twenty field names, and nothing else:
+// WHAT THIS COVERS — exactly these twenty-one field names, and nothing else:
 //   _panes, _paneRenderers              (pane registry: adapter-owned)
-//   _container, _icon, _initInteraction, _layers, _map, _path, _shadow
+//   _container, _icon, _image, _initInteraction, _layers, _map, _path, _shadow
 //                                       (leaf + renderer internals: adapter-owned)
 //   _url                                (tile URL template: adapter-owned)
 //   _radius, _mRadius                   (pixel-radius carrier: adapter-owned)
@@ -84,7 +84,7 @@ afterEach(() => {
 // rather than written as a literal. The quote class is a plain template
 // literal, because a backtick cannot appear inside a raw one.
 const FIELD_NAMES =
-  "attributions|closeButton|container|createImg|icon|initInteraction|layers|map|mRadius|path|radius|removeIcon|removeShadow|resetView|setIconStyles|shadow|update|url";
+  "attributions|closeButton|container|createImg|icon|image|initInteraction|layers|map|mRadius|path|radius|removeIcon|removeShadow|resetView|setIconStyles|shadow|update|url";
 const QUOTES = `['"\`]`;
 
 const PRIVATE_FIELD_RE = new RegExp(
@@ -189,6 +189,7 @@ describe("leafletAdapter is the only module touching the named Leaflet privates"
       "_container",
       "_createImg",
       "_icon",
+      "_image",
       "_initInteraction",
       "_layers",
       "_mRadius",
@@ -310,6 +311,7 @@ describe("source pins", () => {
       "getRendererFor",
       "hasAttachedPath",
       "iconImageFactory",
+      "imageOverlayElementOf",
       "internalLayers",
       "isGroupLike",
       "isPixelRadiusLeaf",
@@ -603,6 +605,43 @@ describe("layerIcon / layerElements", () => {
     const icon = document.createElement("img");
     expect(adapter.layerIcon({ _icon: icon })).toBe(icon);
     expect(adapter.layerIcon({})).toBeNull();
+  });
+});
+
+describe("imageOverlayElementOf", () => {
+  const saved = window.L.ImageOverlay;
+
+  beforeEach(() => {
+    window.L.ImageOverlay = RealLeaflet.ImageOverlay;
+  });
+
+  afterEach(() => {
+    window.L.ImageOverlay = saved;
+  });
+
+  it("returns the ImageOverlay's painted <img>", () => {
+    const img = document.createElement("img");
+    const overlay = new RealLeaflet.ImageOverlay("http://x/img.png");
+    Object.defineProperty(overlay, "_image", { value: img, configurable: true });
+    expect(adapter.imageOverlayElementOf(overlay)).toBe(img);
+  });
+
+  it("is null for a node that is not an ImageOverlay, without throwing", () => {
+    expect(adapter.imageOverlayElementOf(new RealLeaflet.Layer({}))).toBeNull();
+    expect(adapter.imageOverlayElementOf(new RealLeaflet.Marker([0, 0]))).toBeNull();
+  });
+
+  it("is null when Leaflet has no ImageOverlay constructor (stripped mock)", () => {
+    const desc = Object.getOwnPropertyDescriptor(window.L, "ImageOverlay");
+    Object.defineProperty(window.L, "ImageOverlay", {
+      value: undefined,
+      configurable: true,
+    });
+    try {
+      expect(adapter.imageOverlayElementOf(new RealLeaflet.Layer({}))).toBeNull();
+    } finally {
+      if (desc) Object.defineProperty(window.L, "ImageOverlay", desc);
+    }
   });
 });
 
