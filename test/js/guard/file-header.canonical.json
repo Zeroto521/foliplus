@@ -275,7 +275,6 @@
   "core/layer/model/type",
   "core/layer/model/merge",
   "core/layer/model/order",
-  "core/layer/model/util",
   "core/layer/paint/authorFill",
   "core/layer/paint/canvasAlpha",
   "core/layer/paint/observation",

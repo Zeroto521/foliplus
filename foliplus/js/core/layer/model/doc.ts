@@ -21,11 +21,14 @@ import {
 } from "./kind.js";
 import { rankAfter, rankStart } from "./order.js";
 import type { OrderDoc, OrderKind, OrderNode } from "./type.js";
-import { isNonEmptyString } from "./util.js";
 import { createLogger } from "#platform/log.js";
 
 /** Module diagnostics prefix for every message this module logs. */
 const log = createLogger("OrderDoc");
+
+/** True for a non-empty string. */
+const isNonEmptyString = (value: unknown): value is string =>
+  typeof value === "string" && value.length > 0;
 
 const PLACEMENT_SOURCE = {
   DECLARED: "declared",
