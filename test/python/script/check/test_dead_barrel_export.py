@@ -11,6 +11,7 @@ Exemptions: 8 IIFE component entry ``index.ts`` files and ``config-schema.ts``.
 from __future__ import annotations
 
 import ast
+import os
 import runpy
 import sys
 from pathlib import Path
@@ -903,8 +904,6 @@ class TestPathlibHelpers:
         ``/a/../..`` -> ``/`` and ``C:/a/../../b`` -> ``C:/b``. Drive forms
         only exist under Windows drive semantics; skip them elsewhere.
         """
-        import os
-
         specs = ["/..", "/a/../..", "/a/../../b", "/a/../../.."]
         if Path("C:/").anchor:  # Windows drive semantics
             specs += ["C:/a/../..", "C:/a/../../b", "C:/a/../b", "C:/a/../../.."]
@@ -924,16 +923,12 @@ class TestPathlibHelpers:
         the path collapses to '//b'. Verified equal to posixpath.normpath,
         which also gives '//b'. The unified assertion holds on both platforms.
         """
-        import os
-
         mine = mod._normpath("//a/../b").as_posix()
         expected = os.path.normpath("//a/../b").replace(os.sep, "/")
         assert mine == expected
 
     def test_normpath_matches_os_path(self, tmp_path):
         """_normpath agrees with os.path.normpath on realistic repo paths."""
-        import os
-
         base = tmp_path / "foliplus" / "js" / "common"
         for spec in ["./log.js", "../core/x.js", "x/../y/z.js", "./a/../../b.ts"]:
             mine = mod._normpath(str(base / spec)).as_posix()
@@ -951,8 +946,6 @@ class TestPathlibHelpers:
 
     def test_relpath_matches_os_relpath(self, tmp_path):
         """_relpath agrees with os.path.relpath(...).replace(os.sep, '/')."""
-        import os
-
         base = tmp_path / "repo"
         target = base / "foliplus" / "js" / "control" / "x.ts"
         mine = mod._relpath(str(target), str(base))

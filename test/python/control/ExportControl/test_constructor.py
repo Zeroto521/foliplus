@@ -7,6 +7,7 @@ import json
 import pytest
 
 from foliplus import ExportControl
+from foliplus.locale import LocaleConfig
 
 
 class TestExportControlConstructor:
@@ -160,8 +161,6 @@ class TestExportControlConstructor:
         asserts the *absence* of a custom table rather than that translation
         took effect.
         """
-        from foliplus.locale import LocaleConfig
-
         cfg = LocaleConfig(language="zh")
         ctrl = ExportControl(locale=cfg)
         assert ctrl._locale_code == "zh"

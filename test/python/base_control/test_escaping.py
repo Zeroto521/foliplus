@@ -20,6 +20,7 @@ from pathlib import Path
 
 import folium
 from conftest import resolve_js_unicode
+from jinja2.utils import htmlsafe_json_dumps
 
 from foliplus import ExportControl, LayerControl, locale
 from foliplus.base_control import BaseControl, _build_shared_header, _safe_json
@@ -99,8 +100,6 @@ class TestSafeJson:
         assertions below pin the current jinja2 behavior and foliplus's
         correction, so a change on either side fails here.
         """
-        from jinja2.utils import htmlsafe_json_dumps
-
         out = htmlsafe_json_dumps({"a": "x" + LS}, ensure_ascii=False)
         # Literal U+2028 is present (NOT escaped) — this is the jinja2 behavior
         # foliplus must correct with its post-process pass.

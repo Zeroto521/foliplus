@@ -19,7 +19,10 @@
  */
 import type * as ChromaJs from "chroma-js";
 import type * as GeoJSON from "geojson";
+import type * as GeoTIFFModule from "geotiff";
+import type * as H3 from "h3-js";
 import type * as Leaflet from "leaflet";
+import type * as Pako from "pako";
 import type {
   OwnerDescriptor as CoreOwnerDescriptor,
   OwnerCapabilityNeeds as CoreOwnerNeeds,
@@ -39,6 +42,10 @@ import type {
 } from "#core/layer/index.js";
 import type { HintAPI as CoreHintAPI } from "#core/overlay/index.js";
 import type { BaseControl } from "#foliplus/baseControl.js";
+import type {
+  ComponentConfig as SchemaComponentConfig,
+  ConfigCommon as SchemaConfigCommon,
+} from "#foliplus/config-schema.js";
 import type { LocaleTables } from "#platform/locale.js";
 
 // ── Inline CDN typings (no usable @types) ───────────────────────
@@ -134,12 +141,12 @@ declare module "leaflet" {
 declare global {
   /** Per-component config injected by the Jinja2 IIFE. Generated from
    *  the `foliplus._config_schema` package — see `foliplus/js/config-schema.ts`. */
-  type ComponentConfig = import("#foliplus/config-schema.js").ComponentConfig;
+  type ComponentConfig = SchemaComponentConfig;
   /** The fields every component CONFIG carries, shared by the generated
    *  per-control interfaces (which do NOT extend the flat ComponentConfig —
    *  that one has a [key: string]: unknown escape hatch). Use this as the
    *  bound when a generic must work with both. */
-  type ConfigCommon = import("#foliplus/config-schema.js").ConfigCommon;
+  type ConfigCommon = SchemaConfigCommon;
 
   /** Runtime helpers injected by the foliplus Python wrapper and written by
    * the shared runtime (`runtime/index.ts`) plus the generated
@@ -336,12 +343,12 @@ declare global {
   const gcoord: Gcoord;
   const chroma: ChromaJs;
   const ss: SimpleStats;
-  const h3: typeof import("h3-js");
+  const h3: typeof H3;
 
   /** geotiff.js (CDN, ExportControl). Provides GeoTIFF.writeArrayBuffer. */
-  const GeoTIFF: typeof import("geotiff");
+  const GeoTIFF: typeof GeoTIFFModule;
   /** pako (CDN, ExportControl). Deflate/inflate for GeoTIFF compression. */
-  const pako: typeof import("pako");
+  const pako: typeof Pako;
 
   interface Window {
     foliplus: Foliplus;

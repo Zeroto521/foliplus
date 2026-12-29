@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import folium
@@ -420,8 +421,6 @@ class TestIconBrowser(LayerControlBrowserBase):
         plus its computed outline/box-shadow so the before (browser default
         black outline) and after (shared focus ring) can be compared.
         """
-        import os
-
         shot_dir = os.environ.get("FOLIPLUS_SHOT_DIR")
         if not shot_dir:
             pytest.skip("FOLIPLUS_SHOT_DIR not set")

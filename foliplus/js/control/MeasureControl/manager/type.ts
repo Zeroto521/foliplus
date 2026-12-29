@@ -9,6 +9,7 @@ import type { EventBus } from "#core/event/index.js";
 import type { LayerApi, LayerFilter } from "#core/layer/index.js";
 import type { ModeManager } from "#core/lifecycle/index.js";
 import type { ConfigMeasure } from "#foliplus/config-schema.js";
+import type { createFrameBatch } from "#platform/frameBatch.js";
 import type { Logger } from "#platform/type.js";
 
 /** Structural slice of MeasureManager shared by the three method tables. */
@@ -50,12 +51,7 @@ interface MeasureHost {
   flushFilterFrame(): void;
   disposeFilterFrame(): void;
   requestLabelPlan(): void;
-  filterFrame: ReturnType<
-    typeof import("#platform/frameBatch.js").createFrameBatch<
-      string,
-      LayerFilter | undefined
-    >
-  >;
+  filterFrame: ReturnType<typeof createFrameBatch<string, LayerFilter | undefined>>;
   refreshItemVisibility(id: string): void;
   pruneItemLeaves(): void;
   requestLabelPlan(): void;

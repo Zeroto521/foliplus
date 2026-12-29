@@ -23,6 +23,7 @@ from pathlib import Path
 
 import pytest
 from kit.name_table import diff_name_table
+from test_locale import _JS_USED_KEYS
 
 ROOT = Path(__file__).resolve().parents[3]
 PKG = ROOT / "foliplus"
@@ -341,8 +342,6 @@ class TestPythonTests:
         """Every control with locale tables must contribute at least one key
         to _JS_USED_KEYS, otherwise the unused-key test will fire oddly and
         new controls look registered while their strings are dead."""
-        from test_locale import _JS_USED_KEYS
-
         missing = [
             n
             for n in sorted(controls)

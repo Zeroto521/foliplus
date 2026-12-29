@@ -20,6 +20,11 @@ from pathlib import Path
 
 import pytest
 
+pytest.importorskip("docutils")
+
+import docutils.parsers.rst.roles as roles_mod
+from docutils.core import publish_doctree
+
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[3]
 SCRIPT = REPO_ROOT / "script" / "check" / "docstring_check.py"
@@ -27,9 +32,6 @@ SCRIPT = REPO_ROOT / "script" / "check" / "docstring_check.py"
 _spec = importlib.util.spec_from_file_location("docstring_check", SCRIPT)
 mod = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(mod)  # type: ignore[union-attr]
-
-pytest.importorskip("docutils")
-
 
 _CLEAN_TABLE = """\
 Summary line.
@@ -114,8 +116,6 @@ class TestFindErrors:
     def test_role_registration_exception_is_swallowed(self, monkeypatch):
         # The role registration is defensive: a register failure must not crash
         # the gate (roles are re-registered across repeated calls).
-        import docutils.parsers.rst.roles as roles_mod
-
         def boom(*args, **kwargs):
             raise RuntimeError("boom")
 
@@ -166,8 +166,6 @@ class TestScan:
             REPO_ROOT / "foliplus" / "control" / "LayerControl" / "control.py"
         ).read_text(encoding="utf-8")
         docstring = mod.extract_class_docstring(source, "LayerControl")
-        from docutils.core import publish_doctree
-
         tree = publish_doctree(docstring)
         table_count = sum(1 for n in tree.findall() if n.tagname == "table")
         assert table_count == 2, f"expected 2 tables, got {table_count}"
