@@ -6,7 +6,7 @@ import {
   folderNameLength,
   folderNameTooLong,
 } from "../model/folderName.js";
-import type { LayerKind, LayerRecord } from "../model/layer.js";
+import type { LayerKind, LayerRecord } from "../model/type.js";
 import { deriveLayerKind, findLayer } from "./capabilityQuery.js";
 import { registerLayerLookup } from "./layerLookup.js";
 import type { RegisterLayerOpts } from "./type.js";

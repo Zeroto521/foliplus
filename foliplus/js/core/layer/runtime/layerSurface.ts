@@ -26,9 +26,8 @@
 // No CONFIG / translator dependency: core/layer, not a component dir.
 import { CAP_TIER, FALLBACK_PANE_PREFIX, PANE_NAME_RE, PANE_ROLE } from "../const.js";
 import { getGeometryType } from "../geometry.js";
-import type { LayerKind } from "../model/layer.js";
+import type { LayerKind } from "../model/type.js";
 import {
-  type SurfaceFaceOpts,
   detectCapabilities,
   hasMarkerLeaf,
   kindOf,
@@ -42,6 +41,7 @@ import type {
   PaneRole,
   PaneSpec,
   PinnableNode,
+  SurfaceFaceOpts,
 } from "./type.js";
 import { zFor } from "./z.js";
 import { createLogger } from "#platform/log.js";

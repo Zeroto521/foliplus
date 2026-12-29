@@ -7,8 +7,6 @@
 // initial layout and late registrations call it instead of hand-ranking.
 import { folderKeyOf, layerKeyOf } from "../model/default.js";
 import {
-  type OrderDoc,
-  type OrderNode,
   PLACEMENT_SOURCE,
   assignmentOf,
   folderDocKey,
@@ -16,6 +14,7 @@ import {
 } from "../model/doc.js";
 import { ORDER_KIND, isLeafKind } from "../model/kind.js";
 import { rankBetween, rankStart } from "../model/order.js";
+import type { OrderDoc, OrderNode } from "../model/type.js";
 import { childrenOf } from "../resolve/tree.js";
 import type { LayerRole } from "../role.js";
 import { presenceStateOf } from "./presenceState.js";

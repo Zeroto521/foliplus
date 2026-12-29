@@ -11,7 +11,7 @@
 // yields `{ ok: false }` with no commit, the intent baseline is not advanced, and
 // the next successful pass announces the intent. Nothing is published for a
 // write that did not land.
-import type { LayerRecord } from "../model/layer.js";
+import type { LayerRecord } from "../model/type.js";
 
 /** One committed projection pass. Immutable: a caller may carry it until its
  *  own side effects have settled, but it cannot merge or synthesize one. */

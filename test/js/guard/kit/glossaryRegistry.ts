@@ -118,7 +118,7 @@ const GLOSSARY: readonly GlossaryEntry[] = [
   {
     term: "branch",
     family: "structure",
-    owner: "core/layer/model/kind.ts:BranchKind",
+    owner: "core/layer/model/type.ts:BranchKind",
     guard: "order-vocabulary",
     status: "defined",
   },
@@ -169,7 +169,7 @@ const GLOSSARY: readonly GlossaryEntry[] = [
   {
     term: "tombstone",
     family: "presence",
-    owner: "core/layer/model/doc.ts:OrderNode",
+    owner: "core/layer/model/type.ts:OrderNode",
     guard: "layerdoc-single-record",
     status: "defined",
   },
@@ -203,7 +203,7 @@ const GLOSSARY: readonly GlossaryEntry[] = [
   {
     term: "doc",
     family: "structure",
-    owner: "core/layer/model/doc.ts:OrderDoc",
+    owner: "core/layer/model/type.ts:OrderDoc",
     guard: "layerdoc-single-record",
     status: "defined",
   },

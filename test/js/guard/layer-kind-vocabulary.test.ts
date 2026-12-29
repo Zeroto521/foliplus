@@ -23,7 +23,7 @@ import {
 
 const ROOT = process.cwd();
 const VOCAB = "foliplus/js/core/layer/const.ts";
-const DERIVED = "foliplus/js/core/layer/model/layer.ts";
+const DERIVED = "foliplus/js/core/layer/model/type.ts";
 const EXPECTED = ["tile", "vector", "canvas", "solid", "cluster", "custom"];
 
 // Assembled from quoted fragments so the guard never spells its own token.

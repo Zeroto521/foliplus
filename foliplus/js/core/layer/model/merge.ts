@@ -7,13 +7,9 @@
 // registered yet (dormant) or a layer removed from CONF but still re-registerable
 // (tombstone) must come back at its recorded position. The merged doc is sanitized
 // (over-depth subtrees dropped) so an invalid saved parent chain cannot poison it.
-import {
-  type OrderDoc,
-  PLACEMENT_SOURCE,
-  assignmentOf,
-  sanitizeOrderDoc,
-} from "./doc.js";
+import { PLACEMENT_SOURCE, assignmentOf, sanitizeOrderDoc } from "./doc.js";
 import { isValidRank, rankAfter, rankStart } from "./order.js";
+import type { OrderDoc } from "./type.js";
 
 /** The last valid rank across the saved doc; a hand-edited non-fractional rank
  *  is never fed to rankAfter (the default-only tail is clamped past valid ranks). */

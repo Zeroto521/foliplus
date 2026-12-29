@@ -25,20 +25,21 @@ import {
   isFilterConditionOwned,
   writeFilterCondition,
 } from "../command/filter.js";
-import { type LayerFilter, deepFreezeFilter } from "../model/filterAst.js";
+import { deepFreezeFilter } from "../model/filterAst.js";
 import {
-  type FilterNamespace,
-  type FilterRecord,
-  type ResolvedFilterIntent,
   filterNamespaceOf,
   projectFilterSlots,
   resolveFilterIntent,
 } from "../model/filterIntent.js";
 import type {
+  FilterNamespace,
+  FilterRecord,
   FilterSourceHost,
   FilterStore,
   FilterStoreAdapter,
-} from "../model/filterSource.js";
+  LayerFilter,
+  ResolvedFilterIntent,
+} from "../model/type.js";
 import { filtersEqual } from "../resolve/filterEval.js";
 import { createLogger } from "#platform/log.js";
 

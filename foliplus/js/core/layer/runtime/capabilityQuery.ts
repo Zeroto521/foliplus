@@ -1,6 +1,6 @@
 // core/layer/runtime/capabilityQuery — map/Leaflet lookups and layer-kind derivation.
 import * as CONST from "../const.js";
-import type { LayerKind } from "../model/layer.js";
+import type { LayerKind } from "../model/type.js";
 import { layerLookupOf } from "./layerLookup.js";
 import { internalLayers } from "#core/leafletAdapter.js";
 

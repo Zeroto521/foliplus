@@ -19,7 +19,7 @@
 // the declared candidate is absent (the control passes `undefined`), so
 // the branch taken here and the isIntentSet provenance verdict can never
 // disagree about which tier supplied the value.
-import type { AuthorZoomRange } from "#core/layer/model/layer.js";
+import type { AuthorZoomRange } from "#core/layer/model/type.js";
 
 /** The pure candidates of the zoom-range merge. `intent` is the stored
  *  `[lo, hi]` tuple exactly as persisted; `declared` is the author's

@@ -5,7 +5,8 @@
 // intent stamp live here so no caller can skip either, and the order doc has
 // exactly one assignment site outside the controller's boot seed.
 import { layerKeyOf } from "../model/default.js";
-import { type OrderDoc, isOrderDoc } from "../model/doc.js";
+import { isOrderDoc } from "../model/doc.js";
+import type { OrderDoc } from "../model/type.js";
 import { LAYER_REASON } from "../query/public.js";
 import type { LayerReason } from "../query/type.js";
 import type { LayerRole } from "../role.js";

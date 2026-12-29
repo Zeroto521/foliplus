@@ -5,9 +5,8 @@
 // `z` is the DFS leaf flatten of a role (branch does not change z semantics).
 import { ROLE } from "../const.js";
 import { layerKeyOf } from "../model/default.js";
-import { type OrderDoc, folderBareOf } from "../model/doc.js";
+import { folderBareOf } from "../model/doc.js";
 import {
-  type BranchKind,
   ORDER_KIND,
   ORDER_KIND_DESCRIPTOR,
   isBranchKind,
@@ -15,7 +14,7 @@ import {
   isLeafKind,
   layerIdOf,
 } from "../model/kind.js";
-import type { LayerRecord } from "../model/layer.js";
+import type { BranchKind, LayerRecord, OrderDoc } from "../model/type.js";
 import type { LayerRole } from "../role.js";
 import { derivePresenceIndex } from "../runtime/presence.js";
 import { type RoleAggregates, buildRoleAggregates } from "./aggregate.js";

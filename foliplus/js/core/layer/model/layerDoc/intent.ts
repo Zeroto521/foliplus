@@ -6,8 +6,9 @@
 // module-level codec, so one parser owns the slice. The codec understands the
 // shared structure only: a string-only rename map, opaque per-layer entries and
 // the filter slot envelope with its AST gate. It never names a control field.
-import { type LayerFilterState, parseFilterState } from "../filterIntent.js";
+import { parseFilterState } from "../filterIntent.js";
 import { parsePersistedFilter } from "../filterParse.js";
+import type { LayerFilterState } from "../type.js";
 import { LAYER_DOC_DOMAIN, layerDocDomainDispose, layerDocDomainOf } from "./record.js";
 import type { LayerIntentDoc, LayerIntentEntry } from "./type.js";
 import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";

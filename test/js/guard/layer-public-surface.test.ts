@@ -31,7 +31,7 @@ const BARREL = "foliplus/js/core/layer/index.ts";
  *  real export of one of them, so the table cannot name an arbitrary internal. */
 const FILTER_MODULES = [
   "foliplus/js/core/layer/runtime/filterStore.ts",
-  "foliplus/js/core/layer/model/filterSource.ts",
+  "foliplus/js/core/layer/model/type.ts",
   "foliplus/js/core/layer/model/filterIntent.ts",
   "foliplus/js/core/layer/model/filterAst.ts",
   "foliplus/js/core/layer/model/filterParse.ts",

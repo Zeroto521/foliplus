@@ -163,8 +163,6 @@ const INTENTIONAL_NO_TEST: Record<string, string> = {
     "the LayerDoc registry mechanism (record identity, per-map domain handles, the one debounce owner) is exercised through layerDoc/index.test.ts; the extraction added no behaviour of its own",
   "core/layer/model/filterAst":
     "declaration-only filter AST shape plus the FILTER_KIND/FILTER_OP vocabulary; both tables and their union derivations are pinned by the filter-kind/filter-op vocabulary guards, and the parser/evaluator behaviour by resolve/filterEval.test.ts",
-  "core/layer/model/filterSource":
-    "type-only filter store port contracts; behaviour is pinned by filterStore.test and the filter guards",
   "core/layer/model/util":
     "covered by the aggregate test/js/core/layer/command/operation.aggregate.test.ts",
 

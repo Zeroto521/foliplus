@@ -7,13 +7,9 @@
 // subtree: containers own no pane and no z slot, a subtree only prices its
 // leaves by DFS position, and a tombstoned leaf keeps its slot while leaving
 // the visible row list. Group/folder rows are panel grouping, not a z authority.
-import { ORDER_MAX_DEPTH, type OrderDoc, orderDepth } from "../model/doc.js";
-import {
-  type BranchKind,
-  ORDER_KIND_DESCRIPTOR,
-  type OrderKind,
-  isBranchKind,
-} from "../model/kind.js";
+import { ORDER_MAX_DEPTH, orderDepth } from "../model/doc.js";
+import { ORDER_KIND_DESCRIPTOR, isBranchKind } from "../model/kind.js";
+import type { BranchKind, OrderDoc, OrderKind } from "../model/type.js";
 
 /** A branch row: a folder or group header with its subtree leaves. */
 interface BranchRow {

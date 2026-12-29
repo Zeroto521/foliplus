@@ -10,8 +10,12 @@ import {
   PANE_ROLE,
   ROLE,
 } from "../const.js";
-import type { LayerFilter, LayerFilterModel } from "../model/filterAst.js";
-import type { LabelAwareLayer, LayerRecord } from "../model/layer.js";
+import type {
+  LabelAwareLayer,
+  LayerFilter,
+  LayerFilterModel,
+  LayerRecord,
+} from "../model/type.js";
 import { withCanvasLayerAlpha } from "../paint/canvasAlpha.js";
 import type { LayerRole } from "../role.js";
 import type { LayerRegistry } from "./layerRegistry.js";
@@ -22,6 +26,7 @@ import type {
   CreateCanvasOpts,
   CreateColorOpts,
   CreateLayersOpts,
+  CreateLayersPane,
   LayersHandle,
   PaneSpec,
   RegisterLayerOpts,
@@ -35,15 +40,6 @@ import { finalize } from "#platform/finalize.js";
 import { createLogger } from "#platform/log.js";
 import { throttleRaf } from "#platform/throttle.js";
 import { LABEL_CLASS } from "#ui/index.js";
-
-/** One entry in `CreateLayersOpts.panes`. The caller names the pane and its
- *  label semantics; the role and draw order come from the entry's position in
- *  the list — the first is the base, everything after it is a `sub`. */
-interface CreateLayersPane {
-  name: string;
-  /** Marks the leaves routed here as labels. See `PaneSpec.isLabel`. */
-  isLabel?: boolean;
-}
 
 /** Content options for `createSurface` — the discriminated-union branch. */
 type SurfaceContentOpts =
