@@ -25,12 +25,13 @@ The ``ALLOWLIST`` holds the documented exceptions. Two kinds exist, each with a
 real reason:
 
 * the face vocabulary *tables* (``_ICON_FACE_KEYS`` /
-  ``_MARKER_FACE_KEYS`` in ``face.py``) — their dict keys ARE the canonical
+  ``_MARKER_FACE_KEYS`` in ``foliplus/_declaration/face.py``) — their dict keys
+  ARE the canonical
   camelCase words by design, and ``test_face_vocabulary.py`` reads those tables
   through ``ast.literal_eval``, so the keys must stay string literals;
 * the filter ``kind`` discriminator comparison (``kind == "range"`` in
-  ``filter.py``) — a compile-time discriminated-union tag, which AGENTS §3.6
-  deliberately keeps out of the vocabulary tables.
+  ``foliplus/_declaration/filter.py``) — a compile-time discriminated-union tag,
+  which AGENTS §3.6 deliberately keeps out of the vocabulary tables.
 
 Known boundary: a bare string inside a set/sequence literal used as a
 membership test (``key in {"min", "max"}``) is a ``Set``/``List`` node, not a
