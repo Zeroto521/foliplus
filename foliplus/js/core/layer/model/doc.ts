@@ -1,5 +1,4 @@
 // core/layer/model/doc — the persisted layer-order document model.
-// Transient home; no new logic here.
 //
 // A document is a sparse tree of nodes (layers, folders, groups) keyed by a stable
 // node key. It is the single persisted order domain (layer_doc.order);

@@ -1,5 +1,4 @@
 // core/layer/model/merge — merge the saved order document over the defaults.
-// Transient home; no new logic here.
 //
 // The saved doc (user intent) wins per node: for every key the saved doc has, the
 // saved node replaces the default node (rank / parent / name / tombstone). Keys the
