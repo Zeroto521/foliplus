@@ -110,6 +110,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the export-facts producer resolves a layer by key (registry.get), never by scanning the layers array",
   "module-strong-map":
     "module-level strong maps never key on runtime objects; the object-key vocabulary is the tree's own weak keys plus host seeds, and each allowance is exact with a stale check",
+  "module-top-declarations":
+    "module-level data constants (non-function const/let/var) stay before the first top-level function/class; function-valued consts are exempt, and the exact late class-bootstrap and eager-container cases are a reasoned, stale-checked allowlist",
   "layerapi-privileged-face":
     "the public LayerApi is classified slot by slot (read/write/register/factory/action) with no privileged exception, every read slot's recursive type closure is plain data (Leaflet, DOM, LayerRecord and functions are failures), no slot is optional, and the public type module exports only contract types",
   "layer-public-surface":

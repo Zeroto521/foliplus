@@ -29,6 +29,13 @@ import { createLogger } from "#platform/log.js";
 
 const log = createLogger("EventBus");
 
+// Per-map instance storage (WeakMap so destroyed maps are GC'd). The factory
+// closure runs on first `get`, so the EventBus class below is only touched at
+// runtime, never at module init.
+const instances = perMap((map: L.Map) => new EventBus(map), {
+  onUnload: bus => bus.clear(),
+});
+
 /** A subscriber. Receives the payload first (the contract every in-tree
  *  emit passes) and the delivery metadata second — `meta.origin` answers
  *  "who initiated this change" when the producer declared one. A handler that
@@ -666,11 +673,6 @@ const publish = <K extends string>(
 };
 
 // ── Per-map instance ─────────────────────────────────────────────────────
-
-// Per-map instance storage (WeakMap so destroyed maps are GC'd).
-const instances = perMap((map: L.Map) => new EventBus(map), {
-  onUnload: bus => bus.clear(),
-});
 
 /** Build the frozen public read-only façade over the internal bus. */
 const subscriptionFaceOf = (bus: EventBus): EventSubscriptionAPI => {

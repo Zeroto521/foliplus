@@ -32,6 +32,11 @@ import { createLogger } from "#platform/log.js";
 
 const log = createLogger("slider");
 
+// The slider instance index lives with the class it indexes: sliderOf() and
+// finishSlidersIn() resolve an instance by host element, and the bubble
+// teardown path is reached through the instance's own destroy().
+const INSTANCES = new WeakMap<HTMLElement, Slider>();
+
 class Slider {
   readonly root: HTMLElement;
   private readonly opts: SliderOptions;
@@ -1052,11 +1057,6 @@ class Slider {
     }
   }
 }
-
-// The slider instance index lives with the class it indexes: sliderOf() and
-// finishSlidersIn() resolve an instance by host element, and the bubble
-// teardown path is reached through the instance's own destroy().
-const INSTANCES = new WeakMap<HTMLElement, Slider>();
 
 /** Register the instance that owns *host* (constructor path). */
 const registerSlider = (host: HTMLElement, slider: Slider): void => {

@@ -31,6 +31,10 @@ const PROJECTION_ORIGIN = {
  *  because a control registered, retired or re-attached a layer. */
 const REGISTRY_ORIGIN = { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN } as const;
 
+/** One channel per owner object (a LayerUI), so the baseline follows the
+ *  projection's own instance lifetime. */
+const channels = new WeakMap<object, LayerChangeChannel>();
+
 /** Registry identity check: a delta belongs to the entry that produced it. */
 type EntryIsCurrent = (entry: LayerRecord) => boolean;
 
@@ -147,10 +151,6 @@ class LayerChangeChannel {
     );
   }
 }
-
-/** One channel per owner object (a LayerUI), so the baseline follows the
- *  projection's own instance lifetime. */
-const channels = new WeakMap<object, LayerChangeChannel>();
 
 const changeChannelOf = (owner: object, events: EventBus): LayerChangeChannel => {
   let channel = channels.get(owner);
