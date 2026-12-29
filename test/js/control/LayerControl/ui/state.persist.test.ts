@@ -304,7 +304,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
         label: { configEntries: () => [] },
         layerRegistry: new Map(),
         layers: [],
-        replaySavedOrder: vi.fn(),
+        reapplyCurrentDoc: vi.fn(),
         map: { getContainer: () => document.createElement("div") },
       },
       focusController: { focusingLayerId: null },

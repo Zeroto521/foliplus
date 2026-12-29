@@ -51,7 +51,7 @@ const mockUI: LayerUI = makeDerivedUI({
       load: () => ({}),
       schedule: () => {},
     },
-    replaySavedOrder: () => {},
+    reapplyCurrentDoc: () => {},
   },
   T: (key: string) => key,
   uiContainer: document.createElement("div"),

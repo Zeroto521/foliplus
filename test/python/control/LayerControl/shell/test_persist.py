@@ -38,7 +38,7 @@ from ..helper_browser import LayerControlBrowserBase
 
 class TestPanelBrowser(LayerControlBrowserBase):
     def test_load_saved_order_restore_order(self, browser, tmp_path):
-        """loadSavedOrder restores previously saved order from localStorage."""
+        """reapplyCurrentDoc restores previously saved order from localStorage."""
         with use_page(
             self._make_page,
             browser,

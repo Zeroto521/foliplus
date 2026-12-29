@@ -37,7 +37,6 @@ import path from "node:path";
 const DIMENSION_REPLAY_CALL_NAMES = [
   "applyIntentState",
   "replayFilter",
-  "replaySavedOrder",
   "applyNameProjection",
   "applyBorderToLayer",
   "replayFillState",

@@ -307,7 +307,7 @@ describe("LayerController", () => {
     vi.spyOn(manager, "enforceOrder").mockImplementation(() => {
       throw new Error("order boom");
     });
-    const save = vi.spyOn(manager, "reapplyOrder");
+    const save = vi.spyOn(manager, "reapplyCurrentDoc");
 
     expect(() => manager.moveLayerUp("B")).toThrow("order boom");
 
@@ -335,7 +335,7 @@ describe("LayerController", () => {
     expect(changes).toEqual([]);
   });
 
-  it("syncs rows when only reapplyOrder fails, then throws that error", () => {
+  it("syncs rows when only reapplyCurrentDoc fails, then throws that error", () => {
     const { manager, ui } = initFixture({
       data: [
         { id: "A", name: "A", role: "overlay" },
@@ -344,7 +344,7 @@ describe("LayerController", () => {
     });
     const changes: string[] = [];
     ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, p => changes.push(p.id));
-    vi.spyOn(manager, "reapplyOrder").mockImplementation(() => {
+    vi.spyOn(manager, "reapplyCurrentDoc").mockImplementation(() => {
       throw new Error("save boom");
     });
 
@@ -373,7 +373,7 @@ describe("LayerController", () => {
     vi.spyOn(manager, "enforceOrder").mockImplementation(() => {
       throw new Error("order boom");
     });
-    vi.spyOn(manager, "reapplyOrder").mockImplementation(() => {
+    vi.spyOn(manager, "reapplyCurrentDoc").mockImplementation(() => {
       throw new Error("save boom");
     });
 
@@ -382,7 +382,7 @@ describe("LayerController", () => {
     // Both owed steps ran, and the second failure is recorded instead of
     // replacing the first.
     expect(warn).toHaveBeenCalledWith(
-      'reorder commit step "reapply-order" failed after an earlier error',
+      'reorder commit step "reapply-current-doc" failed after an earlier error',
       expect.any(Error),
     );
     expect(
