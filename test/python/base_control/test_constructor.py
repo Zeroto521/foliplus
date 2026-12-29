@@ -43,7 +43,7 @@ class TestBaseControlConstructor:
         # `from foliplus import BaseControl` re-binds the class, but the
         # module-level function lives on the real submodule — the property
         # calls the module-global, so the patch has to target it.
-        base_control_module = importlib.import_module("foliplus.base_control")
+        base_control_module = importlib.import_module("foliplus.BaseControl")
         cached = Template("cached template")
         monkeypatch.setattr(
             base_control_module, "_build_component_template", lambda name: cached

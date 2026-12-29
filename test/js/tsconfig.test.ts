@@ -406,7 +406,7 @@ const hasAsNever = (source: string): boolean =>
 /** Paths are repo-relative (`test/js/...`), the shape `rel` yields for the
  *  test-tree scan. Regenerate an entry only from its measured count. */
 const AS_NEVER_BASELINE = [
-  { f: "test/js/baseControl.test.ts", n: 2 },
+  { f: "test/js/BaseControl.test.ts", n: 2 },
   { f: "test/js/control/HeatmapControl/index.test.ts", n: 7 },
   { f: "test/js/control/HeatmapControl/manager/composition.test.ts", n: 6 },
   { f: "test/js/control/HeatmapControl/manager/persistence.test.ts", n: 6 },

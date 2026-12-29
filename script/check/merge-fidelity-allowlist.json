@@ -440,6 +440,11 @@
     "mainBlob": "3caf4267d95fd6b5185a5ec3ade7c76e63afbf2c"
   },
   {
+    "file": "foliplus/js/baseControl.ts",
+    "reason": "Main #2482 added the single-instance refusal path around bindOwner; this branch keeps that path (inert hidden container) and adds a dispose before rethrowing any other bind failure, so a conflicting event claim cannot leak the owner. No main hunk is reverted; the merged disk is the reviewed resolution.",
+    "mainBlob": "3b36318c95a7caa8845bfbdae0bfa737f923ddbd"
+  },
+  {
     "file": "test/js/guard/listener-guard.test.ts",
     "reason": "The BaseControl owner-release guard adds lines above the sanctioned on/onMap raw listeners, so the pinned lines move from main's 340/345 to the measured 347/352. The pin is recomputed from the merged file; no main listener rule or exemption is reverted.",
     "mainBlob": "ceae966d20fc7046035753acb0e7b6e588655910"
