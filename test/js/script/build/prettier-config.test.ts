@@ -8,7 +8,7 @@ describe("PrettierOptions", () => {
     // A file path, not a directory: for a directory resolveConfig() searches
     // from that directory's parent, which once found a sibling checkout's
     // config locally and nothing in CI.
-    const config = PrettierOptions as unknown as Record<string, unknown>;
+    const config = PrettierOptions;
     expect(Object.keys(config).length).toBeGreaterThan(0);
     expect(Array.isArray(config.plugins)).toBe(true);
     expect(Array.isArray(config.importOrder)).toBe(true);
