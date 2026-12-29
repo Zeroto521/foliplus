@@ -2,13 +2,7 @@
 
 from __future__ import annotations
 
-from .key import (
-    FILL_EXTRA_KEYS,
-    FILL_MODES,
-    VALUE_KEYS,
-    DeclarationKey,
-    ShellKey,
-)
+from .key import DeclarationKey, ModeKey, ShellKey
 from .opacity import normalize_opacity
 from .paint import _declared_hex
 from .reader import ModeShell, make_rejector, parse_mode_shell
@@ -16,9 +10,9 @@ from .reader import ModeShell, make_rejector, parse_mode_shell
 #: The fill declaration's vocabulary. Only the words and the per-mode extras
 #: differ from border's shell; the parse itself is shared (reader.py).
 _FILL_SHELL = ModeShell(
-    modes=FILL_MODES,
-    value_keys=VALUE_KEYS,
-    extra_keys=FILL_EXTRA_KEYS,
+    modes=ModeKey.fill_modes(),
+    value_keys=ShellKey.value_keys(),
+    extra_keys=ShellKey.fill_extra_keys(),
     missing_hint=(
         "without a mode, a field, a color or an opacity; expected "
         "{'mode': 'solid', 'color': ...} or {'field': ...}"
@@ -61,7 +55,7 @@ def normalize_fill(
     """
     # One spelling for the fill entry point, used both for the shell defects
     # and to point the opacity sub-key at the key the author actually wrote.
-    fill_source = source or f"foliplus[{DeclarationKey.FILL.value!r}]"
+    fill_source = source or f"foliplus[{DeclarationKey.FILL.quoted()}]"
     reject = make_rejector(owner, subject, kind=DeclarationKey.FILL, source=fill_source)
     parsed = parse_mode_shell(raw, _FILL_SHELL, reject)
     if parsed is None:

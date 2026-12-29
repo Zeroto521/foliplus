@@ -155,6 +155,12 @@ const bareWord = (word: string): string => word.trim().replace(/^["']|["']$/g, "
 const pyLiteralWords = (literal: string): string[] =>
   literal.split(",").map(bareWord).filter(Boolean);
 
+/** Member values out of a Python StrEnum class body, in declaration order.
+ *  The locator captures the class body (``NAME = "value"`` lines); a member is
+ *  a ``str`` subclass, so the values are the twin words. */
+const pyEnumBodyWords = (body: string): string[] =>
+  [...body.matchAll(/^\s+([A-Z_][A-Z0-9_]*)\s*=\s*"([^"]+)"/gm)].map(m => m[2]);
+
 /** Quoted values out of a JS const object body, in declaration order.
  *  A non-literal entry (e.g. ``DEFAULT: CONFIG.agg``) is a runtime default,
  *  not a vocabulary word, so it is excluded — but only when its key is in
@@ -889,16 +895,16 @@ const TWIN_SUBJECTS: TwinSubject[] = [
     name: "declaration shell keys",
     reason:
       "the Python mode-shell key tuple and the JS border reader's KNOWN_KEYS accept one word set",
-    py: { file: PY_KEY, locator: /SHELL_KEYS = \(([\s\S]*?)\)/ },
+    py: { file: PY_KEY, locator: /class ShellKey\b[^\n]*\n([\s\S]*?)\n(?=class )/ },
     js: {
       file: JS_DECLARED_PARSE,
       locator: /KNOWN_KEYS: ReadonlySet<string> = new Set\(\[([\s\S]*?)\]\)/,
     },
     compare: (py, js) => {
-      // The Python tuple is the source and the JS set mirrors it; both are
-      // unordered, so compare sorted words - a missing or extra key fails.
+      // The Python StrEnum class is the source and the JS set mirrors it; both
+      // are unordered, so compare sorted words - a missing or extra key fails.
       assertCrossLangLiteral(
-        JSON.stringify(pyLiteralWords(py).sort()),
+        JSON.stringify(pyEnumBodyWords(py).sort()),
         JSON.stringify(pyLiteralWords(js).sort()),
         "declaration shell keys",
       );
@@ -907,7 +913,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
   {
     name: "declaration mode: follow_fill",
     reason: "the Python border mode word and the JS border reader accept one spelling",
-    py: { file: PY_KEY, locator: /MODE_FOLLOW_FILL = "(\w+)"/ },
+    py: { file: PY_KEY, locator: /FOLLOW_FILL = "(\w+)"/ },
     js: {
       file: JS_DECLARED_PARSE,
       locator: /DECLARED_BORDER_MODE_FOLLOW_FILL = "(\w+)"/,
@@ -916,7 +922,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
   {
     name: "declaration mode: value",
     reason: "the Python value mode word and the JS border reader accept one spelling",
-    py: { file: PY_KEY, locator: /MODE_VALUE = "(\w+)"/ },
+    py: { file: PY_KEY, locator: /VALUE = "(\w+)"/ },
     js: {
       file: JS_DECLARED_PARSE,
       locator: /DECLARED_BORDER_MODE_VALUE = "(\w+)"/,
@@ -925,7 +931,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
   {
     name: "declaration mode: solid",
     reason: "the Python solid mode word and the JS border reader accept one spelling",
-    py: { file: PY_KEY, locator: /MODE_SOLID = "(\w+)"/ },
+    py: { file: PY_KEY, locator: /SOLID = "(\w+)"/ },
     js: {
       file: JS_DECLARED_PARSE,
       locator: /DECLARED_BORDER_MODE_SOLID = "(\w+)"/,
@@ -935,7 +941,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
     name: "declaration mode: original",
     reason:
       "the Python original mode word and the JS border reader accept one spelling",
-    py: { file: PY_KEY, locator: /MODE_ORIGINAL = "(\w+)"/ },
+    py: { file: PY_KEY, locator: /ORIGINAL = "(\w+)"/ },
     js: {
       file: JS_DECLARED_PARSE,
       locator: /DECLARED_BORDER_MODE_ORIGINAL = "(\w+)"/,
@@ -945,7 +951,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
     name: "fill shell opacity key",
     reason:
       "the Python fill paint extra and the JS fill reader name the opacity sub-key the same",
-    py: { file: PY_KEY, locator: /^OPACITY_KEY = "(\w+)"/m },
+    py: { file: PY_KEY, locator: /^\s*OPACITY = "(\w+)"/m },
     js: {
       file: JS_DECLARED_FILL,
       locator: /KNOWN_KEYS: ReadonlySet<string> = new Set\(\[([\s\S]*?)\]\)/,
@@ -1018,7 +1024,7 @@ describe("twin table hygiene", () => {
 
 describe("crossLangLiteral locator", () => {
   it("returns the first capture group for a matching locator", () => {
-    expect(extractLiteral(PY_KEY, /MODE_VALUE = "(\w+)"/)).toBe("value");
+    expect(extractLiteral(PY_KEY, /VALUE = "(\w+)"/)).toBe("value");
   });
 
   it("goes RED when a locator matches nothing", () => {

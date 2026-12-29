@@ -8,13 +8,7 @@ import re
 from typing import Any, Literal
 
 from .._whitespace import trim_shared_whitespace
-from .key import (
-    BORDER_EXTRA_KEYS,
-    BORDER_MODES,
-    VALUE_KEYS,
-    DeclarationKey,
-    ShellKey,
-)
+from .key import DeclarationKey, ModeKey, ShellKey
 from .reader import ModeShell, Reject, make_rejector, parse_mode_shell
 
 #: The CSS hex shapes a declared marker chassis color may take (#rgb or
@@ -31,9 +25,9 @@ _HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$")
 #: The border declaration's vocabulary. Only the words and the per-mode extras
 #: differ from fill's shell; the parse itself is shared (reader.py).
 _BORDER_SHELL = ModeShell(
-    modes=BORDER_MODES,
-    value_keys=VALUE_KEYS,
-    extra_keys=BORDER_EXTRA_KEYS,
+    modes=ModeKey.border_modes(),
+    value_keys=ShellKey.value_keys(),
+    extra_keys=ShellKey.border_extra_keys(),
     missing_hint=(
         "without a mode or a field; expected {'mode': 'follow_fill'}, "
         "{'field': ...} or {'color': ...}"

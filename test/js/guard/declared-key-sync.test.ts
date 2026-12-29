@@ -101,10 +101,11 @@ const jsDeclaredKeys = (): string[] =>
 /** Pull the declaration-key value set out of the Python DeclarationKey enum. */
 const pyDeclaredKeyMapFrom = (src: string): Record<string, string> => {
   const out: Record<string, string> = {};
-  // The top-level namespace keys are exactly the DeclarationKey StrEnum members:
+  // The top-level namespace keys are exactly the DeclarationKey members:
   // the sub-key domains (LabelKey / FilterKey / ...) are NOT top-level keys, so
   // scanning every *_KEY assignment would misread them as declaration keys.
-  const body = src.match(/class DeclarationKey\(StrEnum\):([\s\S]*?)(?=\nclass |$)/);
+  // The base is the shared Key class, so the base name is not pinned.
+  const body = src.match(/class DeclarationKey\(\w+\):([\s\S]*?)(?=\nclass |$)/);
   if (!body) {
     throw new Error(
       "declared-key-sync: could not locate the DeclarationKey enum in key.py",

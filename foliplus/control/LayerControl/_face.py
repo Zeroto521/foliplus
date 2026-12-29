@@ -53,7 +53,7 @@ def declared_icon(item: Layer, layer_name: str) -> dict[str, object] | None:
         namespace.get(DeclarationKey.ICON),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
-        source=f"foliplus[{DeclarationKey.ICON.value!r}]",
+        source=f"foliplus[{DeclarationKey.ICON.quoted()}]",
     )
 
 
@@ -72,5 +72,5 @@ def declared_marker(item: Layer, layer_name: str) -> dict[str, object] | None:
         namespace.get(DeclarationKey.MARKER),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
-        source=f"foliplus[{DeclarationKey.MARKER.value!r}]",
+        source=f"foliplus[{DeclarationKey.MARKER.quoted()}]",
     )

@@ -1,11 +1,17 @@
 """The declaration-key vocabulary shared by every module in this package.
 
-Every cross-boundary key word is one ``enum.StrEnum`` member, grouped by the
-semantic domain that owns it. A member is a ``str`` subclass, so it is usable
-directly as a dict key, a JSON value and a comparison operand; ``.value`` gives
-the plain string where a repr or a non-Enum-typed slot needs it. The class is
-the type annotation (``LabelKey``) and the members are the values
-(``LabelKey.IS_SHOWN``); a consumer never spells a word by hand.
+Every cross-boundary key word is one ``Key`` member, grouped by the semantic
+domain that owns it. ``Key`` is the one base class: a member is a ``str``
+subclass, so it is usable directly as a dict key, a JSON value, a comparison
+operand, a tuple element and a ``str()`` / ``join`` argument. ``words()``
+returns the members as one plain tuple and ``quoted()`` the ``repr(str(self))``
+form an error message names (``<Domain.MEMBER: 'value'>`` never leaks). A
+consumer never spells a word by hand.
+
+The class is the single source of the vocabulary; each domain enum owns its
+derived shapes as class methods (``words()``, the value-mode keys, the
+fill/border modes, the per-mode paint extras), so a consumer asks the enum for
+a shape instead of projecting it with ``.value``.
 """
 
 from __future__ import annotations
@@ -13,7 +19,26 @@ from __future__ import annotations
 from enum import StrEnum
 
 
-class DeclarationKey(StrEnum):
+class Key(StrEnum):
+    """The one base of the declaration-key families.
+
+    A member is a ``str`` subclass, so it fits wherever a plain string fits:
+    a dict key, a JSON value, a comparison operand, a tuple element, a
+    ``str()`` / ``join`` argument. ``words()`` returns the members as one plain
+    tuple and ``quoted()`` the quoted bare word an error message names.
+    """
+
+    @classmethod
+    def words(cls) -> tuple[str, ...]:
+        """The members as one plain tuple (each member is a str subclass)."""
+        return tuple(cls)
+
+    def quoted(self) -> str:
+        """``repr(str(self))``: the bare word in quotes, for an error message."""
+        return repr(str(self))
+
+
+class DeclarationKey(Key):
     """The per-layer ``foliplus={...}`` declaration namespace keys.
 
     ``fill`` is consumed by the JS panel straight off layer.options.foliplus;
@@ -34,7 +59,7 @@ class DeclarationKey(StrEnum):
     MARKER = "marker"
 
 
-class LabelKey(StrEnum):
+class LabelKey(Key):
     """The keys of one normalized label record (``CONF data[].label``).
 
     ``FIELD`` / ``COLOR`` are also ``ShellKey`` words; each domain owns its own
@@ -49,7 +74,7 @@ class LabelKey(StrEnum):
     IS_SHOWN = "is_shown"
 
 
-class ModeKey(StrEnum):
+class ModeKey(Key):
     """The mode words a fill/border shell may name.
 
     ``FOLLOW_FILL`` is border-only; ``VALUE`` / ``SOLID`` / ``ORIGINAL`` are
@@ -61,8 +86,18 @@ class ModeKey(StrEnum):
     ORIGINAL = "original"
     FOLLOW_FILL = "follow_fill"
 
+    @classmethod
+    def fill_modes(cls) -> tuple[str, ...]:
+        """The fill shell's mode words, in the reader's order."""
+        return (cls.SOLID, cls.VALUE, cls.ORIGINAL)
 
-class ShellKey(StrEnum):
+    @classmethod
+    def border_modes(cls) -> tuple[str, ...]:
+        """The border shell's mode words, in the reader's order."""
+        return (cls.FOLLOW_FILL, cls.VALUE, cls.SOLID, cls.ORIGINAL)
+
+
+class ShellKey(Key):
     """The mode-shell keys (a mode switch, flat value form and per-mode paint).
 
     Fill and border share one shell shape; these are the author-facing words of
@@ -78,8 +113,23 @@ class ShellKey(StrEnum):
     COLOR = "color"
     WEIGHT = "weight"
 
+    @classmethod
+    def value_keys(cls) -> tuple[str, ...]:
+        """The value-mode schema keys, in the reader's order."""
+        return (cls.FIELD, cls.METHOD, cls.CLASSES, cls.SCHEME, cls.KIND)
 
-class FilterKey(StrEnum):
+    @classmethod
+    def fill_extra_keys(cls) -> tuple[str, ...]:
+        """The fill shell's per-mode paint extras (color + opacity)."""
+        return (cls.COLOR, DeclarationKey.OPACITY)
+
+    @classmethod
+    def border_extra_keys(cls) -> tuple[str, ...]:
+        """The border shell's per-mode paint extras (color + stroke width)."""
+        return (cls.COLOR, cls.WEIGHT)
+
+
+class FilterKey(Key):
     """The runtime filter AST atom keys (``CONF filter``).
 
     ``KIND`` / ``FIELD`` are also ``ShellKey`` words; the atom shape both
@@ -95,7 +145,7 @@ class FilterKey(StrEnum):
     MAX = "max"
 
 
-class FaceKey(StrEnum):
+class FaceKey(Key):
     """The canonical camelCase face sub-keys.
 
     The normalized face record uses the camelCase spelling; ``COLOR`` is also a
@@ -107,14 +157,14 @@ class FaceKey(StrEnum):
     COLOR_OPACITY = "colorOpacity"
 
 
-class ZoomRangeKey(StrEnum):
+class ZoomRangeKey(Key):
     """The zoom-range record keys (``{"min": ..., "max": ...}``)."""
 
     MIN = "min"
     MAX = "max"
 
 
-class ConfKey(StrEnum):
+class ConfKey(Key):
     """The LayerControl CONF payload keys (the row and payload level).
 
     The declaration keys above (``DeclarationKey.LABEL`` / ``DeclarationKey.FOLDER``
@@ -133,7 +183,7 @@ class ConfKey(StrEnum):
     IS_FOLDED = "is_folded"
 
 
-class FillAuthorKey(StrEnum):
+class FillAuthorKey(Key):
     """The fill-author payload keys (``CONF data[].fill_author``).
 
     ``KIND`` / ``METHOD`` are also ``ShellKey`` words; the rest are
@@ -169,60 +219,3 @@ FOLDER_NAME_MAX = 64
 #: form emits it so CONF carries a complete AST atom. It is a field NAME, not a
 #: declaration key, so it is a plain string rather than a vocabulary member.
 MEASURE_TYPE_FIELD = "type"
-
-# ── Guard-pinned cross-stack literals ──────────────────────────────────────
-# test/js/guard/twin-literal-sync.test.ts regex-reads these exact literal
-# lines (the ``SHELL_KEYS`` tuple, the ``MODE_*`` words, ``OPACITY_KEY``)
-# as the Python side of the cross-stack twin. Do NOT rewrite them into derived
-# aliases or Enum members: the guard needs the literal spelling. They equal the
-# corresponding ``ShellKey`` / ``ModeKey`` / ``DeclarationKey`` members.
-
-#: The mode-shell keys, in the JS border reader's KNOWN_KEYS order.
-SHELL_KEYS = (
-    "mode",
-    "field",
-    "method",
-    "classes",
-    "scheme",
-    "kind",
-    "color",
-    "weight",
-)
-#: The mode words (twin-literal-sync pins).
-MODE_VALUE = "value"
-MODE_SOLID = "solid"
-MODE_ORIGINAL = "original"
-MODE_FOLLOW_FILL = "follow_fill"
-#: The whole-layer opacity declaration key (twin-literal-sync pin).
-OPACITY_KEY = "opacity"
-
-# ── Derived tuples for the existing consumers / shape descriptors ──────────
-# These are the guard-visible / shape-descriptor forms of the vocabulary. The
-# ``.value`` projection keeps the tuple a plain ``tuple[str, ...]`` the
-# ModeShell and the JS-reader word sets expect.
-
-#: The label-record keys, in the JS reader's KNOWN order.
-LABEL_KEYS = tuple(k.value for k in LabelKey)
-#: The value-mode schema keys, in the JS reader's order.
-VALUE_KEYS = (
-    ShellKey.FIELD.value,
-    ShellKey.METHOD.value,
-    ShellKey.CLASSES.value,
-    ShellKey.SCHEME.value,
-    ShellKey.KIND.value,
-)
-#: The fill shell's modes and its paint extras (color + opacity).
-FILL_MODES = (
-    ModeKey.SOLID.value,
-    ModeKey.VALUE.value,
-    ModeKey.ORIGINAL.value,
-)
-FILL_EXTRA_KEYS = (ShellKey.COLOR.value, DeclarationKey.OPACITY.value)
-#: The border shell's modes and its paint extras (color + stroke width).
-BORDER_MODES = (
-    ModeKey.FOLLOW_FILL.value,
-    ModeKey.VALUE.value,
-    ModeKey.SOLID.value,
-    ModeKey.ORIGINAL.value,
-)
-BORDER_EXTRA_KEYS = (ShellKey.COLOR.value, ShellKey.WEIGHT.value)

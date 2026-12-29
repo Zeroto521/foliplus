@@ -29,7 +29,7 @@ import math
 import numbers
 from typing import Literal, get_args
 
-from .key import LABEL_KEYS, DeclarationKey, LabelKey
+from .key import DeclarationKey, LabelKey
 from .paint import _declared_hex, trim_declared_string
 from .reader import make_rejector, require_mapping, warn_declaration
 
@@ -53,11 +53,11 @@ NUMBER_FORMATS: tuple[str, ...] = get_args(NumberStyle)
 LABEL_SIZE_MIN = 6
 LABEL_SIZE_MAX = 32
 
-#: The keys the block accepts - the dimensions the style drawer's label row
-#: can set. A reported unknown key is dropped; the remaining keys still apply.
-#: The booleans carry the is_ prefix (is_shown / is_collision_avoided) so the
-#: label-record keys stay unambiguous against the flat surfaces' label_* keys.
-_LABEL_KEYS = LABEL_KEYS
+# The keys the block accepts - the dimensions the style drawer's label row
+# can set. A reported unknown key is dropped; the remaining keys still apply.
+# The booleans carry the is_ prefix (is_shown / is_collision_avoided) so the
+# label-record keys stay unambiguous against the flat surfaces' label_* keys.
+# ``LabelKey.words()`` is the one source; there is no module-level alias.
 
 
 def normalize_label(
@@ -104,8 +104,10 @@ def normalize_label(
     # key=repr keeps a mixed-type payload ({1: ..., "field": ...}) from raising
     # inside sorted: a malformed declaration warns, it never takes the page
     # down.
-    for key in sorted((key for key in raw if key not in _LABEL_KEYS), key=repr):
-        message = f"with unknown key {key!r}; expected only {', '.join(_LABEL_KEYS)}"
+    for key in sorted((key for key in raw if key not in LabelKey.words()), key=repr):
+        message = (
+            f"with unknown key {key!r}; expected only {', '.join(LabelKey.words())}"
+        )
         reject(message, message)
 
     record: dict[str, object] = {}

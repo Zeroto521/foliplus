@@ -28,16 +28,6 @@ from typing import Any
 from .key import ModeKey, ShellKey
 from .warning import warn_foliplus
 
-
-def _word(value: str | StrEnum) -> str:
-    """The plain string behind a vocabulary member (or the string itself).
-
-    An ``enum.StrEnum`` member's ``repr`` is ``<Domain.MEMBER: 'value'>``, not
-    ``'value'``, so a message that quotes the word must read ``.value``.
-    """
-    return value.value if isinstance(value, StrEnum) else value
-
-
 #: Reports one rejected declaration value.
 #: ``message`` is the human phrase after the declared thing; ``reason`` is the
 #: short de-duplication token (``owner:subject:kind:reason``) for the same
@@ -80,7 +70,7 @@ def warn_declaration(
     warn_foliplus(
         f"{owner}:{subject or '-'}:{kind}:{reason}",
         f"{declaration_site(owner, subject)} declares "
-        f"{target or f'foliplus[{_word(kind)!r}]'} {message} - {outcome}",
+        f"{target or f'foliplus[{str(kind)!r}]'} {message} - {outcome}",
     )
 
 
@@ -105,7 +95,7 @@ def make_rejector(
     declared = (
         target
         if target is not None
-        else source or f"foliplus[{_word(default_key or kind)!r}]"
+        else source or f"foliplus[{str(default_key or kind)!r}]"
     )
 
     def reject(message: str, reason: str) -> None:
@@ -211,7 +201,7 @@ def parse_mode_shell(
     for key in sorted((key for key in raw if key not in allowed), key=repr):
         message = (
             f"with unknown key {key!r}; expected only "
-            f"{', '.join(sorted(allowed, key=_word))}"
+            f"{', '.join(sorted(allowed, key=str))}"
         )
         reject(message, message)
 
@@ -229,17 +219,17 @@ def parse_mode_shell(
             reject(shell.missing_hint, shell.missing_hint)
             return None
     elif mode not in shell.modes:
-        expected = ", ".join(repr(_word(word)) for word in shell.modes[:-1])
+        expected = ", ".join(repr(str(word)) for word in shell.modes[:-1])
         message = (
-            f"with a mode {_word(mode)!r}; expected {expected} "
-            f"or {_word(shell.modes[-1])!r}"
+            f"with a mode {str(mode)!r}; expected {expected} "
+            f"or {str(shell.modes[-1])!r}"
         )
         reject(message, message)
         return None
 
     if mode != ModeKey.VALUE:
         if has_field:
-            message = f"with a field; {_word(mode)!r} contradicts a value-mode field"
+            message = f"with a field; {str(mode)!r} contradicts a value-mode field"
             reject(message, message)
             return None
         extra = [
@@ -247,7 +237,7 @@ def parse_mode_shell(
         ]
         if extra:
             message = (
-                f"with {', '.join(extra)}; {_word(mode)!r} does not classify by value"
+                f"with {', '.join(extra)}; {str(mode)!r} does not classify by value"
             )
             reject(message, message)
             return None
@@ -259,7 +249,7 @@ def parse_mode_shell(
         return None
 
     if mode != ModeKey.SOLID and ShellKey.COLOR in raw:
-        message = f"with a color; {_word(mode)!r} contradicts a solid color"
+        message = f"with a color; {str(mode)!r} contradicts a solid color"
         reject(message, message)
         return None
 
