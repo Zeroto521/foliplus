@@ -53,7 +53,7 @@ import { createLogger } from "#platform/log.js";
  *  of the picture, so say so instead of producing a silently shadowless
  *  export. */
 /** Wait one animation frame so the browser commits layout the caller just
- *  forced.  `session.doRender` hides the export chrome and reads
+ *  forced.  `session.renderExport` hides the export chrome and reads
  *  `offsetHeight` in the same task that calls `render()`; a rect read before
  *  that layout is committed is a transient one (a shadow pane measured at
  *  (-128,-72) painted its shadow 256x144 canvas px away from the icon — the
@@ -184,7 +184,7 @@ class ExportRenderer {
       throw new Error(this.log.msg(this.T("err_crop_too_small")));
     }
     // Stats are per-render: a repeated render (e.g. the enlarged path calling
-    // doRender again) must not carry the previous attempt's failures forward.
+    // renderExport again) must not carry the previous attempt's failures forward.
     this.tileFailures = [];
 
     // Progress must be reportable from the moment the canvas is created, so it

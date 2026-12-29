@@ -182,7 +182,7 @@ describe("ExportControl entry -- destroying mid-export", () => {
     };
 
     // Arm the state an in-flight export owns.  Nothing here stands in for the
-    // pipeline: the overlay and the map lock are created exactly as doExport
+    // pipeline: the overlay and the map lock are created exactly as startExport
     // creates them, so destroy() is measured against what the export actually
     // leaves behind.
     manager.setExportPhase("exporting");

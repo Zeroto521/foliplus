@@ -278,7 +278,7 @@ const lockCropBox = (mgr: ExportManager, skipHint = false) => {
     confirm: {
       title: mgr.T("btn_export"),
       svg: Icons.ICON_DOWNLOAD,
-      onclick: () => mgr.doExport(),
+      onclick: () => mgr.startExport(),
     },
     cancel: {
       title: mgr.T("btn_cancel"),
@@ -365,7 +365,7 @@ const removeCropBox = (mgr: ExportManager) => {
   mgr.cropState = null;
   // Box removed → restore Leaflet's keyboard handler (normal map interaction).
   syncCropKeyboard(mgr);
-  // Only the crop phase releases the "selecting" claim: doExport() writes
+  // Only the crop phase releases the "selecting" claim: startExport() writes
   // "exporting" before it removes the box, so an unconditional release here
   // would collapse the export's own mode (P1-1).
   if (mgr.exportPhase === EXPORT_PHASE.CROP) mgr.setExportPhase(EXPORT_PHASE.IDLE);

@@ -99,7 +99,7 @@ class ExportManager {
     return this.exportPhase === EXPORT_PHASE.EXPORTING;
   }
   /** Generation of the render in flight; teardown bumps it so a canvas or
-   *  progress callback from a retired pipeline is dropped (see doRender). */
+   *  progress callback from a retired pipeline is dropped (see renderExport). */
   renderToken: number;
   isPixelOverLimit: boolean;
   lastScreenRect: CropRect | null;
@@ -216,17 +216,17 @@ class ExportManager {
   unlockMap(): void {
     return this.parts.persistence.unlockMap();
   }
-  doExport(): void {
-    return this.parts.session.doExport();
+  startExport(): void {
+    return this.parts.session.startExport();
   }
-  doRender(
+  renderExport(
     r: CropRect,
     scaleValue: number,
     bg: string | undefined,
     geoBounds: GeoBounds | undefined,
     onProgress?: (percent: number) => void,
   ): Promise<void> {
-    return this.parts.session.doRender(r, scaleValue, bg, geoBounds, onProgress);
+    return this.parts.session.renderExport(r, scaleValue, bg, geoBounds, onProgress);
   }
   enlargeAndRender(
     r: CropRect,

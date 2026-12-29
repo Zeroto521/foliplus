@@ -1,5 +1,5 @@
-// control/ExportControl/session — export session pipeline from doExport through cleanup
-// ExportControl export session pipeline — doExport through cleanup.
+// control/ExportControl/session — export session pipeline from startExport through cleanup
+// ExportControl export session pipeline — startExport through cleanup.
 // Bodies take the ExportHost; composition.ts binds one host and the manager's
 // explicit class methods delegate here, so cross-part calls stay spyable.
 import * as CONST from "./const.js";
@@ -48,7 +48,7 @@ const canvasToBlob = (
     canvas.toBlob(b => resolve(b), mimeType, quality);
   });
 
-const doExport = (m: ExportHost) => {
+const startExport = (m: ExportHost) => {
   if (m.isExporting || !m.cropState) return;
   // Symmetric lock with the other interactive components (measure / focus).
   if (guardBlocked(m.map, CONFIG.name, T("blocked"), CONST.exportBlockers(T))) {
@@ -129,13 +129,13 @@ const doExport = (m: ExportHost) => {
 
   if (needsBigger && geoBounds?.nw) {
     m.enlargeAndRender(cropRect, scaleValue, bg, geoBounds, vpW, vpH, onProgress);
-  } else void m.doRender(cropRect, scaleValue, bg, geoBounds, onProgress);
+  } else void m.renderExport(cropRect, scaleValue, bg, geoBounds, onProgress);
 };
 
 /** Render the crop area to a canvas and trigger download.  Returns the
  *  render promise so callers (e.g. enlargeAndRender) can chain work
  *  after the render completes. */
-const doRender = (
+const renderExport = (
   m: ExportHost,
   cropRect: CropRect,
   scaleValue: number,
@@ -251,7 +251,7 @@ const enlargeAndRender = (
       return;
     }
     void m
-      .doRender(cropRect, scaleValue, bg, geoBounds, onProgress)
+      .renderExport(cropRect, scaleValue, bg, geoBounds, onProgress)
       .finally(restore)
       .catch(() => undefined);
   });
@@ -418,9 +418,9 @@ const endExport = (m: ExportHost) => {
  * Falls back to a plain image download if geo bounds are unavailable.
  */
 const downloadGeoTiff = (m: ExportHost, canvas: HTMLCanvasElement, name: string) => {
-  // doExport() clears cropState via removeCropBox() before the render
+  // startExport() clears cropState via removeCropBox() before the render
   // callback fires, so cropState.geoBounds is gone by the time we
-  // reach downloadGeoTiff.  Use the geoBounds saved in doExport
+  // reach downloadGeoTiff.  Use the geoBounds saved in startExport
   // (m.savedBounds) as the primary source, falling back to
   // cropState.geoBounds for programmatic/called-outside-export use.
   const geoBounds = m.savedBounds ?? m.cropState?.geoBounds;
@@ -566,8 +566,8 @@ const abortExport = (m: ExportHost) => {
 const sessionMethods = {
   abortExport,
   claimDownload,
-  doExport,
-  doRender,
+  startExport,
+  renderExport,
   downloadGeoTiff,
   endExport,
   enlargeAndRender,

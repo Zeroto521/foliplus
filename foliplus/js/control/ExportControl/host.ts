@@ -92,8 +92,8 @@ interface ExportHost {
   checkPixelLimit(r: CropRect): void;
   claimDownload(blob: Blob, filename: string): void;
   defaultRect(): CropRect;
-  doExport(): void;
-  doRender(
+  startExport(): void;
+  renderExport(
     r: CropRect,
     scaleValue: number,
     bg: string | undefined,

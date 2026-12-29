@@ -398,7 +398,7 @@ const onKeyDown = (m: ExportHost, event: KeyboardEvent) => {
     else m.removeCropBox();
   } else if (event.key === "Enter") {
     if (m.isEditing()) m.lockCropBox();
-    else if (m.cropState?.isLocked) m.doExport();
+    else if (m.cropState?.isLocked) m.startExport();
   } else if (event.key === "r" || event.key === "R") {
     // R: reset the crop box to the default centered size. Stop any
     // running nudge loop first so the box stays put after reset instead

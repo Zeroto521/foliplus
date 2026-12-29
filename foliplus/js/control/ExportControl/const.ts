@@ -258,7 +258,7 @@ const currentFormat = (): FormatSpec =>
 
 /**
  * Components that can hold a mode an export session conflicts with. The one
- * source for the four-entry blocker tuple: `showCropBox` and `doExport` both
+ * source for the four-entry blocker tuple: `showCropBox` and `startExport` both
  * read it, so the two entries into the same mode cannot claim different
  * owners (P2-10).
  */
