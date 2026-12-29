@@ -262,11 +262,11 @@ const currentFormat = (): FormatSpec =>
  * read it, so the two entries into the same mode cannot claim different
  * owners (P2-10).
  */
-const exportBlockers = (T: (key: string) => string) => [
-  { blockedBy: COMPONENTS.MeasureControl, text: T("blocked_measure") },
-  { blockedBy: COMPONENTS.LayerControl, text: T("blocked_layer") },
-  { blockedBy: COMPONENTS.SearchControl, text: T("blocked_search") },
-  { blockedBy: COMPONENTS.LocateControl, text: T("blocked_locate") },
+const exportBlockers = (translate: (key: string) => string) => [
+  { blockedBy: COMPONENTS.MeasureControl, text: translate("blocked_measure") },
+  { blockedBy: COMPONENTS.LayerControl, text: translate("blocked_layer") },
+  { blockedBy: COMPONENTS.SearchControl, text: translate("blocked_search") },
+  { blockedBy: COMPONENTS.LocateControl, text: translate("blocked_locate") },
 ];
 
 // ============================================================================
