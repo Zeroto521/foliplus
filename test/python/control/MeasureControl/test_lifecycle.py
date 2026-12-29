@@ -383,8 +383,10 @@ class TestMeasureModeBrowser:
             page.evaluate(_js("MeasureControl/click_clear_button"))
             page.wait_for_timeout(300)
             # All sub-layers should be empty
-            subLayersEmpty = page.evaluate(_js("MeasureControl/read_sub_layers_empty"))
-            assert subLayersEmpty, "expected all sub-layers to be empty after clear"
+            sub_layers_empty = page.evaluate(
+                _js("MeasureControl/read_sub_layers_empty")
+            )
+            assert sub_layers_empty, "expected all sub-layers to be empty after clear"
             # Measurements should be empty
             meas = page.evaluate(_js("MeasureControl/read_measurements_length"))
             assert meas == 0, f"expected 0 measurements, got {meas}"

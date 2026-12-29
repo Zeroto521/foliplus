@@ -27,7 +27,7 @@ installed artifact; the wheel and sdist smoke runs live only in
 matrix" in script/README.md in sync when that boundary changes.
 
 Usage: python script/check/smoke-wheel.py
-Raises on the first failure (`SmokeFailure` for a bad artifact set,
+Raises on the first failure (`SmokeFailureError` for a bad artifact set,
 `AssertionError` for a render gap); exits non-zero only through that
 exception, so a traceback in CI means a broken wheel.
 """
@@ -41,7 +41,7 @@ from pathlib import Path
 from types import ModuleType
 
 
-class SmokeFailure(AssertionError):
+class SmokeFailureError(AssertionError):
     """A packaged wheel cannot render.
 
     Named rather than a bare `AssertionError` so a CI log can tell a broken
@@ -74,11 +74,11 @@ def check_manifest(dist_path: Path) -> list[str]:
     expected = {artifact_name(name, ext) for name in listed for ext in ("js", "css")}
     on_disk = {p.name for p in dist_path.iterdir() if p.is_file()}
     if expected - on_disk:
-        raise SmokeFailure(f"missing from dist/: {sorted(expected - on_disk)}")
+        raise SmokeFailureError(f"missing from dist/: {sorted(expected - on_disk)}")
     # manifest.json is written by the build alongside the bundles, not part
     # of the expected set — allow it, reject anything else.
     if on_disk - expected - {"manifest.json"}:
-        raise SmokeFailure(
+        raise SmokeFailureError(
             f"unexpected files in dist/: {sorted(on_disk - expected - {'manifest.json'})}"
         )
     return listed
@@ -111,7 +111,7 @@ def assert_not_source_checkout(foliplus: ModuleType) -> None:
         str(m.relative_to(repo_root)) for m in markers if m.is_dir() or m.is_file()
     ]
     if found:
-        raise SmokeFailure(
+        raise SmokeFailureError(
             f"imported foliplus from a source checkout at {pkg_dir} "
             f"({', '.join(found)} present) — not from an installed wheel; "
             "a good source tree would mask a broken wheel. "

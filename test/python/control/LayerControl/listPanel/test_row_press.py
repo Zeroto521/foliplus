@@ -171,8 +171,8 @@ class TestRowPressScopeBrowser:
             wash = self._sample_wash(page)
 
             # Open the ⋮ menu on the first overlay row.
-            ROW = ".foliplus-layer-item[data-layer-type=overlay]"
-            page.evaluate(_js("LayerControl/click_first_row_more_btn"), ROW)
+            row = ".foliplus-layer-item[data-layer-type=overlay]"
+            page.evaluate(_js("LayerControl/click_first_row_more_btn"), row)
             page.wait_for_selector(
                 ".foliplus-layer-more-menu.open", state="visible", timeout=5000
             )

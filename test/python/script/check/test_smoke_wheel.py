@@ -142,7 +142,7 @@ def test_check_manifest_reports_missing_css_half(tmp_path, controls, smoke):
     files = _pairs(controls)
     files.remove("foliplus-ScaleControl.min.css")
     dist = _write_dist(tmp_path, controls, files)
-    with pytest.raises(smoke.SmokeFailure, match="foliplus-ScaleControl.min.css"):
+    with pytest.raises(smoke.SmokeFailureError, match="foliplus-ScaleControl.min.css"):
         smoke.check_manifest(dist)
 
 
@@ -152,14 +152,14 @@ def test_check_manifest_reports_component_absent_from_disk(tmp_path, controls, s
     files.remove("foliplus-ScaleControl.min.js")
     files.remove("foliplus-ScaleControl.min.css")
     dist = _write_dist(tmp_path, controls, files)
-    with pytest.raises(smoke.SmokeFailure, match="missing from dist"):
+    with pytest.raises(smoke.SmokeFailureError, match="missing from dist"):
         smoke.check_manifest(dist)
 
 
 def test_check_manifest_rejects_unexpected_file(tmp_path, controls, smoke):
     """A stray file in dist/ is not a valid artifact set."""
     dist = _write_dist(tmp_path, controls, _pairs(controls) + ["foliplus-Stale.min.js"])
-    with pytest.raises(smoke.SmokeFailure, match="unexpected files"):
+    with pytest.raises(smoke.SmokeFailureError, match="unexpected files"):
         smoke.check_manifest(dist)
 
 
@@ -182,20 +182,20 @@ def test_check_manifest_names_the_missing_file(tmp_path, controls, smoke):
     files = _pairs(controls)
     files.remove("foliplus-ScaleControl.min.css")
     dist = _write_dist(tmp_path, controls, files)
-    with pytest.raises(smoke.SmokeFailure) as exc:
+    with pytest.raises(smoke.SmokeFailureError) as exc:
         smoke.check_manifest(dist)
     assert "missing from dist/" in str(exc.value)
     assert "foliplus-ScaleControl.min.css" in str(exc.value)
 
 
 def test_check_manifest_missing_manifest_is_not_a_smoke_failure(tmp_path, smoke):
-    """A missing manifest is an `OSError`, not a `SmokeFailure`: it means the
+    """A missing manifest is an `OSError`, not a `SmokeFailureError`: it means the
     wheel has no dist/ at all, which is a different diagnosis."""
     dist = tmp_path / "dist"
     dist.mkdir()
     with pytest.raises(Exception) as exc:
         smoke.check_manifest(dist)
-    assert not isinstance(exc.value, smoke.SmokeFailure)
+    assert not isinstance(exc.value, smoke.SmokeFailureError)
 
 
 # ── locate_controls ─────────────────────────────────────────────────
@@ -402,7 +402,7 @@ def test_main_refuses_a_missing_bundle(tmp_path, monkeypatch, smoke):
     pkg = _installed_tree(tmp_path, controls)
     (pkg / "dist" / "foliplus-ScaleControl.min.js").unlink()
     _stub_sys_modules(monkeypatch, smoke, pkg, controls)
-    with pytest.raises(smoke.SmokeFailure, match="missing from dist"):
+    with pytest.raises(smoke.SmokeFailureError, match="missing from dist"):
         smoke.main()
 
 
@@ -421,7 +421,7 @@ def test_assert_not_source_checkout_rejects_a_checkout(tmp_path, smoke):
     pkg = tmp_path / "foliplus"
     pkg.mkdir()
     (tmp_path / "pyproject.toml").write_text("", encoding="utf-8")
-    with pytest.raises(smoke.SmokeFailure) as exc:
+    with pytest.raises(smoke.SmokeFailureError) as exc:
         smoke.assert_not_source_checkout(_make_stub(pkg))
     message = str(exc.value)
     assert "source checkout" in message
@@ -433,7 +433,7 @@ def test_assert_not_source_checkout_marks_matter_independently(tmp_path, smoke):
     pkg = tmp_path / "foliplus"
     pkg.mkdir()
     (tmp_path / "test").mkdir()
-    with pytest.raises(smoke.SmokeFailure) as exc:
+    with pytest.raises(smoke.SmokeFailureError) as exc:
         smoke.assert_not_source_checkout(_make_stub(pkg))
     assert "test" in str(exc.value)
 
@@ -445,5 +445,5 @@ def test_assert_not_source_checkout_rejects_editable_install(tmp_path, smoke):
     pkg.mkdir()
     (tmp_path / "pyproject.toml").write_text("", encoding="utf-8")
     (tmp_path / "test").mkdir()
-    with pytest.raises(smoke.SmokeFailure):
+    with pytest.raises(smoke.SmokeFailureError):
         smoke.assert_not_source_checkout(_make_stub(pkg))
