@@ -320,7 +320,7 @@ avoidance.
 import geopandas as gpd
 
 gdf = gpd.read_file("districts.geojson")
-gdf.explore(foliplus={"label": {"field": "name", "collide": False}})
+gdf.explore(foliplus={"label": {"field": "name", "is_collision_avoided": False}})
 ```
 
 See the {ref}`declaration <label>` page.

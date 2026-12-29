@@ -407,7 +407,7 @@ domain, each domain optional.
 
 ```typescript
 type LayerStylePatch = {
-  label?: Partial<LabelConfig>; // show, field, color, size, format, collide
+  label?: Partial<LabelConfig>; // is_shown, field, color, size, format, is_collision_avoided
   border?: Partial<{ color: string; weight: number }>; // stroke
 };
 ```

@@ -16,14 +16,15 @@
 // Persistence projections (`toPersisted` / `loadFromPersisted`) own the
 // disk-shape bridge; `LayerControl/persistence/index.ts` still owns parse/serialize.
 import { LIVE, STYLE_KEYS } from "./dimensionVocabulary.js";
-import type {
-  IntentKey,
-  IntentRow,
-  LabelConfig,
-  LayerIntent,
-  LayerOverride,
-  LoadSource,
-  PersistedLayerState,
+import {
+  DIM,
+  type IntentKey,
+  type IntentRow,
+  type LabelConfig,
+  type LayerIntent,
+  type LayerOverride,
+  type LoadSource,
+  type PersistedLayerState,
 } from "#core/layer/index.js";
 
 const isOverrideKey = (key: IntentKey): key is LayerOverride =>
@@ -307,7 +308,7 @@ class LayerIntentStore {
       this.setValue(id, "name", name);
     }
     for (const [id, entry] of Object.entries(source.layers ?? {})) {
-      if (entry.label) this.setValue(id, "label", entry.label);
+      if (entry.label) this.setValue(id, DIM.LABEL, entry.label);
       this.seedProvenance(id, entry.overrides);
       for (const override of entry.overrides) {
         const value = entry[override];

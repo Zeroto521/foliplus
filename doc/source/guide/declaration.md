@@ -379,7 +379,7 @@ marker is an icon and has no fill to repaint.
 Declares the layer's feature text labels.
 
 ```python
-gdf.explore(foliplus={"label": {"field": "name", "collide": False}})
+gdf.explore(foliplus={"label": {"field": "name", "is_collision_avoided": False}})
 ```
 
 **Shape**: a mapping. `field` names the property to label; declaring it
@@ -390,11 +390,11 @@ turns the labels on. The optional keys:
 | `format`  | `auto`                     | `auto` / `int` / `comma` / `percent`          |
 | `color`   | `#ffffff`                  | hex only; `#rgb` normalized to `#rrggbb`      |
 | `size`    | `11` px                    | clamped to 6-32 px                            |
-| `collide` | page-level `label_collide` | whether labels take part in overlap avoidance |
-| `show`    | `True` once field declared | explicit on/off                               |
+| `is_collision_avoided` | page-level `label_collide` | whether labels take part in overlap avoidance |
+| `is_shown`    | `True` once field declared | explicit on/off                               |
 
 **Behavior**: declaring a field turns the layer's labels on (the built-in
-default is off). An explicit `show: false` names a field for the panel's
+default is off). An explicit `is_shown: false` names a field for the panel's
 starting point while keeping the map clean. Labels from different layers never
 avoid each other — the layers are stacked, so an upper layer simply covers the
 lower one's; the style panel overrides this per layer.
