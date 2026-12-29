@@ -575,21 +575,21 @@ export {
  *  Exported so tests can drive the exact CLI flow with an injected argv
  *  instead of spawning a process. */
 const main = (argv = process.argv.slice(2), deps = {}) => {
-  const args = parseArgs(argv);
-  if (args.help) {
+  const options = parseArgs(argv);
+  if (options.help) {
     console.log(help(SPEC));
     return EXIT_OK;
   }
   // Malformed input (an unknown flag, a non-numeric threshold) is an error —
   // running anyway would compare against the wrong threshold and report
   // success.
-  if (args.errors.length) {
-    console.error(args.errors.join("\n"));
+  if (options.errors.length) {
+    console.error(options.errors.join("\n"));
     console.error(help(SPEC));
     return EXIT_FUSE;
   }
-  const root = args.root ? resolve(args.root) : ROOT;
-  const code = args.emit ? emit(args, root, deps) : check(args, root, deps);
+  const root = options.root ? resolve(options.root) : ROOT;
+  const code = options.emit ? emit(options, root, deps) : check(options, root, deps);
   return code;
 };
 

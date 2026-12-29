@@ -324,16 +324,16 @@ const parseProbeArgs = argv => {
  * call it with a fixture root; the CLI wrapper below sets `process.exitCode`.
  */
 const main = (argv, env = process.env, root = ROOT) => {
-  const args = parseProbeArgs(argv);
+  const options = parseProbeArgs(argv);
   const report = buildReport(root);
   console.log(reportLines(report).join("\n"));
 
-  if (args.jsonPath) {
-    const out = path.resolve(root, args.jsonPath);
+  if (options.jsonPath) {
+    const out = path.resolve(root, options.jsonPath);
     fs.writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
-    console.log(`\nwrote ${args.jsonPath}`);
+    console.log(`\nwrote ${options.jsonPath}`);
   }
-  if (args.githubSummary && env.GITHUB_STEP_SUMMARY) {
+  if (options.githubSummary && env.GITHUB_STEP_SUMMARY) {
     fs.appendFileSync(env.GITHUB_STEP_SUMMARY, `${summaryLines(report).join("\n")}\n`);
   }
 
@@ -341,13 +341,13 @@ const main = (argv, env = process.env, root = ROOT) => {
     report.parseErrors.length > 0 ||
     report.dangling.length > 0 ||
     report.inlineJs.length > 0;
-  if (args.strict && failed) {
+  if (options.strict && failed) {
     console.error(
       "\nbrowser-probe: strict mode — parse errors or dangling references present",
     );
     return 1;
   }
-  if (!args.strict) {
+  if (!options.strict) {
     console.log("\nbrowser-probe: informational (use --strict to fail on errors)");
   }
   return 0;

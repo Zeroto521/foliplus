@@ -225,18 +225,18 @@ export {
  *  tests can drive the exact CLI flow with an injected argv instead of
  *  spawning a process. */
 const main = (argv = process.argv.slice(2), deps = {}) => {
-  const args = parseArgsWithBase(argv);
-  if (args.help) {
+  const options = parseArgsWithBase(argv);
+  if (options.help) {
     console.log(help(BASE_SPEC));
     return EXIT_OK;
   }
-  if (args.errors.length) {
-    console.error(args.errors.join("\n"));
+  if (options.errors.length) {
+    console.error(options.errors.join("\n"));
     console.error(help(BASE_SPEC));
     return EXIT_FUSE;
   }
-  const root = args.root ? resolve(args.root) : ROOT;
-  const code = fuse(args, root, deps);
+  const root = options.root ? resolve(options.root) : ROOT;
+  const code = fuse(options, root, deps);
   return code;
 };
 
