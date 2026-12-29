@@ -21,6 +21,7 @@ const JS_ROOT = resolve(ROOT, "foliplus/js");
 const LAYER_ROOT = "core/layer";
 const LAYER_DOC_DIR = "core/layer/model/layerDoc/";
 const LAYER_DOC_INDEX = `${LAYER_DOC_DIR}index.ts`;
+const LAYER_BARREL = `${LAYER_ROOT}/index.ts`;
 const LAYER_DOC_RECORD = `${LAYER_DOC_DIR}record.ts`;
 const CONTROL_ROOT = "control/LayerControl";
 /** The generic kernel that owns the record's single flush timer. */
@@ -155,6 +156,7 @@ const recordImporters = (sources: Map<string, string>): string[] => {
  *  and the two domain owners join it. A module outside the cluster that reaches
  *  the registry would bypass the door. */
 const RECORD_IMPORTERS = [
+  LAYER_BARREL,
   LAYER_DOC_INDEX,
   `${LAYER_DOC_DIR}intent.ts`,
   `${LAYER_DOC_DIR}order.ts`,

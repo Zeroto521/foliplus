@@ -93,7 +93,7 @@ const JS = resolve(ROOT, "foliplus/js");
 const ASSIGN = /assignment:\s*([^,\n};]+)/g;
 const ASSIGN_SITES: Record<string, readonly number[]> = {
   "foliplus/js/core/layer/command/present.ts": [108, 184, 193, 203, 225],
-  "foliplus/js/core/layer/model/default.ts": [67, 73, 79],
+  "foliplus/js/core/layer/model/default.ts": [66, 72, 78],
 };
 
 /** Strip comments but keep line numbers, so a hit names the real source line. */
