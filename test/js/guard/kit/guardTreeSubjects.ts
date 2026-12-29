@@ -253,6 +253,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "every registered component declares a mode role and the blocking matrix is derived, never hand-written",
   "nested-depth-clamp":
     "an over-deep order document is clamped to the render depth cap without dropping its leaves",
+  "naming-convention":
+    "the core naming rules: pure camelCase with abbreviations as words, first-letter propriety per identifier kind, no snake_case JS identifiers, and UPPER_SNAKE for module/class-level static-data constants, against a burn-down baseline",
   "no-underscore-param":
     "named _x parameters never reappear in foliplus/js; bare positional _ and __ are legal",
   "query-api-facade":
