@@ -481,7 +481,7 @@ describe("buildConfigSchema", () => {
         common: {},
         controls: {
           DemoControl: {
-            cfg: {
+            config: {
               ts: "ProviderOverrides",
               name: "ProviderOverrides",
               shape: { normalize: ["NormalizerSpec", "?"] },

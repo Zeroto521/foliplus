@@ -365,7 +365,7 @@ describe("LabelManager — config", () => {
       is_collision_avoided: true,
     });
 
-    const cfg = {
+    const config = {
       is_shown: true,
       field: "name",
       color: "#ff0000",
@@ -373,8 +373,8 @@ describe("LabelManager — config", () => {
       format: "auto" as const,
       is_collision_avoided: false,
     };
-    mgr.setConfig("l1", cfg);
-    expect(mgr.getConfig("l1")).toEqual(cfg);
+    mgr.setConfig("l1", config);
+    expect(mgr.getConfig("l1")).toEqual(config);
     expect(mgr.hasConfig("l1")).toBe(true);
     expect(mgr.configEntries()).toHaveLength(1);
   });
@@ -591,12 +591,12 @@ describe("LabelManager — author-declared label", () => {
           layerFind: () => null,
         });
 
-        const cfg = mgr.getConfig("l1");
-        expect(cfg.field).toBe("store");
-        expect(cfg.format).toBe(NUMBER_FORMAT.COMMA);
+        const config = mgr.getConfig("l1");
+        expect(config.field).toBe("store");
+        expect(config.format).toBe(NUMBER_FORMAT.COMMA);
         // The page-level default still owns an undeclared collide.
-        expect(cfg.is_collision_avoided).toBe(true);
-        expect(cfg.is_shown).toBe(true);
+        expect(config.is_collision_avoided).toBe(true);
+        expect(config.is_shown).toBe(true);
       },
     );
   });
@@ -613,11 +613,11 @@ describe("LabelManager — author-declared label", () => {
         layerFind: () => layer,
       });
 
-      const cfg = mgr.getConfig("l1");
+      const config = mgr.getConfig("l1");
       // The normalized record wins; the raw namespace is no longer a second
       // label channel (Python validates it and ships the record instead).
-      expect(cfg.field).toBe("store");
-      expect(cfg.format).toBe(CONST.DEFAULT_LABEL.format);
+      expect(config.field).toBe("store");
+      expect(config.format).toBe(CONST.DEFAULT_LABEL.format);
     });
   });
 
@@ -638,9 +638,9 @@ describe("LabelManager — author-declared label", () => {
           layerFind: () => layer,
         });
 
-        const cfg = mgr.getConfig("l1");
-        expect(cfg.field).toBe(CONST.DEFAULT_LABEL.field);
-        expect(cfg.is_shown).toBe(CONST.DEFAULT_LABEL.is_shown);
+        const config = mgr.getConfig("l1");
+        expect(config.field).toBe(CONST.DEFAULT_LABEL.field);
+        expect(config.is_shown).toBe(CONST.DEFAULT_LABEL.is_shown);
         expect(warn).not.toHaveBeenCalled();
       });
     } finally {
@@ -662,11 +662,11 @@ describe("LabelManager — author-declared label", () => {
           layerFind: () => null,
         });
 
-        const cfg = mgr.getConfig("l1");
-        expect(cfg.field).toBe("store");
+        const config = mgr.getConfig("l1");
+        expect(config.field).toBe("store");
         // The declaration is PARTIAL: an undeclared collide must stay off, not
         // be coerced to true. This is what coerceLabelFields would clobber.
-        expect(cfg.is_collision_avoided).toBe(false);
+        expect(config.is_collision_avoided).toBe(false);
       },
     );
   });
@@ -699,12 +699,12 @@ describe("LabelManager — author-declared label", () => {
         layerFind: () => null,
       });
 
-      const cfg = mgr.getConfig("l1");
+      const config = mgr.getConfig("l1");
       // #rgb was expanded and lowered by Python; the reader neither repeats
       // that nor re-clamps a value the normaliser already bounded.
-      expect(cfg.color).toBe("#00ff00");
-      expect(cfg.size).toBe(32);
-      expect(cfg.field).toBe("store");
+      expect(config.color).toBe("#00ff00");
+      expect(config.size).toBe(32);
+      expect(config.field).toBe("store");
     });
   });
 
@@ -717,9 +717,9 @@ describe("LabelManager — author-declared label", () => {
         layerFind: () => null,
       });
 
-      const cfg = mgr.getConfig("l1");
-      expect(cfg.field).toBe("store");
-      expect(cfg.is_shown).toBe(false);
+      const config = mgr.getConfig("l1");
+      expect(config.field).toBe("store");
+      expect(config.is_shown).toBe(false);
     });
   });
 
@@ -737,9 +737,9 @@ describe("LabelManager — author-declared label", () => {
         format: NUMBER_FORMAT.PERCENT,
       });
 
-      const cfg = mgr.getConfig("l1");
-      expect(cfg.field).toBe("other");
-      expect(cfg.format).toBe(NUMBER_FORMAT.PERCENT);
+      const config = mgr.getConfig("l1");
+      expect(config.field).toBe("other");
+      expect(config.format).toBe(NUMBER_FORMAT.PERCENT);
     });
   });
 

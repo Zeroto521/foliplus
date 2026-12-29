@@ -43,7 +43,7 @@ describe("style utility guards", () => {
 
   it("toggle handler tolerates a panel with no body, field select, or format row", () => {
     // Covers the three defensive null checks in the label toggle handler:
-    // `if (body)`, `fieldSel?.value ?? cfg.field`, and `if (fmtRow)`.
+    // `if (body)`, `fieldSel?.value ?? config.field`, and `if (fmtRow)`.
     // Removing the elements from the panel DOM exercises the false sides.
     const { ui } = initFixture();
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([

@@ -968,7 +968,7 @@ export const makeAuthorIcon = (
     withShadow?: boolean;
   } = {},
 ) => {
-  const cfg = {
+  const config = {
     className: opts.className ?? "awesome-marker",
     bg: opts.bg ?? "url(icon.png)",
     bgPosition: opts.bgPosition ?? "-24px 0",
@@ -980,22 +980,22 @@ export const makeAuthorIcon = (
   };
   const author: FakeAuthorIcon = {
     options: {
-      markerColor: cfg.markerColor,
-      iconColor: cfg.iconColor,
-      className: cfg.className,
-      iconSize: cfg.size,
-      iconAnchor: [cfg.size[0] / 2, cfg.size[1]],
-      popupAnchor: [0, -cfg.size[1]],
+      markerColor: config.markerColor,
+      iconColor: config.iconColor,
+      className: config.className,
+      iconSize: config.size,
+      iconAnchor: [config.size[0] / 2, config.size[1]],
+      popupAnchor: [0, -config.size[1]],
     },
     createIcon: vi.fn(function (this: FakeAuthorIcon) {
       const div = document.createElement("div");
-      div.className = cfg.className;
-      div.style.backgroundImage = cfg.bg;
-      div.style.backgroundPosition = cfg.bgPosition;
-      div.style.width = `${cfg.size[0]}px`;
-      div.style.height = `${cfg.size[1]}px`;
-      div.innerHTML = cfg.innerColor
-        ? `<i class="fa fa-map-marker" style="color:${cfg.innerColor}"></i>`
+      div.className = config.className;
+      div.style.backgroundImage = config.bg;
+      div.style.backgroundPosition = config.bgPosition;
+      div.style.width = `${config.size[0]}px`;
+      div.style.height = `${config.size[1]}px`;
+      div.innerHTML = config.innerColor
+        ? `<i class="fa fa-map-marker" style="color:${config.innerColor}"></i>`
         : '<i class="fa fa-map-marker"></i>';
       // The real awesome-markers createIcon paints the preset sprite class
       // from the CURRENT options.markerColor (the derived icon overrides
@@ -1011,7 +1011,7 @@ export const makeAuthorIcon = (
       // Real L.Icon._setIconStyles appends options.className — the author
       // sprite class must survive the derived chassis swap.
       div.className =
-        `awesome-marker-${name} ${this.options.className ?? cfg.className}`.trim();
+        `awesome-marker-${name} ${this.options.className ?? config.className}`.trim();
       // The real awesome-markers _setIconStyles also sizes the box and offsets
       // it by the anchor (inline width/height + margin) — the derived icon
       // scales iconSize/iconAnchor before createIcon, so the fixture must
@@ -1028,7 +1028,7 @@ export const makeAuthorIcon = (
         div.style.marginTop = `${-anchor[1]}px`;
       }
     }),
-    createShadow: cfg.withShadow
+    createShadow: config.withShadow
       ? vi.fn(() => {
           const sh = document.createElement("div");
           sh.className = "awesome-marker-shadow";

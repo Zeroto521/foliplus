@@ -30,15 +30,15 @@ describe("parseCodecovConfig", () => {
   ].join("\n");
 
   it("reads project target/threshold, patch target and ignore globs", () => {
-    const cfg = parseCodecovConfig(YAML);
-    expect(cfg.projectTarget).toBe(95);
-    expect(cfg.projectThreshold).toBe(2);
-    expect(cfg.patchTarget).toBe(90);
-    expect(cfg.ignore).toEqual(["foliplus/css/**", "test/**"]);
+    const config = parseCodecovConfig(YAML);
+    expect(config.projectTarget).toBe(95);
+    expect(config.projectThreshold).toBe(2);
+    expect(config.patchTarget).toBe(90);
+    expect(config.ignore).toEqual(["foliplus/css/**", "test/**"]);
   });
 
   it("does not mistake bundle_analysis's patch target for coverage's", () => {
-    const cfg = parseCodecovConfig(
+    const config = parseCodecovConfig(
       [
         "bundle_analysis:",
         "  status:",
@@ -48,17 +48,19 @@ describe("parseCodecovConfig", () => {
         "",
       ].join("\n"),
     );
-    expect(cfg.patchTarget).toBeNull();
+    expect(config.patchTarget).toBeNull();
   });
 
   it("returns null for a non-numeric percent and skips non-key YAML lines", () => {
     expect(parsePercent("auto")).toBeNull();
-    const cfg = parseCodecovConfig(["- stray", "coverage:", "  key:", ""].join("\n"));
-    expect(cfg.projectTarget).toBeNull();
+    const config = parseCodecovConfig(
+      ["- stray", "coverage:", "  key:", ""].join("\n"),
+    );
+    expect(config.projectTarget).toBeNull();
   });
 
   it("accepts a bare number and leaves absent values null", () => {
-    const cfg = parseCodecovConfig(
+    const config = parseCodecovConfig(
       [
         "coverage:",
         "  status:",
@@ -68,9 +70,9 @@ describe("parseCodecovConfig", () => {
         "",
       ].join("\n"),
     );
-    expect(cfg.projectTarget).toBe(95);
-    expect(cfg.projectThreshold).toBeNull();
-    expect(cfg.patchTarget).toBeNull();
-    expect(cfg.ignore).toEqual([]);
+    expect(config.projectTarget).toBe(95);
+    expect(config.projectThreshold).toBeNull();
+    expect(config.patchTarget).toBeNull();
+    expect(config.ignore).toEqual([]);
   });
 });

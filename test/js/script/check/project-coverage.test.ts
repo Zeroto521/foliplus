@@ -92,7 +92,7 @@ describe("statusFor and roundPct", () => {
 });
 
 describe("computeProject", () => {
-  const cfg = { projectTarget: 95, projectThreshold: 2, ignore: [] };
+  const config = { projectTarget: 95, projectThreshold: 2, ignore: [] };
 
   it("drops ignored files before counting lines", () => {
     const result = computeProject({
@@ -100,7 +100,7 @@ describe("computeProject", () => {
         mapOf("test/js/a.test.ts", lines([1, 1])),
         mapOf("foliplus/js/a.ts", lines([1, 1], [2, 0])),
       ],
-      config: { ...cfg, ignore: ["test/**"] },
+      config: { ...config, ignore: ["test/**"] },
     });
     expect(result.total).toBe(2);
     expect(result.covered).toBe(1);
@@ -115,7 +115,7 @@ describe("computeProject", () => {
           lines(...Array.from({ length: 100 }, (_, i) => [i + 1, i < 94 ? 1 : 0])),
         ),
       ],
-      config: cfg,
+      config: config,
     });
     expect(result.pct).toBe(94);
     expect(result.delta).toBe(-1);
@@ -130,8 +130,8 @@ describe("computeProject", () => {
         "foliplus/js/a.ts",
         lines(...Array.from({ length: 100 }, (_, i) => [i + 1, i < covered ? 1 : 0])),
       );
-    const before = computeProject({ maps: [make(96)], config: cfg });
-    const after = computeProject({ maps: [make(92)], config: cfg });
+    const before = computeProject({ maps: [make(96)], config: config });
+    const after = computeProject({ maps: [make(92)], config: config });
     expect(before.pct).toBe(96);
     expect(before.status.ok).toBe(true);
     expect(after.pct).toBe(92);

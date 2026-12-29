@@ -657,9 +657,9 @@ describe("LayerUI style panel", () => {
 
     ui.applyStyleLabelState();
 
-    const cfg = manager.label.getConfig("overlay1");
-    expect(cfg.field).toBe("");
-    expect(cfg.format).toBe(NUMBER_FORMAT.AUTO);
+    const config = manager.label.getConfig("overlay1");
+    expect(config.field).toBe("");
+    expect(config.format).toBe(NUMBER_FORMAT.AUTO);
   });
 
   it("applies the field rules when a persisted label config is seeded", () => {
@@ -672,12 +672,12 @@ describe("LayerUI style panel", () => {
 
     ui.applyStyleLabelState();
 
-    const cfg = manager.label.getConfig("overlay1");
-    expect(cfg.is_shown).toBe(false);
-    expect(cfg.field).toBe("");
-    expect(cfg.format).toBe(NUMBER_FORMAT.AUTO);
-    expect(cfg.is_collision_avoided).toBe(false);
-    expect(cfg.size).not.toBe(99); // clamped
+    const config = manager.label.getConfig("overlay1");
+    expect(config.is_shown).toBe(false);
+    expect(config.field).toBe("");
+    expect(config.format).toBe(NUMBER_FORMAT.AUTO);
+    expect(config.is_collision_avoided).toBe(false);
+    expect(config.size).not.toBe(99); // clamped
   });
 
   it("shows auto for a persisted config with no format", () => {

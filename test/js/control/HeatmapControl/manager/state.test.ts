@@ -237,16 +237,16 @@ describe("HeatmapManager — versioned persisted config", () => {
     });
 
     it("returns the current-envelope record's payload", () => {
-      const cfg = {
+      const config = {
         version: CONST.RECORD_VERSION,
         layerId: "x",
         agg: "sum",
         method: "jenks",
       };
       const m = managerReading(
-        JSON.stringify({ version: CONST.RECORD_VERSION, data: cfg }),
+        JSON.stringify({ version: CONST.RECORD_VERSION, data: config }),
       );
-      expect(m.loadSavedConfig()).toEqual(cfg);
+      expect(m.loadSavedConfig()).toEqual(config);
     });
 
     it("discards a pre-envelope flat record instead of applying it", () => {

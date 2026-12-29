@@ -88,18 +88,18 @@ type TsConfig = {
 };
 
 /** The test program must extend the production one, never a sibling copy. */
-const extendsProduction = (cfg: TsConfig): boolean =>
-  cfg.extends === "../../tsconfig.json";
+const extendsProduction = (config: TsConfig): boolean =>
+  config.extends === "../../tsconfig.json";
 
 /** Only an explicit `strict: false` is a relaxation: the test program
  *  inherits strictness from the production program rather than restating it,
  *  so an absent flag is the normal shape, not a weakening. */
-const relaxesStrictness = (cfg: TsConfig): boolean =>
-  cfg.compilerOptions?.strict === false;
+const relaxesStrictness = (config: TsConfig): boolean =>
+  config.compilerOptions?.strict === false;
 
 /** The ambient declaration must be listed by name, exactly once, never globbed. */
-const ambientIncludeProblems = (cfg: TsConfig): string[] => {
-  const dts = (cfg.include ?? []).filter(g => g.endsWith(".d.ts"));
+const ambientIncludeProblems = (config: TsConfig): string[] => {
+  const dts = (config.include ?? []).filter(g => g.endsWith(".d.ts"));
   const problems: string[] = [];
   if (dts.length !== 1) {
     problems.push(`expected exactly one .d.ts include, got ${dts.length}`);

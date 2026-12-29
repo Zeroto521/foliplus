@@ -32,7 +32,7 @@ doFlip => {
   return (async () => {
     await raf();
     const declared = {
-      cfg: mgr.getConfig(id),
+      config: mgr.getConfig(id),
       checked: toggle.checked,
       opaque: opaque(),
     };
@@ -44,7 +44,7 @@ doFlip => {
     toggle.dispatchEvent(new Event("change", { bubbles: true }));
     await raf();
     const flipped = {
-      cfg: mgr.getConfig(id),
+      config: mgr.getConfig(id),
       checked: toggle.checked,
       opaque: opaque(),
     };

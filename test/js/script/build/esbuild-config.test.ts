@@ -16,14 +16,14 @@ const ROOT = resolve(".");
 
 describe("esbuildCfgFor", () => {
   it("returns an object with the fields every artifact build needs", () => {
-    const cfg = esbuildCfgFor({ dev: false, root: ROOT });
+    const config = esbuildCfgFor({ dev: false, root: ROOT });
     // Bundle and format are fixed for every foliplus artifact; the tests
     // below assert only the fields that flip with the dev flag, so the
     // two together pin the invariant without over-specifying.
-    expect(cfg.bundle).toBe(true);
-    expect(cfg.format).toBe("iife");
-    expect(cfg.sourcemap).toBe(false);
-    expect(cfg.allowOverwrite).toBe(true);
+    expect(config.bundle).toBe(true);
+    expect(config.format).toBe("iife");
+    expect(config.sourcemap).toBe(false);
+    expect(config.allowOverwrite).toBe(true);
   });
 
   it("minifies when not in dev mode, and preserves names when in dev mode", () => {
@@ -43,8 +43,8 @@ describe("esbuildCfgFor", () => {
     // The alias table is what lets the sources import `#platform/format.js` etc.
     // A missing entry breaks the build with an unhelpful ERR_PACKAGE_IMPORT_
     // NOT_DEFINED, so the keys are pinned here.
-    const cfg = esbuildCfgFor({ dev: false, root: ROOT });
-    expect(Object.keys(cfg.alias)).toEqual(
+    const config = esbuildCfgFor({ dev: false, root: ROOT });
+    expect(Object.keys(config.alias)).toEqual(
       expect.arrayContaining(["#platform", "#core", "#foliplus"]),
     );
   });
@@ -54,20 +54,20 @@ describe("esbuildCfgFor", () => {
     // `[foliplus] foliplus@<version>`. `__FOLIPLUS_VERSION__` is the esbuild
     // define that fills the placeholder; if it is missing the bundle
     // renders the literal identifier and the log is a lie.
-    const cfg = esbuildCfgFor({ dev: false, root: ROOT });
-    expect(cfg.define).toHaveProperty("__FOLIPLUS_VERSION__");
+    const config = esbuildCfgFor({ dev: false, root: ROOT });
+    expect(config.define).toHaveProperty("__FOLIPLUS_VERSION__");
     // The value is a JSON string, so it can appear in the bundle without
     // being quoted again.
-    expect(typeof cfg.define.__FOLIPLUS_VERSION__).toBe("string");
+    expect(typeof config.define.__FOLIPLUS_VERSION__).toBe("string");
   });
 
   it("attaches the schema fingerprint placeholder for the runtime check", () => {
     // The runtime compares __FOLIPLUS_SCHEMA__ (inlined) against the page's
     // window.foliplus.contractFingerprint and reports a schema-generation
     // mismatch. Missing or malformed stamp fails the build in esbuildCfgFor.
-    const cfg = esbuildCfgFor({ dev: false, root: ROOT });
-    expect(cfg.define).toHaveProperty("__FOLIPLUS_SCHEMA__");
-    const value = JSON.parse(cfg.define.__FOLIPLUS_SCHEMA__ as string);
+    const config = esbuildCfgFor({ dev: false, root: ROOT });
+    expect(config.define).toHaveProperty("__FOLIPLUS_SCHEMA__");
+    const value = JSON.parse(config.define.__FOLIPLUS_SCHEMA__ as string);
     expect(value).toMatch(/^[0-9a-f]{12}$/);
   });
 
@@ -113,11 +113,11 @@ describe("esbuildCfgFor", () => {
     // embedded in the sources. A missing plugin silently leaves the source
     // in its authored form — the build succeeds but the artifact ships
     // nested CSS or unminified SVG.
-    const cfg = esbuildCfgFor({ dev: false, root: ROOT });
-    expect(cfg.plugins).toHaveLength(2);
+    const config = esbuildCfgFor({ dev: false, root: ROOT });
+    expect(config.plugins).toHaveLength(2);
     // Plugins are JS objects; their `name` field is what esbuild logs on
     // error, so it is the stable identifier.
-    const names = cfg.plugins.map((p: { name: string }) => p.name);
+    const names = config.plugins.map((p: { name: string }) => p.name);
     expect(names).toContain("postcss");
     expect(names).toContain("source-transform");
   });
