@@ -485,7 +485,7 @@ const ACRONYM_BASELINE: Readonly<Record<string, { count: number; reason: string 
     reason:
       "UIIntent type alias + LayerUIIntentCommand interface: the UI acronym must be UiIntent / LayerUiIntentCommand",
   },
-  "foliplus/js/core/lifecycle/controlEnv.ts": {
+  "foliplus/js/core/lifecycle/defineControl.ts": {
     count: 1,
     reason: "CONFIG parameter: the all-caps config shorthand must be config",
   },
