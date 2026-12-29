@@ -83,8 +83,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/overlay/overlayRegistry.ts",
-    line: 365,
-    lines: [365, 366, 370, 385, 386, 392, 463, 468],
+    line: 373,
+    lines: [373, 374, 378, 393, 394, 400, 471, 476],
     reason: "global dismiss/keydown dispatch is the overlay registry itself",
   },
   {
@@ -125,8 +125,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/ui/slider/index.ts",
-    line: 612,
-    lines: [612, 613, 614, 615, 616, 621, 623, 624, 625, 626],
+    line: 617,
+    lines: [617, 618, 619, 620, 621, 626, 628, 629, 630, 631],
     reason: "pointer/key listeners are bound to the slider's own track",
   },
   // Controls: each entry names the listener that the component owns.

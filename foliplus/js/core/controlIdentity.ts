@@ -18,6 +18,29 @@ import { createLogger } from "#platform/log.js";
 
 const log = createLogger("ControlIdentity");
 
+/** Maximum length of a full owner namespace, including dots. */
+const NAMESPACE_MAX_LENGTH = 64;
+/** One dot-separated segment: lower-case letters, digits, hyphens. */
+const NAMESPACE_SEGMENT = "[a-z][a-z0-9-]*";
+const NAMESPACE_PATTERN = new RegExp(
+  `^${NAMESPACE_SEGMENT}(?:\\.${NAMESPACE_SEGMENT})*$`,
+);
+/** Reserved first segment, matched case-insensitively. */
+const RESERVED_NAMESPACE = "foliplus";
+
+/** One registry per map, created on first use and isolated across maps. The
+ *  factory closure runs on first `get`, so the class declared below is only
+ *  touched at runtime, never at module init. */
+const registries = perMap<L.Map, ControlIdentityRegistry>(
+  () => new ControlIdentityRegistry(),
+);
+
+/** Per-map capability factories. A domain registers its factory when its
+ *  runtime initializes; the owner API stays unaware of the domain. */
+const capabilityFactories = perMap<L.Map, Map<string, OwnerCapabilityFactory>>(
+  () => new Map(),
+);
+
 /** Stable declarative owner name; lower-case dot-separated segments. */
 type OwnerNamespace = string;
 /** Opaque runtime owner id; only this registry allocates it. */
@@ -131,14 +154,6 @@ interface OwnerHandle {
 }
 
 type OwnerRegistration = OwnerHandle;
-
-const NAMESPACE_MAX_LENGTH = 64;
-const NAMESPACE_SEGMENT = "[a-z][a-z0-9-]*";
-const NAMESPACE_PATTERN = new RegExp(
-  `^${NAMESPACE_SEGMENT}(?:\\.${NAMESPACE_SEGMENT})*$`,
-);
-/** Reserved first segment, matched case-insensitively. */
-const RESERVED_NAMESPACE = "foliplus";
 
 /** Why `namespace` is not a legal owner name, or null. Upper case is rejected,
  *  never silently lower-cased. `allowReserved` is only reachable through the
@@ -255,18 +270,7 @@ class ControlIdentityRegistry {
   }
 }
 
-/** One registry per map, created on first use and isolated across maps. */
-const registries = perMap<L.Map, ControlIdentityRegistry>(
-  () => new ControlIdentityRegistry(),
-);
-
 const identityRegistryOf = (map: L.Map): ControlIdentityRegistry => registries.get(map);
-
-/** Per-map capability factories. A domain registers its factory when its
- *  runtime initializes; the owner API stays unaware of the domain. */
-const capabilityFactories = perMap<L.Map, Map<string, OwnerCapabilityFactory>>(
-  () => new Map(),
-);
 
 const provideOwnerCapability = (
   map: L.Map,

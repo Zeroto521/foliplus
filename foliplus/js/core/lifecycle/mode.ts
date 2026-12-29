@@ -41,6 +41,13 @@ const MODE_BLOCKS: ReadonlyMap<string, ReadonlySet<string>> = new Map(
   ]),
 );
 
+// Per-map instance storage (WeakMap so destroyed maps are GC'd). The factory
+// closure runs on first `get`, so ModeManager and ensureEvents below are only
+// touched at runtime, never at module init.
+const instances = perMap((map: L.Map) => new ModeManager(ensureEvents(map), map), {
+  onUnload: manager => manager.clear(),
+});
+
 class ModeManager {
   private modes = new Map<string, string | null>();
   /** Per-component suspend-skip predicates (layers left interactive). */
@@ -160,11 +167,6 @@ class ModeManager {
     this.syncInteractionLock();
   }
 }
-
-// Per-map instance storage (WeakMap so destroyed maps are GC'd).
-const instances = perMap((map: L.Map) => new ModeManager(ensureEvents(map), map), {
-  onUnload: manager => manager.clear(),
-});
 
 /**
  * Return the per-map ModeManager, creating it on first use. Idempotent.

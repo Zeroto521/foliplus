@@ -220,6 +220,14 @@ const entryContains = (entry: OverlayEntry, target: EventTarget | null): boolean
   return false;
 };
 
+/** Per-map singleton: components share one dispatcher per map, so a second
+ *  owner (Export) can register without re-installing listeners. The factory
+ *  closure runs on first `get`, so the OverlayRegistryImpl class below is only
+ *  touched at runtime, never at module init. */
+const instances = perMap<L.Map, OverlayRegistryImpl>(() => new OverlayRegistryImpl(), {
+  onUnload: registry => registry.destroy(),
+});
+
 class OverlayRegistryImpl implements OverlayRegistry {
   private readonly entries = new Map<string, OverlayEntry>();
   private readonly subscribers: ((payload: EscapeHandled) => void)[] = [];
@@ -520,12 +528,6 @@ class OverlayRegistryImpl implements OverlayRegistry {
     }
   }
 }
-
-/** Per-map singleton: components share one dispatcher per map, so a second
- *  owner (Export) can register without re-installing listeners. */
-const instances = perMap<L.Map, OverlayRegistryImpl>(() => new OverlayRegistryImpl(), {
-  onUnload: registry => registry.destroy(),
-});
 
 const ensureOverlayRegistry = (map: L.Map): OverlayRegistry => {
   const existing = instances.peek(map);

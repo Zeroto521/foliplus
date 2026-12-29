@@ -264,7 +264,7 @@ const PRIMITIVES: Primitive[] = [
           },
           {
             file: "control/LayerControl/ui/panelController.ts",
-            line: 243,
+            line: 32,
             reason:
               "a per-map Set of attached panel ids, not one mutable instance: perMap holds a single value per map and cannot express a set",
           },
