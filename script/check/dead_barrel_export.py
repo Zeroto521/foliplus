@@ -852,7 +852,7 @@ def collect_python_references(
     and docstrings are blanked first; false positives from ordinary strings
     remain acceptable because they only prevent false negatives.
     """
-    _PY_KEYWORDS: frozenset[str] = frozenset(keyword.kwlist) | frozenset(dir(builtins))
+    _py_keywords: frozenset[str] = frozenset(keyword.kwlist) | frozenset(dir(builtins))
     refs: set[str] = set()
     for pyfile in python_files:
         try:
@@ -862,7 +862,7 @@ def collect_python_references(
             continue
         for m in re.finditer(r"\b[A-Za-z_$][\w$]*\b", text):
             token = m.group(0)
-            if len(token) >= 3 and token not in _PY_KEYWORDS:
+            if len(token) >= 3 and token not in _py_keywords:
                 refs.add(token)
     return refs
 

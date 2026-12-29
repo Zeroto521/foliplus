@@ -17,8 +17,9 @@ from .helper import _make_page
 
 
 class TestMeasurePersistBrowser:
-    def test_save_measurements_stores_to_localStorage(self, browser, tmp_path):
-        """store.persist() writes measurements to localStorage."""
+    def test_save_measurements_stores_to_local_storage(self, browser, tmp_path):
+        """Mirrors the JS `MeasureControl` persistence test: store.persist() writes
+        measurements to localStorage."""
         with use_page(_make_page, browser, tmp_path) as (page, errors):
             page.evaluate(_js("MeasureControl/save_marker_measurement"))
             data = page.evaluate(_js("MeasureControl/read_localStorage_measurements"))

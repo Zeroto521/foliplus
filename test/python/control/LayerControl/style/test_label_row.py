@@ -34,7 +34,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
         is the shared 88px token inside the 280px panel; Range.getClientRects()
         counts line boxes (the element rect always reports one row).
         """
-        _METHOD_EN, _METHOD_ZH = _method_labels()
+        _method_en, _method_zh = _method_labels()
         data = load_geojson("common", "polygons_fuzhou_3offset")
         layer = folium.GeoJson(json.dumps(data), name="Polygon data")
         with use_page(
@@ -62,13 +62,13 @@ class TestStyleBrowser(LayerControlBrowserBase):
             # The visible label is locale-dependent; the panel's language follows
             # the browser, so pin both vocabularies rather than one page locale.
             label = next(
-                (text for text in (_METHOD_EN, _METHOD_ZH) if text in rows), None
+                (text for text in (_method_en, _method_zh) if text in rows), None
             )
             assert label, f"no method-labelled row among {sorted(rows)}"
             row = rows[label]
             expected_aria = {
-                _METHOD_EN: [_METHOD_EN, "Classes"],
-                _METHOD_ZH: [_METHOD_ZH, "分级数"],
+                _method_en: [_method_en, "Classes"],
+                _method_zh: [_method_zh, "分级数"],
             }[label]
             # The method label ("Classification Method" / 分类方法) is the one
             # label wider than the 88px shared column at the 12px label font
@@ -103,7 +103,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
         A locale edit that lengthens any label turns this red instead of
         silently wrapping again.
         """
-        _METHOD_EN, _METHOD_ZH = _method_labels()
+        _method_en, _method_zh = _method_labels()
         data = load_geojson("common", "polygons_fuzhou_3offset")
         layer = folium.GeoJson(json.dumps(data), name="Polygon data")
         with use_page(
@@ -191,7 +191,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
             # wrap that pushes into the control). EVERY other label-class string
             # must still fit the token — a locale edit that lengthens any short
             # label turns this red instead of silently wrapping.
-            method_strings = {_METHOD_EN, _METHOD_ZH}
+            method_strings = {_method_en, _method_zh}
             assert method_strings <= strings, (
                 "the method-label strings are not part of the guard set"
             )
