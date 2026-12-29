@@ -27,7 +27,13 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
-from .key import ICON_KEY, MARKER_KEY
+from .key import (
+    COLOR_KEY,
+    COLOR_OPACITY_KEY,
+    GLYPH_KEY,
+    ICON_KEY,
+    MARKER_KEY,
+)
 from .opacity import normalize_color_opacity
 from .paint import _declared_hex, trim_declared_string
 from .reader import face_key_rejector, require_mapping, warn_declaration
@@ -164,14 +170,14 @@ def normalize_icon_face(
     reject = face_key_rejector(owner, subject, face_key=ICON_KEY, declared=declared)
 
     normalized: dict[str, object] = {}
-    if "glyph" in face:
-        glyph = face["glyph"]
+    if GLYPH_KEY in face:
+        glyph = face[GLYPH_KEY]
         if isinstance(glyph, str) and trim_declared_string(glyph):
-            normalized["glyph"] = trim_declared_string(glyph)
+            normalized[GLYPH_KEY] = trim_declared_string(glyph)
         else:
             reject("glyph", f"as {glyph!r}; expected a non-empty string")
-    if "color" in face:
-        color = face["color"]
+    if COLOR_KEY in face:
+        color = face[COLOR_KEY]
         if color is None:
             # A null color is a declared-but-unusable value, not "absent": the
             # JS reader warns on it, and a silent drop here would be exactly the
@@ -186,9 +192,9 @@ def normalize_icon_face(
                 color, lambda message, _reason: reject("color", message)
             )
             if normalized_color is not None:
-                normalized["color"] = normalized_color
-    if "colorOpacity" in face:
-        opacity = face["colorOpacity"]
+                normalized[COLOR_KEY] = normalized_color
+    if COLOR_OPACITY_KEY in face:
+        opacity = face[COLOR_OPACITY_KEY]
         if opacity is None:
             reject(
                 "colorOpacity",
@@ -202,7 +208,7 @@ def normalize_icon_face(
                 source=f"{declared}['colorOpacity']",
             )
             if normalized_opacity is not None:
-                normalized["colorOpacity"] = normalized_opacity
+                normalized[COLOR_OPACITY_KEY] = normalized_opacity
     return normalized
 
 
@@ -232,8 +238,8 @@ def normalize_marker_face(
 
     declared = source or f"foliplus[{MARKER_KEY!r}]"
     normalized: dict[str, object] = {}
-    if "colorOpacity" in face:
-        opacity = face["colorOpacity"]
+    if COLOR_OPACITY_KEY in face:
+        opacity = face[COLOR_OPACITY_KEY]
         if opacity is None:
             # Declared but unusable, not absent - the JS reader warns too.
             face_key_rejector(owner, subject, face_key=MARKER_KEY, declared=declared)(
@@ -247,5 +253,5 @@ def normalize_marker_face(
                 source=f"{declared}['colorOpacity']",
             )
             if normalized_opacity is not None:
-                normalized["colorOpacity"] = normalized_opacity
+                normalized[COLOR_OPACITY_KEY] = normalized_opacity
     return normalized

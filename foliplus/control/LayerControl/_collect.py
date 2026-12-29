@@ -23,6 +23,14 @@ from foliplus._declaration import (
     ZOOM_RANGE_KEY,
     warn_foliplus,
 )
+from foliplus._declaration.key import (
+    DATA_KEY,
+    FILL_AUTHOR_KEY,
+    ID_KEY,
+    IS_SHOWN_KEY,
+    NAME_KEY,
+    ROLE_KEY,
+)
 from foliplus._folium_tree import children_of, parent_of
 
 from ._face import declared_icon, declared_marker
@@ -162,16 +170,16 @@ def collect_layer_data(control: LayerControl) -> dict[str, object]:
         seen.add(name)
 
         entry: dict[str, object] = {
-            "name": item.layer_name,
-            "id": name,
+            NAME_KEY: item.layer_name,
+            ID_KEY: name,
             # folium.overlay <-> foliplus role: the single mapping point
             # (see _role.py). overlay=True is a data layer, False a basemap.
-            "role": layer_role(item),
-            "is_shown": bool(item.show),
+            ROLE_KEY: layer_role(item),
+            IS_SHOWN_KEY: bool(item.show),
         }
         author = fill_author(item, colormaps, claimed)
         if author is not None:
-            entry["fill_author"] = author
+            entry[FILL_AUTHOR_KEY] = author
         zoom_range = declared_zoom_range(item, item.layer_name)
         if zoom_range is not None:
             entry[ZOOM_RANGE_KEY] = zoom_range
@@ -240,5 +248,5 @@ def collect_layer_data(control: LayerControl) -> dict[str, object]:
     # (CONF.data order is the only source). The overlay-first grouping is the
     # JS side's job - resolve/view.ts splits the rows into rows[role] by
     # ROLE_ORDER, so Python never re-orders here.
-    payload: dict[str, object] = {"data": data}
+    payload: dict[str, object] = {DATA_KEY: data}
     return payload

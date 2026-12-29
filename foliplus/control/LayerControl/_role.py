@@ -18,6 +18,7 @@ from collections.abc import Mapping
 from typing import Literal, get_args
 
 from foliplus._declaration import reject_section
+from foliplus._declaration.key import IS_FOLDED_KEY
 
 LayerRole = Literal["base", "overlay"]
 
@@ -26,11 +27,14 @@ LayerRole = Literal["base", "overlay"]
 #: folders config) reads this tuple instead of hand-rolling ("base", "overlay"),
 #: so the source cannot drift from :data:`LayerRole`.
 LAYER_ROLES: tuple[LayerRole, ...] = get_args(LayerRole)
+#: The two role words by name, so a caller can key a per-role payload by the
+#: vocabulary word instead of writing the literal.
+BASE_ROLE, OVERLAY_ROLE = LAYER_ROLES
 
 
 #: The entry keys v1 understands. Anything else rejects the whole entry (warn
 #: once) — a future key is its own card, never silently dropped.
-ROLE_DEFAULT_KEYS = ("is_folded",)
+ROLE_DEFAULT_KEYS = (IS_FOLDED_KEY,)
 
 
 def layer_role(layer: object) -> LayerRole:
@@ -47,7 +51,7 @@ def layer_role(layer: object) -> LayerRole:
     Returns:
         ``"overlay"`` when ``layer.overlay`` is true, else ``"base"``.
     """
-    return "overlay" if getattr(layer, "overlay", False) else "base"
+    return OVERLAY_ROLE if getattr(layer, "overlay", False) else BASE_ROLE
 
 
 def normalize_role_defaults(
@@ -104,9 +108,9 @@ def normalize_role_defaults(
             )
             out[section] = {}
             continue
-        raw_folded = entry.get("is_folded", False)
+        raw_folded = entry.get(IS_FOLDED_KEY, False)
         if isinstance(raw_folded, bool):
-            out[section] = {"is_folded": raw_folded}
+            out[section] = {IS_FOLDED_KEY: raw_folded}
         else:
             reject(
                 section,

@@ -88,6 +88,32 @@ SHELL_KEYS = (
     WEIGHT_KEY,
 ) = SHELL_KEYS
 
+# ── Label-record vocabulary ────────────────────────────────────────────────
+# The author-facing words of one normalized label record (CONF data[].label).
+# FIELD_KEY / COLOR_KEY are the SHELL_KEYS words (the shell and the label share
+# "field" / "color"); the rest are label-only. The JS reader lists the same
+# words in control/LayerControl/label/index.ts (readDeclaredLabel);
+# test/js/guard/twin-literal-sync.test.ts pins the twins.
+
+#: The label-record number-format key.
+FORMAT_KEY = "format"
+#: The label-record font-size key.
+SIZE_KEY = "size"
+#: The label-record visible key (the ``is_`` prefix keeps it unambiguous
+#: against the flat surfaces' ``label_*`` keys).
+IS_SHOWN_KEY = "is_shown"
+#: The label-record overlap-avoidance key.
+IS_COLLISION_AVOIDED_KEY = "is_collision_avoided"
+#: The label-record keys, in the JS reader's KNOWN order.
+LABEL_KEYS = (
+    FIELD_KEY,
+    FORMAT_KEY,
+    COLOR_KEY,
+    SIZE_KEY,
+    IS_COLLISION_AVOIDED_KEY,
+    IS_SHOWN_KEY,
+)
+
 #: The mode words a shell may name: fill takes solid/value/original, border
 #: additionally takes follow_fill (its paint follows the fill's).
 MODE_VALUE = "value"
@@ -103,3 +129,80 @@ FILL_EXTRA_KEYS = (COLOR_KEY, OPACITY_KEY)
 #: The border shell's modes and its paint extras (color + stroke width).
 BORDER_MODES = (MODE_FOLLOW_FILL, MODE_VALUE, MODE_SOLID, MODE_ORIGINAL)
 BORDER_EXTRA_KEYS = (COLOR_KEY, WEIGHT_KEY)
+
+# ── Filter AST vocabulary ──────────────────────────────────────────────────
+# The runtime filter AST atom keys (CONF ``filter``). KIND_KEY is the
+# SHELL_KEYS word; the rest are the atom shape both stacks read. The JS reader
+# lists the same words in control/LayerControl/declared/filter.ts; the AST is
+# the shared persisted form, so one spelling is the contract.
+
+#: The filter atom's low endpoint key.
+MIN_KEY = "min"
+#: The filter atom's high endpoint key.
+MAX_KEY = "max"
+#: The enum atom's value-list key.
+VALUES_KEY = "values"
+#: The range atom's operator key.
+OP_KEY = "op"
+#: The range atom's endpoint-pair key.
+RANGE_KEY = "range"
+
+# ── Face sub-key vocabulary ────────────────────────────────────────────────
+# The canonical camelCase face sub-keys (the normalized face record uses the
+# camelCase spelling; the accepted-spelling tuples keep the snake form for the
+# raw author dict). COLOR_KEY is the SHELL_KEYS word.
+GLYPH_KEY = "glyph"
+COLOR_OPACITY_KEY = "colorOpacity"
+
+# ── LayerControl CONF vocabulary ───────────────────────────────────────────
+# The CONF payload keys LayerControl emits and the JS panel reads. The
+# declaration keys above (LABEL_KEY / FOLDER_KEY / FILTER_KEY / ZOOM_RANGE_KEY)
+# are reused; the row / fill-author keys are LayerControl-only, so they live
+# here as the one vocabulary the _collect / _fill_author / _spec modules share.
+
+#: The CONF data-row list key.
+DATA_KEY = "data"
+#: The CONF row's layer-name key.
+NAME_KEY = "name"
+#: The CONF row's folium-id key.
+ID_KEY = "id"
+#: The CONF row's role key (base / overlay).
+ROLE_KEY = "role"
+#: The CONF row's fill-author payload key.
+FILL_AUTHOR_KEY = "fill_author"
+
+# ── Fill-author payload vocabulary ─────────────────────────────────────────
+# The fill-author payload keys _fill_author emits into CONF data[].fill_author.
+# KIND_KEY / METHOD_KEY are the SHELL_KEYS words; the rest are fill-author-only.
+# The JS reader lists the same words in
+# control/LayerControl/declared/fill.ts; test/js/guard/twin-literal-sync.test.ts
+# pins the twins.
+
+#: The fill-author scale column key.
+SCALE_COLUMN_KEY = "column"
+#: The fill-author scale vmin key.
+VALUE_MIN_KEY = "vmin"
+#: The fill-author scale vmax key.
+VALUE_MAX_KEY = "vmax"
+#: The fill-author scale levels key.
+LEVELS_KEY = "levels"
+#: The fill-author scale breaks key.
+BREAKS_KEY = "breaks"
+#: The fill-author scale ordered flag key.
+IS_ORDERED_KEY = "is_ordered"
+#: The fill-author per-feature flag key.
+PER_FEATURE_KEY = "per_feature"
+#: The fill-author distinct-count key.
+DISTINCT_KEY = "distinct"
+#: The fill-author stops key.
+STOPS_KEY = "stops"
+#: The fill-author capped flag key.
+IS_CAPPED_KEY = "is_capped"
+#: The fill-author scale sub-key.
+SCALE_KEY = "scale"
+
+# ── Folder / role defaults vocabulary ──────────────────────────────────────
+# The folder and role defaults CONF keys (author-folder defaults per role).
+# NAME_KEY is the LayerControl row key; the folder-default name is the role
+# name, so it shares the word.
+IS_FOLDED_KEY = "is_folded"

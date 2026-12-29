@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import numbers
 
-from .key import ZOOM_RANGE_KEY
+from .key import MAX_KEY, MIN_KEY, ZOOM_RANGE_KEY
 from .reader import make_rejector, require_mapping
 
 
@@ -55,12 +55,12 @@ def normalize_zoom_range(
     # ``key=repr`` keeps a mixed-type payload (``{1: ..., "min": ...}``) from
     # raising inside ``sorted``: a malformed declaration warns, it never takes
     # the page down.
-    extra = sorted((key for key in raw if key not in {"min", "max"}), key=repr)
+    extra = sorted((key for key in raw if key not in {MIN_KEY, MAX_KEY}), key=repr)
     if extra:
         message = f"with unknown key(s) {extra}; expected only min and max"
         reject(message, message)
         return None
-    raw_lo, raw_hi = raw.get("min"), raw.get("max")
+    raw_lo, raw_hi = raw.get(MIN_KEY), raw.get(MAX_KEY)
     lo, hi = zoom_level(raw_lo), zoom_level(raw_hi)
     if lo is None:
         message = f"with a non-integer min={raw_lo!r}"
@@ -74,4 +74,4 @@ def normalize_zoom_range(
         message = f"with min={lo} > max={hi}"
         reject(message, message)
         return None
-    return {"min": lo, "max": hi}
+    return {MIN_KEY: lo, MAX_KEY: hi}

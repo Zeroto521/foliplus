@@ -20,13 +20,14 @@ import unicodedata
 from collections.abc import Mapping
 
 from foliplus._declaration import normalize_folder, reject_section, warn_foliplus
+from foliplus._declaration.key import IS_FOLDED_KEY, NAME_KEY
 from foliplus._whitespace import fold_shared_whitespace, trim_shared_whitespace
 
 from ._role import LAYER_ROLES
 
 #: The entry keys v1 understands. Anything else rejects the whole entry (warn
 #: once) — a future key is its own card, never silently dropped.
-FOLDER_DEFAULT_KEYS = ("name", "is_folded")
+FOLDER_DEFAULT_KEYS = (NAME_KEY, IS_FOLDED_KEY)
 
 
 #: The folder-default identity key. Mirrors the JS reader's normalizeFolderName
@@ -115,7 +116,7 @@ def normalize_folder_defaults(
                 )
                 continue
             name = normalize_folder(
-                item.get("name"),
+                item.get(NAME_KEY),
                 owner=owner,
                 subject=f"folders[{section}][{idx}]",
                 source=source,
@@ -123,7 +124,7 @@ def normalize_folder_defaults(
             if name is None:
                 # normalize_folder already warned (non-string/blank/over-long).
                 continue
-            raw_folded = item.get("is_folded", False)
+            raw_folded = item.get(IS_FOLDED_KEY, False)
             if isinstance(raw_folded, bool):
                 folded = raw_folded
             else:
@@ -136,9 +137,9 @@ def normalize_folder_defaults(
             key = _folder_key(name)
             if key in merged:
                 # Same-name merge: first display name wins, is_folded is last-wins.
-                merged[key]["is_folded"] = folded
+                merged[key][IS_FOLDED_KEY] = folded
             else:
-                merged[key] = {"name": name, "is_folded": folded}
+                merged[key] = {NAME_KEY: name, IS_FOLDED_KEY: folded}
         out[section] = list(merged.values())
     return out
 
@@ -174,7 +175,7 @@ def warn_unclaimed_folders(
         return
     for section, entries in folders.items():
         for entry in entries:
-            name = entry.get("name")
+            name = entry.get(NAME_KEY)
             if not isinstance(name, str) or (section, _folder_key(name)) in claimed:
                 continue
             warn_foliplus(
