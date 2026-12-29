@@ -14,6 +14,9 @@ const ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz
 
 // digits: fractional-digit alphabet (base62). intDigits: head alphabet (A-Za-z,
 // even length; first half negative-length heads, second half positive-length heads).
+// `DIGITS` is the port's own name for the same 62-symbol string — kept, because
+// the rest of the port reads it as the digits alphabet and a second name would
+// only be a rename, not a different reach.
 const DIGITS = ALPHABET;
 const INT_DIGITS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 
