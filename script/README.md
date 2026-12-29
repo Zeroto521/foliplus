@@ -77,7 +77,7 @@ runs.
 | `mojibake_check.py`        | pre-commit.ci                                                                             |
 | `pr_presence.py`           | `lint` job in `.github/workflows/test.yaml` (PR-only)                                     |
 | `python_test_layout.py`    | pre-commit.ci                                                                             |
-| `smoke_wheel.py`           | `release` workflow (sdist + wheel jobs)                                                   |
+| `smoke_wheel.py`           | `release` workflow `sdist` job (wheel + sdist smoke steps)                                |
 | `style_check.py`           | pre-commit.ci                                                                             |
 
 ## Lint-wired JS guards

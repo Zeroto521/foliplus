@@ -64,7 +64,12 @@ const isNamePosition = (node: ts.Identifier): boolean => {
 /** Whether a catch clause swallows its error: no rethrow, no logger report and
  *  no use of the caught binding (so it cannot leave through a return value or a
  *  port either). A bindingless `catch {}` that only returns a fallback is the
- *  canonical silent form this guard exists for. */
+ *  canonical silent form this guard exists for.
+ *
+ *  The caught binding is matched by binding identity, not by text: an inner
+ *  declaration of the same name (a shadowing parameter, local, nested catch or
+ *  function) is not the caught error, so a `catch (e) { const f = (e) => e.x; }`
+ *  that ignores the error must still read as silent. */
 const swallows = (clause: ts.CatchClause): boolean => {
   const binding = clause.variableDeclaration?.name;
   const caught =
@@ -72,19 +77,56 @@ const swallows = (clause: ts.CatchClause): boolean => {
   let rethrows = false;
   let reports = false;
   let usesError = false;
+  // Scope stack: each entry holds the names declared in that scope. A name is
+  // the caught binding only when no scope between the use and the catch
+  // redeclares it; the catch binding itself is the source, not a shadow.
+  const scopes: Set<string>[] = [new Set()];
+  const isCaughtBinding = (name: string): boolean => {
+    if (name !== caught) return false;
+    for (let index = scopes.length - 1; index >= 0; index -= 1) {
+      if (scopes[index].has(name)) return false;
+    }
+    return true;
+  };
   const visit = (node: ts.Node): void => {
+    const pushesScope =
+      ts.isBlock(node) ||
+      ts.isFunctionLike(node) ||
+      ts.isCaseBlock(node) ||
+      ts.isModuleBlock(node);
+    if (pushesScope) scopes.push(new Set());
+    if (ts.isVariableDeclaration(node)) {
+      // The catch binding is the source, not a shadow; every other declaration
+      // (a nested catch, a local, a parameter) shadows the caught name.
+      if (node !== clause.variableDeclaration && ts.isIdentifier(node.name)) {
+        scopes[scopes.length - 1].add(node.name.text);
+      }
+    } else if (ts.isParameter(node) && ts.isIdentifier(node.name)) {
+      scopes[scopes.length - 1].add(node.name.text);
+    } else if (
+      (ts.isFunctionDeclaration(node) ||
+        ts.isClassDeclaration(node) ||
+        ts.isEnumDeclaration(node) ||
+        ts.isTypeAliasDeclaration(node) ||
+        ts.isInterfaceDeclaration(node)) &&
+      node.name !== undefined &&
+      ts.isIdentifier(node.name)
+    ) {
+      scopes[scopes.length - 1].add(node.name.text);
+    }
     if (ts.isThrowStatement(node)) rethrows = true;
     else if (ts.isCallExpression(node) && isReportingCall(node)) reports = true;
     else if (
       caught !== null &&
       ts.isIdentifier(node) &&
-      node.text === caught &&
+      isCaughtBinding(node.text) &&
       !isNamePosition(node)
     ) {
       // The binding's own declaration is not a use.
       if (node !== binding) usesError = true;
     }
     ts.forEachChild(node, visit);
+    if (pushesScope) scopes.pop();
   };
   for (const statement of clause.block.statements) visit(statement);
   return !rethrows && !reports && !usesError;
@@ -274,6 +316,23 @@ describe("a silent catch in core/layer is a reviewed decision", () => {
         scanSource(
           "probe.ts",
           "const f = () => { try { g(); } catch (e) { return { ok: false, e: 1 }; } };",
+        ).silent,
+        [],
+      ),
+    ).toEqual([
+      "probe.ts#f: silent catch - rethrow, report through the module logger, or register a reason",
+    ]);
+  });
+
+  it("treats a binding shadowed by an inner declaration as silent (RED)", () => {
+    // A text-only match reads an inner `e` (a nested arrow's parameter) as a use
+    // of the caught binding and hides the catch; the shadow is not the caught
+    // error, so a catch that only uses the shadow must read as silent.
+    expect(
+      attributionProblems(
+        scanSource(
+          "probe.ts",
+          "const f = () => { try { g(); } catch (e) { return { ok: false, e: (e: number) => e + 1 }; } };",
         ).silent,
         [],
       ),
