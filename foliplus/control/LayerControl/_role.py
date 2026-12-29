@@ -15,21 +15,24 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Literal, get_args
+from typing import Literal
 
 from foliplus._declaration import reject_section
 from foliplus._declaration.key import ConfKey
 
 LayerRole = Literal["base", "overlay"]
 
-#: The two role words, in a deterministic order. The single vocabulary for
-#: "which roles exist": a caller that needs to iterate them (the central
-#: folders config) reads this tuple instead of hand-rolling ("base", "overlay"),
-#: so the source cannot drift from :data:`LayerRole`.
-LAYER_ROLES: tuple[LayerRole, ...] = get_args(LayerRole)
-#: The two role words by name, so a caller can key a per-role payload by the
-#: vocabulary word instead of writing the literal.
-BASE_ROLE, OVERLAY_ROLE = LAYER_ROLES
+#: The two role words by name. The one vocabulary: a caller that needs a role
+#: word names the member instead of unpacking a tuple whose order silently
+#: binds the name to a position.
+BASE_ROLE: LayerRole = "base"
+OVERLAY_ROLE: LayerRole = "overlay"
+
+#: The two role words, in a deterministic order, derived from the named
+#: members. A caller that iterates the roles (the central folders config)
+#: reads this tuple; the per-role consumers name ``BASE_ROLE`` /
+#: ``OVERLAY_ROLE`` so the order never decides which word is which.
+LAYER_ROLES: tuple[LayerRole, ...] = (BASE_ROLE, OVERLAY_ROLE)
 
 
 #: The entry keys v1 understands. Anything else rejects the whole entry (warn
