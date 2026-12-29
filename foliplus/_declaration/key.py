@@ -4,9 +4,9 @@ Every cross-boundary key word is one ``Key`` member, grouped by the semantic
 domain that owns it. ``Key`` is the one base class: a member is a ``str``
 subclass, so it is usable directly as a dict key, a JSON value, a comparison
 operand, a tuple element and a ``str()`` / ``join`` argument. ``words()``
-returns the members as one plain tuple and ``quoted()`` the ``repr(str(self))``
-form an error message names (``<Domain.MEMBER: 'value'>`` never leaks). A
-consumer never spells a word by hand.
+returns the members as one plain tuple. ``repr()`` is the bare quoted word
+(``'fill'``), so ``f"{member!r}"`` never leaks the ``<Domain.MEMBER: 'value'>``
+enum repr. A consumer never spells a word by hand.
 
 The class is the single source of the vocabulary; each domain enum owns its
 derived shapes as class methods (``words()``, the value-mode keys, the
@@ -17,6 +17,21 @@ a shape instead of projecting it with ``.value``.
 from __future__ import annotations
 
 from enum import StrEnum
+
+#: The longest folder name a declaration may carry, in Unicode code points.
+#: A folder name is a short label read on a list row, not a data field: past
+#: this the row's ellipsis hides everything and the value is far likelier a
+#: pasted value than a name. Mirrors FOLDER_NAME_MAX in the JS reader
+#: (LayerRegistry), so Python and JS cannot disagree about which names
+#: reach the panel. Measured after normalizing, so whitespace padding cannot
+#: disguise a long name and a padded name is judged by what the author sees.
+FOLDER_NAME_MAX = 64
+
+#: The field the measurement-type filter is bound to. Mirrors
+#: CONST.FILTER.FIELD in foliplus/js/control/MeasureControl/const.ts: the list
+#: form emits it so CONF carries a complete AST atom. It is a field NAME, not a
+#: declaration key, so it is a plain string rather than a vocabulary member.
+MEASURE_TYPE_FIELD = "type"
 
 
 class Key(StrEnum):
@@ -210,19 +225,3 @@ class FillAuthorKey(Key):
     SCALE = "scale"
     KIND = "kind"
     METHOD = "method"
-
-
-#: The longest folder name a declaration may carry, in Unicode code points.
-#: A folder name is a short label read on a list row, not a data field: past
-#: this the row's ellipsis hides everything and the value is far likelier a
-#: pasted value than a name. Mirrors FOLDER_NAME_MAX in the JS reader
-#: (LayerRegistry), so Python and JS cannot disagree about which names
-#: reach the panel. Measured after normalizing, so whitespace padding cannot
-#: disguise a long name and a padded name is judged by what the author sees.
-FOLDER_NAME_MAX = 64
-
-#: The field the measurement-type filter is bound to. Mirrors
-#: CONST.FILTER.FIELD in foliplus/js/control/MeasureControl/const.ts: the list
-#: form emits it so CONF carries a complete AST atom. It is a field NAME, not a
-#: declaration key, so it is a plain string rather than a vocabulary member.
-MEASURE_TYPE_FIELD = "type"
