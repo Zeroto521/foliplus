@@ -198,9 +198,9 @@ const bindStylePanel = (
       const fieldSel = panel.querySelector(
         `.${CONST.CLASSES.STYLE_FIELD_SELECT}`,
       ) as HTMLSelectElement | null;
-      const cfg = ui.c.label.getConfig(layerId);
+      const config = ui.c.label.getConfig(layerId);
       const fields = layerFields(ui, layerId);
-      const chosen = fieldSel?.value ?? cfg.field;
+      const chosen = fieldSel?.value ?? config.field;
       const fmtRow = panel.querySelector(
         `.${CONST.CLASSES.STYLE_FORMAT_ROW}`,
       ) as HTMLElement | null;

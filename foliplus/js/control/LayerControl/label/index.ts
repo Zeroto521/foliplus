@@ -326,8 +326,8 @@ class LabelManager {
     return this.declared.get(id) ?? {};
   }
 
-  setConfig(id: string, cfg: LabelConfig): void {
-    this.config.set(id, cfg);
+  setConfig(id: string, config: LabelConfig): void {
+    this.config.set(id, config);
     // The config may name a different field; the next render re-resolves.
     this.invalidateResolvedField(id);
   }
@@ -505,8 +505,8 @@ class LabelManager {
       this.clearLabels(id);
       return [];
     };
-    const cfg = this.getConfig(id);
-    if (!cfg.is_shown) return clearAnd();
+    const config = this.getConfig(id);
+    if (!config.is_shown) return clearAnd();
     const field = this.resolveField(id);
     if (!field) return clearAnd();
     const layer = this.layerFind(id);
@@ -523,7 +523,7 @@ class LabelManager {
       // point label below its marker and center a path label on its resolved
       // anchor (area centroid for polygons, bounds center for lines).
       const atPoint = this.isPointAnchor(leaf);
-      const text = this.formatValue(raw, cfg.format, locale);
+      const text = this.formatValue(raw, config.format, locale);
       if (!text) return;
       labels.push({
         id: `${id}:${labels.length}`,
@@ -745,10 +745,10 @@ class LabelManager {
 
   /** Per-layer paint style: shared tokens, with that layer's color/size. */
   private paintStyle(container: HTMLElement, id: string): CanvasLabelStyle {
-    const cfg = this.getConfig(id);
+    const config = this.getConfig(id);
     return withLabelPaint(resolveCanvasLabelStyle(container), {
-      color: cfg.color,
-      size: cfg.size,
+      color: config.color,
+      size: config.size,
     });
   }
 

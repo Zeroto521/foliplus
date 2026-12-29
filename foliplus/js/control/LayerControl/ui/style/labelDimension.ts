@@ -68,21 +68,21 @@ const layerCanLabel = capabilityGate(DIM.LABEL);
  *  number format, then avoid-overlap. */
 const buildLabelBlock = (ui: LayerUI, layerId: string): HTMLElement => {
   const fields = layerFields(ui, layerId);
-  const cfg = ui.c.label.getConfig(layerId);
+  const config = ui.c.label.getConfig(layerId);
   const fmtLabel = (f: string) => ui._(`foliplus.label_format_${f}`) || f;
   // Labels are off by default — the user opens the panel, sees the field and
-  // format chooser idle, and flips the switch to begin. `cfg.is_shown ? "" : null`
+  // format chooser idle, and flips the switch to begin. `config.is_shown ? "" : null`
   // follows the persisted state when this is a reopen, but the *first* open
   // never reads from storage (DEFAULT_LABEL.is_shown = false). The body
   // collapses under the toggle on first paint and on every reopen where
   // is_shown === false, mirroring the heatmap's "switch off → hide body" rule.
-  const showChecked = !!cfg.is_shown;
+  const showChecked = !!config.is_shown;
   // The field the picker shows: the stored one while the layer still offers it,
   // otherwise the layer's default pick (first numeric, else first). Resolved on
   // every paint and never written back here — opening the panel is not a
   // choice, so the config keeps whatever the user picked (or nothing, which
   // keeps resolving to the default if the layer's columns change).
-  const selectedField = resolveSelectedField(cfg.field, fields);
+  const selectedField = resolveSelectedField(config.field, fields);
 
   // Field options: one per real field, with the resolved field selected. There
   // is no "Auto"/placeholder entry: the picker always names a concrete column,
@@ -105,12 +105,12 @@ const buildLabelBlock = (ui: LayerUI, layerId: string): HTMLElement => {
 
   // Appearance row — same chrome as the heatmap border / delegated drawer.
   const colorInput = formColorInput({
-    value: normalizeHexColor(cfg.color || DEFAULT_LABEL_COLOR),
+    value: normalizeHexColor(config.color || DEFAULT_LABEL_COLOR),
     className: CONST.CLASSES.STYLE_LABEL_COLOR_INPUT,
     ariaLabel: ui._("foliplus.label_color"),
   }) as HTMLInputElement;
   const sizeInput = formNumberInput({
-    value: clampLabelSize(cfg.size || LABEL_SIZE.SIZE_DEFAULT),
+    value: clampLabelSize(config.size || LABEL_SIZE.SIZE_DEFAULT),
     min: LABEL_SIZE.SIZE_MIN,
     max: LABEL_SIZE.SIZE_MAX,
     step: LABEL_SIZE.SIZE_STEP,
@@ -138,7 +138,7 @@ const buildLabelBlock = (ui: LayerUI, layerId: string): HTMLElement => {
     class: CONST.CLASSES.STYLE_COLLIDE_INPUT,
     // Same `!== false` rule the renderer and MeasureControl use, so an
     // undeclared config (page-level default true) reads as checked.
-    checked: cfg.is_collision_avoided !== false ? "" : null,
+    checked: config.is_collision_avoided !== false ? "" : null,
     "aria-label": ui._("foliplus.label_collide_tooltip"),
   });
   const formatSelect = dom.el(
@@ -149,7 +149,10 @@ const buildLabelBlock = (ui: LayerUI, layerId: string): HTMLElement => {
     },
     ...formatOpts,
   );
-  writeSelectValue(formatSelect as HTMLSelectElement, cfg.format || NUMBER_FORMAT.AUTO);
+  writeSelectValue(
+    formatSelect as HTMLSelectElement,
+    config.format || NUMBER_FORMAT.AUTO,
+  );
   const formatDropdown = createDropdown({
     nativeSelect: formatSelect as HTMLSelectElement,
     ariaLabel: ui._("foliplus.label_format"),
@@ -171,7 +174,7 @@ const buildLabelBlock = (ui: LayerUI, layerId: string): HTMLElement => {
     resolveSelectedField((fieldSelect as HTMLSelectElement).value, fields),
   );
 
-  // Body wrapper: hidden by default when cfg.is_shown is false, shown on toggle
+  // Body wrapper: hidden by default when config.is_shown is false, shown on toggle
   // on. Listens to the toggle so flipping it reveals the field/format rows
   // and auto-picks a field if none was selected yet (the "warm start" from
   // the heatmap's rule: open the gate, the first thing shows up).

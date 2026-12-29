@@ -125,21 +125,21 @@ const resetStyleLabel = (ui: LayerUI, layerId: string): void => {
  *  the default of every future field, e.g. `position` — belongs here. The
  *  renderer consumes the result; nothing in between re-derives defaults. */
 const coerceLabelFields = (raw: unknown): LabelConfig => {
-  const cfg = (raw && typeof raw === "object" ? raw : {}) as Partial<LabelConfig>;
+  const config = (raw && typeof raw === "object" ? raw : {}) as Partial<LabelConfig>;
   return {
-    is_shown: !!cfg.is_shown,
-    field: typeof cfg.field === "string" ? cfg.field : "",
+    is_shown: !!config.is_shown,
+    field: typeof config.field === "string" ? config.field : "",
     color:
-      typeof cfg.color === "string"
-        ? normalizeHexColor(cfg.color)
+      typeof config.color === "string"
+        ? normalizeHexColor(config.color)
         : CONST.DEFAULT_LABEL.color,
     size:
-      typeof cfg.size === "number"
-        ? clampLabelSize(cfg.size)
+      typeof config.size === "number"
+        ? clampLabelSize(config.size)
         : CONST.DEFAULT_LABEL.size,
-    format: typeof cfg.format === "string" ? cfg.format : NUMBER_FORMAT.AUTO,
+    format: typeof config.format === "string" ? config.format : NUMBER_FORMAT.AUTO,
     // Absent in configs stored before the switch existed: default to on.
-    is_collision_avoided: cfg.is_collision_avoided !== false,
+    is_collision_avoided: config.is_collision_avoided !== false,
   };
 };
 
@@ -162,11 +162,11 @@ const applyStyleLabelState = (ui: LayerUI): void => {
     if (!raw) continue;
     if (!layerHasLabelFields(ui, id)) continue; // stale / no fields
     if (ui.c.label.hasConfig(id)) continue; // live state wins
-    const cfg = coerceLabelFields(raw);
-    ui.c.label.setConfig(id, cfg);
+    const config = coerceLabelFields(raw);
+    ui.c.label.setConfig(id, config);
     // A stored `is_shown: false` still has to act: labels left over from an earlier
     // pass would otherwise stay on the map with the toggle reading off.
-    if (cfg.is_shown) ui.c.label.renderLabels(id);
+    if (config.is_shown) ui.c.label.renderLabels(id);
     else ui.c.label.clearLabels(id);
   }
   for (const layerInfo of ui.c.layers) {
