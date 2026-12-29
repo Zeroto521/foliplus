@@ -512,7 +512,7 @@
   {
     "file": "test/js/control/LayerControl/controller.persistence.test.ts",
     "reason": "PR #2634 D renames the persisted is_* keys in the LayerControl persistence scenario; main's persistence assertions are preserved verbatim by the merge, so the fidelity delta is PR-owned, not a reverted main change.",
-    "mainBlob": "c9d9818d5c6cd46e85852b3ef80475a49622d3b2"
+    "mainBlob": "a936c641596827c1baa4941cce288e903a8fc9bf"
   },
   {
     "file": "test/js/control/LayerControl/domain/labelWrite.test.ts",
@@ -522,7 +522,7 @@
   {
     "file": "test/js/control/LayerControl/ui/state.persist.test.ts",
     "reason": "PR #2634 D renames the is_* persisted keys in the LayerControl ui state scenario; main's other assertions are preserved verbatim by the merge, so the fidelity delta is PR-owned, not a reverted main change.",
-    "mainBlob": "1044ebe7d48b28532c862d850f0d78996407767f"
+    "mainBlob": "09731edcf6c729a759c4ebd8566568225ba1e85a"
   },
   {
     "file": "test/js/control/LayerControl/ui/style/index.test.ts",
@@ -537,7 +537,7 @@
   {
     "file": "test/js/ui/label/labelControl.test.ts",
     "reason": "PR #2634 D renames the label kwarg reads (isLabelCollisionAvoided / isLabelShown) in the ui label scenario; main's other assertions are preserved verbatim by the merge, so the fidelity delta is PR-owned, not a reverted main change.",
-    "mainBlob": "a753cf3ef9961d592236c744693eedc9c40b4f12"
+    "mainBlob": "8c7c066ca36719c11ba561ea7c3fdc1b6dbe381d"
   },
   {
     "file": "test/python/guard/test_locale.py",
