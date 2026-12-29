@@ -150,7 +150,14 @@
         ...(facts.shadowPanes ?? []),
         facts.canvasPane ?? "",
       ];
-      return strings.every(v => typeof v === "string");
+      // getExportFacts returns the keys the probe reads (id/kind/panes/
+      // canvasPane plus optional shadowPanes/tile). The allow-set is a subset
+      // test: a new facts key would go unread here and silently drop out of
+      // the purity check, so an unexpected key is rejected, while an optional
+      // key may be absent (a marker-less canvas layer has no shadowPanes).
+      const allowed = new Set(["canvasPane", "id", "kind", "panes", "shadowPanes"]);
+      const keysOk = Object.keys(facts).every(k => allowed.has(k));
+      return keysOk && strings.every(v => typeof v === "string");
     })(),
     dispatched,
     rowOutOfRange,
