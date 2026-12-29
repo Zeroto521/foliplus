@@ -551,7 +551,7 @@ class TestSearchControlBrowser:
             )
             assert row.get("ok"), row
             assert row["minHeight"] == row["menuRowToken"], (
-                "search result row is not --foliplus-menu-row-h: "
+                "search result row is not --foliplus-menu-row-height: "
                 f"{row['minHeight']} != {row['menuRowToken']}"
             )
             assert row["boxSizing"] == "border-box"
