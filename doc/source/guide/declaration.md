@@ -579,22 +579,24 @@ The declaration is a UI default for the panel's slider.
 
 The `icon` face declaration sets the marker **icon face** as read-time defaults:
 `glyph` (a FontAwesome name), `color` (a CSS hex for the glyph) and
-`colorOpacity` (a 0-100 integer percent, the glyph alpha). The `marker` face
-declaration carries the **chassis** alpha only (`colorOpacity`); the chassis
+`color_opacity` (a 0-100 integer percent, the glyph alpha). The `marker` face
+declaration carries the **chassis** alpha only (`color_opacity`); the chassis
 color is the `marker_color` key's business.
 
-Both spellings of the multi-word sub-key are accepted — `colorOpacity` and
-the Python `color_opacity` — and both sides normalize to `colorOpacity`
-(folium camelizes every option key at render time, so a rendered map only ever
-carries the camelCase form; the snake spelling is accepted for hand-built
-namespaces). The accepted sub-keys are exactly:
+Both spellings of the multi-word sub-key are accepted — the Python
+`color_opacity` and `colorOpacity` (folium camelizes every option key at render
+time, so a rendered map only ever carries the camelCase form; the snake spelling
+is accepted for hand-built namespaces). Python normalizes to the snake
+`color_opacity` as its canonical record key, the JS panel reader to the camel
+`colorOpacity`; both stacks accept the same two spellings. The accepted sub-keys
+are exactly:
 
 | Face     | Sub-key        | Type         | Meaning                 |
 | -------- | -------------- | ------------ | ----------------------- |
 | `icon`   | `glyph`        | str          | FontAwesome glyph name. |
 | `icon`   | `color`        | str (`#hex`) | Glyph color.           |
-| `icon`   | `colorOpacity` | int 0-100    | Glyph alpha.            |
-| `marker` | `colorOpacity` | int 0-100    | Marker chassis alpha.   |
+| `icon`   | `color_opacity` | int 0-100    | Glyph alpha (`colorOpacity` also accepted). |
+| `marker` | `color_opacity` | int 0-100    | Marker chassis alpha (`colorOpacity` also accepted). |
 
 ```python
 gdf.explore(
@@ -634,11 +636,11 @@ the authoring layer.
 ```python
 gdf.explore(foliplus={"icon": {"colour": "#ff0000"}})
 # LayerControl: layer '...' declares foliplus['icon']['colour'] as an unknown
-#   icon sub-key 'colour'; expected one of ['glyph', 'color', 'colorOpacity'] - ignored
+#   icon sub-key 'colour'; expected one of ['glyph', 'color', 'color_opacity'] - ignored
 ```
 
 A `glyph` must be a non-empty string, a `color` a `#rgb` / `#rrggbb` hex,
-and a `colorOpacity` a whole number from 0 to 100; a value of the wrong shape
+and a `color_opacity` a whole number from 0 to 100; a value of the wrong shape
 warns once, is dropped, and leaves the rest of the face in effect.
 
 (icon_source)=

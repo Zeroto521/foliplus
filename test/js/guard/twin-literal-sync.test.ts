@@ -254,13 +254,6 @@ const jsFaceKeys = (block: string): Record<string, string[]> => {
   }
   return out;
 };
-/** Key-sorted JSON so a table reorder is not a vocabulary change. */
-const sortedRecord = (record: Record<string, string[]>): string =>
-  JSON.stringify(
-    Object.keys(record)
-      .sort()
-      .map(key => [key, record[key]]),
-  );
 
 /** The JS ICON_FACE_KEYS record body, as text — the symmetric counterpart of
  *  {@link pyIconFaceBlock}, so neither side is parsed from the whole file. */
@@ -639,9 +632,15 @@ const TWIN_SUBJECTS: TwinSubject[] = [
       locator: /const ICON_FACE_KEYS[^=]*=\s*\{([\s\S]*?)\n\};/,
     },
     compare: (py, js) => {
+      // The canonical record key each stack emits differs (Python snake
+      // `color_opacity`, JS camel `colorOpacity`), so the cross-stack contract
+      // is the accepted SPELLINGS: an author spelling one side accepts the
+      // other must too.
+      const pySpellings = Object.values(pyFaceKeys(py)).flat().sort();
+      const jsSpellings = Object.values(jsFaceKeys(js)).flat().sort();
       assertCrossLangLiteral(
-        sortedRecord(pyFaceKeys(py)),
-        sortedRecord(jsFaceKeys(js)),
+        JSON.stringify(pySpellings),
+        JSON.stringify(jsSpellings),
         "face sub-key vocabulary",
       );
     },
@@ -651,7 +650,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
         run: () => {
           const py = pyFaceKeys(pyIconFaceBlock(readSource(PY_FACE)));
           const js = jsFaceKeys(jsIconFaceBlock(readSource(JS_FACE)));
-          expect(py.colorOpacity).toEqual(["colorOpacity", "color_opacity"]);
+          expect(py.color_opacity).toEqual(["color_opacity", "colorOpacity"]);
           expect(js.colorOpacity).toEqual(["colorOpacity", "color_opacity"]);
         },
       },
@@ -660,7 +659,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
         run: () => {
           expect(
             Object.keys(pyFaceKeys(pyMarkerFaceBlock(readSource(PY_FACE)))),
-          ).toEqual(["colorOpacity"]);
+          ).toEqual(["color_opacity"]);
           // The JS marker block aliases the icon key spec (`colorOpacity:
           // ICON_FACE_KEYS.colorOpacity`), so it is read by key name rather
           // than by an inline spellings array — same as its Python twin.

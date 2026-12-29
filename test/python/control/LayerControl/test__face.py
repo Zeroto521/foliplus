@@ -59,9 +59,9 @@ def test_declared_icon_is_read() -> None:
     assert declared_icon(layer, "IconA") == {"glyph": "star", "color": "#ff0000"}
 
 
-def test_the_snake_alpha_spelling_is_read_and_canonicalised() -> None:
+def test_the_alpha_spelling_is_read() -> None:
     layer = _geo(name="IconB", foliplus={"icon": {"color_opacity": 60}})
-    assert declared_icon(layer, "IconB") == {"colorOpacity": 60}
+    assert declared_icon(layer, "IconB") == {"color_opacity": 60}
 
 
 def test_an_undeclared_icon_is_none() -> None:
@@ -91,7 +91,7 @@ def test_an_unknown_icon_sub_key_warns_with_the_layer_name() -> None:
 
 def test_declared_marker_is_read() -> None:
     layer = _geo(name="MarkerA", foliplus={"marker": {"colorOpacity": 40}})
-    assert declared_marker(layer, "MarkerA") == {"colorOpacity": 40}
+    assert declared_marker(layer, "MarkerA") == {"color_opacity": 40}
 
 
 def test_an_unknown_marker_sub_key_warns() -> None:

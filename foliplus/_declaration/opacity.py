@@ -9,10 +9,12 @@ return points), never as draw overrides:
   author DRAW value and is read first; this declaration is the panel
   read-time default, so the two channels never fight (a layer that sets both
   draws the folium value but shows the declared one in the panel).
-* ``icon.colorOpacity`` / ``marker.colorOpacity`` - the marker glyph / chassis
-  alpha (0-100 integer percent, the panel unit). These ride the ``icon`` /
-  ``marker`` face declarations, the same in-face shape #1307 fill/border use:
-  a face declaration carries the sub-dimensions one paint face can set.
+* ``icon.color_opacity`` / ``marker.color_opacity`` - the marker glyph / chassis
+  alpha (0-100 integer percent, the panel unit). Both spellings are accepted
+  (``color_opacity`` / ``colorOpacity``); the canonical record key is the snake
+  form. These ride the ``icon`` / ``marker`` face declarations, the same in-face
+  shape #1307 fill/border use: a face declaration carries the sub-dimensions one
+  paint face can set.
 
 Python validates the STRUCTURAL shape only (scalar vs face declaration, the
 declared number's range); the JS reader owns the semantic vocabulary (a preset

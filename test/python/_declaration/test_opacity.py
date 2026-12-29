@@ -93,5 +93,5 @@ class TestNormalizeColorOpacity:
                 101,
                 owner="LayerControl",
                 subject="layer Stations",
-                source="foliplus['icon']['colorOpacity']",
+                source="foliplus['icon']['color_opacity']",
             )

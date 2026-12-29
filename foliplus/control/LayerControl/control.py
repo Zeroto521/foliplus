@@ -206,12 +206,12 @@ class LayerControl(BaseControl):
        * - ``icon``
          - dict
          - the icon face declaration: ``glyph`` (FontAwesome name), ``color``
-           (glyph CSS hex) and ``colorOpacity`` (0-100 glyph alpha),
-           read-time defaults like the whole-layer opacity. The snake_case
-           spelling of a sub-key (``color_opacity``) is accepted too.
+           (glyph CSS hex) and ``color_opacity`` (0-100 glyph alpha),
+           read-time defaults like the whole-layer opacity. The camelCase
+           spelling of a sub-key (``colorOpacity``) is accepted too.
        * - ``marker``
          - dict
-         - the marker face declaration: ``colorOpacity`` (0-100) is the
+         - the marker face declaration: ``color_opacity`` (0-100) is the
            chassis alpha, a read-time default like the whole-layer opacity. An
            unknown sub-key warns once and is ignored.
 

@@ -9,10 +9,12 @@ spelling - so a reader on either side that looks for one spelling only misses
 the other, which is the defect this module closes. It is the one place that
 decides the legal spellings of a face sub-key: both the camelCase and the
 snake_case spelling are accepted (`colorOpacity` / `color_opacity`) and every
-face is normalized to one canonical camelCase shape before any reader looks at
-it. The rule mirrors `camelize` in the JS declared-key reader, which does the
-same translation for the top-level keys - the two stacks must agree on exactly
-one spelling, or a declaration that works in one is dead in the other.
+face is normalized to one canonical snake_case shape before any reader looks at
+it (a single-word key is the same in both spellings; the compound
+`color_opacity` is the one canonical record key, matching the library's Python
+keys). The rule mirrors `camelize` in the JS declared-key reader, which does the
+same translation for the top-level keys - the two stacks must accept the same
+spellings, or a declaration that works in one is dead in the other.
 
 A face declaration that is not a mapping is read as "not declared" and reported
 once here: the namespace gate
@@ -34,19 +36,20 @@ from .paint import _declared_hex, trim_declared_string
 from .reader import face_key_rejector, require_mapping, warn_declaration
 from .warning import expected_one_of
 
-#: The icon face sub-dimensions: canonical camelCase key -> accepted spellings
-#: (canonical first). A multi-word key accepts the snake_case spelling because
-#: the author writes the raw Python dict (and older folium keeps it as-is).
+#: The icon face sub-dimensions: canonical key -> accepted spellings (canonical
+#: first). A multi-word key accepts the snake_case spelling because the author
+#: writes the raw Python dict (and older folium keeps it as-is); the canonical
+#: record key is snake_case (`color_opacity`).
 _ICON_FACE_KEYS: dict[str, tuple[str, ...]] = {
     "glyph": ("glyph",),
     "color": ("color",),
-    "colorOpacity": ("colorOpacity", "color_opacity"),
+    "color_opacity": ("color_opacity", "colorOpacity"),
 }
 
 #: The marker face carries the chassis alpha only; the chassis COLOR is the
 #: top-level `marker_color` declaration, not a face sub-key.
 _MARKER_FACE_KEYS: dict[str, tuple[str, ...]] = {
-    "colorOpacity": ("colorOpacity", "color_opacity"),
+    "color_opacity": ("color_opacity", "colorOpacity"),
 }
 
 
@@ -61,7 +64,7 @@ def normalize_face_keys(
 ) -> dict[str, object] | None:
     """Normalize one face declaration's sub-keys to their canonical spelling.
 
-    Returns the face keyed by the canonical camelCase names, or `None` for a
+    Returns the face keyed by the canonical snake_case names, or `None` for a
     face declaration that is absent / not a mapping ("not declared"). Every
     accepted spelling of a key (camel and snake) maps to the one canonical name,
     so a reader downstream never has to ask which spelling it got.
@@ -137,7 +140,7 @@ def normalize_icon_face(
 ) -> dict[str, object] | None:
     """Normalize one `foliplus={"icon": {...}}` face declaration.
 
-    Returns the canonical record (`glyph`, `color`, `colorOpacity` - only the
+    Returns the canonical record (`glyph`, `color`, `color_opacity` - only the
     keys the author declared and every one of them usable) when the face is a
     mapping, else `None`. "Not declared" and "declared but unusable" are the
     same state downstream: the panel keeps its derived icon face rather than
@@ -194,7 +197,7 @@ def normalize_icon_face(
         opacity = face[FaceKey.COLOR_OPACITY]
         if opacity is None:
             reject(
-                "colorOpacity",
+                "color_opacity",
                 "as None; expected a whole number from 0 to 100",
             )
         else:
@@ -202,7 +205,7 @@ def normalize_icon_face(
                 opacity,
                 owner=owner,
                 subject=subject,
-                source=f"{declared}['colorOpacity']",
+                source=f"{declared}['color_opacity']",
             )
             if normalized_opacity is not None:
                 normalized[FaceKey.COLOR_OPACITY] = normalized_opacity
@@ -241,13 +244,13 @@ def normalize_marker_face(
             # Declared but unusable, not absent - the JS reader warns too.
             face_key_rejector(
                 owner, subject, face_key=DeclarationKey.MARKER, declared=declared
-            )("colorOpacity", "as None; expected a whole number from 0 to 100")
+            )("color_opacity", "as None; expected a whole number from 0 to 100")
         else:
             normalized_opacity = normalize_color_opacity(
                 opacity,
                 owner=owner,
                 subject=subject,
-                source=f"{declared}['colorOpacity']",
+                source=f"{declared}['color_opacity']",
             )
             if normalized_opacity is not None:
                 normalized[FaceKey.COLOR_OPACITY] = normalized_opacity

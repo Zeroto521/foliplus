@@ -168,15 +168,17 @@ class FilterKey(Key):
 
 
 class FaceKey(Key):
-    """The canonical camelCase face sub-keys.
+    """The canonical face sub-keys.
 
-    The normalized face record uses the camelCase spelling; ``COLOR`` is also a
-    ``ShellKey`` word, ``COLOR_OPACITY`` the camelCase ``colorOpacity``.
+    The normalized face record's canonical keys are the snake_case spelling
+    (``color_opacity``) so the Python side reads one record key regardless of
+    the author's spelling; ``COLOR`` is also a ``ShellKey`` word, and
+    ``COLOR_OPACITY`` the snake_case ``color_opacity``.
     """
 
     GLYPH = "glyph"
     COLOR = "color"
-    COLOR_OPACITY = "colorOpacity"
+    COLOR_OPACITY = "color_opacity"
 
 
 class ZoomRangeKey(Key):

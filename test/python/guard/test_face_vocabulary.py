@@ -7,7 +7,10 @@ normalises the namespace a rendered map or a hand-built layer carries. This
 guard owns the two checks that need a Python parser or must compare across
 stacks:
 
-* the sub-key vocabulary - canonical camelCase key -> accepted spellings
+* the sub-key vocabulary - the accepted author spellings are one set on both
+  stacks; each stack emits its own canonical record key (Python normalizes to
+  the library's snake_case key, JS to the camelCase wire key the rendered
+  namespace carries)
   (foliplus/_declaration/face.py vs
   foliplus/js/control/LayerControl/declared/face.ts);
 * the whitespace a declared string is trimmed of, as explicit code points
@@ -281,6 +284,14 @@ def calls_named(source: str, name: str) -> list[int]:
 
 
 def test_the_two_stacks_share_one_face_vocabulary() -> None:
+    """Both stacks accept the same author spellings for every face sub-key.
+
+    The canonical record key each stack emits legitimately differs: Python
+    normalizes to the library's snake_case record key (`color_opacity`), JS to
+    the camelCase wire key the rendered namespace carries (`colorOpacity`). What
+    must stay in step is the accepted SPELLINGS - the set an author may write -
+    so a declaration that works on one stack works on the other.
+    """
     python_tables = python_face_tables()
     js_tables = js_face_tables()
     assert set(python_tables) == set(_TABLE_NAMES), (
@@ -288,10 +299,20 @@ def test_the_two_stacks_share_one_face_vocabulary() -> None:
         f"{sorted(python_tables)}"
     )
     for python_name, js_name in _TABLE_PAIRS.items():
-        assert python_tables[python_name] == js_tables[js_name], (
+        python_spellings = {
+            spelling
+            for accepted in python_tables[python_name].values()
+            for spelling in accepted
+        }
+        js_spellings = {
+            spelling
+            for accepted in js_tables[js_name].values()
+            for spelling in accepted
+        }
+        assert python_spellings == js_spellings, (
             f"face vocabulary drifted between Python ({python_name}) and JS "
-            f"({js_name}):\n  python: {python_tables[python_name]}\n  js:     "
-            f"{js_tables[js_name]}"
+            f"({js_name}):\n  python: {sorted(python_spellings)}\n  js:     "
+            f"{sorted(js_spellings)}"
         )
 
 
