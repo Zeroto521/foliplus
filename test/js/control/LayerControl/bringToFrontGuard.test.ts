@@ -16,12 +16,12 @@ describe("bringToFrontGuard multi-holder lifecycle", () => {
   let base: any;
   /** Releases acquired in the current test; afterEach drains them so a failed
    *  assertion cannot leave the refcount installed for the next test. */
-  let held: Dispose[] = [];
+  let held: Release[] = [];
 
-  const hold = (): Dispose => {
-    const { dispose } = withBringToFrontPatch(() => {});
-    held.push(dispose);
-    return dispose;
+  const hold = (): Release => {
+    const { release } = withBringToFrontPatch(() => {});
+    held.push(release);
+    return release;
   };
 
   beforeEach(() => {
