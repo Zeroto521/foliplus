@@ -323,9 +323,10 @@ describe("local entry points mirror CI", () => {
         guards.has(row.guard),
         `${row.guard}: matrix row names a guard that does not exist`,
       ).toBe(true);
-      expect(row.runs.length, `${row.guard}: matrix row carries no run location`).toBeGreaterThan(
-        0,
-      );
+      expect(
+        row.runs.length,
+        `${row.guard}: matrix row carries no run location`,
+      ).toBeGreaterThan(0);
     }
   });
 

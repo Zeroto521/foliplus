@@ -190,9 +190,9 @@ describe("no direct console", () => {
     const source = [
       'console["debug"]("x");',
       "const c = console;",
-      "c.info(\"y\");",
+      'c.info("y");',
       "const { warn } = console;",
-      "warn(\"z\");",
+      'warn("z");',
     ].join("\n");
     expect(consoleUses("x.ts", source).map(use => use.member)).toEqual([
       'console["debug"]',
@@ -206,9 +206,9 @@ describe("no direct console", () => {
       "const c = console;",
       "function f() {",
       "  const c = makeLogger();",
-      "  c.info(\"x\");",
+      '  c.info("x");',
       "}",
-      "c.error(\"y\");",
+      'c.error("y");',
     ].join("\n");
     const members = consoleUses("x.ts", source).map(use => use.member);
     expect(members).toEqual(["c.error"]);
