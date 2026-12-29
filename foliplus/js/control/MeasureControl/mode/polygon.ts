@@ -1,7 +1,7 @@
 // control/MeasureControl/mode/polygon — polygon area mode: click to place nodes, close on the first or last node, area label at the centroid.
 import * as CONST from "../const.js";
 import type { MeasureManager } from "../manager/index.js";
-import { attachPolygonUI } from "../ui/index.js";
+import { attachPolygonUi } from "../ui/index.js";
 import * as Util from "../util.js";
 import { PreviewMode } from "./base.js";
 import {
@@ -59,7 +59,7 @@ class PolygonMode extends PreviewMode {
     }
 
     mgr.registerItemLayers(data.id!, [finalPoly, ...nodeMarkers, ...segLabels]);
-    attachPolygonUI(mgr, {
+    attachPolygonUi(mgr, {
       layers: mgr.layers,
       finalPoly,
       nodeMarkers,
@@ -204,7 +204,7 @@ class PolygonMode extends PreviewMode {
       this.mgr.registerItemLayers(polyId, [finalPoly, ...nodeMarkers, ...segLabels]);
       // Attach toggle/delete UI (shared with restorePolygon). It self-registers
       // its dispose via registerFinalized, so clearAll/destroy can unbind it.
-      attachPolygonUI(this.mgr, {
+      attachPolygonUi(this.mgr, {
         layers: this.layers,
         finalPoly,
         nodeMarkers,

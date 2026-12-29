@@ -1,7 +1,7 @@
 // control/MeasureControl/mode/circle — circle radius mode: click the center then the edge, then keep the radius label editable.
 import * as CONST from "../const.js";
 import type { MeasureManager } from "../manager/index.js";
-import { attachCircleUI } from "../ui/index.js";
+import { attachCircleUi } from "../ui/index.js";
 import * as Util from "../util.js";
 import { PreviewMode, mountMeasureDelIcon } from "./base.js";
 import {
@@ -53,13 +53,13 @@ class CircleMode extends PreviewMode {
       Util.buildNode(targetLatLng),
       CONST.PANES.NODE,
     ) as L.CircleMarker;
-    const centerFinal = mgr.layers.addLayer(
+    const finalCenter = mgr.layers.addLayer(
       Util.buildNode(centerLatLng, Util.nodeClass("solid")),
       CONST.PANES.NODE,
     ) as L.CircleMarker;
     // Pure create + node-pane mount (no click handler) — strictly equivalent
     // to the old buildDelIcon + addLayer. The ✕ delete click is wired in
-    // attachCircleUI, which owns the deleteMeasurement from attachDelLifecycle.
+    // attachCircleUi, which owns the deleteMeasurement from attachDelLifecycle.
     const delMarker = mountMeasureDelIcon(mgr.layers, centerLatLng, {
       title: mgr.T("del_tooltip"),
     }) as L.Marker;
@@ -81,16 +81,16 @@ class CircleMode extends PreviewMode {
       circle,
       radiusLine,
       radiusNode,
-      centerFinal,
+      finalCenter,
       delMarker,
       radiusLabel,
     ]);
-    attachCircleUI(mgr, {
+    attachCircleUi(mgr, {
       layers: mgr.layers,
       circle,
       radiusLine,
       radiusNode,
-      centerFinal,
+      finalCenter,
       delMarker,
       radiusLabel,
       id: data.id!,
@@ -282,11 +282,11 @@ class CircleMode extends PreviewMode {
         CONST.PANES.NODE,
       );
 
-      const centerFinal = this.layers.addLayer(
+      const finalCenter = this.layers.addLayer(
         Util.buildNode(centerLatLng, Util.nodeClass("solid")),
         CONST.PANES.NODE,
       );
-      // See restore(): pure create + mount; click wired in attachCircleUI.
+      // See restore(): pure create + mount; click wired in attachCircleUi.
       const delMarker = mountMeasureDelIcon(this.layers, centerLatLng, {
         title: this.T("del_tooltip"),
       });
@@ -318,16 +318,16 @@ class CircleMode extends PreviewMode {
         circle,
         radiusLine,
         radiusNode,
-        centerFinal,
+        finalCenter,
         delMarker,
         radiusLabel,
       ]);
-      attachCircleUI(this.mgr, {
+      attachCircleUi(this.mgr, {
         layers: this.layers,
         circle: circle as L.Circle,
         radiusLine: radiusLine as L.Polyline,
         radiusNode: radiusNode as L.CircleMarker,
-        centerFinal: centerFinal as L.CircleMarker,
+        finalCenter: finalCenter as L.CircleMarker,
         delMarker: delMarker as L.Marker,
         radiusLabel: radiusLabel as L.Marker,
         id: circleId,

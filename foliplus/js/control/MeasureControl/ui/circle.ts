@@ -9,13 +9,13 @@ import * as Util from "../util.js";
 import { bindOpenOverlay } from "./util.js";
 import { attachDelClick } from "#core/leaflet/index.js";
 
-/** Options for attachCircleUI. */
+/** Options for attachCircleUi. */
 interface CircleAttachOpts {
   layers: LayersHandle;
   circle: L.Circle;
   radiusLine: L.Polyline | null;
   radiusNode: L.CircleMarker | null;
-  centerFinal: L.CircleMarker;
+  finalCenter: L.CircleMarker;
   delMarker: L.Marker;
   radiusLabel: L.Marker | null;
   onDelete: () => void;
@@ -24,13 +24,13 @@ interface CircleAttachOpts {
   id: string;
 }
 
-const attachCircleUI = (mgr: MeasureManager, opts: CircleAttachOpts): void => {
+const attachCircleUi = (mgr: MeasureManager, opts: CircleAttachOpts): void => {
   const {
     layers,
     circle,
     radiusLine,
     radiusNode,
-    centerFinal,
+    finalCenter,
     delMarker,
     radiusLabel,
     onDelete,
@@ -62,7 +62,7 @@ const attachCircleUI = (mgr: MeasureManager, opts: CircleAttachOpts): void => {
       layers.removeLayer(circle);
       if (radiusLine) layers.removeLayer(radiusLine);
       if (radiusNode) layers.removeLayer(radiusNode);
-      layers.removeLayer(centerFinal);
+      layers.removeLayer(finalCenter);
       layers.removeLayer(delMarker);
       if (radiusLabel) layers.removeLayer(radiusLabel);
     },
@@ -79,12 +79,12 @@ const attachCircleUI = (mgr: MeasureManager, opts: CircleAttachOpts): void => {
     Util.setLabelText(radiusLabel, Util.formatDistance(r));
   };
 
-  const centerDrag = bindNodeDrag(centerFinal, delMarker, mgr.map, {
+  const centerDrag = bindNodeDrag(finalCenter, delMarker, mgr.map, {
     onDrag: (latlng: L.LatLng) => {
       const dx = latlng.lng - circle.getLatLng().lng;
       const dy = latlng.lat - circle.getLatLng().lat;
       circle.setLatLng(latlng);
-      centerFinal.setLatLng(latlng);
+      finalCenter.setLatLng(latlng);
       delMarker.setLatLng(latlng);
       if (radiusNode) {
         radiusNode.setLatLng({
@@ -130,11 +130,11 @@ const attachCircleUI = (mgr: MeasureManager, opts: CircleAttachOpts): void => {
   attachInteraction(circle);
   if (radiusLine) attachInteraction(radiusLine);
   if (radiusNode) attachInteraction(radiusNode);
-  attachInteraction(centerFinal);
+  attachInteraction(finalCenter);
   if (radiusLabel) attachInteraction(radiusLabel);
 
   attachDelClick(delMarker, deleteMeasurement);
   bindOpenOverlay(delMarker, openOverlay);
 };
 
-export { attachCircleUI };
+export { attachCircleUi };
