@@ -15,6 +15,7 @@
 // reader dispatches on it: a record with any other version is discarded whole,
 // which is the one shape gate (the domain payloads carry no version of their
 // own). User ruling: no compatibility branches, one release note.
+import type { OrderDoc } from "../type.js";
 import {
   INTENT_CODEC,
   layerIntentDomainDispose,
@@ -22,9 +23,16 @@ import {
 } from "./intent.js";
 import { ORDER_CODEC, orderDomainOf } from "./order.js";
 import { LAYER_DOC_DOMAIN } from "./record.js";
-import type { LayerDocDomainMap } from "./type.js";
+import type { LayerIntentDoc } from "./type.js";
 import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
 import type { MapLike } from "#platform/type.js";
+
+/** The core-owned domain payloads, keyed by domain name. A new core-owned
+ *  slice is added here and nowhere else in the type layer. */
+type LayerDocDomainMap = {
+  order: OrderDoc;
+  intent: LayerIntentDoc;
+};
 
 /** One core-owned domain row: the domain name, its codec identity and the one
  *  accessor that registers it. Keeping the three in one row is what makes the

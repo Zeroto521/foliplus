@@ -2,10 +2,10 @@
 //
 // The record is one envelope with three domain slices: order and intent are
 // core-owned, ui is a component preference registered by LayerControl. This
-// module declares the slice payloads and the map the core-owned rows are typed
-// against; it holds no runtime code. The domain names themselves live with the
-// registry in ./record.
-import type { LayerFilterState, OrderDoc } from "../type.js";
+// module declares the slice payloads; the map the core-owned rows are typed
+// against lives with the domain kit in ./index. It holds no runtime code. The
+// domain names themselves live with the registry in ./record.
+import type { LayerFilterState } from "../type.js";
 
 /** One layer entry: the filter slice is parsed; every other dimension stays
  *  opaque to core and is owned by the component that wrote it. */
@@ -18,11 +18,4 @@ type LayerIntentDoc = {
   layers?: Record<string, LayerIntentEntry>;
 };
 
-/** The core-owned domain payloads, keyed by domain name. A new core-owned
- *  slice is added here and nowhere else in the type layer. */
-type LayerDocDomainMap = {
-  order: OrderDoc;
-  intent: LayerIntentDoc;
-};
-
-export type { LayerDocDomainMap, LayerIntentDoc, LayerIntentEntry };
+export type { LayerIntentDoc, LayerIntentEntry };
