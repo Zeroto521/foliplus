@@ -707,7 +707,7 @@ describe("applyValueFill", () => {
     applyValueFill(makeUI(layer), "overlay1", ramp);
 
     setIntentValues({
-      fillValue: { ...ramp, kind: "categorical" } as unknown as ValueConfig,
+      fillValue: { ...ramp, kind: "categorical" },
     });
     expect(pinGetterOf()()).toBeNull();
   });

@@ -318,9 +318,7 @@ describe("LayerUI focus", () => {
       ui.focusLayer("overlay1");
 
       // 4 corners x (2 tangents + 2 bezier mids) = 16 points, closed loop.
-      const rings = (L.polygon as unknown as ReturnType<typeof vi.fn>).mock.calls.at(
-        -1,
-      )![0] as L.LatLng[];
+      const rings = L.polygon.mock.calls.at(-1)![0] as L.LatLng[];
       expect(rings.length).toBe(16);
       expect(map.addLayer).toHaveBeenCalled();
     });

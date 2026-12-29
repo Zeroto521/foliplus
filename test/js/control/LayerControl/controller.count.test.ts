@@ -356,7 +356,7 @@ describe("LayerController", () => {
     it("counts only data features when a label sub-group is nested under mainLayer", () => {
       const dataPoly = makeLeaf(window.L.Polygon);
       const labelPoly = makeLeaf(window.L.Polygon);
-      (labelPoly as unknown as { isLabel: boolean }).isLabel = true;
+      labelPoly.isLabel = true;
       const labelGroup = {
         options: {},
         eachLayer: (cb: (l: unknown) => void) => cb(labelPoly),
