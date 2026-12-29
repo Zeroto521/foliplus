@@ -50,5 +50,5 @@ def declared_opacity(item: Layer, layer_name: str) -> float | None:
         namespace.get(DeclarationKey.OPACITY),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
-        source="foliplus['opacity']",
+        source=f"foliplus[{DeclarationKey.OPACITY!r}]",
     )

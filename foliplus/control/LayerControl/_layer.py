@@ -160,7 +160,7 @@ def declared_filter(item: Layer, layer_name: str) -> dict[str, object] | None:
         namespace.get(DeclarationKey.FILTER),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
-        source="foliplus['filter']",
+        source=f"foliplus[{DeclarationKey.FILTER!r}]",
     )
 
 
@@ -186,7 +186,7 @@ def declared_border(item: Layer, layer_name: str) -> dict[str, object] | None:
         namespace.get(DeclarationKey.BORDER),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
-        source="foliplus['border']",
+        source=f"foliplus[{DeclarationKey.BORDER!r}]",
     )
 
 
@@ -212,7 +212,7 @@ def declared_fill(item: Layer, layer_name: str) -> dict[str, object] | None:
         namespace.get(DeclarationKey.FILL),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
-        source="foliplus['fill']",
+        source=f"foliplus[{DeclarationKey.FILL!r}]",
     )
 
 
@@ -241,7 +241,7 @@ def declared_label(item: Layer, layer_name: str) -> dict[str, object] | None:
         namespace.get(DeclarationKey.LABEL),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
-        source="foliplus['label']",
+        source=f"foliplus[{DeclarationKey.LABEL!r}]",
     )
 
 
@@ -271,7 +271,7 @@ def declared_marker_color(item: Layer, layer_name: str) -> str | None:
         namespace.get(DeclarationKey.MARKER_COLOR),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
-        source="foliplus['marker_color']",
+        source=f"foliplus[{DeclarationKey.MARKER_COLOR!r}]",
     )
 
 
@@ -295,5 +295,5 @@ def declared_icon_size(item: Layer, layer_name: str) -> int | None:
         namespace.get(DeclarationKey.ICON_SIZE),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
-        source="foliplus['icon_size']",
+        source=f"foliplus[{DeclarationKey.ICON_SIZE!r}]",
     )
