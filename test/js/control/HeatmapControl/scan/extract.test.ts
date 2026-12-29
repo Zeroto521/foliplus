@@ -1,4 +1,5 @@
 // Unit tests for HeatmapControl/extract — the extract mixin methods.
+import { asDouble } from "#test/fixture.js";
 import {
   loadGeometry,
   makeManager,
@@ -6,7 +7,9 @@ import {
   stubPointLayers,
 } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ConfigHeatmap } from "#foliplus/config-schema.js";
 import * as CONST from "#control/HeatmapControl/const.js";
+import type { HexFeature } from "#control/HeatmapControl/type.js";
 
 // The shared window.L stub is installed once by setup.ts. Capture it before
 // any test replaces the property, then restore the property (not the mock
@@ -265,11 +268,11 @@ describe("computeBounds", () => {
   it("uses the ring coordinates when a feature has a ring", () => {
     const m = makeManager();
     m.cache.features = [
-      {
+      asDouble<HexFeature>({
         properties: { centroid: [0, 0] },
         geometry: loadGeometry("common", "polygon_unit_square_1"),
-      },
-    ] as never;
+      }),
+    ];
     const bounds = m.computeBounds();
     expect(bounds).not.toBeNull();
   });
@@ -277,11 +280,11 @@ describe("computeBounds", () => {
   it("falls back to centroid when a feature has no ring", () => {
     const m = makeManager();
     m.cache.features = [
-      {
+      asDouble<HexFeature>({
         properties: { centroid: [0, 0] },
         geometry: { coordinates: [] },
-      },
-    ] as never;
+      }),
+    ];
     const bounds = m.computeBounds();
     expect(bounds).not.toBeNull();
   });
@@ -289,11 +292,11 @@ describe("computeBounds", () => {
   it("skips a feature with no centroid and no ring", () => {
     const m = makeManager();
     m.cache.features = [
-      {
+      asDouble<HexFeature>({
         properties: { centroid: null },
         geometry: { coordinates: [] },
-      },
-    ] as never;
+      }),
+    ];
     m.computeBounds();
   });
 
@@ -304,7 +307,7 @@ describe("computeBounds", () => {
       {
         id: "p1",
         name: "P1",
-        extent: [] as never,
+        extent: [],
         count: 1,
       },
     ];
@@ -425,7 +428,7 @@ describe("declared starting layer/field (Python layer=/field=)", () => {
     // NOT re-apply in the same session: the rebuild after Clear would
     // re-select the declared layer and redraw it, making Clear look dead. A
     // fresh session (no record) is what applies the starting declaration.
-    m.resetState({} as never);
+    m.resetState(asDouble<ConfigHeatmap>({}));
     expect(m.state.hasScanned).toBe(true);
     expect(m.resolveDeclaredLayer()).toBeNull();
   });
@@ -512,7 +515,7 @@ describe("effective aggregation field - the auto default never becomes a record"
     m.field = "count";
     expect(m.setAvailableFields(["count", "score"])).toBe("count");
 
-    m.resetState({} as never);
+    m.resetState(asDouble<ConfigHeatmap>({}));
 
     // The pick is gone and the scan belongs to the departed selection, so the
     // declaration is the starting state again - no record, no stale guess.

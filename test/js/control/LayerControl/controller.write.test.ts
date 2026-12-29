@@ -1,8 +1,10 @@
 // test/js/control/LayerControl/controller.write — LayerApi.setStyle write contract across the style domains.
+import { asDouble, asInvalidInput } from "../../fixture.js";
 import { initFixture } from "./ui/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { DIM, type LabelConfig } from "#core/layer/index.js";
+import { DIM, type LabelConfig, type LayerStylePatch } from "#core/layer/index.js";
+import type { LayerDimension } from "#control/LayerControl/type.js";
 import * as dimensionRegistry from "#control/LayerControl/ui/style/dimensionRegistry.js";
 import { LABEL_DIMENSION } from "#control/LayerControl/ui/style/labelDimension.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
@@ -203,7 +205,7 @@ describe("label write side", () => {
       layer: { options: {} },
       styleProvider: () => ({ labelShow: true, labelColor: "#abcdef" }),
       styleApply: apply,
-    } as never);
+    });
     // Force the capability slot a vector write would read: the delegated path
     // must land on the component instead of the label intent store.
     const surface = manager.surfaceFor(manager.layerRegistry.get("w6")!) as unknown as {
@@ -275,7 +277,7 @@ describe("label write side", () => {
       layer: { options: {} },
       styleProvider: () => ({ labelShow: currentShow }),
       styleApply: apply,
-    } as never);
+    });
     const surface = manager.surfaceFor(manager.layerRegistry.get("w9")!) as unknown as {
       capabilities: Record<string, unknown>;
     };
@@ -309,7 +311,7 @@ describe("label write side", () => {
       styleApply: () => {
         throw new Error("delegated boom");
       },
-    } as never);
+    });
     const surface = manager.surfaceFor(manager.layerRegistry.get("wa")!) as unknown as {
       capabilities: Record<string, unknown>;
     };
@@ -415,7 +417,7 @@ describe("label write side", () => {
     expect(
       manager.setStyle("we", {
         label: { is_shown: true },
-        border: { weight: "wide" as never },
+        border: { weight: asInvalidInput<number>("wide") },
       }),
     ).toBe(false);
 
@@ -434,8 +436,12 @@ describe("label write side", () => {
     silenceLabelSideEffects(ui);
     const publish = vi.spyOn(ui.events, "publish");
 
-    expect(manager.setStyle("wf", { bogus: {} } as never)).toBe(false);
-    expect(manager.setStyle("wf", { label: { size: "huge" as never } })).toBe(false);
+    expect(manager.setStyle("wf", asInvalidInput<LayerStylePatch>({ bogus: {} }))).toBe(
+      false,
+    );
+    expect(
+      manager.setStyle("wf", { label: { size: asInvalidInput<number>("huge") } }),
+    ).toBe(false);
 
     expect(ui.c.label.hasConfig("wf")).toBe(false);
     expect(publish).not.toHaveBeenCalled();
@@ -537,7 +543,7 @@ describe("label write side", () => {
       layer: { options: {} },
       styleProvider: () => ({ labelShow: true, borderWeight: 2 }),
       styleApply: apply,
-    } as never);
+    });
     const publish = vi.spyOn(ui.events, "publish");
 
     expect(
@@ -560,7 +566,7 @@ describe("label write side", () => {
       layer: { options: {} },
       styleProvider: () => ({ labelShow: true, borderWeight: 2 }),
       styleApply: apply,
-    } as never);
+    });
     const publish = vi.spyOn(ui.events, "publish");
 
     expect(
@@ -583,7 +589,7 @@ describe("label write side", () => {
       // Label-only component (the Measure shape): no border provider key.
       styleProvider: () => ({ labelShow: true }),
       styleApply: apply,
-    } as never);
+    });
     const publish = vi.spyOn(ui.events, "publish");
 
     expect(
@@ -608,7 +614,7 @@ describe("label write side", () => {
       layer: { options: {} },
       styleProvider: () => ({ labelShow: true }),
       styleApply: apply,
-    } as never);
+    });
     const publish = vi.spyOn(ui.events, "publish");
 
     expect(manager.setStyle("wp", { label: { color: "#ffffff" } })).toBe(false);
@@ -627,8 +633,12 @@ describe("label write side", () => {
     silenceLabelSideEffects(ui);
     const publish = vi.spyOn(ui.events, "publish");
 
-    expect(manager.setStyle("wl", { label: "nope" } as never)).toBe(false);
-    expect(manager.setStyle("wl", { border: [] } as never)).toBe(false);
+    expect(
+      manager.setStyle("wl", asInvalidInput<LayerStylePatch>({ label: "nope" })),
+    ).toBe(false);
+    expect(
+      manager.setStyle("wl", asInvalidInput<LayerStylePatch>({ border: [] })),
+    ).toBe(false);
 
     expect(publish).not.toHaveBeenCalled();
   });
@@ -645,16 +655,17 @@ describe("label write side", () => {
     const setConfig = vi.spyOn(ui.c.label, "setConfig");
     const clearConfig = vi.spyOn(ui.c.label, "clearConfig");
     const real = dimensionRegistry.getDimension;
-    vi.spyOn(dimensionRegistry, "getDimension").mockImplementation(((key: string) =>
+    vi.spyOn(dimensionRegistry, "getDimension").mockImplementation((key: string) =>
       key === DIM.BORDER
-        ? {
+        ? asDouble<LayerDimension<unknown>>({
             gate: () => true,
             value: () => ({}),
             write: () => {
               throw new Error("border boom");
             },
-          }
-        : real(key as never)) as never);
+          })
+        : real(key),
+    );
     const publish = vi.spyOn(ui.events, "publish");
 
     expect(() =>
@@ -684,16 +695,17 @@ describe("label write side", () => {
     expect(manager.setLabelFromPanel("wn", { color: "#123456" })).toBe(true);
     const before = ui.c.label.getConfig("wn");
     const real = dimensionRegistry.getDimension;
-    vi.spyOn(dimensionRegistry, "getDimension").mockImplementation(((key: string) =>
+    vi.spyOn(dimensionRegistry, "getDimension").mockImplementation((key: string) =>
       key === DIM.BORDER
-        ? {
+        ? asDouble<LayerDimension<unknown>>({
             gate: () => true,
             value: () => ({}),
             write: () => {
               throw new Error("border boom");
             },
-          }
-        : real(key as never)) as never);
+          })
+        : real(key),
+    );
     const publish = vi.spyOn(ui.events, "publish");
 
     expect(() =>

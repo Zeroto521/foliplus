@@ -1,8 +1,14 @@
 // test/js/control/LayerControl/domain/labelWrite — direct coverage for the two guard gates that the controller behavior suite cannot reach.
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { type LayerRegistry, STYLE_ORIGIN } from "#core/layer/index.js";
+import {
+  type LabelConfig,
+  type LayerRegistry,
+  STYLE_ORIGIN,
+} from "#core/layer/index.js";
 import { createLabelWritePart } from "#control/LayerControl/domain/labelWrite.js";
 import type { LabelManager } from "#control/LayerControl/label/index.js";
+import type { LayerDimension } from "#control/LayerControl/type.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import * as registry from "#control/LayerControl/ui/style/registry.js";
 
@@ -48,9 +54,11 @@ describe("createLabelWritePart edge gates", () => {
     // An unknown key next to a valid one must be dropped, not copied
     // into the stored record. The manager stores whole records, so the
     // assertion is on the exact record handed to setConfig.
-    vi.spyOn(registry, "getDimension").mockReturnValue({
-      gate: () => true,
-    } as never);
+    vi.spyOn(registry, "getDimension").mockReturnValue(
+      asDouble<LayerDimension<unknown>>({
+        gate: () => true,
+      }),
+    );
     const base = {
       is_shown: false,
       field: "",
@@ -76,7 +84,7 @@ describe("createLabelWritePart edge gates", () => {
     expect(
       part.setLabel(
         "x",
-        { is_shown: true, unknownKey: 1 } as never,
+        asInvalidInput<Partial<LabelConfig>>({ is_shown: true, unknownKey: 1 }),
         STYLE_ORIGIN.PANEL,
       ),
     ).toBe(true);
@@ -108,7 +116,9 @@ describe("createLabelWritePart edge gates", () => {
   });
 
   it("announces exactly one style commit with the caller's origin", () => {
-    vi.spyOn(registry, "getDimension").mockReturnValue({ gate: () => true } as never);
+    vi.spyOn(registry, "getDimension").mockReturnValue(
+      asDouble<LayerDimension<unknown>>({ gate: () => true }),
+    );
     const publish = vi.fn();
     const part = createLabelWritePart({
       uiOf: () => ({ saveState: vi.fn(), events: { publish } }) as unknown as LayerUI,
@@ -235,9 +245,13 @@ describe("createLabelWritePart edge gates", () => {
       labelOf: () => ({}) as LabelManager,
       warn: vi.fn(),
     });
-    expect(part.setLabel("x", { is_shown: "yes" } as never, STYLE_ORIGIN.PANEL)).toBe(
-      false,
-    );
+    expect(
+      part.setLabel(
+        "x",
+        asInvalidInput<Partial<LabelConfig>>({ is_shown: "yes" }),
+        STYLE_ORIGIN.PANEL,
+      ),
+    ).toBe(false);
     expect(apply).not.toHaveBeenCalled();
   });
 });

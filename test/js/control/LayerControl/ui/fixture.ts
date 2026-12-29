@@ -181,18 +181,16 @@ const installLeafletGlobals = () => {
   Object.setPrototypeOf(Circle.prototype, Path.prototype);
   window.L.stamp = stamp;
   window.L.svg = vi.fn(() => ({ addTo: vi.fn() }));
-  window.L.polygon = vi.fn(
-    (rings: unknown, opts: unknown) => ({ options: opts, _rings: rings }) as never,
-  );
-  window.L.rectangle = vi.fn(
-    (_bounds: unknown, opts: { className?: string }) =>
-      ({
-        _options: opts,
-        getClassName: () => opts?.className ?? "",
-        on: vi.fn(),
-        eachLayer: vi.fn(),
-      }) as never,
-  );
+  window.L.polygon = vi.fn((rings: unknown, opts: unknown) => ({
+    options: opts,
+    _rings: rings,
+  }));
+  window.L.rectangle = vi.fn((_bounds: unknown, opts: { className?: string }) => ({
+    _options: opts,
+    getClassName: () => opts?.className ?? "",
+    on: vi.fn(),
+    eachLayer: vi.fn(),
+  }));
   window.L.latLngBounds = vi.fn((a?: unknown, b?: unknown) => {
     const sw = { lat: Infinity, lng: Infinity };
     const ne = { lat: -Infinity, lng: -Infinity };

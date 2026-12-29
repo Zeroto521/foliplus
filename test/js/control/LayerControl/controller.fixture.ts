@@ -2,12 +2,14 @@
 // The seed boundary lives in its own module so the ui fixture can use it
 // without importing this file (which imports the ui fixture's makeDerivedUI).
 import { asLayer } from "#test/core/fixture.js";
+import { asDouble } from "../../fixture.js";
 import { seeds } from "./seed.fixture.js";
 import { makeDerivedUI } from "./ui/fixture.js";
 import { type Mock, vi } from "vitest";
 import {
   type LayerFilterFeatures,
   type LayerIntentDoc,
+  type LayerOverride,
   type LayerRecord,
   type OrderDoc,
   layerDocKeyOf,
@@ -93,8 +95,8 @@ export const makeStore = (
   provenance: Record<string, string[]> = {},
 ): LayerIntentStore => {
   const store = new LayerIntentStore();
-  store.replaceIntents(intents as never);
-  store.replaceProvenance(provenance as never);
+  store.replaceIntents(intents);
+  store.replaceProvenance(asDouble<Record<string, LayerOverride[]>>(provenance));
   return store;
 };
 

@@ -1,3 +1,4 @@
+import { asInvalidInput } from "../../fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   HINT_DURATION,
@@ -213,7 +214,10 @@ describe("HintManager", () => {
     // runtime crash.
     const mgr = new HintManager();
     // negative: malformed hintMap entry (element missing) exercises the defensive guard.
-    mgr.hintMap.set("ghost", { element: undefined } as unknown as never);
+    mgr.hintMap.set(
+      "ghost",
+      asInvalidInput<Parameters<typeof mgr.hintMap.set>[1]>({ element: undefined }),
+    );
     expect(() => mgr.destroy()).not.toThrow();
     expect(mgr.hintMap.size).toBe(0);
   });
@@ -474,7 +478,13 @@ describe("HintManager", () => {
     // Same guards as destroy — a malformed entry must not throw.
     const mgr = new HintManager();
     // negative: malformed hintMap entry (element/timer missing) exercises the defensive guard.
-    mgr.hintMap.set("ghost", { element: undefined, timer: null } as unknown as never);
+    mgr.hintMap.set(
+      "ghost",
+      asInvalidInput<Parameters<typeof mgr.hintMap.set>[1]>({
+        element: undefined,
+        timer: null,
+      }),
+    );
     expect(() => mgr.clear("ghost")).not.toThrow();
     expect(mgr.hintMap.has("ghost")).toBe(false);
   });
@@ -484,7 +494,13 @@ describe("HintManager", () => {
     // element must not throw when hideHint(key, subkey) is called.
     const mgr = new HintManager();
     // negative: malformed subkey entry (element/timer missing) exercises the defensive guard.
-    mgr.hintMap.set("key|sub", { element: undefined, timer: null } as unknown as never);
+    mgr.hintMap.set(
+      "key|sub",
+      asInvalidInput<Parameters<typeof mgr.hintMap.set>[1]>({
+        element: undefined,
+        timer: null,
+      }),
+    );
     expect(() => mgr.clear("key", "sub")).not.toThrow();
     expect(mgr.hintMap.has("key|sub")).toBe(false);
   });
@@ -1023,7 +1039,7 @@ describe("map unload teardown", () => {
 describe("hint action validation (PUBLIC_ACTION)", () => {
   it("ignores invalid set/clear/registerIcon input without touching the DOM", () => {
     const map = makeMap();
-    ensureHint(map as never);
+    ensureHint(map);
     const hint = (map as { foliplus?: { hint: HintAPI } }).foliplus!.hint;
     const setSpy = vi.spyOn(HintManager.prototype, "set");
     const clearSpy = vi.spyOn(HintManager.prototype, "clear");
@@ -1042,10 +1058,10 @@ describe("hint action validation (PUBLIC_ACTION)", () => {
       hint.set(...(args as unknown as Parameters<HintAPI["set"]>));
     }
     hint.clear("");
-    hint.clear("key", 3 as never);
+    hint.clear("key", asInvalidInput<string>(3));
     hint.registerIcon("", "<svg/>");
-    hint.registerIcon(42 as never, "<svg/>");
-    hint.registerIcon("k", null as never);
+    hint.registerIcon(asInvalidInput<string>(42), "<svg/>");
+    hint.registerIcon("k", asInvalidInput<string>(null));
     expect(setSpy).not.toHaveBeenCalled();
     expect(clearSpy).not.toHaveBeenCalled();
     expect(document.querySelectorAll(".foliplus-hint").length).toBe(0);
@@ -1055,7 +1071,7 @@ describe("hint action validation (PUBLIC_ACTION)", () => {
 
   it("accepts valid actions, validates null icon and clears slots", () => {
     const map = makeMap();
-    ensureHint(map as never);
+    ensureHint(map);
     const hint = (map as { foliplus?: { hint: HintAPI } }).foliplus!.hint;
     hint.set("valid_key", "", "hello", { duration: 0, icon: null });
     expect(document.querySelectorAll(".foliplus-hint").length).toBe(1);

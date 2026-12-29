@@ -1,7 +1,8 @@
 // test/js/control/LayerControl/ui/style/menu.delete — the delete and focus menu entries.
+import { asDouble } from "#test/fixture.js";
 import { attachedPanel, findItem, initFixture } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { normalizeFolderName } from "#core/layer/index.js";
+import { type RegisterLayerOpts, normalizeFolderName } from "#core/layer/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
@@ -267,12 +268,14 @@ describe("LayerUI menu", () => {
       // map's own child registry. Gating delete on the registry field would read
       // every layer on a real folium map as a component layer.
       map._layers.folium_fg = { options: {} };
-      manager.registerLayer({
-        id: "folium_fg",
-        name: "Points",
-        layer: null,
-        config: {},
-      } as never);
+      manager.registerLayer(
+        asDouble<RegisterLayerOpts>({
+          id: "folium_fg",
+          name: "Points",
+          layer: null,
+          config: {},
+        }),
+      );
 
       const item = attachedPanel(ui).querySelector(
         `[data-layer-id="folium_fg"]`,
@@ -286,11 +289,13 @@ describe("LayerUI menu", () => {
       expect(item.querySelector(".foliplus-layer-more-menu-divider")).not.toBeNull();
     });
     it("omits the delete item for a component layer", () => {
-      manager.registerLayer({
-        id: "search1",
-        name: "Search",
-        config: { position: "topright" },
-      } as never);
+      manager.registerLayer(
+        asDouble<RegisterLayerOpts>({
+          id: "search1",
+          name: "Search",
+          config: { position: "topright" },
+        }),
+      );
       expect(manager.layers.map(l => l.id)).toContain("search1");
 
       // The row carries its identity in data-layer-id, and a component layer
@@ -311,11 +316,13 @@ describe("LayerUI menu", () => {
       // A row registered in the layer registry but never added to the map's
       // own child registry — `deleteModeFor` returns "absent" (nothing to
       // retire) and the menu skips the destructive entry.
-      manager.registerLayer({
-        id: "orphan1",
-        name: "Orphan",
-        config: {},
-      } as never);
+      manager.registerLayer(
+        asDouble<RegisterLayerOpts>({
+          id: "orphan1",
+          name: "Orphan",
+          config: {},
+        }),
+      );
 
       const item = attachedPanel(ui).querySelector(
         `[${CONST.DATA.LAYER_ID}="orphan1"]`,
@@ -339,7 +346,7 @@ describe("LayerUI menu", () => {
         role: "overlay",
         layer: { options: {}, eachLayer: vi.fn() },
         styleApply: vi.fn(),
-      } as never);
+      });
 
       const item = attachedPanel(ui).querySelector(
         `[data-layer-id="measure1"]`,
@@ -426,7 +433,7 @@ describe("LayerUI menu", () => {
         role: "overlay",
         layer: { options: {}, eachLayer: vi.fn() },
         styleApply: vi.fn(),
-      } as never);
+      });
       const item = attachedPanel(ui).querySelector(
         `[${CONST.DATA.LAYER_ID}="measure1"]`,
       ) as HTMLElement;
@@ -677,7 +684,7 @@ describe("LayerUI menu", () => {
           role: "overlay",
           folder: "My Folder",
           layer: { options: {}, eachLayer: vi.fn() },
-        } as never);
+        });
         const folderRow = openFolderRowMenu();
         const folderLi = folderRow.querySelector(
           `button[data-action="${CONST.ACTION.DELETE_FOLDER}"]`,
@@ -710,7 +717,7 @@ describe("LayerUI menu", () => {
           role: "overlay",
           folder: "Green Space",
           layer: { options: {}, eachLayer: vi.fn() },
-        } as never);
+        });
         // A stale member assignment pins folder2 to a DIFFERENT section than
         // the folder row it renders under. The row is the identity the user
         // acted on, so its own role is what dispatch must use. The resolved
@@ -751,7 +758,7 @@ describe("LayerUI menu", () => {
           role: "overlay",
           folder: "My Folder",
           layer: { options: {}, eachLayer: vi.fn() },
-        } as never);
+        });
         const folderRow = openFolderRowMenu();
         const folderLi = folderRow.querySelector(
           `button[data-action="${CONST.ACTION.DELETE_FOLDER}"]`,
@@ -780,7 +787,7 @@ describe("LayerUI menu", () => {
           role: "overlay",
           folder: "My Folder",
           layer: { options: {}, eachLayer: vi.fn() },
-        } as never);
+        });
         const folderRow = openFolderRowMenu();
         expect(
           folderRow.querySelector(

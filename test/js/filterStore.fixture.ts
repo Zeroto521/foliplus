@@ -6,9 +6,12 @@
 // observe the same single document shape as production. It also gives a
 // control-only test map a LayerApi filter face backed by that same runtime, so
 // tests drive Heatmap/Measure through the public LayerApi contract only.
+import { asDouble } from "./fixture.js";
 import {
+  type FilterHostRegistration,
   type FilterRecord,
   type LayerFilter,
+  type LayerFilterCommandUnion,
   type LayerFilterState,
   createLayerDocFilterAdapter,
   flushLayerDoc,
@@ -17,6 +20,9 @@ import {
 import { bindFilterPersistence } from "#core/layer/runtime/filterRuntime.js";
 
 type FilterRuntime = ReturnType<typeof bindFilterPersistence>;
+
+/** The narrow carrier contract the domain factories read a map through. */
+type MapLikeOf = Parameters<typeof layerIntentDomainOf>[0];
 
 type MapWithFoliplus = {
   getContainer?: () => { id: string };
@@ -39,7 +45,8 @@ type PersistedIntent = {
 const READER: object = {};
 
 const recordOf = (map: MapWithFoliplus): PersistedIntent =>
-  (layerIntentDomainOf(map as never, READER).read() ?? {}) as PersistedIntent;
+  (layerIntentDomainOf(asDouble<MapLikeOf>(map), READER).read() ??
+    {}) as PersistedIntent;
 
 const runtimes = new WeakMap<MapWithFoliplus, FilterRuntime>();
 
@@ -79,7 +86,7 @@ const installFilterApi = (map: MapWithFoliplus, runtime: FilterRuntime): void =>
     markLayerUpdated: () => false,
     notifyDataChanged: () => {},
     registerFilterHost: (registration: unknown) =>
-      runtime.registerFilterHost(registration as never),
+      runtime.registerFilterHost(asDouble<FilterHostRegistration>(registration)),
     setFilterDeclaration: (layerId: string, source: string, declared: LayerFilter) =>
       runtime.setFilterDeclaration(layerId, source, declared),
     getFilterValue: (layerId: string, source: string) =>
@@ -95,7 +102,10 @@ const installFilterApi = (map: MapWithFoliplus, runtime: FilterRuntime): void =>
         command.kind === "filterDrop" ||
         command.kind === "filterRevalidate"
       ) {
-        return runtime.dispatchFilter(command as never, () => true);
+        return runtime.dispatchFilter(
+          asDouble<LayerFilterCommandUnion>(command),
+          () => true,
+        );
       }
       return { ok: false, reason: "dispatch.notAttached" };
     },
@@ -111,8 +121,8 @@ const configureTestFilterStore = (map: MapWithFoliplus): void => {
   // The production adapter is the one LayerDoc filter writer: the fixture must
   // not keep a second copy of its merge rules.
   const runtime = bindFilterPersistence(
-    map as never,
-    createLayerDocFilterAdapter(map as never),
+    map,
+    createLayerDocFilterAdapter(asDouble<MapLikeOf>(map)),
   );
   runtimes.set(map, runtime);
   installFilterApi(map, runtime);
@@ -122,7 +132,7 @@ const readTestFilterRecord = (map: MapWithFoliplus): FilterRecord | undefined =>
   // The production funnel debounces its layer-doc write and overlays the last
   // value in memory; storage sees it only after a flush. A test that asserts on
   // storage must flush first, or it reads the previous record.
-  flushLayerDoc(map as never);
+  flushLayerDoc(asDouble<MapLikeOf>(map));
   return filterRecordOf(map);
 };
 

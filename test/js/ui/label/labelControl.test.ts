@@ -2,8 +2,10 @@
 // panel and LayerControl's style drawer both build from. These tests pin its
 // contract: which rows a declaration renders, how changes dispatch, how the
 // refresh mirrors a remote write, and where its vocabulary resolves from.
+import { asInvalidInput } from "../../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createTranslator } from "#platform/locale.js";
+import type { LocaleTables } from "#platform/type.js";
 import { renderLabelControls } from "#ui/index.js";
 
 const STUB_OVERLAY = {
@@ -276,8 +278,8 @@ describe("renderLabelControls — shared vocabulary", () => {
       T: createTranslator({
         name: "AnyControl",
         localeCode: "en",
-        localeTables: null,
-      } as never),
+        localeTables: asInvalidInput<LocaleTables | undefined>(null),
+      }),
     });
 
     expect(rowLabels(root)).toEqual(["Labels!", "Appearance", "Format", "Collide"]);

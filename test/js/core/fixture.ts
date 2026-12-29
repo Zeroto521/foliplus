@@ -8,7 +8,13 @@ import { vi } from "vitest";
 // climbing back to test/js. The map stand-in below is the shape the overlay
 // registry and the panel controller both need: an `on` hook that records the
 // map's unload handler, plus a way to fire it.
-export { loadFeature, loadGeoJSON, loadGeometry } from "../fixture.js";
+export {
+  asDouble,
+  asInvalidInput,
+  loadFeature,
+  loadGeoJSON,
+  loadGeometry,
+} from "../fixture.js";
 
 /** The shapes core tests hand to `L.Layer` parameters: every production
  *  reader of a layer touches only `options` (pane/opacity/bounds flags),

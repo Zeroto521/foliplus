@@ -1,10 +1,13 @@
 // test/js/control/LayerControl/ui/style/index — panel opening, closing and the label section.
 import { asLayer } from "#test/core/fixture.js";
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { findItem, initFixture } from "../fixture.js";
 import { keepBubble, restoreBubble } from "./index.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { LabelConfig } from "#core/layer/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import { OVERLAY_IDS, ensureOverlayRegistry } from "#core/overlay/index.js";
+import type { NumberStyle } from "#foliplus/config-schema.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
 import { registerPortalRoot } from "#platform/portalRoot.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -649,7 +652,7 @@ describe("LayerUI style panel", () => {
     // the wrong shape must not reach the config as-is.
     // negative: persisted label values of the wrong shape (field/format not strings) are the illegal input under test.
     ui.intentStore.seedValues("label", {
-      overlay1: { is_shown: true, field: 42, format: 7 } as unknown as never,
+      overlay1: asDouble<LabelConfig>({ is_shown: true, field: 42, format: 7 }),
     });
 
     ui.applyStyleLabelState();
@@ -663,8 +666,8 @@ describe("LayerUI style panel", () => {
     // Every future label field (e.g. position) extends the one coercion
     // function; the seed path is where a stored object meets it.
     ui.intentStore.seedValues("label", {
-      // negative: a persisted label row missing show/field/color/format is the illegal input under test.
-      overlay1: { is_collision_avoided: false, size: 99 } as unknown as never,
+      // negative: a persisted label row missing is_shown/field/color/format is the illegal input under test.
+      overlay1: asDouble<LabelConfig>({ is_collision_avoided: false, size: 99 }),
     });
 
     ui.applyStyleLabelState();
@@ -685,7 +688,7 @@ describe("LayerUI style panel", () => {
     manager.label.setConfig("overlay1", {
       is_shown: true,
       field: "count",
-      format: "" as never,
+      format: asInvalidInput<NumberStyle>(""),
       color: CONST.DEFAULT_LABEL.color,
       size: CONST.DEFAULT_LABEL.size,
       is_collision_avoided: true,

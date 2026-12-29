@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/controller.delete — deleting a layer and its ownership.
+import { asInvalidInput } from "../../fixture.js";
 import {
   createController,
   createLayerControllerFixture,
@@ -11,7 +12,7 @@ import {
 import { TEST_ENV, makeDerivedUI } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { layerDocKeyOf } from "#core/layer/index.js";
+import { type LayerRecord, layerDocKeyOf } from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
@@ -43,7 +44,7 @@ describe("LayerController", () => {
     // defensive — and it must stay that way.
     const ui = new LayerUI(manager, TEST_ENV);
     // negative: attachUI skips null pendingRegistrations entry (defensive drain branch unreachable from registerLayer)
-    manager.pendingRegistrations.push(null as unknown as never);
+    manager.pendingRegistrations.push(asInvalidInput<LayerRecord>(null));
     manager.ui = ui;
     expect(() => ui.attachUI(document.createElement("div"))).not.toThrow();
   });
@@ -534,7 +535,7 @@ describe("LayerController", () => {
       manager.intentStore = store;
       manager.ui = makeDerivedUI({
         c: manager,
-        listPanel: {} as never,
+        listPanel: {},
         intentStore: store,
         dropPersistedLayerState: (id: string) =>
           dropPersistedLayerState(manager.ui!, id),

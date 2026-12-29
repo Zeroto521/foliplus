@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/fill.style — derivation invariants, string categories and future rows.
+import { asDouble } from "#test/fixture.js";
 import { initFixture, installLeafletGlobals } from "../fixture.js";
 import {
   details,
@@ -10,6 +11,7 @@ import {
   switchMode,
 } from "./fill.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { LayerCapabilities, LayerSurface } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
@@ -75,19 +77,23 @@ describe("FILL_DIMENSION.valueSource — provenance", () => {
   });
 
   it("is author when the user has not set a fill slot", () => {
-    vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
-      capabilities: { fill: "native" },
-      geometryType: () => "polygon",
-    } as never);
+    vi.spyOn(ui.c, "surfaceFor").mockReturnValue(
+      asDouble<LayerSurface>({
+        capabilities: asDouble<LayerCapabilities>({ fill: "native" }),
+        geometryType: () => "polygon",
+      }),
+    );
 
     expect(FILL_DIMENSION.valueSource!(ui, "overlay1")).toBe("author");
   });
 
   it("is user once provenance marks a fill slot", () => {
-    vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
-      capabilities: { fill: "native" },
-      geometryType: () => "polygon",
-    } as never);
+    vi.spyOn(ui.c, "surfaceFor").mockReturnValue(
+      asDouble<LayerSurface>({
+        capabilities: asDouble<LayerCapabilities>({ fill: "native" }),
+        geometryType: () => "polygon",
+      }),
+    );
 
     ui.intentStore.set("overlay1", "fillColor", "#ff0000");
 
@@ -135,7 +141,7 @@ describe("fill solid derivation invariants", () => {
       classes: 2,
 
       scheme: "Reds",
-    } as never);
+    });
 
     ui.applyIntentState("feature1");
 
@@ -453,7 +459,7 @@ describe("category field fill — string-only layer", () => {
       classes: 3,
 
       scheme: "Viridis",
-    } as never);
+    });
 
     const block = openPanel(ui);
 
@@ -505,7 +511,7 @@ describe("category field fill — string-only layer", () => {
       classes: 3,
 
       scheme: "Set3",
-    } as never);
+    });
 
     const block = openPanel(ui);
 
