@@ -41,7 +41,7 @@ const MeasureControl = defineControl<MeasureManager, ConfigMeasure>({
       toggleTitle: this.T("tool_toggle"),
       toggleSvg: SVGs.ICON_RULER,
       position: this.config.position,
-      initialOpen: this.config.panelOpen,
+      initialOpen: this.config.isPanelOpen,
     });
     const btnConfigs: Array<{ mode?: string; title: string; svg: string }> = [
       {
@@ -104,7 +104,7 @@ const MeasureControl = defineControl<MeasureManager, ConfigMeasure>({
       id: "measure.panel",
       exclusiveGroup: "map:panel",
       canClose: () =>
-        this.mgr.currentMode === null && this.config.collapseOnOutside !== false,
+        this.mgr.currentMode === null && this.config.isCollapsedOnOutside !== false,
     });
     this.effect(() => fold.detach);
 

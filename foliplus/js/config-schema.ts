@@ -10,7 +10,7 @@
 import type { ControlPosition } from "leaflet";
 import type { CustomProvider } from "#core/geocode/index.js";
 
-const SCHEMA_FINGERPRINT = "9ddfa2ef72a7";
+const SCHEMA_FINGERPRINT = "6cc547109f31";
 
 type NumberStyle = "auto" | "int" | "comma" | "percent";
 type ZoomRange = { min: number; max: number };
@@ -75,8 +75,8 @@ interface ConfigExport extends ConfigCommon {
 }
 
 interface ConfigFullscreen extends ConfigCommon {
-  hideSelf: boolean;
-  hideOthers: boolean;
+  isSelfHidden: boolean;
+  isOthersHidden: boolean;
 }
 
 interface ConfigHeatmap extends ConfigCommon {
@@ -95,25 +95,25 @@ interface ConfigHeatmap extends ConfigCommon {
   borderWeight: number;
   borderOpacity: number;
   fillOpacity: number;
-  labelShow: boolean;
+  isLabelShown: boolean;
   labelColor: string;
   labelSize: number;
   labelFormat: NumberStyle; // Number format for hexagon value labels.
-  collapseOnOutside: boolean;
+  isCollapsedOnOutside: boolean;
   /** Declared zoom range: the control is visible only while the map's zoom is inside it; a malformed or unreachable range is treated as undeclared. */
   zoomRange: ZoomRange | null;
   /** Declared folder name the control's layer joins in the LayerControl panel: the layer registers with this folder assignment, so a new page (no persisted layout) already places it inside the folder. A user drag to another folder wins over this declaration. */
   folder: string | null;
-  panelOpen: boolean;
+  isPanelOpen: boolean;
 }
 
 interface ConfigLayer extends ConfigCommon {
-  labelCollide: boolean;
-  collapseOnOutside: boolean;
+  isLabelCollisionAvoided: boolean;
+  isCollapsedOnOutside: boolean;
   iconPrefix: "fa-solid" | "fa-regular";
   folders: FolderDefaults | null; // Central folder-defaults config: author-declared default folded state per folder, keyed by role. Entries are {name, is_folded}; a name may be declared even with no members yet. A user override is tri-state: an explicit expand wins over an author-folded default; same-name declarations merge (first spelling, is_folded last-wins).
   roles: RoleDefaults | null; // Central role-defaults config: author-declared default folded state per role. Entries are {is_folded}; an absent role keeps the built-in expanded default. A user override is tri-state: an explicit fold or expand wins over the author default.
-  panelOpen: boolean;
+  isPanelOpen: boolean;
   /** Layer list collected from the parent map at render time via _extra_config. */
   data?: LayerData;
 }
@@ -123,24 +123,24 @@ interface ConfigLocate extends ConfigCommon {
 }
 
 interface ConfigMeasure extends ConfigCommon {
-  showBearing: boolean;
-  labelShow: boolean;
-  labelCollide: boolean;
-  showLiveCoords: boolean;
+  isBearingShown: boolean;
+  isLabelShown: boolean;
+  isLabelCollisionAvoided: boolean;
+  isLiveCoordsShown: boolean;
   /** Declared measurement-type filter: the shared filter AST normalized from the friendly list of type names the argument takes; a persisted user filter wins. */
   filter: Record<string, unknown> | null;
   filename: string;
   exportFormat: "geojson" | "csv";
-  collapseOnOutside: boolean;
+  isCollapsedOnOutside: boolean;
   /** Declared zoom range: the control is visible only while the map's zoom is inside it; a malformed or unreachable range is treated as undeclared. */
   zoomRange: ZoomRange | null;
   /** Declared folder name the control's layer joins in the LayerControl panel: the layer registers with this folder assignment, so a new page (no persisted layout) already places it inside the folder. A user drag to another folder wins over this declaration. */
   folder: string | null;
-  panelOpen: boolean;
+  isPanelOpen: boolean;
 }
 
 interface ConfigScale extends ConfigCommon {
-  showZoom: boolean;
+  isZoomShown: boolean;
 }
 
 interface ConfigSearch extends ConfigCommon {
@@ -149,8 +149,8 @@ interface ConfigSearch extends ConfigCommon {
   provider: string | CustomProvider; // Built-in provider id or a custom CustomProvider dict.
   /** Overrides for a built-in provider; only valid with a string provider. */
   providerConfig: ProviderOverrides | null;
-  collapseOnOutside: boolean;
-  panelOpen: boolean;
+  isCollapsedOnOutside: boolean;
+  isPanelOpen: boolean;
 }
 
 /** Flat CONFIG type for all controls. All fields optional except `name`. */
@@ -165,8 +165,8 @@ interface ComponentConfig {
   scale?: number;
   maxPixels?: number | null; // Null disables the pixel limit.
   timeout?: number;
-  hideSelf?: boolean;
-  hideOthers?: boolean;
+  isSelfHidden?: boolean;
+  isOthersHidden?: boolean;
   /** Point layer name selected on first load; a persisted user selection wins. */
   layer?: string | null;
   agg?: "count" | "sum" | "avg" | "min" | "max";
@@ -182,26 +182,26 @@ interface ComponentConfig {
   borderWeight?: number;
   borderOpacity?: number;
   fillOpacity?: number;
-  labelShow?: boolean;
+  isLabelShown?: boolean;
   labelColor?: string;
   labelSize?: number;
   labelFormat?: NumberStyle; // Number format for hexagon value labels.
-  collapseOnOutside?: boolean;
+  isCollapsedOnOutside?: boolean;
   /** Declared zoom range: the control is visible only while the map's zoom is inside it; a malformed or unreachable range is treated as undeclared. */
   zoomRange?: ZoomRange | null;
   /** Declared folder name the control's layer joins in the LayerControl panel: the layer registers with this folder assignment, so a new page (no persisted layout) already places it inside the folder. A user drag to another folder wins over this declaration. */
   folder?: string | null;
-  panelOpen?: boolean;
-  labelCollide?: boolean;
+  isPanelOpen?: boolean;
+  isLabelCollisionAvoided?: boolean;
   iconPrefix?: "fa-solid" | "fa-regular";
   folders?: FolderDefaults | null; // Central folder-defaults config: author-declared default folded state per folder, keyed by role. Entries are {name, is_folded}; a name may be declared even with no members yet. A user override is tri-state: an explicit expand wins over an author-folded default; same-name declarations merge (first spelling, is_folded last-wins).
   roles?: RoleDefaults | null; // Central role-defaults config: author-declared default folded state per role. Entries are {is_folded}; an absent role keeps the built-in expanded default. A user override is tri-state: an explicit fold or expand wins over the author default.
   /** Layer list collected from the parent map at render time via _extra_config. */
   data?: LayerData;
   zoom?: number;
-  showBearing?: boolean;
-  showLiveCoords?: boolean;
-  showZoom?: boolean;
+  isBearingShown?: boolean;
+  isLiveCoordsShown?: boolean;
+  isZoomShown?: boolean;
   mode?: "coord" | "addr";
   provider?: string | CustomProvider; // Built-in provider id or a custom CustomProvider dict.
   /** Overrides for a built-in provider; only valid with a string provider. */

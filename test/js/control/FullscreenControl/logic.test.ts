@@ -127,14 +127,14 @@ describe("updateUI through the fullscreenchange handler", () => {
     expect(mapMock.foliplus.hint.set).toHaveBeenCalled();
   });
 
-  it("skips hideOthers when CONFIG.hideOthers is not set", () => {
+  it("skips isOthersHidden when CONFIG.isOthersHidden is not set", () => {
     mapMock.isFullscreen = true;
     run();
-    // No class toggling on other controls since CONFIG.hideOthers is falsy
+    // No class toggling on other controls since CONFIG.isOthersHidden is falsy
     expect(fsBtn.innerHTML).toContain("M8 3H5");
   });
 
-  it("skips hideSelf when CONFIG.hideSelf is not set", () => {
+  it("skips isSelfHidden when CONFIG.isSelfHidden is not set", () => {
     container.classList.add(CLASSES.PSEUDO_FULLSCREEN);
     run();
     const selfBtns = container.querySelectorAll(
@@ -145,7 +145,7 @@ describe("updateUI through the fullscreenchange handler", () => {
     }
   });
 
-  it("hideOthers: hides sibling controls but skips its own container", () => {
+  it("isOthersHidden: hides sibling controls but skips its own container", () => {
     const selfCtrl = document.createElement("div");
     selfCtrl.className = "leaflet-control";
     selfCtrl.appendChild(container); // c.contains(container) → skip
@@ -156,15 +156,15 @@ describe("updateUI through the fullscreenchange handler", () => {
     mapMock.getContainer = () => mapContainer;
     mapContainer.classList.add(CLASSES.PSEUDO_FULLSCREEN);
 
-    run(makeEnv({ hideOthers: true }));
+    run(makeEnv({ isOthersHidden: true }));
 
     expect(otherCtrl.classList.contains(PANEL_CLASS.HIDDEN)).toBe(true);
     expect(selfCtrl.classList.contains(PANEL_CLASS.HIDDEN)).toBe(false);
   });
 
-  it("hideSelf: toggles HIDDEN on the toggle / zoom-in / zoom-out buttons", () => {
+  it("isSelfHidden: toggles HIDDEN on the toggle / zoom-in / zoom-out buttons", () => {
     container.classList.add(CLASSES.PSEUDO_FULLSCREEN);
-    run(makeEnv({ hideSelf: true }));
+    run(makeEnv({ isSelfHidden: true }));
     const selfBtns = container.querySelectorAll(
       ".foliplus-fullscreen-toggle, .foliplus-zoom-in, .foliplus-zoom-out",
     );
@@ -359,7 +359,7 @@ describe("buildFullscreenChangeHandler", () => {
   });
 
   it("handler ignores a sibling transition without any side effect here", () => {
-    // State was guarded before, but updateUI still ran: hideOthers then
+    // State was guarded before, but updateUI still ran: isOthersHidden then
     // unhid every control on a map that was never fullscreen, and showHint
     // announced an exit the user never asked for on the wrong map.
     const mapContainer = document.createElement("div");
@@ -376,7 +376,7 @@ describe("buildFullscreenChangeHandler", () => {
       mapMock,
       fsBtn,
       container,
-      makeEnv({ hideOthers: true, hideSelf: true }),
+      makeEnv({ isOthersHidden: true, isSelfHidden: true }),
     );
     handler();
 

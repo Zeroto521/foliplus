@@ -79,7 +79,7 @@ class HeatmapManager {
   numClasses: number;
   borderWeight: number;
   borderColor: string;
-  labelShow: boolean;
+  isLabelShown: boolean;
   /** Runtime label color/size — heatmap panel and layer drawer both write these. */
   labelColor: string;
   labelSize: number;
@@ -406,8 +406,8 @@ class HeatmapManager {
     this.borderColor = this.config.borderColor;
     this.borderWeight = this.config.borderWeight;
     // Python default is True; only an explicit false turns labels off — same
-    // `!== false` rule MeasureControl uses for label_show / label_collide.
-    this.labelShow = this.config.labelShow !== false;
+    // `!== false` rule MeasureControl uses for is_label_shown / is_label_collision_avoided.
+    this.isLabelShown = this.config.isLabelShown !== false;
     // Color inputs require #rrggbb — normalize the short #fff Python default.
     this.labelColor = normalizeHexColor(this.config.labelColor);
     this.labelSize = clampLabelSize(this.config.labelSize);

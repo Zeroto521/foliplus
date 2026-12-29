@@ -10,8 +10,8 @@ describe("LayerControl config narrowing", () => {
     const wide: LayerUIEnv = {
       config: {
         name: "LayerControl",
-        labelCollide: true,
-        collapseOnOutside: true,
+        isLabelCollisionAvoided: true,
+        isCollapsedOnOutside: true,
         iconPrefix: "fa-regular",
         folders: null,
         roles: null,

@@ -131,7 +131,7 @@ class TestPanelOpenRestore(LayerControlPanelOpenBase):
             errors,
         ):
             page.click(TOGGLE)
-            assert self._stored(page)["panelOpen"] is True, (
+            assert self._stored(page)["isPanelOpen"] is True, (
                 "toggle did not persist the open intent"
             )
 
@@ -189,7 +189,7 @@ class TestPanelOpenRestore(LayerControlPanelOpenBase):
             self._open_page_delayed, browser, tmp_path, "panel_open_late"
         ) as (page, errors):
             page.click(TOGGLE)
-            assert self._stored(page)["panelOpen"] is True, (
+            assert self._stored(page)["isPanelOpen"] is True, (
                 "toggle did not persist the open intent"
             )
 
@@ -220,7 +220,7 @@ class TestPanelOpenRestore(LayerControlPanelOpenBase):
         ):
             page.click(TOGGLE)
             before = self._stored(page)
-            assert before["panelOpen"] is True
+            assert before["isPanelOpen"] is True
 
             self._reload(page)
             # Read the write counter BEFORE the persist probe: the probe's
@@ -232,7 +232,7 @@ class TestPanelOpenRestore(LayerControlPanelOpenBase):
             assert writes == [], f"mount rewrote the restored intent: {writes}"
 
             after = self._stored(page)
-            assert after["panelOpen"] is True, (
+            assert after["isPanelOpen"] is True, (
                 f"mount rewrote a restored intent: {after}"
             )
             assert after["version"] == 2, f"layer_doc record version drifted: {after}"
@@ -253,11 +253,11 @@ class TestPanelOpenPersist(LayerControlPanelOpenBase):
             errors,
         ):
             page.click(TOGGLE)
-            assert self._stored(page)["panelOpen"] is True
+            assert self._stored(page)["isPanelOpen"] is True
 
             page.click(HEADER)
             collapsed = self._stored(page)
-            assert collapsed["panelOpen"] is False, (
+            assert collapsed["isPanelOpen"] is False, (
                 f"collapse did not persist: {collapsed}"
             )
 
@@ -281,7 +281,7 @@ class TestPanelOpenPersist(LayerControlPanelOpenBase):
             page.click(TOGGLE)
 
             record = self._stored(page)
-            assert record["panelOpen"] is True, f"final open intent lost: {record}"
+            assert record["isPanelOpen"] is True, f"final open intent lost: {record}"
             assert len(record["keys"]) == 1, (
                 "expected one map-scoped layer_doc record: {}".format(record["keys"])
             )

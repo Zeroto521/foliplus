@@ -43,7 +43,7 @@ const seed = (): Tree => ({
       { visible: i % 2 === 0, filter: {} },
     ]),
   ),
-  ui: { panelOpen: false },
+  ui: { isPanelOpen: false },
 });
 
 /** One logical update: toggle one layer's `visible`. Identical on both sides. */

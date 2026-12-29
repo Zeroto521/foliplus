@@ -107,7 +107,7 @@ def _make_page(
         a listener-counting probe needs this so its counts are absolute.
     ctrl_kwargs
         Forwarded to ``HeatmapControl()`` so a test can exercise a
-        non-default parameter (e.g. ``collapse_on_outside=False``).
+        non-default parameter (e.g. ``is_collapsed_on_outside=False``).
     """
     m = folium.Map(location=[26.08, 119.30], zoom_start=12)
     coords = [(26.08, 119.30), (26.09, 119.31), (26.07, 119.29)]

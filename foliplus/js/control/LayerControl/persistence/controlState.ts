@@ -14,13 +14,13 @@ import { asObject } from "#platform/object.js";
  *  dimension it touched; an omitted dimension is copied through from the record
  *  the write just read, so two writers cannot wipe each other's fold state.
  *
- *  `panelOpen` is the one scalar dimension: the user's open/closed intent for
+ *  `isPanelOpen` is the one scalar dimension: the user's open/closed intent for
  *  the LayerControl panel, not the panel's DOM class (the class is the runtime
  *  projection; this record is what a reload restores from). */
 type ControlLiveState = {
   foldedRoles?: () => Record<string, boolean>;
   foldedFolders?: () => Record<string, boolean>;
-  panelOpen?: () => boolean;
+  isPanelOpen?: () => boolean;
 };
 
 // CONFIG is a free variable from the IIFE template wrapper (see BaseControl._template).
@@ -30,7 +30,7 @@ type ControlLiveState = {
 const UI_FIELD = {
   FOLDED_ROLES: "foldedRoles",
   FOLDED_FOLDERS: "foldedFolders",
-  PANEL_OPEN: "panelOpen",
+  IS_PANEL_OPEN: "isPanelOpen",
 } as const;
 
 const emptyControlStateRecord = (): ControlStateRecord => ({
@@ -66,8 +66,8 @@ const parseRecord = (raw: unknown): ControlStateRecord => {
     [UI_FIELD.FOLDED_ROLES]: parseOpinions(data[UI_FIELD.FOLDED_ROLES]),
     [UI_FIELD.FOLDED_FOLDERS]: parseOpinions(data[UI_FIELD.FOLDED_FOLDERS]),
     // Absent reads as "no user intent": the panel falls back to the author's
-    // CONFIG.panelOpen rather than inventing a closed opinion.
-    [UI_FIELD.PANEL_OPEN]: parseBoolean(data[UI_FIELD.PANEL_OPEN]),
+    // CONFIG.isPanelOpen rather than inventing a closed opinion.
+    [UI_FIELD.IS_PANEL_OPEN]: parseBoolean(data[UI_FIELD.IS_PANEL_OPEN]),
   };
 };
 
@@ -84,9 +84,9 @@ const projectLiveFields = (
   [UI_FIELD.FOLDED_FOLDERS]: fields.foldedFolders
     ? fields.foldedFolders()
     : record[UI_FIELD.FOLDED_FOLDERS],
-  [UI_FIELD.PANEL_OPEN]: fields.panelOpen
-    ? fields.panelOpen()
-    : record[UI_FIELD.PANEL_OPEN],
+  [UI_FIELD.IS_PANEL_OPEN]: fields.isPanelOpen
+    ? fields.isPanelOpen()
+    : record[UI_FIELD.IS_PANEL_OPEN],
 });
 
 /** The paths one schedule may write: exactly the dimensions the caller
@@ -95,7 +95,7 @@ const livePathsOf = (fields: ControlLiveState): LayerPath[] => {
   const paths: LayerPath[] = [];
   if (fields.foldedRoles) paths.push([UI_FIELD.FOLDED_ROLES]);
   if (fields.foldedFolders) paths.push([UI_FIELD.FOLDED_FOLDERS]);
-  if (fields.panelOpen) paths.push([UI_FIELD.PANEL_OPEN]);
+  if (fields.isPanelOpen) paths.push([UI_FIELD.IS_PANEL_OPEN]);
   return paths;
 };
 

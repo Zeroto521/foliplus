@@ -63,14 +63,14 @@ the whole panel:
   state) at the control level; membership still comes from each layer's
   `foliplus={"folder": ...}` declaration. See
   {ref}`central folder defaults <folders>`.
-- `label_collide` — page-wide default for a layer's "avoid overlap" label
+- `is_label_collision_avoided` — page-wide default for a layer's "avoid overlap" label
   setting (default `True`).
 - `icon_prefix` — the FontAwesome family class prefix the panel uses for
   glyph icons (`"fa-solid"` or `"fa-regular"`; default `"fa-solid"`).
-- `collapse_on_outside` — whether a press outside the panel collapses it
+- `is_collapsed_on_outside` — whether a press outside the panel collapses it
   (default `False`; the panel is a working surface read at the same time as
   the map).
-- `panel_open` — whether the panel starts open (default `False`). This is the
+- `is_panel_open` — whether the panel starts open (default `False`). This is the
   author's default only: once the user opens or closes the panel themselves,
   that stored choice wins on later visits (intent > declared > author).
 

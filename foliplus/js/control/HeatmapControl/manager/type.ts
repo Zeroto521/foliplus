@@ -66,7 +66,7 @@ interface HeatmapHost {
   numClasses: number;
   borderWeight: number;
   borderColor: string;
-  labelShow: boolean;
+  isLabelShown: boolean;
   labelColor: string;
   labelSize: number;
   labelFormat: NumberStyle;

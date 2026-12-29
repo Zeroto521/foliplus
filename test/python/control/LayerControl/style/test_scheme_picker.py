@@ -87,7 +87,7 @@ def _ramp_layer() -> folium.GeoJson:
 def _layer_map(**ctrl_kwargs) -> folium.Map:
     m = folium.Map(location=[26.08, 119.30], zoom_start=12)
     LayerControl(**ctrl_kwargs).add_to(m)
-    FullscreenControl(hide_self=True, hide_others=False).add_to(m)
+    FullscreenControl(is_self_hidden=True, is_others_hidden=False).add_to(m)
     _ramp_layer().add_to(m)
     return m
 

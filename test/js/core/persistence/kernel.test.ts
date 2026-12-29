@@ -49,7 +49,7 @@ describe("persistence kernel", () => {
   it("reads one record once and gates it on the one envelope version", () => {
     const map = {};
     const { port, counts } = memoryStorage({
-      probe: { version: 2, order: { nodes: {} }, ui: { panelOpen: true } },
+      probe: { version: 2, order: { nodes: {} }, ui: { isPanelOpen: true } },
     });
     const handle = persistenceKernelOf(map, { storage: port }).registerRecord<{
       order: unknown;
@@ -59,7 +59,7 @@ describe("persistence kernel", () => {
     expect(handle.read()).toEqual({
       version: 2,
       order: { nodes: {} },
-      ui: { panelOpen: true },
+      ui: { isPanelOpen: true },
     });
     for (let i = 0; i < 100; i += 1) handle.read();
     // Hot reads are the in-memory authority: never another storage read.
@@ -162,7 +162,7 @@ describe("persistence kernel", () => {
     owner.dispose();
     expect(owner.read()).toBeUndefined();
     // Another domain writes: the unloaded slice is still carried verbatim.
-    handle.domain("ui", identityCodec).submit(() => ({ panelOpen: true }));
+    handle.domain("ui", identityCodec).submit(() => ({ isPanelOpen: true }));
     expect(handle.flush()).toBe(true);
     expect((store.get("probe") as Record<string, unknown>).intent).toEqual(raw);
     // A later owner parses the preserved slice again, exactly once.

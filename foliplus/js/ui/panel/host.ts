@@ -55,7 +55,7 @@ const createPanelControl = (opts: {
    *  a user toggle but WITHOUT firing onExpand: restoring a stored open intent
    *  is not a new intent, so a persistence caller must not re-write it on
    *  mount. Required: the caller owns the default (the Python schema's
-   *  PANEL_OPEN_DEFAULT reaches JS as CONFIG.panelOpen), so the shell must not
+   *  PANEL_OPEN_DEFAULT reaches JS as CONFIG.isPanelOpen), so the shell must not
    *  invent a second one. */
   initialOpen: boolean;
   /** Skip the internal bindOutsideCollapse (the caller registers the panel

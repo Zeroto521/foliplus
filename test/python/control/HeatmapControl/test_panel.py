@@ -1,7 +1,7 @@
 """HeatmapControl panel: state, dismiss behaviour and the portalled dropdowns.
 
 The panel is one surface with three things pinned here: whether it stays open
-(a press outside collapses it unless ``collapse_on_outside=False``), whether its
+(a press outside collapses it unless ``is_collapsed_on_outside=False``), whether its
 five dropdowns really work on a real device, and whether a press on another
 Leaflet control still dismisses the scheme list.
 
@@ -82,7 +82,7 @@ class TestHeatmapControlPanelBrowser:
     def test_panel_collapses_on_outside_press_by_default(self, browser, tmp_path):
         """Default unchanged: a press outside the panel still collapses it.
 
-        Regression gate for ``collapse_on_outside``. HeatmapControl shares
+        Regression gate for ``is_collapsed_on_outside``. HeatmapControl shares
         ``createPanelControl`` with LayerControl, so the shell option must keep
         its historic behavior for any caller that does not opt out — and only
         LayerControl passes ``false``.
@@ -110,13 +110,13 @@ class TestHeatmapControlPanelBrowser:
             assert not errors, f"JS errors: {errors}"
 
     def test_panel_stays_open_on_outside_press_when_disabled(self, browser, tmp_path):
-        """``collapse_on_outside=False`` also works for HeatmapControl.
+        """``is_collapsed_on_outside=False`` also works for HeatmapControl.
 
         The second half of the wiring proof: the flag reaches the shell through
         the same option for both controls, so it is not a LayerControl special
         case.
         """
-        with use_page(_make_page, browser, tmp_path, collapse_on_outside=False) as (
+        with use_page(_make_page, browser, tmp_path, is_collapsed_on_outside=False) as (
             page,
             errors,
         ):
@@ -133,7 +133,7 @@ class TestHeatmapControlPanelBrowser:
             page.wait_for_timeout(300)
             assert _panel_open(page), (
                 "the heatmap panel collapsed on an outside press with "
-                "collapse_on_outside=False"
+                "is_collapsed_on_outside=False"
             )
             assert not errors, f"JS errors: {errors}"
 
@@ -153,7 +153,7 @@ class TestHeatmapControlPanelBrowser:
             assert vals["borderColor"] in ("#333", "#333333"), (
                 f"borderColor got {vals['borderColor']}"
             )
-            assert vals["labelShow"] is True, "labelShow should be True"
+            assert vals["isLabelShown"] is True, "isLabelShown should be True"
             assert vals["method"] == "jenks"
             assert vals["scheme"] == "Reds"
             assert vals["agg"] == "count"

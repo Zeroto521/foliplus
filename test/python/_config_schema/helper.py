@@ -258,7 +258,7 @@ _INDIRECT_MODULE = "foliplus._config_schema_probe"
 def indirect_probe_init(
     self: BaseControl,
     *,
-    show_zoom: bool = True,
+    is_zoom_shown: bool = True,
     indirect_probe: Annotated[str, FieldSpec(ts="string")] = "probe",
 ) -> None:
     """``__init__`` for the temporary indirect control; never constructed."""

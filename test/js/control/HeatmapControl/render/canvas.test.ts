@@ -91,7 +91,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
       hooks: { before: [], after: [] },
     };
     m.cache.features = [];
-    m.labelShow = false;
+    m.isLabelShown = false;
     // resolveLabelStyle runs unconditionally before the feature loop.
     m.ui = { ...makeCtrl(m), ctrl: document.createElement("div") };
     m.map.getContainer = vi.fn(() => {
@@ -522,25 +522,25 @@ describe("redrawHeatmap — edge cases", () => {
     setupCanvas(m);
     m.cache.features = [makeFeature([0, 0])];
     m.state.renderAll = true;
-    m.labelShow = false;
+    m.isLabelShown = false;
     m.redrawHeatmap();
   });
 
-  it("draws labels when labelShow is true", () => {
+  it("draws labels when isLabelShown is true", () => {
     const m = makeManager();
     setupCanvas(m);
     m.cache.features = [makeFeature([0, 0])];
     m.state.renderAll = false;
-    m.labelShow = true;
+    m.isLabelShown = true;
     m.redrawHeatmap();
   });
 
-  it("skips labels when labelShow is false", () => {
+  it("skips labels when isLabelShown is false", () => {
     const m = makeManager();
     setupCanvas(m);
     m.cache.features = [makeFeature([0, 0])];
     m.state.renderAll = false;
-    m.labelShow = false;
+    m.isLabelShown = false;
     m.redrawHeatmap();
   });
 
@@ -549,7 +549,7 @@ describe("redrawHeatmap — edge cases", () => {
     setupCanvas(m);
     m.cache.features = [makeFeature(null)];
     m.state.renderAll = false;
-    m.labelShow = false;
+    m.isLabelShown = false;
     m.redrawHeatmap();
   });
 
@@ -559,7 +559,7 @@ describe("redrawHeatmap — edge cases", () => {
     m.cache.features = [makeFeature([100, 100])];
     m.map.getBounds = vi.fn(() => ({ contains: () => false }));
     m.state.renderAll = false;
-    m.labelShow = false;
+    m.isLabelShown = false;
     m.redrawHeatmap();
   });
 });
@@ -586,7 +586,7 @@ describe("onOpacity callback (R11 redraw branch)", () => {
       hooks: { before: [], after: [] },
     };
     m.cache.features = [];
-    m.labelShow = false;
+    m.isLabelShown = false;
     m.ui = { ...makeCtrl(m), ctrl: document.createElement("div") };
     m.map.getContainer = vi.fn(() => {
       const c = document.createElement("div");
@@ -641,7 +641,7 @@ describe("redrawHeatmap — preserveCss branch", () => {
       hooks: { before: [], after: [] },
     };
     m.cache.features = [];
-    m.labelShow = false;
+    m.isLabelShown = false;
     m.ui = { ...makeCtrl(m), ctrl: document.createElement("div") };
     m.map.getContainer = vi.fn(() => {
       const c = document.createElement("div");

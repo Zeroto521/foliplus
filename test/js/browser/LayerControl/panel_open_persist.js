@@ -21,6 +21,7 @@
     keys,
     key: keys[0],
     version: parsed.version,
-    panelOpen: parsed.ui && "panelOpen" in parsed.ui ? parsed.ui.panelOpen : undefined,
+    isPanelOpen:
+      parsed.ui && "isPanelOpen" in parsed.ui ? parsed.ui.isPanelOpen : undefined,
   };
 };

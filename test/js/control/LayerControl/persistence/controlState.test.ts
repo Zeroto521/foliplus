@@ -21,8 +21,8 @@ const seedControl = (data: unknown) => {
           (data as { foldedRoles?: Record<string, boolean> }).foldedRoles ?? {},
         foldedFolders:
           (data as { foldedFolders?: Record<string, boolean> }).foldedFolders ?? {},
-        ...("panelOpen" in (data as object)
-          ? { panelOpen: (data as { panelOpen?: boolean }).panelOpen }
+        ...("isPanelOpen" in (data as object)
+          ? { isPanelOpen: (data as { isPanelOpen?: boolean }).isPanelOpen }
           : {}),
       },
     }),
@@ -77,7 +77,7 @@ describe("ControlStatePersistence", () => {
       expect(makePersistence().load()).toEqual({
         foldedRoles: { overlay: true, base: false },
         foldedFolders: { "folder:overlay:roads": true },
-        panelOpen: undefined,
+        isPanelOpen: undefined,
       });
     });
 
@@ -86,7 +86,7 @@ describe("ControlStatePersistence", () => {
       expect(makePersistence().load()).toEqual({
         foldedRoles: {},
         foldedFolders: {},
-        panelOpen: undefined,
+        isPanelOpen: undefined,
       });
     });
 
@@ -95,7 +95,7 @@ describe("ControlStatePersistence", () => {
       expect(makePersistence().load()).toEqual({
         foldedRoles: {},
         foldedFolders: {},
-        panelOpen: undefined,
+        isPanelOpen: undefined,
       });
     });
 
@@ -108,21 +108,21 @@ describe("ControlStatePersistence", () => {
       expect(makePersistence().load()).toEqual({
         foldedRoles: {},
         foldedFolders: {},
-        panelOpen: undefined,
+        isPanelOpen: undefined,
       });
     });
 
     it("reads the panel-open intent and rejects a non-boolean", () => {
-      seedControl({ panelOpen: true });
-      expect(makePersistence().load().panelOpen).toBe(true);
+      seedControl({ isPanelOpen: true });
+      expect(makePersistence().load().isPanelOpen).toBe(true);
 
       // A persisted scalar is trusted only in its exact type: a coercible
       // string is a corrupt value, not an intent the user expressed.
-      seedControl({ panelOpen: "yes" });
-      expect(makePersistence().load().panelOpen).toBeUndefined();
+      seedControl({ isPanelOpen: "yes" });
+      expect(makePersistence().load().isPanelOpen).toBeUndefined();
     });
 
-    it("reads a record without panelOpen as no intent and keeps its fold opinions", () => {
+    it("reads a record without isPanelOpen as no intent and keeps its fold opinions", () => {
       // The field parser owns the fallback, not a version branch: an absent
       // scalar is "no opinion" (the panel then uses the author default) and
       // the stored folds survive.
@@ -135,7 +135,7 @@ describe("ControlStatePersistence", () => {
       expect(makePersistence().load()).toEqual({
         foldedRoles: { overlay: true },
         foldedFolders: {},
-        panelOpen: undefined,
+        isPanelOpen: undefined,
       });
     });
   });
@@ -164,7 +164,7 @@ describe("ControlStatePersistence", () => {
       expect(lastData(save)).toEqual({
         foldedRoles: { base: false },
         foldedFolders: { a: true },
-        panelOpen: undefined,
+        isPanelOpen: undefined,
       });
       save.mockRestore();
       vi.useRealTimers();
@@ -181,23 +181,23 @@ describe("ControlStatePersistence", () => {
       expect(lastData(save)).toEqual({
         foldedRoles: { overlay: true },
         foldedFolders: { b: false },
-        panelOpen: undefined,
+        isPanelOpen: undefined,
       });
       save.mockRestore();
       vi.useRealTimers();
     });
 
-    it("writes panelOpen alone and copies the folds through", () => {
+    it("writes isPanelOpen alone and copies the folds through", () => {
       vi.useFakeTimers();
       seedControl({ foldedRoles: { overlay: true }, foldedFolders: { a: true } });
       const save = spySave();
       const p = makePersistence();
-      p.schedule({ panelOpen: () => true });
+      p.schedule({ isPanelOpen: () => true });
       p.flushAll();
       expect(lastData(save)).toEqual({
         foldedRoles: { overlay: true },
         foldedFolders: { a: true },
-        panelOpen: true,
+        isPanelOpen: true,
       });
       save.mockRestore();
       vi.useRealTimers();
@@ -210,11 +210,11 @@ describe("ControlStatePersistence", () => {
       vi.useFakeTimers();
       const save = spySave();
       const p = makePersistence();
-      p.schedule({ panelOpen: () => true });
-      p.schedule({ panelOpen: () => false });
+      p.schedule({ isPanelOpen: () => true });
+      p.schedule({ isPanelOpen: () => false });
       p.flushAll();
       expect(save).toHaveBeenCalledTimes(1);
-      expect((lastData(save) as { panelOpen: boolean }).panelOpen).toBe(false);
+      expect((lastData(save) as { isPanelOpen: boolean }).isPanelOpen).toBe(false);
       save.mockRestore();
       vi.useRealTimers();
     });
@@ -230,7 +230,7 @@ describe("ControlStatePersistence", () => {
       expect(lastData(save)).toEqual({
         foldedRoles: { overlay: true },
         foldedFolders: { a: false },
-        panelOpen: undefined,
+        isPanelOpen: undefined,
       });
       vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
       expect(save).toHaveBeenCalledTimes(1);
@@ -246,17 +246,17 @@ describe("ControlStatePersistence", () => {
       const save = spySave();
       const first = makePersistence();
       const second = makePersistence();
-      first.schedule({ panelOpen: () => true });
+      first.schedule({ isPanelOpen: () => true });
       second.schedule({ foldedFolders: () => ({ a: true }) });
       first.flushAll();
       expect(lastData(save)).toEqual({
         foldedFolders: { a: true },
-        panelOpen: true,
+        isPanelOpen: true,
       });
 
-      second.schedule({ panelOpen: () => false });
+      second.schedule({ isPanelOpen: () => false });
       second.flushAll();
-      expect((lastData(save) as { panelOpen: boolean }).panelOpen).toBe(true);
+      expect((lastData(save) as { isPanelOpen: boolean }).isPanelOpen).toBe(true);
       save.mockRestore();
       vi.useRealTimers();
     });
@@ -293,7 +293,7 @@ describe("ControlStatePersistence", () => {
       expect(lastData(save)).toEqual({
         foldedRoles: { overlay: true },
         foldedFolders: { a: true },
-        panelOpen: undefined,
+        isPanelOpen: undefined,
       });
       save.mockRestore();
       vi.useRealTimers();
@@ -321,7 +321,7 @@ describe("ControlStatePersistence", () => {
         CONTROL_STORAGE.KEY,
         JSON.stringify({
           version: 2,
-          ui: { foldedRoles: { overlay: true }, panelOpen: true },
+          ui: { foldedRoles: { overlay: true }, isPanelOpen: true },
         }),
       );
       const first = makePersistence();
@@ -342,7 +342,7 @@ describe("ControlStatePersistence", () => {
         CONTROL_STORAGE.KEY,
         JSON.stringify({
           version: 2,
-          ui: { foldedRoles: { overlay: true }, panelOpen: true },
+          ui: { foldedRoles: { overlay: true }, isPanelOpen: true },
         }),
       );
       makePersistence().destroy();
@@ -350,7 +350,7 @@ describe("ControlStatePersistence", () => {
       expect(remounted.load()).toEqual({
         foldedRoles: { overlay: true },
         foldedFolders: {},
-        panelOpen: true,
+        isPanelOpen: true,
       });
       remounted.destroy();
     });
@@ -375,7 +375,7 @@ describe("ControlStatePersistence", () => {
         CONTROL_STORAGE.KEY,
         JSON.stringify({
           version: 2,
-          ui: { foldedRoles: { overlay: true }, panelOpen: "yes", junk: 7 },
+          ui: { foldedRoles: { overlay: true }, isPanelOpen: "yes", junk: 7 },
         }),
       );
       const save = spySave();
@@ -383,14 +383,14 @@ describe("ControlStatePersistence", () => {
       expect(p.load()).toEqual({
         foldedRoles: { overlay: true },
         foldedFolders: {},
-        panelOpen: undefined,
+        isPanelOpen: undefined,
       });
-      p.schedule({ panelOpen: () => true });
+      p.schedule({ isPanelOpen: () => true });
       p.flushAll();
       expect(lastData(save)).toEqual({
         foldedRoles: { overlay: true },
         foldedFolders: {},
-        panelOpen: true,
+        isPanelOpen: true,
       });
       save.mockRestore();
       vi.useRealTimers();

@@ -24,15 +24,15 @@ const formatDistance = (meters: number): string =>
     ? `${formatNumber(meters / 1000, NUMBER_FORMAT.COMMA, "en", CONST.UNIT_FORMAT.KM_DECIMALS)} km`
     : `${formatNumber(meters, NUMBER_FORMAT.COMMA, "en", CONST.UNIT_FORMAT.SMALL_DECIMALS)} m`;
 
-/** Format a segment label: "45° | 1.2 km", or just "1.2 km" when showBearing is off. */
+/** Format a segment label: "45° | 1.2 km", or just "1.2 km" when isBearingShown is off. */
 const formatSegmentLabel = (
-  env: { config: { showBearing?: boolean } },
+  env: { config: { isBearingShown?: boolean } },
   a: { lng: number; lat: number },
   b: { lng: number; lat: number },
   meters: number,
 ): string => {
   const dist = formatDistance(meters);
-  if (!env.config.showBearing) return dist;
+  if (!env.config.isBearingShown) return dist;
   const bVal = Math.round(bearing(a, b));
   return `${bVal}° | ${dist}`;
 };

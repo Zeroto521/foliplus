@@ -64,7 +64,7 @@ const SAVED_FIELDS: readonly (keyof SavedConfig)[] = [
   "numClasses",
   "borderWeight",
   "borderColor",
-  "labelShow",
+  "isLabelShown",
   "labelColor",
   "labelSize",
   "labelFormat",
@@ -128,7 +128,7 @@ const parseSavedConfig = (raw: unknown): SavedConfig | null => {
   }
   const borderColor = str(data.borderColor);
   if (borderColor !== undefined) out.borderColor = borderColor;
-  if (typeof data.labelShow === "boolean") out.labelShow = data.labelShow;
+  if (typeof data.isLabelShown === "boolean") out.isLabelShown = data.isLabelShown;
   const labelColor = str(data.labelColor);
   if (labelColor !== undefined) out.labelColor = labelColor;
   const labelSize = finite(data.labelSize);
@@ -151,7 +151,7 @@ interface ManagerLike {
   numClasses: number;
   borderWeight: number;
   borderColor: string;
-  labelShow: boolean;
+  isLabelShown: boolean;
   labelColor: string;
   labelSize: number;
   labelFormat: NumberStyle;
@@ -180,7 +180,7 @@ const toSavedConfig = (mgr: ManagerLike): SavedConfig =>
     numClasses: mgr.numClasses,
     borderWeight: mgr.borderWeight,
     borderColor: mgr.borderColor,
-    labelShow: mgr.labelShow,
+    isLabelShown: mgr.isLabelShown,
     labelColor: mgr.labelColor,
     labelSize: mgr.labelSize,
     labelFormat: mgr.labelFormat,
@@ -281,7 +281,7 @@ const applySavedConfig = (mgr: ManagerLike, raw: SavedConfig): void => {
     mgr.borderWeight = saved.borderWeight;
   }
   if (saved.borderColor) mgr.borderColor = saved.borderColor;
-  if (saved.labelShow !== undefined) mgr.labelShow = saved.labelShow;
+  if (saved.isLabelShown !== undefined) mgr.isLabelShown = saved.isLabelShown;
   if (saved.labelColor) mgr.labelColor = saved.labelColor;
   if (saved.labelSize !== undefined) {
     mgr.labelSize = clampLabelSize(saved.labelSize);

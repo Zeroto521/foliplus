@@ -37,7 +37,7 @@ class TestHeatmapControlConstructor:
         assert_config_value(html, "numClasses", 6)
         assert_config_value(html, "agg", "count")
         assert_config_value(html, "borderWeight", 1.5)
-        assert_config_value(html, "labelShow", True)
+        assert_config_value(html, "isLabelShown", True)
         assert_config_value(html, "labelColor", "#fff")
         assert_config_value(html, "labelSize", 11)
         assert_config_value(html, "labelFormat", "auto")
@@ -64,7 +64,7 @@ class TestHeatmapControlConstructor:
                 agg="sum",
                 schemes=["Reds", "Blues"],
                 border_weight=2.0,
-                label_show=False,
+                is_label_shown=False,
                 label_format="percent",
             )
         )
@@ -73,7 +73,7 @@ class TestHeatmapControlConstructor:
         assert_config_value(html, "numClasses", 4)
         assert_config_value(html, "agg", "sum")
         assert_config_value(html, "borderWeight", 2.0)
-        assert_config_value(html, "labelShow", False)
+        assert_config_value(html, "isLabelShown", False)
         assert_config_value(html, "labelFormat", "percent")
 
     def test_invalid_label_format_raises(self):

@@ -29,8 +29,8 @@ interface MeasureHost {
   coordReadoutEvents: [string, L.LeafletEventHandlerFn][];
   scheduleLabelPlan: () => void;
   onLabelMapMove: (() => void) | null;
-  labelShow: boolean;
-  labelCollide: boolean;
+  isLabelShown: boolean;
+  isLabelCollisionAvoided: boolean;
   events: EventBus;
   editHandles: Map<string, EditHandle>;
   ctrl: HTMLElement | null;

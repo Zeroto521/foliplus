@@ -410,7 +410,7 @@ export function setupWithPoints(
   m.numClasses = 6;
   m.method = "jenks";
   m.scheme = "Reds";
-  m.labelShow = false;
+  m.isLabelShown = false;
   vi.spyOn(m, "redrawHeatmap").mockImplementation(() => {});
   const container = document.createElement("div");
   // jsdom reports 0 layout size; the old plain-object stub answered 800x600.

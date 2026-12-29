@@ -7,8 +7,8 @@ type ToggleEnv = Parameters<typeof toggleFullscreen>[3];
 describe("FullscreenControl config narrowing", () => {
   it("rejects a wide config in the downstream env", () => {
     const wide: ToggleEnv = {
-      // @ts-expect-error hideSelf is a required boolean, not an optional unknown
-      config: { name: "FullscreenControl", hideSelf: "true", hideOthers: true },
+      // @ts-expect-error isSelfHidden is a required boolean, not an optional unknown
+      config: { name: "FullscreenControl", isSelfHidden: "true", isOthersHidden: true },
       T: key => key,
     };
     expect(wide).toBeTruthy();

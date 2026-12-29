@@ -159,7 +159,7 @@ const redrawHeatmap = (m: HeatmapManager) => {
   m.cache.features.forEach(feat => {
     if (!isVisible(feat)) return;
     m.drawHexagon(ctx, feat, view);
-    if (m.labelShow) m.drawHexLabel(ctx, feat, labelCfg, view);
+    if (m.isLabelShown) m.drawHexLabel(ctx, feat, labelCfg, view);
   });
   if (preserveCss) setLayerAlpha(m.overlay.canvas, layerAlpha);
 };

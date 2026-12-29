@@ -390,7 +390,7 @@ turns the labels on. The optional keys:
 | `format`  | `auto`                     | `auto` / `int` / `comma` / `percent`          |
 | `color`   | `#ffffff`                  | hex only; `#rgb` normalized to `#rrggbb`      |
 | `size`    | `11` px                    | clamped to 6-32 px                            |
-| `is_collision_avoided` | page-level `label_collide` | whether labels take part in overlap avoidance |
+| `is_collision_avoided` | page-level `is_label_collision_avoided` | whether labels take part in overlap avoidance |
 | `is_shown`    | `True` once field declared | explicit on/off                               |
 
 **Behavior**: declaring a field turns the layer's labels on (the built-in

@@ -104,7 +104,7 @@ const FullscreenControl = defineControl<never, ConfigFullscreen>({
     );
 
     // Pseudo mode is not the native Fullscreen API, so the browser has no Esc
-    // exit for it; with the default hide_self=True the toggle is hidden too,
+    // exit for it; with the default is_self_hidden=True the toggle is hidden too,
     // and the session would have no way out. Registered as the lowest-priority
     // Escape fallback: an open popup, an active measurement or a focused panel
     // shortcut keeps the first press, and native fullscreen keeps the
@@ -134,7 +134,7 @@ const FullscreenControl = defineControl<never, ConfigFullscreen>({
     // Cleanups run while the mounting's signal is still live, so the in-flight
     // native paths see a release, not a torn-down map.
     //
-    // `hide_others` is undone unconditionally: after this control is gone,
+    // `is_others_hidden` is undone unconditionally: after this control is gone,
     // nothing else can ever clear the class it put on its siblings, so leaving
     // them hidden would outlive every session. A native session still running
     // is not worth keeping them hidden for — the browser's own exit has no

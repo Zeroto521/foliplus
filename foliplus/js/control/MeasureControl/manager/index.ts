@@ -124,7 +124,7 @@ class MeasureManager {
   /** Bound map-move/zoom/resize listener that invalidates label placements. */
   onLabelMapMove: (() => void) | null = null;
   /** Cursor-following coordinate readout, live for the manager's lifetime.
-   *  null when `show_live_coords` is off. */
+   *  null when `is_live_coords_shown` is off. */
   coordReadoutEl: HTMLElement | null = null;
   /** The readout is only created while a mode is active (setMode), so its
    *  map listeners are only ever live inside that window. */
@@ -144,8 +144,8 @@ class MeasureManager {
   onKeyDown!: (event: KeyboardEvent) => void;
   onUnload!: () => void;
 
-  labelCollide = true;
-  labelShow = true;
+  isLabelCollisionAvoided = true;
+  isLabelShown = true;
 
   /** Explicit collaborators, assembled once in the constructor. The method
    *  tables take this manager as their first argument, so there is no
@@ -312,8 +312,8 @@ class MeasureManager {
     this._ = env._;
     this.log = env.log;
     this.layerId = generateId(CONST.IDENTITY.idPrefix, opts?.id);
-    this.labelCollide = env.config.labelCollide !== false;
-    this.labelShow = env.config.labelShow !== false;
+    this.isLabelCollisionAvoided = env.config.isLabelCollisionAvoided !== false;
+    this.isLabelShown = env.config.isLabelShown !== false;
     this.store = new MeasureStore(this.map, env, () =>
       this.layerApi.notifyDataChanged(this.layerId),
     );
@@ -363,8 +363,8 @@ class MeasureManager {
     );
     // The config defaults were read above — snapshot them before any runtime
     // toggle so Reset cannot drift.
-    const defaultLabelShow = this.labelShow;
-    const defaultLabelCollide = this.labelCollide;
+    const defaultIsLabelShown = this.isLabelShown;
+    const defaultIsLabelCollisionAvoided = this.isLabelCollisionAvoided;
     this.layers = requireFoliplus(this.map).layerApi.createLayers({
       id: this.layerId,
       name: this.T("tool_toggle"),
@@ -383,8 +383,8 @@ class MeasureManager {
       // The layer style drawer renders these two switches; the component owns
       // the values (single source — both UIs call the same setters).
       styleProvider: () => ({
-        labelShow: this.labelShow,
-        labelCollide: this.labelCollide,
+        labelShow: this.isLabelShown,
+        labelCollide: this.isLabelCollisionAvoided,
       }),
       styleApply: patch => {
         const label = patch.label ?? {};
@@ -404,8 +404,8 @@ class MeasureManager {
       // Snapshot taken at construction — Reset restores these, never the
       // live runtime toggles.
       styleDefaultsProvider: () => ({
-        labelShow: defaultLabelShow,
-        labelCollide: defaultLabelCollide,
+        labelShow: defaultIsLabelShown,
+        labelCollide: defaultIsLabelCollisionAvoided,
       }),
       metaProvider: () => {
         const counts: Record<string, number> = {};
@@ -442,7 +442,7 @@ class MeasureManager {
     this.isEditMode = false;
 
     this.coordReadoutEl =
-      this.config.showLiveCoords !== false ? this.buildCoordReadout() : null;
+      this.config.isLiveCoordsShown !== false ? this.buildCoordReadout() : null;
 
     this.bindGlobalEvents();
     this.bindLayerRetired();

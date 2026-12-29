@@ -47,7 +47,7 @@ interface SelectedPoint {
 /** The Python CONFIG style defaults snapshotted at init, so Reset restores
  *  exactly what construction started from (never localStorage). */
 interface StyleDefaults {
-  labelShow: boolean;
+  isLabelShown: boolean;
   labelColor: string;
   labelSize: number;
   labelFormat: NumberStyle;
@@ -68,7 +68,7 @@ interface SavedConfig {
   numClasses?: number;
   borderWeight?: number;
   borderColor?: string;
-  labelShow?: boolean;
+  isLabelShown?: boolean;
   labelColor?: string;
   labelSize?: number;
   labelFormat?: NumberStyle;

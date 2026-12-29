@@ -147,7 +147,7 @@ const createLabelFixture = (placeLabels: ReturnType<typeof vi.fn>) => {
       getElement: vi.fn(() => null),
       setLatLng: vi.fn(),
     }));
-    window.CONFIG.labelCollide = undefined;
+    window.CONFIG.isLabelCollisionAvoided = undefined;
     labelRafQueue = [];
     vi.stubGlobal("requestAnimationFrame", (cb: () => void) => {
       labelRafQueue.push(cb);

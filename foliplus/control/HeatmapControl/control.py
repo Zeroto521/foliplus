@@ -120,7 +120,7 @@ class HeatmapControl(BaseControl):
     fill_opacity : float, default 0.7
         Hexagon fill opacity, between 0.0 and 1.0.
 
-    label_show : bool, default True
+    is_label_shown : bool, default True
         Whether to show the aggregated value as a label at each hex center.
 
     label_color : str, default "#fff"
@@ -141,7 +141,7 @@ class HeatmapControl(BaseControl):
 
         ``"int"``, ``"comma"``, and ``"percent"`` are locale-agnostic.
 
-    collapse_on_outside : bool, default True
+    is_collapsed_on_outside : bool, default True
         Whether a press outside the panel collapses it.
 
     folder : str, optional
@@ -160,7 +160,7 @@ class HeatmapControl(BaseControl):
         zoom range, warns once and is treated as undeclared (the control stays
         visible) — never as a declaration that hides it everywhere.
 
-    panel_open : bool, default False
+    is_panel_open : bool, default False
         Initial open state of the panel, when the control has one. A stored
         user choice wins over it (intent > declared > author).
 
@@ -266,17 +266,17 @@ class HeatmapControl(BaseControl):
         border_weight: Annotated[float, Bound(0.0, None)] = 1.5,
         border_opacity: UnitInterval = 0.9,
         fill_opacity: UnitInterval = 0.7,
-        label_show: bool = True,
+        is_label_shown: bool = True,
         label_color: str = "#fff",
         label_size: PositiveInt = 11,
         label_format: LABEL_FORMAT = "auto",
-        collapse_on_outside: bool = True,
+        is_collapsed_on_outside: bool = True,
         zoom_range: ZOOM_RANGE_ARG = None,
         folder: FOLDER_ARG = None,
-        panel_open: bool = PANEL_OPEN_DEFAULT,
+        is_panel_open: bool = PANEL_OPEN_DEFAULT,
         locale: str | LocaleConfig | None = None,
     ):
-        super().__init__(position=position, panel_open=panel_open, locale=locale)
+        super().__init__(position=position, is_panel_open=is_panel_open, locale=locale)
         self.layer = layer
         self.agg = agg
         self.field = field
@@ -310,11 +310,11 @@ class HeatmapControl(BaseControl):
         self.border_weight = border_weight
         self.border_opacity = border_opacity
         self.fill_opacity = fill_opacity
-        self.label_show = label_show
+        self.is_label_shown = is_label_shown
         self.label_color = label_color
         self.label_size = label_size
         self.label_format = label_format
-        self.collapse_on_outside = collapse_on_outside
+        self.is_collapsed_on_outside = is_collapsed_on_outside
         # The author writes zoom_range={"min": ..., "max": ...}; CONF carries
         # the normalized {min, max} under the shared `zoom_range` key. Invalid
         # declarations warn once and stay None (the control is not hidden).

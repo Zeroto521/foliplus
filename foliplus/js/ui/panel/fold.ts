@@ -292,7 +292,7 @@ const bindOutsideCollapse = (opts: {
  * behavior: they collapse on outside press, not on Escape (the Measure / Search
  * Escape handlers manage their own modes). A `canClose` gate replicates the
  * skipCheck the old bindOutsideCollapse callers passed (Measure's active mode,
- * collapse_on_outside=false).
+ * is_collapsed_on_outside=false).
  *
  * The registry entry is created once and stays registered while the control is
  * mounted; isOpen()=false simply keeps it out of dispatch. Returns the unregister
@@ -315,7 +315,7 @@ const bindFoldOverlay = (opts: {
    *  results panel is attached to the map container, not the fold container). */
   panels?: () => Element[];
   /** Optional gate: false = this press leaves the panel open (Measure's
-   *  active mode, collapse_on_outside=false). Defaults to always closable. */
+   *  active mode, is_collapsed_on_outside=false). Defaults to always closable. */
   canClose?: () => boolean;
 }): {
   groupOpen: () => void;
@@ -366,7 +366,7 @@ const createFoldControl = (opts: {
   /** Leaflet gesture isolation, supplied by the core-side adapter. */
   isolate?: IsolateElement;
   /** Start expanded instead of the built collapsed state. Required: the
-   *  caller owns the default (CONFIG.panelOpen), so the shell must not
+   *  caller owns the default (CONFIG.isPanelOpen), so the shell must not
    *  invent a second one. */
   initialOpen: boolean;
 }): {

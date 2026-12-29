@@ -4,7 +4,7 @@
 // by class, and each class has exactly one spelling (`wire_key` is the single
 // mapping between the two):
 //
-//   * top-level wire keys (borderColor, panelOpen, zoomRange on the config
+//   * top-level wire keys (borderColor, isPanelOpen, zoomRange on the config
 //     object itself) are camelCase — Python emits them and the TS Config<Name>
 //     interfaces read them. `script/check/config_key_style.py` enforces that
 //     class.

@@ -113,10 +113,10 @@ class TestIndirectControlEndToEnd:
         cls = make_indirect_control(ScaleControl)
         try:
             # __init_subclass__ derives the tuple for indirect controls too.
-            assert cls._config_fields == ("show_zoom", "indirect_probe")
+            assert cls._config_fields == ("is_zoom_shown", "indirect_probe")
             schemas = dict(derived_control_schemas(BaseControl))
             assert list(schemas["IndirectProbeControl"]) == [
-                "show_zoom",
+                "is_zoom_shown",
                 "indirect_probe",
             ]
         finally:

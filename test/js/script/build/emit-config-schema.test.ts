@@ -111,7 +111,7 @@ const schema = {
   },
   controls: {
     FullscreenControl: {
-      hideSelf: {
+      isSelfHidden: {
         ts: "bool",
         optional: false,
         nullable: false,
@@ -119,7 +119,7 @@ const schema = {
         dynamic: false,
         default: true,
       },
-      hideOthers: {
+      isOthersHidden: {
         ts: "bool",
         optional: false,
         nullable: false,
@@ -441,7 +441,7 @@ describe("buildConfigSchema", () => {
     async () => {
       const text = await formattedSchema();
       expect(text).toMatch(/interface ComponentConfig \{\n  name: string;/);
-      expect(text).toContain("hideSelf?: boolean;");
+      expect(text).toContain("isSelfHidden?: boolean;");
       expect(text).toContain("position?: ControlPosition;");
       expect(text).toContain("  [key: string]: unknown;");
     },
@@ -598,7 +598,7 @@ describe("buildConfigSchema", () => {
         },
         controls: {
           FullscreenControl: {
-            hideSelf: {
+            isSelfHidden: {
               ts: "bool",
               optional: false,
               nullable: false,

@@ -30,7 +30,7 @@ type UiPreferenceWrite =
       readonly folded?: boolean;
     }
   | { readonly op: "pruneFolders"; readonly folders: Record<string, boolean> }
-  | { readonly op: "panelOpen"; readonly value: boolean };
+  | { readonly op: "isPanelOpen"; readonly value: boolean };
 
 /** The one ui-domain write entry. */
 const writeUiPreference = (
@@ -57,8 +57,8 @@ const writeUiPreference = (
     case "pruneFolders":
       controlState.schedule({ foldedFolders: () => ({ ...write.folders }) });
       return;
-    case "panelOpen":
-      controlState.schedule({ panelOpen: () => write.value });
+    case "isPanelOpen":
+      controlState.schedule({ isPanelOpen: () => write.value });
   }
 };
 

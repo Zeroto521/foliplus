@@ -23,7 +23,7 @@ const ScaleControl = defineControl<never, ConfigScale>({
     const ctrl = (scaleCtrl.onAdd as (map: L.Map) => HTMLElement)(this._map);
     ctrl.classList.add(SCALE_CLASS.WRAP);
 
-    if (config.showZoom) {
+    if (config.isZoomShown) {
       const zoomLabel = dom.el("span", {
         class: CLASSES.ZOOM_LABEL,
         parent: ctrl,

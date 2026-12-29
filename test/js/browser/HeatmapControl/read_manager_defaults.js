@@ -5,7 +5,7 @@
     numClasses: m.numClasses,
     borderWeight: m.borderWeight,
     borderColor: m.borderColor,
-    labelShow: m.labelShow,
+    isLabelShown: m.isLabelShown,
     method: m.method,
     scheme: m.scheme,
     agg: m.agg,

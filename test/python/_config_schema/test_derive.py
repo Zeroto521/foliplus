@@ -279,16 +279,19 @@ class TestRuntimeZeroChange:
         # Snapshot-style: ``_config_fields`` is now derived from the
         # signature. These tuples must still equal what each control declared
         # by hand before the derivation landed.
-        assert FullscreenControl._config_fields == ("hide_self", "hide_others")
-        assert ScaleControl._config_fields == ("show_zoom",)
+        assert FullscreenControl._config_fields == (
+            "is_self_hidden",
+            "is_others_hidden",
+        )
+        assert ScaleControl._config_fields == ("is_zoom_shown",)
         assert LocateControl._config_fields == ("zoom",)
         assert LayerControl._config_fields == (
-            "label_collide",
-            "collapse_on_outside",
+            "is_label_collision_avoided",
+            "is_collapsed_on_outside",
             "icon_prefix",
             "folders",
             "roles",
-            "panel_open",
+            "is_panel_open",
         )
         # The full tuple for MeasureControl is asserted in the parametrized
         # derivation test above; this is a targeted snapshot for spot-check.
@@ -320,7 +323,7 @@ class TestRuntimeZeroChange:
         probe = (
             "import foliplus\n"
             "from foliplus import FullscreenControl\n"
-            "assert FullscreenControl._config_fields == ('hide_self', 'hide_others'), \\\n"
+            "assert FullscreenControl._config_fields == ('is_self_hidden', 'is_others_hidden'), \\\n"
             "    FullscreenControl._config_fields\n"
         )
         result = subprocess.run(

@@ -487,7 +487,7 @@ describe("MeasureManager — label cleanup", () => {
     expect(map.off).not.toHaveBeenCalledWith("moveend", expect.any(Function));
   });
 
-  it("styleApply.labelShow calls setLabelsVisible", () => {
+  it("styleApply.label.is_shown calls setLabelsVisible", () => {
     const { manager, map } = makeLabelManager();
     const createLayers = (
       map.foliplus!.layerApi as unknown as { createLayers: ReturnType<typeof vi.fn> }
@@ -502,7 +502,7 @@ describe("MeasureManager — label cleanup", () => {
     expect(spy).toHaveBeenCalledWith(false);
   });
 
-  it("styleApply.labelCollide calls setLabelCollide", () => {
+  it("styleApply.label.is_collision_avoided calls setLabelCollide", () => {
     const { manager, map } = makeLabelManager();
     const createLayers = (
       map.foliplus!.layerApi as unknown as { createLayers: ReturnType<typeof vi.fn> }
@@ -535,12 +535,12 @@ describe("MeasureManager — label cleanup", () => {
     expect(collide).not.toHaveBeenCalled();
   });
 
-  it("labelShow reflects the live value set by setLabelsVisible", () => {
+  it("isLabelShown reflects the live value set by setLabelsVisible", () => {
     const { manager } = makeLabelManager();
-    expect(manager.labelShow).toBe(true);
+    expect(manager.isLabelShown).toBe(true);
 
     manager.setLabelsVisible(false);
-    expect(manager.labelShow).toBe(false);
+    expect(manager.isLabelShown).toBe(false);
   });
 
   it("setLabelsVisible tolerates a marker whose chip is missing", () => {
@@ -552,8 +552,8 @@ describe("MeasureManager — label cleanup", () => {
     expect(() => manager.setLabelsVisible(false)).not.toThrow();
   });
 
-  it("registerLabel with labelShow=false tolerates a marker whose chip is missing", () => {
-    const { manager } = makeLabelManager({ labelShow: false });
+  it("registerLabel with isLabelShown=false tolerates a marker whose chip is missing", () => {
+    const { manager } = makeLabelManager({ isLabelShown: false });
     const bareMarker = makeLabelMarker();
 
     expect(() => manager.registerLabel(bareMarker, 60)).not.toThrow();

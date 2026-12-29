@@ -280,7 +280,7 @@ class TestQuickstartReload:
         ScaleControl().add_to(m)
         MeasureControl().add_to(m)
         ExportControl().add_to(m)
-        FullscreenControl(hide_self=False, hide_others=False).add_to(m)
+        FullscreenControl(is_self_hidden=False, is_others_hidden=False).add_to(m)
         LocateControl().add_to(m)
         return m
 

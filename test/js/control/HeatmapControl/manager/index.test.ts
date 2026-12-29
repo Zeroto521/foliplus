@@ -58,7 +58,7 @@ describe("HeatmapManager — style delegation", () => {
     expect("fieldOptions" in opts).toBe(false);
   });
 
-  it("styleProvider returns the live labelShow, color, size and format values", () => {
+  it("styleProvider returns the live isLabelShown, color, size and format values", () => {
     const m = makeManager();
     const opts = getCanvasOpts();
     expect(opts.styleProvider!()).toEqual({
@@ -70,7 +70,7 @@ describe("HeatmapManager — style delegation", () => {
       borderColor: "#333333",
     });
 
-    m.labelShow = false;
+    m.isLabelShown = false;
     m.labelColor = "#ff0000";
     m.labelSize = 16;
     m.labelFormat = "comma";
@@ -90,7 +90,7 @@ describe("HeatmapManager — style delegation", () => {
     expect(m.field).toBe("");
   });
 
-  it("labelShow styleApply patch flips state, re-renders and persists", () => {
+  it("isLabelShown styleApply patch flips state, re-renders and persists", () => {
     const m = makeManager();
     const renderSpy = vi.spyOn(m, "renderHexagons");
     const saveSpy = vi.spyOn(m, "saveConfig");
@@ -98,12 +98,12 @@ describe("HeatmapManager — style delegation", () => {
 
     opts.styleApply!({ label: { is_shown: false } });
 
-    expect(m.labelShow).toBe(false);
+    expect(m.isLabelShown).toBe(false);
     expect(renderSpy).toHaveBeenCalled();
     expect(saveSpy).toHaveBeenCalled();
   });
 
-  it("labelShow styleApply patch touches the layer and leaves the announcement to the funnel", () => {
+  it("isLabelShown styleApply patch touches the layer and leaves the announcement to the funnel", () => {
     const m = makeManager();
     // makeManager builds a bare map stub; the styleApply patch reaches LayerApi through
     // this.map.foliplus (makeCtrl wires the same object).
@@ -149,7 +149,7 @@ describe("HeatmapManager — style delegation", () => {
     });
 
     // Runtime toggles must not leak into the Reset snapshot.
-    m.labelShow = false;
+    m.isLabelShown = false;
     m.labelColor = "#00ff00";
     m.labelSize = 20;
     m.labelFormat = "comma";
@@ -256,15 +256,15 @@ describe("HeatmapManager — style delegation", () => {
     expect(m.labelFormat).toBe("decimal");
   });
 
-  it("labelShow defaults to true when CONFIG omits labelShow", () => {
-    // Python serializes labelShow=True by default; a missing key must not
+  it("isLabelShown defaults to true when CONFIG omits isLabelShown", () => {
+    // Python serializes isLabelShown=True by default; a missing key must not
     // silently flip labels off — the same `!== false` rule MeasureControl uses.
-    const m = makeManager({ labelShow: undefined });
+    const m = makeManager({ isLabelShown: undefined });
     const opts = getCanvasOpts() as {
       styleDefaultsProvider?: () => Record<string, unknown>;
     };
 
-    expect(m.labelShow).toBe(true);
+    expect(m.isLabelShown).toBe(true);
     expect(opts.styleDefaultsProvider!().labelShow).toBe(true);
   });
 

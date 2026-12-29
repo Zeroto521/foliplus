@@ -433,11 +433,11 @@ describe("LabelManager — config", () => {
     expect(painted(0)).toHaveLength(1);
   });
 
-  it("defaults collision off when the page sets labelCollide false", () => {
+  it("defaults collision off when the page sets isLabelCollisionAvoided false", () => {
     const saved = (window as { CONFIG?: Record<string, unknown> }).CONFIG;
     (window as { CONFIG?: Record<string, unknown> }).CONFIG = {
       ...saved,
-      labelCollide: false,
+      isLabelCollisionAvoided: false,
     };
     try {
       const { map } = makeMap();
@@ -650,7 +650,10 @@ describe("LabelManager — author-declared label", () => {
 
   it("keeps the page-level collide when only a field is declared", () => {
     withConfig(
-      { labelCollide: false, data: [{ id: "l1", label: { field: "store" } }] },
+      {
+        isLabelCollisionAvoided: false,
+        data: [{ id: "l1", label: { field: "store" } }],
+      },
       () => {
         const { map } = makeMap();
         const mgr = new LabelManager({
@@ -671,7 +674,7 @@ describe("LabelManager — author-declared label", () => {
   it("lets the declared collide win over the page-level default", () => {
     withConfig(
       {
-        labelCollide: false,
+        isLabelCollisionAvoided: false,
         data: [{ id: "l1", label: { field: "store", is_collision_avoided: true } }],
       },
       () => {

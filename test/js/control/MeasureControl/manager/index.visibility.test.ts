@@ -1,4 +1,4 @@
-// MeasureManager aspect tests: labelShow vs. the collision plan. Unlike
+// MeasureManager aspect tests: isLabelShown vs. the collision plan. Unlike
 // index.label.test.ts this suite runs the REAL collision planner, so the final
 // chip visibility after a placement pass is what gets asserted.
 import { createLabelFixture } from "./index.fixture.js";
@@ -19,9 +19,9 @@ const chipOf = (marker: L.Marker): HTMLElement =>
 const moveendOf = (map: { on: ReturnType<typeof vi.fn> }): (() => void) =>
   (map.on.mock.calls as [string, () => void][]).find(([ev]) => ev === "moveend")![1];
 
-describe("MeasureManager — labelShow versus the collision plan", () => {
-  it("keeps a chip hidden when labelShow starts false and the first plan runs", () => {
-    const { manager } = makeLabelManager({ labelShow: false });
+describe("MeasureManager — isLabelShown versus the collision plan", () => {
+  it("keeps a chip hidden when isLabelShown starts false and the first plan runs", () => {
+    const { manager } = makeLabelManager({ isLabelShown: false });
     const marker = makeLabelMarker();
 
     manager.registerLabel(marker, 60);
@@ -30,8 +30,8 @@ describe("MeasureManager — labelShow versus the collision plan", () => {
     expect(chipOf(marker).style.visibility).toBe("hidden");
   });
 
-  it("keeps every chip hidden across a map move while labelShow is false", () => {
-    const { manager, map } = makeLabelManager({ labelShow: false });
+  it("keeps every chip hidden across a map move while isLabelShown is false", () => {
+    const { manager, map } = makeLabelManager({ isLabelShown: false });
     const marker = makeLabelMarker();
 
     manager.registerLabel(marker, 60);
@@ -42,7 +42,7 @@ describe("MeasureManager — labelShow versus the collision plan", () => {
     expect(chipOf(marker).style.visibility).toBe("hidden");
   });
 
-  it("keeps a chip hidden when labelShow is turned off while a plan is pending", () => {
+  it("keeps a chip hidden when isLabelShown is turned off while a plan is pending", () => {
     const { manager } = makeLabelManager();
     const marker = makeLabelMarker();
 
@@ -67,7 +67,7 @@ describe("MeasureManager — labelShow versus the collision plan", () => {
     expect(chipOf(marker).style.visibility).toBe("hidden");
   });
 
-  it("shows the chip again after labelShow is restored", () => {
+  it("shows the chip again after isLabelShown is restored", () => {
     const { manager } = makeLabelManager();
     const marker = makeLabelMarker();
 
@@ -82,10 +82,10 @@ describe("MeasureManager — labelShow versus the collision plan", () => {
     expect(chipOf(marker).style.visibility).toBe("");
   });
 
-  it("keeps a chip hidden when both labelShow and labelCollide are off", () => {
+  it("keeps a chip hidden when both isLabelShown and isLabelCollisionAvoided are off", () => {
     const { manager } = makeLabelManager({
-      labelShow: false,
-      labelCollide: false,
+      isLabelShown: false,
+      isLabelCollisionAvoided: false,
     });
     const marker = makeLabelMarker();
 
@@ -95,7 +95,7 @@ describe("MeasureManager — labelShow versus the collision plan", () => {
     expect(chipOf(marker).style.visibility).toBe("hidden");
   });
 
-  it("still hides a colliding weaker chip while labelShow is true (no regression)", () => {
+  it("still hides a colliding weaker chip while isLabelShown is true (no regression)", () => {
     const { manager } = makeLabelManager();
     const strong = makeLabelMarker();
     const weak = makeLabelMarker();

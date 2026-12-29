@@ -147,10 +147,10 @@ class SearchControl(BaseControl):
         for the id wins. Give each distinct API instance (different
         ``base_url`` or throttle) its own ``id`` / provider string.
 
-    collapse_on_outside : bool, default True
+    is_collapsed_on_outside : bool, default True
         Whether a press outside the panel collapses it.
 
-    panel_open : bool, default False
+    is_panel_open : bool, default False
         Initial open state of the panel, when the control has one. A stored
         user choice wins over it (intent > declared > author).
 
@@ -244,8 +244,8 @@ class SearchControl(BaseControl):
                 "string provider.",
             ),
         ] = None,
-        collapse_on_outside: bool = True,
-        panel_open: bool = PANEL_OPEN_DEFAULT,
+        is_collapsed_on_outside: bool = True,
+        is_panel_open: bool = PANEL_OPEN_DEFAULT,
         locale: str | LocaleConfig | None = None,
     ):
         if isinstance(provider, str):
@@ -274,9 +274,9 @@ class SearchControl(BaseControl):
                 )
         else:
             raise ValueError(f"provider must be a str or dict, got {provider!r}")
-        super().__init__(position=position, panel_open=panel_open, locale=locale)
+        super().__init__(position=position, is_panel_open=is_panel_open, locale=locale)
         self.mode = mode
         self.zoom = zoom
         self.provider = provider
         self.provider_config = provider_config
-        self.collapse_on_outside = collapse_on_outside
+        self.is_collapsed_on_outside = is_collapsed_on_outside

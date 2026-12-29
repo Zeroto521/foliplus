@@ -8,10 +8,10 @@ the bug produced on a live map:
    button -> the Heatmap fold panel must collapse (that button calls
    stopPropagation, so only the registry document-capture press dispatch can
    see it).
-2. collapse_on_outside=False keeps the fold panel open even when another
+2. is_collapsed_on_outside=False keeps the fold panel open even when another
    map:panel member opens (the panel opted out of outside-press dismissal).
 3. Measure and Search fold panels are mutually exclusive.
-4. The LayerControl main panel is NOT a map:panel member (collapse_on_outside
+4. The LayerControl main panel is NOT a map:panel member (is_collapsed_on_outside
    is False by design): opening a fold panel, and an outside press that closes
    it, must not take the main panel down.
 5. A portalled picker / dropdown inside a fold panel does not collapse its own
@@ -80,14 +80,14 @@ class TestOverlayExclusionBrowser:
             assert state["menuOpen"] is True, "the more menu did not open"
             assert not errors, f"JS errors: {errors}"
 
-    def test_collapse_on_outside_false_keeps_panel(self, browser, tmp_path):
-        """collapse_on_outside=False opts the fold panel out of the group
+    def test_is_collapsed_on_outside_false_keeps_panel(self, browser, tmp_path):
+        """is_collapsed_on_outside=False opts the fold panel out of the group
         outside-press dismissal: opening the more menu does not close it."""
         with use_page(
             _make_exclusion_page,
             browser,
             tmp_path,
-            heatmap_kwargs={"collapse_on_outside": False},
+            heatmap_kwargs={"is_collapsed_on_outside": False},
         ) as (page, errors):
             page.evaluate(_js("HeatmapControl/click_toggle_button"))
             page.wait_for_selector(
@@ -113,7 +113,7 @@ class TestOverlayExclusionBrowser:
                 ".foliplus-layer-more-menu.open", state="attached", timeout=5000
             )
             assert _panel_open(page), (
-                "collapse_on_outside=False must keep the heatmap panel open even "
+                "is_collapsed_on_outside=False must keep the heatmap panel open even "
                 "when another map:panel member opens"
             )
             assert not errors, f"JS errors: {errors}"
@@ -168,7 +168,7 @@ class TestOverlayExclusionBrowser:
 
     def test_layer_main_panel_stays_open_with_fold_panel(self, browser, tmp_path):
         """The LayerControl main panel is not a map:panel member (its default
-        collapse_on_outside is False): opening a Heatmap fold panel, and an
+        is_collapsed_on_outside is False): opening a Heatmap fold panel, and an
         outside press that closes it, must not take the main panel down."""
         with use_page(_make_page, browser, tmp_path) as (page, errors):
             page.evaluate(_js("LayerControl/open_panel"))

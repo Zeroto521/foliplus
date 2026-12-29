@@ -78,10 +78,10 @@ class HeatmapControl extends defineControl<never, ConfigHeatmap>({
       toggleSvg: SVGs.ICON_HEXAGON,
       panelTitle: this.T("title"),
       closeTitle: this.T("close_title"),
-      collapseOnOutside: this.config.collapseOnOutside,
+      collapseOnOutside: this.config.isCollapsedOnOutside,
       // The author's declared starting state; Heatmap keeps no cross-session
       // open intent, so a reload returns to this default.
-      initialOpen: this.config.panelOpen,
+      initialOpen: this.config.isPanelOpen,
       // The registry owns outside-press dismissal; skip the factory's
       // document click listener so the exclusivity contract is the single mechanism.
       skipOutsideCollapse: true,
@@ -101,7 +101,7 @@ class HeatmapControl extends defineControl<never, ConfigHeatmap>({
       container: ctrl,
       id: "heatmap.panel",
       exclusiveGroup: "map:panel",
-      canClose: () => this.config.collapseOnOutside !== false,
+      canClose: () => this.config.isCollapsedOnOutside !== false,
     });
     // See LayerControl.buildDOM: keeps the factory's document-level listeners
     // from outliving a control that is removed but not garbage-collected.

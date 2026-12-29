@@ -16,25 +16,25 @@ class TestMeasureControlRendering:
         html = render_control(MeasureControl())
         assert "measure-ctrl" in html
 
-    def test_show_bearing_default_true(self):
-        """show_bearing defaults to true and renders as JS boolean."""
+    def test_is_bearing_shown_default_true(self):
+        """is_bearing_shown defaults to true and renders as JS boolean."""
         html = render_control(MeasureControl())
-        assert_config_value(html, "showBearing", True)
+        assert_config_value(html, "isBearingShown", True)
 
-    def test_show_bearing_false(self):
-        """show_bearing=False renders false and disables bearing labels."""
-        html = render_control(MeasureControl(show_bearing=False))
-        assert_config_value(html, "showBearing", False)
+    def test_is_bearing_shown_false(self):
+        """is_bearing_shown=False renders false and disables bearing labels."""
+        html = render_control(MeasureControl(is_bearing_shown=False))
+        assert_config_value(html, "isBearingShown", False)
 
-    def test_label_collide_default_true(self):
-        """label_collide defaults to true and renders as a JS boolean."""
+    def test_is_label_collision_avoided_default_true(self):
+        """is_label_collision_avoided defaults to true and renders as a JS boolean."""
         html = render_control(MeasureControl())
-        assert_config_value(html, "labelCollide", True)
+        assert_config_value(html, "isLabelCollisionAvoided", True)
 
-    def test_label_collide_false(self):
-        """label_collide=False renders false and disables collision detection."""
-        html = render_control(MeasureControl(label_collide=False))
-        assert_config_value(html, "labelCollide", False)
+    def test_is_label_collision_avoided_false(self):
+        """is_label_collision_avoided=False renders false and disables collision detection."""
+        html = render_control(MeasureControl(is_label_collision_avoided=False))
+        assert_config_value(html, "isLabelCollisionAvoided", False)
 
     def test_custom_position(self):
         html = render_control(MeasureControl(position="topleft"))

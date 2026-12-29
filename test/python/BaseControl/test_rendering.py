@@ -48,12 +48,12 @@ class TestBaseControlRendering:
     def test_render_multiple_controls_has_unique_configs(self, base_map: folium.Map):
         """Each control has its own _config cache after rendering."""
         sc = SearchControl(mode="addr", zoom=10)
-        fc = FullscreenControl(hide_self=False)
+        fc = FullscreenControl(is_self_hidden=False)
         sc.add_to(base_map)
         fc.add_to(base_map)
         render(base_map)
         assert sc._config["mode"] == "addr"
-        assert fc._config["hideSelf"] is False
+        assert fc._config["isSelfHidden"] is False
 
     def test_injects_the_common_locale_tables(self, base_map: folium.Map):
         html = render_control(SearchControl())

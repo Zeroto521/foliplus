@@ -66,20 +66,20 @@ const requiredKeys = (control: string): Set<string> => {
  * is keyed by file + exact source line so a line move cannot silently widen the
  * exemption, and the reason names the Python default it mirrors. */
 const ALLOWED_BOOLEAN_DEFAULTS: Record<string, string> = {
-  "HeatmapControl/manager/core.ts|this.labelShow = this.config.labelShow !== false;":
-    "labelShow — Python default True; explicit false turns labels off",
-  "HeatmapControl/index.ts|canClose: () => this.config.collapseOnOutside !== false,":
-    "collapseOnOutside — Python default True",
-  "MeasureControl/index.ts|this.mgr.currentMode === null && this.config.collapseOnOutside !== false,":
-    "collapseOnOutside — Python default True",
-  "MeasureControl/manager/index.ts|this.labelCollide = env.config.labelCollide !== false;":
-    "labelCollide — Python default True",
-  "MeasureControl/manager/index.ts|this.labelShow = env.config.labelShow !== false;":
-    "labelShow — Python default True",
-  "SearchControl/index.ts|canClose: () => this.config.collapseOnOutside !== false,":
-    "collapseOnOutside — Python default True",
-  "MeasureControl/manager/index.ts|this.config.showLiveCoords !== false ? this.buildCoordReadout() : null;":
-    "showLiveCoords — Python default True",
+  "HeatmapControl/manager/core.ts|this.isLabelShown = this.config.isLabelShown !== false;":
+    "isLabelShown — Python default True; explicit false turns labels off",
+  "HeatmapControl/index.ts|canClose: () => this.config.isCollapsedOnOutside !== false,":
+    "isCollapsedOnOutside — Python default True",
+  "MeasureControl/index.ts|this.mgr.currentMode === null && this.config.isCollapsedOnOutside !== false,":
+    "isCollapsedOnOutside — Python default True",
+  "MeasureControl/manager/index.ts|this.isLabelCollisionAvoided = env.config.isLabelCollisionAvoided !== false;":
+    "isLabelCollisionAvoided — Python default True",
+  "MeasureControl/manager/index.ts|this.isLabelShown = env.config.isLabelShown !== false;":
+    "isLabelShown — Python default True",
+  "SearchControl/index.ts|canClose: () => this.config.isCollapsedOnOutside !== false,":
+    "isCollapsedOnOutside — Python default True",
+  "MeasureControl/manager/index.ts|this.config.isLiveCoordsShown !== false ? this.buildCoordReadout() : null;":
+    "isLiveCoordsShown — Python default True",
 };
 
 /** The shared scanner plus this file's file+line boolean allowlist. */
@@ -153,11 +153,11 @@ describe("no JS-side default on a required CONFIG field", () => {
 
   it("rejects default idioms other than ?? on required fields", () => {
     const required = requiredKeys("HeatmapControl");
-    expect(required.has("labelShow")).toBe(true);
+    expect(required.has("isLabelShown")).toBe(true);
     for (const source of [
-      "const show = CONFIG.labelShow || true;",
-      "const show = CONFIG.labelShow === undefined;",
-      "CONFIG.labelShow ??= true;",
+      "const show = CONFIG.isLabelShown || true;",
+      "const show = CONFIG.isLabelShown === undefined;",
+      "CONFIG.isLabelShown ??= true;",
     ]) {
       expect(
         findDefaultIdioms("HeatmapControl/manager/core.ts", source, required),
@@ -171,14 +171,14 @@ describe("no JS-side default on a required CONFIG field", () => {
     expect(
       findDefaultIdioms(
         "HeatmapControl/ui/panel.ts",
-        "const show = CONFIG.labelShow !== false;",
+        "const show = CONFIG.isLabelShown !== false;",
         required,
       ),
     ).toHaveLength(1);
     expect(
       findDefaultIdioms(
         "HeatmapControl/manager/core.ts",
-        "this.labelShow = this.config.labelShow !== false;",
+        "this.isLabelShown = this.config.isLabelShown !== false;",
         required,
       ),
     ).toEqual([]);

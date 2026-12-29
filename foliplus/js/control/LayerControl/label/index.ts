@@ -97,7 +97,7 @@ const LABEL_PRIORITY = 50;
  *  the keys that survived Python's normaliser are present. An absent key must
  *  stay absent so the default below it survives the merge; coercing a full
  *  config (`coerceLabelFields`, ui/style/label.ts) would read an
- *  undeclared `collide` as `true` and shadow the page-level `label_collide` —
+ *  undeclared `collide` as `true` and shadow the page-level `is_label_collision_avoided` —
  *  the author named one field and the whole page's avoidance silently changed.
  *
  *  The record is read, not re-validated: CONF is the trust boundary here, the
@@ -291,7 +291,7 @@ class LabelManager {
   defaultConfig(): LabelConfig {
     return {
       ...CONST.DEFAULT_LABEL,
-      is_collision_avoided: this.configRef.labelCollide,
+      is_collision_avoided: this.configRef.isLabelCollisionAvoided,
     };
   }
 
@@ -335,7 +335,7 @@ class LabelManager {
   /** Delete a layer's config entry — the Reset path. Removing rather than
    *  writing a full default record is what lets the author's declaration show
    *  through: getConfig then reads "built-in defaults ⊕ author declaration",
-   *  and collide still comes from the page-level `label_collide` default.
+   *  and collide still comes from the page-level `is_label_collision_avoided` default.
    *  Distinct from `unloadLayer`, which must keep the config across a teardown. */
   clearConfig(id: string): void {
     this.config.delete(id);

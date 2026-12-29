@@ -36,7 +36,7 @@ describe("MeasureManager — registerLabel lifecycle", () => {
   });
 
   it("passes the collide flag through to placeLabels", () => {
-    const { manager } = makeLabelManager({ labelCollide: true });
+    const { manager } = makeLabelManager({ isLabelCollisionAvoided: true });
     const marker = makeLabelMarker();
     manager.registerLabel(marker, 60);
 
@@ -47,7 +47,7 @@ describe("MeasureManager — registerLabel lifecycle", () => {
   });
 
   it("passes collide=false through when detection is off", () => {
-    const { manager } = makeLabelManager({ labelCollide: false });
+    const { manager } = makeLabelManager({ isLabelCollisionAvoided: false });
     const marker = makeLabelMarker();
     manager.registerLabel(marker, 60);
 
@@ -57,12 +57,12 @@ describe("MeasureManager — registerLabel lifecycle", () => {
     );
   });
 
-  it("labelCollide defaults to true and flips via setLabelCollide", () => {
+  it("isLabelCollisionAvoided defaults to true and flips via setLabelCollide", () => {
     const { manager } = makeLabelManager();
-    expect(manager.labelCollide).toBe(true);
+    expect(manager.isLabelCollisionAvoided).toBe(true);
 
     manager.setLabelCollide(false);
-    expect(manager.labelCollide).toBe(false);
+    expect(manager.isLabelCollisionAvoided).toBe(false);
   });
 
   it("forwards the marker and priority to the label passed into placeLabels", () => {
@@ -114,8 +114,8 @@ describe("MeasureManager — registerLabel lifecycle", () => {
     ).toBe(3);
   });
 
-  it("passes a runtime labelCollide flip through to the next plan", () => {
-    const { manager, map } = makeLabelManager({ labelCollide: true });
+  it("passes a runtime isLabelCollisionAvoided flip through to the next plan", () => {
+    const { manager, map } = makeLabelManager({ isLabelCollisionAvoided: true });
     const marker = makeLabelMarker();
     manager.registerLabel(marker, 60);
     flushRaf();
@@ -150,8 +150,8 @@ describe("MeasureManager — registerLabel lifecycle", () => {
     expect(chip.style.visibility).toBe("");
   });
 
-  it("registerLabel hides the chip when labelShow starts false", () => {
-    const { manager } = makeLabelManager({ labelShow: false });
+  it("registerLabel hides the chip when isLabelShown starts false", () => {
+    const { manager } = makeLabelManager({ isLabelShown: false });
     const marker = makeLabelMarker();
     manager.registerLabel(marker, 60);
 
@@ -161,8 +161,8 @@ describe("MeasureManager — registerLabel lifecycle", () => {
     expect(chip.style.visibility).toBe("hidden");
   });
 
-  it("styleProvider returns the live labelShow and labelCollide values", () => {
-    const { manager, map } = makeLabelManager({ labelCollide: false });
+  it("styleProvider returns the live isLabelShown and isLabelCollisionAvoided values", () => {
+    const { manager, map } = makeLabelManager({ isLabelCollisionAvoided: false });
     const createLayers = (
       map.foliplus!.layerApi as unknown as { createLayers: ReturnType<typeof vi.fn> }
     ).createLayers;
@@ -195,8 +195,8 @@ describe("MeasureManager — registerLabel lifecycle", () => {
 
   it("styleDefaultsProvider returns the Python CONFIG snapshot, not live toggles", () => {
     const { manager, map } = makeLabelManager({
-      labelShow: true,
-      labelCollide: false,
+      isLabelShown: true,
+      isLabelCollisionAvoided: false,
     });
     const createLayers = (
       map.foliplus!.layerApi as unknown as { createLayers: ReturnType<typeof vi.fn> }

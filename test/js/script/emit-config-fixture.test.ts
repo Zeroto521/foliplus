@@ -70,7 +70,7 @@ const schema = {
     // real schema dump never declares an empty array or object default.
     DemoControl: {
       numClasses: field("number", 6),
-      labelShow: field("bool", true),
+      isLabelShown: field("bool", true),
       groups: field("array_string", []),
       schemes: field("array_string", ["Blues", "Reds"]),
       labelFormat: field("object", { digits: 2 }),
@@ -158,7 +158,7 @@ describe("buildConfigFixture", () => {
     async () => {
       const text = await buildConfigFixture(schema);
       expect(text).toMatch(/numClasses: 6,/);
-      expect(text).toMatch(/labelShow: true,/);
+      expect(text).toMatch(/isLabelShown: true,/);
       expect(text).toMatch(/groups: \[\],/);
       expect(text).toMatch(/schemes: \["Blues", "Reds"\],/);
       expect(text).toMatch(/labelFormat: \{ digits: 2 \},/);

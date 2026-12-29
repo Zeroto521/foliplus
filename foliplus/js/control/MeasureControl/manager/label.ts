@@ -11,7 +11,7 @@ const LABEL_MAP_EVENTS: Array<"moveend" | "zoomend" | "resize"> = [
 ];
 
 const setLabelsVisible = (host: MeasureHost, visible: boolean): void => {
-  host.labelShow = visible;
+  host.isLabelShown = visible;
   for (const { marker } of host.collidableLabels) {
     const chip = Util.labelChipOf(marker);
     if (chip) chip.style.visibility = visible ? "" : "hidden";
@@ -20,7 +20,7 @@ const setLabelsVisible = (host: MeasureHost, visible: boolean): void => {
 };
 
 const setLabelCollide = (host: MeasureHost, on: boolean): void => {
-  host.labelCollide = on;
+  host.isLabelCollisionAvoided = on;
   host.scheduleLabelPlan();
 };
 
@@ -31,9 +31,9 @@ const registerLabel = (
 ): (() => void) => {
   const label: CollidableLabel = { marker, priority };
   host.collidableLabels.push(label);
-  // Respect a label_show=False initial state: hide the chip immediately so
+  // Respect a isLabelShown=false initial state: hide the chip immediately so
   // a newly registered label does not flash visible before the next plan.
-  if (!host.labelShow) {
+  if (!host.isLabelShown) {
     const chip = Util.labelChipOf(marker);
     if (chip) chip.style.visibility = "hidden";
   }
@@ -69,16 +69,16 @@ const unbindLabelMapEvents = (host: MeasureHost): void => {
 
 const planLabels = (host: MeasureHost): void => {
   if (host.collidableLabels.length === 0) return;
-  // label_show=false owns the same `visibility` property as collision, and a
+  // isLabelShown=false owns the same `visibility` property as collision, and a
   // placement pass unconditionally clears it on every chip it keeps. The plan
   // is the single entry point for every re-show path (registration, map move,
   // filter replay, collide toggle), so the user's hide is enforced here:
   // nothing re-shows a chip until setLabelsVisible(true) schedules a plan again.
-  if (!host.labelShow) return;
+  if (!host.isLabelShown) return;
   placeLabels(
     host.collidableLabels,
     mapProjector(host.map),
-    host.labelCollide,
+    host.isLabelCollisionAvoided,
     Util.labelChipOf,
   );
 };

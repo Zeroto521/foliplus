@@ -7,8 +7,8 @@ from foliplus._config_schema.wire import wire_key
 
 def test_snake_case_becomes_camel_case() -> None:
     assert wire_key("border_color") == "borderColor"
-    assert wire_key("collapse_on_outside") == "collapseOnOutside"
-    assert wire_key("show_live_coords") == "showLiveCoords"
+    assert wire_key("is_collapsed_on_outside") == "isCollapsedOnOutside"
+    assert wire_key("is_live_coords_shown") == "isLiveCoordsShown"
     assert wire_key("locale_tables") == "localeTables"
     assert wire_key("provider_config") == "providerConfig"
     assert wire_key("max_pixels") == "maxPixels"
@@ -41,5 +41,5 @@ def test_already_camel_is_a_noop() -> None:
 
 
 def test_applying_twice_is_idempotent() -> None:
-    for name in ("border_color", "collapse_on_outside", "name", "LayerData", ""):
+    for name in ("border_color", "is_collapsed_on_outside", "name", "LayerData", ""):
         assert wire_key(wire_key(name)) == wire_key(name)

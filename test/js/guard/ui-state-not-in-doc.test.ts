@@ -30,7 +30,7 @@ const layerWhitelist = ["renamedNames", "layers"];
 // Persisted UI intent only: the fold opinions and the panel's open/closed
 // boolean. Everything transient (hover, cursor, focus, drag, surface) stays in
 // memory and is rejected by the forbidden scan below.
-const controlWhitelist = ["foldedRoles", "foldedFolders", "panelOpen"];
+const controlWhitelist = ["foldedRoles", "foldedFolders", "isPanelOpen"];
 
 /** Names of the properties declared on one interface/type alias (AST, not prose). */
 const memberNames = (node: ts.TypeLiteralNode | ts.InterfaceDeclaration): string[] => {
@@ -257,10 +257,12 @@ describe("UI state is not persisted", () => {
       "emptyControlStateRecord",
       persistedVocabulary,
     ).sort();
-    // panelOpen is an optional opinion: an empty record means "the user never
+    // isPanelOpen is an optional opinion: an empty record means "the user never
     // said", so the panel can fall back to the author default. Every other
     // whitelisted intent must be written eagerly.
-    expect(control).toEqual(controlWhitelist.filter(key => key !== "panelOpen").sort());
+    expect(control).toEqual(
+      controlWhitelist.filter(key => key !== "isPanelOpen").sort(),
+    );
     expect(control.filter(key => forbidden.test(key))).toEqual([]);
     expect(layer.filter(key => controlWhitelist.includes(key))).toEqual([]);
   });
@@ -341,11 +343,13 @@ describe("UI-local state classification", () => {
 
   it("turns RED when a criterion loses its evidence", () => {
     const injected = UI_LOCAL_STATES.map(row =>
-      row.state === "panelOpen" && row.criteria
+      row.state === "isPanelOpen" && row.criteria
         ? { ...row, criteria: { ...row.criteria, intentOnly: "" } }
         : row,
     );
-    expect(problems(injected)).toContain("panelOpen: criterion intentOnly is missing");
+    expect(problems(injected)).toContain(
+      "isPanelOpen: criterion intentOnly is missing",
+    );
   });
 
   it("turns RED on a stale fixture row", () => {

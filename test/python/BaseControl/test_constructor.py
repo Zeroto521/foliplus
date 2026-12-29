@@ -63,7 +63,7 @@ class TestBaseControlConstructor:
             BaseControl(), {"name": "BaseControl", "position": "topleft"}
         )
 
-    def test_panel_open_default_has_one_source(self):
+    def test_is_panel_open_default_has_one_source(self):
         # Every signature refers to the same value object, so changing
         # BaseControl's default changes every control instead of drifting.
         for ctrl in (
@@ -73,14 +73,16 @@ class TestBaseControlConstructor:
             SearchControl,
             MeasureControl,
         ):
-            default = inspect.signature(ctrl.__init__).parameters["panel_open"].default
+            default = (
+                inspect.signature(ctrl.__init__).parameters["is_panel_open"].default
+            )
             assert default is PANEL_OPEN_DEFAULT, ctrl.__name__
 
-    def test_panel_open_docstrings_quote_the_one_default(self):
+    def test_is_panel_open_docstrings_quote_the_one_default(self):
         # The five control docstrings state the default for readers. Pin that
         # sentence to PANEL_OPEN_DEFAULT: flipping the constant must fail here
         # instead of leaving five stale docstrings behind.
-        expected = f"panel_open : bool, default {PANEL_OPEN_DEFAULT}"
+        expected = f"is_panel_open : bool, default {PANEL_OPEN_DEFAULT}"
         for ctrl in (
             BaseControl,
             LayerControl,
@@ -90,17 +92,17 @@ class TestBaseControlConstructor:
         ):
             assert expected in (ctrl.__doc__ or ""), ctrl.__name__
 
-    def test_panel_open_is_stored(self):
+    def test_is_panel_open_is_stored(self):
         # BaseControl has no schema entry, so it carries the attribute but no
         # CONFIG key; every shipped control derives the key from its signature.
-        assert BaseControl(panel_open=True).panel_open is True
+        assert BaseControl(is_panel_open=True).is_panel_open is True
 
-    def test_panel_open_forwards_through_a_control(self):
+    def test_is_panel_open_forwards_through_a_control(self):
         # The parameter is defined once on BaseControl; each control only
         # forwards it, so a subclass must serialize the same CONFIG key.
-        ctrl = LayerControl(panel_open=True)
-        assert ctrl.panel_open is True
-        assert_config_block(ctrl, {"panelOpen": True})
+        ctrl = LayerControl(is_panel_open=True)
+        assert ctrl.is_panel_open is True
+        assert_config_block(ctrl, {"isPanelOpen": True})
 
     def test_invalid_position_raises(self):
         """An unknown position is rejected instead of silently falling back."""
@@ -191,8 +193,8 @@ class TestBaseControlConstructor:
 
     def test_config_fields_are_serialized_in_config(self):
         assert_config_block(
-            FullscreenControl(hide_self=False, hide_others=True),
-            {"hideSelf": False, "hideOthers": True},
+            FullscreenControl(is_self_hidden=False, is_others_hidden=True),
+            {"isSelfHidden": False, "isOthersHidden": True},
         )
 
     def test_extra_config_merged_into_build_config(self):

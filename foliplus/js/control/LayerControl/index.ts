@@ -79,11 +79,11 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
         toggleSvg: SVGs.ICON_LAYERS,
         panelTitle: this.T("panel_title"),
         closeTitle: this.T("close_title"),
-        collapseOnOutside: config.collapseOnOutside,
+        collapseOnOutside: config.isCollapsedOnOutside,
         // The panel's open/closed intent is UI-local: restore it from the
         // layer_doc `ui` domain the fold opinions live in, and persist only the
         // toggle callbacks (which fire on a real state change).
-        ...panelOpenOptions(this.mgr.controlState, config.panelOpen),
+        ...panelOpenOptions(this.mgr.controlState, config.isPanelOpen),
       });
 
       // The factory's document listeners outlive the MutationObserver when the

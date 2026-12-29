@@ -9,7 +9,7 @@ class ScaleControl(BaseControl):
 
     Parameters
     ----------
-    show_zoom : bool, default True
+    is_zoom_shown : bool, default True
         Whether to show the current map zoom level.
 
     locale : str or LocaleConfig, optional
@@ -27,7 +27,7 @@ class ScaleControl(BaseControl):
     def __init__(
         self,
         *,
-        show_zoom: bool = True,
+        is_zoom_shown: bool = True,
         locale: str | LocaleConfig | None = None,
     ):
         # ScaleControl deliberately exposes no position parameter. A scale bar
@@ -38,4 +38,4 @@ class ScaleControl(BaseControl):
         # unlike Measure/Locate/Fullscreen, which expose position because every
         # corner is meaningful to them.
         super().__init__(position="bottomleft", locale=locale)
-        self.show_zoom = show_zoom
+        self.is_zoom_shown = is_zoom_shown

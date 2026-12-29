@@ -26,7 +26,7 @@ type Env = {
 // ══════════════════════════════════════════════════════════════════════════════
 // updateUI (internal)  —  refresh icon, title, sibling/self visibility, hint
 // ══════════════════════════════════════════════════════════════════════════════
-/** Show or hide the sibling controls `hide_others` covers.
+/** Show or hide the sibling controls `is_others_hidden` covers.
  *
  *  Extracted so teardown can undo exactly what `updateUI` did: the class this
  *  control adds to its siblings is removed by the same selector logic that
@@ -38,7 +38,7 @@ const applySiblingVisibility = (
   config: ConfigFullscreen,
   isFull: boolean,
 ) => {
-  if (!config.hideOthers) return;
+  if (!config.isOthersHidden) return;
   const controls = map
     .getContainer()
     .querySelectorAll(`.leaflet-control, ${SCALE_CLASS.WRAP}`);
@@ -76,7 +76,7 @@ const updateUI = (
 
   applySiblingVisibility(map, container, config, isFull);
 
-  if (config.hideSelf) {
+  if (config.isSelfHidden) {
     const selfBtns = container.querySelectorAll(
       `.${CLASSES.TOGGLE}, .${CLASSES.ZOOM_IN}, .${CLASSES.ZOOM_OUT}`,
     );
@@ -136,7 +136,7 @@ const exitPseudo = (
 /** Esc exit for a pseudo session. Native fullscreen's Esc belongs to the
  *  browser (it leaves before a page handler could act), so this only touches
  *  the session the browser does not know about: the one marked by the pseudo
- *  class. Without it, `hide_self=True` leaves a pseudo session with no exit
+ *  class. Without it, `is_self_hidden=True` leaves a pseudo session with no exit
  *  gesture at all. */
 const exitPseudoOnEscape = (
   map: L.Map,
@@ -269,7 +269,7 @@ const buildFullscreenChangeHandler =
     // fullscreenchange is document-global: a sibling map's transition reaches
     // this handler too. Guarding only the assignment below left the side effects
     // unguarded — a map that was never fullscreen unhid every control
-    // (hide_others) and announced an exit it never entered. Scope first, then
+    // (is_others_hidden) and announced an exit it never entered. Scope first, then
     // let the relevant path own both the state and the repaint.
     //   active — this container owns the native session;
     //   pseudo — a pseudo session is live here;

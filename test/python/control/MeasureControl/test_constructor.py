@@ -29,34 +29,37 @@ class TestMeasureControlConstructor:
     def test_custom_locale(self):
         assert MeasureControl(locale="zh")._locale_code == "zh"
 
-    def test_default_show_bearing(self):
-        assert MeasureControl().show_bearing is True
+    def test_default_is_bearing_shown(self):
+        assert MeasureControl().is_bearing_shown is True
 
-    def test_custom_show_bearing(self):
-        assert MeasureControl(show_bearing=False).show_bearing is False
+    def test_custom_is_bearing_shown(self):
+        assert MeasureControl(is_bearing_shown=False).is_bearing_shown is False
 
-    def test_default_label_show(self):
-        assert MeasureControl().label_show is True
+    def test_default_is_label_shown(self):
+        assert MeasureControl().is_label_shown is True
 
-    def test_custom_label_show(self):
-        assert MeasureControl(label_show=False).label_show is False
+    def test_custom_is_label_shown(self):
+        assert MeasureControl(is_label_shown=False).is_label_shown is False
 
-    def test_label_show_in_config_fields(self):
-        assert "label_show" in MeasureControl._config_fields
+    def test_is_label_shown_in_config_fields(self):
+        assert "is_label_shown" in MeasureControl._config_fields
 
-    def test_label_show_false_renders_false(self):
-        """label_show=False renders false so the JS side hides labels on load."""
-        html = render_control(MeasureControl(label_show=False))
-        assert_config_value(html, "labelShow", False)
+    def test_is_label_shown_false_renders_false(self):
+        """is_label_shown=False renders false so the JS side hides labels on load."""
+        html = render_control(MeasureControl(is_label_shown=False))
+        assert_config_value(html, "isLabelShown", False)
 
-    def test_default_label_collide(self):
-        assert MeasureControl().label_collide is True
+    def test_default_is_label_collision_avoided(self):
+        assert MeasureControl().is_label_collision_avoided is True
 
-    def test_custom_label_collide(self):
-        assert MeasureControl(label_collide=False).label_collide is False
+    def test_custom_is_label_collision_avoided(self):
+        assert (
+            MeasureControl(is_label_collision_avoided=False).is_label_collision_avoided
+            is False
+        )
 
-    def test_label_collide_in_config_fields(self):
-        assert "label_collide" in MeasureControl._config_fields
+    def test_is_label_collision_avoided_in_config_fields(self):
+        assert "is_label_collision_avoided" in MeasureControl._config_fields
 
     def test_default_export_format(self):
         assert MeasureControl().export_format == "geojson"
@@ -70,11 +73,11 @@ class TestMeasureControlConstructor:
     def test_export_format_combined_with_other_params(self):
         mc = MeasureControl(
             position="topleft",
-            show_bearing=False,
+            is_bearing_shown=False,
             export_format="csv",
         )
         assert mc.position == "topleft"
-        assert mc.show_bearing is False
+        assert mc.is_bearing_shown is False
         assert mc.export_format == "csv"
 
     def test_invalid_export_format_raises(self):

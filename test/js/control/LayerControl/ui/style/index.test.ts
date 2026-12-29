@@ -539,7 +539,7 @@ describe("LayerUI style panel", () => {
     const collide = panelOf(item)!.querySelector(
       ".foliplus-style-collide-input",
     ) as HTMLInputElement;
-    // No stored choice yet: the page default (labelCollide ?? true) is on.
+    // No stored choice yet: the page default (isLabelCollisionAvoided ?? true) is on.
     expect(collide.checked).toBe(true);
     expect(collide.getAttribute("aria-label")).toBeTruthy();
   });

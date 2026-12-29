@@ -34,8 +34,8 @@ from __future__ import annotations
 def wire_key(name: str) -> str:
     """Map a snake_case contract name to its camelCase wire form.
 
-    ``border_color`` → ``borderColor``, ``collapse_on_outside`` →
-    ``collapseOnOutside``. Anything that is not snake_case — a single word
+    ``border_color`` → ``borderColor``, ``is_collapsed_on_outside`` →
+    ``isCollapsedOnOutside``. Anything that is not snake_case — a single word
     (``name``), an already-camel key, a PascalCase alias name (``LayerData``),
     the empty string — returns unchanged.
     """

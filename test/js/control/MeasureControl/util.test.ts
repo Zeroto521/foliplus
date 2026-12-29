@@ -234,17 +234,17 @@ describe("recalculateSegments", () => {
 });
 
 describe("formatSegmentLabel", () => {
-  it("returns only distance when showBearing is off", () => {
+  it("returns only distance when isBearingShown is off", () => {
     const env = makeEnv();
-    env.config.showBearing = false;
+    env.config.isBearingShown = false;
     expect(
       Util.formatSegmentLabel(env, { lng: 0, lat: 0 }, { lng: 0, lat: 1 }, 500),
     ).toBe("500 m");
   });
 
-  it("includes bearing when showBearing is on", () => {
+  it("includes bearing when isBearingShown is on", () => {
     const env = makeEnv();
-    env.config.showBearing = true;
+    env.config.isBearingShown = true;
     globalThis.turf.bearing = vi.fn(() => 45);
     const a = { lng: 0, lat: 0 };
     const b = { lng: 0, lat: 1 };

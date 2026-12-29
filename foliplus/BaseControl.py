@@ -55,7 +55,7 @@ from ._validate import validate
 from .locale import LocaleConfig, _load_component_tables, _load_tables, resolve_locale
 
 #: Default initial open state of a control's panel. One definition shared by
-#: every control signature (see :attr:`BaseControl.panel_open`), so changing the
+#: every control signature (see :attr:`BaseControl.is_panel_open`), so changing the
 #: default is one edit rather than five.
 PANEL_OPEN_DEFAULT = False
 
@@ -86,7 +86,7 @@ class BaseControl(JSCSSMixin, MacroElement):
     position : str, default "topleft"
         One of "topleft", "topright", "bottomleft", "bottomright".
 
-    panel_open : bool, default False
+    is_panel_open : bool, default False
         Initial open state of the control's panel, when it has one. It is the
         author's default only: a user's own open/close choice, once persisted,
         wins over it (intent > declared > author). Only the panel-owning
@@ -158,7 +158,7 @@ class BaseControl(JSCSSMixin, MacroElement):
         self,
         *,
         position: ControlPosition = "topleft",
-        panel_open: bool = PANEL_OPEN_DEFAULT,
+        is_panel_open: bool = PANEL_OPEN_DEFAULT,
         locale: str | LocaleConfig | None = None,
     ):
         super().__init__()
@@ -167,7 +167,7 @@ class BaseControl(JSCSSMixin, MacroElement):
         # The author's initial open state for a control that has a panel. A
         # persisted user intent wins over it at runtime (intent > declared >
         # author); controls without a panel simply carry the key unused.
-        self.panel_open = panel_open
+        self.is_panel_open = is_panel_open
         self._locale = (
             resolve_locale(locale, self._name) if locale is not None else None
         )

@@ -28,7 +28,7 @@ class LayerControlBrowserBase:
         """Create a map with LayerControl, render, and return (page, errors).
 
         ``ctrl_kwargs`` are forwarded to ``LayerControl()`` so a browser test can
-        exercise a non-default parameter (e.g. ``collapse_on_outside=True``).
+        exercise a non-default parameter (e.g. ``is_collapsed_on_outside=True``).
         ``prelude`` is forwarded to ``make_browser_page`` as an init script: a
         page-lifetime probe that must observe the document before the control
         boots (mount writes, first frame) needs it installed on every navigation.

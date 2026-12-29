@@ -85,14 +85,14 @@ class LayerControl(BaseControl):
     position : str, default "topleft"
         One of "topleft", "topright", "bottomleft", "bottomright".
 
-    label_collide : bool, default True
+    is_label_collision_avoided : bool, default True
         Page-wide default for the per-layer "avoid overlap" setting: when
         enabled, a layer's own labels thin themselves out where they overlap.
         Labels from *different* layers never avoid each other — the layers are
         stacked, so an upper layer simply covers the lower one's. The style
         panel overrides this per layer.
 
-    collapse_on_outside : bool, default False
+    is_collapsed_on_outside : bool, default False
         Whether a press outside the panel collapses it. Off by default: the
         panel is a working surface read at the same time as the map, and the
         map's busiest gesture is drag-pan / click-select. The header close
@@ -125,7 +125,7 @@ class LayerControl(BaseControl):
         lower-case) merge within one section: the display name keeps the first
         spelling, ``is_folded`` is last-wins.
 
-    panel_open : bool, default False
+    is_panel_open : bool, default False
         Initial open state of the panel, when the control has one. A stored
         user choice wins over it (intent > declared > author).
 
@@ -252,8 +252,8 @@ class LayerControl(BaseControl):
         self,
         *,
         position: ControlPosition = "topleft",
-        label_collide: bool = True,
-        collapse_on_outside: bool = False,
+        is_label_collision_avoided: bool = True,
+        is_collapsed_on_outside: bool = False,
         icon_prefix: Literal["fa-solid", "fa-regular"] = "fa-solid",
         folders: Annotated[
             dict[str, Any] | None,
@@ -294,12 +294,12 @@ class LayerControl(BaseControl):
                 ),
             ),
         ] = None,
-        panel_open: bool = PANEL_OPEN_DEFAULT,
+        is_panel_open: bool = PANEL_OPEN_DEFAULT,
         locale: str | LocaleConfig | None = None,
     ):
-        super().__init__(position=position, panel_open=panel_open, locale=locale)
-        self.label_collide = label_collide
-        self.collapse_on_outside = collapse_on_outside
+        super().__init__(position=position, is_panel_open=is_panel_open, locale=locale)
+        self.is_label_collision_avoided = is_label_collision_avoided
+        self.is_collapsed_on_outside = is_collapsed_on_outside
         self.icon_prefix = icon_prefix
         # The author writes folders={"overlay": [...], "base": [...]}; CONF
         # carries the normalized {name, is_folded} lists under the shared

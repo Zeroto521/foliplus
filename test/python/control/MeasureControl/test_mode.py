@@ -125,7 +125,7 @@ class TestMeasureCircleBrowser:
 
 
 class TestMeasureDistanceBrowser:
-    def test_distance_labels_show_bearing(self, browser, tmp_path):
+    def test_distance_labels_is_bearing_shown(self, browser, tmp_path):
         """Distance labels include bearing (e.g. '42° | 1.5 km') by default."""
         with use_page(_make_page, browser, tmp_path) as (page, errors):
             page.evaluate(_js("MeasureControl/draw_distance"))
@@ -137,8 +137,8 @@ class TestMeasureDistanceBrowser:
             assert not errors, f"JS errors: {errors}"
 
     def test_distance_labels_no_bearing_when_disabled(self, browser, tmp_path):
-        """show_bearing=False omits the bearing from distance labels."""
-        with use_page(_make_page, browser, tmp_path, show_bearing=False) as (
+        """is_bearing_shown=False omits the bearing from distance labels."""
+        with use_page(_make_page, browser, tmp_path, is_bearing_shown=False) as (
             page,
             errors,
         ):
