@@ -111,7 +111,6 @@ const VALID_CLASSES: readonly SlotClass[] = [
 /** The public type module exports only the contract's own types. Internal  *  snapshot shapes live in their owner modules and are not re-exported here. */ const PUBLIC_TYPE_EXPORTS: readonly string[] =
   [
     "FilterHostRegistration",
-    "LabelAwareLayer",
     "LayerFilterCommandUnion",
     "LayerFilterSlot",
     "LayerApi",

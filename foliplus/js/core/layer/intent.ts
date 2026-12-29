@@ -10,7 +10,7 @@
 // LIVE / STYLE_KEYS / PARSE_OVERRIDE are not here: they are projections of the
 // one dimension table in command/dimensionRegistry.ts. This file keeps the value
 // shapes and the INTENT word vocabulary those projections are keyed by.
-import type { LayerFilterState } from "./model/filterIntent.js";
+import type { LayerFilterState } from "./model/type.js";
 import {
   type ClassifyMethod,
   VALUE_KIND,

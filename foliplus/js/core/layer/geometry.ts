@@ -9,7 +9,7 @@
 // test. `.feature` marks a consumable point feature (walk / Heatmap / export);
 // it does not decide geometric family membership.
 import * as CONST from "./const.js";
-import type { LabelAwareLayer } from "./model/layer.js";
+import type { LabelAwareLayer } from "./model/type.js";
 import { walkLeaf } from "./runtime/walkLeaf.js";
 
 /** A point-capable leaf: any layer that can answer a coordinate. The contract

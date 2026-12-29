@@ -2,16 +2,16 @@
 // Final ownership follows the runtime split; do not anchor new logic here
 // — add it to the owning runtime module.
 import type { CAP_TIER } from "../const.js";
-import type { LayerFilter, LayerFilterModel } from "../model/filterAst.js";
 import type {
   AuthorZoomRange,
+  DelegatedStylePatch,
   FillAuthor,
+  FilterStoreAdapter,
+  LayerCarrier,
+  LayerFilter,
+  LayerFilterModel,
   LayerKind,
   LayerRecord,
-} from "../model/layer.js";
-import type {
-  DelegatedStylePatch,
-  LayerCarrier,
   PaneRole,
   PaneSpec,
   StyleApply,
@@ -561,6 +561,58 @@ interface LayersHandle extends SurfaceHandle {
   clearLayers: () => void;
 }
 
+/** Options a surface is resolved from — the register-time declaration only. */
+interface SurfaceFaceOpts {
+  id: string;
+  layer: L.Layer | null;
+  /** Declared kind — the registry's authority (`LayerRegistry.kindFor` is
+   * the single place a registered layer's kind is derived), which
+   * `LayerController.surfaceFor` forwards down here. When a direct caller
+   * declares nothing, `kindOf` probes the layer family. */
+  kind?: LayerKind;
+  /** Third-party carrier payload (`kind: "custom"`). The registry forwards
+   * `carrier.custom`; without it a caller that only supplies a payload would
+   * be probed into whatever its `layer` happens to look like. */
+  custom?: unknown;
+  /** The pane the caller declared for this layer, if any. */
+  paneName?: string | null;
+  /** The panes this layer paints into, in draw order. */
+  paneSpecs?: readonly PaneSpec[];
+  /** True for a `createCanvas` surface: its pane carries a canvas, not SVG. */
+  hasCanvas?: boolean;
+  /** The fill of a solid-color basemap. Its presence decides the surface's
+   *  shape, not its value — see `SurfaceDeclaration.color`. */
+  color?: string | null;
+  /** Bounds provider the caller declared (canvas surfaces). Drives the
+   *  `capabilities.bounds` answer — a canvas without a provider has no
+   *  honest carrier for focus, so the UI disables the action rather than
+   *  letting a click land as a silent no-op. */
+  getBounds?: (() => L.LatLngBounds | null) | null;
+}
+
+/** The LayerDoc filter adapter: the persistence seam the per-map runtime binds
+ *  while a real LayerControl is mounted, plus the release of the intent-domain
+ *  ownership it holds. Standalone controls keep the in-memory seam and never
+ *  reach storage. */
+interface LayerDocFilterAdapter extends FilterStoreAdapter {
+  /** Release this adapter's intent-domain ownership. */
+  dispose(): void;
+}
+
+/** What a registration actually did to the registry — the content-vs-placement
+ *  split consumers (controller events, UI rows, the future folder tree) key
+ *  on. Without folders, placement is the registry index and the kinds are
+ *  insert / content-replace; a retirement announces through the settled
+ *  operation instead, so no remove kind exists yet. */
+type LayerMutation =
+  | { kind: "insert"; entry: LayerRecord; index: number }
+  | {
+      kind: "replace-content";
+      previous: LayerRecord;
+      entry: LayerRecord;
+      index: number;
+    };
+
 export type {
   CapTier,
   DelegatedStylePatch,
@@ -574,10 +626,14 @@ export type {
   PaneRole,
   PaneSpec,
   CreateLayersOpts,
+  CreateLayersPane,
   CreateCanvasOpts,
   SurfaceHandle,
   CanvasHandle,
   CreateColorOpts,
   ColorHandle,
   LayersHandle,
+  SurfaceFaceOpts,
+  LayerDocFilterAdapter,
+  LayerMutation,
 };

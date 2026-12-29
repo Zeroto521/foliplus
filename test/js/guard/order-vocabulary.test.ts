@@ -872,7 +872,7 @@ describe("node-record membership tests use own keys", () => {
   // core/perMap.ts: 479.
   // The six dimension read seams add five modules (border exists): 484.
   // core/layer/model/type.ts (record runtime-facing types moved to the model): 485.
-  const PRODUCTION_FILES = 485;
+  const PRODUCTION_FILES = 484;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact

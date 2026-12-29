@@ -67,19 +67,19 @@ const CONTRACT_VOCABULARY: ContractVocabulary[] = [
     // Heatmap/Measure; only the data[] VALUE read (row.zoom_range) stays snake,
     // in LayerControl.
     seams: ["control/LayerControl/index.ts"],
-    internalOwners: ["core/layer/model/layer.ts", "core/layer/intent.ts"],
+    internalOwners: ["core/layer/model/type.ts", "core/layer/intent.ts"],
   },
   {
     key: "fill_author",
     internal: "fillAuthor",
     seams: ["control/LayerControl/index.ts"],
-    internalOwners: ["core/layer/model/layer.ts"],
+    internalOwners: ["core/layer/model/type.ts"],
   },
   {
     key: "per_feature",
     internal: "perFeature",
     seams: ["control/LayerControl/index.ts"],
-    internalOwners: ["core/layer/model/layer.ts"],
+    internalOwners: ["core/layer/model/type.ts"],
   },
   {
     key: "base_url",

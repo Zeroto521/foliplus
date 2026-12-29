@@ -5,7 +5,7 @@
 import { codeOnly } from "./vocabularyScan.js";
 
 const OWNER_FILE = "foliplus/js/core/layer/runtime/layerRegistry.ts";
-const DECL_FILE = "foliplus/js/core/layer/model/layer.ts";
+const DECL_FILE = "foliplus/js/core/layer/model/type.ts";
 
 const isWriteLine = (line: string): boolean =>
   /\.authorName\s*=/.test(line) || /^\s*authorName\s*:/.test(line);

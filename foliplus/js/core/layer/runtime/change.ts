@@ -9,7 +9,7 @@
 // by the owner of the events instead of by a control that claims a revision
 // and orders two emits by hand.
 import type { VisibilityCommit } from "../command/visibility.js";
-import type { LayerKind, LayerRecord } from "../model/layer.js";
+import type { LayerKind, LayerRecord } from "../model/type.js";
 import {
   type DispatchFailure,
   EVENTS,

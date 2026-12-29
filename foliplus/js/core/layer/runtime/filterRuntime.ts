@@ -11,14 +11,14 @@
 // Host callbacks are isolated here: a throwing callback is reported to
 // map.foliplus.onError and answered as `filter.hostError`, never rethrown into
 // another plugin.
-import {
-  type LayerFilter,
-  type LayerFilterModel,
-  deepFreezeFilter,
-} from "../model/filterAst.js";
+import { deepFreezeFilter } from "../model/filterAst.js";
 import { BUILTIN_FILTER_HOST, isBuiltinFilterSource } from "../model/filterIntent.js";
 import { normalizeFilterInput } from "../model/filterParse.js";
-import type { FilterStoreAdapter } from "../model/filterSource.js";
+import type {
+  FilterStoreAdapter,
+  LayerFilter,
+  LayerFilterModel,
+} from "../model/type.js";
 import {
   FILTER_HOST_CONTRACT_VERSION,
   LAYER_COMMAND,

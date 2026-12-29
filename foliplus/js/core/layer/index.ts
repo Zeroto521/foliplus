@@ -167,7 +167,7 @@ export { CLUSTER_CAPABILITIES } from "./runtime/capabilityProbe.js";
 export { deriveLayerKind } from "./runtime/capabilityQuery.js";
 export { defaultDoc, folderKeyOf, layerKeyOf } from "./model/default.js";
 export { markIntentPlacement, presentDeclared } from "./command/present.js";
-export type { LayerDeclaration } from "./model/default.js";
+export type { LayerDeclaration } from "./model/type.js";
 export { assignmentOf, PLACEMENT_SOURCE } from "./model/doc.js";
 export { mergeOrderDocs } from "./model/merge.js";
 export { derivePresenceIndex } from "./runtime/presence.js";
@@ -217,7 +217,7 @@ export {
   folderKeyOfRef,
   freeFolderDocKey,
 } from "./model/doc.js";
-export type { OrderDoc, OrderNode } from "./model/doc.js";
+export type { OrderDoc, OrderNode } from "./model/type.js";
 export {
   clearFilterCondition,
   clearFilterConditions,
@@ -244,9 +244,9 @@ export type {
   FilterValue,
   LayerFilterState,
   ResolvedFilterIntent,
-} from "./model/filterIntent.js";
+} from "./model/type.js";
 export { snapshotFromFeatures } from "./snapshot.js";
-export { FILTER_KIND, FILTER_OP } from "./model/filterAst.js";
+export { FILTER_GROUP, FILTER_KIND, FILTER_OP } from "./model/filterAst.js";
 export {
   booleanEnumLabel,
   compiledMatches,
@@ -283,14 +283,14 @@ export type { IconKind } from "./intent.js";
 // The filter store is internal implementation (runtime/filterRuntime.ts):
 // neither FilterStore nor ensureFilterStore is exported from this public
 // barrel. Plugins reach filters only through the LayerApi filter slot below.
-export type { FilterSourceHost } from "./model/filterSource.js";
+export type { FilterSourceHost } from "./model/type.js";
 export type {
   FilterDimension,
   FilterEnumDimension,
   FilterRangeDimension,
   LayerFilter,
   LayerFilterModel,
-} from "./model/filterAst.js";
+} from "./model/type.js";
 export {
   buildFilterFeatures,
   featuresToDimensions,
@@ -318,7 +318,8 @@ export type {
   LayerDimKey,
   LayerRecord,
   LayerKind,
-} from "./model/layer.js";
+  LabelAwareLayer,
+} from "./model/type.js";
 export type {
   CapTier,
   LayerCapabilities,
@@ -328,7 +329,7 @@ export type {
   RegisterLayerOpts,
   StyleApply,
 } from "./runtime/type.js";
-export type { LayerMutation } from "./runtime/presence.js";
+export type { LayerMutation } from "./runtime/type.js";
 export type {
   CanvasHandle,
   CreateCanvasOpts,
@@ -354,7 +355,6 @@ export type {
   FilterHostRegistration,
   LayerFilterCommandUnion,
   LayerFilterSlot,
-  LabelAwareLayer,
   OrderView,
   ProjectedEntry,
   LayerStyleSnapshot,

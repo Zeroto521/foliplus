@@ -130,25 +130,25 @@ const ALLOWLIST: readonly Allowance[] = [
   },
   {
     file: "foliplus/js/core/layer/resolve/filterEval.ts",
-    line: 85,
+    line: 84,
     reason:
       "exhaustive FILTER_OP switch; the never assignment is the real compile-time gate",
   },
   {
     file: "foliplus/js/core/layer/resolve/filterEval.ts",
-    line: 91,
+    line: 90,
     reason:
       "exhaustive FilterExpr switch; the never assignment is the real compile-time gate",
   },
   {
     file: "foliplus/js/core/layer/resolve/filterEval.ts",
-    line: 170,
+    line: 169,
     reason:
       "exhaustive FILTER_OP switch in the second evaluator; the never assignment is the gate",
   },
   {
     file: "foliplus/js/core/layer/resolve/filterEval.ts",
-    line: 176,
+    line: 175,
     reason:
       "exhaustive FilterExpr switch in the second evaluator; the never assignment is the gate",
   },

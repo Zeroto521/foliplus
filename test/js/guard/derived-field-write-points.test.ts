@@ -35,7 +35,7 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const REPO = process.cwd();
-const MODEL_LAYER = "foliplus/js/core/layer/model/layer.ts";
+const MODEL_LAYER = "foliplus/js/core/layer/model/type.ts";
 const MIRRORS = ["type"] as const;
 type Mirror = (typeof MIRRORS)[number];
 type Funnels = { file: string; funnels: string[] };

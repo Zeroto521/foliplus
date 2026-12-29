@@ -1,9 +1,11 @@
 // test/js/guard/filter-kind-vocabulary — filter AST/dimension kinds are one vocabulary.
 //
-// The filter model owns enum/range/atom in FILTER_KIND. Producers and readers
-// in foliplus/js must use the named constants: a raw kind literal is a drift
-// risk because the persisted value is a plain string. Other kind domains
-// (value kind, filter field kind, dispatch kind) are separate vocabularies.
+// The filter model owns enum/range/atom in FILTER_KIND and the group kinds
+// and/or in FILTER_GROUP. Producers and readers in foliplus/js must use the
+// named constants: a raw kind literal is a drift risk because the persisted
+// value is a plain string. The scan covers both the `kind:`/comparison read
+// sites and `case` labels. Other kind domains (value kind, filter field kind,
+// dispatch kind) are separate vocabularies.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { globSync } from "tinyglobby";
@@ -17,6 +19,8 @@ const ALLOWED_RAW_KINDS: Record<string, string> = {
   [`${VOCAB}|ENUM: "enum",`]: "the one enum value declaration",
   [`${VOCAB}|RANGE: "range",`]: "the one range value declaration",
   [`${VOCAB}|ATOM: "atom",`]: "the one atom value declaration",
+  [`${VOCAB}|AND: "and",`]: "the one and value declaration",
+  [`${VOCAB}|OR: "or",`]: "the one or value declaration",
 };
 
 const productionFiles = (): string[] =>
@@ -40,12 +44,12 @@ const violationsOf = (
   const hits: string[] = [];
   for (const [i, line] of src.split("\n").entries()) {
     const m = line.match(
-      /\b(kind|filterValue)\s*(?::|===|!==|=)\s*(["'])(enum|range|atom)\2/,
+      /\b(kind|filterValue)\s*(?::|===|!==|=)\s*(["'])(enum|range|atom|and|or)\2|\bcase\s+(["'])(enum|range|atom|and|or)\4/,
     );
     if (!m) continue;
     const key = `${file}|${line.trim()}`;
     if (ALLOWED_RAW_KINDS[key] !== undefined || overrides[key] !== undefined) continue;
-    hits.push(`${file}:${i + 1}: raw ${m[3]} filter kind`);
+    hits.push(`${file}:${i + 1}: raw ${m[3] ?? m[5]} filter kind`);
   }
   return hits;
 };
@@ -59,6 +63,12 @@ describe("filter kind vocabulary", () => {
       "range",
       "atom",
     ]);
+  });
+
+  it("declares exactly and/or in FILTER_GROUP", () => {
+    const src = readFileSync(resolve(ROOT, VOCAB), "utf8");
+    const block = src.match(/const FILTER_GROUP = \{([\s\S]*?)\} as const/)?.[1] ?? "";
+    expect([...block.matchAll(/"([a-z]+)"/g)].map(m => m[1])).toEqual(["and", "or"]);
   });
 
   it("uses no raw filter kind literal in production modules", () => {
@@ -84,6 +94,38 @@ describe("filter kind vocabulary", () => {
     );
     expect(injectedValue).not.toBe(src);
     expect(violationsOf(file, injectedValue)).not.toEqual([]);
+  });
+
+  it("detects an injected raw group kind in a consumer", () => {
+    // The parser compares the persisted group kind at a read site; a raw
+    // "and" there must be caught by the same vocabulary scan.
+    const file = "foliplus/js/core/layer/model/filterParse.ts";
+    const src = readFileSync(resolve(ROOT, file), "utf8");
+    const injected = src.replace("FILTER_GROUP.AND", '"and"');
+    expect(injected).not.toBe(src);
+    expect(violationsOf(file, injected)).not.toEqual([]);
+  });
+
+  it("detects an injected raw case literal in a consumer", () => {
+    // The evaluator reads the persisted kinds via `case`; a raw case literal
+    // must be caught too, or a `case "and"` / `case "enum"` drifts silently.
+    const file = "foliplus/js/core/layer/resolve/filterEval.ts";
+    const src = readFileSync(resolve(ROOT, file), "utf8");
+    const injected = src
+      .replace("case FILTER_GROUP.AND:", 'case "and":')
+      .replace("case FILTER_KIND.ENUM:", 'case "enum":');
+    expect(injected).not.toBe(src);
+    expect(violationsOf(file, injected)).not.toEqual([]);
+  });
+
+  it("does not flag a kind-word-prefixed case label", () => {
+    // The closing quote must be anchored: a label that merely *starts* with a
+    // kind word (e.g. "atomBomb") is not the persisted kind and must not be
+    // flagged. The control below proves the scan still catches a real kind.
+    for (const word of ["atomBomb", "andromeda", "rangeX", "oracle"]) {
+      expect(violationsOf("probe.ts", `case "${word}":`)).toEqual([]);
+    }
+    expect(violationsOf("probe.ts", 'case "atom":')).not.toEqual([]);
   });
 
   it("anchors the exact allowlist and proves stale entries fail", () => {

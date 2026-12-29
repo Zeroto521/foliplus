@@ -6,18 +6,15 @@
 // intent owners: it declares exactly the filter slot paths it writes, so the
 // layer entry keeps every dimension the other owner wrote. It holds no state
 // and never emits an event.
-import {
-  type FilterRecord,
-  type LayerFilterState,
-  toFilterRecord,
-} from "../model/filterIntent.js";
-import type { FilterStoreAdapter } from "../model/filterSource.js";
+import { toFilterRecord } from "../model/filterIntent.js";
 import {
   INTENT_FIELD,
   LAYER_DOC_DOMAINS,
   layerIntentDomainDispose,
 } from "../model/layerDoc/index.js";
 import type { LayerIntentDoc, LayerIntentEntry } from "../model/layerDoc/type.js";
+import type { FilterRecord, LayerFilterState } from "../model/type.js";
+import type { LayerDocFilterAdapter } from "./type.js";
 import type { DomainHandle, LayerPath } from "#core/persistence/index.js";
 import type { MapLike } from "#platform/type.js";
 
@@ -64,15 +61,6 @@ const withFilterRecord = (
   return { ...intent, [INTENT_FIELD.LAYERS]: layers };
 };
 
-/** The LayerDoc filter adapter: the persistence seam the per-map runtime binds
- *  while a real LayerControl is mounted, plus the release of the intent-domain
- *  ownership it holds. Standalone controls keep the in-memory seam and never
- *  reach storage. */
-interface LayerDocFilterAdapter extends FilterStoreAdapter {
-  /** Release this adapter's intent-domain ownership. */
-  dispose(): void;
-}
-
 const createLayerDocFilterAdapter = (map: MapLike): LayerDocFilterAdapter => {
   /** One adapter is one logical writer: its handle owns exactly the filter
    *  paths it writes, and a second adapter on the map is a second owner. */
@@ -108,4 +96,3 @@ const createLayerDocFilterAdapter = (map: MapLike): LayerDocFilterAdapter => {
 };
 
 export { createLayerDocFilterAdapter };
-export type { LayerDocFilterAdapter };
