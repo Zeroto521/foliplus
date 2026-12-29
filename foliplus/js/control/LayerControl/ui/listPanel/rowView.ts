@@ -42,7 +42,7 @@ interface RowCell {
   /** Display name: rename → registry → locale fallback. */
   name: string;
   /** The checkbox state — intent, never the map membership. */
-  checked: boolean;
+  isChecked: boolean;
   /**
    * Whether the policy has the layer painted right now (intent ∧ policy). The
    * map-membership fact, not the row's decoration — `list` reads it to decide
@@ -71,7 +71,7 @@ interface RowCell {
 
 /** What one row element should look like. */
 interface RowView {
-  checked: boolean;
+  isChecked: boolean;
   active: boolean;
   checkboxTitle: string;
   countText: string;
@@ -95,10 +95,10 @@ interface RowLabels {
  * The row visual as a pure function of the cell.
  *
  *  No DOM, no registry, no map: the same cell always gives the same row. The
- *  two rules worth naming — `active = checked` and `title = "count  type"` —
+ *  two rules worth naming — `active = isChecked` and `title = "count  type"` —
  *  live here and nowhere else.
  *
- *  `active` is `checked` and nothing else. The highlight is the checkbox's own
+ *  `active` is `isChecked` and nothing else. The highlight is the checkbox's own
  *  decoration, so a row the policy is hiding (outside its stored zoom range)
  *  still reads as checked. Gating it on `shown` lost the highlight whenever the
  *  range excluded the current zoom, so a checked row looked unchecked — as if
@@ -107,9 +107,9 @@ interface RowLabels {
  *  reaches the panel logic as `cell.shown`.
  */
 const rowView = (cell: RowCell, labels: RowLabels): RowView => ({
-  checked: cell.checked,
-  active: cell.checked,
-  checkboxTitle: cell.checked ? labels.deselect : labels.select,
+  isChecked: cell.isChecked,
+  active: cell.isChecked,
+  checkboxTitle: cell.isChecked ? labels.deselect : labels.select,
   countText: cell.countText,
   typeSvg: cell.typeSvg,
   typeLabel: cell.typeLabel,
@@ -231,7 +231,7 @@ const countTooltip = (ui: LayerUI, key: string, on: number, total: number): stri
  */
 const buildRowCell = (ui: LayerUI, layerInfo: LayerRecord): RowCell => {
   const layer = ui.c.findLayer(layerInfo);
-  const checked = intentVisibleOf(ui, layerInfo.id);
+  const isChecked = intentVisibleOf(ui, layerInfo.id);
   const type = rowType(ui, layerInfo, layer);
   const typeLabel = ui.translate(type.key);
   // Row tooltips say 点/Point and 地图/Map for a base row; the attrs panel
@@ -296,7 +296,7 @@ const buildRowCell = (ui: LayerUI, layerInfo: LayerRecord): RowCell => {
   return {
     id: layerInfo.id,
     name: displayName(ui, layerInfo.id),
-    checked,
+    isChecked,
     filtered,
     filterTitle,
     groupTooltip,
@@ -331,7 +331,7 @@ const applyRowView = (ui: LayerUI, item: HTMLElement, cell: RowCell): void => {
 
   const input = item.querySelector<HTMLInputElement>('input[type="checkbox"]');
   if (input) {
-    input.checked = view.checked;
+    input.checked = view.isChecked;
     input.title = view.checkboxTitle;
   }
   // The name reaches assistive tech via aria-label on whichever toggle the row

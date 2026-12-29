@@ -17,7 +17,7 @@ describe("CHECKBOX_CLASS", () => {
 
 describe("createCheckbox", () => {
   it("builds a wrapper div carrying the wrapper class and an inner input", () => {
-    const { host, input } = createCheckbox({ checked: true });
+    const { host, input } = createCheckbox({ isChecked: true });
     expect(host.tagName).toBe("DIV");
     expect(host.classList.contains(CHECKBOX_CLASS.WRAPPER)).toBe(true);
     expect(host.contains(input)).toBe(true);
@@ -25,8 +25,8 @@ describe("createCheckbox", () => {
   });
 
   it("paints binary checked / unchecked", () => {
-    expect(stateOf(createCheckbox({ checked: true }).input)).toBe("checked");
-    expect(stateOf(createCheckbox({ checked: false }).input)).toBe("unchecked");
+    expect(stateOf(createCheckbox({ isChecked: true }).input)).toBe("checked");
+    expect(stateOf(createCheckbox({ isChecked: false }).input)).toBe("unchecked");
   });
 
   it("paints indeterminate from the tri-state aggregate", () => {
@@ -37,30 +37,30 @@ describe("createCheckbox", () => {
   });
 
   it("sets aria-checked true / false / mixed to match the painted state", () => {
-    expect(createCheckbox({ checked: true }).input.getAttribute("aria-checked")).toBe(
+    expect(createCheckbox({ isChecked: true }).input.getAttribute("aria-checked")).toBe(
       "true",
     );
-    expect(createCheckbox({ checked: false }).input.getAttribute("aria-checked")).toBe(
-      "false",
-    );
+    expect(
+      createCheckbox({ isChecked: false }).input.getAttribute("aria-checked"),
+    ).toBe("false");
     expect(
       createCheckbox({ triState: "indeterminate" }).input.getAttribute("aria-checked"),
     ).toBe("mixed");
   });
 
   it("carries an accessible name when given", () => {
-    const { input } = createCheckbox({ checked: false, ariaLabel: "全选" });
+    const { input } = createCheckbox({ isChecked: false, ariaLabel: "全选" });
     expect(input.getAttribute("aria-label")).toBe("全选");
   });
 
   it("omits aria-label when not given (consumer supplies its own label)", () => {
-    const { input } = createCheckbox({ checked: false });
+    const { input } = createCheckbox({ isChecked: false });
     expect(input.hasAttribute("aria-label")).toBe(false);
   });
 
   it("applies extra attributes (data-role, title) to the input", () => {
     const { input } = createCheckbox({
-      checked: true,
+      isChecked: true,
       attributes: { "data-role": "toggle-all", title: "deselect" },
     });
     expect(input.dataset.role).toBe("toggle-all");
@@ -82,13 +82,13 @@ describe("createCheckbox", () => {
 
   it("reports checked / unchecked pre-click state on user toggle", () => {
     const onChange = vi.fn();
-    const { input } = createCheckbox({ checked: false, onChange });
+    const { input } = createCheckbox({ isChecked: false, onChange });
     input.click();
     input.dispatchEvent(new Event("change"));
     expect(onChange).toHaveBeenCalledWith("unchecked");
 
     const onChange2 = vi.fn();
-    const { input: input2 } = createCheckbox({ checked: true, onChange: onChange2 });
+    const { input: input2 } = createCheckbox({ isChecked: true, onChange: onChange2 });
     input2.click();
     input2.dispatchEvent(new Event("change"));
     expect(onChange2).toHaveBeenCalledWith("checked");
@@ -96,24 +96,24 @@ describe("createCheckbox", () => {
 
   it("does not fire onChange on a programmatic update()", () => {
     const onChange = vi.fn();
-    const { input, update } = createCheckbox({ checked: false, onChange });
-    update({ checked: true });
+    const { input, update } = createCheckbox({ isChecked: false, onChange });
+    update({ isChecked: true });
     expect(onChange).not.toHaveBeenCalled();
     expect(stateOf(input)).toBe("checked");
   });
 
   it("update() repaints tri-state and aria-checked together", () => {
-    const { input, update } = createCheckbox({ checked: false });
+    const { input, update } = createCheckbox({ isChecked: false });
     update({ triState: "indeterminate" });
     expect(stateOf(input)).toBe("indeterminate");
     expect(input.getAttribute("aria-checked")).toBe("mixed");
-    update({ checked: true });
+    update({ isChecked: true });
     expect(stateOf(input)).toBe("checked");
     expect(input.getAttribute("aria-checked")).toBe("true");
   });
 
   it("update() can change the accessible name", () => {
-    const { input, update } = createCheckbox({ checked: false, ariaLabel: "a" });
+    const { input, update } = createCheckbox({ isChecked: false, ariaLabel: "a" });
     update({ ariaLabel: "b" });
     expect(input.getAttribute("aria-label")).toBe("b");
     update({ ariaLabel: null });

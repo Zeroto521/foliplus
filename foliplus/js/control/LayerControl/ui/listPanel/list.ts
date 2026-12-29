@@ -1098,7 +1098,7 @@ const renderLayerItem = (ui: LayerUI, layerInfo: LayerRecord, view?: OrderView) 
     // Select/Deselect slot — the checkbox title is set per checked state once
     // the row's state resolves, before this row can be hovered, so leave it
     // unseeded rather than flashing the layer name.
-    createCheckbox({ checked: true, ariaLabel: name }).host,
+    createCheckbox({ isChecked: true, ariaLabel: name }).host,
     dom.el("label", { class: CONST.CLASSES.LAYER_LABEL }, name),
     dom.el("span", {
       class: CONST.CLASSES.COUNT_COL,
