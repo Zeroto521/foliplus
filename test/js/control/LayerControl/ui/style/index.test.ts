@@ -103,7 +103,7 @@ describe("LayerUI style panel", () => {
     expect(ui.overlayPanel.stylePanelLayerId).toBeNull();
     expect(ui.overlayPanel.stylePanelEl).toBeNull();
     expect(ui.overlayPanel.styleUnsubscribe).toBeNull();
-    expect(ui.overlayPanel.styleRemovedUnsub).toBeNull();
+    expect(ui.overlayPanel.styleTearDownUnsub).toBeNull();
     expect(document.querySelector(`.${CONST.CLASSES.STYLE_PANEL}`)).toBeNull();
   });
 
@@ -128,7 +128,7 @@ describe("LayerUI style panel", () => {
 
     expect(panelOf(findItem(ui, "L1"))).not.toBeUndefined();
     expect(ui.overlayPanel.stylePanelLayerId).toBe("L1");
-    expect(ui.overlayPanel.styleRemovedUnsub).not.toBeNull();
+    expect(ui.overlayPanel.styleTearDownUnsub).not.toBeNull();
   });
 
   it("its registry entry reports no containment once the panel is gone", () => {

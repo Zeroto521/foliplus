@@ -399,7 +399,7 @@ const bindStylePanel = (
   // layer is gone, so there is no value to flush into it.
   // Anchor-teardown contract (cross-panel): close on BOTH LAYER_RETIRED and
   // LAYER_DELETED — see subscribeLayerTearDown in teardown.ts.
-  ui.overlayPanel.styleRemovedUnsub = subscribeLayerTearDown(ui, layerId, () => {
+  ui.overlayPanel.styleTearDownUnsub = subscribeLayerTearDown(ui, layerId, () => {
     closeStylePanel(ui, false);
   });
 
@@ -550,8 +550,8 @@ const closeStylePanel = (ui: LayerUI, setFocus: boolean): void => {
   ui.overlayPanel.stylePanelController = null;
   ui.overlayPanel.styleUnsubscribe?.();
   ui.overlayPanel.styleUnsubscribe = null;
-  ui.overlayPanel.styleRemovedUnsub?.();
-  ui.overlayPanel.styleRemovedUnsub = null;
+  ui.overlayPanel.styleTearDownUnsub?.();
+  ui.overlayPanel.styleTearDownUnsub = null;
   ui.overlayPanel.styleRefresh = null;
   ui.overlayPanel.styleResetSync = null;
   ui.overlayPanel.styleZoomEndHandler = null;

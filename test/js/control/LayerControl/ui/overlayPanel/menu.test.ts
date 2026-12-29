@@ -171,9 +171,9 @@ describe("LayerUI menu", () => {
       // genuinely exceeds the strip is capped (asserted below).
       expect(menu.style.maxHeight).toBe("");
       // The reposition pass is bound while open and released on close.
-      expect(ui.overlayPanel.menuReposition).not.toBeNull();
+      expect(ui.overlayPanel.menuRepositionCleanup).not.toBeNull();
       ui.closeMoreMenu(false);
-      expect(ui.overlayPanel.menuReposition).toBeNull();
+      expect(ui.overlayPanel.menuRepositionCleanup).toBeNull();
     });
 
     it("caps the menu height only when the strip restricts it below the content", async () => {

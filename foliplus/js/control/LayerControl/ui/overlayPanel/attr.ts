@@ -261,7 +261,7 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
   // to commit, the layer is gone.
   // Anchor-teardown contract (cross-panel): close on BOTH LAYER_RETIRED and
   // LAYER_DELETED — see subscribeLayerTearDown in teardown.ts.
-  ui.overlayPanel.attrsRemovedUnsub = subscribeLayerTearDown(ui, layerId, () => {
+  ui.overlayPanel.attrsTearDownUnsub = subscribeLayerTearDown(ui, layerId, () => {
     closeAttrsPanel(ui, false);
   });
 
@@ -337,8 +337,8 @@ const closeAttrsPanel = (ui: LayerUI, setFocus: boolean) => {
     ui.overlayPanel.attrsUnsubscribe();
     ui.overlayPanel.attrsUnsubscribe = null;
   }
-  ui.overlayPanel.attrsRemovedUnsub?.();
-  ui.overlayPanel.attrsRemovedUnsub = null;
+  ui.overlayPanel.attrsTearDownUnsub?.();
+  ui.overlayPanel.attrsTearDownUnsub = null;
   if (!open) return;
   // Clear the state before removing the DOM: the removal can fire a focusout
   // that re-enters this close, and that pass must see no surface (the same
