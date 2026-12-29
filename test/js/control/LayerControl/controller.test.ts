@@ -1,5 +1,6 @@
 // test/js/control/LayerControl/controller — core registry, layer type probes and find/destroy.
 import { asLayer } from "#test/core/fixture.js";
+import { asDouble, asInvalidInput } from "../../fixture.js";
 import {
   GridLayer,
   createController,
@@ -9,7 +10,14 @@ import {
 } from "./controller.fixture.js";
 import { filterHostOf, makeDerivedUI } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FALLBACK_PANE_PREFIX, GEOM_TYPE, Z_INDEX } from "#core/layer/index.js";
+import {
+  type CreateCanvasOpts,
+  FALLBACK_PANE_PREFIX,
+  GEOM_TYPE,
+  type LayerRecord,
+  type RegisterLayerOpts,
+  Z_INDEX,
+} from "#core/layer/index.js";
 import { withBringToFrontPatch } from "#control/LayerControl/bringToFrontGuard.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
@@ -380,7 +388,7 @@ describe("LayerController", () => {
     // idOrInfo is a LayerInfo whose `layer` is still unresolved; the map has
     // nothing under that id either, so the registry-entry branch and the map
     // fallback both miss and the result is null.
-    const info = { id: "ghost", layer: null } as never;
+    const info = asDouble<LayerRecord>({ id: "ghost", layer: null });
     expect(manager.findLayer(info)).toBeNull();
   });
 
@@ -480,7 +488,7 @@ describe("LayerController", () => {
       layerId: id,
       source: "generic",
       contractVersion: 1,
-      host: {} as never,
+      host: {},
     });
     expect(typeof invalidRelease).toBe("function");
     invalidRelease();
@@ -520,30 +528,32 @@ describe("LayerController", () => {
 
   it("registerLayer throws when id is missing", () => {
     // negative: a registration without id is the illegal input under test.
-    expect(() => manager.registerLayer({} as unknown as never)).toThrow("id_required");
+    expect(() => manager.registerLayer(asInvalidInput<RegisterLayerOpts>({}))).toThrow(
+      "id_required",
+    );
   });
 
   it("registerLayer throws when id is empty", () => {
     // negative: an empty id is the illegal input under test.
-    expect(() => manager.registerLayer({ id: "" } as unknown as never)).toThrow(
-      "id_required",
-    );
+    expect(() =>
+      manager.registerLayer(asInvalidInput<RegisterLayerOpts>({ id: "" })),
+    ).toThrow("id_required");
   });
 
   // ── createCanvas id validation ──
 
   it("createCanvas throws when id is missing", () => {
     // negative: a canvas spec without id is the illegal input under test.
-    expect(() => manager.factory.createCanvas({} as unknown as never)).toThrow(
-      "createCanvas requires an id",
-    );
+    expect(() =>
+      manager.factory.createCanvas(asInvalidInput<CreateCanvasOpts>({})),
+    ).toThrow("createCanvas requires an id");
   });
 
   it("createCanvas throws when id is empty", () => {
     // negative: an empty canvas id is the illegal input under test.
-    expect(() => manager.factory.createCanvas({ id: "" } as unknown as never)).toThrow(
-      "createCanvas requires an id",
-    );
+    expect(() =>
+      manager.factory.createCanvas(asInvalidInput<CreateCanvasOpts>({ id: "" })),
+    ).toThrow("createCanvas requires an id");
   });
 
   // ── unregisterLayer skips invalidateSize ──

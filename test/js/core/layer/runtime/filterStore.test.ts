@@ -2,9 +2,11 @@
 // filter host orchestration. Persistence is injected: the controller owns
 // LayerDoc.layers[id].filter[source] and hands the store read/write closures, so these tests use
 // an in-memory adapter and assert on the exact doc record the store writes.
+import { asDouble } from "../../fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   FILTER_SOURCE,
+  type FilterDimension,
   type FilterRecord,
   type FilterSourceHost,
   type FilterValue,
@@ -26,7 +28,7 @@ const createMemoryStore = () => {
   const map = fakeMap();
   let filters: FilterRecord | undefined;
   const writes: { filters: FilterRecord | undefined; layerId: string }[] = [];
-  const store = createFilterStore(map as never, {
+  const store = createFilterStore(map, {
     read: () => filters,
     write: (next, layerId) => {
       filters = next;
@@ -199,10 +201,7 @@ describe("filterStore — write funnel", () => {
   it("propagates a non-host failure from the invalidate walk instead of isolating it", () => {
     // The walk isolates host callbacks only: a persistence read failure is a
     // real error the caller must see, not a reportable host failure.
-    const store = createFilterStore(
-      fakeMap("invalidate-read-boom") as never,
-      memoryAdapter(),
-    );
+    const store = createFilterStore(fakeMap("invalidate-read-boom"), memoryAdapter());
     store.registerHost("L1", "heatmap", makeEnumHost(["marker"]));
     // The bind reads once; the walk's own read is the one that fails.
     let reads = 0;
@@ -377,7 +376,7 @@ describe("filterStore — invariants", () => {
     const { store } = createMemoryStore();
     store.registerHost("L1", FILTER_SOURCE.GENERIC, {
       ...makeEnumHost(["marker"]),
-      dimensions: () => [{ key: "type", caption: "type" }] as never,
+      dimensions: () => asDouble<FilterDimension[]>([{ key: "type", caption: "type" }]),
       counts: () => ({ kept: 3, total: 7 }),
     });
     store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
@@ -588,7 +587,7 @@ describe("filterStore — invariants", () => {
     let reads = 0;
     const writes: { filters: FilterRecord | undefined; layerId: string }[] = [];
     const host = makeEnumHost(["marker"]);
-    const store = createFilterStore(fakeMap() as never, memoryAdapter());
+    const store = createFilterStore(fakeMap(), memoryAdapter());
     store.setAdapter({
       // 0 = the bind's base read; 1 = reset's check; 2 = dropSource's re-read.
       read: () => {
@@ -680,7 +679,8 @@ describe("filterStore — invariants", () => {
   it("unregisterHost removes only the host, keeping the doc intent", () => {
     const { store } = createMemoryStore();
     const oldHost = makeEnumHost(["marker", "distance"]);
-    oldHost.dimensions = () => [{ key: "old", caption: "old" }] as never;
+    oldHost.dimensions = () =>
+      asDouble<FilterDimension[]>([{ key: "old", caption: "old" }]);
     store.registerHost("L1", FILTER_SOURCE.GENERIC, oldHost);
     store.setDeclaration("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
     store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("distance"));
@@ -694,7 +694,8 @@ describe("filterStore — invariants", () => {
       enumFilter("distance"),
     );
     const freshHost = makeEnumHost(["marker"]);
-    freshHost.dimensions = () => [{ key: "fresh", caption: "fresh" }] as never;
+    freshHost.dimensions = () =>
+      asDouble<FilterDimension[]>([{ key: "fresh", caption: "fresh" }]);
     store.registerHost("L1", FILTER_SOURCE.GENERIC, freshHost);
     expect(store.filterModel("L1", FILTER_SOURCE.GENERIC).dimensions).toEqual([
       { key: "fresh", caption: "fresh" },
@@ -872,10 +873,7 @@ describe("filterStore — invariants", () => {
 
   it("a store with only the memory adapter keeps intents in memory only", () => {
     window.localStorage.clear();
-    const store = createFilterStore(
-      fakeMap("standalone-map") as never,
-      memoryAdapter(),
-    );
+    const store = createFilterStore(fakeMap("standalone-map"), memoryAdapter());
     store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
     expect(store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"))).toBe(
       true,
@@ -903,10 +901,7 @@ describe("filterStore — adapter lifecycle and transient carries", () => {
   });
 
   it("a released controller's record is authoritative when the next controller binds", () => {
-    const store = createFilterStore(
-      fakeMap("authoritative-bind") as never,
-      memoryAdapter(),
-    );
+    const store = createFilterStore(fakeMap("authoritative-bind"), memoryAdapter());
     const first = adapterWith();
     store.setAdapter(first.adapter);
     store.registerHost("L1", "p", makeEnumHost(["marker"]));
@@ -923,7 +918,7 @@ describe("filterStore — adapter lifecycle and transient carries", () => {
   });
 
   it("binds an empty transient session over an empty controller document", () => {
-    const store = createFilterStore(fakeMap("empty-bind") as never, memoryAdapter());
+    const store = createFilterStore(fakeMap("empty-bind"), memoryAdapter());
     store.registerHost("L1", "p", makeEnumHost(["marker"]));
     store.setFilter("L1", "p", enumFilter("marker"));
     store.reset("L1");
@@ -933,10 +928,7 @@ describe("filterStore — adapter lifecycle and transient carries", () => {
   });
 
   it("keeps a later standalone write over an earlier whole-layer clear", () => {
-    const store = createFilterStore(
-      fakeMap("rewrite-after-clear") as never,
-      memoryAdapter(),
-    );
+    const store = createFilterStore(fakeMap("rewrite-after-clear"), memoryAdapter());
     store.registerHost("L1", "p", makeEnumHost(["marker", "park"]));
     store.setFilter("L1", "p", enumFilter("marker"));
     store.reset("L1");
@@ -962,7 +954,7 @@ describe("filterStore — adapter lifecycle and transient carries", () => {
   });
 
   it("clears a source the standalone record no longer owns", () => {
-    const store = createFilterStore(fakeMap("source-clear") as never, memoryAdapter());
+    const store = createFilterStore(fakeMap("source-clear"), memoryAdapter());
     store.registerHost("L1", "p", makeEnumHost(["marker"]));
     store.setFilter("L1", "p", enumFilter("marker"));
     store.reset("L1", "p");
@@ -984,7 +976,7 @@ describe("filterStore — adapter lifecycle and transient carries", () => {
       "",
     );
     const seedWrite = vi.spyOn(seed, "write");
-    const store = createFilterStore(fakeMap("seed") as never, seed);
+    const store = createFilterStore(fakeMap("seed"), seed);
     // The creation adapter's record is the session's first working copy.
     expect(store.getFilter("SEED", "generic")).toEqual(enumFilter("marker"));
     store.registerHost("L1", "p", makeEnumHost(["marker", "park"]));
@@ -1009,7 +1001,7 @@ describe("filterStore — session convergence", () => {
 
   it("writes an empty carried record verbatim when the session is authoritative", () => {
     const floor = memoryAdapter();
-    const store = createFilterStore(fakeMap("authoritative-empty") as never, floor);
+    const store = createFilterStore(fakeMap("authoritative-empty"), floor);
     const first = adapterWith({});
     store.setAdapter(first.adapter);
     store.releaseAdapter(first.adapter);
@@ -1020,7 +1012,7 @@ describe("filterStore — session convergence", () => {
   });
 
   it("deletes a whole-cleared layer and keeps the other layers", () => {
-    const store = createFilterStore(fakeMap("whole-clear") as never, memoryAdapter());
+    const store = createFilterStore(fakeMap("whole-clear"), memoryAdapter());
     store.registerHost("L1", "p", makeEnumHost(["marker"]));
     store.setFilter("L1", "p", marker);
     store.reset("L1");
@@ -1033,7 +1025,7 @@ describe("filterStore — session convergence", () => {
   });
 
   it("leaves the document alone when a touched source is not in it", () => {
-    const store = createFilterStore(fakeMap("source-absent") as never, memoryAdapter());
+    const store = createFilterStore(fakeMap("source-absent"), memoryAdapter());
     store.registerHost("L1", "p", makeEnumHost(["marker"]));
     store.setFilter("L1", "p", marker);
     store.reset("L1", "p");
@@ -1045,7 +1037,7 @@ describe("filterStore — session convergence", () => {
 
   it("stays on the previous binding when the next adapter read throws", () => {
     const floor = memoryAdapter();
-    const store = createFilterStore(fakeMap("atomic-read") as never, floor);
+    const store = createFilterStore(fakeMap("atomic-read"), floor);
     store.registerHost("L1", "p", makeEnumHost(["marker", "park"]));
     store.setFilter("L1", "p", marker);
     const bad = {
@@ -1063,7 +1055,7 @@ describe("filterStore — session convergence", () => {
 
   it("stays on the previous binding when the next adapter write throws", () => {
     const floor = memoryAdapter();
-    const store = createFilterStore(fakeMap("atomic-write") as never, floor);
+    const store = createFilterStore(fakeMap("atomic-write"), floor);
     store.registerHost("L1", "p", makeEnumHost(["marker", "park"]));
     store.setFilter("L1", "p", marker);
     const bad = {
@@ -1077,10 +1069,7 @@ describe("filterStore — session convergence", () => {
   });
 
   it("does not carry a consumed session into a second controller", () => {
-    const store = createFilterStore(
-      fakeMap("no-cross-carry") as never,
-      memoryAdapter(),
-    );
+    const store = createFilterStore(fakeMap("no-cross-carry"), memoryAdapter());
     const first = adapterWith({ L1: { "dynamic:p": slot(marker) } });
     store.setAdapter(first.adapter);
     store.releaseAdapter(first.adapter);
@@ -1095,14 +1084,14 @@ describe("filterStore — session convergence", () => {
   });
 
   it("binding with an empty session writes nothing", () => {
-    const store = createFilterStore(fakeMap("cold-bind") as never, memoryAdapter());
+    const store = createFilterStore(fakeMap("cold-bind"), memoryAdapter());
     const next = adapterWith();
     store.setAdapter(next.adapter);
     expect(next.writes).toEqual([]);
   });
 
   it("binding writes the carried record once, as a whole-record write", () => {
-    const store = createFilterStore(fakeMap("one-write") as never, memoryAdapter());
+    const store = createFilterStore(fakeMap("one-write"), memoryAdapter());
     store.registerHost("L1", "p", makeEnumHost(["marker"]));
     store.setFilter("L1", "p", marker);
     const writes: { filters: FilterRecord | undefined; layerId: string }[] = [];
@@ -1116,10 +1105,7 @@ describe("filterStore — session convergence", () => {
   });
 
   it("an authoritative empty session clears the next controller's stale document", () => {
-    const store = createFilterStore(
-      fakeMap("authoritative-empty-b") as never,
-      memoryAdapter(),
-    );
+    const store = createFilterStore(fakeMap("authoritative-empty-b"), memoryAdapter());
     const first = adapterWith();
     store.setAdapter(first.adapter);
     store.releaseAdapter(first.adapter);

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-from conftest import render_control
+from conftest import read_css, read_css_dir, render_control
 
 from foliplus import ExportControl
 
@@ -52,8 +52,6 @@ class TestExportControlRendering:
 
     def test_css_top_z_index_tokenized(self):
         """The 100000 'above everything' z-index is a token, not a magic number in a rule."""
-        from conftest import read_css
-
         css = read_css("foliplus/css/control/ExportControl.css")
         assert "var(--foliplus-z-index-top)" in css
         # The rule uses the token; the literal may only appear in a comment.
@@ -67,8 +65,6 @@ class TestExportControlRendering:
         past it and covered the scale control. The dim layer belongs above all
         data layers and under the crop UI — `calc(export-base - 10)` = 9490.
         """
-        from conftest import read_css
-
         css = read_css("foliplus/css/common/token.css")
         assert (
             "--foliplus-export-scale-z: calc(var(--foliplus-z-export-base) - 10);"
@@ -110,8 +106,6 @@ class TestExportControlRendering:
         per-edge translate, so press feedback is background/shadow only.
         Component CSS stays in ExportControl.css.
         """
-        from conftest import read_css
-
         css = read_css("foliplus/css/control/ExportControl.css")
         # Nested source form: .foliplus-export-handle { &:is(:hover, :active) }
         assert ".foliplus-export-handle" in css
@@ -143,8 +137,6 @@ class TestExportControlRendering:
         never light. Center must not scale: scale() composed with
         translate(-50%, -50%) shifts the dot on hover.
         """
-        from conftest import read_css
-
         css = read_css("foliplus/css/control/ExportControl.css")
         assert "&:not(.foliplus-locked):is(:hover, :active)" in css
         # Box press deepens the soft shadow only — no transform.
@@ -190,8 +182,6 @@ class TestExportControlRendering:
         Component-only CSS stays in ExportControl.css (does not sink into
         common). Press stays shadow-only (no scale).
         """
-        from conftest import read_css, read_css_dir
-
         # Shared ring token still lives in token.css.
         tokens = read_css_dir("foliplus/css/common", "token.css")
         assert "--foliplus-focus-ring:" in tokens

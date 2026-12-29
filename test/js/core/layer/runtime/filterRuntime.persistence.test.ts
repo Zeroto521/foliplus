@@ -37,7 +37,7 @@ const memoryAdapter = (): Parameters<FilterRuntime["bindAdapter"]>[0] => {
 };
 
 const runtimeOf = (map: TestMap): FilterRuntime =>
-  bindFilterPersistence(map as never, memoryAdapter());
+  bindFilterPersistence(map, memoryAdapter());
 
 const RANGE = {
   kind: "atom",
@@ -74,17 +74,17 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
   it("keeps one runtime and one raw store per map; distinct maps are isolated", () => {
     const mapA = makeMap("a");
     const mapB = makeMap("b");
-    const a = runtimeOf(mapA as never);
-    expect(runtimeOf(mapA as never)).toBe(a);
-    expect(runtimeOf(mapB as never)).not.toBe(a);
+    const a = runtimeOf(mapA);
+    expect(runtimeOf(mapA)).toBe(a);
+    expect(runtimeOf(mapB)).not.toBe(a);
     expect(a.sources("ghost")).toEqual([]);
-    expect(runtimeOf(mapB as never).getFilter("ghost", "p")).toBeUndefined();
+    expect(runtimeOf(mapB).getFilter("ghost", "p")).toBeUndefined();
   });
 
   it("bindFilterPersistence writes through the bound adapter and release falls back to memory", () => {
     const map = makeMap("persist");
     const writes: Array<{ layerId: string; value: unknown }> = [];
-    const runtime: FilterRuntime = bindFilterPersistence(map as never, {
+    const runtime: FilterRuntime = bindFilterPersistence(map, {
       read: () => undefined,
       write: (next, layerId) => writes.push({ layerId, value: next }),
     });
@@ -101,14 +101,14 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
 
   it("stops persisting after the bound adapter is released by identity", () => {
     const map = makeMap("release");
-    let stored: unknown;
+    let stored: FilterRecord | undefined;
     const adapter: Parameters<FilterRuntime["bindAdapter"]>[0] = {
-      read: () => stored as never,
+      read: () => stored,
       write: next => {
         stored = next;
       },
     };
-    const runtime = bindFilterPersistence(map as never, adapter);
+    const runtime = bindFilterPersistence(map, adapter);
     runtime.registerFilterHost(registration("L1", "p", makeHost()));
     runtime.dispatchFilter(
       { kind: "filter", id: "L1", source: "p", value: RANGE },
@@ -128,7 +128,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
   });
 
   it("restores the fixture-owned value through the internal seam without a host", () => {
-    const runtime = runtimeOf(makeMap("restore") as never);
+    const runtime = runtimeOf(makeMap("restore"));
     runtime.restore("L1", "p", RANGE);
     expect(runtime.getFilter("L1", "p")).toBe(RANGE);
     expect(runtime.getFilterSlot("L1", "p")?.intentOwned).toBe(true);
@@ -136,24 +136,24 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
   });
 
   it("reports layer state for hosts, declarations and records only", () => {
-    const runtime = runtimeOf(makeMap("layer-state") as never);
+    const runtime = runtimeOf(makeMap("layer-state"));
     expect(runtime.hasLayerState("L1")).toBe(false);
     runtime.registerFilterHost(registration("L1", "p", makeHost()));
     expect(runtime.hasLayerState("L1")).toBe(true);
-    const declaredOnly = runtimeOf(makeMap("layer-state-declared") as never);
+    const declaredOnly = runtimeOf(makeMap("layer-state-declared"));
     declaredOnly.setFilterDeclaration("D1", "p", RANGE);
     expect(declaredOnly.hasLayerState("D1")).toBe(true);
     expect(declaredOnly.hasLayerState("ghost")).toBe(false);
-    const recorded = runtimeOf(makeMap("layer-state-record") as never);
+    const recorded = runtimeOf(makeMap("layer-state-record"));
     recorded.restore("R1", "p", USER_RANGE);
     expect(recorded.hasLayerState("R1")).toBe(true);
     expect(recorded.hasLayerState("L1")).toBe(false);
   });
 
   it("counts only real filter state and rejects an empty layer id", () => {
-    const runtime = runtimeOf(makeMap("filter-state") as never);
+    const runtime = runtimeOf(makeMap("filter-state"));
     // A malformed record under the empty id is never droppable state.
-    const malformed = bindFilterPersistence(makeMap("filter-state-empty") as never, {
+    const malformed = bindFilterPersistence(makeMap("filter-state-empty"), {
       read: () => ({ "": { generic: { touched: true, value: RANGE } } }),
       write: () => {},
     });
@@ -164,14 +164,14 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
     expect(runtime.hasFilterState("L1")).toBe(false);
     runtime.setFilterDeclaration("L1", "p", RANGE);
     expect(runtime.hasFilterState("L1")).toBe(true);
-    const written = runtimeOf(makeMap("filter-state-written") as never);
+    const written = runtimeOf(makeMap("filter-state-written"));
     written.restore("R1", "p", USER_RANGE);
     expect(written.hasFilterState("R1")).toBe(true);
   });
 
   it("propagates a non-host persistence failure unchanged from the adapter", () => {
     const map = makeMap("adapter-throws");
-    const runtime = bindFilterPersistence(map as never, {
+    const runtime = bindFilterPersistence(map, {
       read: () => undefined,
       write: () => {
         throw new Error("adapter boom");
@@ -197,7 +197,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
         persisted = next;
       },
     };
-    const api = ensureLayerApi(map as never);
+    const api = ensureLayerApi(map);
     api.registerFilterHost(registration("L1", "generic", makeHost()));
     expect(
       api.dispatch({
@@ -209,7 +209,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
     ).toEqual({ ok: true, changed: true });
     expect(api.dispatch({ kind: "filterReset", id: "L1" })).toEqual({ ok: true });
     expect(api.getFilterValue("L1", "generic")).toBeNull();
-    bindFilterPersistence(map as never, controllerAdapter);
+    bindFilterPersistence(map, controllerAdapter);
     expect(persisted).toBeUndefined();
     expect(api.getFilterValue("L1", "generic")).toBeNull();
   });
@@ -229,7 +229,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
         persisted = next;
       },
     };
-    const api = ensureLayerApi(map as never);
+    const api = ensureLayerApi(map);
     api.registerFilterHost(registration("L1", "generic", makeHost()));
     api.dispatch({
       kind: "filter",
@@ -238,7 +238,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
       value: USER_RANGE,
     });
     api.dispatch({ kind: "filterReset", id: "L1" });
-    bindFilterPersistence(map as never, controllerAdapter);
+    bindFilterPersistence(map, controllerAdapter);
     expect(persisted).toEqual(oldOther);
     expect(api.getFilterValue("L1", "generic")).toBeNull();
     expect(api.getFilterValue("OTHER", "generic")).toEqual(RANGE);
@@ -259,7 +259,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
         persisted = next;
       },
     };
-    const api = ensureLayerApi(map as never);
+    const api = ensureLayerApi(map);
     api.registerFilterHost(registration("L1", "generic", makeHost()));
     api.dispatch({
       kind: "filter",
@@ -268,7 +268,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
       value: USER_RANGE,
     });
     api.dispatch({ kind: "filterReset", id: "L1", source: "generic" });
-    bindFilterPersistence(map as never, controllerAdapter);
+    bindFilterPersistence(map, controllerAdapter);
     expect(persisted).toEqual({
       L1: { measure: { touched: true, value: USER_RANGE } },
       OTHER: { generic: { touched: true, value: RANGE } },
@@ -289,9 +289,9 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
         persisted = next;
       },
     };
-    const api = ensureLayerApi(map as never);
+    const api = ensureLayerApi(map);
     api.registerFilterHost(registration("L1", "generic", makeHost()));
-    bindFilterPersistence(map as never, controllerAdapter);
+    bindFilterPersistence(map, controllerAdapter);
     expect(api.getFilterValue("L1", "generic")).toEqual(RANGE);
     expect(persisted).toBe(old);
   });

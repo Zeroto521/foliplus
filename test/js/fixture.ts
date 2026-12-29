@@ -2,7 +2,7 @@
 // mock factory, a ControlEnv builder, and a CLI harness for scripts that
 // keep their argv/help/error handling at module top level.
 //
-// Eight pieces, all exported:
+// Ten pieces, all exported:
 //
 // - `installWindowLExtensions()` — called once from `setup.ts`. Extends the
 //   base `window.L` stub with the constructors/factories that individual test
@@ -31,6 +31,10 @@
 //   harness stays out of `test/js/script/` because the guard there requires
 //   every test file to name a real module.
 // - `loadGeoJSON(scope, name)` etc. — read from `test/data/<scope>/geojson/`.
+// - `asInvalidInput<T>(value)` / `asDouble<T>(shape)` — re-exported from
+//   `./narrowCast.js`: one controlled assertion for a deliberately invalid
+//   value, and one for an incomplete double, so no call site needs an
+//   `as unknown as` to cross a typed seam.
 import { makeConfig as makeControlConfig } from "./configFixture.js";
 import { latLngBounds } from "leaflet";
 import { readFileSync } from "node:fs";
@@ -50,6 +54,8 @@ import type { ListPanel } from "#control/LayerControl/ui/listPanel/index.js";
 import { readSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
 
 type Overrides = Record<string, unknown>;
+
+export { asDouble, asInvalidInput } from "./narrowCast.js";
 
 /** One genuine zero-area bounds every LeafletBase stub answers with;
  *  production reads only the four corner getters and isValid. */

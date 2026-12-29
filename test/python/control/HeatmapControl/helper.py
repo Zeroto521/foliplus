@@ -16,7 +16,7 @@ from conftest import (
     snippet,
 )
 
-from foliplus import HeatmapControl
+from foliplus import HeatmapControl, LayerControl, MeasureControl, SearchControl
 from foliplus._cdn_loader import load_cdn
 
 _H3_STUB = snippet("HeatmapControl/h3_stub").strip()
@@ -109,8 +109,6 @@ def _make_page(
         Forwarded to ``HeatmapControl()`` so a test can exercise a
         non-default parameter (e.g. ``collapse_on_outside=False``).
     """
-    from foliplus import LayerControl
-
     m = folium.Map(location=[26.08, 119.30], zoom_start=12)
     coords = [(26.08, 119.30), (26.09, 119.31), (26.07, 119.29)]
     for i, (lat, lng) in enumerate(coords[:num_layers]):
@@ -150,8 +148,6 @@ def _make_autofield_page(
     CONFIG. Returns a ``(page, errors)`` tuple; callers use
     ``use_page`` to ensure the page is closed on exit.
     """
-    from foliplus import LayerControl
-
     m = folium.Map(location=[26.08, 119.30], zoom_start=12)
     fg = folium.FeatureGroup(name="Points", show=True)
     for feat in features:
@@ -213,8 +209,6 @@ def _make_exclusion_page(
     panels do not overlap; Measure (bottomright) and Search (topleft) keep
     their defaults. Used by the overlay-exclusion death tests.
     """
-    from foliplus import LayerControl, MeasureControl, SearchControl
-
     m = folium.Map(location=[26.08, 119.30], zoom_start=12)
     coords = [(26.08, 119.30), (26.09, 119.31), (26.07, 119.29)]
     for i, (lat, lng) in enumerate(coords):

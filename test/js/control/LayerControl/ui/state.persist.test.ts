@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/state.persist — intent-store persistence and author folder derivation.
+import { asInvalidInput } from "../../fixture.js";
 import {
   GridLayer,
   TEST_ENV,
@@ -10,10 +11,12 @@ import {
 import { makeStore } from "./state.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
+import type { LayerSurface } from "#core/layer/index.js";
 import { createLogger } from "#platform/log.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import { effectiveRoleFolded } from "#control/LayerControl/fold/index.js";
+import type { LayerOverride } from "#control/LayerControl/type.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
@@ -205,7 +208,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
       },
     } as unknown as LayerUI;
 
-    bare.intentStore.mark("overlay1", "futureDim" as never);
+    bare.intentStore.mark("overlay1", asInvalidInput<LayerOverride>("futureDim"));
 
     expect(bare.intentStore.dumpProvenance().overlay1).toEqual(["futureDim"]);
     const states = bare.intentStore.toPersisted(
@@ -225,18 +228,17 @@ describe("ui/state intentStore and per-layer state persistence", () => {
       c: {
         controlState: { load: () => ({ foldedRoles: {}, foldedFolders: {} }) },
         persistence: {
-          load: () =>
-            ({
-              order: null,
-              renamedNames: {},
-              layers: {
-                nullish: { overrides: [], label: null },
-                valid: {
-                  overrides: [],
-                  label: { show: true, field: "name", format: "auto" },
-                },
+          load: () => ({
+            order: null,
+            renamedNames: {},
+            layers: {
+              nullish: { overrides: [], label: null },
+              valid: {
+                overrides: [],
+                label: { show: true, field: "name", format: "auto" },
               },
-            }) as never,
+            },
+          }),
         },
       },
     } as unknown as LayerUI;
@@ -255,14 +257,13 @@ describe("ui/state intentStore and per-layer state persistence", () => {
       c: {
         controlState: { load: () => ({ foldedRoles: {}, foldedFolders: {} }) },
         persistence: {
-          load: () =>
-            ({
-              order: null,
-              renamedNames: {},
-              layers: {
-                overlay1: { overrides: ["visible"], visible: "yes" },
-              },
-            }) as never,
+          load: () => ({
+            order: null,
+            renamedNames: {},
+            layers: {
+              overlay1: { overrides: ["visible"], visible: "yes" },
+            },
+          }),
         },
       },
     } as unknown as LayerUI;
@@ -552,7 +553,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // registration the ordering pass has not stamped). The batch is empty, not
     // a synthesized no-op commit: only the core command may produce one.
     expect(manager.layerRegistry.has("overlay1")).toBe(true);
-    vi.spyOn(manager, "surfaceFor").mockReturnValue(null as never);
+    vi.spyOn(manager, "surfaceFor").mockReturnValue(asInvalidInput<LayerSurface>(null));
 
     expect(ui.applyIntentState("overlay1")).toEqual([]);
   });

@@ -208,7 +208,7 @@ class ExportRenderer {
     }
 
     // Shared render context threaded through all passes.
-    const rc: import("../type.js").RenderCtx = {
+    const rc: RenderCtx = {
       ctx,
       rect,
       scale,
@@ -320,7 +320,7 @@ class ExportRenderer {
       const tileBuckets = new Map<
         string,
         {
-          tiles: import("../type.js").TileDesc[];
+          tiles: TileDesc[];
           tile: NonNullable<LayerExportFacts["tile"]>;
         }
       >();
@@ -555,7 +555,7 @@ class ExportRenderer {
 
   /** Viewport-clip a tile list to the crop rect. Pure geometry — the class
    *  entry point is a thin delegate of `renderer/tile.js:tilePositions`. */
-  tilePositions(rc: RenderCtx, tiles: import("../type.js").TileDesc[]): TileDesc[] {
+  tilePositions(rc: RenderCtx, tiles: TileDesc[]): TileDesc[] {
     return tilePositions(this.map, rc, tiles);
   }
 
@@ -567,7 +567,7 @@ class ExportRenderer {
    *  still missing from the picture, which is what the bar is for. */
   async renderTileLayer(
     rc: RenderCtx,
-    visibleTiles: import("../type.js").TileDesc[],
+    visibleTiles: TileDesc[],
     opacity: number,
     onProgress?: (tilesDrawn: number) => void,
   ) {
@@ -575,7 +575,7 @@ class ExportRenderer {
   }
 
   /** Render SVG content from a single pane. */
-  async renderPaneSVG(rc: import("../type.js").RenderCtx, pane: HTMLElement) {
+  async renderPaneSVG(rc: RenderCtx, pane: HTMLElement) {
     return renderPaneSVG(this.container, rc, pane);
   }
 

@@ -41,7 +41,7 @@ const entry = (
     registeredAt: idx,
     layer: null,
     kind: "custom" as const,
-    carrier: {} as never,
+    carrier: {},
     paneName: null,
     paneSpecs: [],
     iconSvg: null,

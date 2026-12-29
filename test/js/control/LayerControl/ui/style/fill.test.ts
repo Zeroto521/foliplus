@@ -207,7 +207,7 @@ describe("buildFillRow", () => {
       classes: 4,
 
       scheme: "Reds",
-    } as never);
+    });
 
     const row = FILL_DIMENSION.row!(ui, "overlay1");
 
@@ -255,7 +255,7 @@ describe("buildFillRow", () => {
       method: "equal",
       classes: 4,
       scheme: "Reds",
-    } as never);
+    });
     ui.openStylePanel("overlay1");
     const item = findItem(ui, "overlay1");
     const opacity = item.querySelector(
@@ -287,7 +287,7 @@ describe("buildFillRow", () => {
       classes: 4,
 
       scheme: "Reds",
-    } as never);
+    });
 
     const row = FILL_DIMENSION.row!(ui, "overlay1");
 
@@ -561,7 +561,7 @@ describe("buildFillRow", () => {
       redraw: vi.fn(),
     };
 
-    fixture.fillLayer.leaves[0] = path as never;
+    fixture.fillLayer.leaves[0] = path;
 
     setIntent(fixture.ui, "overlay1", "fillColor", "#ff0000");
 
@@ -889,7 +889,7 @@ describe("replayFillState", () => {
 
           role: "base",
 
-          layer: { options: {}, setZIndex: vi.fn() } as never,
+          layer: { options: {}, setZIndex: vi.fn() },
 
           paneName: "tilePane",
         },
@@ -955,7 +955,7 @@ describe("replayFillState", () => {
 
           role: "base",
 
-          layer: { options: {}, setZIndex: vi.fn() } as never,
+          layer: { options: {}, setZIndex: vi.fn() },
 
           paneName: "tilePane",
         },

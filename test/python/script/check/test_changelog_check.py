@@ -20,6 +20,7 @@ import importlib.util
 import sys
 import urllib.error
 import urllib.request
+from collections import Counter
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -331,7 +332,6 @@ class TestFixFile:
         new_text, changed, error = mod.fix_file(t)
         assert error is None
         assert changed is True
-        from collections import Counter
 
         before = Counter(t)
         after = Counter(new_text)
@@ -354,7 +354,6 @@ class TestFixFile:
         new_text, changed, error = mod.fix_file(t)
         assert error is None
         assert changed is True
-        from collections import Counter
 
         before = Counter(t.split("\n"))
         after = Counter(new_text.split("\n"))
@@ -387,8 +386,6 @@ class TestFixFile:
                 "",
             ]
         )
-        from collections import Counter
-
         # Char multiset is the same — this is why char multiset is insufficient.
         assert Counter(original) == Counter(bad_fixer)
         # But normalized line multiset differs — the guard catches this.

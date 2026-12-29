@@ -1,4 +1,5 @@
 import { asLayer } from "#test/core/fixture.js";
+import { asInvalidInput } from "#test/fixture.js";
 import { repoPath } from "#test/path.js";
 import { initFixture, installLeafletGlobals, makeDerivedUI } from "../fixture.js";
 import { BASE_LAYER } from "./border.fixture.js";
@@ -664,7 +665,9 @@ try {
     string,
     unknown
   >;
-  if (typeof mod.solidColorOf === "function") solidColorOf = mod.solidColorOf as never;
+  if (typeof mod.solidColorOf === "function") {
+    solidColorOf = asInvalidInput<NonNullable<typeof solidColorOf>>(mod.solidColorOf);
+  }
 } catch {
   /* not exported yet */
 }
@@ -722,7 +725,7 @@ describe("mode resolution contract — styleBag (Section B: migration criteria)"
         options: {},
         eachLayer: vi.fn((fn: (c: unknown) => void) => leaves.forEach(c => fn(c))),
         leaves,
-      } as never;
+      };
       const ui = contractUI([
         [
           "feature1",
@@ -764,7 +767,7 @@ describe("mode resolution contract — styleBag (Section B: migration criteria)"
       const parent = {
         options: {},
         eachLayer: vi.fn((fn: (c: unknown) => void) => [leaf()].forEach(c => fn(c))),
-      } as never;
+      };
       const ui = contractUI([
         [
           "stroke1",
@@ -1164,7 +1167,7 @@ describe("isDerivationNeeded — per-feature gate", () => {
    *  ui.c.layerRegistry.get. */
   const layerReg = (fillAuthor?: unknown): any => ({
     c: {
-      layerRegistry: new Map([["overlay1", { id: "overlay1", fillAuthor } as never]]),
+      layerRegistry: new Map([["overlay1", { id: "overlay1", fillAuthor }]]),
       findLayer: () => null,
     },
   });

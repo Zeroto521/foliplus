@@ -1,4 +1,5 @@
 // Unit tests for HeatmapControl/canvas — the canvas mixin methods.
+import { asDouble } from "#test/fixture.js";
 import { canvasContextDouble } from "#test/hostDouble.fixture.js";
 import {
   loadGeometry,
@@ -13,6 +14,7 @@ import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { getLayerAlpha, setLayerAlpha } from "#core/layer/index.js";
 import * as CONST from "#control/HeatmapControl/const.js";
 import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
+import type { HexFeature } from "#control/HeatmapControl/type.js";
 import type { HeatmapControlUI } from "#control/HeatmapControl/ui/index.js";
 
 const featuresFixture = (): NonNullable<HeatmapManager["cache"]["features"]> => [
@@ -88,7 +90,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
       setVisible: vi.fn(),
       hooks: { before: [], after: [] },
     };
-    m.cache.features = [] as never;
+    m.cache.features = [];
     m.labelShow = false;
     // resolveLabelStyle runs unconditionally before the feature loop.
     m.ui = { ...makeCtrl(m), ctrl: document.createElement("div") };
@@ -442,7 +444,7 @@ describe("onMove handler", () => {
     const m = makeManager();
     const handler = getMoveHandler(m);
     m.overlay.canvas = { style: {} };
-    m.cache.features = [{}] as never;
+    m.cache.features = [asDouble<HexFeature>({})];
     const redrawSpy = vi.spyOn(m, "redrawHeatmap");
     handler();
     expect(redrawSpy).toHaveBeenCalled();
@@ -452,7 +454,7 @@ describe("onMove handler", () => {
     const m = makeManager();
     const handler = getMoveHandler(m);
     m.overlay.canvas = null;
-    m.cache.features = [{}] as never;
+    m.cache.features = [asDouble<HexFeature>({})];
     const redrawSpy = vi.spyOn(m, "redrawHeatmap");
     handler();
     expect(redrawSpy).not.toHaveBeenCalled();
@@ -488,21 +490,21 @@ describe("redrawHeatmap — edge cases", () => {
     return {
       properties: { centroid, fillColor: "#fff" },
       geometry: loadGeometry("common", "polygon_unit_square_1") as GeoJSON.Polygon,
-    } as never;
+    };
   }
 
   it("returns early when ctx is null", () => {
     const m = makeManager();
     m.overlay.canvas = { style: {} };
     m.overlay.ctx = null;
-    m.cache.features = [makeFeature([0, 0])] as never;
+    m.cache.features = [makeFeature([0, 0])];
     expect(() => m.redrawHeatmap()).not.toThrow();
   });
 
   it("uses devicePixelRatio of 1 when window.devicePixelRatio is 0", () => {
     const m = makeManager();
     setupCanvas(m);
-    m.cache.features = [makeFeature([0, 0])] as never;
+    m.cache.features = [makeFeature([0, 0])];
     const dpr = window.devicePixelRatio;
     Object.defineProperty(window, "devicePixelRatio", { value: 0, configurable: true });
     try {
@@ -518,7 +520,7 @@ describe("redrawHeatmap — edge cases", () => {
   it("uses null bounds when renderAll is true", () => {
     const m = makeManager();
     setupCanvas(m);
-    m.cache.features = [makeFeature([0, 0])] as never;
+    m.cache.features = [makeFeature([0, 0])];
     m.state.renderAll = true;
     m.labelShow = false;
     m.redrawHeatmap();
@@ -527,7 +529,7 @@ describe("redrawHeatmap — edge cases", () => {
   it("draws labels when labelShow is true", () => {
     const m = makeManager();
     setupCanvas(m);
-    m.cache.features = [makeFeature([0, 0])] as never;
+    m.cache.features = [makeFeature([0, 0])];
     m.state.renderAll = false;
     m.labelShow = true;
     m.redrawHeatmap();
@@ -536,7 +538,7 @@ describe("redrawHeatmap — edge cases", () => {
   it("skips labels when labelShow is false", () => {
     const m = makeManager();
     setupCanvas(m);
-    m.cache.features = [makeFeature([0, 0])] as never;
+    m.cache.features = [makeFeature([0, 0])];
     m.state.renderAll = false;
     m.labelShow = false;
     m.redrawHeatmap();
@@ -545,7 +547,7 @@ describe("redrawHeatmap — edge cases", () => {
   it("skips a feature whose centroid is null", () => {
     const m = makeManager();
     setupCanvas(m);
-    m.cache.features = [makeFeature(null)] as never;
+    m.cache.features = [makeFeature(null)];
     m.state.renderAll = false;
     m.labelShow = false;
     m.redrawHeatmap();
@@ -554,7 +556,7 @@ describe("redrawHeatmap — edge cases", () => {
   it("skips a feature that is outside the bounds", () => {
     const m = makeManager();
     setupCanvas(m);
-    m.cache.features = [makeFeature([100, 100])] as never;
+    m.cache.features = [makeFeature([100, 100])];
     m.map.getBounds = vi.fn(() => ({ contains: () => false }));
     m.state.renderAll = false;
     m.labelShow = false;
@@ -565,7 +567,7 @@ describe("redrawHeatmap — edge cases", () => {
 describe("clearHeatmapCanvas — null overlay", () => {
   it("tolerates a null overlay", () => {
     const m = makeManager();
-    m.overlay = null as never;
+    m.overlay = null;
     expect(() => m.clearHeatmapCanvas()).not.toThrow();
   });
 });
@@ -583,7 +585,7 @@ describe("onOpacity callback (R11 redraw branch)", () => {
       setVisible: vi.fn(),
       hooks: { before: [], after: [] },
     };
-    m.cache.features = [] as never;
+    m.cache.features = [];
     m.labelShow = false;
     m.ui = { ...makeCtrl(m), ctrl: document.createElement("div") };
     m.map.getContainer = vi.fn(() => {
@@ -638,7 +640,7 @@ describe("redrawHeatmap — preserveCss branch", () => {
       setVisible: vi.fn(),
       hooks: { before: [], after: [] },
     };
-    m.cache.features = [] as never;
+    m.cache.features = [];
     m.labelShow = false;
     m.ui = { ...makeCtrl(m), ctrl: document.createElement("div") };
     m.map.getContainer = vi.fn(() => {

@@ -1,6 +1,7 @@
 // LayerUI shell (ui/index.ts) — attach sequence, event subscriptions, and the
 // thin delegates to the ui/* modules. DOM interaction specifics live in the
 // per-module suites (list/keyboard/focus/...); this file pins the wiring.
+import { asDouble } from "../../fixture.js";
 import { createController } from "../controller.fixture.js";
 import {
   TEST_ENV,
@@ -14,7 +15,7 @@ import {
 } from "./fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
-import { ROLE } from "#core/layer/index.js";
+import { type LayerRecord, ROLE } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
@@ -102,7 +103,7 @@ describe("LayerUI shell — event subscriptions", () => {
     document.body.appendChild(container);
     const sw = { lat: 30, lng: 100 };
     const ne = { lat: 40, lng: 110 };
-    const lateLayer = {
+    const lateLayer = asDouble<LayerRecord>({
       id: "late1",
       name: "Late",
       role: "overlay",
@@ -117,7 +118,7 @@ describe("LayerUI shell — event subscriptions", () => {
         })),
       },
       carrier: { layer: null, canvas: null, element: null, custom: null },
-    };
+    });
     const m: any = {
       on: vi.fn(),
       off: vi.fn(),
@@ -156,8 +157,8 @@ describe("LayerUI shell — event subscriptions", () => {
     mgr.ui = new LayerUI(mgr, TEST_ENV);
     // registerLayer's pre-attach contract: overlays prepend into the
     // registry, the pending queue only defers the UI insertion until attach.
-    mgr.layerRegistry.prepend(lateLayer as never);
-    mgr.pendingRegistrations.push(lateLayer as never);
+    mgr.layerRegistry.prepend(lateLayer);
+    mgr.pendingRegistrations.push(lateLayer);
 
     vi.useFakeTimers();
     mgr.attachUI(container);
@@ -425,7 +426,7 @@ describe("ui derived-state coherence — B-path (runtime registerLayer)", () => 
           id: "fg_late",
           name: "Late Group",
           role: "overlay",
-          layer: fg as never,
+          layer: fg,
         });
       },
       check: () => {

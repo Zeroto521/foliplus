@@ -1,5 +1,6 @@
 // test/js/control/LayerControl/controller.standalone — the per-map
 // FilterRuntime keeps standalone filter state across a later LayerController.
+import { asInvalidInput } from "../../fixture.js";
 import { initFixture } from "./ui/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -12,6 +13,7 @@ import {
   layerDocKeyOf,
   layerIntentDomainOf,
 } from "#core/layer/index.js";
+import type { MapLike } from "#platform/type.js";
 
 /** The seed's logical writer identity: it runs before the controller's owners
  *  exist, so its whole-domain write is legal while it is the only owner. */
@@ -19,7 +21,10 @@ const SEED_WRITER: object = {};
 
 const storedIntent = (map: unknown): Record<string, any> | undefined =>
   (
-    JSON.parse(window.localStorage.getItem(layerDocKeyOf(map as never)) ?? "null") as {
+    JSON.parse(
+      window.localStorage.getItem(layerDocKeyOf(asInvalidInput<MapLike>(map))) ??
+        "null",
+    ) as {
       intent?: Record<string, any>;
     } | null
   )?.intent;
@@ -93,7 +98,7 @@ describe("LayerApi filter runtime across standalone and LayerController", () => 
     expect(manager.getFilterSlot("overlay1", "points")?.declared).toEqual(RANGE);
     expect(manager.getFilterSlot("overlay1", "points")?.intentOwned).toBe(true);
     expect(manager.getFilterModel("overlay1", "points")?.filter).toEqual(USER_RANGE);
-    flushLayerDoc(map as never);
+    flushLayerDoc(map);
     expect(storedIntent(map)?.layers?.overlay1?.filter?.["dynamic:points"]).toEqual({
       value: USER_RANGE,
       owned: true,
@@ -142,7 +147,7 @@ describe("LayerApi filter runtime across standalone and LayerController", () => 
     const { manager, map } = initFixture({
       beforeController: m => {
         (window as unknown as { map: unknown }).map = m;
-        layerIntentDomainOf(m as never, SEED_WRITER).submitSync(
+        layerIntentDomainOf(m, SEED_WRITER).submitSync(
           () =>
             ({
               renamedNames: {},
@@ -174,7 +179,7 @@ describe("LayerApi filter runtime across standalone and LayerController", () => 
     expect(manager.getFilterSlot("base1", FILTER_SOURCE.GENERIC)?.intentOwned).toBe(
       false,
     );
-    flushLayerDoc(map as never);
+    flushLayerDoc(map);
     expect(storedIntent(map)?.layers?.base1?.filter).toBeUndefined();
   });
 });

@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/controller.rollback — commit failures, pricing and rollback.
+import { asDouble } from "../../fixture.js";
 import {
   createController,
   createLayerControllerFixture,
@@ -7,7 +8,7 @@ import {
 import { TEST_ENV, attachedPanel, initFixture } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
-import { layerDocKeyOf } from "#core/layer/index.js";
+import { type LayerSurface, layerDocKeyOf } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import { NO_OP_ENV } from "#control/LayerControl/env.js";
@@ -216,11 +217,13 @@ describe("LayerController", () => {
       data: [{ id: "base1", name: "OSM", role: "base" }],
     });
     const canvas = manager.createCanvas({ id: "heat", name: "Heat" });
-    const surfaceFor = vi.spyOn(manager.domain, "surfaceFor").mockReturnValue({
-      materialize: () => {
-        throw new Error("materialize boom");
-      },
-    } as never);
+    const surfaceFor = vi.spyOn(manager.domain, "surfaceFor").mockReturnValue(
+      asDouble<LayerSurface>({
+        materialize: () => {
+          throw new Error("materialize boom");
+        },
+      }),
+    );
 
     expect(() => canvas.register()).toThrow("materialize boom");
 

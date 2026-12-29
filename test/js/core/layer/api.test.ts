@@ -589,7 +589,7 @@ describe("filter persistence binding", () => {
     face.setFilterDeclaration("L1", "p", ATOM);
     const write = (value: Atom) =>
       face.dispatchFilter({ kind: "filter", id: "L1", source: "p", value }, () => true);
-    const key = layerDocKeyOf(map as never);
+    const key = layerDocKeyOf(map);
     write(ATOM);
     // Standalone: the in-memory seam never touches storage.
     expect(window.localStorage.getItem(key)).toBeNull();

@@ -1,7 +1,9 @@
 // test/js/control/LayerControl/ui/style/fill.panel — panel row rendering and the fillability gate.
+import { asDouble } from "#test/fixture.js";
 import { findItem } from "../fixture.js";
 import { initWithFillLayer, triggerOf } from "./fill.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { LayerSurface } from "#core/layer/index.js";
 import { PANEL_CLASS } from "#ui/className/panel.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
@@ -159,7 +161,7 @@ describe("LayerUI style panel — fill color", () => {
 
       name: "Delegated",
 
-      layer: { options: {}, eachLayer: vi.fn() } as never,
+      layer: { options: {}, eachLayer: vi.fn() },
 
       styleApply: vi.fn(),
     });
@@ -175,7 +177,7 @@ describe("LayerUI style panel — fill color", () => {
 
       name: "Cluster",
 
-      layer: { options: {}, eachLayer: vi.fn(), _topClusterLevel: {} } as never,
+      layer: { options: {}, eachLayer: vi.fn(), _topClusterLevel: {} },
     });
 
     expect(FILL_DIMENSION.gate(ui, "cluster1")).toBe(false);
@@ -191,7 +193,7 @@ describe("LayerUI style panel — fill color", () => {
 
       name: "Img",
 
-      layer: { options: {}, _url: "x" } as never,
+      layer: { options: {}, _url: "x" },
     });
 
     const surface = manager.surfaceFor(manager.layerRegistry.get("img1")!);
@@ -223,7 +225,7 @@ describe("LayerUI style panel — fill color", () => {
 
       name: "Line",
 
-      layer: line as never,
+      layer: line,
     });
 
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
@@ -279,7 +281,7 @@ describe("LayerUI style panel — fill color", () => {
 
       name: "Mixed",
 
-      layer: mixed as never,
+      layer: mixed,
     });
 
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
@@ -313,16 +315,16 @@ describe("LayerUI style panel — fill color", () => {
 
       name: "Points",
 
-      layer: marker as never,
+      layer: marker,
     });
 
-    const fake = {
+    const fake = asDouble<LayerSurface>({
       capabilities: { opacity: "pane", zoomRange: "pane" },
 
       geometryType: () => "point",
-    };
+    });
 
-    vi.spyOn(ui.c, "surfaceFor").mockReturnValue(fake as never);
+    vi.spyOn(ui.c, "surfaceFor").mockReturnValue(fake);
 
     expect(FILL_DIMENSION.gate(ui, "point1")).toBe(false);
   });
@@ -341,18 +343,18 @@ describe("LayerUI style panel — fill color", () => {
 
       name: "Mixed2",
 
-      layer: null as never,
+      layer: null,
     });
 
     manager.layerRegistry.get("mixed2")!.layer = null;
 
-    const fake = {
+    const fake = asDouble<LayerSurface>({
       capabilities: { opacity: "pane", zoomRange: "pane" },
 
       geometryType: () => "unknown",
-    };
+    });
 
-    vi.spyOn(ui.c, "surfaceFor").mockReturnValue(fake as never);
+    vi.spyOn(ui.c, "surfaceFor").mockReturnValue(fake);
 
     expect(FILL_DIMENSION.gate(ui, "mixed2")).toBe(false);
   });
@@ -389,7 +391,7 @@ describe("LayerUI style panel — fill color", () => {
 
       name: "Circles",
 
-      layer: layer as never,
+      layer,
     });
 
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
@@ -431,7 +433,7 @@ describe("LayerUI style panel — fill color", () => {
 
           getNorthEast: vi.fn(() => ({ lat: 1, lng: 1 })),
         })),
-      } as never,
+      },
     });
 
     expect(FILL_DIMENSION.gate(ui, "empty1")).toBe(false);
@@ -489,7 +491,7 @@ describe("LayerUI style panel — fill color", () => {
 
       name: "Cluster2",
 
-      layer: { options: {}, eachLayer: vi.fn(), _topClusterLevel: {} } as never,
+      layer: { options: {}, eachLayer: vi.fn(), _topClusterLevel: {} },
     });
 
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([

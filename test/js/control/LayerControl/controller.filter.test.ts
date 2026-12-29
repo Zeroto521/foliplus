@@ -985,7 +985,7 @@ describe("generic data-layer filter (controller wiring)", () => {
         undefined,
       ]) {
         apply(filter);
-        const expected = filterLeafSet(features.features, filter as never);
+        const expected = filterLeafSet(features.features, filter);
         const actual = manager.hiddenFilterQuery.filterSetOf("flt1") as Set<L.Layer>;
         expect([...actual]).toEqual([...expected]);
         for (const feature of features.features) {
@@ -1122,7 +1122,7 @@ describe("filter hidden-class survives a glyph rebuild (controller-side)", () =>
     id: "base1",
     name: "OSM",
     role: "base",
-    layer: { options: {}, setZIndex: vi.fn() } as never,
+    layer: { options: {}, setZIndex: vi.fn() },
     paneName: "tilePane",
   };
   const featuresOf = (leaf: unknown): LayerFilterFeatures => ({

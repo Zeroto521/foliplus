@@ -1,5 +1,6 @@
 // LayerControl ui/lifecycle.ts — the teardown contract: one ordered step list,
 // every subscription released exactly once, and the container-less exit kept.
+import { asDouble } from "../../fixture.js";
 import { initFixture } from "./fixture.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -275,7 +276,7 @@ describe("panel host teardown — the destroy transaction order", () => {
     flushMock.mockImplementation(() => {
       throw new Error("boom");
     });
-    createPanelHost(deps as never).teardown();
+    createPanelHost(asDouble<Parameters<typeof createPanelHost>[0]>(deps)).teardown();
   });
 
   it("pins the 16 destroy steps in execution order", () => {

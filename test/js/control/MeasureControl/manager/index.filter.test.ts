@@ -815,7 +815,7 @@ describe("MeasureManager — filter model and dispatch fallbacks", () => {
     vi.spyOn(manager.layerApi, "dispatch").mockReturnValueOnce({
       ok: false,
       reason: "filter.hostError",
-    } as never);
+    });
     createLayersOpts(map).filterSetter(filter([CONST.MEASURE_MODE.MARKER]));
     expect(replan).not.toHaveBeenCalled();
   });
