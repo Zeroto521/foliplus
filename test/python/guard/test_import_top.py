@@ -32,36 +32,15 @@ SCAN_ROOTS = (
     REPO_ROOT / "test" / "python",
 )
 
-#: Documented exceptions, keyed by repo-relative POSIX path. Two kinds:
-#: * Files whose function-level imports are hoisted in the parallel #2634 PR
-#:   (out of this PR's write scope) — these are a burn-down allowance: the
-#:   stale assertion below fails once #2634 lands and removes them.
-#: * `script/check/smoke_wheel.py`, the one structural exception (see the
-#:   module docstring): the test isolation design forbids a top-level import.
+#: Documented exceptions, keyed by repo-relative POSIX path.
+#: `script/check/smoke_wheel.py` is the one structural exception (see the
+#: module docstring): the test isolation design forbids a top-level import.
 ALLOWLIST = {
-    "foliplus/_config_schema/export.py": "function imports hoisted in #2634",
-    "foliplus/_folium_tree.py": "function imports hoisted in #2634",
     "script/check/smoke_wheel.py": (
         "test_smoke_wheel.py loads the module without the heavy stack and stubs "
         "sys.modules for main() only; hoisting folium/foliplus would make the "
         "stub ineffective and defeat the source-checkout detection."
     ),
-    "test/python/BaseControl/test_rendering.py": "function imports hoisted in #2634",
-    "test/python/_config_schema/test_derive.py": "function imports hoisted in #2634",
-    "test/python/_config_schema/test_export.py": "function imports hoisted in #2634",
-    "test/python/_config_schema/test_spec.py": "function imports hoisted in #2634",
-    "test/python/_declaration/test_paint.py": "function imports hoisted in #2634",
-    "test/python/control/ExportControl/helper.py": "function imports hoisted in #2634",
-    "test/python/control/HeatmapControl/test_filter.py": (
-        "function imports hoisted in #2634"
-    ),
-    "test/python/control/LayerControl/shell/test_quickstart_browser.py": (
-        "function imports hoisted in #2634"
-    ),
-    "test/python/control/LayerControl/test__collect.py": "function imports hoisted in #2634",
-    "test/python/control/LayerControl/test__layer.py": "function imports hoisted in #2634",
-    "test/python/guard/test_package_export.py": "function imports hoisted in #2634",
-    "test/python/script/build/test_asset.py": "function imports hoisted in #2634",
 }
 
 
