@@ -52,8 +52,8 @@ const initStyleDelegation = (m: HeatmapHost) => {
     const border = patch.border ?? {};
     let showChanged = false;
     let painted = false;
-    if (typeof label.is_shown === "boolean") {
-      m.isLabelShown = label.is_shown;
+    if (typeof label.isShown === "boolean") {
+      m.isLabelShown = label.isShown;
       showChanged = true;
       painted = true;
     }

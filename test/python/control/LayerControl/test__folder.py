@@ -200,7 +200,7 @@ class TestLayerControlFoldersConfig:
         with pytest.warns(UserWarning, match="no layer declares"):
             cfg = ctrl._build_config()
         assert cfg["folders"] == {
-            "overlay": [{"name": "业务数据", "is_folded": True}],
+            "overlay": [{"name": "业务数据", "isFolded": True}],
             "base": [],
         }
 
@@ -267,7 +267,7 @@ class TestUnclaimedFolderDeclaration:
         end = html.index(";", start)
         conf = json.loads(html[start:end])
         assert conf["folders"] == {
-            "overlay": [{"name": "Phantom", "is_folded": True}],
+            "overlay": [{"name": "Phantom", "isFolded": True}],
             "base": [],
         }
         # The warning fired exactly once for the one unclaimed declaration.

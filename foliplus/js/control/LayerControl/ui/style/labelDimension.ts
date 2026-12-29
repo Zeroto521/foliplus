@@ -71,12 +71,12 @@ const buildLabelBlock = (ui: LayerUI, layerId: string): HTMLElement => {
   const config = ui.c.label.getConfig(layerId);
   const fmtLabel = (f: string) => ui._(`foliplus.label_format_${f}`) || f;
   // Labels are off by default — the user opens the panel, sees the field and
-  // format chooser idle, and flips the switch to begin. `config.is_shown ? "" : null`
+  // format chooser idle, and flips the switch to begin. `config.isShown ? "" : null`
   // follows the persisted state when this is a reopen, but the *first* open
-  // never reads from storage (DEFAULT_LABEL.is_shown = false). The body
+  // never reads from storage (DEFAULT_LABEL.isShown = false). The body
   // collapses under the toggle on first paint and on every reopen where
-  // is_shown === false, mirroring the heatmap's "switch off → hide body" rule.
-  const showChecked = !!config.is_shown;
+  // isShown === false, mirroring the heatmap's "switch off → hide body" rule.
+  const showChecked = !!config.isShown;
   // The field the picker shows: the stored one while the layer still offers it,
   // otherwise the layer's default pick (first numeric, else first). Resolved on
   // every paint and never written back here — opening the panel is not a
@@ -138,7 +138,7 @@ const buildLabelBlock = (ui: LayerUI, layerId: string): HTMLElement => {
     class: CONST.CLASSES.STYLE_COLLIDE_INPUT,
     // Same `!== false` rule the renderer and MeasureControl use, so an
     // undeclared config (page-level default true) reads as checked.
-    checked: config.is_collision_avoided !== false ? "" : null,
+    checked: config.isCollisionAvoided !== false ? "" : null,
     "aria-label": ui._("foliplus.label_collide_tooltip"),
   });
   const formatSelect = dom.el(
@@ -174,7 +174,7 @@ const buildLabelBlock = (ui: LayerUI, layerId: string): HTMLElement => {
     resolveSelectedField((fieldSelect as HTMLSelectElement).value, fields),
   );
 
-  // Body wrapper: hidden by default when config.is_shown is false, shown on toggle
+  // Body wrapper: hidden by default when config.isShown is false, shown on toggle
   // on. Listens to the toggle so flipping it reveals the field/format rows
   // and auto-picks a field if none was selected yet (the "warm start" from
   // the heatmap's rule: open the gate, the first thing shows up).
@@ -251,7 +251,7 @@ const LABEL_DIMENSION = defineDimension<Partial<LabelConfig>>({
   contentChange: {
     kind: "frame",
     face: FACE.LABEL,
-    when: (ui, layerId) => ui.c.label.getConfig(layerId).is_shown,
+    when: (ui, layerId) => ui.c.label.getConfig(layerId).isShown,
     run: (ui, layerId) => replayLabelState(ui, layerId),
   },
 });

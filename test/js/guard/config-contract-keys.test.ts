@@ -1,43 +1,43 @@
 // test/js/guard/config-contract-keys — the CONFIG value keys keep one spelling.
 //
 // The CONFIG payload is the only surface both languages own. Its keys are split
-// by class, and each class has exactly one spelling (`wire_key` is the single
-// mapping between the two):
+// by class, and each class has exactly one spelling (`wire_key` / `wire_value`
+// are the single mappings):
 //
 //   * top-level wire keys (borderColor, isPanelOpen, zoomRange on the config
 //     object itself) are camelCase — Python emits them and the TS Config<Name>
 //     interfaces read them. `script/check/config_key_style.py` enforces that
 //     class.
-//   * value / shape keys (data[].zoom_range, fill_author.per_feature,
-//     provider_config.base_url, provider_config.throttle_ms) are NOT wire names
-//     and keep the snake_case the shape grammar declares. This guard enforces
-//     that class.
+//   * shape keys (data[].isShown, fill_author.perFeature, folders[].isFolded)
+//     are also camelCase on the wire — the recursor `wire_value` converts them
+//     at the same two exits.
+//   * value-dict keys (provider_config.base_url, provider_config.throttle_ms)
+//     are the one deliberate exception: they are data names the author chose,
+//     not wire keys, so they keep the snake_case spelling the shape grammar
+//     declares. This guard enforces that class.
 //
-// This guard is the value-key half. It states both spellings per concept
+// This guard is the value-dict half. It states both spellings per concept
 // instead of scanning for one pattern:
 //
-//   value key        TS internal name   where TS keeps the internal name
-//   zoom_range       zoomRange          LayerInfo.zoomRange, INTENT.ZOOM_RANGE
-//   fill_author      fillAuthor         LayerInfo.fillAuthor
-//   per_feature      perFeature         FillAuthor.perFeature
-//   base_url         baseUrl            CONF-only (CustomProvider payload)
-//   throttle_ms      throttleMs         GeocodeProvider.throttleMs
+//   value-dict key    TS internal name   where TS keeps the internal name
+//   base_url          baseUrl            CONF-only (CustomProvider payload)
+//   throttle_ms       throttleMs         GeocodeProvider.throttleMs
 //
 // Two failure modes remain, both of the pre-#1341 drift class that a cast hides
 // from tsc:
 //
-//   1. a camelCase read of a VALUE key off a value-shaped receiver
-//      (`row.zoomRange`, `row.fillAuthor`). The generated schema declares the
+//   1. a camelCase read of a value-dict key off a value-shaped receiver
+//      (`row.baseUrl`, `row.throttleMs`). The generated schema declares the
 //      snake key, so such a read only compiles through a cast.
-//   2. a snake read outside the seam set. The value key crosses the language
-//      boundary in a handful of files; a new one is a new seam and must be
-//      added here deliberately, not discovered at runtime.
+//   2. a snake read outside the seam set. The value-dict key crosses the
+//      language boundary in a handful of files; a new one is a new seam and
+//      must be added here deliberately, not discovered at runtime.
 //
 // The TS internal name staying camelCase is also load-bearing: persisted
 // user-state records (`overrides: ["zoomRange"]`), the public
 // `INTENT.ZOOM_RANGE` vocabulary, and the Leaflet adapter name.
 //
-// The value keys are read from the generated `foliplus/js/config-schema.ts`,
+// The value-dict keys are read from the generated `foliplus/js/config-schema.ts`,
 // so a schema rename updates the guard's subject instead of silently passing.
 import { maskComments, walkFiles } from "./kit/sourceScan.js";
 import { existsSync, readFileSync } from "node:fs";
@@ -48,7 +48,7 @@ const REPO_ROOT = process.cwd();
 const SCHEMA_FILE = "foliplus/js/config-schema.ts";
 const JS_ROOT = resolve(REPO_ROOT, "foliplus", "js");
 
-/** One renamed concept: its CONF value-key spelling, its TS spelling, and the
+/** One renamed concept: its CONF value-dict spelling, its TS spelling, and the
  *  TS owners that must keep the camelCase name alive. */
 type ContractVocabulary = {
   key: string;
@@ -60,27 +60,6 @@ type ContractVocabulary = {
 };
 
 const CONTRACT_VOCABULARY: ContractVocabulary[] = [
-  {
-    key: "zoom_range",
-    internal: "zoomRange",
-    // After wire_key the top-level CONF read (config.zoomRange) is camelCase in
-    // Heatmap/Measure; only the data[] VALUE read (row.zoom_range) stays snake,
-    // in LayerControl.
-    seams: ["control/LayerControl/index.ts"],
-    internalOwners: ["core/layer/model/type.ts", "core/layer/intent.ts"],
-  },
-  {
-    key: "fill_author",
-    internal: "fillAuthor",
-    seams: ["control/LayerControl/index.ts"],
-    internalOwners: ["core/layer/model/type.ts"],
-  },
-  {
-    key: "per_feature",
-    internal: "perFeature",
-    seams: ["control/LayerControl/index.ts"],
-    internalOwners: ["core/layer/model/type.ts"],
-  },
   {
     key: "base_url",
     internal: "baseUrl",
@@ -99,10 +78,10 @@ const CONTRACT_VOCABULARY: ContractVocabulary[] = [
   },
 ];
 
-/** The value-shaped receivers a value key may be read from. Top-level CONF
- *  receivers (config/CONF) are deliberately absent: after wire_key those are
- *  camelCase reads, which is the contract — the drift risk this guard blocks is
- *  a VALUE key read camelCase off a row/dataRow, where the schema still
+/** The value-shaped receivers a value-dict key may be read from. Top-level CONF
+ *  receivers (config/CONF) are deliberately absent: those read the top-level
+ *  wire keys camelCase, which is the contract — the drift risk this guard blocks
+ *  is a value-dict key read camelCase off a row/dataRow, where the schema still
  *  declares snake_case. */
 const VALUE_RECEIVERS = "row|dataRow";
 
@@ -262,7 +241,7 @@ describe("CONFIG contract keys — guard teeth", () => {
   it("ignores comments and picks camelOf apart", () => {
     expect(findCamelConfReads("// CONF.zoomRange", "zoom_range")).toEqual([]);
     expect(camelOf("zoom_range")).toBe("zoomRange");
-    expect(camelOf("per_feature")).toBe("perFeature");
+    expect(camelOf("perFeature")).toBe("perFeature");
     expect(camelOf("throttle_ms")).toBe("throttleMs");
   });
 

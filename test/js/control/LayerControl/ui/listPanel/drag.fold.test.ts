@@ -382,7 +382,7 @@ describe("ui/list folder rows (fold)", () => {
 
   it("applies the author-declared default fold to the folder row (TDD, issue 10)", () => {
     window.CONFIG.folders = {
-      overlay: [{ name: "roads", is_folded: true }],
+      overlay: [{ name: "roads", isFolded: true }],
       base: [],
     };
     try {

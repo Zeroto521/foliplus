@@ -14,7 +14,7 @@ fixtures => {
     m.feature = { properties: f.properties };
     g.mainLayer.addLayer(m);
   }
-  mgr.setConfig("__vis__", { is_shown: true, field: "name", format: "auto" });
+  mgr.setConfig("__vis__", { isShown: true, field: "name", format: "auto" });
   mgr.renderLabels("__vis__");
 
   const count = () => {

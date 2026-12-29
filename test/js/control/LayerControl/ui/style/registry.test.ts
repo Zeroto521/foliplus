@@ -88,12 +88,12 @@ describe("LayerControl style-panel dimension registry", () => {
       LABEL_DIMENSION.value(
         asDouble<LayerUI>({
           c: {
-            getStyle: () => asDouble<LayerStyleSnapshot>({ label: { is_shown: true } }),
+            getStyle: () => asDouble<LayerStyleSnapshot>({ label: { isShown: true } }),
           },
         }),
         "x",
       ),
-    ).toEqual({ is_shown: true });
+    ).toEqual({ isShown: true });
     expect(
       LABEL_DIMENSION.value(asDouble<LayerUI>({ c: { getStyle: () => null } }), "x"),
     ).toBeUndefined();

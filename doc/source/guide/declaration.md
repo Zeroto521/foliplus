@@ -16,7 +16,7 @@ instead of taking the page down.
 
 The namespace is read two ways. `zoom_range`, `folder`, `label` and
 `filter` are normalized on the Python side into the panel's CONF facts
-(`data[].zoom_range`, `data[].folder`, `data[].label` and `data[].filter`).
+(`data[].zoomRange`, `data[].folder`, `data[].label` and `data[].filter`).
 `fill`, `border`, `marker_color`, `icon_size`, `opacity`,
 `icon` and `marker` are consumed by the JavaScript panel straight off
 `layer.options.foliplus`; Python validates their shape and warns once at

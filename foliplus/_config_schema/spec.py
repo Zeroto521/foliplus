@@ -102,6 +102,13 @@ class FieldSpec:
         drift apart. ``None`` uses the parameter name. The `_config_fields` tuple
         and the generated schema both use the CONFIG key, which is the name
         ``_build_config`` resolves with ``getattr``.
+
+    value_dict
+        The field's value is a value dict whose keys are *not* wire keys —
+        they are names the author chose (``provider_config.base_url``). The
+        wire recursor (:func:`foliplus._config_schema.wire_value`) skips such
+        a value, so its keys keep the snake_case spelling the shape grammar
+        declares instead of being camelCased like the rest of the payload.
     """
 
     ts: str = ""
@@ -115,6 +122,7 @@ class FieldSpec:
     shape: Any = None
     name: str | None = None
     config_key: str | None = None
+    value_dict: bool = False
 
     def __post_init__(self) -> None:
         if self.shape is not None:

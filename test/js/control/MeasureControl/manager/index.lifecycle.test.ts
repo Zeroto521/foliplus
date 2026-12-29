@@ -487,7 +487,7 @@ describe("MeasureManager — label cleanup", () => {
     expect(map.off).not.toHaveBeenCalledWith("moveend", expect.any(Function));
   });
 
-  it("styleApply.label.is_shown calls setLabelsVisible", () => {
+  it("styleApply.label.isShown calls setLabelsVisible", () => {
     const { manager, map } = makeLabelManager();
     const createLayers = (
       map.foliplus!.layerApi as unknown as { createLayers: ReturnType<typeof vi.fn> }
@@ -497,12 +497,12 @@ describe("MeasureManager — label cleanup", () => {
     };
     const spy = vi.spyOn(manager, "setLabelsVisible");
 
-    opts.styleApply({ label: { is_shown: false } });
+    opts.styleApply({ label: { isShown: false } });
 
     expect(spy).toHaveBeenCalledWith(false);
   });
 
-  it("styleApply.label.is_collision_avoided calls setLabelCollide", () => {
+  it("styleApply.label.isCollisionAvoided calls setLabelCollide", () => {
     const { manager, map } = makeLabelManager();
     const createLayers = (
       map.foliplus!.layerApi as unknown as { createLayers: ReturnType<typeof vi.fn> }
@@ -512,7 +512,7 @@ describe("MeasureManager — label cleanup", () => {
     };
     const spy = vi.spyOn(manager, "setLabelCollide");
 
-    opts.styleApply({ label: { is_collision_avoided: false } });
+    opts.styleApply({ label: { isCollisionAvoided: false } });
 
     expect(spy).toHaveBeenCalledWith(false);
   });

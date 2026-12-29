@@ -146,12 +146,12 @@ describe("LayerUI style panel", () => {
     // A re-registered layer can drop the column a config still names. The
     // picker must land on a field it actually offers, not on a stale value.
     manager.label.setConfig("overlay1", {
-      is_shown: true,
+      isShown: true,
       field: "retired",
       format: NUMBER_FORMAT.AUTO,
       color: CONST.DEFAULT_LABEL.color,
       size: CONST.DEFAULT_LABEL.size,
-      is_collision_avoided: true,
+      isCollisionAvoided: true,
     });
     invalidateFieldCache(ui, "overlay1");
 
@@ -193,12 +193,12 @@ describe("LayerUI style panel", () => {
     ]);
     const item = findItem(ui, "overlay1");
     manager.label.setConfig("overlay1", {
-      is_shown: true,
+      isShown: true,
       field: "name",
       format: NUMBER_FORMAT.AUTO,
       color: CONST.DEFAULT_LABEL.color,
       size: CONST.DEFAULT_LABEL.size,
-      is_collision_avoided: true,
+      isCollisionAvoided: true,
     });
 
     ui.openStylePanel("overlay1");
@@ -215,12 +215,12 @@ describe("LayerUI style panel", () => {
     ]);
     const item = findItem(ui, "overlay1");
     manager.label.setConfig("overlay1", {
-      is_shown: true,
+      isShown: true,
       field: "count",
       format: NUMBER_FORMAT.AUTO,
       color: CONST.DEFAULT_LABEL.color,
       size: CONST.DEFAULT_LABEL.size,
-      is_collision_avoided: true,
+      isCollisionAvoided: true,
     });
 
     ui.openStylePanel("overlay1");
@@ -351,18 +351,18 @@ describe("LayerUI style panel", () => {
     content.dispatchEvent(event);
 
     // No control matched → config untouched, event left to bubble.
-    expect(manager.label.getConfig("overlay1").is_shown).toBe(false);
+    expect(manager.label.getConfig("overlay1").isShown).toBe(false);
     expect(event.stopPropagation).not.toHaveBeenCalled();
   });
 
-  it("opening the panel reflects an existing is_shown:true config on the toggle", () => {
+  it("opening the panel reflects an existing isShown:true config on the toggle", () => {
     manager.label.setConfig("overlay1", {
-      is_shown: true,
+      isShown: true,
       field: "count",
       format: NUMBER_FORMAT.AUTO,
       color: CONST.DEFAULT_LABEL.color,
       size: CONST.DEFAULT_LABEL.size,
-      is_collision_avoided: true,
+      isCollisionAvoided: true,
     });
     const item = findItem(ui, "overlay1");
 
@@ -409,12 +409,12 @@ describe("LayerUI style panel", () => {
         overlay1: {
           overrides: [],
           label: {
-            is_shown: true,
+            isShown: true,
             field: "count",
             color: CONST.DEFAULT_LABEL.color,
             size: CONST.DEFAULT_LABEL.size,
             format: NUMBER_FORMAT.AUTO,
-            is_collision_avoided: true,
+            isCollisionAvoided: true,
           },
         },
       });

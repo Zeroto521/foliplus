@@ -27,7 +27,7 @@ const staleLayer = {
   overrides: ["visible", "opacity"],
   visible: false,
   opacity: 0.4,
-  label: { is_shown: true, field: "score", color: "#445566" },
+  label: { isShown: true, field: "score", color: "#445566" },
   filter: { generic: { value: RANGE, owned: true } },
 };
 
@@ -61,7 +61,7 @@ describe("LayerControl persistence — absent live rows never revive stale field
     manager.label.setConfig(
       "base1",
       asDouble<LabelConfig>({
-        is_shown: true,
+        isShown: true,
         field: "score",
         color: "#445566",
       }),
@@ -86,7 +86,7 @@ describe("LayerControl persistence — absent live rows never revive stale field
     manager.label.setConfig(
       "base1",
       asDouble<LabelConfig>({
-        is_shown: true,
+        isShown: true,
         field: "score",
         color: "#445566",
       }),
@@ -134,7 +134,7 @@ describe("LayerControl persistence — absent live rows never revive stale field
     manager.label.setConfig(
       "base1",
       asDouble<LabelConfig>({
-        is_shown: true,
+        isShown: true,
         field: "score",
         color: "#445566",
       }),

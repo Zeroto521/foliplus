@@ -161,7 +161,7 @@ def _conf(html: str) -> dict:
 
 def _meta(layer: folium.GeoJson, *scales: object) -> dict:
     html = _render(layer, scales=tuple(scales))
-    return _conf(html)["data"][0]["fill_author"]
+    return _conf(html)["data"][0]["fillAuthor"]
 
 
 def _scale() -> branca_cm.LinearColormap:

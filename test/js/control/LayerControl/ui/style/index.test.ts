@@ -521,9 +521,9 @@ describe("LayerUI style panel", () => {
       layers: () => Record<string, { label?: Record<string, unknown> }>;
     };
     expect(fields.layers().overlay1.label).toEqual(
-      expect.objectContaining({ is_shown: true }),
+      expect.objectContaining({ isShown: true }),
     );
-    expect(manager.label.getConfig("overlay1").is_shown).toBe(true);
+    expect(manager.label.getConfig("overlay1").isShown).toBe(true);
   });
 
   it("opens no panel for an empty layer id", () => {
@@ -556,7 +556,7 @@ describe("LayerUI style panel", () => {
     collide.dispatchEvent(new Event("change", { bubbles: true }));
 
     expect(setConfig).toHaveBeenCalled();
-    expect(manager.label.getConfig("overlay1").is_collision_avoided).toBe(false);
+    expect(manager.label.getConfig("overlay1").isCollisionAvoided).toBe(false);
   });
 
   it("label body order is field → color/size → format → collide", () => {
@@ -609,10 +609,10 @@ describe("LayerUI style panel", () => {
   it("label panel falls back when config color/size are empty", () => {
     manager.label.setConfig("overlay1", {
       ...CONST.DEFAULT_LABEL,
-      is_shown: true,
+      isShown: true,
       color: "",
       size: 0,
-      is_collision_avoided: true,
+      isCollisionAvoided: true,
     });
     const item = findItem(ui, "overlay1");
     ui.openStylePanel("overlay1");
@@ -629,12 +629,12 @@ describe("LayerUI style panel", () => {
 
   it("applyStyleLabelState restores the avoid-overlap switch from config", () => {
     manager.label.setConfig("overlay1", {
-      is_shown: true,
+      isShown: true,
       field: "count",
       color: CONST.DEFAULT_LABEL.color,
       size: CONST.DEFAULT_LABEL.size,
       format: NUMBER_FORMAT.AUTO,
-      is_collision_avoided: false,
+      isCollisionAvoided: false,
     });
     ui.applyStyleLabelState();
     const item = findItem(ui, "overlay1");
@@ -652,7 +652,7 @@ describe("LayerUI style panel", () => {
     // the wrong shape must not reach the config as-is.
     // negative: persisted label values of the wrong shape (field/format not strings) are the illegal input under test.
     ui.intentStore.seedValues("label", {
-      overlay1: asDouble<LabelConfig>({ is_shown: true, field: 42, format: 7 }),
+      overlay1: asDouble<LabelConfig>({ isShown: true, field: 42, format: 7 }),
     });
 
     ui.applyStyleLabelState();
@@ -666,17 +666,17 @@ describe("LayerUI style panel", () => {
     // Every future label field (e.g. position) extends the one coercion
     // function; the seed path is where a stored object meets it.
     ui.intentStore.seedValues("label", {
-      // negative: a persisted label row missing is_shown/field/color/format is the illegal input under test.
-      overlay1: asDouble<LabelConfig>({ is_collision_avoided: false, size: 99 }),
+      // negative: a persisted label row missing isShown/field/color/format is the illegal input under test.
+      overlay1: asDouble<LabelConfig>({ isCollisionAvoided: false, size: 99 }),
     });
 
     ui.applyStyleLabelState();
 
     const config = manager.label.getConfig("overlay1");
-    expect(config.is_shown).toBe(false);
+    expect(config.isShown).toBe(false);
     expect(config.field).toBe("");
     expect(config.format).toBe(NUMBER_FORMAT.AUTO);
-    expect(config.is_collision_avoided).toBe(false);
+    expect(config.isCollisionAvoided).toBe(false);
     expect(config.size).not.toBe(99); // clamped
   });
 
@@ -686,12 +686,12 @@ describe("LayerUI style panel", () => {
       { name: "count", numeric: true },
     ]);
     manager.label.setConfig("overlay1", {
-      is_shown: true,
+      isShown: true,
       field: "count",
       format: asInvalidInput<NumberStyle>(""),
       color: CONST.DEFAULT_LABEL.color,
       size: CONST.DEFAULT_LABEL.size,
-      is_collision_avoided: true,
+      isCollisionAvoided: true,
     });
     const item = findItem(ui, "overlay1");
 

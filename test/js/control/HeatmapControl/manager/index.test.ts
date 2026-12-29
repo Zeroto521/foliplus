@@ -96,7 +96,7 @@ describe("HeatmapManager — style delegation", () => {
     const saveSpy = vi.spyOn(m, "saveConfig");
     const opts = getCanvasOpts();
 
-    opts.styleApply!({ label: { is_shown: false } });
+    opts.styleApply!({ label: { isShown: false } });
 
     expect(m.isLabelShown).toBe(false);
     expect(renderSpy).toHaveBeenCalled();
@@ -112,7 +112,7 @@ describe("HeatmapManager — style delegation", () => {
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
 
-    expect(opts.styleApply!({ label: { is_shown: true } })).toBe(true);
+    expect(opts.styleApply!({ label: { isShown: true } })).toBe(true);
 
     expect(markLayerUpdated).toHaveBeenCalledWith(m.layerId);
     // LayerApi.setLabel wraps this hook in core/layer/runtime/styleCommit; the

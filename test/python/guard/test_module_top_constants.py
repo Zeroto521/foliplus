@@ -76,7 +76,7 @@ ALLOWLIST: dict[tuple[str, str], str] = {
         "owned by in-flight refactor/py-naming-b1 (#2634); type-shape constant "
         "built from a module-level tuple; module-top placement lands there"
     ),
-    ("foliplus/_asset.py", "_DistSignature"): (
+    ("foliplus/_asset.py", "_DistStamp"): (
         "owned by in-flight refactor/py-naming-b1 (#2634); type-shape constant "
         "built from a module-level tuple; module-top placement lands there"
     ),
@@ -84,11 +84,11 @@ ALLOWLIST: dict[tuple[str, str], str] = {
         "owned by in-flight refactor/py-naming-b1 (#2634); type alias "
         "(Annotated/Union), not a runtime data constant; placement lands there"
     ),
-    ("foliplus/_config_schema/spec.py", "COMMON"): (
+    ("foliplus/_config_schema/spec.py", "COMMON_SCHEMA"): (
         "owned by in-flight refactor/py-naming-b1 (#2634); shared spec-table "
         "constant built from helper calls; module-top placement lands there"
     ),
-    ("foliplus/_config_schema/spec.py", "PRIMITIVES"): (
+    ("foliplus/_config_schema/spec.py", "PRIMITIVE_TAGS"): (
         "owned by in-flight refactor/py-naming-b1 (#2634); shared spec-table "
         "constant built from helper calls; module-top placement lands there"
     ),
@@ -112,7 +112,7 @@ ALLOWLIST: dict[tuple[str, str], str] = {
         "owned by in-flight refactor/py-naming-b1 (#2634); type alias, not a "
         "runtime data constant; placement lands there"
     ),
-    ("foliplus/_typing.py", "Fraction"): (
+    ("foliplus/_typing.py", "UnitInterval"): (
         "owned by in-flight refactor/py-naming-b1 (#2634); type alias, not a "
         "runtime data constant; placement lands there"
     ),

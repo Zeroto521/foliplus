@@ -121,12 +121,12 @@ describe("LayerController", () => {
     // here so the declaration is on the record before renderLabels.
     m.surfaceFor(m.layerRegistry.get("lbl")!);
     m.label.setConfig("lbl", {
-      is_shown: true,
+      isShown: true,
       field: "name",
       color: "",
       size: 12,
       format: NUMBER_FORMAT.AUTO,
-      is_collision_avoided: false,
+      isCollisionAvoided: false,
     });
     // renderLabels ends in refreshLayer (the per-layer repaint) — stubbed
     // here because this fixture's map has no projection; the pane wiring

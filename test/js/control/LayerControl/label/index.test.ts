@@ -119,12 +119,12 @@ const oneLabel = (): L.Layer =>
   mkGroup([mkLeaf({ props: { v: "1200" }, latlng: { lat: 40, lng: -74 } })]);
 
 const CONFIG = {
-  is_shown: true,
+  isShown: true,
   field: "v",
   color: "#ffffff",
   size: 11,
   format: "auto",
-  is_collision_avoided: true,
+  isCollisionAvoided: true,
 } as const;
 
 describe("LabelManager — formatting and fields", () => {
@@ -348,30 +348,30 @@ describe("LabelManager — config", () => {
     });
 
     expect(mgr.getConfig("none")).toEqual({
-      is_shown: false,
+      isShown: false,
       field: "",
       color: "#ffffff",
       size: 11,
       format: "auto",
-      is_collision_avoided: true,
+      isCollisionAvoided: true,
     });
     // Reset target — same shape, independent of any stored user choice.
     expect(mgr.defaultConfig()).toEqual({
-      is_shown: false,
+      isShown: false,
       field: "",
       color: "#ffffff",
       size: 11,
       format: "auto",
-      is_collision_avoided: true,
+      isCollisionAvoided: true,
     });
 
     const config = {
-      is_shown: true,
+      isShown: true,
       field: "name",
       color: "#ff0000",
       size: 16,
       format: "auto" as const,
-      is_collision_avoided: false,
+      isCollisionAvoided: false,
     };
     mgr.setConfig("l1", config);
     expect(mgr.getConfig("l1")).toEqual(config);
@@ -446,7 +446,7 @@ describe("LabelManager — config", () => {
         map,
         layerFind: () => null,
       });
-      expect(mgr.getConfig("none").is_collision_avoided).toBe(false);
+      expect(mgr.getConfig("none").isCollisionAvoided).toBe(false);
     } finally {
       (window as { CONFIG?: Record<string, unknown> }).CONFIG = saved;
     }
@@ -533,7 +533,7 @@ describe("LabelManager — author-declared label", () => {
       });
       mgr.setConfig("a", {
         ...CONFIG,
-        is_shown: true,
+        isShown: true,
         field: "v",
         format: NUMBER_FORMAT.COMMA,
       });
@@ -562,7 +562,7 @@ describe("LabelManager — author-declared label", () => {
           });
           mgr.setConfig("a", {
             ...CONFIG,
-            is_shown: true,
+            isShown: true,
             field: "v",
             format: NUMBER_FORMAT.COMMA,
           });
@@ -579,26 +579,23 @@ describe("LabelManager — author-declared label", () => {
   });
 
   it("reads the normalised declaration from CONF data", () => {
-    // is_shown: true is what Python derives from a declared field; the record is
+    // isShown: true is what Python derives from a declared field; the record is
     // the complete fact, so the reader consumes it instead of re-deriving it.
-    withDeclared(
-      { field: "store", format: NUMBER_FORMAT.COMMA, is_shown: true },
-      () => {
-        const { map } = makeMap();
-        const mgr = new LabelManager({
-          config: window.CONFIG,
-          map,
-          layerFind: () => null,
-        });
+    withDeclared({ field: "store", format: NUMBER_FORMAT.COMMA, isShown: true }, () => {
+      const { map } = makeMap();
+      const mgr = new LabelManager({
+        config: window.CONFIG,
+        map,
+        layerFind: () => null,
+      });
 
-        const config = mgr.getConfig("l1");
-        expect(config.field).toBe("store");
-        expect(config.format).toBe(NUMBER_FORMAT.COMMA);
-        // The page-level default still owns an undeclared collide.
-        expect(config.is_collision_avoided).toBe(true);
-        expect(config.is_shown).toBe(true);
-      },
-    );
+      const config = mgr.getConfig("l1");
+      expect(config.field).toBe("store");
+      expect(config.format).toBe(NUMBER_FORMAT.COMMA);
+      // The page-level default still owns an undeclared collide.
+      expect(config.isCollisionAvoided).toBe(true);
+      expect(config.isShown).toBe(true);
+    });
   });
 
   it("reads only the normalised CONF fact, not the raw layer namespace", () => {
@@ -640,7 +637,7 @@ describe("LabelManager — author-declared label", () => {
 
         const config = mgr.getConfig("l1");
         expect(config.field).toBe(CONST.DEFAULT_LABEL.field);
-        expect(config.is_shown).toBe(CONST.DEFAULT_LABEL.is_shown);
+        expect(config.isShown).toBe(CONST.DEFAULT_LABEL.isShown);
         expect(warn).not.toHaveBeenCalled();
       });
     } finally {
@@ -666,7 +663,7 @@ describe("LabelManager — author-declared label", () => {
         expect(config.field).toBe("store");
         // The declaration is PARTIAL: an undeclared collide must stay off, not
         // be coerced to true. This is what coerceLabelFields would clobber.
-        expect(config.is_collision_avoided).toBe(false);
+        expect(config.isCollisionAvoided).toBe(false);
       },
     );
   });
@@ -675,7 +672,7 @@ describe("LabelManager — author-declared label", () => {
     withConfig(
       {
         isLabelCollisionAvoided: false,
-        data: [{ id: "l1", label: { field: "store", is_collision_avoided: true } }],
+        data: [{ id: "l1", label: { field: "store", isCollisionAvoided: true } }],
       },
       () => {
         const { map } = makeMap();
@@ -685,7 +682,7 @@ describe("LabelManager — author-declared label", () => {
           layerFind: () => null,
         });
 
-        expect(mgr.getConfig("l1").is_collision_avoided).toBe(true);
+        expect(mgr.getConfig("l1").isCollisionAvoided).toBe(true);
       },
     );
   });
@@ -708,8 +705,8 @@ describe("LabelManager — author-declared label", () => {
     });
   });
 
-  it("keeps labels off when the author declares is_shown: false", () => {
-    withDeclared({ field: "store", is_shown: false }, () => {
+  it("keeps labels off when the author declares isShown: false", () => {
+    withDeclared({ field: "store", isShown: false }, () => {
       const { map } = makeMap();
       const mgr = new LabelManager({
         config: window.CONFIG,
@@ -719,7 +716,7 @@ describe("LabelManager — author-declared label", () => {
 
       const config = mgr.getConfig("l1");
       expect(config.field).toBe("store");
-      expect(config.is_shown).toBe(false);
+      expect(config.isShown).toBe(false);
     });
   });
 
@@ -817,7 +814,7 @@ describe("LabelManager — render & plan", () => {
       map,
       layerFind: () => oneLabel(),
     });
-    mgr.setConfig("a", { ...CONFIG, is_shown: false });
+    mgr.setConfig("a", { ...CONFIG, isShown: false });
 
     expect(mgr.renderLabels("a")).toHaveLength(0);
     expect(Object.keys(panes)).toHaveLength(0);
@@ -873,7 +870,7 @@ describe("LabelManager — render & plan", () => {
       map,
       layerFind: () => group,
     });
-    mgr.setConfig("a", { ...CONFIG, is_collision_avoided: false });
+    mgr.setConfig("a", { ...CONFIG, isCollisionAvoided: false });
     mgr.renderLabels("a");
 
     // Both survive: same spot, but the layer opted out of thinning.
@@ -1495,12 +1492,12 @@ describe("a layer that gains labelable content gets the stored intent on its new
     applyProjection(ui, "overlay1");
 
     manager.label.setConfig("overlay1", {
-      is_shown: true,
+      isShown: true,
       field: "v",
       color: "#ffffff",
       size: 11,
       format: "auto",
-      is_collision_avoided: true,
+      isCollisionAvoided: true,
     });
     (manager.layerRegistry.get("overlay1") as { layer: L.Layer }).layer = labelLayer();
     // The probe runs on the next surface resolution — the same read the
@@ -1562,12 +1559,12 @@ describe("a layer that gains labelable content gets the stored intent on its new
     } as never);
     mgr2.applyLayerAlpha("late", 0.4);
     mgr2.setConfig("late", {
-      is_shown: true,
+      isShown: true,
       field: "name",
       color: "#fff",
       size: 11,
       format: "auto",
-      is_collision_avoided: true,
+      isCollisionAvoided: true,
     });
     mgr2.renderLabels("late");
     // The mock canvas's setLayerAlpha must have been called at mount with
@@ -1675,7 +1672,7 @@ describe("LabelManager — per-layer repaint", () => {
     const mgr = multiLayer(3);
     clearPaints();
 
-    mgr.setConfig("L2", { ...CONFIG, is_shown: false });
+    mgr.setConfig("L2", { ...CONFIG, isShown: false });
     mgr.renderLabels("L2");
 
     expect(totalPaints()).toBe(1);
@@ -1719,7 +1716,7 @@ describe("LabelManager — clearing labels drops their pan plan", () => {
     expect(painted()).toHaveLength(1);
 
     // show=false: the canvas is painted empty and the plan must die with it.
-    mgr.setConfig("a", { ...CONFIG, is_shown: false });
+    mgr.setConfig("a", { ...CONFIG, isShown: false });
     expect(mgr.renderLabels("a")).toEqual([]);
     expect(c.paint.mock.calls.at(-1)![0]).toEqual([]);
     c.paint.mockClear();
@@ -1755,7 +1752,7 @@ describe("LabelManager — clearing labels drops their pan plan", () => {
     const canvasA = mocks.instances.at(-2)!;
     const canvasB = mocks.instances.at(-1)!;
 
-    mgr.setConfig("a", { ...CONFIG, is_shown: false });
+    mgr.setConfig("a", { ...CONFIG, isShown: false });
     mgr.renderLabels("a");
     canvasA!.paint.mockClear();
     canvasB!.paint.mockClear();
@@ -2041,7 +2038,7 @@ describe("LabelManager — one plan record per layer", () => {
     expect(planOf(mgr).has("a")).toBe(true);
 
     // show=false: the canvas stays mounted and painted empty, the plan dies.
-    mgr.setConfig("a", { ...CONFIG, is_shown: false });
+    mgr.setConfig("a", { ...CONFIG, isShown: false });
     expect(mgr.renderLabels("a")).toEqual([]);
     expect(planOf(mgr).has("a")).toBe(false);
 
@@ -2094,7 +2091,7 @@ describe("LabelManager — one plan record per layer", () => {
     await frame();
     assertInvariant("pan fallback");
 
-    mgr.setConfig("a", { ...CONFIG, is_shown: false });
+    mgr.setConfig("a", { ...CONFIG, isShown: false });
     mgr.renderLabels("a");
     assertInvariant("clear");
 

@@ -47,3 +47,36 @@ def wire_key(name: str) -> str:
         return name
     head, *rest = name.split("_")
     return head + "".join(part.capitalize() for part in rest)
+
+
+def wire_value(value: object, *, skip: bool = False) -> object:
+    """Recursively map every dict key of a CONFIG value to camelCase.
+
+    This is the nested half of the wire rule: the top-level contract keys are
+    mapped by :func:`wire_key` at the exits, and the value dicts they carry
+    (``data[].is_shown``, ``fill_author.per_feature``, ``folders[].is_folded``)
+    are mapped here so the runtime payload and the generated TS shape spell the
+    same camelCase name.
+
+    A list is walked element-wise; a scalar passes through unchanged. A tuple
+    is left as-is — shape descriptors carry tuples as union/optional markers
+    whose members are literal vocabulary values, never wire keys.
+
+    ``skip`` marks a value dict whose keys are *not* wire keys — the sole case
+    is ``provider_config`` (SearchControl), where the keys are data names the
+    author chose (``base_url``, ``throttle_ms``). Those keys keep the spelling
+    the shape grammar declares, so ``wire_value`` returns the value unchanged
+    instead of recursing into it.
+    """
+    if skip:
+        return value
+    if isinstance(value, dict):
+        return {wire_key(k): wire_value(v) for k, v in value.items()}
+    if isinstance(value, list):
+        return [wire_value(v) for v in value]
+    if isinstance(value, tuple):
+        # Shape descriptors carry tuples as union/optional markers whose members
+        # are literal vocabulary values or a nested dict; walk the dicts, leave
+        # the literal strings alone (wire_key is a no-op on a single word).
+        return tuple(wire_value(v) for v in value)
+    return value

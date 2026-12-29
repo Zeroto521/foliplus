@@ -119,6 +119,7 @@ def derive_schema(cls: type[BaseControl]) -> ControlSchema:
             note=meta.note if meta else "",
             shape=shape,
             name=meta.name if meta else None,
+            value_dict=meta.value_dict if meta else False,
         )
         config_name = (meta.config_key if meta else None) or name
         if config_name in out:
@@ -171,6 +172,7 @@ def derive_schema(cls: type[BaseControl]) -> ControlSchema:
                 meta.note
                 or "Layer list collected from the parent map at render time via _extra_config."
             ),
+            value_dict=meta.value_dict,
         )
 
     return out

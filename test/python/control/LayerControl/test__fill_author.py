@@ -38,7 +38,7 @@ def test_scale_controls_are_reachable_through_a_feature_group():
     html = m.get_root().render()
     entry = _conf(html)["data"][0]
 
-    assert entry["fill_author"]["scale"]["column"] == "score"
+    assert entry["fillAuthor"]["scale"]["column"] == "score"
 
 
 def test_scale_does_not_read_a_map_it_is_not_attached_to():
@@ -52,4 +52,4 @@ def test_scale_does_not_read_a_map_it_is_not_attached_to():
     html = _render(layer)
     entry = _conf(html)["data"][0]
 
-    assert "scale" not in entry["fill_author"]
+    assert "scale" not in entry["fillAuthor"]

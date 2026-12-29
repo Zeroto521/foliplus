@@ -228,6 +228,10 @@ class SearchControl(BaseControl):
             FieldSpec(
                 ts="string | CustomProvider",
                 note="Built-in provider id or a custom CustomProvider dict.",
+                # A custom provider dict's keys (base_url, throttle_ms, headers,
+                # suggest/search/reverse) are data names the author chose, not
+                # wire keys — keep the snake_case the CustomProvider type reads.
+                value_dict=True,
             ),
         ] = "nominatim",
         provider_config: Annotated[
@@ -242,6 +246,7 @@ class SearchControl(BaseControl):
                 },
                 note="Overrides for a built-in provider; only valid with a "
                 "string provider.",
+                value_dict=True,
             ),
         ] = None,
         is_collapsed_on_outside: bool = True,

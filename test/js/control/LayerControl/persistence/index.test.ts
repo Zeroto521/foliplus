@@ -95,14 +95,14 @@ describe("LayerPersistence", () => {
         annotations: { both: { show: false, field: "old" } },
         layers: {
           // A label-only entry — empty `overrides` survives parse.
-          both: { overrides: [], label: { is_shown: true, field: "new" } },
+          both: { overrides: [], label: { isShown: true, field: "new" } },
         },
       });
 
       const rec = makePersistence().load();
       expect(rec.layers.both).toEqual({
         overrides: [],
-        label: { is_shown: true, field: "new" },
+        label: { isShown: true, field: "new" },
       });
       expect("annotations" in rec).toBe(false);
     });
@@ -209,7 +209,7 @@ describe("LayerPersistence", () => {
         layers: {
           a: {
             overrides: [],
-            label: { is_shown: true, field: "name", format: "auto" },
+            label: { isShown: true, field: "name", format: "auto" },
           },
           b: { overrides: [], label: null },
           c: { overrides: [], label: "not-object" },
@@ -219,7 +219,7 @@ describe("LayerPersistence", () => {
       const p = makePersistence();
 
       expect(p.load().layers).toEqual({
-        a: { overrides: [], label: { is_shown: true, field: "name", format: "auto" } },
+        a: { overrides: [], label: { isShown: true, field: "name", format: "auto" } },
       });
     });
 
@@ -233,43 +233,43 @@ describe("LayerPersistence", () => {
         layers: {
           a: {
             overrides: [],
-            label: { is_shown: true, field: "n", format: "auto", color: "#fff" },
+            label: { isShown: true, field: "n", format: "auto", color: "#fff" },
           },
           b: {
             overrides: [],
-            label: { is_shown: true, field: "n", format: "auto", color: "#ABC" },
+            label: { isShown: true, field: "n", format: "auto", color: "#ABC" },
           },
           c: {
             overrides: [],
-            label: { is_shown: true, field: "n", format: "auto", color: "#ff0000" },
+            label: { isShown: true, field: "n", format: "auto", color: "#ff0000" },
           },
           d: {
             overrides: [],
-            label: { is_shown: true, field: "n", format: "auto", color: "#FF0000" },
+            label: { isShown: true, field: "n", format: "auto", color: "#FF0000" },
           },
         },
       });
       const layers = makePersistence().load().layers;
       expect(layers.a?.label).toEqual({
-        is_shown: true,
+        isShown: true,
         field: "n",
         format: "auto",
         color: "#ffffff",
       });
       expect(layers.b?.label).toEqual({
-        is_shown: true,
+        isShown: true,
         field: "n",
         format: "auto",
         color: "#aabbcc",
       });
       expect(layers.c?.label).toEqual({
-        is_shown: true,
+        isShown: true,
         field: "n",
         format: "auto",
         color: "#ff0000",
       });
       expect(layers.d?.label).toEqual({
-        is_shown: true,
+        isShown: true,
         field: "n",
         format: "auto",
         color: "#FF0000",
@@ -286,59 +286,59 @@ describe("LayerPersistence", () => {
         layers: {
           a: {
             overrides: [],
-            label: { is_shown: true, field: "n", format: "auto", color: "red" },
+            label: { isShown: true, field: "n", format: "auto", color: "red" },
           },
           b: {
             overrides: [],
-            label: { is_shown: true, field: "n", format: "auto", color: "#ffff" },
+            label: { isShown: true, field: "n", format: "auto", color: "#ffff" },
           },
           c: {
             overrides: [],
-            label: { is_shown: true, field: "n", format: "auto", color: "123" },
+            label: { isShown: true, field: "n", format: "auto", color: "123" },
           },
           d: {
             overrides: [],
-            label: { is_shown: true, field: "n", format: "auto", color: 42 },
+            label: { isShown: true, field: "n", format: "auto", color: 42 },
           },
           e: {
             overrides: [],
-            label: { is_shown: true, field: "n", format: "auto", color: null },
+            label: { isShown: true, field: "n", format: "auto", color: null },
           },
-          f: { overrides: [], label: { is_shown: true, field: "n", format: "auto" } },
+          f: { overrides: [], label: { isShown: true, field: "n", format: "auto" } },
         },
       });
       const layers = makePersistence().load().layers;
       expect(layers.a?.label).toEqual({
-        is_shown: true,
+        isShown: true,
         field: "n",
         format: "auto",
         color: "red",
       });
       expect(layers.b?.label).toEqual({
-        is_shown: true,
+        isShown: true,
         field: "n",
         format: "auto",
         color: "#ffff",
       });
       expect(layers.c?.label).toEqual({
-        is_shown: true,
+        isShown: true,
         field: "n",
         format: "auto",
         color: "123",
       });
       expect(layers.d?.label).toEqual({
-        is_shown: true,
+        isShown: true,
         field: "n",
         format: "auto",
         color: 42,
       });
       expect(layers.e?.label).toEqual({
-        is_shown: true,
+        isShown: true,
         field: "n",
         format: "auto",
         color: null,
       });
-      expect(layers.f?.label).toEqual({ is_shown: true, field: "n", format: "auto" });
+      expect(layers.f?.label).toEqual({ isShown: true, field: "n", format: "auto" });
     });
 
     it("passes unknown label fields through (future dims, e.g. position)", () => {
@@ -350,7 +350,7 @@ describe("LayerPersistence", () => {
         layers: {
           b: {
             overrides: [],
-            label: { is_shown: false, field: "n", position: "center" },
+            label: { isShown: false, field: "n", position: "center" },
           },
         },
       });

@@ -143,7 +143,7 @@ class TestLayerControlRolesConfig:
         ctrl = LayerControl(roles={"overlay": {"is_folded": True}})
         cfg = ctrl._build_config()
         assert cfg["roles"] == {
-            "overlay": {"is_folded": True},
+            "overlay": {"isFolded": True},
             "base": {},
         }
 

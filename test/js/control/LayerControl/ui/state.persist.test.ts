@@ -235,7 +235,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
               nullish: { overrides: [], label: null },
               valid: {
                 overrides: [],
-                label: { is_shown: true, field: "name", format: "auto" },
+                label: { isShown: true, field: "name", format: "auto" },
               },
             },
           }),
@@ -426,7 +426,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
             borderWeight: 4,
             opacity: 0.35,
             zoomRange: [3, 12] as [number, number],
-            label: { is_shown: true, field: "name", format: "auto" },
+            label: { isShown: true, field: "name", format: "auto" },
             name: "Renamed",
           },
         },
@@ -445,7 +445,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
       c: {
         label: {
           configEntries: () => [
-            ["overlay1", { is_shown: true, field: "name", format: "auto" }],
+            ["overlay1", { isShown: true, field: "name", format: "auto" }],
           ],
         },
       },
@@ -793,10 +793,10 @@ describe("authorFoldedFolders derivation from CONF.folders", () => {
   it("derives the author default folded set on loadPersistedState", () => {
     window.CONFIG.folders = {
       overlay: [
-        { name: "业务数据", is_folded: true },
-        { name: "边界", is_folded: false },
+        { name: "业务数据", isFolded: true },
+        { name: "边界", isFolded: false },
       ],
-      base: [{ name: "底图", is_folded: true }],
+      base: [{ name: "底图", isFolded: true }],
     };
     const { ui } = initFixture({
       data: [
@@ -838,7 +838,7 @@ describe("authorFoldedFolders derivation from CONF.folders", () => {
 
   it("keeps author defaults separate from the user foldedRoles", () => {
     window.CONFIG.folders = {
-      overlay: [{ name: "业务数据", is_folded: true }],
+      overlay: [{ name: "业务数据", isFolded: true }],
       base: [],
     };
     seedControlFold({ overlay: true });
@@ -869,8 +869,8 @@ describe("authorFoldedFolders derivation from CONF.folders", () => {
     // expands it; a reload must keep it expanded (not snap back to the author
     // default). The false entry in the Record is what carries the opinion.
     window.CONFIG.roles = {
-      overlay: { is_folded: true },
-      base: { is_folded: false },
+      overlay: { isFolded: true },
+      base: { isFolded: false },
     };
     seedControlFold({ overlay: false });
     const { ui } = initFixture({

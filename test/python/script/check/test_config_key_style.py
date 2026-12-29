@@ -67,33 +67,33 @@ class TestTsProperties:
         )
         assert mod.ts_property_violations(source, "schema.ts") == []
 
-    def test_camel_property_is_reported_with_its_line(self):
-        source = "type X = {\n  zoomRange?: string;\n};\n"
+    def test_snake_property_is_reported_with_its_line(self):
+        source = "type X = {\n  zoom_range?: string;\n};\n"
         assert mod.ts_property_violations(source, "schema.ts") == [
-            "schema.ts:2: contract key 'zoomRange' is not snake_case"
+            "schema.ts:2: contract key 'zoom_range' is not camelCase"
         ]
 
     def test_inline_object_member_is_checked(self):
-        source = "type X = { nested: { fillAuthor: string } };\n"
+        source = "type X = { nested: { fill_author: string } };\n"
         violations = mod.ts_property_violations(source, "schema.ts")
         assert violations == [
-            "schema.ts:1: contract key 'fillAuthor' is not snake_case"
+            "schema.ts:1: contract key 'fill_author' is not camelCase"
         ]
 
-    def test_readonly_camel_member_is_reported(self):
-        source = "interface X {\n  readonly zoomRange?: string;\n}\n"
-        assert mod.ts_property_violations(source, "schema.ts") == [
-            "schema.ts:2: contract key 'zoomRange' is not snake_case"
-        ]
-
-    def test_comma_separated_camel_member_is_reported(self):
-        source = "type X = { min: number, zoomRange?: string };\n"
-        assert mod.ts_property_violations(source, "schema.ts") == [
-            "schema.ts:1: contract key 'zoomRange' is not snake_case"
-        ]
-
-    def test_readonly_snake_member_passes(self):
+    def test_readonly_snake_member_is_reported(self):
         source = "interface X {\n  readonly zoom_range?: string;\n}\n"
+        assert mod.ts_property_violations(source, "schema.ts") == [
+            "schema.ts:2: contract key 'zoom_range' is not camelCase"
+        ]
+
+    def test_comma_separated_snake_member_is_reported(self):
+        source = "type X = { min: number, zoom_range?: string };\n"
+        assert mod.ts_property_violations(source, "schema.ts") == [
+            "schema.ts:1: contract key 'zoom_range' is not camelCase"
+        ]
+
+    def test_readonly_camel_member_passes(self):
+        source = "interface X {\n  readonly zoomRange?: string;\n}\n"
         assert mod.ts_property_violations(source, "schema.ts") == []
 
     def test_modifier_word_as_a_member_name_passes(self):
@@ -128,14 +128,20 @@ class TestTsProperties:
             "schema.ts:2: contract key 'border_color' is not camelCase"
         ]
 
-    def test_camel_key_in_named_type_is_reported(self):
-        source = "type LayerData = {\n  isShown: boolean;\n};\n"
+    def test_snake_key_in_named_type_is_reported(self):
+        source = "type LayerData = {\n  is_shown: boolean;\n};\n"
         assert mod.ts_property_violations(source, "schema.ts") == [
-            "schema.ts:2: contract key 'isShown' is not snake_case"
+            "schema.ts:2: contract key 'is_shown' is not camelCase"
         ]
 
-    def test_snake_properties_pass(self):
-        source = "type X = {\n  zoom_range?: { min: number; max: number };\n};\n"
+    def test_value_dict_alias_keeps_snake(self):
+        # A value-dict alias (provider_config's ProviderOverrides) holds
+        # author-chosen data names, not wire keys, so they stay snake_case.
+        source = "type ProviderOverrides = {\n  base_url?: string;\n};\n"
+        assert mod.ts_property_violations(source, "schema.ts") == []
+
+    def test_camel_properties_pass(self):
+        source = "type X = {\n  zoomRange?: { min: number; max: number };\n};\n"
         assert mod.ts_property_violations(source, "schema.ts") == []
 
     def test_comments_are_not_checked(self):
@@ -143,9 +149,9 @@ class TestTsProperties:
         assert mod.ts_property_violations(source, "schema.ts") == []
 
     def test_block_comments_keep_line_numbers(self):
-        source = "/*\n * camelCaseKey\n */\ntype X = {\n  badKey: string;\n};\n"
+        source = "/*\n * camelCaseKey\n */\ntype X = {\n  bad_key: string;\n};\n"
         assert mod.ts_property_violations(source, "schema.ts") == [
-            "schema.ts:5: contract key 'badKey' is not snake_case"
+            "schema.ts:5: contract key 'bad_key' is not camelCase"
         ]
 
     def test_index_signature_is_not_a_property_key(self):
@@ -175,7 +181,7 @@ class TestDump:
             "is not camelCase"
         ]
 
-    def test_camel_shape_key_is_reported(self):
+    def test_snake_shape_key_is_reported(self):
         payload = {
             "version": 1,
             "common": {},
@@ -183,16 +189,34 @@ class TestDump:
                 "LayerControl": {
                     "data": {
                         "ts": "array",
-                        "shape": [{"fillAuthor": {"ts": "object"}}],
+                        "shape": [{"fill_author": {"ts": "object"}}],
                     }
                 }
             },
         }
         violations = mod.dump_violations(payload, "dump")
         assert violations == [
-            "dump:controls.LayerControl.data.shape[0].fillAuthor: contract key "
-            "'fillAuthor' is not snake_case"
+            "dump:controls.LayerControl.data.shape[0].fill_author: contract key "
+            "'fill_author' is not camelCase"
         ]
+
+    def test_value_dict_shape_keys_stay_snake(self):
+        payload = {
+            "version": 1,
+            "common": {},
+            "controls": {
+                "SearchControl": {
+                    "providerConfig": {
+                        "value_dict": True,
+                        "shape": {
+                            "base_url": ("string", "?"),
+                            "throttle_ms": ("number", "?"),
+                        },
+                    }
+                }
+            },
+        }
+        assert mod.dump_violations(payload, "dump") == []
 
     def test_metadata_keys_are_skipped(self):
         payload = {
@@ -208,7 +232,10 @@ class TestDump:
             "common": {},
             "controls": {
                 "SearchControl": {
-                    "providerConfig": {"shape": {"headers": ({"*": "string"}, "?")}}
+                    "providerConfig": {
+                        "value_dict": True,
+                        "shape": {"headers": ({"*": "string"}, "?")},
+                    }
                 }
             },
         }

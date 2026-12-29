@@ -157,12 +157,12 @@ describe("LayerUI style panel", () => {
     // the old fields while the picker would resolve a new default field, so the
     // map and the panel would disagree until the user touched a control.
     manager.label.setConfig("overlay1", {
-      is_shown: true,
+      isShown: true,
       field: "count",
       format: NUMBER_FORMAT.AUTO,
       color: CONST.DEFAULT_LABEL.color,
       size: CONST.DEFAULT_LABEL.size,
-      is_collision_avoided: true,
+      isCollisionAvoided: true,
     });
     const renderLabels = vi.spyOn(manager.label, "renderLabels");
 
@@ -173,12 +173,12 @@ describe("LayerUI style panel", () => {
 
   it("does not re-render a layer whose labels are off", () => {
     manager.label.setConfig("overlay1", {
-      is_shown: false,
+      isShown: false,
       field: "",
       format: NUMBER_FORMAT.AUTO,
       color: CONST.DEFAULT_LABEL.color,
       size: CONST.DEFAULT_LABEL.size,
-      is_collision_avoided: true,
+      isCollisionAvoided: true,
     });
     const renderLabels = vi.spyOn(manager.label, "renderLabels");
 
@@ -217,12 +217,12 @@ describe("LayerUI style panel", () => {
   it("applyStyleLabelState seeds a stored config for a layer that has none", () => {
     ui.intentStore.seedValues("label", {
       overlay1: {
-        is_shown: true,
+        isShown: true,
         field: "count",
         format: NUMBER_FORMAT.AUTO,
         color: CONST.DEFAULT_LABEL.color,
         size: CONST.DEFAULT_LABEL.size,
-        is_collision_avoided: true,
+        isCollisionAvoided: true,
       },
     });
     const setConfig = vi.spyOn(manager.label, "setConfig");
@@ -231,12 +231,12 @@ describe("LayerUI style panel", () => {
     ui.applyStyleLabelState();
 
     expect(setConfig).toHaveBeenCalledWith("overlay1", {
-      is_shown: true,
+      isShown: true,
       field: "count",
       color: CONST.DEFAULT_LABEL.color,
       size: CONST.DEFAULT_LABEL.size,
       format: NUMBER_FORMAT.AUTO,
-      is_collision_avoided: true,
+      isCollisionAvoided: true,
     });
     expect(renderLabels).toHaveBeenCalledWith("overlay1");
   });
@@ -244,12 +244,12 @@ describe("LayerUI style panel", () => {
   it("applyStyleLabelState falls back for non-typed stored color/size", () => {
     ui.intentStore.seedValues("label", {
       overlay1: {
-        is_shown: true,
+        isShown: true,
         field: "count",
         color: 42 as unknown as string,
         size: "big" as unknown as number,
         format: NUMBER_FORMAT.AUTO,
-        is_collision_avoided: true,
+        isCollisionAvoided: true,
       },
     });
     const setConfig = vi.spyOn(manager.label, "setConfig");
@@ -268,12 +268,12 @@ describe("LayerUI style panel", () => {
   it("applyStyleLabelState normalizes a stored short hex color and clamps size", () => {
     ui.intentStore.seedValues("label", {
       overlay1: {
-        is_shown: true,
+        isShown: true,
         field: "count",
         color: "#abc",
         size: 99,
         format: NUMBER_FORMAT.AUTO,
-        is_collision_avoided: true,
+        isCollisionAvoided: true,
       },
     });
     const setConfig = vi.spyOn(manager.label, "setConfig");
@@ -295,21 +295,21 @@ describe("LayerUI style panel", () => {
     // snapshot over the live config, silently reverting whatever the user had
     // changed since the page loaded.
     manager.label.setConfig("overlay1", {
-      is_shown: false,
+      isShown: false,
       field: "",
       format: NUMBER_FORMAT.AUTO,
       color: CONST.DEFAULT_LABEL.color,
       size: CONST.DEFAULT_LABEL.size,
-      is_collision_avoided: true,
+      isCollisionAvoided: true,
     });
     ui.intentStore.seedValues("label", {
       overlay1: {
-        is_shown: true,
+        isShown: true,
         field: "count",
         format: NUMBER_FORMAT.AUTO,
         color: CONST.DEFAULT_LABEL.color,
         size: CONST.DEFAULT_LABEL.size,
-        is_collision_avoided: true,
+        isCollisionAvoided: true,
       },
     });
     const setConfig = vi.spyOn(manager.label, "setConfig");
@@ -319,7 +319,7 @@ describe("LayerUI style panel", () => {
 
     expect(setConfig).not.toHaveBeenCalled();
     expect(renderLabels).not.toHaveBeenCalled();
-    expect(manager.label.getConfig("overlay1").is_shown).toBe(false);
+    expect(manager.label.getConfig("overlay1").isShown).toBe(false);
   });
 
   it("applyStyleLabelState renders a shown config that names no field", () => {
@@ -327,12 +327,12 @@ describe("LayerUI style panel", () => {
     // must still render (renderLabels resolves the layer's default pick).
     ui.intentStore.seedValues("label", {
       overlay1: {
-        is_shown: true,
+        isShown: true,
         field: "",
         color: CONST.DEFAULT_LABEL.color,
         size: CONST.DEFAULT_LABEL.size,
         format: NUMBER_FORMAT.AUTO,
-        is_collision_avoided: true,
+        isCollisionAvoided: true,
       },
     });
     const renderLabels = vi.spyOn(manager.label, "renderLabels");
@@ -345,12 +345,12 @@ describe("LayerUI style panel", () => {
   it("applyStyleLabelState skips configs that are switched off", () => {
     ui.intentStore.seedValues("label", {
       overlay1: {
-        is_shown: false,
+        isShown: false,
         field: "count",
         color: CONST.DEFAULT_LABEL.color,
         size: CONST.DEFAULT_LABEL.size,
         format: NUMBER_FORMAT.AUTO,
-        is_collision_avoided: true,
+        isCollisionAvoided: true,
       },
     });
     const renderLabels = vi.spyOn(manager.label, "renderLabels");
@@ -359,7 +359,7 @@ describe("LayerUI style panel", () => {
     ui.applyStyleLabelState();
 
     expect(renderLabels).not.toHaveBeenCalled();
-    // …and it clears instead: a stored `is_shown: false` applied over labels left
+    // …and it clears instead: a stored `isShown: false` applied over labels left
     // on the map would leave the toggle reading off above visible labels.
     expect(clearLabels).toHaveBeenCalledWith("overlay1");
   });
@@ -367,12 +367,12 @@ describe("LayerUI style panel", () => {
   it("applyStyleLabelState skips stale ids whose layers are gone", () => {
     ui.intentStore.seedValues("label", {
       ghost: {
-        is_shown: true,
+        isShown: true,
         field: "count",
         format: NUMBER_FORMAT.AUTO,
         color: CONST.DEFAULT_LABEL.color,
         size: CONST.DEFAULT_LABEL.size,
-        is_collision_avoided: true,
+        isCollisionAvoided: true,
       },
     });
     const setConfig = vi.spyOn(manager.label, "setConfig");

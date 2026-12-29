@@ -13,7 +13,7 @@ import foliplus
 from .derive import derive_schema
 from .spec import COMMON_SCHEMA, ControlSchema, FieldSpec
 from .tag import UNSET, verify_tags
-from .wire import wire_key
+from .wire import wire_key, wire_value
 
 if TYPE_CHECKING:
     from ..BaseControl import BaseControl
@@ -118,12 +118,22 @@ def schema_to_field_dicts(schema: ControlSchema) -> dict[str, dict[str, Any]]:
         }
         if spec.values is not None:
             entry["values"] = list(spec.values)
+        if spec.value_dict:
+            # A value-dict field keeps its shape keys snake_case on the wire
+            # (the author chose those names); emitted so the case guard can
+            # skip the wire conversion for exactly this field.
+            entry["value_dict"] = True
         if spec.note:
             entry["note"] = spec.note
         if spec.default is not UNSET:
             entry["default"] = spec.default
         if spec.shape is not None:
-            entry["shape"] = spec.shape
+            # A shape's named keys are the nested wire keys the TS side reads
+            # (``data[].is_shown``, ``fill_author.per_feature``), so they are
+            # walked through wire_value to the camelCase form — except for a
+            # value-dict field (provider_config), whose keys are author-chosen
+            # names and keep the declared snake_case spelling.
+            entry["shape"] = wire_value(spec.shape, skip=spec.value_dict)
         if spec.name is not None:
             # The alias name is a TS type name (PascalCase), never a wire key,
             # so wire_key is a no-op here — applied unconditionally so the

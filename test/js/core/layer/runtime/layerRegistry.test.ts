@@ -86,11 +86,11 @@ describe("LayerRegistry", () => {
       expect(info.metaProvider).toBeNull();
     });
 
-    it("carries the author's declared is_shown, false included", () => {
-      expect(registry.createLayerInfo({ id: "test", is_shown: false }).is_shown).toBe(
+    it("carries the author's declared isShown, false included", () => {
+      expect(registry.createLayerInfo({ id: "test", isShown: false }).isShown).toBe(
         false,
       );
-      expect(registry.createLayerInfo({ id: "test", is_shown: true }).is_shown).toBe(
+      expect(registry.createLayerInfo({ id: "test", isShown: true }).isShown).toBe(
         true,
       );
     });
@@ -99,7 +99,7 @@ describe("LayerRegistry", () => {
       // Not normalized to `true` here: the registry must not invent a value
       // the caller never gave. The seed sites apply folium's default, so a
       // reader that forgets to would be the bug, not a silent `true`.
-      expect(registry.createLayerInfo({ id: "test" }).is_shown).toBeUndefined();
+      expect(registry.createLayerInfo({ id: "test" }).isShown).toBeUndefined();
     });
 
     it("keeps the stored show when a re-registration omits it", () => {
@@ -107,17 +107,17 @@ describe("LayerRegistry", () => {
       // dropping the author's `show` there would resurrect a hidden layer.
       const info = registry.createLayerInfo(
         { id: "overlay1" },
-        registry.createLayerInfo({ id: "overlay1", is_shown: false }),
+        registry.createLayerInfo({ id: "overlay1", isShown: false }),
       );
-      expect(info.is_shown).toBe(false);
+      expect(info.isShown).toBe(false);
     });
 
     it("lets an explicit show win on re-registration", () => {
       const info = registry.createLayerInfo(
-        { id: "overlay1", is_shown: true },
-        registry.createLayerInfo({ id: "overlay1", is_shown: false }),
+        { id: "overlay1", isShown: true },
+        registry.createLayerInfo({ id: "overlay1", isShown: false }),
       );
-      expect(info.is_shown).toBe(true);
+      expect(info.isShown).toBe(true);
     });
 
     it("keeps the current name when a layer is re-registered", () => {

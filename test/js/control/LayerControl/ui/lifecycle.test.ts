@@ -738,7 +738,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
     // to be queued at all.
     ui.c.label.setConfig("grp1", {
       ...ui.c.label.defaultConfig(),
-      is_shown: true,
+      isShown: true,
       field: "name",
     });
     FILL_DIMENSION.write!(ui, "grp1", { color: "#ff0000" });
@@ -792,7 +792,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
     FILL_DIMENSION.write!(ui, "grp1", { color: "#ff0000" });
     ui.c.label.setConfig("grp1", {
       ...ui.c.label.defaultConfig(),
-      is_shown: true,
+      isShown: true,
       field: "name",
     });
     ensureEvents(map).emit(EVENTS.LAYER_CONTENT_CHANGED, { id: "grp1" });
@@ -806,7 +806,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
     const renderLabels = vi.spyOn(ui.c.label, "renderLabels").mockReturnValue([]);
     ui.c.label.setConfig("grp1", {
       ...ui.c.label.defaultConfig(),
-      is_shown: true,
+      isShown: true,
       field: "name",
     });
     // An empty group has no labelable field: the surface declares the

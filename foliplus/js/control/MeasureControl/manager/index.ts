@@ -389,12 +389,12 @@ class MeasureManager {
       styleApply: patch => {
         const label = patch.label ?? {};
         let painted = false;
-        if (typeof label.is_shown === "boolean") {
-          this.setLabelsVisible(label.is_shown);
+        if (typeof label.isShown === "boolean") {
+          this.setLabelsVisible(label.isShown);
           painted = true;
         }
-        if (typeof label.is_collision_avoided === "boolean") {
-          this.setLabelCollide(label.is_collision_avoided);
+        if (typeof label.isCollisionAvoided === "boolean") {
+          this.setLabelCollide(label.isCollisionAvoided);
           painted = true;
         }
         // The announcement is the LayerApi funnel's; the component only

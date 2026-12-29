@@ -213,12 +213,12 @@ describe("LayerController", () => {
       { id: "base1", name: "B", role: "base", layer: { options: {} } },
     ]);
     m.label.setConfig("overlay1", {
-      is_shown: true,
+      isShown: true,
       field: "name",
       color: "#e74c3c",
       size: 12,
       format: "auto",
-      is_collision_avoided: true,
+      isCollisionAvoided: true,
     });
     m.map.hasLayer.mockReturnValue(false);
     const store = makeStore(

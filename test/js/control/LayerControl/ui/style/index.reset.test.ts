@@ -61,7 +61,7 @@ describe("LayerUI style panel", () => {
   const declaredRow = (
     label: NonNullable<ComponentConfig["data"]>[number]["label"],
   ): NonNullable<Parameters<typeof initFixture>[0]>["configData"] => [
-    { id: "overlay1", name: "Polygons", role: "overlay", is_shown: true, label },
+    { id: "overlay1", name: "Polygons", role: "overlay", isShown: true, label },
   ];
 
   beforeEach(() => {
@@ -182,12 +182,12 @@ describe("LayerUI style panel", () => {
   it("reports a throwing reset dimension and still refreshes", () => {
     const item = findItem(ui, "overlay1");
     manager.label.setConfig("overlay1", {
-      is_shown: true,
+      isShown: true,
       field: "count",
       color: CONST.DEFAULT_LABEL.color,
       size: CONST.DEFAULT_LABEL.size,
       format: NUMBER_FORMAT.AUTO,
-      is_collision_avoided: true,
+      isCollisionAvoided: true,
     });
     ui.openStylePanel("overlay1");
     const warn = vi.spyOn(ui.log, "warn").mockImplementation(() => {});
@@ -212,12 +212,12 @@ describe("LayerUI style panel", () => {
     item.focus = focusSpy;
     ui.openStylePanel("overlay1");
     manager.label.setConfig("overlay1", {
-      is_shown: true,
+      isShown: true,
       field: "count",
       format: NUMBER_FORMAT.INT,
       color: CONST.DEFAULT_LABEL.color,
       size: CONST.DEFAULT_LABEL.size,
-      is_collision_avoided: true,
+      isCollisionAvoided: true,
     });
 
     const btn = panelOf(item)!.querySelector(
@@ -232,7 +232,7 @@ describe("LayerUI style panel", () => {
     // The default config, plus the page's collide default injected by getConfig.
     expect(manager.label.getConfig("overlay1")).toEqual({
       ...CONST.DEFAULT_LABEL,
-      is_collision_avoided: true,
+      isCollisionAvoided: true,
     });
     expect(panelOf(item)).toBeDefined();
     expect(focusSpy).not.toHaveBeenCalled();
@@ -250,12 +250,12 @@ describe("LayerUI style panel", () => {
     const item = findItem(ui, "overlay1");
     // A pristine layer disables Reset; the scroll contract needs a live one.
     manager.label.setConfig("overlay1", {
-      is_shown: true,
+      isShown: true,
       field: "count",
       color: CONST.DEFAULT_LABEL.color,
       size: CONST.DEFAULT_LABEL.size,
       format: NUMBER_FORMAT.AUTO,
-      is_collision_avoided: true,
+      isCollisionAvoided: true,
     });
     ui.openStylePanel("overlay1");
     const panel = panelOf(item)!;
@@ -275,12 +275,12 @@ describe("LayerUI style panel", () => {
   it("reset keeps the panel when the refresh has no panel handle", () => {
     const item = findItem(ui, "overlay1");
     manager.label.setConfig("overlay1", {
-      is_shown: true,
+      isShown: true,
       field: "count",
       color: CONST.DEFAULT_LABEL.color,
       size: CONST.DEFAULT_LABEL.size,
       format: NUMBER_FORMAT.AUTO,
-      is_collision_avoided: true,
+      isCollisionAvoided: true,
     });
     ui.openStylePanel("overlay1");
     const panel = panelOf(item)!;
@@ -300,12 +300,12 @@ describe("LayerUI style panel", () => {
     // the map (the same guarantee as the ⋮ menu — #807).
     const item = findItem(ui, "overlay1");
     manager.label.setConfig("overlay1", {
-      is_shown: true,
+      isShown: true,
       field: "count",
       color: CONST.DEFAULT_LABEL.color,
       size: CONST.DEFAULT_LABEL.size,
       format: NUMBER_FORMAT.AUTO,
-      is_collision_avoided: true,
+      isCollisionAvoided: true,
     });
     ui.openStylePanel("overlay1");
     const bubbled = vi.fn();
@@ -322,18 +322,18 @@ describe("LayerUI style panel", () => {
     expect(bubbled).not.toHaveBeenCalled();
   });
 
-  it("reset also restores is_collision_avoided (not just is_shown/field/format)", () => {
-    // Regression: DEFAULT_LABEL alone omits is_collision_avoided, so a user-toggled
+  it("reset also restores isCollisionAvoided (not just isShown/field/format)", () => {
+    // Regression: DEFAULT_LABEL alone omits isCollisionAvoided, so a user-toggled
     // avoid-overlap switch used to survive Reset. defaultConfig() carries it.
     const item = findItem(ui, "overlay1");
     ui.openStylePanel("overlay1");
     manager.label.setConfig("overlay1", {
-      is_shown: true,
+      isShown: true,
       field: "count",
       color: CONST.DEFAULT_LABEL.color,
       size: CONST.DEFAULT_LABEL.size,
       format: NUMBER_FORMAT.AUTO,
-      is_collision_avoided: false,
+      isCollisionAvoided: false,
     });
 
     const btn = panelOf(item)!.querySelector(
@@ -341,7 +341,7 @@ describe("LayerUI style panel", () => {
     ) as HTMLButtonElement;
     btn.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
 
-    expect(manager.label.getConfig("overlay1").is_collision_avoided).toBe(true);
+    expect(manager.label.getConfig("overlay1").isCollisionAvoided).toBe(true);
   });
 
   it("reset drops the entry, so the author's declaration shows through", () => {
@@ -349,16 +349,16 @@ describe("LayerUI style panel", () => {
     // `explore(foliplus=...)`); it is not layer state. Writing the defaults
     // back on Reset would shadow the author's field, and persisting that
     // shadow would keep it for good.
-    setup(declaredRow({ field: "declared", is_shown: true }));
+    setup(declaredRow({ field: "declared", isShown: true }));
     const item = findItem(ui, "overlay1");
     ui.openStylePanel("overlay1");
     manager.label.setConfig("overlay1", {
-      is_shown: true,
+      isShown: true,
       field: "count",
       color: CONST.DEFAULT_LABEL.color,
       size: CONST.DEFAULT_LABEL.size,
       format: NUMBER_FORMAT.AUTO,
-      is_collision_avoided: false,
+      isCollisionAvoided: false,
     });
     expect(manager.label.getConfig("overlay1").field).toBe("count");
 
@@ -373,11 +373,11 @@ describe("LayerUI style panel", () => {
 
     expect(manager.label.hasConfig("overlay1")).toBe(false);
     expect(manager.label.getConfig("overlay1").field).toBe("declared");
-    // The declaration implies is_shown, so the labels are back on — Reset returns the
+    // The declaration implies isShown, so the labels are back on — Reset returns the
     // layer to the author's default, not to "labels off".
-    expect(manager.label.getConfig("overlay1").is_shown).toBe(true);
+    expect(manager.label.getConfig("overlay1").isShown).toBe(true);
     // No stored choice means collide comes from the page-level default again.
-    expect(manager.label.getConfig("overlay1").is_collision_avoided).toBe(true);
+    expect(manager.label.getConfig("overlay1").isCollisionAvoided).toBe(true);
     // configEntries is the record's only source for the label key, so an
     // empty result is what keeps a reload from re-seeding the shadow.
     expect(manager.label.configEntries()).toHaveLength(0);
@@ -395,7 +395,7 @@ describe("LayerUI style panel", () => {
     // The load-time half of the declaration: getConfig's `show` alone draws
     // nothing, because the canvas is only built by renderLabels. This sweep is
     // what puts a declared field on the map at all.
-    setup(declaredRow({ field: "count", is_shown: true }));
+    setup(declaredRow({ field: "count", isShown: true }));
 
     const render = vi.spyOn(manager.label, "renderLabels").mockImplementation(() => []);
     ui.applyStyleLabelState();
@@ -403,8 +403,8 @@ describe("LayerUI style panel", () => {
     expect(render).toHaveBeenCalledWith("overlay1");
   });
 
-  it("leaves labels off when the declaration says is_shown: false", () => {
-    setup(declaredRow({ field: "count", is_shown: false }));
+  it("leaves labels off when the declaration says isShown: false", () => {
+    setup(declaredRow({ field: "count", isShown: false }));
 
     const render = vi.spyOn(manager.label, "renderLabels").mockImplementation(() => []);
     ui.applyStyleLabelState();
@@ -415,14 +415,14 @@ describe("LayerUI style panel", () => {
   it("does not re-render a layer the user has configured for themselves", () => {
     // The live config wins over the declaration, so the sweep must not redraw a
     // layer the user has already tuned.
-    setup(declaredRow({ field: "count", is_shown: true }));
+    setup(declaredRow({ field: "count", isShown: true }));
     manager.label.setConfig("overlay1", {
-      is_shown: true,
+      isShown: true,
       field: "name",
       format: NUMBER_FORMAT.AUTO,
       color: CONST.DEFAULT_LABEL.color,
       size: CONST.DEFAULT_LABEL.size,
-      is_collision_avoided: true,
+      isCollisionAvoided: true,
     });
 
     const render = vi.spyOn(manager.label, "renderLabels").mockImplementation(() => []);
@@ -435,7 +435,7 @@ describe("LayerUI style panel", () => {
     // A declaration is an author's promise about the panel's starting point, not a
     // reason to paint. Building a canvas over an empty field list would leave a
     // blank layer with the toggle reading on.
-    setup(declaredRow({ field: "count", is_shown: true }));
+    setup(declaredRow({ field: "count", isShown: true }));
     // Drop the cached list, then serve an empty one: the layer has no fields.
     invalidateFieldCache(ui, "overlay1");
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([]);

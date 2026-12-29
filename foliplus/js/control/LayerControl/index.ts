@@ -34,19 +34,15 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
     // through the `LayerRecord` cast below: the cast erases the bridge, so a
     // payload Python ships but the schema does not declare arrives as
     // `undefined` with tsc silent — which is exactly what happened to
-    // `fill_author` before #804 declared it. The cast stays because a CONF row
+    // `fillAuthor` before #804 declared it. The cast stays because a CONF row
     // is a registration seed, not a full registry record: the registry derives
     // kind, carrier, panes and the rest.
     //
-    // CONF spells its JSON keys snake_case; `LayerRecord` keeps camelCase. This
-    // is the one boundary that renames them — `per_feature` becomes
-    // `perFeature` here and nowhere else.
+    // CONF spells its JSON keys camelCase (wire_value maps them at the Python
+    // emitter) and `LayerRecord` spells them camelCase too, so this boundary is
+    // a plain projection — only `folder` is normalized undefined → null.
     const seed = (env.config.data ?? []).map((row: LayerData[number]) => ({
       ...row,
-      fillAuthor: row.fill_author
-        ? { ...row.fill_author, perFeature: row.fill_author.per_feature }
-        : null,
-      zoomRange: row.zoom_range ?? null,
       folder: row.folder ?? null,
     }));
     const manager = new LayerController(map, seed as LayerRecord[], {

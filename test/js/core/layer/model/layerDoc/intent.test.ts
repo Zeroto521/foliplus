@@ -32,7 +32,7 @@ describe("layerIntentDomainOf", () => {
         a: {
           overrides: ["visible"],
           visible: false,
-          label: { is_shown: true },
+          label: { isShown: true },
           futureDimension: 1,
         },
       },
@@ -42,7 +42,7 @@ describe("layerIntentDomainOf", () => {
     expect(doc.layers!.a).toEqual({
       overrides: ["visible"],
       visible: false,
-      label: { is_shown: true },
+      label: { isShown: true },
       futureDimension: 1,
     });
   });
@@ -80,14 +80,14 @@ describe("layerIntentDomainOf", () => {
     domain.submitSync(doc => ({
       ...doc,
       renamedNames: { a: "A" },
-      layers: { ...doc?.layers, a: { ...doc?.layers?.a, label: { is_shown: true } } },
+      layers: { ...doc?.layers, a: { ...doc?.layers?.a, label: { isShown: true } } },
     }));
     expect(domain.read()).toEqual({
       renamedNames: { a: "A" },
       layers: {
         a: {
           filter: { generic: { value: RANGE, owned: true } },
-          label: { is_shown: true },
+          label: { isShown: true },
         },
       },
     });

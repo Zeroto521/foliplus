@@ -11,7 +11,7 @@
 //   same layer painted a different confetti order on every render. Those are
 //   sorted hue → lightness, so the gradient is a stable function of the color
 //   set rather than of the feature order. A continuous fallback mode (a
-//   legend=False numeric layer, `{"kind": "continuous", "is_ordered": false}`)
+//   legend=False numeric layer, `{"kind": "continuous", "isOrdered": false}`)
 //   is discovery-ordered too, but the intent is a sequential ramp, so those
 //   are sorted lightness → hue instead: a sequential palette is
 //   lightness-monotonic, and pure hue would leave a hue-wrapping palette
@@ -33,7 +33,7 @@ import { parseColorAlpha } from "#platform/color.js";
 const MAX_STOPS = 12;
 
 /** The slice of an author scale the bar's shape depends on. */
-type OriginalScale = { kind?: string; is_ordered?: boolean } | null | undefined;
+type OriginalScale = { kind?: string; isOrdered?: boolean } | null | undefined;
 
 type Rgb = [number, number, number];
 
@@ -198,7 +198,7 @@ const ramp = (colors: readonly string[]): string => {
  *
  *  With a scale: the author's own order, shaped by its kind (a stepped scale
  *  keeps its bands, a continuous one stays smooth) — except a
- *  `{"kind": "continuous", "is_ordered": false}` fallback mode, whose stops are
+ *  `{"kind": "continuous", "isOrdered": false}` fallback mode, whose stops are
  *  discovery order and are ranked lightness → hue before ramping. Without a
  *  scale: the colors ranked hue → lightness and sampled down, so a 64-color
  *  categorical layer paints one ordered gradient instead of a confetti strip.
@@ -209,7 +209,7 @@ const originalGradient = (stops: readonly string[], scale?: OriginalScale): stri
   if (colors.length === 0) return "";
   if (colors.length === 1) return colors[0];
   if (scale != null) {
-    if (scale.is_ordered === false) {
+    if (scale.isOrdered === false) {
       // Discovery order, not domain order: a legend=False continuous mode. Sort
       // lightness → hue so the ramp is one contiguous sequential gradient.
       return ramp(sample(byLightness(colors), MAX_STOPS));

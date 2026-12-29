@@ -153,7 +153,7 @@ class LayerUI implements LayerUISurface {
   }
   /** Author-declared visibility overrides: ids whose default is not the
    *  registry declaration (the color basemap's hidden policy) or was
-   *  observed after registration. The registry's `LayerRecord.is_shown` stays the
+   *  observed after registration. The registry's `LayerRecord.isShown` stays the
    *  declared source; this map only records what the panel has seen or
    *  overridden. Absent = read the registry. */
   private readonly authorDefaults = new Map<string, boolean>();
@@ -229,7 +229,7 @@ class LayerUI implements LayerUISurface {
     this.overlayPanel = new OverlayPanel();
     this.focusController = new FocusController();
     // Seed the author's declared default off the registry, which carries
-    // `is_shown` from the Python config (data[].is_shown), before any policy moves
+    // `isShown` from the Python config (data[].isShown), before any policy moves
     // layers. Late registrations (Heatmap / Measure) have no data[] entry and
     // get the same seed in `insertLateRow`.
     for (const layerInfo of this.c.layers) {

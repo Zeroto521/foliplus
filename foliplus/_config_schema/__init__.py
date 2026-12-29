@@ -96,7 +96,7 @@ from .tag import (
     validate_shape,
     verify_tags,
 )
-from .wire import wire_key
+from .wire import wire_key, wire_value
 
 __all__ = [
     "ARRAY_TAGS",
@@ -131,4 +131,5 @@ __all__ = [
     "validate_shape",
     "verify_tags",
     "wire_key",
+    "wire_value",
 ]

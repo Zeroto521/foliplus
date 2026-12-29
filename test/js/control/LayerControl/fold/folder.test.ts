@@ -90,10 +90,10 @@ describe("authorFoldedKeys", () => {
   it("derives the author-folded key set from CONF.folders", () => {
     const keys = authorFoldedKeys({
       overlay: [
-        { name: "业务数据", is_folded: true },
-        { name: "边界", is_folded: false },
+        { name: "业务数据", isFolded: true },
+        { name: "边界", isFolded: false },
       ],
-      base: [{ name: "底图", is_folded: true }],
+      base: [{ name: "底图", isFolded: true }],
     });
     expect(keys).toEqual(new Set(["folder:overlay:业务数据", "folder:base:底图"]));
   });
@@ -106,15 +106,15 @@ describe("authorFoldedKeys", () => {
     const identityOf = (role: string, name: string): string | null =>
       role === "overlay" && name === "streets" ? "roads" : null;
     const keys = authorFoldedKeys(
-      { overlay: [{ name: "streets", is_folded: true }], base: [] },
+      { overlay: [{ name: "streets", isFolded: true }], base: [] },
       identityOf,
     );
     expect(keys).toEqual(new Set(["folder:overlay:roads"]));
   });
 
-  it("treats is_folded:false and missing folded as expanded (built-in default)", () => {
+  it("treats isFolded:false and missing folded as expanded (built-in default)", () => {
     const keys = authorFoldedKeys({
-      overlay: [{ name: "展开组", is_folded: false }, { name: "未声明" }],
+      overlay: [{ name: "展开组", isFolded: false }, { name: "未声明" }],
       base: [],
     });
     expect(keys.size).toBe(0);
@@ -128,7 +128,7 @@ describe("authorFoldedKeys", () => {
 
   it("normalizes folder names the same way the layout does", () => {
     const keys = authorFoldedKeys({
-      overlay: [{ name: "  Roads  ", is_folded: true }],
+      overlay: [{ name: "  Roads  ", isFolded: true }],
       base: [],
     });
     expect(keys.has("folder:overlay:roads")).toBe(true);
@@ -137,7 +137,7 @@ describe("authorFoldedKeys", () => {
 
   it("skips entries with a non-string name (tolerant derivation)", () => {
     const keys = authorFoldedKeys({
-      overlay: [{ name: 123 as unknown as string, is_folded: true }],
+      overlay: [{ name: 123 as unknown as string, isFolded: true }],
       base: [],
     });
     expect(keys.size).toBe(0);
@@ -146,11 +146,11 @@ describe("authorFoldedKeys", () => {
   it("skips null / non-array entries and unknown role keys (tolerant derivation)", () => {
     const keys = authorFoldedKeys({
       overlay: [
-        null as unknown as { name: string; is_folded?: boolean },
-        { name: "边界", is_folded: true },
+        null as unknown as { name: string; isFolded?: boolean },
+        { name: "边界", isFolded: true },
       ],
       base: [],
-      unknownRole: [{ name: "幽灵", is_folded: true }],
+      unknownRole: [{ name: "幽灵", isFolded: true }],
     } as unknown as FolderDefaults);
     expect(keys).toEqual(new Set(["folder:overlay:边界"]));
   });
@@ -160,8 +160,8 @@ describe("authorFoldedKeys", () => {
   // wholesale rather than iterated as if it were entries.
   it("skips a role section that is not an array (tolerant derivation)", () => {
     const keys = authorFoldedKeys({
-      overlay: "业务数据" as unknown as { name: string; is_folded?: boolean }[],
-      base: [{ name: "底图", is_folded: true }],
+      overlay: "业务数据" as unknown as { name: string; isFolded?: boolean }[],
+      base: [{ name: "底图", isFolded: true }],
     } as unknown as FolderDefaults);
     expect(keys).toEqual(new Set(["folder:base:底图"]));
   });

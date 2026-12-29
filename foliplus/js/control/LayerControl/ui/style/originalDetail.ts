@@ -35,7 +35,7 @@ const originalCaption = (ui: LayerUI, author: AuthorFill | null): string => {
       .replace("{n}", String(scale.levels ?? author?.stops.length ?? 0));
   }
   if (scale) return ui.T("style_fill_original_continuous");
-  const count = `${author?.distinct ?? 0}${author?.is_capped ? "+" : ""}`;
+  const count = `${author?.distinct ?? 0}${author?.isCapped ? "+" : ""}`;
   return ui.T("style_fill_original_colors").replace("{n}", count);
 };
 
@@ -50,7 +50,7 @@ const originalCount = (author: AuthorFill | null): string => {
     return String(scale.levels ?? author?.stops.length ?? 0);
   }
   if (scale) return "—";
-  return `${author?.distinct ?? 0}${author?.is_capped ? "+" : ""}`;
+  return `${author?.distinct ?? 0}${author?.isCapped ? "+" : ""}`;
 };
 
 /** One read-only readout box: the form-control frame of the mode beside it,

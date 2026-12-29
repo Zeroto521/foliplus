@@ -163,7 +163,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           name: "Polygons",
           role: "overlay",
           layer: testPolyLayer,
-          is_shown: false,
+          isShown: false,
         },
       ]);
       const u = new LayerUI(m, TEST_ENV);
@@ -860,18 +860,18 @@ describe("label config seed — read order (write-new / read-old)", () => {
         intent: {
           version: 3,
           annotations: {
-            legacyOnly: { is_shown: true, field: "l", format: "int" },
-            both: { is_shown: false, field: "old" },
+            legacyOnly: { isShown: true, field: "l", format: "int" },
+            both: { isShown: false, field: "old" },
           },
           layers: {
             both: {
               overrides: [],
-              label: { is_shown: true, field: "new", format: "comma" },
+              label: { isShown: true, field: "new", format: "comma" },
             },
             withOverride: {
               overrides: ["opacity"],
               opacity: 0.5,
-              label: { is_shown: true, field: "p" },
+              label: { isShown: true, field: "p" },
             },
           },
         },
@@ -882,13 +882,13 @@ describe("label config seed — read order (write-new / read-old)", () => {
     loadPersistedState(ui);
 
     expect(getIntent(ui, "both", "label")).toEqual({
-      is_shown: true,
+      isShown: true,
       field: "new",
       format: "comma",
     });
     expect(getIntent(ui, "legacyOnly", "label")).toBeUndefined();
     expect(getIntent(ui, "withOverride", "label")).toEqual({
-      is_shown: true,
+      isShown: true,
       field: "p",
     });
   });

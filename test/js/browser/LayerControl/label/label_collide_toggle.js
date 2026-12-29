@@ -57,7 +57,7 @@ doFlip => {
       if (coreLayer && coreLayer.flushLayerDoc) coreLayer.flushLayerDoc(window.map);
       for (const key of Object.keys(localStorage)) {
         const raw = localStorage.getItem(key);
-        if (!raw || !raw.includes("is_collision_avoided")) continue;
+        if (!raw || !raw.includes("isCollisionAvoided")) continue;
         try {
           const parsed = JSON.parse(raw);
           stored = JSON.stringify(parsed);

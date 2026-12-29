@@ -347,7 +347,7 @@ describe("LayerUI style panel", () => {
     expect(li.canvas!.style.opacity).toBe("1");
     expect(getIntent(ui, "heat1", "opacity")).toBeUndefined();
     expect(apply).toHaveBeenCalledWith(
-      expect.objectContaining({ label: expect.objectContaining({ is_shown: true }) }),
+      expect.objectContaining({ label: expect.objectContaining({ isShown: true }) }),
     );
   });
 
@@ -389,12 +389,12 @@ describe("LayerUI style panel", () => {
   it("Reset survives a layer that vanished while the panel was open", () => {
     const item = findItem(ui, "overlay1");
     manager.label.setConfig("overlay1", {
-      is_shown: true,
+      isShown: true,
       field: "count",
       color: CONST.DEFAULT_LABEL.color,
       size: CONST.DEFAULT_LABEL.size,
       format: NUMBER_FORMAT.AUTO,
-      is_collision_avoided: true,
+      isCollisionAvoided: true,
     });
     ui.openStylePanel("overlay1");
     const panel = panelOf(item)!;

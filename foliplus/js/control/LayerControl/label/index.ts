@@ -108,7 +108,7 @@ const LABEL_PRIORITY = 50;
  *
  *  Keys stay SHORT here because the declaration's own `label` namespace
  *  already says label: the `label_` prefix belongs to the flat surfaces
- *  (Python kwargs, CONF, locale), where `is_shown`/`color` would collide with
+ *  (Python kwargs, CONF, locale), where `isShown`/`color` would collide with
  *  other parameters. */
 const readDeclaredLabel = (raw: DeclaredLabel | undefined): Partial<LabelConfig> =>
   raw ?? {};
@@ -291,7 +291,7 @@ class LabelManager {
   defaultConfig(): LabelConfig {
     return {
       ...CONST.DEFAULT_LABEL,
-      is_collision_avoided: this.configRef.isLabelCollisionAvoided,
+      isCollisionAvoided: this.configRef.isLabelCollisionAvoided,
     };
   }
 
@@ -506,7 +506,7 @@ class LabelManager {
       return [];
     };
     const config = this.getConfig(id);
-    if (!config.is_shown) return clearAnd();
+    if (!config.isShown) return clearAnd();
     const field = this.resolveField(id);
     if (!field) return clearAnd();
     const layer = this.layerFind(id);
@@ -835,7 +835,7 @@ class LabelManager {
 
     // Collision off: the layer wants every label drawn, so only the layout and
     // the viewport cull still apply.
-    if (!this.getConfig(id).is_collision_avoided) {
+    if (!this.getConfig(id).isCollisionAvoided) {
       return withinRect(
         candidates.map(label => layoutLabel(label, spec)),
         viewport,

@@ -4,7 +4,7 @@
 // a paired scale keeps the author's shipped order (a stepped scale keeps its
 // bands), a legend=False categorical layer sorts hue → lightness, and a
 // legend=False continuous fallback variant (`{"kind": "continuous",
-// "is_ordered": false}`) sorts lightness → hue, because its stops are discovery
+// "isOrdered": false}`) sorts lightness → hue, because its stops are discovery
 // order, not domain order — a sequential ramp is lightness-monotonic.
 import { describe, expect, it } from "vitest";
 import { originalGradient } from "#control/LayerControl/ui/style/originalColor.js";
@@ -44,7 +44,7 @@ describe("originalGradient", () => {
   it("ranks a discovery-order continuous variant lightness → hue", () => {
     const gradient = originalGradient(BAD_ORDER, {
       kind: "continuous",
-      is_ordered: false,
+      isOrdered: false,
     });
     expect(gradient).toBe(
       "linear-gradient(90deg, #440154 0.00%, #21918c 50.00%, #fde725 100.00%)",
@@ -54,15 +54,15 @@ describe("originalGradient", () => {
   it("is independent of input order for a discovery-order continuous variant", () => {
     const first = originalGradient(BAD_ORDER, {
       kind: "continuous",
-      is_ordered: false,
+      isOrdered: false,
     });
     const second = originalGradient([...BAD_ORDER].reverse(), {
       kind: "continuous",
-      is_ordered: false,
+      isOrdered: false,
     });
     const third = originalGradient(["#21918c", "#fde725", "#440154"], {
       kind: "continuous",
-      is_ordered: false,
+      isOrdered: false,
     });
     expect(first).toBe(second);
     expect(first).toBe(third);
@@ -71,7 +71,7 @@ describe("originalGradient", () => {
   it("keeps shipped order when a scale is explicitly ordered", () => {
     const gradient = originalGradient(BAD_ORDER, {
       kind: "continuous",
-      is_ordered: true,
+      isOrdered: true,
     });
     expect(gradient).toBe(
       "linear-gradient(90deg, #fde725 0.00%, #440154 50.00%, #21918c 100.00%)",
@@ -111,7 +111,7 @@ describe("originalGradient", () => {
         .padStart(2, "0");
       return `#${channel}${channel}${channel}`;
     });
-    const gradient = originalGradient(stops, { kind: "continuous", is_ordered: false });
+    const gradient = originalGradient(stops, { kind: "continuous", isOrdered: false });
     const colors = gradient.match(/#[0-9a-f]{6}/g) ?? [];
     expect(colors.length).toBeLessThanOrEqual(12);
   });

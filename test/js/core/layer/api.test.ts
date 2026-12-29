@@ -187,7 +187,7 @@ describe("ensureLayerApi", () => {
   it("lightweight setStyle never announces a style change", () => {
     const api = ensureLayerApi(map);
     const publish = vi.spyOn(ensureEvents(map), "publish");
-    expect(api.setStyle?.("ghost", { label: { is_shown: true } })).toBe(false);
+    expect(api.setStyle?.("ghost", { label: { isShown: true } })).toBe(false);
     expect(api.setStyle?.("ghost", { border: { color: "#ffffff" } })).toBe(false);
     // Standalone core has no style owner: a refused write commits nothing, so
     // the funnel is never reached and no event is fabricated.

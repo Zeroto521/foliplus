@@ -10,25 +10,25 @@
 import type { ControlPosition } from "leaflet";
 import type { CustomProvider } from "#core/geocode/index.js";
 
-const SCHEMA_FINGERPRINT = "6cc547109f31";
+const SCHEMA_FINGERPRINT = "50946d56ec1f";
 
 type NumberStyle = "auto" | "int" | "comma" | "percent";
 type ZoomRange = { min: number; max: number };
 type FolderDefaults = {
-  overlay: { name: string; is_folded?: boolean }[];
-  base: { name: string; is_folded?: boolean }[];
+  overlay: { name: string; isFolded?: boolean }[];
+  base: { name: string; isFolded?: boolean }[];
 };
-type RoleDefaults = { overlay: { is_folded?: boolean }; base: { is_folded?: boolean } };
+type RoleDefaults = { overlay: { isFolded?: boolean }; base: { isFolded?: boolean } };
 type LayerData = {
   name: string;
   id: string;
   role: "base" | "overlay";
-  is_shown: boolean;
-  fill_author?: {
-    per_feature: boolean;
+  isShown: boolean;
+  fillAuthor?: {
+    perFeature: boolean;
     distinct: number;
     stops: string[];
-    is_capped?: boolean;
+    isCapped?: boolean;
     scale?: {
       kind: "continuous" | "stepped";
       column?: string;
@@ -36,20 +36,20 @@ type LayerData = {
       vmax?: number;
       levels?: number;
       breaks?: number[];
-      is_ordered?: boolean;
+      isOrdered?: boolean;
       method?: "equal" | null;
     };
   };
-  zoom_range?: { min: number; max: number };
+  zoomRange?: { min: number; max: number };
   folder?: string | null;
   filter?: Record<string, unknown> | null;
   label?: {
-    is_shown?: boolean;
+    isShown?: boolean;
     field?: string;
     format?: "auto" | "int" | "comma" | "percent";
     color?: string;
     size?: number;
-    is_collision_avoided?: boolean;
+    isCollisionAvoided?: boolean;
   };
 }[];
 type ProviderOverrides = {

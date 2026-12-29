@@ -19,7 +19,7 @@ fixtures => {
       mk(f.geometry.coordinates[1], f.geometry.coordinates[0], f.properties.name),
     );
   }
-  mgr.setConfig("__ann_draw__", { is_shown: true, field: "name", format: "auto" });
+  mgr.setConfig("__ann_draw__", { isShown: true, field: "name", format: "auto" });
   mgr.renderLabels("__ann_draw__");
 
   return new Promise(resolve => {

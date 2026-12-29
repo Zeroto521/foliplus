@@ -35,7 +35,7 @@ coords => {
       opaque: opaque(),
     };
 
-    mgr.setConfig(id, { ...declared.config, is_collision_avoided: true });
+    mgr.setConfig(id, { ...declared.config, isCollisionAvoided: true });
     const collidedLabels = mgr.renderLabels(id).length;
     await raf();
     const collided = {

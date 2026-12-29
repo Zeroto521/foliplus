@@ -234,9 +234,7 @@ describe("MeasureManager — registerLabel lifecycle", () => {
     const { map } = makeLabelManager();
     const apply = createLayersOpts(map).styleApply as (patch: unknown) => boolean;
 
-    expect(apply({ label: { is_shown: false, is_collision_avoided: true } })).toBe(
-      true,
-    );
+    expect(apply({ label: { isShown: false, isCollisionAvoided: true } })).toBe(true);
     expect(apply({ label: { field: "not-a-label-style" } })).toBe(false);
   });
 

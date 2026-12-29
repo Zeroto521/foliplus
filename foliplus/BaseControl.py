@@ -42,7 +42,7 @@ from ._asset import (
     src_dir,
 )
 from ._cdn_loader import load_cdn
-from ._config_schema import config_fields, derive_schema, wire_key
+from ._config_schema import config_fields, derive_schema, wire_key, wire_value
 from ._folium_tree import (
     figure_controls as _tree_figure_controls,
 )
@@ -113,6 +113,12 @@ class BaseControl(JSCSSMixin, MacroElement):
     #: (fail-fast) rather than failing later as a bare ``AttributeError``.
     _config_fields: tuple[str, ...] = ()
 
+    #: The schema's value-dict keys (fields whose value's keys are author-chosen
+    #: names, not wire keys), so ``_build_config`` tells the wire recursor which
+    #: values to skip. Empty for a base/manual control; ``__init_subclass__``
+    #: fills it for every ``foliplus.`` control alongside ``_config_fields``.
+    _value_dict_fields: frozenset[str] = frozenset()
+
     #: CDN dependencies for the control, as ``[(name, url), ...]``.
     #:
     #: Derived by :meth:`__init_subclass__` from :mod:`foliplus._cdn_loader`
@@ -132,6 +138,9 @@ class BaseControl(JSCSSMixin, MacroElement):
           declaration order. The schema comes from
           :func:`foliplus._config_schema.derive_schema`, which reflects the
           subclass's ``__init__`` signature, so the tuple cannot drift from it.
+        * ``cls._value_dict_fields`` — the schema's value-dict keys (fields
+          whose value's keys are author-chosen names, not wire keys), so
+          ``_build_config`` can tell the wire recursor which values to skip.
         * ``cls.default_js`` — the CDN dependency list for this control, keyed
           by class name (:func:`foliplus._cdn_loader.load_cdn`), so renaming
           a class cannot silently sever its CDN wiring.
@@ -147,7 +156,11 @@ class BaseControl(JSCSSMixin, MacroElement):
         super().__init_subclass__(**kwargs)
         if not cls.__module__.startswith("foliplus."):
             return
-        cls._config_fields = config_fields(derive_schema(cls))
+        schema = derive_schema(cls)
+        cls._config_fields = config_fields(schema)
+        cls._value_dict_fields = frozenset(
+            k for k, spec in schema.items() if spec.value_dict
+        )
         # Snapshot at class definition. load_cdn follows cdn.json freshness,
         # but an already-defined class keeps the list resolved here; a live
         # edit needs a re-import or re-registration to update class defaults.
@@ -254,13 +267,21 @@ class BaseControl(JSCSSMixin, MacroElement):
                 # The schema key is the Python-side name (snake_case, also the
                 # instance attribute); the CONFIG wire key the TS side reads is
                 # its camelCase form, mapped here so the payload matches the
-                # generated ComponentConfig type.
-                config[wire_key(f)] = getattr(self, f)
+                # generated ComponentConfig type. The value is walked
+                # recursively (wire_value) so nested value dicts — data[].is_shown,
+                # fill_author.per_feature, folders[].is_folded — carry camelCase
+                # keys too; a value-dict field (provider_config) is skipped so
+                # its author-chosen keys keep their declared spelling.
+                config[wire_key(f)] = wire_value(
+                    getattr(self, f), skip=f in self._value_dict_fields
+                )
             except AttributeError:
                 raise ValueError(
                     f"{self._name}._config_fields: '{f}' not set in __init__"
                 ) from None
-        config.update({wire_key(k): v for k, v in self._extra_config().items()})
+        config.update(
+            {wire_key(k): wire_value(v) for k, v in self._extra_config().items()}
+        )
         self._config = config
         return config
 

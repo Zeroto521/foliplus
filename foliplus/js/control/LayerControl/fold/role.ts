@@ -1,7 +1,7 @@
 // control/LayerControl/fold/role — author-declared default fold state per role
 // + the effective fold resolution the panel renders with.
 //
-// The author writes LayerControl(roles={"overlay": {"is_folded": True}, ...}) in
+// The author writes LayerControl(roles={"overlay": {"isFolded": True}, ...}) in
 // Python; this module derives the author's default folded role map from that
 // CONF payload, and resolves the effective fold state a role header renders
 // with. The derivation is pure (DOM-free, storage-free) so it is unit-testable
@@ -27,7 +27,7 @@ import type { RoleDefaults } from "#foliplus/config-schema.js";
  *  on the Python side). A section key outside overlay/base is impossible (the
  *  Python normaliser drops it), but the type is the contract and this
  *  derivation is tolerant: an unknown section is skipped, a section without a
- *  boolean `is_folded` is skipped (the built-in default applies). The returned
+ *  boolean `isFolded` is skipped (the built-in default applies). The returned
  *  map uses the same role keys the toggle primitive writes, so the author
  *  default and the user override compare on one vocabulary.
  *
@@ -46,8 +46,8 @@ const authorDefaultRoleFolds = (
   // hand-built CONF must not become a fold state).
   for (const role of ROLE_ORDER) {
     const entry = roles[role];
-    if (!entry || typeof entry.is_folded !== "boolean") continue;
-    out[role] = entry.is_folded;
+    if (!entry || typeof entry.isFolded !== "boolean") continue;
+    out[role] = entry.isFolded;
   }
   return out;
 };
