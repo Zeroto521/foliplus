@@ -228,16 +228,14 @@ describe("ui/state intentStore and per-layer state persistence", () => {
       c: {
         controlState: { load: () => ({ foldedRoles: {}, foldedFolders: {} }) },
         persistence: {
-          load: () =>
-            ({
-              order: null,
-              renamedNames: {},
-              layers: {
-                nullish: { overrides: [], label: null },
-                valid: {
-                  overrides: [],
-                  label: { is_shown: true, field: "name", format: "auto" },
-                },
+          load: () => ({
+            order: null,
+            renamedNames: {},
+            layers: {
+              nullish: { overrides: [], label: null },
+              valid: {
+                overrides: [],
+                label: { is_shown: true, field: "name", format: "auto" },
               },
             },
           }),
