@@ -15,6 +15,8 @@ import type {
   LayerFilter,
   LayerFilterModel,
   LayerRecord,
+  PaneSpec,
+  StyleApply,
 } from "../model/type.js";
 import { withCanvasLayerAlpha } from "../paint/canvasAlpha.js";
 import type { LayerRole } from "../role.js";
@@ -28,9 +30,7 @@ import type {
   CreateLayersOpts,
   CreateLayersPane,
   LayersHandle,
-  PaneSpec,
   RegisterLayerOpts,
-  StyleApply,
   SurfaceHandle,
 } from "./type.js";
 import { zFor } from "./z.js";
