@@ -1,14 +1,17 @@
 // Unit tests for core/layer/runtime/filterRuntime — the public LayerApi filter
 // slot implementation over the internal per-map store.
+import { asDouble, asInvalidInput } from "../../fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   BUILTIN_FILTER_HOST,
   FILTER_HOST_CONTRACT_VERSION,
+  type FilterDimension,
   type FilterHostRegistration,
   type FilterRecord,
   type FilterSourceHost,
   LAYER_REASON,
   type LayerFilter,
+  type LayerFilterCommandUnion,
   type LayerFilterModel,
   type LayerFilterSlot,
 } from "#core/layer/index.js";
@@ -41,7 +44,7 @@ const memoryAdapter = (): Parameters<FilterRuntime["bindAdapter"]>[0] => {
 };
 
 const runtimeOf = (map: TestMap): FilterRuntime =>
-  bindFilterPersistence(map as never, memoryAdapter());
+  bindFilterPersistence(map, memoryAdapter());
 
 const makeMap = (id = "runtime-map"): TestMap => ({
   getContainer: () => ({ id }),
@@ -112,7 +115,7 @@ const neverExists = () => false;
 
 describe("filterRuntime — host lifecycle", () => {
   it("invalidateContent drops the host memo and replays its committed filter", () => {
-    const runtime = runtimeOf(makeMap() as never);
+    const runtime = runtimeOf(makeMap());
     const host = makeHost();
     const release = runtime.registerFilterHost(registration("L1", "generic", host));
     runtime.restore("L1", "generic", RANGE);
@@ -128,7 +131,7 @@ describe("filterRuntime — host lifecycle", () => {
   });
 
   it("registers a host, reads a frozen pure-data model and disposer removes it", () => {
-    const runtime = runtimeOf(makeMap() as never);
+    const runtime = runtimeOf(makeMap());
     const host = makeHost();
     const release = runtime.registerFilterHost(registration("L1", "generic", host));
     runtime.setFilterDeclaration("L1", "generic", RANGE);
@@ -164,7 +167,7 @@ describe("filterRuntime — host lifecycle", () => {
   });
 
   it("returns null for an unknown slot and undefined for an unknown filter", () => {
-    const runtime = runtimeOf(makeMap() as never);
+    const runtime = runtimeOf(makeMap());
     expect(runtime.getFilterSlot("ghost", "generic")).toBeNull();
     expect(runtime.getFilter("ghost", "generic")).toBeUndefined();
     expect(runtime.getFilterModel("ghost", "generic")).toBeNull();
@@ -174,16 +177,20 @@ describe("filterRuntime — host lifecycle", () => {
   });
 
   it("deep-freezes the normalized AST once and returns the stored frozen identity", () => {
-    const runtime = runtimeOf(makeMap() as never);
+    const runtime = runtimeOf(makeMap());
     const mutable = {
       kind: "or",
       children: [
         { kind: "atom", field: "score", op: "between", range: [1, 5] },
         { kind: "enum", field: "kind", values: ["a"] },
       ],
-    } as never;
+    };
     runtime.registerFilterHost(
-      registration("L1", "p", makeHost({ normalize: () => mutable })),
+      registration(
+        "L1",
+        "p",
+        makeHost({ normalize: () => asDouble<LayerFilter>(mutable) }),
+      ),
     );
     expect(
       runtime.dispatchFilter(
@@ -207,7 +214,7 @@ describe("filterRuntime — host lifecycle", () => {
   });
 
   it("deep-freezes declarations and detaches host model data into frozen copies", () => {
-    const runtime = runtimeOf(makeMap() as never);
+    const runtime = runtimeOf(makeMap());
     const dimensions = [
       {
         kind: "enum",
@@ -221,7 +228,7 @@ describe("filterRuntime — host lifecycle", () => {
         "L1",
         "p",
         makeHost({
-          dimensions: () => dimensions as never,
+          dimensions: () => asDouble<FilterDimension[]>(dimensions),
           fields: () => fields,
         }),
       ),
@@ -267,11 +274,15 @@ describe("filterRuntime — host lifecycle", () => {
   });
 
   it("deep-freezes nested nodes even when the normalized root was already shallow-frozen", () => {
-    const runtime = runtimeOf(makeMap("shallow-frozen") as never);
+    const runtime = runtimeOf(makeMap("shallow-frozen"));
     const children = [{ kind: "atom", field: "score", op: "eq", value: 2 }];
-    const shallow = Object.freeze({ kind: "or", children }) as never;
+    const shallow = Object.freeze({ kind: "or", children });
     runtime.registerFilterHost(
-      registration("L1", "p", makeHost({ normalize: () => shallow })),
+      registration(
+        "L1",
+        "p",
+        makeHost({ normalize: () => asDouble<LayerFilter>(shallow) }),
+      ),
     );
     runtime.dispatchFilter(
       { kind: "filter", id: "L1", source: "p", value: RANGE },
@@ -284,7 +295,7 @@ describe("filterRuntime — host lifecycle", () => {
 
   it("ignores malformed registrations and unsupported contract versions with a no-op disposer", () => {
     const map = makeMap();
-    const runtime = runtimeOf(map as never);
+    const runtime = runtimeOf(map);
     const host = makeHost();
     for (const bad of [
       registration("L1", "generic", host, 2),
@@ -299,7 +310,9 @@ describe("filterRuntime — host lifecycle", () => {
       },
       undefined,
     ]) {
-      const dispose = runtime.registerFilterHost(bad as never);
+      const dispose = runtime.registerFilterHost(
+        asInvalidInput<FilterHostRegistration>(bad),
+      );
       expect(typeof dispose).toBe("function");
       dispose();
     }
@@ -324,7 +337,7 @@ describe("filterRuntime — host lifecycle", () => {
     const onError = vi.fn();
     const map = makeMap();
     map.foliplus.onError = onError;
-    const runtime = runtimeOf(map as never);
+    const runtime = runtimeOf(map);
     for (const source of ["generic", "measure"]) {
       const release = runtime.registerFilterHost(
         registration("L1", source, makeHost(), 1, false),
@@ -356,7 +369,7 @@ describe("filterRuntime — host lifecycle", () => {
     const onError = vi.fn();
     const map = makeMap();
     map.foliplus.onError = onError;
-    const runtime = runtimeOf(map as never);
+    const runtime = runtimeOf(map);
     const first = makeHost();
     const second = makeHost();
     const releaseFirst = runtime.registerFilterHost(registration("L1", "p", first));
@@ -379,7 +392,7 @@ describe("filterRuntime — host lifecycle", () => {
   });
 
   it("releases every host of one layer on a whole-layer reset, idempotently", () => {
-    const runtime = runtimeOf(makeMap() as never);
+    const runtime = runtimeOf(makeMap());
     const releaseP = runtime.registerFilterHost(registration("L1", "p", makeHost()));
     const releaseQ = runtime.registerFilterHost(registration("L1", "q", makeHost()));
     runtime.registerFilterHost(registration("L2", "p", makeHost()));
@@ -404,7 +417,7 @@ describe("filterRuntime — host lifecycle", () => {
   });
 
   it("clears a declaration with undefined and returns null when only a tombstone remains", () => {
-    const runtime = runtimeOf(makeMap() as never);
+    const runtime = runtimeOf(makeMap());
     const release = runtime.registerFilterHost(registration("L1", "p", makeHost()));
     runtime.setFilterDeclaration("L1", "p", RANGE);
     expect(runtime.getFilterSlot("L1", "p")?.declared).toBe(RANGE);
@@ -418,14 +431,14 @@ describe("filterRuntime — host lifecycle", () => {
     release();
     expect(runtime.getFilterSlot("L1", "p")).toBeNull();
     // Declaration-only slot: set -> visible, undefined -> null, invalid -> ignored.
-    const bare = runtimeOf(makeMap() as never);
+    const bare = runtimeOf(makeMap());
     bare.setFilterDeclaration("L1", "p", RANGE);
     expect(bare.getFilterSlot("L1", "p")?.declared).toBe(RANGE);
     bare.setFilterDeclaration("L1", "p", undefined);
     expect(bare.getFilterSlot("L1", "p")).toBeNull();
     bare.setFilterDeclaration("", "p", RANGE);
     bare.setFilterDeclaration("L1", "", RANGE);
-    bare.setFilterDeclaration("L1", "p", { bad: true } as never);
+    bare.setFilterDeclaration("L1", "p", asInvalidInput<LayerFilter>({ bad: true }));
     expect(bare.getFilterSlot("L1", "p")).toBeNull();
   });
 });
@@ -433,7 +446,7 @@ describe("filterRuntime — host lifecycle", () => {
 describe("filterRuntime — dispatch filter commands", () => {
   it("commits a filter through normalize/invalidate/apply and reports changed", () => {
     const map = makeMap();
-    const runtime = runtimeOf(map as never);
+    const runtime = runtimeOf(map);
     const host = makeHost({
       normalize: vi.fn((filter: LayerFilter) =>
         filter === RANGE ? USER_RANGE : filter,
@@ -463,7 +476,7 @@ describe("filterRuntime — dispatch filter commands", () => {
   });
 
   it("accepts a declaration-only slot write without a host and rejects unknown sources", () => {
-    const runtime = runtimeOf(makeMap() as never);
+    const runtime = runtimeOf(makeMap());
     expect(
       runtime.dispatchFilter(
         { kind: "filter", id: "L1", source: "p", value: RANGE },
@@ -489,7 +502,7 @@ describe("filterRuntime — dispatch filter commands", () => {
   });
 
   it("accepts the legal undefined value as a clear on a declared slot", () => {
-    const runtime = runtimeOf(makeMap() as never);
+    const runtime = runtimeOf(makeMap());
     runtime.registerFilterHost(registration("L1", "p", makeHost()));
     runtime.setFilterDeclaration("L1", "p", RANGE);
     expect(
@@ -503,7 +516,7 @@ describe("filterRuntime — dispatch filter commands", () => {
   });
 
   it("keeps a registered host writable after its layer is no longer in the registry", () => {
-    const runtime = runtimeOf(makeMap() as never);
+    const runtime = runtimeOf(makeMap());
     const host = makeHost();
     runtime.registerFilterHost(registration("L1", "p", host));
     expect(
@@ -517,7 +530,7 @@ describe("filterRuntime — dispatch filter commands", () => {
   });
 
   it("resets a known source after its layer has left the registry", () => {
-    const runtime = runtimeOf(makeMap() as never);
+    const runtime = runtimeOf(makeMap());
     const host = makeHost();
     runtime.registerFilterHost(registration("L1", "p", host));
     runtime.dispatchFilter(
@@ -536,7 +549,7 @@ describe("filterRuntime — dispatch filter commands", () => {
   });
 
   it("revalidates a host without its own callback as an unchanged no-op", () => {
-    const runtime = runtimeOf(makeMap() as never);
+    const runtime = runtimeOf(makeMap());
     runtime.registerFilterHost(registration("L1", "p", makeHost()));
     runtime.setFilterDeclaration("L1", "p", RANGE);
     expect(
@@ -548,7 +561,7 @@ describe("filterRuntime — dispatch filter commands", () => {
   });
 
   it("clears declaration-only layers on whole-layer reset without calling host callbacks", () => {
-    const declaredOnly = runtimeOf(makeMap("declared-only") as never);
+    const declaredOnly = runtimeOf(makeMap("declared-only"));
     declaredOnly.setFilterDeclaration("D1", "p", RANGE);
     expect(declaredOnly.getFilterSlot("D1", "p")).not.toBeNull();
     expect(
@@ -557,7 +570,7 @@ describe("filterRuntime — dispatch filter commands", () => {
     expect(declaredOnly.getFilterSlot("D1", "p")).toBeNull();
     expect(declaredOnly.getFilter("D1", "p")).toBeUndefined();
 
-    const runtime = runtimeOf(makeMap("whole-reset") as never);
+    const runtime = runtimeOf(makeMap("whole-reset"));
     const apply = vi.fn();
     const invalidate = vi.fn();
     runtime.registerFilterHost(
@@ -593,7 +606,7 @@ describe("filterRuntime — dispatch filter commands", () => {
   });
 
   it("drops stale owned and declaration-only state without a live host but rejects unknown slots", () => {
-    const runtime = runtimeOf(makeMap("hostless-drop") as never);
+    const runtime = runtimeOf(makeMap("hostless-drop"));
     runtime.setFilterDeclaration("L1", "p", RANGE);
     expect(runtime.getFilterSlot("L1", "p")?.intentOwned).toBe(false);
     expect(
@@ -632,7 +645,7 @@ describe("filterRuntime — dispatch filter commands", () => {
   });
 
   it("rejects unknown layers and invalid values with the unified filter reasons", () => {
-    const runtime = runtimeOf(makeMap() as never);
+    const runtime = runtimeOf(makeMap());
     expect(
       runtime.dispatchFilter(
         { kind: "filter", id: "L1", source: "p", value: RANGE },
@@ -667,7 +680,12 @@ describe("filterRuntime — dispatch filter commands", () => {
     ]) {
       expect(
         runtime.dispatchFilter(
-          { kind: "filter", id: "L1", source: "p", value: bad as never },
+          {
+            kind: "filter",
+            id: "L1",
+            source: "p",
+            value: asInvalidInput<LayerFilter>(bad),
+          },
           alwaysExists,
         ),
         JSON.stringify(bad),
@@ -697,7 +715,7 @@ describe("filterRuntime — dispatch filter commands", () => {
 
   it("persists the canonical value the read gate returns (one schema, both sides)", () => {
     let record: FilterRecord | undefined;
-    const runtime = bindFilterPersistence(makeMap("canonical-write") as never, {
+    const runtime = bindFilterPersistence(makeMap("canonical-write"), {
       read: () => record,
       write: next => {
         record = next;
@@ -718,7 +736,12 @@ describe("filterRuntime — dispatch filter commands", () => {
     for (const { input, stored } of samples) {
       expect(
         runtime.dispatchFilter(
-          { kind: "filter", id: "L1", source: "p", value: input as never },
+          {
+            kind: "filter",
+            id: "L1",
+            source: "p",
+            value: asDouble<LayerFilter>(input),
+          },
           alwaysExists,
         ),
       ).toEqual({ ok: true, changed: true });
@@ -727,7 +750,7 @@ describe("filterRuntime — dispatch filter commands", () => {
   });
 
   it("caps the AST depth with the same limit on the write boundary", () => {
-    const runtime = runtimeOf(makeMap("depth-cap") as never);
+    const runtime = runtimeOf(makeMap("depth-cap"));
     runtime.registerFilterHost(registration("L1", "p", makeHost()));
     const chain = (levels: number): LayerFilter => {
       let node: LayerFilter = { kind: "enum", field: "t", values: ["a"] };
@@ -755,7 +778,7 @@ describe("filterRuntime — dispatch filter commands", () => {
 
   it("reset clears one source's intent (declaration re-seeds) and the whole layer without source", () => {
     const host = makeHost();
-    const runtime = runtimeOf(makeMap() as never);
+    const runtime = runtimeOf(makeMap());
     runtime.registerFilterHost(registration("L1", "p", host));
     runtime.registerFilterHost(registration("L1", "q", makeHost()));
     runtime.setFilterDeclaration("L1", "p", RANGE);
@@ -821,7 +844,7 @@ describe("filterRuntime — dispatch filter commands", () => {
   });
 
   it("drop requires a live host, clears value + declaration + host and may run after the layer left", () => {
-    const runtime = runtimeOf(makeMap() as never);
+    const runtime = runtimeOf(makeMap());
     runtime.registerFilterHost(registration("L1", "p", makeHost()));
     runtime.setFilterDeclaration("L1", "p", RANGE);
     runtime.dispatchFilter(
@@ -871,7 +894,7 @@ describe("filterRuntime — dispatch filter commands", () => {
         current === RANGE ? USER_RANGE : current,
       ),
     });
-    const runtime = runtimeOf(makeMap() as never);
+    const runtime = runtimeOf(makeMap());
     expect(
       runtime.dispatchFilter(
         { kind: "filterRevalidate", id: "L1", source: "p" },
@@ -918,7 +941,12 @@ describe("filterRuntime — dispatch filter commands", () => {
       ),
     ).toEqual({ ok: true, changed: false });
     // The default branch rejects unknown commands defensively.
-    expect(runtime.dispatchFilter({ kind: "bogus" } as never, alwaysExists)).toEqual({
+    expect(
+      runtime.dispatchFilter(
+        asInvalidInput<LayerFilterCommandUnion>({ kind: "bogus" }),
+        alwaysExists,
+      ),
+    ).toEqual({
       ok: false,
       reason: "dispatch.unsupportedCommand",
     });
@@ -930,7 +958,7 @@ describe("filterRuntime — host error isolation", () => {
     const map = makeMap();
     const onError = vi.fn();
     map.foliplus.onError = onError;
-    const runtime = runtimeOf(map as never);
+    const runtime = runtimeOf(map);
     runtime.registerFilterHost(
       registration(
         "L1",
@@ -979,7 +1007,7 @@ describe("filterRuntime — host error isolation", () => {
     map.foliplus.onError = () => {
       throw new Error("hook boom");
     };
-    const runtime = runtimeOf(map as never);
+    const runtime = runtimeOf(map);
     runtime.registerFilterHost(
       registration(
         "L1",
@@ -1055,7 +1083,7 @@ describe("filterRuntime — host error isolation", () => {
   });
 
   it("isolates counts/fields throws and a reset of a missing host is safe", () => {
-    const runtime = runtimeOf(makeMap() as never);
+    const runtime = runtimeOf(makeMap());
     runtime.registerFilterHost(
       registration(
         "L1",

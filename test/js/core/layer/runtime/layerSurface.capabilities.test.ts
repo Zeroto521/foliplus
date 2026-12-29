@@ -599,8 +599,12 @@ describe("kind declaration (cluster / tile|vector)", () => {
 });
 
 describe("LayerSurface bounds capability", () => {
-  const surface = (host: unknown, id: string, layer: L.Layer) => {
-    const s = new LayerSurface(host as never, {
+  const surface = (
+    host: ConstructorParameters<typeof LayerSurface>[0],
+    id: string,
+    layer: L.Layer,
+  ) => {
+    const s = new LayerSurface(host, {
       id,
       layer,
       paneName: "graph",

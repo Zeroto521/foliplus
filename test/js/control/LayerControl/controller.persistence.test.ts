@@ -1,10 +1,12 @@
 // test/js/control/LayerControl/controller.persistence — deleting, dropping or
 // resetting the last live intent never resurrects old persisted fields, while
 // a filter-only layer survives an ordinary save until the filter writer clears it.
+import { asDouble } from "../../fixture.js";
 import { initFixture } from "./ui/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   FILTER_SOURCE,
+  type LabelConfig,
   type LayerFilter,
   type LayerIntentDoc,
   flushLayerDoc,
@@ -37,7 +39,7 @@ const seedStale =
   (layerState: unknown) =>
   (m: any): void => {
     (window as unknown as { map: unknown }).map = m;
-    layerIntentDomainOf(m as never, SEED_WRITER).submitSync(
+    layerIntentDomainOf(m, SEED_WRITER).submitSync(
       () =>
         ({
           renamedNames: {},
@@ -48,7 +50,7 @@ const seedStale =
 
 const storedLayer = (map: any): unknown =>
   (
-    JSON.parse(window.localStorage.getItem(layerDocKeyOf(map as never)) ?? "null") as {
+    JSON.parse(window.localStorage.getItem(layerDocKeyOf(map)) ?? "null") as {
       intent?: { layers?: Record<string, unknown> };
     } | null
   )?.intent?.layers?.base1;
@@ -56,11 +58,14 @@ const storedLayer = (map: any): unknown =>
 describe("LayerControl persistence — absent live rows never revive stale fields", () => {
   it("deleteLayer removes a layer that has overrides, label and a persisted filter", () => {
     const { manager, map } = initFixture({ beforeController: seedStale(staleLayer) });
-    manager.label.setConfig("base1", {
-      show: true,
-      field: "score",
-      color: "#445566",
-    } as never);
+    manager.label.setConfig(
+      "base1",
+      asDouble<LabelConfig>({
+        show: true,
+        field: "score",
+        color: "#445566",
+      }),
+    );
     expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
     expect(manager.label.configEntries().some(([id]) => id === "base1")).toBe(true);
 
@@ -78,11 +83,14 @@ describe("LayerControl persistence — absent live rows never revive stale field
 
   it('clearPersisted("all") clears overrides, label, visible and filters from storage', () => {
     const { manager, map } = initFixture({ beforeController: seedStale(staleLayer) });
-    manager.label.setConfig("base1", {
-      show: true,
-      field: "score",
-      color: "#445566",
-    } as never);
+    manager.label.setConfig(
+      "base1",
+      asDouble<LabelConfig>({
+        show: true,
+        field: "score",
+        color: "#445566",
+      }),
+    );
     expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
     expect(manager.label.configEntries().some(([id]) => id === "base1")).toBe(true);
 
@@ -123,11 +131,14 @@ describe("LayerControl persistence — absent live rows never revive stale field
         (window as unknown as { map: unknown }).map = m;
       },
     });
-    manager.label.setConfig("base1", {
-      show: true,
-      field: "score",
-      color: "#445566",
-    } as never);
+    manager.label.setConfig(
+      "base1",
+      asDouble<LabelConfig>({
+        show: true,
+        field: "score",
+        color: "#445566",
+      }),
+    );
     expect(manager.clearPersisted("base1", "all")).toBe(true);
     flushLayerDoc(map);
     expect(storedLayer(map)).toBeUndefined();

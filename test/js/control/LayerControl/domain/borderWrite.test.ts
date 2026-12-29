@@ -1,7 +1,9 @@
 // test/js/control/LayerControl/domain/borderWrite.test.ts
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type LayerRegistry, STYLE_ORIGIN } from "#core/layer/index.js";
 import { createBorderWritePart } from "#control/LayerControl/domain/borderWrite.js";
+import type { LayerDimension } from "#control/LayerControl/type.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import * as registry from "#control/LayerControl/ui/style/dimensionRegistry.js";
 
@@ -76,11 +78,13 @@ describe("createBorderWritePart", () => {
 
   it("routes an owned change through the dimension with its context", () => {
     const write = vi.fn();
-    vi.spyOn(registry, "getDimension").mockReturnValue({
-      gate: () => true,
-      value: () => ({ color: "#000000", weight: 1 }),
-      write,
-    } as never);
+    vi.spyOn(registry, "getDimension").mockReturnValue(
+      asDouble<LayerDimension<unknown>>({
+        gate: () => true,
+        value: () => ({ color: "#000000", weight: 1 }),
+        write,
+      }),
+    );
     const part = createBorderWritePart({
       uiOf: () => uiOf(),
       registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,
@@ -97,11 +101,13 @@ describe("createBorderWritePart", () => {
 
   it("keeps an owned no-op silent", () => {
     const write = vi.fn();
-    vi.spyOn(registry, "getDimension").mockReturnValue({
-      gate: () => true,
-      value: () => ({ weight: 3 }),
-      write,
-    } as never);
+    vi.spyOn(registry, "getDimension").mockReturnValue(
+      asDouble<LayerDimension<unknown>>({
+        gate: () => true,
+        value: () => ({ weight: 3 }),
+        write,
+      }),
+    );
     const part = createBorderWritePart({
       uiOf: () => uiOf(),
       registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,
@@ -113,11 +119,13 @@ describe("createBorderWritePart", () => {
 
   it("reports the tri-state plan and honours the announce hint", () => {
     const write = vi.fn();
-    vi.spyOn(registry, "getDimension").mockReturnValue({
-      gate: () => true,
-      value: () => ({ weight: 1 }),
-      write,
-    } as never);
+    vi.spyOn(registry, "getDimension").mockReturnValue(
+      asDouble<LayerDimension<unknown>>({
+        gate: () => true,
+        value: () => ({ weight: 1 }),
+        write,
+      }),
+    );
     const part = createBorderWritePart({
       uiOf: () => uiOf(),
       registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,
@@ -137,7 +145,12 @@ describe("createBorderWritePart", () => {
     );
     expect(part.plan("x", {}, STYLE_ORIGIN.PANEL, true)?.status).toBe("noop");
     expect(
-      part.plan("x", { weight: "wide" as never }, STYLE_ORIGIN.PANEL, true)?.status,
+      part.plan(
+        "x",
+        { weight: asInvalidInput<number>("wide") },
+        STYLE_ORIGIN.PANEL,
+        true,
+      )?.status,
     ).toBe("invalid");
   });
 
@@ -158,9 +171,11 @@ describe("createBorderWritePart", () => {
   });
 
   it("refuses an owned write when the dimension has no write slot", () => {
-    vi.spyOn(registry, "getDimension").mockReturnValue({
-      gate: () => true,
-    } as never);
+    vi.spyOn(registry, "getDimension").mockReturnValue(
+      asDouble<LayerDimension<unknown>>({
+        gate: () => true,
+      }),
+    );
     const part = createBorderWritePart({
       uiOf: () => uiOf(),
       registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,
@@ -171,10 +186,12 @@ describe("createBorderWritePart", () => {
 
   it("refuses an owned write when the dimension gate rejects the layer", () => {
     const write = vi.fn();
-    vi.spyOn(registry, "getDimension").mockReturnValue({
-      gate: () => false,
-      write,
-    } as never);
+    vi.spyOn(registry, "getDimension").mockReturnValue(
+      asDouble<LayerDimension<unknown>>({
+        gate: () => false,
+        write,
+      }),
+    );
     const part = createBorderWritePart({
       uiOf: () => uiOf(),
       registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,
@@ -186,11 +203,13 @@ describe("createBorderWritePart", () => {
 
   it("compares against an empty border when the dimension has no current value", () => {
     const write = vi.fn();
-    vi.spyOn(registry, "getDimension").mockReturnValue({
-      gate: () => true,
-      value: () => undefined,
-      write,
-    } as never);
+    vi.spyOn(registry, "getDimension").mockReturnValue(
+      asDouble<LayerDimension<unknown>>({
+        gate: () => true,
+        value: () => undefined,
+        write,
+      }),
+    );
     const part = createBorderWritePart({
       uiOf: () => uiOf(),
       registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,

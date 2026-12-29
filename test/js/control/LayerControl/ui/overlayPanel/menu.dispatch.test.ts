@@ -344,7 +344,7 @@ describe("LayerUI menu", () => {
         role: role as "overlay" | "base",
         ...(folder ? { folder } : {}),
         layer: { options: {}, eachLayer: vi.fn() },
-      } as never);
+      });
     };
     const actionsFor = (item: HTMLElement) =>
       Array.from(item.querySelectorAll(".foliplus-layer-more-menu button")).map(

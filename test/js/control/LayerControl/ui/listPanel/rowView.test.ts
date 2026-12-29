@@ -1,3 +1,4 @@
+import { asInvalidInput } from "#test/fixture.js";
 import { findItem, initFixture } from "../fixture.js";
 import { readFileSync, readdirSync } from "fs";
 import { join, resolve } from "path";
@@ -8,6 +9,7 @@ import { setCheckboxState, triStateOf } from "#ui/checkbox.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 import * as SVGs from "#control/LayerControl/icon.js";
+import type { LayerOverride } from "#control/LayerControl/type.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
@@ -155,7 +157,7 @@ describe("intentVisibleOf (the intent seam)", () => {
     const intentStore = new LayerIntentStore();
     for (const id of hidden) intentStore.setValue(id, "visible", false);
     for (const [id, keys] of Object.entries(overrides)) {
-      intentStore.seedProvenance(id, keys as never);
+      intentStore.seedProvenance(id, asInvalidInput<readonly LayerOverride[]>(keys));
     }
     return {
       intentStore,

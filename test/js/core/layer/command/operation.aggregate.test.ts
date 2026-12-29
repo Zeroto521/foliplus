@@ -1,4 +1,5 @@
 // test/js/core/layer/command/operation.aggregate.test.ts — document validation and the command library (reached through the #core/layer barrel).
+import { asInvalidInput } from "../../fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   ORDER_KIND,
@@ -47,7 +48,11 @@ describe("isOrderDoc", () => {
     expect(
       isOrderDoc(
         doc({
-          "layer:a": { kind: "bogus", parent: null, rank: "a0" } as never,
+          "layer:a": {
+            kind: asInvalidInput<(typeof ORDER_KIND)[keyof typeof ORDER_KIND]>("bogus"),
+            parent: null,
+            rank: "a0",
+          },
         }),
       ),
     ).toBe(false);

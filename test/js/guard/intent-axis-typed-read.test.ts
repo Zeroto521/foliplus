@@ -1,6 +1,8 @@
 // test/js/guard/intent-axis-typed-read.test — the intent-axis typed readers
 // are the single narrowing for string/number intent dimensions.
+import { asDouble } from "../fixture.js";
 import { describe, expect, it } from "vitest";
+import type { LayerIntent } from "#core/layer/index.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/layerIntentStore.js";
 
 const WRONG_TYPED: readonly unknown[] = [
@@ -37,11 +39,11 @@ describe("LayerIntentStore typed intent-axis readers", () => {
   it("rejects undefined/null/boolean/object/array on both axes", () => {
     const store = new LayerIntentStore();
     for (const bad of WRONG_TYPED) {
-      store.replaceIntents({
-        // negative: deliberately wrong-typed stored values exercise the
-        // readers' rejection of the unvalidated replaceIntents path.
-        bad: { iconColor: bad, iconColorOpacity: bad } as never,
-      });
+      store.replaceIntents(
+        asDouble<Record<string, LayerIntent>>({
+          bad: { iconColor: bad, iconColorOpacity: bad },
+        }),
+      );
       expect(store.getString("bad", "iconColor")).toBeUndefined();
       expect(store.getNumber("bad", "iconColorOpacity")).toBeUndefined();
     }

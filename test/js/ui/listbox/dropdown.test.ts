@@ -1,9 +1,10 @@
 // Tests for the shared select replacement (ui/listbox/dropdown.ts).
 import { repoPath } from "#test/path.js";
+import { asDouble } from "../../fixture.js";
 import { makeCell } from "../fixture.js";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ensureOverlayRegistry } from "#core/overlay/index.js";
+import { type OverlayEntry, ensureOverlayRegistry } from "#core/overlay/index.js";
 import {
   type Dropdown,
   POPUP_OVERLAY_RANK,
@@ -654,7 +655,9 @@ describe("dropdown: Escape ownership", () => {
       pressPriority: 500,
       escapeRank: 500,
     };
-    const unregisterPanel = activeRegistry!.register(panelEntry as never);
+    const unregisterPanel = activeRegistry!.register(
+      asDouble<OverlayEntry>(panelEntry),
+    );
     cleanup.push(unregisterPanel);
     dropdown.open();
     const option = optionEls(dropdown)[0];
@@ -1258,7 +1261,7 @@ describe("dropdown: remaining branches", () => {
         dismissOn: "mousedown",
         pressPriority: 0,
       } as const;
-      overlay.register(entry as never);
+      overlay.register(entry);
       expect(register).toHaveBeenCalledWith(entry);
     });
 
@@ -1274,7 +1277,7 @@ describe("dropdown: remaining branches", () => {
         dismissOn: "mousedown",
         pressPriority: 0,
       } as const;
-      const returned = overlay.register(entry as never);
+      const returned = overlay.register(entry);
       expect(returned).toBe(unregister);
     });
   });

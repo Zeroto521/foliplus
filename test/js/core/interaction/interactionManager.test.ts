@@ -8,6 +8,7 @@
 // The T1-T4 cases were written as `it.fails` against the per-map fan-out and
 // are flipped to `it` in the PR that lands the page-wide arbitration.
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ensureInteraction } from "#core/interaction/index.js";
 
 // A stub map with a real container attached to the document, so focus and
 // containment checks behave like a browser page with two maps.
@@ -144,9 +145,15 @@ describe("multi-map Escape: single consumer", () => {
   });
 });
 
+/** The caller-facing shortcut shape `register()` accepts; `InteractionDef` is
+ *  not exported, so name it through `ensureInteraction`'s public signature. */
+type InteractionDefOf = Parameters<
+  ReturnType<typeof ensureInteraction>["register"]
+>[1][number];
+
 describe("Escape candidate matching", () => {
   const modifierCases: Array<
-    [string, (h: () => void) => Record<string, unknown>, KeyboardEventInit]
+    [string, (h: () => void) => InteractionDefOf, KeyboardEventInit]
   > = [
     ["ctrl", h => ({ key: "Escape", ctrl: true, handler: h }), { ctrlKey: true }],
     ["meta", h => ({ key: "Escape", meta: true, handler: h }), { metaKey: true }],
@@ -160,7 +167,7 @@ describe("Escape candidate matching", () => {
       const { ensureInteraction } = await import("#core/interaction/index.js");
       const map = makeMap();
       const handler = vi.fn();
-      cleanups.push(ensureInteraction(map).register("M", [makeDef(handler) as never]));
+      cleanups.push(ensureInteraction(map).register("M", [makeDef(handler)]));
 
       document.dispatchEvent(
         new KeyboardEvent("keydown", { key: "Escape", bubbles: true, ...held }),
