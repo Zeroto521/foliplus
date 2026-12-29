@@ -3,7 +3,7 @@
 // the map is a stub carrying the panes, the container box and the projection
 // the plan needs.
 import { asLayer } from "#test/core/fixture.js";
-import { makeConfig } from "../../configFixture.js";
+import { makeConfig } from "#test/control/configFixture.js";
 import { loadGeometry } from "../fixture.js";
 import { initFixture } from "../ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

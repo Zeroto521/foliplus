@@ -2,7 +2,7 @@
 // The seed boundary lives in its own module so the ui fixture can use it
 // without importing this file (which imports the ui fixture's makeDerivedUI).
 import { asLayer } from "#test/core/fixture.js";
-import { asDouble } from "../../fixture.js";
+import { asDouble } from "#test/fixture.js";
 import { seeds } from "./seed.fixture.js";
 import { makeDerivedUI } from "./ui/fixture.js";
 import { type Mock, vi } from "vitest";

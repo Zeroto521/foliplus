@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/controller.rollback — commit failures, pricing and rollback.
-import { asDouble } from "../../fixture.js";
+import { asDouble } from "#test/fixture.js";
 import {
   createController,
   createLayerControllerFixture,

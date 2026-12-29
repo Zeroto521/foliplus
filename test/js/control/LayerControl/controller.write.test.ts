@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/controller.write — LayerApi.setStyle write contract across the style domains.
-import { asDouble, asInvalidInput } from "../../fixture.js";
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { initFixture } from "./ui/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";

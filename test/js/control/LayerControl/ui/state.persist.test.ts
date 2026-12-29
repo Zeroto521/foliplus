@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/ui/style/state.persist — intent-store persistence and author folder derivation.
-import { asInvalidInput } from "../../fixture.js";
+import { asInvalidInput } from "#test/control/fixture.js";
 import {
   GridLayer,
   TEST_ENV,

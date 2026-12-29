@@ -1,4 +1,4 @@
-import { configFactoryFor } from "../../fixture.js";
+import { configFactoryFor } from "#test/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defineControl } from "#core/lifecycle/index.js";
 

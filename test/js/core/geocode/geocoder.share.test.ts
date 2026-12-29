@@ -1,5 +1,5 @@
 import { jsonResponse } from "#test/hostDouble.fixture.js";
-import { asDouble } from "../../fixture.js";
+import { asDouble } from "#test/fixture.js";
 import * as RealLeaflet from "leaflet";
 // test/js/core/geocode/geocoder.share.test.ts - one page-level runtime across maps.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

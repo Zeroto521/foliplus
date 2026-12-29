@@ -7,7 +7,7 @@ import {
   configureTestFilterStore,
   restoreTestFilter,
   testFilterStoreOf,
-} from "../../filterStore.fixture.js";
+} from "#test/filterStore.fixture.js";
 import { configFactoryFor } from "../fixture.js";
 import { vi } from "vitest";
 import { EVENTS, type ensureEvents } from "#core/event/index.js";

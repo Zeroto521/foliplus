@@ -1,5 +1,5 @@
 import { asInvalidInput } from "#test/fixture.js";
-import { type LayerSeed, createController } from "../../controller.fixture.js";
+import { type LayerSeed, createController } from "#test/control/LayerControl/controller.fixture.js";
 import {
   TEST_ENV,
   attachedPanel,

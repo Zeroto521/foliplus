@@ -1,5 +1,5 @@
 // test/js/core/layer/command/operation.aggregate.test.ts — document validation and the command library (reached through the #core/layer barrel).
-import { asInvalidInput } from "../../fixture.js";
+import { asInvalidInput } from "#test/core/fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   ORDER_KIND,

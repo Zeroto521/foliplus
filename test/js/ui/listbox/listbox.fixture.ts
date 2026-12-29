@@ -1,6 +1,6 @@
 // Shared listbox engine factories for the aspect test files.
 // Callers own vi.mock hoisting and call afterEach(drainCleanup) themselves.
-import { asDouble } from "../../fixture.js";
+import { asDouble } from "#test/fixture.js";
 import {
   activeRegistry,
   cleanup,

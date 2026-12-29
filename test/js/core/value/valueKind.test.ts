@@ -5,7 +5,7 @@
 // convention change that breaks any of these rows is a cross-consumer drift
 // the unit tests of the migrated modules would not catch (they only see their
 // own call sites).
-import { asInvalidInput } from "../../fixture.js";
+import { asInvalidInput } from "#test/fixture.js";
 import { describe, expect, it } from "vitest";
 import { VALUE_KIND, isCategoryKind, isValueKind } from "#core/value/index.js";
 
