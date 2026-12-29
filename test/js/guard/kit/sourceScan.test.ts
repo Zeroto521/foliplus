@@ -55,6 +55,7 @@ const SHARED_WALK_GUARDS = [
   "test/js/guard/layerapi-privileged-face.test.ts",
   "test/js/guard/locale-injection.test.ts",
   "test/js/guard/module-strong-map.test.ts",
+  "test/js/guard/module-top-declarations.test.ts",
   "test/js/guard/no-generic-logger-name.test.ts",
   "test/js/guard/persisted-state-ownership.test.ts",
   "test/js/guard/query-api-facade.test.ts",
