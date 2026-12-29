@@ -14,11 +14,11 @@ let bringToFrontPatchRefs = 0;
  *  a release can tell our patch from a foreign one before restoring. */
 let installedWrapper: typeof origBringToFront | null = null;
 
-/** Idempotent release for one holder: a duplicate or late release never
+/** Idempotent dispose for one holder: a duplicate or late dispose never
  *  lowers another holder's reference. */
-type Release = () => void;
+type Dispose = () => void;
 
-const acquireBringToFrontPatch = (): Release => {
+const acquireBringToFrontPatch = (): Dispose => {
   bringToFrontPatchRefs += 1;
   if (bringToFrontPatchRefs === 1) {
     installedWrapper = function (this: L.Path) {
@@ -45,12 +45,12 @@ const acquireBringToFrontPatch = (): Release => {
 /** Run one control build under the shared patch. A throwing build releases its
  *  own reference before rethrowing; a successful build hands the release to the
  *  caller, which registers it for teardown. */
-const withBringToFrontPatch = <T>(build: () => T): { value: T; release: Release } => {
-  const release = acquireBringToFrontPatch();
+const withBringToFrontPatch = <T>(build: () => T): { value: T; dispose: Dispose } => {
+  const dispose = acquireBringToFrontPatch();
   try {
-    return { value: build(), release };
+    return { value: build(), dispose };
   } catch (error) {
-    release();
+    dispose();
     throw error;
   }
 };

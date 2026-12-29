@@ -126,12 +126,12 @@ import type { Logger } from "#platform/type.js";
 // table and the mounted keys are pinned by test/js/guard/layerapi-contract -
 // no boundary list is kept here.
 
-/** What one ordering pass observed. `skipped` is the re-entrant case: another
+/** What one ordering pass observed. `isSkipped` is the re-entrant case: another
  *  pass was already in flight, so this call priced nothing and `failed` is
  *  empty by construction — not the same answer as "everything priced". */
 interface EnforceOrderResult {
   readonly failed: readonly string[];
-  readonly skipped: boolean;
+  readonly isSkipped: boolean;
 }
 
 /** The generic enum filter truncates a large discrete domain for the panel.
@@ -1856,19 +1856,19 @@ class LayerController implements LayerApi {
    *  @returns `failed`: the ids that could not be priced, in registry order —
    *    empty on a clean pass. A throwing layer no longer aborts the rest of the
    *    stack; the ids let the caller tell "ordered" from "attempted".
-   *    `skipped`: true when a pass was already in flight. The running pass owns
+   *    `isSkipped`: true when a pass was already in flight. The running pass owns
    *    the result, so this call priced nothing and the caller must not read a
    *    second, partial one.
    */
   enforceOrder(): EnforceOrderResult {
-    if (this.isEnforcing) return { failed: [], skipped: true };
+    if (this.isEnforcing) return { failed: [], isSkipped: true };
     this.debouncedEnforce?.cancel();
     this.isEnforcing = true;
     try {
       const failed = this.domain.enforceOrder();
       this.syncAttribution();
       this.notifyCapabilityChanges();
-      return { failed, skipped: false };
+      return { failed, isSkipped: false };
     } finally {
       this.isEnforcing = false;
     }
