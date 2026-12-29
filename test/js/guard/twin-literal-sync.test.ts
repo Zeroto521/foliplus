@@ -13,6 +13,7 @@ import {
   type TwinSubject,
   assertCrossLangLiteral,
   assertUniqueTwinSubjects,
+  extractLiteral,
   readSource,
   runTwinSubjects,
 } from "./crossLangLiteral.js";
@@ -155,9 +156,26 @@ const pyLiteralWords = (literal: string): string[] =>
   literal.split(",").map(bareWord).filter(Boolean);
 
 /** Quoted values out of a JS const object body, in declaration order.
- *  A non-literal entry (e.g. ``DEFAULT: CONFIG.agg``) contributes nothing. */
-const jsObjectValues = (block: string): string[] =>
-  [...block.matchAll(/:\s*["']([^"']+)["']/g)].map(m => m[1]);
+ *  A non-literal entry (e.g. ``DEFAULT: CONFIG.agg``) is a runtime default,
+ *  not a vocabulary word, so it is excluded — but only when its key is in
+ *  `skipNonLiteral`. A non-literal under any other key is a RED: a value the
+ *  author meant to be part of the twin vocabulary would silently vanish from
+ *  the comparison. */
+const jsObjectValues = (block: string, skipNonLiteral: string[] = []): string[] => {
+  const skip = new Set(skipNonLiteral);
+  const values: string[] = [];
+  for (const entry of block.matchAll(/(\w+):\s*([^,}]+)/g)) {
+    const key = entry[1];
+    const value = entry[2].trim();
+    const literal = value.match(/^["']([^"']+)["']$/);
+    if (literal) {
+      values.push(literal[1]);
+    } else if (!skip.has(key)) {
+      throw new Error(`jsObjectValues: ${key} has a non-literal value ${value}`);
+    }
+  }
+  return values;
+};
 
 /** Top-level keys of a JS const object body: entries indented by exactly two
  *  spaces, so a nested record's keys (mime/ext/...) are not mistaken for the
@@ -719,7 +737,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
     compare: (py, js) => {
       assertCrossLangLiteral(
         JSON.stringify(pyLiteralWords(py)),
-        JSON.stringify(jsObjectValues(js)),
+        JSON.stringify(jsObjectValues(js, ["DEFAULT"])),
         "heatmap aggregation words",
       );
     },
@@ -995,5 +1013,33 @@ describe("twin table hygiene", () => {
         "probe",
       ),
     ).toThrow(/probe: Python and JS twins diverged/);
+  });
+});
+
+describe("crossLangLiteral locator", () => {
+  it("returns the first capture group for a matching locator", () => {
+    expect(extractLiteral(PY_KEY, /MODE_VALUE = "(\w+)"/)).toBe("value");
+  });
+
+  it("goes RED when a locator matches nothing", () => {
+    // A locator that stops matching (the twin was renamed or restructured)
+    // must fail loudly, not assert against an empty string and pass.
+    expect(() => extractLiteral(PY_KEY, /__never_matches__/)).toThrow(
+      /crossLangLiteral: locator .* matched nothing in .*key\.py/,
+    );
+  });
+
+  it("goes RED when jsObjectValues finds a non-literal under a non-skipped key", () => {
+    // A vocabulary word written as a non-literal (e.g. a CONFIG read) must not
+    // silently vanish from the twin comparison.
+    expect(() => jsObjectValues('BAD: CONFIG.x,\nGOOD: "ok",')).toThrow(
+      /jsObjectValues: BAD has a non-literal value CONFIG\.x/,
+    );
+  });
+
+  it("allows an explicitly skipped non-literal entry", () => {
+    expect(
+      jsObjectValues('DEFAULT: CONFIG.agg,\nCOUNT: "count",', ["DEFAULT"]),
+    ).toEqual(["count"]);
   });
 });
