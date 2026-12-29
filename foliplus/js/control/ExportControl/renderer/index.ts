@@ -60,7 +60,7 @@ import { createLogger } from "#platform/log.js";
  *  "icon drawn, shadow missing" export).  One frame before the first pass makes
  *  every measurement read the settled layout; the draw passes still re-measure
  *  right before drawing, which is the second half of the same guard. */
-const nextFrame = (): Promise<void> =>
+const waitForFrame = (): Promise<void> =>
   new Promise(resolve => requestAnimationFrame(() => resolve()));
 
 // ==================== ExportRenderer ====================
@@ -277,7 +277,7 @@ class ExportRenderer {
     );
     // Task-22: freeze each layer's label canvas pixels synchronously, before the
     // first await. The label pass used to read the live canvas via toDataURL at
-    // pass time, but the tile wait + nextFrame between here and that pass is an
+    // pass time, but the tile wait + waitForFrame between here and that pass is an
     // async window where an label refresh can clear or re-mount the canvas;
     // the export then came back label-free with no warning. The snapshot makes
     // the export answer the question the user saw when they pressed Export.
@@ -361,9 +361,9 @@ class ExportRenderer {
       // contribute only their own leaves' shadows.
       // The caller hid the chrome and forced a reflow in this same task; one
       // frame makes the browser commit that layout before any pass reads a
-      // rect (see nextFrame).  Without it the first shadow pass measures a
+      // rect (see waitForFrame).  Without it the first shadow pass measures a
       // transient box and paints the shadow off its icon.
-      await nextFrame();
+      await waitForFrame();
 
       const shadowPaneNames = new Set<string>();
       for (const { shadowPanes } of entries) {
