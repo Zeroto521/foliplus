@@ -220,7 +220,7 @@ describe("model type face", () => {
     // replace would fight the CRLF line endings Windows checks out.
     const closer = typeSrc.lastIndexOf("};");
     expect(closer).toBeGreaterThan(0);
-    const injected = typeSrc.slice(0, closer) + "  FakeSingleConsumer,\n};";
+    const injected = `${typeSrc.slice(0, closer)}  FakeSingleConsumer,\n};`;
     expect(injected).not.toBe(typeSrc);
     const consumers = new Map(modelTypeConsumers(productionSources(ROOT)));
     consumers.set("FakeSingleConsumer", new Set(["foliplus/js/core/layer/model/x.ts"]));
@@ -243,9 +243,7 @@ describe("model type face", () => {
   });
 
   it("turns RED when runtime/type.ts re-exports a model type", () => {
-    const injected =
-      readFileSync(RUNTIME_TYPE, "utf8") +
-      '\nexport type { PaneRole } from "../model/type.js";\n';
+    const injected = `${readFileSync(RUNTIME_TYPE, "utf8")}\nexport type { PaneRole } from "../model/type.js";\n`;
     expect(modelReExports(injected)).toEqual(["PaneRole"]);
   });
 });

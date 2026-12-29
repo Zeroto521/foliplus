@@ -58,6 +58,7 @@ const VERB_CONTRACT = {
       "deleteRecord",
       "deleteByLayer",
       "deleteByStamp",
+      "deleteConfig",
       "deleteConfirmKey",
       "deleteEntry",
       "deleteFeatures",
