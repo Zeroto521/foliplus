@@ -83,8 +83,12 @@ const CONTROLLER = resolve(
  *  visibility/mark/notify/clear forwarding members (+20), for the measured 2080.
  *  The #2632 contract-seam merge base (66571995b) already measured 2087, and
  *  this PR's filter tri-state and LayerApi parameter renames add +4 lines, for
- *  the measured 2094; the controller split batch will push it back below 2080. */
-const BUDGET = 2094;
+ *  the measured 2094; the controller split batch will push it back below 2080.
+ *  The #2635 follow-up unifies the three saved-order forwarding entry points
+ *  (loadSavedOrder / reapplyOrder / replaySavedOrder) into the one
+ *  reapplyCurrentDoc, dropping two method signatures and the extra forwarding
+ *  hop, for the measured 2086. */
+const BUDGET = 2086;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>
