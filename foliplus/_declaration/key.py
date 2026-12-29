@@ -146,6 +146,11 @@ class FilterKey(Key):
     MIN = "min"
     MAX = "max"
 
+    @classmethod
+    def range_keys(cls) -> tuple[str, ...]:
+        """The bounds a range atom carries (``min`` / ``max``)."""
+        return (cls.MIN, cls.MAX)
+
 
 class FaceKey(Key):
     """The canonical camelCase face sub-keys.

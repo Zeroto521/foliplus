@@ -79,7 +79,7 @@ def range_atom(
             "missing-bound",
         )
         return None
-    for key in (FilterKey.MIN, FilterKey.MAX):
+    for key in FilterKey.range_keys():
         value = raw[key]
         if (
             isinstance(value, bool)
@@ -301,7 +301,7 @@ def normalize_layer_filter(
         reject("needing both 'min' and 'max' (range) or 'values' (enum)", "form")
         return None
     return range_atom(
-        {key: raw[key] for key in (FilterKey.MIN, FilterKey.MAX)},
+        {key: raw[key] for key in FilterKey.range_keys()},
         owner,
         field,
         reject=reject,
