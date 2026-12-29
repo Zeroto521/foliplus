@@ -52,7 +52,7 @@ const hintOwners = (sources: ReadonlyMap<string, string>): string[] =>
  *  allowlist honest against the code. */
 const hintKeysOf = (src: string): string[] => {
   const keys = new Set<string>();
-  for (const m of stripComments(src).matchAll(/hint\.set\([\s\S]*?\.T\(([^)]*)\)/g)) {
+  for (const m of maskComments(src).matchAll(/hint\.set\([\s\S]*?\.T\(([^)]*)\)/g)) {
     for (const q of m[1].matchAll(/"([a-z][a-z0-9_]*)"/g)) keys.add(q[1]);
   }
   return [...keys].sort();
@@ -96,7 +96,7 @@ describe("heatmap starting selection stays one-shot", () => {
     // A new module that emits a hint key outside ui/scan.ts is a second
     // decision point even when it names a key HINT_KEYS does not list.
     const owners = heatmapSources().filter(rel =>
-      /hint\.set\(/.test(stripComments(read(rel))),
+      /hint\.set\(/.test(maskComments(read(rel))),
     );
     expect(owners).toEqual([SCAN_UI]);
   });
