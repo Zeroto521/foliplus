@@ -34,7 +34,7 @@ const MeasureControl = defineControl<MeasureManager, ConfigMeasure>({
     m.init();
     return m;
   },
-  buildDOM() {
+  buildDom() {
     const { container, ctrl, toolBar, toggleBtn } = createFoldControl({
       cssClass: CLASSES.CTRL,
       isolate: isolatePanelElement,

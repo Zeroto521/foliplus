@@ -16,6 +16,7 @@
 //   R5 priority chain rebuilt outside -> "#5 priority chain scan > reports an injected chain"
 //   R6 delete a guard's RED self-test  -> "carries a RED marker for every guarded row"
 //                                        (kit/redMarkers.ts, with its own negative cases)
+import { asInvalidInput } from "../fixture.js";
 import { sourceFile } from "./kit/ast.js";
 import { CACHE_EXEMPTIONS } from "./kit/cacheExemptions.js";
 import { DERIVED_CACHES } from "./kit/derivedCaches.js";
@@ -888,9 +889,9 @@ describe("glossary table registry", () => {
     expect(problems(withRow({ owner: undefined }))).toContain(
       `${defined.term}: defined without an owner`,
     );
-    expect(problems(withRow({ status: "done" as never }))).toContain(
-      `${defined.term}: unknown status done`,
-    );
+    expect(
+      problems(withRow({ status: asInvalidInput<GlossaryEntry["status"]>("done") })),
+    ).toContain(`${defined.term}: unknown status done`);
   });
 
   it("turns RED on every anti-vacuous floor", () => {
@@ -957,7 +958,13 @@ describe("test strategy registry", () => {
       "the test-strategy registry is empty",
     ]);
     const bad = TEST_STRATEGY_REGISTRY.map(entry =>
-      entry.id === "parity" ? { ...entry, status: "done" as never } : entry,
+      entry.id === "parity"
+        ? {
+            ...entry,
+            status:
+              asInvalidInput<(typeof TEST_STRATEGY_REGISTRY)[number]["status"]>("done"),
+          }
+        : entry,
     );
     expect(validateTestStrategyRegistry(bad, () => true)).toContain(
       "parity: unknown status done",
@@ -974,7 +981,10 @@ describe("test strategy registry", () => {
     ).toContain("a strategy id is declared twice");
     const ghost = [
       ...TEST_STRATEGY_REGISTRY,
-      { ...TEST_STRATEGY_REGISTRY[0], id: "ghost" as never },
+      {
+        ...TEST_STRATEGY_REGISTRY[0],
+        id: asInvalidInput<(typeof TEST_STRATEGY_REGISTRY)[number]["id"]>("ghost"),
+      },
     ];
     expect(validateTestStrategyRegistry(ghost, accept)).toContain(
       "ghost: unknown strategy id",

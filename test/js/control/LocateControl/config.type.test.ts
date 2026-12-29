@@ -1,3 +1,4 @@
+import { asInvalidInput } from "../../fixture.js";
 import { describe, expect, it } from "vitest";
 import type { locateMe } from "#control/LocateControl/logic.js";
 
@@ -7,7 +8,7 @@ type LocateCtrl = Parameters<typeof locateMe>[0];
 describe("LocateControl config narrowing", () => {
   it("rejects a config without the required zoom number", () => {
     const wide: LocateCtrl = {
-      btn: null as never,
+      btn: asInvalidInput<LocateCtrl["btn"]>(null),
       marker: null,
       delIcon: null,
       T: key => key,

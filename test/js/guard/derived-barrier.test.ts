@@ -197,7 +197,7 @@ function collectCallSites(): { file: string; line: number; name: string }[] {
   const out: { file: string; line: number; name: string }[] = [];
   const srcRoot = join(REPO_ROOT, "foliplus", "js");
   const callRe =
-    /\b(?:ui\.)?(syncToggleAll|refreshAllCounts|refreshTreeConnectors|repaintRowContent)\s*\(([^)]*)\)/;
+    /\b(?:ui\.)?(syncToggleAll|refreshTreeConnectors|repaintRowContent)\s*\(([^)]*)\)/;
   for (const file of walkFiles(srcRoot, { skip: EXEMPT_DIRS, extensions: [".ts"] })) {
     const rel = file.slice(REPO_ROOT.length + 1).replace(/\\/g, "/");
     const lines = readFileSync(file, "utf-8").split(/\r?\n/);

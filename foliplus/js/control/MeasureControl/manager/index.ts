@@ -7,9 +7,9 @@ import { MODE_MAP, type MeasureMode } from "../mode/index.js";
 import { MeasureStore } from "../store.js";
 import type { CollidableLabel } from "../type.js";
 import * as Util from "../util.js";
-import { commitFilter, filterMethods } from "./filter.js";
-import { type EditHandle, editMethods } from "./handleEdit.js";
-import { labelMethods } from "./label.js";
+import { FILTER_METHODS, commitFilter } from "./filter.js";
+import { EDIT_METHODS, type EditHandle } from "./handleEdit.js";
+import { LABEL_METHODS } from "./label.js";
 import { EVENTS, type EventBus, ensureEvents } from "#core/event/index.js";
 import {
   FILTER_HOST_CONTRACT_VERSION,
@@ -138,7 +138,7 @@ class MeasureManager {
   offLayerRetired!: () => void;
   /** Event bus unsubscribe for EVENTS.LAYER_DELETED. */
   offLayerDeleted!: () => void;
-  /** Event bus unsubscribe for the EVENTS.MODE_CHANGE export-pause interrupt. */
+  /** Event bus unsubscribe for the EVENTS.MODE_CHANGED export-pause interrupt. */
   offModeChange!: () => void;
   onMapClick!: (event: L.LeafletMouseEvent) => void;
   onKeyDown!: (event: KeyboardEvent) => void;
@@ -151,9 +151,9 @@ class MeasureManager {
    *  tables take this manager as their first argument, so there is no
    *  prototype `Object.assign` and no `declare` restatement of signatures. */
   readonly parts: {
-    filter: typeof filterMethods;
-    label: typeof labelMethods;
-    edit: typeof editMethods;
+    filter: typeof FILTER_METHODS;
+    label: typeof LABEL_METHODS;
+    edit: typeof EDIT_METHODS;
   };
 
   filterDimension(): FilterEnumDimension {
@@ -320,9 +320,9 @@ class MeasureManager {
     // Assemble the three method tables once; the explicit methods above
     // delegate here so each behavior keeps one source module.
     this.parts = {
-      filter: filterMethods,
-      label: labelMethods,
-      edit: editMethods,
+      filter: FILTER_METHODS,
+      label: LABEL_METHODS,
+      edit: EDIT_METHODS,
     };
     // The shared per-map store owns the committed filter, the ownership
     // flag, and the persistence. The Python declaration is normalized once
@@ -429,7 +429,7 @@ class MeasureManager {
     this.events = ensureEvents(this.map);
     // When ExportControl enters crop interaction or export, interrupt the
     // active measurement so map clicks are not captured while exporting.
-    this.offModeChange = this.events.on(EVENTS.MODE_CHANGE, ({ component, mode }) => {
+    this.offModeChange = this.events.on(EVENTS.MODE_CHANGED, ({ component, mode }) => {
       if (component === COMPONENTS.ExportControl && mode !== null && this.currentMode) {
         this.clearActiveMode();
         this.map.foliplus?.hint.set(this.config.name, "", this.T("export_paused"), {

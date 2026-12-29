@@ -40,7 +40,7 @@ type FilterBodyDeps = {
   /** Field-switch write channel (present only when the model offers fields). */
   selectField: (field: string) => void;
   formatCount: (n: number) => string;
-  formatValue: (n: number) => string;
+  formatValue: (value: number) => string;
   surface: DropdownSurface;
   /** Overlay-registry hook (single Escape dispatcher) for the enum popup. */
   overlay: DropdownOverlay;
@@ -101,7 +101,7 @@ const rangeValueOf = (
  *  panel's read-only box frame — a form control's geometry with no chevron,
  *  focus ring or pointer affordance, so it lands on the same column edge as
  *  the select it sits beside and cannot be mistaken for something editable. */
-const readOnlyField = (field: string): HTMLElement =>
+const buildReadOnlyField = (field: string): HTMLElement =>
   dom.el(
     "div",
     {
@@ -150,7 +150,7 @@ const buildFieldRow = (
         });
         return fieldDropdown.element;
       })()
-    : readOnlyField(dim.field);
+    : buildReadOnlyField(dim.field);
   const { row, control } = buildDimensionRow(deps.T("filter_field"), fieldControl);
   // The stable identity: the field row answers "which field", and the panel /
   // tests must reach it by data-* (not by the FILTER_FIELD class, which a

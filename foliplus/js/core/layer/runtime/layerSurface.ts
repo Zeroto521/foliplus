@@ -24,14 +24,9 @@
 //     is pinned into it, never after.
 //
 // No CONFIG / translator dependency: core/layer, not a component dir.
-import {
-  CAP_TIER,
-  FALLBACK_PANE_PREFIX,
-  PANE_NAME_PATTERN,
-  PANE_ROLE,
-} from "../const.js";
+import { CAP_TIER, FALLBACK_PANE_PREFIX, PANE_NAME_RE, PANE_ROLE } from "../const.js";
 import { getGeometryType } from "../geometry.js";
-import type { LayerKind } from "../model/type.js";
+import type { LayerKind, PaneRole, PaneSpec } from "../model/type.js";
 import {
   detectCapabilities,
   hasMarkerLeaf,
@@ -43,8 +38,6 @@ import type { PaneManager } from "./pane.js";
 import type {
   LayerCapabilities,
   LayerCarrierProbe,
-  PaneRole,
-  PaneSpec,
   PinnableNode,
   SurfaceFaceOpts,
 } from "./type.js";
@@ -54,13 +47,13 @@ import { createLogger } from "#platform/log.js";
 const log = createLogger("LayerSurface");
 
 /** Validate a caller-declared pane name against the DOM-bound shape — a name
- *  outside `PANE_NAME_PATTERN` is not a pane we can create, it lands in the
+ *  outside `PANE_NAME_RE` is not a pane we can create, it lands in the
  *  DOM as a Leaflet pane id and class. The shared-pane refusal is layered on
  *  top in `LayerSurface.normalizeDeclared` (it needs the host's
  *  `defaultPanes`); both rejections degrade the same way: "not declared",
  *  and the constructor's fallback synthesis takes over. */
 const declaredPaneName = (raw: string | null | undefined): string | null =>
-  raw != null && PANE_NAME_PATTERN.test(raw) ? raw : null;
+  raw != null && PANE_NAME_RE.test(raw) ? raw : null;
 
 /** Whether a node enumerates children. `eachLayer`, not `isGroupLike`: the pin
  *  walk must treat a child-bearing node exactly as the move it delegates to does, and a
@@ -232,7 +225,7 @@ class LayerSurface implements LayerSurfaceContract {
     this.paneSpecs = opts.paneSpecs ?? [];
 
     // The declared paneName is a third-party input that reaches the DOM as a
-    // Leaflet pane id / class. If it fails `PANE_NAME_PATTERN`, or names one
+    // Leaflet pane id / class. If it fails `PANE_NAME_RE`, or names one
     // of Leaflet's shared panes, treat it as not declared — the fallback
     // synthesis below then gives the layer a stamped pane that is provably
     // safe (FALLBACK_PANE_PREFIX + a number). The shared-pane rejection is
@@ -357,7 +350,7 @@ class LayerSurface implements LayerSurfaceContract {
     // would report pane coverage while holding no base carrier at all. The
     // synthesized route gives the layer a provably exclusive pane instead.
     // (The pane name is an incrementing L.stamp — always inside
-    // PANE_NAME_PATTERN, so no injection validation is needed here; the
+    // PANE_NAME_RE, so no injection validation is needed here; the
     // third-party-facing gates are the declared `paneName` check and
     // `registerPaneSpecs` above.)
     const name = `${FALLBACK_PANE_PREFIX}${L.stamp(layer)}`;

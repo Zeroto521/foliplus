@@ -1,6 +1,7 @@
 // Unit tests for core/classify — the shared value-classification breaks.
 // The `ss` global is injected by the build; tests stub it here the same way
 // the old HeatmapControl/data.test.ts did.
+import { asInvalidInput } from "../../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CLASS_COUNT,
@@ -60,26 +61,38 @@ describe("computeBreaks — the closed method protocol", () => {
       quantileSorted: vi.fn(
         (sorted: number[], q: number) => sorted[Math.floor(q * (sorted.length - 1))],
       ),
-    } as never;
+    };
   });
 
   it("throws on an unknown method instead of running the equal split", () => {
     // The old trailing branch made every unmatched string an equal split, which
     // silently changed what a stale record meant.
-    expect(() => computeBreaks([1, 2, 3], 2, "bogus" as never)).toThrow(
-      /^\[classify\] unknown classification method/,
-    );
-    expect(() => computeBreaks([1, 2, 3], 2, " equal " as never)).toThrow(
-      /^\[classify\] unknown classification method/,
-    );
+    expect(() =>
+      computeBreaks(
+        [1, 2, 3],
+        2,
+        asInvalidInput<Parameters<typeof computeBreaks>[2]>("bogus"),
+      ),
+    ).toThrow(/^\[classify\] unknown classification method/);
+    expect(() =>
+      computeBreaks(
+        [1, 2, 3],
+        2,
+        asInvalidInput<Parameters<typeof computeBreaks>[2]>(" equal "),
+      ),
+    ).toThrow(/^\[classify\] unknown classification method/);
   });
 
   it("validates the method even when there is nothing to classify", () => {
     // The contract is about the config, not the sample: a caller must not
     // learn the method is unrecognised only once the layer has values.
-    expect(() => computeBreaks([], 2, "bogus" as never)).toThrow(
-      /^\[classify\] unknown classification method/,
-    );
+    expect(() =>
+      computeBreaks(
+        [],
+        2,
+        asInvalidInput<Parameters<typeof computeBreaks>[2]>("bogus"),
+      ),
+    ).toThrow(/^\[classify\] unknown classification method/);
   });
 
   it("still computes all four implemented methods", () => {
@@ -94,7 +107,7 @@ describe("computeBreaks", () => {
     globalThis.ss = {
       ckmeans: vi.fn(),
       quantileSorted: vi.fn((sorted, q) => sorted[Math.floor(q * (sorted.length - 1))]),
-    } as never;
+    };
   });
 
   it("returns [lo, hi] when ckmeans throws", () => {

@@ -1,18 +1,18 @@
-// core/layer/runtime/type — transient type landing spot.
-// Final ownership follows the runtime split; do not anchor new logic here
-// — add it to the owning runtime module.
+// core/layer/runtime/type — the runtime tier's own type face: capability
+// tiers, projections, surface handles, registration opts and the layer
+// mutations the runtime modules build. Model-side record shapes
+// (pane/carrier/style patch) are imported from model/type.ts and never
+// re-exported here; the tier barrel exports them from the model so a consumer
+// never reads a model type through the runtime barrel.
 import type { CAP_TIER } from "../const.js";
 import type {
   AuthorZoomRange,
-  DelegatedStylePatch,
   FillAuthor,
   FilterStoreAdapter,
-  LayerCarrier,
   LayerFilter,
   LayerFilterModel,
   LayerKind,
   LayerRecord,
-  PaneRole,
   PaneSpec,
   StyleApply,
 } from "../model/type.js";
@@ -615,16 +615,11 @@ type LayerMutation =
 
 export type {
   CapTier,
-  DelegatedStylePatch,
-  StyleApply,
-  LayerCarrier,
   LayerCapabilities,
   LayerCarrierProbe,
   RegisterLayerOpts,
   Projection,
   PinnableNode,
-  PaneRole,
-  PaneSpec,
   CreateLayersOpts,
   CreateLayersPane,
   CreateCanvasOpts,

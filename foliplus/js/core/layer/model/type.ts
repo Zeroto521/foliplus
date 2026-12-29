@@ -1,11 +1,11 @@
 // core/layer/model/type — pure model-side types for the registry record's
 // runtime-facing shape.
 //
-// LayerRecord (model/layer.ts) carries paint-carrier, pane and delegated-style
-// fields. Their types used to live in runtime/type.ts, which made the model
-// depend upward on the runtime tier. These are shape facts of the record, so
-// they live in the model: the runtime tier imports and re-exports them, and a
-// consumer never has to read a model type through the runtime barrel.
+// LayerRecord lives in this module and carries paint-carrier, pane and
+// delegated-style fields. Their types are shape facts of the record, so they
+// live in the model: the runtime tier imports them (never re-exports them) and
+// the tier barrel exports them from model/type.ts, so a consumer never reads a
+// model type through the runtime barrel.
 //
 // Pure types only — no DOM / Leaflet value, no runtime module import. The
 // carrier/pane shapes are the projection the registry builds at the
@@ -653,7 +653,6 @@ export type {
   LayerStylePatch,
   DelegatedStylePatch,
   StyleApply,
-  LayerCarrier,
   PaneSpec,
   FilterKind,
   FilterExpr,

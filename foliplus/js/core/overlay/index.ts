@@ -10,4 +10,4 @@ export { rankForId, rankForPanel } from "./panelRank.js";
 export { ESC_PRIORITY, OVERLAY_IDS, ensureOverlayRegistry } from "./overlayRegistry.js";
 export type { OverlayEntry } from "./overlayRegistry.js";
 export { ensureHint, HINT_DURATION, HintManager, registerHintIcon } from "./hint.js";
-export type { HintAPI } from "./hint.js";
+export type { HintApi } from "./hint.js";

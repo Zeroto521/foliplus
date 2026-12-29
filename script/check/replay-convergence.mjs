@@ -28,14 +28,13 @@
 import { runCli } from "../args.mjs";
 import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { report } from "./report.mjs";
-import { SKIP_DIR, collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
 // The per-dimension replay functions that must be called only from the replay
 // entry (replayStoredState / replayStoredStateAll) or the applyIntentState
 // helper — never from the two registration paths directly.
-const DIMENSION_REPLAY_CALLS = [
+const DIMENSION_REPLAY_CALL_NAMES = [
   "applyIntentState",
   "replayFilter",
   "replaySavedOrder",
@@ -53,20 +52,17 @@ const DIMENSION_REPLAY_CALLS = [
 
 // Sanctioned body names: inside these method/function bodies, dimension calls
 // are allowed (they are the replay entries or the style-dims helper).
-const SANCTIONED_BODIES = [
+const SANCTIONED_BODY_NAMES = [
   "replayStoredState",
   "replayStoredStateAll",
   "applyIntentState",
 ];
 
-const walk = (dir, out = []) =>
-  collectSources(dir, { suffixes: [".ts"], skipDirs: SKIP_DIR, out });
-
 /** Whether a line starts a sanctioned body: a class method, const or function
- *  whose name is in SANCTIONED_BODIES, followed by a signature and an opening
+ *  whose name is in SANCTIONED_BODY_NAMES, followed by a signature and an opening
  *  brace on the same or next line. */
-const startsSanctionedBody = line => {
-  for (const name of SANCTIONED_BODIES) {
+const isSanctionedBodyStart = line => {
+  for (const name of SANCTIONED_BODY_NAMES) {
     // A sanctioned entry body starts at a method/const/function DEFINITION:
     // the name is not preceded by a receiver dot (this./ui./c. — that would be
     // a CALL, not a definition), and a body brace is on the same line.
@@ -90,15 +86,18 @@ const isDefinition = (line, name) => {
   return re.test(line) && !/(?:this|ui|c)\./.test(line) && /\{/.test(line);
 };
 
-/** Strip the sanctioned bodies (replay entries + applyIntentState helper) so
- *  only "outside" code is scanned. Handles nested braces. */
-const stripSanctionedBodies = text => {
+/** Mask the sanctioned bodies (replay entries + applyIntentState helper) so
+ *  only "outside" code is scanned. Each masked line keeps its position (blank
+ *  content) so reported line numbers stay aligned with the source file.
+ *  Handles nested braces. */
+const maskSanctionedBodies = text => {
   const lines = text.split(/\r?\n/);
-  const kept = [];
+  const masked = [];
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
-    if (startsSanctionedBody(line)) {
+    if (isSanctionedBodyStart(line)) {
+      const start = i;
       let depth = 0;
       let started = false;
       let j = i;
@@ -113,12 +112,13 @@ const stripSanctionedBodies = text => {
         if (started && depth <= 0) break;
       }
       i = j;
+      for (let k = start; k < j; k++) masked.push("");
       continue;
     }
-    kept.push(line);
+    masked.push(line);
     i++;
   }
-  return kept.join("\n");
+  return masked.join("\n");
 };
 
 /** Find direct dimension-replay calls outside the sanctioned bodies.
@@ -153,12 +153,12 @@ const findConvergenceViolations = (root = repoRoot(import.meta.url)) => {
   for (const file of targets) {
     if (!fs.existsSync(file)) continue;
     const text = fs.readFileSync(file, "utf8");
-    const outside = stripSanctionedBodies(text);
+    const outside = maskSanctionedBodies(text);
     const lines = outside.split("\n");
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
       if (/^\s*(\/\/|\*|\/\*)/.test(line)) continue;
-      for (const fn of DIMENSION_REPLAY_CALLS) {
+      for (const fn of DIMENSION_REPLAY_CALL_NAMES) {
         // Call via this/ui/ui.c receiver, or a bare module call. Exclude
         // definitions (the name followed by a signature and an opening brace).
         const callRe = new RegExp(`(?:this|ui(?:\\.c)?|\\bc)\\.${fn}\\s*\\(`);
@@ -189,13 +189,11 @@ const main = (root = repoRoot(import.meta.url)) => {
 runCli(argv => main(resolveScanRoot(argv[0], import.meta.url)), import.meta.url);
 
 export {
-  DIMENSION_REPLAY_CALLS,
-  SANCTIONED_BODIES,
-  SKIP_DIR,
-  walk,
-  startsSanctionedBody,
+  DIMENSION_REPLAY_CALL_NAMES,
+  SANCTIONED_BODY_NAMES,
+  isSanctionedBodyStart,
   isDefinition,
-  stripSanctionedBodies,
+  maskSanctionedBodies,
   findConvergenceViolations,
   main,
 };

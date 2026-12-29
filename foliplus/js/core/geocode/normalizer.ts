@@ -75,9 +75,9 @@ type NormalizeResult =
 /** One compiled normalizer: the three slots, each a pure response walker.
  *  Compiled once per provider config and reused for every response. */
 interface CompiledNormalizer {
-  readonly suggest?: (data: unknown) => NormalizeResult;
-  readonly search?: (data: unknown) => NormalizeResult;
-  readonly reverse?: (data: unknown) => NormalizeResult;
+  readonly suggest?: (response: unknown) => NormalizeResult;
+  readonly search?: (response: unknown) => NormalizeResult;
+  readonly reverse?: (response: unknown) => NormalizeResult;
 }
 
 /** Upper bounds on a CONFIG-authored expression, so a malicious or accidental
@@ -90,7 +90,7 @@ const MAX_PATH_LENGTH = 512;
 type Segment = string | number;
 
 /** A compiled expression: a pure walk over one response value. */
-type EvalExpr = (data: unknown) => unknown;
+type EvalExpr = (response: unknown) => unknown;
 
 /** Shared state for one compile: the node counter across every slot, the
  *  depth travels on the stack, and the optional provider id names the CONFIG
@@ -186,8 +186,8 @@ const parsePath = (
 
 /** Read one own-property path from an arbitrary value; any non-container hop
  *  answers undefined instead of throwing. */
-const readPath = (data: unknown, segments: readonly Segment[]): unknown => {
-  let value: unknown = data;
+const readPath = (response: unknown, segments: readonly Segment[]): unknown => {
+  let value: unknown = response;
   for (const segment of segments) {
     if (value === null || typeof value !== "object") return undefined;
     if (typeof segment === "number") {
@@ -274,7 +274,7 @@ const compileExpr = (
   switch (op) {
     case "$get": {
       const segments = parsePath(arg, at, providerId);
-      return data => readPath(data, segments);
+      return response => readPath(response, segments);
     }
     case "$index": {
       if (!Array.isArray(arg) || arg.length !== 2) {
@@ -285,22 +285,22 @@ const compileExpr = (
         fail(at, "$index index must be a non-negative integer", providerId);
       }
       const source = child(arg[0], 0);
-      return data => {
-        const value = source(data);
+      return response => {
+        const value = source(response);
         return Array.isArray(value) && index < value.length ? value[index] : undefined;
       };
     }
     case "$first": {
       const source = child(arg);
-      return data => {
-        const value = source(data);
+      return response => {
+        const value = source(response);
         return Array.isArray(value) && value.length > 0 ? value[0] : undefined;
       };
     }
     case "$last": {
       const source = child(arg);
-      return data => {
-        const value = source(data);
+      return response => {
+        const value = source(response);
         return Array.isArray(value) && value.length > 0
           ? value[value.length - 1]
           : undefined;
@@ -321,8 +321,8 @@ const compileExpr = (
       }
       const from = child(entries.from, 0);
       const to = child(entries.to, 1);
-      return data => {
-        const source = from(data);
+      return response => {
+        const source = from(response);
         if (!Array.isArray(source)) return [];
         const out: unknown[] = [];
         for (const item of source) out.push(to(item));
@@ -334,9 +334,9 @@ const compileExpr = (
         fail(at, "$coalesce takes an array", providerId);
       }
       const parts = (arg as unknown[]).map((part, i) => child(part, i));
-      return data => {
+      return response => {
         for (const part of parts) {
-          const value = part(data);
+          const value = part(response);
           if (value !== null && value !== undefined) return value;
         }
         return undefined;
@@ -348,19 +348,19 @@ const compileExpr = (
       }
       const value = child(arg[0], 0);
       const fallback = child(arg[1], 1);
-      return data => value(data) ?? fallback(data);
+      return response => value(response) ?? fallback(response);
     }
     case "$concat": {
       if (!Array.isArray(arg)) {
         fail(at, "$concat takes an array", providerId);
       }
       const parts = (arg as unknown[]).map((part, i) => child(part, i));
-      return data => parts.map(part => stringOf(part(data))).join("");
+      return response => parts.map(part => stringOf(part(response))).join("");
     }
     case "$toString": {
       const source = child(arg);
-      return data => {
-        const value = source(data);
+      return response => {
+        const value = source(response);
         return typeof value === "string" ||
           typeof value === "number" ||
           typeof value === "boolean"
@@ -370,7 +370,7 @@ const compileExpr = (
     }
     case "$toNumber": {
       const source = child(arg);
-      return data => numberOf(source(data));
+      return response => numberOf(source(response));
     }
     case "$object": {
       const fieldsRecord = asObject(arg);
@@ -383,9 +383,9 @@ const compileExpr = (
         }
         return [key, child(value, undefined)] as const;
       });
-      return data => {
+      return response => {
         const out: Record<string, unknown> = {};
-        for (const [key, read] of fields) out[key] = read(data);
+        for (const [key, read] of fields) out[key] = read(response);
         return out;
       };
     }
@@ -394,7 +394,7 @@ const compileExpr = (
         fail(at, "$array takes an array", providerId);
       }
       const parts = (arg as unknown[]).map((part, i) => child(part, i));
-      return data => parts.map(part => part(data));
+      return response => parts.map(part => part(response));
     }
     default:
       return fail(at, `unknown $op "${op}"`, providerId);
@@ -405,9 +405,9 @@ const compileExpr = (
  *  a reported error instead of escaping the render. */
 const runner =
   (expr: EvalExpr, slot: string) =>
-  (data: unknown): NormalizeResult => {
+  (response: unknown): NormalizeResult => {
     try {
-      return { ok: true, value: expr(data) };
+      return { ok: true, value: expr(response) };
     } catch (error) {
       return {
         ok: false,

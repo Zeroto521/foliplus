@@ -106,7 +106,7 @@ class InteractionManager {
   private shortcuts: InteractionEntry[] = [];
   private order = 0;
   private nextRegistration = 0;
-  private hubJoined = false;
+  private isHubJoined = false;
 
   constructor(map: L.Map) {
     this.map = map;
@@ -134,9 +134,9 @@ class InteractionManager {
     // The document listener and the MutationObserver are page-level, not
     // per-map: the hub owns them and this manager is one of its hosts. Join
     // lazily so a manager that was cleared can register again.
-    if (!this.hubJoined) {
+    if (!this.isHubJoined) {
       acquirePageHub(this);
-      this.hubJoined = true;
+      this.isHubJoined = true;
     }
     const registration = ++this.nextRegistration;
     for (const d of defs) {
@@ -271,8 +271,8 @@ class InteractionManager {
   clear(): void {
     this.detach(this.shortcuts);
     this.shortcuts = [];
-    if (this.hubJoined) {
-      this.hubJoined = false;
+    if (this.isHubJoined) {
+      this.isHubJoined = false;
       releasePageHub(this);
     }
   }
@@ -282,7 +282,7 @@ class InteractionManager {
    *  event, so no document event (Escape or not) can fan out across maps. */
   collectCandidates(event: Event): HubCandidate[] {
     const active = document.activeElement;
-    const mapAttributed = this.mapAttributed(event);
+    const isMapAttributed = this.mapAttributed(event);
     const out: HubCandidate[] = [];
     for (const s of this.shortcuts) {
       // Element-bound shortcuts use their own listeners, not this channel.
@@ -301,7 +301,7 @@ class InteractionManager {
       out.push({
         priority: s.priority ?? 0,
         containerDepth,
-        mapAttributed,
+        isMapAttributed,
         sequence: s.sequence,
         order: s.order,
         observer: (s.preventDefault ?? true) === false,

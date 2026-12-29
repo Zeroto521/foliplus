@@ -46,14 +46,11 @@
  * it exits 1 on any violation.
  */
 import { isEntry } from "../args.mjs";
-import { repoRoot } from "../build/build-path.mjs";
-import { stripComments } from "./lexical-mask.mjs";
-import { collectSources } from "./source-scan.mjs";
+import { repoRoot, resolveJsRoot } from "../build/build-path.mjs";
+import { maskComments } from "./lexical-mask.mjs";
+import { walkTs } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
-
-/** Production source root, relative to the repo root. */
-const JS_ROOT_REL = path.join("foliplus", "js");
 
 /** Files allowed to write a floating surface's coordinates: the kernel itself
  *  and the shared DOM adapter. Adding a surface means routing it through the
@@ -68,7 +65,7 @@ const EXEMPT_RE = /\/\/\s*placement-adapter\b(?::\s*(.*))?/;
 
 /** What counts as placement writing. Order is priority: a coordinate write is
  *  reported as such even when the same line also reads a viewport metric. */
-const RULES = [
+const PLACEMENT_RULES = [
   {
     id: "coordinate",
     re: /\.style\.(?:top|left|bottom|right)\s*=|\.style\[\s*["'](?:top|left|bottom|right)["']\s*\]\s*=|\.style\.setProperty\(\s*["'](?:top|left|bottom|right)["']/,
@@ -86,9 +83,6 @@ const RULES = [
   },
 ];
 
-/** Reuses the one shared walker; the name stays for the test surface. */
-const walkTs = (dir, acc = []) => collectSources(dir, { suffixes: [".ts"], out: acc });
-
 /** The exemption attached to a hit: same line first, then the line above. */
 const exemptionAt = (rawLines, index) => {
   for (const at of [index, index - 1]) {
@@ -105,12 +99,12 @@ const exemptionAt = (rawLines, index) => {
 const scanSource = (rel, source) => {
   const rawLines = source.split(/\r?\n/);
   // One shared lexical pass masks every comment; the line structure is kept.
-  const codeLines = stripComments(source).split(/\r?\n/);
+  const codeLines = maskComments(source).split(/\r?\n/);
   const findings = [];
   const exemptions = [];
 
   for (let index = 0; index < codeLines.length; index++) {
-    const rule = RULES.find(candidate => candidate.re.test(codeLines[index]));
+    const rule = PLACEMENT_RULES.find(candidate => candidate.re.test(codeLines[index]));
     if (!rule) continue;
 
     const exempt = exemptionAt(rawLines, index);
@@ -155,7 +149,7 @@ const scanAdapters = root => {
     if (KERNEL_FILES.has(rel)) continue;
     const absolute = path.join(root, ...rel.split("/"));
     if (!fs.existsSync(absolute)) continue;
-    const code = stripComments(fs.readFileSync(absolute, "utf8"));
+    const code = maskComments(fs.readFileSync(absolute, "utf8"));
     if (!/\bcomputePlacement\b/.test(code)) {
       findings.push({
         file: rel,
@@ -169,7 +163,7 @@ const scanAdapters = root => {
 };
 
 const scan = (root = repoRoot(import.meta.url)) => {
-  const files = walkTs(path.join(root, JS_ROOT_REL));
+  const files = walkTs(resolveJsRoot(root));
   const findings = [];
   const exemptions = [];
   for (const absolute of files) {

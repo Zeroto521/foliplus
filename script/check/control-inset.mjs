@@ -33,7 +33,7 @@ import fs from "node:fs";
 import path from "node:path";
 
 const FORM_CSS = "foliplus/css/common/form.css";
-const TOKEN = "--foliplus-ctrl-inset-x";
+const INSET_TOKEN = "--foliplus-ctrl-inset-x";
 const SKIN_SELECTOR = ".foliplus-input-skin";
 const SELECT_SELECTOR = ".foliplus-form-select";
 
@@ -76,7 +76,7 @@ const leftInsetDecls = decls => decls.filter(d => /^padding(-left)?\s*:/.test(d.
 
 /** Does a padding declaration name the given var? (1-value/2-value shorthands
  *  set both sides; 4-value sets left = 4th.) */
-const paddingNamesVar = (text, name) => {
+const hasPaddingVar = (text, name) => {
   const values = text
     .replace(/^padding(-left)?\s*:/, "")
     .replace(/;\s*$/, "")
@@ -97,7 +97,7 @@ const findControlInsetViolations = (root = repoRoot(import.meta.url)) => {
   const tokenConsumers = [];
   for (const rule of rules) {
     for (const d of rule.decls) {
-      if (d.text.includes(`var(${TOKEN})`)) {
+      if (d.text.includes(`var(${INSET_TOKEN})`)) {
         tokenConsumers.push({ rule, decl: d });
       }
     }
@@ -138,7 +138,7 @@ const findControlInsetViolations = (root = repoRoot(import.meta.url)) => {
     for (const d of leftInsetDecls(selectRule.decls)) {
       // A 4-value shorthand with a literal left, or any padding-left naming a
       // literal space, re-introduces a second left-inset source.
-      if (d.text.includes("padding-left") || paddingNamesVar(d.text, "space-md")) {
+      if (d.text.includes("padding-left") || hasPaddingVar(d.text, "space-md")) {
         hits.push({
           file: FORM_CSS,
           line: d.line,
@@ -146,7 +146,7 @@ const findControlInsetViolations = (root = repoRoot(import.meta.url)) => {
             `${
               SELECT_SELECTOR
             } declares its own left inset — the left padding must fall through ` +
-            `to the skin token (${TOKEN})`,
+            `to the skin token (${INSET_TOKEN})`,
         });
       }
     }

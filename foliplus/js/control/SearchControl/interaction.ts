@@ -4,10 +4,10 @@ import { CLASSES, MODE, PARAM } from "./const.js";
 import {
   REQUEST_PATH,
   fetchSuggestions,
-  invalidateRequest,
   positionPanel,
-  releaseMarkerLayers,
+  removeMarkerLayers,
   removePanel,
+  retireRequest,
   searchAddress,
   searchCoord,
 } from "./logic/index.js";
@@ -113,11 +113,11 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
   // listener-exempt: clear button handler; control-DOM, removed with the control
   ctrl.clearBtn.onclick = () => {
     ctrl.inp.value = "";
-    releaseMarkerLayers(ctrl);
+    removeMarkerLayers(ctrl);
     // Clearing abandons the input the in-flight reads were for — same
     // retirement as a mode switch, so a late result cannot resurrect them.
-    invalidateRequest(ctrl, REQUEST_PATH.address);
-    invalidateRequest(ctrl, REQUEST_PATH.reverse);
+    retireRequest(ctrl, REQUEST_PATH.address);
+    retireRequest(ctrl, REQUEST_PATH.reverse);
     ctrl.inp.focus();
   };
 
@@ -195,11 +195,11 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
   ]);
 
   ctrl.on(ctrl.inp, "focus", () => {
-    const val = ctrl.inp.value.trim();
+    const query = ctrl.inp.value.trim();
     // Empty input — show search history for current mode;
     // non-empty — fetch suggestions (addr mode only)
-    if (val.length === 0) fetchSuggestions(ctrl, "");
-    else if (ctrl.mode === MODE.ADDR) fetchSuggestions(ctrl, val);
+    if (query.length === 0) fetchSuggestions(ctrl, "");
+    else if (ctrl.mode === MODE.ADDR) fetchSuggestions(ctrl, query);
   });
 
   ctrl.repositionHandler = () => positionPanel(ctrl);

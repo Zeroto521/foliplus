@@ -343,6 +343,7 @@ describe("internal identifiers stay out of source", () => {
       "M2" + "-C",
       "RED" + "-S",
       "Option" + " A",
+      "task" + "-7",
     ];
     for (const code of red) {
       expect(hits(`// ${code} did the split`), code).toHaveLength(1);

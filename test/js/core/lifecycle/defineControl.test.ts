@@ -36,7 +36,7 @@ describe("defineControl — bare shell", () => {
       manager?: unknown;
       mgr?: { id: string };
       greet?: () => string;
-      buildDOM?: () => string;
+      buildDom?: () => string;
     };
     expect(ctrl.manager).toBeUndefined();
     expect(ctrl.mgr).toBeUndefined();
@@ -104,7 +104,7 @@ describe("defineControl — optional spec arms", () => {
       manager?: unknown;
       mgr?: { id: string };
       greet?: () => string;
-      buildDOM?: () => string;
+      buildDom?: () => string;
     };
     expect(ctrl.manager).toBeNull();
     const m1 = ctrl.mgr;
@@ -115,19 +115,19 @@ describe("defineControl — optional spec arms", () => {
     expect(createManager).toHaveBeenCalledTimes(1);
   });
 
-  it("buildDOM proxies the spec fn with the instance as this", () => {
-    const buildDOM = vi.fn(function (this: { config: ComponentConfig }) {
+  it("buildDom proxies the spec fn with the instance as this", () => {
+    const buildDom = vi.fn(function (this: { config: ComponentConfig }) {
       return this.config.name;
     });
-    const Ctrl = defineControl({ config: makeConfig(), buildDOM });
+    const Ctrl = defineControl({ config: makeConfig(), buildDom });
     const ctrl = new Ctrl() as InstanceType<typeof Ctrl> & {
       manager?: unknown;
       mgr?: { id: string };
       greet?: () => string;
-      buildDOM?: () => string;
+      buildDom?: () => string;
     };
-    expect(ctrl.buildDOM!()).toBe("TestControl");
-    expect(buildDOM).toHaveBeenCalledTimes(1);
+    expect(ctrl.buildDom!()).toBe("TestControl");
+    expect(buildDom).toHaveBeenCalledTimes(1);
   });
 
   it("destroy runs the hook and nulls manager when createManager was given", () => {
@@ -141,7 +141,7 @@ describe("defineControl — optional spec arms", () => {
       manager?: unknown;
       mgr?: { id: string };
       greet?: () => string;
-      buildDOM?: () => string;
+      buildDom?: () => string;
     };
     void ctrl.mgr; // materialize the manager
     ctrl.destroy();
@@ -156,7 +156,7 @@ describe("defineControl — optional spec arms", () => {
       manager?: unknown;
       mgr?: { id: string };
       greet?: () => string;
-      buildDOM?: () => string;
+      buildDom?: () => string;
     };
     ctrl.destroy();
     expect(destroy).toHaveBeenCalledTimes(1);
@@ -171,7 +171,7 @@ describe("defineControl — optional spec arms", () => {
       manager?: unknown;
       mgr?: { id: string };
       greet?: () => string;
-      buildDOM?: () => string;
+      buildDom?: () => string;
     };
     const m1 = ctrl.mgr;
     expect(m1).toEqual({ id: "mgr" });

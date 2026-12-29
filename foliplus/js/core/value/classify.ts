@@ -86,20 +86,20 @@ const hasSimpleStatistics = (): boolean => typeof ss !== "undefined";
  * can bisect them into class indices.
  */
 const computeBreaks = (
-  data: number[],
+  values: number[],
   numClasses: number,
   method: ClassifyMethod,
 ): number[] => {
   // The method is validated before anything else so an invalid config fails
-  // the same way whatever the data: a caller must not learn that the method
+  // the same way whatever the values: a caller must not learn that the method
   // is unrecognised only when the layer happens to have values.
   if (!isClassifyMethod(method)) {
     throw new ClassifyMethodError(
       log.msg(`unknown classification method: ${String(method)}`),
     );
   }
-  if (data.length === 0) return [];
-  const sorted = data.slice().sort((a, b) => a - b);
+  if (values.length === 0) return [];
+  const sorted = values.slice().sort((a, b) => a - b);
   const n = sorted.length;
   // One value is the only case the methods cannot split. Two already reach
   // the picker's own 2-9 floor, so a two-feature layer asking for two
@@ -130,7 +130,7 @@ const computeBreaks = (
   switch (method) {
     case METHOD.JENKS: {
       try {
-        const clusters = ss.ckmeans(data, numClasses);
+        const clusters = ss.ckmeans(values, numClasses);
         const breaks: number[] = [clusters[0][0]];
         clusters.forEach(c => breaks.push(c[c.length - 1]));
         return breaks;

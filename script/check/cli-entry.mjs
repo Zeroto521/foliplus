@@ -54,12 +54,12 @@ import { isEntry } from "../args.mjs";
 import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { maskNonCode } from "./lexical-mask.mjs";
 import { report } from "./report.mjs";
-import { SKIP_DIR, collectSources } from "./source-scan.mjs";
+import { SKIP_DIRS, collectSources, lineAt } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
 /** The token every rule below is about. Spelled once, as data. */
-const ARGV = ["process", "argv"].join(".");
+const ARGV_TOKEN = ["process", "argv"].join(".");
 
 /** Calls that may receive process.argv[1] as a whole data argument. */
 const ENTRY_ALLOWED_CALLEES = new Set(["isEntry", "runCli"]);
@@ -96,9 +96,6 @@ const RUN_CLI_DEF_RE = /\b(?:const|function)\s+runCli\b/g;
  *  count (the failure prints it), so adding or removing a script stays green
  *  while "nothing calls runCli any more" is RED instead of vacuously green. */
 const RUN_CLI_USERS_FLOOR = 20;
-
-/** 1-based line of `index` in `text`. */
-const lineAt = (text, index) => text.slice(0, index).split("\n").length;
 
 /** The innermost call `(` enclosing `index`, with its callee name. */
 const enclosingCall = (code, index) => {
@@ -200,24 +197,28 @@ const checkRunCli = code => {
 /**
  * Check one module's source.
  * @param {string} source
- * @param {{ owner?: boolean }} [o] `owner: true` for `script/args.mjs` itself,
+ * @param {{ isEntryOwner?: boolean }} [o] `isEntryOwner: true` for `script/args.mjs` itself,
  *   the one module that may read `process.argv[1]` directly
  * @returns {{ line: number, message: string }[]}
  */
-const checkSource = (source, { owner = false } = {}) => {
+const checkSource = (source, { isEntryOwner = false } = {}) => {
   const code = maskNonCode(source);
   const hits = [];
   const aliases = new Set();
 
-  for (let i = code.indexOf(ARGV); i !== -1; i = code.indexOf(ARGV, i + ARGV.length)) {
+  for (
+    let i = code.indexOf(ARGV_TOKEN);
+    i !== -1;
+    i = code.indexOf(ARGV_TOKEN, i + ARGV_TOKEN.length)
+  ) {
     const line = lineAt(code, i);
-    const after = code.slice(i + ARGV.length);
+    const after = code.slice(i + ARGV_TOKEN.length);
     if (/^\s*\.\s*slice\s*\(/.test(after)) continue;
 
     const indexed = /^\s*\[\s*(\d+)\s*\]/.exec(after);
     if (indexed && indexed[1] !== "1") continue; // argv[0] / argv[2]: not the entry
     // The wire's owner reads the entry exactly once, as a default parameter.
-    if (indexed && owner) continue;
+    if (indexed && isEntryOwner) continue;
 
     if (!indexed) {
       const whole = /^\s*(?=[,;)}\n]|$)/.test(after);
@@ -263,7 +264,7 @@ const checkSource = (source, { owner = false } = {}) => {
         : arg.slot >= 1;
     if (
       !ENTRY_ALLOWED_CALLEES.has(call.name) ||
-      arg.text.trim() !== `${ARGV}[1]` ||
+      arg.text.trim() !== `${ARGV_TOKEN}[1]` ||
       !positioned
     ) {
       hits.push({
@@ -298,7 +299,7 @@ const checkSource = (source, { owner = false } = {}) => {
 const collectScriptFiles = root =>
   collectSources(path.join(root, "script"), {
     suffixes: [".mjs"],
-    skipDirs: SKIP_DIR,
+    skipDirs: SKIP_DIRS,
     // A root without script/ is the floor's job below: it fails loud with a
     // count instead of a read error, and the floor is what protects the walk.
     missing: "empty",
@@ -318,8 +319,8 @@ const scanCliEntry = (
   const scanned = files.map(f => path.relative(root, f).split(path.sep).join("/"));
   const raw = [];
   files.forEach((file, i) => {
-    const owner = scanned[i] === ENTRY_OWNER;
-    for (const hit of checkSource(fs.readFileSync(file, "utf8"), { owner })) {
+    const isEntryOwner = scanned[i] === ENTRY_OWNER;
+    for (const hit of checkSource(fs.readFileSync(file, "utf8"), { isEntryOwner })) {
       raw.push({ file: scanned[i], ...hit });
     }
   });

@@ -99,7 +99,7 @@ const applyIconToLayer = (ui: LayerUI, layerId: string): void => {
     // The intent kind routes the walk: glyph -> derive, url / divicon-class
     // -> their whole-icon builders (see applyIconToLeaves).
     { kind: intent.kind, value: intent.value },
-    declaredIconSizeOf(layer),
+    declaredIconSizeOf(layer, layerId),
   );
   // URL mode hides the color rows (decision 5) — re-synced on every icon
   // write so a URL -> glyph switch brings them back.
@@ -150,7 +150,7 @@ const resetLayerIcon = (ui: LayerUI, layerId: string): void => {
       opacity,
       prefix,
       { kind: ICON_KIND.GLYPH, value: declared.glyph },
-      declaredIconSizeOf(layer),
+      declaredIconSizeOf(layer, layerId),
     );
     return;
   }
@@ -161,7 +161,7 @@ const resetLayerIcon = (ui: LayerUI, layerId: string): void => {
       currentGlyph(ui, layerId),
       opacity,
       prefix,
-      declaredIconSizeOf(layer),
+      declaredIconSizeOf(layer, layerId),
     );
   }
 };

@@ -58,9 +58,9 @@ const renameLayer = (ui: LayerUI, layerId: string): void => {
   // skip the teardown anyway.
   // Anchor-teardown contract (cross-panel): close on BOTH LAYER_RETIRED and
   // LAYER_DELETED — see subscribeLayerTearDown in teardown.ts.
-  ui.overlayPanel.renameRemovedUnsub = subscribeLayerTearDown(ui, layerId, () => {
-    ui.overlayPanel.renameRemovedUnsub?.();
-    ui.overlayPanel.renameRemovedUnsub = null;
+  ui.overlayPanel.renameTearDownUnsub = subscribeLayerTearDown(ui, layerId, () => {
+    ui.overlayPanel.renameTearDownUnsub?.();
+    ui.overlayPanel.renameTearDownUnsub = null;
     finishRename(ui, false);
   });
   createInlineEditInput({
@@ -128,8 +128,8 @@ const finishRename = (ui: LayerUI, restoreText = true): void => {
   const item = ui.overlayPanel.activeRenameRow;
   const layerId = ui.overlayPanel.activeRenameId;
   clearSurface(ui, "rename");
-  ui.overlayPanel.renameRemovedUnsub?.();
-  ui.overlayPanel.renameRemovedUnsub = null;
+  ui.overlayPanel.renameTearDownUnsub?.();
+  ui.overlayPanel.renameTearDownUnsub = null;
   if (!item) return;
 
   const label = item.querySelector("label") as HTMLLabelElement | null;

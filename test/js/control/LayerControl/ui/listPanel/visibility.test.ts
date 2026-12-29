@@ -694,8 +694,8 @@ describe("DOM order diverges from registry order", () => {
   const layerFixture = () => ({ options: {} as Record<string, unknown> });
 
   // The shared initFixture cannot serve this suite: its map.hasLayer always
-  // answers true and addLayer/removeLayer are no-ops, while handleChange and
-  // initLayerItem here decide each row's checkbox from real map membership
+  // answers true and addLayer/removeLayer are no-ops, while handleChange
+  // here decides each row's checkbox from real map membership
   // (and the pane touches need createPane + _paneRenderers). Keep the map
   // local so visibility transitions are asserted against actual state.
   const fixture3 = () => {

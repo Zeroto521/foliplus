@@ -5,6 +5,7 @@
 // unqualified name could silently bind to another kind
 // domain (ORDER_KIND, ROW_KIND, FILTER_KIND, ...). Other *_KIND vocabularies are
 // separate domains and deliberately untouched by this guard.
+import { asInvalidInput } from "../fixture.js";
 import { productionSources } from "./kit/sourceScan.js";
 import { codeOnly } from "./kit/vocabularyScan.js";
 import { readFileSync } from "node:fs";
@@ -278,10 +279,17 @@ describe("layer kind vocabulary", () => {
         canContain: [],
       },
     } as typeof ORDER_KIND_DESCRIPTOR;
-    expect(isFolderKind("PROBE" as never, probe)).toBe(false);
-    expect(branchDocKeyOf("PROBE" as never, "overlay", "x", probe)).toBe(
-      "probe:overlay:x",
-    );
+    expect(
+      isFolderKind(asInvalidInput<Parameters<typeof isFolderKind>[0]>("PROBE"), probe),
+    ).toBe(false);
+    expect(
+      branchDocKeyOf(
+        asInvalidInput<Parameters<typeof branchDocKeyOf>[0]>("PROBE"),
+        "overlay",
+        "x",
+        probe,
+      ),
+    ).toBe("probe:overlay:x");
     expect(isFolderKind(ORDER_KIND.FOLDER)).toBe(true);
     expect(isFolderKind(ORDER_KIND.GROUP)).toBe(false);
     expect(branchDocKeyOf(ORDER_KIND.FOLDER, "overlay", "f")).toBe("folder:overlay:f");

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  registerCropMouseDown,
+  registerCropPointerDown,
   registerDrag,
   registerInteractions,
 } from "#control/ExportControl/interaction.js";
@@ -168,10 +168,10 @@ describe("ExportControl interaction", () => {
     cleanup();
   });
 
-  it("registerCropMouseDown returns cleanup", () => {
+  it("registerCropPointerDown returns cleanup", () => {
     const mgr = makeMgr();
     const el = document.createElement("div");
-    const cleanup = registerCropMouseDown(mgr, el);
+    const cleanup = registerCropPointerDown(mgr, el);
     expect(typeof cleanup).toBe("function");
     cleanup();
   });
@@ -216,11 +216,11 @@ describe("ExportControl interaction", () => {
     cleanup();
   });
 
-  it("registerCropMouseDown pointerdown handler calls onPointerDown", () => {
+  it("registerCropPointerDown pointerdown handler calls onPointerDown", () => {
     const mgr = makeMgr();
     const el = document.createElement("div");
     document.body.appendChild(el);
-    const cleanup = registerCropMouseDown(mgr, el);
+    const cleanup = registerCropPointerDown(mgr, el);
     el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
     expect(mgr.onPointerDown).toHaveBeenCalled();
     cleanup();
@@ -240,11 +240,11 @@ describe("ExportControl interaction", () => {
     expect(mgr.onPointerUp).not.toHaveBeenCalled();
   });
 
-  it("registerCropMouseDown is removed after cleanup", () => {
+  it("registerCropPointerDown is removed after cleanup", () => {
     const mgr = makeMgr();
     const el = document.createElement("div");
     document.body.appendChild(el);
-    const cleanup = registerCropMouseDown(mgr, el);
+    const cleanup = registerCropPointerDown(mgr, el);
     cleanup();
     el.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
     expect(mgr.onPointerDown).not.toHaveBeenCalled();

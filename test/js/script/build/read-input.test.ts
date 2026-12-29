@@ -12,7 +12,7 @@ import {
   InputError,
   isPlainObject,
   readJson,
-  readJsonOr,
+  readJsonOrNull,
   readStdinJson,
   readTextOr,
 } from "#script/build/read-input.mjs";
@@ -57,26 +57,26 @@ describe("readTextOr", () => {
   });
 });
 
-describe("readJsonOr", () => {
+describe("readJsonOrNull", () => {
   it("parses valid JSON", () => {
     const path = file("a.json", '{"b":2,"a":[1]}');
-    expect(readJsonOr(path)).toEqual({ b: 2, a: [1] });
+    expect(readJsonOrNull(path)).toEqual({ b: 2, a: [1] });
   });
 
   it("returns null for malformed JSON instead of throwing", () => {
     const path = file("bad.json", "{not json");
-    expect(readJsonOr(path)).toBeNull();
+    expect(readJsonOrNull(path)).toBeNull();
   });
 
   it("returns null for a missing file", () => {
-    expect(readJsonOr(join(scratch(), "gone.json"))).toBeNull();
+    expect(readJsonOrNull(join(scratch(), "gone.json"))).toBeNull();
   });
 
   it("returns null when the read throws", () => {
     const denied = () => {
       throw new Error("denied");
     };
-    expect(readJsonOr("ignored", denied)).toBeNull();
+    expect(readJsonOrNull("ignored", denied)).toBeNull();
   });
 });
 
@@ -113,7 +113,7 @@ describe("readJson", () => {
   });
 
   it("keeps a valid JSON null document out of the failure branch", () => {
-    // `readJsonOr` folds "valid null" and "failed" together; the reason-keeping
+    // `readJsonOrNull` folds "valid null" and "failed" together; the reason-keeping
     // reader must not, or a dump of `null` would be reported as malformed.
     expect(readJson(file("null.json", "null"))).toEqual({
       text: "null",

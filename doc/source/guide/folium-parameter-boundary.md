@@ -43,7 +43,7 @@ once on {doc}`folium-integration`.
 : `folium.Icon(icon=, prefix=)` sets the glyph. foliplus reads the
 author's glyph name from the rendered icon (`ui/style/icon.ts`
 `authorGlyphName`) and the author's glyph paint from
-`authorGlyphColorOf` (`ui/style/iconColor.ts`), so a panel row starts from the glyph the author
+`authorGlyphColorOf` (`core/leaflet/markerIcon/author.ts`), so a panel row starts from the glyph the author
 wrote rather than substituting one. The chassis-color precedence between
 `Icon(color=)` and `foliplus={"marker_color": ...}` is documented on
 {doc}`folium-integration`.

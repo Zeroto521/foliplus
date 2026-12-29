@@ -20,7 +20,7 @@
 // spells (test below), so a new key added to scan.ts without a deliberate
 // allowlist update turns this guard red.
 import { repoPath } from "#test/path.js";
-import { stripComments, walkFiles } from "./kit/sourceScan.js";
+import { maskComments, walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import "node:path";
 import { describe, expect, it } from "vitest";
@@ -41,7 +41,7 @@ const heatmapSources = (): string[] =>
 const hintOwners = (sources: ReadonlyMap<string, string>): string[] =>
   [...sources.entries()]
     .filter(([, src]) => {
-      const code = stripComments(src);
+      const code = maskComments(src);
       return HINT_KEYS.some(key => new RegExp(`"${key}"`).test(code));
     })
     .map(([rel]) => rel);
@@ -69,12 +69,12 @@ describe("heatmap starting selection stays one-shot", () => {
     // manager/core.ts (or any new file) must be caught, not just a write in
     // the state module.
     const reopenOwners = heatmapSources().filter(rel =>
-      hasGuardReopen(stripComments(read(rel))),
+      hasGuardReopen(maskComments(read(rel))),
     );
     expect(reopenOwners).toEqual([`${ROOT}/manager/core.ts`]);
     // core.ts owns exactly one reopen — the init() reset — so a second one
     // (a Reset path added beside it) turns this count red.
-    const coreSrc = stripComments(read(`${ROOT}/manager/core.ts`));
+    const coreSrc = maskComments(read(`${ROOT}/manager/core.ts`));
     expect(coreSrc.match(/hasScanned\s*=\s*false/g) ?? []).toHaveLength(1);
   });
 
@@ -104,14 +104,14 @@ describe("heatmap starting selection stays one-shot", () => {
   it("detects a reopened guard (negative control)", () => {
     // 判死: the pre-fix reset line must be caught even when the rest of the
     // module looks clean.
-    const code = `${stripComments(read(STATE))}\nm.state.hasScanned = false;\n`;
+    const code = `${maskComments(read(STATE))}\nm.state.hasScanned = false;\n`;
     expect(hasGuardReopen(code)).toBe(true);
   });
 
   it("detects a guard reopen outside the init reset (negative control)", () => {
     // 判死: a Reset path in core.ts that reopens the guard turns the
     // one-reopen count red, so the test above does not let one slip in.
-    const coreSrc = `${stripComments(read(`${ROOT}/manager/core.ts`))}\n  reset() { this.state.hasScanned = false; }\n`;
+    const coreSrc = `${maskComments(read(`${ROOT}/manager/core.ts`))}\n  reset() { this.state.hasScanned = false; }\n`;
     expect(coreSrc.match(/hasScanned\s*=\s*false/g) ?? []).toHaveLength(2);
   });
 

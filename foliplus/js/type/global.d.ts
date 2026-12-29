@@ -40,7 +40,7 @@ import type {
   LayerDetail as CoreLayerDetail,
   LayersHandle as CoreLayersHandle,
 } from "#core/layer/index.js";
-import type { HintAPI as CoreHintAPI } from "#core/overlay/index.js";
+import type { HintApi as CoreHintApi } from "#core/overlay/index.js";
 import type { BaseControl } from "#foliplus/BaseControl.js";
 import type {
   ComponentConfig as SchemaComponentConfig,
@@ -299,7 +299,7 @@ declare global {
     /** LayerControl public API (always available; lightweight until LayerControl upgrades it). */
     layerApi: LayerApi;
     /** Per-map hint API (set/clear/registerIcon). */
-    hint: CoreHintAPI;
+    hint: CoreHintApi;
     /** Public read-only event subscription façade (emit/publish are internal). */
     events: CoreEventSubscriptionAPI;
     /** Public owner registration for third-party event producers. The

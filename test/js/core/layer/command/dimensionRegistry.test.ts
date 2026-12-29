@@ -1,5 +1,6 @@
 // test/js/core/layer/command/dimensionRegistry.test.ts - the derived intent ->
 // dimension route is the table's projection, never a second hand-written map.
+import { asInvalidInput } from "../../fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   DIM,
@@ -27,7 +28,11 @@ describe("dimension registry projections", () => {
   });
 
   it("answers undefined for a key no dimension owns", () => {
-    expect(dimensionOfIntentKey("not-an-intent" as never)).toBeUndefined();
+    expect(
+      dimensionOfIntentKey(
+        asInvalidInput<Parameters<typeof dimensionOfIntentKey>[0]>("not-an-intent"),
+      ),
+    ).toBeUndefined();
   });
 
   it("advertises exactly the DIM dimensions as capabilities.dimensions", () => {

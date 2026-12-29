@@ -247,7 +247,7 @@
   {
     "file": "test/js/guard/data-attribute-contract.test.ts",
     "mainBlob": "d1b1d58ba5fa3783ad0171c837a81c85d71e5e30",
-    "reason": "Main's #2051 added the comment-blind owner check !source.src.includes(attr); this PR intentionally supersedes that one line with the comment-aware stripComments(source.src).includes(attr) and adds the matrix test. The rest of main's hunk is carried verbatim, so this is a reviewed replacement, not a revert."
+    "reason": "Main's #2051 added the comment-blind owner check !source.src.includes(attr); this PR intentionally supersedes that one line with the comment-aware maskComments(source.src).includes(attr) and adds the matrix test. The rest of main's hunk is carried verbatim, so this is a reviewed replacement, not a revert."
   },
   {
     "file": "test/js/guard/layerapi-surface.json",
@@ -501,8 +501,8 @@
   },
   {
     "file": "foliplus/js/core/layer/model/type.ts",
-    "reason": "Main #2636 rewrote the type.ts layer-record hunks; PR #2634 D renames the page-level is_ kwarg fields (is_shown / is_capped / is_label_shown) on top of the merged tree. The merge carries main's hunks verbatim and the D renames are the reviewed vocabulary change, so the one-hunk fidelity delta is PR-owned, not a reverted main change.",
-    "mainBlob": "85f1d4bacb6e964e2ba2f59075336349cf55d30c"
+    "reason": "Main #2636 (835fea8d7) realigned this type module (the LayerRecord module comment now states the runtime tier imports model types and never re-exports them, and the dead `LayerCarrier` export is removed while the interface stays for the internal carrier field); PR #2634 D renames the page-level is_ kwarg fields (`is_shown` / `is_capped`) on top of the merged tree. The merge carries main's hunks verbatim and the D renames are the reviewed vocabulary change, so the fidelity delta is PR-owned, not a reverted main change.",
+    "mainBlob": "090cb9c225ac2df1b155479550bfa47b6c44aef1"
   },
   {
     "file": "test/js/control/HeatmapControl/manager/state.test.ts",

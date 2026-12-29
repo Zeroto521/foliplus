@@ -83,7 +83,7 @@ const planLabels = (host: MeasureHost): void => {
   );
 };
 
-const labelMethods = {
+const LABEL_METHODS = {
   setLabelsVisible,
   setLabelCollide,
   registerLabel,
@@ -92,4 +92,4 @@ const labelMethods = {
   planLabels,
 };
 
-export { labelMethods };
+export { LABEL_METHODS };

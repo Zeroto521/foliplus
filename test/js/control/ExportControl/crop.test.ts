@@ -21,8 +21,8 @@ vi.mock("#platform/locale.js", async () => {
 });
 
 // Hoistable mock for guardBlocked — nudgeCropBoxDelta and other crop module
-// paths run doExport through the manager delegate; guardBlocked sits in
-// session.ts's doExport so the crop-module tests must neutralize it.
+// paths run startExport through the manager delegate; guardBlocked sits in
+// session.ts's startExport so the crop-module tests must neutralize it.
 const modeMocks = await vi.hoisted(async () => {
   const { createGuardOnlyModeMocks } =
     await import("#test/core/lifecycle/mode.fixture.js");
@@ -53,7 +53,7 @@ function setCropState(
   const box = document.createElement("div");
   manager.cropState = {
     rect,
-    locked: false,
+    isLocked: false,
     box,
     overlay: box,
     actions: box,
@@ -86,7 +86,7 @@ describe("cropMethods — resetCropBox / nudgeCropBox", () => {
   });
 
   it("resetCropBox is a no-op when locked", () => {
-    manager.cropState!.locked = true;
+    manager.cropState!.isLocked = true;
     manager.cropState!.rect = { left: 10, top: 10, width: 100, height: 100 };
     manager.resetCropBox();
     expect(manager.cropState!.rect).toEqual({
@@ -183,7 +183,7 @@ describe("cropMethods — resetCropBox / nudgeCropBox", () => {
   });
 
   it("nudgeCropBox is a no-op when locked", () => {
-    manager.cropState!.locked = true;
+    manager.cropState!.isLocked = true;
     const before = { ...manager.cropState!.rect };
     manager.nudgeCropBox("ArrowRight");
     expect(manager.cropState!.rect).toEqual(before);
@@ -203,22 +203,22 @@ describe("cropMethods — checkPixelLimit", () => {
     manager = makeManager();
   });
 
-  it("checkPixelLimit sets pixelOverLimit when over maxPixels", () => {
+  it("checkPixelLimit sets isPixelOverLimit when over maxPixels", () => {
     window.CONFIG.maxPixels = 10000; // 100x100
     manager.checkPixelLimit({ left: 0, top: 0, width: 200, height: 200 });
-    expect(manager.pixelOverLimit).toBe(true);
+    expect(manager.isPixelOverLimit).toBe(true);
   });
 
   it("checkPixelLimit does not flag when under maxPixels", () => {
     window.CONFIG.maxPixels = 10000;
     manager.checkPixelLimit({ left: 0, top: 0, width: 50, height: 50 });
-    expect(manager.pixelOverLimit).toBe(false);
+    expect(manager.isPixelOverLimit).toBe(false);
   });
 
   it("checkPixelLimit does not flag when maxPixels is null", () => {
     window.CONFIG.maxPixels = null;
     manager.checkPixelLimit({ left: 0, top: 0, width: 9999, height: 9999 });
-    expect(manager.pixelOverLimit).toBe(false);
+    expect(manager.isPixelOverLimit).toBe(false);
   });
 
   // The limit judges the exported image (crop CSS size × scale), exactly as
@@ -228,7 +228,7 @@ describe("cropMethods — checkPixelLimit", () => {
     window.CONFIG.scale = 2;
     // 3200x3200 CSS exports at 6400x6400 = 40.96M pixels: over the limit.
     manager.checkPixelLimit({ left: 0, top: 0, width: 3200, height: 3200 });
-    expect(manager.pixelOverLimit).toBe(true);
+    expect(manager.isPixelOverLimit).toBe(true);
   });
 
   it("allows a crop whose exported size exactly equals maxPixels", () => {
@@ -236,7 +236,7 @@ describe("cropMethods — checkPixelLimit", () => {
     window.CONFIG.scale = 2;
     // 1600x1600 CSS exports at 3200x3200 = 10.24M: equal is allowed (strict >).
     manager.checkPixelLimit({ left: 0, top: 0, width: 1600, height: 1600 });
-    expect(manager.pixelOverLimit).toBe(false);
+    expect(manager.isPixelOverLimit).toBe(false);
   });
 
   it("rounds the exported size like the renderer (non-square, fractional CSS)", () => {
@@ -246,19 +246,19 @@ describe("cropMethods — checkPixelLimit", () => {
     // renderer's rounding the product is 15.6*6.45=100.62 > 100, so this
     // case only passes when the limit rounds exactly like the renderer.
     manager.checkPixelLimit({ left: 0, top: 0, width: 10.4, height: 4.3 });
-    expect(manager.pixelOverLimit).toBe(false);
+    expect(manager.isPixelOverLimit).toBe(false);
     // round(10.4*1.5)=16, round(4.4*1.5)=7 -> 112 > 100 flagged.
     manager.checkPixelLimit({ left: 0, top: 0, width: 10.4, height: 4.4 });
-    expect(manager.pixelOverLimit).toBe(true);
+    expect(manager.isPixelOverLimit).toBe(true);
   });
 
   it("keeps the old crop-area verdict at scale 1", () => {
     window.CONFIG.maxPixels = 10000;
     window.CONFIG.scale = 1;
     manager.checkPixelLimit({ left: 0, top: 0, width: 200, height: 200 });
-    expect(manager.pixelOverLimit).toBe(true);
+    expect(manager.isPixelOverLimit).toBe(true);
     manager.checkPixelLimit({ left: 0, top: 0, width: 50, height: 50 });
-    expect(manager.pixelOverLimit).toBe(false);
+    expect(manager.isPixelOverLimit).toBe(false);
   });
 
   it("falls back to 1 when scale is unusable and devicePixelRatio is 0", () => {
@@ -270,7 +270,7 @@ describe("cropMethods — checkPixelLimit", () => {
     });
     manager.checkPixelLimit({ left: 0, top: 0, width: 10, height: 10 });
     // Scale resolves to 1: 10*10 = 100, exactly at the limit — allowed.
-    expect(manager.pixelOverLimit).toBe(false);
+    expect(manager.isPixelOverLimit).toBe(false);
     void dpr;
   });
 
@@ -283,7 +283,7 @@ describe("cropMethods — checkPixelLimit", () => {
     });
     manager.checkPixelLimit({ left: 0, top: 0, width: 10, height: 10 });
     // Exported at DPR 3: 30*30=900 > 100.
-    expect(manager.pixelOverLimit).toBe(true);
+    expect(manager.isPixelOverLimit).toBe(true);
     void dpr;
   });
 });
@@ -326,7 +326,7 @@ describe("cropMethods — pointer drag", () => {
   /** A live drag, with the pointer bookkeeping the interrupt path needs. The
    *  fields default here so a test states only what it is about. */
   const drag = (overrides: Partial<DragState> = {}): DragState => ({
-    dragging: true,
+    isDragging: true,
     dragType: "br",
     lastX: 150,
     lastY: 130,
@@ -356,7 +356,7 @@ describe("cropMethods — pointer drag", () => {
 
     manager.onPointerDown(event);
 
-    expect(manager.dragState.dragging).toBe(true);
+    expect(manager.dragState.isDragging).toBe(true);
     expect(manager.dragState.dragType).toBe("move");
     expect(event.preventDefault).toHaveBeenCalled();
   });
@@ -383,7 +383,7 @@ describe("cropMethods — pointer drag", () => {
 
     manager.onPointerDown(makePointerEvent({ target: box }));
 
-    expect(manager.dragState.dragging).toBe(true);
+    expect(manager.dragState.isDragging).toBe(true);
   });
 
   it("onPointerDown ignores a press outside the box and handles", () => {
@@ -392,7 +392,7 @@ describe("cropMethods — pointer drag", () => {
 
     manager.onPointerDown(event);
 
-    expect(manager.dragState.dragging).toBe(false);
+    expect(manager.dragState.isDragging).toBe(false);
     expect(event.preventDefault).not.toHaveBeenCalled();
   });
 
@@ -418,7 +418,7 @@ describe("cropMethods — pointer drag", () => {
   });
 
   it("onPointerDown ignores the press when the box is locked", () => {
-    manager.cropState!.locked = true;
+    manager.cropState!.isLocked = true;
     const box = document.createElement("div");
     box.classList.add(CONST.CLASSES.EXPORT_BOX);
     manager.cropState!.box = box;
@@ -426,7 +426,7 @@ describe("cropMethods — pointer drag", () => {
 
     manager.onPointerDown(event);
 
-    expect(manager.dragState.dragging).toBe(false);
+    expect(manager.dragState.isDragging).toBe(false);
     expect(event.preventDefault).not.toHaveBeenCalled();
   });
 
@@ -437,14 +437,14 @@ describe("cropMethods — pointer drag", () => {
 
     manager.onPointerDown(makePointerEvent({ target: handle }));
 
-    expect(manager.dragState.dragging).toBe(true);
+    expect(manager.dragState.isDragging).toBe(true);
     expect(manager.dragState.dragType).toBeNull();
   });
 
   it("onPointerMove with a null drag type leaves the rect unchanged", () => {
     const rect = { left: 20, top: 20, width: 100, height: 80 };
     manager.cropState!.rect = rect;
-    manager.dragState.dragging = true;
+    manager.dragState.isDragging = true;
     manager.dragState.dragType = null;
     manager.dragState.lastX = 10;
     manager.dragState.lastY = 10;
@@ -473,7 +473,7 @@ describe("cropMethods — pointer drag", () => {
 
     manager.onPointerDown(event);
 
-    expect(manager.dragState.dragging).toBe(false);
+    expect(manager.dragState.isDragging).toBe(false);
   });
 
   it("onPointerMove moves the box when dragging move", () => {
@@ -490,7 +490,7 @@ describe("cropMethods — pointer drag", () => {
 
   it("onPointerMove does not advance the anchor when not dragging", () => {
     manager.cropState!.rect = { left: 50, top: 50, width: 100, height: 80 };
-    manager.dragState.dragging = false;
+    manager.dragState.isDragging = false;
     makeDraggableContainer();
 
     manager.onPointerMove(makePointerEvent({ clientX: 200, clientY: 200 }));
@@ -582,7 +582,7 @@ describe("cropMethods — pointer drag", () => {
 
     manager.onPointerUp(makePointerEvent({ target, pointerId: 7 }));
 
-    expect(manager.dragState.dragging).toBe(false);
+    expect(manager.dragState.isDragging).toBe(false);
     expect(manager.dragState.dragType).toBeNull();
     expect(target.releasePointerCapture).toHaveBeenCalledWith(7);
   });
@@ -590,7 +590,7 @@ describe("cropMethods — pointer drag", () => {
   it("onPointerUp unregisters the drag listeners", () => {
     const cleanup = vi.fn();
     manager.dragCleanup = cleanup;
-    manager.dragState.dragging = true;
+    manager.dragState.isDragging = true;
 
     manager.onPointerUp(
       makePointerEvent({ target: document.createElement("div"), pointerId: null }),
@@ -603,7 +603,7 @@ describe("cropMethods — pointer drag", () => {
   it("onPointerUp does not unregister when the gesture never started", () => {
     const cleanup = vi.fn();
     manager.dragCleanup = cleanup;
-    manager.dragState.dragging = false;
+    manager.dragState.isDragging = false;
 
     manager.onPointerUp(
       makePointerEvent({ target: document.createElement("div"), pointerId: null }),
@@ -614,7 +614,7 @@ describe("cropMethods — pointer drag", () => {
   });
 
   it("onPointerUp does not touch the box when the gesture never started", () => {
-    manager.dragState.dragging = false;
+    manager.dragState.isDragging = false;
     const box = document.createElement("div");
     manager.cropState!.box = box;
 
@@ -624,18 +624,18 @@ describe("cropMethods — pointer drag", () => {
   });
 
   it("onPointerUp ignores a non-element target", () => {
-    manager.dragState.dragging = true;
+    manager.dragState.isDragging = true;
     manager.cropState!.box = document.createElement("div");
 
     manager.onPointerUp(makePointerEvent({ target: document, pointerId: 1 }));
 
-    expect(manager.dragState.dragging).toBe(false);
+    expect(manager.dragState.isDragging).toBe(false);
   });
 
   describe("an interrupted drag (no pointerup is delivered)", () => {
     /** What the manager looks like once the gesture really ended. */
     const expectIdle = () => {
-      expect(manager.dragState.dragging).toBe(false);
+      expect(manager.dragState.isDragging).toBe(false);
       expect(manager.dragState.dragType).toBeNull();
       expect(manager.dragState.pointerId).toBeNull();
       expect(manager.dragState.captureTarget).toBeNull();
@@ -672,7 +672,7 @@ describe("cropMethods — pointer drag", () => {
       // arrives, so without an interrupt the box stops one delta short and the
       // next press inherits a stale anchor.
       const handle = beginDrag(11);
-      expect(manager.dragState.dragging).toBe(true);
+      expect(manager.dragState.isDragging).toBe(true);
       expect(manager.dragState.pointerId).toBe(11);
 
       window.dispatchEvent(new Event("blur"));
@@ -736,7 +736,7 @@ describe("cropMethods — pointer drag", () => {
       window.dispatchEvent(cancel);
 
       // The gesture belongs to pointer 21 and must survive pointer 22's cancel.
-      expect(manager.dragState.dragging).toBe(true);
+      expect(manager.dragState.isDragging).toBe(true);
       expect(handle.releasePointerCapture).not.toHaveBeenCalled();
     });
 
@@ -747,11 +747,11 @@ describe("cropMethods — pointer drag", () => {
       manager.onPointerUp(
         makePointerEvent({ target: document.createElement("div"), pointerId: 7 }),
       );
-      const before = manager.dragState.dragging;
+      const before = manager.dragState.isDragging;
 
       expect(() => window.dispatchEvent(new Event("blur"))).not.toThrow();
 
-      expect(manager.dragState.dragging).toBe(before);
+      expect(manager.dragState.isDragging).toBe(before);
       expect(manager.dragSession).toBeNull();
     });
 
@@ -774,7 +774,7 @@ describe("cropMethods — pointer drag", () => {
         }),
       );
 
-      expect(manager.dragState.dragging).toBe(false);
+      expect(manager.dragState.isDragging).toBe(false);
       expect(manager.dragState.dragType).toBeNull();
       expect(manager.dragState.pointerId).toBeNull();
       expect(manager.dragCleanup).toBeUndefined();
@@ -797,7 +797,7 @@ describe("cropMethods — pointer drag", () => {
         }),
       );
 
-      expect(manager.dragState.dragging).toBe(true);
+      expect(manager.dragState.isDragging).toBe(true);
       expect(manager.cropState!.rect).not.toEqual(before);
     });
 
@@ -850,7 +850,7 @@ describe("cropMethods — pointer drag", () => {
         }),
       );
 
-      expect(manager.dragState.dragging).toBe(true);
+      expect(manager.dragState.isDragging).toBe(true);
       expect(manager.dragState.pointerId).toBeNull();
       expect(manager.dragSession).not.toBeNull();
     });
@@ -863,7 +863,7 @@ describe("cropMethods — pointer drag", () => {
       // negative: interrupt path carries no event (dragEndEvent fallback)
       manager.onPointerUp(null as unknown as PointerEvent);
 
-      expect(manager.dragState.dragging).toBe(false);
+      expect(manager.dragState.isDragging).toBe(false);
       expect(manager.dragSession).toBeNull();
       expect(handle.releasePointerCapture).toHaveBeenCalledWith(13);
     });
@@ -884,14 +884,14 @@ describe("cropMethods — pointer drag", () => {
   });
 
   it("onPointerCancel releases the drag like pointerup", () => {
-    manager.dragState.dragging = true;
+    manager.dragState.isDragging = true;
     manager.cropState!.box = document.createElement("div");
 
     manager.onPointerCancel(
       makePointerEvent({ target: document.createElement("div"), pointerId: null }),
     );
 
-    expect(manager.dragState.dragging).toBe(false);
+    expect(manager.dragState.isDragging).toBe(false);
     expect(manager.dragState.dragType).toBeNull();
   });
 

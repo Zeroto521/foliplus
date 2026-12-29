@@ -61,7 +61,7 @@ import {
   commitStyleDim,
   commitStyleDimMerged,
   flushStyleDimApply,
-  needsDerivation,
+  isDerivationNeeded,
   restoreStyleDim,
   scheduleStyleDimApply,
   solidColorOf,
@@ -509,7 +509,7 @@ const applySolidStrokeToLayer = (
   base?: string,
 ): void => {
   const solid = !original && !followFill;
-  const deriveSolidBase = solid && needsDerivation(ui, layerId, FACE.STROKE);
+  const deriveSolidBase = solid && isDerivationNeeded(ui, layerId, FACE.STROKE);
   // The engine passes the derived author base for a per-feature layer; the
   // hook consumes it first, then the color intent, then the shared
   // solidColorOf (which applies the defaults fallback itself). For a
@@ -648,7 +648,7 @@ const applyBorderToLayer = (ui: LayerUI, layerId: string): void => {
   }
   // Everything after the replay registration is the shared engine dispatch:
   // VALUE+hasValue->applyValueStrokeToLayer; ORIGINAL->original; FOLLOW_FILL->
-  // solid(undefined); else->needsDerivation->authorFace("color")->solid(base).
+  // solid(undefined); else->isDerivationNeeded->authorFace("color")->solid(base).
   applyPaintToLayer(BORDER_ADAPTER, ui, layerId);
 };
 /** Shared apply scheduler (styleBag, face=`stroke`): one walk per frame.
@@ -1209,7 +1209,7 @@ const BORDER_ADAPTER: PaintDimension = {
   intentKeys: intentKeysOf(DIM.BORDER),
   gate: layerCanBorder,
   authorFace: (ui, layerId, key) => authorFaceOf(ui, layerId, FACE.STROKE, key),
-  needsDerivation: (ui, layerId) => needsDerivation(ui, layerId, FACE.STROKE),
+  isDerivationNeeded: (ui, layerId) => isDerivationNeeded(ui, layerId, FACE.STROKE),
   displaySpec: borderSpec,
   modes: borderModes,
   inherits: { from: "fill" },

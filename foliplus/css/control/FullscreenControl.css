@@ -13,12 +13,12 @@
   flex-direction: column;
 
   /* ── Top button gets top radius ── */
-  .foliplus-zoom-in {
+  .foliplus-fullscreen-zoom-in {
     border-radius: var(--foliplus-radius-sm) var(--foliplus-radius-sm) 0 0;
   }
 
   /* ── Middle button no radius ── */
-  .foliplus-zoom-out {
+  .foliplus-fullscreen-zoom-out {
     border-radius: 0;
   }
 

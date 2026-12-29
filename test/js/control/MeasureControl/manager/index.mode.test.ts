@@ -192,14 +192,14 @@ describe("MeasureManager — mode switching", () => {
     expect(btn.classList.contains(PANEL_CLASS.ACTIVE)).toBe(true);
   });
 
-  it("setMode completes its UI sync when a MODE_CHANGE consumer throws", () => {
-    // MODE_CHANGE is a notification: the observer cannot interrupt the
+  it("setMode completes its UI sync when a MODE_CHANGED consumer throws", () => {
+    // MODE_CHANGED is a notification: the observer cannot interrupt the
     // producer's remaining local work (button highlight, MEASURING class).
     const { manager } = makeManager();
     const btn = document.createElement("button");
     btn.dataset.mode = CONST.MEASURE_MODE.MARKER;
     manager.toolBtns = [btn];
-    manager.events.on(EVENTS.MODE_CHANGE, () => {
+    manager.events.on(EVENTS.MODE_CHANGED, () => {
       throw new Error("mode boom");
     });
 
@@ -591,13 +591,13 @@ describe("MeasureManager — active Escape shortcut lifecycle", () => {
 });
 
 describe("MeasureManager — export auto-clear", () => {
-  it("EVENTS.MODE_CHANGE from ExportControl clears active mode and shows export_paused hint", () => {
+  it("EVENTS.MODE_CHANGED from ExportControl clears active mode and shows export_paused hint", () => {
     const { manager } = makeManager();
     manager.setMode("distance");
     expect(manager.currentMode).toBe("distance");
     const events = ensureEvents(manager.map);
     manager.map.foliplus!.hint.set.mockClear();
-    events.publish("foliplus:mode:change", {
+    events.publish("foliplus:mode:changed", {
       component: "ExportControl",
       mode: "selecting",
     });
@@ -610,12 +610,12 @@ describe("MeasureManager — export auto-clear", () => {
     );
   });
 
-  it("EVENTS.MODE_CHANGE from ExportControl does nothing when no mode is active", () => {
+  it("EVENTS.MODE_CHANGED from ExportControl does nothing when no mode is active", () => {
     const { manager } = makeManager();
     expect(manager.currentMode).toBeNull();
     const events = ensureEvents(manager.map);
     expect(() =>
-      events.publish("foliplus:mode:change", {
+      events.publish("foliplus:mode:changed", {
         component: "ExportControl",
         mode: "selecting",
       }),
@@ -623,11 +623,11 @@ describe("MeasureManager — export auto-clear", () => {
     expect(manager.currentMode).toBeNull();
   });
 
-  it("EVENTS.MODE_CHANGE from other components does not clear measurement", () => {
+  it("EVENTS.MODE_CHANGED from other components does not clear measurement", () => {
     const { manager } = makeManager();
     manager.setMode("distance");
     const events = ensureEvents(manager.map);
-    events.publish("foliplus:mode:change", {
+    events.publish("foliplus:mode:changed", {
       component: "FullscreenControl",
       mode: "fullscreen",
     });

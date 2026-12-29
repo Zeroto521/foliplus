@@ -1,6 +1,6 @@
 // core/lifecycle/mode — cross-component active-mode registry (per-map).
 // Tracks the active mode of each participating component and emits
-// EVENTS.MODE_CHANGE on the per-map EventBus whenever a mode changes.
+// EVENTS.MODE_CHANGED on the per-map EventBus whenever a mode changes.
 // No DOM / CONFIG dependency.
 //
 // Sibling of core/overlay/overlayRegistry.ts, not a duplicate: the registry
@@ -78,7 +78,7 @@ class ModeManager {
     this.syncInteractionLock();
     publish(
       this.bus,
-      EVENTS.MODE_CHANGE,
+      EVENTS.MODE_CHANGED,
       {
         component: owner,
         mode,

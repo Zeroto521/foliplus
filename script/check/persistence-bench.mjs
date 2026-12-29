@@ -14,14 +14,14 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
 /** Repo root, resolved at use: importing this module must not probe the fs. */
-const root = () => repoRoot(import.meta.url);
-const vitest = () => resolve(root(), "node_modules/vitest/vitest.mjs");
+const repoRootPath = () => repoRoot(import.meta.url);
+const vitestPath = () => resolve(repoRootPath(), "node_modules/vitest/vitest.mjs");
 /** The legacy whole-domain comparison and the path-write workload. */
 const BENCHES = [
   "test/js/perf/persistenceKernel.bench.test.ts",
   "test/js/perf/persistenceKernel.pathWrite.bench.test.ts",
 ];
-const LINE =
+const BENCH_LINE_RE =
   /\[persistence bench\]\s+(?:(\w+) )?(\d+) patches\/flush: old (?:min|med) ([\d.]+)ms [^|]*\| kernel (?:min|med) ([\d.]+)ms [^|]*\| ratio ([\d.]+)x/;
 
 const USAGE = `usage: node script/check/persistence-bench.mjs [options]
@@ -84,8 +84,8 @@ const main = (argv = process.argv.slice(2)) => {
 
   /** One child process; returns parsed rows or null after reporting why. */
   const runOnce = index => {
-    const result = spawnSync(process.execPath, [vitest(), "run", ...BENCHES], {
-      cwd: root(),
+    const result = spawnSync(process.execPath, [vitestPath(), "run", ...BENCHES], {
+      cwd: repoRootPath(),
       encoding: "utf8",
       timeout: 15 * 60 * 1000,
     });
@@ -96,7 +96,7 @@ const main = (argv = process.argv.slice(2)) => {
     }
     const rows = [];
     for (const match of `${result.stdout}\n${result.stderr}`.matchAll(
-      new RegExp(LINE.source, "g"),
+      new RegExp(BENCH_LINE_RE.source, "g"),
     )) {
       rows.push({
         workload: match[1] ?? "",

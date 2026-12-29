@@ -4,9 +4,9 @@ import * as SVGs from "./icon.js";
 import {
   applySiblingVisibility,
   buildFullscreenChangeHandler,
+  disposePseudo,
   exitPseudoOnEscape,
-  releaseNativeSession,
-  releasePseudo,
+  retireNativeSession,
   toggleFullscreen,
 } from "./logic.js";
 import { coreOwnerNamespace } from "#core/controlIdentity.js";
@@ -25,7 +25,7 @@ const FullscreenControl = defineControl<never, ConfigFullscreen>({
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_MAXIMIZE,
   setup: () => ensureHint(map),
-  buildDOM() {
+  buildDom() {
     if (map.zoomControl) map.removeControl(map.zoomControl);
     else {
       const zoomEl = map.getContainer().querySelector(".leaflet-control-zoom");
@@ -37,7 +37,7 @@ const FullscreenControl = defineControl<never, ConfigFullscreen>({
       id: containerId(this.config.name, this.config.position as string),
     });
     const container = dom.el("div", {
-      class: `${PANEL_CLASS.FOLD} ${CLASSES.FULLSCREEN_BAR}`,
+      class: `${PANEL_CLASS.FOLD} ${CLASSES.BAR}`,
       parent: outer,
     });
 
@@ -140,9 +140,9 @@ const FullscreenControl = defineControl<never, ConfigFullscreen>({
     // is not worth keeping them hidden for — the browser's own exit has no
     // owner here either, so the residue would be permanent.
     this.effect(() => () => {
-      releasePseudo(map);
+      disposePseudo(map);
       applySiblingVisibility(map, container, config, false);
-      releaseNativeSession(map);
+      retireNativeSession(map);
     });
 
     return outer;

@@ -86,7 +86,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("attachPolygonUI", () => {
+describe("attachPolygonUi", () => {
   const makeLayer = (name: string) => ({
     _name: name,
     _delClick: undefined as (() => void) | undefined,
@@ -128,7 +128,7 @@ describe("attachPolygonUI", () => {
   it("binds handlers and registers its dispose with the manager", () => {
     const opts = makeOpts();
     const mgr = makeMgr();
-    UI.attachPolygonUI(mgr, opts);
+    UI.attachPolygonUi(mgr, opts);
     expect(opts.finalPoly.on).toHaveBeenCalledWith("click", expect.any(Function));
     expect(opts.nodeMarkers[0].on).toHaveBeenCalledWith("click", expect.any(Function));
     expect(mgr.registerFinalized).toHaveBeenCalledWith(expect.any(Function), "test-id");
@@ -136,7 +136,7 @@ describe("attachPolygonUI", () => {
 
   it("rebuilds the centroid dot alongside the label and delete icon", () => {
     const opts = makeOpts();
-    UI.attachPolygonUI(makeMgr(), opts);
+    UI.attachPolygonUi(makeMgr(), opts);
 
     const centroidCalls = window.L.circleMarker.mock.calls.filter(
       ([, opts]: [string, { className?: string }]) =>
@@ -153,7 +153,7 @@ describe("attachPolygonUI", () => {
       addLayerCalls.push({ layer, pane });
       return layer;
     });
-    UI.attachPolygonUI(mgr, opts);
+    UI.attachPolygonUi(mgr, opts);
 
     expect(addLayerCalls[0].pane).toBe(CONST.PANES.NODE);
     expect(addLayerCalls[1].pane).toBe(CONST.PANES.LABEL);
@@ -167,7 +167,7 @@ describe("attachPolygonUI", () => {
   it("registers a drag toggle (nodes + centroid drag) with the manager", () => {
     const mgr = makeMgr();
     const opts = makeOpts();
-    UI.attachPolygonUI(mgr, opts);
+    UI.attachPolygonUi(mgr, opts);
 
     expect(mgr.registerEditDragToggle).toHaveBeenCalledWith(
       expect.any(Function),
@@ -197,7 +197,7 @@ describe("attachPolygonUI", () => {
     const finalPoly = { on: vi.fn(), setLatLngs: vi.fn() };
     const points = [0, 1, 2, 3].map(lat => ({ lat, lng: 0 }));
 
-    UI.attachPolygonUI(mgr, {
+    UI.attachPolygonUi(mgr, {
       layers,
       finalPoly,
       nodeMarkers,
@@ -248,7 +248,7 @@ describe("attachPolygonUI", () => {
     const points = [0, 1, 2, 3].map(lat => ({ lat, lng: 0 }));
     const onDelete = vi.fn();
 
-    UI.attachPolygonUI(mgr, {
+    UI.attachPolygonUi(mgr, {
       layers,
       finalPoly,
       nodeMarkers,
@@ -286,7 +286,7 @@ describe("attachPolygonUI", () => {
   });
 });
 
-describe("attachPolygonUI — overlay open/close", () => {
+describe("attachPolygonUi — overlay open/close", () => {
   it("shows delete icons on nodes and centroid when the overlay opens", () => {
     const points = [
       { lat: 0, lng: 0 },
@@ -303,7 +303,7 @@ describe("attachPolygonUI — overlay open/close", () => {
     });
     const finalPoly = { on: vi.fn(), setLatLngs: vi.fn() };
 
-    UI.attachPolygonUI(makeMgr(), {
+    UI.attachPolygonUi(makeMgr(), {
       layers: makeFakeLayers(),
       finalPoly,
       nodeMarkers: points.map(mkNode),
@@ -351,7 +351,7 @@ describe("attachPolygonUI — overlay open/close", () => {
     };
     const nodeMarkers = points.map(mkNode);
 
-    UI.attachPolygonUI(mgr, {
+    UI.attachPolygonUi(mgr, {
       layers,
       finalPoly,
       nodeMarkers,
@@ -394,7 +394,7 @@ describe("attachPolygonUI — overlay open/close", () => {
     });
     const nodeMarkers = points.map(mkNode);
 
-    UI.attachPolygonUI(mgr, {
+    UI.attachPolygonUi(mgr, {
       layers: makeFakeLayers(),
       finalPoly: { on: vi.fn(), setLatLngs: vi.fn() },
       nodeMarkers,
@@ -433,7 +433,7 @@ describe("attachPolygonUI — overlay open/close", () => {
   });
 });
 
-describe("attachPolygonUI — drag flow", () => {
+describe("attachPolygonUi — drag flow", () => {
   const mkNode = (pt: L.LatLng) => ({
     on: vi.fn(),
     off: vi.fn(),
@@ -452,7 +452,7 @@ describe("attachPolygonUI — drag flow", () => {
     const finalPoly = { on: vi.fn(), setLatLngs: vi.fn() };
     const mgr = makeMgr();
 
-    UI.attachPolygonUI(mgr, {
+    UI.attachPolygonUi(mgr, {
       layers: makeFakeLayers(),
       finalPoly,
       nodeMarkers: points.map(mkNode),
@@ -490,7 +490,7 @@ describe("attachPolygonUI — drag flow", () => {
     ];
     const onUpdate = vi.fn();
 
-    UI.attachPolygonUI(makeMgr(), {
+    UI.attachPolygonUi(makeMgr(), {
       layers: makeFakeLayers(),
       finalPoly: { on: vi.fn(), setLatLngs: vi.fn() },
       nodeMarkers: points.map(mkNode),
@@ -517,7 +517,7 @@ describe("attachPolygonUI — drag flow", () => {
       ...mkNode(pt),
       setLatLng: vi.fn(),
     }));
-    UI.attachPolygonUI(makeMgr(), {
+    UI.attachPolygonUi(makeMgr(), {
       layers: makeFakeLayers(),
       finalPoly: { on: vi.fn(), setLatLngs: vi.fn() },
       nodeMarkers,
@@ -557,7 +557,7 @@ describe("attachPolygonUI — drag flow", () => {
     ];
     const onUpdate = vi.fn();
 
-    UI.attachPolygonUI(makeMgr(), {
+    UI.attachPolygonUi(makeMgr(), {
       layers: makeFakeLayers(),
       finalPoly: { on: vi.fn(), setLatLngs: vi.fn() },
       nodeMarkers: points.map(mkNode),
@@ -576,7 +576,7 @@ describe("attachPolygonUI — drag flow", () => {
   });
 });
 
-describe("attachPolygonUI — edge cases", () => {
+describe("attachPolygonUi — edge cases", () => {
   const mkNode = (pt: L.LatLng) => ({
     on: vi.fn(),
     off: vi.fn(),
@@ -587,7 +587,7 @@ describe("attachPolygonUI — edge cases", () => {
 
   const makeOpts = (
     points: L.LatLng[],
-    overrides: Partial<Parameters<typeof UI.attachPolygonUI>[1]> = {},
+    overrides: Partial<Parameters<typeof UI.attachPolygonUi>[1]> = {},
   ) => {
     const layers = {
       removeLayer: vi.fn(),
@@ -615,7 +615,7 @@ describe("attachPolygonUI — edge cases", () => {
       { lat: 2, lng: 2 },
       { lat: 3, lng: 3 },
     ]);
-    UI.attachPolygonUI(makeMgr(), opts);
+    UI.attachPolygonUi(makeMgr(), opts);
 
     // Node's getLatLng no longer matches any point — ptIdx === -1 → early return.
     opts.nodeMarkers[1].getLatLng.mockReturnValue({ lat: 999, lng: 999 });
@@ -641,7 +641,7 @@ describe("attachPolygonUI — edge cases", () => {
       ],
       { onUpdate: undefined },
     );
-    UI.attachPolygonUI(makeMgr(), opts);
+    UI.attachPolygonUi(makeMgr(), opts);
 
     // Splice 1 → 4 remaining; `points.length === 3` is false (L187 false arm),
     // onUpdate is undefined (L204 false arm).
@@ -658,7 +658,7 @@ describe("attachPolygonUI — edge cases", () => {
       { lat: 2, lng: 2 },
       { lat: 3, lng: 3 },
     ]);
-    UI.attachPolygonUI(makeMgr(), opts);
+    UI.attachPolygonUi(makeMgr(), opts);
 
     opts.nodeMarkers[1].getLatLng.mockReturnValue({ lat: 999, lng: 999 });
     const polySetLatLngs = opts.finalPoly.setLatLngs;
@@ -680,7 +680,7 @@ describe("attachPolygonUI — edge cases", () => {
       ],
       { onUpdate: undefined },
     );
-    UI.attachPolygonUI(makeMgr(), opts);
+    UI.attachPolygonUi(makeMgr(), opts);
 
     opts.nodeMarkers[1].getLatLng.mockReturnValue({ lat: 999, lng: 999 });
 
@@ -699,7 +699,7 @@ describe("attachPolygonUI — edge cases", () => {
       ],
       { onUpdate: undefined },
     );
-    UI.attachPolygonUI(makeMgr(), opts);
+    UI.attachPolygonUi(makeMgr(), opts);
 
     dragHandlers.at(-1)!.onEnd!({ lat: 5, lng: 5 });
 
@@ -716,7 +716,7 @@ describe("attachPolygonUI — edge cases", () => {
       ],
       { onUpdate: undefined },
     );
-    UI.attachPolygonUI(makeMgr(), opts);
+    UI.attachPolygonUi(makeMgr(), opts);
 
     // Node's position still matches points (no early return); onUpdate is undefined.
     dragHandlers[1]!.onEnd!({ lat: 9, lng: 9 });

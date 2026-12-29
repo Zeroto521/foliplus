@@ -56,7 +56,7 @@ const SCAN_SPEC = {
  *  importing module's flags can never be consumed here.
  *  @param {string[]} argv
  *  @returns {ParsedOptions} */
-const parseOptions = argv => {
+const parseArgv = argv => {
   const raw = parseArgs(argv, SCAN_SPEC);
   return { opts: raw, help: raw.help, errors: raw.errors };
 };
@@ -78,8 +78,8 @@ const resolvePaths = ({ root }) => {
  *  (`core/geo`, `platform/dom`). Named `registryUsedExports` rather than
  *  `scanImports`: the actual scan is script/build/import-scan.mjs, and this is only
  *  the registry's adapter over it. */
-const registryUsedExports = dir => {
-  const { named, starUsed } = scanSharedImports(dir);
+const registryUsedExports = componentDir => {
+  const { named, starUsed } = scanSharedImports(componentDir);
   const merged = new Map();
   for (const [spec, names] of [...named.entries(), ...starUsed.entries()]) {
     const key = canonicalSpec(spec);
@@ -123,32 +123,32 @@ const componentUsedExports = controlDir => {
 const MAX_EXPORT_DEPTH = 16;
 
 // `export { A, B as C } from "./mod.js"` — a named re-export clause.
-const RE_EXPORT_NAMED_FROM = /export\s*\{([^}]*)\}\s*from\s*["']([^"']+)["']/g;
+const EXPORT_NAMED_FROM_RE = /export\s*\{([^}]*)\}\s*from\s*["']([^"']+)["']/g;
 // `export type { A, B as C }` (with or without `from`) — a type-only clause.
-const RE_EXPORT_TYPE = /export\s+type\s*\{([^}]*)\}(?:\s*from\s*["']([^"']+)["'])?/g;
+const EXPORT_TYPE_RE = /export\s+type\s*\{([^}]*)\}(?:\s*from\s*["']([^"']+)["'])?/g;
 // `export * from "./mod.js"` — a star re-export clause.
-const RE_EXPORT_STAR_FROM = /export\s*\*\s*from\s*["']([^"']+)["']/g;
+const EXPORT_STAR_FROM_RE = /export\s*\*\s*from\s*["']([^"']+)["']/g;
 // `export { A, B as C }` — a local re-export clause (no `from`).
-const RE_EXPORT_NAMED_LOCAL = /export\s*\{([^}]*)\}/g;
+const EXPORT_NAMED_LOCAL_RE = /export\s*\{([^}]*)\}/g;
 // `export const X` / `export function X` / `export class X` — a direct value export.
-const RE_EXPORT_DECL =
+const EXPORT_DECL_RE =
   /export\s+(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/g;
 // `export type X =` / `export interface X` — a direct type export.
-const RE_TYPE_DECL = /export\s+(?:declare\s+)?(?:type|interface)\s+([A-Za-z_$][\w$]*)/g;
+const TYPE_DECL_RE = /export\s+(?:declare\s+)?(?:type|interface)\s+([A-Za-z_$][\w$]*)/g;
 // Locally declared names, used to classify a bare `export { X }` clause.
-const RE_LOCAL_VALUE_DECL =
+const LOCAL_VALUE_DECL_RE =
   /(?:^|\n)\s*(?:export\s+)?(?:const|let|var|function|class)\s+([A-Za-z_$][\w$]*)/g;
-const RE_LOCAL_TYPE_DECL =
+const LOCAL_TYPE_DECL_RE =
   /(?:^|\n)\s*(?:export\s+)?(?:type|interface)\s+([A-Za-z_$][\w$]*)/g;
 
 /** Split an `export { ... }` clause by kind: `A, type B, C as D` →
  *  `{values: {A, D}, types: {B}}`. The `as` alias is the exported name; a
  *  `type` modifier marks the name as type-only. `default` publishes no named
  *  export, so it is dropped. */
-const parseExportNames = list => {
+const parseExportNames = exportList => {
   const values = new Set();
   const types = new Set();
-  for (const part of list.split(",")) {
+  for (const part of exportList.split(",")) {
     const trimmed = part.trim();
     if (!trimmed) continue;
     const typeOnly = /^type\s+/.test(trimmed);
@@ -164,7 +164,7 @@ const parseExportNames = list => {
 /** Resolve a relative specifier in an `export * from` clause to an existing
  *  source file. `./mod.js` may live on disk as `mod.ts`; a bare specifier
  *  (an alias such as `#platform/dom.js`) is left to esbuild and returns null. */
-const resolveModuleSpecifier = (dir, spec) => {
+const resolveModuleFile = (dir, spec) => {
   if (!spec.startsWith(".")) return null;
   const base = resolve(dir, spec);
   const candidates = spec.endsWith(".js")
@@ -219,14 +219,14 @@ const collectExportSurface = (filePath, seen = new Set(), depth = 0) => {
   };
   // Type-only clauses first: every name in one is a type, whatever an inner
   // `type` modifier says.
-  for (const m of source.matchAll(RE_EXPORT_TYPE)) {
+  for (const m of source.matchAll(EXPORT_TYPE_RE)) {
     const parsed = parseExportNames(m[1]);
     for (const n of [...parsed.values, ...parsed.types]) types.add(n);
   }
-  for (const m of source.matchAll(RE_EXPORT_NAMED_FROM)) {
+  for (const m of source.matchAll(EXPORT_NAMED_FROM_RE)) {
     const parsed = parseExportNames(m[1]);
     for (const n of parsed.types) types.add(n);
-    const target = resolveModuleSpecifier(dir, m[2]);
+    const target = resolveModuleFile(dir, m[2]);
     const surface = target
       ? collectExportSurface(target, new Set(seen), depth + 1)
       : null;
@@ -235,8 +235,8 @@ const collectExportSurface = (filePath, seen = new Set(), depth = 0) => {
       else values.add(n);
     }
   }
-  for (const m of source.matchAll(RE_EXPORT_STAR_FROM)) {
-    const target = resolveModuleSpecifier(dir, m[1]);
+  for (const m of source.matchAll(EXPORT_STAR_FROM_RE)) {
+    const target = resolveModuleFile(dir, m[1]);
     if (!target) continue;
     const surface = collectExportSurface(target, new Set(seen), depth + 1);
     for (const n of surface.values) values.add(n);
@@ -245,15 +245,15 @@ const collectExportSurface = (filePath, seen = new Set(), depth = 0) => {
   // Local `export { ... }` clauses (no `from`) after the `from` forms are
   // removed, so a clause that ends in `from "..."` is not counted twice.
   const withoutFrom = source
-    .replace(RE_EXPORT_NAMED_FROM, "")
-    .replace(RE_EXPORT_TYPE, "");
+    .replace(EXPORT_NAMED_FROM_RE, "")
+    .replace(EXPORT_TYPE_RE, "");
   const localValues = new Set(
-    [...withoutFrom.matchAll(RE_LOCAL_VALUE_DECL)].map(m => m[1]),
+    [...withoutFrom.matchAll(LOCAL_VALUE_DECL_RE)].map(m => m[1]),
   );
   const localTypes = new Set(
-    [...withoutFrom.matchAll(RE_LOCAL_TYPE_DECL)].map(m => m[1]),
+    [...withoutFrom.matchAll(LOCAL_TYPE_DECL_RE)].map(m => m[1]),
   );
-  for (const m of withoutFrom.matchAll(RE_EXPORT_NAMED_LOCAL)) {
+  for (const m of withoutFrom.matchAll(EXPORT_NAMED_LOCAL_RE)) {
     const parsed = parseExportNames(m[1]);
     for (const n of parsed.types) types.add(n);
     for (const n of parsed.values) {
@@ -261,8 +261,8 @@ const collectExportSurface = (filePath, seen = new Set(), depth = 0) => {
       else values.add(n);
     }
   }
-  for (const m of source.matchAll(RE_EXPORT_DECL)) values.add(m[1]);
-  for (const m of source.matchAll(RE_TYPE_DECL)) types.add(m[1]);
+  for (const m of source.matchAll(EXPORT_DECL_RE)) values.add(m[1]);
+  for (const m of source.matchAll(TYPE_DECL_RE)) types.add(m[1]);
   return { values, types };
 };
 
@@ -395,7 +395,7 @@ const foldNamespaceKeys = specMap => {
  *  @param {string} srcDir
  *  @param {Record<string, {public: string[], internal: string[]}>} [manifest]
  *  @returns {string[]} */
-const publicRuntimeProblems = (srcDir, manifest = PUBLIC_RUNTIME_MODULES) => {
+const publicManifestProblems = (srcDir, manifest = PUBLIC_RUNTIME_MODULES) => {
   const problems = [];
   const emittable = emittableNamespaceKeys(srcDir);
   for (const [spec, surface] of Object.entries(manifest)) {
@@ -447,7 +447,7 @@ const publicRuntimeProblems = (srcDir, manifest = PUBLIC_RUNTIME_MODULES) => {
  *  @param {Map<string, Set<string>>} publishedNames
  *  @param {Record<string, {public: string[], internal: string[]}>} [manifest]
  *  @returns {string[]} */
-const publicSurfaceProblems = (
+const publicPublishedProblems = (
   text,
   publishedNames,
   manifest = PUBLIC_RUNTIME_MODULES,
@@ -511,14 +511,14 @@ const assertBarrelExports = (sourceDir, barrelName, names) => {
  *  registration object keeps the published name (`X: X__<scopeKey>`), so each
  *  namespace resolves to the module's OWN value. scopeKey must be unique per
  *  namespace and distinct from any real name. */
-const emitNamespace = (
+const emitNamespace = ({
   lines,
   usedNames,
   scopeKey,
   registrationTarget,
   names,
   specifier,
-) => {
+}) => {
   const sorted = [...names].sort();
   /* v8 ignore next -- defensive: every caller guards against an empty name list */
   if (sorted.length === 0) return;
@@ -548,18 +548,14 @@ const emitNamespace = (
     );
   }
 };
-/** @param {string} [srcDirParam]
- *  @param {string} [buildJsParam]
+/** @param {string} [srcDir]
+ *  @param {string} [buildJs]
  *  @param {Record<string, {public: string[], internal: string[]}>} [manifest]
  *  @returns {RegistryResult} */
-const generateRegistry = (
-  srcDirParam,
-  buildJsParam,
-  manifest = PUBLIC_RUNTIME_MODULES,
-) => {
+const generateRegistry = (srcDir, buildJs, manifest = PUBLIC_RUNTIME_MODULES) => {
   const defaults = resolvePaths({ root: repoRoot(import.meta.url) });
-  const sourceDir = srcDirParam ?? defaults.srcDir;
-  const buildDir = buildJsParam ?? defaults.buildJs;
+  const sourceDir = srcDir ?? defaults.srcDir;
+  const buildDir = buildJs ?? defaults.buildJs;
   mkdirSync(buildDir, { recursive: true });
   const commonDir = resolve(sourceDir, "platform");
   const uiDir = resolve(sourceDir, "ui");
@@ -587,7 +583,7 @@ const generateRegistry = (
     .sort();
 
   const componentExports = componentUsedExports(resolve(sourceDir, "control"));
-  const publicProblems = publicRuntimeProblems(sourceDir, manifest);
+  const publicProblems = publicManifestProblems(sourceDir, manifest);
   if (publicProblems.length) {
     throw new Error(
       [
@@ -631,7 +627,14 @@ const generateRegistry = (
   const publish = (namespaceKey, scopeKey, registrationTarget, specifier) => {
     const names = published[namespaceKey] || [];
     if (names.length === 0) return;
-    emitNamespace(lines, usedNames, scopeKey, registrationTarget, names, specifier);
+    emitNamespace({
+      lines,
+      usedNames,
+      scopeKey,
+      registrationTarget,
+      names,
+      specifier,
+    });
     publishedNames.set(namespaceKey, new Set(names));
   };
 
@@ -688,7 +691,14 @@ const generateRegistry = (
         );
       }
     }
-    emitNamespace(lines, usedNames, "ui", `ui`, barrelNames, "#ui/index.js");
+    emitNamespace({
+      lines,
+      usedNames,
+      scopeKey: "ui",
+      registrationTarget: `ui`,
+      names: barrelNames,
+      specifier: "#ui/index.js",
+    });
     publishedNames.set("ui", new Set(barrelNames));
   }
 
@@ -707,7 +717,11 @@ const generateRegistry = (
   }
 
   const registryText = lines.join("\n");
-  const surfaceProblems = publicSurfaceProblems(registryText, publishedNames, manifest);
+  const surfaceProblems = publicPublishedProblems(
+    registryText,
+    publishedNames,
+    manifest,
+  );
   if (surfaceProblems.length) {
     throw new Error(
       [
@@ -738,7 +752,7 @@ const registrySummary = (publishedExports, lineCount) =>
 
 /** Run the registry scan for the current working tree. */
 const main = (argv = process.argv.slice(2)) => {
-  const { opts, help: wantsHelp, errors } = parseOptions(argv);
+  const { opts, help: wantsHelp, errors } = parseArgv(argv);
   if (wantsHelp) {
     console.log(help(SCAN_SPEC));
     return 0;
@@ -765,9 +779,9 @@ export {
   main,
   mergePublicRuntimeExports,
   namespaceKeyOf,
-  parseOptions,
-  publicRuntimeProblems,
-  publicSurfaceProblems,
+  parseArgv,
+  publicManifestProblems,
+  publicPublishedProblems,
   registrySummary,
   registryUsedExports,
   resolvePaths,

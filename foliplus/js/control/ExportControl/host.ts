@@ -19,7 +19,7 @@ import type { Timers } from "#platform/type.js";
 
 /** Drag state for interactive crop box adjustment. */
 interface DragState {
-  dragging: boolean;
+  isDragging: boolean;
   dragType: string | null;
   lastX: number;
   lastY: number;
@@ -37,7 +37,7 @@ interface CropState {
   overlay: HTMLElement;
   box: HTMLElement;
   rect: CropRect;
-  locked: boolean;
+  isLocked: boolean;
   actions: HTMLElement;
   geoBounds?: GeoBounds;
   savedGeoBounds?: GeoBounds;
@@ -63,7 +63,7 @@ interface ExportHost {
   nudgeLoop?: RafLoop;
   nudgeMapRect?: DOMRect;
   nudgeActiveKey?: string;
-  pixelOverLimit: boolean;
+  isPixelOverLimit: boolean;
   savedBounds: SavedBounds | null;
   /** The export-rectangle durable-record capability (see persistence.ts). */
   boundsRecord: ExportBoundsRecord;
@@ -92,8 +92,8 @@ interface ExportHost {
   checkPixelLimit(r: CropRect): void;
   claimDownload(blob: Blob, filename: string): void;
   defaultRect(): CropRect;
-  doExport(): void;
-  doRender(
+  startExport(): void;
+  renderExport(
     r: CropRect,
     scaleValue: number,
     bg: string | undefined,

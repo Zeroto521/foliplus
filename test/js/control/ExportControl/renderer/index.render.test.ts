@@ -505,7 +505,7 @@ describe("ExportRenderer — render passes", () => {
     it("draws a layer's label labels from a snapshot taken at export start, not the live canvas", async () => {
       // Negative control for the silent-loss race: between render()'s synchronous
       // snapshot (before the first await) and the label pass there is an async
-      // window (the tile wait and the nextFrame). If an label refresh
+      // window (the tile wait and the waitForFrame). If an label refresh
       // clears the label canvas in that window, the export must still draw the
       // pixels the user saw when they pressed Export — the snapshot — and not
       // the cleared canvas. Before the fix the label pass re-reads the live
@@ -555,7 +555,7 @@ describe("ExportRenderer — render passes", () => {
         return Promise.resolve(Object.assign(document.createElement("img"), { src }));
       });
 
-      // Inject an label refresh at the nextFrame point — after the snapshot,
+      // Inject an label refresh at the waitForFrame point — after the snapshot,
       // before the label pass: the canvas is cleared in exactly the async window
       // that used to lose the labels silently.
       vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation(cb => {

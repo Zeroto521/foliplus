@@ -53,13 +53,15 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
 
   // One normalisation for the type word: a null/empty probe reads "unknown".
   // The row and the header glyph read the same helper, so they cannot disagree.
-  const geometryTypeOf = (info: ReturnType<typeof currentInfo>): string => {
-    const raw = info ? ui.c.surfaceFor(info).geometryType() : null;
+  const geometryTypeOf = (currentLayerInfo: ReturnType<typeof currentInfo>): string => {
+    const raw = currentLayerInfo
+      ? ui.c.surfaceFor(currentLayerInfo).geometryType()
+      : null;
     return !raw ? "unknown" : raw;
   };
 
   const buildRows = (): AttrRow[] => {
-    const info = currentInfo();
+    const currentLayerInfo = currentInfo();
     const rows: AttrRow[] = [];
 
     // Every row is built as label + resolved value; a row whose value is an
@@ -76,7 +78,7 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
     // then provenance (source / created / updated).
     // Explicit no-carrier: color rows short-circuit above; a null here means
     // the entry declared no Leaflet layer (canvas/solid/custom), not a lazy miss.
-    const layer = info?.layer ?? null;
+    const layer = currentLayerInfo?.layer ?? null;
     // The surface is the authority for the geometry probe; reading it here is
     // the snapshot sync, not a second source of truth. The type word names the
     // single geometry family the layer's data leaves belong to: EMPTY means a
@@ -85,20 +87,20 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
     // family (there is no MIXED type). The feature count beside it stays the
     // geometry census of recognised geometry-family leaves regardless of which
     // type word is shown.
-    const gtype = geometryTypeOf(info);
+    const gtype = geometryTypeOf(currentLayerInfo);
     // A basemap has no data geometry, so name it by what it is rather than by
     // a geometry type it never had; a custom layer ships its own logo instead
     // of a geometry glyph — same rowView decision tree, same labels.
-    const isBaseLayer = info
-      ? info.role === ROLE.BASE
+    const isBaseLayer = currentLayerInfo
+      ? currentLayerInfo.role === ROLE.BASE
       : item.dataset.layerType === ROLE.BASE;
     const typeKey = isColor
       ? "type_color_map"
       : isBaseLayer
         ? "type_tile_map"
-        : info?.iconSvg
+        : currentLayerInfo?.iconSvg
           ? "type_custom"
-          : isGroupRow(info, layer)
+          : isGroupRow(currentLayerInfo, layer)
             ? "type_group"
             : `type_${gtype}`;
     addRow(ui.T("attr_type"), ui.T(typeKey));
@@ -108,14 +110,14 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
       // count. Both numbers come from the same filterProvider model the row
       // reads — the panel invents no second count source.
       const model =
-        info && typeof info.filterProvider === "function"
-          ? info.filterProvider()
+        currentLayerInfo && typeof currentLayerInfo.filterProvider === "function"
+          ? currentLayerInfo.filterProvider()
           : null;
-      const container = isGroupRow(info, layer) ? layer : null;
+      const container = isGroupRow(currentLayerInfo, layer) ? layer : null;
       const count =
         container != null
           ? countChildLayersOf(container)
-          : info
+          : currentLayerInfo
             ? ui.c.getFeatureCount(layerId)
             : null;
       // The panel is the detail view, so counts are grouped (1,234) rather than
@@ -138,13 +140,19 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
     }
     addRow(
       ui.T("attr_source"),
-      info?.source ?? "",
-      isLong(info?.source ?? "") ? "wide" : "",
+      currentLayerInfo?.source ?? "",
+      isLong(currentLayerInfo?.source ?? "") ? "wide" : "",
     );
     if (!isColor) {
       // First-registration time, recorded by the registry itself.
-      addRow(ui.T("attr_created_at"), formatTimestamp(info?.registeredAt ?? ""));
-      addRow(ui.T("attr_updated_at"), formatTimestamp(info?.updatedAt ?? ""));
+      addRow(
+        ui.T("attr_created_at"),
+        formatTimestamp(currentLayerInfo?.registeredAt ?? ""),
+      );
+      addRow(
+        ui.T("attr_updated_at"),
+        formatTimestamp(currentLayerInfo?.updatedAt ?? ""),
+      );
     }
     return rows;
   };
@@ -154,10 +162,10 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
   // Dynamic `metaProvider` entries override static `meta` for the same key
   // (dynamic wins, static is fallback).
   const buildMetaRows = (): AttrRow[] => {
-    const info = currentInfo();
+    const currentLayerInfo = currentInfo();
     const merged: Record<string, string | number> = {
-      ...(info?.meta ?? {}),
-      ...(info?.metaProvider?.() ?? {}),
+      ...(currentLayerInfo?.meta ?? {}),
+      ...(currentLayerInfo?.metaProvider?.() ?? {}),
     };
     return Object.entries(merged)
       .filter(([, v]) => v != null && v !== "")
@@ -253,7 +261,7 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
   // to commit, the layer is gone.
   // Anchor-teardown contract (cross-panel): close on BOTH LAYER_RETIRED and
   // LAYER_DELETED — see subscribeLayerTearDown in teardown.ts.
-  ui.overlayPanel.attrsRemovedUnsub = subscribeLayerTearDown(ui, layerId, () => {
+  ui.overlayPanel.attrsTearDownUnsub = subscribeLayerTearDown(ui, layerId, () => {
     closeAttrsPanel(ui, false);
   });
 
@@ -329,8 +337,8 @@ const closeAttrsPanel = (ui: LayerUI, setFocus: boolean) => {
     ui.overlayPanel.attrsUnsubscribe();
     ui.overlayPanel.attrsUnsubscribe = null;
   }
-  ui.overlayPanel.attrsRemovedUnsub?.();
-  ui.overlayPanel.attrsRemovedUnsub = null;
+  ui.overlayPanel.attrsTearDownUnsub?.();
+  ui.overlayPanel.attrsTearDownUnsub = null;
   if (!open) return;
   // Clear the state before removing the DOM: the removal can fire a focusout
   // that re-enters this close, and that pass must see no surface (the same

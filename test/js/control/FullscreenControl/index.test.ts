@@ -9,7 +9,7 @@
 // The entry IIFE mounts at import time, so this follows the ScaleControl and
 // HeatmapControl index tests: install a minimal L.Control plus a map whose
 // addControl / removeControl run the real BaseControl onAdd / onRemove, then
-// reach the instance through the map. buildDOM is exercised for real here,
+// reach the instance through the map. buildDom is exercised for real here,
 // which is why the test lives at the entry rather than in logic.test.ts.
 import { makeConfig } from "../configFixture.js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";

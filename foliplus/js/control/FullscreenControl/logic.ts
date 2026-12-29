@@ -154,7 +154,7 @@ const exitPseudoOnEscape = (
  *  user gestures that end pseudo mode (the toggle, Esc) may already be gone.
  *  No hint is shown — the control is being removed, and announcing "exit"
  *  fullscreen for it would be noise nobody asked for. */
-const releasePseudo = (map: L.Map) => {
+const disposePseudo = (map: L.Map) => {
   const mapContainer = map.getContainer();
   if (!mapContainer.classList.contains(CLASSES.PSEUDO_FULLSCREEN)) return;
   setPseudoFullscreen(mapContainer, false);
@@ -175,7 +175,7 @@ const nativeSessions = new WeakSet<L.Map>();
  *  control's fresh handler would then misjudge a sibling's transition as this
  *  map's own exit. Deleting an absent key is a no-op, so calling this on every
  *  teardown is safe. */
-const releaseNativeSession = (map: L.Map) => {
+const retireNativeSession = (map: L.Map) => {
   nativeSessions.delete(map);
 };
 
@@ -293,7 +293,7 @@ export {
   applySiblingVisibility,
   buildFullscreenChangeHandler,
   exitPseudoOnEscape,
-  releaseNativeSession,
-  releasePseudo,
+  retireNativeSession,
+  disposePseudo,
   toggleFullscreen,
 };

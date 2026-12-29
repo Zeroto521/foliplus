@@ -17,7 +17,7 @@
 //   faces (data-layer-id, data-action, opts.className), not the derived-state
 //   read the invariant bans; widening them would bury the signal in an
 //   allowlist of every attribute read in the tree.
-import { jsRelativeSources, stripComments } from "./kit/sourceScan.js";
+import { jsRelativeSources, maskComments } from "./kit/sourceScan.js";
 import { codeOnly } from "./kit/vocabularyScan.js";
 import { describe, expect, it } from "vitest";
 
@@ -148,7 +148,7 @@ const readbackSites = (sources: ReadonlyMap<string, string>): Map<string, string
   const out = new Map<string, string[]>();
   for (const [file, src] of sources) {
     const code = codeOnly(src);
-    const raw = stripComments(src);
+    const raw = maskComments(src);
     const hits = [
       ...[...code.matchAll(/classList\.contains\(\s*([A-Za-z0-9_.$]+)/g)].map(
         match => match[1],

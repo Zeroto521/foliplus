@@ -28,14 +28,14 @@
  */
 import { isEntry } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
-import { collectSources, stripComments } from "./source-scan.mjs";
+import { collectSources, maskComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
 /** Production source root, relative to the repo root. Tests are out of scope:
  *  the parity contract is enforced by the source itself reading the vocabulary,
  *  not by a test-side literal. */
-const JS_ROOT_REL = path.join("foliplus", "js", "core");
+const CORE_ROOT_REL = path.join("foliplus", "js", "core");
 
 /** Core-owned class tokens, keyed `<repo-relative file>|<token>`.
  *
@@ -43,7 +43,7 @@ const JS_ROOT_REL = path.join("foliplus", "js", "core");
  *  owned. Anything else in core must read its name from the owner module
  *  (ui vocabulary through #ui/index.js). Keep this list exact and stale-checked
  *  — a broad entry would hide the drift the guard exists for. */
-const ALLOWED = {
+const ALLOWED_TOKENS = {
   "foliplus/js/core/layer/const.ts|foliplus-layer-pane":
     "the layer pane class is a core pane fact, owned by core/layer/const",
   "foliplus/js/core/leaflet/deliconClassName.ts|foliplus-del-icon":
@@ -75,16 +75,13 @@ const PREFIX = "(?<![A-Za-z0-9_.-])";
 const SUFFIX = "[a-z0-9]+(?:-[a-z0-9]+)*(?![a-zA-Z0-9_-])";
 
 /** Fresh regex per file: a global regex carries lastIndex between files. */
-const tokenRe = () => new RegExp(`${PREFIX}foliplus-${SUFFIX}`, "g");
-
-/** Alias kept for the test surface: the shared collectSources is the walk. */
-const walk = dir => collectSources(dir);
+const createTokenRe = () => new RegExp(`${PREFIX}foliplus-${SUFFIX}`, "g");
 
 const tokensOf = (root, file) => {
   const rel = path.relative(root, file).split(path.sep).join("/");
-  const src = stripComments(fs.readFileSync(file, "utf8"));
+  const src = maskComments(fs.readFileSync(file, "utf8"));
   const tokens = [];
-  const re = tokenRe();
+  const re = createTokenRe();
   let m;
   while ((m = re.exec(src)) !== null) {
     tokens.push({ rel, token: m[0], line: src.slice(0, m.index).split("\n").length });
@@ -94,9 +91,9 @@ const tokensOf = (root, file) => {
 
 const scan = root => {
   const hits = [];
-  for (const file of collectSources(path.join(root, JS_ROOT_REL))) {
+  for (const file of collectSources(path.join(root, CORE_ROOT_REL))) {
     for (const t of tokensOf(root, file)) {
-      if (`${t.rel}|${t.token}` in ALLOWED) continue;
+      if (`${t.rel}|${t.token}` in ALLOWED_TOKENS) continue;
       hits.push({ file: t.rel, line: t.line, token: t.token });
     }
   }
@@ -107,10 +104,10 @@ const scan = root => {
  *  deleted, so the exemption must go with it (a dead exemption hides drift). */
 const staleAllowlist = root => {
   const seen = new Set();
-  for (const file of collectSources(path.join(root, JS_ROOT_REL))) {
+  for (const file of collectSources(path.join(root, CORE_ROOT_REL))) {
     for (const t of tokensOf(root, file)) seen.add(`${t.rel}|${t.token}`);
   }
-  return Object.keys(ALLOWED).filter(key => !seen.has(key));
+  return Object.keys(ALLOWED_TOKENS).filter(key => !seen.has(key));
 };
 
 const main = (argv = [], root = repoRoot(import.meta.url)) => {
@@ -125,15 +122,15 @@ const main = (argv = [], root = repoRoot(import.meta.url)) => {
   }
   const hits = scan(root);
   if (hits.length === 0) {
-    console.log(`core-class-literal: class vocabulary clean in ${JS_ROOT_REL}`);
+    console.log(`core-class-literal: class vocabulary clean in ${CORE_ROOT_REL}`);
     return 0;
   }
   console.error(
-    `core-class-literal: ${hits.length} bare literal(s) in ${JS_ROOT_REL}:`,
+    `core-class-literal: ${hits.length} bare literal(s) in ${CORE_ROOT_REL}:`,
   );
   for (const h of hits) console.error(`  ${h.file}:${h.line}  ${h.token}`);
   console.error(
-    "Read these from their owner module (ui vocabulary via #ui/index.js), or add an exact ALLOWED entry with its reason.",
+    "Read these from their owner module (ui vocabulary via #ui/index.js), or add an exact ALLOWED_TOKENS entry with its reason.",
   );
   return check ? 1 : 0;
 };
@@ -146,4 +143,4 @@ if (isEntry(import.meta.url, process.argv[1])) {
   process.exitCode = main(process.argv.slice(2));
 }
 
-export { ALLOWED, main, scan, staleAllowlist, walk };
+export { ALLOWED_TOKENS, main, scan, staleAllowlist };

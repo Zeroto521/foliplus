@@ -7,7 +7,7 @@
 // applyTriggerA11y and forbids a bare setAttribute spelling of the identity
 // attributes outside the helper. The row contract (optionRow.ts) and the label
 // attributes on each control are deliberately out of scope.
-import { stripComments } from "./kit/sourceScan.js";
+import { maskComments } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -33,7 +33,7 @@ describe("trigger ARIA single owner", () => {
 
   it("has no bare setAttribute of an identity attribute in any adapter", () => {
     for (const rel of ADAPTERS) {
-      const code = stripComments(read(rel));
+      const code = maskComments(read(rel));
       for (const attr of IDENTITY_ATTRS) {
         expect(
           code.includes(`setAttribute("${attr}"`) ||
@@ -45,7 +45,7 @@ describe("trigger ARIA single owner", () => {
   });
 
   it("keeps all three identity attributes spelled only in the helper", () => {
-    const code = stripComments(read(HELPER));
+    const code = maskComments(read(HELPER));
     for (const attr of IDENTITY_ATTRS) {
       expect(code, `${HELPER}: missing ${attr}`).toContain(attr);
     }

@@ -48,17 +48,17 @@ const log = createLogger(() => CONFIG.name);
  *  (none today) overrides the slot. The returned descriptor is the one the
  *  owning module exports, so the registry and the module constant are the
  *  same object (identity is pinned by registry.test.ts). */
-const defineDimension = <D>(d: LayerDimension<D>): LayerDimension<D> => {
+const defineDimension = <D>(descriptor: LayerDimension<D>): LayerDimension<D> => {
   // Intent keys are a domain fact of the core table, never a descriptor
   // literal: the array is derived here and only feeds the default
   // three-state valueSource below, so a descriptor never carries a second
   // parallel list (a content dimension has no keys and gets no valueSource).
-  const intentKeys = intentKeysOf(d.key);
-  return intentKeys.length > 0 && !d.valueSource
+  const intentKeys = intentKeysOf(descriptor.key);
+  return intentKeys.length > 0 && !descriptor.valueSource
     ? {
-        ...d,
+        ...descriptor,
         valueSource: (ui: LayerUI, layerId: string): DimensionValueSource => {
-          if (!d.gate(ui, layerId)) return STYLE_PROVENANCE.NONE;
+          if (!descriptor.gate(ui, layerId)) return STYLE_PROVENANCE.NONE;
           // Every owned key is a provenance-marked override (the style dims
           // that install this default all stamp LayerOverride keys); the type
           // is IntentKey[] because PaintDimension.intentKeys is that wide, but
@@ -70,18 +70,18 @@ const defineDimension = <D>(d: LayerDimension<D>): LayerDimension<D> => {
             : STYLE_PROVENANCE.AUTHOR;
         },
       }
-    : d;
+    : descriptor;
 };
 
 /** Store one defined descriptor. Throws on a duplicate key - a registry that
  *  silently overwrites is a bug that only surfaces once a user's saved state
  *  no longer round-trips. */
-const registerDimension = <D>(d: LayerDimension<D>): LayerDimension<D> => {
-  if (registry.has(d.key)) {
-    throw new Error(log.msg(`dimension "${d.key}" already registered`));
+const registerDimension = <D>(descriptor: LayerDimension<D>): LayerDimension<D> => {
+  if (registry.has(descriptor.key)) {
+    throw new Error(log.msg(`dimension "${descriptor.key}" already registered`));
   }
-  registry.set(d.key, d);
-  return d;
+  registry.set(descriptor.key, descriptor);
+  return descriptor;
 };
 
 /** Fetch a dimension descriptor by key. `undefined` for unregistered keys -

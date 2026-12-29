@@ -343,8 +343,8 @@ describe("LayerUI shell — delegates", () => {
     expect(setVisible).toHaveBeenCalledWith(false);
   });
 
-  it("dropStyleDimApplies delegates to the style bag", () => {
-    expect(() => ui.dropStyleDimApplies("overlay1")).not.toThrow();
+  it("disposeStyleDimApplies delegates to the style bag", () => {
+    expect(() => ui.disposeStyleDimApplies("overlay1")).not.toThrow();
   });
 });
 

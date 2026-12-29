@@ -91,11 +91,11 @@ describe("ExportControl ui — extra hint and toolbar paths", () => {
     // Confirm re-locks from the unlocked state…
     const confirm = buttons().find(b => b.title === manager.T("btn_confirm"));
     confirm!.click();
-    expect(manager.cropState!.locked).toBe(true);
+    expect(manager.cropState!.isLocked).toBe(true);
     // Cancel from the locked state unlocks again…
     const cancelLocked = buttons().find(b => b.title === manager.T("btn_cancel"));
     cancelLocked!.click();
-    expect(manager.cropState!.locked).toBe(false);
+    expect(manager.cropState!.isLocked).toBe(false);
     // …and cancel from the unlocked state removes the crop box.
     const cancelUnlocked = buttons().find(b => b.title === manager.T("btn_cancel"));
     cancelUnlocked!.click();
@@ -616,7 +616,7 @@ describe("ExportControl ui — crop-state guards and locked map sync", () => {
     manager.unlockCropBox();
 
     expect(manager.cropState).toBe(first);
-    expect(manager.cropState!.locked).toBe(false);
+    expect(manager.cropState!.isLocked).toBe(false);
     expect(manager.map.keyboard.disable).toHaveBeenCalledTimes(1);
   });
 
@@ -635,7 +635,7 @@ describe("ExportControl ui — crop-state guards and locked map sync", () => {
     expect(manager.onMapChange).toHaveBeenLastCalledWith();
 
     // Unlocked: a stray map event must not move the box the user is still editing.
-    manager.cropState!.locked = false;
+    manager.cropState!.isLocked = false;
     vi.mocked(manager.onMapChange).mockClear();
     map.fire("move");
     flushRaf();
@@ -658,15 +658,15 @@ describe("ExportControl ui — crop-state guards and locked map sync", () => {
       overlay: document.createElement("div"),
       box: null as unknown as HTMLElement,
       rect: { left: 1, top: 2, width: 3, height: 4 },
-      locked: false,
+      isLocked: false,
       actions: null as unknown as HTMLElement,
     } as CropState;
-    manager.cropMousedownCleanup = vi.fn();
+    manager.cropPointerdownCleanup = vi.fn();
 
     expect(() => removeCropBox(manager)).not.toThrow();
 
     expect(manager.cropState).toBeNull();
-    expect(manager.cropMousedownCleanup).not.toHaveBeenCalled();
+    expect(manager.cropPointerdownCleanup).not.toHaveBeenCalled();
     expect(manager.lastScreenRect).toEqual({ left: 1, top: 2, width: 3, height: 4 });
   });
 });

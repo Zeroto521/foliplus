@@ -1,4 +1,5 @@
 import { fetchResponse } from "#test/hostDouble.fixture.js";
+import { asInvalidInput } from "../../fixture.js";
 import { runEntry } from "../fixture.js";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
@@ -110,13 +111,13 @@ describe("buildServiceParams", () => {
         GITHUB_SHA: "merge-commit-sha",
         GITHUB_RUN_ID: "9",
       },
-      {
+      asInvalidInput<Parameters<typeof buildServiceParams>[1]>({
         pull_request: {
           number: 42,
           head: { sha: "head-sha" },
           base: { sha: "base-sha" },
         },
-      } as never,
+      }),
     );
     expect(params.branch).toBe("feat/pr-branch");
     expect(params.pr).toBe("42");
@@ -381,9 +382,9 @@ describe("branch arms left open by the happy path", () => {
         GITHUB_REF: "refs/pull/7/merge",
         GITHUB_SHA: "merge-sha",
       },
-      {
+      asInvalidInput<Parameters<typeof buildServiceParams>[1]>({
         pull_request: { head: { sha: "head-sha" }, base: { sha: "base-sha" } },
-      } as never,
+      }),
     );
     expect(params.pr).toBe("7");
     expect(params.commit).toBe("head-sha");
@@ -391,9 +392,12 @@ describe("branch arms left open by the happy path", () => {
   });
 
   it("leaves compareSha null when the event has no base.sha", () => {
-    const params = buildServiceParams({ GITHUB_SHA: "x" }, {
-      pull_request: { number: 1, head: { sha: "h" } },
-    } as never);
+    const params = buildServiceParams(
+      { GITHUB_SHA: "x" },
+      asInvalidInput<Parameters<typeof buildServiceParams>[1]>({
+        pull_request: { number: 1, head: { sha: "h" } },
+      }),
+    );
     expect(params.compareSha).toBeNull();
     expect(params.pr).toBe("1");
   });

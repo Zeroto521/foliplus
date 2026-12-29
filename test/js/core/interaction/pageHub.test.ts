@@ -21,7 +21,7 @@ interface Host {
 const candidate = (over: Partial<HubCandidate> = {}): HubCandidate => ({
   priority: 0,
   containerDepth: null,
-  mapAttributed: false,
+  isMapAttributed: false,
   sequence: 1,
   order: 0,
   observer: false,
@@ -329,7 +329,7 @@ describe("pageHub", () => {
     ["priority", { priority: 1 }, { priority: 0 }],
     ["container binding", { containerDepth: 2 }, {}],
     ["container depth", { containerDepth: 2 }, { containerDepth: 5 }],
-    ["map attribution", { mapAttributed: true }, { mapAttributed: false }],
+    ["map attribution", { isMapAttributed: true }, { isMapAttributed: false }],
     ["LIFO activation", { sequence: 3 }, { sequence: 2 }],
     ["registration order", { order: 7 }, { order: 4 }],
   ])("orders by %s when every earlier field ties", (_field, winnerOver, loserOver) => {

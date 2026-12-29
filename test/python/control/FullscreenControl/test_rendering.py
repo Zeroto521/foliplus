@@ -48,8 +48,8 @@ class TestFullscreenControlRendering:
     def test_zoom_svg_inline(self):
         """Zoom +/- use inline SVGs created by FullscreenControl.js."""
         html = render_control(FullscreenControl())
-        assert "foliplus-zoom-in" in html
-        assert "foliplus-zoom-out" in html
+        assert "foliplus-fullscreen-zoom-in" in html
+        assert "foliplus-fullscreen-zoom-out" in html
 
     def test_leaflet_bar_container(self):
         """Container has two-layer structure: outer leaflet-bar, inner fullscreen-bar + ctrl-fold."""
@@ -83,8 +83,8 @@ class TestFullscreenControlRendering:
         html = render_control(
             FullscreenControl(is_self_hidden=True, is_others_hidden=False)
         )
-        assert "foliplus-zoom-in" in html
-        assert "foliplus-zoom-out" in html
+        assert "foliplus-fullscreen-zoom-in" in html
+        assert "foliplus-fullscreen-zoom-out" in html
         assert "foliplus-hidden" in html
 
     def test_zoom_buttons_visible_without_is_self_hidden(self):
@@ -92,7 +92,7 @@ class TestFullscreenControlRendering:
         html = render_control(
             FullscreenControl(is_self_hidden=False, is_others_hidden=False)
         )
-        assert "foliplus-zoom-in" in html
-        assert "foliplus-zoom-out" in html
+        assert "foliplus-fullscreen-zoom-in" in html
+        assert "foliplus-fullscreen-zoom-out" in html
         assert_config_value(html, "isSelfHidden", False)
         assert_config_value(html, "isOthersHidden", False)

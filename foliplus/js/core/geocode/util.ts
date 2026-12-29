@@ -112,10 +112,10 @@ const toItems = (value: unknown): SuggestItem[] => {
  * feature's `properties`.
  */
 const featuresToItems = (
-  data: unknown,
+  featureCollection: unknown,
   displayNameOf: (props: Record<string, unknown>) => string,
 ): SuggestItem[] => {
-  const features = (data as { features?: unknown })?.features;
+  const features = (featureCollection as { features?: unknown })?.features;
   if (!Array.isArray(features)) return [];
   const out: SuggestItem[] = [];
   for (const f of features as Array<{

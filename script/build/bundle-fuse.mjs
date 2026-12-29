@@ -45,17 +45,17 @@
  */
 import { help, runCli } from "../args.mjs";
 import {
+  BASE_SPEC,
   EXIT_FUSE,
   EXIT_OK,
   EXIT_UNKNOWN,
   ROOT,
-  baseSpec,
   devDistMessage,
   fmtBytes,
   parseArgsWithBase,
   readSizes,
 } from "./bundle-size-lib.mjs";
-import { FAIL, OK, STATUS, WARN } from "./glyph.mjs";
+import { FAIL, OK, STATUS_GLYPH, WARN } from "./glyph.mjs";
 import { resolve } from "node:path";
 
 // Absolute brotli-byte ceiling per artifact. Each value is `2 * measured`
@@ -83,7 +83,7 @@ const FUSE_CAPS = {
   "foliplus-LocateControl.min.css": 5_000, // measured 105
 };
 
-const render = rows => {
+const renderTable = rows => {
   const lines = [];
   const fileWidth = Math.max(...rows.map(r => r.file.length), "artifact".length);
   lines.push(
@@ -95,7 +95,7 @@ const render = rows => {
       r.cap == null ? "     —" : `${(headroom / 1024).toFixed(1)} KB`.padStart(8);
     const capStr = r.cap == null ? "   —" : fmtBytes(r.cap).padStart(7);
     lines.push(
-      `${r.file.padEnd(fileWidth)}   ${fmtBytes(r.measured).padStart(8)}  ${capStr}  ${headroomStr}  ${STATUS[r.status]}`,
+      `${r.file.padEnd(fileWidth)}   ${fmtBytes(r.measured).padStart(8)}  ${capStr}  ${headroomStr}  ${STATUS_GLYPH[r.status]}`,
     );
   }
   // The totalCap column excludes uncapped rows (they have no cap to sum),
@@ -147,7 +147,7 @@ const headroomFloorWarnings = rows =>
         `${r.file}: cap ${fmtBytes(r.cap)} leaves under 1 KB over measured (${fmtBytes(r.measured)}) - raise the cap or shrink the bundle`,
     );
 
-const fuse = (args, root = ROOT, deps = {}) => {
+const fuse = (options, root = ROOT, deps = {}) => {
   // A dev (unminified) dist would make every cap verdict misleading; refuse it
   // up front rather than publishing a table nobody can act on.
   const devMsg = devDistMessage(root, deps);
@@ -176,7 +176,7 @@ const fuse = (args, root = ROOT, deps = {}) => {
   const trips = rows.filter(r => r.status === "over");
   const unknowns = rows.filter(r => r.status === "missing");
 
-  console.log(render(rows));
+  console.log(renderTable(rows));
 
   for (const line of headroomWarnings(rows)) {
     console.log(`${WARN}  ${line}`);
@@ -187,7 +187,7 @@ const fuse = (args, root = ROOT, deps = {}) => {
 
   if (trips.length > 0) {
     console.error(
-      `\n${STATUS.over} ${trips.length} bundle(s) over fuse cap:\n${trips
+      `\n${STATUS_GLYPH.over} ${trips.length} bundle(s) over fuse cap:\n${trips
         .map(
           r =>
             `  ${r.file}: ${fmtBytes(r.measured)} / cap ${fmtBytes(r.cap)} (+${fmtBytes(r.measured - r.cap)})`,
@@ -201,7 +201,7 @@ const fuse = (args, root = ROOT, deps = {}) => {
   }
   if (unknowns.length > 0) {
     console.error(
-      `\n${STATUS.missing} ${unknowns.length} bundle(s) with no fuse cap:\n${unknowns.map(r => `  ${r.file}: ${fmtBytes(r.measured)}`).join("\n")}\n${WARN} add a cap in script/build/bundle-fuse.mjs after review, or rename the bundle so it matches an existing cap.`,
+      `\n${STATUS_GLYPH.missing} ${unknowns.length} bundle(s) with no fuse cap:\n${unknowns.map(r => `  ${r.file}: ${fmtBytes(r.measured)}`).join("\n")}\n${WARN} add a cap in script/build/bundle-fuse.mjs after review, or rename the bundle so it matches an existing cap.`,
     );
     return EXIT_UNKNOWN;
   }
@@ -225,18 +225,18 @@ export {
  *  tests can drive the exact CLI flow with an injected argv instead of
  *  spawning a process. */
 const main = (argv = process.argv.slice(2), deps = {}) => {
-  const args = parseArgsWithBase(argv);
-  if (args.help) {
-    console.log(help(baseSpec));
+  const options = parseArgsWithBase(argv);
+  if (options.help) {
+    console.log(help(BASE_SPEC));
     return EXIT_OK;
   }
-  if (args.errors.length) {
-    console.error(args.errors.join("\n"));
-    console.error(help(baseSpec));
+  if (options.errors.length) {
+    console.error(options.errors.join("\n"));
+    console.error(help(BASE_SPEC));
     return EXIT_FUSE;
   }
-  const root = args.root ? resolve(args.root) : ROOT;
-  const code = fuse(args, root, deps);
+  const root = options.root ? resolve(options.root) : ROOT;
+  const code = fuse(options, root, deps);
   return code;
 };
 

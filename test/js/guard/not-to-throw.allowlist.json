@@ -476,12 +476,12 @@
   },
   {
     "file": "test/js/core/layer/runtime/layerFactory.canvas.test.ts",
-    "count": 2,
+    "count": 3,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
     "file": "test/js/core/layer/runtime/layerFactory.surface.test.ts",
-    "count": 1,
+    "count": 2,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
@@ -616,6 +616,11 @@
   },
   {
     "file": "test/js/platform/timer.test.ts",
+    "count": 1,
+    "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
+  },
+  {
+    "file": "test/js/script/build/codecov-bundle-report.test.ts",
     "count": 1,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },

@@ -142,7 +142,7 @@ const RAIL_DROP_REJECTION = {
   SELF: "self",
   DESCENDANT: "descendant",
   HIDDEN: "hidden",
-  CROSS_CONTAINER: "cross_container_move",
+  CROSS_CONTAINER: "cross-container",
   CAPABILITY: "capability",
 } as const;
 

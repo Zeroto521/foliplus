@@ -6,7 +6,7 @@
 // keeps every option-row consumer routed through the shared helpers and
 // fails if a bare write reappears in a consumer.
 import { repoPath } from "#test/path.js";
-import { stripComments } from "./kit/sourceScan.js";
+import { maskComments } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -50,7 +50,7 @@ describe("option-row ARIA paint has one owner", () => {
       // Only the listbox ROOT role write is exempt; it is not an option-row
       // contract. Narrow the exemption to that exact statement so a second
       // role write in the option loop still fails this guard.
-      const code = stripComments(read(rel)).replace(
+      const code = maskComments(read(rel)).replace(
         /this\.root\.setAttribute\("role", this\.listRole\);/g,
         "",
       );
@@ -63,14 +63,14 @@ describe("option-row ARIA paint has one owner", () => {
   });
 
   it("spells every option-contract attribute at the single helper", () => {
-    const code = stripComments(read(HELPER));
+    const code = maskComments(read(HELPER));
     expect(rawWrites(code)).toEqual(["aria-selected", "role", "tabindex"]);
   });
 
   it("detects a reintroduced dual write", () => {
     // Death control: a consumer that repaints aria-selected by hand must be
     // caught even when the rest of its source still routes through the helper.
-    const code = `${stripComments(read(CONSUMERS[1]))}\nrow.setAttribute(\n  "aria-selected",\n  "true",\n);\n`;
+    const code = `${maskComments(read(CONSUMERS[1]))}\nrow.setAttribute(\n  "aria-selected",\n  "true",\n);\n`;
     expect(rawWrites(code)).toContain("aria-selected");
   });
 });

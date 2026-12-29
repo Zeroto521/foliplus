@@ -1,3 +1,4 @@
+import { asInvalidInput } from "../../fixture.js";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
 import { join, resolve } from "path";
@@ -107,7 +108,11 @@ describe("buildCodecovPayload input", () => {
       buildCodecovPayload({ metafile: { inputs: {} }, root: "/tmp" }),
     ).toThrow(/outputs/);
     expect(() =>
-      buildCodecovPayload({ metafile: null as never, root: "/tmp" }),
+      buildCodecovPayload({
+        metafile:
+          asInvalidInput<Parameters<typeof buildCodecovPayload>[0]["metafile"]>(null),
+        root: "/tmp",
+      }),
     ).toThrow(/outputs/);
   });
 });
@@ -184,6 +189,9 @@ describe("readEsbuildVersion", () => {
     // as a floor — the upper bound would come back as the answer
     ["0.28.2 - 0.29.0", null],
     ["1.2.3 - 2.3.4", null],
+    // a bare `-` inside a conjunction is the same no-operator trap: the upper
+    // bound must not be read back as a floor
+    [">=0.1.0 0.28.2 - 0.29.0", null],
     // a trailing `||` leaves an empty alternative: the range is malformed, so
     // no single version can be named
     ["^1.2.3 ||", null],
@@ -446,6 +454,12 @@ describe("gzipSize", () => {
     expect(js.gzipSize).toBe(expected);
     expect(js.gzipSize).not.toBe(js.size);
     expect(gzipSizeOfFile(file)).toBe(expected);
+  });
+
+  it("reports 0 (not an ENOENT throw) for a metafile-referenced missing bundle", () => {
+    const missing = resolve(root(), "foliplus/dist/does-not-exist.min.js");
+    expect(() => gzipSizeOfFile(missing)).not.toThrow();
+    expect(gzipSizeOfFile(missing)).toBe(0);
   });
 
   it("is null for non-compressible extensions (schema allows null)", () => {

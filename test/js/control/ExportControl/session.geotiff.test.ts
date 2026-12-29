@@ -59,7 +59,7 @@ describe("ExportControl GeoTIFF payload", () => {
     const manager = makeManager();
     manager.cropState = {
       rect: { left: 0, top: 0, width: WIDTH, height: HEIGHT },
-      locked: false,
+      isLocked: false,
       overlay: document.createElement("div"),
       box: document.createElement("div"),
       actions: document.createElement("div"),

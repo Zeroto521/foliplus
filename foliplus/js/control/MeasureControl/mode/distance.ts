@@ -1,7 +1,7 @@
 // control/MeasureControl/mode/distance — distance mode: click to place nodes, double-click to finish, one label per segment.
 import * as CONST from "../const.js";
 import type { MeasureManager } from "../manager/index.js";
-import { attachDistanceUI } from "../ui/index.js";
+import { attachDistanceUi } from "../ui/index.js";
 import * as Util from "../util.js";
 import { PreviewMode } from "./base.js";
 import {
@@ -60,7 +60,7 @@ class DistanceMode extends PreviewMode {
     }
 
     mgr.registerItemLayers(data.id!, [finalPoly, ...nodeMarkers, ...segLabels]);
-    attachDistanceUI(mgr, {
+    attachDistanceUi(mgr, {
       layers: mgr.layers,
       finalPoly,
       nodeMarkers,
@@ -167,7 +167,7 @@ class DistanceMode extends PreviewMode {
       this.mgr.registerItemLayers(distId, [finalPoly, ...nodeMarkers, ...segLabels]);
       // Attach toggle/delete UI (shared with restoreDistance). It self-registers
       // its dispose via registerFinalized, so clearAll/destroy can unbind it.
-      attachDistanceUI(this.mgr, {
+      attachDistanceUi(this.mgr, {
         layers: this.layers,
         finalPoly,
         nodeMarkers,

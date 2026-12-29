@@ -1,5 +1,5 @@
-// core/label — the label trio: collision geometry, control renderer, field
-// resolution. Consumers import one barrel instead of three sibling modules.
+// core/label — the label pair: collision geometry, field resolution. Consumers
+// import one barrel instead of two sibling modules.
 export { HIDE_OVERLAP, planVisible, withinRect } from "./labelCollision.js";
 export type { Box } from "./labelCollision.js";
 export {

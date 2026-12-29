@@ -9,10 +9,10 @@ import os from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
+import { isEntry } from "#script/args.mjs";
 import {
-  PRODUCTION,
+  PRODUCTION_PATH_RE,
   filterProduction,
-  isMain,
   main,
   parseErrors,
   resolveRoot,
@@ -91,7 +91,7 @@ describe("filterProduction", () => {
     );
     expect(filtered).toBe(1);
     expect(gated).toEqual([{ path: "test/js/y.test.ts", lines: [testError] }]);
-    expect(PRODUCTION.test(gated[0].path)).toBe(false);
+    expect(PRODUCTION_PATH_RE.test(gated[0].path)).toBe(false);
   });
 
   it("keeps every non-production path, not just test/js", () => {
@@ -341,15 +341,15 @@ describe("main resolveRoot success path", () => {
     }
   });
 });
-describe("isMain", () => {
+describe("isEntry", () => {
   it("fires when node runs the file directly", () => {
     const url = "file:///C:/repo/script/check/typecheck-test.mjs";
-    expect(isMain(url, fileURLToPath(url))).toBe(true);
+    expect(isEntry(url, fileURLToPath(url))).toBe(true);
   });
 
   it("stays quiet when a different file is running", () => {
     const url = "file:///C:/repo/script/check/typecheck-test.mjs";
-    expect(isMain(url, fileURLToPath("file:///C:/repo/vitest.mjs"))).toBe(false);
-    expect(isMain(url, undefined)).toBe(false);
+    expect(isEntry(url, fileURLToPath("file:///C:/repo/vitest.mjs"))).toBe(false);
+    expect(isEntry(url, undefined)).toBe(false);
   });
 });

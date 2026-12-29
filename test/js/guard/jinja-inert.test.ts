@@ -37,7 +37,7 @@ const privateIdentifierSites = (rel: string, source: string): Site[] => {
 
 /** Literal `{#` in RAW text: comments and strings included, because Jinja
  *  parses the emitted bundle before TypeScript strips or resolves anything.
- *  Deliberately not `stripComments`: a comment is exactly where this hides. */
+ *  Deliberately not `maskComments`: a comment is exactly where this hides. */
 const rawJinjaCommentSites = (rel: string, source: string): Site[] =>
   source
     .split(/\r?\n/)

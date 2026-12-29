@@ -29,7 +29,7 @@ const DECL_RE =
   /export\s+(?:const|let|var|function|class|async\s+function)\s+([A-Za-z_$][\w$]*)/g;
 const NAMED_RE = /export\s*\{([^}]+)\}/g;
 const STAR_RE = /export\s*\*\s*from\s*["']([^"']+)["']/g;
-const RE_EXPORT_RE = /export\s*\{([^}]+)\}\s*from\s*["']([^"']+)["']/g;
+const EXPORT_FROM_RE = /export\s*\{([^}]+)\}\s*from\s*["']([^"']+)["']/g;
 
 /** Parse a comma-separated export list, returning value export names (respects
  *  as) and dropping type-only entries. `type` is a modifier (`type A`,
@@ -63,7 +63,7 @@ const collectExports = (filePath, seen = new Set(), depth = 0) => {
     const sub = resolve(dirname(srcPath), m[1]);
     for (const n of collectExports(sub, seen, depth + 1)) names.add(n);
   }
-  while ((m = RE_EXPORT_RE.exec(src))) {
+  while ((m = EXPORT_FROM_RE.exec(src))) {
     const sub = resolve(dirname(srcPath), m[2]);
     exportNames(m[1]).forEach(n => names.add(n));
     for (const n of collectExports(sub, seen, depth + 1)) names.add(n);
@@ -96,7 +96,7 @@ const collectExports = (filePath, seen = new Set(), depth = 0) => {
 // the same last segment would have collided there and aborted the build, so
 // no per-spec fallback is needed here — the registry is the single source of
 // the flat-key contract, and this mapping trusts it.
-const runtimeTarget = spec => {
+const flatKeyOf = spec => {
   if (spec.startsWith("#")) return spec;
   if (spec.startsWith("platform/")) return `platform.${spec.split("/").at(-1)}`;
   if (spec.startsWith("ui/")) {
@@ -121,14 +121,14 @@ const runtimeTarget = spec => {
  *  the import resolve to `undefined` at runtime while the build still prints
  *  a tick for it.
  *
- *  The mapping itself lives in `runtimeTarget` above — this wrapper just
+ *  The mapping itself lives in `flatKeyOf` above — this wrapper just
  *  strips the `#` prefix and `.js` extension, then prefixes `foliplus.`.
  *  Keeping the two in one file (and one helper) means a new shared module
  *  can only be misrouted in one place. `test/js/script/build/
  *  global-namespace-plugin.test.ts` walks the directory and fails on any
  *  entry that does not parse.
  *
- *  The `core/index` fall-through (see `runtimeTarget`) returns the leading
+ *  The `core/index` fall-through (see `flatKeyOf`) returns the leading
  *  `#` intact, which is what keeps `var foliplus_common_#core/index_shim = …`
  *  from ever being a valid declaration — the barrel is dead code, and this
  *  failure mode is intentional.
@@ -139,10 +139,10 @@ const runtimeTarget = spec => {
  *  why those entries were deleted.
  */
 const sharedGlobalNamespace = spec => {
-  // `core/index` is handled inside `runtimeTarget` (it returns a `#`-prefixed
+  // `core/index` is handled inside `flatKeyOf` (it returns a `#`-prefixed
   // form so the shim declaration is invalid JS and the build fails loudly).
   const canonical = spec.replace(/^#/, "").replace(/\.js$/, "");
-  return `foliplus.${runtimeTarget(canonical)}`;
+  return `foliplus.${flatKeyOf(canonical)}`;
 };
 
 /** Engine-backed scan, in the shape this plugin has always consumed:
@@ -155,7 +155,7 @@ const scanSharedImports = dir => {
 };
 
 /** Create the plugin for a given source root. */
-const globalNamespacePlugin = sourceRoot => ({
+const createGlobalNamespacePlugin = srcDir => ({
   name: "foliplus-global-namespace",
   setup(build) {
     // Pre-scan: discover which shared-module exports are actually imported.
@@ -188,7 +188,7 @@ const globalNamespacePlugin = sourceRoot => ({
           spec,
         )
         .replace(/^#foliplus\//, "");
-      const sourcePath = resolve(sourceRoot, rel);
+      const sourcePath = resolve(srcDir, rel);
       const ns = sharedGlobalNamespace(spec);
 
       // Which exports to shim:
@@ -223,8 +223,8 @@ export {
   collectExports,
   collectSources,
   exportNames,
-  globalNamespacePlugin,
-  runtimeTarget,
+  createGlobalNamespacePlugin,
+  flatKeyOf,
   scanSharedImports,
   sharedGlobalNamespace,
 };

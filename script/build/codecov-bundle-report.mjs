@@ -18,7 +18,7 @@
  * dependency-edge field. Do not invent one — if the UI later needs edges,
  * that is a schema change upstream, not a local extension.
  */
-import { readJsonOr } from "./read-input.mjs";
+import { readJsonOrNull } from "./read-input.mjs";
 import { readFileSync } from "node:fs";
 import { basename, isAbsolute, relative, resolve, sep } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -28,7 +28,7 @@ const BUNDLE_NAME_RE = /^[\w\d_:/@\.{}\[\]$-]+$/;
 
 const PAYLOAD_VERSION = "3";
 
-const PLUGIN = {
+const CODECOV_PLUGIN = {
   name: "foliplus-codecov-bundle-adapter",
   version: "0.1.0",
 };
@@ -100,10 +100,11 @@ const versionFromRange = range => {
   if (typeof range !== "string" || !range.trim()) return null;
   const floors = [];
   for (const alternative of range.split("||")) {
-    // A hyphen range has no operator, so a comparator-by-comparator read would
-    // treat its upper bound as a lower one. Refuse rather than misreport.
-    if (/^\S+\s+-\s+\S+$/.test(alternative.trim())) return null;
     const comparators = alternative.trim().split(/\s+/).filter(Boolean);
+    // A hyphen range (or any bare `-` comparator) has no operator, so a
+    // comparator-by-comparator read would treat its upper bound as a lower one.
+    // Refuse rather than misreport.
+    if (comparators.includes("-")) return null;
     if (comparators.length === 0) return null;
     let floor = null;
     for (const comparator of comparators) {
@@ -136,11 +137,13 @@ const versionFromRange = range => {
  * @returns {string} a version string, or "unknown" when neither source exists
  */
 const readEsbuildVersion = root => {
-  const installed = readJsonOr(resolve(root, "node_modules", BUNDLER, "package.json"));
+  const installed = readJsonOrNull(
+    resolve(root, "node_modules", BUNDLER, "package.json"),
+  );
   if (typeof installed?.version === "string" && installed.version) {
     return installed.version;
   }
-  const pkg = readJsonOr(resolve(root, "package.json"));
+  const pkg = readJsonOrNull(resolve(root, "package.json"));
   const declared = pkg?.devDependencies?.[BUNDLER] ?? pkg?.dependencies?.[BUNDLER];
   if (typeof declared === "string") {
     const version = versionFromRange(declared);
@@ -149,8 +152,16 @@ const readEsbuildVersion = root => {
   return "unknown";
 };
 
-/** Default gzip meter: real `zlib.gzip` over the file bytes. */
-const gzipSizeOfFile = filePath => gzipSync(readFileSync(filePath)).length;
+/** Default gzip meter: real `zlib.gzip` over the file bytes. A metafile can
+ *  reference a bundle that is no longer on disk (stale metafile / cleaned
+ *  build), which must not throw an ENOENT stack into the report — report 0. */
+const gzipSizeOfFile = filePath => {
+  try {
+    return gzipSync(readFileSync(filePath)).length;
+  } catch {
+    return 0;
+  }
+};
 
 /**
  * Module path as the Codecov UI shows it: project-relative, POSIX separators,
@@ -282,7 +293,7 @@ const buildCodecovPayload = ({
     duration: 0,
     bundleName,
     bundler: { name: BUNDLER, version: bundlerVersion },
-    plugin: { ...PLUGIN },
+    plugin: { ...CODECOV_PLUGIN },
     assets,
     chunks,
     modules,

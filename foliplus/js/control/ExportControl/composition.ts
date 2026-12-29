@@ -44,14 +44,14 @@ const createExportSession = (host: ExportHost) => ({
   abortExport: () => sessionMethods.abortExport(host),
   claimDownload: (blob: Blob, filename: string) =>
     sessionMethods.claimDownload(host, blob, filename),
-  doExport: () => sessionMethods.doExport(host),
-  doRender: (
+  startExport: () => sessionMethods.startExport(host),
+  renderExport: (
     r: CropRect,
     scaleValue: number,
     bg: string | undefined,
     geoBounds: GeoBounds | undefined,
     onProgress?: (percent: number) => void,
-  ) => sessionMethods.doRender(host, r, scaleValue, bg, geoBounds, onProgress),
+  ) => sessionMethods.renderExport(host, r, scaleValue, bg, geoBounds, onProgress),
   downloadGeoTiff: (canvas: HTMLCanvasElement, name: string) =>
     sessionMethods.downloadGeoTiff(host, canvas, name),
   endExport: () => sessionMethods.endExport(host),

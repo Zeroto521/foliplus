@@ -126,12 +126,12 @@ import type { Logger } from "#platform/type.js";
 // table and the mounted keys are pinned by test/js/guard/layerapi-contract -
 // no boundary list is kept here.
 
-/** What one ordering pass observed. `skipped` is the re-entrant case: another
+/** What one ordering pass observed. `isSkipped` is the re-entrant case: another
  *  pass was already in flight, so this call priced nothing and `failed` is
  *  empty by construction — not the same answer as "everything priced". */
 interface EnforceOrderResult {
   readonly failed: readonly string[];
-  readonly skipped: boolean;
+  readonly isSkipped: boolean;
 }
 
 /** The generic enum filter truncates a large discrete domain for the panel.
@@ -415,16 +415,16 @@ class LayerController implements LayerApi {
   /** The pure export facts: pane names and the canvas pane, with no carrier or
    *  canvas element. ExportControl resolves the DOM from `map` by name. */
   getExportFacts(layerId: string): LayerExportFacts | null {
-    const info = this.layerRegistry.get(layerId);
-    if (!info) return null;
-    const layer = info.layer ?? null;
+    const layerInfo = this.layerRegistry.get(layerId);
+    if (!layerInfo) return null;
+    const layer = layerInfo.layer ?? null;
     const shadowPanes = layer ? this.shadowPanesOf(layer) : [];
     const tile = layer ? this.tileFactsOf(layer) : undefined;
     return Object.freeze({
       id: layerId,
-      kind: info.kind,
+      kind: layerInfo.kind,
       panes: Object.freeze(this.getLayerPanes(layerId)),
-      canvasPane: info.canvas ? info.paneName : null,
+      canvasPane: layerInfo.canvas ? layerInfo.paneName : null,
       ...(tile ? { tile } : {}),
       ...(shadowPanes.length ? { shadowPanes } : {}),
     });
@@ -571,7 +571,7 @@ class LayerController implements LayerApi {
       uiOf: () => this.ui,
       registryOf: () => this.layerRegistry,
       mapOf: () => this.map,
-      resolveLayer: info => this.resolveLayer(info),
+      resolveLayer: layerInfo => this.resolveLayer(layerInfo),
       ensureFilterFeatures: id => this.ensureFilterFeatures(id),
       layerApiOf: () => (this.layerApi ??= narrowLayerApi(this)),
       warn: (message, ...args) => this.log.warn(message, ...args),
@@ -605,7 +605,7 @@ class LayerController implements LayerApi {
       mapOf: () => this.map,
       registryOf: () => this.layerRegistry,
       surfaceOf: id => this.surfaceIndex.get(id),
-      layerOf: info => this.queryWalk.findLayer(info),
+      layerOf: layerInfo => this.queryWalk.findLayer(layerInfo),
       error: (message, ...args) => this.log.error(message, ...args),
       isDestroyedOf: () => this.isDestroyed,
       scheduleEnforce: () => this.debouncedEnforce(),
@@ -795,9 +795,9 @@ class LayerController implements LayerApi {
         // write: capture it on the store's declaration channel (in-memory,
         // never persisted, never marks the slot owned) so a reload keeps the
         // user's own committed value when they took the slot. The committed
-        // mirror on the registry row is deliberately not seeded here:
-        // filterHost.commit is its single write funnel, and a read with no
-        // intent already falls back to this declaration.
+        // value lives on the filter store, not on the registry row — the
+        // LayerInfo filter mirror was retired, and setLayerFilter is its single
+        // write-through; a read with no intent already falls back to this declaration.
         this.filterHost.ensureHost(layerInfo.id);
         this.setFilterDeclaration(layerInfo.id, FILTER_SOURCE.GENERIC, declared);
         this.filterHost.applyClass(layerInfo.id, declared);
@@ -924,7 +924,7 @@ class LayerController implements LayerApi {
       emitLayerChange: (id, kind, operation) =>
         this.emitLayerChange(id, kind, operation),
       invalidateDerived: () => this.invalidateDerived(),
-      dropOrderSlot: id => this.dropOrderSlot(id),
+      dropOrderSlot: id => this.deleteOrderSlot(id),
       clearAllLayers: layer => this.clearAllLayers(layer),
     });
     this.panelHost.runApplicationTail();
@@ -1076,8 +1076,8 @@ class LayerController implements LayerApi {
     for (const role of roles) {
       for (const row of this.lastView.rows[role]) {
         const id = layerIdOf(row.key) ?? undefined;
-        const info = id === undefined ? undefined : this.layerRegistry.get(id);
-        nameByKey.set(row.key, info?.name ?? row.name ?? "");
+        const layerInfo = id === undefined ? undefined : this.layerRegistry.get(id);
+        nameByKey.set(row.key, layerInfo?.name ?? row.name ?? "");
       }
     }
     const rows: LayerViewRow[] = [];
@@ -1086,7 +1086,7 @@ class LayerController implements LayerApi {
     for (const role of roles) {
       for (const row of this.lastView.rows[role]) {
         const id = layerIdOf(row.key) ?? undefined;
-        const info = id === undefined ? undefined : this.layerRegistry.get(id);
+        const layerInfo = id === undefined ? undefined : this.layerRegistry.get(id);
         const parentKey = this.orderDoc.nodes[row.key]?.parent ?? null;
         const path: string[] = [];
         const seen = new Set<string>([row.key]);
@@ -1111,7 +1111,7 @@ class LayerController implements LayerApi {
           // (and the lookup that shares it) must not hand out a mutable array.
           path: Object.freeze(path),
           order: order++,
-          ...(info === undefined ? {} : { authorName: info.authorName }),
+          ...(layerInfo === undefined ? {} : { authorName: layerInfo.authorName }),
         });
         rows.push(projected);
         if (id !== undefined) byId.set(id, projected);
@@ -1128,15 +1128,15 @@ class LayerController implements LayerApi {
 
   /** Narrow lookup by id; null when the id is not registered. */
   getLayer(layerId: string): LayerDetail | null {
-    const info = this.layerRegistry.get(layerId);
-    if (!info) return null;
+    const layerInfo = this.layerRegistry.get(layerId);
+    if (!layerInfo) return null;
     const row = this.layerRowById.get(layerId);
     return Object.freeze({
-      id: info.id,
-      kind: info.kind,
-      name: info.name,
-      role: info.role,
-      [AUTHOR_NAME_KEY]: info.authorName,
+      id: layerInfo.id,
+      kind: layerInfo.kind,
+      name: layerInfo.name,
+      role: layerInfo.role,
+      [AUTHOR_NAME_KEY]: layerInfo.authorName,
       parentKey: row?.parentKey ?? null,
       path: row?.path ?? [],
       label: this.label.resolveConfig(layerId),
@@ -1427,13 +1427,13 @@ class LayerController implements LayerApi {
    *  tells an unknown id (null) from a registered layer with no paint.
    *  @public */
   getPaint(layerId: string): LayerPaint | null {
-    const info = this.layerRegistry.get(layerId);
-    if (!info) return null;
+    const layerInfo = this.layerRegistry.get(layerId);
+    if (!layerInfo) return null;
     // The declared chassis segment is the control's fact (it owns the
     // declaration reader), so it is injected into the one shared chain rather
     // than core growing a second declaration parser.
-    return readLayerPaint(info.layer, {
-      declaredMarkerColor: readDeclaredMarkerColor(info.layer).declared ?? null,
+    return readLayerPaint(layerInfo.layer, {
+      declaredMarkerColor: readDeclaredMarkerColor(layerInfo.layer).declared ?? null,
     });
   }
 
@@ -1738,7 +1738,7 @@ class LayerController implements LayerApi {
     return this.orderCommand.cleanEmptyFolders(role);
   }
 
-  private dropOrderSlot(id: string): boolean {
+  private deleteOrderSlot(id: string): boolean {
     return this.orderCommand.dropOrderSlot(id);
   }
 
@@ -1747,7 +1747,7 @@ class LayerController implements LayerApi {
     // dropping the node, so a re-register has no stored rank and lands by the
     // caller's baseInsert (prepend for the default "top"). A fresh page has
     // only the default doc, not a saved slot — return false (nothing to forget).
-    return this.dropOrderSlot(id);
+    return this.deleteOrderSlot(id);
   }
 
   /**
@@ -1772,7 +1772,7 @@ class LayerController implements LayerApi {
    *   stored for this id (nothing to erase is not an error).
    */
   dropPersistedLayerState(id: string): boolean {
-    const orderDropped = this.dropOrderSlot(id);
+    const orderDropped = this.deleteOrderSlot(id);
     const hadLabel = this.label.configEntries().some(([layerId]) => layerId === id);
     if (hadLabel) this.label.destroyLayer(id);
     const intentDropped = this.ui ? this.ui.dropPersistedLayerState(id) : false;
@@ -1856,19 +1856,19 @@ class LayerController implements LayerApi {
    *  @returns `failed`: the ids that could not be priced, in registry order —
    *    empty on a clean pass. A throwing layer no longer aborts the rest of the
    *    stack; the ids let the caller tell "ordered" from "attempted".
-   *    `skipped`: true when a pass was already in flight. The running pass owns
+   *    `isSkipped`: true when a pass was already in flight. The running pass owns
    *    the result, so this call priced nothing and the caller must not read a
    *    second, partial one.
    */
   enforceOrder(): EnforceOrderResult {
-    if (this.isEnforcing) return { failed: [], skipped: true };
+    if (this.isEnforcing) return { failed: [], isSkipped: true };
     this.debouncedEnforce?.cancel();
     this.isEnforcing = true;
     try {
       const failed = this.domain.enforceOrder();
       this.syncAttribution();
       this.notifyCapabilityChanges();
-      return { failed, skipped: false };
+      return { failed, isSkipped: false };
     } finally {
       this.isEnforcing = false;
     }
@@ -1912,10 +1912,10 @@ class LayerController implements LayerApi {
    *  and the filter snapshot builder share it, so a CONFIG layer can build
    *  its snapshot before its registry row resolves. */
   private resolveLayer(
-    info: { id: string; layer?: L.Layer | null } | undefined,
+    layerInfo: { id: string; layer?: L.Layer | null } | undefined,
   ): L.Layer | null {
-    if (!info) return null;
-    return info.layer ?? findLayer(this.map, info.id);
+    if (!layerInfo) return null;
+    return layerInfo.layer ?? findLayer(this.map, layerInfo.id);
   }
 
   /** Tier2: build (or return the cached) filterFeatures for a layer,

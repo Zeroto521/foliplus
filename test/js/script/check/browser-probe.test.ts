@@ -7,10 +7,10 @@ import {
   buildReport,
   errorMessage,
   main,
-  parseArgs,
-  parseProbe,
-  renderSummary,
-  renderText,
+  parseProbeArgs,
+  probeParseError,
+  reportLines,
+  summaryLines,
 } from "#script/check/browser-probe.mjs";
 
 // The runner only reads a checkout, so every branch runs against throwaway
@@ -83,21 +83,23 @@ afterEach(() => {
   }
 });
 
-describe("parseProbe — Playwright evaluate contract", () => {
+describe("probeParseError — Playwright evaluate contract", () => {
   it("accepts the two forms Playwright accepts", () => {
-    expect(parseProbe("() => 1;")).toBeNull();
-    expect(parseProbe("sel => getComputedStyle(sel).borderRadius;")).toBeNull();
-    expect(parseProbe("const el = document.body; el.dataset.x = 1;")).toBeNull();
+    expect(probeParseError("() => 1;")).toBeNull();
+    expect(probeParseError("sel => getComputedStyle(sel).borderRadius;")).toBeNull();
+    expect(probeParseError("const el = document.body; el.dataset.x = 1;")).toBeNull();
   });
 
   it("returns the V8 message when neither form parses", () => {
-    expect(parseProbe("const = ;")).toContain("Unexpected token");
+    expect(probeParseError("const = ;")).toContain("Unexpected token");
   });
 });
 
-describe("parseArgs", () => {
+describe("parseProbeArgs", () => {
   it("parses the CLI flags", () => {
-    expect(parseArgs(["--strict", "--github-summary", "--json", "out.json"])).toEqual({
+    expect(
+      parseProbeArgs(["--strict", "--github-summary", "--json", "out.json"]),
+    ).toEqual({
       strict: true,
       githubSummary: true,
       jsonPath: "out.json",
@@ -105,12 +107,12 @@ describe("parseArgs", () => {
   });
 
   it("treats a trailing --json as no path and defaults the rest off", () => {
-    expect(parseArgs([])).toEqual({
+    expect(parseProbeArgs([])).toEqual({
       strict: false,
       githubSummary: false,
       jsonPath: undefined,
     });
-    expect(parseArgs(["--json"]).jsonPath).toBeUndefined();
+    expect(parseProbeArgs(["--json"]).jsonPath).toBeUndefined();
   });
 });
 
@@ -233,7 +235,7 @@ describe("buildReport — inventory", () => {
 /** Assemble a report in memory the way `buildReport` does, without scanning a
  * corpus.
  *
- * These renderer tests are about `renderText` and `renderSummary`, not about
+ * These renderer tests are about `reportLines` and `summaryLines`, not about
  * walking a directory tree. Feeding them a real fixture made them disk-bound:
  * measured ~82 ms of fixture writes plus `buildReport`'s acorn parses per
  * call against 0.03 ms of actual rendering, and under the full suite's load
@@ -299,7 +301,7 @@ describe("renderers", () => {
     });
 
   it("renders the issue sections and truncates long lists", () => {
-    const text = renderText(issues()).join("\n");
+    const text = reportLines(issues()).join("\n");
     expect(text).toContain("files under test/js/browser");
     expect(text).toContain("parse errors:");
     expect(text).toContain("orphan probes (no _js() reference):");
@@ -309,7 +311,7 @@ describe("renderers", () => {
   });
 
   it("renders the GitHub job summary with details blocks", () => {
-    const markdown = renderSummary(issues()).join("\n");
+    const markdown = summaryLines(issues()).join("\n");
     expect(markdown).toContain("## Browser probes (informational)");
     expect(markdown).toContain("<details>");
     expect(markdown).toContain("parse errors");
@@ -317,7 +319,7 @@ describe("renderers", () => {
   });
 
   it("renders a clean summary without details sections", () => {
-    const markdown = renderSummary(makeReport({ probes: 2 })).join("\n");
+    const markdown = summaryLines(makeReport({ probes: 2 })).join("\n");
     expect(markdown).not.toContain("<details>");
   });
 });

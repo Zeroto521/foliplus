@@ -46,17 +46,17 @@ describe("cross-panel contract: external actions × open overlays", () => {
 
   it("LAYER_RETIRED closes an open menu anchored to the deleted layer", () => {
     // The ⋮ menu is the only surface that used to have NO teardown watch: an
-    // external delete while the menu is open left activeMenu / menuReposition /
+    // external delete while the menu is open left activeMenu / menuRepositionCleanup /
     // menuOverlayUnregister hanging until the next open self-healed.
     const item = findItem(ui, "overlay1");
     ui.openMoreMenu(item);
     expect(ui.overlayPanel.activeMenu).not.toBeNull();
-    expect(ui.overlayPanel.menuReposition).not.toBeNull();
+    expect(ui.overlayPanel.menuRepositionCleanup).not.toBeNull();
     expect(manager.deleteLayer("overlay1")).toBe(true);
     expect(ui.overlayPanel.activeMenu).toBeNull();
-    expect(ui.overlayPanel.menuReposition).toBeNull();
+    expect(ui.overlayPanel.menuRepositionCleanup).toBeNull();
     expect(ui.overlayPanel.menuOverlayUnregister).toBeNull();
-    expect(ui.overlayPanel.menuRemovedUnsub).toBeNull();
+    expect(ui.overlayPanel.menuTearDownUnsub).toBeNull();
   });
 
   // A component-owned layer (Measure / Heatmap) clears via LAYER_DELETED instead

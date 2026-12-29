@@ -237,7 +237,7 @@ const dismissFocus = (ui: LayerUI): void => {
   // on the map.
   //
   // Release whenever the mode is registered — not only when the focus UI
-  // state exists. If a MODE_CHANGE consumer ever threw before the focus
+  // state exists. If a MODE_CHANGED consumer ever threw before the focus
   // state landed (a failure mode this notification policy prevents going
   // forward), the map would otherwise stay permanently dimmed with no
   // recovery entry: mode says "focusing" but isFocusing() is false, so the
@@ -364,9 +364,16 @@ const highlightFocusedRow = (
   ui.focusController.focusingLayerId = layerId;
 };
 
-/** Remove the `foliplus-is-focusing` class from the active row. */
+/** Remove the `foliplus-is-focusing` class from the active row. The row is
+ *  found from the owner (`focusingLayerId`), never by reading the class back
+ *  out of the DOM — the projection is one-way, so a stale class on a row the
+ *  owner no longer names is not a highlight. */
 const clearFocusedRowHighlight = (ui: LayerUI): void => {
-  const prev = ui.uiContainer?.querySelector(`.${CONST.CLASSES.FOCUSING}`);
+  const id = ui.focusController.focusingLayerId;
+  if (id === null) return;
+  const prev = ui.uiContainer?.querySelector(
+    `[${CONST.DATA.LAYER_ID}="${CSS.escape(id)}"]`,
+  );
   prev?.classList.remove(CONST.CLASSES.FOCUSING);
 };
 

@@ -478,18 +478,18 @@ describe("EventBus", () => {
     const onError = vi.fn();
     const map = { foliplus: { onError } };
     const bus = new EventBus(map);
-    bus.on(EVENTS.MODE_CHANGE, () => {
+    bus.on(EVENTS.MODE_CHANGED, () => {
       throw new Error("mode boom");
     });
 
     expect(() =>
-      bus.publish(EVENTS.MODE_CHANGE, {
+      bus.publish(EVENTS.MODE_CHANGED, {
         component: "MeasureControl",
         mode: "distance",
       }),
     ).not.toThrow();
 
-    expect(onError).toHaveBeenCalledWith(EVENTS.MODE_CHANGE, expect.any(Error));
+    expect(onError).toHaveBeenCalledWith(EVENTS.MODE_CHANGED, expect.any(Error));
   });
 
   it("a throwing onError hook cannot take the bus down", () => {
@@ -501,12 +501,12 @@ describe("EventBus", () => {
       },
     };
     const bus = new EventBus(map);
-    bus.on(EVENTS.MODE_CHANGE, () => {
+    bus.on(EVENTS.MODE_CHANGED, () => {
       throw new Error("mode boom");
     });
 
     expect(() =>
-      bus.publish(EVENTS.MODE_CHANGE, {
+      bus.publish(EVENTS.MODE_CHANGED, {
         component: "MeasureControl",
         mode: "distance",
       }),
@@ -519,13 +519,13 @@ describe("EventBus", () => {
     // policy — consumeByPolicy falls back to the table, not to a stale entry.
     const bus = new EventBus();
     let unsubscribe: () => void = () => {};
-    unsubscribe = bus.on(EVENTS.MODE_CHANGE, () => {
+    unsubscribe = bus.on(EVENTS.MODE_CHANGED, () => {
       unsubscribe();
       throw new Error("mode boom");
     });
 
     expect(() =>
-      bus.publish(EVENTS.MODE_CHANGE, {
+      bus.publish(EVENTS.MODE_CHANGED, {
         component: "MeasureControl",
         mode: "distance",
       }),
@@ -534,13 +534,13 @@ describe("EventBus", () => {
 
   it("SettledOperation cannot bypass a notification policy", () => {
     // The same event must never get two exception contracts: publishing
-    // MODE_CHANGE through an operation logs it, it does not raise it.
+    // MODE_CHANGED through an operation logs it, it does not raise it.
     const bus = new EventBus();
-    bus.on(EVENTS.MODE_CHANGE, () => {
+    bus.on(EVENTS.MODE_CHANGED, () => {
       throw new Error("mode boom");
     });
     const operation = new SettledOperation(bus);
-    operation.emit(EVENTS.MODE_CHANGE, {
+    operation.emit(EVENTS.MODE_CHANGED, {
       component: "MeasureControl",
       mode: "distance",
     });
@@ -549,17 +549,17 @@ describe("EventBus", () => {
 
   it("emit rejects a notification event (fail-fast is the wrong contract)", () => {
     const bus = new EventBus();
-    bus.on(EVENTS.MODE_CHANGE, vi.fn());
+    bus.on(EVENTS.MODE_CHANGED, vi.fn());
     expect(() =>
-      bus.emit(EVENTS.MODE_CHANGE, { component: "MeasureControl", mode: "distance" }),
+      bus.emit(EVENTS.MODE_CHANGED, { component: "MeasureControl", mode: "distance" }),
     ).toThrow(/notification/);
   });
 
   it("emitSuperseding rejects a notification event", () => {
     const bus = new EventBus();
-    bus.on(EVENTS.MODE_CHANGE, vi.fn());
+    bus.on(EVENTS.MODE_CHANGED, vi.fn());
     expect(() =>
-      bus.emitSuperseding(EVENTS.MODE_CHANGE, "layer-a", {
+      bus.emitSuperseding(EVENTS.MODE_CHANGED, "layer-a", {
         component: "MeasureControl",
         mode: "distance",
       }),
@@ -570,7 +570,7 @@ describe("EventBus", () => {
     const bus = new EventBus();
     // Notification event -> consumed, not raised.
     const notification = new SettledOperation(bus);
-    notification.absorb({ error: new Error("n") }, EVENTS.MODE_CHANGE);
+    notification.absorb({ error: new Error("n") }, EVENTS.MODE_CHANGED);
     expect(() => notification.throwIfFailed()).not.toThrow();
     // Terminal event -> kept and raised.
     const terminal = new SettledOperation(bus);
@@ -806,7 +806,7 @@ describe("EventBus", () => {
       expect(policyOf(name), name).toEqual({ kind: EVENT_POLICY_KIND.TERMINAL });
     }
     // Own entries keep the policy the table declares.
-    expect(policyOf(EVENTS.MODE_CHANGE)).toEqual({
+    expect(policyOf(EVENTS.MODE_CHANGED)).toEqual({
       kind: EVENT_POLICY_KIND.NOTIFICATION,
     });
     expect(policyOf(EVENTS.LAYER_SHOWN_CHANGED)).toEqual({
@@ -852,11 +852,11 @@ describe("event constants", () => {
   it("all constants are distinct non-empty strings", () => {
     expect(typeof EVENTS.LAYER_SHOWN_CHANGED).toBe("string");
     expect(typeof EVENTS.LAYER_RETIRED).toBe("string");
-    expect(typeof EVENTS.MODE_CHANGE).toBe("string");
+    expect(typeof EVENTS.MODE_CHANGED).toBe("string");
     expect([
       EVENTS.LAYER_SHOWN_CHANGED,
       EVENTS.LAYER_RETIRED,
-      EVENTS.MODE_CHANGE,
+      EVENTS.MODE_CHANGED,
     ]).toEqual(
       expect.arrayContaining([
         expect.any(String),
@@ -865,7 +865,7 @@ describe("event constants", () => {
       ]),
     );
     expect(
-      new Set([EVENTS.LAYER_SHOWN_CHANGED, EVENTS.LAYER_RETIRED, EVENTS.MODE_CHANGE]),
+      new Set([EVENTS.LAYER_SHOWN_CHANGED, EVENTS.LAYER_RETIRED, EVENTS.MODE_CHANGED]),
     ).toHaveLength(3);
   });
 
@@ -1044,20 +1044,20 @@ describe("ensureEvents", () => {
       }
     }
     const seen: unknown[] = [];
-    const off = facade.on(EVENTS.MODE_CHANGE, (p: unknown) => seen.push(p));
-    bus.publish(EVENTS.MODE_CHANGE, {
+    const off = facade.on(EVENTS.MODE_CHANGED, (p: unknown) => seen.push(p));
+    bus.publish(EVENTS.MODE_CHANGED, {
       component: "MeasureControl",
       mode: "distance",
     });
     expect(seen).toEqual([{ component: "MeasureControl", mode: "distance" }]);
-    expect(facade.hasListeners(EVENTS.MODE_CHANGE)).toBe(true);
-    expect(facade.off(EVENTS.MODE_CHANGE, () => {})).toBe(false);
+    expect(facade.hasListeners(EVENTS.MODE_CHANGED)).toBe(true);
+    expect(facade.off(EVENTS.MODE_CHANGED, () => {})).toBe(false);
     expect(typeof facade.revision).toBe("number");
     expect(facade.eventCount).toBeGreaterThan(0);
     expect(facade.listenerCount).toBeGreaterThan(0);
-    expect(facade.off(EVENTS.MODE_CHANGE, () => {})).toBe(false);
+    expect(facade.off(EVENTS.MODE_CHANGED, () => {})).toBe(false);
     off();
-    expect(facade.hasListeners(EVENTS.MODE_CHANGE)).toBe(false);
+    expect(facade.hasListeners(EVENTS.MODE_CHANGED)).toBe(false);
   });
 
   it("keeps the internal listener phase off the public facade", () => {
@@ -1068,9 +1068,9 @@ describe("ensureEvents", () => {
     const facade: EventSubscriptionAPI = map.foliplus!.events;
     const order: string[] = [];
     // @ts-expect-error the facade has no phase: "internal" is the owner slot
-    facade.on(EVENTS.MODE_CHANGE, () => order.push("facade"), "internal");
-    bus.on(EVENTS.MODE_CHANGE, () => order.push("owner"), "internal");
-    bus.publish(EVENTS.MODE_CHANGE, {
+    facade.on(EVENTS.MODE_CHANGED, () => order.push("facade"), "internal");
+    bus.on(EVENTS.MODE_CHANGED, () => order.push("owner"), "internal");
+    bus.publish(EVENTS.MODE_CHANGED, {
       component: "MeasureControl",
       mode: "distance",
     });

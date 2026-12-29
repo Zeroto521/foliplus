@@ -1074,3 +1074,56 @@ describe("Python / JS IMPORTS mirror", () => {
     expect(IMPORTS.map(item => [item.name, item.from]).sort()).toEqual(pythonImports);
   });
 });
+
+describe("collectUsedImports defensive branches", () => {
+  it(
+    "renders a named alias containing a null shape node",
+    async () => {
+      // renderShape accepts `null` as a shape node (the "null" primitive), so a
+      // nullable dict value is a real schema shape. collectUsedImports walks it:
+      // `null` is neither a string nor an array, and `null && ...` is falsy, so
+      // the terminal else of visitShape is the branch that must be reached.
+      const nullable = {
+        version: 1,
+        common: {
+          maybe: {
+            ts: "object",
+            name: "MaybeShape",
+            shape: { value: null },
+            optional: true,
+          },
+        },
+        controls: {},
+      };
+      const text = await buildConfigSchema(nullable, TEST_FP);
+      expect(text).toContain("type MaybeShape = { value: null };");
+      expect(text).toContain("maybe?: MaybeShape;");
+    },
+    SLOW,
+  );
+
+  it(
+    "builds a named shape field that carries no ts tag",
+    async () => {
+      // A hand-edited dump may drop the `ts` tag on a named shape field; the
+      // alias renderer uses `name` + `shape`, so the field still builds. The
+      // `typeof field.ts === "string"` guard in collectUsedImports takes its
+      // false branch here rather than assuming a string tag.
+      const noTag = {
+        version: 1,
+        common: {
+          alias_field: {
+            name: "SomeAlias",
+            shape: { x: "string" },
+            optional: true,
+          },
+        },
+        controls: {},
+      };
+      const text = await buildConfigSchema(noTag, TEST_FP);
+      expect(text).toContain("type SomeAlias = { x: string };");
+      expect(text).toContain("alias_field?: SomeAlias;");
+    },
+    SLOW,
+  );
+});

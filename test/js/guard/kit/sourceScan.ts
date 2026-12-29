@@ -4,7 +4,7 @@ import { sourceFile } from "./ast.js";
 import { readFileSync, readdirSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import ts from "typescript";
-import { collectSources, stripComments } from "#script/check/source-scan.mjs";
+import { collectSources, maskComments } from "#script/check/source-scan.mjs";
 
 export type WalkOptions = {
   /** Directory basenames pruned at every level (node_modules, dist, ...). */
@@ -72,7 +72,7 @@ export const jsRelativeSources = (root: string): ReadonlyMap<string, string> =>
 /** The one comment stripper: block and line comments become spaces with every
  *  newline kept, so a reported line number still points at real code and a
  *  comment naming an identifier never counts as code. */
-export { stripComments };
+export { maskComments };
 
 /** Direct child directory names of dir, sorted. The one answer to "which
  *  control directories exist" for the config guards, so they cannot drift
@@ -134,7 +134,7 @@ export const SHARED_SHAPES: readonly SharedShape[] = [
   { shape: "walkProductionTs", owner: "test/js/guard/kit/sourceScan.ts" },
   { shape: "sourcesUnder", owner: "test/js/guard/kit/sourceScan.ts" },
   { shape: "readTree", owner: "test/js/guard/kit/sourceScan.ts" },
-  { shape: "stripComments", owner: "test/js/guard/kit/sourceScan.ts" },
+  { shape: "maskComments", owner: "test/js/guard/kit/sourceScan.ts" },
   { shape: "codeOnly", owner: "test/js/guard/kit/vocabularyScan.ts" },
   { shape: "codeOnlyLiterals", owner: "test/js/guard/kit/vocabularyScan.ts" },
   { shape: "enclosing", owner: "test/js/guard/kit/ast.ts" },
@@ -181,40 +181,22 @@ export const SHAPE_EXCEPTIONS: readonly ShapeException[] = [
       "kept at main's content: changing its raw-count reader needs a reviewed merge-fidelity allowlist entry, owned by the script/check domain",
   },
   {
-    shape: "stripComments",
-    file: "test/js/guard/order-vocabulary.test.ts",
-    reason:
-      "kept at main's content: same merge-fidelity allowlist entry as its productionSources reader; the script/check domain owns the migration",
-  },
-  {
-    shape: "stripComments",
-    file: "test/js/guard/order-source.test.ts",
-    reason:
-      "hand-written comment-only scanner; retained because its pins were computed against this scanner and the shared stripComments is a re-export of the script/check implementation",
-  },
-  {
     shape: "productionSources",
     file: "test/js/script/check/event-name.test.ts",
     reason:
-      "known-unmigrated copy in the script/check domain: that owner moves it to sourcesUnder, this tree cannot edit its file",
+      "retained guard-tree copy: this test reads production source via readFileSync and its pins are computed against that copy; the shared sourcesUnder landed (#2594) but does not replace this scanner",
   },
   {
     shape: "productionSources",
     file: "test/js/guard/import-boundary.test.ts",
     reason:
-      "known-unmigrated copy in the script/check domain: that owner moves it to sourcesUnder, this tree cannot edit its file",
+      "retained guard-tree copy: this test reads production source directly and its pins are computed against that copy; the shared sourcesUnder landed (#2594) but does not replace this scanner",
   },
   {
     shape: "sourceFile",
     file: "test/js/guard/import-boundary.test.ts",
     reason:
-      "known-unmigrated parser in the script/check domain: that owner moves it to kit/ast sourceFile, this tree cannot edit its file",
-  },
-  {
-    shape: "stripComments",
-    file: "test/js/guard/listener-tracking.test.ts",
-    reason:
-      "pre-existing local comment stripper with pins computed against it; retained until its owner migrates to the shared kit scan (guard relocation only here)",
+      "retained guard-tree parser: this test builds its own ts.createSourceFile walker; the shared kit/ast sourceFile landed (#2594) but does not replace it",
   },
 ];
 
@@ -225,13 +207,16 @@ export type ShapeDeclaration = {
   readonly line: number;
 };
 
-/** Module-level `const|let|var NAME =` or `function NAME(`. Matches only a
- *  declaration, so a call (`productionSources(root)`), a property read or a
- *  mention inside a comment does not count as a second answer. */
+/** Module-level `const|let|var NAME =`, `function NAME(` or a bare re-export
+ *  `export { NAME }`. Matches only a declaration, so a call
+ *  (`productionSources(root)`), a property read or a mention inside a comment
+ *  does not count as a second answer. A re-export is included because an owner
+ *  that forwards the shared primitive (`export { maskComments }`) exposes it as
+ *  the shape without a local `const`. */
 const declaresShape = (shape: string, src: string): number[] => {
   const escaped = shape.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const re = new RegExp(
-    `^\\s*(?:export\\s+)?(?:const|let|var)\\s+${escaped}\\s*(?::[^=]+)?=|^\\s*(?:export\\s+)?(?:async\\s+)?function\\s+${escaped}\\s*\\(`,
+    `^\\s*(?:export\\s+)?(?:const|let|var)\\s+${escaped}\\s*(?::[^=]+)?=|^\\s*(?:export\\s+)?(?:async\\s+)?function\\s+${escaped}\\s*\\(|^\\s*export\\s*\\{\\s*${escaped}\\s*\\}`,
     "gm",
   );
   return [...src.matchAll(re)].map(m => src.slice(0, m.index).split("\n").length);
@@ -478,7 +463,7 @@ export const STRIPPER_EXCEPTIONS: readonly StripperException[] = [
   {
     file: "test/js/guard/import-boundary.test.ts",
     reason:
-      "known-unmigrated copy in the script/check domain: that owner moves it to the shared stripComments; this tree cannot edit its file",
+      "retained guard-tree copy: this test keeps its own stripComments; the shared implementation landed (#2594) but does not replace it",
   },
 ];
 

@@ -116,7 +116,7 @@ const mountPanelShell = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
     },
     methodClass: "",
     overlay: dropdownOverlayHook,
-    classesClass: CONST.CLASSES.CLASS_COUNT_SELECT,
+    classesClass: CONST.CLASSES.CLASSES_SELECT,
     methodAttributes: { [CONST.DATA_ATTR.METHOD]: "" },
     classesAttributes: { [CONST.DATA_ATTR.CLASS_COUNT]: "" },
     surface,

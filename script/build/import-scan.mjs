@@ -56,8 +56,8 @@ const canonicalSpec = spec =>
  *  Keeps the module-side name (the `as` alias is the local binding).
  *  `type` is matched as a modifier — `type A` — never as a prefix, so a
  *  legitimate identifier such as `typeFoo` survives. */
-const parseImportNames = list =>
-  list
+const parseImportNames = importList =>
+  importList
     .split(",")
     .map(part => {
       const trimmed = part.trim();

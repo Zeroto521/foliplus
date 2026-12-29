@@ -49,7 +49,7 @@ const bindPanelHandlers = (ctrl: HeatmapControlUI, panelContent: HTMLElement): v
     // keeps the old coloring until some later repaint.
     ctrl.mgr.invalidateEffectiveField();
     writeSelectValue(ctrl.fieldSelect, ctrl.fieldSelect.value, {
-      placeholderClass: CONST.CLASSES.CLASS_PLACEHOLDER,
+      placeholderClass: CONST.CLASSES.CLASSES_PLACEHOLDER,
     });
     // The filter field is the aggregation field (read-only in the panel): a
     // field change drops a filter bound to the old field and repaints the

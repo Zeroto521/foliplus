@@ -24,7 +24,7 @@
  * in script/check/merge-fidelity-allowlist.json; --allowlist=none disables them.
  */
 import { parseArgs as parseCliArgs, runCli } from "../args.mjs";
-import { repoRoot } from "../build/build-path.mjs";
+import { repoRoot, toPosixPath } from "../build/build-path.mjs";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -54,25 +54,15 @@ const mergeTreeOf = (base, main, branch, repo) => {
   }
 };
 
-const normalizeRepoPath = value => value.replaceAll("\\", "/").replace(/^\.\//, "");
+const normalizeRepoPath = value => toPosixPath(value).replace(/^\.\//, "");
 
-const allowlistSet = allowlist => {
-  if (allowlist instanceof Map) {
-    return new Set([...allowlist.keys()].map(normalizeRepoPath));
-  }
-  if (allowlist instanceof Set) {
-    return new Set([...allowlist].map(normalizeRepoPath));
-  }
-  return new Set(allowlist.map(normalizeRepoPath));
-};
-
-const DEFAULT_ALLOWLIST = "script/check/merge-fidelity-allowlist.json";
+const DEFAULT_ALLOWLIST_FILE = "script/check/merge-fidelity-allowlist.json";
 
 /** Validated allowlist entries at a path (the checked-in file by default). */
-const loadAllowlistEntries = (allowlistPath, repo) => {
+const loadAllowlistPinsEntries = (allowlistPath, repo) => {
   if (!allowlistPath) {
-    const checkedIn = path.resolve(repo, DEFAULT_ALLOWLIST);
-    return existsSync(checkedIn) ? loadAllowlistEntries(checkedIn, repo) : [];
+    const checkedIn = path.resolve(repo, DEFAULT_ALLOWLIST_FILE);
+    return existsSync(checkedIn) ? loadAllowlistPinsEntries(checkedIn, repo) : [];
   }
   if (allowlistPath === "none") return [];
   const resolved = path.isAbsolute(allowlistPath)
@@ -131,9 +121,9 @@ const loadAllowlistEntries = (allowlistPath, repo) => {
  *  exemption forever.
  *
  *  An empty set means the entry exists without a pin (reported as unpinned). */
-const loadAllowlist = (allowlistPath, repo) => {
+const loadAllowlistPins = (allowlistPath, repo) => {
   const allowlist = new Map();
-  for (const entry of loadAllowlistEntries(allowlistPath, repo)) {
+  for (const entry of loadAllowlistPinsEntries(allowlistPath, repo)) {
     const file = normalizeRepoPath(entry.file);
     const pins = allowlist.get(file) ?? new Set();
     // null is a real pin: the file is absent at main, so only an absent file
@@ -152,7 +142,7 @@ const loadAllowlist = (allowlistPath, repo) => {
 /** Whether `file`'s recorded pins excuse the main content `mainBlob`. A file
  *  that is not in the allowlist is never excused; an entry with no pin is
  *  excused by name, because the caller reports that as an unpinned entry. */
-const pinAllows = (allowlist, file, mainBlob) => {
+const isExcusedByPin = (allowlist, file, mainBlob) => {
   const pins = allowlist.get(normalizeRepoPath(file));
   if (!pins) return false;
   return pins.size === 0 || pins.has(mainBlob);
@@ -202,7 +192,7 @@ const patchHunks = patch => {
   return hunks;
 };
 
-const addedLinesPreserved = (added, resultLines) => {
+const areAddedLinesPreserved = (added, resultLines) => {
   const needles = added.map(line => line.trim()).filter(Boolean);
   let cursor = 0;
   for (const needle of needles) {
@@ -249,7 +239,7 @@ const hasCode = line => /[\p{L}\p{N}]/u.test(line);
  * This guard recognizes normalized contiguous block re-introduction; it is
  * not a symbolic-equality proof of every deleted line.
  */
-const removedLinesAbsent = (removed, resultLines) => {
+const areRemovedLinesAbsent = (removed, resultLines) => {
   const normalizedResult = resultLines.map(normalizeLine);
   const block = removed.map(normalizeLine);
   const substantive = block
@@ -296,15 +286,15 @@ const removedLinesAbsent = (removed, resultLines) => {
 // them in order as substrings. Deletion-only hunks are preserved when their
 // removed lines are absent. This is deliberately hunk-level: a file-level diff
 // cannot distinguish a dropped main hunk from a later, legitimate PR edit.
-const patchPreservesMain = (patch, resultContent) => {
+const patchPreservesMainOrNull = (patch, resultContent) => {
   const hunks = patchHunks(patch);
   if (hunks.length === 0) return null;
   const resultLines = resultContent.split(/\r?\n/);
   const added = hunks.flatMap(hunk => hunk.added);
-  if (added.length > 0 && !addedLinesPreserved(added, resultLines)) return false;
+  if (added.length > 0 && !areAddedLinesPreserved(added, resultLines)) return false;
   return hunks
     .filter(hunk => hunk.added.length === 0)
-    .every(hunk => removedLinesAbsent(hunk.removed, resultLines));
+    .every(hunk => areRemovedLinesAbsent(hunk.removed, resultLines));
 };
 
 const mainPatch = (base, main, file, repo) =>
@@ -341,11 +331,17 @@ const scanMergeReverts = ({
     return { error: `git rev-list --merges failed for ${baseRef}..${branch}` };
   }
   const merges = mergesText.split("\n").filter(Boolean);
-  // A bare list of files is the legacy shape: excused by name, no pin.
+  // The internal representation is Map<file, Set<pin>>; a bare list of files
+  // (legacy shape, excused by name with no pin) is normalized to it here.
   const allowlistPins =
     allowlist instanceof Map
       ? allowlist
-      : new Map([...allowlistSet(allowlist)].map(file => [file, new Set()]));
+      : new Map(
+          [...new Set([...allowlist].map(normalizeRepoPath))].map(file => [
+            file,
+            new Set(),
+          ]),
+        );
   const violations = [];
   const hits = new Set();
   if (merges.length === 0) return { violations, hits };
@@ -359,7 +355,7 @@ const scanMergeReverts = ({
     // A pinned entry excuses only the main content the reviewer saw. Once main
     // moves that file again, the old exemption is stale and the hunk is
     // reported instead of silently suppressed.
-    if (pinAllows(allowlistPins, key, blobId(main, file, repo))) {
+    if (isExcusedByPin(allowlistPins, key, blobId(main, file, repo))) {
       hits.add(key);
       return;
     }
@@ -423,7 +419,7 @@ const scanMergeReverts = ({
       // hunks still contain lines that survive in main replacement file.
       const sameBlob = blobId(mainParent, file, repo) === blobId(merge, file, repo);
       if (sameBlob) continue;
-      const preserved = patchPreservesMain(patch, resultContent);
+      const preserved = patchPreservesMainOrNull(patch, resultContent);
       if (preserved === true) continue;
       const summary = diffSummary(baseAtMerge, mainParent, file, repo);
       /* v8 ignore next 5 -- valid refs and path make this numstat failure unreachable */
@@ -453,7 +449,7 @@ const scanMergeReverts = ({
         error: `git diff --unified=0 failed for ${latestMainParent}..${main} -- ${file}`,
       };
     }
-    const preserved = patchPreservesMain(patch, fileContent(branch, file, repo));
+    const preserved = patchPreservesMainOrNull(patch, fileContent(branch, file, repo));
     const sameBlob =
       preserved === null && blobId(main, file, repo) === blobId(branch, file, repo);
     if (preserved === true || sameBlob) continue;
@@ -481,7 +477,7 @@ const findMergeReverts = options => {
  *  no longer diverges from main, or the entry never needed to exist. Reported
  *  so a permanent exemption cannot hide a future revert unnoticed. */
 const staleAllowlist = (allowlist, hits) =>
-  [...allowlistSet(allowlist)].filter(file => !hits.has(file)).sort();
+  [...allowlist.keys()].filter(file => !hits.has(file)).sort();
 
 /** Entries this branch ADDED since `previous` and that suppressed nothing in
  *  the scan. Only new entries are enforced: the checked-in allowlist is
@@ -489,7 +485,11 @@ const staleAllowlist = (allowlist, hits) =>
  *  global check would fail every branch forever. */
 const staleNewEntries = (allowlist, previous, hits) =>
   staleAllowlist(
-    [...allowlistSet(allowlist)].filter(file => !previous.has(file)),
+    new Map(
+      [...allowlist.keys()]
+        .filter(file => !previous.has(file))
+        .map(file => [file, new Set()]),
+    ),
     hits,
   );
 
@@ -521,7 +521,7 @@ const CLI_SPEC = {
 
 /** The shared parser owns the grammar; an unknown argument stays a warning
  *  (never an exit), as this check is advisory about a merge, not the gate. */
-const parseArgs = argv => {
+const parseMergeFidelityArgs = argv => {
   const parsed = parseCliArgs(argv, CLI_SPEC);
   for (const error of parsed.errors) {
     // Keep the historical wording: this advisory check's callers/tests match it.
@@ -552,35 +552,40 @@ const printHelp = () => {
   );
 };
 
-const main = (opts = parseArgs(process.argv.slice(2))) => {
-  if (opts.help) {
+const main = (options = parseMergeFidelityArgs(process.argv.slice(2))) => {
+  if (options.help) {
     printHelp();
     return 0;
   }
   let allowlist;
   try {
-    allowlist = loadAllowlist(opts.allowlist, opts.cwd);
+    allowlist = loadAllowlistPins(options.allowlist, options.cwd);
   } catch (error) {
     console.error(`[merge-fidelity] cannot read allowlist: ${error.message}`);
     return 2;
   }
   const scan = scanMergeReverts({
-    repo: opts.cwd,
-    base: opts.base,
-    main: opts.main,
+    repo: options.cwd,
+    base: options.base,
+    main: options.main,
     allowlist,
   });
   if (scan.error) {
-    console.error(`[merge-fidelity] ${scan.error} in ${opts.cwd}`);
+    console.error(`[merge-fidelity] ${scan.error} in ${options.cwd}`);
     return 2;
   }
   // Only entries this branch added are enforced: an entry from an already
   // merged PR can never suppress anything again (the merge-base moved past
   // it), so a global check would fail every branch forever.
-  const baseRef = opts.base || mergeBaseOf(opts.main, "HEAD", opts.cwd)?.trim();
+  const baseRef =
+    options.base || mergeBaseOf(options.main, "HEAD", options.cwd)?.trim();
   const previous =
-    baseRef && opts.allowlist !== "none"
-      ? allowlistAtRef(baseRef, opts.allowlist || DEFAULT_ALLOWLIST, opts.cwd)
+    baseRef && options.allowlist !== "none"
+      ? allowlistAtRef(
+          baseRef,
+          options.allowlist || DEFAULT_ALLOWLIST_FILE,
+          options.cwd,
+        )
       : new Set();
   const stale = staleNewEntries(allowlist, previous, scan.hits);
   // Every entry must pin the main content it excuses, inherited entries
@@ -629,7 +634,7 @@ const main = (opts = parseArgs(process.argv.slice(2))) => {
   return 1;
 };
 
-runCli(argv => main(parseArgs(argv)), import.meta.url);
+runCli(argv => main(parseMergeFidelityArgs(argv)), import.meta.url);
 
 export {
   allowlistAtRef,
@@ -638,15 +643,15 @@ export {
   fileContent,
   filesChanged,
   findMergeReverts,
-  loadAllowlist,
+  loadAllowlistPins,
   main,
   mergeTreeOf,
   normalizeRepoPath,
   parentsOf,
-  parseArgs,
+  parseMergeFidelityArgs,
   patchHunks,
-  patchPreservesMain,
-  pinAllows,
+  patchPreservesMainOrNull,
+  isExcusedByPin,
   printHelp,
   scanMergeReverts,
   staleAllowlist,

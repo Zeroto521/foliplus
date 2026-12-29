@@ -244,7 +244,7 @@ const mountMeasureDelIcon = (
   latlng: L.LatLngExpression,
   opts: { title?: string; iconAnchor?: [number, number] },
   /** Omit for pure create+mount (no click handler) — circle wires delete in
-   *  attachCircleUI. Pass a thunk (or a createDeferredDelete onDelete) when
+   *  attachCircleUi. Pass a thunk (or a createDeferredDelete onDelete) when
    *  the mount should own the ✕ click. */
   onDelete?: () => void,
 ): L.Marker =>

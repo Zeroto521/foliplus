@@ -199,7 +199,7 @@ const legalDrop = (
     return null;
   }
   // before / after insert into target's sibling sequence. A group child may
-  // only be reordered inside its own container (cross_container_move).
+  // only be reordered inside its own container (cross-container).
   if (sourceInGroup || targetInGroup) {
     return source.parentKey === target.parentKey
       ? null

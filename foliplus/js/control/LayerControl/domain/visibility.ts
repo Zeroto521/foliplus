@@ -49,7 +49,7 @@ interface VisibilityDeps {
   uiOf: () => LayerUI | null;
   registryOf: () => LayerRegistry;
   mapOf: () => L.Map;
-  resolveLayer: (info: LayerRecord) => L.Layer | null;
+  resolveLayer: (layerInfo: LayerRecord) => L.Layer | null;
   ensureFilterFeatures: (id: string) => LayerFilterFeatures | null;
   layerApiOf: () => LayerApi;
   warn: (message: string, ...args: unknown[]) => void;

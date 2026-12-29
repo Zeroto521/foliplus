@@ -52,7 +52,7 @@ const EVENTS = {
    *  per deletion path. */
   LAYER_DELETED: "foliplus:layer:deleted",
   /** A component's active mode changed (measurement start/stop, search mode switch). */
-  MODE_CHANGE: "foliplus:mode:change",
+  MODE_CHANGED: "foliplus:mode:changed",
   /** Export process started (crop locked / download initiated). */
   EXPORT_STARTED: "foliplus:export:started",
   /** Export completed (success / failure / abort). */
@@ -129,7 +129,7 @@ type EventName = (typeof EVENTS)[keyof typeof EVENTS];
  *  declared by their owner, so this table deliberately has no entry for them:
  *  a core-only invariant and an owner claim cannot both be the policy source. */
 const EVENT_POLICY = {
-  [EVENTS.MODE_CHANGE]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
+  [EVENTS.MODE_CHANGED]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
   [EVENTS.CONTROL_ATTACHED]: { kind: EVENT_POLICY_KIND.NOTIFICATION },
   [EVENTS.LAYER_SHOWN_CHANGED]: { kind: EVENT_POLICY_KIND.TERMINAL },
   [EVENTS.LAYER_MEMBERSHIP_CHANGED]: { kind: EVENT_POLICY_KIND.TERMINAL },

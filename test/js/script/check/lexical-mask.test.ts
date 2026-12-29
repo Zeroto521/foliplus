@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { maskNonCode, maskSource, stripComments } from "#script/check/lexical-mask.mjs";
+import { maskComments, maskNonCode, maskSource } from "#script/check/lexical-mask.mjs";
 
 /** Length and every line-terminator position survive masking. */
 const expectSkeleton = (src: string, out: string): void => {
@@ -58,7 +58,7 @@ const localMaskerProblems = (
 ): string[] => {
   const problems: string[] = [];
   const definition =
-    /^\s*(?:export\s+)?(?:(?:const|let|var)\s+|(?:async\s+)?function(?:\s*\*\s*|\s+))(stripComments|maskStrings|maskCode|maskNonCode|maskSource|stripLineComment|blankBlockComments)\b/m;
+    /^\s*(?:export\s+)?(?:(?:const|let|var)\s+|(?:async\s+)?function(?:\s*\*\s*|\s+))(maskComments|maskStrings|maskCode|maskNonCode|maskSource|stripLineComment|blankBlockComments)\b/m;
   for (const [name, src] of Object.entries(sources)) {
     if (name === MASKER_OWNER) continue;
     const match = definition.exec(src);
@@ -79,14 +79,14 @@ const localMaskerProblems = (
 describe("maskSource invariants", () => {
   for (const [label, src] of CORPUS) {
     it(`preserves length and line terminators: ${label}`, () => {
-      expectSkeleton(src, stripComments(src));
+      expectSkeleton(src, maskComments(src));
       expectSkeleton(src, maskNonCode(src));
       expectSkeleton(src, maskSource(src, { strings: true }));
     });
   }
 });
 
-describe("stripComments", () => {
+describe("maskComments", () => {
   it("blanks comments but keeps string, template and regex content", () => {
     const src = [
       'const u = "http://x"; // tail',
@@ -94,7 +94,7 @@ describe("stripComments", () => {
       "const r = /[//]/;",
       "",
     ].join("\n");
-    const out = stripComments(src);
+    const out = maskComments(src);
     expect(out).toContain('"http://x"');
     expect(out).toContain("`http://y`");
     expect(out).toContain("/[//]/");
@@ -103,12 +103,12 @@ describe("stripComments", () => {
 
   it("does not treat a // inside a regex class as a comment", () => {
     const src = "const r = /[//]/; const x = 1;\n";
-    expect(stripComments(src)).toBe(src);
+    expect(maskComments(src)).toBe(src);
   });
 
   it("hides code inside an unterminated block comment", () => {
     const src = "const a = 1; /* open\nconst b = 2;\n";
-    const out = stripComments(src);
+    const out = maskComments(src);
     expect(out).toContain("const a = 1;");
     expect(out).not.toContain("const b = 2;");
     expect(out).toHaveLength(src.length);
@@ -230,7 +230,7 @@ describe("maskNonCode", () => {
     for (const head of ['const s = "abc', "const t = `abc", "const r = /abc"]) {
       const src = `${head}\\`;
       expectSkeleton(src, maskNonCode(src));
-      expectSkeleton(src, stripComments(src));
+      expectSkeleton(src, maskComments(src));
     }
   });
 });

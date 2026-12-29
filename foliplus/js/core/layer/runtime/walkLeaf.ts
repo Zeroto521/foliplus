@@ -12,7 +12,7 @@
 //   walkTree(layer, fn)     — visit every node (containers + leaves)
 //   findLeaf(layer, pred)   — short-circuit, first leaf for which pred
 //                             returns a value
-//   findNode(layer, pred)   — short-circuit, first NODE (container or leaf)
+//   isGroupNode(node)       — whether node is a group (container)
 //   someLeaf(layer, pred)   — short-circuit existential
 //
 // Depth guard (`RECURSION.LAYER_DEPTH`) is applied uniformly so a malformed
@@ -22,8 +22,8 @@
 //
 // Node-level vs leaf-level matters: the leaf functions skip containers, so a
 // value carried on a container's own options (a folium `foliplus={...}`
-// declaration) is invisible to them. `findNode` is `findLeaf`'s
-// container-level counterpart — the only node-level short-circuit here.
+// declaration) is invisible to them. `isGroupNode` is the container-level
+// predicate the walk functions use to decide whether a node is a group.
 import * as CONST from "../const.js";
 import { internalLayers, isGroupLike } from "#core/leafletAdapter.js";
 

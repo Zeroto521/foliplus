@@ -23,7 +23,7 @@ const PARAM = { Q: "q", LNG: "lng", LAT: "lat" };
 const CLASSES = {
   MAP_SEARCH: "foliplus-search",
   SEARCH_MODE_BTN: "foliplus-search-mode-btn",
-  CLEAR: "clear",
+  CLEAR: "foliplus-search-clear",
   RESULT_PANEL: "foliplus-search-result-panel",
   RESULT_ITEM: "foliplus-search-result-item",
   RESULT_ICON: "foliplus-search-result-icon",

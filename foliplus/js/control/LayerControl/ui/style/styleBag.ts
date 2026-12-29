@@ -254,7 +254,7 @@ const authorFaceOf = <K extends keyof StyleBag>(
  *  derivation rule genuinely differs by face can extend the decision.
  *  Shared by the fill and border apply paths so the two cannot disagree about
  *  whether a derivation is owed. */
-const needsDerivation = (ui: LayerUI, layerId: string, face: StyleFace): boolean => {
+const isDerivationNeeded = (ui: LayerUI, layerId: string, face: StyleFace): boolean => {
   // Both faces use the per-feature record today. The stroke face is NOT
   // unconditionally true: that would make a solid border with no intent write
   // the author stroke as a user override on a uniform layer (border.apply
@@ -677,7 +677,7 @@ const cancelStyleDimApply = (
 /** Retire every face's scheduler entry for one layer id — the single
  *  unregister drop hook. Covers every face (fill / stroke / size / label) in
  *  one pass so the caller never holds scattered teardowns. */
-const dropStyleDimApplies = (layerId: string, owner?: StyleApplyOwner): void => {
+const disposeStyleDimApplies = (layerId: string, owner?: StyleApplyOwner): void => {
   for (const scope of ownersToSweep(owner)) {
     const boxes = applySchedulers.get(scope);
     if (!boxes) continue;
@@ -704,7 +704,9 @@ const flushStyleDimApplies = (layerId: string, owner?: StyleApplyOwner): void =>
 /** Cancel and reclaim every pending box in one owner's scope — the UI
  *  teardown hook. A trailing frame must not outlive the UI whose schedule
  *  created it, and the scope must not take another UI's boxes with it. */
-const dropAllStyleDimApplies = (owner: StyleApplyOwner = GLOBAL_STYLE_OWNER): void => {
+const disposeAllStyleDimApplies = (
+  owner: StyleApplyOwner = GLOBAL_STYLE_OWNER,
+): void => {
   const boxes = applySchedulers.get(owner);
   if (!boxes) return;
   for (const box of boxes.values()) box.raf.cancel();
@@ -714,8 +716,8 @@ const dropAllStyleDimApplies = (owner: StyleApplyOwner = GLOBAL_STYLE_OWNER): vo
 /** Release everything one UI owns: pending frames cancelled and its failure
  *  reporter detached. Idempotent — the LayerUI calls it from its own
  *  teardown and the controller calls the same method before finalize. */
-const releaseStyleApplyOwner = (owner: StyleApplyOwner): void => {
-  dropAllStyleDimApplies(owner);
+const disposeStyleApplyOwner = (owner: StyleApplyOwner): void => {
+  disposeAllStyleDimApplies(owner);
   applyFailureReporters.delete(owner);
 };
 
@@ -726,12 +728,12 @@ export {
   cancelStyleDimApply,
   commitStyleDim,
   commitStyleDimMerged,
-  dropStyleDimApplies,
+  disposeStyleDimApplies,
   flushStyleDimApply,
   flushStyleDimApplies,
   isStyleSetter,
-  needsDerivation,
-  releaseStyleApplyOwner,
+  isDerivationNeeded,
+  disposeStyleApplyOwner,
   restoreStyleDim,
   scheduleStyleDimApply,
   setStyleApplyFailureReporter,

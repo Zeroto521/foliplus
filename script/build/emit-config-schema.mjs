@@ -94,7 +94,7 @@ const OBJECTS = new Set([
   "string | CustomProvider",
 ]);
 
-const RENDER = {
+const RENDER_MAP = {
   bool: "boolean",
   number: "number",
   string: "string",
@@ -272,9 +272,9 @@ const renderType = field => {
     }
     base = field.values.map(v => `"${v}"`).join(" | ");
   } else if (PRIMITIVES.has(field.ts)) {
-    base = RENDER[field.ts];
+    base = RENDER_MAP[field.ts];
   } else if (OBJECTS.has(field.ts)) {
-    base = RENDER[field.ts];
+    base = RENDER_MAP[field.ts];
   } else {
     throw new Error(`Unknown FieldSpec.ts tag: ${JSON.stringify(field.ts)}`);
   }
@@ -662,7 +662,7 @@ export {
   main,
   runMain,
   renderShape,
-  RENDER,
+  RENDER_MAP,
   IMPORTS,
   PRIMITIVES,
   OBJECTS,

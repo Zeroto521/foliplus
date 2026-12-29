@@ -3,15 +3,15 @@ import { initMocks, makeEnv, makeManagerMock } from "./setup.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/MeasureControl/const.js";
 import { CircleMode } from "#control/MeasureControl/mode/index.js";
-import type { attachCircleUI as CircleAttach } from "#control/MeasureControl/ui/index.js";
+import type { attachCircleUi as CircleAttach } from "#control/MeasureControl/ui/index.js";
 
-// Capture attachCircleUI's opts so the start/restore callbacks
+// Capture attachCircleUi's opts so the start/restore callbacks
 // (onDelete, onUpdate, onEnd) can be exercised directly.
-const { attachCircleUIMock } = vi.hoisted(() => ({
-  attachCircleUIMock: vi.fn(
+const { attachCircleUiMock } = vi.hoisted(() => ({
+  attachCircleUiMock: vi.fn(
     (mgr: unknown, opts: Parameters<typeof CircleAttach>[1]) => {
       capturedCircleOpts = opts;
-      // Simulate the real attachCircleUI, which self-registers its dispose via
+      // Simulate the real attachCircleUi, which self-registers its dispose via
       // registerFinalized (delete and clearAll both run it).
       const cleanup = () => {};
       (
@@ -26,7 +26,7 @@ let capturedCircleOpts: Parameters<typeof CircleAttach>[1] | null = null;
 vi.mock("#control/MeasureControl/ui/index.js", async importOriginal => {
   const actual =
     await importOriginal<typeof import("#control/MeasureControl/ui/index.js")>();
-  return { ...actual, attachCircleUI: attachCircleUIMock };
+  return { ...actual, attachCircleUi: attachCircleUiMock };
 });
 
 beforeEach(() => {
@@ -174,7 +174,7 @@ describe("CircleMode — start drawing flow", () => {
       expect(manager.store.all()[0].radius).toBeGreaterThan(0);
       expect(manager.store.add).toHaveBeenCalled();
 
-      // Exercise the start-path onDelete captured by attachCircleUI so the
+      // Exercise the start-path onDelete captured by attachCircleUi so the
       // store.remove line is covered.
       expect(capturedCircleOpts).toBeDefined();
       const circleId = manager.store.all()[0].id;
@@ -229,7 +229,7 @@ describe("CircleMode — restore wiring", () => {
     expect(typeof manager.editHandles.get("c_wire")!.dispose).toBe("function");
     // Verify the onDelete callback works by calling it directly
     manager.store.all().push({ id: "c_wire", type: "circle" });
-    // The onDelete callback is inside attachCircleUI's closure.
+    // The onDelete callback is inside attachCircleUi's closure.
     // We can verify the data model by checking that the restore
     // doesn't modify measurements (it only rebuilds layers).
     expect(manager.store.all().length).toBe(1);

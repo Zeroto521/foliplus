@@ -24,7 +24,7 @@ const nudgeDirection = (key: string): { x: number; y: number } =>
 
 /** True while the crop box is open and being edited (not locked). */
 const isEditing = (m: ExportHost): boolean => {
-  return !!m.cropState && !m.cropState.locked;
+  return !!m.cropState && !m.cropState.isLocked;
 };
 
 /** Apply a new rect: update state, box style, and (optionally) the size hint. */
@@ -73,10 +73,13 @@ const nudgeCropBoxDelta = (m: ExportHost, dx: number, dy: number) => {
 /** Nudge the unlocked crop box by NUDGE_STEP px in an arrow direction. */
 const nudgeCropBox = (m: ExportHost, key: string) => {
   if (!m.isEditing()) return;
-  const d = nudgeDirection(key);
+  const direction = nudgeDirection(key);
   // Call through the instance so a test that replaces
   // manager.nudgeCropBoxDelta still intercepts.
-  m.nudgeCropBoxDelta(d.x * CONST.CROP.NUDGE_STEP, d.y * CONST.CROP.NUDGE_STEP);
+  m.nudgeCropBoxDelta(
+    direction.x * CONST.CROP.NUDGE_STEP,
+    direction.y * CONST.CROP.NUDGE_STEP,
+  );
 };
 
 /** Stop the smooth-nudge loop. Also clears the suppressed-transition
@@ -127,17 +130,20 @@ const nudgeStart = (m: ExportHost, key: string) => {
   const pressTime = performance.now();
   m.nudgeLoop = rafLoop(
     (k?: string) => {
-      const d = nudgeDirection(k ?? key);
+      const direction = nudgeDirection(k ?? key);
       if (syncFrame) {
         syncFrame = false;
-        m.nudgeCropBoxDelta(d.x * CONST.CROP.NUDGE_STEP, d.y * CONST.CROP.NUDGE_STEP);
+        m.nudgeCropBoxDelta(
+          direction.x * CONST.CROP.NUDGE_STEP,
+          direction.y * CONST.CROP.NUDGE_STEP,
+        );
       } else if (performance.now() - pressTime > CONST.CROP.NUDGE_HOLD_DELAY) {
         // Carry the fractional remainder with the sign of the motion. A plain
         // `(acc + perFrame) % 1` keeps the remainder positive, so `Math.floor`
         // on the negative directions takes one extra pixel every frame:
         // left/up moved ~20% faster than right/down.
-        const stepX = accX + d.x * perFrame;
-        const stepY = accY + d.y * perFrame;
+        const stepX = accX + direction.x * perFrame;
+        const stepY = accY + direction.y * perFrame;
         const dx = Math.trunc(stepX);
         const dy = Math.trunc(stepY);
         accX = stepX - dx;
@@ -163,25 +169,25 @@ const nudgeStart = (m: ExportHost, key: string) => {
   m.nudgeLoop.start(key);
 };
 
-/** Check pixel limit and set pixelOverLimit flag. The limit judges the
+/** Check pixel limit and set isPixelOverLimit flag. The limit judges the
  *  exported image (crop CSS size × export scale, rounded exactly as the
  *  renderer rounds it), so the editing hint and the export refusal agree.
  *  Strictly greater than max_pixels is over; equal is allowed. */
 const checkPixelLimit = (m: ExportHost, r: CropRect) => {
   const size = exportedPixelSize(r, resolveExportScale());
-  m.pixelOverLimit =
+  m.isPixelOverLimit =
     CONFIG.maxPixels != null && size.width * size.height > CONFIG.maxPixels;
 };
 
 const onPointerDown = (m: ExportHost, event: PointerEvent) => {
   const st = m.cropState;
-  if (!st || st.locked) return;
+  if (!st || st.isLocked) return;
   // One gesture at a time. A second pointer arriving mid-drag would overwrite
   // both cleanups below, leaking the first pair: the document drag listeners
   // and the page-level interrupt subscription would never be released, and the
   // first pointer's session would be unreachable. The slider primitive states
   // the same rule for the same reason.
-  if (m.dragState.dragging) return;
+  if (m.dragState.isDragging) return;
   const target = event.target as HTMLElement;
   let type: string | null = null;
   if (target.classList.contains(CONST.CLASSES.HANDLE)) {
@@ -230,7 +236,7 @@ const onPointerDown = (m: ExportHost, event: PointerEvent) => {
     }
   }
 
-  m.dragState.dragging = true;
+  m.dragState.isDragging = true;
   m.dragState.dragType = type;
   m.dragState.pointerId = event.pointerId ?? null;
   // Disable the box transition during drag so it tracks the cursor
@@ -253,7 +259,7 @@ const onPointerDown = (m: ExportHost, event: PointerEvent) => {
 
 const onPointerMove = (m: ExportHost, event: PointerEvent) => {
   const st = m.cropState;
-  if (!st || !m.dragState.dragging) return;
+  if (!st || !m.dragState.isDragging) return;
   // The move carries the truth about the button: `buttons === 0` means the
   // release already happened, somewhere this page could not hear it. The
   // session ends the gesture and this move is not applied.
@@ -271,40 +277,46 @@ const onPointerMove = (m: ExportHost, event: PointerEvent) => {
   m.dragState.lastY = event.clientY;
   const mapRect = m.mapContainer.getBoundingClientRect();
   const cur = st.rect;
-  const r = Object.assign({}, cur);
+  const nextRect = Object.assign({}, cur);
   if (type === "move") {
-    r.left = Math.max(0, Math.min(mapRect.width - r.width, cur.left + dx));
-    r.top = Math.max(0, Math.min(mapRect.height - r.height, cur.top + dy));
+    nextRect.left = Math.max(
+      0,
+      Math.min(mapRect.width - nextRect.width, cur.left + dx),
+    );
+    nextRect.top = Math.max(
+      0,
+      Math.min(mapRect.height - nextRect.height, cur.top + dy),
+    );
   } else if (type) {
     if (["tl", "l", "bl"].includes(type)) {
       const maxDx = cur.width - CONST.CROP.MIN_SIZE;
-      const a = Math.max(-cur.left, Math.min(dx, maxDx));
-      r.left = cur.left + a;
-      r.width = cur.width - a;
+      const delta = Math.max(-cur.left, Math.min(dx, maxDx));
+      nextRect.left = cur.left + delta;
+      nextRect.width = cur.width - delta;
     }
     if (["tr", "r", "br"].includes(type)) {
       const maxDx = mapRect.width - (cur.left + cur.width);
       const minDx = CONST.CROP.MIN_SIZE - cur.width;
-      const a = Math.max(minDx, Math.min(dx, maxDx));
-      r.width = cur.width + a;
+      const delta = Math.max(minDx, Math.min(dx, maxDx));
+      nextRect.width = cur.width + delta;
     }
     if (["tl", "t", "tr"].includes(type)) {
       const maxDy = cur.height - CONST.CROP.MIN_SIZE;
-      const a = Math.max(-cur.top, Math.min(dy, maxDy));
-      r.top = cur.top + a;
-      r.height = cur.height - a;
+      const delta = Math.max(-cur.top, Math.min(dy, maxDy));
+      nextRect.top = cur.top + delta;
+      nextRect.height = cur.height - delta;
     }
     if (["bl", "b", "br"].includes(type)) {
       const maxDy = mapRect.height - (cur.top + cur.height);
       const minDy = CONST.CROP.MIN_SIZE - cur.height;
-      const a = Math.max(minDy, Math.min(dy, maxDy));
-      r.height = cur.height + a;
+      const delta = Math.max(minDy, Math.min(dy, maxDy));
+      nextRect.height = cur.height + delta;
     }
   }
-  st.rect = r;
-  m.updateBoxStyle(st.box, r);
+  st.rect = nextRect;
+  m.updateBoxStyle(st.box, nextRect);
   // Only update the hint when the size changes (resize), not on pure move
-  if (type !== "move") m.showHintWithInfo(r, m.T("hint_unlocked"));
+  if (type !== "move") m.showHintWithInfo(nextRect, m.T("hint_unlocked"));
 };
 
 /** The one restore path. Every ending arrives here through the drag session —
@@ -316,10 +328,10 @@ const finishCropDrag = (m: ExportHost) => {
   const event = m.dragEndEvent;
   m.dragEndEvent = null;
   m.dragSession = null;
-  const wasDragging = m.dragState.dragging;
+  const wasDragging = m.dragState.isDragging;
   const pointerId = m.dragState.pointerId;
   const captureTarget = m.dragState.captureTarget;
-  m.dragState.dragging = false;
+  m.dragState.isDragging = false;
   m.dragState.dragType = null;
   m.dragState.pointerId = null;
   m.dragState.captureTarget = null;
@@ -382,11 +394,11 @@ const onPointerCancel = (m: ExportHost, event: PointerEvent) => {
 
 const onKeyDown = (m: ExportHost, event: KeyboardEvent) => {
   if (event.key === "Escape") {
-    if (m.cropState?.locked) m.unlockCropBox();
+    if (m.cropState?.isLocked) m.unlockCropBox();
     else m.removeCropBox();
   } else if (event.key === "Enter") {
     if (m.isEditing()) m.lockCropBox();
-    else if (m.cropState?.locked) m.doExport();
+    else if (m.cropState?.isLocked) m.startExport();
   } else if (event.key === "r" || event.key === "R") {
     // R: reset the crop box to the default centered size. Stop any
     // running nudge loop first so the box stays put after reset instead

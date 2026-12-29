@@ -11,14 +11,14 @@ import {
   fileContent,
   filesChanged,
   findMergeReverts,
-  loadAllowlist,
+  loadAllowlistPins,
   main,
   mergeTreeOf,
   normalizeRepoPath,
   parentsOf,
-  parseArgs,
+  parseMergeFidelityArgs,
   patchHunks,
-  patchPreservesMain,
+  patchPreservesMainOrNull,
   scanMergeReverts,
   staleAllowlist,
   staleNewEntries,
@@ -347,9 +347,9 @@ describe("findMergeReverts (pure detection)", () => {
   }, 30000);
 });
 
-describe("parseArgs / help", () => {
+describe("parseMergeFidelityArgs / help", () => {
   it("parses --base and --main and --cwd", () => {
-    const opts = parseArgs([
+    const opts = parseMergeFidelityArgs([
       "--base=abc",
       "--main=def",
       "--cwd=/repo",
@@ -364,7 +364,7 @@ describe("parseArgs / help", () => {
   it("main prints help and returns 0 with --help", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
-      const code = main(parseArgs(["--help"]));
+      const code = main(parseMergeFidelityArgs(["--help"]));
       expect(code).toBe(0);
       expect(log).toHaveBeenCalled();
     } finally {
@@ -389,7 +389,11 @@ describe("main (CLI, real throwaway git repo)", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
       const code = main(
-        parseArgs([`--cwd=${repo}`, `--base=${baseRef}`, `--main=${mainRef}`]),
+        parseMergeFidelityArgs([
+          `--cwd=${repo}`,
+          `--base=${baseRef}`,
+          `--main=${mainRef}`,
+        ]),
       );
       expect(code).toBe(1);
       const printed = log.mock.calls.map(c => c.join(" ")).join("\n");
@@ -414,7 +418,7 @@ describe("main (CLI, real throwaway git repo)", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const code = main(
-        parseArgs([
+        parseMergeFidelityArgs([
           `--cwd=${repo}`,
           `--base=${baseRef}`,
           `--main=${mainRef}`,
@@ -448,7 +452,11 @@ describe("main (CLI, real throwaway git repo)", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const code = main(
-        parseArgs([`--cwd=${repo}`, `--base=${baseRef}`, `--main=${mainRef}`]),
+        parseMergeFidelityArgs([
+          `--cwd=${repo}`,
+          `--base=${baseRef}`,
+          `--main=${mainRef}`,
+        ]),
       );
       expect(code).toBe(0);
     } finally {
@@ -477,7 +485,7 @@ describe("main (CLI, real throwaway git repo)", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const code = main(
-        parseArgs([
+        parseMergeFidelityArgs([
           `--cwd=${repo}`,
           `--base=${baseRef}`,
           `--main=${mainRef}`,
@@ -519,7 +527,7 @@ describe("main (CLI, real throwaway git repo)", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
       const code = main(
-        parseArgs([
+        parseMergeFidelityArgs([
           `--cwd=${repo}`,
           `--base=${baseRef}`,
           `--main=${mainRef}`,
@@ -543,7 +551,11 @@ describe("main (CLI, real throwaway git repo)", () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
       const code = main(
-        parseArgs([`--cwd=${repo}`, `--base=${baseRef}`, `--main=${mainRef}`]),
+        parseMergeFidelityArgs([
+          `--cwd=${repo}`,
+          `--base=${baseRef}`,
+          `--main=${mainRef}`,
+        ]),
       );
       expect(code).toBe(0);
     } finally {
@@ -580,21 +592,23 @@ describe("patch hunk preservation", () => {
 
   it("accepts added lines with branch-side affixes in order", () => {
     const patch = ["@@ -1 +1 @@", "+first", "@@ -3 +3 @@", "+second"].join("\n");
-    expect(patchPreservesMain(patch, "prefix first suffix\nsecond extra\n")).toBe(true);
-    expect(patchPreservesMain(patch, "second\nfirst\n")).toBe(false);
+    expect(patchPreservesMainOrNull(patch, "prefix first suffix\nsecond extra\n")).toBe(
+      true,
+    );
+    expect(patchPreservesMainOrNull(patch, "second\nfirst\n")).toBe(false);
   });
 
   it("treats deletion-only hunks as preserved only when the line is absent", () => {
     const patch = "@@ -1 +0,0 @@\n-remove\n";
-    expect(patchPreservesMain(patch, "keep\n")).toBe(true);
-    expect(patchPreservesMain(patch, "remove\nkeep\n")).toBe(false);
+    expect(patchPreservesMainOrNull(patch, "keep\n")).toBe(true);
+    expect(patchPreservesMainOrNull(patch, "remove\nkeep\n")).toBe(false);
   });
 
   it("does not flag the #1500 role-aggregate deletion carried by a merge", () => {
     // Regression from #1500: main deleted buildRoleTables (27 lines) and the
     // merge result kept that deletion while adding the barrel import. The
     // deleted block's `const layout = ui.c.folderView;` / `};` also appear
-    // elsewhere, which used to make removedLinesAbsent report a false revert.
+    // elsewhere, which used to make areRemovedLinesAbsent report a false revert.
     const patch = [
       "@@ -422,27 +417,0 @@ const sameStamp = (a, b) => a === b;",
       "-/** Build every role's table in ONE pass over the registry. */",
@@ -620,7 +634,7 @@ describe("patch hunk preservation", () => {
       "  method() {}",
       "};",
     ].join("\n");
-    expect(patchPreservesMain(patch, result)).toBe(true);
+    expect(patchPreservesMainOrNull(patch, result)).toBe(true);
   });
 
   it("keeps a generalized deletion-only hunk when its generic lines exist elsewhere", () => {
@@ -646,7 +660,7 @@ describe("patch hunk preservation", () => {
       "  method() {}",
       "}",
     ].join("\n");
-    expect(patchPreservesMain(patch, result)).toBe(true);
+    expect(patchPreservesMainOrNull(patch, result)).toBe(true);
   });
 
   it("flags a real revert of the deleted block, even with generic lines", () => {
@@ -666,14 +680,14 @@ describe("patch hunk preservation", () => {
       "  return layout;",
       "};",
     ].join("\n");
-    expect(patchPreservesMain(patch, result)).toBe(false);
+    expect(patchPreservesMainOrNull(patch, result)).toBe(false);
   });
 
   it("keeps a deletion whose block was reformatted in the merge result", () => {
     // Branch-side formatting (indent / line endings) is not a revert: the
     // normalized block differs, so no contiguous match fires.
     const patch = ["@@ -1,2 +0,0 @@", "-const a = 1;", "-const b = 2;"].join("\n");
-    expect(patchPreservesMain(patch, "const a=1;\nconst b  =  2;\n")).toBe(true);
+    expect(patchPreservesMainOrNull(patch, "const a=1;\nconst b  =  2;\n")).toBe(true);
   });
 
   it("flags a block restored with trailing comments or blank lines", () => {
@@ -699,19 +713,19 @@ describe("patch hunk preservation", () => {
       "  return layout;",
       "};",
     ].join("\n");
-    expect(patchPreservesMain(patch, annotated)).toBe(false);
-    expect(patchPreservesMain(patch, blankInserted)).toBe(false);
+    expect(patchPreservesMainOrNull(patch, annotated)).toBe(false);
+    expect(patchPreservesMainOrNull(patch, blankInserted)).toBe(false);
   });
 
   it("treats a pure-punctuation deletion as non-evidence", () => {
     // Coverage for the evidence.length === 0 arm: deleting only `};` / `}`
     // cannot be a revert — those lines exist in every file.
     const patch = "@@ -1,2 +0,0 @@\n-};\n-}\n";
-    expect(patchPreservesMain(patch, "const x = 1;\n};\n")).toBe(true);
+    expect(patchPreservesMainOrNull(patch, "const x = 1;\n};\n")).toBe(true);
   });
 
   it("returns null for patches without textual hunks", () => {
-    expect(patchPreservesMain("Binary files differ\n", "binary")).toBeNull();
+    expect(patchPreservesMainOrNull("Binary files differ\n", "binary")).toBeNull();
   });
 });
 
@@ -958,18 +972,22 @@ describe("content-level merge fidelity", () => {
   }, 30000);
 
   it("reports allowlist entries that suppressed nothing", () => {
-    expect(staleAllowlist(["F.txt", "G.txt"], new Set(["F.txt"]))).toEqual(["G.txt"]);
-    expect(staleAllowlist([], new Set())).toEqual([]);
+    const allow = (files: string[]) => new Map(files.map(f => [f, new Set()]));
+    expect(staleAllowlist(allow(["F.txt", "G.txt"]), new Set(["F.txt"]))).toEqual([
+      "G.txt",
+    ]);
+    expect(staleAllowlist(new Map(), new Set())).toEqual([]);
   });
 
   it("enforces only the entries this branch added", () => {
     const previous = new Set(["old.txt"]);
+    const allow = (files: string[]) => new Map(files.map(f => [f, new Set()]));
     expect(
-      staleNewEntries(["old.txt", "new.txt"], previous, new Set(["new.txt"])),
+      staleNewEntries(allow(["old.txt", "new.txt"]), previous, new Set(["new.txt"])),
     ).toEqual([]);
-    expect(staleNewEntries(["old.txt", "new.txt"], previous, new Set())).toEqual([
-      "new.txt",
-    ]);
+    expect(staleNewEntries(allow(["old.txt", "new.txt"]), previous, new Set())).toEqual(
+      ["new.txt"],
+    );
   });
 });
 describe("low-level git helpers", () => {
@@ -1004,7 +1022,7 @@ describe("checked-in merge-fidelity allowlist", () => {
     const path = "script/check/merge-fidelity-allowlist.json";
     // The ref reader returns the file set; the loader also carries the pins.
     expect(allowlistAtRef("HEAD", path, process.cwd())).toEqual(
-      new Set(loadAllowlist(path, process.cwd()).keys()),
+      new Set(loadAllowlistPins(path, process.cwd()).keys()),
     );
   });
 
@@ -1045,12 +1063,12 @@ describe("checked-in merge-fidelity allowlist", () => {
 describe("allowlist validation", () => {
   it("accepts an absent allowlist and normalizes a relative file", () => {
     const { repo } = makeErrorRepo();
-    expect(loadAllowlist(null, repo)).toEqual(new Map());
+    expect(loadAllowlistPins(null, repo)).toEqual(new Map());
     writeFileSync(
       join(repo, "allow.json"),
       JSON.stringify([{ file: ".\\nested\\F.txt", reason: "reviewed" }]),
     );
-    expect(loadAllowlist("allow.json", repo)).toEqual(
+    expect(loadAllowlistPins("allow.json", repo)).toEqual(
       new Map([["nested/F.txt", new Set()]]),
     );
   });
@@ -1059,19 +1077,19 @@ describe("allowlist validation", () => {
     const { repo } = makeErrorRepo();
     const allowPath = join(repo, "allow.json");
     writeFileSync(allowPath, JSON.stringify([{ file: "F.txt", reason: "reviewed" }]));
-    expect(loadAllowlist(allowPath, repo)).toEqual(new Map([["F.txt", new Set()]]));
+    expect(loadAllowlistPins(allowPath, repo)).toEqual(new Map([["F.txt", new Set()]]));
   });
 
   it("rethrows a non-missing allowlist read error", () => {
     const { repo } = makeErrorRepo();
     mkdirSync(join(repo, "allow.json"));
-    expect(() => loadAllowlist("allow.json", repo)).toThrow();
+    expect(() => loadAllowlistPins("allow.json", repo)).toThrow();
   });
 
   it("rejects a non-array document", () => {
     const { repo } = makeErrorRepo();
     writeFileSync(join(repo, "allow.json"), JSON.stringify({}));
-    expect(() => loadAllowlist("allow.json", repo)).toThrow(
+    expect(() => loadAllowlistPins("allow.json", repo)).toThrow(
       "merge-fidelity allowlist must be a JSON array",
     );
   });
@@ -1082,7 +1100,7 @@ describe("allowlist validation", () => {
       join(repo, "allow.json"),
       JSON.stringify([{ file: "F.txt", reason: "" }]),
     );
-    expect(() => loadAllowlist("allow.json", repo)).toThrow(
+    expect(() => loadAllowlistPins("allow.json", repo)).toThrow(
       "each merge-fidelity allowlist entry needs { file, reason }",
     );
   });
@@ -1092,7 +1110,7 @@ describe("argument and environment errors", () => {
   it("reports an unknown argument", () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      parseArgs(["--unknown"]);
+      parseMergeFidelityArgs(["--unknown"]);
       expect(error).toHaveBeenCalledWith("[merge-fidelity] unknown arg: --unknown");
     } finally {
       error.mockRestore();
@@ -1106,7 +1124,9 @@ describe("argument and environment errors", () => {
     mkdirSync(join(repo, "allow.json"));
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      expect(main(parseArgs([`--cwd=${repo}`, "--allowlist=allow.json"]))).toBe(2);
+      expect(
+        main(parseMergeFidelityArgs([`--cwd=${repo}`, "--allowlist=allow.json"])),
+      ).toBe(2);
       expect(error).toHaveBeenCalledWith(
         expect.stringContaining("[merge-fidelity] cannot read allowlist:"),
       );
@@ -1120,11 +1140,11 @@ describe("argument and environment errors", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      expect(loadAllowlist("missing.json", repo)).toEqual(new Map());
+      expect(loadAllowlistPins("missing.json", repo)).toEqual(new Map());
       expect(warn).toHaveBeenCalledWith(
         "[merge-fidelity] allowlist not found: missing.json; treating as empty",
       );
-      main(parseArgs([`--cwd=${repo}`, "--allowlist=missing.json"]));
+      main(parseMergeFidelityArgs([`--cwd=${repo}`, "--allowlist=missing.json"]));
       expect(error.mock.calls.flat().join(" ")).not.toContain("cannot read allowlist");
     } finally {
       warn.mockRestore();
@@ -1136,7 +1156,7 @@ describe("argument and environment errors", () => {
     const { repo } = makeErrorRepo();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     try {
-      expect(main(parseArgs([`--cwd=${repo}`, "--main=missing"]))).toBe(2);
+      expect(main(parseMergeFidelityArgs([`--cwd=${repo}`, "--main=missing"]))).toBe(2);
       expect(error).toHaveBeenCalledWith(
         `[merge-fidelity] git merge-base failed for missing..HEAD in ${repo}`,
       );

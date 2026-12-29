@@ -10,8 +10,8 @@ import { CLASSES, containerId } from "#control/FullscreenControl/const.js";
 describe("const.js", () => {
   it("CLASSES has expected keys", () => {
     expect(CLASSES.PSEUDO_FULLSCREEN).toBe("leaflet-pseudo-fullscreen");
-    expect(CLASSES.ZOOM_IN).toBe("foliplus-zoom-in");
-    expect(CLASSES.ZOOM_OUT).toBe("foliplus-zoom-out");
+    expect(CLASSES.ZOOM_IN).toBe("foliplus-fullscreen-zoom-in");
+    expect(CLASSES.ZOOM_OUT).toBe("foliplus-fullscreen-zoom-out");
     expect(CLASSES.TOGGLE).toBe("foliplus-fullscreen-toggle");
     expect(PANEL_CLASS.HIDDEN).toBe("foliplus-hidden");
   });

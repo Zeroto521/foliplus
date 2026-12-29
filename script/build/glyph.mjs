@@ -8,7 +8,7 @@
  */
 
 /** Bundle size status markers (over/trivial/low/up/down/same/new/missing). */
-const STATUS = {
+const STATUS_GLYPH = {
   over: "✗",
   trivial: "≈",
   low: "⚠",
@@ -19,11 +19,12 @@ const STATUS = {
   missing: "?",
 };
 
-/** Warning (U+26A0 without the emoji variation selector). */
-const WARN = "⚠";
+/** Warning (U+26A0 without the emoji variation selector) — the one glyph for
+ *  the low-margin warning, shared with the status table above. */
+const WARN = STATUS_GLYPH.low;
 /** Success / all-good. */
 const OK = "✓";
-/** Failure. */
-const FAIL = "✗";
+/** Failure — the one glyph for the over-threshold marker. */
+const FAIL = STATUS_GLYPH.over;
 
-export { FAIL, OK, STATUS, WARN };
+export { FAIL, OK, STATUS_GLYPH, WARN };

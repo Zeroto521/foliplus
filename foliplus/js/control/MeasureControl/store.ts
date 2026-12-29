@@ -21,7 +21,7 @@ class MeasureStore {
   private readonly config: ConfigMeasure;
   private readonly T: (key: string) => string;
   private readonly onContentChanged: () => void;
-  private warned = false;
+  private hasWarned = false;
   private readonly record: MeasureRecord;
 
   constructor(map: L.Map, env: ControlEnv, onContentChanged: () => void) {
@@ -78,8 +78,8 @@ class MeasureStore {
     // (quota taken by other tabs, third-party storage off) and cannot be fixed
     // from the page. The data stays live in memory and on the map; only the
     // reload-restorable copy is lost.
-    if (!this.record.write(this.list) && !this.warned) {
-      this.warned = true;
+    if (!this.record.write(this.list) && !this.hasWarned) {
+      this.hasWarned = true;
       this.map.foliplus?.hint.set(this.config.name, "", this.T("err_not_saved"), {
         duration: HINT_DURATION.PERSIST,
       });

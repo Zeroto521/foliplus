@@ -56,7 +56,7 @@ const resolveRoot = (argv = process.argv.slice(2)) => {
  * prefix — `.claude/` and similar siblings are not in the program's include
  * set and can never surface here.
  */
-const PRODUCTION = /^foliplus\//;
+const PRODUCTION_PATH_RE = /^foliplus\//;
 
 /**
  * The subset of spawnSync's result this script reads. Looser than
@@ -104,7 +104,7 @@ const filterProduction = blocks => {
   const gated = [];
   let filtered = 0;
   for (const block of blocks) {
-    if (PRODUCTION.test(block.path)) filtered += 1;
+    if (PRODUCTION_PATH_RE.test(block.path)) filtered += 1;
     else gated.push(block);
   }
   return { gated, filtered };
@@ -191,9 +191,6 @@ const main = ({
  * @param {string | undefined} argv1 node's `process.argv[1]`
  * @returns {boolean}
  */
-// Kept for the existing import surface; the primitive is isEntry.
-const isMain = isEntry;
-
 // The module's only load-time side effect. One expression, so the decision and
 // the action sit on the same line and importing the module leaves nothing
 // behind.
@@ -205,4 +202,4 @@ process.exitCode = isEntry(import.meta.url, process.argv[1])
   ? main()
   : process.exitCode;
 
-export { PRODUCTION, filterProduction, isMain, main, parseErrors, resolveRoot, runTsc };
+export { PRODUCTION_PATH_RE, filterProduction, main, parseErrors, resolveRoot, runTsc };

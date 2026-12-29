@@ -226,6 +226,7 @@ export {
   DEFAULT_GLYPH,
   DEFAULT_GLYPH_PREFIX,
   coerceGlyphPrefix,
+  faToken,
   glyphAvailable,
   glyphHtml,
   isGlyphSyntax,

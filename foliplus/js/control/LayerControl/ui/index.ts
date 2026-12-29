@@ -80,8 +80,8 @@ import {
 } from "./style/markerColor.js";
 import { applySizeToLayer } from "./style/size.js";
 import {
-  dropStyleDimApplies,
-  releaseStyleApplyOwner,
+  disposeStyleApplyOwner,
+  disposeStyleDimApplies,
   setStyleApplyFailureReporter,
 } from "./style/styleBag.js";
 import type { LayerUI as LayerUISurface } from "./surface.js";
@@ -541,16 +541,16 @@ class LayerUI implements LayerUISurface {
    *  label — in one pass) so a churning map cannot accumulate boxes keyed by
    *  dead ids. Manager drives this from `unregisterLayer` — the single drop
    *  hook — and the drop is scoped to this UI. */
-  dropStyleDimApplies(layerId: string) {
-    return dropStyleDimApplies(layerId, this);
+  disposeStyleDimApplies(layerId: string) {
+    return disposeStyleDimApplies(layerId, this);
   }
   /** Release everything this UI owns in the style-apply scheduler: pending
    *  frames cancelled and the failure reporter detached. Scoped to this UI —
    *  another map's in-flight writes are not touched. Idempotent; the
    *  controller calls it on destroy and `unbindEvents` calls it on a
    *  standalone teardown. */
-  releaseStyleApplies() {
-    return releaseStyleApplyOwner(this);
+  disposeStyleApplies() {
+    return disposeStyleApplyOwner(this);
   }
   /** Spy-sensitive entry point: the CONTROL_ATTACHED re-entry test asserts this
    *  ran, and `vi.spyOn` needs a method on the instance (an imported function

@@ -36,15 +36,14 @@
  *   exits 1 when any are found.
  */
 import { runCli } from "../args.mjs";
-import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
+import { repoRoot, resolveJsRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { maskNonCode } from "./lexical-mask.mjs";
 import { collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
-const CONST_REL = path.join("foliplus", "js", "core", "event", "const.ts");
-const DOC_REL = path.join("doc", "source", "guide", "event-bus.md");
-const JS_REL = path.join("foliplus", "js");
+const EVENTS_CONST_REL = path.join("foliplus", "js", "core", "event", "const.ts");
+const EVENT_DOC_REL = path.join("doc", "source", "guide", "event-bus.md");
 /** Files that name every event as a declaration: the dictionary itself and the
  *  payload map. Counting their mentions would make every entry look referenced,
  *  so an event nothing ever publishes could never be caught. */
@@ -71,8 +70,9 @@ const EVENT_REFERENCES_FLOOR = 50;
 const EVENTS_ENTRIES_FLOOR = 10;
 /** `foliplus:<domain>:<action>` with every segment kebab-case. Three
  *  colon-separated segments; an empty segment (e.g. `foliplus:layer:`) fails. */
-const LAYER_PREFIX = "foliplus:layer:";
-const NAME_RE = /^foliplus:([a-z0-9]+(?:-[a-z0-9]+)*):([a-z0-9]+(?:-[a-z0-9]+)*)$/;
+const LAYER_VALUE_PREFIX = "foliplus:layer:";
+const EVENT_NAME_RE =
+  /^foliplus:([a-z0-9]+(?:-[a-z0-9]+)*):([a-z0-9]+(?:-[a-z0-9]+)*)$/;
 
 /** `EVENTS.<KEY>` in code, never in a comment or a string. */
 const EVENT_REFERENCE_RE = /\bEVENTS\.([A-Z_0-9]+)\b/g;
@@ -157,7 +157,7 @@ const findEventNameDrift = (entries, knownDomains) => {
   const violations = [];
   let hasLayer = false;
   for (const { key, value, line = 0 } of entries) {
-    if (!NAME_RE.test(value)) {
+    if (!EVENT_NAME_RE.test(value)) {
       violations.push({
         key,
         value,
@@ -189,7 +189,7 @@ const findEventNameDrift = (entries, knownDomains) => {
   // well-formed value in a domain that happens to be published).
   for (const { key, value, line = 0 } of entries) {
     const isLayerKey = key.startsWith("LAYER_");
-    const isLayerValue = value.startsWith(LAYER_PREFIX);
+    const isLayerValue = value.startsWith(LAYER_VALUE_PREFIX);
     if (isLayerKey && !isLayerValue) {
       violations.push({
         key,
@@ -417,7 +417,7 @@ const findScanFloorViolations = ({ fileCount, referenceCount, entryCount }) => {
  *  @returns Record<repo-relative posix path, source text> */
 const productionSources = root => {
   const sources = {};
-  for (const file of collectSources(path.join(root, JS_REL), { suffixes: [".ts"] })) {
+  for (const file of collectSources(resolveJsRoot(root), { suffixes: [".ts"] })) {
     if (file.endsWith(".d.ts")) continue;
     const rel = path.relative(root, file).split(path.sep).join("/");
     if (DECLARATION_RELS.has(rel)) continue;
@@ -429,11 +429,11 @@ const productionSources = root => {
 /** CLI entry — reads the real const.ts and feeds parseEvents into the pure
  *  checker. Only runs when executed directly, never when a test imports this. */
 const main = (root = repoRoot(import.meta.url)) => {
-  const file = path.join(root, CONST_REL);
-  const docFile = path.join(root, DOC_REL);
+  const file = path.join(root, EVENTS_CONST_REL);
+  const docFile = path.join(root, EVENT_DOC_REL);
   const rel = path.relative(root, file).split(path.sep).join("/");
   const docRel = path.relative(root, docFile).split(path.sep).join("/");
-  const jsRel = path.relative(root, path.join(root, JS_REL)).split(path.sep).join("/");
+  const jsRel = path.relative(root, resolveJsRoot(root)).split(path.sep).join("/");
   const source = fs.readFileSync(file, "utf8");
   const entries = parseEvents(source);
   const knownDomains = new Set(entries.map(e => e.value.split(":")[1]).filter(Boolean));
@@ -478,7 +478,7 @@ const main = (root = repoRoot(import.meta.url)) => {
 runCli(argv => main(resolveScanRoot(argv[0], import.meta.url)), import.meta.url);
 
 export {
-  NAME_RE,
+  EVENT_NAME_RE,
   DECLARATION_RELS,
   NO_EMITTER_DECLARATIONS,
   SCANNED_FILES_FLOOR,

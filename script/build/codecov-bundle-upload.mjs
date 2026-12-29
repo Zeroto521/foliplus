@@ -274,25 +274,25 @@ const runUpload = async ({
  *  drive the exact CLI flow with an injected argv instead of spawning a
  *  process. */
 const main = async (argv = process.argv.slice(2)) => {
-  const args = parseArgs(argv, SPEC);
-  if (args.help) {
+  const options = parseArgs(argv, SPEC);
+  if (options.help) {
     console.log(help(SPEC));
     return 0;
   }
-  if (args.errors.length) {
-    console.error(args.errors.join("\n"));
+  if (options.errors.length) {
+    console.error(options.errors.join("\n"));
     console.error(help(SPEC));
     return 1;
   }
 
   try {
     const result = await runUpload({
-      root: resolve(args.root),
-      metafile: args.metafile,
-      bundleName: args["bundle-name"],
-      out: args.out || null,
-      dryRun: Boolean(args["dry-run"]),
-      apiUrl: args["api-url"],
+      root: resolve(options.root),
+      metafile: options.metafile,
+      bundleName: options["bundle-name"],
+      out: options.out || null,
+      dryRun: Boolean(options["dry-run"]),
+      apiUrl: options["api-url"],
     });
     if (result.wrote) {
       console.log(

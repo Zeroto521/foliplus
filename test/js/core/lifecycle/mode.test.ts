@@ -86,12 +86,12 @@ describe("ModeManager", () => {
     expect(mm.getMode("Nope")).toBeNull();
   });
 
-  it("setMode emits MODE_CHANGE when mode changes", () => {
+  it("setMode emits MODE_CHANGED when mode changes", () => {
     const bus = makeBus();
     const mm = new ModeManager(bus, makeMap());
     mm.setMode("SearchControl", "addr");
     expect(bus.publish).toHaveBeenCalledWith(
-      "foliplus:mode:change",
+      "foliplus:mode:changed",
       {
         component: "SearchControl",
         mode: "addr",
@@ -100,18 +100,18 @@ describe("ModeManager", () => {
     );
   });
 
-  it("a throwing MODE_CHANGE consumer is recorded, not raised, and the lock stays applied", () => {
-    // MODE_CHANGE is a notification (see EVENT_POLICY): listeners all run,
+  it("a throwing MODE_CHANGED consumer is recorded, not raised, and the lock stays applied", () => {
+    // MODE_CHANGED is a notification (see EVENT_POLICY): listeners all run,
     // consumer failures are recorded to the diagnostic log, and the
     // producer's local sync is never interrupted — setMode must not throw
     // and must leave mode + interaction lock consistent.
     const { map, leaf } = makeMapWithLeaf();
     const bus = new EventBus();
     const seen: (string | null)[] = [];
-    bus.on(EVENTS.MODE_CHANGE, () => {
+    bus.on(EVENTS.MODE_CHANGED, () => {
       throw new Error("mode boom");
     });
-    bus.on(EVENTS.MODE_CHANGE, payload => seen.push(payload.mode));
+    bus.on(EVENTS.MODE_CHANGED, payload => seen.push(payload.mode));
     const mm = new ModeManager(bus, map);
 
     expect(() => mm.setMode("MeasureControl", "distance")).not.toThrow();

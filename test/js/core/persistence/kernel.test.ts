@@ -1,5 +1,6 @@
 // test/js/core/persistence/kernel — the generic registry: one read per record,
 // typed domain capabilities, raw passthrough and per-map isolation.
+import { asInvalidInput } from "../../fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { type DomainHandle, persistenceKernelOf } from "#core/persistence/index.js";
 
@@ -225,7 +226,11 @@ describe("persistence kernel", () => {
     for (const tag of [null, "tag", 7]) {
       expect(
         handle.transaction(tx => {
-          tx.domain("value", numberCodec, tag as never);
+          tx.domain(
+            "value",
+            numberCodec,
+            asInvalidInput<Parameters<typeof tx.domain>[2]>(tag),
+          );
         }),
         String(tag),
       ).toBe(false);
@@ -585,7 +590,9 @@ describe("persistence kernel", () => {
       {},
       { storage: memoryStorage().port },
     ).registerRecord({ key: "bad", version: 1 });
-    expect(() => generic.domain("x", {} as never)).toThrow(/parse\/serialize/);
+    expect(() =>
+      generic.domain("x", asInvalidInput<Parameters<typeof generic.domain>[1]>({})),
+    ).toThrow(/parse\/serialize/);
     const typed = persistenceKernelOf(
       {},
       { storage: memoryStorage().port },
@@ -856,7 +863,11 @@ describe("persistence kernel", () => {
       {
         message: "[PersistenceKernel] persistence transaction failed",
         event: "TX_FAILED",
-        cause: undefined,
+        // The thrown non-Error is preserved as the failure's cause: the kernel
+        // chains the original throw onto the reported Error (kernel.ts
+        // `reportTransactionFailure`), so a caller can inspect what actually
+        // failed even when it was not an Error instance.
+        cause: "plain string",
       },
     ]);
     // The hook's own throw was swallowed: the record still answers.

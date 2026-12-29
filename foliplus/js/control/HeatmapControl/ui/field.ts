@@ -36,8 +36,8 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
     ctrl.T("layer_placeholder"),
   );
 
-  ctrl.mgr.pointLayers.forEach(info => {
-    dom.el("option", { value: info.id, parent: sel }, info.name);
+  ctrl.mgr.pointLayers.forEach(pointLayer => {
+    dom.el("option", { value: pointLayer.id, parent: sel }, pointLayer.name);
   });
 
   // Python declaration: `HeatmapControl(layer=...)` names the point layer to
@@ -61,7 +61,7 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
     ctrl.mgr.selectedLayerId = ctrl.mgr.pointLayers[0].id;
     if (ctrl.extraBody) ctrl.extraBody.classList.remove(PANEL_CLASS.HIDDEN);
     writeSelectValue(sel, ctrl.mgr.selectedLayerId, {
-      placeholderClass: CONST.CLASSES.CLASS_PLACEHOLDER,
+      placeholderClass: CONST.CLASSES.CLASSES_PLACEHOLDER,
     });
     updateFieldSelector(ctrl);
     // Declared filter: the source and its field list are settled, and this is
@@ -94,7 +94,7 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
 
   if (ctrl.mgr.selectedLayerId) {
     writeSelectValue(sel, ctrl.mgr.selectedLayerId, {
-      placeholderClass: CONST.CLASSES.CLASS_PLACEHOLDER,
+      placeholderClass: CONST.CLASSES.CLASSES_PLACEHOLDER,
     });
   } else sel.selectedIndex = 0;
 
@@ -105,7 +105,7 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
       ctrl.extraBody.classList.toggle(PANEL_CLASS.HIDDEN, !ctrl.mgr.selectedLayerId);
     }
     writeSelectValue(sel, sel.value, {
-      placeholderClass: CONST.CLASSES.CLASS_PLACEHOLDER,
+      placeholderClass: CONST.CLASSES.CLASSES_PLACEHOLDER,
     });
     updateFieldSelector(ctrl);
     // A hand-picked source is the same "first open" slot as the auto-selected
@@ -129,7 +129,7 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
   };
 
   writeSelectValue(sel, sel.value, {
-    placeholderClass: CONST.CLASSES.CLASS_PLACEHOLDER,
+    placeholderClass: CONST.CLASSES.CLASSES_PLACEHOLDER,
   });
   if (ctrl.extraBody) {
     ctrl.extraBody.classList.toggle(PANEL_CLASS.HIDDEN, !ctrl.mgr.selectedLayerId);
@@ -158,7 +158,7 @@ const updateFieldSelector = (ctrl: HeatmapControlUI) => {
   if (!ctrl.fieldWrap || !ctrl.fieldSelect) return;
 
   const selected = ctrl.mgr.pointLayers.filter(
-    info => info.id === ctrl.mgr.selectedLayerId,
+    pointLayer => pointLayer.id === ctrl.mgr.selectedLayerId,
   );
   const fields = ctrl.mgr.collectFields(selected);
   // Hand the scan's field list to the manager and let it resolve the effective
@@ -185,7 +185,7 @@ const updateFieldSelector = (ctrl: HeatmapControlUI) => {
     if (ctrl.mgr.selectedLayerId && ctrl.mgr.agg !== CONST.AGG.COUNT) {
       ctrl.mgr.agg = CONST.AGG.COUNT;
       writeSelectValue(ctrl.aggSelect, CONST.AGG.COUNT, {
-        placeholderClass: CONST.CLASSES.CLASS_PLACEHOLDER,
+        placeholderClass: CONST.CLASSES.CLASSES_PLACEHOLDER,
       });
       ctrl.mgr.saveConfig();
     }
@@ -218,7 +218,7 @@ const updateFieldSelector = (ctrl: HeatmapControlUI) => {
   // the data does.
   rebuildFieldOptions(ctrl, fields, effective);
   writeSelectValue(ctrl.fieldSelect, effective, {
-    placeholderClass: CONST.CLASSES.CLASS_PLACEHOLDER,
+    placeholderClass: CONST.CLASSES.CLASSES_PLACEHOLDER,
   });
 };
 
@@ -238,7 +238,7 @@ const rebuildFieldOptions = (
   // The option list was replaced wholesale; the helper re-reads it even when
   // the value itself did not move.
   writeSelectValue(ctrl.fieldSelect, value, {
-    placeholderClass: CONST.CLASSES.CLASS_PLACEHOLDER,
+    placeholderClass: CONST.CLASSES.CLASSES_PLACEHOLDER,
   });
 };
 

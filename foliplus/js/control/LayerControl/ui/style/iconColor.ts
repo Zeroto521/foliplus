@@ -132,7 +132,7 @@ const applyIconColorToLayer = (ui: LayerUI, layerId: string): void => {
     glyph,
     hasOpacity ? opacityIntent : (declared?.colorOpacity ?? undefined),
     coerceGlyphPrefix(ui.config.iconPrefix),
-    declaredIconSizeOf(layer),
+    declaredIconSizeOf(layer, layerId),
   );
 };
 /** Write the layer's color and replay the walk.
@@ -206,7 +206,7 @@ const resetLayerIconColor = (ui: LayerUI, layerId: string): void => {
       glyph,
       declared.colorOpacity,
       coerceGlyphPrefix(ui.config.iconPrefix),
-      declaredIconSizeOf(layer),
+      declaredIconSizeOf(layer, layerId),
     );
     return;
   }
@@ -219,7 +219,7 @@ const resetLayerIconColor = (ui: LayerUI, layerId: string): void => {
       glyph,
       undefined,
       coerceGlyphPrefix(ui.config.iconPrefix),
-      declaredIconSizeOf(layer),
+      declaredIconSizeOf(layer, layerId),
     );
   } else {
     // No author paint: restore the author icon, then re-apply a user glyph
@@ -232,7 +232,7 @@ const resetLayerIconColor = (ui: LayerUI, layerId: string): void => {
         glyph,
         undefined,
         coerceGlyphPrefix(ui.config.iconPrefix),
-        declaredIconSizeOf(layer),
+        declaredIconSizeOf(layer, layerId),
       );
     }
   }

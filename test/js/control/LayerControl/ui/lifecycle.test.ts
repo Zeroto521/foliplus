@@ -294,7 +294,7 @@ describe("LayerUI lifecycle — defensive rails", () => {
       // Covers the `if (!layerInfo) return` guard: a stale id (unregistered
       // after the event was emitted, or a third-party bundle emitting an
       // id the panel does not track) must be a silent no-op, not a null
-      // deref on updateLayerItemLabel / invalidateFields.
+      // deref on invalidateFields.
       const rowsBefore = attachedPanel(ui).querySelectorAll(
         CONST.SEL.LAYER_ITEM,
       ).length;

@@ -47,7 +47,7 @@ interface OverlayPress {
   target: Node;
   reason: "outside" | "inside";
   consume(): void;
-  readonly consumed: boolean;
+  readonly isConsumed: boolean;
 }
 
 interface OverlayEntry {
@@ -105,7 +105,7 @@ interface OverlayEntry {
  *  Kept exported: the payload of the public onEscapeHandled callback. */
 interface EscapeHandled {
   /** True when a surface was closed (or an editor passthrough took the key). */
-  handled: boolean;
+  isHandled: boolean;
   /** The surface that owns the Escape, or null when nothing owned it. */
   entryId: string | null;
   /** The event target, kept so the cursor owner can tell a press inside its
@@ -177,7 +177,7 @@ interface OverlayRegistry {
   contains(entry: OverlayEntry, target: EventTarget | null): boolean;
   /** The open entry that owns `target` (containment only, ESC_PRIORITY order).
    *  Null means "no overlay owns this target": the dispatcher leaves the event
-   *  alone and still notifies subscribers with handled: false. */
+   *  alone and still notifies subscribers with isHandled: false. */
   owningEntry(target: EventTarget | null): OverlayEntry | null;
   /** Highest-ranked open entry, or null. */
   topmost(): OverlayEntry | null;
@@ -403,16 +403,16 @@ class OverlayRegistryImpl implements OverlayRegistry {
     // which is exactly what the old pressInPanel boolean answered.
     this.pressInside = open.some(item => item.inside);
 
-    const state = { consumed: false };
+    const state = { isConsumed: false };
     const press: OverlayPress = {
       phase,
       target,
       reason: "outside",
       consume: () => {
-        state.consumed = true;
+        state.isConsumed = true;
       },
-      get consumed() {
-        return state.consumed;
+      get isConsumed() {
+        return state.isConsumed;
       },
     };
 
@@ -480,7 +480,7 @@ class OverlayRegistryImpl implements OverlayRegistry {
     // the one ordering contract, so use it here too.
     const top = this.topmost();
     if (!top) {
-      this.notifyEscape({ handled: false, entryId: null, target, origin: "capture" });
+      this.notifyEscape({ isHandled: false, entryId: null, target, origin: "capture" });
       return;
     }
     if (top.escPassthroughOnEditable && isEditable(target)) {
@@ -488,7 +488,7 @@ class OverlayRegistryImpl implements OverlayRegistry {
       // nothing; the row cursor still hears today's outcome — a handled close
       // for cursor purposes — exactly once.
       this.notifyEscape({
-        handled: true,
+        isHandled: true,
         entryId: top.id,
         target,
         origin: "capture",
@@ -502,7 +502,7 @@ class OverlayRegistryImpl implements OverlayRegistry {
       event.stopPropagation();
     }
     this.notifyEscape({
-      handled: closed,
+      isHandled: closed,
       entryId: top.id,
       target,
       origin: "capture",

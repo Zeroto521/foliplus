@@ -56,11 +56,11 @@ interface GeocodeProvider {
   /** Reverse-geocode URL. Same `""` contract as `suggest`. */
   reverse(lng: number, lat: number, code: string): string;
   /** Map a raw suggest response to normalized items. */
-  normalizeSuggest(data: unknown): SuggestItem[];
+  normalizeSuggest(response: unknown): SuggestItem[];
   /** Map a raw search response to a single normalized item. */
-  normalizeSearch(data: unknown): SuggestItem | null;
+  normalizeSearch(response: unknown): SuggestItem | null;
   /** Map a raw reverse response to a display-name string. */
-  normalizeReverse(data: unknown): string;
+  normalizeReverse(response: unknown): string;
 }
 
 /** A resolved forward-geocode result (already in the map's CRS). */

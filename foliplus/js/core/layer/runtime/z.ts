@@ -38,8 +38,8 @@
 //
 // Pure: no DOM, no CONFIG, no Leaflet.
 import { PANE_ROLE, ROLE, Z_INDEX } from "../const.js";
+import type { PaneRole } from "../model/type.js";
 import type { LayerRole } from "../role.js";
-import type { PaneRole } from "./type.js";
 
 /** A layer's label pane rides one step above its own panes: the labels cover
  *  that layer's geometry, and the next layer up still covers the labels — the

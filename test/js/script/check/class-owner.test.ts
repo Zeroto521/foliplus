@@ -24,11 +24,11 @@ import {
   scanPyConsumers,
   scanUnownedConsumers,
   scanUnownedPyConsumers,
-  stripPyComments,
+  stripPyCommentsAndDocstrings,
   tokensIn,
-  walk,
   walkPy,
 } from "#script/check/class-owner.mjs";
+import { collectSources } from "#script/check/source-scan.mjs";
 
 /** Build a throwaway `foliplus/js` tree with the given source files. */
 const tempRoot = (files: Record<string, string>) => {
@@ -374,7 +374,7 @@ describe("walk", () => {
     });
     try {
       const jsRoot = path.join(root, "foliplus/js");
-      const files = walk(jsRoot).map(f =>
+      const files = collectSources(jsRoot).map(f =>
         f.slice(jsRoot.length + 1).replace(/\\/g, "/"),
       );
       expect(files).toContain("a.ts");
@@ -389,7 +389,7 @@ describe("walk", () => {
     // A missing root is an input error: yielding no files made the scans
     // vacuously clean.
     expect(() =>
-      walk(path.join(os.tmpdir(), `class-owner-missing-${Date.now()}`)),
+      collectSources(path.join(os.tmpdir(), `class-owner-missing-${Date.now()}`)),
     ).toThrow(/cannot read/);
   });
 });
@@ -502,13 +502,13 @@ describe("scanPyConsumers", () => {
     }
   });
 
-  it("stripPyComments removes docstrings and comments", () => {
+  it("stripPyCommentsAndDocstrings removes docstrings and comments", () => {
     const py = [
       '"""module docstring foliplus-x"""',
       "# comment foliplus-x",
       'CLS = "foliplus-x"  # trailing foliplus-x',
     ].join("\n");
-    const stripped = stripPyComments(py);
+    const stripped = stripPyCommentsAndDocstrings(py);
     expect(stripped).not.toContain("module docstring");
     expect(stripped).not.toContain("# comment");
     expect(stripped).toContain('CLS = "foliplus-x"');

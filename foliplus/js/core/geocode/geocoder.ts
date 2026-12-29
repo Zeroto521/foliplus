@@ -127,7 +127,7 @@ const createGeocoder = (runtime: GeocodeRuntime) => {
   const request = <T>(
     provider: GeocodeProvider,
     buildUrl: () => string,
-    onData: (data: unknown) => T,
+    onData: (response: unknown) => T,
     onFailure: () => T,
   ): Promise<T> =>
     throttled(provider, () =>
@@ -172,8 +172,8 @@ const createGeocoder = (runtime: GeocodeRuntime) => {
           parseFloat(String(lat)),
           code,
         ),
-      data => {
-        const raw = resolved.raw.normalizeReverse(data);
+      response => {
+        const raw = resolved.raw.normalizeReverse(response);
         runtime.cache.set(key, raw);
         return formatAddress(raw, map, code) || notFound;
       },
@@ -208,9 +208,9 @@ const createGeocoder = (runtime: GeocodeRuntime) => {
     return request(
       resolved.mapAware,
       () => resolved.mapAware.search(address, code),
-      data => {
+      response => {
         // Raw normalizer keeps WGS84 coordinates and the original displayName.
-        const item = resolved.raw.normalizeSearch(data);
+        const item = resolved.raw.normalizeSearch(response);
         if (!item) return null;
         const raw = item.displayName;
         runtime.cache.set(key, `${item.lng}${SEP}${item.lat}${SEP}${raw}`);

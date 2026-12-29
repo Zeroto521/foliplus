@@ -406,27 +406,8 @@ const hasAsNever = (source: string): boolean =>
 /** Paths are repo-relative (`test/js/...`), the shape `rel` yields for the
  *  test-tree scan. Regenerate an entry only from its measured count. */
 const AS_NEVER_BASELINE = [
-  { f: "test/js/control/HeatmapControl/manager/persistence.test.ts", n: 6 },
   { f: "test/js/control/LayerControl/controller.view.test.ts", n: 2 },
-  { f: "test/js/control/LayerControl/domain/orchestration.test.ts", n: 3 },
   { f: "test/js/control/LayerControl/label/index.test.ts", n: 3 },
-  { f: "test/js/control/LayerControl/ui/style/fillValue.test.ts", n: 2 },
-  { f: "test/js/control/LayerControl/ui/style/registry.intent.test.ts", n: 1 },
-  { f: "test/js/control/LayerControl/ui/style/size.test.ts", n: 1 },
-  { f: "test/js/control/LayerControl/ui/style/strokeValue.test.ts", n: 3 },
-  { f: "test/js/control/LayerControl/ui/style/valuePaint.test.ts", n: 3 },
-  { f: "test/js/control/LocateControl/config.type.test.ts", n: 1 },
-  { f: "test/js/core/geocode/nominatim.test.ts", n: 2 },
-  { f: "test/js/core/layer/command/dimensionRegistry.test.ts", n: 1 },
-  { f: "test/js/core/layer/model/doc.edge.test.ts", n: 5 },
-  { f: "test/js/core/layer/runtime/layerFactory.canvas.test.ts", n: 13 },
-  { f: "test/js/core/persistence/kernel.test.ts", n: 2 },
-  { f: "test/js/core/value/classify.test.ts", n: 5 },
-  { f: "test/js/core/value/valueKind.test.ts", n: 1 },
-  { f: "test/js/guard/invariant-registry.test.ts", n: 3 },
-  { f: "test/js/guard/layer-kind-vocabulary.test.ts", n: 2 },
-  { f: "test/js/script/build/codecov-bundle-report.test.ts", n: 1 },
-  { f: "test/js/script/build/codecov-bundle-upload.test.ts", n: 3 },
 ] as const;
 
 /** The `as never` casts the test tree actually holds, by repo path. */

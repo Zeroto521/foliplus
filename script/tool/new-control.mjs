@@ -26,7 +26,7 @@ import { dirname, relative, resolve } from "node:path";
 
 const ROOT = repoRoot(import.meta.url);
 
-const SPEC = {
+const CLI_SPEC = {
   help: { type: "bool", short: "h", desc: "Show this help" },
   root: {
     type: "string",
@@ -69,7 +69,7 @@ const controlSlug = name =>
  * flags, so the control name rides as a bare positional. Flag values that
  * do not start with `-` stay attached to their flag.
  */
-const splitArgv = (argv, spec = SPEC) => {
+const splitArgv = (argv, spec = CLI_SPEC) => {
   const positional = [];
   const flagTokens = [];
   for (let i = 0; i < argv.length; i++) {
@@ -94,7 +94,7 @@ const splitArgv = (argv, spec = SPEC) => {
  * Parse CLI argv (positional name + flags) into one options object.
  * Mirrors bundle-size-check's parseArgs wrapper.
  */
-const parseArgs = (argv = process.argv.slice(2), spec = SPEC) => {
+const parseNewControlArgs = (argv = process.argv.slice(2), spec = CLI_SPEC) => {
   const { positional, flagTokens } = splitArgv(argv, spec);
   const raw = parseArgsCore(flagTokens, spec);
   return { ...raw, name: positional[0] ?? null };
@@ -211,29 +211,18 @@ const patchReadme = (text, name, description, icon = "🧩") => {
   return lines.join("\n");
 };
 
-/** Seed `{Name}.title` into `_JS_USED_KEYS`. */
-const patchLocaleKeys = (text, name, key = `${name}.title`) => {
-  if (text.includes(`"${key}"`)) return text;
-  const marker = `    # ${name}\n    "${key}",\n`;
-  const idx = text.indexOf("_JS_USED_KEYS = {");
-  if (idx < 0) throw new Error("_JS_USED_KEYS not found");
-  const close = text.indexOf("\n}\n", idx);
-  if (close < 0) throw new Error("_JS_USED_KEYS closing brace not found");
-  return text.slice(0, close + 1) + marker + text.slice(close + 1);
-};
-
-/** Add `${name}` to the locale-key scanner's CONTROLS list (alphabetical). */
+/** Add `${name}` to the locale-key scanner's CONTROL_NAMES list (alphabetical). */
 const patchScannerControls = (text, name) => {
   if (text.includes(`  "${name}",`)) return text;
-  const start = text.indexOf("const CONTROLS = [");
-  if (start < 0) throw new Error("CONTROLS list not found");
+  const start = text.indexOf("const CONTROL_NAMES = [");
+  if (start < 0) throw new Error("CONTROL_NAMES list not found");
   const end = text.indexOf("];", start);
-  if (end < 0) throw new Error("CONTROLS closing bracket not found");
+  if (end < 0) throw new Error("CONTROL_NAMES closing bracket not found");
   const lines = text.slice(start, end).split("\n");
   let insertAt = lines.length - 1;
   for (let i = 0; i < lines.length; i++) {
     const cur = lines[i].trim().replace(/",$/, "").replace(/^"/, "");
-    if (cur && cur !== "const CONTROLS = [" && cur > name) {
+    if (cur && cur !== "const CONTROL_NAMES = [" && cur > name) {
       insertAt = i;
       break;
     }
@@ -372,12 +361,12 @@ class Test${name}Rendering:
  * Write skeleton files and patch every registration point under `root`.
  * Returns { created, patched, skipped } of repo-relative paths.
  */
-const scaffoldControl = (opts, root = ROOT) => {
-  const name = opts.name;
-  const description = opts.description || `${name} for foliplus maps.`;
-  const position = opts.position ?? "topleft";
-  const icon = opts.icon ?? "🧩";
-  const force = Boolean(opts.force);
+const scaffoldControl = (options, root = ROOT) => {
+  const name = options.name;
+  const description = options.description || `${name} for foliplus maps.`;
+  const position = options.position ?? "topleft";
+  const icon = options.icon ?? "🧩";
+  const force = Boolean(options.force);
   const { files } = buildSkeleton({ name, description, position, icon });
 
   const abs = (...parts) => resolve(root, ...parts);
@@ -465,7 +454,7 @@ const scaffoldControl = (opts, root = ROOT) => {
     // vitest.config.mjs excludes foliplus/js/*/index.ts by glob — no patch needed.
     // test_locale.py derives _JS_USED_KEYS dynamically (_scan_js_keys) — a new
     // control's T("title") is picked up automatically once scan-locale-key.mjs
-    // lists it in CONTROLS; no literal set to patch (removed on main).
+    // lists it in CONTROL_NAMES; no literal set to patch (removed on main).
   } catch (err) {
     rollback();
     throw err;
@@ -509,16 +498,15 @@ Manual next steps:
 
 export {
   POSITIONS,
-  SPEC,
+  CLI_SPEC,
   buildSkeleton,
   controlSlug,
   insertSortedLine,
   isValidControlName,
   main,
-  parseArgs,
+  parseNewControlArgs,
   patchApiRst,
   patchInitPy,
-  patchLocaleKeys,
   patchReadme,
   report,
   scaffoldControl,
@@ -529,9 +517,9 @@ export {
  *  can drive the exact CLI flow with an injected argv instead of spawning a
  *  process. */
 const main = (argv = process.argv.slice(2)) => {
-  const opts = parseArgs(argv);
+  const opts = parseNewControlArgs(argv);
   if (opts.help) {
-    console.log(help(SPEC));
+    console.log(help(CLI_SPEC));
     console.log(`
 Example:
   node script/tool/new-control.mjs FooControl --description="Foo the map" --icon=🧪`);
@@ -540,7 +528,7 @@ Example:
   if (!opts.name || opts.errors.length) {
     if (opts.errors.length) console.error(opts.errors.join("\n"));
     console.error("Usage: node script/tool/new-control.mjs <NameControl> [options]");
-    console.error(help(SPEC));
+    console.error(help(CLI_SPEC));
     return 1;
   }
   if (!isValidControlName(opts.name)) {

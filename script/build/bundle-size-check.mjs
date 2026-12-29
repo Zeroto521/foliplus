@@ -46,8 +46,8 @@ import {
   readSizes,
 } from "./bundle-size-lib.mjs";
 import { baselineStaleProblems } from "./bundle-stale.mjs";
-import { FAIL, OK, STATUS, WARN } from "./glyph.mjs";
-import { readJsonOr } from "./read-input.mjs";
+import { FAIL, OK, STATUS_GLYPH, WARN } from "./glyph.mjs";
+import { readJsonOrNull } from "./read-input.mjs";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 
@@ -140,7 +140,7 @@ const toolMismatch = baseline => {
 /** Flag spec — parsed by the shared `args.mjs` parser used by the other build
  *  scripts. It defaults flags it does not see to `false`, so the `?`/`!`
  *  checks below keep their usual meaning. `--root` is inherited from
- *  baseSpec in script/build/bundle-size-lib.mjs. */
+ *  BASE_SPEC in script/build/bundle-size-lib.mjs. */
 const SPEC = {
   emit: { type: "string", desc: "Write the current sizes to this JSON file" },
   baseline: { type: "string", desc: "JSON file to diff against" },
@@ -167,13 +167,13 @@ const readBaseline = path => {
   if (!path) return null;
   // A missing file, a directory, a permission error and malformed JSON all
   // land in the same caller branch with the contract message and exit code.
-  return readJsonOr(path);
+  return readJsonOrNull(path);
 };
 
 const fmtDelta = (curr, prev) => {
   if (curr == null || prev == null) return "—";
-  const d = curr - prev;
-  return `${d > 0 ? "+" : ""}${(d / 1024).toFixed(2)} KB`;
+  const delta = curr - prev;
+  return `${delta > 0 ? "+" : ""}${(delta / 1024).toFixed(2)} KB`;
 };
 // In bytes: the floor is stated in bytes, so the growth it was held against
 // must be too. A 7 B change reads "+0.01 KB" in the table above, which drops
@@ -264,7 +264,7 @@ const buildRows = (current, baseline, threshold) => {
 
 /** Shared per-row formatting for both the console and Markdown renderers. */
 const rowCells = r => ({
-  icon: STATUS[r.status] || "·",
+  icon: STATUS_GLYPH[r.status] || "·",
   currStr: r.curr != null ? fmtBytes(r.curr) : "—",
   prevStr: r.prev != null ? fmtBytes(r.prev) : "—",
   label: r.status === "over" ? `OVER ${fmtPct(r.curr, r.prev)}` : r.status,
@@ -310,7 +310,7 @@ const totalCells = t => ({
  *  reads worse than no range at all. */
 const shortSha = sha => (sha && sha.length > 7 ? sha.slice(0, 7) : sha);
 
-const rangeLine = (base, head) => {
+const rangeLines = (base, head) => {
   const b = shortSha(base);
   const h = shortSha(head);
   if (!b || !h) return [];
@@ -325,7 +325,7 @@ const renderTable = (rows, threshold, base, head) => {
     "",
     `## Bundle Size Check (threshold: ${threshold}%, floor: ${MIN_GROWTH_BYTES} B)`,
     "",
-    ...rangeLine(base, head),
+    ...rangeLines(base, head),
     "",
     `A bundle gates only when its growth crosses **both** bars: more than ${threshold}% and more than ${MIN_GROWTH_BYTES} B. Growth below the floor is shown as "trivial" and does not gate.`,
     "",
@@ -388,7 +388,7 @@ const appendSummary = text => {
 
 /** Write the current dist sizes to a JSON file (CI captures the base branch's
  *  sizes this way, so a PR can diff against them). */
-const emit = (args, root = ROOT, deps = {}) => {
+const emit = (options, root = ROOT, deps = {}) => {
   // Capturing a baseline off a dev dist would bake inflated sizes into the
   // baseline every later PR diffs against; refuse it here too.
   const devMsg = devDistMessage(root, deps);
@@ -401,7 +401,7 @@ const emit = (args, root = ROOT, deps = {}) => {
     console.error("No bundles found in foliplus/dist/. Run build first.");
     return EXIT_FUSE;
   }
-  const path = resolve(args.emit);
+  const path = resolve(options.emit);
   mkdirSync(dirname(path), { recursive: true });
   // Recorded from ROOT, the tree that is diffed against this capture — the
   // capture root (`--root=/tmp/base`) is a bare checkout with no node_modules.
@@ -421,23 +421,23 @@ const emit = (args, root = ROOT, deps = {}) => {
   return EXIT_OK;
 };
 
-const check = (args, root = ROOT, deps = {}) => {
+const check = (options, root = ROOT, deps = {}) => {
   const devMsg = devDistMessage(root, deps);
   if (devMsg) {
     console.error(`${FAIL}  ${devMsg}`);
     return EXIT_FUSE;
   }
   const current = readSizes(root);
-  const baseline = readBaseline(args.baseline);
+  const baseline = readBaseline(options.baseline);
   // No baseline: nothing to diff against — list sizes instead of a
   // misleading all-"new" table. `--enforce` re-adds the exit code: skipping
   // a hard gate because the base wasn't captured is not "passing", and
   // letting it through silently would hide the gap from the PR.
   if (!baseline) {
-    const reason = args.baseline
-      ? `baseline file ${args.baseline} is missing or unreadable`
+    const reason = options.baseline
+      ? `baseline file ${options.baseline} is missing or unreadable`
       : "no --baseline was passed";
-    if (args.enforce) {
+    if (options.enforce) {
       console.error(
         `${FAIL}  skipped (no base artifact) — ${reason}. Capture the base sizes first with --emit=<path>, then re-run with --baseline=<path>.`,
       );
@@ -459,7 +459,7 @@ const check = (args, root = ROOT, deps = {}) => {
   const staleness = baselineStaleProblems(baseline, current, { root });
   if (staleness.length) {
     for (const problem of staleness) console.warn(`\n${WARN}  ${problem}`);
-    if (args.enforce) {
+    if (options.enforce) {
       console.error(
         `\n${FAIL}  baseline is stale - any size verdict from this comparison is untrustworthy. Fix the problems named above, then re-run.`,
       );
@@ -467,7 +467,7 @@ const check = (args, root = ROOT, deps = {}) => {
     }
   }
 
-  const threshold = args.threshold;
+  const threshold = options.threshold;
   const rows = buildRows(current, baseline, threshold);
   const failures = rows.filter(r => r.over);
   const lowMargin = rows.filter(r => r.status === "low");
@@ -476,11 +476,11 @@ const check = (args, root = ROOT, deps = {}) => {
   // point at the capture step so the base can be re-sampled.
   const drift = toolMismatch(baseline);
 
-  const table = renderTable(rows, threshold, args.base, args.head);
+  const table = renderTable(rows, threshold, options.base, options.head);
   console.log(renderConsole(rows));
   appendSummary(table);
-  if (args.report) {
-    const reportPath = resolve(args.report);
+  if (options.report) {
+    const reportPath = resolve(options.report);
     try {
       mkdirSync(dirname(reportPath), { recursive: true });
       writeFileSync(reportPath, `${table}\n`);
@@ -529,7 +529,7 @@ const check = (args, root = ROOT, deps = {}) => {
   }
   if (failures.length > 0) {
     console.error(
-      `\n${STATUS.over} ${failures.length} bundle(s) exceeded threshold:\n${failures
+      `\n${STATUS_GLYPH.over} ${failures.length} bundle(s) exceeded threshold:\n${failures
         .map(
           f =>
             `  ${f.file}: ${fmtBytes(f.prev)} → ${fmtBytes(f.curr)} (${f.pct.toFixed(1)}%)`,
@@ -540,11 +540,11 @@ const check = (args, root = ROOT, deps = {}) => {
     // non-zero exit here would only hide the report from the PR comment that
     // follows. Report the verdict; let the caller decide whether it gates.
     console.error(
-      args.enforce
+      options.enforce
         ? "\nBundle growth exceeded the threshold — the build fails here."
         : `\nBundle growth exceeded the threshold — review the change. Use --enforce to fail the build.`,
     );
-    return args.enforce ? EXIT_THRESHOLD : EXIT_OK;
+    return options.enforce ? EXIT_THRESHOLD : EXIT_OK;
   }
   console.log(`\n${OK} All bundles within threshold.`);
   return EXIT_OK;
@@ -563,7 +563,7 @@ export {
   fmtPct,
   main,
   parseArgs,
-  rangeLine,
+  rangeLines,
   rowCells,
   shortSha,
   summarize,
@@ -575,21 +575,21 @@ export {
  *  Exported so tests can drive the exact CLI flow with an injected argv
  *  instead of spawning a process. */
 const main = (argv = process.argv.slice(2), deps = {}) => {
-  const args = parseArgs(argv);
-  if (args.help) {
+  const options = parseArgs(argv);
+  if (options.help) {
     console.log(help(SPEC));
     return EXIT_OK;
   }
   // Malformed input (an unknown flag, a non-numeric threshold) is an error —
   // running anyway would compare against the wrong threshold and report
   // success.
-  if (args.errors.length) {
-    console.error(args.errors.join("\n"));
+  if (options.errors.length) {
+    console.error(options.errors.join("\n"));
     console.error(help(SPEC));
     return EXIT_FUSE;
   }
-  const root = args.root ? resolve(args.root) : ROOT;
-  const code = args.emit ? emit(args, root, deps) : check(args, root, deps);
+  const root = options.root ? resolve(options.root) : ROOT;
+  const code = options.emit ? emit(options, root, deps) : check(options, root, deps);
   return code;
 };
 

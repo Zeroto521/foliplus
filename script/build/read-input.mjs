@@ -12,7 +12,7 @@
  *
  * Two shapes, by what the caller has to say:
  *
- *   - `readTextOr`/`readJsonOr` collapse every failure to `null` — right when
+ *   - `readTextOr`/`readJsonOrNull` collapse every failure to `null` — right when
  *     one branch covers all of them ("baseline file … is missing or
  *     unreadable" reads the same whether the file is absent or not JSON).
  *   - `readJson` keeps the reason, because a missing dump and a malformed dump
@@ -42,7 +42,7 @@ const readTextOr = (file, read = readFileSync) => {
  * @param {(file: string, encoding: string) => string} [read] injectable for tests
  * @returns {unknown}
  */
-const readJsonOr = (file, read = readFileSync) => {
+const readJsonOrNull = (file, read = readFileSync) => {
   const text = readTextOr(file, read);
   if (text === null) return null;
   try {
@@ -130,4 +130,11 @@ class InputError extends Error {
 const isPlainObject = value =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 
-export { InputError, isPlainObject, readJson, readJsonOr, readStdinJson, readTextOr };
+export {
+  InputError,
+  isPlainObject,
+  readJson,
+  readJsonOrNull,
+  readStdinJson,
+  readTextOr,
+};

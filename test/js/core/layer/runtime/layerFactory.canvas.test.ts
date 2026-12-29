@@ -1,3 +1,4 @@
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import {
   bringLayerToFront,
   factory,
@@ -12,6 +13,8 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   LayerFactory,
+  type LayerRecord,
+  type LayerRegistry,
   PaneManager,
   type RegisterLayerOpts,
   zFor,
@@ -40,9 +43,11 @@ describe("LayerFactory", () => {
     it("throws when id is missing", () => {
       // negative: a declaration without id is outside the declared shape;
       // createCanvas must refuse it at runtime, not silently register.
-      expect(() => factory.createCanvas({} as unknown as never)).toThrow(
-        "createCanvas requires an id",
-      );
+      expect(() =>
+        factory.createCanvas(
+          asInvalidInput<Parameters<typeof factory.createCanvas>[0]>({}),
+        ),
+      ).toThrow("createCanvas requires an id");
     });
 
     it("throws when the browser cannot provide a 2d context", () => {
@@ -140,7 +145,7 @@ describe("LayerFactory", () => {
       // postRegister runs after registerLayer succeeded. Its failure must not
       // leave a registry entry whose surface reports "not registered" and
       // paints nothing — the compensation list drops the entry and the face.
-      const committed = { id: "canvas_test" } as never;
+      const committed = asDouble<LayerRecord>({ id: "canvas_test" });
       const unreg = vi.fn(() => true);
       const register = vi.fn((opts: RegisterLayerOpts) => {
         opts.onCommitted?.(committed);
@@ -154,9 +159,9 @@ describe("LayerFactory", () => {
         bringLayerToFront: () => {},
         invalidateType: () => {},
         registry: () =>
-          ({
+          asInvalidInput<LayerRegistry>({
             get: (id: string) => (id === "canvas_test" ? committed : undefined),
-          }) as never,
+          }),
         slotOf: () => {
           throw new Error("slot boom");
         },
@@ -181,7 +186,7 @@ describe("LayerFactory", () => {
       // the mount rollback still runs and the caller keeps the postRegister
       // error rather than the cleanup's.
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-      const committed = { id: "canvas_test" } as never;
+      const committed = asDouble<LayerRecord>({ id: "canvas_test" });
       const f = new LayerFactory({
         map,
         panes,
@@ -195,9 +200,9 @@ describe("LayerFactory", () => {
         bringLayerToFront: () => {},
         invalidateType: () => {},
         registry: () =>
-          ({
+          asInvalidInput<LayerRegistry>({
             get: (id: string) => (id === "canvas_test" ? committed : undefined),
-          }) as never,
+          }),
         slotOf: () => {
           throw new Error("slot boom");
         },
@@ -222,8 +227,11 @@ describe("LayerFactory", () => {
       // surface never owned the id: unmount the face, report "not registered",
       // and hold no authority, so an outer unregister cannot delete the
       // replacement by bare id.
-      const committed = { id: "canvas_test" } as never;
-      const replacement = { id: "canvas_test", name: "Replacement" } as never;
+      const committed = asDouble<LayerRecord>({ id: "canvas_test" });
+      const replacement = asDouble<LayerRecord>({
+        id: "canvas_test",
+        name: "Replacement",
+      });
       const unreg = vi.fn(() => true);
       const f = new LayerFactory({
         map,
@@ -235,7 +243,7 @@ describe("LayerFactory", () => {
         unregisterLayer: unreg,
         bringLayerToFront: () => {},
         invalidateType: () => {},
-        registry: () => ({ get: () => replacement }) as never,
+        registry: () => asInvalidInput<LayerRegistry>({ get: () => replacement }),
         slotOf: () => {
           throw new Error("postRegister must not run after a fail-closed lease");
         },
@@ -262,8 +270,11 @@ describe("LayerFactory", () => {
       // observer of the failed cleanup) and the caller must keep the
       // fail-closed answer rather than the rollback error.
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-      const committed = { id: "canvas_test" } as never;
-      const replacementEntry = { id: "canvas_test", name: "Replacement" } as never;
+      const committed = asDouble<LayerRecord>({ id: "canvas_test" });
+      const replacementEntry = asDouble<LayerRecord>({
+        id: "canvas_test",
+        name: "Replacement",
+      });
       const originalEnsure = panes.ensurePane.bind(panes);
       const ensureSpy = vi
         .spyOn(panes, "ensurePane")
@@ -292,7 +303,7 @@ describe("LayerFactory", () => {
         unregisterLayer: () => true,
         bringLayerToFront: () => {},
         invalidateType: () => {},
-        registry: () => ({ get: () => replacementEntry }) as never,
+        registry: () => asInvalidInput<LayerRegistry>({ get: () => replacementEntry }),
         slotOf: () => {
           throw new Error("postRegister must not run after a fail-closed lease");
         },
@@ -314,7 +325,7 @@ describe("LayerFactory", () => {
       // surface may report registered (legacy contract for a bare
       // `registerLayer`), but unregister must fail closed: a replacement that
       // owns the id now must survive.
-      const replacement = { id: "canvas_test" } as never;
+      const replacement = asDouble<LayerRecord>({ id: "canvas_test" });
       const registry = { get: vi.fn(() => replacement) };
       const unreg = vi.fn(() => true);
       const f = new LayerFactory({
@@ -324,7 +335,7 @@ describe("LayerFactory", () => {
         unregisterLayer: unreg,
         bringLayerToFront: () => {},
         invalidateType: () => {},
-        registry: () => registry as never,
+        registry: () => asInvalidInput<LayerRegistry>(registry),
       });
       const api = f.createCanvas({ id: "canvas_test" });
       api.register();
@@ -448,6 +459,22 @@ describe("LayerFactory", () => {
       expect(map.off).toHaveBeenCalled();
       expect(unregisterLayer).toHaveBeenCalledWith("canvas_test");
       expect(api.canvas.parentElement).toBeNull();
+    });
+
+    it("dispose is idempotent: a second call does not re-run teardown", () => {
+      const api = factory.createCanvas({ id: "canvas_test" });
+      api.register();
+      api.dispose();
+      const offCalls = map.off.mock.calls.length;
+      const unregisterCalls = unregisterLayer.mock.calls.length;
+      // The release half is guarded by the isDisposed flag: a second dispose
+      // must be a no-op, or it would re-run map/registry teardown and try to
+      // release a pane that is already gone.
+      expect(() => api.dispose()).not.toThrow();
+      expect(map.off.mock.calls.length).toBe(offCalls);
+      expect(unregisterLayer.mock.calls.length).toBe(unregisterCalls);
+      expect(api.canvas.parentElement).toBeNull();
+      expect(map._panes["foliplus-canvas-canvas_test"]).toBeUndefined();
     });
 
     it("setVisible toggles hidden class", () => {

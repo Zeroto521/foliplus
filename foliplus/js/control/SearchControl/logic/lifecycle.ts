@@ -8,19 +8,19 @@
 // the request gates first (a late provider response settles inert), then runs the
 // named steps over the resources the control actually owns.
 import { disposeHistory, flushHistory } from "./history.js";
-import { releaseOwnedLayers } from "./owned.js";
+import { removeOwnedLayers } from "./owned.js";
 import { removePanel } from "./panel.js";
-import { invalidateRequests } from "./request.js";
+import { retireRequests } from "./request.js";
 import type { SearchControlCtx } from "./util.js";
 import type { Debounced } from "#platform/debounce.js";
 import { finalize } from "#platform/finalize.js";
 
 /** The control fields teardown touches beyond the logic-level state. */
 type DestroyableControl = SearchControlCtx & {
-  /** Absent when buildDOM() died before the buttons were created. */
+  /** Absent when buildDom() died before the buttons were created. */
   modeBtn?: HTMLElement;
   clearBtn?: HTMLElement;
-  /** Absent when buildDOM() died before initDebouncedFetch() ran. */
+  /** Absent when buildDom() died before initDebouncedFetch() ran. */
   debouncedFetch?: Debounced;
 };
 
@@ -32,13 +32,13 @@ type DestroyableControl = SearchControlCtx & {
 const destroyControl = (ctrl: DestroyableControl): void => {
   // Retire the gates before anything else: from here on every in-flight read
   // settles inert, so no step below can be undone by a late .then.
-  invalidateRequests(ctrl);
+  retireRequests(ctrl);
   finalize(
     [
       ["remove-panel", () => removePanel(ctrl)],
       ["cancel-fetch", () => ctrl.debouncedFetch?.cancel()],
       ["abort-suggest", () => ctrl.suggestAbortController?.abort()],
-      ["release-layers", () => releaseOwnedLayers(ctrl)],
+      ["release-layers", () => removeOwnedLayers(ctrl)],
       ["flush-history", () => flushHistory()],
       ["dispose-history", () => disposeHistory()],
       ["release-timers", () => ctrl.timers?.dispose()],

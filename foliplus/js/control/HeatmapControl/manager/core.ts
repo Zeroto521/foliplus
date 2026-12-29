@@ -399,7 +399,6 @@ class HeatmapManager {
     this.state.declaredFilter = parsePersistedFilter(rawDeclaredFilter);
     this.state.declaredFilterInvalid =
       rawDeclaredFilter != null && !this.state.declaredFilter;
-    this.state.declarationWarned = new Set();
     this.scheme = this.config.colorScheme;
     this.method = resolveClassifyMethod(this.config.method);
     this.numClasses = this.config.numClasses;

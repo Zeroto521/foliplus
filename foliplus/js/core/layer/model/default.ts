@@ -16,7 +16,7 @@ import { rankAfter, rankStart } from "./order.js";
 import type { LayerDeclaration, OrderDoc, OrderNode } from "./type.js";
 
 /** The normalized folder name: the spelling two names are matched by, and the
- *  name a NEW folder's key is built from (NFC + whitespace fold + casefold, see
+ *  name a NEW folder's key is built from (NFC + whitespace fold + lowercase, see
  *  {@link normalizeFolderName}). It is NOT a folder's identity - a rename keeps
  *  the stored key - so it must not be used to look an existing folder up
  *  (folderKeyByName owns that). The normalization is a document-model fact, not

@@ -1,3 +1,4 @@
+import { asInvalidInput } from "../../fixture.js";
 import { describe, expect, it } from "vitest";
 import { createNominatim, formatAddress } from "#core/geocode/index.js";
 
@@ -44,8 +45,12 @@ describe("formatAddress", () => {
     expect(formatAddress("")).toBe("");
     // negative: null/undefined are outside the declared input type; the
     // empty-input guard must still answer "" rather than throw.
-    expect(formatAddress(null as unknown as never)).toBe("");
-    expect(formatAddress(undefined as unknown as never)).toBe("");
+    expect(
+      formatAddress(asInvalidInput<Parameters<typeof formatAddress>[0]>(null)),
+    ).toBe("");
+    expect(
+      formatAddress(asInvalidInput<Parameters<typeof formatAddress>[0]>(undefined)),
+    ).toBe("");
   });
 
   it("filters postal codes and numeric tokens", () => {

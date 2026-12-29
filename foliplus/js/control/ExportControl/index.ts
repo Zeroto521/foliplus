@@ -43,7 +43,7 @@ const ExportControl = defineControl<ExportManager, ConfigExport>({
       config,
     );
   },
-  buildDOM() {
+  buildDom() {
     const { container, ctrl, toolBar, toggleBtn } = createFoldControl({
       cssClass: CLASSES.EXPORT_CTRL,
       isolate: isolatePanelElement,

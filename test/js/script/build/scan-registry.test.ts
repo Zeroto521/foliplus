@@ -8,7 +8,7 @@ import {
   collectExportedNames,
   generateRegistry,
   mergePublicRuntimeExports,
-  parseOptions,
+  parseArgv,
   registrySummary,
   registryUsedExports,
   resolvePaths,
@@ -810,7 +810,7 @@ describe("generateRegistry", () => {
 
 describe("pure CLI parsing", () => {
   it("parses flags into data without reading process.argv or exiting", () => {
-    const parsed = parseOptions(["--root", "/tmp/proj", "--silent"]);
+    const parsed = parseArgv(["--root", "/tmp/proj", "--silent"]);
     expect(parsed.opts.root).toBe("/tmp/proj");
     expect(parsed.opts.silent).toBe(true);
     expect(parsed.help).toBe(false);
@@ -818,9 +818,9 @@ describe("pure CLI parsing", () => {
   });
 
   it("returns help and invalid flags as data, never as a process exit", () => {
-    expect(parseOptions(["--help"]).help).toBe(true);
-    expect(parseOptions(["-h"]).help).toBe(true);
-    expect(parseOptions(["--bogus"]).errors).toContain("Unknown flag: --bogus");
+    expect(parseArgv(["--help"]).help).toBe(true);
+    expect(parseArgv(["-h"]).help).toBe(true);
+    expect(parseArgv(["--bogus"]).errors).toContain("Unknown flag: --bogus");
   });
 
   it("formats the summary line from the scan result", () => {

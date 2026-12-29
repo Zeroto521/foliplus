@@ -369,6 +369,7 @@ const reportTransactionFailure = (state: RecordState, error: unknown): void => {
           ? `persistence transaction failed: ${error.message}`
           : "persistence transaction failed",
       ),
+      { cause: error },
     ),
     attempts: 1,
   };

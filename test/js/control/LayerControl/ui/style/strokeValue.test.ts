@@ -5,6 +5,7 @@
 // here directly with mock layers. The engine is deliberately decoupled from
 // the intent store: the caller supplies the live ramp / mode readers, so
 // this slice adds no persistence or intent-key edits.
+import { asInvalidInput } from "#test/fixture.js";
 import { repoPath } from "#test/path.js";
 import { makeDerivedUI } from "../fixture.js";
 import { installChroma } from "./chroma.fixture.js";
@@ -527,9 +528,11 @@ describe("applyValueStroke", () => {
       applyValueStroke(
         makeUI(layer),
         "overlay1",
-        makeRamp({ method: "bogus" as never }),
+        makeRamp({ method: asInvalidInput<ValueConfig["method"]>("bogus") }),
         undefined,
-        liveValueOf(makeRamp({ method: "bogus" as never })),
+        liveValueOf(
+          makeRamp({ method: asInvalidInput<ValueConfig["method"]>("bogus") }),
+        ),
         liveModeOf("value"),
       ),
     ).not.toThrow();
@@ -562,7 +565,7 @@ describe("applyValueStroke", () => {
       scale: () => {
         throw new Error("unknown format");
       },
-    } as never;
+    };
 
     expect(() =>
       applyValueStroke(

@@ -26,43 +26,25 @@ interface PersistenceSavedOrderDeps {
 const createPersistenceSavedOrder = (deps: PersistenceSavedOrderDeps) => {
   const { docOf, apply, uiOf, filterHostOf, registryOf } = deps;
 
-  // Order-domain forward: re-apply the persisted order document so the
-  // registry follows the persisted ranks.
-  const loadSavedOrder = (): void => {
-    // The doc is the single order source (read at boot in readOrderDoc); the
-    // old savedOrder string[] protocol is gone. Re-apply the doc so the
-    // registry follows the persisted ranks (a no-op on an already-synced doc).
+  // The three names below are the same one replay step — re-apply the current
+  // order doc so the registry follows the persisted ranks (force, no record) —
+  // reached through three public entry points. Each name documents a different
+  // caller intent (boot order load, the order-command save boundary, the
+  // post-drag re-derivation), but they share one body so the replay semantics
+  // cannot drift between them. The doc is the single order source: the
+  // registry is a derived cache, so a raw registry reorder never writes back
+  // into the doc; every real order change goes through applyCommand with its
+  // own command, and a re-applied unchanged doc is a no-op.
+  const reapplyCurrentDoc = (): void => {
     apply({
       type: COMMAND_TYPES.REAPPLY,
       doc: docOf(),
       opts: { persist: false, force: true },
     });
   };
-
-  const reapplyOrder = (): void => {
-    // The doc is the single order source. The registry is a derived cache, so
-    // a raw registry reorder never writes back into the doc; every real order
-    // change goes through applyCommand with its own command. Named for what it
-    // does, not for what callers expect: this is the commit step for a caller
-    // that expects a save boundary, and it re-applies the current doc without
-    // changing ranks and without writing a record.
-    apply({
-      type: COMMAND_TYPES.REAPPLY,
-      doc: docOf(),
-      opts: { persist: false, force: true },
-    });
-  };
-
-  const replaySavedOrder = (): void => {
-    // The tree is the single order source: re-derive the registry from the
-    // doc (force so an unchanged doc still re-applies the ranks a prior
-    // user reorder may have drifted from).
-    apply({
-      type: COMMAND_TYPES.REAPPLY,
-      doc: docOf(),
-      opts: { persist: false, force: true },
-    });
-  };
+  const loadSavedOrder = reapplyCurrentDoc;
+  const reapplyOrder = reapplyCurrentDoc;
+  const replaySavedOrder = reapplyCurrentDoc;
 
   /** The single replay entry for every stored dimension of one layer.
    *  Both registration paths — construction-seeded (A) and layeradd /

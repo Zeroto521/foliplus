@@ -64,12 +64,12 @@ describe("BaseControl", () => {
     expect(init).toHaveBeenCalled();
   });
 
-  it("calls buildDOM() in onAdd and returns the container", () => {
+  it("calls buildDom() in onAdd and returns the container", () => {
     const container = document.createElement("div");
 
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return container;
       }
     }
@@ -82,7 +82,7 @@ describe("BaseControl", () => {
   it("disables click/scroll propagation on the container", () => {
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -100,7 +100,7 @@ describe("BaseControl", () => {
 
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -120,7 +120,7 @@ describe("BaseControl", () => {
 
     class Declared extends BaseControl {
       static componentName = "acme.declared";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -130,7 +130,7 @@ describe("BaseControl", () => {
 
     class LegacyName extends BaseControl {
       readonly config = { name: "MeasureControl" };
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -144,12 +144,12 @@ describe("BaseControl", () => {
     ]);
   });
 
-  it("binds the declared owner producer before buildDOM and releases it on remove", () => {
+  it("binds the declared owner producer before buildDom and releases it on remove", () => {
     let producer: unknown = null;
 
     class TestCtrl extends BaseControl {
       static ownerNamespace = "acme.probe";
-      buildDOM() {
+      buildDom() {
         producer = this.eventProducer;
         return document.createElement("div");
       }
@@ -169,10 +169,10 @@ describe("BaseControl", () => {
     expect(events.active).toBe(false);
   });
 
-  it("releases the owner when buildDOM throws and tolerates a second onAdd", () => {
+  it("releases the owner when buildDom throws and tolerates a second onAdd", () => {
     class BoomCtrl extends BaseControl {
       static ownerNamespace = "acme.boom";
-      buildDOM(): HTMLElement {
+      buildDom(): HTMLElement {
         throw new Error("build boom");
       }
     }
@@ -182,7 +182,7 @@ describe("BaseControl", () => {
 
     class AfterCtrl extends BaseControl {
       static ownerNamespace = "acme.boom";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -204,7 +204,7 @@ describe("BaseControl", () => {
           policy: { kind: "terminal" as const },
         },
       ];
-      buildDOM() {
+      buildDom() {
         producer = this.eventProducer;
         return document.createElement("div");
       }
@@ -231,7 +231,7 @@ describe("BaseControl", () => {
           policy: { kind: "terminal" as const },
         },
       ];
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -247,7 +247,7 @@ describe("BaseControl", () => {
             policy: { kind: "terminal" as const },
           },
         ];
-        buildDOM() {
+        buildDom() {
           return document.createElement("div");
         }
       }
@@ -259,7 +259,7 @@ describe("BaseControl", () => {
       // failed mount released it; a leaked handle would answer "already owned".
       class AfterCtrl extends BaseControl {
         static ownerNamespace = "acme.conflict";
-        buildDOM() {
+        buildDom() {
           return document.createElement("div");
         }
       }
@@ -286,7 +286,7 @@ describe("BaseControl", () => {
 
     class IdentityOnlyCtrl extends BaseControl {
       static ownerNamespace = "acme.identity-only";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -303,7 +303,7 @@ describe("BaseControl", () => {
   it("refuses the reserved foliplus root without the internal authority", () => {
     class TestCtrl extends BaseControl {
       static ownerNamespace = "foliplus.evil";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -317,7 +317,7 @@ describe("BaseControl", () => {
     class AuthorizedCtrl extends BaseControl {
       static ownerNamespace = "foliplus.export";
       static ownerAuthority = CORE_OWNER_AUTHORITY;
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -333,7 +333,7 @@ describe("BaseControl", () => {
 
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -356,7 +356,7 @@ describe("BaseControl", () => {
 
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return container;
       }
     }
@@ -373,7 +373,7 @@ describe("BaseControl", () => {
     // onAdd must not throw.
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -387,7 +387,7 @@ describe("BaseControl", () => {
 
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
       destroy() {
@@ -408,7 +408,7 @@ describe("BaseControl", () => {
     // is a lifecycle bug, so the getter throws).
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -437,7 +437,7 @@ describe("BaseControl", () => {
     // signal, so the browser owns teardown. No L.DomEvent.on/off here.
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -469,7 +469,7 @@ describe("BaseControl", () => {
   it("`on` returns an early-unbind function that unbinds while attached", () => {
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -498,7 +498,7 @@ describe("BaseControl", () => {
     // signature could not even express.
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -533,7 +533,7 @@ describe("BaseControl", () => {
 
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -559,7 +559,7 @@ describe("BaseControl", () => {
 
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -580,7 +580,7 @@ describe("BaseControl", () => {
 
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -598,7 +598,7 @@ describe("BaseControl", () => {
   it("onRemove is idempotent (safe to call twice)", () => {
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -623,7 +623,7 @@ describe("BaseControl", () => {
 
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -649,7 +649,7 @@ describe("BaseControl", () => {
 
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -670,7 +670,7 @@ describe("BaseControl", () => {
 
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -687,7 +687,7 @@ describe("BaseControl", () => {
   it("effect tolerates a setup closure that returns void", () => {
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -711,7 +711,7 @@ describe("BaseControl", () => {
 
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -729,7 +729,7 @@ describe("BaseControl", () => {
     expect(() => ctrl.onRemove()).not.toThrow();
   });
 
-  it("onAdd falls back to build() when buildDOM is not overridden", () => {
+  it("onAdd falls back to build() when buildDom is not overridden", () => {
     const container = document.createElement("section");
 
     class TestCtrl extends BaseControl {
@@ -742,7 +742,7 @@ describe("BaseControl", () => {
     expect(ctrl.onAdd()).toBe(container);
   });
 
-  it("onAdd creates a plain div when neither buildDOM nor build is overridden", () => {
+  it("onAdd creates a plain div when neither buildDom nor build is overridden", () => {
     class TestCtrl extends BaseControl {}
     const ctrl = new TestCtrl();
     ctrl._map = map;
@@ -759,7 +759,7 @@ describe("BaseControl", () => {
     // The next onAdd installs a fresh one.
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -778,7 +778,7 @@ describe("BaseControl", () => {
     // the control lifecycle actually cancels those fetches too.
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -813,7 +813,7 @@ describe("BaseControl", () => {
       const onZoom = (): void => undefined;
 
       class TestCtrl extends BaseControl {
-        buildDOM() {
+        buildDom() {
           // Register everything the lifecycle is responsible for releasing:
           // a DOM listener via the signal, a map listener via onMap, and an
           // effect that returns a cleanup callback. Each is torn down by
@@ -872,7 +872,7 @@ describe("BaseControl", () => {
 
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
       destroy() {
@@ -898,7 +898,7 @@ describe("BaseControl", () => {
 
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
       destroy() {
@@ -925,7 +925,7 @@ describe("BaseControl", () => {
 
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -973,7 +973,7 @@ describe("BaseControl", () => {
     // (`this.listenDOM = ...`): that never appears on the prototype.
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
-      buildDOM() {
+      buildDom() {
         return document.createElement("div");
       }
     }
@@ -1000,12 +1000,12 @@ describe("BaseControl single-instance owner policy", () => {
   const makeMap = (): RealLeaflet.Map => makeGenuineMap();
   const makeConfig = configFactoryFor("TestControl");
 
-  it("refuses a second single-instance control before buildDOM", () => {
-    const buildDOM = vi.fn(() => document.createElement("div"));
+  it("refuses a second single-instance control before buildDom", () => {
+    const buildDom = vi.fn(() => document.createElement("div"));
     const Ctrl = defineControl({
       config: makeConfig(),
       ownerNamespace: "acme.single",
-      buildDOM,
+      buildDom,
     });
     const map = makeMap();
     const first = new Ctrl();
@@ -1018,7 +1018,7 @@ describe("BaseControl single-instance owner policy", () => {
     const container = second.onAdd();
 
     expect(container.hidden).toBe(true);
-    expect(buildDOM).toHaveBeenCalledTimes(1);
+    expect(buildDom).toHaveBeenCalledTimes(1);
     expect(hintSet).toHaveBeenCalledWith("TestControl", "", "foliplus.single_control");
   });
 
@@ -1045,7 +1045,7 @@ describe("BaseControl single-instance owner policy", () => {
       config: makeConfig(),
       ownerNamespace: "acme.single-manager",
       createManager,
-      buildDOM(this: { mgr: unknown }) {
+      buildDom(this: { mgr: unknown }) {
         void this.mgr;
         return document.createElement("div");
       },
@@ -1065,7 +1065,7 @@ describe("BaseControl single-instance owner policy", () => {
     const Ctrl = defineControl({
       config: makeConfig(),
       ownerNamespace: "acme.single-destroy",
-      buildDOM: () => document.createElement("div"),
+      buildDom: () => document.createElement("div"),
       destroy,
     });
     const map = makeMap();
@@ -1095,11 +1095,11 @@ describe("BaseControl single-instance owner policy", () => {
   });
 
   it("re-adds a previously refused instance once the owner is gone", () => {
-    const buildDOM = vi.fn(() => document.createElement("div"));
+    const buildDom = vi.fn(() => document.createElement("div"));
     const Ctrl = defineControl({
       config: makeConfig(),
       ownerNamespace: "acme.single-readd",
-      buildDOM,
+      buildDom,
     });
     const map = makeMap();
     const first = new Ctrl();
@@ -1111,17 +1111,17 @@ describe("BaseControl single-instance owner policy", () => {
 
     first.onRemove();
     expect(second.onAdd().hidden).toBeFalsy();
-    expect(buildDOM).toHaveBeenCalledTimes(2);
+    expect(buildDom).toHaveBeenCalledTimes(2);
     second.onRemove();
   });
 
   it("keeps an explicit multi opt-in mounting several instances", () => {
-    const buildDOM = vi.fn(() => document.createElement("div"));
+    const buildDom = vi.fn(() => document.createElement("div"));
     const Ctrl = defineControl({
       config: makeConfig(),
       ownerNamespace: "acme.multi",
       multiplicity: "multi",
-      buildDOM,
+      buildDom,
     });
     const map = makeMap();
     const hintSet = vi.spyOn(HintManager.prototype, "set");
@@ -1131,7 +1131,7 @@ describe("BaseControl single-instance owner policy", () => {
     second._map = map;
     expect(first.onAdd().hidden).toBeFalsy();
     expect(second.onAdd().hidden).toBeFalsy();
-    expect(buildDOM).toHaveBeenCalledTimes(2);
+    expect(buildDom).toHaveBeenCalledTimes(2);
     expect(hintSet).not.toHaveBeenCalled();
     first.onRemove();
     second.onRemove();

@@ -21,12 +21,12 @@ const yamlText = (patch: string | null): string =>
 
 describe("codecov thresholds have one source", () => {
   it("reads the patch target from codecov.yaml", () => {
-    expect(reader.readCodecovConfig(yamlText("90%")).patch).toBe(90);
-    expect(reader.readCodecovConfig(yamlText("95%")).patch).toBe(95);
+    expect(reader.requireCodecovConfig(yamlText("90%")).patchTarget).toBe(90);
+    expect(reader.requireCodecovConfig(yamlText("95%")).patchTarget).toBe(95);
   });
 
   it("throws when the patch target key is missing instead of defaulting", () => {
-    expect(() => reader.readCodecovConfig(yamlText(null))).toThrow(
+    expect(() => reader.requireCodecovConfig(yamlText(null))).toThrow(
       /coverage\.status\.patch\.default\.target/,
     );
   });

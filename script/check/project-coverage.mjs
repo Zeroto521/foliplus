@@ -27,12 +27,10 @@
 import { isEntry, parseArgs as parseCliArgs } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { DEFAULT_CONFIG, parseCodecovConfig, parsePercent } from "./codecov-config.mjs";
+import { DEFAULT_JS_REPORTS, DEFAULT_PY_REPORT } from "./coverage-path.mjs";
 import { parseCobertura, parseIstanbul, parseLcov } from "./patch-coverage.mjs";
 import fs from "node:fs";
 import path from "node:path";
-
-const DEFAULT_JS = ["coverage/coverage-final.json", "coverage/lcov.info"];
-const DEFAULT_PY = "coverage.xml";
 
 /** Forward-slash path, matching codecov's glob spelling on every platform. */
 const slash = p => String(p).replace(/\\/g, "/");
@@ -104,15 +102,13 @@ const statusFor = (pct, target, threshold) => {
  * Total line coverage for the merged, ignore-filtered reports.
  * @param {{
  *   maps?: Map<string, { lines: Map<number, string>, partials: unknown[] }>[],
- *   config?: { target?: number, threshold?: number, ignore?: string[] },
+ *   config?: { projectTarget?: number, projectThreshold?: number, ignore?: string[] },
  *   files?: string[],
  * }} [options]
  */
 const computeProject = ({ maps = [], config = {}, files = [] } = {}) => {
-  const target = config.target;
-  const threshold = Number.isFinite(config.threshold)
-    ? config.threshold
-    : config.threshold;
+  const target = config.projectTarget;
+  const threshold = config.projectThreshold;
   const ignore = config.ignore ?? [];
   const merged = mergeCoverage(maps);
   let covered = 0;
@@ -168,7 +164,7 @@ const formatReport = (result, files = result.files) => {
 const CLI_SPEC = {
   config: { type: "string", default: DEFAULT_CONFIG, desc: "codecov.yaml" },
   js: { type: "string", desc: "JS coverage report" },
-  py: { type: "string", default: DEFAULT_PY, desc: "Python coverage report" },
+  py: { type: "string", default: DEFAULT_PY_REPORT, desc: "Python coverage report" },
   cwd: { type: "string", default: repoRoot(import.meta.url), desc: "Repository root" },
   target: { type: "string", desc: "Project target override (percent)" },
   threshold: { type: "string", desc: "Allowed drop below target (pp)" },
@@ -177,7 +173,7 @@ const CLI_SPEC = {
 /** CLI options, all injectable so the boundary cases stay off the real disk.
  *  The shared parser owns the grammar; this wrapper keeps the module's own
  *  fail-closed policy (throw) and its percent syntax. */
-const parseArgs = argv => {
+const parseProjectCoverageArgs = argv => {
   const parsed = parseCliArgs(argv, CLI_SPEC);
   const mapped = parsed.errors.map(error => {
     const unknown = /^Unknown (?:flag|argument): (.+)$/.exec(error);
@@ -209,28 +205,30 @@ const loadPy = (report, cwd, readFile) =>
   parseCobertura(readFile(path.resolve(cwd, report), "utf8"), cwd);
 
 /** Compute the verdict; exit 0 PASS, 1 FAIL, 2 missing config/reports. */
-const main = (opts = parseArgs(process.argv.slice(2)), deps = {}) => {
+const main = (options = parseProjectCoverageArgs(process.argv.slice(2)), deps = {}) => {
   const log = deps.log ?? console.log;
   const readFile = deps.readFile ?? fs.readFileSync;
   const exists = deps.exists ?? (p => fs.existsSync(p));
-  if (opts.help) {
+  if (options.help) {
     log(
       "[project-coverage] usage: node script/check/project-coverage.mjs [--config=<yaml>] [--js=<report>] [--py=<coverage.xml>] [--cwd=<root>] [--target=<pct>] [--threshold=<pct>]",
     );
     return 0;
   }
-  if (!exists(path.resolve(opts.cwd, opts.config))) {
-    log(`[project-coverage] config not found: ${opts.config}`);
+  if (!exists(path.resolve(options.cwd, options.config))) {
+    log(`[project-coverage] config not found: ${options.config}`);
     return 2;
   }
   const config = parseCodecovConfig(
-    readFile(path.resolve(opts.cwd, opts.config), "utf8"),
+    readFile(path.resolve(options.cwd, options.config), "utf8"),
   );
-  if (opts.target !== null) config.target = opts.target;
-  if (opts.threshold !== null) config.threshold = opts.threshold;
-  const candidates = opts.js ? [opts.js] : DEFAULT_JS;
-  const js = candidates.find(report => exists(path.resolve(opts.cwd, report))) ?? null;
-  const py = opts.py && exists(path.resolve(opts.cwd, opts.py)) ? opts.py : null;
+  if (options.target !== null) config.projectTarget = options.target;
+  if (options.threshold !== null) config.projectThreshold = options.threshold;
+  const candidates = options.js ? [options.js] : DEFAULT_JS_REPORTS;
+  const js =
+    candidates.find(report => exists(path.resolve(options.cwd, report))) ?? null;
+  const py =
+    options.py && exists(path.resolve(options.cwd, options.py)) ? options.py : null;
   if (!js && !py) {
     log(
       "[project-coverage] no coverage report found; run make test or npx vitest run --coverage first",
@@ -240,11 +238,11 @@ const main = (opts = parseArgs(process.argv.slice(2)), deps = {}) => {
   const maps = [];
   const used = [];
   if (js) {
-    maps.push(loadJs(js, opts.cwd, readFile));
+    maps.push(loadJs(js, options.cwd, readFile));
     used.push(js);
   }
   if (py) {
-    maps.push(loadPy(py, opts.cwd, readFile));
+    maps.push(loadPy(py, options.cwd, readFile));
     used.push(py);
   }
   if (used.length < 2) {
@@ -272,7 +270,7 @@ export {
   globToRegExp,
   main,
   mergeCoverage,
-  parseArgs,
+  parseProjectCoverageArgs,
   roundDelta,
   roundPct,
   statusFor,

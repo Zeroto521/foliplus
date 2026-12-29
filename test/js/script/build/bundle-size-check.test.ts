@@ -17,7 +17,7 @@ import {
   fmtPct,
   main,
   parseArgs,
-  rangeLine,
+  rangeLines,
   rowCells,
   shortSha,
   summarize,
@@ -630,7 +630,7 @@ describe("check", () => {
   it("shortens SHAs longer than seven characters", () => {
     // CI passes full 40-char SHAs; a reader only needs a unique prefix.
     expect(
-      rangeLine(
+      rangeLines(
         "98cc41ee67ab7a9ad03d01687db3cf14a54e858f",
         "19f86a90f24f72f4c9b81e4a77ac274087d2e2d5",
       ),

@@ -462,10 +462,10 @@ describe("enforceOrder isolation", () => {
     const cSetZ = vi.spyOn(c, "setZ");
     map.getPane.mockClear();
 
-    const { failed, skipped } = manager.enforceOrder();
+    const { failed, isSkipped } = manager.enforceOrder();
 
     expect(failed).toEqual(["bad"]);
-    expect(skipped).toBe(false);
+    expect(isSkipped).toBe(false);
     expect(cSetZ).toHaveBeenCalled();
     // The shared panes are priced after the registry pass, so a failed layer
     // must not leave markers/tooltips/popups at their default z.
@@ -475,7 +475,7 @@ describe("enforceOrder isolation", () => {
     );
   });
 
-  it("a re-entrant pass reports `skipped` and leaves the result to the running pass", () => {
+  it("a re-entrant pass reports `isSkipped` and leaves the result to the running pass", () => {
     // A layer that reorders while being priced (a listener reacting to setZ)
     // reaches `enforceOrder` from inside a pass. The inner call must not report
     // a half-priced stack — the outer pass owns the answer.
@@ -485,15 +485,15 @@ describe("enforceOrder isolation", () => {
     });
     const domain = manager.domain as { enforceOrder: () => string[] };
     const real = domain.enforceOrder.bind(domain);
-    const inner: Array<{ failed: readonly string[]; skipped: boolean }> = [];
+    const inner: Array<{ failed: readonly string[]; isSkipped: boolean }> = [];
     const outer = vi.spyOn(domain, "enforceOrder").mockImplementation(() => {
       inner.push(manager.enforceOrder());
       return real();
     });
 
     try {
-      expect(manager.enforceOrder()).toEqual({ failed: [], skipped: false });
-      expect(inner).toEqual([{ failed: [], skipped: true }]);
+      expect(manager.enforceOrder()).toEqual({ failed: [], isSkipped: false });
+      expect(inner).toEqual([{ failed: [], isSkipped: true }]);
       expect(outer).toHaveBeenCalledTimes(1);
     } finally {
       outer.mockRestore();

@@ -5,17 +5,16 @@ import { tmpdir } from "os";
 import { join, resolve } from "path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  CLI_SPEC,
   POSITIONS,
-  SPEC,
   buildSkeleton,
   controlSlug,
   insertSortedLine,
   isValidControlName,
   main,
-  parseArgs,
+  parseNewControlArgs,
   patchApiRst,
   patchInitPy,
-  patchLocaleKeys,
   patchReadme,
   report,
   scaffoldControl,
@@ -34,7 +33,7 @@ type NewControlArgs = {
 };
 
 const nArgs = (argv: string[] = []): NewControlArgs =>
-  parseArgs(argv) as unknown as NewControlArgs;
+  parseNewControlArgs(argv) as unknown as NewControlArgs;
 
 const COMPONENT_TS = `const COMPONENTS = {
   MeasureControl: "MeasureControl",
@@ -66,14 +65,7 @@ const README = `| Control | Description |
 | 🔥 **HeatmapControl**    | Hexbin heatmap. |
 `;
 
-const LOCALE_PY = `_JS_USED_KEYS = {
-    "foliplus.close_label",
-    # ExportControl
-    "ExportControl.btn_title",
-}
-`;
-
-const SCANNER_MJS = `const CONTROLS = [
+const SCANNER_MJS = `const CONTROL_NAMES = [
   "ExportControl",
   "FullscreenControl",
   "HeatmapControl",
@@ -101,7 +93,6 @@ const FIXTURE = {
   "foliplus/js/core/lifecycle/componentRegistry.ts": COMPONENT_TS,
   "doc/source/api.rst": API_RST,
   "README.md": README,
-  "test/python/test_locale.py": LOCALE_PY,
   "script/check/scan-locale-key.mjs": SCANNER_MJS,
 };
 
@@ -172,7 +163,7 @@ describe("splitArgv", () => {
   });
 });
 
-describe("parseArgs", () => {
+describe("parseNewControlArgs", () => {
   it("lifts the positional name onto the result", () => {
     const opts = nArgs(["FooControl", "--force"]);
     expect(opts.name).toBe("FooControl");
@@ -388,35 +379,6 @@ describe("patchReadme", () => {
   });
 });
 
-describe("patchLocaleKeys", () => {
-  it("seeds a per-control key block before the set close", () => {
-    const out = patchLocaleKeys(LOCALE_PY, "ScaleControl");
-    expect(out).toContain("# ScaleControl");
-    expect(out).toContain('"ScaleControl.title"');
-    expect(out.indexOf("ScaleControl.title")).toBeLessThan(out.indexOf("\n}"));
-  });
-
-  it("is a no-op when the key already exists", () => {
-    const text = `_JS_USED_KEYS = {
-    "ScaleControl.title",
-}
-`;
-    expect(patchLocaleKeys(text, "ScaleControl")).toBe(text);
-  });
-
-  it("throws when _JS_USED_KEYS is missing", () => {
-    expect(() => patchLocaleKeys("nothing", "FooControl")).toThrow(
-      /_JS_USED_KEYS not found/,
-    );
-  });
-
-  it("throws when the set has no closing brace line", () => {
-    expect(() => patchLocaleKeys("_JS_USED_KEYS = {\n", "FooControl")).toThrow(
-      /closing brace/,
-    );
-  });
-});
-
 describe("buildSkeleton", () => {
   const skeleton = buildSkeleton({
     name: "FooControl",
@@ -624,12 +586,12 @@ describe("report", () => {
   });
 });
 
-describe("SPEC", () => {
+describe("CLI_SPEC", () => {
   it("documents root / description / position / icon / force", () => {
     for (const key of ["root", "description", "position", "icon", "force", "help"]) {
-      expect(SPEC).toHaveProperty(key);
+      expect(CLI_SPEC).toHaveProperty(key);
     }
-    expect(SPEC.root.default).toBeTruthy();
+    expect(CLI_SPEC.root.default).toBeTruthy();
   });
 });
 

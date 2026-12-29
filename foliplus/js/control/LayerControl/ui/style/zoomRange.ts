@@ -210,9 +210,10 @@ const applyZoomRangeLive = (
   announceCommit(ui, applyProjection(ui, layerId));
 };
 
-/** Commit pass: persist the zoom range to localStorage. The value and the
+/** Commit pass: persist the zoom range through the descriptor write (one
+ *  cohesive set + save), not a separate localStorage key. The value and the
  *  map state are already updated by applyZoomRangeLive; this records the
- *  override through the descriptor write (cohesive set + save). */
+ *  override. */
 const commitZoomRange = (ui: LayerUI, layerId: string): void => {
   writeDimension(DIM.ZOOM_RANGE, ui, layerId, {});
 };

@@ -14,7 +14,7 @@ type OwnedSlot = "marker" | "delIcon";
 interface OwnedLayers {
   /**
    * Registry created by initState(). Optional-typed so the helpers also work
-   * on a partially built control (buildDOM() died before initState()) and on
+   * on a partially built control (buildDom() died before initState()) and on
    * logic-level fixtures — the same tolerance finalize() extends to teardown.
    */
   ownedLayers?: Set<L.Layer>;
@@ -46,7 +46,7 @@ const ownLayer = <T extends L.Marker>(
 };
 
 /** Remove both marker layers from the map and clear their slots. */
-const releaseMarkerLayers = (ctrl: OwnedLayers): void => {
+const removeMarkerLayers = (ctrl: OwnedLayers): void => {
   const owned = registry(ctrl);
   for (const slot of ["marker", "delIcon"] as const) {
     const layer = ctrl[slot];
@@ -58,7 +58,7 @@ const releaseMarkerLayers = (ctrl: OwnedLayers): void => {
 };
 
 /** Reclaim every layer the control owns; safe on an empty registry. */
-const releaseOwnedLayers = (ctrl: OwnedLayers): void => {
+const removeOwnedLayers = (ctrl: OwnedLayers): void => {
   const owned = registry(ctrl);
   for (const layer of owned) map.removeLayer(layer);
   owned.clear();
@@ -66,5 +66,5 @@ const releaseOwnedLayers = (ctrl: OwnedLayers): void => {
   ctrl.delIcon = null;
 };
 
-export { ownLayer, releaseMarkerLayers, releaseOwnedLayers };
+export { ownLayer, removeMarkerLayers, removeOwnedLayers };
 export type { OwnedLayers };

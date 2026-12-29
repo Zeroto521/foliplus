@@ -78,7 +78,7 @@ const fmtCount = (n: number): string => formatNumber(n, "comma", "en", 0);
 
 /** Format a slider value: enough decimals for the data's own precision,
  *  with float noise (0.30000000000000004) trimmed. */
-const fmtValue = (v: number): string => String(Number(v.toFixed(6)));
+const fmtValue = (value: number): string => String(Number(value.toFixed(6)));
 
 /** The row registry entry viewed as a filter-capable component. */
 type FilterCapability = {
@@ -92,15 +92,15 @@ type FilterCapableInfo = LayerRecord & FilterCapability;
  *  entry that renders an enabled menu item can never open to an empty
  *  panel (and a non-function truthy value cannot pass either). */
 const isFilterCapable = (
-  info: LayerRecord | null | undefined,
-): info is FilterCapableInfo =>
-  !!info &&
-  typeof info.filterProvider === "function" &&
-  typeof info.filterSetter === "function";
+  layerInfo: LayerRecord | null | undefined,
+): layerInfo is FilterCapableInfo =>
+  !!layerInfo &&
+  typeof layerInfo.filterProvider === "function" &&
+  typeof layerInfo.filterSetter === "function";
 
 const filterCapabilityOf = (ui: LayerUI, layerId: string): FilterCapableInfo | null => {
-  const info = ui.c.layerRegistry.get(layerId);
-  return isFilterCapable(info) ? info : null;
+  const layerInfo = ui.c.layerRegistry.get(layerId);
+  return isFilterCapable(layerInfo) ? layerInfo : null;
 };
 
 /** One rendered panel body. `empty` means the owner reported no filterable
@@ -355,9 +355,9 @@ const resolveCapability = (
   ui: LayerUI,
   state: FilterPanelState,
 ): FilterCapableInfo | null => {
-  const info = ui.c.layerRegistry.get(state.layerId);
-  if (!info || info !== state.entry) return null;
-  return isFilterCapable(info) ? info : null;
+  const layerInfo = ui.c.layerRegistry.get(state.layerId);
+  if (!layerInfo || layerInfo !== state.entry) return null;
+  return isFilterCapable(layerInfo) ? layerInfo : null;
 };
 
 /** Subscribe the open panel to owner changes:

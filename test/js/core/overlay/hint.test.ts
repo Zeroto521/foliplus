@@ -2,7 +2,7 @@ import { asInvalidInput } from "../../fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   HINT_DURATION,
-  type HintAPI,
+  type HintApi,
   HintManager,
   ensureHint,
   registerHintIcon,
@@ -20,7 +20,7 @@ beforeEach(() => {
  *  exercise a real handler — recording and invoking here keeps that failure
  *  mode loud instead of invisible. */
 type StubMap = {
-  foliplus?: { hint: HintAPI };
+  foliplus?: { hint: HintApi };
   on: (type: string, fn: unknown) => void;
   off: (type: string, fn: unknown) => void;
   handlers: Record<string, Array<() => void>>;
@@ -1040,7 +1040,7 @@ describe("hint action validation (PUBLIC_ACTION)", () => {
   it("ignores invalid set/clear/registerIcon input without touching the DOM", () => {
     const map = makeMap();
     ensureHint(map);
-    const hint = (map as { foliplus?: { hint: HintAPI } }).foliplus!.hint;
+    const hint = (map as { foliplus?: { hint: HintApi } }).foliplus!.hint;
     const setSpy = vi.spyOn(HintManager.prototype, "set");
     const clearSpy = vi.spyOn(HintManager.prototype, "clear");
     for (const args of [
@@ -1055,7 +1055,7 @@ describe("hint action validation (PUBLIC_ACTION)", () => {
       ["key", "slot", "text", { icon: 42 }],
     ]) {
       // negative: deliberately ill-typed argument tuples exercise the runtime guards.
-      hint.set(...(args as unknown as Parameters<HintAPI["set"]>));
+      hint.set(...(args as unknown as Parameters<HintApi["set"]>));
     }
     hint.clear("");
     hint.clear("key", asInvalidInput<string>(3));
@@ -1072,7 +1072,7 @@ describe("hint action validation (PUBLIC_ACTION)", () => {
   it("accepts valid actions, validates null icon and clears slots", () => {
     const map = makeMap();
     ensureHint(map);
-    const hint = (map as { foliplus?: { hint: HintAPI } }).foliplus!.hint;
+    const hint = (map as { foliplus?: { hint: HintApi } }).foliplus!.hint;
     hint.set("valid_key", "", "hello", { duration: 0, icon: null });
     expect(document.querySelectorAll(".foliplus-hint").length).toBe(1);
     hint.set("valid_key", "second", "world", { duration: 0 });

@@ -74,8 +74,8 @@ const providerFromConfig = (config: CustomProvider): GeocodeProvider => {
     reverse(lng, lat, code) {
       return buildUrl(config.reverse, { lon: lng, lat, code, lang: code });
     },
-    normalizeSuggest(data) {
-      const out = normalizers.suggest?.(data);
+    normalizeSuggest(response) {
+      const out = normalizers.suggest?.(response);
       if (!out) return [];
       if (!out.ok) {
         warnOnce("suggest", out.error);
@@ -84,8 +84,8 @@ const providerFromConfig = (config: CustomProvider): GeocodeProvider => {
       // A suggest normalizer may return a single item or an array of items.
       return toItems(Array.isArray(out.value) ? out.value : [out.value]);
     },
-    normalizeSearch(data) {
-      const out = normalizers.search?.(data);
+    normalizeSearch(response) {
+      const out = normalizers.search?.(response);
       if (!out) return null;
       if (!out.ok) {
         warnOnce("search", out.error);
@@ -95,8 +95,8 @@ const providerFromConfig = (config: CustomProvider): GeocodeProvider => {
       const items = toItems(Array.isArray(out.value) ? out.value : [out.value]);
       return items[0] ?? null;
     },
-    normalizeReverse(data) {
-      const out = normalizers.reverse?.(data);
+    normalizeReverse(response) {
+      const out = normalizers.reverse?.(response);
       if (!out) return "";
       if (!out.ok) {
         warnOnce("reverse", out.error);
