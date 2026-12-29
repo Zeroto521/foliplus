@@ -14,10 +14,9 @@ from foliplus._declaration import NUMBER_FORMATS
 
 from ._role import LayerRole
 
-#: The CONF shape of one normalized label record (data[].label and
-#: nested_labels[*]). Shared so the two keys cannot drift on what an author may
-#: declare: both are the output of _declaration.label, which owns every value
-#: judgement (format vocabulary, hex shape, size bounds, key types).
+#: The CONF shape of one normalized label record (data[].label). The output of
+#: _declaration.label, which owns every value judgement (format vocabulary, hex
+#: shape, size bounds, key types).
 _LABEL_RECORD_SHAPE: dict[str, object] = {
     "is_shown": ("bool", "?"),
     "field": ("string", "?"),
@@ -97,27 +96,6 @@ LAYER_DATA_FIELDS = {
                     "label": (_LABEL_RECORD_SHAPE, "?"),
                 }
             ],
-        ),
-    ],
-    # A layer inside a container never becomes a row (it is not a candidate),
-    # so its label declaration cannot ride data[] without the JS panel seeding
-    # it as a row. It is collected into this separate key instead, keyed by the
-    # child's folium name, and merged by the JS label manager into the same
-    # declared map data[].label feeds. Only present when a container holds a
-    # declaring layer; absent (the schema declares it optional) otherwise.
-    "nested_labels": Annotated[
-        dict,
-        FieldSpec(
-            name="NestedLabels",
-            shape={"*": _LABEL_RECORD_SHAPE},
-            default={},
-            note=(
-                "The author-declared label blocks of layers that live inside a "
-                "container (never a row), keyed by layer id. Normalized by "
-                "_declaration.label exactly like data[].label; the JS label "
-                "manager merges this key into the same declared map so a nested "
-                "child's label reaches the panel without turning it into a row."
-            ),
         ),
     ],
 }

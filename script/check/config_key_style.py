@@ -12,7 +12,7 @@ Two key classes make up the surface, each with one allowed spelling
 (``wire_key`` is the single mapping between them):
 
 * **top-level wire keys** — the keys Python emits and the TS config interfaces
-  read (``borderColor``, ``panelOpen``, ``nestedLabels``). These are
+  read (``borderColor``, ``panelOpen``, ``localeCode``). These are
   camelCase, the form ``BaseControl._build_config`` emits.
 * **value / shape keys** — the keys inside a value dictionary (``data[].is_shown``,
   ``fill_author.per_feature``, ``provider_config.base_url``). These are not wire

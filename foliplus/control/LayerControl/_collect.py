@@ -137,22 +137,6 @@ def collect_layer_data(control: LayerControl) -> dict[str, object]:
                 for grandchild in children_of(child)
                 if isinstance(grandchild, Layer)
             )
-    # A layer inside a container never becomes a row (it is not a candidate),
-    # so its label declaration cannot ride data[]: the JS panel seeds data[]
-    # into rows (LayerControl/index.ts), and a nested child in that list would
-    # render as a phantom row. The declaration is collected here instead, into
-    # its own CONF key, keyed by the child's folium name — the same id the JS
-    # label manager keys its `declared` map with (label/index.ts), so the two
-    # channels merge without the child turning into a row. Only children with
-    # no row are collected: a layer that is both a root candidate and nested
-    # (the author added it to the map and to a container) is a row and carries
-    # its label in data[] already.
-    row_names = {
-        candidate.get_name()
-        for candidate in candidates
-        if isinstance(candidate, Layer) and candidate.control
-    }
-    nested_labels: dict[str, dict[str, object]] = {}
     for child in nested_order:
         folder = declared_folder(child, child.layer_name)
         if folder is not None:
@@ -162,9 +146,6 @@ def collect_layer_data(control: LayerControl) -> dict[str, object]:
                 else "a layer inside a container"
             )
             _warn_nested_folder(child, folder, reason)
-        if child.get_name() not in row_names:
-            if (label := declared_label(child, child.layer_name)) is not None:
-                nested_labels[child.get_name()] = label
     # The explore scales live on the map, not on the layer: read them once
     # for the whole pass, from the control's own parent chain (see
     # mounted_colormaps). ``claimed`` keeps one scale per layer.
@@ -260,9 +241,4 @@ def collect_layer_data(control: LayerControl) -> dict[str, object]:
     # JS side's job - resolve/view.ts splits the rows into rows[role] by
     # ROLE_ORDER, so Python never re-orders here.
     payload: dict[str, object] = {"data": data}
-    # `nested_labels` only appears when a container holds a declaring layer:
-    # the key stays absent (the schema declares it optional) for the common
-    # container-free panel, so CONF does not ship an empty mapping.
-    if nested_labels:
-        payload["nested_labels"] = nested_labels
     return payload

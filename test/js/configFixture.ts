@@ -45,7 +45,6 @@ const CONFIG_DEFAULTS: Record<string, Partial<ComponentConfig>> = {
     folders: null,
     iconPrefix: "fa-solid",
     labelCollide: true,
-    nestedLabels: {},
     panelOpen: false,
     roles: null,
   },

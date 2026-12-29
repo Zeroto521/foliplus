@@ -601,48 +601,6 @@ describe("LabelManager — author-declared label", () => {
     );
   });
 
-  it("merges a nested child's declaration from CONF nestedLabels", () => {
-    // A layer inside a container never becomes a row, so its declaration ships
-    // in its own CONF key (nestedLabels) and the manager merges it into the
-    // same declared map data[].label feeds: the nested child's label reaches
-    // the panel without the child turning into a row.
-    withConfig({ nestedLabels: { l1: { field: "store", is_shown: true } } }, () => {
-      const { map } = makeMap();
-      const mgr = new LabelManager({
-        config: window.CONFIG,
-        map,
-        layerFind: () => null,
-      });
-
-      const cfg = mgr.getConfig("l1");
-      expect(cfg.field).toBe("store");
-      expect(cfg.is_shown).toBe(true);
-      // The page-level default still owns an undeclared collide.
-      expect(cfg.is_collision_avoided).toBe(true);
-    });
-  });
-
-  it("keeps a row's own declaration over a nestedLabels entry for the same id", () => {
-    // Python guarantees the two key sets are disjoint, but a hand-built CONF
-    // could overlap: the row's declaration (data[]) wins, never the nested copy.
-    withConfig(
-      {
-        data: [{ id: "l1", label: { field: "row", is_shown: true } }],
-        nestedLabels: { l1: { field: "nested", is_shown: true } },
-      },
-      () => {
-        const { map } = makeMap();
-        const mgr = new LabelManager({
-          config: window.CONFIG,
-          map,
-          layerFind: () => null,
-        });
-
-        expect(mgr.getConfig("l1").field).toBe("row");
-      },
-    );
-  });
-
   it("reads only the normalised CONF fact, not the raw layer namespace", () => {
     withDeclared({ field: "store" }, () => {
       const { map } = makeMap();

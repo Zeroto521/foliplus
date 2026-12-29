@@ -10,7 +10,6 @@ def test_snake_case_becomes_camel_case() -> None:
     assert wire_key("collapse_on_outside") == "collapseOnOutside"
     assert wire_key("show_live_coords") == "showLiveCoords"
     assert wire_key("locale_tables") == "localeTables"
-    assert wire_key("nested_labels") == "nestedLabels"
     assert wire_key("provider_config") == "providerConfig"
     assert wire_key("max_pixels") == "maxPixels"
     assert wire_key("num_classes") == "numClasses"
@@ -31,7 +30,6 @@ def test_pascal_case_is_a_noop() -> None:
     # caller can apply it unconditionally.
     assert wire_key("LayerData") == "LayerData"
     assert wire_key("NumberStyle") == "NumberStyle"
-    assert wire_key("NestedLabels") == "NestedLabels"
 
 
 def test_empty_string_is_a_noop() -> None:

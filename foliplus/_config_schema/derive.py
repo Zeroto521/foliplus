@@ -162,11 +162,10 @@ def derive_schema(cls: type[BaseControl]) -> ControlSchema:
             dynamic=True,
             optional=True,
             # A dynamic field's default drives the vitest fixture (an empty
-            # list for data, an empty map for nested_labels); the FieldSpec
-            # may declare its own, else the layer-list default stands. The
-            # note follows the same rule: the generic note names the layer
-            # list, a dynamic field that means something else (nested_labels)
-            # carries its own.
+            # list for data); the FieldSpec may declare its own, else the
+            # layer-list default stands. The note follows the same rule: the
+            # generic note names the layer list, a dynamic field that means
+            # something else carries its own.
             default=meta.default if meta.default is not UNSET else [],
             note=(
                 meta.note
