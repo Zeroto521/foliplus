@@ -28,6 +28,9 @@ type LocaleConfig = {
  * Returns the key, not the table: no built-in table carries a `locale.code`
  * header, so the language is the key the table was injected under. An explicit
  * CONFIG code is handled by `resolveLocaleCode` before detection runs.
+ *
+ * Internal to this module: only `createTranslator`'s key parsing uses it, so
+ * it stays unexported and does not widen the public locale surface.
  */
 const resolveLocaleKey = (tables: LocaleTables | null): string | null => {
   if (!tables) return null;
