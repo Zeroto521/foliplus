@@ -24,7 +24,7 @@ const nudgeDirection = (key: string): { x: number; y: number } =>
 
 /** True while the crop box is open and being edited (not locked). */
 const isEditing = (m: ExportHost): boolean => {
-  return !!m.cropState && !m.cropState.locked;
+  return !!m.cropState && !m.cropState.isLocked;
 };
 
 /** Apply a new rect: update state, box style, and (optionally) the size hint. */
@@ -169,25 +169,25 @@ const nudgeStart = (m: ExportHost, key: string) => {
   m.nudgeLoop.start(key);
 };
 
-/** Check pixel limit and set pixelOverLimit flag. The limit judges the
+/** Check pixel limit and set isPixelOverLimit flag. The limit judges the
  *  exported image (crop CSS size × export scale, rounded exactly as the
  *  renderer rounds it), so the editing hint and the export refusal agree.
  *  Strictly greater than max_pixels is over; equal is allowed. */
 const checkPixelLimit = (m: ExportHost, r: CropRect) => {
   const size = exportedPixelSize(r, resolveExportScale());
-  m.pixelOverLimit =
+  m.isPixelOverLimit =
     CONFIG.max_pixels != null && size.width * size.height > CONFIG.max_pixels;
 };
 
 const onPointerDown = (m: ExportHost, event: PointerEvent) => {
   const st = m.cropState;
-  if (!st || st.locked) return;
+  if (!st || st.isLocked) return;
   // One gesture at a time. A second pointer arriving mid-drag would overwrite
   // both cleanups below, leaking the first pair: the document drag listeners
   // and the page-level interrupt subscription would never be released, and the
   // first pointer's session would be unreachable. The slider primitive states
   // the same rule for the same reason.
-  if (m.dragState.dragging) return;
+  if (m.dragState.isDragging) return;
   const target = event.target as HTMLElement;
   let type: string | null = null;
   if (target.classList.contains(CONST.CLASSES.HANDLE)) {
@@ -236,7 +236,7 @@ const onPointerDown = (m: ExportHost, event: PointerEvent) => {
     }
   }
 
-  m.dragState.dragging = true;
+  m.dragState.isDragging = true;
   m.dragState.dragType = type;
   m.dragState.pointerId = event.pointerId ?? null;
   // Disable the box transition during drag so it tracks the cursor
@@ -259,7 +259,7 @@ const onPointerDown = (m: ExportHost, event: PointerEvent) => {
 
 const onPointerMove = (m: ExportHost, event: PointerEvent) => {
   const st = m.cropState;
-  if (!st || !m.dragState.dragging) return;
+  if (!st || !m.dragState.isDragging) return;
   // The move carries the truth about the button: `buttons === 0` means the
   // release already happened, somewhere this page could not hear it. The
   // session ends the gesture and this move is not applied.
@@ -328,10 +328,10 @@ const finishCropDrag = (m: ExportHost) => {
   const event = m.dragEndEvent;
   m.dragEndEvent = null;
   m.dragSession = null;
-  const wasDragging = m.dragState.dragging;
+  const wasDragging = m.dragState.isDragging;
   const pointerId = m.dragState.pointerId;
   const captureTarget = m.dragState.captureTarget;
-  m.dragState.dragging = false;
+  m.dragState.isDragging = false;
   m.dragState.dragType = null;
   m.dragState.pointerId = null;
   m.dragState.captureTarget = null;
@@ -394,11 +394,11 @@ const onPointerCancel = (m: ExportHost, event: PointerEvent) => {
 
 const onKeyDown = (m: ExportHost, event: KeyboardEvent) => {
   if (event.key === "Escape") {
-    if (m.cropState?.locked) m.unlockCropBox();
+    if (m.cropState?.isLocked) m.unlockCropBox();
     else m.removeCropBox();
   } else if (event.key === "Enter") {
     if (m.isEditing()) m.lockCropBox();
-    else if (m.cropState?.locked) m.doExport();
+    else if (m.cropState?.isLocked) m.doExport();
   } else if (event.key === "r" || event.key === "R") {
     // R: reset the crop box to the default centered size. Stop any
     // running nudge loop first so the box stays put after reset instead

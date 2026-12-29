@@ -66,7 +66,7 @@ function setCropState(
   const box = document.createElement("div");
   manager.cropState = {
     rect,
-    locked: false,
+    isLocked: false,
     box,
     overlay: box,
     actions: box,
@@ -88,7 +88,7 @@ describe("ExportManager — onKeyDown", () => {
   });
 
   it("Escape with locked crop box calls unlockCropBox", () => {
-    manager.cropState!.locked = true;
+    manager.cropState!.isLocked = true;
     manager.onKeyDown({ key: "Escape" } as KeyboardEvent);
     expect(manager.unlockCropBox).toHaveBeenCalled();
   });
@@ -99,7 +99,7 @@ describe("ExportManager — onKeyDown", () => {
   });
 
   it("Enter with locked crop box calls doExport", () => {
-    manager.cropState!.locked = true;
+    manager.cropState!.isLocked = true;
     manager.doExport = vi.fn();
     manager.onKeyDown({ key: "Enter" } as KeyboardEvent);
     expect(manager.doExport).toHaveBeenCalled();
@@ -125,7 +125,7 @@ describe("ExportManager — shortcut routing (R + arrows)", () => {
   });
 
   it("R is ignored when locked", () => {
-    manager.cropState!.locked = true;
+    manager.cropState!.isLocked = true;
     manager.onKeyDown({ key: "r" } as KeyboardEvent);
     expect(manager.resetCropBox).not.toHaveBeenCalled();
   });
@@ -152,7 +152,7 @@ describe("ExportManager — shortcut routing (R + arrows)", () => {
   });
 
   it("arrow keys are ignored when locked", () => {
-    manager.cropState!.locked = true;
+    manager.cropState!.isLocked = true;
     manager.onKeyDown({ key: "ArrowLeft" } as KeyboardEvent);
     expect(manager.nudgeLoop).toBeUndefined();
   });
@@ -387,7 +387,7 @@ describe("ExportManager — hint lifecycle", () => {
     window.CONFIG.max_pixels = 1_000_000;
     window.CONFIG.scale = 2;
     manager.checkPixelLimit(manager.cropState!.rect);
-    expect(manager.pixelOverLimit).toBe(true);
+    expect(manager.isPixelOverLimit).toBe(true);
 
     try {
       manager.doExport();
@@ -396,7 +396,7 @@ describe("ExportManager — hint lifecycle", () => {
       expect(manager.isExporting).toBe(false);
       expect(hideHint).toHaveBeenCalledWith(CONFIG.name);
     } finally {
-      manager.pixelOverLimit = false;
+      manager.isPixelOverLimit = false;
       hideHint.mockRestore();
     }
   });
@@ -409,14 +409,14 @@ describe("ExportManager — hint lifecycle", () => {
     window.CONFIG.max_pixels = 1_000_000;
     window.CONFIG.scale = 2;
     manager.checkPixelLimit(manager.cropState!.rect);
-    expect(manager.pixelOverLimit).toBe(true);
+    expect(manager.isPixelOverLimit).toBe(true);
     const unlockMap = vi.spyOn(manager, "unlockMap");
 
     try {
       manager.doExport();
       expect(unlockMap).toHaveBeenCalledTimes(1);
     } finally {
-      manager.pixelOverLimit = false;
+      manager.isPixelOverLimit = false;
       unlockMap.mockRestore();
     }
   });
@@ -442,7 +442,7 @@ describe("ExportManager — export progress", () => {
     manager.showHintWithInfo = vi.fn();
     manager.showGlobalHint = vi.fn();
     setCropState(manager);
-    manager.pixelOverLimit = false;
+    manager.isPixelOverLimit = false;
     // jsdom's clientWidth/clientHeight are accessors on HTMLElement — a plain
     // assignment would throw.  doExport only reads them for needsBigger, so
     // define the values directly.
@@ -868,7 +868,7 @@ const armCropBox = (manager: ExportManager) => {
   const box = document.createElement("div");
   (manager as unknown as { cropState: unknown }).cropState = {
     rect: { left: 10, top: 10, width: 100, height: 100 },
-    locked: false,
+    isLocked: false,
     box,
     geoBounds: null,
   };
@@ -994,11 +994,11 @@ describe("ExportControl — the blocker policy has one source", () => {
     expect(defs(constFile), "const.ts defines the blocker table").toBeGreaterThan(0);
     expect(defs(ui), "ui.ts must not redefine the tuple").toBe(0);
     expect(defs(session), "session.ts must not redefine the tuple").toBe(0);
-    expect(ui.indexOf("EXPORT_BLOCKERS") !== -1, "ui.ts imports the shared table").toBe(
+    expect(ui.indexOf("exportBlockers") !== -1, "ui.ts imports the shared table").toBe(
       true,
     );
     expect(
-      session.indexOf("EXPORT_BLOCKERS") !== -1,
+      session.indexOf("exportBlockers") !== -1,
       "session.ts imports the shared table",
     ).toBe(true);
   });

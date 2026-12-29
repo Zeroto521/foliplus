@@ -53,7 +53,7 @@ function setCropState(
   rect = { left: 10, top: 10, width: 100, height: 100 },
 ) {
   const box = document.createElement("div");
-  manager.cropState = { rect, locked: false, box, geoBounds: null };
+  manager.cropState = { rect, isLocked: false, box, geoBounds: null };
 }
 
 describe("sessionMethods — export events", () => {
@@ -62,7 +62,7 @@ describe("sessionMethods — export events", () => {
   beforeEach(() => {
     manager = makeManager();
     setCropState(manager);
-    manager.pixelOverLimit = false;
+    manager.isPixelOverLimit = false;
   });
 
   it("doExport emits before:export event", () => {

@@ -181,7 +181,7 @@ const CONN_CONCURRENCY: Partial<Record<string, number>> = {
   wifi: DEFAULT_CONCURRENCY,
 };
 
-const DEFAULT_CONN_CONCURRENCY: Partial<Record<string, number>> = {
+const CONN_CONCURRENCY_FALLBACK: Partial<Record<string, number>> = {
   offline: 0,
   "slow-2g": 2,
   "2g": 2,
@@ -221,7 +221,7 @@ const detectConcurrency = (): number => {
 
   if (typeof conn.effectiveType !== "string") return DEFAULT_CONCURRENCY;
   const et = conn.effectiveType.toLowerCase();
-  return CONN_CONCURRENCY[et] ?? DEFAULT_CONN_CONCURRENCY[et] ?? DEFAULT_CONCURRENCY;
+  return CONN_CONCURRENCY[et] ?? CONN_CONCURRENCY_FALLBACK[et] ?? DEFAULT_CONCURRENCY;
 };
 
 /** Maximum concurrent tile fetches during render. Auto-detected at module load. */
@@ -262,7 +262,7 @@ const currentFormat = (): FormatSpec =>
  * read it, so the two entries into the same mode cannot claim different
  * owners (P2-10).
  */
-const EXPORT_BLOCKERS = (T: (key: string) => string) => [
+const exportBlockers = (T: (key: string) => string) => [
   { blockedBy: COMPONENTS.MeasureControl, text: T("blocked_measure") },
   { blockedBy: COMPONENTS.LayerControl, text: T("blocked_layer") },
   { blockedBy: COMPONENTS.SearchControl, text: T("blocked_search") },
@@ -290,5 +290,5 @@ export {
   MIME_LOSSLESS,
   resolveFormat,
   currentFormat,
-  EXPORT_BLOCKERS,
+  exportBlockers,
 };

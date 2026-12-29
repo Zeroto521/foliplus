@@ -71,7 +71,7 @@ class ExportManager {
   dragEndEvent?: PointerEvent | null;
   interactionCleanup?: () => void;
   escapeCleanup?: () => void;
-  cropMousedownCleanup?: () => void;
+  cropPointerdownCleanup?: () => void;
   mapContainer: HTMLElement;
   cropState: CropState | null;
   exportCtrl: HTMLElement | null;
@@ -87,7 +87,7 @@ class ExportManager {
   /** Generation of the render in flight; teardown bumps it so a canvas or
    *  progress callback from a retired pipeline is dropped (see doRender). */
   renderToken: number;
-  pixelOverLimit: boolean;
+  isPixelOverLimit: boolean;
   lastScreenRect: CropRect | null;
   savedBounds: SavedBounds | null;
   /** The export-rectangle durable-record capability, opened in the
@@ -294,7 +294,7 @@ class ExportManager {
     this.exportOverlay = null;
     this.exportPhase = EXPORT_PHASE.IDLE;
     this.renderToken = 0;
-    this.pixelOverLimit = false;
+    this.isPixelOverLimit = false;
     this.lastScreenRect = null;
     this.savedBounds = null;
     this.boundsRecord = openExportBoundsRecord(this.map, this.config.name);
@@ -309,7 +309,7 @@ class ExportManager {
     this.loadSavedBounds();
 
     this.dragState = {
-      dragging: false,
+      isDragging: false,
       dragType: null,
       lastX: 0,
       lastY: 0,

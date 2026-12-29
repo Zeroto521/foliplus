@@ -51,7 +51,7 @@ const canvasToBlob = (
 const doExport = (m: ExportHost) => {
   if (m.isExporting || !m.cropState) return;
   // Symmetric lock with the other interactive components (measure / focus).
-  if (guardBlocked(m.map, CONFIG.name, T("blocked"), CONST.EXPORT_BLOCKERS(T))) {
+  if (guardBlocked(m.map, CONFIG.name, T("blocked"), CONST.exportBlockers(T))) {
     return;
   }
   m.lastTileFailures = null;
@@ -88,7 +88,7 @@ const doExport = (m: ExportHost) => {
   // for this rect), so the refusal must not trust it blindly.
   m.checkPixelLimit(cropRect);
   // Abort if pixel limit is exceeded (warning already shown by showHintWithInfo).
-  if (m.pixelOverLimit) {
+  if (m.isPixelOverLimit) {
     // Clear all of this component's hints first. The crop-box size/limit
     // hints are PERSIST (duration 0 sets no timer), so they would otherwise
     // outlive the export and sit on top of whatever status appears next.

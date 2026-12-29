@@ -132,7 +132,7 @@ const disposeSavedBounds = (m: ExportHost): void => {
 const restoreFromSavedBounds = (m: ExportHost) => {
   m.showCropBox();
   nextFrame(() => {
-    if (!m.cropState || m.cropState.locked) return;
+    if (!m.cropState || m.cropState.isLocked) return;
     if (!m.savedBounds) return;
     m.cropState.savedGeoBounds = {
       nw: { lat: m.savedBounds.nw.lat, lng: m.savedBounds.nw.lng },
@@ -146,7 +146,7 @@ const restoreFromSavedBounds = (m: ExportHost) => {
 };
 
 const onMapChange = (m: ExportHost, skipHint?: boolean) => {
-  if (!m.cropState?.locked) return;
+  if (!m.cropState?.isLocked) return;
   const newRect = boundsToRect(m.map, m.cropState.geoBounds!);
   m.cropState.rect = newRect;
   m.updateBoxStyle(m.cropState.box, newRect);
