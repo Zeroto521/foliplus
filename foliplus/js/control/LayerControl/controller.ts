@@ -415,16 +415,16 @@ class LayerController implements LayerApi {
   /** The pure export facts: pane names and the canvas pane, with no carrier or
    *  canvas element. ExportControl resolves the DOM from `map` by name. */
   getExportFacts(layerId: string): LayerExportFacts | null {
-    const info = this.layerRegistry.get(layerId);
-    if (!info) return null;
-    const layer = info.layer ?? null;
+    const layerInfo = this.layerRegistry.get(layerId);
+    if (!layerInfo) return null;
+    const layer = layerInfo.layer ?? null;
     const shadowPanes = layer ? this.shadowPanesOf(layer) : [];
     const tile = layer ? this.tileFactsOf(layer) : undefined;
     return Object.freeze({
       id: layerId,
-      kind: info.kind,
+      kind: layerInfo.kind,
       panes: Object.freeze(this.getLayerPanes(layerId)),
-      canvasPane: info.canvas ? info.paneName : null,
+      canvasPane: layerInfo.canvas ? layerInfo.paneName : null,
       ...(tile ? { tile } : {}),
       ...(shadowPanes.length ? { shadowPanes } : {}),
     });
@@ -571,7 +571,7 @@ class LayerController implements LayerApi {
       uiOf: () => this.ui,
       registryOf: () => this.layerRegistry,
       mapOf: () => this.map,
-      resolveLayer: info => this.resolveLayer(info),
+      resolveLayer: layerInfo => this.resolveLayer(layerInfo),
       ensureFilterFeatures: id => this.ensureFilterFeatures(id),
       layerApiOf: () => (this.layerApi ??= narrowLayerApi(this)),
       warn: (message, ...args) => this.log.warn(message, ...args),
@@ -605,7 +605,7 @@ class LayerController implements LayerApi {
       mapOf: () => this.map,
       registryOf: () => this.layerRegistry,
       surfaceOf: id => this.surfaceIndex.get(id),
-      layerOf: info => this.queryWalk.findLayer(info),
+      layerOf: layerInfo => this.queryWalk.findLayer(layerInfo),
       error: (message, ...args) => this.log.error(message, ...args),
       isDestroyedOf: () => this.isDestroyed,
       scheduleEnforce: () => this.debouncedEnforce(),
@@ -1076,8 +1076,8 @@ class LayerController implements LayerApi {
     for (const role of roles) {
       for (const row of this.lastView.rows[role]) {
         const id = layerIdOf(row.key) ?? undefined;
-        const info = id === undefined ? undefined : this.layerRegistry.get(id);
-        nameByKey.set(row.key, info?.name ?? row.name ?? "");
+        const layerInfo = id === undefined ? undefined : this.layerRegistry.get(id);
+        nameByKey.set(row.key, layerInfo?.name ?? row.name ?? "");
       }
     }
     const rows: LayerViewRow[] = [];
@@ -1086,7 +1086,7 @@ class LayerController implements LayerApi {
     for (const role of roles) {
       for (const row of this.lastView.rows[role]) {
         const id = layerIdOf(row.key) ?? undefined;
-        const info = id === undefined ? undefined : this.layerRegistry.get(id);
+        const layerInfo = id === undefined ? undefined : this.layerRegistry.get(id);
         const parentKey = this.orderDoc.nodes[row.key]?.parent ?? null;
         const path: string[] = [];
         const seen = new Set<string>([row.key]);
@@ -1111,7 +1111,7 @@ class LayerController implements LayerApi {
           // (and the lookup that shares it) must not hand out a mutable array.
           path: Object.freeze(path),
           order: order++,
-          ...(info === undefined ? {} : { authorName: info.authorName }),
+          ...(layerInfo === undefined ? {} : { authorName: layerInfo.authorName }),
         });
         rows.push(projected);
         if (id !== undefined) byId.set(id, projected);
@@ -1128,15 +1128,15 @@ class LayerController implements LayerApi {
 
   /** Narrow lookup by id; null when the id is not registered. */
   getLayer(layerId: string): LayerDetail | null {
-    const info = this.layerRegistry.get(layerId);
-    if (!info) return null;
+    const layerInfo = this.layerRegistry.get(layerId);
+    if (!layerInfo) return null;
     const row = this.layerRowById.get(layerId);
     return Object.freeze({
-      id: info.id,
-      kind: info.kind,
-      name: info.name,
-      role: info.role,
-      [AUTHOR_NAME_KEY]: info.authorName,
+      id: layerInfo.id,
+      kind: layerInfo.kind,
+      name: layerInfo.name,
+      role: layerInfo.role,
+      [AUTHOR_NAME_KEY]: layerInfo.authorName,
       parentKey: row?.parentKey ?? null,
       path: row?.path ?? [],
       label: this.label.resolveConfig(layerId),
@@ -1427,13 +1427,13 @@ class LayerController implements LayerApi {
    *  tells an unknown id (null) from a registered layer with no paint.
    *  @public */
   getPaint(layerId: string): LayerPaint | null {
-    const info = this.layerRegistry.get(layerId);
-    if (!info) return null;
+    const layerInfo = this.layerRegistry.get(layerId);
+    if (!layerInfo) return null;
     // The declared chassis segment is the control's fact (it owns the
     // declaration reader), so it is injected into the one shared chain rather
     // than core growing a second declaration parser.
-    return readLayerPaint(info.layer, {
-      declaredMarkerColor: readDeclaredMarkerColor(info.layer).declared ?? null,
+    return readLayerPaint(layerInfo.layer, {
+      declaredMarkerColor: readDeclaredMarkerColor(layerInfo.layer).declared ?? null,
     });
   }
 
@@ -1912,10 +1912,10 @@ class LayerController implements LayerApi {
    *  and the filter snapshot builder share it, so a CONFIG layer can build
    *  its snapshot before its registry row resolves. */
   private resolveLayer(
-    info: { id: string; layer?: L.Layer | null } | undefined,
+    layerInfo: { id: string; layer?: L.Layer | null } | undefined,
   ): L.Layer | null {
-    if (!info) return null;
-    return info.layer ?? findLayer(this.map, info.id);
+    if (!layerInfo) return null;
+    return layerInfo.layer ?? findLayer(this.map, layerInfo.id);
   }
 
   /** Tier2: build (or return the cached) filterFeatures for a layer,
