@@ -266,7 +266,7 @@
   "core/layer/model/filterParse",
   "core/layer/model/folderName",
   "core/layer/model/kind",
-  "core/layer/model/layer",
+  "core/layer/model/layerKind",
   "core/layer/model/layerDoc/index",
   "core/layer/model/layerDoc/intent",
   "core/layer/model/layerDoc/order",

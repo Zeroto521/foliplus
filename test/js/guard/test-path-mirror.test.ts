@@ -155,8 +155,8 @@ const INTENTIONAL_NO_TEST: Record<string, string> = {
     "covered by the aggregate test/js/core/layer/resolve/view.test.ts",
   "core/layer/model/merge":
     "covered by the aggregate test/js/core/layer/resolve/view.test.ts",
-  "core/layer/model/layer":
-    "type declarations plus the NO_FEATURE_TREE_KINDS exclusion set; behaviour is pinned by the resolve/view and LayerFactory suites and the layer-kind vocabulary guard",
+  "core/layer/model/layerKind":
+    "the layer-kind facts table and the derived NO_FEATURE_TREE_KINDS exclusion set; behaviour is pinned by the resolve/view and LayerFactory suites and the layer-kind descriptor guard",
   "core/layer/model/type":
     "type-only record runtime-facing shape (carrier/pane/style patch); behaviour is pinned by the registry/factory suites and the type-level tsc run",
   "core/layer/model/layerDoc/record":

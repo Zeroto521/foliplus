@@ -36,6 +36,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "compiled filter predicates and the leaf-set memo key by filter content, never layer identity, with one invalidation funnel",
   "layer-kind-vocabulary":
     "tile/vector/canvas/solid/cluster/custom live in LAYER_KIND and LayerKind derives from it; no bare KIND token reaches core or tests",
+  "layer-kind-descriptor":
+    "the layer-kind facts table has one source: LAYER_KIND_DESCRIPTOR owns each kind's hasFeatureTree fact and NO_FEATURE_TREE_KINDS derives from it, so the no-feature-tree exclusion set cannot drift from the descriptor",
   "layer-children-order-param":
     "childrenOf's dormant explicit-order arm has no production caller; a new one must be a reviewed decision",
   "role-vocabulary":

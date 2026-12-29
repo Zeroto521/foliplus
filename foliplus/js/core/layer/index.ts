@@ -312,7 +312,7 @@ export type {
   LoadSource,
   PersistedLayerState,
 } from "./intent.js";
-export { NO_FEATURE_TREE_KINDS } from "./model/layer.js";
+export { LAYER_KIND_DESCRIPTOR, NO_FEATURE_TREE_KINDS } from "./model/layerKind.js";
 export type {
   AuthorZoomRange,
   LayerDimKey,
