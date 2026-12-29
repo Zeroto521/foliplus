@@ -37,6 +37,10 @@ import sys
 import textwrap
 from pathlib import Path
 
+from docutils import nodes
+from docutils.core import publish_doctree
+from docutils.parsers.rst.roles import register_canonical_role
+
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _CONTROL_DIR = _REPO_ROOT / "foliplus" / "control"
 
@@ -110,9 +114,6 @@ def extract_class_docstring(source: str, class_name: str) -> str:
 
 
 def _register_sphinx_roles() -> None:
-    from docutils import nodes
-    from docutils.parsers.rst.roles import register_canonical_role
-
     def generic_role(name, rawtext, text, lineno, inliner, options=None, content=None):
         return [nodes.literal(rawtext, text, classes=["xref"])], []
 
@@ -126,8 +127,6 @@ def _register_sphinx_roles() -> None:
 
 def _docutils_messages(docstring: str) -> list[tuple[int, int, str]]:
     """Parse a docstring and return (level, docstring-line, text) per message."""
-    from docutils.core import publish_doctree
-
     _register_sphinx_roles()
     buf = io.StringIO()
     tree = publish_doctree(

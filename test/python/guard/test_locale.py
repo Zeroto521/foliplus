@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from foliplus import locale
+from foliplus import HeatmapControl, SearchControl, locale
 from foliplus.BaseControl import _build_shared_header
 from foliplus.locale import (
     _LOCALE_DIR,
@@ -364,8 +364,6 @@ class TestLocaleConfig:
 
     def test_control_uses_builtin_table_for_string_locale(self):
         """A str locale sets locale_code; built-in tables ship via _COMPONENT_TABLES."""
-        from foliplus import HeatmapControl
-
         config = json.loads(HeatmapControl(locale="zh")._config_block)
         assert config["locale_code"] == "zh"
         # Built-in tables are in the shared bundle, not per-instance CONFIG.
@@ -373,8 +371,6 @@ class TestLocaleConfig:
 
     def test_locale_none_ships_empty_tables_and_empty_code(self):
         """locale=None (auto-detect) ships no per-instance tables; the browser picks from _COMPONENT_TABLES."""
-        from foliplus import HeatmapControl
-
         config = json.loads(HeatmapControl()._config_block)
         assert config["locale_code"] == ""
         assert config["locale_tables"] == {}
@@ -770,8 +766,6 @@ class TestFromFile:
 
     def test_custom_table_reaches_config(self):
         """A LocaleConfig from JSON is shipped in CONFIG — custom strings must win."""
-        from foliplus import HeatmapControl
-
         data = {"locale.code": "ja", "HeatmapControl.title": "こんにちは"}
         with tempfile.NamedTemporaryFile(
             mode="w", suffix=".json", delete=False, encoding="utf-8"
@@ -868,8 +862,6 @@ class TestPartialCustomTable:
 
     def test_omitted_keys_keep_builtin_translation(self):
         """One custom key overrides; other keys come from _COMPONENT_TABLES at runtime."""
-        from foliplus import HeatmapControl
-
         config = self._config(
             HeatmapControl, {"locale.code": "ja", "HeatmapControl.title": "こんにちは"}
         )
@@ -880,8 +872,6 @@ class TestPartialCustomTable:
 
     def test_custom_table_ships_only_its_own_keys(self):
         """CONFIG.locale_tables only carries the custom strings, not built-in keys."""
-        from foliplus import HeatmapControl
-
         config = self._config(
             HeatmapControl, {"locale.code": "ja", "HeatmapControl.title": "こんにちは"}
         )
@@ -893,8 +883,6 @@ class TestPartialCustomTable:
 
     def test_custom_table_ships_only_its_own_code(self):
         """Common keys (foliplus.*) come from the shared bundle, not config."""
-        from foliplus import HeatmapControl
-
         config = self._config(
             HeatmapControl, {"locale.code": "ja", "HeatmapControl.title": "こんにちは"}
         )
@@ -904,8 +892,6 @@ class TestPartialCustomTable:
 
     def test_works_for_other_control(self):
         """The custom table ships in CONFIG for any component."""
-        from foliplus import SearchControl
-
         config = self._config(
             SearchControl, {"locale.code": "de", "SearchControl.btn_title": "Suchen"}
         )

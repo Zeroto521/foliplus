@@ -15,6 +15,7 @@ files, and the CLI entry point.
 from __future__ import annotations
 
 import importlib.util
+import string
 import subprocess
 import sys
 from pathlib import Path
@@ -374,8 +375,6 @@ class TestGbkPairCharDefensive:
     def test_all_ascii_letters_decode_cleanly(self):
         """The 52-letter family has no ``UnicodeDecodeError`` or
         multi-char surprises — every member is a single CJK character."""
-        import string
-
         chars = [mod._gbk_pair_char(0x94, ord(x)) for x in string.ascii_letters]
         assert all(c is not None for c in chars)
         assert all(len(c) == 1 for c in chars if c is not None)

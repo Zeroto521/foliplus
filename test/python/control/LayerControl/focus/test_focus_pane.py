@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 import re
 import time
@@ -28,6 +29,7 @@ from conftest import (
     use_page,
     use_raw_page,
 )
+from PIL import Image
 from playwright.sync_api import TimeoutError
 
 from foliplus import HeatmapControl, LayerControl
@@ -515,10 +517,6 @@ class TestFocusOverlayBrowser(LayerControlBrowserBase):
             )
             # Wait for the color basemap canvas to paint.
             page.wait_for_timeout(300)
-
-            import io
-
-            from PIL import Image
 
             # Sample the polygon center — inside the polygon (definitely inside
             # the focus rect, so the mask does not apply) and on the basemap

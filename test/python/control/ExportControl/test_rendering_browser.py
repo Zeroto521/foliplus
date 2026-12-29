@@ -7,7 +7,7 @@ import json
 import folium
 from conftest import _js, load_geojson, use_page, use_raw_page
 
-from foliplus import ExportControl
+from foliplus import ExportControl, LayerControl, ScaleControl
 
 from .helper import (
     _install_canvas_hook,
@@ -119,8 +119,6 @@ class TestExportRenderBrowser:
         participates in the root stacking context.
         """
 
-        from foliplus import LayerControl, ScaleControl
-
         m = folium.Map(location=[26.08, 119.30], zoom_start=12)
         ScaleControl().add_to(m)
         LayerControl().add_to(m)
@@ -165,8 +163,6 @@ class TestExportRenderBrowser:
         and only under the crop UI. After the fix, scale z = export-base - 10
         (9490): above every data pane, still under the crop mask (9501).
         """
-        from foliplus import LayerControl, ScaleControl
-
         m = folium.Map(location=[26.08, 119.30], zoom_start=12)
         ScaleControl().add_to(m)
         LayerControl().add_to(m)

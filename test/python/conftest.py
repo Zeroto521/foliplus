@@ -34,6 +34,20 @@ import pytest
 if TYPE_CHECKING:
     from playwright.sync_api import Browser
 
+# Optional dependencies: psutil powers the per-worker resource probe and
+# Playwright is only needed by the browser matrix. Both are imported at
+# module level (so no import is nested inside a function) but guarded so a
+# Playwright-less / psutil-less environment still collects the full suite.
+try:  # pragma: no cover - exercised only when psutil is missing
+    import psutil
+except ImportError:  # pragma: no cover - optional resource probe
+    psutil = None  # type: ignore[assignment]
+
+try:  # pragma: no cover - exercised only when Playwright is missing
+    from playwright.sync_api import sync_playwright
+except ImportError:  # pragma: no cover - Playwright-less fast matrix
+    sync_playwright = None  # type: ignore[assignment]
+
 # GeoJSON fixtures live under test/data/<scope>/geojson/<name>.geojson
 # (shared ones under test/data/common/geojson/).
 _GEOJSON_DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -787,8 +801,6 @@ class _Flaky95Probe:
 
     def _snapshot(self, browser: Any) -> dict[str, Any] | None:
         try:
-            import psutil
-
             proc = psutil.Process(os.getpid())
             rss_mb = proc.memory_info().rss / 1024**2
             handles = getattr(proc, "num_handles", lambda: None)()
@@ -1359,7 +1371,6 @@ def browser() -> Generator[_CdnBrowserProxy, None, None]:
         playwright install chromium
     """
     pytest.importorskip("playwright")
-    from playwright.sync_api import sync_playwright
 
     # Warm the CDN cache before any page loads so slow downloads can't stall
     # navigation during the run (main source of flaky browser tests on CI).
