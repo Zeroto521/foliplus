@@ -56,7 +56,7 @@ describe("runtime/type capability contract", () => {
   });
 
   it("keeps unregistered capability slots absent", () => {
-    const profile = CLUSTER_CAPABILITIES as unknown as Record<string, unknown>;
+    const profile = CLUSTER_CAPABILITIES;
     expect(Object.hasOwn(profile, "tooltip")).toBe(false);
   });
 });
