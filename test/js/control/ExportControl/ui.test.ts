@@ -103,6 +103,22 @@ describe("ExportControl ui — extra hint and toolbar paths", () => {
     expect(ctrl.classList.contains(PANEL_CLASS.COLLAPSED)).toBe(true);
     expect(manager.map.foliplus.hint.clear).toHaveBeenCalled();
   });
+
+  it("locked toolbar export button starts the export", () => {
+    const manager = makeManager();
+    const ctrl = document.createElement("div");
+    manager.attachUI(ctrl, manager.exportToolBar!);
+    showCropBox(manager);
+    manager.lockCropBox();
+    // The locked toolbar's confirm action is `() => mgr.startExport()`; drive
+    // the real button so the onclick body (ui.ts lockCropBox) is exercised.
+    const startExport = vi.spyOn(manager, "startExport").mockImplementation(() => {});
+    const exportBtn = Array.from(
+      manager.exportToolBar!.querySelectorAll("button"),
+    ).find(b => b.title === manager.T("btn_export"))!;
+    exportBtn.click();
+    expect(startExport).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("ExportControl ui — crop mode via ModeManager", () => {
