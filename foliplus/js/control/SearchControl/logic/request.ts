@@ -6,8 +6,8 @@
 // at all: only suggestions had a sequence and an AbortController, so a late
 // address response could fly the map back to A after the user had searched B,
 // and could still place a pin after the control was removed. Every read now takes
-// a sequence from `beginRequest` and must pass `requestCurrent` before it touches
-// the map, the panel or the hint; teardown calls `invalidateRequests`.
+// a sequence from `beginRequest` and must pass `isRequestCurrent` before it touches
+// the map, the panel or the hint; teardown calls `retireRequests`.
 //
 // foliplus.geocode() takes no AbortSignal, so a superseded request still runs to
 // completion — the gate makes its result inert instead of cancelling the fetch.
@@ -29,7 +29,7 @@ const REQUEST_PATHS = Object.values(REQUEST_PATH);
 /** The control state every request path shares. */
 interface RequestGates {
   /** True once destroyControl() ran; a late result must never land after it. */
-  disposed: boolean;
+  isDisposed: boolean;
   addrSeq: number;
   suggestSeq: number;
   reverseSeq: number;
@@ -57,8 +57,11 @@ const beginRequest = (gates: RequestGates, path: RequestPath): number => {
  * True while `seq` is still the newest request on `path` and the control has
  * not been disposed. Every async handler checks this before touching the control.
  */
-const requestCurrent = (gates: RequestGates, path: RequestPath, seq: number): boolean =>
-  !gates.disposed && seqOf(gates, path) === seq;
+const isRequestCurrent = (
+  gates: RequestGates,
+  path: RequestPath,
+  seq: number,
+): boolean => !gates.isDisposed && seqOf(gates, path) === seq;
 
 /**
  * Retire an in-flight read on one path without disposing the control: a mode
@@ -66,23 +69,17 @@ const requestCurrent = (gates: RequestGates, path: RequestPath, seq: number): bo
  * read", so its late result must settle inert while the control stays live
  * for the next query.
  */
-const invalidateRequest = (gates: RequestGates, path: RequestPath): void => {
+const retireRequest = (gates: RequestGates, path: RequestPath): void => {
   gates[REQUEST_SEQ_FIELD[path]] = seqOf(gates, path) + 1;
 };
 
 /** Teardown: retire every in-flight request and mark the control disposed. */
-const invalidateRequests = (gates: RequestGates): void => {
-  gates.disposed = true;
+const retireRequests = (gates: RequestGates): void => {
+  gates.isDisposed = true;
   for (const path of REQUEST_PATHS) {
     gates[REQUEST_SEQ_FIELD[path]] = seqOf(gates, path) + 1;
   }
 };
 
-export {
-  REQUEST_PATH,
-  beginRequest,
-  invalidateRequests,
-  requestCurrent,
-  invalidateRequest,
-};
+export { REQUEST_PATH, beginRequest, retireRequests, isRequestCurrent, retireRequest };
 export type { RequestGates };

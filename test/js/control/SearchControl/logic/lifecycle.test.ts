@@ -49,7 +49,7 @@ const makeControl = <E extends Partial<SearchControlCtx>>(
     suggestSeq: 0,
     addrSeq: 0,
     reverseSeq: 0,
-    disposed: false,
+    isDisposed: false,
     suggestAbortController: null,
     debouncedFetch: { cancel: vi.fn() },
     ctrl: {
@@ -102,7 +102,7 @@ describe("destroyControl — owned resources", () => {
     expect(ctrl.ownedLayers!.size).toBe(0);
     // The request gates are retired: a late provider response can no longer
     // reach the map, the panel or the hint.
-    expect(ctrl.disposed).toBe(true);
+    expect(ctrl.isDisposed).toBe(true);
     expect(ctrl.cachedSuggestions.size).toBe(0);
   });
 

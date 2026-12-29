@@ -12,8 +12,8 @@ export {
 } from "./search.js";
 
 export { destroyControl } from "./lifecycle.js";
-export { REQUEST_PATH, invalidateRequest } from "./request.js";
-export { releaseMarkerLayers } from "./owned.js";
+export { REQUEST_PATH, retireRequest } from "./request.js";
+export { removeMarkerLayers } from "./owned.js";
 
 export {
   disposeHistory,

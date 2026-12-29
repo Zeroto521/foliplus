@@ -5,10 +5,10 @@ import {
   REQUEST_PATH,
   destroyControl,
   initDebouncedFetch,
-  invalidateRequest,
   loadHistory,
-  releaseMarkerLayers,
+  removeMarkerLayers,
   removePanel,
+  retireRequest,
 } from "./logic/index.js";
 import type { ResultItem, SearchHistoryEntry, SearchType } from "./type.js";
 import { coreOwnerNamespace } from "#core/controlIdentity.js";
@@ -58,7 +58,7 @@ class SearchControl extends defineControl<never, ConfigSearch>({
   declare ownedLayers: Set<L.Layer>;
   declare addrSeq: number;
   declare reverseSeq: number;
-  declare disposed: boolean;
+  declare isDisposed: boolean;
   declare mode: SearchType;
   declare panelWrap: HTMLElement | null;
   declare panelFloating: Floating | null;
@@ -141,7 +141,7 @@ class SearchControl extends defineControl<never, ConfigSearch>({
     this.marker = null;
     this.delIcon = null;
     this.ownedLayers = new Set();
-    this.disposed = false;
+    this.isDisposed = false;
     this.addrSeq = 0;
     this.reverseSeq = 0;
     // Register this control's provider as the map default so indirect
@@ -189,13 +189,13 @@ class SearchControl extends defineControl<never, ConfigSearch>({
       this.inp.placeholder = this.T("addr_placeholder");
     }
     this.inp.value = "";
-    releaseMarkerLayers(this);
+    removeMarkerLayers(this);
     if (this.suggestAbortController) this.suggestAbortController.abort();
     // The mode switch abandons the input the in-flight address/reverse reads
     // were for: retire their gates so a late result settles inert instead of
     // flying the map to the abandoned query.
-    invalidateRequest(this, REQUEST_PATH.address);
-    invalidateRequest(this, REQUEST_PATH.reverse);
+    retireRequest(this, REQUEST_PATH.address);
+    retireRequest(this, REQUEST_PATH.reverse);
     this._map.foliplus!.hint.clear(this.config.name);
     removePanel(this);
     this.inp.focus();

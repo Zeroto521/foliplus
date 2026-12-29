@@ -80,7 +80,7 @@ interface SearchControl extends BaseControl {
   suggestSeq: number;
   reverseSeq: number;
   /** True once destroyControl() ran; late async results must check it. */
-  disposed: boolean;
+  isDisposed: boolean;
   /** Layers this control created; teardown reclaims the whole set. */
   ownedLayers: Set<L.Layer>;
   suggestAbortController: AbortController | null;

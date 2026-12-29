@@ -9,7 +9,7 @@
 // same mechanism as ./search.ts; declared in type/global.d.ts.
 import { CLASSES } from "../const.js";
 import type { ResultItem } from "../type.js";
-import { ownLayer, releaseMarkerLayers } from "./owned.js";
+import { ownLayer, removeMarkerLayers } from "./owned.js";
 import type { SearchControlCtx } from "./util.js";
 import { DEL_ICON_MARKER_ANCHOR, mountDelIcon } from "#core/leaflet/index.js";
 import { cssVar } from "#platform/cssvar.js";
@@ -38,7 +38,7 @@ type CursorAware = SearchControlCtx & {
  */
 const attachSearchDelIcon = (ctrl: SearchControlCtx, latlng: L.LatLngExpression) => {
   const clearSearch = () => {
-    releaseMarkerLayers(ctrl);
+    removeMarkerLayers(ctrl);
     ctrl.inp.value = "";
     ctrl.inp.focus();
   };
