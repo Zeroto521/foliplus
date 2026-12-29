@@ -3,7 +3,8 @@
 // propriety per identifier kind, no snake_case in JS identifiers, and UPPER_SNAKE
 // for module/class-level static-data constants.
 //
-// Rule set (audit .foliplus/reviews/naming-guards-audit-20261229.md §1, §4 PR-1):
+// Rule set (rules 1, 2, 3 and 4 of the naming-convention audit, this guard's
+// scope):
 //   RULE 1  pure camel: no run of 2+ consecutive uppercase that is not a single
 //           leading letter starting a word (LayerAPI -> LayerApi, baseURL ->
 //           baseUrl, layerID -> layerId; zIndex / ZArgs / setZOverride are the
