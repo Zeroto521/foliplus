@@ -622,7 +622,7 @@ interface LayerRecord {
   zoomRange?: AuthorZoomRange | null;
   /** Author's declared folder (CONFIG `data[].folder`). Absent/null means a
    *  root layer. Carries the author's display spelling; the grouping key is
-   *  `normalizeFolderName(folder)` (role + lowercase identity). */
+   *  `normalizeFolderName(folder)` (role + casefold identity). */
   folder?: string | null;
   /** Epoch ms of the layer's first registration. Set by the registry itself —
    *  never by the provider — so a re-registration keeps the original value. */
