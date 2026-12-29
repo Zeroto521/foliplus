@@ -115,7 +115,7 @@ describe("computeProject", () => {
           lines(...Array.from({ length: 100 }, (_, i) => [i + 1, i < 94 ? 1 : 0])),
         ),
       ],
-      config: config,
+      config,
     });
     expect(result.pct).toBe(94);
     expect(result.delta).toBe(-1);
@@ -130,8 +130,8 @@ describe("computeProject", () => {
         "foliplus/js/a.ts",
         lines(...Array.from({ length: 100 }, (_, i) => [i + 1, i < covered ? 1 : 0])),
       );
-    const before = computeProject({ maps: [make(96)], config: config });
-    const after = computeProject({ maps: [make(92)], config: config });
+    const before = computeProject({ maps: [make(96)], config });
+    const after = computeProject({ maps: [make(92)], config });
     expect(before.pct).toBe(96);
     expect(before.status.ok).toBe(true);
     expect(after.pct).toBe(92);

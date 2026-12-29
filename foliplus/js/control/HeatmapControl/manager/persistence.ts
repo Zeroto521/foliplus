@@ -128,8 +128,9 @@ const parseSavedConfig = (raw: unknown): SavedConfig | null => {
   }
   const borderColor = str(rawFields.borderColor);
   if (borderColor !== undefined) out.borderColor = borderColor;
-  if (typeof rawFields.isLabelShown === "boolean")
+  if (typeof rawFields.isLabelShown === "boolean") {
     out.isLabelShown = rawFields.isLabelShown;
+  }
   const labelColor = str(rawFields.labelColor);
   if (labelColor !== undefined) out.labelColor = labelColor;
   const labelSize = finite(rawFields.labelSize);

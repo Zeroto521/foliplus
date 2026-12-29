@@ -86,7 +86,7 @@ class TestLabelBrowser(LayerControlBrowserBase):
             assert result and not result.get("error"), result
 
             declared = result["declared"]
-            cfg = declared["cfg"]
+            cfg = declared["config"]
             assert cfg["color"] == "#00ff00", cfg
             assert cfg["size"] == 24, cfg
             assert cfg["is_shown"] is True, cfg
@@ -95,7 +95,7 @@ class TestLabelBrowser(LayerControlBrowserBase):
             assert bbox and 12 <= bbox["h"] <= 60, bbox
 
             overridden = result["overridden"]
-            assert overridden["cfg"]["color"] == "#0000ff", overridden["cfg"]
+            assert overridden["config"]["color"] == "#0000ff", overridden["config"]
             assert overridden["pixels"]["blue"] > 100, overridden["pixels"]
             assert overridden["pixels"]["green"] == 0, overridden["pixels"]
             stored = [
@@ -108,13 +108,13 @@ class TestLabelBrowser(LayerControlBrowserBase):
             )
 
             reset = result["afterReset"]
-            assert reset["cfg"]["color"] == "#00ff00", reset["cfg"]
-            assert reset["cfg"]["size"] == 24, reset["cfg"]
+            assert reset["config"]["color"] == "#00ff00", reset["config"]
+            assert reset["config"]["size"] == 24, reset["config"]
             assert reset["pixels"]["green"] > 100, reset["pixels"]
             assert reset["pixels"]["blue"] == 0, reset["pixels"]
 
             smaller = result["smaller"]
-            assert smaller["cfg"]["size"] == 10, smaller["cfg"]
+            assert smaller["config"]["size"] == 10, smaller["config"]
             assert smaller["pixels"]["green"] < declared["pixels"]["green"] / 1.5, (
                 f"size 10 did not shrink the painted label: {smaller['pixels']} vs {declared['pixels']}"
             )
@@ -131,8 +131,8 @@ class TestLabelBrowser(LayerControlBrowserBase):
             page.wait_for_timeout(300)
             after = page.evaluate(_js("LayerControl/label/label_declared_read"))
             assert after and not after.get("error"), after
-            assert after["cfg"]["color"] == "#0000ff", after
-            assert after["cfg"]["size"] == 24, after
+            assert after["config"]["color"] == "#0000ff", after
+            assert after["config"]["size"] == 24, after
             assert after["blue"] > 0, after
             assert not errors, f"JS errors: {errors}"
 
@@ -157,11 +157,13 @@ class TestLabelBrowser(LayerControlBrowserBase):
             )
             assert result and not result.get("error"), result
             declared = result["declared"]
-            assert declared["cfg"]["is_collision_avoided"] is False, declared["cfg"]
+            assert declared["config"]["is_collision_avoided"] is False, declared[
+                "config"
+            ]
             assert declared["labels"] == 2, declared
             assert declared["opaque"] > 0, declared
             collided = result["collided"]
-            assert collided["cfg"]["is_collision_avoided"] is True
+            assert collided["config"]["is_collision_avoided"] is True
             # collide=true drops the overlapping label: the same canvas holds
             # visibly fewer pixels (measured 1362 -> 1049, ~1.3x).
             assert declared["opaque"] > collided["opaque"] * 1.15, (
@@ -176,13 +178,13 @@ class TestLabelBrowser(LayerControlBrowserBase):
             )
             assert toggled and not toggled.get("error"), toggled
             assert toggled["declared"]["checked"] is False, toggled["declared"]
-            assert toggled["declared"]["cfg"]["is_collision_avoided"] is False, toggled[
-                "declared"
-            ]
+            assert toggled["declared"]["config"]["is_collision_avoided"] is False, (
+                toggled["declared"]
+            )
             assert toggled["flipped"]["checked"] is True, toggled["flipped"]
-            assert toggled["flipped"]["cfg"]["is_collision_avoided"] is True, toggled[
-                "flipped"
-            ]
+            assert toggled["flipped"]["config"]["is_collision_avoided"] is True, (
+                toggled["flipped"]
+            )
             assert (
                 toggled["declared"]["opaque"] > toggled["flipped"]["opaque"] * 1.15
             ), toggled
@@ -202,7 +204,7 @@ class TestLabelBrowser(LayerControlBrowserBase):
             after = page.evaluate(_js("LayerControl/label/label_collide_toggle"), False)
             assert after and not after.get("error"), after
             assert after["declared"]["checked"] is True, after["declared"]
-            assert after["declared"]["cfg"]["is_collision_avoided"] is True, after[
+            assert after["declared"]["config"]["is_collision_avoided"] is True, after[
                 "declared"
             ]
 
