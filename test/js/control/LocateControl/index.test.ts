@@ -6,7 +6,7 @@
 // The entry IIFE mounts at import time, so this follows the FullscreenControl
 // and ScaleControl index tests: install a minimal L.Control plus a map whose
 // addControl / removeControl run the real BaseControl onAdd / onRemove, then
-// reach the instance through the map. buildDOM is exercised for real here.
+// reach the instance through the map. buildDom is exercised for real here.
 import { makeConfig } from "../configFixture.js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { CLASSES } from "#control/LocateControl/const.js";

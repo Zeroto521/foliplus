@@ -14,7 +14,7 @@ type OwnedSlot = "marker" | "delIcon";
 interface OwnedLayers {
   /**
    * Registry created by initState(). Optional-typed so the helpers also work
-   * on a partially built control (buildDOM() died before initState()) and on
+   * on a partially built control (buildDom() died before initState()) and on
    * logic-level fixtures — the same tolerance finalize() extends to teardown.
    */
   ownedLayers?: Set<L.Layer>;

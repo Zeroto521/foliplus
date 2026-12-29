@@ -72,7 +72,7 @@ class SearchControl extends defineControl<never, ConfigSearch>({
   /** Belt: open this panel closes the open siblings of its exclusive group. */
   declare foldGroupOpen: () => void;
 
-  buildDOM() {
+  buildDom() {
     this.createDOM();
     this.initState();
     initDebouncedFetch(this);

@@ -12,7 +12,7 @@ const ScaleControl = defineControl<never, ConfigScale>({
   config,
   ...coreOwnerNamespace(IDENTITY.namespace),
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
-  buildDOM(
+  buildDom(
     this: ControlInstance<never, ConfigScale> & {
       scaleCtrl?: ReturnType<typeof L.control.scale>;
     },
@@ -48,7 +48,7 @@ const ScaleControl = defineControl<never, ConfigScale>({
   ) {
     // scaleCtrl's onAdd bound a 'move' listener on the map directly; it is
     // invisible to BaseControl.mapListeners, so unbind it here, symmetric to
-    // the manual onAdd in buildDOM. The same onAdd also parks its first
+    // the manual onAdd in buildDom. The same onAdd also parks its first
     // update on the map's 'load' event via whenReady when the map is not
     // loaded yet, and Leaflet's onRemove never unbinds that one — remove it
     // by the scale instance's own identity so a loaded map (no parked

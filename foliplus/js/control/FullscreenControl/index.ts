@@ -25,7 +25,7 @@ const FullscreenControl = defineControl<never, ConfigFullscreen>({
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: SVGs.ICON_MAXIMIZE,
   setup: () => ensureHint(map),
-  buildDOM() {
+  buildDom() {
     if (map.zoomControl) map.removeControl(map.zoomControl);
     else {
       const zoomEl = map.getContainer().querySelector(".leaflet-control-zoom");

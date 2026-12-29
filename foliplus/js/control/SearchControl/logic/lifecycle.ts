@@ -17,10 +17,10 @@ import { finalize } from "#platform/finalize.js";
 
 /** The control fields teardown touches beyond the logic-level state. */
 type DestroyableControl = SearchControlCtx & {
-  /** Absent when buildDOM() died before the buttons were created. */
+  /** Absent when buildDom() died before the buttons were created. */
   modeBtn?: HTMLElement;
   clearBtn?: HTMLElement;
-  /** Absent when buildDOM() died before initDebouncedFetch() ran. */
+  /** Absent when buildDom() died before initDebouncedFetch() ran. */
   debouncedFetch?: Debounced;
 };
 

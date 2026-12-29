@@ -3,7 +3,7 @@
 //
 // Lifecycle contract:
 //   1. Construction — `init()` runs exactly once.
-//   2. onAdd()      — builds DOM via buildDOM()/build() and installs a fresh
+//   2. onAdd()      — builds DOM via buildDom()/build() and installs a fresh
 //                     AbortController for this mounting.
 //   3. onRemove()   — destroys lifecycle resources in order:
 //                        destroy() → onMap listener cleanup → effect cleanup
@@ -94,7 +94,7 @@ class BaseControl extends L.Control {
 
   /**
    * One AbortController per mounting. Installed on every `onAdd()` so
-   * listeners registered inside `buildDOM()` capture the signal for that
+   * listeners registered inside `buildDom()` capture the signal for that
    * mounting; aborted on `onRemove()` and the field set to `null`. A
    * re-attached instance never carries a stale, already-aborted signal —
    * an aborted signal would leave every `{signal}` listener permanently
@@ -132,7 +132,7 @@ class BaseControl extends L.Control {
 
   _map!: L.Map;
   init?(): void;
-  buildDOM?(): HTMLElement;
+  buildDom?(): HTMLElement;
   build?(): HTMLElement;
 
   constructor(options?: L.ControlOptions) {
@@ -142,7 +142,7 @@ class BaseControl extends L.Control {
 
   onAdd(): HTMLElement {
     // Every mounting cycle installs a brand-new controller BEFORE building
-    // the DOM, so listeners registered inside buildDOM() capture the
+    // the DOM, so listeners registered inside buildDom() capture the
     // signal for this mounting. An aborted signal (from a previous mount)
     // would silently disable every `{signal}` listener registered against
     // it — no error, no warning, just dead handlers — so a stale
@@ -151,7 +151,7 @@ class BaseControl extends L.Control {
     this.isRemoved = false;
     this.isRefused = false;
     // Claim the namespace before the DOM/build runs: a manager constructed
-    // from buildDOM may need its producer during construction. A refused
+    // from buildDom may need its producer during construction. A refused
     // single-instance mount returns inert; any other claim failure releases
     // the handle in the catch below.
     let events: ReturnType<typeof ensureEvents> | null = null;
@@ -184,7 +184,7 @@ class BaseControl extends L.Control {
       }
     }
     try {
-      const container = this.buildDOM?.() ?? this.build?.() ?? dom.el("div");
+      const container = this.buildDom?.() ?? this.build?.() ?? dom.el("div");
       L.DomEvent.disableClickPropagation(container);
       L.DomEvent.disableScrollPropagation(container);
       // Ready signal: other controls (LayerControl's init pass) can run on
@@ -321,7 +321,7 @@ class BaseControl extends L.Control {
     if (!this.abortController) {
       throw new Error(
         log.msg(
-          `${this.constructor.name}: read of \`signal\` on a detached control — register listeners inside onAdd/buildDOM, not at construction.`,
+          `${this.constructor.name}: read of \`signal\` on a detached control — register listeners inside onAdd/buildDom, not at construction.`,
         ),
       );
     }

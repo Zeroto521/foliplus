@@ -74,7 +74,7 @@ type DefineControlSpec<M = never, C extends ConfigCommon = ComponentConfig> = {
   ownerEvents?: readonly ComponentEventClaim[];
   /** Build the control DOM. Called by BaseControl.onAdd. `this` is the
    *  mounted instance of the class this factory returns. */
-  buildDOM?: (this: ControlInstance<M, C>) => HTMLElement;
+  buildDom?: (this: ControlInstance<M, C>) => HTMLElement;
   /** Component teardown; runs before the factory nulls `this.manager`. */
   destroy?: (this: ControlInstance<M, C>) => void;
 };
@@ -113,7 +113,7 @@ type ControlInstance<M = never, C extends ConfigCommon = ComponentConfig> = [
  *  root `tsc` reds, which is the pin working. The positive twin keeps the
  *  conditional itself honest. */
 type DefaultSpecReceiver = ThisParameterType<
-  NonNullable<DefineControlSpec["buildDOM"]>
+  NonNullable<DefineControlSpec["buildDom"]>
 >;
 type AssertTrue<T extends true> = T;
 type ManagerlessInstanceHasNoMgr = AssertTrue<
@@ -141,7 +141,7 @@ const defineControl = <M = never, C extends ConfigCommon = ComponentConfig>(
     ownerAuthority,
     multiplicity = "single",
     ownerEvents,
-    buildDOM,
+    buildDom,
     destroy,
   } = spec;
 
@@ -194,10 +194,10 @@ const defineControl = <M = never, C extends ConfigCommon = ComponentConfig>(
     });
   }
 
-  if (buildDOM) {
+  if (buildDom) {
     Object.assign(Control.prototype, {
-      buildDOM(this: ControlInstance<M, C>) {
-        return buildDOM.call(this);
+      buildDom(this: ControlInstance<M, C>) {
+        return buildDom.call(this);
       },
     });
   }

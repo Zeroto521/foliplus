@@ -1,5 +1,5 @@
 // removeControl → addControl must restart the initial layer scan (initScan
-// lives in buildDOM now) — AND leave no listener residue on the map.
+// lives in buildDom now) — AND leave no listener residue on the map.
 // sumMapEvents sums the handler-array lengths inside `map._events`;
 // round[0] is the baseline right after the initial addControl (which the
 // harness already performed in page setup).

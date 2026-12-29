@@ -13,7 +13,7 @@
 // Leaflet runtime), so this file follows
 // test/js/control/HeatmapControl/index.test.ts: install a minimal L.Control and
 // map before importing the entry, then reach the instance through the map.
-// addTo records the control without running onAdd -- buildDOM needs the full
+// addTo records the control without running onAdd -- buildDom needs the full
 // Leaflet runtime and is covered by the browser suite; the lazy getter and
 // destroy() do not.
 import { beforeAll, describe, expect, it, vi } from "vitest";
