@@ -2,6 +2,8 @@
 // share the hide rule — asserting them together surfaces a half-applied
 // hide.
 () => ({
-  zoomIn: getComputedStyle(document.querySelector(".foliplus-fullscreen-zoom-in")).display,
-  zoomOut: getComputedStyle(document.querySelector(".foliplus-fullscreen-zoom-out")).display,
+  zoomIn: getComputedStyle(document.querySelector(".foliplus-fullscreen-zoom-in"))
+    .display,
+  zoomOut: getComputedStyle(document.querySelector(".foliplus-fullscreen-zoom-out"))
+    .display,
 });
