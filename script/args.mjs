@@ -206,7 +206,10 @@ const isEntry = (importMetaUrl, argv1) => {
  *
  * Every `script/**` executable ends with `runCli(main, import.meta.url)`
  * instead of comparing `process.argv[1]` by hand or growing a local wrapper;
- * `script/check/cli-entry.mjs` fails on either shape. `main(argv)` may return
+ * `script/check/cli-entry.mjs` fails on either shape. Two entry shapes exist:
+ * ordinary scripts pass their `main(argv)` directly, `emit-*` generators pass
+ * a `runMain(argv)` pre-function — `runCli` only calls whatever it is handed.
+ * `main(argv)` may return
  * a number or a Promise of one; the `undefined` a write-only path returns
  * counts as 0. A rejected promise or a synchronous throw is reported on stderr
  * and becomes exit code 1 — the shape `build.mjs` used to hand-roll. When this

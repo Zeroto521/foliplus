@@ -66,8 +66,20 @@ const viewChangeHintsOf = (
   }));
 };
 
-type EffectName =
-  "assign" | "commit" | "normalizeGroups" | "persist" | "rebuild" | "publish";
+/** The one effect vocabulary. The order table is the single source: the union
+ *  is derived from it and the handler table is a full record over it, so a name
+ *  added to one place and not the others is a compile error. The loop below is
+ *  the only consumer and reads the table, never a name literal. */
+const EFFECT_ORDER = [
+  "assign",
+  "commit",
+  "normalizeGroups",
+  "persist",
+  "rebuild",
+  "publish",
+] as const;
+
+type EffectName = (typeof EFFECT_ORDER)[number];
 
 type EffectContext = {
   next: OrderDoc;
@@ -86,15 +98,6 @@ type EffectHandler = {
   name: EffectName;
   run(ctx: EffectWithView): void;
 };
-
-const EFFECT_ORDER: readonly EffectName[] = [
-  "assign",
-  "commit",
-  "normalizeGroups",
-  "persist",
-  "rebuild",
-  "publish",
-];
 
 const EFFECT_HANDLERS: Readonly<Record<EffectName, EffectHandler>> = {
   assign: {

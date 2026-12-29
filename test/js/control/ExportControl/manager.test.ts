@@ -14,7 +14,7 @@ import { ExportManager } from "#control/ExportControl/manager.js";
 import { ExportRenderer } from "#control/ExportControl/renderer/index.js";
 
 // Hoistable mock for guardBlocked — allows per-test override to exercise the
-// blocked-path in doExport() without affecting the real ensureModes/ModeManager
+// blocked-path in startExport() without affecting the real ensureModes/ModeManager
 // that the interaction-lock tests depend on.
 const modeMocks = await vi.hoisted(async () => {
   const { createGuardOnlyModeMocks } =
@@ -66,7 +66,7 @@ function setCropState(
   const box = document.createElement("div");
   manager.cropState = {
     rect,
-    locked: false,
+    isLocked: false,
     box,
     overlay: box,
     actions: box,
@@ -88,7 +88,7 @@ describe("ExportManager — onKeyDown", () => {
   });
 
   it("Escape with locked crop box calls unlockCropBox", () => {
-    manager.cropState!.locked = true;
+    manager.cropState!.isLocked = true;
     manager.onKeyDown({ key: "Escape" } as KeyboardEvent);
     expect(manager.unlockCropBox).toHaveBeenCalled();
   });
@@ -98,11 +98,11 @@ describe("ExportManager — onKeyDown", () => {
     expect(manager.lockCropBox).toHaveBeenCalled();
   });
 
-  it("Enter with locked crop box calls doExport", () => {
-    manager.cropState!.locked = true;
-    manager.doExport = vi.fn();
+  it("Enter with locked crop box calls startExport", () => {
+    manager.cropState!.isLocked = true;
+    manager.startExport = vi.fn();
     manager.onKeyDown({ key: "Enter" } as KeyboardEvent);
-    expect(manager.doExport).toHaveBeenCalled();
+    expect(manager.startExport).toHaveBeenCalled();
   });
 });
 
@@ -125,7 +125,7 @@ describe("ExportManager — shortcut routing (R + arrows)", () => {
   });
 
   it("R is ignored when locked", () => {
-    manager.cropState!.locked = true;
+    manager.cropState!.isLocked = true;
     manager.onKeyDown({ key: "r" } as KeyboardEvent);
     expect(manager.resetCropBox).not.toHaveBeenCalled();
   });
@@ -152,7 +152,7 @@ describe("ExportManager — shortcut routing (R + arrows)", () => {
   });
 
   it("arrow keys are ignored when locked", () => {
-    manager.cropState!.locked = true;
+    manager.cropState!.isLocked = true;
     manager.onKeyDown({ key: "ArrowLeft" } as KeyboardEvent);
     expect(manager.nudgeLoop).toBeUndefined();
   });
@@ -344,7 +344,7 @@ describe("ExportManager — hint lifecycle", () => {
     manager.showGlobalHint = vi.fn();
   });
 
-  it("doExport clears the crop-box hints before exporting", () => {
+  it("startExport clears the crop-box hints before exporting", () => {
     // Install the per-map HintManager first: ensureHint() is what puts
     // showHint/hideHint on map.foliplus, so reading it before that is undefined.
     ensureHint(manager.map);
@@ -360,7 +360,7 @@ describe("ExportManager — hint lifecycle", () => {
     HTMLCanvasElement.prototype.toBlob = vi.fn(cb => cb(new Blob(["fake"])));
 
     try {
-      manager.doExport();
+      manager.startExport();
       expect(hideHint).toHaveBeenCalledWith(CONFIG.name, "size");
       expect(hideHint).toHaveBeenCalledWith(CONFIG.name, "limit");
       expect(hideHint).not.toHaveBeenCalledWith(CONFIG.name);
@@ -387,36 +387,36 @@ describe("ExportManager — hint lifecycle", () => {
     window.CONFIG.max_pixels = 1_000_000;
     window.CONFIG.scale = 2;
     manager.checkPixelLimit(manager.cropState!.rect);
-    expect(manager.pixelOverLimit).toBe(true);
+    expect(manager.isPixelOverLimit).toBe(true);
 
     try {
-      manager.doExport();
+      manager.startExport();
       // An aborted export must not wedge the button, and must clear the whole
       // component's hints rather than just the two subkeys.
       expect(manager.isExporting).toBe(false);
       expect(hideHint).toHaveBeenCalledWith(CONFIG.name);
     } finally {
-      manager.pixelOverLimit = false;
+      manager.isPixelOverLimit = false;
       hideHint.mockRestore();
     }
   });
 
   it("unlocks the map when the pixel limit aborts the export", () => {
-    // doExport() calls lockMap() before the pixel-limit check, so an abort
+    // startExport() calls lockMap() before the pixel-limit check, so an abort
     // that only ends the export state would leave dragging/zoom disabled with
     // the overlay long gone — the map looks broken and doesn't tell you why.
     manager.cropState!.rect = { left: 0, top: 0, width: 1000, height: 1000 };
     window.CONFIG.max_pixels = 1_000_000;
     window.CONFIG.scale = 2;
     manager.checkPixelLimit(manager.cropState!.rect);
-    expect(manager.pixelOverLimit).toBe(true);
+    expect(manager.isPixelOverLimit).toBe(true);
     const unlockMap = vi.spyOn(manager, "unlockMap");
 
     try {
-      manager.doExport();
+      manager.startExport();
       expect(unlockMap).toHaveBeenCalledTimes(1);
     } finally {
-      manager.pixelOverLimit = false;
+      manager.isPixelOverLimit = false;
       unlockMap.mockRestore();
     }
   });
@@ -442,29 +442,29 @@ describe("ExportManager — export progress", () => {
     manager.showHintWithInfo = vi.fn();
     manager.showGlobalHint = vi.fn();
     setCropState(manager);
-    manager.pixelOverLimit = false;
+    manager.isPixelOverLimit = false;
     // jsdom's clientWidth/clientHeight are accessors on HTMLElement — a plain
-    // assignment would throw.  doExport only reads them for needsBigger, so
+    // assignment would throw.  startExport only reads them for needsBigger, so
     // define the values directly.
     Object.defineProperty(manager.mapContainer, "clientWidth", { value: 800 });
     Object.defineProperty(manager.mapContainer, "clientHeight", { value: 600 });
   });
 
-  it("doExport forwards an onProgress callback to doRender", () => {
-    manager.doRender = vi.fn();
-    manager.doExport();
+  it("startExport forwards an onProgress callback to renderExport", () => {
+    manager.renderExport = vi.fn();
+    manager.startExport();
 
-    const args = vi.mocked(manager.doRender).mock.calls[0];
+    const args = vi.mocked(manager.renderExport).mock.calls[0];
     expect(args.length).toBe(5);
     expect(args[0]).toEqual(manager.cropState!.rect);
     expect(args[4]).toBeTypeOf("function");
   });
 
   it("onProgress re-renders the persistent hint with the percentage", () => {
-    manager.doRender = vi.fn();
-    manager.doExport();
+    manager.renderExport = vi.fn();
+    manager.startExport();
 
-    vi.mocked(manager.doRender).mock.calls[0][4]!(42);
+    vi.mocked(manager.renderExport).mock.calls[0][4]!(42);
 
     expect(manager.showGlobalHint).toHaveBeenCalledWith(
       expect.stringContaining("42%"),
@@ -480,9 +480,9 @@ describe("ExportManager — export progress", () => {
       se: { lat: 26.0, lng: 119.4 },
     };
     manager.enlargeAndRender = vi.fn();
-    manager.doRender = vi.fn(() => Promise.resolve());
+    manager.renderExport = vi.fn(() => Promise.resolve());
 
-    manager.doExport();
+    manager.startExport();
 
     expect(manager.enlargeAndRender).toHaveBeenCalledTimes(1);
     const args = vi.mocked(manager.enlargeAndRender).mock.calls[0];
@@ -519,9 +519,9 @@ describe("ExportManager — export progress", () => {
     manager.map.options = { zoomAnimation: true };
     manager.map.invalidateSize = invalidateSize;
     manager.map.setView = setView;
-    const doRender = vi.fn<ExportManager["doRender"]>();
-    doRender.mockResolvedValue(undefined);
-    manager.doRender = doRender;
+    const renderExport = vi.fn<ExportManager["renderExport"]>();
+    renderExport.mockResolvedValue(undefined);
+    manager.renderExport = renderExport;
 
     manager.enlargeAndRender(
       { left: 1000, top: 1000, width: 500, height: 500 },
@@ -536,13 +536,13 @@ describe("ExportManager — export progress", () => {
     // Resize and re-center happen synchronously; the render does not.
     expect(invalidateSize).toHaveBeenCalledWith(false);
     expect(setView).toHaveBeenCalledWith(expect.anything(), 2, { animate: false });
-    expect(doRender).not.toHaveBeenCalled();
+    expect(renderExport).not.toHaveBeenCalled();
     expect(rafQueue).toHaveLength(1);
 
     rafQueue[0](0);
-    await vi.waitFor(() => expect(doRender).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(renderExport).toHaveBeenCalledTimes(1));
 
-    const args = doRender.mock.calls[0];
+    const args = renderExport.mock.calls[0];
     expect(args[0]).toEqual({ left: 1000, top: 1000, width: 500, height: 500 });
     expect(args[4]).toBeTypeOf("function");
     args[4]!(88);
@@ -576,8 +576,8 @@ describe("ExportManager — export progress", () => {
     manager.map.options = { zoomAnimation: true };
     manager.map.invalidateSize = invalidateSize;
     manager.map.setView = setView;
-    const doRender = vi.fn();
-    manager.doRender = doRender;
+    const renderExport = vi.fn();
+    manager.renderExport = renderExport;
 
     try {
       manager.enlargeAndRender(
@@ -592,7 +592,7 @@ describe("ExportManager — export progress", () => {
       manager.abortExport();
       rafQueue[0](0);
 
-      expect(doRender).not.toHaveBeenCalled();
+      expect(renderExport).not.toHaveBeenCalled();
       // restore() ran: the animations are back and the map was re-measured.
       expect(manager.map.options.zoomAnimation).toBe(true);
       expect(invalidateSize.mock.calls.filter(call => call[0] === false)).toHaveLength(
@@ -723,7 +723,7 @@ describe("ExportManager — export progress", () => {
     }
   });
 
-  it("doRender re-computes the rect from geoBounds before rendering", () => {
+  it("renderExport re-computes the rect from geoBounds before rendering", () => {
     // The rect the user dragged is superseded by the projected geo bounds:
     // render() receives the projected one, so the export matches the saved
     // geography rather than whatever the cursor happened to do.
@@ -733,7 +733,7 @@ describe("ExportManager — export progress", () => {
     manager.onRenderSuccess = vi.fn();
 
     const rect = { left: 999, top: 888, width: 50, height: 50 };
-    const p = manager.doRender(rect, 1, undefined, {
+    const p = manager.renderExport(rect, 1, undefined, {
       nw: { lat: 26.1, lng: 119.2 },
       se: { lat: 26.0, lng: 119.4 },
     });
@@ -748,8 +748,8 @@ describe("ExportManager — export progress", () => {
     return p;
   });
 
-  it("doRender captures the renderer's per-layer tile failures", async () => {
-    // The renderer records what each tile layer's fetch achieved; doRender
+  it("renderExport captures the renderer's per-layer tile failures", async () => {
+    // The renderer records what each tile layer's fetch achieved; renderExport
     // threads that into the manager so finishExport can warn.  The mock
     // implementation stands in for a CORS-blocked layer: nothing drew.
     const renderSpy = vi
@@ -762,7 +762,7 @@ describe("ExportManager — export progress", () => {
     manager.lastTileFailures = null;
 
     try {
-      await manager.doRender(
+      await manager.renderExport(
         { left: 0, top: 0, width: 50, height: 50 },
         1,
         undefined,
@@ -794,7 +794,7 @@ describe("ExportManager — export progress", () => {
       hidden.className = "leaflet-control-container";
       manager.mapContainer.appendChild(hidden);
 
-      const pending = manager.doRender(
+      const pending = manager.renderExport(
         { left: 0, top: 0, width: 10, height: 10 },
         1,
         undefined,
@@ -821,9 +821,9 @@ describe("ExportManager — export progress", () => {
 // ── Export phase state machine ──────────────────────────────────────────────
 //
 // setExportPhase() is the single owner of the component's mode claim. Two P1s
-// lived in its absence: doExport() registered "exporting" and then
+// lived in its absence: startExport() registered "exporting" and then
 // removeCropBox() cleared it (so guardBlocked() was ineffective for the whole
-// render and MODE_CHANGE reported exporting then null), and destroy() left the
+// render and MODE_CHANGED reported exporting then null), and destroy() left the
 // blocker overlay, the map lock and the render in flight behind. These tests
 // pin the state machine; index.test.ts covers destroy() through the real entry.
 //
@@ -868,7 +868,7 @@ const armCropBox = (manager: ExportManager) => {
   const box = document.createElement("div");
   (manager as unknown as { cropState: unknown }).cropState = {
     rect: { left: 10, top: 10, width: 100, height: 100 },
-    locked: false,
+    isLocked: false,
     box,
     geoBounds: null,
   };
@@ -897,7 +897,7 @@ describe("ExportControl — the export phase owns the mode registration", () => 
   });
 
   it("removeCropBox does not clear the exporting mode (the P1-1 state collapse)", () => {
-    // The old sequence: doExport() set "exporting", then removeCropBox() set the
+    // The old sequence: startExport() set "exporting", then removeCropBox() set the
     // component's own mode back to null. The mode is registered by the crop
     // session, so only the crop session may release it — and the export takes it
     // over by writing "exporting" itself.
@@ -923,10 +923,10 @@ describe("ExportControl — the export phase owns the mode registration", () => 
     expect(phaseManager.modes.isBlocked("MeasureControl")).toBe(false);
   });
 
-  it("MODE_CHANGE reports exporting once, not exporting then null", () => {
+  it("MODE_CHANGED reports exporting once, not exporting then null", () => {
     const seen: Array<string | null> = [];
     ensureEvents(phaseManager.map).on(
-      "foliplus:mode:change",
+      "foliplus:mode:changed",
       (p: { mode: string | null }) => {
         seen.push(p.mode);
       },
@@ -973,7 +973,7 @@ describe("ExportControl — the export phase owns the mode registration", () => 
 });
 
 describe("ExportControl — the blocker policy has one source", () => {
-  it("showCropBox and doExport read the blockers from const.ts", () => {
+  it("showCropBox and startExport read the blockers from const.ts", () => {
     // P2-10: the four-entry blockedBy tuple was transcribed into ui.ts and
     // session.ts. A divergence would mean the two entries into the same mode
     // claim different owners, so it must come from one place.
@@ -994,11 +994,11 @@ describe("ExportControl — the blocker policy has one source", () => {
     expect(defs(constFile), "const.ts defines the blocker table").toBeGreaterThan(0);
     expect(defs(ui), "ui.ts must not redefine the tuple").toBe(0);
     expect(defs(session), "session.ts must not redefine the tuple").toBe(0);
-    expect(ui.indexOf("EXPORT_BLOCKERS") !== -1, "ui.ts imports the shared table").toBe(
+    expect(ui.indexOf("exportBlockers") !== -1, "ui.ts imports the shared table").toBe(
       true,
     );
     expect(
-      session.indexOf("EXPORT_BLOCKERS") !== -1,
+      session.indexOf("exportBlockers") !== -1,
       "session.ts imports the shared table",
     ).toBe(true);
   });

@@ -247,7 +247,7 @@
   {
     "file": "test/js/guard/data-attribute-contract.test.ts",
     "mainBlob": "d1b1d58ba5fa3783ad0171c837a81c85d71e5e30",
-    "reason": "Main's #2051 added the comment-blind owner check !source.src.includes(attr); this PR intentionally supersedes that one line with the comment-aware stripComments(source.src).includes(attr) and adds the matrix test. The rest of main's hunk is carried verbatim, so this is a reviewed replacement, not a revert."
+    "reason": "Main's #2051 added the comment-blind owner check !source.src.includes(attr); this PR intentionally supersedes that one line with the comment-aware maskComments(source.src).includes(attr) and adds the matrix test. The rest of main's hunk is carried verbatim, so this is a reviewed replacement, not a revert."
   },
   {
     "file": "test/js/guard/layerapi-surface.json",
@@ -498,5 +498,10 @@
     "file": "test/js/core/fixture.ts",
     "reason": "Main #2623 (81b6bed17) removed the unused namespace import `import type * as L from \"leaflet\"` together with the map double cast. The historical merge f431e88c8 re-added that namespace import because this PR's typed helper needs the Leaflet Layer type, so the deletion-only hunk is reported. The PR head keeps #2623's cast removal verbatim (`map: { on }`) and imports only the one named type the helper uses (`import type { Layer } from \"leaflet\"`), so no main change is reverted at head; the pin follows main's current blob so a later main hunk in this file resurfaces.",
     "mainBlob": "59829ed886578c8ce0095315524ad2882fb13fec"
+  },
+  {
+    "file": "foliplus/js/core/layer/model/type.ts",
+    "reason": "Main #2636 (835fea8d7) realigned this type module and the merge restored main's blob (0db7bc64b). This PR's E-B step then removed the dead LayerCarrier export (no external importer; the only remaining use is the carrier field inside this module) and updated the module comment to state that the runtime tier imports model types and never re-exports them. The main-side content is preserved; the delta is the reviewed dead-export retirement and comment, not a reverted main hunk.",
+    "mainBlob": "85f1d4bacb6e964e2ba2f59075336349cf55d30c"
   }
 ]

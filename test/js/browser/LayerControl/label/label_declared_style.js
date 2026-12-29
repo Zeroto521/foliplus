@@ -81,7 +81,7 @@
       storage = { error: String(e) };
     }
 
-    mgr.clearConfig(id);
+    mgr.deleteConfig(id);
     mgr.renderLabels(id);
     await raf();
     const afterReset = { cfg: mgr.getConfig(id), pixels: read() };
@@ -97,7 +97,7 @@
     await raf();
     const larger = { cfg: mgr.getConfig(id), pixels: read() };
 
-    mgr.clearConfig(id);
+    mgr.deleteConfig(id);
     mgr.renderLabels(id);
     await raf();
 

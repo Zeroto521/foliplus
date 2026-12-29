@@ -280,7 +280,7 @@ describe("MeasureManager — EVENTS.LAYER_RETIRED auto-cleanup", () => {
     expect(clearSpy).not.toHaveBeenCalled();
   });
 
-  it("destroy unsubscribes from EVENTS.MODE_CHANGE (no reaction after destroy)", () => {
+  it("destroy unsubscribes from EVENTS.MODE_CHANGED (no reaction after destroy)", () => {
     const { manager, map } = makeManager();
     manager.currentMode = CONST.MEASURE_MODE.DISTANCE;
 
@@ -289,7 +289,7 @@ describe("MeasureManager — EVENTS.LAYER_RETIRED auto-cleanup", () => {
     clearSpy.mockClear();
 
     const bus = ensureEvents(map);
-    bus.publish(EVENTS.MODE_CHANGE, {
+    bus.publish(EVENTS.MODE_CHANGED, {
       component: "ExportControl",
       mode: "crop",
     });

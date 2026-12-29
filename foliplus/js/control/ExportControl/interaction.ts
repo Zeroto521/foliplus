@@ -65,7 +65,7 @@ const registerDrag = (mgr: ExportHost): (() => void) => {
   ]);
 };
 
-const registerCropMouseDown = (
+const registerCropPointerDown = (
   mgr: ExportManager,
   element: HTMLElement,
 ): (() => void) => {
@@ -78,4 +78,4 @@ const registerCropMouseDown = (
   ]);
 };
 
-export { registerInteractions, registerDrag, registerCropMouseDown };
+export { registerInteractions, registerDrag, registerCropPointerDown };

@@ -11,7 +11,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { main, scan, staleAllowlist, walk } from "#script/check/core-class-literal.mjs";
+import { main, scan, staleAllowlist } from "#script/check/core-class-literal.mjs";
+import { collectSources } from "#script/check/source-scan.mjs";
 
 /** Build a throwaway `foliplus/js/core` tree with the given files, so a
  *  hit can be injected without touching production. */
@@ -176,7 +177,7 @@ describe("walk", () => {
     });
     try {
       const rootDir = path.resolve(root, "foliplus/js/core");
-      const files = walk(rootDir).map(f =>
+      const files = collectSources(rootDir).map(f =>
         f.slice(rootDir.length + 1).replace(/\\/g, "/"),
       );
       expect(files).toContain("value/scratch.ts");

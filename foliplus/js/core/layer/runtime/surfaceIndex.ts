@@ -25,18 +25,26 @@ const log = createLogger("SurfaceIndex");
  *  write methods at all, so "read-only" is structural rather than an
  *  annotation the runtime ignores. Local because this index is its only
  *  consumer today; a second one is the moment to lift it to a shared module. */
-const readonlyMapOf = <K, V>(map: Map<K, V>): ReadonlyMap<K, V> => ({
-  get size() {
-    return map.size;
-  },
-  get: key => map.get(key),
-  has: key => map.has(key),
-  keys: () => map.keys(),
-  values: () => map.values(),
-  entries: () => map.entries(),
-  forEach: (callback, thisArg) => map.forEach(callback, thisArg),
-  [Symbol.iterator]: () => map.entries(),
-});
+const readonlyMapOf = <K, V>(map: Map<K, V>): ReadonlyMap<K, V> => {
+  const facade: ReadonlyMap<K, V> = {
+    get size() {
+      return map.size;
+    },
+    get: key => map.get(key),
+    has: key => map.has(key),
+    keys: () => map.keys(),
+    values: () => map.values(),
+    entries: () => map.entries(),
+    // Forward with the read-only facade as the callback's third argument, not
+    // the mutable map: a consumer that reached the 3rd arg would otherwise get
+    // a writable handle and could mutate the index out from under the stamp
+    // bookkeeping (MERGED-2500).
+    forEach: (callback, thisArg) =>
+      map.forEach((value, key) => callback.call(thisArg, value, key, facade)),
+    [Symbol.iterator]: () => map.entries(),
+  };
+  return facade;
+};
 
 class SurfaceIndex {
   /** id -> surface, the authoritative direction. Private: reads go through

@@ -85,7 +85,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("attachDistanceUI", () => {
+describe("attachDistanceUi", () => {
   const makeLayer = (name: string) => ({
     _name: name,
     _delClick: undefined as (() => void) | undefined,
@@ -120,14 +120,14 @@ describe("attachDistanceUI", () => {
 
   it("binds click handlers on the polyline and nodes", () => {
     const opts = makeOpts();
-    UI.attachDistanceUI(makeMgr(), opts);
+    UI.attachDistanceUi(makeMgr(), opts);
     expect(opts.finalPoly.on).toHaveBeenCalledWith("click", expect.any(Function));
     expect(opts.nodeMarkers[0].on).toHaveBeenCalledWith("click", expect.any(Function));
   });
 
   it("creates a delete icon per node", () => {
     const opts = makeOpts();
-    UI.attachDistanceUI(makeMgr(), opts);
+    UI.attachDistanceUi(makeMgr(), opts);
     expect(buildDelIcon).toHaveBeenCalled();
   });
 
@@ -143,7 +143,7 @@ describe("attachDistanceUI", () => {
         locale_tables: { en: { "MeasureControl.del_all": "INJECTED del_all" } },
       });
       const mgr = makeMgr(config);
-      UI.attachDistanceUI(mgr, makeOpts());
+      UI.attachDistanceUi(mgr, makeOpts());
 
       const titles = buildDelIcon.mock.calls.map(
         c => (c[1] as L.MarkerOptions | undefined)?.title,
@@ -170,7 +170,7 @@ describe("attachDistanceUI", () => {
       setIcon: vi.fn(),
     }));
 
-    UI.attachDistanceUI(mgr, {
+    UI.attachDistanceUi(mgr, {
       layers,
       finalPoly: { on: vi.fn(), setLatLngs: vi.fn() },
       nodeMarkers: points.map(pt => ({
@@ -200,7 +200,7 @@ describe("attachDistanceUI", () => {
   it("registers a drag toggle so edit mode enables node drag directly", () => {
     const mgr = makeMgr();
     const opts = makeOpts();
-    UI.attachDistanceUI(mgr, opts);
+    UI.attachDistanceUi(mgr, opts);
 
     expect(mgr.registerEditDragToggle).toHaveBeenCalledWith(
       expect.any(Function),
@@ -225,7 +225,7 @@ describe("attachDistanceUI", () => {
       setIcon: vi.fn(),
     }));
 
-    UI.attachDistanceUI(mgr, {
+    UI.attachDistanceUi(mgr, {
       layers,
       finalPoly: { on: vi.fn(), setLatLngs: vi.fn() },
       nodeMarkers: points.map(pt => ({
@@ -285,7 +285,7 @@ describe("attachDistanceUI", () => {
 
     const onDelete = vi.fn();
     const onUpdate = vi.fn();
-    UI.attachDistanceUI(mgr, {
+    UI.attachDistanceUi(mgr, {
       layers,
       finalPoly: { on: vi.fn(), setLatLngs: vi.fn() },
       nodeMarkers: points.map(mkNode),
@@ -319,7 +319,7 @@ describe("attachDistanceUI", () => {
       return { lat: i, lng: i };
     });
 
-    UI.attachDistanceUI(Object.assign(makeMgr(), { registerLabel }), {
+    UI.attachDistanceUi(Object.assign(makeMgr(), { registerLabel }), {
       layers: makeFakeLayers(),
       finalPoly: { on: vi.fn(), setLatLngs: vi.fn() },
       nodeMarkers: points.map(pt => ({
@@ -360,7 +360,7 @@ describe("attachDistanceUI", () => {
       { lat: 2, lng: 2 },
     ];
 
-    UI.attachDistanceUI(Object.assign(makeMgr(), { registerLabel }), {
+    UI.attachDistanceUi(Object.assign(makeMgr(), { registerLabel }), {
       layers: makeFakeLayers(),
       finalPoly: { on: vi.fn(), setLatLngs: vi.fn() },
       nodeMarkers: points.map(pt => ({
@@ -390,7 +390,7 @@ describe("attachDistanceUI", () => {
   });
 });
 
-describe("attachDistanceUI — drag flow", () => {
+describe("attachDistanceUi — drag flow", () => {
   const mkNode = (pt: L.LatLng) => ({
     on: vi.fn(),
     off: vi.fn(),
@@ -418,7 +418,7 @@ describe("attachDistanceUI — drag flow", () => {
       unregister: vi.fn(),
     };
 
-    UI.attachDistanceUI(makeMgr(), {
+    UI.attachDistanceUi(makeMgr(), {
       layers,
       finalPoly,
       nodeMarkers,
@@ -451,7 +451,7 @@ describe("attachDistanceUI — drag flow", () => {
     ];
     const finalPoly = { on: vi.fn(), setLatLngs: vi.fn() };
 
-    UI.attachDistanceUI(makeMgr(), {
+    UI.attachDistanceUi(makeMgr(), {
       layers: makeFakeLayers(),
       finalPoly,
       nodeMarkers: points.map(mkNode),
@@ -480,7 +480,7 @@ describe("attachDistanceUI — drag flow", () => {
     ];
     const onUpdate = vi.fn();
 
-    UI.attachDistanceUI(makeMgr(), {
+    UI.attachDistanceUi(makeMgr(), {
       layers: makeFakeLayers(),
       finalPoly: { on: vi.fn(), setLatLngs: vi.fn() },
       nodeMarkers: points.map(mkNode),
@@ -504,7 +504,7 @@ describe("attachDistanceUI — drag flow", () => {
     ];
     const onUpdate = vi.fn();
 
-    UI.attachDistanceUI(makeMgr(), {
+    UI.attachDistanceUi(makeMgr(), {
       layers: makeFakeLayers(),
       finalPoly: { on: vi.fn(), setLatLngs: vi.fn() },
       nodeMarkers: points.map(mkNode),
@@ -521,7 +521,7 @@ describe("attachDistanceUI — drag flow", () => {
   });
 });
 
-describe("attachDistanceUI — whole-distance delete flow", () => {
+describe("attachDistanceUi — whole-distance delete flow", () => {
   it("runs the dispose body and removes the whole measurement on del-all ✕ click", () => {
     const points = [
       { lat: 0, lng: 0 },
@@ -549,7 +549,7 @@ describe("attachDistanceUI — whole-distance delete flow", () => {
       unregister: vi.fn(),
     };
 
-    UI.attachDistanceUI(Object.assign(mgr, { registerLabel }), {
+    UI.attachDistanceUi(Object.assign(mgr, { registerLabel }), {
       layers,
       finalPoly,
       nodeMarkers,
@@ -577,7 +577,7 @@ describe("attachDistanceUI — whole-distance delete flow", () => {
   });
 });
 
-describe("attachDistanceUI — edge cases", () => {
+describe("attachDistanceUi — edge cases", () => {
   const mkNode = (pt: L.LatLng) => ({
     on: vi.fn(),
     off: vi.fn(),
@@ -588,7 +588,7 @@ describe("attachDistanceUI — edge cases", () => {
 
   const makeOpts = (
     points: L.LatLng[],
-    overrides: Partial<Parameters<typeof UI.attachDistanceUI>[1]> = {},
+    overrides: Partial<Parameters<typeof UI.attachDistanceUi>[1]> = {},
   ) => {
     const layers = {
       removeLayer: vi.fn(),
@@ -616,7 +616,7 @@ describe("attachDistanceUI — edge cases", () => {
       { lat: 1, lng: 1 },
       { lat: 2, lng: 2 },
     ]);
-    UI.attachDistanceUI(makeMgr(), opts);
+    UI.attachDistanceUi(makeMgr(), opts);
 
     // Middle node's getLatLng no longer matches any point — ptIdx === -1 → early return.
     opts.nodeMarkers[1].getLatLng.mockReturnValue({ lat: 999, lng: 999 });
@@ -640,7 +640,7 @@ describe("attachDistanceUI — edge cases", () => {
       ],
       { onUpdate },
     );
-    UI.attachDistanceUI(makeMgr(), opts);
+    UI.attachDistanceUi(makeMgr(), opts);
 
     // 4 points → splice 1 → 3 remaining; `points.length === 2` is false, so the
     // last-endpoint rebind block is skipped.
@@ -659,7 +659,7 @@ describe("attachDistanceUI — edge cases", () => {
       ],
       { onUpdate },
     );
-    UI.attachDistanceUI(makeMgr(), opts);
+    UI.attachDistanceUi(makeMgr(), opts);
 
     dragHandlers[0]!.onEnd!({ lat: 5, lng: 5 });
 
@@ -672,7 +672,7 @@ describe("attachDistanceUI — edge cases", () => {
       { lat: 1, lng: 1 },
       { lat: 2, lng: 2 },
     ]);
-    UI.attachDistanceUI(makeMgr(), opts);
+    UI.attachDistanceUi(makeMgr(), opts);
 
     opts.nodeMarkers[1].getLatLng.mockReturnValue({ lat: 999, lng: 999 });
     const pointsBefore = opts.points.length;
@@ -691,7 +691,7 @@ describe("attachDistanceUI — edge cases", () => {
       { lat: 1, lng: 1 },
       { lat: 2, lng: 2 },
     ]);
-    UI.attachDistanceUI(makeMgr(), opts);
+    UI.attachDistanceUi(makeMgr(), opts);
 
     opts.nodeMarkers[1].getLatLng.mockReturnValue({ lat: 999, lng: 999 });
 

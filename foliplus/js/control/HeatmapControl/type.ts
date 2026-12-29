@@ -33,7 +33,7 @@ interface HexCell {
 interface AggregatedData {
   hexCells: Record<string, HexCell>;
   getAggValue: (cell: HexCell) => number;
-  valueToClassIdx: (val: number) => number;
+  valueToClassIdx: (value: number) => number;
   classColors: string[];
 }
 

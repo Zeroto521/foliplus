@@ -11,7 +11,7 @@ import {
   removePanel,
   renderResults,
 } from "./panel.js";
-import { REQUEST_PATH, beginRequest, requestCurrent } from "./request.js";
+import { REQUEST_PATH, beginRequest, isRequestCurrent } from "./request.js";
 import { type SearchControlCtx, parseCoord } from "./util.js";
 import { fromWgs84, toWgs84 } from "#core/geo/index.js";
 import {
@@ -118,7 +118,7 @@ const searchCoord = (ctrl: SearchControlCtx, raw: string) => {
       ...providerArgs(ctrl.config),
     )
     .then(addr => {
-      if (!requestCurrent(ctrl, REQUEST_PATH.reverse, reverseSeq)) return;
+      if (!isRequestCurrent(ctrl, REQUEST_PATH.reverse, reverseSeq)) return;
       if (addr) {
         const entry = ctrl.searchHistory.find(
           e => e.type === MODE.COORD && e.query === key,
@@ -141,7 +141,7 @@ const searchCoord = (ctrl: SearchControlCtx, raw: string) => {
  */
 const searchAddress = (ctrl: SearchControlCtx, query: string) => {
   if (guardBlocked(map, ctrl.config.name, ctrl.T("blocked"))) return;
-  if (ctrl.disposed) return;
+  if (ctrl.isDisposed) return;
   // foliplus.geocode handles caching (CRS-aware), timeout, and CRS conversion internally.
   map.foliplus!.hint.set(ctrl.config.name, "", ctrl.T("popup_loading"), {
     duration: HINT_DURATION.PERSIST,
@@ -153,7 +153,7 @@ const searchAddress = (ctrl: SearchControlCtx, query: string) => {
   window.foliplus
     .geocode(map, query, ctrl.config.locale_code, ...providerArgs(ctrl.config))
     .then(result => {
-      if (!requestCurrent(ctrl, REQUEST_PATH.address, addrSeq)) return;
+      if (!isRequestCurrent(ctrl, REQUEST_PATH.address, addrSeq)) return;
       map.foliplus!.hint.clear(ctrl.config.name);
       if (!result) {
         map.foliplus!.hint.set(ctrl.config.name, "", ctrl.T("addr_not_found"), {
@@ -183,7 +183,7 @@ const searchAddress = (ctrl: SearchControlCtx, query: string) => {
       );
     })
     .catch(() => {
-      if (!requestCurrent(ctrl, REQUEST_PATH.address, addrSeq)) return;
+      if (!isRequestCurrent(ctrl, REQUEST_PATH.address, addrSeq)) return;
       map.foliplus!.hint.clear(ctrl.config.name);
       map.foliplus!.hint.set(ctrl.config.name, "", ctrl.T("addr_error"), {
         duration: HINT_DURATION.LONG,
@@ -296,7 +296,7 @@ const compareWithInput = (ctrl: SearchControlCtx, query: string): boolean =>
 
 const fetchSuggestions = (ctrl: SearchControlCtx, query: string) => {
   if (guardBlocked(map, ctrl.config.name, ctrl.T("blocked"))) return;
-  if (ctrl.disposed) return;
+  if (ctrl.isDisposed) return;
 
   if (query.length === 0) {
     if (ctrl.searchHistory.length > 0) renderHistory(ctrl, ctrl.mode);
@@ -378,7 +378,7 @@ const fetchSuggestions = (ctrl: SearchControlCtx, query: string) => {
       // and the history record each derive from it, converting once at their
       // own boundary (renderSuggestions / cacheSuggestion).
       const results: SuggestItem[] = provider.normalizeSuggest(raw);
-      if (!requestCurrent(ctrl, REQUEST_PATH.suggest, reqSeq)) return;
+      if (!isRequestCurrent(ctrl, REQUEST_PATH.suggest, reqSeq)) return;
       // Same live-input check as the cache-hit path above, via one helper so
       // the two call sites cannot drift. Silently discarded: the request that
       // retired this panel already ran, so there is nothing to close, and
@@ -411,7 +411,7 @@ const fetchSuggestions = (ctrl: SearchControlCtx, query: string) => {
     })
     .catch(err => {
       if (err.name === "AbortError") return;
-      if (!requestCurrent(ctrl, REQUEST_PATH.suggest, reqSeq)) return;
+      if (!isRequestCurrent(ctrl, REQUEST_PATH.suggest, reqSeq)) return;
       try {
         ctrl.log.warn("suggestion fetch failed:", err);
       } finally {

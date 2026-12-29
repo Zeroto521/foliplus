@@ -34,11 +34,11 @@ import path from "node:path";
 
 /** Root of the checkout, resolved at use: importing this module must not probe
  *  the filesystem. */
-const repo = () => repoRoot(import.meta.url);
-const testRoot = () => path.join(repo(), "test", "js");
+const repoRootPath = () => repoRoot(import.meta.url);
+const testRoot = () => path.join(repoRootPath(), "test", "js");
 
 /** The documented threshold. It does not move to fit the code. */
-const LIMIT = 1200;
+const TEST_LIMIT = 1200;
 
 /** Support files (everything under test/js that is not a *.test.ts) get their
  *  own, smaller cap: a fixture or helper is shared setup, not a suite, and one
@@ -112,7 +112,7 @@ const lineCount = file => fs.readFileSync(file, "utf8").split(/\r?\n/).length;
  *  `test/js/` is still cut at it (historical behavior, pinned by a test),
  *  while one without the marker keeps its own key. */
 const relUnderTestJs = file => {
-  const resolved = path.resolve(repo(), file);
+  const resolved = path.resolve(repoRootPath(), file);
   const fromRoot = path.relative(testRoot(), resolved);
   if (fromRoot && !fromRoot.startsWith("..") && !path.isAbsolute(fromRoot)) {
     return fromRoot.split(path.sep).join("/");
@@ -126,7 +126,7 @@ const relUnderTestJs = file => {
 };
 
 /**
- * The files over LIMIT that the allowlist does not already cover, in path order.
+ * The files over TEST_LIMIT that the allowlist does not already cover, in path order.
  * Pure over the injected (file, lineCount) pairs so the teeth test can feed a
  * synthetic tree.
  *
@@ -135,7 +135,9 @@ const relUnderTestJs = file => {
  */
 const checkSize = (entries, oversized = OVERSIZED) =>
   entries
-    .filter(({ file, lines }) => lines > LIMIT && !(relUnderTestJs(file) in oversized))
+    .filter(
+      ({ file, lines }) => lines > TEST_LIMIT && !(relUnderTestJs(file) in oversized),
+    )
     .map(({ file, lines }) => ({
       file: relUnderTestJs(file),
       lines,
@@ -181,7 +183,7 @@ const remainingAllowlist = () =>
 
 /**
  * The allowlist entries that no longer owe a split: the file is gone, or it has
- * fallen to or under LIMIT. Each row says why and what to do, so the message is
+ * fallen to or under TEST_LIMIT. Each row says why and what to do, so the message is
  * the fix rather than a number.
  *
  * Pure over the injected tree (the same (file, lines) pairs checkSize takes),
@@ -218,7 +220,7 @@ const staleEntries = (entries, oversized, limit) => {
 
 /** Stale entries of the *.test.ts allowlist (see staleEntries). */
 const staleAllowlist = (entries = listTestFiles(), oversized = OVERSIZED) =>
-  staleEntries(entries, oversized, LIMIT);
+  staleEntries(entries, oversized, TEST_LIMIT);
 
 /** Stale entries of the support-file allowlist. */
 /**
@@ -290,7 +292,7 @@ const main = (
   const bad = checkSize(entries, oversized);
   for (const { file, lines } of bad) {
     console.log(
-      `${file}: ${lines} lines (limit ${LIMIT}); split by aspect or add an allowlist entry naming its split card`,
+      `${file}: ${lines} lines (limit ${TEST_LIMIT}); split by aspect or add an allowlist entry naming its split card`,
     );
   }
   for (const { stem, reason } of supportStale) {
@@ -318,7 +320,7 @@ if (isEntry(import.meta.url, process.argv[1])) {
 }
 
 export {
-  LIMIT,
+  TEST_LIMIT,
   SUPPORT_LIMIT,
   SUPPORT_OVERSIZED,
   checkSize,

@@ -192,7 +192,7 @@ const layerShadow = (layer: LeafInternals): HTMLElement | null => layer._shadow 
  *
  *  This is the only place foliplus calls `_removeIcon` / `_removeShadow`;
  *  a Leaflet upgrade is a one-file problem here, not a grep across the tree. */
-const detachMarkerIcons = (marker: L.Marker): void => {
+const removeMarkerIcons = (marker: L.Marker): void => {
   const m = marker as L.Marker & {
     _removeIcon?: () => void;
     _removeShadow?: () => void;
@@ -427,7 +427,7 @@ export {
   layerIcon,
   mountedIconElement,
   layerShadow,
-  detachMarkerIcons,
+  removeMarkerIcons,
   layerMap,
   layerUrl,
   primeControlMap,

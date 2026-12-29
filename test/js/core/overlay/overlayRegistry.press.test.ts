@@ -191,7 +191,7 @@ describe("OverlayRegistry", () => {
       nested.entry.consumePress = (target, currentPress) => {
         seen.push(currentPress.phase);
         expect(target).toBe(outside);
-        expect(currentPress.consumed).toBe(false);
+        expect(currentPress.isConsumed).toBe(false);
         spy.consume = true;
         return true;
       };

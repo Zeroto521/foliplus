@@ -40,23 +40,21 @@
 import { runCli } from "../args.mjs";
 import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { report } from "./report.mjs";
-import { SKIP_DIR, collectSources } from "./source-scan.mjs";
+import { walkTs } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-
-/** Walk a directory and return source files (`.ts`), skipping build dirs. */
-const walk = (dir, out = []) =>
-  collectSources(dir, { suffixes: [".ts"], skipDirs: SKIP_DIR, out });
 
 /** The two ramp-arm kind literals that belong to VALUE_KIND. */
 const KIND_LITERALS = new Set(["numeric", "category"]);
 
 /** Files with a DIFFERENT kind vocabulary (never VALUE_KIND drift). */
-const EXCLUDE_FILES = new Set(["foliplus/js/core/layer/resolve/filterFeature.ts"]);
+const OTHER_VOCABULARY_FILES = new Set([
+  "foliplus/js/core/layer/resolve/filterFeature.ts",
+]);
 
 /** Files that may legitimately hold the literals (they define the constant). */
-const WHITELIST_FILES = new Set(["foliplus/js/core/value/valueKind.ts"]);
+const DEFINITION_FILES = new Set(["foliplus/js/core/value/valueKind.ts"]);
 
 /** Is `node` a property/element access on a `.kind` member? */
 const isKindAccess = node => {
@@ -74,11 +72,11 @@ const isKindAccess = node => {
  * @returns [{file, line, text, context}] — `file` is repo-relative.
  */
 const findBareValueKindLiterals = (root = repoRoot(import.meta.url)) => {
-  const targets = walk(path.join(root, "foliplus", "js"));
+  const targets = walkTs(path.join(root, "foliplus", "js"));
   const hits = [];
   for (const file of targets) {
     const rel = path.relative(root, file).split(path.sep).join("/");
-    if (EXCLUDE_FILES.has(rel) || WHITELIST_FILES.has(rel)) continue;
+    if (OTHER_VOCABULARY_FILES.has(rel) || DEFINITION_FILES.has(rel)) continue;
     const content = fs.readFileSync(file, "utf8");
     const sf = ts.createSourceFile(
       rel,
@@ -158,4 +156,4 @@ const main = (root = repoRoot(import.meta.url)) => {
 
 runCli(argv => main(resolveScanRoot(argv[0], import.meta.url)), import.meta.url);
 
-export { findBareValueKindLiterals, main, walk };
+export { findBareValueKindLiterals, main };

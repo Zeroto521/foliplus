@@ -44,9 +44,10 @@
  * Imports only fs/crypto/path on purpose: the gate and its tests must never load
  * esbuild just to read a hash.
  */
+import { toPosixRelative } from "./build-path.mjs";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 
 /** The one build entry. `npm run build` runs exactly this file. */
 const BUILD_ENTRY = "script/build/build.mjs";
@@ -94,9 +95,6 @@ const IMPORT_SPECIFIER_PATTERNS = [
   /\b(?:spawnSync|spawn|execFileSync|execFile)\s*\(\s*process\.execPath\s*,\s*\[\s*resolve\(\s*import\.meta\.dirname\s*,\s*["']([^"']+\.mjs)["']/g,
 ];
 
-/** Repo-relative POSIX path of `abs` under `root`. */
-const posixRelative = (root, abs) => relative(root, abs).split(sep).join("/");
-
 /** Local module specifiers mentioned by `source`, in file order. */
 const localSpecifiers = source => {
   const specs = [];
@@ -124,7 +122,7 @@ const buildInputScripts = root => {
     const abs = resolve(root, rel);
     if (!existsSync(abs)) continue;
     for (const spec of localSpecifiers(readFileSync(abs, "utf-8"))) {
-      const target = posixRelative(root, resolve(dirname(abs), spec));
+      const target = toPosixRelative(root, resolve(dirname(abs), spec));
       if (seen.has(target) || target.startsWith("..")) continue;
       if (!existsSync(resolve(root, target))) continue;
       seen.add(target);
@@ -151,7 +149,7 @@ const CONFIG_FILES = ["package.json", "tsconfig.json"];
 const EXCLUDED_DIRS = new Set([".build", "dist", "node_modules"]);
 
 /** Sourcemaps are build side products, not source. */
-const EXCLUDED_FILE = /\.map$/;
+const EXCLUDED_FILE_RE = /\.map$/;
 
 /** Every source file under `root`, as repo-relative POSIX paths, sorted.
  *  Directory prefixes are walked; file prefixes are single files. */
@@ -163,14 +161,14 @@ const sourceFiles = root => {
       const path = join(dir, entry.name);
       const rel = `${prefix}/${entry.name}`;
       if (entry.isDirectory()) walk(path, rel);
-      else if (!EXCLUDED_FILE.test(entry.name)) files.push(rel);
+      else if (!EXCLUDED_FILE_RE.test(entry.name)) files.push(rel);
     }
   };
   for (const prefix of buildInputs(root)) {
     const target = resolve(root, prefix);
     if (!existsSync(target)) continue;
     if (statSync(target).isDirectory()) walk(target, prefix);
-    else if (!EXCLUDED_FILE.test(prefix)) files.push(prefix);
+    else if (!EXCLUDED_FILE_RE.test(prefix)) files.push(prefix);
   }
   for (const name of CONFIG_FILES) {
     if (existsSync(resolve(root, name))) files.push(name);
@@ -194,7 +192,7 @@ export {
   BUILD_ENTRY,
   CONFIG_FILES,
   EXCLUDED_DIRS,
-  EXCLUDED_FILE,
+  EXCLUDED_FILE_RE,
   GATE_SCRIPTS,
   SOURCE_TREES,
   buildInputScripts,

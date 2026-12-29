@@ -5,6 +5,7 @@
 // convention change that breaks any of these rows is a cross-consumer drift
 // the unit tests of the migrated modules would not catch (they only see their
 // own call sites).
+import { asInvalidInput } from "../../fixture.js";
 import { describe, expect, it } from "vitest";
 import { VALUE_KIND, isCategoryKind, isValueKind } from "#core/value/index.js";
 
@@ -42,6 +43,8 @@ describe("isCategoryKind (absent-is-numeric convention)", () => {
   it("treats a kind outside the vocabulary as numeric (total, non-throwing)", () => {
     // The caller drops an invalid kind via isValueKind before this predicate
     // runs; the predicate itself must not throw on the leftover.
-    expect(isCategoryKind("gradient" as never)).toBe(false);
+    expect(
+      isCategoryKind(asInvalidInput<Parameters<typeof isCategoryKind>[0]>("gradient")),
+    ).toBe(false);
   });
 });

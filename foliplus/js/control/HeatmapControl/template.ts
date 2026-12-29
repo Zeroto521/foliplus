@@ -18,10 +18,10 @@ import { FORM_CLASS, PANEL_CLASS } from "#ui/index.js";
 // ui/scheme/schemePicker; the picker's contract is the trigger element plus an
 // optional hidden select passed to createSchemePicker.
 /** Build the panel-content HTML string (data rows, then the style rows). */
-const panelContentHTML = (T: (key: string) => string): string => /* html */ `
+const panelContentHTML = (translate: (key: string) => string): string => /* html */ `
 <div class="${CONST.CLASSES.CONFIG_BODY}">
   <div class="${PANEL_CLASS.FORM_ROW}">
-    <label class="${PANEL_CLASS.FORM_LABEL}">${T("layer")}</label>
+    <label class="${PANEL_CLASS.FORM_LABEL}">${translate("layer")}</label>
     <div class="${PANEL_CLASS.FORM_CONTROL}">
       <select class="${FORM_CLASS.INPUT_SKIN} ${FORM_CLASS.FORM_SELECT}" ${CONST.DATA_ATTR.LAYER}></select>
     </div>
@@ -30,14 +30,14 @@ const panelContentHTML = (T: (key: string) => string): string => /* html */ `
   <div class="${CONST.CLASSES.EXTRA_BODY} ${PANEL_CLASS.HIDDEN}" ${CONST.DATA_ATTR.EXTRA_BODY}>
 
     <div class="${PANEL_CLASS.FORM_ROW}">
-      <label class="${PANEL_CLASS.FORM_LABEL}">${T("agg_method")}</label>
+      <label class="${PANEL_CLASS.FORM_LABEL}">${translate("agg_method")}</label>
       <div class="${PANEL_CLASS.FORM_CONTROL}">
         <select class="${FORM_CLASS.INPUT_SKIN} ${FORM_CLASS.FORM_SELECT}" ${CONST.DATA_ATTR.AGG}>
-          <option value="${CONST.AGG.COUNT}">${T("agg_count")}</option>
-          <option value="${CONST.AGG.SUM}">${T("agg_sum")}</option>
-          <option value="${CONST.AGG.AVG}">${T("agg_avg")}</option>
-          <option value="${CONST.AGG.MIN}">${T("agg_min")}</option>
-          <option value="${CONST.AGG.MAX}">${T("agg_max")}</option>
+          <option value="${CONST.AGG.COUNT}">${translate("agg_count")}</option>
+          <option value="${CONST.AGG.SUM}">${translate("agg_sum")}</option>
+          <option value="${CONST.AGG.AVG}">${translate("agg_avg")}</option>
+          <option value="${CONST.AGG.MIN}">${translate("agg_min")}</option>
+          <option value="${CONST.AGG.MAX}">${translate("agg_max")}</option>
         </select>
       </div>
     </div>
@@ -50,7 +50,7 @@ const panelContentHTML = (T: (key: string) => string): string => /* html */ `
     <hr class="${PANEL_CLASS.SECTION_DIVIDER}">
 
     <div class="${CONST.CLASSES.BTN_ROW}">
-      <button class="${PANEL_CLASS.PANEL_BTN} ${CONST.CLASSES.BTN_CLEAR}" ${CONST.DATA_ATTR.BTN_CLEAR}>${T("clear")}</button>
+      <button class="${PANEL_CLASS.PANEL_BTN} ${CONST.CLASSES.BTN_CLEAR}" ${CONST.DATA_ATTR.BTN_CLEAR}>${translate("clear")}</button>
     </div>
 
   </div>

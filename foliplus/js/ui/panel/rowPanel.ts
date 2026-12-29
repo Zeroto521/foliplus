@@ -193,7 +193,7 @@ const createRowPanel = (opts: {
 
 /** Open row panels, keyed by their anchor row: a row opens one card at a time. */
 const rowPanels = new Map<HTMLElement, HTMLElement>();
-let rowPanelEventsBound = false;
+let isRowPanelEventsBound = false;
 
 /** The visible box a pinned card may use. A fixed card floats over the map, so
  *  clip the map's client rect to the viewport: an embedded map can be smaller
@@ -299,8 +299,8 @@ const placeOpenRowPanels = (): void => {
 const scheduleRowPanels = throttleRaf(placeOpenRowPanels);
 
 const unbindRowPanelEvents = (): void => {
-  if (!rowPanelEventsBound) return;
-  rowPanelEventsBound = false;
+  if (!isRowPanelEventsBound) return;
+  isRowPanelEventsBound = false;
   scheduleRowPanels.cancel();
   // listener-exempt: the page-level placement listeners are owned by this
   // shell; unbindRowPanelEvents releases them when the last card is unpinned.
@@ -319,8 +319,8 @@ const pinRowPanel = (panel: HTMLElement, anchor: HTMLElement): void => {
   if (previous && previous !== panel) resetPinnedPanel(previous);
   panel.classList.add(PANEL_CLASS.PINNED);
   rowPanels.set(anchor, panel);
-  if (!rowPanelEventsBound) {
-    rowPanelEventsBound = true;
+  if (!isRowPanelEventsBound) {
+    isRowPanelEventsBound = true;
     // listener-exempt: page-level placement listeners owned by this shell and
     // released by unbindRowPanelEvents (see pinRowPanel/unpinRowPanel).
     window.addEventListener("scroll", scheduleRowPanels, true);

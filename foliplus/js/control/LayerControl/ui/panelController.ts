@@ -142,8 +142,8 @@ class PanelControllerImpl implements PanelController {
   readonly dismiss: Readonly<Dismiss>;
 
   private readonly spec: PanelSpec;
-  private opened = false;
-  private destroyed = false;
+  private isOpened = false;
+  private isDestroyed = false;
 
   constructor(spec: PanelSpec) {
     this.spec = spec;
@@ -164,7 +164,7 @@ class PanelControllerImpl implements PanelController {
   }
 
   isOpen(): boolean {
-    return this.opened;
+    return this.isOpened;
   }
 
   root(): HTMLElement | null {
@@ -172,8 +172,8 @@ class PanelControllerImpl implements PanelController {
   }
 
   open(): void {
-    if (this.destroyed || this.opened) return;
-    this.opened = true;
+    if (this.isDestroyed || this.isOpened) return;
+    this.isOpened = true;
     try {
       // Opening one surface closes the open siblings of its exclusive group
       // (top-layer exclusivity). The hook is installed by attachPanel (which
@@ -184,7 +184,7 @@ class PanelControllerImpl implements PanelController {
       // spec.open threw: roll back so the controller is not left "open but
       // with no DOM" (which would also make the idempotence guard swallow
       // every later open). Rethrow so the caller sees the failure.
-      this.opened = false;
+      this.isOpened = false;
       throw error;
     }
     // onOpen is deliberately outside the try: a successful spec.open that
@@ -195,11 +195,11 @@ class PanelControllerImpl implements PanelController {
   }
 
   close(opts?: { restoreFocus?: boolean }): boolean {
-    if (!this.opened) return false;
+    if (!this.isOpened) return false;
     if (this.spec.close({ restoreFocus: opts?.restoreFocus ?? false }) === false) {
       return false;
     }
-    this.opened = false;
+    this.isOpened = false;
     this.spec.onClose?.();
     return true;
   }
@@ -220,14 +220,14 @@ class PanelControllerImpl implements PanelController {
   }
 
   destroy(): void {
-    if (this.destroyed) return;
-    this.destroyed = true;
+    if (this.isDestroyed) return;
+    this.isDestroyed = true;
     destroyedControllers.add(this);
-    if (this.opened) {
+    if (this.isOpened) {
       // Best-effort teardown: destroy is terminal, so a "cannot close right
       // now" refusal is overridden (the surface is going away regardless).
       this.spec.close({ restoreFocus: false });
-      this.opened = false;
+      this.isOpened = false;
       this.spec.onClose?.();
     }
     wires.get(this)?.detach();

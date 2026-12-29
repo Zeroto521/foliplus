@@ -138,6 +138,7 @@ const violations = (constSrc: string, typeSrc: string): string[] => {
   }
   if (payloads.length === 0) problems.push("no EventPayloadMap arms parsed");
   if (policies.length === 0) problems.push("no EVENT_POLICY entries parsed");
+  if (voidFlags.length === 0) problems.push("no VOID_EVENT_FLAGS entries parsed");
 
   for (const event of dictionary) {
     if (!payloads.includes(event)) {
@@ -226,8 +227,8 @@ describe("event payload contract", () => {
     );
     const constSource = lf(read(CONST));
     const roguePolicy = constSource.replace(
-      "  [EVENTS.MODE_CHANGE]: { kind: EVENT_POLICY_KIND.NOTIFICATION },\n",
-      "  [EVENTS.MODE_CHANGE]: { kind: EVENT_POLICY_KIND.NOTIFICATION },\n  [EVENTS.PROBE_EVENT]: { kind: EVENT_POLICY_KIND.TERMINAL },\n",
+      "  [EVENTS.MODE_CHANGED]: { kind: EVENT_POLICY_KIND.NOTIFICATION },\n",
+      "  [EVENTS.MODE_CHANGED]: { kind: EVENT_POLICY_KIND.NOTIFICATION },\n  [EVENTS.PROBE_EVENT]: { kind: EVENT_POLICY_KIND.TERMINAL },\n",
     );
     expect(roguePolicy).not.toBe(constSource);
     expect(violations(roguePolicy, lf(read(TYPE)))).toContain(

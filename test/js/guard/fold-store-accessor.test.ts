@@ -11,7 +11,7 @@
 // raw member access outside the two owner files. Comments are stripped first
 // (prose names the fields naturally); the scan is line-based so a violation
 // reports its exact line.
-import { sourcesUnder, stripComments } from "./kit/sourceScan.js";
+import { maskComments, sourcesUnder } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -44,7 +44,7 @@ const violations = (files: Record<string, string> = sourceRecord()): string[] =>
   const out: string[] = [];
   for (const [file, source] of Object.entries(files)) {
     if (file in ALLOWED) continue;
-    const lines = stripComments(source).split("\n");
+    const lines = maskComments(source).split("\n");
     lines.forEach((line, i) => {
       if (RAW.test(line) || RAW_DESTRUCTURE.test(line)) {
         out.push(`${file}:${String(i + 1)}: ${line.trim()}`);
@@ -102,7 +102,7 @@ describe("fold store accessor", () => {
   });
 
   it("the owner really declares the maps (the pattern is not dead)", () => {
-    const owner = stripComments(
+    const owner = maskComments(
       readFileSync(
         resolve(ROOT, "foliplus/js/control/LayerControl/ui/listPanel/index.ts"),
         "utf8",

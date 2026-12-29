@@ -8,11 +8,8 @@ import {
 } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import {
-  findBareFilterSourceKeys,
-  main,
-  walk,
-} from "#script/check/filter-source-key.mjs";
+import { findBareFilterSourceKeys, main } from "#script/check/filter-source-key.mjs";
+import { walkSources } from "#script/check/source-scan.mjs";
 
 // A robust per-run scratch root: the OS temp dir when it resolves, else a
 // repo-local scratch dir. (Some CI sandboxes omit TEMP/TMP, which makes
@@ -338,14 +335,14 @@ describe("filter source keys use the FILTER_SOURCE constant", () => {
 });
 
 describe("walk() traversal", () => {
-  it("documents walk with the directory-walk JSDoc, not a stray one", () => {
+  it("documents walkSources with the directory-walk JSDoc, not a stray one", () => {
     // The doc belongs to the function that actually walks the tree. A stray
     // copy left above an unrelated declaration reads as documentation for it.
     const src = readFileSync(
-      resolve(REPO_ROOT, "script", "check", "filter-source-key.mjs"),
+      resolve(REPO_ROOT, "script", "check", "source-scan.mjs"),
       "utf-8",
     );
-    const walkAt = src.indexOf("const walk = ");
+    const walkAt = src.indexOf("const walkSources = ");
     const docAt = src.lastIndexOf("/**", walkAt);
     expect(src.slice(docAt, walkAt)).toContain("Walk a directory");
     expect(src.match(/Walk a directory/g)).toHaveLength(1);
@@ -354,7 +351,9 @@ describe("walk() traversal", () => {
   it("fails loudly for a target directory that does not exist", () => {
     const dir = mkdtempSync(join(TMP_BASE, "filter-source-walk-"));
     const missing = join(dir, "no-such-dir");
-    expect(() => walk(missing)).toThrow(/cannot read/);
+    expect(() => walkSources(missing, { suffixes: [".ts", ".tsx"] })).toThrow(
+      /cannot read/,
+    );
     rmSync(dir, { recursive: true, force: true });
   });
 
@@ -367,7 +366,7 @@ describe("walk() traversal", () => {
     writeFileSync(join(dir, "skip.js"), "not scanned");
     writeFileSync(join(dir, "sub", "c.ts"), "export {};");
     writeFileSync(join(dir, "sub", "deep", "d.ts"), "export {};");
-    const out = walk(dir)
+    const out = walkSources(dir, { suffixes: [".ts", ".tsx"] })
       .map(f => f.split(/[\\/]/).pop())
       .sort();
     expect(out).toEqual(["a.ts", "b.tsx", "c.ts", "d.ts"]);
@@ -389,7 +388,9 @@ describe("walk() traversal", () => {
     }
     mkdirSync(join(dir, "control", "real"), { recursive: true });
     writeFileSync(join(dir, "control", "real", "keep.ts"), "export {};");
-    const out = walk(dir).map(f => f.split(/[\\/]/).pop());
+    const out = walkSources(dir, { suffixes: [".ts", ".tsx"] }).map(f =>
+      f.split(/[\\/]/).pop(),
+    );
     expect(out).toEqual(["keep.ts"]);
     rmSync(dir, { recursive: true, force: true });
   });

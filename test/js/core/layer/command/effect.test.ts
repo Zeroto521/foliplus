@@ -301,8 +301,12 @@ describe("runEffects repair under two failures", () => {
 /** One failing rebuild, with the caller-supplied repair body, reduced to the
  *  two idempotency observables: versions allocated and publishes emitted. */
 const repairRun = (repair: (p: ApplyPorts) => void) => {
+  let repairCalled = false;
   const { p, calls } = ports();
-  p.repair = () => repair(p);
+  p.repair = () => {
+    repairCalled = true;
+    repair(p);
+  };
   p.rebuild = () => {
     throw new Error("boom");
   };
@@ -315,22 +319,26 @@ const repairRun = (repair: (p: ApplyPorts) => void) => {
   return {
     versions: calls.filter(c => c === "version").length,
     publishes: calls.filter(c => c.startsWith("publish")).length,
+    repairCalled,
   };
 };
 
 describe("runEffects repair idempotency", () => {
   it("allocates no version and emits no event of its own", () => {
-    expect(repairRun(() => {})).toEqual({ versions: 1, publishes: 1 });
+    const result = repairRun(() => {});
+    // The repair body must actually run, else a silently ignored repair
+    // would leave the same counts and pass vacuously (P3-2142-1..4).
+    expect(result.repairCalled).toBe(true);
+    expect(result).toEqual({ versions: 1, publishes: 1, repairCalled: true });
   });
 
   it("the idempotency assertion has teeth (RED control)", () => {
     // A repair that allocated a version or emitted an event would move the
     // same counts, so the assertion above is not vacuous.
-    expect(
-      repairRun(p => {
-        p.nextViewVersion();
-        p.publish(7, []);
-      }),
-    ).toEqual({ versions: 2, publishes: 2 });
+    const result = repairRun(p => {
+      const version = p.nextViewVersion();
+      p.publish(version, []);
+    });
+    expect(result).toEqual({ versions: 2, publishes: 2, repairCalled: true });
   });
 });

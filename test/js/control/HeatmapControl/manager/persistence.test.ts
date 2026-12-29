@@ -3,6 +3,7 @@
 // `toSavedConfig` writes exactly those keys. These tests pin the two together
 // through the public load/apply/save surface: a field added on one side and
 // forgotten on the other must fail, not silently drift.
+import { asInvalidInput } from "../../fixture.js";
 import { makeManager } from "../fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { persistenceKernelOf } from "#core/persistence/index.js";
@@ -105,7 +106,7 @@ describe("saved-config round-trip", () => {
 
 describe("saved-config record ownership", () => {
   it("shares one record per map and releases it only with the last owner", () => {
-    const map = { getContainer: () => ({ id: "shared-map" }) } as never;
+    const map = { getContainer: () => ({ id: "shared-map" }) };
     const mgr = withState(makeManager(), NON_DEFAULT);
     const first = openSavedConfigRecord(map);
     const second = openSavedConfigRecord(map);
@@ -123,7 +124,7 @@ describe("saved-config record ownership", () => {
   });
 
   it("keeps the record owner across a clear so a live handle can still save", () => {
-    const map = { getContainer: () => ({ id: "clear-map" }) } as never;
+    const map = { getContainer: () => ({ id: "clear-map" }) };
     const mgr = withState(makeManager(), NON_DEFAULT);
     const first = openSavedConfigRecord(map);
     first.save(mgr);
@@ -167,7 +168,7 @@ describe("saved-config parser", () => {
   /** Parse one raw payload through the record's public codec: seed the
    *  envelope, mount the record (its one read parses), read it back. */
   const roundTrip = (raw: unknown): Record<string, unknown> | null => {
-    const map = { getContainer: () => ({ id: "parser-map" }) } as never;
+    const map = { getContainer: () => ({ id: "parser-map" }) };
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({ version: CONST.RECORD_VERSION, data: raw }),
@@ -303,7 +304,7 @@ describe("applySavedConfig", () => {
 
   it("ignores a payload that is not an object", () => {
     const mgr = stateLike();
-    applySavedConfig(mgr, [] as never);
+    applySavedConfig(mgr, asInvalidInput<Parameters<typeof applySavedConfig>[1]>([]));
     expect(mgr.state.hasScanned).toBe(false);
   });
 });
@@ -314,7 +315,7 @@ describe("saved-config record handle", () => {
   });
 
   it("clears the stored record", () => {
-    const map = { getContainer: () => ({ id: "handle-map" }) } as never;
+    const map = { getContainer: () => ({ id: "handle-map" }) };
     const record = openSavedConfigRecord(map);
     record.save(withState(makeManager(), NON_DEFAULT));
     expect(window.localStorage.getItem(CONST.STORAGE.KEY)).not.toBeNull();
@@ -330,7 +331,7 @@ describe("saved-config record handle", () => {
     // payload (the guard at the top of the parser). So this pins the one
     // reachable path: an update made pending by another domain of the same
     // envelope is carried by flush.
-    const map = { getContainer: () => ({ id: "flush-map" }) } as never;
+    const map = { getContainer: () => ({ id: "flush-map" }) };
     const record = openSavedConfigRecord(map);
     const kernel = persistenceKernelOf(map);
     // A second domain on the same envelope: only the kernel can make the

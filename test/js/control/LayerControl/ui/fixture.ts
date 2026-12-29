@@ -14,7 +14,7 @@ import {
   rankBetween,
   rankStart,
 } from "#core/layer/index.js";
-import { type HintAPI, ensureOverlayRegistry } from "#core/overlay/index.js";
+import { type HintApi, ensureOverlayRegistry } from "#core/overlay/index.js";
 import type { ComponentConfig, ConfigLayer } from "#foliplus/config-schema.js";
 import type { FrameScheduler } from "#platform/frameBatch.js";
 import { createLogger } from "#platform/log.js";
@@ -488,7 +488,7 @@ export interface UiTestMap extends L.Map {
   /** Seeded with only `hint` at construction; ensureEvents mounts the rest
    *  (registerOwner/events) before any consumer reads them. */
   foliplus: {
-    hint: HintAPI;
+    hint: HintApi;
     registerOwner?: MapFoliplus["registerOwner"];
     events?: MapFoliplus["events"];
     layerApi?: LayerApi;

@@ -10,12 +10,12 @@ import {
   deleteStyleStrippers,
   jsRelativeSources,
   malformedShapeExceptions,
+  maskComments,
   parserExceptionProblems,
   productionSources,
   shapeDeclarations,
   sourcesUnder,
   staleShapeExceptions,
-  stripComments,
   unownedShapeDeclarations,
   walkFiles,
   walkProductionTs,
@@ -235,11 +235,11 @@ describe("shared production tree walk", () => {
 
   it("strips comments without swallowing string content", () => {
     const src = 'const url = "http://x"; // trailing\nconst n = 1;';
-    const code = stripComments(src);
+    const code = maskComments(src);
     expect(code).toContain('"http://x"');
     expect(code).not.toContain("trailing");
     expect(code.split("\n")).toHaveLength(2);
-    expect(stripComments("const x = /* c */ 1;")).toMatch(/^const x =\s+1;$/);
+    expect(maskComments("const x = /* c */ 1;")).toMatch(/^const x =\s+1;$/);
   });
 
   it("lists a directory's direct child directories once, sorted", () => {

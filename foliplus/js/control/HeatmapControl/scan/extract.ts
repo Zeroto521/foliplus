@@ -39,9 +39,9 @@ const scanMapLayers = (m: HeatmapManager) => {
   for (const row of view.rows) {
     if (!isLeafKind(row.kind) || !row.id || seenIds.has(row.id)) continue;
     seenIds.add(row.id);
-    const info = api.getLayer?.(row.id) ?? null;
-    if (!info) continue;
-    if (info.kind !== LAYER_KIND.VECTOR) continue;
+    const layerInfo = api.getLayer?.(row.id) ?? null;
+    if (!layerInfo) continue;
+    if (layerInfo.kind !== LAYER_KIND.VECTOR) continue;
 
     const extent: Array<{ lat: number; lng: number }> = [];
     let count = 0;
@@ -53,7 +53,7 @@ const scanMapLayers = (m: HeatmapManager) => {
     if (count === 0) continue;
     m.pointLayers.push({
       id: row.id,
-      name: info.name ?? row.name,
+      name: layerInfo.name ?? row.name,
       // Coordinates come from the same public feature walk; no Leaflet
       // handle is retained, so a source cannot be read back from its DOM/map
       // carrier later.
@@ -71,8 +71,8 @@ const collectFields = (m: HeatmapManager, layers: Array<{ id: string }>) => {
   // so it must not allocate a marker or call getLatLng just to drop the
   // coordinates again. An older common bundle (or a test stub) that lacks it
   // yields no fields, the same graceful degradation as the empty view above.
-  layers.forEach(info => {
-    api.forEachFeature?.(info.id, feature => {
+  layers.forEach(pointLayer => {
+    api.forEachFeature?.(pointLayer.id, feature => {
       // The walk normalizes numeric fields (explicit "value"/"options.value"
       // plus GeoJSON properties, internal names excluded), so first-seen
       // order here is exactly the picker's contents.
@@ -96,15 +96,15 @@ const getSelectedPoints = (m: HeatmapManager) => {
 
   const pts: SelectedPoint[] = [];
   if (!m.selectedLayerId) return pts;
-  const info = m.pointLayers.find(i => i.id === m.selectedLayerId);
-  if (!info) return pts;
+  const pointLayer = m.pointLayers.find(i => i.id === m.selectedLayerId);
+  if (!pointLayer) return pts;
 
   const rawPts: Array<{
     lat: number;
     lng: number;
     fields: Readonly<Record<string, number>>;
   }> = [];
-  map.foliplus!.layerApi!.forEachFeature?.(info.id, feature => {
+  map.foliplus!.layerApi!.forEachFeature?.(pointLayer.id, feature => {
     const { lat, lng } = feature.geometry;
     pts.push({ lat, lng, value: m.getPointValue(feature) });
     rawPts.push({ lat, lng, fields: feature.properties });
@@ -124,15 +124,15 @@ const getPointValue = (m: HeatmapManager, feature: HeatmapPoint) => {
   if (m.agg === CONST.AGG.COUNT) return 1;
   // Memoised: this runs once per feature (20k points on a large layer).
   const key = m.effectiveField();
-  const val = readFeatureField(feature, key);
-  if (val === undefined || isNaN(val)) {
+  const value = readFeatureField(feature, key);
+  if (value === undefined || isNaN(value)) {
     if (!m.valueFallbackWarned) {
       m.valueFallbackWarned = true;
       m.log.warn("value fallback to 1", key);
     }
     return 1;
   }
-  return Number(val);
+  return Number(value);
 };
 
 // --- Data Extraction ---
@@ -155,8 +155,8 @@ const computeBounds = (m: HeatmapManager) => {
       }
     }
   } else {
-    for (const info of m.pointLayers) {
-      for (const pt of info.extent) {
+    for (const pointLayer of m.pointLayers) {
+      for (const pt of pointLayer.extent) {
         if (finitePoint(pt)) acc.extend([pt.lat, pt.lng]);
       }
     }
@@ -173,7 +173,9 @@ const computeBounds = (m: HeatmapManager) => {
  *  auto-selection), or after a persisted record consumed the guard. */
 const resolveDeclaredLayer = (m: HeatmapManager) => {
   if (!m.state.declaredLayer || m.state.hasScanned) return null;
-  const hit = m.pointLayers.find(info => info.name === m.state.declaredLayer);
+  const hit = m.pointLayers.find(
+    pointLayer => pointLayer.name === m.state.declaredLayer,
+  );
   if (!hit) {
     m.warnDeclaration("layer", m.state.declaredLayer);
     return null;

@@ -80,7 +80,7 @@ import {
   commitStyleDim,
   commitStyleDimMerged,
   flushStyleDimApply,
-  needsDerivation,
+  isDerivationNeeded,
   restoreStyleDim,
   scheduleStyleDimApply,
   solidColorOf,
@@ -192,7 +192,7 @@ const applySolidFillToLayer = (
   // handling and gains no listener). A degenerate value record (mode=value, no
   // config) and a color basemap own no derivable base either.
   const deriveSolidBase =
-    solid && !isColorBasemap(layerInfo) && needsDerivation(ui, layerId, FACE.FILL);
+    solid && !isColorBasemap(layerInfo) && isDerivationNeeded(ui, layerId, FACE.FILL);
   const solidColor =
     resolveIntent(ui, layerId, INTENT.FILL_COLOR) ??
     (deriveSolidBase
@@ -628,7 +628,7 @@ const FILL_ADAPTER: PaintDimension = {
   intentKeys: intentKeysOf(DIM.FILL),
   gate: layerCanFill,
   authorFace: (ui, layerId, key) => authorFaceOf(ui, layerId, FACE.FILL, key),
-  needsDerivation: (ui, layerId) => needsDerivation(ui, layerId, FACE.FILL),
+  isDerivationNeeded: (ui, layerId) => isDerivationNeeded(ui, layerId, FACE.FILL),
   displaySpec: (ui, layerId) => ({
     stored: getIntent(ui, layerId, INTENT.FILL_MODE),
     declaredMode: declaredFillMode(ui, layerId),

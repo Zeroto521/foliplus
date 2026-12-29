@@ -3,8 +3,8 @@ import { PANEL_CLASS } from "#ui/className/panel.js";
 import { CLASSES } from "#control/FullscreenControl/const.js";
 import {
   buildFullscreenChangeHandler,
+  disposePseudo,
   exitPseudoOnEscape,
-  releasePseudo,
   toggleFullscreen,
 } from "#control/FullscreenControl/logic.js";
 
@@ -38,8 +38,8 @@ const makeContainer = (): HTMLElement => {
   const el = document.createElement("div");
   el.innerHTML = `
     <button class="foliplus-fullscreen-toggle"></button>
-    <button class="foliplus-zoom-in"></button>
-    <button class="foliplus-zoom-out"></button>
+    <button class="foliplus-fullscreen-zoom-in"></button>
+    <button class="foliplus-fullscreen-zoom-out"></button>
   `;
   return el;
 };
@@ -138,7 +138,7 @@ describe("updateUI through the fullscreenchange handler", () => {
     container.classList.add(CLASSES.PSEUDO_FULLSCREEN);
     run();
     const selfBtns = container.querySelectorAll(
-      ".foliplus-fullscreen-toggle, .foliplus-zoom-in, .foliplus-zoom-out",
+      ".foliplus-fullscreen-toggle, .foliplus-fullscreen-zoom-in, .foliplus-fullscreen-zoom-out",
     );
     for (const btn of selfBtns) {
       expect(btn.classList.contains(PANEL_CLASS.HIDDEN)).toBe(false);
@@ -166,7 +166,7 @@ describe("updateUI through the fullscreenchange handler", () => {
     container.classList.add(CLASSES.PSEUDO_FULLSCREEN);
     run(makeEnv({ hide_self: true }));
     const selfBtns = container.querySelectorAll(
-      ".foliplus-fullscreen-toggle, .foliplus-zoom-in, .foliplus-zoom-out",
+      ".foliplus-fullscreen-toggle, .foliplus-fullscreen-zoom-in, .foliplus-fullscreen-zoom-out",
     );
     for (const btn of selfBtns) {
       expect(btn.classList.contains(PANEL_CLASS.HIDDEN)).toBe(true);
@@ -232,13 +232,13 @@ describe("toggleFullscreen — pseudo path", () => {
   });
 });
 
-describe("releasePseudo", () => {
+describe("disposePseudo", () => {
   it("strips a pseudo session left behind by a removed mounting", () => {
     const container = makeContainer();
     container.classList.add(CLASSES.PSEUDO_FULLSCREEN);
     const mapMock = makeMapMock(container);
 
-    releasePseudo(mapMock);
+    disposePseudo(mapMock);
 
     expect(container.classList.contains(CLASSES.PSEUDO_FULLSCREEN)).toBe(false);
     expect(mapMock.invalidateSize).toHaveBeenCalled();
@@ -252,7 +252,7 @@ describe("releasePseudo", () => {
     const mapMock = makeMapMock(container);
     mapMock.isFullscreen = true;
 
-    releasePseudo(mapMock);
+    disposePseudo(mapMock);
 
     expect(container.classList.contains(CLASSES.PSEUDO_FULLSCREEN)).toBe(false);
     expect(mapMock.isFullscreen).toBe(true);
@@ -675,7 +675,7 @@ describe("toggleFullscreen — native API path", () => {
       // transition as this map's own exit — repainting the button and showing
       // an exit hint for a session it was never part of. Teardown must delete
       // the map from nativeSessions.
-      const { releaseNativeSession } =
+      const { retireNativeSession } =
         await import("#control/FullscreenControl/logic.js");
 
       // Enter natively: the enter branch records the map in nativeSessions.
@@ -687,7 +687,7 @@ describe("toggleFullscreen — native API path", () => {
       // Control removed mid-session (teardown). Without the release the stale
       // entry survives the re-add and the fresh handler below misjudges a
       // sibling's transition as this map's own.
-      releaseNativeSession(mapMock);
+      retireNativeSession(mapMock);
       mapMock.isFullscreen = false;
 
       // Re-added control: a fresh handler bound by the new mounting.

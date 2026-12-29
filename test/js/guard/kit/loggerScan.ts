@@ -8,7 +8,7 @@
 // prose naming a call is never a violation and line numbers still point at
 // real code. Two guards share it so "what counts as a hardcoded name" cannot
 // drift between control and ui.
-import { stripComments } from "./sourceScan.js";
+import { maskComments } from "./sourceScan.js";
 
 export type LoggerLiteral = { file: string; line: number; literal: string };
 
@@ -37,7 +37,7 @@ export const lineOf = (source: string, index: number): number =>
 /** Every literal logger argument in a file -> file map, with its line. */
 export const literalLoggers = (sources: ReadonlyMap<string, string>): LoggerLiteral[] =>
   [...sources].flatMap(([file, source]) => {
-    const code = stripComments(source);
+    const code = maskComments(source);
     return literalLoggerArgs(code).map(({ index, literal }) => ({
       file,
       line: lineOf(code, index),

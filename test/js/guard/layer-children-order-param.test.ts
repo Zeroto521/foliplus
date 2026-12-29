@@ -5,7 +5,7 @@
 // so the O(n) order.indexOf path is dormant. A new caller must be a reviewed decision
 // instead of a quiet hot-path regression; this guard pins the exact set (empty) with a
 // reason slot and fails when its subject disappears.
-import { stripComments, walkProductionTs } from "./kit/sourceScan.js";
+import { maskComments, walkProductionTs } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -29,7 +29,7 @@ const OTHER_OWNERS: Readonly<Record<string, string>> = {
 
 /** One call's argument text, for every `childrenOf(` in one source text. */
 const callArgs = (src: string): string[] => {
-  const text = stripComments(src);
+  const text = maskComments(src);
   const out: string[] = [];
   const needle = "childrenOf(";
   for (

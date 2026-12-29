@@ -80,7 +80,7 @@ interface SearchControl extends BaseControl {
   suggestSeq: number;
   reverseSeq: number;
   /** True once destroyControl() ran; late async results must check it. */
-  disposed: boolean;
+  isDisposed: boolean;
   /** Layers this control created; teardown reclaims the whole set. */
   ownedLayers: Set<L.Layer>;
   suggestAbortController: AbortController | null;
@@ -97,7 +97,7 @@ interface SearchControl extends BaseControl {
   timers: Timers;
   currentItems: ResultItem[];
   /** Belt: opening this panel closes the open siblings of its exclusive group.
-   *  Optional so logic-level tests that call bindEvents without buildDOM (which
+   *  Optional so logic-level tests that call bindEvents without buildDom (which
    *  installs the registry entry) still compile and run. */
   foldGroupOpen?: () => void;
   setMode(newMode: string): void;

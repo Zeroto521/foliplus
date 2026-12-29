@@ -3,13 +3,13 @@ import { tmpdir } from "os";
 import { join, resolve } from "path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  BASE_SPEC,
   EXIT_FUSE,
   EXIT_NO_BASELINE,
   EXIT_OK,
   EXIT_THRESHOLD,
   EXIT_UNKNOWN,
   ROOT,
-  baseSpec,
   devDistMessage,
   distDir,
   fmtBytes,
@@ -251,14 +251,14 @@ describe("fmtBytes", () => {
 });
 
 // ── SPEC base ───────────────────────────────────────────────────────────────
-describe("baseSpec", () => {
+describe("BASE_SPEC", () => {
   it("declares --root as a string flag", () => {
-    expect(baseSpec.root.type).toBe("string");
-    expect(baseSpec.root.desc).toContain("Project root");
+    expect(BASE_SPEC.root.type).toBe("string");
+    expect(BASE_SPEC.root.desc).toContain("Project root");
   });
 
   it("does not declare any other flag (extras come from the caller)", () => {
-    expect(Object.keys(baseSpec)).toEqual(["root"]);
+    expect(Object.keys(BASE_SPEC)).toEqual(["root"]);
   });
 });
 

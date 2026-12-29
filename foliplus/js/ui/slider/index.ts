@@ -18,7 +18,7 @@ import { SLIDER_CLASS } from "../className/slider.js";
 import { clamp } from "../math.js";
 import type { SliderCurrent, SliderMark, SliderOptions, SliderValue } from "../type.js";
 import {
-  dropParkedBubble,
+  destroyParkedBubble,
   hideAnchor,
   isParkedBubble,
   liveBubble,
@@ -59,7 +59,7 @@ class Slider {
    *  and mounted a moment later; only a root that was mounted and then left is
    *  a dropped row. Seeded at construction, because the panel usually mounts
    *  the row and drops it again without any interrupt landing in between. */
-  private everConnected: boolean;
+  private hasEverConnected: boolean;
   /** Set when an interrupt ended the gesture; cleared by real input.
    *
    *  Coming back to the page re-fires `focus` at the element the browser
@@ -68,7 +68,7 @@ class Slider {
    *  deactivation is always cleared again). The reliable rule is the user's:
    *  after an interruption nothing paints the readout until they actually
    *  touch the control — a pointer press or a key. */
-  private interrupted = false;
+  private isInterrupted = false;
   private drag: {
     id: number;
     index: number;
@@ -89,7 +89,7 @@ class Slider {
     this.disabled = options.disabled ?? false;
     // A row may be built already mounted (a re-render into a live panel) or
     // detached and appended a moment later; either way the truth is known here.
-    this.everConnected = host.isConnected;
+    this.hasEverConnected = host.isConnected;
     this.rtl = getComputedStyle(host).direction === "rtl";
     // Rows are built detached and mounted by the panel right after, so the
     // read above only sees an ancestor direction once the host is connected.
@@ -101,7 +101,7 @@ class Slider {
         // The row the panel built detached is mounted now; remembering it is
         // what lets a later removal be recognised as "dropped" rather than
         // "never mounted".
-        this.everConnected = true;
+        this.hasEverConnected = true;
         this.refreshDirection();
       });
     }
@@ -659,7 +659,7 @@ class Slider {
    *  than the user asking for a value. Real input (a press, a key) clears the
    *  marker first, so this only swallows the automatic one. */
   private onThumbFocus(index: number): void {
-    if (this.interrupted) return;
+    if (this.isInterrupted) return;
     this.showBubble(index);
   }
 
@@ -668,7 +668,7 @@ class Slider {
     // one's drag, or the first release would find nothing to commit.
     if (this.drag) return;
     // A press is real input: the control may show its readout again.
-    this.interrupted = false;
+    this.isInterrupted = false;
     event.preventDefault();
     this.drag = { id: event.pointerId, index, dirty: false };
     try {
@@ -794,7 +794,7 @@ class Slider {
     // the page-level set cannot grow by one entry per panel the user opened.
     // A root that was never mounted yet is not dropped — it is still being
     // built — so only a root that left the document counts.
-    const dropped = !this.root.isConnected && this.everConnected;
+    const dropped = !this.root.isConnected && this.hasEverConnected;
 
     const drag = this.drag;
     if (drag) {
@@ -807,7 +807,7 @@ class Slider {
     }
     // Nothing paints the readout again until the user actually touches the
     // control: the browser's own focus restoration on return is not a request.
-    this.interrupted = true;
+    this.isInterrupted = true;
     // A dropped row still commits what its pointer produced — the value is the
     // user's, and the panel already showed it. Only the *subscription* is
     // released, so a row the panel forgot to destroy stops costing the page.
@@ -971,7 +971,7 @@ class Slider {
     // input: the readout may be shown again. Clearing the marker before the
     // switch would let any unrelated key (a keystroke in a neighbouring field)
     // reschedule the bubble timer the interrupt just cleared.
-    this.interrupted = false;
+    this.isInterrupted = false;
     // The key is the control's: prevent the page default, but let it bubble.
     // foliplus' shared dispatcher already stands aside for `role="slider"`
     // (inputOwnership), so stopping propagation here would only hide the
@@ -1046,7 +1046,7 @@ class Slider {
       if (!anchor) continue;
       // A fade may have already moved the anchor to the parked set; cancel
       // that timer and drop the node now (destroy must not leave it behind).
-      dropParkedBubble(anchor);
+      destroyParkedBubble(anchor);
       hideAnchor(anchor, immediate);
       this.bubbleAnchors.delete(anchor);
     }

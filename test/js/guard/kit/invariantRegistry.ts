@@ -122,7 +122,7 @@ const INVARIANTS: readonly InvariantEntry[] = [
   },
   {
     id: 8,
-    invariant: "rejections return a reasonCode and no side effect",
+    invariant: "rejections return a reason and no side effect",
     status: "guarded",
     guards: ["command-type-vocabulary"],
     reason:

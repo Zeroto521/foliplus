@@ -11,11 +11,11 @@ const IDENTITY = identityOf("fullscreen");
 
 const CLASSES = {
   PSEUDO_FULLSCREEN: PSEUDO_FULLSCREEN_CLASS,
-  ZOOM_IN: "foliplus-zoom-in",
-  ZOOM_OUT: "foliplus-zoom-out",
+  ZOOM_IN: "foliplus-fullscreen-zoom-in",
+  ZOOM_OUT: "foliplus-fullscreen-zoom-out",
   TOGGLE: "foliplus-fullscreen-toggle",
   /** The fullscreen bar shell (the fold container that holds the zoom buttons). */
-  FULLSCREEN_BAR: "foliplus-fullscreen-bar",
+  BAR: "foliplus-fullscreen-bar",
 };
 
 const containerId = (name: string, position: string) =>

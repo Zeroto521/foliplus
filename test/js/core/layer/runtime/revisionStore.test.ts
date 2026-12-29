@@ -46,9 +46,10 @@ describe("revisionStore", () => {
     expect(revisionStore.get("layer:a", mapB)).toBe(1);
   });
 
-  it("a count-only bump on one map leaves the other map's revision (R1)", () => {
-    // notifyDataChanged(id, "count") takes the same bump; the owner key is what keeps
-    // a count-only invalidation from moving a second map's cached version.
+  it("a bump on one map leaves the other map's revision (R1)", () => {
+    // The count-only invalidation path (`notifyDataChanged(id, "count")`) takes
+    // the same bump primitive, so the owner key is what keeps a count-only
+    // invalidation from moving a second map's cached version.
     revisionStore.bump("layer:a", mapA);
     expect(revisionStore.get("layer:a", mapB)).toBe(0);
   });

@@ -35,8 +35,8 @@ const pendingHide = new Map<
 // One scroll listener for the whole page: bubbles are page-level, so a
 // per-instance listener would leak one handler per slider the panels ever
 // built. Registered when the first bubble is created.
-let scrollBound = false;
-let fullscreenBound = false;
+let isScrollBound = false;
+let isFullscreenBound = false;
 
 /** The map container that owns *owner*. Scopes surface resolution to that map,
  *  so a bubble cannot land in a sibling map's pseudo container. */
@@ -50,8 +50,8 @@ const bubbleHost = (owner: HTMLElement): HTMLElement =>
   fullscreenSurface(bubbleScope(owner));
 
 const bindFullscreen = (): void => {
-  if (fullscreenBound) return;
-  fullscreenBound = true;
+  if (isFullscreenBound) return;
+  isFullscreenBound = true;
   // Native fullscreen and pseudo enter/exit both announce through
   // platform/fullscreen. Pseudo mode only toggles a class and fires no DOM event,
   // so a `fullscreenchange` listener alone would leave the bubbles on <body>
@@ -92,8 +92,8 @@ const createBubbleEl = (): HTMLElement => {
  *  owner's live bubbles (one slider shows bubbles at a time). */
 const showAnchor = (anchor: HTMLElement, owner: HTMLElement): BubbleEntry => {
   bindFullscreen();
-  if (!scrollBound) {
-    scrollBound = true;
+  if (!isScrollBound) {
+    isScrollBound = true;
     // Any scroll moves the anchored value away from the pointer; every live
     // bubble is dismissed (each is viewport-fixed to its anchor).
     window.addEventListener(
@@ -203,7 +203,7 @@ const liveBubble = (anchor: HTMLElement): { el: HTMLElement } | undefined =>
 const isParkedBubble = (anchor: HTMLElement): boolean => pendingHide.has(anchor);
 
 /** Drop a parked node now: cancel its fade timer and detach it (destroy path). */
-const dropParkedBubble = (anchor: HTMLElement): void => {
+const destroyParkedBubble = (anchor: HTMLElement): void => {
   const pending = pendingHide.get(anchor);
   if (!pending) return;
   clearTimeout(pending.timer);
@@ -212,7 +212,7 @@ const dropParkedBubble = (anchor: HTMLElement): void => {
 };
 
 export {
-  dropParkedBubble,
+  destroyParkedBubble,
   hideAnchor,
   isParkedBubble,
   liveBubble,

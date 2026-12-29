@@ -11,7 +11,7 @@
 //     (single-line, multi-line and nested) plus every file-level
 //     `const NAME = "..."` named const, into {token, key, owner, line} sites.
 //
-// `stripComments` is re-exported from lexical-mask.mjs for existing callers;
+// `maskComments` is re-exported from lexical-mask.mjs for existing callers;
 // the lexical state machine itself has one owner there.
 //
 // The object-literal parser is deliberately tolerant: it brace-matches the
@@ -22,13 +22,13 @@
 // never accidentally claims one of its parts. Like the predecessor, only a
 // column-0 `const` / `export const` declaration is an owner site, so a
 // function-local map is not misread as a class vocabulary.
-import { stripComments } from "./lexical-mask.mjs";
+import { maskComments } from "./lexical-mask.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
 /** Directories no source guard reads: dependencies, build output, the virtual
  *  env, git, coverage and agent worktrees. One definition for every guard. */
-const SKIP_DIR = new Set([
+const SKIP_DIRS = new Set([
   "node_modules",
   "dist",
   ".venv",
@@ -48,7 +48,7 @@ const collectSources = (
     // Every guard wants the same ignore set. A caller that really scans a tree
     // containing dependencies/outputs (the browser-probe corpus) passes its
     // own set explicitly instead of silently walking node_modules.
-    skipDirs = SKIP_DIR,
+    skipDirs = SKIP_DIRS,
     out = [],
     // A missing or unreadable directory is an input error, not an empty tree:
     // returning [] let a guard with a wrong root pass green. An optional probe
@@ -76,6 +76,17 @@ const collectSources = (
 
 const IDENT_RE = /[A-Za-z_$][\w$]*/;
 
+/** Walk the standard `.ts` production tree: every `.ts` file under `dir`,
+ *  skipping the shared ignore set. The engine is `collectSources`; this is
+ *  the one name every TypeScript guard imports. */
+const walkTs = (dir, opts = {}) =>
+  collectSources(dir, { suffixes: [".ts"], skipDirs: SKIP_DIRS, ...opts });
+
+/** Walk a directory and return source files (all code extensions, plus
+ *  `opts.suffixes` when given), skipping the shared ignore set. */
+const walkSources = (dir, opts = {}) =>
+  collectSources(dir, { skipDirs: SKIP_DIRS, ...opts });
+
 /** Line number (1-based) of the absolute `index` in `src`. */
 const lineAt = (src, index) => src.slice(0, index).split("\n").length;
 
@@ -87,7 +98,7 @@ const lineAt = (src, index) => src.slice(0, index).split("\n").length;
  * @returns {{token: string, key: string, owner: string, line: number}[]}
  */
 const parseClassDefs = source => {
-  const code = stripComments(source);
+  const code = maskComments(source);
   const sites = [];
 
   // Object maps: `const NAME = {` / `export const NAME = {` at column 0.
@@ -196,16 +207,16 @@ const DESTRUCTURE_RE = /\b(?:const|let|var)\s*\{([^}]+)\}\s*=\s*(?:CONFIG|config
 const DESTRUCTURE_KEY_RE = /^\s*([a-z_]\w*)\s*(?::\s*[A-Za-z_$][\w$]*)?\s*=/;
 
 const findDefaultIdioms = (source, required) => {
-  const code = stripComments(source);
+  const code = maskComments(source);
   const hits = [];
   for (const match of code.matchAll(DEFAULT_IDIOM_RE)) {
     const key = match[1] ?? match[2];
     if (!required.has(key)) continue;
-    const line = code.slice(0, match.index).split("\n").length;
+    const line = lineAt(code, match.index);
     hits.push({ key, operator: match[3].trim(), line });
   }
   for (const match of code.matchAll(DESTRUCTURE_RE)) {
-    const line = code.slice(0, match.index).split("\n").length;
+    const line = lineAt(code, match.index);
     for (const part of match[1].split(",")) {
       const field = part.match(DESTRUCTURE_KEY_RE);
       if (!field || !required.has(field[1])) continue;
@@ -216,10 +227,13 @@ const findDefaultIdioms = (source, required) => {
 };
 
 export {
-  SKIP_DIR,
+  SKIP_DIRS,
   TOKEN_RE,
   collectSources,
   findDefaultIdioms,
+  lineAt,
   parseClassDefs,
-  stripComments,
+  maskComments,
+  walkSources,
+  walkTs,
 };

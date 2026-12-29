@@ -135,7 +135,9 @@ const SEL = {
    *   - `collectPaneRoots` / `renderPaneCanvas`: `isExportExcluded` —
    *     self or ancestor; markers also drop roots that contain a marked
    *     descendant (pass draws whole roots).
-   *   - `renderPaneSVG`: marked nodes are pruned from the clone only.
+   *   - `renderPaneSVG`: an excluded root (or a marked ancestor) drops the
+   *     whole svg via `isExportExcluded` — the self-or-ancestor rule, shared
+   *     with the canvas/marker passes.
    * Pane-level hiding (focus) is a transient view state and the export
    * ignores it — see renderPaneSVG.  Content canvases (Heatmap via
    * `layerInfo.canvas`) are painted by the special path and must NOT carry this
@@ -179,7 +181,7 @@ const CONN_CONCURRENCY: Partial<Record<string, number>> = {
   wifi: DEFAULT_CONCURRENCY,
 };
 
-const DEFAULT_CONN_CONCURRENCY: Partial<Record<string, number>> = {
+const CONN_CONCURRENCY_FALLBACK: Partial<Record<string, number>> = {
   offline: 0,
   "slow-2g": 2,
   "2g": 2,
@@ -219,7 +221,7 @@ const detectConcurrency = (): number => {
 
   if (typeof conn.effectiveType !== "string") return DEFAULT_CONCURRENCY;
   const et = conn.effectiveType.toLowerCase();
-  return CONN_CONCURRENCY[et] ?? DEFAULT_CONN_CONCURRENCY[et] ?? DEFAULT_CONCURRENCY;
+  return CONN_CONCURRENCY[et] ?? CONN_CONCURRENCY_FALLBACK[et] ?? DEFAULT_CONCURRENCY;
 };
 
 /** Maximum concurrent tile fetches during render. Auto-detected at module load. */
@@ -256,15 +258,15 @@ const currentFormat = (): FormatSpec =>
 
 /**
  * Components that can hold a mode an export session conflicts with. The one
- * source for the four-entry blocker tuple: `showCropBox` and `doExport` both
+ * source for the four-entry blocker tuple: `showCropBox` and `startExport` both
  * read it, so the two entries into the same mode cannot claim different
  * owners (P2-10).
  */
-const EXPORT_BLOCKERS = (T: (key: string) => string) => [
-  { blockedBy: COMPONENTS.MeasureControl, text: T("blocked_measure") },
-  { blockedBy: COMPONENTS.LayerControl, text: T("blocked_layer") },
-  { blockedBy: COMPONENTS.SearchControl, text: T("blocked_search") },
-  { blockedBy: COMPONENTS.LocateControl, text: T("blocked_locate") },
+const exportBlockers = (translate: (key: string) => string) => [
+  { blockedBy: COMPONENTS.MeasureControl, text: translate("blocked_measure") },
+  { blockedBy: COMPONENTS.LayerControl, text: translate("blocked_layer") },
+  { blockedBy: COMPONENTS.SearchControl, text: translate("blocked_search") },
+  { blockedBy: COMPONENTS.LocateControl, text: translate("blocked_locate") },
 ];
 
 // ============================================================================
@@ -288,5 +290,5 @@ export {
   MIME_LOSSLESS,
   resolveFormat,
   currentFormat,
-  EXPORT_BLOCKERS,
+  exportBlockers,
 };

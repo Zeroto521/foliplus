@@ -113,7 +113,7 @@ const persistStyleLabel = (ui: LayerUI): void => {
  *  by the user", where collide still comes from the page-level default.
  *  The same repaint and persist as a user write, minus the config write. */
 const resetStyleLabel = (ui: LayerUI, layerId: string): void => {
-  ui.c.label.clearConfig(layerId);
+  ui.c.label.deleteConfig(layerId);
   ui.c.label.renderLabels(layerId);
   persistStyleLabel(ui);
 };

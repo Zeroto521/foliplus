@@ -7,14 +7,19 @@
 // while the attribution control still named the invisible base.
 import { createLayerControllerFixture } from "../controller.fixture.js";
 import { describe, expect, it } from "vitest";
-import { HIDDEN, type LayerRecord, LayerRegistry } from "#core/layer/index.js";
+import {
+  HIDDEN,
+  type LayerIntent,
+  type LayerRecord,
+  LayerRegistry,
+} from "#core/layer/index.js";
 
 interface OpacityStore {
-  setRaw: (id: string, key: never, value: unknown) => void;
+  setRaw: (id: string, key: keyof LayerIntent, value: unknown) => void;
 }
 
 const setOpacity = (manager: { intentStore: OpacityStore }, opacity: number) => {
-  manager.intentStore.setRaw("base1", "opacity" as never, opacity);
+  manager.intentStore.setRaw("base1", "opacity", opacity);
 };
 
 describe("desiredAttribution", () => {
@@ -47,7 +52,7 @@ describe("desiredAttribution", () => {
   it("ignores a non-numeric opacity intent", () => {
     const { manager, map } = createLayerControllerFixture();
     map.hasLayer.mockReturnValue(true);
-    manager.intentStore.setRaw("base1", "opacity" as never, "0" as never);
+    manager.intentStore.setRaw("base1", "opacity", "0");
     expect(manager.desiredAttribution()).toBe("© OpenStreetMap");
   });
 

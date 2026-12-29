@@ -15,7 +15,7 @@ import {
   globToRegExp,
   main,
   mergeCoverage,
-  parseArgs,
+  parseProjectCoverageArgs,
   roundPct,
   statusFor,
 } from "#script/check/project-coverage.mjs";
@@ -92,7 +92,7 @@ describe("statusFor and roundPct", () => {
 });
 
 describe("computeProject", () => {
-  const cfg = { target: 95, threshold: 2, ignore: [] };
+  const cfg = { projectTarget: 95, projectThreshold: 2, ignore: [] };
 
   it("drops ignored files before counting lines", () => {
     const result = computeProject({
@@ -139,11 +139,11 @@ describe("computeProject", () => {
   });
 });
 
-describe("formatReport and parseArgs", () => {
+describe("formatReport and parseProjectCoverageArgs", () => {
   it("prints PASS/FAIL with the delta and the reproducible files", () => {
     const result = computeProject({
       maps: [mapOf("foliplus/js/a.ts", lines([1, 1], [2, 0]))],
-      config: { target: 95, threshold: 2, ignore: [] },
+      config: { projectTarget: 95, projectThreshold: 2, ignore: [] },
     });
     const out = formatReport(result, ["coverage/lcov.info", "coverage.xml"]);
     expect(out.join("\n")).toContain("FAIL");
@@ -155,14 +155,19 @@ describe("formatReport and parseArgs", () => {
 
   it("parses overrides and rejects unknown flags", () => {
     expect(
-      parseArgs(["--config=x.yaml", "--js=a.info", "--py=b.xml", "--cwd=/tmp/x"]),
+      parseProjectCoverageArgs([
+        "--config=x.yaml",
+        "--js=a.info",
+        "--py=b.xml",
+        "--cwd=/tmp/x",
+      ]),
     ).toMatchObject({
       config: "x.yaml",
       js: "a.info",
       py: "b.xml",
       cwd: "/tmp/x",
     });
-    expect(() => parseArgs(["--bogus"])).toThrow(/unknown option/);
+    expect(() => parseProjectCoverageArgs(["--bogus"])).toThrow(/unknown option/);
   });
 });
 
@@ -193,7 +198,7 @@ describe("main", () => {
   };
   const capture = (dir: string) => {
     const lines: string[] = [];
-    const opts = parseArgs([
+    const opts = parseProjectCoverageArgs([
       `--cwd=${dir}`,
       "--js=coverage/lcov.info",
       `--py=${join(dir, "none.xml")}`,
@@ -251,7 +256,7 @@ describe("main", () => {
         ].join("\n"),
       );
       const lines: string[] = [];
-      const opts = parseArgs([
+      const opts = parseProjectCoverageArgs([
         `--cwd=${dir}`,
         "--js=coverage/lcov.info",
         "--py=coverage.xml",
@@ -270,7 +275,7 @@ describe("main", () => {
     try {
       writeFileSync(join(dir, "coverage/lcov.info"), lcov(92));
       const lines: string[] = [];
-      const opts = parseArgs([
+      const opts = parseProjectCoverageArgs([
         `--cwd=${dir}`,
         "--js=coverage/lcov.info",
         "--py=missing.xml",
@@ -289,16 +294,21 @@ describe("main", () => {
     const dir = setup();
     try {
       const lines: string[] = [];
-      const missingConfig = parseArgs([`--cwd=${dir}`, "--config=missing.yaml"]);
+      const missingConfig = parseProjectCoverageArgs([
+        `--cwd=${dir}`,
+        "--config=missing.yaml",
+      ]);
       expect(main(missingConfig, { log: (line: string) => lines.push(line) })).toBe(2);
       expect(lines.join("\n")).toContain("config not found");
       lines.length = 0;
-      const noReport = parseArgs([`--cwd=${dir}`, "--py=missing.xml"]);
+      const noReport = parseProjectCoverageArgs([`--cwd=${dir}`, "--py=missing.xml"]);
       expect(main(noReport, { log: (line: string) => lines.push(line) })).toBe(2);
       expect(lines.join("\n")).toContain("no coverage report found");
       lines.length = 0;
       expect(
-        main(parseArgs(["--help"]), { log: (line: string) => lines.push(line) }),
+        main(parseProjectCoverageArgs(["--help"]), {
+          log: (line: string) => lines.push(line),
+        }),
       ).toBe(0);
       expect(lines.join("\n")).toContain("usage:");
     } finally {
@@ -309,9 +319,9 @@ describe("main", () => {
 
 describe("CLI boundary branches", () => {
   it("rejects a bare token and a flag without a value", () => {
-    expect(() => parseArgs(["bogus"])).toThrow(/unknown option/);
-    expect(() => parseArgs(["--js"])).toThrow(/needs a value/);
-    expect(parseArgs(["--threshold=2"]).threshold).toBe(2);
+    expect(() => parseProjectCoverageArgs(["bogus"])).toThrow(/unknown option/);
+    expect(() => parseProjectCoverageArgs(["--js"])).toThrow(/needs a value/);
+    expect(parseProjectCoverageArgs(["--threshold=2"]).threshold).toBe(2);
   });
 
   it("reads an istanbul JSON report and uses the default deps", () => {
@@ -345,7 +355,7 @@ describe("CLI boundary branches", () => {
           },
         }),
       );
-      const opts = parseArgs([`--cwd=${dir}`, "--py=missing.xml"]);
+      const opts = parseProjectCoverageArgs([`--cwd=${dir}`, "--py=missing.xml"]);
       expect(main(opts)).toBe(0);
       expect(spy).toHaveBeenCalledWith(expect.stringContaining("100.00%"));
     } finally {
@@ -392,7 +402,7 @@ describe("CLI boundary branches", () => {
         ].join("\n"),
       );
       const lines: string[] = [];
-      const opts = parseArgs([
+      const opts = parseProjectCoverageArgs([
         `--cwd=${dir}`,
         "--js=missing.info",
         "--py=coverage.xml",

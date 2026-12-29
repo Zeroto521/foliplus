@@ -4,7 +4,7 @@
 // flush the queue; dispose drops pending writes. A capability bound back to the synchronous
 // setter, a reset dispatched as a set, a dropped reset write, a missing flush, or a missing
 // dispose silently restores the per-slider repaint storm this guard exists to prevent.
-import { stripComments } from "./kit/sourceScan.js";
+import { maskComments } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -23,7 +23,7 @@ const CORE_FRAME = "foliplus/js/core/layer/runtime/filterFrame.ts";
  *  The body ends at the first blank line: every scanned declaration is a short
  *  standalone helper. */
 const bodyOf = (src: string, marker: string): string => {
-  const code = stripComments(src);
+  const code = maskComments(src);
   const start = code.indexOf(marker);
   if (start < 0) return "";
   const end = code.indexOf("\n\n", start);
@@ -87,8 +87,8 @@ describe("filter write frame", () => {
   });
 
   it("public setters flush pending writes before committing", () => {
-    const heat = stripComments(read(HEAT_FILTER));
-    const meas = stripComments(read(MEAS_FILTER));
+    const heat = maskComments(read(HEAT_FILTER));
+    const meas = maskComments(read(MEAS_FILTER));
     expect(heat).toMatch(
       /const setFilter[\s\S]*?m\.flushFilterFrame\(\);[\s\S]*?commitFilter/,
     );
@@ -119,7 +119,7 @@ describe("filter write frame", () => {
   });
 
   it("RED: a missing flush in the public setter is detected", () => {
-    const src = stripComments(read(HEAT_FILTER));
+    const src = maskComments(read(HEAT_FILTER));
     const rogue = src.replace(
       /const setFilter[\s\S]*?m\.flushFilterFrame\(\);\n/,
       "const setFilter = (m, filter) => {\n",

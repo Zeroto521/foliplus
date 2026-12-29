@@ -18,7 +18,7 @@ import {
 } from "./build.js";
 import { readChassisSprite, spriteBaseOf } from "./chassis.js";
 import { walkLeaf } from "#core/layer/runtime/walkLeaf.js";
-import { detachMarkerIcons, mountedIconElement } from "#core/leafletAdapter.js";
+import { mountedIconElement, removeMarkerIcons } from "#core/leafletAdapter.js";
 import { composeColorAlpha, parseColorAlpha } from "#platform/color.js";
 import { GLYPH_CLASS } from "#ui/index.js";
 
@@ -319,9 +319,9 @@ const resetIconLeaves = (layer: L.Layer): void => {
       // Reset. Detach the glyph-laden element first so createIcon(null)
       // builds a fresh author <img> instead of reusing it.
       // The private icon-detach hooks live behind the single
-      // Leaflet adapter (core/leafletAdapter.detachMarkerIcons) — this module
+      // Leaflet adapter (core/leafletAdapter.removeMarkerIcons) — this module
       // must not name them.
-      detachMarkerIcons(leaf);
+      removeMarkerIcons(leaf);
       setLeafIcon(leaf, captured);
     }
     authorIcon.delete(leaf);

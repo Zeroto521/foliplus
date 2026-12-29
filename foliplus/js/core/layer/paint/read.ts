@@ -45,7 +45,7 @@ interface LeafPaint {
  *    a painted areal fill, stroke opacity for a line or a stroke-only areal
  *    leaf, marker chassis alpha for a marker), or 1 when nothing paints.
  *  - `colors` is every distinct primary color, sorted so two reads of the
- *    same tree compare equal; `multicolor` is `colors.length > 1`.
+ *    same tree compare equal; `isMulticolor` is `colors.length > 1`.
  *
  *  A fully transparent fill falls back to the stroke: the fill is not drawn,
  *  so the outline is the only paint, at the stroke's own opacity. */
@@ -54,7 +54,7 @@ interface LayerPaint {
   readonly color: string;
   readonly border: string;
   readonly opacity: number;
-  readonly multicolor: boolean;
+  readonly isMulticolor: boolean;
   readonly colors: readonly string[];
 }
 
@@ -183,7 +183,7 @@ const readLeafPaints = (
 
 /** Read the paint a layer draws: the primary color, the stroke color, the
  *  opacity paired with the primary color, the face (or `mixed` / `none`),
- *  and the distinct color set (sorted) with `multicolor`. An empty tree
+ *  and the distinct color set (sorted) with `isMulticolor`. An empty tree
  *  answers an empty paint rather than inventing a color. */
 const readLayerPaint = (layer: unknown, opts: PaintReadOptions = {}): LayerPaint => {
   const painted = [
@@ -202,7 +202,7 @@ const readLayerPaint = (layer: unknown, opts: PaintReadOptions = {}): LayerPaint
     color: colors[0] ?? "",
     border: painted.find(p => p.border !== "")?.border ?? "",
     opacity: primary?.opacity ?? 1,
-    multicolor: colors.length > 1,
+    isMulticolor: colors.length > 1,
     colors: Object.freeze(colors),
   });
 };

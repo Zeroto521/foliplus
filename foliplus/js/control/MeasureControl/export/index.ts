@@ -22,7 +22,7 @@ import { formatCoord } from "#platform/format.js";
  * Each feature carries the measurement id and type-specific fields in
  * properties (see each mode's toGeoFeature).
  */
-const toGeoJSON = (env: ControlEnv, measurements: MeasureData[]): string => {
+const toGeoJson = (env: ControlEnv, measurements: MeasureData[]): string => {
   const features = measurements
     .map(m => MODE_MAP[m.type as keyof typeof MODE_MAP]?.toGeoFeature(env, m))
     .filter((f): f is GeoJSON.Feature => Boolean(f));
@@ -64,7 +64,7 @@ const csvEscape = (value: string | number): string => {
 /**
  * Convert measurements array to CSV string.
  */
-const toCSV = (env: ControlEnv, measurements: MeasureData[]): string => {
+const toCsv = (env: ControlEnv, measurements: MeasureData[]): string => {
   const headers = [
     "id",
     "type",
@@ -92,7 +92,7 @@ const toCSV = (env: ControlEnv, measurements: MeasureData[]): string => {
       area: data.area !== undefined ? String(data.area) : "",
       radius: data.radius !== undefined ? String(data.radius) : "",
       address: data.address ?? "",
-      wkt: toWKT(env, data),
+      wkt: toWkt(env, data),
     };
 
     rows.push(headers.map(h => csvEscape(row[h as keyof CsvRow] ?? "")).join(","));
@@ -113,10 +113,10 @@ const getNameForType = (env: ControlEnv, data: MeasureData): string => {
 };
 
 /** Convert a single measurement to a WKT string (empty when unknown type). */
-const toWKT = (env: ControlEnv, data: MeasureData): string => {
+const toWkt = (env: ControlEnv, data: MeasureData): string => {
   const ModeClass = MODE_MAP[data.type as keyof typeof MODE_MAP];
   if (!ModeClass) return "";
-  return featureToWKT(ModeClass.toGeoFeature(env, data));
+  return featureToWkt(ModeClass.toGeoFeature(env, data));
 };
 
 /**
@@ -124,7 +124,7 @@ const toWKT = (env: ControlEnv, data: MeasureData): string => {
  * Implemented inline — @turf/turf-wkt CDN does not expose a UMD global,
  * and @turf/turf main bundle excludes wkt.
  */
-const featureToWKT = (feature: GeoJSON.Feature): string => {
+const featureToWkt = (feature: GeoJSON.Feature): string => {
   const geom = feature.geometry;
   if (!geom) return "";
   switch (geom.type) {
@@ -183,13 +183,13 @@ const EXPORT_FORMAT_META: Record<ExportDataFormat, ExportFormatSpec> = {
   [CONST.EXPORT_FORMAT.GEOJSON]: {
     ext: "geojson",
     mime: "application/geo+json",
-    serialize: toGeoJSON,
+    serialize: toGeoJson,
   },
   [CONST.EXPORT_FORMAT.CSV]: {
     ext: "csv",
     mime: "text/csv",
     // BOM so Excel detects UTF-8; the serialized body itself is unchanged.
-    serialize: (env, measurements) => CSV_BOM + toCSV(env, measurements),
+    serialize: (env, measurements) => CSV_BOM + toCsv(env, measurements),
   },
 };
 
@@ -285,6 +285,6 @@ export {
   getNameForType,
   handleExportClick,
   resolveExportFormat,
-  toCSV,
-  toGeoJSON,
+  toCsv,
+  toGeoJson,
 };

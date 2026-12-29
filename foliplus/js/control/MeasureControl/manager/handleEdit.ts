@@ -222,7 +222,7 @@ const cleanMapEvents = (host: MeasureHost) => {
   host.map.foliplus!.hint.clear(host.config.name);
 };
 
-const editMethods = {
+const EDIT_METHODS = {
   handleFor,
   disposeAllHandles,
   registerEditOverlayCloser,
@@ -241,4 +241,4 @@ const editMethods = {
 };
 
 export type { EditHandle };
-export { editMethods };
+export { EDIT_METHODS };

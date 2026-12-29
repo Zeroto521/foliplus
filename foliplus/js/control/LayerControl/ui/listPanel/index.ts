@@ -123,7 +123,7 @@ class ListPanel {
   /** Whether the dragged folder was already folded when the gesture began, so
    *  dragend restores the pre-drag state instead of unfolding a folder the
    *  user had folded themselves. */
-  dragFolderWasFolded: boolean = false;
+  isDragFolderFoldedAtStart: boolean = false;
   /** Wall-clock timestamp of the last drag hint shown; used to enforce the
    *  hint cooldown so a fast drag does not spam the tooltip. */
   lastDragHintAt: number = 0;

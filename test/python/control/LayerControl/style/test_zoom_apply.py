@@ -461,6 +461,9 @@ class TestStyleBrowser(LayerControlBrowserBase):
             result = page.evaluate(_js("LayerControl/zoom/zoom_range_heatmap_canvas"))
             assert result is not None, "probe returned None"
             assert result.get("error") is None, f"setup failed: {result}"
+            assert result["factsPure"] is True, (
+                f"export facts are not pure (string fields only): {result}"
+            )
 
             # Drawer order: the rows LayerControl adds read before the rows the
             # component delegated, and among themselves they run

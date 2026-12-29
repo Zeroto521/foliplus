@@ -14,6 +14,6 @@
     afterRemove,
     afterReadd: count(),
     hasManager: second.manager != null,
-    refused: second.refused === true,
+    refused: second.isRefused === true,
   };
 };

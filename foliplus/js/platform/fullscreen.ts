@@ -107,9 +107,9 @@ const announceFullscreenSurface = (): void => {
  *  signal pseudo mode exists (there is no Fullscreen API state), so every
  *  write goes through here — FullscreenControl never touches the class
  *  directly. No-op (and no announcement) when the state already matches. */
-const setPseudoFullscreen = (container: HTMLElement, active: boolean): void => {
-  if (container.classList.contains(PSEUDO_FULLSCREEN_CLASS) === active) return;
-  container.classList.toggle(PSEUDO_FULLSCREEN_CLASS, active);
+const setPseudoFullscreen = (container: HTMLElement, isActive: boolean): void => {
+  if (container.classList.contains(PSEUDO_FULLSCREEN_CLASS) === isActive) return;
+  container.classList.toggle(PSEUDO_FULLSCREEN_CLASS, isActive);
   announceFullscreenSurface();
 };
 

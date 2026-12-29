@@ -15,7 +15,7 @@ import {
 import { toggleDelIcon } from "#core/leaflet/index.js";
 import { stopEvent } from "#platform/dom.js";
 
-/** Options for attachPolygonUI. */
+/** Options for attachPolygonUi. */
 interface PolygonAttachOpts {
   layers: LayersHandle;
   finalPoly: L.Polygon;
@@ -29,7 +29,7 @@ interface PolygonAttachOpts {
   id: string;
 }
 
-const attachPolygonUI = (mgr: MeasureManager, opts: PolygonAttachOpts): void => {
+const attachPolygonUi = (mgr: MeasureManager, opts: PolygonAttachOpts): void => {
   const {
     layers,
     finalPoly,
@@ -277,4 +277,4 @@ const attachPolygonUI = (mgr: MeasureManager, opts: PolygonAttachOpts): void => 
   mgr.refreshItemVisibility(id);
 };
 
-export { attachPolygonUI };
+export { attachPolygonUi };

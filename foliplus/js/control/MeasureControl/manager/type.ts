@@ -54,7 +54,6 @@ interface MeasureHost {
   filterFrame: ReturnType<typeof createFrameBatch<string, LayerFilter | undefined>>;
   refreshItemVisibility(id: string): void;
   pruneItemLeaves(): void;
-  requestLabelPlan(): void;
   normalizeMeasureFilter(filter: LayerFilter | undefined): LayerFilter | undefined;
   bindLabelMapEvents(): void;
   unbindLabelMapEvents(): void;

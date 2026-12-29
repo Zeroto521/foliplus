@@ -232,7 +232,7 @@ interface InternalState {
   rowEls: HTMLElement[];
   spec: ListboxSpec;
   isOpen: boolean;
-  destroyed: boolean;
+  isDestroyed: boolean;
   mountCleanup: (() => void)[];
   /** The mounted floating layer (portal mount/re-pin/re-seat/wheel). */
   floating: Floating | null;
@@ -242,10 +242,10 @@ interface InternalState {
  *  would stack z-index on each other and orphan the older node. */
 const openStates: InternalState[] = [];
 
-const itemDisabled = (item: ListboxItem | undefined): boolean => !!item?.disabled;
+const isItemDisabled = (item: ListboxItem | undefined): boolean => !!item?.disabled;
 
 const isEnabled = (state: InternalState, index: number): boolean =>
-  !itemDisabled(state.spec.items()[index]);
+  !isItemDisabled(state.spec.items()[index]);
 
 /** The first enabled row from `index`, walking in `step` direction and
  *  wrapping. -1 when every row is disabled (the cursor then stays put). */
@@ -360,7 +360,7 @@ const renderRows = (state: InternalState): void => {
   state.rowEls = items.map((item, index) => {
     const row = buildRow(state, item, index);
     row.addEventListener("click", () => {
-      if (itemDisabled(item)) return;
+      if (isItemDisabled(item)) return;
       state.spec.onRowActivate(index);
       // Multiple mode keeps the list open and refreshes the toggled row.
       if (state.spec.multiple) {
@@ -508,7 +508,7 @@ const close = (state: InternalState, opts?: { restoreFocus?: boolean }): void =>
 };
 
 const open = (state: InternalState): void => {
-  if (state.destroyed || state.isOpen) return;
+  if (state.isDestroyed || state.isOpen) return;
   for (const other of [...openStates]) {
     // openStates only ever contains open states (close() splices the state out),
     // so the other's isOpen flag is redundant here.
@@ -632,7 +632,7 @@ const onListKeyDown = (state: InternalState, event: KeyboardEvent): void => {
     const index = focusedIndex(state);
     if (index >= 0) {
       const item = state.spec.items()[index];
-      if (!itemDisabled(item)) {
+      if (!isItemDisabled(item)) {
         state.spec.onRowActivate(index);
         if (state.spec.multiple) {
           const selectedNow = state.spec.selected().includes(item.value);
@@ -730,14 +730,14 @@ const createListbox = (spec: ListboxSpec): Listbox => {
     rowEls: [],
     spec,
     isOpen: false,
-    destroyed: false,
+    isDestroyed: false,
     mountCleanup: [],
     floating: null,
   };
 
   const onTriggerClick = (event: MouseEvent): void => {
-    // destroy() removes this listener before setting state.destroyed, so the
-    // destroyed flag can never be observed here — the guard would be dead.
+    // destroy() removes this listener before setting state.isDestroyed, so the
+    // isDestroyed flag can never be observed here — the guard would be dead.
     // The picker's trigger sits inside a panel whose own handlers must not
     // see the press, so it stops propagation before toggling.
     if (spec.stopTriggerClick) event.stopPropagation();
@@ -751,32 +751,32 @@ const createListbox = (spec: ListboxSpec): Listbox => {
   list.addEventListener("keydown", onListKey);
 
   const listbox: Listbox = {
-    getList: () => (state.destroyed ? null : state.list),
+    getList: () => (state.isDestroyed ? null : state.list),
     isOpen: () => state.isOpen,
     open() {
-      if (state.destroyed) return;
+      if (state.isDestroyed) return;
       open(state);
     },
     close(closeOpts) {
-      if (state.destroyed) return;
+      if (state.isDestroyed) return;
       close(state, closeOpts);
     },
     toggle() {
-      if (state.destroyed) return;
+      if (state.isDestroyed) return;
       if (state.isOpen) close(state, { restoreFocus: false });
       else open(state);
     },
     refresh() {
-      if (state.destroyed) return;
+      if (state.isDestroyed) return;
       if (state.isOpen) {
         renderRows(state);
         positionList(state);
       }
     },
     destroy() {
-      if (state.destroyed) return;
+      if (state.isDestroyed) return;
       close(state, { restoreFocus: false });
-      state.destroyed = true;
+      state.isDestroyed = true;
       spec.trigger.removeEventListener("click", onTriggerClick);
       spec.trigger.removeEventListener("keydown", onTriggerKey);
       list.removeEventListener("keydown", onListKey);

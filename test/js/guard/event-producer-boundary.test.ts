@@ -4,7 +4,7 @@
 // TypeScript AST (not a whole-file grep), keeps an exact allowlist for the
 // state-derived migration still in flight, and proves each rule can fail.
 import { sourceFile } from "./kit/ast.js";
-import { stripComments, walkProductionTs } from "./kit/sourceScan.js";
+import { maskComments, walkProductionTs } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 import ts from "typescript";
@@ -192,7 +192,7 @@ const rawEmitsIn = (src: string, file = "Probe.ts"): string[] => {
 
 /** The four core payloads that name their component. */
 const COMPONENT_PAYLOAD_EVENTS = new Set([
-  "MODE_CHANGE",
+  "MODE_CHANGED",
   "EXPORT_STARTED",
   "EXPORT_FINISHED",
   "CONTROL_ATTACHED",
@@ -622,7 +622,7 @@ describe("event producer boundary", () => {
       "foliplus/js/BaseControl.ts:CONTROL_ATTACHED",
       "foliplus/js/control/ExportControl/session.ts:EXPORT_FINISHED",
       "foliplus/js/control/ExportControl/session.ts:EXPORT_STARTED",
-      "foliplus/js/core/lifecycle/mode.ts:MODE_CHANGE",
+      "foliplus/js/core/lifecycle/mode.ts:MODE_CHANGED",
     ]);
     const problems = files.flatMap(file =>
       componentPayloadProblemsIn(read(file), file),
@@ -648,7 +648,7 @@ describe("event producer boundary", () => {
 
   it("declares the core owner authority at component entries, not in a manifest", () => {
     const users = files.filter(file =>
-      /\bcoreOwnerNamespace\s*\(/.test(stripComments(read(file))),
+      /\bcoreOwnerNamespace\s*\(/.test(maskComments(read(file))),
     );
     expect(users).toHaveLength(8);
     for (const file of users) {
@@ -688,10 +688,10 @@ describe("event producer boundary", () => {
 
   it("RED: a component payload that bypasses the helper is detected", () => {
     const bypasses = [
-      'publish(bus, EVENTS.MODE_CHANGE, { component: "MeasureControl", mode: null });',
+      'publish(bus, EVENTS.MODE_CHANGED, { component: "MeasureControl", mode: null });',
       "publish(bus, EVENTS.CONTROL_ATTACHED, { component: this.constructor.name });",
       "operation.produce(EVENTS.EXPORT_FINISHED, { component: CONFIG.name });",
-      "publish(bus, EVENTS.MODE_CHANGE, { component, mode });",
+      "publish(bus, EVENTS.MODE_CHANGED, { component, mode });",
       "publish(bus, EVENTS.EXPORT_STARTED, {});",
     ];
     for (const rogue of bypasses) {
@@ -701,7 +701,7 @@ describe("event producer boundary", () => {
       componentPayloadProblemsIn(
         [
           "const owner = componentNameOf(component);",
-          "publish(bus, EVENTS.MODE_CHANGE, { component: owner, mode });",
+          "publish(bus, EVENTS.MODE_CHANGED, { component: owner, mode });",
         ].join("\n"),
       ),
     ).toEqual([]);

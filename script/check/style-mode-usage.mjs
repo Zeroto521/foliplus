@@ -46,16 +46,13 @@
  */
 import { parseArgs as parseCliArgs, runCli } from "../args.mjs";
 import { repoRoot } from "../build/build-path.mjs";
-import { stripComments } from "./lexical-mask.mjs";
-import { SKIP_DIR, collectSources } from "./source-scan.mjs";
+import { maskComments } from "./lexical-mask.mjs";
+import { walkTs } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
-const walk = (dir, out = []) =>
-  collectSources(dir, { suffixes: [".ts"], skipDirs: SKIP_DIR, out });
-
 /** The identifiers this inventory tracks (the vocabulary being migrated away). */
-const WORD = /(?<![.\w])FILL_MODE\b|\bFillMode\b/;
+const FILL_MODE_RE = /(?<![.\w])FILL_MODE\b|\bFillMode\b/;
 
 /** Files where the border face consumes the fill vocabulary (the overflow). */
 const BORDER_FILES = new Set([
@@ -119,7 +116,7 @@ const classifyLine = (line, inBlock) => {
     codePart = codePart.slice(0, block) + codePart.slice(end + 2);
     i = block;
   }
-  if (new RegExp(WORD.source).test(codePart.replace(/\bFILL_MODE\s*:/g, ""))) {
+  if (FILL_MODE_RE.test(codePart.replace(/\bFILL_MODE\s*:/g, ""))) {
     if (/\bFILL_MODE\s*\./.test(codePart) || /\bFILL_MODE\b/.test(codePart)) {
       if (/type\s+FillMode\b/.test(codePart)) kinds.push("type");
       else if (
@@ -138,7 +135,7 @@ const classifyLine = (line, inBlock) => {
       kinds.push("type");
     }
   }
-  if (new RegExp(WORD.source).test(commentPart)) kinds.push("comment");
+  if (FILL_MODE_RE.test(commentPart)) kinds.push("comment");
   return { kinds, inBlock: inBlockNow };
 };
 
@@ -157,7 +154,7 @@ const faceOf = rel => {
  * @returns [{file, line, kind, face, text}]
  */
 const inventory = (root = repoRoot(import.meta.url)) => {
-  const targets = walk(path.join(root, "foliplus", "js"));
+  const targets = walkTs(path.join(root, "foliplus", "js"));
   const hits = [];
   for (const file of targets) {
     const rel = path.relative(root, file).split(path.sep).join("/");
@@ -168,7 +165,7 @@ const inventory = (root = repoRoot(import.meta.url)) => {
     lines.forEach((line, idx) => {
       const res = classifyLine(line, inBlock);
       inBlock = res.inBlock;
-      if (!new RegExp(WORD.source).test(line)) return;
+      if (!FILL_MODE_RE.test(line)) return;
       for (const kind of res.kinds) {
         hits.push({
           file: rel,
@@ -207,7 +204,7 @@ const printHuman = hits => {
  * remain but are reported.
  * @returns {failing: boolean, perFace: Record<string, {value, type}>}
  */
-const check = (root = repoRoot(import.meta.url)) => {
+const migrationCheck = (root = repoRoot(import.meta.url)) => {
   const hits = inventory(root);
   const perFace = {};
   for (const h of hits) {
@@ -228,7 +225,7 @@ const check = (root = repoRoot(import.meta.url)) => {
  * @returns {{failing: boolean, sites: {file: string, line: number, text: string, fatal: boolean}[]}}
  */
 const legacyAliasCheck = (root = repoRoot(import.meta.url)) => {
-  const targets = walk(path.join(root, "foliplus", "js"));
+  const targets = walkTs(path.join(root, "foliplus", "js"));
   const sites = [];
   for (const file of targets) {
     const rel = path.relative(root, file).split(path.sep).join("/");
@@ -237,7 +234,7 @@ const legacyAliasCheck = (root = repoRoot(import.meta.url)) => {
     // One shared pass masks every comment (multi-line block state included).
     // The mask keeps each code character at its original index, so a hit whose
     // span is blank in the mask sits in a comment.
-    const codeLines = stripComments(content).split("\n");
+    const codeLines = maskComments(content).split("\n");
     lines.forEach((line, idx) => {
       if (!/\bfillMode\b/.test(line)) return;
       const code = codeLines[idx] ?? "";
@@ -269,7 +266,7 @@ const CLI_SPEC = {
   },
 };
 
-const parseArgs = argv => {
+const parseStyleModeUsageArgs = argv => {
   const parsed = parseCliArgs(argv, CLI_SPEC);
   return {
     json: parsed.json,
@@ -280,14 +277,14 @@ const parseArgs = argv => {
 };
 
 const main = (argv = process.argv.slice(2)) => {
-  const { json, checkMode, legacyAlias, root } = parseArgs(argv);
+  const { json, checkMode, legacyAlias, root } = parseStyleModeUsageArgs(argv);
   if (legacyAlias) {
     const { failing, sites } = legacyAliasCheck(root);
     console.log(JSON.stringify({ failing, sites }, null, 2));
     return failing ? 1 : 0;
   }
   if (checkMode) {
-    const { failing, perFace } = check(root);
+    const { failing, perFace } = migrationCheck(root);
     console.log(JSON.stringify({ failing, perFace }, null, 2));
     return failing ? 1 : 0;
   }
@@ -302,4 +299,4 @@ const main = (argv = process.argv.slice(2)) => {
 
 runCli(main, import.meta.url);
 
-export { check, classifyLine, inventory, legacyAliasCheck, main, walk };
+export { migrationCheck, classifyLine, inventory, legacyAliasCheck, main };

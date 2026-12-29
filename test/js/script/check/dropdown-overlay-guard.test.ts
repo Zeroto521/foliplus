@@ -6,8 +6,8 @@ import {
   canHoldViolation,
   findOverlayContractViolations,
   main,
-  walk,
 } from "#script/check/dropdown-overlay-guard.mjs";
+import { walkTs } from "#script/check/source-scan.mjs";
 
 // Overlay-contract guard: every createDropdown call in production must supply
 // an `overlay` hook (the per-map registry's single Escape/outside-press
@@ -174,21 +174,21 @@ describe("prefilter is a superset of the AST rules", () => {
 });
 
 describe("walk and CLI paths (coverage)", () => {
-  it("documents walk with the directory-walk JSDoc, not a stray one", () => {
+  it("documents walkTs with the directory-walk JSDoc, not a stray one", () => {
     // The doc belongs to the function that actually walks the tree. A stray
     // copy left above an unrelated declaration reads as documentation for it.
     const src = readFileSync(
-      resolve(REPO_ROOT, "script", "check", "dropdown-overlay-guard.mjs"),
+      resolve(REPO_ROOT, "script", "check", "source-scan.mjs"),
       "utf-8",
     );
-    const walkAt = src.indexOf("const walk = ");
+    const walkAt = src.indexOf("const walkTs = ");
     const docAt = src.lastIndexOf("/**", walkAt);
-    expect(src.slice(docAt, walkAt)).toContain("Walk a directory");
-    expect(src.match(/Walk a directory/g)).toHaveLength(1);
+    expect(src.slice(docAt, walkAt)).toContain("Walk the standard");
+    expect(src.match(/Walk the standard/g)).toHaveLength(1);
   });
 
   it("walk fails loudly for a missing directory", () => {
-    expect(() => walk(join(tmpdir(), "overlay-guard-does-not-exist"))).toThrow(
+    expect(() => walkTs(join(tmpdir(), "overlay-guard-does-not-exist"))).toThrow(
       /cannot read/,
     );
   });
@@ -198,7 +198,7 @@ describe("walk and CLI paths (coverage)", () => {
     mkdirSync(join(dir, "foliplus", "js", "ui"), { recursive: true });
     writeFileSync(join(dir, "foliplus", "js", "ui", "ok.ts"), "const x = 1;\n");
     writeFileSync(join(dir, "foliplus", "js", "ui", "skip.mjs"), "const y = 2;\n");
-    const out = walk(join(dir, "foliplus", "js", "ui"));
+    const out = walkTs(join(dir, "foliplus", "js", "ui"));
     rmSync(dir, { recursive: true, force: true });
     expect(out.length).toBe(1);
     expect(out[0].endsWith("ok.ts")).toBe(true);
@@ -214,7 +214,7 @@ describe("walk and CLI paths (coverage)", () => {
       join(dir, "foliplus", "js", "node_modules", "pkg.ts"),
       "const y = 2;\n",
     );
-    const out = walk(join(dir, "foliplus", "js"));
+    const out = walkTs(join(dir, "foliplus", "js"));
     rmSync(dir, { recursive: true, force: true });
     expect(out.length).toBe(1);
     expect(out[0].endsWith("ok.ts")).toBe(true);

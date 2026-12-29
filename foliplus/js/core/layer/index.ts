@@ -312,22 +312,23 @@ export type {
   LoadSource,
   PersistedLayerState,
 } from "./intent.js";
-export { NO_FEATURE_TREE_KINDS } from "./model/layer.js";
+export { LAYER_KIND_DESCRIPTOR, NO_FEATURE_TREE_KINDS } from "./model/layerKind.js";
 export type {
   AuthorZoomRange,
   LayerDimKey,
   LayerRecord,
   LayerKind,
   LabelAwareLayer,
+  PaneRole,
+  DelegatedStylePatch,
+  StyleApply,
+  PaneSpec,
 } from "./model/type.js";
 export type {
   CapTier,
   LayerCapabilities,
   LayerCarrierProbe,
-  PaneRole,
-  DelegatedStylePatch,
   RegisterLayerOpts,
-  StyleApply,
 } from "./runtime/type.js";
 export type { LayerMutation } from "./runtime/type.js";
 export type {
@@ -337,7 +338,6 @@ export type {
   CreateColorOpts,
   LayersHandle,
   CreateLayersOpts,
-  PaneSpec,
   SurfaceHandle,
 } from "./runtime/type.js";
 export type {

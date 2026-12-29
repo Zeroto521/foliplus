@@ -11,7 +11,7 @@
  * triples from being mistaken for coverage status.
  */
 const DEFAULT_CONFIG = "codecov.yaml";
-// codecov.yaml is the only source: a missing status key throws in readCodecovConfig.
+// codecov.yaml is the only source: a missing status key throws in requireCodecovConfig.
 
 /** Parse "95%" / "95" into a number; anything else is an absent setting. */
 const parsePercent = value => {
@@ -24,7 +24,12 @@ const unquote = value => value.replace(/^["']|["']$/g, "");
 
 const parseCodecovConfig = text => {
   const stack = [];
-  const out = { target: null, threshold: null, patch: null, ignore: [] };
+  const out = {
+    projectTarget: null,
+    projectThreshold: null,
+    patchTarget: null,
+    ignore: [],
+  };
   let ignoreIndent = -1;
   for (const raw of String(text).split(/\r?\n/)) {
     if (!raw.trim() || raw.trim().startsWith("#")) continue;
@@ -41,11 +46,11 @@ const parseCodecovConfig = text => {
     stack.push({ indent, key: m[1] });
     const at = stack.map(item => item.key).join(".");
     if (at === "coverage.status.project.default.target") {
-      out.target = parsePercent(m[2]);
+      out.projectTarget = parsePercent(m[2]);
     } else if (at === "coverage.status.project.default.threshold") {
-      out.threshold = parsePercent(m[2]);
+      out.projectThreshold = parsePercent(m[2]);
     } else if (at === "coverage.status.patch.default.target") {
-      out.patch = parsePercent(m[2]);
+      out.patchTarget = parsePercent(m[2]);
     } else if (at === "coverage.ignore") {
       ignoreIndent = indent;
     }
@@ -55,12 +60,12 @@ const parseCodecovConfig = text => {
 
 /** The parsed status, or a throw: codecov.yaml must carry every key the
  *  mirrors score against, so a fallback constant can never disagree with it. */
-const readCodecovConfig = text => {
+const requireCodecovConfig = text => {
   const config = parseCodecovConfig(text);
   const missing = [
-    ["coverage.status.project.default.target", config.target],
-    ["coverage.status.project.default.threshold", config.threshold],
-    ["coverage.status.patch.default.target", config.patch],
+    ["coverage.status.project.default.target", config.projectTarget],
+    ["coverage.status.project.default.threshold", config.projectThreshold],
+    ["coverage.status.patch.default.target", config.patchTarget],
   ]
     .filter(([, value]) => value === null)
     .map(([key]) => key);
@@ -70,4 +75,10 @@ const readCodecovConfig = text => {
   return config;
 };
 
-export { DEFAULT_CONFIG, parseCodecovConfig, readCodecovConfig, parsePercent, unquote };
+export {
+  DEFAULT_CONFIG,
+  parseCodecovConfig,
+  requireCodecovConfig,
+  parsePercent,
+  unquote,
+};

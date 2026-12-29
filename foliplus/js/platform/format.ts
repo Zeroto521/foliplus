@@ -26,7 +26,7 @@ const BORDER_WEIGHT = {
 
 /**
  * Format a number for display.
- * @param val Value to format
+ * @param value Value to format
  * @param style 'auto' (compact: en 1.2K, zh 1.2万 — locale-native units),
  *              'comma' (thousands separator: 6,000),
  *              'int' (plain integer, no grouping: 6000),
@@ -57,7 +57,7 @@ const numberFormat = (
 };
 
 const formatNumber = (
-  val: number,
+  value: number,
   style: NumberStyle = NUMBER_FORMAT.AUTO,
   locale: string = "en",
   fractionDigits: number = 1,
@@ -67,10 +67,10 @@ const formatNumber = (
     return numberFormat("en", {
       minimumFractionDigits: fractionDigits,
       maximumFractionDigits: fractionDigits,
-    }).format(val);
+    }).format(value);
   }
 
-  const absVal = Math.abs(val);
+  const absVal = Math.abs(value);
 
   const fmt = (maxFrac: number) =>
     numberFormat(locale, {
@@ -85,7 +85,7 @@ const formatNumber = (
     return numberFormat(locale, {
       maximumFractionDigits: 0,
       useGrouping: false,
-    }).format(val);
+    }).format(value);
   }
 
   // percent: fraction × 100 with % suffix (0.35 → 35%) — meant for 0..1
@@ -96,7 +96,7 @@ const formatNumber = (
     return numberFormat(locale, {
       style: "percent",
       maximumFractionDigits: fractionDigits,
-    }).format(val);
+    }).format(value);
   }
 
   // auto: compact notation for large values, with fractional digits trimmed
@@ -106,11 +106,11 @@ const formatNumber = (
   // for zh/ja 4-digit grouping. No special fallback is needed.
   const nf = fmt(1);
   const intStr = nf
-    .formatToParts(val)
+    .formatToParts(value)
     .filter(p => p.type === "integer")
     .map(p => p.value)
     .join("");
-  return intStr.length >= 3 ? fmt(0).format(val) : nf.format(val);
+  return intStr.length >= 3 ? fmt(0).format(value) : nf.format(value);
 };
 
 /** Coordinate precision shared by every location readout. Kept here rather
@@ -128,13 +128,13 @@ const LAT_LNG_PRECISION = 6;
  *  labels (LayerControl): the same feature must not read two ways depending on
  *  which control drew it. */
 const formatLabelNumber = (
-  val: number,
+  value: number,
   style: NumberStyle = NUMBER_FORMAT.AUTO,
   locale: string = "en",
 ): string =>
   style === NUMBER_FORMAT.AUTO
-    ? formatNumber(val, style, locale)
-    : formatNumber(val, style, locale, 0);
+    ? formatNumber(value, style, locale)
+    : formatNumber(value, style, locale, 0);
 
 /** One coordinate for a location readout: fixed decimals, en grouping,
  *  language-agnostic — the operator reads the number itself, not the locale. */

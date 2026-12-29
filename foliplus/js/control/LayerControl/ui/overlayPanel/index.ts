@@ -82,11 +82,11 @@ class OverlayPanel {
   /** Unregister for the overflow menu's registry entry (installed while open). */
   menuOverlayUnregister: (() => void) | null = null;
   /** Release the menu's scroll/resize/row-count reposition pass (installed while open). */
-  menuReposition: (() => void) | null = null;
+  menuRepositionCleanup: (() => void) | null = null;
   /** Anchor-teardown watch while the overflow menu is open: LAYER_RETIRED /
    *  LAYER_DELETED for the anchored layer close the menu. Installed by
    *  openMoreMenu, released by closeMoreMenu. */
-  menuRemovedUnsub: (() => void) | null = null;
+  menuTearDownUnsub: (() => void) | null = null;
   /** The overflow-menu entry currently in its confirm (second-click) state,
    *  or null. Per-UI on purpose: each control confirms and cancels only its own
    *  entry, so a second map's menu cannot cancel a pending delete here. */
@@ -110,13 +110,13 @@ class OverlayPanel {
   attrsUnsubscribe: (() => void) | null = null;
   /** Unsubscribe for LAYER_RETIRED while attrs panel is open (external
    *  delete of the owned layer closes the panel). */
-  attrsRemovedUnsub: (() => void) | null = null;
+  attrsTearDownUnsub: (() => void) | null = null;
   /** Unsubscribe for LAYER_STYLE_CHANGED while a delegated style panel is
    *  open. */
   styleUnsubscribe: (() => void) | null = null;
   /** Unsubscribe for LAYER_RETIRED while the style panel is open (external
    *  delete of the owned layer closes the panel). */
-  styleRemovedUnsub: (() => void) | null = null;
+  styleTearDownUnsub: (() => void) | null = null;
   /** Refresh function for the shared label controls (set by
    *  `renderDelegatedStylePanel`). */
   styleRefresh: (() => void) | null = null;
@@ -131,7 +131,7 @@ class OverlayPanel {
   stylePanelController: PanelController | null = null;
   /** Unsubscribe for LAYER_RETIRED while a rename input is open (external
    *  delete cancels the in-flight rename without committing). */
-  renameRemovedUnsub: (() => void) | null = null;
+  renameTearDownUnsub: (() => void) | null = null;
 }
 
 export { OverlayPanel };

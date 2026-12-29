@@ -21,7 +21,7 @@
  * contract for this single-source work is a zero-byte diff on JS artifacts.
  */
 import { existsSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** Import specifier → repo-relative directory. One spelling for every table. */
@@ -39,6 +39,17 @@ const SHARED_ALIASES = ["#platform", "#core", "#ui", "#control", "#foliplus"];
 
 /** Resolve `foliplus/js` under a project `root`. */
 const resolveJsRoot = root => resolve(root, ALIAS_TO_REL["#foliplus"]);
+
+/** Normalize a path to POSIX separators (one spelling for every scanner).
+ *  Replaces backslashes unconditionally, not just the OS separator: an esbuild
+ *  path is OS-native, so a Windows-produced path must normalize identically
+ *  on a Linux runner (a path with a literal backslash is not a valid source
+ *  path here). */
+const toPosixPath = path => path.replaceAll("\\", "/");
+
+/** Repo-relative POSIX path of `abs` under `root` (one spelling for every
+ *  scanner; a mixed-separator `relative` result would break `.startsWith`). */
+const toPosixRelative = (root, abs) => toPosixPath(relative(root, abs));
 
 /**
  * Locate the repo root from any script under it by walking up for the nearest
@@ -191,4 +202,6 @@ export {
   resolveScanRoot,
   resolveJsRoot,
   testPathAliases,
+  toPosixPath,
+  toPosixRelative,
 };

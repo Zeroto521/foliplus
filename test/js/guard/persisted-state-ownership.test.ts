@@ -3,7 +3,7 @@
 // set closed; this guard answers WHAT each key may hold (UI preference,
 // component-private state, user content), so a new key cannot land without an
 // ownership decision and a row cannot outlive its key.
-import { stripComments, walkProductionTs } from "./kit/sourceScan.js";
+import { maskComments, walkProductionTs } from "./kit/sourceScan.js";
 import { codeOnly } from "./kit/vocabularyScan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -73,7 +73,7 @@ const suffixDeclarations = (sources: Map<string, string>): Map<string, string> =
 const unreadableDeclarations = (sources: Map<string, string>): string[] => {
   const out: string[] = [];
   for (const [rel, src] of sources) {
-    const code = stripComments(src);
+    const code = maskComments(src);
     const assignments = [...code.matchAll(/STORAGE_SUFFIX\s*=\s*/g)].length;
     const literals = [...code.matchAll(/const STORAGE_SUFFIX\s*=\s*(["'])([^"']+)\1/g)]
       .length;

@@ -3,7 +3,7 @@
 // Standalone functions called with `mgr` (ExportManager instance) as first param.
 import * as CONST from "./const.js";
 import * as SVGs from "./icon.js";
-import { registerCropMouseDown } from "./interaction.js";
+import { registerCropPointerDown } from "./interaction.js";
 import type { ExportManager } from "./manager.js";
 import { type CropRect, EXPORT_PHASE } from "./type.js";
 import { bindMapSync } from "#core/leaflet/index.js";
@@ -89,7 +89,7 @@ const cropKeyboardPrior = new WeakMap<object, boolean>();
 const syncCropKeyboard = (mgr: ExportManager) => {
   const keyboard = mgr.map?.keyboard;
   if (!keyboard) return;
-  const editing = !!mgr.cropState && !mgr.cropState.locked;
+  const editing = !!mgr.cropState && !mgr.cropState.isLocked;
   if (editing) {
     if (!cropKeyboardPrior.has(mgr)) {
       cropKeyboardPrior.set(
@@ -132,7 +132,7 @@ const showHintWithInfo = (mgr: ExportManager, r: CropRect, instruction?: string)
     `${mgr.T("label_size_prefix")}${Math.round(r.width)} × ${Math.round(r.height)} ${mgr.T("label_size_suffix")}${instruction ? ` — ${instruction}` : ""}`,
     { duration: HINT_DURATION.PERSIST },
   );
-  if (mgr.pixelOverLimit) {
+  if (mgr.isPixelOverLimit) {
     mgr.map.foliplus!.hint.set(
       mgr.config.name,
       "limit",
@@ -156,7 +156,7 @@ const showCropBox = (mgr: ExportManager) => {
       mgr.map,
       mgr.config.name,
       mgr.T("blocked"),
-      CONST.EXPORT_BLOCKERS(mgr.T),
+      CONST.exportBlockers(mgr.T),
     )
   ) {
     return;
@@ -249,12 +249,12 @@ const showCropBox = (mgr: ExportManager) => {
     overlay,
     box: cropBox,
     rect: box,
-    locked: false,
+    isLocked: false,
     actions: mgr.exportToolBar!,
   };
   updateBoxStyle(mgr, cropBox, box);
   showHintWithInfo(mgr, box, mgr.T("hint_unlocked"));
-  mgr.cropMousedownCleanup = registerCropMouseDown(mgr, cropBox);
+  mgr.cropPointerdownCleanup = registerCropPointerDown(mgr, cropBox);
   mgr.registerShortcuts();
   // Unlocked editing → disable Leaflet's keyboard so arrows nudge, not pan.
   syncCropKeyboard(mgr);
@@ -262,8 +262,8 @@ const showCropBox = (mgr: ExportManager) => {
 
 /** Update toolbar for locked state (export button). */
 const lockCropBox = (mgr: ExportManager, skipHint = false) => {
-  if (!mgr.cropState || mgr.cropState.locked) return;
-  mgr.cropState.locked = true;
+  if (!mgr.cropState || mgr.cropState.isLocked) return;
+  mgr.cropState.isLocked = true;
   mgr.cropState.box.classList.add(CONST.CLASSES.LOCKED);
   // Drop the editing class if an arrow-key nudge is still in flight — nudging
   // suppresses the box transition, which a locked box should not keep.
@@ -278,7 +278,7 @@ const lockCropBox = (mgr: ExportManager, skipHint = false) => {
     confirm: {
       title: mgr.T("btn_export"),
       svg: Icons.ICON_DOWNLOAD,
-      onclick: () => mgr.doExport(),
+      onclick: () => mgr.startExport(),
     },
     cancel: {
       title: mgr.T("btn_cancel"),
@@ -290,10 +290,10 @@ const lockCropBox = (mgr: ExportManager, skipHint = false) => {
     map: mgr.map,
     updateEvents: ["zoomend"],
     onMove: () => {
-      if (mgr.cropState?.locked) mgr.onMapChange(true);
+      if (mgr.cropState?.isLocked) mgr.onMapChange(true);
     },
     onUpdate: () => {
-      if (mgr.cropState?.locked) mgr.onMapChange();
+      if (mgr.cropState?.isLocked) mgr.onMapChange();
     },
   });
   mgr.onMapChange(skipHint);
@@ -304,8 +304,8 @@ const lockCropBox = (mgr: ExportManager, skipHint = false) => {
 
 /** Update toolbar for unlocked state (confirm button). */
 const unlockCropBox = (mgr: ExportManager) => {
-  if (!mgr.cropState?.locked) return;
-  mgr.cropState.locked = false;
+  if (!mgr.cropState?.isLocked) return;
+  mgr.cropState.isLocked = false;
   mgr.cropState.box.classList.remove(CONST.CLASSES.LOCKED);
   if (mgr.mapMoveCleanup) mgr.mapMoveCleanup();
   renderToolbarActions(mgr, {
@@ -345,7 +345,7 @@ const removeCropBox = (mgr: ExportManager) => {
   mgr.dragSession?.end();
   mgr.dragSession = null;
   mgr.dragEndEvent = null;
-  mgr.dragState.dragging = false;
+  mgr.dragState.isDragging = false;
   mgr.dragState.dragType = null;
   mgr.dragState.pointerId = null;
   mgr.dragState.captureTarget = null;
@@ -353,7 +353,7 @@ const removeCropBox = (mgr: ExportManager) => {
     mgr.mapMoveCleanup();
     mgr.mapMoveCleanup = null;
   }
-  if (mgr.cropState.box) mgr.cropMousedownCleanup?.();
+  if (mgr.cropState.box) mgr.cropPointerdownCleanup?.();
   if (mgr.cropState.overlay?.parentNode) mgr.cropState.overlay.remove();
   if (mgr.cropState.box?.parentNode) mgr.cropState.box.remove();
   // dom-exempt: crop teardown clear of owned action buttons
@@ -365,7 +365,7 @@ const removeCropBox = (mgr: ExportManager) => {
   mgr.cropState = null;
   // Box removed → restore Leaflet's keyboard handler (normal map interaction).
   syncCropKeyboard(mgr);
-  // Only the crop phase releases the "selecting" claim: doExport() writes
+  // Only the crop phase releases the "selecting" claim: startExport() writes
   // "exporting" before it removes the box, so an unconditional release here
   // would collapse the export's own mode (P1-1).
   if (mgr.exportPhase === EXPORT_PHASE.CROP) mgr.setExportPhase(EXPORT_PHASE.IDLE);

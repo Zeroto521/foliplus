@@ -3,16 +3,16 @@ import { type Mock, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/MeasureControl/const.js";
 import type { MeasureManager } from "#control/MeasureControl/manager/index.js";
 import { DistanceMode } from "#control/MeasureControl/mode/index.js";
-import type { attachDistanceUI as DistanceAttach } from "#control/MeasureControl/ui/index.js";
+import type { attachDistanceUi as DistanceAttach } from "#control/MeasureControl/ui/index.js";
 import * as Util from "#control/MeasureControl/util.js";
 
-// Capture attachDistanceUI's opts so restore's onDelete/onUpdate callbacks can
+// Capture attachDistanceUi's opts so restore's onDelete/onUpdate callbacks can
 // be exercised directly (these are the lines codecov flags as missing).
-const { attachDistanceUIMock } = vi.hoisted(() => ({
-  attachDistanceUIMock: vi.fn(
+const { attachDistanceUiMock } = vi.hoisted(() => ({
+  attachDistanceUiMock: vi.fn(
     (mgr: unknown, opts: Parameters<typeof DistanceAttach>[1]) => {
       capturedDistanceOpts = opts;
-      // Simulate the real attachDistanceUI, which self-registers its dispose via
+      // Simulate the real attachDistanceUi, which self-registers its dispose via
       // registerFinalized (delete and clearAll both run it).
       const cleanup = () => {};
       (
@@ -28,7 +28,7 @@ let capturedDistanceOpts: Parameters<typeof DistanceAttach>[1] | null = null;
 vi.mock("#control/MeasureControl/ui/index.js", async importOriginal => {
   const actual =
     await importOriginal<typeof import("#control/MeasureControl/ui/index.js")>();
-  return { ...actual, attachDistanceUI: attachDistanceUIMock };
+  return { ...actual, attachDistanceUi: attachDistanceUiMock };
 });
 
 beforeEach(() => {
@@ -125,7 +125,7 @@ describe("DistanceMode — restore registers overlay cleanup", () => {
     });
 
     // Regression: restored distances leaked their overlay map-click listener
-    // because attachDistanceUI's return value was discarded.
+    // because attachDistanceUi's return value was discarded.
     const handles = (
       manager as unknown as { editHandles: Map<string, { dispose?: () => void }> }
     ).editHandles;
@@ -320,7 +320,7 @@ describe("DistanceMode — finish saves measurement", () => {
     expect(saved.segments).toBeDefined();
     expect(saved.segments![0].bearing).toBeDefined();
 
-    // The start path's attachDistanceUI also captured onDelete/onUpdate
+    // The start path's attachDistanceUi also captured onDelete/onUpdate
     // callbacks (the restore-path variants are covered above). Exercise the
     // start-path callbacks so the store.update/remove lines are covered.
     expect(capturedDistanceOpts).toBeDefined();

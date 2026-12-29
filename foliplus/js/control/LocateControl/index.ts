@@ -26,7 +26,7 @@ const BTN_HTML = `
 
 const config = CONFIG as ConfigLocate;
 
-/** Instance fields this entry keeps on the mounting (assigned in buildDOM,
+/** Instance fields this entry keeps on the mounting (assigned in buildDom,
  *  read by destroy and by logic.ts's LocateCtrl surface). */
 interface LocateInstanceFields {
   btn?: HTMLButtonElement;
@@ -40,7 +40,7 @@ const LocateControl = defineControl<never, ConfigLocate>({
   expectedIdentity: { version: __FOLIPLUS_VERSION__, schema: __FOLIPLUS_SCHEMA__ },
   icon: CROSSHAIR,
   setup: () => ensureHint(map),
-  buildDOM(this: ControlInstance<never, ConfigLocate> & LocateInstanceFields) {
+  buildDom(this: ControlInstance<never, ConfigLocate> & LocateInstanceFields) {
     const outer = dom.el("div", { class: "leaflet-bar leaflet-control" });
     const container = dom.el("div", { class: PANEL_CLASS.FOLD, parent: outer });
     this.btn = createIconButton({

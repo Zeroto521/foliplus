@@ -19,21 +19,19 @@ describe("asObject", () => {
     expect(asObject([1, 2])).toBeNull();
   });
 
-  it("passes other objects through unchanged", () => {
-    // The historical contract is "object, not array" - not "plain object":
-    // Map / Date / class instances are returned as their record view.
-    const map = new Map([["a", 1]]);
-    const date = new Date(0);
-    expect(asObject(map)).toBe(map);
-    expect(asObject(date)).toBe(date);
+  it("rejects Map and Date as non-plain records", () => {
+    // asObject is the plain-object boundary: a Map / Date carries its own
+    // prototype, not Object.prototype, so it is not the string-keyed record
+    // shape untrusted payloads actually have.
+    expect(asObject(new Map([["a", 1]]))).toBeNull();
+    expect(asObject(new Date(0))).toBeNull();
   });
 
-  it("passes class instances and null-prototype records through", () => {
+  it("rejects class instances but passes null-prototype records", () => {
     class Box {
       contents = 1;
     }
-    const box = new Box();
-    expect(asObject(box)).toBe(box);
+    expect(asObject(new Box())).toBeNull();
     const bare = Object.create(null) as Record<string, unknown>;
     bare.contents = 2;
     expect(asObject(bare)).toBe(bare);

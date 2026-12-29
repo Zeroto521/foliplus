@@ -498,7 +498,7 @@ describe("LabelManager — config", () => {
     expect(mgr.resolveField("a")).toBe("count");
     mgr.setConfig("a", { ...CONFIG, field: "name" });
     expect(mgr.resolveField("a")).toBe("name");
-    mgr.clearConfig("a");
+    mgr.deleteConfig("a");
     expect(mgr.resolveField("a")).toBe("count");
   });
 });
@@ -737,7 +737,7 @@ describe("LabelManager — author-declared label", () => {
     });
   });
 
-  it("clearConfig deletes the entry so the declaration shows through", () => {
+  it("deleteConfig drops the entry so the declaration shows through", () => {
     withDeclared({ field: "store" }, () => {
       const { map } = makeMap();
       const mgr = new LabelManager({
@@ -748,7 +748,7 @@ describe("LabelManager — author-declared label", () => {
       mgr.setConfig("l1", { ...mgr.getConfig("l1"), field: "other" });
       expect(mgr.getConfig("l1").field).toBe("other");
 
-      mgr.clearConfig("l1");
+      mgr.deleteConfig("l1");
 
       expect(mgr.hasConfig("l1")).toBe(false);
       expect(mgr.configEntries()).toHaveLength(0);

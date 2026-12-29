@@ -177,9 +177,9 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/overlayPanel/attr.ts",
-    nearLine: 273,
+    nearLine: 281,
     lineAnchor: 'owner: "layer",',
-    contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
+    contextAnchor: "const controller: PanelController = createPanel({",
     reason: 'createPanel owner:"layer" — UI panel owner tag',
   },
   {
@@ -213,16 +213,15 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/scan/extract.ts",
-    nearLine: 178,
+    nearLine: 180,
     lineAnchor: 'm.warnDeclaration("layer", m.state.declaredLayer);',
-    contextAnchor:
-      'if (!hit) { m.warnDeclaration("layer", m.state.declaredLayer); return null;',
+    contextAnchor: 'm.warnDeclaration("layer", m.state.declaredLayer);',
     reason:
       'warnDeclaration("layer", ...) — Heatmap declaration kind (layer vs field), NOT order node kind; the declared layer now lives on the state holder',
   },
   {
     rel: "HeatmapControl/scan/extract.ts",
-    nearLine: 232,
+    nearLine: 234,
     lineAnchor:
       'const warnDeclaration = (m: HeatmapManager, kind: "layer" | "field", name: string) => {',
     contextAnchor:
@@ -250,10 +249,11 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   {
     rel: "HeatmapControl/template.ts",
     nearLine: 24,
-    lineAnchor: '<label class="${PANEL_CLASS.FORM_LABEL}">${T("layer")}</label>',
+    lineAnchor:
+      '<label class="${PANEL_CLASS.FORM_LABEL}">${translate("layer")}</label>',
     contextAnchor:
-      '<div class="${PANEL_CLASS.FORM_ROW}"> <label class="${PANEL_CLASS.FORM_LABEL}">${T("layer")}</label>',
-    reason: 'T("layer") — Heatmap locale key, not the order kind',
+      '<div class="${PANEL_CLASS.FORM_ROW}"> <label class="${PANEL_CLASS.FORM_LABEL}">${translate("layer")}</label>',
+    reason: 'translate("layer") — Heatmap locale key, not the order kind',
   },
   {
     rel: "HeatmapControl/ui/panel.ts",
@@ -872,7 +872,8 @@ describe("node-record membership tests use own keys", () => {
   // core/perMap.ts: 479.
   // The six dimension read seams add five modules (border exists): 484.
   // core/layer/model/type.ts (record runtime-facing types moved to the model): 485.
-  const PRODUCTION_FILES = 484;
+  // the model util helper was inlined into core/layer/model/doc.ts (E) removes one module: 483.
+  const PRODUCTION_FILES = 483;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact

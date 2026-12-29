@@ -64,7 +64,7 @@ const hasStyleIntent = (ui: LayerUI, layerId: string): boolean =>
 /** Whether a delegated layer's component style has moved off the snapshot its
  *  Reset would restore. A missing provider or snapshot cannot answer, so it is
  *  treated as "nothing to restore" — the same no-op Reset would be. */
-const delegatedStyleMoved = (layerInfo: LayerRecord): boolean => {
+const hasDelegatedStyleMoved = (layerInfo: LayerRecord): boolean => {
   const provider = layerInfo.styleProvider;
   const defaults = layerInfo.styleDefaultsProvider;
   if (!provider || !defaults) return false;
@@ -87,8 +87,8 @@ const layerStyleIsPristine = (ui: LayerUI, layerId: string): boolean => {
   if (hasStyleIntent(ui, layerId)) return false;
   const layerInfo = ui.c.layerRegistry.get(layerId);
   if (!layerInfo) return true;
-  if (styleCapability(ui, layerId).styleDelegation) {
-    return !delegatedStyleMoved(layerInfo);
+  if (styleCapability(ui, layerId).canDelegateStyle) {
+    return !hasDelegatedStyleMoved(layerInfo);
   }
   return !ui.c.label.hasConfig(layerId);
 };

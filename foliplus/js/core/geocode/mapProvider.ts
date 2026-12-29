@@ -44,14 +44,14 @@ const withMapCRS = (provider: GeocodeProvider, map: L.Map): GeocodeProvider => {
       const wgs = toProviderCoords(map, lng, lat);
       return provider.reverse(wgs[0], wgs[1], code);
     },
-    normalizeSuggest(data) {
-      return provider.normalizeSuggest(data).map(item => ({
+    normalizeSuggest(response) {
+      return provider.normalizeSuggest(response).map(item => ({
         ...item,
         ...toMap(item.lng, item.lat),
       }));
     },
-    normalizeSearch(data) {
-      const item = provider.normalizeSearch(data);
+    normalizeSearch(response) {
+      const item = provider.normalizeSearch(response);
       if (!item) return null;
       return { ...item, ...toMap(item.lng, item.lat) };
     },

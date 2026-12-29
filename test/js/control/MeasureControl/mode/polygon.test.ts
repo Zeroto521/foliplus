@@ -3,13 +3,13 @@ import { type Mock, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/MeasureControl/const.js";
 import type { MeasureManager } from "#control/MeasureControl/manager/index.js";
 import { PolygonMode } from "#control/MeasureControl/mode/index.js";
-import type { attachPolygonUI as PolygonAttach } from "#control/MeasureControl/ui/index.js";
+import type { attachPolygonUi as PolygonAttach } from "#control/MeasureControl/ui/index.js";
 import * as Util from "#control/MeasureControl/util.js";
 
-// Capture attachPolygonUI's opts so the start-path onDelete/onUpdate
+// Capture attachPolygonUi's opts so the start-path onDelete/onUpdate
 // callbacks (store.update/remove by polyId) can be exercised directly.
-const { attachPolygonUIMock } = vi.hoisted(() => ({
-  attachPolygonUIMock: vi.fn(
+const { attachPolygonUiMock } = vi.hoisted(() => ({
+  attachPolygonUiMock: vi.fn(
     (_mgr: unknown, opts: Parameters<typeof PolygonAttach>[1]) => {
       capturedPolygonOpts = opts;
       return () => {};
@@ -21,7 +21,7 @@ let capturedPolygonOpts: Parameters<typeof PolygonAttach>[1] | null = null;
 vi.mock("#control/MeasureControl/ui/index.js", async importOriginal => {
   const actual =
     await importOriginal<typeof import("#control/MeasureControl/ui/index.js")>();
-  return { ...actual, attachPolygonUI: attachPolygonUIMock };
+  return { ...actual, attachPolygonUi: attachPolygonUiMock };
 });
 
 beforeEach(() => {
@@ -192,7 +192,7 @@ describe("PolygonMode — finish saves centroid", () => {
     expect(saved.segments![0].bearing).toBeDefined(); // bearing added
 
     // Exercise the start-path onDelete/onUpdate callbacks captured by the
-    // attachPolygonUI mock so the store.update/remove lines are covered.
+    // attachPolygonUi mock so the store.update/remove lines are covered.
     expect(capturedPolygonOpts).toBeDefined();
     const storeUpdate = manager.store.update as Mock;
     storeUpdate.mockClear();

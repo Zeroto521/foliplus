@@ -24,17 +24,17 @@ import { findBareValueKindLiterals, main } from "#script/check/value-kind-litera
 const REPO_ROOT = process.cwd();
 
 describe("value-kind literals use the VALUE_KIND constant", () => {
-  it("documents walk with the directory-walk JSDoc, not a stray one", () => {
+  it("documents walkTs with the directory-walk JSDoc, not a stray one", () => {
     // The doc belongs to the function that actually walks the tree. A stray
     // copy left above an unrelated declaration reads as documentation for it.
     const src = readFileSync(
-      resolve(REPO_ROOT, "script", "check", "value-kind-literal.mjs"),
+      resolve(REPO_ROOT, "script", "check", "source-scan.mjs"),
       "utf-8",
     );
-    const walkAt = src.indexOf("const walk = ");
+    const walkAt = src.indexOf("const walkTs = ");
     const docAt = src.lastIndexOf("/**", walkAt);
-    expect(src.slice(docAt, walkAt)).toContain("Walk a directory");
-    expect(src.match(/Walk a directory/g)).toHaveLength(1);
+    expect(src.slice(docAt, walkAt)).toContain("Walk the standard");
+    expect(src.match(/Walk the standard/g)).toHaveLength(1);
   });
 
   it("keeps VALUE_KIND pinned to the persisted values", () => {

@@ -1,6 +1,7 @@
 // test/js/control/LayerControl/ui/style/fillValue — value-based fill rendering.
 // Canonical file: the applyValueFill paint/replay behavior stays here; the
 // mode-resolution, detail-row and migration-contract aspects are siblings.
+import { asInvalidInput } from "#test/fixture.js";
 import {
   installChroma,
   intentValues,
@@ -394,7 +395,7 @@ describe("applyValueFill", () => {
       scale: () => {
         throw new Error("unknown format");
       },
-    } as never;
+    };
 
     expect(() =>
       applyValueFill(makeUI(layer), "overlay1", makeRamp({ scheme: "bogus-scheme" })),
@@ -474,7 +475,11 @@ describe("applyValueFill", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 
     expect(() =>
-      applyValueFill(makeUI(layer), "overlay1", makeRamp({ method: "bogus" as never })),
+      applyValueFill(
+        makeUI(layer),
+        "overlay1",
+        makeRamp({ method: asInvalidInput<ValueConfig["method"]>("bogus") }),
+      ),
     ).not.toThrow();
 
     expect(warn.mock.calls[0][0]).toBe("[SentinelControl] value-based fill:");

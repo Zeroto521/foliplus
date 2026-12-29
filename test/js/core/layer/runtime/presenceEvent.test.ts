@@ -1,4 +1,4 @@
-// test/js/core/layer/runtime/presenceEvent.test.ts - the one REMOVED/DELETED funnel.
+// test/js/core/layer/runtime/presenceEvent.test.ts - the one RETIRED/DELETED funnel.
 import { describe, expect, it, vi } from "vitest";
 import {
   EVENTS,
@@ -17,7 +17,7 @@ const operationOf = (): {
 };
 
 describe("presence announcement funnel", () => {
-  it("announces one REMOVED with the id and the system/teardown origin", () => {
+  it("announces one RETIRED with the id and the system/teardown origin", () => {
     const { operation, emit } = operationOf();
     announceLayerRemoved("layer-a", operation);
     expect(emit).toHaveBeenCalledTimes(1);

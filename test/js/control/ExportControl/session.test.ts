@@ -53,7 +53,7 @@ function setCropState(
   rect = { left: 10, top: 10, width: 100, height: 100 },
 ) {
   const box = document.createElement("div");
-  manager.cropState = { rect, locked: false, box, geoBounds: null };
+  manager.cropState = { rect, isLocked: false, box, geoBounds: null };
 }
 
 describe("sessionMethods — export events", () => {
@@ -62,13 +62,13 @@ describe("sessionMethods — export events", () => {
   beforeEach(() => {
     manager = makeManager();
     setCropState(manager);
-    manager.pixelOverLimit = false;
+    manager.isPixelOverLimit = false;
   });
 
-  it("doExport emits before:export event", () => {
+  it("startExport emits before:export event", () => {
     const events = ensureEvents(manager.map);
     vi.spyOn(events, "publish");
-    manager.doExport();
+    manager.startExport();
     expect(events.publish).toHaveBeenCalledWith(
       "foliplus:export:started",
       {
@@ -79,12 +79,12 @@ describe("sessionMethods — export events", () => {
   });
 
   it("ignores progress reported by a retired render", () => {
-    // abortExport() bumps the render generation, so the progress closure doExport
+    // abortExport() bumps the render generation, so the progress closure startExport
     // handed to the renderer is stale and must not keep repainting the hint.
-    manager.doRender = vi.fn();
-    manager.doExport();
+    manager.renderExport = vi.fn();
+    manager.startExport();
 
-    const onProgress = vi.mocked(manager.doRender).mock.calls[0][4]!;
+    const onProgress = vi.mocked(manager.renderExport).mock.calls[0][4]!;
     manager.abortExport();
     onProgress(42);
 
@@ -103,7 +103,7 @@ describe("sessionMethods — export events", () => {
     });
     events.on(EVENTS.EXPORT_STARTED, () => seen.push("later"));
 
-    expect(() => manager.doExport()).not.toThrow();
+    expect(() => manager.startExport()).not.toThrow();
 
     // Every consumer saw the signal; EXPORT_STARTED is a notification, so the
     // start stays committed — an observer cannot derail the export.
@@ -112,15 +112,15 @@ describe("sessionMethods — export events", () => {
     expect(manager.modes.getMode("ExportControl")).toBe("exporting");
   });
 
-  it("a MODE_CHANGE consumer throwing during start is recorded, not fatal", () => {
+  it("a MODE_CHANGED consumer throwing during start is recorded, not fatal", () => {
     const events = ensureEvents(manager.map);
-    events.on(EVENTS.MODE_CHANGE, payload => {
+    events.on(EVENTS.MODE_CHANGED, payload => {
       if (payload.mode === "exporting") throw new Error("mode boom");
     });
 
-    expect(() => manager.doExport()).not.toThrow();
+    expect(() => manager.startExport()).not.toThrow();
 
-    // MODE_CHANGE is a notification: the mode stays committed and the export
+    // MODE_CHANGED is a notification: the mode stays committed and the export
     // continues past the start.
     expect(manager.isExporting).toBe(true);
     expect(manager.modes.getMode("ExportControl")).toBe("exporting");
@@ -165,10 +165,10 @@ describe("sessionMethods — export events", () => {
     expect(manager.modes.getMode("ExportControl")).toBeNull();
   });
 
-  it("doExport returns early when another component holds the map (blocked)", () => {
+  it("startExport returns early when another component holds the map (blocked)", () => {
     modeMocks.guardBlocked.mockReturnValue(true);
 
-    manager.doExport();
+    manager.startExport();
 
     expect(modeMocks.guardBlocked).toHaveBeenCalledWith(
       manager.map,
@@ -195,7 +195,7 @@ describe("sessionMethods — export events", () => {
     manager.mapContainer.appendChild(hidden);
 
     try {
-      const pending = manager.doRender(
+      const pending = manager.renderExport(
         { left: 0, top: 0, width: 10, height: 10 },
         1,
         undefined,
@@ -220,7 +220,7 @@ describe("sessionMethods — export events", () => {
     manager.onRenderError = vi.fn();
 
     try {
-      await manager.doRender(
+      await manager.renderExport(
         { left: 0, top: 0, width: 10, height: 10 },
         1,
         undefined,

@@ -171,9 +171,9 @@ describe("LayerUI menu", () => {
       // genuinely exceeds the strip is capped (asserted below).
       expect(menu.style.maxHeight).toBe("");
       // The reposition pass is bound while open and released on close.
-      expect(ui.overlayPanel.menuReposition).not.toBeNull();
+      expect(ui.overlayPanel.menuRepositionCleanup).not.toBeNull();
       ui.closeMoreMenu(false);
-      expect(ui.overlayPanel.menuReposition).toBeNull();
+      expect(ui.overlayPanel.menuRepositionCleanup).toBeNull();
     });
 
     it("caps the menu height only when the strip restricts it below the content", async () => {
@@ -623,8 +623,8 @@ describe("LayerUI menu", () => {
     });
 
     it("does not disable the style entry when the layer has styleApply but no label fields", () => {
-      // Set styleApply on the layer info in the registry — styleDelegation
-      // reads from ui.c.layerRegistry, not window.foliplus.styleDelegation.
+      // Set styleApply on the layer info in the registry — canDelegateStyle
+      // reads from ui.c.layerRegistry, not window.foliplus.canDelegateStyle.
       const li = manager.layerRegistry.get("overlay1");
       li!.styleApply = vi.fn();
 

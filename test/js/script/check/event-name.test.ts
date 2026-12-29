@@ -171,7 +171,7 @@ describe("event-name guard", () => {
     // layer domain is what is reported, not every unknown domain.
     const violations = findEventNameDrift(
       [
-        { key: "MODE_CHANGE", value: "foliplus:mode:change" },
+        { key: "MODE_CHANGED", value: "foliplus:mode:changed" },
         { key: "EXPORT_STARTED", value: "foliplus:export:started" },
       ],
       undefined,
@@ -181,13 +181,13 @@ describe("event-name guard", () => {
     expect(violations[0].reason).toMatch(/no `foliplus:layer:` event/);
   });
 
-  it("flags a LAYER_ key carrying a non-layer value (LAYER_SHOWN_CHANGED -> foliplus:mode:change)", () => {
+  it("flags a LAYER_ key carrying a non-layer value (LAYER_SHOWN_CHANGED -> foliplus:mode:changed)", () => {
     // A hand-edit swaps the domain on a layer event: the shape is fine and
     // "mode" is a published domain, so the shape + known-domain checks pass.
     // The key to domain association is what catches it — a LAYER_ key must carry
     // the foliplus:layer: value prefix.
     const violations = findEventNameDrift(
-      withValue("LAYER_SHOWN_CHANGED", "foliplus:mode:change"),
+      withValue("LAYER_SHOWN_CHANGED", "foliplus:mode:changed"),
       knownDomains(),
     );
     expect(
@@ -210,16 +210,16 @@ describe("event-name guard", () => {
     expect(violations.some(v => v.key === "LAYER_SHOWN_CHANGED")).toBe(true);
   });
 
-  it("flags a non-LAYER_ key carrying a layer value (MODE_CHANGE -> foliplus:layer:shown-changed)", () => {
+  it("flags a non-LAYER_ key carrying a layer value (MODE_CHANGED -> foliplus:layer:shown-changed)", () => {
     // The reverse direction: a mode event accidentally typed with the layer
     // prefix. The key to domain association catches it — a non-LAYER_ key must
     // not carry the foliplus:layer: value prefix.
     const violations = findEventNameDrift(
-      withValue("MODE_CHANGE", "foliplus:layer:shown-changed"),
+      withValue("MODE_CHANGED", "foliplus:layer:shown-changed"),
       knownDomains(),
     );
     expect(
-      violations.some(v => v.key === "MODE_CHANGE" && /non-LAYER_ key/.test(v.reason)),
+      violations.some(v => v.key === "MODE_CHANGED" && /non-LAYER_ key/.test(v.reason)),
     ).toBe(true);
   });
 
@@ -253,8 +253,8 @@ describe("event catalog guard", () => {
   it("turns RED when a policy entry is hidden by formatting", () => {
     const source = readFileSync(CONST_PATH, "utf8");
     const mutated = source.replace(
-      "[EVENTS.MODE_CHANGE]: { kind: EVENT_POLICY_KIND.NOTIFICATION }",
-      "[EVENTS.MODE_CHANGE]: { kind: NOTIFICATION }",
+      "[EVENTS.MODE_CHANGED]: { kind: EVENT_POLICY_KIND.NOTIFICATION }",
+      "[EVENTS.MODE_CHANGED]: { kind: NOTIFICATION }",
     );
     expect(mutated).not.toBe(source);
     expect(realPolicies().size).toBeGreaterThan(0);
@@ -271,7 +271,7 @@ describe("event catalog guard", () => {
 
   it("ignores a policy whose EVENTS key is not in the dictionary", () => {
     const source = readFileSync(CONST_PATH, "utf8");
-    const mutated = source.replace("[EVENTS.MODE_CHANGE]", "[EVENTS.GHOST_EVENT]");
+    const mutated = source.replace("[EVENTS.MODE_CHANGED]", "[EVENTS.GHOST_EVENT]");
     expect(mutated).not.toBe(source);
     expect(parseEventPolicies(mutated).size).toBe(realPolicies().size - 1);
   });
@@ -279,15 +279,15 @@ describe("event catalog guard", () => {
   it("reads the policy block with and without satisfies", () => {
     expect(sourceOfPolicies("const OTHER = 1;")).toBe("");
     expect(
-      sourceOfPolicies("const EVENT_POLICY = {\n  [EVENTS.MODE_CHANGE]: probe,\n};"),
-    ).toContain("[EVENTS.MODE_CHANGE]");
+      sourceOfPolicies("const EVENT_POLICY = {\n  [EVENTS.MODE_CHANGED]: probe,\n};"),
+    ).toContain("[EVENTS.MODE_CHANGED]");
     expect(
       sourceOfPolicies(
-        "const EVENT_POLICY = { [EVENTS.MODE_CHANGE]: probe } satisfies Partial<Record<string, unknown>>;",
+        "const EVENT_POLICY = { [EVENTS.MODE_CHANGED]: probe } satisfies Partial<Record<string, unknown>>;",
       ),
-    ).toContain("[EVENTS.MODE_CHANGE]");
+    ).toContain("[EVENTS.MODE_CHANGED]");
     expect(
-      sourceOfPolicies("const EVENT_POLICY = { [EVENTS.MODE_CHANGE]: probe }"),
+      sourceOfPolicies("const EVENT_POLICY = { [EVENTS.MODE_CHANGED]: probe }"),
     ).toBe("");
   });
 
@@ -351,12 +351,12 @@ describe("event catalog guard", () => {
 
   it("turns RED on a catalog row without a policy cell", () => {
     const catalog = realCatalog().map(row =>
-      row.value === EVENTS.MODE_CHANGE ? { ...row, policy: "" } : row,
+      row.value === EVENTS.MODE_CHANGED ? { ...row, policy: "" } : row,
     );
     const violations = findEventCatalogDrift(realEntries(), catalog, realPolicies());
     expect(
       violations.some(
-        v => v.value === EVENTS.MODE_CHANGE && /no policy/.test(v.reason),
+        v => v.value === EVENTS.MODE_CHANGED && /no policy/.test(v.reason),
       ),
     ).toBe(true);
   });
@@ -535,7 +535,7 @@ describe("public event whitelist", () => {
   const INTERNAL = [
     EVENTS.LAYER_RETIRED,
     EVENTS.LAYER_DELETED,
-    EVENTS.MODE_CHANGE,
+    EVENTS.MODE_CHANGED,
     EVENTS.EXPORT_STARTED,
     EVENTS.EXPORT_FINISHED,
     EVENTS.CONTROL_OVERLAY_CLEAR,
@@ -635,10 +635,10 @@ describe("public event whitelist", () => {
       whitelistProblems([...PUBLIC, first], Object.values(EVENTS), [...INTERNAL]),
     ).toContain("duplicate public event");
     expect(
-      whitelistProblems([...PUBLIC, EVENTS.MODE_CHANGE], Object.values(EVENTS), [
+      whitelistProblems([...PUBLIC, EVENTS.MODE_CHANGED], Object.values(EVENTS), [
         ...INTERNAL,
       ]),
-    ).toContain(`internal event exposed: ${EVENTS.MODE_CHANGE}`);
+    ).toContain(`internal event exposed: ${EVENTS.MODE_CHANGED}`);
   });
 
   it("stays frozen, and public.ts is its only definition and reference", () => {

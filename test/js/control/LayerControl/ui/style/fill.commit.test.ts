@@ -19,7 +19,7 @@ import {
 import { closeStylePanel } from "#control/LayerControl/ui/style/index.js";
 import {
   FACE,
-  dropStyleDimApplies,
+  disposeStyleDimApplies,
   flushStyleDimApply,
 } from "#control/LayerControl/ui/style/styleBag.js";
 
@@ -485,8 +485,8 @@ describe("LayerUI style panel — fill color", () => {
     expect(fillLayer.leaves[0].setStyle).not.toHaveBeenCalled();
   });
 
-  it("dropStyleDimApplies is a no-op for an id with no entry", () => {
-    expect(() => dropStyleDimApplies("ghost")).not.toThrow();
+  it("disposeStyleDimApplies is a no-op for an id with no entry", () => {
+    expect(() => disposeStyleDimApplies("ghost")).not.toThrow();
   });
 
   it("forces fill on when the user sets a fill color, so a fill:false path becomes visible", () => {

@@ -21,8 +21,8 @@
 /** Match the bare quoted form of a CSS @import: `@import "name.css";`. */
 const IMPORT_RE = /^@import\s+["']([^"']+)["']\s*;/;
 
-/** Normalize an import target: `./focus.css` → `focus.css` (bare name). */
-const normalizeImport = name => name.replace(/^\.\//, "");
+/** Bare import name: `./focus.css` → `focus.css` (drops the leading `./`). */
+const bareImportName = name => name.replace(/^\.\//, "");
 
 /** Collect the filenames this source imports, in declaration order. */
 const parseImports = source =>
@@ -60,10 +60,10 @@ const stripImports = source =>
  * @returns {string[]} filenames in topological (dependency-first) order
  * @throws {Error} on self-import, unresolved import, or an import cycle
  */
-const orderCss = (sources, label) => {
+const dependencyOrder = (sources, label) => {
   const files = [...sources.keys()];
   const depsOf = new Map(
-    files.map(f => [f, parseImports(sources.get(f)).map(normalizeImport)]),
+    files.map(f => [f, parseImports(sources.get(f)).map(bareImportName)]),
   );
 
   for (const [file, deps] of depsOf) {
@@ -110,7 +110,7 @@ const orderCss = (sources, label) => {
  * @returns {string} the merged stylesheet, imports stripped
  */
 const mergeCss = (sources, label) =>
-  orderCss(sources, label)
+  dependencyOrder(sources, label)
     .map(f => stripImports(sources.get(f)))
     .join("\n");
 
@@ -139,7 +139,7 @@ const expandEntry = (sources, entry, label) => {
     .map(line => {
       const m = line.trim().match(IMPORT_RE);
       if (!m) return line;
-      const target = normalizeImport(m[1]);
+      const target = bareImportName(m[1]);
       if (!sources.has(target)) {
         throw new Error(
           `build: css/${label}/${entry} imports "${target}" which is not in css/${label}/`,
@@ -151,7 +151,7 @@ const expandEntry = (sources, entry, label) => {
     .join("\n");
 
   // A module sitting in the directory but never imported would silently
-  // vanish from the bundle — the same drift `orderCss` cannot have (it walks
+  // vanish from the bundle — the same drift `dependencyOrder` cannot have (it walks
   // every source), so flag it here instead of shipping a half stylesheet.
   const orphan = [...sources.keys()].filter(f => !imported.has(f));
   if (orphan.length) {
@@ -162,4 +162,4 @@ const expandEntry = (sources, entry, label) => {
   return result;
 };
 
-export { expandEntry, mergeCss, orderCss, parseImports, stripImports };
+export { expandEntry, mergeCss, dependencyOrder, parseImports, stripImports };

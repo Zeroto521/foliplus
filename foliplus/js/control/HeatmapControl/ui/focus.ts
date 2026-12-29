@@ -38,18 +38,18 @@ const resetPanel = (ctrl: HeatmapControlUI, scope: FilterResetScope = "source") 
   // resetState is the single source, and bindControls' initial clamp (see above)
   // is the one the class select needs.
   writeSelectValue(ctrl.layerSelect, "", {
-    placeholderClass: CONST.CLASSES.CLASS_PLACEHOLDER,
+    placeholderClass: CONST.CLASSES.CLASSES_PLACEHOLDER,
   });
   writeSelectValue(ctrl.aggSelect, ctrl.mgr.agg, {
-    placeholderClass: CONST.CLASSES.CLASS_PLACEHOLDER,
+    placeholderClass: CONST.CLASSES.CLASSES_PLACEHOLDER,
   });
   writeSelectValue(
     ctrl.classSelect,
     String(Math.min(CLASS_COUNT.MAX, Math.max(CLASS_COUNT.MIN, ctrl.mgr.numClasses))),
-    { placeholderClass: CONST.CLASSES.CLASS_PLACEHOLDER },
+    { placeholderClass: CONST.CLASSES.CLASSES_PLACEHOLDER },
   );
   writeSelectValue(ctrl.methodSelect, ctrl.mgr.method, {
-    placeholderClass: CONST.CLASSES.CLASS_PLACEHOLDER,
+    placeholderClass: CONST.CLASSES.CLASSES_PLACEHOLDER,
   });
   // resetState restores the config default, which may not be in `schemes`.
   ctrl.mgr.scheme = resolveScheme(ctrl);

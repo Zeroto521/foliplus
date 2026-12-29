@@ -257,32 +257,32 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
   // stopPropagation keeps the change out of any panel-level delegation
   // (LayerControl's container reads changes as visibility toggles).
   root.addEventListener("change", (event: Event) => {
-    const t = event.target as HTMLElement;
+    const target = event.target as HTMLElement;
     // The apply callback re-resolves the layer at event time, so a layer torn
     // down while the panel is open no-ops instead of dispatching into a dead
     // component.
     if (
-      t instanceof HTMLInputElement &&
-      t.classList.contains(LABEL_CLASS.STYLE_TOGGLE_INPUT) &&
+      target instanceof HTMLInputElement &&
+      target.classList.contains(LABEL_CLASS.STYLE_TOGGLE_INPUT) &&
       available.has("labelShow")
     ) {
       const body = root.querySelector(
         `.${LABEL_CLASS.STYLE_BODY}`,
       ) as HTMLElement | null;
-      if (body) body.classList.toggle(PANEL_CLASS.HIDDEN, !t.checked);
-      apply({ show: t.checked });
+      if (body) body.classList.toggle(PANEL_CLASS.HIDDEN, !target.checked);
+      apply({ show: target.checked });
     } else if (
-      t instanceof HTMLInputElement &&
-      t.classList.contains(LABEL_CLASS.STYLE_COLLIDE_INPUT) &&
+      target instanceof HTMLInputElement &&
+      target.classList.contains(LABEL_CLASS.STYLE_COLLIDE_INPUT) &&
       available.has("labelCollide")
     ) {
-      apply({ collide: t.checked });
+      apply({ collide: target.checked });
     } else if (
-      t instanceof HTMLSelectElement &&
-      t.classList.contains(LABEL_CLASS.STYLE_FORMAT_SELECT) &&
+      target instanceof HTMLSelectElement &&
+      target.classList.contains(LABEL_CLASS.STYLE_FORMAT_SELECT) &&
       available.has("labelFormat")
     ) {
-      apply({ format: t.value });
+      apply({ format: target.value });
     } else {
       return;
     }

@@ -46,13 +46,10 @@
  * non-owner bare literal.
  */
 import { isEntry } from "../args.mjs";
-import { repoRoot } from "../build/build-path.mjs";
-import { collectSources, stripComments } from "./source-scan.mjs";
+import { repoRoot, resolveJsRoot } from "../build/build-path.mjs";
+import { collectSources, maskComments } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
-
-/** Production source root, relative to the repo root. */
-const JS_ROOT_REL = path.join("foliplus", "js");
 
 /** Python source root, relative to the repo root. The Python surface is a
  *  separate world from the TS import graph: a token spelled in a Python
@@ -84,17 +81,17 @@ const TOKEN_PREFIX = "foliplus-";
 
 /** Right-boundary for a token: not followed by another name character, so a
  *  longer class sharing the prefix never absorbs the match. */
-const TOKEN_SUFFIX = "(?![A-Za-z0-9_-])";
+const TOKEN_RIGHT_BOUNDARY = "(?![A-Za-z0-9_-])";
 
 /** Left-boundary: not preceded by another name character. Keeps
  *  `data-foliplus-*` and `--foliplus-*` out of the hit list. */
-const TOKEN_PREFIX_GUARD = "(?<![A-Za-z0-9_-])";
+const TOKEN_LEFT_BOUNDARY = "(?<![A-Za-z0-9_-])";
 
 /** All production TS files under JS_ROOT. */
 /** Strip Python docstrings (triple-quoted) + line comments so a mention in
  *  prose does not count as a hit. A class name documented in a docstring is
  *  not a spelling of the token in control code. */
-const stripPyComments = src =>
+const stripPyCommentsAndDocstrings = src =>
   src
     .replace(/"""[\s\S]*?"""/g, "")
     .replace(/'''[\s\S]*?'''/g, "")
@@ -111,17 +108,14 @@ const walkPy = (dir, acc = []) =>
     out: acc,
   });
 
-const prodFiles = root => collectSources(path.join(root, JS_ROOT_REL));
-
-/** Alias kept for the test surface: the shared `collectSources` is the walk. */
-const walk = dir => collectSources(dir);
+const prodFiles = root => collectSources(resolveJsRoot(root));
 
 /** Split a string-literal body into individual `foliplus-...` tokens. A
  *  composite value ("a foliplus-x foliplus-y") yields both tokens; a
  *  non-foliplus token ("is-dragging") yields none. */
 const tokensIn = literal => {
   const re = new RegExp(
-    `${TOKEN_PREFIX_GUARD + TOKEN_PREFIX}[a-z0-9]+(?:-[a-z0-9]+)*${TOKEN_SUFFIX}`,
+    `${TOKEN_LEFT_BOUNDARY + TOKEN_PREFIX}[a-z0-9]+(?:-[a-z0-9]+)*${TOKEN_RIGHT_BOUNDARY}`,
     "g",
   );
   return literal.match(re) ?? [];
@@ -159,7 +153,7 @@ const isOwnerFile = rel =>
  *  key, one string value) by convention and duplicate-class-def already
  *  enforces it, so a regex over the file body is sufficient. */
 const scanOwnerFile = (absPath, rel) => {
-  const text = stripComments(fs.readFileSync(absPath, "utf8"));
+  const text = maskComments(fs.readFileSync(absPath, "utf8"));
   const owners = [];
   const re = /:\s*"([^"\`]*)"/g;
   let match;
@@ -228,7 +222,7 @@ const scanConsumers = (root, ownerMap, { includeCore }) => {
     if (!includeCore && rel.startsWith("foliplus/js/core/")) continue;
     if (isOwnerFile(rel)) continue;
     if (EXCLUDED_DIR_PARTS.some(part => rel.split("/").includes(part))) continue;
-    const text = stripComments(fs.readFileSync(file, "utf8"));
+    const text = maskComments(fs.readFileSync(file, "utf8"));
     const re = /"([^"\`]*)"|'([^'\`]*)'|`([^`\\]*)`/g;
     let match;
     while ((match = re.exec(text)) !== null) {
@@ -262,7 +256,7 @@ const scanPyConsumers = (root, ownerMap) => {
   const hits = [];
   for (const file of pyFiles(root)) {
     const rel = path.relative(root, file).split(path.sep).join("/");
-    const text = stripPyComments(fs.readFileSync(file, "utf8"));
+    const text = stripPyCommentsAndDocstrings(fs.readFileSync(file, "utf8"));
     const re = /"([^"\n]*)"|'([^'\n]*)'/g;
     let match;
     while ((match = re.exec(text)) !== null) {
@@ -291,7 +285,7 @@ const scanUnownedConsumers = (root, ownerMap, { includeCore }) => {
     if (!includeCore && rel.startsWith("foliplus/js/core/")) continue;
     if (isOwnerFile(rel)) continue;
     if (EXCLUDED_DIR_PARTS.some(part => rel.split("/").includes(part))) continue;
-    const text = stripComments(fs.readFileSync(file, "utf8"));
+    const text = maskComments(fs.readFileSync(file, "utf8"));
     const re = /"([^"`]*)"|'([^'`]*)'|`([^`\\]*)`/g;
     let match;
     while ((match = re.exec(text)) !== null) {
@@ -315,7 +309,7 @@ const scanUnownedPyConsumers = (root, ownerMap) => {
   const hits = [];
   for (const file of pyFiles(root)) {
     const rel = path.relative(root, file).split(path.sep).join("/");
-    const text = stripPyComments(fs.readFileSync(file, "utf8"));
+    const text = stripPyCommentsAndDocstrings(fs.readFileSync(file, "utf8"));
     const re = /"([^"\n]*)"|'([^'\n]*)'/g;
     let match;
     while ((match = re.exec(text)) !== null) {
@@ -451,8 +445,7 @@ export {
   loadBaseline,
   scanPyConsumers,
   scanOwnerFile,
-  stripPyComments,
+  stripPyCommentsAndDocstrings,
   tokensIn,
-  walk,
   walkPy,
 };

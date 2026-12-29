@@ -32,17 +32,13 @@
 import { runCli } from "../args.mjs";
 import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { report } from "./report.mjs";
-import { SKIP_DIR, collectSources, stripComments } from "./source-scan.mjs";
+import { maskComments, walkTs } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 
-/** Walk a directory and return source files (`.ts`), skipping build dirs. */
-const walk = (dir, out = []) =>
-  collectSources(dir, { suffixes: [".ts"], skipDirs: SKIP_DIR, out });
-
 /** Files that declare the overlay contract (required, not violations). */
-const DECLARE_FILES = new Set([
+const DECLARATION_RELS = new Set([
   "foliplus/js/ui/listbox/dropdown.ts",
   "foliplus/js/ui/label/labelControl.ts",
   "foliplus/js/ui/form/rampForm.ts",
@@ -59,7 +55,7 @@ const normalizeUnicodeEscapes = src =>
 
 /** An `overlay` optional marker that may be separated from the `?` by
  *  whitespace or a comment (`overlay /* gap *\/ ?: unknown`). */
-const OVERLAY_OPTIONAL_WITH_COMMENTS =
+const OVERLAY_OPTIONAL_WITH_COMMENTS_RE =
   /overlay(?:(?:\s+|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*)*)\?/;
 
 /** Whether a source can hold one of the three violations.
@@ -79,8 +75,8 @@ const OVERLAY_OPTIONAL_WITH_COMMENTS =
 const canHoldViolation = src => {
   const text = normalizeUnicodeEscapes(src);
   if (text.includes("createDropdown")) return true;
-  if (OVERLAY_OPTIONAL_WITH_COMMENTS.test(text)) return true;
-  const stripped = normalizeUnicodeEscapes(stripComments(src));
+  if (OVERLAY_OPTIONAL_WITH_COMMENTS_RE.test(text)) return true;
+  const stripped = normalizeUnicodeEscapes(maskComments(src));
   return stripped.includes("createDropdown") || /overlay\s*\?/.test(stripped);
 };
 
@@ -122,11 +118,11 @@ const findOverlayContractViolations = (
   root = repoRoot(import.meta.url),
   stats = undefined,
 ) => {
-  const targets = walk(path.join(root, "foliplus", "js"));
+  const targets = walkTs(path.join(root, "foliplus", "js"));
   const hits = [];
   for (const file of targets) {
     const rel = path.relative(root, file).split(path.sep).join("/");
-    if (DECLARE_FILES.has(rel)) continue;
+    if (DECLARATION_RELS.has(rel)) continue;
     const content = fs.readFileSync(file, "utf8");
     // Cheap text prefilter before the AST (see canHoldViolation): all three
     // rules need either the `createDropdown` callee or an `overlay ?` token,
@@ -225,4 +221,4 @@ const main = (root = repoRoot(import.meta.url)) => {
 
 runCli(argv => main(resolveScanRoot(argv[0], import.meta.url)), import.meta.url);
 
-export { canHoldViolation, findOverlayContractViolations, main, walk };
+export { canHoldViolation, findOverlayContractViolations, main };

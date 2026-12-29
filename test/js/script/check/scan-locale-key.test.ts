@@ -9,9 +9,8 @@ import {
   isFullKey,
   main,
   prefixFor,
-  walk,
 } from "#script/check/scan-locale-key.mjs";
-import { stripComments } from "#script/check/source-scan.mjs";
+import { maskComments, walkSources } from "#script/check/source-scan.mjs";
 
 // scan-locale-key.mjs — the locale-key scanner drives the Python test suite's
 // _JS_USED_KEYS derivation. Test the pure extractors/collectors against
@@ -37,9 +36,11 @@ describe("walk", () => {
       }
       mkdirSync(join(dir, "keep"), { recursive: true });
       writeFileSync(join(dir, "keep", "a.ts"), "export {};");
-      expect(walk(dir).map(f => f.slice(dir.length).replace(/\\/g, "/"))).toEqual([
-        "/keep/a.ts",
-      ]);
+      expect(
+        walkSources(dir, { suffixes: [".ts", ".tsx"] }).map(f =>
+          f.slice(dir.length).replace(/\\/g, "/"),
+        ),
+      ).toEqual(["/keep/a.ts"]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -59,10 +60,10 @@ describe("prefixFor", () => {
   });
 });
 
-describe("stripComments", () => {
+describe("maskComments", () => {
   it("removes block and line comments", () => {
     const src = 'T("a") /* block */ // line\nT("b")';
-    const stripped = stripComments(src);
+    const stripped = maskComments(src);
     expect(stripped).not.toContain("block");
     expect(stripped).not.toContain("line");
     expect(stripped).toContain('T("a")');
@@ -72,10 +73,10 @@ describe("stripComments", () => {
   it("keeps // inside a string (the shared stripper is string-aware)", () => {
     // The one stripper lives in script/check/source-scan.mjs and does not
     // truncate a URL, so a locale key after it on the same line stays visible.
-    expect(stripComments('const x = "http://example.com";')).toBe(
+    expect(maskComments('const x = "http://example.com";')).toBe(
       'const x = "http://example.com";',
     );
-    expect(stripComments('T("a") // trailing comment').trim()).toBe('T("a")');
+    expect(maskComments('T("a") // trailing comment').trim()).toBe('T("a")');
   });
 });
 
@@ -200,7 +201,7 @@ describe("collectAll / walk", () => {
       writeFileSync(join(root, "node_modules", "dep", "x.ts"), 'T("hidden")');
       writeFileSync(join(root, "dist", "y.ts"), 'T("bundled")');
       writeFileSync(join(root, "a.ts"), '_("visible")');
-      const files = walk(root);
+      const files = walkSources(root, { suffixes: [".ts", ".tsx"] });
       expect(files.length).toBe(1);
       expect(collectAll(root)).toEqual(["visible"]);
     } finally {

@@ -243,7 +243,7 @@ const attachMenuController = (
   // LAYER_DELETED, so the "Removed" in this name is historical. The whole
   // *RemovedUnsub family (attrs/rename/style) shares the stale suffix; renaming
   // the family is deferred to the naming-unification pass.
-  ui.overlayPanel.menuRemovedUnsub = subscribeLayerTearDown(ui, extras.layerId, () => {
+  ui.overlayPanel.menuTearDownUnsub = subscribeLayerTearDown(ui, extras.layerId, () => {
     closeMoreMenu(ui, false);
   });
   // The dismissal contract and registry identity live on the controller
@@ -255,7 +255,7 @@ const attachMenuController = (
   // Position the menu against its owning row now that it is in the DOM, and
   // keep it re-placed on scroll / resize / row expand-collapse while open.
   placeMoreMenu(ui);
-  ui.overlayPanel.menuReposition = scheduleMoreMenu(ui);
+  ui.overlayPanel.menuRepositionCleanup = scheduleMoreMenu(ui);
 
   // Focus the first menu item so Enter/Space activate it and Escape closes.
   // The head is Filter when supported, Style otherwise — both are reversible
@@ -357,7 +357,7 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
   // use, so the entry can never enable a panel whose rows would not render
   // (or vice versa) — and it cannot drift from the panel's dimension list.
   const cap = styleCapability(ui, layerId);
-  const canConfigure = Object.values(cap.dims).some(Boolean) || cap.styleDelegation;
+  const canConfigure = Object.values(cap.dims).some(Boolean) || cap.canDelegateStyle;
   const styleDisabled = isGroup || focusReason === "hidden" || !canConfigure;
 
   menu.appendChild(
@@ -636,12 +636,12 @@ const activateDeleteItem = (ui: LayerUI, menuItem: HTMLElement): boolean => {
 
 const closeMoreMenu = (ui: LayerUI, setFocus: boolean) => {
   const open = ui.overlayPanel.activeMenu;
-  ui.overlayPanel.menuRemovedUnsub?.();
-  ui.overlayPanel.menuRemovedUnsub = null;
+  ui.overlayPanel.menuTearDownUnsub?.();
+  ui.overlayPanel.menuTearDownUnsub = null;
   ui.overlayPanel.menuOverlayUnregister?.();
   ui.overlayPanel.menuOverlayUnregister = null;
-  ui.overlayPanel.menuReposition?.();
-  ui.overlayPanel.menuReposition = null;
+  ui.overlayPanel.menuRepositionCleanup?.();
+  ui.overlayPanel.menuRepositionCleanup = null;
   if (!open) return;
   // Clear the state before removing: the removal can trigger the menu's own
   // focusout, which calls closeMoreMenu again — that re-entrant pass must see

@@ -211,8 +211,8 @@ class ViewParser {
         // present() admitted this row, and ids/byId come from the same
         // registry snapshot, so the lookup cannot miss (same invariant as the
         // non-null layer id above).
-        const info = byId.get(layerIdOf(r.key)!)!;
-        entries[role].push({ kind: ORDER_KIND.LAYER, layer: info });
+        const layerInfo = byId.get(layerIdOf(r.key)!)!;
+        entries[role].push({ kind: ORDER_KIND.LAYER, layer: layerInfo });
         continue;
       }
       // resolveView pushes a branch row and its branch face in the same walk
@@ -319,9 +319,9 @@ const projectFolderViewFrom = (
   for (const id of byId.keys()) {
     const key = layerKeyOf(id);
     // Iterating the map's own keys: every value is defined.
-    const info = byId.get(id)!;
+    const layerInfo = byId.get(id)!;
     const node = doc.nodes[key];
-    members[id] = { role: info.role, folder: bare(node?.parent ?? "") };
+    members[id] = { role: layerInfo.role, folder: bare(node?.parent ?? "") };
   }
   // A branch row belongs to the role(s) of its live members; an empty folder
   // keeps its creation role (see below). Layer rows join the role of their

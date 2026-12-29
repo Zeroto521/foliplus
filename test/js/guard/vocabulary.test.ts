@@ -1,4 +1,4 @@
-import { stripComments, walkFiles } from "./kit/sourceScan.js";
+import { maskComments, walkFiles } from "./kit/sourceScan.js";
 import { codeOnlyLiterals } from "./kit/vocabularyScan.js";
 // test/js/script/check/vocabulary — guard that LayerRole is the single word for the
 // overlay/base grouping, with no `section` middle-layer.
@@ -191,7 +191,7 @@ describe("role vocabulary is never hand-rolled", () => {
     for (const { rel, src } of scannedSources()) {
       if (!rel.startsWith("foliplus/js/") || !rel.endsWith(".ts")) continue;
       if (ROLE_UNION_ALLOWED.has(rel)) continue;
-      if (ROLE_UNION.test(stripComments(src))) hits.push(rel);
+      if (ROLE_UNION.test(maskComments(src))) hits.push(rel);
     }
     expect(
       hits,
@@ -201,7 +201,7 @@ describe("role vocabulary is never hand-rolled", () => {
 
   it("keeps the config-schema allowlist honest (no stale entry)", () => {
     for (const rel of ROLE_UNION_ALLOWED) {
-      const src = stripComments(scannedSources().find(s => s.rel === rel)?.src ?? "");
+      const src = maskComments(scannedSources().find(s => s.rel === rel)?.src ?? "");
       expect(ROLE_UNION.test(src), `${rel} no longer spells the role union`).toBe(true);
     }
   });

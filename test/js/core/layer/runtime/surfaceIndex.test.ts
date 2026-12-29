@@ -71,8 +71,15 @@ describe("SurfaceIndex", () => {
     expect(index.surfaces.size).toBe(2);
     expect([...index.surfaces.keys()]).toEqual(["a", "b"]);
     const walked: string[] = [];
-    index.surfaces.forEach((surface, id) => walked.push(`${id}:${surface.id}`));
+    let seenThird: unknown;
+    index.surfaces.forEach((surface, id, map) => {
+      walked.push(`${id}:${surface.id}`);
+      seenThird = map;
+    });
     expect(walked).toEqual(["a:a", "b:b"]);
+    // The third argument is the read-only facade, never the mutable backing
+    // map: a consumer must not reach a writable handle through forEach.
+    expect((seenThird as unknown as Record<string, unknown>).set).toBeUndefined();
     expect([...index.surfaces]).toEqual([...index.surfaces.entries()]);
     // The view has no write half at all, not a type-level-only one.
     const view = index.surfaces as unknown as Record<string, unknown>;

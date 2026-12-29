@@ -306,7 +306,6 @@ describe("source pins", () => {
       "applyIconStyles",
       "attributionEntries",
       "destroyPane",
-      "detachMarkerIcons",
       "getRendererContainer",
       "getRendererFor",
       "hasAttachedPath",
@@ -323,6 +322,7 @@ describe("source pins", () => {
       "primeControlMap",
       "refreshAttributions",
       "reinitInteraction",
+      "removeMarkerIcons",
       "scaleUpdateFn",
       "setPopupCloseTitle",
     ]);

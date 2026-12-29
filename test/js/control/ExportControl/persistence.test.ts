@@ -339,7 +339,7 @@ describe("persistenceMethods — restoreFromSavedBounds", () => {
   it("shows the crop box and schedules the saved-geo apply for the next frame", () => {
     manager.cropState = {
       rect: { left: 10, top: 10, width: 100, height: 100 },
-      locked: false,
+      isLocked: false,
       box: document.createElement("div"),
       geoBounds: null,
     };
@@ -368,7 +368,7 @@ describe("persistenceMethods — restoreFromSavedBounds", () => {
   it("skips applying saved geo bounds when the crop state is already locked", () => {
     manager.cropState = {
       rect: { left: 10, top: 10, width: 100, height: 100 },
-      locked: true,
+      isLocked: true,
       box: document.createElement("div"),
       geoBounds: null,
     };
@@ -384,7 +384,7 @@ describe("persistenceMethods — restoreFromSavedBounds", () => {
   it("skips applying saved geo bounds when no saved bounds are present", () => {
     manager.cropState = {
       rect: { left: 10, top: 10, width: 100, height: 100 },
-      locked: false,
+      isLocked: false,
       box: document.createElement("div"),
       geoBounds: null,
     };
@@ -397,7 +397,7 @@ describe("persistenceMethods — restoreFromSavedBounds", () => {
   it("locks the crop box, records saved geo bounds, and shows the restore hint on the happy path", () => {
     manager.cropState = {
       rect: { left: 10, top: 10, width: 100, height: 100 },
-      locked: false,
+      isLocked: false,
       box: document.createElement("div"),
       geoBounds: null,
     };
@@ -444,7 +444,7 @@ describe("persistenceMethods — onMapChange", () => {
   it("onMapChange returns early when the crop is unlocked", () => {
     manager.cropState = {
       rect: { left: 10, top: 10, width: 100, height: 100 },
-      locked: false,
+      isLocked: false,
       box: document.createElement("div"),
       geoBounds: null,
     };
@@ -455,7 +455,7 @@ describe("persistenceMethods — onMapChange", () => {
   it("onMapChange recomputes the rect from geo bounds and re-checks the pixel limit", () => {
     manager.cropState = {
       rect: { left: 10, top: 10, width: 100, height: 100 },
-      locked: true,
+      isLocked: true,
       box: document.createElement("div"),
       geoBounds: {
         nw: { lat: 41.0, lng: -75.0 },
@@ -473,7 +473,7 @@ describe("persistenceMethods — onMapChange", () => {
   it("onMapChange with skipHint=true suppresses the size hint update", () => {
     manager.cropState = {
       rect: { left: 10, top: 10, width: 100, height: 100 },
-      locked: true,
+      isLocked: true,
       box: document.createElement("div"),
       geoBounds: {
         nw: { lat: 41.0, lng: -75.0 },

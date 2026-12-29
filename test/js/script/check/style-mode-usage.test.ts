@@ -2,13 +2,13 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { walkTs } from "#script/check/source-scan.mjs";
 import {
-  check,
   classifyLine,
   inventory,
   legacyAliasCheck,
   main,
-  walk,
+  migrationCheck,
 } from "#script/check/style-mode-usage.mjs";
 
 // step 4 survey + migration-completeness gate: style-mode-usage.mjs
@@ -104,7 +104,7 @@ describe("style-mode-usage inventory", () => {
       "core/layer/intent.ts",
       "if (m === FILL_MODE.VALUE) {}\nconst f = (m: FillMode) => m;\n",
     );
-    const { failing } = check(dir) as unknown as { failing: boolean };
+    const { failing } = migrationCheck(dir) as unknown as { failing: boolean };
     rmSync(dir, { recursive: true, force: true });
     expect(failing).toBe(true);
   });
@@ -114,7 +114,7 @@ describe("style-mode-usage inventory", () => {
       "core/layer/intent.ts",
       'const STYLE_MODE = { SOLID: "solid" };\n// FILL_MODE comment stays\n',
     );
-    const { failing } = check(dir) as unknown as { failing: boolean };
+    const { failing } = migrationCheck(dir) as unknown as { failing: boolean };
     rmSync(dir, { recursive: true, force: true });
     expect(failing).toBe(false);
   });
@@ -206,7 +206,7 @@ describe("style-mode-usage CLI dispatch and edge cases", () => {
   });
 
   it("walk fails loudly on a missing directory", () => {
-    expect(() => walk("C:/no-such-dir-xyz")).toThrow(/cannot read/);
+    expect(() => walkTs("C:/no-such-dir-xyz")).toThrow(/cannot read/);
   });
 
   it("main --check-legacy-alias returns 0 on a clean tree", () => {
@@ -291,7 +291,7 @@ describe("style-mode-usage remaining branch coverage", () => {
       "core/.git": "",
       "core/node_modules": "",
     });
-    const files = walk(dir);
+    const files = walkTs(dir);
     expect(files.some(f => f.endsWith("intent.ts"))).toBe(true);
     expect(files.some(f => f.endsWith("note.txt"))).toBe(false);
     expect(files.some(f => f.includes("node_modules"))).toBe(false);
@@ -300,7 +300,7 @@ describe("style-mode-usage remaining branch coverage", () => {
 
   it("check reports failing on a tree with a violation", () => {
     const dir = synth("core/layer/intent.ts", "const m = FILL_MODE.VALUE;");
-    const r = check(dir) as unknown as { failing: boolean };
+    const r = migrationCheck(dir) as unknown as { failing: boolean };
     rmSync(dir, { recursive: true, force: true });
     expect(r.failing).toBe(true);
   });
@@ -317,7 +317,7 @@ describe("style-mode-usage remaining branch coverage", () => {
     expect(intentHits.length).toBeGreaterThanOrEqual(1);
   });
 
-  it("stripComments keeps a // comment that precedes a /* block on the same line", () => {
+  it("maskComments keeps a // comment that precedes a /* block on the same line", () => {
     const dir = synthMany({
       "foliplus/js/control/LayerControl/persistence/index.ts":
         "const m = data.fillStyleMode; // note /* fillMode */ extra\n",
@@ -351,7 +351,7 @@ describe("style-mode-usage remaining branch coverage", () => {
     const dir = synthMany({
       "core/layer/intent.ts": "const m: FillMode = FILL_MODE.VALUE;\n",
     });
-    const r = check(dir) as unknown as {
+    const r = migrationCheck(dir) as unknown as {
       failing: boolean;
       perFace: Record<string, { value: number; type: number }>;
     };

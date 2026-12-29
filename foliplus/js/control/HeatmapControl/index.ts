@@ -70,7 +70,7 @@ class HeatmapControl extends defineControl<never, ConfigHeatmap>({
     return this.manager;
   }
 
-  buildDOM() {
+  buildDom() {
     const { container, ctrl, panelContent, destroy } = createPanelControl({
       cssClass: CONST.CLASSES.HEATMAP_CTRL,
       isolate: isolatePanelElement,
@@ -103,7 +103,7 @@ class HeatmapControl extends defineControl<never, ConfigHeatmap>({
       exclusiveGroup: "map:panel",
       canClose: () => this.config.collapse_on_outside !== false,
     });
-    // See LayerControl.buildDOM: keeps the factory's document-level listeners
+    // See LayerControl.buildDom: keeps the factory's document-level listeners
     // from outliving a control that is removed but not garbage-collected.
     // Returns the cleanup (must not call it now): executing the body would
     // detach the registry entry at build time.
@@ -220,7 +220,7 @@ class HeatmapControl extends defineControl<never, ConfigHeatmap>({
 }
 
 // Instantiate control, then add to map. The initial layer scan runs inside
-// buildDOM (startScan), so a destroy + re-add re-scans instead of stalling.
+// buildDom (startScan), so a destroy + re-add re-scans instead of stalling.
 const heatmapCtrl = new HeatmapControl({ position: CONFIG.position });
 
 heatmapCtrl.addTo(map);
