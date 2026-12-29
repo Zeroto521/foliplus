@@ -128,7 +128,7 @@ const applyMarkerColorToLayer = (ui: LayerUI, layerId: string): void => {
     iconColor,
     opacity,
     panelGlyphPrefix(ui),
-    declaredIconSizeOf(layer),
+    declaredIconSizeOf(layer, layerId),
   );
 };
 /** Write the layer's chassis color and replay the walk.
@@ -212,7 +212,7 @@ const resetLayerMarkerColor = (ui: LayerUI, layerId: string): void => {
       iconColor,
       undefined,
       panelGlyphPrefix(ui),
-      declaredIconSizeOf(layer),
+      declaredIconSizeOf(layer, layerId),
     );
   } else {
     // No author chassis: restore the author icon, then re-apply a user glyph
@@ -228,7 +228,7 @@ const resetLayerMarkerColor = (ui: LayerUI, layerId: string): void => {
         iconColor,
         undefined,
         panelGlyphPrefix(ui),
-        declaredIconSizeOf(layer),
+        declaredIconSizeOf(layer, layerId),
       );
     }
   }
@@ -267,7 +267,7 @@ const replayDeclaredMarkerColor = (ui: LayerUI, layerId: string): void => {
       declaredIconOf(layer, layerId)?.color,
       undefined,
       panelGlyphPrefix(ui),
-      declaredIconSizeOf(layer),
+      declaredIconSizeOf(layer, layerId),
     );
   }
   declaredReplayGate.mark(ui, layerId);

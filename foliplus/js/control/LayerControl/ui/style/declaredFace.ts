@@ -19,8 +19,9 @@ const declaredIconOf = (
 ): DeclaredIconFace | undefined => readDeclaredIcon(layer, layerId).declared;
 
 /** The author-declared icon pixel size, or undefined when the layer declares
- *  none. Same one-projection rule as {@link declaredIconOf}. */
-const declaredIconSizeOf = (layer: unknown): number | undefined =>
-  readDeclaredIconSize(layer).declared;
+ *  none. Same one-projection rule as {@link declaredIconOf}; the layerId is
+ *  forwarded so the declared reader names its warnings. */
+const declaredIconSizeOf = (layer: unknown, layerId?: string): number | undefined =>
+  readDeclaredIconSize(layer, layerId).declared;
 
 export { declaredIconOf, declaredIconSizeOf };
