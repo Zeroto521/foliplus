@@ -1,5 +1,5 @@
+import { seed } from "#test/control/LayerControl/seed.fixture.js";
 import { asDouble } from "#test/fixture.js";
-import { seed } from "../../seed.fixture.js";
 import {
   findItem,
   initFixture,
@@ -51,7 +51,7 @@ const mockUI: LayerUI = makeDerivedUI({
       load: () => ({}),
       schedule: () => {},
     },
-    replaySavedOrder: () => {},
+    reapplyCurrentDoc: () => {},
   },
   T: (key: string) => key,
   uiContainer: document.createElement("div"),

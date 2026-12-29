@@ -1,5 +1,5 @@
 // test/js/core/layer/query/api — facade delegation and no-bypass pins.
-import { asDouble } from "../../fixture.js";
+import { asDouble } from "#test/core/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { type Command, forwardDispatch, layerQueryOf } from "#core/layer/index.js";
 

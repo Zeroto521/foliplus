@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/ui/style/state.fixture — shared stubs for the state aspect suites.
-import { asDouble } from "../../fixture.js";
+import { asDouble } from "#test/control/fixture.js";
 import type { PaneSpec } from "#core/layer/index.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 import type { LayerOverride } from "#control/LayerControl/type.js";

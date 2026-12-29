@@ -78,10 +78,11 @@ const isMigratableLeaf = (leaf: unknown): boolean =>
 
 /** Read one fact about a value; a throwing getter answers nothing. */
 /** Every DOM element the layer can paint through, from the fields real
- *  Leaflet fills: `getElement()` (marker `_icon`, ImageOverlay `_image`,
- *  Path `_path`), the marker's drop shadow, and the GridLayer container.
- *  Containers are descended via `eachLayer`; their own (non-)element is
- *  skipped — a group paints through its leaves alone. */
+ *  Leaflet fills: `getElement()` (marker `_icon`, Path `_path`) and the
+ *  ImageOverlay <img> (read through `imageOverlayElementOf` in the leaflet
+ *  adapter, never `_image` here), the marker's drop shadow, and the GridLayer
+ *  container. Containers are descended via `eachLayer`; their own (non-)
+ *  element is skipped — a group paints through its leaves alone. */
 const visibleDomOf = (layer: L.Layer): HTMLElement[] => {
   const out: HTMLElement[] = [];
   const visit = (node: L.Layer): void => {

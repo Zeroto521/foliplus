@@ -158,5 +158,4 @@ export {
   readTestFilterRecord,
   restoreTestFilter,
   testFilterRuntimeOf,
-  testFilterRuntimeOf as testFilterStoreOf,
 };

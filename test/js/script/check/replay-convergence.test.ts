@@ -49,7 +49,10 @@ describe("convergence vocabularies", () => {
   it("lists every per-dimension replay function the guard watches", () => {
     expect(DIMENSION_REPLAY_CALL_NAMES).toContain("replayFilter");
     expect(DIMENSION_REPLAY_CALL_NAMES).toContain("applyIntentState");
-    expect(DIMENSION_REPLAY_CALL_NAMES).toContain("replaySavedOrder");
+    // The unified order replay (reapplyCurrentDoc) is deliberately absent:
+    // it is a first-class replay entry with callers across the boot tail, the
+    // order-command save boundary and the UI state shell, not a per-dimension
+    // leaf that must converge on replayStoredState / replayStoredStateAll.
   });
 
   it("sanctions exactly the replay entries and the style-dims helper", () => {

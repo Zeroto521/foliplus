@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/ui/style/state.persist — intent-store persistence and author folder derivation.
-import { asInvalidInput } from "../../fixture.js";
+import { asInvalidInput } from "#test/control/fixture.js";
 import {
   GridLayer,
   TEST_ENV,
@@ -304,7 +304,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
         label: { configEntries: () => [] },
         layerRegistry: new Map(),
         layers: [],
-        replaySavedOrder: vi.fn(),
+        reapplyCurrentDoc: vi.fn(),
         map: { getContainer: () => document.createElement("div") },
       },
       focusController: { focusingLayerId: null },

@@ -6,8 +6,8 @@ import { makeConfig as makeControlConfig } from "#test/configFixture.js";
 import {
   configureTestFilterStore,
   restoreTestFilter,
-  testFilterStoreOf,
-} from "../../filterStore.fixture.js";
+  testFilterRuntimeOf,
+} from "#test/filterStore.fixture.js";
 import { configFactoryFor } from "../fixture.js";
 import { vi } from "vitest";
 import { EVENTS, type ensureEvents } from "#core/event/index.js";
@@ -352,8 +352,8 @@ export const fsDeclare = (
 export const fsSources = (m: HeatmapManager, layerId: string): readonly string[] =>
   rawFilterStoreOf(m).sources(layerId);
 const rawFilterStoreOf = (m: HeatmapManager) =>
-  (m.layerApi as { __testStore?: ReturnType<typeof testFilterStoreOf> }).__testStore ??
-  testFilterStoreOf(m.map);
+  (m.layerApi as { __testStore?: ReturnType<typeof testFilterRuntimeOf> })
+    .__testStore ?? testFilterRuntimeOf(m.map);
 /** Count of sources carrying a filter value (committed or declared). */
 export const fsSize = (m: HeatmapManager) =>
   rawFilterStoreOf(m)

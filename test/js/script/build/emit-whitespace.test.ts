@@ -6,7 +6,7 @@
 // driven through an injected environment so its branches are exercised
 // in-process; the last case spawns the real CLI to cover the direct-execution
 // line a unit test cannot reach.
-import { runCli as runScript } from "../../fixture.js";
+import { runCli as runScript } from "#test/fixture.js";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

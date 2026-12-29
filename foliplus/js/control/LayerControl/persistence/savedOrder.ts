@@ -26,11 +26,10 @@ interface PersistenceSavedOrderDeps {
 const createPersistenceSavedOrder = (deps: PersistenceSavedOrderDeps) => {
   const { docOf, apply, uiOf, filterHostOf, registryOf } = deps;
 
-  // The three names below are the same one replay step — re-apply the current
-  // order doc so the registry follows the persisted ranks (force, no record) —
-  // reached through three public entry points. Each name documents a different
-  // caller intent (boot order load, the order-command save boundary, the
-  // post-drag re-derivation), but they share one body so the replay semantics
+  // The one replay step — re-apply the current order doc so the registry
+  // follows the persisted ranks (force, no record). Every caller intent
+  // (boot order load, the order-command save boundary, the post-drag
+  // re-derivation) routes through this single entry, so the replay semantics
   // cannot drift between them. The doc is the single order source: the
   // registry is a derived cache, so a raw registry reorder never writes back
   // into the doc; every real order change goes through applyCommand with its
@@ -42,9 +41,6 @@ const createPersistenceSavedOrder = (deps: PersistenceSavedOrderDeps) => {
       opts: { persist: false, force: true },
     });
   };
-  const loadSavedOrder = reapplyCurrentDoc;
-  const reapplyOrder = reapplyCurrentDoc;
-  const replaySavedOrder = reapplyCurrentDoc;
 
   /** The single replay entry for every stored dimension of one layer.
    *  Both registration paths — construction-seeded (A) and layeradd /
@@ -83,9 +79,7 @@ const createPersistenceSavedOrder = (deps: PersistenceSavedOrderDeps) => {
   };
 
   return {
-    loadSavedOrder,
-    reapplyOrder,
-    replaySavedOrder,
+    reapplyCurrentDoc,
     replayStoredState,
     replayStoredStateAll,
   };

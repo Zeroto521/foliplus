@@ -58,7 +58,6 @@ import path from "node:path";
 
 const DEFAULT_BASE = "origin/main";
 const [DEFAULT_COVERAGE_FILE, DEFAULT_LCOV_FILE] = DEFAULT_JS_REPORTS;
-const DEFAULT_PY_COVERAGE_FILE = DEFAULT_PY_REPORT;
 
 /**
  * A changed file counts toward the patch only when vitest can cover it
@@ -448,7 +447,7 @@ const CLI_SPEC = {
   coverage: { type: "string", default: DEFAULT_COVERAGE_FILE, desc: "LCOV report" },
   "py-coverage": {
     type: "string",
-    default: DEFAULT_PY_COVERAGE_FILE,
+    default: DEFAULT_PY_REPORT,
     desc: "Python coverage report",
   },
   cwd: { type: "string", default: repoRoot(import.meta.url), desc: "Repository root" },

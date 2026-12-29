@@ -3,7 +3,7 @@
 // the version and rebuilds the table once even though the counts do not change:
 // the version funnel is deliberately coarse (one version for all order writes)
 // rather than a second fingerprint that would have to exclude display names.
-import { orderFromRoles } from "../../controller.fixture.js";
+import { orderFromRoles } from "#test/control/LayerControl/controller.fixture.js";
 import { initFixture, polygonLayer } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ROLE } from "#core/layer/index.js";

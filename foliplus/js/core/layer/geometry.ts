@@ -11,6 +11,7 @@
 import * as CONST from "./const.js";
 import type { LabelAwareLayer } from "./model/type.js";
 import { walkLeaf } from "./runtime/walkLeaf.js";
+import { eventParentsOf } from "#core/leafletAdapter.js";
 
 /** A point-capable leaf: any layer that can answer a coordinate. The contract
  *  is the capability (`getLatLng`), not the class: L.Marker, L.CircleMarker,
@@ -20,20 +21,20 @@ import { walkLeaf } from "./runtime/walkLeaf.js";
 type PointGeometryLeaf = L.Layer & { getLatLng: () => L.LatLng };
 
 /** The private parent registry Leaflet 1.9 FeatureGroup.addLayer fills via
- *  addEventParent. GeoJSON puts a MultiPoint/GeometryCollection feature on the
- *  FeatureGroup it builds, while the child leaves only carry `_eventParents`.
- *  This is a best-effort inheritance fallback, not the primary contract: a
- *  leaf's own `.feature` always wins, and a future Leaflet that stops keeping
- *  `_eventParents` would simply lose the inherited envelope (the leaf's own
- *  geometry/capability still decides its family). */
+ *  addEventParent is read through the leaflet adapter (`eventParentsOf`), not
+ *  named here. GeoJSON puts a MultiPoint/GeometryCollection feature on the
+ *  FeatureGroup it builds, while the child leaves only carry that parent
+ *  registry. This is a best-effort inheritance fallback, not the primary
+ *  contract: a leaf's own `.feature` always wins, and a future Leaflet that
+ *  stops keeping the parent registry would simply lose the inherited envelope
+ *  (the leaf's own geometry/capability still decides its family). */
 type FeatureBearing = L.Layer & {
   feature?: GeoJSON.Feature;
-  _eventParents?: Record<number, L.Layer>;
 };
 
 /** Deepest ancestor chain pointFeatureOf walks. MultiPoint/GeometryCollection
  *  nests at most a couple of FeatureGroups; the cap plus the visited set make
- *  a cyclic or hostile `_eventParents` graph finite. */
+ *  a cyclic or hostile parent-registry graph finite. */
 const MAX_FEATURE_ANCESTOR_DEPTH = 32;
 
 const isObjectLike = (value: unknown): value is object =>
@@ -77,11 +78,11 @@ const isPointGeometryLeaf = (leaf: unknown): leaf is PointGeometryLeaf => {
 };
 
 /** The GeoJSON feature a leaf carries: its own `.feature` first, otherwise the
- *  first ancestor feature reachable through Leaflet's `_eventParents` parent
+ *  first ancestor feature reachable through Leaflet's parent registry
  *  links (breadth-first, cycle/depth guarded). Returns undefined for a leaf
  *  without an envelope. The read is a query: null/non-object input is safe. */
 const collectParents = (
-  record: Record<number, L.Layer> | undefined,
+  record: Record<number, L.Layer> | null | undefined,
   seen: Set<object>,
   into: L.Layer[],
 ): void => {
@@ -97,7 +98,7 @@ const pointFeatureOf = (leaf: unknown): GeoJSON.Feature | undefined => {
   if (!isObjectLike(leaf)) return undefined;
   const own = (leaf as FeatureBearing).feature;
   if (own) return own;
-  const parents = (leaf as FeatureBearing)._eventParents;
+  const parents = eventParentsOf(leaf as L.Layer);
   if (!parents) return undefined;
   const seen = new Set<object>([leaf]);
   let level: L.Layer[] = [];
@@ -112,7 +113,7 @@ const pointFeatureOf = (leaf: unknown): GeoJSON.Feature | undefined => {
       const inherited = (parent as FeatureBearing).feature;
       if (inherited) return inherited;
       if (depth < MAX_FEATURE_ANCESTOR_DEPTH) {
-        collectParents((parent as FeatureBearing)._eventParents, seen, next);
+        collectParents(eventParentsOf(parent), seen, next);
       }
     }
     level = next;
