@@ -117,7 +117,7 @@
   {
     "file": "test/js/control/LayerControl/ui/state.persist.test.ts",
     "reason": "Main fixture reads/seeds the pre-aggregation envelope; this branch rewrites it for the single layer_doc record (version 1, record.ui.foldedRoles / foldedFolders / panelOpen). The scenario and its assertions are preserved; no main test intent was reverted.",
-    "mainBlob": "5fc215a6c9664a82e61769b28fe70fdd3b4191f2"
+    "mainBlob": "1044ebe7d48b28532c862d850f0d78996407767f"
   },
   {
     "file": "test/js/control/LayerControl/ui/state.test.ts",
@@ -522,12 +522,12 @@
   {
     "file": "test/js/control/LayerControl/ui/state.persist.test.ts",
     "reason": "PR #2634 D renames the is_* persisted keys in the LayerControl ui state scenario; main's other assertions are preserved verbatim by the merge, so the fidelity delta is PR-owned, not a reverted main change.",
-    "mainBlob": "ed14d4078913e6450ff4f6aff59ff20feb59bf6e"
+    "mainBlob": "1044ebe7d48b28532c862d850f0d78996407767f"
   },
   {
     "file": "test/js/control/LayerControl/ui/style/index.test.ts",
     "reason": "PR #2634 D renames the is_* kwarg reads in the style scenario; main's other assertions are preserved verbatim by the merge, so the fidelity delta is PR-owned, not a reverted main change.",
-    "mainBlob": "ed9c450a3e22d9380fe81e1b2a219fd82cc232fe"
+    "mainBlob": "cb09e05a066a2c9dd6c8f5468d250f30ddf329dc"
   },
   {
     "file": "test/js/control/LayerControl/ui/style/registry.test.ts",
@@ -543,5 +543,30 @@
     "file": "test/python/guard/test_locale.py",
     "reason": "PR #2634 D renames the page-level panel_open kwarg to is_panel_open and keeps the locale key foliplus.label_collide; main's other locale assertions are preserved verbatim by the merge, so the fidelity delta is PR-owned, not a reverted main change.",
     "mainBlob": "dc906b62e2b704e51eb0dfe316833fc264cf92ab"
+  },
+  {
+    "file": "foliplus/js/control/HeatmapControl/manager/persistence.ts",
+    "reason": "Main #2635 renamed the parseSavedConfig local `data` to `rawFields`; PR #2634 D renames the persisted Heatmap `labelShow` key to `isLabelShown` on top of the merged tree. The merge carries main's `rawFields` rename verbatim and applies the reviewed is_ key, so the fidelity delta is PR-owned, not a reverted main change.",
+    "mainBlob": "59bceb3cf948438f0aec4cbfd36e60e349c5e3c8"
+  },
+  {
+    "file": "foliplus/js/control/LayerControl/ui/style/index.ts",
+    "reason": "Main #2635 renamed the change-event local `t` to `target`; PR #2634 D renames the label patch key `collide` to `is_collision_avoided` on top of the merged tree. The merge keeps main's `target` name and applies the reviewed is_ key, so the fidelity delta is PR-owned, not a reverted main change.",
+    "mainBlob": "afb2657331e0489105546907e52b837848bf44db"
+  },
+  {
+    "file": "foliplus/js/ui/label/labelControl.ts",
+    "reason": "Main #2635 renamed the change-event local `t` to `target`; PR #2634 D renames the label patch keys `show` to `is_shown` and `collide` to `is_collision_avoided` on top of the merged tree. The merge keeps main's `target` name and applies the reviewed is_ keys, so the fidelity delta is PR-owned, not a reverted main change.",
+    "mainBlob": "d799c978d4526b93a26d420485b33477db70236f"
+  },
+  {
+    "file": "test/js/control/ExportControl/crop.test.ts",
+    "reason": "Main #2635 renamed the crop flag field `pixelOverLimit` to `isPixelOverLimit`; PR #2634 D renames the CONFIG `max_pixels` key to `maxPixels` on top of the merged tree. The merge keeps main's `isPixelOverLimit` assertion and applies the reviewed camelCase config key, so the fidelity delta is PR-owned, not a reverted main change.",
+    "mainBlob": "ff43f24438638e71891e658040932b8c67a98565"
+  },
+  {
+    "file": "script/check/merge-fidelity-allowlist.json",
+    "reason": "Main added the type.ts provenance entry (#2636 realignment); PR #2634's merge resolves the same entry by combining both reviewed reasons and re-pinning to main's current blob. Every entry from both sides is kept; the self pin follows main's current blob so a later main hunk resurfaces instead of being suppressed.",
+    "mainBlob": "ad49be77db2e31c24559605510d5a158b5170b39"
   }
 ]
