@@ -11,7 +11,8 @@
 // at the 2000-node ceiling that is roughly 32 KB of extra localStorage, a bounded
 // cost with no separate quota monitor (the platform record writer already reports
 // storage failures to its caller).
-import { type OrderDoc, sanitizeOrderDoc } from "../doc.js";
+import { sanitizeOrderDoc } from "../doc.js";
+import type { OrderDoc } from "../type.js";
 import { LAYER_DOC_DOMAIN, layerDocDomainOf } from "./record.js";
 import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
 import type { MapLike } from "#platform/type.js";

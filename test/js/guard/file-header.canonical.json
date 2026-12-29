@@ -264,7 +264,6 @@
   "core/layer/model/filterAst",
   "core/layer/model/filterIntent",
   "core/layer/model/filterParse",
-  "core/layer/model/filterSource",
   "core/layer/model/folderName",
   "core/layer/model/kind",
   "core/layer/model/layer",

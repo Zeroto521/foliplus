@@ -6,8 +6,8 @@
 // "exporting"; ExportPhase derives from it. The three literals may appear
 // only in that table — every other ExportControl file compares against
 // table members, so a typo'd phase is a compile error at exactly one place
-// instead of a silent wrong branch. EXPORT_MODE_CLAIM in the same file owns
-// the two ModeManager claims ("exporting" / "selecting"); manager.ts looks the
+// instead of a silent wrong branch. EXPORT_MODE_CLAIM in manager.ts owns the
+// two ModeManager claims ("exporting" / "selecting"); setExportPhase looks the
 // claim up in that table instead of spelling it. isTransparentColor
 // (ExportControl/util.ts) owns the "transparent" / "rgba(0, 0, 0, 0)" pair;
 // the other renderer files call the predicate instead of re-spelling the pair.
@@ -117,27 +117,32 @@ describe("ExportPhase vocabulary single source", () => {
   });
 
   it("keeps phase literals out of every other ExportControl file", () => {
+    // manager.ts is excluded because EXPORT_MODE_CLAIM (its single owner)
+    // reuses the "exporting" phase word as a mode claim — the same literal
+    // matching that flags a stray phase word cannot see the difference.
     const offenders = exportFiles()
-      .filter(rel => rel !== "type.ts")
+      .filter(rel => rel !== "type.ts" && rel !== "manager.ts")
       .flatMap(rel => hits(rel, PHASE_LITERALS).map(lit => `${rel}: ${lit}`));
     expect(offenders).toEqual([]);
   });
 
-  it("holds the export-mode claim table in type.ts", () => {
+  it("holds the export-mode claim table in manager.ts", () => {
     // The claim is the ModeManager's vocabulary, not a second phase table: the
     // exporting phase reuses its own word, crop claims "selecting". Both
     // members are pinned here so a renamed claim cannot pass as a lookup.
-    const src = read(TYPE_FILE);
+    const src = read(`${EXPORT_DIR}/manager.ts`);
     expect(src).toContain("const EXPORT_MODE_CLAIM = {");
     expect(src).toContain('[EXPORT_PHASE.EXPORTING]: "exporting"');
     expect(src).toContain('[EXPORT_PHASE.CROP]: "selecting"');
   });
 
   it("keeps the mode-claim literals out of every other ExportControl file", () => {
-    // manager.ts used to spell both claims inline; a reintroduced literal is
-    // exactly the drift this table exists to prevent.
+    // type.ts is excluded because EXPORT_PHASE spells "exporting" there;
+    // manager.ts is excluded because EXPORT_MODE_CLAIM (its single owner) now
+    // spells both claims. A reintroduced literal anywhere else is exactly the
+    // drift this table exists to prevent.
     const offenders = exportFiles()
-      .filter(rel => rel !== "type.ts")
+      .filter(rel => rel !== "type.ts" && rel !== "manager.ts")
       .flatMap(rel => hits(rel, MODE_CLAIM_LITERALS).map(lit => `${rel}: ${lit}`));
     expect(offenders).toEqual([]);
   });

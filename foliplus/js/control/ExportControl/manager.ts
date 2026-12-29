@@ -13,7 +13,6 @@ import { type ExportBoundsRecord, openExportBoundsRecord } from "./persistence.j
 import { canvasToBlob } from "./session.js";
 import {
   type CropRect,
-  EXPORT_MODE_CLAIM,
   EXPORT_PHASE,
   type ExportPhase,
   type RenderStats,
@@ -41,6 +40,21 @@ import type { Timers } from "#platform/type.js";
 
 // CONFIG is a free variable from the IIFE template wrapper (see BaseControl._template).
 const T = createScopedTranslator(CONFIG);
+
+/** The ModeManager claim each non-idle phase registers. The mode strings are
+ *  the interaction-claim vocabulary, not a second phase table: exporting
+ *  reuses its phase word, crop claims "selecting". `setMode` takes
+ *  `string | null`, so the table is stated as `satisfies Record<phase, string>`
+ *  and a typo'd claim fails here instead of at the registry. It is manager
+ *  private (one consumer) and carries no derived type, so it lives with its
+ *  single owner instead of the type surface. */
+const EXPORT_MODE_CLAIM = {
+  [EXPORT_PHASE.EXPORTING]: "exporting",
+  [EXPORT_PHASE.CROP]: "selecting",
+} as const satisfies Record<
+  typeof EXPORT_PHASE.EXPORTING | typeof EXPORT_PHASE.CROP,
+  string
+>;
 
 // ==================== ExportManager ====================
 

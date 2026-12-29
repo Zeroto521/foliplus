@@ -163,7 +163,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "captier-literal":
     "capability tiers are one CAP_TIER vocabulary; capability slots name CapTier/NativeOrNoneTier/PaneOrNoneTier and never re-spell the union",
   "export-phase-vocabulary":
-    "ExportPhase is one EXPORT_PHASE table and its ModeManager claim one EXPORT_MODE_CLAIM table, the transparent-color pair lives only in ExportControl/util.ts isTransparentColor, StyleWriteStatus is one STYLE_WRITE_STATUS table, placement SIDE is one SIDE table, and the folder drop zone is one DROP_ZONE table; no consumer file re-spells any of them",
+    "ExportPhase is one EXPORT_PHASE table in ExportControl/type.ts and its ModeManager claim one EXPORT_MODE_CLAIM table in ExportControl/manager.ts, the transparent-color pair lives only in ExportControl/util.ts isTransparentColor, StyleWriteStatus is one STYLE_WRITE_STATUS table, placement SIDE is one SIDE table, and the folder drop zone is one DROP_ZONE table; no consumer file re-spells any of them",
   "provenance-vocabulary":
     "provenance names and values use author/declared/intent; no retired user/declaration spelling in production modules",
   "config-entry-contract":

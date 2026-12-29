@@ -119,7 +119,7 @@ const FILE_TOKEN_ROWS: ReadonlyArray<readonly [string, string]> = [
   ["test/js/guard/heatmap-starting-selection.test.ts", "ui/scan.ts"],
   ["foliplus/js/core/layer/runtime/revisionStore.ts", "ui/state.ts"],
   ["test/js/guard/order-vocabulary.test.ts", "ui/panel.ts"],
-  ["foliplus/js/core/layer/model/layer.ts", "ui/apply.ts"],
+  ["foliplus/js/core/layer/model/type.ts", "ui/apply.ts"],
   ["test/js/control/LayerControl/ui/listPanel/rowView.test.ts", "ui/rowView.ts"],
   ["test/js/control/LayerControl/ui/listPanel/visibility.test.ts", "ui/visibility.ts"],
   ["foliplus/js/ui/listbox/dropdown.ts", "ui/form.css"],

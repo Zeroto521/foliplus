@@ -8,7 +8,7 @@
 // post-commit tail stays with each owner (Measure re-plans labels; Heatmap
 // renders from the store's apply tail), because that tail is domain behavior,
 // not frame plumbing.
-import type { LayerFilter } from "../model/filterAst.js";
+import type { LayerFilter } from "../model/type.js";
 import { LAYER_COMMAND } from "../query/public.js";
 import type { LayerApi, LayerDispatchResult } from "../query/type.js";
 import type { FrameBatch } from "#platform/frameBatch.js";

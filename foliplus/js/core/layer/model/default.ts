@@ -9,24 +9,11 @@
 // layer without a folder declaration has no declared folder to own its placement;
 // its rank still follows the declaration index, i.e. the folium registration order,
 // and the node carries PLACEMENT_SOURCE.DECLARED (the foliplus read-time fact).
-import type { LayerRole } from "../role.js";
-import {
-  type OrderDoc,
-  type OrderNode,
-  PLACEMENT_SOURCE,
-  folderDocKey,
-} from "./doc.js";
+import { PLACEMENT_SOURCE, folderDocKey } from "./doc.js";
 import { normalizeFolderName } from "./folderName.js";
 import { NODE_KEY_PREFIX, ORDER_KIND } from "./kind.js";
 import { rankAfter, rankStart } from "./order.js";
-
-/** One layer declaration as the panel receives it (CONF.data row, folded). */
-interface LayerDeclaration {
-  id: string;
-  role: LayerRole;
-  /** Author-declared folder display spelling (null = root). */
-  folder?: string | null;
-}
+import type { LayerDeclaration, OrderDoc, OrderNode } from "./type.js";
 
 /** The normalized folder name: the spelling two names are matched by, and the
  *  name a NEW folder's key is built from (NFC + whitespace fold + casefold, see
@@ -95,7 +82,5 @@ const defaultDoc = (declarations: readonly LayerDeclaration[]): OrderDoc => {
   }
   return { nodes };
 };
-
-export type { LayerDeclaration };
 
 export { folderKeyOf, layerKeyOf, defaultDoc };

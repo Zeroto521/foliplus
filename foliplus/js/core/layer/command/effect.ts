@@ -5,7 +5,7 @@
 // no retry, no debounce, no generation, no second resolve, no dynamic register.
 // The version is allocated once at the resolve exit and shared by rebuild and
 // publish; hints are bounded category+key signals, never a second View.
-import type { OrderDoc } from "../model/doc.js";
+import type { OrderDoc } from "../model/type.js";
 import type { OrderView } from "../resolve/view.js";
 import type { ApplyOpts, ApplyPorts } from "./apply.js";
 import { VIEW_CHANGE_HINT_KIND, type ViewChangeHint } from "#core/event/index.js";

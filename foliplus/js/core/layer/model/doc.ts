@@ -14,42 +14,18 @@ import {
   ORDER_KIND,
   ORDER_KINDS,
   ORDER_KIND_DESCRIPTOR,
-  type OrderKind,
   isBranchKind,
   isFolderKind,
   isLeafKind,
   kindOfKey,
 } from "./kind.js";
 import { rankAfter, rankStart } from "./order.js";
+import type { OrderDoc, OrderKind, OrderNode } from "./type.js";
 import { isNonEmptyString } from "./util.js";
 import { createLogger } from "#platform/log.js";
 
 /** Module diagnostics prefix for every message this module logs. */
 const log = createLogger("OrderDoc");
-
-/** One node of the order document. `name` is only set on folder/group nodes. */
-interface OrderNode {
-  kind: OrderKind;
-  /** Parent node key; null means the role root level. */
-  parent: string | null;
-  /** Fractional sibling rank (lexicographic order within the same parent). */
-  rank: string;
-  /** Display name (folder/group only; a folder key is stable under rename). */
-  name?: string;
-  /** The user-deleted layer marker (tombstone); reversible by clearing it. */
-  tombstone?: true;
-  /** The role a folder branch belongs to. Required on folder nodes (an empty
-   *  folder must still render in a role segment and do role-aware duplicate
-   *  checks); forbidden on layer/group nodes, whose role is the registry's. */
-  role?: LayerRole;
-  /** Why this node sits at its current parent/rank. Two sources: declared =
-   *  a foliplus read-time declaration, intent = a user panel action. Optional:
-   *  a legacy saved node without it is read as intent (never moved by a late
-   *  declaration), and an unrecognized value is dropped by `sanitizeOrderDoc`
-   *  and read as intent too. Restoring the original layout is not a value here —
-   *  it is derived from the doc matching the declaration layout. */
-  assignment?: PlacementSource;
-}
 
 const PLACEMENT_SOURCE = {
   DECLARED: "declared",
@@ -57,12 +33,6 @@ const PLACEMENT_SOURCE = {
 } as const;
 
 type PlacementSource = (typeof PLACEMENT_SOURCE)[keyof typeof PLACEMENT_SOURCE];
-
-/** The persisted layer-order document: layout nodes only. User filter intent
- *  lives in the layer record (layers[id].filter), never here. */
-interface OrderDoc {
-  nodes: Record<string, OrderNode>;
-}
 
 /** Maximum persisted nesting depth: role → container → container → leaf.
  *  Data may be three levels deep (the third level is read-only in the UI);
@@ -363,8 +333,6 @@ const sanitizeOrderDoc = (value: unknown): OrderDoc | null => {
 const assignmentOf = (node: OrderNode): PlacementSource =>
   node.assignment ?? PLACEMENT_SOURCE.INTENT;
 
-export type { OrderKind, OrderNode, OrderDoc };
-
 export {
   assignmentOf,
   PLACEMENT_SOURCE,
@@ -378,3 +346,4 @@ export {
   isOrderDoc,
   sanitizeOrderDoc,
 };
+export type { PlacementSource };

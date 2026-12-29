@@ -10,17 +10,16 @@
 // `{ SnapshotPoint, LayerFilter }`, so it is unit-testable without a
 // browser. `matches` decides a single point; `select` maps it over a
 // snapshot.
-import {
-  FILTER_KIND,
-  FILTER_OP,
-  type FilterDimension,
-  type FilterEnumDimension,
-  type FilterExpr,
-  type FilterKind,
-  type FilterRangeDimension,
-  type LayerFilter,
-  type LayerFilterModel,
-} from "../model/filterAst.js";
+import { FILTER_GROUP, FILTER_KIND, FILTER_OP } from "../model/filterAst.js";
+import type {
+  FilterDimension,
+  FilterEnumDimension,
+  FilterExpr,
+  FilterKind,
+  FilterRangeDimension,
+  LayerFilter,
+  LayerFilterModel,
+} from "../model/type.js";
 import type { LayerSnapshot } from "../snapshot.js";
 import { isFiniteNumber } from "#core/value/index.js";
 
@@ -45,17 +44,17 @@ const matchesValues = (
 ): boolean => {
   if (!expr) return true;
   switch (expr.kind) {
-    case "and":
+    case FILTER_GROUP.AND:
       for (const child of expr.children) {
         if (!matchesValues(fields, child)) return false;
       }
       return true;
-    case "or":
+    case FILTER_GROUP.OR:
       for (const child of expr.children) {
         if (matchesValues(fields, child)) return true;
       }
       return false;
-    case "enum": {
+    case FILTER_KIND.ENUM: {
       if (expr.values.length === 0) return true;
       const v = fields[expr.field];
       // A boolean field carries the raw value in the bag but is offered to the
@@ -64,7 +63,7 @@ const matchesValues = (
       const word = typeof v === "boolean" ? booleanEnumLabel(v) : v;
       return typeof word === "string" && expr.values.includes(word);
     }
-    case "atom": {
+    case FILTER_KIND.ATOM: {
       const v = fields[expr.field];
       if (!isFiniteNumber(v)) return false;
       switch (expr.op) {
@@ -105,14 +104,14 @@ type CompiledPredicate = (fields: Readonly<Record<string, unknown>>) => boolean;
 
 const compileExpr = (expr: FilterExpr): CompiledPredicate => {
   switch (expr.kind) {
-    case "and": {
+    case FILTER_GROUP.AND: {
       const children = expr.children.map(compileExpr);
       return fields => {
         for (const child of children) if (!child(fields)) return false;
         return true;
       };
     }
-    case "or": {
+    case FILTER_GROUP.OR: {
       const children = expr.children.map(compileExpr);
       return fields => {
         for (const child of children) if (child(fields)) return true;

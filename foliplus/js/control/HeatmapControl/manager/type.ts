@@ -37,9 +37,6 @@ type HeatmapManagerEnv = {
   readonly filterFrame?: FrameScheduler;
 };
 
-/** The canvas API each manager owns (global alias from type/global.d.ts). */
-type CanvasApi = CanvasHandle;
-
 /** Which filter intents a reset clears: the selected source only (the panel's
  *  Clear button) or every source on the layer (a layer delete). */
 type FilterResetScope = "source" | "all";
@@ -76,7 +73,7 @@ interface HeatmapHost {
   styleProvider: () => Record<string, unknown>;
   styleApply: (patch: DelegatedStylePatch) => boolean;
   valueFallbackWarned: boolean;
-  overlay: CanvasApi;
+  overlay: CanvasHandle;
   sourceMeta: Record<string, string | number>;
   ui: HeatmapControlUI | null;
   layerApi: LayerApi;

@@ -1,21 +1,7 @@
 // core/layer/runtime/presence — registry-derived presence and per-layer runtime rows.
 // One runtime module for the registry projection and its derived/transient state.
 import { layerIdOf } from "../model/kind.js";
-import type { LayerRecord } from "../model/layer.js";
-
-/** What a registration actually did to the registry — the content-vs-placement
- *  split consumers (controller events, UI rows, the future folder tree) key
- *  on. Without folders, placement is the registry index and the kinds are
- *  insert / content-replace; a retirement announces through the settled
- *  operation instead, so no remove kind exists yet. */
-type LayerMutation =
-  | { kind: "insert"; entry: LayerRecord; index: number }
-  | {
-      kind: "replace-content";
-      previous: LayerRecord;
-      entry: LayerRecord;
-      index: number;
-    };
+import type { LayerRecord } from "../model/type.js";
 
 /** A registry snapshot projected once: the id set, the id-to-info map and the
  *  present predicate all come from the same registry read. The resolve tier
@@ -44,4 +30,3 @@ const derivePresenceIndex = (registry: readonly LayerRecord[]): PresenceIndex =>
 };
 
 export { derivePresenceIndex };
-export type { LayerMutation };

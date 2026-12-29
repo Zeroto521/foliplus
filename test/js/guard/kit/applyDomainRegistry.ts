@@ -27,7 +27,7 @@ type ApplyDomain = {
 const APPLY_DOMAINS: readonly ApplyDomain[] = [
   {
     domain: "order",
-    store: "OrderDoc (core/layer/model/doc.ts)",
+    store: "OrderDoc (core/layer/model/type.ts)",
     writeEntry: "applyCommand",
     persistFn: "persistOrderDoc",
     ownerGuards: ["order-write-funnel", "derived-field-write-points"],

@@ -71,7 +71,7 @@
       "id": "9-12",
       "section": "9",
       "status": "decided",
-      "ref": "foliplus/js/core/layer/model/doc.ts:35-36 - OrderNode.tombstone is the current delete field (#2167); the delete model keeps baseline C"
+      "ref": "foliplus/js/core/layer/model/type.ts:418-419 - OrderNode.tombstone is the current delete field (#2167); the delete model keeps baseline C"
     },
     {
       "id": "9-13",
@@ -138,7 +138,7 @@
       "id": "10-6",
       "section": "10",
       "status": "obsolete",
-      "ref": "OrderDoc no longer has a deleted array (foliplus/js/core/layer/model/doc.ts:61-64); presence/tombstone expresses the three states",
+      "ref": "OrderDoc no longer has a deleted array (foliplus/js/core/layer/model/type.ts:435-437); presence/tombstone expresses the three states",
       "reason": "The deleted-array question disappeared with the presence/tombstone model, so there is nothing left to compress."
     },
     {
