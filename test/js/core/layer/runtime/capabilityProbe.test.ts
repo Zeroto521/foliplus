@@ -250,16 +250,16 @@ describe("style face predicates", () => {
   });
 
   it("reads a marker only when Leaflet's Marker is present and matches", () => {
-    const previous = (window.L as unknown as { Marker?: unknown }).Marker;
-    (window.L as unknown as { Marker?: unknown }).Marker = MarkerShape;
+    const previous = window.L.Marker;
+    window.L.Marker = MarkerShape;
     try {
       expect(isMarkerLeaf(new MarkerShape())).toBe(true);
       expect(isMarkerLeaf({})).toBe(false);
     } finally {
       if (previous === undefined) {
-        delete (window.L as unknown as { Marker?: unknown }).Marker;
+        delete window.L.Marker;
       } else {
-        (window.L as unknown as { Marker?: unknown }).Marker = previous;
+        window.L.Marker = previous;
       }
     }
   });

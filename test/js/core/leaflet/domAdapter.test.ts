@@ -4,7 +4,7 @@ import { cancelMapPaneTranslate } from "#core/leaflet/index.js";
 describe("cancelMapPaneTranslate", () => {
   it("offsets the canvas by the negated mapPane position", () => {
     const canvas = document.createElement("canvas");
-    (window.L as unknown as { DomUtil: unknown }).DomUtil = {
+    window.L.DomUtil = {
       getPosition: () => ({ x: 12, y: -5 }),
     };
     const map = {

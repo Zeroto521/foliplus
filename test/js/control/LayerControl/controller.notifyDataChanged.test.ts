@@ -59,10 +59,9 @@ describe("notifyDataChanged filter cascade", () => {
       const leaf = new window.L.CircleMarker([0, 0]) as L.Layer;
       // Real L.CircleMarker is coordinate-capable; the shared geometry
       // predicate classifies point leaves by getLatLng, not by class name.
-      (leaf as unknown as { getLatLng: () => { lat: number; lng: number } }).getLatLng =
-        () => ({ lat: 0, lng: 0 });
-      (leaf as unknown as { feature: unknown }).feature = { properties: { value } };
-      (leaf as unknown as { getElement: () => HTMLElement }).getElement = () => element;
+      leaf.getLatLng = () => ({ lat: 0, lng: 0 });
+      leaf.feature = { properties: { value } };
+      leaf.getElement = () => element;
       leaves.push(leaf);
     }
 

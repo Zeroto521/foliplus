@@ -14,10 +14,7 @@ export const mkPointLayer = (
   eachLayer: (cb: (m: unknown) => void) => void;
 } => {
   const markers = pts.map(p => {
-    const m = new (window.L.Marker as unknown as new () => unknown)() as Record<
-      string,
-      unknown
-    >;
+    const m = new window.L.Marker() as Record<string, unknown>;
     m.options = {};
     m.getLatLng = () => ({ lat: p.lat, lng: p.lng });
     m.feature = { properties: { magnitude: p.v } };

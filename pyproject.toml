@@ -116,10 +116,52 @@ line-length = 88
 fix = true
 
 [tool.ruff.lint]
-select = ["I", "UP"]
+select = ["I", "UP", "N"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["foliplus"]
+
+# ── pep8-naming (N) burn-down baseline ──────────────────────────────────────
+# The N gate is ON (see `select` above); every entry here only freezes a
+# violation that exists TODAY at the baseline commit. This table must shrink,
+# never grow: a NEW N violation in ANY file is not covered here and turns
+# `ruff check` red. Delete an entry (or narrow its rule list) as the violation
+# is fixed. #2634's Python naming batch is expected to clear most of these, at
+# which point this table drains to zero and is removed.
+#
+# Baseline: origin/main 5b7bde3a3 (2026-12-29), counted with the CI-pinned
+# `uvx --from ruff==0.17.8 ruff check . --select N` (30 violations / 22 pairs).
+[tool.ruff.lint.per-file-ignores]
+# N999 — module name matches class casing; the single-file control convention
+# (<Name>Control.py, AGENTS.md §2) and the class-named legacy test modules keep
+# these names on purpose. Rename is deferred to #2634 / a burn-down PR.
+"foliplus/BaseControl.py" = ["N999"]
+"foliplus/control/ExportControl.py" = ["N999"]
+"foliplus/control/FullscreenControl.py" = ["N999"]
+"foliplus/control/LocateControl.py" = ["N999"]
+"foliplus/control/MeasureControl.py" = ["N999"]
+"foliplus/control/ScaleControl.py" = ["N999"]
+"foliplus/control/SearchControl.py" = ["N999"]
+"test/python/BaseControl/__init__.py" = ["N999"]
+"test/python/control/LocateControl/test_LocateControl.py" = ["N999"]
+"test/python/control/ScaleControl/test_ScaleControl.py" = ["N999"]
+"test/python/control/SearchControl/test_SearchControl.py" = ["N999"]
+# N806 — non-lowercase local / module-level constants in a function; these are
+# deliberately UPPER_SNAKE (or JS-mirrored camelCase) test/script locals.
+"script/check/dead_barrel_export.py" = ["N806"]
+"test/python/control/HeatmapControl/test_panel.py" = ["N806"]
+"test/python/control/LayerControl/listPanel/test_row_press.py" = ["N806"]
+"test/python/control/LayerControl/overlayPanel/test_dropdown.py" = ["N806"]
+"test/python/control/LayerControl/style/test_label_row.py" = ["N806"]
+"test/python/control/LayerControl/style/test_value.py" = ["N806"]
+"test/python/control/MeasureControl/test_lifecycle.py" = ["N806"]
+"test/python/control/MeasureControl/test_mode.py" = ["N806"]
+# N818 — exception class lacks the Error suffix (legacy public name).
+"script/check/smoke_wheel.py" = ["N818"]
+# N802 — test function keeps a camelCase name mirroring its JS sibling test.
+"test/python/control/MeasureControl/test_persist.py" = ["N802"]
+# N815 — guard-kit class attributes are camelCase to mirror the JS side.
+"test/python/guard/kit/name_table.py" = ["N815"]
 
 [tool.coverage.run]
 source = ["foliplus", "script"]

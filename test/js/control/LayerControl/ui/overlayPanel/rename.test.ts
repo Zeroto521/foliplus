@@ -443,7 +443,7 @@ describe("LayerUI rename", () => {
           key: "Enter",
           bubbles: true,
           cancelable: true,
-        }) as unknown as KeyboardEvent,
+        }),
       );
       expect(renameSpy).not.toHaveBeenCalled();
       expect(focusSpy).not.toHaveBeenCalled();
