@@ -34,7 +34,7 @@ describe("LayerController", () => {
     const warn = vi.spyOn(log, "warn").mockImplementation(() => {});
     const order = vi
       .spyOn(manager, "enforceOrder")
-      .mockReturnValue({ failed: ["bad", "worse"], skipped: false });
+      .mockReturnValue({ failed: ["bad", "worse"], isSkipped: false });
     const captured: string[] = [];
     const off = manager.events.on(EVENTS.EXPORT_STARTED as string, () =>
       captured.push("capture"),

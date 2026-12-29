@@ -833,7 +833,7 @@ describe("LayerController", () => {
     // stale z-order the panel already showed.
     const spy = vi
       .spyOn(manager, "enforceOrder")
-      .mockImplementation(() => ({ failed: [], skipped: false }));
+      .mockImplementation(() => ({ failed: [], isSkipped: false }));
     manager.events.publish(EVENTS.EXPORT_STARTED as string);
     expect(spy).toHaveBeenCalledTimes(1);
   });

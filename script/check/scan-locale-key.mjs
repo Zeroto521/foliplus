@@ -6,7 +6,7 @@
  * from the scanner rather than maintaining a hand-written list.
  *
  * Approach: extract string literals from specific key-producing contexts:
- *   - T("key") / _("key") calls (scoped/unscoped translators)
+ *   - T("key") / _("key") / translate("key") calls (scoped/unscoped translators)
  *   - localeFallback(code, "key", "fallback") calls
  *   - NAME_LABEL_KEY = "short" static props
  *   - Template literals with `${CONFIG.name}` (e.g., `${CONFIG.name}.popup_title_geo`)
@@ -57,9 +57,12 @@ const extractLiterals = text => {
   return out;
 };
 
-// Combined T(...)/_(...) matcher — one pass instead of two. `[^()]*` keeps
-// us from crossing nested parens; `T(foo("a"))` truncates at the first `)`.
-const TRANSLATOR_CALL_RE = /\b([T_])\s*\(([^()]*)\)/g;
+// Combined T(...)/_(...)/translate(...) matcher — one pass instead of two.
+// `translate` is the s4w9-2 parameter rename and reads keys exactly like `T`
+// (scoped). A CSS `translate(x, y)` carries no string literal, so it yields no
+// key. `[^()]*` keeps us from crossing nested parens; `T(foo("a"))` truncates
+// at the first `)`.
+const TRANSLATOR_CALL_RE = /\b(translate|[T_])\s*\(([^()]*)\)/g;
 
 // localeFallback(code, "key", "fallback") — second arg is the key.
 const LOCALE_FALLBACK_RE = /\blocaleFallback\s*\(\s*[^,]+,\s*(['"])((?:(?!\1).)+)\1/g;
@@ -80,7 +83,7 @@ const collect = (rel, src) => {
 
   // T(...) / _(....) — scoped vs unscoped.
   for (const m of text.matchAll(TRANSLATOR_CALL_RE)) {
-    const scoped = m[1] === "T";
+    const scoped = m[1] === "T" || m[1] === "translate";
     for (const lit of extractLiterals(m[2])) {
       if (isFullKey(lit)) keys.add(lit);
       else if (scoped && prefix) keys.add(`${prefix}.${lit}`);
