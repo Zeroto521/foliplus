@@ -207,7 +207,7 @@ const buildPaintRow = (
   const mode = displayMode(dim, ui, layerId);
   const options = dim.modes(ui, layerId).map(m => ({
     value: m,
-    label: ui.T(modeKeyOf(m)),
+    label: ui.translate(modeKeyOf(m)),
   }));
   if (options.length === 0) {
     // One-mode channel (border without a value field): the channel offers a

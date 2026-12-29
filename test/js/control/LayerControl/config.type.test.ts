@@ -18,7 +18,7 @@ describe("LayerControl config narrowing", () => {
         // @ts-expect-error iconPrefix is a required literal union
         icon_prefux: "fa-solid",
       },
-      T: key => key,
+      translate: key => key,
       _: key => key,
       log: createLogger("LayerControl"),
     };

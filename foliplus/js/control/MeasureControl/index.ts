@@ -38,7 +38,7 @@ const MeasureControl = defineControl<MeasureManager, ConfigMeasure>({
     const { container, ctrl, toolBar, toggleBtn } = createFoldControl({
       cssClass: CLASSES.CTRL,
       isolate: isolatePanelElement,
-      toggleTitle: this.T("tool_toggle"),
+      toggleTitle: this.translate("tool_toggle"),
       toggleSvg: SVGs.ICON_RULER,
       position: this.config.position,
       initialOpen: this.config.isPanelOpen,
@@ -46,35 +46,35 @@ const MeasureControl = defineControl<MeasureManager, ConfigMeasure>({
     const btnConfigs: Array<{ mode?: string; title: string; svg: string }> = [
       {
         mode: CONST.MEASURE_MODE.MARKER,
-        title: this.T("tool_marker"),
+        title: this.translate("tool_marker"),
         svg: Icons.ICON_LOCATION_PIN,
       },
       {
         mode: CONST.MEASURE_MODE.DISTANCE,
-        title: this.T("tool_distance"),
+        title: this.translate("tool_distance"),
         svg: SVGs.ICON_RULER,
       },
       {
         mode: CONST.MEASURE_MODE.POLYGON,
-        title: this.T("tool_polygon"),
+        title: this.translate("tool_polygon"),
         svg: SVGs.ICON_POLYGON,
       },
       {
         mode: CONST.MEASURE_MODE.CIRCLE,
-        title: this.T("tool_circle"),
+        title: this.translate("tool_circle"),
         svg: SVGs.ICON_CIRCLE,
       },
       // Export — no mode, so it stays out of toolBtns (no data-mode);
       // its click is bound via the interaction manager (see manager.ts).
-      { title: this.T("tool_export"), svg: Icons.ICON_DOWNLOAD },
+      { title: this.translate("tool_export"), svg: Icons.ICON_DOWNLOAD },
       {
         mode: CONST.MEASURE_MODE.EDIT,
-        title: this.T("tool_edit"),
+        title: this.translate("tool_edit"),
         svg: Icons.ICON_EDIT,
       },
       {
         mode: CONST.MEASURE_MODE.CLEAR,
-        title: this.T("tool_clear"),
+        title: this.translate("tool_clear"),
         svg: Icons.ICON_DELETE,
       },
     ];

@@ -18,7 +18,7 @@ export const resetRequestClock = (): void => {
 export const ctx = (): SearchControlCtx =>
   ({
     config: { name: "SearchControl", localeCode: "en", zoom: 16 },
-    T: (k: string) => `SearchControl.${k}`,
+    translate: (k: string) => `SearchControl.${k}`,
     _: (k: string) => k,
     log: {
       msg: (m: string) => m,

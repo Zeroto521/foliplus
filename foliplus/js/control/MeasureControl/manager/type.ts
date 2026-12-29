@@ -15,7 +15,7 @@ import type { Logger } from "#platform/type.js";
 /** Structural slice of MeasureManager shared by the three method tables. */
 interface MeasureHost {
   map: L.Map;
-  T: (key: string) => string;
+  translate: (key: string) => string;
   log: Logger;
   config: ConfigMeasure;
   layerId: string;

@@ -29,7 +29,7 @@ const ScaleControl = defineControl<never, ConfigScale>({
         parent: ctrl,
       });
       const updateZoom = () => {
-        zoomLabel.textContent = this.T("zoom_label").replace(
+        zoomLabel.textContent = this.translate("zoom_label").replace(
           "{zoom}",
           String(this._map.getZoom()),
         );

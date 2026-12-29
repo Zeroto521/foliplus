@@ -64,15 +64,15 @@ const REAL_BOUNDS: L.LatLngBounds = latLngBounds([0, 0], [0, 0]);
 const DATA_DIR = resolve(__dirname, "../data");
 
 /** Build a ControlEnv for unit tests. `config` defaults to the live
- *  `window.CONFIG`; `translators` overrides the T/_ pair (identity for tests
+ *  `window.CONFIG`; `translators` overrides the translate/_ pair (identity for tests
  *  that assert on bare locale keys). */
 export function makeControlEnv(
   config: ComponentConfig = window.CONFIG,
-  translators?: { T: (k: string) => string; _: (k: string) => string },
+  translators?: { translate: (k: string) => string; _: (k: string) => string },
 ): ControlEnv {
   return {
     config,
-    T: translators?.T ?? createScopedTranslator(config),
+    translate: translators?.translate ?? createScopedTranslator(config),
     _: translators?._ ?? createTranslator(config),
     log: createLogger(config.name),
   };
@@ -396,7 +396,7 @@ export function makeLayerUIMock(extra: Overrides = {}): LayerUIMock {
       off: vi.fn(),
     },
     config: {} as LayerUI["config"],
-    T: (key: string) => key,
+    translate: (key: string) => key,
     _: (key: string) => key,
     log: createLogger("LayerControl"),
     intentStore: new LayerIntentStore(),

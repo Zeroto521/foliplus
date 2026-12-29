@@ -33,7 +33,7 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
       // hover (mirroring the menu's disabled items), not just a muted label.
       title: ctrl._("foliplus.option_disabled"),
     },
-    ctrl.T("layer_placeholder"),
+    ctrl.translate("layer_placeholder"),
   );
 
   ctrl.mgr.pointLayers.forEach(pointLayer => {
@@ -151,7 +151,9 @@ const setValueAggregationsEnabled = (ctrl: HeatmapControlUI, enabled: boolean) =
   // hidden behind the dropdown, so a tooltip set there would never show. The
   // hint is a dropdown-level state so the label renderer cannot overwrite it
   // on the next refresh.
-  dropdownOf(ctrl.aggSelect)?.setHint(enabled ? "" : ctrl.T("needs_numeric_field"));
+  dropdownOf(ctrl.aggSelect)?.setHint(
+    enabled ? "" : ctrl.translate("needs_numeric_field"),
+  );
 };
 
 const updateFieldSelector = (ctrl: HeatmapControlUI) => {

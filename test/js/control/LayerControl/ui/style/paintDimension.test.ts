@@ -20,7 +20,7 @@ import {
 import type { StyleBag, StyleFace } from "#control/LayerControl/ui/style/styleBag.js";
 
 /** A minimal LayerUI duck — the engine only touches ui.c.map.getContainer()
- *  and ui.T() for the row; the literal carries those two for real and the
+ *  and ui.translate() for the row; the literal carries those two for real and the
  *  rest of the panel surface stays absent (the proxy's auto-stub would
  *  answer container reads with a bare vi.fn instead of the element). */
 const makeUI = (): LayerUI => {
@@ -34,7 +34,7 @@ const makeUI = (): LayerUI => {
         off: () => {},
       },
     },
-    T: (key: string) => key,
+    translate: (key: string) => key,
   } as LayerUI;
 };
 

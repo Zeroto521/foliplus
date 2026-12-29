@@ -9,7 +9,7 @@ describe("FullscreenControl config narrowing", () => {
     const wide: ToggleEnv = {
       // @ts-expect-error isSelfHidden is a required boolean, not an optional unknown
       config: { name: "FullscreenControl", isSelfHidden: "true", isOthersHidden: true },
-      T: key => key,
+      translate: key => key,
     };
     expect(wide).toBeTruthy();
   });

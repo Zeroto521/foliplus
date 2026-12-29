@@ -98,10 +98,10 @@ describe("LayerUI style panel — zoom range", () => {
     ) as HTMLElement;
     expect(current.textContent).toBe("5");
     expect(thumbOf(row, 0).getAttribute("aria-label")).toBe(
-      ui.T("style_zoom_range_min"),
+      ui.translate("style_zoom_range_min"),
     );
     expect(thumbOf(row, 1).getAttribute("aria-label")).toBe(
-      ui.T("style_zoom_range_max"),
+      ui.translate("style_zoom_range_max"),
     );
   });
 

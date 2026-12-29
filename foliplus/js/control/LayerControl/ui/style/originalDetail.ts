@@ -31,12 +31,12 @@ const originalCaption = (ui: LayerUI, author: AuthorFill | null): string => {
   const scale = author?.scale;
   if (scale?.kind === "stepped") {
     return ui
-      .T("style_fill_original_levels")
+      .translate("style_fill_original_levels")
       .replace("{n}", String(scale.levels ?? author?.stops.length ?? 0));
   }
-  if (scale) return ui.T("style_fill_original_continuous");
+  if (scale) return ui.translate("style_fill_original_continuous");
   const count = `${author?.distinct ?? 0}${author?.isCapped ? "+" : ""}`;
-  return ui.T("style_fill_original_colors").replace("{n}", count);
+  return ui.translate("style_fill_original_colors").replace("{n}", count);
 };
 
 /** What the author's record states as a count, in the same vocabulary the
@@ -102,7 +102,7 @@ const readOnlyOpacity = (ui: LayerUI, pct: number): HTMLElement => {
   );
   box.setAttribute(
     "aria-label",
-    withUnit(ui.T("style_fill_opacity"), unitOf(ui._, "pct")),
+    withUnit(ui.translate("style_fill_opacity"), unitOf(ui._, "pct")),
   );
   return box;
 };
@@ -132,7 +132,7 @@ const buildOriginalDetail = (
   if (author?.scale?.column) {
     rows.push(
       formRow(
-        ui.T("style_fill_field"),
+        ui.translate("style_fill_field"),
         readOnlyBox(
           CONST.CLASSES.STYLE_FILL_ORIGINAL_COLUMN,
           {},
@@ -218,7 +218,7 @@ const buildOriginalDetail = (
       originalCount(author),
     ),
   );
-  countBox.setAttribute("aria-label", ui.T("style_fill_classes"));
+  countBox.setAttribute("aria-label", ui.translate("style_fill_classes"));
   rows.push(
     formRow(
       ui._("foliplus.classification_method"),
@@ -228,7 +228,7 @@ const buildOriginalDetail = (
   );
 
   rows.push(
-    formRow(ui.T("style_fill_scheme"), colorsBox, CONST.CLASSES.STYLE_FILL_ROW),
+    formRow(ui.translate("style_fill_scheme"), colorsBox, CONST.CLASSES.STYLE_FILL_ROW),
   );
   // The read-only opacity row is the last row of the cmap original detail
   // (after the scheme, before the border mode): the author's own uniform
@@ -245,7 +245,7 @@ const buildOriginalDetail = (
     const opacityBox = readOnlyOpacity(ui, pct);
     rows.push(
       formRow(
-        ui.T("style_fill_opacity"),
+        ui.translate("style_fill_opacity"),
         inlineControls(opacityBox),
         `${CONST.CLASSES.STYLE_FILL_ROW} ${CONST.CLASSES.STYLE_SIZE_ROW}`,
       ),
@@ -301,13 +301,13 @@ const buildMonochromeOriginalDetail = (ui: LayerUI, layerId: string): HTMLElemen
     class: `${FORM_CLASS.COLOR_INPUT} ${PANEL_CLASS.READONLY} ${CONST.CLASSES.STYLE_FILL_COLOR_INPUT}`,
     style: `background:${paint.color};cursor:default`,
     role: "img",
-    "aria-label": `${ui.T("style_fill")} ${paint.color} ${Math.round(pct * 1000) / 10}%`,
+    "aria-label": `${ui.translate("style_fill")} ${paint.color} ${Math.round(pct * 1000) / 10}%`,
     "aria-disabled": "true",
   });
   const opacityBox = readOnlyOpacity(ui, pct);
   return [
     formRow(
-      ui.T("style_fill"),
+      ui.translate("style_fill"),
       inlineControls(colorBox, opacityBox),
       CONST.CLASSES.STYLE_FILL_ROW,
     ),

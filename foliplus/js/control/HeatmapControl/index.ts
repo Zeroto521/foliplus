@@ -58,7 +58,7 @@ class HeatmapControl extends defineControl<never, ConfigHeatmap>({
   get mgr(): HeatmapManager {
     if (!this.manager) {
       const mgr = new HeatmapManager(map, {
-        T: this.T,
+        translate: this.translate,
         log: this.log,
         config: this.config,
       });
@@ -74,10 +74,10 @@ class HeatmapControl extends defineControl<never, ConfigHeatmap>({
     const { container, ctrl, panelContent, destroy } = createPanelControl({
       cssClass: CONST.CLASSES.HEATMAP_CTRL,
       isolate: isolatePanelElement,
-      toggleTitle: this.T("title"),
+      toggleTitle: this.translate("title"),
       toggleSvg: SVGs.ICON_HEXAGON,
-      panelTitle: this.T("title"),
-      closeTitle: this.T("close_title"),
+      panelTitle: this.translate("title"),
+      closeTitle: this.translate("close_title"),
       collapseOnOutside: this.config.isCollapsedOnOutside,
       // The author's declared starting state; Heatmap keeps no cross-session
       // open intent, so a reload returns to this default.

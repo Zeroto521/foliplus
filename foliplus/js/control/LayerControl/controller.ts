@@ -512,7 +512,7 @@ class LayerController implements LayerApi {
   getFilterModel(layerId: string, source: string): LayerFilterModel | null {
     return this.filterFace.getFilterModel(layerId, source);
   }
-  private readonly T: (key: string) => string;
+  private readonly translate: (key: string) => string;
   private readonly log: Logger;
   /** Component config from the control env — injected into domain managers.
    *  Held here because init() runs from the constructor and cannot see its
@@ -526,7 +526,7 @@ class LayerController implements LayerApi {
     filterFrame?: FrameScheduler,
   ) {
     this.map = mapInstance;
-    this.T = env.T;
+    this.translate = env.translate;
     this.log = env.log;
     this.orderCommand = createOrderCommands({
       docOf: () => this.orderDoc,
@@ -876,7 +876,7 @@ class LayerController implements LayerApi {
     this.presenceRegister = createPresenceRegister({
       factory: this.factory,
       log: this.log,
-      T: this.T,
+      translate: this.translate,
       domain: this.domain,
       registryOf: () => this.layerRegistry,
       uiOf: () => this.ui,

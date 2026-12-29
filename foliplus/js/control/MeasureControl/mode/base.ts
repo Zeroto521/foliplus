@@ -33,7 +33,7 @@ class MeasureMode {
    *  per control instance, not per mode. */
   config: ConfigMeasure;
   /** Scoped translator (prepending config.name). */
-  T: (key: string) => string;
+  translate: (key: string) => string;
   /** Plain translator (no prefix) — NAME_LABEL_KEY identity comparison
    *  requires the exact short key when no locale table exists. */
   _: (key: string) => string;
@@ -45,7 +45,7 @@ class MeasureMode {
     this.layers = mgr.layers;
     this.modeCleanup = null;
     this.config = mgr.config;
-    this.T = mgr.T;
+    this.translate = mgr.translate;
     this._ = mgr._;
     this.log = mgr.log;
   }

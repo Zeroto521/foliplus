@@ -54,7 +54,7 @@ const initScan = (ctrl: HeatmapControlUI): (() => void) => {
       ctrl.mgr.map.foliplus!.hint.set(
         ctrl.config.name,
         "",
-        ctrl.T(missingLayerControl ? "no_layercontrol" : "no_layer"),
+        ctrl.translate(missingLayerControl ? "no_layercontrol" : "no_layer"),
         { duration: HINT_DURATION.LONG },
       );
       ctrl.mgr.state.hasScanned = true;

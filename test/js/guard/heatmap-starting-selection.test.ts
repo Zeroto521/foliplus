@@ -52,7 +52,9 @@ const hintOwners = (sources: ReadonlyMap<string, string>): string[] =>
  *  allowlist honest against the code. */
 const hintKeysOf = (src: string): string[] => {
   const keys = new Set<string>();
-  for (const m of maskComments(src).matchAll(/hint\.set\([\s\S]*?\.T\(([^)]*)\)/g)) {
+  for (const m of maskComments(src).matchAll(
+    /hint\.set\([\s\S]*?\.translate\(([^)]*)\)/g,
+  )) {
     for (const q of m[1].matchAll(/"([a-z][a-z0-9_]*)"/g)) keys.add(q[1]);
   }
   return [...keys].sort();
@@ -118,7 +120,7 @@ describe("heatmap starting selection stays one-shot", () => {
   it("detects a second hint decision site (negative control)", () => {
     const sources = new Map([
       [SCAN_UI, read(SCAN_UI)],
-      ["foliplus/js/control/HeatmapControl/ui/probe.ts", 'T("no_layer")'],
+      ["foliplus/js/control/HeatmapControl/ui/probe.ts", 'translate("no_layer")'],
     ]);
     expect(hintOwners(sources)).toEqual([
       SCAN_UI,

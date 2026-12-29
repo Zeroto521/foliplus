@@ -303,7 +303,7 @@ describe("LayerUI menu", () => {
       );
       expect(btn).not.toBeNull();
       expect(btn?.getAttribute("aria-disabled")).toBe("true");
-      expect(btn?.getAttribute("title")).toBe(ui.T("filter_empty"));
+      expect(btn?.getAttribute("title")).toBe(ui.translate("filter_empty"));
     });
 
     it("enables the filter entry when a capability row has a filterable field", () => {
@@ -330,7 +330,7 @@ describe("LayerUI menu", () => {
       );
       expect(btn).not.toBeNull();
       expect(btn?.getAttribute("aria-disabled")).toBe("false");
-      expect(btn?.getAttribute("title")).toBe(ui.T("filter_layer_tooltip"));
+      expect(btn?.getAttribute("title")).toBe(ui.translate("filter_layer_tooltip"));
     });
   });
 

@@ -4,7 +4,7 @@ import type { GeoBounds } from "#core/geo/index.js";
 import { createScopedTranslator } from "#platform/locale.js";
 
 // CONFIG is a free variable from the IIFE template wrapper (see BaseControl._template).
-const T = createScopedTranslator(CONFIG);
+const translate = createScopedTranslator(CONFIG);
 
 /** Test whether a rectangle intersects the visible crop area. */
 const isVisible = (
@@ -77,7 +77,7 @@ const loadImage = (src: string, crossOrigin?: string) =>
           /* ignore */
         }
       }
-      reject(new Error(T("err_image_load")));
+      reject(new Error(translate("err_image_load")));
     };
     i.src = src;
   });

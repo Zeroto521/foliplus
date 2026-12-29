@@ -4,13 +4,13 @@ import { createLogger } from "#platform/log.js";
 import type { Logger } from "#platform/type.js";
 
 type LayerControllerEnv = {
-  readonly T: (key: string) => string;
+  readonly translate: (key: string) => string;
   readonly log: Logger;
   readonly config: ConfigLayer;
 };
 
 const NO_OP_ENV: LayerControllerEnv = {
-  T: key => `LayerControl.${key}`,
+  translate: key => `LayerControl.${key}`,
   log: createLogger(() => CONFIG.name),
   // Read at construction time, not module load: tests swap window.CONFIG per case.
   get config(): ConfigLayer {

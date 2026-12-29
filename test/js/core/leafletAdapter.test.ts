@@ -242,7 +242,7 @@ describe("leafletAdapter is the only module touching the named Leaflet privates"
     expect(matched("this.foo[`_map`]")).toEqual(["`_map`"]);
     // False friends. Both occur in the production tree.
     expect(matched('Object.getOwnPropertyDescriptor(api, "layers")')).toEqual([]);
-    expect(matched('T("map")')).toEqual([]);
+    expect(matched('translate("map")')).toEqual([]);
     expect(matched('"type_color_map"')).toEqual([]);
     expect(matched('"${position}_container"')).toEqual([]);
     // Residual gap: a key held in a variable, or in a value position.
@@ -258,7 +258,9 @@ describe("leafletAdapter is the only module touching the named Leaflet privates"
     // branch is anchored on a declaration keyword rather than on `{` — the
     // adapter alone holds six of them.
     expect(matched("type X = L.Layer & { _map?: L.Map | null }")).toEqual([]);
-    expect(matched("type T = {\n  _layers?: Record<string, L.Layer>;\n}")).toEqual([]);
+    expect(
+      matched("type translate = {\n  _layers?: Record<string, L.Layer>;\n}"),
+    ).toEqual([]);
     // Residual gaps, documented above: another element first, or a parameter.
     expect(matched("const { a, _map } = m")).toEqual([]);
     expect(matched("function f({ _map }) {}")).toEqual([]);

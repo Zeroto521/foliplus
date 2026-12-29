@@ -165,9 +165,14 @@ describe("ui/drag", () => {
       // the row is a strip that neither lights up nor accepts.
       expect(b.classList.contains(CONST.CLASSES.DRAG_OVER_BLOCKED)).toBe(true);
       expect(ui.listPanel.lastDragOverItem).toBe(b);
-      expect(showHint).toHaveBeenCalledWith(ui.config.name, "", ui.T("no_nest"), {
-        duration: expect.anything(),
-      });
+      expect(showHint).toHaveBeenCalledWith(
+        ui.config.name,
+        "",
+        ui.translate("no_nest"),
+        {
+          duration: expect.anything(),
+        },
+      );
     });
 
     it("clears the chrome when the pointer leaves the folder rows", () => {
@@ -972,7 +977,7 @@ describe("showReorderBlockedHint", () => {
     const showHint = vi.fn();
     const ui = {
       config: { name: "LayerControl" },
-      T: (k: string) => k,
+      translate: (k: string) => k,
       c: {
         map: {
           foliplus: { hint: { set: showHint, clear: vi.fn(), registerIcon: vi.fn() } },
@@ -1115,7 +1120,7 @@ describe("layer drop on a folder row — hover chrome", () => {
 
     handleDragOver(ui, dragEvent(row, {}, 118));
 
-    expect(showHint).toHaveBeenCalledWith(ui.config.name, "", ui.T("no_nest"), {
+    expect(showHint).toHaveBeenCalledWith(ui.config.name, "", ui.translate("no_nest"), {
       duration: expect.anything(),
     });
     expect(ui.listPanel.lastDragOverItem).toBeNull();

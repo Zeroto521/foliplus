@@ -160,7 +160,7 @@ const bodyDeps = (
   ui: LayerUI,
   hooks: FilterViewHooks,
 ): Parameters<typeof renderBody>[2] => ({
-  T: ui.T,
+  translate: ui.translate,
   write: hooks.write,
   selectField: hooks.selectField,
   formatCount: fmtCount,
@@ -186,7 +186,7 @@ const syncReadout = (
   // unlike the row column's compact form. One sentence carries the whole
   // fact — there is no second ratio track.
   view.result.textContent = ui
-    .T("filter_result")
+    .translate("filter_result")
     .replace("{pct}", String(pct))
     .replace("{kept}", fmtCount(model.kept))
     .replace("{total}", fmtCount(model.total));
@@ -194,8 +194,8 @@ const syncReadout = (
   // there is no committed filter to reset.
   syncPanelAction(view.clear, {
     disabled: !model.filter,
-    enabledTitle: ui.T("filter_reset_tooltip"),
-    disabledTitle: ui.T("filter_reset_disabled"),
+    enabledTitle: ui.translate("filter_reset_tooltip"),
+    disabledTitle: ui.translate("filter_reset_disabled"),
   });
 };
 
@@ -218,7 +218,11 @@ const buildResultRow = (ui: LayerUI): { row: HTMLElement; result: HTMLElement } 
   const row = dom.el(
     "div",
     { class: PANEL_CLASS.FORM_ROW },
-    dom.el("span", { class: PANEL_CLASS.FORM_LABEL }, ui.T("filter_result_label")),
+    dom.el(
+      "span",
+      { class: PANEL_CLASS.FORM_LABEL },
+      ui.translate("filter_result_label"),
+    ),
     dom.el("div", { class: PANEL_CLASS.FORM_CONTROL }, result),
   );
   return { row, result };
@@ -233,7 +237,7 @@ const buildFooter = (
   close: () => void,
 ): { footer: HTMLElement; clear: HTMLButtonElement } => {
   const clear = panelButton({
-    label: ui.T("filter_reset"),
+    label: ui.translate("filter_reset"),
     className: CONST.CLASSES.FILTER_CLEAR,
   });
   clear.addEventListener("click", () => {
@@ -263,7 +267,11 @@ const buildFooter = (
  *  entry is never silently dead. */
 const buildEmptyState = (ui: LayerUI): FilterView => ({
   kind: "empty",
-  root: dom.el("div", { class: CONST.CLASSES.FILTER_EMPTY }, ui.T("filter_empty")),
+  root: dom.el(
+    "div",
+    { class: CONST.CLASSES.FILTER_EMPTY },
+    ui.translate("filter_empty"),
+  ),
 });
 
 /** Swap the panel body, releasing the old condition control first so a drag
@@ -440,9 +448,9 @@ const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
   const { panel, header, content } = createRowPanel({
     cssClass: CONST.CLASSES.FILTER_PANEL,
     title: displayName(ui, layerId) || layerId,
-    ariaLabel: ui.T("filter_layer"),
+    ariaLabel: ui.translate("filter_layer"),
     iconSvg: SVGs.ICON_FILTER,
-    closeTitle: ui.T("close_title"),
+    closeTitle: ui.translate("close_title"),
     iconClass: `${CONST.CLASSES.FILTER_ICON} ${PANEL_CLASS.ICON}`,
   });
 

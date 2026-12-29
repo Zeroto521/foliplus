@@ -59,13 +59,13 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "filter-source-unique":
     "a filter source is one layer-level channel: first-party registrations use a reviewed layer-unique name, never a raw or another control's reserved source",
   "locale-injection":
-    "one translator construction per control: createTranslator is called only by defineControl, once, and T only prefixes its base",
+    "one translator construction per control: createTranslator is called only by defineControl, once, and translate only prefixes its base",
   "provider-kind-vocab":
     "built-in geocode provider kinds come from PROVIDER_KIND; registry keys, factory kinds and identity keys never spell a raw literal",
   "command-type-vocabulary":
     "command types come from the dispatcher vocabulary; controller and command modules never spell a raw type literal",
   "type-import-query":
-    'foliplus/js has no type-position import("...").T; a module\'s dependency contract is its top-level import type, counted by AST never by grep',
+    'foliplus/js has no type-position import("...").translate; a module\'s dependency contract is its top-level import type, counted by AST never by grep',
   "type-import-style":
     "a declaration whose named specifiers are all type-only is `import type { ... }`; mixed imports stay one inline declaration, counted by AST never by grep",
   "core-control-boundary":

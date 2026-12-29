@@ -63,7 +63,7 @@ const setLabelText = (marker: L.Layer, text: string) => {
 /** Build the popup body for a marker location. Returns an element, so a
  *  reverse-geocoded address can only ever reach the DOM as a TextNode. */
 const buildPopup = (
-  env: { T: (key: string) => string },
+  env: { translate: (key: string) => string },
   lng: number,
   lat: number,
   addr: string | null = null,
@@ -72,10 +72,10 @@ const buildPopup = (
     lng,
     lat,
     addr,
-    env.T("popup_title"),
-    env.T("popup_loading"),
-    env.T("popup_loc_label"),
-    env.T("popup_addr_label"),
+    env.translate("popup_title"),
+    env.translate("popup_loading"),
+    env.translate("popup_loc_label"),
+    env.translate("popup_addr_label"),
   );
 };
 

@@ -61,7 +61,7 @@ class CircleMode extends PreviewMode {
     // to the old buildDelIcon + addLayer. The ✕ delete click is wired in
     // attachCircleUi, which owns the deleteMeasurement from attachDelLifecycle.
     const delMarker = mountMeasureDelIcon(mgr.layers, centerLatLng, {
-      title: mgr.T("del_tooltip"),
+      title: mgr.translate("del_tooltip"),
     }) as L.Marker;
 
     const mid = Util.midpoint(centerLatLng, targetLatLng);
@@ -155,7 +155,7 @@ class CircleMode extends PreviewMode {
         this.map.foliplus!.hint.set(
           this.config.name,
           "",
-          this.T("hint_circle_radius"),
+          this.translate("hint_circle_radius"),
           { duration: HINT_DURATION.PERSIST },
         );
       } else if (phase === 1) {
@@ -288,7 +288,7 @@ class CircleMode extends PreviewMode {
       );
       // See restore(): pure create + mount; click wired in attachCircleUi.
       const delMarker = mountMeasureDelIcon(this.layers, centerLatLng, {
-        title: this.T("del_tooltip"),
+        title: this.translate("del_tooltip"),
       });
 
       const mid = Util.midpoint(centerLatLng, finalTargetLatLng);

@@ -321,16 +321,16 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
           [CONST.DATA.ACTION]: CONST.ACTION.FILTER_LAYER,
           role: "menuitem",
           title: isGroup
-            ? ui.T("group_no_style_filter")
+            ? ui.translate("group_no_style_filter")
             : focusReason === "hidden"
               ? focusDisabledText(ui, "hidden", focusNoun)
               : filterHasFields
-                ? ui.T("filter_layer_tooltip")
-                : ui.T("filter_empty"),
+                ? ui.translate("filter_layer_tooltip")
+                : ui.translate("filter_empty"),
           "aria-disabled": ariaBool(filterDisabled),
         },
         { html: SVGs.ICON_FILTER },
-        menuLabel(ui.T("filter_layer")),
+        menuLabel(ui.translate("filter_layer")),
       ),
     );
   }
@@ -368,14 +368,14 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
         [CONST.DATA.ACTION]: CONST.ACTION.STYLE_LAYER,
         role: "menuitem",
         title: isGroup
-          ? ui.T("group_no_style_filter")
+          ? ui.translate("group_no_style_filter")
           : styleDisabled
-            ? ui.T("style_label_no_data")
-            : ui.T("style_layer_tooltip"),
+            ? ui.translate("style_label_no_data")
+            : ui.translate("style_layer_tooltip"),
         "aria-disabled": ariaBool(styleDisabled),
       },
       { html: SVGs.ICON_STYLE },
-      menuLabel(ui.T("style_layer")),
+      menuLabel(ui.translate("style_layer")),
     ),
   );
 
@@ -391,7 +391,12 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
   };
 
   menu.appendChild(
-    dom.el("button", itemAttrs, { html: SVGs.ICON_FOCUS }, menuLabel(ui.T("focus"))),
+    dom.el(
+      "button",
+      itemAttrs,
+      { html: SVGs.ICON_FOCUS },
+      menuLabel(ui.translate("focus")),
+    ),
   );
 
   // Rename writes to the layer itself, so it sits above the display-only
@@ -406,7 +411,7 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
         title: withNoun(ui, "rename_tooltip", focusNoun),
       },
       { html: Icons.ICON_EDIT },
-      menuLabel(ui.T("rename")),
+      menuLabel(ui.translate("rename")),
     ),
   );
 
@@ -419,10 +424,10 @@ const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
         type: "button",
         [CONST.DATA.ACTION]: CONST.ACTION.ATTRS_LAYER,
         role: "menuitem",
-        title: ui.T("attributes_layer_tooltip"),
+        title: ui.translate("attributes_layer_tooltip"),
       },
       { html: Icons.ICON_INFO },
-      menuLabel(ui.T("attributes_layer")),
+      menuLabel(ui.translate("attributes_layer")),
     ),
   );
   // Deleting the folder a layer belongs to is the folder row's own operation,
@@ -518,9 +523,9 @@ const buildDeleteItem = (
   const label = dom.el(
     "span",
     { class: CONST.CLASSES.MENU_DELETE_LABEL },
-    ui.T(isClear ? "clear_data" : "delete"),
+    ui.translate(isClear ? "clear_data" : "delete"),
   );
-  const tooltip = ui.T(isClear ? "clear_data_tooltip" : "delete_layer_tooltip");
+  const tooltip = ui.translate(isClear ? "clear_data_tooltip" : "delete_layer_tooltip");
   const item = dom.el(
     "button",
     {
@@ -564,9 +569,9 @@ const confirmDelete = (ui: LayerUI, menuItem: HTMLElement): void => {
     confirmKey,
     originalTitle,
   };
-  label.textContent = ui.T(confirmKey);
+  label.textContent = ui.translate(confirmKey);
   menuItem.classList.add(CONST.CLASSES.MENU_DELETE_PENDING);
-  menuItem.setAttribute("title", ui.T(confirmKey));
+  menuItem.setAttribute("title", ui.translate(confirmKey));
   ui.timers.timeout(
     "delete-confirm",
     () => disconfirmDelete(ui),
@@ -688,7 +693,7 @@ const nextFolderDefaultName = (ui: LayerUI, role: string): string =>
   nextFolderDefaultNameInLayout(
     ui.c.folderView,
     role as LayerRole,
-    ui.T("new_folder_default_name"),
+    ui.translate("new_folder_default_name"),
   );
 
 const setAllFoldersFolded = (ui: LayerUI, role: string, folded: boolean) => {
@@ -906,7 +911,7 @@ const openFolderMenu = (ui: LayerUI, item: HTMLElement) => {
         title: withNoun(ui, "rename_tooltip", ROW_NOUN.FOLDER),
       },
       { html: Icons.ICON_EDIT },
-      menuLabel(ui.T("rename")),
+      menuLabel(ui.translate("rename")),
     ),
   );
   menu.appendChild(
@@ -923,10 +928,14 @@ const openFolderMenu = (ui: LayerUI, item: HTMLElement) => {
         type: "button",
         [CONST.DATA.ACTION]: CONST.ACTION.DELETE_FOLDER,
         role: "menuitem",
-        title: ui.T("delete_folder_tooltip"),
+        title: ui.translate("delete_folder_tooltip"),
       },
       { html: Icons.ICON_DELETE },
-      dom.el("span", { class: CONST.CLASSES.MENU_DELETE_LABEL }, ui.T("delete")),
+      dom.el(
+        "span",
+        { class: CONST.CLASSES.MENU_DELETE_LABEL },
+        ui.translate("delete"),
+      ),
     ),
   );
   attachRowMenu(ui, item, menu, { folderKey });
@@ -947,10 +956,10 @@ const openRoleMenu = (ui: LayerUI, item: HTMLElement) => {
         type: "button",
         [CONST.DATA.ACTION]: CONST.ACTION.NEW_FOLDER,
         role: "menuitem",
-        title: ui.T("new_folder_tooltip"),
+        title: ui.translate("new_folder_tooltip"),
       },
       { html: SVGs.ICON_FOLDER },
-      menuLabel(ui.T("new_folder")),
+      menuLabel(ui.translate("new_folder")),
     ),
   );
   // Expand/collapse are disabled when they would do nothing: every folder is
@@ -969,11 +978,13 @@ const openRoleMenu = (ui: LayerUI, item: HTMLElement) => {
         type: "button",
         [CONST.DATA.ACTION]: CONST.ACTION.EXPAND_ALL,
         role: "menuitem",
-        title: expandDisabled ? ui.T("expand_all_none") : ui.T("expand_all_tooltip"),
+        title: expandDisabled
+          ? ui.translate("expand_all_none")
+          : ui.translate("expand_all_tooltip"),
         "aria-disabled": ariaBool(expandDisabled),
       },
       { html: SVGs.ICON_EXPAND_ALL },
-      menuLabel(ui.T("expand_all")),
+      menuLabel(ui.translate("expand_all")),
     ),
   );
   menu.appendChild(
@@ -984,12 +995,12 @@ const openRoleMenu = (ui: LayerUI, item: HTMLElement) => {
         [CONST.DATA.ACTION]: CONST.ACTION.COLLAPSE_ALL,
         role: "menuitem",
         title: collapseDisabled
-          ? ui.T("collapse_all_none")
-          : ui.T("collapse_all_tooltip"),
+          ? ui.translate("collapse_all_none")
+          : ui.translate("collapse_all_tooltip"),
         "aria-disabled": ariaBool(collapseDisabled),
       },
       { html: SVGs.ICON_COLLAPSE_ALL },
-      menuLabel(ui.T("collapse_all")),
+      menuLabel(ui.translate("collapse_all")),
     ),
   );
   menu.appendChild(
@@ -1012,15 +1023,15 @@ const openRoleMenu = (ui: LayerUI, item: HTMLElement) => {
         [CONST.DATA.ACTION]: CONST.ACTION.CLEAN_EMPTY_FOLDERS,
         role: "menuitem",
         title: cleanDisabled
-          ? ui.T("clean_empty_folders_none")
-          : ui.T("clean_empty_folders_tooltip"),
+          ? ui.translate("clean_empty_folders_none")
+          : ui.translate("clean_empty_folders_tooltip"),
         "aria-disabled": ariaBool(cleanDisabled),
       },
       { html: Icons.ICON_DELETE },
       dom.el(
         "span",
         { class: CONST.CLASSES.MENU_DELETE_LABEL },
-        ui.T("clean_empty_folders"),
+        ui.translate("clean_empty_folders"),
       ),
     ),
   );

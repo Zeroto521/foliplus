@@ -17,7 +17,7 @@ const getColorSurface = (ui: LayerUI): ColorHandle => {
   if (!ui.colorSurface) {
     const surface = ui.c.createColor({
       id: CONST.SOLID_BASEMAP_ID,
-      name: ui.T("color_map_label"),
+      name: ui.translate("color_map_label"),
       color: CONST.COLOR.DEFAULT,
     });
     ui.colorSurface = surface;

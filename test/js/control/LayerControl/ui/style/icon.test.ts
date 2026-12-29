@@ -217,7 +217,7 @@ describe("ICON_DIMENSION.row", () => {
     ).not.toBeNull();
     expect(trigger.textContent).toContain("map-marker");
     expect(trigger.title).toContain(
-      u8.T("style_icon_unavailable").replace("{name}", "map-marker"),
+      u8.translate("style_icon_unavailable").replace("{name}", "map-marker"),
     );
     m8?.debouncedEnforce?.cancel?.();
     document.body.innerHTML = "";
@@ -264,7 +264,7 @@ describe("ICON_DIMENSION.row", () => {
     ).not.toBeNull();
     expect(trigger.textContent).toContain("not an icon");
     expect(trigger.title).toContain(
-      u12.T("style_icon_invalid").replace("{name}", "not an icon"),
+      u12.translate("style_icon_invalid").replace("{name}", "not an icon"),
     );
     m12?.debouncedEnforce?.cancel?.();
     document.body.innerHTML = "";
@@ -284,7 +284,7 @@ describe("ICON_DIMENSION.row", () => {
     expect(
       trigger.classList.contains(CONST.CLASSES.STYLE_ICON_TRIGGER_UNAVAILABLE),
     ).toBe(false);
-    expect(trigger.textContent).toContain(u13.T("style_icon_original"));
+    expect(trigger.textContent).toContain(u13.translate("style_icon_original"));
     m13?.debouncedEnforce?.cancel?.();
     document.body.innerHTML = "";
     vi.clearAllMocks();
@@ -326,7 +326,7 @@ describe("ICON_DIMENSION.row", () => {
     const trigger = row.querySelector(
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER}`,
     ) as HTMLElement;
-    expect(trigger.textContent).toContain(u11.T("style_icon_original"));
+    expect(trigger.textContent).toContain(u11.translate("style_icon_original"));
     vi.restoreAllMocks();
     m11?.debouncedEnforce?.cancel?.();
     document.body.innerHTML = "";
@@ -357,7 +357,7 @@ describe("ICON_DIMENSION.row", () => {
     ).not.toBeNull();
     expect(trigger.textContent).toContain("map-marker");
     expect(trigger.title).toContain(
-      u6.T("style_icon_unavailable").replace("{name}", "map-marker"),
+      u6.translate("style_icon_unavailable").replace("{name}", "map-marker"),
     );
     m6?.debouncedEnforce?.cancel?.();
     document.body.innerHTML = "";
@@ -367,7 +367,7 @@ describe("ICON_DIMENSION.row", () => {
     const row = ICON_DIMENSION.row!(ui, "overlay1");
     expect(row).not.toBeNull();
     const trigger = row!.querySelector(`.${CONST.CLASSES.STYLE_ICON_TRIGGER}`)!;
-    expect(trigger.textContent).toContain(ui.T("style_icon_original"));
+    expect(trigger.textContent).toContain(ui.translate("style_icon_original"));
     expect(trigger.querySelector(".foliplus-marker-glyph")).toBeNull();
   });
 
@@ -400,7 +400,7 @@ describe("ICON_DIMENSION.row", () => {
       `.${CONST.CLASSES.STYLE_ICON_TRIGGER_NAME}`,
     ) as HTMLElement;
     // Uncovered: the author-original label, no glyph box.
-    expect(nameBox.textContent).toBe(ui.T("style_icon_original"));
+    expect(nameBox.textContent).toBe(ui.translate("style_icon_original"));
     expect(glyphBox.querySelector(".foliplus-marker-glyph")).toBeNull();
     trigger.click();
     const cells = row.querySelectorAll(`.${CONST.CLASSES.STYLE_ICON_CELL}`);
@@ -991,7 +991,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
     ).not.toBeNull();
     expect(trigger.textContent).toContain("map-marker");
     expect(trigger.title).toContain(
-      ui.T("style_icon_unavailable").replace("{name}", "map-marker"),
+      ui.translate("style_icon_unavailable").replace("{name}", "map-marker"),
     );
   });
 
@@ -1014,7 +1014,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
     ).not.toBeNull();
     expect(trigger.textContent).toContain("not a glyph!");
     expect(trigger.title).toContain(
-      ui.T("style_icon_unavailable").replace("{name}", "not a glyph!"),
+      ui.translate("style_icon_unavailable").replace("{name}", "not a glyph!"),
     );
   });
 

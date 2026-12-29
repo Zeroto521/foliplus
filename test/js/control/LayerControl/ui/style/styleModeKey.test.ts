@@ -12,7 +12,7 @@ import { STYLE_MODE_KEY } from "#control/LayerControl/ui/style/styleModeKey.js";
 //     Chinese comments are not force-cleaned. This once swept the whole tree
 //     (which translated 21 CJK chars and the user reverted 2 files), so the
 //     guard now targets only the i18n-owned files.
-// (2) Every t()/ui.T() locale key referenced from foliplus/js must exist in
+// (2) Every t()/ui.translate() locale key referenced from foliplus/js must exist in
 //     BOTH the zh and en JSON tables (forward alignment).
 // (3) Reverse alignment: every style_* locale key in the LayerControl JSON
 //     must be referenced from foliplus/js — an orphan key (e.g. a deleted
@@ -41,7 +41,7 @@ const ASCII_ONLY_SOURCES = ["control/LayerControl/ui/style/styleModeKey.ts"];
 // registered here with their reason; anything else fails.
 const ORPHAN_ALLOW_LIST: Record<string, string> = {
   // style_fill_original_levels is referenced through a .replace() call in
-  // fill.ts (the {n} substitution), not a bare T("...") literal, so the
+  // fill.ts (the {n} substitution), not a bare translate("...") literal, so the
   // reference scanner below cannot see it; it is genuinely used.
   style_fill_original_levels: "referenced via .replace() in fill.ts (originalCaption)",
 };
@@ -63,12 +63,12 @@ const localeStyleKeys = Object.keys(LOCALE_EN)
   .map(k => k.slice("LayerControl.".length));
 
 /** Collect every style_* key the JS sources reference, both as a literal
- *  T("style_*") and as a STYLE_MODE_KEY constant value. */
+ *  translate("style_*") and as a STYLE_MODE_KEY constant value. */
 function referencedStyleKeys(): Set<string> {
   const refs = new Set<string>();
   for (const p of tsFiles) {
     const s = readFileSync(p, "utf8");
-    for (const m of s.matchAll(/(?:ui\.T|\bt)\(\s*"([^"]+)"\s*\)/g)) {
+    for (const m of s.matchAll(/(?:ui\.translate|\bt)\(\s*"([^"]+)"\s*\)/g)) {
       const k = m[1] as string;
       if (k.startsWith("style_")) refs.add(k);
     }
@@ -96,7 +96,7 @@ describe("style mode single source", () => {
     const missing: string[] = [];
     for (const p of tsFiles) {
       const s = readFileSync(p, "utf8");
-      for (const m of s.matchAll(/(?:ui\.T|\bt)\(\s*"([^"]+)"\s*\)/g)) {
+      for (const m of s.matchAll(/(?:ui\.translate|\bt)\(\s*"([^"]+)"\s*\)/g)) {
         const key = m[1] as string;
         const fk = `LayerControl.${key}`;
         const line = s.slice(0, m.index ?? 0).split("\n").length;

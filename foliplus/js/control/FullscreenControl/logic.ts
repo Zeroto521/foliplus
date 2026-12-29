@@ -1,6 +1,6 @@
 // control/FullscreenControl/logic — toggle, UI update and event handling for fullscreen
 // FullscreenControl core logic — toggleFullscreen, updateUI, event handling.
-// CONFIG / T are no longer module-level: defineControl hands them off to the
+// CONFIG / translate are no longer module-level: defineControl hands them off to the
 // control instance, and the entry passes an env slice into these functions.
 import { isEnabled, ownsFullscreen } from "./api.js";
 import { CLASSES, containerId } from "./const.js";
@@ -15,7 +15,7 @@ import { PANEL_CLASS, SCALE_CLASS } from "#ui/index.js";
  *  the scoped translator. */
 type Env = {
   config: ConfigFullscreen;
-  T: (key: string) => string;
+  translate: (key: string) => string;
   /** The mounting's AbortSignal, when the caller is a mounted control. The
    *  native paths below resolve after the click that asked for them, so a
    *  rejection landing after removal must not re-enter pseudo mode. Optional
@@ -58,7 +58,7 @@ const updateUI = (
   env: Env,
   hintText?: string,
 ) => {
-  const { config, T } = env;
+  const { config, translate } = env;
   // Native fullscreen is document-global: a sibling map's session must not
   // paint this control's icon as "exit". map.isFullscreen covers pseudo mode.
   // Normalized to a real boolean: Leaflet's field is optional, and an
@@ -70,7 +70,7 @@ const updateUI = (
   // One label for both attributes: a screen reader announces the action, so an
   // `aria-label` left at "Fullscreen" while the title says "Exit fullscreen"
   // tells the user the opposite of what the button now does.
-  const label = isFull ? T("title_cancel") : T("title");
+  const label = isFull ? translate("title_cancel") : translate("title");
   fsBtn.title = label;
   fsBtn.setAttribute("aria-label", label);
 
@@ -86,13 +86,13 @@ const updateUI = (
   map.foliplus!.hint.set(
     config.name,
     "",
-    hintText ?? (isFull ? T("enter") : T("exit")),
+    hintText ?? (isFull ? translate("enter") : translate("exit")),
     { duration: HINT_DURATION.MEDIUM },
   );
 };
 
 const showExitFailHint = (map: L.Map, env: Env) => {
-  map.foliplus!.hint.set(env.config.name, "", env.T("exit_fail"), {
+  map.foliplus!.hint.set(env.config.name, "", env.translate("exit_fail"), {
     duration: HINT_DURATION.MEDIUM,
   });
 };
@@ -117,7 +117,7 @@ const enterPseudo = (
   map.invalidateSize();
 
   map.isFullscreen = true;
-  updateUI(map, fsBtn, container, env, env.T("fallback"));
+  updateUI(map, fsBtn, container, env, env.translate("fallback"));
 };
 
 const exitPseudo = (

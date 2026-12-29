@@ -3,7 +3,9 @@ import { appendResetFooter } from "#control/LayerControl/ui/style/frame.js";
 import type { LayerUI } from "#control/LayerControl/ui/surface.js";
 
 const makeUI = (label = "Reset"): LayerUI =>
-  ({ T: (key: string) => (key === "style_reset" ? label : key) }) as unknown as LayerUI;
+  ({
+    translate: (key: string) => (key === "style_reset" ? label : key),
+  }) as unknown as LayerUI;
 
 describe("appendResetFooter", () => {
   it("appends a section divider then a reset button row", () => {
@@ -17,7 +19,7 @@ describe("appendResetFooter", () => {
     expect(btn).not.toBeNull();
   });
 
-  it("labels the reset button from ui.T and marks it a plain button", () => {
+  it("labels the reset button from ui.translate and marks it a plain button", () => {
     const content = document.createElement("div");
     appendResetFooter(makeUI("Reset styles"), content);
     const btn = content.querySelector(

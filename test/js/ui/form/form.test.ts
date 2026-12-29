@@ -20,19 +20,19 @@ import {
 describe("unitOf", () => {
   it("reads each unit word through the one key table", () => {
     const keys: string[] = [];
-    const T = (key: string) => {
+    const translate = (key: string) => {
       keys.push(key);
       return `[${key}]`;
     };
-    expect(unitOf(T, "px")).toBe("[foliplus.unit_px]");
-    expect(unitOf(T, "pct")).toBe("[foliplus.unit_pct]");
+    expect(unitOf(translate, "px")).toBe("[foliplus.unit_px]");
+    expect(unitOf(translate, "pct")).toBe("[foliplus.unit_pct]");
     expect(keys).toEqual(["foliplus.unit_px", "foliplus.unit_pct"]);
   });
 
   it("returns whatever the caller's translator resolves", () => {
-    const T = vi.fn(() => "px");
-    expect(unitOf(T, "px")).toBe("px");
-    expect(T).toHaveBeenCalledWith("foliplus.unit_px");
+    const translate = vi.fn(() => "px");
+    expect(unitOf(translate, "px")).toBe("px");
+    expect(translate).toHaveBeenCalledWith("foliplus.unit_px");
   });
 });
 

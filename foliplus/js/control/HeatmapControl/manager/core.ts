@@ -50,7 +50,7 @@ class HeatmapManager {
   map: L.Map;
   /** Translator handed in via env, assigned once in the constructor — same
    *  shape as MeasureControl / ExportControl managers. */
-  T: (key: string) => string;
+  translate: (key: string) => string;
   /** Internal: read by the mixin modules in this directory. */
   readonly log: Logger;
   /** The component's CONFIG, narrowed to its schema once by the entry. */
@@ -364,7 +364,7 @@ class HeatmapManager {
     opts?: { id?: string },
   ) {
     this.map = mapInstance;
-    this.T = env.T;
+    this.translate = env.translate;
     this.log = env.log;
     // Boundary cast: a manager built without an env (unit tests) keeps reading
     // the IIFE global; the entry hands the narrowed config in explicitly.

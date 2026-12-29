@@ -593,9 +593,9 @@ describe("createScopedTranslator", () => {
       localeCode: "en",
       localeTables: { en: { "LayerControl.focus": "Focus layer" } },
     };
-    const T = createScopedTranslator(config);
-    expect(T("focus")).toBe("Focus layer");
-    expect(T("missing")).toBe("LayerControl.missing");
+    const translate = createScopedTranslator(config);
+    expect(translate("focus")).toBe("Focus layer");
+    expect(translate("missing")).toBe("LayerControl.missing");
   });
 
   it("falls back to the prefixed key when translation is absent", () => {
@@ -604,8 +604,8 @@ describe("createScopedTranslator", () => {
       localeCode: "en",
       localeTables: { en: {} },
     };
-    const T = createScopedTranslator(config);
-    expect(T("bar")).toBe("SearchControl.bar");
+    const translate = createScopedTranslator(config);
+    expect(translate("bar")).toBe("SearchControl.bar");
   });
 
   it("uses the shared common table for missing component keys", () => {
@@ -620,8 +620,8 @@ describe("createScopedTranslator", () => {
       localeCode: "en",
       localeTables: { en: {} },
     };
-    const T = createScopedTranslator(config);
-    expect(T("ok")).toBe("Layer OK");
+    const translate = createScopedTranslator(config);
+    expect(translate("ok")).toBe("Layer OK");
   });
 
   it("uses component table over common for same prefixed key", () => {
@@ -633,7 +633,7 @@ describe("createScopedTranslator", () => {
       localeCode: "en",
       localeTables: { en: { "LayerControl.ok": "Layer Override" } },
     };
-    const T = createScopedTranslator(config);
-    expect(T("ok")).toBe("Layer Override");
+    const translate = createScopedTranslator(config);
+    expect(translate("ok")).toBe("Layer Override");
   });
 });

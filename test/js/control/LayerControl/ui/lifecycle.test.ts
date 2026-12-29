@@ -635,7 +635,7 @@ describe("removal membership hint — the classify-degradation dedup drops its i
     degrade(group);
 
     expect(shown).toHaveBeenCalledTimes(1);
-    expect(shown.mock.calls[0][2]).toBe(ui.T("style_value_classify_degraded"));
+    expect(shown.mock.calls[0][2]).toBe(ui.translate("style_value_classify_degraded"));
     // And it degraded rather than silently keeping the author's color.
     expect(vi.mocked(group.leaves[0].setStyle).mock.calls.at(-1)![0].fillColor).toBe(
       "#ff0000",
@@ -658,7 +658,7 @@ describe("removal membership hint — the classify-degradation dedup drops its i
     degrade(polygonGroup([5, 10]));
 
     expect(shown).toHaveBeenCalledTimes(2);
-    expect(shown.mock.calls[1][2]).toBe(ui.T("style_value_classify_degraded"));
+    expect(shown.mock.calls[1][2]).toBe(ui.translate("style_value_classify_degraded"));
     warn.mockRestore();
   });
 });

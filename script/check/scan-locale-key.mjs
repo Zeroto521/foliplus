@@ -6,13 +6,13 @@
  * from the scanner rather than maintaining a hand-written list.
  *
  * Approach: extract string literals from specific key-producing contexts:
- *   - T("key") / _("key") / translate("key") calls (scoped/unscoped translators)
+ *   - translate("key") / _("key") calls (scoped/unscoped translators)
  *   - localeFallback(code, "key", "fallback") calls
  *   - NAME_LABEL_KEY = "short" static props
  *   - Template literals with `${CONFIG.name}` (e.g., `${CONFIG.name}.popup_title_geo`)
  *
  * Keying rules:
- *   - `T("key")` (scoped)  →  `<ControlName>.<key>` (full keys pass through)
+ *   - `translate("key")` (scoped)  →  `<ControlName>.<key>` (full keys pass through)
  *   - `_("key")` (unscoped) →  `key` as-is
  *   - `NAME_LABEL_KEY = "short"` static prop → `<ControlName>.<short>`
  *   - `core/layer/` files → treated as `LayerControl`
@@ -57,12 +57,11 @@ const extractLiterals = text => {
   return out;
 };
 
-// Combined T(...)/_(...)/translate(...) matcher — one pass instead of two.
-// `translate` is the s4w9-2 parameter rename and reads keys exactly like `T`
-// (scoped). A CSS `translate(x, y)` carries no string literal, so it yields no
-// key. `[^()]*` keeps us from crossing nested parens; `T(foo("a"))` truncates
-// at the first `)`.
-const TRANSLATOR_CALL_RE = /\b(translate|[T_])\s*\(([^()]*)\)/g;
+// Combined translate(...)/_(...) matcher — one pass instead of two.
+// A CSS `translate(x, y)` carries no string literal, so it yields no
+// key. `[^()]*` keeps us from crossing nested parens; `translate(foo("a"))`
+// truncates at the first `)`.
+const TRANSLATOR_CALL_RE = /\b(translate|_)\s*\(([^()]*)\)/g;
 
 // localeFallback(code, "key", "fallback") — second arg is the key.
 const LOCALE_FALLBACK_RE = /\blocaleFallback\s*\(\s*[^,]+,\s*(['"])((?:(?!\1).)+)\1/g;
@@ -81,9 +80,9 @@ const collect = (rel, src) => {
   const text = maskComments(src);
   const keys = new Set();
 
-  // T(...) / _(....) — scoped vs unscoped.
+  // translate(...) / _(....) — scoped vs unscoped.
   for (const m of text.matchAll(TRANSLATOR_CALL_RE)) {
-    const scoped = m[1] === "T" || m[1] === "translate";
+    const scoped = m[1] === "translate";
     for (const lit of extractLiterals(m[2])) {
       if (isFullKey(lit)) keys.add(lit);
       else if (scoped && prefix) keys.add(`${prefix}.${lit}`);

@@ -185,7 +185,7 @@ describe("LayerUI filter panel", () => {
       ) as HTMLElement;
       const fieldRow = field.closest(`.${PANEL_CLASS.FORM_ROW}`) as HTMLElement;
       expect(fieldRow.querySelector(`.${PANEL_CLASS.FORM_LABEL}`)!.textContent).toBe(
-        ui.T("filter_field"),
+        ui.translate("filter_field"),
       );
       expect(
         fieldRow.querySelector(`.${CONST.CLASSES.FILTER_FIELD_VALUE}`)!.textContent,
@@ -194,7 +194,7 @@ describe("LayerUI filter panel", () => {
       // slider — never a component's own word for the control.
       const sliderRow = fieldRow.nextElementSibling as HTMLElement;
       expect(sliderRow.querySelector(`.${PANEL_CLASS.FORM_LABEL}`)!.textContent).toBe(
-        ui.T("filter_range"),
+        ui.translate("filter_range"),
       );
       // Range row: the shared Slider — two real thumbs, not stacked range
       // inputs, both parked at the full extent for "no filter".
@@ -419,7 +419,7 @@ describe("LayerUI filter panel", () => {
           ".foliplus-form-row .foliplus-form-label",
         );
         // The first label is the field row's caption; the range row is second.
-        expect(rowLabels[1].textContent).toBe(ui.T("filter_range"));
+        expect(rowLabels[1].textContent).toBe(ui.translate("filter_range"));
       });
 
       it("closeFilterPanel destroys a rows body but leaves the empty body alone", () => {
@@ -613,7 +613,7 @@ describe("LayerUI filter panel", () => {
         `.${CONST.CLASSES.FILTER_SLIDER}`,
       ) as HTMLElement;
       expect(host.getAttribute("role")).toBe("group");
-      expect(host.getAttribute("aria-label")).toBe(ui.T("filter_range"));
+      expect(host.getAttribute("aria-label")).toBe(ui.translate("filter_range"));
     });
 
     it("the result readout composes the localized kept/total sentence", () => {
@@ -626,7 +626,7 @@ describe("LayerUI filter panel", () => {
         range: [10, 20],
       });
       const spy = vi
-        .spyOn(ui, "T")
+        .spyOn(ui, "translate")
         .mockImplementation(key =>
           key === "filter_result" ? "{kept} of {total}" : `LayerControl.${key}`,
         );

@@ -289,13 +289,13 @@ import { createScopedTranslator } from "#platform/locale.js";
 
 // ==================== Runtime Guard ====================
 createControlEnv(CONFIG);
-const T = createScopedTranslator(CONFIG);
+const translate = createScopedTranslator(CONFIG);
 
 // ==================== Control Definition ====================
 class ${name} extends BaseControl {
   buildDOM() {
     const root = L.DomUtil.create("div", "leaflet-control ${cssClass}");
-    root.textContent = T("title");
+    root.textContent = translate("title");
     return root;
   }
 }
@@ -453,7 +453,7 @@ const scaffoldControl = (options, root = ROOT) => {
     // test_build.py derives COMPONENTS from the package — no patch needed.
     // vitest.config.mjs excludes foliplus/js/*/index.ts by glob — no patch needed.
     // test_locale.py derives _JS_USED_KEYS dynamically (_scan_js_keys) — a new
-    // control's T("title") is picked up automatically once scan-locale-key.mjs
+    // control's translate("title") is picked up automatically once scan-locale-key.mjs
     // lists it in CONTROL_NAMES; no literal set to patch (removed on main).
   } catch (err) {
     rollback();

@@ -35,7 +35,7 @@ import * as CONST from "#control/LayerControl/const.js";
  *  the panel's number formatters and the popup surface an open control portals
  *  onto (the same contract the style panel's dropdowns receive). */
 type FilterBodyDeps = {
-  T: (key: string) => string;
+  translate: (key: string) => string;
   write: (filter: LayerFilter | undefined) => void;
   /** Field-switch write channel (present only when the model offers fields). */
   selectField: (field: string) => void;
@@ -134,7 +134,7 @@ const buildFieldRow = (
   const fieldControl = fields
     ? (() => {
         const select = selectInput({
-          ariaLabel: deps.T("filter_field"),
+          ariaLabel: deps.translate("filter_field"),
           value: fields.some(f => f.value === dim.field)
             ? dim.field
             : (fields[0]?.value ?? ""),
@@ -144,14 +144,17 @@ const buildFieldRow = (
         select.onchange = () => deps.selectField(select.value);
         fieldDropdown = createDropdown({
           nativeSelect: select,
-          ariaLabel: deps.T("filter_field"),
+          ariaLabel: deps.translate("filter_field"),
           ...deps.surface,
           overlay: deps.overlay,
         });
         return fieldDropdown.element;
       })()
     : buildReadOnlyField(dim.field);
-  const { row, control } = buildDimensionRow(deps.T("filter_field"), fieldControl);
+  const { row, control } = buildDimensionRow(
+    deps.translate("filter_field"),
+    fieldControl,
+  );
   // The stable identity: the field row answers "which field", and the panel /
   // tests must reach it by data-* (not by the FILTER_FIELD class, which a
   // multi-condition tree could reuse).
@@ -174,7 +177,7 @@ const renderRangeBody = (
   // the field row the range body renders.
   const { row: fieldRow, dropdown: fieldDropdown } = buildFieldRow(dim, model, deps);
   // The condition row uses the same shared "Range" wording on both branches.
-  const conditionLabel = deps.T("filter_range");
+  const conditionLabel = deps.translate("filter_range");
   const host = dom.el("div", { class: CONST.CLASSES.FILTER_SLIDER });
   // The stable value identity: the slider host answers "over what range".
   host.dataset.filterValue = FILTER_KIND.RANGE;
@@ -184,7 +187,7 @@ const renderRangeBody = (
     step: dim.step,
     value: rangeValueOf(dim, model.filter),
     label: conditionLabel,
-    labels: [deps.T("filter_range_min"), deps.T("filter_range_max")],
+    labels: [deps.translate("filter_range_min"), deps.translate("filter_range_max")],
     // End labels always pin to the control's two edges (the slider's clamp
     // state), so a numeric and a text bound read the same way.
     values: {
@@ -307,7 +310,7 @@ const renderEnumBody = (
   // field, and dropping it (the P1: field disappears after selecting an enum
   // field) made the panel look like it lost the "which field" question.
   const { row: fieldRow } = buildFieldRow(dim, model, deps);
-  const conditionLabel = deps.T("filter_enum");
+  const conditionLabel = deps.translate("filter_enum");
   const { row, control } = buildDimensionRow(conditionLabel);
   control.classList.add(CONST.CLASSES.FILTER_ENUM);
   control.dataset.filterValue = FILTER_KIND.ENUM;
@@ -329,12 +332,12 @@ const renderEnumBody = (
       label: option.label,
     })),
     values: enumValuesOf(dim, model.filter),
-    placeholder: deps.T("filter_enum_any"),
+    placeholder: deps.translate("filter_enum_any"),
     ariaLabel: conditionLabel,
     // The trigger answers "how many are picked"; the rows carry the check
     // slots and the listbox sets aria-multiselectable.
     selectedLabel: labels =>
-      deps.T("filter_enum_count").replace("{n}", String(labels.length)),
+      deps.translate("filter_enum_count").replace("{n}", String(labels.length)),
     onChange: (_, values) => deps.write(enumFilterOf(dim, new Set(values))),
     ...deps.surface,
     overlay: deps.overlay,
@@ -352,7 +355,7 @@ const renderEnumBody = (
       dom.el(
         "div",
         { class: CONST.CLASSES.FILTER_ENUM_HINT },
-        deps.T("filter_enum_truncated"),
+        deps.translate("filter_enum_truncated"),
       ),
     );
   }

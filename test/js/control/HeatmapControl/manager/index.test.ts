@@ -402,7 +402,7 @@ describe("featureCountProvider", () => {
   });
 });
 
-describe("NO_OP_ENV T fallback", () => {
+describe("NO_OP_ENV translate fallback", () => {
   it("returns prefixed key when env is not provided", () => {
     // This test constructs the manager without an env, so it still needs the
     // shared LayerApi stub that makeManager() installs for the other tests.
@@ -422,7 +422,7 @@ describe("NO_OP_ENV T fallback", () => {
     };
     const m = new HeatmapManager(map);
     m.init();
-    expect(m.T("title")).toBe("HeatmapControl.title");
+    expect(m.translate("title")).toBe("HeatmapControl.title");
   });
 });
 

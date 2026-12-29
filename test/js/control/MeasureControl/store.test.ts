@@ -18,7 +18,7 @@ vi.mock("#core/overlay/hint.js", () => ({
 // CONFIG is a free variable read by the store (storage name prefix). Mutate the
 // object in place: createScopedTranslator captures the CONFIG reference at module
 // import time and reads config.name lazily, so a fresh stub object would leave
-// the store's T() scoped to whatever name setup.ts installed.
+// the store's translate() scoped to whatever name setup.ts installed.
 window.CONFIG.name = "MeasureControl";
 
 /** Store bound to a map carrying a spy on its hint channel. Pass `map` to put

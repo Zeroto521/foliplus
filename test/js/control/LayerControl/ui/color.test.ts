@@ -50,7 +50,7 @@ const makeUi = (layers: Array<{ id: string; role: "base" | "overlay" }> = []) =>
     intentStore: new LayerIntentStore(),
     getAuthorVisible: () => undefined,
     focusingLayerId: null,
-    T: () => "",
+    translate: () => "",
     config: { localeCode: "en" },
     c: {
       layers,

@@ -100,8 +100,8 @@ const syncSourceMeta = (m: HeatmapManager) => {
     if (key) fieldLabel = key;
   }
 
-  const sourceKey = m.T("meta_source_layer");
-  const fieldKey = m.T("meta_agg_field");
+  const sourceKey = m.translate("meta_source_layer");
+  const fieldKey = m.translate("meta_agg_field");
   const changed =
     m.sourceMeta[sourceKey] !== layerName || m.sourceMeta[fieldKey] !== fieldLabel;
   m.sourceMeta[sourceKey] = layerName;

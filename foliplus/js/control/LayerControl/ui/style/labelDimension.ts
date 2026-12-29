@@ -90,7 +90,7 @@ const buildLabelBlock = (ui: LayerUI, layerId: string): HTMLElement => {
   // select itself, never nested inside an option.
   const fieldSelect = selectInput({
     className: CONST.CLASSES.STYLE_FIELD_SELECT,
-    ariaLabel: ui.T("style_label_field"),
+    ariaLabel: ui.translate("style_label_field"),
     value: selectedField,
     options: fields.map(f => ({ value: f.name, label: f.name })),
   });
@@ -98,7 +98,7 @@ const buildLabelBlock = (ui: LayerUI, layerId: string): HTMLElement => {
   // (hidden) as the value/change bridge the panel delegates on.
   const fieldDropdown = createDropdown({
     nativeSelect: fieldSelect as HTMLSelectElement,
-    ariaLabel: ui.T("style_label_field"),
+    ariaLabel: ui.translate("style_label_field"),
     ...dropdownSurface(ui.c.map.getContainer()),
     overlay: dropdownOverlay(ensureOverlayRegistry(ui.c.map)),
   });
@@ -184,7 +184,11 @@ const buildLabelBlock = (ui: LayerUI, layerId: string): HTMLElement => {
     dom.el(
       "div",
       { class: PANEL_CLASS.FORM_ROW },
-      dom.el("label", { class: PANEL_CLASS.FORM_LABEL }, ui.T("style_label_field")),
+      dom.el(
+        "label",
+        { class: PANEL_CLASS.FORM_LABEL },
+        ui.translate("style_label_field"),
+      ),
       dom.el("div", { class: PANEL_CLASS.FORM_CONTROL }, fieldDropdown.element),
     ),
     formRow(ui._("foliplus.label_style"), inlineControls(colorInput, sizeInput)),

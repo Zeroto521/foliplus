@@ -243,7 +243,7 @@ const handleExportClick = (mgr: MeasureManager) => (event: Event) => {
   const measurements = mgr.visibleMeasurements();
   if (!measurements || measurements.length === 0) {
     // foliplus is per-map — hint via the manager's map instance.
-    mgr.map.foliplus?.hint.set(mgr.config.name, "", mgr.T("export_no_data"), {
+    mgr.map.foliplus?.hint.set(mgr.config.name, "", mgr.translate("export_no_data"), {
       duration: HINT_DURATION.LONG,
     });
     return;
@@ -259,7 +259,7 @@ const handleExportClick = (mgr: MeasureManager) => (event: Event) => {
     mgr.map.foliplus?.hint.set(
       mgr.config.name,
       "",
-      mgr.T("export_fail") + mgr.T("err_export"),
+      mgr.translate("export_fail") + mgr.translate("err_export"),
       { duration: HINT_DURATION.LONG },
     );
     return;
@@ -269,9 +269,9 @@ const handleExportClick = (mgr: MeasureManager) => (event: Event) => {
   mgr.map.foliplus?.hint.set(
     mgr.config.name,
     "",
-    mgr.T("export_success") +
+    mgr.translate("export_success") +
       mgr
-        .T("export_file")
+        .translate("export_file")
         .replace("{n}", String(measurements.length))
         .replace("{f}", exportFilename(mgr.env, format)),
     { duration: HINT_DURATION.LONG },

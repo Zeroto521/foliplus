@@ -37,13 +37,13 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 _SCANNER = _REPO_ROOT / "script" / "check" / "scan-locale-key.mjs"
 
 _DYNAMIC_SUPPLEMENT: set[str] = {
-    # ui/form/form.ts UNIT_LABEL_KEY: the scanner reads T()/_() calls, not
-    # object property values (its documented gap), so the unit words are
+    # ui/form/form.ts UNIT_LABEL_KEY: the scanner reads translate()/_() calls,
+    # not object property values (its documented gap), so the unit words are
     # dynamic from its point of view.
     "foliplus.unit_px",
     "foliplus.unit_pct",
-    # core/layer/api.ts — T() is caller-provided; the scanner cannot derive
-    # the component prefix for shared modules.
+    # core/layer/api.ts — translate() is caller-provided; the scanner cannot
+    # derive the component prefix for shared modules.
     "ExportControl.no_layercontrol",
     "MeasureControl.no_layercontrol",
     # focusDisabledLocaleKey map (focus/hint.ts) — reason → key lookup.
@@ -76,7 +76,7 @@ _DYNAMIC_SUPPLEMENT: set[str] = {
     "LayerControl.type_empty",
     "LayerControl.type_group",
     # countTooltip(ui, key, on, total) in rowView.ts — the locale key is a
-    # parameter, so the scanner cannot see the T() call behind it.
+    # parameter, so the scanner cannot see the translate() call behind it.
     "LayerControl.sub_layers_count_tooltip",
     "LayerControl.layers_count_tooltip",
     # labelKey / titleKey passed as function parameters.

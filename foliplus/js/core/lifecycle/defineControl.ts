@@ -84,13 +84,13 @@ type ControlClass<C extends ConfigCommon = ComponentConfig> = new (
   options?: L.ControlOptions,
 ) => BaseControl & {
   config: C;
-  T: (key: string) => string;
+  translate: (key: string) => string;
   _: (key: string) => string;
   log: Logger;
 };
 
 /** The mounted instance type the spec hooks run against. The factory class
- *  carries `config`/`T`/`_`/`log`; the lazy manager pair (`manager`/`mgr`)
+ *  carries `config`/`translate`/`_`/`log`; the lazy manager pair (`manager`/`mgr`)
  *  exists only when the spec supplies `createManager`. Pass the real
  *  manager type as `M` in that case; manager-less entries pass `never`
  *  (the default), and the conditional keeps the pair out of their type
@@ -159,17 +159,17 @@ const defineControl = <M = never, C extends ConfigCommon = ComponentConfig>(
   createControlEnv(config, icon);
   // Locale utilities take the structural LocaleConfig (name/locale_tables/
   // locale_code), which a generated Config<Name> satisfies without a cast.
-  // One translator per control: T only prefixes the shared base, so the env
+  // One translator per control: translate only prefixes the shared base, so the env
   // and the instance `_` are the same function.
   const _ = createTranslator(config);
-  const T = createScopedTranslator(config, _);
+  const translate = createScopedTranslator(config, _);
   const log = createLogger(config.name);
-  const env: ControlEnv<C> = { config, T, _, log };
+  const env: ControlEnv<C> = { config, translate, _, log };
   setup?.(env);
 
   class Control extends BaseControl {
     readonly config: C = config;
-    readonly T: (key: string) => string = T;
+    readonly translate: (key: string) => string = translate;
     readonly _: (key: string) => string = _;
     readonly log: Logger = log;
 

@@ -62,14 +62,18 @@ const makeNativeMapMock = (container: HTMLElement): L.Map => {
   return map;
 };
 
-// Mirrors what defineControl hands off via ControlEnv — T is the identity
+// Mirrors what defineControl hands off via ControlEnv — translate is the identity
 // translator so tests can still compare on the raw key.
 const makeEnv = (
   overrides: Partial<ComponentConfig> = {},
   extra: { signal?: AbortSignal } = {},
-): { config: ComponentConfig; T: (k: string) => string; signal?: AbortSignal } => ({
+): {
+  config: ComponentConfig;
+  translate: (k: string) => string;
+  signal?: AbortSignal;
+} => ({
   config: { name: "FullscreenControl", ...overrides } as ComponentConfig,
-  T: (k: string) => k,
+  translate: (k: string) => k,
   ...extra,
 });
 

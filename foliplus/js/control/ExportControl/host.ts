@@ -50,7 +50,7 @@ interface CropState {
 interface ExportHost {
   map: L.Map;
   mapContainer: HTMLElement;
-  T: (key: string) => string;
+  translate: (key: string) => string;
   config: ConfigExport;
   eventProducer: ControlEventProducer;
   timers: Timers;

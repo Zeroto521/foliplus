@@ -152,7 +152,7 @@ const attachPolygonUi = (mgr: MeasureManager, opts: PolygonAttachOpts): void => 
     centroidDelMarker = mountMeasureDelIcon(
       layers,
       centroid,
-      { title: mgr.T("del_all") },
+      { title: mgr.translate("del_all") },
       deleteMeasurement,
     );
   };
@@ -180,7 +180,7 @@ const attachPolygonUi = (mgr: MeasureManager, opts: PolygonAttachOpts): void => 
     const delMarker = mountMeasureDelIcon(
       layers,
       node.getLatLng(),
-      { title: is3pt ? mgr.T("del_all") : mgr.T("del_node") },
+      { title: is3pt ? mgr.translate("del_all") : mgr.translate("del_node") },
       is3pt
         ? deleteMeasurement
         : () => {
@@ -205,7 +205,7 @@ const attachPolygonUi = (mgr: MeasureManager, opts: PolygonAttachOpts): void => 
                   } else openOverlay(event);
                 });
                 const iconEl = d.getElement();
-                if (iconEl) iconEl.title = mgr.T("del_all");
+                if (iconEl) iconEl.title = mgr.translate("del_all");
               });
             }
 

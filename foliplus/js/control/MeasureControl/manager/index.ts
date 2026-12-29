@@ -52,7 +52,7 @@ class MeasureManager {
   config: ConfigMeasure;
   /** Scoped translator (prepending config.name) bound to `config`, created once
    *  by the manager. */
-  T: (key: string) => string;
+  translate: (key: string) => string;
   /** Plain translator (no prefix) — label keys that are compared by identity
    *  must get the bare key back. */
   _: (key: string) => string;
@@ -308,7 +308,7 @@ class MeasureManager {
     this.map = mapInstance;
     this.env = env;
     this.config = env.config as ConfigMeasure;
-    this.T = env.T;
+    this.translate = env.translate;
     this._ = env._;
     this.log = env.log;
     this.layerId = generateId(CONST.IDENTITY.idPrefix, opts?.id);
@@ -367,7 +367,7 @@ class MeasureManager {
     const defaultIsLabelCollisionAvoided = this.isLabelCollisionAvoided;
     this.layers = requireFoliplus(this.map).layerApi.createLayers({
       id: this.layerId,
-      name: this.T("tool_toggle"),
+      name: this.translate("tool_toggle"),
       panes: [
         { name: CONST.PANES.GRAPH },
         { name: CONST.PANES.NODE },
@@ -413,10 +413,10 @@ class MeasureManager {
           counts[m.type] = (counts[m.type] ?? 0) + 1;
         }
         return {
-          [this.T("tool_marker")]: counts[CONST.MEASURE_MODE.MARKER] ?? 0,
-          [this.T("tool_distance")]: counts[CONST.MEASURE_MODE.DISTANCE] ?? 0,
-          [this.T("tool_polygon")]: counts[CONST.MEASURE_MODE.POLYGON] ?? 0,
-          [this.T("tool_circle")]: counts[CONST.MEASURE_MODE.CIRCLE] ?? 0,
+          [this.translate("tool_marker")]: counts[CONST.MEASURE_MODE.MARKER] ?? 0,
+          [this.translate("tool_distance")]: counts[CONST.MEASURE_MODE.DISTANCE] ?? 0,
+          [this.translate("tool_polygon")]: counts[CONST.MEASURE_MODE.POLYGON] ?? 0,
+          [this.translate("tool_circle")]: counts[CONST.MEASURE_MODE.CIRCLE] ?? 0,
         };
       },
       // The author's folder declaration (CONFIG.folder) reaches the registry
@@ -432,9 +432,14 @@ class MeasureManager {
     this.offModeChange = this.events.on(EVENTS.MODE_CHANGED, ({ component, mode }) => {
       if (component === COMPONENTS.ExportControl && mode !== null && this.currentMode) {
         this.clearActiveMode();
-        this.map.foliplus?.hint.set(this.config.name, "", this.T("export_paused"), {
-          duration: HINT_DURATION.SHORT,
-        });
+        this.map.foliplus?.hint.set(
+          this.config.name,
+          "",
+          this.translate("export_paused"),
+          {
+            duration: HINT_DURATION.SHORT,
+          },
+        );
       }
     });
     this.toolBtns = [];
@@ -537,9 +542,14 @@ class MeasureManager {
       // Nothing to edit yet — keep out of edit mode and explain instead of
       // entering a dead state with no clickable measurements.
       if (this.store.count() === 0) {
-        this.map.foliplus!.hint.set(this.config.name, "", this.T("hint_edit_empty"), {
-          duration: HINT_DURATION.SHORT,
-        });
+        this.map.foliplus!.hint.set(
+          this.config.name,
+          "",
+          this.translate("hint_edit_empty"),
+          {
+            duration: HINT_DURATION.SHORT,
+          },
+        );
         return;
       }
       this.applyEditMode(true);
@@ -567,11 +577,11 @@ class MeasureManager {
 
     // Symmetric lock with the other interactive components (focus / export).
     if (
-      guardBlocked(this.map, this.config.name, this.T("blocked"), [
-        { blockedBy: COMPONENTS.ExportControl, text: this.T("blocked_export") },
-        { blockedBy: COMPONENTS.LayerControl, text: this.T("blocked_layer") },
-        { blockedBy: COMPONENTS.SearchControl, text: this.T("blocked_search") },
-        { blockedBy: COMPONENTS.LocateControl, text: this.T("blocked_locate") },
+      guardBlocked(this.map, this.config.name, this.translate("blocked"), [
+        { blockedBy: COMPONENTS.ExportControl, text: this.translate("blocked_export") },
+        { blockedBy: COMPONENTS.LayerControl, text: this.translate("blocked_layer") },
+        { blockedBy: COMPONENTS.SearchControl, text: this.translate("blocked_search") },
+        { blockedBy: COMPONENTS.LocateControl, text: this.translate("blocked_locate") },
       ])
     ) {
       return;
@@ -602,10 +612,10 @@ class MeasureManager {
     this.measureEscapeCleanup = registerActiveEscape(this);
 
     const hintKey = {
-      [CONST.MEASURE_MODE.MARKER]: this.T("hint_marker"),
-      [CONST.MEASURE_MODE.DISTANCE]: this.T("hint_dist_start"),
-      [CONST.MEASURE_MODE.POLYGON]: this.T("hint_polygon"),
-      [CONST.MEASURE_MODE.CIRCLE]: this.T("hint_circle_start"),
+      [CONST.MEASURE_MODE.MARKER]: this.translate("hint_marker"),
+      [CONST.MEASURE_MODE.DISTANCE]: this.translate("hint_dist_start"),
+      [CONST.MEASURE_MODE.POLYGON]: this.translate("hint_polygon"),
+      [CONST.MEASURE_MODE.CIRCLE]: this.translate("hint_circle_start"),
     }[mode];
 
     if (hintKey) {

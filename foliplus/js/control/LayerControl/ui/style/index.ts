@@ -93,9 +93,9 @@ const renderStylePanel = (ui: LayerUI, layerId: string): HTMLElement | null => {
   // width, header and card chrome cannot drift from it.
   const { panel, content } = createRowPanel({
     cssClass: CONST.CLASSES.STYLE_PANEL,
-    title: ui.T("style_layer"),
+    title: ui.translate("style_layer"),
     iconSvg: SVGs.ICON_STYLE,
-    closeTitle: ui.T("close_title"),
+    closeTitle: ui.translate("close_title"),
     iconClass: `${CONST.CLASSES.STYLE_ICON_CLASS} ${PANEL_CLASS.ICON}`,
   });
   // The Layer section renders only when the layer owns a capable dimension;

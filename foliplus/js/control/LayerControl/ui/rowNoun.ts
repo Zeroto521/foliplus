@@ -45,7 +45,7 @@ const nounKey = (noun: RowNoun): string => `noun_${noun}`;
  *  @param {RowNoun} noun - Which thing the sentence is about.
  *  @returns {string} The resolved sentence. */
 const withNoun = (ui: LayerUI, key: string, noun: RowNoun): string =>
-  ui.T(key).replace("{noun}", ui.T(nounKey(noun)));
+  ui.translate(key).replace("{noun}", ui.translate(nounKey(noun)));
 
 export { ROW_NOUN, withNoun };
 export type { RowNoun };

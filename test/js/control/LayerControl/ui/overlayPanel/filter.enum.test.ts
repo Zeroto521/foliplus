@@ -105,7 +105,7 @@ describe("LayerUI filter panel", () => {
     /** The test translator: the readout sentence and the trigger's own two enum
      *  labels need pinning; every other key stays recognizable. */
     const spyTranslator = (): ReturnType<typeof vi.spyOn> =>
-      vi.spyOn(ui, "T").mockImplementation(
+      vi.spyOn(ui, "translate").mockImplementation(
         key =>
           ({
             filter_result: "{kept} of {total}",
@@ -135,11 +135,11 @@ describe("LayerUI filter panel", () => {
       expect(fieldCell.textContent).not.toContain("Type");
       const row = fieldCell.closest(`.${PANEL_CLASS.FORM_ROW}`) as HTMLElement;
       expect(row.querySelector(`.${PANEL_CLASS.FORM_LABEL}`)!.textContent).toBe(
-        ui.T("filter_enum"),
+        ui.translate("filter_enum"),
       );
       // The control group and its trigger share that same accessible name.
       expect(fieldCell.getAttribute("role")).toBe("group");
-      expect(fieldCell.getAttribute("aria-label")).toBe(ui.T("filter_enum"));
+      expect(fieldCell.getAttribute("aria-label")).toBe(ui.translate("filter_enum"));
       spy.mockRestore();
     });
 
@@ -156,7 +156,7 @@ describe("LayerUI filter panel", () => {
       expect(trigger.tagName).toBe("BUTTON");
       expect(trigger.getAttribute("aria-haspopup")).toBe("listbox");
       expect(trigger.getAttribute("aria-expanded")).toBe("false");
-      expect(trigger.getAttribute("aria-label")).toBe(ui.T("filter_enum"));
+      expect(trigger.getAttribute("aria-label")).toBe(ui.translate("filter_enum"));
       spy.mockRestore();
     });
 
@@ -553,7 +553,7 @@ describe("LayerUI filter panel", () => {
       const row = fieldCell.closest(`.${PANEL_CLASS.FORM_ROW}`) as HTMLElement;
       // The caption stays panel-owned across the rebuild.
       expect(row.querySelector(`.${PANEL_CLASS.FORM_LABEL}`)!.textContent).toBe(
-        ui.T("filter_enum"),
+        ui.translate("filter_enum"),
       );
       spy.mockRestore();
     });

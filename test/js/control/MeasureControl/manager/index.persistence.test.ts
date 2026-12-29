@@ -50,7 +50,7 @@ describe("MeasureManager — persistence", () => {
     expect(opts.featureCountProvider()).toBe(0);
   });
 
-  it("metaProvider reports per-mode counts with T-locale keys", () => {
+  it("metaProvider reports per-mode counts with translate-locale keys", () => {
     const { manager, map } = makeManager();
     const opts = (
       map.foliplus.layerApi.createLayers.mock.calls as unknown as unknown[][]
@@ -59,10 +59,10 @@ describe("MeasureManager — persistence", () => {
 
     // No measurements → all four rows show 0.
     expect(opts.metaProvider()).toEqual({
-      [manager.T("tool_marker")]: 0,
-      [manager.T("tool_distance")]: 0,
-      [manager.T("tool_polygon")]: 0,
-      [manager.T("tool_circle")]: 0,
+      [manager.translate("tool_marker")]: 0,
+      [manager.translate("tool_distance")]: 0,
+      [manager.translate("tool_polygon")]: 0,
+      [manager.translate("tool_circle")]: 0,
     });
 
     // Mixed measurements → per-mode counts match the store.
@@ -73,10 +73,10 @@ describe("MeasureManager — persistence", () => {
       { id: "4", type: CONST.MEASURE_MODE.POLYGON },
     ]);
     expect(opts.metaProvider()).toEqual({
-      [manager.T("tool_marker")]: 2,
-      [manager.T("tool_distance")]: 1,
-      [manager.T("tool_polygon")]: 1,
-      [manager.T("tool_circle")]: 0,
+      [manager.translate("tool_marker")]: 2,
+      [manager.translate("tool_distance")]: 1,
+      [manager.translate("tool_polygon")]: 1,
+      [manager.translate("tool_circle")]: 0,
     });
   });
 

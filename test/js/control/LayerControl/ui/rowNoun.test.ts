@@ -4,7 +4,7 @@ import { ROW_NOUN, withNoun } from "#control/LayerControl/ui/rowNoun.js";
 import type { LayerUI } from "#control/LayerControl/ui/surface.js";
 
 const ui = {
-  T: (key: string) =>
+  translate: (key: string) =>
     ({
       focus_tooltip: "Focus on this {noun}",
       focus_base: "Base map cannot be focused",

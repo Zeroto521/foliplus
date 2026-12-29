@@ -1,5 +1,5 @@
 // HeatmapControl ui.ts — DOM construction and control binding.
-// Every UI function reads its config from the injected ctrl.config / ctrl.T
+// Every UI function reads its config from the injected ctrl.config / ctrl.translate
 // (set by the fixture), never from the ambient window.CONFIG — these tests
 // therefore prove both the behavior and the per-instance CONFIG injection.
 import { flushMacrotask } from "#test/helper/flush.js";
@@ -1080,7 +1080,7 @@ describe("scheme validation — restored scheme no longer offered", () => {
 describe("scheme trigger accessible name", () => {
   it("uses the panel translator for aria-label", () => {
     const { ctrl } = setup();
-    expect(ctrl.schemeBar.getAttribute("aria-label")).toBe(ctrl.T("scheme"));
+    expect(ctrl.schemeBar.getAttribute("aria-label")).toBe(ctrl.translate("scheme"));
   });
 
   it("resolves the localized label from the locale tables", () => {
@@ -1089,7 +1089,7 @@ describe("scheme trigger accessible name", () => {
       localeTables: { zh: { "HeatmapControl.scheme": "色带" } },
     });
     const { ctrl } = setup(config);
-    expect(ctrl.T("scheme")).toBe("色带");
+    expect(ctrl.translate("scheme")).toBe("色带");
     expect(ctrl.schemeBar.getAttribute("aria-label")).toBe("色带");
   });
 });

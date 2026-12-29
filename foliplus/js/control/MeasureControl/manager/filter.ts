@@ -27,7 +27,7 @@ const MEASURE_TYPES: ReadonlySet<string> = new Set(TYPE_LABELS.map(([value]) => 
 const filterDimension = (host: MeasureHost): FilterEnumDimension => {
   const present = new Set(host.store.all().map(measurement => measurement.type));
   const options = TYPE_LABELS.filter(([value]) => present.has(value)).map(
-    ([value, key]) => ({ value, label: host.T(key) }),
+    ([value, key]) => ({ value, label: host.translate(key) }),
   );
   return {
     kind: FILTER_KIND.ENUM,

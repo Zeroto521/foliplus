@@ -38,7 +38,7 @@ interface LayerUI {
   events: EventBus;
   eventProducer: ControlEventProducer | null;
   config: ConfigLayer;
-  T: (key: string) => string;
+  translate: (key: string) => string;
   _: (key: string) => string;
   log: Logger;
 

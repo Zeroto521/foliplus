@@ -24,13 +24,13 @@ import { nextFrame } from "#platform/throttle.js";
 import { PANEL_CLASS } from "#ui/index.js";
 
 // CONFIG is a free variable from the IIFE template wrapper (see BaseControl._template).
-const T = createScopedTranslator(CONFIG);
+const translate = createScopedTranslator(CONFIG);
 const log = createLogger(CONFIG.name);
 
 /** Format a progress percentage with the locale text, for the persistent hint. */
 const formatProgress = (percent: number) => {
   const pct = String(percent);
-  return T("status_progress").replace(/\{pct\}/g, pct);
+  return translate("status_progress").replace(/\{pct\}/g, pct);
 };
 
 /**
@@ -51,7 +51,14 @@ const canvasToBlob = (
 const startExport = (m: ExportHost) => {
   if (m.isExporting || !m.cropState) return;
   // Symmetric lock with the other interactive components (measure / focus).
-  if (guardBlocked(m.map, CONFIG.name, T("blocked"), CONST.exportBlockers(T))) {
+  if (
+    guardBlocked(
+      m.map,
+      CONFIG.name,
+      translate("blocked"),
+      CONST.exportBlockers(translate),
+    )
+  ) {
     return;
   }
   m.lastTileFailures = null;
@@ -106,7 +113,7 @@ const startExport = (m: ExportHost) => {
   m.map.foliplus!.hint.clear(CONFIG.name, "size");
   m.map.foliplus!.hint.clear(CONFIG.name, "limit");
 
-  m.showGlobalHint(T("status_exporting"), HINT_DURATION.PERSIST, true);
+  m.showGlobalHint(translate("status_exporting"), HINT_DURATION.PERSIST, true);
 
   // Progress callback: format the percentage with locale text and refresh
   // the persistent hint.  render() reports 0..90 over the drawing passes;
@@ -288,7 +295,10 @@ const finishExport = async (m: ExportHost, canvas: HTMLCanvasElement) => {
     const format = CONST.currentFormat();
     const blob = await canvasToBlob(canvas, format.mime, m.config.quality);
     if (!blob) {
-      m.showGlobalHint(T("status_fail") + T("err_gen_fail"), HINT_DURATION.LONG);
+      m.showGlobalHint(
+        translate("status_fail") + translate("err_gen_fail"),
+        HINT_DURATION.LONG,
+      );
       return;
     }
     m.showPreview(blob);
@@ -302,14 +312,17 @@ const finishExport = async (m: ExportHost, canvas: HTMLCanvasElement) => {
     const blocked = (m.lastTileFailures ?? []).some(isCorsBlocked);
     m.lastTileFailures = null;
     m.showGlobalHint(
-      blocked ? T("status_partial") : T("status_success"),
+      blocked ? translate("status_partial") : translate("status_success"),
       HINT_DURATION.LONG,
     );
   } catch (err) {
     // Any step can throw (createObjectURL, encoding, download anchor). A
     // leaked rejection would otherwise skip endExport below and leave the
     // map locked with the blocker overlay on screen.
-    m.showGlobalHint(T("status_fail") + T("err_gen_fail"), HINT_DURATION.LONG);
+    m.showGlobalHint(
+      translate("status_fail") + translate("err_gen_fail"),
+      HINT_DURATION.LONG,
+    );
     log.warn("export failed:", err);
   } finally {
     try {
@@ -427,17 +440,17 @@ const downloadGeoTiff = (m: ExportHost, canvas: HTMLCanvasElement, name: string)
   if (!geoBounds?.nw || !geoBounds?.se) {
     // GeoTIFF requires geo bounds — without them we can't embed
     // georeferencing.  Show a hint instead of silently falling back.
-    m.showGlobalHint(T("err_geotiff_geo"), HINT_DURATION.LONG);
+    m.showGlobalHint(translate("err_geotiff_geo"), HINT_DURATION.LONG);
     return;
   }
   if (canvas.width <= 0 || canvas.height <= 0) {
-    m.showGlobalHint(T("err_gen_fail"), HINT_DURATION.LONG);
+    m.showGlobalHint(translate("err_gen_fail"), HINT_DURATION.LONG);
     return;
   }
 
   const ctx = canvas.getContext("2d");
   if (!ctx) {
-    m.showGlobalHint(T("err_gen_fail"), HINT_DURATION.LONG);
+    m.showGlobalHint(translate("err_gen_fail"), HINT_DURATION.LONG);
     return;
   }
   let imageData;
@@ -447,7 +460,7 @@ const downloadGeoTiff = (m: ExportHost, canvas: HTMLCanvasElement, name: string)
     // Canvas may be tainted by cross-origin images (e.g. tiles from a
     // server without CORS headers).  getImageData throws SecurityError
     // and we cannot extract pixel data for the GeoTIFF.
-    m.showGlobalHint(T("err_geotiff_canvas"), HINT_DURATION.LONG);
+    m.showGlobalHint(translate("err_geotiff_canvas"), HINT_DURATION.LONG);
     return;
   }
   const rgba = imageData.data;
@@ -510,8 +523,8 @@ const onRenderError = (m: ExportHost, err: Error, hideEls: NodeListOf<Element>) 
   } catch (consumerError) {
     log.warn("export cleanup consumer failed:", consumerError);
   }
-  log.error(`${T("err_render")}:`, err);
-  m.showGlobalHint(T("status_fail") + (err.message || ""), HINT_DURATION.LONG);
+  log.error(`${translate("err_render")}:`, err);
+  m.showGlobalHint(translate("status_fail") + (err.message || ""), HINT_DURATION.LONG);
 };
 
 /** Mount the physical export shield on the covering surface and follow that

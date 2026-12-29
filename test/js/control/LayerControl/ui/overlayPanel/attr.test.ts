@@ -123,9 +123,9 @@ describe("LayerUI attrs", () => {
     it("panel title and row labels come from the injected config, not window.CONFIG", () => {
       // The LayerUI was built under window.CONFIG (name "LayerControl"); swap in
       // a per-test config with its own locale table — every UI read must key off
-      // it: the panel aria-label from T("attributes_layer") and the row label
-      // from T("attr_type").
-      ui.T = createScopedTranslator({
+      // it: the panel aria-label from translate("attributes_layer") and the row label
+      // from translate("attr_type").
+      ui.translate = createScopedTranslator({
         name: "LayerControl",
         localeCode: "en",
         localeTables: {
@@ -153,7 +153,7 @@ describe("LayerUI attrs", () => {
       expect(panel).not.toBeNull();
       expect(panel.getAttribute("role")).toBe("dialog");
       const rendered = rows(panel);
-      // T() falls back to the locale key in jsdom, so assert on keys. The
+      // translate() falls back to the locale key in jsdom, so assert on keys. The
       // layer name lives in the header, not in the row list; type and feature
       // count stay on the layer row, so the panel carries provenance only.
       const keys = rendered.map(([label]) => label);
@@ -427,7 +427,7 @@ describe("LayerUI attrs", () => {
       // type only.
       expect(keys).toEqual(["LayerControl.attr_type"]);
       expect(keys).not.toContain("LayerControl.attr_source");
-      // The color basemap's own name still titles the panel (T() falls back to
+      // The color basemap's own name still titles the panel (translate() falls back to
       // the key in jsdom).
       expect(panel.querySelector(".foliplus-header-title")!.textContent).toContain(
         "color_map_label",
@@ -508,7 +508,7 @@ describe("LayerUI attrs", () => {
 
     it("shows kept / total for a filtered owner, in the row's own unit", () => {
       const spy = vi
-        .spyOn(ui, "T")
+        .spyOn(ui, "translate")
         .mockImplementation((key: string) =>
           key === "attr_feature_count_pair" ? "{kept} / {total}" : key,
         );
@@ -546,7 +546,7 @@ describe("LayerUI attrs", () => {
 
     it("shows the single grouped count while no filter is committed", () => {
       const spy = vi
-        .spyOn(ui, "T")
+        .spyOn(ui, "translate")
         .mockImplementation((key: string) =>
           key === "attr_feature_count_pair" ? "{kept} / {total}" : key,
         );
@@ -584,7 +584,7 @@ describe("LayerUI attrs", () => {
 
     it("keeps the empty slot when the layer publishes no count", () => {
       const spy = vi
-        .spyOn(ui, "T")
+        .spyOn(ui, "translate")
         .mockImplementation((key: string) => (key === "attr_empty" ? "No data" : key));
       vi.spyOn(ui.c, "getFeatureCount").mockReturnValue(null);
 
@@ -925,22 +925,28 @@ describe("LayerUI attrs", () => {
       const rowValue = (label: string): string | undefined =>
         rows(panel).find(([text]) => text === label)?.[1];
 
-      expect(rowValue(ui.T("attr_feature_count"))).toBe("1");
-      expect(rowValue(ui.T("attr_updated_at"))).toBe(formatTimestamp(firstUpdated));
+      expect(rowValue(ui.translate("attr_feature_count"))).toBe("1");
+      expect(rowValue(ui.translate("attr_updated_at"))).toBe(
+        formatTimestamp(firstUpdated),
+      );
 
       // A runtime mutation stamps updatedAt, then publishes the content change.
       manager.markLayerUpdated("attr-live-rows");
       countSpy.mockReturnValue(2);
       ui.events.emit("foliplus:layer:content-changed", { id: "attr-live-rows" });
-      expect(rowValue(ui.T("attr_feature_count"))).toBe("2");
-      expect(rowValue(ui.T("attr_updated_at"))).toBe(formatTimestamp(info.updatedAt!));
+      expect(rowValue(ui.translate("attr_feature_count"))).toBe("2");
+      expect(rowValue(ui.translate("attr_updated_at"))).toBe(
+        formatTimestamp(info.updatedAt!),
+      );
 
       // A second change keeps following the live values.
       info.updatedAt = Date.UTC(2026, 0, 3, 9, 30, 0);
       countSpy.mockReturnValue(3);
       ui.events.emit("foliplus:layer:content-changed", { id: "attr-live-rows" });
-      expect(rowValue(ui.T("attr_feature_count"))).toBe("3");
-      expect(rowValue(ui.T("attr_updated_at"))).toBe(formatTimestamp(info.updatedAt));
+      expect(rowValue(ui.translate("attr_feature_count"))).toBe("3");
+      expect(rowValue(ui.translate("attr_updated_at"))).toBe(
+        formatTimestamp(info.updatedAt),
+      );
       countSpy.mockRestore();
     });
 
@@ -959,22 +965,22 @@ describe("LayerUI attrs", () => {
       ui.openAttrsPanel(item);
       const panel = item.querySelector(".foliplus-layer-attrs-panel") as HTMLElement;
       const typeText = (): string | undefined =>
-        rows(panel).find(([label]) => label === ui.T("attr_type"))?.[1];
+        rows(panel).find(([label]) => label === ui.translate("attr_type"))?.[1];
 
-      expect(typeText()).toBe(ui.T("type_empty"));
+      expect(typeText()).toBe(ui.translate("type_empty"));
 
       // One point leaf lands: invalidate is the content-change hook the
       // production funnel calls before publishing.
       layer.eachLayer = (fn: (l: any) => void) => fn(pointLeaf);
       surface.invalidate();
       ui.events.emit("foliplus:layer:content-changed", { id: "attr-live-type" });
-      expect(typeText()).toBe(ui.T("type_point"));
+      expect(typeText()).toBe(ui.translate("type_point"));
 
       // And it leaves again: the same rows keep tracking the layer.
       layer.eachLayer = (_fn: (l: any) => void) => {};
       surface.invalidate();
       ui.events.emit("foliplus:layer:content-changed", { id: "attr-live-type" });
-      expect(typeText()).toBe(ui.T("type_empty"));
+      expect(typeText()).toBe(ui.translate("type_empty"));
     });
 
     it("closeAttrsPanel is a no-op when no panel is open", () => {

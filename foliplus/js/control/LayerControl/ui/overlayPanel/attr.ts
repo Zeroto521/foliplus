@@ -103,7 +103,7 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
           : isGroupRow(currentLayerInfo, layer)
             ? "type_group"
             : `type_${gtype}`;
-    addRow(ui.T("attr_type"), ui.T(typeKey));
+    addRow(ui.translate("attr_type"), ui.translate(typeKey));
     if (!isColor) {
       // The count is the layer's own unit and agrees with the row: a filtered
       // owner reports kept / total (2,500 / 6,000), an unfiltered one the single
@@ -127,30 +127,32 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
         formatNumber(n, "comma", ui.config.localeCode, 0);
       const value = model?.filter
         ? ui
-            .T("attr_feature_count_pair")
+            .translate("attr_feature_count_pair")
             .replace("{kept}", grouped(model.kept))
             .replace("{total}", grouped(model.total))
         : count == null
-          ? ui.T("attr_empty")
+          ? ui.translate("attr_empty")
           : grouped(count);
       addRow(
-        container != null ? ui.T("attr_child_count") : ui.T("attr_feature_count"),
+        container != null
+          ? ui.translate("attr_child_count")
+          : ui.translate("attr_feature_count"),
         value,
       );
     }
     addRow(
-      ui.T("attr_source"),
+      ui.translate("attr_source"),
       currentLayerInfo?.source ?? "",
       isLong(currentLayerInfo?.source ?? "") ? "wide" : "",
     );
     if (!isColor) {
       // First-registration time, recorded by the registry itself.
       addRow(
-        ui.T("attr_created_at"),
+        ui.translate("attr_created_at"),
         formatTimestamp(currentLayerInfo?.registeredAt ?? ""),
       );
       addRow(
-        ui.T("attr_updated_at"),
+        ui.translate("attr_updated_at"),
         formatTimestamp(currentLayerInfo?.updatedAt ?? ""),
       );
     }
@@ -225,9 +227,9 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
     title: label,
     // The header names the layer; the dialog itself is named by what the
     // surface is, so a screen reader announces the panel, not the layer twice.
-    ariaLabel: ui.T("attributes_layer"),
+    ariaLabel: ui.translate("attributes_layer"),
     iconSvg: typeSvg,
-    closeTitle: ui.T("close_title"),
+    closeTitle: ui.translate("close_title"),
     iconClass: `${CONST.CLASSES.ATTRS_ICON} ${PANEL_CLASS.ICON}`,
   });
   // One flat list: third-party meta rows continue the same rhythm instead

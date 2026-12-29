@@ -859,15 +859,15 @@ const buildBorderWidthOnlyRow = (
   const weight = resolveIntent(ui, layerId, INTENT.BORDER_WEIGHT) ?? author.weight;
   return buildBorderRowShell({
     rowClass: `${PANEL_CLASS.FORM_ROW} ${CONST.CLASSES.STYLE_BORDER_ROW} ${CONST.CLASSES.STYLE_SIZE_ROW}`,
-    label: ui.T("border"),
+    label: ui.translate("border"),
     color: "",
     weight,
     hasColorInput: false,
     hasWeightInput: true,
     className: CONST.CLASSES.STYLE_BORDER_COLOR_INPUT,
     weightClassName: CONST.CLASSES.STYLE_BORDER_WEIGHT_INPUT,
-    colorAria: ui.T("style_border_color"),
-    weightAria: withUnit(ui.T("style_border_weight"), unitOf(ui._, "px")),
+    colorAria: ui.translate("style_border_color"),
+    weightAria: withUnit(ui.translate("style_border_weight"), unitOf(ui._, "px")),
     weightUnit: unitOf(ui._, "px"),
   });
 };
@@ -917,15 +917,15 @@ const buildSolidBorderDetail = (ui: LayerUI, layerId: string): HTMLElement[] => 
     return [
       buildBorderRowShell({
         rowClass: `${PANEL_CLASS.FORM_ROW} ${CONST.CLASSES.STYLE_BORDER_ROW}`,
-        label: ui.T("border"),
+        label: ui.translate("border"),
         color,
         weight,
         hasColorInput: true,
         hasWeightInput: true,
         className: CONST.CLASSES.STYLE_BORDER_COLOR_INPUT,
         weightClassName: CONST.CLASSES.STYLE_BORDER_WEIGHT_INPUT,
-        colorAria: ui.T("style_border_color"),
-        weightAria: withUnit(ui.T("style_border_weight"), unitOf(ui._, "px")),
+        colorAria: ui.translate("style_border_color"),
+        weightAria: withUnit(ui.translate("style_border_weight"), unitOf(ui._, "px")),
         weightUnit: unitOf(ui._, "px"),
         colorReadOnly: true,
       }),
@@ -934,7 +934,7 @@ const buildSolidBorderDetail = (ui: LayerUI, layerId: string): HTMLElement[] => 
   return [
     buildBorderRowShell({
       rowClass: `${PANEL_CLASS.FORM_ROW} ${CONST.CLASSES.STYLE_BORDER_ROW}`,
-      label: ui.T("border"),
+      label: ui.translate("border"),
       color: displayColor(
         resolveIntent(ui, layerId, INTENT.BORDER_COLOR) ?? author.color,
       ),
@@ -943,8 +943,8 @@ const buildSolidBorderDetail = (ui: LayerUI, layerId: string): HTMLElement[] => 
       hasWeightInput: true,
       className: CONST.CLASSES.STYLE_BORDER_COLOR_INPUT,
       weightClassName: CONST.CLASSES.STYLE_BORDER_WEIGHT_INPUT,
-      colorAria: ui.T("style_border_color"),
-      weightAria: withUnit(ui.T("style_border_weight"), unitOf(ui._, "px")),
+      colorAria: ui.translate("style_border_color"),
+      weightAria: withUnit(ui.translate("style_border_weight"), unitOf(ui._, "px")),
       weightUnit: unitOf(ui._, "px"),
     }),
   ];
@@ -1028,7 +1028,7 @@ const borderChrome = (ui: LayerUI): ReturnType<PaintRowChrome> => ({
   selectClass: CONST.CLASSES.STYLE_BORDER_MODE_SELECT,
   rowClass: CONST.CLASSES.STYLE_BORDER_ROW,
   detailClass: CONST.CLASSES.STYLE_BORDER_DETAIL,
-  label: ui.T("style_border_mode"),
+  label: ui.translate("style_border_mode"),
 });
 
 /** The border mode options for the current layer. A line carries the
@@ -1106,7 +1106,7 @@ const bindBorderValueDetail = (
     numClasses: value.classes,
     portal: true,
     ...dropdownSurface(ui.c.map.getContainer()),
-    label: ui.T("style_fill_scheme"),
+    label: ui.translate("style_fill_scheme"),
     onChange: name => writeBorderValue(ui, layerId, { scheme: name }),
     // The picker's open list registers itself with the per-map overlay registry
     // (one Escape closes the picker, never the host style panel).

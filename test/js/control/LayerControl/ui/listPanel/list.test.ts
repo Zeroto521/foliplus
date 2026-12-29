@@ -27,7 +27,7 @@ describe("ui/list displayName", () => {
     const ui = {
       intentStore,
       c: { layerRegistry: { get: () => ({ name: "Original" }) } },
-      T: (k: string) => k,
+      translate: (k: string) => k,
     } as unknown as LayerUI;
     expect(displayName(ui, "a")).toBe("Renamed");
     expect(displayName(ui, "b")).toBe("Original");

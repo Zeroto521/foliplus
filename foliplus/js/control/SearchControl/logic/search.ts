@@ -63,10 +63,10 @@ const providerArgs = (
  * @param {string} raw - User input (e.g. "121.47,31.23")
  */
 const searchCoord = (ctrl: SearchControlCtx, raw: string) => {
-  if (guardBlocked(map, ctrl.config.name, ctrl.T("blocked"))) return;
+  if (guardBlocked(map, ctrl.config.name, ctrl.translate("blocked"))) return;
   const parsed = parseCoord(raw);
   if (!parsed) {
-    map.foliplus!.hint.set(ctrl.config.name, "", ctrl.T("coord_error"), {
+    map.foliplus!.hint.set(ctrl.config.name, "", ctrl.translate("coord_error"), {
       duration: HINT_DURATION.LONG,
     });
     ctrl.inp.value = "";
@@ -86,10 +86,10 @@ const searchCoord = (ctrl: SearchControlCtx, raw: string) => {
       lng,
       lat,
       null,
-      ctrl.T("popup_title_coord"),
-      ctrl.T("popup_loading"),
-      ctrl.T("popup_loc_label"),
-      ctrl.T("popup_addr_label"),
+      ctrl.translate("popup_title_coord"),
+      ctrl.translate("popup_loading"),
+      ctrl.translate("popup_loc_label"),
+      ctrl.translate("popup_addr_label"),
       ctrl._("foliplus.close_label"),
       ctrl.config.localeCode,
       ctrl.marker,
@@ -134,10 +134,10 @@ const searchCoord = (ctrl: SearchControlCtx, raw: string) => {
  * @param {string} query - Address query string
  */
 const searchAddress = (ctrl: SearchControlCtx, query: string) => {
-  if (guardBlocked(map, ctrl.config.name, ctrl.T("blocked"))) return;
+  if (guardBlocked(map, ctrl.config.name, ctrl.translate("blocked"))) return;
   if (ctrl.isDisposed) return;
   // foliplus.geocode handles caching (CRS-aware), timeout, and CRS conversion internally.
-  map.foliplus!.hint.set(ctrl.config.name, "", ctrl.T("popup_loading"), {
+  map.foliplus!.hint.set(ctrl.config.name, "", ctrl.translate("popup_loading"), {
     duration: HINT_DURATION.PERSIST,
     icon: "loading",
   });
@@ -150,7 +150,7 @@ const searchAddress = (ctrl: SearchControlCtx, query: string) => {
       if (!isRequestCurrent(ctrl, REQUEST_PATH.address, addrSeq)) return;
       map.foliplus!.hint.clear(ctrl.config.name);
       if (!result) {
-        map.foliplus!.hint.set(ctrl.config.name, "", ctrl.T("addr_not_found"), {
+        map.foliplus!.hint.set(ctrl.config.name, "", ctrl.translate("addr_not_found"), {
           duration: HINT_DURATION.LONG,
         });
         ctrl.inp.value = "";
@@ -179,7 +179,7 @@ const searchAddress = (ctrl: SearchControlCtx, query: string) => {
     .catch(() => {
       if (!isRequestCurrent(ctrl, REQUEST_PATH.address, addrSeq)) return;
       map.foliplus!.hint.clear(ctrl.config.name);
-      map.foliplus!.hint.set(ctrl.config.name, "", ctrl.T("addr_error"), {
+      map.foliplus!.hint.set(ctrl.config.name, "", ctrl.translate("addr_error"), {
         duration: HINT_DURATION.LONG,
       });
     });
@@ -195,7 +195,7 @@ const renderAddressResult = (
   // suggestion must not fly the map. Suggestion picks, history entry clicks,
   // and the Enter fallback all converge here; returning false lets the caller
   // skip recording history and keep the panel open with the "blocked" hint.
-  if (guardBlocked(map, ctrl.config.name, ctrl.T("blocked"))) return false;
+  if (guardBlocked(map, ctrl.config.name, ctrl.translate("blocked"))) return false;
   // Map-CRS in, map-CRS out: both callers (the geocoder result and a picked
   // suggestion) convert at their own boundary, so this shared placement path
   // never converts again.
@@ -215,10 +215,10 @@ const renderAddressResult = (
       lng,
       lat,
       displayName,
-      ctrl.T("popup_title_addr"),
-      ctrl.T("popup_loading"),
-      ctrl.T("popup_loc_label"),
-      ctrl.T("popup_addr_label"),
+      ctrl.translate("popup_title_addr"),
+      ctrl.translate("popup_loading"),
+      ctrl.translate("popup_loc_label"),
+      ctrl.translate("popup_addr_label"),
       ctrl._("foliplus.close_label"),
       ctrl.config.localeCode,
       ctrl.marker,
@@ -288,7 +288,7 @@ const compareWithInput = (ctrl: SearchControlCtx, query: string): boolean =>
   query === ctrl.inp.value.trim();
 
 const fetchSuggestions = (ctrl: SearchControlCtx, query: string) => {
-  if (guardBlocked(map, ctrl.config.name, ctrl.T("blocked"))) return;
+  if (guardBlocked(map, ctrl.config.name, ctrl.translate("blocked"))) return;
   if (ctrl.isDisposed) return;
 
   if (query.length === 0) {

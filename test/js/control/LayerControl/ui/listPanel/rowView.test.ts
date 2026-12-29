@@ -375,7 +375,7 @@ describe("tri-state over-count boundary (via ui/checkbox triStateOf)", () => {
 });
 
 describe("applyRowView (the single DOM write point)", () => {
-  const ui: LayerUI = { T: vi.fn((k: string) => k) } as unknown as LayerUI;
+  const ui: LayerUI = { translate: vi.fn((k: string) => k) } as unknown as LayerUI;
 
   const item = (): HTMLElement => {
     const el = document.createElement("div");
@@ -493,7 +493,7 @@ describe("applyRowView (the single DOM write point)", () => {
       getAuthorVisible: () => undefined,
       focusController: { focusingLayerId: null },
       listPanel: { checkedCount: {}, foldedRoles: {} },
-      T: (k: string) => k,
+      translate: (k: string) => k,
       config: { localeCode: "en" },
     } as unknown as LayerUI;
 
@@ -1021,7 +1021,7 @@ describe("container layer row", () => {
     const info = manager.layerRegistry.get("grp")!;
     const cell = buildRowCell(ui, info);
     expect(cell.countText).toBe("2/3");
-    // The fixture translator is a key-echo (T(key) = "LayerControl.<key>"), so the
+    // The fixture translator is a key-echo (translate(key) = "LayerControl.<key>"), so the
     // row's contract is that it picks the sub_layers_count_tooltip key.
     expect(cell.groupTooltip).toBe("LayerControl.sub_layers_count_tooltip");
   });
@@ -1041,11 +1041,11 @@ describe("container layer row", () => {
     ui = r.ui;
     ui.c.map.hasLayer = vi.fn((child: any) => child.visible === true);
     // Resolve the real sentence instead of the fixture's key echo.
-    const realT = ui.T.bind(ui);
-    ui.T = ((key: string) =>
+    const realT = ui.translate.bind(ui);
+    ui.translate = ((key: string) =>
       key === "sub_layers_count_tooltip"
         ? "{on} of {total} sub-layers visible"
-        : realT(key)) as typeof ui.T;
+        : realT(key)) as typeof ui.translate;
     const cell = buildRowCell(ui, manager.layerRegistry.get("grp")!);
     expect(cell.groupTooltip).toBe("2 of 3 sub-layers visible");
   });

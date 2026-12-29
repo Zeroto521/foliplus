@@ -22,7 +22,7 @@ const modeMocks = await vi.hoisted(async () => {
   return createGuardOnlyModeMocks();
 });
 
-// T is module-level and frozen at import — CONFIG there is an esbuild
+// translate is module-level and frozen at import — CONFIG there is an esbuild
 // compile-time literal, not window.CONFIG, so no per-test localeTables can
 // change it.  Substitute the two progress strings and pass everything else
 // through unchanged (CONFIG.name is "SearchControl" here, from setup.ts).

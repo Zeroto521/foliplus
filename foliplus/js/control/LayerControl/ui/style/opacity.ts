@@ -86,7 +86,7 @@ const buildOpacityRow = (ui: LayerUI, layerId: string): HTMLElement => {
     max: 100,
     step: 1,
     value: pct,
-    label: ui.T("style_opacity"),
+    label: ui.translate("style_opacity"),
     marks: [
       { at: 0, tone: "limit" },
       { at: 100, tone: "limit" },
@@ -101,7 +101,7 @@ const buildOpacityRow = (ui: LayerUI, layerId: string): HTMLElement => {
   return dom.el(
     "div",
     { class: PANEL_CLASS.FORM_ROW, [STYLE_DIM_ATTR]: DIM.OPACITY },
-    dom.el("label", { class: PANEL_CLASS.FORM_LABEL }, ui.T("style_opacity")),
+    dom.el("label", { class: PANEL_CLASS.FORM_LABEL }, ui.translate("style_opacity")),
     dom.el("div", { class: PANEL_CLASS.FORM_CONTROL }, host),
   );
 };

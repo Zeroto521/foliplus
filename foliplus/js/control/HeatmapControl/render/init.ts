@@ -108,7 +108,7 @@ const initStyleDelegation = (m: HeatmapHost) => {
 const initOverlay = (m: HeatmapHost, defaults: StyleDefaults) => {
   m.overlay = map.foliplus!.layerApi!.createCanvas({
     id: m.layerId,
-    name: m.T("title"),
+    name: m.translate("title"),
     iconSvg: SVGs.ICON_HEXAGON,
     featureCountProvider: () => m.cache.features?.length ?? 0,
     getBounds: () => m.computeBounds(),

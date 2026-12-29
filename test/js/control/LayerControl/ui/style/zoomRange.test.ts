@@ -53,7 +53,7 @@ const mockUI: LayerUI = makeDerivedUI({
     },
     reapplyCurrentDoc: () => {},
   },
-  T: (key: string) => key,
+  translate: (key: string) => key,
   uiContainer: document.createElement("div"),
   intentStore: new LayerIntentStore(),
   // No registry in this unit mock: the author declared nothing, so the

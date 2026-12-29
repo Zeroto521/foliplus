@@ -1063,10 +1063,10 @@ describe("unit helpers", () => {
     const ui = {
       uiContainer,
       c: { layerRegistry: { get: () => undefined } },
-      T: (k: string) => k,
+      translate: (k: string) => k,
       listPanel: {
         foldedRoles: {},
-        T: (k: string) => k,
+        translate: (k: string) => k,
       },
     } as unknown as LayerUI;
 
@@ -1093,10 +1093,10 @@ describe("unit helpers", () => {
       intentStore: new LayerIntentStore(),
       getAuthorVisible: () => undefined,
       focusController: { focusingLayerId: null },
-      T: (k: string) => k,
+      translate: (k: string) => k,
       listPanel: {
         foldedRoles: {},
-        T: (k: string) => k,
+        translate: (k: string) => k,
       },
     } as unknown as LayerUI;
 
@@ -1150,7 +1150,7 @@ describe("unit helpers", () => {
         intentStore: new LayerIntentStore(),
         getAuthorVisible: () => undefined,
         focusController: { focusingLayerId: null },
-        T: (k: string) => k,
+        translate: (k: string) => k,
         listPanel: { foldedRoles: {} },
       } as unknown as LayerUI;
       return { ui, container };
@@ -1203,10 +1203,10 @@ describe("unit helpers", () => {
       },
       intentStore: new LayerIntentStore(),
       getAuthorVisible: () => undefined,
-      T: (k: string) => k,
+      translate: (k: string) => k,
       listPanel: {
         foldedRoles: {},
-        T: (k: string) => k,
+        translate: (k: string) => k,
       },
     } as unknown as LayerUI;
 

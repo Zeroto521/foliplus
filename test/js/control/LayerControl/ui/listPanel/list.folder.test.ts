@@ -783,13 +783,13 @@ describe("ui/list folder rows, tree connectors and role fold", () => {
     // Unfolded: no FOLDED class, fold chevron expanded, fold tooltip.
     expect(roleRow().classList.contains(CONST.CLASSES.FOLDED)).toBe(false);
     expect(foldBtn().getAttribute("aria-expanded")).toBe("true");
-    expect(roleRow().getAttribute("title")).toBe(ui.T("fold_tooltip"));
+    expect(roleRow().getAttribute("title")).toBe(ui.translate("fold_tooltip"));
     // Fold the role: the row carries the FOLDED class, the chevron collapses
     // and the tooltip flips to unfold.
     toggleFold(ui, "overlay");
     expect(roleRow().classList.contains(CONST.CLASSES.FOLDED)).toBe(true);
     expect(foldBtn().getAttribute("aria-expanded")).toBe("false");
-    expect(roleRow().getAttribute("title")).toBe(ui.T("unfold_tooltip"));
+    expect(roleRow().getAttribute("title")).toBe(ui.translate("unfold_tooltip"));
   });
 
   it("emptyFolderKeys treats a layer whose registry entry is missing as not matching a key", () => {
@@ -904,7 +904,7 @@ describe("ui/list folder rows, tree connectors and role fold", () => {
     expect(row.classList.contains(CONST.CLASSES.FOLDED)).toBe(true);
     const foldBtn = row.querySelector(`.${CONST.CLASSES.FOLD_BTN}`) as HTMLElement;
     expect(foldBtn.getAttribute("aria-expanded")).toBe("false");
-    expect(foldBtn.getAttribute("title")).toBe(ui.T("unfold_tooltip"));
+    expect(foldBtn.getAttribute("title")).toBe(ui.translate("unfold_tooltip"));
   });
 
   it("marks member rows GROUP_FOLDED when the folder is folded but the role is not", () => {

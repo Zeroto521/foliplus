@@ -261,7 +261,7 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
     class: `${CONST.CLASSES.STYLE_ICON_TRIGGER} ${FORM_CLASS.INPUT_SKIN} ${FORM_CLASS.FORM_SELECT}`,
     type: "button",
     "aria-haspopup": "grid",
-    "aria-label": ui.T("style_icon"),
+    "aria-label": ui.translate("style_icon"),
   }) as HTMLButtonElement;
 
   const glyphBox = dom.el("span", {
@@ -318,7 +318,9 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
       glyphBox.innerHTML = `<span class="${CONST.CLASSES.STYLE_ICON_UNAVAILABLE_GLYPH}" aria-hidden="true"></span>`;
       nameBox.textContent = value;
       const hint = (
-        authorInvalid ? ui.T("style_icon_invalid") : ui.T("style_icon_unavailable")
+        authorInvalid
+          ? ui.translate("style_icon_invalid")
+          : ui.translate("style_icon_unavailable")
       ).replace("{name}", value);
       trigger.title = hint;
       trigger.setAttribute("aria-label", hint);
@@ -341,14 +343,18 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
       // is non-null, so value is non-null and the unavailable branch above owns it.)
       // Clear the stale glyph preview for the author-original state.
       glyphBox.replaceChildren();
-      nameBox.textContent = ui.T("style_icon_original");
-      trigger.title = ui.T("style_icon_original");
+      nameBox.textContent = ui.translate("style_icon_original");
+      trigger.title = ui.translate("style_icon_original");
       trigger.classList.remove(CONST.CLASSES.STYLE_ICON_TRIGGER_UNAVAILABLE);
     }
   };
   renderTrigger();
 
-  const row = formRow(ui.T("style_icon"), trigger, CONST.CLASSES.STYLE_ICON_ROW);
+  const row = formRow(
+    ui.translate("style_icon"),
+    trigger,
+    CONST.CLASSES.STYLE_ICON_ROW,
+  );
   row.dataset.styleDim = "icon";
   // The URL-mode color-row sync reaches the sibling color rows through this
   // row's panel root, so keep the live element where the sync can read it.
@@ -442,7 +448,7 @@ const buildGlyphGrid = (
   const grid = dom.el("div", {
     class: CONST.CLASSES.STYLE_ICON_GRID,
     role: "grid",
-    "aria-label": ui.T("style_icon"),
+    "aria-label": ui.translate("style_icon"),
   }) as HTMLElement;
   const cells: HTMLButtonElement[] = [];
 

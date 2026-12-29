@@ -89,15 +89,19 @@ describe("ExportControl ui — extra hint and toolbar paths", () => {
 
     const buttons = () => Array.from(manager.exportToolBar!.querySelectorAll("button"));
     // Confirm re-locks from the unlocked state…
-    const confirm = buttons().find(b => b.title === manager.T("btn_confirm"));
+    const confirm = buttons().find(b => b.title === manager.translate("btn_confirm"));
     confirm!.click();
     expect(manager.cropState!.isLocked).toBe(true);
     // Cancel from the locked state unlocks again…
-    const cancelLocked = buttons().find(b => b.title === manager.T("btn_cancel"));
+    const cancelLocked = buttons().find(
+      b => b.title === manager.translate("btn_cancel"),
+    );
     cancelLocked!.click();
     expect(manager.cropState!.isLocked).toBe(false);
     // …and cancel from the unlocked state removes the crop box.
-    const cancelUnlocked = buttons().find(b => b.title === manager.T("btn_cancel"));
+    const cancelUnlocked = buttons().find(
+      b => b.title === manager.translate("btn_cancel"),
+    );
     cancelUnlocked!.click();
     expect(manager.cropState).toBeNull();
     expect(ctrl.classList.contains(PANEL_CLASS.COLLAPSED)).toBe(true);
@@ -115,7 +119,7 @@ describe("ExportControl ui — extra hint and toolbar paths", () => {
     const startExport = vi.spyOn(manager, "startExport").mockImplementation(() => {});
     const exportBtn = Array.from(
       manager.exportToolBar!.querySelectorAll("button"),
-    ).find(b => b.title === manager.T("btn_export"))!;
+    ).find(b => b.title === manager.translate("btn_export"))!;
     exportBtn.click();
     expect(startExport).toHaveBeenCalledTimes(1);
   });
@@ -357,7 +361,7 @@ describe("ExportControl ui — crop mode via ModeManager", () => {
 });
 
 describe("ExportControl ui — hints and toolbar via the injected config", () => {
-  /** Swap the manager's config/T so hint text provably comes from the injection. */
+  /** Swap the manager's config/translate so hint text provably comes from the injection. */
   const inject = (manager: ExportManager, overrides: Partial<ComponentConfig> = {}) => {
     manager.config = {
       name: "ExportControl",
@@ -374,7 +378,7 @@ describe("ExportControl ui — hints and toolbar via the injected config", () =>
       },
       ...overrides,
     } as ComponentConfig;
-    manager.T = createScopedTranslator(manager.config);
+    manager.translate = createScopedTranslator(manager.config);
     return manager;
   };
 
@@ -554,7 +558,7 @@ describe("ExportControl ui — crop-state guards and locked map sync", () => {
     expect(manager.map.foliplus.hint.set).toHaveBeenCalledWith(
       manager.config.name,
       "",
-      manager.T("blocked_measure"),
+      manager.translate("blocked_measure"),
       { duration: HINT_DURATION.SHORT },
     );
   });

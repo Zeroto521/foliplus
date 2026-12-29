@@ -4,7 +4,7 @@
 // no inline strings. The zh/en text lives only in foliplus/locale/<component>/<lang>.json.
 // Guard tests assert: (1) styleModeKey is ASCII-only (the user-visible key
 // strings must never carry CJK — the zh/en text lives in the locale JSON),
-// (2) every referenced t()/ui.T() locale key exists in both zh and en,
+// (2) every referenced t()/ui.translate() locale key exists in both zh and en,
 // (3) STYLE_MODE keys are defined and non-empty in both zh and en.
 //
 // Pure string constants, no foliplus runtime import. This module is the

@@ -46,13 +46,13 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
       folder: row.folder ?? null,
     }));
     const manager = new LayerController(map, seed as LayerRecord[], {
-      T: env.T,
+      translate: env.translate,
       log: env.log,
       config: env.config,
     });
     manager.ui = new LayerUI(manager, {
       config: env.config,
-      T: env.T,
+      translate: env.translate,
       _: env._,
       log: env.log,
       eventProducer: events,
@@ -71,10 +71,10 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
         cssClass: CONST.CLASSES.CTRL,
         isolate: isolatePanelElement,
         ctrlId: `${this.config.name}_ctrl`,
-        toggleTitle: this.T("toggle_title"),
+        toggleTitle: this.translate("toggle_title"),
         toggleSvg: SVGs.ICON_LAYERS,
-        panelTitle: this.T("panel_title"),
-        closeTitle: this.T("close_title"),
+        panelTitle: this.translate("panel_title"),
+        closeTitle: this.translate("close_title"),
         collapseOnOutside: config.isCollapsedOnOutside,
         // The panel's open/closed intent is UI-local: restore it from the
         // layer_doc `ui` domain the fold opinions live in, and persist only the

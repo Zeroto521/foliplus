@@ -242,19 +242,19 @@ const ensureLayerApi = (map: L.Map, force = false): LayerApi => {
  * @param componentName - CONFIG.name, used as the hint key and log prefix.
  *                         Bound inside the function — the name is a parameter,
  *                         so a file-top `const log = createLogger(...)` is impossible.
- * @param T - Component-scoped translator (from createScopedTranslator).
+ * @param translate - Component-scoped translator (from createScopedTranslator).
  * @param map - Leaflet map instance (per-map LayerApi namespace).
  * @returns The LayerApi instance (throws if not a real LayerControl).
  */
 const requireLayerApi = (
   componentName: string,
-  T: (key: string) => string,
+  translate: (key: string) => string,
   map: L.Map,
 ): LayerApi => {
   const log = createLogger(componentName);
   const owner = layerControlOf(map);
   if (!owner) {
-    const msg = T("no_layercontrol");
+    const msg = translate("no_layercontrol");
     // PERSIST: the message must outlive the thrown error; a partial namespace
     // without the hint API still throws the real error below.
     map.foliplus?.hint?.set(componentName, "", msg, { duration: 0 });

@@ -43,8 +43,8 @@ const FullscreenControl = defineControl<never, ConfigFullscreen>({
 
     createIconButton({
       class: `${PANEL_CLASS.TOOL_BTN} ${CLASSES.ZOOM_IN}`,
-      title: this.T("zoom_in"),
-      ariaLabel: this.T("zoom_in"),
+      title: this.translate("zoom_in"),
+      ariaLabel: this.translate("zoom_in"),
       svg: SVGs.ICON_ZOOM_IN,
       parent: container,
       onclick: event => {
@@ -55,8 +55,8 @@ const FullscreenControl = defineControl<never, ConfigFullscreen>({
 
     createIconButton({
       class: `${PANEL_CLASS.TOOL_BTN} ${CLASSES.ZOOM_OUT}`,
-      title: this.T("zoom_out"),
-      ariaLabel: this.T("zoom_out"),
+      title: this.translate("zoom_out"),
+      ariaLabel: this.translate("zoom_out"),
       svg: SVGs.ICON_ZOOM_OUT,
       parent: container,
       onclick: event => {
@@ -72,15 +72,15 @@ const FullscreenControl = defineControl<never, ConfigFullscreen>({
 
     const fsBtn = createIconButton({
       class: `${PANEL_CLASS.TOOL_BTN} ${CLASSES.TOGGLE}`,
-      title: this.T("title"),
-      ariaLabel: this.T("title"),
+      title: this.translate("title"),
+      ariaLabel: this.translate("title"),
       svg: SVGs.ICON_MAXIMIZE,
       parent: container,
       onclick: event => {
         L.DomEvent.stopPropagation(event);
         toggleFullscreen(map, fsBtn, container, {
           config: this.config,
-          T: this.T,
+          translate: this.translate,
           signal,
         });
       },
@@ -99,7 +99,7 @@ const FullscreenControl = defineControl<never, ConfigFullscreen>({
       FULLSCREEN_CHANGE,
       buildFullscreenChangeHandler(map, fsBtn, container, {
         config: this.config,
-        T: this.T,
+        translate: this.translate,
       }),
     );
 
@@ -120,7 +120,7 @@ const FullscreenControl = defineControl<never, ConfigFullscreen>({
           handler: () =>
             exitPseudoOnEscape(map, fsBtn, container, {
               config: this.config,
-              T: this.T,
+              translate: this.translate,
             }),
         },
       ]),

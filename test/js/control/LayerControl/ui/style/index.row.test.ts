@@ -66,7 +66,9 @@ describe("LayerUI style panel", () => {
   // regardless of whether the vector row or the delegated drawer's row built it.
   const borderRows = (panel: HTMLElement): HTMLElement[] =>
     Array.from(panel.querySelectorAll<HTMLElement>(".foliplus-form-row")).filter(
-      row => row.querySelector(".foliplus-form-label")?.textContent === ui.T("border"),
+      row =>
+        row.querySelector(".foliplus-form-label")?.textContent ===
+        ui.translate("border"),
     );
   // ─────────────────── row groups + opacity ───────────────────
 

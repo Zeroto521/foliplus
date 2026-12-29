@@ -135,7 +135,7 @@ const displayName = (ui: LayerUI, id: string): string => {
   return (
     (getIntent(ui, id, INTENT.NAME) as string | undefined) ??
     ui.c.layerRegistry.get(id)?.name ??
-    (id === CONST.SOLID_BASEMAP_ID ? ui.T("color_map_label") : "")
+    (id === CONST.SOLID_BASEMAP_ID ? ui.translate("color_map_label") : "")
   );
 };
 
@@ -221,7 +221,7 @@ const roleCountText = (total: number, on: number): string =>
  *  @param {number} total - Total count.
  *  @returns {string} The resolved tooltip. */
 const countTooltip = (ui: LayerUI, key: string, on: number, total: number): string =>
-  ui.T(key).replace("{on}", String(on)).replace("{total}", String(total));
+  ui.translate(key).replace("{on}", String(on)).replace("{total}", String(total));
 
 /**
  * One layer's inputs to the row visual: the projection input builder.
@@ -233,13 +233,13 @@ const buildRowCell = (ui: LayerUI, layerInfo: LayerRecord): RowCell => {
   const layer = ui.c.findLayer(layerInfo);
   const checked = intentVisibleOf(ui, layerInfo.id);
   const type = rowType(ui, layerInfo, layer);
-  const typeLabel = ui.T(type.key);
+  const typeLabel = ui.translate(type.key);
   // Row tooltips say 点/Point and 地图/Map for a base row; the attrs panel
   // keeps the long 点图层/Point Layer and 瓦片底图/Tile Map labels. The base
   // row's pair is type_tile_map + type_tile_map_short so both words name the
   // row itself without borrowing the color row's vocabulary. `type.key` is
   // dynamic, so the short keys are listed in the locale guard's supplement.
-  const titleTypeLabel = ui.T(`${type.key}_short`);
+  const titleTypeLabel = ui.translate(`${type.key}_short`);
   // The filter belongs to the row whose capability declares it: the funnel
   // and count report that owner's own unit (Heatmap = hex cells, a point
   // layer = features). The column stays compact ("2.5K"); the hover title is
@@ -282,7 +282,7 @@ const buildRowCell = (ui: LayerUI, layerInfo: LayerRecord): RowCell => {
         : "";
   const filterTitle = filtered
     ? ui
-        .T("filter_row_title")
+        .translate("filter_row_title")
         .replace(
           "{kept}",
           formatNumber(filterModel!.kept, "comma", ui.config.localeCode, 0),
@@ -325,8 +325,8 @@ const buildRowCell = (ui: LayerUI, layerInfo: LayerRecord): RowCell => {
  */
 const applyRowView = (ui: LayerUI, item: HTMLElement, cell: RowCell): void => {
   const view = rowView(cell, {
-    select: ui.T("select_tooltip"),
-    deselect: ui.T("deselect_tooltip"),
+    select: ui.translate("select_tooltip"),
+    deselect: ui.translate("deselect_tooltip"),
   });
 
   const input = item.querySelector<HTMLInputElement>('input[type="checkbox"]');
@@ -395,7 +395,7 @@ const applyRowView = (ui: LayerUI, item: HTMLElement, cell: RowCell): void => {
       // do (count · what it is). A leaf row needs no icon title: its row title
       // already carries the same sentence and bubbles to the icon.
       if (cell.group) {
-        typeCol.title = countLabelTitle(cell.countText, ui.T("noun_group"));
+        typeCol.title = countLabelTitle(cell.countText, ui.translate("noun_group"));
       }
     }
   }

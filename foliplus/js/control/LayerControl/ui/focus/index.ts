@@ -68,7 +68,7 @@ const focusLayer = (ui: LayerUI, layerId: string) => {
   // Guard: any component holding the map (measuring, exporting, searching,
   // locating) blocks focus. One guard at the entry covers all call sites
   // (double-click, overflow menu, Alt+Enter, Enter) so none of them leak.
-  if (guardBlocked(ui.c.map, ui.config.name, ui.T("blocked"))) return;
+  if (guardBlocked(ui.c.map, ui.config.name, ui.translate("blocked"))) return;
 
   const layerInfo = ui.c.layerRegistry.get(layerId);
   if (!layerInfo) return;
@@ -221,7 +221,7 @@ const isFocusing = (ui: LayerUI): boolean => {
 /** Cancel an in-flight focus: remove rect + mask + row highlight. */
 const cancelFocus = (ui: LayerUI): void => {
   dismissFocus(ui);
-  ui.c.map.foliplus!.hint.set(ui.config.name, "", ui.T("focus_cancelled"), {
+  ui.c.map.foliplus!.hint.set(ui.config.name, "", ui.translate("focus_cancelled"), {
     duration: HINT_DURATION.SHORT,
   });
 };

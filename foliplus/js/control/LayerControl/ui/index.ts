@@ -116,9 +116,9 @@ class LayerUI implements LayerUISurface {
    *  from `ui.config` instead of a module-level free variable. */
   config: ConfigLayer;
   /** Translator bound to `config`, forwarded from the module const. */
-  T: (key: string) => string;
+  translate: (key: string) => string;
   /** Unscoped translator for the shared `foliplus.*` vocabulary (the label
-   *  controls the style panel shares with HeatmapControl). Kept beside `T` so
+   *  controls the style panel shares with HeatmapControl). Kept beside `translate` so
    *  a test can inject either independently. */
   _: (key: string) => string;
   /** Component logger — every ui/* module reads diagnostics through `ui.log`
@@ -200,7 +200,7 @@ class LayerUI implements LayerUISurface {
   constructor(
     controller: LayerController,
     env: {
-      T: (key: string) => string;
+      translate: (key: string) => string;
       _: (key: string) => string;
       log: Logger;
       config: ConfigLayer;
@@ -211,7 +211,7 @@ class LayerUI implements LayerUISurface {
     this.events = ensureEvents(this.c.map);
     this.eventProducer = env.eventProducer ?? null;
     this.config = env.config;
-    this.T = env.T;
+    this.translate = env.translate;
     this._ = env._;
     this.log = env.log;
     // The style scheduler's trailing frames need an async failure channel:

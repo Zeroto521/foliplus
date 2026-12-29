@@ -128,7 +128,7 @@ const SHANGHAI: readonly [number, number] = [121.47, 31.23]; // provider WGS84
 
 const ctx = () => ({
   config: { name: "SearchControl", localeCode: "en", zoom: 16 },
-  T: (k: string) => `SearchControl.${k}`,
+  translate: (k: string) => `SearchControl.${k}`,
   _: (k: string) => k,
   log: { msg: (m: string) => m, warn: (): void => {}, error: vi.fn() },
   _map: window.map,

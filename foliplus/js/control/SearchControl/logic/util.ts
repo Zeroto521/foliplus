@@ -38,7 +38,7 @@ interface SearchControlState extends RequestGates, OwnedLayers {
 }
 
 /** Full context for logic functions — the control's runtime state plus the
- *  ControlEnv the factory carries (config / T / _ / log). Reuses the canonical
+ *  ControlEnv the factory carries (config / translate / _ / log). Reuses the canonical
  *  ControlEnv rather than redefining the same shape. */
 type SearchControlCtx = SearchControlState & ControlEnv<ConfigSearch>;
 

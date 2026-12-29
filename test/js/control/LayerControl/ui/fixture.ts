@@ -31,7 +31,7 @@ beforeEach(() => {
 });
 
 /** Translator env for LayerUI constructed in tests — mirrors the identity
- *  translators the old NO_OP_ENV default provided, so `ui.T("key")` reads
+ *  translators the old NO_OP_ENV default provided, so `ui.translate("key")` reads
  *  `LayerControl.key` and `ui._("key")` reads `key`. */
 const SYNC_FILTER_FRAME: FrameScheduler = {
   schedule: flush => {
@@ -59,7 +59,7 @@ export const seedControlFold = (
 };
 
 export const TEST_ENV = {
-  T: (key: string) => `LayerControl.${key}`,
+  translate: (key: string) => `LayerControl.${key}`,
   _: (key: string) => key,
   log: createLogger("LayerControl"),
   // Read CONFIG at construction time: tests replace window.CONFIG per case.
@@ -258,7 +258,7 @@ const UI_DATA_PROPS = new Set([
   "controller",
   "events",
   "config",
-  "T",
+  "translate",
   "_",
   "log",
   "intentStore",
@@ -768,7 +768,7 @@ const initFixture = (
       },
     ],
     {
-      T: TEST_ENV.T,
+      translate: TEST_ENV.translate,
       log: TEST_ENV.log,
       get config(): ConfigLayer {
         return TEST_ENV.config;

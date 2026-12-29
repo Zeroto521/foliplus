@@ -8,12 +8,12 @@ vi.mock("#platform/locale.js", () => ({
   createScopedTranslator: () => (k: string) => k,
 }));
 
-/** Fake control — a real button so classList behaves like the DOM. `T`, `_`
+/** Fake control — a real button so classList behaves like the DOM. `translate`, `_`
  *  and `config` mirror what defineControl hands off to the control instance;
  *  `signal` is the mounting's AbortSignal, absent on the plain logic path. */
 const makeCtrl = (signal?: AbortSignal) => {
   const btn = document.createElement("button");
-  const T = (k: string) => k;
+  const translate = (k: string) => k;
   const config = {
     name: "LocateControl",
     zoom: 16,
@@ -22,8 +22,8 @@ const makeCtrl = (signal?: AbortSignal) => {
     btn,
     marker: null,
     delIcon: null,
-    T,
-    _: T,
+    translate,
+    _: translate,
     config,
     ...(signal ? { signal } : {}),
     hasLoading: () => btn.classList.contains("loading"),

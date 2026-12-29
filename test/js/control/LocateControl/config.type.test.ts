@@ -11,7 +11,7 @@ describe("LocateControl config narrowing", () => {
       btn: asInvalidInput<LocateCtrl["btn"]>(null),
       marker: null,
       delIcon: null,
-      T: key => key,
+      translate: key => key,
       _: key => key,
       // @ts-expect-error zoom is a required number serialized by Python
       config: { name: "LocateControl", zoom: "15" },

@@ -22,7 +22,7 @@ interface HeatmapControlUI {
    *  free variable, so every UI function is unit-testable with its own CONFIG. */
   config: ConfigHeatmap;
   /** Translator bound to `config`, created once by the control / test fixture. */
-  T: (key: string) => string;
+  translate: (key: string) => string;
   /** Unscoped translator (raw keys, e.g. the shared "foliplus.*" vocabulary). */
   _: (key: string) => string;
   ctrl: HTMLElement;

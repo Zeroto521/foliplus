@@ -38,7 +38,7 @@ const render = (
   init: {
     values?: Values;
     available?: Available;
-    T?: (key: string) => string;
+    translate?: (key: string) => string;
   } = {},
 ) => {
   let values: Values | undefined = init.values ?? {};
@@ -50,7 +50,7 @@ const render = (
     values: () => values,
     available,
     apply,
-    T: init.T ?? ((key: string) => key),
+    translate: init.translate ?? ((key: string) => key),
     overlay: STUB_OVERLAY,
   });
   document.body.appendChild(result.root);
@@ -275,7 +275,7 @@ describe("renderLabelControls — shared vocabulary", () => {
     };
     const { root } = render({
       values: { labelShow: true, labelCollide: true },
-      T: createTranslator({
+      translate: createTranslator({
         name: "AnyControl",
         localeCode: "en",
         localeTables: asInvalidInput<LocaleTables | undefined>(null),

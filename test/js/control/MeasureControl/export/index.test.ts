@@ -6,10 +6,10 @@ import * as CONST from "#control/MeasureControl/const.js";
 import * as Export from "#control/MeasureControl/export/index.js";
 import { MarkerMode } from "#control/MeasureControl/mode/index.js";
 
-// This file asserts on bare locale-key strings (identity T/_): the export
+// This file asserts on bare locale-key strings (identity translate/_): the export
 // hint text is built by key concatenation, so scoped lookups would wrap the
 // keys and break the expectations. Pin translators explicitly.
-const identity = { T: (k: string) => k, _: (k: string) => k };
+const identity = { translate: (k: string) => k, _: (k: string) => k };
 
 vi.mock("#platform/locale.js", () => ({
   createTranslator: () => (k: string) => k,
@@ -606,7 +606,7 @@ describe("Export.handleExportClick", () => {
     measurements: MeasureData[] = [markerData],
     visible: MeasureData[] = measurements,
   ) => {
-    // Real manager over the fixture map: handleExportClick reads env/config/T/
+    // Real manager over the fixture map: handleExportClick reads env/config/translate/
     // log and the map hint — all real fields. `visibleMeasurements` is the
     // filter's view of the same rows, so pin it with a spy.
     const { manager } = makeManager({
@@ -654,7 +654,7 @@ describe("Export.handleExportClick", () => {
     const [component, , text, opts] = mgr.map.foliplus.hint.set.mock.calls[0];
     expect(component).toBe("MeasureControl");
     expect(opts.duration).toBe(HINT_DURATION.LONG);
-    // The success text is two key concatenations — T() is the identity
+    // The success text is two key concatenations — translate() is the identity
     // function under the locale mock, so the keys are adjacent.
     expect(text).toBe("export_successexport_file");
     // No success is claimed without a file being written.

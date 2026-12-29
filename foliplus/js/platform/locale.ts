@@ -167,7 +167,7 @@ const createTranslator = (
 
 /**
  * Create a component-scoped translator that auto-prepends the component name
- * to every key. Callers write T("focus") instead of
+ * to every key. Callers write translate("focus") instead of
  * _(`${CONFIG.name}.focus`).
  */
 const createScopedTranslator = (

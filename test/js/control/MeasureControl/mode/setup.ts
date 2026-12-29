@@ -133,7 +133,7 @@ export function makeManagerMock(): MeasureManager {
   return {
     timers: createTimers(),
     config: env.config,
-    T: env.T,
+    translate: env.translate,
     _: env._,
     log: env.log,
     map: {
