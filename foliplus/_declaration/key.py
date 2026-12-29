@@ -25,7 +25,9 @@ class Key(StrEnum):
     A member is a ``str`` subclass, so it fits wherever a plain string fits:
     a dict key, a JSON value, a comparison operand, a tuple element, a
     ``str()`` / ``join`` argument. ``words()`` returns the members as one plain
-    tuple and ``quoted()`` the quoted bare word an error message names.
+    tuple. The default ``StrEnum`` repr (``<Domain.MEMBER: 'value'>``) never
+    leaks: ``repr()`` is the bare quoted word, so ``f"{member!r}"`` in an
+    error message reads ``'fill'``, not ``<DeclarationKey.FILL: 'fill'>``.
     """
 
     @classmethod
@@ -33,8 +35,8 @@ class Key(StrEnum):
         """The members as one plain tuple (each member is a str subclass)."""
         return tuple(cls)
 
-    def quoted(self) -> str:
-        """``repr(str(self))``: the bare word in quotes, for an error message."""
+    def __repr__(self) -> str:
+        """The bare quoted word, so ``!r`` never leaks the enum repr."""
         return repr(str(self))
 
 

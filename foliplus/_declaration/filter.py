@@ -245,7 +245,7 @@ def normalize_layer_filter(
     if raw is None:
         return None
 
-    declared = source or f"foliplus[{DeclarationKey.FILTER.quoted()}]"
+    declared = source or f"foliplus[{DeclarationKey.FILTER!r}]"
 
     def reject(message: str, reason: str) -> None:
         warn_declaration(

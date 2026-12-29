@@ -76,7 +76,7 @@ def normalize_face_keys(
     if raw is None:
         return None
 
-    declared = source or f"foliplus[{repr(str(name))}]"
+    declared = source or f"foliplus[{name!r}]"
 
     def reject_shape(message: str, _reason: str) -> None:
         # This reader owns its face's value shape: a non-mapping face is
@@ -160,7 +160,7 @@ def normalize_icon_face(
     if face is None:
         return None
 
-    declared = source or f"foliplus[{DeclarationKey.ICON.quoted()}]"
+    declared = source or f"foliplus[{DeclarationKey.ICON!r}]"
 
     reject = face_key_rejector(
         owner, subject, face_key=DeclarationKey.ICON, declared=declared
@@ -233,7 +233,7 @@ def normalize_marker_face(
     if face is None:
         return None
 
-    declared = source or f"foliplus[{DeclarationKey.MARKER.quoted()}]"
+    declared = source or f"foliplus[{DeclarationKey.MARKER!r}]"
     normalized: dict[str, object] = {}
     if FaceKey.COLOR_OPACITY in face:
         opacity = face[FaceKey.COLOR_OPACITY]

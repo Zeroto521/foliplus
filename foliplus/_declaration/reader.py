@@ -70,7 +70,7 @@ def warn_declaration(
     warn_foliplus(
         f"{owner}:{subject or '-'}:{kind}:{reason}",
         f"{declaration_site(owner, subject)} declares "
-        f"{target or f'foliplus[{str(kind)!r}]'} {message} - {outcome}",
+        f"{target or f'foliplus[{kind!r}]'} {message} - {outcome}",
     )
 
 
@@ -93,9 +93,7 @@ def make_rejector(
     declaration (a face renders ``foliplus['icon']['color']``).
     """
     declared = (
-        target
-        if target is not None
-        else source or f"foliplus[{str(default_key or kind)!r}]"
+        target if target is not None else source or f"foliplus[{default_key or kind!r}]"
     )
 
     def reject(message: str, reason: str) -> None:
@@ -219,26 +217,21 @@ def parse_mode_shell(
             reject(shell.missing_hint, shell.missing_hint)
             return None
     elif mode not in shell.modes:
-        expected = ", ".join(repr(str(word)) for word in shell.modes[:-1])
-        message = (
-            f"with a mode {str(mode)!r}; expected {expected} "
-            f"or {str(shell.modes[-1])!r}"
-        )
+        expected = ", ".join(repr(word) for word in shell.modes[:-1])
+        message = f"with a mode {mode!r}; expected {expected} or {shell.modes[-1]!r}"
         reject(message, message)
         return None
 
     if mode != ModeKey.VALUE:
         if has_field:
-            message = f"with a field; {str(mode)!r} contradicts a value-mode field"
+            message = f"with a field; {mode!r} contradicts a value-mode field"
             reject(message, message)
             return None
         extra = [
             key for key in shell.value_keys if key != ShellKey.FIELD and key in raw
         ]
         if extra:
-            message = (
-                f"with {', '.join(extra)}; {str(mode)!r} does not classify by value"
-            )
+            message = f"with {', '.join(extra)}; {mode!r} does not classify by value"
             reject(message, message)
             return None
     elif not has_field:
@@ -249,7 +242,7 @@ def parse_mode_shell(
         return None
 
     if mode != ModeKey.SOLID and ShellKey.COLOR in raw:
-        message = f"with a color; {str(mode)!r} contradicts a solid color"
+        message = f"with a color; {mode!r} contradicts a solid color"
         reject(message, message)
         return None
 

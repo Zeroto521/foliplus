@@ -55,7 +55,7 @@ def normalize_fill(
     """
     # One spelling for the fill entry point, used both for the shell defects
     # and to point the opacity sub-key at the key the author actually wrote.
-    fill_source = source or f"foliplus[{DeclarationKey.FILL.quoted()}]"
+    fill_source = source or f"foliplus[{DeclarationKey.FILL!r}]"
     reject = make_rejector(owner, subject, kind=DeclarationKey.FILL, source=fill_source)
     parsed = parse_mode_shell(raw, _FILL_SHELL, reject)
     if parsed is None:
