@@ -44,7 +44,7 @@ coords => {
       opaque: opaque(),
     };
 
-    mgr.clearConfig(id);
+    mgr.deleteConfig(id);
     mgr.renderLabels(id);
     await raf();
     return { id, declared, collided };

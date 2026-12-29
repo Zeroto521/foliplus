@@ -337,7 +337,7 @@ class LabelManager {
    *  through: getConfig then reads "built-in defaults ⊕ author declaration",
    *  and collide still comes from the page-level `label_collide` default.
    *  Distinct from `unloadLayer`, which must keep the config across a teardown. */
-  clearConfig(id: string): void {
+  deleteConfig(id: string): void {
     this.config.delete(id);
     this.invalidateResolvedField(id);
   }

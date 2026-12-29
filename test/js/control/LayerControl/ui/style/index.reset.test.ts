@@ -191,7 +191,7 @@ describe("LayerUI style panel", () => {
     });
     ui.openStylePanel("overlay1");
     const warn = vi.spyOn(ui.log, "warn").mockImplementation(() => {});
-    vi.spyOn(ui.c.label, "clearConfig").mockImplementationOnce(() => {
+    vi.spyOn(ui.c.label, "deleteConfig").mockImplementationOnce(() => {
       throw new Error("boom");
     });
 

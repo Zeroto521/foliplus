@@ -110,7 +110,7 @@ const createLabelWritePart = (deps: LabelWriteDeps) => {
       // a silent label commit behind.
       revert: () => {
         if (hadConfig) writeConfig(current);
-        else label.clearConfig(id);
+        else label.deleteConfig(id);
         label.renderLabels(id);
         ui.saveState();
       },

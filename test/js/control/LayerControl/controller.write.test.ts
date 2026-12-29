@@ -653,7 +653,7 @@ describe("label write side", () => {
     declareLabelCapability(manager, "wm");
     silenceLabelSideEffects(ui);
     const setConfig = vi.spyOn(ui.c.label, "setConfig");
-    const clearConfig = vi.spyOn(ui.c.label, "clearConfig");
+    const deleteConfig = vi.spyOn(ui.c.label, "deleteConfig");
     const real = dimensionRegistry.getDimension;
     vi.spyOn(dimensionRegistry, "getDimension").mockImplementation((key: string) =>
       key === DIM.BORDER
@@ -675,7 +675,7 @@ describe("label write side", () => {
     // No silent partial commit: the label write was undone and nothing was
     // announced.
     expect(setConfig).toHaveBeenCalled();
-    expect(clearConfig).toHaveBeenCalledWith("wm");
+    expect(deleteConfig).toHaveBeenCalledWith("wm");
     expect(ui.c.label.hasConfig("wm")).toBe(false);
     expect(publish).not.toHaveBeenCalled();
   });
