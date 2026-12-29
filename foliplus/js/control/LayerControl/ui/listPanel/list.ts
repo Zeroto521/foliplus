@@ -131,7 +131,7 @@ const initTypesAndVisibility = (
     }
   }
 
-  // Apply persisted hidden state first so initLayerItem reads the corrected
+  // Apply persisted hidden state first so the row render reads the corrected
   // map state: folium adds every layer before the control IIFE runs, so on
   // reload hidden layers are back on the map. An id that is not in the
   // registry is skipped by the sweep, not dropped from the record —
@@ -1034,8 +1034,8 @@ const memberInfo = (
  *  Structure: [drag-handle][checkbox][label (flex)] [count][type-icon-col].
  *  The count column is inserted immediately before the type-icon column so
  *  the two right-side decorations stay visually grouped.  The count value
- *  is populated lazily by initLayerItem (layer may not be resolved yet at
- *  render time) and refreshed by onLayerItemCountChange.
+ *  is refreshed by onLayerItemCountChange once the layer's features resolve
+ *  (the row may render before then).
  *  @param {LayerRecord} layerInfo - Layer metadata.
  *  @returns {HTMLElement} The row element. */
 const renderLayerItem = (ui: LayerUI, layerInfo: LayerRecord, view?: OrderView) => {
@@ -1093,9 +1093,9 @@ const renderLayerItem = (ui: LayerUI, layerInfo: LayerRecord, view?: OrderView) 
     railCell,
     // Shared checkbox primitive; a layer row's own box is always binary.
     // The name reaches assistive tech via aria-label. `title` is the
-    // Select/Deselect slot — initLayerItem sets it per checked state before
-    // this row can be hovered, so leave it unseeded rather than flashing the
-    // layer name.
+    // Select/Deselect slot — the checkbox title is set per checked state once
+    // the row's state resolves, before this row can be hovered, so leave it
+    // unseeded rather than flashing the layer name.
     createCheckbox({ checked: true, ariaLabel: name }).host,
     dom.el("label", { class: CONST.CLASSES.LAYER_LABEL }, name),
     dom.el("span", {

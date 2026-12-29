@@ -254,8 +254,6 @@ describe("LayerController", () => {
     manager.registerLayer({ id: "heat", name: "Heat", canvas });
     manager.ui = makeDerivedUI({
       c: manager,
-      updateLayerItemLabel: vi.fn(),
-      initLayerItem: vi.fn(),
       syncToggleAll: vi.fn(),
       invalidateFields: vi.fn(),
       applyIntentState: (id: string) =>
