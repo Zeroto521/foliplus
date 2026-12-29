@@ -111,9 +111,9 @@ def _assert_two_way(rows: list[str], controls: set[str], *, source: str) -> None
     assert rows, f"parsed no entries from {source}"
     assert controls, "control set is empty"
     diff = diff_name_table(rows, controls)
-    assert not diff.table_only and not diff.set_only, (
-        f"{source} is out of sync: table-only={diff.table_only} "
-        f"set-only={diff.set_only}\n{_SCAFFOLD}"
+    assert not diff.tableOnly and not diff.setOnly, (
+        f"{source} is out of sync: table-only={diff.tableOnly} "
+        f"set-only={diff.setOnly}\n{_SCAFFOLD}"
     )
 
 
@@ -219,8 +219,8 @@ def _vitest_index_problems(text: str, controls: set[str]) -> list[str]:
         problems.extend(f"glob {glob} does not cover {name}" for name in uncovered)
     elif listing:
         diff = diff_name_table(listing, controls)
-        problems.extend(f"table-only: {name}" for name in diff.table_only)
-        problems.extend(f"set-only: {name}" for name in diff.set_only)
+        problems.extend(f"table-only: {name}" for name in diff.tableOnly)
+        problems.extend(f"set-only: {name}" for name in diff.setOnly)
     elif "index.ts" in exclude:
         problems.append(
             "index.ts exclude is neither the pinned glob nor a per-control listing"
@@ -289,9 +289,9 @@ class TestJsRegistries:
         assert rows, "parsed no COMPONENTS entries from componentRegistry.ts"
         assert controls, "control set is empty"
         diff = diff_name_table(rows, controls)
-        assert not diff.table_only and not diff.set_only, (
+        assert not diff.tableOnly and not diff.setOnly, (
             f"core/lifecycle/componentRegistry.ts COMPONENTS is out of sync: "
-            f"table-only={diff.table_only} set-only={diff.set_only}\n"
+            f"table-only={diff.tableOnly} set-only={diff.setOnly}\n"
             f"Regenerate from the Python schema dump. {_SCAFFOLD}"
         )
 
@@ -312,9 +312,9 @@ class TestDocs:
         assert rows, "parsed no autosummary entries from api.rst"
         assert controls, "control set is empty"
         diff = diff_name_table(rows, controls)
-        assert not diff.table_only and not diff.set_only, (
-            f"doc/source/api.rst is out of sync: table-only={diff.table_only} "
-            f"set-only={diff.set_only}\n{_SCAFFOLD}"
+        assert not diff.tableOnly and not diff.setOnly, (
+            f"doc/source/api.rst is out of sync: table-only={diff.tableOnly} "
+            f"set-only={diff.setOnly}\n{_SCAFFOLD}"
         )
 
     def test_readme_table_lists_controls(self, controls: set[str]):
@@ -323,9 +323,9 @@ class TestDocs:
         assert rows, "parsed no **XControl** entries from README.md"
         assert controls, "control set is empty"
         diff = diff_name_table(rows, controls)
-        assert not diff.table_only and not diff.set_only, (
+        assert not diff.tableOnly and not diff.setOnly, (
             f"README.md features table is out of sync: table-only="
-            f"{diff.table_only} set-only={diff.set_only}\n{_SCAFFOLD}"
+            f"{diff.tableOnly} set-only={diff.setOnly}\n{_SCAFFOLD}"
         )
 
 

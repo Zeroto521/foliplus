@@ -132,12 +132,13 @@ known-first-party = ["foliplus"]
 #
 # Baseline: origin/main 5b7bde3a3 (2026-12-29), counted with the CI-pinned
 # `uvx --from ruff==0.17.8 ruff check . --select N` (30 violations / 22 pairs).
-# This PR burns down the 7 non-conflicting pairs; 15 entries remain (4 N806 +
-# 11 N999).
+# This PR burns down the 6 non-conflicting pairs (the N815 pair is handed over
+# to #2634, see below); 16 entries remain (4 N806 + 1 N815 + 11 N999).
 [tool.ruff.lint.per-file-ignores]
 # N999 — module name matches class casing; the single-file control convention
 # (<Name>Control.py, AGENTS.md §2) and the class-named legacy test modules keep
-# these names on purpose. Rename is deferred to #2634 / a burn-down PR.
+# these names on purpose. This is a deliberate convention exception, so these
+# entries stay frozen (never drained) rather than being a burn-down target.
 "foliplus/BaseControl.py" = ["N999"]
 "foliplus/control/ExportControl.py" = ["N999"]
 "foliplus/control/FullscreenControl.py" = ["N999"]
@@ -157,6 +158,10 @@ known-first-party = ["foliplus"]
 "test/python/control/LayerControl/overlayPanel/test_dropdown.py" = ["N806"]
 "test/python/control/LayerControl/style/test_value.py" = ["N806"]
 "test/python/control/MeasureControl/test_mode.py" = ["N806"]
+# N815 — guard-kit NamedTuple fields are camelCase to mirror the JS side. This
+# file is also touched by #2634 (write-scope handover), so the rename happens
+# there; this entry drains when #2634 merges.
+"test/python/guard/kit/name_table.py" = ["N815"]
 
 [tool.coverage.run]
 source = ["foliplus", "script"]
