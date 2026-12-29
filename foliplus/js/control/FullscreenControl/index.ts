@@ -4,9 +4,9 @@ import * as SVGs from "./icon.js";
 import {
   applySiblingVisibility,
   buildFullscreenChangeHandler,
+  disposePseudo,
   exitPseudoOnEscape,
-  releaseNativeSession,
-  releasePseudo,
+  retireNativeSession,
   toggleFullscreen,
 } from "./logic.js";
 import { coreOwnerNamespace } from "#core/controlIdentity.js";
@@ -140,9 +140,9 @@ const FullscreenControl = defineControl<never, ConfigFullscreen>({
     // is not worth keeping them hidden for — the browser's own exit has no
     // owner here either, so the residue would be permanent.
     this.effect(() => () => {
-      releasePseudo(map);
+      disposePseudo(map);
       applySiblingVisibility(map, container, config, false);
-      releaseNativeSession(map);
+      retireNativeSession(map);
     });
 
     return outer;
