@@ -659,9 +659,7 @@ describe("createGlobalNamespacePlugin", () => {
       ) => {
         handlers.onLoad = cb;
       },
-    } as unknown as Parameters<
-      ReturnType<typeof createGlobalNamespacePlugin>["setup"]
-    >[0]);
+    });
     return handlers;
   };
 

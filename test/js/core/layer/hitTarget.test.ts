@@ -27,7 +27,7 @@ describe("setInteractive", () => {
 
   it("is a no-op for a detached layer (no _map)", () => {
     const { leaf } = makeLeaf(true);
-    delete (leaf as unknown as { _map?: unknown })._map;
+    delete leaf._map;
     setInteractive(leaf, false);
     // The option still flips (applied on next add), but no targets touched.
     expect(leaf.options.interactive).toBe(false);

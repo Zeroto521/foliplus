@@ -25,8 +25,8 @@ const makeControl = <E extends Partial<SearchControlCtx>>(
 ): SearchControlCtx & E => {
   const modeBtn = document.createElement("button");
   const clearBtn = document.createElement("button");
-  const marker = { kind: "marker" } as unknown as L.Marker;
-  const delIcon = { kind: "delIcon" } as unknown as L.Marker;
+  const marker = { kind: "marker" };
+  const delIcon = { kind: "delIcon" };
   const cache = new Cache<string, object>(50);
   cache.set("abc", [{ displayName: "cached" }]);
   return {

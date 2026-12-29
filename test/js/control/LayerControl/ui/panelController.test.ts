@@ -519,7 +519,7 @@ describe("PanelController", () => {
     // registry dismisses the surface on an outside press — observable through
     // the close call rather than through an unexposed entry.
     const { map } = track(makeUnloadMap());
-    const root = () => null as unknown as HTMLElement;
+    const root = () => null;
     const { spec, state } = makeFixture({ root });
     const controller = createPanel(spec);
     attachPanel(map, controller);

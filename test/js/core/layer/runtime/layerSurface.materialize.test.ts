@@ -149,9 +149,7 @@ describe("LayerSurface.materialize", () => {
       layer: asLayer(new Group([path])),
     });
     surface.materialize();
-    const renderer = surface.panes[0].renderer as unknown as {
-      _container: HTMLElement;
-    };
+    const renderer = surface.panes[0].renderer;
     expect(path.element!.parentNode).toBe(renderer._container);
   });
 

@@ -668,8 +668,7 @@ describe("active row stays visible (ensureActiveVisible contract)", () => {
   it("calls scrollIntoView with nearest semantics when the cursor lands", () => {
     const opts = [...root.querySelectorAll<HTMLElement>(".opt")];
     const spy = vi.fn();
-    (opts[2] as unknown as { scrollIntoView: (o?: unknown) => void }).scrollIntoView =
-      spy;
+    opts[2].scrollIntoView = spy;
     const c = new ListCursor({ root, itemSelector: ".opt", activeClass: "on" });
     c.set(2);
     expect(spy).toHaveBeenCalledWith({ block: "nearest", inline: "nearest" });
@@ -679,8 +678,7 @@ describe("active row stays visible (ensureActiveVisible contract)", () => {
   it("does not scroll when the cursor clears", () => {
     const opts = [...root.querySelectorAll<HTMLElement>(".opt")];
     const spy = vi.fn();
-    (opts[0] as unknown as { scrollIntoView: (o?: unknown) => void }).scrollIntoView =
-      spy;
+    opts[0].scrollIntoView = spy;
     const c = new ListCursor({ root, itemSelector: ".opt", activeClass: "on" });
     c.set(0);
     // set(0) scrolls the active row into view once.
@@ -695,7 +693,7 @@ describe("active row stays visible (ensureActiveVisible contract)", () => {
     const opts = [...root.querySelectorAll<HTMLElement>(".opt")];
     const spies = opts.map(o => {
       const fn = vi.fn();
-      (o as unknown as { scrollIntoView: (o?: unknown) => void }).scrollIntoView = fn;
+      o.scrollIntoView = fn;
       return fn;
     });
     const c = new ListCursor({ root, itemSelector: ".opt", activeClass: "on" });

@@ -89,7 +89,7 @@ const SEPARATED_500_BUDGET_MS = 50;
 const DOCUMENTED_200_BUDGET_MS = 20;
 
 const chipOf: Parameters<typeof Collision.placeLabels>[3] = marker =>
-  (marker as unknown as { _el?: HTMLElement })._el ?? null;
+  marker._el ?? null;
 
 /** Mock a chip's rect. jsdom reports all zeros, so the geometry must come
  *  from here for the planner's boxes to be realistic. */
@@ -128,7 +128,7 @@ const labelAt = (box: Box): CollidableLabel => {
   document.body.appendChild(el);
   perfRectOf(el, box.x + PERF_CONTAINER_LEFT, box.y + PERF_CONTAINER_TOP, box.w, box.h);
   return {
-    marker: { _el: el, getElement: () => el } as unknown as L.Marker,
+    marker: { _el: el, getElement: () => el },
     priority: 60,
   };
 };

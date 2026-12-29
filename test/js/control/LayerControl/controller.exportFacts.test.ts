@@ -58,8 +58,7 @@ describe("LayerApi v6 pure reads", () => {
       // The fixture TileLayer is a minimal GridLayer stand-in, so the URL and
       // the array subdomains are set on the instance directly.
       const layer = new window.L.TileLayer();
-      (layer as unknown as { _url: string })._url =
-        "https://{s}.example/{z}/{x}/{y}.png";
+      layer._url = "https://{s}.example/{z}/{x}/{y}.png";
       layer.options = { ...layer.options, subdomains: ["a", "b"] };
       manager.registerLayer({ id, name: "Tile", layer });
       expect(manager.getExportFacts(id)?.tile?.subdomains).toBe("a");
@@ -68,8 +67,7 @@ describe("LayerApi v6 pure reads", () => {
     it("keeps only the tile options the carrier really declares", () => {
       const id = "tile_options";
       const layer = new window.L.TileLayer();
-      (layer as unknown as { _url: string })._url =
-        "https://{s}.example/{z}/{x}/{y}.png";
+      layer._url = "https://{s}.example/{z}/{x}/{y}.png";
       layer.options = {
         ...layer.options,
         subdomains: "abc",
@@ -94,7 +92,7 @@ describe("LayerApi v6 pure reads", () => {
     it("omits tile options the carrier does not declare", () => {
       const id = "tile_bare";
       const layer = new window.L.TileLayer();
-      (layer as unknown as { _url: string })._url = "https://example/{z}/{x}/{y}";
+      layer._url = "https://example/{z}/{x}/{y}";
       layer.options = {};
       manager.registerLayer({ id, name: "Tile", layer });
       expect(manager.getExportFacts(id)?.tile).toEqual({
@@ -123,7 +121,7 @@ describe("LayerApi v6 pure reads", () => {
       pane.appendChild(wrapper);
       wrapper.appendChild(inPane);
       const carried = new window.L.Marker();
-      (carried as unknown as { options: object }).options = {};
+      carried.options = {};
       manager.registerLayer({
         id: "shadow_in",
         name: "Shadow in",
@@ -132,18 +130,18 @@ describe("LayerApi v6 pure reads", () => {
       // After registration: mounting the marker runs Leaflet's `_initIcon`,
       // which rebuilds `_shadow`, so a mock installed before registerLayer
       // would be overwritten.
-      (carried as unknown as { _shadow: HTMLElement })._shadow = inPane;
+      carried._shadow = inPane;
       // The shadow's ancestors hold no registered pane: the walk ends without
       // a name, so the facts carry no shadowPanes key.
       const orphan = document.createElement("span");
       const detached = new window.L.Marker();
-      (detached as unknown as { options: object }).options = {};
+      detached.options = {};
       manager.registerLayer({
         id: "shadow_out",
         name: "Shadow out",
         layer: asLayer(detached),
       });
-      (detached as unknown as { _shadow: HTMLElement })._shadow = orphan;
+      detached._shadow = orphan;
 
       vi.spyOn(manager.map, "getPanes").mockReturnValue({
         overlayPane: pane,

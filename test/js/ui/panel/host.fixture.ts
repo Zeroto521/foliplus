@@ -11,11 +11,7 @@ export const domEvent = window.L.DomEvent;
 
 /** Install the L.DomEvent on/off/stop stubs for one test file. */
 export const installDomEventStub = (): void => {
-  const stub = domEvent as unknown as {
-    on: (el: HTMLElement, event: string, fn: EventListener) => void;
-    off: (el: HTMLElement, event: string, fn: EventListener) => void;
-    stop: (event: Event) => void;
-  };
+  const stub = domEvent;
   stub.on = vi.fn((el, event, fn) => el.addEventListener(event, fn));
   stub.off = vi.fn((el, event, fn) => el.removeEventListener(event, fn));
   stub.stop = vi.fn();

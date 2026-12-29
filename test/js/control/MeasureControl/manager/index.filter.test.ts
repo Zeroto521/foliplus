@@ -132,8 +132,8 @@ describe("MeasureManager — type filter", () => {
     const { manager, map } = makeManager();
     addMeasurements(manager);
     const opts = createLayersOpts(map);
-    const leafA = { options: { pane: "graph" } } as unknown as unknown;
-    const leafB = { options: { pane: "graph" } } as unknown as unknown;
+    const leafA = { options: { pane: "graph" } };
+    const leafB = { options: { pane: "graph" } };
     manager.registerItemLayers("m1", [leafA]);
     manager.registerItemLayers("m2", [leafB]);
     const addLayer = vi.spyOn(manager.layers, "addLayer");
@@ -149,7 +149,7 @@ describe("MeasureManager — type filter", () => {
     ]);
 
     // A measurement finalized while the filter is active starts hidden.
-    const leafC = { options: { pane: "graph" } } as unknown as unknown;
+    const leafC = { options: { pane: "graph" } };
     manager.store.add({ id: "m4", type: CONST.MEASURE_MODE.CIRCLE });
     manager.registerItemLayers("m4", [leafC]);
     expect(removeLayer).toHaveBeenLastCalledWith(leafC);
@@ -177,7 +177,7 @@ describe("MeasureManager — type filter", () => {
     const { manager, map } = makeManager();
     addMeasurements(manager);
     const opts = createLayersOpts(map);
-    const leaf = { options: { pane: "graph" } } as unknown as unknown;
+    const leaf = { options: { pane: "graph" } };
     manager.registerItemLayers("m2", [leaf]);
     const removeLayer = vi.spyOn(manager.layers, "removeLayer");
     const addLayer = vi.spyOn(manager.layers, "addLayer");
@@ -230,7 +230,7 @@ describe("MeasureManager — type filter", () => {
   it("forgets a measurement's leaves when it is deleted", () => {
     const { manager, map } = makeManager();
     addMeasurements(manager);
-    const leaf = { options: { pane: "graph" } } as unknown as unknown;
+    const leaf = { options: { pane: "graph" } };
     manager.registerItemLayers("m2", [leaf]);
     const removeLayer = vi.spyOn(manager.layers, "removeLayer");
 
@@ -246,8 +246,8 @@ describe("MeasureManager — type filter", () => {
   it("hides leaves registered after the first visibility pass", () => {
     const { manager, map } = makeManager();
     addMeasurements(manager);
-    const leafA = { options: { pane: "graph" } } as unknown as unknown;
-    const leafB = { options: { pane: "label" } } as unknown as unknown;
+    const leafA = { options: { pane: "graph" } };
+    const leafB = { options: { pane: "label" } };
     manager.registerItemLayers("m2", [leafA]);
     const removeLayer = vi.spyOn(manager.layers, "removeLayer");
     createLayersOpts(map).filterSetter(filter([CONST.MEASURE_MODE.MARKER]));
@@ -266,7 +266,7 @@ describe("MeasureManager — type filter", () => {
     const { manager, map } = makeManager();
     addMeasurements(manager);
     const opts = createLayersOpts(map);
-    const leaf = { options: { pane: "graph" } } as unknown as unknown;
+    const leaf = { options: { pane: "graph" } };
     const removeLayer = vi.spyOn(manager.layers, "removeLayer");
     removeLayer.mockClear();
     opts.filterSetter(filter([CONST.MEASURE_MODE.MARKER]));
@@ -296,10 +296,10 @@ describe("MeasureManager — type filter", () => {
     const { manager, map } = makeManager();
     addMeasurements(manager);
     const opts = createLayersOpts(map);
-    const leafA = { options: { pane: "label" } } as unknown as unknown;
+    const leafA = { options: { pane: "label" } };
     // Distinct pane options: toHaveBeenCalledWith compares structurally, so
     // two identical leaves would make the "not called with" assertion match.
-    const leafB = { options: { pane: "graph" } } as unknown as unknown;
+    const leafB = { options: { pane: "graph" } };
     manager.registerItemLayers("m2", [leafA, leafB]);
 
     manager.removeItemLeaves("m2", [leafA]);
@@ -323,7 +323,7 @@ describe("MeasureManager — type filter", () => {
   it("replays the filter after an attach path re-adds a hidden leaf", () => {
     const { manager, map } = makeManager();
     addMeasurements(manager);
-    const leaf = { options: { pane: "graph" } } as unknown as unknown;
+    const leaf = { options: { pane: "graph" } };
     manager.registerItemLayers("m2", [leaf]);
     const removeLayer = vi.spyOn(manager.layers, "removeLayer");
     const addLayer = vi.spyOn(manager.layers, "addLayer");
@@ -345,7 +345,7 @@ describe("MeasureManager — type filter", () => {
   it("prunes leaves of measurements deleted outside the filter path", () => {
     const { manager, map } = makeManager();
     addMeasurements(manager);
-    const leaf = { options: { pane: "graph" } } as unknown as unknown;
+    const leaf = { options: { pane: "graph" } };
     manager.registerItemLayers("m2", [leaf]);
     manager.store.remove("m2");
     const removeLayer = vi.spyOn(manager.layers, "removeLayer");

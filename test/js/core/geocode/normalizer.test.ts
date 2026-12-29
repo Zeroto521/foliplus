@@ -434,7 +434,7 @@ describe("normalizer response shapes and totality", () => {
   it("reports a non-Error throw as its string form", () => {
     // A hostile value may throw anything; the runner still has to answer a
     // NormalizeResult instead of letting the thrown value escape the render.
-    const thrown = "kaboom" as unknown as Error;
+    const thrown = "kaboom";
     const hostile = Object.defineProperty({}, "boom", {
       get() {
         throw thrown;

@@ -34,7 +34,7 @@ vi.mock("#platform/gesture.js", async () => {
 /** V8 keeps a freshly dropped object alive until the job ends; turn the loop
  *  between GCs so the WeakRef is actually eligible to clear. */
 const forceGc = async (): Promise<void> => {
-  const gc = (globalThis as unknown as { gc?: () => void }).gc;
+  const gc = globalThis.gc;
   await new Promise<void>(resolve => setImmediate(resolve));
   for (let i = 0; i < 5; i += 1) {
     gc!();
@@ -42,7 +42,7 @@ const forceGc = async (): Promise<void> => {
   }
 };
 
-const hasGc = typeof (globalThis as unknown as { gc?: () => void }).gc === "function";
+const hasGc = typeof globalThis.gc === "function";
 const gcDescribe = hasGc ? describe : describe.skip;
 
 afterEach(() => {

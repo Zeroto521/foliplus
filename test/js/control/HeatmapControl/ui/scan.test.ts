@@ -15,7 +15,7 @@ const mounted: Array<{ ctrl: ReturnType<typeof makeCtrl> }> = [];
 
 const mountHint = () => {
   const hint = { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() };
-  (window.map.foliplus as unknown as { hint: unknown }).hint = hint;
+  window.map.foliplus.hint = hint;
   return hint;
 };
 

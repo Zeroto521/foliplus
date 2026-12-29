@@ -141,7 +141,7 @@ describe("monochrome original detail (P2)", () => {
     // back to the documented defaults, same as an empty layer.
     const { ui, layer } = makeFillLayer([{ fill: true }]);
     // The fixture always assigns options; drop them to exercise the `?? {}` arm.
-    (layer as unknown as { leaves: { options?: unknown }[] }).leaves.forEach(leaf => {
+    layer.leaves.forEach(leaf => {
       delete leaf.options;
     });
     const block = FILL_DIMENSION.row!(ui, "overlay1");
