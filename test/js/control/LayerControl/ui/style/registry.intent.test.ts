@@ -1,7 +1,7 @@
 // test/js/control/LayerControl/ui/style/registry.intent - the one intent >
 // declared resolver: precedence, the declared-reader table and the guard that
 // keeps raw intent/declared merges out of every other style module.
-import { asInvalidInput } from "../../../../fixture.js";
+import { asInvalidInput } from "#test/fixture.js";
 import { initFixture } from "../fixture.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";

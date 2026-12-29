@@ -1,7 +1,7 @@
 // test/js/control/LayerControl/ui/style/fillValue — value-based fill rendering.
 // Canonical file: the applyValueFill paint/replay behavior stays here; the
 // mode-resolution, detail-row and migration-contract aspects are siblings.
-import { asInvalidInput } from "../../../../fixture.js";
+import { asInvalidInput } from "#test/fixture.js";
 import {
   installChroma,
   intentValues,

@@ -10,7 +10,7 @@
 // The reverse assertion reads the mode's source and requires no FACE / DIM
 // vocabulary reference and no fill/stroke style-key literal, so a future
 // edit that hardcodes a face cannot pass.
-import { asInvalidInput } from "../../../../fixture.js";
+import { asInvalidInput } from "#test/fixture.js";
 import { makeDerivedUI } from "../fixture.js";
 import { installChroma } from "./chroma.fixture.js";
 import { readFileSync } from "node:fs";

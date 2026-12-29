@@ -1,4 +1,4 @@
-import { asDouble, asInvalidInput } from "../../../fixture.js";
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import {
   bringLayerToFront,
   factory,

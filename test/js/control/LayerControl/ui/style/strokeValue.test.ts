@@ -5,8 +5,8 @@
 // here directly with mock layers. The engine is deliberately decoupled from
 // the intent store: the caller supplies the live ramp / mode readers, so
 // this slice adds no persistence or intent-key edits.
+import { asInvalidInput } from "#test/fixture.js";
 import { repoPath } from "#test/path.js";
-import { asInvalidInput } from "../../../../fixture.js";
 import { makeDerivedUI } from "../fixture.js";
 import { installChroma } from "./chroma.fixture.js";
 import { readFileSync } from "node:fs";
