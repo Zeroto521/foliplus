@@ -1,6 +1,6 @@
 // Unit tests for core/ramp — the shared value → color ramp
 // (breaks + scheme colors + the value → class bisection).
-import { installChroma } from "../../control/LayerControl/ui/style/chroma.fixture.js";
+import { installChroma } from "#test/control/LayerControl/ui/style/chroma.fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   METHOD,

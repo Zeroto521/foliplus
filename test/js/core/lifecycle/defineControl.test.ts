@@ -1,17 +1,20 @@
-import { configFactoryFor } from "../../fixture.js";
+import { configFactoryFor } from "#test/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { defineControl } from "#core/lifecycle/index.js";
+import { createControlEnv, defineControl } from "#core/lifecycle/index.js";
+import { registerHintIcon } from "#core/overlay/index.js";
 
-// createControlEnv registers the hint icon via #core/overlay/hint.js — stub it so the
+// createControlEnv registers the hint icon via #core/overlay/index.js — stub it so the
 // factory under test stays focused on the shell it builds.
-vi.mock("#core/overlay/hint.js", () => ({
+vi.mock("#core/overlay/index.js", () => ({
   registerHintIcon: vi.fn(),
+  ensureHint: vi.fn(() => ({ set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() })),
 }));
 
 /** The one CONFIG factory, narrowed to this control's name. */
 const makeConfig = configFactoryFor("TestControl");
 
 beforeEach(() => {
+  vi.mocked(registerHintIcon).mockClear();
   vi.stubGlobal("foliplus", {
     hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
   });
@@ -196,5 +199,29 @@ describe("defineControl — owner multiplicity", () => {
     expect((Ctrl as unknown as { ownerMultiplicity: string }).ownerMultiplicity).toBe(
       "multi",
     );
+  });
+});
+
+describe("createControlEnv", () => {
+  it("registers the hint icon when provided", () => {
+    createControlEnv({ name: "MeasureControl" }, "<svg/>");
+    expect(vi.mocked(registerHintIcon)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(registerHintIcon)).toHaveBeenCalledWith(
+      "MeasureControl",
+      "<svg/>",
+    );
+  });
+
+  it("skips icon registration when icon is omitted (ScaleControl)", () => {
+    createControlEnv({ name: "ScaleControl" });
+    expect(vi.mocked(registerHintIcon)).not.toHaveBeenCalled();
+  });
+
+  it("throws when runtime is missing", () => {
+    vi.stubGlobal("foliplus", undefined);
+    expect(() => createControlEnv({ name: "ScaleControl" })).toThrow(
+      "foliplus runtime not found",
+    );
+    expect(vi.mocked(registerHintIcon)).not.toHaveBeenCalled();
   });
 });

@@ -131,6 +131,26 @@ describe("scanMapLayers", () => {
     expect(m.pointLayers[0].name).toBe("Row name");
   });
 
+  it("falls back to the View row name when the layer lookup has no name", () => {
+    // `layerInfo.name ?? row.name`: when the layer lookup carries no name, the
+    // scan must keep the View row's name (second target of the ?? in extract.ts).
+    const m = makeManager();
+    stubPointLayers([{ id: "layer1", name: "Row name" }]);
+    const api = window.map.foliplus!.layerApi;
+    api.getLayer = vi.fn((id: string) => ({
+      id,
+      kind: "vector" as const,
+      role: "overlay" as const,
+      parentKey: null,
+      path: [],
+    }));
+    stubFeatures([{ lat: 1, lng: 2 }]);
+
+    m.scanMapLayers();
+
+    expect(m.pointLayers[0].name).toBe("Row name");
+  });
+
   it("deduplicates point layers by id", () => {
     const m = makeManager();
     stubPointLayers([

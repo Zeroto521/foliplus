@@ -247,7 +247,7 @@ const PRIMITIVES: Primitive[] = [
     owner: "core/perMap.ts",
     shapes: [
       {
-        pattern: "WeakMap<\\s*(?:L\\.)?Map\\s*,",
+        pattern: "WeakMap<\\s*(?:L\\.)?(?:Map|MapLike)\\s*,",
         why: "a second per-map WeakMap is a second get-or-create lifecycle: it can forget the unload hook, let one mutable instance serve two maps, or retire the manager that replaced a stale generation",
         exceptions: [
           {
@@ -282,8 +282,8 @@ const PRIMITIVES: Primitive[] = [
       },
       {
         pattern:
-          "(?:\"constructor\"|'constructor')\\s*,\\s*(?:\"prototype\"|'prototype')",
-        why: "a second forbidden-key tuple drifts from the one vocabulary every external-key walk rejects through",
+          "(?:(?:\"constructor\"|'constructor')\\s*,\\s*(?:\"prototype\"|'prototype')|([A-Za-z_$][\\w$]*)\\s*===\\s*[\"']constructor[\"']\\s*\\|\\|\\s*\\1\\s*===\\s*[\"']prototype[\"'])",
+        why: "a second forbidden-key check (a tuple, or a separated `key === 'constructor' || key === 'prototype'` comparison) drifts from the one vocabulary every external-key walk rejects through",
       },
     ],
   },
@@ -481,6 +481,23 @@ describe("scan primitives", () => {
     expect(owner, "the owner module must be in the walk").toBeDefined();
     expect(count(owner!.normalized)).toBe(1);
     expect(count(`${owner!.normalized}\nconst bad = key !== "__proto__";`)).toBe(2);
+  });
+
+  it("counts a separated forbidden-key comparison as RED", () => {
+    // The tuple form is the shared vocabulary; a separated comparison
+    // `key === 'constructor' || key === 'prototype'` is the same hand-written
+    // check spread over two tests and must raise the count above one.
+    const pattern = patternOf("FORBIDDEN_KEYS", 1);
+    const count = (text: string): number =>
+      text.match(new RegExp(pattern, "g"))?.length ?? 0;
+    const owner = SOURCES.find(source => source.file === "platform/protoSafe.ts");
+    expect(owner, "the owner module must be in the walk").toBeDefined();
+    expect(count(owner!.normalized)).toBe(1);
+    expect(
+      count(
+        `${owner!.normalized}\nconst bad = key === 'constructor' || key === 'prototype';`,
+      ),
+    ).toBe(2);
   });
 });
 

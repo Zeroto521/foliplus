@@ -18,8 +18,8 @@
 //
 // The tile and pass-routing halves live in index.tile.test.ts and
 // index.render.test.ts (one aspect per file).
+import { createController } from "#test/control/LayerControl/controller.fixture.js";
 import { canvasContextDouble } from "#test/hostDouble.fixture.js";
-import { createController } from "../../LayerControl/controller.fixture.js";
 import { pinBox } from "./fixture.js";
 import L from "leaflet";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

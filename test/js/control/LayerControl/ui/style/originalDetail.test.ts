@@ -8,7 +8,7 @@
 //
 // Revert guard: if the monochrome form regresses to the cmap multi-row form (or
 // to editable inputs), these assertions go red.
-import type { LayerSeed } from "../../seed.fixture.js";
+import type { LayerSeed } from "#test/control/LayerControl/seed.fixture.js";
 import { initFixture, installLeafletGlobals } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FORM_CLASS } from "#ui/className/form.js";
@@ -141,7 +141,7 @@ describe("monochrome original detail (P2)", () => {
     // back to the documented defaults, same as an empty layer.
     const { ui, layer } = makeFillLayer([{ fill: true }]);
     // The fixture always assigns options; drop them to exercise the `?? {}` arm.
-    (layer as unknown as { leaves: { options?: unknown }[] }).leaves.forEach(leaf => {
+    layer.leaves.forEach(leaf => {
       delete leaf.options;
     });
     const block = FILL_DIMENSION.row!(ui, "overlay1");

@@ -1,4 +1,4 @@
-import { layerWith } from "../../declared/fixture.js";
+import { layerWith } from "#test/control/LayerControl/declared/fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   declaredIconOf,

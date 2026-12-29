@@ -219,9 +219,7 @@ describe("LayerSurface capabilities", () => {
   it("instanceof false: L.MarkerClusterGroup is a function but layer is not an instance", () => {
     const { host } = makeMap();
     const saved = (window.L as { MarkerClusterGroup?: unknown }).MarkerClusterGroup;
-    const Ctor = function NotCluster() {} as unknown as new (
-      ...args: never[]
-    ) => unknown;
+    const Ctor = function NotCluster() {};
     (window.L as { MarkerClusterGroup?: unknown }).MarkerClusterGroup = Ctor;
     const layer = asLayer(new Path());
     const surface = new LayerSurface(host, {

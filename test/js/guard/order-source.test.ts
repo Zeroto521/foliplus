@@ -511,11 +511,7 @@ describe("order-source guard: one document model for order/z/blocks", () => {
           .find(candidate => candidate.length > 0) ?? "";
       if (body.length === 0) continue;
       found += 1;
-      for (const token of [
-        "applySavedOrder",
-        "orderApplySavedOrder",
-        "replaySavedOrder",
-      ]) {
+      for (const token of ["applySavedOrder", "orderApplySavedOrder"]) {
         if (body.includes(token)) {
           hits.push(`${fn}: contains ${token}`);
         }

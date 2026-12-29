@@ -28,11 +28,9 @@ const projector: Projector = {
   box: el => boxOf(el),
 };
 
-const chipOf: ChipOf = marker =>
-  (marker as unknown as { _el?: HTMLElement })._el ?? null;
+const chipOf: ChipOf = marker => marker._el ?? null;
 
-const markerFor = (el: HTMLElement): L.Marker =>
-  ({ _el: el, getElement: () => el }) as unknown as L.Marker;
+const markerFor = (el: HTMLElement): L.Marker => ({ _el: el, getElement: () => el });
 
 /** A label with a fresh chip pinned to `box`. */
 const label = (
@@ -93,7 +91,7 @@ describe("placeLabels", () => {
     // chip. The planner must silently skip it rather than throwing on the box
     // lookup — and must not count it as a collision participant.
     const { lb: visible } = label(ANCHOR, 60);
-    const unrenderedMarker = {} as unknown as L.Marker; // no _el → chipOf → null
+    const unrenderedMarker = {}; // no _el → chipOf → null
     const { hidden } = plan([visible, { marker: unrenderedMarker, priority: 90 }]);
     expect(hidden).toBe(0);
   });
@@ -317,8 +315,8 @@ describe("placeLabels", () => {
     const { lb: anchor, el: anchorEl } = label(ANCHOR, 60);
     const { lb: victim, el: victimEl } = label(OVERLAP, 50);
 
-    const anchorMarker = (anchor as unknown as { marker: L.Marker }).marker;
-    const victimMarker = (victim as unknown as { marker: L.Marker }).marker;
+    const anchorMarker = anchor.marker;
+    const victimMarker = victim.marker;
 
     // Plan 1: chips overlap heavily → victim hides.
     plan([anchor, victim]);

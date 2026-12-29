@@ -845,7 +845,7 @@ interface PanelHostDeps {
   emitLayerChange: (id: string, kind: LayerKind, operation: SettledOperation) => void;
   replayStoredState: (id: string) => void;
   installGetLayerPanes: () => void;
-  loadSavedOrder: () => void;
+  reapplyCurrentDoc: () => void;
   applyCommand: (cmd: Command) => void;
   orderDocOf: () => OrderDoc;
   enforceOrder: () => { failed: readonly string[] };
@@ -972,7 +972,7 @@ const createPanelHost = (deps: PanelHostDeps) => {
    *  populated. */
   const runApplicationTail = (): void => {
     deps.installGetLayerPanes();
-    deps.loadSavedOrder();
+    deps.reapplyCurrentDoc();
     // The tree is the source: derive the layout mirror + the registry (z axis)
     // from it. `applyTree` preserves the existing normalizeGroups->enforceOrder
     // order, so the first z pass reads the tree-derived state, not the seed.

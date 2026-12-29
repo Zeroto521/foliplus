@@ -1,6 +1,6 @@
 // test/js/control/HeatmapControl/scan/extract.points.test.ts — Heatmap selects vector layers by consumable points, never by the panel geometry type.
+import { initFixture, trackMembership } from "#test/control/LayerControl/ui/fixture.js";
 import { asLayer } from "#test/core/fixture.js";
-import { initFixture, trackMembership } from "../../LayerControl/ui/fixture.js";
 import { makeManagerOn } from "../fixture.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";

@@ -301,8 +301,7 @@ describe("listbox engine: focused row stays visible (scrollIntoView guard)", () 
     // jsdom has no layout: scrollIntoView is undefined on rows. Provide it so
     // the shared ensureActiveVisible contract is observable.
     const spy = vi.fn();
-    (els[1] as unknown as { scrollIntoView: (o?: unknown) => void }).scrollIntoView =
-      spy;
+    els[1].scrollIntoView = spy;
     // Move focus to the second row via ArrowDown from the first.
     els[0].focus();
     els[0].dispatchEvent(

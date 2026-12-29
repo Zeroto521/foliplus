@@ -1,6 +1,6 @@
 // test/js/control/HeatmapControl/scan/filter.reset.test.ts - reset scope: Clear
 // resets the selected source only, a layer delete resets the layer.
-import { configFactoryFor } from "../../fixture.js";
+import { configFactoryFor } from "#test/control/fixture.js";
 import {
   RANGE,
   USER_RANGE,

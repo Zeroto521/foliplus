@@ -49,7 +49,7 @@ interface OrderCommandsDeps {
   uiContainerOf: () => HTMLElement | null;
   apply: (cmd: Command) => void;
   enforceOrder: () => void;
-  reapplyOrder: () => void;
+  reapplyCurrentDoc: () => void;
   canReorderBetween: (from: number, to: number) => boolean;
   warn: (message: string, ...args: unknown[]) => void;
 }
@@ -63,7 +63,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
     uiOf,
     apply,
     enforceOrder,
-    reapplyOrder,
+    reapplyCurrentDoc,
     canReorderBetween,
     warn,
   } = deps;
@@ -106,7 +106,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       const commit = finalize(
         [
           ["price-order", () => enforceOrder()],
-          ["reapply-order", () => reapplyOrder()],
+          ["reapply-current-doc", () => reapplyCurrentDoc()],
         ],
         failure => {
           failureCount += 1;

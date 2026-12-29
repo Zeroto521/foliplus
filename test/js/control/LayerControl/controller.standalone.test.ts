@@ -1,6 +1,6 @@
 // test/js/control/LayerControl/controller.standalone — the per-map
 // FilterRuntime keeps standalone filter state across a later LayerController.
-import { asInvalidInput } from "../../fixture.js";
+import { asInvalidInput } from "#test/fixture.js";
 import { initFixture } from "./ui/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import {

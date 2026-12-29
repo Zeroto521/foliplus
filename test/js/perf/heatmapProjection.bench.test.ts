@@ -38,7 +38,7 @@ const features: HexFeature[] = Array.from({ length: N }, (_unused, i) => ({
     h3: String(i),
     centroid: [26.08 + i * 1e-6, 119.3],
   },
-})) as unknown as HexFeature[];
+}));
 
 const zoom = 12;
 const map = {
@@ -75,18 +75,14 @@ describe("hexagon projection cache", () => {
         drawHexLabel(ctx, feat, style, map, view, "auto");
       }
     });
-    const coldCalls = (
-      map as unknown as { latLngToContainerPoint: { mock: { calls: unknown[] } } }
-    ).latLngToContainerPoint.mock.calls.length;
+    const coldCalls = map.latLngToContainerPoint.mock.calls.length;
     const warm = timed(() => {
       for (const feat of features) {
         drawHexagon(ctx, feat, map, view, 2, "#000000", 0.7, 0.9);
         drawHexLabel(ctx, feat, style, map, view, "auto");
       }
     });
-    const warmCalls =
-      (map as unknown as { latLngToContainerPoint: { mock: { calls: unknown[] } } })
-        .latLngToContainerPoint.mock.calls.length - coldCalls;
+    const warmCalls = map.latLngToContainerPoint.mock.calls.length - coldCalls;
     console.log(
       JSON.stringify({
         N,

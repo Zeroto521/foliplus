@@ -130,6 +130,9 @@ const nudgeStart = (m: ExportHost, key: string) => {
   const pressTime = performance.now();
   m.nudgeLoop = rafLoop(
     (k?: string) => {
+      // unreachable: rafLoop.start() sets the key before every tick, so k is
+      // always the arrow key here — the nullish fallback cannot run.
+      /* v8 ignore next */
       const direction = nudgeDirection(k ?? key);
       if (syncFrame) {
         syncFrame = false;

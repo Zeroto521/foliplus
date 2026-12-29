@@ -1,4 +1,4 @@
-import { asInvalidInput } from "../../fixture.js";
+import { asInvalidInput } from "#test/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   HINT_DURATION,

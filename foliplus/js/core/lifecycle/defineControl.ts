@@ -33,11 +33,11 @@
 // touch `this.manager` — the factory nulls it once, unconditionally, so
 // `map.removeControl()` + `map.addControl()` always rebuilds a fresh manager.
 import { type ExpectedIdentity, assertCompatible } from "./compatibility.js";
-import { createControlEnv } from "./controlEnv.js";
+import { requireRuntime } from "./guard.js";
 import type { ControlEnv } from "./type.js";
 import type { OwnerMultiplicity } from "#core/controlIdentity.js";
 import type { ComponentEventClaim, ControlEventProducer } from "#core/event/index.js";
-import { type HintManager, ensureHint } from "#core/overlay/index.js";
+import { type HintManager, ensureHint, registerHintIcon } from "#core/overlay/index.js";
 import { BaseControl } from "#foliplus/BaseControl.js";
 import { createScopedTranslator, createTranslator } from "#platform/locale.js";
 import { createLogger } from "#platform/log.js";
@@ -126,6 +126,14 @@ type ManagedInstanceHasMgr = AssertTrue<
     ? true
     : false
 >;
+
+/** Create the standard control environment (runtime guard + hint icon
+ *  registration). Replaces the boilerplate at the top of every component entry
+ *  file; the one entry factory (defineControl) is its only caller. */
+const createControlEnv = (CONFIG: { name: string }, icon?: string): void => {
+  requireRuntime(CONFIG.name);
+  if (icon) registerHintIcon(CONFIG.name, icon);
+};
 
 /** Build the shared control shell and return it as a constructable class. */
 const defineControl = <M = never, C extends ConfigCommon = ComponentConfig>(
@@ -234,5 +242,5 @@ const defineControl = <M = never, C extends ConfigCommon = ComponentConfig>(
   return Control;
 };
 
-export { defineControl };
+export { createControlEnv, defineControl };
 export type { ControlInstance, ManagedInstanceHasMgr, ManagerlessInstanceHasNoMgr };

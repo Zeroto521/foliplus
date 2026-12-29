@@ -69,7 +69,7 @@ const makeMarkerWithEl = () => {
 // capture flag) — the shape mountFloating's unified gesture containment binds.
 const wheelBindTargets = (spy: ReturnType<typeof vi.spyOn>) => {
   const counts = new Map<EventTarget, number>();
-  const contexts = (spy as unknown as { mock: { contexts: unknown[] } }).mock.contexts;
+  const contexts = spy.mock.contexts;
   for (let i = 0; i < spy.mock.calls.length; i++) {
     const [type, , options] = spy.mock.calls[i] as [string, unknown, unknown];
     if (type !== "wheel") continue;

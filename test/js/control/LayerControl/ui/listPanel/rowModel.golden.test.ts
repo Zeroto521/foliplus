@@ -137,10 +137,7 @@ describe("row model golden DOM parity", () => {
     row.append(count, checkbox, range);
     panel.append(row);
 
-    const [snap] = contentSnapshot(panel) as unknown as {
-      toggles: { type: string; checked: boolean }[];
-      countClass: string | null;
-    }[];
+    const [snap] = contentSnapshot(panel);
     expect(snap.toggles).toHaveLength(2);
     expect(snap.toggles.map(t => t.type)).toEqual(["checkbox", "range"]);
     expect(snap.toggles[0].checked).toBe(true);

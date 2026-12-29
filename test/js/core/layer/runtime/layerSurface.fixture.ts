@@ -116,16 +116,15 @@ export const resetSurfaceMocks = (): void => {
     _container: document.createElement("div"),
   }));
   window.L.stamp = vi.fn((obj: { __id?: number }) => (obj.__id ??= ++stampId));
-  window.L.Path = Path as unknown as typeof L.Path;
-  window.L.Polygon = Polygon as unknown as typeof L.Polygon;
-  window.L.Polyline = Polyline as unknown as typeof L.Polyline;
-  window.L.Marker = Marker as unknown as typeof L.Marker;
-  window.L.GridLayer = GridLayer as unknown as typeof L.GridLayer;
-  window.L.TileLayer = TileLayer as unknown as typeof L.TileLayer;
-  window.L.MarkerClusterGroup =
-    MarkerClusterGroup as unknown as typeof L.MarkerClusterGroup;
-  window.L.ImageOverlay = ImageOverlay as unknown as typeof L.ImageOverlay;
-  window.L.Renderer = class {} as unknown as typeof L.Renderer;
+  window.L.Path = Path;
+  window.L.Polygon = Polygon;
+  window.L.Polyline = Polyline;
+  window.L.Marker = Marker;
+  window.L.GridLayer = GridLayer;
+  window.L.TileLayer = TileLayer;
+  window.L.MarkerClusterGroup = MarkerClusterGroup;
+  window.L.ImageOverlay = ImageOverlay;
+  window.L.Renderer = class {};
 };
 
 export {

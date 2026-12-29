@@ -37,7 +37,7 @@ const markerOf = (iconOptions: Record<string, unknown> = {}) =>
   new Marker({ icon: { options: iconOptions } });
 
 beforeEach(() => {
-  (window as unknown as { L: { Marker: unknown } }).L.Marker = Marker;
+  window.L.Marker = Marker;
 });
 
 /** A LayerGroup stand-in: `walkLeaf` descends anything with `eachLayer`. */

@@ -8,8 +8,7 @@ const stubBBox = (
   path: SVGGraphicsElement,
   box: { x: number; y: number; width: number; height: number },
 ): void => {
-  (path as unknown as { getBBox: () => DOMRect }).getBBox = () =>
-    ({ ...box }) as DOMRect;
+  path.getBBox = () => ({ ...box }) as DOMRect;
 };
 
 /**

@@ -518,12 +518,12 @@ describe("persistenceMethods — lockMap / unlockMap", () => {
   });
 
   it("lockMap returns early when the map reference is missing", () => {
-    manager.map = null as unknown as L.Map; // negative: null-map guard
+    manager.map = null; // negative: null-map guard
     expect(() => manager.lockMap()).not.toThrow();
   });
 
   it("unlockMap returns early when the map reference is missing", () => {
-    manager.map = null as unknown as L.Map; // negative: null-map guard
+    manager.map = null; // negative: null-map guard
     expect(() => manager.unlockMap()).not.toThrow();
   });
 });

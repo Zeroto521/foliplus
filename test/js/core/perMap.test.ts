@@ -104,4 +104,33 @@ describe("perMap", () => {
     map.fire("unload");
     expect(seen).toEqual(["fired"]);
   });
+
+  it("the hook sees an entry that is already retired (peek is undefined inside onUnload)", () => {
+    // retire runs before the hook, so a rebuild inside the hook (a second get)
+    // builds a fresh instance instead of resurrecting the torn-down one.
+    const map = fakeMap();
+    const peekInside: unknown[] = [];
+    const slot = perMap((m: FakeMap) => ({ m }), {
+      onUnload: () => peekInside.push(slot.peek(map)),
+    });
+    slot.get(map);
+    map.fire("unload");
+    expect(peekInside).toEqual([undefined]);
+  });
+
+  it("a throwing onUnload leaves no half-torn entry behind", () => {
+    const map = fakeMap();
+    const slot = perMap((m: FakeMap) => ({ m }), {
+      onUnload: () => {
+        throw new Error("boom");
+      },
+    });
+    const first = slot.get(map);
+    expect(() => map.fire("unload")).toThrow("boom");
+    // The entry was retired before the hook ran, so the next get builds fresh
+    // and the map keeps exactly one live unload hook (generation 2's).
+    expect(slot.peek(map)).toBeUndefined();
+    expect(slot.get(map)).not.toBe(first);
+    expect(map.handlers.get("unload")?.size).toBe(1);
+  });
 });

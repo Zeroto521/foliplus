@@ -2,7 +2,7 @@
 // filter host orchestration. Persistence is injected: the controller owns
 // LayerDoc.layers[id].filter[source] and hands the store read/write closures, so these tests use
 // an in-memory adapter and assert on the exact doc record the store writes.
-import { asDouble } from "../../fixture.js";
+import { asDouble } from "#test/core/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   FILTER_SOURCE,

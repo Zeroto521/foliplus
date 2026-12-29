@@ -126,9 +126,7 @@ describe("DistanceMode — restore registers overlay cleanup", () => {
 
     // Regression: restored distances leaked their overlay map-click listener
     // because attachDistanceUi's return value was discarded.
-    const handles = (
-      manager as unknown as { editHandles: Map<string, { dispose?: () => void }> }
-    ).editHandles;
+    const handles = manager.editHandles;
     expect(handles.size).toBe(1);
     expect(typeof handles.get("d_reg")!.dispose).toBe("function");
   });
@@ -352,9 +350,7 @@ describe("DistanceMode — finish saves measurement", () => {
 
     // Regression: finishing overwrote modeCleanup with a broken map.off(...) that
     // never unbound the overlay, and never registered the cleanup anywhere.
-    expect(
-      (manager as unknown as { editHandles: Map<string, unknown> }).editHandles.size,
-    ).toBe(1);
+    expect(manager.editHandles.size).toBe(1);
     expect(() => manager.clearAll()).not.toThrow();
   });
 });

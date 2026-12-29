@@ -51,9 +51,7 @@ describe("LayerFactory", () => {
     });
 
     it("throws when the browser cannot provide a 2d context", () => {
-      HTMLCanvasElement.prototype.getContext = vi.fn(
-        () => null,
-      ) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = vi.fn(() => null);
       expect(() => factory.createCanvas({ id: "canvas_test" })).toThrow(
         "createCanvas requires a 2d context",
       );

@@ -82,17 +82,27 @@ const seamsInSource = (file: string, source: string): Seam[] => {
   };
   const out: Seam[] = [];
   const seenComments = new Set<number>();
+  /** A leading or trailing `// TEST-ONLY` (or tag) line comment is a marker.
+   *  Leading comments are the standing convention; a trailing marker on the
+   *  same line as code is the same seam and must not slip past the scan. */
+  const recordMarker = (range: ts.CommentRange): void => {
+    if (
+      range.kind !== ts.SyntaxKind.SingleLineCommentTrivia ||
+      seenComments.has(range.pos) ||
+      !LINE_MARKER.test(source.slice(range.pos, range.end))
+    ) {
+      return;
+    }
+    seenComments.add(range.pos);
+    const { line } = sf.getLineAndCharacterOfPosition(range.pos);
+    out.push({ file, symbol: "(line comment)", line: line + 1, reason: "marker" });
+  };
   const visit = (node: ts.Node): void => {
     for (const range of ts.getLeadingCommentRanges(source, node.getFullStart()) ?? []) {
-      if (
-        range.kind === ts.SyntaxKind.SingleLineCommentTrivia &&
-        !seenComments.has(range.pos) &&
-        LINE_MARKER.test(source.slice(range.pos, range.end))
-      ) {
-        seenComments.add(range.pos);
-        const { line } = sf.getLineAndCharacterOfPosition(range.pos);
-        out.push({ file, symbol: "(line comment)", line: line + 1, reason: "marker" });
-      }
+      recordMarker(range);
+    }
+    for (const range of ts.getTrailingCommentRanges(source, node.getEnd()) ?? []) {
+      recordMarker(range);
     }
     const name = declaredName(node);
     if (name !== null) {
@@ -208,6 +218,17 @@ describe("no test-only production seam", () => {
       "class Host {",
       "  // TEST-ONLY: injected line marker.",
       "  seed(): void {}",
+      "}",
+    ].join("\n");
+    expect(seamsInSource("x.ts", source)).toEqual([
+      { file: "x.ts", symbol: "(line comment)", line: 2, reason: "marker" },
+    ]);
+  });
+
+  it("flags a trailing TEST-ONLY comment on the same line as code", () => {
+    const source = [
+      "class Host {",
+      "  seed(): void {} // TEST-ONLY: trailing marker.",
       "}",
     ].join("\n");
     expect(seamsInSource("x.ts", source)).toEqual([

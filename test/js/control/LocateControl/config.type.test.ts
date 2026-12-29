@@ -1,4 +1,4 @@
-import { asInvalidInput } from "../../fixture.js";
+import { asInvalidInput } from "#test/fixture.js";
 import { describe, expect, it } from "vitest";
 import type { locateMe } from "#control/LocateControl/logic.js";
 
