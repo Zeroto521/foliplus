@@ -2,9 +2,7 @@
 
 A function-level ``import`` / ``from ... import`` runs at call time, not at
 collection/import time, so a reader scanning the top of a module sees a partial
-dependency contract and an optional dependency hides behind a call site. The
-user directive is "全仓所有 import 都提到顶部": the import order becomes the
-module's one dependency contract.
+dependency contract and an optional dependency hides behind a call site.
 
 The scan parses every ``.py`` under ``foliplus/``, ``script/`` and
 ``test/python/`` with ``ast`` and flags any ``Import`` / ``ImportFrom`` whose
