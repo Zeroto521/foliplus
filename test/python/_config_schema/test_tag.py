@@ -7,7 +7,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import pytest
 
@@ -24,8 +24,11 @@ from foliplus import (
 )
 from foliplus._config_schema import (
     COMMON_SCHEMA,
+    SHAPE_PRIMITIVES,
+    SUPPORTED_TAGS,
     UNSET,
     FieldSpec,
+    ShapeTag,
     config_fields,
     derive_schema,
     derived_control_schemas,
@@ -48,6 +51,130 @@ from .helper import (
     _ts_short_to_control,
     _walk_specs,
 )
+
+
+class TestShapeTag:
+    """The shape-tag vocabulary is one StrEnum, not scattered magic strings.
+
+    A member is a ``str`` subclass, so it is usable as a dict key, JSON value
+    and comparison target — the serialized schema is byte-identical to the old
+    bare-string tags. This pins the vocabulary and that a member round-trips
+    as its string value.
+    """
+
+    def test_members_are_the_shape_tag_strings(self) -> None:
+        assert ShapeTag.STRING.value == "string"
+        assert ShapeTag.NUMBER.value == "number"
+        assert ShapeTag.BOOL.value == "bool"
+        assert ShapeTag.NULL.value == "null"
+        assert ShapeTag.OBJECT.value == "object"
+        assert ShapeTag.OBJECT_UNKNOWN.value == "object_unknown"
+
+    def test_member_is_a_str_subclass(self) -> None:
+        assert isinstance(ShapeTag.STRING, str)
+        assert str(ShapeTag.STRING) == "string"
+        # A member is hash-equal to its plain string, so it is usable as a dict
+        # key and membership/JSON round-trips as the bare string.
+        table: dict[str, int] = {ShapeTag.STRING: 1}
+        assert table["string"] == 1
+        assert json.loads(json.dumps(ShapeTag.STRING)) == "string"
+
+    def test_shape_tag_members_validate(self) -> None:
+        # A ShapeTag member is a legal shape leaf and a legal ts tag.
+        validate_shape({"field": ShapeTag.STRING}, "T")
+        validate_shape({"bag": {"*": ShapeTag.OBJECT_UNKNOWN}}, "T")
+
+    def test_members_carry_their_ts_render_and_leaf_legality(self) -> None:
+        # Each member self-holds its TS render and whether it is a legal shape
+        # leaf — the single source of truth the derived tables and the JS
+        # mirror check against. OBJECT_UNKNOWN / ARRAY_NUMBER are leaves that
+        # render as Record<string, unknown> / number[].
+        expected = {
+            ShapeTag.STRING: ("string", True),
+            ShapeTag.NUMBER: ("number", True),
+            ShapeTag.BOOL: ("boolean", True),
+            ShapeTag.NULL: ("null", True),
+            ShapeTag.ANY: ("unknown", False),
+            ShapeTag.OBJECT: ("Record<string, unknown>", False),
+            ShapeTag.OBJECT_STRING: ("Record<string, string>", False),
+            ShapeTag.OBJECT_NESTED: (
+                "Record<string, Record<string, string>>",
+                False,
+            ),
+            ShapeTag.OBJECT_UNKNOWN: ("Record<string, unknown>", True),
+            ShapeTag.ARRAY_STRING: ("string[]", True),
+            ShapeTag.ARRAY_NUMBER: ("number[]", True),
+            ShapeTag.ARRAY_UNKNOWN: ("unknown[]", False),
+        }
+        assert {m: (m.ts, m.is_shape_leaf) for m in ShapeTag} == expected
+        assert ShapeTag.leaf_tags() == frozenset(
+            m for m, (_, leaf) in expected.items() if leaf
+        )
+
+    def test_supported_tags_covers_every_member_and_the_foreign_names(self) -> None:
+        # SUPPORTED_TAGS derives from the enum, so every member — including
+        # OBJECT_UNKNOWN / ARRAY_NUMBER, which the old hand-written tables
+        # missed — and the non-enum names are valid FieldSpec.ts tags.
+        for member in ShapeTag:
+            assert member in SUPPORTED_TAGS
+        assert "ControlPosition" in SUPPORTED_TAGS
+        assert "string | CustomProvider" in SUPPORTED_TAGS
+        assert "NormalizerSpec" in SUPPORTED_TAGS
+
+    def test_shape_primitives_derives_from_the_leaf_members(self) -> None:
+        # SHAPE_PRIMITIVES is exactly the leaf members plus the imported
+        # NormalizerSpec name — a non-leaf member is never a shape leaf.
+        assert ShapeTag.leaf_tags() <= SHAPE_PRIMITIVES
+        assert "NormalizerSpec" in SHAPE_PRIMITIVES
+        for member in ShapeTag:
+            if member.is_shape_leaf:
+                assert member in SHAPE_PRIMITIVES
+            else:
+                assert member not in SHAPE_PRIMITIVES
+
+    def test_object_unknown_and_array_number_are_valid_ts_tags(self) -> None:
+        # These two were legal shape leaves but absent from the old
+        # TS_OBJECTS / SUPPORTED_TAGS tables, so FieldSpec(ts=...) rejected
+        # them and the renderer did not know them. They are members now, so
+        # they construct and render as tags.
+        spec = FieldSpec(ShapeTag.OBJECT_UNKNOWN)
+        assert spec.ts == "object_unknown"
+        assert render_ts_type(spec) == "Record<string, unknown>"
+        spec2 = FieldSpec(ShapeTag.ARRAY_NUMBER)
+        assert render_ts_type(spec2) == "number[]"
+
+    def test_from_python_maps_annotations_the_reflector_decides(self) -> None:
+        # ``from_python`` is the reflector's "annotation → tag" rule for the
+        # annotations it can decide alone: a primitive, a ``list[T]`` item type
+        # or a ``dict[K, V]`` pair. The list rules mirror ``shape._shape_leaf``
+        # (a list of one number is ``number[]``), so both reflection paths agree
+        # on the array tags; the dict rules keep the old table's pairs. An
+        # unlisted array item / dict value keeps the open-ended tag.
+        assert ShapeTag.from_python(str) is ShapeTag.STRING
+        assert ShapeTag.from_python(int) is ShapeTag.NUMBER
+        assert ShapeTag.from_python(float) is ShapeTag.NUMBER
+        assert ShapeTag.from_python(bool) is ShapeTag.BOOL
+        assert ShapeTag.from_python(list[str]) is ShapeTag.ARRAY_STRING
+        assert ShapeTag.from_python(list[int]) is ShapeTag.ARRAY_NUMBER
+        assert ShapeTag.from_python(list[float]) is ShapeTag.ARRAY_NUMBER
+        assert ShapeTag.from_python(list[Any]) is ShapeTag.ARRAY_UNKNOWN
+        # No ARRAY_BOOL tag exists, so a bool list keeps the open-ended tag.
+        assert ShapeTag.from_python(list[bool]) is ShapeTag.ARRAY_UNKNOWN
+        assert ShapeTag.from_python(dict[str, str]) is ShapeTag.OBJECT_STRING
+        assert ShapeTag.from_python(dict[str, dict]) is ShapeTag.OBJECT_NESTED
+        assert ShapeTag.from_python(dict[str, Any]) is ShapeTag.OBJECT
+        assert ShapeTag.from_python(dict[Any, Any]) is ShapeTag.OBJECT
+        # dict[str, int] has no ``{"*": number}`` tag (that is a shape
+        # descriptor, not a tag), so it keeps the open-object tag.
+        assert ShapeTag.from_python(dict[str, int]) is ShapeTag.OBJECT
+
+    def test_from_python_returns_none_for_the_richer_reflection_paths(self) -> None:
+        # A hint the tag rule cannot decide alone falls through to the richer
+        # paths: Literal / Enum / Annotated / TypedDict / ``X | None``.
+        assert ShapeTag.from_python(Literal["a", "b"]) is None
+        assert ShapeTag.from_python(int | None) is None
+        assert ShapeTag.from_python(Annotated[str, "meta"]) is None
+        assert ShapeTag.from_python(dict) is None
 
 
 class TestShapeConvention:

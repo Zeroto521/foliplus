@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Annotated, Any, Literal
 
-from foliplus._config_schema import FOLDER_ARG, ZOOM_RANGE_ARG, FieldSpec
+from foliplus._config_schema import FOLDER_ARG, ZOOM_RANGE_ARG, FieldSpec, ShapeTag
 from foliplus._declaration import (
     MEASURE_TYPE_FIELD,
     normalize_control_filter,
@@ -241,7 +241,7 @@ class MeasureControl(BaseControl):
         filter: Annotated[
             list[str] | None,
             FieldSpec(
-                ts="object",
+                ts=ShapeTag.OBJECT,
                 note=(
                     "Declared measurement-type filter: the shared filter AST "
                     "normalized from the friendly list of type names the "

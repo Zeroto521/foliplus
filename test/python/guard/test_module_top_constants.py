@@ -44,6 +44,37 @@ SCAN_ROOT = REPO_ROOT / "foliplus"
 #: * ``foliplus/_whitespace.py``: three constants that call a module-level
 #:   function at import time, so they must follow the function they invoke.
 ALLOWLIST: dict[tuple[str, str], str] = {
+    ("foliplus/_config_schema/arg_alias.py", "ZOOM_RANGE_ARG"): (
+        "the shared zoom_range alias is annotated ZoomRange | None and must "
+        "follow the ZoomRange TypedDict it references; the guard's data-before-"
+        "implementation rule therefore excepts it (a constant whose position "
+        "is forced by a preceding class it evaluates)"
+    ),
+    ("foliplus/control/LayerControl/_spec.py", "LAYER_DATA_FIELDS"): (
+        "the data alias is annotated list[LayerData] and must follow the "
+        "LayerData TypedDict it references (and LayerData follows FillAuthor / "
+        "LabelRecord); the guard's data-before-implementation rule therefore "
+        "excepts it — a constant whose position is forced by a preceding class "
+        "it evaluates"
+    ),
+    ("foliplus/_config_schema/tag.py", "SUPPORTED_TAGS"): (
+        "derived from the ShapeTag enum members and FOREIGN_TAGS, so it must "
+        "follow the ShapeTag class it evaluates; the guard's data-before-"
+        "implementation rule therefore excepts it (a constant whose position "
+        "is forced by a preceding class it evaluates)"
+    ),
+    ("foliplus/_config_schema/tag.py", "SHAPE_PRIMITIVES"): (
+        "derived from the ShapeTag enum members (leaf_tags()), so it must "
+        "follow the ShapeTag class it evaluates; the guard's data-before-"
+        "implementation rule therefore excepts it (a constant whose position "
+        "is forced by a preceding class it evaluates)"
+    ),
+    ("foliplus/_config_schema/tag.py", "SHAPE_TAG_VALUES"): (
+        "derived from the ShapeTag enum members (their values), so it must "
+        "follow the ShapeTag class it evaluates; the guard's data-before-"
+        "implementation rule therefore excepts it (a constant whose position "
+        "is forced by a preceding class it evaluates)"
+    ),
     ("foliplus/_config_schema/spec.py", "ControlSchema"): (
         "type alias (dict[str, FieldSpec]); must follow the FieldSpec class "
         "it names at import time"
