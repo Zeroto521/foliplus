@@ -16,6 +16,10 @@ import {
   ORDER_KIND,
   type OrderDoc,
   ROLE,
+  childrenOf,
+  createBranch,
+  deleteBranch,
+  deleteNode,
   folderBareOf,
   folderKeyByName,
   folderKeyOfRef,
@@ -27,17 +31,13 @@ import {
   isLeafKind,
   layerIdOf,
   layerKeyOf,
+  moveBranch,
+  moveInto,
+  moveToIndex,
   normalizeFolderName,
-  childrenOf as orderChildrenOf,
-  createBranch as orderCreateBranch,
-  deleteBranch as orderDeleteBranch,
-  deleteNode as orderDropNode,
-  moveBranch as orderMoveBranch,
-  moveInto as orderMoveInto,
-  moveToIndex as orderMoveToIndex,
-  pruneEmptyFolders as orderPruneEmptyFolders,
-  renameBranch as orderRenameBranch,
-  stepNode as orderStepNode,
+  pruneEmptyFolders,
+  renameBranch,
+  stepNode,
 } from "#core/layer/index.js";
 import { finalize } from "#platform/finalize.js";
 
@@ -136,7 +136,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       if (item?.role === ROLE.BASE) return false;
       // The doc is the single source: root index 0 is the top of the overlay
       // section (overlay rows precede base rows in the root ladder).
-      const next = orderMoveToIndex(docOf(), layerKeyOf(id), null, 0);
+      const next = moveToIndex(docOf(), layerKeyOf(id), null, 0);
       if (next === docOf()) return false;
       this.commitReorder(id, item, () =>
         apply({
@@ -179,7 +179,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       const targetNode = docOf().nodes[targetKey];
       if (!targetNode) return false;
       const parentKey = targetNode.parent;
-      const siblings = orderChildrenOf(docOf(), parentKey);
+      const siblings = childrenOf(docOf(), parentKey);
       const posIndex = siblings.indexOf(targetKey);
       if (posIndex < 0) return false;
       // `moveToIndex` excludes the moved key when computing the sibling list, so
@@ -188,7 +188,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       // target up by one after the detach, and the post-exclusion array has one
       // fewer element — the original index lands the moved node exactly there).
       const index = posIndex;
-      const next = orderMoveToIndex(docOf(), layerKeyOf(id), parentKey, index);
+      const next = moveToIndex(docOf(), layerKeyOf(id), parentKey, index);
       if (next === docOf()) return false;
       return this.commitReorder(id, item, () =>
         apply({
@@ -249,7 +249,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       // key, so a taken spelling gets a deterministic suffix instead of
       // merging into that branch.
       const folderKey = freeFolderDocKey(docOf(), role, key);
-      const next = orderCreateBranch(docOf(), ORDER_KIND.FOLDER, folderKey, name, role);
+      const next = createBranch(docOf(), ORDER_KIND.FOLDER, folderKey, name, role);
       apply({
         kind: COMMAND_TYPES.CREATE_FOLDER,
         doc: next,
@@ -284,7 +284,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
           ? targetKey
           : folderKeyOfRef(docOf(), role, targetKey);
       if (docKey === null || docTarget === null) return false;
-      const next = orderMoveBranch(docOf(), docKey, docTarget, after);
+      const next = moveBranch(docOf(), docKey, docTarget, after);
       if (next === docOf()) return false;
       this.commitFolderMove(next);
       return true;
@@ -311,13 +311,8 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       if (folderKey !== "" && targetFolder === null) return false;
       const next =
         targetFolder === null
-          ? orderMoveToIndex(
-              docOf(),
-              layerKey,
-              null,
-              orderChildrenOf(docOf(), null).length,
-            )
-          : orderMoveInto(docOf(), layerKey, targetFolder);
+          ? moveToIndex(docOf(), layerKey, null, childrenOf(docOf(), null).length)
+          : moveInto(docOf(), layerKey, targetFolder);
       if (next === docOf()) return false;
       this.commitFolderMove(next);
       return true;
@@ -340,16 +335,14 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
           : layerIdOf(beforeEntry) !== null
             ? beforeEntry
             : (folderKeyOfRef(docOf(), layerInfo.role, beforeEntry) ?? beforeEntry);
-      const siblings = orderChildrenOf(docOf(), null).filter(
-        s => s !== layerKeyOf(layerId),
-      );
+      const siblings = childrenOf(docOf(), null).filter(s => s !== layerKeyOf(layerId));
       const index =
         entryKey === null
           ? siblings.length
           : siblings.indexOf(entryKey) >= 0
             ? siblings.indexOf(entryKey)
             : siblings.length;
-      const next = orderMoveToIndex(docOf(), layerKeyOf(layerId), null, index);
+      const next = moveToIndex(docOf(), layerKeyOf(layerId), null, index);
       if (next === docOf()) return false;
       this.commitFolderMove(next);
       return true;
@@ -419,7 +412,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       // A rename updates only the display name: the folder key is stable under
       // rename (the row's identity and every member's parent reference hold).
       const before = docOf();
-      const next = orderRenameBranch(before, oldDocKey, newName.trim());
+      const next = renameBranch(before, oldDocKey, newName.trim());
       if (next !== before) {
         apply({
           kind: COMMAND_TYPES.RENAME_FOLDER,
@@ -467,7 +460,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       if (docKey === null) return false;
       // The delete promotes every member to root (in the folder's slot) and
       // removes the branch; the registry re-derives the display order from the doc.
-      const next = orderDeleteBranch(docOf(), docKey);
+      const next = deleteBranch(docOf(), docKey);
       this.commitFolderMove(next, opts?.persist);
       return true;
     },
@@ -486,7 +479,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
      */
     cleanEmptyFolders(role: LayerRole): number {
       const before = Object.keys(docOf().nodes).length;
-      const next = orderPruneEmptyFolders(docOf(), role);
+      const next = pruneEmptyFolders(docOf(), role);
       if (next === docOf()) return 0;
       this.commitFolderMove(next);
       return before - Object.keys(next.nodes).length;
@@ -498,7 +491,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
      *  when a slot was actually removed. */
     dropOrderSlot(id: string): boolean {
       const key = layerKeyOf(id);
-      const next = orderDropNode(docOf(), key);
+      const next = deleteNode(docOf(), key);
       if (next === docOf()) return false;
       apply({
         kind: COMMAND_TYPES.DROP_SLOT,
@@ -517,7 +510,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
         // The node kind already proves the prefix, so the decode is total.
         return registryOf().get(layerIdOf(key) as string)?.role ?? null;
       }
-      const member = orderChildrenOf(docOf(), key)[0];
+      const member = childrenOf(docOf(), key)[0];
       if (member !== undefined) {
         const mn = docOf().nodes[member];
         if (mn !== undefined && isLeafKind(mn.kind)) {
@@ -535,7 +528,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
     stepRow(rowKey: string, up: boolean): boolean {
       const node = docOf().nodes[rowKey];
       if (node === undefined) return false;
-      const siblings = orderChildrenOf(docOf(), node.parent);
+      const siblings = childrenOf(docOf(), node.parent);
       const index = siblings.indexOf(rowKey);
       if (index < 0) return false;
       const target = up ? index - 1 : index + 1;
@@ -546,7 +539,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
         const roleB = this.nodeRoleOf(siblings[target]);
         if (roleA !== null && roleB !== null && roleA !== roleB) return false;
       }
-      const next = orderStepNode(docOf(), rowKey, up ? -1 : 1);
+      const next = stepNode(docOf(), rowKey, up ? -1 : 1);
       if (next === docOf()) return false;
       if (isLeafKind(node.kind)) {
         const id = layerIdOf(rowKey) as string;
