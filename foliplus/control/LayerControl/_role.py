@@ -48,12 +48,17 @@ def layer_role(layer: object) -> LayerRole:
     which is folium's own default for a bare Layer.
 
     Args:
-        layer: A folium layer (anything with an ``overlay`` attribute).
+        layer: A folium layer (anything with the native ``overlay`` attribute).
 
     Returns:
-        ``"overlay"`` when ``layer.overlay`` is true, else ``"base"``.
+        ``LayerRole.OVERLAY`` when the layer's native ``overlay`` attribute is
+        true, else ``LayerRole.BASE``.
     """
-    return LayerRole.OVERLAY if getattr(layer, "overlay", False) else LayerRole.BASE
+    return (
+        LayerRole.OVERLAY
+        if getattr(layer, LayerRole.OVERLAY, False)
+        else LayerRole.BASE
+    )
 
 
 def normalize_role_defaults(

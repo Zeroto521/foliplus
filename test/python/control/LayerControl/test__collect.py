@@ -23,6 +23,7 @@ from conftest import feature_collection, point_feature
 from foliplus import LayerControl, _declaration
 from foliplus.control.LayerControl import _collect
 from foliplus.control.LayerControl._collect import collect_layer_data
+from foliplus.control.LayerControl._role import LayerRole
 
 
 def _map() -> folium.Map:
@@ -58,7 +59,7 @@ def test_collect_layer_data_row_has_the_core_shape() -> None:
     for key in ("name", "id", "role", "is_shown"):
         assert key in row, key
     assert row["id"] == layer.get_name()
-    assert row["role"] == "overlay"
+    assert row["role"] == LayerRole.OVERLAY
     assert row["is_shown"] is True
 
 
@@ -89,7 +90,10 @@ def test_collect_layer_data_keeps_writing_order() -> None:
     base = folium.TileLayer("OpenStreetMap", name="basemap")
     data = collect_layer_data(_control_with(base, overlay))
     assert [row["name"] for row in data["data"]] == ["basemap", "data"], data
-    assert [row["role"] for row in data["data"]] == ["base", "overlay"], data
+    assert [row["role"] for row in data["data"]] == [
+        LayerRole.BASE,
+        LayerRole.OVERLAY,
+    ], data
 
 
 def test_collect_layer_data_keeps_writing_order_when_roles_interleave() -> None:
@@ -100,7 +104,11 @@ def test_collect_layer_data_keeps_writing_order_when_roles_interleave() -> None:
     c = folium.GeoJson(feature_collection(), name="c")
     data = collect_layer_data(_control_with(a, b, c))
     assert [row["name"] for row in data["data"]] == ["a", "b", "c"], data
-    assert [row["role"] for row in data["data"]] == ["overlay", "base", "overlay"], data
+    assert [row["role"] for row in data["data"]] == [
+        LayerRole.OVERLAY,
+        LayerRole.BASE,
+        LayerRole.OVERLAY,
+    ], data
 
 
 def test_collect_layer_data_without_a_parent_map_returns_no_rows() -> None:
@@ -281,7 +289,7 @@ class TestFolderRootOnly:
         folium.GeoJson(feature_collection(), name="child").add_to(group)
         m = _map()
         group.add_to(m)
-        LayerControl(folders={"overlay": [{"name": "Ops"}]}).add_to(m)
+        LayerControl(folders={LayerRole.OVERLAY: [{"name": "Ops"}]}).add_to(m)
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
             m.get_root().render()
