@@ -142,7 +142,7 @@ describe("resolveView structural row truth", () => {
     expect(rows.map(r => r.key)).toEqual(["group:g1", "group:g2", "layer:group:g2::a"]);
     const leaf = rows[2] as unknown as Record<string, unknown>;
     expect(leaf.parentKey).toBe("group:g2");
-    expect(leaf.ancestorStems).toEqual(["group:g1", "group:g2"]);
+    expect(leaf.ancestorKeys).toEqual(["group:g1", "group:g2"]);
     expect(leaf.isLastSibling).toBe(true);
     expect(leaf.hiddenByAncestor).toBeUndefined();
   });

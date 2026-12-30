@@ -250,7 +250,7 @@ export { FILTER_GROUP, FILTER_KIND, FILTER_OP } from "./model/filterAst.js";
 export {
   booleanEnumLabel,
   compiledMatches,
-  dropStaleFilter,
+  deleteStaleFilter,
   filterKey,
   filterStep,
   filtersEqual,
