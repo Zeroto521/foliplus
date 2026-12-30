@@ -61,7 +61,9 @@ const scriptModules = (root: string): string[] => {
   const files: string[] = [];
   const walk = (dir: string): void => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      if (entry.name === "node_modules" || entry.name === "sonda") continue;
+      if (entry.name === "node_modules" || entry.name === "sonda") {
+        continue;
+      }
       const p = join(dir, entry.name);
       if (entry.isDirectory()) walk(p);
       else if (entry.name.endsWith(".mjs")) files.push(p);
@@ -108,7 +110,9 @@ const initializerOf = (lines: string[], i: number): string => {
         text += c;
         continue;
       }
-      if (c === "/" && line[k + 1] === "/") break;
+      if (c === "/" && line[k + 1] === "/") {
+        break;
+      }
       if (isDelim(c)) {
         depth += 1;
         text += c;
@@ -150,20 +154,37 @@ type ConstKind =
   | "other";
 
 const kindOf = (text: string): ConstKind => {
-  if (/^\//.test(text)) return "regex";
-  if (/^\{/.test(text)) return "object";
-  if (/^\[/.test(text)) return "array";
-  if (/^new\s+WeakMap\s*\(/.test(text)) return "weakmap";
-  if (/^new\s+Map\s*\(/.test(text)) return "map";
-  if (/^new\s+Set\s*\(/.test(text)) return "set";
+  if (/^\//.test(text)) {
+    return "regex";
+  }
+  if (/^\{/.test(text)) {
+    return "object";
+  }
+  if (/^\[/.test(text)) {
+    return "array";
+  }
+  if (/^new\s+WeakMap\s*\(/.test(text)) {
+    return "weakmap";
+  }
+  if (/^new\s+Map\s*\(/.test(text)) {
+    return "map";
+  }
+  if (/^new\s+Set\s*\(/.test(text)) {
+    return "set";
+  }
   if (
     /^(async\s*)?(\([^)]*\)|[A-Za-z_$][\w$]*)\s*=>/.test(text) ||
     /^function\b/.test(text) ||
     /^async\s+function/.test(text)
-  )
+  ) {
     return "function";
-  if (/^["']/.test(text)) return "string";
-  if (/^\d/.test(text)) return "number";
+  }
+  if (/^["']/.test(text)) {
+    return "string";
+  }
+  if (/^\d/.test(text)) {
+    return "number";
+  }
   return "other";
 };
 
@@ -202,7 +223,9 @@ const functionBodyOf = (
         text += c;
         continue;
       }
-      if (c === "/" && line[k + 1] === "/") break;
+      if (c === "/" && line[k + 1] === "/") {
+        break;
+      }
       if (c === "{") {
         depth += 1;
         started = true;
@@ -211,13 +234,17 @@ const functionBodyOf = (
       }
       if (c === "}") {
         depth -= 1;
-        if (started && depth === 0) return text;
+        if (started && depth === 0) {
+          return text;
+        }
         text += c;
         continue;
       }
       if (started) text += c;
     }
-    if (started && depth === 0) break;
+    if (started && depth === 0) {
+      break;
+    }
   }
   return text;
 };
@@ -242,7 +269,9 @@ export const scanScriptNaming = (root: string): string[] => {
 
     for (let i = 0; i < lines.length; i += 1) {
       const decl = /^const\s+([A-Za-z_$][\w$]*)\s*=/.exec(lines[i]);
-      if (!decl) continue;
+      if (!decl) {
+        continue;
+      }
       const name = decl[1];
       const init = initializerOf(lines, i);
       const kind = kindOf(init);
@@ -298,9 +327,13 @@ export const scanScriptNaming = (root: string): string[] => {
           bodyCol = lines[i].indexOf("{");
         }
       }
-      if (!name || bodyCol < 0) continue;
+      if (!name || bodyCol < 0) {
+        continue;
+      }
       const body = functionBodyOf(lines, i, bodyCol);
-      if (!body) continue;
+      if (!body) {
+        continue;
+      }
       const returns = [...body.matchAll(/\breturn\s+([^;\n]+)[;]?/g)]
         .map(m => m[1].trim())
         .filter(Boolean);
