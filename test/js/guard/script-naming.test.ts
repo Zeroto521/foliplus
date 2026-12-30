@@ -39,7 +39,14 @@
 // rows name the s4w10/s4w12/s4w14 script rename batches as the owner of the
 // cleanup, so landing those batches updates this table instead of silently
 // leaving a dead entry.
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "fs";
 import { tmpdir } from "os";
 import { dirname, join, relative } from "path";
 import { describe, expect, it } from "vitest";
@@ -85,14 +92,28 @@ const initializerOf = (lines: string[], i: number): string => {
       const c = line[k];
       if (inStr) {
         text += c;
-        if (esc) { esc = false; continue; }
-        if (c === "\\") { esc = true; continue; }
+        if (esc) {
+          esc = false;
+          continue;
+        }
+        if (c === "\\") {
+          esc = true;
+          continue;
+        }
         if (c === inStr) inStr = null;
         continue;
       }
-      if (c === "`" || c === "'" || c === '"') { inStr = c; text += c; continue; }
+      if (c === "`" || c === "'" || c === '"') {
+        inStr = c;
+        text += c;
+        continue;
+      }
       if (c === "/" && line[k + 1] === "/") break;
-      if (isDelim(c)) { depth += 1; text += c; continue; }
+      if (isDelim(c)) {
+        depth += 1;
+        text += c;
+        continue;
+      }
       if (isClose(c)) {
         depth -= 1;
         text += c;
@@ -101,7 +122,9 @@ const initializerOf = (lines: string[], i: number): string => {
           // is not the end of the initializer — the arrow/body follows. Peek
           // ahead for `=>` or `{` before treating depth 0 as the statement end.
           const rest = line.slice(k + 1).replace(/^\s+/, "");
-          if (c === ")" && /^(?:=>|\{)/.test(rest)) continue;
+          if (c === ")" && /^(?:=>|\{)/.test(rest)) {
+            continue;
+          }
           return text;
         }
         continue;
@@ -147,7 +170,11 @@ const kindOf = (text: string): ConstKind => {
 /** The body of a function/arrow whose `{` opens at `(startLine, startCol)`,
  *  brace-balanced across lines. Returns "" when the body is an expression
  *  (no brace) or unclosed. */
-const functionBodyOf = (lines: string[], startLine: number, startCol: number): string => {
+const functionBodyOf = (
+  lines: string[],
+  startLine: number,
+  startCol: number,
+): string => {
   let depth = 0;
   let inStr: string | null = null;
   let esc = false;
@@ -159,14 +186,29 @@ const functionBodyOf = (lines: string[], startLine: number, startCol: number): s
       const c = line[k];
       if (inStr) {
         text += c;
-        if (esc) { esc = false; continue; }
-        if (c === "\\") { esc = true; continue; }
+        if (esc) {
+          esc = false;
+          continue;
+        }
+        if (c === "\\") {
+          esc = true;
+          continue;
+        }
         if (c === inStr) inStr = null;
         continue;
       }
-      if (c === "`" || c === "'" || c === '"') { inStr = c; text += c; continue; }
+      if (c === "`" || c === "'" || c === '"') {
+        inStr = c;
+        text += c;
+        continue;
+      }
       if (c === "/" && line[k + 1] === "/") break;
-      if (c === "{") { depth += 1; started = true; text += c; continue; }
+      if (c === "{") {
+        depth += 1;
+        started = true;
+        text += c;
+        continue;
+      }
       if (c === "}") {
         depth -= 1;
         if (started && depth === 0) return text;
@@ -190,7 +232,10 @@ export const scanScriptNaming = (root: string): string[] => {
     const lines = src.split("\n");
 
     for (let i = 0; i < lines.length; i += 1) {
-      if (/^const\s+parseArgs\s*=/.test(lines[i]) || /^function\s+parseArgs\s*\(/.test(lines[i])) {
+      if (
+        /^const\s+parseArgs\s*=/.test(lines[i]) ||
+        /^function\s+parseArgs\s*\(/.test(lines[i])
+      ) {
         problems.push(`${rel}:${i + 1}: local parseArgs (use parse<Module>Args)`);
       }
     }
@@ -204,13 +249,17 @@ export const scanScriptNaming = (root: string): string[] => {
       const upper = UPPER.test(name);
 
       if (kind === "regex" && (!/_RE$/.test(name) || /^RE_/.test(name))) {
-        problems.push(`${rel}:${i + 1}: regex constant ${name} must end with _RE and not start with RE_`);
+        problems.push(
+          `${rel}:${i + 1}: regex constant ${name} must end with _RE and not start with RE_`,
+        );
       }
       if (["object", "array", "set"].includes(kind) && !upper) {
         problems.push(`${rel}:${i + 1}: constant table ${name} must be UPPER_SNAKE`);
       }
       if (kind === "function" && upper) {
-        problems.push(`${rel}:${i + 1}: UPPER_SNAKE ${name} holds a function (verb names only for functions)`);
+        problems.push(
+          `${rel}:${i + 1}: UPPER_SNAKE ${name} holds a function (verb names only for functions)`,
+        );
       }
       if (kind === "map" || kind === "weakmap") {
         const mutated = new RegExp(`\\b${name}\\.(set|delete|clear)\\s*\\(`).test(src);
@@ -228,12 +277,14 @@ export const scanScriptNaming = (root: string): string[] => {
           /^(foliplus\/|script\/|doc\/|test\/|\.\.?\/)/.test(value) ||
           /\.(mjs|ts|js|py|json|css|md)$/.test(value);
         if (isPath && !isUrl && !/_FILE$|_PATH$|_REL$/.test(name)) {
-          problems.push(`${rel}:${i + 1}: path constant ${name} must end with _FILE/_PATH/_REL`);
+          problems.push(
+            `${rel}:${i + 1}: path constant ${name} must end with _FILE/_PATH/_REL`,
+          );
         }
       }
     }
     for (let i = 0; i < lines.length; i += 1) {
-      let decl = /^function\s+([A-Za-z_$][\w$]*)\s*\(/.exec(lines[i]);
+      const decl = /^function\s+([A-Za-z_$][\w$]*)\s*\(/.exec(lines[i]);
       let name: string | null = decl?.[1] ?? null;
       let bodyCol = lines[i].indexOf("{");
       if (!decl) {
@@ -259,7 +310,9 @@ export const scanScriptNaming = (root: string): string[] => {
         !BOOLEAN_PREFIX.test(name) &&
         !/OrNull$/.test(name)
       ) {
-        problems.push(`${rel}:${i + 1}: boolean function ${name} must start with is/has/are/can`);
+        problems.push(
+          `${rel}:${i + 1}: boolean function ${name} must start with is/has/are/can`,
+        );
       }
     }
   }
@@ -297,7 +350,10 @@ describe("script naming", () => {
   it("the tree has no un-allowlisted naming violation", () => {
     const live = scanScriptNaming(ROOT);
     const unexcused = live.filter(
-      problem => !Object.keys(SCRIPT_NAMING_ALLOWLIST).some(key => problem.startsWith(`${key}:`)),
+      problem =>
+        !Object.keys(SCRIPT_NAMING_ALLOWLIST).some(key =>
+          problem.startsWith(`${key}:`),
+        ),
     );
     expect(unexcused, unexcused.join("\n")).toEqual([]);
   });
@@ -347,7 +403,9 @@ describe("script naming", () => {
   });
 
   it("RED: a mutable UPPER_SNAKE map cache is reported", () => {
-    const dir = probeTree({ "script/a.mjs": "const CACHE = new Map();\nCACHE.set('x', 1);\n" });
+    const dir = probeTree({
+      "script/a.mjs": "const CACHE = new Map();\nCACHE.set('x', 1);\n",
+    });
     try {
       expect(scanScriptNaming(dir)).toEqual([
         "script/a.mjs:1: mutable cache CACHE must be camelCase",
@@ -358,7 +416,7 @@ describe("script naming", () => {
   });
 
   it("RED: a path constant without _FILE/_PATH/_REL is reported", () => {
-    const dir = probeTree({ "script/a.mjs": "const DEST = \"script/build/x.mjs\";\n" });
+    const dir = probeTree({ "script/a.mjs": 'const DEST = "script/build/x.mjs";\n' });
     try {
       expect(scanScriptNaming(dir)).toEqual([
         "script/a.mjs:1: path constant DEST must end with _FILE/_PATH/_REL",

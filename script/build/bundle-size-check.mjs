@@ -250,7 +250,7 @@ const buildRows = (current, baseline, threshold) => {
     const over = material && pct != null && pct > threshold;
     const low = material && !over && pct != null && pct > threshold - LOW_MARGIN_PCT;
     return {
-      file: file,
+      file,
       curr,
       prev,
       delta,

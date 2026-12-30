@@ -7,7 +7,7 @@
 // compares `event.key` against a key uses the vocabulary type. The values are
 // the host protocol (case-sensitive KeyboardEvent.key), not foliplus chrome, so
 // the table is an A-class vocabulary per the string-literal adjudication.
-export const KEY = {
+const KEY = {
   ARROW_DOWN: "ArrowDown",
   ARROW_UP: "ArrowUp",
   ARROW_LEFT: "ArrowLeft",
@@ -24,4 +24,7 @@ export const KEY = {
   SPACE: " ",
 } as const;
 
-export type Key = (typeof KEY)[keyof typeof KEY];
+type Key = (typeof KEY)[keyof typeof KEY];
+
+export { KEY };
+export type { Key };
