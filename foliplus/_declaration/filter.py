@@ -61,7 +61,7 @@ def range_atom(
             f"{owner}: filter= needs the aggregation field it binds to — pass "
             f"field='<column>' (a value aggregation, not agg='count')."
         )
-    unknown = sorted(str(key) for key in raw if not FilterKey.is_range_key(key))
+    unknown = sorted(str(key) for key in raw if not FilterKey.is_bound_key(key))
     if unknown:
         key_list = ",".join(unknown)
         reject(
@@ -70,7 +70,7 @@ def range_atom(
             f"unknown-key:{key_list}",
         )
         return None
-    if sum(FilterKey.is_range_key(key) for key in raw) != 2:
+    if sum(FilterKey.is_bound_key(key) for key in raw) != 2:
         reject(
             f"{owner}: filter= needs both 'min' and 'max'; "
             f"got key(s) {sorted(str(key) for key in raw)}; ignored",
@@ -78,7 +78,7 @@ def range_atom(
         )
         return None
     for key in raw:
-        if FilterKey.is_range_key(key):
+        if FilterKey.is_bound_key(key):
             value = raw[key]
             if (
                 isinstance(value, bool)
@@ -274,7 +274,7 @@ def normalize_layer_filter(
             key
             for key in raw
             if key not in {FilterKey.FIELD, FilterKey.VALUES}
-            and not FilterKey.is_range_key(key)
+            and not FilterKey.is_bound_key(key)
         ),
         key=repr,
     )
@@ -285,7 +285,7 @@ def normalize_layer_filter(
         )
         return None
     if FilterKey.VALUES in raw:
-        if any(FilterKey.is_range_key(key) for key in raw):
+        if any(FilterKey.is_bound_key(key) for key in raw):
             reject("with both 'values' and min/max; choose one form", "both-forms")
             return None
         raw_values = raw[FilterKey.VALUES]
@@ -296,11 +296,11 @@ def normalize_layer_filter(
             )
             return None
         return enum_atom(raw_values, owner, field, reject=reject)
-    if sum(FilterKey.is_range_key(key) for key in raw) != 2:
+    if sum(FilterKey.is_bound_key(key) for key in raw) != 2:
         reject("needing both 'min' and 'max' (range) or 'values' (enum)", "form")
         return None
     return range_atom(
-        {key: raw[key] for key in raw if FilterKey.is_range_key(key)},
+        {key: raw[key] for key in raw if FilterKey.is_bound_key(key)},
         owner,
         field,
         reject=reject,

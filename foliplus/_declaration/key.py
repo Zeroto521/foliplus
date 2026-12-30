@@ -17,6 +17,7 @@ a shape instead of projecting it with ``.value``.
 from __future__ import annotations
 
 from enum import EnumMeta, StrEnum
+from typing import cast
 
 #: The longest folder name a declaration may carry, in Unicode code points.
 #: A folder name is a short label read on a list row, not a data field: past
@@ -71,36 +72,47 @@ class Key(StrEnum, metaclass=KeyMeta):
         """The members as one plain tuple (each member is a str subclass)."""
         return tuple(cls)
 
-    @classmethod
-    def range_keys(cls) -> tuple[Key, ...]:
-        """The MIN/MAX bound pair this vocabulary declares, in order.
-
-        A vocabulary that declares both ``MIN`` and ``MAX`` (``FilterKey``,
-        ``ZoomRangeKey``) shares this one definition of the pair; one that
-        declares neither yields an empty tuple, so ``is_range_key`` is False
-        for every word. The lookup is by member name (``cls.__members__``), so
-        adding a bound pair to another vocabulary needs no change here.
-        """
-        members = cls.__members__
-        if "MIN" in members and "MAX" in members:
-            return (members["MIN"], members["MAX"])
-        return ()
-
-    @classmethod
-    def is_range_key(cls, key: str) -> bool:
-        """Whether ``key`` is one of this vocabulary's MIN/MAX bound words.
-
-        ``key in cls`` works for a value string on every supported version
-        (see ``KeyMeta.__contains__``), but it tests the whole vocabulary, not
-        the range subset; this predicate is the subset test. It accepts a
-        plain word (``"min"``) or a member, and a vocabulary with no declared
-        bound pair yields False for every word (see ``range_keys``).
-        """
-        return key in cls.range_keys()
-
     def __repr__(self) -> str:
         """The bare quoted word, so ``!r`` never leaks the enum repr."""
         return repr(str(self))
+
+
+class BoundedKey(Key):
+    """A ``Key`` vocabulary that declares a min/max bound pair.
+
+    ``MIN`` and ``MAX`` are the bounded vocabulary's convention (``FilterKey``,
+    ``ZoomRangeKey``): the two members a range atom carries. ``bounds()``
+    returns them as one pair, and ``is_bound_key`` is the subset membership
+    predicate over that pair. A non-bounded vocabulary does not inherit these
+    methods, so asking it for its bounds fails loudly (``AttributeError``)
+    instead of silently reporting an empty set.
+    """
+
+    @classmethod
+    def bounds(cls) -> tuple[Key, Key]:
+        """The two bound members this vocabulary declares, in order.
+
+        ``MIN`` / ``MAX`` are the bounded vocabulary's convention: the two
+        members a range atom carries. This is the ONE definition of the bound
+        pair — the predicate and every call site iterate it, so adding a bound
+        never means editing a second literal ``(MIN, MAX)``.
+        """
+        # Direct member access (cls.MIN / cls.MAX) is the clearest spelling,
+        # but mypy cannot see the members on this memberless base; getattr
+        # resolves them dynamically and still fails loudly (AttributeError)
+        # if a bounded subclass forgets to declare them.
+        return (cast(Key, getattr(cls, "MIN")), cast(Key, getattr(cls, "MAX")))
+
+    @classmethod
+    def is_bound_key(cls, key: str) -> bool:
+        """Whether ``key`` is one of this vocabulary's bound members.
+
+        ``key in cls`` works for a value string on every supported version
+        (see ``KeyMeta.__contains__``), but it tests the whole vocabulary, not
+        the bound subset; this predicate is the subset test. It accepts a
+        plain word (``"min"``) or a member.
+        """
+        return key in cls.bounds()
 
 
 class DeclarationKey(Key):
@@ -194,16 +206,15 @@ class ShellKey(Key):
         return (cls.COLOR, cls.WEIGHT)
 
 
-class FilterKey(Key):
+class FilterKey(BoundedKey):
     """The runtime filter AST atom keys (``CONF filter``).
 
     ``KIND`` / ``FIELD`` are also ``ShellKey`` words; the atom shape both
     stacks read is the shared persisted form, so one spelling is the contract.
-    ``MIN`` / ``MAX`` are the range atom's bound pair. ``range_keys()`` and
-    ``is_range_key()`` are inherited from ``Key`` (which derives the pair from
-    the member names), so the range subset is not redeclared here: ``key in
-    FilterKey`` tests the whole filter vocabulary, while ``is_range_key`` is
-    the min/max subset.
+    ``MIN`` / ``MAX`` are the range atom's bound pair, and ``bounds()`` /
+    ``is_bound_key()`` come from ``BoundedKey`` (the range subset is not
+    redeclared here): ``key in FilterKey`` tests the whole filter vocabulary,
+    while ``is_bound_key`` is the min/max subset.
     """
 
     KIND = "kind"
@@ -229,8 +240,12 @@ class FaceKey(Key):
     COLOR_OPACITY = "color_opacity"
 
 
-class ZoomRangeKey(Key):
-    """The zoom-range record keys (``{"min": ..., "max": ...}``)."""
+class ZoomRangeKey(BoundedKey):
+    """The zoom-range record keys (``{"min": ..., "max": ...}``).
+
+    ``MIN`` / ``MAX`` are the bound pair; ``bounds()`` / ``is_bound_key()``
+    come from ``BoundedKey``.
+    """
 
     MIN = "min"
     MAX = "max"
