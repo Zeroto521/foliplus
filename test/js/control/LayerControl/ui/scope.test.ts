@@ -110,7 +110,7 @@ describe("createScope — the panel teardown contract", () => {
 
       expect(repaint).not.toHaveBeenCalled();
       expect(tick).not.toHaveBeenCalled();
-      expect(timers.disposed).toBe(true);
+      expect(timers.isDisposed).toBe(true);
     } finally {
       vi.useRealTimers();
     }

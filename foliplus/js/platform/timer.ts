@@ -89,7 +89,7 @@ const createTimers = (): Timers => {
   };
 
   return {
-    get disposed() {
+    get isDisposed() {
       return disposed;
     },
     timeout(name, fn, ms) {

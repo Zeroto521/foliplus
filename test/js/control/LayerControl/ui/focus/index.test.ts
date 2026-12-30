@@ -1100,7 +1100,7 @@ describe("rowNoun group branch (focusLayer hidden path)", () => {
 
       ui.unbindEvents();
 
-      expect(ui.timers.disposed).toBe(true);
+      expect(ui.timers.isDisposed).toBe(true);
       expect(ui.timers.names()).toEqual([]);
       vi.advanceTimersByTime(CONST.FOCUS.RECT_DURATION_MS + 1);
       expect(ui.focusController.focusRect).toBeNull();

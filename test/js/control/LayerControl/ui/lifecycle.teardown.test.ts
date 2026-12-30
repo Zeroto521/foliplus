@@ -211,11 +211,11 @@ describe("LayerUI teardown — the ordered scope", () => {
 
   it("disposes the panel's timer owner as a teardown step", () => {
     const timers = ui.timers;
-    expect(timers.disposed).toBe(false);
+    expect(timers.isDisposed).toBe(false);
 
     ui.unbindEvents();
 
-    expect(timers.disposed).toBe(true);
+    expect(timers.isDisposed).toBe(true);
   });
 
   it("drops a timer scheduled before teardown instead of running it late", () => {
