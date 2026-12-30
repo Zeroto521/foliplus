@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import inspect
+from collections.abc import Mapping
 from types import UnionType
 from typing import (
     TYPE_CHECKING,
@@ -13,10 +14,18 @@ from typing import (
     get_args,
     get_origin,
     get_type_hints,
+    is_typeddict,
 )
 
 from .resolve import resolve_tag
-from .spec import COMMON_PARAMS, ControlSchema, FieldSpec, field_spec_in
+from .spec import (
+    COMMON_PARAMS,
+    ControlSchema,
+    FieldSpec,
+    field_spec_in,
+    is_nullable,
+    resolve_union_branch,
+)
 from .tag import TS_OBJECTS, TS_PRIMITIVES, UNSET
 
 if TYPE_CHECKING:
@@ -38,6 +47,163 @@ def is_json_serializable(value: Any) -> bool:
             isinstance(value, dict)
             and all(is_json_serializable(v) for v in value.values())
         )
+    )
+
+
+# ── Annotation → FieldSpec derivation ────────────────────────────────────
+# The automatic half of the schema reflection: everything a Python type
+# annotation alone can decide — the TS tag, a Literal's union values,
+# nullability, and (new) the named alias + shape of a TypedDict. The caller's
+# FieldSpec metadata sits on top and wins where it is explicit; note/optional/
+# default/value_dict/config_key are never type-derivable and stay metadata.
+
+
+def _is_typeddict(hint: Any) -> bool:
+    """Whether ``hint`` is a ``TypedDict`` class (not a bare ``dict`` subtype).
+
+    A ``TypedDict`` is a plain ``dict`` subclass, so ``get_origin`` cannot tell
+    it from a runtime dict value type; ``typing.is_typeddict`` is the one
+    predicate that does.
+    """
+    return isinstance(hint, type) and is_typeddict(hint)
+
+
+def _annotation_core(hint: Any) -> Any:
+    """Peel ``Annotated`` and a single ``| None`` branch to the base type.
+
+    ``Annotated[ProviderOverrides | None, FieldSpec(...)]`` reaches
+    ``ProviderOverrides``; a multi-branch union (``ProviderId | CustomProvider``)
+    is not a single type and returns unchanged so the caller can decide (such a
+    union is named by an explicit ``FieldSpec(ts=...)``).
+    """
+    if get_origin(hint) is Annotated:
+        hint = get_args(hint)[0]
+    origin = get_origin(hint)
+    if origin in (Union, UnionType):
+        branches = [resolve_union_branch(a) for a in get_args(hint)]
+        non_null = [a for a in branches if a is not type(None)]
+        if len(non_null) == 1:
+            return non_null[0]
+    return hint
+
+
+def _metadata_in(hint: Any) -> FieldSpec | None:
+    """The ``FieldSpec`` metadata, wherever it sits in the annotation.
+
+    ``Annotated[dict, FieldSpec(...)] | None`` carries the spec on the non-null
+    branch rather than the outer ``Annotated``; this recurses so
+    ``optional``/``note``/``value_dict`` are read the same way the reflector
+    reads ``ts``/``name``/``shape``.
+    """
+    if get_origin(hint) is Annotated:
+        args = get_args(hint)
+        meta = field_spec_in(*args[1:])
+        if meta is not None:
+            return meta
+        return _metadata_in(args[0])
+    origin = get_origin(hint)
+    if origin in (Union, UnionType):
+        branches = [resolve_union_branch(a) for a in get_args(hint)]
+        non_null = [a for a in branches if a is not type(None)]
+        if len(non_null) == 1:
+            return _metadata_in(non_null[0])
+    return None
+
+
+def _shape_leaf(hint: Any) -> Any:
+    """Map one ``TypedDict`` field annotation to a shape leaf descriptor.
+
+    A leaf is one node of the shape grammar in :mod:`foliplus._config_schema.tag`
+    (a primitive name, a ``{"*": V}`` record, a ``[X]`` array, or a nested
+    ``TypedDict`` shape). A union inside a value dict (``Optional[str]``) is not
+    currently representable as a leaf that round-trips through the shape
+    validator, so it fails loud instead of silently dropping the nullability —
+    the author writes ``FieldSpec(shape=...)`` for that shape.
+    """
+    if _is_typeddict(hint):
+        return _typeddict_shape(hint)
+    origin = get_origin(hint)
+    if origin is Mapping:
+        return {"*": _shape_leaf(get_args(hint)[1])}
+    if origin is dict:
+        args = get_args(hint)
+        return {"*": _shape_leaf(args[1])} if len(args) == 2 else "object_unknown"
+    if origin is list:
+        return [_shape_leaf(get_args(hint)[0])]
+    if origin in (Union, UnionType):
+        raise ValueError(
+            f"cannot derive a shape leaf for a union {hint!r} — write the shape "
+            "explicitly via FieldSpec(shape=...)"
+        )
+    if hint is str:
+        return "string"
+    if hint is int:
+        return "number"
+    if hint is float:
+        return "number"
+    if hint is bool:
+        return "bool"
+    if hint is type(None):
+        return "null"
+    raise ValueError(
+        f"cannot derive a shape leaf for annotation {hint!r} — write the shape "
+        "explicitly via FieldSpec(shape=...)"
+    )
+
+
+def _typeddict_shape(td: type) -> dict[str, Any]:
+    """Reflect a ``TypedDict`` into a shape descriptor.
+
+    ``get_type_hints`` resolves ``from __future__ import annotations`` string
+    hints and walks inheritance (a ``CustomProvider`` inherits
+    ``ProviderOverrides`` fields), so the shape is a single source. A
+    ``total=False`` TypedDict marks every field optional (``(leaf, "?")``); a
+    ``total=True`` one marks them required. Per-field ``Required[...]`` is inert
+    under ``from __future__ import annotations`` (the wrapper is lost to
+    stringification), so only the class-level ``__total__`` decides — an author
+    needing per-field requiredness writes ``FieldSpec(shape=...)`` explicitly.
+    """
+    total = bool(getattr(td, "__total__", True))
+    out: dict[str, Any] = {}
+    for key, hint in get_type_hints(td).items():
+        leaf = _shape_leaf(hint)
+        out[key] = (leaf, "?") if not total else leaf
+    return out
+
+
+def spec_from_annotation(hint: Any) -> FieldSpec:
+    """Derive the ``FieldSpec`` a Python type annotation alone decides.
+
+    Returns the ``ts``/``values``/``nullable``/``name``/``shape`` the annotation
+    can decide; an explicit ``FieldSpec(...)`` metadata (carried in an
+    ``Annotated``) overrides each derived attribute. ``note``/``optional``/
+    ``default``/``value_dict``/``config_key`` are never type-derivable and are
+    left at their defaults (the caller sets them from the metadata).
+
+    A bare ``TypedDict`` now derives a named alias + shape from its own
+    ``__annotations__`` instead of requiring a handwritten
+    ``FieldSpec(name=..., shape=...)`` — this is the automation that lets
+    ``SearchControl.provider_config`` drop its handwritten descriptor.
+    """
+    core = _annotation_core(hint)
+    if _is_typeddict(core):
+        meta = _metadata_in(hint)
+        name = core.__name__
+        shape = _typeddict_shape(core)
+        if meta is not None:
+            if meta.name is not None:
+                name = meta.name
+            if meta.shape is not None:
+                shape = meta.shape
+        ts = meta.ts if (meta is not None and meta.ts) else name
+        return FieldSpec(ts=ts, name=name, shape=shape, nullable=is_nullable(hint))
+    tag, values, nullable, meta = resolve_tag(hint, None)
+    return FieldSpec(
+        ts=tag,
+        values=values,
+        nullable=nullable,
+        name=meta.name if meta is not None else None,
+        shape=meta.shape if meta is not None else None,
     )
 
 
@@ -78,47 +244,39 @@ def derive_schema(cls: type[BaseControl]) -> ControlSchema:
                 "fixture is generated from the default"
             )
 
-        tag, values, nullable, meta = resolve_tag(hint, None)
+        auto = spec_from_annotation(hint)
         # A named non-union type renders as the alias ``name``; the alias
-        # definition comes from ``shape`` on the same FieldSpec, which the
-        # caller writes inside the Annotated type. A shape-less named
-        # non-union type cannot be rendered, so it fails here rather than at
-        # dump time.
-        shape: Any = None
-        if meta is not None and meta.name is not None:
-            # Only non-union named types need a descriptor: a reflected union
-            # renders itself from ``values``.
-            if tag != "union":
-                shape = meta.shape
-                if shape is None:
-                    raise ValueError(
-                        f"{cls.__name__}.{name} FieldSpec.name={meta.name!r} "
-                        f"names a non-union type (ts={tag!r}), which needs a "
-                        "shape descriptor — set FieldSpec.shape= in the "
-                        "annotation"
-                    )
+        # definition comes from ``shape``, which the reflector either derived
+        # from the TypedDict or the caller wrote in the Annotated. A shape-less
+        # named non-union type cannot be rendered, so it fails here rather than
+        # at dump time.
+        if auto.name is not None and auto.ts != "union" and auto.shape is None:
+            raise ValueError(
+                f"{cls.__name__}.{name} FieldSpec.name={auto.name!r} "
+                f"names a non-union type (ts={auto.ts!r}), which needs a "
+                "shape descriptor — set FieldSpec.shape= in the annotation"
+            )
         if not is_json_serializable(param.default):
             raise ValueError(
                 f"{cls.__name__}.{name} default {param.default!r} is not JSON "
                 "serializable — the vitest fixture is generated from it"
             )
+        meta = _metadata_in(hint)
 
-        # Reflection decides the tag; the caller's FieldSpec decides the
-        # render-time attributes. `optional` defaults to False: Python emits
+        # Reflection decides the tag and the type-derived attributes; the
+        # caller's FieldSpec decides the render-time attributes (note, optional,
+        # value_dict, config_key). `optional` defaults to False: Python emits
         # every non-runtime, non-dynamic field, so the per-control TS interface
         # declares it required — dynamic carries optionality.
-        # ``shape`` and ``name`` come from the same FieldSpec in the
-        # annotation (see above); the reflector cannot infer either from a
-        # Python annotation.
         spec = FieldSpec(
-            ts=tag,
-            values=values,
-            nullable=nullable,
+            ts=auto.ts,
+            values=auto.values,
+            nullable=auto.nullable,
             optional=meta.optional if meta else False,
             default=param.default,
             note=meta.note if meta else "",
-            shape=shape,
-            name=meta.name if meta else None,
+            shape=auto.shape,
+            name=auto.name,
             value_dict=meta.value_dict if meta else False,
         )
         config_name = (meta.config_key if meta else None) or name

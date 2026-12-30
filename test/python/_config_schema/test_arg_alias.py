@@ -196,7 +196,10 @@ class TestSharedArgumentAliases:
         assert zoom.note.strip()
         folder = _field_spec(FOLDER_ARG)
         assert folder is not None
-        assert (folder.ts, folder.name, folder.shape) == ("string", None, None)
+        # ts="" is the "no override" sentinel: the reflector derives "string"
+        # from `str | None`. The alias carries only what a type cannot express
+        # (the note); the type tag is the type's own decision.
+        assert (folder.ts, folder.name, folder.shape) == ("", None, None)
         assert folder.note.strip()
 
     def test_the_identity_is_derived_from_every_field(self):
