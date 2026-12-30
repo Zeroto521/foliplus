@@ -123,15 +123,20 @@ def _shape_leaf(hint: Any) -> Any:
     if _is_typeddict(hint):
         return _typeddict_shape(hint)
     origin = get_origin(hint)
-    if origin is Mapping:
-        return {WILDCARD: _shape_leaf(get_args(hint)[1])}
-    if origin is dict:
+    if origin is Mapping or origin is dict:
         args = get_args(hint)
-        return (
-            {WILDCARD: _shape_leaf(args[1])}
-            if len(args) == 2
-            else ShapeTag.OBJECT_UNKNOWN
-        )
+        if origin is dict and len(args) != 2:
+            # A bare `dict` (no type arguments) is the open value bag.
+            return ShapeTag.OBJECT_UNKNOWN
+        value = args[1]
+        if value is Any or value is object:
+            # An open-ended value bag (dict[str, Any], dict[Any, Any],
+            # Mapping[str, Any]): the value type has no shape to reflect, so
+            # the leaf is the open-object tag directly — not
+            # `{"*": OBJECT_UNKNOWN}`, which would wrap the open bag a second
+            # time into Record<string, Record<string, unknown>>.
+            return ShapeTag.OBJECT_UNKNOWN
+        return {WILDCARD: _shape_leaf(value)}
     if origin is list:
         return [_shape_leaf(get_args(hint)[0])]
     if origin in (Union, UnionType):
@@ -140,11 +145,10 @@ def _shape_leaf(hint: Any) -> Any:
             "explicitly via FieldSpec(shape=...)"
         )
     if hint is Any or hint is object or hint is dict:
-        # An untyped value bag (dict[str, Any], dict[Any, Any], a bare `dict`
-        # / `object` / `Any` field) is the open-ended record: there is no shape
-        # to reflect, so the leaf is the open-object tag. Mapping it before the
-        # fallback would otherwise fail loud — a common `dict[str, Any]`
-        # TypedDict field must derive.
+        # An untyped value bag (a bare `dict` / `object` / `Any` field) is the
+        # open-ended record: there is no shape to reflect, so the leaf is the
+        # open-object tag. Mapping it before the fallback would otherwise fail
+        # loud — a common open-ended TypedDict field must derive.
         return ShapeTag.OBJECT_UNKNOWN
     if hint is str:
         return ShapeTag.STRING

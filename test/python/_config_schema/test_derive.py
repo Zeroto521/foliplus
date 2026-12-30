@@ -446,24 +446,35 @@ class TestSpecFromAnnotation:
             spec_from_annotation(Bad)
 
     def test_typeddict_open_value_bag_derives_object_unknown(self) -> None:
-        # A bare dict / dict[str, Any] / dict[Any, Any] and a bare `object` or
-        # `Any` field are the open-ended value bag: no shape to reflect, so the
-        # leaf is the open-object tag. These used to fail loud (Any had no
-        # leaf); mapping them lets the common `dict[str, Any]` field derive.
+        # A bare dict / dict[str, Any] / dict[Any, Any] / Mapping[str, Any] and
+        # a bare `object` or `Any` field are the open-ended value bag: no shape
+        # to reflect, so the leaf is the open-object tag directly (NOT a
+        # `{"*": OBJECT_UNKNOWN}` record, which would wrap it a second time
+        # into Record<string, Record<string, unknown>>). These used to fail
+        # loud (Any had no leaf); mapping them lets the common `dict[str, Any]`
+        # field derive.
         class Bag(TypedDict, total=False):
             any_dict: dict[str, Any]
             bare_dict: dict  # type: ignore[type-arg]  # bare dict is the case under test
             any_any: dict[Any, Any]
+            mapping_any: Mapping[str, Any]
             free: object
             anything: Any
+            # A concrete value type is NOT an open bag: the leaf stays a
+            # `{"*": <leaf>}` record.
+            string_map: Mapping[str, str]
+            int_dict: dict[str, int]
 
         spec = spec_from_annotation(Bag)
         assert spec.shape == {
-            "any_dict": ({"*": ShapeTag.OBJECT_UNKNOWN}, "?"),
+            "any_dict": (ShapeTag.OBJECT_UNKNOWN, "?"),
             "bare_dict": (ShapeTag.OBJECT_UNKNOWN, "?"),
-            "any_any": ({"*": ShapeTag.OBJECT_UNKNOWN}, "?"),
+            "any_any": (ShapeTag.OBJECT_UNKNOWN, "?"),
+            "mapping_any": (ShapeTag.OBJECT_UNKNOWN, "?"),
             "free": (ShapeTag.OBJECT_UNKNOWN, "?"),
             "anything": (ShapeTag.OBJECT_UNKNOWN, "?"),
+            "string_map": ({"*": ShapeTag.STRING}, "?"),
+            "int_dict": ({"*": ShapeTag.NUMBER}, "?"),
         }
 
     def test_typeddict_annotated_union_form_derives(self) -> None:
