@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from enum import StrEnum
-from typing import Any
+from enum import StrEnum, nonmember
+from typing import Any, get_args, get_origin
 
 # Grammar markers (not type tags): the Record wildcard key and the optional
 # marker in a shape descriptor's ``(leaf, "?")`` tuple. Kept as module
@@ -124,6 +124,31 @@ class ShapeTag(StrEnum):
         """All members that are legal shape leaves."""
         return frozenset(m for m in cls if m.is_shape_leaf)
 
+    @classmethod
+    def from_python(cls, hint: Any) -> ShapeTag | None:
+        """The tag a Python type annotation reflects to, or ``None``.
+
+        This is the reflector's "annotation → tag" rule for the annotations it
+        can decide alone (a primitive, a ``list[T]`` / ``dict[K, V]``). A
+        ``Literal`` / ``Enum`` / ``Annotated`` / ``TypedDict`` / ``X | None``
+        hint is not one of these and returns ``None``, so the caller falls
+        through to the richer reflection paths. An unlisted array item or dict
+        value type maps to the open-ended tag (``ARRAY_UNKNOWN`` /
+        ``OBJECT``), matching the previous behaviour: the grammar has no
+        ``list[bool]`` / ``dict[str, int]`` tag, so a control that annotates
+        one keeps the open-ended shape rather than inventing a leaf.
+        """
+        if hint in cls._PYTHON_PRIMITIVE:
+            return cls.of(cls._PYTHON_PRIMITIVE[hint])
+        origin = get_origin(hint)
+        if origin is list:
+            tag = cls._PYTHON_ARRAY.get(get_args(hint))
+            return cls.of(tag) if tag is not None else cls.ARRAY_UNKNOWN
+        if origin is dict:
+            tag = cls._PYTHON_DICT.get(get_args(hint))
+            return cls.of(tag) if tag is not None else cls.OBJECT
+        return None
+
     STRING = "string", "string", True
     NUMBER = "number", "number", True
     BOOL = "bool", "boolean", True
@@ -136,6 +161,45 @@ class ShapeTag(StrEnum):
     ARRAY_STRING = "array_string", "string[]", True
     ARRAY_NUMBER = "array_number", "number[]", True
     ARRAY_UNKNOWN = "array_unknown", "unknown[]", False
+
+    # The annotation → tag rules the reflector uses. These are owned by the
+    # vocabulary (a Python type maps to exactly one tag), so the old
+    # module-level PRIMITIVE_TAGS / ARRAY_TAGS / DICT_TAGS tables in spec.py
+    # move here. Wrapped in ``enum.nonmember`` because a StrEnum with a custom
+    # ``__new__`` would otherwise treat a class-level dict as a member and
+    # fail the member tuple unpacking (the dict is not a ``(value, ts, leaf)``
+    # triple); ``nonmember`` keeps it a plain attribute. The values are the tag
+    # *strings*, not the members — the enum metaclass creates the members only
+    # after the class body, so a member reference here would capture the raw
+    # ``(value, ts, leaf)`` tuple; :meth:`from_python` resolves each string to
+    # its member via :meth:`of`. The dicts are deliberately left unannotated:
+    # an annotated class-body assignment reads as a member declaration to mypy
+    # (the "Enum members must be left unannotated" error), while ``nonmember``
+    # is not unwrapped against an annotation either.
+    _PYTHON_PRIMITIVE = nonmember(
+        {
+            str: "string",
+            bool: "bool",
+            int: "number",
+            float: "number",
+        }
+    )
+    _PYTHON_ARRAY = nonmember(
+        {
+            (str,): "array_string",
+            (int,): "array_number",
+            (float,): "array_number",
+            (Any,): "array_unknown",
+        }
+    )
+    _PYTHON_DICT = nonmember(
+        {
+            (Any, Any): "object",
+            (str, Any): "object",
+            (str, str): "object_string",
+            (str, dict): "object_nested",
+        }
+    )
 
 
 # Every tag valid as a ``FieldSpec.ts``. Derives from the enum — each member

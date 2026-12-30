@@ -80,11 +80,8 @@ from .export import (
 )
 from .resolve import resolve_tag
 from .spec import (
-    ARRAY_TAGS,
     COMMON_PARAMS,
     COMMON_SCHEMA,
-    DICT_TAGS,
-    PRIMITIVE_TAGS,
     ControlSchema,
     FieldSpec,
     field_spec_in,
@@ -107,10 +104,7 @@ from .tag import (
 from .wire import wire_key, wire_value
 
 __all__ = [
-    "ARRAY_TAGS",
-    "DICT_TAGS",
     "IMPORTS",
-    "PRIMITIVE_TAGS",
     "COMMON_SCHEMA",
     "COMMON_PARAMS",
     "FOLDER_ARG",

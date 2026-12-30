@@ -7,9 +7,6 @@ from types import UnionType
 from typing import Annotated, Any, Literal, Union, get_args, get_origin
 
 from .spec import (
-    ARRAY_TAGS,
-    DICT_TAGS,
-    PRIMITIVE_TAGS,
     FieldSpec,
     field_spec_in,
     is_nullable,
@@ -106,19 +103,9 @@ def resolve_tag(
             "bare Literal unions are decided automatically"
         )
 
-    if base in PRIMITIVE_TAGS:
-        return PRIMITIVE_TAGS[base], None, False, None
-
-    if get_origin(base) is list:
-        return (
-            ARRAY_TAGS.get(get_args(base), ShapeTag.ARRAY_UNKNOWN),
-            None,
-            False,
-            None,
-        )
-
-    if get_origin(base) is dict:
-        return DICT_TAGS.get(get_args(base), ShapeTag.OBJECT), None, False, None
+    py_tag = ShapeTag.from_python(base)
+    if py_tag is not None:
+        return py_tag, None, False, None
 
     if isinstance(base, type) and issubclass(base, Enum):
         # An Enum/StrEnum annotation derives a literal union of its member

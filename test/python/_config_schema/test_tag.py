@@ -7,7 +7,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import pytest
 
@@ -142,6 +142,39 @@ class TestShapeTag:
         assert render_ts_type(spec) == "Record<string, unknown>"
         spec2 = FieldSpec(ShapeTag.ARRAY_NUMBER)
         assert render_ts_type(spec2) == "number[]"
+
+    def test_from_python_maps_annotations_the_reflector_decides(self) -> None:
+        # ``from_python`` is the reflector's "annotation → tag" rule for the
+        # annotations it can decide alone: a primitive, a ``list[T]`` item type
+        # or a ``dict[K, V]`` pair. The list rules mirror ``shape._shape_leaf``
+        # (a list of one number is ``number[]``), so both reflection paths agree
+        # on the array tags; the dict rules keep the old table's pairs. An
+        # unlisted array item / dict value keeps the open-ended tag.
+        assert ShapeTag.from_python(str) is ShapeTag.STRING
+        assert ShapeTag.from_python(int) is ShapeTag.NUMBER
+        assert ShapeTag.from_python(float) is ShapeTag.NUMBER
+        assert ShapeTag.from_python(bool) is ShapeTag.BOOL
+        assert ShapeTag.from_python(list[str]) is ShapeTag.ARRAY_STRING
+        assert ShapeTag.from_python(list[int]) is ShapeTag.ARRAY_NUMBER
+        assert ShapeTag.from_python(list[float]) is ShapeTag.ARRAY_NUMBER
+        assert ShapeTag.from_python(list[Any]) is ShapeTag.ARRAY_UNKNOWN
+        # No ARRAY_BOOL tag exists, so a bool list keeps the open-ended tag.
+        assert ShapeTag.from_python(list[bool]) is ShapeTag.ARRAY_UNKNOWN
+        assert ShapeTag.from_python(dict[str, str]) is ShapeTag.OBJECT_STRING
+        assert ShapeTag.from_python(dict[str, dict]) is ShapeTag.OBJECT_NESTED
+        assert ShapeTag.from_python(dict[str, Any]) is ShapeTag.OBJECT
+        assert ShapeTag.from_python(dict[Any, Any]) is ShapeTag.OBJECT
+        # dict[str, int] has no ``{"*": number}`` tag (that is a shape
+        # descriptor, not a tag), so it keeps the open-object tag.
+        assert ShapeTag.from_python(dict[str, int]) is ShapeTag.OBJECT
+
+    def test_from_python_returns_none_for_the_richer_reflection_paths(self) -> None:
+        # A hint the tag rule cannot decide alone falls through to the richer
+        # paths: Literal / Enum / Annotated / TypedDict / ``X | None``.
+        assert ShapeTag.from_python(Literal["a", "b"]) is None
+        assert ShapeTag.from_python(int | None) is None
+        assert ShapeTag.from_python(Annotated[str, "meta"]) is None
+        assert ShapeTag.from_python(dict) is None
 
 
 class TestShapeConvention:

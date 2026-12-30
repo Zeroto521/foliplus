@@ -34,24 +34,6 @@ _ALLOWED_BUILTINS = frozenset(
     }
 )
 
-# Bare Python type → TS tag, for annotations the reflector can decide alone.
-PRIMITIVE_TAGS: dict[type, str] = {
-    str: ShapeTag.STRING,
-    bool: ShapeTag.BOOL,
-    int: ShapeTag.NUMBER,
-    float: ShapeTag.NUMBER,
-}
-ARRAY_TAGS: dict[tuple[type, ...], str] = {
-    (str,): ShapeTag.ARRAY_STRING,
-    (Any,): ShapeTag.ARRAY_UNKNOWN,
-}
-DICT_TAGS: dict[tuple[type, ...], str] = {
-    (Any, Any): ShapeTag.OBJECT,
-    (str, Any): ShapeTag.OBJECT,
-    (str, str): ShapeTag.OBJECT_STRING,
-    (str, dict): ShapeTag.OBJECT_NESTED,
-}
-
 # ``BaseControl.__init__`` parameters that are the base class's job. A
 # subclass that redeclares one in its own signature does not export it as a
 # CONFIG field — it is already covered by :data:`COMMON_SCHEMA`.
