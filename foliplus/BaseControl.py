@@ -114,9 +114,15 @@ class BaseControl(JSCSSMixin, MacroElement):
     _config_fields: tuple[str, ...] = ()
 
     #: The schema's value-dict keys (fields whose value's keys are author-chosen
-    #: names, not wire keys), so ``_build_config`` tells the wire recursor which
-    #: values to skip. Empty for a base/manual control; ``__init_subclass__``
-    #: fills it for every ``foliplus.`` control alongside ``_config_fields``.
+    #: data names, not wire keys), so ``_build_config`` tells the wire recursor
+    #: which values to skip. A value-dict field is the one place the CONFIG
+    #: payload keeps an author's raw dict: the wire recursor stops at its
+    #: boundary and the inner keys (``provider_config.base_url``,
+    #: ``provider.throttle_ms``) stay snake_case, while every other value's
+    #: keys are camelCased. Empty for a base/manual control;
+    #: ``__init_subclass__`` fills it for every ``foliplus.`` control alongside
+    #: ``_config_fields``, derived from the schema's ``FieldSpec.value_dict``
+    #: (the single source of the boundary).
     _value_dict_fields: frozenset[str] = frozenset()
 
     #: CDN dependencies for the control, as ``[(name, url), ...]``.

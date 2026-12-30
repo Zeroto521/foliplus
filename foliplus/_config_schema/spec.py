@@ -128,10 +128,24 @@ class FieldSpec:
 
     value_dict
         The field's value is a value dict whose keys are *not* wire keys —
-        they are names the author chose (``provider_config.base_url``). The
-        wire recursor (:func:`foliplus._config_schema.wire_value`) skips such
-        a value, so its keys keep the snake_case spelling the shape grammar
-        declares instead of being camelCased like the rest of the payload.
+        they are data names the author chose (``provider_config.base_url``,
+        ``provider.throttle_ms``), not part of the CONFIG contract. This is
+        the one flag that tells the wire recursor
+        (:func:`foliplus._config_schema.wire_value`) to STOP at this field's
+        boundary: the dict is emitted as-is, so its inner keys keep the
+        snake_case spelling the shape grammar declares instead of being
+        camelCased like every other value on the payload. The field's own
+        name (``provider_config``) is still a wire key and is camelCased;
+        only the value's interior is exempt.
+
+        Why a manual flag: the schema reflector reads the *annotation* to
+        derive a field's TS tag, and a ``TypedDict`` / ``Mapping`` annotation
+        does not say whether its keys are contract names or author-chosen
+        data names. So the boundary is declared explicitly here (the single
+        source), and ``BaseControl.__init_subclass__`` derives
+        ``cls._value_dict_fields`` from it so the emitter can skip the value
+        at render time. Automating the inference (from a ``TypedDict`` /
+        ``Mapping`` annotation) is left to the FieldSpec automation.
     """
 
     ts: str = ""

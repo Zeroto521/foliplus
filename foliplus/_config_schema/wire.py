@@ -63,10 +63,15 @@ def wire_value(value: object, *, skip: bool = False) -> object:
     whose members are literal vocabulary values, never wire keys.
 
     ``skip`` marks a value dict whose keys are *not* wire keys — the sole case
-    is ``provider_config`` (SearchControl), where the keys are data names the
-    author chose (``base_url``, ``throttle_ms``). Those keys keep the spelling
+    is a ``value_dict`` field (``provider_config`` and ``provider`` in
+    SearchControl), where the keys are data names the author chose
+    (``base_url``, ``throttle_ms``, ``headers``). Those keys keep the spelling
     the shape grammar declares, so ``wire_value`` returns the value unchanged
-    instead of recursing into it.
+    instead of recursing into it: the field boundary stops the recursion. The
+    caller sets ``skip`` from ``FieldSpec.value_dict`` (via
+    ``BaseControl._value_dict_fields``), the single source of the boundary —
+    this function never infers it, so a value dict that is not flagged would be
+    camelCased like any other value.
     """
     if skip:
         return value
