@@ -11,11 +11,13 @@ return points), never as draw overrides:
   draws the folium value but shows the declared one in the panel).
 * ``icon.color_opacity`` / ``marker.color_opacity`` - the marker glyph / chassis
   alpha (0-100 integer percent, the panel unit). The one author spelling is
-  ``color_opacity`` (snake, what the live Python object carries; folium's
-  serialization writes the wire camel ``colorOpacity`` the JS panel reader
-  reads); the canonical record key is the snake form. These ride the ``icon`` /
-  ``marker`` face declarations, the same in-face shape #1307 fill/border use: a
-  face declaration carries the sub-dimensions one paint face can set.
+  ``color_opacity`` (snake, what the live Python object carries); the wire form
+  the JS panel reader reads is VERSION-DEPENDENT (folium 0.16+ camelizes it to
+  ``colorOpacity``, 0.15.x keeps it snake), so the JS reader accepts both and
+  Python accepts the single snake form. The canonical record key is the snake
+  form. These ride the ``icon`` / ``marker`` face declarations, the same in-face
+  shape #1307 fill/border use: a face declaration carries the sub-dimensions one
+  paint face can set.
 
 Python validates the STRUCTURAL shape only (scalar vs face declaration, the
 declared number's range); the JS reader owns the semantic vocabulary (a preset

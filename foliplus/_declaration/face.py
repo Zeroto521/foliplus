@@ -3,22 +3,23 @@
 A per-layer face declaration (`foliplus={"icon": {...}}`) carries the
 sub-dimensions ONE paint face can set. Python reads the author's RAW dict from
 the live `layer.options.foliplus` (before folium serializes it, so the author's
-snake spelling is what Python sees); the JS panel reader reads the same author
-dict off `layer.options.foliplus` after folium serializes it — and folium's
-`tojavascript` recursively camelizes every dict key (nested included), so the
-wire form the JS reader sees is camel `colorOpacity`. Thus the two stacks do NOT
-read the same spelling: Python sees the author's snake `color_opacity`, JS sees
-the wire camel `colorOpacity`.
+snake spelling is what Python sees); the JS panel reader reads the same dict off
+`layer.options.foliplus` after folium serializes it. The wire spelling is
+VERSION-DEPENDENT: folium 0.16+ recursively camelizes every dict key (nested
+included, so the wire is camel `colorOpacity`), while 0.15.x keeps the nested
+keys snake (`color_opacity`). So the JS reader must accept BOTH wire spellings,
+while Python reads the author's live dict (always snake).
 
-One canonical spelling per stack, one wire spelling. The Python side normalizes
-to the snake_case `color_opacity` (the library's Python key, the live-object
-spelling); the JS panel reader to the camelCase `colorOpacity` (the wire form
-folium writes, its canonical/panel key). Each stack accepts exactly ONE spelling
-— its own — so the cross-stack contract is the snake → camel mapping folium
-makes. The camel `colorOpacity` is no longer an accepted author input on the
-Python side (a camel key now warns once and is dropped as an unknown sub-key,
-Breaking); the snake `color_opacity` is no longer accepted by the JS reader on a
-hand-built namespace (Breaking).
+One canonical spelling per stack. The Python side normalizes to the snake_case
+`color_opacity` (the library's Python key, the live-object spelling) and accepts
+exactly ONE spelling — the author writes snake; the JS panel reader normalizes to
+the camelCase `colorOpacity` (its canonical/panel key) and accepts BOTH wire
+spellings (camel, plus the snake old folium keeps). The cross-stack contract is
+the snake → camel mapping folium makes, with the JS side additionally tolerating
+the older snake wire. The camel `colorOpacity` is no longer an accepted author
+input on the Python side (a camel key now warns once and is dropped as an
+unknown sub-key, Breaking); the JS side drops nothing — a hand-built namespace
+spells the sub-key snake or camel and both are read.
 
 This module owns the one spelling table per face: canonical -> the accepted
 spellings, canonical first. It is the single source a face's sub-key vocabulary
@@ -27,7 +28,7 @@ is read from, and the same table shape is mirrored by the JS reader
 disagree on which spellings are legal. Every face is normalized to its stack's
 canonical shape before any reader looks at it (a single-word key is the same in
 both spellings; the compound key is snake `color_opacity` here, camel
-`colorOpacity` on the JS wire form).
+`colorOpacity` on the JS canonical).
 
 A face declaration that is not a mapping is read as "not declared" and reported
 once here: the namespace gate
@@ -52,9 +53,9 @@ from .warning import expected_one_of
 #: The icon face sub-dimensions: the one spelling table, canonical key ->
 #: accepted spellings (canonical first). The canonical record key is the
 #: Python snake_case spelling (`color_opacity`); the accept set is the single
-#: spelling `color_opacity` — the camel `colorOpacity` is the old dual-spelling
-#: contract and is dropped (see the module docstring for the per-stack wire
-#: rule and the folium recursive-camelize fact).
+#: spelling `color_opacity` — the camel `colorOpacity` is the JS wire spelling
+#: (version-dependent; see the module docstring) and is dropped as an unknown
+#: sub-key here.
 _ICON_FACE_KEYS: dict[str, tuple[str, ...]] = {
     "glyph": ("glyph",),
     "color": ("color",),

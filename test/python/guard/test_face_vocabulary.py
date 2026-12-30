@@ -7,10 +7,11 @@ normalises the namespace a rendered map or a hand-built layer carries. This
 guard owns the two checks that need a Python parser or must compare across
 stacks:
 
-* the sub-key vocabulary - the accepted author spellings are one set on both
-  stacks; each stack emits its own canonical record key (Python normalizes to
-  the library's snake_case key, JS to the camelCase wire key the rendered
-  namespace carries)
+* the sub-key vocabulary - the author spelling is the single snake form on the
+  Python stack, and the JS stack accepts the two wire spellings (camel, what
+  folium 0.16+ writes, and snake, what 0.15.x keeps); each stack emits its own
+  canonical record key (Python normalizes to the library's snake_case key, JS to
+  the camelCase wire key)
   (foliplus/_declaration/face.py vs
   foliplus/js/control/LayerControl/declared/face.ts);
 * the whitespace a declared string is trimmed of, as explicit code points
@@ -289,18 +290,24 @@ def _camelize(snake: str) -> str:
     return head + "".join(part.capitalize() for part in rest)
 
 
+def _snakeize(camel: str) -> str:
+    """The reverse of :func:`_camelize`: lowerCamelCase back to snake_case."""
+    return re.sub(r"(?<!^)(?=[A-Z])", "_", camel).lower()
+
+
 def test_the_two_stacks_share_one_face_vocabulary() -> None:
-    """One spelling per stack, one wire spelling per face sub-key.
+    """Python single snake canonical, JS dual wire spellings per face sub-key.
 
     The canonical record key each stack emits legitimately differs: Python
     normalizes to the library's snake_case record key (`color_opacity`), JS to
-    the camelCase wire key the rendered namespace carries (`colorOpacity`) —
-    folium's serialization recursively camelizes the nested dict keys, so the
-    wire form the JS panel reader sees is camel. What must stay in step is the
-    CROSS-STACK MAPPING: every Python snake canonical has exactly the camel
-    counterpart the JS table reads, so a declaration the author writes in Python
-    reaches the JS panel through folium's snake → camel rewrite (the single-word
-    sub-keys map to themselves).
+    the camelCase wire key (`colorOpacity`). The wire spelling is
+    VERSION-DEPENDENT — folium's HTML serialization recursively camelizes the
+    nested dict keys from 0.16+ (`colorOpacity`) but keeps them snake on 0.15.x
+    (`color_opacity`) — so the JS reader must accept BOTH wire spellings while
+    Python reads the author's live dict (always snake). The cross-stack contract
+    is the snake → camel mapping: every Python snake canonical has the camel
+    counterpart the JS table reads, and the JS table additionally accepts the
+    snake form for the version-compatible wire.
     """
     python_tables = python_face_tables()
     js_tables = js_face_tables()
@@ -317,9 +324,14 @@ def test_the_two_stacks_share_one_face_vocabulary() -> None:
                 "expected the single snake canonical"
             )
         for canonical, accepted in js.items():
-            assert accepted == (canonical,), (
-                f"JS ({js_name}) {canonical!r} accepts {accepted}; "
-                "expected the single camel canonical"
+            assert accepted[0] == canonical, (
+                f"JS ({js_name}) {canonical!r} does not start with itself: {accepted}"
+            )
+            snake = _snakeize(canonical)
+            expected = (canonical,) if snake == canonical else (canonical, snake)
+            assert accepted == expected, (
+                f"JS ({js_name}) {canonical!r} accepts {accepted}; expected "
+                f"{expected} (canonical camel + the snake wire on old folium)"
             )
         assert {_camelize(key) for key in py} == set(js), (
             f"face ({python_name}/{js_name}) snake → camel mapping drifted: "
@@ -328,21 +340,27 @@ def test_the_two_stacks_share_one_face_vocabulary() -> None:
 
 
 def test_every_face_table_keeps_the_canonical_spelling_first() -> None:
-    """Every spelling list is canonical-first and single on both stacks: Python
-    normalizes to the snake canonical (its own spelling), JS to the camel wire
-    canonical (its own spelling), and no stack accepts a second author spelling
-    — the dual-spelling contract is gone."""
-    for table in (
-        *python_face_tables().values(),
-        *js_face_tables().values(),
-    ):
+    """Every spelling list is canonical-first on both stacks, and the JS side's
+    extra spelling is exactly the version-compatible snake wire form.
+
+    Python normalizes to the snake canonical (its own spelling, one entry); JS
+    to the camel wire canonical, plus the snake spelling old folium writes.
+    """
+    for table in python_face_tables().values():
         for canonical, accepted in table.items():
-            assert accepted and accepted[0] == canonical, (
-                f"the table for {canonical!r} does not start with itself"
+            assert accepted == (canonical,), (
+                f"the Python table for {canonical!r} is not single: {accepted}"
             )
-            assert len(accepted) == 1, (
-                f"the table for {canonical!r} accepts more than one spelling: "
-                f"{accepted}"
+    for table in js_face_tables().values():
+        for canonical, accepted in table.items():
+            assert accepted[0] == canonical, (
+                f"the JS table for {canonical!r} does not start with itself"
+            )
+            snake = _snakeize(canonical)
+            expected = (canonical, snake) if snake != canonical else (canonical,)
+            assert accepted == expected, (
+                f"the JS table for {canonical!r} accepts {accepted}; expected "
+                "canonical + the snake wire"
             )
 
 

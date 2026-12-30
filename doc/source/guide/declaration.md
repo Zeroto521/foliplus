@@ -583,18 +583,21 @@ The `icon` face declaration sets the marker **icon face** as read-time defaults:
 declaration carries the **chassis** alpha only (`color_opacity`); the chassis
 color is the `marker_color` key's business.
 
-One canonical spelling per stack, one wire spelling. The canonical record key of
-a multi-word sub-key is unique per stack: the Python side normalizes to the
-snake `color_opacity` (the library's Python key, what the live Python object
-carries), the JS panel reader to the camel `colorOpacity` (the wire form
-folium's serialization writes). folium's `tojavascript` recursively camelizes
-every dict key (nested included), so the author's snake `color_opacity` reaches
-the JS panel reader as `colorOpacity` — the cross-stack contract is a snake → camel
-mapping, and each stack accepts exactly ONE spelling, its own. The camel
-`colorOpacity` author input is no longer accepted on the Python side
-(**Breaking**): it warns as an unknown sub-key and is dropped; the snake
-`color_opacity` on a hand-built JS namespace is dropped the same way. The
-accepted sub-keys are exactly (the canonical spelling first):
+One canonical spelling per stack, and the wire spelling is version-dependent. The
+canonical record key of a multi-word sub-key is unique per stack: the Python side
+normalizes to the snake `color_opacity` (the library's Python key, what the live
+Python object carries), the JS panel reader to the camel `colorOpacity` (its
+canonical/panel key). folium's `tojavascript` writes the wire form the JS reader
+sees, and that wire spelling depends on the folium version: 0.16+ recursively
+camelizes every dict key (nested included), so the author's snake `color_opacity`
+reaches the JS panel reader as `colorOpacity`; 0.15.x keeps the nested keys
+snake, so the same declaration reaches it as `color_opacity`. The JS reader
+therefore accepts **both** wire spellings and normalizes either to `colorOpacity`;
+the Python side accepts **one** (the author writes snake), and the cross-stack
+contract is the snake → camel mapping folium makes. The camel `colorOpacity`
+author input is no longer accepted on the Python side (**Breaking**): it warns as
+an unknown sub-key and is dropped. The accepted sub-keys are exactly (the
+canonical spelling first):
 
 | Face     | Sub-key         | Type         | Meaning                                      |
 | -------- | --------------- | ------------ | -------------------------------------------- |
@@ -603,10 +606,11 @@ accepted sub-keys are exactly (the canonical spelling first):
 | `icon`   | `color_opacity` | int 0-100    | Glyph alpha (the one Python spelling; the wire form is `colorOpacity`). |
 | `marker` | `color_opacity` | int 0-100    | Marker chassis alpha (the one Python spelling; wire `colorOpacity`). |
 
-This table is the one source of the face sub-key vocabulary; the Python and JS
-readers each keep their own canonical spelling (snake / camel) and accept exactly
-one spelling each, so a declaration the author writes in Python always reaches
-the JS panel through folium's snake → camel rewrite.
+This table is the one source of the face sub-key vocabulary; the Python reader
+accepts the single snake spelling and the JS reader accepts both wire spellings
+(camel canonical + snake on old folium), so a declaration the author writes in
+Python always reaches the JS panel through folium's snake → camel rewrite — and
+the JS panel still sees it on an old folium that keeps the snake wire.
 
 ```python
 gdf.explore(
@@ -636,9 +640,11 @@ U+202F, U+205F, U+3000 and U+FEFF (a BOM pasted from a CSV). That union is what
 makes a value pasted from rich text or CJK input accepted identically on both
 stacks; it is the only trim on the color path (no host `strip()` follows it). A
 declared `null` sub-key value is unusable and warns on both sides, never
-silently "not declared". A sub-key has one author spelling, so a declaration
-dict cannot carry it twice — the reader still warns defensively if a
-programmatically-built dict repeats a key, and the first occurrence decides.
+silently "not declared". A sub-key has one author spelling on the Python side, so a declaration dict
+cannot carry it twice there — the reader still warns defensively if a
+programmatically-built dict repeats a key, and the first occurrence decides. The
+JS reader accepts two wire spellings, so a rendered face carrying both (a camel
+and a snake sub-key) is a duplicate: the first wins and the second warns.
 Every warning names its layer, so a console line or a Python `UserWarning` locates
 the authoring layer.
 

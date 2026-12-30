@@ -209,9 +209,10 @@ class LayerControl(BaseControl):
            (glyph CSS hex) and ``color_opacity`` (0-100 glyph alpha),
            read-time defaults like the whole-layer opacity. The one author
            spelling of the compound sub-key is the snake ``color_opacity``
-           (the live Python object carries it; folium's serialization writes
-           the wire camel ``colorOpacity`` the JS panel reader reads); the old
-           camel ``colorOpacity`` author input is no longer accepted.
+           (the live Python object carries it; the wire form the JS panel
+           reader reads is version-dependent — folium 0.16+ camelizes it to
+           ``colorOpacity``, 0.15.x keeps it snake); the old camel
+           ``colorOpacity`` author input is no longer accepted.
        * - ``marker``
          - dict
          - the marker face declaration: ``color_opacity`` (0-100) is the

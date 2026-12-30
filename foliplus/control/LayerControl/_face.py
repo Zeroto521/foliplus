@@ -17,16 +17,16 @@ Each reader mirrors :func:`.declared_border`: the same namespace read, the same
 unknown-key warning family, and the same single read point that owns the
 warning for layers. The shared normalizer in
 :mod:`foliplus._declaration.face` owns the in-face spelling rule — one canonical
-per stack, one wire spelling. Python normalizes to the snake_case canonical
+per stack. Python normalizes to the snake_case canonical
 `color_opacity` (the live-object spelling the author wrote); the JS panel reader
-normalizes to the camelCase canonical `colorOpacity` (the wire form folium's
-`tojavascript` writes, recursively camelizing the nested dict keys). Each stack
-accepts exactly ONE spelling — its own — so the cross-stack contract is the
-snake → camel mapping folium makes; the old camel `colorOpacity` author input is
-dropped on the Python side and the snake `color_opacity` on a hand-built
-namespace is dropped on the JS side (Breaking). The per-value shape is also the
-shared normalizer's; the JS panel owns the semantic vocabulary (the glyph name /
-stylesheet).
+normalizes to the camelCase canonical `colorOpacity`. The wire spelling is
+VERSION-DEPENDENT (folium 0.16+ recursively camelizes the nested dict keys,
+0.15.x keeps them snake), so the JS reader accepts BOTH wire spellings while
+Python accepts exactly ONE — the author writes snake — and the cross-stack
+contract is the snake → camel mapping folium makes; the old camel `colorOpacity`
+author input is dropped on the Python side (Breaking). The per-value shape is
+also the shared normalizer's; the JS panel owns the semantic vocabulary (the
+glyph name / stylesheet).
 """
 
 from __future__ import annotations

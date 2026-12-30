@@ -617,7 +617,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
   {
     name: "face sub-key vocabulary",
     reason:
-      "the Python declaration normaliser and the JS face reader accept one spelling set",
+      "the Python declaration normaliser accepts one author spelling and the JS face reader accepts the two wire spellings",
     py: {
       file: PY_FACE,
       locator: /_ICON_FACE_KEYS[^=]*=\s*\{([\s\S]*?)\n\}/,
@@ -628,12 +628,14 @@ const TWIN_SUBJECTS: TwinSubject[] = [
     },
     compare: (py, js) => {
       // The canonical record key each stack emits differs (Python snake
-      // `color_opacity`, JS camel `colorOpacity` — folium's serialization
-      // recursively camelizes the nested dict keys, so the wire form the JS
-      // face reader sees is camel). The cross-stack contract is the snake → camel
-      // mapping: every Python snake canonical has exactly the camel counterpart
-      // the JS table reads, and each stack accepts exactly ONE spelling (its
-      // own).
+      // `color_opacity`, JS camel `colorOpacity`). The wire spelling is
+      // VERSION-DEPENDENT — folium's serialization recursively camelizes the
+      // nested dict keys from 0.16+ but keeps them snake on 0.15.x — so the JS
+      // face reader accepts BOTH (camel canonical + snake wire) while Python
+      // reads the author's live dict (always snake). The cross-stack contract is
+      // the snake → camel mapping: every Python snake canonical has exactly the
+      // camel counterpart the JS table reads, and the JS table additionally
+      // accepts the snake form.
       const pyEntries = Object.entries(pyFaceKeys(py));
       const jsEntries = Object.entries(jsFaceKeys(js));
       expect(pyEntries).toHaveLength(jsEntries.length);
@@ -643,27 +645,30 @@ const TWIN_SUBJECTS: TwinSubject[] = [
           head + rest.map(part => part.charAt(0).toUpperCase() + part.slice(1)).join("")
         );
       };
+      const snakeize = (key: string): string =>
+        key.replace(/[A-Z]/g, m => `_${m.toLowerCase()}`);
       const pyCanonicals = pyEntries.map(([key, accepted]) => {
         expect(accepted).toEqual([key]);
         return camelize(key);
       });
       const jsCanonicals = jsEntries.map(([key, accepted]) => {
-        expect(accepted).toEqual([key]);
+        const snake = snakeize(key);
+        expect(accepted).toEqual(snake === key ? [key] : [key, snake]);
         return key;
       });
       expect(pyCanonicals.sort()).toEqual(jsCanonicals.sort());
     },
     extras: [
       {
-        name: "the compound face sub-key is snake on Python and camel on JS",
+        name: "the compound face sub-key is snake on Python and dual-wire on JS",
         run: () => {
           const py = pyFaceKeys(pyIconFaceBlock(readSource(PY_FACE)));
           const js = jsFaceKeys(jsIconFaceBlock(readSource(JS_FACE)));
-          // The one author spelling is the snake form on Python (the live
-          // object the author wrote); the one wire spelling is the camel form
-          // on JS (what folium's serialization writes). Each stack is single.
+          // The one author spelling is the snake form on Python (the live object
+          // the author wrote); the JS reader accepts both wire spellings (camel,
+          // what newer folium writes, and snake, what old folium keeps).
           expect(py.color_opacity).toEqual(["color_opacity"]);
-          expect(js.colorOpacity).toEqual(["colorOpacity"]);
+          expect(js.colorOpacity).toEqual(["colorOpacity", "color_opacity"]);
         },
       },
       {

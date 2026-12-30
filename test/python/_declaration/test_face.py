@@ -3,13 +3,15 @@
 
 A face declaration (`icon` / `marker`) carries sub-dimensions. The one author
 spelling of the compound sub-key is the snake_case `color_opacity` — what the
-live Python `layer.options.foliplus` carries before folium serializes it
-(folium's serialization writes the wire camel `colorOpacity` the JS panel
-reader reads, so the cross-stack contract is a snake → camel mapping). The face
-reader accepts that single spelling and normalises every face to the one
-canonical snake_case shape; the old camel `colorOpacity` author input is an
-unknown sub-key and warns + is dropped (Breaking). These tests pin that one-way
-rule plus the warnings for an unknown, duplicated or invalid sub-key.
+live Python `layer.options.foliplus` carries before folium serializes it. The
+wire form the JS panel reader reads is version-dependent (folium 0.16+ camelizes
+the nested dict keys to `colorOpacity`, 0.15.x keeps them snake), so the
+cross-stack contract is a snake → camel mapping with the JS side accepting both
+wire spellings. The face reader accepts that single spelling and normalises
+every face to the one canonical snake_case shape; the old camel `colorOpacity`
+author input is an unknown sub-key and warns + is dropped (Breaking). These
+tests pin that one-way rule plus the warnings for an unknown, duplicated or
+invalid sub-key.
 """
 
 from __future__ import annotations
