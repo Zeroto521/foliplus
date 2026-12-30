@@ -10,8 +10,8 @@ import {
   DEFAULT_GLYPH,
   DEFAULT_GLYPH_PREFIX,
   faToken,
-  isGlyphAvailable,
   glyphHtml,
+  isGlyphAvailable,
   resolveGlyph,
 } from "../glyphSource.js";
 import { divIconClassNameOf } from "../iconSource.js";

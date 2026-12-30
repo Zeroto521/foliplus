@@ -7,8 +7,8 @@ import {
   DEFAULT_GLYPH_PREFIX,
   PICKER_GLYPHS,
   coerceGlyphPrefix,
-  isGlyphAvailable,
   glyphHtml,
+  isGlyphAvailable,
   isGlyphSyntax,
   resolveGlyph,
 } from "#core/leaflet/index.js";

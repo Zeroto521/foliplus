@@ -12,7 +12,7 @@ const subject = (leaf: L.Layer) => ({ leaf });
 const cacheOf = () => ({
   elementsOf: (leaf: L.Layer) => [(leaf as { getElement(): HTMLElement }).getElement()],
   invalidate: () => {},
-  forget: () => {},
+  delete: () => {},
   size: () => 1,
 });
 

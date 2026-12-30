@@ -41,8 +41,8 @@ import {
   authorGlyphName as authorGlyphNameOnLayer,
   authorGlyphPrefix as authorGlyphPrefixOnLayer,
   coerceGlyphPrefix,
-  isGlyphAvailable,
   glyphHtml,
+  isGlyphAvailable,
   resetIconLeaves,
   resolveGlyph,
 } from "#core/leaflet/index.js";

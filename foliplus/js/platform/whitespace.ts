@@ -19,10 +19,7 @@ import { SHARED_WHITESPACE_CODEPOINTS } from "./whitespaceTable.js";
 const SHARED_WHITESPACE_CLASS = SHARED_WHITESPACE_CODEPOINTS.map(
   codepoint => `\\u{${codepoint.toString(16)}}`,
 ).join("");
-const SHARED_WHITESPACE_RUN_RE = new RegExp(
-  `[${SHARED_WHITESPACE_CLASS}]+`,
-  "gu",
-);
+const SHARED_WHITESPACE_RUN_RE = new RegExp(`[${SHARED_WHITESPACE_CLASS}]+`, "gu");
 const SHARED_WHITESPACE_EDGES_RE = new RegExp(
   `^[${SHARED_WHITESPACE_CLASS}]+|[${SHARED_WHITESPACE_CLASS}]+$`,
   "gu",

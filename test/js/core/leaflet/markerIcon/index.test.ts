@@ -9,8 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   PICKER_GLYPHS,
   composeColorAlpha,
-  isGlyphAvailable,
   glyphHtml,
+  isGlyphAvailable,
   isGlyphSyntax,
   isIconLeaf,
   parseColorAlpha,
