@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   PICKER_GLYPHS,
   composeColorAlpha,
-  glyphAvailable,
+  isGlyphAvailable,
   glyphHtml,
   isGlyphSyntax,
   isIconLeaf,
@@ -98,18 +98,18 @@ describe("glyphSource", () => {
   it("reports availability by the loaded stylesheet paint", () => {
     // Default stub paints ::before; a real FA class gives a codepoint.
     (window as Window & { __glyphProbePainted?: boolean }).__glyphProbePainted = true;
-    expect(glyphAvailable("star")).toBe(true);
+    expect(isGlyphAvailable("star")).toBe(true);
     // Flip to "none" for a fresh name: the stylesheet does not paint it.
     (window as Window & { __glyphProbePainted?: boolean }).__glyphProbePainted = false;
-    expect(glyphAvailable("nonexistent")).toBe(false);
+    expect(isGlyphAvailable("nonexistent")).toBe(false);
   });
   it("reports unavailable when there is no document (Leaflet-free DOM)", () => {
-    // The no-document branch of glyphAvailable — a non-browser context has no
+    // The no-document branch of isGlyphAvailable — a non-browser context has no
     // stylesheet to probe, so every name is unavailable. vi.stubGlobal
     // handles jsdom's getter-only document property.
     vi.stubGlobal("document", undefined);
     try {
-      expect(glyphAvailable("no-doc-probe")).toBe(false);
+      expect(isGlyphAvailable("no-doc-probe")).toBe(false);
     } finally {
       vi.unstubAllGlobals();
     }
@@ -117,9 +117,9 @@ describe("glyphSource", () => {
   it("caches a probe result so a second read never re-queries", () => {
     const spy = vi.mocked(window.getComputedStyle);
     (window as Window & { __glyphProbePainted?: boolean }).__glyphProbePainted = true;
-    glyphAvailable("cached-star");
+    isGlyphAvailable("cached-star");
     const callsAfterFirst = spy.mock.calls.length;
-    glyphAvailable("cached-star");
+    isGlyphAvailable("cached-star");
     expect(spy.mock.calls.length).toBe(callsAfterFirst);
   });
   it("keeps the 40-slot shortcut grid", () => {

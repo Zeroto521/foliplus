@@ -10,7 +10,7 @@ import {
   DEFAULT_GLYPH,
   DEFAULT_GLYPH_PREFIX,
   faToken,
-  glyphAvailable,
+  isGlyphAvailable,
   glyphHtml,
   resolveGlyph,
 } from "../glyphSource.js";
@@ -248,7 +248,7 @@ const buildMarkerIcon = (opts: {
   // is not a painted FA6 name — the author’s own inner glyph is kept, and
   // only the chassis (pin background) changes. A glyph-only write degrades
   // honestly to the author icon (no substituted symbol, no tofu).
-  const glyphRenderable = glyph !== null && glyphAvailable(glyph, prefix);
+  const glyphRenderable = glyph !== null && isGlyphAvailable(glyph, prefix);
   if (glyph !== null && !glyphRenderable && !warnedGlyphs.has(glyph)) {
     warnedGlyphs.add(glyph);
     log.warn(

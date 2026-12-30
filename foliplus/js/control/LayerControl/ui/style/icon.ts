@@ -41,7 +41,7 @@ import {
   authorGlyphName as authorGlyphNameOnLayer,
   authorGlyphPrefix as authorGlyphPrefixOnLayer,
   coerceGlyphPrefix,
-  glyphAvailable,
+  isGlyphAvailable,
   glyphHtml,
   resetIconLeaves,
   resolveGlyph,
@@ -236,7 +236,7 @@ const declaredAuthorGlyphName = (ui: LayerUI, layerId: string): AuthorGlyph | nu
   // declares none (the declaration beats the draw, the user intent beats both).
   const declared = declaredIconOf(layer, layerId)?.glyph;
   if (declared !== undefined) {
-    return { name: declared, valid: resolveGlyph(declared) !== null };
+    return { name: declared, isValid: resolveGlyph(declared) !== null };
   }
   return authorGlyphNameOnLayer(layer);
 };
@@ -294,11 +294,11 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
     const panelPrefix: string = authorPrefix ?? coerceGlyphPrefix(ui.config.iconPrefix);
     // Probe the SAME stack the render paints, so a name the map actually
     // draws is never reported unavailable.
-    const available = glyph ? glyphAvailable(glyph, panelPrefix) : false;
+    const available = glyph ? isGlyphAvailable(glyph, panelPrefix) : false;
     // An author-declared name that fails glyph syntax is NEVER renderable, no
     // matter what the stylesheet paints — it gets its own unavailable state
     // rather than silently reading as the author-original label.
-    const authorInvalid = !intentGlyph && author !== null && !author.valid;
+    const authorInvalid = !intentGlyph && author !== null && !author.isValid;
     if (value && glyph && available && !authorInvalid) {
       // The name is syntactically valid AND the loaded stylesheet paints it:
       // the happy path — show the glyph and its name.

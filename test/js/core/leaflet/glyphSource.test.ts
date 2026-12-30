@@ -7,7 +7,7 @@ import {
   DEFAULT_GLYPH_PREFIX,
   PICKER_GLYPHS,
   coerceGlyphPrefix,
-  glyphAvailable,
+  isGlyphAvailable,
   glyphHtml,
   isGlyphSyntax,
   resolveGlyph,
@@ -59,19 +59,19 @@ describe("glyphSource", () => {
     for (const g of PICKER_GLYPHS) expect(isGlyphSyntax(g)).toBe(true);
   });
 
-  it("glyphAvailable returns false when there is no document (jsdom-less run)", () => {
+  it("isGlyphAvailable returns false when there is no document (jsdom-less run)", () => {
     // Model the "no document" branch: the probe cannot run without a host.
     const orig = (globalThis as { document?: unknown }).document;
     // biome-ignore lint/suspicious/noExplicitAny: modelling absence
     delete (globalThis as Record<string, unknown>).document;
     try {
-      expect(glyphAvailable("flag")).toBe(false);
+      expect(isGlyphAvailable("flag")).toBe(false);
     } finally {
       (globalThis as { document?: unknown }).document = orig;
     }
   });
 
-  it("glyphAvailable reads ::before content from an attached probe and caches the answer", () => {
+  it("isGlyphAvailable reads ::before content from an attached probe and caches the answer", () => {
     // jsdom has a document but no FontAwesome stylesheet; stub
     // getComputedStyle to model the loaded rule painting a codepoint. A fresh
     // name (never probed) forces a cache miss so the attach → read → remove →
@@ -87,13 +87,13 @@ describe("glyphSource", () => {
       return style;
     });
     const name = "unprobed-glyph";
-    expect(glyphAvailable(name)).toBe(true); // cache miss → probe runs
-    expect(glyphAvailable(name)).toBe(true); // cache hit → same answer
+    expect(isGlyphAvailable(name)).toBe(true); // cache miss → probe runs
+    expect(isGlyphAvailable(name)).toBe(true); // cache hit → same answer
     expect(readSpy).toHaveBeenCalledTimes(1); // the second read came from cache
     readSpy.mockRestore();
   });
 
-  it("glyphAvailable returns false when the loaded sheet paints nothing (empty content)", () => {
+  it("isGlyphAvailable returns false when the loaded sheet paints nothing (empty content)", () => {
     // A wrong or unloaded name paints "" — the honest "not available" answer.
     const readSpy = vi.spyOn(
       // biome-ignore lint/suspicious/noExplicitAny: window typing
@@ -101,7 +101,7 @@ describe("glyphSource", () => {
       "getComputedStyle",
     );
     readSpy.mockImplementation(() => document.createElement("div").style);
-    expect(glyphAvailable("unloaded-glyph")).toBe(false);
+    expect(isGlyphAvailable("unloaded-glyph")).toBe(false);
     readSpy.mockRestore();
   });
 });
@@ -125,7 +125,7 @@ it("glyphHtml drops an empty extraClass (no trailing double space)", () => {
   expect(html).toContain('class="foliplus-marker-glyph fa-solid fa-star"');
 });
 
-it("glyphAvailable returns false when neither document.body nor documentElement exists", () => {
+it("isGlyphAvailable returns false when neither document.body nor documentElement exists", () => {
   // Model the "no host to attach to" branch: both body and documentElement absent.
   const origBody = document.body;
   const origDocEl = document.documentElement;
@@ -140,7 +140,7 @@ it("glyphAvailable returns false when neither document.body nor documentElement 
     writable: true,
   });
   try {
-    expect(glyphAvailable("no-host-glyph")).toBe(false);
+    expect(isGlyphAvailable("no-host-glyph")).toBe(false);
   } finally {
     Object.defineProperty(document, "body", {
       value: origBody,
@@ -155,7 +155,7 @@ it("glyphAvailable returns false when neither document.body nor documentElement 
   }
 });
 
-it("glyphAvailable falls back to documentElement when body is null", () => {
+it("isGlyphAvailable falls back to documentElement when body is null", () => {
   // The probe must still attach, read and remove when document.body is absent
   // (e.g. a script running in <head>); only documentElement is the host then.
   const origBody = document.body;
@@ -178,14 +178,14 @@ it("glyphAvailable falls back to documentElement when body is null", () => {
   });
   try {
     const name = "document-element-fallback-probe";
-    expect(glyphAvailable(name)).toBe(true);
+    expect(isGlyphAvailable(name)).toBe(true);
     expect(appendSpy).toHaveBeenCalledTimes(1);
     const probe = appendSpy.mock.calls[0]?.[0] as Element | undefined;
     expect(probe).toBeInstanceOf(HTMLElement);
     expect(probe?.className).toContain("fa-document-element-fallback-probe");
     expect(probe?.parentNode).toBeNull(); // removed after the read
     // The answer is cached under the same prefix|name key as the normal path.
-    expect(glyphAvailable(name)).toBe(true);
+    expect(isGlyphAvailable(name)).toBe(true);
     expect(appendSpy).toHaveBeenCalledTimes(1);
   } finally {
     readSpy.mockRestore();
@@ -235,8 +235,8 @@ describe("glyph prefix family", () => {
     vi.stubGlobal("getComputedStyle", getComputedStyle);
     try {
       const name = "prefix-cache-probe";
-      expect(glyphAvailable(name, "fa-solid")).toBe(true);
-      expect(glyphAvailable(name, "fa-regular")).toBe(true);
+      expect(isGlyphAvailable(name, "fa-solid")).toBe(true);
+      expect(isGlyphAvailable(name, "fa-regular")).toBe(true);
       // One probe per distinct (prefix|name) key — the raw prefix, not a
       // normalized one, so a future coerce-in-key regression turns red.
       expect(getComputedStyle).toHaveBeenCalledTimes(2);
