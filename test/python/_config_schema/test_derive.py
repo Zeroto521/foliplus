@@ -7,8 +7,9 @@ import json
 import re
 import subprocess
 import sys
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, TypedDict
 
 import pytest
 
@@ -70,6 +71,24 @@ def _shipped_control_names() -> set[str]:
         for c in all_subclasses(BaseControl)
         if c.__module__.startswith("foliplus.") and not c.__name__.startswith("_")
     }
+
+
+class _ProbePoint(TypedDict):
+    """Module-level probe TypedDict: nested shape reflection needs module globals."""
+
+    x: float
+
+
+class _ProbeBag(TypedDict, total=False):
+    """Module-level probe TypedDict with a nested TypedDict / list / Mapping."""
+
+    name: str
+    xs: list[int]
+    lookup: Mapping[str, str]
+    table: dict[str, int]
+    enabled: bool
+    nothing: None
+    point: _ProbePoint
 
 
 class TestSchemaCoverage:
@@ -382,6 +401,48 @@ class TestSpecFromAnnotation:
         }
         assert spec.values is None
 
+    def test_total_true_typeddict_marks_fields_required(self) -> None:
+        # A total=True TypedDict's fields are required: no (leaf, "?") marker.
+        class Required(TypedDict):
+            name: str
+            count: int
+
+        spec = spec_from_annotation(Required)
+        assert spec.name == "Required"
+        assert spec.shape == {"name": "string", "count": "number"}
+
+    def test_typeddict_leaf_kinds(self) -> None:
+        # A nested TypedDict, a list, a Mapping and a plain dict each reflect to
+        # their shape leaf; bool and None map to their primitive leaves.
+        spec = spec_from_annotation(_ProbeBag)
+        assert spec.name == "_ProbeBag"
+        assert spec.shape == {
+            "name": ("string", "?"),
+            "xs": (["number"], "?"),
+            "lookup": ({"*": "string"}, "?"),
+            "table": ({"*": "number"}, "?"),
+            "enabled": ("bool", "?"),
+            "nothing": ("null", "?"),
+            "point": ({"x": "number"}, "?"),
+        }
+
+    def test_typeddict_union_field_fails_loud(self) -> None:
+        # A union inside a value dict cannot round-trip the shape grammar, so it
+        # fails loud (the author writes FieldSpec(shape=...) instead).
+        class Bad(TypedDict, total=False):
+            field: int | None
+
+        with pytest.raises(ValueError, match="cannot derive a shape leaf"):
+            spec_from_annotation(Bad)
+
+    def test_typeddict_unknown_leaf_fails_loud(self) -> None:
+        # An annotation the shape grammar has no leaf for fails loud.
+        class Bad(TypedDict, total=False):
+            field: object
+
+        with pytest.raises(ValueError, match="cannot derive a shape leaf"):
+            spec_from_annotation(Bad)
+
     def test_typeddict_note_is_metadata_only(self) -> None:
         # A note is not type-derivable: it stays on the caller's metadata, not on
         # the auto spec (derive_schema applies it from the metadata channel).
@@ -441,3 +502,30 @@ class TestSpecFromAnnotation:
         assert spec.name == "NumberStyle"
         assert spec.values is not None
         assert spec.shape is None
+
+    def test_typeddict_explicit_ts_wins(self) -> None:
+        # An explicit ts on the metadata overrides the derived named-alias tag;
+        # name and shape still reflect from the TypedDict.
+        spec = spec_from_annotation(Annotated[_ProbePoint, FieldSpec(ts="object")])
+        assert spec.ts == "object"
+        assert spec.name == "_ProbePoint"
+        assert spec.shape == {"x": "number"}
+
+    def test_nested_metadata_union_form_reads_note(self) -> None:
+        # `Annotated[X, FieldSpec] | None` (FieldSpec inside the union's non-null
+        # branch) is the other legal metadata placement. derive_schema reads it
+        # through _metadata_in's union recursion; the note survives.
+        class Probe(BaseControl):
+            def __init__(
+                self,
+                *,
+                extra: Annotated[dict[str, str], FieldSpec(ts="object", note="n")]
+                | None = None,
+            ) -> None:
+                super().__init__()
+                self.extra = extra
+
+        schema = derive_schema(Probe)
+        assert schema["extra"].ts == "object"
+        assert schema["extra"].note == "n"
+        assert schema["extra"].nullable is True
