@@ -14,6 +14,7 @@
  * option `role=option` (override via `roles.item`). Option ids are
  * generated for `aria-activedescendant`.
  */
+import { KEY } from "../key.js";
 import { paintOptionRowContract, paintOptionRowSelected } from "./optionRow.js";
 import { ensureActiveVisible } from "./scrollIntoView.js";
 import { keyOwner, nativeConsumesKey } from "#platform/inputOwnership.js";
@@ -195,27 +196,27 @@ class ListCursor {
     // keep its native keys, checked inside handleGridKey).
     if (this.cols > 1) return this.handleGridKey(event);
     if (nativeConsumesKey(keyOwner(event), event.key)) return false;
-    if (event.key === "ArrowDown") {
+    if (event.key === KEY.ARROW_DOWN) {
       event.preventDefault();
       this.move(1);
       return true;
     }
-    if (event.key === "ArrowUp") {
+    if (event.key === KEY.ARROW_UP) {
       event.preventDefault();
       this.move(-1);
       return true;
     }
-    if (event.key === "Home") {
+    if (event.key === KEY.HOME) {
       event.preventDefault();
       this.set(0);
       return true;
     }
-    if (event.key === "End") {
+    if (event.key === KEY.END) {
       event.preventDefault();
       this.set(this.items().length - 1);
       return true;
     }
-    if (event.key === "Enter" || event.key === " ") {
+    if (event.key === KEY.ENTER || event.key === KEY.SPACE) {
       if (!this.current) return false;
       event.preventDefault();
       return this.activate();
@@ -244,37 +245,37 @@ class ListCursor {
     const focused = items.indexOf(document.activeElement as HTMLElement);
     const index = focused >= 0 ? focused : this.cursorIndex < 0 ? 0 : this.cursorIndex;
     const row = Math.floor(index / this.cols);
-    if (event.key === "ArrowRight") {
+    if (event.key === KEY.ARROW_RIGHT) {
       event.preventDefault();
       this.set(Math.min(n - 1, index + 1));
       return true;
     }
-    if (event.key === "ArrowLeft") {
+    if (event.key === KEY.ARROW_LEFT) {
       event.preventDefault();
       this.set(Math.max(0, index - 1));
       return true;
     }
-    if (event.key === "ArrowDown") {
+    if (event.key === KEY.ARROW_DOWN) {
       event.preventDefault();
       this.set(Math.min(n - 1, index + this.cols));
       return true;
     }
-    if (event.key === "ArrowUp") {
+    if (event.key === KEY.ARROW_UP) {
       event.preventDefault();
       if (row > 0) this.set(index - this.cols);
       return true;
     }
-    if (event.key === "Home") {
+    if (event.key === KEY.HOME) {
       event.preventDefault();
       this.set(0);
       return true;
     }
-    if (event.key === "End") {
+    if (event.key === KEY.END) {
       event.preventDefault();
       this.set(n - 1);
       return true;
     }
-    if (event.key === "Enter" || event.key === " ") {
+    if (event.key === KEY.ENTER || event.key === KEY.SPACE) {
       if (!this.current) return false;
       event.preventDefault();
       return this.activate();
