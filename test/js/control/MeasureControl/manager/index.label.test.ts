@@ -1,4 +1,5 @@
 // MeasureManager aspect tests: label. Split from the canonical suite; shared builders live in manager.fixture.ts.
+import { asDouble } from "#test/fixture.js";
 import {
   type CollidableLabel,
   createLabelFixture,
@@ -153,8 +154,8 @@ describe("MeasureManager — registerLabel lifecycle", () => {
 
   it("styleProvider returns the live isLabelShown and isLabelCollisionAvoided values", () => {
     const { manager, map } = makeLabelManager({ isLabelCollisionAvoided: false });
-    const createLayers = (
-      map.foliplus!.layerApi as unknown as { createLayers: ReturnType<typeof vi.fn> }
+    const createLayers = asDouble<{ createLayers: ReturnType<typeof vi.fn> }>(
+      map.foliplus!.layerApi,
     ).createLayers;
     const opts = createLayers.mock.calls[0][0] as {
       styleProvider: () => Record<string, unknown>;
@@ -167,8 +168,8 @@ describe("MeasureManager — registerLabel lifecycle", () => {
 
   it("forwards CONFIG.folder to createLayers", () => {
     const { map } = makeLabelManager({ folder: "工具图层" });
-    const createLayers = (
-      map.foliplus!.layerApi as unknown as { createLayers: ReturnType<typeof vi.fn> }
+    const createLayers = asDouble<{ createLayers: ReturnType<typeof vi.fn> }>(
+      map.foliplus!.layerApi,
     ).createLayers;
     const opts = createLayers.mock.calls[0][0] as { folder?: string | null };
     expect(opts.folder).toBe("工具图层");
@@ -176,8 +177,8 @@ describe("MeasureManager — registerLabel lifecycle", () => {
 
   it("defaults CONFIG.folder to null when absent", () => {
     const { map } = makeLabelManager();
-    const createLayers = (
-      map.foliplus!.layerApi as unknown as { createLayers: ReturnType<typeof vi.fn> }
+    const createLayers = asDouble<{ createLayers: ReturnType<typeof vi.fn> }>(
+      map.foliplus!.layerApi,
     ).createLayers;
     const opts = createLayers.mock.calls[0][0] as { folder?: string | null };
     expect(opts.folder).toBeNull();
@@ -188,8 +189,8 @@ describe("MeasureManager — registerLabel lifecycle", () => {
       isLabelShown: true,
       isLabelCollisionAvoided: false,
     });
-    const createLayers = (
-      map.foliplus!.layerApi as unknown as { createLayers: ReturnType<typeof vi.fn> }
+    const createLayers = asDouble<{ createLayers: ReturnType<typeof vi.fn> }>(
+      map.foliplus!.layerApi,
     ).createLayers;
     const opts = createLayers.mock.calls[0][0] as {
       styleDefaultsProvider?: () => Record<string, unknown>;

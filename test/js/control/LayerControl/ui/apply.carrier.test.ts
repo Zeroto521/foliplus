@@ -782,11 +782,13 @@ describe("executor: carrier dispatch", () => {
     // reach — the honest answer is "no write exists".
     const layer = paneCapableLayer();
     const { ui, manager } = boot([{ id: "n", name: "None", role: "overlay", layer }]);
-    vi.spyOn(manager, "surfaceFor").mockReturnValue({
-      capabilities: { opacity: "none", zoomRange: "none" },
-      paneNames: [],
-      geometryType: () => "point",
-    } as unknown as ReturnType<typeof manager.surfaceFor>);
+    vi.spyOn(manager, "surfaceFor").mockReturnValue(
+      asDouble<ReturnType<typeof manager.surfaceFor>>({
+        capabilities: { opacity: "none", zoomRange: "none" },
+        paneNames: [],
+        geometryType: () => "point",
+      }),
+    );
 
     setIntent(ui, "n", "opacity", 0.2);
     ui.intentStore.seedProvenance("n", ["opacity"]);
@@ -802,11 +804,13 @@ describe("executor: carrier dispatch", () => {
     const setOpacity = vi.fn();
     const layer = asLayer({ options: { opacity: 0.5 }, setOpacity });
     const { ui, manager } = boot([{ id: "img", name: "Img", role: "overlay", layer }]);
-    vi.spyOn(manager, "surfaceFor").mockReturnValue({
-      capabilities: { opacity: "native", zoomRange: "none" },
-      paneNames: [],
-      geometryType: () => "polygon",
-    } as unknown as ReturnType<typeof manager.surfaceFor>);
+    vi.spyOn(manager, "surfaceFor").mockReturnValue(
+      asDouble<ReturnType<typeof manager.surfaceFor>>({
+        capabilities: { opacity: "native", zoomRange: "none" },
+        paneNames: [],
+        geometryType: () => "polygon",
+      }),
+    );
 
     setIntent(ui, "img", "opacity", 0.5);
     ui.intentStore.seedProvenance("img", ["opacity"]);
@@ -823,11 +827,13 @@ describe("executor: carrier dispatch", () => {
     const { ui, manager } = boot([
       { id: "tile", name: "Tile", role: "overlay", layer },
     ]);
-    vi.spyOn(manager, "surfaceFor").mockReturnValue({
-      capabilities: { opacity: "native", zoomRange: "native" },
-      paneNames: [],
-      geometryType: () => "polygon",
-    } as unknown as ReturnType<typeof manager.surfaceFor>);
+    vi.spyOn(manager, "surfaceFor").mockReturnValue(
+      asDouble<ReturnType<typeof manager.surfaceFor>>({
+        capabilities: { opacity: "native", zoomRange: "native" },
+        paneNames: [],
+        geometryType: () => "polygon",
+      }),
+    );
 
     setIntent(ui, "tile", "opacity", 0.5);
     ui.intentStore.seedProvenance("tile", ["opacity"]);
@@ -847,11 +853,13 @@ describe("executor: carrier dispatch", () => {
     const { ui, manager } = boot([
       { id: "tile", name: "Tile", role: "overlay", layer },
     ]);
-    vi.spyOn(manager, "surfaceFor").mockReturnValue({
-      capabilities: { opacity: "native", zoomRange: "native" },
-      paneNames: [],
-      geometryType: () => "polygon",
-    } as unknown as ReturnType<typeof manager.surfaceFor>);
+    vi.spyOn(manager, "surfaceFor").mockReturnValue(
+      asDouble<ReturnType<typeof manager.surfaceFor>>({
+        capabilities: { opacity: "native", zoomRange: "native" },
+        paneNames: [],
+        geometryType: () => "polygon",
+      }),
+    );
 
     setIntent(ui, "tile", "opacity", 0.5);
     ui.intentStore.seedProvenance("tile", ["opacity"]);

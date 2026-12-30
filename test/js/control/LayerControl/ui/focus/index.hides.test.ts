@@ -881,10 +881,11 @@ describe("LayerUI focus", () => {
         // carries a `if (!surface) continue` guard against a missing one —
         // cover that defensive branch: no base may be marked, no throw.
         const realSurfaceFor = ui.c.surfaceFor.bind(ui.c);
-        vi.spyOn(ui.c, "surfaceFor").mockImplementation(((li: LayerRecord) =>
-          li.role === ROLE.BASE
-            ? null
-            : realSurfaceFor(li)) as unknown as typeof ui.c.surfaceFor);
+        vi.spyOn(ui.c, "surfaceFor").mockImplementation(
+          asDouble<typeof ui.c.surfaceFor>((li: LayerRecord) =>
+            li.role === ROLE.BASE ? null : realSurfaceFor(li),
+          ),
+        );
 
         expect(() => ui.focusLayer("overlay1")).not.toThrow();
         expect(

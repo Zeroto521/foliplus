@@ -1,4 +1,5 @@
 import { asInvalidInput } from "#test/fixture.js";
+import { asDouble } from "#test/fixture.js";
 import { loadFeature, makeControlEnv, makeManager } from "../fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { HINT_DURATION } from "#core/overlay/index.js";
@@ -768,11 +769,13 @@ describe("Export.toWkt — unknown type", () => {
   });
 
   it("wkt column is empty when geometry is null", () => {
-    const spy = vi.spyOn(MarkerMode, "toGeoFeature").mockReturnValue({
-      type: "Feature",
-      geometry: null,
-      properties: {},
-    } as unknown as GeoJSON.Feature);
+    const spy = vi.spyOn(MarkerMode, "toGeoFeature").mockReturnValue(
+      asDouble<GeoJSON.Feature>({
+        type: "Feature",
+        geometry: null,
+        properties: {},
+      }),
+    );
     try {
       const csv = Export.toCsv(env, [
         { id: "x", type: CONST.MEASURE_MODE.MARKER } as MeasureData,

@@ -1,5 +1,6 @@
 // MeasureManager aspect tests: lifecycle. Split from the canonical suite; shared builders live in manager.fixture.ts.
 import { asInvalidInput } from "#test/fixture.js";
+import { asDouble } from "#test/fixture.js";
 import { makeManager, resetMeasureControlState } from "../fixture.js";
 import { createLabelFixture, finalizeDistance } from "./index.fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -490,8 +491,8 @@ describe("MeasureManager — label cleanup", () => {
 
   it("styleApply.label.isShown calls setLabelsVisible", () => {
     const { manager, map } = makeLabelManager();
-    const createLayers = (
-      map.foliplus!.layerApi as unknown as { createLayers: ReturnType<typeof vi.fn> }
+    const createLayers = asDouble<{ createLayers: ReturnType<typeof vi.fn> }>(
+      map.foliplus!.layerApi,
     ).createLayers;
     const opts = createLayers.mock.calls[0][0] as {
       styleApply: (patch: { label?: Record<string, unknown> }) => void;
@@ -505,8 +506,8 @@ describe("MeasureManager — label cleanup", () => {
 
   it("styleApply.label.isCollisionAvoided calls setLabelCollide", () => {
     const { manager, map } = makeLabelManager();
-    const createLayers = (
-      map.foliplus!.layerApi as unknown as { createLayers: ReturnType<typeof vi.fn> }
+    const createLayers = asDouble<{ createLayers: ReturnType<typeof vi.fn> }>(
+      map.foliplus!.layerApi,
     ).createLayers;
     const opts = createLayers.mock.calls[0][0] as {
       styleApply: (patch: { label?: Record<string, unknown> }) => void;
@@ -520,8 +521,8 @@ describe("MeasureManager — label cleanup", () => {
 
   it("styleApply ignores a patch without typed label fields", () => {
     const { manager, map } = makeLabelManager();
-    const createLayers = (
-      map.foliplus!.layerApi as unknown as { createLayers: ReturnType<typeof vi.fn> }
+    const createLayers = asDouble<{ createLayers: ReturnType<typeof vi.fn> }>(
+      map.foliplus!.layerApi,
     ).createLayers;
     const opts = createLayers.mock.calls[0][0] as {
       styleApply: (patch: { label?: Record<string, unknown> }) => void;

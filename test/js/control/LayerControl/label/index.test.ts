@@ -918,7 +918,7 @@ describe("LabelManager — render & plan", () => {
 
     // Pan: mapPane slides; the move handler runs the fast path next frame.
     panePos = { x: 40, y: -15 };
-    const move = (map.on as unknown as ReturnType<typeof vi.fn>).mock.calls.find(
+    const move = asDouble<ReturnType<typeof vi.fn>>(map.on).mock.calls.find(
       call => call[0] === "move",
     )![1] as () => void;
     move();
@@ -950,7 +950,7 @@ describe("LabelManager — render & plan", () => {
 
     // mapPane appears mid-life; the next pan cannot translate anything.
     panes = { mapPane };
-    const move = (map.on as unknown as ReturnType<typeof vi.fn>).mock.calls.find(
+    const move = asDouble<ReturnType<typeof vi.fn>>(map.on).mock.calls.find(
       call => call[0] === "move",
     )![1] as () => void;
     move();
@@ -976,7 +976,7 @@ describe("LabelManager — render & plan", () => {
     const callsAfterFullPlan = proj.mock.calls.length;
 
     panePos = { x: 40, y: 0 };
-    const full = (map.on as unknown as ReturnType<typeof vi.fn>).mock.calls.find(call =>
+    const full = asDouble<ReturnType<typeof vi.fn>>(map.on).mock.calls.find(call =>
       call[0].includes("moveend"),
     )![1] as () => void;
     full();
@@ -1319,7 +1319,7 @@ describe("LabelManager — render & plan", () => {
     // has nothing to translate, so the pan plans it properly.
     asDouble<{ planByLayer: Map<string, unknown> }>(mgr).planByLayer.clear();
     panePos = { x: 25, y: 0 };
-    const move = (map.on as unknown as ReturnType<typeof vi.fn>).mock.calls.find(
+    const move = asDouble<ReturnType<typeof vi.fn>>(map.on).mock.calls.find(
       call => call[0] === "move",
     )![1] as () => void;
     move();

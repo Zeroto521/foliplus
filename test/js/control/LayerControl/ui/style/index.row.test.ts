@@ -471,11 +471,13 @@ describe("LayerUI style panel", () => {
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "count", numeric: true },
     ]);
-    vi.spyOn(manager, "surfaceFor").mockReturnValue({
-      capabilities: { opacity: "none", zoomRange: "none" },
-      paneNames: [],
-      geometryType: () => "point",
-    } as unknown as ReturnType<typeof manager.surfaceFor>);
+    vi.spyOn(manager, "surfaceFor").mockReturnValue(
+      asDouble<ReturnType<typeof manager.surfaceFor>>({
+        capabilities: { opacity: "none", zoomRange: "none" },
+        paneNames: [],
+        geometryType: () => "point",
+      }),
+    );
 
     const item = findItem(ui, "overlay1");
     ui.openStylePanel("overlay1");

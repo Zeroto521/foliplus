@@ -186,25 +186,31 @@ describe("resolveExportBackground", () => {
   document.body.appendChild(container);
 
   it("returns undefined for 'transparent'", () => {
-    const spy = vi.spyOn(window, "getComputedStyle").mockReturnValue({
-      backgroundColor: "transparent",
-    } as unknown as CSSStyleDeclaration);
+    const spy = vi.spyOn(window, "getComputedStyle").mockReturnValue(
+      asDouble<CSSStyleDeclaration>({
+        backgroundColor: "transparent",
+      }),
+    );
     expect(resolveExportBackground(container)).toBeUndefined();
     spy.mockRestore();
   });
 
   it("returns undefined for 'rgba(0, 0, 0, 0)'", () => {
-    const spy = vi.spyOn(window, "getComputedStyle").mockReturnValue({
-      backgroundColor: "rgba(0, 0, 0, 0)",
-    } as unknown as CSSStyleDeclaration);
+    const spy = vi.spyOn(window, "getComputedStyle").mockReturnValue(
+      asDouble<CSSStyleDeclaration>({
+        backgroundColor: "rgba(0, 0, 0, 0)",
+      }),
+    );
     expect(resolveExportBackground(container)).toBeUndefined();
     spy.mockRestore();
   });
 
   it("returns the color for an opaque value", () => {
-    const spy = vi.spyOn(window, "getComputedStyle").mockReturnValue({
-      backgroundColor: "rgb(220, 30, 30)",
-    } as unknown as CSSStyleDeclaration);
+    const spy = vi.spyOn(window, "getComputedStyle").mockReturnValue(
+      asDouble<CSSStyleDeclaration>({
+        backgroundColor: "rgb(220, 30, 30)",
+      }),
+    );
     expect(resolveExportBackground(container)).toBe("rgb(220, 30, 30)");
     spy.mockRestore();
   });
