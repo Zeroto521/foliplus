@@ -241,10 +241,7 @@ describe("event payload contract", () => {
     // would silently drop the "void payload" contract, so it must be reported
     // rather than passing as "no disagreement".
     const source = lf(read(CONST));
-    const injected = source.replace(
-      "  [EVENTS.CONTROL_OVERLAY_CLEAR]: true,\n",
-      "",
-    );
+    const injected = source.replace("  [EVENTS.CONTROL_OVERLAY_CLEAR]: true,\n", "");
     expect(injected).not.toBe(source);
     expect(violations(injected, lf(read(TYPE)))).toContain(
       "no VOID_EVENT_FLAGS entries parsed",

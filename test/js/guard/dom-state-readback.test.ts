@@ -252,15 +252,12 @@ describe("DOM state readback stays at physical facts", () => {
     ]);
     // A fully-dropped file is still stale, and a fully-matching file is not.
     expect(
-      staleEntries(
-        new Map([["control/LayerControl/ui/apply.ts", ["HIDDEN"]]]),
-        {
-          "control/LayerControl/ui/apply.ts": {
-            reads: ["HIDDEN"],
-            reason: "reason",
-          },
+      staleEntries(new Map([["control/LayerControl/ui/apply.ts", ["HIDDEN"]]]), {
+        "control/LayerControl/ui/apply.ts": {
+          reads: ["HIDDEN"],
+          reason: "reason",
         },
-      ),
+      }),
     ).toEqual([]);
   });
 
