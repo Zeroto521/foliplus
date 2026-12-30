@@ -19,7 +19,7 @@ runs:
     # `toolchain-guard` test fails if any third-party action appears under two
     # different refs anywhere in `.github`, and Dependabot's root scan does not
     # reach this nested composite.
-    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+    - uses: actions/setup-python@v7
       if: inputs.python-version != ''
       with:
         python-version: ${{ inputs.python-version }}
@@ -27,13 +27,13 @@ runs:
     # uv caches wheels by content hash; no uv.lock means the resolved set can
     # drift between runs, but a stale cache entry can never install the wrong
     # wheel — enable-cache keys off pyproject.toml and only governs hit rate.
-    - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+    - uses: astral-sh/setup-uv@v5
       if: inputs.python-version != ''
       with:
         enable-cache: true
         cache-dependency-glob: "pyproject.toml"
 
-    - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+    - uses: actions/setup-node@v6
       with:
         node-version-file: "package.json"
         # setup-node auto-detects npm from the packageManager pin and turns on
@@ -42,7 +42,7 @@ runs:
 
     # npm's cache is content-addressed (per-tarball hashes), so a stale entry
     # can never install the wrong version — the key only governs hit rate.
-    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+    - uses: actions/cache@v6
       with:
         path: ~/.npm
         key: npm-${{ runner.os }}-${{ hashFiles('package.json') }}

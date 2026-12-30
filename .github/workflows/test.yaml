@@ -38,7 +38,7 @@ jobs:
     outputs:
       code: ${{ steps.diff.outputs.code }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@v7
         with:
           # Full history so the classifier can diff against the merge base of
           # the PR head and its base; a shallow checkout may not contain it.
@@ -64,7 +64,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-deps
       - run: npm run format:check
 
@@ -84,7 +84,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@v7
         with:
           # merge-fidelity compares the PR head with origin/main and inspects
           # merge commits, so the default shallow checkout is insufficient.
@@ -100,7 +100,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-deps
       - run: npm run typecheck
 
@@ -127,8 +127,8 @@ jobs:
     permissions:
       issues: read
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
       - name: Changelog invariants
         if: ${{ github.event_name != 'merge_group' || env.FOLIPLUS_CHANGELOG_MERGE_GROUP == 'true' }}
         # --skip-exists drops only the PR-existence lookup; the structure rules
@@ -160,18 +160,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup-deps
 
       - run: make test-js
 
-      - uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7
+      - uses: codecov/codecov-action@v7
         with:
           fail_ci_if_error: true
           token: ${{ secrets.CODECOV_TOKEN }}
           verbose: true
           flags: ${{ job.name }}
-      - uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7
+      - uses: codecov/codecov-action@v7
         if: ${{ !cancelled() }}
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -203,7 +203,7 @@ jobs:
       - name: Skip code steps (docs-only)
         if: needs.classify.outputs.code != 'true'
         run: echo 'Docs-only pull request - Python matrix no-op; required context still reports success.'
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@v7
         if: needs.classify.outputs.code == 'true'
         with:
           # Full history needed for setuptools_scm to derive __version__ from tags.
@@ -239,14 +239,14 @@ jobs:
       - run: uv run make test-python-fast
         if: needs.classify.outputs.code == 'true'
 
-      - uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7
+      - uses: codecov/codecov-action@v7
         if: needs.classify.outputs.code == 'true'
         with:
           fail_ci_if_error: true
           token: ${{ secrets.CODECOV_TOKEN }}
           verbose: true
           flags: ${{ job.name }}
-      - uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7
+      - uses: codecov/codecov-action@v7
         if: ${{ !cancelled() && needs.classify.outputs.code == 'true' }}
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -267,7 +267,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@v7
         with:
           # Full history needed for setuptools_scm to derive __version__ from tags.
           fetch-depth: 0
@@ -281,7 +281,7 @@ jobs:
       - uses: ./.github/actions/setup-playwright
 
       # Persist the CDN cache proxy's download dir across runs (see conftest).
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      - uses: actions/cache@v6
         with:
           path: /tmp/foliplus-cdn-cache
           key: foliplus-cdn-cache-${{ runner.os }}-${{ hashFiles('foliplus/cdn.json') }}
@@ -290,13 +290,13 @@ jobs:
 
       - run: uv run make test-browser
 
-      - uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7
+      - uses: codecov/codecov-action@v7
         with:
           fail_ci_if_error: true
           token: ${{ secrets.CODECOV_TOKEN }}
           verbose: true
           flags: ${{ job.name }}
-      - uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7
+      - uses: codecov/codecov-action@v7
         if: ${{ !cancelled() }}
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
@@ -321,7 +321,7 @@ jobs:
     timeout-minutes: 20
     continue-on-error: true
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/checkout@v7
         with:
           # Full history needed for setuptools_scm to derive __version__ from tags.
           fetch-depth: 0
@@ -346,7 +346,7 @@ jobs:
           node script/check/browser-probe.mjs --strict --github-summary
           --json browser-probe.json
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
           name: browser-probe
