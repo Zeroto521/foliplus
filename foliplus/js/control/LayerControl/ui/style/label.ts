@@ -125,6 +125,9 @@ const resetStyleLabel = (ui: LayerUI, layerId: string): void => {
  *  the default of every future field, e.g. `position` — belongs here. The
  *  renderer consumes the result; nothing in between re-derives defaults. */
 const coerceLabelFields = (raw: unknown): LabelConfig => {
+  /* v8 ignore next -- parseLabel already rejects a non-object label before it
+   * ever enters the intent store, and the falsy side is guarded above, so a
+   * truthy raw here is always a LabelConfig: the `{}` fallback cannot fire. */
   const config = (raw && typeof raw === "object" ? raw : {}) as Partial<LabelConfig>;
   return {
     isShown: !!config.isShown,
