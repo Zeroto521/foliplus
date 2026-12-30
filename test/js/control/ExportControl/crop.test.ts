@@ -1,3 +1,4 @@
+import { asInvalidInput } from "#test/fixture.js";
 import { makeManager } from "./fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/ExportControl/const.js";
@@ -861,7 +862,7 @@ describe("cropMethods — pointer drag", () => {
       const handle = beginDrag(13);
 
       // negative: interrupt path carries no event (dragEndEvent fallback)
-      manager.onPointerUp(null as unknown as PointerEvent);
+      manager.onPointerUp(asInvalidInput<PointerEvent>(null));
 
       expect(manager.dragState.isDragging).toBe(false);
       expect(manager.dragSession).toBeNull();

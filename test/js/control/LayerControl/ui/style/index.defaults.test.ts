@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/index.defaults — delegated reset against component defaults.
+import { asInvalidInput } from "#test/fixture.js";
 import { findItem, initFixture } from "../fixture.js";
 import { keepBubble, restoreBubble } from "./index.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -458,7 +459,7 @@ describe("LayerUI style panel", () => {
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true }),
       styleApply: apply,
-      styleDefaultsProvider: () => undefined as unknown as Record<string, unknown>,
+      styleDefaultsProvider: () => asInvalidInput<Record<string, unknown>>(undefined),
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");

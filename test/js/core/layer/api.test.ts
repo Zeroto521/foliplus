@@ -1,3 +1,4 @@
+import { asInvalidInput } from "#test/fixture.js";
 import { canvasContextDouble } from "#test/hostDouble.fixture.js";
 import * as RealLeaflet from "leaflet";
 import { readFileSync } from "node:fs";
@@ -148,7 +149,7 @@ describe("ensureLayerApi", () => {
 
   it("force=true replaces an existing LayerApi with a fresh lightweight stub", () => {
     // negative: non-public foreign LayerApi attachment exercises force-replace defensive branch unreachable from public API
-    const existing = { layers: [{ id: "a" }] } as unknown as LayerApi;
+    const existing = asInvalidInput<LayerApi>({ layers: [{ id: "a" }] });
     map.foliplus = { layerApi: existing };
     const api = ensureLayerApi(map, true);
     expect(api).not.toBe(existing);

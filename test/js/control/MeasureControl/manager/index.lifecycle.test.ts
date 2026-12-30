@@ -1,4 +1,5 @@
 // MeasureManager aspect tests: lifecycle. Split from the canonical suite; shared builders live in manager.fixture.ts.
+import { asInvalidInput } from "#test/fixture.js";
 import { makeManager, resetMeasureControlState } from "../fixture.js";
 import { createLabelFixture, finalizeDistance } from "./index.fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -367,7 +368,7 @@ describe("MeasureManager — EVENTS.LAYER_DELETED auto-clear", () => {
 
   it("destroy skips offLayerDeleted when it was never bound", () => {
     const { manager } = makeManager();
-    manager.offLayerDeleted = null as unknown as typeof manager.offLayerDeleted; // negative: unbound teardown
+    manager.offLayerDeleted = asInvalidInput<typeof manager.offLayerDeleted>(null); // negative: unbound teardown
     expect(() => manager.destroy()).not.toThrow();
   });
 });

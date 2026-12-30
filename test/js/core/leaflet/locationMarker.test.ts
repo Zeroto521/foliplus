@@ -1,3 +1,4 @@
+import { asInvalidInput } from "#test/fixture.js";
 import type { Map as LeafletMap } from "leaflet";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createLocationMarker } from "#core/leaflet/index.js";
@@ -154,7 +155,7 @@ describe("createLocationMarker", () => {
       "Loading...",
       "Lng,Lat:",
       "Address:",
-      undefined as unknown as string,
+      asInvalidInput<string>(undefined),
     );
 
     expect(closeBtn.title).toBe("");

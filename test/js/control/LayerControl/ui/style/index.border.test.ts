@@ -1,5 +1,6 @@
 // test/js/control/LayerControl/ui/style/index.border — the delegated border section.
 import { asDouble } from "#test/fixture.js";
+import { asInvalidInput } from "#test/fixture.js";
 import { findItem, initFixture } from "../fixture.js";
 import { keepBubble, restoreBubble } from "./index.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -361,7 +362,7 @@ describe("LayerUI style panel", () => {
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
-      styleProvider: () => undefined as unknown as { borderColor?: string },
+      styleProvider: () => asInvalidInput<{ borderColor?: string }>(undefined),
       styleApply: apply,
     });
     const item = findItem(ui, "heat1");

@@ -1055,7 +1055,7 @@ describe("hint action validation (PUBLIC_ACTION)", () => {
       ["key", "slot", "text", { icon: 42 }],
     ]) {
       // negative: deliberately ill-typed argument tuples exercise the runtime guards.
-      hint.set(...(args as unknown as Parameters<HintApi["set"]>));
+      hint.set(...asInvalidInput<Parameters<HintApi["set"]>>(args));
     }
     hint.clear("");
     hint.clear("key", asInvalidInput<string>(3));

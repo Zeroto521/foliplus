@@ -1,3 +1,4 @@
+import { asInvalidInput } from "#test/fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SLIDER_CLASS, Slider, type SliderOptions, sliderOf } from "#ui/index.js";
 
@@ -489,8 +490,8 @@ describe("Slider width-adaptive current label", () => {
       host.querySelector(`.${SLIDER_CLASS.VALUE_MIN}`),
       host.querySelector(`.${SLIDER_CLASS.VALUE_MAX}`),
     ];
-    minEl!.getBoundingClientRect = () => null as unknown as DOMRect;
-    maxEl!.getBoundingClientRect = () => null as unknown as DOMRect;
+    minEl!.getBoundingClientRect = () => asInvalidInput<DOMRect>(null);
+    maxEl!.getBoundingClientRect = () => asInvalidInput<DOMRect>(null);
     measureCurrent(sliderOf(host)!);
     // Left bound falls back to the gap, right bound to the row's edge: the
     // dot sits 80px in, so the cap is 2 * min(76, 76) = 152px. A fallback
