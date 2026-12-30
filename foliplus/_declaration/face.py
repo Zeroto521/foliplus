@@ -6,14 +6,28 @@ folium renders it, so it always sees the author's snake spelling
 (`color_opacity`). The rendered namespace is version-dependent: newer folium
 camelizes the nested dict keys (`colorOpacity`), 0.15.x keeps the author's
 spelling - so a reader on either side that looks for one spelling only misses
-the other, which is the defect this module closes. It is the one place that
-decides the legal spellings of a face sub-key: both the camelCase and the
-snake_case spelling are accepted (`colorOpacity` / `color_opacity`) and every
-face is normalized to one canonical snake_case shape before any reader looks at
-it (a single-word key is the same in both spellings; the compound
-`color_opacity` is the one canonical record key, matching the library's Python
-keys). The rule mirrors `camelize` in the JS declared-key reader, which does the
-same translation for the top-level keys - the two stacks must accept the same
+the other, which is the defect this module closes.
+
+One canonical spelling per stack, two accepted author spellings. Each stack's
+CANONICAL record key is unique: the Python side normalizes to the snake_case
+`color_opacity` (the library's Python key), the JS panel reader to the camelCase
+`colorOpacity` (the wire form newer folium emits). Both stacks ACCEPT the same
+two author spellings (`color_opacity` / `colorOpacity`) because folium's version
+differences mean either can reach a reader: the author writes the raw Python
+dict (snake), and a newer folium rewrites nested dict keys to camel before the
+JS side ever reads `layer.options.foliplus`. Dropping either accepted spelling
+would break an author config that the other folium version produces, so the
+accept set stays a superset of the canonical.
+
+This module owns the one spelling table per face: canonical -> the accepted
+author spellings, canonical first. It is the single source a face's sub-key
+vocabulary is read from, and the same table shape is mirrored by the JS reader
+(`foliplus/js/control/LayerControl/declared/face.ts`), so the two stacks cannot
+disagree on which spellings are legal. Every face is normalized to its stack's
+canonical shape before any reader looks at it (a single-word key is the same in
+both spellings; the compound `color_opacity` is the one canonical record key).
+The rule mirrors `camelize` in the JS declared-key reader, which does the same
+translation for the top-level keys - the two stacks must accept the same
 spellings, or a declaration that works in one is dead in the other.
 
 A face declaration that is not a mapping is read as "not declared" and reported
@@ -36,10 +50,13 @@ from .paint import _declared_hex, trim_declared_string
 from .reader import face_key_rejector, require_mapping, warn_declaration
 from .warning import expected_one_of
 
-#: The icon face sub-dimensions: canonical key -> accepted spellings (canonical
-#: first). A multi-word key accepts the snake_case spelling because the author
-#: writes the raw Python dict (and older folium keeps it as-is); the canonical
-#: record key is snake_case (`color_opacity`).
+#: The icon face sub-dimensions: the one spelling table, canonical key ->
+#: accepted author spellings (canonical first). The canonical record key is the
+#: Python snake_case spelling (`color_opacity`); the accept set keeps the camel
+#: `colorOpacity` too because a newer folium rewrites nested dict keys to camel
+#: before the JS side reads them, while 0.15.x keeps the author's snake. Both
+#: spellings map to the one canonical snake key here (see the module docstring
+#: for the per-stack canonical rule).
 _ICON_FACE_KEYS: dict[str, tuple[str, ...]] = {
     "glyph": ("glyph",),
     "color": ("color",),
@@ -47,7 +64,8 @@ _ICON_FACE_KEYS: dict[str, tuple[str, ...]] = {
 }
 
 #: The marker face carries the chassis alpha only; the chassis COLOR is the
-#: top-level `marker_color` declaration, not a face sub-key.
+#: top-level `marker_color` declaration, not a face sub-key. Same canonical-first
+#: table shape as :data:`_ICON_FACE_KEYS`.
 _MARKER_FACE_KEYS: dict[str, tuple[str, ...]] = {
     "color_opacity": ("color_opacity", "colorOpacity"),
 }

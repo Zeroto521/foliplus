@@ -16,10 +16,15 @@ the shape validation + one-time warning that the author's spelling is usable.
 Each reader mirrors :func:`.declared_border`: the same namespace read, the same
 unknown-key warning family, and the same single read point that owns the
 warning for layers. The shared normalizer in
-:mod:`foliplus._declaration.face` owns the in-face spelling rule (camel and
-snake are both accepted, the result is the canonical snake_case `color_opacity`)
-and the per-value shape; the JS panel owns the semantic vocabulary (the glyph
-name / stylesheet).
+:mod:`foliplus._declaration.face` owns the in-face spelling rule — one canonical
+per stack, two accepted author spellings. Python normalizes to the snake_case
+canonical `color_opacity`; the JS panel reader normalizes to the camelCase
+canonical `colorOpacity`. Both stacks accept both spellings, because a newer
+folium rewrites nested dict keys to camel while 0.15.x keeps the author's snake,
+so either spelling can reach a reader — the accept set is a superset of the
+canonical, never a single spelling. The per-value shape is also the shared
+normalizer's; the JS panel owns the semantic vocabulary (the glyph name /
+stylesheet).
 """
 
 from __future__ import annotations

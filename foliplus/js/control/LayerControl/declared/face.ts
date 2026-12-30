@@ -8,6 +8,17 @@
 // faces and both consumers agree on canonical camelCase keys and an unknown
 // sub-key warns instead of passing silently.
 //
+// One canonical spelling per stack, two accepted author spellings: this reader
+// normalizes to the camelCase canonical (colorOpacity) — the wire form newer
+// folium emits — while the Python declaration side normalizes to the snake_case
+// canonical (color_opacity). Both stacks accept BOTH author spellings, because a
+// newer folium rewrites nested dict keys to camel while 0.15.x keeps the
+// author's snake, so either spelling can reach a reader: the accept set is a
+// superset of the canonical, never a single spelling, and dropping one would
+// break an author config the other folium version produces. This module is the
+// JS half of that single table (the Python half is
+// foliplus/_declaration/face.py); the two tables must accept the same spellings.
+//
 // The read/cache/warn-once skeleton lives in {@link readDeclaredKey}; this
 // module owns the face parses and their readers. Public API names are unchanged
 // (readDeclaredIcon / readDeclaredMarker / readDeclaredIconColorOpacity /

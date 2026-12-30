@@ -583,20 +583,29 @@ The `icon` face declaration sets the marker **icon face** as read-time defaults:
 declaration carries the **chassis** alpha only (`color_opacity`); the chassis
 color is the `marker_color` key's business.
 
-Both spellings of the multi-word sub-key are accepted — the Python
-`color_opacity` and `colorOpacity` (folium camelizes every option key at render
-time, so a rendered map only ever carries the camelCase form; the snake spelling
-is accepted for hand-built namespaces). Python normalizes to the snake
-`color_opacity` as its canonical record key, the JS panel reader to the camel
-`colorOpacity`; both stacks accept the same two spellings. The accepted sub-keys
-are exactly:
+One canonical spelling per stack, two accepted author spellings. The canonical
+record key of a multi-word sub-key is unique per stack: the Python side
+normalizes to the snake `color_opacity` (the library's Python key), the JS panel
+reader to the camel `colorOpacity` (the wire form newer folium emits). Both
+stacks **accept** the same two author spellings, `color_opacity` and
+`colorOpacity` — the accept set is a superset of the canonical, never a single
+spelling — because folium's version differences mean either can reach a reader:
+the author writes the raw Python dict (snake), and a newer folium rewrites
+nested dict keys to camel before the JS side reads `layer.options.foliplus`
+(0.15.x keeps the author's snake). Dropping one accepted spelling would break an
+author config the other folium version produces. The accepted sub-keys are
+exactly (the canonical sub-key first, then the extra accepted spelling):
 
 | Face     | Sub-key        | Type         | Meaning                 |
 | -------- | -------------- | ------------ | ----------------------- |
 | `icon`   | `glyph`        | str          | FontAwesome glyph name. |
 | `icon`   | `color`        | str (`#hex`) | Glyph color.           |
-| `icon`   | `color_opacity` | int 0-100    | Glyph alpha (`colorOpacity` also accepted). |
-| `marker` | `color_opacity` | int 0-100    | Marker chassis alpha (`colorOpacity` also accepted). |
+| `icon`   | `color_opacity` | int 0-100    | Glyph alpha (canonical; `colorOpacity` also accepted). |
+| `marker` | `color_opacity` | int 0-100    | Marker chassis alpha (canonical; `colorOpacity` also accepted). |
+
+This table is the one source of the face sub-key vocabulary; the Python and JS
+readers each keep their own canonical spelling but accept the same two
+spellings, so a declaration that works in one stack is never dead in the other.
 
 ```python
 gdf.explore(
