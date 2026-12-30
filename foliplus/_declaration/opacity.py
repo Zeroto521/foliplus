@@ -26,7 +26,7 @@ from __future__ import annotations
 import math
 import numbers
 
-from .key import DeclarationKey
+from .key import DeclarationKey, FaceKey
 from .reader import make_rejector
 
 
@@ -99,7 +99,7 @@ def normalize_color_opacity(
     reject = make_rejector(
         owner,
         subject,
-        kind="color_opacity",
+        kind=FaceKey.COLOR_OPACITY,
         source=source,
         default_key=DeclarationKey.ICON,
     )

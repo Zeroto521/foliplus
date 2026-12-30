@@ -215,7 +215,7 @@ def normalize_icon_face(
         opacity = face[FaceKey.COLOR_OPACITY]
         if opacity is None:
             reject(
-                "color_opacity",
+                FaceKey.COLOR_OPACITY,
                 "as None; expected a whole number from 0 to 100",
             )
         else:
@@ -223,7 +223,7 @@ def normalize_icon_face(
                 opacity,
                 owner=owner,
                 subject=subject,
-                source=f"{declared}['color_opacity']",
+                source=f"{declared}[{FaceKey.COLOR_OPACITY!r}]",
             )
             if normalized_opacity is not None:
                 normalized[FaceKey.COLOR_OPACITY] = normalized_opacity
@@ -262,13 +262,13 @@ def normalize_marker_face(
             # Declared but unusable, not absent - the JS reader warns too.
             face_key_rejector(
                 owner, subject, face_key=DeclarationKey.MARKER, declared=declared
-            )("color_opacity", "as None; expected a whole number from 0 to 100")
+            )(FaceKey.COLOR_OPACITY, "as None; expected a whole number from 0 to 100")
         else:
             normalized_opacity = normalize_color_opacity(
                 opacity,
                 owner=owner,
                 subject=subject,
-                source=f"{declared}['color_opacity']",
+                source=f"{declared}[{FaceKey.COLOR_OPACITY!r}]",
             )
             if normalized_opacity is not None:
                 normalized[FaceKey.COLOR_OPACITY] = normalized_opacity
