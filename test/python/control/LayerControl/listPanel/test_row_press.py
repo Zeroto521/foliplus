@@ -174,13 +174,15 @@ class TestRowPressScopeBrowser:
             row = ".foliplus-layer-item[data-layer-type=overlay]"
             page.evaluate(_js("LayerControl/click_first_row_more_btn"), row)
             page.wait_for_selector(
-                ".foliplus-layer-more-menu.open", state="visible", timeout=5000
+                ".foliplus-layer-more-menu.foliplus-layer-more-menu-open",
+                state="visible",
+                timeout=5000,
             )
             page.wait_for_timeout(200)  # let the menu settle
 
             # Press on the first menu item (focus-layer).
             item = page.locator(
-                ".foliplus-layer-more-menu.open button[data-action='focus-layer']"
+                ".foliplus-layer-more-menu.foliplus-layer-more-menu-open button[data-action='focus-layer']"
             )
             item.hover()
             page.mouse.down()

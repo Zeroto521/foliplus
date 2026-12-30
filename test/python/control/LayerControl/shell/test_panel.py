@@ -258,7 +258,9 @@ class TestPanelBrowser(LayerControlBrowserBase):
             )
             page.evaluate(_js("LayerControl/click_first_overlay_more_btn"))
             page.wait_for_selector(
-                ".foliplus-layer-more-menu.open", state="attached", timeout=5000
+                ".foliplus-layer-more-menu.foliplus-layer-more-menu-open",
+                state="attached",
+                timeout=5000,
             )
             page.evaluate(_js("LayerControl/click_layer_attributes"))
             page.wait_for_selector(

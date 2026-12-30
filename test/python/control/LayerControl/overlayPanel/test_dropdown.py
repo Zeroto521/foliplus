@@ -161,7 +161,9 @@ class TestPanelBrowser(LayerControlBrowserBase):
             page.mouse.move(5, 400)
             page.evaluate(_js("LayerControl/click_first_overlay_more_btn"))
             page.wait_for_selector(
-                ".foliplus-layer-more-menu.open", state="attached", timeout=5000
+                ".foliplus-layer-more-menu.foliplus-layer-more-menu-open",
+                state="attached",
+                timeout=5000,
             )
             page.evaluate(_js("LayerControl/click_layer_attributes"))
             page.wait_for_selector(
@@ -216,7 +218,9 @@ class TestPanelBrowser(LayerControlBrowserBase):
             def open_more_on_first_row():
                 page.evaluate(_js("LayerControl/click_first_row_more_btn"), ROW)
                 page.wait_for_selector(
-                    ".foliplus-layer-more-menu.open", state="attached", timeout=5000
+                    ".foliplus-layer-more-menu.foliplus-layer-more-menu-open",
+                    state="attached",
+                    timeout=5000,
                 )
 
             # ── ⋮ menu open: a hovering sibling wakes, the menu stays topmost ──
@@ -227,7 +231,9 @@ class TestPanelBrowser(LayerControlBrowserBase):
                 arg=[ROW + " .foliplus-layer-rail .drag-handle", 1, "1"],
                 timeout=2000,
             )
-            assert page.is_visible(".foliplus-layer-more-menu.open")
+            assert page.is_visible(
+                ".foliplus-layer-more-menu.foliplus-layer-more-menu-open"
+            )
             wake = row_wake(1)
             assert wake["glow"] is True, (
                 "a sibling hover must keep its wake under an open overlay, got "
@@ -239,7 +245,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
 
             # The owner anchor: the menu is the row's descendant, so the row
             # that owns it stays lit while the pointer is on the menu.
-            page.hover(".foliplus-layer-more-menu.open button")
+            page.hover(".foliplus-layer-more-menu.foliplus-layer-more-menu-open button")
             page.wait_for_timeout(250)
             assert page.evaluate(_js("LayerControl/read_owner_row_lit")), (
                 "the row owning the open menu must stay lit while hovering it"
@@ -250,7 +256,9 @@ class TestPanelBrowser(LayerControlBrowserBase):
             # outside the panel would — bindOutsideCollapse).
             page.keyboard.press("Escape")
             page.wait_for_selector(
-                ".foliplus-layer-more-menu.open", state="detached", timeout=5000
+                ".foliplus-layer-more-menu.foliplus-layer-more-menu-open",
+                state="detached",
+                timeout=5000,
             )
             page.mouse.move(5, 400)
             open_more_on_first_row()

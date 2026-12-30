@@ -70,7 +70,9 @@ class TestOverlayExclusionBrowser:
             assert centre, "no overlay row more button found"
             page.mouse.click(centre["x"], centre["y"])
             page.wait_for_selector(
-                ".foliplus-layer-more-menu.open", state="attached", timeout=5000
+                ".foliplus-layer-more-menu.foliplus-layer-more-menu-open",
+                state="attached",
+                timeout=5000,
             )
             state = page.evaluate(EXCLUSION)
             assert state["heatmap"]["expanded"] is False, (
@@ -110,7 +112,9 @@ class TestOverlayExclusionBrowser:
             assert centre
             page.mouse.click(centre["x"], centre["y"])
             page.wait_for_selector(
-                ".foliplus-layer-more-menu.open", state="attached", timeout=5000
+                ".foliplus-layer-more-menu.foliplus-layer-more-menu-open",
+                state="attached",
+                timeout=5000,
             )
             assert _panel_open(page), (
                 "is_collapsed_on_outside=False must keep the heatmap panel open even "

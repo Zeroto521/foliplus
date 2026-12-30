@@ -7,7 +7,9 @@
   attrsOpen: !!document.querySelector(".foliplus-layer-attrs-panel"),
   renameInput: !!document.querySelector(".foliplus-layer-rename-input"),
   deletePending: !!document.querySelector(".foliplus-layer-more-menu-delete-pending"),
-  menuOpen: !!document.querySelector(".foliplus-layer-more-menu.open"),
+  menuOpen: !!document.querySelector(
+    ".foliplus-layer-more-menu.foliplus-layer-more-menu-open",
+  ),
   rows: document.querySelectorAll(".foliplus-layer-item[data-layer-type=overlay]")
     .length,
 });

@@ -16,7 +16,9 @@
     layer: cls(".foliplus-layer-ctrl"),
     measure: cls(".foliplus-measure-ctrl"),
     search: cls(".foliplus-search"),
-    menuOpen: !!document.querySelector(".foliplus-layer-more-menu.open"),
+    menuOpen: !!document.querySelector(
+      ".foliplus-layer-more-menu.foliplus-layer-more-menu-open",
+    ),
     attrsOpen: !!document.querySelector(".foliplus-layer-attrs-panel"),
   };
 };

@@ -19,7 +19,9 @@ arg => {
   li.focus();
   return {
     layerId: row.getAttribute("data-layer-id") ?? "",
-    menuOpen: !!row.querySelector(".foliplus-layer-more-menu.open"),
+    menuOpen: !!row.querySelector(
+      ".foliplus-layer-more-menu.foliplus-layer-more-menu-open",
+    ),
     disabled: li.getAttribute("aria-disabled") === "true",
     focused: document.activeElement === li,
   };

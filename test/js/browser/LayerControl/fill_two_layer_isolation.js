@@ -34,7 +34,9 @@ arg => {
       rows: rows.map(r => (r.querySelector(".foliplus-layer-label") || {}).textContent),
     };
   rowA.querySelector(".foliplus-layer-more-btn").click();
-  const menu = rowA.querySelector(".foliplus-layer-more-menu.open");
+  const menu = rowA.querySelector(
+    ".foliplus-layer-more-menu.foliplus-layer-more-menu-open",
+  );
   if (!menu) return { error: "no-menu" };
   const item = menu.querySelector('button[data-action="style-layer"]');
   if (!item) return { error: "no-style-item" };

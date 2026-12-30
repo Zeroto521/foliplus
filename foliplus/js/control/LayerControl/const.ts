@@ -165,7 +165,7 @@ const CLASSES = {
   MORE_BTN: "foliplus-layer-more-btn",
   MORE_MENU: "foliplus-layer-more-menu",
   /** State class on the open overflow menu; CSS keys on ".MORE_MENU.OPEN". */
-  MORE_MENU_OPEN: "open",
+  MORE_MENU_OPEN: "foliplus-layer-more-menu-open",
   /** The overflow menu opened above its owning row (flipped because the
    *  row is near the panel's bottom edge). */
   MORE_MENU_UP: "foliplus-layer-more-menu-up",

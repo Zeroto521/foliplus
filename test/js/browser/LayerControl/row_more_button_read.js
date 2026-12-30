@@ -3,7 +3,9 @@
   const row = document.querySelector(".foliplus-layer-item[data-layer-type=overlay]");
   const cb = row ? row.querySelector('input[type="checkbox"]') : null;
   return {
-    menuOpen: !!document.querySelector(".foliplus-layer-more-menu.open"),
+    menuOpen: !!document.querySelector(
+      ".foliplus-layer-more-menu.foliplus-layer-more-menu-open",
+    ),
     checkboxAfter: cb ? cb.checked : null,
   };
 };
