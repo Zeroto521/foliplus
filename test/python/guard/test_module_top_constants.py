@@ -80,6 +80,36 @@ ALLOWLIST: dict[tuple[str, str], str] = {
         "owned by in-flight refactor/py-naming-b1 (#2634); type-shape constant "
         "built from a module-level tuple; module-top placement lands there"
     ),
+    ("foliplus/_config_schema/arg_alias.py", "ZOOM_RANGE_ARG"): (
+        "the shared zoom_range alias is annotated ZoomRange | None and must "
+        "follow the ZoomRange TypedDict it references; the guard's data-before-"
+        "implementation rule therefore excepts it (a constant whose position "
+        "is forced by a preceding class it evaluates)"
+    ),
+    ("foliplus/_config_schema/tag.py", "TS_PRIMITIVES"): (
+        "the TS tag tables are keyed by ShapeTag members and must follow the "
+        "ShapeTag class they reference; the guard's data-before-implementation "
+        "rule therefore excepts them (constants whose position is forced by a "
+        "preceding class they evaluate)"
+    ),
+    ("foliplus/_config_schema/tag.py", "TS_OBJECTS"): (
+        "the TS tag tables are keyed by ShapeTag members and must follow the "
+        "ShapeTag class they reference; the guard's data-before-implementation "
+        "rule therefore excepts them (constants whose position is forced by a "
+        "preceding class they evaluate)"
+    ),
+    ("foliplus/_config_schema/tag.py", "SUPPORTED_TAGS"): (
+        "the TS tag tables are keyed by ShapeTag members and must follow the "
+        "ShapeTag class they reference; the guard's data-before-implementation "
+        "rule therefore excepts them (constants whose position is forced by a "
+        "preceding class they evaluate)"
+    ),
+    ("foliplus/_config_schema/tag.py", "SHAPE_PRIMITIVES"): (
+        "the TS tag tables are keyed by ShapeTag members and must follow the "
+        "ShapeTag class they reference; the guard's data-before-implementation "
+        "rule therefore excepts them (constants whose position is forced by a "
+        "preceding class they evaluate)"
+    ),
     ("foliplus/_config_schema/spec.py", "ControlSchema"): (
         "owned by in-flight refactor/py-naming-b1 (#2634); type alias "
         "(Annotated/Union), not a runtime data constant; placement lands there"

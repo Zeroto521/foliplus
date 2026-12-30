@@ -18,6 +18,20 @@ from typing import Annotated, TypedDict
 
 from .spec import FieldSpec
 
+#: The declared LayerControl folder the control's layer joins (HeatmapControl,
+#: MeasureControl).
+FOLDER_ARG = Annotated[
+    str | None,
+    FieldSpec(
+        note=(
+            "Declared folder name the control's layer joins in the LayerControl "
+            "panel: the layer registers with this folder assignment, so a new "
+            "page (no persisted layout) already places it inside the folder. "
+            "A user drag to another folder wins over this declaration."
+        ),
+    ),
+]
+
 
 class ZoomRange(TypedDict):
     """The declared visibility window over the map zoom levels.
@@ -43,20 +57,6 @@ ZOOM_RANGE_ARG = Annotated[
             "Declared zoom range: the control is visible only while the map's "
             "zoom is inside it; a malformed or unreachable range is treated as "
             "undeclared."
-        ),
-    ),
-]
-
-#: The declared LayerControl folder the control's layer joins (HeatmapControl,
-#: MeasureControl).
-FOLDER_ARG = Annotated[
-    str | None,
-    FieldSpec(
-        note=(
-            "Declared folder name the control's layer joins in the LayerControl "
-            "panel: the layer registers with this folder assignment, so a new "
-            "page (no persisted layout) already places it inside the folder. "
-            "A user drag to another folder wins over this declaration."
         ),
     ),
 ]

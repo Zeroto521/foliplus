@@ -5,6 +5,38 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Any
 
+# Grammar markers (not type tags): the Record wildcard key and the optional
+# marker in a shape descriptor's ``(leaf, "?")`` tuple. Kept as module
+# constants, not ShapeTag members, because they are shape-grammar punctuation
+# rather than types — mixing them into the tag vocabulary would let a bad
+# descriptor name a marker as a tag.
+WILDCARD = "*"
+OPTIONAL = "?"
+
+
+# Type names the generated `config-schema.ts` imports. Mirrored by
+# `script/build/emit-config-schema.mjs`'s IMPORTS; verify_tags() checks that
+# every tag is either a primitive/base-object/union, an entry here, or a
+# generated named type (see :attr:`FieldSpec.name`).
+# `NormalizerSpec` is the declarative geocode normalizer owned by
+# `core/geocode/normalizer.ts` and re-exported through the `#core/geocode`
+# tier barrel; it is a shape leaf too (see SHAPE_PRIMITIVES) so
+# `CustomProvider.normalize` renders as that named type without inlining the
+# recursive expression grammar the generator cannot spell.
+IMPORTS: dict[str, str] = {
+    "ControlPosition": "leaflet",
+    "CustomProvider": "#core/geocode/index.js",
+    "NormalizerSpec": "#core/geocode/index.js",
+}
+
+
+# Sentinel distinguishing "no default declared" from an explicit null/None
+# default. `default: Any = None` cannot carry that distinction — a field whose
+# real default is None (e.g. SearchControl.provider_config) would be treated
+# as "no default" and dropped from the dump. Anything JSON-serializable is a
+# legal default, including None.
+UNSET = object()
+
 
 class ShapeTag(StrEnum):
     """The TS-tag vocabulary for CONFIG field specs and shape descriptors.
@@ -40,15 +72,6 @@ class ShapeTag(StrEnum):
     ARRAY_UNKNOWN = "array_unknown"
 
 
-# Grammar markers (not type tags): the Record wildcard key and the optional
-# marker in a shape descriptor's ``(leaf, "?")`` tuple. Kept as module
-# constants, not ShapeTag members, because they are shape-grammar punctuation
-# rather than types — mixing them into the tag vocabulary would let a bad
-# descriptor name a marker as a tag.
-WILDCARD = "*"
-OPTIONAL = "?"
-
-
 # TS type tags supported. Primitives are TS construction instructions; every
 # other tag is a type name exported by `foliplus/js` (or an inline TS
 # construct, listed here so the generator can render it). Add a new tag only
@@ -78,29 +101,6 @@ TS_OBJECTS: dict[str, str] = {
     "string | CustomProvider": "string | CustomProvider",
 }
 SUPPORTED_TAGS = set(TS_PRIMITIVES) | set(TS_OBJECTS)
-
-# Type names the generated `config-schema.ts` imports. Mirrored by
-# `script/build/emit-config-schema.mjs`'s IMPORTS; verify_tags() checks that
-# every tag is either a primitive/base-object/union, an entry here, or a
-# generated named type (see :attr:`FieldSpec.name`).
-# `NormalizerSpec` is the declarative geocode normalizer owned by
-# `core/geocode/normalizer.ts` and re-exported through the `#core/geocode`
-# tier barrel; it is a shape leaf too (see SHAPE_PRIMITIVES) so
-# `CustomProvider.normalize` renders as that named type without inlining the
-# recursive expression grammar the generator cannot spell.
-IMPORTS: dict[str, str] = {
-    "ControlPosition": "leaflet",
-    "CustomProvider": "#core/geocode/index.js",
-    "NormalizerSpec": "#core/geocode/index.js",
-}
-
-
-# Sentinel distinguishing "no default declared" from an explicit null/None
-# default. `default: Any = None` cannot carry that distinction — a field whose
-# real default is None (e.g. SearchControl.provider_config) would be treated
-# as "no default" and dropped from the dump. Anything JSON-serializable is a
-# legal default, including None.
-UNSET = object()
 
 
 # Shape descriptors: JSON-serializable trees describing a TS type. Grammar
