@@ -226,7 +226,7 @@ describe("LayerUI keyboard", () => {
         cancelable: true,
         key: "Escape",
       });
-      ui.handleKeyDown(event as unknown as KeyboardEvent);
+      ui.handleKeyDown(event);
 
       expect(overlay.classList.contains(CONST.CLASSES.FOCUSED)).toBe(false);
       expect(
@@ -1134,7 +1134,7 @@ describe("LayerUI keyboard", () => {
         bubbles: true,
         cancelable: true,
       });
-      ui.handleKeyDown(event as unknown as KeyboardEvent);
+      ui.handleKeyDown(event);
 
       expect(ui.listPanel.activeIdx).toBe(idx);
       expect(item.classList.contains(CONST.CLASSES.FOCUSED)).toBe(false);

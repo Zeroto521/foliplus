@@ -234,7 +234,7 @@ const installLeafletGlobals = () => {
       if (b != null) include(b);
     }
     return acc;
-  }) as unknown as typeof L.latLngBounds;
+  });
 };
 
 // The registry installs document-level press/Escape listeners; a test map is

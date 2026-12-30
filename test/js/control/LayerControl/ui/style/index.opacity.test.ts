@@ -101,12 +101,9 @@ describe("LayerUI style panel", () => {
     // syncNoBasemap. Overlay opacity is unrelated, so a base-vs-overlay
     // toggle must be observable.
     const toggleSpy = vi.fn();
-    vi.spyOn(ui.c.map, "getContainer").mockImplementation(
-      () =>
-        ({
-          classList: { toggle: toggleSpy, remove: vi.fn() },
-        }) as unknown as HTMLElement,
-    );
+    vi.spyOn(ui.c.map, "getContainer").mockImplementation(() => ({
+      classList: { toggle: toggleSpy, remove: vi.fn() },
+    }));
     try {
       const item = findItem(ui, "base1");
       ui.openStylePanel("base1");
@@ -131,12 +128,9 @@ describe("LayerUI style panel", () => {
 
   it("commitOpacityPct skips the hatch sync for overlays", () => {
     const toggleSpy = vi.fn();
-    vi.spyOn(ui.c.map, "getContainer").mockImplementation(
-      () =>
-        ({
-          classList: { toggle: toggleSpy, remove: vi.fn() },
-        }) as unknown as HTMLElement,
-    );
+    vi.spyOn(ui.c.map, "getContainer").mockImplementation(() => ({
+      classList: { toggle: toggleSpy, remove: vi.fn() },
+    }));
     try {
       const item = findItem(ui, "overlay1");
       ui.openStylePanel("overlay1");
@@ -157,12 +151,9 @@ describe("LayerUI style panel", () => {
     // Resetting a basemap that was at 0 back to 1 flips the hatch off.
     // Same invariant as commitOpacityPct: base → sync, overlay → skip.
     const toggleSpy = vi.fn();
-    vi.spyOn(ui.c.map, "getContainer").mockImplementation(
-      () =>
-        ({
-          classList: { toggle: toggleSpy, remove: vi.fn() },
-        }) as unknown as HTMLElement,
-    );
+    vi.spyOn(ui.c.map, "getContainer").mockImplementation(() => ({
+      classList: { toggle: toggleSpy, remove: vi.fn() },
+    }));
     try {
       const li = manager.layerRegistry.get("base1")!;
       setIntent(ui, "base1", "opacity", 0);
@@ -179,12 +170,9 @@ describe("LayerUI style panel", () => {
 
   it("resetLayerOpacity skips the hatch sync for overlays", () => {
     const toggleSpy = vi.fn();
-    vi.spyOn(ui.c.map, "getContainer").mockImplementation(
-      () =>
-        ({
-          classList: { toggle: toggleSpy, remove: vi.fn() },
-        }) as unknown as HTMLElement,
-    );
+    vi.spyOn(ui.c.map, "getContainer").mockImplementation(() => ({
+      classList: { toggle: toggleSpy, remove: vi.fn() },
+    }));
     try {
       const li = manager.layerRegistry.get("overlay1")!;
       setIntent(ui, "overlay1", "opacity", 0);

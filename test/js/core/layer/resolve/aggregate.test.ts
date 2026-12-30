@@ -89,7 +89,7 @@ describe("buildRoleAggregates", () => {
   });
 
   it("gives a role with no entries an empty table on demand", () => {
-    const empty = { entries: { overlay: [], base: [] } } as unknown as OrderView;
+    const empty = { entries: { overlay: [], base: [] } };
     const table = buildRoleAggregates(empty, () => true).get("base");
     expect(table?.total ?? 0).toBe(0);
     expect(table?.on ?? 0).toBe(0);
@@ -123,7 +123,7 @@ describe("refreshAggregates", () => {
       kind: ORDER_KIND.LAYER,
       layer: info(`l${i}`),
     }));
-    const big = { entries: { overlay: entries, base: [] } } as unknown as OrderView;
+    const big = { entries: { overlay: entries, base: [] } };
     const started = performance.now();
     const tables = buildRoleAggregates(big, () => true);
     const elapsed = performance.now() - started;

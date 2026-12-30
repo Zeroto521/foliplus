@@ -277,7 +277,7 @@ describe("cropMethods — checkPixelLimit", () => {
 
   it("falls back to devicePixelRatio when scale is not a usable number", () => {
     window.CONFIG.maxPixels = 100;
-    window.CONFIG.scale = "2" as unknown as number;
+    window.CONFIG.scale = "2";
     const dpr = Object.defineProperty(window, "devicePixelRatio", {
       value: 3,
       configurable: true,

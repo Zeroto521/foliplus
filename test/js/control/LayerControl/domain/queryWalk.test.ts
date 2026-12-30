@@ -39,7 +39,7 @@ afterEach(() => {
 type Extra = Record<string, unknown>;
 
 const markerOf = (lat: number, lng: number, extra: Extra = {}): L.CircleMarker => {
-  const marker = new FakeCircleMarker() as unknown as L.CircleMarker;
+  const marker = new FakeCircleMarker();
   Object.assign(marker, { getLatLng: () => ({ lat, lng }) }, extra);
   return marker;
 };
@@ -261,7 +261,7 @@ describe("queryWalk against real Leaflet shapes", () => {
 
   it("keeps a real L.Circle: it is a CircleMarker subclass, so the old walk already took it", () => {
     const circle = new RealLeaflet.Circle([5, 6], { radius: 200 });
-    (circle as unknown as { feature: unknown }).feature = {
+    circle.feature = {
       type: "Feature",
       geometry: { type: "Point", coordinates: [6, 5] },
       properties: { a: 1 },

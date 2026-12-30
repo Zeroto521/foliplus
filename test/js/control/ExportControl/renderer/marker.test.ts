@@ -248,7 +248,7 @@ describe("renderMarkers", () => {
     expect(octx.fillRect).toHaveBeenCalledWith(0, 0, 25, 41);
     // The tinted scratch canvas is what reaches the output canvas.
     expect(ctx.drawImage).toHaveBeenCalledTimes(1);
-    const [first] = (ctx as unknown as MockCtx).drawImage.mock.calls[0];
+    const [first] = ctx.drawImage.mock.calls[0];
     expect(first).toBeInstanceOf(HTMLCanvasElement);
   });
 
@@ -268,7 +268,7 @@ describe("renderMarkers", () => {
     ]);
 
     expect(ctx.drawImage).toHaveBeenCalledTimes(1);
-    const [first] = (ctx as unknown as MockCtx).drawImage.mock.calls[0];
+    const [first] = ctx.drawImage.mock.calls[0];
     expect(first).not.toBeInstanceOf(HTMLCanvasElement);
   });
 

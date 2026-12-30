@@ -420,11 +420,7 @@ describe("initOverlay — the author's folder declaration reaches createCanvas",
   });
 
   function getCanvasOpts() {
-    const createCanvas = (
-      window.map.foliplus!.layerApi as unknown as {
-        createCanvas: ReturnType<typeof vi.fn>;
-      }
-    ).createCanvas;
+    const createCanvas = window.map.foliplus!.layerApi.createCanvas;
     return createCanvas.mock.calls[0][0] as {
       folder?: string | null;
     };

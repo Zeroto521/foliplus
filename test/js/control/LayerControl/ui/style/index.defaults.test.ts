@@ -79,10 +79,7 @@ describe("LayerUI style panel", () => {
     expect(collideToggle.checked).toBe(true);
 
     currentCollide = false;
-    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-changed",
-      { id: "heat1" },
-    );
+    manager.events.emit("foliplus:layer:style-changed", { id: "heat1" });
 
     expect(collideToggle.checked).toBe(false);
   });
@@ -311,10 +308,7 @@ describe("LayerUI style panel", () => {
     expect(btn.disabled).toBe(true);
 
     vi.spyOn(manager.layerRegistry, "get").mockReturnValue(undefined);
-    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-changed",
-      { id: "overlay1" },
-    );
+    manager.events.emit("foliplus:layer:style-changed", { id: "overlay1" });
 
     expect(btn.disabled).toBe(true);
   });
@@ -345,7 +339,7 @@ describe("LayerUI style panel", () => {
       styleApply: apply,
       styleDefaultsProvider: () => ({
         labelShow: true,
-        zoom: 1 as unknown as number[],
+        zoom: 1,
       }),
     });
     const scalar = findItem(ui, "heat2");
@@ -493,10 +487,7 @@ describe("LayerUI style panel", () => {
     expect(toggle.checked).toBe(true);
 
     currentLabelShow = false;
-    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-changed",
-      { id: "other-layer" },
-    );
+    manager.events.emit("foliplus:layer:style-changed", { id: "other-layer" });
 
     expect(toggle.checked).toBe(true);
   });
@@ -522,10 +513,7 @@ describe("LayerUI style panel", () => {
     expect(toggle.checked).toBe(true);
 
     provide = () => undefined;
-    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-changed",
-      { id: "heat1" },
-    );
+    manager.events.emit("foliplus:layer:style-changed", { id: "heat1" });
 
     expect(toggle.checked).toBe(true);
   });
@@ -649,10 +637,7 @@ describe("LayerUI style panel", () => {
     expect(formatSelect.value).toBe("comma");
 
     currentFormat = 99;
-    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-changed",
-      { id: "heat1" },
-    );
+    manager.events.emit("foliplus:layer:style-changed", { id: "heat1" });
 
     expect(formatSelect.value).toBe("auto");
   });

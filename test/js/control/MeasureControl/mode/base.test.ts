@@ -168,8 +168,7 @@ describe("wireFinalized — registerFinalized + delete-then-teardown", () => {
     m: MeasureManager,
     o: { id: string; teardown: Mock; removeLayers: Mock; onDelete: Mock },
   ) => wireFinalized(m as WireMgr, m.layers, o);
-  const handles = (m: MeasureManager) =>
-    (m as unknown as { editHandles: Map<string, unknown> }).editHandles;
+  const handles = (m: MeasureManager) => m.editHandles;
 
   const makeOpts = () => ({
     id: "w1",

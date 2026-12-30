@@ -12,12 +12,11 @@ import {
 
 const layers = [{ id: "a", role: "overlay", name: "a" }] as LayerRecord[];
 
-const doc = (): OrderDoc =>
-  ({
-    nodes: {
-      "layer:a": { kind: "layer", rank: "a0", parent: null },
-    },
-  }) as unknown as OrderDoc;
+const doc = (): OrderDoc => ({
+  nodes: {
+    "layer:a": { kind: "layer", rank: "a0", parent: null },
+  },
+});
 
 const ports = (current: OrderDoc) => {
   const calls: string[] = [];

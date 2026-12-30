@@ -542,15 +542,7 @@ describe("LayerController", () => {
         .spyOn(window.localStorage, "setItem")
         .mockImplementation(() => {});
       const beforeView = asDouble<{ lastView: unknown }>(manager).lastView;
-      (
-        manager as unknown as {
-          applyCommand(cmd: {
-            kind: string;
-            doc: unknown;
-            opts: { persist: boolean };
-          }): void;
-        }
-      ).applyCommand({
+      manager.applyCommand({
         kind: "reapply",
         doc: manager.orderDoc,
         opts: { persist: true },

@@ -615,7 +615,7 @@ describe("LayerUI menu", () => {
         bubbles: true,
         cancelable: true,
       });
-      ui.handleKeyDown(event as unknown as KeyboardEvent);
+      ui.handleKeyDown(event);
 
       expect(item.querySelectorAll(".foliplus-layer-more-menu").length).toBe(1);
       expect(toggleSpy).not.toHaveBeenCalled();

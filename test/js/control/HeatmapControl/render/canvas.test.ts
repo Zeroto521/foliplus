@@ -129,9 +129,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
   it("clearHeatmapCanvas drops the layer id from the stored order so a redraw lands on top", () => {
     const m = makeManager();
     const clearPersisted = vi.fn(() => true);
-    (
-      m.map as unknown as { foliplus?: { layerApi?: Record<string, unknown> } }
-    ).foliplus = {
+    m.map.foliplus = {
       layerApi: { clearPersisted },
     };
     m.clearHeatmapCanvas();
@@ -141,7 +139,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
   it("clearHeatmapCanvas tolerates a map without any LayerApi", () => {
     // A stripped map (e.g. before any foliplus wiring) must not throw either.
     const m = makeManager();
-    (m.map as unknown as { foliplus?: unknown }).foliplus = undefined;
+    m.map.foliplus = undefined;
     expect(() => m.clearHeatmapCanvas()).not.toThrow();
   });
 
@@ -150,9 +148,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
     // storage key, so clearSavedConfig alone never reached it.
     const m = makeManager();
     const clearPersisted = vi.fn(() => true);
-    (
-      m.map as unknown as { foliplus?: { layerApi?: Record<string, unknown> } }
-    ).foliplus = {
+    m.map.foliplus = {
       layerApi: { clearPersisted },
     };
     m.clearLayerState();
@@ -161,7 +157,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
 
   it("clearLayerState tolerates a map without any LayerApi", () => {
     const m = makeManager();
-    (m.map as unknown as { foliplus?: unknown }).foliplus = undefined;
+    m.map.foliplus = undefined;
     expect(() => m.clearLayerState()).not.toThrow();
   });
 

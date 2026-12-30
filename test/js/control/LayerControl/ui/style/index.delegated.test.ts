@@ -266,10 +266,7 @@ describe("LayerUI style panel", () => {
 
     color = 42;
     size = "big";
-    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-changed",
-      { id: "heat1" },
-    );
+    manager.events.emit("foliplus:layer:style-changed", { id: "heat1" });
 
     // Non-typed provider values leave the inputs alone.
     expect(colorEl.value).toBe("#ff0000");
@@ -304,10 +301,7 @@ describe("LayerUI style panel", () => {
 
     color = "#00ff00";
     size = 20;
-    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-changed",
-      { id: "heat1" },
-    );
+    manager.events.emit("foliplus:layer:style-changed", { id: "heat1" });
 
     expect(colorEl.value).toBe("#ff0000");
     expect(sizeEl.value).toBe("20");
@@ -376,10 +370,7 @@ describe("LayerUI style panel", () => {
 
     color = "#00ff00";
     size = 20;
-    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-changed",
-      { id: "heat1" },
-    );
+    manager.events.emit("foliplus:layer:style-changed", { id: "heat1" });
 
     expect(colorEl.value).toBe("#00ff00");
     expect(sizeEl.value).toBe("20");
@@ -443,10 +434,7 @@ describe("LayerUI style panel", () => {
     expect(formatSelect.value).toBe("auto");
 
     currentFormat = "int";
-    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-changed",
-      { id: "heat1" },
-    );
+    manager.events.emit("foliplus:layer:style-changed", { id: "heat1" });
 
     expect(formatSelect.value).toBe("int");
   });
@@ -539,7 +527,7 @@ describe("LayerUI style panel", () => {
     const order = [...panel.querySelectorAll("*")];
     expect(
       order.indexOf(panel.querySelector(".foliplus-style-opacity-track")!),
-    ).toBeLessThan(order.indexOf(showToggle as unknown as Element));
+    ).toBeLessThan(order.indexOf(showToggle));
   });
 
   it("gives the Layer section to a delegated layer that publishes only border setters", () => {
@@ -680,10 +668,7 @@ describe("LayerUI style panel", () => {
 
     // Simulate the component's own panel flipping the value and emitting.
     currentLabelShow = false;
-    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-changed",
-      { id: "heat1" },
-    );
+    manager.events.emit("foliplus:layer:style-changed", { id: "heat1" });
 
     expect(toggle.checked).toBe(false);
   });
@@ -706,10 +691,7 @@ describe("LayerUI style panel", () => {
     toggle.focus();
 
     currentLabelShow = false;
-    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-changed",
-      { id: "heat1" },
-    );
+    manager.events.emit("foliplus:layer:style-changed", { id: "heat1" });
 
     // The user is editing this input — the remote value must not overwrite it.
     expect(toggle.checked).toBe(true);

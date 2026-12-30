@@ -18,7 +18,7 @@ import {
 // Leaflet prototypes (Marker / CircleMarker / Circle / Polygon / Polyline /
 // FeatureGroup). The shared setup mock has no real class hierarchy, so this
 // file runs against the real library for its whole scope.
-window.L = RealLeaflet as unknown as typeof window.L;
+window.L = RealLeaflet;
 
 type Feature = GeoJSON.Feature;
 

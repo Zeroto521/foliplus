@@ -46,13 +46,9 @@ const makeHarness = (surfaces: SurfaceStub[] = []) => {
   const part = createAttributionPart({
     surfaceIndexOf: () =>
       asDouble<SurfaceIndex>({
-        getByStamp: (stamp: number) =>
-          byStamp.get(stamp) as unknown as LayerSurface | undefined,
-        values: () => surfaces.values() as unknown as IterableIterator<LayerSurface>,
-        entries: () =>
-          surfaces
-            .map(s => [s.id, s] as unknown as [string, LayerSurface])
-            [Symbol.iterator](),
+        getByStamp: (stamp: number) => byStamp.get(stamp),
+        values: () => surfaces.values(),
+        entries: () => surfaces.map(s => [s.id, s])[Symbol.iterator](),
       }),
     childOwnerOf,
     attributedOwnerOf: () => owner,
@@ -116,7 +112,7 @@ describe("markOwningSurfaceDirty", () => {
     h.childOwnerOf.mockReturnValue(7);
     expect(h.part.markOwningSurfaceDirty(layer)).toBe(true);
     expect(parent.markContentDirty).toHaveBeenCalledTimes(1);
-    expect(h.owner.get(layer)).toBe(parent as unknown as LayerSurface);
+    expect(h.owner.get(layer)).toBe(parent);
   });
 
   it("trusts a remembered owner only after re-confirming ownership", () => {
@@ -137,7 +133,7 @@ describe("markOwningSurfaceDirty", () => {
     h.owner.set(layer, asDouble<LayerSurface>(stale));
     expect(h.part.markOwningSurfaceDirty(layer)).toBe(true);
     expect(stale.markContentDirty).toHaveBeenCalledTimes(1);
-    expect(h.owner.get(layer)).toBe(live as unknown as LayerSurface);
+    expect(h.owner.get(layer)).toBe(live);
   });
 
   it("never steers a mark from a retired remembered owner", () => {

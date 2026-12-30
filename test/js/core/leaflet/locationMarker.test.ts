@@ -352,9 +352,7 @@ describe("createLocationMarker", () => {
       }),
     );
     let live = true;
-    (map as unknown as { hasLayer: (m: unknown) => boolean }).hasLayer = vi.fn(
-      () => live,
-    );
+    map.hasLayer = vi.fn(() => live);
     return {
       marker,
       release: async (addr: string) => {

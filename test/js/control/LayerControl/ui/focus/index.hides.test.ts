@@ -1122,7 +1122,7 @@ describe("LayerUI focus", () => {
         key: "Enter",
         altKey: true,
       });
-      ui.handleKeyDown(event as unknown as KeyboardEvent);
+      ui.handleKeyDown(event);
 
       expect(focusSpy).toHaveBeenCalledWith("overlay1");
 
@@ -1144,7 +1144,7 @@ describe("LayerUI focus", () => {
         key: "Enter",
         altKey: false,
       });
-      ui.handleKeyDown(event as unknown as KeyboardEvent);
+      ui.handleKeyDown(event);
 
       expect(focusSpy).not.toHaveBeenCalled();
 
@@ -1169,7 +1169,7 @@ describe("LayerUI focus", () => {
         key: "Enter",
         altKey: true,
       });
-      ui.handleKeyDown(event as unknown as KeyboardEvent);
+      ui.handleKeyDown(event);
 
       expect(focusSpy).toHaveBeenCalledWith("overlay1");
 

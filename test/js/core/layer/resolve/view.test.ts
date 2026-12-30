@@ -108,7 +108,7 @@ describe("mergeOrderDocs", () => {
     const saved = {
       nodes: { "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" } },
       filters: { a: { [FILTER_SOURCE.GENERIC]: { touched: true, value: null } } },
-    } as unknown as OrderDoc;
+    };
     const merged = mergeOrderDocs(saved, defaults);
     expect("filters" in merged).toBe(false);
   });

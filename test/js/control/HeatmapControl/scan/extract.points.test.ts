@@ -72,10 +72,7 @@ const inheritedPointLeaf = (
   lng: number,
   parentFeature: GeoJSON.Feature,
 ): L.Layer => {
-  const leaf = pointLeaf(window.L.CircleMarker, lat, lng) as unknown as Record<
-    string,
-    unknown
-  >;
+  const leaf = pointLeaf(window.L.CircleMarker, lat, lng);
   leaf._eventParents = { 1: { feature: parentFeature } };
   return asLayer(leaf);
 };
@@ -183,7 +180,7 @@ describe("Heatmap source scan follows consumable points, not the panel type", ()
       { type: "GeometryCollection", geometries: [] },
       { value: 7 },
     );
-    const pathMember = polylineLeaf(8) as unknown as Record<string, unknown>;
+    const pathMember = polylineLeaf(8);
     pathMember._eventParents = { 1: { feature: collection } };
     boxes.inherited.children.push(
       inheritedPointLeaf(26, 119, multiPoint),

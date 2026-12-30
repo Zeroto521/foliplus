@@ -70,7 +70,7 @@ describe("LayerApi filter runtime across standalone and LayerController", () => 
       beforeController: m => {
         // LayerPersistence reads/writes the IIFE-bound map; in this fixture the
         // map is local, so point the ambient binding at it for this scenario.
-        (window as unknown as { map: unknown }).map = m;
+        window.map = m;
         standalone = ensureLayerApi(m);
         expect(standalone.isLayerControlMounted).toBe(false);
         standalone.registerFilterHost({
@@ -146,7 +146,7 @@ describe("LayerApi filter runtime across standalone and LayerController", () => 
   it("clears a persisted generic filter on delete even when the layer had no generic host, so a re-add cannot resurrect it", () => {
     const { manager, map } = initFixture({
       beforeController: m => {
-        (window as unknown as { map: unknown }).map = m;
+        window.map = m;
         layerIntentDomainOf(m, SEED_WRITER).submitSync(
           () =>
             ({

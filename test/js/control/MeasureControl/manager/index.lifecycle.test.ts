@@ -566,8 +566,7 @@ describe("MeasureManager — label cleanup", () => {
     const offModeChange = vi.fn();
     const offLayerRetired = vi.fn();
     manager.offModeChange = offModeChange;
-    (manager as unknown as { offLayerRetired: () => void }).offLayerRetired =
-      offLayerRetired;
+    manager.offLayerRetired = offLayerRetired;
 
     manager.destroy();
 

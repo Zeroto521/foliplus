@@ -26,10 +26,7 @@ describe("LayerController isRetired", () => {
       id,
       entry,
     );
-  const entryOf = (id: string): unknown =>
-    (
-      manager as unknown as { layerRegistry: { get(id: string): unknown } }
-    ).layerRegistry.get(id);
+  const entryOf = (id: string): unknown => manager.layerRegistry.get(id);
 
   it("retires an entry by identity, not by a permanent id ban", () => {
     const first = entryOf("overlay1");

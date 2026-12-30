@@ -546,7 +546,7 @@ describe("ui derived-state coherence — tree connector (delete path)", () => {
 const makeAuthorUi = (): LayerUI => {
   const ui = Object.create(LayerUI.prototype) as LayerUI;
   asDouble<{ authorDefaults: Map<string, boolean> }>(ui).authorDefaults = new Map();
-  (ui as unknown as { bumpPanelVersion: () => void }).bumpPanelVersion = vi.fn();
+  ui.bumpPanelVersion = vi.fn();
   return ui;
 };
 

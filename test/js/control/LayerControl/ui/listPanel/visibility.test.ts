@@ -92,7 +92,7 @@ const fixture = () => {
     options: { maxZoom: 18 },
     _paneRenderers: {},
     attributionControl: { _attributions: {}, _update: vi.fn() },
-  } as unknown as FixtureMap & Record<string, unknown>;
+  };
 
   const layers = [
     { id: "overlay1", name: "Points", role: "overlay", layer: layerFixture() },
@@ -728,7 +728,7 @@ describe("DOM order diverges from registry order", () => {
       _paneRenderers: {},
       options: { maxZoom: 18 },
       attributionControl: { _attributions: {}, _update: vi.fn() },
-    } as unknown as FixtureMap & Record<string, unknown>;
+    };
 
     const layers = [
       { id: "A", name: "Layer A", role: "overlay", layer: layerFixture() },
@@ -909,7 +909,7 @@ describe("toggleAll base group", () => {
       _paneRenderers: {},
       options: { maxZoom: 18 },
       attributionControl: { _attributions: {}, _update: vi.fn() },
-    } as unknown as FixtureMap & Record<string, unknown>;
+    };
 
     const layers: LayerSeed[] = [
       { id: "B1", name: "Base 1", role: "base", layer: layerFixture() },
@@ -1634,7 +1634,7 @@ describe("visibility coverage edges", () => {
     row.setAttribute(CONST.DATA.ROLE, "overlay");
     row.appendChild(cb);
     document.body.appendChild(row);
-    (ui as unknown as { c: { uiContainer: HTMLElement | null } }).c.uiContainer = null;
+    ui.c.uiContainer = null;
     expect(() => ui.handleChange(asDouble<Event>({ target: cb }))).not.toThrow();
   });
 

@@ -70,9 +70,7 @@ describe("desiredAttribution", () => {
     const { manager, map } = createLayerControllerFixture();
     map.hasLayer.mockReturnValue(true);
     const info = manager.layerRegistry.get("base1")!;
-    const layer = manager.findLayer(info) as unknown as {
-      getContainer: () => HTMLElement | null;
-    };
+    const layer = manager.findLayer(info);
     const face = document.createElement("div");
     layer.getContainer = () => face;
     expect(manager.desiredAttribution()).toBe("© OpenStreetMap");

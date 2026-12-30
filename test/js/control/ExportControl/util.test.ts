@@ -120,7 +120,7 @@ describe("loadImageBitmap", () => {
   beforeEach(async () => {
     globalThis.AbortSignal = Object.assign(globalThis.AbortSignal || {}, {
       timeout: () => ({}),
-    }) as unknown as typeof AbortSignal;
+    });
     window.CONFIG = { ...window.CONFIG, name: "ExportControl", timeout: 7500 };
   });
 
@@ -158,7 +158,7 @@ describe("loadImageBitmap", () => {
     globalThis.fetch = makeFetchOk();
     globalThis.createImageBitmap = vi.fn(() =>
       Promise.reject(new Error("decode failed")),
-    ) as unknown as typeof createImageBitmap;
+    );
     const result = await loadImageBitmap("https://example.com/b.png");
     expect(result).toBeNull();
   });
@@ -171,7 +171,7 @@ describe("loadImageBitmap", () => {
     globalThis.createImageBitmap = vi
       .fn()
       .mockResolvedValueOnce(bitmap1)
-      .mockResolvedValueOnce(bitmap2) as unknown as typeof createImageBitmap;
+      .mockResolvedValueOnce(bitmap2);
     const first = await loadImageBitmap("https://example.com/a.png");
     const second = await loadImageBitmap("https://example.com/a.png");
     expect(first).toBe(bitmap1);

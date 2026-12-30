@@ -164,7 +164,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     const bare = {
       bumpPanelVersion: vi.fn(),
       intentStore: makeStore({}, { overlay1: ["visible", "zoomRange"] }),
-    } as unknown as LayerUI;
+    };
 
     bare.intentStore.unmark("overlay1", "zoomRange");
 
@@ -207,7 +207,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
         persistence: { schedule: vi.fn() },
         label: { configEntries: () => [] },
       },
-    } as unknown as LayerUI;
+    };
 
     bare.intentStore.mark("overlay1", asInvalidInput<LayerOverride>("futureDim"));
 
@@ -330,7 +330,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
       intentStore: makeStore(),
       c: { persistence: { schedule: vi.fn() } },
       log: createLogger("LayerControl"),
-    } as unknown as LayerUI;
+    };
 
     expect(bare.intentStore.mark("overlay1", "borderColor")).toBe(false);
     expect(bare.intentStore.mark("overlay1", "borderWeight")).toBe(false);
@@ -450,7 +450,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
           ],
         },
       },
-    } as unknown as LayerUI;
+    };
 
     const states = bare.intentStore.toPersisted(
       Object.fromEntries(bare.c.label.configEntries()),
@@ -923,12 +923,7 @@ describe("dropPersistedLayerState version funnel", () => {
     // row-drop funnel in state.ts — this is its single-source kill test.
     const { manager, ui } = initFixture();
     ui.setVisibleIntent("overlay1", false, false);
-    const slot = vi
-      .spyOn(
-        manager as unknown as { deleteOrderSlot: (id: string) => boolean },
-        "deleteOrderSlot",
-      )
-      .mockReturnValue(false);
+    const slot = vi.spyOn(manager, "deleteOrderSlot").mockReturnValue(false);
     const bump = vi.spyOn(ui, "bumpPanelVersion");
 
     expect(manager.dropPersistedLayerState("overlay1")).toBe(true);

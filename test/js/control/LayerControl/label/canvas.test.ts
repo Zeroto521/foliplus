@@ -24,7 +24,7 @@ let ctx: ReturnType<typeof makeCtx>;
 beforeEach(() => {
   ctx = makeCtx();
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(ctx);
-  (window.L as unknown as { DomUtil: unknown }).DomUtil = {
+  window.L.DomUtil = {
     getPosition: vi.fn(() => ({ x: 10, y: 20 })),
   };
 });

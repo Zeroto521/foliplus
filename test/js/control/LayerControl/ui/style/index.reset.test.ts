@@ -136,10 +136,7 @@ describe("LayerUI style panel", () => {
     expect(btn.disabled).toBe(true);
 
     ui.intentStore.set("overlay1", "opacity", 0.4);
-    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-changed",
-      { id: "overlay1" },
-    );
+    manager.events.emit("foliplus:layer:style-changed", { id: "overlay1" });
 
     expect(btn.disabled).toBe(false);
     expect(btn.getAttribute("aria-disabled")).toBe("false");

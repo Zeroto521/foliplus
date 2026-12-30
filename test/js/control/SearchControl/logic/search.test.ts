@@ -403,7 +403,7 @@ describe("searchAddress", () => {
     vi.mocked(window.foliplus.geocode).mockResolvedValue({
       lat: 30.2,
       lng: 120.5,
-      displayName: null as unknown as string,
+      displayName: null,
     });
     const ctrl: any = {
       ...ctx(),

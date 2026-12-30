@@ -131,7 +131,7 @@ describe("ViewParser", () => {
         },
         "layer:x": { kind: ORDER_KIND.LAYER, parent: "group:g", rank: "a0" },
       },
-    } as unknown as OrderDoc;
+    };
     expect(isOrderDoc(doc)).toBe(true);
     const view = resolveOrderView(doc, []);
     expect(view.rows.overlay).toEqual([]);

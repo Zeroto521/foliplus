@@ -111,11 +111,8 @@ describe("ui/color", () => {
       { id: "base_2", role: "base" },
     ]);
     const tilePane = { classList: { add: vi.fn(), remove: vi.fn() } };
-    (ui.c.map as unknown as { getPane: () => typeof tilePane }).getPane = () =>
-      tilePane;
-    const removeLayer = (
-      ui.c.map as unknown as { removeLayer: ReturnType<typeof vi.fn> }
-    ).removeLayer;
+    ui.c.map.getPane = () => tilePane;
+    const removeLayer = ui.c.map.removeLayer;
     removeLayer.mockClear();
 
     showSolidBasemap(ui, "#ff0000");

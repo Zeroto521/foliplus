@@ -12,7 +12,7 @@ import {
 
 const layers = [{ id: "a", role: "overlay", name: "a" }] as LayerRecord[];
 
-const empty = (): OrderDoc => ({ nodes: {} }) as unknown as OrderDoc;
+const empty = (): OrderDoc => ({ nodes: {} });
 
 const docWith = (node: Record<string, unknown>): OrderDoc =>
   asDouble<OrderDoc>({ nodes: { "layer:a": node } });

@@ -150,7 +150,7 @@ describe("doc edges", () => {
     } as OrderDoc["nodes"]);
     const out = sanitizeOrderDoc(d);
     expect(out).not.toBeNull();
-    const node = out!.nodes["layer:a"] as unknown as Record<string, unknown>;
+    const node = out!.nodes["layer:a"];
     expect(node.kind).toBe(ORDER_KIND.LAYER);
     expect(Object.hasOwn(node, "unexpected")).toBe(false);
     // A legal folder node keeps exactly its known fields.

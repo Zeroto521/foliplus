@@ -47,9 +47,9 @@ const makeDeps = (opts?: {
   const getUI = () =>
     opts?.withUI === false
       ? undefined
-      : ({
+      : {
           bumpPanelVersion: vi.fn(),
-        } as unknown as HostDeps["getUI"] extends () => infer R ? R : never);
+        };
   const deps = asDouble<HostDeps>({
     layerRegistry: {
       get: () => entry,
@@ -58,10 +58,7 @@ const makeDeps = (opts?: {
     events: {} as HostDeps["events"],
     getUI,
     getLayer: () => featureLeaf,
-    getFeatures: () =>
-      opts?.noFeatures
-        ? null
-        : (features as unknown as ReturnType<HostDeps["getFeatures"]>),
+    getFeatures: () => (opts?.noFeatures ? null : features),
     cache,
     hiddenIndex,
     leafClassCache: {} as HostDeps["leafClassCache"],
@@ -195,7 +192,7 @@ describe("createFilterHost — explicit deps, one funnel", () => {
     const deps = {
       ...base.deps,
       getLayer: () => group,
-    } as unknown as HostDeps;
+    };
     const host = createFilterHost(deps);
     expect(host.hasFields("a")).toBe(true);
     expect(host.hasFields("a")).toBe(true);

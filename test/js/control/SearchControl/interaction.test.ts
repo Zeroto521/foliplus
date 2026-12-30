@@ -267,7 +267,7 @@ describe("bindEvents", () => {
     // shared ensureActiveVisible contract is observable at the SearchControl
     // surface (the cursor's paint step owns it).
     const spy = vi.fn();
-    (two as unknown as { scrollIntoView: (o?: unknown) => void }).scrollIntoView = spy;
+    two.scrollIntoView = spy;
     bindEvents(ctrl);
     ctrl.inp.dispatchEvent(
       new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
@@ -367,7 +367,7 @@ describe("bindEvents", () => {
   it("Enter in addr mode triggers an address search", () => {
     window.foliplus.geocode = vi.fn(() =>
       Promise.resolve({ lng: 2.3, lat: 48.8, displayName: "Paris" }),
-    ) as unknown as typeof window.foliplus.geocode;
+    );
     const ctrl = makeCtrl();
     ctrl.mode = "addr";
     ctrl.panelWrap = dom.el("div");

@@ -232,7 +232,7 @@ function makeCtrl(
   // initScan reaches the map via ctrl.mgr.map — mirror the window.map foliplus
   // stub (LayerApi + showHint) onto the manager's map so the API and hint
   // paths resolve to the same mocks the tests stub.
-  (mgr.map as unknown as { foliplus?: unknown }).foliplus = window.map.foliplus;
+  mgr.map.foliplus = window.map.foliplus;
   return {
     mgr,
     timers: createTimers(),
@@ -361,9 +361,7 @@ export const fsSize = (m: HeatmapManager) =>
     .filter((s: string) => fsGet(m, s) !== undefined).length;
 /** A real Marker instance the controller's leaf walk accepts. */
 export const makeMarker = (value: number) => {
-  const marker = new (
-    window.L.Marker as unknown as new () => Record<string, unknown>
-  )();
+  const marker = new window.L.Marker();
   marker.options = {};
   marker.value = value;
   marker.feature = { properties: {} };

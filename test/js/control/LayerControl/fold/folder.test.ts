@@ -59,7 +59,7 @@ describe("pruneFolderFolds", () => {
   it("drops a malformed folder key instead of throwing", () => {
     const doc = {
       nodes: {},
-    } as unknown as Parameters<typeof pruneFolderFolds>[1];
+    };
     expect(pruneFolderFolds({ "folder:broken": true }, doc)).toEqual({});
   });
 
@@ -146,10 +146,7 @@ describe("authorFoldedKeys", () => {
 
   it("skips null / non-array entries and unknown role keys (tolerant derivation)", () => {
     const keys = authorFoldedKeys({
-      overlay: [
-        null as unknown as { name: string; isFolded?: boolean },
-        { name: "边界", isFolded: true },
-      ],
+      overlay: [null, { name: "边界", isFolded: true }],
       base: [],
       unknownRole: [{ name: "幽灵", isFolded: true }],
     } as FolderDefaults);
@@ -161,9 +158,9 @@ describe("authorFoldedKeys", () => {
   // wholesale rather than iterated as if it were entries.
   it("skips a role section that is not an array (tolerant derivation)", () => {
     const keys = authorFoldedKeys({
-      overlay: "业务数据" as unknown as { name: string; isFolded?: boolean }[],
+      overlay: asInvalidInput<{ name: string; isFolded?: boolean }[]>("业务数据"),
       base: [{ name: "底图", isFolded: true }],
-    } as unknown as FolderDefaults);
+    });
     expect(keys).toEqual(new Set(["folder:base:底图"]));
   });
 });

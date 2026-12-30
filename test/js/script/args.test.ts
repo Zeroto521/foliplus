@@ -219,7 +219,7 @@ describe("isEntry", () => {
   it("is false for null and the empty string", () => {
     // The old `pathToFileURL(process.argv[1] ?? "")` shape resolved "" to the
     // cwd, which could only ever compare false by accident.
-    expect(isEntry(selfUrl, null as unknown as string)).toBe(false);
+    expect(isEntry(selfUrl, null)).toBe(false);
     expect(isEntry(selfUrl, "")).toBe(false);
   });
 

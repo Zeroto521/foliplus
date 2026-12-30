@@ -82,7 +82,7 @@ const makeMap = () => {
   };
   // The plan records where mapPane sat while planning (the pan fast path
   // translates by the delta). Tests move it by overwriting this stub.
-  (window.L as unknown as { DomUtil: unknown }).DomUtil = {
+  window.L.DomUtil = {
     getPosition: () => ({ x: 0, y: 0 }),
   };
   return { container, panes, mapPane, map };
@@ -823,7 +823,7 @@ describe("LabelManager — render & plan", () => {
 
   it("paints nothing when the layer is not on the map", () => {
     const { map } = makeMap();
-    (map as unknown as { hasLayer: () => boolean }).hasLayer = () => false;
+    map.hasLayer = () => false;
     const mgr = new LabelManager({
       config: window.CONFIG,
       map,
@@ -898,7 +898,7 @@ describe("LabelManager — render & plan", () => {
   it("translates the last plan on pan instead of re-planning", async () => {
     const { map } = makeMap();
     let panePos = { x: 0, y: 0 };
-    (window.L as unknown as { DomUtil: unknown }).DomUtil = {
+    window.L.DomUtil = {
       getPosition: () => panePos,
     };
     const proj = vi.spyOn(map, "latLngToContainerPoint");
@@ -962,7 +962,7 @@ describe("LabelManager — render & plan", () => {
   it("re-plans on moveend after a pan", async () => {
     const { map } = makeMap();
     let panePos = { x: 0, y: 0 };
-    (window.L as unknown as { DomUtil: unknown }).DomUtil = {
+    window.L.DomUtil = {
       getPosition: () => panePos,
     };
     const proj = vi.spyOn(map, "latLngToContainerPoint");
@@ -1160,9 +1160,7 @@ describe("LabelManager — render & plan", () => {
 
   it("culls anchors far outside the viewport before laying out the text", () => {
     const { map } = makeMap();
-    (
-      map as unknown as { latLngToContainerPoint: () => unknown }
-    ).latLngToContainerPoint = () => ({ x: -10000, y: -10000 });
+    map.latLngToContainerPoint = () => ({ x: -10000, y: -10000 });
     const mgr = new LabelManager({
       config: window.CONFIG,
       map,
@@ -1227,7 +1225,7 @@ describe("LabelManager — render & plan", () => {
     });
     mgr.setConfig("a", CONFIG);
     mgr.renderLabels("a");
-    const off = map.off as unknown as ReturnType<typeof vi.fn>;
+    const off = map.off;
 
     mgr.destroy();
 
@@ -1302,7 +1300,7 @@ describe("LabelManager — render & plan", () => {
   it("re-plans a layer whose stored plan is missing during a pan", async () => {
     const { map } = makeMap();
     let panePos = { x: 0, y: 0 };
-    (window.L as unknown as { DomUtil: unknown }).DomUtil = {
+    window.L.DomUtil = {
       getPosition: () => panePos,
     };
     const proj = vi.spyOn(map, "latLngToContainerPoint");
@@ -1384,7 +1382,7 @@ describe("LabelManager — render & plan", () => {
     mgr.renderLabels("a");
 
     const c = canvas();
-    const on = map.on as unknown as ReturnType<typeof vi.fn>;
+    const on = map.on;
     const zoomStart = on.mock.calls.find(call => call[0] === "zoomstart")?.[1];
     const zoomEnd = on.mock.calls.find(call => call[0] === "zoomend")?.[1];
     expect(zoomStart).toBeTypeOf("function");
@@ -1482,7 +1480,7 @@ describe("a layer that gains labelable content gets the stored intent on its new
     map.createPane = vi.fn((name?: string) => paneFor(name ?? ""));
     map.getPanes = vi.fn(() => ({ mapPane: document.createElement("div") }));
     map.latLngToContainerPoint = vi.fn(() => ({ x: 10, y: 20 }));
-    (window.L as unknown as { DomUtil: unknown }).DomUtil = {
+    window.L.DomUtil = {
       getPosition: () => ({ x: 0, y: 0 }),
     };
 
@@ -1694,7 +1692,7 @@ describe("LabelManager — clearing labels drops their pan plan", () => {
 
   /** Run the bound move handler and let its throttled frame land. */
   const pan = async (map: L.Map): Promise<void> => {
-    const move = (map.on as unknown as ReturnType<typeof vi.fn>).mock.calls.find(
+    const move = asDouble<ReturnType<typeof vi.fn>>(map.on).mock.calls.find(
       call => call[0] === "move",
     )![1] as () => void;
     move();
@@ -1702,7 +1700,7 @@ describe("LabelManager — clearing labels drops their pan plan", () => {
   };
 
   const paneDom = (get: () => { x: number; y: number }) => {
-    (window.L as unknown as { DomUtil: unknown }).DomUtil = {
+    window.L.DomUtil = {
       getPosition: get,
     };
   };
@@ -1831,12 +1829,12 @@ describe("LabelManager — a map whose mapPane is absent", () => {
   // and a pan with no mapPane cannot read a position. Each must fall back
   // rather than skip state (an origin-less plan is healed by the next pan).
   const moveHandler = (map: L.Map): (() => void) =>
-    (map.on as unknown as ReturnType<typeof vi.fn>).mock.calls.find(
+    asDouble<ReturnType<typeof vi.fn>>(map.on).mock.calls.find(
       call => call[0] === "move",
     )![1] as () => void;
 
   const updateHandler = (map: L.Map): (() => void) =>
-    (map.on as unknown as ReturnType<typeof vi.fn>).mock.calls.find(
+    asDouble<ReturnType<typeof vi.fn>>(map.on).mock.calls.find(
       call => call[0] === "moveend",
     )![1] as () => void;
 
@@ -1844,7 +1842,7 @@ describe("LabelManager — a map whose mapPane is absent", () => {
     new Promise(resolve => requestAnimationFrame(() => resolve(null)));
 
   const panePos = (get: () => { x: number; y: number }): void => {
-    (window.L as unknown as { DomUtil: unknown }).DomUtil = {
+    window.L.DomUtil = {
       getPosition: get,
     };
   };
@@ -1963,7 +1961,7 @@ describe("LabelManager — one plan record per layer", () => {
     asDouble<{ canvases: Map<string, unknown> }>(mgr).canvases;
 
   const moveHandler = (map: L.Map): (() => void) =>
-    (map.on as unknown as ReturnType<typeof vi.fn>).mock.calls.find(
+    asDouble<ReturnType<typeof vi.fn>>(map.on).mock.calls.find(
       call => call[0] === "move",
     )![1] as () => void;
 
@@ -1971,7 +1969,7 @@ describe("LabelManager — one plan record per layer", () => {
     new Promise(resolve => requestAnimationFrame(() => resolve(null)));
 
   const panePos = (get: () => { x: number; y: number }): void => {
-    (window.L as unknown as { DomUtil: unknown }).DomUtil = {
+    window.L.DomUtil = {
       getPosition: get,
     };
   };

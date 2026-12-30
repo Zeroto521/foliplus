@@ -136,7 +136,7 @@ describe("ExportControl entry -- destroying mid-export", () => {
   let ctrl: CapturedControl;
 
   beforeAll(async () => {
-    (window as unknown as { CONFIG: unknown }).CONFIG = {
+    window.CONFIG = {
       name: "ExportControl",
       position: "topleft",
       localeCode: "en",
@@ -147,9 +147,9 @@ describe("ExportControl entry -- destroying mid-export", () => {
       filename: "map",
       quality: 0.9,
     };
-    (window as unknown as { L: unknown }).L = { Control: MockControl };
+    window.L = { Control: MockControl };
     mockMap = new MockMap();
-    (window as unknown as { map: unknown }).map = mockMap;
+    window.map = mockMap;
     vi.resetModules();
     // Everything below is imported after the reset, so it shares one fresh
     // module graph. The owner table says a real LayerControl is here (not the

@@ -83,9 +83,7 @@ describe("MeasureManager — registerLabel lifecycle", () => {
     flushRaf();
     const initialCalls = placeLabels.mock.calls.length;
 
-    const moveendCall = (map.on.mock.calls as unknown as [string, () => void][]).find(
-      ([ev]) => ev === "moveend",
-    )![1];
+    const moveendCall = map.on.mock.calls.find(([ev]) => ev === "moveend")![1];
 
     moveendCall();
     flushRaf();
@@ -116,9 +114,7 @@ describe("MeasureManager — registerLabel lifecycle", () => {
     flushRaf();
     expect((placeLabels.mock.calls as unknown[][])[0][2] as boolean).toBe(true);
 
-    const moveendCall = (map.on.mock.calls as unknown as [string, () => void][]).find(
-      ([ev]) => ev === "moveend",
-    )![1];
+    const moveendCall = map.on.mock.calls.find(([ev]) => ev === "moveend")![1];
 
     manager.setLabelCollide(false);
     moveendCall();
