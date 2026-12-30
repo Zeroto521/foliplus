@@ -299,10 +299,15 @@ describe("sessionMethods — export events", () => {
 
   it("onRenderError tolerates an error with no message", () => {
     // `err.message || ""` keeps the fail hint from reading "undefined" when a
-    // render failure carries no message (some browsers throw bare objects /
-    // Error("")). The hint is still the failure text, just without a tail.
+    // render failure carries no message. The targeted regression is a bare
+    // throw / an Error whose `message` is `undefined` (not an empty string):
+    // an empty `message` would never render "undefined", so it cannot pin the
+    // `|| ""` fallback. The hint is still the failure text, just without a tail.
     const hideEls = document.querySelectorAll("div");
-    manager.onRenderError(new Error(""), hideEls);
+    const bareMessage = Object.assign(new Error("render fail"), {
+      message: undefined,
+    });
+    manager.onRenderError(bareMessage, hideEls);
     expect(manager.showGlobalHint).toHaveBeenCalledWith(
       expect.stringContaining("err_export_failed"),
       expect.any(Number),
