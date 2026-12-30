@@ -105,6 +105,12 @@ ALLOWLIST: dict[tuple[str, str], str] = {
         "implementation rule therefore excepts it (a constant whose position "
         "is forced by a preceding class it evaluates)"
     ),
+    ("foliplus/_config_schema/tag.py", "SHAPE_TAG_VALUES"): (
+        "derived from the ShapeTag enum members (their values), so it must "
+        "follow the ShapeTag class it evaluates; the guard's data-before-"
+        "implementation rule therefore excepts it (a constant whose position "
+        "is forced by a preceding class it evaluates)"
+    ),
     ("foliplus/_config_schema/spec.py", "ControlSchema"): (
         "owned by in-flight refactor/py-naming-b1 (#2634); type alias "
         "(Annotated/Union), not a runtime data constant; placement lands there"
