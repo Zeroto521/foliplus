@@ -343,6 +343,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the Python floor, the CI python matrix boundary pair, setup-node's package.json pin source, and the engines.node / @types/node / .nvmrc majors keep one relation each, failing closed when a field cannot be parsed",
   "global-surface-contract":
     "the flat window.foliplus surface is one source of truth (script/build/global-surface.mjs) pinned against the runtime Object.assign keys, scan-registry public modules, the Foliplus interface members, the public-api page table and the setup mock — a member added or removed in only one of the five places is RED",
+  "workflow-uses-pin":
+    "every external GitHub Actions uses: ref in .github is a full 40-char commit SHA (T22); a moving major tag is RED and local ./ or docker:// refs are not collected",
 };
 
 export { GUARD_TREE_SUBJECTS };
