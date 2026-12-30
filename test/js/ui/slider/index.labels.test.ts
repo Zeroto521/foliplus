@@ -1,5 +1,4 @@
-import { asInvalidInput } from "#test/fixture.js";
-import { asDouble } from "#test/fixture.js";
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SLIDER_CLASS, Slider, type SliderOptions, sliderOf } from "#ui/index.js";
 

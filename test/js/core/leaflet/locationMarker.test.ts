@@ -1,5 +1,4 @@
-import { asInvalidInput } from "#test/fixture.js";
-import { asDouble } from "#test/fixture.js";
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import type { Map as LeafletMap } from "leaflet";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createLocationMarker } from "#core/leaflet/index.js";

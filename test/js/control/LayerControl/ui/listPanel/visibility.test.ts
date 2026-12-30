@@ -2,8 +2,7 @@ import {
   type LayerSeed,
   createController,
 } from "#test/control/LayerControl/controller.fixture.js";
-import { asInvalidInput } from "#test/fixture.js";
-import { asDouble } from "#test/fixture.js";
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import {
   TEST_ENV,
   attachedPanel,

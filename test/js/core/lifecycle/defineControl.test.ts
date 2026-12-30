@@ -1,5 +1,4 @@
-import { configFactoryFor } from "#test/fixture.js";
-import { asDouble } from "#test/fixture.js";
+import { asDouble, configFactoryFor } from "#test/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createControlEnv, defineControl } from "#core/lifecycle/index.js";
 import { registerHintIcon } from "#core/overlay/index.js";

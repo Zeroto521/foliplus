@@ -1,6 +1,5 @@
 // test/js/control/LayerControl/ui/style/index.defaults — delegated reset against component defaults.
-import { asInvalidInput } from "#test/fixture.js";
-import { asDouble } from "#test/fixture.js";
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { findItem, initFixture } from "../fixture.js";
 import { keepBubble, restoreBubble } from "./index.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

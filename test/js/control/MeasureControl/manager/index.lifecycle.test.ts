@@ -1,6 +1,5 @@
 // MeasureManager aspect tests: lifecycle. Split from the canonical suite; shared builders live in manager.fixture.ts.
-import { asInvalidInput } from "#test/fixture.js";
-import { asDouble } from "#test/fixture.js";
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { makeManager, resetMeasureControlState } from "../fixture.js";
 import { createLabelFixture, finalizeDistance } from "./index.fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
