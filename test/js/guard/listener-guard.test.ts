@@ -65,8 +65,8 @@ const FILE_WHITELIST: readonly {
   // guard enforces; exempting them is self-referential.
   {
     file: "foliplus/js/ui/listbox/listCursor.ts",
-    line: 290,
-    lines: [290, 292, 296],
+    line: 291,
+    lines: [291, 293, 297],
     reason: "option-row keydown binding is paired with destroy() cleanup",
   },
   {
@@ -113,8 +113,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/ui/listbox/listbox.ts",
-    line: 343,
-    lines: [343, 362, 749, 750, 751, 780, 781, 782],
+    line: 344,
+    lines: [344, 363, 750, 751, 752, 781, 782, 783],
     reason: "row focus/click listeners are unbound with the listbox",
   },
   {
@@ -125,8 +125,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/ui/slider/index.ts",
-    line: 617,
-    lines: [617, 618, 619, 620, 621, 626, 628, 629, 630, 631],
+    line: 618,
+    lines: [618, 619, 620, 621, 622, 627, 629, 630, 631, 632],
     reason: "pointer/key listeners are bound to the slider's own track",
   },
   // Controls: each entry names the listener that the component owns.
