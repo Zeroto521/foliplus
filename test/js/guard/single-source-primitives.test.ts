@@ -307,7 +307,7 @@ const PRIMITIVES: Primitive[] = [
         exceptions: [
           {
             file: "core/event/producer.ts",
-            line: 211,
+            line: 207,
             reason:
               "preserves a caller's null prototype while freezing a deep payload copy; it is not a dictionary factory and its other branch builds a plain object",
           },
