@@ -7,9 +7,8 @@
 import type { FilterCache } from "../filterCache.js";
 import type { LayerOrchestration } from "../orchestration.js";
 import {
+  EVENT_ORIGIN,
   type EventOrigin,
-  ORIGIN_KIND,
-  PROGRAMMATIC_VIA,
   type SettledOperation,
   VIEW_CHANGE_HINT_KIND,
   type ViewChangeHint,
@@ -222,10 +221,7 @@ const createPresenceRegister = (deps: PresenceRegisterDeps) => {
         announceViewChange(
           [{ kind: VIEW_CHANGE_HINT_KIND.MEMBERSHIP, key: opts.id }],
           operation,
-          {
-            kind: ORIGIN_KIND.PROGRAMMATIC,
-            via: PROGRAMMATIC_VIA.INIT,
-          },
+          EVENT_ORIGIN.INIT,
         );
       } else {
         // Re-registration is how the API says "this layer's content changed",
@@ -235,10 +231,7 @@ const createPresenceRegister = (deps: PresenceRegisterDeps) => {
         announceViewChange(
           [{ kind: VIEW_CHANGE_HINT_KIND.ROW, key: opts.id }],
           operation,
-          {
-            kind: ORIGIN_KIND.PROGRAMMATIC,
-            via: PROGRAMMATIC_VIA.REFRESH,
-          },
+          EVENT_ORIGIN.REFRESH,
         );
       }
       // That view fan-out is this registration's first side effect: a throw
@@ -262,10 +255,7 @@ const createPresenceRegister = (deps: PresenceRegisterDeps) => {
       announceViewChange(
         [{ kind: VIEW_CHANGE_HINT_KIND.ROW, key: opts.id }],
         operation,
-        {
-          kind: ORIGIN_KIND.PROGRAMMATIC,
-          via: PROGRAMMATIC_VIA.REFRESH,
-        },
+        EVENT_ORIGIN.REFRESH,
       );
       // The registration changed row structure: the derived state (role
       // count / tri-state / tree connectors) is re-derived through the

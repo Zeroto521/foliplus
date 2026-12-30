@@ -36,13 +36,7 @@ import {
   createFilterStore,
   memoryAdapter,
 } from "./filterStore.js";
-import {
-  EVENTS,
-  ORIGIN_KIND,
-  PROGRAMMATIC_VIA,
-  ensureEvents,
-  publish,
-} from "#core/event/index.js";
+import { EVENTS, EVENT_ORIGIN, ensureEvents, publish } from "#core/event/index.js";
 import { perMap } from "#core/perMap.js";
 import { createLogger } from "#platform/log.js";
 
@@ -142,12 +136,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
     const ids = [...pendingChanges];
     pendingChanges.clear();
     for (const id of ids) {
-      publish(
-        events,
-        EVENTS.LAYER_FILTER_CHANGED,
-        { id },
-        { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
-      );
+      publish(events, EVENTS.LAYER_FILTER_CHANGED, { id }, EVENT_ORIGIN.PROGRAMMATIC);
     }
   };
   /** Run one store write and record its layer for the outer dispatch's single

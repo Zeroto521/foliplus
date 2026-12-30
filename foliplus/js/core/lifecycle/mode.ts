@@ -9,9 +9,8 @@
 // plus the suspendMapInteractions lock). Different layers — do not merge.
 import {
   EVENTS,
+  EVENT_ORIGIN,
   type EventBus,
-  INTENT_VIA,
-  ORIGIN_KIND,
   ensureEvents,
   publish,
 } from "../event/index.js";
@@ -90,7 +89,7 @@ class ModeManager {
         component: owner,
         mode,
       } satisfies ModeChangePayload,
-      { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
+      EVENT_ORIGIN.PANEL,
     );
   }
 

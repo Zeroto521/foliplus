@@ -8,9 +8,8 @@ import type { createCounts } from "../count.js";
 import type { FilterCache } from "../filterCache.js";
 import type { LayerOrchestration } from "../orchestration.js";
 import {
+  EVENT_ORIGIN,
   type EventOrigin,
-  ORIGIN_KIND,
-  SYSTEM_VIA,
   type SettledOperation,
   VIEW_CHANGE_HINT_KIND,
   type ViewChangeHint,
@@ -348,10 +347,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
       announceViewChange(
         [{ kind: VIEW_CHANGE_HINT_KIND.MEMBERSHIP, key: id }],
         operation,
-        {
-          kind: ORIGIN_KIND.SYSTEM,
-          via: SYSTEM_VIA.TEARDOWN,
-        },
+        EVENT_ORIGIN.TEARDOWN,
       );
       if (!gate()) return false;
       // The row was just removed: rescan the role's count so the toggle-all
@@ -438,7 +434,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
         announceViewChange(
           [{ kind: VIEW_CHANGE_HINT_KIND.MEMBERSHIP, key: CONST.SOLID_BASEMAP_ID }],
           operation,
-          { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
+          EVENT_ORIGIN.TEARDOWN,
         );
       }
       flushLayerDoc(map);
@@ -519,7 +515,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
       announceViewChange(
         [{ kind: VIEW_CHANGE_HINT_KIND.MEMBERSHIP, key: id }],
         operation,
-        { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
+        EVENT_ORIGIN.TEARDOWN,
       );
     }
     if (retired.error) throw retired.error;

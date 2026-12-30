@@ -7,20 +7,18 @@
 // origin vocabulary, so a write path cannot forget or double the event.
 import {
   EVENTS,
+  EVENT_ORIGIN,
   type EventBus,
   type EventOrigin,
-  INTENT_VIA,
-  ORIGIN_KIND,
-  PROGRAMMATIC_VIA,
   publish,
 } from "#core/event/index.js";
 
 /** The two origins a style commit carries on the public bus: a panel write is
- *  user intent, a host call through LayerApi is programmatic. One definition
- *  so no call site can drift a kind/via spelling. */
+ *  user intent, a host call through LayerApi is programmatic. Sourced from the
+ *  one origin vocabulary so no call site can drift a kind/via spelling. */
 const STYLE_ORIGIN = {
-  PANEL: { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
-  PROGRAMMATIC: { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
+  PANEL: EVENT_ORIGIN.PANEL,
+  PROGRAMMATIC: EVENT_ORIGIN.PROGRAMMATIC,
 } as const satisfies Record<string, EventOrigin>;
 
 /** Announce one committed style change for a layer. Module-private: only

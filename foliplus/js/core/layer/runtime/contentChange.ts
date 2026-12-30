@@ -12,13 +12,7 @@
 // nesting a second dispatch.
 import { layerKeyOf } from "../model/default.js";
 import { revisionStore } from "./revisionStore.js";
-import {
-  EVENTS,
-  ORIGIN_KIND,
-  PROGRAMMATIC_VIA,
-  ensureEvents,
-  publish,
-} from "#core/event/index.js";
+import { EVENTS, EVENT_ORIGIN, ensureEvents, publish } from "#core/event/index.js";
 import { perMap } from "#core/perMap.js";
 
 type Invalidator = (id: string) => void;
@@ -95,7 +89,7 @@ class ContentChangeChannel {
       ensureEvents(this.map),
       EVENTS.LAYER_CONTENT_CHANGED,
       { id },
-      { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
+      EVENT_ORIGIN.PROGRAMMATIC,
     );
   }
 }

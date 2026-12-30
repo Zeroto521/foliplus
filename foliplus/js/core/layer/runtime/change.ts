@@ -13,23 +13,18 @@ import type { LayerKind, LayerRecord } from "../model/type.js";
 import {
   type DispatchFailure,
   EVENTS,
+  EVENT_ORIGIN,
   type EventBus,
-  ORIGIN_KIND,
-  PROGRAMMATIC_VIA,
-  SYSTEM_VIA,
   type SettledOperation,
 } from "#core/event/index.js";
 
 /** The origin every projection half carries: the executor's write is the
  *  control's own state change, not a user gesture on the bus. */
-const PROJECTION_ORIGIN = {
-  kind: ORIGIN_KIND.PROGRAMMATIC,
-  via: PROGRAMMATIC_VIA.SELF,
-} as const;
+const PROJECTION_ORIGIN = EVENT_ORIGIN.PROGRAMMATIC;
 
 /** The origin the registry/lifecycle half carries: the map's layer set moved
  *  because a control registered, retired or re-attached a layer. */
-const REGISTRY_ORIGIN = { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN } as const;
+const REGISTRY_ORIGIN = EVENT_ORIGIN.TEARDOWN;
 
 /** One channel per owner object (a LayerUI), so the baseline follows the
  *  projection's own instance lifetime. */

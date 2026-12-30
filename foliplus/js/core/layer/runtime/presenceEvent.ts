@@ -6,32 +6,19 @@
 // and gate: REMOVED is announced after the view/derived/CHANGE sequence and
 // only when a replacement did not re-register the id; DELETED is announced
 // before the component wipe handlers run.
-import {
-  EVENTS,
-  ORIGIN_KIND,
-  SYSTEM_VIA,
-  type SettledOperation,
-} from "#core/event/index.js";
+import { EVENTS, EVENT_ORIGIN, type SettledOperation } from "#core/event/index.js";
 
 /** Announce a retired registry entry. The caller must not call this when the
  *  id was re-registered or a replacement owns it. */
 const announceLayerRetired = (id: string, operation: SettledOperation): void => {
-  operation.emit(
-    EVENTS.LAYER_RETIRED,
-    { id },
-    { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
-  );
+  operation.emit(EVENTS.LAYER_RETIRED, { id }, EVENT_ORIGIN.TEARDOWN);
 };
 
 /** Announce a component-owned delete BEFORE its wipe handlers run: the
  *  component clears its canvas/config from the event, LayerControl prunes
  *  after it. */
 const announceLayerDeleted = (id: string, operation: SettledOperation): void => {
-  operation.emit(
-    EVENTS.LAYER_DELETED,
-    { id },
-    { kind: ORIGIN_KIND.SYSTEM, via: SYSTEM_VIA.TEARDOWN },
-  );
+  operation.emit(EVENTS.LAYER_DELETED, { id }, EVENT_ORIGIN.TEARDOWN);
 };
 
 export { announceLayerDeleted, announceLayerRetired };

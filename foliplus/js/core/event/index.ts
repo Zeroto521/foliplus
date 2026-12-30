@@ -11,6 +11,7 @@ export {
   INTENT_VIA,
   VIEW_CHANGE_HINT_KIND,
 } from "./const.js";
+export { EVENT_ORIGIN } from "./origin.js";
 export type {
   EventPayloadMap,
   EventOrigin,
