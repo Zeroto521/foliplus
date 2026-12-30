@@ -34,6 +34,7 @@ from conftest import (
 
 from foliplus import LayerControl
 from foliplus.control.LayerControl._folder import _folder_key
+from foliplus.control.LayerControl._role import LayerRole
 
 from ..helper_browser import LayerControlBrowserBase
 from .helper_rail_style import (
@@ -205,7 +206,7 @@ class TestFolderRowBrowser(LayerControlBrowserBase):
             assert fk == _folder_key("Roads"), (
                 f"expected data-folder-key={_folder_key('Roads')}, got {fk}"
             )
-            assert folder_row.get_attribute("data-role") == "overlay"
+            assert folder_row.get_attribute("data-role") == LayerRole.OVERLAY
             member_guide = page.query_selector(
                 ".foliplus-layer-item:not(.foliplus-layer-item-folder) .foliplus-layer-rail .foliplus-fold-tree"
             )
@@ -347,10 +348,8 @@ class TestFolderRowBrowser(LayerControlBrowserBase):
             )
 
 
-_ROLE = '.foliplus-layer-role[data-role="overlay"]'
-_LAYER = (
-    '.foliplus-layer-item[data-layer-type="overlay"]:not(.foliplus-layer-item-folder)'
-)
+_ROLE = f'.foliplus-layer-role[data-role="{LayerRole.OVERLAY}"]'
+_LAYER = f'.foliplus-layer-item[data-layer-type="{LayerRole.OVERLAY}"]:not(.foliplus-layer-item-folder)'
 _FOLDER = ".foliplus-layer-item-folder"
 
 

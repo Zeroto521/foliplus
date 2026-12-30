@@ -37,6 +37,7 @@ from foliplus.control.LayerControl._layer import (
     declared_zoom_range,
     foliplus_namespace,
 )
+from foliplus.control.LayerControl._role import LayerRole
 
 _EMPTY = json.dumps(feature_collection())
 
@@ -422,7 +423,10 @@ def test_same_name_different_role_not_merged():
     data = _conf(html)["data"]
     declared = [entry for entry in data if "folder" in entry]
     assert all(entry["folder"] == "Shared" for entry in declared)
-    assert sorted(entry["role"] for entry in declared) == ["base", "overlay"]
+    assert sorted(entry["role"] for entry in declared) == [
+        LayerRole.BASE,
+        LayerRole.OVERLAY,
+    ]
 
 
 def test_data_order_is_registration_order_not_folder_grouped():

@@ -13,6 +13,8 @@ import json
 import folium
 from conftest import _js, load_geojson, panel_ready, use_page
 
+from foliplus.control.LayerControl._role import LayerRole
+
 from .helper import (
     _install_canvas_hook,
     _make_page,
@@ -443,9 +445,9 @@ class TestExportCompositeBrowser:
             tile_layers = [
                 li for li in state["layers"] if li["id"] != "foliplus_color_map"
             ]
-            assert all(li["role"] == "base" and li["visible"] for li in tile_layers), (
-                f"both tile basemaps should be visible: {tile_layers}"
-            )
+            assert all(
+                li["role"] == LayerRole.BASE and li["visible"] for li in tile_layers
+            ), f"both tile basemaps should be visible: {tile_layers}"
 
             _run_export(page)
 

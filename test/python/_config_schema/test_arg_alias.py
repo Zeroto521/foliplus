@@ -9,11 +9,12 @@ prove the scan that finds equal-but-separate copies really goes RED.
 from __future__ import annotations
 
 from dataclasses import fields, replace
-from typing import Annotated, Any, get_args, get_origin, get_type_hints
+from typing import Annotated, get_args, get_origin, get_type_hints
 
 import foliplus
 from foliplus import HeatmapControl, MeasureControl
 from foliplus._config_schema import FOLDER_ARG, UNSET, ZOOM_RANGE_ARG, FieldSpec
+from foliplus._config_schema.arg_alias import ZoomRange
 from foliplus.BaseControl import BaseControl
 
 
@@ -171,7 +172,7 @@ class TestSharedArgumentAliases:
     def test_the_alias_base_types_and_flags_are_pinned(self):
         # The base type is what a caller sees; a nullable -> non-nullable edit
         # inside arg_alias.py must not stay green.
-        assert get_args(ZOOM_RANGE_ARG)[0] == dict[str, Any] | None
+        assert get_args(ZOOM_RANGE_ARG)[0] == ZoomRange | None
         assert get_args(FOLDER_ARG)[0] == str | None
         for alias in (ZOOM_RANGE_ARG, FOLDER_ARG):
             spec = _field_spec(alias)
@@ -187,12 +188,11 @@ class TestSharedArgumentAliases:
     def test_the_alias_carries_the_schema_facts(self):
         zoom = _field_spec(ZOOM_RANGE_ARG)
         assert zoom is not None
-        assert (zoom.ts, zoom.name, zoom.config_key) == (
-            "ZoomRange",
-            "ZoomRange",
-            "zoom_range",
-        )
-        assert zoom.shape == {"min": "number", "max": "number"}
+        # ts/name/shape now derive from the ZoomRange TypedDict (the alias
+        # carries only what a type cannot express: the CONFIG key and the
+        # note). The generated schema is unchanged either way.
+        assert (zoom.ts, zoom.name, zoom.shape) == ("", None, None)
+        assert zoom.config_key == "zoom_range"
         assert zoom.note.strip()
         folder = _field_spec(FOLDER_ARG)
         assert folder is not None
@@ -216,7 +216,7 @@ class TestSharedArgumentAliases:
         for changed in (
             replace(spec, optional=True),
             replace(spec, nullable=True),
-            replace(spec, values=("probe",)),
+            replace(spec, ts="union", values=("probe",)),
             replace(spec, item="string"),
             replace(spec, dynamic=True),
             replace(spec, default="probe"),
@@ -260,11 +260,8 @@ class TestSharedArgumentAliases:
     def test_the_scan_turns_red_on_a_copy(self):
         """Counter-proof: an equal-but-separate annotation is reported."""
         copy = Annotated[
-            dict[str, Any] | None,
+            ZoomRange | None,
             FieldSpec(
-                ts="ZoomRange",
-                name="ZoomRange",
-                shape={"min": "number", "max": "number"},
                 config_key="zoom_range",
             ),
         ]

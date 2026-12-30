@@ -31,6 +31,7 @@ from conftest import (
 from playwright.sync_api import TimeoutError
 
 from foliplus import HeatmapControl, LayerControl
+from foliplus.control.LayerControl._role import LayerRole
 
 from ..helper import _expand_panel, _geo_mixed, _write_html
 from ..helper_browser import LayerControlBrowserBase
@@ -402,7 +403,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
                 # registration falls back to the id, and the partial one
                 # keeps it.
                 assert r["name"] in ("Keep Me", "__keep__"), f"{phase}: name lost"
-                assert r["role"] == "base", f"{phase}: role lost"
+                assert r["role"] == LayerRole.BASE, f"{phase}: role lost"
                 assert r["layerSame"] is True, f"{phase}: layer lost"
                 assert r["paneName"] == "customPane", f"{phase}: paneName lost"
                 # The value must be the registered icon, unchanged by the

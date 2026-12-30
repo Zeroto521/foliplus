@@ -1085,9 +1085,29 @@ class TestDynamicSupplementDrift:
         # The supplement block is the only place the keys are written, so
         # read the source and confirm every key appears inside a comment
         # that mentions a file (the "JS site" the header promises).
+        #
+        # The closing brace must be matched at line start, not via
+        # str.index("}"): the comment block itself carries template-literal
+        # braces (`type_${gtype}`, `noun_${noun}`), so an index-based search
+        # truncates the block at the first in-comment `}` and silently drops
+        # the keys that follow it from the audit trail.
         source = Path(__file__).resolve().read_text(encoding="utf-8")
         block = source[source.index("_DYNAMIC_SUPPLEMENT: set[str] = {") :]
-        block = block[: block.index("}", block.index("_DYNAMIC_SUPPLEMENT"))]
+        closing = re.search(r"^\s*}\s*$", block, re.MULTILINE)
+        assert closing is not None, (
+            "Could not locate the closing brace of _DYNAMIC_SUPPLEMENT; "
+            "the set literal layout changed."
+        )
+        block = block[: closing.start()]
+        # The block must reach every supplement key; a truncation that stops
+        # at an in-comment `}` would drop the tail and hide a broken audit
+        # trail, so pin the full coverage explicitly.
+        found_keys = set(re.findall(r'"([\w.]+)"', block))
+        assert found_keys >= _DYNAMIC_SUPPLEMENT, (
+            "The _DYNAMIC_SUPPLEMENT block does not reach every key; the "
+            f"audit trail is truncated. Missing: "
+            f"{sorted(_DYNAMIC_SUPPLEMENT - found_keys)}"
+        )
         comment_files = set(re.findall(r"([\w/.]+\.ts)", block))
         assert comment_files, (
             "No .ts file cited in _DYNAMIC_SUPPLEMENT comments; the audit "

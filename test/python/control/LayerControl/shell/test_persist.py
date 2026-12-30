@@ -31,6 +31,7 @@ from conftest import (
 from playwright.sync_api import TimeoutError
 
 from foliplus import HeatmapControl, LayerControl
+from foliplus.control.LayerControl._role import LayerRole
 
 from ..helper import _expand_panel, _geo_mixed, _write_html
 from ..helper_browser import LayerControlBrowserBase
@@ -624,7 +625,7 @@ class TestFolderReloadE2E(LayerControlBrowserBase):
             # renamed folder after a reload.
             renamed = page.evaluate(
                 snippet("LayerControl/rename_folder"),
-                ["overlay", "ops", "Renamed"],
+                [LayerRole.OVERLAY, "ops", "Renamed"],
             )
             assert renamed == {"ok": True}, renamed
             page.wait_for_timeout(300)
