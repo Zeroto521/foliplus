@@ -57,7 +57,7 @@ const buildRoleAggregates = (
         // Only a folder owns a role-scoped doc identity; bare it for the panel
         // aggregate map. Groups have no such identity.
         const folder = folderBareOf(entry.key);
-        for (const info of entry.members) add(role, folder, info.id);
+        for (const layerInfo of entry.members) add(role, folder, layerInfo.id);
       }
     }
   }
@@ -69,11 +69,11 @@ const buildRoleAggregates = (
     for (const entry of view.entries[role] ?? []) {
       if (isLeafNode(entry)) continue;
       if (ORDER_KIND_DESCRIPTOR[entry.kind].isRoleScoped) continue;
-      for (const info of entry.members) {
-        const slot = `${entry.key}|${info.id}`;
+      for (const layerInfo of entry.members) {
+        const slot = `${entry.key}|${layerInfo.id}`;
         if (seenGroupMembers.has(slot)) continue;
         seenGroupMembers.add(slot);
-        add(info.role, null, info.id);
+        add(layerInfo.role, null, layerInfo.id);
       }
     }
   }

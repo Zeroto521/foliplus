@@ -302,36 +302,38 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
   });
 
   const refresh = (): void => {
-    const v = readValues();
-    if (!v) return;
+    const currentValues = readValues();
+    if (!currentValues) return;
     const showInput = root.querySelector(
       `.${LABEL_CLASS.STYLE_TOGGLE_INPUT}`,
     ) as HTMLInputElement | null;
     if (showInput && document.activeElement !== showInput) {
-      showInput.checked = !!v.labelShow;
+      showInput.checked = !!currentValues.labelShow;
     }
     // Body follows the toggle: a remote show/off (the other panel, or the
     // component's own setter emitting back) must collapse the body too.
     const body = root.querySelector(`.${LABEL_CLASS.STYLE_BODY}`) as HTMLElement | null;
-    if (body) body.classList.toggle(PANEL_CLASS.HIDDEN, !v.labelShow);
+    if (body) body.classList.toggle(PANEL_CLASS.HIDDEN, !currentValues.labelShow);
 
     const collideInput = root.querySelector(
       `.${LABEL_CLASS.STYLE_COLLIDE_INPUT}`,
     ) as HTMLInputElement | null;
     if (collideInput && document.activeElement !== collideInput) {
-      collideInput.checked = v.labelCollide !== false;
+      collideInput.checked = currentValues.labelCollide !== false;
     }
     const colorEl = root.querySelector(
       `.${LABEL_CLASS.STYLE_LABEL_COLOR_INPUT}`,
     ) as HTMLInputElement | null;
     if (colorEl && document.activeElement !== colorEl) {
-      if (typeof v.labelColor === "string") colorEl.value = v.labelColor;
+      if (typeof currentValues.labelColor === "string")
+        colorEl.value = currentValues.labelColor;
     }
     const sizeEl = root.querySelector(
       `.${LABEL_CLASS.STYLE_LABEL_SIZE_INPUT}`,
     ) as HTMLInputElement | null;
     if (sizeEl && document.activeElement !== sizeEl) {
-      if (typeof v.labelSize === "number") sizeEl.value = String(v.labelSize);
+      if (typeof currentValues.labelSize === "number")
+        sizeEl.value = String(currentValues.labelSize);
     }
     const formatSelect = root.querySelector(
       `.${LABEL_CLASS.STYLE_FORMAT_SELECT}`,
@@ -347,7 +349,9 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
     if (formatSelect && !formatFocused) {
       writeSelectValue(
         formatSelect,
-        typeof v.labelFormat === "string" ? v.labelFormat : NUMBER_FORMAT.AUTO,
+        typeof currentValues.labelFormat === "string"
+          ? currentValues.labelFormat
+          : NUMBER_FORMAT.AUTO,
       );
     }
   };

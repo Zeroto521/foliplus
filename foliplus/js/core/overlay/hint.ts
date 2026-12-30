@@ -320,9 +320,9 @@ class HintManager {
 
   private repositionHints() {
     let idx = 0;
-    for (const v of this.hintMap.values()) {
-      v.element.style.bottom = `${BASE.BOTTOM + idx * BASE.STACK_GAP}px`; // placement-adapter: hint stack, not an anchored popup
-      v.element.style.zIndex = String(zIndexBase() + idx);
+    for (const entry of this.hintMap.values()) {
+      entry.element.style.bottom = `${BASE.BOTTOM + idx * BASE.STACK_GAP}px`; // placement-adapter: hint stack, not an anchored popup
+      entry.element.style.zIndex = String(zIndexBase() + idx);
       idx++;
     }
   }

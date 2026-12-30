@@ -103,48 +103,49 @@ const compareCandidates = (a: HubCandidate, b: HubCandidate): number => {
 };
 
 const untrackHost = (host: HubHost): void => {
-  const h = hub;
-  if (!h) return;
-  for (const [el, list] of h.tracked) {
+  const pageHub = hub;
+  if (!pageHub) return;
+  for (const [el, list] of pageHub.tracked) {
     const kept = list.filter(entry => entry.host !== host);
-    if (kept.length === 0) h.tracked.delete(el);
-    else h.tracked.set(el, kept);
+    if (kept.length === 0) pageHub.tracked.delete(el);
+    else pageHub.tracked.set(el, kept);
   }
 };
 
 /** Join the page hub (callers guard their own join, so refs stay balanced). */
 const acquirePageHub = (host: HubHost): void => {
-  const h = ensureHub();
-  h.refs++;
-  h.hosts.add(host);
+  const pageHub = ensureHub();
+  pageHub.refs++;
+  pageHub.hosts.add(host);
 };
 
 /** Leave the page hub; the last host tears the listeners and observer down. */
 const releasePageHub = (host: HubHost): void => {
-  const h = hub;
-  if (!h) return;
+  const pageHub = hub;
+  if (!pageHub) return;
   untrackHost(host);
-  h.hosts.delete(host);
-  h.refs--;
-  if (h.refs > 0) return;
-  for (const [type, handler] of h.docHandlers) {
+  pageHub.hosts.delete(host);
+  pageHub.refs--;
+  if (pageHub.refs > 0) return;
+  for (const [type, handler] of pageHub.docHandlers) {
     // listener-exempt: paired with the refcounted add in addDocumentType; the hub owns both ends.
     document.removeEventListener(type, handler);
   }
-  h.observer?.disconnect();
+  pageHub.observer?.disconnect();
   hub = null;
 };
 
 /** Add one document listener reference for `type` (first reference binds it). */
 const addDocumentType = (type: string): void => {
-  const h = ensureHub();
-  const count = (h.docCounts.get(type) ?? 0) + 1;
-  h.docCounts.set(type, count);
+  const pageHub = ensureHub();
+  const count = (pageHub.docCounts.get(type) ?? 0) + 1;
+  pageHub.docCounts.set(type, count);
   if (count > 1) return;
   const handler = (event: Event): void => {
     // Snapshot: a handler may unload a map (and thus leave the hub) mid-dispatch.
     const candidates: HubCandidate[] = [];
-    for (const host of [...h.hosts]) candidates.push(...host.collectCandidates(event));
+    for (const host of [...pageHub.hosts])
+      candidates.push(...host.collectCandidates(event));
     if (candidates.length === 0) return;
     candidates.sort(compareCandidates);
     // An observer never claims the event, so it must not starve another map's
@@ -162,37 +163,37 @@ const addDocumentType = (type: string): void => {
   };
   // listener-exempt: the page hub is the single owner of document listeners for every map; the per-type refcount pairs this with removeDocumentType.
   document.addEventListener(type, handler);
-  h.docHandlers.set(type, handler);
+  pageHub.docHandlers.set(type, handler);
 };
 
 /** Drop one document listener reference for `type` (last reference unbinds it). */
 const removeDocumentType = (type: string): void => {
-  const h = hub;
-  if (!h) return;
-  const count = (h.docCounts.get(type) ?? 0) - 1;
+  const pageHub = hub;
+  if (!pageHub) return;
+  const count = (pageHub.docCounts.get(type) ?? 0) - 1;
   if (count > 0) {
-    h.docCounts.set(type, count);
+    pageHub.docCounts.set(type, count);
     return;
   }
-  h.docCounts.delete(type);
-  const handler = h.docHandlers.get(type);
+  pageHub.docCounts.delete(type);
+  const handler = pageHub.docHandlers.get(type);
   if (handler) {
     // listener-exempt: pair of the addDocumentType binding, removed only when the last entry for the type goes.
     document.removeEventListener(type, handler);
-    h.docHandlers.delete(type);
+    pageHub.docHandlers.delete(type);
   }
 };
 
-const ensureObserver = (h: PageHub): void => {
-  if (h.observer) return;
-  h.observer = new MutationObserver(mutations => {
+const ensureObserver = (pageHub: PageHub): void => {
+  if (pageHub.observer) return;
+  pageHub.observer = new MutationObserver(mutations => {
     for (const mutation of mutations) {
       for (const removed of mutation.removedNodes) {
         if (!(removed instanceof HTMLElement)) continue;
-        for (const el of [...h.tracked.keys()]) {
+        for (const el of [...pageHub.tracked.keys()]) {
           if (document.body.contains(el)) continue;
-          const tracked = h.tracked.get(el) ?? [];
-          h.tracked.delete(el);
+          const tracked = pageHub.tracked.get(el) ?? [];
+          pageHub.tracked.delete(el);
           for (const entry of tracked) {
             entry.host.unregisterRegistration(entry.registration);
           }
@@ -200,20 +201,20 @@ const ensureObserver = (h: PageHub): void => {
       }
     }
   });
-  h.observer.observe(document.body, { childList: true, subtree: true });
+  pageHub.observer.observe(document.body, { childList: true, subtree: true });
 };
 
 /** Track an element so its removal from the DOM unregisters the host's
  *  registration. The registration, not the component name, is the unit: two
  *  instances of one control own separate tracked entries. */
 const trackElement = (host: HubHost, el: HTMLElement, registration: number): void => {
-  const h = ensureHub();
-  const list = h.tracked.get(el) ?? [];
+  const pageHub = ensureHub();
+  const list = pageHub.tracked.get(el) ?? [];
   if (!list.some(t => t.host === host && t.registration === registration)) {
     list.push({ host, registration });
   }
-  h.tracked.set(el, list);
-  ensureObserver(h);
+  pageHub.tracked.set(el, list);
+  ensureObserver(pageHub);
 };
 
 export {

@@ -160,10 +160,10 @@ const generateKeyBetween = (a: string | null, b: string | null) => {
     const fb = b.slice(ib.length);
     if (isSmallestInteger(ib)) return ib + midpoint("", fb);
     if (ib < b) return ib;
-    const res = decrementInteger(ib);
+    const integer = decrementInteger(ib);
     // Defensive overflow guard; the smallest integer is rejected upstream.
-    if (res == null) throw new Error("cannot decrement any more");
-    return res;
+    if (integer == null) throw new Error("cannot decrement any more");
+    return integer;
   }
 
   if (b == null) {

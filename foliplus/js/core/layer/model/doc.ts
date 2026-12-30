@@ -144,28 +144,33 @@ const keyKindOf = (key: string): OrderKind | null => kindOfKey(key);
 /** True when `value` is a syntactically valid node. */
 const isOrderNode = (value: unknown): value is OrderNode => {
   if (typeof value !== "object" || value === null) return false;
-  const v = value as Record<string, unknown>;
-  if (typeof v.kind !== "string" || !ORDER_KINDS.includes(v.kind as OrderKind)) {
+  const record = value as Record<string, unknown>;
+  if (
+    typeof record.kind !== "string" ||
+    !ORDER_KINDS.includes(record.kind as OrderKind)
+  ) {
     return false;
   }
-  if (v.parent !== null && typeof v.parent !== "string") return false;
-  if (typeof v.rank !== "string" || v.rank.length === 0) return false;
-  if (v.name !== undefined && typeof v.name !== "string") return false;
-  if (v.tombstone !== undefined && v.tombstone !== true) return false;
+  if (record.parent !== null && typeof record.parent !== "string") return false;
+  if (typeof record.rank !== "string" || record.rank.length === 0) return false;
+  if (record.name !== undefined && typeof record.name !== "string") return false;
+  if (record.tombstone !== undefined && record.tombstone !== true) return false;
   // Only a layer is tombstoned: the marker is a layer's reversible delete and
   // suppress/restore ignore branch kinds, so a folder or group carrying it is
   // a malformed node.
-  if (isBranchKind(v.kind as OrderKind) && v.tombstone !== undefined) return false;
+  if (isBranchKind(record.kind as OrderKind) && record.tombstone !== undefined)
+    return false;
   if (
-    v.assignment !== undefined &&
-    !Object.values(PLACEMENT_SOURCE).includes(v.assignment as PlacementSource)
+    record.assignment !== undefined &&
+    !Object.values(PLACEMENT_SOURCE).includes(record.assignment as PlacementSource)
   ) {
     return false;
   }
   const ROLE_VALUES: readonly string[] = [ROLE.OVERLAY, ROLE.BASE];
-  if (isFolderKind(v.kind as OrderKind)) {
-    if (typeof v.role !== "string" || !ROLE_VALUES.includes(v.role)) return false;
-  } else if (v.role !== undefined) {
+  if (isFolderKind(record.kind as OrderKind)) {
+    if (typeof record.role !== "string" || !ROLE_VALUES.includes(record.role))
+      return false;
+  } else if (record.role !== undefined) {
     return false;
   }
   return true;
