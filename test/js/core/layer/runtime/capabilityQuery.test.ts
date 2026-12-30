@@ -4,8 +4,8 @@ import {
   LayerRegistry,
   deriveLayerKind,
   findLayer,
-  isLayerInPanes,
-  paintsAtZoom,
+  isPaintedAtZoom,
+  makeLayerInPanes,
 } from "#core/layer/index.js";
 import { layerLookupOf, registerLayerLookup } from "#core/layer/runtime/layerLookup.js";
 
@@ -96,7 +96,7 @@ describe("findLayer", () => {
   });
 });
 
-describe("paintsAtZoom", () => {
+describe("isPaintedAtZoom", () => {
   const makeMap = (zoom: number): L.Map => ({
     getZoom: () => zoom,
     hasLayer: (layer: L.Layer) => layer !== null,
@@ -105,86 +105,86 @@ describe("paintsAtZoom", () => {
   it("returns false for a layer not on the map", () => {
     const map: L.Map = { getZoom: () => 3, hasLayer: () => false };
     const layer = { options: {} } as L.Layer;
-    expect(paintsAtZoom(map, layer)).toBe(false);
+    expect(isPaintedAtZoom(map, layer)).toBe(false);
   });
 
   it("returns false when the zoom is below the layer's minZoom", () => {
     const map = makeMap(1);
     const layer = { options: { minZoom: 3, maxZoom: 4 } } as L.Layer;
-    expect(paintsAtZoom(map, layer)).toBe(false);
+    expect(isPaintedAtZoom(map, layer)).toBe(false);
   });
 
   it("returns false when the zoom is above the layer's maxZoom", () => {
     const map = makeMap(5);
     const layer = { options: { minZoom: 3, maxZoom: 4 } } as L.Layer;
-    expect(paintsAtZoom(map, layer)).toBe(false);
+    expect(isPaintedAtZoom(map, layer)).toBe(false);
   });
 
   it("returns true when the zoom is inside the layer's range", () => {
     const map = makeMap(3);
     const layer = { options: { minZoom: 3, maxZoom: 4 } } as L.Layer;
-    expect(paintsAtZoom(map, layer)).toBe(true);
+    expect(isPaintedAtZoom(map, layer)).toBe(true);
   });
 
   it("skips the range check for layers without minZoom/maxZoom", () => {
     const map = makeMap(7);
     const layer = { options: {} } as L.Layer;
-    expect(paintsAtZoom(map, layer)).toBe(true);
+    expect(isPaintedAtZoom(map, layer)).toBe(true);
   });
 
   it("checks each endpoint independently — minZoom without maxZoom", () => {
     const map = makeMap(5);
     const layer = { options: { minZoom: 3 } } as L.Layer;
-    expect(paintsAtZoom(map, layer)).toBe(true);
+    expect(isPaintedAtZoom(map, layer)).toBe(true);
     const low = makeMap(2);
-    expect(paintsAtZoom(low, layer)).toBe(false);
+    expect(isPaintedAtZoom(low, layer)).toBe(false);
   });
 
   it("checks each endpoint independently — maxZoom without minZoom", () => {
     const map = makeMap(2);
     const layer = { options: { maxZoom: 3 } } as L.Layer;
-    expect(paintsAtZoom(map, layer)).toBe(true);
+    expect(isPaintedAtZoom(map, layer)).toBe(true);
     const high = makeMap(4);
-    expect(paintsAtZoom(high, layer)).toBe(false);
+    expect(isPaintedAtZoom(high, layer)).toBe(false);
   });
 
   it("treats a null layer as not painting", () => {
     const map = makeMap(3);
-    expect(paintsAtZoom(map, null)).toBe(false);
+    expect(isPaintedAtZoom(map, null)).toBe(false);
   });
 
   it("handles a layer with no options object (no declared range)", () => {
     const map = makeMap(7);
     const layer = {} as L.Layer;
-    expect(paintsAtZoom(map, layer)).toBe(true);
+    expect(isPaintedAtZoom(map, layer)).toBe(true);
   });
 });
 
-describe("isLayerInPanes", () => {
+describe("makeLayerInPanes", () => {
   const leafWithPane = (pane?: string) => asLayer({ options: { pane } });
 
   it("matches a leaf whose options.pane is in the list", () => {
-    const match = isLayerInPanes(["overlayPane", "measure"]);
+    const match = makeLayerInPanes(["overlayPane", "measure"]);
     expect(match(leafWithPane("overlayPane"))).toBe(true);
   });
 
   it("rejects a leaf whose options.pane is not in the list", () => {
-    const match = isLayerInPanes(["overlayPane"]);
+    const match = makeLayerInPanes(["overlayPane"]);
     expect(match(leafWithPane("measure"))).toBe(false);
   });
 
   it("rejects a leaf with no options.pane", () => {
-    const match = isLayerInPanes(["overlayPane"]);
+    const match = makeLayerInPanes(["overlayPane"]);
     expect(match(leafWithPane())).toBe(false);
   });
 
   it("rejects a leaf with no options at all", () => {
-    const match = isLayerInPanes(["overlayPane"]);
+    const match = makeLayerInPanes(["overlayPane"]);
     expect(match(asLayer({}))).toBe(false);
   });
 
   it("matches nothing against an empty pane list", () => {
-    const match = isLayerInPanes([]);
+    const match = makeLayerInPanes([]);
     expect(match(leafWithPane("overlayPane"))).toBe(false);
   });
 });

@@ -7,14 +7,14 @@ import {
 } from "../coordReadout.js";
 import type { MeasureHost } from "./type.js";
 import { EVENTS, type EventHandler } from "#core/event/index.js";
-import { isLayerInPanes } from "#core/layer/index.js";
+import { makeLayerInPanes } from "#core/layer/index.js";
 import { adjustPanelZIndex } from "#core/leaflet/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import { finalize, finalizeEach } from "#platform/finalize.js";
 import { PANEL_CLASS } from "#ui/index.js";
 
 const ANON_HANDLE = " anon-edit-handle";
-const skipMeasureLayers = isLayerInPanes([
+const skipMeasureLayers = makeLayerInPanes([
   CONST.PANES.GRAPH,
   CONST.PANES.NODE,
   CONST.PANES.LABEL,

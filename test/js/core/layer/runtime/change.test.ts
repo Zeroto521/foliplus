@@ -51,7 +51,7 @@ describe("LayerChangeChannel", () => {
   it("drops the baseline with the applied row", () => {
     const { channel } = setup();
     channel.record("a", true);
-    channel.drop("a");
+    channel.delete("a");
     // A dropped row is a first pass again, so it cannot announce a move.
     expect(channel.record("a", false)).toBe(false);
   });
@@ -191,7 +191,7 @@ describe("LayerChangeChannel", () => {
     });
     bus.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, late);
     const operation = new SettledOperation(bus);
-    channel.layerSet("a", "vector", operation);
+    channel.announceMembership("a", "vector", operation);
     expect(seen).toHaveBeenCalledTimes(1);
     expect(payloadOf(seen)).toEqual({ id: "a", kind: "vector" });
     expect(metaOf(seen)).toEqual({

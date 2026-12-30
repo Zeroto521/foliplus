@@ -75,7 +75,7 @@ interface OrderView {
    *  reader (rows/z/entries/folder mirror) uses this one projection; no caller
    *  injects a second, possibly divergent presence set. */
   readonly present: Present;
-  /** Role tables filled by withAggregates from one visibility predicate. The
+  /** Role tables filled by refreshAggregates from one visibility predicate. The
    *  control reads them; it never builds or caches them itself. The Map
    *  instance is replaced on every refresh, so it is not a stable identity:
    *  a reader must read it per use instead of holding the old Map.
@@ -96,13 +96,13 @@ const isBranchEntry = (
 /** Freeze the immutable half of one resolve: every projection array, each
  *  branch's child list and each branch entry's member list, plus every nested
  *  container of the folder mirror. The View shell and `aggregates` stay
- *  writable because `withAggregates` replaces the table on every panelVersion
+ *  writable because `refreshAggregates` replaces the table on every panelVersion
  *  bump (the #2121 contract: the Map instance is not a stable identity). One
  *  call site, so the frozen set cannot drift per reader.
  *
  *  Writable-surface registration (the one shell exception): exactly one
  *  slot stays assignable on the shell - `aggregates` (replaced wholesale
- *  by `withAggregates`, never mutated entry-wise by anyone); the shell
+ *  by `refreshAggregates`, never mutated entry-wise by anyone); the shell
  *  object itself stays unfrozen so that single assignment can land.
  *  Every other shell field is still only type-readonly, so a runtime write
  *  to one would succeed silently; the guard is the readonly type plus the
@@ -158,7 +158,7 @@ const freezeResolved = (view: OrderView): OrderView => {
 
 /** One parse of an immutable input. The panel caches on the View identity, so
  *  the parser holds the input and keeps no memo of its own: aggregates are
- *  refreshed on the returned View afterwards (withAggregates). */
+ *  refreshed on the returned View afterwards (refreshAggregates). */
 class ViewParser {
   private readonly doc: OrderDoc;
   private readonly registry: readonly LayerRecord[];
@@ -271,7 +271,7 @@ class ViewParser {
       resolved,
       folderView: projectFolderViewFrom(resolved, doc, byId),
       present,
-      // Filled by withAggregates: the commit resolve has no visibility
+      // Filled by refreshAggregates: the commit resolve has no visibility
       // predicate (intent lives in the control), so the table starts empty.
       aggregates: new Map(),
     };
@@ -287,7 +287,7 @@ const resolveOrderView = (doc: OrderDoc, registry: readonly LayerRecord[]): Orde
  *  The View object identity is the panel's cache key, so a refresh must not
  *  fork it. resolve stays the only producer of the table; the caller only
  *  supplies the predicate and the moment (a panelVersion bump). */
-const withAggregates = (
+const refreshAggregates = (
   view: OrderView,
   isVisible: (id: string) => boolean,
 ): OrderView => {
@@ -370,4 +370,4 @@ export type {
   OrderView,
 };
 
-export { ROLE_ORDER, resolveOrderView, withAggregates };
+export { ROLE_ORDER, resolveOrderView, refreshAggregates };

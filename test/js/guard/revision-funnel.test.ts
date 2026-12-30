@@ -382,7 +382,7 @@ const contentBoundaryProblems = (sources: Record<string, string>): string[] => {
   const controller = codeOf(sources, "control/LayerControl/controller.ts");
   const channel = codeOf(sources, "core/layer/runtime/contentChange.ts");
   const invalidateAt = channel.indexOf(
-    "(this.invalidate ?? this.fallbackInvalidate)?.(id)",
+    "(this.activeInvalidator ?? this.fallbackInvalidator)?.(id)",
   );
   const bumpAt = channel.indexOf("revisionStore.bump(layerKeyOf(id), this.map)");
   const publishAt = channel.indexOf("publish(", bumpAt);
@@ -489,8 +489,8 @@ describe("content-change boundary", () => {
   it("rejects a reordered notifyDataChanged boundary", () => {
     const channel = real["core/layer/runtime/contentChange.ts"].replace(/\r\n/g, "\n");
     const reordered = channel.replace(
-      "(this.invalidate ?? this.fallbackInvalidate)?.(id);\n    revisionStore.bump(layerKeyOf(id), this.map);",
-      "revisionStore.bump(layerKeyOf(id), this.map);\n    (this.invalidate ?? this.fallbackInvalidate)?.(id);",
+      "(this.activeInvalidator ?? this.fallbackInvalidator)?.(id);\n    revisionStore.bump(layerKeyOf(id), this.map);",
+      "revisionStore.bump(layerKeyOf(id), this.map);\n    (this.activeInvalidator ?? this.fallbackInvalidator)?.(id);",
     );
     expect(reordered).not.toBe(channel);
     const sources = {

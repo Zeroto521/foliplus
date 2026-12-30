@@ -1,6 +1,6 @@
 // test/js/guard/visibility-aggregate-single-call - one filler for the role table.
 //
-// resolve/view.ts's withAggregates is the only writer of OrderView.aggregates, and
+// resolve/view.ts's refreshAggregates is the only writer of OrderView.aggregates, and
 // the control supplies its visibility predicate at exactly one call site. A second
 // caller would be a second predicate that can disagree with the panel's, so this
 // guard pins the calls by file and reports a new caller, a lost definition or a
@@ -35,8 +35,9 @@ const scan = (root: string): Scan => {
     readFileSync(file, "utf8")
       .split("\n")
       .forEach((text, i) => {
-        if (/\bwithAggregates\s*\(/.test(text)) calls.push({ file: rel, line: i + 1 });
-        if (/const withAggregates = \(/.test(text)) {
+        if (/\brefreshAggregates\s*\(/.test(text))
+          calls.push({ file: rel, line: i + 1 });
+        if (/const refreshAggregates = \(/.test(text)) {
           definitions.push({ file: rel, line: i + 1 });
         }
       });
@@ -51,7 +52,7 @@ const problems = (found: Scan, allowed = ALLOWED): string[] => {
   for (const call of found.calls) {
     if (!seen.has(call.file)) {
       problems.push(
-        `${call.file}:${call.line} calls withAggregates outside the allowlist`,
+        `${call.file}:${call.line} calls refreshAggregates outside the allowlist`,
       );
     } else {
       seen.set(call.file, (seen.get(call.file) ?? 0) + 1);
@@ -59,7 +60,7 @@ const problems = (found: Scan, allowed = ALLOWED): string[] => {
   }
   for (const row of allowed) {
     if ((seen.get(row.file) ?? 0) === 0) {
-      problems.push(`${row.file}: stale allowlist row - no withAggregates call`);
+      problems.push(`${row.file}: stale allowlist row - no refreshAggregates call`);
     }
   }
   const callers = found.calls.filter(call => call.file === CALLER).length;
@@ -68,7 +69,7 @@ const problems = (found: Scan, allowed = ALLOWED): string[] => {
   }
   const defs = found.definitions.filter(def => def.file === OWNER).length;
   if (defs !== 1) {
-    problems.push(`${OWNER}: withAggregates definitions = ${defs}, expected 1`);
+    problems.push(`${OWNER}: refreshAggregates definitions = ${defs}, expected 1`);
   }
   return problems;
 };
@@ -86,7 +87,7 @@ describe("visibility aggregate single call", () => {
     const found = scan(REPO);
     found.calls.push({ file: "foliplus/js/control/LayerControl/ui/extra.ts", line: 1 });
     expect(problems(found)).toContainEqual(
-      expect.stringContaining("calls withAggregates outside the allowlist"),
+      expect.stringContaining("calls refreshAggregates outside the allowlist"),
     );
   });
 

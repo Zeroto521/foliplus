@@ -136,7 +136,6 @@ const LEGACY_SYNONYMS = {
   cleanup: ["cleanupPin"],
   unmount: ["unmountMapApi"],
   release: [
-    "releaseAdapter",
     "releaseClaim",
     "releaseGestures",
     "releaseId",

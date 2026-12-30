@@ -62,7 +62,7 @@ const fail = (reason: FilterFailureReason): LayerDispatchResult => ({
 /** The public LayerApi filter face over one map's internal store. */
 interface FilterRuntime {
   bindAdapter(adapter: FilterStoreAdapter): void;
-  releaseAdapter(adapter: FilterStoreAdapter): void;
+  disposeAdapter(adapter: FilterStoreAdapter): void;
   registerFilterHost(registration: FilterHostRegistration): () => void;
   setFilterDeclaration(
     layerId: string,
@@ -340,7 +340,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
     bindAdapter(adapter) {
       store.setAdapter(adapter);
     },
-    releaseAdapter(adapter) {
+    disposeAdapter(adapter) {
       store.disposeAdapter(adapter);
     },
     registerFilterHost,

@@ -76,7 +76,11 @@ export { LayerSurface } from "./runtime/layerSurface.js";
 export { PaneLedger } from "./runtime/paneLedger.js";
 export { PaneManager, layerPaneNamesOf } from "./runtime/pane.js";
 export { SurfaceIndex } from "./runtime/surfaceIndex.js";
-export { findLayer, isLayerInPanes, paintsAtZoom } from "./runtime/capabilityQuery.js";
+export {
+  findLayer,
+  makeLayerInPanes,
+  isPaintedAtZoom,
+} from "./runtime/capabilityQuery.js";
 export {
   countFeatureGeometry,
   getGeometryType,
@@ -171,7 +175,7 @@ export type { LayerDeclaration } from "./model/type.js";
 export { assignmentOf, PLACEMENT_SOURCE } from "./model/doc.js";
 export { mergeOrderDocs } from "./model/merge.js";
 export { derivePresenceIndex } from "./runtime/presence.js";
-export { resolveOrderView, withAggregates } from "./resolve/view.js";
+export { resolveOrderView, refreshAggregates } from "./resolve/view.js";
 export { loadOrderDoc, saveOrderDoc } from "./model/layerDoc/index.js";
 // The order command library is published from its one implementation module:
 // the old pure `order/` barrel was folded into this barrel. An explicit list,

@@ -58,8 +58,8 @@ class LayerChangeChannel {
     return previous !== undefined && previous !== visible;
   }
 
-  /** The delete path drops the baseline together with the applied row. */
-  drop(id: string): void {
+  /** The delete path deletes the baseline together with the applied row. */
+  delete(id: string): void {
     this.baseline.delete(id);
   }
 
@@ -70,7 +70,7 @@ class LayerChangeChannel {
    *  Always routed through the caller's operation: this event has the same
    *  settled fan-out whichever lifecycle entry produced it, so a consumer
    *  cannot truncate the rest of a register/unregister/reorder by throwing. */
-  layerSet(id: string, kind: LayerKind, operation: SettledOperation): void {
+  announceMembership(id: string, kind: LayerKind, operation: SettledOperation): void {
     operation.emitSuperseding(
       EVENTS.LAYER_MEMBERSHIP_CHANGED,
       id,

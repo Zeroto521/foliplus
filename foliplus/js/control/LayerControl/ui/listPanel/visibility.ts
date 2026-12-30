@@ -318,7 +318,7 @@ const applyVisibility = (ui: LayerUI, id: string, visible: boolean): boolean => 
 };
 
 /** RoleAggregates is owned by the resolved View. The resolve module fills the
- *  table (withAggregates) at every panelVersion bump; this reader touches no
+ *  table (refreshAggregates) at every panelVersion bump; this reader touches no
  *  cache and computes nothing. */
 const roleAggregates = (ui: LayerUI, role: string): RoleAggregates =>
   ui.c?.orderView?.()?.aggregates?.get(role) ?? emptyAggregates();
