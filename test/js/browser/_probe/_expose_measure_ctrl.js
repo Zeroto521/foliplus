@@ -7,7 +7,7 @@
   if (!ctrl) return;
   window.__measureCtrl = ctrl;
   window.__measureManager = ctrl.mgr;
-  window.__map = ctrl._map;
+  window.__map = ctrl.getMap();
   // The record key is `foliplus_<stem>_<map container id>`: the stem is the
   // owner namespace's last segment (componentIdentity derives both from one
   // stem), and scopedStorageKey is the published platform helper. Deriving the
@@ -17,7 +17,7 @@
     .pop();
   if (stem) {
     window.__measureStorageKey = window.foliplus.platform.storage.scopedStorageKey(
-      ctrl._map,
+      ctrl.getMap(),
       stem,
     );
   }
