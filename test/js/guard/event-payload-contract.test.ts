@@ -10,7 +10,12 @@
 // its payload type. This guard parses the real sources with the TypeScript AST
 // and the injected controls below prove a mismatch is actually reported.
 import { sourceFile } from "./kit/ast.js";
-import { walkFiles } from "./kit/sourceScan.js";
+import {
+  EVENT_MATRIX,
+  collectEventEmits,
+  matrixCoverageProblems,
+} from "./kit/eventMatrix.js";
+import type { EventDeclaration } from "./kit/eventMatrix.js";
 import { codeOnly } from "./kit/vocabularyScan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -326,52 +331,121 @@ it("is not satisfied by the formula quoted in a comment", () => {
   );
 });
 
-/** Every EVENTS key has at least one publisher, and no publisher names an
- *  event outside the dictionary: the dictionary is the one owner table. */
-const ownerProblems = (
+/** Every EVENTS key has at least one real emitter, and every declared matrix
+ *  emitter is a real emit. The old whole-file `EVENTS.X` text scan counted the
+ *  payload arms and the subscriptions too, so a never-emitted event still
+ *  "had a publisher"; the matrix + AST emit scan below is the empirical check. */
+const deadEventProblems = (
   keys: readonly string[],
-  referenced: ReadonlySet<string>,
+  observed: ReadonlyMap<string, ReadonlySet<string>>,
 ): string[] => {
   const problems: string[] = [];
   for (const key of keys) {
-    if (!referenced.has(key)) problems.push(`${key}: event has no publisher`);
-  }
-  for (const name of referenced) {
-    if (!keys.includes(name)) {
-      problems.push(`${name}: publisher names an event that is not in EVENTS`);
+    const files = observed.get(key);
+    if (!files || files.size === 0) {
+      problems.push(`${key}: event has no real emitter`);
     }
   }
   return problems;
 };
 
-describe("event publisher ownership", () => {
-  const referenceScan = (): { keys: string[]; referenced: Set<string> } => {
-    const keys = [...eventDictionary(read(CONST)).keys()];
-    const files = walkFiles(resolve(ROOT, "foliplus/js"), { extensions: [".ts"] });
-    const referenced = new Set<string>();
-    for (const file of files) {
-      for (const match of lf(readFileSync(file, "utf8")).matchAll(
-        /\bEVENTS\.([A-Z_0-9]+)\b/g,
-      )) {
-        referenced.add(match[1]);
+const staleEmitterProblems = (
+  rows: readonly EventDeclaration[],
+  observed: ReadonlyMap<string, ReadonlySet<string>>,
+): string[] => {
+  const problems: string[] = [];
+  for (const row of rows) {
+    for (const emit of row.emitters) {
+      if (!observed.get(row.member)?.has(emit.file)) {
+        problems.push(`${emit.file}: stale ${row.member} emitter (no emit remains)`);
       }
     }
-    return { keys, referenced };
-  };
+  }
+  return problems;
+};
 
-  it("gives every event a publisher and every publisher an event", () => {
-    const { keys, referenced } = referenceScan();
-    expect(keys.length).toBeGreaterThanOrEqual(MIN_EVENTS);
-    expect(referenced.size).toBeGreaterThan(0);
-    expect(ownerProblems(keys, referenced)).toEqual([]);
+const staleEntryProblems = (rows: readonly EventDeclaration[]): string[] => {
+  const problems: string[] = [];
+  for (const row of rows) {
+    if (!new RegExp(`\\b${row.entry.symbol}\\b`).test(read(row.entry.file))) {
+      problems.push(`${row.entry.file}: entry symbol ${row.entry.symbol} not found`);
+    }
+    const verifier = `test/js/guard/${row.verifier}.test.ts`;
+    // The verifier consumes the one matrix (which names the event), so a row
+    // cannot point at a guard that does not read its declaration.
+    if (!/\beventMatrix\b/.test(read(verifier))) {
+      problems.push(`${verifier}: does not consume the event matrix`);
+    }
+  }
+  return problems;
+};
+
+describe("event declaration matrix", () => {
+  const observed = collectEventEmits();
+
+  it("covers every EVENTS member with exactly one matrix row", () => {
+    expect(matrixCoverageProblems(EVENT_MATRIX)).toEqual([]);
   });
 
-  it("RED: an unpublished event and a ghost publisher are reported", () => {
-    expect(ownerProblems(["ORPHAN"], new Set())).toContain(
-      "ORPHAN: event has no publisher",
+  it("gives every event a real emitter (the dead-event check)", () => {
+    const keys = [...eventDictionary(read(CONST)).keys()];
+    expect(keys.length).toBeGreaterThanOrEqual(MIN_EVENTS);
+    expect(observed.size).toBeGreaterThan(0);
+    expect(deadEventProblems(keys, observed)).toEqual([]);
+  });
+
+  it("keeps every declared matrix emitter real (no stale entry)", () => {
+    expect(staleEmitterProblems(EVENT_MATRIX, observed)).toEqual([]);
+  });
+
+  it("keeps every entry symbol present and its verifier referencing the event", () => {
+    expect(staleEntryProblems(EVENT_MATRIX)).toEqual([]);
+  });
+
+  it("RED: a missing or duplicate matrix row is reported", () => {
+    const missing = EVENT_MATRIX.filter(row => row.member !== "LAYER_VIEW_CHANGED");
+    expect(matrixCoverageProblems(missing)).toContain(
+      "LAYER_VIEW_CHANGED: matrix row missing",
     );
-    expect(ownerProblems(["A"], new Set(["A", "GHOST"]))).toContain(
-      "GHOST: publisher names an event that is not in EVENTS",
+    const ghost = [...EVENT_MATRIX, { ...EVENT_MATRIX[0], member: "PROBE_EVENT" }];
+    expect(matrixCoverageProblems(ghost)).toContain(
+      "PROBE_EVENT: matrix row is not an EVENTS member",
+    );
+    const duplicated = [...EVENT_MATRIX, EVENT_MATRIX[0]];
+    expect(matrixCoverageProblems(duplicated)).toContain(
+      `${EVENT_MATRIX[0].member}: matrix row duplicated 2 times`,
+    );
+  });
+
+  it("RED: a dead event and a stale emitter are reported", () => {
+    expect(deadEventProblems(["ORPHAN"], new Map())).toContain(
+      "ORPHAN: event has no real emitter",
+    );
+    const stale = new Map<string, Set<string>>();
+    stale.set(
+      "LAYER_VIEW_CHANGED",
+      new Set(["foliplus/js/core/layer/runtime/viewChange.ts"]),
+    );
+    expect(
+      staleEmitterProblems(
+        EVENT_MATRIX.filter(row => row.member === "LAYER_VIEW_CHANGED"),
+        stale,
+      ),
+    ).toEqual([]);
+    expect(staleEmitterProblems(EVENT_MATRIX, new Map())).toContain(
+      `${EVENT_MATRIX[0].emitters[0].file}: stale ${EVENT_MATRIX[0].member} emitter (no emit remains)`,
+    );
+  });
+
+  it("RED: a deleted entry symbol is reported", () => {
+    const rows = [
+      {
+        ...EVENT_MATRIX[0],
+        entry: { file: EVENT_MATRIX[0].entry.file, symbol: "NOPE" },
+      },
+    ];
+    expect(staleEntryProblems(rows)).toContain(
+      `${EVENT_MATRIX[0].entry.file}: entry symbol NOPE not found`,
     );
   });
 });

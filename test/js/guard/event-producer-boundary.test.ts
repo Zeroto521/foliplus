@@ -4,9 +4,10 @@
 // TypeScript AST (not a whole-file grep), keeps an exact allowlist for the
 // state-derived migration still in flight, and proves each rule can fail.
 import { sourceFile } from "./kit/ast.js";
+import { COMPONENT_EVENT_MEMBERS, EVENT_MATRIX } from "./kit/eventMatrix.js";
 import { maskComments, walkProductionTs } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
-import { relative, resolve, sep } from "node:path";
+import { dirname, relative, resolve, sep } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
@@ -54,46 +55,9 @@ const eventValues = (): Map<string, string> => {
 const EVENTS = eventValues();
 const EVENT_VALUE_TO_MEMBER = new Map([...EVENTS].map(([k, v]) => [v, k]));
 
-/** Member names with a static core policy; everything else in EVENTS is
- *  component-ownable and must be claimed by an owner declaration. */
-const corePolicyMembers = (): Set<string> => {
-  const sf = parse(CONST_FILE, read(CONST_FILE));
-  const out = new Set<string>();
-  const visit = (node: ts.Node): void => {
-    if (
-      ts.isVariableDeclaration(node) &&
-      ts.isIdentifier(node.name) &&
-      node.name.text === "EVENT_POLICY" &&
-      node.initializer
-    ) {
-      let init = node.initializer;
-      while (ts.isAsExpression(init) || ts.isSatisfiesExpression(init)) {
-        init = init.expression;
-      }
-      if (!ts.isObjectLiteralExpression(init)) return;
-      for (const prop of init.properties) {
-        const name = prop.name;
-        if (
-          name &&
-          ts.isComputedPropertyName(name) &&
-          ts.isPropertyAccessExpression(name.expression) &&
-          ts.isIdentifier(name.expression.expression) &&
-          name.expression.expression.text === "EVENTS"
-        ) {
-          out.add(name.expression.name.text);
-        }
-      }
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(sf);
-  return out;
-};
-
-const CORE_OWNED = corePolicyMembers();
-const COMPONENT_OWNED = new Set(
-  [...EVENTS.keys()].filter(name => !CORE_OWNED.has(name)),
-);
+/** Component-owned events come from the one matrix, which derives the
+ *  authority split from EVENT_POLICY (no second AST extraction here). */
+const COMPONENT_OWNED = new Set(COMPONENT_EVENT_MEMBERS);
 
 /** Symbols that are the raw bus write surface. `EVENTS`, payload types and
  *  the read façade are deliberately absent. */
@@ -104,14 +68,32 @@ const RAW_SYMBOLS = new Set([
   "ensureEvents",
 ]);
 
-const isCoreEventModule = (spec: string): boolean =>
-  spec === "#core/event/index.js" ||
-  spec === "#core/event/eventBus.js" ||
-  spec.endsWith("/core/event/index.js");
+const isCoreEventModule = (spec: string, file: string): boolean => {
+  if (spec === "#core/event/index.js" || spec === "#core/event/eventBus.js")
+    return true;
+  if (
+    spec.endsWith("/core/event/index.js") ||
+    spec.endsWith("/core/event/eventBus.js")
+  ) {
+    return true;
+  }
+  // Resolve a relative import against the importing file's directory so a
+  // `../event/index.js` path is recognised as the core event module. The
+  // previous exact-string check left the lifecycle mode registry (mode.ts,
+  // `../event/index.js`) invisible to this guard.
+  if (spec.startsWith(".")) {
+    const resolved = resolve(REPO_ROOT, dirname(file), spec).split(sep).join("/");
+    return (
+      resolved.endsWith("/core/event/index.js") ||
+      resolved.endsWith("/core/event/eventBus.js")
+    );
+  }
+  return false;
+};
 
-const isRawImport = (node: ts.ImportDeclaration): string[] => {
+const isRawImport = (node: ts.ImportDeclaration, file: string): string[] => {
   if (!node.moduleSpecifier || !ts.isStringLiteral(node.moduleSpecifier)) return [];
-  if (!isCoreEventModule(node.moduleSpecifier.text)) return [];
+  if (!isCoreEventModule(node.moduleSpecifier.text, file)) return [];
   const bindings = node.importClause?.namedBindings;
   if (!bindings || !ts.isNamedImports(bindings)) return [];
   // A type-only binding is erased before runtime and cannot write the bus.
@@ -127,7 +109,7 @@ const rawImportsIn = (src: string, file = "Probe.ts"): Map<string, string[]> => 
   const out = new Map<string, string[]>();
   for (const statement of sf.statements) {
     if (!ts.isImportDeclaration(statement)) continue;
-    const symbols = isRawImport(statement);
+    const symbols = isRawImport(statement, file);
     if (symbols.length > 0) out.set(file, symbols);
   }
   return out;
@@ -385,6 +367,10 @@ const RAW_IMPORT_ALLOWLIST: ReadonlyArray<{ file: string; reason: string }> = [
     reason: "core lifecycle: CONTROL_ATTACHED/origin stays core-owned",
   },
   {
+    file: "foliplus/js/core/lifecycle/mode.ts",
+    reason: "core mode registry: the only MODE_CHANGED emitter (relative import)",
+  },
+  {
     file: "foliplus/js/core/layer/runtime/viewChange.ts",
     reason: "core view channel: the only LAYER_VIEW_CHANGED emitter",
   },
@@ -587,6 +573,10 @@ const production = (): { files: string[]; rawImports: Map<string, string[]> } =>
   const files = walkProductionTs(JS_ROOT).map(relOf);
   const rawImports = new Map<string, string[]>();
   for (const file of files) {
+    // The core/event module is the bus itself and owns the raw symbols: a
+    // relative import inside it (subscription.ts -> ./eventBus.js) is not an
+    // external raw-import violation.
+    if (file.startsWith("foliplus/js/core/event/")) continue;
     for (const [observed, symbols] of rawImportsIn(read(file), file)) {
       rawImports.set(observed, symbols);
     }
@@ -607,6 +597,24 @@ describe("event producer boundary", () => {
   it("keeps the raw-import debt exact and shrinking", () => {
     expect(rawImports.size).toBeGreaterThan(0);
     expect(allowlistProblems(observed, RAW_IMPORT_ALLOWLIST)).toEqual([]);
+  });
+
+  it("allowlists every raw-importing matrix emitter (matrix is the allowlist authority)", () => {
+    const listed = new Set(RAW_IMPORT_ALLOWLIST.map(entry => entry.file));
+    const problems: string[] = [];
+    for (const row of EVENT_MATRIX) {
+      for (const emit of row.emitters) {
+        // A file may emit an event through a channel that never needs a raw bus
+        // import (it uses the producer or type-only bindings); only when the
+        // file does import raw symbols must the allowlist cover it.
+        if (rawImports.has(emit.file) && !listed.has(emit.file)) {
+          problems.push(
+            `${emit.file}: matrix emitter is not in the raw-import allowlist`,
+          );
+        }
+      }
+    }
+    expect(problems).toEqual([]);
   });
 
   it("has no raw emitter for component-owned or custom wire events", () => {
