@@ -187,10 +187,17 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
   // Set combobox a11y attributes on the trigger.
   // aria-label is required because the adjacent <label> cannot name a
   // <div role="combobox"> automatically (no `for` attribute). The consumer
-  // injects the localized name; the factory carries no locale table.
+  // injects the localized name; the factory carries no locale table, so it
+  // never hardcodes a fallback — a trigger without a consumer-provided label
+  // keeps whatever accessible name the consumer already set (aria-labelledby
+  // or a pre-set aria-label), and the consumer is responsible for naming it.
   applyTriggerA11y({ el: trigger, expanded: false });
-  if (!trigger.hasAttribute("aria-label") && !trigger.hasAttribute("aria-labelledby")) {
-    trigger.setAttribute("aria-label", options.label ?? "Color scheme");
+  if (
+    !trigger.hasAttribute("aria-label") &&
+    !trigger.hasAttribute("aria-labelledby") &&
+    options.label !== undefined
+  ) {
+    trigger.setAttribute("aria-label", options.label);
   }
 
   // Set initial trigger title and draw the color bar

@@ -26,11 +26,12 @@ from foliplus.locale import (
 # JS-key scanning — replaces the hand-maintained list below.
 #
 #   script/check/scan-locale-key.mjs walks foliplus/js/**/*.ts and extracts
-#   every T("key"), .T("key"), T(c?"a":"b"), _("key"), and NAME_LABEL_KEY
-#   assignment, prefixing bare keys with the component derived from the
-#   file path.  Dynamic calls (T(variable), template literals, map lookups,
-#   caller-provided translators in core/) are NOT caught; those keys are
-#   listed in _DYNAMIC_SUPPLEMENT below.
+#   every translate("key"), _("key"), NAME_LABEL_KEY assignment and the
+#   `${CONFIG.name}` template-literal suffix, prefixing bare keys with the
+#   component derived from the file path. Dynamic calls (translate(variable),
+#   template-literal non-CONFIG keys, map lookups, caller-provided translators
+#   in core/) are NOT caught; those keys are listed in _DYNAMIC_SUPPLEMENT
+#   below.
 # ---------------------------------------------------------------------------
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -398,6 +399,30 @@ class TestLocaleConfig:
         assert en_keys == zh_keys, (
             f"Missing: {en_keys - zh_keys}, Extra: {zh_keys - en_keys}"
         )
+
+    def test_placeholders_match_between_languages(self):
+        """The same key substitutes the same placeholders in en and zh.
+
+        A translated string carries ``{name}`` tokens the runtime fills in
+        (``LayerControl.focus_tooltip`` = ``"Zoom to this {noun}..."``). The
+        zh translation must name the SAME placeholders or the runtime
+        substitution leaves a literal ``{noun}`` in the zh UI. Both languages
+        are authored independently, so this is the one regression defense
+        against a reworded zh string that forgets a placeholder.
+        """
+        token_re = re.compile(r"\{([a-zA-Z_][a-zA-Z0-9_]*)\}")
+        mismatches: list[str] = []
+        for key, en_value in _TABLES["en"].items():
+            zh_value = _TABLES["zh"].get(key)
+            if zh_value is None:
+                continue
+            en_tokens = set(token_re.findall(en_value))
+            zh_tokens = set(token_re.findall(zh_value))
+            if en_tokens != zh_tokens:
+                mismatches.append(
+                    f"{key}: en {sorted(en_tokens)} vs zh {sorted(zh_tokens)}"
+                )
+        assert not mismatches, "placeholder mismatch en/zh:\n" + "\n".join(mismatches)
 
     def test_all_js_used_keys_in_tables(self):
         """Every key used in JS files must exist in all locale tables."""

@@ -424,9 +424,25 @@ describe("ARIA attributes", () => {
     expect(trigger.getAttribute("aria-label")).toBe("色带");
   });
 
-  it("falls back to the default label when the consumer injects none", () => {
-    const { trigger } = makePicker();
-    expect(trigger.getAttribute("aria-label")).toBe("Color scheme");
+  it("keeps the consumer-provided accessible name when no label is injected", () => {
+    const trigger = document.createElement("div");
+    trigger.setAttribute("aria-labelledby", "some-label");
+    trigger.setAttribute("tabindex", "0");
+    trigger.setAttribute("role", "combobox");
+    document.body.append(trigger);
+    const picker = createSchemePicker({
+      trigger,
+      schemes: ["Reds"],
+      value: "Reds",
+      numClasses: 4,
+      portal: false,
+      overlay: stubOverlay(),
+      onChange: vi.fn(),
+      colorScale,
+    });
+    expect(trigger.getAttribute("aria-labelledby")).toBe("some-label");
+    expect(trigger.hasAttribute("aria-label")).toBe(false);
+    picker.destroy();
   });
 
   it("does not overwrite an aria-label the consumer already set", () => {
