@@ -12,10 +12,10 @@
 import { sourceFile } from "./kit/ast.js";
 import {
   EVENT_MATRIX,
+  type EventDeclaration,
   collectEventEmits,
   matrixCoverageProblems,
 } from "./kit/eventMatrix.js";
-import type { EventDeclaration } from "./kit/eventMatrix.js";
 import { codeOnly } from "./kit/vocabularyScan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";

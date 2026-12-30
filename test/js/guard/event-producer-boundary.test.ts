@@ -69,8 +69,9 @@ const RAW_SYMBOLS = new Set([
 ]);
 
 const isCoreEventModule = (spec: string, file: string): boolean => {
-  if (spec === "#core/event/index.js" || spec === "#core/event/eventBus.js")
+  if (spec === "#core/event/index.js" || spec === "#core/event/eventBus.js") {
     return true;
+  }
   if (
     spec.endsWith("/core/event/index.js") ||
     spec.endsWith("/core/event/eventBus.js")

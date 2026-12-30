@@ -17,8 +17,12 @@ import { walkProductionTs } from "./sourceScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import ts from "typescript";
-import { EVENTS, EVENT_ORIGIN, EVENT_POLICY } from "#core/event/index.js";
-import type { EventOrigin } from "#core/event/index.js";
+import {
+  EVENTS,
+  EVENT_ORIGIN,
+  EVENT_POLICY,
+  type EventOrigin,
+} from "#core/event/index.js";
 
 export type EventMatrixAuthority = "core" | "component";
 
@@ -300,8 +304,9 @@ export const matrixCoverageProblems = (rows: readonly EventDeclaration[]): strin
     if (!declared.has(member)) problems.push(`${member}: matrix row missing`);
   }
   for (const [member, count] of declared) {
-    if (!members.includes(member))
+    if (!members.includes(member)) {
       problems.push(`${member}: matrix row is not an EVENTS member`);
+    }
     if (count > 1) problems.push(`${member}: matrix row duplicated ${count} times`);
   }
   return problems;
