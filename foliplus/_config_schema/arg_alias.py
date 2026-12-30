@@ -40,7 +40,6 @@ ZOOM_RANGE_ARG = Annotated[
 FOLDER_ARG = Annotated[
     str | None,
     FieldSpec(
-        ts="string",
         note=(
             "Declared folder name the control's layer joins in the LayerControl "
             "panel: the layer registers with this folder assignment, so a new "
