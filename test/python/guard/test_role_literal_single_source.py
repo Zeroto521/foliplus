@@ -3,9 +3,9 @@
 The overlay/base grouping is ONE word (``LayerRole``, mirrored by JS
 ``core/layer/role.ts``). A bare ``"overlay"``/``"base"`` string constant in a
 production module is a second spelling of the role vocabulary that can drift:
-``_role.py`` reads folium's native ``overlay`` attribute by name, so the
-attribute name must come from ``LayerRole.OVERLAY`` (the same word, single
-source) rather than a literal.
+``foliplus/control/LayerControl/_role.py`` reads folium's native ``overlay``
+attribute by name, so the attribute name must come from ``LayerRole.OVERLAY``
+(the same word, single source) rather than a literal.
 
 This guard scans every ``.py`` under ``foliplus/`` with ``ast`` and flags any
 string constant equal to ``"overlay"`` or ``"base"``. Docstrings are naturally
@@ -14,11 +14,11 @@ comments are not in the AST.
 
 The ``ALLOWLIST`` holds the documented exceptions, each with a real reason:
 
-* ``_role.py`` — the vocabulary definition itself (``BASE = "base"`` /
-  ``OVERLAY = "overlay"``): the enum members ARE the words, so they must stay
-  string literals;
-* ``_validate.py`` — ``getattr(rule, "base", None)``: the validation rule's
-  native attribute name ``base``, which is not a layer-role word.
+* ``foliplus/control/LayerControl/_role.py`` — the vocabulary definition
+  itself (``BASE = "base"`` / ``OVERLAY = "overlay"``): the enum members ARE
+  the words, so they must stay string literals;
+* ``foliplus/_validate.py`` — ``getattr(rule, "base", None)``: the validation
+  rule's native attribute name ``base``, which is not a layer-role word.
 """
 
 from __future__ import annotations
