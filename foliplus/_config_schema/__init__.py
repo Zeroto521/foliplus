@@ -37,7 +37,8 @@ the shape of complex types stays in one place: Python's schema.
 Special-cased (not bare type names):
 
 * ``"Record<string, ...>"`` / ``"string[]"`` / ``"unknown[]"`` — inline TS
-  constructs, rendered by base-object tags (see :data:`TS_OBJECTS`).
+  constructs, rendered by the :class:`ShapeTag` members (see
+  :data:`SUPPORTED_TAGS`).
 * ``"string | CustomProvider"`` — the SearchControl ``provider`` field is a
   union of a built-in provider id and a custom ``CustomProvider`` dict; the tag
   renders the union inline because Python has no alias to name that union.
@@ -92,12 +93,11 @@ from .spec import (
     resolve_union_branch,
 )
 from .tag import (
+    FOREIGN_TAGS,
     IMPORTS,
     OPTIONAL,
     SHAPE_PRIMITIVES,
     SUPPORTED_TAGS,
-    TS_OBJECTS,
-    TS_PRIMITIVES,
     UNSET,
     WILDCARD,
     ShapeTag,
@@ -117,8 +117,7 @@ __all__ = [
     "ZOOM_RANGE_ARG",
     "SUPPORTED_TAGS",
     "ShapeTag",
-    "TS_OBJECTS",
-    "TS_PRIMITIVES",
+    "FOREIGN_TAGS",
     "SHAPE_PRIMITIVES",
     "WILDCARD",
     "OPTIONAL",

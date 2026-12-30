@@ -9,9 +9,8 @@ from types import UnionType
 from typing import Annotated, Any, Literal, Union, get_args, get_origin
 
 from .tag import (
+    FOREIGN_TAGS,
     SUPPORTED_TAGS,
-    TS_OBJECTS,
-    TS_PRIMITIVES,
     UNSET,
     ShapeTag,
     validate_shape,
@@ -199,10 +198,14 @@ def render_ts_type(spec: FieldSpec) -> str:
         # __post_init__ guarantees values for union; assert so mypy narrows.
         assert spec.values is not None
         base = " | ".join(f'"{v}"' for v in spec.values)
-    elif spec.ts in TS_PRIMITIVES:
-        base = TS_PRIMITIVES[spec.ts]
-    elif spec.ts in TS_OBJECTS:
-        base = TS_OBJECTS[spec.ts]
+    elif spec.ts in ShapeTag:
+        # A vocabulary tag renders via the member's own ``ts`` — the single
+        # source of truth (no parallel hand table to drift).
+        base = ShapeTag.of(spec.ts).ts
+    elif spec.ts in FOREIGN_TAGS:
+        # A non-enum tag renders as itself (an imported TS name or the special
+        # inline union), so no table entry is needed.
+        base = spec.ts
     else:
         raise ValueError(f"unknown FieldSpec.ts={spec.ts!r}")
     if spec.nullable:

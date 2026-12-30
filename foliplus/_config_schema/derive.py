@@ -26,7 +26,7 @@ from .spec import (
     is_nullable,
     resolve_union_branch,
 )
-from .tag import OPTIONAL, TS_OBJECTS, TS_PRIMITIVES, UNSET, WILDCARD, ShapeTag
+from .tag import OPTIONAL, UNSET, WILDCARD, ShapeTag
 
 if TYPE_CHECKING:
     from ..BaseControl import BaseControl

@@ -38,6 +38,19 @@ IMPORTS: dict[str, str] = {
 UNSET = object()
 
 
+#: Non-enum tag names: imported TS type names and the one inline union that
+#: has no Python alias. They render as themselves (a TS name or the union),
+#: so :data:`SUPPORTED_TAGS` accepts them, but they are not members of
+#: :class:`ShapeTag` — they are import/alias names or a special union, not
+#: vocabulary tags, and must not be confused with one. ``CustomProvider``
+#: stays out: it is an imported *name* (a ``FieldSpec.name`` alias target),
+#: never a ``ts`` tag — the union spelling ``string | CustomProvider`` is
+#: what appears as a tag.
+FOREIGN_TAGS: frozenset[str] = frozenset(
+    {"ControlPosition", "string | CustomProvider", "NormalizerSpec"}
+)
+
+
 class ShapeTag(StrEnum):
     """The TS-tag vocabulary for CONFIG field specs and shape descriptors.
 
@@ -48,59 +61,89 @@ class ShapeTag(StrEnum):
     tags be an enum?" ruling asks for: one named vocabulary instead of magic
     strings scattered across the reflector, the generators and the guards.
 
+    Each member carries the TS type it renders to (:attr:`ts`) and whether it
+    is a legal shape *leaf* (:attr:`is_shape_leaf`) — a shape descriptor may
+    name it as a leaf node. The members are the single source of truth: the
+    derived :data:`SUPPORTED_TAGS` / :data:`SHAPE_PRIMITIVES` and the JS
+    mirror in ``script/build/emit-config-schema.mjs`` are checked against
+    them, so a new tag can never drift out of the render tables. In
+    particular ``OBJECT_UNKNOWN`` and ``ARRAY_NUMBER`` are legal shape leaves
+    and render as ``Record<string, unknown>`` / ``number[]`` — they are
+    members because a leaf must be a tag, and a tag must render.
+
     The members are the *type* tags: TS primitives, the base-object tags that
     render as inline TS constructs, and the array tags. Named type names that
     are not part of this vocabulary (``ControlPosition``, the special
-    ``string | CustomProvider`` union, ``NormalizerSpec``) stay plain strings
-    — they are import/alias names, not tags, and must not be confused with a
-    tag. The grammar markers ``*`` (Record wildcard) and ``?`` (optional) are
-    :data:`WILDCARD` / :data:`OPTIONAL`, not members: they are shape-grammar
-    punctuation, not types.
+    ``string | CustomProvider`` union, ``NormalizerSpec``) are in
+    :data:`FOREIGN_TAGS` — they are import/alias names, not tags, and must
+    not be confused with a tag. The grammar markers ``*`` (Record wildcard)
+    and ``?`` (optional) are :data:`WILDCARD` / :data:`OPTIONAL`, not members:
+    they are shape-grammar punctuation, not types.
     """
 
-    STRING = "string"
-    NUMBER = "number"
-    BOOL = "bool"
-    NULL = "null"
-    ANY = "any"
-    OBJECT = "object"
-    OBJECT_STRING = "object_string"
-    OBJECT_NESTED = "object_nested"
-    OBJECT_UNKNOWN = "object_unknown"
-    ARRAY_STRING = "array_string"
-    ARRAY_NUMBER = "array_number"
-    ARRAY_UNKNOWN = "array_unknown"
+    _ts: str
+    _is_shape_leaf: bool
+
+    def __new__(cls, value: str, ts: str, leaf: bool) -> ShapeTag:
+        """Carry the TS render and leaf-legality on the member itself.
+
+        The enum machinery unpacks the member tuple and calls this with
+        ``(value, ts, leaf)``; ``_value_`` is set to ``value`` so the member
+        is the bare tag string (a ``StrEnum`` serializes as its value).
+        """
+        obj = str.__new__(cls, value)
+        obj._value_ = value
+        obj._ts = ts
+        obj._is_shape_leaf = leaf
+        return obj
+
+    @property
+    def ts(self) -> str:
+        """The TS type this tag renders to."""
+        return self._ts
+
+    @property
+    def is_shape_leaf(self) -> bool:
+        """Whether this tag may appear as a shape-descriptor leaf."""
+        return self._is_shape_leaf
+
+    @classmethod
+    def of(cls, tag: str) -> ShapeTag:
+        """Look up a member by its tag value (``ShapeTag.of("string")``).
+
+        ``ShapeTag("string")`` works at runtime — ``EnumMeta`` resolves a value
+        to its member — but mypy reads the member tuple from the custom
+        ``__new__`` signature and demands the extra arguments. This classmethod
+        names the lookup for the type checker; the ignore is the one place the
+        enum's real value-lookup constructor is spelled.
+        """
+        return cls(tag)  # type: ignore[call-arg]
+
+    @classmethod
+    def leaf_tags(cls) -> frozenset[ShapeTag]:
+        """All members that are legal shape leaves."""
+        return frozenset(m for m in cls if m.is_shape_leaf)
+
+    STRING = "string", "string", True
+    NUMBER = "number", "number", True
+    BOOL = "bool", "boolean", True
+    NULL = "null", "null", True
+    ANY = "any", "unknown", False
+    OBJECT = "object", "Record<string, unknown>", False
+    OBJECT_STRING = "object_string", "Record<string, string>", False
+    OBJECT_NESTED = "object_nested", "Record<string, Record<string, string>>", False
+    OBJECT_UNKNOWN = "object_unknown", "Record<string, unknown>", True
+    ARRAY_STRING = "array_string", "string[]", True
+    ARRAY_NUMBER = "array_number", "number[]", True
+    ARRAY_UNKNOWN = "array_unknown", "unknown[]", False
 
 
-# TS type tags supported. Primitives are TS construction instructions; every
-# other tag is a type name exported by `foliplus/js` (or an inline TS
-# construct, listed here so the generator can render it). Add a new tag only
-# when a real control needs it; the generator refuses unknown tags so a typo
-# fails the build rather than emitting a bogus type.
-TS_PRIMITIVES: dict[str, str] = {
-    ShapeTag.BOOL: "boolean",
-    ShapeTag.NUMBER: "number",
-    ShapeTag.STRING: "string",
-    ShapeTag.ANY: "unknown",
-    ShapeTag.NULL: "null",
-}
-TS_OBJECTS: dict[str, str] = {
-    ShapeTag.OBJECT: "Record<string, unknown>",
-    ShapeTag.OBJECT_STRING: "Record<string, string>",
-    ShapeTag.OBJECT_NESTED: "Record<string, Record<string, string>>",
-    ShapeTag.ARRAY_STRING: "string[]",
-    ShapeTag.ARRAY_UNKNOWN: "unknown[]",
-    # `ControlPosition` is the Leaflet control position — a string literal
-    # union imported from Leaflet in the generated TS.
-    "ControlPosition": "ControlPosition",
-    # `provider` is `str | dict` — the string is a built-in provider id, the
-    # dict is a custom CustomProvider. Kept as a special tag so the emitted
-    # TS reads `string | CustomProvider` (typed via the CustomProvider
-    # interface imported from core/geocode) rather than the generic
-    # `Record<string, unknown>`. Not a bare type name.
-    "string | CustomProvider": "string | CustomProvider",
-}
-SUPPORTED_TAGS = set(TS_PRIMITIVES) | set(TS_OBJECTS)
+# Every tag valid as a ``FieldSpec.ts``. Derives from the enum — each member
+# renders via ``ShapeTag.ts`` — plus the non-enum names that render as
+# themselves. This is what makes ``OBJECT_UNKNOWN`` / ``ARRAY_NUMBER`` legal
+# ``FieldSpec.ts`` values: they are members and they render, so the old
+# hand-written ``TS_PRIMITIVES`` / ``TS_OBJECTS`` tables could not miss them.
+SUPPORTED_TAGS: frozenset[str] = frozenset(set(ShapeTag) | FOREIGN_TAGS)
 
 
 # Shape descriptors: JSON-serializable trees describing a TS type. Grammar
@@ -141,17 +184,11 @@ SUPPORTED_TAGS = set(TS_PRIMITIVES) | set(TS_OBJECTS)
 # primitive union, any other all-string list a literal union, and a list
 # holding a non-string an array.
 
-SHAPE_PRIMITIVES = {
-    ShapeTag.STRING,
-    ShapeTag.NUMBER,
-    ShapeTag.BOOL,
-    ShapeTag.NULL,
-    ShapeTag.ARRAY_STRING,
-    ShapeTag.ARRAY_NUMBER,
-    ShapeTag.OBJECT_UNKNOWN,
-    # A named TS type imported from IMPORTS rather than an inline construct.
-    "NormalizerSpec",
-}
+# The shape-descriptor leaf vocabulary: every enum member that is a legal
+# leaf, plus the one named external type that is a leaf but not a tag.
+# Derives from the enum (``ShapeTag.leaf_tags()``), so the JS mirror's
+# SHAPE_PRIMITIVES and the validator can never disagree with the members.
+SHAPE_PRIMITIVES: frozenset[str] = ShapeTag.leaf_tags() | {"NormalizerSpec"}
 
 
 def validate_shape(x: Any, path: str = "", in_dict_value: bool = False) -> None:
@@ -238,7 +275,7 @@ def verify_tags(tags: set[str], named_types: set[str]) -> None:
         raise ValueError(
             f"tags render to a type name that config-schema.ts does not "
             f"declare: {bad} — add to IMPORTS (external import), "
-            f"TS_OBJECTS (inline construct), or declare as a FieldSpec.name "
+            f"ShapeTag (inline construct), or declare as a FieldSpec.name "
             f"(generated alias)."
         )
 

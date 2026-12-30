@@ -72,7 +72,8 @@ const runMain = async (argv = process.argv.slice(2)) => {
 };
 
 // ── Type tag → TS type mapping ────────────────────────────────────────────
-// Kept in sync with foliplus/_config_schema/tag.py's TS_PRIMITIVES and TS_OBJECTS.
+// Kept in sync with foliplus/_config_schema/tag.py's ShapeTag enum (each
+// member's `ts` is its render) plus FOREIGN_TAGS.
 // Adding a new tag there without adding it here is caught by the
 // `unknown_tag` error below, which fails the build loudly.
 //
@@ -86,11 +87,14 @@ const OBJECTS = new Set([
   "object",
   "object_string",
   "object_nested",
+  "object_unknown",
   "array_string",
+  "array_number",
   "array_unknown",
   "ControlPosition",
-  // Inline union, not a name — mirrors TS_OBJECTS on the Python side, and is
-  // deliberately absent from IMPORTS (there is nothing to import for it).
+  // Inline union, not a name — mirrors the ShapeTag enum on the Python side
+  // (via FOREIGN_TAGS), and is deliberately absent from IMPORTS (there is
+  // nothing to import for it).
   "string | CustomProvider",
 ]);
 
@@ -103,7 +107,9 @@ const RENDER_MAP = {
   object: "Record<string, unknown>",
   object_string: "Record<string, string>",
   object_nested: "Record<string, Record<string, string>>",
+  object_unknown: "Record<string, unknown>",
   array_string: "string[]",
+  array_number: "number[]",
   array_unknown: "unknown[]",
   ControlPosition: "ControlPosition",
   // Not a name: the SearchControl `provider` field is a union of a built-in
@@ -128,12 +134,13 @@ const IMPORTS = [
   { name: "NormalizerSpec", from: "#core/geocode/index.js" },
 ];
 
-/** Shape leaf names → their TS type. Mirrors TS_PRIMITIVES on the Python
- *  side minus "any", which the shape validator never accepts: the names in
- *  SHAPE_PRIMITIVES. Only "bool", "array_string" and "array_number" need a
- *  mapping, since TS spells those types `boolean`, `string[]` and `number[]`.
- *  The array leaves exist because an all-string list renders as a union:
- *  `["string"]` is the literal `"string"`, so an array needs its own name. */
+/** Shape leaf names → their TS type. Mirrors SHAPE_PRIMITIVES on the Python
+ *  side (the ShapeTag members where `is_shape_leaf` is true, plus the
+ *  imported `NormalizerSpec`). Only "bool", "array_string" and "array_number"
+ *  need a mapping, since TS spells those types `boolean`, `string[]` and
+ *  `number[]`. The array leaves exist because an all-string list renders as a
+ *  union: `["string"]` is the literal `"string"`, so an array needs its own
+ *  name. */
 const SHAPE_PRIMITIVES = {
   string: "string",
   number: "number",
@@ -663,6 +670,7 @@ export {
   runMain,
   renderShape,
   RENDER_MAP,
+  SHAPE_PRIMITIVES,
   IMPORTS,
   PRIMITIVES,
   OBJECTS,

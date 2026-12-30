@@ -15,7 +15,7 @@ from .spec import (
     is_nullable,
     resolve_union_branch,
 )
-from .tag import SUPPORTED_TAGS, TS_OBJECTS, TS_PRIMITIVES, ShapeTag
+from .tag import ShapeTag
 
 
 def resolve_tag(

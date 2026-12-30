@@ -86,29 +86,17 @@ ALLOWLIST: dict[tuple[str, str], str] = {
         "implementation rule therefore excepts it (a constant whose position "
         "is forced by a preceding class it evaluates)"
     ),
-    ("foliplus/_config_schema/tag.py", "TS_PRIMITIVES"): (
-        "the TS tag tables are keyed by ShapeTag members and must follow the "
-        "ShapeTag class they reference; the guard's data-before-implementation "
-        "rule therefore excepts them (constants whose position is forced by a "
-        "preceding class they evaluate)"
-    ),
-    ("foliplus/_config_schema/tag.py", "TS_OBJECTS"): (
-        "the TS tag tables are keyed by ShapeTag members and must follow the "
-        "ShapeTag class they reference; the guard's data-before-implementation "
-        "rule therefore excepts them (constants whose position is forced by a "
-        "preceding class they evaluate)"
-    ),
     ("foliplus/_config_schema/tag.py", "SUPPORTED_TAGS"): (
-        "the TS tag tables are keyed by ShapeTag members and must follow the "
-        "ShapeTag class they reference; the guard's data-before-implementation "
-        "rule therefore excepts them (constants whose position is forced by a "
-        "preceding class they evaluate)"
+        "derived from the ShapeTag enum members and FOREIGN_TAGS, so it must "
+        "follow the ShapeTag class it evaluates; the guard's data-before-"
+        "implementation rule therefore excepts it (a constant whose position "
+        "is forced by a preceding class it evaluates)"
     ),
     ("foliplus/_config_schema/tag.py", "SHAPE_PRIMITIVES"): (
-        "the TS tag tables are keyed by ShapeTag members and must follow the "
-        "ShapeTag class they reference; the guard's data-before-implementation "
-        "rule therefore excepts them (constants whose position is forced by a "
-        "preceding class they evaluate)"
+        "derived from the ShapeTag enum members (leaf_tags()), so it must "
+        "follow the ShapeTag class it evaluates; the guard's data-before-"
+        "implementation rule therefore excepts it (a constant whose position "
+        "is forced by a preceding class it evaluates)"
     ),
     ("foliplus/_config_schema/spec.py", "ControlSchema"): (
         "owned by in-flight refactor/py-naming-b1 (#2634); type alias "

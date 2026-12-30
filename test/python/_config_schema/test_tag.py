@@ -24,6 +24,8 @@ from foliplus import (
 )
 from foliplus._config_schema import (
     COMMON_SCHEMA,
+    SHAPE_PRIMITIVES,
+    SUPPORTED_TAGS,
     UNSET,
     FieldSpec,
     ShapeTag,
@@ -81,6 +83,65 @@ class TestShapeTag:
         # A ShapeTag member is a legal shape leaf and a legal ts tag.
         validate_shape({"field": ShapeTag.STRING}, "T")
         validate_shape({"bag": {"*": ShapeTag.OBJECT_UNKNOWN}}, "T")
+
+    def test_members_carry_their_ts_render_and_leaf_legality(self) -> None:
+        # Each member self-holds its TS render and whether it is a legal shape
+        # leaf — the single source of truth the derived tables and the JS
+        # mirror check against. OBJECT_UNKNOWN / ARRAY_NUMBER are leaves that
+        # render as Record<string, unknown> / number[].
+        expected = {
+            ShapeTag.STRING: ("string", True),
+            ShapeTag.NUMBER: ("number", True),
+            ShapeTag.BOOL: ("boolean", True),
+            ShapeTag.NULL: ("null", True),
+            ShapeTag.ANY: ("unknown", False),
+            ShapeTag.OBJECT: ("Record<string, unknown>", False),
+            ShapeTag.OBJECT_STRING: ("Record<string, string>", False),
+            ShapeTag.OBJECT_NESTED: (
+                "Record<string, Record<string, string>>",
+                False,
+            ),
+            ShapeTag.OBJECT_UNKNOWN: ("Record<string, unknown>", True),
+            ShapeTag.ARRAY_STRING: ("string[]", True),
+            ShapeTag.ARRAY_NUMBER: ("number[]", True),
+            ShapeTag.ARRAY_UNKNOWN: ("unknown[]", False),
+        }
+        assert {m: (m.ts, m.is_shape_leaf) for m in ShapeTag} == expected
+        assert ShapeTag.leaf_tags() == frozenset(
+            m for m, (_, leaf) in expected.items() if leaf
+        )
+
+    def test_supported_tags_covers_every_member_and_the_foreign_names(self) -> None:
+        # SUPPORTED_TAGS derives from the enum, so every member — including
+        # OBJECT_UNKNOWN / ARRAY_NUMBER, which the old hand-written tables
+        # missed — and the non-enum names are valid FieldSpec.ts tags.
+        for member in ShapeTag:
+            assert member in SUPPORTED_TAGS
+        assert "ControlPosition" in SUPPORTED_TAGS
+        assert "string | CustomProvider" in SUPPORTED_TAGS
+        assert "NormalizerSpec" in SUPPORTED_TAGS
+
+    def test_shape_primitives_derives_from_the_leaf_members(self) -> None:
+        # SHAPE_PRIMITIVES is exactly the leaf members plus the imported
+        # NormalizerSpec name — a non-leaf member is never a shape leaf.
+        assert ShapeTag.leaf_tags() <= SHAPE_PRIMITIVES
+        assert "NormalizerSpec" in SHAPE_PRIMITIVES
+        for member in ShapeTag:
+            if member.is_shape_leaf:
+                assert member in SHAPE_PRIMITIVES
+            else:
+                assert member not in SHAPE_PRIMITIVES
+
+    def test_object_unknown_and_array_number_are_valid_ts_tags(self) -> None:
+        # These two were legal shape leaves but absent from the old
+        # TS_OBJECTS / SUPPORTED_TAGS tables, so FieldSpec(ts=...) rejected
+        # them and the renderer did not know them. They are members now, so
+        # they construct and render as tags.
+        spec = FieldSpec(ShapeTag.OBJECT_UNKNOWN)
+        assert spec.ts == "object_unknown"
+        assert render_ts_type(spec) == "Record<string, unknown>"
+        spec2 = FieldSpec(ShapeTag.ARRAY_NUMBER)
+        assert render_ts_type(spec2) == "number[]"
 
 
 class TestShapeConvention:
