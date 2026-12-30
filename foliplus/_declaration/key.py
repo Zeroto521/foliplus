@@ -183,17 +183,27 @@ class FilterKey(Key):
     MAX = "max"
 
     @classmethod
+    def range_keys(cls) -> tuple[FilterKey, FilterKey]:
+        """The bounds a range atom carries (``min`` / ``max``), in order.
+
+        This is the ONE definition of the range bound pair: the predicate
+        (``is_range_key``) and every range call site iterate this tuple, so
+        adding a bound never means editing a second literal ``(MIN, MAX)``.
+        """
+        return (cls.MIN, cls.MAX)
+
+    @classmethod
     def is_range_key(cls, key: str) -> bool:
         """Whether ``key`` is one of the range-atom bound keys (``min`` / ``max``).
 
         ``key in FilterKey`` now works for a value string on every supported
         version (see ``KeyMeta.__contains__``), but it tests the whole filter
         vocabulary, not the range subset; this predicate is the subset test.
-        The membership is against the bound members directly rather than a
-        hand-built set, so it reads as one statement and accepts either a plain
-        word (``"min"``) or a ``FilterKey`` member.
+        The membership is against ``range_keys()`` (the single definition of
+        the bound pair), so it accepts either a plain word (``"min"``) or a
+        ``FilterKey`` member.
         """
-        return key in (cls.MIN, cls.MAX)
+        return key in cls.range_keys()
 
 
 class FaceKey(Key):

@@ -70,14 +70,14 @@ def range_atom(
             f"unknown-key:{key_list}",
         )
         return None
-    if FilterKey.MIN not in raw or FilterKey.MAX not in raw:
+    if any(key not in raw for key in FilterKey.range_keys()):
         reject(
             f"{owner}: filter= needs both 'min' and 'max'; "
             f"got key(s) {sorted(str(key) for key in raw)}; ignored",
             "missing-bound",
         )
         return None
-    for key in (FilterKey.MIN, FilterKey.MAX):
+    for key in FilterKey.range_keys():
         value = raw[key]
         if (
             isinstance(value, bool)
@@ -284,7 +284,7 @@ def normalize_layer_filter(
         )
         return None
     if FilterKey.VALUES in raw:
-        if FilterKey.MIN in raw or FilterKey.MAX in raw:
+        if any(key in raw for key in FilterKey.range_keys()):
             reject("with both 'values' and min/max; choose one form", "both-forms")
             return None
         raw_values = raw[FilterKey.VALUES]
@@ -295,11 +295,11 @@ def normalize_layer_filter(
             )
             return None
         return enum_atom(raw_values, owner, field, reject=reject)
-    if FilterKey.MIN not in raw or FilterKey.MAX not in raw:
+    if any(key not in raw for key in FilterKey.range_keys()):
         reject("needing both 'min' and 'max' (range) or 'values' (enum)", "form")
         return None
     return range_atom(
-        {key: raw[key] for key in (FilterKey.MIN, FilterKey.MAX)},
+        {key: raw[key] for key in FilterKey.range_keys()},
         owner,
         field,
         reject=reject,

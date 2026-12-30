@@ -60,3 +60,18 @@ def test_is_range_key_accepts_the_two_bounds_only() -> None:
     assert not FilterKey.is_range_key("field")
     assert not FilterKey.is_range_key("values")
     assert not FilterKey.is_range_key("bogus")
+
+
+def test_range_keys_is_the_one_bound_pair_definition() -> None:
+    """``range_keys`` is the single definition of the range bound pair.
+
+    The pair ``(min, max)`` must exist in exactly one place: ``range_keys()``.
+    ``is_range_key`` and the range call sites all iterate it, so the predicate
+    and the loop can never disagree about which keys are the range bounds.
+    """
+    pair = FilterKey.range_keys()
+    assert pair == (FilterKey.MIN, FilterKey.MAX)
+    assert pair == ("min", "max")
+    # The predicate agrees with the pair it is documented to test.
+    assert all(FilterKey.is_range_key(key) for key in pair)
+    assert all(not FilterKey.is_range_key(key) for key in FilterKey if key not in pair)
