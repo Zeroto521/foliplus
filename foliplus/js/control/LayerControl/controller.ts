@@ -1608,7 +1608,7 @@ class LayerController implements LayerApi {
    *  There is no ancestor factor: FOLDED is painted only on panel row
    *  elements, never on a layer container, so no map-side read can observe
    *  a fold; a folded parent hides its rows in the panel projection
-   *  (RowModel.hiddenByAncestor) instead.
+   *  (RowModel.isHiddenByAncestor) instead.
    *
    *  `visible` is true only when every factor holds; `reason` names the first
    *  false factor in the fixed order declared > container > zoom > opacity >

@@ -15,9 +15,10 @@
 // one is a naming decision that belongs on the reviewed allowlist, not a silent
 // reintroduction.
 //
-// The only allowed file is orderCommand.ts, whose two `idx` locals are renamed
-// by #2659 (a write-scope handoff to another batch); the entry is stale-checked,
-// so once that handoff lands the allowlist goes red.
+// The only allowed file is orderCommand.ts, whose two `idx` locals are NOT
+// renamed here — this batch hands that file off to a follow-up owner (lead
+// reassigns it; #2659 did not rename them, it only dropped an import alias).
+// The entry is stale-checked, so once the follow-up lands the allowlist goes red.
 import { maskComments, productionSources, walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -77,7 +78,7 @@ const ALLOW: Readonly<Record<string, { count: number; reason: string }>> = {
   "foliplus/js/control/LayerControl/domain/orderCommand.ts": {
     count: 2,
     reason:
-      "two idx locals (moveAbove/moveBelow) renamed to index by #2659; this batch hands that file off",
+      "pending: orderCommand.ts idx locals (moveAbove/moveBelow) are renamed by a follow-up owner, not by #2659",
   },
 };
 

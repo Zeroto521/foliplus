@@ -83,7 +83,7 @@
    The fill itself stays pointer-events: none, so a press there still lands on
    the track (the single hit-test in onTrackDown) — the cursor is painted on
    the track, not the fill. */
-.foliplus-slider-track.can-pan {
+.foliplus-slider-track.foliplus-is-can-pan {
   cursor: grab;
 }
 .foliplus-slider-track.foliplus-is-panning {
