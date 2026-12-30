@@ -7,125 +7,99 @@ behavior, and it was one of the two blocks keeping that module over the
 
 from __future__ import annotations
 
-from typing import Annotated, get_args
+from typing import Annotated, Literal, NotRequired, TypedDict
 
-from foliplus._config_schema import OPTIONAL, FieldSpec, ShapeTag
-from foliplus._declaration import (
-    NUMBER_FORMATS,
-    DeclarationKey,
-)
-from foliplus._declaration.key import (
-    ConfKey,
-    FillAuthorKey,
-    LabelKey,
-    ZoomRangeKey,
-)
+from foliplus._config_schema import FieldSpec
+from foliplus._config_schema.arg_alias import ZoomRange
+from foliplus._declaration.key import ConfKey
+from foliplus._declaration.label import NumberStyle
 
 from ._role import LayerRole
 
-#: The CONF shape of one normalized label record (data[].label). The output of
-#: _declaration.label, which owns every value judgement (format vocabulary, hex
-#: shape, size bounds, key types).
-_LABEL_RECORD_SHAPE: dict[str, object] = {
-    LabelKey.IS_SHOWN: (ShapeTag.BOOL, OPTIONAL),
-    LabelKey.FIELD: (ShapeTag.STRING, OPTIONAL),
-    LabelKey.FORMAT: (NUMBER_FORMATS, OPTIONAL),
-    LabelKey.COLOR: (ShapeTag.STRING, OPTIONAL),
-    LabelKey.SIZE: (ShapeTag.NUMBER, OPTIONAL),
-    LabelKey.IS_COLLISION_AVOIDED: (ShapeTag.BOOL, OPTIONAL),
-}
+
+#: The CONF shape of one normalized label record (``data[].label``). The output
+#: of _declaration.label, which owns every value judgement (format vocabulary,
+#: hex shape, size bounds, key types). Every field is optional (total=False):
+#: a key the normalizer rejected is absent instead of shipping raw.
+class LabelRecord(TypedDict, total=False):
+    is_shown: bool
+    field: str
+    format: NumberStyle
+    color: str
+    size: int
+    is_collision_avoided: bool
+
+
+#: The scale the author mounted (continuous) or the classified blocks they drew
+#: (stepped). ``kind`` is the one required member; the rest are absent unless
+#: the scale carries them, so they are per-field optional (NotRequired). The
+#: value judgements live in _fill_author.payload.
+class AuthorScale(TypedDict, total=True):
+    kind: Literal["continuous", "stepped"]
+    column: NotRequired[str]
+    vmin: NotRequired[int]
+    vmax: NotRequired[int]
+    levels: NotRequired[int]
+    # The author's real class edges (stepped scales) and the
+    # discovery-order marker of a continuous fallback whose stops are not
+    # domain order. Both are emitted by _fill_author.payload.
+    breaks: NotRequired[list[float]]
+    is_ordered: NotRequired[bool]
+    method: NotRequired[Literal["equal"] | None]
+
+
+#: The author's per-feature paint (explore's baked colors): the required
+#: members are the always-emitted facts, ``is_capped`` / ``scale`` are absent
+#: unless the paint carries them.
+class FillAuthor(TypedDict, total=True):
+    per_feature: bool
+    distinct: int
+    stops: list[str]
+    is_capped: NotRequired[bool]
+    scale: NotRequired[AuthorScale]
+
+
+#: One collected layer's CONF row (``data[]``). The required members are the
+#: row facts; the author facts (``fill_author`` / ``zoom_range`` / ``folder`` /
+#: ``filter`` / ``label``) are absent unless declared, so they are per-field
+#: optional. The zoom_range alias is shared with the Heatmap/Measure controls.
+class LayerData(TypedDict, total=True):
+    name: str
+    id: str
+    role: LayerRole
+    is_shown: bool
+    fill_author: NotRequired[FillAuthor]
+    zoom_range: NotRequired[ZoomRange]
+    folder: NotRequired[str | None]
+    filter: NotRequired[object | None]
+    label: NotRequired[LabelRecord]
+
 
 LAYER_DATA_FIELDS = {
-    ConfKey.DATA: Annotated[
-        list,
-        FieldSpec(
-            name="LayerData",
-            shape=[
-                {
-                    ConfKey.NAME: ShapeTag.STRING,
-                    ConfKey.ID: ShapeTag.STRING,
-                    ConfKey.ROLE: get_args(LayerRole),
-                    ConfKey.IS_SHOWN: ShapeTag.BOOL,
-                    # Optional: what Python computed for the author's
-                    # per-feature paint (explore's baked colors). The panel
-                    # reads it as the author default behind fill by value;
-                    # absent on a layer with no author paint.
-                    ConfKey.FILL_AUTHOR: (
-                        {
-                            FillAuthorKey.PER_FEATURE: ShapeTag.BOOL,
-                            FillAuthorKey.DISTINCT: ShapeTag.NUMBER,
-                            FillAuthorKey.STOPS: ShapeTag.ARRAY_STRING,
-                            FillAuthorKey.IS_CAPPED: (ShapeTag.BOOL, OPTIONAL),
-                            # The scale the author mounted (continuous) or
-                            # the classified blocks they drew (stepped).
-                            FillAuthorKey.SCALE: (
-                                {
-                                    FillAuthorKey.KIND: ("continuous", "stepped"),
-                                    FillAuthorKey.SCALE_COLUMN: (
-                                        ShapeTag.STRING,
-                                        OPTIONAL,
-                                    ),
-                                    FillAuthorKey.VALUE_MIN: (
-                                        ShapeTag.NUMBER,
-                                        OPTIONAL,
-                                    ),
-                                    FillAuthorKey.VALUE_MAX: (
-                                        ShapeTag.NUMBER,
-                                        OPTIONAL,
-                                    ),
-                                    FillAuthorKey.LEVELS: (ShapeTag.NUMBER, OPTIONAL),
-                                    # The author's real class edges (stepped
-                                    # scales) and the discovery-order marker of
-                                    # a continuous fallback whose stops are not
-                                    # domain order. Both are emitted by
-                                    # _fill_author.payload, so the shape must
-                                    # declare them.
-                                    FillAuthorKey.BREAKS: (
-                                        ShapeTag.ARRAY_NUMBER,
-                                        OPTIONAL,
-                                    ),
-                                    FillAuthorKey.IS_ORDERED: (ShapeTag.BOOL, OPTIONAL),
-                                    FillAuthorKey.METHOD: (
-                                        ("equal", ShapeTag.NULL),
-                                        OPTIONAL,
-                                    ),
-                                },
-                                OPTIONAL,
-                            ),
-                        },
-                        OPTIONAL,
-                    ),
-                    # Optional: the author-declared zoom range,
-                    # normalized from foliplus={"zoom_range": {...}}.
-                    # Absent when the layer declares none - the
-                    # visibility policy then keeps the map range.
-                    DeclarationKey.ZOOM_RANGE: (
-                        {
-                            ZoomRangeKey.MIN: ShapeTag.NUMBER,
-                            ZoomRangeKey.MAX: ShapeTag.NUMBER,
-                        },
-                        OPTIONAL,
-                    ),
-                    # Optional: the author-declared folder, normalized from
-                    # `foliplus={"folder": ...}` the same way the map range
-                    # is. Declared here so the generated schema owns every
-                    # LayerData key instead of leaving this one hand-written.
-                    DeclarationKey.FOLDER: ((ShapeTag.STRING, ShapeTag.NULL), OPTIONAL),
-                    # Optional: the author-declared filter, normalized to the
-                    # shared filter AST by _declaration.filter.
-                    DeclarationKey.FILTER: (
-                        (ShapeTag.OBJECT_UNKNOWN, ShapeTag.NULL),
-                        OPTIONAL,
-                    ),
-                    # Optional: the author-declared label block, normalized
-                    # from foliplus={"label": ...} by _declaration.label.
-                    # The JS label manager reads this record as the middle
-                    # layer of its defaults -> declaration -> user merge; a
-                    # key the normalizer rejected is absent here instead of
-                    # shipping raw to be silently dropped again.
-                    DeclarationKey.LABEL: (_LABEL_RECORD_SHAPE, OPTIONAL),
-                }
-            ],
-        ),
-    ],
+    ConfKey.DATA: Annotated[list[LayerData], FieldSpec()],
 }
+
+
+#: One entry of a role's folder-defaults list: the display name (required) and
+#: the optional default folded state (a name may be declared with no members).
+class FolderEntry(TypedDict, total=True):
+    name: str
+    is_folded: NotRequired[bool]
+
+
+#: The central folder-defaults config, keyed by role (overlay first, then base
+#: — the order the panel renders the role sections).
+class FolderDefaults(TypedDict, total=True):
+    overlay: list[FolderEntry]
+    base: list[FolderEntry]
+
+
+#: One role's default folded state (the only member is optional).
+class RoleEntry(TypedDict, total=True):
+    is_folded: NotRequired[bool]
+
+
+#: The central role-defaults config, keyed by role (overlay first, then base).
+class RoleDefaults(TypedDict, total=True):
+    overlay: RoleEntry
+    base: RoleEntry

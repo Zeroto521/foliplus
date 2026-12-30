@@ -8,11 +8,19 @@ import re
 import subprocess
 import sys
 from collections.abc import Mapping
-from enum import StrEnum
+from enum import Enum, StrEnum
 from pathlib import Path
-from typing import Annotated, Any, Literal, TypedDict
+from typing import Annotated, Any, Literal, NotRequired, Required, TypedDict
 
 import pytest
+
+
+class _Mode(StrEnum):
+    """Module-level so a stringized TypedDict annotation can resolve it."""
+
+    COORD = "coord"
+    ADDRESS = "address"
+
 
 import foliplus
 from foliplus import (
@@ -415,12 +423,14 @@ class TestSpecFromAnnotation:
 
     def test_typeddict_leaf_kinds(self) -> None:
         # A nested TypedDict, a list, a Mapping and a plain dict each reflect to
-        # their shape leaf; bool and None map to their primitive leaves.
+        # their shape leaf; bool and None map to their primitive leaves. A list
+        # of one primitive is its array leaf (`list[int]` → `array_number`), not
+        # a `[number]` list — the leaf is the only spelling that round-trips.
         spec = spec_from_annotation(_ProbeBag)
         assert spec.name == "_ProbeBag"
         assert spec.shape == {
             "name": (ShapeTag.STRING, "?"),
-            "xs": ([ShapeTag.NUMBER], "?"),
+            "xs": (ShapeTag.ARRAY_NUMBER, "?"),
             "lookup": ({"*": ShapeTag.STRING}, "?"),
             "table": ({"*": ShapeTag.NUMBER}, "?"),
             "enabled": (ShapeTag.BOOL, "?"),
@@ -428,11 +438,22 @@ class TestSpecFromAnnotation:
             "point": ({"x": ShapeTag.NUMBER}, "?"),
         }
 
-    def test_typeddict_union_field_fails_loud(self) -> None:
-        # A union inside a value dict cannot round-trip the shape grammar, so it
-        # fails loud (the author writes FieldSpec(shape=...) instead).
-        class Bad(TypedDict, total=False):
+    def test_typeddict_nullable_field_derives_a_nullable_leaf(self) -> None:
+        # `X | None` no longer fails loud: a primitive value stays a nullable
+        # primitive union (`int | None` → `("number", "null")`).
+        class T(TypedDict, total=False):
             field: int | None
+
+        assert spec_from_annotation(T).shape == {
+            "field": ((ShapeTag.NUMBER, ShapeTag.NULL), "?")
+        }
+
+    def test_typeddict_union_field_fails_loud(self) -> None:
+        # A multi-branch union that is not `X | None` cannot round-trip the
+        # shape grammar, so it fails loud (the author writes
+        # FieldSpec(shape=...) instead).
+        class Bad(TypedDict, total=False):
+            field: int | str
 
         with pytest.raises(ValueError, match="cannot derive a shape leaf"):
             spec_from_annotation(Bad)
@@ -475,6 +496,78 @@ class TestSpecFromAnnotation:
             "anything": (ShapeTag.OBJECT_UNKNOWN, "?"),
             "string_map": ({"*": ShapeTag.STRING}, "?"),
             "int_dict": ({"*": ShapeTag.NUMBER}, "?"),
+        }
+
+    def test_typeddict_literal_derives_a_value_tuple(self) -> None:
+        # A Literal field derives its values as one tuple; a one-element literal
+        # stays the literal `"x"` (not a bare primitive).
+        class T(TypedDict, total=False):
+            kind: Literal["continuous", "stepped"]
+            only: Literal["a"]
+
+        assert spec_from_annotation(T).shape == {
+            "kind": (("continuous", "stepped"), "?"),
+            "only": (("a",), "?"),
+        }
+
+    def test_typeddict_literal_of_primitive_names_keeps_the_union_ambiguity(
+        self,
+    ) -> None:
+        # A Literal whose values are primitive names is indistinguishable from a
+        # primitive union by the existing grammar: `Literal["string", "number"]`
+        # renders `string | number`, not `"string" | "number"`. Pinned as the
+        # documented ambiguity.
+        class T(TypedDict, total=False):
+            both: Literal["string", "number"]
+
+        assert spec_from_annotation(T).shape == {"both": (("string", "number"), "?")}
+
+    def test_typeddict_enum_derives_member_values(self) -> None:
+        # An Enum/StrEnum field derives its member values, consistent with
+        # resolve_tag's Enum branch. The enum is module-level so the stringized
+        # annotation resolves through get_type_hints.
+        class T(TypedDict, total=False):
+            mode: _Mode
+
+        assert spec_from_annotation(T).shape == {"mode": (("coord", "address"), "?")}
+
+    def test_typeddict_required_and_not_required_control_optionality(self) -> None:
+        # Per-field Required / NotRequired decide optionality; a total=True
+        # TypedDict with a NotRequired field and a total=False one with a
+        # Required field both honor the per-field wrapper.
+        class Mixed(TypedDict, total=True):
+            required: Required[str]
+            optional: NotRequired[str]
+
+        class Flipped(TypedDict, total=False):
+            required: Required[str]
+            optional: str
+
+        assert spec_from_annotation(Mixed).shape == {
+            "required": ShapeTag.STRING,
+            "optional": (ShapeTag.STRING, "?"),
+        }
+        assert spec_from_annotation(Flipped).shape == {
+            "required": ShapeTag.STRING,
+            "optional": (ShapeTag.STRING, "?"),
+        }
+
+    def test_functional_typeddict_with_enum_keys_derives(self) -> None:
+        # A functional TypedDict keyed by StrEnum members (the LayerData form)
+        # reflects to the same shape a string-keyed one does — the members are
+        # hash-equal to their string values, and the shape's dict keys compare
+        # equal either way.
+        class ConfKey(StrEnum):
+            NAME = "name"
+            ROLE = "role"
+
+        T = TypedDict(
+            "T",
+            {ConfKey.NAME: str, ConfKey.ROLE: NotRequired[Literal["base", "overlay"]]},
+        )
+        assert spec_from_annotation(T).shape == {
+            ConfKey.NAME: ShapeTag.STRING,
+            ConfKey.ROLE: (("base", "overlay"), "?"),
         }
 
     def test_typeddict_annotated_union_form_derives(self) -> None:

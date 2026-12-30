@@ -8,7 +8,7 @@ loud rather than guess.
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Annotated, Literal, TypedDict
 
 import pytest
 
@@ -158,6 +158,19 @@ class _DynamicBare(_ReflectBase):
     """A dynamic field entry with no FieldSpec — a declaration bug."""
 
     _dynamic_fields = {"data": list}
+
+    def __init__(self, *, show: bool = True):
+        self.show = show
+
+
+class _ReflectedPoint(TypedDict, total=False):
+    x: int
+
+
+class _DynamicReflected(_ReflectBase):
+    """A dynamic field whose alias name and shape reflect from the annotation."""
+
+    _dynamic_fields = {"data": Annotated[list[_ReflectedPoint], FieldSpec()]}
 
     def __init__(self, *, show: bool = True):
         self.show = show
@@ -346,20 +359,34 @@ def test_dynamic_field_clashing_with_a_parameter_fails_loud() -> None:
 
 def test_dynamic_field_without_a_shape_fails_loud() -> None:
     """A dynamic field whose FieldSpec carries no descriptor is a bug."""
-    with pytest.raises(ValueError, match="FieldSpec needs both"):
+    with pytest.raises(ValueError, match="FieldSpec needs name= and shape="):
         derive_schema(_DynamicNoShape)
 
 
 def test_dynamic_field_with_an_empty_field_spec_fails_loud() -> None:
     """A FieldSpec that declares neither name nor shape is a declaration bug."""
-    with pytest.raises(ValueError, match="FieldSpec needs both"):
+    with pytest.raises(ValueError, match="FieldSpec needs name= and shape="):
         derive_schema(_DynamicEmptySpec)
 
 
 def test_dynamic_field_without_a_field_spec_fails_loud() -> None:
-    """A dynamic field entry must be an Annotated type with a FieldSpec."""
-    with pytest.raises(ValueError, match="Annotated"):
+    """A bare (non-Annotated) dynamic field has no descriptor to reflect."""
+    with pytest.raises(ValueError, match="FieldSpec needs name= and shape="):
         derive_schema(_DynamicBare)
+
+
+def test_dynamic_field_reflects_a_list_of_typed_dict() -> None:
+    """A ``list[TypedDict]`` annotation derives the alias name and shape.
+
+    The FieldSpec metadata carries only note/config_key; the emitted alias
+    (``_ReflectedPoint``) and its descriptor reflect from the type alone, so a
+    dynamic field no longer hand-writes ``name=`` / ``shape=``.
+    """
+    schema = derive_schema(_DynamicReflected)
+    assert schema["data"].ts == "_ReflectedPoint"
+    assert schema["data"].name == "_ReflectedPoint"
+    assert schema["data"].shape == [{"x": ("number", "?")}]
+    assert schema["data"].dynamic is True
 
 
 def test_named_non_union_type_reads_its_shape_from_the_annotation() -> None:

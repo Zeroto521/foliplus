@@ -3,21 +3,19 @@
 from __future__ import annotations
 
 import inspect
-from collections.abc import Mapping
 from types import UnionType
 from typing import (
     TYPE_CHECKING,
     Annotated,
     Any,
-    Literal,
     Union,
     get_args,
     get_origin,
     get_type_hints,
-    is_typeddict,
 )
 
 from .resolve import resolve_tag
+from .shape import _is_typeddict, _typeddict_shape
 from .spec import (
     COMMON_PARAMS,
     ControlSchema,
@@ -26,7 +24,7 @@ from .spec import (
     is_nullable,
     resolve_union_branch,
 )
-from .tag import OPTIONAL, UNSET, WILDCARD, ShapeTag
+from .tag import UNSET
 
 if TYPE_CHECKING:
     from ..BaseControl import BaseControl
@@ -56,16 +54,6 @@ def is_json_serializable(value: Any) -> bool:
 # nullability, and (new) the named alias + shape of a TypedDict. The caller's
 # FieldSpec metadata sits on top and wins where it is explicit; note/optional/
 # default/value_dict/config_key are never type-derivable and stay metadata.
-
-
-def _is_typeddict(hint: Any) -> bool:
-    """Whether ``hint`` is a ``TypedDict`` class (not a bare ``dict`` subtype).
-
-    A ``TypedDict`` is a plain ``dict`` subclass, so ``get_origin`` cannot tell
-    it from a runtime dict value type; ``typing.is_typeddict`` is the one
-    predicate that does.
-    """
-    return isinstance(hint, type) and is_typeddict(hint)
 
 
 def _annotation_core(hint: Any) -> Any:
@@ -108,82 +96,6 @@ def _metadata_in(hint: Any) -> FieldSpec | None:
         if len(non_null) == 1:
             return _metadata_in(non_null[0])
     return None
-
-
-def _shape_leaf(hint: Any) -> Any:
-    """Map one ``TypedDict`` field annotation to a shape leaf descriptor.
-
-    A leaf is one node of the shape grammar in :mod:`foliplus._config_schema.tag`
-    (a primitive name, a ``{"*": V}`` record, a ``[X]`` array, or a nested
-    ``TypedDict`` shape). A union inside a value dict (``Optional[str]``) is not
-    currently representable as a leaf that round-trips through the shape
-    validator, so it fails loud instead of silently dropping the nullability —
-    the author writes ``FieldSpec(shape=...)`` for that shape.
-    """
-    if _is_typeddict(hint):
-        return _typeddict_shape(hint)
-    origin = get_origin(hint)
-    if origin is Mapping or origin is dict:
-        args = get_args(hint)
-        if origin is dict and len(args) != 2:
-            # A bare `dict` (no type arguments) is the open value bag.
-            return ShapeTag.OBJECT_UNKNOWN
-        value = args[1]
-        if value is Any or value is object:
-            # An open-ended value bag (dict[str, Any], dict[Any, Any],
-            # Mapping[str, Any]): the value type has no shape to reflect, so
-            # the leaf is the open-object tag directly — not
-            # `{"*": OBJECT_UNKNOWN}`, which would wrap the open bag a second
-            # time into Record<string, Record<string, unknown>>.
-            return ShapeTag.OBJECT_UNKNOWN
-        return {WILDCARD: _shape_leaf(value)}
-    if origin is list:
-        return [_shape_leaf(get_args(hint)[0])]
-    if origin in (Union, UnionType):
-        raise ValueError(
-            f"cannot derive a shape leaf for a union {hint!r} — write the shape "
-            "explicitly via FieldSpec(shape=...)"
-        )
-    if hint is Any or hint is object or hint is dict:
-        # An untyped value bag (a bare `dict` / `object` / `Any` field) is the
-        # open-ended record: there is no shape to reflect, so the leaf is the
-        # open-object tag. Mapping it before the fallback would otherwise fail
-        # loud — a common open-ended TypedDict field must derive.
-        return ShapeTag.OBJECT_UNKNOWN
-    if hint is str:
-        return ShapeTag.STRING
-    if hint is int:
-        return ShapeTag.NUMBER
-    if hint is float:
-        return ShapeTag.NUMBER
-    if hint is bool:
-        return ShapeTag.BOOL
-    if hint is type(None):
-        return ShapeTag.NULL
-    raise ValueError(
-        f"cannot derive a shape leaf for annotation {hint!r} — write the shape "
-        "explicitly via FieldSpec(shape=...)"
-    )
-
-
-def _typeddict_shape(td: type) -> dict[str, Any]:
-    """Reflect a ``TypedDict`` into a shape descriptor.
-
-    ``get_type_hints`` resolves ``from __future__ import annotations`` string
-    hints and walks inheritance (a ``CustomProvider`` inherits
-    ``ProviderOverrides`` fields), so the shape is a single source. A
-    ``total=False`` TypedDict marks every field optional (``(leaf, "?")``); a
-    ``total=True`` one marks them required. Per-field ``Required[...]`` is inert
-    under ``from __future__ import annotations`` (the wrapper is lost to
-    stringification), so only the class-level ``__total__`` decides — an author
-    needing per-field requiredness writes ``FieldSpec(shape=...)`` explicitly.
-    """
-    total = bool(getattr(td, "__total__", True))
-    out: dict[str, Any] = {}
-    for key, hint in get_type_hints(td).items():
-        leaf = _shape_leaf(hint)
-        out[key] = (leaf, OPTIONAL) if not total else leaf
-    return out
 
 
 def spec_from_annotation(hint: Any) -> FieldSpec:
@@ -311,34 +223,45 @@ def derive_schema(cls: type[BaseControl]) -> ControlSchema:
     # Dynamic fields are collected at render time (LayerControl's ``data``),
     # so they are not parameters — the class declares them here as a
     # name-to-annotation map. Each entry is an ``Annotated`` type whose
-    # FieldSpec carries the emitted alias name and the descriptor that
-    # renders into it, exactly as a static parameter does. _dynamic_fields is
-    # never reflected, so there is no get_type_hints in the way.
+    # FieldSpec carries the note/config_key; the emitted alias name and the
+    # descriptor are either carried in the FieldSpec or reflected from a
+    # ``list[TypedDict]`` annotation (a ``list[LayerData]`` derives the
+    # ``LayerData`` alias and its shape from the type alone). _dynamic_fields
+    # is never reflected, so there is no get_type_hints in the way.
     for name, declared in getattr(cls, "_dynamic_fields", {}).items():
         if name in out:
             raise ValueError(
                 f"{cls.__name__}.{name} is declared both in the signature and "
                 "in _dynamic_fields — a dynamic field is not a parameter"
             )
-        args = get_args(declared)
-        meta = field_spec_in(*args[1:]) if get_origin(declared) is Annotated else None
-        if meta is None:
+        if get_origin(declared) is Annotated:
+            core = get_args(declared)[0]
+            meta = field_spec_in(*get_args(declared)[1:])
+        else:
+            core = declared
+            meta = None
+        # Derive the alias name/shape from a ``list[TypedDict]`` annotation
+        # (``list[LayerData]`` → name "LayerData", shape [LayerData shape]).
+        alias_name = meta.name if meta is not None else None
+        alias_shape = meta.shape if meta is not None else None
+        if get_origin(core) is list:
+            item = get_args(core)[0]
+            if _is_typeddict(item):
+                alias_name = alias_name or item.__name__
+                alias_shape = (
+                    alias_shape if alias_shape is not None else [_typeddict_shape(item)]
+                )
+        if alias_name is None or alias_shape is None:
             raise ValueError(
-                f"{cls.__name__}._dynamic_fields[{name!r}] is not an Annotated "
-                "type carrying a FieldSpec — a dynamic field declares its "
-                "emitted alias name and shape there."
+                f"{cls.__name__}._dynamic_fields[{name!r}] FieldSpec needs "
+                "name= and shape= (the emitted alias and what it renders), or "
+                "the annotation must be a list of one TypedDict from which both "
+                "reflect."
             )
-        if meta.shape is None:
-            raise ValueError(
-                f"{cls.__name__}._dynamic_fields[{name!r}] FieldSpec needs both "
-                "name= (the emitted alias) and shape= (what that alias renders)."
-            )
-        # __post_init__ rejects a shape without a name; assert so mypy narrows.
-        assert meta.name is not None
         out[name] = FieldSpec(
-            ts=meta.name,
-            name=meta.name,
-            shape=meta.shape,
+            ts=alias_name,
+            name=alias_name,
+            shape=alias_shape,
             dynamic=True,
             optional=True,
             # A dynamic field's default drives the vitest fixture (an empty
@@ -346,12 +269,14 @@ def derive_schema(cls: type[BaseControl]) -> ControlSchema:
             # layer-list default stands. The note follows the same rule: the
             # generic note names the layer list, a dynamic field that means
             # something else carries its own.
-            default=meta.default if meta.default is not UNSET else [],
+            default=(
+                meta.default if meta is not None and meta.default is not UNSET else []
+            ),
             note=(
-                meta.note
+                (meta.note if meta is not None else "")
                 or "Layer list collected from the parent map at render time via _extra_config."
             ),
-            value_dict=meta.value_dict,
+            value_dict=meta.value_dict if meta is not None else False,
         )
 
     return out

@@ -86,6 +86,13 @@ ALLOWLIST: dict[tuple[str, str], str] = {
         "implementation rule therefore excepts it (a constant whose position "
         "is forced by a preceding class it evaluates)"
     ),
+    ("foliplus/control/LayerControl/_spec.py", "LAYER_DATA_FIELDS"): (
+        "the data alias is annotated list[LayerData] and must follow the "
+        "LayerData TypedDict it references (and LayerData follows FillAuthor / "
+        "LabelRecord); the guard's data-before-implementation rule therefore "
+        "excepts it — a constant whose position is forced by a preceding class "
+        "it evaluates"
+    ),
     ("foliplus/_config_schema/tag.py", "SUPPORTED_TAGS"): (
         "derived from the ShapeTag enum members and FOREIGN_TAGS, so it must "
         "follow the ShapeTag class it evaluates; the guard's data-before-"

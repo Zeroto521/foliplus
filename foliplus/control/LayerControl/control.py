@@ -1,17 +1,16 @@
 from __future__ import annotations
 
-from typing import Annotated, Any, Literal
+from typing import Annotated, Literal
 
-from foliplus._config_schema import OPTIONAL, FieldSpec, ShapeTag
-from foliplus._declaration.key import ConfKey
+from foliplus._config_schema import FieldSpec
 from foliplus._typing import ControlPosition
 from foliplus.BaseControl import PANEL_OPEN_DEFAULT, BaseControl
 from foliplus.locale import LocaleConfig
 
 from ._collect import collect_layer_data
 from ._folder import normalize_folder_defaults
-from ._role import BASE_ROLE, OVERLAY_ROLE, normalize_role_defaults
-from ._spec import LAYER_DATA_FIELDS
+from ._role import normalize_role_defaults
+from ._spec import LAYER_DATA_FIELDS, FolderDefaults, RoleDefaults
 
 
 class LayerControl(BaseControl):
@@ -256,24 +255,8 @@ class LayerControl(BaseControl):
         is_collapsed_on_outside: bool = False,
         icon_prefix: Literal["fa-solid", "fa-regular"] = "fa-solid",
         folders: Annotated[
-            dict[str, Any] | None,
+            FolderDefaults | None,
             FieldSpec(
-                ts="FolderDefaults",
-                name="FolderDefaults",
-                shape={
-                    OVERLAY_ROLE: [
-                        {
-                            ConfKey.NAME: ShapeTag.STRING,
-                            ConfKey.IS_FOLDED: (ShapeTag.BOOL, OPTIONAL),
-                        }
-                    ],
-                    BASE_ROLE: [
-                        {
-                            ConfKey.NAME: ShapeTag.STRING,
-                            ConfKey.IS_FOLDED: (ShapeTag.BOOL, OPTIONAL),
-                        }
-                    ],
-                },
                 config_key="folders",
                 note=(
                     "Central folder-defaults config: author-declared default "
@@ -286,14 +269,8 @@ class LayerControl(BaseControl):
             ),
         ] = None,
         roles: Annotated[
-            dict[str, Any] | None,
+            RoleDefaults | None,
             FieldSpec(
-                ts="RoleDefaults",
-                name="RoleDefaults",
-                shape={
-                    OVERLAY_ROLE: {ConfKey.IS_FOLDED: (ShapeTag.BOOL, OPTIONAL)},
-                    BASE_ROLE: {ConfKey.IS_FOLDED: (ShapeTag.BOOL, OPTIONAL)},
-                },
                 config_key="roles",
                 note=(
                     "Central role-defaults config: author-declared default "

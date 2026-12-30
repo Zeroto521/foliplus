@@ -15,7 +15,7 @@ from typing import get_args
 import pytest
 
 from foliplus import LayerControl
-from foliplus._config_schema import FieldSpec
+from foliplus._config_schema import derive_schema
 from foliplus.control.LayerControl._role import (
     LayerRole,
     layer_role,
@@ -24,16 +24,14 @@ from foliplus.control.LayerControl._role import (
 
 
 def _layer_shape() -> list[dict[str, object]]:
-    """The ``data`` shape descriptor LayerControl emits for CONF."""
-    spec = next(
-        (
-            item
-            for item in get_args(LayerControl._dynamic_fields["data"])
-            if isinstance(item, FieldSpec)
-        ),
-        None,
-    )
-    assert spec is not None, "LayerControl._dynamic_fields['data'] needs a FieldSpec"
+    """The ``data`` shape descriptor LayerControl emits for CONF.
+
+    The shape is reflected from ``_dynamic_fields`` (a ``list[LayerData]``
+    annotation) at class-definition time, so it is read from the derived
+    schema rather than the empty FieldSpec metadata the class declares.
+    """
+    spec = derive_schema(LayerControl)["data"]
+    assert spec.shape is not None
     return list(spec.shape)
 
 
