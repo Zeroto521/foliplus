@@ -405,10 +405,7 @@ const hasAsNever = (source: string): boolean =>
 
 /** Paths are repo-relative (`test/js/...`), the shape `rel` yields for the
  *  test-tree scan. Regenerate an entry only from its measured count. */
-const AS_NEVER_BASELINE = [
-  { f: "test/js/control/LayerControl/controller.view.test.ts", n: 2 },
-  { f: "test/js/control/LayerControl/label/index.test.ts", n: 3 },
-] as const;
+const AS_NEVER_BASELINE = [] as const;
 
 /** The `as never` casts the test tree actually holds, by repo path. */
 const asNeverCountOf = (file: string): number =>
@@ -533,9 +530,14 @@ describe("test type-system bypasses", () => {
 
   it("scans the test tree for as never with a real floor", () => {
     // A walker that returns nothing makes both directions above green, so pin
-    // the tree size and keep the burn-down table non-empty until it reaches 0.
+    // the tree size and keep the scan honest with an injected RED case: the
+    // burn-down baseline is now empty, so the floor is that the detection
+    // pipeline still sees a real `as never`. Without it, a broken walker
+    // would let a fresh cast through both direction checks.
     expect(testFiles.length).toBeGreaterThanOrEqual(800);
-    expect(AS_NEVER_BASELINE.length).toBeGreaterThan(0);
+    const injected = "const x = y as never;";
+    expect(hasAsNever(injected)).toBe(true);
+    expect(sourceViews(injected).code.match(AS_NEVER)?.length ?? 0).toBe(1);
   });
 });
 

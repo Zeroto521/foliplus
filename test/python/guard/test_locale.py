@@ -83,8 +83,6 @@ _DYNAMIC_SUPPLEMENT: set[str] = {
     # labelKey / titleKey passed as function parameters.
     "LayerControl.data_layer_label",
     "LocateControl.popup_title_geo",
-    # localeFallback() in core/geocode/geocoder.ts — dynamic key lookup.
-    "MeasureControl.geo_fail",
     # Shared label vocabulary (common table) — resolved via dynamic lookup.
     "foliplus.label_format_auto",
     "foliplus.label_format_comma",

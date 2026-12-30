@@ -98,7 +98,7 @@ const locateMe = (ctrl: LocateCtrl) => {
   if (guardBlocked(map, config.name, translate("blocked"))) return;
   const geo = navigator.geolocation;
   if (!geo) {
-    map.foliplus!.hint.set(config.name, "", translate("geo_error"), {
+    map.foliplus!.hint.set(config.name, "", translate("err_geo"), {
       duration: HINT_DURATION.LONG,
     });
     return;
@@ -129,7 +129,7 @@ const locateMe = (ctrl: LocateCtrl) => {
       if (signal?.aborted) return; // a removed mounting must not announce its error
       setLocating(ctrl, false);
       map.foliplus!.hint.clear(config.name);
-      map.foliplus!.hint.set(config.name, "", translate("geo_error"), {
+      map.foliplus!.hint.set(config.name, "", translate("err_geo"), {
         duration: HINT_DURATION.LONG,
       });
     },

@@ -136,11 +136,11 @@ describe("attachDistanceUi", () => {
     window.CONFIG = {
       ...savedConf,
       name: "MeasureControl",
-      localeTables: { en: { "MeasureControl.del_all": "AMBIENT del_all" } },
+      localeTables: { en: { "MeasureControl.delete_all": "AMBIENT delete_all" } },
     };
     try {
       const config = makeConfig({
-        localeTables: { en: { "MeasureControl.del_all": "INJECTED del_all" } },
+        localeTables: { en: { "MeasureControl.delete_all": "INJECTED delete_all" } },
       });
       const mgr = makeMgr(config);
       UI.attachDistanceUi(mgr, makeOpts());
@@ -148,15 +148,15 @@ describe("attachDistanceUi", () => {
       const titles = buildDelIcon.mock.calls.map(
         c => (c[1] as L.MarkerOptions | undefined)?.title,
       );
-      expect(titles).toEqual(["INJECTED del_all", "INJECTED del_all"]);
-      expect(mgr.translate).toHaveBeenCalledWith("del_all");
-      expect(mgr.translate).not.toHaveBeenCalledWith("del_node");
+      expect(titles).toEqual(["INJECTED delete_all", "INJECTED delete_all"]);
+      expect(mgr.translate).toHaveBeenCalledWith("delete_all");
+      expect(mgr.translate).not.toHaveBeenCalledWith("delete_node");
     } finally {
       window.CONFIG = savedConf;
     }
   });
 
-  it("re-titles the last endpoint's ✕ to del_all when a 3-point distance collapses to 2 (regression)", () => {
+  it("re-titles the last endpoint's ✕ to delete_all when a 3-point distance collapses to 2 (regression)", () => {
     const points = [
       { lat: 0, lng: 0 },
       { lat: 1, lng: 1 },
@@ -194,7 +194,7 @@ describe("attachDistanceUi", () => {
     middleDel._delClick();
 
     expect(iconEl.title).toBe("Delete measurement");
-    expect(mgr.translate).toHaveBeenCalledWith("del_all");
+    expect(mgr.translate).toHaveBeenCalledWith("delete_all");
   });
 
   it("registers a drag toggle so edit mode enables node drag directly", () => {

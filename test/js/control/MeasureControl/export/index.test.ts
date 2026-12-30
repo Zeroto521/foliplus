@@ -673,7 +673,7 @@ describe("Export.handleExportClick", () => {
       Export.handleExportClick(mgr)(new Event("click"));
       const [component, , text, opts] = mgr.map.foliplus.hint.set.mock.calls[0];
       expect(component).toBe("MeasureControl");
-      expect(text).toBe("export_failerr_export");
+      expect(text).toBe("err_export_failederr_export");
       expect(opts.duration).toBe(HINT_DURATION.LONG);
       expect(dl.anchors.length).toBe(0);
     } finally {
