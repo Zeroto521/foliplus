@@ -29,7 +29,6 @@ LABEL_FORMAT = Annotated[
 LAYER_ARG = Annotated[
     str | None,
     FieldSpec(
-        ts="",
         note="Point layer name selected on first load; a persisted user selection wins.",
     ),
 ]
@@ -38,7 +37,6 @@ LAYER_ARG = Annotated[
 FIELD_ARG = Annotated[
     str | None,
     FieldSpec(
-        ts="",
         note="Aggregation field selected on first load (and the field a declared filter range binds to); a persisted user selection wins.",
     ),
 ]
@@ -47,7 +45,6 @@ FIELD_ARG = Annotated[
 FILTER_ARG = Annotated[
     dict[str, Any] | None,
     FieldSpec(
-        ts="",
         note=(
             "Declared filter on the aggregation field: a mapping with min and max "
             "(bound to field=), normalized to the shared filter AST; a persisted "
@@ -57,9 +54,7 @@ FILTER_ARG = Annotated[
 ]
 
 #: The color scheme names the panel offers.
-SCHEMES_ARG = Annotated[
-    list[str], FieldSpec(ts="", note="Available color scheme names.")
-]
+SCHEMES_ARG = Annotated[list[str], FieldSpec(note="Available color scheme names.")]
 
 #: The built-in scheme list, shared by the constructor default and the schema.
 #: A tuple: the one read-only source of the built-in schemes. An instance

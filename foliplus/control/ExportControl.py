@@ -146,7 +146,7 @@ class ExportControl(BaseControl):
         scale: Annotated[float, Bound(0.0, None, exclusive_low=True)] = 2.0,
         max_pixels: Annotated[
             PositiveInt | None,
-            FieldSpec(ts="", note="Null disables the pixel limit."),
+            FieldSpec(note="Null disables the pixel limit."),
         ] = 10_240_000,
         timeout: Annotated[int, Bound(0, None)] = 7500,
         locale: str | LocaleConfig | None = None,

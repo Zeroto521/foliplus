@@ -33,10 +33,12 @@ from foliplus._config_schema import (
     derived_control_schemas,
     render_ts_type,
     schema_to_json,
+    spec_from_annotation,
     validate_shape,
     wire_key,
 )
 from foliplus._config_schema.export import all_subclasses
+from foliplus.control.SearchControl import ProviderOverrides
 
 from .helper import (
     CONTROL_CLASSES,
@@ -353,3 +355,92 @@ class TestRuntimeZeroChange:
         )
         assert result.returncode == 0, result.stderr
         assert json.loads(result.stdout)["version"] == 1
+
+
+class TestSpecFromAnnotation:
+    """``spec_from_annotation`` maps a type annotation to FieldSpec base attrs.
+
+    The automatic half of the schema reflection: a type annotation decides the
+    TS tag, Literal values, nullability and (new) a TypedDict's named alias +
+    shape. This is what lets a control field drop the handwritten
+    ``FieldSpec(ts=..., name=..., shape=...)`` for a type that already carries
+    the same facts.
+    """
+
+    def test_typeddict_derives_name_and_shape(self) -> None:
+        spec = spec_from_annotation(ProviderOverrides | None)
+        assert spec.ts == "ProviderOverrides"
+        assert spec.name == "ProviderOverrides"
+        assert spec.nullable is True
+        # Reflected from __annotations__; a total=False TypedDict marks every
+        # field optional.
+        assert spec.shape == {
+            "base_url": ("string", "?"),
+            "throttle_ms": ("number", "?"),
+            "headers": ({"*": "string"}, "?"),
+        }
+        assert spec.values is None
+
+    def test_typeddict_note_is_metadata_only(self) -> None:
+        # A note is not type-derivable: it stays on the caller's metadata, not on
+        # the auto spec (derive_schema applies it from the metadata channel).
+        spec = spec_from_annotation(
+            Annotated[ProviderOverrides | None, FieldSpec(note="override note")]
+        )
+        assert spec.ts == "ProviderOverrides"
+        assert spec.shape == {
+            "base_url": ("string", "?"),
+            "throttle_ms": ("number", "?"),
+            "headers": ({"*": "string"}, "?"),
+        }
+        assert spec.note == ""
+
+    def test_explicit_name_and_shape_override_the_typeddict(self) -> None:
+        # The escape hatch: an author who wants a different alias name or a
+        # hand-written shape writes it explicitly and it wins.
+        spec = spec_from_annotation(
+            Annotated[
+                ProviderOverrides | None,
+                FieldSpec(name="ProviderCfg", shape={"base_url": "string"}),
+            ]
+        )
+        assert spec.name == "ProviderCfg"
+        assert spec.shape == {"base_url": "string"}
+
+    def test_primitive_derives_tag(self) -> None:
+        assert spec_from_annotation(str).ts == "string"
+        assert spec_from_annotation(int).ts == "number"
+        assert spec_from_annotation(float).ts == "number"
+        assert spec_from_annotation(bool).ts == "bool"
+
+    def test_nullable_union_derives_nullable(self) -> None:
+        spec = spec_from_annotation(int | None)
+        assert spec.ts == "number"
+        assert spec.nullable is True
+
+    def test_literal_derives_union_values(self) -> None:
+        from typing import Literal
+
+        spec = spec_from_annotation(Literal["a", "b"])
+        assert spec.ts == "union"
+        assert spec.values == ("a", "b")
+        assert spec.name is None
+
+    def test_list_derives_array_tag(self) -> None:
+        spec = spec_from_annotation(list[str])
+        assert spec.ts == "array_string"
+        assert spec.name is None
+
+    def test_a_named_literal_alias_keeps_its_handwritten_name(self) -> None:
+        # A Literal alias has no __name__ on the type, so the alias name is not
+        # derivable — it must be carried by the metadata (the pre-change
+        # behavior). Pin that the name survives and the union values reflect.
+        from foliplus._declaration import NumberStyle
+
+        spec = spec_from_annotation(
+            Annotated[NumberStyle, FieldSpec(name="NumberStyle")]
+        )
+        assert spec.ts == "union"
+        assert spec.name == "NumberStyle"
+        assert spec.values is not None
+        assert spec.shape is None

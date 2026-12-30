@@ -237,13 +237,9 @@ class SearchControl(BaseControl):
         provider_config: Annotated[
             ProviderOverrides | None,
             FieldSpec(
-                ts="ProviderOverrides",
-                name="ProviderOverrides",
-                shape={
-                    "base_url": ("string", "?"),
-                    "throttle_ms": ("number", "?"),
-                    "headers": ({"*": "string"}, "?"),
-                },
+                # ts/name/shape derive from the ProviderOverrides TypedDict (its
+                # __annotations__ become the shape); only the note and the
+                # value-dict marker are not expressible in a type.
                 note="Overrides for a built-in provider; only valid with a "
                 "string provider.",
                 value_dict=True,

@@ -63,7 +63,12 @@ Usage (Python tooling):
 """
 
 from .arg_alias import FOLDER_ARG, ZOOM_RANGE_ARG
-from .derive import config_fields, derive_schema, is_json_serializable
+from .derive import (
+    config_fields,
+    derive_schema,
+    is_json_serializable,
+    spec_from_annotation,
+)
 from .export import (
     collect_named_types,
     collect_tags,
@@ -128,6 +133,7 @@ __all__ = [
     "resolve_tag",
     "schema_fingerprint",
     "schema_to_json",
+    "spec_from_annotation",
     "validate_shape",
     "verify_tags",
     "wire_key",
