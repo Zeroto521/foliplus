@@ -127,8 +127,8 @@ class TestLayerControlRendering:
     def test_separator_label(self):
         html = render_control(LayerControl())
         html = render_control(LayerControl())
-        assert "layer-sep" in html
-        assert "layer-sep-label" in html
+        assert "foliplus-layer-toggle-all" in html
+        assert "foliplus-layer-role-label" in html
 
     def test_fold_icon_single_svg_css_rotation(self):
         """Fold uses a single SVG icon rotated by CSS — no separate UNFOLD SVG."""
