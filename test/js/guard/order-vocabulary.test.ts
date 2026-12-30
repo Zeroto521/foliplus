@@ -239,7 +239,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/manager/composition.ts",
-    nearLine: 83,
+    nearLine: 84,
     lineAnchor: 'warnDeclaration: (kind: "layer" | "field", name: string) =>',
     contextAnchor:
       'invalidateEffectiveField: () => EXTRACT_METHODS.invalidateEffectiveField(host), warnDeclaration: (kind: "layer" | "field", name: string) => EXTRACT_METHODS.warnDeclaration(host, kind, name),',

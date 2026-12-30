@@ -128,8 +128,9 @@ const isValueConfig = (value: unknown): value is ValueConfig => {
           valueConfig.classes <= 9))
     );
   }
-  if (valueConfig.kind !== undefined && valueConfig.kind !== VALUE_KIND.NUMERIC)
+  if (valueConfig.kind !== undefined && valueConfig.kind !== VALUE_KIND.NUMERIC) {
     return false;
+  }
   return (
     isName(valueConfig.field) &&
     isClassifyMethod(valueConfig.method) &&

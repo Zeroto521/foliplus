@@ -325,15 +325,17 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
       `.${LABEL_CLASS.STYLE_LABEL_COLOR_INPUT}`,
     ) as HTMLInputElement | null;
     if (colorEl && document.activeElement !== colorEl) {
-      if (typeof currentValues.labelColor === "string")
+      if (typeof currentValues.labelColor === "string") {
         colorEl.value = currentValues.labelColor;
+      }
     }
     const sizeEl = root.querySelector(
       `.${LABEL_CLASS.STYLE_LABEL_SIZE_INPUT}`,
     ) as HTMLInputElement | null;
     if (sizeEl && document.activeElement !== sizeEl) {
-      if (typeof currentValues.labelSize === "number")
+      if (typeof currentValues.labelSize === "number") {
         sizeEl.value = String(currentValues.labelSize);
+      }
     }
     const formatSelect = root.querySelector(
       `.${LABEL_CLASS.STYLE_FORMAT_SELECT}`,

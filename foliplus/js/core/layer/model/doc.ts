@@ -158,8 +158,9 @@ const isOrderNode = (value: unknown): value is OrderNode => {
   // Only a layer is tombstoned: the marker is a layer's reversible delete and
   // suppress/restore ignore branch kinds, so a folder or group carrying it is
   // a malformed node.
-  if (isBranchKind(record.kind as OrderKind) && record.tombstone !== undefined)
+  if (isBranchKind(record.kind as OrderKind) && record.tombstone !== undefined) {
     return false;
+  }
   if (
     record.assignment !== undefined &&
     !Object.values(PLACEMENT_SOURCE).includes(record.assignment as PlacementSource)
@@ -168,8 +169,9 @@ const isOrderNode = (value: unknown): value is OrderNode => {
   }
   const ROLE_VALUES: readonly string[] = [ROLE.OVERLAY, ROLE.BASE];
   if (isFolderKind(record.kind as OrderKind)) {
-    if (typeof record.role !== "string" || !ROLE_VALUES.includes(record.role))
+    if (typeof record.role !== "string" || !ROLE_VALUES.includes(record.role)) {
       return false;
+    }
   } else if (record.role !== undefined) {
     return false;
   }

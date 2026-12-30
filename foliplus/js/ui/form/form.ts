@@ -195,8 +195,9 @@ const bindLiveNumber = (
     opts.normalize ? opts.normalize(value) : value;
   input.oninput = () => {
     const value = shape(parseFloat(input.value));
-    if (!Number.isNaN(value) && value >= opts.min && value <= opts.max)
+    if (!Number.isNaN(value) && value >= opts.min && value <= opts.max) {
       opts.onCommit(value);
+    }
   };
   input.onchange = () => {
     const value = shape(parseFloat(input.value));

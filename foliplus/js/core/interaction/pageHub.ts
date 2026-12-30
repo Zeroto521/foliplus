@@ -144,8 +144,9 @@ const addDocumentType = (type: string): void => {
   const handler = (event: Event): void => {
     // Snapshot: a handler may unload a map (and thus leave the hub) mid-dispatch.
     const candidates: HubCandidate[] = [];
-    for (const host of [...pageHub.hosts])
+    for (const host of [...pageHub.hosts]) {
       candidates.push(...host.collectCandidates(event));
+    }
     if (candidates.length === 0) return;
     candidates.sort(compareCandidates);
     // An observer never claims the event, so it must not starve another map's
