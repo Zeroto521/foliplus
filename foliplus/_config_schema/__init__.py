@@ -93,11 +93,14 @@ from .spec import (
 )
 from .tag import (
     IMPORTS,
+    OPTIONAL,
     SHAPE_PRIMITIVES,
     SUPPORTED_TAGS,
     TS_OBJECTS,
     TS_PRIMITIVES,
     UNSET,
+    WILDCARD,
+    ShapeTag,
     validate_shape,
     verify_tags,
 )
@@ -113,9 +116,12 @@ __all__ = [
     "FOLDER_ARG",
     "ZOOM_RANGE_ARG",
     "SUPPORTED_TAGS",
+    "ShapeTag",
     "TS_OBJECTS",
     "TS_PRIMITIVES",
     "SHAPE_PRIMITIVES",
+    "WILDCARD",
+    "OPTIONAL",
     "UNSET",
     "ControlSchema",
     "FieldSpec",

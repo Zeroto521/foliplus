@@ -26,7 +26,7 @@ from .spec import (
     is_nullable,
     resolve_union_branch,
 )
-from .tag import TS_OBJECTS, TS_PRIMITIVES, UNSET
+from .tag import OPTIONAL, TS_OBJECTS, TS_PRIMITIVES, UNSET, WILDCARD, ShapeTag
 
 if TYPE_CHECKING:
     from ..BaseControl import BaseControl
@@ -124,10 +124,14 @@ def _shape_leaf(hint: Any) -> Any:
         return _typeddict_shape(hint)
     origin = get_origin(hint)
     if origin is Mapping:
-        return {"*": _shape_leaf(get_args(hint)[1])}
+        return {WILDCARD: _shape_leaf(get_args(hint)[1])}
     if origin is dict:
         args = get_args(hint)
-        return {"*": _shape_leaf(args[1])} if len(args) == 2 else "object_unknown"
+        return (
+            {WILDCARD: _shape_leaf(args[1])}
+            if len(args) == 2
+            else ShapeTag.OBJECT_UNKNOWN
+        )
     if origin is list:
         return [_shape_leaf(get_args(hint)[0])]
     if origin in (Union, UnionType):
@@ -135,16 +139,23 @@ def _shape_leaf(hint: Any) -> Any:
             f"cannot derive a shape leaf for a union {hint!r} — write the shape "
             "explicitly via FieldSpec(shape=...)"
         )
+    if hint is Any or hint is object or hint is dict:
+        # An untyped value bag (dict[str, Any], dict[Any, Any], a bare `dict`
+        # / `object` / `Any` field) is the open-ended record: there is no shape
+        # to reflect, so the leaf is the open-object tag. Mapping it before the
+        # fallback would otherwise fail loud — a common `dict[str, Any]`
+        # TypedDict field must derive.
+        return ShapeTag.OBJECT_UNKNOWN
     if hint is str:
-        return "string"
+        return ShapeTag.STRING
     if hint is int:
-        return "number"
+        return ShapeTag.NUMBER
     if hint is float:
-        return "number"
+        return ShapeTag.NUMBER
     if hint is bool:
-        return "bool"
+        return ShapeTag.BOOL
     if hint is type(None):
-        return "null"
+        return ShapeTag.NULL
     raise ValueError(
         f"cannot derive a shape leaf for annotation {hint!r} — write the shape "
         "explicitly via FieldSpec(shape=...)"
@@ -167,7 +178,7 @@ def _typeddict_shape(td: type) -> dict[str, Any]:
     out: dict[str, Any] = {}
     for key, hint in get_type_hints(td).items():
         leaf = _shape_leaf(hint)
-        out[key] = (leaf, "?") if not total else leaf
+        out[key] = (leaf, OPTIONAL) if not total else leaf
     return out
 
 
@@ -186,6 +197,12 @@ def spec_from_annotation(hint: Any) -> FieldSpec:
     ``SearchControl.provider_config`` drop its handwritten descriptor.
     """
     core = _annotation_core(hint)
+    if get_origin(core) is Annotated:
+        # `Annotated[TypedDict, FieldSpec(...)] | None` peels to the Annotated
+        # non-null branch (a single-branch union); unwrap it so the TypedDict
+        # is recognized. The FieldSpec metadata is read separately by
+        # _metadata_in, which already recurses the same union form.
+        core = get_args(core)[0]
     if _is_typeddict(core):
         meta = _metadata_in(hint)
         name = core.__name__

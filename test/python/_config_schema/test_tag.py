@@ -26,6 +26,7 @@ from foliplus._config_schema import (
     COMMON_SCHEMA,
     UNSET,
     FieldSpec,
+    ShapeTag,
     config_fields,
     derive_schema,
     derived_control_schemas,
@@ -48,6 +49,38 @@ from .helper import (
     _ts_short_to_control,
     _walk_specs,
 )
+
+
+class TestShapeTag:
+    """The shape-tag vocabulary is one StrEnum, not scattered magic strings.
+
+    A member is a ``str`` subclass, so it is usable as a dict key, JSON value
+    and comparison target — the serialized schema is byte-identical to the old
+    bare-string tags. This pins the vocabulary and that a member round-trips
+    as its string value.
+    """
+
+    def test_members_are_the_shape_tag_strings(self) -> None:
+        assert ShapeTag.STRING.value == "string"
+        assert ShapeTag.NUMBER.value == "number"
+        assert ShapeTag.BOOL.value == "bool"
+        assert ShapeTag.NULL.value == "null"
+        assert ShapeTag.OBJECT.value == "object"
+        assert ShapeTag.OBJECT_UNKNOWN.value == "object_unknown"
+
+    def test_member_is_a_str_subclass(self) -> None:
+        assert isinstance(ShapeTag.STRING, str)
+        assert str(ShapeTag.STRING) == "string"
+        # A member is hash-equal to its plain string, so it is usable as a dict
+        # key and membership/JSON round-trips as the bare string.
+        table: dict[str, int] = {ShapeTag.STRING: 1}
+        assert table["string"] == 1
+        assert json.loads(json.dumps(ShapeTag.STRING)) == "string"
+
+    def test_shape_tag_members_validate(self) -> None:
+        # A ShapeTag member is a legal shape leaf and a legal ts tag.
+        validate_shape({"field": ShapeTag.STRING}, "T")
+        validate_shape({"bag": {"*": ShapeTag.OBJECT_UNKNOWN}}, "T")
 
 
 class TestShapeConvention:

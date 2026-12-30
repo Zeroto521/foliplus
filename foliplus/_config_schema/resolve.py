@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from enum import Enum
 from types import UnionType
 from typing import Annotated, Any, Literal, Union, get_args, get_origin
 
@@ -14,7 +15,7 @@ from .spec import (
     is_nullable,
     resolve_union_branch,
 )
-from .tag import SUPPORTED_TAGS, TS_OBJECTS, TS_PRIMITIVES
+from .tag import SUPPORTED_TAGS, TS_OBJECTS, TS_PRIMITIVES, ShapeTag
 
 
 def resolve_tag(
@@ -109,10 +110,34 @@ def resolve_tag(
         return PRIMITIVE_TAGS[base], None, False, None
 
     if get_origin(base) is list:
-        return ARRAY_TAGS.get(get_args(base), "array_unknown"), None, False, None
+        return (
+            ARRAY_TAGS.get(get_args(base), ShapeTag.ARRAY_UNKNOWN),
+            None,
+            False,
+            None,
+        )
 
     if get_origin(base) is dict:
-        return DICT_TAGS.get(get_args(base), "object"), None, False, None
+        return DICT_TAGS.get(get_args(base), ShapeTag.OBJECT), None, False, None
+
+    if isinstance(base, type) and issubclass(base, Enum):
+        # An Enum/StrEnum annotation derives a literal union of its member
+        # values, mirroring a bare Literal (values stringified the same way, so
+        # an IntEnum's numeric members render as the quoted literal strings).
+        # No shipped control annotates an Enum today, so this is purely
+        # additive: the generated schema is unchanged. A non-str Enum member is
+        # not JSON-serializable as a default, so such a field still needs an
+        # explicit JSON default — derive_schema fails loud on an Enum default.
+        values = tuple(str(v.value) for v in base)
+        if not peeled:
+            return "union", values, False, meta
+        nullable = is_nullable(hint)
+        if meta is not None and meta.name is not None:
+            return "union", values, nullable or meta.nullable, meta
+        raise ValueError(
+            "an Enum alias needs FieldSpec(name=...) to name its TS type; "
+            "bare Enum unions are decided automatically"
+        )
 
     raise ValueError(
         f"cannot map annotation {hint!r} to a TS tag — add FieldSpec(ts=...) "

@@ -8,7 +8,14 @@ from dataclasses import dataclass
 from types import UnionType
 from typing import Annotated, Any, Literal, Union, get_args, get_origin
 
-from .tag import SUPPORTED_TAGS, TS_OBJECTS, TS_PRIMITIVES, UNSET, validate_shape
+from .tag import (
+    SUPPORTED_TAGS,
+    TS_OBJECTS,
+    TS_PRIMITIVES,
+    UNSET,
+    ShapeTag,
+    validate_shape,
+)
 
 _ALLOWED_BUILTINS = frozenset(
     {
@@ -204,17 +211,17 @@ def render_ts_type(spec: FieldSpec) -> str:
 
 
 COMMON_SCHEMA: ControlSchema = {
-    "name": FieldSpec("string", note="Control class name (Python self._name)."),
+    "name": FieldSpec(ShapeTag.STRING, note="Control class name (Python self._name)."),
     "position": FieldSpec(
         "ControlPosition", optional=True, note="Leaflet control position."
     ),
     "locale_tables": FieldSpec(
-        "object_nested",
+        ShapeTag.OBJECT_NESTED,
         optional=True,
         note="Locale tables written by BaseControl._config_block.",
     ),
     "locale_code": FieldSpec(
-        "string", optional=True, note="Resolved locale code (empty when unset)."
+        ShapeTag.STRING, optional=True, note="Resolved locale code (empty when unset)."
     ),
 }
 
@@ -227,20 +234,20 @@ COMMON_SCHEMA: ControlSchema = {
 
 # Bare Python type → TS tag, for annotations the reflector can decide alone.
 PRIMITIVE_TAGS: dict[type, str] = {
-    str: "string",
-    bool: "bool",
-    int: "number",
-    float: "number",
+    str: ShapeTag.STRING,
+    bool: ShapeTag.BOOL,
+    int: ShapeTag.NUMBER,
+    float: ShapeTag.NUMBER,
 }
 ARRAY_TAGS: dict[tuple[type, ...], str] = {
-    (str,): "array_string",
-    (Any,): "array_unknown",
+    (str,): ShapeTag.ARRAY_STRING,
+    (Any,): ShapeTag.ARRAY_UNKNOWN,
 }
 DICT_TAGS: dict[tuple[type, ...], str] = {
-    (Any, Any): "object",
-    (str, Any): "object",
-    (str, str): "object_string",
-    (str, dict): "object_nested",
+    (Any, Any): ShapeTag.OBJECT,
+    (str, Any): ShapeTag.OBJECT,
+    (str, str): ShapeTag.OBJECT_STRING,
+    (str, dict): ShapeTag.OBJECT_NESTED,
 }
 
 # ``BaseControl.__init__`` parameters that are the base class's job. A

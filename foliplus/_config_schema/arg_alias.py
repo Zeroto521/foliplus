@@ -14,18 +14,30 @@ moving here (the same split ``foliplus/_typing.py`` documents for bounds).
 
 from __future__ import annotations
 
-from typing import Annotated, Any
+from typing import Annotated, TypedDict
 
 from .spec import FieldSpec
+
+
+class ZoomRange(TypedDict):
+    """The declared visibility window over the map zoom levels.
+
+    The CONFIG shape of ``zoom_range``: ``{"min": <zoom>, "max": <zoom>}``.
+    Declared as a ``TypedDict`` so ``spec_from_annotation`` derives the
+    ``ZoomRange`` alias name and its shape from the type alone, instead of the
+    handwritten ``FieldSpec(ts="ZoomRange", name="ZoomRange", shape=...)`` the
+    alias used to carry — the generated schema is byte-identical either way.
+    """
+
+    min: int
+    max: int
+
 
 #: The declared visibility window over the map zoom levels (HeatmapControl,
 #: MeasureControl). Each control normalizes the JSON ``{min, max}`` itself.
 ZOOM_RANGE_ARG = Annotated[
-    dict[str, Any] | None,
+    ZoomRange | None,
     FieldSpec(
-        ts="ZoomRange",
-        name="ZoomRange",
-        shape={"min": "number", "max": "number"},
         config_key="zoom_range",
         note=(
             "Declared zoom range: the control is visible only while the map's "

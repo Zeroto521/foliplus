@@ -2,7 +2,52 @@
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import Any
+
+
+class ShapeTag(StrEnum):
+    """The TS-tag vocabulary for CONFIG field specs and shape descriptors.
+
+    A member is a ``str`` subclass, so it can be used directly as a dict key,
+    JSON value, comparison target, and in generated output — the serialized
+    schema is byte-identical to the old bare-string tags (a ``StrEnum``
+    serializes as its string value). This is what the user's "should the shape
+    tags be an enum?" ruling asks for: one named vocabulary instead of magic
+    strings scattered across the reflector, the generators and the guards.
+
+    The members are the *type* tags: TS primitives, the base-object tags that
+    render as inline TS constructs, and the array tags. Named type names that
+    are not part of this vocabulary (``ControlPosition``, the special
+    ``string | CustomProvider`` union, ``NormalizerSpec``) stay plain strings
+    — they are import/alias names, not tags, and must not be confused with a
+    tag. The grammar markers ``*`` (Record wildcard) and ``?`` (optional) are
+    :data:`WILDCARD` / :data:`OPTIONAL`, not members: they are shape-grammar
+    punctuation, not types.
+    """
+
+    STRING = "string"
+    NUMBER = "number"
+    BOOL = "bool"
+    NULL = "null"
+    ANY = "any"
+    OBJECT = "object"
+    OBJECT_STRING = "object_string"
+    OBJECT_NESTED = "object_nested"
+    OBJECT_UNKNOWN = "object_unknown"
+    ARRAY_STRING = "array_string"
+    ARRAY_NUMBER = "array_number"
+    ARRAY_UNKNOWN = "array_unknown"
+
+
+# Grammar markers (not type tags): the Record wildcard key and the optional
+# marker in a shape descriptor's ``(leaf, "?")`` tuple. Kept as module
+# constants, not ShapeTag members, because they are shape-grammar punctuation
+# rather than types — mixing them into the tag vocabulary would let a bad
+# descriptor name a marker as a tag.
+WILDCARD = "*"
+OPTIONAL = "?"
+
 
 # TS type tags supported. Primitives are TS construction instructions; every
 # other tag is a type name exported by `foliplus/js` (or an inline TS
@@ -10,18 +55,18 @@ from typing import Any
 # when a real control needs it; the generator refuses unknown tags so a typo
 # fails the build rather than emitting a bogus type.
 TS_PRIMITIVES: dict[str, str] = {
-    "bool": "boolean",
-    "number": "number",
-    "string": "string",
-    "any": "unknown",
-    "null": "null",
+    ShapeTag.BOOL: "boolean",
+    ShapeTag.NUMBER: "number",
+    ShapeTag.STRING: "string",
+    ShapeTag.ANY: "unknown",
+    ShapeTag.NULL: "null",
 }
 TS_OBJECTS: dict[str, str] = {
-    "object": "Record<string, unknown>",
-    "object_string": "Record<string, string>",
-    "object_nested": "Record<string, Record<string, string>>",
-    "array_string": "string[]",
-    "array_unknown": "unknown[]",
+    ShapeTag.OBJECT: "Record<string, unknown>",
+    ShapeTag.OBJECT_STRING: "Record<string, string>",
+    ShapeTag.OBJECT_NESTED: "Record<string, Record<string, string>>",
+    ShapeTag.ARRAY_STRING: "string[]",
+    ShapeTag.ARRAY_UNKNOWN: "unknown[]",
     # `ControlPosition` is the Leaflet control position — a string literal
     # union imported from Leaflet in the generated TS.
     "ControlPosition": "ControlPosition",
@@ -97,13 +142,13 @@ UNSET = object()
 # holding a non-string an array.
 
 SHAPE_PRIMITIVES = {
-    "string",
-    "number",
-    "bool",
-    "null",
-    "array_string",
-    "array_number",
-    "object_unknown",
+    ShapeTag.STRING,
+    ShapeTag.NUMBER,
+    ShapeTag.BOOL,
+    ShapeTag.NULL,
+    ShapeTag.ARRAY_STRING,
+    ShapeTag.ARRAY_NUMBER,
+    ShapeTag.OBJECT_UNKNOWN,
     # A named TS type imported from IMPORTS rather than an inline construct.
     "NormalizerSpec",
 }
@@ -121,7 +166,7 @@ def validate_shape(x: Any, path: str = "", in_dict_value: bool = False) -> None:
             )
         return
     if isinstance(x, tuple):
-        if len(x) == 2 and x[1] == "?":
+        if len(x) == 2 and x[1] == OPTIONAL:
             if not in_dict_value:
                 raise ValueError(
                     f"shape at {path}: optional marker (X, '?') is only "
@@ -156,13 +201,13 @@ def validate_shape(x: Any, path: str = "", in_dict_value: bool = False) -> None:
             validate_shape(v, f"{path}[{i}]")
         return
     if isinstance(x, dict):
-        if "*" in x:
+        if WILDCARD in x:
             if len(x) != 1:
                 raise ValueError(
-                    f"shape at {path}: '*' key cannot be mixed with named "
+                    f"shape at {path}: '{WILDCARD}' key cannot be mixed with named "
                     f"keys; got {list(x.keys())!r}"
                 )
-            validate_shape(x["*"], f"{path}.*")
+            validate_shape(x[WILDCARD], f"{path}.*")
             return
         for k, v in x.items():
             if not isinstance(k, str) or not k.isidentifier():
