@@ -83,7 +83,7 @@ describe("Python / JS ShapeTag mirror", () => {
   });
 
   it("RED: an extra unknown member is caught", () => {
-    const extra = pythonTagSource() + '\n    BOGUS = "bogus", "bogus", False\n';
+    const extra = `${pythonTagSource()}\n    BOGUS = "bogus", "bogus", False\n`;
     const problems = mirrorProblems(extra);
     expect(problems.some(p => p.includes("bogus"))).toBe(true);
   });
