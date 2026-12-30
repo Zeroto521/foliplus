@@ -234,13 +234,13 @@ const buildRows = (current, baseline, threshold) => {
     over: false,
     material: false,
   });
-  return allFiles.map(f => {
-    const curr = current[f] ?? null;
-    const prev = baseline ? (baseline.files?.[f] ?? null) : null;
-    if (curr === null) return absent(f, null, prev, "missing");
-    if (prev === null) return absent(f, curr, null, "new");
+  return allFiles.map(file => {
+    const curr = current[file] ?? null;
+    const prev = baseline ? (baseline.files?.[file] ?? null) : null;
+    if (curr === null) return absent(file, null, prev, "missing");
+    if (prev === null) return absent(file, curr, null, "new");
     // A non-numeric entry renders "NaN%" in the table; treat it as absent.
-    if (!Number.isFinite(prev)) return absent(f, curr, null, "new");
+    if (!Number.isFinite(prev)) return absent(file, curr, null, "new");
     const delta = curr - prev;
     const pct = prev > 0 ? (delta / prev) * 100 : null;
     // Both bars must be crossed for the gate to fire. `material` also guards
@@ -250,7 +250,7 @@ const buildRows = (current, baseline, threshold) => {
     const over = material && pct != null && pct > threshold;
     const low = material && !over && pct != null && pct > threshold - LOW_MARGIN_PCT;
     return {
-      file: f,
+      file: file,
       curr,
       prev,
       delta,

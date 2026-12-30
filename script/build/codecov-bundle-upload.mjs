@@ -170,11 +170,11 @@ const getPreSignedUrl = async ({
       `get-pre-signed-url failed: ${response.status} ${response.statusText} ${detail}`.trim(),
     );
   }
-  const data = await response.json();
-  if (!data?.url) {
+  const urlResponse = await response.json();
+  if (!urlResponse?.url) {
     throw new Error("get-pre-signed-url response missing `url`");
   }
-  return data.url;
+  return urlResponse.url;
 };
 
 /** PUT the OutputPayload JSON to the presigned URL. */
