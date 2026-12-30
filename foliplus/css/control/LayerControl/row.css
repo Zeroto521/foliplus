@@ -82,7 +82,7 @@
     }
   }
   /* ── Section label (rendered only inside toggle-all rows) ── */
-  .foliplus-layer-sep-label {
+  .foliplus-layer-role-label {
     grid-area: label;
     position: relative;
     z-index: 1;
@@ -129,7 +129,7 @@
   /* ── Toggle-all item (section header row) ──
     Right padding tighter than regular items to align the left border with
     items, since toggle-all has no checkbox column. */
-  .foliplus-layer-sep.foliplus-layer-toggle-all {
+  .foliplus-layer-toggle-all {
     display: grid;
     grid-template-columns: var(--foliplus-grid-layer-cols);
     /* Rail/check/label/count/icon/more are named slots (placed via
@@ -160,7 +160,7 @@
        on rebuild, so a transition on either would flash on each rebuild. */
   }
   /* Section label: primary color + semibold so it reads as a real header */
-  .foliplus-layer-toggle-all .foliplus-layer-sep-label {
+  .foliplus-layer-toggle-all .foliplus-layer-role-label {
     font-size: var(--foliplus-font-size-xs);
     font-weight: var(--foliplus-font-weight-semibold);
     color: var(--foliplus-text-primary);
@@ -297,9 +297,8 @@
      would flash the already-checked rows on each rebuild. */
   /* One identity class for every row kind (layer / folder / group / role):
      a new row kind cannot silently miss the recipe the way the role header
-     did before it carried .foliplus-row. The role header no longer needs its
-     own leg here (the sep/toggle-all compound): it carries .foliplus-row too,
-     and listing it twice only gave that row one extra specificity level —
+     did before it carried .foliplus-row. The role header carries .foliplus-row
+     too, and listing it twice only gave that row one extra specificity level —
      the asymmetry this block is meant to remove. */
   .foliplus-row {
     /* Rows always paint an explicit surface — never transparent — so a
@@ -592,7 +591,7 @@
     font-weight: var(--foliplus-font-weight-semibold);
     letter-spacing: var(--foliplus-letter-spacing-tight);
 
-    .foliplus-layer-sep-label {
+    .foliplus-layer-role-label {
       font-size: var(--foliplus-font-size-xs);
       font-weight: var(--foliplus-font-weight-semibold);
     }

@@ -268,7 +268,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
             )
             # The 280px attrs card fully covers the rows below the owner, so
             # the wake probe uses the toggle-all header above it instead.
-            SEP = ".foliplus-layer-sep.foliplus-layer-toggle-all"
+            SEP = ".foliplus-layer-toggle-all"
             page.hover(SEP)
             page.wait_for_function(
                 _js("LayerControl/wait_sep_glow"),

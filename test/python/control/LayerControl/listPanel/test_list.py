@@ -170,7 +170,7 @@ class TestLayerControlRendering:
             f"count column must be a bounded minmax track, got {col_terms[3]!r}"
         )
         # The toggle-all row still uses that track.
-        ta_idx = layer_css.find(".foliplus-layer-sep.foliplus-layer-toggle-all {")
+        ta_idx = layer_css.find(".foliplus-layer-toggle-all {")
         assert ta_idx != -1
         ta_block = layer_css[ta_idx : layer_css.index("}", ta_idx) + 1]
         assert "var(--foliplus-grid-layer-cols)" in ta_block
@@ -199,7 +199,7 @@ class TestLayerControlRendering:
     def test_toggle_all_label_semibold_primary(self):
         """Section header label is semibold and text-primary so it reads as a real header."""
         css = read_css("foliplus/css/control/LayerControl/index.css")
-        assert "foliplus-layer-toggle-all .foliplus-layer-sep-label" in css
+        assert "foliplus-layer-toggle-all .foliplus-layer-role-label" in css
         assert "font-weight: var(--foliplus-font-weight-semibold)" in css
         assert "color: var(--foliplus-text-primary)" in css
 
@@ -625,7 +625,7 @@ class TestLayerControlRendering:
                         ["box-shadow"],
                     ),
                     (
-                        ".foliplus-layer-sep.foliplus-layer-toggle-all",
+                        ".foliplus-layer-toggle-all",
                         ["background-color", "border-color"],
                         [],
                     ),

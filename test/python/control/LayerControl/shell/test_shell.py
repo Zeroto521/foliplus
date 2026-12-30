@@ -388,7 +388,7 @@ class TestLayerControlRendering:
         idx = css.find(".foliplus-layer-count-funnel")
         assert idx != -1
         # The funnel rule lives in the shared row-cell block (":is(.foliplus-
-        # layer-item, .foliplus-layer-sep.foliplus-layer-toggle-all)"), nested
+        # layer-item, .foliplus-layer-toggle-all)"), nested
         # two levels deep. Slice to the funnel rule's own close (six-space
         # indentation) so the scan cannot leak into the folded rule that
         # follows it in the same block.
@@ -493,7 +493,7 @@ class TestLayerControlRendering:
         # own compound still exists for geometry only — it is never a second
         # leg of a row-recipe selector.
         assert ".foliplus-row" in css
-        assert ".foliplus-layer-sep.foliplus-layer-toggle-all" in css
+        assert ".foliplus-layer-toggle-all" in css
         open_brace = css.index("{", start)
         depth, body = 1, css[open_brace + 1 :]
         out = []
@@ -651,7 +651,7 @@ class TestLayerControlRendering:
         assert "foliplus-layer-folded" in css
         assert "border-left-color: var(--foliplus-accent-primary)" in css
         # label must NOT be colored accent when folded (label stays text-primary)
-        assert "foliplus-layer-folded .foliplus-layer-sep-label" not in css, (
+        assert "foliplus-layer-folded .foliplus-layer-role-label" not in css, (
             "folded label must not override color (label stays text-primary)"
         )
 
@@ -666,7 +666,7 @@ class TestLayerControlRendering:
         """
         css = read_css("foliplus/css/control/LayerControl/index.css")
         # The toggle-all (role) row block carries the six named areas.
-        idx = css.find(".foliplus-layer-sep.foliplus-layer-toggle-all")
+        idx = css.find(".foliplus-layer-toggle-all")
         assert idx != -1, "toggle-all block not found"
         block = css[idx : idx + 700]
         assert '"rail check label count icon more"' in block, (

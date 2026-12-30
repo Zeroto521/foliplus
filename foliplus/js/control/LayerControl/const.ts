@@ -170,9 +170,8 @@ const CLASSES = {
    *  row is near the panel's bottom edge). */
   MORE_MENU_UP: "foliplus-layer-more-menu-up",
   TOGGLE_ALL: "foliplus-layer-toggle-all",
-  /** The role header's "clean empty folders" button. A native <button> so keyboard users Tab to it; rendered only while the role owns at least one empty folder key. */
-  FOLD_BTN_CTR: "foliplus-layer-sep",
-  SEPARATOR_LABEL: "foliplus-layer-sep-label",
+  /** The role header's section-title span (the overlay/base group name). */
+  ROLE_LABEL: "foliplus-layer-role-label",
   /** Set on the map container when zero basemaps are visible (A′ hatch).
    *  Painted via CSS `background-image`, which ExportControl's
    *  resolveExportBackground deliberately skips — an empty state never
@@ -455,7 +454,7 @@ const SEL = {
    *  control focus (checkbox / more / fold) attributes to this via closest(). */
   ROW: ".foliplus-layer-item, .foliplus-layer-toggle-all",
   MENU_DELETE_LABEL: `.${CLASSES.MENU_DELETE_LABEL}`,
-  SEPARATOR_LABEL: `.${CLASSES.SEPARATOR_LABEL}`,
+  ROLE_LABEL: `.${CLASSES.ROLE_LABEL}`,
 };
 
 /** Upper bound for a map and layer that declare no max zoom.

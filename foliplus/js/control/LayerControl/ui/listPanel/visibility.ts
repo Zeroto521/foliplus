@@ -70,7 +70,7 @@ const syncNoBasemap = (ui: LayerUI): void => {
   // thin stubs and teardown states have none) — the hatch is the contract,
   // the label is a cosmetic companion.
   const label = ui.uiContainer?.querySelector(
-    `${CONST.SEL.TOGGLE_ALL}[${CONST.DATA.ROLE}="${ROLE.BASE}"] ${CONST.SEL.SEPARATOR_LABEL}`,
+    `${CONST.SEL.TOGGLE_ALL}[${CONST.DATA.ROLE}="${ROLE.BASE}"] ${CONST.SEL.ROLE_LABEL}`,
   );
   if (label) {
     label.textContent = ui.translate(
