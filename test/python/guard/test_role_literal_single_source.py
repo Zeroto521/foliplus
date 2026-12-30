@@ -126,8 +126,8 @@ def test_red_injection_caught() -> None:
     real = next(path for path in _py_files() if path.name == "_role.py")
     source = real.read_text(encoding="utf-8")
     injected = source.replace(
-        "return LayerRole.OVERLAY if getattr(layer, LayerRole.OVERLAY, False) else LayerRole.BASE",
-        'return LayerRole.OVERLAY if getattr(layer, "overlay", False) else LayerRole.BASE',
+        "getattr(layer, LayerRole.OVERLAY, False)",
+        'getattr(layer, "overlay", False)',
         1,
     )
     assert injected != source
