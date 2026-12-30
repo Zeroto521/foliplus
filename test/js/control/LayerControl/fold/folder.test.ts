@@ -1,3 +1,4 @@
+import { asInvalidInput } from "#test/fixture.js";
 import { describe, expect, it } from "vitest";
 import type { FolderDefaults } from "#foliplus/config-schema.js";
 import {
@@ -137,7 +138,7 @@ describe("authorFoldedKeys", () => {
 
   it("skips entries with a non-string name (tolerant derivation)", () => {
     const keys = authorFoldedKeys({
-      overlay: [{ name: 123 as unknown as string, isFolded: true }],
+      overlay: [{ name: asInvalidInput<string>(123), isFolded: true }],
       base: [],
     });
     expect(keys.size).toBe(0);

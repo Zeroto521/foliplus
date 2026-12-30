@@ -76,7 +76,7 @@ const makeHarness = (surfaces: SurfaceStub[] = []) => {
 };
 
 const caps = (opacity: boolean): LayerCapabilities =>
-  ({
+  asDouble<LayerCapabilities>({
     opacity,
     fill: true,
     stroke: true,
@@ -87,7 +87,7 @@ const caps = (opacity: boolean): LayerCapabilities =>
     label: true,
     relocatable: false,
     bounds: false,
-  }) as unknown as LayerCapabilities;
+  });
 
 describe("markOwningSurfaceDirty", () => {
   it("marks the registered layer's own surface", () => {
@@ -123,7 +123,7 @@ describe("markOwningSurfaceDirty", () => {
     const layer = {} as L.Layer;
     const remembered = surface("remembered", layer);
     const h = makeHarness([remembered]);
-    h.owner.set(layer, remembered as unknown as LayerSurface);
+    h.owner.set(layer, asDouble<LayerSurface>(remembered));
     expect(h.part.markOwningSurfaceDirty(layer)).toBe(true);
     expect(remembered.markContentDirty).toHaveBeenCalledTimes(1);
   });
@@ -134,7 +134,7 @@ describe("markOwningSurfaceDirty", () => {
     const stale = surface("stale", other);
     const live = surface("live", layer);
     const h = makeHarness([stale, live]);
-    h.owner.set(layer, stale as unknown as LayerSurface);
+    h.owner.set(layer, asDouble<LayerSurface>(stale));
     expect(h.part.markOwningSurfaceDirty(layer)).toBe(true);
     expect(stale.markContentDirty).toHaveBeenCalledTimes(1);
     expect(h.owner.get(layer)).toBe(live as unknown as LayerSurface);
@@ -146,7 +146,7 @@ describe("markOwningSurfaceDirty", () => {
     // A retired surface is already gone from the index; only the remembered
     // WeakMap entry can still name it.
     const h = makeHarness([]);
-    h.owner.set(layer, retired as unknown as LayerSurface);
+    h.owner.set(layer, asDouble<LayerSurface>(retired));
     expect(h.part.markOwningSurfaceDirty(layer)).toBe(false);
     expect(h.owner.has(layer)).toBe(false);
     expect(retired.markContentDirty).not.toHaveBeenCalled();

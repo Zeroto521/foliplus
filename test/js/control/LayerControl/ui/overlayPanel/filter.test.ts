@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/filter — the menu gate, opening/closing and teardown.
+import { asDouble } from "#test/fixture.js";
 import { findItem, initFixture } from "../fixture.js";
 import {
   makeEnumOwner,
@@ -113,7 +114,7 @@ describe("LayerUI filter panel", () => {
         name: "Bogus",
         role: "overlay",
         layer: undefined,
-        filterProvider: "yes" as unknown as () => LayerFilterModel,
+        filterProvider: asDouble<() => LayerFilterModel>("yes"),
         filterSetter: {} as (filter: LayerFilter | undefined) => void,
       });
       const item = findItem(ui, "bogus");

@@ -1,4 +1,5 @@
 import { asInvalidInput } from "#test/fixture.js";
+import { asDouble } from "#test/fixture.js";
 import type { Map as LeafletMap } from "leaflet";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createLocationMarker } from "#core/leaflet/index.js";
@@ -63,13 +64,13 @@ describe("createLocationMarker", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     reverse.mockReset();
-    map = {
+    map = asDouble<LeafletMap>({
       removeLayer: vi.fn(),
       addLayer: vi.fn(),
       // The continuation's liveness gate: a fresh marker is on its map.
       // Tests that exercise removal flip this back off.
       hasLayer: vi.fn(() => true),
-    } as unknown as LeafletMap;
+    });
     window.L.marker = vi.fn(() => ({
       ...mockMarker,
       bindPopup: vi.fn().mockReturnThis(),

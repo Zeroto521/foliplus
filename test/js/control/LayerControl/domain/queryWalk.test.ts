@@ -1,5 +1,6 @@
 // test/js/control/LayerControl/domain/queryWalk.test.ts - the marker walk behind the point and feature reads.
 import { asLayer } from "#test/core/fixture.js";
+import { asDouble } from "#test/fixture.js";
 import RealLeaflet from "leaflet";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type LayerFeatureData, countFeatureGeometry } from "#core/layer/index.js";
@@ -486,12 +487,12 @@ describe("geometry census >= consumable point walk (panel count vs heatmap point
 
   it("excludes label leaves from both the census and the walk", () => {
     const labelMarker = withFeature(new RealLeaflet.Marker([26, 119]), pointFeature);
-    (labelMarker as unknown as { isLabel: boolean }).isLabel = true;
+    asDouble<{ isLabel: boolean }>(labelMarker).isLabel = true;
     const labelCircle = withFeature(
       new RealLeaflet.CircleMarker([26, 119], {}),
       pointFeature,
     );
-    (labelCircle as unknown as { isLabel: boolean }).isLabel = true;
+    asDouble<{ isLabel: boolean }>(labelCircle).isLabel = true;
     const labelled = groupOf(labelMarker, labelCircle);
     expect(countFeatureGeometry(labelled)).toBe(0);
     expect(walkFeatures(labelled)).toEqual([]);

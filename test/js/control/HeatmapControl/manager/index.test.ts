@@ -1,6 +1,7 @@
 // Unit tests for HeatmapControl/manager — the manager assembly layer and cross-mixin integration.
 import { initFixture, trackMembership } from "#test/control/LayerControl/ui/fixture.js";
 import { asLayer } from "#test/core/fixture.js";
+import { asDouble } from "#test/fixture.js";
 import {
   FakeGroup,
   SCAN_DEBOUNCE,
@@ -856,7 +857,7 @@ describe("HeatmapManager mixin split", () => {
     lifecycle: lifecycleMethods,
     state: stateMethods,
   };
-  const prototype = HeatmapManager.prototype as unknown as Record<string, unknown>;
+  const prototype = asDouble<Record<string, unknown>>(HeatmapManager.prototype);
 
   it("installs every mixin method on the prototype", () => {
     const broken: string[] = [];
@@ -962,9 +963,8 @@ describe("HeatmapManager prototype surface", () => {
   it("installs every contracted method on the prototype", () => {
     const missing = MANAGER_SURFACE.filter(
       name =>
-        typeof (HeatmapManager.prototype as unknown as Record<string, unknown>)[
-          name
-        ] !== "function",
+        typeof asDouble<Record<string, unknown>>(HeatmapManager.prototype)[name] !==
+        "function",
     );
     expect(missing).toEqual([]);
   });

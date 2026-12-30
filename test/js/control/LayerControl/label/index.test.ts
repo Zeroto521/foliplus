@@ -1287,7 +1287,7 @@ describe("LabelManager — render & plan", () => {
     const first = mocks.instances.at(-2)!;
     const originalB = mocks.instances.at(-1)!;
     first.destroy.mockImplementation(() => {
-      (mgr as unknown as { canvases: Map<string, unknown> }).canvases.delete("b");
+      asDouble<{ canvases: Map<string, unknown> }>(mgr).canvases.delete("b");
       mgr.renderLabels("b");
     });
 
@@ -1317,7 +1317,7 @@ describe("LabelManager — render & plan", () => {
 
     // Defensive path: a canvas whose plan did not make it into the plan record
     // has nothing to translate, so the pan plans it properly.
-    (mgr as unknown as { planByLayer: Map<string, unknown> }).planByLayer.clear();
+    asDouble<{ planByLayer: Map<string, unknown> }>(mgr).planByLayer.clear();
     panePos = { x: 25, y: 0 };
     const move = (map.on as unknown as ReturnType<typeof vi.fn>).mock.calls.find(
       call => call[0] === "move",
@@ -1785,9 +1785,7 @@ describe("LabelManager — clearing labels drops their pan plan", () => {
     });
     mgr.setConfig("a", CONFIG);
     mgr.renderLabels("a");
-    const internals = mgr as unknown as {
-      planByLayer: Map<string, unknown>;
-    };
+    const internals = asDouble<{ planByLayer: Map<string, unknown> }>(mgr);
     expect(internals.planByLayer.has("a")).toBe(true);
 
     mgr.unloadLayer("a");
@@ -1809,16 +1807,14 @@ describe("LabelManager — clearing labels drops their pan plan", () => {
     mgr.setConfig("a", CONFIG);
     mgr.renderLabels("a");
     // Force the no-plan fallback: the pan must re-plan and stamp an origin.
-    (mgr as unknown as { planByLayer: Map<string, unknown> }).planByLayer.clear();
+    asDouble<{ planByLayer: Map<string, unknown> }>(mgr).planByLayer.clear();
 
     panePos = { x: 25, y: 0 };
     await pan(map);
 
-    const origin = (
-      mgr as unknown as {
-        planByLayer: Map<string, { origin?: { x: number; y: number } }>;
-      }
-    ).planByLayer.get("a")!.origin!;
+    const origin = asDouble<{
+      planByLayer: Map<string, { origin?: { x: number; y: number } }>;
+    }>(mgr).planByLayer.get("a")!.origin!;
     expect(origin).toEqual({ x: 25, y: 0 });
     expect(origin).not.toBe(panePos);
     // Leaflet may hand back the same Point and mutate it in place — the
@@ -1872,9 +1868,9 @@ describe("LabelManager — a map whose mapPane is absent", () => {
     // Full refresh with no mapPane: the origin ternary and its guard both
     // take the absent path, so the plan lands without an origin.
     updateHandler(map)();
-    const internals = mgr as unknown as {
+    const internals = asDouble<{
       planByLayer: Map<string, { origin?: { x: number; y: number } }>;
-    };
+    }>(mgr);
     expect(internals.planByLayer.get("a")?.origin).toBeUndefined();
     expect(c.paint).toHaveBeenCalledTimes(1);
 
@@ -1961,10 +1957,10 @@ describe("LabelManager — one plan record per layer", () => {
   };
 
   const planOf = (mgr: LabelManager): Map<string, PlanEntry> =>
-    (mgr as unknown as { planByLayer: Map<string, PlanEntry> }).planByLayer;
+    asDouble<{ planByLayer: Map<string, PlanEntry> }>(mgr).planByLayer;
 
   const canvasesOf = (mgr: LabelManager): Map<string, unknown> =>
-    (mgr as unknown as { canvases: Map<string, unknown> }).canvases;
+    asDouble<{ canvases: Map<string, unknown> }>(mgr).canvases;
 
   const moveHandler = (map: L.Map): (() => void) =>
     (map.on as unknown as ReturnType<typeof vi.fn>).mock.calls.find(
@@ -1995,11 +1991,11 @@ describe("LabelManager — one plan record per layer", () => {
     const mgr = managerFor(map);
     mgr.renderLabels("a");
 
-    const internals = mgr as unknown as {
+    const internals = asDouble<{
       planByLayer: Map<string, PlanEntry>;
       lastPlanned?: unknown;
       planOrigins?: unknown;
-    };
+    }>(mgr);
     const entry = internals.planByLayer.get("a")!;
     expect(entry.planned).toHaveLength(1);
     expect(entry.origin).toEqual({ x: 0, y: 0 });

@@ -1,5 +1,6 @@
 // test/js/control/LayerControl/ui/style/apply.carrier — carrier dispatch.
 import { asLayer } from "#test/core/fixture.js";
+import { asDouble } from "#test/fixture.js";
 import { type LayerSeed, createController } from "../controller.fixture.js";
 import { makeOffMapFixture, paneCapableLayer } from "./apply.fixture.js";
 import { TEST_ENV, installLeafletGlobals } from "./fixture.js";
@@ -92,14 +93,16 @@ describe("executor: carrier dispatch", () => {
     const { ui, map } = boot([{ id: "bye", name: "Bye", role: "overlay", layer }]);
     const entry = ui.c.layerRegistry.get("bye")!;
     ui.setAuthorVisible("bye", true);
-    ui.c.surfaceFor = vi.fn(() => ({
-      capabilities: {
-        visibility: "native",
-        opacity: "none",
-        zoomRange: "none",
-      },
-      paneNames: [],
-    })) as unknown as typeof ui.c.surfaceFor;
+    ui.c.surfaceFor = asDouble<typeof ui.c.surfaceFor>(
+      vi.fn(() => ({
+        capabilities: {
+          visibility: "native",
+          opacity: "none",
+          zoomRange: "none",
+        },
+        paneNames: [],
+      })),
+    );
     entry.layer = null;
     ui.c.findLayer = vi
       .fn()
@@ -123,14 +126,16 @@ describe("executor: carrier dispatch", () => {
     const { ui, map } = boot([{ id: "unk", name: "Unk", role: "overlay", layer }]);
     ui.setAuthorVisible("unk", true);
     let flipped = false;
-    ui.c.surfaceFor = vi.fn(() => ({
-      capabilities: {
-        visibility: flipped ? "none" : "native",
-        opacity: "none",
-        zoomRange: "none",
-      },
-      paneNames: [],
-    })) as unknown as typeof ui.c.surfaceFor;
+    ui.c.surfaceFor = asDouble<typeof ui.c.surfaceFor>(
+      vi.fn(() => ({
+        capabilities: {
+          visibility: flipped ? "none" : "native",
+          opacity: "none",
+          zoomRange: "none",
+        },
+        paneNames: [],
+      })),
+    );
     map.hasLayer = vi.fn(() => {
       flipped = true;
       return true;
@@ -325,9 +330,9 @@ describe("executor: carrier dispatch", () => {
 
       ui.c.layerRegistry.get("nv2")!.layer = null;
       ui.c.findLayer = vi.fn(() => null) as typeof ui.c.findLayer;
-      ui.c.surfaceFor = (() => ({
+      ui.c.surfaceFor = asDouble<typeof ui.c.surfaceFor>(() => ({
         capabilities: { visibility: "native", opacity: "none", zoomRange: "none" },
-      })) as unknown as typeof ui.c.surfaceFor;
+      }));
       ui.c.map.hasLayer = vi.fn(() => false);
       ui.c.map.addLayer = vi.fn();
 
@@ -732,9 +737,9 @@ describe("executor: carrier dispatch", () => {
     ]);
     const li = ui.c.layerRegistry.get("pc2")!;
     li.canvas = null;
-    ui.c.surfaceFor = (() => ({
+    ui.c.surfaceFor = asDouble<typeof ui.c.surfaceFor>(() => ({
       capabilities: { visibility: "pane", opacity: "none", zoomRange: "none" },
-    })) as unknown as typeof ui.c.surfaceFor;
+    }));
     (map.addLayer as ReturnType<typeof vi.fn>).mockClear();
     ui.setAuthorVisible("pc2", true);
 
@@ -754,9 +759,9 @@ describe("executor: carrier dispatch", () => {
     const li = ui.c.layerRegistry.get("nv")!;
     li.layer = null;
     ui.c.findLayer = vi.fn(() => null) as typeof ui.c.findLayer;
-    ui.c.surfaceFor = (() => ({
+    ui.c.surfaceFor = asDouble<typeof ui.c.surfaceFor>(() => ({
       capabilities: { visibility: "native", opacity: "none", zoomRange: "none" },
-    })) as unknown as typeof ui.c.surfaceFor;
+    }));
     ui.setAuthorVisible("nv", true);
     (map.addLayer as ReturnType<typeof vi.fn>).mockClear();
     (map.hasLayer as ReturnType<typeof vi.fn>).mockReturnValue(false);

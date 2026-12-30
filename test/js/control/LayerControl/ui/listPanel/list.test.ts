@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/list — display name, row placement, folder button and role header order.
+import { asDouble } from "#test/fixture.js";
 import { TileLayer, attachedPanel, initFixture, polygonLayer } from "../fixture.js";
 import { makeUi, rowOf } from "./list.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -24,11 +25,11 @@ describe("ui/list displayName", () => {
   it("resolves a registered/renamed id through the registry name", () => {
     const intentStore = new LayerIntentStore();
     intentStore.setValue("a", "name", "Renamed");
-    const ui = {
+    const ui = asDouble<LayerUI>({
       intentStore,
       c: { layerRegistry: { get: () => ({ name: "Original" }) } },
       translate: (k: string) => k,
-    } as unknown as LayerUI;
+    });
     expect(displayName(ui, "a")).toBe("Renamed");
     expect(displayName(ui, "b")).toBe("Original");
   });

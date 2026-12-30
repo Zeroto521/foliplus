@@ -1,3 +1,4 @@
+import { asDouble } from "#test/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { suspendMapInteractions } from "#core/interaction/index.js";
 
@@ -19,7 +20,7 @@ describe("suspendMapInteractions", () => {
         fn({ eachLayer: (c: (l: unknown) => void) => c(leaf) }),
       ),
     };
-    (leaf as unknown as { _map: unknown })._map = map;
+    asDouble<{ _map: unknown }>(leaf)._map = map;
     return { map, leaf, el };
   };
 

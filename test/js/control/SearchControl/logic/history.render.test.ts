@@ -1,5 +1,6 @@
 // test/js/control/SearchControl/logic/history.render.test.ts
 // Aspect tests for history.ts: rendering the history panel and the mode-lock guard.
+import { asDouble } from "#test/fixture.js";
 import { ctx, resetRequestClock } from "./history.fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { ensureModes } from "#core/lifecycle/index.js";
@@ -379,7 +380,7 @@ describe("mode-lock guard: history entry click when a mode is held", () => {
     // Now hold a mode and click — the click should be blocked.
     ensureModes(window.map).setMode("MeasureControl", "distance");
     const evt = { stopPropagation: vi.fn(), preventDefault: vi.fn() };
-    (item as HTMLElement).onmousedown!(evt as unknown as MouseEvent);
+    (item as HTMLElement).onmousedown!(asDouble<MouseEvent>(evt));
     expect(ctrl.panelWrap).not.toBeNull();
     expect(map.flyTo).not.toHaveBeenCalled();
     expect(ctrl.marker).toBeNull();

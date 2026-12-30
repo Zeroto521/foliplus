@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/drag.fixture — shared stubs for the drag aspect suites.
+import { asDouble } from "#test/fixture.js";
 import { attachedPanel, initFixture } from "../fixture.js";
 import { vi } from "vitest";
 import { type LayerRecord, ROLE } from "#core/layer/index.js";
@@ -12,13 +13,13 @@ export const dragEvent = (
   dataTransfer = {},
   clientY = 0,
 ): DragEvent =>
-  ({
+  asDouble<DragEvent>({
     target,
     clientY,
     preventDefault: vi.fn(),
     stopPropagation: vi.fn(),
     dataTransfer,
-  }) as unknown as DragEvent;
+  });
 
 /** Pin a row's box. jsdom reports a zero-height rect for every element, and a
  *  zero-height row is the "into" zone — the before/after edges only exist once
@@ -106,7 +107,7 @@ export const makeUi = (
       element ? (rowOfElement.get(element) ?? null) : null,
     nodeOf: (rowKey: string): HTMLElement | null => nodeOfKey.get(rowKey) ?? null,
   };
-  return {
+  return asDouble<LayerUI>({
     uiContainer,
     foldedRoles: {},
     listPanel: {
@@ -142,7 +143,7 @@ export const makeUi = (
       },
       persistence: { schedule: vi.fn() },
     },
-  } as unknown as LayerUI;
+  });
 };
 
 /** A layout document with the given overlay folder keys in entry order. */

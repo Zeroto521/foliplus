@@ -1,5 +1,6 @@
 // LabelCanvas unit tests — one canvas per layer, mounted in that layer's
 // own pane; it paints the slice the manager hands it and nothing else.
+import { asDouble } from "#test/fixture.js";
 import { canvasContextDouble } from "#test/hostDouble.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getLayerAlpha } from "#core/layer/index.js";
@@ -48,7 +49,7 @@ const makeEnv = () => {
 };
 
 const elOf = (canvas: LabelCanvas) =>
-  (canvas as unknown as { canvas: HTMLCanvasElement }).canvas;
+  asDouble<{ canvas: HTMLCanvasElement }>(canvas).canvas;
 
 describe("LabelCanvas", () => {
   it("mounts a decoration canvas in the pane it is given, DPR-scaled", () => {

@@ -1,4 +1,5 @@
 // test/js/core/layer/runtime/layerFactory.fixture — Leaflet stubs and factory wiring shared by the layerFactory aspects.
+import { asDouble } from "#test/fixture.js";
 import { vi } from "vitest";
 import { LayerFactory, PaneManager } from "#core/layer/index.js";
 
@@ -75,11 +76,15 @@ export const resetFactory = (): void => {
   });
   window.L.DomUtil = { getPosition: vi.fn(() => ({ x: 0, y: 0 })) };
   // jsdom canvas.getContext returns null; mock it
-  HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
-    setTransform: vi.fn(),
-    clearRect: vi.fn(),
-    fillRect: vi.fn(),
-  })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = asDouble<
+    typeof HTMLCanvasElement.prototype.getContext
+  >(
+    vi.fn(() => ({
+      setTransform: vi.fn(),
+      clearRect: vi.fn(),
+      fillRect: vi.fn(),
+    })),
+  );
 
   const paneRegistry: Record<string, HTMLElement> = {};
   map = {

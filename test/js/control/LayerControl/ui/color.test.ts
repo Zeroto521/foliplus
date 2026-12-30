@@ -1,3 +1,4 @@
+import { asDouble } from "#test/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { FORM_CLASS } from "#ui/className/form.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -33,7 +34,7 @@ const makeUi = (layers: Array<{ id: string; role: "base" | "overlay" }> = []) =>
   // tests assert on the surface handle rather than on the map container.
   const setColor = vi.fn();
   const setVisible = vi.fn();
-  const ui = {
+  const ui = asDouble<LayerUI>({
     uiContainer,
     colorSurface: null as null | {
       element: HTMLCanvasElement;
@@ -79,7 +80,7 @@ const makeUi = (layers: Array<{ id: string; role: "base" | "overlay" }> = []) =>
         removeLayer: vi.fn(),
       },
     },
-  } as unknown as LayerUI;
+  });
   return { ui, setColor, setVisible };
 };
 
@@ -205,13 +206,13 @@ describe("ui/color", () => {
     };
     const saveState = vi.fn();
     const setAuthorVisible = vi.fn();
-    const ui = {
+    const ui = asDouble<LayerUI>({
       colorSurface: surface,
       currentColor: "#ff0000",
       bumpPanelVersion: vi.fn(),
       setAuthorVisible,
       saveState,
-    } as unknown as LayerUI;
+    });
 
     resetSolidBasemap(ui);
 

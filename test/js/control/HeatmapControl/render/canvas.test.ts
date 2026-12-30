@@ -1,5 +1,5 @@
 // Unit tests for HeatmapControl/canvas — the canvas mixin methods.
-import { asDouble } from "#test/fixture.js";
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { canvasContextDouble } from "#test/hostDouble.fixture.js";
 import {
   loadGeometry,
@@ -65,7 +65,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
     const close = vi.fn();
     m.ui = {
       ...makeCtrl(m, makeConfig()),
-      schemePicker: { close } as unknown as HeatmapControlUI["schemePicker"],
+      schemePicker: asInvalidInput<HeatmapControlUI["schemePicker"]>({ close }),
     };
     m.clearHeatmapCanvas();
     expect(close).toHaveBeenCalledTimes(1);

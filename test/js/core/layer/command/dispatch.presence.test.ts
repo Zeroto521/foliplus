@@ -1,4 +1,5 @@
 // test/js/core/layer/command/presence-command — intent commands build the presence doc in core.
+import { asDouble } from "#test/fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   type ApplyPorts,
@@ -14,7 +15,7 @@ const layers = [{ id: "a", role: "overlay", name: "a" }] as LayerRecord[];
 const empty = (): OrderDoc => ({ nodes: {} }) as unknown as OrderDoc;
 
 const docWith = (node: Record<string, unknown>): OrderDoc =>
-  ({ nodes: { "layer:a": node } }) as unknown as OrderDoc;
+  asDouble<OrderDoc>({ nodes: { "layer:a": node } });
 
 const layer = (extra: Record<string, unknown> = {}): OrderDoc =>
   docWith({ kind: "layer", rank: "a0", parent: null, ...extra });
@@ -191,11 +192,11 @@ describe("presence commands", () => {
     const current = layer();
     const { ports, calls } = portsFor(current);
     const outcome = dispatchCommand(
-      {
+      asDouble<Command>({
         kind: "legacy-unknown",
         doc: current,
         opts: { persist: false, force: true },
-      } as unknown as Command,
+      }),
       ports,
     );
     expect(outcome).toEqual({
@@ -211,7 +212,7 @@ describe("presence commands", () => {
     const outcome = dispatchCommand(
       {
         kind: COMMAND_TYPES.MOVE,
-        doc: { nodes: { bad: 1 } } as unknown as OrderDoc,
+        doc: asDouble<OrderDoc>({ nodes: { bad: 1 } }),
         opts: { persist: false },
       },
       ports,
@@ -227,10 +228,10 @@ describe("presence commands", () => {
     const current = layer();
     const { ports, calls } = portsFor(current);
     const outcome = dispatchCommand(
-      {
+      asDouble<Command>({
         kind: COMMAND_TYPES.ABSENT,
         opts: { persist: "bad", force: true },
-      } as unknown as Command,
+      }),
       ports,
     );
     expect(outcome).toEqual({

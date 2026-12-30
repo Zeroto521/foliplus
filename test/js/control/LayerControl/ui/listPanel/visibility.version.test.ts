@@ -1,6 +1,7 @@
 // test/js/control/LayerControl/ui/listPanel/visibility.version.test.ts - the View's role
 // tables refresh at the one version writer (bumpPanelVersion) and never on a fold.
 import { asInvalidInput } from "#test/fixture.js";
+import { asDouble } from "#test/fixture.js";
 import { initFixture } from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { INTENT, type OrderView, ROLE } from "#core/layer/index.js";
@@ -89,10 +90,10 @@ describe("role aggregate version refresh", () => {
   });
 
   it("gives a thinned stub without an order view a stable empty table", () => {
-    const stub = {
+    const stub = asDouble<Parameters<typeof roleAggregates>[0]>({
       intentStore: { visibleOf: () => false },
       listPanel: { foldedRoles: {}, foldedFolders: {} },
-    } as unknown as Parameters<typeof roleAggregates>[0];
+    });
     const first = roleAggregates(stub, ROLE.OVERLAY);
     expect(first.total).toBe(0);
     expect(first.on).toBe(0);

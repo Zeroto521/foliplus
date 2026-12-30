@@ -1,5 +1,6 @@
 // test/js/control/LayerControl/controller.retire.test.ts - isRetired asks entry
 // identity, not a permanent id ban: the same id may come back as a new entry.
+import { asDouble } from "#test/fixture.js";
 import {
   createLayerControllerFixture,
   teardownLayerControllerFixture,
@@ -21,9 +22,10 @@ describe("LayerController isRetired", () => {
   /** The private predicate every notify asks before touching its entry. The
    *  cast is the test convention for a private member (see controller.repair). */
   const isRetired = (id: string, entry: unknown): boolean =>
-    (
-      manager as unknown as { isRetired(id: string, entry: unknown): boolean }
-    ).isRetired(id, entry);
+    asDouble<{ isRetired(id: string, entry: unknown): boolean }>(manager).isRetired(
+      id,
+      entry,
+    );
   const entryOf = (id: string): unknown =>
     (
       manager as unknown as { layerRegistry: { get(id: string): unknown } }

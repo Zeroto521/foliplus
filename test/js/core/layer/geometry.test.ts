@@ -1,5 +1,6 @@
 // test/js/core/layer/geometry.test.ts — shared geometry-family predicates, type and census.
 import { asLayer } from "#test/core/fixture.js";
+import { asDouble } from "#test/fixture.js";
 import RealLeaflet from "leaflet";
 import { describe, expect, it } from "vitest";
 import geometrySource from "#core/layer/geometry?raw";
@@ -141,7 +142,7 @@ describe("isPointGeometryLeaf", () => {
     const label = customPointLeaf({ isLabel: true });
     expect(isPointGeometryLeaf(label)).toBe(false);
     const labelMarker = withFeature(new RealLeaflet.Marker([1, 2]), pointFeature());
-    (labelMarker as unknown as { isLabel: boolean }).isLabel = true;
+    asDouble<{ isLabel: boolean }>(labelMarker).isLabel = true;
     expect(isPointGeometryLeaf(labelMarker)).toBe(false);
   });
 
@@ -170,7 +171,7 @@ describe("pointFeatureOf", () => {
       feature: feature({ type: "MultiPoint", coordinates: [] }, { source: "parent" }),
     };
     const marker = withFeature(new RealLeaflet.Marker([1, 2]), own);
-    (marker as unknown as { _eventParents: Record<number, object> })._eventParents = {
+    asDouble<{ _eventParents: Record<number, object> }>(marker)._eventParents = {
       1: parent,
     };
     expect(pointFeatureOf(marker)).toBe(own);
@@ -658,9 +659,9 @@ describe("getGeometryType", () => {
       [1, 0],
       [0, 1],
     ]);
-    (labelPoly as unknown as { isLabel: boolean }).isLabel = true;
+    asDouble<{ isLabel: boolean }>(labelPoly).isLabel = true;
     const labelMarker = new RealLeaflet.Marker([1, 2]);
-    (labelMarker as unknown as { isLabel: boolean }).isLabel = true;
+    asDouble<{ isLabel: boolean }>(labelMarker).isLabel = true;
     expect(getGeometryType(wrap(labelPoly, labelMarker))).toBe("empty");
   });
 
@@ -670,7 +671,7 @@ describe("getGeometryType", () => {
       [1, 0],
       [0, 1],
     ]);
-    (labelPoly as unknown as { isLabel: boolean }).isLabel = true;
+    asDouble<{ isLabel: boolean }>(labelPoly).isLabel = true;
     const dataPoly = new RealLeaflet.Polygon([
       [0, 0],
       [1, 0],
@@ -902,11 +903,11 @@ describe("countFeatureGeometry", () => {
       [1, 0],
       [0, 1],
     ]);
-    (labelPoly as unknown as { isLabel: boolean }).isLabel = true;
+    asDouble<{ isLabel: boolean }>(labelPoly).isLabel = true;
     const labelMarker = new RealLeaflet.Marker([1, 2]);
-    (labelMarker as unknown as { isLabel: boolean }).isLabel = true;
+    asDouble<{ isLabel: boolean }>(labelMarker).isLabel = true;
     const labelCircle = new RealLeaflet.CircleMarker([1, 2], {});
-    (labelCircle as unknown as { isLabel: boolean }).isLabel = true;
+    asDouble<{ isLabel: boolean }>(labelCircle).isLabel = true;
     expect(countFeatureGeometry(wrap(labelPoly, labelMarker, labelCircle))).toBe(0);
   });
 
@@ -921,7 +922,7 @@ describe("countFeatureGeometry", () => {
       [1, 0],
       [0, 1],
     ]);
-    (labelPoly as unknown as { isLabel: boolean }).isLabel = true;
+    asDouble<{ isLabel: boolean }>(labelPoly).isLabel = true;
     const labelGroup = {
       eachLayer: (fn: (l: L.Layer) => void) => fn(labelPoly),
     };
@@ -940,7 +941,7 @@ describe("countFeatureGeometry", () => {
       [1, 0],
       [0, 1],
     ]);
-    (label as unknown as { isLabel: boolean }).isLabel = true;
+    asDouble<{ isLabel: boolean }>(label).isLabel = true;
     const group = wrap(
       new RealLeaflet.Polygon([
         [0, 0],

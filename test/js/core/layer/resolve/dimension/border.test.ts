@@ -1,4 +1,5 @@
 // test/js/core/layer/resolve/dimension/border — the border read seam (single-owner synthesis + mode derivation) and the write seam: sparse patches, type gates and provider-key translation.
+import { asDouble } from "#test/fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   type BorderPatch,
@@ -79,10 +80,13 @@ describe("border write seam", () => {
   });
 
   it("keeps the base value for keys the patch omits or mistypes", () => {
-    const next = borderPatch(BASE, {
-      color: 42,
-      weight: "3",
-    } as unknown as BorderPatch);
+    const next = borderPatch(
+      BASE,
+      asDouble<BorderPatch>({
+        color: 42,
+        weight: "3",
+      }),
+    );
     expect(next.value).toBe(BASE);
     expect(next.changed).toBe(false);
     expect(borderPatch(BASE, { weight: 4 }).value).toEqual({

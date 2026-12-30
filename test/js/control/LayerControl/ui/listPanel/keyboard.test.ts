@@ -1,3 +1,4 @@
+import { asDouble } from "#test/fixture.js";
 import {
   allFolded,
   attachWithGroup,
@@ -138,7 +139,7 @@ describe("LayerUI keyboard", () => {
       ) as HTMLInputElement;
 
       cb.checked = false;
-      ui.handleChange({ target: cb } as unknown as Event);
+      ui.handleChange(asDouble<Event>({ target: cb }));
 
       expect(getIntent(ui, "overlay1", "visible")).toBe(false);
       // 3 seeded layers + the color basemap registered by initTypesAndVisibility.

@@ -6,6 +6,7 @@
 // state, projections for readers and the close dispatch. The extension-point
 // table (every surface kind has a closer) is pinned behaviourally by the
 // pairwise teardown matrix in ../teardown.test.ts.
+import { asDouble } from "#test/fixture.js";
 import { repoPath } from "#test/path.js";
 import { findItem, initFixture } from "../fixture.js";
 import { readFileSync, readdirSync } from "node:fs";
@@ -110,7 +111,7 @@ describe("LayerUI openSurface state machine", () => {
   it("an unregistered kind cannot leave a phantom surface behind", () => {
     // A surface kind whose owner failed to register a closer must still be
     // cleared: the fallback in closeSurface keeps the machine honest.
-    openSurface(ui, { kind: "ghost" } as unknown as OpenSurface);
+    openSurface(ui, asDouble<OpenSurface>({ kind: "ghost" }));
 
     expect(closeSurface(ui)).toBe(true);
     expect(ui.overlayPanel.surface).toBeNull();

@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/fill.declared — the declared foliplus fill declaration.
+import { asDouble } from "#test/fixture.js";
 import { initFixture, installLeafletGlobals } from "../fixture.js";
 import {
   details,
@@ -32,7 +33,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
     const rampLayer = makeRampedLayer([1, 5, 9]);
 
-    declare(rampLayer as unknown as { options: Record<string, unknown> }, fill);
+    declare(asDouble<{ options: Record<string, unknown> }>(rampLayer), fill);
 
     const { manager, ui } = initFixture({
       data: [
@@ -83,7 +84,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
     const layer = makePerFeatureLayer(["#0d0887", "#f0f921"]);
 
-    declare(layer as unknown as { options: Record<string, unknown> }, fill);
+    declare(asDouble<{ options: Record<string, unknown> }>(layer), fill);
 
     const { ui } = initFixture({
       data: [
@@ -151,7 +152,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
     installLeafletGlobals();
 
     const declareRamp = (layer: ReturnType<typeof makeRampedLayer>) => {
-      (layer as unknown as { options: Record<string, unknown> }).options.foliplus = {
+      asDouble<{ options: Record<string, unknown> }>(layer).options.foliplus = {
         fill: { field: "count", method: "equal", classes: 3, scheme: "Reds" },
       };
 
@@ -655,7 +656,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
     const layer = makePerFeatureLayer(["#0d0887", "#f0f921"]);
 
-    declare(layer as unknown as { options: Record<string, unknown> }, {
+    declare(asDouble<{ options: Record<string, unknown> }>(layer), {
       // equal (not the jenks default): the classification tests carry no
 
       // simple-statistics global, and a failed build would paint the author's
@@ -780,7 +781,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
     const layer = makePerFeatureLayer(["#0d0887", "#f0f921"]);
 
-    declare(layer as unknown as { options: Record<string, unknown> }, {
+    declare(asDouble<{ options: Record<string, unknown> }>(layer), {
       mode: "solid",
     });
 

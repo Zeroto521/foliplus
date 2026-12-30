@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/index.row — rows, sliders, opacity and border/zoom-range gates.
+import { asDouble } from "#test/fixture.js";
 import { GridLayer, findItem, initFixture, installLeafletGlobals } from "../fixture.js";
 import { fillPct, keepBubble, pathify, restoreBubble } from "./index.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -38,9 +39,9 @@ describe("LayerUI style panel", () => {
     // section's right to render — the two dials the old `hasLabel` gate
     // read from a single place.
     const li = manager.layerRegistry.get("overlay1")!;
-    const surface = manager.surfaceFor(li) as unknown as {
-      capabilities: Record<string, unknown>;
-    };
+    const surface = asDouble<{ capabilities: Record<string, unknown> }>(
+      manager.surfaceFor(li),
+    );
     surface.capabilities = { ...surface.capabilities, label: "pane" };
   });
 
@@ -688,9 +689,9 @@ describe("LayerUI style panel", () => {
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "count", numeric: true },
     ]);
-    const surfaceV = manager.surfaceFor(
-      manager.layerRegistry.get("sweepVector")!,
-    ) as unknown as { capabilities: Record<string, unknown> };
+    const surfaceV = asDouble<{ capabilities: Record<string, unknown> }>(
+      manager.surfaceFor(manager.layerRegistry.get("sweepVector")!),
+    );
     surfaceV.capabilities = { ...caps };
 
     const itemV = findItem(ui, "sweepVector");
@@ -711,9 +712,9 @@ describe("LayerUI style panel", () => {
       styleApply: vi.fn(),
       styleDefaultsProvider: () => ({ labelShow: true }),
     });
-    const surfaceD = manager.surfaceFor(
-      manager.layerRegistry.get("sweepDeleg")!,
-    ) as unknown as { capabilities: Record<string, unknown> };
+    const surfaceD = asDouble<{ capabilities: Record<string, unknown> }>(
+      manager.surfaceFor(manager.layerRegistry.get("sweepDeleg")!),
+    );
     surfaceD.capabilities = { ...caps };
 
     const itemD = findItem(ui, "sweepDeleg");

@@ -1,4 +1,5 @@
 import { asLayer } from "#test/core/fixture.js";
+import { asDouble } from "#test/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type LayerSurface, SurfaceIndex } from "#core/layer/index.js";
 
@@ -82,7 +83,7 @@ describe("SurfaceIndex", () => {
     expect((seenThird as Record<string, unknown>).set).toBeUndefined();
     expect([...index.surfaces]).toEqual([...index.surfaces.entries()]);
     // The view has no write half at all, not a type-level-only one.
-    const view = index.surfaces as unknown as Record<string, unknown>;
+    const view = asDouble<Record<string, unknown>>(index.surfaces);
     expect(view.set).toBeUndefined();
     expect(view.delete).toBeUndefined();
     expect(view.clear).toBeUndefined();
@@ -178,7 +179,7 @@ describe("SurfaceIndex", () => {
     it("names an id that maps to a different surface", () => {
       const index = new SurfaceIndex();
       index.register(makeSurface("a", null));
-      (index as unknown as { byId: Map<string, LayerSurface> }).byId.set(
+      asDouble<{ byId: Map<string, LayerSurface> }>(index).byId.set(
         "b",
         index.get("a")!,
       );
@@ -191,8 +192,7 @@ describe("SurfaceIndex", () => {
     it("names a dangling reverse edge", () => {
       const index = new SurfaceIndex();
       const ghost = makeSurface("ghost", makeLayer());
-      const byStamp = (index as unknown as { byStamp: Map<number, LayerSurface> })
-        .byStamp;
+      const byStamp = asDouble<{ byStamp: Map<number, LayerSurface> }>(index).byStamp;
       byStamp.set(999, ghost);
 
       expect(() => index.assertConsistent(new Set())).toThrow(
@@ -206,7 +206,7 @@ describe("SurfaceIndex", () => {
       const other = makeLayer();
       const surface = makeSurface("a", layer);
       index.register(surface);
-      (index as unknown as { byStamp: Map<number, LayerSurface> }).byStamp.set(
+      asDouble<{ byStamp: Map<number, LayerSurface> }>(index).byStamp.set(
         window.L.stamp(other),
         surface,
       );

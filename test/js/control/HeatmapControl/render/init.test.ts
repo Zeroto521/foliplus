@@ -1,4 +1,5 @@
 // Unit tests for HeatmapControl/init — the init mixin methods.
+import { asDouble } from "#test/fixture.js";
 import {
   installHeatmapGlobals,
   makeCtrl,
@@ -513,7 +514,7 @@ describe("manager.init — six-phase order and data flow", () => {
 
   it("passes initStyleDelegation's return value to initOverlay (same object)", () => {
     const { manager } = makeManagerNoInit();
-    const sentinel = { isSentinel: true } as unknown as StyleDefaults;
+    const sentinel = asDouble<StyleDefaults>({ isSentinel: true });
     const styleSpy = vi
       .spyOn(HeatmapManager.prototype, "initStyleDelegation")
       .mockImplementation(function (this: HeatmapManager) {

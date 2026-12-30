@@ -1,4 +1,5 @@
 import { asLayer } from "#test/core/fixture.js";
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import {
   type DerivedIndexSnapshot,
   assertDerivedAgree,
@@ -17,7 +18,7 @@ import {
  *  than only its public getters. A production seam for this would be a second
  *  writer outside `commitItems` (which the multi-write guard rejects). */
 const byIdOf = (reg: LayerRegistry): Map<string, LayerRecord> =>
-  (reg as unknown as { byId: Map<string, LayerRecord> }).byId;
+  asDouble<{ byId: Map<string, LayerRecord> }>(reg).byId;
 
 describe("LayerRegistry", () => {
   let registry: LayerRegistry;
@@ -75,9 +76,12 @@ describe("LayerRegistry", () => {
 
     it("preserves metaProvider from existingLi on re-registration", () => {
       const metaProvider = () => ({ count: 1 });
-      const info = registry.createLayerInfo({ id: "test" }, {
-        metaProvider,
-      } as unknown as LayerRecord);
+      const info = registry.createLayerInfo(
+        { id: "test" },
+        asDouble<LayerRecord>({
+          metaProvider,
+        }),
+      );
       expect(info.metaProvider).toBe(metaProvider);
     });
 
@@ -239,7 +243,7 @@ describe("LayerRegistry", () => {
       const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
       const info = registry.createLayerInfo({
         id: "bad",
-        folder: 7 as unknown as string,
+        folder: asInvalidInput<string>(7),
       });
       expect(info.folder).toBeNull();
       expect(warnSpy).toHaveBeenCalledOnce();
@@ -309,9 +313,11 @@ describe("LayerRegistry", () => {
 
     it("uses <unknown> as the layer id in the warning when none was given", () => {
       const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-      const info = registry.createLayerInfo({
-        folder: 7,
-      } as unknown as Parameters<LayerRegistry["createLayerInfo"]>[0]);
+      const info = registry.createLayerInfo(
+        asDouble<Parameters<LayerRegistry["createLayerInfo"]>[0]>({
+          folder: 7,
+        }),
+      );
       expect(info.folder).toBeNull();
       expect(warnSpy).toHaveBeenCalledOnce();
       expect(String(warnSpy.mock.calls[0][0])).toContain('layer "<unknown>"');
@@ -990,7 +996,7 @@ describe("LayerRegistry derived invariants", () => {
   // about the derived map itself, not only its public getter, so it reads the
   // field through one structural cast instead of asserting half the invariant.
   const positionsOf = (reg: LayerRegistry): ReadonlyMap<string, number> =>
-    (reg as unknown as { positionById: ReadonlyMap<string, number> }).positionById;
+    asDouble<{ positionById: ReadonlyMap<string, number> }>(reg).positionById;
 
   const snapshotOf = (reg: LayerRegistry): DerivedIndexSnapshot<LayerRecord> => ({
     list: reg.items,

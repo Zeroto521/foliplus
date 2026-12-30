@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/list.fixture — shared stubs for the list aspect suites.
+import { asDouble } from "#test/fixture.js";
 import { attachedPanel } from "../fixture.js";
 import { ROLE } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -8,12 +9,12 @@ import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getNavigableItems } from "#control/LayerControl/ui/listPanel/index.js";
 
 export const makeUi = () =>
-  ({
+  asDouble<LayerUI>({
     intentStore: new LayerIntentStore(),
     renamedNames: {},
     c: { layerRegistry: { get: () => undefined } },
     translate: (k: string) => k,
-  }) as unknown as LayerUI;
+  });
 
 /** Layer rows for n overlays + m base maps. */
 export const benchData = (overlays: number, bases: number) => [

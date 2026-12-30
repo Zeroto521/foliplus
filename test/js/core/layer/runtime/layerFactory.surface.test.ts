@@ -1,3 +1,4 @@
+import { asDouble } from "#test/fixture.js";
 import {
   factory,
   map,
@@ -386,11 +387,15 @@ describe("LayerFactory", () => {
 
     it("setColor repaints and the handle reports the live fill", () => {
       const fillRect = vi.fn();
-      HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
-        setTransform: vi.fn(),
-        clearRect: vi.fn(),
-        fillRect,
-      })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = asDouble<
+        typeof HTMLCanvasElement.prototype.getContext
+      >(
+        vi.fn(() => ({
+          setTransform: vi.fn(),
+          clearRect: vi.fn(),
+          fillRect,
+        })),
+      );
 
       const h = make("solid");
       const paintedAtConstruction = fillRect.mock.calls.length;

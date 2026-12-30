@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/index.cache — style menu item, field cache and label state seeding.
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { attachedPanel, findItem, initFixture } from "../fixture.js";
 import { keepBubble, restoreBubble } from "./index.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -42,9 +43,9 @@ describe("LayerUI style panel", () => {
     // section's right to render — the two dials the old `hasLabel` gate
     // read from a single place.
     const li = manager.layerRegistry.get("overlay1")!;
-    const surface = manager.surfaceFor(li) as unknown as {
-      capabilities: Record<string, unknown>;
-    };
+    const surface = asDouble<{ capabilities: Record<string, unknown> }>(
+      manager.surfaceFor(li),
+    );
     surface.capabilities = { ...surface.capabilities, label: "pane" };
   });
 
@@ -246,8 +247,8 @@ describe("LayerUI style panel", () => {
       overlay1: {
         isShown: true,
         field: "count",
-        color: 42 as unknown as string,
-        size: "big" as unknown as number,
+        color: asInvalidInput<string>(42),
+        size: asInvalidInput<number>("big"),
         format: NUMBER_FORMAT.AUTO,
         isCollisionAvoided: true,
       },

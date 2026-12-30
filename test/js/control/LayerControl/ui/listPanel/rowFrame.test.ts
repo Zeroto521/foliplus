@@ -83,7 +83,7 @@ describe("commitRowFrame", () => {
 
   it("buildRowFrame applies default fold facts when the panel omits them", () => {
     const { ui } = folderFixture(["a"]);
-    const panel = ui.listPanel as unknown as Record<string, unknown>;
+    const panel = asDouble<Record<string, unknown>>(ui.listPanel);
     const saved = {
       foldedRoles: panel.foldedRoles,
       authorDefaultFoldedRoles: panel.authorDefaultFoldedRoles,

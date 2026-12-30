@@ -1,4 +1,5 @@
 // test/js/core/layer/resolve/aggregate.test.ts — role counts from resolved entries.
+import { asDouble } from "#test/fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   type LayerRecord,
@@ -11,7 +12,7 @@ import {
 const info = (id: string): LayerRecord =>
   ({ id, opacity: 1, role: "overlay" }) as LayerRecord;
 
-const view = {
+const view = asDouble<OrderView>({
   entries: {
     overlay: [
       { kind: ORDER_KIND.LAYER, layer: info("a") },
@@ -25,7 +26,7 @@ const view = {
     ],
     base: [],
   },
-} as unknown as OrderView;
+});
 
 describe("buildRoleAggregates", () => {
   it("counts role members and folder members from the resolved entries", () => {
@@ -38,7 +39,7 @@ describe("buildRoleAggregates", () => {
   });
 
   it("a group has no folder identity: its members count in their own role", () => {
-    const grouped = {
+    const grouped = asDouble<OrderView>({
       entries: {
         overlay: [
           {
@@ -51,7 +52,7 @@ describe("buildRoleAggregates", () => {
         ],
         base: [],
       },
-    } as unknown as OrderView;
+    });
     const tables = buildRoleAggregates(grouped, () => true);
     expect(tables.get("overlay")).toBeUndefined();
     expect(tables.get("base")?.total).toBe(1);

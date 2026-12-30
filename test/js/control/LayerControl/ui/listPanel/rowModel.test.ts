@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/listPanel/rowModel — pure panel row projection (RED before implementation).
+import { asDouble } from "#test/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   type FolderView,
@@ -29,7 +30,7 @@ const inputOf = (
 ): RowsModelInput => ({
   entries: { overlay: entries.overlay ?? [], base: entries.base ?? [] },
   layers,
-  folderView: { order: { overlay: [], base: [] } } as unknown as FolderView,
+  folderView: asDouble<FolderView>({ order: { overlay: [], base: [] } }),
   fold: {
     intentRoles: {},
     authorRoles: {},
@@ -89,9 +90,9 @@ describe("buildRowsModel", () => {
 
   it("keeps a role header for a folder-only role", () => {
     const input = inputOf({}, [], {
-      folderView: {
+      folderView: asDouble<FolderView>({
         order: { overlay: ["folder:overlay:empty"], base: [] },
-      } as unknown as FolderView,
+      }),
     });
     expect(buildRowsModel(input).map(row => row.key)).toEqual(["role:overlay"]);
   });
@@ -171,7 +172,7 @@ describe("buildRowsModel", () => {
     const base = layer("m", ROLE.BASE);
     const input = {
       ...inputOf({}, [base]),
-      entries: { overlay: [] } as unknown as RowsModelInput["entries"],
+      entries: asDouble<RowsModelInput["entries"]>({ overlay: [] }),
     };
     expect(buildRowsModel(input).map(row => row.key)).toEqual(["role:base"]);
   });
@@ -226,9 +227,9 @@ describe("buildRowsModel", () => {
       {
         // Keep both role headers reachable without supplying layers, so the
         // fallback branch is the only thing deciding their order.
-        folderView: {
+        folderView: asDouble<FolderView>({
           order: { overlay: ["o"], base: ["b"] },
-        } as unknown as FolderView,
+        }),
       },
     );
     const roles = buildRowsModel(input)

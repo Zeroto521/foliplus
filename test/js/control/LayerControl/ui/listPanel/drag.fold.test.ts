@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/drag.fold — folder rows and folder drag.
+import { asDouble } from "#test/fixture.js";
 import { attachedPanel, initFixture } from "../fixture.js";
 import {
   dragEvent,
@@ -416,13 +417,13 @@ describe("ui/list folder rows (fold)", () => {
 describe("folder drag — beside-placement and refusal arms (round 4)", () => {
   /** A drag event with no dataTransfer: the pointer affordance is optional. */
   const noTransfer = (target: HTMLElement, clientY = 0): DragEvent =>
-    ({
+    asDouble<DragEvent>({
       target,
       clientY,
       preventDefault: vi.fn(),
       stopPropagation: vi.fn(),
       dataTransfer: null,
-    }) as unknown as DragEvent;
+    });
 
   /** Pin a row's box so the drop zone is deterministic (jsdom rects are 0). */
   const pinRect = (row: HTMLElement, top: number, height: number): void => {

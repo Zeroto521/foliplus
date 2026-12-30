@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/fill.category — declared category-ramp fill.
+import { asDouble } from "#test/fixture.js";
 import { initFixture, installLeafletGlobals } from "../fixture.js";
 import { installChroma, makeRampedLayer } from "./fill.fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -23,7 +24,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
     const rampLayer = makeRampedLayer([1, 5, 9]);
 
-    declare(rampLayer as unknown as { options: Record<string, unknown> }, fill);
+    declare(asDouble<{ options: Record<string, unknown> }>(rampLayer), fill);
 
     const { manager, ui } = initFixture({
       data: [
@@ -128,7 +129,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
       const layer = makeCategoryLayer(labels);
 
-      (layer as unknown as { options: Record<string, unknown> }).options.foliplus = {
+      asDouble<{ options: Record<string, unknown> }>(layer).options.foliplus = {
         fill,
       };
 
@@ -303,7 +304,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
       const layer = makeCategoryLayer(["forest", "water"]);
 
-      (layer as unknown as { options: Record<string, unknown> }).options.foliplus = {
+      asDouble<{ options: Record<string, unknown> }>(layer).options.foliplus = {
         fill: { field: "cat", method: "equal", classes: 3, scheme: "Reds" },
       };
 

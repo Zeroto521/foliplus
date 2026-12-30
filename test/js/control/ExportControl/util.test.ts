@@ -1,3 +1,4 @@
+import { asDouble } from "#test/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ensureFont,
@@ -232,35 +233,37 @@ describe("loadImage", () => {
     const origImage = globalThis.Image;
     const images: HTMLImageElement[] = [];
     let onloadHandler: (() => void) | null = null;
-    globalThis.Image = class {
-      private _onload: (() => void) | null = null;
-      private _onerror: (() => void) | null = null;
-      private _src = "";
-      crossOrigin?: string;
-      constructor() {
-        images.push(this as unknown as HTMLImageElement);
-      }
-      get onload() {
-        return this._onload;
-      }
-      set onload(fn: (() => void) | null) {
-        this._onload = fn;
-        onloadHandler = fn;
-      }
-      get onerror() {
-        return this._onerror;
-      }
-      set onerror(fn: (() => void) | null) {
-        this._onerror = fn;
-      }
-      get src() {
-        return this._src;
-      }
-      set src(v: string) {
-        this._src = v;
-        queueMicrotask(() => onloadHandler?.());
-      }
-    } as unknown as typeof Image;
+    globalThis.Image = asDouble<typeof Image>(
+      class {
+        private _onload: (() => void) | null = null;
+        private _onerror: (() => void) | null = null;
+        private _src = "";
+        crossOrigin?: string;
+        constructor() {
+          images.push(asDouble<HTMLImageElement>(this));
+        }
+        get onload() {
+          return this._onload;
+        }
+        set onload(fn: (() => void) | null) {
+          this._onload = fn;
+          onloadHandler = fn;
+        }
+        get onerror() {
+          return this._onerror;
+        }
+        set onerror(fn: (() => void) | null) {
+          this._onerror = fn;
+        }
+        get src() {
+          return this._src;
+        }
+        set src(v: string) {
+          this._src = v;
+          queueMicrotask(() => onloadHandler?.());
+        }
+      },
+    );
 
     const result = await loadImage("data:image/png;base64,AAAA");
     expect(result).toBeDefined();
@@ -274,32 +277,34 @@ describe("loadImage", () => {
     const origImage = globalThis.Image;
     const revokeSpy = vi.spyOn(URL, "revokeObjectURL");
     let onerrorHandler: (() => void) | null = null;
-    globalThis.Image = class {
-      private _onload: (() => void) | null = null;
-      private _onerror: (() => void) | null = null;
-      private _src = "";
-      crossOrigin?: string;
-      get onload() {
-        return this._onload;
-      }
-      set onload(fn: (() => void) | null) {
-        this._onload = fn;
-      }
-      get onerror() {
-        return this._onerror;
-      }
-      set onerror(fn: (() => void) | null) {
-        this._onerror = fn;
-        onerrorHandler = fn;
-      }
-      get src() {
-        return this._src;
-      }
-      set src(v: string) {
-        this._src = v;
-        queueMicrotask(() => onerrorHandler?.());
-      }
-    } as unknown as typeof Image;
+    globalThis.Image = asDouble<typeof Image>(
+      class {
+        private _onload: (() => void) | null = null;
+        private _onerror: (() => void) | null = null;
+        private _src = "";
+        crossOrigin?: string;
+        get onload() {
+          return this._onload;
+        }
+        set onload(fn: (() => void) | null) {
+          this._onload = fn;
+        }
+        get onerror() {
+          return this._onerror;
+        }
+        set onerror(fn: (() => void) | null) {
+          this._onerror = fn;
+          onerrorHandler = fn;
+        }
+        get src() {
+          return this._src;
+        }
+        set src(v: string) {
+          this._src = v;
+          queueMicrotask(() => onerrorHandler?.());
+        }
+      },
+    );
 
     await expect(loadImage("blob:https://example.com/123")).rejects.toThrow();
     expect(revokeSpy).toHaveBeenCalledWith("blob:https://example.com/123");

@@ -113,7 +113,7 @@ describe("LayerUI menu", () => {
     it("double-click on a base basemap row does not call focusLayer", () => {
       const item = findItem(ui, "base1");
       const focusSpy = vi.spyOn(ui, "focusLayer");
-      ui.handleDblClick({ target: item, bubbles: true } as unknown as MouseEvent);
+      ui.handleDblClick(asDouble<MouseEvent>({ target: item, bubbles: true }));
       expect(focusSpy).not.toHaveBeenCalled();
       focusSpy.mockRestore();
     });
@@ -725,7 +725,7 @@ describe("LayerUI menu", () => {
         // the scenario is built as a fresh mutable copy handed to the
         // controller instead of writing into the frozen object.
         const folderView = ui.c.folderView;
-        (ui.c as unknown as { folderViewValue: typeof folderView }).folderViewValue = {
+        asDouble<{ folderViewValue: typeof folderView }>(ui.c).folderViewValue = {
           ...folderView,
           members: {
             ...folderView.members,
