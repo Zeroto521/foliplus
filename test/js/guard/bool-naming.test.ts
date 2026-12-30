@@ -3,8 +3,8 @@
 // focused, hidden, destroyed, running, ...) is RED and must be renamed to
 // isX / hasX / canX.
 //
-// Rule (the lead ruling, AGENTS.md §2): bare adjectives and past participles
-// are NOT exempt. A boolean-semantic declaration — a variable, a parameter, a
+// Rule (the lead ruling): bare adjectives and past participles are NOT exempt.
+// A boolean-semantic declaration — a variable, a parameter, a
 // class field or an interface/type-literal member whose type is boolean or
 // whose initializer is a true/false literal — whose name does not start with
 // is/can/has/should/was/does/are/did and is a bare adjective or participle is a
