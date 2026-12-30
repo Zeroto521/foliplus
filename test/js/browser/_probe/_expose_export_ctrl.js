@@ -12,5 +12,5 @@
   if (!ctrl) return;
   window.__exportCtrl = ctrl;
   window.__exportManager = ctrl.mgr;
-  window.__map = ctrl.getMap();
+  window.__map = ctrl._map;
 })();
