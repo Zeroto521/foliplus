@@ -27,6 +27,29 @@ _ALLOWED_BUILTINS = frozenset(
     }
 )
 
+# Bare Python type → TS tag, for annotations the reflector can decide alone.
+PRIMITIVE_TAGS: dict[type, str] = {
+    str: "string",
+    bool: "bool",
+    int: "number",
+    float: "number",
+}
+ARRAY_TAGS: dict[tuple[type, ...], str] = {
+    (str,): "array_string",
+    (Any,): "array_unknown",
+}
+DICT_TAGS: dict[tuple[type, ...], str] = {
+    (Any, Any): "object",
+    (str, Any): "object",
+    (str, str): "object_string",
+    (str, dict): "object_nested",
+}
+
+# ``BaseControl.__init__`` parameters that are the base class's job. A
+# subclass that redeclares one in its own signature does not export it as a
+# CONFIG field — it is already covered by :data:`COMMON_SCHEMA`.
+COMMON_PARAMS: frozenset[str] = frozenset({"position", "locale"})
+
 
 @dataclass(frozen=True)
 class FieldSpec:
@@ -105,10 +128,24 @@ class FieldSpec:
 
     value_dict
         The field's value is a value dict whose keys are *not* wire keys —
-        they are names the author chose (``provider_config.base_url``). The
-        wire recursor (:func:`foliplus._config_schema.wire_value`) skips such
-        a value, so its keys keep the snake_case spelling the shape grammar
-        declares instead of being camelCased like the rest of the payload.
+        they are data names the author chose (``provider_config.base_url``,
+        ``provider.throttle_ms``), not part of the CONFIG contract. This is
+        the one flag that tells the wire recursor
+        (:func:`foliplus._config_schema.wire_value`) to STOP at this field's
+        boundary: the dict is emitted as-is, so its inner keys keep the
+        snake_case spelling the shape grammar declares instead of being
+        camelCased like every other value on the payload. The field's own
+        name (``provider_config``) is still a wire key and is camelCased;
+        only the value's interior is exempt.
+
+        Why a manual flag: the schema reflector reads the *annotation* to
+        derive a field's TS tag, and a ``TypedDict`` / ``Mapping`` annotation
+        does not say whether its keys are contract names or author-chosen
+        data names. So the boundary is declared explicitly here (the single
+        source), and ``BaseControl.__init_subclass__`` derives
+        ``cls._value_dict_fields`` from it so the emitter can skip the value
+        at render time. Automating the inference (from a ``TypedDict`` /
+        ``Mapping`` annotation) is left to the FieldSpec automation.
     """
 
     ts: str = ""
@@ -224,29 +261,6 @@ COMMON_SCHEMA: ControlSchema = {
 # the annotation of each parameter into a TS tag; everything they cannot
 # decide is resolved by a ``FieldSpec(...)`` metadata attached to the type
 # alias it is declared with (see ``foliplus/_typing.py``).
-
-# Bare Python type → TS tag, for annotations the reflector can decide alone.
-PRIMITIVE_TAGS: dict[type, str] = {
-    str: "string",
-    bool: "bool",
-    int: "number",
-    float: "number",
-}
-ARRAY_TAGS: dict[tuple[type, ...], str] = {
-    (str,): "array_string",
-    (Any,): "array_unknown",
-}
-DICT_TAGS: dict[tuple[type, ...], str] = {
-    (Any, Any): "object",
-    (str, Any): "object",
-    (str, str): "object_string",
-    (str, dict): "object_nested",
-}
-
-# ``BaseControl.__init__`` parameters that are the base class's job. A
-# subclass that redeclares one in its own signature does not export it as a
-# CONFIG field — it is already covered by :data:`COMMON_SCHEMA`.
-COMMON_PARAMS: frozenset[str] = frozenset({"position", "locale"})
 
 
 def field_spec_in(*args: Any) -> FieldSpec | None:

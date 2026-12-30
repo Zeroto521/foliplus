@@ -7,7 +7,7 @@ behavior, and it was one of the two blocks keeping that module over the
 
 from __future__ import annotations
 
-from typing import Annotated, get_args
+from typing import Annotated
 
 from foliplus._config_schema import FieldSpec
 from foliplus._declaration import (
@@ -44,7 +44,7 @@ LAYER_DATA_FIELDS = {
                 {
                     ConfKey.NAME: "string",
                     ConfKey.ID: "string",
-                    ConfKey.ROLE: get_args(LayerRole),
+                    ConfKey.ROLE: LayerRole.words(),
                     ConfKey.IS_SHOWN: "bool",
                     # Optional: what Python computed for the author's
                     # per-feature paint (explore's baked colors). The panel

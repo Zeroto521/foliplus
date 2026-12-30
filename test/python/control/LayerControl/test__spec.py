@@ -35,7 +35,7 @@ def test_layer_data_shape_declares_the_core_row() -> None:
 
 def test_layer_data_shape_role_uses_the_role_vocabulary() -> None:
     role = _field_of(LAYER_DATA_FIELDS["data"]).shape[0]["role"]
-    assert role == get_args(LayerRole), role
+    assert role == LayerRole.words(), role
 
 
 def test_layer_data_shape_optional_author_facts_are_present() -> None:

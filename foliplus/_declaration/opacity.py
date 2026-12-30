@@ -10,8 +10,11 @@ return points), never as draw overrides:
   read-time default, so the two channels never fight (a layer that sets both
   draws the folium value but shows the declared one in the panel).
 * ``icon.color_opacity`` / ``marker.color_opacity`` - the marker glyph / chassis
-  alpha (0-100 integer percent, the panel unit). Both spellings are accepted
-  (``color_opacity`` / ``colorOpacity``); the canonical record key is the snake
+  alpha (0-100 integer percent, the panel unit). The one author spelling is
+  ``color_opacity`` (snake, what the live Python object carries); the wire form
+  the JS panel reader reads is VERSION-DEPENDENT (folium 0.16+ camelizes it to
+  ``colorOpacity``, 0.15.x keeps it snake), so the JS reader accepts both and
+  Python accepts the single snake form. The canonical record key is the snake
   form. These ride the ``icon`` / ``marker`` face declarations, the same in-face
   shape #1307 fill/border use: a face declaration carries the sub-dimensions one
   paint face can set.
@@ -26,7 +29,7 @@ from __future__ import annotations
 import math
 import numbers
 
-from .key import DeclarationKey
+from .key import DeclarationKey, FaceKey
 from .reader import make_rejector
 
 
@@ -99,7 +102,7 @@ def normalize_color_opacity(
     reject = make_rejector(
         owner,
         subject,
-        kind="color_opacity",
+        kind=FaceKey.COLOR_OPACITY,
         source=source,
         default_key=DeclarationKey.ICON,
     )

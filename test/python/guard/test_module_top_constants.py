@@ -32,93 +32,38 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 SCAN_ROOT = REPO_ROOT / "foliplus"
 
 #: Reviewed late module-level assignments, keyed by (repo-relative POSIX path,
-#: name). Two kinds:
-#: * Files owned by the in-flight ``refactor/py-naming-b1`` (#2634): the
-#:   module-top placement for those files lands in that PR, so they are out of
-#:   this PR's write scope. The stale assertion below fails once #2634 lands
-#:   and removes the late declarations, forcing the allowlist to shrink.
+#: name). Every entry is a declaration that must evaluate a symbol declared
+#: below it at import time, so it cannot be lifted above the first
+#: function/class without breaking the import:
+#: * ``foliplus/_config_schema/spec.py`` ``ControlSchema`` / ``COMMON_SCHEMA``:
+#:   build on the ``FieldSpec`` dataclass (instantiated by ``COMMON_SCHEMA``,
+#:   referenced by the ``ControlSchema`` alias), so they follow the class.
+#: * ``foliplus/_typing.py`` ``Zoom`` / ``PositiveInt`` / ``UnitInterval``:
+#:   constrained-number aliases that instantiate the ``Bound`` dataclass at
+#:   import time, so they follow the ``Bound`` class they build on.
 #: * ``foliplus/_whitespace.py``: three constants that call a module-level
 #:   function at import time, so they must follow the function they invoke.
 ALLOWLIST: dict[tuple[str, str], str] = {
-    ("foliplus/_asset.py", "_LOCALE_TABLES_SLOT"): (
-        "owned by in-flight refactor/py-naming-b1 (#2634); module-top placement "
-        "for this file lands there, out of this PR's write scope"
-    ),
-    ("foliplus/_asset.py", "_COMPONENT_TABLES_SLOT"): (
-        "owned by in-flight refactor/py-naming-b1 (#2634); module-top placement "
-        "for this file lands there, out of this PR's write scope"
-    ),
-    ("foliplus/_asset.py", "_SCHEMA_SLOT"): (
-        "owned by in-flight refactor/py-naming-b1 (#2634); module-top placement "
-        "for this file lands there, out of this PR's write scope"
-    ),
-    ("foliplus/_asset.py", "_TEMPLATE_DIR"): (
-        "owned by in-flight refactor/py-naming-b1 (#2634); module-top placement "
-        "for this file lands there, out of this PR's write scope"
-    ),
-    ("foliplus/_asset.py", "_TEMPLATE_ENV"): (
-        "owned by in-flight refactor/py-naming-b1 (#2634); module-top placement "
-        "for this file lands there, out of this PR's write scope"
-    ),
-    ("foliplus/_asset.py", "_CSS_VAR"): (
-        "owned by in-flight refactor/py-naming-b1 (#2634); module-top placement "
-        "for this file lands there, out of this PR's write scope"
-    ),
-    ("foliplus/_asset.py", "_JS_VAR"): (
-        "owned by in-flight refactor/py-naming-b1 (#2634); module-top placement "
-        "for this file lands there, out of this PR's write scope"
-    ),
-    ("foliplus/_asset.py", "_SHARED_ASSETS_NAME"): (
-        "owned by in-flight refactor/py-naming-b1 (#2634); module-top placement "
-        "for this file lands there, out of this PR's write scope"
-    ),
-    ("foliplus/_asset.py", "_FileStamp"): (
-        "owned by in-flight refactor/py-naming-b1 (#2634); type-shape constant "
-        "built from a module-level tuple; module-top placement lands there"
-    ),
-    ("foliplus/_asset.py", "_DistStamp"): (
-        "owned by in-flight refactor/py-naming-b1 (#2634); type-shape constant "
-        "built from a module-level tuple; module-top placement lands there"
-    ),
     ("foliplus/_config_schema/spec.py", "ControlSchema"): (
-        "owned by in-flight refactor/py-naming-b1 (#2634); type alias "
-        "(Annotated/Union), not a runtime data constant; placement lands there"
+        "type alias (dict[str, FieldSpec]); must follow the FieldSpec class "
+        "it names at import time"
     ),
     ("foliplus/_config_schema/spec.py", "COMMON_SCHEMA"): (
-        "owned by in-flight refactor/py-naming-b1 (#2634); shared spec-table "
-        "constant built from helper calls; module-top placement lands there"
-    ),
-    ("foliplus/_config_schema/spec.py", "PRIMITIVE_TAGS"): (
-        "owned by in-flight refactor/py-naming-b1 (#2634); shared spec-table "
-        "constant built from helper calls; module-top placement lands there"
-    ),
-    ("foliplus/_config_schema/spec.py", "ARRAY_TAGS"): (
-        "owned by in-flight refactor/py-naming-b1 (#2634); shared spec-table "
-        "constant built from helper calls; module-top placement lands there"
-    ),
-    ("foliplus/_config_schema/spec.py", "DICT_TAGS"): (
-        "owned by in-flight refactor/py-naming-b1 (#2634); shared spec-table "
-        "constant built from helper calls; module-top placement lands there"
-    ),
-    ("foliplus/_config_schema/spec.py", "COMMON_PARAMS"): (
-        "owned by in-flight refactor/py-naming-b1 (#2634); shared spec-table "
-        "constant built from helper calls; module-top placement lands there"
+        "shared spec-table constant built from FieldSpec(...) calls; must "
+        "follow the FieldSpec class it instantiates at import time"
     ),
     ("foliplus/_typing.py", "Zoom"): (
-        "owned by in-flight refactor/py-naming-b1 (#2634); type alias, not a "
-        "runtime data constant; placement lands there"
+        "constrained-number alias (Annotated[int, Bound(1, 18)]); must follow "
+        "the Bound dataclass it instantiates at import time"
     ),
     ("foliplus/_typing.py", "PositiveInt"): (
-        "owned by in-flight refactor/py-naming-b1 (#2634); type alias, not a "
-        "runtime data constant; placement lands there"
+        "constrained-number alias (Annotated[int, Bound(0, None, "
+        "exclusive_low=True)]); must follow the Bound dataclass it "
+        "instantiates at import time"
     ),
     ("foliplus/_typing.py", "UnitInterval"): (
-        "owned by in-flight refactor/py-naming-b1 (#2634); type alias, not a "
-        "runtime data constant; placement lands there"
-    ),
-    ("foliplus/_typing.py", "ControlPosition"): (
-        "owned by in-flight refactor/py-naming-b1 (#2634); type alias, not a "
-        "runtime data constant; placement lands there"
+        "constrained-number alias (Annotated[float, Bound(0.0, 1.0)]); must "
+        "follow the Bound dataclass it instantiates at import time"
     ),
     ("foliplus/_whitespace.py", "SHARED_WHITESPACE_CODEPOINTS"): (
         "calls the module-level function _shared_whitespace_codepoints() at "

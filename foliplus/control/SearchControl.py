@@ -228,9 +228,14 @@ class SearchControl(BaseControl):
             FieldSpec(
                 ts="string | CustomProvider",
                 note="Built-in provider id or a custom CustomProvider dict.",
-                # A custom provider dict's keys (base_url, throttle_ms, headers,
-                # suggest/search/reverse) are data names the author chose, not
-                # wire keys — keep the snake_case the CustomProvider type reads.
+                # value_dict=True: a custom provider dict's keys (id, base_url,
+                # throttle_ms, headers, suggest/search/reverse) are data names
+                # the author chose, not wire keys. The wire recursor stops at
+                # this field's boundary and emits the dict as-is, so the inner
+                # keys keep the snake_case the CustomProvider type reads instead
+                # of being camelCased like the rest of the payload. The single
+                # source of the boundary is FieldSpec.value_dict (see
+                # foliplus/_config_schema/spec.py).
                 value_dict=True,
             ),
         ] = "nominatim",
@@ -242,6 +247,11 @@ class SearchControl(BaseControl):
                 # value-dict marker are not expressible in a type.
                 note="Overrides for a built-in provider; only valid with a "
                 "string provider.",
+                # value_dict=True: the override keys (base_url, throttle_ms,
+                # headers) are data names the author chose, so the wire recursor
+                # stops here and they keep the snake_case the ProviderOverrides
+                # alias declares (the one value-dict alias the config-key-style
+                # gate exempts).
                 value_dict=True,
             ),
         ] = None,
