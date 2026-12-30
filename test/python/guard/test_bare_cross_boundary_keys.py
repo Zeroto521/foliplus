@@ -59,28 +59,28 @@ SCAN_ROOTS = (
 ALLOWLIST: dict[tuple[str, int, str, str], str] = {
     (
         "foliplus/_declaration/face.py",
-        61,
+        59,
         "dict",
         "glyph",
     ): "the icon face vocabulary table key; test_face_vocabulary.py reads "
     "_ICON_FACE_KEYS via ast.literal_eval, so it must stay a string literal",
     (
         "foliplus/_declaration/face.py",
-        62,
+        60,
         "dict",
         "color",
     ): "the icon face vocabulary table key; test_face_vocabulary.py reads "
     "_ICON_FACE_KEYS via ast.literal_eval, so it must stay a string literal",
     (
         "foliplus/_declaration/face.py",
-        63,
+        61,
         "dict",
         "color_opacity",
     ): "the icon face vocabulary table key; test_face_vocabulary.py reads "
     "_ICON_FACE_KEYS via ast.literal_eval, so it must stay a string literal",
     (
         "foliplus/_declaration/face.py",
-        70,
+        68,
         "dict",
         "color_opacity",
     ): "the marker face vocabulary table key; test_face_vocabulary.py reads "

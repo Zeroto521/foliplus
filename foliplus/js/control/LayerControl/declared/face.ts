@@ -3,21 +3,24 @@
 //
 // A face is the part of an icon / marker declaration the panel exposes: the icon
 // glyph / color / alpha and the marker chassis alpha. Their sub-key vocabulary
-// (glyph / color / colorOpacity, plus the accepted snake spellings) is
-// normalized by a single spelling map before the per-key validators run, so both
-// faces and both consumers agree on canonical camelCase keys and an unknown
-// sub-key warns instead of passing silently.
+// (glyph / color / colorOpacity) is normalized by a single spelling map before
+// the per-key validators run, so both faces and both consumers agree on
+// canonical camelCase keys and an unknown sub-key warns instead of passing
+// silently.
 //
-// One canonical spelling per stack, two accepted author spellings: this reader
-// normalizes to the camelCase canonical (colorOpacity) — the wire form newer
-// folium emits — while the Python declaration side normalizes to the snake_case
-// canonical (color_opacity). Both stacks accept BOTH author spellings, because a
-// newer folium rewrites nested dict keys to camel while 0.15.x keeps the
-// author's snake, so either spelling can reach a reader: the accept set is a
-// superset of the canonical, never a single spelling, and dropping one would
-// break an author config the other folium version produces. This module is the
-// JS half of that single table (the Python half is
-// foliplus/_declaration/face.py); the two tables must accept the same spellings.
+// One canonical spelling per stack, one wire spelling: this reader reads the
+// layer's `foliplus` namespace as folium's HTML serialization wrote it — the
+// author writes the raw Python dict (snake `color_opacity`), and folium's
+// `tojavascript` recursively camelizes every dict key (nested included), so the
+// wire form this reader sees is camel `colorOpacity`. The Python declaration
+// side reads the same author dict from the live Python object (snake) and
+// normalizes to `color_opacity`. So Python accepts snake (its live object) and
+// JS accepts camel (its wire form): each stack has ONE spelling, and the
+// cross-stack contract is the snake → camel mapping folium makes. A hand-built
+// namespace that spells the compound sub-key snake (`color_opacity`) is no
+// longer accepted by this reader and warns as an unknown sub-key (Breaking).
+// This module is the JS half of that mapping (the Python half is
+// foliplus/_declaration/face.py).
 //
 // The read/cache/warn-once skeleton lives in {@link readDeclaredKey}; this
 // module owns the face parses and their readers. Public API names are unchanged
@@ -42,9 +45,10 @@ type DeclaredMarkerFace = { colorOpacity?: number };
 
 /** One sub-key of a face declaration: the canonical camelCase name it
  *  normalizes to, the wire spellings that resolve to it (canonical first; the
- *  snake_case form is accepted because the Python declaration side writes snake
- *  and a hand-built namespace may keep it), and the validator that turns the raw
- *  value into the canonical value or a rejection message. */
+ *  wire form is camel because folium's `tojavascript` recursively camelizes the
+ *  nested dict keys, so a multi-word key is its own single wire spelling), and
+ *  the validator that turns the raw value into the canonical value or a
+ *  rejection message. */
 type FaceKeySpec = {
   readonly spellings: readonly string[];
   readonly validate: (raw: unknown) => FaceKeyRead;
@@ -91,7 +95,7 @@ const ICON_FACE_KEYS: Readonly<Record<string, FaceKeySpec>> = {
     },
   },
   colorOpacity: {
-    spellings: ["colorOpacity", "color_opacity"],
+    spellings: ["colorOpacity"],
     validate: raw =>
       typeof raw === "number" && Number.isInteger(raw) && raw >= 0 && raw <= 100
         ? { ok: true, value: raw }
@@ -119,8 +123,8 @@ const warningTarget = (layerId: string | undefined): string =>
  *
  *  This is the single convergence point for a face's spelling vocabulary: the
  *  caller supplies the accepted keys and gets canonical camelCase names back,
- *  so no reader writes its own if-chain and both sides (Python declaration,
- *  hand-built namespace) agree on exactly one output spelling. Each accepted
+ *  so no reader writes its own if-chain and both faces (icon, marker) agree on
+ *  exactly one output spelling. Each accepted
  *  spelling maps to one canonical key; the FIRST occurrence decides — a
  *  duplicate always warns and is dropped, even when the first value was
  *  unusable (the Python normaliser marks the canonical key seen before it
@@ -193,7 +197,7 @@ const parseIconFace = (
   if (raw === undefined || raw === null) return { invalid: [] };
   const face = asObject(raw);
   if (face === null) {
-    const message = `declared icon: ignoring a non-mapping icon face ${JSON.stringify(raw)} ${warningTarget(layerId)} (expected an object with glyph / color / colorOpacity)`;
+    const message = `declared icon: ignoring a non-mapping icon face ${JSON.stringify(raw)} ${warningTarget(layerId)} (expected an object with glyph / color / color_opacity)`;
     reject("shape", message);
     return { invalid: [message] };
   }
@@ -219,7 +223,7 @@ const parseMarkerFace = (
   if (raw === undefined || raw === null) return { invalid: [] };
   const face = asObject(raw);
   if (face === null) {
-    const message = `declared marker: ignoring a non-mapping marker face ${JSON.stringify(raw)} ${warningTarget(layerId)} (expected an object with colorOpacity)`;
+    const message = `declared marker: ignoring a non-mapping marker face ${JSON.stringify(raw)} ${warningTarget(layerId)} (expected an object with color_opacity)`;
     reject("shape", message);
     return { invalid: [message] };
   }
@@ -237,13 +241,17 @@ const parseMarkerFace = (
 
 /** Read (and cache) the icon face the panel's glyph / color / alpha
  *  dimensions default to (`foliplus={"icon": {"glyph": "star", "color":
- *  "#ff0000", "colorOpacity": 60}}`).
+ *  "#ff0000", "colorOpacity": 60}}` — the wire form folium writes; the author
+ *  spells the compound sub-key snake `color_opacity` in Python).
  *
  *  The face is a read-time default, not a paint instruction: it feeds the
  *  panel row and every re-derivation, so a glyph/color write carries it and
- *  Reset returns to it. Both spellings of a multi-word sub-key are accepted and
- *  normalized to camelCase here; an unknown sub-key warns once and is dropped
- *  (P1-2) so a typo cannot pass silently on the JS side. */
+ *  Reset returns to it. The one wire spelling of the compound sub-key (camel
+ *  ``colorOpacity``, written by folium's recursive `tojavascript` camelize) is
+ *  normalized to camelCase here — the same canonical key; a hand-built
+ *  namespace that spells it snake ``color_opacity`` is no longer accepted
+ *  (Breaking). An unknown sub-key warns once and is dropped (P1-2) so a typo
+ *  cannot pass silently on the JS side. */
 const readDeclaredIcon = (
   layer: unknown,
   layerId?: string,
@@ -277,7 +285,8 @@ const readDeclaredMarker = (
     : { invalid: [] };
 
 /** Read (and cache) the icon glyph alpha declared on one layer
- *  (`foliplus={"icon": {"colorOpacity": 60}}`), 0-100 integer percent.
+ *  (`foliplus={"icon": {"colorOpacity": 60}}` — the wire form folium writes;
+ *  the author spells it `color_opacity` in Python), 0-100 integer percent.
  *
  *  A thin projection of {@link readDeclaredIcon}: the face reader owns the
  *  normalisation, this facade keeps the narrow alpha-only shape its callers

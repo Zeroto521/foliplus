@@ -628,25 +628,42 @@ const TWIN_SUBJECTS: TwinSubject[] = [
     },
     compare: (py, js) => {
       // The canonical record key each stack emits differs (Python snake
-      // `color_opacity`, JS camel `colorOpacity`), so the cross-stack contract
-      // is the accepted SPELLINGS: an author spelling one side accepts the
-      // other must too.
-      const pySpellings = Object.values(pyFaceKeys(py)).flat().sort();
-      const jsSpellings = Object.values(jsFaceKeys(js)).flat().sort();
-      assertCrossLangLiteral(
-        JSON.stringify(pySpellings),
-        JSON.stringify(jsSpellings),
-        "face sub-key vocabulary",
-      );
+      // `color_opacity`, JS camel `colorOpacity` — folium's serialization
+      // recursively camelizes the nested dict keys, so the wire form the JS
+      // face reader sees is camel). The cross-stack contract is the snake → camel
+      // mapping: every Python snake canonical has exactly the camel counterpart
+      // the JS table reads, and each stack accepts exactly ONE spelling (its
+      // own).
+      const pyEntries = Object.entries(pyFaceKeys(py));
+      const jsEntries = Object.entries(jsFaceKeys(js));
+      expect(pyEntries).toHaveLength(jsEntries.length);
+      const camelize = (key: string): string => {
+        const [head, ...rest] = key.split("_");
+        return (
+          head + rest.map(part => part.charAt(0).toUpperCase() + part.slice(1)).join("")
+        );
+      };
+      const pyCanonicals = pyEntries.map(([key, accepted]) => {
+        expect(accepted).toEqual([key]);
+        return camelize(key);
+      });
+      const jsCanonicals = jsEntries.map(([key, accepted]) => {
+        expect(accepted).toEqual([key]);
+        return key;
+      });
+      expect(pyCanonicals.sort()).toEqual(jsCanonicals.sort());
     },
     extras: [
       {
-        name: "every multi-word face key accepts its snake spelling on both sides",
+        name: "the compound face sub-key is snake on Python and camel on JS",
         run: () => {
           const py = pyFaceKeys(pyIconFaceBlock(readSource(PY_FACE)));
           const js = jsFaceKeys(jsIconFaceBlock(readSource(JS_FACE)));
-          expect(py.color_opacity).toEqual(["color_opacity", "colorOpacity"]);
-          expect(js.colorOpacity).toEqual(["colorOpacity", "color_opacity"]);
+          // The one author spelling is the snake form on Python (the live
+          // object the author wrote); the one wire spelling is the camel form
+          // on JS (what folium's serialization writes). Each stack is single.
+          expect(py.color_opacity).toEqual(["color_opacity"]);
+          expect(js.colorOpacity).toEqual(["colorOpacity"]);
         },
       },
       {

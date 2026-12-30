@@ -1,34 +1,33 @@
 """Face declarations: one normalization point for a face's declaration sub-keys.
 
 A per-layer face declaration (`foliplus={"icon": {...}}`) carries the
-sub-dimensions ONE paint face can set. Python reads the author's RAW dict, before
-folium renders it, so it always sees the author's snake spelling
-(`color_opacity`). The rendered namespace is version-dependent: newer folium
-camelizes the nested dict keys (`colorOpacity`), 0.15.x keeps the author's
-spelling - so a reader on either side that looks for one spelling only misses
-the other, which is the defect this module closes.
+sub-dimensions ONE paint face can set. Python reads the author's RAW dict from
+the live `layer.options.foliplus` (before folium serializes it, so the author's
+snake spelling is what Python sees); the JS panel reader reads the same author
+dict off `layer.options.foliplus` after folium serializes it — and folium's
+`tojavascript` recursively camelizes every dict key (nested included), so the
+wire form the JS reader sees is camel `colorOpacity`. Thus the two stacks do NOT
+read the same spelling: Python sees the author's snake `color_opacity`, JS sees
+the wire camel `colorOpacity`.
 
-One canonical spelling per stack, two accepted author spellings. Each stack's
-CANONICAL record key is unique: the Python side normalizes to the snake_case
-`color_opacity` (the library's Python key), the JS panel reader to the camelCase
-`colorOpacity` (the wire form newer folium emits). Both stacks ACCEPT the same
-two author spellings (`color_opacity` / `colorOpacity`) because folium's version
-differences mean either can reach a reader: the author writes the raw Python
-dict (snake), and a newer folium rewrites nested dict keys to camel before the
-JS side ever reads `layer.options.foliplus`. Dropping either accepted spelling
-would break an author config that the other folium version produces, so the
-accept set stays a superset of the canonical.
+One canonical spelling per stack, one wire spelling. The Python side normalizes
+to the snake_case `color_opacity` (the library's Python key, the live-object
+spelling); the JS panel reader to the camelCase `colorOpacity` (the wire form
+folium writes, its canonical/panel key). Each stack accepts exactly ONE spelling
+— its own — so the cross-stack contract is the snake → camel mapping folium
+makes. The camel `colorOpacity` is no longer an accepted author input on the
+Python side (a camel key now warns once and is dropped as an unknown sub-key,
+Breaking); the snake `color_opacity` is no longer accepted by the JS reader on a
+hand-built namespace (Breaking).
 
 This module owns the one spelling table per face: canonical -> the accepted
-author spellings, canonical first. It is the single source a face's sub-key
-vocabulary is read from, and the same table shape is mirrored by the JS reader
+spellings, canonical first. It is the single source a face's sub-key vocabulary
+is read from, and the same table shape is mirrored by the JS reader
 (`foliplus/js/control/LayerControl/declared/face.ts`), so the two stacks cannot
 disagree on which spellings are legal. Every face is normalized to its stack's
 canonical shape before any reader looks at it (a single-word key is the same in
-both spellings; the compound `color_opacity` is the one canonical record key).
-The rule mirrors `camelize` in the JS declared-key reader, which does the same
-translation for the top-level keys - the two stacks must accept the same
-spellings, or a declaration that works in one is dead in the other.
+both spellings; the compound key is snake `color_opacity` here, camel
+`colorOpacity` on the JS wire form).
 
 A face declaration that is not a mapping is read as "not declared" and reported
 once here: the namespace gate
@@ -51,23 +50,22 @@ from .reader import face_key_rejector, require_mapping, warn_declaration
 from .warning import expected_one_of
 
 #: The icon face sub-dimensions: the one spelling table, canonical key ->
-#: accepted author spellings (canonical first). The canonical record key is the
-#: Python snake_case spelling (`color_opacity`); the accept set keeps the camel
-#: `colorOpacity` too because a newer folium rewrites nested dict keys to camel
-#: before the JS side reads them, while 0.15.x keeps the author's snake. Both
-#: spellings map to the one canonical snake key here (see the module docstring
-#: for the per-stack canonical rule).
+#: accepted spellings (canonical first). The canonical record key is the
+#: Python snake_case spelling (`color_opacity`); the accept set is the single
+#: spelling `color_opacity` — the camel `colorOpacity` is the old dual-spelling
+#: contract and is dropped (see the module docstring for the per-stack wire
+#: rule and the folium recursive-camelize fact).
 _ICON_FACE_KEYS: dict[str, tuple[str, ...]] = {
     "glyph": ("glyph",),
     "color": ("color",),
-    "color_opacity": ("color_opacity", "colorOpacity"),
+    "color_opacity": ("color_opacity",),
 }
 
 #: The marker face carries the chassis alpha only; the chassis COLOR is the
 #: top-level `marker_color` declaration, not a face sub-key. Same canonical-first
 #: table shape as :data:`_ICON_FACE_KEYS`.
 _MARKER_FACE_KEYS: dict[str, tuple[str, ...]] = {
-    "color_opacity": ("color_opacity", "colorOpacity"),
+    "color_opacity": ("color_opacity",),
 }
 
 
@@ -83,16 +81,16 @@ def normalize_face_keys(
     """Normalize one face declaration's sub-keys to their canonical spelling.
 
     Returns the face keyed by the canonical snake_case names, or `None` for a
-    face declaration that is absent / not a mapping ("not declared"). Every
-    accepted spelling of a key (camel and snake) maps to the one canonical name,
-    so a reader downstream never has to ask which spelling it got.
+    face declaration that is absent / not a mapping ("not declared"). The one
+    accepted author spelling (`color_opacity`) maps to the one canonical name, so
+    a reader downstream never has to ask which spelling it got; the old camel
+    `colorOpacity` is no longer accepted and warns as an unknown sub-key.
 
     `keys` is the face's vocabulary: canonical key -> accepted spellings,
     canonical spelling first. An unknown sub-key warns once and is dropped; the
-    rest of the face survives. A key written twice (both spellings) warns and
-    the first spelling in the author's dict wins, so the reader's answer never
-    depends on which spelling the author happened to write first while both are
-    present in an ambiguous order.
+    rest of the face survives. A sub-key has one accepted spelling, so a dict
+    cannot carry it twice — the reader still warns defensively if a
+    programmatically-built dict repeats a key, and the first occurrence decides.
     """
     if raw is None:
         return None

@@ -583,29 +583,30 @@ The `icon` face declaration sets the marker **icon face** as read-time defaults:
 declaration carries the **chassis** alpha only (`color_opacity`); the chassis
 color is the `marker_color` key's business.
 
-One canonical spelling per stack, two accepted author spellings. The canonical
-record key of a multi-word sub-key is unique per stack: the Python side
-normalizes to the snake `color_opacity` (the library's Python key), the JS panel
-reader to the camel `colorOpacity` (the wire form newer folium emits). Both
-stacks **accept** the same two author spellings, `color_opacity` and
-`colorOpacity` — the accept set is a superset of the canonical, never a single
-spelling — because folium's version differences mean either can reach a reader:
-the author writes the raw Python dict (snake), and a newer folium rewrites
-nested dict keys to camel before the JS side reads `layer.options.foliplus`
-(0.15.x keeps the author's snake). Dropping one accepted spelling would break an
-author config the other folium version produces. The accepted sub-keys are
-exactly (the canonical sub-key first, then the extra accepted spelling):
+One canonical spelling per stack, one wire spelling. The canonical record key of
+a multi-word sub-key is unique per stack: the Python side normalizes to the
+snake `color_opacity` (the library's Python key, what the live Python object
+carries), the JS panel reader to the camel `colorOpacity` (the wire form
+folium's serialization writes). folium's `tojavascript` recursively camelizes
+every dict key (nested included), so the author's snake `color_opacity` reaches
+the JS panel reader as `colorOpacity` — the cross-stack contract is a snake → camel
+mapping, and each stack accepts exactly ONE spelling, its own. The camel
+`colorOpacity` author input is no longer accepted on the Python side
+(**Breaking**): it warns as an unknown sub-key and is dropped; the snake
+`color_opacity` on a hand-built JS namespace is dropped the same way. The
+accepted sub-keys are exactly (the canonical spelling first):
 
-| Face     | Sub-key        | Type         | Meaning                 |
-| -------- | -------------- | ------------ | ----------------------- |
-| `icon`   | `glyph`        | str          | FontAwesome glyph name. |
-| `icon`   | `color`        | str (`#hex`) | Glyph color.           |
-| `icon`   | `color_opacity` | int 0-100    | Glyph alpha (canonical; `colorOpacity` also accepted). |
-| `marker` | `color_opacity` | int 0-100    | Marker chassis alpha (canonical; `colorOpacity` also accepted). |
+| Face     | Sub-key         | Type         | Meaning                                      |
+| -------- | --------------- | ------------ | -------------------------------------------- |
+| `icon`   | `glyph`         | str          | FontAwesome glyph name.                      |
+| `icon`   | `color`         | str (`#hex`) | Glyph color.                                 |
+| `icon`   | `color_opacity` | int 0-100    | Glyph alpha (the one Python spelling; the wire form is `colorOpacity`). |
+| `marker` | `color_opacity` | int 0-100    | Marker chassis alpha (the one Python spelling; wire `colorOpacity`). |
 
 This table is the one source of the face sub-key vocabulary; the Python and JS
-readers each keep their own canonical spelling but accept the same two
-spellings, so a declaration that works in one stack is never dead in the other.
+readers each keep their own canonical spelling (snake / camel) and accept exactly
+one spelling each, so a declaration the author writes in Python always reaches
+the JS panel through folium's snake → camel rewrite.
 
 ```python
 gdf.explore(
@@ -635,11 +636,10 @@ U+202F, U+205F, U+3000 and U+FEFF (a BOM pasted from a CSV). That union is what
 makes a value pasted from rich text or CJK input accepted identically on both
 stacks; it is the only trim on the color path (no host `strip()` follows it). A
 declared `null` sub-key value is unusable and warns on both sides, never
-silently "not declared". When a sub-key is written twice the
-**first** occurrence decides —
-the duplicate always warns and is dropped, even when the first value was
-unusable, so the two readers can never disagree on which spelling won. Every
-warning names its layer, so a console line or a Python `UserWarning` locates
+silently "not declared". A sub-key has one author spelling, so a declaration
+dict cannot carry it twice — the reader still warns defensively if a
+programmatically-built dict repeats a key, and the first occurrence decides.
+Every warning names its layer, so a console line or a Python `UserWarning` locates
 the authoring layer.
 
 ```python

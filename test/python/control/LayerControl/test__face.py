@@ -90,7 +90,7 @@ def test_an_unknown_icon_sub_key_warns_with_the_layer_name() -> None:
 
 
 def test_declared_marker_is_read() -> None:
-    layer = _geo(name="MarkerA", foliplus={"marker": {"colorOpacity": 40}})
+    layer = _geo(name="MarkerA", foliplus={"marker": {"color_opacity": 40}})
     assert declared_marker(layer, "MarkerA") == {"color_opacity": 40}
 
 
@@ -101,19 +101,23 @@ def test_an_unknown_marker_sub_key_warns() -> None:
 
 
 def test_the_declaration_reaches_the_rendered_layer_options() -> None:
-    # The rendered namespace is folium-version-dependent: newer folium camelizes
-    # the nested dict keys, 0.15.x keeps the author's snake spelling. The JS
-    # reader accepts both, so what matters is that the declaration survives the
-    # render with its values intact (compare spelling-insensitively).
+    # folium's tojavascript recursively camelizes every dict key (nested
+    # included), so the wire form the JS panel reader sees spells the compound
+    # face sub-key camel `colorOpacity` while the live Python object (what the
+    # Python declaration reader sees) keeps the author's snake `color_opacity`.
     layer = _geo(
         name="IconG",
         foliplus={"icon": {"glyph": "star", "color": "#00ff00", "color_opacity": 30}},
     )
-    namespace = _declared_namespace(_render(layer))
-    rendered = {
-        key.lower().replace("_", ""): value for key, value in namespace["icon"].items()
+    assert layer.options["foliplus"] == {
+        "icon": {"glyph": "star", "color": "#00ff00", "color_opacity": 30},
     }
-    assert rendered == {"glyph": "star", "color": "#00ff00", "coloropacity": 30}
+    namespace = _declared_namespace(_render(layer))
+    assert namespace["icon"] == {
+        "glyph": "star",
+        "color": "#00ff00",
+        "colorOpacity": 30,
+    }
 
 
 def test_two_layers_with_the_same_bad_sub_key_each_warn() -> None:
