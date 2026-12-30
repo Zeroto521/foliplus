@@ -44,25 +44,25 @@ const createFrameBatch = <K, V>(
   scheduler: FrameScheduler = createDefaultScheduler(),
 ): FrameBatch<K, V> => {
   const pending = new Map<K, V>();
-  let flushScheduled = false;
+  let isFlushScheduled = false;
   let handle: unknown;
   const stop = (): void => {
-    if (flushScheduled && handle !== undefined) scheduler.cancel(handle);
-    flushScheduled = false;
+    if (isFlushScheduled && handle !== undefined) scheduler.cancel(handle);
+    isFlushScheduled = false;
     handle = undefined;
   };
   const flush = (): void => {
     const entries = [...pending.entries()];
     pending.clear();
-    flushScheduled = false;
+    isFlushScheduled = false;
     handle = undefined;
     for (const [key, value] of entries) apply(key, value);
   };
   return {
     add: (key, value) => {
       pending.set(key, value);
-      if (!flushScheduled) {
-        flushScheduled = true;
+      if (!isFlushScheduled) {
+        isFlushScheduled = true;
         handle = scheduler.schedule(flush);
       }
     },

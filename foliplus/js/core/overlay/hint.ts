@@ -188,17 +188,17 @@ class HintManager {
 
   private reattachHints() {
     const target = this.surface();
-    let moved = false;
+    let isMoved = false;
     for (const entry of this.hintMap.values()) {
       // Disconnected elements are stale (removed externally), not stranded on
       // an exited surface — re-attaching those would resurrect dead hints.
       if (!entry.element?.isConnected) continue;
       if (entry.element.parentElement !== target) {
         target.appendChild(entry.element);
-        moved = true;
+        isMoved = true;
       }
     }
-    if (moved) anchorRelative(target);
+    if (isMoved) anchorRelative(target);
   }
 
   /** Resolve the icon markup for a `set` call.

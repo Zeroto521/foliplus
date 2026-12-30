@@ -316,7 +316,7 @@ const buildMarkerIcon = (opts: {
     if (plan.chassis) {
       overrides.markerColor = plan.chassis.preset ?? plan.chassis.hex;
     }
-    if (plan.scale.declared) {
+    if (plan.scale.isDeclared) {
       overrides.iconSize = plan.scale.size;
       overrides.iconAnchor = plan.scale.anchor;
     }

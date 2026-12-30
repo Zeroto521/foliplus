@@ -275,7 +275,7 @@ describe("OverlayRegistry", () => {
       const rename = makeEntry({
         id: OVERLAY_IDS.LAYER_RENAME,
         panels: () => [own],
-        escPassthroughOnEditable: true,
+        isEscPassthroughOnEditable: true,
         clearsCursorOnClose: true,
       });
       const attrs = makeEntry({
@@ -394,7 +394,7 @@ describe("OverlayRegistry", () => {
       const passthrough = makeEntry({
         id: OVERLAY_IDS.LAYER_RENAME,
         panels: () => [own],
-        escPassthroughOnEditable: true,
+        isEscPassthroughOnEditable: true,
       });
       registry.register(passthrough.entry);
       const seen: { isHandled: boolean; entryId: string | null }[] = [];
@@ -421,7 +421,7 @@ describe("OverlayRegistry", () => {
       const passthrough = makeEntry({
         id: OVERLAY_IDS.LAYER_RENAME,
         panels: () => [own],
-        escPassthroughOnEditable: true,
+        isEscPassthroughOnEditable: true,
       });
       registry.register(passthrough.entry);
 
@@ -439,7 +439,7 @@ describe("OverlayRegistry", () => {
       const passthrough = makeEntry({
         id: OVERLAY_IDS.LAYER_RENAME,
         panels: () => [own],
-        escPassthroughOnEditable: true,
+        isEscPassthroughOnEditable: true,
       });
       registry.register(passthrough.entry);
 

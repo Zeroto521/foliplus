@@ -40,12 +40,12 @@ const rafLoop = (
     interval?: number;
   } = {},
 ): RafLoop => {
-  let running = false;
+  let isRunning = false;
   let key: string | undefined;
   let pending: Handle | null = null;
 
   const stop = () => {
-    running = false;
+    isRunning = false;
     if (pending) {
       clearTimeout(pending);
       pending = null;
@@ -55,17 +55,17 @@ const rafLoop = (
   const schedule = () => {
     pending = scheduler(() => {
       pending = null;
-      if (!running) return;
+      if (!isRunning) return;
       if (tick(key)) return stop();
-      if (running) schedule();
+      if (isRunning) schedule();
     }, interval);
   };
 
   return {
     start(newKey?: string) {
       if (newKey) key = newKey;
-      if (running) return;
-      running = true;
+      if (isRunning) return;
+      isRunning = true;
       // Synchronous first frame: immediate response to the press, no wait
       // for the first timer tick that would make the first step feel delayed.
       if (tick(key)) return stop();
