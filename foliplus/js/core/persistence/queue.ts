@@ -27,13 +27,13 @@ const DEFAULT_DEBOUNCE_MS = 100;
 const applyPending = (state: RecordState): void => {
   // No inner re-entry guard: flushQueue is the only caller and already
   // returns while applying, so the flag is set exactly once per apply.
-  state.applying = true;
+  state.isApplying = true;
   try {
     const ops = state.pending;
     state.pending = [];
     for (const op of ops) applyPendingOp(state, op);
   } finally {
-    state.applying = false;
+    state.isApplying = false;
   }
 };
 
@@ -73,7 +73,7 @@ const enqueue = (
   // A new update gets a fresh retry budget: the failure belonged to the
   // previous write, not to this one.
   state.retries = 0;
-  state.terminal = false;
+  state.isTerminal = false;
   if (mode === "replace") {
     // Replace only this owner's pending entries whose write scope overlaps the
     // new one. A partially overlapping entry is narrowed, never replayed.
@@ -114,7 +114,7 @@ const enqueue = (
  *  a retry writes the latest authority, not a replay of an old envelope. */
 const scheduleRetry = (state: RecordState): void => {
   if (state.retries >= state.retryDelaysMs.length) {
-    state.terminal = true;
+    state.isTerminal = true;
     reportFailure(
       state,
       "persistence write failed after retries",
@@ -136,22 +136,22 @@ const scheduleRetry = (state: RecordState): void => {
 const flushQueue = (state: RecordState, manual: boolean): boolean => {
   // A reducer that flushes re-entrantly must not recurse: its nested write is
   // queued and applied by the next flush.
-  if (state.applying) return false;
+  if (state.isApplying) return false;
   cancel(state);
   applyPending(state);
   if (state.dirty.size === 0) return true;
   const ok = writeRecordState(state);
   if (ok) {
     state.retries = 0;
-    state.terminal = false;
+    state.isTerminal = false;
     return true;
   }
   state.stats.failures += 1;
   if (manual) {
     state.retries = 0;
-    state.terminal = false;
+    state.isTerminal = false;
   }
-  if (!state.terminal) scheduleRetry(state);
+  if (!state.isTerminal) scheduleRetry(state);
   return false;
 };
 
