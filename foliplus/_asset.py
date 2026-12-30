@@ -36,6 +36,33 @@ MANIFEST = dist_dir / "manifest.json"
 # so this pass matches what folium already guarantees for the same payload.
 _LINE_TERMINATORS = {chr(0x2028): "\\u2028", chr(0x2029): "\\u2029"}
 
+# Stable child name used to deduplicate the shared asset bundle in a figure's
+# header, so runtime.js / the merged shared stylesheet / locale tables are
+# emitted only once per map.
+_SHARED_ASSETS_NAME = "foliplus_shared"
+
+_TEMPLATE_DIR = "template"
+
+# The JS code shape lives in packaged template assets, not in Python string
+# literals: JS is edited as JS, and the inline-JS guard has nothing to scan here.
+# Python owns the data (JSON, already escaped by `_safe_json`) and the slot
+# substitution; the templates own the skeleton.
+_LOCALE_TABLES_SLOT = "@@FOLIPLUS_LOCALE_TABLES@@"
+_COMPONENT_TABLES_SLOT = "@@FOLIPLUS_COMPONENT_TABLES@@"
+_SCHEMA_SLOT = "@@FOLIPLUS_SCHEMA_FINGERPRINT@@"
+
+
+# The component template reads the bundles as Jinja variables, so bundle text
+# is a render-time value and never part of the source Jinja parses: a `{{` or
+# `{%` inside a minified bundle stays opaque data.
+_TEMPLATE_ENV = Environment()
+_CSS_VAR = "foliplus_css"
+_JS_VAR = "foliplus_js"
+
+
+_FileStamp = tuple[int, int] | None
+_DistStamp = tuple[str, str, tuple[tuple[str, _FileStamp], ...]]
+
 
 def _safe_json(value: object) -> str:
     """Serialize ``value`` for injection into a classic ``<script>`` tag.
@@ -55,25 +82,6 @@ def _safe_json(value: object) -> str:
     for raw, escape in _LINE_TERMINATORS.items():
         text = text.replace(raw, escape)
     return text
-
-
-_TEMPLATE_DIR = "template"
-
-# The JS code shape lives in packaged template assets, not in Python string
-# literals: JS is edited as JS, and the inline-JS guard has nothing to scan here.
-# Python owns the data (JSON, already escaped by `_safe_json`) and the slot
-# substitution; the templates own the skeleton.
-_LOCALE_TABLES_SLOT = "@@FOLIPLUS_LOCALE_TABLES@@"
-_COMPONENT_TABLES_SLOT = "@@FOLIPLUS_COMPONENT_TABLES@@"
-_SCHEMA_SLOT = "@@FOLIPLUS_SCHEMA_FINGERPRINT@@"
-
-
-# The component template reads the bundles as Jinja variables, so bundle text
-# is a render-time value and never part of the source Jinja parses: a `{{` or
-# `{%` inside a minified bundle stays opaque data.
-_TEMPLATE_ENV = Environment()
-_CSS_VAR = "foliplus_css"
-_JS_VAR = "foliplus_js"
 
 
 def _template_stamp(name: str) -> tuple[int, int] | None:
@@ -146,16 +154,6 @@ def _fill_template(name: str, slots: dict[str, str]) -> str:
             raise RuntimeError(f"template slot {slot} collides with its value")
         text = text.replace(slot, value)
     return text
-
-
-# Stable child name used to deduplicate the shared asset bundle in a figure's
-# header, so runtime.js / the merged shared stylesheet / locale tables are
-# emitted only once per map.
-_SHARED_ASSETS_NAME = "foliplus_shared"
-
-
-_FileStamp = tuple[int, int] | None
-_DistStamp = tuple[str, str, tuple[tuple[str, _FileStamp], ...]]
 
 
 def _file_stamp(path: Path) -> _FileStamp:
