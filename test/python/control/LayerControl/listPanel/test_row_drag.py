@@ -10,6 +10,8 @@ from __future__ import annotations
 import folium
 from conftest import _js, panel_ready, use_page
 
+from foliplus.control.LayerControl._role import LayerRole
+
 from ..helper_browser import LayerControlBrowserBase
 
 
@@ -31,7 +33,7 @@ class TestRowDragBrowser(LayerControlBrowserBase):
             )
             panel_ready(page)
             page.wait_for_selector(
-                '.foliplus-layer-item[data-layer-type="base"]',
+                f'.foliplus-layer-item[data-layer-type="{LayerRole.BASE}"]',
                 state="attached",
                 timeout=5000,
             )

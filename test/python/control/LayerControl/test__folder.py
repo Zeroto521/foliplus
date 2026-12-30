@@ -19,6 +19,7 @@ from conftest import feature_collection
 
 from foliplus import LayerControl, _declaration
 from foliplus.control.LayerControl._folder import _folder_key, normalize_folder_defaults
+from foliplus.control.LayerControl._role import LayerRole
 
 
 class TestNormalizeFolders:
@@ -34,18 +35,21 @@ class TestNormalizeFolders:
     def test_basic_entries_round_trip(self) -> None:
         result = normalize_folder_defaults(
             {
-                "overlay": [{"name": "业务数据", "is_folded": True}],
-                "base": [{"name": "底图"}],
+                LayerRole.OVERLAY: [{"name": "业务数据", "is_folded": True}],
+                LayerRole.BASE: [{"name": "底图"}],
             }
         )
         assert result == {
-            "overlay": [{"name": "业务数据", "is_folded": True}],
-            "base": [{"name": "底图", "is_folded": False}],
+            LayerRole.OVERLAY: [{"name": "业务数据", "is_folded": True}],
+            LayerRole.BASE: [{"name": "底图", "is_folded": False}],
         }
 
     def test_missing_section_becomes_empty_list(self) -> None:
-        result = normalize_folder_defaults({"overlay": [{"name": "A"}]})
-        assert result == {"overlay": [{"name": "A", "is_folded": False}], "base": []}
+        result = normalize_folder_defaults({LayerRole.OVERLAY: [{"name": "A"}]})
+        assert result == {
+            LayerRole.OVERLAY: [{"name": "A", "is_folded": False}],
+            LayerRole.BASE: [],
+        }
 
     def test_unknown_section_warns_once_and_is_ignored(self) -> None:
         # A section nobody declares is a typo the author would never hear about
@@ -56,83 +60,88 @@ class TestNormalizeFolders:
             result = normalize_folder_defaults(
                 {
                     "misc": [{"name": "Typo"}],
-                    "overlay": [{"name": "A"}],
-                    "base": [{"name": "B"}],
+                    LayerRole.OVERLAY: [{"name": "A"}],
+                    LayerRole.BASE: [{"name": "B"}],
                 }
             )
         assert result == {
-            "overlay": [{"name": "A", "is_folded": False}],
-            "base": [{"name": "B", "is_folded": False}],
+            LayerRole.OVERLAY: [{"name": "A", "is_folded": False}],
+            LayerRole.BASE: [{"name": "B", "is_folded": False}],
         }
         assert sum("unknown section" in str(w.message) for w in record) == 1
 
     def test_unknown_key_rejects_the_entry(self) -> None:
         with pytest.warns(UserWarning, match=r"unknown key\(s\)"):
-            result = normalize_folder_defaults({"overlay": [{"name": "A", "extra": 1}]})
-        assert result == {"overlay": [], "base": []}
+            result = normalize_folder_defaults(
+                {LayerRole.OVERLAY: [{"name": "A", "extra": 1}]}
+            )
+        assert result == {LayerRole.OVERLAY: [], LayerRole.BASE: []}
 
     def test_non_bool_folded_warns_and_treats_as_expanded(self) -> None:
         with pytest.warns(UserWarning, match="expected a bool"):
             result = normalize_folder_defaults(
-                {"overlay": [{"name": "A", "is_folded": "yes"}]}
+                {LayerRole.OVERLAY: [{"name": "A", "is_folded": "yes"}]}
             )
-        assert result == {"overlay": [{"name": "A", "is_folded": False}], "base": []}
+        assert result == {
+            LayerRole.OVERLAY: [{"name": "A", "is_folded": False}],
+            LayerRole.BASE: [],
+        }
 
     def test_non_string_name_warns_and_is_ignored(self) -> None:
         with pytest.warns(UserWarning, match="non-empty string"):
-            result = normalize_folder_defaults({"overlay": [{"name": 42}]})
-        assert result == {"overlay": [], "base": []}
+            result = normalize_folder_defaults({LayerRole.OVERLAY: [{"name": 42}]})
+        assert result == {LayerRole.OVERLAY: [], LayerRole.BASE: []}
 
     def test_blank_name_warns_and_is_ignored(self) -> None:
         with pytest.warns(UserWarning, match="empty or whitespace-only"):
-            result = normalize_folder_defaults({"overlay": [{"name": "   "}]})
-        assert result == {"overlay": [], "base": []}
+            result = normalize_folder_defaults({LayerRole.OVERLAY: [{"name": "   "}]})
+        assert result == {LayerRole.OVERLAY: [], LayerRole.BASE: []}
 
     def test_same_name_merges_last_wins_on_folded(self) -> None:
         result = normalize_folder_defaults(
             {
-                "overlay": [
+                LayerRole.OVERLAY: [
                     {"name": "业务数据", "is_folded": True},
                     {"name": " 业务数据 ", "is_folded": False},
                 ],
             }
         )
         assert result == {
-            "overlay": [{"name": "业务数据", "is_folded": False}],
-            "base": [],
+            LayerRole.OVERLAY: [{"name": "业务数据", "is_folded": False}],
+            LayerRole.BASE: [],
         }
 
     def test_same_name_keeps_first_display_spelling(self) -> None:
         result = normalize_folder_defaults(
             {
-                "overlay": [
+                LayerRole.OVERLAY: [
                     {"name": "业务数据"},
                     {"name": " 业务数据 "},
                 ],
             }
         )
         assert result == {
-            "overlay": [{"name": "业务数据", "is_folded": False}],
-            "base": [],
+            LayerRole.OVERLAY: [{"name": "业务数据", "is_folded": False}],
+            LayerRole.BASE: [],
         }
 
     def test_entries_must_be_mappings(self) -> None:
         with pytest.warns(UserWarning, match="expected a mapping"):
-            result = normalize_folder_defaults({"overlay": ["not a mapping"]})
-        assert result == {"overlay": [], "base": []}
+            result = normalize_folder_defaults({LayerRole.OVERLAY: ["not a mapping"]})
+        assert result == {LayerRole.OVERLAY: [], LayerRole.BASE: []}
 
     def test_non_sequence_section_value_warns_and_is_ignored(self) -> None:
         # A section value that is not a sequence (a bare string, a mapping, an
         # int) is rejected wholesale rather than iterated as if it were entries.
         with pytest.warns(UserWarning, match="expected a list"):
-            result = normalize_folder_defaults({"overlay": "not a list"})
-        assert result == {"overlay": [], "base": []}
+            result = normalize_folder_defaults({LayerRole.OVERLAY: "not a list"})
+        assert result == {LayerRole.OVERLAY: [], LayerRole.BASE: []}
 
     def test_mapping_section_value_warns_and_is_ignored(self) -> None:
         # A mapping as a section value is also not a sequence and is rejected.
         with pytest.warns(UserWarning, match="expected a list"):
-            result = normalize_folder_defaults({"overlay": {"name": "A"}})
-        assert result == {"overlay": [], "base": []}
+            result = normalize_folder_defaults({LayerRole.OVERLAY: {"name": "A"}})
+        assert result == {LayerRole.OVERLAY: [], LayerRole.BASE: []}
 
 
 class TestFolderKey:
@@ -155,13 +164,16 @@ class TestFolderKey:
     def test_names_that_differ_only_by_host_whitespace_merge(self) -> None:
         result = normalize_folder_defaults(
             {
-                "overlay": [
+                LayerRole.OVERLAY: [
                     {"name": "A\u001cB", "is_folded": True},
                     {"name": "A B", "is_folded": False},
                 ],
             }
         )
-        assert result == {"overlay": [{"name": "A B", "is_folded": False}], "base": []}
+        assert result == {
+            LayerRole.OVERLAY: [{"name": "A B", "is_folded": False}],
+            LayerRole.BASE: [],
+        }
 
     def test_matches_js_to_lowercase_not_casefold(self) -> None:
         # The shared folder identity is Default Case Conversion (JS
@@ -193,15 +205,15 @@ class TestLayerControlFoldersConfig:
     def test_folders_serialises_into_config(self) -> None:
 
         ctrl = LayerControl(
-            folders={"overlay": [{"name": "业务数据", "is_folded": True}]}
+            folders={LayerRole.OVERLAY: [{"name": "业务数据", "is_folded": True}]}
         )
         # No layer claims the declared folder yet, so serialising it warns; the
         # declaration still reaches CONF (it carries the fold default, not a row).
         with pytest.warns(UserWarning, match="no layer declares"):
             cfg = ctrl._build_config()
         assert cfg["folders"] == {
-            "overlay": [{"name": "业务数据", "isFolded": True}],
-            "base": [],
+            LayerRole.OVERLAY: [{"name": "业务数据", "isFolded": True}],
+            LayerRole.BASE: [],
         }
 
     def test_invalid_folders_serialises_as_none(self) -> None:
@@ -224,7 +236,7 @@ class TestUnclaimedFolderDeclaration:
 
         m = folium.Map(location=[26.08, 119.30], zoom_start=12)
         LayerControl(
-            folders={"overlay": [{"name": "Phantom", "is_folded": True}]}
+            folders={LayerRole.OVERLAY: [{"name": "Phantom", "is_folded": True}]}
         ).add_to(m)
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
@@ -240,9 +252,9 @@ class TestUnclaimedFolderDeclaration:
         )
         m = folium.Map(location=[26.08, 119.30], zoom_start=12)
         layer.add_to(m)
-        LayerControl(folders={"overlay": [{"name": "Live", "is_folded": True}]}).add_to(
-            m
-        )
+        LayerControl(
+            folders={LayerRole.OVERLAY: [{"name": "Live", "is_folded": True}]}
+        ).add_to(m)
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
             m.get_root().render()
@@ -257,7 +269,7 @@ class TestUnclaimedFolderDeclaration:
 
         m = folium.Map(location=[26.08, 119.30], zoom_start=12)
         LayerControl(
-            folders={"overlay": [{"name": "Phantom", "is_folded": True}]}
+            folders={LayerRole.OVERLAY: [{"name": "Phantom", "is_folded": True}]}
         ).add_to(m)
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
@@ -267,8 +279,8 @@ class TestUnclaimedFolderDeclaration:
         end = html.index(";", start)
         conf = json.loads(html[start:end])
         assert conf["folders"] == {
-            "overlay": [{"name": "Phantom", "isFolded": True}],
-            "base": [],
+            LayerRole.OVERLAY: [{"name": "Phantom", "isFolded": True}],
+            LayerRole.BASE: [],
         }
         # The warning fired exactly once for the one unclaimed declaration.
         assert sum("no layer declares" in str(w.message) for w in caught) == 1
