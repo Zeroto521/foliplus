@@ -91,7 +91,7 @@ const authorGlyphColorOf = (
 };
 
 /** The author's declared glyph on a layer, with its syntax verdict.
- *  `valid` is false when the author wrote a name that fails glyph syntax (a
+ *  `isValid` is false when the author wrote a name that fails glyph syntax (a
  *  typo — never renderable). The UI keeps the raw `name` either way so a
  *  wrong declaration is surfaced instead of silently reading as "Original". */
 type AuthorGlyph = { name: string; isValid: boolean };

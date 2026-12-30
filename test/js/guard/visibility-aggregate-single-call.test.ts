@@ -35,8 +35,9 @@ const scan = (root: string): Scan => {
     readFileSync(file, "utf8")
       .split("\n")
       .forEach((text, i) => {
-        if (/\brefreshAggregates\s*\(/.test(text))
+        if (/\brefreshAggregates\s*\(/.test(text)) {
           calls.push({ file: rel, line: i + 1 });
+        }
         if (/const refreshAggregates = \(/.test(text)) {
           definitions.push({ file: rel, line: i + 1 });
         }

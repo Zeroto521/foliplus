@@ -103,8 +103,9 @@ const toggleAll = (ui: LayerUI, role: string, newState: boolean) => {
     // now matches the intended state and the diff fires whatever op is
     // needed.
     const commit = applyProjection(ui, id);
-    if (commit && (commit.hasWrittenVisible || commit.hasIntentMoved))
+    if (commit && (commit.hasWrittenVisible || commit.hasIntentMoved)) {
       moved.set(id, commit);
+    }
     applyRowView(ui, item as HTMLElement, buildRowCell(ui, layerInfo));
   });
 
