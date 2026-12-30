@@ -664,7 +664,7 @@ describe("toggleFullscreen — native API path", () => {
       expect(mapMock.foliplus.hint.set).toHaveBeenCalledWith(
         expect.any(String),
         "",
-        expect.stringContaining("exit_fail"),
+        expect.stringContaining("err_exit"),
         { duration: expect.any(Number) },
       );
     });

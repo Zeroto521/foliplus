@@ -73,7 +73,7 @@ describe("locateMe", () => {
     expect(window.map.foliplus.hint.set).toHaveBeenCalledWith(
       "LocateControl",
       "",
-      "geo_error",
+      "err_geo",
       { duration: 4000 },
     );
     expect(ctrl.hasLoading()).toBe(false);
@@ -133,7 +133,7 @@ describe("locateMe", () => {
 
     expect(window.map.foliplus.hint.set).not.toHaveBeenCalledWith(
       "LocateControl",
-      "geo_error",
+      "err_geo",
       expect.anything(),
     );
   });
@@ -186,7 +186,7 @@ describe("locateMe", () => {
     expect(window.map.foliplus.hint.set).toHaveBeenCalledWith(
       "LocateControl",
       "",
-      "geo_error",
+      "err_geo",
       { duration: 4000 },
     );
   });

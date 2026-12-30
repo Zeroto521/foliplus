@@ -2,7 +2,7 @@
   "FullscreenControl.enter": "Entered fullscreen — press Esc to exit",
   "FullscreenControl.exit": "Exited fullscreen",
   "FullscreenControl.fallback": "Native fullscreen isn't available here — maximized within the page instead",
-  "FullscreenControl.exit_fail": "Couldn't exit fullscreen",
+  "FullscreenControl.err_exit": "Couldn't exit fullscreen",
   "FullscreenControl.title": "Full Screen",
   "FullscreenControl.title_cancel": "Exit Full Screen",
   "FullscreenControl.zoom_in": "Zoom in",

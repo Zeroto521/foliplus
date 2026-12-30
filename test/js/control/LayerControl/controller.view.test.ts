@@ -1,7 +1,13 @@
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { initFixture } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, EVENT_POLICY, EVENT_POLICY_KIND } from "#core/event/index.js";
-import { FILTER_SOURCE, ensureLayerApi } from "#core/layer/index.js";
+import {
+  FILTER_SOURCE,
+  type FilterSourceHost,
+  type LayerCommand,
+  ensureLayerApi,
+} from "#core/layer/index.js";
 
 const allStorage = (): string =>
   Array.from(
@@ -46,7 +52,7 @@ describe("LayerApi view contract", () => {
       layerId: "missing",
       source: "generic",
       contractVersion: 1,
-      host: {} as never,
+      host: asDouble<FilterSourceHost>({}),
     });
     expect(typeof release).toBe("function");
     release();
@@ -156,7 +162,9 @@ describe("LayerApi view contract", () => {
     expect(manager.intentVisible(id)).toBe(!before);
     expect(allStorage()).not.toContain("uiIntent");
     expect(allStorage()).not.toContain("reveal");
-    expect(manager.dispatch({ kind: "unknown" as never, id })).toEqual({
+    expect(
+      manager.dispatch(asInvalidInput<LayerCommand>({ kind: "unknown", id })),
+    ).toEqual({
       ok: false,
       reason: "dispatch.unsupportedCommand",
     });
