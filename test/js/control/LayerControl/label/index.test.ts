@@ -4,6 +4,7 @@
 // the plan needs.
 import { makeConfig } from "#test/control/configFixture.js";
 import { asLayer } from "#test/core/fixture.js";
+import { asDouble } from "#test/fixture.js";
 import { loadGeometry } from "../fixture.js";
 import { initFixture } from "../ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -1533,11 +1534,13 @@ describe("a layer that gains labelable content gets the stored intent on its new
     // inherited the pane's opacity); R11 excludes the label pane from
     // CSS and bakes instead, so the replay is load-bearing.
     const { map } = makeMap();
-    const mgr = new LabelManager({
-      config: window.CONFIG,
-      map,
-      layerFind: () => null,
-    } as never);
+    const mgr = new LabelManager(
+      asDouble<ConstructorParameters<typeof LabelManager>[0]>({
+        config: window.CONFIG,
+        map,
+        layerFind: () => null,
+      }),
+    );
     mgr.applyLayerAlpha("late", 0.4);
     // No canvas yet — but the value is held for the next mount.
     expect(() => mgr.applyLayerAlpha("late", 0.4)).not.toThrow();
@@ -1552,11 +1555,13 @@ describe("a layer that gains labelable content gets the stored intent on its new
       feature: { properties: { name: "Depot" } },
       getLatLng: () => ({ lat: 1, lng: 2 }),
     });
-    const mgr2 = new LabelManager({
-      config: window.CONFIG,
-      map,
-      layerFind: () => leaf,
-    } as never);
+    const mgr2 = new LabelManager(
+      asDouble<ConstructorParameters<typeof LabelManager>[0]>({
+        config: window.CONFIG,
+        map,
+        layerFind: () => leaf,
+      }),
+    );
     mgr2.applyLayerAlpha("late", 0.4);
     mgr2.setConfig("late", {
       isShown: true,
@@ -1577,13 +1582,15 @@ describe("a layer that gains labelable content gets the stored intent on its new
     // up by the next paint once a canvas mounts (setLayerAlpha at that point
     // is the late-carrier replay).
     const { map } = makeMap();
-    const mgr = new LabelManager({
-      config: window.CONFIG,
-      map,
-      layerFind: () => null,
-      paneNameFor: () => null,
-      onConfigChange: () => {},
-    } as never);
+    const mgr = new LabelManager(
+      asDouble<ConstructorParameters<typeof LabelManager>[0]>({
+        config: window.CONFIG,
+        map,
+        layerFind: () => null,
+        paneNameFor: () => null,
+        onConfigChange: () => {},
+      }),
+    );
     expect(() => mgr.applyLayerAlpha("ghost", 0.5)).not.toThrow();
   });
 });
