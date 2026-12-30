@@ -3,11 +3,11 @@
 // bodies stay in render/*.ts, scan/*.ts and manager/state.ts so there is one
 // source for each behavior. This module replaces the pre-split prototype table:
 // every method is an explicit arrow over the host, never an Object.assign.
-import { canvasMethods } from "../render/canvas.js";
-import { initMethods } from "../render/init.js";
-import { lifecycleMethods } from "../render/lifecycle.js";
-import { extractMethods } from "../scan/extract.js";
-import { filterMethods } from "../scan/filter.js";
+import { CANVAS_METHODS } from "../render/canvas.js";
+import { INIT_METHODS } from "../render/init.js";
+import { LIFECYCLE_METHODS } from "../render/lifecycle.js";
+import { EXTRACT_METHODS } from "../scan/extract.js";
+import { FILTER_METHODS } from "../scan/filter.js";
 import type {
   AggregatedData,
   HeatmapPoint,
@@ -17,7 +17,7 @@ import type {
   StyleDefaults,
 } from "../type.js";
 import type { HeatmapManager } from "./core.js";
-import { stateMethods } from "./state.js";
+import { STATE_METHODS } from "./state.js";
 import type { FilterResetScope, HeatmapHost } from "./type.js";
 import type { SettledOperation } from "#core/event/index.js";
 import type { LayerFilter } from "#core/layer/index.js";
@@ -25,90 +25,92 @@ import type { ConfigHeatmap } from "#foliplus/config-schema.js";
 import type { CanvasLabelStyle } from "#ui/index.js";
 
 const createHeatmapInit = (host: HeatmapHost) => ({
-  initCaches: () => initMethods.initCaches(host),
-  initEventSubscriptions: () => initMethods.initEventSubscriptions(host),
-  initFilterHost: () => initMethods.initFilterHost(host),
-  initOverlay: (defaults: StyleDefaults) => initMethods.initOverlay(host, defaults),
-  initPersistence: () => initMethods.initPersistence(host),
-  initStyleDelegation: () => initMethods.initStyleDelegation(host),
+  initCaches: () => INIT_METHODS.initCaches(host),
+  initEventSubscriptions: () => INIT_METHODS.initEventSubscriptions(host),
+  initFilterHost: () => INIT_METHODS.initFilterHost(host),
+  initOverlay: (defaults: StyleDefaults) => INIT_METHODS.initOverlay(host, defaults),
+  initPersistence: () => INIT_METHODS.initPersistence(host),
+  initStyleDelegation: () => INIT_METHODS.initStyleDelegation(host),
 });
 
 const createHeatmapLifecycle = (host: HeatmapHost) => ({
-  bindMapEvents: () => lifecycleMethods.bindMapEvents(host),
-  onExportFinished: () => lifecycleMethods.onExportFinished(host),
-  onExportStarted: () => lifecycleMethods.onExportStarted(host),
+  bindMapEvents: () => LIFECYCLE_METHODS.bindMapEvents(host),
+  onExportFinished: () => LIFECYCLE_METHODS.onExportFinished(host),
+  onExportStarted: () => LIFECYCLE_METHODS.onExportStarted(host),
 });
 
 const createHeatmapCanvas = (host: HeatmapManager) => ({
   renderHexagons: (operation?: SettledOperation, contentChanged?: boolean) =>
-    canvasMethods.renderHexagons(host, operation, contentChanged),
-  redrawHeatmap: () => canvasMethods.redrawHeatmap(host),
+    CANVAS_METHODS.renderHexagons(host, operation, contentChanged),
+  redrawHeatmap: () => CANVAS_METHODS.redrawHeatmap(host),
   clearHeatmapCanvas: (operation?: SettledOperation, keepBins?: boolean) =>
-    canvasMethods.clearHeatmapCanvas(host, operation, keepBins),
+    CANVAS_METHODS.clearHeatmapCanvas(host, operation, keepBins),
   aggregateData: (
     pts: SelectedPoint[],
     res: number,
     include?: Set<number>,
     precomputedBins?: Map<string, number[]>,
     onEmpty?: () => void,
-  ) => canvasMethods.aggregateData(host, pts, res, include, precomputedBins, onEmpty),
+  ) => CANVAS_METHODS.aggregateData(host, pts, res, include, precomputedBins, onEmpty),
   renderFeatures: (features: HexFeature[], operation?: SettledOperation) =>
-    canvasMethods.renderFeatures(host, features, operation),
-  resolveLabelStyle: () => canvasMethods.resolveLabelStyle(host),
+    CANVAS_METHODS.renderFeatures(host, features, operation),
+  resolveLabelStyle: () => CANVAS_METHODS.resolveLabelStyle(host),
   drawHexLabel: (
     ctx: CanvasRenderingContext2D,
     feat: HexFeature,
     style: CanvasLabelStyle,
     view: string,
-  ) => canvasMethods.drawHexLabel(host, ctx, feat, style, view),
+  ) => CANVAS_METHODS.drawHexLabel(host, ctx, feat, style, view),
   drawHexagon: (ctx: CanvasRenderingContext2D, feat: HexFeature, view: string) =>
-    canvasMethods.drawHexagon(host, ctx, feat, view),
-  buildFeatures: (agg: AggregatedData) => canvasMethods.buildFeatures(host, agg),
+    CANVAS_METHODS.drawHexagon(host, ctx, feat, view),
+  buildFeatures: (agg: AggregatedData) => CANVAS_METHODS.buildFeatures(host, agg),
 });
 
 const createHeatmapExtract = (host: HeatmapManager) => ({
-  scanMapLayers: () => extractMethods.scanMapLayers(host),
+  scanMapLayers: () => EXTRACT_METHODS.scanMapLayers(host),
   collectFields: (layers: Array<{ id: string }>) =>
-    extractMethods.collectFields(host, layers),
-  getSelectedPoints: () => extractMethods.getSelectedPoints(host),
-  getPointValue: (feature: HeatmapPoint) => extractMethods.getPointValue(host, feature),
-  computeBounds: () => extractMethods.computeBounds(host),
-  resolveDeclaredLayer: () => extractMethods.resolveDeclaredLayer(host),
+    EXTRACT_METHODS.collectFields(host, layers),
+  getSelectedPoints: () => EXTRACT_METHODS.getSelectedPoints(host),
+  getPointValue: (feature: HeatmapPoint) =>
+    EXTRACT_METHODS.getPointValue(host, feature),
+  computeBounds: () => EXTRACT_METHODS.computeBounds(host),
+  resolveDeclaredLayer: () => EXTRACT_METHODS.resolveDeclaredLayer(host),
   resolveEffectiveField: (fields: readonly string[]) =>
-    extractMethods.resolveEffectiveField(host, fields),
-  effectiveField: () => extractMethods.effectiveField(host),
+    EXTRACT_METHODS.resolveEffectiveField(host, fields),
+  effectiveField: () => EXTRACT_METHODS.effectiveField(host),
   setAvailableFields: (fields: readonly string[]) =>
-    extractMethods.setAvailableFields(host, fields),
-  invalidateEffectiveField: () => extractMethods.invalidateEffectiveField(host),
+    EXTRACT_METHODS.setAvailableFields(host, fields),
+  invalidateEffectiveField: () => EXTRACT_METHODS.invalidateEffectiveField(host),
   warnDeclaration: (kind: "layer" | "field", name: string) =>
-    extractMethods.warnDeclaration(host, kind, name),
+    EXTRACT_METHODS.warnDeclaration(host, kind, name),
 });
 
 const createHeatmapFilter = (host: HeatmapManager) => ({
   ensureFilterHost: (sourceId: string) =>
-    filterMethods.ensureFilterHost(host, sourceId),
-  unregisterFilterHosts: () => filterMethods.unregisterFilterHosts(host),
-  syncFilterField: () => filterMethods.syncFilterField(host),
-  getFilterModel: () => filterMethods.getFilterModel(host),
-  setFilter: (filter: LayerFilter | undefined) => filterMethods.setFilter(host, filter),
+    FILTER_METHODS.ensureFilterHost(host, sourceId),
+  unregisterFilterHosts: () => FILTER_METHODS.unregisterFilterHosts(host),
+  syncFilterField: () => FILTER_METHODS.syncFilterField(host),
+  getFilterModel: () => FILTER_METHODS.getFilterModel(host),
+  setFilter: (filter: LayerFilter | undefined) =>
+    FILTER_METHODS.setFilter(host, filter),
   queueFilter: (filter: LayerFilter | undefined) =>
-    filterMethods.queueFilter(host, filter),
-  flushFilterFrame: () => filterMethods.flushFilterFrame(host),
-  disposeFilterFrame: () => filterMethods.disposeFilterFrame(host),
+    FILTER_METHODS.queueFilter(host, filter),
+  flushFilterFrame: () => FILTER_METHODS.flushFilterFrame(host),
+  disposeFilterFrame: () => FILTER_METHODS.disposeFilterFrame(host),
   warnDeclaredFilter: (reason: string) =>
-    filterMethods.warnDeclaredFilter(host, reason),
-  seedDeclaredFilter: () => filterMethods.seedDeclaredFilter(host),
-  revalidateFilter: () => filterMethods.revalidateFilter(host),
+    FILTER_METHODS.warnDeclaredFilter(host, reason),
+  seedDeclaredFilter: () => FILTER_METHODS.seedDeclaredFilter(host),
+  revalidateFilter: () => FILTER_METHODS.revalidateFilter(host),
 });
 
 const createHeatmapState = (host: HeatmapManager) => ({
   resetState: (config: ConfigHeatmap, scope?: FilterResetScope) =>
-    stateMethods.resetState(host, config, scope),
-  saveConfig: () => stateMethods.saveConfig(host),
-  disposePersistence: () => stateMethods.disposePersistence(host),
-  clearLayerState: () => stateMethods.clearLayerState(host),
-  syncSourceMeta: () => stateMethods.syncSourceMeta(host),
-  applySavedConfig: (saved: SavedConfig) => stateMethods.applySavedConfig(host, saved),
+    STATE_METHODS.resetState(host, config, scope),
+  saveConfig: () => STATE_METHODS.saveConfig(host),
+  disposePersistence: () => STATE_METHODS.disposePersistence(host),
+  clearLayerState: () => STATE_METHODS.clearLayerState(host),
+  syncSourceMeta: () => STATE_METHODS.syncSourceMeta(host),
+  applySavedConfig: (saved: SavedConfig) => STATE_METHODS.applySavedConfig(host, saved),
 });
 
 export {

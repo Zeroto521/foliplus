@@ -242,7 +242,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
     nearLine: 83,
     lineAnchor: 'warnDeclaration: (kind: "layer" | "field", name: string) =>',
     contextAnchor:
-      'invalidateEffectiveField: () => extractMethods.invalidateEffectiveField(host), warnDeclaration: (kind: "layer" | "field", name: string) => extractMethods.warnDeclaration(host, kind, name),',
+      'invalidateEffectiveField: () => EXTRACT_METHODS.invalidateEffectiveField(host), warnDeclaration: (kind: "layer" | "field", name: string) => EXTRACT_METHODS.warnDeclaration(host, kind, name),',
     reason:
       'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
   },

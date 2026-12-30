@@ -23,12 +23,12 @@ import {
 import { BORDER_WEIGHT } from "#ui/index.js";
 import * as CONST from "#control/HeatmapControl/const.js";
 import { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
-import { stateMethods } from "#control/HeatmapControl/manager/state.js";
-import { canvasMethods } from "#control/HeatmapControl/render/canvas.js";
-import { initMethods } from "#control/HeatmapControl/render/init.js";
-import { lifecycleMethods } from "#control/HeatmapControl/render/lifecycle.js";
-import { extractMethods } from "#control/HeatmapControl/scan/extract.js";
-import { filterMethods } from "#control/HeatmapControl/scan/filter.js";
+import { STATE_METHODS } from "#control/HeatmapControl/manager/state.js";
+import { CANVAS_METHODS } from "#control/HeatmapControl/render/canvas.js";
+import { INIT_METHODS } from "#control/HeatmapControl/render/init.js";
+import { LIFECYCLE_METHODS } from "#control/HeatmapControl/render/lifecycle.js";
+import { EXTRACT_METHODS } from "#control/HeatmapControl/scan/extract.js";
+import { FILTER_METHODS } from "#control/HeatmapControl/scan/filter.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 
 describe("HeatmapManager — style delegation", () => {
@@ -615,7 +615,7 @@ describe("HeatmapControl source content signal (LayerApi integration)", () => {
     // The kept geometry survives the empty render: the next paint reuses the
     // same cell set (no h3 walk) and the total stays legible.
     const bins = mgr.cache.bins;
-    expect(bins!.bins.size).toBe(3);
+    expect(bins!.binMap.size).toBe(3);
     mgr.renderHexagons();
     expect(mgr.cache.bins).toBe(bins);
     expect(mgr.getFilterModel()!.total).toBe(3);
@@ -849,12 +849,12 @@ describe("HeatmapControl filter field follows the aggregation field", () => {
 
 describe("HeatmapManager mixin split", () => {
   const MIXINS = {
-    canvas: canvasMethods,
-    extract: extractMethods,
-    filter: filterMethods,
-    init: initMethods,
-    lifecycle: lifecycleMethods,
-    state: stateMethods,
+    canvas: CANVAS_METHODS,
+    extract: EXTRACT_METHODS,
+    filter: FILTER_METHODS,
+    init: INIT_METHODS,
+    lifecycle: LIFECYCLE_METHODS,
+    state: STATE_METHODS,
   };
   const prototype = HeatmapManager.prototype as unknown as Record<string, unknown>;
 
@@ -1070,8 +1070,8 @@ describe("HeatmapManager collaborator composition", () => {
   it("turns RED on a fake factory key", () => {
     const source = read(COMPOSITION);
     const injected = source.replace(
-      "  initCaches: () => initMethods.initCaches(host),",
-      "  initCaches: () => initMethods.initCaches(host),\n  ghostMethod: () => initMethods.initCaches(host),",
+      "  initCaches: () => INIT_METHODS.initCaches(host),",
+      "  initCaches: () => INIT_METHODS.initCaches(host),\n  ghostMethod: () => INIT_METHODS.initCaches(host),",
     );
     expect(injected).not.toBe(source);
     expect(factoryProblems(injected, MANAGER_SURFACE)).toContain(
