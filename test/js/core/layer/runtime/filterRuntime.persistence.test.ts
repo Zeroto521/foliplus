@@ -116,7 +116,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
     );
     const persisted = stored;
     expect(persisted).toBeDefined();
-    runtime.releaseAdapter(adapter);
+    runtime.disposeAdapter(adapter);
     runtime.dispatchFilter(
       { kind: "filter", id: "L1", source: "p", value: USER_RANGE },
       alwaysExists,
@@ -124,7 +124,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
     expect(stored).toBe(persisted);
     expect(runtime.getFilter("L1", "p")).toBe(USER_RANGE);
     // Releasing a stale adapter identity is a no-op.
-    runtime.releaseAdapter({ read: () => undefined, write: () => {} });
+    runtime.disposeAdapter({ read: () => undefined, write: () => {} });
   });
 
   it("restores the fixture-owned value through the internal seam without a host", () => {

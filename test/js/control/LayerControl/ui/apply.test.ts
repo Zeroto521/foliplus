@@ -437,7 +437,7 @@ describe("executor: coalesced redraw-branch repaint", () => {
     manager.destroy();
     // The release runs through the panel's timer owner, not a bespoke table:
     // teardown disposes the owner, and a disposed owner drops late work.
-    expect(ui.timers.disposed).toBe(true);
+    expect(ui.timers.isDisposed).toBe(true);
     vi.advanceTimersByTime(200);
     expect(onOpacity.mock.calls.length).toBe(before);
     vi.useRealTimers();

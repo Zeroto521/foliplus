@@ -92,7 +92,7 @@ describe("leaf class diff applier", () => {
     cache.elementsOf(leaf);
     cache.elementsOf(leaf);
     expect(cache.size()).toBe(1);
-    cache.forget(leaf);
+    cache.delete(leaf);
     expect(cache.size()).toBe(0);
     cache.elementsOf(leaf);
     cache.invalidate();

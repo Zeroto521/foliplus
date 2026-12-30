@@ -18,8 +18,8 @@ import {
   type RecordState,
   conflictingPath,
   createRecordState,
+  deleteRecordState,
   disposeDomain,
-  dropRecordState,
   ensureDomain,
   hasOtherOwner,
   loadRecordState,
@@ -126,7 +126,7 @@ class PersistenceKernel {
         return this.transaction(state, run);
       },
       flush: () => (disposed ? false : flushQueue(state, true)),
-      drop: () => (disposed ? false : dropRecordState(state)),
+      drop: () => (disposed ? false : deleteRecordState(state)),
       stats: () => statsOf(state),
       dispose: () => {
         if (disposed) return;
@@ -221,7 +221,7 @@ class PersistenceKernel {
     flushQueue(state, false);
     const backup = new Map<string, DomainSnapshot>();
     const dirtyBefore = new Set(state.dirty);
-    const presentBefore = state.present;
+    const presentBefore = state.isPresent;
     const ownershipBefore = snapshotOwnership(state);
     const staged: Array<{
       domain: string;
@@ -255,7 +255,7 @@ class PersistenceKernel {
       for (const name of backup.keys()) {
         if (!dirtyBefore.has(name)) state.dirty.delete(name);
       }
-      state.present = presentBefore;
+      state.isPresent = presentBefore;
       restoreOwnership(state, ownershipBefore);
     };
     const reject = (error: unknown): false => {
@@ -348,7 +348,7 @@ class PersistenceKernel {
         if (!Object.is(merged, slice.value)) {
           slice.value = sealAuthority(merged);
           state.dirty.add(entry.domain);
-          state.present = true;
+          state.isPresent = true;
         }
       } catch (error) {
         return reject(error);

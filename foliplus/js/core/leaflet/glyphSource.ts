@@ -18,7 +18,7 @@ import { GLYPH_CLASS } from "#ui/index.js";
  *  single hyphens (no leading/trailing/double hyphen), max 64 chars. This is
  *  the grammar FA6 class names follow; it deliberately does NOT enumerate a
  *  catalog — any name the author declares or a store persists passes syntax,
- *  and runtime availability is probed separately (see glyphAvailable). */
+ *  and runtime availability is probed separately (see isGlyphAvailable). */
 const GLYPH_NAME_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const GLYPH_NAME_MAX = 64;
 
@@ -138,7 +138,7 @@ const coerceGlyphPrefix = (prefix: unknown): GlyphPrefix =>
 
 /** The full FontAwesome class string a glyph renders under a given family
  *  prefix. Single source of truth for BOTH the render path (glyphHtml) and
- *  the availability probe (glyphAvailable): the probe builds exactly the class
+ *  the availability probe (isGlyphAvailable): the probe builds exactly the class
  *  the stylesheet must paint, so a name the renderer draws is never reported
  *  unavailable and vice versa. */
 const glyphClassName = (name: string, prefix: string = DEFAULT_GLYPH_PREFIX): string =>
@@ -153,10 +153,10 @@ const glyphClassName = (name: string, prefix: string = DEFAULT_GLYPH_PREFIX): st
  *  Results are cached in a Map — the CSS is static, so one probe per name ever.
  *
  *  jsdom (vitest) has no external stylesheet, so every name probes "none" —
- *  single tests must stub `getComputedStyle` (or `glyphAvailable`) to model
+ *  single tests must stub `getComputedStyle` (or `isGlyphAvailable`) to model
  *  availability; the real probe lives in the browser suite. */
 const availabilityCache = new Map<string, boolean>();
-const glyphAvailable = (
+const isGlyphAvailable = (
   name: string,
   prefix: string = DEFAULT_GLYPH_PREFIX,
 ): boolean => {
@@ -199,7 +199,7 @@ const glyphAvailable = (
 
 /** Resolve a name to a renderable glyph string. Now that the grid is not a
  *  whitelist, this never drops a syntactically valid name — it returns the
- *  name itself (the caller still checks availability via glyphAvailable and
+ *  name itself (the caller still checks availability via isGlyphAvailable and
  *  degrades honestly if the stylesheet does not paint it). An invalid
  *  (non-syntax) name still resolves to null so the caller shows the author's
  *  original instead of rendering garbage. */
@@ -227,7 +227,7 @@ export {
   DEFAULT_GLYPH_PREFIX,
   coerceGlyphPrefix,
   faToken,
-  glyphAvailable,
+  isGlyphAvailable,
   glyphHtml,
   isGlyphSyntax,
   resolveGlyph,

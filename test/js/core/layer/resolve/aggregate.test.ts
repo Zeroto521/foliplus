@@ -5,7 +5,7 @@ import {
   ORDER_KIND,
   type OrderView,
   buildRoleAggregates,
-  withAggregates,
+  refreshAggregates,
 } from "#core/layer/index.js";
 
 const info = (id: string): LayerRecord =>
@@ -96,14 +96,14 @@ describe("buildRoleAggregates", () => {
   });
 });
 
-describe("withAggregates", () => {
+describe("refreshAggregates", () => {
   it("refreshes the View's tables in place when the predicate changes", () => {
     const v = { ...view, aggregates: new Map() } as OrderView;
-    expect(withAggregates(v, () => true)).toBe(v);
+    expect(refreshAggregates(v, () => true)).toBe(v);
     expect(v.aggregates.get("overlay")!.total).toBe(3);
     expect(v.aggregates.get("overlay")!.on).toBe(3);
 
-    expect(withAggregates(v, id => id !== "y")).toBe(v);
+    expect(refreshAggregates(v, id => id !== "y")).toBe(v);
     expect(v.aggregates.get("overlay")!.on).toBe(2);
     expect(v.aggregates.get("overlay")!.folders.get("roads")).toEqual({
       total: 2,

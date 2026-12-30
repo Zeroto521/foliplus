@@ -579,7 +579,7 @@ describe("LayerUI menu", () => {
       // The confirmation timeout is the panel's timer, not a module-level one: its
       // teardown disposes the owner, so no later tick can walk the confirm
       // back on a panel that is gone.
-      expect(ui.timers.disposed).toBe(true);
+      expect(ui.timers.isDisposed).toBe(true);
       expect(ui.timers.names()).toEqual([]);
       expect(deleteLi.classList.contains(CONST.CLASSES.MENU_DELETE_PENDING)).toBe(
         false,

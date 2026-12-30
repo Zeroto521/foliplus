@@ -350,7 +350,7 @@ const renderEnumBody = (
   // A truncated domain is a display-layer policy only: the matching
   // semantics never change, so the hint tells the user the list is partial
   // without implying the hidden values cannot be selected.
-  if (dim.truncated) {
+  if (dim.isTruncated) {
     control.appendChild(
       dom.el(
         "div",

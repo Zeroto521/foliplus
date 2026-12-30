@@ -3,7 +3,7 @@
 //
 // The regression this pins: a base dragged to opacity 0 paints nothing, so its
 // attribution string must leave the table with it. Before the paint observation
-// `desiredAttribution` read only `paintsAtZoom`, so the hatch said no basemap
+// `desiredAttribution` read only `isPaintedAtZoom`, so the hatch said no basemap
 // while the attribution control still named the invisible base.
 import { createLayerControllerFixture } from "../controller.fixture.js";
 import { describe, expect, it } from "vitest";

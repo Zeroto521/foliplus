@@ -16,7 +16,7 @@ describe("leaf hidden-state 12k baseline", () => {
     const elementsOf = (leaf: L.Layer) => [
       (leaf as { getElement(): HTMLElement }).getElement(),
     ];
-    const cache = { elementsOf, invalidate: () => {}, forget: () => {}, size: () => N };
+    const cache = { elementsOf, invalidate: () => {}, delete: () => {}, size: () => N };
     // The applier's return value is the class-write count; no DOM spies needed.
     const t0 = performance.now();
     idx.replaceFilter("L", subjects, new Set(leaves));

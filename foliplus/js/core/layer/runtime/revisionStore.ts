@@ -53,7 +53,7 @@ const bump = (scope: RevisionScope, owner: RevisionOwner): number => {
   return next;
 };
 
-const drop = (scope: RevisionScope, owner: RevisionOwner): void => {
+const deleteRow = (scope: RevisionScope, owner: RevisionOwner): void => {
   const key = checkScope(scope);
   const rows = revisions.get(owner);
   if (!rows) return;
@@ -61,6 +61,6 @@ const drop = (scope: RevisionScope, owner: RevisionOwner): void => {
   if (rows.size === 0) revisions.delete(owner);
 };
 
-const revisionStore = { get, bump, delete: drop };
+const revisionStore = { get, bump, delete: deleteRow };
 
 export { revisionStore };

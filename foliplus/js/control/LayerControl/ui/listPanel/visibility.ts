@@ -103,7 +103,9 @@ const toggleAll = (ui: LayerUI, role: string, newState: boolean) => {
     // now matches the intended state and the diff fires whatever op is
     // needed.
     const commit = applyProjection(ui, id);
-    if (commit && (commit.wroteVisible || commit.intentMoved)) moved.set(id, commit);
+    if (commit && (commit.hasWrittenVisible || commit.hasIntentMoved)) {
+      moved.set(id, commit);
+    }
     applyRowView(ui, item as HTMLElement, buildRowCell(ui, layerInfo));
   });
 
@@ -318,7 +320,7 @@ const applyVisibility = (ui: LayerUI, id: string, visible: boolean): boolean => 
 };
 
 /** RoleAggregates is owned by the resolved View. The resolve module fills the
- *  table (withAggregates) at every panelVersion bump; this reader touches no
+ *  table (refreshAggregates) at every panelVersion bump; this reader touches no
  *  cache and computes nothing. */
 const roleAggregates = (ui: LayerUI, role: string): RoleAggregates =>
   ui.c?.orderView?.()?.aggregates?.get(role) ?? emptyAggregates();
@@ -342,7 +344,7 @@ const setFolderVisible = (
     if (folderOf(layout, info) !== folderKey) continue;
     setVisibleIntent(ui, info.id, visible, false);
     const commit = applyProjection(ui, info.id);
-    if (commit && (commit.wroteVisible || commit.intentMoved)) {
+    if (commit && (commit.hasWrittenVisible || commit.hasIntentMoved)) {
       moved.set(info.id, commit);
     }
     const row = ui.uiContainer?.querySelector<HTMLElement>(

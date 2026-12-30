@@ -62,7 +62,7 @@ const fail = (reason: FilterFailureReason): LayerDispatchResult => ({
 /** The public LayerApi filter face over one map's internal store. */
 interface FilterRuntime {
   bindAdapter(adapter: FilterStoreAdapter): void;
-  releaseAdapter(adapter: FilterStoreAdapter): void;
+  disposeAdapter(adapter: FilterStoreAdapter): void;
   registerFilterHost(registration: FilterHostRegistration): () => void;
   setFilterDeclaration(
     layerId: string,
@@ -318,7 +318,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
         if (!hasState) {
           return layerExists(id) ? fail(FAIL.NOT_HOST_OWNER) : fail(FAIL.UNKNOWN_LAYER);
         }
-        runNotified(id, () => store.drop(id, command.source));
+        runNotified(id, () => store.deleteSource(id, command.source));
         return { ok: true };
       }
       case LAYER_COMMAND.FILTER_REVALIDATE: {
@@ -340,8 +340,8 @@ const createRuntime = (map: L.Map): FilterRuntime => {
     bindAdapter(adapter) {
       store.setAdapter(adapter);
     },
-    releaseAdapter(adapter) {
-      store.releaseAdapter(adapter);
+    disposeAdapter(adapter) {
+      store.disposeAdapter(adapter);
     },
     registerFilterHost,
     setFilterDeclaration(layerId, source, declared) {

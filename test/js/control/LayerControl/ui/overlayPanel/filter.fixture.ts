@@ -84,7 +84,7 @@ export const makeEnumOwner = (
           ? options.filter(option => committed.values.includes(option.value)).length
           : options.length;
       return {
-        dimensions: [{ kind: "enum", field: "type", multi: true, options }],
+        dimensions: [{ kind: "enum", field: "type", isMulti: true, options }],
         filter,
         kept: selected * 2,
         total: options.length * 2,

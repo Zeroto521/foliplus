@@ -58,7 +58,7 @@ export {
   DEFAULT_GLYPH,
   DEFAULT_GLYPH_PREFIX,
   coerceGlyphPrefix,
-  glyphAvailable,
+  isGlyphAvailable,
   glyphHtml,
   isGlyphSyntax,
   resolveGlyph,

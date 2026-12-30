@@ -58,8 +58,8 @@ class LayerChangeChannel {
     return previous !== undefined && previous !== visible;
   }
 
-  /** The delete path drops the baseline together with the applied row. */
-  drop(id: string): void {
+  /** The delete path deletes the baseline together with the applied row. */
+  delete(id: string): void {
     this.baseline.delete(id);
   }
 
@@ -70,7 +70,7 @@ class LayerChangeChannel {
    *  Always routed through the caller's operation: this event has the same
    *  settled fan-out whichever lifecycle entry produced it, so a consumer
    *  cannot truncate the rest of a register/unregister/reorder by throwing. */
-  layerSet(id: string, kind: LayerKind, operation: SettledOperation): void {
+  announceMembership(id: string, kind: LayerKind, operation: SettledOperation): void {
     operation.emitSuperseding(
       EVENTS.LAYER_MEMBERSHIP_CHANGED,
       id,
@@ -93,9 +93,9 @@ class LayerChangeChannel {
     isCurrent: EntryIsCurrent,
   ): DispatchFailure | undefined {
     if (!isCurrent(commit.entry)) return undefined;
-    const revision = commit.intentMoved ? this.claim(commit.entry) : null;
+    const revision = commit.hasIntentMoved ? this.claim(commit.entry) : null;
     let failure: DispatchFailure | undefined;
-    if (commit.wroteVisible) {
+    if (commit.hasWrittenVisible) {
       failure = this.events.emitSupersedingSettled(
         EVENTS.LAYER_SHOWN_CHANGED,
         commit.id,
@@ -103,7 +103,7 @@ class LayerChangeChannel {
         PROJECTION_ORIGIN,
       );
     }
-    if (commit.intentMoved) {
+    if (commit.hasIntentMoved) {
       // A subscriber can retire or replace the entry inside the CHANGE
       // delivery; the INTENT would then speak for an entry that no longer ran
       // the pass.
@@ -146,7 +146,7 @@ class LayerChangeChannel {
     return this.events.emitSupersedingSettled(
       EVENTS.LAYER_VISIBILITY_INTENT_CHANGED,
       commit.id,
-      { id: commit.id, kind: commit.kind, intent: { visible: commit.intentVisible } },
+      { id: commit.id, kind: commit.kind, intent: { visible: commit.isIntentVisible } },
       PROJECTION_ORIGIN,
     );
   }

@@ -553,7 +553,7 @@ describe("LayerUI filter panel", () => {
                 { value: "a", label: "A" },
                 { value: "b", label: "B" },
               ],
-              multi: true,
+              isMulti: true,
             },
           ],
           filter,

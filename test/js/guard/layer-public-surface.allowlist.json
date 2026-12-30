@@ -148,8 +148,8 @@
     }
   },
   "foliplus/js/control/MeasureControl/manager/handleEdit.ts": {
-    "isLayerInPanes": {
-      "reason": "pane membership read is an edit-handle detail; admitted until a public visibility verdict covers it tracked in #1776",
+    "makeLayerInPanes": {
+      "reason": "pane membership predicate factory is an edit-handle detail; admitted until a public visibility verdict covers it tracked in #1776",
       "card": "#1776"
     }
   },

@@ -854,7 +854,7 @@ const boot = (family: Family): { manager: LayerController; ui: LayerUI } => {
   return { manager, ui };
 };
 
-// jsdom has no FontAwesome stylesheet, so glyphAvailable probes every glyph
+// jsdom has no FontAwesome stylesheet, so isGlyphAvailable probes every glyph
 // unavailable and the icon dimension's apply aborts before its face lands.
 // Stub the probe the way icon.test.ts does, one codepoint.
 beforeEach(() => {

@@ -23,9 +23,9 @@ const commit = (overrides: Partial<VisibilityCommit> = {}): VisibilityCommit => 
   id: "a",
   kind: "vector",
   entry: entry(),
-  wroteVisible: true,
-  intentMoved: true,
-  intentVisible: true,
+  hasWrittenVisible: true,
+  hasIntentMoved: true,
+  isIntentVisible: true,
   ...overrides,
 });
 
@@ -51,7 +51,7 @@ describe("LayerChangeChannel", () => {
   it("drops the baseline with the applied row", () => {
     const { channel } = setup();
     channel.record("a", true);
-    channel.drop("a");
+    channel.delete("a");
     // A dropped row is a first pass again, so it cannot announce a move.
     expect(channel.record("a", false)).toBe(false);
   });
@@ -90,10 +90,10 @@ describe("LayerChangeChannel", () => {
     const intent = vi.fn();
     bus.on(EVENTS.LAYER_SHOWN_CHANGED, shown);
     bus.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, intent);
-    channel.announce(commit({ wroteVisible: false }), () => true);
+    channel.announce(commit({ hasWrittenVisible: false }), () => true);
     expect(shown).not.toHaveBeenCalled();
     expect(intent).toHaveBeenCalledTimes(1);
-    channel.announce(commit({ intentMoved: false }), () => true);
+    channel.announce(commit({ hasIntentMoved: false }), () => true);
     expect(shown).toHaveBeenCalledTimes(1);
     expect(intent).toHaveBeenCalledTimes(1);
   });
@@ -131,13 +131,13 @@ describe("LayerChangeChannel", () => {
       // round claims a newer revision, so the outer INTENT duplicates the
       // final state and must be dropped.
       channel.announce(
-        commit({ entry: layer, intentVisible: true, intentMoved: true }),
+        commit({ entry: layer, isIntentVisible: true, hasIntentMoved: true }),
         () => true,
       );
     });
     bus.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, intent);
     channel.announce(
-      commit({ entry: layer, intentVisible: false, intentMoved: true }),
+      commit({ entry: layer, isIntentVisible: false, hasIntentMoved: true }),
       () => true,
     );
     expect(intent).toHaveBeenCalledTimes(1);
@@ -191,7 +191,7 @@ describe("LayerChangeChannel", () => {
     });
     bus.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, late);
     const operation = new SettledOperation(bus);
-    channel.layerSet("a", "vector", operation);
+    channel.announceMembership("a", "vector", operation);
     expect(seen).toHaveBeenCalledTimes(1);
     expect(payloadOf(seen)).toEqual({ id: "a", kind: "vector" });
     expect(metaOf(seen)).toEqual({

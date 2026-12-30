@@ -57,7 +57,7 @@ const CASES: readonly RejectionCase[] = [
   {
     name: "unknown command type",
     command: {
-      type: "legacy-not-in-vocabulary",
+      kind: "legacy-not-in-vocabulary",
       doc: doc(),
       opts: { persist: true },
     } as unknown as Command,
@@ -66,7 +66,7 @@ const CASES: readonly RejectionCase[] = [
   {
     name: "invalid order doc",
     command: {
-      type: "reapply",
+      kind: "reapply",
       doc: { nodes: "not-a-node-map" },
       opts: { persist: true },
     } as unknown as Command,
@@ -75,7 +75,7 @@ const CASES: readonly RejectionCase[] = [
   {
     name: "invalid persist option",
     command: {
-      type: "reapply",
+      kind: "reapply",
       doc: doc(),
       opts: { persist: "sometimes" },
     } as unknown as Command,

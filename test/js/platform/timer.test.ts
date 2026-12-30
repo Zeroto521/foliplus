@@ -141,7 +141,7 @@ describe("createTimers", () => {
     expect(b).not.toHaveBeenCalled();
     expect(tick).not.toHaveBeenCalled();
     expect(timers.names()).toEqual([]);
-    expect(timers.disposed).toBe(true);
+    expect(timers.isDisposed).toBe(true);
   });
 
   it("drops a scheduling that arrives after dispose instead of running it", () => {

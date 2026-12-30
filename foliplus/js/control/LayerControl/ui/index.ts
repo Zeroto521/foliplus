@@ -90,7 +90,11 @@ import {
   type EventBus,
   ensureEvents,
 } from "#core/event/index.js";
-import { type ColorHandle, type OrderView, withAggregates } from "#core/layer/index.js";
+import {
+  type ColorHandle,
+  type OrderView,
+  refreshAggregates,
+} from "#core/layer/index.js";
 import type { ConfigLayer } from "#foliplus/config-schema.js";
 import { createTimers } from "#platform/timer.js";
 import type { Logger, Timers } from "#platform/type.js";
@@ -324,7 +328,7 @@ class LayerUI implements LayerUISurface {
     // Before the first order apply there is no View yet; the first bump after
     // it fills the tables.
     const view: OrderView | undefined = this.c.orderView();
-    if (view) withAggregates(view, id => intentVisibleOf(this, id));
+    if (view) refreshAggregates(view, id => intentVisibleOf(this, id));
   }
   /** The author's declared visibility for one id, or undefined when this id
    *  was never seeded — callers supply the fallback themselves (`?? true`).

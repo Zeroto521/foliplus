@@ -61,7 +61,7 @@ const unregisterLayerControl = (map: L.Map, owner: LayerApi): void => {
   const binding = layerControls.get(map);
   if (binding?.owner !== owner) return;
   layerControls.delete(map);
-  ensureFilterRuntime(map).releaseAdapter(binding.adapter);
+  ensureFilterRuntime(map).disposeAdapter(binding.adapter);
   // Release the intent-domain ownership only after the runtime has handed the
   // persisted record back: a remount on this map can then claim the paths.
   binding.adapter.dispose();

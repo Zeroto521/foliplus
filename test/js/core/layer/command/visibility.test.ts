@@ -39,41 +39,41 @@ const ports = (overrides: Partial<CommitPorts> = {}) => ({
 describe("resolveShown", () => {
   it("lets the user's own choice win over the author default", () => {
     expect(resolveShown({ value: true, owned: true }, false, true)).toEqual({
-      intent: true,
-      authorised: true,
-      effectiveShown: true,
+      isIntentVisible: true,
+      isAuthorised: true,
+      isEffectiveShown: true,
     });
   });
 
   it("reads a stored value as a user choice even without provenance", () => {
     expect(resolveShown({ value: false, owned: false }, true, true)).toEqual({
-      intent: false,
-      authorised: true,
-      effectiveShown: false,
+      isIntentVisible: false,
+      isAuthorised: true,
+      isEffectiveShown: false,
     });
   });
 
   it("falls back to the author default", () => {
     expect(resolveShown({ value: undefined, owned: false }, false, true)).toEqual({
-      intent: false,
-      authorised: true,
-      effectiveShown: false,
+      isIntentVisible: false,
+      isAuthorised: true,
+      isEffectiveShown: false,
     });
   });
 
   it("does not authorize a write with no observed author default", () => {
     expect(resolveShown({ value: undefined, owned: false }, undefined, true)).toEqual({
-      intent: true,
-      authorised: false,
-      effectiveShown: true,
+      isIntentVisible: true,
+      isAuthorised: false,
+      isEffectiveShown: true,
     });
   });
 
   it("folds policy into the effective value, never into intent", () => {
     expect(resolveShown({ value: true, owned: true }, true, false)).toEqual({
-      intent: true,
-      authorised: true,
-      effectiveShown: false,
+      isIntentVisible: true,
+      isAuthorised: true,
+      isEffectiveShown: false,
     });
   });
 });
@@ -98,9 +98,9 @@ describe("commitVisibility", () => {
         id: "a",
         kind: "vector",
         entry: entry(),
-        wroteVisible: true,
-        intentMoved: true,
-        intentVisible: false,
+        hasWrittenVisible: true,
+        hasIntentMoved: true,
+        isIntentVisible: false,
       },
     });
   });
@@ -109,7 +109,7 @@ describe("commitVisibility", () => {
     const { carrier: face, write } = carrier(true);
     const result = commitVisibility(entry(), ports({ carrierOf: () => face }));
     expect(write).not.toHaveBeenCalled();
-    expect(result).toMatchObject({ ok: true, commit: { wroteVisible: false } });
+    expect(result).toMatchObject({ ok: true, commit: { hasWrittenVisible: false } });
   });
 
   it("does not write without authorization", () => {
@@ -129,13 +129,13 @@ describe("commitVisibility", () => {
     const { carrier: face, write } = carrier(null);
     const result = commitVisibility(entry(), ports({ carrierOf: () => face }));
     expect(write).not.toHaveBeenCalled();
-    expect(result).toMatchObject({ ok: true, commit: { wroteVisible: false } });
+    expect(result).toMatchObject({ ok: true, commit: { hasWrittenVisible: false } });
   });
 
   it("keeps a write that reported no real change out of the outcome", () => {
     const { carrier: face } = carrier(false, false);
     const result = commitVisibility(entry(), ports({ carrierOf: () => face }));
-    expect(result).toMatchObject({ ok: true, commit: { wroteVisible: false } });
+    expect(result).toMatchObject({ ok: true, commit: { hasWrittenVisible: false } });
   });
 
   it("turns a throwing carrier into a failure with no baseline move", () => {

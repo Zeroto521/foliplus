@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { PaneLedger } from "#core/layer/index.js";
 
 // Mixed DOM/Leaflet logic is covered by pane.test.ts; this file pins the
-// book itself — provenance, the claim/release pairing, and the destroy guards.
+// book itself — provenance, the claim/retire pairing, and the destroy guards.
 describe("PaneLedger", () => {
   let ledger: PaneLedger;
 
@@ -17,7 +17,7 @@ describe("PaneLedger", () => {
       expect(lease).toEqual({
         name: "foliplus-pane-a",
         owner: "surface-a",
-        owns: true,
+        isOwned: true,
       });
       expect(ledger.get("foliplus-pane-a")).toBe(lease);
       expect(ledger.ownerOf("foliplus-pane-a")).toBe("surface-a");
@@ -32,14 +32,14 @@ describe("PaneLedger", () => {
       const again = ledger.claim("foliplus-pane-a", "surface-a", false);
 
       expect(again).toBe(first);
-      expect(again.owns).toBe(true);
+      expect(again.isOwned).toBe(true);
       expect(ledger.size).toBe(1);
     });
 
     it("keeps the adopted provenance across a same-owner re-book", () => {
       ledger.claim("foliplus-pane-a", "surface-a", false);
 
-      expect(ledger.claim("foliplus-pane-a", "surface-a", true).owns).toBe(false);
+      expect(ledger.claim("foliplus-pane-a", "surface-a", true).isOwned).toBe(false);
     });
 
     it("refuses a claim from a different owner and keeps the lease", () => {
@@ -54,7 +54,7 @@ describe("PaneLedger", () => {
 
   describe("release", () => {
     it("answers absent for a name that was never claimed", () => {
-      expect(ledger.release("foliplus-pane-a", "surface-a")).toEqual({
+      expect(ledger.retire("foliplus-pane-a", "surface-a")).toEqual({
         status: "absent",
       });
       expect(ledger.size).toBe(0);
@@ -63,7 +63,7 @@ describe("PaneLedger", () => {
     it("answers not-owner and keeps the lease for a foreign caller", () => {
       ledger.claim("foliplus-pane-a", "surface-a", true);
 
-      expect(ledger.release("foliplus-pane-a", "surface-b")).toEqual({
+      expect(ledger.retire("foliplus-pane-a", "surface-b")).toEqual({
         status: "not-owner",
       });
       expect(ledger.leasedBy("foliplus-pane-a", "surface-a")).toBe(true);
@@ -73,7 +73,7 @@ describe("PaneLedger", () => {
     it("reports the created provenance on release", () => {
       ledger.claim("foliplus-pane-a", "surface-a", true);
 
-      expect(ledger.release("foliplus-pane-a", "surface-a")).toEqual({
+      expect(ledger.retire("foliplus-pane-a", "surface-a")).toEqual({
         status: "released",
         created: true,
       });
@@ -84,7 +84,7 @@ describe("PaneLedger", () => {
     it("reports the adopted provenance on release", () => {
       ledger.claim("foliplus-pane-a", "surface-a", false);
 
-      expect(ledger.release("foliplus-pane-a", "surface-a")).toEqual({
+      expect(ledger.retire("foliplus-pane-a", "surface-a")).toEqual({
         status: "released",
         created: false,
       });
@@ -92,7 +92,7 @@ describe("PaneLedger", () => {
 
     it("lets another owner claim the name after release", () => {
       ledger.claim("foliplus-pane-a", "surface-a", true);
-      ledger.release("foliplus-pane-a", "surface-a");
+      ledger.retire("foliplus-pane-a", "surface-a");
 
       const lease = ledger.claim("foliplus-pane-a", "surface-b", true);
       expect(lease.owner).toBe("surface-b");
@@ -149,7 +149,7 @@ describe("PaneLedger", () => {
       ledger.claim("foliplus-pane-a", "surface-a", false);
       expect(ledger.ownsElement("foliplus-pane-a")).toBe(true);
 
-      ledger.release("foliplus-pane-a", "surface-a");
+      ledger.retire("foliplus-pane-a", "surface-a");
 
       expect(ledger.ownsElement("foliplus-pane-a")).toBe(true);
     });
@@ -163,10 +163,10 @@ describe("PaneLedger", () => {
       expect(ledger.get("foliplus-pane-a")?.owner).toBe("surface-a");
     });
 
-    it("forgetElement drops provenance only for the deleted element", () => {
+    it("deleteElement drops provenance only for the deleted element", () => {
       ledger.claim("foliplus-pane-a", "surface-a", true);
 
-      ledger.forgetElement("foliplus-pane-a");
+      ledger.deleteElement("foliplus-pane-a");
 
       expect(ledger.ownsElement("foliplus-pane-a")).toBe(false);
       expect(ledger.size).toBe(1);

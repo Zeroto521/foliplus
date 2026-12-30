@@ -23,7 +23,7 @@ const findLayer = (map: L.Map, id: string): L.Layer | null => {
  * other layer. The pane list is supplied by the caller, keeping this helper
  * component-agnostic.
  */
-const isLayerInPanes = (panes: readonly string[]): ((leaf: L.Layer) => boolean) => {
+const makeLayerInPanes = (panes: readonly string[]): ((leaf: L.Layer) => boolean) => {
   return (leaf: L.Layer) => {
     const opts = leaf.options as { pane?: string } | undefined;
     return !!opts?.pane && panes.includes(opts.pane);
@@ -45,7 +45,7 @@ const isLayerInPanes = (panes: readonly string[]): ((leaf: L.Layer) => boolean) 
  *  vanishing at zoom levels where the vector layer is clearly on screen).
  *  Callers must be in a tile-layer context.
  */
-const paintsAtZoom = (map: L.Map, layer: L.Layer | null | undefined): boolean => {
+const isPaintedAtZoom = (map: L.Map, layer: L.Layer | null | undefined): boolean => {
   if (!layer || !map.hasLayer(layer)) return false;
   const opts = (layer.options ?? {}) as { minZoom?: number; maxZoom?: number };
   const z = map.getZoom();
@@ -152,4 +152,4 @@ const FALLBACK_KIND: OnlyUnderivedKind = CONST.LAYER_KIND.VECTOR;
 const deriveLayerKind = (opts: KindDerivationInput): LayerKind =>
   opts.kind ?? KIND_DERIVATIONS.find(row => row.matches(opts))?.kind ?? FALLBACK_KIND;
 
-export { deriveLayerKind, findLayer, isLayerInPanes, paintsAtZoom };
+export { deriveLayerKind, findLayer, makeLayerInPanes, isPaintedAtZoom };

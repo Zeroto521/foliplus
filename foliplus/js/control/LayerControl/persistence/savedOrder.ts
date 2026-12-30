@@ -36,7 +36,7 @@ const createPersistenceSavedOrder = (deps: PersistenceSavedOrderDeps) => {
   // own command, and a re-applied unchanged doc is a no-op.
   const reapplyCurrentDoc = (): void => {
     apply({
-      type: COMMAND_TYPES.REAPPLY,
+      kind: COMMAND_TYPES.REAPPLY,
       doc: docOf(),
       opts: { persist: false, force: true },
     });

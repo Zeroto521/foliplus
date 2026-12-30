@@ -4,7 +4,7 @@ import { ROLE } from "../const.js";
 import {
   FOLDER_NAME_MAX,
   folderNameLength,
-  folderNameTooLong,
+  isFolderNameTooLong,
 } from "../model/folderName.js";
 import type { LayerKind, LayerRecord } from "../model/type.js";
 import { deriveLayerKind, findLayer } from "./capabilityQuery.js";
@@ -65,7 +65,7 @@ const declaredFolderOf = (
   // Judged on the normalized name by the one shared predicate the panel's
   // create and rename paths ask as well, so the cap is guarded at every
   // entry rather than only this one.
-  if (folderNameTooLong(opts.folder)) {
+  if (isFolderNameTooLong(opts.folder)) {
     log.warn(
       `layer ${JSON.stringify(opts.id ?? "<unknown>")} declares folder at ${folderNameLength(opts.folder)} code points; expected at most ${FOLDER_NAME_MAX} - ignored`,
     );

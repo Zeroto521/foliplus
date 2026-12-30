@@ -544,13 +544,13 @@ describe("LayerController", () => {
       (
         manager as unknown as {
           applyCommand(cmd: {
-            type: string;
+            kind: string;
             doc: unknown;
             opts: { persist: boolean };
           }): void;
         }
       ).applyCommand({
-        type: "reapply",
+        kind: "reapply",
         doc: manager.orderDoc,
         opts: { persist: true },
       });

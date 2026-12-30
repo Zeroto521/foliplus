@@ -396,7 +396,7 @@ class LayerController implements LayerApi {
     this.hiddenIndex.noteElementReplay(id, leaf);
     // The icon rebuild swapped the leaf's element: read the fresh DOM once
     // and write the class directly. No temporary Sets on this hot path.
-    this.leafClassCache.forget(leaf);
+    this.leafClassCache.delete(leaf);
     applyLeafClass(visibleDomOf(leaf), true, CONST.CLASSES.FILTER_HIDDEN);
   };
 
@@ -594,7 +594,7 @@ class LayerController implements LayerApi {
       events: this.events,
       applyProjection: () =>
         this.applyCommand({
-          type: COMMAND_TYPES.ABSENT,
+          kind: COMMAND_TYPES.ABSENT,
           opts: { persist: false, force: true },
         }),
     });
@@ -1438,7 +1438,7 @@ class LayerController implements LayerApi {
     kind: LayerKind,
     operation: SettledOperation,
   ): void {
-    changeChannelOf(this, this.events).layerSet(id, kind, operation);
+    changeChannelOf(this, this.events).announceMembership(id, kind, operation);
   }
 
   /** Start one settled fan-out for a lifecycle operation. Queue every event the
@@ -1600,7 +1600,7 @@ class LayerController implements LayerApi {
    *    author's), from `intentVisible(id)`. The panel checkbox's fact, NOT membership.
    *  - container - the effective container face: on the map AND not carrying
    *    the HIDDEN class (the canvas-only carrier). This is the rendered truth.
-   *  - zoom - inside the layer's own min/max zoom, from `paintsAtZoom`.
+   *  - zoom - inside the layer's own min/max zoom, from `isPaintedAtZoom`.
    *  - opacity - the resolved paint opacity is > 0, from `resolvePaintOpacity`.
    *  - filter - not hidden by the layer's current feature filter, from the
    *    shared `filterLeafSet` cache (never a second walk).

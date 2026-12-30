@@ -6,7 +6,7 @@ import type { StyleDefaults } from "../type.js";
 import { EVENTS, SettledOperation, ensureEvents } from "#core/event/index.js";
 import {
   FILTER_KIND,
-  dropStaleFilter,
+  deleteStaleFilter,
   filterStep,
   normalizeFilter,
   pickFilterField,
@@ -232,7 +232,7 @@ const initFilterHost = (m: HeatmapHost) => {
     // surviving range is clamped to the fresh snapshot.
     revalidate: current => {
       const field = pickFilterField(m.cache.snapshot, m.effectiveField());
-      const kept = dropStaleFilter(current, field);
+      const kept = deleteStaleFilter(current, field);
       if (!kept) return undefined;
       return normalizeFilter(kept, m.cache.snapshot);
     },

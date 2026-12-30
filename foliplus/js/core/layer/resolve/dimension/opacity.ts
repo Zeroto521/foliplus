@@ -5,7 +5,7 @@
 // of its own.
 import { resolvePaintOpacity } from "#core/layer/paint/observation.js";
 
-type OpacityInput = {
+type OpacityInputs = {
   focused: boolean;
   intent: number | undefined;
   declared: () => number | undefined;
@@ -13,6 +13,6 @@ type OpacityInput = {
 };
 
 /** Resolve paint opacity from the caller's four inputs. */
-const opacityOf = (input: OpacityInput): number => resolvePaintOpacity(input);
+const opacityOf = (input: OpacityInputs): number => resolvePaintOpacity(input);
 
 export { opacityOf };

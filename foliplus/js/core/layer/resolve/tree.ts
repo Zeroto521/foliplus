@@ -30,7 +30,7 @@ interface OrderRow {
   /** Structural parent key; null for a root-level row. */
   readonly parentKey: string | null;
   /** Ancestor keys, outermost first; excludes the row itself. */
-  readonly ancestorStems: readonly string[];
+  readonly ancestorKeys: readonly string[];
   /** Last sibling under the same parent (structural, not visual). */
   readonly isLastSibling: boolean;
   readonly name?: string;
@@ -166,7 +166,7 @@ const subtreeLeaves = (doc: OrderDoc, key: string, index: ChildIndex): string[] 
 };
 
 /** The ancestor keys of `key`, outermost first; cycle-safe for unchecked docs. */
-const ancestorStemsOf = (doc: OrderDoc, key: string): string[] => {
+const ancestorKeysOf = (doc: OrderDoc, key: string): string[] => {
   const out: string[] = [];
   const seen = new Set<string>();
   let cur = doc.nodes[key]?.parent ?? null;
@@ -193,7 +193,7 @@ const resolveView = (doc: OrderDoc, present: Present): ResolvedView => {
       if (orderDepth(doc, child) > ORDER_MAX_DEPTH) continue;
       const node = doc.nodes[child];
       const parentKey = parent;
-      const ancestorStems = ancestorStemsOf(doc, child);
+      const ancestorKeys = ancestorKeysOf(doc, child);
       const isLastSibling = index === siblings.length - 1;
       const descriptor = ORDER_KIND_DESCRIPTOR[node.kind];
       // An unchecked doc may carry a kind the table does not know: it projects
@@ -211,7 +211,7 @@ const resolveView = (doc: OrderDoc, present: Present): ResolvedView => {
           key: child,
           depth,
           parentKey,
-          ancestorStems,
+          ancestorKeys,
           isLastSibling,
           ...descriptor.projectRow(node),
         });
@@ -223,7 +223,7 @@ const resolveView = (doc: OrderDoc, present: Present): ResolvedView => {
           key: child,
           depth,
           parentKey,
-          ancestorStems,
+          ancestorKeys,
           isLastSibling,
           ...descriptor.projectRow(node),
         });
