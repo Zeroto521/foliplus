@@ -53,6 +53,16 @@ def test_key_pairs_keep_declaration_order() -> None:
     assert len({key for _, key in pairs}) == len(pairs)
 
 
+def test_key_pairs_without_declaration_key_returns_empty() -> None:
+    # A source with no DeclarationKey class is a different module; the scanner
+    # must answer [] rather than misread every *_KEY assignment (which would
+    # promote the sub-key domains like LabelKey to top-level declaration keys).
+    # The non-DeclarationKey class branch is the one the real key.py never
+    # reaches (DeclarationKey is the first class it scans).
+    assert mod.key_pairs("class SomeOtherKey: ...\n") == []
+    assert mod.key_pairs("x = 1\n") == []
+
+
 def test_foliplus_keys_are_the_key_constants() -> None:
     pairs, accepted = _sources()
     assert len(accepted) == 11
