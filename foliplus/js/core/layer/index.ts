@@ -387,7 +387,7 @@ export type {
   VisibilityIntentFact,
 } from "./command/visibility.js";
 export { composeVisibilityPolicy, inZoomRange } from "./command/visibilityPolicy.js";
-export { announceLayerDeleted, announceLayerRemoved } from "./runtime/presenceEvent.js";
+export { announceLayerDeleted, announceLayerRetired } from "./runtime/presenceEvent.js";
 export {
   FILTER_HOST_CONTRACT_VERSION,
   LAYER_API_CAPABILITIES,

@@ -10,7 +10,7 @@ type LeafSubject = L.Layer | { leaf: L.Layer };
 type LeafElementCache = {
   elementsOf: (leaf: L.Layer) => readonly HTMLElement[];
   invalidate: () => void;
-  forget: (leaf: L.Layer) => void;
+  delete: (leaf: L.Layer) => void;
   size: () => number;
 };
 
@@ -28,7 +28,7 @@ const createLeafElementCache = (): LeafElementCache => {
       return elements;
     },
     invalidate: () => cache.clear(),
-    forget: leaf => cache.delete(leaf),
+    delete: leaf => cache.delete(leaf),
     size: () => cache.size,
   };
 };

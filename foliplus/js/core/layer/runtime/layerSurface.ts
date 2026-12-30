@@ -177,7 +177,7 @@ class LayerSurface implements LayerSurfaceContract {
    *  live tree (the pane-carrier branches) rather than of the declaration.
    *  Only those surfaces re-derive on an audit; a color / cluster /
    *  native-setter / canvas face answers from its declaration. */
-  private readonly treeDerived: boolean;
+  private readonly isTreeDerived: boolean;
   /** The four-question probe for the current tree, reused within one
    *  dirty cycle. Only the probe is cached: the visible-DOM enumeration is
    *  a snapshot of DOM that can move without the tree changing (a renderer
@@ -260,7 +260,7 @@ class LayerSurface implements LayerSurfaceContract {
     // tree-backed slots on every audit, so a degrade can recover.
     const resolution = detectCapabilities(opts, carrier);
     this.capabilities = resolution.capabilities;
-    this.treeDerived = resolution.treeDerived;
+    this.isTreeDerived = resolution.treeDerived;
 
     if (declared) {
       // The declared pane's own spec — matched BY NAME, not position: a
@@ -616,7 +616,7 @@ class LayerSurface implements LayerSurfaceContract {
     const canvasPane = this.surfaceDecl.hasCanvas ? this.surfaceDecl.paneName : null;
     for (const name of this.acquiredPanes) {
       if (name === canvasPane) continue;
-      this.host.releasePane(
+      this.host.retirePane(
         name,
         this.id,
         name === this.pinTarget || name === this.shadowPaneName,
@@ -861,8 +861,8 @@ class LayerSurface implements LayerSurfaceContract {
    *  re-renders the rows the recovered tree now supports. Without that
    *  announcement the recovery would silently wait for a reopen. */
   private refreshCapabilities(): void {
-    if (!this.treeDerived) return;
-    // `treeDerived` is only true for a pane-carried layer (detectCapabilities
+    if (!this.isTreeDerived) return;
+    // `isTreeDerived` is only true for a pane-carried layer (detectCapabilities
     // sets it as `!canvas && layer != null`), so the probe cannot be null here.
     const probe = this.auditProbe(this.layer!);
     this.capabilities.fill = probe.fill;

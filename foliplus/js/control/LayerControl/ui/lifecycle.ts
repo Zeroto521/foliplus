@@ -827,7 +827,7 @@ interface PanelHostDeps {
   debouncedEnforceOf: () => Debounced;
   leafClassCacheOf: () => {
     invalidate: () => void;
-    forget: (layer: L.Layer) => void;
+    delete: (layer: L.Layer) => void;
   };
   registryOf: () => LayerRegistry;
   panesOf: () => PaneManager;
@@ -863,7 +863,7 @@ const createPanelHost = (deps: PanelHostDeps) => {
     // Only a container can change its descendant leaves' elements; a
     // single joining layer only replaces its own.
     if (isGroupLike(event.layer)) deps.leafClassCacheOf().invalidate();
-    else deps.leafClassCacheOf().forget(event.layer);
+    else deps.leafClassCacheOf().delete(event.layer);
     const map = deps.mapOf();
     if (
       deps.isDestroyedOf() ||
@@ -941,7 +941,7 @@ const createPanelHost = (deps: PanelHostDeps) => {
     // A container removal can retire descendant elements; a single leaf
     // only needs its own cached element dropped.
     if (isGroupLike(event.layer)) deps.leafClassCacheOf().invalidate();
-    else deps.leafClassCacheOf().forget(event.layer);
+    else deps.leafClassCacheOf().delete(event.layer);
     const map = deps.mapOf();
     if (
       deps.isDestroyedOf() ||

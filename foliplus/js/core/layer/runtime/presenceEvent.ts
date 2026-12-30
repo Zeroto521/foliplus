@@ -15,7 +15,7 @@ import {
 
 /** Announce a retired registry entry. The caller must not call this when the
  *  id was re-registered or a replacement owns it. */
-const announceLayerRemoved = (id: string, operation: SettledOperation): void => {
+const announceLayerRetired = (id: string, operation: SettledOperation): void => {
   operation.emit(
     EVENTS.LAYER_RETIRED,
     { id },
@@ -34,4 +34,4 @@ const announceLayerDeleted = (id: string, operation: SettledOperation): void => 
   );
 };
 
-export { announceLayerDeleted, announceLayerRemoved };
+export { announceLayerDeleted, announceLayerRetired };

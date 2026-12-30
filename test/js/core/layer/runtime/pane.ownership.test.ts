@@ -7,16 +7,16 @@ import * as CONST from "#core/layer/index.js";
 beforeEach(resetLeafletMocks);
 
 describe("PaneManager", () => {
-  // ── releasePane(..., true): the retirement that deletes the DOM ──
+  // ── retirePane(..., true): the retirement that deletes the DOM ──
 
-  it("releasePane detaches a pane this tree created and clears the renderer registry", () => {
+  it("retirePane detaches a pane this tree created and clears the renderer registry", () => {
     const renderer = { id: "r" };
     const map = makeMap({}, { "foliplus-canvas-heat": renderer });
     const pm = new PaneManager(map);
     pm.registerPaneSpecs(specs("foliplus-canvas-heat"));
     pm.ensurePane("foliplus-canvas-heat", false, "heat");
     const pane = map._panes["foliplus-canvas-heat"] as HTMLElement;
-    pm.releasePane("foliplus-canvas-heat", "heat", true);
+    pm.retirePane("foliplus-canvas-heat", "heat", true);
     expect(map.removeLayer).toHaveBeenCalledWith(renderer);
     expect(map._panes["foliplus-canvas-heat"]).toBeUndefined();
     expect(map._paneRenderers["foliplus-canvas-heat"]).toBeUndefined();
@@ -41,12 +41,12 @@ describe("PaneManager", () => {
     const pm = new PaneManager(map);
     pm.ensurePane("foliplus-canvas-heat", false, "face");
     pm.ensurePane("foliplus-canvas-heat", false, "face");
-    pm.releasePane("foliplus-canvas-heat", "face", true);
+    pm.retirePane("foliplus-canvas-heat", "face", true);
     expect(pane.parentNode).toBeNull();
     expect(map._panes["foliplus-canvas-heat"]).toBeUndefined();
   });
 
-  it("releasePane refuses to retire a pane the caller does not lease", () => {
+  it("retirePane refuses to retire a pane the caller does not lease", () => {
     // The canvas teardown the lease model exists for: a face whose own pane
     // booking was refused still names a pane, and an unchecked destroy deleted
     // the other surface's carrier while its lease kept pointing at the detached
@@ -56,7 +56,7 @@ describe("PaneManager", () => {
     const map = makeMap({ "foliplus-canvas-heat": carrier });
     const pm = new PaneManager(map);
     pm.ensurePane("foliplus-canvas-heat", false, "surface-a");
-    pm.releasePane("foliplus-canvas-heat", "surface-b", true);
+    pm.retirePane("foliplus-canvas-heat", "surface-b", true);
     expect(map.removeLayer).not.toHaveBeenCalled();
     expect(map._panes["foliplus-canvas-heat"]).toBe(carrier);
     expect(carrier.parentNode).not.toBeNull();
@@ -64,7 +64,7 @@ describe("PaneManager", () => {
     expect(pm.canAcquirePane("foliplus-canvas-heat", "surface-b")).toBe(false);
   });
 
-  it("releasePane retires an adopted pane without deleting its DOM", () => {
+  it("retirePane retires an adopted pane without deleting its DOM", () => {
     // The element foliplus never created is somebody else's carrier: the lease
     // is dropped so the name can be booked again, the DOM is not.
     const adopted = document.createElement("div");
@@ -72,7 +72,7 @@ describe("PaneManager", () => {
     const map = makeMap({ "foliplus-canvas-heat": adopted });
     const pm = new PaneManager(map);
     pm.ensurePane("foliplus-canvas-heat", false, "surface-a");
-    pm.releasePane("foliplus-canvas-heat", "surface-a", true);
+    pm.retirePane("foliplus-canvas-heat", "surface-a", true);
     expect(map.removeLayer).not.toHaveBeenCalled();
     expect(map._panes["foliplus-canvas-heat"]).toBe(adopted);
     expect(adopted.parentNode).not.toBeNull();
@@ -83,10 +83,10 @@ describe("PaneManager", () => {
     );
   });
 
-  it("releasePane is a no-op for an unknown pane name", () => {
+  it("retirePane is a no-op for an unknown pane name", () => {
     const map = makeMap({});
     const pm = new PaneManager(map);
-    expect(() => pm.releasePane("never-created", "heat", true)).not.toThrow();
+    expect(() => pm.retirePane("never-created", "heat", true)).not.toThrow();
     expect(map.removeLayer).not.toHaveBeenCalled();
   });
 
@@ -105,7 +105,7 @@ describe("PaneManager", () => {
     expect(typeof checkOwnerIsRequired).toBe("function");
   });
 
-  it("releasePane drops the record of a renderer that is already off the map", () => {
+  it("retirePane drops the record of a renderer that is already off the map", () => {
     // The renderer can be gone from the map before teardown reaches here (a
     // tile layer's renderer-less pane, or someone else's removeLayer). Our
     // record still has to be dropped: a pane re-created under the same name
@@ -116,19 +116,19 @@ describe("PaneManager", () => {
     const pm = new PaneManager(map);
     pm.ensurePane("foliplus-canvas-heat", false, "heat");
     const pane = map._panes["foliplus-canvas-heat"] as HTMLElement;
-    pm.releasePane("foliplus-canvas-heat", "heat", true);
+    pm.retirePane("foliplus-canvas-heat", "heat", true);
     expect(map.removeLayer).not.toHaveBeenCalled();
     expect(map._paneRenderers["foliplus-canvas-heat"]).toBeUndefined();
     expect(pane.parentNode).toBeNull();
   });
 
-  it("releasePane leaves sibling panes alone", () => {
+  it("retirePane leaves sibling panes alone", () => {
     const other = document.createElement("div");
     document.body.appendChild(other);
     const map = makeMap({ "foliplus-canvas-other": other });
     const pm = new PaneManager(map);
     pm.ensurePane("foliplus-canvas-heat", false, "heat");
-    pm.releasePane("foliplus-canvas-heat", "heat", true);
+    pm.retirePane("foliplus-canvas-heat", "heat", true);
     expect(map._panes["foliplus-canvas-heat"]).toBeUndefined();
     expect(map._panes["foliplus-canvas-other"]).toBe(other);
     expect(other.parentNode).not.toBeNull();
@@ -309,7 +309,7 @@ describe("PaneManager", () => {
     expect(foreignPane.classList.contains("foliplus-layer-pane")).toBe(false);
   });
 
-  it("releasePane retires the lease and deletes only foliplus-created DOM", () => {
+  it("retirePane retires the lease and deletes only foliplus-created DOM", () => {
     const adopted = document.createElement("div");
     document.body.append(adopted);
     const createdEls: HTMLElement[] = [];
@@ -335,8 +335,8 @@ describe("PaneManager", () => {
     pm.ensurePane("declared", false, "surface-a");
     expect(pm.canAcquirePane("synth", "surface-b")).toBe(false);
 
-    pm.releasePane("declared", "surface-a", false);
-    pm.releasePane("synth", "surface-a", true);
+    pm.retirePane("declared", "surface-a", false);
+    pm.retirePane("synth", "surface-a", true);
 
     // Both leases retired; only the foliplus-created element was removed.
     expect(pm.canAcquirePane("declared", "surface-b")).toBe(true);
@@ -344,7 +344,7 @@ describe("PaneManager", () => {
     for (const el of createdEls) expect(el.isConnected).toBe(false);
     expect(adopted.isConnected).toBe(true);
   });
-  it("releasePane refuses a release from a surface that does not hold the lease", () => {
+  it("retirePane refuses a release from a surface that does not hold the lease", () => {
     const map = {
       getPane: vi.fn(),
       createPane: vi.fn(() => document.createElement("div")),
@@ -352,7 +352,7 @@ describe("PaneManager", () => {
     };
     const pm = new PaneManager(map);
     pm.ensurePane("foliplus-pane-11", false, "surface-a");
-    pm.releasePane("foliplus-pane-11", "intruder", true);
+    pm.retirePane("foliplus-pane-11", "intruder", true);
     // The lease survives: surface-a still holds it, surface-b still refused.
     expect(pm.canAcquirePane("foliplus-pane-11", "surface-a")).toBe(true);
     expect(pm.canAcquirePane("foliplus-pane-11", "surface-b")).toBe(false);
@@ -446,7 +446,7 @@ describe("pane ownership book", () => {
     // declared pane outlives its surface): the element stays ours, so the
     // next surface re-adopts it instead of seeing foreign content.
     element.appendChild(document.createElement("svg"));
-    pm.releasePane("mine", "surface-a", false);
+    pm.retirePane("mine", "surface-a", false);
 
     expect(pm.canAcquirePane("mine", "surface-b")).toBe(true);
     expect(pm.ensurePane("mine", false, "surface-b").pane).toBe(element);

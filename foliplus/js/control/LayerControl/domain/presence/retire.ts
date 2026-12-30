@@ -27,7 +27,7 @@ import {
   type OrderDoc,
   ROLE,
   announceLayerDeleted,
-  announceLayerRemoved,
+  announceLayerRetired,
   type createLeafElementCache,
   type createLeafHiddenIndex,
   flushLayerDoc,
@@ -362,7 +362,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
       if (!gate()) return false;
       emitLayerChange(id, layerInfo.kind, operation);
       if (!gate()) return false;
-      announceLayerRemoved(id, operation);
+      announceLayerRetired(id, operation);
       return true;
     } finally {
       host.retirementReplacements = outerReplacements;

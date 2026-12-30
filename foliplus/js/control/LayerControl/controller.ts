@@ -396,7 +396,7 @@ class LayerController implements LayerApi {
     this.hiddenIndex.noteElementReplay(id, leaf);
     // The icon rebuild swapped the leaf's element: read the fresh DOM once
     // and write the class directly. No temporary Sets on this hot path.
-    this.leafClassCache.forget(leaf);
+    this.leafClassCache.delete(leaf);
     applyLeafClass(visibleDomOf(leaf), true, CONST.CLASSES.FILTER_HIDDEN);
   };
 

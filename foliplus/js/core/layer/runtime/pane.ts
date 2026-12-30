@@ -9,7 +9,7 @@
 //   ── Pure computation (JS unit tests, no Leaflet) ──
 //     isDefaultPane / discoverChildPanes / getLayerPanes
 //   ── Leaflet DOM integration (browser tests) ──
-//     ensurePane / ensureVector / pinTree / pinLateContent / releasePane /
+//     ensurePane / ensureVector / pinTree / pinLateContent / retirePane /
 //     invalidateDiscoveryCache / destroy
 import * as CONST from "../const.js";
 import { LAYER_PANE_CLASS } from "../const.js";
@@ -46,7 +46,7 @@ type PathWithPane = L.Path & { options: L.PathOptions & { pane?: string } };
  *    safe here — a stale entry costs one extra `walkTree` walk, never a
  *    wrong answer.
  *
- *  `releasePane` deliberately touches neither: destroying a pane div does not
+ *  `retirePane` deliberately touches neither: destroying a pane div does not
  *  change what any layer's `options.pane` names, which is the only thing the
  *  cache memoises.
  *
@@ -60,7 +60,7 @@ type PathWithPane = L.Path & { options: L.PathOptions & { pane?: string } };
  *                     `sweepChildPanes` (a spec no registered layer uses) and
  *                     `destroy`. Bounded by the panes this map declared.
  *    `paneLedger`     the PaneLedger book: written by `ensurePane`; deleted by
- *                     `releasePane` and `destroy`. Bounded by live surfaces'
+ *                     `retirePane` and `destroy`. Bounded by live surfaces'
  *                     bookings, plus one constant row per `PANE_OWNER`: a focus
  *                     pane belongs to no surface, has nothing to outlive it,
  *                     and is never released — that row lives with the map. A
@@ -70,8 +70,8 @@ type PathWithPane = L.Path & { options: L.PathOptions & { pane?: string } };
  *                     read, capped at `CACHE.PANE_DISCOVERY_ENTRIES`, cleared
  *                     by `destroy`. Bounded by the cap, not by layer count.
  *    `childOwners`    written by `rememberChildOwnership` (the `addLayer`
- *                     override); deleted by `forgetChildOwnership`
- *                     (`removeLayer`), `forgetAllChildOwnership`
+ *                     override); deleted by `deleteChildOwnership`
+ *                     (`removeLayer`), `clearChildOwnership`
  *                     (`clearLayers`) and `destroy`. Bounded by the leaves
  *                     currently inside a declared-pane group.
  *
@@ -161,8 +161,8 @@ class PaneManager {
    *  O(registry) membership scan.
    *
    *  Bounded by the leaves currently in a group, not by every leaf it has
-   *  ever held: the delete points are `forgetChildOwnership` (from
-   *  `removeLayer`) and `forgetAllChildOwnership` (from `clearLayers`).
+   *  ever held: the delete points are `deleteChildOwnership` (from
+   *  `removeLayer`) and `clearChildOwnership` (from `clearLayers`).
    *  Without them a 500-add / 500-remove session ended with all 500 entries
    *  still here, and a leaf re-added later would report the parent it once
    *  belonged to.
@@ -184,7 +184,7 @@ class PaneManager {
    *  delete point. Deleting here instead of at teardown is what keeps the
    *  index bounded: a group that turns over its contents must not accumulate
    *  one row per leaf it has ever held. */
-  forgetChildOwnership(child: L.Layer): void {
+  deleteChildOwnership(child: L.Layer): void {
     this.childOwners.delete(L.stamp(child));
   }
 
@@ -192,7 +192,7 @@ class PaneManager {
    *  point, where the leaves leave in bulk and none of them passes through
    *  `removeLayer`. One pass over the index, paid only when a group empties.
    */
-  forgetAllChildOwnership(parent: L.Layer): void {
+  clearChildOwnership(parent: L.Layer): void {
     const parentStamp = L.stamp(parent);
     for (const [childStamp, owner] of this.childOwners) {
       if (owner === parentStamp) this.childOwners.delete(childStamp);
@@ -206,20 +206,20 @@ class PaneManager {
 
   /** The pane leases some surface of this map currently holds — the
    *  PaneLedger book, keyed by pane name and valued by the owning surface's id
-   *  plus the pane's provenance (`owns` = foliplus made the element; adopted =
+   *  plus the pane's provenance (`isOwned` = foliplus made the element; adopted =
    *  a pre-built element this surface proved exclusive). The lease is the
    *  ownership proof: "the name is not one of Leaflet's shared panes" is NOT
    *  ownership, and neither is being the first caller of `ensurePane` on a
    *  pane that already carries foreign DOM. Admission therefore runs through
    *  `canAcquirePane` before any DOM or bookkeeping changes, a second
-   *  claimant on a held name is refused, and `releasePane` retires the lease
+   *  claimant on a held name is refused, and `retirePane` retires the lease
    *  (deleting the element only when foliplus created it as the owner's own
    *  carrier). */
   private readonly paneLedger = new PaneLedger();
   /** Terminal marker: the first `destroy` retires this manager. Repeated
    *  calls still clear (methods stay usable — this batch adds idempotency, not
    *  a lifecycle guard) but bump the discovery generation only once. */
-  private destroyed = false;
+  private isDestroyed = false;
 
   /** Ensure a custom pane exists on the map.
    *
@@ -274,7 +274,7 @@ class PaneManager {
       // built the element. Re-reading it as `false` on every re-book turned a
       // pane foliplus created into an adopted one, so the owner's destroy then
       // retired the lease and left the element on the map.
-      const created = held ? held.owns : false;
+      const created = held ? held.isOwned : false;
       if (!pane.classList.contains(LAYER_PANE_CLASS)) {
         // An adopted pre-built pane must satisfy the same CSS contract as a
         // created one: the focus hide rule and the pointer-events rules key on
@@ -363,7 +363,7 @@ class PaneManager {
    *  adopted or caller-declared pane outlives its surface so the same id can
    *  be registered again without rebuilding panes.
    *
-   *  This is the one retirement entry: `releasePane(name, owner, true)` is
+   *  This is the one retirement entry: `retirePane(name, owner, true)` is
    *  what deletes the DOM, and it holds the lease check first — a canvas
    *  face whose booking was refused still names a pane, and an unchecked
    *  teardown deleted that pane, which was the other surface's carrier,
@@ -375,8 +375,8 @@ class PaneManager {
    *  `options.pane` names, and destroying a pane div changes no layer's
    *  options. Clearing on every teardown used to be the one place this
    *  policy over-invalidated structure-wide for a single pane. */
-  releasePane(paneName: string, owner: string, removeDom: boolean): void {
-    const released = this.paneLedger.release(paneName, owner);
+  retirePane(paneName: string, owner: string, removeDom: boolean): void {
+    const released = this.paneLedger.retire(paneName, owner);
     // The ledger answers all three cases (released / not-owner / absent), so
     // the DOM decision rides on the same proof the lease check made: only an
     // element this tree created for this owner is deleted.
@@ -385,14 +385,14 @@ class PaneManager {
   }
 
   /** Delete a pane element this tree created, and drop its spec record. Not
-   *  owner-checked: `releasePane` holds the lease check first, so "how a
+   *  owner-checked: `retirePane` holds the lease check first, so "how a
    *  pane goes away" has one answer. */
   private destroyOwnPane(paneName: string): void {
     destroyPane(this.map, paneName);
     this.paneSpecs.delete(paneName);
     // The element is gone, so its ownership row is the one thing that must
     // stop being true before teardown.
-    this.paneLedger.forgetElement(paneName);
+    this.paneLedger.deleteElement(paneName);
   }
 
   /** Clear all pane state. Called by LayerController.destroy().
@@ -409,8 +409,8 @@ class PaneManager {
    *  a defect and fails loudly instead of leaking into the next map
    *  lifecycle. */
   destroy(): void {
-    const first = !this.destroyed;
-    this.destroyed = true;
+    const first = !this.isDestroyed;
+    this.isDestroyed = true;
     this.discoveryCache.clear();
     this.paneSpecs.clear();
     this.paneLedger.clear();
@@ -651,7 +651,7 @@ class PaneManager {
       // would keep the name unacquirable for a later surface that adopts
       // the same name the author still intends.
       const held = this.paneLedger.get(name);
-      if (held) this.releasePane(name, held.owner, false);
+      if (held) this.retirePane(name, held.owner, false);
       this.paneSpecs.delete(name);
     }
   }
