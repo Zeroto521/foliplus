@@ -494,6 +494,30 @@ class TestSpecFromAnnotation:
         assert spec.name is None
         assert spec.nullable is False
 
+    def test_enum_alias_keeps_its_handwritten_name(self) -> None:
+        # A named Enum alias carries the TS alias name in the metadata (an Enum
+        # has no __name__ to reflect the way a TypedDict does), mirroring the
+        # Literal-alias rule: the union values reflect, the name survives.
+        class Mode(StrEnum):
+            COORD = "coord"
+            ADDRESS = "address"
+
+        spec = spec_from_annotation(Annotated[Mode, FieldSpec(name="Mode")])
+        assert spec.ts == "union"
+        assert spec.values == ("coord", "address")
+        assert spec.name == "Mode"
+        assert spec.shape is None
+
+    def test_enum_alias_without_name_raises(self) -> None:
+        # An Enum inside a FieldSpec without a name cannot name its TS alias —
+        # fail loud the same way a nameless Literal alias does.
+        class Mode(StrEnum):
+            COORD = "coord"
+            ADDRESS = "address"
+
+        with pytest.raises(ValueError, match="an Enum alias needs FieldSpec"):
+            spec_from_annotation(Annotated[Mode, FieldSpec()])
+
     def test_typeddict_note_is_metadata_only(self) -> None:
         # A note is not type-derivable: it stays on the caller's metadata, not on
         # the auto spec (derive_schema applies it from the metadata channel).
