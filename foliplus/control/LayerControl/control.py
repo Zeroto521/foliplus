@@ -10,7 +10,7 @@ from foliplus.locale import LocaleConfig
 
 from ._collect import collect_layer_data
 from ._folder import normalize_folder_defaults
-from ._role import BASE_ROLE, OVERLAY_ROLE, normalize_role_defaults
+from ._role import LayerRole, normalize_role_defaults
 from ._spec import LAYER_DATA_FIELDS
 
 
@@ -261,10 +261,10 @@ class LayerControl(BaseControl):
                 ts="FolderDefaults",
                 name="FolderDefaults",
                 shape={
-                    OVERLAY_ROLE: [
+                    LayerRole.OVERLAY: [
                         {ConfKey.NAME: "string", ConfKey.IS_FOLDED: ("bool", "?")}
                     ],
-                    BASE_ROLE: [
+                    LayerRole.BASE: [
                         {ConfKey.NAME: "string", ConfKey.IS_FOLDED: ("bool", "?")}
                     ],
                 },
@@ -285,8 +285,8 @@ class LayerControl(BaseControl):
                 ts="RoleDefaults",
                 name="RoleDefaults",
                 shape={
-                    OVERLAY_ROLE: {ConfKey.IS_FOLDED: ("bool", "?")},
-                    BASE_ROLE: {ConfKey.IS_FOLDED: ("bool", "?")},
+                    LayerRole.OVERLAY: {ConfKey.IS_FOLDED: ("bool", "?")},
+                    LayerRole.BASE: {ConfKey.IS_FOLDED: ("bool", "?")},
                 },
                 config_key="roles",
                 note=(

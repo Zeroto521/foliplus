@@ -15,24 +15,28 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Literal
 
 from foliplus._declaration import reject_section
-from foliplus._declaration.key import ConfKey
+from foliplus._declaration.key import ConfKey, Key
 
-LayerRole = Literal["base", "overlay"]
 
-#: The two role words by name. The one vocabulary: a caller that needs a role
-#: word names the member instead of unpacking a tuple whose order silently
-#: binds the name to a position.
-BASE_ROLE: LayerRole = "base"
-OVERLAY_ROLE: LayerRole = "overlay"
+#: The one role vocabulary. ``LayerRole`` is a ``Key`` (``StrEnum``) so a role
+#: word is usable wherever a plain string is, while ``words()`` / ``__repr__``
+#: follow the declaration-key families; the JS side mirrors the same two words
+#: in ``core/layer/role.ts``. A caller that needs a role word names the member
+#: (``LayerRole.OVERLAY``) instead of unpacking a tuple whose order silently
+#: binds the name to a position, and ``LAYER_ROLES`` is the deterministic
+#: ordered view for the iterators (the central folders/roles config).
+class LayerRole(Key):
+    BASE = "base"
+    OVERLAY = "overlay"
 
-#: The two role words, in a deterministic order, derived from the named
-#: members. A caller that iterates the roles (the central folders config)
-#: reads this tuple; the per-role consumers name ``BASE_ROLE`` /
-#: ``OVERLAY_ROLE`` so the order never decides which word is which.
-LAYER_ROLES: tuple[LayerRole, ...] = (BASE_ROLE, OVERLAY_ROLE)
+
+#: The two role words, in a deterministic order. A caller that iterates the
+#: roles (the central folders/roles config) reads this tuple; the per-role
+#: consumers name the ``LayerRole`` member so the order never decides which
+#: word is which.
+LAYER_ROLES: tuple[str, ...] = LayerRole.words()
 
 
 #: The entry keys v1 understands. Anything else rejects the whole entry (warn
@@ -54,7 +58,7 @@ def layer_role(layer: object) -> LayerRole:
     Returns:
         ``"overlay"`` when ``layer.overlay`` is true, else ``"base"``.
     """
-    return OVERLAY_ROLE if getattr(layer, "overlay", False) else BASE_ROLE
+    return LayerRole.OVERLAY if getattr(layer, "overlay", False) else LayerRole.BASE
 
 
 def normalize_role_defaults(

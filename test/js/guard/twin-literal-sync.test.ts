@@ -62,12 +62,6 @@ const pyLabelBound = (name: "LABEL_SIZE_MIN" | "LABEL_SIZE_MAX"): RegExp =>
 const jsLabelBound = (name: "SIZE_MIN" | "SIZE_MAX"): RegExp =>
   new RegExp(`${name}:\\s*(\\d+)`);
 
-/** Role words out of the Python Literal, in declaration order. */
-const pyRoleWords = (literal: string): string[] =>
-  literal
-    .split(",")
-    .map(word => word.trim().replace(/^["']|["']$/g, ""))
-    .filter(Boolean);
 /** Role words out of the JS ROLE object, in declaration order. */
 const jsRoleWords = (literal: string): string[] =>
   literal
@@ -466,15 +460,15 @@ const TWIN_SUBJECTS: TwinSubject[] = [
     reason: "the layer-role vocabulary is the same set on the Python and JS sides",
     py: {
       file: PY_ROLE,
-      locator: /LayerRole = Literal\[(["'][^"']+["'](?:\s*,\s*["'][^"']+["'])*)\]/,
+      locator: /class LayerRole\b[^\n]*\n([\s\S]*?)\n(?=LAYER_ROLES)/,
     },
     js: { file: JS_ROLE, locator: /const ROLE = {([^}]+)} as const;/ },
     compare: (py, js) => {
       // Same vocabulary as a set: the two declarations are unordered maps
-      // (Python Literal order and JS object key order are independent), so the
+      // (Python StrEnum class and JS object key order are independent), so the
       // guard compares sorted words - a missing or extra word still fails.
       assertCrossLangLiteral(
-        JSON.stringify([...pyRoleWords(py)].sort()),
+        JSON.stringify([...pyEnumBodyWords(py)].sort()),
         JSON.stringify([...jsRoleWords(js)].sort()),
         "role words",
       );
@@ -483,7 +477,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
       {
         name: "pins the two roles, so a third word is a real vocabulary change",
         run: py => {
-          expect(pyRoleWords(py)).toEqual(["base", "overlay"]);
+          expect(pyEnumBodyWords(py)).toEqual(["base", "overlay"]);
         },
       },
     ],

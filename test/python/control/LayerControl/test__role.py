@@ -56,7 +56,7 @@ class TestLayerRole:
     def test_layer_role_is_total_over_the_vocabulary(self) -> None:
         """Every declared role is reachable from some folium flag."""
         seen = {layer_role(type("L", (), {"overlay": v})()) for v in (True, False)}
-        assert seen == set(get_args(LayerRole))
+        assert seen == set(LayerRole.words())
 
 
 class TestSchemaSameSource:
@@ -65,18 +65,18 @@ class TestSchemaSameSource:
     def test_shape_role_values_equal_layer_role_args(self) -> None:
         shape = _layer_shape()
         assert len(shape) == 1
-        assert shape[0]["role"] == get_args(LayerRole)
+        assert shape[0]["role"] == LayerRole.words()
 
     def test_shape_role_is_not_a_hand_written_tuple(self) -> None:
         """The shape must derive from the type, not a second literal tuple."""
         shape = _layer_shape()
         assert len(shape) == 1
         role_value = shape[0]["role"]
-        # The shape descriptor is a tuple from get_args(LayerRole). A hand-written
+        # The shape descriptor is a tuple from LayerRole.words(). A hand-written
         # tuple of the same values is indistinguishable here, so this pins the
-        # *type* as the source by asserting the descriptor IS get_args' output.
+        # *type* as the source by asserting the descriptor IS words()' output.
         assert role_value is not None
-        assert set(role_value) == set(get_args(LayerRole))
+        assert set(role_value) == set(LayerRole.words())
 
 
 class TestNormalizeRoleDefaults:
