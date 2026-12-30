@@ -43,6 +43,9 @@ SCAN_ROOT = REPO_ROOT / "foliplus"
 #:   import time, so they follow the ``Bound`` class they build on.
 #: * ``foliplus/_whitespace.py``: three constants that call a module-level
 #:   function at import time, so they must follow the function they invoke.
+#: * ``foliplus/control/LayerControl/_role.py`` ``LAYER_ROLES``: calls the
+#:   ``LayerRole.words()`` method at import time, so it must follow the
+#:   ``LayerRole`` class it invokes.
 ALLOWLIST: dict[tuple[str, str], str] = {
     ("foliplus/_config_schema/spec.py", "ControlSchema"): (
         "type alias (dict[str, FieldSpec]); must follow the FieldSpec class "
@@ -76,6 +79,10 @@ ALLOWLIST: dict[tuple[str, str], str] = {
     ("foliplus/_whitespace.py", "_SHARED_WHITESPACE_RUN"): (
         "built with re.compile() from _SHARED_WHITESPACE_CHARS (a module-level "
         "call result), so it must follow the constant it derives from"
+    ),
+    ("foliplus/control/LayerControl/_role.py", "LAYER_ROLES"): (
+        "LayerRole.words() is a module-level call result that must follow the "
+        "LayerRole class it invokes at import time"
     ),
 }
 

@@ -19,6 +19,12 @@ from collections.abc import Mapping
 from foliplus._declaration import reject_section
 from foliplus._declaration.key import ConfKey, Key
 
+#: The entry keys v1 understands. Anything else rejects the whole entry (warn
+#: once) — a future key is its own card, never silently dropped. Sits before
+#: the role class: it builds only on the imported ``ConfKey``, so it needs no
+#: module symbol declared below.
+ROLE_DEFAULT_KEYS = (ConfKey.IS_FOLDED,)
+
 
 #: The one role vocabulary. ``LayerRole`` is a ``Key`` (``StrEnum``) so a role
 #: word is usable wherever a plain string is, while ``words()`` / ``__repr__``
@@ -35,13 +41,9 @@ class LayerRole(Key):
 #: The two role words, in a deterministic order. A caller that iterates the
 #: roles (the central folders/roles config) reads this tuple; the per-role
 #: consumers name the ``LayerRole`` member so the order never decides which
-#: word is which.
+#: word is which. It calls ``LayerRole.words()`` at import time, so it must
+#: follow the ``LayerRole`` class it invokes (see test_module_top_constants).
 LAYER_ROLES: tuple[str, ...] = LayerRole.words()
-
-
-#: The entry keys v1 understands. Anything else rejects the whole entry (warn
-#: once) — a future key is its own card, never silently dropped.
-ROLE_DEFAULT_KEYS = (ConfKey.IS_FOLDED,)
 
 
 def layer_role(layer: object) -> LayerRole:
