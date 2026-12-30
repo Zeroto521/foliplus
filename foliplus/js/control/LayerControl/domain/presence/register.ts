@@ -182,7 +182,7 @@ const createPresenceRegister = (deps: PresenceRegisterDeps) => {
     // mirror + registry still follow through the one apply funnel; persist:auto
     // writes only when the builder actually changed the doc.
     apply({
-      type: COMMAND_TYPES.PRESENT,
+      kind: COMMAND_TYPES.PRESENT,
       input: {
         id: layerInfo.id,
         role: layerInfo.role,

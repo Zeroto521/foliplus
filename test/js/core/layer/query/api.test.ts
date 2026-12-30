@@ -50,7 +50,7 @@ describe("forwardDispatch", () => {
     const outcome = { ok: true, result: null } as const;
     const funnel = { applyCommand: vi.fn(() => outcome) };
     const cmd = {
-      type: "reapply",
+      kind: "reapply",
       doc: { nodes: {} },
       opts: { persist: false },
     } as Command;

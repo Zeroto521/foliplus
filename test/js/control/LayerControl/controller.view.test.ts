@@ -23,7 +23,7 @@ const stubMap = (): any => ({
 
 const applyReal = (manager: any): void => {
   manager.applyCommand({
-    type: "reapply",
+    kind: "reapply",
     doc: { nodes: { ...manager.orderDoc.nodes } },
     opts: { persist: false, force: true },
   });
@@ -204,7 +204,7 @@ describe("LayerApi view contract", () => {
     expect(payload.changes.length).toBeGreaterThan(0);
     expect(payload.changes.length).toBeLessThanOrEqual(16);
     manager.applyCommand({
-      type: "reapply",
+      kind: "reapply",
       doc: manager.orderDoc,
       opts: { persist: false },
     });

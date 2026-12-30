@@ -80,7 +80,7 @@ describe("executor: carrier dispatch", () => {
 
     const commit = applyProjection(ui, "idem");
 
-    expect(commit?.wroteVisible).toBe(false);
+    expect(commit?.hasWrittenVisible).toBe(false);
     expect(add).not.toHaveBeenCalled();
   });
 
@@ -111,7 +111,7 @@ describe("executor: carrier dispatch", () => {
 
     const commit = applyProjection(ui, "bye");
 
-    expect(commit?.wroteVisible).toBe(false);
+    expect(commit?.hasWrittenVisible).toBe(false);
     expect(remove).not.toHaveBeenCalled();
   });
 
@@ -140,7 +140,7 @@ describe("executor: carrier dispatch", () => {
 
     const commit = applyProjection(ui, "unk");
 
-    expect(commit?.wroteVisible).toBe(false);
+    expect(commit?.hasWrittenVisible).toBe(false);
     expect(remove).not.toHaveBeenCalled();
   });
 
@@ -156,7 +156,7 @@ describe("executor: carrier dispatch", () => {
 
     const commit = applyProjection(ui, "pc");
 
-    expect(commit?.wroteVisible).toBe(false);
+    expect(commit?.hasWrittenVisible).toBe(false);
   });
 
   it("propagates a carrier write failure out of the projection", () => {

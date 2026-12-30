@@ -5,7 +5,7 @@
 // adapters: where the intent and the author default are read, how the policy
 // inputs are gathered, how the carrier is read and written. The returned commit
 // is immutable and is the only input of the change channel's announcement, so
-// no control can merge or synthesize a "wroteVisible" of its own.
+// no control can merge or synthesize a "hasWrittenVisible" of its own.
 //
 // Failure is an answer, not an exception swallowed: a carrier that throws
 // yields `{ ok: false }` with no commit, the intent baseline is not advanced, and
@@ -20,11 +20,11 @@ type VisibilityCommit = {
   readonly kind: LayerRecord["kind"];
   readonly entry: LayerRecord;
   /** Whether the carrier really changed; the only gate of the CHANGE half. */
-  readonly wroteVisible: boolean;
+  readonly hasWrittenVisible: boolean;
   /** Whether the user-visible intent moved since the previous pass. */
-  readonly intentMoved: boolean;
+  readonly hasIntentMoved: boolean;
   /** The resolved intent at commit time, carried into the INTENT payload. */
-  readonly intentVisible: boolean;
+  readonly isIntentVisible: boolean;
 };
 
 /** The baseline sink a commit records into. The change channel implements it,
@@ -68,9 +68,9 @@ type VisibilityCommitResult =
 /** The resolved projection of one layer: the user-visible intent, whether
  *  anything authorizes a carrier write, and the effective shown face. */
 type ResolvedVisibility = {
-  readonly intent: boolean;
-  readonly authorised: boolean;
-  readonly effectiveShown: boolean;
+  readonly isIntentVisible: boolean;
+  readonly isAuthorised: boolean;
+  readonly isEffectiveShown: boolean;
 };
 
 /** Resolve intent (user choice, else author default), authorization and
@@ -85,11 +85,13 @@ const resolveShown = (
   policy: boolean,
 ): ResolvedVisibility => {
   const hasUserIntent = intentFact.owned || typeof intentFact.value === "boolean";
-  const intent = hasUserIntent ? (intentFact.value ?? true) : (authorVisible ?? true);
+  const isIntentVisible = hasUserIntent
+    ? (intentFact.value ?? true)
+    : (authorVisible ?? true);
   return {
-    intent,
-    authorised: hasUserIntent || authorVisible !== undefined,
-    effectiveShown: intent && policy,
+    isIntentVisible,
+    isAuthorised: hasUserIntent || authorVisible !== undefined,
+    isEffectiveShown: isIntentVisible && policy,
   };
 };
 
@@ -105,31 +107,31 @@ const commitVisibility = (
     ports.policyOf(entry.id),
   );
   const carrier = ports.carrierOf(entry.id);
-  let wroteVisible = false;
+  let hasWrittenVisible = false;
   try {
     const current = carrier.read();
     if (
-      resolved.authorised &&
+      resolved.isAuthorised &&
       current !== null &&
-      current !== resolved.effectiveShown
+      current !== resolved.isEffectiveShown
     ) {
-      wroteVisible = carrier.write(resolved.effectiveShown);
+      hasWrittenVisible = carrier.write(resolved.isEffectiveShown);
     }
   } catch (error) {
     return { ok: false, error };
   }
   // Recorded even when nothing was announced: the baseline is "the intent the
   // last pass applied", and a later no-op pass must not re-announce it.
-  const intentMoved = ports.change.record(entry.id, resolved.intent);
+  const hasIntentMoved = ports.change.record(entry.id, resolved.isIntentVisible);
   return {
     ok: true,
     commit: Object.freeze({
       id: entry.id,
       kind: entry.kind,
       entry,
-      wroteVisible,
-      intentMoved,
-      intentVisible: resolved.intent,
+      hasWrittenVisible,
+      hasIntentMoved,
+      isIntentVisible: resolved.isIntentVisible,
     }),
   };
 };

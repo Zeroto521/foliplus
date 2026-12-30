@@ -541,7 +541,7 @@ const applyProjectionAll = (
   // same instance by construction, not by a lookup that happened to agree.
   for (const entry of [...ui.c.layers]) {
     const commit = projectEntry(ui, entry, repaintMode);
-    if (commit && (commit.wroteVisible || commit.intentMoved)) {
+    if (commit && (commit.hasWrittenVisible || commit.hasIntentMoved)) {
       commits.push(commit);
     }
   }

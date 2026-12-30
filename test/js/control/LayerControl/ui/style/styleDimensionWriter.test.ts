@@ -36,9 +36,9 @@ const reset = vi.fn((): VisibilityCommit => ({
   id: "layer-1",
   kind: "vector",
   entry: { id: "layer-1", kind: "vector" } as unknown as LayerRecord,
-  wroteVisible: true,
-  intentMoved: false,
-  intentVisible: true,
+  hasWrittenVisible: true,
+  hasIntentMoved: false,
+  isIntentVisible: true,
 }));
 
 /** The keys the six style files write through the helper: fill / border /

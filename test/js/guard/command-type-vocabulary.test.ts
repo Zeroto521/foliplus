@@ -247,7 +247,7 @@ const rawTypeViolations = (
 ): string[] => {
   const hits: string[] = [];
   for (const [i, line] of src.split("\n").entries()) {
-    const m = line.match(/\btype:\s*(["'])([a-z-]+)\1/);
+    const m = line.match(/\b(?:type|kind):\s*(["'])([a-z-]+)\1/);
     if (!m) continue;
     const key = `${file}|${line.trim()}`;
     if (overrides[key] !== undefined || ALLOWED_RAW_TYPES[key] !== undefined) continue;
@@ -537,7 +537,7 @@ describe("command type vocabulary", () => {
 
   it("detects an injected raw type in either scanned surface", () => {
     const controller = readFileSync(CONTROLLER, "utf8");
-    const injected = controller.replace(/type:\s*[A-Z][A-Z_]+/, 'type: "reapply"');
+    const injected = controller.replace(/kind:\s*[A-Z][A-Z_]+/, 'kind: "reapply"');
     expect(injected).not.toBe(controller);
     expect(rawTypeViolations(CONTROLLER, injected)).not.toEqual([]);
     const command = readFileSync(COMMAND, "utf8");

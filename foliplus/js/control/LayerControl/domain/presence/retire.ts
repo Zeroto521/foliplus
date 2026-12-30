@@ -170,7 +170,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
     // retired member. The absent command carries no doc; force re-applies the
     // unchanged doc so the registry follows the new presence.
     apply({
-      type: COMMAND_TYPES.ABSENT,
+      kind: COMMAND_TYPES.ABSENT,
       opts: { persist: false, force: true },
     });
     // Flush before any fan-out: the registry is already updated, and a
@@ -469,7 +469,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
     // The tombstone marker is written by the request-delete command's pure run
     // step, not by a caller-built doc; auto-persist only on a real mutation.
     apply({
-      type: COMMAND_TYPES.REQUEST_DELETE,
+      kind: COMMAND_TYPES.REQUEST_DELETE,
       input: { id },
       opts: { persist: "auto" },
     });

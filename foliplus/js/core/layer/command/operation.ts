@@ -249,9 +249,9 @@ const pruneEmptyFolders = (doc: OrderDoc, role: LayerRole): OrderDoc => {
   return out;
 };
 
-/** Drop one node from the doc (the persisted order slot). Returns the doc
+/** Delete one node from the doc (the persisted order slot). Returns the doc
  *  without the node; the unchanged doc when the key is absent. */
-const dropNode = (doc: OrderDoc, key: string): OrderDoc => {
+const deleteNode = (doc: OrderDoc, key: string): OrderDoc => {
   if (doc.nodes[key] === undefined) return doc;
   const out = clone(doc);
   delete out.nodes[key];
@@ -269,5 +269,5 @@ export {
   moveBranch,
   deleteBranch,
   pruneEmptyFolders,
-  dropNode,
+  deleteNode,
 };

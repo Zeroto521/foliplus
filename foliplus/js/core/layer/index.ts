@@ -184,7 +184,7 @@ export { loadOrderDoc, saveOrderDoc } from "./model/layerDoc/index.js";
 export {
   createBranch,
   deleteBranch,
-  dropNode,
+  deleteNode,
   moveBranch,
   moveInto,
   moveToIndex,

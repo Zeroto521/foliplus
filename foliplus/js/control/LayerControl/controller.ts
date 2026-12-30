@@ -594,7 +594,7 @@ class LayerController implements LayerApi {
       events: this.events,
       applyProjection: () =>
         this.applyCommand({
-          type: COMMAND_TYPES.ABSENT,
+          kind: COMMAND_TYPES.ABSENT,
           opts: { persist: false, force: true },
         }),
     });

@@ -977,7 +977,7 @@ const createPanelHost = (deps: PanelHostDeps) => {
     // from it. `applyTree` preserves the existing normalizeGroups->enforceOrder
     // order, so the first z pass reads the tree-derived state, not the seed.
     deps.applyCommand({
-      type: COMMAND_TYPES.REAPPLY,
+      kind: COMMAND_TYPES.REAPPLY,
       doc: deps.orderDocOf(),
       opts: { persist: false, force: true },
     });

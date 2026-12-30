@@ -33,7 +33,7 @@ type CommandType = (typeof COMMAND_TYPES)[keyof typeof COMMAND_TYPES];
 
 /** Commands whose doc is derived by the caller (reorder/rename/filter). */
 type DocCommand = {
-  type: Exclude<
+  kind: Exclude<
     CommandType,
     | typeof COMMAND_TYPES.PRESENT
     | typeof COMMAND_TYPES.ABSENT
@@ -47,7 +47,7 @@ type DocCommand = {
  *  in the same funnel as every other write. */
 type PresenceCommand =
   | {
-      type: typeof COMMAND_TYPES.PRESENT;
+      kind: typeof COMMAND_TYPES.PRESENT;
       input: {
         id: string;
         role: LayerRole;
@@ -57,9 +57,9 @@ type PresenceCommand =
       };
       opts: CommandOpts;
     }
-  | { type: typeof COMMAND_TYPES.ABSENT; opts: CommandOpts }
+  | { kind: typeof COMMAND_TYPES.ABSENT; opts: CommandOpts }
   | {
-      type: typeof COMMAND_TYPES.REQUEST_DELETE;
+      kind: typeof COMMAND_TYPES.REQUEST_DELETE;
       input: { id: string };
       opts: CommandOpts;
     };
@@ -72,7 +72,7 @@ type CommandOutcome =
   { ok: true; result: ApplyResult } | { ok: false; reason: LayerReason };
 
 const validateCommand = (cmd: Command): LayerReason | null => {
-  if (!Object.values(COMMAND_TYPES).includes(cmd.type)) {
+  if (!Object.values(COMMAND_TYPES).includes(cmd.kind)) {
     return LAYER_REASON.commandRejection.UNKNOWN_TYPE;
   }
   if ("doc" in cmd && !isOrderDoc(cmd.doc)) {
@@ -87,7 +87,7 @@ const validateCommand = (cmd: Command): LayerReason | null => {
 /** The single run step: intent in, next doc out. Presence no longer lets a
  *  controller build a doc, so registration/retirement/delete share one rule. */
 const runCommand = (cmd: Command, current: OrderDoc): OrderDoc => {
-  if (cmd.type === COMMAND_TYPES.PRESENT) {
+  if (cmd.kind === COMMAND_TYPES.PRESENT) {
     const key = layerKeyOf(cmd.input.id);
     const placed = presentDeclared(
       current,
@@ -101,8 +101,8 @@ const runCommand = (cmd: Command, current: OrderDoc): OrderDoc => {
     );
     return placed.nodes[key]?.tombstone ? restore(placed, key) : placed;
   }
-  if (cmd.type === COMMAND_TYPES.ABSENT) return current;
-  if (cmd.type === COMMAND_TYPES.REQUEST_DELETE) {
+  if (cmd.kind === COMMAND_TYPES.ABSENT) return current;
+  if (cmd.kind === COMMAND_TYPES.REQUEST_DELETE) {
     const key = layerKeyOf(cmd.input.id);
     const state = presenceStateOf(current.nodes[key], true);
     const transition =

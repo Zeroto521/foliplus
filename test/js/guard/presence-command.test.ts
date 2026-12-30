@@ -112,7 +112,7 @@ describe("presence command funnel", () => {
     const src = readFileSync(resolve(ROOT, COMMAND), "utf8");
     expect(presenceStepsOf(src)).toEqual(["PRESENT", "ABSENT", "REQUEST_DELETE"]);
     const removed = src.replace(
-      "if (cmd.type === COMMAND_TYPES.ABSENT) return current;",
+      "if (cmd.kind === COMMAND_TYPES.ABSENT) return current;",
       "",
     );
     expect(removed).not.toBe(src);

@@ -31,7 +31,7 @@ import {
   childrenOf as orderChildrenOf,
   createBranch as orderCreateBranch,
   deleteBranch as orderDeleteBranch,
-  dropNode as orderDropNode,
+  deleteNode as orderDropNode,
   moveBranch as orderMoveBranch,
   moveInto as orderMoveInto,
   moveToIndex as orderMoveToIndex,
@@ -74,7 +74,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
      *  rule). */
     commitFolderMove(next: OrderDoc, persist = true): void {
       apply({
-        type: COMMAND_TYPES.FOLDER_MOVE,
+        kind: COMMAND_TYPES.FOLDER_MOVE,
         doc: next,
         opts: { persist },
       });
@@ -140,7 +140,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       if (next === docOf()) return false;
       this.commitReorder(id, item, () =>
         apply({
-          type: COMMAND_TYPES.MOVE,
+          kind: COMMAND_TYPES.MOVE,
           doc: next,
           opts: { persist: true },
         }),
@@ -192,7 +192,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       if (next === docOf()) return false;
       return this.commitReorder(id, item, () =>
         apply({
-          type: COMMAND_TYPES.MOVE,
+          kind: COMMAND_TYPES.MOVE,
           doc: next,
           opts: { persist: true },
         }),
@@ -251,7 +251,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       const folderKey = freeFolderDocKey(docOf(), role, key);
       const next = orderCreateBranch(docOf(), ORDER_KIND.FOLDER, folderKey, name, role);
       apply({
-        type: COMMAND_TYPES.CREATE_FOLDER,
+        kind: COMMAND_TYPES.CREATE_FOLDER,
         doc: next,
         opts: { persist: opts?.persist !== false },
       });
@@ -422,7 +422,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       const next = orderRenameBranch(before, oldDocKey, newName.trim());
       if (next !== before) {
         apply({
-          type: COMMAND_TYPES.RENAME_FOLDER,
+          kind: COMMAND_TYPES.RENAME_FOLDER,
           doc: next,
           opts: { persist: opts?.persist !== false },
         });
@@ -501,7 +501,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       const next = orderDropNode(docOf(), key);
       if (next === docOf()) return false;
       apply({
-        type: COMMAND_TYPES.DROP_SLOT,
+        kind: COMMAND_TYPES.DROP_SLOT,
         doc: next,
         opts: { persist: true },
       });
@@ -554,7 +554,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
         if (!item) return false;
         return this.commitReorder(id, item, () =>
           apply({
-            type: COMMAND_TYPES.MOVE,
+            kind: COMMAND_TYPES.MOVE,
             doc: next,
             opts: { persist: true },
           }),

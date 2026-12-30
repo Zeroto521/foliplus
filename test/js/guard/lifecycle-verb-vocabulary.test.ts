@@ -70,6 +70,7 @@ const VERB_CONTRACT = {
       "deleteMeasurement",
       "deleteMode",
       "deleteModeFor",
+      "deleteNode",
       "deleteOrderSlot",
       "deleteProperty",
       "deleteRecordState",

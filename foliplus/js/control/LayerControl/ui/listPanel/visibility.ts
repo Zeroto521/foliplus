@@ -103,7 +103,8 @@ const toggleAll = (ui: LayerUI, role: string, newState: boolean) => {
     // now matches the intended state and the diff fires whatever op is
     // needed.
     const commit = applyProjection(ui, id);
-    if (commit && (commit.wroteVisible || commit.intentMoved)) moved.set(id, commit);
+    if (commit && (commit.hasWrittenVisible || commit.hasIntentMoved))
+      moved.set(id, commit);
     applyRowView(ui, item as HTMLElement, buildRowCell(ui, layerInfo));
   });
 
@@ -342,7 +343,7 @@ const setFolderVisible = (
     if (folderOf(layout, info) !== folderKey) continue;
     setVisibleIntent(ui, info.id, visible, false);
     const commit = applyProjection(ui, info.id);
-    if (commit && (commit.wroteVisible || commit.intentMoved)) {
+    if (commit && (commit.hasWrittenVisible || commit.hasIntentMoved)) {
       moved.set(info.id, commit);
     }
     const row = ui.uiContainer?.querySelector<HTMLElement>(
