@@ -176,8 +176,14 @@ class ViewParser {
     const roleOf: RoleOf = id => byId.get(id)?.role ?? null;
     const resolved = resolveView(doc, present);
     const v = resolved;
-    const rows: Record<LayerRole, OrderRow[]> = { overlay: [], base: [] };
-    const entries: Record<LayerRole, ProjectedEntry[]> = { overlay: [], base: [] };
+    const rows: Record<LayerRole, OrderRow[]> = {
+      [ROLE.OVERLAY]: [],
+      [ROLE.BASE]: [],
+    };
+    const entries: Record<LayerRole, ProjectedEntry[]> = {
+      [ROLE.OVERLAY]: [],
+      [ROLE.BASE]: [],
+    };
     const z: string[] = [];
     // Key-addressed view of the SAME branch array the engine produced: the row
     // loop below needs each row's branch, and a per-row `find` made that step
