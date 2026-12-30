@@ -1,10 +1,11 @@
 """Tests for the shape-leaf reflection (``foliplus._config_schema.shape``).
 
 The module maps a type hint to one shape-leaf descriptor of the shape grammar
-(``derive.py`` calls it through ``spec_from_annotation``). ``test_derive.py``
-exercises the same code through the public entry; this module is the module's
-own mirror and covers the leaf variants and fail-loud edges directly, so the
-extracted module keeps its own focused test rather than only an indirect one.
+(``foliplus/_config_schema/derive.py`` calls it through ``spec_from_annotation``).
+``test_derive.py`` exercises the same code through the public entry; this
+module is the module's own mirror and covers the leaf variants and fail-loud
+edges directly, so the extracted module keeps its own focused test rather
+than only an indirect one.
 """
 
 from __future__ import annotations
