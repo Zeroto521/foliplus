@@ -7,6 +7,11 @@
 // change, and it pins the legacy synonyms so a sixth verb cannot appear
 // unnoticed. A name alone cannot prove intent: OWNER_REVIEW records the names
 // that still need an owner ruling instead of pretending they are convicted.
+//
+// Lead ruling (recorded): `invalidate`/`revalidate` are NOT lifecycle verbs —
+// they are the cache-invalidation verb family (invalidate = mark/drop a cache
+// entry so the old value is stale) and are intentionally kept out of the five.
+// The test below pins that they never enter the lifecycle contract.
 import { productionSources } from "./kit/sourceScan.js";
 import { codeOnly } from "./kit/vocabularyScan.js";
 import { describe, expect, it } from "vitest";
@@ -372,6 +377,18 @@ describe("lifecycle verb vocabulary", () => {
 
   it("keeps the exact five-verb inventory", () => {
     expect(verbProblems(scanned)).toEqual([]);
+  });
+
+  it("keeps invalidate/revalidate out of the lifecycle contract (cache-invalidation verbs)", () => {
+    // Lead ruling: invalidate/revalidate are the cache-invalidation family and
+    // never become a lifecycle verb. Pinning the absence here is what stops a
+    // future editor from adding them as a sixth/seventh lifecycle verb, and the
+    // presence check is what keeps the ruling honest (the family is real).
+    expect(VERBS).not.toContain("invalidate");
+    expect(VERBS).not.toContain("revalidate");
+    const allSources = [...sources.values()].join("\n");
+    expect(/invalidate[A-Z]/.test(allSources)).toBe(true);
+    expect(/revalidate[A-Z]/.test(allSources)).toBe(true);
   });
 
   it("keeps the legacy synonym sets from growing", () => {
