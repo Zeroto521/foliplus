@@ -7,9 +7,10 @@ optional ``subject`` and ``source``) and warn once through
 de-duplicated note. This module owns that skeleton once, so the families cannot
 drift on the note format, the message shape or the warn-once family.
 
-It also owns the two verdicts every reader reaches before it can look at a
-value: the container gate (:func:`require_mapping` - "did the author write a
-mapping?") and the mode-shell parse shared by ``fill`` and ``border``. The
+It also owns the verdicts a mapping-valued reader reaches before it can look
+at a value: the container gate (:func:`require_mapping` - "did the author write
+a mapping?") and the mode-shell parse shared by ``fill`` and ``border`` (a
+string-valued reader such as ``folder`` does not pass through the gate). The
 parser reads the two declaration shapes those families share - a mode shell
 carrying a ``mode`` key, and the flat value form carrying a ``field`` key - and
 they differ only in their mode words, their value keys and their per-mode
@@ -21,13 +22,20 @@ from __future__ import annotations
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Any
 
-from .key import COLOR_KEY, FIELD_KEY, MODE_KEY, MODE_SOLID, MODE_VALUE
+from .key import ModeKey, ShellKey
 from .warning import warn_foliplus
 
-#: Reports one rejected declaration value; the message is already complete.
-Reject = Callable[[str], None]
+#: Reports one rejected declaration value.
+#: ``message`` is the human phrase after the declared thing; ``reason`` is the
+#: short de-duplication token (``owner:subject:kind:reason``) for the same
+#: defect, so a reader can carry a long sentence and a stable short token
+#: separately (the filter reader reports ``missing-bound`` with a longer
+#: sentence). A reader whose only word for the defect is the sentence passes
+#: the same string as both.
+Reject = Callable[[str, str], None]
 
 
 def declaration_site(owner: str, subject: str | None = None) -> str:
@@ -39,7 +47,7 @@ def warn_declaration(
     owner: str,
     subject: str | None,
     *,
-    kind: str,
+    kind: str | StrEnum,
     reason: str,
     message: str,
     target: str | None = None,
@@ -70,10 +78,10 @@ def make_rejector(
     owner: str,
     subject: str | None = None,
     *,
-    kind: str,
+    kind: str | StrEnum,
     source: str | None = None,
     target: str | None = None,
-    default_key: str | None = None,
+    default_key: str | StrEnum | None = None,
 ) -> Reject:
     """Build the one reject callback a declaration reader reports through.
 
@@ -85,22 +93,51 @@ def make_rejector(
     declaration (a face renders ``foliplus['icon']['color']``).
     """
     declared = (
-        target
-        if target is not None
-        else source or f"foliplus[{(default_key or kind)!r}]"
+        target if target is not None else source or f"foliplus[{default_key or kind!r}]"
     )
 
-    def reject(reason: str) -> None:
+    def reject(message: str, reason: str) -> None:
         warn_declaration(
             owner,
             subject,
             kind=kind,
             reason=reason,
-            message=reason,
+            message=message,
             target=declared,
         )
 
     return reject
+
+
+def face_key_rejector(
+    owner: str,
+    subject: str | None,
+    *,
+    face_key: str,
+    declared: str,
+) -> Callable[[object, str], None]:
+    """Build the one reject callback a face reader reports a sub-key through.
+
+    A face declares its defect as ``{face_key}:{key}`` and points the author at
+    ``{declared}[{key!r}]`` (an icon's colour is ``icon:color`` at
+    ``foliplus['icon']['color']``). The shared key-normalization pass and the
+    icon/marker face readers all built the same closure by hand; this owns it
+    once so the warning note and the message target cannot drift between
+    readers.
+    """
+
+    def reject_key(key: object, reason: str) -> None:
+        rejector = make_rejector(
+            owner,
+            subject,
+            kind=f"{face_key}:{key}",
+            target=f"{declared}[{key!r}]",
+        )
+        # The sub-key reporter's reason is its message: one string, both roles
+        # (the same mapping the pre-two-arg Reject used).
+        rejector(reason, reason)
+
+    return reject_key
 
 
 def require_mapping(raw: object, reject: Reject) -> Mapping[Any, Any] | None:
@@ -120,7 +157,8 @@ def require_mapping(raw: object, reject: Reject) -> Mapping[Any, Any] | None:
     """
     if isinstance(raw, Mapping):
         return raw
-    reject(f"as {type(raw).__name__}; expected a mapping")
+    message = f"as {type(raw).__name__}; expected a mapping"
+    reject(message, message)
     return None
 
 
@@ -157,48 +195,58 @@ def parse_mode_shell(
     if raw is None:
         return None
 
-    allowed = {MODE_KEY, *shell.extra_keys, *shell.value_keys}
+    allowed = {ShellKey.MODE, *shell.extra_keys, *shell.value_keys}
     for key in sorted((key for key in raw if key not in allowed), key=repr):
-        reject(
+        message = (
             f"with unknown key {key!r}; expected only "
-            f"{', '.join(sorted(allowed, key=repr))}"
+            f"{', '.join(sorted(allowed, key=str))}"
         )
+        reject(message, message)
 
-    has_field = FIELD_KEY in raw
-    mode = raw.get(MODE_KEY)
+    has_field = ShellKey.FIELD in raw
+    mode = raw.get(ShellKey.MODE)
     if mode is None:
         if has_field:
-            mode = MODE_VALUE
+            mode = ModeKey.VALUE
         elif any(key in raw for key in shell.extra_keys):
             # The panel's solid row is the extra pair (color + opacity for
             # fill, color + width for border): naming either one is the
             # solid read-time default.
-            mode = MODE_SOLID
+            mode = ModeKey.SOLID
         else:
-            reject(shell.missing_hint)
+            reject(shell.missing_hint, shell.missing_hint)
             return None
     elif mode not in shell.modes:
         expected = ", ".join(repr(word) for word in shell.modes[:-1])
-        reject(f"with a mode {mode!r}; expected {expected} or {shell.modes[-1]!r}")
+        message = f"with a mode {mode!r}; expected {expected} or {shell.modes[-1]!r}"
+        reject(message, message)
         return None
 
-    if mode != MODE_VALUE:
+    if mode != ModeKey.VALUE:
         if has_field:
-            reject(f"with a field; {mode!r} contradicts a value-mode field")
+            message = f"with a field; {mode!r} contradicts a value-mode field"
+            reject(message, message)
             return None
-        extra = [key for key in shell.value_keys if key != FIELD_KEY and key in raw]
+        extra = [
+            key for key in shell.value_keys if key != ShellKey.FIELD and key in raw
+        ]
         if extra:
-            reject(f"with {', '.join(extra)}; {mode!r} does not classify by value")
+            message = f"with {', '.join(extra)}; {mode!r} does not classify by value"
+            reject(message, message)
             return None
     elif not has_field:
-        reject("with a mode 'value' but no field; value mode requires a field")
+        reject(
+            "with a mode 'value' but no field; value mode requires a field",
+            "with a mode 'value' but no field; value mode requires a field",
+        )
         return None
 
-    if mode != MODE_SOLID and COLOR_KEY in raw:
-        reject(f"with a color; {mode!r} contradicts a solid colour")
+    if mode != ModeKey.SOLID and ShellKey.COLOR in raw:
+        message = f"with a color; {mode!r} contradicts a solid color"
+        reject(message, message)
         return None
 
-    record: dict[str, object] = {MODE_KEY: mode}
-    if mode == MODE_VALUE:
-        record[FIELD_KEY] = raw[FIELD_KEY]
+    record: dict[str, object] = {ShellKey.MODE: mode}
+    if mode == ModeKey.VALUE:
+        record[ShellKey.FIELD] = raw[ShellKey.FIELD]
     return record, raw

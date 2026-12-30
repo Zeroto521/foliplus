@@ -13,6 +13,7 @@ import {
   type TwinSubject,
   assertCrossLangLiteral,
   assertUniqueTwinSubjects,
+  extractLiteral,
   readSource,
   runTwinSubjects,
 } from "./crossLangLiteral.js";
@@ -74,7 +75,7 @@ const jsRoleWords = (literal: string): string[] =>
     .map(entry => entry.trim().match(/:\s*["']([^"']+)["']/)?.[1] ?? "")
     .filter(Boolean);
 
-/** Scheme names out of a DEFAULT_SCHEMES literal (Python list or JS array). */
+/** Scheme names out of a DEFAULT_SCHEMES literal (Python tuple or JS array). */
 const schemeNames = (literal: string): string[] =>
   literal
     .split(",")
@@ -154,10 +155,33 @@ const bareWord = (word: string): string => word.trim().replace(/^["']|["']$/g, "
 const pyLiteralWords = (literal: string): string[] =>
   literal.split(",").map(bareWord).filter(Boolean);
 
+/** Member values out of a Python StrEnum class body, in declaration order.
+ *  The locator captures the class body (``NAME = "value"`` lines); a member is
+ *  a ``str`` subclass, so the values are the twin words. */
+const pyEnumBodyWords = (body: string): string[] =>
+  [...body.matchAll(/^\s+([A-Z_][A-Z0-9_]*)\s*=\s*"([^"]+)"/gm)].map(m => m[2]);
+
 /** Quoted values out of a JS const object body, in declaration order.
- *  A non-literal entry (e.g. ``DEFAULT: CONFIG.agg``) contributes nothing. */
-const jsObjectValues = (block: string): string[] =>
-  [...block.matchAll(/:\s*["']([^"']+)["']/g)].map(m => m[1]);
+ *  A non-literal entry (e.g. ``DEFAULT: CONFIG.agg``) is a runtime default,
+ *  not a vocabulary word, so it is excluded — but only when its key is in
+ *  `skipNonLiteral`. A non-literal under any other key is a RED: a value the
+ *  author meant to be part of the twin vocabulary would silently vanish from
+ *  the comparison. */
+const jsObjectValues = (block: string, skipNonLiteral: string[] = []): string[] => {
+  const skip = new Set(skipNonLiteral);
+  const values: string[] = [];
+  for (const entry of block.matchAll(/(\w+):\s*([^,}]+)/g)) {
+    const key = entry[1];
+    const value = entry[2].trim();
+    const literal = value.match(/^["']([^"']+)["']$/);
+    if (literal) {
+      values.push(literal[1]);
+    } else if (!skip.has(key)) {
+      throw new Error(`jsObjectValues: ${key} has a non-literal value ${value}`);
+    }
+  }
+  return values;
+};
 
 /** Top-level keys of a JS const object body: entries indented by exactly two
  *  spaces, so a nested record's keys (mime/ext/...) are not mistaken for the
@@ -181,7 +205,7 @@ const widenFirstNumber = (raw: string, pattern: RegExp): string =>
 
 const PY_NUMBER_FORMATS = {
   file: PY_LABEL,
-  locator: /NumberFormat\s*=\s*Literal\[([^\]]+)\]/,
+  locator: /NumberStyle\s*=\s*Literal\[([^\]]+)\]/,
 };
 const JS_NUMBER_FORMATS = {
   file: JS_FORMAT,
@@ -192,7 +216,7 @@ const TS_NUMBER_STYLES = {
   locator: /type NumberStyle = ([^;]+);/,
 };
 
-/** Format words out of the Python NumberFormat Literal alias, in order.
+/** Format words out of the Python NumberStyle Literal alias, in order.
  *  Single- and double-quoted literals alike: a quote-style change is not a
  *  vocabulary change. */
 const pythonFormats = (literal: string): string[] =>
@@ -230,13 +254,6 @@ const jsFaceKeys = (block: string): Record<string, string[]> => {
   }
   return out;
 };
-/** Key-sorted JSON so a table reorder is not a vocabulary change. */
-const sortedRecord = (record: Record<string, string[]>): string =>
-  JSON.stringify(
-    Object.keys(record)
-      .sort()
-      .map(key => [key, record[key]]),
-  );
 
 /** The JS ICON_FACE_KEYS record body, as text — the symmetric counterpart of
  *  {@link pyIconFaceBlock}, so neither side is parsed from the whole file. */
@@ -584,7 +601,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
           // And label.py owns the words once: the tuple is derived, not a
           // second list.
           expect(readSource(PY_LABEL)).toMatch(
-            /NUMBER_FORMATS\s*(?::\s*[^=\n]+)?=\s*get_args\(\s*NumberFormat\s*\)/,
+            /NUMBER_FORMATS\s*(?::\s*[^=\n]+)?=\s*get_args\(\s*NumberStyle\s*\)/,
           );
         },
       },
@@ -615,9 +632,15 @@ const TWIN_SUBJECTS: TwinSubject[] = [
       locator: /const ICON_FACE_KEYS[^=]*=\s*\{([\s\S]*?)\n\};/,
     },
     compare: (py, js) => {
+      // The canonical record key each stack emits differs (Python snake
+      // `color_opacity`, JS camel `colorOpacity`), so the cross-stack contract
+      // is the accepted SPELLINGS: an author spelling one side accepts the
+      // other must too.
+      const pySpellings = Object.values(pyFaceKeys(py)).flat().sort();
+      const jsSpellings = Object.values(jsFaceKeys(js)).flat().sort();
       assertCrossLangLiteral(
-        sortedRecord(pyFaceKeys(py)),
-        sortedRecord(jsFaceKeys(js)),
+        JSON.stringify(pySpellings),
+        JSON.stringify(jsSpellings),
         "face sub-key vocabulary",
       );
     },
@@ -627,7 +650,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
         run: () => {
           const py = pyFaceKeys(pyIconFaceBlock(readSource(PY_FACE)));
           const js = jsFaceKeys(jsIconFaceBlock(readSource(JS_FACE)));
-          expect(py.colorOpacity).toEqual(["colorOpacity", "color_opacity"]);
+          expect(py.color_opacity).toEqual(["color_opacity", "colorOpacity"]);
           expect(js.colorOpacity).toEqual(["colorOpacity", "color_opacity"]);
         },
       },
@@ -636,7 +659,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
         run: () => {
           expect(
             Object.keys(pyFaceKeys(pyMarkerFaceBlock(readSource(PY_FACE)))),
-          ).toEqual(["colorOpacity"]);
+          ).toEqual(["color_opacity"]);
           // The JS marker block aliases the icon key spec (`colorOpacity:
           // ICON_FACE_KEYS.colorOpacity`), so it is read by key name rather
           // than by an inline spellings array — same as its Python twin.
@@ -719,7 +742,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
     compare: (py, js) => {
       assertCrossLangLiteral(
         JSON.stringify(pyLiteralWords(py)),
-        JSON.stringify(jsObjectValues(js)),
+        JSON.stringify(jsObjectValues(js, ["DEFAULT"])),
         "heatmap aggregation words",
       );
     },
@@ -735,7 +758,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
   {
     name: "heatmap class count window",
     reason:
-      "the Python num_classes bound and the JS CLASS_COUNT table name one 2..9 window with one default",
+      "the Python numClasses bound and the JS CLASS_COUNT table name one 2..9 window with one default",
     py: {
       file: PY_HEATMAP_CONTROL,
       // The whole annotation fragment, not one number: the window and its
@@ -813,10 +836,11 @@ const TWIN_SUBJECTS: TwinSubject[] = [
   },
   {
     name: "search mode words",
-    reason: "the Python Search MODE literal and the JS MODE table name the same modes",
+    reason:
+      "the Python Search SearchType literal and the JS MODE table name the same modes",
     py: {
       file: PY_SEARCH,
-      locator: /MODE\s*=\s*Literal\[([^\]]+)\]/,
+      locator: /SearchType\s*=\s*Literal\[([^\]]+)\]/,
     },
     js: {
       file: JS_SEARCH_CONST,
@@ -841,10 +865,10 @@ const TWIN_SUBJECTS: TwinSubject[] = [
   {
     name: "export format words",
     reason:
-      "the Python Export FORMAT literal and the JS format table name the same formats",
+      "the Python Export ExportImageFormat literal and the JS format table name the same formats",
     py: {
       file: PY_EXPORT,
-      locator: /FORMAT\s*=\s*Literal\[([^\]]+)\]/,
+      locator: /ExportImageFormat\s*=\s*Literal\[([^\]]+)\]/,
     },
     js: {
       file: JS_EXPORT_CONST,
@@ -870,16 +894,16 @@ const TWIN_SUBJECTS: TwinSubject[] = [
     name: "declaration shell keys",
     reason:
       "the Python mode-shell key tuple and the JS border reader's KNOWN_KEYS accept one word set",
-    py: { file: PY_KEY, locator: /SHELL_KEYS = \(([\s\S]*?)\)/ },
+    py: { file: PY_KEY, locator: /class ShellKey\b[^\n]*\n([\s\S]*?)\n(?=class )/ },
     js: {
       file: JS_DECLARED_PARSE,
       locator: /KNOWN_KEYS: ReadonlySet<string> = new Set\(\[([\s\S]*?)\]\)/,
     },
     compare: (py, js) => {
-      // The Python tuple is the source and the JS set mirrors it; both are
-      // unordered, so compare sorted words - a missing or extra key fails.
+      // The Python StrEnum class is the source and the JS set mirrors it; both
+      // are unordered, so compare sorted words - a missing or extra key fails.
       assertCrossLangLiteral(
-        JSON.stringify(pyLiteralWords(py).sort()),
+        JSON.stringify(pyEnumBodyWords(py).sort()),
         JSON.stringify(pyLiteralWords(js).sort()),
         "declaration shell keys",
       );
@@ -888,7 +912,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
   {
     name: "declaration mode: follow_fill",
     reason: "the Python border mode word and the JS border reader accept one spelling",
-    py: { file: PY_KEY, locator: /MODE_FOLLOW_FILL = "(\w+)"/ },
+    py: { file: PY_KEY, locator: /FOLLOW_FILL = "(\w+)"/ },
     js: {
       file: JS_DECLARED_PARSE,
       locator: /DECLARED_BORDER_MODE_FOLLOW_FILL = "(\w+)"/,
@@ -897,7 +921,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
   {
     name: "declaration mode: value",
     reason: "the Python value mode word and the JS border reader accept one spelling",
-    py: { file: PY_KEY, locator: /MODE_VALUE = "(\w+)"/ },
+    py: { file: PY_KEY, locator: /VALUE = "(\w+)"/ },
     js: {
       file: JS_DECLARED_PARSE,
       locator: /DECLARED_BORDER_MODE_VALUE = "(\w+)"/,
@@ -906,7 +930,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
   {
     name: "declaration mode: solid",
     reason: "the Python solid mode word and the JS border reader accept one spelling",
-    py: { file: PY_KEY, locator: /MODE_SOLID = "(\w+)"/ },
+    py: { file: PY_KEY, locator: /SOLID = "(\w+)"/ },
     js: {
       file: JS_DECLARED_PARSE,
       locator: /DECLARED_BORDER_MODE_SOLID = "(\w+)"/,
@@ -916,7 +940,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
     name: "declaration mode: original",
     reason:
       "the Python original mode word and the JS border reader accept one spelling",
-    py: { file: PY_KEY, locator: /MODE_ORIGINAL = "(\w+)"/ },
+    py: { file: PY_KEY, locator: /ORIGINAL = "(\w+)"/ },
     js: {
       file: JS_DECLARED_PARSE,
       locator: /DECLARED_BORDER_MODE_ORIGINAL = "(\w+)"/,
@@ -926,7 +950,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
     name: "fill shell opacity key",
     reason:
       "the Python fill paint extra and the JS fill reader name the opacity sub-key the same",
-    py: { file: PY_KEY, locator: /^OPACITY_KEY = "(\w+)"/m },
+    py: { file: PY_KEY, locator: /^\s*OPACITY = "(\w+)"/m },
     js: {
       file: JS_DECLARED_FILL,
       locator: /KNOWN_KEYS: ReadonlySet<string> = new Set\(\[([\s\S]*?)\]\)/,
@@ -947,7 +971,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
       "the Python HeatmapControl default list and the JS palette vocabulary offer the same scheme names",
     py: {
       file: PY_HEATMAP_SPEC,
-      locator: /DEFAULT_SCHEMES: list\[str\] = \[([\s\S]*?)\]/,
+      locator: /DEFAULT_SCHEMES: tuple\[str, \.\.\.\] = \(([\s\S]*?)\)/,
     },
     js: {
       file: JS_PALETTE,
@@ -994,5 +1018,33 @@ describe("twin table hygiene", () => {
         "probe",
       ),
     ).toThrow(/probe: Python and JS twins diverged/);
+  });
+});
+
+describe("crossLangLiteral locator", () => {
+  it("returns the first capture group for a matching locator", () => {
+    expect(extractLiteral(PY_KEY, /VALUE = "(\w+)"/)).toBe("value");
+  });
+
+  it("goes RED when a locator matches nothing", () => {
+    // A locator that stops matching (the twin was renamed or restructured)
+    // must fail loudly, not assert against an empty string and pass.
+    expect(() => extractLiteral(PY_KEY, /__never_matches__/)).toThrow(
+      /crossLangLiteral: locator .* matched nothing in .*key\.py/,
+    );
+  });
+
+  it("goes RED when jsObjectValues finds a non-literal under a non-skipped key", () => {
+    // A vocabulary word written as a non-literal (e.g. a CONFIG read) must not
+    // silently vanish from the twin comparison.
+    expect(() => jsObjectValues('BAD: CONFIG.x,\nGOOD: "ok",')).toThrow(
+      /jsObjectValues: BAD has a non-literal value CONFIG\.x/,
+    );
+  });
+
+  it("allows an explicitly skipped non-literal entry", () => {
+    expect(
+      jsObjectValues('DEFAULT: CONFIG.agg,\nCOUNT: "count",', ["DEFAULT"]),
+    ).toEqual(["count"]);
   });
 });

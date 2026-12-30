@@ -923,7 +923,7 @@ describe("executor: carrier dispatch", () => {
         name: "D",
         role: "overlay",
         layer: paneCapableLayer(),
-        show: false,
+        isShown: false,
       },
     ]);
     setIntent(ui, "d", "opacity", 0.6);

@@ -3,6 +3,19 @@
 from __future__ import annotations
 
 import foliplus
+import foliplus._typing as typing_
+from foliplus import (
+    ExportControl,
+    FullscreenControl,
+    HeatmapControl,
+    MeasureControl,
+)
+from foliplus._typing import (
+    ControlPosition,
+    PositiveInt,
+    UnitInterval,
+    Zoom,
+)
 
 
 class TestVersion:
@@ -50,18 +63,16 @@ class TestVersion:
 
     def test_type_aliases_are_usable_in_annotations(self):
         """The aliases carry the constraints @validate enforces."""
-        from foliplus._typing import ControlPosition, Fraction, PositiveInt, Zoom
 
         assert "topleft" in ControlPosition.__args__  # Literal[...] membership
-        for alias in (Zoom, PositiveInt, Fraction):
+        for alias in (Zoom, PositiveInt, UnitInterval):
             assert hasattr(alias, "__metadata__")  # Annotated[...] alias
 
     def test_typing_helpers_are_internal(self):
         """The annotation aliases are not package attributes: they type the
         constructor signatures, nothing else re-exports them."""
-        import foliplus._typing as typing_
 
-        for name in ("ControlPosition", "Fraction", "PositiveInt", "Zoom"):
+        for name in ("ControlPosition", "PositiveInt", "UnitInterval", "Zoom"):
             assert hasattr(typing_, name), f"Missing alias: {name}"
             assert not hasattr(foliplus, name), f"Re-exported at the root: {name}"
 
@@ -71,12 +82,6 @@ class TestCDN:
 
     def test_cdn_urls_in_default_js(self):
         """All default_js URLs in controls with external dependencies follow expected format."""
-        from foliplus import (
-            ExportControl,
-            FullscreenControl,
-            HeatmapControl,
-            MeasureControl,
-        )
 
         for ctrl in (HeatmapControl, MeasureControl, ExportControl):
             assert len(ctrl.default_js) > 0, f"{ctrl.__name__} has no CDN deps"

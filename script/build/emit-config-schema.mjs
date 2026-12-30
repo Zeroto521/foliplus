@@ -130,7 +130,7 @@ const IMPORTS = [
 
 /** Shape leaf names → their TS type. Mirrors TS_PRIMITIVES on the Python
  *  side minus "any", which the shape validator never accepts: the names in
- *  TS_PRIMITIVE_NAMES. Only "bool", "array_string" and "array_number" need a
+ *  SHAPE_PRIMITIVES. Only "bool", "array_string" and "array_number" need a
  *  mapping, since TS spells those types `boolean`, `string[]` and `number[]`.
  *  The array leaves exist because an all-string list renders as a union:
  *  `["string"]` is the literal `"string"`, so an array needs its own name. */

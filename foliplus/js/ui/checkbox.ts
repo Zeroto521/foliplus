@@ -30,7 +30,7 @@ type TriState = "checked" | "unchecked" | "indeterminate";
 interface CheckboxOptions {
   /** Binary state when the box is not aggregating. Ignored when `triState`
    *  is given. */
-  checked?: boolean;
+  isChecked?: boolean;
   /** Tri-state when the box aggregates members (a role / folder header). */
   triState?: TriState;
   /** Accessible name. Omit when the consumer supplies its own label element
@@ -50,19 +50,19 @@ interface Checkbox {
   host: HTMLElement;
   /** The native input the primitive owns. */
   input: HTMLInputElement;
-  /** Repaint without firing onChange. Pass whichever of `checked` /
+  /** Repaint without firing onChange. Pass whichever of `isChecked` /
    *  `triState` / `ariaLabel` changed; omitted keys keep their value. */
   update: (next: {
-    checked?: boolean;
+    isChecked?: boolean;
     triState?: TriState;
     ariaLabel?: string | null;
   }) => void;
 }
 
 /** Resolve the tri-state an options object describes. `triState` wins over
- *  `checked` so an aggregate header stays explicit about the mix. */
-const resolveState = (opts: { checked?: boolean; triState?: TriState }): TriState =>
-  opts.triState ?? (opts.checked ? "checked" : "unchecked");
+ *  `isChecked` so an aggregate header stays explicit about the mix. */
+const resolveState = (opts: { isChecked?: boolean; triState?: TriState }): TriState =>
+  opts.triState ?? (opts.isChecked ? "checked" : "unchecked");
 
 /** Write one tri-state onto the input: the `checked` / `indeterminate` pair
  *  and `aria-checked` together, so the paint and the announcement agree. */
@@ -127,11 +127,11 @@ const createCheckbox = (opts: CheckboxOptions = {}): Checkbox => {
   });
 
   const update = (next: {
-    checked?: boolean;
+    isChecked?: boolean;
     triState?: TriState;
     ariaLabel?: string | null;
   }): void => {
-    if (next.checked !== undefined || next.triState !== undefined) {
+    if (next.isChecked !== undefined || next.triState !== undefined) {
       current = resolveState({ ...opts, ...next });
       paint(input, current);
     }

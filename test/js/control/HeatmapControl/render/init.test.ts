@@ -468,7 +468,7 @@ describe("manager.init — six-phase order and data flow", () => {
       off: vi.fn(),
     };
     const manager = new HeatmapManager(map, {
-      T: createScopedTranslator(window.CONFIG),
+      translate: createScopedTranslator(window.CONFIG),
       log: { warn: () => {}, error: () => {}, debug: () => {}, msg: (m: string) => m },
     });
     return { manager, map };

@@ -124,8 +124,8 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
   ctrl.on(ctrl.inp, "input", () => {
     ctrl.inp.placeholder =
       ctrl.mode === MODE.COORD
-        ? ctrl.T("coord_placeholder")
-        : ctrl.T("addr_placeholder");
+        ? ctrl.translate("coord_placeholder")
+        : ctrl.translate("addr_placeholder");
 
     if (ctrl.inp.value.trim().length === 0) {
       // Input cleared — show history immediately
@@ -187,7 +187,7 @@ const bindEvents = (ctrl: InteractionCtrl): (() => void) | void => {
           if (selected.onClick()) removePanel(ctrl);
           return;
         }
-        if (guardBlocked(map, ctrl.config.name, ctrl.T("blocked"))) return;
+        if (guardBlocked(map, ctrl.config.name, ctrl.translate("blocked"))) return;
         removePanel(ctrl);
         ctrl.mode === MODE.COORD ? searchCoord(ctrl, raw) : searchAddress(ctrl, raw);
       },

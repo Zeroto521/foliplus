@@ -505,7 +505,7 @@ interface FillAuthorScale {
   method?: "equal" | null;
 }
 
-/** What Python computed for one layer's author fill (CONFIG data[].fill_author). */
+/** What Python computed for one layer's author fill (CONFIG data[].fillAuthor). */
 interface FillAuthor {
   /** True when the layer paints at least two distinct colors. */
   perFeature: boolean;
@@ -521,7 +521,7 @@ interface FillAuthor {
   stops: string[];
   /** True when the layer paints more distinct colors than the strip samples,
    *  so `distinct` is a cap (the panel shows "64+"). */
-  capped?: boolean;
+  isCapped?: boolean;
   /** Absent when the author declared no scale for this layer, or when the
    *  scale's caption belonged to another layer (the panel then shows the strip
    *  without a field, and a stepped layer keeps its colors but not its levels
@@ -531,7 +531,7 @@ interface FillAuthor {
 
 /** An author-declared zoom range — the normalized
  *  `foliplus={"zoom_range": {...}}` layer declaration, carried from CONFIG
- *  `data[].zoom_range`.
+ *  `data[].zoomRange`.
  *
  *  One shape on both sides of the bridge (Python emits `{min, max}`, every
  *  read site consumes `{min, max}`), so no site converts it and no site can
@@ -568,13 +568,13 @@ interface LayerRecord {
   /** See {@link RegisterLayerOpts.opacityBake}. */
   opacityBake?: "commit" | "redraw";
   role: LayerRole;
-  /** Author's declared initial visibility — carried from CONFIG `data[].show`
+  /** Author's declared initial visibility — carried from CONFIG `data[].isShown`
    *  (Python's `item.show` on the folium Layer). Absent means the author did
    *  not declare one; the UI reads it through `?? true` (folium's own
    *  default) at the seed sites. This is the single source those seeds write
    *  into the UI's author-default overrides, replacing the old
    *  `snapshotAuthorVisible` inference from `map.hasLayer`. */
-  show?: boolean;
+  isShown?: boolean;
   paneName: string | null;
   /** The panes this layer paints into, in draw order. */
   paneSpecs: PaneSpec[];
@@ -614,7 +614,7 @@ interface LayerRecord {
   metaProvider?: (() => Record<string, string | number>) | null;
   /** Author's declarative per-feature fill (explore layers only). */
   fillAuthor?: FillAuthor | null;
-  /** Author's declared zoom range (CONFIG `data[].zoom_range`). Absent/null
+  /** Author's declared zoom range (CONFIG `data[].zoomRange`). Absent/null
    *  means the author declared nothing: the visibility policy stays
    *  unconstrained and the zoom-range row opens on the map's own range. A
    *  *policy* input (`inZoomRange`), never a carrier write — foliplus does not

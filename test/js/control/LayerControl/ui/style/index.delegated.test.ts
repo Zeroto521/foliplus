@@ -655,7 +655,7 @@ describe("LayerUI style panel", () => {
     toggle.dispatchEvent(new Event("change", { bubbles: true }));
 
     expect(apply).toHaveBeenCalledWith(
-      expect.objectContaining({ label: expect.objectContaining({ show: false }) }),
+      expect.objectContaining({ label: expect.objectContaining({ isShown: false }) }),
     );
   });
 
@@ -811,7 +811,7 @@ describe("LayerUI style panel", () => {
     const body = panelOf(item)!.querySelector(".foliplus-style-body") as HTMLElement;
     expect(body.classList.contains("foliplus-hidden")).toBe(false);
     expect(apply).toHaveBeenCalledWith(
-      expect.objectContaining({ label: expect.objectContaining({ show: true }) }),
+      expect.objectContaining({ label: expect.objectContaining({ isShown: true }) }),
     );
   });
 
@@ -834,7 +834,9 @@ describe("LayerUI style panel", () => {
     collideToggle.dispatchEvent(new Event("change", { bubbles: true }));
 
     expect(apply).toHaveBeenCalledWith(
-      expect.objectContaining({ label: expect.objectContaining({ collide: false }) }),
+      expect.objectContaining({
+        label: expect.objectContaining({ isCollisionAvoided: false }),
+      }),
     );
   });
 });

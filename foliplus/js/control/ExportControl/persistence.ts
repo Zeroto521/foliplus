@@ -23,7 +23,7 @@ import { nextFrame } from "#platform/throttle.js";
 import type { MapLike } from "#platform/type.js";
 
 // CONFIG is a free variable from the IIFE template wrapper (see BaseControl._template).
-const T = createScopedTranslator(CONFIG);
+const translate = createScopedTranslator(CONFIG);
 
 /** The record's one domain name: the stored envelope field, so the physical
  *  shape (`{version, data}`) is unchanged. */
@@ -139,7 +139,7 @@ const restoreFromSavedBounds = (m: ExportHost) => {
       se: { lat: m.savedBounds.se.lat, lng: m.savedBounds.se.lng },
     };
     m.lockCropBox(true);
-    map.foliplus!.hint.set(CONFIG.name, "restore", T("hint_restore"), {
+    map.foliplus!.hint.set(CONFIG.name, "restore", translate("hint_restore"), {
       duration: HINT_DURATION.MEDIUM,
     });
   });
@@ -153,7 +153,7 @@ const onMapChange = (m: ExportHost, skipHint?: boolean) => {
   // Always check pixel limit regardless of hint visibility.
   m.checkPixelLimit(newRect);
   // Update hint text on zoom (rect changes), skip on pan (rect unchanged).
-  if (!skipHint) m.showHintWithInfo(newRect, T("hint_locked"));
+  if (!skipHint) m.showHintWithInfo(newRect, translate("hint_locked"));
 };
 
 /** Disable map interactions while an export is in progress to prevent

@@ -15,7 +15,7 @@ import type { Logger } from "#platform/type.js";
 /** Structural slice of MeasureManager shared by the three method tables. */
 interface MeasureHost {
   map: L.Map;
-  T: (key: string) => string;
+  translate: (key: string) => string;
   log: Logger;
   config: ConfigMeasure;
   layerId: string;
@@ -29,8 +29,8 @@ interface MeasureHost {
   coordReadoutEvents: [string, L.LeafletEventHandlerFn][];
   scheduleLabelPlan: () => void;
   onLabelMapMove: (() => void) | null;
-  labelShow: boolean;
-  labelCollide: boolean;
+  isLabelShown: boolean;
+  isLabelCollisionAvoided: boolean;
   events: EventBus;
   editHandles: Map<string, EditHandle>;
   ctrl: HTMLElement | null;

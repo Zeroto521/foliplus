@@ -142,7 +142,7 @@ def describe(base: Any, bound: Bound) -> str:
 # bare Literal: wrapping it in ``Annotated`` would change what
 # ``ControlPosition.__args__`` exposes (a public contract) and drop the
 # runtime check ``@validate`` reads from a ``Literal``. The schema tag
-# therefore lives in ``_config_schema.SHARED`` next to the other shared
+# therefore lives in ``_config_schema.COMMON_SCHEMA`` next to the other shared
 # fields, where it belongs — the alias-metadata channel is for aliases
 # that are private to one control module.
 ControlPosition = Literal["topleft", "topright", "bottomleft", "bottomright"]
@@ -153,4 +153,6 @@ ControlPosition = Literal["topleft", "topright", "bottomleft", "bottomright"]
 # a single control is written inline at that parameter instead of living here.
 Zoom = Annotated[int, Bound(1, 18)]
 PositiveInt = Annotated[int, Bound(0, None, exclusive_low=True)]
-Fraction = Annotated[float, Bound(0.0, 1.0)]
+# A 0..1 float interval (border_opacity / fill_opacity / quality). Named
+# UnitInterval so it does not shadow the stdlib ``fractions.Fraction``.
+UnitInterval = Annotated[float, Bound(0.0, 1.0)]

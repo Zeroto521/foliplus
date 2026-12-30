@@ -17,16 +17,16 @@ from branca.element import Element
 from folium.map import FeatureGroup, Layer
 
 from foliplus._declaration import (
-    FILTER_KEY,
-    FOLDER_KEY,
-    LABEL_KEY,
-    ZOOM_RANGE_KEY,
+    DeclarationKey,
     warn_foliplus,
+)
+from foliplus._declaration.key import (
+    ConfKey,
 )
 from foliplus._folium_tree import children_of, parent_of
 
 from ._face import declared_icon, declared_marker
-from ._fill_author import fill_author, map_colormaps
+from ._fill_author import fill_author, mounted_colormaps
 from ._folder import _folder_key, warn_unclaimed_folders
 from ._layer import (
     declared_border,
@@ -39,7 +39,7 @@ from ._layer import (
     declared_zoom_range,
 )
 from ._opacity import declared_opacity
-from ._role import LAYER_ROLES, layer_role
+from ._role import layer_role
 
 if TYPE_CHECKING:
     from .control import LayerControl
@@ -148,8 +148,8 @@ def collect_layer_data(control: LayerControl) -> dict[str, object]:
             _warn_nested_folder(child, folder, reason)
     # The explore scales live on the map, not on the layer: read them once
     # for the whole pass, from the control's own parent chain (see
-    # map_colormaps). ``claimed`` keeps one scale per layer.
-    colormaps = map_colormaps(control)
+    # mounted_colormaps). ``claimed`` keeps one scale per layer.
+    colormaps = mounted_colormaps(control)
     claimed: set[int] = set()
 
     for item in candidates:
@@ -162,19 +162,19 @@ def collect_layer_data(control: LayerControl) -> dict[str, object]:
         seen.add(name)
 
         entry: dict[str, object] = {
-            "name": item.layer_name,
-            "id": name,
+            ConfKey.NAME: item.layer_name,
+            ConfKey.ID: name,
             # folium.overlay <-> foliplus role: the single mapping point
             # (see _role.py). overlay=True is a data layer, False a basemap.
-            "role": layer_role(item),
-            "show": bool(item.show),
+            ConfKey.ROLE: layer_role(item),
+            ConfKey.IS_SHOWN: bool(item.show),
         }
         author = fill_author(item, colormaps, claimed)
         if author is not None:
-            entry["fill_author"] = author
+            entry[ConfKey.FILL_AUTHOR] = author
         zoom_range = declared_zoom_range(item, item.layer_name)
         if zoom_range is not None:
-            entry[ZOOM_RANGE_KEY] = zoom_range
+            entry[DeclarationKey.ZOOM_RANGE] = zoom_range
         folder = declared_folder(item, item.layer_name)
         if folder is not None:
             if item in containers:
@@ -182,18 +182,18 @@ def collect_layer_data(control: LayerControl) -> dict[str, object]:
             elif item in nested:
                 _warn_nested_folder(item, folder, "a layer inside a container")
             else:
-                entry[FOLDER_KEY] = folder
+                entry[DeclarationKey.FOLDER] = folder
                 claimed_folders.add((layer_role(item), _folder_key(folder)))
         filter_decl = declared_filter(item, item.layer_name)
         if filter_decl is not None:
-            entry[FILTER_KEY] = filter_decl
+            entry[DeclarationKey.FILTER] = filter_decl
         # The label block is the one declaration the JavaScript panel does not
         # re-read off layer.options.foliplus: the normalized record is the
         # single channel (CONF data[].label), so a key the normalizer rejected
         # cannot reach the browser as an unvalidated label default.
         label_decl = declared_label(item, item.layer_name)
         if label_decl is not None:
-            entry[LABEL_KEY] = label_decl
+            entry[DeclarationKey.LABEL] = label_decl
         # A border declaration is read by the JS panel straight off
         # layer.options.foliplus (same channel as fill). Python's
         # only job here is the shape validation + one-time warning: a
@@ -236,8 +236,9 @@ def collect_layer_data(control: LayerControl) -> dict[str, object]:
     # the author can fix the name (never raise, never drop the entry).
     warn_unclaimed_folders(control.folders, claimed_folders)
 
-    # Stable ordering: overlays first, then base layers (matches JS enforceOrder).
-    # Overlay rows first, then base (matches JS enforceOrder). LAYER_ROLES is
-    # the one role vocabulary: the highest index (overlay) sorts first.
-    data.sort(key=lambda d: LAYER_ROLES.index(d["role"]), reverse=True)
-    return {"data": data}
+    # The data keeps the declaration order: writing order is the contract
+    # (CONF.data order is the only source). The overlay-first grouping is the
+    # JS side's job - resolve/view.ts splits the rows into rows[role] by
+    # ROLE_ORDER, so Python never re-orders here.
+    payload: dict[str, object] = {ConfKey.DATA: data}
+    return payload

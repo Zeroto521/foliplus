@@ -62,7 +62,9 @@ def _make_page(browser, tmp_path):
     LayerControl(locale="en").add_to(m)
     html = m.get_root().render()
     # Expose the control instance so the snippets can reach the row.
-    assert "new LayerControl(" in html, "LayerControl instantiation not found"
+    assert html.count("new LayerControl(") == 1, (
+        "expected exactly one LayerControl instantiation"
+    )
     html = _inject_layer_ctrl(html)
     page, errors = make_browser_page(browser, tmp_path, html, "zoom_declared")
     page.wait_for_selector(".foliplus-layer-ctrl", state="attached", timeout=10000)

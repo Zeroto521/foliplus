@@ -38,7 +38,7 @@ const render = (
   init: {
     values?: Values;
     available?: Available;
-    T?: (key: string) => string;
+    translate?: (key: string) => string;
   } = {},
 ) => {
   let values: Values | undefined = init.values ?? {};
@@ -50,7 +50,7 @@ const render = (
     values: () => values,
     available,
     apply,
-    T: init.T ?? ((key: string) => key),
+    translate: init.translate ?? ((key: string) => key),
     overlay: STUB_OVERLAY,
   });
   document.body.appendChild(result.root);
@@ -121,7 +121,7 @@ describe("renderLabelControls — body collapse", () => {
     fire(toggle, "change");
 
     expect(bodyOf(root).classList.contains("foliplus-hidden")).toBe(false);
-    expect(apply).toHaveBeenCalledWith({ show: true });
+    expect(apply).toHaveBeenCalledWith({ isShown: true });
   });
 
   it("collapses again when the toggle goes back off", () => {
@@ -149,7 +149,7 @@ describe("renderLabelControls — change dispatch", () => {
     const collide = inRoot<HTMLInputElement>(root, ".foliplus-style-collide-input");
     collide.checked = false;
     fire(collide, "change");
-    expect(apply).toHaveBeenCalledWith({ collide: false });
+    expect(apply).toHaveBeenCalledWith({ isCollisionAvoided: false });
   });
 
   it("binds color and size live and clamps the size on commit", () => {
@@ -275,10 +275,10 @@ describe("renderLabelControls — shared vocabulary", () => {
     };
     const { root } = render({
       values: { labelShow: true, labelCollide: true },
-      T: createTranslator({
+      translate: createTranslator({
         name: "AnyControl",
-        locale_code: "en",
-        locale_tables: asInvalidInput<LocaleTables | undefined>(null),
+        localeCode: "en",
+        localeTables: asInvalidInput<LocaleTables | undefined>(null),
       }),
     });
 

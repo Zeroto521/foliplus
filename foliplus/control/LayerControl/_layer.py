@@ -5,17 +5,7 @@ from collections.abc import Mapping
 from folium.map import Layer
 
 from foliplus._declaration import (
-    BORDER_KEY,
-    FILL_KEY,
-    FILTER_KEY,
-    FOLDER_KEY,
-    ICON_KEY,
-    ICON_SIZE_KEY,
-    LABEL_KEY,
-    MARKER_COLOR_KEY,
-    MARKER_KEY,
-    OPACITY_KEY,
-    ZOOM_RANGE_KEY,
+    DeclarationKey,
     expected_one_of,
     normalize_border,
     normalize_fill,
@@ -36,17 +26,17 @@ from foliplus._declaration import (
 #: CONF fact instead of the raw namespace.
 FOLIPLUS_KEYS = frozenset(
     {
-        FILL_KEY,
-        LABEL_KEY,
-        FILTER_KEY,
-        FOLDER_KEY,
-        ZOOM_RANGE_KEY,
-        BORDER_KEY,
-        MARKER_COLOR_KEY,
-        ICON_SIZE_KEY,
-        ICON_KEY,
-        MARKER_KEY,
-        OPACITY_KEY,
+        DeclarationKey.FILL,
+        DeclarationKey.LABEL,
+        DeclarationKey.FILTER,
+        DeclarationKey.FOLDER,
+        DeclarationKey.ZOOM_RANGE,
+        DeclarationKey.BORDER,
+        DeclarationKey.MARKER_COLOR,
+        DeclarationKey.ICON_SIZE,
+        DeclarationKey.ICON,
+        DeclarationKey.MARKER,
+        DeclarationKey.OPACITY,
     }
 )
 
@@ -120,7 +110,7 @@ def declared_zoom_range(item: Layer, layer_name: str) -> dict[str, int] | None:
     if namespace is None:
         return None
     return normalize_zoom_range(
-        namespace.get(ZOOM_RANGE_KEY),
+        namespace.get(DeclarationKey.ZOOM_RANGE),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
     )
@@ -144,7 +134,7 @@ def declared_folder(item: Layer, layer_name: str) -> str | None:
     if namespace is None:
         return None
     return normalize_folder(
-        namespace.get(FOLDER_KEY),
+        namespace.get(DeclarationKey.FOLDER),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
     )
@@ -167,10 +157,10 @@ def declared_filter(item: Layer, layer_name: str) -> dict[str, object] | None:
     if namespace is None:
         return None
     return normalize_layer_filter(
-        namespace.get(FILTER_KEY),
+        namespace.get(DeclarationKey.FILTER),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
-        source="foliplus['filter']",
+        source=f"foliplus[{DeclarationKey.FILTER!r}]",
     )
 
 
@@ -193,10 +183,10 @@ def declared_border(item: Layer, layer_name: str) -> dict[str, object] | None:
     if namespace is None:
         return None
     return normalize_border(
-        namespace.get(BORDER_KEY),
+        namespace.get(DeclarationKey.BORDER),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
-        source="foliplus['border']",
+        source=f"foliplus[{DeclarationKey.BORDER!r}]",
     )
 
 
@@ -219,10 +209,10 @@ def declared_fill(item: Layer, layer_name: str) -> dict[str, object] | None:
     if namespace is None:
         return None
     return normalize_fill(
-        namespace.get(FILL_KEY),
+        namespace.get(DeclarationKey.FILL),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
-        source="foliplus['fill']",
+        source=f"foliplus[{DeclarationKey.FILL!r}]",
     )
 
 
@@ -248,10 +238,10 @@ def declared_label(item: Layer, layer_name: str) -> dict[str, object] | None:
     if namespace is None:
         return None
     return normalize_label(
-        namespace.get(LABEL_KEY),
+        namespace.get(DeclarationKey.LABEL),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
-        source="foliplus['label']",
+        source=f"foliplus[{DeclarationKey.LABEL!r}]",
     )
 
 
@@ -278,10 +268,10 @@ def declared_marker_color(item: Layer, layer_name: str) -> str | None:
     if namespace is None:
         return None
     return normalize_marker_color(
-        namespace.get(MARKER_COLOR_KEY),
+        namespace.get(DeclarationKey.MARKER_COLOR),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
-        source="foliplus['marker_color']",
+        source=f"foliplus[{DeclarationKey.MARKER_COLOR!r}]",
     )
 
 
@@ -302,8 +292,8 @@ def declared_icon_size(item: Layer, layer_name: str) -> int | None:
     if namespace is None:
         return None
     return normalize_icon_size(
-        namespace.get(ICON_SIZE_KEY),
+        namespace.get(DeclarationKey.ICON_SIZE),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
-        source="foliplus['icon_size']",
+        source=f"foliplus[{DeclarationKey.ICON_SIZE!r}]",
     )

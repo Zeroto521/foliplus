@@ -43,11 +43,11 @@ class TestScaleControlConstructor:
 
     def test_default_params(self):
         ctrl = ScaleControl()
-        assert ctrl.show_zoom is True
+        assert ctrl.is_zoom_shown is True
 
     def test_custom_params(self):
-        ctrl = ScaleControl(show_zoom=False)
-        assert ctrl.show_zoom is False
+        ctrl = ScaleControl(is_zoom_shown=False)
+        assert ctrl.is_zoom_shown is False
 
 
 class TestScaleControlRendering:
@@ -59,14 +59,14 @@ class TestScaleControlRendering:
         html = render_control(ScaleControl())
         assert "leaflet-control-scale-line" in html
 
-    def test_show_zoom(self):
-        html = render_control(ScaleControl(show_zoom=True))
+    def test_is_zoom_shown(self):
+        html = render_control(ScaleControl(is_zoom_shown=True))
         assert "scale-zoom-label" in html
         assert "zoomend" in html
 
     def test_hide_zoom(self):
-        html = render_control(ScaleControl(show_zoom=False))
-        assert_config_value(html, "show_zoom", False)
+        html = render_control(ScaleControl(is_zoom_shown=False))
+        assert_config_value(html, "isZoomShown", False)
 
     def test_locale_zh(self):
         html = render_control(ScaleControl(locale="zh"))
@@ -83,9 +83,9 @@ class TestScaleControlRendering:
         html = render_control(ScaleControl())
         assert "bottomleft" in html
 
-    def test_show_zoom_false(self):
-        """scale still renders with show_zoom=False."""
-        html = render_control(ScaleControl(show_zoom=False))
+    def test_is_zoom_shown_false(self):
+        """scale still renders with is_zoom_shown=False."""
+        html = render_control(ScaleControl(is_zoom_shown=False))
         assert "foliplus-scale-wrap" in html
 
     def test_common_css_injected(self):
@@ -98,9 +98,9 @@ class TestScaleControlRendering:
 class TestScaleControlBrowser:
     """Browser-based smoke tests for ScaleControl."""
 
-    def _make_page(self, browser, tmp_path, show_zoom=True):
+    def _make_page(self, browser, tmp_path, is_zoom_shown=True):
         m = folium.Map(location=[26.08, 119.30], zoom_start=12)
-        ScaleControl(show_zoom=show_zoom).add_to(m)
+        ScaleControl(is_zoom_shown=is_zoom_shown).add_to(m)
         html = m.get_root().render()
         page, errors = make_browser_page(browser, tmp_path, html, "scale")
         page.wait_for_selector(".foliplus-scale-wrap", state="attached", timeout=10000)
@@ -118,8 +118,8 @@ class TestScaleControlBrowser:
             assert not errors, f"JS errors: {errors}"
 
     def test_zoom_label_visible(self, browser, tmp_path):
-        """Zoom label is visible when show_zoom=True."""
-        with use_page(self._make_page, browser, tmp_path, show_zoom=True) as (
+        """Zoom label is visible when is_zoom_shown=True."""
+        with use_page(self._make_page, browser, tmp_path, is_zoom_shown=True) as (
             page,
             errors,
         ):
@@ -128,8 +128,8 @@ class TestScaleControlBrowser:
             assert not errors, f"JS errors: {errors}"
 
     def test_zoom_label_hidden_when_disabled(self, browser, tmp_path):
-        """Zoom label is absent when show_zoom=False."""
-        with use_page(self._make_page, browser, tmp_path, show_zoom=False) as (
+        """Zoom label is absent when is_zoom_shown=False."""
+        with use_page(self._make_page, browser, tmp_path, is_zoom_shown=False) as (
             page,
             errors,
         ):
@@ -154,7 +154,7 @@ class TestScaleControlBrowser:
 
     def test_zoom_label_text(self, browser, tmp_path):
         """Zoom label shows 'Zoom Level: N' format."""
-        with use_page(self._make_page, browser, tmp_path, show_zoom=True) as (
+        with use_page(self._make_page, browser, tmp_path, is_zoom_shown=True) as (
             page,
             errors,
         ):
@@ -183,7 +183,7 @@ class TestScaleControlBrowser:
 
     def test_font_matches_attribution(self, browser, tmp_path):
         """Scale line and zoom label font matches attribution font."""
-        with use_page(self._make_page, browser, tmp_path, show_zoom=True) as (
+        with use_page(self._make_page, browser, tmp_path, is_zoom_shown=True) as (
             page,
             errors,
         ):
@@ -232,7 +232,7 @@ class TestScaleControlBrowser:
 
     def test_line_height_matches_attribution(self, browser, tmp_path):
         """Scale wrap and zoom label line-height matches attribution."""
-        with use_page(self._make_page, browser, tmp_path, show_zoom=True) as (
+        with use_page(self._make_page, browser, tmp_path, is_zoom_shown=True) as (
             page,
             errors,
         ):

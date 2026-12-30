@@ -43,8 +43,8 @@ const FullscreenControl = defineControl<never, ConfigFullscreen>({
 
     createIconButton({
       class: `${PANEL_CLASS.TOOL_BTN} ${CLASSES.ZOOM_IN}`,
-      title: this.T("zoom_in"),
-      ariaLabel: this.T("zoom_in"),
+      title: this.translate("zoom_in"),
+      ariaLabel: this.translate("zoom_in"),
       svg: SVGs.ICON_ZOOM_IN,
       parent: container,
       onclick: event => {
@@ -55,8 +55,8 @@ const FullscreenControl = defineControl<never, ConfigFullscreen>({
 
     createIconButton({
       class: `${PANEL_CLASS.TOOL_BTN} ${CLASSES.ZOOM_OUT}`,
-      title: this.T("zoom_out"),
-      ariaLabel: this.T("zoom_out"),
+      title: this.translate("zoom_out"),
+      ariaLabel: this.translate("zoom_out"),
       svg: SVGs.ICON_ZOOM_OUT,
       parent: container,
       onclick: event => {
@@ -72,15 +72,15 @@ const FullscreenControl = defineControl<never, ConfigFullscreen>({
 
     const fsBtn = createIconButton({
       class: `${PANEL_CLASS.TOOL_BTN} ${CLASSES.TOGGLE}`,
-      title: this.T("title"),
-      ariaLabel: this.T("title"),
+      title: this.translate("title"),
+      ariaLabel: this.translate("title"),
       svg: SVGs.ICON_MAXIMIZE,
       parent: container,
       onclick: event => {
         L.DomEvent.stopPropagation(event);
         toggleFullscreen(map, fsBtn, container, {
           config: this.config,
-          T: this.T,
+          translate: this.translate,
           signal,
         });
       },
@@ -99,12 +99,12 @@ const FullscreenControl = defineControl<never, ConfigFullscreen>({
       FULLSCREEN_CHANGE,
       buildFullscreenChangeHandler(map, fsBtn, container, {
         config: this.config,
-        T: this.T,
+        translate: this.translate,
       }),
     );
 
     // Pseudo mode is not the native Fullscreen API, so the browser has no Esc
-    // exit for it; with the default hide_self=True the toggle is hidden too,
+    // exit for it; with the default is_self_hidden=True the toggle is hidden too,
     // and the session would have no way out. Registered as the lowest-priority
     // Escape fallback: an open popup, an active measurement or a focused panel
     // shortcut keeps the first press, and native fullscreen keeps the
@@ -120,7 +120,7 @@ const FullscreenControl = defineControl<never, ConfigFullscreen>({
           handler: () =>
             exitPseudoOnEscape(map, fsBtn, container, {
               config: this.config,
-              T: this.T,
+              translate: this.translate,
             }),
         },
       ]),
@@ -134,7 +134,7 @@ const FullscreenControl = defineControl<never, ConfigFullscreen>({
     // Cleanups run while the mounting's signal is still live, so the in-flight
     // native paths see a release, not a torn-down map.
     //
-    // `hide_others` is undone unconditionally: after this control is gone,
+    // `is_others_hidden` is undone unconditionally: after this control is gone,
     // nothing else can ever clear the class it put on its siblings, so leaving
     // them hidden would outlive every session. A native session still running
     // is not worth keeping them hidden for — the browser's own exit has no

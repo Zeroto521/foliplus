@@ -32,7 +32,7 @@ _payload_mod = importlib.import_module(
 def test_multi_color_layer_carries_the_distinct_colors():
     meta = _meta(_geo(["#0d0887", "#f0f921"]))
 
-    assert meta["per_feature"] is True
+    assert meta["perFeature"] is True
     assert meta["distinct"] == 2
     assert meta["stops"] == ["#0d0887", "#f0f921"]
     assert "scale" not in meta
@@ -41,7 +41,7 @@ def test_multi_color_layer_carries_the_distinct_colors():
 def test_layer_without_the_property_has_no_fill_author():
     data = _conf(_render(_geo([None, None])))["data"][0]
 
-    assert "fill_author" not in data
+    assert "fillAuthor" not in data
 
 
 def test_continuous_scale_is_read_from_the_map():
@@ -53,7 +53,7 @@ def test_continuous_scale_is_read_from_the_map():
     assert meta["scale"]["kind"] == "continuous"
     # A paired scale's stops are domain order, so the record carries no
     # ordered flag: the bar trusts the shipped order.
-    assert "ordered" not in meta["scale"]
+    assert "isOrdered" not in meta["scale"]
     assert meta["scale"]["column"] == "score"
     assert meta["scale"]["vmin"] == 0
     assert meta["scale"]["vmax"] == 100
@@ -126,7 +126,7 @@ def test_a_scale_is_claimed_only_through_its_caption():
     # The caption names no property of the layer: no scale is claimed and no
     # column is named. The panel draws the colors the features carry.
     assert "scale" not in meta
-    assert meta["per_feature"] is True
+    assert meta["perFeature"] is True
     assert meta["stops"] == colors
 
 
@@ -150,9 +150,9 @@ def test_a_plain_layer_does_not_claim_another_layers_scale():
     html = _render(plain, explore, scales=(scale,))
     data = {entry["name"]: entry for entry in _conf(html)["data"]}
 
-    assert "scale" not in data["Plain"]["fill_author"]
-    assert data["Explore"]["fill_author"]["scale"]["column"] == "value"
-    assert "_column" not in data["Plain"]["fill_author"]
+    assert "scale" not in data["Plain"]["fillAuthor"]
+    assert data["Explore"]["fillAuthor"]["scale"]["column"] == "value"
+    assert "_column" not in data["Plain"]["fillAuthor"]
 
 
 def test_a_layer_whose_caption_matches_but_colors_do_not_is_not_claimed():
@@ -174,7 +174,7 @@ def test_a_layer_whose_caption_matches_but_colors_do_not_is_not_claimed():
 def test_no_scale_falls_back_to_the_color_set():
     meta = _meta(_geo(["#0d0887", "#6a00a8", "#b12a90"]))
 
-    assert meta["per_feature"] is True
+    assert meta["perFeature"] is True
     assert "scale" not in meta
     assert meta["stops"] == ["#0d0887", "#6a00a8", "#b12a90"]
 
@@ -191,9 +191,9 @@ def test_two_layers_sharing_a_caption_keep_their_own_scale():
     data = {entry["name"]: entry for entry in _conf(html)["data"]}
 
     for name in ("A", "B"):
-        assert data[name]["fill_author"]["scale"]["column"] == "score"
+        assert data[name]["fillAuthor"]["scale"]["column"] == "score"
     # The two folds must not collapse onto one scale: the stored strips differ.
-    assert data["A"]["fill_author"]["stops"] != data["B"]["fill_author"]["stops"]
+    assert data["A"]["fillAuthor"]["stops"] != data["B"]["fillAuthor"]["stops"]
 
 
 def test_a_scale_does_not_depend_on_the_layer_style_function():
@@ -203,7 +203,7 @@ def test_a_scale_does_not_depend_on_the_layer_style_function():
     layer.style_function = None  # type: ignore[assignment]
     meta = _meta(layer)
 
-    assert meta["per_feature"] is True
+    assert meta["perFeature"] is True
     assert meta["distinct"] == 2
 
 
@@ -213,9 +213,9 @@ def test_the_color_scan_samples_across_a_sorted_layer(monkeypatch):
     # and read the whole layer as a single color.
     meta = _meta(_geo(["#0d0887", "#6a00a8", "#b12a90", "#f0f921"]))
 
-    assert meta["per_feature"] is True
+    assert meta["perFeature"] is True
     assert meta["stops"] == ["#0d0887", "#b12a90"]
-    assert "capped" not in meta
+    assert "isCapped" not in meta
 
 
 def test_a_caption_sample_skips_values_the_scale_cannot_draw(monkeypatch):
@@ -230,7 +230,7 @@ def test_a_caption_sample_skips_values_the_scale_cannot_draw(monkeypatch):
         return None if calls["count"] == 1 else original(colormap, value)
 
     monkeypatch.setattr(_colormap_mod, "colormap_sample", flaky)
-    hits, total = _layer_control_mod.column_agreement(scale, rows, "score")
+    hits, total = _layer_control_mod.continuous_agreement(scale, rows, "score")
 
     # One feature could not be sampled: it neither counts nor breaks agreement.
     assert (hits, total) == (2, 2)
@@ -339,7 +339,7 @@ def test_scale_walk_ignores_nodes_without_children():
         _children = None
         _parent = None
 
-    assert _layer_control_mod.map_colormaps(Node()) == []
+    assert _layer_control_mod.mounted_colormaps(Node()) == []
 
 
 def test_scale_walk_follows_the_parent_chain_to_the_map():
@@ -351,7 +351,7 @@ def test_scale_walk_follows_the_parent_chain_to_the_map():
     control = foliplus.LayerControl()
     control.add_to(group)
 
-    assert _layer_control_mod.map_colormaps(control) == [scale]
+    assert _layer_control_mod.mounted_colormaps(control) == [scale]
 
 
 def test_scale_walk_keeps_stepped_scales_too():
@@ -359,18 +359,18 @@ def test_scale_walk_keeps_stepped_scales_too():
     stepped = branca_cm.StepColormap(["#440154", "#21918c"], index=[0, 1])
     stepped.add_to(page)
 
-    assert _layer_control_mod.map_colormaps(page) == [stepped]
+    assert _layer_control_mod.mounted_colormaps(page) == [stepped]
 
 
 def test_scale_walk_ignores_ordinary_children():
     page = folium.Map(location=[0, 0])
     page.add_child(Element("chrome"))
 
-    assert _layer_control_mod.map_colormaps(page) == []
+    assert _layer_control_mod.mounted_colormaps(page) == []
 
 
 def test_scale_walk_ends_at_a_root_without_a_parent():
-    assert _layer_control_mod.map_colormaps(Element("root")) == []
+    assert _layer_control_mod.mounted_colormaps(Element("root")) == []
 
 
 def test_scale_walk_terminates_on_a_parent_cycle():
@@ -379,7 +379,7 @@ def test_scale_walk_terminates_on_a_parent_cycle():
     first.add_child(second)
     second.add_child(first)
 
-    assert _layer_control_mod.map_colormaps(first) == []
+    assert _layer_control_mod.mounted_colormaps(first) == []
 
 
 def test_a_scale_without_stops_is_not_shipped(monkeypatch):
@@ -398,10 +398,10 @@ def test_a_scale_without_stops_is_not_shipped(monkeypatch):
 
 
 def test_more_than_the_strip_cap_is_capped(monkeypatch):
-    monkeypatch.setattr(_scale_mod, "FILL_AUTHOR_STOPS", 2)
+    monkeypatch.setattr(_scale_mod, "FILL_AUTHOR_STOP_COUNT", 2)
     meta = _meta(_geo(["#0d0887", "#f0f921", "#6a00a8"]))
 
-    assert meta["capped"] is True
+    assert meta["isCapped"] is True
     assert len(meta["stops"]) == 2
 
 
@@ -494,8 +494,8 @@ def test_affine_equivalent_columns_are_claimed_by_render_order():
     html = _render(plain, explore, scales=(scale,))
     data = {entry["name"]: entry for entry in _conf(html)["data"]}
 
-    assert data["Plain"]["fill_author"]["scale"]["column"] == "score"
-    assert "scale" not in data["Explore"]["fill_author"]
+    assert data["Plain"]["fillAuthor"]["scale"]["column"] == "score"
+    assert "scale" not in data["Explore"]["fillAuthor"]
 
 
 @pytest.mark.parametrize("k", [7, 8, 9])
@@ -534,7 +534,7 @@ def test_no_scale_many_distinct_colors_reads_as_continuous():
     # maximum is read as a continuous ramp: ship a {kind: continuous} so the
     # panel states Equal Interval (the honest statement that a LinearColormap
     # is an interval ramp). stops stay the sampled strip in feature-discovery
-    # order, so the record marks it "ordered": False — only a paired scale's
+    # order, so the record marks it "isOrdered": False — only a paired scale's
     # stops are domain order, and the bar must sort a discovery-order strip
     # (by lightness) instead of trusting it. column / vmin / vmax / method are
     # deliberately NOT written — a guess at the drive column and extent would
@@ -542,9 +542,9 @@ def test_no_scale_many_distinct_colors_reads_as_continuous():
     colors = ["#%06x" % (i * 0x111111) for i in range(12)]
     meta = _meta(_geo(colors))
 
-    assert meta["per_feature"] is True
+    assert meta["perFeature"] is True
     assert meta["distinct"] == 12
-    assert meta["scale"] == {"kind": "continuous", "ordered": False}
+    assert meta["scale"] == {"kind": "continuous", "isOrdered": False}
     assert "column" not in meta["scale"]
     assert "vmin" not in meta["scale"]
     assert "vmax" not in meta["scale"]
@@ -561,7 +561,7 @@ def test_no_scale_at_the_continuous_threshold_boundary():
     nine = ["#%06x" % (i * 0x111111) for i in range(9)]
     assert "scale" not in _meta(_geo(nine))
     ten = ["#%06x" % (i * 0x111111) for i in range(10)]
-    assert _meta(_geo(ten))["scale"] == {"kind": "continuous", "ordered": False}
+    assert _meta(_geo(ten))["scale"] == {"kind": "continuous", "isOrdered": False}
 
 
 def test_real_scale_high_cardinality_still_pairs():
@@ -576,7 +576,7 @@ def test_real_scale_high_cardinality_still_pairs():
     assert meta["scale"]["kind"] == "continuous"
     # Paired path: a real scale is the author's own declaration, its stops are
     # domain order, so no ordered flag is written.
-    assert "ordered" not in meta["scale"]
+    assert "isOrdered" not in meta["scale"]
     assert meta["scale"]["column"] == "score"
     assert meta["scale"]["vmin"] == 0
     assert meta["scale"]["vmax"] == 100

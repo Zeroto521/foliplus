@@ -6,17 +6,17 @@ import * as CONST from "#control/MeasureControl/const.js";
 import * as Export from "#control/MeasureControl/export/index.js";
 import { MarkerMode } from "#control/MeasureControl/mode/index.js";
 
-// This file asserts on bare locale-key strings (identity T/_): the export
+// This file asserts on bare locale-key strings (identity translate/_): the export
 // hint text is built by key concatenation, so scoped lookups would wrap the
 // keys and break the expectations. Pin translators explicitly.
-const identity = { T: (k: string) => k, _: (k: string) => k };
+const identity = { translate: (k: string) => k, _: (k: string) => k };
 
 vi.mock("#platform/locale.js", () => ({
   createTranslator: () => (k: string) => k,
   createScopedTranslator: () => (k: string) => k,
 }));
 
-window.CONFIG = { ...window.CONFIG, name: "MeasureControl", locale_code: "en" };
+window.CONFIG = { ...window.CONFIG, name: "MeasureControl", localeCode: "en" };
 
 const env = makeControlEnv(window.CONFIG, identity);
 
@@ -104,30 +104,30 @@ describe("Export.resolveExportFormat", () => {
 });
 
 describe("Export.currentExportFormat", () => {
-  it("returns the geojson record when CONFIG.export_format is missing", () => {
-    const prev = window.CONFIG.export_format;
-    delete window.CONFIG.export_format;
+  it("returns the geojson record when CONFIG.exportFormat is missing", () => {
+    const prev = window.CONFIG.exportFormat;
+    delete window.CONFIG.exportFormat;
     const meta = Export.currentExportFormat(env);
     expect(meta.ext).toBe("geojson");
     expect(meta.mime).toBe("application/geo+json");
     expect(typeof meta.serialize).toBe("function");
-    if (prev !== undefined) window.CONFIG.export_format = prev;
+    if (prev !== undefined) window.CONFIG.exportFormat = prev;
   });
 
-  it("returns the csv record for export_format: csv", () => {
-    const prev = window.CONFIG.export_format;
-    window.CONFIG.export_format = "csv";
+  it("returns the csv record for exportFormat: csv", () => {
+    const prev = window.CONFIG.exportFormat;
+    window.CONFIG.exportFormat = "csv";
     const meta = Export.currentExportFormat(env);
     expect(meta.ext).toBe("csv");
     expect(meta.mime).toBe("text/csv");
-    if (prev !== undefined) window.CONFIG.export_format = prev;
+    if (prev !== undefined) window.CONFIG.exportFormat = prev;
   });
 
-  it("falls back to geojson for an unknown CONFIG.export_format", () => {
-    const prev = window.CONFIG.export_format;
-    window.CONFIG.export_format = "unknown";
+  it("falls back to geojson for an unknown CONFIG.exportFormat", () => {
+    const prev = window.CONFIG.exportFormat;
+    window.CONFIG.exportFormat = "unknown";
     expect(Export.currentExportFormat(env).ext).toBe("geojson");
-    if (prev !== undefined) window.CONFIG.export_format = prev;
+    if (prev !== undefined) window.CONFIG.exportFormat = prev;
   });
 });
 
@@ -349,43 +349,43 @@ const stubDownload = () => {
 
 describe("Export.currentExportFormat — serialize hooks", () => {
   it("geojson serialize emits a FeatureCollection", () => {
-    const prev = window.CONFIG.export_format;
-    window.CONFIG.export_format = "geojson";
+    const prev = window.CONFIG.exportFormat;
+    window.CONFIG.exportFormat = "geojson";
     const json = Export.currentExportFormat(env).serialize(env, [markerData]);
-    if (prev !== undefined) window.CONFIG.export_format = prev;
+    if (prev !== undefined) window.CONFIG.exportFormat = prev;
     expect(JSON.parse(json).type).toBe("FeatureCollection");
   });
 
   it("csv serialize prefixes a BOM", () => {
-    const prev = window.CONFIG.export_format;
-    window.CONFIG.export_format = "csv";
+    const prev = window.CONFIG.exportFormat;
+    window.CONFIG.exportFormat = "csv";
     const csv = Export.currentExportFormat(env).serialize(env, [markerData]);
-    if (prev !== undefined) window.CONFIG.export_format = prev;
+    if (prev !== undefined) window.CONFIG.exportFormat = prev;
     expect(csv.charCodeAt(0)).toBe(0xfeff);
     // The BOM must not land inside the header row.
     expect(csv.slice(1).split("\n")[0]).toContain("id,type,name");
   });
 
   it("csv serialize output matches toCSV apart from the BOM", () => {
-    const prev = window.CONFIG.export_format;
-    window.CONFIG.export_format = "csv";
+    const prev = window.CONFIG.exportFormat;
+    window.CONFIG.exportFormat = "csv";
     const csv = Export.currentExportFormat(env).serialize(env, [markerData]);
-    if (prev !== undefined) window.CONFIG.export_format = prev;
+    if (prev !== undefined) window.CONFIG.exportFormat = prev;
     expect(csv.slice(1)).toBe(Export.toCsv(env, [markerData]));
   });
 
   it("serializers are pure — same input yields the same output", () => {
-    const prev = window.CONFIG.export_format;
+    const prev = window.CONFIG.exportFormat;
     const geo = Export.currentExportFormat;
-    window.CONFIG.export_format = "geojson";
+    window.CONFIG.exportFormat = "geojson";
     expect(geo(env).serialize(env, [markerData])).toBe(
       geo(env).serialize(env, [markerData]),
     );
-    window.CONFIG.export_format = "csv";
+    window.CONFIG.exportFormat = "csv";
     expect(geo(env).serialize(env, [markerData])).toBe(
       geo(env).serialize(env, [markerData]),
     );
-    if (prev !== undefined) window.CONFIG.export_format = prev;
+    if (prev !== undefined) window.CONFIG.exportFormat = prev;
   });
 });
 
@@ -589,13 +589,13 @@ describe("Export.csvEscape edge cases", () => {
 });
 
 describe("Export.currentExportFormat — CONFIG edge cases", () => {
-  it("falls back to geojson for null and undefined CONFIG.export_format", () => {
-    const prev = window.CONFIG.export_format;
-    window.CONFIG.export_format = null;
+  it("falls back to geojson for null and undefined CONFIG.exportFormat", () => {
+    const prev = window.CONFIG.exportFormat;
+    window.CONFIG.exportFormat = null;
     expect(Export.currentExportFormat(env).ext).toBe("geojson");
-    window.CONFIG.export_format = undefined;
+    window.CONFIG.exportFormat = undefined;
     expect(Export.currentExportFormat(env).ext).toBe("geojson");
-    if (prev !== undefined) window.CONFIG.export_format = prev;
+    if (prev !== undefined) window.CONFIG.exportFormat = prev;
   });
 });
 
@@ -606,7 +606,7 @@ describe("Export.handleExportClick", () => {
     measurements: MeasureData[] = [markerData],
     visible: MeasureData[] = measurements,
   ) => {
-    // Real manager over the fixture map: handleExportClick reads env/config/T/
+    // Real manager over the fixture map: handleExportClick reads env/config/translate/
     // log and the map hint — all real fields. `visibleMeasurements` is the
     // filter's view of the same rows, so pin it with a spy.
     const { manager } = makeManager({
@@ -620,7 +620,7 @@ describe("Export.handleExportClick", () => {
     dl = stubDownload();
     delete window.CONFIG.filename;
     window.CONFIG.filename = "meas";
-    delete window.CONFIG.export_format;
+    delete window.CONFIG.exportFormat;
   });
 
   afterEach(() => {
@@ -654,7 +654,7 @@ describe("Export.handleExportClick", () => {
     const [component, , text, opts] = mgr.map.foliplus.hint.set.mock.calls[0];
     expect(component).toBe("MeasureControl");
     expect(opts.duration).toBe(HINT_DURATION.LONG);
-    // The success text is two key concatenations — T() is the identity
+    // The success text is two key concatenations — translate() is the identity
     // function under the locale mock, so the keys are adjacent.
     expect(text).toBe("export_successexport_file");
     // No success is claimed without a file being written.
@@ -701,10 +701,10 @@ describe("Export.handleExportClick", () => {
     Export.handleExportClick(makeMgr())(new Event("click"));
     expect(dl.anchors[0].filename).toBe("meas.geojson");
 
-    window.CONFIG.export_format = "csv";
+    window.CONFIG.exportFormat = "csv";
     Export.handleExportClick(makeMgr())(new Event("click"));
     expect(dl.anchors[1].filename).toBe("meas.csv");
-    delete window.CONFIG.export_format;
+    delete window.CONFIG.exportFormat;
   });
 
   it("uses the declared filename prefix directly (contract field)", () => {

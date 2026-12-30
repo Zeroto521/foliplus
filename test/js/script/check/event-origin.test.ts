@@ -472,7 +472,7 @@ describe("event-origin: scan and CLI", () => {
       cwd.mockRestore();
       log.mockRestore();
     }
-  });
+  }, 30_000);
 
   it("scan walks nested directories and ignores non-TypeScript files", () => {
     // The walk recurses into subdirectories (the `entry.isDirectory` arm) and

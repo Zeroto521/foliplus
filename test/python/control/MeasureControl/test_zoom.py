@@ -27,13 +27,14 @@ def _conf(**kwargs: object) -> dict:
 def test_declared_zoom_range_reaches_conf():
     conf = _conf(zoom_range={"min": 8, "max": 12})
 
-    # The author-facing argument and the CONF key are one spelling now; the
-    # payload above is the whole contract (no second key to check).
-    assert conf["zoom_range"] == {"min": 8, "max": 12}
+    # The author-facing argument is snake_case; the CONF wire key is its
+    # camelCase form. The payload above is the whole contract (no second key
+    # to check).
+    assert conf["zoomRange"] == {"min": 8, "max": 12}
 
 
 def test_undeclared_zoom_range_is_null():
-    assert _conf()["zoom_range"] is None
+    assert _conf()["zoomRange"] is None
 
 
 @pytest.mark.parametrize(
@@ -52,7 +53,7 @@ def test_invalid_zoom_range_warns_and_is_treated_as_undeclared(declaration):
     with pytest.warns(UserWarning, match="MeasureControl"):
         conf = _conf(zoom_range=declaration)
 
-    assert conf["zoom_range"] is None
+    assert conf["zoomRange"] is None
 
 
 def test_a_repeated_construction_repeats_no_declaration_warning():

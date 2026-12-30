@@ -20,12 +20,12 @@ import type { LayerOverride, PersistedLayerState } from "#control/LayerControl/t
 
 const ann = (over: Record<string, unknown> = {}): LabelConfig =>
   asDouble<LabelConfig>({
-    show: true,
+    isShown: true,
     field: "name",
     color: "#333333",
     size: 12,
     format: "plain",
-    collide: true,
+    isCollisionAvoided: true,
     ...over,
   });
 

@@ -70,7 +70,7 @@ const UI_LOCAL_STATES: readonly UiLocalState[] = [
     reason: "persisted UI preference (section 13.4.1 criteria 1-4)",
   },
   {
-    state: "panelOpen",
+    state: "isPanelOpen",
     owner: "control/LayerControl/ui/panelOpen.ts",
     disposition: "layer-doc-ui",
     status: "implemented",

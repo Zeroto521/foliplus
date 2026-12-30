@@ -24,6 +24,7 @@ import pytest
 from conftest import feature_collection
 
 from foliplus import LayerControl
+from foliplus._declaration import normalize_layer_filter
 from foliplus.control.LayerControl._layer import (
     FOLIPLUS_KEYS,
     declared_border,
@@ -41,7 +42,11 @@ _EMPTY = json.dumps(feature_collection())
 
 
 def _render(*layers: folium.Layer) -> str:
-    m = folium.Map(location=[26.08, 119.30], zoom_start=12)
+    # No tiles= default: CONF.data is in writing order (the contract), so the
+    # auto-added basemap would be the first row and the declared layer the one
+    # under test is data[0] only without it. These tests are about the
+    # declared layer's declaration channel, not the basemap row.
+    m = folium.Map(location=[26.08, 119.30], zoom_start=12, tiles=None)
     for layer in layers:
         layer.add_to(m)
     LayerControl().add_to(m)
@@ -93,13 +98,13 @@ def test_declared_zoom_reaches_conf():
         "data"
     ][0]
 
-    assert entry["zoom_range"] == {"min": 8, "max": 12}
+    assert entry["zoomRange"] == {"min": 8, "max": 12}
 
 
 def test_undeclared_layer_has_no_zoom_key():
     entry = _conf(_render(_geo()))["data"][0]
 
-    assert "zoom_range" not in entry
+    assert "zoomRange" not in entry
 
 
 def test_the_old_zoom_key_is_unknown_and_ignored():
@@ -108,7 +113,7 @@ def test_the_old_zoom_key_is_unknown_and_ignored():
     with pytest.warns(UserWarning, match="unknown foliplus key 'zoom'"):
         html = _render(_geo(foliplus={"zoom": {"min": 8, "max": 12}}))
 
-    assert "zoom_range" not in _conf(html)["data"][0]
+    assert "zoomRange" not in _conf(html)["data"][0]
 
 
 def test_the_guide_unknown_key_example_is_the_real_output():
@@ -147,7 +152,7 @@ def test_other_foliplus_keys_stay_a_js_side_namespace():
         "data"
     ][0]
 
-    assert "zoom_range" not in entry
+    assert "zoomRange" not in entry
 
 
 def test_icon_url_declaration_stays_unknown_and_warns_once():
@@ -179,7 +184,7 @@ def test_invalid_zoom_is_dropped_with_a_warning(declaration):
         html = _render(_geo(foliplus=declaration))
 
     entry = _conf(html)["data"][0]
-    assert "zoom_range" not in entry
+    assert "zoomRange" not in entry
     # An invalid declaration is ignored, never fatal: the layer still renders.
     assert entry["name"] == "Declared"
 
@@ -237,10 +242,10 @@ def test_a_warning_points_at_the_calling_cell():
 
 def test_non_mapping_namespace_warns_once_and_is_ignored():
     with pytest.warns(UserWarning, match="expected a mapping") as record:
-        html = _render(_geo(foliplus=["zoom_range"]))
+        html = _render(_geo(foliplus=["zoomRange"]))
 
     assert len(record) == 1, [str(w.message) for w in record]
-    assert "zoom_range" not in _conf(html)["data"][0]
+    assert "zoomRange" not in _conf(html)["data"][0]
 
 
 def test_declared_zoom_does_not_touch_leaflet_zoom_options():
@@ -276,7 +281,7 @@ def test_non_mapping_fill_namespace_warns_and_is_ignored():
         html = _render(_geo(foliplus={"fill": "red"}))
 
     entry = _conf(html)["data"][0]
-    assert "zoom_range" not in entry
+    assert "zoomRange" not in entry
     assert entry["name"] == "Declared"
 
 
@@ -320,12 +325,12 @@ def test_label_key_reaches_the_layer_options() -> None:
     # Label is normalised into CONF like zoom_range/folder; the raw namespace
     # above stays on the layer options for folium, but it is not the read
     # channel anymore.
-    assert entry["label"] == {"field": "name", "show": True}
+    assert entry["label"] == {"field": "name", "is_shown": True}
 
 
 def test_declared_label_returns_the_normalized_record():
     layer = _geo(foliplus={"label": {"field": "name"}})
-    assert declared_label(layer, "Declared") == {"field": "name", "show": True}
+    assert declared_label(layer, "Declared") == {"field": "name", "is_shown": True}
 
 
 def test_declared_label_is_normalized_into_conf():
@@ -338,7 +343,7 @@ def test_declared_label_is_normalized_into_conf():
         "field": "name",
         "color": "#00ff00",
         "size": 32,
-        "show": True,
+        "isShown": True,
     }
 
 
@@ -595,7 +600,6 @@ def test_third_source_reuses_shared_normalizer():
     # the same AST as LayerControl, so a per-layer filter means the same thing
     # on every source. This is the proof the shared layer needs no third
     # source-specific branch.
-    from foliplus._declaration import normalize_layer_filter
 
     layer = _geo(
         name="Pop", foliplus={"filter": {"field": "pop", "min": 0, "max": 100}}

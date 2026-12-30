@@ -136,11 +136,11 @@ describe("attachDistanceUi", () => {
     window.CONFIG = {
       ...savedConf,
       name: "MeasureControl",
-      locale_tables: { en: { "MeasureControl.del_all": "AMBIENT del_all" } },
+      localeTables: { en: { "MeasureControl.del_all": "AMBIENT del_all" } },
     };
     try {
       const config = makeConfig({
-        locale_tables: { en: { "MeasureControl.del_all": "INJECTED del_all" } },
+        localeTables: { en: { "MeasureControl.del_all": "INJECTED del_all" } },
       });
       const mgr = makeMgr(config);
       UI.attachDistanceUi(mgr, makeOpts());
@@ -149,8 +149,8 @@ describe("attachDistanceUi", () => {
         c => (c[1] as L.MarkerOptions | undefined)?.title,
       );
       expect(titles).toEqual(["INJECTED del_all", "INJECTED del_all"]);
-      expect(mgr.T).toHaveBeenCalledWith("del_all");
-      expect(mgr.T).not.toHaveBeenCalledWith("del_node");
+      expect(mgr.translate).toHaveBeenCalledWith("del_all");
+      expect(mgr.translate).not.toHaveBeenCalledWith("del_node");
     } finally {
       window.CONFIG = savedConf;
     }
@@ -194,7 +194,7 @@ describe("attachDistanceUi", () => {
     middleDel._delClick();
 
     expect(iconEl.title).toBe("Delete measurement");
-    expect(mgr.T).toHaveBeenCalledWith("del_all");
+    expect(mgr.translate).toHaveBeenCalledWith("del_all");
   });
 
   it("registers a drag toggle so edit mode enables node drag directly", () => {

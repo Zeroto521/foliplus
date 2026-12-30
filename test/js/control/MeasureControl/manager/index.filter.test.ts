@@ -57,7 +57,7 @@ describe("MeasureManager — type filter", () => {
       CONST.MEASURE_MODE.DISTANCE,
       CONST.MEASURE_MODE.POLYGON,
     ]);
-    expect(enumOptionsOf(model)[0].label).toBe(manager.T("tool_marker"));
+    expect(enumOptionsOf(model)[0].label).toBe(manager.translate("tool_marker"));
     expect(model.filter).toBeUndefined();
     expect(model.kept).toBe(3);
     expect(model.total).toBe(3);

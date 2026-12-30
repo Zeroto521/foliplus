@@ -45,8 +45,8 @@ const LocateControl = defineControl<never, ConfigLocate>({
     const container = dom.el("div", { class: PANEL_CLASS.FOLD, parent: outer });
     this.btn = createIconButton({
       class: `${PANEL_CLASS.TOOL_BTN} ${CLASSES.LOCATE_BTN}`,
-      title: this.T("title"),
-      ariaLabel: this.T("title"),
+      title: this.translate("title"),
+      ariaLabel: this.translate("title"),
       svg: BTN_HTML,
       parent: container,
       onclick: event => {

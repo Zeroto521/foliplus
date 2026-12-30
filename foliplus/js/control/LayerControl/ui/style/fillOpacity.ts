@@ -51,7 +51,7 @@ const buildFillOpacityInput = (
     max: 100,
     step: 1,
     className: CONST.CLASSES.STYLE_FILL_OPACITY_NUMBER,
-    ariaLabel: withUnit(ui.T("style_fill_opacity"), unitOf(ui._, "pct")),
+    ariaLabel: withUnit(ui.translate("style_fill_opacity"), unitOf(ui._, "pct")),
     unitSuffix: unitOf(ui._, "pct"),
   });
 };

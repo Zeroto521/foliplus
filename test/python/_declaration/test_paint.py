@@ -17,7 +17,7 @@ from foliplus._declaration import (
     enum_atom,
     json_number,
     normalize_border,
-    normalize_declared_filter,
+    normalize_control_filter,
     normalize_fill,
     normalize_folder,
     normalize_icon_size,
@@ -29,6 +29,7 @@ from foliplus._declaration import (
     warn_foliplus,
     zoom_level,
 )
+from foliplus._declaration.paint import trim_declared_string
 
 
 class TestNormalizeBorder:
@@ -167,7 +168,6 @@ class TestNormalizeBorder:
     def test_a_padded_color_is_trimmed_with_the_shared_set(self) -> None:
         # The same shared trim the JS reader uses: host whitespace, BOM and CJK
         # spaces are the same declared colour on both stacks.
-        from foliplus._declaration.paint import trim_declared_string
 
         for raw in [" #f00 ", "\ufeff#f00", "\u2003#f00", "#f00\u3000"]:
             assert trim_declared_string(raw) == "#f00"

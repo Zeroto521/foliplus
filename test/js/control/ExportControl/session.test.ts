@@ -287,7 +287,7 @@ describe("sessionMethods — download paths", () => {
       ...window.CONFIG,
       name: "ExportControl",
       filename: "test-map",
-      export_format: "png",
+      exportFormat: "png",
       timeout: 7500,
     };
   });
@@ -314,8 +314,8 @@ describe("sessionMethods — download paths", () => {
     }
   });
 
-  it("onRenderSuccess with export_format=geotiff calls downloadGeoTiff", async () => {
-    window.CONFIG = { ...window.CONFIG, export_format: "geotiff" };
+  it("onRenderSuccess with exportFormat=geotiff calls downloadGeoTiff", async () => {
+    window.CONFIG = { ...window.CONFIG, exportFormat: "geotiff" };
     manager.cropState!.geoBounds = {
       nw: { lat: 41.0, lng: -75.0 },
       se: { lat: 40.0, lng: -74.0 },
@@ -344,9 +344,9 @@ describe("sessionMethods — download paths", () => {
     ["jpeg", "image/jpeg", "test-map.jpeg"],
     ["webp", "image/webp", "test-map.webp"],
   ])(
-    "onRenderSuccess with export_format=%s encodes and names the file from the FORMAT table",
+    "onRenderSuccess with exportFormat=%s encodes and names the file from the FORMAT table",
     async (exportFormat, mime, filename) => {
-      window.CONFIG = { ...window.CONFIG, export_format: exportFormat };
+      window.CONFIG = { ...window.CONFIG, exportFormat };
       const toBlobCalls: unknown[][] = [];
       const origToBlob = HTMLCanvasElement.prototype.toBlob;
       HTMLCanvasElement.prototype.toBlob = function (

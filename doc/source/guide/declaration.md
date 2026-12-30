@@ -16,7 +16,7 @@ instead of taking the page down.
 
 The namespace is read two ways. `zoom_range`, `folder`, `label` and
 `filter` are normalized on the Python side into the panel's CONF facts
-(`data[].zoom_range`, `data[].folder`, `data[].label` and `data[].filter`).
+(`data[].zoomRange`, `data[].folder`, `data[].label` and `data[].filter`).
 `fill`, `border`, `marker_color`, `icon_size`, `opacity`,
 `icon` and `marker` are consumed by the JavaScript panel straight off
 `layer.options.foliplus`; Python validates their shape and warns once at
@@ -63,17 +63,17 @@ The recognized keys are:
 <!-- prettier-ignore -->
 | Key | Python constant | Detail |
 | --- | --- | --- |
-| `zoom_range` | `ZOOM_RANGE_KEY` | {ref}`zoom_range` |
-| `folder` | `FOLDER_KEY` | {ref}`folder` |
-| `fill` | `FILL_KEY` | {ref}`fill` |
-| `label` | `LABEL_KEY` | {ref}`label` |
-| `filter` | `FILTER_KEY` | {ref}`filter` |
-| `border` | `BORDER_KEY` | {ref}`border` |
-| `marker_color` | `MARKER_COLOR_KEY` | {ref}`marker_color` |
-| `icon_size` | `ICON_SIZE_KEY` | {ref}`icon_size` |
-| `opacity` | `OPACITY_KEY` | {ref}`opacity` |
-| `icon` | `ICON_KEY` | {ref}`icon_face` |
-| `marker` | `MARKER_KEY` | {ref}`icon_face` |
+| `label` | `DeclarationKey.LABEL` | {ref}`label` |
+| `fill` | `DeclarationKey.FILL` | {ref}`fill` |
+| `filter` | `DeclarationKey.FILTER` | {ref}`filter` |
+| `border` | `DeclarationKey.BORDER` | {ref}`border` |
+| `zoom_range` | `DeclarationKey.ZOOM_RANGE` | {ref}`zoom_range` |
+| `folder` | `DeclarationKey.FOLDER` | {ref}`folder` |
+| `marker_color` | `DeclarationKey.MARKER_COLOR` | {ref}`marker_color` |
+| `icon_size` | `DeclarationKey.ICON_SIZE` | {ref}`icon_size` |
+| `opacity` | `DeclarationKey.OPACITY` | {ref}`opacity` |
+| `icon` | `DeclarationKey.ICON` | {ref}`icon_face` |
+| `marker` | `DeclarationKey.MARKER` | {ref}`icon_face` |
 <!-- declaration-keys-end -->
 
 An unknown key warns once and is ignored:
@@ -379,7 +379,7 @@ marker is an icon and has no fill to repaint.
 Declares the layer's feature text labels.
 
 ```python
-gdf.explore(foliplus={"label": {"field": "name", "collide": False}})
+gdf.explore(foliplus={"label": {"field": "name", "is_collision_avoided": False}})
 ```
 
 **Shape**: a mapping. `field` names the property to label; declaring it
@@ -390,11 +390,11 @@ turns the labels on. The optional keys:
 | `format`  | `auto`                     | `auto` / `int` / `comma` / `percent`          |
 | `color`   | `#ffffff`                  | hex only; `#rgb` normalized to `#rrggbb`      |
 | `size`    | `11` px                    | clamped to 6-32 px                            |
-| `collide` | page-level `label_collide` | whether labels take part in overlap avoidance |
-| `show`    | `True` once field declared | explicit on/off                               |
+| `is_collision_avoided` | page-level `is_label_collision_avoided` | whether labels take part in overlap avoidance |
+| `is_shown`    | `True` once field declared | explicit on/off                               |
 
 **Behavior**: declaring a field turns the layer's labels on (the built-in
-default is off). An explicit `show: false` names a field for the panel's
+default is off). An explicit `is_shown: false` names a field for the panel's
 starting point while keeping the map clean. Labels from different layers never
 avoid each other — the layers are stacked, so an upper layer simply covers the
 lower one's; the style panel overrides this per layer.
@@ -579,22 +579,24 @@ The declaration is a UI default for the panel's slider.
 
 The `icon` face declaration sets the marker **icon face** as read-time defaults:
 `glyph` (a FontAwesome name), `color` (a CSS hex for the glyph) and
-`colorOpacity` (a 0-100 integer percent, the glyph alpha). The `marker` face
-declaration carries the **chassis** alpha only (`colorOpacity`); the chassis
+`color_opacity` (a 0-100 integer percent, the glyph alpha). The `marker` face
+declaration carries the **chassis** alpha only (`color_opacity`); the chassis
 color is the `marker_color` key's business.
 
-Both spellings of the multi-word sub-key are accepted — `colorOpacity` and
-the Python `color_opacity` — and both sides normalize to `colorOpacity`
-(folium camelizes every option key at render time, so a rendered map only ever
-carries the camelCase form; the snake spelling is accepted for hand-built
-namespaces). The accepted sub-keys are exactly:
+Both spellings of the multi-word sub-key are accepted — the Python
+`color_opacity` and `colorOpacity` (folium camelizes every option key at render
+time, so a rendered map only ever carries the camelCase form; the snake spelling
+is accepted for hand-built namespaces). Python normalizes to the snake
+`color_opacity` as its canonical record key, the JS panel reader to the camel
+`colorOpacity`; both stacks accept the same two spellings. The accepted sub-keys
+are exactly:
 
 | Face     | Sub-key        | Type         | Meaning                 |
 | -------- | -------------- | ------------ | ----------------------- |
 | `icon`   | `glyph`        | str          | FontAwesome glyph name. |
 | `icon`   | `color`        | str (`#hex`) | Glyph color.           |
-| `icon`   | `colorOpacity` | int 0-100    | Glyph alpha.            |
-| `marker` | `colorOpacity` | int 0-100    | Marker chassis alpha.   |
+| `icon`   | `color_opacity` | int 0-100    | Glyph alpha (`colorOpacity` also accepted). |
+| `marker` | `color_opacity` | int 0-100    | Marker chassis alpha (`colorOpacity` also accepted). |
 
 ```python
 gdf.explore(
@@ -634,11 +636,11 @@ the authoring layer.
 ```python
 gdf.explore(foliplus={"icon": {"colour": "#ff0000"}})
 # LayerControl: layer '...' declares foliplus['icon']['colour'] as an unknown
-#   icon sub-key 'colour'; expected one of ['glyph', 'color', 'colorOpacity'] - ignored
+#   icon sub-key 'colour'; expected one of ['glyph', 'color', 'color_opacity'] - ignored
 ```
 
 A `glyph` must be a non-empty string, a `color` a `#rgb` / `#rrggbb` hex,
-and a `colorOpacity` a whole number from 0 to 100; a value of the wrong shape
+and a `color_opacity` a whole number from 0 to 100; a value of the wrong shape
 warns once, is dropped, and leaves the rest of the face in effect.
 
 (icon_source)=

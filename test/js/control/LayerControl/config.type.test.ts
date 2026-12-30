@@ -10,15 +10,15 @@ describe("LayerControl config narrowing", () => {
     const wide: LayerUIEnv = {
       config: {
         name: "LayerControl",
-        label_collide: true,
-        collapse_on_outside: true,
-        icon_prefix: "fa-regular",
+        isLabelCollisionAvoided: true,
+        isCollapsedOnOutside: true,
+        iconPrefix: "fa-regular",
         folders: null,
         roles: null,
-        // @ts-expect-error icon_prefix is a required literal union
+        // @ts-expect-error iconPrefix is a required literal union
         icon_prefux: "fa-solid",
       },
-      T: key => key,
+      translate: key => key,
       _: key => key,
       log: createLogger("LayerControl"),
     };

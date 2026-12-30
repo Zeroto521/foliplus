@@ -95,7 +95,7 @@ interface SchemePickerOptions {
     rank: number;
   };
   /** Accessible name for the trigger. Consumers pass their localized text
-   *  (e.g. `T("scheme")`); the factory stays locale-free. */
+   *  (e.g. `translate("scheme")`); the factory stays locale-free. */
   label?: string;
   /** Display label for a scheme name, for pickers whose vocabulary includes a
    *  consumer-owned entry (e.g. the author palette). Defaults to the name. */

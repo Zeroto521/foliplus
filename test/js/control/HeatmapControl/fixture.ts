@@ -44,7 +44,7 @@ const makeConfig = configFactoryFor("HeatmapControl", {
   schemes: ["Reds", "Blues", "Greens"],
   // Locale tables normally arrive inside CONFIG from the Python bridge; provide
   // the keys the hint assertions rely on so the scoped translator resolves.
-  locale_tables: {
+  localeTables: {
     en: {
       "HeatmapControl.no_layer": "No point layers found",
       "HeatmapControl.no_layercontrol": "HeatmapControl requires LayerControl",
@@ -63,7 +63,7 @@ const makeConfig = configFactoryFor("HeatmapControl", {
  *  needs the global `map` to resolve a real LayerApi must restore it after
  *  construction — the manager's own reads go through `this.map`. */
 function installHeatmapGlobals(confOverrides: Partial<ComponentConfig> = {}) {
-  // Mutate in place — module-level `T = createScopedTranslator(CONFIG)` captured
+  // Mutate in place — module-level `translate = createScopedTranslator(CONFIG)` captured
   // the setup-time object; replacing window.CONFIG would strand that reference
   // on SearchControl and meta keys would resolve to the wrong prefix.
   // `confOverrides` wins last so a test can omit/replace a key (including
@@ -188,7 +188,7 @@ function makeManager(
   if (opts?.pureStub) ensureLayerApi(map);
   else configureTestFilterStore(map);
   const manager = new HeatmapManager(map, {
-    T: createScopedTranslator(window.CONFIG),
+    translate: createScopedTranslator(window.CONFIG),
     log: { warn: () => {}, error: () => {}, debug: () => {}, msg: (m: string) => m },
     filterFrame: filterFrame ?? SYNC_FILTER_FRAME,
   });
@@ -216,7 +216,7 @@ function makeManagerOn(
   configureTestFilterStore(map);
   configureTestFilterStore(map);
   const manager = new HeatmapManager(map, {
-    T: createScopedTranslator(window.CONFIG),
+    translate: createScopedTranslator(window.CONFIG),
     log: { warn: () => {}, error: () => {}, debug: () => {}, msg: (m: string) => m },
     filterFrame: SYNC_FILTER_FRAME,
   });
@@ -245,7 +245,7 @@ function makeCtrl(
       return () => target.removeEventListener(type, fn);
     },
     config,
-    T: createScopedTranslator(config),
+    translate: createScopedTranslator(config),
     _: createTranslator(config),
     ctrl: document.createElement("div"),
     schemePicker: null,
@@ -410,7 +410,7 @@ export function setupWithPoints(
   m.numClasses = 6;
   m.method = "jenks";
   m.scheme = "Reds";
-  m.labelShow = false;
+  m.isLabelShown = false;
   vi.spyOn(m, "redrawHeatmap").mockImplementation(() => {});
   const container = document.createElement("div");
   // jsdom reports 0 layout size; the old plain-object stub answered 800x600.

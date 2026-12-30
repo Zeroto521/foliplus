@@ -132,15 +132,15 @@ describe("resetState — CONTRACT fields", () => {
     m.method = "quantile";
     m.scheme = "Greens";
     m.numClasses = 9;
-    // CONFIG.agg/num_classes/method/color_scheme are CONTRACT fields: the
+    // CONFIG.agg/numClasses/method/colorScheme are CONTRACT fields: the
     // Python layer writes them, so resetState copies them verbatim. An
     // undefined value passes through (the page is broken, not defaulted).
     m.resetState(
       asDouble<ConfigHeatmap>({
         agg: "sum",
-        num_classes: 5,
+        numClasses: 5,
         method: "equal",
-        color_scheme: "Blues",
+        colorScheme: "Blues",
       }),
     );
     expect(m.agg).toBe("sum");
@@ -171,7 +171,7 @@ describe("HeatmapManager — versioned persisted config", () => {
       m.numClasses = 4;
       m.borderWeight = 2;
       m.borderColor = "#ff0000";
-      m.labelShow = true;
+      m.isLabelShown = true;
       m.labelFormat = "comma";
       m.field = "price";
 
@@ -237,16 +237,16 @@ describe("HeatmapManager — versioned persisted config", () => {
     });
 
     it("returns the current-envelope record's payload", () => {
-      const cfg = {
+      const config = {
         version: CONST.RECORD_VERSION,
         layerId: "x",
         agg: "sum",
         method: "jenks",
       };
       const m = managerReading(
-        JSON.stringify({ version: CONST.RECORD_VERSION, data: cfg }),
+        JSON.stringify({ version: CONST.RECORD_VERSION, data: config }),
       );
-      expect(m.loadSavedConfig()).toEqual(cfg);
+      expect(m.loadSavedConfig()).toEqual(config);
     });
 
     it("discards a pre-envelope flat record instead of applying it", () => {
@@ -365,7 +365,7 @@ describe("HeatmapManager — versioned persisted config", () => {
         numClasses: 5,
         borderWeight: 3,
         borderColor: "#00ff00",
-        labelShow: true,
+        isLabelShown: true,
         labelFormat: "percent",
         field: "properties.qty",
       } as Parameters<typeof m.applySavedConfig>[0]);
@@ -376,7 +376,7 @@ describe("HeatmapManager — versioned persisted config", () => {
       expect(m.numClasses).toBe(5);
       expect(m.borderWeight).toBe(3);
       expect(m.borderColor).toBe("#00ff00");
-      expect(m.labelShow).toBe(true);
+      expect(m.isLabelShown).toBe(true);
       expect(m.labelFormat).toBe("percent");
       // No prefix rewrite: the caller's stored field is applied verbatim.
       expect(m.field).toBe("properties.qty");
@@ -486,7 +486,7 @@ describe("HeatmapManager — versioned persisted config", () => {
       m1.numClasses = 3;
       m1.borderWeight = 0.5;
       m1.borderColor = "#111111";
-      m1.labelShow = true;
+      m1.isLabelShown = true;
       m1.field = "value";
       fsRestore(m1, m1.layerId, "r1", {
         kind: "atom",
@@ -520,7 +520,7 @@ describe("HeatmapManager — versioned persisted config", () => {
       expect(m2.numClasses).toBe(3);
       expect(m2.borderWeight).toBe(0.5);
       expect(m2.borderColor).toBe("#111111");
-      expect(m2.labelShow).toBe(true);
+      expect(m2.isLabelShown).toBe(true);
       expect(m2.field).toBe("value");
       // The ownership flag and the per-source filter travel together: the
       // reloaded manager must not let the declaration overwrite either.
@@ -535,7 +535,7 @@ describe("HeatmapManager — versioned persisted config", () => {
 
     it("preserves falsy values (false / 0) through save → load → apply", () => {
       const m1 = makeManager();
-      m1.labelShow = false;
+      m1.isLabelShown = false;
       m1.borderWeight = 0;
       m1.saveConfig();
 
@@ -544,7 +544,7 @@ describe("HeatmapManager — versioned persisted config", () => {
       expect(loaded).not.toBeNull();
       m2.applySavedConfig(loaded!);
 
-      expect(m2.labelShow).toBe(false);
+      expect(m2.isLabelShown).toBe(false);
       expect(m2.borderWeight).toBe(0);
     });
   });

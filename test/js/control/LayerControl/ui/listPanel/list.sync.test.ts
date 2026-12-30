@@ -1180,9 +1180,9 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     // no_base_map_label when zero basemaps are visible — either is correct
     // for a base header, the overlay label never is.
     expect(
-      baseHeader!.textContent.includes(ui.T("base_map_label")) ||
-        baseHeader!.textContent.includes(ui.T("no_base_map_label")),
+      baseHeader!.textContent.includes(ui.translate("base_map_label")) ||
+        baseHeader!.textContent.includes(ui.translate("no_base_map_label")),
     ).toBe(true);
-    expect(baseHeader!.textContent).not.toContain(ui.T("data_layer_label"));
+    expect(baseHeader!.textContent).not.toContain(ui.translate("data_layer_label"));
   });
 });

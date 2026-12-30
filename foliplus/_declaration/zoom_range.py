@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 import numbers
-from typing import Any
 
-from .key import ZOOM_RANGE_KEY
+from .key import DeclarationKey, ZoomRangeKey
 from .reader import make_rejector, require_mapping
 
 
@@ -48,7 +47,9 @@ def normalize_zoom_range(
     if raw is None:
         return None
 
-    reject = make_rejector(owner, subject, kind=ZOOM_RANGE_KEY, source=source)
+    reject = make_rejector(
+        owner, subject, kind=DeclarationKey.ZOOM_RANGE, source=source
+    )
 
     raw = require_mapping(raw, reject)
     if raw is None:
@@ -56,19 +57,26 @@ def normalize_zoom_range(
     # ``key=repr`` keeps a mixed-type payload (``{1: ..., "min": ...}``) from
     # raising inside ``sorted``: a malformed declaration warns, it never takes
     # the page down.
-    extra = sorted((key for key in raw if key not in {"min", "max"}), key=repr)
+    extra = sorted(
+        (key for key in raw if key not in {ZoomRangeKey.MIN, ZoomRangeKey.MAX}),
+        key=repr,
+    )
     if extra:
-        reject(f"with unknown key(s) {extra}; expected only min and max")
+        message = f"with unknown key(s) {extra}; expected only min and max"
+        reject(message, message)
         return None
-    raw_lo, raw_hi = raw.get("min"), raw.get("max")
+    raw_lo, raw_hi = raw.get(ZoomRangeKey.MIN), raw.get(ZoomRangeKey.MAX)
     lo, hi = zoom_level(raw_lo), zoom_level(raw_hi)
     if lo is None:
-        reject(f"with a non-integer min={raw_lo!r}")
+        message = f"with a non-integer min={raw_lo!r}"
+        reject(message, message)
         return None
     if hi is None:
-        reject(f"with a non-integer max={raw_hi!r}")
+        message = f"with a non-integer max={raw_hi!r}"
+        reject(message, message)
         return None
     if lo > hi:
-        reject(f"with min={lo} > max={hi}")
+        message = f"with min={lo} > max={hi}"
+        reject(message, message)
         return None
-    return {"min": lo, "max": hi}
+    return {ZoomRangeKey.MIN: lo, ZoomRangeKey.MAX: hi}

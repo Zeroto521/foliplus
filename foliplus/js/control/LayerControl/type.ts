@@ -224,8 +224,8 @@ type ControlStateRecord = {
   foldedFolders: Record<string, boolean>;
   /** The user's open/closed intent for the LayerControl panel. `undefined` =
    *  the user never expressed one, so mounting falls back to the author's
-   *  `CONFIG.panel_open` (intent > declared > author). */
-  panelOpen?: boolean;
+   *  `CONFIG.isPanelOpen` (intent > declared > author). */
+  isPanelOpen?: boolean;
 };
 
 export { STYLE_WRITE_STATUS };

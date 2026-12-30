@@ -200,7 +200,7 @@ const VOCABULARY_TABLES: { file: string; table: string; values: string[] }[] = [
   {
     file: "control/LayerControl/persistence/controlState.ts",
     table: "UI_FIELD",
-    values: ["foldedRoles", "foldedFolders", "panelOpen"],
+    values: ["foldedRoles", "foldedFolders", "isPanelOpen"],
   },
 ];
 

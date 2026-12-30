@@ -27,9 +27,9 @@ const resetState = (
   // the declaration (or stay empty), never from a stale scan.
   m.availableFields = [];
   m.invalidateEffectiveField();
-  m.numClasses = config.num_classes;
+  m.numClasses = config.numClasses;
   m.method = resolveClassifyMethod(config.method);
-  m.scheme = config.color_scheme;
+  m.scheme = config.colorScheme;
   if (scope === "all") {
     // A layer delete: the whole layer's intents and declarations go.
     m.layerApi.dispatch({ kind: LAYER_COMMAND.FILTER_RESET, id: m.layerId });
@@ -100,8 +100,8 @@ const syncSourceMeta = (m: HeatmapManager) => {
     if (key) fieldLabel = key;
   }
 
-  const sourceKey = m.T("meta_source_layer");
-  const fieldKey = m.T("meta_agg_field");
+  const sourceKey = m.translate("meta_source_layer");
+  const fieldKey = m.translate("meta_agg_field");
   const changed =
     m.sourceMeta[sourceKey] !== layerName || m.sourceMeta[fieldKey] !== fieldLabel;
   m.sourceMeta[sourceKey] = layerName;

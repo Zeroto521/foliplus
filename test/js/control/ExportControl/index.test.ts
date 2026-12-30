@@ -138,9 +138,9 @@ describe("ExportControl entry -- destroying mid-export", () => {
     (window as unknown as { CONFIG: unknown }).CONFIG = {
       name: "ExportControl",
       position: "topleft",
-      locale_code: "en",
+      localeCode: "en",
       timeout: 7500,
-      max_pixels: null,
+      maxPixels: null,
       scale: 2,
       format: "png",
       filename: "map",

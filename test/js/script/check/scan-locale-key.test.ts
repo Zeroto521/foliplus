@@ -62,12 +62,12 @@ describe("prefixFor", () => {
 
 describe("maskComments", () => {
   it("removes block and line comments", () => {
-    const src = 'T("a") /* block */ // line\nT("b")';
+    const src = 'translate("a") /* block */ // line\ntranslate("b")';
     const stripped = maskComments(src);
     expect(stripped).not.toContain("block");
     expect(stripped).not.toContain("line");
-    expect(stripped).toContain('T("a")');
-    expect(stripped).toContain('T("b")');
+    expect(stripped).toContain('translate("a")');
+    expect(stripped).toContain('translate("b")');
   });
 
   it("keeps // inside a string (the shared stripper is string-aware)", () => {
@@ -76,13 +76,15 @@ describe("maskComments", () => {
     expect(maskComments('const x = "http://example.com";')).toBe(
       'const x = "http://example.com";',
     );
-    expect(maskComments('T("a") // trailing comment').trim()).toBe('T("a")');
+    expect(maskComments('translate("a") // trailing comment').trim()).toBe(
+      'translate("a")',
+    );
   });
 });
 
 describe("extractLiterals", () => {
   it("pulls single- and double-quoted literals", () => {
-    expect(extractLiterals("T(\"a\") + _('b')")).toEqual(["a", "b"]);
+    expect(extractLiterals("translate(\"a\") + _('b')")).toEqual(["a", "b"]);
   });
 
   it("does not cross an unescaped same-quote", () => {
@@ -100,10 +102,10 @@ describe("isFullKey", () => {
 });
 
 describe("collect", () => {
-  it("scopes T() keys under the control prefix and passes full keys through", () => {
+  it("scopes translate() keys under the control prefix and passes full keys through", () => {
     const keys = collect(
       "control/SearchControl/ui.ts",
-      'T("placeholder") T("SearchControl.full") _("global_key")',
+      'translate("placeholder") translate("SearchControl.full") _("global_key")',
     );
     expect(keys).toContain("SearchControl.placeholder");
     expect(keys).toContain("SearchControl.full");
@@ -137,7 +139,7 @@ describe("collect", () => {
   });
 
   it("skips commented-out keys", () => {
-    const keys = collect("control/LayerControl/ui.ts", '// T("commented")');
+    const keys = collect("control/LayerControl/ui.ts", '// translate("commented")');
     expect(keys.has("LayerControl.commented")).toBe(false);
   });
 });
@@ -160,7 +162,10 @@ describe("collectAll / walk", () => {
     const spy = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
     try {
       mkdirSync(join(root, "control", "LayerControl"), { recursive: true });
-      writeFileSync(join(root, "control", "LayerControl", "ui.ts"), 'T("title")');
+      writeFileSync(
+        join(root, "control", "LayerControl", "ui.ts"),
+        'translate("title")',
+      );
       expect(main([root])).toBe(0);
       const out = spy.mock.calls.map(call => String(call[0])).join("");
       expect(JSON.parse(out)).toEqual(["LayerControl.title"]);
@@ -176,9 +181,12 @@ describe("collectAll / walk", () => {
       mkdirSync(join(root, "control", "LayerControl"), { recursive: true });
       writeFileSync(
         join(root, "control", "LayerControl", "ui.ts"),
-        'T("title") T("help")',
+        'translate("title") translate("help")',
       );
-      writeFileSync(join(root, "control", "LayerControl", "util.ts"), 'T("close")');
+      writeFileSync(
+        join(root, "control", "LayerControl", "util.ts"),
+        'translate("close")',
+      );
       mkdirSync(join(root, "core"), { recursive: true });
       writeFileSync(join(root, "core", "x.ts"), '_("shared_key")');
       const keys = collectAll(root);
@@ -198,8 +206,8 @@ describe("collectAll / walk", () => {
     try {
       mkdirSync(join(root, "node_modules", "dep"), { recursive: true });
       mkdirSync(join(root, "dist"), { recursive: true });
-      writeFileSync(join(root, "node_modules", "dep", "x.ts"), 'T("hidden")');
-      writeFileSync(join(root, "dist", "y.ts"), 'T("bundled")');
+      writeFileSync(join(root, "node_modules", "dep", "x.ts"), 'translate("hidden")');
+      writeFileSync(join(root, "dist", "y.ts"), 'translate("bundled")');
       writeFileSync(join(root, "a.ts"), '_("visible")');
       const files = walkSources(root, { suffixes: [".ts", ".tsx"] });
       expect(files.length).toBe(1);

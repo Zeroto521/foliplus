@@ -2,7 +2,7 @@
 // effective fold resolution the panel renders with.
 //
 // The author writes LayerControl(folders={"overlay": [{"name": "业务数据",
-// "folded": True}], ...}) in Python; this module derives the author's default
+// "isFolded": True}], ...}) in Python; this module derives the author's default
 // folded-folder key set from that CONF payload, and resolves the effective
 // fold state a folder row renders with. The derivation is pure (DOM-free,
 // storage-free) so it is unit-testable in isolation.
@@ -75,7 +75,9 @@ const authorFoldedKeys = (
     const entries = folders[role];
     if (!Array.isArray(entries)) continue;
     for (const entry of entries) {
-      if (!entry || typeof entry.name !== "string" || entry.folded !== true) continue;
+      if (!entry || typeof entry.name !== "string" || entry.isFolded !== true) {
+        continue;
+      }
       keys.add(folderFoldKey(role, identityOf?.(role, entry.name) ?? entry.name));
     }
   }

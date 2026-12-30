@@ -830,7 +830,7 @@ const renderToggleAllRow = (
       // aria-expanded and the accessible name is the row's own label, so a
       // screen reader announces "数据图层, collapsed, button" instead of an
       // unnamed button.
-      "aria-label": ui.T(labelKey),
+      "aria-label": ui.translate(labelKey),
     },
     { html: SVGs.ICON_FOLD },
   );
@@ -843,7 +843,7 @@ const renderToggleAllRow = (
       triState: triStateOf(vis.total, vis.on),
       attributes: {
         [CONST.DATA.ROLE]: CONST.TOGGLE_ALL_ROLE,
-        title: ui.T("toggle_all_deselect_tooltip"),
+        title: ui.translate("toggle_all_deselect_tooltip"),
       },
     }).host,
     // The label and the divider share one flex cell: as two grid items in the
@@ -852,7 +852,7 @@ const renderToggleAllRow = (
     dom.el(
       "span",
       { class: CONST.CLASSES.ROLE_HEAD },
-      dom.el("span", { class: CONST.CLASSES.SEPARATOR_LABEL }, ui.T(labelKey)),
+      dom.el("span", { class: CONST.CLASSES.SEPARATOR_LABEL }, ui.translate(labelKey)),
       (() => {
         const divider = sectionDivider("div");
         divider.classList.add(CONST.CLASSES.ROLE_DIVIDER);
@@ -888,7 +888,7 @@ const renderToggleAllRow = (
         class: CONST.CLASSES.TYPE_ICON_COL,
         // Same sentence shape as a layer row's type cell: the count, then the
         // word for what the row is.
-        title: countLabelTitle(countText, ui.T(labelKey)),
+        title: countLabelTitle(countText, ui.translate(labelKey)),
       },
       { html: role === ROLE.BASE ? ICON_GLOBE : SVGs.ICON_LAYERS },
     ),
@@ -918,7 +918,7 @@ const renderToggleAllRow = (
       class: `${CONST.CLASSES.ROW} ${CONST.CLASSES.FOLD_BTN_CTR} ${CONST.CLASSES.TOGGLE_ALL} ${CONST.CLASSES.ROLE_ROW}${isFolded ? ` ${CONST.CLASSES.FOLDED}` : ""}${vis.on > 0 ? ` ${CONST.CLASSES.ACTIVE}` : ""}`,
       tabindex: "0",
       [CONST.DATA.ROLE]: role,
-      title: ui.T(isFolded ? "unfold_tooltip" : "fold_tooltip"),
+      title: ui.translate(isFolded ? "unfold_tooltip" : "fold_tooltip"),
     },
     ...children,
   );
@@ -945,7 +945,7 @@ const renderFolderRow = (
       class: CONST.CLASSES.FOLD_BTN,
       // The folder name is the accessible name; the state is aria-expanded.
       "aria-label": folderName,
-      title: ui.T(folded ? "unfold_tooltip" : "fold_tooltip"),
+      title: ui.translate(folded ? "unfold_tooltip" : "fold_tooltip"),
     },
     { html: SVGs.ICON_FOLD },
   );
@@ -970,7 +970,9 @@ const renderFolderRow = (
     createCheckbox({
       triState: triStateOf(vis.total, vis.on),
       ariaLabel: folderName,
-      attributes: { title: ui.T(vis.on > 0 ? "deselect_tooltip" : "select_tooltip") },
+      attributes: {
+        title: ui.translate(vis.on > 0 ? "deselect_tooltip" : "select_tooltip"),
+      },
     }).host,
     dom.el(
       "label",
@@ -994,7 +996,7 @@ const renderFolderRow = (
       "div",
       {
         class: CONST.CLASSES.TYPE_ICON_COL,
-        title: countLabelTitle(countText, ui.T("noun_folder")),
+        title: countLabelTitle(countText, ui.translate("noun_folder")),
       },
       { html: SVGs.ICON_FOLDER },
     ),
@@ -1077,14 +1079,14 @@ const renderLayerItem = (ui: LayerUI, layerInfo: LayerRecord, view?: OrderView) 
               ? ` ${CONST.CLASSES.FOLD_TREE_LAST}`
               : ` ${CONST.CLASSES.FOLD_TREE_MID}`
           }`,
-          title: ui.T("drag_tooltip"),
+          title: ui.translate("drag_tooltip"),
         }),
       );
     }
   }
   const railCell = dom.el(
     "span",
-    { class: CONST.CLASSES.RAIL_CELL, title: ui.T("drag_tooltip") },
+    { class: CONST.CLASSES.RAIL_CELL, title: ui.translate("drag_tooltip") },
     ...railChildren,
   );
   // dom-exempt: static drag-handle SVG literal
@@ -1096,7 +1098,7 @@ const renderLayerItem = (ui: LayerUI, layerInfo: LayerRecord, view?: OrderView) 
     // Select/Deselect slot — the checkbox title is set per checked state once
     // the row's state resolves, before this row can be hovered, so leave it
     // unseeded rather than flashing the layer name.
-    createCheckbox({ checked: true, ariaLabel: name }).host,
+    createCheckbox({ isChecked: true, ariaLabel: name }).host,
     dom.el("label", { class: CONST.CLASSES.LAYER_LABEL }, name),
     dom.el("span", {
       class: CONST.CLASSES.COUNT_COL,

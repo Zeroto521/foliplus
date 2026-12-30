@@ -48,7 +48,7 @@ describe("content-change label replay", () => {
   const turnLabelsOn = () => {
     ui.c.label.setConfig("grp1", {
       ...ui.c.label.defaultConfig(),
-      show: true,
+      isShown: true,
       field: "name",
     });
   };

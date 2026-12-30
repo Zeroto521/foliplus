@@ -8,9 +8,12 @@ from collections import deque
 from functools import cache
 from typing import TYPE_CHECKING, Any
 
+import foliplus
+
 from .derive import derive_schema
-from .spec import COMMON, ControlSchema, FieldSpec
+from .spec import COMMON_SCHEMA, ControlSchema, FieldSpec
 from .tag import UNSET, verify_tags
+from .wire import wire_key, wire_value
 
 if TYPE_CHECKING:
     from ..BaseControl import BaseControl
@@ -90,7 +93,7 @@ def collect_named_types(*schemas: ControlSchema) -> set[str]:
     return {spec.name for schema in schemas for spec in schema.values() if spec.name}
 
 
-def field_dict_list(schema: ControlSchema) -> dict[str, dict[str, Any]]:
+def schema_to_field_dicts(schema: ControlSchema) -> dict[str, dict[str, Any]]:
     """Convert one ControlSchema to a JSON-friendly dict of field dicts.
 
     Drops the Python-only ``item`` field the generators don't need; ``note`` is
@@ -98,6 +101,12 @@ def field_dict_list(schema: ControlSchema) -> dict[str, dict[str, Any]]:
     emitted when set: they carry the descriptor the generator needs to emit a
     named alias in ``config-schema.ts``, and the field's TS type renders as
     the name.
+
+    The top-level key of each entry is the wire name the TS side reads, so it
+    is mapped through :func:`wire_key` (snake_case → camelCase). The entry's
+    own metadata keys (``ts``, ``shape``, ...) and the value dictionaries under
+    them are not wire names and stay as declared — a value dict key such as
+    ``data[].is_shown`` keeps its snake_case spelling.
     """
     out: dict[str, dict[str, Any]] = {}
     for name, spec in schema.items():
@@ -109,15 +118,28 @@ def field_dict_list(schema: ControlSchema) -> dict[str, dict[str, Any]]:
         }
         if spec.values is not None:
             entry["values"] = list(spec.values)
+        if spec.value_dict:
+            # A value-dict field keeps its shape keys snake_case on the wire
+            # (the author chose those names); emitted so the case guard can
+            # skip the wire conversion for exactly this field.
+            entry["value_dict"] = True
         if spec.note:
             entry["note"] = spec.note
         if spec.default is not UNSET:
             entry["default"] = spec.default
         if spec.shape is not None:
-            entry["shape"] = spec.shape
+            # A shape's named keys are the nested wire keys the TS side reads
+            # (``data[].is_shown``, ``fill_author.per_feature``), so they are
+            # walked through wire_value to the camelCase form — except for a
+            # value-dict field (provider_config), whose keys are author-chosen
+            # names and keep the declared snake_case spelling.
+            entry["shape"] = wire_value(spec.shape, skip=spec.value_dict)
         if spec.name is not None:
-            entry["name"] = spec.name
-        out[name] = entry
+            # The alias name is a TS type name (PascalCase), never a wire key,
+            # so wire_key is a no-op here — applied unconditionally so the
+            # two exits of the contract stay in lockstep.
+            entry["name"] = wire_key(spec.name)
+        out[wire_key(name)] = entry
     return out
 
 
@@ -143,17 +165,17 @@ def schema_to_json() -> str:
     metadata and every typed field would fail to resolve. Path pinning for
     script mode lives in ``__main__`` below.
     """
-    from foliplus import BaseControl
-
-    control_schemas = derived_control_schemas(BaseControl)
+    control_schemas = derived_control_schemas(foliplus.BaseControl)
     payload = {
         "version": 1,
-        "common": field_dict_list(COMMON),
-        "controls": {name: field_dict_list(schema) for name, schema in control_schemas},
+        "common": schema_to_field_dicts(COMMON_SCHEMA),
+        "controls": {
+            name: schema_to_field_dicts(schema) for name, schema in control_schemas
+        },
     }
     verify_tags(
-        collect_tags(COMMON, *(s for _, s in control_schemas)),
-        collect_named_types(COMMON, *(s for _, s in control_schemas)),
+        collect_tags(COMMON_SCHEMA, *(s for _, s in control_schemas)),
+        collect_named_types(COMMON_SCHEMA, *(s for _, s in control_schemas)),
     )
     return json.dumps(payload, indent=2, ensure_ascii=False, sort_keys=False) + "\n"
 

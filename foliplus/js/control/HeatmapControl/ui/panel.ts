@@ -35,7 +35,7 @@ import {
 
 const mountPanelShell = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
   // dom-exempt: static translated panel template, not assembled attrs
-  panelContent.innerHTML = panelContentHTML(ctrl.T);
+  panelContent.innerHTML = panelContentHTML(ctrl.translate);
 
   // Restore saved configuration before setting initial values.
   const saved = ctrl.mgr.loadSavedConfig();
@@ -62,13 +62,13 @@ const mountPanelShell = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
   const dropdownOverlayHook = dropdownOverlay(ensureOverlayRegistry(ctrl.mgr.map));
   createDropdown({
     nativeSelect: ctrl.layerSelect,
-    ariaLabel: ctrl.T("layer"),
+    ariaLabel: ctrl.translate("layer"),
     ...surface,
     overlay: dropdownOverlayHook,
   });
   createDropdown({
     nativeSelect: ctrl.aggSelect,
-    ariaLabel: ctrl.T("agg_method"),
+    ariaLabel: ctrl.translate("agg_method"),
     ...surface,
     overlay: dropdownOverlayHook,
   });
@@ -79,8 +79,8 @@ const mountPanelShell = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
     `[${CONST.DATA_ATTR.RAMP_ROWS}]`,
   ) as HTMLElement;
   const fieldRow = buildFieldRow({
-    label: ctrl.T("field"),
-    ariaLabel: ctrl.T("field"),
+    label: ctrl.translate("field"),
+    ariaLabel: ctrl.translate("field"),
     fields: [],
     value: "",
     rowClass: `${CONST.CLASSES.FIELD} ${PANEL_CLASS.HIDDEN}`,
@@ -94,7 +94,7 @@ const mountPanelShell = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
   const classesRow = buildClassesRow({
     label: ctrl._("foliplus.classification_method"),
     methodAriaLabel: ctrl._("foliplus.classification_method"),
-    classesAriaLabel: ctrl.T("class_count"),
+    classesAriaLabel: ctrl.translate("class_count"),
     methodOrder: METHOD_ORDER,
     classCountValues: CLASS_COUNT_VALUES,
     methodValue: ctrl.mgr.method as ClassifyMethod,
@@ -130,7 +130,7 @@ const mountPanelShell = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
   classesRow.methodDropdown.element.classList.add(CONST.CLASSES.METHOD);
   classesRow.classesDropdown.element.classList.add(CONST.CLASSES.CLASSES_COUNT);
   const schemeRow = buildSchemeRow({
-    label: ctrl.T("scheme"),
+    label: ctrl.translate("scheme"),
     triggerClass: CONST.CLASSES.SCHEME_BAR,
     barClass: CONST.CLASSES.SCHEME_BAR_INNER,
     rowAttributes: { [CONST.DATA_ATTR.SCHEME_CTRL]: "" },
@@ -178,7 +178,7 @@ const mountPanelShell = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
     onSurfaceChange: onFullscreenSurfaceChange,
     colorScale: safeColorScale,
     // The picker has no locale table: the panel's translator names the trigger.
-    label: ctrl.T("scheme"),
+    label: ctrl.translate("scheme"),
     classes: {
       open: CONST.CLASSES.SCHEME_BAR_OPEN,
     },

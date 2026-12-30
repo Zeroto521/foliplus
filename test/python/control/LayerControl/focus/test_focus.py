@@ -264,7 +264,9 @@ class TestPanelBrowser(LayerControlBrowserBase):
         LayerControl().add_to(m)
         fg.add_to(m)
         html = m.get_root().render()
-        assert "new LayerControl(" in html, "LayerControl instantiation not found"
+        assert html.count("new LayerControl(") == 1, (
+            "expected exactly one LayerControl instantiation"
+        )
         html = _inject_layer_ctrl(html)
         with use_page(
             make_browser_page, browser, tmp_path, html, "focus_mask_ghost"

@@ -112,7 +112,7 @@ const applyEditMode = (host: MeasureHost, on: boolean) => {
   // nodes directly draggable, leaving disables them.
   host.editHandles.forEach(h => h.toggleDrag(on));
   if (on) {
-    host.map.foliplus!.hint.set(host.config.name, "", host.T("hint_edit"), {
+    host.map.foliplus!.hint.set(host.config.name, "", host.translate("hint_edit"), {
       duration: HINT_DURATION.PERSIST,
     });
     // The readout is live in edit mode too: the operator drags nodes to

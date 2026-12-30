@@ -72,7 +72,7 @@ const buildDelegatedBorderRow = (ui: LayerUI, layerId: string): HTMLElement | nu
 
   const row = buildBorderRowShell({
     rowClass: PANEL_CLASS.FORM_ROW,
-    label: ui.T("border"),
+    label: ui.translate("border"),
     color: values?.color,
     weight: typeof values?.weight === "number" ? values.weight : BORDER_WEIGHT.DEFAULT,
     hasColorInput: hasColor,
@@ -118,7 +118,7 @@ const renderDelegatedStylePanel = (
     values: labelValues,
     available: declaredKeys(providerValues(ui, layerId)),
     apply: patch => ui.c.setLabelFromPanel(layerId, patch as Partial<LabelConfig>),
-    T: ui._,
+    translate: ui._,
     // The format list portals out of the drawer; it must follow the surface
     // covering the trigger (native or pseudo fullscreen), like every other
     // migrated select.
@@ -158,9 +158,9 @@ const renderDelegatedStylePanel = (
 
   const { panel, content } = createRowPanel({
     cssClass: CONST.CLASSES.STYLE_PANEL,
-    title: ui.T("style_layer"),
+    title: ui.translate("style_layer"),
     iconSvg: SVGs.ICON_STYLE,
-    closeTitle: ui.T("close_title"),
+    closeTitle: ui.translate("close_title"),
     iconClass: `${CONST.CLASSES.STYLE_ICON_CLASS} ${PANEL_CLASS.ICON}`,
   });
 

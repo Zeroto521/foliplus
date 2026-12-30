@@ -5,7 +5,7 @@ A face declaration (`icon` / `marker`) carries sub-dimensions. The rendered
 spelling is folium-version-dependent (newer folium camelizes the nested dict
 keys, 0.15.x keeps whatever spelling the author wrote), so the face reader
 accepts both the camelCase and the snake_case spelling of a multi-word key and
-normalises every face to the one canonical camelCase shape. These tests pin
+normalises every face to the one canonical snake_case shape. These tests pin
 that one-way rule plus the warnings for an unknown, duplicated or invalid
 sub-key.
 """
@@ -27,7 +27,7 @@ from foliplus._whitespace import SHARED_WHITESPACE_CODEPOINTS
 
 _KEYS = {
     "glyph": ("glyph",),
-    "colorOpacity": ("colorOpacity", "color_opacity"),
+    "color_opacity": ("color_opacity", "colorOpacity"),
 }
 
 
@@ -61,17 +61,17 @@ class TestNormalizeFaceKeys:
             )
         assert len(record) == 1, [str(w.message) for w in record]
 
-    def test_a_canonical_camel_key_is_kept(self) -> None:
+    def test_a_canonical_snake_key_is_kept(self) -> None:
         assert normalize_face_keys(
-            {"colorOpacity": 60}, keys=_KEYS, name="test", owner="Owner"
-        ) == {"colorOpacity": 60}
-
-    def test_the_snake_spelling_is_accepted_and_canonicalised(self) -> None:
-        out = normalize_face_keys(
             {"color_opacity": 60}, keys=_KEYS, name="test", owner="Owner"
+        ) == {"color_opacity": 60}
+
+    def test_the_camel_spelling_is_accepted_and_canonicalised(self) -> None:
+        out = normalize_face_keys(
+            {"colorOpacity": 60}, keys=_KEYS, name="test", owner="Owner"
         )
-        assert out == {"colorOpacity": 60}
-        assert "color_opacity" not in out
+        assert out == {"color_opacity": 60}
+        assert "colorOpacity" not in out
 
     def test_an_empty_face_is_an_empty_mapping(self) -> None:
         assert normalize_face_keys({}, keys=_KEYS, name="test", owner="Owner") == {}
@@ -86,7 +86,7 @@ class TestNormalizeFaceKeys:
                 subject="layer L",
                 source="foliplus['test']",
             )
-        assert out == {"colorOpacity": 60}
+        assert out == {"color_opacity": 60}
 
     def test_both_spellings_warn_and_the_first_one_wins(self) -> None:
         with pytest.warns(UserWarning, match="twice"):
@@ -96,7 +96,7 @@ class TestNormalizeFaceKeys:
                 name="test",
                 owner="Owner",
             )
-        assert out == {"colorOpacity": 60}
+        assert out == {"color_opacity": 60}
 
     def test_the_message_names_the_face_and_the_offending_key(self) -> None:
         with pytest.warns(
@@ -124,7 +124,7 @@ class TestNormalizeIconFace:
             {"glyph": "star", "color": "#ABC", "color_opacity": 60},
             owner="Owner",
         )
-        assert out == {"glyph": "star", "color": "#aabbcc", "colorOpacity": 60}
+        assert out == {"glyph": "star", "color": "#aabbcc", "color_opacity": 60}
 
     def test_the_string_values_are_trimmed_like_the_js_reader(self) -> None:
         # Both stacks trim before validating: a padded glyph / hex is the same
@@ -218,7 +218,7 @@ class TestNormalizeIconFace:
         # spelling, so the declaration worked in the panel and failed collection.
         assert normalize_icon_face(
             {"colorOpacity": 40.0}, owner="LayerControl", subject="layer Float40"
-        ) == {"colorOpacity": 40}
+        ) == {"color_opacity": 40}
 
     def test_a_non_integral_alpha_is_still_rejected(self) -> None:
         with pytest.warns(UserWarning, match="expected a whole number from 0 to 100"):
@@ -247,9 +247,9 @@ class TestNormalizeIconFace:
             )
         assert out == {}
 
-    def test_the_camel_alpha_spelling_is_accepted(self) -> None:
+    def test_the_alpha_spelling_is_accepted(self) -> None:
         out = normalize_icon_face({"colorOpacity": 40}, owner="Owner")
-        assert out == {"colorOpacity": 40}
+        assert out == {"color_opacity": 40}
 
     def test_an_unknown_sub_key_warns_and_the_rest_survives(self) -> None:
         with pytest.warns(UserWarning, match="unknown icon sub-key 'shape'"):
@@ -305,7 +305,7 @@ class TestNormalizeIconFace:
                 owner="LayerControl",
                 subject="layer E",
             )
-        assert out == {"glyph": "star", "colorOpacity": 20}
+        assert out == {"glyph": "star", "color_opacity": 20}
 
 
 class TestNormalizeMarkerFace:
@@ -313,10 +313,10 @@ class TestNormalizeMarkerFace:
 
     def test_the_alpha_is_read_in_both_spellings(self) -> None:
         assert normalize_marker_face({"colorOpacity": 40}, owner="Owner") == {
-            "colorOpacity": 40
+            "color_opacity": 40
         }
         assert normalize_marker_face({"color_opacity": 40}, owner="Owner") == {
-            "colorOpacity": 40
+            "color_opacity": 40
         }
 
     def test_a_glyph_sub_key_is_unknown_on_the_marker_face(self) -> None:

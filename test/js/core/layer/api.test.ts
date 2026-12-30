@@ -187,7 +187,7 @@ describe("ensureLayerApi", () => {
   it("lightweight setStyle never announces a style change", () => {
     const api = ensureLayerApi(map);
     const publish = vi.spyOn(ensureEvents(map), "publish");
-    expect(api.setStyle?.("ghost", { label: { show: true } })).toBe(false);
+    expect(api.setStyle?.("ghost", { label: { isShown: true } })).toBe(false);
     expect(api.setStyle?.("ghost", { border: { color: "#ffffff" } })).toBe(false);
     // Standalone core has no style owner: a refused write commits nothing, so
     // the funnel is never reached and no event is fabricated.
@@ -473,19 +473,19 @@ describe("LayerApi documentation pins", () => {
 });
 
 describe("requireLayerApi", () => {
-  const T = (s: string) => s;
+  const translate = (s: string) => s;
 
   it("throws when LayerApi is missing", () => {
     const map = makeGenuineMap();
     ensureEvents(map);
     map.foliplus!.hint = { set: mockShowHint, clear: vi.fn(), registerIcon: vi.fn() };
-    expect(() => requireLayerApi("Test", T, map)).toThrow("no_layercontrol");
+    expect(() => requireLayerApi("Test", translate, map)).toThrow("no_layercontrol");
     expect(mockShowHint).toHaveBeenCalled();
   });
 
   it("throws when LayerApi is missing even without the hint API", () => {
     const map = makeGenuineMap();
-    expect(() => requireLayerApi("Test", T, map)).toThrow("no_layercontrol");
+    expect(() => requireLayerApi("Test", translate, map)).toThrow("no_layercontrol");
   });
 
   it("accepts the registered LayerControl", () => {
@@ -494,7 +494,7 @@ describe("requireLayerApi", () => {
     ensureEvents(map);
     map.foliplus!.layerApi = api;
     registerLayerControl(map, api);
-    expect(requireLayerApi("Test", T, map)).toBe(api);
+    expect(requireLayerApi("Test", translate, map)).toBe(api);
   });
 
   it("throws for ensureLayerApi's lightweight stub (no registered owner)", () => {
@@ -504,7 +504,7 @@ describe("requireLayerApi", () => {
     const map = makeGenuineMap();
     ensureLayerApi(map);
     map.foliplus!.hint = { set: mockShowHint, clear: vi.fn(), registerIcon: vi.fn() };
-    expect(() => requireLayerApi("Test", T, map)).toThrow("no_layercontrol");
+    expect(() => requireLayerApi("Test", translate, map)).toThrow("no_layercontrol");
     expect(mockShowHint).toHaveBeenCalled();
   });
 
@@ -518,11 +518,11 @@ describe("requireLayerApi", () => {
     });
     map.foliplus!.hint = { set: mockShowHint, clear: vi.fn(), registerIcon: vi.fn() };
     map.foliplus!.layerApi = sniffed;
-    expect(() => requireLayerApi("Test", T, map)).toThrow("no_layercontrol");
+    expect(() => requireLayerApi("Test", translate, map)).toThrow("no_layercontrol");
     // ...and a plain data property cannot hide a registered one.
     const owner = ensureLayerApi(map);
     registerLayerControl(map, owner);
-    expect(requireLayerApi("Test", T, map)).toBe(owner);
+    expect(requireLayerApi("Test", translate, map)).toBe(owner);
   });
 });
 

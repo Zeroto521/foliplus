@@ -12,14 +12,14 @@ import { HINT_DURATION } from "#core/overlay/index.js";
 import type { ConfigLocate } from "#foliplus/config-schema.js";
 import { formatCoord } from "#platform/format.js";
 
-/** Minimal ctrl interface for locate logic. `T`, `_` and `config` come from
+/** Minimal ctrl interface for locate logic. `translate`, `_` and `config` come from
  *  the control instance (defineControl hands them off via ControlEnv) so
  *  this module has no module-level locale state. */
 interface LocateCtrl {
   btn?: HTMLButtonElement;
   marker?: L.Marker | null;
   delIcon?: L.Marker | null;
-  T: (key: string) => string;
+  translate: (key: string) => string;
   _: (key: string) => string;
   config: ConfigLocate;
   /** The mounting's AbortSignal (BaseControl.signal), present when the caller is
@@ -56,7 +56,7 @@ const removeMarker = (ctrl: LocateCtrl) => {
 /** Fly to a coordinate and place a reverse-geocoded location marker. */
 const placeMarker = (ctrl: LocateCtrl, lng: number, lat: number, titleKey: string) => {
   const config = ctrl.config;
-  const T = ctrl.T;
+  const translate = ctrl.translate;
   const _ = ctrl._;
   map.foliplus!.hint.clear(config.name);
   map.flyTo([lat, lng], config.zoom);
@@ -67,11 +67,11 @@ const placeMarker = (ctrl: LocateCtrl, lng: number, lat: number, titleKey: strin
     lat,
     null,
     _(titleKey),
-    T("popup_loading"),
-    T("popup_loc_label"),
-    T("popup_addr_label"),
+    translate("popup_loading"),
+    translate("popup_loc_label"),
+    translate("popup_addr_label"),
     _("foliplus.close_label"),
-    config.locale_code,
+    config.localeCode,
     null,
     undefined,
     undefined,
@@ -94,17 +94,17 @@ const placeMarker = (ctrl: LocateCtrl, lng: number, lat: number, titleKey: strin
 /** Locate me via the browser geolocation API. */
 const locateMe = (ctrl: LocateCtrl) => {
   const config = ctrl.config;
-  const T = ctrl.T;
-  if (guardBlocked(map, config.name, T("blocked"))) return;
+  const translate = ctrl.translate;
+  if (guardBlocked(map, config.name, translate("blocked"))) return;
   const geo = navigator.geolocation;
   if (!geo) {
-    map.foliplus!.hint.set(config.name, "", T("geo_error"), {
+    map.foliplus!.hint.set(config.name, "", translate("geo_error"), {
       duration: HINT_DURATION.LONG,
     });
     return;
   }
   setLocating(ctrl, true);
-  map.foliplus!.hint.set(config.name, "", T("locating"), {
+  map.foliplus!.hint.set(config.name, "", translate("locating"), {
     duration: HINT_DURATION.PERSIST,
     icon: "loading",
   });
@@ -129,7 +129,7 @@ const locateMe = (ctrl: LocateCtrl) => {
       if (signal?.aborted) return; // a removed mounting must not announce its error
       setLocating(ctrl, false);
       map.foliplus!.hint.clear(config.name);
-      map.foliplus!.hint.set(config.name, "", T("geo_error"), {
+      map.foliplus!.hint.set(config.name, "", translate("geo_error"), {
         duration: HINT_DURATION.LONG,
       });
     },

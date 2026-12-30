@@ -383,19 +383,19 @@ const cli = (() => {
 // `--sourcemap` is only emitted when truthy — the CLI takes
 // `linked|inline|external|both` and rejects `false`, so a falsy value is
 // expressed by omission.
-const cliArgs = (cfg: ReturnType<typeof esbuildCfgFor>) =>
+const cliArgs = (config: ReturnType<typeof esbuildCfgFor>) =>
   [
     "--log-level=error",
-    `--format=${cfg.format}`,
-    cfg.minify ? "--minify" : "--minify=false",
-    `--keep-names=${cfg.keepNames}`,
-    cfg.sourcemap ? `--sourcemap=${cfg.sourcemap}` : "",
-    cfg.allowOverwrite ? "--allow-overwrite" : "",
+    `--format=${config.format}`,
+    config.minify ? "--minify" : "--minify=false",
+    `--keep-names=${config.keepNames}`,
+    config.sourcemap ? `--sourcemap=${config.sourcemap}` : "",
+    config.allowOverwrite ? "--allow-overwrite" : "",
   ].filter(Boolean);
 
-const buildWithConfig = (src: string, cfg: ReturnType<typeof esbuildCfgFor>) => {
+const buildWithConfig = (src: string, config: ReturnType<typeof esbuildCfgFor>) => {
   writeFileSync(join(tmp, "in.ts"), src);
-  return execFileSync(cli, [...cliArgs(cfg), join(tmp, "in.ts")], { cwd });
+  return execFileSync(cli, [...cliArgs(config), join(tmp, "in.ts")], { cwd });
 };
 
 beforeAll(() => {
@@ -426,9 +426,9 @@ describe("minify invariant", () => {
   // parallel-suite load alone, not on the assertions. Explicit per-test
   // budget so the invariant stays a format check rather than a load check.
   it("comments are stripped when minify is on", { timeout: 30_000 }, () => {
-    const cfg = esbuildCfgFor({ dev: false, root: cwd });
-    const a = buildWithConfig(SRC, cfg);
-    const b = buildWithConfig(NOISE + SRC, cfg);
+    const config = esbuildCfgFor({ dev: false, root: cwd });
+    const a = buildWithConfig(SRC, config);
+    const b = buildWithConfig(NOISE + SRC, config);
     expect(Buffer.compare(a, b)).toBe(0);
   });
 
@@ -443,9 +443,9 @@ describe("minify invariant", () => {
       // differ: the invariant really is about ordinary comments being
       // stripped, not about trivially-passing assertions.
       const LEGAL = `/* @preserve ${"x".repeat(51196)} */\n`;
-      const cfg = esbuildCfgFor({ dev: false, root: cwd });
-      const a = buildWithConfig(SRC, cfg);
-      const b = buildWithConfig(LEGAL + SRC, cfg);
+      const config = esbuildCfgFor({ dev: false, root: cwd });
+      const a = buildWithConfig(SRC, config);
+      const b = buildWithConfig(LEGAL + SRC, config);
       // The preserved comment shows up in the output as-is: 51,200+ bytes.
       expect(b.byteLength).toBeGreaterThan(a.byteLength + 50_000);
       expect(Buffer.compare(a, b)).not.toBe(0);
@@ -461,9 +461,9 @@ describe("minify invariant", () => {
       // three inputs (no noise, comment noise, blank noise) all collapse to
       // the same bytes. If the previous test weren't a quirk of `//`, this
       // still holds.
-      const cfg = esbuildCfgFor({ dev: false, root: cwd });
-      const a = buildWithConfig(SRC, cfg);
-      const c = buildWithConfig(blank, cfg);
+      const config = esbuildCfgFor({ dev: false, root: cwd });
+      const a = buildWithConfig(SRC, config);
+      const c = buildWithConfig(blank, config);
       expect(Buffer.compare(a, c)).toBe(0);
     },
   );

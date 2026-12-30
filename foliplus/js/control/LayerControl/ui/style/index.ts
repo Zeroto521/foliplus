@@ -93,9 +93,9 @@ const renderStylePanel = (ui: LayerUI, layerId: string): HTMLElement | null => {
   // width, header and card chrome cannot drift from it.
   const { panel, content } = createRowPanel({
     cssClass: CONST.CLASSES.STYLE_PANEL,
-    title: ui.T("style_layer"),
+    title: ui.translate("style_layer"),
     iconSvg: SVGs.ICON_STYLE,
-    closeTitle: ui.T("close_title"),
+    closeTitle: ui.translate("close_title"),
     iconClass: `${CONST.CLASSES.STYLE_ICON_CLASS} ${PANEL_CLASS.ICON}`,
   });
   // The Layer section renders only when the layer owns a capable dimension;
@@ -198,21 +198,21 @@ const bindStylePanel = (
       const fieldSel = panel.querySelector(
         `.${CONST.CLASSES.STYLE_FIELD_SELECT}`,
       ) as HTMLSelectElement | null;
-      const cfg = ui.c.label.getConfig(layerId);
+      const config = ui.c.label.getConfig(layerId);
       const fields = layerFields(ui, layerId);
-      const chosen = fieldSel?.value ?? cfg.field;
+      const chosen = fieldSel?.value ?? config.field;
       const fmtRow = panel.querySelector(
         `.${CONST.CLASSES.STYLE_FORMAT_ROW}`,
       ) as HTMLElement | null;
       if (fmtRow) {
         syncFormatRow(fields, fmtRow, resolveSelectedField(chosen, fields));
       }
-      ui.c.setLabelFromPanel(layerId, { show });
+      ui.c.setLabelFromPanel(layerId, { isShown: show });
     } else if (
       target instanceof HTMLInputElement &&
       target.classList.contains(CONST.CLASSES.STYLE_COLLIDE_INPUT)
     ) {
-      ui.c.setLabelFromPanel(layerId, { collide: target.checked });
+      ui.c.setLabelFromPanel(layerId, { isCollisionAvoided: target.checked });
     } else if (
       target instanceof HTMLSelectElement &&
       target.classList.contains(CONST.CLASSES.STYLE_FIELD_SELECT)

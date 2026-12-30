@@ -14,7 +14,7 @@ fixtures => {
     m.feature = { properties: f.properties };
     g.mainLayer.addLayer(m);
   }
-  mgr.setConfig("__export_ann__", { show: true, field: "name", format: "auto" });
+  mgr.setConfig("__export_ann__", { isShown: true, field: "name", format: "auto" });
   mgr.renderLabels("__export_ann__");
 
   return new Promise(resolve => {

@@ -106,9 +106,9 @@ const parseIcon = (data: Record<string, unknown>): unknown | null => {
 /** Tolerant label config parser: object shape + color normalization only;
  *  field-level coercion belongs to the reader that applies the config. */
 const parseLabel = (raw: unknown): LabelConfig | null => {
-  const cfg = asObject(raw);
-  if (!cfg) return null;
-  const out = { ...cfg };
+  const config = asObject(raw);
+  if (!config) return null;
+  const out = { ...config };
   if (typeof out.color === "string") out.color = normalizeHexColor(out.color);
   return out as unknown as LabelConfig;
 };

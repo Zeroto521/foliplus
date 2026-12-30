@@ -160,7 +160,7 @@ describe("createLayerDocFilterAdapter", () => {
           a: { overrides: ["visible"], visible: false },
           b: {
             overrides: [],
-            label: { show: true, field: "name", format: "auto" },
+            label: { isShown: true, field: "name", format: "auto" },
           },
         },
       });
@@ -177,7 +177,7 @@ describe("createLayerDocFilterAdapter", () => {
         },
         b: {
           overrides: [],
-          label: { show: true, field: "name", format: "auto" },
+          label: { isShown: true, field: "name", format: "auto" },
         },
       });
       expect(doc.read()).toEqual({ a: { generic: intent(ATOM) } });

@@ -84,10 +84,10 @@ describe("layerDoc", () => {
     ).toBeUndefined();
     // A domain shape is its owner's to reject: the record layer keeps it raw.
     layerDocDomainOf(map, "ui", codec, WRITER).submitSync(() => ({
-      panelOpen: "yes",
+      isPanelOpen: "yes",
     }));
     expect(layerDocDomainOf(map, "ui", codec, WRITER).read()).toEqual({
-      panelOpen: "yes",
+      isPanelOpen: "yes",
     });
   });
 
@@ -158,9 +158,9 @@ describe("layerDoc", () => {
     layerDocDomainOf(map, "ui", first, WRITER);
     layerDocDomainDispose(map, "ui", first, WRITER);
     layerDocDomainOf(map, "ui", opaqueCodec(), WRITER).submitSync(() => ({
-      panelOpen: true,
+      isPanelOpen: true,
     }));
-    expect(stored()).toEqual({ version: 2, ui: { panelOpen: true } });
+    expect(stored()).toEqual({ version: 2, ui: { isPanelOpen: true } });
   });
 
   it("keeps an unregistered domain raw while a typed owner writes", () => {

@@ -30,7 +30,7 @@ const ExportControl = defineControl<ExportManager, ConfigExport>({
     },
     { name: EVENTS.EXPORT_FINISHED, policy: { kind: EVENT_POLICY_KIND.TERMINAL } },
   ],
-  setup: env => requireLayerApi(env.config.name, env.T, map),
+  setup: env => requireLayerApi(env.config.name, env.translate, map),
   createManager: (env, events) => {
     if (!events) {
       throw new Error(env.log.msg(`${env.config.name} requires an event producer`));
@@ -47,7 +47,7 @@ const ExportControl = defineControl<ExportManager, ConfigExport>({
     const { container, ctrl, toolBar, toggleBtn } = createFoldControl({
       cssClass: CLASSES.EXPORT_CTRL,
       isolate: isolatePanelElement,
-      toggleTitle: this.T("btn_title"),
+      toggleTitle: this.translate("btn_title"),
       toggleSvg: SVGs.ICON_CAMERA,
       position: config.position,
       // The export bar has no persisted open intent and starts folded, as it

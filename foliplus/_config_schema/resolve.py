@@ -8,11 +8,11 @@ from typing import Annotated, Any, Literal, Union, get_args, get_origin
 from .spec import (
     ARRAY_TAGS,
     DICT_TAGS,
-    PRIMITIVES,
+    PRIMITIVE_TAGS,
     FieldSpec,
-    evaluate,
     field_spec_in,
     is_nullable,
+    resolve_union_branch,
 )
 from .tag import SUPPORTED_TAGS, TS_OBJECTS, TS_PRIMITIVES
 
@@ -68,7 +68,7 @@ def resolve_tag(
         return tag, values, nullable, meta or inner_meta
 
     if origin in (Union, UnionType):
-        branches = [evaluate(a) for a in get_args(hint)]
+        branches = [resolve_union_branch(a) for a in get_args(hint)]
         non_null = [a for a in branches if a is not type(None)]
         nullable = len(non_null) != len(branches)
         if len(non_null) == 1:
@@ -105,8 +105,8 @@ def resolve_tag(
             "bare Literal unions are decided automatically"
         )
 
-    if base in PRIMITIVES:
-        return PRIMITIVES[base], None, False, None
+    if base in PRIMITIVE_TAGS:
+        return PRIMITIVE_TAGS[base], None, False, None
 
     if get_origin(base) is list:
         return ARRAY_TAGS.get(get_args(base), "array_unknown"), None, False, None

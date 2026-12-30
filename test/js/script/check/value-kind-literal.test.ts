@@ -74,7 +74,7 @@ describe("value-kind literals use the VALUE_KIND constant", () => {
     mkdirSync(join(dir, "foliplus", "js", "core", "layer"), { recursive: true });
     writeFileSync(
       join(dir, "foliplus", "js", "core", "layer", "bad.ts"),
-      'if (cfg.kind === "category") {};\n',
+      'if (config.kind === "category") {};\n',
     );
     const hits = findBareValueKindLiterals(dir);
     rmSync(dir, { recursive: true, force: true });
@@ -123,7 +123,7 @@ describe("value-kind literals use the VALUE_KIND constant", () => {
     mkdirSync(join(dir, "foliplus", "js", "core", "layer"), { recursive: true });
     writeFileSync(
       join(dir, "foliplus", "js", "core", "layer", "bad.ts"),
-      'const k = cfg.kind ?? "numeric";\n',
+      'const k = config.kind ?? "numeric";\n',
     );
     const hits = findBareValueKindLiterals(dir);
     rmSync(dir, { recursive: true, force: true });
@@ -136,7 +136,7 @@ describe("value-kind literals use the VALUE_KIND constant", () => {
     mkdirSync(join(dir, "foliplus", "js", "core", "layer"), { recursive: true });
     writeFileSync(
       join(dir, "foliplus", "js", "core", "layer", "bad.ts"),
-      'switch (cfg.kind) { case "category": break; }\n',
+      'switch (config.kind) { case "category": break; }\n',
     );
     const hits = findBareValueKindLiterals(dir);
     rmSync(dir, { recursive: true, force: true });
@@ -185,7 +185,7 @@ describe("value-kind literals use the VALUE_KIND constant", () => {
     mkdirSync(join(dir, "foliplus", "js", "core", "layer"), { recursive: true });
     writeFileSync(
       join(dir, "foliplus", "js", "core", "layer", "bad.ts"),
-      'if (cfg["kind"] === "category") {};\n',
+      'if (config["kind"] === "category") {};\n',
     );
     const hits = findBareValueKindLiterals(dir);
     rmSync(dir, { recursive: true, force: true });
@@ -210,7 +210,7 @@ describe("value-kind literals use the VALUE_KIND constant", () => {
     mkdirSync(join(dir, "foliplus", "js", "core", "layer"), { recursive: true });
     writeFileSync(
       join(dir, "foliplus", "js", "core", "layer", "bad.ts"),
-      'if ("category" === cfg.kind) {};\n',
+      'if ("category" === config.kind) {};\n',
     );
     const hits = findBareValueKindLiterals(dir);
     rmSync(dir, { recursive: true, force: true });

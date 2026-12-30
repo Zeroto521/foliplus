@@ -95,8 +95,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/ui/label/labelControl.ts",
-    line: 259,
-    lines: [259],
+    line: 271,
+    lines: [271],
     reason: "label control refresh listener is bound to its own element",
   },
   {
@@ -138,8 +138,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/ExportControl/session.ts",
-    line: 386,
-    lines: [386],
+    line: 399,
+    lines: [399],
     reason: "export preview click is owned by the export session",
   },
   {
@@ -170,14 +170,14 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/overlayPanel/attr.ts",
-    line: 303,
-    lines: [303],
+    line: 305,
+    lines: [305],
     reason: "attribute panel owns its events.on subscription",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/overlayPanel/filter.ts",
-    line: 239,
-    lines: [239, 551],
+    line: 243,
+    lines: [243, 559],
     reason: "filter panel owns its events.on subscription",
   },
   {
@@ -200,8 +200,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/style/markerColor.ts",
-    line: 315,
-    lines: [315],
+    line: 318,
+    lines: [318],
     reason: "marker-color input listener is owned by its style row",
   },
   {
@@ -212,8 +212,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/MeasureControl/manager/index.ts",
-    line: 489,
-    lines: [489, 520],
+    line: 494,
+    lines: [494, 525],
     reason: "measure manager owns map events and events.on subscriptions",
   },
   {

@@ -188,7 +188,7 @@ const peekMode = (map: L.Map, component: string): string | null =>
   instances.peek(map)?.getMode(component) ?? null;
 
 /** Check whether a component is blocked by an active mode and show a hint.
- *  Caller provides the translated hint text (e.g. `T("blocked")`).
+ *  Caller provides the translated hint text (e.g. `translate("blocked")`).
  *  Returns `true` when blocked (caller should return early). */
 const guardBlocked = (
   map: L.Map,

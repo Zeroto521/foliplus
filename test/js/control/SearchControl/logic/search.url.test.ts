@@ -126,7 +126,7 @@ describe("fetchSuggestions provider URL", () => {
       config: {
         ...ctx().config,
         provider: "nominatim",
-        provider_config: { id: "nominatim", base_url: "not a url" },
+        providerConfig: { id: "nominatim", base_url: "not a url" },
       },
       log: { ...ctx().log, warn },
     });

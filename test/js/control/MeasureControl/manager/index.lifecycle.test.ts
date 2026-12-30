@@ -487,7 +487,7 @@ describe("MeasureManager — label cleanup", () => {
     expect(map.off).not.toHaveBeenCalledWith("moveend", expect.any(Function));
   });
 
-  it("styleApply.labelShow calls setLabelsVisible", () => {
+  it("styleApply.label.isShown calls setLabelsVisible", () => {
     const { manager, map } = makeLabelManager();
     const createLayers = (
       map.foliplus!.layerApi as unknown as { createLayers: ReturnType<typeof vi.fn> }
@@ -497,12 +497,12 @@ describe("MeasureManager — label cleanup", () => {
     };
     const spy = vi.spyOn(manager, "setLabelsVisible");
 
-    opts.styleApply({ label: { show: false } });
+    opts.styleApply({ label: { isShown: false } });
 
     expect(spy).toHaveBeenCalledWith(false);
   });
 
-  it("styleApply.labelCollide calls setLabelCollide", () => {
+  it("styleApply.label.isCollisionAvoided calls setLabelCollide", () => {
     const { manager, map } = makeLabelManager();
     const createLayers = (
       map.foliplus!.layerApi as unknown as { createLayers: ReturnType<typeof vi.fn> }
@@ -512,7 +512,7 @@ describe("MeasureManager — label cleanup", () => {
     };
     const spy = vi.spyOn(manager, "setLabelCollide");
 
-    opts.styleApply({ label: { collide: false } });
+    opts.styleApply({ label: { isCollisionAvoided: false } });
 
     expect(spy).toHaveBeenCalledWith(false);
   });
@@ -535,12 +535,12 @@ describe("MeasureManager — label cleanup", () => {
     expect(collide).not.toHaveBeenCalled();
   });
 
-  it("labelShow reflects the live value set by setLabelsVisible", () => {
+  it("isLabelShown reflects the live value set by setLabelsVisible", () => {
     const { manager } = makeLabelManager();
-    expect(manager.labelShow).toBe(true);
+    expect(manager.isLabelShown).toBe(true);
 
     manager.setLabelsVisible(false);
-    expect(manager.labelShow).toBe(false);
+    expect(manager.isLabelShown).toBe(false);
   });
 
   it("setLabelsVisible tolerates a marker whose chip is missing", () => {
@@ -552,8 +552,8 @@ describe("MeasureManager — label cleanup", () => {
     expect(() => manager.setLabelsVisible(false)).not.toThrow();
   });
 
-  it("registerLabel with label_show=false tolerates a marker whose chip is missing", () => {
-    const { manager } = makeLabelManager({ label_show: false });
+  it("registerLabel with isLabelShown=false tolerates a marker whose chip is missing", () => {
+    const { manager } = makeLabelManager({ isLabelShown: false });
     const bareMarker = makeLabelMarker();
 
     expect(() => manager.registerLabel(bareMarker, 60)).not.toThrow();

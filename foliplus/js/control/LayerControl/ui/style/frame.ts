@@ -14,7 +14,7 @@ const appendResetFooter = (ui: LayerUI, content: HTMLElement): void => {
     sectionDivider(),
     buttonRow(
       panelButton({
-        label: ui.T("style_reset"),
+        label: ui.translate("style_reset"),
         className: CONST.CLASSES.STYLE_RESET_BTN,
       }),
     ),

@@ -129,7 +129,7 @@ const showHintWithInfo = (mgr: ExportManager, r: CropRect, instruction?: string)
   mgr.map.foliplus!.hint.set(
     mgr.config.name,
     "size",
-    `${mgr.T("label_size_prefix")}${Math.round(r.width)} × ${Math.round(r.height)} ${mgr.T("label_size_suffix")}${instruction ? ` — ${instruction}` : ""}`,
+    `${mgr.translate("label_size_prefix")}${Math.round(r.width)} × ${Math.round(r.height)} ${mgr.translate("label_size_suffix")}${instruction ? ` — ${instruction}` : ""}`,
     { duration: HINT_DURATION.PERSIST },
   );
   if (mgr.isPixelOverLimit) {
@@ -137,10 +137,10 @@ const showHintWithInfo = (mgr: ExportManager, r: CropRect, instruction?: string)
       mgr.config.name,
       "limit",
       mgr
-        .T("err_too_large")
+        .translate("err_too_large")
         .replace(
           "{limit}",
-          formatNumber(mgr.config.max_pixels!, "auto", mgr.config.locale_code),
+          formatNumber(mgr.config.maxPixels!, "auto", mgr.config.localeCode),
         ),
       { duration: HINT_DURATION.PERSIST },
     );
@@ -155,8 +155,8 @@ const showCropBox = (mgr: ExportManager) => {
     guardBlocked(
       mgr.map,
       mgr.config.name,
-      mgr.T("blocked"),
-      CONST.exportBlockers(mgr.T),
+      mgr.translate("blocked"),
+      CONST.exportBlockers(mgr.translate),
     )
   ) {
     return;
@@ -232,12 +232,12 @@ const showCropBox = (mgr: ExportManager) => {
 
   renderToolbarActions(mgr, {
     confirm: {
-      title: mgr.T("btn_confirm"),
+      title: mgr.translate("btn_confirm"),
       svg: SVGs.ICON_CHECK,
       onclick: () => mgr.lockCropBox(),
     },
     cancel: {
-      title: mgr.T("btn_cancel"),
+      title: mgr.translate("btn_cancel"),
       svg: Icons.ICON_CLOSE,
       onclick: () => mgr.removeCropBox(),
     },
@@ -253,7 +253,7 @@ const showCropBox = (mgr: ExportManager) => {
     actions: mgr.exportToolBar!,
   };
   updateBoxStyle(mgr, cropBox, box);
-  showHintWithInfo(mgr, box, mgr.T("hint_unlocked"));
+  showHintWithInfo(mgr, box, mgr.translate("hint_unlocked"));
   mgr.cropPointerdownCleanup = registerCropPointerDown(mgr, cropBox);
   mgr.registerShortcuts();
   // Unlocked editing → disable Leaflet's keyboard so arrows nudge, not pan.
@@ -276,12 +276,12 @@ const lockCropBox = (mgr: ExportManager, skipHint = false) => {
   mgr.cropState.geoBounds = mgr.cropState.savedGeoBounds;
   renderToolbarActions(mgr, {
     confirm: {
-      title: mgr.T("btn_export"),
+      title: mgr.translate("btn_export"),
       svg: Icons.ICON_DOWNLOAD,
       onclick: () => mgr.startExport(),
     },
     cancel: {
-      title: mgr.T("btn_cancel"),
+      title: mgr.translate("btn_cancel"),
       svg: Icons.ICON_CLOSE,
       onclick: () => mgr.unlockCropBox(),
     },
@@ -299,7 +299,7 @@ const lockCropBox = (mgr: ExportManager, skipHint = false) => {
   mgr.onMapChange(skipHint);
   // Locked (geo-anchored) → re-enable Leaflet's keyboard for the +/- zoom hint.
   syncCropKeyboard(mgr);
-  if (!skipHint) showHintWithInfo(mgr, r, mgr.T("hint_locked"));
+  if (!skipHint) showHintWithInfo(mgr, r, mgr.translate("hint_locked"));
 };
 
 /** Update toolbar for unlocked state (confirm button). */
@@ -310,12 +310,12 @@ const unlockCropBox = (mgr: ExportManager) => {
   if (mgr.mapMoveCleanup) mgr.mapMoveCleanup();
   renderToolbarActions(mgr, {
     confirm: {
-      title: mgr.T("btn_confirm"),
+      title: mgr.translate("btn_confirm"),
       svg: SVGs.ICON_CHECK,
       onclick: () => mgr.lockCropBox(),
     },
     cancel: {
-      title: mgr.T("btn_cancel"),
+      title: mgr.translate("btn_cancel"),
       svg: Icons.ICON_CLOSE,
       onclick: () => mgr.removeCropBox(),
     },
@@ -323,7 +323,7 @@ const unlockCropBox = (mgr: ExportManager) => {
   updateBoxStyle(mgr, mgr.cropState.box, mgr.cropState.rect);
   // Back to editing → disable Leaflet's keyboard so arrows nudge, not pan.
   syncCropKeyboard(mgr);
-  showHintWithInfo(mgr, mgr.cropState.rect, mgr.T("hint_unlocked"));
+  showHintWithInfo(mgr, mgr.cropState.rect, mgr.translate("hint_unlocked"));
 };
 
 /** Remove crop box DOM and restore UI state. */

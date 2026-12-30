@@ -59,13 +59,13 @@ class _Validator:
         self.provider_id = provider_id
         self.nodes = 0
 
-    def fail(self, path: str, message: str) -> NoReturn:
+    def fail(self, at: str, message: str) -> NoReturn:
         if self.provider_id is not None:
             raise ValueError(
                 f"[foliplus] invalid normalizer spec for provider "
-                f'"{self.provider_id}": {path}: {message}'
+                f'"{self.provider_id}": {at}: {message}'
             )
-        raise ValueError(f"[foliplus] invalid normalizer at {path}: {message}")
+        raise ValueError(f"[foliplus] invalid normalizer at {at}: {message}")
 
     def reject_source(self, path: str) -> NoReturn:
         if self.provider_id is not None:

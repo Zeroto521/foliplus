@@ -224,7 +224,7 @@ export const createLayerControllerFixture = (
   // constructor reads it: without this clear, an order written by one test
   // decides where the next test's layers land.
   window.localStorage.clear();
-  window.CONFIG = { ...window.CONFIG, name: "LayerControl", locale_code: "en" };
+  window.CONFIG = { ...window.CONFIG, name: "LayerControl", localeCode: "en" };
 
   class Renderer {}
 

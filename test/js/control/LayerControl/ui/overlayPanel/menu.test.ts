@@ -99,10 +99,14 @@ describe("LayerUI menu", () => {
 
       expect(styleEntry).not.toBeNull();
       expect(styleEntry.getAttribute("aria-disabled")).toBe("true");
-      expect(styleEntry.getAttribute("title")).toBe(ui.T("group_no_style_filter"));
+      expect(styleEntry.getAttribute("title")).toBe(
+        ui.translate("group_no_style_filter"),
+      );
       expect(filterEntry).not.toBeNull();
       expect(filterEntry.getAttribute("aria-disabled")).toBe("true");
-      expect(filterEntry.getAttribute("title")).toBe(ui.T("group_no_style_filter"));
+      expect(filterEntry.getAttribute("title")).toBe(
+        ui.translate("group_no_style_filter"),
+      );
       expect(focusEntry).not.toBeNull();
       expect(focusEntry.getAttribute("aria-disabled")).toBe("false");
       ui.closeMoreMenu(false);
@@ -140,9 +144,13 @@ describe("LayerUI menu", () => {
       ) as HTMLElement;
 
       expect(styleEntry).not.toBeNull();
-      expect(styleEntry.getAttribute("title")).not.toBe(ui.T("group_no_style_filter"));
+      expect(styleEntry.getAttribute("title")).not.toBe(
+        ui.translate("group_no_style_filter"),
+      );
       expect(filterEntry).not.toBeNull();
-      expect(filterEntry.getAttribute("title")).not.toBe(ui.T("group_no_style_filter"));
+      expect(filterEntry.getAttribute("title")).not.toBe(
+        ui.translate("group_no_style_filter"),
+      );
       ui.closeMoreMenu(false);
     });
     it("outside click closes the open menu through the overlay registry", () => {
@@ -297,7 +305,7 @@ describe("LayerUI menu", () => {
       ) as HTMLElement;
       expect(entry).not.toBeNull();
       expect(entry.getAttribute("aria-disabled")).toBe("false");
-      expect(entry.getAttribute("title")).toBe(ui.T("filter_layer_tooltip"));
+      expect(entry.getAttribute("title")).toBe(ui.translate("filter_layer_tooltip"));
     });
 
     it("disables the Filter entry with the empty-state reason when the owner reports no field", () => {
@@ -318,7 +326,7 @@ describe("LayerUI menu", () => {
       ) as HTMLElement;
       expect(entry).not.toBeNull();
       expect(entry.getAttribute("aria-disabled")).toBe("true");
-      expect(entry.getAttribute("title")).toBe(ui.T("filter_empty"));
+      expect(entry.getAttribute("title")).toBe(ui.translate("filter_empty"));
     });
 
     it("disables the Filter entry when the layer is hidden", () => {
@@ -345,7 +353,7 @@ describe("LayerUI menu", () => {
       ) as HTMLElement | null;
       expect(entry).not.toBeNull();
       expect(entry?.getAttribute("aria-disabled")).toBe("true");
-      expect(entry?.getAttribute("title")).toBe(ui.T("focus_hidden"));
+      expect(entry?.getAttribute("title")).toBe(ui.translate("focus_hidden"));
     });
 
     it("Filter entry stays enabled when layer is visible and has fields", () => {

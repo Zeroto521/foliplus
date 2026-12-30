@@ -21,6 +21,7 @@ import time
 
 import folium
 import geopandas as gpd
+import matplotlib
 import numpy as np
 import pandas as pd
 from conftest import (
@@ -31,6 +32,7 @@ from conftest import (
     snippet,
     use_page,
 )
+from matplotlib import cm
 from shapely.geometry import LineString
 
 from foliplus import (
@@ -81,9 +83,6 @@ class TestQuickstartFacilityPoints:
         Computed here rather than hardcoded so the assertion tracks the colormap
         and the feature order, not a frozen list of hexes.
         """
-        import matplotlib
-        import numpy as np
-        from matplotlib import cm
 
         scores = [
             feat["properties"]["score"]
@@ -111,7 +110,9 @@ class TestQuickstartFacilityPoints:
         _expand_panel(m)
         html = m.get_root().render()
 
-        assert "new LayerControl(" in html, "LayerControl instantiation not found"
+        assert html.count("new LayerControl(") == 1, (
+            "expected exactly one LayerControl instantiation"
+        )
         html = _inject_layer_ctrl(html)
         page, errors = make_browser_page(browser, tmp_path, html, slug)
         page.wait_for_selector(".foliplus-layer-ctrl", state="attached", timeout=10000)
@@ -241,7 +242,7 @@ class TestQuickstartReload:
         boundary.explore(
             m=m,
             name="Municipal Boundaries",
-            foliplus={"label": {"field": "NAME_3", "collide": False}},
+            foliplus={"label": {"field": "NAME_3", "is_collision_avoided": False}},
             color="gray",
             style_kwds={"fillOpacity": 0.05, "weight": 1.5, "dashArray": "5, 5"},
             tooltip="NAME_3",
@@ -279,7 +280,7 @@ class TestQuickstartReload:
         ScaleControl().add_to(m)
         MeasureControl().add_to(m)
         ExportControl().add_to(m)
-        FullscreenControl(hide_self=False, hide_others=False).add_to(m)
+        FullscreenControl(is_self_hidden=False, is_others_hidden=False).add_to(m)
         LocateControl().add_to(m)
         return m
 
@@ -287,7 +288,9 @@ class TestQuickstartReload:
     def _make_page(browser, tmp_path, slug="quickstart_reload"):
         m = TestQuickstartReload._quickstart_map()
         html = m.get_root().render()
-        assert "new LayerControl(" in html, "LayerControl instantiation not found"
+        assert html.count("new LayerControl(") == 1, (
+            "expected exactly one LayerControl instantiation"
+        )
         html = _inject_layer_ctrl(html)
         page, errors = make_browser_page(browser, tmp_path, html, slug)
         page.wait_for_selector(".foliplus-layer-ctrl", state="attached", timeout=15000)
@@ -380,7 +383,9 @@ class TestExploreReload:
             legend=False,
         )
         html = m.get_root().render()
-        assert "new LayerControl(" in html, "LayerControl instantiation not found"
+        assert html.count("new LayerControl(") == 1, (
+            "expected exactly one LayerControl instantiation"
+        )
         html = _inject_layer_ctrl(html)
         page, errors = make_browser_page(browser, tmp_path, html, slug)
         page.wait_for_selector(".foliplus-layer-ctrl", state="attached", timeout=10000)

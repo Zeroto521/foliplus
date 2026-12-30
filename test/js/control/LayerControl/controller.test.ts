@@ -177,12 +177,12 @@ describe("LayerController", () => {
     ]);
     m.map.hasLayer.mockReturnValue(true);
     m.label.setConfig("keepcfg", {
-      show: true,
+      isShown: true,
       field: "n",
       color: "#ffffff",
       size: 12,
       format: "auto",
-      collide: true,
+      isCollisionAvoided: true,
     });
     const schedule = vi.spyOn(m.persistence, "schedule");
     m.ui = makeDerivedUI({
@@ -198,10 +198,10 @@ describe("LayerController", () => {
 
     saveState(m.ui!);
     const fields = schedule.mock.calls.at(-1)![0] as {
-      layers: () => Record<string, { label?: { show?: boolean } }>;
+      layers: () => Record<string, { label?: { isShown?: boolean } }>;
     };
     expect(fields.layers().keepcfg.label).toEqual(
-      expect.objectContaining({ show: true }),
+      expect.objectContaining({ isShown: true }),
     );
   });
 

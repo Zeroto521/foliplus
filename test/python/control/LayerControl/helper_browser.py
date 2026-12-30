@@ -28,7 +28,7 @@ class LayerControlBrowserBase:
         """Create a map with LayerControl, render, and return (page, errors).
 
         ``ctrl_kwargs`` are forwarded to ``LayerControl()`` so a browser test can
-        exercise a non-default parameter (e.g. ``collapse_on_outside=True``).
+        exercise a non-default parameter (e.g. ``is_collapsed_on_outside=True``).
         ``prelude`` is forwarded to ``make_browser_page`` as an init script: a
         page-lifetime probe that must observe the document before the control
         boots (mount writes, first frame) needs it installed on every navigation.
@@ -39,7 +39,9 @@ class LayerControlBrowserBase:
             layer.add_to(m)
         html = m.get_root().render()
         # Expose the control instance for re-entry tests (dev build keeps names).
-        assert "new LayerControl(" in html, "LayerControl instantiation not found"
+        assert html.count("new LayerControl(") == 1, (
+            "expected exactly one LayerControl instantiation"
+        )
         html = _inject_layer_ctrl(html)
         page, errors = make_browser_page(browser, tmp_path, html, slug, prelude=prelude)
         page.wait_for_selector(".foliplus-layer-ctrl", state="attached", timeout=10000)

@@ -7,8 +7,8 @@ noticing. The marked block is now generated from two Python sources that are
 cross-checked here:
 
 * ``FOLIPLUS_KEYS`` (``control/LayerControl/_layer.py``) is the accepted key set;
-* the ``*_KEY`` assignments in ``_declaration/key.py`` give each key its
-  constant name and its declaration order;
+* the ``DeclarationKey`` StrEnum members in ``_declaration/key.py`` give each key
+  its constant name and its declaration order;
 * the ``readDeclaredKey`` call sites in ``control/LayerControl/declared/``
   are the JS side that actually consumes a key, extracted by a balanced-argument
   scan (comments and string contents are masked, so only real calls count). The scan asserts it found something (a vacuous scan is a problem),
@@ -45,21 +45,34 @@ DETAIL_ANCHOR = {"icon": "icon_face", "marker": "icon_face"}
 
 
 def key_pairs(source: str) -> list[tuple[str, str]]:
-    """(constant name, declaration key) in the order key.py declares them."""
-    pairs: list[tuple[str, str]] = []
+    """(member name, declaration key) in the order DeclarationKey declares them.
+
+    The top-level namespace keys are exactly the ``DeclarationKey`` StrEnum
+    members; the sub-key domains (``LabelKey`` / ``FilterKey`` / ``ConfKey`` /
+    ...) are NOT declaration keys, so scanning every ``*_KEY`` assignment would
+    misread them as top-level keys. The member name is the FOLIPLUS_KEYS
+    cross-check identity; the guide renders it as ``DeclarationKey.<MEMBER>``.
+    """
     for node in ast.parse(source).body:
-        if not isinstance(node, ast.Assign) or len(node.targets) != 1:
+        if not isinstance(node, ast.ClassDef) or node.name != "DeclarationKey":
             continue
-        target = node.targets[0]
-        if not isinstance(target, ast.Name) or not target.id.endswith("_KEY"):
-            continue
-        if isinstance(node.value, ast.Constant) and isinstance(node.value.value, str):
-            pairs.append((target.id, node.value.value))
-    return pairs
+        pairs: list[tuple[str, str]] = []
+        for item in node.body:
+            if (
+                not isinstance(item, ast.Assign)
+                or len(item.targets) != 1
+                or not isinstance(item.targets[0], ast.Name)
+                or not isinstance(item.value, ast.Constant)
+                or not isinstance(item.value.value, str)
+            ):
+                continue
+            pairs.append((item.targets[0].id, item.value.value))
+        return pairs
+    return []
 
 
 def accepted_key_names(source: str) -> list[str]:
-    """The constant names inside FOLIPLUS_KEYS = frozenset({...})."""
+    """The member names inside FOLIPLUS_KEYS = frozenset({...})."""
     for node in ast.parse(source).body:
         if not isinstance(node, ast.Assign):
             continue
@@ -75,9 +88,11 @@ def accepted_key_names(source: str) -> list[str]:
             and isinstance(call.args[0], ast.Set)
         ):
             return [
-                element.id
+                element.attr
                 for element in call.args[0].elts
-                if isinstance(element, ast.Name)
+                if isinstance(element, ast.Attribute)
+                and isinstance(element.value, ast.Name)
+                and element.value.id == "DeclarationKey"
             ]
     return []
 
@@ -345,7 +360,10 @@ def render_index(pairs: list[tuple[str, str]], anchors: dict[str, str]) -> str:
         "| --- | --- | --- |",
     ]
     for constant, key in pairs:
-        lines.append(f"| `{key}` | `{constant}` | {{ref}}`{anchors.get(key, key)}` |")
+        lines.append(
+            f"| `{key}` | `DeclarationKey.{constant}` | "
+            f"{{ref}}`{anchors.get(key, key)}` |"
+        )
     return "\n".join(lines)
 
 

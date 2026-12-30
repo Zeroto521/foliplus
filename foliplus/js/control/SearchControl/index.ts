@@ -88,7 +88,7 @@ class SearchControl extends defineControl<never, ConfigSearch>({
       id: "search.panel",
       exclusiveGroup: "map:panel",
       panels: () => (this.panelWrap ? [this.panelWrap] : []),
-      canClose: () => this.config.collapse_on_outside !== false,
+      canClose: () => this.config.isCollapsedOnOutside !== false,
     });
     this.effect(() => fold.detach);
     this.foldGroupOpen = fold.groupOpen;
@@ -103,10 +103,10 @@ class SearchControl extends defineControl<never, ConfigSearch>({
     const { container, ctrl, toolBar, toggleBtn } = createFoldControl({
       cssClass: CLASSES.MAP_SEARCH,
       isolate: isolatePanelElement,
-      toggleTitle: this.T("btn_title"),
+      toggleTitle: this.translate("btn_title"),
       toggleSvg: SVGs.ICON_SEARCH,
       position: this.config.position,
-      initialOpen: this.config.panel_open,
+      initialOpen: this.config.isPanelOpen,
     });
     ctrl.id = `${this.config.name}_${this.config.position}_ctrl`;
     this.container = container;
@@ -116,17 +116,17 @@ class SearchControl extends defineControl<never, ConfigSearch>({
 
     const modeBtn = createIconButton({
       class: CLASSES.SEARCH_MODE_BTN,
-      title: this.T("mode_coord"),
+      title: this.translate("mode_coord"),
       svg: Icons.ICON_GLOBE,
       parent: toolBar,
     });
     const inp = dom.el("input", {
       type: "text",
       class: FORM_CLASS.INPUT,
-      placeholder: this.T("coord_placeholder"),
+      placeholder: this.translate("coord_placeholder"),
     }) as HTMLInputElement;
     const clearBtn = closeButton({
-      title: this.T("clear_title"),
+      title: this.translate("clear_title"),
       iconSvg: Icons.ICON_CLOSE,
       className: PANEL_CLASS.CTRL_BTN,
     });
@@ -180,13 +180,13 @@ class SearchControl extends defineControl<never, ConfigSearch>({
     if (this.mode === MODE.COORD) {
       // dom-exempt: static icon SVG literal, no assembled attributes
       this.modeBtn.innerHTML = Icons.ICON_GLOBE;
-      this.modeBtn.title = this.T("mode_coord");
-      this.inp.placeholder = this.T("coord_placeholder");
+      this.modeBtn.title = this.translate("mode_coord");
+      this.inp.placeholder = this.translate("coord_placeholder");
     } else {
       // dom-exempt: static icon SVG literal, no assembled attributes
       this.modeBtn.innerHTML = Icons.ICON_LOCATION_PIN;
-      this.modeBtn.title = this.T("mode_addr");
-      this.inp.placeholder = this.T("addr_placeholder");
+      this.modeBtn.title = this.translate("mode_addr");
+      this.inp.placeholder = this.translate("addr_placeholder");
     }
     this.inp.value = "";
     removeMarkerLayers(this);

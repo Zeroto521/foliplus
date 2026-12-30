@@ -31,27 +31,29 @@ def _make_page(
     browser,
     tmp_path,
     *,
-    hide_self=True,
-    hide_others=False,
+    is_self_hidden=True,
+    is_others_hidden=False,
     expose_ctrl=False,
     prelude=None,
 ):
     """Build a page with FullscreenControl and return (page, errors).
 
-    ``hide_self`` / ``hide_others`` are forwarded to ``FullscreenControl``.
+    ``is_self_hidden`` / ``is_others_hidden`` are forwarded to ``FullscreenControl``.
     ``expose_ctrl`` rewrites the render to expose the control instance on
     ``window``. ``prelude`` is installed via ``page.add_init_script`` before
     the page's own scripts run — used to plant listener-counting probes.
     """
     m = folium.Map(location=[26.08, 119.30], zoom_start=12)
-    FullscreenControl(hide_self=hide_self, hide_others=hide_others).add_to(m)
+    FullscreenControl(
+        is_self_hidden=is_self_hidden, is_others_hidden=is_others_hidden
+    ).add_to(m)
     html = m.get_root().render()
     if expose_ctrl:
         html = _expose_ctrl(html)
     return make_browser_page(browser, tmp_path, html, "fullscreen", prelude=prelude)
 
 
-def _enter_fullscreen(page, hide_self=True):
+def _enter_fullscreen(page, is_self_hidden=True):
     """Click the fullscreen toggle to enter fullscreen.
 
     Uses a real input event (``page.click``) — the Fullscreen API requires
@@ -61,10 +63,10 @@ def _enter_fullscreen(page, hide_self=True):
     """
     page.click(".foliplus-fullscreen-toggle")
     page.wait_for_function(_js("FullscreenControl/wait_fullscreen_element_present"))
-    if hide_self:
+    if is_self_hidden:
         page.wait_for_function(_js("FullscreenControl/read_zoom_hidden"))
     else:
-        # zoom stays visible when hide_self=false; wait for the icon swap
+        # zoom stays visible when is_self_hidden=false; wait for the icon swap
         page.wait_for_function(_js("FullscreenControl/read_toggle_path_has_minimize"))
 
 
@@ -72,7 +74,7 @@ def _exit_fullscreen(page):
     """Click the fullscreen toggle to exit fullscreen.
 
     Uses a synthesized click via JS: the toggle is hidden while fullscreen
-    (``hide_self=True``), so Playwright's ``page.click`` cannot target it.
+    (``is_self_hidden=True``), so Playwright's ``page.click`` cannot target it.
     Exiting fullscreen does not require user activation. Waits for the UI
     to restore after the ``fullscreenchange`` event.
     """
@@ -95,7 +97,7 @@ def _make_pseudo_page(browser, tmp_path):
     ``False`` from the very first check.
     """
     m = folium.Map(location=[26.08, 119.30], zoom_start=12)
-    FullscreenControl(hide_self=True, hide_others=False).add_to(m)
+    FullscreenControl(is_self_hidden=True, is_others_hidden=False).add_to(m)
 
     html = m.get_root().render()
     html = inject_fullscreen_stub(html)

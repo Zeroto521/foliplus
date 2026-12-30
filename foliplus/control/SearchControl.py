@@ -10,7 +10,7 @@ from foliplus._validate import validate
 from foliplus.BaseControl import PANEL_OPEN_DEFAULT, BaseControl
 from foliplus.locale import LocaleConfig
 
-MODE = Literal["coord", "addr"]
+SearchType = Literal["coord", "addr"]
 # Single source of truth: the Literal drives both the annotation (static
 # checks) and the runtime allowlist below.
 ProviderId = Literal["nominatim", "photon", "pelias"]
@@ -21,7 +21,9 @@ class ProviderEndpoint(TypedDict):
     """One geocode endpoint template: ``url`` plus query ``params``."""
 
     url: str
-    params: Mapping[str, object]
+    # JSON number is either an int or a float, matching the JS side
+    # ``Record<string, string | number>`` (``withParams`` stringifies values).
+    params: Mapping[str, str | int | float]
 
 
 class ProviderOverrides(TypedDict, total=False):
@@ -145,10 +147,10 @@ class SearchControl(BaseControl):
         for the id wins. Give each distinct API instance (different
         ``base_url`` or throttle) its own ``id`` / provider string.
 
-    collapse_on_outside : bool, default True
+    is_collapsed_on_outside : bool, default True
         Whether a press outside the panel collapses it.
 
-    panel_open : bool, default False
+    is_panel_open : bool, default False
         Initial open state of the panel, when the control has one. A stored
         user choice wins over it (intent > declared > author).
 
@@ -219,13 +221,17 @@ class SearchControl(BaseControl):
         self,
         *,
         position: ControlPosition = "topleft",
-        mode: MODE = "coord",
+        mode: SearchType = "coord",
         zoom: Zoom = 15,
         provider: Annotated[
             ProviderId | CustomProvider,
             FieldSpec(
                 ts="string | CustomProvider",
                 note="Built-in provider id or a custom CustomProvider dict.",
+                # A custom provider dict's keys (base_url, throttle_ms, headers,
+                # suggest/search/reverse) are data names the author chose, not
+                # wire keys — keep the snake_case the CustomProvider type reads.
+                value_dict=True,
             ),
         ] = "nominatim",
         provider_config: Annotated[
@@ -240,10 +246,11 @@ class SearchControl(BaseControl):
                 },
                 note="Overrides for a built-in provider; only valid with a "
                 "string provider.",
+                value_dict=True,
             ),
         ] = None,
-        collapse_on_outside: bool = True,
-        panel_open: bool = PANEL_OPEN_DEFAULT,
+        is_collapsed_on_outside: bool = True,
+        is_panel_open: bool = PANEL_OPEN_DEFAULT,
         locale: str | LocaleConfig | None = None,
     ):
         if isinstance(provider, str):
@@ -272,9 +279,9 @@ class SearchControl(BaseControl):
                 )
         else:
             raise ValueError(f"provider must be a str or dict, got {provider!r}")
-        super().__init__(position=position, panel_open=panel_open, locale=locale)
+        super().__init__(position=position, is_panel_open=is_panel_open, locale=locale)
         self.mode = mode
         self.zoom = zoom
         self.provider = provider
         self.provider_config = provider_config
-        self.collapse_on_outside = collapse_on_outside
+        self.is_collapsed_on_outside = is_collapsed_on_outside

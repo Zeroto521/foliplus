@@ -28,7 +28,7 @@ const initPersistence = (m: HeatmapHost) => {
 const initStyleDelegation = (m: HeatmapHost) => {
   // Snapshot the Python CONFIG style defaults before any runtime toggle so
   // Reset restores exactly what construction started from (never localStorage).
-  const defaultLabelShow = m.labelShow;
+  const defaultIsLabelShown = m.isLabelShown;
   const defaultLabelColor = m.labelColor;
   const defaultLabelSize = m.labelSize;
   const defaultLabelFormat = m.labelFormat;
@@ -40,7 +40,7 @@ const initStyleDelegation = (m: HeatmapHost) => {
   // dispatches changes through the same setters and refreshes from the same
   // provider.
   m.styleProvider = () => ({
-    labelShow: m.labelShow,
+    labelShow: m.isLabelShown,
     labelColor: m.labelColor,
     labelSize: m.labelSize,
     labelFormat: m.labelFormat,
@@ -52,8 +52,8 @@ const initStyleDelegation = (m: HeatmapHost) => {
     const border = patch.border ?? {};
     let showChanged = false;
     let painted = false;
-    if (typeof label.show === "boolean") {
-      m.labelShow = label.show;
+    if (typeof label.isShown === "boolean") {
+      m.isLabelShown = label.isShown;
       showChanged = true;
       painted = true;
     }
@@ -95,7 +95,7 @@ const initStyleDelegation = (m: HeatmapHost) => {
     return true;
   };
   const styleDefaults = {
-    labelShow: defaultLabelShow,
+    isLabelShown: defaultIsLabelShown,
     labelColor: defaultLabelColor,
     labelSize: defaultLabelSize,
     labelFormat: defaultLabelFormat,
@@ -108,7 +108,7 @@ const initStyleDelegation = (m: HeatmapHost) => {
 const initOverlay = (m: HeatmapHost, defaults: StyleDefaults) => {
   m.overlay = map.foliplus!.layerApi!.createCanvas({
     id: m.layerId,
-    name: m.T("title"),
+    name: m.translate("title"),
     iconSvg: SVGs.ICON_HEXAGON,
     featureCountProvider: () => m.cache.features?.length ?? 0,
     getBounds: () => m.computeBounds(),
@@ -127,7 +127,7 @@ const initOverlay = (m: HeatmapHost, defaults: StyleDefaults) => {
     // Snapshot taken at construction — Reset restores this, never the
     // live toggle or the localStorage-persisted config.
     styleDefaultsProvider: () => ({
-      labelShow: defaults.labelShow,
+      labelShow: defaults.isLabelShown,
       labelColor: defaults.labelColor,
       labelSize: defaults.labelSize,
       labelFormat: defaults.labelFormat,

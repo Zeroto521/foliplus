@@ -12,6 +12,7 @@ from typing import Annotated, Any
 
 import pytest
 
+import foliplus
 from foliplus import (
     BaseControl,
     ExportControl,
@@ -24,7 +25,7 @@ from foliplus import (
     SearchControl,
 )
 from foliplus._config_schema import (
-    COMMON,
+    COMMON_SCHEMA,
     UNSET,
     FieldSpec,
     config_fields,
@@ -33,6 +34,7 @@ from foliplus._config_schema import (
     render_ts_type,
     schema_to_json,
     validate_shape,
+    wire_key,
 )
 from foliplus._config_schema.export import all_subclasses
 
@@ -97,7 +99,6 @@ class TestSchemaCoverage:
         # The control classes live in submodules (``foliplus.FullscreenControl``),
         # so the module check must be a prefix match — the earlier
         # ``== "foliplus"`` excluded every control and made this test a no-op.
-        import foliplus
 
         for attr in dir(foliplus):
             obj = getattr(foliplus, attr)
@@ -124,14 +125,19 @@ class TestOrphanGuardSeesIndirectSubclasses:
 
     def test_indirect_control_joins_the_shipped_set(self) -> None:
         cls = make_indirect_control(ScaleControl)
+        name = cls.__name__
         try:
-            assert cls.__name__ not in {
-                c.__name__ for c in BaseControl.__subclasses__()
-            }
-            assert cls.__name__ in _shipped_control_names()
+            assert name not in {c.__name__ for c in BaseControl.__subclasses__()}
+            assert name in _shipped_control_names()
         finally:
             del cls
             gc.collect()
+            # Symmetric release: dropping the test's last strong reference
+            # must also drop the class from the recursive walk, or a schema
+            # cache / registry holds it and later tests see a phantom control.
+            assert name not in _shipped_control_names(), (
+                f"the injected control {name} was not released after the test"
+            )
 
 
 class TestSchemaMatchesConfigFields:
@@ -237,7 +243,7 @@ class TestSchemaDefaultsMatchPython:
         data = json.loads(schema_to_json())
         for field_name, spec in _derived(name).items():
             if spec.default is None:
-                entry = data["controls"][name][field_name]
+                entry = data["controls"][name][wire_key(field_name)]
                 assert "default" in entry and entry["default"] is None, (
                     f"{name}.{field_name} default=None must be serialized as "
                     f"JSON null (got entry without a default key)."
@@ -273,16 +279,19 @@ class TestRuntimeZeroChange:
         # Snapshot-style: ``_config_fields`` is now derived from the
         # signature. These tuples must still equal what each control declared
         # by hand before the derivation landed.
-        assert FullscreenControl._config_fields == ("hide_self", "hide_others")
-        assert ScaleControl._config_fields == ("show_zoom",)
+        assert FullscreenControl._config_fields == (
+            "is_self_hidden",
+            "is_others_hidden",
+        )
+        assert ScaleControl._config_fields == ("is_zoom_shown",)
         assert LocateControl._config_fields == ("zoom",)
         assert LayerControl._config_fields == (
-            "label_collide",
-            "collapse_on_outside",
+            "is_label_collision_avoided",
+            "is_collapsed_on_outside",
             "icon_prefix",
             "folders",
             "roles",
-            "panel_open",
+            "is_panel_open",
         )
         # The full tuple for MeasureControl is asserted in the parametrized
         # derivation test above; this is a targeted snapshot for spot-check.
@@ -314,7 +323,7 @@ class TestRuntimeZeroChange:
         probe = (
             "import foliplus\n"
             "from foliplus import FullscreenControl\n"
-            "assert FullscreenControl._config_fields == ('hide_self', 'hide_others'), \\\n"
+            "assert FullscreenControl._config_fields == ('is_self_hidden', 'is_others_hidden'), \\\n"
             "    FullscreenControl._config_fields\n"
         )
         result = subprocess.run(

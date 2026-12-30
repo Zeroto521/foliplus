@@ -46,7 +46,7 @@ import type { LayerUI } from "#control/LayerControl/ui/index.js";
 interface PresenceRegisterDeps {
   factory: LayerFactory;
   log: Logger;
-  T: (key: string) => string;
+  translate: (key: string) => string;
   domain: LayerOrchestration;
   registryOf: () => LayerRegistry;
   uiOf: () => LayerUI | null;
@@ -86,7 +86,7 @@ const createPresenceRegister = (deps: PresenceRegisterDeps) => {
   const {
     factory,
     log,
-    T,
+    translate,
     domain,
     registryOf,
     uiOf,
@@ -130,7 +130,7 @@ const createPresenceRegister = (deps: PresenceRegisterDeps) => {
   const createColor = (opts: CreateColorOpts): ColorHandle => factory.createColor(opts);
 
   const registerLayer = (opts: RegisterLayerOpts): HTMLElement | null => {
-    if (!opts?.id) throw new Error(log.msg(T("id_required")));
+    if (!opts?.id) throw new Error(log.msg(translate("id_required")));
 
     // Re-registering a user-deleted id is a RESTORE, not a refusal. Delete is
     // reversible: the order doc keeps the layer's node as a tombstone

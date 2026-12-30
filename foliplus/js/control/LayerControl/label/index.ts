@@ -97,7 +97,7 @@ const LABEL_PRIORITY = 50;
  *  the keys that survived Python's normaliser are present. An absent key must
  *  stay absent so the default below it survives the merge; coercing a full
  *  config (`coerceLabelFields`, ui/style/label.ts) would read an
- *  undeclared `collide` as `true` and shadow the page-level `label_collide` —
+ *  undeclared `collide` as `true` and shadow the page-level `is_label_collision_avoided` —
  *  the author named one field and the whole page's avoidance silently changed.
  *
  *  The record is read, not re-validated: CONF is the trust boundary here, the
@@ -108,7 +108,7 @@ const LABEL_PRIORITY = 50;
  *
  *  Keys stay SHORT here because the declaration's own `label` namespace
  *  already says label: the `label_` prefix belongs to the flat surfaces
- *  (Python kwargs, CONF, locale), where `show`/`color` would collide with
+ *  (Python kwargs, CONF, locale), where `isShown`/`color` would collide with
  *  other parameters. */
 const readDeclaredLabel = (raw: DeclaredLabel | undefined): Partial<LabelConfig> =>
   raw ?? {};
@@ -291,7 +291,7 @@ class LabelManager {
   defaultConfig(): LabelConfig {
     return {
       ...CONST.DEFAULT_LABEL,
-      collide: this.configRef.label_collide,
+      isCollisionAvoided: this.configRef.isLabelCollisionAvoided,
     };
   }
 
@@ -326,8 +326,8 @@ class LabelManager {
     return this.declared.get(id) ?? {};
   }
 
-  setConfig(id: string, cfg: LabelConfig): void {
-    this.config.set(id, cfg);
+  setConfig(id: string, config: LabelConfig): void {
+    this.config.set(id, config);
     // The config may name a different field; the next render re-resolves.
     this.invalidateResolvedField(id);
   }
@@ -335,7 +335,7 @@ class LabelManager {
   /** Delete a layer's config entry — the Reset path. Removing rather than
    *  writing a full default record is what lets the author's declaration show
    *  through: getConfig then reads "built-in defaults ⊕ author declaration",
-   *  and collide still comes from the page-level `label_collide` default.
+   *  and collide still comes from the page-level `is_label_collision_avoided` default.
    *  Distinct from `unloadLayer`, which must keep the config across a teardown. */
   deleteConfig(id: string): void {
     this.config.delete(id);
@@ -505,8 +505,8 @@ class LabelManager {
       this.clearLabels(id);
       return [];
     };
-    const cfg = this.getConfig(id);
-    if (!cfg.show) return clearAnd();
+    const config = this.getConfig(id);
+    if (!config.isShown) return clearAnd();
     const field = this.resolveField(id);
     if (!field) return clearAnd();
     const layer = this.layerFind(id);
@@ -523,7 +523,7 @@ class LabelManager {
       // point label below its marker and center a path label on its resolved
       // anchor (area centroid for polygons, bounds center for lines).
       const atPoint = this.isPointAnchor(leaf);
-      const text = this.formatValue(raw, cfg.format, locale);
+      const text = this.formatValue(raw, config.format, locale);
       if (!text) return;
       labels.push({
         id: `${id}:${labels.length}`,
@@ -745,10 +745,10 @@ class LabelManager {
 
   /** Per-layer paint style: shared tokens, with that layer's color/size. */
   private paintStyle(container: HTMLElement, id: string): CanvasLabelStyle {
-    const cfg = this.getConfig(id);
+    const config = this.getConfig(id);
     return withLabelPaint(resolveCanvasLabelStyle(container), {
-      color: cfg.color,
-      size: cfg.size,
+      color: config.color,
+      size: config.size,
     });
   }
 
@@ -835,7 +835,7 @@ class LabelManager {
 
     // Collision off: the layer wants every label drawn, so only the layout and
     // the viewport cull still apply.
-    if (!this.getConfig(id).collide) {
+    if (!this.getConfig(id).isCollisionAvoided) {
       return withinRect(
         candidates.map(label => layoutLabel(label, spec)),
         viewport,

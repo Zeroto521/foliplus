@@ -285,27 +285,27 @@ describe("ui/list folder rows (fold)", () => {
     const roleBtn = roleRow.querySelector(`.${CONST.CLASSES.FOLD_BTN}`) as HTMLElement;
     expect(folderRow.hasAttribute("title")).toBe(false);
     expect(roleBtn.hasAttribute("title")).toBe(false);
-    expect(folderBtn.getAttribute("title")).toBe(ui.T("fold_tooltip"));
-    expect(roleRow.getAttribute("title")).toBe(ui.T("fold_tooltip"));
+    expect(folderBtn.getAttribute("title")).toBe(ui.translate("fold_tooltip"));
+    expect(roleRow.getAttribute("title")).toBe(ui.translate("fold_tooltip"));
 
     toggleFolderFold(ui, "overlay", "roads");
 
-    expect(folderBtn.getAttribute("title")).toBe(ui.T("unfold_tooltip"));
+    expect(folderBtn.getAttribute("title")).toBe(ui.translate("unfold_tooltip"));
     expect(folderRow.hasAttribute("title")).toBe(false);
     expect(folderRow.getAttribute("aria-expanded")).toBe("false");
     expect(folderBtn.getAttribute("aria-expanded")).toBe("false");
 
     toggleFold(ui, "overlay");
 
-    expect(roleRow.getAttribute("title")).toBe(ui.T("unfold_tooltip"));
+    expect(roleRow.getAttribute("title")).toBe(ui.translate("unfold_tooltip"));
     expect(roleBtn.hasAttribute("title")).toBe(false);
     expect(roleBtn.getAttribute("aria-expanded")).toBe("false");
 
     // Both directions restore the rendered wording.
     toggleFolderFold(ui, "overlay", "roads");
     toggleFold(ui, "overlay");
-    expect(folderBtn.getAttribute("title")).toBe(ui.T("fold_tooltip"));
-    expect(roleRow.getAttribute("title")).toBe(ui.T("fold_tooltip"));
+    expect(folderBtn.getAttribute("title")).toBe(ui.translate("fold_tooltip"));
+    expect(roleRow.getAttribute("title")).toBe(ui.translate("fold_tooltip"));
   });
 
   it("touches nothing else when the panel is gone", () => {
@@ -382,7 +382,7 @@ describe("ui/list folder rows (fold)", () => {
 
   it("applies the author-declared default fold to the folder row (TDD, issue 10)", () => {
     window.CONFIG.folders = {
-      overlay: [{ name: "roads", folded: true }],
+      overlay: [{ name: "roads", isFolded: true }],
       base: [],
     };
     try {
@@ -512,9 +512,14 @@ describe("folder drag — beside-placement and refusal arms (round 4)", () => {
 
     handleDragOver(ui, over);
 
-    expect(showHint).toHaveBeenCalledWith(ui.config.name, "", ui.T("same_role_only"), {
-      duration: expect.anything(),
-    });
+    expect(showHint).toHaveBeenCalledWith(
+      ui.config.name,
+      "",
+      ui.translate("same_role_only"),
+      {
+        duration: expect.anything(),
+      },
+    );
     expect(ui.listPanel.lastDragOverItem).toBeNull();
   });
 

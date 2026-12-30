@@ -638,15 +638,15 @@ describe("value-detail and shell wiring coverage", () => {
 
     const row = buildBorderRowShell({
       rowClass: "foliplus-style-border-row",
-      label: ui.T("border"),
+      label: ui.translate("border"),
       color: "#00ff00",
       weight: 3,
       hasColorInput: true,
       hasWeightInput: true,
       className: "foliplus-style-border-color-input",
       weightClassName: "foliplus-style-border-weight-input",
-      colorAria: ui.T("style_border_color"),
-      weightAria: ui.T("style_border_weight"),
+      colorAria: ui.translate("style_border_color"),
+      weightAria: ui.translate("style_border_weight"),
     });
     document.body.appendChild(row);
     // The bare row is not inside a data-style-dim block: bindBorderRow takes

@@ -33,9 +33,9 @@ class TestFullscreenButtonBrowser:
             assert "M8 3H5" in path_d
             assert not errors, f"JS errors: {errors}"
 
-    def test_hide_self(self, browser, tmp_path):
-        """hide_self=true hides fullscreen button when fullscreen."""
-        with use_page(_make_page, browser, tmp_path, hide_self=True) as (
+    def test_is_self_hidden(self, browser, tmp_path):
+        """is_self_hidden=true hides fullscreen button when fullscreen."""
+        with use_page(_make_page, browser, tmp_path, is_self_hidden=True) as (
             page,
             errors,
         ):

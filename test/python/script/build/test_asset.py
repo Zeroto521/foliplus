@@ -31,6 +31,10 @@ import folium
 import pytest
 from conftest import read_css, render, render_control
 
+from foliplus._asset import _component_tables_for
+from foliplus._config_schema import schema_fingerprint
+from foliplus.locale import _load_component_tables
+
 # `foliplus/__init__.py` re-binds the package attribute `foliplus.BaseControl`
 # to the *class*, so `import foliplus.BaseControl` would hand back the class
 # and `dist_dir` would be invisible. `foliplus._asset` is the module that owns
@@ -121,7 +125,6 @@ def test_error_is_a_runtime_error():
 def test_shared_header_carries_the_schema_fingerprint(dist_copy):
     """The page-level diagnostic is written once per header, with the real value."""
     header = _build_shared_header()
-    from foliplus._config_schema import schema_fingerprint
 
     assert f'window.foliplus.contractFingerprint = "{schema_fingerprint()}";' in header
     # Shared asset: the header is built once and injected once per map, so the
@@ -157,7 +160,6 @@ def test_shared_header_limits_component_tables_to_the_figure_controls(dist_copy)
     seven); trimming by language is forbidden because the browser auto-detects
     the language at runtime.
     """
-    from foliplus.locale import _load_component_tables
 
     def tables_of(header: str) -> dict:
         match = re.search(r"window\.foliplus\.componentTables = (.*?);\n", header, re.S)
@@ -203,7 +205,6 @@ def test_component_tables_for_filters_an_explicit_locale_code():
     Trimming by language is opt-in only: the browser auto-detects at runtime,
     so no caller passes a code until that contract is decided.
     """
-    from foliplus._asset import _component_tables_for
 
     both = _component_tables_for(("LayerControl", "ExportControl"))
     assert set(both) == {"LayerControl", "ExportControl"}
@@ -221,7 +222,6 @@ def test_component_tables_for_filters_an_explicit_locale_code():
 
 def test_component_tables_for_multi_control_page_is_deterministic():
     """A multi-control page keeps every named control, in locale file order."""
-    from foliplus._asset import _component_tables_for
 
     names = ("LayerControl", "ExportControl", "HeatmapControl")
     en = _component_tables_for(names, "en")
@@ -827,7 +827,7 @@ class TestAssetCacheFreshness:
         monkeypatch.setattr(AssetsModule, "dist_dir", tmp_path)
         assert AssetsModule._manifest_hash() == ""
 
-    def test_locale_signature_skips_vanished_file(self, monkeypatch, tmp_path):
+    def test_locale_stamp_skips_vanished_file(self, monkeypatch, tmp_path):
         """A file removed between glob and stat must not break the key."""
         locale_module = importlib.import_module("foliplus.locale")
         staged = tmp_path / "locale"
@@ -844,8 +844,8 @@ class TestAssetCacheFreshness:
 
         monkeypatch.setattr(Path, "stat", flaky_stat)
         monkeypatch.setattr(locale_module, "_LOCALE_DIR", staged)
-        signature = locale_module._locale_signature()
-        names = [name for name, _, _ in signature[1]]
+        stamp = locale_module._locale_stamp()
+        names = [name for name, _, _ in stamp[1]]
         assert "common.en.json" in names
         assert "vanished.zh.json" not in names
 

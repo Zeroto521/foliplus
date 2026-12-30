@@ -32,7 +32,9 @@ def _native_html(locale: str | None = None) -> str:
     state should leave it unset so the page renders with the ambient locale.
     """
     m = folium.Map(location=[26.08, 119.30], zoom_start=12)
-    FullscreenControl(hide_self=True, hide_others=False, locale=locale).add_to(m)
+    FullscreenControl(
+        is_self_hidden=True, is_others_hidden=False, locale=locale
+    ).add_to(m)
     return m.get_root().render()
 
 
@@ -66,10 +68,10 @@ class TestFullscreenPseudoBrowser:
             assert not errors, f"JS errors: {errors}"
 
     def test_pseudo_fullscreen_exits_with_escape(self, browser, tmp_path):
-        """Esc ends a pseudo session even though hide_self hides the toggle.
+        """Esc ends a pseudo session even though is_self_hidden hides the toggle.
 
         Pseudo mode is not the native Fullscreen API, so the browser has no
-        Esc exit of its own; with the default ``hide_self=True`` the toggle is
+        Esc exit of its own; with the default ``is_self_hidden=True`` the toggle is
         ``display: none`` and the keyboard would be the only exit a real user
         could reach. Without an Esc handler the session is a trap.
         """
@@ -79,7 +81,7 @@ class TestFullscreenPseudoBrowser:
             )
             page.click(".foliplus-fullscreen-toggle")
             page.wait_for_function(_js("FullscreenControl/read_pseudo_fullscreen_on"))
-            # hide_self defaults to True: the toggle is hidden, so a real
+            # is_self_hidden defaults to True: the toggle is hidden, so a real
             # user's only way out is the keyboard.
             assert page.evaluate(_js("FullscreenControl/read_zoom_hidden"))
 
@@ -176,7 +178,7 @@ class TestFullscreenPseudoBrowser:
                 page.evaluate(_js("FullscreenControl/read_fullscreen_element")) is None
             )
             assert page.evaluate(_js("FullscreenControl/read_pseudo_fullscreen_on"))
-            # The pseudo UI applied (hide_self hides the zoom buttons).
+            # The pseudo UI applied (is_self_hidden hides the zoom buttons).
             hidden = page.evaluate(_js("FullscreenControl/read_zoom_hidden"))
             assert hidden, "zoom not hidden after the pseudo fallback"
             # And the user is told the truth instead of "entered fullscreen".

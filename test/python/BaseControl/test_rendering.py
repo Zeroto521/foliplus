@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import io
 import json
+import pickle
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
 import folium
+from branca.element import Element
 from conftest import (
     _js,
     make_browser_page,
@@ -20,7 +23,8 @@ from conftest import (
 from PIL import Image
 
 from foliplus import FullscreenControl, HeatmapControl, LayerControl, SearchControl
-from foliplus.BaseControl import BaseControl
+from foliplus._asset import _SHARED_ASSETS_NAME
+from foliplus.BaseControl import _SHARED_ASSETS_MARKER, BaseControl
 
 
 class TestBaseControlRendering:
@@ -44,12 +48,12 @@ class TestBaseControlRendering:
     def test_render_multiple_controls_has_unique_configs(self, base_map: folium.Map):
         """Each control has its own _config cache after rendering."""
         sc = SearchControl(mode="addr", zoom=10)
-        fc = FullscreenControl(hide_self=False)
+        fc = FullscreenControl(is_self_hidden=False)
         sc.add_to(base_map)
         fc.add_to(base_map)
         render(base_map)
         assert sc._config["mode"] == "addr"
-        assert fc._config["hide_self"] is False
+        assert fc._config["isSelfHidden"] is False
 
     def test_injects_the_common_locale_tables(self, base_map: folium.Map):
         html = render_control(SearchControl())
@@ -87,9 +91,6 @@ class TestBaseControlRendering:
 
     def test_shared_assets_survive_a_foreign_name_collision(self, base_map: folium.Map):
         """A foreign header child named foliplus_shared must not suppress the runtime bundle."""
-        from branca.element import Element
-
-        from foliplus._asset import _SHARED_ASSETS_NAME
 
         author = Element("<meta name='author-owned' content='1'>")
         base_map.get_root().header.add_child(author, name=_SHARED_ASSETS_NAME)
@@ -106,8 +107,6 @@ class TestBaseControlRendering:
         self, base_map: folium.Map
     ):
         """No foreign child: the bundle owns the canonical header name."""
-        from foliplus._asset import _SHARED_ASSETS_NAME
-        from foliplus.BaseControl import _SHARED_ASSETS_MARKER
 
         SearchControl().add_to(base_map)
         render(base_map)
@@ -122,10 +121,6 @@ class TestBaseControlRendering:
         self, base_map: folium.Map
     ):
         """The author keeps the canonical name; the bundle takes the first suffix."""
-        from branca.element import Element
-
-        from foliplus._asset import _SHARED_ASSETS_NAME
-        from foliplus.BaseControl import _SHARED_ASSETS_MARKER
 
         author = Element("<meta name='author-owned' content='1'>")
         header = base_map.get_root().header
@@ -139,10 +134,6 @@ class TestBaseControlRendering:
 
     def test_shared_assets_marker_survives_pickle(self, base_map: folium.Map):
         """branca's pickle round-trip must preserve the identity marker."""
-        import pickle
-
-        from foliplus._asset import _SHARED_ASSETS_NAME
-        from foliplus.BaseControl import _SHARED_ASSETS_MARKER
 
         SearchControl().add_to(base_map)
         render(base_map)
@@ -156,10 +147,6 @@ class TestBaseControlRendering:
     ):
         """A late author overwrite loses the marker; the next control must still
         leave exactly one bundle on the page."""
-        from branca.element import Element
-
-        from foliplus._asset import _SHARED_ASSETS_NAME
-        from foliplus.BaseControl import _SHARED_ASSETS_MARKER
 
         header = base_map.get_root().header
         SearchControl().add_to(base_map)
@@ -245,11 +232,11 @@ class TestBaseControlRendering:
         assert "JS-managed by runtime.js" not in css
 
     def test_motion_ladder_tokens(self):
-        """The motion ladder is tokenized in token.css. `quick` is the entrance
+        """The motion ladder is tokenized in token.css. `fastest` is the entrance
         tier; fast/normal/slow carry the per-component --*-duration values over.
         No value moves."""
         tokens = read_css_dir("foliplus/css/common", "token.css")
-        assert "--foliplus-motion-quick: 0.2s" in tokens
+        assert "--foliplus-motion-fastest: 0.2s" in tokens
         assert "--foliplus-motion-fast: 0.5s" in tokens
         assert "--foliplus-motion-normal: 0.7s" in tokens
         assert "--foliplus-motion-slow: 0.8s" in tokens
@@ -258,7 +245,26 @@ class TestBaseControlRendering:
         """The hint entrance reads its duration from the motion ladder instead
         of carrying a bare 0.2s."""
         css = read_css_dir("foliplus/css/common", "hint.css")
-        assert "animation: foliplus-hint-in var(--foliplus-motion-quick)" in css
+        assert "animation: foliplus-hint-in var(--foliplus-motion-fastest)" in css
+
+    def test_brand_red_rgb_is_same_source(self):
+        """--foliplus-red-500-rgb stays the same source as --foliplus-red-500.
+
+        The rgb triple is the hex colour: recolouring the brand red must not
+        leave the alpha-composited glow/focus halo on a different red, or the
+        two hand-written literals drift. A drift fails here before it ships.
+        """
+        tokens = read_css_dir("foliplus/css/common", "token.css")
+        hex_match = re.search(r"--foliplus-red-500:\s*(#[0-9a-fA-F]{6})", tokens)
+        rgb_match = re.search(
+            r"--foliplus-red-500-rgb:\s*(\d+),\s*(\d+),\s*(\d+)", tokens
+        )
+        assert hex_match is not None, "token sheet must declare --foliplus-red-500"
+        assert rgb_match is not None, "token sheet must declare --foliplus-red-500-rgb"
+        r, g, b = (int(part) for part in rgb_match.groups())
+        assert (r, g, b) == tuple(
+            int(hex_match.group(1)[i : i + 2], 16) for i in (1, 3, 5)
+        )
 
     def test_ctrl_fold_classes(self, base_map: folium.Map):
         """ctrl-fold is a common pattern for expand/collapse panels."""

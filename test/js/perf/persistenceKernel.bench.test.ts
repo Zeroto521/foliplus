@@ -56,7 +56,7 @@ const seedRecord = () => ({
       ]),
     ),
   },
-  ui: { foldedRoles: { overlay: true }, foldedFolders: {}, panelOpen: false },
+  ui: { foldedRoles: { overlay: true }, foldedFolders: {}, isPanelOpen: false },
 });
 
 const baseRecord: legacy.LayerPersistedRecord = {

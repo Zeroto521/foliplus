@@ -73,7 +73,9 @@ const syncNoBasemap = (ui: LayerUI): void => {
     `${CONST.SEL.TOGGLE_ALL}[${CONST.DATA.ROLE}="${ROLE.BASE}"] ${CONST.SEL.SEPARATOR_LABEL}`,
   );
   if (label) {
-    label.textContent = ui.T(anyBaseVisible ? "base_map_label" : "no_base_map_label");
+    label.textContent = ui.translate(
+      anyBaseVisible ? "base_map_label" : "no_base_map_label",
+    );
   }
 };
 
@@ -201,7 +203,7 @@ const writeToggleAllCheckbox = (
   // headers paint checked / indeterminate / aria-checked from the same rule
   // (the shared ui/checkbox primitive's setCheckboxState).
   setCheckboxState(allCb, triStateOf(aggregates.total, aggregates.on));
-  allCb.title = ui.T(
+  allCb.title = ui.translate(
     allCb.checked || allCb.indeterminate
       ? "toggle_all_deselect_tooltip"
       : "toggle_all_select_tooltip",

@@ -39,7 +39,7 @@ import { createTimers } from "#platform/timer.js";
 import type { Timers } from "#platform/type.js";
 
 // CONFIG is a free variable from the IIFE template wrapper (see BaseControl._template).
-const T = createScopedTranslator(CONFIG);
+const translate = createScopedTranslator(CONFIG);
 
 /** The ModeManager claim each non-idle phase registers. The mode strings are
  *  the interaction-claim vocabulary, not a second phase table: exporting
@@ -64,7 +64,7 @@ class ExportManager {
    *  from `mgr.config` instead of a module-level free variable. */
   config: ConfigExport;
   /** Translator bound to `config`, created once in the constructor. */
-  T: (key: string) => string;
+  translate: (key: string) => string;
   /** Per-map mode manager — bound once in the constructor. */
   modes: ModeManager;
   /** This control's typed event capability; the bus itself is never touched. */
@@ -296,7 +296,7 @@ class ExportManager {
     this.mapContainer = this.map.getContainer();
     this.scheduler = scheduler;
     this.config = config;
-    this.T = T;
+    this.translate = translate;
     this.modes = ensureModes(this.map);
     this.eventProducer = eventProducer;
     this.timers = createTimers();

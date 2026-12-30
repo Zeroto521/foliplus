@@ -9,10 +9,12 @@ return points), never as draw overrides:
   author DRAW value and is read first; this declaration is the panel
   read-time default, so the two channels never fight (a layer that sets both
   draws the folium value but shows the declared one in the panel).
-* ``icon.colorOpacity`` / ``marker.colorOpacity`` - the marker glyph / chassis
-  alpha (0-100 integer percent, the panel unit). These ride the ``icon`` /
-  ``marker`` face declarations, the same in-face shape #1307 fill/border use:
-  a face declaration carries the sub-dimensions one paint face can set.
+* ``icon.color_opacity`` / ``marker.color_opacity`` - the marker glyph / chassis
+  alpha (0-100 integer percent, the panel unit). Both spellings are accepted
+  (``color_opacity`` / ``colorOpacity``); the canonical record key is the snake
+  form. These ride the ``icon`` / ``marker`` face declarations, the same in-face
+  shape #1307 fill/border use: a face declaration carries the sub-dimensions one
+  paint face can set.
 
 Python validates the STRUCTURAL shape only (scalar vs face declaration, the
 declared number's range); the JS reader owns the semantic vocabulary (a preset
@@ -24,7 +26,7 @@ from __future__ import annotations
 import math
 import numbers
 
-from .key import ICON_KEY, MARKER_KEY, OPACITY_KEY
+from .key import DeclarationKey
 from .reader import make_rejector
 
 
@@ -54,14 +56,16 @@ def normalize_opacity(
     if raw is None:
         return None
 
-    reject = make_rejector(owner, subject, kind=OPACITY_KEY, source=source)
+    reject = make_rejector(owner, subject, kind=DeclarationKey.OPACITY, source=source)
 
     if isinstance(raw, bool) or not isinstance(raw, numbers.Real):
-        reject(f"as {type(raw).__name__}; expected a number from 0 to 1")
+        message = f"as {type(raw).__name__}; expected a number from 0 to 1"
+        reject(message, message)
         return None
     opacity = float(raw)
     if not math.isfinite(opacity) or not 0 <= opacity <= 1:
-        reject(f"as {opacity}; expected a number from 0 to 1")
+        message = f"as {opacity}; expected a number from 0 to 1"
+        reject(message, message)
         return None
     return opacity
 
@@ -97,7 +101,7 @@ def normalize_color_opacity(
         subject,
         kind="color_opacity",
         source=source,
-        default_key=ICON_KEY,
+        default_key=DeclarationKey.ICON,
     )
 
     # An integer-valued real is accepted: 40.0 and 40 are the same number to
@@ -105,14 +109,17 @@ def normalize_color_opacity(
     # the float spelling on Python alone would make a declaration work in the
     # panel and fail collection. A non-integral float or a bool is still no alpha.
     if isinstance(raw, bool) or not isinstance(raw, numbers.Real):
-        reject(f"as {type(raw).__name__}; expected a whole number from 0 to 100")
+        message = f"as {type(raw).__name__}; expected a whole number from 0 to 100"
+        reject(message, message)
         return None
     value = float(raw)
     if not math.isfinite(value) or not value.is_integer():
-        reject(f"as {raw!r}; expected a whole number from 0 to 100")
+        message = f"as {raw!r}; expected a whole number from 0 to 100"
+        reject(message, message)
         return None
     opacity = int(value)
     if not 0 <= opacity <= 100:
-        reject(f"as {opacity}; expected a whole number from 0 to 100")
+        message = f"as {opacity}; expected a whole number from 0 to 100"
+        reject(message, message)
         return None
     return opacity

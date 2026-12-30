@@ -182,12 +182,12 @@ fixtures => {
   // Enable labels on both layers.
   ctrl.mgr.label.setConfig("op_annotated", {
     ...ctrl.mgr.label.getConfig("op_annotated"),
-    show: true,
+    isShown: true,
   });
   ctrl.mgr.label.renderLabels("op_annotated");
   ctrl.mgr.label.setConfig("op_annotated_nb", {
     ...ctrl.mgr.label.getConfig("op_annotated_nb"),
-    show: true,
+    isShown: true,
   });
   ctrl.mgr.label.renderLabels("op_annotated_nb");
 

@@ -9,28 +9,35 @@
 # ternary or the literal tuple.
 #
 # It also owns the author's central role-defaults declaration
-# (roles={"overlay": {"folded": True}}): that payload is role vocabulary too —
+# (roles={"overlay": {"is_folded": True}}): that payload is role vocabulary too —
 # which roles exist, and what each one defaults to — so it normalizes here
 # rather than in a second module that would have to import this one back.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Literal, get_args
+from typing import Literal
 
-from foliplus._declaration import warn_foliplus
+from foliplus._declaration import reject_section
+from foliplus._declaration.key import ConfKey
 
 LayerRole = Literal["base", "overlay"]
 
-#: The two role words, in a deterministic order. The single vocabulary for
-#: "which roles exist": a caller that needs to iterate them (the central
-#: folders config) reads this tuple instead of hand-rolling ("base", "overlay"),
-#: so the source cannot drift from :data:`LayerRole`.
-LAYER_ROLES: tuple[LayerRole, ...] = get_args(LayerRole)
+#: The two role words by name. The one vocabulary: a caller that needs a role
+#: word names the member instead of unpacking a tuple whose order silently
+#: binds the name to a position.
+BASE_ROLE: LayerRole = "base"
+OVERLAY_ROLE: LayerRole = "overlay"
+
+#: The two role words, in a deterministic order, derived from the named
+#: members. A caller that iterates the roles (the central folders config)
+#: reads this tuple; the per-role consumers name ``BASE_ROLE`` /
+#: ``OVERLAY_ROLE`` so the order never decides which word is which.
+LAYER_ROLES: tuple[LayerRole, ...] = (BASE_ROLE, OVERLAY_ROLE)
 
 
 #: The entry keys v1 understands. Anything else rejects the whole entry (warn
 #: once) — a future key is its own card, never silently dropped.
-ROLE_DEFAULT_KEYS = ("folded",)
+ROLE_DEFAULT_KEYS = (ConfKey.IS_FOLDED,)
 
 
 def layer_role(layer: object) -> LayerRole:
@@ -47,7 +54,7 @@ def layer_role(layer: object) -> LayerRole:
     Returns:
         ``"overlay"`` when ``layer.overlay`` is true, else ``"base"``.
     """
-    return "overlay" if getattr(layer, "overlay", False) else "base"
+    return OVERLAY_ROLE if getattr(layer, "overlay", False) else BASE_ROLE
 
 
 def normalize_role_defaults(
@@ -65,22 +72,18 @@ def normalize_role_defaults(
     state downstream, every role stays on its built-in default (expanded)
     rather than folding on a payload the author never saw validated.
 
-    v1 understands one entry shape: ``{"folded": <bool>}``. An unknown key
+    v1 understands one entry shape: ``{"is_folded": <bool>}``. An unknown key
     rejects the whole entry (warn once). A non-mapping *raw*, an unknown
-    section, or a non-bool ``folded`` all warn once and are ignored per-item;
-    a non-bool ``folded`` is treated as expanded (``False``). An absent
-    section becomes an empty mapping — no author opinion, so the role keeps
-    the built-in expanded default.
+    section, or a non-bool ``is_folded`` all warn once and are ignored
+    per-item; a non-bool ``is_folded`` is treated as expanded (``False``). An
+    absent section becomes an empty mapping — no author opinion, so the role
+    keeps the built-in expanded default.
     """
     if raw is None:
         return None
 
     def reject(section: str, reason: str) -> None:
-        note = f"{owner}:roles:{section}:{reason}"
-        warn_foliplus(
-            note,
-            f"{owner} declares {source}[{section!r}] {reason} - ignored",
-        )
+        reject_section(owner, source, section, reason, vocab="roles")
 
     if not isinstance(raw, Mapping):
         reject("-", f"as {type(raw).__name__}; expected a mapping of sections")
@@ -104,17 +107,17 @@ def normalize_role_defaults(
         if extra:
             reject(
                 section,
-                f"with unknown key(s) {extra}; expected only folded",
+                f"with unknown key(s) {extra}; expected only is_folded",
             )
             out[section] = {}
             continue
-        raw_folded = entry.get("folded", False)
+        raw_folded = entry.get(ConfKey.IS_FOLDED, False)
         if isinstance(raw_folded, bool):
-            out[section] = {"folded": raw_folded}
+            out[section] = {ConfKey.IS_FOLDED: raw_folded}
         else:
             reject(
                 section,
-                f"with folded={raw_folded!r}; expected a bool (treated as expanded)",
+                f"with is_folded={raw_folded!r}; expected a bool (treated as expanded)",
             )
             out[section] = {}
     return out

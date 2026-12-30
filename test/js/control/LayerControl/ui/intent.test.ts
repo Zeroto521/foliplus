@@ -50,12 +50,12 @@ describe("LayerIntent helpers", () => {
     setIntent(u, "a", "zoomRange", [0, 18]);
     setIntent(u, "a", "name", "N");
     setIntent(u, "a", "label", {
-      show: false,
+      isShown: false,
       field: "count",
       format: "auto",
       color: "#111",
       size: 11,
-      collide: true,
+      isCollisionAvoided: true,
     });
     expect(LIVE.visible(getIntent(u, "a", "visible"))).toBe(true);
     expect(LIVE.fillColor(getIntent(u, "a", "fillColor"))).toBe(true);

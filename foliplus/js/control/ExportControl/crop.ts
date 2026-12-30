@@ -32,7 +32,7 @@ const applyRect = (m: ExportHost, r: CropRect, withHint = true) => {
   if (!m.cropState) return;
   m.cropState.rect = r;
   m.updateBoxStyle(m.cropState.box, r);
-  if (withHint) m.showHintWithInfo(r, m.T("hint_unlocked"));
+  if (withHint) m.showHintWithInfo(r, m.translate("hint_unlocked"));
 };
 
 /** Default centered crop box (same as the no-history branch of showCropBox). */
@@ -179,7 +179,7 @@ const nudgeStart = (m: ExportHost, key: string) => {
 const checkPixelLimit = (m: ExportHost, r: CropRect) => {
   const size = exportedPixelSize(r, resolveExportScale());
   m.isPixelOverLimit =
-    CONFIG.max_pixels != null && size.width * size.height > CONFIG.max_pixels;
+    CONFIG.maxPixels != null && size.width * size.height > CONFIG.maxPixels;
 };
 
 const onPointerDown = (m: ExportHost, event: PointerEvent) => {
@@ -319,7 +319,7 @@ const onPointerMove = (m: ExportHost, event: PointerEvent) => {
   st.rect = nextRect;
   m.updateBoxStyle(st.box, nextRect);
   // Only update the hint when the size changes (resize), not on pure move
-  if (type !== "move") m.showHintWithInfo(nextRect, m.T("hint_unlocked"));
+  if (type !== "move") m.showHintWithInfo(nextRect, m.translate("hint_unlocked"));
 };
 
 /** The one restore path. Every ending arrives here through the drag session —

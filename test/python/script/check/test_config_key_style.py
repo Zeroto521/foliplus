@@ -67,56 +67,81 @@ class TestTsProperties:
         )
         assert mod.ts_property_violations(source, "schema.ts") == []
 
-    def test_camel_property_is_reported_with_its_line(self):
-        source = "type X = {\n  zoomRange?: string;\n};\n"
+    def test_snake_property_is_reported_with_its_line(self):
+        source = "type X = {\n  zoom_range?: string;\n};\n"
         assert mod.ts_property_violations(source, "schema.ts") == [
-            "schema.ts:2: contract key 'zoomRange' is not snake_case"
+            "schema.ts:2: contract key 'zoom_range' is not camelCase"
         ]
 
     def test_inline_object_member_is_checked(self):
-        source = "type X = { nested: { fillAuthor: string } };\n"
+        source = "type X = { nested: { fill_author: string } };\n"
         violations = mod.ts_property_violations(source, "schema.ts")
         assert violations == [
-            "schema.ts:1: contract key 'fillAuthor' is not snake_case"
+            "schema.ts:1: contract key 'fill_author' is not camelCase"
         ]
 
-    def test_readonly_camel_member_is_reported(self):
-        source = "interface X {\n  readonly zoomRange?: string;\n}\n"
-        assert mod.ts_property_violations(source, "schema.ts") == [
-            "schema.ts:2: contract key 'zoomRange' is not snake_case"
-        ]
-
-    def test_comma_separated_camel_member_is_reported(self):
-        source = "type X = { min: number, zoomRange?: string };\n"
-        assert mod.ts_property_violations(source, "schema.ts") == [
-            "schema.ts:1: contract key 'zoomRange' is not snake_case"
-        ]
-
-    def test_readonly_snake_member_passes(self):
+    def test_readonly_snake_member_is_reported(self):
         source = "interface X {\n  readonly zoom_range?: string;\n}\n"
+        assert mod.ts_property_violations(source, "schema.ts") == [
+            "schema.ts:2: contract key 'zoom_range' is not camelCase"
+        ]
+
+    def test_comma_separated_snake_member_is_reported(self):
+        source = "type X = { min: number, zoom_range?: string };\n"
+        assert mod.ts_property_violations(source, "schema.ts") == [
+            "schema.ts:1: contract key 'zoom_range' is not camelCase"
+        ]
+
+    def test_readonly_camel_member_passes(self):
+        source = "interface X {\n  readonly zoomRange?: string;\n}\n"
         assert mod.ts_property_violations(source, "schema.ts") == []
 
     def test_modifier_word_as_a_member_name_passes(self):
         source = "type X = { readonly: boolean };\n"
         assert mod.ts_property_violations(source, "schema.ts") == []
 
-    def test_known_boundary_non_declaration_shapes_are_reported(self):
+    def test_known_boundary_non_declaration_members_are_skipped(self):
         """Pin the deliberate text-pattern boundary, do not hide it.
 
-        The gate only reads the generated declaration file, where a comma is
-        always a member separator. On arbitrary TS the same anchor fires on
-        function parameters and object-literal values; that false positive is
-        accepted instead of teaching the check a TS grammar.
+        The gate only reads the generated declaration file, where every member
+        sits inside an ``interface`` / ``type`` declaration. A member outside
+        one (a function parameter, an object-literal value) is not a contract
+        key and is skipped — teaching the check a TS grammar would be a
+        40-line text check for a parser.
         """
-        assert mod.ts_property_violations(
-            "function f(a: string, zoomRange?: string) {}\n", "schema.ts"
-        ) == ["schema.ts:1: contract key 'zoomRange' is not snake_case"]
-        assert mod.ts_property_violations(
-            "const x = { min: 1, zoomRange: 2 };\n", "schema.ts"
-        ) == ["schema.ts:1: contract key 'zoomRange' is not snake_case"]
+        assert (
+            mod.ts_property_violations(
+                "function f(a: string, zoomRange?: string) {}\n", "schema.ts"
+            )
+            == []
+        )
+        assert (
+            mod.ts_property_violations(
+                "const x = { min: 1, zoomRange: 2 };\n", "schema.ts"
+            )
+            == []
+        )
 
-    def test_snake_properties_pass(self):
-        source = "type X = {\n  zoom_range?: { min: number; max: number };\n};\n"
+    def test_snake_key_in_config_interface_is_reported(self):
+        source = "interface ConfigHeatmap {\n  border_color: string;\n}\n"
+        assert mod.ts_property_violations(source, "schema.ts") == [
+            "schema.ts:2: contract key 'border_color' is not camelCase"
+        ]
+
+    def test_snake_key_in_named_type_is_reported(self):
+        source = "type LayerData = {\n  is_shown: boolean;\n};\n"
+        assert mod.ts_property_violations(source, "schema.ts") == [
+            "schema.ts:2: contract key 'is_shown' is not camelCase"
+        ]
+
+    def test_value_dict_alias_keeps_snake(self):
+        # A value-dict alias (provider_config's ProviderOverrides) holds
+        # author-chosen data names, not wire keys, so they stay snake_case.
+        source = "type ProviderOverrides = {\n  base_url?: string;\n};\n"
+        assert mod.ts_property_violations(source, "schema.ts") == []
+
+    def test_camel_properties_pass(self):
+        source = "type X = {\n  zoomRange?: { min: number; max: number };\n};\n"
         assert mod.ts_property_violations(source, "schema.ts") == []
 
     def test_comments_are_not_checked(self):
@@ -124,9 +149,9 @@ class TestTsProperties:
         assert mod.ts_property_violations(source, "schema.ts") == []
 
     def test_block_comments_keep_line_numbers(self):
-        source = "/*\n * camelCaseKey\n */\ntype X = {\n  badKey: string;\n};\n"
+        source = "/*\n * camelCaseKey\n */\ntype X = {\n  bad_key: string;\n};\n"
         assert mod.ts_property_violations(source, "schema.ts") == [
-            "schema.ts:5: contract key 'badKey' is not snake_case"
+            "schema.ts:5: contract key 'bad_key' is not camelCase"
         ]
 
     def test_index_signature_is_not_a_property_key(self):
@@ -145,18 +170,18 @@ class TestDump:
         payload = {"version": 1, "common": {}, "controls": {"LayerControl": {}}}
         assert mod.dump_violations(payload, "dump") == []
 
-    def test_camel_field_key_is_reported(self):
+    def test_snake_field_key_is_reported(self):
         payload = {
             "version": 1,
             "common": {},
-            "controls": {"HeatmapControl": {"zoomRange": {"ts": "object"}}},
+            "controls": {"HeatmapControl": {"zoom_range": {"ts": "object"}}},
         }
         assert mod.dump_violations(payload, "dump") == [
-            "dump:controls.HeatmapControl.zoomRange: contract key 'zoomRange' "
-            "is not snake_case"
+            "dump:controls.HeatmapControl.zoom_range: contract key 'zoom_range' "
+            "is not camelCase"
         ]
 
-    def test_camel_shape_key_is_reported(self):
+    def test_snake_shape_key_is_reported(self):
         payload = {
             "version": 1,
             "common": {},
@@ -164,16 +189,34 @@ class TestDump:
                 "LayerControl": {
                     "data": {
                         "ts": "array",
-                        "shape": [{"fillAuthor": {"ts": "object"}}],
+                        "shape": [{"fill_author": {"ts": "object"}}],
                     }
                 }
             },
         }
         violations = mod.dump_violations(payload, "dump")
         assert violations == [
-            "dump:controls.LayerControl.data.shape[0].fillAuthor: contract key "
-            "'fillAuthor' is not snake_case"
+            "dump:controls.LayerControl.data.shape[0].fill_author: contract key "
+            "'fill_author' is not camelCase"
         ]
+
+    def test_value_dict_shape_keys_stay_snake(self):
+        payload = {
+            "version": 1,
+            "common": {},
+            "controls": {
+                "SearchControl": {
+                    "providerConfig": {
+                        "value_dict": True,
+                        "shape": {
+                            "base_url": ("string", "?"),
+                            "throttle_ms": ("number", "?"),
+                        },
+                    }
+                }
+            },
+        }
+        assert mod.dump_violations(payload, "dump") == []
 
     def test_metadata_keys_are_skipped(self):
         payload = {
@@ -189,7 +232,10 @@ class TestDump:
             "common": {},
             "controls": {
                 "SearchControl": {
-                    "provider_config": {"shape": {"headers": ({"*": "string"}, "?")}}
+                    "providerConfig": {
+                        "value_dict": True,
+                        "shape": {"headers": ({"*": "string"}, "?")},
+                    }
                 }
             },
         }
@@ -243,11 +289,11 @@ class TestCli:
     def test_committed_schema_passes(self, monkeypatch):
         assert _run([], monkeypatch=monkeypatch) == 0
 
-    def test_camel_dump_fails_and_names_the_key(self, tmp_path, monkeypatch, capsys):
-        payload = {"version": 1, "common": {}, "controls": {"X": {"baseUrl": {}}}}
+    def test_snake_dump_fails_and_names_the_key(self, tmp_path, monkeypatch, capsys):
+        payload = {"version": 1, "common": {}, "controls": {"X": {"base_url": {}}}}
         path = _dump(tmp_path, payload)
         assert _run(["--dump", str(path)], monkeypatch=monkeypatch) == 1
-        assert "baseUrl" in capsys.readouterr().out
+        assert "base_url" in capsys.readouterr().out
 
     def test_clean_dump_passes(self, tmp_path, monkeypatch):
         path = _dump(tmp_path, {"version": 1, "common": {}, "controls": {}})

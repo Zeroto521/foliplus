@@ -52,7 +52,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
     def test_panel_stays_open_on_outside_press_by_default(self, browser, tmp_path):
         """A press on the map does not collapse the panel.
 
-        ``collapse_on_outside`` defaults to ``False``: the panel is a working
+        ``is_collapsed_on_outside`` defaults to ``False``: the panel is a working
         surface read at the same time as the map, and the map's busiest gesture
         is drag-pan / click-select. Hiding a panel the user is actively working
         in because of that gesture is the defect the parameter was added for;
@@ -96,7 +96,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
             assert not errors, f"JS errors: {errors}"
 
     def test_panel_collapses_on_outside_press_when_enabled(self, browser, tmp_path):
-        """``collapse_on_outside=True`` re-enables the implicit trigger.
+        """``is_collapsed_on_outside=True`` re-enables the implicit trigger.
 
         Proves the parameter is wired end to end — Python constructor -> CONFIG ->
         shell -> ``bindOutsideCollapse`` — rather than accepted and ignored.
@@ -108,7 +108,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
             tmp_path,
             layer,
             slug="outside_click_on",
-            collapse_on_outside=True,
+            is_collapsed_on_outside=True,
         ) as (page, errors):
             page.evaluate(_js("LayerControl/open_panel"))
             page.wait_for_selector(
@@ -127,7 +127,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
             )
             assert not self._panel_open(page, ".foliplus-layer-ctrl"), (
                 "the panel stayed open after an outside press with "
-                "collapse_on_outside=True"
+                "is_collapsed_on_outside=True"
             )
             assert not errors, f"JS errors: {errors}"
 

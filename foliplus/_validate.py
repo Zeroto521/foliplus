@@ -240,7 +240,16 @@ def native_number(name: str, value: Any, base: Any) -> Any:
         # Already a JSON-native number: CONFIG can carry it unchanged.
         return value
     if base is int:
-        return int(value)
+        # The bound accepted an integer-like value (is_integer_like consulted
+        # __index__), but int(value) may still raise: an object whose __int__
+        # is broken beside a working __index__ leaks the conversion anomaly
+        # (numpy-array-like), and __index__ itself can reject a value a later
+        # Python version stops accepting. Report the parameter the same way the
+        # float branch does instead of leaking the raw exception.
+        try:
+            return int(value)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError(f"{name} must be an integer, got {value!r}") from exc
     try:
         result = float(value)
     except (TypeError, ValueError, OverflowError) as exc:

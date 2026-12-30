@@ -28,7 +28,7 @@ def _stub_cdn(html: str, stubs: dict[str, str]) -> str:
     return html
 
 
-def _make_page(browser, tmp_path, show_bearing=True, export_format="geojson"):
+def _make_page(browser, tmp_path, is_bearing_shown=True, export_format="geojson"):
     """Build a page with MeasureControl and return (page, errors).
 
     Injects the test hooks that every browser test reads back:
@@ -37,7 +37,9 @@ def _make_page(browser, tmp_path, show_bearing=True, export_format="geojson"):
     """
     m = folium.Map(location=[26.08, 119.30], zoom_start=12)
     LayerControl().add_to(m)
-    MeasureControl(show_bearing=show_bearing, export_format=export_format).add_to(m)
+    MeasureControl(
+        is_bearing_shown=is_bearing_shown, export_format=export_format
+    ).add_to(m)
 
     html = m.get_root().render()
     html = _stub_cdn(html, {"turf": _TURF_STUB})

@@ -31,8 +31,8 @@ class TestNormalizeLabel:
                 "format": "comma",
                 "color": "#0F0",
                 "size": 24,
-                "collide": False,
-                "show": False,
+                "is_collision_avoided": False,
+                "is_shown": False,
             },
             owner="Owner",
         ) == {
@@ -40,26 +40,26 @@ class TestNormalizeLabel:
             "format": "comma",
             "color": "#00ff00",
             "size": 24,
-            "collide": False,
-            "show": False,
+            "is_collision_avoided": False,
+            "is_shown": False,
         }
 
     def test_a_field_is_stripped_and_turns_the_labels_on(self) -> None:
         record = normalize_label({"field": "  name  "}, owner="Owner")
-        assert record == {"field": "name", "show": True}
+        assert record == {"field": "name", "is_shown": True}
 
     def test_a_field_is_trimmed_with_the_shared_whitespace_set(self) -> None:
         # U+FEFF is whitespace to JS but not to str.strip(): only the shared
         # set keeps the emptiness check and the stored value on one spelling.
         record = normalize_label({"field": "\ufeffname\ufeff"}, owner="Owner")
-        assert record == {"field": "name", "show": True}
+        assert record == {"field": "name", "is_shown": True}
 
     def test_an_explicit_show_false_survives_a_declared_field(self) -> None:
-        record = normalize_label({"field": "name", "show": False}, owner="Owner")
-        assert record == {"field": "name", "show": False}
+        record = normalize_label({"field": "name", "is_shown": False}, owner="Owner")
+        assert record == {"field": "name", "is_shown": False}
 
     def test_show_without_a_field_is_carried(self) -> None:
-        assert normalize_label({"show": True}, owner="Owner") == {"show": True}
+        assert normalize_label({"is_shown": True}, owner="Owner") == {"is_shown": True}
 
     def test_a_non_string_field_warns_and_drops_only_that_key(self) -> None:
         with pytest.warns(UserWarning, match="with a field 1200"):
@@ -90,7 +90,7 @@ class TestNormalizeLabel:
         with pytest.warns(UserWarning, match="with a format 3"):
             assert normalize_label({"field": "name", "format": 3}, owner="Owner") == {
                 "field": "name",
-                "show": True,
+                "is_shown": True,
             }
 
     def test_a_three_digit_hex_is_expanded_and_lowered(self) -> None:
@@ -157,20 +157,22 @@ class TestNormalizeLabel:
                 assert normalize_label({"size": bad}, owner="Owner") is None
 
     def test_collide_and_show_require_bools(self) -> None:
-        with pytest.warns(UserWarning, match="with a collide 'yes'"):
+        with pytest.warns(UserWarning, match="with a is_collision_avoided 'yes'"):
             assert normalize_label(
-                {"field": "name", "collide": "yes"}, owner="Owner"
-            ) == {"field": "name", "show": True}
-        with pytest.warns(UserWarning, match="with a show 'yes'"):
-            assert normalize_label({"field": "name", "show": "yes"}, owner="Owner") == {
+                {"field": "name", "is_collision_avoided": "yes"}, owner="Owner"
+            ) == {"field": "name", "is_shown": True}
+        with pytest.warns(UserWarning, match="with a is_shown 'yes'"):
+            assert normalize_label(
+                {"field": "name", "is_shown": "yes"}, owner="Owner"
+            ) == {
                 "field": "name",
-                "show": True,
+                "is_shown": True,
             }
 
     def test_an_unknown_key_warns_and_the_siblings_still_apply(self) -> None:
         with pytest.warns(UserWarning, match="unknown key 'fields'"):
             record = normalize_label({"field": "name", "fields": "typo"}, owner="Owner")
-        assert record == {"field": "name", "show": True}
+        assert record == {"field": "name", "is_shown": True}
 
     def test_a_block_with_nothing_usable_is_none(self) -> None:
         with pytest.warns(UserWarning):

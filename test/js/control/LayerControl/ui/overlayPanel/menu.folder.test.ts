@@ -64,7 +64,7 @@ describe("ui/list folder rows (menu)", () => {
     mi.setAttribute("data-action", CONST.ACTION.NEW_FOLDER);
     runMenuAction(ui, mi);
 
-    const defaultName = ui.T("new_folder_default_name");
+    const defaultName = ui.translate("new_folder_default_name");
     const key = normalizeFolderName(defaultName);
     expect(ui.c.folderView.order.overlay).toContain(key);
     // The empty folder owns a row, and the inline rename opens on it with the
@@ -175,9 +175,9 @@ describe("ui/list folder rows (menu)", () => {
       const expand = entry(menu, CONST.ACTION.EXPAND_ALL);
       const collapse = entry(menu, CONST.ACTION.COLLAPSE_ALL);
       expect(expand.getAttribute("aria-disabled")).toBe("false");
-      expect(expand.getAttribute("title")).toBe(ui.T("expand_all_tooltip"));
+      expect(expand.getAttribute("title")).toBe(ui.translate("expand_all_tooltip"));
       expect(collapse.getAttribute("aria-disabled")).toBe("true");
-      expect(collapse.getAttribute("title")).toBe(ui.T("collapse_all_none"));
+      expect(collapse.getAttribute("title")).toBe(ui.translate("collapse_all_none"));
     }
 
     // Every folder unfolded: the mirror image.
@@ -187,9 +187,9 @@ describe("ui/list folder rows (menu)", () => {
       const expand = entry(menu, CONST.ACTION.EXPAND_ALL);
       const collapse = entry(menu, CONST.ACTION.COLLAPSE_ALL);
       expect(expand.getAttribute("aria-disabled")).toBe("true");
-      expect(expand.getAttribute("title")).toBe(ui.T("expand_all_none"));
+      expect(expand.getAttribute("title")).toBe(ui.translate("expand_all_none"));
       expect(collapse.getAttribute("aria-disabled")).toBe("false");
-      expect(collapse.getAttribute("title")).toBe(ui.T("collapse_all_tooltip"));
+      expect(collapse.getAttribute("title")).toBe(ui.translate("collapse_all_tooltip"));
     }
   });
   it("folder menu rename-folder opens an inline rename on the folder row", () => {
@@ -498,7 +498,7 @@ describe("ui/list folder rows (menu)", () => {
     create();
     // The second create must not collide with the first: the default name
     // takes the smallest free ordinal.
-    const base = ui.T("new_folder_default_name");
+    const base = ui.translate("new_folder_default_name");
     const keys = ui.c.folderView.order.overlay;
     expect(keys).toContain(normalizeFolderName(base));
     expect(keys).toContain(normalizeFolderName(`${base} 2`));
@@ -758,7 +758,7 @@ describe("ui/list folder rows (menu)", () => {
     )!;
     expect(btn.getAttribute("aria-disabled")).toBe("false");
     const label = btn.querySelector(CONST.SEL.MENU_DELETE_LABEL)!;
-    expect(label.textContent).toBe(ui.T("clean_empty_folders"));
+    expect(label.textContent).toBe(ui.translate("clean_empty_folders"));
 
     // The menu-local click listener dispatches through handleMenuClick: the first
     // activation only confirms (label swaps to the confirm text, menu stays open).
@@ -769,7 +769,7 @@ describe("ui/list folder rows (menu)", () => {
     };
     clickOn(btn);
     expect(btn.classList.contains(CONST.CLASSES.MENU_DELETE_PENDING)).toBe(true);
-    expect(label.textContent).toBe(ui.T("delete_confirm"));
+    expect(label.textContent).toBe(ui.translate("delete_confirm"));
     expect(cleanSpy).not.toHaveBeenCalled();
 
     // The second activation fires: the menu closes and the role is cleaned.
@@ -799,7 +799,7 @@ describe("ui/list folder rows (menu)", () => {
       `button[data-action="${CONST.ACTION.CLEAN_EMPTY_FOLDERS}"]`,
     )!;
     expect(btn.getAttribute("aria-disabled")).toBe("true");
-    expect(btn.getAttribute("title")).toBe(ui.T("clean_empty_folders_none"));
+    expect(btn.getAttribute("title")).toBe(ui.translate("clean_empty_folders_none"));
   });
 
   it("rename-folder falls back to the item's own role and folder name when the menu record lacks them", () => {

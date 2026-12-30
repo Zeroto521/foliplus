@@ -11,7 +11,7 @@ from conftest import (
     feature_collection,
 )
 
-from foliplus._config_schema import FieldSpec
+from foliplus._config_schema import FieldSpec, wire_value
 from foliplus.control.LayerControl._spec import LAYER_DATA_FIELDS
 
 from ..helper import _collection, _conf, _geo, _linear, _meta, _render, _stepped
@@ -34,7 +34,7 @@ _payload_mod = importlib.import_module(
 def test_single_color_layer_is_not_per_feature():
     meta = _meta(_geo(["#0d0887", "#0d0887"]))
 
-    assert meta["per_feature"] is False
+    assert meta["perFeature"] is False
     assert meta["distinct"] == 1
     assert "scale" not in meta
 
@@ -43,7 +43,7 @@ def test_json_string_data_is_parsed():
     data = json.dumps(_collection(["#0d0887", "#f0f921"]))
     meta = _meta(folium.GeoJson(data))
 
-    assert meta["per_feature"] is True
+    assert meta["perFeature"] is True
 
 
 def test_invalid_json_string_is_ignored():
@@ -51,12 +51,12 @@ def test_invalid_json_string_is_ignored():
     # folium parses the data at construction, so the broken payload has to be
     # injected afterwards — the control's own read is what must degrade.
     layer.data = "{not json"
-    assert _conf(_render(layer))["data"][0].get("fill_author") is None
+    assert _conf(_render(layer))["data"][0].get("fillAuthor") is None
 
 
 def test_missing_features_list_is_ignored():
     layer = folium.GeoJson(feature_collection())
-    assert _conf(_render(layer))["data"][0].get("fill_author") is None
+    assert _conf(_render(layer))["data"][0].get("fillAuthor") is None
 
 
 def test_feature_without_properties_is_skipped():
@@ -105,11 +105,16 @@ def test_a_missing_value_in_the_first_feature_does_not_drop_the_scale():
 
 
 def _declared_scale_keys() -> set[str]:
-    """The ``fill_author.scale`` keys ``LAYER_DATA_FIELDS`` declares."""
+    """The wire ``fill_author.scale`` keys the LayerData shape declares.
+
+    The Python FieldSpec shape spells its keys snake_case (the author-facing
+    form); the wire recursor maps them to camelCase at the exit, so the set is
+    taken from the wire-converted shape to compare against the payload.
+    """
     field_spec = get_args(LAYER_DATA_FIELDS["data"])[1]
     assert isinstance(field_spec, FieldSpec)
     scale_shape = field_spec.shape[0]["fill_author"][0]["scale"][0]
-    return set(scale_shape)
+    return set(wire_value(scale_shape))
 
 
 def test_stepped_scale_payload_keys_are_all_declared():
@@ -125,10 +130,10 @@ def test_stepped_scale_payload_keys_are_all_declared():
 
 
 def test_continuous_fallback_payload_keys_are_all_declared():
-    """The discovery-order fallback emits ``ordered``, declared in the shape."""
+    """The discovery-order fallback emits ``is_ordered``, declared in the shape."""
     colors = [f"#{index:02x}0000" for index in range(10)]
     meta = _meta(_geo(colors))
 
-    assert meta["scale"] == {"kind": "continuous", "ordered": False}
-    assert {"ordered", "breaks"} <= _declared_scale_keys()
+    assert meta["scale"] == {"kind": "continuous", "isOrdered": False}
+    assert {"isOrdered", "breaks"} <= _declared_scale_keys()
     assert set(meta["scale"]) <= _declared_scale_keys()

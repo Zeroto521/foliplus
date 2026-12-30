@@ -80,7 +80,7 @@ function makeManager(opts?: {
   window.CONFIG = {
     ...window.CONFIG,
     name: "MeasureControl",
-    locale_code: "en",
+    localeCode: "en",
   };
 
   const env = opts?.env ?? makeControlEnv();

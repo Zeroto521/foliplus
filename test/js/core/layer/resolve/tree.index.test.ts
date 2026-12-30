@@ -139,11 +139,11 @@ const shapeOf = (
  *  the index landed and are unchanged after it, which is the equivalence claim
  *  in executable form. */
 const EXPECTED_DIGESTS: Readonly<Record<string, string>> = {
-  N100: "73d434db332dbf8d6340510661a295617d018abfc4b031c91336715ac801b670",
-  N500: "d6c9e4d11ae1111a4c0503ba94f75fa8ec2446b6cda622d24763986404999222",
-  N2000: "99ed623936c97be8cbb4de1ccea774a93017ec3fe2c64d9555d546fcfcc6d445",
-  F500: "618931e4d294981fdf87969a4f028d5a58caabf061084a80a79ea59842c5e8be",
-  FLAT2000: "57a4aee63ac8297c655826b349af35762fe55307a68c6bd18f439d799b006b8e",
+  N100: "fcfe9e4d97f9a16a10fcf982feb197ab7346538c2ac4c5b9c0415a31ea40812d",
+  N500: "f8bec353620c4614efd0d78e41840e30600f7eb2f9d4e362e41f866baff2d85c",
+  N2000: "7193af48260e911e380ce2d65a3bb3eeeed63b53844f190c35570b1c77d500c2",
+  F500: "05101c189e610ec40808789725ae19935f99274b16c0381ff323f9c9190ea820",
+  FLAT2000: "3696b59641e83da9ddd6ae0f3cf43b0c4cc602e8c88a75214eeee94f29af7bae",
 };
 
 describe("the per-resolve parent index is output-equivalent", () => {

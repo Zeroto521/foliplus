@@ -23,6 +23,14 @@ TOGGLE = PANEL + " .foliplus-toggle-btn"
 # affordance (the fold toggle button is CSS-hidden then).
 HEADER = PANEL + " .foliplus-panel-header"
 
+# The restored panel's control band is re-priced in a microtask after mount:
+# ui/panel/fold.ts (`adjustPanelZIndex`) raises the corner and bar this many
+# steps above the floating base (`--foliplus-z-index-floating`). Pinned as
+# offsets from the base — never as absolute z-index magic numbers — so a page
+# that overrides the token still stacks the restored panel in the control band.
+BAR_Z_OFFSET = 1
+CORNER_Z_OFFSET = 9
+
 # Installed before the page's own scripts on every navigation (add_init_script),
 # so a reload restarts both counters. It answers the two P2 questions a class
 # assertion cannot: (1) did the mount write the record back (Storage.setItem
@@ -123,7 +131,7 @@ class TestPanelOpenRestore(LayerControlPanelOpenBase):
             errors,
         ):
             page.click(TOGGLE)
-            assert self._stored(page)["panelOpen"] is True, (
+            assert self._stored(page)["isPanelOpen"] is True, (
                 "toggle did not persist the open intent"
             )
 
@@ -146,16 +154,24 @@ class TestPanelOpenRestore(LayerControlPanelOpenBase):
             )
             # The corner re-price runs in a microtask after mount; a restored
             # panel must stack in the control band on the first readable frame.
-            # Read the token so the expected offsets stay single-sourced.
+            # The probe reads the panel's real control band (stable selectors +
+            # computed z-index) and fails loudly when the band is missing, so
+            # this is a real-DOM assertion, not a null comparison. Read the base
+            # token so the expected offsets stay single-sourced with fold.ts.
             base = page.evaluate(_js("LayerControl/read_floating_z_index_base"))
-            assert restore["cornerZ"] == str(base + 9), (
-                "restored corner z not re-priced: {} (expected {})".format(
-                    restore["cornerZ"], base + 9
+            assert restore["cornerZ"] is not None and restore["barZ"] is not None, (
+                f"restored panel has no re-priced control band: {restore}"
+            )
+            corner_z = int(restore["cornerZ"])
+            bar_z = int(restore["barZ"])
+            assert corner_z - base == CORNER_Z_OFFSET, (
+                "restored corner z not re-priced: {} (expected base+{})".format(
+                    restore["cornerZ"], CORNER_Z_OFFSET
                 )
             )
-            assert restore["barZ"] == str(base + 1), (
-                "restored bar z not re-priced: {} (expected {})".format(
-                    restore["barZ"], base + 1
+            assert bar_z - base == BAR_Z_OFFSET, (
+                "restored bar z not re-priced: {} (expected base+{})".format(
+                    restore["barZ"], BAR_Z_OFFSET
                 )
             )
             assert not errors, f"JS errors: {errors}"
@@ -173,7 +189,7 @@ class TestPanelOpenRestore(LayerControlPanelOpenBase):
             self._open_page_delayed, browser, tmp_path, "panel_open_late"
         ) as (page, errors):
             page.click(TOGGLE)
-            assert self._stored(page)["panelOpen"] is True, (
+            assert self._stored(page)["isPanelOpen"] is True, (
                 "toggle did not persist the open intent"
             )
 
@@ -204,7 +220,7 @@ class TestPanelOpenRestore(LayerControlPanelOpenBase):
         ):
             page.click(TOGGLE)
             before = self._stored(page)
-            assert before["panelOpen"] is True
+            assert before["isPanelOpen"] is True
 
             self._reload(page)
             # Read the write counter BEFORE the persist probe: the probe's
@@ -216,7 +232,7 @@ class TestPanelOpenRestore(LayerControlPanelOpenBase):
             assert writes == [], f"mount rewrote the restored intent: {writes}"
 
             after = self._stored(page)
-            assert after["panelOpen"] is True, (
+            assert after["isPanelOpen"] is True, (
                 f"mount rewrote a restored intent: {after}"
             )
             assert after["version"] == 2, f"layer_doc record version drifted: {after}"
@@ -237,11 +253,11 @@ class TestPanelOpenPersist(LayerControlPanelOpenBase):
             errors,
         ):
             page.click(TOGGLE)
-            assert self._stored(page)["panelOpen"] is True
+            assert self._stored(page)["isPanelOpen"] is True
 
             page.click(HEADER)
             collapsed = self._stored(page)
-            assert collapsed["panelOpen"] is False, (
+            assert collapsed["isPanelOpen"] is False, (
                 f"collapse did not persist: {collapsed}"
             )
 
@@ -265,7 +281,7 @@ class TestPanelOpenPersist(LayerControlPanelOpenBase):
             page.click(TOGGLE)
 
             record = self._stored(page)
-            assert record["panelOpen"] is True, f"final open intent lost: {record}"
+            assert record["isPanelOpen"] is True, f"final open intent lost: {record}"
             assert len(record["keys"]) == 1, (
                 "expected one map-scoped layer_doc record: {}".format(record["keys"])
             )

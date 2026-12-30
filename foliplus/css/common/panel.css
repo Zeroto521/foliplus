@@ -152,7 +152,7 @@
     position: relative;
 
     &:hover {
-      background: var(--foliplus-panel-header-hover);
+      background: var(--foliplus-panel-header-hover-bg);
     }
     .foliplus-header-icon {
       width: var(--foliplus-icon-size-md);

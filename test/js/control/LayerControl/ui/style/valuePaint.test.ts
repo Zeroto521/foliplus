@@ -76,7 +76,7 @@ const makeUI = (layer: unknown): LayerUI =>
         foliplus: { hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() } },
       },
     },
-    T: (key: unknown) => key,
+    translate: (key: unknown) => key,
     config: { name: "LayerControl" },
   });
 

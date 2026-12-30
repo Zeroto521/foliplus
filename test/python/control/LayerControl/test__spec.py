@@ -22,13 +22,14 @@ def _field_of(entry: object) -> FieldSpec:
     return args[1]
 
 
-def test_layer_data_fields_has_one_data_key() -> None:
+def test_layer_data_fields_declares_data() -> None:
+    # `data` is the row list; it is the one dynamic (render-time) field.
     assert list(LAYER_DATA_FIELDS) == ["data"]
 
 
 def test_layer_data_shape_declares_the_core_row() -> None:
     shape = _field_of(LAYER_DATA_FIELDS["data"]).shape[0]
-    for key in ("name", "id", "role", "show"):
+    for key in ("name", "id", "role", "is_shown"):
         assert key in shape, key
 
 

@@ -172,7 +172,7 @@ const firstAuthorRadius = (ui: LayerUI, layerId: string): number => {
  *  rather than clamped, so the field is never a lie about the map. */
 const buildSizeRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
   if (!styleCapability(ui, layerId).dims.size) return null;
-  const label = ui.T("style_size");
+  const label = ui.translate("style_size");
   const row = formRow(
     label,
     inlineControls(

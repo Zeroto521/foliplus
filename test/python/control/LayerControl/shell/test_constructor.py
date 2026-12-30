@@ -43,14 +43,17 @@ class TestLayerControlConstructor:
     def test_default_locale(self):
         assert LayerControl()._locale_code == ""
 
-    def test_default_label_collide(self):
-        assert LayerControl().label_collide is True
+    def test_default_is_label_collision_avoided(self):
+        assert LayerControl().is_label_collision_avoided is True
 
-    def test_custom_label_collide(self):
-        assert LayerControl(label_collide=False).label_collide is False
+    def test_custom_is_label_collision_avoided(self):
+        assert (
+            LayerControl(is_label_collision_avoided=False).is_label_collision_avoided
+            is False
+        )
 
-    def test_label_collide_in_config_fields(self):
-        assert "label_collide" in LayerControl._config_fields
+    def test_is_label_collision_avoided_in_config_fields(self):
+        assert "is_label_collision_avoided" in LayerControl._config_fields
 
     def test_custom_locale(self):
         assert LayerControl(locale="zh")._locale_code == "zh"

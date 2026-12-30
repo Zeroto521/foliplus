@@ -576,8 +576,8 @@ const buildValueDetail = (
   value: ValueConfig,
 ): HTMLElement[] => {
   const field = buildFieldRow({
-    label: ui.T("style_fill_field"),
-    ariaLabel: ui.T("style_fill_field"),
+    label: ui.translate("style_fill_field"),
+    ariaLabel: ui.translate("style_fill_field"),
     fields,
     value: resolveField(value.field, fields),
     rowClass: CONST.CLASSES.STYLE_FILL_ROW,
@@ -593,7 +593,7 @@ const buildValueDetail = (
     // selects stay distinguishable.
     label: ui._("foliplus.classification_method"),
     methodAriaLabel: ui._("foliplus.classification_method"),
-    classesAriaLabel: ui.T("style_fill_classes"),
+    classesAriaLabel: ui.translate("style_fill_classes"),
     methodOrder: METHOD_ORDER,
     classCountValues: CLASS_COUNT_VALUES,
     methodValue: value.method,
@@ -614,7 +614,7 @@ const buildValueDetail = (
       "option",
       {
         value: String(value.classes),
-        title: ui.T("style_fill_classes_out_of_range"),
+        title: ui.translate("style_fill_classes_out_of_range"),
         parent: classes.classesSelect,
       },
       String(value.classes),
@@ -623,11 +623,11 @@ const buildValueDetail = (
     // #793: the bridged select is hidden and the trigger is the control the
     // user sees, so the explanation rides the dropdown's own hint channel;
     // the shared helper re-reads the option list just rewritten.
-    classes.classesDropdown.setHint(ui.T("style_fill_classes_out_of_range"));
+    classes.classesDropdown.setHint(ui.translate("style_fill_classes_out_of_range"));
   }
 
   const scheme = buildSchemeRow({
-    label: ui.T("style_fill_scheme"),
+    label: ui.translate("style_fill_scheme"),
     triggerClass: CONST.CLASSES.STYLE_FILL_SCHEME_TRIGGER,
     barClass: CONST.CLASSES.STYLE_FILL_SCHEME_BAR,
     hiddenClass: CONST.CLASSES.STYLE_FILL_SCHEME_HIDDEN,
@@ -640,7 +640,7 @@ const buildValueDetail = (
   // how strongly the classified colors show without leaving the mode.
   const opacity = buildFillOpacityInput(ui, layerId);
   const opacityRow = formRow(
-    ui.T("style_fill_opacity"),
+    ui.translate("style_fill_opacity"),
     inlineControls(opacity),
     `${CONST.CLASSES.STYLE_FILL_ROW} ${CONST.CLASSES.STYLE_SIZE_ROW}`,
   );
@@ -704,7 +704,7 @@ const bindValueDetail = (ui: LayerUI, layerId: string, detail: HTMLElement): voi
     // native fullscreen, or this control's pseudo-fullscreen fallback (which
     // the native API never reports and which emits no fullscreenchange).
     ...dropdownSurface(ui.c.map.getContainer()),
-    label: ui.T("style_fill_scheme"),
+    label: ui.translate("style_fill_scheme"),
     onChange: name => writeFillValue(ui, layerId, { scheme: name }),
     // The picker's open list registers itself with the per-map overlay registry
     // (one Escape closes the picker, never the host style panel).

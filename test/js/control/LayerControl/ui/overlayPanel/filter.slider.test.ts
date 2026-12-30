@@ -106,7 +106,7 @@ describe("LayerUI filter panel", () => {
       const { owner } = registerPoints();
       const item = findItem(ui, "pnt");
       const spy = vi
-        .spyOn(ui, "T")
+        .spyOn(ui, "translate")
         .mockImplementation(key =>
           key === "filter_result" ? "{kept} of {total}" : `LayerControl.${key}`,
         );
@@ -158,7 +158,7 @@ describe("LayerUI filter panel", () => {
       registerPoints();
       const item = findItem(ui, "pnt");
       const spy = vi
-        .spyOn(ui, "T")
+        .spyOn(ui, "translate")
         .mockImplementation(key =>
           key === "filter_result" ? "{kept} of {total}" : `LayerControl.${key}`,
         );
@@ -254,7 +254,7 @@ describe("LayerUI filter panel", () => {
       const { owner } = registerPoints();
       const item = findItem(ui, "pnt");
       const spy = vi
-        .spyOn(ui, "T")
+        .spyOn(ui, "translate")
         .mockImplementation(key =>
           key === "filter_result" ? "{kept} of {total}" : `LayerControl.${key}`,
         );
@@ -496,7 +496,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
     const { owner } = registerPoints();
     commit(owner);
     const spy = vi
-      .spyOn(ui, "T")
+      .spyOn(ui, "translate")
       .mockImplementation(key =>
         key === "filter_result"
           ? "{pct}% ({kept} of {total}) kept"
@@ -635,7 +635,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
   it("the row shows a 12px funnel + exact kept count + filtered title", () => {
     const { owner } = registerPoints();
     commit(owner);
-    const spy = vi.spyOn(ui, "T").mockImplementation(key => {
+    const spy = vi.spyOn(ui, "translate").mockImplementation(key => {
       if (key === "filter_row_title") return "{kept} / {total} filtered · {type}";
       // Row tooltips use the short word; the attrs/type label stays long.
       if (key.endsWith("_short")) return "Point";
@@ -745,7 +745,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
       layer: { options: {}, eachLayer: vi.fn() },
     });
     commit(owner);
-    const spy = vi.spyOn(ui, "T").mockImplementation(key => {
+    const spy = vi.spyOn(ui, "translate").mockImplementation(key => {
       if (key === "filter_row_title") return "{kept} / {total} filtered · {type}";
       if (key.startsWith("type_")) return "Point";
       return `LayerControl.${key}`;
@@ -773,7 +773,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
     const { owner } = registerPoints("pnt", { kept: 0, total: 137 });
     commit(owner);
     const spy = vi
-      .spyOn(ui, "T")
+      .spyOn(ui, "translate")
       .mockImplementation(key =>
         key === "filter_result"
           ? "{pct}% ({kept} of {total}) kept"
@@ -791,7 +791,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
     const { owner } = registerPoints("pnt", { kept: 0, total: 0 });
     commit(owner);
     const spy = vi
-      .spyOn(ui, "T")
+      .spyOn(ui, "translate")
       .mockImplementation(key =>
         key === "filter_result"
           ? "{pct}% ({kept} of {total}) kept"
@@ -811,7 +811,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
     const { owner } = registerPoints("pnt", { kept: 2500, total: 6000 });
     commit(owner);
     const spy = vi
-      .spyOn(ui, "T")
+      .spyOn(ui, "translate")
       .mockImplementation(key =>
         key === "filter_result"
           ? "{pct}% ({kept} of {total}) kept"
@@ -828,7 +828,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
   it("formats the readout with the en fallback when the locale is unset", () => {
     const { owner } = registerPoints();
     commit(owner);
-    (ui.config as { locale_code?: string }).locale_code = undefined;
+    (ui.config as { localeCode?: string }).localeCode = undefined;
 
     const item = findItem(ui, "pnt");
     expect(() => ui.openFilterPanel(item)).not.toThrow();
@@ -958,7 +958,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
   it("keeps a large filtered count compact instead of mixing formats", () => {
     const { owner } = registerPoints("pnt", { kept: 2500, total: 6000 });
     commit(owner);
-    const spy = vi.spyOn(ui, "T").mockImplementation(key => {
+    const spy = vi.spyOn(ui, "translate").mockImplementation(key => {
       if (key === "filter_row_title") return "{kept} / {total} filtered · {type}";
       if (key.startsWith("type_")) return "Point";
       return `LayerControl.${key}`;

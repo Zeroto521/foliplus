@@ -134,7 +134,7 @@ class TestSearchControlProviderConfig:
 
     def test_provider_serialized_in_config(self):
         ctrl = SearchControl(provider="photon")
-        assert_config_block(ctrl, {"provider": "photon", "provider_config": None})
+        assert_config_block(ctrl, {"provider": "photon", "providerConfig": None})
 
     def test_provider_config_serialized_in_config(self):
         ctrl = SearchControl(
@@ -145,7 +145,7 @@ class TestSearchControlProviderConfig:
             ctrl,
             {
                 "provider": "pelias",
-                "provider_config": {"base_url": "https://geocode.example.com"},
+                "providerConfig": {"base_url": "https://geocode.example.com"},
             },
         )
 
@@ -551,7 +551,7 @@ class TestSearchControlBrowser:
             )
             assert row.get("ok"), row
             assert row["minHeight"] == row["menuRowToken"], (
-                "search result row is not --foliplus-menu-row-h: "
+                "search result row is not --foliplus-menu-row-height: "
                 f"{row['minHeight']} != {row['menuRowToken']}"
             )
             assert row["boxSizing"] == "border-box"

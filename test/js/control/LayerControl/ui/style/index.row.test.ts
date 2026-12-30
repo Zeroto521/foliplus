@@ -66,7 +66,9 @@ describe("LayerUI style panel", () => {
   // regardless of whether the vector row or the delegated drawer's row built it.
   const borderRows = (panel: HTMLElement): HTMLElement[] =>
     Array.from(panel.querySelectorAll<HTMLElement>(".foliplus-form-row")).filter(
-      row => row.querySelector(".foliplus-form-label")?.textContent === ui.T("border"),
+      row =>
+        row.querySelector(".foliplus-form-label")?.textContent ===
+        ui.translate("border"),
     );
   // ─────────────────── row groups + opacity ───────────────────
 
@@ -347,7 +349,7 @@ describe("LayerUI style panel", () => {
     expect(li.canvas!.style.opacity).toBe("1");
     expect(getIntent(ui, "heat1", "opacity")).toBeUndefined();
     expect(apply).toHaveBeenCalledWith(
-      expect.objectContaining({ label: expect.objectContaining({ show: true }) }),
+      expect.objectContaining({ label: expect.objectContaining({ isShown: true }) }),
     );
   });
 
@@ -389,12 +391,12 @@ describe("LayerUI style panel", () => {
   it("Reset survives a layer that vanished while the panel was open", () => {
     const item = findItem(ui, "overlay1");
     manager.label.setConfig("overlay1", {
-      show: true,
+      isShown: true,
       field: "count",
       color: CONST.DEFAULT_LABEL.color,
       size: CONST.DEFAULT_LABEL.size,
       format: NUMBER_FORMAT.AUTO,
-      collide: true,
+      isCollisionAvoided: true,
     });
     ui.openStylePanel("overlay1");
     const panel = panelOf(item)!;

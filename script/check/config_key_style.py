@@ -1,27 +1,47 @@
 #!/usr/bin/env python3
-"""Enforce snake_case on the CONFIG contract keys.
+"""Enforce the CONFIG contract spelling on both sides of the wire.
 
 The CONFIG payload is the one surface both languages own: Python emits the keys
 through ``_build_config`` / the layer collection, TypeScript reads them through
 ``ComponentConfig`` / ``LayerData``. Spelling them differently on the two sides
 (``zoomRange`` vs ``zoom_range``, #1341) was a silent-contract bug class: a
 rename that landed on one side only still type-checked on both sides. This gate
-keeps the spelling single: every key of that surface is snake_case.
+keeps the spelling single.
+
+Two key classes make up the surface, each with one allowed spelling
+(``wire_key`` / ``wire_value`` are the single mappings between them):
+
+* **top-level wire keys** — the keys Python emits and the TS config interfaces
+  read (``borderColor``, ``panelOpen``, ``localeCode``). These are
+  camelCase, the form ``BaseControl._build_config`` emits.
+* **value / shape keys** — the keys inside a value dictionary. The wire
+  recursor (``wire_value``) walks them to camelCase too, so the shape keys a
+  wire field carries (``data[].isShown``, ``fill_author.perFeature``,
+  ``folders[].isFolded``) are camelCase — with one deliberate exception: a
+  **value-dict** field (``provider_config``), whose keys are data names the
+  author chose (``base_url``, ``throttle_ms``), keeps the snake_case spelling
+  the shape grammar declares.
 
 Two surfaces are checked:
 
 * the committed ``foliplus/js/config-schema.ts`` (default) — the generated
-  declaration file, where a hand edit would otherwise reintroduce camelCase
-  without touching Python at all. Needs no Python import, so the pre-commit
-  hook runs it in the isolated hook env.
+  declaration file, where a hand edit would otherwise reintroduce a stale
+  spelling without touching Python at all. Needs no Python import, so the
+  pre-commit hook runs it in the isolated hook env. ``Config*`` /
+  ``ComponentConfig`` interface members must be camelCase; named type aliases
+  (``LayerData``, ``FolderDefaults``) hold wire-converted shapes and must be
+  camelCase too, except the value-dict aliases (``ProviderOverrides``) whose
+  data keys stay snake_case.
 * a schema dump from ``python -m foliplus._config_schema --dump``
   (``--dump PATH``) — field names plus every shape payload key
-  (``LayerData[].fill_author.per_feature`` and friends). The CI
+  (``LayerData[].fillAuthor.perFeature`` and friends). The CI
   ``config-schema-verify` target runs this after regenerating the schema.
+  Field-map keys must be camelCase; shape payload keys must be camelCase
+  except under a ``value_dict`` field, where they stay snake_case.
 
 Zero exceptions (owner ruling): a key that cannot be renamed is a
 contract bug, so :data:`EXCEPTIONS` must stay empty and the check fails if it
-does not. The report is ``location: contract key 'x' is not snake_case``;
+does not. The report is ``location: contract key 'x' has the wrong case``;
 exit code 1 on violations, 2 on usage errors.
 
 Usage:
@@ -41,10 +61,15 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_TS = REPO_ROOT / "foliplus" / "js" / "config-schema.ts"
 
-# The contract spelling: lower-case words joined by single underscores. A bare
-# lower-case word ("name", "role") is valid; digits are allowed after the first
-# letter ("vmin", "locale_tables").
+# The value/shape spelling: lower-case words joined by single underscores. A
+# bare lower-case word ("name", "role") is valid; digits are allowed after the
+# first letter ("vmin", "locale_tables").
 KEY_RE = re.compile(r"^[a-z][a-z0-9_]*$")
+
+# The top-level wire spelling: camelCase words joined by no separator. A bare
+# lower-case word ("name", "position", "zoom") is valid too — a single word is
+# the same in both spellings.
+CAMEL_RE = re.compile(r"^[a-z][a-zA-Z0-9]*$")
 
 # Must stay empty — see the module docstring. The dict shape (key -> reason)
 # exists only so a hypothetical exception would carry its justification; the
@@ -56,8 +81,8 @@ EXCEPTIONS: dict[str, str] = {}
 WILDCARD = "*"
 
 # FieldSpec metadata keys in a schema dump. They are the generator's own
-# vocabulary ("ts", "optional", ...), not payload keys, so the snake_case rule
-# does not apply to them; their values are still walked (a shape lives under
+# vocabulary ("ts", "optional", ...), not payload keys, so the case rules
+# do not apply to them; their values are still walked (a shape lives under
 # "shape", literals under "values").
 _META_KEYS = frozenset(
     {
@@ -72,6 +97,7 @@ _META_KEYS = frozenset(
         "name",
         "shape",
         "item",
+        "value_dict",
     }
 )
 
@@ -95,10 +121,26 @@ _COMMENT_RE = re.compile(r"/\*[\s\S]*?\*/|//[^\n]*")
 # the gate to parse would trade a 40-line text check for a TS grammar. A test
 # pins this boundary instead of hiding it.
 _TS_PROPERTY_RE = re.compile(
-    r"(?:^|[;{,])\s*(?:(?:readonly|public|private|protected|static|abstract)\s+)*"
+    r"(?:^|[;{,}])\s*(?:(?:readonly|public|private|protected|static|abstract)\s+)*"
     r"([A-Za-z_$][\w$]*)\??\s*:",
     re.MULTILINE,
 )
+
+# The declaration a member sits in: ``interface ConfigHeatmap extends ...`` or
+# ``type LayerData = ...``. The generated file is flat (no nested declarations),
+# so the nearest preceding declaration is the enclosing one.
+_DECL_RE = re.compile(
+    r"^\s*(?:export\s+)?(interface|type)\s+([A-Za-z_$][\w$]*)",
+    re.MULTILINE,
+)
+
+# The CONFIG wire interfaces: their members are the camelCase top-level keys.
+# Named type aliases hold wire-converted shape keys and are camelCase too —
+# except the value-dict aliases, whose keys are author-chosen data names and
+# stay snake_case. ``provider_config`` (SearchControl) is the sole value dict,
+# so ``ProviderOverrides`` is the only such alias (owner ruling).
+_CONFIG_INTERFACE_RE = re.compile(r"^Config|^ComponentConfig$")
+_VALUE_DICT_TYPES = frozenset({"ProviderOverrides"})
 
 
 def strip_comments(text: str) -> str:
@@ -106,63 +148,113 @@ def strip_comments(text: str) -> str:
     return _COMMENT_RE.sub(lambda m: "\n" * m.group(0).count("\n"), text)
 
 
+def _enclosing_decl(text: str, pos: int) -> tuple[str, str] | None:
+    """Return ``(kind, name)`` of the declaration enclosing ``pos``.
+
+    Walks backwards for the last top-level ``interface`` / ``type`` before the
+    property position. Returns ``None`` when the member is not inside a
+    declaration (a false match the caller reports as a usage error).
+    """
+    decl: tuple[str, str] | None = None
+    for match in _DECL_RE.finditer(text):
+        if match.end() > pos:
+            break
+        decl = (match.group(1), match.group(2))
+    return decl
+
+
 def ts_property_violations(text: str, label: str) -> list[str]:
-    """Report every non-snake_case property key declared in TS source text."""
+    """Report every contract key in TS source text with the wrong case."""
     code = strip_comments(text)
     violations: list[str] = []
     for match in _TS_PROPERTY_RE.finditer(code):
         key = match.group(1)
-        if KEY_RE.match(key):
+        decl = _enclosing_decl(code, match.start(1))
+        if decl is None:
             continue
+        kind, name = decl
+        if kind == "interface" and _CONFIG_INTERFACE_RE.match(name):
+            if CAMEL_RE.match(key):
+                continue
+            expected = "camelCase"
+        elif kind == "type" and name in _VALUE_DICT_TYPES:
+            # A value-dict alias's keys are author-chosen data names (base_url,
+            # throttle_ms), not wire keys, so they keep the snake_case spelling.
+            if KEY_RE.match(key):
+                continue
+            expected = "snake_case"
+        else:
+            if CAMEL_RE.match(key):
+                continue
+            expected = "camelCase"
         # Report the key's own line, not the \`{\`/\`;\` the match anchor sat on.
         line = code.count("\n", 0, match.start(1)) + 1
-        violations.append(f"{label}:{line}: contract key {key!r} is not snake_case")
+        violations.append(f"{label}:{line}: contract key {key!r} is not {expected}")
     return violations
 
 
-def _key_violation(label: str, path: str, key: str) -> str:
-    return f"{label}:{path}: contract key {key!r} is not snake_case"
+def _key_violation(label: str, path: str, key: str, expected: str) -> str:
+    return f"{label}:{path}: contract key {key!r} is not {expected}"
 
 
-def _walk_payload(node: Any, label: str, path: str) -> list[str]:
-    """Walk shape/payload values: every dict key is a contract name.
+def _walk_payload(node: Any, label: str, path: str, *, camel: bool) -> list[str]:
+    """Walk shape/payload values: every dict key is a value-dict contract name.
 
     FieldSpec metadata (``ts``, ``shape``, ...) and the Record wildcard are
     the only keys exempt; the values under them are walked because that is
-    where the shape trees live.
+    where the shape trees live. Shape keys are camelCase on the wire — the
+    wire recursor converted them — except under a ``value_dict`` field
+    (``provider_config``), where the keys are author-chosen data names and
+    stay snake_case.
     """
+    pattern = CAMEL_RE if camel else KEY_RE
+    expected = "camelCase" if camel else "snake_case"
     violations: list[str] = []
     if isinstance(node, dict):
         for key, value in node.items():
             child = f"{path}.{key}"
-            if key != WILDCARD and key not in _META_KEYS and not KEY_RE.match(str(key)):
-                violations.append(_key_violation(label, child, str(key)))
-            violations.extend(_walk_payload(value, label, child))
+            if (
+                key != WILDCARD
+                and key not in _META_KEYS
+                and not pattern.match(str(key))
+            ):
+                violations.append(_key_violation(label, child, str(key), expected))
+            violations.extend(_walk_payload(value, label, child, camel=camel))
     elif isinstance(node, list):
         for index, value in enumerate(node):
-            violations.extend(_walk_payload(value, label, f"{path}[{index}]"))
+            violations.extend(
+                _walk_payload(value, label, f"{path}[{index}]", camel=camel)
+            )
     return violations
 
 
 def _field_map_violations(fields: dict[str, Any], label: str, path: str) -> list[str]:
-    """Check one field map (the ``shared`` map or one control's map)."""
+    """Check one field map (the ``shared`` map or one control's map).
+
+    Field-map keys are the top-level wire names → camelCase; the entry values
+    (shape trees, literals, defaults) are walked with the camelCase rule —
+    except a ``value_dict`` field, whose shape keys stay snake_case.
+    """
     violations: list[str] = []
     for key, value in fields.items():
         child = f"{path}.{key}"
-        if key != WILDCARD and key not in _META_KEYS and not KEY_RE.match(str(key)):
-            violations.append(_key_violation(label, child, str(key)))
-        violations.extend(_walk_payload(value, label, child))
+        if key != WILDCARD and key not in _META_KEYS and not CAMEL_RE.match(str(key)):
+            violations.append(_key_violation(label, child, str(key), "camelCase"))
+        is_value_dict = isinstance(value, dict) and value.get("value_dict") is True
+        violations.extend(_walk_payload(value, label, child, camel=not is_value_dict))
     return violations
 
 
 def dump_violations(payload: Any, label: str) -> list[str]:
-    """Report every non-snake_case key in a schema dump JSON tree.
+    """Report every wrongly-cased key in a schema dump JSON tree.
 
     The dump's structure is ``{version, shared, controls}``; ``controls`` is
     keyed by control CLASS name (``LayerControl``), which is Python vocabulary,
     not a payload key — only the two field-map levels below them hold contract
-    names. Shape dicts nested in FieldSpecs are walked for payload keys
-    (``fill_author``, ``per_feature``, ``base_url``, ...).
+    names. Field-map keys are camelCase; shape dicts nested in FieldSpecs are
+    walked for the camelCase payload keys (``fillAuthor``, ``perFeature``,
+    ...), except under a ``value_dict`` field where they stay snake_case
+    (``provider_config.base_url``, ...).
     """
     violations: list[str] = []
     shared = payload.get("common") if isinstance(payload, dict) else None
@@ -179,7 +271,7 @@ def dump_violations(payload: Any, label: str) -> list[str]:
 
 
 def _exception_violations() -> list[str]:
-    """Fail while EXCEPTIONS is non-empty: zero camelCase keys is the ruling."""
+    """Fail while EXCEPTIONS is non-empty: zero wrong-case keys is the ruling."""
     return [
         f"script/check/config_key_style.py: exception {key!r} is not allowed ({reason})"
         for key, reason in sorted(EXCEPTIONS.items())
@@ -234,8 +326,8 @@ def main(argv: list[str] | None = None) -> int:
         for violation in violations:
             print(violation)
         print(
-            f"config_key_style: {len(violations)} contract key(s) are not "
-            "snake_case — rename on both sides (Python emitter and the "
+            f"config_key_style: {len(violations)} contract key(s) have the wrong "
+            "case — rename on both sides (Python emitter and the "
             "TypeScript consumer), never one side only",
             file=sys.stderr,
         )

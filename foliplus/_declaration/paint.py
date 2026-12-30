@@ -5,19 +5,11 @@ from __future__ import annotations
 import math
 import numbers
 import re
-from collections.abc import Callable
 from typing import Any, Literal
 
 from .._whitespace import trim_shared_whitespace
-from .key import (
-    BORDER_EXTRA_KEYS,
-    BORDER_KEY,
-    BORDER_MODES,
-    COLOR_KEY,
-    VALUE_KEYS,
-    WEIGHT_KEY,
-)
-from .reader import ModeShell, make_rejector, parse_mode_shell
+from .key import DeclarationKey, ModeKey, ShellKey
+from .reader import ModeShell, Reject, make_rejector, parse_mode_shell
 
 #: The CSS hex shapes a declared marker chassis color may take (#rgb or
 #: #rrggbb). The shape is validated here so a malformed hex warns at
@@ -33,9 +25,9 @@ _HEX_COLOR_RE = re.compile(r"^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$")
 #: The border declaration's vocabulary. Only the words and the per-mode extras
 #: differ from fill's shell; the parse itself is shared (reader.py).
 _BORDER_SHELL = ModeShell(
-    modes=BORDER_MODES,
-    value_keys=VALUE_KEYS,
-    extra_keys=BORDER_EXTRA_KEYS,
+    modes=ModeKey.border_modes(),
+    value_keys=ShellKey.value_keys(),
+    extra_keys=ShellKey.border_extra_keys(),
     missing_hint=(
         "without a mode or a field; expected {'mode': 'follow_fill'}, "
         "{'field': ...} or {'color': ...}"
@@ -43,17 +35,19 @@ _BORDER_SHELL = ModeShell(
 )
 
 
-def _expand_hex(name: str) -> str:
+def expand_hex(value: str) -> str:
     """Expand a CSS hex to 6-digit lowercase (#rgb -> #rrggbb).
 
     Mirrors normalizeHexColor in foliplus/js/platform/color.ts: both stacks
     must carry one spelling for one declared color, or one side's value would
-    miss the other side's comparison.
+    miss the other side's comparison. One implementation, shared by the
+    fill/border color reader and the marker chassis color (not two inline
+    copies that can drift).
     """
-    if len(name) == 4:  # "#rgb"
-        r, g, b = name[1], name[2], name[3]
+    if len(value) == 4:  # "#rgb"
+        r, g, b = value[1], value[2], value[3]
         return f"#{r}{r}{g}{g}{b}{b}".lower()
-    return name.lower()
+    return value.lower()
 
 
 def trim_declared_string(value: str) -> str:
@@ -70,7 +64,7 @@ def trim_declared_string(value: str) -> str:
 
 def _declared_hex(
     raw: object,
-    reject: Callable[[str], None],
+    reject: Reject,
 ) -> str | None:
     """Normalize one declared color, or reject it and return None.
 
@@ -86,18 +80,20 @@ def _declared_hex(
     if raw is None:
         return None
     if not isinstance(raw, str):
-        reject(f"with a color {raw!r}; expected a CSS hex (#rgb or #rrggbb)")
+        message = f"with a color {raw!r}; expected a CSS hex (#rgb or #rrggbb)"
+        reject(message, message)
         return None
     color = trim_declared_string(raw)
     if not _HEX_COLOR_RE.match(color):
-        reject(f"with a color {raw!r}; expected a CSS hex (#rgb or #rrggbb)")
+        message = f"with a color {raw!r}; expected a CSS hex (#rgb or #rrggbb)"
+        reject(message, message)
         return None
-    return _expand_hex(color)
+    return expand_hex(color)
 
 
 def _declared_weight(
     raw: object,
-    reject: Callable[[str], None],
+    reject: Reject,
 ) -> int | float | None:
     """Normalize one declared border weight, or reject it and return None.
 
@@ -109,35 +105,15 @@ def _declared_weight(
     if raw is None:
         return None
     if isinstance(raw, bool) or not isinstance(raw, numbers.Real):
-        reject(f"with a weight {raw!r}; expected a positive number")
+        message = f"with a weight {raw!r}; expected a positive number"
+        reject(message, message)
         return None
     weight = float(raw)
     if not math.isfinite(weight) or weight <= 0:
-        reject(f"with a weight {raw!r}; expected a positive number")
+        message = f"with a weight {raw!r}; expected a positive number"
+        reject(message, message)
         return None
     return int(weight) if weight.is_integer() else weight
-
-
-def _declared_opacity(
-    raw: object,
-    reject: Callable[[str], None],
-) -> float | None:
-    """Normalize one declared fill opacity, or reject it and return None.
-
-    The unit is Leaflet's fillOpacity (0 = transparent, 1 = opaque), the same
-    0-1 unit the panel stores; a bool and a non-finite/out-of-range value are
-    rejected so the runtime never paints an unvalidated opacity.
-    """
-    if raw is None:
-        return None
-    if isinstance(raw, bool) or not isinstance(raw, numbers.Real):
-        reject(f"with an opacity {raw!r}; expected a number from 0 to 1")
-        return None
-    opacity = float(raw)
-    if not math.isfinite(opacity) or not 0 <= opacity <= 1:
-        reject(f"with an opacity {raw!r}; expected a number from 0 to 1")
-        return None
-    return opacity
 
 
 # ── Border declaration ────────────────────────────────────────────────
@@ -182,17 +158,17 @@ def normalize_border(
     fill's fields), so Python can never be stricter or looser than JS on what
     an author may write.
     """
-    reject = make_rejector(owner, subject, kind=BORDER_KEY, source=source)
+    reject = make_rejector(owner, subject, kind=DeclarationKey.BORDER, source=source)
     parsed = parse_mode_shell(raw, _BORDER_SHELL, reject)
     if parsed is None:
         return None
     record, declared = parsed
-    color = _declared_hex(declared.get(COLOR_KEY), reject)
+    color = _declared_hex(declared.get(ShellKey.COLOR), reject)
     if color is not None:
-        record[COLOR_KEY] = color
-    weight = _declared_weight(declared.get(WEIGHT_KEY), reject)
+        record[ShellKey.COLOR] = color
+    weight = _declared_weight(declared.get(ShellKey.WEIGHT), reject)
     if weight is not None:
-        record[WEIGHT_KEY] = weight
+        record[ShellKey.WEIGHT] = weight
     return record
 
 

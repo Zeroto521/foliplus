@@ -134,20 +134,20 @@ describe("resolveFormat", () => {
 });
 
 describe("currentFormat", () => {
-  it("returns the record for CONFIG.export_format", () => {
-    window.CONFIG = { ...window.CONFIG, export_format: "jpeg" };
+  it("returns the record for CONFIG.exportFormat", () => {
+    window.CONFIG = { ...window.CONFIG, exportFormat: "jpeg" };
     expect(CONST.currentFormat()).toBe(CONST.EXPORT_FORMAT_SPEC.jpeg);
   });
 
   it("resolves geotiff through the table, not a hardcoded branch", () => {
-    window.CONFIG = { ...window.CONFIG, export_format: "geotiff" };
+    window.CONFIG = { ...window.CONFIG, exportFormat: "geotiff" };
     expect(CONST.currentFormat().geotiff).toBe(true);
     expect(CONST.currentFormat().ext).toBe("tif");
   });
 
-  it("falls back to png when CONFIG.export_format is absent", () => {
+  it("falls back to png when CONFIG.exportFormat is absent", () => {
     const saved = window.CONFIG;
-    delete (window.CONFIG as Record<string, unknown>).export_format;
+    delete (window.CONFIG as Record<string, unknown>).exportFormat;
     try {
       expect(CONST.currentFormat()).toBe(CONST.EXPORT_FORMAT_SPEC.png);
     } finally {

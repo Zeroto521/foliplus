@@ -7,7 +7,9 @@
  * The roster is the set of shipped control class names. Its one authority is
  * the Python class name (`BaseControl._name` = `self.__class__.__name__`),
  * which the schema dump already carries as the `controls` keys
- * (`derived_control_schemas` reflects `base.__subclasses__()` by `__name__`).
+ * (`derived_control_schemas` walks `all_subclasses(base)` — a recursive,
+ * breadth-first, de-duplicated subclass walk — by `__name__`, so a control
+ * that specializes another control is included).
  * core needs the closed roster at module load, before any component bundle
  * runs, so it cannot read the runtime `CONFIG.name`; this generated projection
  * is the compile-time half of the same fact.

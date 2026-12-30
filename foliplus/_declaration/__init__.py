@@ -17,38 +17,34 @@ from __future__ import annotations
 from .face import normalize_face_keys, normalize_icon_face, normalize_marker_face
 from .fill import normalize_fill
 from .filter import (
-    FilterKind,
+    DeclaredFilterKind,
     enum_atom,
     json_number,
-    normalize_declared_filter,
+    normalize_control_filter,
     normalize_layer_filter,
     range_atom,
 )
 from .folder import normalize_folder
 from .key import (
-    BORDER_KEY,
-    FILL_KEY,
-    FILTER_KEY,
-    FOLDER_KEY,
     FOLDER_NAME_MAX,
-    ICON_KEY,
-    ICON_SIZE_KEY,
-    LABEL_KEY,
-    MARKER_COLOR_KEY,
-    MARKER_KEY,
     MEASURE_TYPE_FIELD,
-    OPACITY_KEY,
-    ZOOM_RANGE_KEY,
+    ConfKey,
+    DeclarationKey,
+    FaceKey,
+    FillAuthorKey,
+    FilterKey,
+    LabelKey,
+    ModeKey,
+    ShellKey,
+    ZoomRangeKey,
 )
-from .label import NUMBER_FORMATS, NumberFormat, normalize_label
+from .label import NUMBER_FORMATS, NumberStyle, normalize_label
 from .marker import normalize_icon_size, normalize_marker_color
 from .opacity import normalize_color_opacity, normalize_opacity
 from .paint import (
     _HEX_COLOR_RE,
     _declared_hex,
-    _declared_opacity,
     _declared_weight,
-    _expand_hex,
     normalize_border,
 )
 from .warning import (
@@ -59,6 +55,7 @@ from .warning import (
     foliplus_reports,
     is_plumbing,
     refused_captions,
+    reject_section,
     should_report,
     warn_filter,
     warn_foliplus,
@@ -66,24 +63,22 @@ from .warning import (
 from .zoom_range import normalize_zoom_range, zoom_level
 
 __all__ = [
-    "BORDER_KEY",
-    "FILL_KEY",
-    "FILTER_KEY",
-    "FOLDER_KEY",
+    "ConfKey",
+    "DeclarationKey",
+    "FaceKey",
+    "FillAuthorKey",
+    "FilterKey",
     "FOLDER_NAME_MAX",
-    "ICON_KEY",
-    "ICON_SIZE_KEY",
-    "LABEL_KEY",
+    "LabelKey",
     "LOG_FILTER_CAP",
-    "MARKER_COLOR_KEY",
-    "MARKER_KEY",
     "MEASURE_TYPE_FIELD",
+    "ModeKey",
     "NUMBER_FORMATS",
-    "OPACITY_KEY",
     "PACKAGE_DIR",
-    "ZOOM_RANGE_KEY",
-    "FilterKind",
-    "NumberFormat",
+    "ShellKey",
+    "ZoomRangeKey",
+    "DeclaredFilterKind",
+    "NumberStyle",
     "caller_stacklevel",
     "enum_atom",
     "foliplus_reports",
@@ -101,10 +96,11 @@ __all__ = [
     "normalize_marker_color",
     "normalize_marker_face",
     "normalize_opacity",
-    "normalize_declared_filter",
+    "normalize_control_filter",
     "normalize_zoom_range",
     "range_atom",
     "refused_captions",
+    "reject_section",
     "should_report",
     "warn_filter",
     "expected_one_of",

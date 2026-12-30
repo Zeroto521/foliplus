@@ -23,7 +23,7 @@ import * as styleBag from "#control/LayerControl/ui/style/styleBag.js";
 
 beforeEach(() => {
   window.localStorage.clear();
-  window.CONFIG = { ...window.CONFIG, name: "LayerControl", locale_code: "en" };
+  window.CONFIG = { ...window.CONFIG, name: "LayerControl", localeCode: "en" };
 });
 
 describe("dimension read seams — face delegates with call evidence", () => {

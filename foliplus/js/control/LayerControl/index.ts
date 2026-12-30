@@ -34,29 +34,25 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
     // through the `LayerRecord` cast below: the cast erases the bridge, so a
     // payload Python ships but the schema does not declare arrives as
     // `undefined` with tsc silent — which is exactly what happened to
-    // `fill_author` before #804 declared it. The cast stays because a CONF row
+    // `fillAuthor` before #804 declared it. The cast stays because a CONF row
     // is a registration seed, not a full registry record: the registry derives
     // kind, carrier, panes and the rest.
     //
-    // CONF spells its JSON keys snake_case; `LayerRecord` keeps camelCase. This
-    // is the one boundary that renames them — `per_feature` becomes
-    // `perFeature` here and nowhere else.
+    // CONF spells its JSON keys camelCase (wire_value maps them at the Python
+    // emitter) and `LayerRecord` spells them camelCase too, so this boundary is
+    // a plain projection — only `folder` is normalized undefined → null.
     const seed = (env.config.data ?? []).map((row: LayerData[number]) => ({
       ...row,
-      fillAuthor: row.fill_author
-        ? { ...row.fill_author, perFeature: row.fill_author.per_feature }
-        : null,
-      zoomRange: row.zoom_range ?? null,
       folder: row.folder ?? null,
     }));
     const manager = new LayerController(map, seed as LayerRecord[], {
-      T: env.T,
+      translate: env.translate,
       log: env.log,
       config: env.config,
     });
     manager.ui = new LayerUI(manager, {
       config: env.config,
-      T: env.T,
+      translate: env.translate,
       _: env._,
       log: env.log,
       eventProducer: events,
@@ -75,15 +71,15 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
         cssClass: CONST.CLASSES.CTRL,
         isolate: isolatePanelElement,
         ctrlId: `${this.config.name}_ctrl`,
-        toggleTitle: this.T("toggle_title"),
+        toggleTitle: this.translate("toggle_title"),
         toggleSvg: SVGs.ICON_LAYERS,
-        panelTitle: this.T("panel_title"),
-        closeTitle: this.T("close_title"),
-        collapseOnOutside: config.collapse_on_outside,
+        panelTitle: this.translate("panel_title"),
+        closeTitle: this.translate("close_title"),
+        collapseOnOutside: config.isCollapsedOnOutside,
         // The panel's open/closed intent is UI-local: restore it from the
         // layer_doc `ui` domain the fold opinions live in, and persist only the
         // toggle callbacks (which fire on a real state change).
-        ...panelOpenOptions(this.mgr.controlState, config.panel_open),
+        ...panelOpenOptions(this.mgr.controlState, config.isPanelOpen),
       });
 
       // The factory's document listeners outlive the MutationObserver when the

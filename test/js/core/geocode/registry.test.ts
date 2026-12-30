@@ -62,7 +62,7 @@ describe("resolveProvider", () => {
     expect(() => resolveProvider("bogus")).toThrow(/unknown geocode provider/);
   });
 
-  it("turns a provider_config override into its own identity", () => {
+  it("turns a providerConfig override into its own identity", () => {
     const provider = resolveProvider("photon", {
       base_url: "https://photon.example.com",
       throttle_ms: 1234,
@@ -78,11 +78,11 @@ describe("resolveProvider", () => {
     expect(provider.search("Berlin", "en")).toContain("photon.example.com");
   });
 
-  it("ignores an empty provider_config", () => {
+  it("ignores an empty providerConfig", () => {
     expect(resolveProvider("nominatim", {})).toBe(resolveProvider("nominatim"));
   });
 
-  it("keeps the built-in baseUrl when provider_config.base_url is empty", () => {
+  it("keeps the built-in baseUrl when providerConfig.base_url is empty", () => {
     const provider = resolveProvider("photon", { base_url: "" });
     expect(provider.baseUrl).toBe("https://photon.komoot.io");
     expect(provider.id).toBe(resolveProvider("photon").id);

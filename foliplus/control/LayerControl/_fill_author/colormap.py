@@ -16,10 +16,10 @@ from branca.colormap import LinearColormap, StepColormap
 
 from foliplus._folium_tree import children_of, parent_of
 
-from .scale import FILL_AUTHOR_STOPS, numeric_value, same_color
+from .scale import FILL_AUTHOR_STOP_COUNT, numeric_value, same_color
 
 
-def map_colormaps(node: Any) -> list[Any]:
+def mounted_colormaps(node: Any) -> list[Any]:
     """The branca scales geopandas mounted on the map, from the control's chain.
 
     The walk starts at the control and follows the parent chain upwards
@@ -57,7 +57,7 @@ def colormap_sample(colormap: Any, value: object) -> str | None:
         return None
 
 
-def column_agreement(
+def continuous_agreement(
     colormap: Any,
     rows: list[tuple[dict[str, Any], str]],
     column: str,
@@ -91,7 +91,7 @@ def stepped_agreement(
     colors; a layer not painted by the scale at all scores 0/132 and refuses.
     ) A scale the layer was not painted with normally contributes no block the
     features carry: on an evenly spread sample none of the 132 ordered pairs of
-    the palettes listed at FILL_AUTHOR_AGREE was accepted. Palettes that share
+    the palettes listed at FILL_AUTHOR_AGREE_RATIO was accepted. Palettes that share
     a stop are not separated — 10 of those pairs do within
     FILL_AUTHOR_RGB_SLACK, RdYlBu_09 and RdYlGn_09 share four — and a layer
     sorted by the painted value samples one shared block, so such a scale is
@@ -153,11 +153,11 @@ def continuous_stops(colormap: Any) -> list[str]:
         return []
     if not points:
         return []
-    if len(points) <= FILL_AUTHOR_STOPS:
+    if len(points) <= FILL_AUTHOR_STOP_COUNT:
         picks = list(range(len(points)))
     else:
-        step = (len(points) - 1) / (FILL_AUTHOR_STOPS - 1)
-        picks = [round(index * step) for index in range(FILL_AUTHOR_STOPS)]
+        step = (len(points) - 1) / (FILL_AUTHOR_STOP_COUNT - 1)
+        picks = [round(index * step) for index in range(FILL_AUTHOR_STOP_COUNT)]
     colors = getattr(colormap, "colors", None)
     if isinstance(colors, (list, tuple)) and len(colors) == len(points):
         stops: list[str] = []

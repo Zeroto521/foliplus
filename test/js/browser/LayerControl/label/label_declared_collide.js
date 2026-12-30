@@ -30,16 +30,16 @@ coords => {
     const declaredLabels = mgr.renderLabels(id).length;
     await raf();
     const declared = {
-      cfg: mgr.getConfig(id),
+      config: mgr.getConfig(id),
       labels: declaredLabels,
       opaque: opaque(),
     };
 
-    mgr.setConfig(id, { ...declared.cfg, collide: true });
+    mgr.setConfig(id, { ...declared.config, isCollisionAvoided: true });
     const collidedLabels = mgr.renderLabels(id).length;
     await raf();
     const collided = {
-      cfg: mgr.getConfig(id),
+      config: mgr.getConfig(id),
       labels: collidedLabels,
       opaque: opaque(),
     };

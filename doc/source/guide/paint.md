@@ -19,7 +19,7 @@ map.foliplus.layerApi.getStyle(id);
 //   border: { color: "#22a06b", weight: 2 },
 //   size: { radius: 4 },
 //   icon: { glyph: "circle", markerColor: "#3388ff", markerColorOpacity: 100 },
-//   label: { show: true, field: "name", collide: true },
+//   label: { isShown: true, field: "name", isCollisionAvoided: true },
 // }
 ```
 

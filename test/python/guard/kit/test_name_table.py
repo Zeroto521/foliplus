@@ -6,6 +6,13 @@ from kit.name_table import NameTableDiff, diff_name_table
 
 
 def test_empty_sides_have_no_diff():
+    """Two empty sides differ in nothing.
+
+    The assertion that both sides are non-empty lives in the guard layer that
+    feeds this diff: an empty table would be a silent no-op there, so this
+    unit test pins the empty-vs-empty case and the guard pins that its
+    inputs are not empty.
+    """
     assert diff_name_table([], []) == NameTableDiff(tableOnly=[], setOnly=[])
 
 

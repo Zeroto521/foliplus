@@ -22,14 +22,14 @@ FOLIUM_COLOR_PROP = "__folium_color"
 
 # The panel only draws the strip: 64 samples are enough for a continuous
 # scale (a LinearColormap carries 256 stops) and keep CONF small.
-FILL_AUTHOR_STOPS = 64
+FILL_AUTHOR_STOP_COUNT = 64
 # Features sampled for the checks that validate a caption. One sample feeds
 # both rules: the stepped test requires every row to carry one of the scale's
 # blocks, so more rows only make that veto stricter, while the continuous test
 # reads its bar off the same rows (8 of 12 must match, so four features the
 # scale does not paint are still tolerated). 12 keeps both checks at a fraction
 # of a millisecond.
-FILL_AUTHOR_SAMPLE = 12
+FILL_AUTHOR_SAMPLE_SIZE = 12
 # Features scanned for the distinct-color strip. The strip is a preview and the
 # panel only needs "at least two colors" plus 64 samples, so a low-cardinality
 # layer must not cost a full walk: past this budget the record is capped.
@@ -39,7 +39,7 @@ FILL_AUTHOR_SCAN_LIMIT = 4_096
 # over 40 features of a plasma and a viridis scale).
 FILL_AUTHOR_RGB_SLACK = 2
 # Pairing threshold, continuous variant only: the stepped variant tests exact block
-# membership instead, so only column_agreement reads this. A scale mounted on
+# membership instead, so only continuous_agreement reads this. A scale mounted on
 # its own layer reproduces every sampled hex (measured 12/12, and 200/200 over
 # 200 random values). On an evenly spread sample no foreign palette comes near
 # the bar: 0 of the 132 ordered pairs of RdYlBu_09, RdYlGn_09, Spectral_11,
@@ -54,7 +54,7 @@ FILL_AUTHOR_RGB_SLACK = 2
 # agrees 12/12, and this bar accepts the foreign scale. What it does buy is a
 # layer the scale paints only mostly: four features hand-set still agree
 # 8/12 = 0.67, five drop it to 7/12 = 0.58.
-FILL_AUTHOR_AGREE = 0.6
+FILL_AUTHOR_AGREE_RATIO = 0.6
 
 # Distinct-color count above which a per-feature layer with no pair-able scale
 # is read as a continuous ramp. Matches CLASS_COUNT.MAX in
@@ -130,8 +130,8 @@ def author_colors(features: list[Any]) -> tuple[list[str], bool]:
         if color is None or color in seen:
             continue
         seen[color] = None
-        if len(seen) > FILL_AUTHOR_STOPS:
-            return list(seen)[:FILL_AUTHOR_STOPS], True
+        if len(seen) > FILL_AUTHOR_STOP_COUNT:
+            return list(seen)[:FILL_AUTHOR_STOP_COUNT], True
     return list(seen), False
 
 
@@ -146,7 +146,7 @@ def author_rows(features: list[Any]) -> list[tuple[dict[str, Any], str]]:
         if color is None:
             continue
         rows.append((props, color))
-        if len(rows) >= FILL_AUTHOR_SAMPLE:
+        if len(rows) >= FILL_AUTHOR_SAMPLE_SIZE:
             break
     return rows
 

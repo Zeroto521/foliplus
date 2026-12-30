@@ -244,7 +244,7 @@ implemented. Never probe by calling the slot and catching the error.
 first-party bootstrap and are deliberately outside the tables above (they are not
 `LayerApi` slots):
 
-- `requireLayerApi(componentName, T, map)` asserts a **real** LayerControl is
+- `requireLayerApi(componentName, translate, map)` asserts a **real** LayerControl is
   mounted (not the lightweight stub), shows the persistent hint and throws
   otherwise; controls that cannot work without the panel use it.
 - `ensureLayerApi(map, force = false)` returns the mounted API, or mounts the lightweight stub
@@ -407,7 +407,7 @@ domain, each domain optional.
 
 ```typescript
 type LayerStylePatch = {
-  label?: Partial<LabelConfig>; // show, field, color, size, format, collide
+  label?: Partial<LabelConfig>; // isShown, field, color, size, format, isCollisionAvoided
   border?: Partial<{ color: string; weight: number }>; // stroke
 };
 ```
@@ -433,7 +433,7 @@ A first-party control that reads or writes layer state is a consumer. Follow the
 same order the panel does; each step points at the section that owns its detail
 instead of repeating it.
 
-1. **Entry.** Use `requireLayerApi(name, T, map)` when the control cannot work
+1. **Entry.** Use `requireLayerApi(name, translate, map)` when the control cannot work
    without a real LayerControl panel, and `ensureLayerApi(map)` when the
    lightweight stub is enough (see Accessor helpers). A first-party control is
    one instance per map: the owner policy refuses a second instance before it

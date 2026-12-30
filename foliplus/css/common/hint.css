@@ -32,10 +32,10 @@
   color: var(--foliplus-on-accent);
   font-size: var(--foliplus-font-size-md);
   font-weight: var(--foliplus-font-weight-medium);
-  line-height: var(--foliplus-line-height-hint);
+  line-height: var(--foliplus-line-height-base);
   box-shadow: 0 var(--foliplus-size-2) var(--foliplus-size-12)
     rgba(0, 0, 0, var(--foliplus-alpha-30));
-  animation: foliplus-hint-in var(--foliplus-motion-quick) ease-out;
+  animation: foliplus-hint-in var(--foliplus-motion-fastest) ease-out;
 }
 
 @keyframes foliplus-hint-in {

@@ -409,7 +409,7 @@ const buildSolidDetail = (ui: LayerUI, layerId: string): HTMLElement[] => {
   const colorInput = formColorInput({
     value: toHexColor(storedColor ?? base.fillColor),
     className: CONST.CLASSES.STYLE_FILL_COLOR_INPUT,
-    ariaLabel: ui.T("style_fill"),
+    ariaLabel: ui.translate("style_fill"),
   }) as HTMLInputElement;
 
   const opacityInput = buildFillOpacityInput(ui, layerId, {
@@ -418,7 +418,7 @@ const buildSolidDetail = (ui: LayerUI, layerId: string): HTMLElement[] => {
 
   return [
     formRow(
-      ui.T("style_fill"),
+      ui.translate("style_fill"),
       inlineControls(colorInput, opacityInput),
       CONST.CLASSES.STYLE_FILL_ROW,
     ),
@@ -464,10 +464,10 @@ const buildFillBasemapRow = (ui: LayerUI, layerId: string): HTMLElement => {
       resolveIntent(ui, layerId, INTENT.FILL_COLOR) ?? CONST.COLOR.DEFAULT,
     ),
     className: CONST.CLASSES.STYLE_FILL_COLOR_INPUT,
-    ariaLabel: ui.T("style_fill"),
+    ariaLabel: ui.translate("style_fill"),
   }) as HTMLInputElement;
   const row = formRow(
-    ui.T("style_fill"),
+    ui.translate("style_fill"),
     dom.el("div", { class: PANEL_CLASS.FORM_INLINE }, colorInput),
     CONST.CLASSES.STYLE_FILL_ROW,
   );
@@ -485,7 +485,7 @@ const fillChrome = (ui: LayerUI) => ({
   selectClass: CONST.CLASSES.STYLE_FILL_MODE_SELECT,
   rowClass: CONST.CLASSES.STYLE_FILL_ROW,
   detailClass: CONST.CLASSES.STYLE_FILL_DETAIL,
-  label: ui.T("style_fill_mode"),
+  label: ui.translate("style_fill_mode"),
 });
 
 /** The fill mode-row decoration: the per-feature explanation rides the
@@ -498,7 +498,7 @@ const fillModeRowHint = (
   select: HTMLSelectElement,
 ): void => {
   if (!paintsPerFeatureFill(ui, layerId)) return;
-  const note = ui.T("style_fill_per_feature_note");
+  const note = ui.translate("style_fill_per_feature_note");
   select.title = note;
   select.setAttribute("aria-description", note);
   const original = select.querySelector(

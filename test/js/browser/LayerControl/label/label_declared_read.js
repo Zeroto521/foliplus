@@ -7,7 +7,7 @@
   const row = rows.find(r => (r.textContent || "").includes("Declared Style"));
   if (!row) return { error: "row not found" };
   const id = row.getAttribute("data-layer-id");
-  const cfg = mgr.getConfig(id);
+  const config = mgr.getConfig(id);
   const canvas = document.querySelector(".foliplus-label-canvas");
   let green = 0;
   let blue = 0;
@@ -24,5 +24,5 @@
       if (b > 150 && b > r + 60 && b > g + 60) blue++;
     }
   }
-  return { id, cfg, green, blue, hasConfig: mgr.hasConfig(id) };
+  return { id, config, green, blue, hasConfig: mgr.hasConfig(id) };
 };

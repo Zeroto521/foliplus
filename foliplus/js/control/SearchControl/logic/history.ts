@@ -114,7 +114,9 @@ const renderHistory = (ctrl: SearchControlCtx, mode: SearchType) => {
       query: reEntry,
       coordDisplay: entry.coordDisplay || null,
       onClick: () => {
-        if (guardBlocked(map, ctrl.config.name, ctrl.T("blocked"))) return false;
+        if (guardBlocked(map, ctrl.config.name, ctrl.translate("blocked"))) {
+          return false;
+        }
         ctrl.inp.value = reEntry;
         // Stored entries are WGS84 (type.ts); this is the one map boundary
         // where a replayed entry becomes map coordinates again.
@@ -130,12 +132,14 @@ const renderHistory = (ctrl: SearchControlCtx, mode: SearchType) => {
             lng,
             lat,
             display,
-            isAddr ? ctrl.T("popup_title_addr") : ctrl.T("popup_title_coord"),
-            ctrl.T("popup_loading"),
-            ctrl.T("popup_loc_label"),
-            ctrl.T("popup_addr_label"),
+            isAddr
+              ? ctrl.translate("popup_title_addr")
+              : ctrl.translate("popup_title_coord"),
+            ctrl.translate("popup_loading"),
+            ctrl.translate("popup_loc_label"),
+            ctrl.translate("popup_addr_label"),
             ctrl._("foliplus.close_label"),
-            ctrl.config.locale_code,
+            ctrl.config.localeCode,
             ctrl.marker,
           ),
         );

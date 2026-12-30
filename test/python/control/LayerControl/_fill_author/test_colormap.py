@@ -61,7 +61,7 @@ def test_author_rows_skips_malformed_and_uncolored_features():
 
     rows = _layer_control_mod.author_rows(features)
 
-    assert len(rows) == _layer_control_mod.FILL_AUTHOR_SAMPLE
+    assert len(rows) == _layer_control_mod.FILL_AUTHOR_SAMPLE_SIZE
     assert all(color == "#0d0887" for _, color in rows)
 
 

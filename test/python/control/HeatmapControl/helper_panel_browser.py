@@ -43,7 +43,7 @@ def _dropdown_make_page(browser, tmp_path, *, pseudo: bool = False):
         fg.add_to(m)
     LayerControl().add_to(m)
     HeatmapControl().add_to(m)
-    FullscreenControl(hide_self=True, hide_others=False).add_to(m)
+    FullscreenControl(is_self_hidden=True, is_others_hidden=False).add_to(m)
     html = m.get_root().render()
     if pseudo:
         html = _stub_native_fullscreen(html)

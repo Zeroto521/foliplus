@@ -95,7 +95,7 @@ class ExportRenderer {
   /** Translator/logger bound inside the constructor: the IIFE free variables
    *  CONFIG/map are read only there, never at module scope, so a non-entry
    *  module cannot capture a stale config at import time. */
-  private readonly T: (key: string) => string;
+  private readonly translate: (key: string) => string;
   private readonly log: ReturnType<typeof createLogger>;
   /** Per-layer tile load stats, reset at the start of each render() and
    *  appended to by the tile passes.  The manager reads this after render()
@@ -115,7 +115,7 @@ class ExportRenderer {
   constructor(map: L.Map, config: ConfigExport = CONFIG as ConfigExport) {
     this.map = map;
     this.container = map.getContainer();
-    this.T = createScopedTranslator(config);
+    this.translate = createScopedTranslator(config);
     this.log = createLogger(config.name);
   }
 
@@ -181,7 +181,7 @@ class ExportRenderer {
     const sw = Math.round(rect.width * scale);
     const sh = Math.round(rect.height * scale);
     if (sw < 1 || sh < 1) {
-      throw new Error(this.log.msg(this.T("err_crop_too_small")));
+      throw new Error(this.log.msg(this.translate("err_crop_too_small")));
     }
     // Stats are per-render: a repeated render (e.g. the enlarged path calling
     // renderExport again) must not carry the previous attempt's failures forward.

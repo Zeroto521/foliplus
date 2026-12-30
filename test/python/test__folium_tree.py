@@ -8,11 +8,11 @@ from folium.map import FeatureGroup
 
 import foliplus
 from foliplus._folium_tree import (
+    child_names,
     children_of,
     figure_controls,
     header_child_names,
     header_children,
-    named_child_keys,
     parent_of,
 )
 
@@ -46,8 +46,8 @@ class TestChildrenOf:
         parent = Element("p")
         parent.add_child(Element("1"), name="alpha")
         parent.add_child(Element("2"), name="beta", index=0)
-        assert named_child_keys(parent) == frozenset({"alpha", "beta"})
-        assert named_child_keys(_NoTable()) == frozenset()
+        assert child_names(parent) == frozenset({"alpha", "beta"})
+        assert child_names(_NoTable()) == frozenset()
 
 
 class TestParentOf:

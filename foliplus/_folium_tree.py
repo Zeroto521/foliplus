@@ -21,6 +21,8 @@ from typing import TYPE_CHECKING, Any
 
 from branca.element import Element, Figure
 
+import foliplus
+
 if TYPE_CHECKING:
     from foliplus.BaseControl import BaseControl
 
@@ -36,7 +38,7 @@ def children_of(node: object) -> tuple[Element, ...]:
     return tuple(_child_table(node).values())
 
 
-def named_child_keys(node: object) -> frozenset[str]:
+def child_names(node: object) -> frozenset[str]:
     """The node's direct-child names (empty when the node has no table)."""
     return frozenset(_child_table(node))
 
@@ -48,7 +50,7 @@ def header_children(figure: Figure) -> tuple[Element, ...]:
 
 def header_child_names(figure: Figure) -> frozenset[str]:
     """The figure header's direct-child names (collision suffix use)."""
-    return named_child_keys(figure.header)
+    return child_names(figure.header)
 
 
 def parent_of(node: object) -> Element | None:
@@ -64,13 +66,11 @@ def figure_controls(figure: Figure) -> tuple[BaseControl, ...]:
     serves the component set and the locale decision, so the two can
     never disagree about which controls a page has.
     """
-    from foliplus.BaseControl import BaseControl
-
     controls: list[BaseControl] = []
     stack: list[object] = list(children_of(figure))
     while stack:
         child = stack.pop()
-        if isinstance(child, BaseControl):
+        if isinstance(child, foliplus.BaseControl):
             controls.append(child)
         stack.extend(children_of(child))
     return tuple(controls)

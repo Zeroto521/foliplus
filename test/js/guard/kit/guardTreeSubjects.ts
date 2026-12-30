@@ -12,6 +12,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "control loggers take their prefix from CONFIG.name and shared ui loggers never claim a component name; no hardcoded control name or generic foliplus literal, with a live allowlist",
   "control-multiplicity":
     "one first-party control instance per map: every defineControl caller is a roster entry inheriting one owner policy, multi is an exact empty allowlist, and the first-party default stays single while public registerOwner stays multi",
+  "css-token-reference":
+    "every var(--foliplus-*) in foliplus/css resolves to a token.css declaration or a fallback/allowlisted dangling hook; a typo'd or retired token degrades the theme silently otherwise",
   "event-producer-boundary":
     "component-owned and custom wire events only leave through the owner capability; raw bus imports stay an exact, shrinking migration debt list",
   "codecov-config-single-source":
@@ -57,13 +59,13 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "filter-source-unique":
     "a filter source is one layer-level channel: first-party registrations use a reviewed layer-unique name, never a raw or another control's reserved source",
   "locale-injection":
-    "one translator construction per control: createTranslator is called only by defineControl, once, and T only prefixes its base",
+    "one translator construction per control: createTranslator is called only by defineControl, once, and translate only prefixes its base",
   "provider-kind-vocab":
     "built-in geocode provider kinds come from PROVIDER_KIND; registry keys, factory kinds and identity keys never spell a raw literal",
   "command-type-vocabulary":
     "command types come from the dispatcher vocabulary; controller and command modules never spell a raw type literal",
   "type-import-query":
-    'foliplus/js has no type-position import("...").T; a module\'s dependency contract is its top-level import type, counted by AST never by grep',
+    'foliplus/js has no type-position import("...").translate; a module\'s dependency contract is its top-level import type, counted by AST never by grep',
   "type-import-style":
     "a declaration whose named specifiers are all type-only is `import type { ... }`; mixed imports stay one inline declaration, counted by AST never by grep",
   "core-control-boundary":

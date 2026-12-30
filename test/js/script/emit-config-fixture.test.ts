@@ -56,7 +56,7 @@ const schema = {
         values: ["coord", "addr"],
         default: "coord",
       },
-      provider_config: {
+      providerConfig: {
         ts: "object",
         optional: true,
         nullable: true,
@@ -69,11 +69,11 @@ const schema = {
     // array, non-empty array, and a nested object. Names are synthetic — the
     // real schema dump never declares an empty array or object default.
     DemoControl: {
-      num_classes: field("number", 6),
-      label_show: field("bool", true),
+      numClasses: field("number", 6),
+      isLabelShown: field("bool", true),
       groups: field("array_string", []),
       schemes: field("array_string", ["Blues", "Reds"]),
-      label_format: field("object", { digits: 2 }),
+      labelFormat: field("object", { digits: 2 }),
       // No `default` key: buildControlDefaults must drop it rather than emit an
       // `undefined` literal into the fixture.
       tooltip_style: {
@@ -112,7 +112,7 @@ describe("buildConfigFixture", () => {
     "serializes explicit null defaults as null",
     async () => {
       const text = await buildConfigFixture(schema);
-      expect(text).toMatch(/provider_config: null,/);
+      expect(text).toMatch(/providerConfig: null,/);
     },
     SLOW,
   );
@@ -157,11 +157,11 @@ describe("buildConfigFixture", () => {
     "renders every JSON value shape formatValue can receive",
     async () => {
       const text = await buildConfigFixture(schema);
-      expect(text).toMatch(/num_classes: 6,/);
-      expect(text).toMatch(/label_show: true,/);
+      expect(text).toMatch(/numClasses: 6,/);
+      expect(text).toMatch(/isLabelShown: true,/);
       expect(text).toMatch(/groups: \[\],/);
       expect(text).toMatch(/schemes: \["Blues", "Reds"\],/);
-      expect(text).toMatch(/label_format: \{ digits: 2 \},/);
+      expect(text).toMatch(/labelFormat: \{ digits: 2 \},/);
     },
     SLOW,
   );

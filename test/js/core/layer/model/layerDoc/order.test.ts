@@ -102,19 +102,19 @@ describe("loadOrderDoc", () => {
     // value (the drop is the documented policy, not a silent merge).
     saveRecord(
       layerDocKeyOf(map),
-      { version: 2, order: { nodes: "nope" }, ui: { panelOpen: true } },
+      { version: 2, order: { nodes: "nope" }, ui: { isPanelOpen: true } },
       "LayerControl",
     );
     expect(loadOrderDoc(map)).toBeNull();
     layerDocDomainOf(map, "ui", OPAQUE_CODEC, WRITER).submitSync(() => ({
-      panelOpen: false,
+      isPanelOpen: false,
     }));
     flushLayerDoc(map);
     const stored = JSON.parse(
       window.localStorage.getItem(layerDocKeyOf(map)) ?? "null",
     ) as Record<string, unknown>;
     expect(stored.order).toBeUndefined();
-    expect(stored.ui).toEqual({ panelOpen: false });
+    expect(stored.ui).toEqual({ isPanelOpen: false });
   });
 
   it("round-trips a renamed folder and its suffixed sibling", () => {

@@ -5,7 +5,7 @@
  * Produces a `makeConfig(controlName, overrides)` factory for vitest tests:
  * `CONFIG_DEFAULTS` holds one default-value map per control (from the Python
  * schema), `makeConfig` merges the shared test baseline (name/position/
- * locale_code) with that control's defaults and the caller's overrides.
+ * localeCode) with that control's defaults and the caller's overrides.
  *
  * The schema JSON is read from the path given by `--json`. There is no
  * self-dump fallback: this script is a Node tool that consumes the dump
@@ -126,7 +126,7 @@ const buildConfigFixture = async schema => {
     "",
     "/**",
     " * Create a test CONFIG object for one control: shared test baseline (name,",
-    " * position, locale_code) + that control's schema defaults + overrides.",
+    " * position, localeCode) + that control's schema defaults + overrides.",
     " */",
     "function makeConfig(",
     "  controlName: string,",
@@ -135,7 +135,7 @@ const buildConfigFixture = async schema => {
     "  return {",
     "    name: controlName,",
     '    position: "topleft",',
-    '    locale_code: "en",',
+    '    localeCode: "en",',
     "    ...CONFIG_DEFAULTS[controlName],",
     "    ...overrides,",
     "  };",

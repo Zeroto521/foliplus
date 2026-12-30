@@ -17,7 +17,7 @@ from typing import (
 
 from .resolve import resolve_tag
 from .spec import COMMON_PARAMS, ControlSchema, FieldSpec, field_spec_in
-from .tag import TS_OBJECTS, TS_PRIMITIVE_NAMES, TS_PRIMITIVES
+from .tag import TS_OBJECTS, TS_PRIMITIVES, UNSET
 
 if TYPE_CHECKING:
     from ..BaseControl import BaseControl
@@ -48,7 +48,7 @@ def derive_schema(cls: type[BaseControl]) -> ControlSchema:
     ``_config_fields`` order, so a new parameter appended to a signature
     appends a CONFIG key — moving a parameter moves the key. Parameters
     inherited from ``BaseControl.__init__`` (``position``, ``locale``) are
-    skipped: they are the base's job, already covered by :data:`COMMON`.
+    skipped: they are the base's job, already covered by :data:`COMMON_SCHEMA`.
 
     Defaults must be JSON-serializable — the fixture is generated from them.
     A parameter whose default is a runtime decision (nothing the caller can
@@ -119,6 +119,7 @@ def derive_schema(cls: type[BaseControl]) -> ControlSchema:
             note=meta.note if meta else "",
             shape=shape,
             name=meta.name if meta else None,
+            value_dict=meta.value_dict if meta else False,
         )
         config_name = (meta.config_key if meta else None) or name
         if config_name in out:
@@ -161,8 +162,17 @@ def derive_schema(cls: type[BaseControl]) -> ControlSchema:
             shape=meta.shape,
             dynamic=True,
             optional=True,
-            default=[],
-            note="Layer list collected from the parent map at render time via _extra_config.",
+            # A dynamic field's default drives the vitest fixture (an empty
+            # list for data); the FieldSpec may declare its own, else the
+            # layer-list default stands. The note follows the same rule: the
+            # generic note names the layer list, a dynamic field that means
+            # something else carries its own.
+            default=meta.default if meta.default is not UNSET else [],
+            note=(
+                meta.note
+                or "Layer list collected from the parent map at render time via _extra_config."
+            ),
+            value_dict=meta.value_dict,
         )
 
     return out

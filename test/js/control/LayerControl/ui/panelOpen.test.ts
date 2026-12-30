@@ -15,7 +15,7 @@ const seedRecord = (data: Record<string, unknown>) => {
         foldedRoles: (data.foldedRoles as Record<string, boolean>) ?? {},
         foldedFolders: (data.foldedFolders as Record<string, boolean>) ?? {},
         // Only a real stored opinion; an absent field is not "closed".
-        ...("panelOpen" in data ? { panelOpen: data.panelOpen } : {}),
+        ...("isPanelOpen" in data ? { isPanelOpen: data.isPanelOpen } : {}),
       },
     }),
   );
@@ -96,7 +96,7 @@ describe("LayerControl panel open intent", () => {
   });
 
   it("restores the stored open intent on mount without writing it back", () => {
-    seedRecord({ panelOpen: true });
+    seedRecord({ isPanelOpen: true });
     const persistence = new ControlStatePersistence();
     const schedule = vi.spyOn(persistence, "schedule");
 
@@ -118,7 +118,7 @@ describe("LayerControl panel open intent", () => {
     ["stored closed wins over an open author default", false, true, false],
     ["author default fills a missing intent", undefined, false, false],
   ])("%s", (_case, stored, authorDefault, expected) => {
-    if (stored !== undefined) seedRecord({ panelOpen: stored });
+    if (stored !== undefined) seedRecord({ isPanelOpen: stored });
     const persistence = new ControlStatePersistence();
     expect(panelOpenOptions(persistence, authorDefault).initialOpen).toBe(expected);
     expect(isExpanded(mountPanel(persistence, { authorDefault }))).toBe(expected);
@@ -132,7 +132,7 @@ describe("LayerControl panel open intent", () => {
     panel.toggleBtn!.click();
     expect(isExpanded(panel)).toBe(true);
     persistence.flushAll();
-    expect(storedData().panelOpen).toBe(true);
+    expect(storedData().isPanelOpen).toBe(true);
 
     // A fresh process reads the record: the next mount comes back expanded.
     expect(panelOpenOptions(new ControlStatePersistence(), false).initialOpen).toBe(
@@ -142,7 +142,7 @@ describe("LayerControl panel open intent", () => {
   });
 
   it("persists a user collapse and restores it in the next session", () => {
-    seedRecord({ panelOpen: true });
+    seedRecord({ isPanelOpen: true });
     const persistence = new ControlStatePersistence();
     const panel = mountPanel(persistence);
     expect(isExpanded(panel)).toBe(true);
@@ -150,12 +150,12 @@ describe("LayerControl panel open intent", () => {
     headerOf(panel).click();
     expect(isExpanded(panel)).toBe(false);
     persistence.flushAll();
-    expect(storedData().panelOpen).toBe(false);
+    expect(storedData().isPanelOpen).toBe(false);
     expect(isExpanded(mountPanel(new ControlStatePersistence()))).toBe(false);
   });
 
   it("writes only when the click changes the intent", () => {
-    seedRecord({ panelOpen: true });
+    seedRecord({ isPanelOpen: true });
     const persistence = new ControlStatePersistence();
     const schedule = vi.spyOn(persistence, "schedule");
     const panel = mountPanel(persistence);
@@ -186,12 +186,12 @@ describe("LayerControl panel open intent", () => {
     expect(storedData()).toMatchObject({
       foldedRoles: { overlay: true },
       foldedFolders: { "folder:overlay:roads": true },
-      panelOpen: true,
+      isPanelOpen: true,
     });
   });
 
   it("persists an outside-press collapse and restores the panel closed", () => {
-    seedRecord({ panelOpen: true });
+    seedRecord({ isPanelOpen: true });
     const persistence = new ControlStatePersistence();
     const panel = mountPanel(persistence, { collapseOnOutside: true });
     expect(isExpanded(panel)).toBe(true);
@@ -201,7 +201,7 @@ describe("LayerControl panel open intent", () => {
     document.body.click();
     expect(isExpanded(panel)).toBe(false);
     persistence.flushAll();
-    expect(storedData().panelOpen).toBe(false);
+    expect(storedData().isPanelOpen).toBe(false);
 
     // Next session: the stored intent says closed, so the panel must not
     // resurrect as open.
@@ -212,7 +212,7 @@ describe("LayerControl panel open intent", () => {
   });
 
   it("persists an overlay-registry close and restores the panel closed", () => {
-    seedRecord({ panelOpen: true });
+    seedRecord({ isPanelOpen: true });
     const persistence = new ControlStatePersistence();
     const panel = mountPanel(persistence);
     expect(isExpanded(panel)).toBe(true);
@@ -223,7 +223,7 @@ describe("LayerControl panel open intent", () => {
     expect(close()).toBe(true);
     expect(isExpanded(panel)).toBe(false);
     persistence.flushAll();
-    expect(storedData().panelOpen).toBe(false);
+    expect(storedData().isPanelOpen).toBe(false);
     expect(isExpanded(mountPanel(new ControlStatePersistence()))).toBe(false);
   });
 
@@ -234,7 +234,7 @@ describe("LayerControl panel open intent", () => {
   ])(
     "treats a corrupt stored intent (%s) as no intent, so the author default answers",
     (_kind, raw) => {
-      seedRecord({ panelOpen: raw });
+      seedRecord({ isPanelOpen: raw });
       const persistence = new ControlStatePersistence();
       expect(panelOpenOptions(persistence, true).initialOpen).toBe(true);
       expect(isExpanded(mountPanel(persistence, { authorDefault: true }))).toBe(true);

@@ -848,7 +848,7 @@ describe("LayerController", () => {
       data: [
         { id: "A", name: "A", role: "overlay" },
         { id: "B", name: "B", role: "overlay" },
-        { id: "T", name: "T", role: "base" },
+        { id: "translate", name: "translate", role: "base" },
       ],
     });
 
@@ -864,15 +864,15 @@ describe("LayerController", () => {
   });
 
   it("a stored record that interleaves roles still replays partitioned", () => {
-    // A corrupted or legacy record ranks T(base) above B(overlay) above
+    // A corrupted or legacy record ranks translate(base) above B(overlay) above
     // A(base). The full replay sorts per role and concatenates, so the
     // overlay block never inherits a base.
     const { manager } = initFixture({
-      seed: { order: ["T", "B", "A"] },
+      seed: { order: ["translate", "B", "A"] },
       data: [
         { id: "A", name: "A", role: "base" },
         { id: "B", name: "B", role: "overlay" },
-        { id: "T", name: "T", role: "base" },
+        { id: "translate", name: "translate", role: "base" },
       ],
     });
 

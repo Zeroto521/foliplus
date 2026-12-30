@@ -21,13 +21,13 @@ type PanelOpenOptions = {
 const readPanelOpen = (
   controlState: ControlStatePersistence,
   authorDefault: boolean,
-): boolean => controlState.load().panelOpen ?? authorDefault;
+): boolean => controlState.load().isPanelOpen ?? authorDefault;
 
 /** Schedule the open intent. Callers are the transition-only toggle callbacks,
  *  so mounting a restored panel never writes and a no-op click never schedules
  *  a redundant record. */
 const savePanelOpen = (controlState: ControlStatePersistence, open: boolean): void => {
-  writeUiPreference(controlState, { op: "panelOpen", value: open });
+  writeUiPreference(controlState, { op: "isPanelOpen", value: open });
 };
 
 /** The panel's persistence binding: one call site for the restore read and the

@@ -58,7 +58,7 @@ describe("HeatmapManager — style delegation", () => {
     expect("fieldOptions" in opts).toBe(false);
   });
 
-  it("styleProvider returns the live labelShow, color, size and format values", () => {
+  it("styleProvider returns the live isLabelShown, color, size and format values", () => {
     const m = makeManager();
     const opts = getCanvasOpts();
     expect(opts.styleProvider!()).toEqual({
@@ -70,7 +70,7 @@ describe("HeatmapManager — style delegation", () => {
       borderColor: "#333333",
     });
 
-    m.labelShow = false;
+    m.isLabelShown = false;
     m.labelColor = "#ff0000";
     m.labelSize = 16;
     m.labelFormat = "comma";
@@ -90,20 +90,20 @@ describe("HeatmapManager — style delegation", () => {
     expect(m.field).toBe("");
   });
 
-  it("labelShow styleApply patch flips state, re-renders and persists", () => {
+  it("isLabelShown styleApply patch flips state, re-renders and persists", () => {
     const m = makeManager();
     const renderSpy = vi.spyOn(m, "renderHexagons");
     const saveSpy = vi.spyOn(m, "saveConfig");
     const opts = getCanvasOpts();
 
-    opts.styleApply!({ label: { show: false } });
+    opts.styleApply!({ label: { isShown: false } });
 
-    expect(m.labelShow).toBe(false);
+    expect(m.isLabelShown).toBe(false);
     expect(renderSpy).toHaveBeenCalled();
     expect(saveSpy).toHaveBeenCalled();
   });
 
-  it("labelShow styleApply patch touches the layer and leaves the announcement to the funnel", () => {
+  it("isLabelShown styleApply patch touches the layer and leaves the announcement to the funnel", () => {
     const m = makeManager();
     // makeManager builds a bare map stub; the styleApply patch reaches LayerApi through
     // this.map.foliplus (makeCtrl wires the same object).
@@ -112,7 +112,7 @@ describe("HeatmapManager — style delegation", () => {
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
 
-    expect(opts.styleApply!({ label: { show: true } })).toBe(true);
+    expect(opts.styleApply!({ label: { isShown: true } })).toBe(true);
 
     expect(markLayerUpdated).toHaveBeenCalledWith(m.layerId);
     // LayerApi.setLabel wraps this hook in core/layer/runtime/styleCommit; the
@@ -149,7 +149,7 @@ describe("HeatmapManager — style delegation", () => {
     });
 
     // Runtime toggles must not leak into the Reset snapshot.
-    m.labelShow = false;
+    m.isLabelShown = false;
     m.labelColor = "#00ff00";
     m.labelSize = 20;
     m.labelFormat = "comma";
@@ -246,30 +246,30 @@ describe("HeatmapManager — style delegation", () => {
     expect(m.labelFormat).toBe("auto");
   });
 
-  it("labelFormat seeds from CONFIG.label_format", () => {
-    const m = makeManager({ label_format: "percent" });
+  it("labelFormat seeds from CONFIG.labelFormat", () => {
+    const m = makeManager({ labelFormat: "percent" });
     expect(m.labelFormat).toBe("percent");
   });
 
   it("labelFormat reads the declared CONFIG field directly (contract)", () => {
-    const m = makeManager({ label_format: "decimal" });
+    const m = makeManager({ labelFormat: "decimal" });
     expect(m.labelFormat).toBe("decimal");
   });
 
-  it("labelShow defaults to true when CONFIG omits label_show", () => {
-    // Python serializes label_show=True by default; a missing key must not
+  it("isLabelShown defaults to true when CONFIG omits isLabelShown", () => {
+    // Python serializes isLabelShown=True by default; a missing key must not
     // silently flip labels off — the same `!== false` rule MeasureControl uses.
-    const m = makeManager({ label_show: undefined });
+    const m = makeManager({ isLabelShown: undefined });
     const opts = getCanvasOpts() as {
       styleDefaultsProvider?: () => Record<string, unknown>;
     };
 
-    expect(m.labelShow).toBe(true);
+    expect(m.isLabelShown).toBe(true);
     expect(opts.styleDefaultsProvider!().labelShow).toBe(true);
   });
 
   it("borderWeight reads the declared CONFIG field directly (contract)", () => {
-    const m = makeManager({ border_weight: 2.5 });
+    const m = makeManager({ borderWeight: 2.5 });
     expect(m.borderWeight).toBe(2.5);
   });
 
@@ -361,18 +361,18 @@ describe("HeatmapManager — style delegation", () => {
 
 describe("constructor — CONTRACT fields", () => {
   it("reads the declared CONFIG fields directly (no library default)", () => {
-    // agg/color_scheme/method/num_classes/border_color/label_color/label_size
+    // agg/colorScheme/method/numClasses/borderColor/labelColor/labelSize
     // are CONTRACT fields (the Python layer writes them). The manager copies
     // them verbatim; an undefined value passes through instead of silently
     // swapping in a library default that the page did not declare.
     const m = makeManager({
       agg: "sum",
-      color_scheme: "Blues",
+      colorScheme: "Blues",
       method: "quantile",
-      num_classes: 5,
-      border_color: "#123456",
-      label_color: "#abcdef",
-      label_size: 13,
+      numClasses: 5,
+      borderColor: "#123456",
+      labelColor: "#abcdef",
+      labelSize: 13,
     });
     expect(m.agg).toBe("sum");
     expect(m.scheme).toBe("Blues");
@@ -402,7 +402,7 @@ describe("featureCountProvider", () => {
   });
 });
 
-describe("NO_OP_ENV T fallback", () => {
+describe("NO_OP_ENV translate fallback", () => {
   it("returns prefixed key when env is not provided", () => {
     // This test constructs the manager without an env, so it still needs the
     // shared LayerApi stub that makeManager() installs for the other tests.
@@ -422,7 +422,7 @@ describe("NO_OP_ENV T fallback", () => {
     };
     const m = new HeatmapManager(map);
     m.init();
-    expect(m.T("title")).toBe("HeatmapControl.title");
+    expect(m.translate("title")).toBe("HeatmapControl.title");
   });
 });
 

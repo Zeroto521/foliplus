@@ -24,15 +24,15 @@ const formatDistance = (meters: number): string =>
     ? `${formatNumber(meters / 1000, NUMBER_FORMAT.COMMA, "en", CONST.UNIT_FORMAT.KM_DECIMALS)} km`
     : `${formatNumber(meters, NUMBER_FORMAT.COMMA, "en", CONST.UNIT_FORMAT.SMALL_DECIMALS)} m`;
 
-/** Format a segment label: "45° | 1.2 km", or just "1.2 km" when show_bearing is off. */
+/** Format a segment label: "45° | 1.2 km", or just "1.2 km" when isBearingShown is off. */
 const formatSegmentLabel = (
-  env: { config: { show_bearing?: boolean } },
+  env: { config: { isBearingShown?: boolean } },
   a: { lng: number; lat: number },
   b: { lng: number; lat: number },
   meters: number,
 ): string => {
   const dist = formatDistance(meters);
-  if (!env.config.show_bearing) return dist;
+  if (!env.config.isBearingShown) return dist;
   const bVal = Math.round(bearing(a, b));
   return `${bVal}° | ${dist}`;
 };
@@ -63,7 +63,7 @@ const setLabelText = (marker: L.Layer, text: string) => {
 /** Build the popup body for a marker location. Returns an element, so a
  *  reverse-geocoded address can only ever reach the DOM as a TextNode. */
 const buildPopup = (
-  env: { T: (key: string) => string },
+  env: { translate: (key: string) => string },
   lng: number,
   lat: number,
   addr: string | null = null,
@@ -72,10 +72,10 @@ const buildPopup = (
     lng,
     lat,
     addr,
-    env.T("popup_title"),
-    env.T("popup_loading"),
-    env.T("popup_loc_label"),
-    env.T("popup_addr_label"),
+    env.translate("popup_title"),
+    env.translate("popup_loading"),
+    env.translate("popup_loc_label"),
+    env.translate("popup_addr_label"),
   );
 };
 

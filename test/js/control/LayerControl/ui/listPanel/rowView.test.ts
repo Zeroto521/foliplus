@@ -29,7 +29,7 @@ const LABELS = { select: "Select", deselect: "Deselect" };
 const cell = (over: Partial<RowCell> = {}): RowCell => ({
   id: "a",
   name: "A",
-  checked: true,
+  isChecked: true,
   shown: true,
   countText: "",
   typeSvg: "<svg />",
@@ -115,9 +115,9 @@ describe("rowView (pure projection)", () => {
   ])(
     "checked=%s shown=%s -> active=%s, tooltip=%s",
     (checked, shown, active, title) => {
-      const view = rowView(cell({ checked, shown }), LABELS);
+      const view = rowView(cell({ isChecked: checked, shown }), LABELS);
       expect(view.active).toBe(active);
-      expect(view.checked).toBe(checked);
+      expect(view.isChecked).toBe(checked);
       expect(view.checkboxTitle).toBe(title);
     },
   );
@@ -128,8 +128,8 @@ describe("rowView (pure projection)", () => {
     // row would claim the user hid a layer they never touched. The policy's
     // decision still travels on the cell as `shown`; the out-of-range state
     // itself is signalled in the style panel.
-    expect(rowView(cell({ checked: true, shown: false }), LABELS).active).toBe(true);
-    expect(rowView(cell({ checked: false, shown: true }), LABELS).active).toBe(false);
+    expect(rowView(cell({ isChecked: true, shown: false }), LABELS).active).toBe(true);
+    expect(rowView(cell({ isChecked: false, shown: true }), LABELS).active).toBe(false);
   });
 
   it("titles the row as count + type, or the type alone", () => {
@@ -227,7 +227,7 @@ describe("buildRowCell + applyRowView (one writer per row)", () => {
     // policy hid cannot look like one the user hid. The policy fact survives on
     // the cell as `shown` for the color-basemap fallback; nothing paints it on
     // the row itself.
-    expect(cellInfo.checked).toBe(true);
+    expect(cellInfo.isChecked).toBe(true);
     expect(cellInfo.shown).toBe(false);
     expect(map.removeLayer).toHaveBeenCalledWith(layerInfo.layer);
 
@@ -246,7 +246,7 @@ describe("buildRowCell + applyRowView (one writer per row)", () => {
     });
     ui.focusController.focusingLayerId = "overlay1";
     const cellInfo = buildRowCell(ui, overlay(ui));
-    expect(cellInfo.checked).toBe(true);
+    expect(cellInfo.isChecked).toBe(true);
     expect(cellInfo.shown).toBe(true);
   });
 
@@ -256,7 +256,7 @@ describe("buildRowCell + applyRowView (one writer per row)", () => {
       seed: { layers: { overlay1: { overrides: ["zoomRange"], zoomRange: [3, 7] } } },
     });
     const cellInfo = buildRowCell(ui, overlay(ui));
-    expect(cellInfo.checked).toBe(true);
+    expect(cellInfo.isChecked).toBe(true);
     expect(cellInfo.shown).toBe(true);
     const item = findItem(ui, "overlay1");
     expect(box(item).checked).toBe(true);
@@ -270,12 +270,12 @@ describe("buildRowCell + applyRowView (one writer per row)", () => {
 
     ui.applyVisibility("overlay1", false);
     expect(getIntent(ui, "overlay1", "visible")).toBe(false);
-    expect(buildRowCell(ui, layerInfo).checked).toBe(false);
+    expect(buildRowCell(ui, layerInfo).isChecked).toBe(false);
     expect(box(item).checked).toBe(false);
     expect(item.classList.contains(CONST.CLASSES.ACTIVE)).toBe(false);
 
     ui.applyVisibility("overlay1", true);
-    expect(buildRowCell(ui, layerInfo).checked).toBe(true);
+    expect(buildRowCell(ui, layerInfo).isChecked).toBe(true);
     expect(buildRowCell(ui, layerInfo).shown).toBe(true);
     expect(box(item).checked).toBe(true);
     expect(item.classList.contains(CONST.CLASSES.ACTIVE)).toBe(true);
@@ -292,7 +292,7 @@ describe("buildRowCell + applyRowView (one writer per row)", () => {
     ui.intentStore.seedProvenance("overlay1", ["visible"]);
     ui.intentStore.clearValue("overlay1", "visible");
 
-    expect(buildRowCell(ui, layerInfo).checked).toBe(true);
+    expect(buildRowCell(ui, layerInfo).isChecked).toBe(true);
   });
 
   it("labels a base row with the base icon instead of probing the layer", () => {
@@ -375,7 +375,7 @@ describe("tri-state over-count boundary (via ui/checkbox triStateOf)", () => {
 });
 
 describe("applyRowView (the single DOM write point)", () => {
-  const ui: LayerUI = { T: vi.fn((k: string) => k) } as unknown as LayerUI;
+  const ui: LayerUI = { translate: vi.fn((k: string) => k) } as unknown as LayerUI;
 
   const item = (): HTMLElement => {
     const el = document.createElement("div");
@@ -411,7 +411,7 @@ describe("applyRowView (the single DOM write point)", () => {
   it("updates the other fields when the row is missing one decoration", () => {
     const el = document.createElement("div");
     el.innerHTML = `<span class="${CONST.CLASSES.COUNT_COL}"></span>`;
-    applyRowView(ui, el, cell({ countText: "9", checked: false, shown: true }));
+    applyRowView(ui, el, cell({ countText: "9", isChecked: false, shown: true }));
     expect(el.querySelector<HTMLElement>(CONST.SEL.COUNT_COL)!.textContent).toBe("9");
     expect(el.classList.contains(CONST.CLASSES.ACTIVE)).toBe(false);
     expect(el.getAttribute(CONST.DATA.TITLE)).toBe("polygon");
@@ -493,13 +493,13 @@ describe("applyRowView (the single DOM write point)", () => {
       getAuthorVisible: () => undefined,
       focusController: { focusingLayerId: null },
       listPanel: { checkedCount: {}, foldedRoles: {} },
-      T: (k: string) => k,
-      config: { locale_code: "en" },
+      translate: (k: string) => k,
+      config: { localeCode: "en" },
     } as unknown as LayerUI;
 
     const info = { id: "x", layer: { options: {} } } as LayerRecord;
     const result = buildRowCell(bare, info);
-    expect(result.checked).toBe(true);
+    expect(result.isChecked).toBe(true);
     expect(result.shown).toBe(true);
   });
 });
@@ -549,10 +549,10 @@ describe("the four readers agree on a half-broken record", () => {
 
     expect(intentVisibleOf(ui, "overlay1")).toBe(true);
     expect(projectLayer(ui, li).intent.visible).toBe(true);
-    expect(buildRowCell(ui, li).checked).toBe(true);
+    expect(buildRowCell(ui, li).isChecked).toBe(true);
     expect(intentVisibleOf(ui, "base1")).toBe(true);
     expect(projectLayer(ui, base).intent.visible).toBe(true);
-    expect(buildRowCell(ui, base).checked).toBe(true);
+    expect(buildRowCell(ui, base).isChecked).toBe(true);
 
     // The sync counters agree: the overlay row counts as on, the base row
     // keeps the no-basemap hatch off.
@@ -827,7 +827,7 @@ describe("pattern anchors", () => {
 
   it("slot 1: catches checked writes on input and checkbox variables", () => {
     const re = PATTERNS[0].re;
-    expect(matched("input.checked = view.checked", re)).toHaveLength(1);
+    expect(matched("input.checked = view.isChecked", re)).toHaveLength(1);
     expect(matched("checkbox.checked = !checkbox.checked", re)).toHaveLength(1);
     expect(matched("if (input) input.checked = false", re)).toHaveLength(1);
   });
@@ -1021,7 +1021,7 @@ describe("container layer row", () => {
     const info = manager.layerRegistry.get("grp")!;
     const cell = buildRowCell(ui, info);
     expect(cell.countText).toBe("2/3");
-    // The fixture translator is a key-echo (T(key) = "LayerControl.<key>"), so the
+    // The fixture translator is a key-echo (translate(key) = "LayerControl.<key>"), so the
     // row's contract is that it picks the sub_layers_count_tooltip key.
     expect(cell.groupTooltip).toBe("LayerControl.sub_layers_count_tooltip");
   });
@@ -1041,11 +1041,11 @@ describe("container layer row", () => {
     ui = r.ui;
     ui.c.map.hasLayer = vi.fn((child: any) => child.visible === true);
     // Resolve the real sentence instead of the fixture's key echo.
-    const realT = ui.T.bind(ui);
-    ui.T = ((key: string) =>
+    const realT = ui.translate.bind(ui);
+    ui.translate = ((key: string) =>
       key === "sub_layers_count_tooltip"
         ? "{on} of {total} sub-layers visible"
-        : realT(key)) as typeof ui.T;
+        : realT(key)) as typeof ui.translate;
     const cell = buildRowCell(ui, manager.layerRegistry.get("grp")!);
     expect(cell.groupTooltip).toBe("2 of 3 sub-layers visible");
   });

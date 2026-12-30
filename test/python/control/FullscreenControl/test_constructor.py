@@ -17,11 +17,11 @@ class TestFullscreenControlConstructor:
     def test_custom_position(self):
         assert FullscreenControl(position="topleft").position == "topleft"
 
-    def test_default_hide_self(self):
-        assert FullscreenControl().hide_self is True
+    def test_default_is_self_hidden(self):
+        assert FullscreenControl().is_self_hidden is True
 
-    def test_custom_hide_self(self):
-        assert FullscreenControl(hide_self=False).hide_self is False
+    def test_custom_is_self_hidden(self):
+        assert FullscreenControl(is_self_hidden=False).is_self_hidden is False
 
     def test_default_locale(self):
         assert FullscreenControl()._locale_code == ""

@@ -11,7 +11,7 @@ import { walkFiles } from "./kit/sourceScan.js";
 // outside the model/ owner module; a second prefix literal there is a new owner.
 // Legitimate coincidental strings (UI owner tags, ARIA
 // roles, dimension roles, the focus-disabled reason code "base", the row-noun
-// single source, HeatmapControl T("layer") / warnDeclaration("layer")) are
+// single source, HeatmapControl translate("layer") / warnDeclaration("layer")) are
 // registered in ALLOW_ENTRIES with a reason, so a NEW bare literal still fails.
 import { readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -148,7 +148,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/overlayPanel/filterBody.ts",
-    nearLine: 313,
+    nearLine: 317,
     lineAnchor: 'control.setAttribute("role", "group");',
     contextAnchor:
       'control.dataset.filterValue = FILTER_KIND.ENUM; control.setAttribute("role", "group");',
@@ -184,7 +184,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/overlayPanel/filter.ts",
-    nearLine: 528,
+    nearLine: 536,
     lineAnchor: 'owner: "layer",',
     contextAnchor: 'owner: "layer",',
     reason: 'createPanel owner:"layer" — UI panel owner tag',
@@ -258,9 +258,10 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   {
     rel: "HeatmapControl/ui/panel.ts",
     nearLine: 65,
-    lineAnchor: 'ariaLabel: ctrl.T("layer"),',
-    contextAnchor: 'nativeSelect: ctrl.layerSelect, ariaLabel: ctrl.T("layer"),',
-    reason: 'T("layer") — Heatmap locale key, not the order kind',
+    lineAnchor: 'ariaLabel: ctrl.translate("layer"),',
+    contextAnchor:
+      'nativeSelect: ctrl.layerSelect, ariaLabel: ctrl.translate("layer"),',
+    reason: 'translate("layer") — Heatmap locale key, not the order kind',
   },
 ];
 

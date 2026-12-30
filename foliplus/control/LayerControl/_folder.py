@@ -1,6 +1,6 @@
 # foliplus/control/LayerControl/_folder — the central folder-defaults declaration.
 #
-# The author passes folders={"overlay": [{"name": ..., "folded": ...}], "base": [...]}
+# The author passes folders={"overlay": [{"name": ..., "is_folded": ...}], "base": [...]}
 # to LayerControl. This module is the single place that normalizes that payload
 # into the CONF contract the JS side reads: author-default folded state per
 # folder, keyed by role. One module, one vocabulary — the JS reader
@@ -19,14 +19,15 @@ from __future__ import annotations
 import unicodedata
 from collections.abc import Mapping
 
-from foliplus._declaration import normalize_folder, warn_foliplus
+from foliplus._declaration import normalize_folder, reject_section, warn_foliplus
+from foliplus._declaration.key import ConfKey
 from foliplus._whitespace import fold_shared_whitespace, trim_shared_whitespace
 
 from ._role import LAYER_ROLES
 
 #: The entry keys v1 understands. Anything else rejects the whole entry (warn
 #: once) — a future key is its own card, never silently dropped.
-FOLDER_DEFAULT_KEYS = ("name", "folded")
+FOLDER_DEFAULT_KEYS = (ConfKey.NAME, ConfKey.IS_FOLDED)
 
 
 #: The folder-default identity key. Mirrors the JS reader's normalizeFolderName
@@ -43,7 +44,7 @@ def _folder_key(name: str) -> str:
     return trim_shared_whitespace(fold_shared_whitespace(normalized)).lower()
 
 
-def normalize_folders(
+def normalize_folder_defaults(
     raw: object,
     *,
     owner: str = "LayerControl",
@@ -58,28 +59,32 @@ def normalize_folders(
     every folder stays on its built-in default (expanded) rather than folding
     on a payload the author never saw validated.
 
-    v1 understands one entry shape: ``{"name": <str>, "folded": <bool>}`` with
+    v1 understands one entry shape: ``{"name": <str>, "is_folded": <bool>}`` with
     only ``name`` required. An unknown key rejects the whole entry (warn once).
-    An unknown section is ignored silently (only the two role sections are
-    read); a non-mapping *raw*, a non-string/blank/over-long name, or a
-    non-bool ``folded`` all warn once and are ignored per-item; a non-bool
-    ``folded`` is treated as expanded (``False``). Same-name (NFC → ws fold →
+    An unknown section warns once and is ignored (only the two role sections
+    are read); a non-mapping *raw*, a non-string/blank/over-long name, or a
+    non-bool ``is_folded`` all warn once and are ignored per-item; a non-bool
+    ``is_folded`` is treated as expanded (``False``). Same-name (NFC → ws fold →
     trim → lower) declarations merge within a section: the display name keeps
-    the first spelling seen, ``folded`` is last-wins.
+    the first spelling seen, ``is_folded`` is last-wins.
     """
     if raw is None:
         return None
 
     def reject(section: str, reason: str) -> None:
-        note = f"{owner}:folders:{section}:{reason}"
-        warn_foliplus(
-            note,
-            f"{owner} declares {source}[{section!r}] {reason} - ignored",
-        )
+        reject_section(owner, source, section, reason, vocab="folders")
 
     if not isinstance(raw, Mapping):
         reject("-", f"as {type(raw).__name__}; expected a mapping of sections")
         return None
+
+    # The same unknown-section check the roles normalizer does: only the two
+    # role sections are read, and a section nobody declares is a typo the
+    # author would otherwise never hear about. Warn once per unknown section,
+    # then keep reading the two real ones.
+    unknown = sorted((key for key in raw if key not in LAYER_ROLES), key=repr)
+    for section in unknown:
+        reject(section, "unknown section; expected only overlay and base")
 
     out: dict[str, list[dict[str, object]]] = {}
     for section in LAYER_ROLES:
@@ -107,11 +112,11 @@ def normalize_folders(
                 reject(
                     section,
                     f"entry {idx} with unknown key(s) {extra}; "
-                    "expected only name and folded",
+                    "expected only name and is_folded",
                 )
                 continue
             name = normalize_folder(
-                item.get("name"),
+                item.get(ConfKey.NAME),
                 owner=owner,
                 subject=f"folders[{section}][{idx}]",
                 source=source,
@@ -119,22 +124,22 @@ def normalize_folders(
             if name is None:
                 # normalize_folder already warned (non-string/blank/over-long).
                 continue
-            raw_folded = item.get("folded", False)
+            raw_folded = item.get(ConfKey.IS_FOLDED, False)
             if isinstance(raw_folded, bool):
                 folded = raw_folded
             else:
                 reject(
                     section,
-                    f"entry {idx} with folded={raw_folded!r}; "
+                    f"entry {idx} with is_folded={raw_folded!r}; "
                     "expected a bool (treated as expanded)",
                 )
                 folded = False
             key = _folder_key(name)
             if key in merged:
-                # Same-name merge: first display name wins, folded is last-wins.
-                merged[key]["folded"] = folded
+                # Same-name merge: first display name wins, is_folded is last-wins.
+                merged[key][ConfKey.IS_FOLDED] = folded
             else:
-                merged[key] = {"name": name, "folded": folded}
+                merged[key] = {ConfKey.NAME: name, ConfKey.IS_FOLDED: folded}
         out[section] = list(merged.values())
     return out
 
@@ -150,7 +155,7 @@ def warn_unclaimed_folders(
 
     A ``folders=[...]`` entry whose name no layer declares via
     ``foliplus={"folder": ...}`` never appears on the panel, so its author
-    ``folded`` default points at a key that does not exist - the default fold
+    ``is_folded`` default points at a key that does not exist - the default fold
     fails silently. Report the miss once (the same name/role pair is
     deduplicated through :func:`warn_foliplus`) so a typo is attributable;
     never raise, and leave the declaration in the payload so the panel keeps
@@ -170,7 +175,7 @@ def warn_unclaimed_folders(
         return
     for section, entries in folders.items():
         for entry in entries:
-            name = entry.get("name")
+            name = entry.get(ConfKey.NAME)
             if not isinstance(name, str) or (section, _folder_key(name)) in claimed:
                 continue
             warn_foliplus(

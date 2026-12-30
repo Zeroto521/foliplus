@@ -58,7 +58,7 @@ class HeatmapControl extends defineControl<never, ConfigHeatmap>({
   get mgr(): HeatmapManager {
     if (!this.manager) {
       const mgr = new HeatmapManager(map, {
-        T: this.T,
+        translate: this.translate,
         log: this.log,
         config: this.config,
       });
@@ -74,14 +74,14 @@ class HeatmapControl extends defineControl<never, ConfigHeatmap>({
     const { container, ctrl, panelContent, destroy } = createPanelControl({
       cssClass: CONST.CLASSES.HEATMAP_CTRL,
       isolate: isolatePanelElement,
-      toggleTitle: this.T("title"),
+      toggleTitle: this.translate("title"),
       toggleSvg: SVGs.ICON_HEXAGON,
-      panelTitle: this.T("title"),
-      closeTitle: this.T("close_title"),
-      collapseOnOutside: this.config.collapse_on_outside,
+      panelTitle: this.translate("title"),
+      closeTitle: this.translate("close_title"),
+      collapseOnOutside: this.config.isCollapsedOnOutside,
       // The author's declared starting state; Heatmap keeps no cross-session
       // open intent, so a reload returns to this default.
-      initialOpen: this.config.panel_open,
+      initialOpen: this.config.isPanelOpen,
       // The registry owns outside-press dismissal; skip the factory's
       // document click listener so the exclusivity contract is the single mechanism.
       skipOutsideCollapse: true,
@@ -101,7 +101,7 @@ class HeatmapControl extends defineControl<never, ConfigHeatmap>({
       container: ctrl,
       id: "heatmap.panel",
       exclusiveGroup: "map:panel",
-      canClose: () => this.config.collapse_on_outside !== false,
+      canClose: () => this.config.isCollapsedOnOutside !== false,
     });
     // See LayerControl.buildDom: keeps the factory's document-level listeners
     // from outliving a control that is removed but not garbage-collected.
@@ -123,7 +123,7 @@ class HeatmapControl extends defineControl<never, ConfigHeatmap>({
       bindControlZoomRange({
         map,
         container,
-        range: this.config.zoom_range,
+        range: this.config.zoomRange,
         log: this.log,
       }),
     );

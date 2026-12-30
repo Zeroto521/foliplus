@@ -12,11 +12,15 @@ from typing import Any
 from branca.colormap import StepColormap
 from folium.map import Layer
 
+from foliplus._declaration.key import (
+    FillAuthorKey,
+)
+
 from .caption import pair_scale
 from .colormap import continuous_stops, provable_equal_interval, rgba_hex
 from .scale import (
     FILL_AUTHOR_CONTINUOUS_THRESHOLD,
-    FILL_AUTHOR_STOPS,
+    FILL_AUTHOR_STOP_COUNT,
     author_colors,
     geojson_data,
 )
@@ -49,29 +53,29 @@ def scale_payload(
     else:
         stops = continuous_stops(colormap)
     scale: dict[str, Any] = {
-        "kind": "stepped" if stepped else "continuous",
-        "vmin": float(colormap.vmin),
-        "vmax": float(colormap.vmax),
+        FillAuthorKey.KIND: "stepped" if stepped else "continuous",
+        FillAuthorKey.VALUE_MIN: float(colormap.vmin),
+        FillAuthorKey.VALUE_MAX: float(colormap.vmax),
     }
     if column is not None:
         # A column is named only on evidence: a scale is shipped only after its
         # caption named a numeric property of the layer and the sampled colors
         # agreed with it. The None branch exists for a hand-built record (tests)
         # and must not invent a name.
-        scale["column"] = column
+        scale[FillAuthorKey.SCALE_COLUMN] = column
     if stepped:
-        scale["levels"] = len(colormap.colors)
+        scale[FillAuthorKey.LEVELS] = len(colormap.colors)
         # The author's real class edges: the panel states the classification
         # instead of re-deriving one. np.float64 is not JSON-serializable.
-        scale["breaks"] = [float(edge) for edge in colormap.index]
-        scale["method"] = (
+        scale[FillAuthorKey.BREAKS] = [float(edge) for edge in colormap.index]
+        scale[FillAuthorKey.METHOD] = (
             "equal"
             if provable_equal_interval([float(edge) for edge in colormap.index])
             else None
         )
     else:
-        scale["method"] = None
-    return scale, stops[:FILL_AUTHOR_STOPS]
+        scale[FillAuthorKey.METHOD] = None
+    return scale, stops[:FILL_AUTHOR_STOP_COUNT]
 
 
 def fill_author(
@@ -102,12 +106,12 @@ def fill_author(
         return None
     per_feature = len(colors) >= 2
     payload: dict[str, Any] = {
-        "per_feature": per_feature,
-        "distinct": len(colors),
-        "stops": colors,
+        FillAuthorKey.PER_FEATURE: per_feature,
+        FillAuthorKey.DISTINCT: len(colors),
+        FillAuthorKey.STOPS: colors,
     }
     if capped:
-        payload["capped"] = True
+        payload[FillAuthorKey.IS_CAPPED] = True
     if not per_feature:
         return payload
     paired = pair_scale(colormaps, features, claimed)
@@ -115,12 +119,12 @@ def fill_author(
         # No colormap paired: a legend=False explore layer mounts none, so no
         # scale can be proven and the record ships without one. A per-feature
         # layer painting more distinct colors than any classification the panel
-        # offers (a 10+ color ramp, or a scan that capped at FILL_AUTHOR_STOPS)
+        # offers (a 10+ color ramp, or a scan that capped at FILL_AUTHOR_STOP_COUNT)
         # is almost certainly a continuous ramp the author did not label — the
         # panel reads a bare {"kind": "continuous"} as Equal Interval, the
         # honest statement that a LinearColormap is an interval ramp, not a
         # claim about the author's scheme. stops stay the sampled strip in
-        # feature-discovery order, so the record marks it "ordered": False:
+        # feature-discovery order, so the record marks it "is_ordered": False:
         # only a paired scale's stops are domain order, and the bar must sort
         # a discovery-order strip (by lightness) instead of trusting it.
         # column / vmin / vmax / method are deliberately NOT written (a guess
@@ -130,11 +134,14 @@ def fill_author(
         # panel can still describe from its own colors, and reading it as
         # continuous would be the approximation this threshold exists to avoid.
         if per_feature and (capped or len(colors) > FILL_AUTHOR_CONTINUOUS_THRESHOLD):
-            payload["scale"] = {"kind": "continuous", "ordered": False}
+            payload[FillAuthorKey.SCALE] = {
+                FillAuthorKey.KIND: "continuous",
+                FillAuthorKey.IS_ORDERED: False,
+            }
         return payload
     colormap, column = paired
     scale, stops = scale_payload(colormap, column)
     if stops:
-        payload["scale"] = scale
-        payload["stops"] = stops
+        payload[FillAuthorKey.SCALE] = scale
+        payload[FillAuthorKey.STOPS] = stops
     return payload

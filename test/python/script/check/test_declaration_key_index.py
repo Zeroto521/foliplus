@@ -38,12 +38,12 @@ def test_key_pairs_keep_declaration_order() -> None:
     pairs, _ = _sources()
     assert len(pairs) == 11
     assert [key for _, key in pairs] == [
-        "zoom_range",
-        "folder",
-        "fill",
         "label",
+        "fill",
         "filter",
         "border",
+        "zoom_range",
+        "folder",
         "marker_color",
         "icon_size",
         "opacity",
@@ -131,13 +131,14 @@ def test_write_touches_only_the_block_and_is_idempotent(tmp_path: Path) -> None:
     assert _read(guide) == written
 
 
-def test_key_pairs_ignores_non_key_assignments() -> None:
+def test_key_pairs_reads_only_the_declaration_key_enum() -> None:
     source = "\n".join(
         [
             'PLAIN = "x"',
             'A_KEY, B_KEY = "a", "b"',
             "C_KEY = ('c', 'd')",
-            'D_KEY = "d"',
+            "class DeclarationKey(StrEnum):",
+            '    D_KEY = "d"',
         ]
     )
     assert mod.key_pairs(source) == [("D_KEY", "d")]
@@ -146,10 +147,9 @@ def test_key_pairs_ignores_non_key_assignments() -> None:
 def test_accepted_key_names_reads_only_the_frozenset_literal() -> None:
     assert mod.accepted_key_names("OTHER = frozenset({'A_KEY'})") == []
     assert mod.accepted_key_names("FOLIPLUS_KEYS = make_keys()") == []
-    assert mod.accepted_key_names("FOLIPLUS_KEYS = frozenset({A_KEY, B_KEY})") == [
-        "A_KEY",
-        "B_KEY",
-    ]
+    assert mod.accepted_key_names(
+        "FOLIPLUS_KEYS = frozenset({DeclarationKey.A, DeclarationKey.B})"
+    ) == ["A", "B"]
 
 
 def test_replace_block_rejects_missing_and_misordered_markers() -> None:

@@ -11,7 +11,7 @@ import { vi } from "vitest";
  *  defaults come from the generated config fixture; only the locale tables
  *  are test-specific overrides. */
 const makeConfig = configFactoryFor("MeasureControl", {
-  locale_tables: {
+  localeTables: {
     en: {
       "MeasureControl.del_all": "Delete measurement",
       "MeasureControl.del_node": "Delete point",
@@ -20,7 +20,7 @@ const makeConfig = configFactoryFor("MeasureControl", {
 });
 
 /** Real MeasureManager carrying its own `config` and a translator bound to
- *  it — the constructor binds `this.T = T` from the env, so the UI reads
+ *  it — the constructor binds `this.translate = translate` from the env, so the UI reads
  *  delete-icon titles through the per-instance translator, never an ambient
  *  module-level one. The register* seams the UI tests assert on are replaced
  *  with signature-typed spies (matching the production method signatures);
@@ -28,7 +28,7 @@ const makeConfig = configFactoryFor("MeasureControl", {
 const makeMgr = (config: ComponentConfig = makeConfig()) => {
   const env = makeControlEnv(config);
   const { manager } = makeManager({ env });
-  const T = vi.spyOn(manager, "T");
+  const translate = vi.spyOn(manager, "translate");
   const registerEditOverlayCloser = vi
     .spyOn(manager, "registerEditOverlayCloser")
     .mockReturnValue(() => {});
@@ -53,7 +53,7 @@ const makeMgr = (config: ComponentConfig = makeConfig()) => {
   // through installStubs' versions, so restore them after construction.
   installStubs();
   return Object.assign(manager, {
-    T,
+    translate,
     registerEditOverlayCloser,
     registerEditDragToggle,
     registerFinalized,

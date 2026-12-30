@@ -22,14 +22,14 @@ class TestFullscreenHintBrowser:
         updateUI again (which would double-fire the hint).
         """
         with use_page(
-            _make_page, browser, tmp_path, hide_self=True, hide_others=False
+            _make_page, browser, tmp_path, is_self_hidden=True, is_others_hidden=False
         ) as (page, errors):
             page.wait_for_selector(
                 ".foliplus-fullscreen-toggle", state="attached", timeout=10000
             )
             # Wrap hint.set to count calls (per-map hint on map.foliplus).
             page.evaluate(_js("FullscreenControl/wrap_hint_counter"))
-            _enter_fullscreen(page, hide_self=True)
+            _enter_fullscreen(page, is_self_hidden=True)
             page.wait_for_timeout(200)
             enter_count = page.evaluate(_js("FullscreenControl/read_hint_count"))
             assert enter_count == 1, f"enter hint fired {enter_count} times"

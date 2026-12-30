@@ -163,7 +163,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           name: "Polygons",
           role: "overlay",
           layer: testPolyLayer,
-          show: false,
+          isShown: false,
         },
       ]);
       const u = new LayerUI(m, TEST_ENV);
@@ -612,7 +612,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       }>,
     ) => {
       window.CONFIG.name = "LayerControl";
-      window.CONFIG.locale_code = "en";
+      window.CONFIG.localeCode = "en";
       const removeLayer = vi.fn();
       const container = document.createElement("div");
       document.body.appendChild(container);
@@ -860,18 +860,18 @@ describe("label config seed — read order (write-new / read-old)", () => {
         intent: {
           version: 3,
           annotations: {
-            legacyOnly: { show: true, field: "l", format: "int" },
-            both: { show: false, field: "old" },
+            legacyOnly: { isShown: true, field: "l", format: "int" },
+            both: { isShown: false, field: "old" },
           },
           layers: {
             both: {
               overrides: [],
-              label: { show: true, field: "new", format: "comma" },
+              label: { isShown: true, field: "new", format: "comma" },
             },
             withOverride: {
               overrides: ["opacity"],
               opacity: 0.5,
-              label: { show: true, field: "p" },
+              label: { isShown: true, field: "p" },
             },
           },
         },
@@ -882,13 +882,13 @@ describe("label config seed — read order (write-new / read-old)", () => {
     loadPersistedState(ui);
 
     expect(getIntent(ui, "both", "label")).toEqual({
-      show: true,
+      isShown: true,
       field: "new",
       format: "comma",
     });
     expect(getIntent(ui, "legacyOnly", "label")).toBeUndefined();
     expect(getIntent(ui, "withOverride", "label")).toEqual({
-      show: true,
+      isShown: true,
       field: "p",
     });
   });

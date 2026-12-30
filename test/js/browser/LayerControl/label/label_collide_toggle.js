@@ -32,7 +32,7 @@ doFlip => {
   return (async () => {
     await raf();
     const declared = {
-      cfg: mgr.getConfig(id),
+      config: mgr.getConfig(id),
       checked: toggle.checked,
       opaque: opaque(),
     };
@@ -44,7 +44,7 @@ doFlip => {
     toggle.dispatchEvent(new Event("change", { bubbles: true }));
     await raf();
     const flipped = {
-      cfg: mgr.getConfig(id),
+      config: mgr.getConfig(id),
       checked: toggle.checked,
       opaque: opaque(),
     };
@@ -57,7 +57,7 @@ doFlip => {
       if (coreLayer && coreLayer.flushLayerDoc) coreLayer.flushLayerDoc(window.map);
       for (const key of Object.keys(localStorage)) {
         const raw = localStorage.getItem(key);
-        if (!raw || !raw.includes("collide")) continue;
+        if (!raw || !raw.includes("isCollisionAvoided")) continue;
         try {
           const parsed = JSON.parse(raw);
           stored = JSON.stringify(parsed);

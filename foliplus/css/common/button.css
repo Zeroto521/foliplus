@@ -184,7 +184,7 @@
 
   &:hover {
     background: var(--foliplus-ctrl-hover-bg);
-    border-color: var(--foliplus-input-focus-border);
+    border-color: var(--foliplus-accent-border);
     transform: scale(var(--foliplus-scale-hover));
   }
   &:active {
@@ -247,7 +247,7 @@
 .foliplus-tool-btn.foliplus-is-active {
   background-color: var(--foliplus-input-bg);
   color: var(--foliplus-accent-primary);
-  border: var(--foliplus-border-thin) solid var(--foliplus-input-focus-border);
+  border: var(--foliplus-border-thin) solid var(--foliplus-accent-border);
   box-shadow: inset 0 0 0 var(--foliplus-border-thick)
     var(--foliplus-accent-soft-shadow);
 

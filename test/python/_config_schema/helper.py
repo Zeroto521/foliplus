@@ -23,7 +23,7 @@ from foliplus import (
     SearchControl,
 )
 from foliplus._config_schema import (
-    COMMON,
+    COMMON_SCHEMA,
     UNSET,
     FieldSpec,
     config_fields,
@@ -37,7 +37,7 @@ from foliplus._config_schema import (
 _JS_CONFIG_SCHEMA = Path(__file__).resolve().parents[3] / "foliplus/js/config-schema.ts"
 # Fields set on every control by BaseControl, not declared in a subclass —
 # JS reads them, Python exports them, neither side needs to enumerate them.
-CONF_COMMON = frozenset({"name", "position", "locale_code", "locale_tables"})
+CONF_COMMON = frozenset({"name", "position", "localeCode", "localeTables"})
 _JS_INTERFACE_NAME_RE = re.compile(r"interface\s+Config(\w+)(?:\s+extends\s+\w+)?\s*\{")
 _JS_FIELD_RE = re.compile(r"(?m)^\s*([a-z][A-Za-z0-9_]*)\??\s*:")
 _JS_CONFIG_READ_RE = re.compile(r"(?<![_A-Za-z0-9])CONFIG\.([A-Za-z_][A-Za-z0-9_]*)")
@@ -236,8 +236,8 @@ def _default_literal(value: object) -> str:
 def _walk_specs() -> list[tuple[str, FieldSpec]]:
     """Iterate every FieldSpec in the schema (for parametrize helpers)."""
     out: list[tuple[str, FieldSpec]] = []
-    for name, field in COMMON.items():
-        out.append((f"COMMON.{name}", field))
+    for name, field in COMMON_SCHEMA.items():
+        out.append((f"COMMON_SCHEMA.{name}", field))
 
     for name in CONTROL_CLASSES:
         for field_name, field in _derived(name).items():
@@ -258,7 +258,7 @@ _INDIRECT_MODULE = "foliplus._config_schema_probe"
 def indirect_probe_init(
     self: BaseControl,
     *,
-    show_zoom: bool = True,
+    is_zoom_shown: bool = True,
     indirect_probe: Annotated[str, FieldSpec(ts="string")] = "probe",
 ) -> None:
     """``__init__`` for the temporary indirect control; never constructed."""

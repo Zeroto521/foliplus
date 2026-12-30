@@ -40,7 +40,7 @@ SUPPORTED_TAGS = set(TS_PRIMITIVES) | set(TS_OBJECTS)
 # generated named type (see :attr:`FieldSpec.name`).
 # `NormalizerSpec` is the declarative geocode normalizer owned by
 # `core/geocode/normalizer.ts` and re-exported through the `#core/geocode`
-# tier barrel; it is a shape leaf too (see TS_PRIMITIVE_NAMES) so
+# tier barrel; it is a shape leaf too (see SHAPE_PRIMITIVES) so
 # `CustomProvider.normalize` renders as that named type without inlining the
 # recursive expression grammar the generator cannot spell.
 IMPORTS: dict[str, str] = {
@@ -63,13 +63,15 @@ UNSET = object()
 #
 # * ``"string"`` / ``"number"`` / ``"bool"`` / ``"null"`` — TS primitive
 #   (``"bool"`` renders as ``boolean``).
-# * ``"array_string"`` — TS ``string[]``. A leaf tag rather than a list,
-#   because an all-string list is a union by content and ``["string"]`` would
-#   read as the literal ``"string"`` (the one-element-tuple rule below). This
-#   is the general "list of strings" leaf for any shape field, not a
-#   fill_author special case: today ``LayerData[].fill_author.scale.stops`` is
-#   its only use point, and a future shape with a string array should reuse it
-#   instead of inventing a second spelling.
+# * ``"array_string"`` / ``"array_number"`` — TS ``string[]`` / ``number[]``.
+#   Leaf tags rather than lists, because an all-string list is a union by
+#   content and ``["string"]`` would read as the literal ``"string"`` (the
+#   one-element-tuple rule below). These are the general "array of one
+#   primitive" leaves for any shape field, not a fill_author special case:
+#   today ``LayerData[].fill_author.scale.stops`` is the only ``array_string``
+#   use point and ``...scale.breaks`` the only ``array_number`` one, and a
+#   future shape with such an array should reuse them instead of inventing a
+#   second spelling.
 # * ``None`` — TS ``null``.
 # * ``tuple`` ``(X, "?")`` — marks the dict-value field optional.
 # * ``tuple`` of ≥2 primitive names — a primitive union, rendered unquoted
@@ -94,7 +96,7 @@ UNSET = object()
 # primitive union, any other all-string list a literal union, and a list
 # holding a non-string an array.
 
-TS_PRIMITIVE_NAMES = {
+SHAPE_PRIMITIVES = {
     "string",
     "number",
     "bool",
@@ -112,10 +114,10 @@ def validate_shape(x: Any, path: str = "", in_dict_value: bool = False) -> None:
     if x is None:
         return
     if isinstance(x, str):
-        if x not in TS_PRIMITIVE_NAMES:
+        if x not in SHAPE_PRIMITIVES:
             raise ValueError(
                 f"shape at {path}: unknown primitive {x!r} — "
-                f"expected one of {sorted(TS_PRIMITIVE_NAMES)}"
+                f"expected one of {sorted(SHAPE_PRIMITIVES)}"
             )
         return
     if isinstance(x, tuple):

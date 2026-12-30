@@ -18,6 +18,7 @@ from foliplus._validate import (
     choice_rule,
     describe,
     is_integer_like,
+    native_number,
     optional,
     rule_for,
     rules_for,
@@ -58,8 +59,14 @@ class _Indexable:
 class TestNonFinitePredicate:
     """The exact non-finite predicate that :meth:`Bound.contains` consults."""
 
-    def test_a_signaling_decimal_nan_is_refused_rather_than_raised(self):
-        """``Decimal('sNaN')`` raises on comparison; the predicate answers first."""
+    def test_a_signaling_decimal_nan_is_declined_rather_than_propagated(self):
+        """``Decimal('sNaN')`` raises ``InvalidOperation`` when compared.
+
+        The predicate cannot answer first: the comparison raises, so the verdict
+        is the catch's - a declined question, not a "false" it earned.
+        Declining rather than propagating is what keeps an exotic ``__ne__``
+        from taking the page down.
+        """
         assert _is_non_finite(Decimal("sNaN")) is False
 
     def test_a_non_scalar_real_leaves_the_verdict_to_the_comparisons(self):
@@ -538,6 +545,22 @@ class TestJsonNativeValues:
         assert control.border_weight == 10**400
         assert type(control.border_weight) is int
         assert "Infinity" not in json.dumps(control._build_config())
+
+    def test_an_integer_like_value_whose_int_leaks_reports_the_parameter(self):
+        """A value ``__index__`` accepts but ``int()`` cannot carry (a custom
+        ``__int__`` raising beside a working ``__index__``, the numpy-array
+        anomaly) must report the parameter instead of leaking the raw
+        conversion exception from ``native_number``'s int branch."""
+
+        class _IntLeaks:
+            def __index__(self) -> int:
+                return 7
+
+            def __int__(self) -> int:
+                raise ValueError("cannot convert to int")
+
+        with pytest.raises(ValueError, match="scale must be an integer"):
+            native_number("scale", _IntLeaks(), int)
 
     def test_a_finite_decimal_is_still_normalized(self):
         """A ``Decimal`` a float can carry converts as before."""

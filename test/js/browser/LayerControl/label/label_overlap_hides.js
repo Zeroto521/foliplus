@@ -21,7 +21,7 @@
   });
   g.mainLayer.addLayer(mk({ x: 300, y: 200 }));
   g.mainLayer.addLayer(mk({ x: 320, y: 200 }));
-  mgr.setConfig("__ann_overlap__", { show: true, field: "name", format: "auto" });
+  mgr.setConfig("__ann_overlap__", { isShown: true, field: "name", format: "auto" });
   mgr.renderLabels("__ann_overlap__");
 
   return new Promise(resolve => {

@@ -109,8 +109,8 @@ const syncResetButton = (
   if (!button) return;
   syncPanelAction(button, {
     disabled: layerStyleIsPristine(ui, layerId),
-    enabledTitle: ui.T("style_reset_tooltip"),
-    disabledTitle: ui.T("style_reset_disabled"),
+    enabledTitle: ui.translate("style_reset_tooltip"),
+    disabledTitle: ui.translate("style_reset_disabled"),
   });
 };
 

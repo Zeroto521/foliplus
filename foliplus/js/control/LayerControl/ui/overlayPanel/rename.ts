@@ -67,7 +67,7 @@ const renameLayer = (ui: LayerUI, layerId: string): void => {
     label,
     initialValue: currentName,
     className: `${CONST.CLASSES.RENAME_INPUT} ${FORM_CLASS.INPUT}`,
-    ariaLabel: ui.T("rename_hint"),
+    ariaLabel: ui.translate("rename_hint"),
     // Only commit on blur while this is still the active rename. Enter/Escape
     // call finishRename() which sets activeRenameId=null and removes the
     // focused input → that removal fires a blur that must not re-commit.
@@ -92,7 +92,7 @@ const renameLayer = (ui: LayerUI, layerId: string): void => {
       // Only an empty-name commit is a user mistake worth flagging;
       // Escape is an intentional abandon — stay silent.
       if (reason === "empty") {
-        ui.c.map.foliplus!.hint.set(ui.config.name, "", ui.T("rename_empty"), {
+        ui.c.map.foliplus!.hint.set(ui.config.name, "", ui.translate("rename_empty"), {
           duration: HINT_DURATION.SHORT,
         });
       }

@@ -122,7 +122,7 @@
       calc(var(--foliplus-scheme-picker-bar-inset-x) - var(--foliplus-scrollbar-lane))
     )
     0 var(--foliplus-scheme-picker-bar-inset-x);
-  height: var(--foliplus-menu-row-h);
+  height: var(--foliplus-menu-row-height);
   box-sizing: border-box;
   cursor: pointer;
   font-size: var(--foliplus-font-size-sm);
@@ -159,8 +159,8 @@
    --foliplus-ctrl-size and centres an 18px swatch. Height is fixed (not
    stretched to the row) so selecting a scheme cannot change the swatch
    thickness. --foliplus-scheme-picker-bar-height is the consumer override
-   hook; the icon-size fallback matches the Heatmap trigger's inline height
-   (--foliplus-heatmap-inline-height = --foliplus-icon-size-md). */
+   hook; its icon-size fallback matches the Heatmap trigger's inline bar
+   (--foliplus-icon-size-md). */
 .foliplus-scheme-picker-bar {
   flex: 1;
   height: var(--foliplus-scheme-picker-bar-height);

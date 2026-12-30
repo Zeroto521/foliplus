@@ -26,7 +26,7 @@ describe("defineControl — bare shell", () => {
     const ctrl = new Ctrl();
     expect(ctrl.constructor.name).toBe("TestControl");
     expect(ctrl.config.name).toBe("TestControl");
-    expect(typeof ctrl.T).toBe("function");
+    expect(typeof ctrl.translate).toBe("function");
     expect(typeof ctrl._).toBe("function");
     expect(typeof ctrl.log.msg).toBe("function");
     expect(typeof ctrl.log.warn).toBe("function");

@@ -52,7 +52,7 @@ const partFor = (
 
 beforeEach(() => {
   window.localStorage.clear();
-  window.CONFIG = { ...window.CONFIG, name: "LayerControl", locale_code: "en" };
+  window.CONFIG = { ...window.CONFIG, name: "LayerControl", localeCode: "en" };
 });
 
 describe("createOrderCommands", () => {

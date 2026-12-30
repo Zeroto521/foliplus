@@ -4,7 +4,7 @@ token.css declares two families, one token each; a row belongs to exactly one:
 
 - **list rows** (--foliplus-row-min-height, 35.6px): the layer rows and the
   toggle-all role row — multi-column content plus interaction controls;
-- **menu rows** (--foliplus-menu-row-h, 30px): one clickable option line — the
+- **menu rows** (--foliplus-menu-row-height, 30px): one clickable option line — the
   dropdown option, the scheme picker item, the search result and the more-menu
   button.
 
@@ -140,7 +140,7 @@ class TestMenuRowHeightBrowser(LayerControlBrowserBase):
             # The action menu is deliberately NOT an option row: it stays
             # tighter than the menu-row family height, driven by its padding.
             assert menu_button["minHeight"] < menu_button["menuRowToken"], (
-                "more-menu button must stay tighter than --foliplus-menu-row-h: "
+                "more-menu button must stay tighter than --foliplus-menu-row-height: "
                 f"{menu_button['minHeight']} >= {menu_button['menuRowToken']}"
             )
             page.keyboard.press("Escape")
@@ -157,7 +157,7 @@ class TestMenuRowHeightBrowser(LayerControlBrowserBase):
             )
             option = read_row(page, ".foliplus-dropdown-option")
             assert option["minHeight"] == option["menuRowToken"], (
-                "dropdown option is not --foliplus-menu-row-h: "
+                "dropdown option is not --foliplus-menu-row-height: "
                 f"{option['minHeight']} != {option['menuRowToken']}"
             )
             assert option["boxSizing"] == "border-box"
@@ -179,7 +179,7 @@ class TestMenuRowHeightBrowser(LayerControlBrowserBase):
             )
             item = read_row(page, ".foliplus-scheme-picker-item")
             assert item["height"] == item["menuRowToken"], (
-                "scheme item is not --foliplus-menu-row-h: "
+                "scheme item is not --foliplus-menu-row-height: "
                 f"{item['height']} != {item['menuRowToken']}"
             )
 

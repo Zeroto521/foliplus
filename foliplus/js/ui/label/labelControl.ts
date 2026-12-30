@@ -6,9 +6,9 @@
 // logic.
 //
 // Its wording is shared too: every string resolves from the common table
-// (`foliplus.label*`), which is why `T` here must be an *unscoped* translator
+// (`foliplus.label*`), which is why `translate` here must be an *unscoped* translator
 // (createTranslator) — both callers pass their own `_` rather than their
-// component-scoped `T`, so no component carries a private copy of the keys.
+// component-scoped `translate`, so no component carries a private copy of the keys.
 import { FORM_CLASS } from "../className/form.js";
 import { LABEL_CLASS } from "../className/label.js";
 import { PANEL_CLASS } from "../className/panel.js";
@@ -57,13 +57,13 @@ interface RenderLabelControlsOptions {
   available: ReadonlySet<string>;
   /** Submit one validated label patch through the public write path. */
   apply: (patch: {
-    show?: boolean;
+    isShown?: boolean;
     color?: string;
     size?: number;
     format?: string;
-    collide?: boolean;
+    isCollisionAvoided?: boolean;
   }) => void;
-  T: (key: string) => string;
+  translate: (key: string) => string;
   /** Popup host contract for the format dropdown (platform/fullscreen's
    *  `dropdownSurface(map.getContainer())`). */
   surface?: DropdownSurface;
@@ -91,7 +91,7 @@ const numberFormatOptions = (fmtLabel: (f: string) => string): HTMLElement[] =>
  *  component declared, so the heatmap panel (no collide) and a generic
  *  delegated layer (all five) both get exactly what they publish. */
 const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsResult => {
-  const { values: readValues, available, apply, T } = opts;
+  const { values: readValues, available, apply, translate } = opts;
   const values = readValues() ?? {};
   const showChecked = !!values.labelShow;
 
@@ -107,7 +107,7 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
               ? values.labelColor
               : DEFAULT_LABEL_COLOR,
           className: LABEL_CLASS.STYLE_LABEL_COLOR_INPUT,
-          ariaLabel: T("foliplus.label_color"),
+          ariaLabel: translate("foliplus.label_color"),
         })
       : null;
     const sizeInput = available.has("labelSize")
@@ -120,8 +120,8 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
           max: LABEL_SIZE.SIZE_MAX,
           step: LABEL_SIZE.SIZE_STEP,
           className: LABEL_CLASS.STYLE_LABEL_SIZE_INPUT,
-          ariaLabel: T("foliplus.label_size"),
-          unitSuffix: unitOf(T, "px"),
+          ariaLabel: translate("foliplus.label_size"),
+          unitSuffix: unitOf(translate, "px"),
         })
       : null;
     // Live on input, clamp on commit — same bindLive* recipe as the
@@ -148,7 +148,11 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
       dom.el(
         "div",
         { class: PANEL_CLASS.FORM_ROW },
-        dom.el("label", { class: PANEL_CLASS.FORM_LABEL }, T("foliplus.label_style")),
+        dom.el(
+          "label",
+          { class: PANEL_CLASS.FORM_LABEL },
+          translate("foliplus.label_style"),
+        ),
         dom.el("div", { class: PANEL_CLASS.FORM_CONTROL }, inline),
       ),
     );
@@ -156,12 +160,12 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
 
   // Number format lives under the label toggle — collapses with the body.
   if (available.has("labelFormat")) {
-    const fmtLabel = (f: string) => T(`foliplus.label_format_${f}`) || f;
+    const fmtLabel = (f: string) => translate(`foliplus.label_format_${f}`) || f;
     const formatSelect = dom.el(
       "select",
       {
         class: `${FORM_CLASS.INPUT_SKIN} ${FORM_CLASS.FORM_SELECT} ${LABEL_CLASS.STYLE_FORMAT_SELECT}`,
-        "aria-label": T("foliplus.label_format"),
+        "aria-label": translate("foliplus.label_format"),
       },
       ...numberFormatOptions(fmtLabel),
     );
@@ -173,7 +177,7 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
     // (hidden) as the value/change bridge the root delegation reads.
     const formatDropdown = createDropdown({
       nativeSelect: formatSelect as HTMLSelectElement,
-      ariaLabel: T("foliplus.label_format"),
+      ariaLabel: translate("foliplus.label_format"),
       ...opts.surface,
       overlay: opts.overlay,
     });
@@ -181,7 +185,11 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
       dom.el(
         "div",
         { class: `${PANEL_CLASS.FORM_ROW} ${LABEL_CLASS.STYLE_FORMAT_ROW}` },
-        dom.el("label", { class: PANEL_CLASS.FORM_LABEL }, T("foliplus.label_format")),
+        dom.el(
+          "label",
+          { class: PANEL_CLASS.FORM_LABEL },
+          translate("foliplus.label_format"),
+        ),
         dom.el("div", { class: PANEL_CLASS.FORM_CONTROL }, formatDropdown.element),
       ),
     );
@@ -192,13 +200,17 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
       type: "checkbox",
       class: LABEL_CLASS.STYLE_COLLIDE_INPUT,
       checked: values.labelCollide !== false ? "" : null,
-      "aria-label": T("foliplus.label_collide_tooltip"),
+      "aria-label": translate("foliplus.label_collide_tooltip"),
     });
     bodyRows.push(
       dom.el(
         "div",
         { class: PANEL_CLASS.FORM_ROW },
-        dom.el("label", { class: PANEL_CLASS.FORM_LABEL }, T("foliplus.label_collide")),
+        dom.el(
+          "label",
+          { class: PANEL_CLASS.FORM_LABEL },
+          translate("foliplus.label_collide"),
+        ),
         dom.el(
           "div",
           { class: PANEL_CLASS.FORM_CONTROL },
@@ -221,13 +233,13 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
       type: "checkbox",
       class: LABEL_CLASS.STYLE_TOGGLE_INPUT,
       checked: showChecked ? "" : null,
-      "aria-label": T("foliplus.label_tooltip"),
+      "aria-label": translate("foliplus.label_tooltip"),
     });
     rows.push(
       dom.el(
         "div",
         { class: PANEL_CLASS.FORM_ROW },
-        dom.el("label", { class: PANEL_CLASS.FORM_LABEL }, T("foliplus.label")),
+        dom.el("label", { class: PANEL_CLASS.FORM_LABEL }, translate("foliplus.label")),
         dom.el(
           "div",
           { class: PANEL_CLASS.FORM_CONTROL },
@@ -270,13 +282,13 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
         `.${LABEL_CLASS.STYLE_BODY}`,
       ) as HTMLElement | null;
       if (body) body.classList.toggle(PANEL_CLASS.HIDDEN, !target.checked);
-      apply({ show: target.checked });
+      apply({ isShown: target.checked });
     } else if (
       target instanceof HTMLInputElement &&
       target.classList.contains(LABEL_CLASS.STYLE_COLLIDE_INPUT) &&
       available.has("labelCollide")
     ) {
-      apply({ collide: target.checked });
+      apply({ isCollisionAvoided: target.checked });
     } else if (
       target instanceof HTMLSelectElement &&
       target.classList.contains(LABEL_CLASS.STYLE_FORMAT_SELECT) &&

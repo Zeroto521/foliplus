@@ -5,7 +5,7 @@ import { createLogger } from "#platform/log.js";
 /** The env a manager falls back to when its caller has no control config:
  *  translated keys and a logger only. */
 const NO_OP_ENV: HeatmapManagerEnv = {
-  T: key => `HeatmapControl.${key}`,
+  translate: key => `HeatmapControl.${key}`,
   log: createLogger(() => CONFIG.name),
 };
 

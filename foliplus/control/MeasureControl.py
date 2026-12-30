@@ -5,7 +5,7 @@ from typing import Annotated, Any, Literal
 from foliplus._config_schema import FOLDER_ARG, ZOOM_RANGE_ARG, FieldSpec
 from foliplus._declaration import (
     MEASURE_TYPE_FIELD,
-    normalize_declared_filter,
+    normalize_control_filter,
     normalize_folder,
     normalize_zoom_range,
 )
@@ -14,7 +14,7 @@ from foliplus._validate import validate
 from foliplus.BaseControl import PANEL_OPEN_DEFAULT, BaseControl
 from foliplus.locale import LocaleConfig
 
-ExportFormat = Literal["geojson", "csv"]
+ExportDataFormat = Literal["geojson", "csv"]
 
 
 class MeasureControl(BaseControl):
@@ -64,18 +64,18 @@ class MeasureControl(BaseControl):
     position : str, default "bottomright"
         One of "topleft", "topright", "bottomleft", "bottomright".
 
-    show_bearing : bool, default True
+    is_bearing_shown : bool, default True
         Whether to show the bearing (azimuth, 0°–360° clockwise from north) alongside
         the distance in segment labels, e.g. ``45° | 1.2 km``. Only applies to distance
         mode; area and circle modes always show plain distance.
 
-    label_show : bool, default True
+    is_label_shown : bool, default True
         Whether to show the measurement labels. Hidden labels stay registered
         (collision and placement state is untouched) — switching back on
         restores them on their anchors. Overridable at runtime from the layer
         style drawer.
 
-    label_collide : bool, default True
+    is_label_collision_avoided : bool, default True
         Whether to run the label collision detector. When enabled, a label is
         hidden only when two chips **intersect on the y-axis AND** overlap at
         least 75% of the narrower chip's width on the x-axis, so chips that
@@ -89,7 +89,7 @@ class MeasureControl(BaseControl):
         on-screen layout, never exports (CSV / GeoJSON always read persisted
         measurements).
 
-    show_live_coords : bool, default True
+    is_live_coords_shown : bool, default True
         Whether to show a live longitude/latitude readout. While any drawing mode
         is active — and again while edit mode is on — a small chip trails the cursor
         for the whole time, including before the first click, so the coordinate about
@@ -119,7 +119,7 @@ class MeasureControl(BaseControl):
         - ``"csv"`` produces one row per measurement with an ``id`` column and a
           ``wkt`` column holding the Well-Known-Text geometry.
 
-    collapse_on_outside : bool, default True
+    is_collapsed_on_outside : bool, default True
         Whether a press outside the panel collapses it.
 
     folder : str, optional
@@ -138,7 +138,7 @@ class MeasureControl(BaseControl):
         toolbar stays visible). Measurements are never hidden or deleted by
         this declaration — it gates the toolbar, not the data.
 
-    panel_open : bool, default False
+    is_panel_open : bool, default False
         Initial open state of the panel, when the control has one. A stored
         user choice wins over it (intent > declared > author).
 
@@ -234,10 +234,10 @@ class MeasureControl(BaseControl):
         self,
         *,
         position: ControlPosition = "bottomright",
-        show_bearing: bool = True,
-        label_show: bool = True,
-        label_collide: bool = True,
-        show_live_coords: bool = True,
+        is_bearing_shown: bool = True,
+        is_label_shown: bool = True,
+        is_label_collision_avoided: bool = True,
+        is_live_coords_shown: bool = True,
         filter: Annotated[
             list[str] | None,
             FieldSpec(
@@ -250,31 +250,31 @@ class MeasureControl(BaseControl):
             ),
         ] = None,
         filename: str = "measurements",
-        export_format: ExportFormat = "geojson",
-        collapse_on_outside: bool = True,
+        export_format: ExportDataFormat = "geojson",
+        is_collapsed_on_outside: bool = True,
         zoom_range: ZOOM_RANGE_ARG = None,
         folder: FOLDER_ARG = None,
-        panel_open: bool = PANEL_OPEN_DEFAULT,
+        is_panel_open: bool = PANEL_OPEN_DEFAULT,
         locale: str | LocaleConfig | None = None,
     ):
-        super().__init__(position=position, panel_open=panel_open, locale=locale)
-        self.show_bearing = show_bearing
+        super().__init__(position=position, is_panel_open=is_panel_open, locale=locale)
+        self.is_bearing_shown = is_bearing_shown
         # The author's folder declaration is normalized once, at construction, so
         # CONF carries the cleaned spelling the runtime groups on (NFC + trim +
         # internal-whitespace fold); an invalid value warns and stays None (root).
         self.folder = normalize_folder(folder, owner="MeasureControl", source="folder")
-        self.label_show = label_show
-        self.label_collide = label_collide
-        self.show_live_coords = show_live_coords
+        self.is_label_shown = is_label_shown
+        self.is_label_collision_avoided = is_label_collision_avoided
+        self.is_live_coords_shown = is_live_coords_shown
         # The constructor argument is the friendly list; the exported attribute
         # is the AST the runtime reads. Two values, one name only on the public
         # surface: CONF must not grow a second filter dialect.
-        self.filter = normalize_declared_filter(
+        self.filter = normalize_control_filter(
             filter, owner="MeasureControl", kind="enum", enum_field=MEASURE_TYPE_FIELD
         )
         self.filename = filename
         self.export_format = export_format
-        self.collapse_on_outside = collapse_on_outside
+        self.is_collapsed_on_outside = is_collapsed_on_outside
         # The author writes zoom_range={"min": ..., "max": ...}; CONF carries
         # the normalized {min, max} under the shared `zoom_range` key. Invalid
         # declarations warn once and stay None (the toolbar is not hidden).

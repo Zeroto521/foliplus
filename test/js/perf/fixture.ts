@@ -28,7 +28,7 @@ const info = (id: string, role: "overlay" | "base"): LayerRecord =>
     kind: LAYER_KIND.TILE,
     carrier: { layer: null },
     role,
-    show: true,
+    isShown: true,
     paneName: null,
     paneSpecs: [],
     iconSvg: null,

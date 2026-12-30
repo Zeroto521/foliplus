@@ -193,7 +193,7 @@ const EXPORT_FORMAT_META: Record<ExportDataFormat, ExportFormatSpec> = {
   },
 };
 
-/** Resolve a runtime `CONFIG.export_format` to a table key. Python's
+/** Resolve a runtime `CONFIG.exportFormat` to a table key. Python's
  * `MeasureControl` rejects anything outside `EXPORT_FORMAT`, so this only
  * guards misconfiguration. */
 const resolveExportFormat = (raw: unknown): ExportDataFormat =>
@@ -202,9 +202,9 @@ const resolveExportFormat = (raw: unknown): ExportDataFormat =>
     ? (raw as ExportDataFormat)
     : CONST.DEFAULT_EXPORT_FORMAT;
 
-/** The record for `CONFIG.export_format` — no cast, no fallback lookup. */
+/** The record for `CONFIG.exportFormat` — no cast, no fallback lookup. */
 const currentExportFormat = (env: ControlEnv): ExportFormatSpec =>
-  EXPORT_FORMAT_META[resolveExportFormat(env.config.export_format)];
+  EXPORT_FORMAT_META[resolveExportFormat(env.config.exportFormat)];
 
 /** Filename the export writes to — shared with the success hint so
  * the two cannot drift. */
@@ -243,7 +243,7 @@ const handleExportClick = (mgr: MeasureManager) => (event: Event) => {
   const measurements = mgr.visibleMeasurements();
   if (!measurements || measurements.length === 0) {
     // foliplus is per-map — hint via the manager's map instance.
-    mgr.map.foliplus?.hint.set(mgr.config.name, "", mgr.T("export_no_data"), {
+    mgr.map.foliplus?.hint.set(mgr.config.name, "", mgr.translate("export_no_data"), {
       duration: HINT_DURATION.LONG,
     });
     return;
@@ -251,7 +251,7 @@ const handleExportClick = (mgr: MeasureManager) => (event: Event) => {
   // Serialization and the download anchor are pure local operations, so a
   // failure is a developer error rather than a user error — but it is
   // still reported to the user, since the file was not saved.
-  const format = resolveExportFormat(mgr.config.export_format);
+  const format = resolveExportFormat(mgr.config.exportFormat);
   try {
     exportMeasurements(mgr.env, measurements, format);
   } catch (err) {
@@ -259,7 +259,7 @@ const handleExportClick = (mgr: MeasureManager) => (event: Event) => {
     mgr.map.foliplus?.hint.set(
       mgr.config.name,
       "",
-      mgr.T("export_fail") + mgr.T("err_export"),
+      mgr.translate("export_fail") + mgr.translate("err_export"),
       { duration: HINT_DURATION.LONG },
     );
     return;
@@ -269,9 +269,9 @@ const handleExportClick = (mgr: MeasureManager) => (event: Event) => {
   mgr.map.foliplus?.hint.set(
     mgr.config.name,
     "",
-    mgr.T("export_success") +
+    mgr.translate("export_success") +
       mgr
-        .T("export_file")
+        .translate("export_file")
         .replace("{n}", String(measurements.length))
         .replace("{f}", exportFilename(mgr.env, format)),
     { duration: HINT_DURATION.LONG },

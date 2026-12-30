@@ -12,7 +12,7 @@ export const makeUi = () =>
     intentStore: new LayerIntentStore(),
     renamedNames: {},
     c: { layerRegistry: { get: () => undefined } },
-    T: (k: string) => k,
+    translate: (k: string) => k,
   }) as unknown as LayerUI;
 
 /** Layer rows for n overlays + m base maps. */

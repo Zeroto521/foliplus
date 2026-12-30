@@ -5,8 +5,8 @@ from __future__ import annotations
 import numbers
 from typing import Any
 
-from .key import ICON_SIZE_KEY, MARKER_COLOR_KEY
-from .paint import _HEX_COLOR_RE, trim_declared_string
+from .key import DeclarationKey
+from .paint import _HEX_COLOR_RE, expand_hex, trim_declared_string
 from .reader import make_rejector
 
 
@@ -48,29 +48,31 @@ def normalize_marker_color(
     if raw is None:
         return None
 
-    reject = make_rejector(owner, subject, kind=MARKER_COLOR_KEY, source=source)
+    reject = make_rejector(
+        owner, subject, kind=DeclarationKey.MARKER_COLOR, source=source
+    )
 
     if not isinstance(raw, str):
-        reject(f"as {type(raw).__name__}; expected a non-empty string")
+        message = f"as {type(raw).__name__}; expected a non-empty string"
+        reject(message, message)
         return None
     # The shared declared-string trim, not str.strip(): the preset/hex channel
     # must accept the same padded spelling the JS reader accepts (and vice
     # versa), and Python's host default disagrees with trim() on U+FEFF.
     name = trim_declared_string(raw)
     if not name:
-        reject("as an empty or whitespace-only string; expected a non-empty string")
+        message = "as an empty or whitespace-only string; expected a non-empty string"
+        reject(message, message)
         return None
     # A hex shape must be a valid CSS hex (3 or 6 digits); anything else is a
     # shape defect and warns at collection time (a malformed hex is not a
     # preset the JS reader owns).
     if _HEX_COLOR_RE.match(name):
-        # Expand #rgb to #rrggbb here too - the JS reader paints the expanded
-        # form (normalizeHexColor), so the two channels must agree on the
-        # string for one chassis color (single source, not shape-only).
-        if len(name) == 4:  # "#rgb"
-            r, g, b = name[1], name[2], name[3]
-            return f"#{r}{r}{g}{g}{b}{b}".lower()
-        return name.lower()
+        # Expand #rgb to #rrggbb through the shared paint primitive - the JS
+        # reader paints the expanded form (normalizeHexColor), so the two
+        # channels must agree on the string for one chassis color (single
+        # source, not a second inline copy).
+        return expand_hex(name)
     return name
 
 
@@ -102,13 +104,15 @@ def normalize_icon_size(
     if raw is None:
         return None
 
-    reject = make_rejector(owner, subject, kind=ICON_SIZE_KEY, source=source)
+    reject = make_rejector(owner, subject, kind=DeclarationKey.ICON_SIZE, source=source)
 
     if isinstance(raw, bool) or not isinstance(raw, numbers.Integral):
-        reject(f"as {type(raw).__name__}; expected a positive whole number of pixels")
+        message = f"as {type(raw).__name__}; expected a positive whole number of pixels"
+        reject(message, message)
         return None
     size = int(raw)
     if size <= 0:
-        reject(f"as {size}; expected a positive whole number of pixels")
+        message = f"as {size}; expected a positive whole number of pixels"
+        reject(message, message)
         return None
     return size

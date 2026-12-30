@@ -250,7 +250,7 @@ const paintByValue = (
             ui.c.map.foliplus!.hint.set(
               ui.config.name,
               "",
-              ui.T("style_value_classify_degraded"),
+              ui.translate("style_value_classify_degraded"),
               { duration: HINT_DURATION.LONG },
             );
           }

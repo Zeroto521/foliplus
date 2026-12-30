@@ -14,7 +14,7 @@ interface CropRect {
   height: number;
 }
 
-/** Export format key — mirrors Python's `ExportControl.FORMAT` Literal type. */
+/** Export format key — mirrors Python's `ExportControl.ExportImageFormat` Literal type. */
 type ExportImageFormat = "png" | "jpeg" | "webp" | "geotiff";
 
 /** Export session phase — the single owner of the component's mode claim.

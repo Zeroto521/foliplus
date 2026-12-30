@@ -119,7 +119,7 @@
 
 .foliplus-measure-label {
   transform: translateX(-50%);
-  animation: foliplus-measure-label-in var(--foliplus-motion-quick) ease-out;
+  animation: foliplus-measure-label-in var(--foliplus-motion-fastest) ease-out;
 }
 
 @keyframes foliplus-measure-label-in {
@@ -136,7 +136,7 @@
 .foliplus-measure-label-radius,
 .foliplus-measure-label-mid {
   transform: var(--foliplus-label-center);
-  animation: foliplus-measure-label-in-radius var(--foliplus-motion-quick) ease-out;
+  animation: foliplus-measure-label-in-radius var(--foliplus-motion-fastest) ease-out;
 }
 
 @keyframes foliplus-measure-label-in-radius {

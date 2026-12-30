@@ -169,7 +169,7 @@ const showDragHint = (ui: LayerUI, key: string) => {
   const now = Date.now();
   if (now - ui.listPanel.lastDragHintAt < CONST.DRAG.HINT_COOLDOWN_MS) return;
   ui.listPanel.lastDragHintAt = now;
-  ui.c.map.foliplus!.hint.set(ui.config.name, "", ui.T(key), {
+  ui.c.map.foliplus!.hint.set(ui.config.name, "", ui.translate(key), {
     duration: HINT_DURATION.SHORT,
   });
 };

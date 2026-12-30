@@ -147,7 +147,7 @@ const handleKeyDown = (ui: LayerUI, event: KeyboardEvent): void => {
         ui.c.map.foliplus!.hint.set(
           ui.config.name,
           "",
-          ui.T(up ? "reorder_top" : "reorder_bottom"),
+          ui.translate(up ? "reorder_top" : "reorder_bottom"),
           {
             duration: HINT_DURATION.SHORT,
           },

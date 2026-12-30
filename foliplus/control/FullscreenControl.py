@@ -17,12 +17,12 @@ class FullscreenControl(BaseControl):
     position : str, default "bottomright"
         One of "topleft", "topright", "bottomleft", "bottomright".
 
-    hide_self : bool, default True
+    is_self_hidden : bool, default True
         Whether to hide this control's own buttons (the fullscreen toggle and
         the zoom in/out buttons) after entering fullscreen.
         Users can exit via the ``Esc`` key.
 
-    hide_others : bool, default True
+    is_others_hidden : bool, default True
         Whether to hide other map controls after entering fullscreen.
 
     locale : str or LocaleConfig, optional
@@ -41,10 +41,10 @@ class FullscreenControl(BaseControl):
         self,
         *,
         position: ControlPosition = "bottomright",
-        hide_self: bool = True,
-        hide_others: bool = True,
+        is_self_hidden: bool = True,
+        is_others_hidden: bool = True,
         locale: str | LocaleConfig | None = None,
     ):
         super().__init__(position=position, locale=locale)
-        self.hide_self = hide_self
-        self.hide_others = hide_others
+        self.is_self_hidden = is_self_hidden
+        self.is_others_hidden = is_others_hidden

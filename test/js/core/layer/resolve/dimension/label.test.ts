@@ -3,12 +3,12 @@ import { describe, expect, it } from "vitest";
 import { type LabelConfig, labelOf } from "#core/layer/index.js";
 
 const DEFAULT_LABEL: LabelConfig = {
-  show: false,
+  isShown: false,
   field: "",
   color: "#ffffff",
   size: 11,
   format: "auto",
-  collide: true,
+  isCollisionAvoided: true,
 };
 
 describe("labelOf", () => {
@@ -21,11 +21,11 @@ describe("labelOf", () => {
   it("merges the author declaration over the defaults", () => {
     const out = labelOf({
       defaults: DEFAULT_LABEL,
-      declared: { show: true, field: "count" },
+      declared: { isShown: true, field: "count" },
     });
     expect(out.value).toEqual({
       ...DEFAULT_LABEL,
-      show: true,
+      isShown: true,
       field: "count",
     });
     expect(out.provenance).toBe("declared");
@@ -34,12 +34,12 @@ describe("labelOf", () => {
   it("merges the user intent over both lower layers", () => {
     const out = labelOf({
       defaults: DEFAULT_LABEL,
-      declared: { show: true, color: "#111111", size: 20 },
+      declared: { isShown: true, color: "#111111", size: 20 },
       intent: { color: "#222222", size: 9 },
     });
     expect(out.value.color).toBe("#222222");
     expect(out.value.size).toBe(9);
-    expect(out.value.show).toBe(true);
+    expect(out.value.isShown).toBe(true);
     expect(out.provenance).toBe("intent");
   });
 

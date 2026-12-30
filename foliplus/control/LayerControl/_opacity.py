@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from folium.map import Layer
 
-from foliplus._declaration import OPACITY_KEY, normalize_opacity
+from foliplus._declaration import DeclarationKey, normalize_opacity
 
 from ._layer import foliplus_namespace
 
@@ -47,8 +47,8 @@ def declared_opacity(item: Layer, layer_name: str) -> float | None:
     if namespace is None:
         return None
     return normalize_opacity(
-        namespace.get(OPACITY_KEY),
+        namespace.get(DeclarationKey.OPACITY),
         owner="LayerControl",
         subject=f"layer {layer_name!r}",
-        source="foliplus['opacity']",
+        source=f"foliplus[{DeclarationKey.OPACITY!r}]",
     )

@@ -103,9 +103,36 @@ def expected_one_of(choices: Sequence[object]) -> str:
     """The shared tail of every unknown-key diagnostic.
 
     Both emitters (the declaration face and the layer foliplus= keys) render
-    the accepted values here, so the two messages cannot drift apart.
+    the accepted values here, so the two messages cannot drift apart. A
+    ``StrEnum`` member is a ``str`` subclass, so ``str()`` renders the bare
+    word without the ``<Domain.MEMBER: 'value'>`` repr.
     """
-    return f"expected one of {choices}"
+    words = [str(choice) for choice in choices]
+    return f"expected one of {words}"
+
+
+def reject_section(
+    owner: str,
+    source: str,
+    section: str,
+    reason: str,
+    *,
+    vocab: str,
+) -> None:
+    """Report one unusable section of a role/folder defaults declaration.
+
+    ``vocab`` is the declaration's own key in the note (``folders`` for
+    ``folders=[...]``, ``roles`` for ``roles={...}``); ``section`` the part the
+    author wrote (``overlay``, ``base`` or ``-`` for the whole raw). The
+    folders and roles normalizers built this warn-once closure by hand - note
+    ``owner:vocab:section:reason``, message ``owner declares source[section]
+    reason - ignored``. One assembly so the note and the message cannot drift
+    between the two.
+    """
+    warn_foliplus(
+        f"{owner}:{vocab}:{section}:{reason}",
+        f"{owner} declares {source}[{section!r}] {reason} - ignored",
+    )
 
 
 # ── Zoom-range declaration ───────────────────────────────────────────────

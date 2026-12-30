@@ -13,7 +13,7 @@ describe("ExportControl config narrowing", () => {
       format: "png",
       quality: 0.92,
       scale: 2,
-      max_pixels: null,
+      maxPixels: null,
       timeout: 7500,
     };
     expect(wide).toBeTruthy();

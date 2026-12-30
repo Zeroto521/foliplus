@@ -50,7 +50,7 @@ class HeatmapManager {
   map: L.Map;
   /** Translator handed in via env, assigned once in the constructor — same
    *  shape as MeasureControl / ExportControl managers. */
-  T: (key: string) => string;
+  translate: (key: string) => string;
   /** Internal: read by the mixin modules in this directory. */
   readonly log: Logger;
   /** The component's CONFIG, narrowed to its schema once by the entry. */
@@ -79,7 +79,7 @@ class HeatmapManager {
   numClasses: number;
   borderWeight: number;
   borderColor: string;
-  labelShow: boolean;
+  isLabelShown: boolean;
   /** Runtime label color/size — heatmap panel and layer drawer both write these. */
   labelColor: string;
   labelSize: number;
@@ -364,7 +364,7 @@ class HeatmapManager {
     opts?: { id?: string },
   ) {
     this.map = mapInstance;
-    this.T = env.T;
+    this.translate = env.translate;
     this.log = env.log;
     // Boundary cast: a manager built without an env (unit tests) keeps reading
     // the IIFE global; the entry hands the narrowed config in explicitly.
@@ -399,18 +399,18 @@ class HeatmapManager {
     this.state.declaredFilter = parsePersistedFilter(rawDeclaredFilter);
     this.state.declaredFilterInvalid =
       rawDeclaredFilter != null && !this.state.declaredFilter;
-    this.scheme = this.config.color_scheme;
+    this.scheme = this.config.colorScheme;
     this.method = resolveClassifyMethod(this.config.method);
-    this.numClasses = this.config.num_classes;
-    this.borderColor = this.config.border_color;
-    this.borderWeight = this.config.border_weight;
+    this.numClasses = this.config.numClasses;
+    this.borderColor = this.config.borderColor;
+    this.borderWeight = this.config.borderWeight;
     // Python default is True; only an explicit false turns labels off — same
-    // `!== false` rule MeasureControl uses for label_show / label_collide.
-    this.labelShow = this.config.label_show !== false;
+    // `!== false` rule MeasureControl uses for is_label_shown / is_label_collision_avoided.
+    this.isLabelShown = this.config.isLabelShown !== false;
     // Color inputs require #rrggbb — normalize the short #fff Python default.
-    this.labelColor = normalizeHexColor(this.config.label_color);
-    this.labelSize = clampLabelSize(this.config.label_size);
-    this.labelFormat = this.config.label_format;
+    this.labelColor = normalizeHexColor(this.config.labelColor);
+    this.labelSize = clampLabelSize(this.config.labelSize);
+    this.labelFormat = this.config.labelFormat;
     this.valueFallbackWarned = false;
     this.sourceMeta = {};
     this.filterFrame = createFrameBatch(

@@ -105,7 +105,7 @@ const createLabelFixture = (placeLabels: ReturnType<typeof vi.fn>) => {
   };
 
   const makeLabelManager = (config: Partial<typeof window.CONFIG> = {}) => {
-    window.CONFIG = { name: "MeasureControl", locale_code: "en", ...config };
+    window.CONFIG = { name: "MeasureControl", localeCode: "en", ...config };
     const env = makeControlEnv();
     const layers = mockLayerApi();
     const container = document.createElement("div");
@@ -147,7 +147,7 @@ const createLabelFixture = (placeLabels: ReturnType<typeof vi.fn>) => {
       getElement: vi.fn(() => null),
       setLatLng: vi.fn(),
     }));
-    window.CONFIG.label_collide = undefined;
+    window.CONFIG.isLabelCollisionAvoided = undefined;
     labelRafQueue = [];
     vi.stubGlobal("requestAnimationFrame", (cb: () => void) => {
       labelRafQueue.push(cb);

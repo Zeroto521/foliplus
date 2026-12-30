@@ -22,8 +22,8 @@ const modeMocks = await vi.hoisted(async () => {
   return createGuardOnlyModeMocks();
 });
 
-// T is module-level and frozen at import — CONFIG there is an esbuild
-// compile-time literal, not window.CONFIG, so no per-test locale_tables can
+// translate is module-level and frozen at import — CONFIG there is an esbuild
+// compile-time literal, not window.CONFIG, so no per-test localeTables can
 // change it.  Substitute the two progress strings and pass everything else
 // through unchanged (CONFIG.name is "SearchControl" here, from setup.ts).
 vi.mock("#platform/locale.js", async () => {
@@ -384,7 +384,7 @@ describe("ExportManager — hint lifecycle", () => {
     manager.cropState!.rect = { left: 0, top: 0, width: 1000, height: 1000 };
     // Drive the flag through the real check: the exported size at scale 2
     // is 2000x2000 = 4,000,000, over a 1,000,000 limit.
-    window.CONFIG.max_pixels = 1_000_000;
+    window.CONFIG.maxPixels = 1_000_000;
     window.CONFIG.scale = 2;
     manager.checkPixelLimit(manager.cropState!.rect);
     expect(manager.isPixelOverLimit).toBe(true);
@@ -406,7 +406,7 @@ describe("ExportManager — hint lifecycle", () => {
     // that only ends the export state would leave dragging/zoom disabled with
     // the overlay long gone — the map looks broken and doesn't tell you why.
     manager.cropState!.rect = { left: 0, top: 0, width: 1000, height: 1000 };
-    window.CONFIG.max_pixels = 1_000_000;
+    window.CONFIG.maxPixels = 1_000_000;
     window.CONFIG.scale = 2;
     manager.checkPixelLimit(manager.cropState!.rect);
     expect(manager.isPixelOverLimit).toBe(true);

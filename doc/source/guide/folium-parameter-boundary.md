@@ -23,9 +23,9 @@ against `FOLIPLUS_KEYS`:
   `marker`, `opacity` -- read straight off the namespace by the JS
   panel; Python only shape-validates and warns once per layer and key
   (`icon` / `marker` are the sub-dimension blocks, e.g.
-  `{"colorOpacity": 60}`).
+  `{"color_opacity": 60}`).
 - `zoom_range`, `folder`, `filter`, `label` -- normalized in
-  Python into the CONF `data[].zoom_range` / `data[].folder` /
+  Python into the CONF `data[].zoomRange` / `data[].folder` /
   `data[].filter` / `data[].label`, so the visibility, grouping,
   filter and label policies each read one validated CONF fact instead of
   the raw namespace.

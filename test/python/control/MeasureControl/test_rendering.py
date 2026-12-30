@@ -16,25 +16,25 @@ class TestMeasureControlRendering:
         html = render_control(MeasureControl())
         assert "measure-ctrl" in html
 
-    def test_show_bearing_default_true(self):
-        """show_bearing defaults to true and renders as JS boolean."""
+    def test_is_bearing_shown_default_true(self):
+        """is_bearing_shown defaults to true and renders as JS boolean."""
         html = render_control(MeasureControl())
-        assert_config_value(html, "show_bearing", True)
+        assert_config_value(html, "isBearingShown", True)
 
-    def test_show_bearing_false(self):
-        """show_bearing=False renders false and disables bearing labels."""
-        html = render_control(MeasureControl(show_bearing=False))
-        assert_config_value(html, "show_bearing", False)
+    def test_is_bearing_shown_false(self):
+        """is_bearing_shown=False renders false and disables bearing labels."""
+        html = render_control(MeasureControl(is_bearing_shown=False))
+        assert_config_value(html, "isBearingShown", False)
 
-    def test_label_collide_default_true(self):
-        """label_collide defaults to true and renders as a JS boolean."""
+    def test_is_label_collision_avoided_default_true(self):
+        """is_label_collision_avoided defaults to true and renders as a JS boolean."""
         html = render_control(MeasureControl())
-        assert_config_value(html, "label_collide", True)
+        assert_config_value(html, "isLabelCollisionAvoided", True)
 
-    def test_label_collide_false(self):
-        """label_collide=False renders false and disables collision detection."""
-        html = render_control(MeasureControl(label_collide=False))
-        assert_config_value(html, "label_collide", False)
+    def test_is_label_collision_avoided_false(self):
+        """is_label_collision_avoided=False renders false and disables collision detection."""
+        html = render_control(MeasureControl(is_label_collision_avoided=False))
+        assert_config_value(html, "isLabelCollisionAvoided", False)
 
     def test_custom_position(self):
         html = render_control(MeasureControl(position="topleft"))
@@ -72,12 +72,12 @@ class TestMeasureControlRendering:
     def test_export_format_default_geojson(self):
         """export_format defaults to 'geojson' in rendered HTML."""
         html = render_control(MeasureControl())
-        assert_config_value(html, "export_format", "geojson")
+        assert_config_value(html, "exportFormat", "geojson")
 
     def test_export_format_csv(self):
         """export_format='csv' renders the correct value in CONFIG."""
         html = render_control(MeasureControl(export_format="csv"))
-        assert_config_value(html, "export_format", "csv")
+        assert_config_value(html, "exportFormat", "csv")
 
     def test_export_locale_zh(self):
         """zh locale renders export translation."""
@@ -150,9 +150,9 @@ class TestMeasureControlRendering:
         """Both label entrances read their duration from the motion ladder."""
         css = read_css("foliplus/css/control/MeasureControl.css")
         assert (
-            "animation: foliplus-measure-label-in var(--foliplus-motion-quick)" in css
+            "animation: foliplus-measure-label-in var(--foliplus-motion-fastest)" in css
         )
         assert (
-            "animation: foliplus-measure-label-in-radius var(--foliplus-motion-quick)"
+            "animation: foliplus-measure-label-in-radius var(--foliplus-motion-fastest)"
             in css
         )

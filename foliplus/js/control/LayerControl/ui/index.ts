@@ -116,9 +116,9 @@ class LayerUI implements LayerUISurface {
    *  from `ui.config` instead of a module-level free variable. */
   config: ConfigLayer;
   /** Translator bound to `config`, forwarded from the module const. */
-  T: (key: string) => string;
+  translate: (key: string) => string;
   /** Unscoped translator for the shared `foliplus.*` vocabulary (the label
-   *  controls the style panel shares with HeatmapControl). Kept beside `T` so
+   *  controls the style panel shares with HeatmapControl). Kept beside `translate` so
    *  a test can inject either independently. */
   _: (key: string) => string;
   /** Component logger — every ui/* module reads diagnostics through `ui.log`
@@ -153,7 +153,7 @@ class LayerUI implements LayerUISurface {
   }
   /** Author-declared visibility overrides: ids whose default is not the
    *  registry declaration (the color basemap's hidden policy) or was
-   *  observed after registration. The registry's `LayerRecord.show` stays the
+   *  observed after registration. The registry's `LayerRecord.isShown` stays the
    *  declared source; this map only records what the panel has seen or
    *  overridden. Absent = read the registry. */
   private readonly authorDefaults = new Map<string, boolean>();
@@ -200,7 +200,7 @@ class LayerUI implements LayerUISurface {
   constructor(
     controller: LayerController,
     env: {
-      T: (key: string) => string;
+      translate: (key: string) => string;
       _: (key: string) => string;
       log: Logger;
       config: ConfigLayer;
@@ -211,7 +211,7 @@ class LayerUI implements LayerUISurface {
     this.events = ensureEvents(this.c.map);
     this.eventProducer = env.eventProducer ?? null;
     this.config = env.config;
-    this.T = env.T;
+    this.translate = env.translate;
     this._ = env._;
     this.log = env.log;
     // The style scheduler's trailing frames need an async failure channel:
@@ -229,7 +229,7 @@ class LayerUI implements LayerUISurface {
     this.overlayPanel = new OverlayPanel();
     this.focusController = new FocusController();
     // Seed the author's declared default off the registry, which carries
-    // `show` from the Python config (data[].show), before any policy moves
+    // `isShown` from the Python config (data[].isShown), before any policy moves
     // layers. Late registrations (Heatmap / Measure) have no data[] entry and
     // get the same seed in `insertLateRow`.
     for (const layerInfo of this.c.layers) {

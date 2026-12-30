@@ -385,9 +385,9 @@ describe("applyMarkerColorToLayer / commitMarkerColor / resetLayerMarkerColor", 
     expect(inner.style.color).toBe("rgb(255, 0, 0)");
   });
 
-  it("carries the control's icon_prefix into the chassis write (fa-regular survives an opacity edit)", () => {
-    const saved = (window as { CONFIG: Record<string, unknown> }).CONFIG.icon_prefix;
-    (window as { CONFIG: Record<string, unknown> }).CONFIG.icon_prefix = "fa-regular";
+  it("carries the control's iconPrefix into the chassis write (fa-regular survives an opacity edit)", () => {
+    const saved = (window as { CONFIG: Record<string, unknown> }).CONFIG.iconPrefix;
+    (window as { CONFIG: Record<string, unknown> }).CONFIG.iconPrefix = "fa-regular";
     try {
       // ui.config is captured at construction, so re-mount with the regular
       // family in place (the fixture reads window.CONFIG once).
@@ -403,13 +403,13 @@ describe("applyMarkerColorToLayer / commitMarkerColor / resetLayerMarkerColor", 
       expect(inner.className).toContain("fa-regular");
       expect(inner.className).not.toContain("fa-solid");
     } finally {
-      (window as { CONFIG: Record<string, unknown> }).CONFIG.icon_prefix = saved;
+      (window as { CONFIG: Record<string, unknown> }).CONFIG.iconPrefix = saved;
     }
   });
 
-  it("keeps the control's icon_prefix on a chassis reset", () => {
-    const saved = (window as { CONFIG: Record<string, unknown> }).CONFIG.icon_prefix;
-    (window as { CONFIG: Record<string, unknown> }).CONFIG.icon_prefix = "fa-regular";
+  it("keeps the control's iconPrefix on a chassis reset", () => {
+    const saved = (window as { CONFIG: Record<string, unknown> }).CONFIG.iconPrefix;
+    (window as { CONFIG: Record<string, unknown> }).CONFIG.iconPrefix = "fa-regular";
     try {
       ({ manager, ui } = fixtureWithMarkers([school]));
       window.localStorage.removeItem(CONST.STORAGE.KEY);
@@ -420,7 +420,7 @@ describe("applyMarkerColorToLayer / commitMarkerColor / resetLayerMarkerColor", 
       expect(inner.className).toContain("fa-regular");
       expect(inner.className).not.toContain("fa-solid");
     } finally {
-      (window as { CONFIG: Record<string, unknown> }).CONFIG.icon_prefix = saved;
+      (window as { CONFIG: Record<string, unknown> }).CONFIG.iconPrefix = saved;
     }
   });
 

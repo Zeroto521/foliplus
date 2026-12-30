@@ -1,6 +1,6 @@
 // control/FullscreenControl/logic — toggle, UI update and event handling for fullscreen
 // FullscreenControl core logic — toggleFullscreen, updateUI, event handling.
-// CONFIG / T are no longer module-level: defineControl hands them off to the
+// CONFIG / translate are no longer module-level: defineControl hands them off to the
 // control instance, and the entry passes an env slice into these functions.
 import { isEnabled, ownsFullscreen } from "./api.js";
 import { CLASSES, containerId } from "./const.js";
@@ -15,7 +15,7 @@ import { PANEL_CLASS, SCALE_CLASS } from "#ui/index.js";
  *  the scoped translator. */
 type Env = {
   config: ConfigFullscreen;
-  T: (key: string) => string;
+  translate: (key: string) => string;
   /** The mounting's AbortSignal, when the caller is a mounted control. The
    *  native paths below resolve after the click that asked for them, so a
    *  rejection landing after removal must not re-enter pseudo mode. Optional
@@ -26,7 +26,7 @@ type Env = {
 // ══════════════════════════════════════════════════════════════════════════════
 // updateUI (internal)  —  refresh icon, title, sibling/self visibility, hint
 // ══════════════════════════════════════════════════════════════════════════════
-/** Show or hide the sibling controls `hide_others` covers.
+/** Show or hide the sibling controls `is_others_hidden` covers.
  *
  *  Extracted so teardown can undo exactly what `updateUI` did: the class this
  *  control adds to its siblings is removed by the same selector logic that
@@ -38,7 +38,7 @@ const applySiblingVisibility = (
   config: ConfigFullscreen,
   isFull: boolean,
 ) => {
-  if (!config.hide_others) return;
+  if (!config.isOthersHidden) return;
   const controls = map
     .getContainer()
     .querySelectorAll(`.leaflet-control, ${SCALE_CLASS.WRAP}`);
@@ -58,7 +58,7 @@ const updateUI = (
   env: Env,
   hintText?: string,
 ) => {
-  const { config, T } = env;
+  const { config, translate } = env;
   // Native fullscreen is document-global: a sibling map's session must not
   // paint this control's icon as "exit". map.isFullscreen covers pseudo mode.
   // Normalized to a real boolean: Leaflet's field is optional, and an
@@ -70,13 +70,13 @@ const updateUI = (
   // One label for both attributes: a screen reader announces the action, so an
   // `aria-label` left at "Fullscreen" while the title says "Exit fullscreen"
   // tells the user the opposite of what the button now does.
-  const label = isFull ? T("title_cancel") : T("title");
+  const label = isFull ? translate("title_cancel") : translate("title");
   fsBtn.title = label;
   fsBtn.setAttribute("aria-label", label);
 
   applySiblingVisibility(map, container, config, isFull);
 
-  if (config.hide_self) {
+  if (config.isSelfHidden) {
     const selfBtns = container.querySelectorAll(
       `.${CLASSES.TOGGLE}, .${CLASSES.ZOOM_IN}, .${CLASSES.ZOOM_OUT}`,
     );
@@ -86,13 +86,13 @@ const updateUI = (
   map.foliplus!.hint.set(
     config.name,
     "",
-    hintText ?? (isFull ? T("enter") : T("exit")),
+    hintText ?? (isFull ? translate("enter") : translate("exit")),
     { duration: HINT_DURATION.MEDIUM },
   );
 };
 
 const showExitFailHint = (map: L.Map, env: Env) => {
-  map.foliplus!.hint.set(env.config.name, "", env.T("exit_fail"), {
+  map.foliplus!.hint.set(env.config.name, "", env.translate("exit_fail"), {
     duration: HINT_DURATION.MEDIUM,
   });
 };
@@ -117,7 +117,7 @@ const enterPseudo = (
   map.invalidateSize();
 
   map.isFullscreen = true;
-  updateUI(map, fsBtn, container, env, env.T("fallback"));
+  updateUI(map, fsBtn, container, env, env.translate("fallback"));
 };
 
 const exitPseudo = (
@@ -136,7 +136,7 @@ const exitPseudo = (
 /** Esc exit for a pseudo session. Native fullscreen's Esc belongs to the
  *  browser (it leaves before a page handler could act), so this only touches
  *  the session the browser does not know about: the one marked by the pseudo
- *  class. Without it, `hide_self=True` leaves a pseudo session with no exit
+ *  class. Without it, `is_self_hidden=True` leaves a pseudo session with no exit
  *  gesture at all. */
 const exitPseudoOnEscape = (
   map: L.Map,
@@ -269,7 +269,7 @@ const buildFullscreenChangeHandler =
     // fullscreenchange is document-global: a sibling map's transition reaches
     // this handler too. Guarding only the assignment below left the side effects
     // unguarded — a map that was never fullscreen unhid every control
-    // (hide_others) and announced an exit it never entered. Scope first, then
+    // (is_others_hidden) and announced an exit it never entered. Scope first, then
     // let the relevant path own both the state and the repaint.
     //   active — this container owns the native session;
     //   pseudo — a pseudo session is live here;

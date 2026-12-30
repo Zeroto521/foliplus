@@ -54,12 +54,12 @@
 
   return (async () => {
     await raf();
-    const declared = { cfg: mgr.getConfig(id), pixels: read() };
+    const declared = { config: mgr.getConfig(id), pixels: read() };
 
-    mgr.setConfig(id, { ...declared.cfg, color: "#0000ff" });
+    mgr.setConfig(id, { ...declared.config, color: "#0000ff" });
     mgr.renderLabels(id);
     await raf();
-    const overridden = { cfg: mgr.getConfig(id), pixels: read() };
+    const overridden = { config: mgr.getConfig(id), pixels: read() };
 
     let storage = {};
     try {
@@ -84,18 +84,18 @@
     mgr.deleteConfig(id);
     mgr.renderLabels(id);
     await raf();
-    const afterReset = { cfg: mgr.getConfig(id), pixels: read() };
+    const afterReset = { config: mgr.getConfig(id), pixels: read() };
 
-    mgr.setConfig(id, { ...afterReset.cfg, size: 10 });
+    mgr.setConfig(id, { ...afterReset.config, size: 10 });
     mgr.renderLabels(id);
     await raf();
-    const smaller = { cfg: mgr.getConfig(id), pixels: read() };
+    const smaller = { config: mgr.getConfig(id), pixels: read() };
 
     // And the other direction: a bigger declared size must paint a bigger box.
-    mgr.setConfig(id, { ...afterReset.cfg, size: 30 });
+    mgr.setConfig(id, { ...afterReset.config, size: 30 });
     mgr.renderLabels(id);
     await raf();
-    const larger = { cfg: mgr.getConfig(id), pixels: read() };
+    const larger = { config: mgr.getConfig(id), pixels: read() };
 
     mgr.deleteConfig(id);
     mgr.renderLabels(id);

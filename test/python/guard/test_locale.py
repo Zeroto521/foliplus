@@ -37,13 +37,13 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 _SCANNER = _REPO_ROOT / "script" / "check" / "scan-locale-key.mjs"
 
 _DYNAMIC_SUPPLEMENT: set[str] = {
-    # ui/form/form.ts UNIT_LABEL_KEY: the scanner reads T()/_() calls, not
-    # object property values (its documented gap), so the unit words are
+    # ui/form/form.ts UNIT_LABEL_KEY: the scanner reads translate()/_() calls,
+    # not object property values (its documented gap), so the unit words are
     # dynamic from its point of view.
     "foliplus.unit_px",
     "foliplus.unit_pct",
-    # core/layer/api.ts — T() is caller-provided; the scanner cannot derive
-    # the component prefix for shared modules.
+    # core/layer/api.ts — translate() is caller-provided; the scanner cannot
+    # derive the component prefix for shared modules.
     "ExportControl.no_layercontrol",
     "MeasureControl.no_layercontrol",
     # focusDisabledLocaleKey map (focus/hint.ts) — reason → key lookup.
@@ -76,7 +76,7 @@ _DYNAMIC_SUPPLEMENT: set[str] = {
     "LayerControl.type_empty",
     "LayerControl.type_group",
     # countTooltip(ui, key, on, total) in rowView.ts — the locale key is a
-    # parameter, so the scanner cannot see the T() call behind it.
+    # parameter, so the scanner cannot see the translate() call behind it.
     "LayerControl.sub_layers_count_tooltip",
     "LayerControl.layers_count_tooltip",
     # labelKey / titleKey passed as function parameters.
@@ -365,15 +365,15 @@ class TestLocaleConfig:
     def test_control_uses_builtin_table_for_string_locale(self):
         """A str locale sets locale_code; built-in tables ship via _COMPONENT_TABLES."""
         config = json.loads(HeatmapControl(locale="zh")._config_block)
-        assert config["locale_code"] == "zh"
+        assert config["localeCode"] == "zh"
         # Built-in tables are in the shared bundle, not per-instance CONFIG.
-        assert config["locale_tables"] == {}
+        assert config["localeTables"] == {}
 
     def test_locale_none_ships_empty_tables_and_empty_code(self):
         """locale=None (auto-detect) ships no per-instance tables; the browser picks from _COMPONENT_TABLES."""
         config = json.loads(HeatmapControl()._config_block)
-        assert config["locale_code"] == ""
-        assert config["locale_tables"] == {}
+        assert config["localeCode"] == ""
+        assert config["localeTables"] == {}
 
     def test_code_property(self):
         assert resolve_locale("en", "HeatmapControl").language == "en"
@@ -776,9 +776,9 @@ class TestFromFile:
             config = json.loads(
                 HeatmapControl(locale=LocaleConfig.from_json(tmp))._config_block
             )
-            assert config["locale_code"] == "ja"
-            assert "ja" in config["locale_tables"]
-            assert config["locale_tables"]["ja"]["HeatmapControl.title"] == "こんにちは"
+            assert config["localeCode"] == "ja"
+            assert "ja" in config["localeTables"]
+            assert config["localeTables"]["ja"]["HeatmapControl.title"] == "こんにちは"
         finally:
             os.unlink(tmp)
 
@@ -865,7 +865,7 @@ class TestPartialCustomTable:
         config = self._config(
             HeatmapControl, {"locale.code": "ja", "HeatmapControl.title": "こんにちは"}
         )
-        table = config["locale_tables"]["ja"]
+        table = config["localeTables"]["ja"]
         assert table["HeatmapControl.title"] == "こんにちは"
         # Built-in en table is in the shared bundle, not per-instance CONFIG.
         assert "HeatmapControl.layer" not in table
@@ -876,7 +876,7 @@ class TestPartialCustomTable:
             HeatmapControl, {"locale.code": "ja", "HeatmapControl.title": "こんにちは"}
         )
         builtin = _load_tables("HeatmapControl.en.json")["en"]
-        table = config["locale_tables"]["ja"]
+        table = config["localeTables"]["ja"]
         # Only the custom key should be present, not all builtin keys.
         assert "HeatmapControl.title" in table
         assert "HeatmapControl.layer" not in table
@@ -886,16 +886,16 @@ class TestPartialCustomTable:
         config = self._config(
             HeatmapControl, {"locale.code": "ja", "HeatmapControl.title": "こんにちは"}
         )
-        assert set(config["locale_tables"]) == {"ja"}
-        assert "foliplus.close_label" not in config["locale_tables"]["ja"]
-        assert config["locale_code"] == "ja"
+        assert set(config["localeTables"]) == {"ja"}
+        assert "foliplus.close_label" not in config["localeTables"]["ja"]
+        assert config["localeCode"] == "ja"
 
     def test_works_for_other_control(self):
         """The custom table ships in CONFIG for any component."""
         config = self._config(
             SearchControl, {"locale.code": "de", "SearchControl.btn_title": "Suchen"}
         )
-        table = config["locale_tables"]["de"]
+        table = config["localeTables"]["de"]
         assert table["SearchControl.btn_title"] == "Suchen"
         # Built-in fallback is in the shared bundle, not per-instance CONFIG.
         assert "SearchControl.coord_placeholder" not in table

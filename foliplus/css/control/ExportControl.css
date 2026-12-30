@@ -308,7 +308,7 @@
   z-index: var(--foliplus-z-index-top);
   max-width: 400px;
   max-height: 300px;
-  border: var(--foliplus-border-thick) solid var(--foliplus-input-focus-border);
+  border: var(--foliplus-border-thick) solid var(--foliplus-accent-border);
   border-radius: var(--foliplus-radius-sm);
   background: var(--foliplus-ctrl-bg);
   box-shadow: var(--foliplus-shadow-md);

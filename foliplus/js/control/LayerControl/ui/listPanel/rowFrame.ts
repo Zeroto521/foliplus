@@ -303,12 +303,12 @@ const paintRow = (ui: LayerUI, row: RowModel, node: HTMLElement | null): void =>
     if (node.hasAttribute("aria-expanded")) applyExpandedA11y(node, expanded);
     // A thin test stub may carry no translator; the titles are then left as
     // the render path wrote them.
-    if (typeof ui.T === "function") {
+    if (typeof ui.translate === "function") {
       // Action title: folded offers unfold and vice versa. Repaint it on the
       // node the render path owns it on - a folder row's fold control is its
       // button, a role header's is the row itself - and never create one on
       // the other node.
-      const title = ui.T(expanded ? "fold_tooltip" : "unfold_tooltip");
+      const title = ui.translate(expanded ? "fold_tooltip" : "unfold_tooltip");
       if (button?.hasAttribute("title") && button.title !== title) {
         button.title = title;
       }

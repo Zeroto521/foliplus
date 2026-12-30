@@ -58,7 +58,7 @@ export const makeFeatureLayer = (
  *  per-suite cast; overrides carry only the collaborators read here. */
 export const makeUI = (layer: unknown): LayerUI =>
   makeDerivedUI({
-    T: (key: unknown) => key,
+    translate: (key: unknown) => key,
     _: (key: unknown) => key,
     config: { name: "LayerControl" },
     c: {

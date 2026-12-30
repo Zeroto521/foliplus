@@ -86,7 +86,7 @@ const applyIconToLayer = (ui: LayerUI, layerId: string): void => {
   const declared = declaredIconOf(layer, layerId);
   const colorIntent = getIntent(ui, layerId, INTENT.ICON_COLOR);
   const opacityIntent = getIntent(ui, layerId, INTENT.ICON_COLOR_OPACITY);
-  const panelPrefix = coerceGlyphPrefix(ui.config.icon_prefix);
+  const panelPrefix = coerceGlyphPrefix(ui.config.iconPrefix);
   const color = typeof colorIntent === "string" ? colorIntent : declared?.color;
   const opacity =
     typeof opacityIntent === "number" ? opacityIntent : declared?.colorOpacity;
@@ -141,7 +141,7 @@ const resetLayerIcon = (ui: LayerUI, layerId: string): void => {
   // the GLYPH_PREFIXES table) must come back as `fas`, not silently as the
   // coerced panel default.
   const prefix =
-    declaredAuthorGlyphPrefix(ui, layerId) ?? coerceGlyphPrefix(ui.config.icon_prefix);
+    declaredAuthorGlyphPrefix(ui, layerId) ?? coerceGlyphPrefix(ui.config.iconPrefix);
   if (declared?.glyph !== undefined) {
     applyIconToLeaves(
       layer,
@@ -261,7 +261,7 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
     class: `${CONST.CLASSES.STYLE_ICON_TRIGGER} ${FORM_CLASS.INPUT_SKIN} ${FORM_CLASS.FORM_SELECT}`,
     type: "button",
     "aria-haspopup": "grid",
-    "aria-label": ui.T("style_icon"),
+    "aria-label": ui.translate("style_icon"),
   }) as HTMLButtonElement;
 
   const glyphBox = dom.el("span", {
@@ -291,8 +291,7 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
     // author prefix falls back to the control-level `prefix` (the LayerControl
     // knob), coerced so only a known family reaches the stylesheet, then the
     // panel default.
-    const panelPrefix: string =
-      authorPrefix ?? coerceGlyphPrefix(ui.config.icon_prefix);
+    const panelPrefix: string = authorPrefix ?? coerceGlyphPrefix(ui.config.iconPrefix);
     // Probe the SAME stack the render paints, so a name the map actually
     // draws is never reported unavailable.
     const available = glyph ? glyphAvailable(glyph, panelPrefix) : false;
@@ -319,7 +318,9 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
       glyphBox.innerHTML = `<span class="${CONST.CLASSES.STYLE_ICON_UNAVAILABLE_GLYPH}" aria-hidden="true"></span>`;
       nameBox.textContent = value;
       const hint = (
-        authorInvalid ? ui.T("style_icon_invalid") : ui.T("style_icon_unavailable")
+        authorInvalid
+          ? ui.translate("style_icon_invalid")
+          : ui.translate("style_icon_unavailable")
       ).replace("{name}", value);
       trigger.title = hint;
       trigger.setAttribute("aria-label", hint);
@@ -342,14 +343,18 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
       // is non-null, so value is non-null and the unavailable branch above owns it.)
       // Clear the stale glyph preview for the author-original state.
       glyphBox.replaceChildren();
-      nameBox.textContent = ui.T("style_icon_original");
-      trigger.title = ui.T("style_icon_original");
+      nameBox.textContent = ui.translate("style_icon_original");
+      trigger.title = ui.translate("style_icon_original");
       trigger.classList.remove(CONST.CLASSES.STYLE_ICON_TRIGGER_UNAVAILABLE);
     }
   };
   renderTrigger();
 
-  const row = formRow(ui.T("style_icon"), trigger, CONST.CLASSES.STYLE_ICON_ROW);
+  const row = formRow(
+    ui.translate("style_icon"),
+    trigger,
+    CONST.CLASSES.STYLE_ICON_ROW,
+  );
   row.dataset.styleDim = "icon";
   // The URL-mode color-row sync reaches the sibling color rows through this
   // row's panel root, so keep the live element where the sync can read it.
@@ -439,11 +444,11 @@ const buildGlyphGrid = (
   // (the panel's own prefix), so a picked glyph always previews what the
   // panel would paint. A layer-author prefix does NOT reach the grid: the
   // grid is a control-surface shortcut, not a per-layer render.
-  const gridPrefix: GlyphPrefix = coerceGlyphPrefix(ui.config.icon_prefix);
+  const gridPrefix: GlyphPrefix = coerceGlyphPrefix(ui.config.iconPrefix);
   const grid = dom.el("div", {
     class: CONST.CLASSES.STYLE_ICON_GRID,
     role: "grid",
-    "aria-label": ui.T("style_icon"),
+    "aria-label": ui.translate("style_icon"),
   }) as HTMLElement;
   const cells: HTMLButtonElement[] = [];
 

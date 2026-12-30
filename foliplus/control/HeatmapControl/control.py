@@ -10,11 +10,11 @@ from typing import Annotated
 
 from foliplus._config_schema import FOLDER_ARG, ZOOM_RANGE_ARG
 from foliplus._declaration import (
-    normalize_declared_filter,
+    normalize_control_filter,
     normalize_folder,
     normalize_zoom_range,
 )
-from foliplus._typing import ControlPosition, Fraction, PositiveInt
+from foliplus._typing import ControlPosition, PositiveInt, UnitInterval
 from foliplus._validate import Bound, validate
 from foliplus.BaseControl import PANEL_OPEN_DEFAULT, BaseControl
 from foliplus.locale import LocaleConfig
@@ -120,7 +120,7 @@ class HeatmapControl(BaseControl):
     fill_opacity : float, default 0.7
         Hexagon fill opacity, between 0.0 and 1.0.
 
-    label_show : bool, default True
+    is_label_shown : bool, default True
         Whether to show the aggregated value as a label at each hex center.
 
     label_color : str, default "#fff"
@@ -129,7 +129,7 @@ class HeatmapControl(BaseControl):
     label_size : int, default 11
         Label font size (px), clamped to the ``foliplus._declaration.label`` bounds.
 
-    label_format : NumberFormat, default "auto"
+    label_format : NumberStyle, default "auto"
         Number format for hexagon value labels (alias in ``_declaration.label``):
 
         - ``"auto"``: locale-native compact notation (en ``10K``, zh ``1.2万``);
@@ -141,7 +141,7 @@ class HeatmapControl(BaseControl):
 
         ``"int"``, ``"comma"``, and ``"percent"`` are locale-agnostic.
 
-    collapse_on_outside : bool, default True
+    is_collapsed_on_outside : bool, default True
         Whether a press outside the panel collapses it.
 
     folder : str, optional
@@ -160,7 +160,7 @@ class HeatmapControl(BaseControl):
         zoom range, warns once and is treated as undeclared (the control stays
         visible) — never as a declaration that hides it everywhere.
 
-    panel_open : bool, default False
+    is_panel_open : bool, default False
         Initial open state of the panel, when the control has one. A stored
         user choice wins over it (intent > declared > author).
 
@@ -261,22 +261,22 @@ class HeatmapControl(BaseControl):
         method: METHOD = "jenks",
         num_classes: Annotated[int, Bound(2, 9)] = 6,
         color_scheme: str = "Reds",
-        schemes: SCHEMES_ARG = DEFAULT_SCHEMES,
+        schemes: SCHEMES_ARG = list(DEFAULT_SCHEMES),
         border_color: str = "#333333",
         border_weight: Annotated[float, Bound(0.0, None)] = 1.5,
-        border_opacity: Fraction = 0.9,
-        fill_opacity: Fraction = 0.7,
-        label_show: bool = True,
+        border_opacity: UnitInterval = 0.9,
+        fill_opacity: UnitInterval = 0.7,
+        is_label_shown: bool = True,
         label_color: str = "#fff",
         label_size: PositiveInt = 11,
         label_format: LABEL_FORMAT = "auto",
-        collapse_on_outside: bool = True,
+        is_collapsed_on_outside: bool = True,
         zoom_range: ZOOM_RANGE_ARG = None,
         folder: FOLDER_ARG = None,
-        panel_open: bool = PANEL_OPEN_DEFAULT,
+        is_panel_open: bool = PANEL_OPEN_DEFAULT,
         locale: str | LocaleConfig | None = None,
     ):
-        super().__init__(position=position, panel_open=panel_open, locale=locale)
+        super().__init__(position=position, is_panel_open=is_panel_open, locale=locale)
         self.layer = layer
         self.agg = agg
         self.field = field
@@ -291,7 +291,7 @@ class HeatmapControl(BaseControl):
         # list of value names (the list form, which belongs to MeasureControl)
         # raises ValueError; a data-shaped problem warns and drops the
         # declaration instead of filtering to nothing.
-        self.filter = normalize_declared_filter(
+        self.filter = normalize_control_filter(
             filter,
             owner="HeatmapControl",
             kind="range",
@@ -302,16 +302,19 @@ class HeatmapControl(BaseControl):
         self.method = method
         self.num_classes = num_classes
         self.color_scheme = color_scheme
-        self.schemes = schemes
+        # The instance owns its scheme list: the default is the read-only
+        # DEFAULT_SCHEMES, and a caller's list must not be shared back into a
+        # later constructor or the constant.
+        self.schemes = list(schemes)
         self.border_color = border_color
         self.border_weight = border_weight
         self.border_opacity = border_opacity
         self.fill_opacity = fill_opacity
-        self.label_show = label_show
+        self.is_label_shown = is_label_shown
         self.label_color = label_color
         self.label_size = label_size
         self.label_format = label_format
-        self.collapse_on_outside = collapse_on_outside
+        self.is_collapsed_on_outside = is_collapsed_on_outside
         # The author writes zoom_range={"min": ..., "max": ...}; CONF carries
         # the normalized {min, max} under the shared `zoom_range` key. Invalid
         # declarations warn once and stay None (the control is not hidden).

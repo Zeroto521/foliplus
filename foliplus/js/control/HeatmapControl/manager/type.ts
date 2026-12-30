@@ -27,7 +27,7 @@ interface PointLayerInfo {
 }
 
 type HeatmapManagerEnv = {
-  readonly T: (key: string) => string;
+  readonly translate: (key: string) => string;
   readonly log: Logger;
   /** The control's narrowed CONFIG. Optional so unit tests can build a manager
    *  without one (they fall back to the IIFE global, as before). */
@@ -45,7 +45,7 @@ type FilterResetScope = "source" | "all";
 interface HeatmapHost {
   cache: HeatmapCache;
   map: L.Map;
-  T: (key: string) => string;
+  translate: (key: string) => string;
   readonly log: Logger;
   readonly config: ConfigHeatmap;
   events: EventBus;
@@ -66,7 +66,7 @@ interface HeatmapHost {
   numClasses: number;
   borderWeight: number;
   borderColor: string;
-  labelShow: boolean;
+  isLabelShown: boolean;
   labelColor: string;
   labelSize: number;
   labelFormat: NumberStyle;

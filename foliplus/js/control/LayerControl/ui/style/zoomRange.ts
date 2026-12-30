@@ -100,8 +100,8 @@ const syncZoomRangeRow = (
   const outOfRange = current < min || current > max;
   row.classList.toggle(CONST.CLASSES.STYLE_ZOOM_RANGE_OUT_OF_RANGE, outOfRange);
   row.title = outOfRange
-    ? ui.T("style_zoom_range_out_of_range").replace("{zoom}", String(current))
-    : ui.T("style_zoom_range_current").replace("{zoom}", String(current));
+    ? ui.translate("style_zoom_range_out_of_range").replace("{zoom}", String(current))
+    : ui.translate("style_zoom_range_current").replace("{zoom}", String(current));
 };
 
 /** Resolve the row's [min, max] endpoints through the core read seam
@@ -152,7 +152,11 @@ const buildZoomRangeRow = (ui: LayerUI, layerId: string): HTMLElement => {
       class: `${PANEL_CLASS.FORM_ROW} ${CONST.CLASSES.STYLE_ZOOM_RANGE_ROW}`,
       [STYLE_DIM_ATTR]: DIM.ZOOM_RANGE,
     },
-    dom.el("label", { class: PANEL_CLASS.FORM_LABEL }, ui.T("style_zoom_range")),
+    dom.el(
+      "label",
+      { class: PANEL_CLASS.FORM_LABEL },
+      ui.translate("style_zoom_range"),
+    ),
     dom.el("div", { class: PANEL_CLASS.FORM_CONTROL }, host),
   );
 
@@ -161,8 +165,11 @@ const buildZoomRangeRow = (ui: LayerUI, layerId: string): HTMLElement => {
     max: mapMax,
     step: 1,
     value: [min, max],
-    label: ui.T("style_zoom_range"),
-    labels: [ui.T("style_zoom_range_min"), ui.T("style_zoom_range_max")],
+    label: ui.translate("style_zoom_range"),
+    labels: [
+      ui.translate("style_zoom_range_min"),
+      ui.translate("style_zoom_range_max"),
+    ],
     values: { min: String(mapMin), max: String(mapMax) },
     marks: [
       { at: mapMin, tone: "limit" },

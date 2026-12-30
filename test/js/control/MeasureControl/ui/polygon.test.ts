@@ -271,7 +271,7 @@ describe("attachPolygonUi", () => {
 
     expect(onDelete).not.toHaveBeenCalled();
     expect(iconEl.title).toBe("Delete measurement");
-    expect(mgr.T).toHaveBeenCalledWith("del_all");
+    expect(mgr.translate).toHaveBeenCalledWith("del_all");
 
     const clickCalls = survivor.on.mock.calls.filter(
       (c: unknown[]) => c[0] === "click",

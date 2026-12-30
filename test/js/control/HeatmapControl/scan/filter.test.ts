@@ -534,7 +534,7 @@ function setupWithPoints(
   m.numClasses = 6;
   m.method = "jenks";
   m.scheme = "Reds";
-  m.labelShow = false;
+  m.isLabelShown = false;
   vi.spyOn(m, "redrawHeatmap").mockImplementation(() => {});
   const container = document.createElement("div");
   Object.defineProperties(container, {

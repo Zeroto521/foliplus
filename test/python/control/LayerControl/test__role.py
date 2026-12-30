@@ -91,32 +91,34 @@ class TestNormalizeRoleDefaults:
 
     def test_basic_entries_round_trip(self) -> None:
         result = normalize_role_defaults(
-            {"overlay": {"folded": True}, "base": {"folded": False}}
+            {"overlay": {"is_folded": True}, "base": {"is_folded": False}}
         )
-        assert result == {"overlay": {"folded": True}, "base": {"folded": False}}
+        assert result == {"overlay": {"is_folded": True}, "base": {"is_folded": False}}
 
     def test_missing_section_becomes_empty_mapping(self) -> None:
-        result = normalize_role_defaults({"overlay": {"folded": True}})
-        assert result == {"overlay": {"folded": True}, "base": {}}
+        result = normalize_role_defaults({"overlay": {"is_folded": True}})
+        assert result == {"overlay": {"is_folded": True}, "base": {}}
 
     def test_unknown_section_is_ignored(self) -> None:
         with pytest.warns(UserWarning, match="unknown role"):
-            result = normalize_role_defaults({"bogus": {"folded": True}})
+            result = normalize_role_defaults({"bogus": {"is_folded": True}})
         assert result == {"overlay": {}, "base": {}}
 
     def test_unknown_key_rejects_the_entry(self) -> None:
         with pytest.warns(UserWarning, match=r"unknown key\(s\)"):
-            result = normalize_role_defaults({"overlay": {"folded": True, "extra": 1}})
+            result = normalize_role_defaults(
+                {"overlay": {"is_folded": True, "extra": 1}}
+            )
         assert result == {"overlay": {}, "base": {}}
 
     def test_non_bool_folded_warns_and_treats_as_expanded(self) -> None:
         with pytest.warns(UserWarning, match="expected a bool"):
-            result = normalize_role_defaults({"overlay": {"folded": "yes"}})
+            result = normalize_role_defaults({"overlay": {"is_folded": "yes"}})
         assert result == {"overlay": {}, "base": {}}
 
     def test_section_value_must_be_a_mapping(self) -> None:
         with pytest.warns(UserWarning, match="expected a mapping"):
-            result = normalize_role_defaults({"overlay": [{"folded": True}]})
+            result = normalize_role_defaults({"overlay": [{"is_folded": True}]})
         assert result == {"overlay": {}, "base": {}}
 
     def test_section_value_non_mapping_warns_and_is_ignored(self) -> None:
@@ -138,10 +140,10 @@ class TestLayerControlRolesConfig:
 
     def test_roles_serialises_into_config(self) -> None:
 
-        ctrl = LayerControl(roles={"overlay": {"folded": True}})
+        ctrl = LayerControl(roles={"overlay": {"is_folded": True}})
         cfg = ctrl._build_config()
         assert cfg["roles"] == {
-            "overlay": {"folded": True},
+            "overlay": {"isFolded": True},
             "base": {},
         }
 

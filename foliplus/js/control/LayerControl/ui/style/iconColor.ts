@@ -131,7 +131,7 @@ const applyIconColorToLayer = (ui: LayerUI, layerId: string): void => {
     color,
     glyph,
     hasOpacity ? opacityIntent : (declared?.colorOpacity ?? undefined),
-    coerceGlyphPrefix(ui.config.icon_prefix),
+    coerceGlyphPrefix(ui.config.iconPrefix),
     declaredIconSizeOf(layer, layerId),
   );
 };
@@ -205,7 +205,7 @@ const resetLayerIconColor = (ui: LayerUI, layerId: string): void => {
       declaredOrAuthorColor ?? "#ffffff",
       glyph,
       declared.colorOpacity,
-      coerceGlyphPrefix(ui.config.icon_prefix),
+      coerceGlyphPrefix(ui.config.iconPrefix),
       declaredIconSizeOf(layer, layerId),
     );
     return;
@@ -218,7 +218,7 @@ const resetLayerIconColor = (ui: LayerUI, layerId: string): void => {
       declaredOrAuthorColor,
       glyph,
       undefined,
-      coerceGlyphPrefix(ui.config.icon_prefix),
+      coerceGlyphPrefix(ui.config.iconPrefix),
       declaredIconSizeOf(layer, layerId),
     );
   } else {
@@ -231,7 +231,7 @@ const resetLayerIconColor = (ui: LayerUI, layerId: string): void => {
         "#ffffff",
         glyph,
         undefined,
-        coerceGlyphPrefix(ui.config.icon_prefix),
+        coerceGlyphPrefix(ui.config.iconPrefix),
         declaredIconSizeOf(layer, layerId),
       );
     }
@@ -256,7 +256,7 @@ const buildIconColorRow = (ui: LayerUI, layerId: string): HTMLElement | null => 
   const value = current ?? authorHex ?? "#ffffff";
   const input = colorInput({
     value,
-    ariaLabel: ui.T("style_icon_color"),
+    ariaLabel: ui.translate("style_icon_color"),
   }) as HTMLInputElement;
   const storedOpacity = ui.intentStore.getNumber(layerId, INTENT.ICON_COLOR_OPACITY);
   // The row's opacity is the user intent, else the author-declared glyph alpha
@@ -271,12 +271,12 @@ const buildIconColorRow = (ui: LayerUI, layerId: string): HTMLElement | null => 
     max: 100,
     step: 1,
     className: CONST.CLASSES.STYLE_ICON_COLOR_OPACITY_NUMBER,
-    ariaLabel: withUnit(ui.T("style_icon_color_opacity"), unitOf(ui._, "pct")),
+    ariaLabel: withUnit(ui.translate("style_icon_color_opacity"), unitOf(ui._, "pct")),
     unitSuffix: unitOf(ui._, "pct"),
   });
   const opacityInput = opacityGroup.querySelector("input") as HTMLInputElement;
   const row = formRow(
-    ui.T("style_icon_color"),
+    ui.translate("style_icon_color"),
     inlineControls(input, opacityGroup),
     CONST.CLASSES.STYLE_ICON_COLOR_ROW,
   );

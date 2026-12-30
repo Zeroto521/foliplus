@@ -102,6 +102,13 @@ class FieldSpec:
         drift apart. ``None`` uses the parameter name. The `_config_fields` tuple
         and the generated schema both use the CONFIG key, which is the name
         ``_build_config`` resolves with ``getattr``.
+
+    value_dict
+        The field's value is a value dict whose keys are *not* wire keys —
+        they are names the author chose (``provider_config.base_url``). The
+        wire recursor (:func:`foliplus._config_schema.wire_value`) skips such
+        a value, so its keys keep the snake_case spelling the shape grammar
+        declares instead of being camelCased like the rest of the payload.
     """
 
     ts: str = ""
@@ -115,6 +122,7 @@ class FieldSpec:
     shape: Any = None
     name: str | None = None
     config_key: str | None = None
+    value_dict: bool = False
 
     def __post_init__(self) -> None:
         if self.shape is not None:
@@ -195,7 +203,7 @@ def render_ts_type(spec: FieldSpec) -> str:
     return base
 
 
-COMMON: ControlSchema = {
+COMMON_SCHEMA: ControlSchema = {
     "name": FieldSpec("string", note="Control class name (Python self._name)."),
     "position": FieldSpec(
         "ControlPosition", optional=True, note="Leaflet control position."
@@ -218,7 +226,7 @@ COMMON: ControlSchema = {
 # alias it is declared with (see ``foliplus/_typing.py``).
 
 # Bare Python type → TS tag, for annotations the reflector can decide alone.
-PRIMITIVES: dict[type, str] = {
+PRIMITIVE_TAGS: dict[type, str] = {
     str: "string",
     bool: "bool",
     int: "number",
@@ -237,7 +245,7 @@ DICT_TAGS: dict[tuple[type, ...], str] = {
 
 # ``BaseControl.__init__`` parameters that are the base class's job. A
 # subclass that redeclares one in its own signature does not export it as a
-# CONFIG field — it is already covered by :data:`COMMON`.
+# CONFIG field — it is already covered by :data:`COMMON_SCHEMA`.
 COMMON_PARAMS: frozenset[str] = frozenset({"position", "locale"})
 
 
@@ -255,7 +263,7 @@ def field_spec_in(*args: Any) -> FieldSpec | None:
     return None
 
 
-def evaluate(arg: Any) -> Any:
+def resolve_union_branch(arg: Any) -> Any:
     """Resolve one ``Union`` branch that may still be a string.
 
     With `from __future__ import annotations` the branch of a spelled-out union
@@ -298,6 +306,6 @@ def is_nullable(hint: Any) -> bool:
         return is_nullable(get_args(hint)[0])
     if origin not in (Union, UnionType):
         return False
-    branches = [evaluate(a) for a in get_args(hint)]
+    branches = [resolve_union_branch(a) for a in get_args(hint)]
     non_null = [a for a in branches if a is not type(None)]
     return len(non_null) == 1 and len(non_null) != len(branches)

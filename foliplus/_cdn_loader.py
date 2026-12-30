@@ -9,10 +9,10 @@ from pathlib import Path
 
 CDN_PATH = Path(__file__).parent / "cdn.json"
 
-_CdnSignature = tuple[str, int, int]
+_CdnStamp = tuple[str, int, int]
 
 
-def _cdn_signature() -> _CdnSignature:
+def _cdn_stamp() -> _CdnStamp:
     """Cheap fingerprint of the CDN source file for the process cache.
 
     The resolved path keeps a swapped file from reusing another file's entry;
@@ -23,11 +23,11 @@ def _cdn_signature() -> _CdnSignature:
 
 
 @lru_cache(maxsize=8)
-def _load_all_cached(signature: _CdnSignature) -> dict[str, dict[str, str]]:
+def _load_all_cached(stamp: _CdnStamp) -> dict[str, dict[str, str]]:
     """Parse cdn.json once per source fingerprint, bounded for long processes."""
     # cdn.json is a controlled source file, not a user-input boundary; the
     # annotation narrows json.loads's Any to the declared shape.
-    source = Path(signature[0]).read_text(encoding="utf-8")
+    source = Path(stamp[0]).read_text(encoding="utf-8")
     data: dict[str, dict[str, str]] = json.loads(source)
     return data
 
@@ -38,7 +38,7 @@ def load_all() -> dict[str, dict[str, str]]:
     Callers cannot mutate the cached dict, and a file change is visible without
     a manual cache clear.
     """
-    cached = _load_all_cached(_cdn_signature())
+    cached = _load_all_cached(_cdn_stamp())
     return {name: dict(entries) for name, entries in cached.items()}
 
 

@@ -19,7 +19,7 @@ class MeasureStore {
   private counter = 0;
   private readonly map: L.Map;
   private readonly config: ConfigMeasure;
-  private readonly T: (key: string) => string;
+  private readonly translate: (key: string) => string;
   private readonly onContentChanged: () => void;
   private hasWarned = false;
   private readonly record: MeasureRecord;
@@ -27,7 +27,7 @@ class MeasureStore {
   constructor(map: L.Map, env: ControlEnv, onContentChanged: () => void) {
     this.map = map;
     this.config = env.config as ConfigMeasure;
-    this.T = env.T;
+    this.translate = env.translate;
     this.onContentChanged = onContentChanged;
     // The component codec joins the generic record: the kernel owns the
     // authority, the queue and the one write; this store owns the list.
@@ -80,9 +80,14 @@ class MeasureStore {
     // reload-restorable copy is lost.
     if (!this.record.write(this.list) && !this.hasWarned) {
       this.hasWarned = true;
-      this.map.foliplus?.hint.set(this.config.name, "", this.T("err_not_saved"), {
-        duration: HINT_DURATION.PERSIST,
-      });
+      this.map.foliplus?.hint.set(
+        this.config.name,
+        "",
+        this.translate("err_not_saved"),
+        {
+          duration: HINT_DURATION.PERSIST,
+        },
+      );
     }
     this.emitCount();
   }

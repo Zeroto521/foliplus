@@ -67,7 +67,7 @@ class MarkerMode extends MeasureMode {
           m.lng = latlng.lng;
           m.lat = latlng.lat;
         });
-        const code = mgr.config.locale_code;
+        const code = mgr.config.localeCode;
         // onEnd is a sync callback (bindNodeDrag doesn't await it), so the
         // geocode runs as a detached fire-and-forget chain. Swallow rejections
         // to keep a failed lookup from surfacing as an unhandled rejection.
@@ -162,7 +162,7 @@ class MarkerMode extends MeasureMode {
     const delMarker = mountMeasureDelIcon(
       mgr.layers,
       at,
-      { title: mgr.T("del_tooltip"), iconAnchor: DEL_ICON_MARKER_ANCHOR },
+      { title: mgr.translate("del_tooltip"), iconAnchor: DEL_ICON_MARKER_ANCHOR },
       onDelete,
     );
 
@@ -201,12 +201,12 @@ class MarkerMode extends MeasureMode {
       data.lng!,
       data.lat!,
       data.address ?? null,
-      mgr.T("popup_title"),
-      mgr.T("popup_loading"),
-      mgr.T("popup_loc_label"),
-      mgr.T("popup_addr_label"),
+      mgr.translate("popup_title"),
+      mgr.translate("popup_loading"),
+      mgr.translate("popup_loc_label"),
+      mgr.translate("popup_addr_label"),
       mgr._("foliplus.close_label"),
-      mgr.config.locale_code,
+      mgr.config.localeCode,
       null,
       mgr.layers.mainLayer,
       addr => {
@@ -277,12 +277,12 @@ class MarkerMode extends MeasureMode {
       lngNum,
       latNum,
       null,
-      this.T("popup_title"),
-      this.T("popup_loading"),
-      this.T("popup_loc_label"),
-      this.T("popup_addr_label"),
+      this.translate("popup_title"),
+      this.translate("popup_loading"),
+      this.translate("popup_loc_label"),
+      this.translate("popup_addr_label"),
       this._("foliplus.close_label"),
-      this.config.locale_code,
+      this.config.localeCode,
       null,
       this.layers.mainLayer,
       addr => {
