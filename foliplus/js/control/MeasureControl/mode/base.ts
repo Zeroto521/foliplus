@@ -141,8 +141,8 @@ class PreviewMode extends MeasureMode {
 
   /** Remove a specific preview layer. */
   removePreview(layer: L.Layer): void {
-    const idx = this.previewLayers.indexOf(layer);
-    if (idx !== -1) this.previewLayers.splice(idx, 1);
+    const index = this.previewLayers.indexOf(layer);
+    if (index !== -1) this.previewLayers.splice(index, 1);
     this.layers.removeLayer(layer);
   }
 

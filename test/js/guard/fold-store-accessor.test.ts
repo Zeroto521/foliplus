@@ -32,11 +32,11 @@ const ALLOWED: Record<string, string> = {
 
 /** Raw fold-store member access: reaching into the ListPanel store. */
 const RAW =
-  /\bui\.listPanel\.(foldedRoles|foldedFolders|authorFoldedFolders|authorDefaultFoldedRoles)\b/;
+  /\bui\.listPanel\.(foldedRoles|foldedFolders|authorFoldedFolders|authorFoldedRoles)\b/;
 
 /** The destructuring form of the same read: it never spells the member path. */
 const RAW_DESTRUCTURE =
-  /\{[^}]*\b(foldedRoles|foldedFolders|authorFoldedFolders|authorDefaultFoldedRoles)\b[^}]*\}\s*=\s*ui\.listPanel/;
+  /\{[^}]*\b(foldedRoles|foldedFolders|authorFoldedFolders|authorFoldedRoles)\b[^}]*\}\s*=\s*ui\.listPanel/;
 
 const sourceRecord = (): Record<string, string> => Object.fromEntries(SOURCES);
 
@@ -112,7 +112,7 @@ describe("fold store accessor", () => {
       "foldedRoles",
       "foldedFolders",
       "authorFoldedFolders",
-      "authorDefaultFoldedRoles",
+      "authorFoldedRoles",
     ]) {
       expect(owner).toContain(`${name}:`);
     }

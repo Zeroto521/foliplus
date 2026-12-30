@@ -49,7 +49,7 @@ interface RowCell {
    * whether a base layer counts as visible for the color-basemap fallback.
    * Nothing paints it; see `rowView`.
    */
-  shown: boolean;
+   isShown: boolean;
   /** Formatted feature count, or "" when the layer publishes none. */
   countText: string;
   /** The type icon's markup, or "" when nothing should be painted. */
@@ -59,14 +59,14 @@ interface RowCell {
    *  panel's "点图层/Point Layer" wording. */
   titleTypeLabel?: string;
   /** True when the row's owner reports a committed filter (kept < total). */
-  filtered?: boolean;
+   isFiltered?: boolean;
   /** Hover title used while filtered: kept / total filtered · type. */
   filterTitle?: string;
   /** Hover title for a group row: N visible / M sub-layers. */
   groupTooltip?: string;
   /** True when the row is a layer group shown as one row (drives the noun its
    *  sentences use and the grouping weight of its name). */
-  group?: boolean;
+   isGroup?: boolean;
 }
 
 /** What one row element should look like. */
@@ -78,7 +78,7 @@ interface RowView {
   typeSvg: string;
   typeLabel: string;
   /** Whether the count is filter-narrowed (funnel + accent + exact count). */
-  filtered: boolean;
+   isFiltered: boolean;
   /** The funnel glyph prefixed to a filtered count, or "". */
   countIconSvg: string;
   /** The row's hover tooltip: "count  type" or the filtered sentence. */
@@ -100,11 +100,11 @@ interface RowLabels {
  *
  *  `active` is `isChecked` and nothing else. The highlight is the checkbox's own
  *  decoration, so a row the policy is hiding (outside its stored zoom range)
- *  still reads as checked. Gating it on `shown` lost the highlight whenever the
+ *  still reads as checked. Gating it on `isShown` lost the highlight whenever the
  *  range excluded the current zoom, so a checked row looked unchecked — as if
  *  the user had hidden it, which the policy alone was doing. The range's own
  *  state is signalled in the style panel, not on the row; the policy fact still
- *  reaches the panel logic as `cell.shown`.
+ *  reaches the panel logic as `cell.isShown`.
  */
 const rowView = (cell: RowCell, labels: RowLabels): RowView => ({
   isChecked: cell.isChecked,
@@ -113,11 +113,11 @@ const rowView = (cell: RowCell, labels: RowLabels): RowView => ({
   countText: cell.countText,
   typeSvg: cell.typeSvg,
   typeLabel: cell.typeLabel,
-  filtered: Boolean(cell.filtered),
-  countIconSvg: cell.filtered ? SVGs.ICON_FILTER : "",
+  isFiltered: Boolean(cell.isFiltered),
+  countIconSvg: cell.isFiltered ? SVGs.ICON_FILTER : "",
   title: cell.groupTooltip
     ? cell.groupTooltip
-    : cell.filtered
+    : cell.isFiltered
       ? (cell.filterTitle ?? cell.titleTypeLabel ?? cell.typeLabel)
       : countLabelTitle(cell.countText, cell.titleTypeLabel ?? cell.typeLabel),
 });
@@ -246,7 +246,7 @@ const buildRowCell = (ui: LayerUI, layerInfo: LayerRecord): RowCell => {
   // the full report ("2,500 / 6,000 filtered · 点"), never the layer name.
   const filterModel =
     typeof layerInfo.filterProvider === "function" ? layerInfo.filterProvider() : null;
-  const filtered = Boolean(filterModel?.filter);
+  const isFiltered = Boolean(filterModel?.filter);
   // A group's count column is its DIRECT child count (sub-layers), not a
   // deep feature census — the row says "3 layers", not "12 features". A logical
   // layer backed by a group with a featureCountProvider keeps the provider
@@ -267,7 +267,7 @@ const buildRowCell = (ui: LayerUI, layerInfo: LayerRecord): RowCell => {
     isGroup && totalChildren != null && visibleChildren != null
       ? countTooltip(ui, "sub_layers_count_tooltip", visibleChildren, totalChildren)
       : "";
-  const rawCount = filtered
+  const rawCount = isFiltered
     ? filterModel!.kept
     : groupCount != null
       ? groupCount
@@ -280,7 +280,7 @@ const buildRowCell = (ui: LayerUI, layerInfo: LayerRecord): RowCell => {
       : rawCount != null
         ? formatNumber(rawCount as number, "auto", ui.config.localeCode)
         : "";
-  const filterTitle = filtered
+  const filterTitle = isFiltered
     ? ui
         .translate("filter_row_title")
         .replace(
@@ -297,7 +297,7 @@ const buildRowCell = (ui: LayerUI, layerInfo: LayerRecord): RowCell => {
     id: layerInfo.id,
     name: displayName(ui, layerInfo.id),
     isChecked,
-    filtered,
+    isFiltered,
     filterTitle,
     groupTooltip,
     // Read the projection: focus overrides the range, the range never
@@ -305,12 +305,12 @@ const buildRowCell = (ui: LayerUI, layerInfo: LayerRecord): RowCell => {
     // removing them from the map, so while it holds every checked layer is
     // on screen regardless of its range. The policy write side reads the
     // same projection, so the formula has one home.
-    shown: projectLayer(ui, layerInfo).effectiveShown,
+    isShown: projectLayer(ui, layerInfo).effectiveShown,
     countText,
     typeSvg: type.svg,
     typeLabel,
     titleTypeLabel,
-    group: isGroup,
+    isGroup,
   };
 };
 
@@ -346,9 +346,9 @@ const applyRowView = (ui: LayerUI, item: HTMLElement, cell: RowCell): void => {
   item.classList.toggle(CONST.CLASSES.ACTIVE, view.active);
   // A group row is a grouping, not an item: its name reads one weight
   // heavier than a leaf's, and its sentences call it a layer group.
-  item.classList.toggle(CONST.CLASSES.GROUP_ROW, Boolean(cell.group));
+  item.classList.toggle(CONST.CLASSES.GROUP_ROW, Boolean(cell.isGroup));
   const moreBtn = item.querySelector<HTMLElement>(`.${CONST.CLASSES.MORE_BTN}`);
-  if (moreBtn && cell.group) {
+  if (moreBtn && cell.isGroup) {
     const label = withNoun(ui, "more_tooltip", ROW_NOUN.GROUP);
     moreBtn.title = label;
     moreBtn.setAttribute("aria-label", label);
@@ -356,8 +356,8 @@ const applyRowView = (ui: LayerUI, item: HTMLElement, cell: RowCell): void => {
 
   const countCol = item.querySelector<HTMLElement>(CONST.SEL.COUNT_COL);
   if (countCol) {
-    countCol.classList.toggle(CONST.CLASSES.COUNT_FILTERED, view.filtered);
-    if (view.filtered) {
+    countCol.classList.toggle(CONST.CLASSES.COUNT_FILTERED, view.isFiltered);
+    if (view.isFiltered) {
       // Funnel first, then the compact kept count. innerHTML is the funnel's
       // own module SVG (never a caller string), same as the type column.
       // dom-exempt: module-owned count SVG plus text, no assembled attributes
@@ -379,7 +379,7 @@ const applyRowView = (ui: LayerUI, item: HTMLElement, cell: RowCell): void => {
     // mirror the row title so hover/AT read the same numbers. Set the
     // attribute only when it carries text: an empty title attribute would
     // swallow the row title on hover instead of letting it bubble.
-    if (view.filtered) countCol.title = view.title;
+    if (view.isFiltered) countCol.title = view.title;
     else countCol.removeAttribute("title");
     countCol.setAttribute("aria-label", view.title);
   }
@@ -394,7 +394,7 @@ const applyRowView = (ui: LayerUI, item: HTMLElement, cell: RowCell): void => {
       // A group row's icon names the row the way a folder's and a role's
       // do (count · what it is). A leaf row needs no icon title: its row title
       // already carries the same sentence and bubbles to the icon.
-      if (cell.group) {
+      if (cell.isGroup) {
         typeCol.title = countLabelTitle(cell.countText, ui.translate("noun_group"));
       }
     }

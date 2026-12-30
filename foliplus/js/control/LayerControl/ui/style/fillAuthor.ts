@@ -2,7 +2,7 @@
 // Author-paint readouts shared by the fill facade and both fill modes.
 //
 // `authorFill` reads the author's fill record from the layer registry;
-// `paintsPerFeatureFill` answers whether the author painted per feature (the
+// `isPerFeatureFill` answers whether the author painted per feature (the
 // gate for the original-colors mode); `methodLabel` names one classification
 // method in the locale vocabulary. These three are the only author-paint
 // readouts the facade, the original mode and the value mode all read — they are
@@ -26,7 +26,7 @@ const authorFill = (ui: LayerUI, layerId: string): AuthorFill | null =>
  *  (per-feature author colors are recognised for geopandas explore layers
  *  only). This is what offers the "Original colors" mode at all; whether the
  *  layer is currently shown in it is {@link displayFillMode}'s question. */
-const paintsPerFeatureFill = (ui: LayerUI, layerId: string): boolean =>
+const isPerFeatureFill = (ui: LayerUI, layerId: string): boolean =>
   authorFill(ui, layerId)?.perFeature === true;
 
 /** Whether the layer is a solid-color basemap: a base layer whose fill is the
@@ -63,6 +63,6 @@ const methodLabel = (ui: LayerUI, method: ValueConfig["method"]): string => {
   }
 };
 
-export { authorFill, isColorBasemap, paintsPerFeatureFill, methodLabel };
+export { authorFill, isColorBasemap, isPerFeatureFill, methodLabel };
 
 export type { AuthorFill };

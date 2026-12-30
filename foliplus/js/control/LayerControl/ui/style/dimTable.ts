@@ -29,7 +29,7 @@ const log = createLogger(() => CONFIG.name);
  *  "not-none" means anything but `"none"` (a pane projection still counts).
  *  `capSlot` is the LayerCapabilities key the dimension reads (not always
  *  the same word as the dim: border reads `stroke`).
- *  `delegatedOwned` is true when the delegated component (Heatmap /
+ *  `isDelegatedOwned` is true when the delegated component (Heatmap /
  *  Measure) renders the dim itself, so the delegated drawer excludes it —
  *  the delegated drawer keeps only the LayerControl-owned rows. */
 interface StyleDimSpec {
@@ -37,7 +37,7 @@ interface StyleDimSpec {
   role: "layer" | "label";
   tier: "native" | "not-none";
   capSlot: keyof LayerCapabilities;
-  delegatedOwned: boolean;
+  isDelegatedOwned: boolean;
 }
 
 /** The core dimension keys this panel decides for: every entry of the core
@@ -82,47 +82,47 @@ const PANEL_FACT = {
   [DIM.ICON]: {
     role: PANEL_ROLE.LAYER,
     tier: "native",
-    delegatedOwned: true,
+    isDelegatedOwned: true,
   },
   [DIM.ICON_COLOR]: {
     role: PANEL_ROLE.LAYER,
     tier: "native",
-    delegatedOwned: true,
+    isDelegatedOwned: true,
   },
   [DIM.MARKER_COLOR]: {
     role: PANEL_ROLE.LAYER,
     tier: "native",
-    delegatedOwned: true,
+    isDelegatedOwned: true,
   },
   [DIM.FILL]: {
     role: PANEL_ROLE.LAYER,
     tier: "native",
-    delegatedOwned: true,
+    isDelegatedOwned: true,
   },
   [DIM.SIZE]: {
     role: PANEL_ROLE.LAYER,
     tier: "native",
-    delegatedOwned: true,
+    isDelegatedOwned: true,
   },
   [DIM.BORDER]: {
     role: PANEL_ROLE.LAYER,
     tier: "native",
-    delegatedOwned: true,
+    isDelegatedOwned: true,
   },
   [DIM.OPACITY]: {
     role: PANEL_ROLE.LAYER,
     tier: "not-none",
-    delegatedOwned: false,
+    isDelegatedOwned: false,
   },
   [DIM.ZOOM_RANGE]: {
     role: PANEL_ROLE.LAYER,
     tier: "not-none",
-    delegatedOwned: false,
+    isDelegatedOwned: false,
   },
   [DIM.LABEL]: {
     role: PANEL_ROLE.LABEL,
     tier: "not-none",
-    delegatedOwned: false,
+    isDelegatedOwned: false,
   },
   visible: null,
   name: null,
@@ -177,7 +177,7 @@ const dimsInRole = (
 /** The delegated drawer's rows: LayerControl-owned layer-role dims only
  *  (delegated.ts consumer). */
 const DELEGATED_DIM_ORDER: readonly string[] = STYLE_DIM_TABLE.filter(
-  d => !d.delegatedOwned && d.role === PANEL_ROLE.LAYER,
+  d => !d.isDelegatedOwned && d.role === PANEL_ROLE.LAYER,
 ).map(d => d.key);
 
 /** Project a capability record into the StyleCapability.dims boolean map

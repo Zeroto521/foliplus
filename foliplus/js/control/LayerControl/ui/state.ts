@@ -69,7 +69,7 @@ const loadPersistedState = (ui: LayerUI) => {
     ui.config?.folders,
     folderIdentityOf,
   );
-  ui.listPanel.authorDefaultFoldedRoles = authorDefaultRoleFolds(ui.config?.roles);
+  ui.listPanel.authorFoldedRoles = authorDefaultRoleFolds(ui.config?.roles);
   // Intent values + provenance sink into the store. The label config is read
   // from `layers[id].label` only — the legacy top-level `annotations`
   // segment was dropped.
@@ -128,7 +128,7 @@ const saveState = (ui: LayerUI) => {
  * coming back at its author default after a refresh.
  *
  * Dropping a stored value is an explicit-user-action concern, and it is
- * {@link dropPersistedLayerState}: "delete this layer", or the per-dimension
+ * {@link deletePersistedLayerState}: "delete this layer", or the per-dimension
  * reset that reduces to `LayerIntentStore.clear`. Nothing else calls it.
  *
  * @param {string} [id] Restrict to one layer id — a late-arriving row is
@@ -250,7 +250,7 @@ const applyIntentState = (ui: LayerUI, id?: string): VisibilityCommitBatch => {
  * @returns true if a row was dropped, false when nothing was stored for
  *   this id — a layer that never received a user value has nothing to erase.
  */
-const dropPersistedLayerState = (ui: LayerUI, id: string): boolean => {
+const deletePersistedLayerState = (ui: LayerUI, id: string): boolean => {
   // Style dimensions + their provenance. `name` / `label` are cleared
   // by their own callers (manager delete / label destroy).
   const dropped = writeIntent(ui.intentStore, { op: "drop", id }) === true;
@@ -331,7 +331,7 @@ export {
   saveFoldState,
   saveState,
   applyIntentState,
-  dropPersistedLayerState,
+  deletePersistedLayerState,
   saveNamesState,
   setVisibleIntent,
 };

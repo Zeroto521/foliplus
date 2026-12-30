@@ -501,7 +501,7 @@ it("a declaration that cannot meet the map leaves the row on the map range, edit
   expect(row).toBeTruthy();
   const slider = row.querySelector(`.${SLIDER_CLASS.ROOT}`);
   // The row is editable — no disabled class, no hint.
-  expect(slider?.classList.contains("is-disabled")).toBe(false);
+  expect(slider?.classList.contains("foliplus-is-disabled")).toBe(false);
   // No visually-hidden hint span remains (the mechanism was removed).
   expect(row.querySelector(".foliplus-zoom-range-hint")).toBeNull();
 

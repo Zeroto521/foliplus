@@ -21,7 +21,7 @@ import { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   applyIntentState,
-  dropPersistedLayerState,
+  deletePersistedLayerState,
   loadPersistedState,
   saveNamesState,
   saveState,
@@ -726,12 +726,12 @@ describe("ui/state intentStore and per-layer state persistence", () => {
   });
 
   it("a layer deleted then re-registered starts from a clean intent", () => {
-    // dropPersistedLayerState erases the value and the provenance together; a
+    // deletePersistedLayerState erases the value and the provenance together; a
     // later re-registration must not see a stale hidden flag.
     ui.intentStore.seedValues("visible", { overlay1: false });
     ui.intentStore.replaceProvenance({ overlay1: ["visible"] });
 
-    dropPersistedLayerState(ui, "overlay1");
+    deletePersistedLayerState(ui, "overlay1");
 
     expect(ui.intentStore.dumpIntents()).toEqual({});
     expect(ui.intentStore.dumpProvenance()).toEqual({});
@@ -889,7 +889,7 @@ describe("authorFoldedFolders derivation from CONF.folders", () => {
     ui.loadPersistedState();
     // User opinion false (expand) recorded; author default says folded.
     expect(ui.listPanel.foldedRoles).toEqual({ overlay: false });
-    expect(ui.listPanel.authorDefaultFoldedRoles).toEqual({
+    expect(ui.listPanel.authorFoldedRoles).toEqual({
       overlay: true,
       base: false,
     });
@@ -897,14 +897,14 @@ describe("authorFoldedFolders derivation from CONF.folders", () => {
     expect(
       effectiveRoleFolded(
         ui.listPanel.foldedRoles,
-        ui.listPanel.authorDefaultFoldedRoles,
+        ui.listPanel.authorFoldedRoles,
         "overlay",
       ),
     ).toBe(false);
   });
 });
 
-describe("dropPersistedLayerState version funnel", () => {
+describe("deletePersistedLayerState version funnel", () => {
   it("does not bump when the id has no stored row", () => {
     // The false arm of the funnel's if(dropped) guard: nothing was erased,
     // so no aggregate input changed and no rebuild should be paid for.
@@ -912,7 +912,7 @@ describe("dropPersistedLayerState version funnel", () => {
       intentStore: makeStore(),
       bumpPanelVersion: vi.fn(),
     } as unknown as LayerUI;
-    expect(dropPersistedLayerState(bare, "never-stored")).toBe(false);
+    expect(deletePersistedLayerState(bare, "never-stored")).toBe(false);
     expect(bare.bumpPanelVersion).not.toHaveBeenCalled();
   });
 
@@ -930,7 +930,7 @@ describe("dropPersistedLayerState version funnel", () => {
       .mockReturnValue(false);
     const bump = vi.spyOn(ui, "bumpPanelVersion");
 
-    expect(manager.dropPersistedLayerState("overlay1")).toBe(true);
+    expect(manager.deletePersistedLayerState("overlay1")).toBe(true);
     expect(slot).toHaveBeenCalledWith("overlay1");
     expect(bump).toHaveBeenCalledTimes(1);
   });

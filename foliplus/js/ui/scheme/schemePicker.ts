@@ -80,7 +80,7 @@ interface SchemePickerOptions {
     register(entry: {
       id: string;
       isOpen(): boolean;
-      close(opts: { restoreFocus: boolean }): void | boolean;
+      close(options: { restoreFocus: boolean }): void | boolean;
       panels(): Element[];
       dismissOn: "mousedown" | "click";
       pressPriority: number;
@@ -389,9 +389,9 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
       listbox.toggle();
     },
 
-    close(opts?: { restoreFocus?: boolean }) {
+    close(options?: { restoreFocus?: boolean }) {
       if (destroyed) return;
-      listbox.close(opts);
+      listbox.close(options);
     },
 
     getDropdown() {

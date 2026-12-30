@@ -107,7 +107,7 @@ describe("LocateControl entry — destroy clears the locating hint", () => {
   it("a bounded geolocation request is in flight after a click", () => {
     const btn = container.querySelector(`.${CLASSES.LOCATE_BTN}`) as HTMLButtonElement;
     btn.click();
-    expect(btn.classList.contains(CLASSES.LOADING)).toBe(true);
+    expect(btn.classList.contains(CLASSES.LOCATING)).toBe(true);
     expect(locatingHintEl(), "the locating hint is on screen").not.toBeNull();
     expect(getCurrentPosition).toHaveBeenCalledTimes(1);
     expect(getCurrentPosition.mock.calls[0][2]).toEqual({ timeout: 10_000 });
@@ -127,6 +127,6 @@ describe("LocateControl entry — destroy clears the locating hint", () => {
       "measure-probe",
     );
     const btn = container.querySelector(`.${CLASSES.LOCATE_BTN}`) as HTMLButtonElement;
-    expect(btn.classList.contains(CLASSES.LOADING)).toBe(false);
+    expect(btn.classList.contains(CLASSES.LOCATING)).toBe(false);
   });
 });

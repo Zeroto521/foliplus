@@ -329,6 +329,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the toolchain layout contract: script module surface, the #script alias, eslint scoping and script naming stay as registered",
   "import-boundary":
     "the JS layer import-boundary rules (foliplus/js): a layer imports only itself and layers below it, the test/js barrel stays shallow, and core/layer runtime never reaches resolve",
+  "index-word":
+    "the array-subscript index word is index, never idx: whole-word idx is banned across foliplus/js, foliplus/**/*.py and script/** (comments masked), with orderCommand.ts as the one reviewed, stale-checked exception",
   "filter-store-single-source":
     "the generic filter has one source on the layer record and one shared store seam; the controller keeps no layerFilters mirror and filter persistence never bypasses the shared store",
   "intent-axis-typed-read":

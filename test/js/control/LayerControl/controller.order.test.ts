@@ -25,7 +25,7 @@ import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import { getIntent } from "#control/LayerControl/ui/intent.js";
-import { dropPersistedLayerState, saveState } from "#control/LayerControl/ui/state.js";
+import { deletePersistedLayerState, saveState } from "#control/LayerControl/ui/state.js";
 
 describe("LayerController", () => {
   let manager: LayerController;
@@ -718,12 +718,12 @@ describe("LayerController", () => {
     });
   });
 
-  // ── dropPersistedLayerState ──
+  // ── deletePersistedLayerState ──
 
   // The component-clear counterpart of deleteLayer: it drops the same two
   // sections (stored order + intent row) but never retires the id, so a
   // cleared component can draw again from the author's defaults.
-  describe("dropPersistedLayerState", () => {
+  describe("deletePersistedLayerState", () => {
     it("drops the intent row and its provenance, keeps the id registerable", () => {
       const m = createController(map, [
         { id: "A", name: "A", role: "overlay" },
@@ -740,7 +740,7 @@ describe("LayerController", () => {
           },
           { H: ["visible", "opacity"], A: ["visible", "opacity"] },
         ),
-        dropPersistedLayerState: (id: string) => dropPersistedLayerState(m.ui!, id),
+        deletePersistedLayerState: (id: string) => deletePersistedLayerState(m.ui!, id),
         saveState: save,
         invalidateFields: vi.fn(),
       });
@@ -748,7 +748,7 @@ describe("LayerController", () => {
       // re-insert an id that is still live).
       m.unregisterLayer("H");
 
-      expect(m.dropPersistedLayerState("H")).toBe(true);
+      expect(m.deletePersistedLayerState("H")).toBe(true);
 
       expect(getIntent(m.ui!, "H", "visible")).toBeUndefined();
       expect(getIntent(m.ui!, "H", "opacity")).toBeUndefined();
@@ -774,7 +774,7 @@ describe("LayerController", () => {
       ]);
       m.unregisterLayer("H");
 
-      expect(m.dropPersistedLayerState("H")).toBe(true);
+      expect(m.deletePersistedLayerState("H")).toBe(true);
 
       // The doc node is gone (the tree is the single order source).
       expect(m.orderDoc.nodes["layer:H"]).toBeUndefined();
@@ -786,7 +786,7 @@ describe("LayerController", () => {
       // No panel and no doc node — a clear of a layer the user never touched
       // erases nothing, and must say so rather than throwing.
       const m = createController(map, [{ id: "H", name: "H", role: "overlay" }]);
-      expect(m.dropPersistedLayerState("Z")).toBe(false);
+      expect(m.deletePersistedLayerState("Z")).toBe(false);
     });
 
     it("persists the erase so a reload cannot resurrect the old tuning", () => {
@@ -811,12 +811,12 @@ describe("LayerController", () => {
           { H: { visible: false, opacity: 0.35 } },
           { H: ["visible", "opacity"] },
         ),
-        dropPersistedLayerState: (id: string) => dropPersistedLayerState(m.ui!, id),
+        deletePersistedLayerState: (id: string) => deletePersistedLayerState(m.ui!, id),
         saveState: save,
         invalidateFields: vi.fn(),
       });
       m.unregisterLayer("H");
-      m.dropPersistedLayerState("H");
+      m.deletePersistedLayerState("H");
       flushLayerDoc(window.map);
 
       const record = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!)

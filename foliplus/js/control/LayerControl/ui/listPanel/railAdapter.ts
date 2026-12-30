@@ -21,6 +21,7 @@ import {
   type RailDropZone,
   railCanContain,
 } from "./railVocabulary.js";
+import { roleHasHeader } from "./rolesWithHeader.js";
 import {
   type LayerRole,
   ORDER_KIND,
@@ -41,8 +42,8 @@ interface RailAdapterState {
   rowStates: ReadonlyMap<string, RailRowState>;
   elements: ReadonlyMap<string, HTMLElement>;
   /** Set only by View/render syncs; pointer frames reuse the cached lookup. */
-  elementsDirty: boolean;
-  schedule: ReturnType<typeof throttleRaf>;
+  isElementsDirty: boolean;
+  paintScheduler: ReturnType<typeof throttleRaf>;
 }
 
 const adapters = new WeakMap<LayerUI, RailAdapterState>();
@@ -85,10 +86,6 @@ const roleSequence = (ui: LayerUI): string[] => {
   return roles;
 };
 
-const roleHasHeader = (ui: LayerUI, role: string): boolean =>
-  ui.c.layers.some(layer => layer.role === role) ||
-  (ui.c.folderView?.order[role as LayerRole]?.length ?? 0) > 0;
-
 const rowKindOfLayer = (ui: LayerUI, id: string) =>
   isGroupRow(ui.c.layerRegistry.get(id), ui.c.findLayer(id))
     ? ROW_KIND.GROUP
@@ -100,7 +97,13 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
   const rows: RailRow[] = [];
   const view = ui.c.orderView();
   for (const role of roleSequence(ui)) {
-    if (!roleHasHeader(ui, role)) continue;
+    if (
+      !roleHasHeader(
+        { layers: ui.c.layers, folderView: ui.c.folderView },
+        role as LayerRole,
+      )
+    )
+      continue;
     rows.push({
       key: roleKey(role),
       kind: ROW_KIND.ROLE,
@@ -110,7 +113,7 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
       isLastSibling: true,
       hidden: false,
       draggable: false,
-      foldable: true,
+      canFold: true,
       canContain: railCanContain(ROW_KIND.ROLE),
     });
     const entries = view.entries[role as LayerRole] ?? [];
@@ -129,7 +132,7 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
           isLastSibling: isLast,
           hidden: false,
           draggable: true,
-          foldable: false,
+          canFold: false,
           canContain: railCanContain(rowKind),
         });
         return;
@@ -144,7 +147,7 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
         isLastSibling: isLast,
         hidden: false,
         draggable: true,
-        foldable: isFolderKind(entry.kind),
+        canFold: isFolderKind(entry.kind),
         // The document descriptor is the capability; the rail policy narrows it
         // in one place (group membership is physical).
         canContain: railCanContain(entry.kind),
@@ -164,7 +167,7 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
           isLastSibling: memberIndex === memberCount - 1,
           hidden: false,
           draggable: true,
-          foldable: false,
+          canFold: false,
           canContain: railCanContain(memberKind),
         });
       });
@@ -195,7 +198,7 @@ const projectedFoldedKeys = (
   }
   // Keep only keys that still name a foldable row; removed branches must not
   // linger in the UI-local cache and suppress a future row with the same key.
-  const foldable = new Set(rows.filter(row => row.foldable).map(row => row.key));
+  const foldable = new Set(rows.filter(row => row.canFold).map(row => row.key));
   return new Set([...folded].filter(key => foldable.has(key)));
 };
 
@@ -231,22 +234,22 @@ const writeRailRow = (row: HTMLElement, state: RailRowState): void => {
   );
   setAttribute(row, RAIL_ATTRIBUTE.FOLD, state.fold);
   setAttribute(row, RAIL_ATTRIBUTE.HIDDEN_BY, state.hiddenByAncestor);
-  setAttribute(row, RAIL_ATTRIBUTE.RAISED, String(state.raised));
+  setAttribute(row, RAIL_ATTRIBUTE.RAISED, String(state.isRaised));
   setAttribute(row, RAIL_ATTRIBUTE.DRAGGABLE, String(state.capability.draggable));
-  setAttribute(row, RAIL_ATTRIBUTE.FOLDABLE, String(state.capability.foldable));
+  setAttribute(row, RAIL_ATTRIBUTE.FOLDABLE, String(state.capability.canFold));
   // The reducer owns the five drop states and panel-focus ownership; the
   // adapter only writes them, never re-derives them from interaction state.
   setAttribute(row, RAIL_ATTRIBUTE.DROP, state.drop);
-  setAttribute(row, RAIL_ATTRIBUTE.PANEL_FOCUS, state.panelFocusOwner ? "true" : null);
+  setAttribute(row, RAIL_ATTRIBUTE.PANEL_FOCUS, state.isPanelFocusOwner ? "true" : null);
   setAttribute(row, RAIL_ATTRIBUTE.PUSH, state.push);
-  setAttribute(row, RAIL_ATTRIBUTE.DRAG_FOLDED, state.dragFolded ? "" : null);
+  setAttribute(row, RAIL_ATTRIBUTE.DRAG_FOLDED, state.isDragFolded ? "" : null);
   setAttribute(row, "draggable", state.capability.draggable ? "true" : null);
 };
 
 const paintRailState = (ui: LayerUI, adapter: RailAdapterState): void => {
   const nextStates = deriveRailRowStates(adapter.rows, adapter.interaction);
   const changed = new Set(changedRailRowKeys(adapter.rowStates, nextStates));
-  if (adapter.elementsDirty) {
+  if (adapter.isElementsDirty) {
     // One row scan per render/rebuild, never per pointer or drag frame. A
     // replacement node is a changed row even when its semantic state is equal.
     const fresh = rowElements(ui);
@@ -254,7 +257,7 @@ const paintRailState = (ui: LayerUI, adapter: RailAdapterState): void => {
       if (adapter.elements.get(key) !== element) changed.add(key);
     }
     adapter.elements = fresh;
-    adapter.elementsDirty = false;
+    adapter.isElementsDirty = false;
   }
   const elements = adapter.elements;
   adapter.rowStates = nextStates;
@@ -274,8 +277,8 @@ const ensureAdapter = (ui: LayerUI): RailAdapterState => {
     rows,
     rowStates: new Map(),
     elements: new Map(),
-    elementsDirty: true,
-    schedule: throttleRaf(() => paintRailState(ui, adapter)),
+    isElementsDirty: true,
+    paintScheduler: throttleRaf(() => paintRailState(ui, adapter)),
   };
   adapters.set(ui, adapter);
   return adapter;
@@ -298,8 +301,8 @@ const applyRailEvent = (ui: LayerUI, event: RailEvent): void => {
     event.type === RAIL_EVENT.BLUR_ROW ||
     event.type === RAIL_EVENT.FOCUS_PANEL ||
     event.type === RAIL_EVENT.BLUR_PANEL;
-  adapter.schedule();
-  if (immediate) adapter.schedule.flush();
+  adapter.paintScheduler();
+  if (immediate) adapter.paintScheduler.flush();
 };
 
 /** Re-project View/fold/surface facts and schedule one keyed DOM write. */
@@ -310,7 +313,7 @@ const syncRailState = (ui: LayerUI): void => {
   const folded = projectedFoldedKeys(ui, rows);
   let interaction = adapter.interaction;
   for (const row of rows) {
-    if (!row.foldable) continue;
+    if (!row.canFold) continue;
     const shouldFold = folded.has(row.key);
     if (interaction.foldedKeys.has(row.key) === shouldFold) continue;
     interaction = reduceRailInteraction(rows, interaction, {
@@ -338,21 +341,21 @@ const syncRailState = (ui: LayerUI): void => {
   adapter.rows = rows;
   const changed = interaction !== adapter.interaction;
   adapter.interaction = interaction;
-  adapter.schedule();
+  adapter.paintScheduler();
   // A fold / surface toggle is a discrete action read by computed-style
   // probes in the same turn; flush when state actually moved. Repeated
   // no-op View syncs still coalesce into one frame.
-  if (changed) adapter.schedule.flush();
+  if (changed) adapter.paintScheduler.flush();
 };
 
 /** Invalidate the cached row lookup after a render changes DOM nodes. */
 const markRailRowsDirty = (ui: LayerUI): void => {
   const adapter = adapters.get(ui);
-  if (adapter) adapter.elementsDirty = true;
+  if (adapter) adapter.isElementsDirty = true;
 };
 
 const flushRailState = (ui: LayerUI): void => {
-  adapters.get(ui)?.schedule.flush();
+  adapters.get(ui)?.paintScheduler.flush();
 };
 
 /** Clear the reducer-owned cursor for rows named by the legacy cursor class
@@ -384,15 +387,15 @@ const clearRailCursor = (ui: LayerUI): void => {
   }
   if (interaction !== adapter.interaction) {
     adapter.interaction = interaction;
-    adapter.schedule();
-    adapter.schedule.flush();
+    adapter.paintScheduler();
+    adapter.paintScheduler.flush();
   }
 };
 
 const disposeRailAdapter = (ui: LayerUI): void => {
   const adapter = adapters.get(ui);
   if (!adapter) return;
-  adapter.schedule.cancel();
+  adapter.paintScheduler.cancel();
   setRailSurfaceSync(ui, null);
   adapters.delete(ui);
 };
@@ -473,7 +476,7 @@ const setRailDropTarget = (
   ui: LayerUI,
   row: HTMLElement | null,
   zone: RailDropZone,
-  allowed: boolean,
+  isAllowed: boolean,
 ): void => {
   const key = rowKeyOf(row);
   if (!key) {
@@ -482,7 +485,7 @@ const setRailDropTarget = (
   }
   applyRailEvent(ui, {
     type: RAIL_EVENT.DRAG_OVER,
-    target: { rowKey: key, zone, allowed },
+    target: { rowKey: key, zone, isAllowed },
   });
 };
 

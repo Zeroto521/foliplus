@@ -45,7 +45,7 @@ class HeatmapControl extends defineControl<never, ConfigHeatmap>({
   initScanCleanup: (() => void) | null = null;
   schemePickerCleanup: (() => void) | null = null;
   toggleDropdown: (() => void) | null = null;
-  selectScheme: ((idx: number) => void) | null = null;
+  selectScheme: ((index: number) => void) | null = null;
 
   constructor(options?: L.ControlOptions) {
     super(options);

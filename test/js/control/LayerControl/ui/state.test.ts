@@ -13,7 +13,7 @@ import * as CONST from "#control/LayerControl/const.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
-  dropPersistedLayerState,
+  deletePersistedLayerState,
   loadPersistedState,
   saveFoldState,
 } from "#control/LayerControl/ui/state.js";
@@ -412,7 +412,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       expect(getIntent(u, "d", "fillColor")).toBe("#00ff00");
     });
 
-    it("dropPersistedLayerState clears the fill maps and their provenance", () => {
+    it("deletePersistedLayerState clears the fill maps and their provenance", () => {
       const { map } = makeTestMap();
       const m = createController(map, [
         { id: "overlay1", name: "O", role: "overlay", layer: testPolyLayer },
@@ -431,7 +431,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         "fillOpacity",
       ]);
 
-      dropPersistedLayerState(u, "overlay1");
+      deletePersistedLayerState(u, "overlay1");
 
       expect(getIntent(u, "overlay1", "visible")).not.toBe(false);
       expect(getIntent(u, "overlay1", "opacity")).toBeUndefined();

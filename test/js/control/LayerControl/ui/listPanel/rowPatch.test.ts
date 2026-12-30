@@ -16,7 +16,7 @@ const row = (
     parentKey: null,
     role: "overlay",
     folded: false,
-    hiddenByAncestor: false,
+    isHiddenByAncestor: false,
     ariaExpanded: null,
   });
 

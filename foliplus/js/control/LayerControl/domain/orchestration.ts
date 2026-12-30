@@ -545,9 +545,9 @@ class LayerOrchestration {
     return { layerInfo, layer, layerStamp };
   }
 
-  /** Drop one id's persisted user state (order slot + intent row) without
+  /** Delete one id's persisted user state (order slot + intent row) without
    *  retiring the layer — the domain half of {@link LayerController.deleteLayer}
-   *  and its public `dropPersistedLayerState` counterpart.
+   *  and its public `deletePersistedLayerState` counterpart.
    *
    *  `clearName` also drops the name rider, which {@link LayerIntentStore.dropRow}
    *  deliberately leaves (it prunes only override dims + provenance). The

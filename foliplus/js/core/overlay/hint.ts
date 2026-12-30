@@ -319,11 +319,11 @@ class HintManager {
   }
 
   private repositionHints() {
-    let idx = 0;
+    let index = 0;
     for (const v of this.hintMap.values()) {
-      v.element.style.bottom = `${BASE.BOTTOM + idx * BASE.STACK_GAP}px`; // placement-adapter: hint stack, not an anchored popup
-      v.element.style.zIndex = String(zIndexBase() + idx);
-      idx++;
+      v.element.style.bottom = `${BASE.BOTTOM + index * BASE.STACK_GAP}px`; // placement-adapter: hint stack, not an anchored popup
+      v.element.style.zIndex = String(zIndexBase() + index);
+      index++;
     }
   }
 

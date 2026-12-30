@@ -659,11 +659,11 @@ describe("fill original availability (P1)", () => {
   });
 
   it("shows the author's own color and opacity for a monochrome author (revert guard)", () => {
-    // Revert guard: paintsPerFeatureFill is false (a single-color author), yet
+    // Revert guard: isPerFeatureFill is false (a single-color author), yet
 
     // ORIGINAL is still offered because the author painted a fillColor. If
 
-    // hasOriginal regresses to paintsPerFeatureFill, this test goes red.
+    // hasOriginal regresses to isPerFeatureFill, this test goes red.
 
     const { ui } = origMakeLayer(
       [{ fillColor: "#aabbcc", fillOpacity: 0.45, fill: true }],

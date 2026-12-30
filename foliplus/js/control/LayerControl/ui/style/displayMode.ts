@@ -12,7 +12,7 @@ import { STYLE_MODE, type StyleMode } from "#core/layer/index.js";
 /** The channel-agnostic inputs to display-mode resolution.
  *
  *  `stored` is the user's explicit mode choice (INTENT.FILL_MODE /
- *  INTENT.BORDER_STYLE_MODE). `declaredValue` is #789 — the author's
+ *  INTENT.BORDER_STYLE_MODE). `hasDeclaredValue` is #789 — the author's
  *  declared value fill, a real instruction that outranks the detected
  *  presentation state. `colorIntent` is FILL_COLOR / BORDER_COLOR presence;
  *  `valueIntent` is FILL_VALUE presence. `carriesValue` is whether the
@@ -29,7 +29,7 @@ interface DisplayModeSpec {
    *  foliplus.border). Read-time default only — a stored mode intent always
    *  wins; absent, the declaration replaces the derived fallback. */
   declaredMode?: StyleMode;
-  declaredValue: boolean;
+  hasDeclaredValue: boolean;
   colorIntent: boolean;
   valueIntent: boolean;
   carriesValue: boolean;
@@ -63,7 +63,7 @@ type DisplayAndDetail = {
  *         declared mode when the channel supports it (FOLLOW_FILL needs
  *         supportsInherit); steps aside when unsupported;
  *    3. the author's declared value fill (#789) → VALUE (fill only;
- *         border never sets declaredValue);
+ *         border never sets hasDeclaredValue);
  *    4. neither color nor value intent → ORIGINAL (the map paints the
  *         author's own colors; claiming SOLID would lie about "the user
  *         picked a color");
@@ -82,7 +82,7 @@ const resolveDisplay = (spec: DisplayModeSpec): StyleMode => {
     return spec.stored;
   }
   // The author's declared mode default sits below a stored intent but above
-  // the derived fallback (the same rank declaredValue holds). An unsupported
+  // the derived fallback (the same rank hasDeclaredValue holds). An unsupported
   // declared mode (FOLLOW_FILL on a channel that cannot INHERIT) steps aside
   // rather than forcing a mode the channel cannot paint.
   if (spec.declaredMode !== undefined) {
@@ -92,7 +92,7 @@ const resolveDisplay = (spec: DisplayModeSpec): StyleMode => {
       return spec.declaredMode;
     }
   }
-  if (spec.declaredValue) return STYLE_MODE.VALUE;
+  if (spec.hasDeclaredValue) return STYLE_MODE.VALUE;
   if (!spec.colorIntent && !spec.valueIntent) return STYLE_MODE.ORIGINAL;
   if (spec.valueIntent) return STYLE_MODE.VALUE;
   return STYLE_MODE.SOLID;

@@ -10,6 +10,8 @@
 // toggle switch/slider, section divider, button row, panel button, the shared
 // control button skin, read-only, hidden, and the panel header/close/title/icon
 // chrome.
+import { STATE } from "./state.js";
+
 const PANEL_CLASS = {
   FORM_ROW: "foliplus-form-row",
   FORM_LABEL: "foliplus-form-label",
@@ -37,7 +39,7 @@ const PANEL_CLASS = {
   ROW_PANEL: "foliplus-row-panel",
   CONTENT: "foliplus-panel-content",
   WRAP: "foliplus-panel-wrap",
-  PINNED: "foliplus-is-pinned",
+  PINNED: STATE.PINNED,
   ROW_PANEL_UP: "foliplus-row-panel-up",
   CTRL_BTN: "foliplus-ctrl-btn",
   FOLD: "foliplus-ctrl-fold",
@@ -45,9 +47,9 @@ const PANEL_CLASS = {
   // Panel shell state — a panel is expanded or collapsed, a list item or
   // button row carries the active marker. Shared by ui/panel/host.ts and
   // the four component const maps that used to spell each one themselves.
-  COLLAPSED: "foliplus-is-collapsed",
-  EXPANDED: "foliplus-is-expanded",
-  ACTIVE: "foliplus-is-active",
+  COLLAPSED: STATE.COLLAPSED,
+  EXPANDED: STATE.EXPANDED,
+  ACTIVE: STATE.ACTIVE,
 } as const;
 
 export { PANEL_CLASS };

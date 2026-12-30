@@ -132,9 +132,9 @@ class MeasureStore {
   /** Merge a patch into a measurement by id and persist. No-op if not found
    *  (callers already guard the drag binding that triggers updates). */
   update(id: string, patch: Partial<MeasureData>): void {
-    const m = this.list.find(x => x.id === id);
-    if (!m) return;
-    Object.assign(m, patch);
+    const measurement = this.list.find(x => x.id === id);
+    if (!measurement) return;
+    Object.assign(measurement, patch);
     this.persist();
   }
 
@@ -146,19 +146,19 @@ class MeasureStore {
    *  Used by drag handlers that persist on a throttle: the mutation runs
    *  synchronously, the caller decides when to persist (onEnd, cancel, etc.).
    */
-  mutate(id: string, fn: (m: MeasureData) => void): void {
-    const m = this.list.find(x => x.id === id);
-    if (!m) return;
-    fn(m);
+  mutate(id: string, fn: (measurement: MeasureData) => void): void {
+    const measurement = this.list.find(x => x.id === id);
+    if (!measurement) return;
+    fn(measurement);
   }
 
   /** Apply a mutation AND persist. Equivalent to `mutate` + `persist`, but
    *  as one call site so the caller cannot forget the persist. No-op if
    *  not found (same reason as `mutate`). */
-  mutateAndPersist(id: string, fn: (m: MeasureData) => void): void {
-    const m = this.list.find(x => x.id === id);
-    if (!m) return;
-    fn(m);
+  mutateAndPersist(id: string, fn: (measurement: MeasureData) => void): void {
+    const measurement = this.list.find(x => x.id === id);
+    if (!measurement) return;
+    fn(measurement);
     this.persist();
   }
 

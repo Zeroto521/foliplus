@@ -306,13 +306,14 @@ def _aspect_violations(directory: Path) -> list[Violation]:
         if len(parts) < 2:
             continue
         known_object = any(
-            "_".join(parts[:idx]) in canonical for idx in range(1, len(parts))
+            "_".join(parts[:index]) in canonical for index in range(1, len(parts))
         )
         if not known_object:
             continue
         closed = any(
-            "_".join(parts[:idx]) in canonical and "_".join(parts[idx:]) in ASPECT_WORDS
-            for idx in range(1, len(parts))
+            "_".join(parts[:index]) in canonical
+            and "_".join(parts[index:]) in ASPECT_WORDS
+            for index in range(1, len(parts))
         )
         if closed:
             continue

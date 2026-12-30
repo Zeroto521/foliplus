@@ -85,9 +85,9 @@ const scanRailVocabulary = (sources: { rel: string; src: string }[]): string[] =
 };
 
 describe("rail vocabulary guard", () => {
-  it("has exactly one rolesWithHeader definition", () => {
+  it("has exactly one roleHasHeader definition", () => {
     const definitions = listRailSources().filter(({ src }) =>
-      /\bconst\s+rolesWithHeader\s*=/.test(maskComments(src)),
+      /\bconst\s+roleHasHeader\s*=/.test(maskComments(src)),
     );
     expect(definitions.map(source => source.rel)).toEqual([
       "foliplus/js/control/LayerControl/ui/listPanel/rolesWithHeader.ts",
@@ -104,7 +104,7 @@ describe("rail vocabulary guard", () => {
     const source = sources.find(s => s.rel === RAIL_STATE)!.src;
     expect(source).toContain("kind: RowKind");
     expect(source).toContain("typeof RAIL_EVENT.POINTER_OVER");
-    expect(source).toContain("state.dropTarget?.allowed");
+    expect(source).toContain("state.dropTarget?.isAllowed");
     expect(source).toContain("RAIL_DROP_STATE.SOURCE");
   });
 

@@ -19,7 +19,7 @@ import type { LayerController } from "#control/LayerControl/controller.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent } from "#control/LayerControl/ui/intent.js";
 import {
-  dropPersistedLayerState,
+  deletePersistedLayerState,
   saveNamesState,
   saveState,
 } from "#control/LayerControl/ui/state.js";
@@ -117,7 +117,7 @@ describe("LayerController", () => {
     manager.intentStore = store;
     manager.ui = makeDerivedUI({
       intentStore: store,
-      dropPersistedLayerState: (id: string) => dropPersistedLayerState(manager.ui!, id),
+      deletePersistedLayerState: (id: string) => deletePersistedLayerState(manager.ui!, id),
       saveState,
       saveNamesState,
       invalidateFields: vi.fn(),
@@ -144,7 +144,7 @@ describe("LayerController", () => {
         { overlay1: ["opacity"] },
       ),
       renamedNames: {},
-      dropPersistedLayerState: vi.fn(),
+      deletePersistedLayerState: vi.fn(),
       saveState,
       saveNamesState: vi.fn(),
       invalidateFields: vi.fn(),
@@ -180,7 +180,7 @@ describe("LayerController", () => {
     manager.intentStore = store;
     manager.ui = makeDerivedUI({
       intentStore: store,
-      dropPersistedLayerState: (id: string) => dropPersistedLayerState(manager.ui!, id),
+      deletePersistedLayerState: (id: string) => deletePersistedLayerState(manager.ui!, id),
       saveState,
       saveNamesState,
       invalidateFields: vi.fn(),
@@ -232,7 +232,7 @@ describe("LayerController", () => {
     m.ui = makeDerivedUI({
       c: m,
       intentStore: store,
-      dropPersistedLayerState: (id: string) => dropPersistedLayerState(m.ui!, id),
+      deletePersistedLayerState: (id: string) => deletePersistedLayerState(m.ui!, id),
       saveState: () => saveState(m.ui!),
       saveNamesState: () => saveNamesState(m.ui!),
       invalidateFields: vi.fn(),
@@ -537,8 +537,8 @@ describe("LayerController", () => {
         c: manager,
         listPanel: {},
         intentStore: store,
-        dropPersistedLayerState: (id: string) =>
-          dropPersistedLayerState(manager.ui!, id),
+        deletePersistedLayerState: (id: string) =>
+          deletePersistedLayerState(manager.ui!, id),
         saveState: save,
         saveNamesState: vi.fn(),
         invalidateFields: vi.fn(),
@@ -597,7 +597,7 @@ describe("LayerController", () => {
       manager.map.hasLayer.mockReturnValue(false);
       manager.ui = makeDerivedUI({
         intentStore: makeStore(),
-        dropPersistedLayerState: vi.fn(),
+        deletePersistedLayerState: vi.fn(),
         saveState: vi.fn(),
         renamedNames: {},
         saveNamesState: vi.fn(),
@@ -623,7 +623,7 @@ describe("LayerController", () => {
       manager.map.hasLayer.mockReturnValue(false);
       manager.ui = makeDerivedUI({
         intentStore: makeStore(),
-        dropPersistedLayerState: vi.fn(),
+        deletePersistedLayerState: vi.fn(),
         saveState: vi.fn(),
         renamedNames: {},
         saveNamesState: vi.fn(),
@@ -738,7 +738,7 @@ describe("LayerController", () => {
       `;
       manager.ui = makeDerivedUI({
         intentStore: makeStore(),
-        dropPersistedLayerState: vi.fn(),
+        deletePersistedLayerState: vi.fn(),
         saveState: vi.fn(),
         syncToggleAll: vi.fn(),
         syncNoBasemap: vi.fn(),
@@ -783,7 +783,7 @@ describe("LayerController", () => {
         getAuthorVisible: () => true,
         colorSurface: {},
         currentColor: "#ff0000",
-        dropPersistedLayerState: vi.fn(),
+        deletePersistedLayerState: vi.fn(),
         saveState: vi.fn(),
         syncToggleAll: vi.fn(),
         syncNoBasemap: vi.fn(),

@@ -75,6 +75,7 @@ export { SCHEME_PICKER_CLASS } from "./className/schemePicker.js";
 export { createSchemePicker } from "./scheme/schemePicker.js";
 export { Slider, finishSlidersIn, sliderOf } from "./slider/index.js";
 export { SLIDER_CLASS } from "./className/slider.js";
+export { STATE } from "./className/state.js";
 export { CHECKBOX_CLASS } from "./className/checkbox.js";
 export { createCheckbox, setCheckboxState, triStateOf } from "./checkbox.js";
 export { LABEL_CLASS } from "./className/label.js";

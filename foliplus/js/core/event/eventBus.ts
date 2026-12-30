@@ -280,9 +280,9 @@ class EventBus {
    *  listeners stay ahead of external ones, stable within phase. */
   private insertListener(e: EventEntry, listener: Listener): void {
     if (listener.phase === "internal") {
-      let idx = 0;
-      while (idx < e.listeners.length && e.listeners[idx].phase === "internal") idx++;
-      e.listeners.splice(idx, 0, listener);
+      let index = 0;
+      while (index < e.listeners.length && e.listeners[index].phase === "internal") index++;
+      e.listeners.splice(index, 0, listener);
     } else {
       e.listeners.push(listener);
     }
@@ -298,9 +298,9 @@ class EventBus {
   off(event: string, handler: EventHandler): boolean {
     const e = this.entries.get(event);
     if (!e) return false;
-    const idx = e.listeners.findIndex(l => l.fn === handler);
-    if (idx < 0) return false;
-    e.listeners.splice(idx, 1);
+    const index = e.listeners.findIndex(l => l.fn === handler);
+    if (index < 0) return false;
+    e.listeners.splice(index, 1);
     e.snapshot = null;
     if (e.listeners.length === 0) this.entries.delete(event);
     return true;

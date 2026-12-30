@@ -88,7 +88,7 @@ const SANCTIONED_LINES: Readonly<Record<string, readonly string[]>> = {
     // setVisible(): the explicit "no UI work" write.
     "uiIntent: UI_INTENT.NONE",
   ],
-  [QUERY_TYPE_REL]: ["readonly uiIntent?: UIIntent;", 'readonly kind: "uiIntent";'],
+  [QUERY_TYPE_REL]: ["readonly uiIntent?: UiIntent;", 'readonly kind: "uiIntent";'],
   // The public kind list must spell the command kind it advertises.
   [QUERY_PUBLIC_REL]: ['"uiIntent",'],
 };
@@ -295,7 +295,7 @@ const assertSingleVisibilityConstructor = (sources: readonly Source[]): void => 
 };
 
 describe("uiIntent vocabulary is single-sourced", () => {
-  it("owns reveal/none in UI_INTENT and derives the UIIntent type", () => {
+  it("owns reveal/none in UI_INTENT and derives the UiIntent type", () => {
     expect(UI_INTENT.REVEAL).toBe("reveal");
     expect(UI_INTENT.NONE).toBe("none");
     const vocabulary = codeOnly(source(CONST_REL));
@@ -303,9 +303,9 @@ describe("uiIntent vocabulary is single-sourced", () => {
       'const UI_INTENT = { REVEAL: "reveal", NONE: "none" } as const;',
     );
     expect(codeOnly(source(QUERY_TYPE_REL))).toMatch(
-      /type UIIntent = \(typeof UI_INTENT\)\[keyof typeof UI_INTENT\];/,
+      /type UiIntent = \(typeof UI_INTENT\)\[keyof typeof UI_INTENT\];/,
     );
-    expect(codeOnly(source(QUERY_TYPE_REL))).toContain("readonly uiIntent?: UIIntent;");
+    expect(codeOnly(source(QUERY_TYPE_REL))).toContain("readonly uiIntent?: UiIntent;");
   });
 
   it("keeps uiIntent on three files, the sanctioned shapes and one reveal write", () => {

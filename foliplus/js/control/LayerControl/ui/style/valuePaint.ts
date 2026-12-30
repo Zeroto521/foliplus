@@ -238,7 +238,7 @@ const paintByValue = (
       // HeatmapControl value path uses, via the shared withDependencyFallback.
       built = withDependencyFallback(
         value.method,
-        m => buildRamp(values, { ...value, method: m }),
+        method => buildRamp(values, { ...value, method }),
         err => {
           log.warn(decl.logLabel, err);
           // Dedup by layer: the degradation is reported once per layer per

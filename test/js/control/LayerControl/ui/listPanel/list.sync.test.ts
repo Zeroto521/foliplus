@@ -325,7 +325,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
       listPanel: {
         activeIdx: null,
         foldedRoles: {},
-        authorDefaultFoldedRoles: {},
+        authorFoldedRoles: {},
         foldedFolders: {},
         authorFoldedFolders: {},
       },
@@ -385,7 +385,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
       listPanel: {
         activeIdx: null,
         foldedRoles: {},
-        authorDefaultFoldedRoles: {},
+        authorFoldedRoles: {},
         foldedFolders: {},
         authorFoldedFolders: {},
       },
@@ -450,7 +450,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
       listPanel: {
         activeIdx: null,
         foldedRoles: {},
-        authorDefaultFoldedRoles: {},
+        authorFoldedRoles: {},
         foldedFolders: {},
         authorFoldedFolders: {},
       },
@@ -502,7 +502,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
       listPanel: {
         activeIdx: null,
         foldedRoles: {},
-        authorDefaultFoldedRoles: {},
+        authorFoldedRoles: {},
         foldedFolders: {},
         authorFoldedFolders: {},
       },
@@ -549,7 +549,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
       listPanel: {
         activeIdx: null,
         foldedRoles: {},
-        authorDefaultFoldedRoles: {},
+        authorFoldedRoles: {},
         foldedFolders: {},
         authorFoldedFolders: {},
       },
@@ -1162,7 +1162,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
   it("renders a base header for an empty base role via the fallback loop", () => {
     // L445 BASE side: after the user deletes every base layer, the base
     // role has no live row but keeps a stale folder key (freezeEmptyFolder).
-    // rolesWithHeader(BASE) is then true with no base layer, so the fallback
+    // roleHasHeader(BASE) is then true with no base layer, so the fallback
     // loop must render the base header with base_map_label — not the overlay
     // label, which would be a user-visible mislabel.
     const { manager, ui } = initFixture({

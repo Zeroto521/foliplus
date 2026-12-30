@@ -3,6 +3,7 @@ import type { ExportDataFormat } from "./type.js";
 import { DEL_ICON_SELECTOR } from "#core/leaflet/index.js";
 import { identityOf } from "#core/lifecycle/index.js";
 import { scopedStorageKey } from "#platform/storage.js";
+import { STATE } from "#ui/index.js";
 
 /** Timing / delay constants. */
 const TIMING = {
@@ -94,8 +95,8 @@ const CLASSES = {
   SKIP_EXPORT: "foliplus-skip-export",
   RIPPLE: "foliplus-measure-ripple",
   DASH_SWEEP: "foliplus-measure-dash-sweep",
-  MEASURING: "foliplus-measuring",
-  EDITING: "foliplus-measure-editing",
+  MEASURING: STATE.MEASURING,
+  EDITING: STATE.EDITING,
 };
 /** IDs and pane names. Hyphenated + foliplus-namespaced like label/canvas. */
 const PANES = {

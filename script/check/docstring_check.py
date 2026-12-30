@@ -217,7 +217,7 @@ def find_table_border_issues(docstring: str) -> list[tuple[int, str]]:
     issues: list[tuple[int, str]] = []
     in_doctest = False
     in_literal = False
-    for idx, line in enumerate(docstring.splitlines(), start=1):
+    for index, line in enumerate(docstring.splitlines(), start=1):
         stripped = line.strip()
         if not stripped:
             # A blank line ends a doctest block; it may sit inside a literal
@@ -253,7 +253,7 @@ def find_table_border_issues(docstring: str) -> list[tuple[int, str]]:
             if len(chars) > 1:
                 issues.append(
                     (
-                        idx,
+                        index,
                         f"grid table separator mixes border chars ({''.join(sorted(chars))})",
                     )
                 )
@@ -267,7 +267,7 @@ def find_table_border_issues(docstring: str) -> list[tuple[int, str]]:
             if len(chars) > 1:
                 issues.append(
                     (
-                        idx,
+                        index,
                         f"simple table separator mixes border chars ({''.join(sorted(chars))})",
                     )
                 )

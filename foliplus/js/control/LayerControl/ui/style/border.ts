@@ -34,7 +34,7 @@ import {
 } from "./dimensionRegistry.js";
 import { type DisplayModeSpec, resolveDisplayMode } from "./displayMode.js";
 import { buildValueDetail, hasValueField, resolvedValue, valueFields } from "./fill.js";
-import { paintsPerFeatureFill } from "./fillAuthor.js";
+import { isPerFeatureFill } from "./fillAuthor.js";
 import { convergeClassesRow, valueSchemeForUi, valueSchemes } from "./fillValue.js";
 import { buildOriginalDetail } from "./originalDetail.js";
 import {
@@ -902,7 +902,7 @@ const buildSolidBorderDetail = (ui: LayerUI, layerId: string): HTMLElement[] => 
     // the right column (the shared .foliplus-style-size-row inline right-align).
     // A single-color author keeps the real swatch (inert) — pixel-identical
     // to SINGLE, only its editability differs.
-    if (paintsPerFeatureFill(ui, layerId)) {
+    if (isPerFeatureFill(ui, layerId)) {
       return [
         ...buildOriginalDetail(ui, layerId, { includeOpacity: false }),
         buildBorderWidthOnlyRow(ui, layerId, author),
@@ -970,8 +970,8 @@ const borderSpec = (ui: LayerUI, layerId: string): DisplayModeSpec => ({
   declaredMode: declaredBorderMode(ui, layerId),
   // A declared value-mode border seeds the panel's value detail: the
   // author declared a value classification, so the row shows it as a
-  // read-time default (the same declaredValue the fill row reports).
-  declaredValue: declaredBorderValue(ui, layerId) !== undefined,
+  // read-time default (the same hasDeclaredValue the fill row reports).
+  hasDeclaredValue: declaredBorderValue(ui, layerId) !== undefined,
   colorIntent: getIntent(ui, layerId, INTENT.BORDER_COLOR) !== undefined,
   valueIntent: effectiveBorderValue(ui, layerId) !== undefined,
   carriesValue: borderCarriesValue(ui, layerId),

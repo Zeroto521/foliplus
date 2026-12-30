@@ -14,7 +14,7 @@ import { effectiveRoleFolded } from "./role.js";
  *  optional so a stub with no mirror reads as the built-in default. */
 interface FoldStore {
   readonly foldedRoles?: Readonly<Record<string, boolean>>;
-  readonly authorDefaultFoldedRoles?: Readonly<Record<string, boolean>>;
+  readonly authorFoldedRoles?: Readonly<Record<string, boolean>>;
   readonly foldedFolders?: Readonly<Record<string, boolean>>;
   readonly authorFoldedFolders?: ReadonlySet<string>;
 }
@@ -31,7 +31,7 @@ interface FoldFacts {
 const readRoleFold = (store: FoldStore, role: string): boolean =>
   effectiveRoleFolded(
     store.foldedRoles ?? {},
-    store.authorDefaultFoldedRoles ?? {},
+    store.authorFoldedRoles ?? {},
     role,
   );
 
@@ -48,7 +48,7 @@ const readFolderFold = (store: FoldStore, role: string, name: string): boolean =
 /** The four maps as fold facts, for the pure rows-model projection. */
 const readFoldFacts = (store: FoldStore): FoldFacts => ({
   intentRoles: store.foldedRoles ?? {},
-  authorRoles: store.authorDefaultFoldedRoles ?? {},
+  authorRoles: store.authorFoldedRoles ?? {},
   authorFolders: store.authorFoldedFolders ?? new Set<string>(),
   intentFolders: store.foldedFolders ?? {},
 });

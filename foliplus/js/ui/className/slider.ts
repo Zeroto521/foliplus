@@ -4,6 +4,7 @@
 // map, so its vocabulary cannot live in LayerControl/const.ts (that module
 // reads the map's container at import time). The primitive and its tests
 // import this module directly.
+import { STATE } from "./state.js";
 
 const SLIDER_CLASS = {
   ROOT: "foliplus-slider",
@@ -19,14 +20,14 @@ const SLIDER_CLASS = {
   VALUE_MIN: "foliplus-slider-value-min",
   VALUE_MAX: "foliplus-slider-value-max",
   VALUE_CURRENT: "foliplus-slider-value-current",
-  VALUE_EDGE: "is-edge",
+  VALUE_EDGE: STATE.VALUE_EDGE,
   BUBBLE: "foliplus-slider-bubble",
-  ON: "is-on",
+  ON: STATE.ON,
   LABEL_HIDDEN: "foliplus-slider-label-hidden",
-  DRAGGING: "is-dragging",
-  CAN_PAN: "is-can-pan",
-  IS_PANNING: "is-panning",
-  DISABLED: "is-disabled",
+  DRAGGING: STATE.DRAGGING,
+  CAN_PAN: STATE.CAN_PAN,
+  IS_PANNING: STATE.PANNING,
+  DISABLED: STATE.DISABLED,
 } as const;
 
 export { SLIDER_CLASS };

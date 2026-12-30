@@ -138,7 +138,7 @@
   transition: opacity var(--foliplus-transition-input);
 }
 
-.foliplus-form-number-group.is-editing .foliplus-form-number-suffix {
+.foliplus-form-number-group.foliplus-is-editing .foliplus-form-number-suffix {
   opacity: 0;
 }
 

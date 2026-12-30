@@ -86,12 +86,12 @@ describe("commitRowFrame", () => {
     const panel = ui.listPanel as unknown as Record<string, unknown>;
     const saved = {
       foldedRoles: panel.foldedRoles,
-      authorDefaultFoldedRoles: panel.authorDefaultFoldedRoles,
+      authorFoldedRoles: panel.authorFoldedRoles,
       authorFoldedFolders: panel.authorFoldedFolders,
       foldedFolders: panel.foldedFolders,
     };
     panel.foldedRoles = undefined;
-    panel.authorDefaultFoldedRoles = undefined;
+    panel.authorFoldedRoles = undefined;
     panel.authorFoldedFolders = undefined;
     panel.foldedFolders = undefined;
     try {
@@ -100,7 +100,7 @@ describe("commitRowFrame", () => {
       const member = frame.find(row => row.key === "layer:a1");
       expect(role?.folded).toBe(false);
       expect(role?.ariaExpanded).toBe(true);
-      expect(member?.hiddenByAncestor).toBe(false);
+      expect(member?.isHiddenByAncestor).toBe(false);
     } finally {
       Object.assign(panel, saved);
     }
@@ -256,7 +256,7 @@ describe("commitRowFrame", () => {
         isLastSibling: true,
         role,
         folded: true,
-        hiddenByAncestor: true,
+        isHiddenByAncestor: true,
         ariaExpanded: null,
       }) as import("#control/LayerControl/ui/listPanel/rowModel.js").RowModel;
     const group = { ...row("group:g", ROW_KIND.GROUP), ariaExpanded: true };
@@ -342,7 +342,7 @@ describe("commitRowFrame", () => {
         isLastSibling: true,
         role,
         folded: false,
-        hiddenByAncestor: false,
+        isHiddenByAncestor: false,
         ariaExpanded: null,
       }) as import("#control/LayerControl/ui/listPanel/rowModel.js").RowModel;
     node({ [CONST.DATA.LAYER_ID]: "dup" });
@@ -389,7 +389,7 @@ describe("commitRowFrame", () => {
       isLastSibling: true,
       role: "overlay",
       folded: false,
-      hiddenByAncestor: false,
+      isHiddenByAncestor: false,
       ariaExpanded: null,
       layer: { id: "ghost" },
     } as import("#control/LayerControl/ui/listPanel/rowModel.js").RowModel;
@@ -434,7 +434,7 @@ describe("commitRowFrame", () => {
         isLastSibling: true,
         role,
         folded: false,
-        hiddenByAncestor: false,
+        isHiddenByAncestor: false,
         ariaExpanded: null,
       }) as import("#control/LayerControl/ui/listPanel/rowModel.js").RowModel;
     const frame = [
@@ -530,7 +530,7 @@ describe("commitRowFrame", () => {
         depth: 0,
         parentKey: null,
         folded: false,
-        hiddenByAncestor: false,
+        isHiddenByAncestor: false,
         ariaExpanded: null,
       }),
     ];

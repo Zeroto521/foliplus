@@ -164,7 +164,7 @@ class LabelManager {
   /** Map-event wiring shared with the other canvas overlays (see
    *  bindMapSync): zoom hide/show, pan translate, full plan on zoom/resize. */
   private readonly mapCleanup: () => void;
-  private readonly unsubscribe: Array<() => void> = [];
+  private readonly unregisters: Array<() => void> = [];
   /** Typography from the --foliplus-label-* tokens, cached like the canvases cache their
    *  paint style: re-reading six CSS variables per throttled frame is pure
    *  overhead, and the tokens only change with the theme. */
@@ -231,7 +231,7 @@ class LabelManager {
     // `subscribe` merges them per (event, id) and delivers once in the next
     // frame, so the burst costs one pass over the distinct ids. Repaint stays
     // per layer — only the layer that moved re-plans.
-    this.unsubscribe.push(
+    this.unregisters.push(
       subscribe(
         this.map,
         {
@@ -558,7 +558,7 @@ class LabelManager {
    *  is per layer by design, so no other layer's boxes or origin change —
    *  clearing one layer can never re-plan or shift another. */
   clearLabels(id: string): void {
-    this.dropPlan(id);
+    this.removePlan(id);
     if (!this.labelsByLayer.delete(id)) return;
     this.canvases.get(id)?.paint([]);
   }
@@ -578,8 +578,8 @@ class LabelManager {
     this.planByLayer.set(id, origin ? { planned, origin } : { planned });
   }
 
-  /** Drop one layer's plan (labels cleared, canvas dropped, layer unloaded). */
-  private dropPlan(id: string): void {
+  /** Remove one layer's plan (labels cleared, canvas removed, layer unloaded). */
+  private removePlan(id: string): void {
     this.commitPlan(id, null);
   }
 
@@ -610,7 +610,7 @@ class LabelManager {
    *  next save — a label-only layer would lose its section entirely. */
   unloadLayer(id: string): void {
     this.clearLabels(id);
-    this.dropCanvas(id);
+    this.removeCanvas(id);
     this.invalidateResolvedField(id);
   }
 
@@ -632,7 +632,7 @@ class LabelManager {
     finalize(
       [
         ["map-cleanup", () => this.mapCleanup()],
-        ...this.unsubscribe.map((off, i) => [`unsubscribe:${i}`, off] as const),
+        ...this.unregisters.map((off, i) => [`unregisters:${i}`, off] as const),
         ...canvases.map(
           ([id, canvas]) => [`canvas:${id}`, () => canvas.destroy()] as const,
         ),
@@ -641,7 +641,7 @@ class LabelManager {
     );
     // Plain state resets: they cannot throw, and a failed step must not leave
     // config for a torn-down manager readable.
-    this.unsubscribe.length = 0;
+    this.unregisters.length = 0;
     this.canvases.clear();
     this.clearPlans();
     this.config.clear();
@@ -884,11 +884,11 @@ class LabelManager {
     if (alpha !== undefined) canvas.setLayerAlpha(alpha);
   }
 
-  /** Drop a layer's label canvas. Called on unregister and on teardown. The
+  /** Remove a layer's label canvas. Called on unregister and on teardown. The
    *  pane itself is the surface's — it survives with the rest of a declared
    *  face so the same id can register again without rebuilding its panes
    *  (the core `LayerSurface.destroy` contract); only the canvas is ours. */
-  private dropCanvas(id: string): void {
+  private removeCanvas(id: string): void {
     // `finally`, not `finalize`: one invariant (the entry must leave the map),
     // and it must hold on every exit path — including the one where destroy()
     // throws. A single reset is what finally is for.
@@ -899,7 +899,7 @@ class LabelManager {
       // The plan belonged to the canvas. A same-id re-registration that draws
       // no labels must not inherit the old plan and have it translated on the
       // first pan by a fresh canvas.
-      this.dropPlan(id);
+      this.removePlan(id);
     }
   }
 }
