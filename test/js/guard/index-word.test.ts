@@ -89,9 +89,7 @@ describe("index word guard", () => {
   it("scans the real production tree, not an empty walk", () => {
     const js = [...sources.keys()].filter(file => file.endsWith(".ts"));
     const py = [...sources.keys()].filter(file => file.endsWith(".py"));
-    const script = [...sources.keys()].filter(file =>
-      file.startsWith("script/"),
-    );
+    const script = [...sources.keys()].filter(file => file.startsWith("script/"));
     expect(js.length).toBeGreaterThan(400);
     expect(py.length).toBeGreaterThan(10);
     expect(script.length).toBeGreaterThan(10);

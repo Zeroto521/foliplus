@@ -49,7 +49,7 @@ interface RowCell {
    * whether a base layer counts as visible for the color-basemap fallback.
    * Nothing paints it; see `rowView`.
    */
-   isShown: boolean;
+  isShown: boolean;
   /** Formatted feature count, or "" when the layer publishes none. */
   countText: string;
   /** The type icon's markup, or "" when nothing should be painted. */
@@ -59,14 +59,14 @@ interface RowCell {
    *  panel's "点图层/Point Layer" wording. */
   titleTypeLabel?: string;
   /** True when the row's owner reports a committed filter (kept < total). */
-   isFiltered?: boolean;
+  isFiltered?: boolean;
   /** Hover title used while filtered: kept / total filtered · type. */
   filterTitle?: string;
   /** Hover title for a group row: N visible / M sub-layers. */
   groupTooltip?: string;
   /** True when the row is a layer group shown as one row (drives the noun its
    *  sentences use and the grouping weight of its name). */
-   isGroup?: boolean;
+  isGroup?: boolean;
 }
 
 /** What one row element should look like. */
@@ -78,7 +78,7 @@ interface RowView {
   typeSvg: string;
   typeLabel: string;
   /** Whether the count is filter-narrowed (funnel + accent + exact count). */
-   isFiltered: boolean;
+  isFiltered: boolean;
   /** The funnel glyph prefixed to a filtered count, or "". */
   countIconSvg: string;
   /** The row's hover tooltip: "count  type" or the filtered sentence. */

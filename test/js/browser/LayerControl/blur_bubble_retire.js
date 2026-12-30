@@ -50,7 +50,9 @@ async data => {
     const fraction = hi === lo ? 0 : (value - lo) / (hi - lo);
     return rect.left + rect.width * Math.max(0, Math.min(1, fraction));
   };
-  const live = () => [...document.querySelectorAll(".foliplus-slider-bubble.foliplus-is-on")];
+  const live = () => [
+    ...document.querySelectorAll(".foliplus-slider-bubble.foliplus-is-on"),
+  ];
   const nodes = () => [...document.querySelectorAll(".foliplus-slider-bubble")];
   const dragging = () => host.querySelector(".foliplus-is-dragging") !== null;
   const settle = () => new Promise(resolve => window.setTimeout(resolve, 260));

@@ -240,7 +240,11 @@ const writeRailRow = (row: HTMLElement, state: RailRowState): void => {
   // The reducer owns the five drop states and panel-focus ownership; the
   // adapter only writes them, never re-derives them from interaction state.
   setAttribute(row, RAIL_ATTRIBUTE.DROP, state.drop);
-  setAttribute(row, RAIL_ATTRIBUTE.PANEL_FOCUS, state.isPanelFocusOwner ? "true" : null);
+  setAttribute(
+    row,
+    RAIL_ATTRIBUTE.PANEL_FOCUS,
+    state.isPanelFocusOwner ? "true" : null,
+  );
   setAttribute(row, RAIL_ATTRIBUTE.PUSH, state.push);
   setAttribute(row, RAIL_ATTRIBUTE.DRAG_FOLDED, state.isDragFolded ? "" : null);
   setAttribute(row, "draggable", state.capability.draggable ? "true" : null);

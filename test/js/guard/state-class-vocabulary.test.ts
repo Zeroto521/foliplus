@@ -13,11 +13,11 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
-import { STATE } from "#ui/className/state.js";
-import { PANEL_CLASS } from "#ui/className/panel.js";
-import { FORM_CLASS } from "#ui/className/form.js";
-import { SLIDER_CLASS } from "#ui/className/slider.js";
 import { DROPDOWN_CLASS } from "#ui/className/dropdown.js";
+import { FORM_CLASS } from "#ui/className/form.js";
+import { PANEL_CLASS } from "#ui/className/panel.js";
+import { SLIDER_CLASS } from "#ui/className/slider.js";
+import { STATE } from "#ui/className/state.js";
 
 const REPO = process.cwd();
 
@@ -221,9 +221,9 @@ describe("state-class vocabulary", () => {
   // key drift here is a compile-time type error only if the value is typed;
   // these equality pins catch a value-level drift either way.
   it("STATE is the single source for every shared state-class value", () => {
-    expect(Object.values(STATE).every(value => /^foliplus-is-[a-z0-9-]+$/.test(value))).toBe(
-      true,
-    );
+    expect(
+      Object.values(STATE).every(value => /^foliplus-is-[a-z0-9-]+$/.test(value)),
+    ).toBe(true);
     expect(new Set(Object.values(STATE)).size).toBe(Object.keys(STATE).length);
     // Panel shell state.
     expect(PANEL_CLASS.PINNED).toBe(STATE.PINNED);

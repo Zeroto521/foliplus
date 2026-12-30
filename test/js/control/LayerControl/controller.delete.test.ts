@@ -117,7 +117,8 @@ describe("LayerController", () => {
     manager.intentStore = store;
     manager.ui = makeDerivedUI({
       intentStore: store,
-      deletePersistedLayerState: (id: string) => deletePersistedLayerState(manager.ui!, id),
+      deletePersistedLayerState: (id: string) =>
+        deletePersistedLayerState(manager.ui!, id),
       saveState,
       saveNamesState,
       invalidateFields: vi.fn(),
@@ -180,7 +181,8 @@ describe("LayerController", () => {
     manager.intentStore = store;
     manager.ui = makeDerivedUI({
       intentStore: store,
-      deletePersistedLayerState: (id: string) => deletePersistedLayerState(manager.ui!, id),
+      deletePersistedLayerState: (id: string) =>
+        deletePersistedLayerState(manager.ui!, id),
       saveState,
       saveNamesState,
       invalidateFields: vi.fn(),

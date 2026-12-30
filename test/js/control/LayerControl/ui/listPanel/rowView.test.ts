@@ -81,9 +81,9 @@ describe("writeRoleCount", () => {
 
 describe("rowView (pure projection)", () => {
   it("falls back through the title chain for filtered and unfiltered cells", () => {
-    expect(rowView(cell({ isFiltered: true, filterTitle: "2 / 3" }), LABELS).title).toBe(
-      "2 / 3",
-    );
+    expect(
+      rowView(cell({ isFiltered: true, filterTitle: "2 / 3" }), LABELS).title,
+    ).toBe("2 / 3");
     expect(
       rowView(
         cell({ isFiltered: true, filterTitle: undefined, titleTypeLabel: "Point" }),
@@ -128,8 +128,12 @@ describe("rowView (pure projection)", () => {
     // row would claim the user hid a layer they never touched. The policy's
     // decision still travels on the cell as `isShown`; the out-of-range state
     // itself is signalled in the style panel.
-    expect(rowView(cell({ isChecked: true, isShown: false }), LABELS).active).toBe(true);
-    expect(rowView(cell({ isChecked: false, isShown: true }), LABELS).active).toBe(false);
+    expect(rowView(cell({ isChecked: true, isShown: false }), LABELS).active).toBe(
+      true,
+    );
+    expect(rowView(cell({ isChecked: false, isShown: true }), LABELS).active).toBe(
+      false,
+    );
   });
 
   it("titles the row as count + type, or the type alone", () => {
@@ -453,7 +457,11 @@ describe("applyRowView (the single DOM write point)", () => {
     applyRowView(
       ui,
       el,
-      cell({ name: "Alpha", isFiltered: true, filterTitle: "2 / 3 filtered · polygon" }),
+      cell({
+        name: "Alpha",
+        isFiltered: true,
+        filterTitle: "2 / 3 filtered · polygon",
+      }),
     );
     expect(count.title).toBe("2 / 3 filtered · polygon");
     expect(el.title).toBe("2 / 3 filtered · polygon");

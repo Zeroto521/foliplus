@@ -25,7 +25,10 @@ import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import { getIntent } from "#control/LayerControl/ui/intent.js";
-import { deletePersistedLayerState, saveState } from "#control/LayerControl/ui/state.js";
+import {
+  deletePersistedLayerState,
+  saveState,
+} from "#control/LayerControl/ui/state.js";
 
 describe("LayerController", () => {
   let manager: LayerController;

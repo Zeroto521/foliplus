@@ -281,7 +281,8 @@ class EventBus {
   private insertListener(e: EventEntry, listener: Listener): void {
     if (listener.phase === "internal") {
       let index = 0;
-      while (index < e.listeners.length && e.listeners[index].phase === "internal") index++;
+      while (index < e.listeners.length && e.listeners[index].phase === "internal")
+        index++;
       e.listeners.splice(index, 0, listener);
     } else {
       e.listeners.push(listener);

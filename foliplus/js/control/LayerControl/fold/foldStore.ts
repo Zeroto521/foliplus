@@ -29,11 +29,7 @@ interface FoldFacts {
 
 /** Effective fold state of one role header. */
 const readRoleFold = (store: FoldStore, role: string): boolean =>
-  effectiveRoleFolded(
-    store.foldedRoles ?? {},
-    store.authorFoldedRoles ?? {},
-    role,
-  );
+  effectiveRoleFolded(store.foldedRoles ?? {}, store.authorFoldedRoles ?? {}, role);
 
 /** Effective fold state of one folder row; name is the display name the row
  *  carries (the key is derived inside the resolver). */

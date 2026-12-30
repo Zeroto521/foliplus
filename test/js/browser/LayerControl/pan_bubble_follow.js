@@ -46,7 +46,9 @@ async data => {
     const frac = hi === lo ? 0 : (value - lo) / (hi - lo);
     return rect.left + rect.width * Math.max(0, Math.min(1, frac));
   };
-  const live = () => [...document.querySelectorAll(".foliplus-slider-bubble.foliplus-is-on")];
+  const live = () => [
+    ...document.querySelectorAll(".foliplus-slider-bubble.foliplus-is-on"),
+  ];
   // The fresh row starts at full extent, where the fill swallows the rail
   // (no pan region). Drag the lower thumb inward first to open a segment the
   // pan can grab.

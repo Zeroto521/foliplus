@@ -461,7 +461,8 @@ class LayerRegistry {
    *  the base role's start, an overlay only before it. */
   private assertPlacement(method: string, layerInfo: LayerRecord, index: number): void {
     const firstBase = this.baseBlockStart();
-    const valid = layerInfo.role === ROLE.BASE ? index >= firstBase : index <= firstBase;
+    const valid =
+      layerInfo.role === ROLE.BASE ? index >= firstBase : index <= firstBase;
     if (!valid) {
       throw new Error(
         log.msg(

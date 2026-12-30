@@ -179,7 +179,10 @@ const resolveModuleFile = (dir, spec) => {
     if (existsSync(candidate)) return candidate;
   }
   const idxBase = spec.endsWith(".js") ? base.replace(/\.js$/, "") : base;
-  for (const indexFile of [resolve(idxBase, "index.ts"), resolve(idxBase, "index.js")]) {
+  for (const indexFile of [
+    resolve(idxBase, "index.ts"),
+    resolve(idxBase, "index.js"),
+  ]) {
     if (existsSync(indexFile)) return indexFile;
   }
   return null;

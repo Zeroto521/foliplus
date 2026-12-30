@@ -482,7 +482,8 @@ const ACRONYM_BASELINE: Readonly<Record<string, { count: number; reason: string 
   },
   "foliplus/js/core/layer/query/type.ts": {
     count: 1,
-    reason: "LayerUIIntentCommand interface: the UI acronym must be LayerUiIntentCommand",
+    reason:
+      "LayerUIIntentCommand interface: the UI acronym must be LayerUiIntentCommand",
   },
   "foliplus/js/core/lifecycle/defineControl.ts": {
     count: 1,
