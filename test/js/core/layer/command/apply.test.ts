@@ -12,7 +12,7 @@ const layers = [
   { id: "a", role: "overlay", name: "a" },
   { id: "b", role: "overlay", name: "b" },
   { id: "c", role: "base", name: "c" },
-] as unknown as LayerRecord[];
+] as LayerRecord[];
 
 const doc = (): OrderDoc =>
   ({

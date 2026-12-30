@@ -21,7 +21,7 @@ const makeMap = (): L.Map => ({
 const VIEW = "v1";
 
 /** A hexagon feature in GeoJSON [lng, lat] order, loaded from its fixture. */
-const baseFeature = loadFeature("common", "hexagon_fuzhou") as unknown as HexFeature;
+const baseFeature = loadFeature("common", "hexagon_fuzhou") as HexFeature;
 
 const makeFeat = (overrides: Partial<HexFeature> = {}): HexFeature => ({
   ...structuredClone(baseFeature),

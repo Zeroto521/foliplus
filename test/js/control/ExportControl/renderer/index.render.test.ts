@@ -972,7 +972,7 @@ describe("ExportRenderer — render passes", () => {
         fontFamily: "FontAwesome",
         color: "#fff",
         opacity: "",
-      } as unknown as CSSStyleDeclaration;
+      } as CSSStyleDeclaration;
       vi.spyOn(window, "getComputedStyle").mockReturnValue(computed);
       const previousFonts = Object.getOwnPropertyDescriptor(document, "fonts");
       Object.defineProperty(document, "fonts", {

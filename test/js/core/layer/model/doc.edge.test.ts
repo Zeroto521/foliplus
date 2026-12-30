@@ -147,7 +147,7 @@ describe("doc edges", () => {
       // The foreign key is a real malformed-record possibility, not a type the
       // model owns: cast the fixture through unknown, exactly as a load of a
       // legacy record would arrive.
-    } as unknown as OrderDoc["nodes"]);
+    } as OrderDoc["nodes"]);
     const out = sanitizeOrderDoc(d);
     expect(out).not.toBeNull();
     const node = out!.nodes["layer:a"] as unknown as Record<string, unknown>;

@@ -209,7 +209,7 @@ describe("renderMarkers", () => {
           ...(el === span
             ? { maskImage: mask, backgroundColor: color, ...overrides }
             : {}),
-        }) as unknown as CSSStyleDeclaration,
+        }) as CSSStyleDeclaration,
     );
     return root;
   };

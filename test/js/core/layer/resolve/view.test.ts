@@ -311,7 +311,7 @@ describe("projection edges", () => {
       kind: LAYER_KIND.TILE,
       carrier: {},
       role,
-    }) as unknown as LayerRecord;
+    }) as LayerRecord;
 
   it("resolveOrderView skips unknown ids and keeps empty folders in their role", () => {
     const d = doc({

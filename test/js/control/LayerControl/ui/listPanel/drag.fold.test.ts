@@ -321,7 +321,7 @@ describe("ui/list folder rows (fold)", () => {
           throw new Error(`read ${String(prop)} without a panel`);
         },
       },
-    ) as unknown as Parameters<typeof refreshFoldRows>[0];
+    ) as Parameters<typeof refreshFoldRows>[0];
 
     refreshFoldRows(panelLess);
   });

@@ -32,7 +32,7 @@ describe("retireEntry finalization", () => {
       ],
     });
     const unload = vi.spyOn(manager.label, "unloadLayer");
-    const container = (ui as unknown as { uiContainer: HTMLElement }).uiContainer;
+    const container = (ui as { uiContainer: HTMLElement }).uiContainer;
     const original = container.querySelector.bind(container);
     let armed = true;
     container.querySelector = ((sel: string) => {

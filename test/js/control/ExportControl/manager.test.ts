@@ -866,7 +866,7 @@ const makePhaseManager = () => {
 /** Arm a crop box the way showCropBox would, without building the DOM. */
 const armCropBox = (manager: ExportManager) => {
   const box = document.createElement("div");
-  (manager as unknown as { cropState: unknown }).cropState = {
+  (manager as { cropState: unknown }).cropState = {
     rect: { left: 10, top: 10, width: 100, height: 100 },
     isLocked: false,
     box,

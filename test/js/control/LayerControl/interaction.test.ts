@@ -148,7 +148,7 @@ describe("LayerControl registerInteractions", () => {
     const defs = getRegisterSpy().mock.calls[0][1];
     const keyDefs = defs.filter(d => d.container);
     for (const d of keyDefs) {
-      const event = { key: d.key } as unknown as KeyboardEvent;
+      const event = { key: d.key } as KeyboardEvent;
       d.handler(event);
     }
 

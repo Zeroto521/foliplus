@@ -555,7 +555,7 @@ describe("tilePositions", () => {
       };
     };
     expectAbuttingGrid(
-      tilePositions(map, rc, tiles) as unknown as Positioned[],
+      tilePositions(map, rc, tiles) as Positioned[],
       rc.scale,
       exactOf,
     );
@@ -596,7 +596,7 @@ describe("tilePositions", () => {
         options: { crs: { infinite: false, latLngToPoint: () => point } },
       };
       const caseRc = makeRc({ scale, rect });
-      const out = tilePositions(caseMap, caseRc, tiles) as unknown as Positioned[];
+      const out = tilePositions(caseMap, caseRc, tiles) as Positioned[];
       expect(seamPixels(out, caseRc.cw, caseRc.ch)).toBe(0);
       expectAbuttingGrid(out, caseRc.scale, t => ({
         x: (t.left - (point.x - caseRc.contRect.width / 2) - rect.left) * scale,

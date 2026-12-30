@@ -26,7 +26,7 @@ describe("pruneFolderFolds", () => {
         "folder:base:water": { kind: "folder", parent: null, rank: "a1" },
         "layer:rd1": { kind: "layer", parent: "folder:overlay:roads", rank: "a0" },
       },
-    } as unknown as Parameters<typeof pruneFolderFolds>[1];
+    } as Parameters<typeof pruneFolderFolds>[1];
     expect(
       pruneFolderFolds(
         {
@@ -49,7 +49,7 @@ describe("pruneFolderFolds", () => {
       nodes: {
         "folder:overlay:roads": { kind: "folder", parent: null, rank: "a0" },
       },
-    } as unknown as Parameters<typeof pruneFolderFolds>[1];
+    } as Parameters<typeof pruneFolderFolds>[1];
     expect(pruneFolderFolds({ "folder:overlay:Roads ": true }, doc)).toEqual({
       "folder:overlay:roads": true,
     });
@@ -69,7 +69,7 @@ describe("pruneFolderFolds", () => {
       nodes: {
         "folder:overlay:x": { kind: "folder", parent: null, rank: "a0" },
       },
-    } as unknown as Parameters<typeof pruneFolderFolds>[1];
+    } as Parameters<typeof pruneFolderFolds>[1];
     expect(pruneFolderFolds({ "garbageoverlay:x": true }, doc)).toEqual({});
   });
 
@@ -81,7 +81,7 @@ describe("pruneFolderFolds", () => {
         "folder:broken": { kind: "folder", parent: null, rank: "a0" },
         "folder:broke:broken": { kind: "folder", parent: null, rank: "a1" },
       },
-    } as unknown as Parameters<typeof pruneFolderFolds>[1];
+    } as Parameters<typeof pruneFolderFolds>[1];
     expect(pruneFolderFolds({ "folder:broken": true }, doc)).toEqual({});
   });
 });
@@ -151,7 +151,7 @@ describe("authorFoldedKeys", () => {
       ],
       base: [],
       unknownRole: [{ name: "幽灵", isFolded: true }],
-    } as unknown as FolderDefaults);
+    } as FolderDefaults);
     expect(keys).toEqual(new Set(["folder:overlay:边界"]));
   });
 

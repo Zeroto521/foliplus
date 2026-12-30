@@ -158,7 +158,7 @@ const stateLike = (over: Record<string, unknown> = {}) =>
     field: "",
     state: { hasScanned: false },
     ...over,
-  }) as unknown as Parameters<typeof applySavedConfig>[0];
+  }) as Parameters<typeof applySavedConfig>[0];
 
 describe("saved-config parser", () => {
   beforeEach(() => {

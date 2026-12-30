@@ -30,8 +30,7 @@ describe("MeasureManager — registerLabel lifecycle", () => {
     flushRaf();
     expect(placeLabels).toHaveBeenCalledTimes(1);
     expect(
-      ((placeLabels.mock.calls as unknown as unknown[][])[0][0] as CollidableLabel[])
-        .length,
+      ((placeLabels.mock.calls as unknown[][])[0][0] as CollidableLabel[]).length,
     ).toBe(1);
   });
 
@@ -41,9 +40,7 @@ describe("MeasureManager — registerLabel lifecycle", () => {
     manager.registerLabel(marker, 60);
 
     flushRaf();
-    expect((placeLabels.mock.calls as unknown as unknown[][])[0][2] as boolean).toBe(
-      true,
-    );
+    expect((placeLabels.mock.calls as unknown[][])[0][2] as boolean).toBe(true);
   });
 
   it("passes collide=false through when detection is off", () => {
@@ -52,9 +49,7 @@ describe("MeasureManager — registerLabel lifecycle", () => {
     manager.registerLabel(marker, 60);
 
     flushRaf();
-    expect((placeLabels.mock.calls as unknown as unknown[][])[0][2] as boolean).toBe(
-      false,
-    );
+    expect((placeLabels.mock.calls as unknown[][])[0][2] as boolean).toBe(false);
   });
 
   it("isLabelCollisionAvoided defaults to true and flips via setLabelCollide", () => {
@@ -73,7 +68,7 @@ describe("MeasureManager — registerLabel lifecycle", () => {
 
     flushRaf();
     const label = (
-      (placeLabels.mock.calls as unknown as unknown[][])[0][0] as CollidableLabel[]
+      (placeLabels.mock.calls as unknown[][])[0][0] as CollidableLabel[]
     )[0]!;
     expect(label.marker).toBe(marker);
     expect(label.priority).toBe(60);
@@ -109,8 +104,7 @@ describe("MeasureManager — registerLabel lifecycle", () => {
     flushRaf();
     expect(placeLabels).toHaveBeenCalledTimes(1);
     expect(
-      ((placeLabels.mock.calls as unknown as unknown[][])[0][0] as CollidableLabel[])
-        .length,
+      ((placeLabels.mock.calls as unknown[][])[0][0] as CollidableLabel[]).length,
     ).toBe(3);
   });
 
@@ -119,9 +113,7 @@ describe("MeasureManager — registerLabel lifecycle", () => {
     const marker = makeLabelMarker();
     manager.registerLabel(marker, 60);
     flushRaf();
-    expect((placeLabels.mock.calls as unknown as unknown[][])[0][2] as boolean).toBe(
-      true,
-    );
+    expect((placeLabels.mock.calls as unknown[][])[0][2] as boolean).toBe(true);
 
     const moveendCall = (map.on.mock.calls as unknown as [string, () => void][]).find(
       ([ev]) => ev === "moveend",
@@ -130,9 +122,7 @@ describe("MeasureManager — registerLabel lifecycle", () => {
     manager.setLabelCollide(false);
     moveendCall();
     flushRaf();
-    expect((placeLabels.mock.calls as unknown as unknown[][])[1][2] as boolean).toBe(
-      false,
-    );
+    expect((placeLabels.mock.calls as unknown[][])[1][2] as boolean).toBe(false);
   });
 
   it("setLabelsVisible hides and restores every chip via visibility", () => {
@@ -246,24 +236,20 @@ describe("MeasureManager — registerLabel lifecycle", () => {
     const unregisterA = manager.registerLabel(a, 60);
     flushRaf();
     expect(
-      ((placeLabels.mock.calls as unknown as unknown[][])[0][0] as CollidableLabel[])
-        .length,
+      ((placeLabels.mock.calls as unknown[][])[0][0] as CollidableLabel[]).length,
     ).toBe(1);
 
     manager.registerLabel(b, 60);
     flushRaf();
     expect(
-      ((placeLabels.mock.calls as unknown as unknown[][])[1][0] as CollidableLabel[])
-        .length,
+      ((placeLabels.mock.calls as unknown[][])[1][0] as CollidableLabel[]).length,
     ).toBe(2);
 
     unregisterA();
     flushRaf();
 
     expect(placeLabels).toHaveBeenCalledTimes(3);
-    const last = (placeLabels.mock.calls as unknown as unknown[][])[2] as [
-      CollidableLabel[],
-    ];
+    const last = (placeLabels.mock.calls as unknown[][])[2] as [CollidableLabel[]];
     expect(last[0].length).toBe(1);
     expect(last[0][0]!.marker).toBe(b);
   });

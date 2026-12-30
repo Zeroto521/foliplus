@@ -1022,7 +1022,7 @@ describe("Slider primitive", () => {
     document.dispatchEvent(new Event("fullscreenchange"));
     expect(bubble.parentElement).toBe(stage);
     // Leaving fullscreen moves it back to the document body.
-    delete (document as unknown as { fullscreenElement?: Element }).fullscreenElement;
+    delete (document as { fullscreenElement?: Element }).fullscreenElement;
     document.dispatchEvent(new Event("fullscreenchange"));
     expect(bubble.parentElement).toBe(document.body);
     stage.remove();

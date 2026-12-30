@@ -10,10 +10,10 @@ import {
 import { createCounts } from "#control/LayerControl/domain/count.js";
 
 const infoOf = (id: string, count: () => number): LayerRecord =>
-  ({ id, role: ROLE.OVERLAY, featureCountProvider: count }) as unknown as LayerRecord;
+  ({ id, role: ROLE.OVERLAY, featureCountProvider: count }) as LayerRecord;
 
 const registryOf = (infos: Map<string, LayerRecord>): LayerRegistry =>
-  ({ get: (id: string) => infos.get(id) }) as unknown as LayerRegistry;
+  ({ get: (id: string) => infos.get(id) }) as LayerRegistry;
 
 const depsOf = (registry: LayerRegistry) => ({
   mapOf: () => registry,

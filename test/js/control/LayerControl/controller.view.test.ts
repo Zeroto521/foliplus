@@ -125,14 +125,14 @@ describe("LayerApi view contract", () => {
     const view = manager.view();
     expect(Object.isFrozen(view)).toBe(true);
     expect(() => {
-      (view as unknown as { version: number }).version = 99;
+      (view as { version: number }).version = 99;
     }).toThrow(TypeError);
     expect(manager.view().version).not.toBe(99);
     const row = view.rows.find(r => r.id !== undefined)!;
     const layer = manager.getLayer(row.id!)!;
     expect(Object.isFrozen(layer)).toBe(true);
     expect(() => {
-      (layer as unknown as { name: string }).name = "polluted";
+      (layer as { name: string }).name = "polluted";
     }).toThrow(TypeError);
     expect(manager.getLayer(row.id!)!.name).toBe(row.name);
   });

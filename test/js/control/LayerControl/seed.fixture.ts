@@ -11,7 +11,7 @@ export type LayerSeed = { id: string; [field: string]: unknown };
 export const seed = (row: LayerSeed): LayerRecord => row as unknown as LayerRecord;
 
 export const seeds = (rows: readonly (LayerSeed | LayerRecord)[]): LayerRecord[] =>
-  rows as unknown as LayerRecord[];
+  rows as LayerRecord[];
 
 /** The one controller constructor for tests: seeds go through the typed
  *  boundary above instead of a partial object cast at every call site. */

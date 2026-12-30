@@ -163,7 +163,7 @@ describe("intentVisibleOf (the intent seam)", () => {
       intentStore,
       getAuthorVisible: (id: string) => author[id],
       hasAuthorVisible: (id: string) => id in author,
-    } as unknown as LayerUI;
+    } as LayerUI;
   };
 
   it.each([

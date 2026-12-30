@@ -167,7 +167,7 @@ describe("wireFinalized — registerFinalized + delete-then-teardown", () => {
   const wire = (
     m: MeasureManager,
     o: { id: string; teardown: Mock; removeLayers: Mock; onDelete: Mock },
-  ) => wireFinalized(m as unknown as WireMgr, m.layers, o);
+  ) => wireFinalized(m as WireMgr, m.layers, o);
   const handles = (m: MeasureManager) =>
     (m as unknown as { editHandles: Map<string, unknown> }).editHandles;
 

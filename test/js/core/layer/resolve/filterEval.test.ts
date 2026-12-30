@@ -861,8 +861,8 @@ describe("compiled predicate parity with the interpreter", () => {
       kind: "atom",
       field: "v",
       op: "between",
-    } as unknown as LayerFilter;
-    const inFilter = { kind: "atom", field: "v", op: "in" } as unknown as LayerFilter;
+    } as LayerFilter;
+    const inFilter = { kind: "atom", field: "v", op: "in" } as LayerFilter;
     expect(compiledMatches({ v: 3 }, between)).toBe(false);
     expect(compiledMatches({ v: 0 }, between)).toBe(true);
     expect(compiledMatches({ v: 1 }, inFilter)).toBe(false);

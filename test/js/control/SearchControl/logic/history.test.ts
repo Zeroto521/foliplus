@@ -282,7 +282,7 @@ describe("SearchControl history — versioned envelope", () => {
     });
 
     it("drops null, non-object, and partial rows instead of crashing", () => {
-      store([null, "text", 42, { type: MODE.ADDR, ts: 1000 }] as unknown as object[]);
+      store([null, "text", 42, { type: MODE.ADDR, ts: 1000 }] as object[]);
       expect(loadHistory(ctx())).toEqual([]);
     });
 

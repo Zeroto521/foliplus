@@ -35,7 +35,7 @@ const write = vi.fn();
 const reset = vi.fn((): VisibilityCommit => ({
   id: "layer-1",
   kind: "vector",
-  entry: { id: "layer-1", kind: "vector" } as unknown as LayerRecord,
+  entry: { id: "layer-1", kind: "vector" } as LayerRecord,
   hasWrittenVisible: true,
   hasIntentMoved: false,
   isIntentVisible: true,

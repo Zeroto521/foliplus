@@ -114,7 +114,7 @@ describe("LayerUI filter panel", () => {
         role: "overlay",
         layer: undefined,
         filterProvider: "yes" as unknown as () => LayerFilterModel,
-        filterSetter: {} as unknown as (filter: LayerFilter | undefined) => void,
+        filterSetter: {} as (filter: LayerFilter | undefined) => void,
       });
       const item = findItem(ui, "bogus");
       ui.openMoreMenu(item);

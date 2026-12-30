@@ -178,7 +178,7 @@ describe("label write side", () => {
     silenceLabelSideEffects(ui);
     // A host may pass a wider object (JSON payload, spread of defaults): the
     // known key lands, the unknown key is dropped rather than persisted.
-    const mixed = { isShown: true, bogus: "x" } as unknown as Partial<LabelConfig>;
+    const mixed = { isShown: true, bogus: "x" } as Partial<LabelConfig>;
     expect(manager.setStyle("w5", { label: mixed })).toBe(true);
     expect(manager.getStyle("w5")!.label?.isShown).toBe(true);
     expect(manager.getStyle("w5")!.provenance.label).toBe("intent");

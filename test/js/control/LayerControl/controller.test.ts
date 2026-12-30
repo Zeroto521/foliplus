@@ -191,7 +191,7 @@ describe("LayerController", () => {
       syncToggleAll: vi.fn(),
       intentStore: makeStore(),
       saveState: () => saveState(m.ui!),
-    }) as unknown as LayerUI;
+    }) as LayerUI;
 
     expect(m.unregisterLayer("keepcfg")).toBe(true);
     expect(m.label.hasConfig("keepcfg")).toBe(true);

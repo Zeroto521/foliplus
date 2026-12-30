@@ -221,7 +221,7 @@ describe("loadImage", () => {
       set onload(fn: (() => void) | null) {
         onloadHandler = fn;
       }
-    } as unknown as typeof Image;
+    } as typeof Image;
     const result = loadImage("data:image/png;base64,AAAA");
     await expect(result).resolves.toBeDefined();
     globalThis.Image = origImage;
@@ -329,7 +329,7 @@ describe("loadImage", () => {
         set src(_v: string) {
           queueMicrotask(() => onloadHandler?.());
         }
-      } as unknown as typeof Image;
+      } as typeof Image;
 
       try {
         const loaded = await loadImage("data:image/png;base64,AAAA", crossOrigin);
@@ -355,7 +355,7 @@ describe("loadImage", () => {
       set src(_v: string) {
         queueMicrotask(() => onerrorHandler?.());
       }
-    } as unknown as typeof Image;
+    } as typeof Image;
 
     try {
       await expect(loadImage("data:image/png;base64,broken")).rejects.toThrow();

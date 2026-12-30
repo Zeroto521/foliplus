@@ -5,7 +5,7 @@ import type { LayerUI } from "#control/LayerControl/ui/surface.js";
 const makeUI = (label = "Reset"): LayerUI =>
   ({
     translate: (key: string) => (key === "style_reset" ? label : key),
-  }) as unknown as LayerUI;
+  }) as LayerUI;
 
 describe("appendResetFooter", () => {
   it("appends a section divider then a reset button row", () => {

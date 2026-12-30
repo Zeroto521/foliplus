@@ -27,7 +27,7 @@ describe("LayerRegistry", () => {
       { id: "overlay1", name: "Points", role: "overlay" },
       { id: "overlay2", name: "Lines", role: "overlay" },
       { id: "base1", name: "OpenStreetMap", role: "base" },
-    ] as unknown as LayerRecord[]);
+    ] as LayerRecord[]);
   });
 
   describe("constructor", () => {
@@ -45,7 +45,7 @@ describe("LayerRegistry", () => {
       const r = new LayerRegistry([
         { id: "a", role: "overlay" },
         { id: "b", role: "overlay" },
-      ] as unknown as LayerRecord[]);
+      ] as LayerRecord[]);
       expect(r.firstBaseIdx).toBe(-1);
     });
   });
@@ -68,7 +68,7 @@ describe("LayerRegistry", () => {
       const info = registry.createLayerInfo({ id: "test" }, {
         name: "Existing",
         opacity: 0.5,
-      } as unknown as LayerRecord);
+      } as LayerRecord);
       expect(info.name).toBe("Existing");
       expect(info.opacity).toBe(0.5);
     });
@@ -380,7 +380,7 @@ describe("LayerRegistry", () => {
       // replace). The list is the truth, so the registry is rebuilt from it
       // and the upsert is re-applied against the rebuilt state.
       registry.replace([]);
-      const ghost = { id: "overlay1", role: "overlay" } as unknown as LayerRecord;
+      const ghost = { id: "overlay1", role: "overlay" } as LayerRecord;
       byIdOf(registry).set("overlay1", ghost);
       const recovered = registry.createLayerInfo({ id: "overlay1", name: "Recovered" });
       registry.upsert(recovered);
@@ -516,7 +516,7 @@ describe("LayerRegistry", () => {
       const r = new LayerRegistry([
         { id: "a", role: "overlay" },
         { id: "b", role: "overlay" },
-      ] as unknown as LayerRecord[]);
+      ] as LayerRecord[]);
       expect(() =>
         r.insertAt(r.createLayerInfo({ id: "base1", role: ROLE.BASE }), 0),
       ).toThrow(/base role/);
@@ -539,7 +539,7 @@ describe("LayerRegistry", () => {
     it("drops an index-only entry from the index", () => {
       // The list is the truth: an id that only the index knows is returned to
       // the caller and committed away, never left as a ghost.
-      const ghost = { id: "ghost", role: "overlay" } as unknown as LayerRecord;
+      const ghost = { id: "ghost", role: "overlay" } as LayerRecord;
       byIdOf(registry).set("ghost", ghost);
       expect(registry.remove("ghost")).toBe(ghost);
       expect(registry.get("ghost")).toBeUndefined();
@@ -560,7 +560,7 @@ describe("LayerRegistry", () => {
         { id: "base1", name: "B", role: "base" },
         { id: "overlay1", name: "O1", role: "overlay" },
         { id: "overlay2", name: "O2", role: "overlay" },
-      ] as unknown as LayerRecord[]);
+      ] as LayerRecord[]);
       expect(reg.firstBaseIdx).toBe(0);
 
       reg.moveToFront("overlay2");
@@ -622,9 +622,7 @@ describe("LayerRegistry", () => {
       expect(() => {
         items.length = 0;
       }).toThrow(TypeError);
-      expect(() => items.push({ id: "stray" } as unknown as LayerRecord)).toThrow(
-        TypeError,
-      );
+      expect(() => items.push({ id: "stray" } as LayerRecord)).toThrow(TypeError);
       expect(() => items.splice(0, 1)).toThrow(TypeError);
       expect(registry.indexOfId("overlay1")).toBe(0);
       expect(registry.size).toBe(3);
@@ -637,7 +635,7 @@ describe("LayerRegistry", () => {
         { id: "base1", name: "B1", role: "base" },
         { id: "overlay1", name: "O1", role: "overlay" },
         { id: "base2", name: "B2", role: "base" },
-      ] as unknown as LayerRecord[]);
+      ] as LayerRecord[]);
       r.normalizeGroups(["overlay1", "base1", "base2"]);
       expect(r.at(0).id).toBe("overlay1");
       expect(r.at(1).role === "base").toBe(true);
@@ -688,7 +686,7 @@ describe("LayerRegistry", () => {
   describe("readonly view", () => {
     it("throws on mutation via list", () => {
       expect(() => {
-        registry.layers.push({ id: "x" } as unknown as LayerRecord);
+        registry.layers.push({ id: "x" } as LayerRecord);
       }).toThrow();
     });
 
@@ -711,7 +709,7 @@ describe("LayerRegistry", () => {
       // Index assignment bypasses the MUTATING_METHODS list — the set trap is
       // the backstop that must throw.
       expect(() => {
-        registry.layers[0] = { id: "x" } as unknown as LayerRecord;
+        registry.layers[0] = { id: "x" } as LayerRecord;
       }).toThrow();
     });
 
@@ -774,7 +772,7 @@ describe("LayerRegistry", () => {
       const r = new LayerRegistry([
         { id: "base1", role: "base" },
         { id: "overlay1", role: "overlay" },
-      ] as unknown as LayerRecord[]);
+      ] as LayerRecord[]);
       expect(() => r.replace([r.get("overlay1")!])).toThrow(/partition/);
 
       r.normalizeGroups(["overlay1", "base1"]);
@@ -791,7 +789,7 @@ describe("LayerRegistry", () => {
     });
 
     it("returns -1 for an unknown layer info", () => {
-      expect(registry.indexOf({ id: "nope" } as unknown as LayerRecord)).toBe(-1);
+      expect(registry.indexOf({ id: "nope" } as LayerRecord)).toBe(-1);
     });
   });
 
@@ -921,8 +919,7 @@ describe("LayerRegistry", () => {
 });
 
 describe("LayerRegistry layerIds", () => {
-  const info = (id: string) =>
-    ({ id, name: id, role: "overlay" }) as unknown as LayerRecord;
+  const info = (id: string) => ({ id, name: id, role: "overlay" }) as LayerRecord;
 
   it("is one frozen array per revision", () => {
     const reg = new LayerRegistry([info("a"), info("b")]);
@@ -987,7 +984,7 @@ describe("LayerRegistry layerIds", () => {
 
 describe("LayerRegistry derived invariants", () => {
   const info = (id: string, role: LayerRecord["role"] = ROLE.OVERLAY) =>
-    ({ id, name: id, role }) as unknown as LayerRecord;
+    ({ id, name: id, role }) as LayerRecord;
 
   // `positionById` is private by design (commitItems owns it). This matrix is
   // about the derived map itself, not only its public getter, so it reads the

@@ -131,8 +131,9 @@ describe("createFilterHost — explicit deps, one funnel", () => {
   it("bumps the panel only when a reset succeeds or a write really changed", () => {
     const { deps, api } = makeDeps();
     const bump = vi.fn();
-    (deps as unknown as { getUI: () => { bumpPanelVersion: () => void } }).getUI =
-      () => ({ bumpPanelVersion: bump });
+    (deps as { getUI: () => { bumpPanelVersion: () => void } }).getUI = () => ({
+      bumpPanelVersion: bump,
+    });
     const host = createFilterHost(deps);
     const filter = { kind: FILTER_KIND.ENUM, field: "kind", values: ["park"] };
 

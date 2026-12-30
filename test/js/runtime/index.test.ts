@@ -23,7 +23,7 @@ const loadRuntime = async (
 };
 
 const resetNamespace = (): void => {
-  delete (window as unknown as { foliplus?: FoliplusGlobal }).foliplus;
+  delete (window as { foliplus?: FoliplusGlobal }).foliplus;
 };
 
 const installErrorHook = (onError: (event: string, error: unknown) => void): void => {

@@ -9,7 +9,7 @@ import {
   dispatchCommand,
 } from "#core/layer/index.js";
 
-const layers = [{ id: "a", role: "overlay", name: "a" }] as unknown as LayerRecord[];
+const layers = [{ id: "a", role: "overlay", name: "a" }] as LayerRecord[];
 
 const empty = (): OrderDoc => ({ nodes: {} }) as unknown as OrderDoc;
 

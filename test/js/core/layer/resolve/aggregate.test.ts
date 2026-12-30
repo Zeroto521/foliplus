@@ -63,7 +63,7 @@ describe("buildRoleAggregates", () => {
       entries: {
         overlay: [{ kind: ORDER_KIND.LAYER, layer: info("a") }],
       },
-    } as unknown as OrderView;
+    } as OrderView;
     const tables = buildRoleAggregates(half, () => true);
     expect(tables.get("overlay")?.total).toBe(1);
     expect(tables.get("base")).toBeUndefined();
@@ -80,7 +80,7 @@ describe("buildRoleAggregates", () => {
     };
     const both = {
       entries: { overlay: [group], base: [group] },
-    } as unknown as OrderView;
+    } as OrderView;
     const tables = buildRoleAggregates(both, () => true);
     expect(tables.get("overlay")).toBeUndefined();
     expect(tables.get("base")?.total).toBe(1);

@@ -272,7 +272,7 @@ describe("numberFormat reuse", () => {
       options?: Intl.NumberFormatOptions,
     ): Intl.NumberFormat {
       return new Real(locale, options);
-    } as unknown as typeof Intl.NumberFormat;
+    } as typeof Intl.NumberFormat;
     const spy = vi.spyOn(Intl, "NumberFormat").mockImplementation(Counting);
     try {
       // A combination no other test uses, so the module cache is cold for it.

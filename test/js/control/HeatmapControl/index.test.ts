@@ -65,7 +65,7 @@ class MockMap {
             setVisible: vi.fn(),
             dispose: vi.fn(),
             hooks: { before: [], after: [] },
-          } as unknown as CanvasStub;
+          } as CanvasStub;
           this.canvases.push(stub);
           return stub;
         }),

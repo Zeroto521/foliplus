@@ -21,7 +21,7 @@ type Args = {
   limit: number;
 };
 
-const args = (argv: string[] = []): Args => parseArgs(argv, SPEC) as unknown as Args;
+const args = (argv: string[] = []): Args => parseArgs(argv, SPEC) as Args;
 
 describe("parseArgs", () => {
   describe("boolean flags", () => {

@@ -13,7 +13,7 @@ const makeLayer = (): L.Layer => asLayer({});
 /** Only the two fields the index reads. The real LayerSurface carries the
  *  pane/renderer face; the pair semantics are what this suite pins. */
 const makeSurface = (id: string, layer: L.Layer | null): LayerSurface =>
-  ({ id, layer }) as unknown as LayerSurface;
+  ({ id, layer }) as LayerSurface;
 
 describe("SurfaceIndex", () => {
   it("books both directions and exposes the id/registration order", () => {
@@ -79,7 +79,7 @@ describe("SurfaceIndex", () => {
     expect(walked).toEqual(["a:a", "b:b"]);
     // The third argument is the read-only facade, never the mutable backing
     // map: a consumer must not reach a writable handle through forEach.
-    expect((seenThird as unknown as Record<string, unknown>).set).toBeUndefined();
+    expect((seenThird as Record<string, unknown>).set).toBeUndefined();
     expect([...index.surfaces]).toEqual([...index.surfaces.entries()]);
     // The view has no write half at all, not a type-level-only one.
     const view = index.surfaces as unknown as Record<string, unknown>;

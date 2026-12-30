@@ -937,7 +937,7 @@ describe("LabelManager — render & plan", () => {
     const { map, mapPane } = makeMap();
     // No mapPane while planning — the origin cannot be recorded.
     let panes: { mapPane?: HTMLElement } = {};
-    (map as unknown as { getPanes: () => unknown }).getPanes = () => panes;
+    (map as { getPanes: () => unknown }).getPanes = () => panes;
     const proj = vi.spyOn(map, "latLngToContainerPoint");
     const mgr = new LabelManager({
       config: window.CONFIG,
@@ -1181,8 +1181,7 @@ describe("LabelManager — render & plan", () => {
     // the mount must no-op honestly (no canvas, no throw) instead of
     // inventing a carrier the executor will never write to.
     const { map } = makeMap();
-    (map as unknown as { getPane: (n: string) => HTMLElement | null }).getPane = () =>
-      null;
+    (map as { getPane: (n: string) => HTMLElement | null }).getPane = () => null;
     const mgr = new LabelManager({
       config: window.CONFIG,
       map,
@@ -1859,7 +1858,7 @@ describe("LabelManager — a map whose mapPane is absent", () => {
     let pos = { x: 0, y: 0 };
     panePos(() => pos);
     let panes: { mapPane?: HTMLElement } = {};
-    (map as unknown as { getPanes: () => unknown }).getPanes = () => panes;
+    (map as { getPanes: () => unknown }).getPanes = () => panes;
     const mgr = new LabelManager({
       config: window.CONFIG,
       map,
@@ -1908,7 +1907,7 @@ describe("LabelManager — a map whose mapPane is absent", () => {
 
     // The pane container is gone mid-pan: the fast path cannot read a
     // position, so the move falls back to the full plan instead of no-oping.
-    (map as unknown as { getPanes: () => unknown }).getPanes = () => ({});
+    (map as { getPanes: () => unknown }).getPanes = () => ({});
     moveHandler(map)();
     await frame();
 
@@ -2015,7 +2014,7 @@ describe("LabelManager — one plan record per layer", () => {
     let pos = { x: 0, y: 0 };
     panePos(() => pos);
     let panes: { mapPane?: HTMLElement } = { mapPane };
-    (map as unknown as { getPanes: () => unknown }).getPanes = () => panes;
+    (map as { getPanes: () => unknown }).getPanes = () => panes;
     const proj = vi.spyOn(map, "latLngToContainerPoint");
     const mgr = managerFor(map);
     mgr.renderLabels("a");
