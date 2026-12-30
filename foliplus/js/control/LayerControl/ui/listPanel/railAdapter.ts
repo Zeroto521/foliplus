@@ -102,8 +102,9 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
         { layers: ui.c.layers, folderView: ui.c.folderView },
         role as LayerRole,
       )
-    )
+    ) {
       continue;
+    }
     rows.push({
       key: roleKey(role),
       kind: ROW_KIND.ROLE,
