@@ -31,19 +31,12 @@ ROLE_DEFAULT_KEYS = (ConfKey.IS_FOLDED,)
 #: follow the declaration-key families; the JS side mirrors the same two words
 #: in ``core/layer/role.ts``. A caller that needs a role word names the member
 #: (``LayerRole.OVERLAY``) instead of unpacking a tuple whose order silently
-#: binds the name to a position, and ``LAYER_ROLES`` is the deterministic
-#: ordered view for the iterators (the central folders/roles config).
+#: binds the name to a position, and iterating ``LayerRole`` directly (or
+#: ``LayerRole.words()`` when a tuple is needed) is the deterministic ordered
+#: view for the iterators (the central folders/roles config).
 class LayerRole(Key):
     BASE = "base"
     OVERLAY = "overlay"
-
-
-#: The two role words, in a deterministic order. A caller that iterates the
-#: roles (the central folders/roles config) reads this tuple; the per-role
-#: consumers name the ``LayerRole`` member so the order never decides which
-#: word is which. It calls ``LayerRole.words()`` at import time, so it must
-#: follow the ``LayerRole`` class it invokes (see test_module_top_constants).
-LAYER_ROLES: tuple[str, ...] = LayerRole.words()
 
 
 def layer_role(layer: object) -> LayerRole:
@@ -95,12 +88,12 @@ def normalize_role_defaults(
         reject("-", f"as {type(raw).__name__}; expected a mapping of sections")
         return None
 
-    unknown = sorted((key for key in raw if key not in LAYER_ROLES), key=repr)
+    unknown = sorted((key for key in raw if key not in LayerRole), key=repr)
     for section in unknown:
         reject(section, "unknown role; expected only overlay and base")
 
     out: dict[str, dict[str, object]] = {}
-    for section in LAYER_ROLES:
+    for section in LayerRole:
         entry = raw.get(section)
         if entry is None:
             out[section] = {}

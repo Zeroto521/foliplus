@@ -27,13 +27,31 @@ def test_the_js_reader_uses_the_same_cap() -> None:
     assert int(match[1]) == _declaration.FOLDER_NAME_MAX
 
 
-def test_is_range_key_accepts_the_two_bounds_only() -> None:
-    """``is_range_key`` is the py3.11-safe range-key membership predicate.
+def test_key_contains_accepts_value_strings_and_members() -> None:
+    """``word in Domain`` is value-string membership on every Python version.
 
-    ``key in FilterKey`` would raise ``TypeError`` on a bare string under
-    Python 3.11 (``EnumType.__contains__``), so the range-key membership is
-    spelled against the bound members; it must accept a plain word and a
-    ``FilterKey`` member alike and reject every other key.
+    ``EnumType.__contains__`` rejects a bare string on Python 3.11 (CI runs
+    3.11); ``KeyMeta.__contains__`` restores it, so a value string and the
+    matching member both test true and anything else (a foreign word, a
+    non-string) tests false — without hand-building a set of members.
+    """
+    assert "min" in FilterKey
+    assert "field" in FilterKey
+    assert FilterKey.MIN in FilterKey
+    assert FilterKey.FIELD in FilterKey
+    assert "bogus" not in FilterKey
+    assert "color" not in FilterKey
+    assert 5 not in FilterKey
+    assert None not in FilterKey
+
+
+def test_is_range_key_accepts_the_two_bounds_only() -> None:
+    """``is_range_key`` is the range-atom subset membership predicate.
+
+    ``key in FilterKey`` now works for a value string on every supported
+    version (see ``KeyMeta.__contains__``), but it tests the whole filter
+    vocabulary; this predicate is the min/max subset. It must accept a plain
+    word and a ``FilterKey`` member alike and reject every other key.
     """
     assert FilterKey.is_range_key("min")
     assert FilterKey.is_range_key("max")

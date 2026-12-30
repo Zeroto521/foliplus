@@ -460,7 +460,8 @@ const TWIN_SUBJECTS: TwinSubject[] = [
     reason: "the layer-role vocabulary is the same set on the Python and JS sides",
     py: {
       file: PY_ROLE,
-      locator: /class LayerRole\b[^\n]*\n([\s\S]*?)\n(?=LAYER_ROLES)/,
+      locator:
+        /class LayerRole\b[^\n]*\r?\n((?:[ \t]+[A-Z_][A-Z0-9_]*\s*=\s*"[^"]*"\r?\n)+)/,
     },
     js: { file: JS_ROLE, locator: /const ROLE = {([^}]+)} as const;/ },
     compare: (py, js) => {

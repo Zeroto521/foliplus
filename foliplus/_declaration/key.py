@@ -16,7 +16,7 @@ a shape instead of projecting it with ``.value``.
 
 from __future__ import annotations
 
-from enum import StrEnum
+from enum import EnumMeta, StrEnum
 
 #: The longest folder name a declaration may carry, in Unicode code points.
 #: A folder name is a short label read on a list row, not a data field: past
@@ -34,15 +34,36 @@ FOLDER_NAME_MAX = 64
 MEASURE_TYPE_FIELD = "type"
 
 
-class Key(StrEnum):
+class KeyMeta(EnumMeta):
+    """Metaclass for ``Key``: value-word membership on every Python version.
+
+    ``EnumType.__contains__`` rejects a bare string on Python 3.11 (the
+    ``requires-python >= 3.11`` floor, and CI runs 3.11): ``"min" in FilterKey``
+    raises ``TypeError`` there, and only 3.12+ accepts a value. This metaclass
+    restores the intuitive ``word in Domain`` semantics on every supported
+    version — a member or its plain value both test true, anything else false —
+    so a caller can write ``key in FilterKey`` (a value-string membership) on
+    3.11 without hand-building a set of members.
+    """
+
+    def __contains__(cls, value: object) -> bool:
+        if isinstance(value, cls):
+            return True
+        members: tuple[Key, ...] = tuple(cls.__members__.values())
+        return any(value == member.value for member in members)
+
+
+class Key(StrEnum, metaclass=KeyMeta):
     """The one base of the declaration-key families.
 
     A member is a ``str`` subclass, so it fits wherever a plain string fits:
     a dict key, a JSON value, a comparison operand, a tuple element, a
     ``str()`` / ``join`` argument. ``words()`` returns the members as one plain
-    tuple. The default ``StrEnum`` repr (``<Domain.MEMBER: 'value'>``) never
-    leaks: ``repr()`` is the bare quoted word, so ``f"{member!r}"`` in an
-    error message reads ``'fill'``, not ``<DeclarationKey.FILL: 'fill'>``.
+    tuple. ``word in Domain`` tests a member OR its plain value (see
+    ``KeyMeta.__contains__``), so a caller never hand-spells a membership set.
+    The default ``StrEnum`` repr (``<Domain.MEMBER: 'value'>``) never leaks:
+    ``repr()`` is the bare quoted word, so ``f"{member!r}"`` in an error
+    message reads ``'fill'``, not ``<DeclarationKey.FILL: 'fill'>``.
     """
 
     @classmethod
@@ -162,20 +183,15 @@ class FilterKey(Key):
     MAX = "max"
 
     @classmethod
-    def range_keys(cls) -> tuple[str, ...]:
-        """The bounds a range atom carries (``min`` / ``max``), in order."""
-        return (cls.MIN, cls.MAX)
-
-    @classmethod
     def is_range_key(cls, key: str) -> bool:
-        """Whether ``key`` is one of the range-atom bound keys.
+        """Whether ``key`` is one of the range-atom bound keys (``min`` / ``max``).
 
-        The membership is against the bound members directly rather than
-        ``key in cls``: ``EnumType.__contains__`` rejects a bare string on
-        Python 3.11 (``requires-python >= 3.11``, CI runs 3.11), so the
-        member-set membership is spelled explicitly and works on every
-        supported version. Accepts either a plain word (``"min"``) or a
-        ``FilterKey`` member.
+        ``key in FilterKey`` now works for a value string on every supported
+        version (see ``KeyMeta.__contains__``), but it tests the whole filter
+        vocabulary, not the range subset; this predicate is the subset test.
+        The membership is against the bound members directly rather than a
+        hand-built set, so it reads as one statement and accepts either a plain
+        word (``"min"``) or a ``FilterKey`` member.
         """
         return key in (cls.MIN, cls.MAX)
 
