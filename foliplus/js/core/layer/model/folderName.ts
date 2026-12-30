@@ -50,7 +50,7 @@ const folderNameLength = (name: string): number =>
  *  guarded at one entry and not another: the author's declaration (Python
  *  and the JS reader) and the panel's own create / rename paths all ask
  *  this. */
-const folderNameTooLong = (name: string): boolean =>
+const isFolderNameTooLong = (name: string): boolean =>
   folderNameLength(name) > FOLDER_NAME_MAX;
 
-export { FOLDER_NAME_MAX, normalizeFolderName, folderNameLength, folderNameTooLong };
+export { FOLDER_NAME_MAX, normalizeFolderName, folderNameLength, isFolderNameTooLong };

@@ -174,8 +174,8 @@ type FilterEnumDimension = {
    *  domain). The truncation is a display-layer policy only — the matching
    *  semantics never change, so a value outside the shown list still
    *  matches. The body shows the shared hint when set. */
-  readonly truncated?: boolean;
-  readonly multi?: boolean;
+  readonly isTruncated?: boolean;
+  readonly isMulti?: boolean;
 };
 
 type FilterDimension = FilterRangeDimension | FilterEnumDimension;
@@ -330,7 +330,7 @@ interface FilterStore {
    *  mount that has since rebound the store keeps its own adapter, so tearing
    *  down the previous control cannot cut the new one off. Control teardown
    *  calls this; the store itself has no lifecycle. */
-  releaseAdapter(adapter: FilterStoreAdapter): void;
+  disposeAdapter(adapter: FilterStoreAdapter): void;
   /** Register a surface's variant bits for one layer. Keyed by (layerId,
    *  name), so two surfaces sharing a name on different layers never collide.
    *  A name is one layer-level channel: a second, different host for the same
@@ -382,7 +382,7 @@ interface FilterStore {
    *  the repaint (it clears the canvas itself). Distinct from `reset(layerId,
    *  source)`, which repaints the declaration; a departed source must not
    *  re-render the heatmap. No-op when the source has no record. */
-  drop(layerId: string, source: string): boolean;
+  deleteSource(layerId: string, source: string): boolean;
   /** Re-validate a source's filter against a snapshot-derived transform.
    *  Reads the current committed-or-declared value, applies `transform`, and
    *  if the result differs, updates the source (an owned slot keeps its

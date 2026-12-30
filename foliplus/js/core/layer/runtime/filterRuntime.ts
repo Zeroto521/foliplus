@@ -318,7 +318,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
         if (!hasState) {
           return layerExists(id) ? fail(FAIL.NOT_HOST_OWNER) : fail(FAIL.UNKNOWN_LAYER);
         }
-        runNotified(id, () => store.drop(id, command.source));
+        runNotified(id, () => store.deleteSource(id, command.source));
         return { ok: true };
       }
       case LAYER_COMMAND.FILTER_REVALIDATE: {
@@ -341,7 +341,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
       store.setAdapter(adapter);
     },
     releaseAdapter(adapter) {
-      store.releaseAdapter(adapter);
+      store.disposeAdapter(adapter);
     },
     registerFilterHost,
     setFilterDeclaration(layerId, source, declared) {

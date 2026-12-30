@@ -70,6 +70,9 @@ const VERB_CONTRACT = {
       "deleteModeFor",
       "deleteOrderSlot",
       "deleteProperty",
+      "deleteRecordState",
+      "deleteSource",
+      "deleteStaleFilter",
     ],
   },
   destroy: {
@@ -86,6 +89,7 @@ const VERB_CONTRACT = {
   dispose: {
     reason: "resource, row or handle release only",
     names: [
+      "disposeAdapter",
       "disposeAllHandles",
       "disposeAllStyleDimApplies",
       "disposeBorderRow",

@@ -308,7 +308,7 @@ describe("MeasureManager — filter contract (enum mode)", () => {
       expect(dim).toMatchObject({
         kind: "enum",
         field: CONST.FILTER.FIELD,
-        multi: true,
+        isMulti: true,
       });
       expect(
         enumOptionsOf(createLayersOpts(map).filterProvider()).map(

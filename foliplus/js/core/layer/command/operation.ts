@@ -138,7 +138,7 @@ const createBranch = (
 ): OrderDoc => {
   if (!isBranchKind(kind)) return doc;
   if (doc.nodes[key] !== undefined) return doc;
-  // roleScoped branches own a role (their members'); groups derive it from the
+  // isRoleScoped branches own a role (their members'); groups derive it from the
   // container layer, so they never store one. The descriptor owns the split.
   if (ORDER_KIND_DESCRIPTOR[kind].validate({ kind, name, role }) !== null) {
     return doc;

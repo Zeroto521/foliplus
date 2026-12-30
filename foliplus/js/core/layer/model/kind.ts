@@ -53,7 +53,7 @@ type KindDescriptor = {
   canContain: readonly OrderKind[];
   depthCost: 1;
   zContribution: "none";
-  roleScoped: boolean;
+  isRoleScoped: boolean;
   /** The row face this kind projects. */
   projectRow(node: KindNode): KindRowFace;
   /** The branch face, or null for a kind that never opens a branch. */
@@ -81,7 +81,7 @@ const ORDER_KIND_DESCRIPTOR = {
     canContain: contains(),
     depthCost: 1,
     zContribution: "none",
-    roleScoped: false,
+    isRoleScoped: false,
     // The doc fact is the tombstone; the row fact is that it is not shown.
     projectRow: node => (node.tombstone === true ? { hidden: true } : {}),
     projectBranch: noBranch,
@@ -92,7 +92,7 @@ const ORDER_KIND_DESCRIPTOR = {
     canContain: contains(ORDER_KIND.LAYER),
     depthCost: 1,
     zContribution: "none",
-    roleScoped: true,
+    isRoleScoped: true,
     projectRow: node => (node.name === undefined ? {} : { name: node.name }),
     projectBranch: (node, leaves) => ({
       name: node.name ?? "",
@@ -105,7 +105,7 @@ const ORDER_KIND_DESCRIPTOR = {
     canContain: contains(ORDER_KIND.LAYER, ORDER_KIND.GROUP),
     depthCost: 1,
     zContribution: "none",
-    roleScoped: false,
+    isRoleScoped: false,
     projectRow: node => (node.name === undefined ? {} : { name: node.name }),
     projectBranch: (node, leaves) => ({
       name: node.name ?? "",

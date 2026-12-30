@@ -337,8 +337,8 @@ const projectFolderViewFrom = (
     }
     // An empty folder still owns its creation role (it renders in that role's
     // segment and is the only handle on the clean-up row).
-    if (roles.size === 0 && ORDER_KIND_DESCRIPTOR[branch.kind].roleScoped) {
-      // roleScoped is folder-only (descriptor table) and isOrderNode requires a
+    if (roles.size === 0 && ORDER_KIND_DESCRIPTOR[branch.kind].isRoleScoped) {
+      // isRoleScoped is folder-only (descriptor table) and isOrderNode requires a
       // role on every folder node, so the creation role exists.
       roles.add(doc.nodes[branch.key]!.role!);
     }

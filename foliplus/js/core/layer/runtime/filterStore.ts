@@ -368,7 +368,7 @@ const createFilterStore = (
       commitBinding({ kind: "bind", adapter: next });
       clearSession();
     },
-    releaseAdapter(released) {
+    disposeAdapter(released) {
       // Identity, not a boolean flag: remove exactly the released binding and
       // restore the one below it. A stale release (a controller tearing down
       // after another rebound the store) leaves the current adapter alone.
@@ -532,7 +532,7 @@ const createFilterStore = (
       }
       return true;
     },
-    drop(layerId, source) {
+    deleteSource(layerId, source) {
       const filters = readFilters();
       const hadValue =
         store.isOwned(layerId, source) ||

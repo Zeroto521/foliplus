@@ -150,8 +150,8 @@ describe("genericFilterModel — enum dimensions", () => {
           { value: "b", label: "b" },
           { value: "c", label: "c" },
         ],
-        multi: true,
-        truncated: false,
+        isMulti: true,
+        isTruncated: false,
       },
     ]);
     expect(model!.fields).toEqual([{ value: "kind", label: "kind", numeric: false }]);
@@ -262,7 +262,7 @@ describe("genericFilterModel — enum dimensions", () => {
     const dim = model!.dimensions[0];
     expect(dim.kind).toBe("enum");
     if (dim.kind !== "enum") throw new Error("expected enum dimension");
-    expect(dim.truncated).toBe(true);
+    expect(dim.isTruncated).toBe(true);
     expect(dim.options).toHaveLength(50);
     expect(dim.options[0]).toEqual({ value: "v0", label: "v0" });
     expect(dim.options[49]).toEqual({ value: "v49", label: "v49" });
@@ -294,7 +294,7 @@ describe("genericFilterModel — enum dimensions", () => {
     expect(dim.kind).toBe("enum");
     if (dim.kind !== "enum") throw new Error("expected enum dimension");
     expect(dim.options).toEqual([]);
-    expect(dim.truncated).toBe(false);
+    expect(dim.isTruncated).toBe(false);
   });
 
   it("returns null when the host snapshot is missing (defensive read)", () => {

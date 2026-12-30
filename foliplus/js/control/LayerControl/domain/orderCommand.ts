@@ -20,10 +20,10 @@ import {
   folderKeyByName,
   folderKeyOfRef,
   folderNameLength,
-  folderNameTooLong,
   folderOf,
   freeFolderDocKey,
   isFolderKind,
+  isFolderNameTooLong,
   isLeafKind,
   layerIdOf,
   layerKeyOf,
@@ -226,7 +226,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       if (key === "") return { ok: false, reason: "blank" };
       // The same cap the author's declaration is held to: a name the panel
       // could create would be unreadable on its own row.
-      if (folderNameTooLong(name)) {
+      if (isFolderNameTooLong(name)) {
         warn(
           `createFolder refused a ${folderNameLength(name)} code point folder name; expected at most ${FOLDER_NAME_MAX} - ignored`,
         );
@@ -390,7 +390,7 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
       if (newKey === "") return { ok: false, reason: "blank" };
       // Held to the same cap before the no-op check, so a name that is too
       // long cannot be retained by renaming it to itself.
-      if (folderNameTooLong(newName)) {
+      if (isFolderNameTooLong(newName)) {
         warn(
           `renameFolder refused a ${folderNameLength(newName)} code point folder name; expected at most ${FOLDER_NAME_MAX} - ignored`,
         );

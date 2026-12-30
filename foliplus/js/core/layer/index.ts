@@ -65,7 +65,7 @@ export {
   FOLDER_NAME_MAX,
   normalizeFolderName,
   folderNameLength,
-  folderNameTooLong,
+  isFolderNameTooLong,
 } from "./model/folderName.js";
 export type { FolderView } from "./resolve/folderView.js";
 // The class, not `type.ts`'s interface of the same name: it is what the manager

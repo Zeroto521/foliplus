@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   FOLDER_NAME_MAX,
   folderNameLength,
-  folderNameTooLong,
+  isFolderNameTooLong,
   normalizeFolderName,
 } from "#core/layer/index.js";
 
@@ -58,15 +58,17 @@ describe("folderNameLength", () => {
   });
 });
 
-describe("folderNameTooLong", () => {
+describe("isFolderNameTooLong", () => {
   it("is the single cap decision point", () => {
     const atMax = "a".repeat(FOLDER_NAME_MAX);
-    expect(folderNameTooLong(atMax)).toBe(false);
-    expect(folderNameTooLong(`${atMax}b`)).toBe(true);
+    expect(isFolderNameTooLong(atMax)).toBe(false);
+    expect(isFolderNameTooLong(`${atMax}b`)).toBe(true);
     // Padding in either host's whitespace cannot disguise a name at the cap.
     for (const space of ["\uFEFF", "\u001C", "\u0085"]) {
-      expect(folderNameTooLong(`${space}${atMax}`), JSON.stringify(space)).toBe(false);
-      expect(folderNameTooLong(`${space}${atMax}b`)).toBe(true);
+      expect(isFolderNameTooLong(`${space}${atMax}`), JSON.stringify(space)).toBe(
+        false,
+      );
+      expect(isFolderNameTooLong(`${space}${atMax}b`)).toBe(true);
     }
   });
 });

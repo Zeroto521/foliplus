@@ -545,10 +545,10 @@ describe("kind descriptor is the single read source", () => {
     ]);
   });
 
-  it("roleScoped, depthCost and zContribution match the design contract", () => {
-    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].roleScoped).toBe(true);
-    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].roleScoped).toBe(false);
-    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].roleScoped).toBe(false);
+  it("isRoleScoped, depthCost and zContribution match the design contract", () => {
+    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].isRoleScoped).toBe(true);
+    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].isRoleScoped).toBe(false);
+    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].isRoleScoped).toBe(false);
     for (const kind of Object.values(ORDER_KIND)) {
       expect(ORDER_KIND_DESCRIPTOR[kind].depthCost).toBe(1);
       expect(ORDER_KIND_DESCRIPTOR[kind].zContribution).toBe("none");
@@ -559,16 +559,16 @@ describe("kind descriptor is the single read source", () => {
     expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.LAYER].canContain).not.toContain(
       ORDER_KIND.FOLDER,
     );
-    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].roleScoped).not.toBe(true);
+    expect(ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].isRoleScoped).not.toBe(true);
     const wrongRole = {
       ...ORDER_KIND_DESCRIPTOR,
       [ORDER_KIND.GROUP]: {
         ...ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP],
-        roleScoped: true,
+        isRoleScoped: true,
       },
     };
-    expect(wrongRole[ORDER_KIND.GROUP].roleScoped).toBe(
-      !ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].roleScoped,
+    expect(wrongRole[ORDER_KIND.GROUP].isRoleScoped).toBe(
+      !ORDER_KIND_DESCRIPTOR[ORDER_KIND.GROUP].isRoleScoped,
     );
     expect(
       foreignPrefixOwners([
@@ -589,7 +589,7 @@ describe("kind descriptor owns the kind faces", () => {
     "canContain",
     "depthCost",
     "zContribution",
-    "roleScoped",
+    "isRoleScoped",
     "projectRow",
     "projectBranch",
     "validate",
@@ -747,7 +747,7 @@ describe("kind descriptor owns the kind faces", () => {
 
   /** A kind special-case or a hand-rolled role split outside the descriptor
    *  is a second implementation: resolve/tree must read only the faces, and
-   *  operation must ask validate instead of re-deriving roleScoped. */
+   *  operation must ask validate instead of re-deriving isRoleScoped. */
   const faceBypassViolations = (
     sources: readonly { rel: string; src: string }[],
   ): string[] => {
@@ -759,7 +759,7 @@ describe("kind descriptor owns the kind faces", () => {
           if (rel === "resolve/tree.ts" && line.includes("ORDER_KIND.")) {
             violations.push(`${rel}:${i + 1}`);
           }
-          if (rel === "command/operation.ts" && line.includes("roleScoped !==")) {
+          if (rel === "command/operation.ts" && line.includes("isRoleScoped !==")) {
             violations.push(`${rel}:${i + 1}`);
           }
         });
@@ -783,7 +783,7 @@ describe("kind descriptor owns the kind faces", () => {
         },
         {
           rel: "command/operation.ts",
-          src: "if (ORDER_KIND_DESCRIPTOR[kind].roleScoped !== (role !== undefined)) return doc;",
+          src: "if (ORDER_KIND_DESCRIPTOR[kind].isRoleScoped !== (role !== undefined)) return doc;",
         },
       ]),
     ).toEqual(["resolve/tree.ts:1", "command/operation.ts:1"]);
