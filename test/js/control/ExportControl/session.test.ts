@@ -255,6 +255,34 @@ describe("sessionMethods — export events", () => {
     );
   });
 
+  it("onRenderSuccess surfaces a download throw as the fail hint", async () => {
+    // The encode half (toBlob) succeeds; the download half throws. The
+    // finishExport catch must surface the generic failure hint instead of
+    // leaking the rejection (the finally always runs endExport, so the map is
+    // never left locked).
+    const origToBlob = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (cb) {
+      cb(new Blob(["fake"]));
+    };
+    const claim = vi.spyOn(manager, "claimDownload").mockImplementation(() => {
+      throw new Error("download boom");
+    });
+
+    try {
+      manager.onRenderSuccess(document.createElement("canvas"), []);
+      await flushMacrotask();
+
+      expect(manager.showGlobalHint).toHaveBeenCalledWith(
+        expect.stringContaining("status_fail"),
+        expect.any(Number),
+      );
+      expect(manager.isExporting).toBe(false);
+    } finally {
+      HTMLCanvasElement.prototype.toBlob = origToBlob;
+      claim.mockRestore();
+    }
+  });
+
   it("onRenderError emits after:export event", () => {
     const events = ensureEvents(manager.map);
     vi.spyOn(events, "publish");
@@ -266,6 +294,22 @@ describe("sessionMethods — export events", () => {
         component: "ExportControl",
       },
       { kind: "programmatic", via: "self" },
+    );
+  });
+
+  it("onRenderError tolerates an error with no message", () => {
+    // `err.message || ""` keeps the fail hint from reading "undefined" when a
+    // render failure carries no message (some browsers throw bare objects /
+    // Error("")). The hint is still the failure text, just without a tail.
+    const hideEls = document.querySelectorAll("div");
+    manager.onRenderError(new Error(""), hideEls);
+    expect(manager.showGlobalHint).toHaveBeenCalledWith(
+      expect.stringContaining("status_fail"),
+      expect.any(Number),
+    );
+    expect(manager.showGlobalHint).not.toHaveBeenCalledWith(
+      expect.stringContaining("undefined"),
+      expect.any(Number),
     );
   });
 });
