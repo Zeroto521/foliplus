@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from foliplus import _declaration
-from foliplus._declaration.key import FilterKey
+from foliplus._declaration.key import DeclarationKey, FilterKey, ZoomRangeKey
 
 _JS_FOLDER_NAME_MAX_RE = re.compile(r"const FOLDER_NAME_MAX = (\d+);")
 
@@ -65,13 +65,25 @@ def test_is_range_key_accepts_the_two_bounds_only() -> None:
 def test_range_keys_is_the_one_bound_pair_definition() -> None:
     """``range_keys`` is the single definition of the range bound pair.
 
-    The pair ``(min, max)`` must exist in exactly one place: ``range_keys()``.
-    ``is_range_key`` and the range call sites all iterate it, so the predicate
-    and the loop can never disagree about which keys are the range bounds.
+    ``Key.range_keys`` derives the pair from the member names, so every
+    vocabulary that declares ``MIN`` and ``MAX`` (``FilterKey``,
+    ``ZoomRangeKey``) shares one definition, and one that declares neither
+    yields an empty tuple. ``is_range_key`` and the range call sites all
+    iterate the same predicate, so the pair and the loops can never disagree
+    about which keys are the range bounds.
     """
-    pair = FilterKey.range_keys()
-    assert pair == (FilterKey.MIN, FilterKey.MAX)
-    assert pair == ("min", "max")
+    # Both vocabularies that declare MIN/MAX share the base definition.
+    assert FilterKey.range_keys() == (FilterKey.MIN, FilterKey.MAX)
+    assert ZoomRangeKey.range_keys() == (ZoomRangeKey.MIN, ZoomRangeKey.MAX)
     # The predicate agrees with the pair it is documented to test.
-    assert all(FilterKey.is_range_key(key) for key in pair)
-    assert all(not FilterKey.is_range_key(key) for key in FilterKey if key not in pair)
+    assert all(FilterKey.is_range_key(key) for key in FilterKey.range_keys())
+    assert all(
+        not FilterKey.is_range_key(key)
+        for key in FilterKey
+        if key not in FilterKey.range_keys()
+    )
+    # A vocabulary with no declared bound pair is not accidentally a subset.
+    assert DeclarationKey.range_keys() == ()
+    assert not DeclarationKey.is_range_key("min")
+    assert not DeclarationKey.is_range_key("max")
+    assert not DeclarationKey.is_range_key("bogus")

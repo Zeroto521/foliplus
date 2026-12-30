@@ -70,26 +70,27 @@ def range_atom(
             f"unknown-key:{key_list}",
         )
         return None
-    if any(key not in raw for key in FilterKey.range_keys()):
+    if sum(FilterKey.is_range_key(key) for key in raw) != 2:
         reject(
             f"{owner}: filter= needs both 'min' and 'max'; "
             f"got key(s) {sorted(str(key) for key in raw)}; ignored",
             "missing-bound",
         )
         return None
-    for key in FilterKey.range_keys():
-        value = raw[key]
-        if (
-            isinstance(value, bool)
-            or not isinstance(value, numbers.Real)
-            or not math.isfinite(value)
-        ):
-            reject(
-                f"{owner}: filter['{key}'] must be a finite number; "
-                f"got {value!r}; ignored",
-                f"non-finite:{key}",
-            )
-            return None
+    for key in raw:
+        if FilterKey.is_range_key(key):
+            value = raw[key]
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, numbers.Real)
+                or not math.isfinite(value)
+            ):
+                reject(
+                    f"{owner}: filter['{key}'] must be a finite number; "
+                    f"got {value!r}; ignored",
+                    f"non-finite:{key}",
+                )
+                return None
     low, high = raw[FilterKey.MIN], raw[FilterKey.MAX]
     if low > high:
         reject(f"{owner}: filter= is inverted (min > max); ignored", "inverted")
@@ -284,7 +285,7 @@ def normalize_layer_filter(
         )
         return None
     if FilterKey.VALUES in raw:
-        if any(key in raw for key in FilterKey.range_keys()):
+        if any(FilterKey.is_range_key(key) for key in raw):
             reject("with both 'values' and min/max; choose one form", "both-forms")
             return None
         raw_values = raw[FilterKey.VALUES]
@@ -295,11 +296,11 @@ def normalize_layer_filter(
             )
             return None
         return enum_atom(raw_values, owner, field, reject=reject)
-    if any(key not in raw for key in FilterKey.range_keys()):
+    if sum(FilterKey.is_range_key(key) for key in raw) != 2:
         reject("needing both 'min' and 'max' (range) or 'values' (enum)", "form")
         return None
     return range_atom(
-        {key: raw[key] for key in FilterKey.range_keys()},
+        {key: raw[key] for key in raw if FilterKey.is_range_key(key)},
         owner,
         field,
         reject=reject,
