@@ -88,7 +88,9 @@ const attachDistanceUi = (mgr: MeasureManager, opts: DistanceAttachOpts): void =
     const isFirst = idx === 0;
     const isLastWhenTwo = points.length === 2 && idx === 1;
     const title =
-      isFirst || isLastWhenTwo ? mgr.translate("del_all") : mgr.translate("del_node");
+      isFirst || isLastWhenTwo
+        ? mgr.translate("delete_all")
+        : mgr.translate("delete_node");
     const delMarker = mountMeasureDelIcon(
       layers,
       node.getLatLng(),
@@ -114,7 +116,7 @@ const attachDistanceUi = (mgr: MeasureManager, opts: DistanceAttachOpts): void =
               attachDelClick(lastDelMarker, deleteMeasurement);
               bindOpenOverlay(lastDelMarker, openOverlay);
               const iconEl = lastDelMarker.getElement();
-              if (iconEl) iconEl.title = mgr.translate("del_all");
+              if (iconEl) iconEl.title = mgr.translate("delete_all");
             }
 
             finalPoly.setLatLngs(points);

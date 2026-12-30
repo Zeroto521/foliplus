@@ -162,7 +162,7 @@ class MarkerMode extends MeasureMode {
     const delMarker = mountMeasureDelIcon(
       mgr.layers,
       at,
-      { title: mgr.translate("del_tooltip"), iconAnchor: DEL_ICON_MARKER_ANCHOR },
+      { title: mgr.translate("delete_tooltip"), iconAnchor: DEL_ICON_MARKER_ANCHOR },
       onDelete,
     );
 

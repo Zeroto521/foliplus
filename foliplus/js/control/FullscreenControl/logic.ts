@@ -92,7 +92,7 @@ const updateUI = (
 };
 
 const showExitFailHint = (map: L.Map, env: Env) => {
-  map.foliplus!.hint.set(env.config.name, "", env.translate("exit_fail"), {
+  map.foliplus!.hint.set(env.config.name, "", env.translate("err_exit"), {
     duration: HINT_DURATION.MEDIUM,
   });
 };

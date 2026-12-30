@@ -66,7 +66,7 @@ const searchCoord = (ctrl: SearchControlCtx, raw: string) => {
   if (guardBlocked(map, ctrl.config.name, ctrl.translate("blocked"))) return;
   const parsed = parseCoord(raw);
   if (!parsed) {
-    map.foliplus!.hint.set(ctrl.config.name, "", ctrl.translate("coord_error"), {
+    map.foliplus!.hint.set(ctrl.config.name, "", ctrl.translate("err_coord"), {
       duration: HINT_DURATION.LONG,
     });
     ctrl.inp.value = "";
@@ -179,7 +179,7 @@ const searchAddress = (ctrl: SearchControlCtx, query: string) => {
     .catch(() => {
       if (!isRequestCurrent(ctrl, REQUEST_PATH.address, addrSeq)) return;
       map.foliplus!.hint.clear(ctrl.config.name);
-      map.foliplus!.hint.set(ctrl.config.name, "", ctrl.translate("addr_error"), {
+      map.foliplus!.hint.set(ctrl.config.name, "", ctrl.translate("err_addr"), {
         duration: HINT_DURATION.LONG,
       });
     });

@@ -868,7 +868,7 @@ describe("bindEvents", () => {
     ctrl.inp.dispatchEvent(
       new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
     );
-    // The coord display is parsed as coordinates and searched — no coord_error.
+    // The coord display is parsed as coordinates and searched — no err_coord.
     // The hint SearchControl writes is the PER-MAP `map.foliplus.hint` (there is
     // no module-level hint registry on `window.foliplus`), so the assertion is
     // against the per-map mock and is not vacuous.

@@ -296,7 +296,7 @@ const finishExport = async (m: ExportHost, canvas: HTMLCanvasElement) => {
     const blob = await canvasToBlob(canvas, format.mime, m.config.quality);
     if (!blob) {
       m.showGlobalHint(
-        translate("status_fail") + translate("err_gen_fail"),
+        translate("err_export_failed") + translate("err_gen"),
         HINT_DURATION.LONG,
       );
       return;
@@ -320,7 +320,7 @@ const finishExport = async (m: ExportHost, canvas: HTMLCanvasElement) => {
     // leaked rejection would otherwise skip endExport below and leave the
     // map locked with the blocker overlay on screen.
     m.showGlobalHint(
-      translate("status_fail") + translate("err_gen_fail"),
+      translate("err_export_failed") + translate("err_gen"),
       HINT_DURATION.LONG,
     );
     log.warn("export failed:", err);
@@ -444,13 +444,13 @@ const downloadGeoTiff = (m: ExportHost, canvas: HTMLCanvasElement, name: string)
     return;
   }
   if (canvas.width <= 0 || canvas.height <= 0) {
-    m.showGlobalHint(translate("err_gen_fail"), HINT_DURATION.LONG);
+    m.showGlobalHint(translate("err_gen"), HINT_DURATION.LONG);
     return;
   }
 
   const ctx = canvas.getContext("2d");
   if (!ctx) {
-    m.showGlobalHint(translate("err_gen_fail"), HINT_DURATION.LONG);
+    m.showGlobalHint(translate("err_gen"), HINT_DURATION.LONG);
     return;
   }
   let imageData;
@@ -524,7 +524,10 @@ const onRenderError = (m: ExportHost, err: Error, hideEls: NodeListOf<Element>) 
     log.warn("export cleanup consumer failed:", consumerError);
   }
   log.error(`${translate("err_render")}:`, err);
-  m.showGlobalHint(translate("status_fail") + (err.message || ""), HINT_DURATION.LONG);
+  m.showGlobalHint(
+    translate("err_export_failed") + (err.message || ""),
+    HINT_DURATION.LONG,
+  );
 };
 
 /** Mount the physical export shield on the covering surface and follow that
