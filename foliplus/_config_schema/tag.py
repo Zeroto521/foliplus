@@ -190,6 +190,12 @@ SUPPORTED_TAGS: frozenset[str] = frozenset(set(ShapeTag) | FOREIGN_TAGS)
 # SHAPE_PRIMITIVES and the validator can never disagree with the members.
 SHAPE_PRIMITIVES: frozenset[str] = ShapeTag.leaf_tags() | {"NormalizerSpec"}
 
+#: The ShapeTag member values as plain strings. ``tag in ShapeTag`` (a ``str``
+#: tested against the Enum class) raises ``TypeError`` on Python 3.11, which
+#: accepts only members — 3.12+ also accepts a member's value — so a
+#: value-membership test uses this plain set instead.
+SHAPE_TAG_VALUES: frozenset[str] = frozenset(m.value for m in ShapeTag)
+
 
 def validate_shape(x: Any, path: str = "", in_dict_value: bool = False) -> None:
     """Recursively validate a shape descriptor, failing loudly on bad inputs."""
