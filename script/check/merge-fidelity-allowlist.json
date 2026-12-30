@@ -568,5 +568,20 @@
     "file": "script/check/merge-fidelity-allowlist.json",
     "reason": "Main added the type.ts provenance entry (#2636 realignment); PR #2634's merge resolves the same entry by combining both reviewed reasons and re-pinning to main's current blob. Every entry from both sides is kept; the self pin follows main's current blob so a later main hunk resurfaces instead of being suppressed.",
     "mainBlob": "ad49be77db2e31c24559605510d5a158b5170b39"
+  },
+  {
+    "file": "foliplus/_config_schema/spec.py",
+    "reason": "Main #2634/#2652 moved the PRIMITIVE_TAGS / ARRAY_TAGS / DICT_TAGS / COMMON_PARAMS tables to module top with bare-string tag values and switched the tag import to SUPPORTED_TAGS / TS_OBJECTS / TS_PRIMITIVES / UNSET / validate_shape. This PR keeps the ShapeTag vocabulary (each member self-carries its TS render and leaf legality), folds the three annotation-to-tag tables into ShapeTag.from_python via enum.nonmember class tables, deletes them from spec.py, and keeps COMMON_PARAMS at module top. The generated schema is byte-identical (fingerprint 50946d56ec1f), so main's table block is intentionally superseded by the reviewed vocabulary, not reverted.",
+    "mainBlob": "7b290bbab261f75778b8b4d1d03366e7a90fd15f"
+  },
+  {
+    "file": "foliplus/control/LayerControl/_spec.py",
+    "reason": "Main #2634/#2652/#2658 holds the handwritten LayerData FieldSpec(ts=..., name=..., shape=...) with bare-string tags, LayerRole.words() and the #2658 bool key renames. This PR derives LAYER_DATA_FIELDS from the LayerData class-syntax TypedDict (the reflection path), producing the byte-identical schema. Main's handwritten shape block is intentionally superseded by the TypedDict derivation, not reverted.",
+    "mainBlob": "da895e33f5366acc50510076b944ddd60c2806ea"
+  },
+  {
+    "file": "foliplus/control/LayerControl/control.py",
+    "reason": "Main #2658 tightened the folder/role default FieldSpecs and applied the bool key renames; this PR derives the folders/roles shapes from the FolderDefaults / RoleDefaults TypedDicts (FolderDefaults | None / RoleDefaults | None with FieldSpec(config_key=..., note=...) only), producing the byte-identical schema. Main's handwritten FieldSpec(ts=..., name=..., shape=...) blocks are intentionally superseded by the TypedDict reflection, not reverted.",
+    "mainBlob": "3b399b2520f5284e8032a3673ef92820f33e847b"
   }
 ]
