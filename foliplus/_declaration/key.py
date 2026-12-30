@@ -163,8 +163,21 @@ class FilterKey(Key):
 
     @classmethod
     def range_keys(cls) -> tuple[str, ...]:
-        """The bounds a range atom carries (``min`` / ``max``)."""
+        """The bounds a range atom carries (``min`` / ``max``), in order."""
         return (cls.MIN, cls.MAX)
+
+    @classmethod
+    def is_range_key(cls, key: str) -> bool:
+        """Whether ``key`` is one of the range-atom bound keys.
+
+        The membership is against the bound members directly rather than
+        ``key in cls``: ``EnumType.__contains__`` rejects a bare string on
+        Python 3.11 (``requires-python >= 3.11``, CI runs 3.11), so the
+        member-set membership is spelled explicitly and works on every
+        supported version. Accepts either a plain word (``"min"``) or a
+        ``FilterKey`` member.
+        """
+        return key in (cls.MIN, cls.MAX)
 
 
 class FaceKey(Key):
