@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import pytest
 
@@ -38,6 +38,7 @@ from foliplus._config_schema import (
     wire_key,
 )
 from foliplus._config_schema.export import all_subclasses
+from foliplus._declaration import NumberStyle
 from foliplus.control.SearchControl import ProviderOverrides
 
 from .helper import (
@@ -419,8 +420,6 @@ class TestSpecFromAnnotation:
         assert spec.nullable is True
 
     def test_literal_derives_union_values(self) -> None:
-        from typing import Literal
-
         spec = spec_from_annotation(Literal["a", "b"])
         assert spec.ts == "union"
         assert spec.values == ("a", "b")
@@ -435,8 +434,6 @@ class TestSpecFromAnnotation:
         # A Literal alias has no __name__ on the type, so the alias name is not
         # derivable — it must be carried by the metadata (the pre-change
         # behavior). Pin that the name survives and the union values reflect.
-        from foliplus._declaration import NumberStyle
-
         spec = spec_from_annotation(
             Annotated[NumberStyle, FieldSpec(name="NumberStyle")]
         )
