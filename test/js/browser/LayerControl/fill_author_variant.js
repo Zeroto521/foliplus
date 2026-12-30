@@ -27,12 +27,14 @@ arg => {
     ...document.querySelectorAll(".foliplus-layer-item[data-layer-type=overlay]"),
   ].find(r => r.textContent.includes("Facility Points"));
   if (!row) return { ok: false, reason: "no-row" };
-  if (row.querySelector(".foliplus-layer-style-panel")) return { ok: true };
+  if (row.querySelector(".foliplus-style-panel")) return { ok: true };
   row.querySelector(".foliplus-layer-more-btn").click();
-  const menu = row.querySelector(".foliplus-layer-more-menu.open");
+  const menu = row.querySelector(
+    ".foliplus-layer-more-menu.foliplus-layer-more-menu-open",
+  );
   if (!menu) return { ok: false, reason: "no-menu" };
   const item = menu.querySelector('button[data-action="style-layer"]');
   if (!item) return { ok: false, reason: "no-style-item" };
   item.click();
-  return { ok: !!row.querySelector(".foliplus-layer-style-panel") };
+  return { ok: !!row.querySelector(".foliplus-style-panel") };
 };

@@ -13,7 +13,7 @@
 // inside the box. The box itself is a div (no tabindex), so it is only
 // focusable if it is given one — the probe asserts it is not.
 () => {
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   if (!panel) return { ok: false, reason: "no-panel" };
   const readouts = [...panel.querySelectorAll(".foliplus-readonly")];
   const boxes = readouts.map(el => {

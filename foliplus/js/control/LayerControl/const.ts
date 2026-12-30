@@ -165,14 +165,13 @@ const CLASSES = {
   MORE_BTN: "foliplus-layer-more-btn",
   MORE_MENU: "foliplus-layer-more-menu",
   /** State class on the open overflow menu; CSS keys on ".MORE_MENU.OPEN". */
-  MORE_MENU_OPEN: "open",
+  MORE_MENU_OPEN: "foliplus-layer-more-menu-open",
   /** The overflow menu opened above its owning row (flipped because the
    *  row is near the panel's bottom edge). */
   MORE_MENU_UP: "foliplus-layer-more-menu-up",
   TOGGLE_ALL: "foliplus-layer-toggle-all",
-  /** The role header's "clean empty folders" button. A native <button> so keyboard users Tab to it; rendered only while the role owns at least one empty folder key. */
-  FOLD_BTN_CTR: "foliplus-layer-sep",
-  SEPARATOR_LABEL: "foliplus-layer-sep-label",
+  /** The role header's section-title span (the overlay/base group name). */
+  ROLE_LABEL: "foliplus-layer-role-label",
   /** Set on the map container when zero basemaps are visible (A′ hatch).
    *  Painted via CSS `background-image`, which ExportControl's
    *  resolveExportBackground deliberately skips — an empty state never
@@ -205,7 +204,7 @@ const CLASSES = {
   /** Set on a layer row while its inline rename input is open. */
   RENAMING: "foliplus-layer-renaming",
   /** Floating style panel opened from the layer overflow menu. */
-  STYLE_PANEL: "foliplus-layer-style-panel",
+  STYLE_PANEL: "foliplus-style-panel",
   /** Divider above the ⋮ menu's destructive entry — its own <li> so the
    *  keyboard order stays one slot per entry. */
   MENU_DIVIDER: "foliplus-layer-more-menu-divider",
@@ -296,7 +295,7 @@ const CLASSES = {
   STYLE_ICON_ROW: "foliplus-style-icon-row",
   STYLE_MODE_BLOCK: "foliplus-style-mode-block",
   /** The style panel header icon (a sliders glyph). */
-  STYLE_ICON_CLASS: "foliplus-layer-style-icon",
+  STYLE_ICON_CLASS: "foliplus-style-icon",
   STYLE_ICON_COLOR_ROW: "foliplus-style-icon-color-row",
   /** The opacity number field on the icon-color row — its own class so the
    *  shared number-field commit handler and the tests can tell it from the
@@ -455,7 +454,7 @@ const SEL = {
    *  control focus (checkbox / more / fold) attributes to this via closest(). */
   ROW: ".foliplus-layer-item, .foliplus-layer-toggle-all",
   MENU_DELETE_LABEL: `.${CLASSES.MENU_DELETE_LABEL}`,
-  SEPARATOR_LABEL: `.${CLASSES.SEPARATOR_LABEL}`,
+  ROLE_LABEL: `.${CLASSES.ROLE_LABEL}`,
 };
 
 /** Upper bound for a map and layer that declare no max zoom.

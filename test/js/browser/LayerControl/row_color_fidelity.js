@@ -9,7 +9,7 @@
 //   markerColorRow: { present, value } — color input value (or null)
 //   marker: { cls, innerColor, innerCls, hasChassis } — first marker element
 async () => {
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   if (!panel) return { panel: false };
 
   // Icon color row: a color input inside .foliplus-style-icon-color-row.

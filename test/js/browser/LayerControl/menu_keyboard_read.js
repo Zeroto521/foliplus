@@ -3,11 +3,13 @@
 // overflow menu itself, and how many overlay rows are left. Panels are queried
 // document-wide because each one mounts next to its own row.
 () => ({
-  styleOpen: !!document.querySelector(".foliplus-layer-style-panel"),
+  styleOpen: !!document.querySelector(".foliplus-style-panel"),
   attrsOpen: !!document.querySelector(".foliplus-layer-attrs-panel"),
   renameInput: !!document.querySelector(".foliplus-layer-rename-input"),
   deletePending: !!document.querySelector(".foliplus-layer-more-menu-delete-pending"),
-  menuOpen: !!document.querySelector(".foliplus-layer-more-menu.open"),
+  menuOpen: !!document.querySelector(
+    ".foliplus-layer-more-menu.foliplus-layer-more-menu-open",
+  ),
   rows: document.querySelectorAll(".foliplus-layer-item[data-layer-type=overlay]")
     .length,
 });

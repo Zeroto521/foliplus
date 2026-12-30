@@ -61,8 +61,7 @@ describe("CLASSES", () => {
     expect(CONST.CLASSES.FOLD_BTN).toBe("foliplus-layer-fold-btn");
     expect(CONST.CLASSES.FOLDED).toBe("foliplus-layer-folded");
     expect(CONST.CLASSES.TOGGLE_ALL).toBe("foliplus-layer-toggle-all");
-    expect(CONST.CLASSES.FOLD_BTN_CTR).toBe("foliplus-layer-sep");
-    expect(CONST.CLASSES.SEPARATOR_LABEL).toBe("foliplus-layer-sep-label");
+    expect(CONST.CLASSES.ROLE_LABEL).toBe("foliplus-layer-role-label");
     expect(CONST.CLASSES.GROUP_FOLDED).toBe("foliplus-layer-group-folded");
   });
 

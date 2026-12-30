@@ -27,7 +27,7 @@ from conftest import (
 
 from foliplus import LayerControl, ScaleControl
 
-_PANEL = ".foliplus-layer-style-panel"
+_PANEL = ".foliplus-style-panel"
 
 HERE = Path(__file__).resolve().parents[5]
 SHOTS = HERE / ".foliplus"

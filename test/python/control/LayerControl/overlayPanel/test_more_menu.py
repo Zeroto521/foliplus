@@ -63,7 +63,9 @@ class TestPanelBrowser(LayerControlBrowserBase):
             page.wait_for_timeout(400)
             page.evaluate(_js("LayerControl/click_first_more_btn"))
             page.wait_for_selector(
-                ".foliplus-layer-more-menu.open", state="attached", timeout=5000
+                ".foliplus-layer-more-menu.foliplus-layer-more-menu-open",
+                state="attached",
+                timeout=5000,
             )
             padding_left = page.evaluate(_js("LayerControl/read_more_menu_padding"))
             assert padding_left == "0px", (
@@ -123,7 +125,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
                 # next activation key.
                 page.keyboard.press("Escape")
                 page.wait_for_selector(
-                    ".foliplus-layer-more-menu.open",
+                    ".foliplus-layer-more-menu.foliplus-layer-more-menu-open",
                     state="detached",
                     timeout=5000,
                 )

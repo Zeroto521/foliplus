@@ -13,7 +13,7 @@
 //    its content, clamped to the cell's right edge: a data-driven label such as
 //    a field name must not push the popup past the panel content box.
 () => {
-  const drawer = document.querySelector(".foliplus-layer-style-panel");
+  const drawer = document.querySelector(".foliplus-style-panel");
   if (!drawer) return { error: "no-drawer" };
   const rows = [...drawer.querySelectorAll(".foliplus-form-row")];
   const classesRow = rows.find(

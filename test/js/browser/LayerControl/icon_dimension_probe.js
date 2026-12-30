@@ -18,7 +18,7 @@ async (arg = []) => {
   // and a list otherwise; the default only covers undefined, so normalize here.
   const [glyph, reset] = Array.isArray(arg) ? arg : [];
   const readGrid = glyph === "@readGrid";
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   if (!panel) return { panel: false };
   const iconRow = panel.querySelector(".foliplus-style-icon-row");
   if (!iconRow) return { panel: true, iconRow: false };
@@ -70,7 +70,7 @@ async (arg = []) => {
     window.__resetFound = !!resetBtn;
     if (resetBtn) resetBtn.click();
     await flush();
-    window.__panelAfterReset = !!document.querySelector(".foliplus-layer-style-panel");
+    window.__panelAfterReset = !!document.querySelector(".foliplus-style-panel");
   }
 
   if (readGrid) {

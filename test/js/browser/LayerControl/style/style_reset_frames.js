@@ -1,7 +1,7 @@
 // Samples the style panel's rect and inline/computed placement on every frame
 // across a Reset, to catch a transient unpin/reposition.
 arg => {
-  const panel = () => document.querySelector(".foliplus-layer-style-panel");
+  const panel = () => document.querySelector(".foliplus-style-panel");
   const snap = () => {
     const el = panel();
     const box = el?.getBoundingClientRect();

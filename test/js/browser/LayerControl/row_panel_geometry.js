@@ -18,7 +18,7 @@
     };
   };
   const row = document.querySelector(".foliplus-layer-item[data-layer-type=overlay]");
-  const panel = row ? row.querySelector(".foliplus-layer-style-panel") : null;
+  const panel = row ? row.querySelector(".foliplus-style-panel") : null;
   return {
     viewport: { width: innerWidth, height: innerHeight },
     map: rect(document.querySelector(".leaflet-container")),

@@ -275,7 +275,7 @@ class TestExportMarkerPixelsBrowser:
             opened = page.evaluate(_js("LayerControl/open_style_panel"))
             assert opened["ok"], f"style panel did not open: {opened}"
             page.wait_for_selector(
-                ".foliplus-layer-style-panel", state="visible", timeout=5000
+                ".foliplus-style-panel", state="visible", timeout=5000
             )
 
             state = page.evaluate(
@@ -365,7 +365,7 @@ class TestExportMarkerPixelsBrowser:
             opened = page.evaluate(_js("LayerControl/open_style_panel"))
             assert opened["ok"], f"style panel did not open: {opened}"
             page.wait_for_selector(
-                ".foliplus-layer-style-panel", state="visible", timeout=5000
+                ".foliplus-style-panel", state="visible", timeout=5000
             )
             state = page.evaluate(
                 _js("LayerControl/marker_color_custom_probe"),

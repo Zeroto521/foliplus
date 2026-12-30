@@ -49,7 +49,7 @@ class TestRowPanelMeasureOrderBrowser(LayerControlBrowserBase):
             opened = page.evaluate(_js("LayerControl/open_style_panel"))
             assert opened["ok"], f"style panel did not open: {opened}"
             page.wait_for_selector(
-                ".foliplus-layer-style-panel", state="visible", timeout=5000
+                ".foliplus-style-panel", state="visible", timeout=5000
             )
             page.wait_for_timeout(200)
 

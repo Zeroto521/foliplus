@@ -21,9 +21,9 @@
     hostClass: list && list.parentElement ? list.parentElement.className : null,
     layer: state(layerCtrl),
     heatmap: state(heatCtrl),
-    stylePanelOpen: !!document.querySelector(".foliplus-layer-style-panel"),
+    stylePanelOpen: !!document.querySelector(".foliplus-style-panel"),
     styleDrawerVisible: (() => {
-      const drawer = document.querySelector(".foliplus-layer-style-panel");
+      const drawer = document.querySelector(".foliplus-style-panel");
       return !!drawer && drawer.getBoundingClientRect().height > 0;
     })(),
   };

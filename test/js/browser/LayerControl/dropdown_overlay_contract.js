@@ -26,7 +26,7 @@ arg => {
     trigger.click();
   }
   const openAfterClick = trigger.classList.contains("foliplus-dropdown-open");
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   if (!panel) return { ok: false, reason: "no-panel", which, how };
   const panelOpenBefore = panel.isConnected;
   // Focus the trigger so the focus-return assertion has a real starting point.

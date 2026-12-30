@@ -6,7 +6,7 @@
 // panel — not the synthetic control — in both states. Also reports the panel's
 // computed z-index and the token it is supposed to read.
 () => {
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   if (!panel) return { ok: false, reason: "panel-missing" };
   const corner = panel.closest(".leaflet-top") || panel.closest(".leaflet-bottom");
   if (!corner) return { ok: false, reason: "corner-missing" };
@@ -36,7 +36,7 @@
       panelZ: cs.zIndex,
       topZ: getComputedStyle(corner).zIndex,
       hit: hit ? hit.className || hit.tagName : null,
-      hitIsPanel: hit ? !!hit.closest(".foliplus-layer-style-panel") : false,
+      hitIsPanel: hit ? !!hit.closest(".foliplus-style-panel") : false,
       hitIsScale: hit ? !!hit.closest(".foliplus-scale-wrap") : false,
       cx,
       cy: y,

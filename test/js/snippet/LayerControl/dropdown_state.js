@@ -1,6 +1,6 @@
 () => {
   const rowPanel = document.querySelector(".foliplus-layer-ctrl");
-  const drawer = document.querySelector(".foliplus-layer-style-panel");
+  const drawer = document.querySelector(".foliplus-style-panel");
   return {
     rowPanelExpanded: rowPanel
       ? rowPanel.classList.contains("foliplus-is-expanded")

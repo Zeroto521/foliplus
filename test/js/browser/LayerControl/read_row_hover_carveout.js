@@ -20,6 +20,6 @@
   return {
     bg: cs.backgroundColor,
     glow: cs.boxShadow !== "none",
-    hasPanel: !!row.querySelector(".foliplus-layer-style-panel"),
+    hasPanel: !!row.querySelector(".foliplus-style-panel"),
   };
 };

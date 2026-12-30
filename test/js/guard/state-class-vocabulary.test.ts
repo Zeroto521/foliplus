@@ -16,13 +16,12 @@ import { describe, expect, it } from "vitest";
 
 const REPO = process.cwd();
 
-type Token = "is-on" | "loading" | "visible" | "open";
-const TOKENS: Token[] = ["is-on", "loading", "visible", "open"];
+type Token = "is-on" | "loading" | "visible";
+const TOKENS: Token[] = ["is-on", "loading", "visible"];
 const OWNERS: Record<Token, string> = {
   "is-on": "foliplus/js/ui/className/slider.ts",
   loading: "foliplus/js/control/LocateControl/const.ts",
   visible: "foliplus/js/core/leaflet/deliconClassName.ts",
-  open: "foliplus/js/control/LayerControl/const.ts",
 };
 // CSS parity: the owner token must still be the literal the selector keys on.
 const CSS: Record<Token, { file: string; selector: string }> = {
@@ -32,10 +31,6 @@ const CSS: Record<Token, { file: string; selector: string }> = {
   },
   loading: { file: "foliplus/css/control/LocateControl.css", selector: "&.loading" },
   visible: { file: "foliplus/css/common/icon.css", selector: "&.visible" },
-  open: {
-    file: "foliplus/css/control/LayerControl/menu.css",
-    selector: ".foliplus-layer-more-menu.open",
-  },
 };
 
 /** One compiled whole-word pattern per token: the AST walk asks this for every
@@ -264,8 +259,8 @@ describe("state-class vocabulary", () => {
       writeFileSync(
         join(dir, "ui.ts"),
         [
-          'el.classList.contains("open");',
-          'el.classList.add("foliplus-dropdown-open");',
+          'el.classList.contains("visible");',
+          'el.classList.add("foliplus-dropdown-visible");',
         ].join("\n"),
       );
       expect(collect(root)).toEqual([]);
@@ -280,11 +275,11 @@ describe("state-class vocabulary", () => {
       const dir = join(root, "foliplus", "js", "control", "X");
       mkdirSync(dir, { recursive: true });
       const file = join(dir, "ui.ts");
-      writeFileSync(file, 'el.classList.contains("open");');
+      writeFileSync(file, 'el.classList.contains("loading");');
       expect(collect(root)).toEqual([]);
-      writeFileSync(file, 'el.classList.add("open");');
+      writeFileSync(file, 'el.classList.add("loading");');
       expect(collect(root)).toEqual([
-        'foliplus/js/control/X/ui.ts:1: bare "open" class write via classList.add',
+        'foliplus/js/control/X/ui.ts:1: bare "loading" class write via classList.add',
       ]);
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -302,22 +297,21 @@ describe("state-class vocabulary", () => {
           'const el = document.createElement("div");',
           'el.classList.add("is-on");',
           "el.className = `ready ${prefix} loading`;",
-          'const proxy = { class: "visible", other: "open" };',
-          'el.setAttribute("class", "open");',
+          'const proxy = { class: "visible", other: "loading" };',
+          'el.setAttribute("class", "loading");',
           'const alias = "is-on"; el.classList.toggle(alias);',
-          'el.querySelector(".foliplus-layer-more-menu.open");',
-          'const url = "https://example.test/open";',
+          'el.querySelector(".foliplus-layer-more-menu.loading");',
+          'const url = "https://example.test/loading";',
           '// el.classList.add("visible");',
         ].join("\n"),
       );
       const hits = collect(root);
       expect(hits.filter(hit => hit.includes('"is-on"'))).toHaveLength(2);
-      expect(hits.filter(hit => hit.includes('"loading"'))).toHaveLength(1);
+      expect(hits.filter(hit => hit.includes('"loading"'))).toHaveLength(2);
       expect(hits.filter(hit => hit.includes('"visible"'))).toHaveLength(1);
-      expect(hits.filter(hit => hit.includes('"open"'))).toHaveLength(1);
-      expect(hits.filter(hit => hit.includes('selector reads ".open"'))).toHaveLength(
-        1,
-      );
+      expect(
+        hits.filter(hit => hit.includes('selector reads ".loading"')),
+      ).toHaveLength(1);
       expect(hits.some(hit => hit.includes("https"))).toBe(false);
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -329,7 +323,7 @@ describe("state-class vocabulary", () => {
     try {
       const dir = join(root, "test", "js", "browser", "filter");
       mkdirSync(dir, { recursive: true });
-      writeFileSync(join(dir, "probe.js"), 'el.classList.add("open");\n');
+      writeFileSync(join(dir, "probe.js"), 'el.classList.add("loading");\n');
       expect(
         collect(root, "test/js/browser", /\.js$/, false, false, ".js"),
       ).toHaveLength(1);

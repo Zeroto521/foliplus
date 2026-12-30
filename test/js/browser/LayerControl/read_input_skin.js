@@ -30,7 +30,7 @@
       boxSizing: s.boxSizing,
     };
   };
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   // Reveal the label body if the layer offers the Label section and it is off.
   if (panel) {
     const labelRow = Array.from(panel.querySelectorAll(".foliplus-form-row")).find(

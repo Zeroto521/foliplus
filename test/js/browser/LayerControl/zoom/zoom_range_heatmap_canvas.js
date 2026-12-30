@@ -35,7 +35,7 @@
   );
   if (!menuItem) return { error: "Style menu item not enabled", id: li.id };
   menuItem.click();
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   if (!panel) return { error: "style panel not opened", id: li.id };
 
   const zoomRow = panel.querySelector(".foliplus-style-zoom-range-row");

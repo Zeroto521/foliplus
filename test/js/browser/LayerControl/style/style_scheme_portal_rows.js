@@ -1,7 +1,7 @@
 // Reports the open scheme list: where its rows are and what the picker and the
 // drawer currently show. The caller presses a row with the mouse.
 () => {
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   const dropdown = document.querySelector(".foliplus-scheme-picker-portal");
   if (!panel) return { ok: false, reason: "no-panel" };
   if (!dropdown) return { ok: false, reason: "dropdown-not-open" };

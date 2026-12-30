@@ -27,7 +27,7 @@ from conftest import read_css
 
 LAYER_ITEM = ".foliplus-layer-item"
 ROW = ".foliplus-row"
-ROLE_COMPOUND = ".foliplus-layer-sep.foliplus-layer-toggle-all"
+ROLE_COMPOUND = ".foliplus-layer-toggle-all"
 
 # Selector legs that genuinely mean "a layer row": base basemap quiet, folder /
 # group label weight, renaming.
