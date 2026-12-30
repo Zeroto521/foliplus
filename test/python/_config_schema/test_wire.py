@@ -32,6 +32,16 @@ def test_pascal_case_is_a_noop() -> None:
     assert wire_key("NumberStyle") == "NumberStyle"
 
 
+def test_pascal_case_with_underscore_is_a_noop() -> None:
+    # The no-underscore aliases above short-circuit on `"_" not in name`; this
+    # one carries an underscore so it falls through to the `name[0].isupper()`
+    # guard. A PascalCase name is a TS type alias, never a wire key, so it must
+    # still pass through unchanged — the guard is what keeps wire_key safe to
+    # apply to every key without a lookup table.
+    assert wire_key("Layer_Data") == "Layer_Data"
+    assert wire_key("Number_Style") == "Number_Style"
+
+
 def test_empty_string_is_a_noop() -> None:
     assert wire_key("") == ""
 

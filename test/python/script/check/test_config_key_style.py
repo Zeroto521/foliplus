@@ -140,6 +140,14 @@ class TestTsProperties:
         source = "type ProviderOverrides = {\n  base_url?: string;\n};\n"
         assert mod.ts_property_violations(source, "schema.ts") == []
 
+    def test_value_dict_alias_with_camel_key_is_reported(self):
+        # The same alias with the wrong case must not slip through: a camelCase
+        # key there is a wire spelling, not an author-chosen data name.
+        source = "type ProviderOverrides = {\n  baseUrl?: string;\n};\n"
+        assert mod.ts_property_violations(source, "schema.ts") == [
+            "schema.ts:2: contract key 'baseUrl' is not snake_case"
+        ]
+
     def test_camel_properties_pass(self):
         source = "type X = {\n  zoomRange?: { min: number; max: number };\n};\n"
         assert mod.ts_property_violations(source, "schema.ts") == []
