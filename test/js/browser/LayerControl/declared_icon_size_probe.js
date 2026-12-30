@@ -20,7 +20,7 @@ async (arg = []) => {
       ],
     }));
   const before = shot();
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   if (!panel) return { error: "no style panel", before, cellFound: false };
   const trigger = panel.querySelector(".foliplus-style-icon-trigger");
   if (!trigger) return { error: "no icon trigger", before, cellFound: false };

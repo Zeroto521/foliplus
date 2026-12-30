@@ -62,12 +62,6 @@ const pyLabelBound = (name: "LABEL_SIZE_MIN" | "LABEL_SIZE_MAX"): RegExp =>
 const jsLabelBound = (name: "SIZE_MIN" | "SIZE_MAX"): RegExp =>
   new RegExp(`${name}:\\s*(\\d+)`);
 
-/** Role words out of the Python Literal, in declaration order. */
-const pyRoleWords = (literal: string): string[] =>
-  literal
-    .split(",")
-    .map(word => word.trim().replace(/^["']|["']$/g, ""))
-    .filter(Boolean);
 /** Role words out of the JS ROLE object, in declaration order. */
 const jsRoleWords = (literal: string): string[] =>
   literal
@@ -466,15 +460,16 @@ const TWIN_SUBJECTS: TwinSubject[] = [
     reason: "the layer-role vocabulary is the same set on the Python and JS sides",
     py: {
       file: PY_ROLE,
-      locator: /LayerRole = Literal\[(["'][^"']+["'](?:\s*,\s*["'][^"']+["'])*)\]/,
+      locator:
+        /class LayerRole\b[^\n]*\r?\n((?:[ \t]+[A-Z_][A-Z0-9_]*\s*=\s*"[^"]*"\r?\n)+)/,
     },
     js: { file: JS_ROLE, locator: /const ROLE = {([^}]+)} as const;/ },
     compare: (py, js) => {
       // Same vocabulary as a set: the two declarations are unordered maps
-      // (Python Literal order and JS object key order are independent), so the
+      // (Python StrEnum class and JS object key order are independent), so the
       // guard compares sorted words - a missing or extra word still fails.
       assertCrossLangLiteral(
-        JSON.stringify([...pyRoleWords(py)].sort()),
+        JSON.stringify([...pyEnumBodyWords(py)].sort()),
         JSON.stringify([...jsRoleWords(js)].sort()),
         "role words",
       );
@@ -483,7 +478,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
       {
         name: "pins the two roles, so a third word is a real vocabulary change",
         run: py => {
-          expect(pyRoleWords(py)).toEqual(["base", "overlay"]);
+          expect(pyEnumBodyWords(py)).toEqual(["base", "overlay"]);
         },
       },
     ],
@@ -627,7 +622,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
   {
     name: "face sub-key vocabulary",
     reason:
-      "the Python declaration normaliser and the JS face reader accept one spelling set",
+      "the Python declaration normaliser accepts one author spelling and the JS face reader accepts the two wire spellings",
     py: {
       file: PY_FACE,
       locator: /_ICON_FACE_KEYS[^=]*=\s*\{([\s\S]*?)\n\}/,
@@ -638,24 +633,46 @@ const TWIN_SUBJECTS: TwinSubject[] = [
     },
     compare: (py, js) => {
       // The canonical record key each stack emits differs (Python snake
-      // `color_opacity`, JS camel `colorOpacity`), so the cross-stack contract
-      // is the accepted SPELLINGS: an author spelling one side accepts the
-      // other must too.
-      const pySpellings = Object.values(pyFaceKeys(py)).flat().sort();
-      const jsSpellings = Object.values(jsFaceKeys(js)).flat().sort();
-      assertCrossLangLiteral(
-        JSON.stringify(pySpellings),
-        JSON.stringify(jsSpellings),
-        "face sub-key vocabulary",
-      );
+      // `color_opacity`, JS camel `colorOpacity`). The wire spelling is
+      // VERSION-DEPENDENT — folium's serialization recursively camelizes the
+      // nested dict keys from 0.16+ but keeps them snake on 0.15.x — so the JS
+      // face reader accepts BOTH (camel canonical + snake wire) while Python
+      // reads the author's live dict (always snake). The cross-stack contract is
+      // the snake → camel mapping: every Python snake canonical has exactly the
+      // camel counterpart the JS table reads, and the JS table additionally
+      // accepts the snake form.
+      const pyEntries = Object.entries(pyFaceKeys(py));
+      const jsEntries = Object.entries(jsFaceKeys(js));
+      expect(pyEntries).toHaveLength(jsEntries.length);
+      const camelize = (key: string): string => {
+        const [head, ...rest] = key.split("_");
+        return (
+          head + rest.map(part => part.charAt(0).toUpperCase() + part.slice(1)).join("")
+        );
+      };
+      const snakeize = (key: string): string =>
+        key.replace(/[A-Z]/g, m => `_${m.toLowerCase()}`);
+      const pyCanonicals = pyEntries.map(([key, accepted]) => {
+        expect(accepted).toEqual([key]);
+        return camelize(key);
+      });
+      const jsCanonicals = jsEntries.map(([key, accepted]) => {
+        const snake = snakeize(key);
+        expect(accepted).toEqual(snake === key ? [key] : [key, snake]);
+        return key;
+      });
+      expect(pyCanonicals.sort()).toEqual(jsCanonicals.sort());
     },
     extras: [
       {
-        name: "every multi-word face key accepts its snake spelling on both sides",
+        name: "the compound face sub-key is snake on Python and dual-wire on JS",
         run: () => {
           const py = pyFaceKeys(pyIconFaceBlock(readSource(PY_FACE)));
           const js = jsFaceKeys(jsIconFaceBlock(readSource(JS_FACE)));
-          expect(py.color_opacity).toEqual(["color_opacity", "colorOpacity"]);
+          // The one author spelling is the snake form on Python (the live object
+          // the author wrote); the JS reader accepts both wire spellings (camel,
+          // what newer folium writes, and snake, what old folium keeps).
+          expect(py.color_opacity).toEqual(["color_opacity"]);
           expect(js.colorOpacity).toEqual(["colorOpacity", "color_opacity"]);
         },
       },

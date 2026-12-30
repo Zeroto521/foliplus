@@ -2,7 +2,7 @@
 // (the .foliplus-form-label computed font), so a test can guard that the
 // longest form-row label still fits the shared label column token.
 ({ root, strings } = {}) => {
-  const rootEl = document.querySelector(root || ".foliplus-layer-style-panel");
+  const rootEl = document.querySelector(root || ".foliplus-style-panel");
   if (!rootEl) return { ok: false, reason: "no-panel" };
   const label = rootEl.querySelector(".foliplus-form-label");
   if (!label) return { ok: false, reason: "no-label" };

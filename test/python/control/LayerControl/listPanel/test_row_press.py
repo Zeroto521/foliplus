@@ -20,7 +20,7 @@ from conftest import _js, load_geojson, make_browser_page, panel_ready, use_page
 from foliplus import LayerControl
 
 _ROW = '.foliplus-layer-item[data-layer-type="overlay"]'
-_PANEL = ".foliplus-layer-style-panel"
+_PANEL = ".foliplus-style-panel"
 _READ = _js("LayerControl/read_row_hover_carveout")
 
 
@@ -93,7 +93,7 @@ class TestRowPressScopeBrowser:
             r = page.evaluate(_js("LayerControl/open_style_panel"))
             assert r["ok"] is True, f"style panel did not open: {r}"
             page.wait_for_selector(
-                ".foliplus-layer-style-panel", state="visible", timeout=5000
+                ".foliplus-style-panel", state="visible", timeout=5000
             )
             page.wait_for_timeout(200)  # let the panel settle
 
@@ -101,9 +101,7 @@ class TestRowPressScopeBrowser:
             # disabled on a pristine layer (nothing to restore) and a disabled
             # button rejects pointer events, so the opacity row stands in for
             # "a control inside the panel" here.
-            btn = page.locator(
-                ".foliplus-layer-style-panel .foliplus-style-opacity-track"
-            )
+            btn = page.locator(".foliplus-style-panel .foliplus-style-opacity-track")
             btn.hover()
             page.mouse.down()
             try:
@@ -174,13 +172,15 @@ class TestRowPressScopeBrowser:
             row = ".foliplus-layer-item[data-layer-type=overlay]"
             page.evaluate(_js("LayerControl/click_first_row_more_btn"), row)
             page.wait_for_selector(
-                ".foliplus-layer-more-menu.open", state="visible", timeout=5000
+                ".foliplus-layer-more-menu.foliplus-layer-more-menu-open",
+                state="visible",
+                timeout=5000,
             )
             page.wait_for_timeout(200)  # let the menu settle
 
             # Press on the first menu item (focus-layer).
             item = page.locator(
-                ".foliplus-layer-more-menu.open button[data-action='focus-layer']"
+                ".foliplus-layer-more-menu.foliplus-layer-more-menu-open button[data-action='focus-layer']"
             )
             item.hover()
             page.mouse.down()

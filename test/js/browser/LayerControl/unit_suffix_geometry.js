@@ -31,7 +31,7 @@ async ([layerName] = []) => {
   if (!styleItem) return { row: true, styleItem: false };
   styleItem.click();
 
-  const panel = row.querySelector(".foliplus-layer-style-panel");
+  const panel = row.querySelector(".foliplus-style-panel");
   if (!panel) return { row: true, styleItem: true, panel: false };
 
   // #1087 defaults an authored layer to the original-colors mode, which

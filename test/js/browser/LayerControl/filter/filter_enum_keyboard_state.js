@@ -51,7 +51,7 @@
       if (!active || !active.closest) return null;
       if (
         active.closest(
-          ".foliplus-layer-filter-panel, .foliplus-layer-attrs-panel, .foliplus-layer-style-panel, .foliplus-dropdown-list",
+          ".foliplus-layer-filter-panel, .foliplus-layer-attrs-panel, .foliplus-style-panel, .foliplus-dropdown-list",
         )
       ) {
         return null;

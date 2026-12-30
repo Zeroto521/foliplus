@@ -12,7 +12,9 @@ async () => {
   const openMenu = async btn => {
     btn.click();
     await new Promise(res => setTimeout(res, 30));
-    return document.querySelector(".foliplus-layer-more-menu.open");
+    return document.querySelector(
+      ".foliplus-layer-more-menu.foliplus-layer-more-menu-open",
+    );
   };
   const closeMenu = () =>
     document.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));

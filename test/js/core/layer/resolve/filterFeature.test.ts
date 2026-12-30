@@ -480,8 +480,8 @@ describe("featuresToDimensions — generic feature snapshot to panel dimensions"
           { value: "lake", label: "lake" },
           { value: "road", label: "road" },
         ],
-        multi: true,
-        truncated: false,
+        isMulti: true,
+        isTruncated: false,
       },
       {
         kind: "enum",
@@ -490,8 +490,8 @@ describe("featuresToDimensions — generic feature snapshot to panel dimensions"
           { value: "true", label: "true" },
           { value: "false", label: "false" },
         ],
-        multi: true,
-        truncated: false,
+        isMulti: true,
+        isTruncated: false,
       },
     ]);
   });
@@ -505,8 +505,8 @@ describe("featuresToDimensions — generic feature snapshot to panel dimensions"
         { value: "park", label: "park" },
         { value: "lake", label: "lake" },
       ],
-      multi: true,
-      truncated: true,
+      isMulti: true,
+      isTruncated: true,
     });
     expect(features.enumValues.kind).toHaveLength(3); // no mutation
   });

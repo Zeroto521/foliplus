@@ -46,7 +46,7 @@ describe("MeasureManager — type filter", () => {
     expect(model.dimensions[0]).toMatchObject({
       kind: "enum",
       field: CONST.FILTER.FIELD,
-      multi: true,
+      isMulti: true,
     });
     // Captions belong to the panel's shared vocabulary, not the component.
     expect(model.dimensions[0]).not.toHaveProperty("label");

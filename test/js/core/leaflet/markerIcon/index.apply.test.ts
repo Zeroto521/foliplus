@@ -87,7 +87,7 @@ describe("applyIconToLeaves", () => {
 describe("applyMarkerColorToLeaves", () => {
   it("keeps the author icon for a default chassis with a non-renderable glyph", () => {
     // buildMarkerIcon's isDefaultIcon branch: an L.Icon.Default author with a
-    // non-renderable glyph (glyphAvailable false) must return the author icon
+    // non-renderable glyph (isGlyphAvailable false) must return the author icon
     // unchanged — the honest degradation, never a substituted symbol.
     glyphProbeWindow(window).__glyphProbePainted = false;
     const author = makeDefaultIconAuthor();

@@ -16,7 +16,7 @@ import {
   FILTER_OP,
   type LayerFilter,
   compiledMatches,
-  dropStaleFilter,
+  deleteStaleFilter,
   filterKey,
   filterStep,
   filtersEqual,
@@ -398,7 +398,7 @@ describe("normalizeFilter", () => {
   });
 });
 
-describe("selectIndices / filtersEqual / dropStaleFilter", () => {
+describe("selectIndices / filtersEqual / deleteStaleFilter", () => {
   const snap: LayerSnapshot = {
     points: [makePt({ c: 10 }), makePt({ c: 20 }), makePt({ c: 30 })],
     numericFields: ["c"],
@@ -430,12 +430,12 @@ describe("selectIndices / filtersEqual / dropStaleFilter", () => {
     ).toBe(true);
   });
 
-  it("dropStaleFilter keeps a filter bound to the field and drops the rest", () => {
+  it("deleteStaleFilter keeps a filter bound to the field and drops the rest", () => {
     const atom = { kind: "atom" as const, field: "c", op: "eq" as const, value: 1 };
-    expect(dropStaleFilter(atom, "c")).toBe(atom);
-    expect(dropStaleFilter(atom, "d")).toBeUndefined();
+    expect(deleteStaleFilter(atom, "c")).toBe(atom);
+    expect(deleteStaleFilter(atom, "d")).toBeUndefined();
     const tree = { kind: "and" as const, children: [] };
-    expect(dropStaleFilter(tree, "d")).toBe(tree);
+    expect(deleteStaleFilter(tree, "d")).toBe(tree);
     // An enum leaf is bound to its dimension field exactly like a range atom:
     // a different effective field must drop it instead of keeping a filter
     // that no longer names a dimension the owner exposes.
@@ -444,9 +444,9 @@ describe("selectIndices / filtersEqual / dropStaleFilter", () => {
       field: "type",
       values: ["a"] as const,
     };
-    expect(dropStaleFilter(enumLeaf, "type")).toBe(enumLeaf);
-    expect(dropStaleFilter(enumLeaf, "other")).toBeUndefined();
-    expect(dropStaleFilter(undefined, "c")).toBeUndefined();
+    expect(deleteStaleFilter(enumLeaf, "type")).toBe(enumLeaf);
+    expect(deleteStaleFilter(enumLeaf, "other")).toBeUndefined();
+    expect(deleteStaleFilter(undefined, "c")).toBeUndefined();
   });
 });
 

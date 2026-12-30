@@ -19,7 +19,7 @@ arg => {
     fillSelect.value = fillMode;
     fillSelect.dispatchEvent(new Event("change", { bubbles: true }));
   }
-  const drawer = document.querySelector(".foliplus-layer-style-panel");
+  const drawer = document.querySelector(".foliplus-style-panel");
   if (!drawer) return { error: "no-drawer" };
   const fillBlock = drawer.querySelector('[data-style-dim="fill"]');
   if (!fillBlock) return { error: "no-fill-block" };

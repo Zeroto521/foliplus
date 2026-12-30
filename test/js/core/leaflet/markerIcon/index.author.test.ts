@@ -145,7 +145,7 @@ describe("authorGlyphName", () => {
     const plain = makeMarker({ options: {} });
     expect(authorGlyphName(makeMarkerGroup(plain, withGlyph))).toEqual({
       name: "star",
-      valid: true,
+      isValid: true,
     });
   });
   it("returns null when no leaf declares a glyph name", () => {
@@ -158,7 +158,7 @@ describe("authorGlyphName", () => {
     // The second recognized leaf is never read: the walk returns at the first.
     expect(authorGlyphName(makeMarkerGroup(withGlyph, after))).toEqual({
       name: "star",
-      valid: true,
+      isValid: true,
     });
   });
   it("skips a non-icon leaf and keeps walking", () => {
@@ -166,7 +166,7 @@ describe("authorGlyphName", () => {
     const withGlyph = makeMarker({ options: { icon: "star" } });
     expect(authorGlyphName(makeMarkerGroup(poly, withGlyph))).toEqual({
       name: "star",
-      valid: true,
+      isValid: true,
     });
   });
   it("returns an invalid author name with valid=false instead of dropping it", () => {
@@ -175,7 +175,7 @@ describe("authorGlyphName", () => {
     const bad = makeMarker({ options: { icon: "not an icon" } });
     expect(authorGlyphName(makeMarkerGroup(bad))).toEqual({
       name: "not an icon",
-      valid: false,
+      isValid: false,
     });
   });
   it("prefers a valid declaration over an earlier invalid one", () => {
@@ -183,7 +183,7 @@ describe("authorGlyphName", () => {
     const good = makeMarker({ options: { icon: "star" } });
     expect(authorGlyphName(makeMarkerGroup(bad, good))).toEqual({
       name: "star",
-      valid: true,
+      isValid: true,
     });
   });
   it("keeps the first invalid declaration when a later one is also invalid", () => {
@@ -191,7 +191,7 @@ describe("authorGlyphName", () => {
     const bad2 = makeMarker({ options: { icon: "also not an icon" } });
     expect(authorGlyphName(makeMarkerGroup(bad1, bad2))).toEqual({
       name: "not an icon",
-      valid: false,
+      isValid: false,
     });
   });
 });

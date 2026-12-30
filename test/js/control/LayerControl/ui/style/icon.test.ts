@@ -47,7 +47,7 @@ window.L.DivIcon = TestDivIcon;
 // produces a real L.DivIcon, so point the factory at our class here.
 window.L.divIcon = vi.fn((options: unknown) => new TestDivIcon(options));
 // jsdom has no FontAwesome stylesheet, so getComputedStyle(..).content is
-// "none" and glyphAvailable probes every glyph unavailable. Stub it to a
+// "none" and isGlyphAvailable probes every glyph unavailable. Stub it to a
 // glyph codepoint by default so the render/reset tests exercise the paint
 // path; a dedicated test flips the flag to model an unavailable name.
 window.__glyphProbePainted = true;

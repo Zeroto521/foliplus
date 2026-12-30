@@ -1,7 +1,7 @@
 // Probes whether the real bottom-left ScaleControl ever covers the open row
 // panel. Reports the overlap region and what elementFromPoint hits there.
 () => {
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   const scale = document.querySelector(".foliplus-scale-wrap");
   if (!panel || !scale) return { ok: false, reason: "missing" };
   const pr = panel.getBoundingClientRect();
@@ -19,7 +19,7 @@
   return {
     ok: true,
     overlap: true,
-    hitIsPanel: hit ? !!hit.closest(".foliplus-layer-style-panel") : false,
+    hitIsPanel: hit ? !!hit.closest(".foliplus-style-panel") : false,
     hit: hit ? hit.className || hit.tagName : null,
   };
 };

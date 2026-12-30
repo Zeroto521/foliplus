@@ -557,7 +557,7 @@ describe("filterStore — invariants", () => {
     store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("distance"));
     applied.length = 0;
     published.length = 0;
-    store.drop("L1", FILTER_SOURCE.GENERIC);
+    store.deleteSource("L1", FILTER_SOURCE.GENERIC);
     expect(store.isOwned("L1", FILTER_SOURCE.GENERIC)).toBe(false);
     expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toBeUndefined();
     expect(store.resolve("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"))).toEqual(
@@ -570,7 +570,7 @@ describe("filterStore — invariants", () => {
 
   it("drop is a no-op on an unregistered or empty source", () => {
     const { store, writes } = createMemoryStore();
-    expect(store.drop("L1", "ghost")).toBe(false);
+    expect(store.deleteSource("L1", "ghost")).toBe(false);
     expect(store.sources("L1")).toEqual([]);
     expect(writes).toEqual([]);
   });
@@ -611,7 +611,7 @@ describe("filterStore — invariants", () => {
     const { store } = createMemoryStore();
     store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]));
     store.registerHost("L1", "measure", makeEnumHost(["distance"]));
-    store.drop("L1", FILTER_SOURCE.GENERIC);
+    store.deleteSource("L1", FILTER_SOURCE.GENERIC);
     expect(store.sources("L1")).toEqual(["measure"]);
     expect(store.filterModel("L1", "measure").dimensions).toEqual([]);
   });
@@ -621,7 +621,7 @@ describe("filterStore — invariants", () => {
     const dispose = vi.fn();
     store.registerHost("L1", FILTER_SOURCE.GENERIC, makeEnumHost(["marker"]), dispose);
     store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("marker"));
-    expect(store.drop("L1", FILTER_SOURCE.GENERIC)).toBe(true);
+    expect(store.deleteSource("L1", FILTER_SOURCE.GENERIC)).toBe(true);
     expect(dispose).toHaveBeenCalledTimes(1);
     expect(store.hasHost("L1", FILTER_SOURCE.GENERIC)).toBe(false);
   });
@@ -634,7 +634,7 @@ describe("filterStore — invariants", () => {
     expect(store.registerHost("L1", FILTER_SOURCE.GENERIC, host, dispose)).toBe(
       dispose,
     );
-    store.drop("L1", FILTER_SOURCE.GENERIC);
+    store.deleteSource("L1", FILTER_SOURCE.GENERIC);
     expect(dispose).toHaveBeenCalledTimes(1);
   });
 
@@ -739,7 +739,7 @@ describe("filterStore — invariants", () => {
     });
   });
 
-  it("releaseAdapter pops the current adapter and restores the one below it", () => {
+  it("disposeAdapter pops the current adapter and restores the one below it", () => {
     const a = createMemoryStore();
     const b = createMemoryStore();
     a.store.registerHost(
@@ -765,7 +765,7 @@ describe("filterStore — invariants", () => {
     a.store.setAdapter(adapterB);
     // Releasing the current adapter restores the one below it: the older
     // controller's persistence comes back, not the in-memory seam.
-    a.store.releaseAdapter(adapterB);
+    a.store.disposeAdapter(adapterB);
     a.store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("distance"));
     expect(b.writes).toHaveLength(0);
     expect(a.writes).toHaveLength(1);
@@ -774,7 +774,7 @@ describe("filterStore — invariants", () => {
     );
   });
 
-  it("releaseAdapter removes by identity and hands the document to the session", () => {
+  it("disposeAdapter removes by identity and hands the document to the session", () => {
     const { store } = createMemoryStore();
     store.registerHost(
       "L1",
@@ -800,15 +800,15 @@ describe("filterStore — invariants", () => {
     store.setAdapter(adapterA);
     store.setAdapter(adapterB);
     // A stale release removes A from the stack without touching the current B.
-    store.releaseAdapter(adapterA);
-    store.releaseAdapter({ read: () => undefined, write: () => undefined });
+    store.disposeAdapter(adapterA);
+    store.disposeAdapter({ read: () => undefined, write: () => undefined });
     store.setFilter("L1", FILTER_SOURCE.GENERIC, enumFilter("distance"));
     // Binding A carried the standalone record into A's document; the stale
     // release of A and the unknown release leave the current B alone.
     expect(writes).toEqual(["A:", "B:L1"]);
     // The last release hands B's document to the standalone session: it is the
     // latest truth, not the pre-binding record.
-    store.releaseAdapter(adapterB);
+    store.disposeAdapter(adapterB);
     expect(store.getFilter("L1", FILTER_SOURCE.GENERIC)).toEqual(
       enumFilter("distance"),
     );
@@ -906,7 +906,7 @@ describe("filterStore — adapter lifecycle and transient carries", () => {
     store.setAdapter(first.adapter);
     store.registerHost("L1", "p", makeEnumHost(["marker"]));
     store.setFilter("L1", "p", enumFilter("marker"));
-    store.releaseAdapter(first.adapter);
+    store.disposeAdapter(first.adapter);
     // A stale record already sitting in the next controller's document must be
     // replaced, not merged: the released controller's document is the truth.
     const second = adapterWith({
@@ -984,7 +984,7 @@ describe("filterStore — adapter lifecycle and transient carries", () => {
     // Writes go to the session, never back to the adapter that seeded it.
     expect(seedWrite).not.toHaveBeenCalled();
     // It is not a binding either: releasing it is a no-op.
-    store.releaseAdapter(seed);
+    store.disposeAdapter(seed);
     expect(store.getFilter("L1", "p")).toEqual(enumFilter("marker"));
   });
 });
@@ -1004,7 +1004,7 @@ describe("filterStore — session convergence", () => {
     const store = createFilterStore(fakeMap("authoritative-empty"), floor);
     const first = adapterWith({});
     store.setAdapter(first.adapter);
-    store.releaseAdapter(first.adapter);
+    store.disposeAdapter(first.adapter);
     // The released document is `{}`, not "nothing": authoritative writes it as-is.
     const second = adapterWith();
     store.setAdapter(second.adapter);
@@ -1072,7 +1072,7 @@ describe("filterStore — session convergence", () => {
     const store = createFilterStore(fakeMap("no-cross-carry"), memoryAdapter());
     const first = adapterWith({ L1: { "dynamic:p": slot(marker) } });
     store.setAdapter(first.adapter);
-    store.releaseAdapter(first.adapter);
+    store.disposeAdapter(first.adapter);
     // Binding consumes the released snapshot and empties the session.
     const second = adapterWith();
     store.setAdapter(second.adapter);
@@ -1108,7 +1108,7 @@ describe("filterStore — session convergence", () => {
     const store = createFilterStore(fakeMap("authoritative-empty-b"), memoryAdapter());
     const first = adapterWith();
     store.setAdapter(first.adapter);
-    store.releaseAdapter(first.adapter);
+    store.disposeAdapter(first.adapter);
     // The released document is empty and authoritative: it replaces, not merges.
     const second = adapterWith({ EXTRA: { generic: slot(marker) } });
     store.setAdapter(second.adapter);

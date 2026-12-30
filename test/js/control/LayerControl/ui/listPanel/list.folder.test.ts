@@ -360,7 +360,7 @@ describe("ui/list folder rows (render / row structure)", () => {
       "utf8",
     );
     const block = row.slice(
-      row.indexOf(".foliplus-layer-sep-label {"),
+      row.indexOf(".foliplus-layer-role-label {"),
       row.indexOf("/* ── Shared grid placements"),
     );
     expect(block).toContain("background-color: inherit");

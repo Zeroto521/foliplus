@@ -23,7 +23,7 @@ from foliplus._declaration import normalize_folder, reject_section, warn_foliplu
 from foliplus._declaration.key import ConfKey
 from foliplus._whitespace import fold_shared_whitespace, trim_shared_whitespace
 
-from ._role import LAYER_ROLES
+from ._role import LayerRole
 
 #: The entry keys v1 understands. Anything else rejects the whole entry (warn
 #: once) — a future key is its own card, never silently dropped.
@@ -82,12 +82,12 @@ def normalize_folder_defaults(
     # role sections are read, and a section nobody declares is a typo the
     # author would otherwise never hear about. Warn once per unknown section,
     # then keep reading the two real ones.
-    unknown = sorted((key for key in raw if key not in LAYER_ROLES), key=repr)
+    unknown = sorted((key for key in raw if key not in LayerRole), key=repr)
     for section in unknown:
         reject(section, "unknown section; expected only overlay and base")
 
     out: dict[str, list[dict[str, object]]] = {}
-    for section in LAYER_ROLES:
+    for section in LayerRole:
         entries = raw.get(section)
         if entries is None:
             out[section] = []

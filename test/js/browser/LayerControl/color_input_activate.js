@@ -43,7 +43,7 @@ layer => {
   if (!layerId) return { error: "row has no data-layer-id" };
 
   ui.openStylePanel(layerId);
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   if (!panel) return { error: `style panel did not open for ${layer}` };
   // A data layer's fill row now opens on the original-colors read-only
   // state (no editable color input). The native-activation contract is about

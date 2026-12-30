@@ -24,7 +24,7 @@
   if (lc && lc.mgr && lc.mgr.ui && item) {
     lc.mgr.ui.openStylePanel("foliplus_color_map");
   }
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   const input = panel ? panel.querySelector(".foliplus-style-fill-color-input") : null;
   if (input) {
     input.value = "#3366cc";

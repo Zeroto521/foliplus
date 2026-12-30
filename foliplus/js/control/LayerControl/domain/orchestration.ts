@@ -34,9 +34,9 @@ import {
   type SurfaceIndex,
   type VisibilityFactors,
   findLayer as findLayerUtil,
+  isPaintedAtZoom,
   labelPaneNameOf,
   paintProjection,
-  paintsAtZoom,
   resolvePaintOpacity,
   topSlotZ,
   zFor,
@@ -180,7 +180,7 @@ class LayerOrchestration {
   /** The paint facts of one layer, gathered from the sources the domain
    *  owns. The three factors that decide the verdict are read from the same
    *  sources the panel reads: container from the map membership and the
-   *  HIDDEN face, zoom from the shared `paintsAtZoom` probe, and opacity
+   *  HIDDEN face, zoom from the shared `isPaintedAtZoom` probe, and opacity
    *  through the shared `resolvePaintOpacity` rule - so an author-declared
    *  opacity lands here exactly as it lands in the panel. The intent-facing
    *  factors (`declared` / `filter`) are ignored by the paint
@@ -201,7 +201,7 @@ class LayerOrchestration {
     return {
       declared: true,
       container: containerFacePaints(this.map, layerInfo.id, layer),
-      zoom: paintsAtZoom(this.map, layer),
+      zoom: isPaintedAtZoom(this.map, layer),
       opacity: opacity > 0,
       filter: true,
     };

@@ -21,7 +21,7 @@ import {
 } from "#core/event/index.js";
 import { perMap } from "#core/perMap.js";
 
-type Invalidate = (id: string) => void;
+type Invalidator = (id: string) => void;
 
 /** One content-change channel per map. The factory closure runs on first
  *  `get`, so the ContentChangeChannel class below is only touched at runtime,
@@ -30,11 +30,11 @@ const channels = perMap((map: L.Map) => new ContentChangeChannel(map));
 
 class ContentChangeChannel {
   private readonly map: L.Map;
-  private fallbackInvalidate: Invalidate | null = null;
-  private invalidate: Invalidate | null = null;
+  private fallbackInvalidator: Invalidator | null = null;
+  private activeInvalidator: Invalidator | null = null;
   private readonly queue: string[] = [];
   private readonly queued = new Set<string>();
-  private draining = false;
+  private isDraining = false;
 
   constructor(map: L.Map) {
     this.map = map;
@@ -42,18 +42,18 @@ class ContentChangeChannel {
 
   /** The standalone invalidation strategy, used until a mounted owner
    *  registers its own. */
-  setFallbackInvalidator(handler: Invalidate): void {
-    this.fallbackInvalidate = handler;
+  setFallbackInvalidator(handler: Invalidator): void {
+    this.fallbackInvalidator = handler;
   }
 
   /** Register the active filter invalidation hook. There is one active hook
    *  per map: a later registration replaces the earlier one silently. The
    *  returned function unbinds only its own hook, restoring the fallback if it
    *  is still the active one. */
-  onInvalidate(handler: Invalidate): () => void {
-    this.invalidate = handler;
+  onInvalidate(handler: Invalidator): () => void {
+    this.activeInvalidator = handler;
     return () => {
-      if (this.invalidate === handler) this.invalidate = null;
+      if (this.activeInvalidator === handler) this.activeInvalidator = null;
     };
   }
 
@@ -68,8 +68,8 @@ class ContentChangeChannel {
     if (this.queued.has(id)) return;
     this.queue.push(id);
     this.queued.add(id);
-    if (this.draining) return;
-    this.draining = true;
+    if (this.isDraining) return;
+    this.isDraining = true;
     let firstError: unknown;
     try {
       while (this.queue.length > 0) {
@@ -83,13 +83,13 @@ class ContentChangeChannel {
         }
       }
     } finally {
-      this.draining = false;
+      this.isDraining = false;
     }
     if (firstError !== undefined) throw firstError;
   }
 
   private process(id: string): void {
-    (this.invalidate ?? this.fallbackInvalidate)?.(id);
+    (this.activeInvalidator ?? this.fallbackInvalidator)?.(id);
     revisionStore.bump(layerKeyOf(id), this.map);
     publish(
       ensureEvents(this.map),

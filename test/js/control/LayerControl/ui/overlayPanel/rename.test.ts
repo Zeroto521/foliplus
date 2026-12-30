@@ -879,7 +879,7 @@ describe("LayerUI rename", () => {
 
       ui.unbindEvents();
 
-      expect(ui.timers.disposed).toBe(true);
+      expect(ui.timers.isDisposed).toBe(true);
       expect(ui.timers.names()).toEqual([]);
       vi.runAllTimers();
       expect(ui.overlayPanel.activeRenameId).toBeNull();

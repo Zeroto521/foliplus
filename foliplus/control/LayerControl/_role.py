@@ -15,29 +15,28 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Literal
 
 from foliplus._declaration import reject_section
-from foliplus._declaration.key import ConfKey
-
-LayerRole = Literal["base", "overlay"]
-
-#: The two role words by name. The one vocabulary: a caller that needs a role
-#: word names the member instead of unpacking a tuple whose order silently
-#: binds the name to a position.
-BASE_ROLE: LayerRole = "base"
-OVERLAY_ROLE: LayerRole = "overlay"
-
-#: The two role words, in a deterministic order, derived from the named
-#: members. A caller that iterates the roles (the central folders config)
-#: reads this tuple; the per-role consumers name ``BASE_ROLE`` /
-#: ``OVERLAY_ROLE`` so the order never decides which word is which.
-LAYER_ROLES: tuple[LayerRole, ...] = (BASE_ROLE, OVERLAY_ROLE)
-
+from foliplus._declaration.key import ConfKey, Key
 
 #: The entry keys v1 understands. Anything else rejects the whole entry (warn
-#: once) — a future key is its own card, never silently dropped.
+#: once) — a future key is its own card, never silently dropped. Sits before
+#: the role class: it builds only on the imported ``ConfKey``, so it needs no
+#: module symbol declared below.
 ROLE_DEFAULT_KEYS = (ConfKey.IS_FOLDED,)
+
+
+#: The one role vocabulary. ``LayerRole`` is a ``Key`` (``StrEnum``) so a role
+#: word is usable wherever a plain string is, while ``words()`` / ``__repr__``
+#: follow the declaration-key families; the JS side mirrors the same two words
+#: in ``core/layer/role.ts``. A caller that needs a role word names the member
+#: (``LayerRole.OVERLAY``) instead of unpacking a tuple whose order silently
+#: binds the name to a position, and iterating ``LayerRole`` directly (or
+#: ``LayerRole.words()`` when a tuple is needed) is the deterministic ordered
+#: view for the iterators (the central folders/roles config).
+class LayerRole(Key):
+    BASE = "base"
+    OVERLAY = "overlay"
 
 
 def layer_role(layer: object) -> LayerRole:
@@ -54,7 +53,7 @@ def layer_role(layer: object) -> LayerRole:
     Returns:
         ``"overlay"`` when ``layer.overlay`` is true, else ``"base"``.
     """
-    return OVERLAY_ROLE if getattr(layer, "overlay", False) else BASE_ROLE
+    return LayerRole.OVERLAY if getattr(layer, "overlay", False) else LayerRole.BASE
 
 
 def normalize_role_defaults(
@@ -89,12 +88,12 @@ def normalize_role_defaults(
         reject("-", f"as {type(raw).__name__}; expected a mapping of sections")
         return None
 
-    unknown = sorted((key for key in raw if key not in LAYER_ROLES), key=repr)
+    unknown = sorted((key for key in raw if key not in LayerRole), key=repr)
     for section in unknown:
         reject(section, "unknown role; expected only overlay and base")
 
     out: dict[str, dict[str, object]] = {}
-    for section in LAYER_ROLES:
+    for section in LayerRole:
         entry = raw.get(section)
         if entry is None:
             out[section] = {}

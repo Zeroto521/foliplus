@@ -53,7 +53,7 @@ describe("LayerController repair effect", () => {
       });
     try {
       const outcome = manager.applyCommand({
-        type: "request-delete",
+        kind: "request-delete",
         input: { id },
         opts: { persist: false },
       });

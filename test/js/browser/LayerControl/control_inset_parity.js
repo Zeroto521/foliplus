@@ -12,7 +12,7 @@
 // picking the select), then read that mode's method control.
 arg => {
   const { mode } = arg ?? {};
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   const modeSelect = panel?.querySelector(".foliplus-style-fill-mode-select");
   if (!panel || !modeSelect) {
     return { ok: false, reason: "no-panel-or-mode-select" };

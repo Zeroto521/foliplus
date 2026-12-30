@@ -15,7 +15,7 @@ import {
   type VisibilityQuery,
   type VisibilityVerdict,
   filterLeafSet,
-  paintsAtZoom,
+  isPaintedAtZoom,
   resolvePaintOpacity,
   resolveVisibility,
 } from "#core/layer/index.js";
@@ -131,8 +131,8 @@ const createVisibilityPart = (deps: VisibilityDeps) => {
     // so the map side cannot observe a fold (see core/layer/visibility.ts).
 
     // zoom: inside the layer's own minZoom/maxZoom (tile-layer gate; vector
-    // layers pass by construction). Reuses the shared paintsAtZoom probe.
-    const zoom = paintsAtZoom(map, layer ?? null);
+    // layers pass by construction). Reuses the shared isPaintedAtZoom probe.
+    const zoom = isPaintedAtZoom(map, layer ?? null);
 
     // opacity: the resolved opacity is > 0 (a fully transparent layer paints
     // nothing even though it is on the map). The precedence is the shared

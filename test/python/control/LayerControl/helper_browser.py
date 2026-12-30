@@ -109,9 +109,7 @@ class LayerControlBrowserBase:
         panel_ready(page)
         opened = page.evaluate(_js("LayerControl/open_style_panel"))
         assert opened["ok"], f"style panel did not open: {opened}"
-        page.wait_for_selector(
-            ".foliplus-layer-style-panel", state="visible", timeout=5000
-        )
+        page.wait_for_selector(".foliplus-style-panel", state="visible", timeout=5000)
 
     @staticmethod
     def _declared_label_layer(name, label, coords, text="12345678901234567890"):

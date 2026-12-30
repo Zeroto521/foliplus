@@ -19,18 +19,18 @@ import { SHARED_WHITESPACE_CODEPOINTS } from "./whitespaceTable.js";
 const SHARED_WHITESPACE_CLASS = SHARED_WHITESPACE_CODEPOINTS.map(
   codepoint => `\\u{${codepoint.toString(16)}}`,
 ).join("");
-const SHARED_WHITESPACE_RUN = new RegExp(`[${SHARED_WHITESPACE_CLASS}]+`, "gu");
-const SHARED_WHITESPACE_EDGES = new RegExp(
+const SHARED_WHITESPACE_RUN_RE = new RegExp(`[${SHARED_WHITESPACE_CLASS}]+`, "gu");
+const SHARED_WHITESPACE_EDGES_RE = new RegExp(
   `^[${SHARED_WHITESPACE_CLASS}]+|[${SHARED_WHITESPACE_CLASS}]+$`,
   "gu",
 );
 
 /** Collapse each run of shared whitespace to one ASCII space. */
 const foldSharedWhitespace = (value: string): string =>
-  value.replace(SHARED_WHITESPACE_RUN, " ");
+  value.replace(SHARED_WHITESPACE_RUN_RE, " ");
 
 /** Strip the shared whitespace set from both ends only; internal runs stay. */
 const trimSharedWhitespace = (value: string): string =>
-  value.replace(SHARED_WHITESPACE_EDGES, "");
+  value.replace(SHARED_WHITESPACE_EDGES_RE, "");
 
 export { foldSharedWhitespace, trimSharedWhitespace };

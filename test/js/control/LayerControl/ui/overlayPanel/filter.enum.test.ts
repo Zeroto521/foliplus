@@ -476,7 +476,7 @@ describe("LayerUI filter panel", () => {
             {
               kind: "enum",
               field: "type",
-              multi: true,
+              isMulti: true,
               options: [
                 { value: "a", label: "A" },
                 { value: "b", label: "B" },
@@ -485,7 +485,7 @@ describe("LayerUI filter panel", () => {
             {
               kind: "enum",
               field: "other",
-              multi: true,
+              isMulti: true,
               options: [{ value: "x", label: "X" }],
             },
           ],
@@ -532,7 +532,7 @@ describe("LayerUI filter panel", () => {
             {
               kind: "enum",
               field,
-              multi: true,
+              isMulti: true,
               options: [{ value: "a", label: "A" }],
             },
           ],
@@ -571,13 +571,13 @@ describe("LayerUI filter panel", () => {
     });
     it("shows the truncation hint when the owner truncated the domain", () => {
       const owner = makeEnumOwner(Array.from({ length: 60 }, (_, i) => `v${i}`));
-      // Patch the provider to set truncated=true on the dimension.
+      // Patch the provider to set isTruncated=true on the dimension.
       const baseProvider = owner.filterProvider;
       owner.filterProvider = () => {
         const model = baseProvider();
         return {
           ...model,
-          dimensions: model.dimensions.map(d => ({ ...d, truncated: true })),
+          dimensions: model.dimensions.map(d => ({ ...d, isTruncated: true })),
         };
       };
       manager.registerLayer({
@@ -620,7 +620,7 @@ describe("LayerUI filter panel", () => {
           kind: "enum",
           field: "kind",
           options: [{ value: "a", label: "A" }],
-          multi: true,
+          isMulti: true,
         },
       ],
       filter: undefined,

@@ -212,7 +212,8 @@ const visibilityIntentFactOf = (ui: LayerUI, id: string): VisibilityIntentFact =
 });
 
 const intentVisibleOf = (ui: LayerUI, id: string): boolean =>
-  resolveShown(visibilityIntentFactOf(ui, id), ui.getAuthorVisible(id), true).intent;
+  resolveShown(visibilityIntentFactOf(ui, id), ui.getAuthorVisible(id), true)
+    .isIntentVisible;
 
 /** The layer's opacity right now: the user's intent when set, otherwise the
  *  author's declared default (`layerInfo.opacity`, seeded at registration
@@ -266,8 +267,8 @@ const projectLayer = (ui: LayerUI, layerInfo: LayerRecord): Projection => {
     ui.getAuthorVisible(id),
     policyOf(ui, layerInfo),
   );
-  const intent = resolved.intent;
-  const effectiveShown = resolved.effectiveShown;
+  const intent = resolved.isIntentVisible;
+  const effectiveShown = resolved.isEffectiveShown;
 
   // A dimension's value being present is what the sweep has always read as
   // the user's choice (a restored record, a late replay). The provenance

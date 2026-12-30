@@ -1,10 +1,14 @@
 // test/js/control/LayerControl/declared/face — the icon / marker face readers
 // and the one sub-key normalisation point they share.
 //
-// A face declaration accepts camel and snake spellings of its multi-word
-// sub-keys, normalizes them to camelCase and warns on an unknown sub-key; the
-// alpha-only reader is a thin projection of the face reader. These cases pin
-// that behavior on both faces.
+// A face declaration accepts BOTH wire spellings of its multi-word sub-key — the
+// camel colorOpacity newer folium writes and the snake color_opacity older
+// folium writes (the wire shape depends on the folium version; the author spells
+// it color_opacity in Python) — and normalizes either to the same canonical
+// camelCase. A dict carrying both warns on the duplicate (the first spelling
+// wins). An unknown sub-key warns and is dropped. The alpha-only reader is a
+// thin projection of the face reader. These cases pin that behavior on both
+// faces.
 import { layerWith } from "./fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -14,9 +18,18 @@ import {
 } from "#control/LayerControl/declared/index.js";
 
 describe("readDeclaredIconColorOpacity", () => {
-  it("reads the glyph alpha off the icon face", () => {
+  it("reads the glyph alpha off the icon face (the camel wire form)", () => {
     const { declared, invalid } = readDeclaredIconColorOpacity(
       layerWith({ icon: { colorOpacity: 60 } }),
+      "L",
+    );
+    expect(declared).toBe(60);
+    expect(invalid).toEqual([]);
+  });
+
+  it("reads the glyph alpha off the icon face (the snake wire on old folium)", () => {
+    const { declared, invalid } = readDeclaredIconColorOpacity(
+      layerWith({ icon: { color_opacity: 60 } }),
       "L",
     );
     expect(declared).toBe(60);
@@ -56,15 +69,36 @@ describe("readDeclaredIconColorOpacity", () => {
     },
   );
 
+  it("warns on a hand-built key that is neither wire spelling", () => {
+    const warn = vi.fn();
+    const { declared, invalid } = readDeclaredIconColorOpacity(
+      layerWith({ icon: { colour: 60 } }),
+      "L",
+      warn,
+    );
+    expect(declared).toBeUndefined();
+    expect(invalid).toHaveLength(1);
+    expect(invalid[0]).toMatch(/unknown sub-key "colour"/);
+  });
+
   it("never caches a null layer", () => {
     expect(readDeclaredIconColorOpacity(null, "L").declared).toBeUndefined();
   });
 });
 
 describe("readDeclaredMarkerColorOpacity", () => {
-  it("reads the chassis alpha off the marker face", () => {
+  it("reads the chassis alpha off the marker face (the camel wire form)", () => {
     const { declared, invalid } = readDeclaredMarkerColorOpacity(
       layerWith({ marker: { colorOpacity: 60 } }),
+      "L",
+    );
+    expect(declared).toBe(60);
+    expect(invalid).toEqual([]);
+  });
+
+  it("reads the chassis alpha off the marker face (the snake wire on old folium)", () => {
+    const { declared, invalid } = readDeclaredMarkerColorOpacity(
+      layerWith({ marker: { color_opacity: 60 } }),
       "L",
     );
     expect(declared).toBe(60);
@@ -98,6 +132,41 @@ describe("readDeclaredMarkerColorOpacity", () => {
       expect(invalid).toHaveLength(1);
     },
   );
+
+  it("warns on a hand-built key that is neither wire spelling", () => {
+    const warn = vi.fn();
+    const { declared, invalid } = readDeclaredMarkerColorOpacity(
+      layerWith({ marker: { colour: 60 } }),
+      "L",
+      warn,
+    );
+    expect(declared).toBeUndefined();
+    expect(invalid).toHaveLength(1);
+    expect(invalid[0]).toMatch(/unknown sub-key "colour"/);
+  });
+
+  it("warns on a glyph sub-key (the marker face carries no glyph)", () => {
+    const warn = vi.fn();
+    const { declared, invalid } = readDeclaredMarkerColorOpacity(
+      layerWith({ marker: { glyph: "star" } }),
+      "L",
+      warn,
+    );
+    expect(declared).toBeUndefined();
+    expect(invalid).toHaveLength(1);
+    expect(invalid[0]).toMatch(/unknown sub-key "glyph"/);
+  });
+
+  it("warns on a face-level colour (the chassis colour is marker_color)", () => {
+    const { declared, invalid } = readDeclaredMarkerColorOpacity(
+      layerWith({ marker: { color: "#ff0000" } }),
+      "L",
+      vi.fn(),
+    );
+    expect(declared).toBeUndefined();
+    expect(invalid).toHaveLength(1);
+    expect(invalid[0]).toMatch(/unknown sub-key "color"/);
+  });
 });
 
 describe("readDeclaredIcon", () => {
@@ -114,7 +183,16 @@ describe("readDeclaredIcon", () => {
     });
   });
 
-  it("accepts the snake_case alpha spelling and normalises it to camelCase", () => {
+  it("reads the camel wire alpha straight into the canonical camelCase", () => {
+    const { declared, invalid } = readDeclaredIcon(
+      layerWith({ icon: { colorOpacity: 40 } }),
+      "L",
+    );
+    expect(invalid).toEqual([]);
+    expect(declared).toEqual({ colorOpacity: 40 });
+  });
+
+  it("reads the snake wire alpha straight into the canonical camelCase", () => {
     const { declared, invalid } = readDeclaredIcon(
       layerWith({ icon: { color_opacity: 40 } }),
       "L",
@@ -123,15 +201,19 @@ describe("readDeclaredIcon", () => {
     expect(declared).toEqual({ colorOpacity: 40 });
   });
 
-  it("keeps the first spelling when the face declares the alpha twice", () => {
+  it("warns on a duplicate when a face carries both wire spellings", () => {
+    // Both wire spellings map to one canonical key, so a face that carries both
+    // is a duplicate: the FIRST occurrence wins (Python marks the canonical seen
+    // before validating, and this reader follows the same one-way rule).
     const warn = vi.fn();
     const { declared, invalid } = readDeclaredIcon(
-      layerWith({ icon: { colorOpacity: 60, color_opacity: 40 } }),
+      layerWith({ icon: { color_opacity: 60, colorOpacity: 40 } }),
       "L",
       warn,
     );
     expect(declared).toEqual({ colorOpacity: 60 });
     expect(invalid).toHaveLength(1);
+    expect(invalid[0]).toMatch(/duplicate sub-key "colorOpacity"/);
     expect(warn).toHaveBeenCalledTimes(1);
   });
 
@@ -191,21 +273,21 @@ describe("readDeclaredIcon", () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('on layer "NullLayer"'));
   });
 
-  it("ignores a duplicate spelling even when the first value was unusable", () => {
-    // The FIRST occurrence owns the canonical key (Python marks it seen before
-    // validating), so an unusable first value drops the key and the second
-    // spelling is only a duplicate — it never becomes a fallback.
+  it("drops a single out-of-range alpha alone", () => {
+    // The first occurrence owns the canonical key (Python marks it seen before
+    // validating), so an unusable value drops the key. A single out-of-range
+    // alpha drops the key alone; the duplicate path is the two-wire-spelling
+    // case above.
     const warn = vi.fn();
     const { declared, invalid } = readDeclaredIcon(
-      layerWith({ icon: { colorOpacity: 101, color_opacity: 40 } }),
+      layerWith({ icon: { colorOpacity: 101 } }),
       "L",
       warn,
     );
     expect(declared).toBeUndefined();
-    expect(invalid).toHaveLength(2);
+    expect(invalid).toHaveLength(1);
     expect(invalid[0]).toMatch(/colorOpacity/);
-    expect(invalid[1]).toMatch(/duplicate sub-key "color_opacity"/);
-    expect(warn).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledTimes(1);
   });
 
   it("names the layer id in an unknown-sub-key warning", () => {
@@ -306,41 +388,5 @@ describe("readDeclaredIcon", () => {
 
   it("never caches a null layer", () => {
     expect(readDeclaredIcon(null, "L").declared).toBeUndefined();
-  });
-});
-
-describe("readDeclaredMarkerColorOpacity", () => {
-  it("reads the chassis alpha off the marker face (both spellings)", () => {
-    expect(
-      readDeclaredMarkerColorOpacity(layerWith({ marker: { colorOpacity: 40 } }), "L")
-        .declared,
-    ).toBe(40);
-    expect(
-      readDeclaredMarkerColorOpacity(layerWith({ marker: { color_opacity: 40 } }), "M")
-        .declared,
-    ).toBe(40);
-  });
-
-  it("warns on a glyph sub-key (the marker face carries no glyph)", () => {
-    const warn = vi.fn();
-    const { declared, invalid } = readDeclaredMarkerColorOpacity(
-      layerWith({ marker: { glyph: "star" } }),
-      "L",
-      warn,
-    );
-    expect(declared).toBeUndefined();
-    expect(invalid).toHaveLength(1);
-    expect(invalid[0]).toMatch(/unknown sub-key "glyph"/);
-  });
-
-  it("warns on a face-level colour (the chassis colour is marker_color)", () => {
-    const { declared, invalid } = readDeclaredMarkerColorOpacity(
-      layerWith({ marker: { color: "#ff0000" } }),
-      "L",
-      vi.fn(),
-    );
-    expect(declared).toBeUndefined();
-    expect(invalid).toHaveLength(1);
-    expect(invalid[0]).toMatch(/unknown sub-key "color"/);
   });
 });

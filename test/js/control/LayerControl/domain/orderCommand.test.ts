@@ -64,7 +64,7 @@ describe("createOrderCommands", () => {
     expect(part.createFolder("overlay", "Ops")).toEqual({ ok: true, key: "ops" });
     expect(applySpy).toHaveBeenCalledTimes(1);
     expect(applySpy.mock.calls[0][0]).toMatchObject({
-      type: COMMAND_TYPES.CREATE_FOLDER,
+      kind: COMMAND_TYPES.CREATE_FOLDER,
     });
     expect(part.createFolder("overlay", "Ops")).toEqual({
       ok: false,

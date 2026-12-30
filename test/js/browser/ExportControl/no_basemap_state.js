@@ -26,7 +26,7 @@
   const layerList = () => api.layerIds.map(id => api.getLayer(id)).filter(Boolean);
   const panel = document.querySelector(".foliplus-panel-content");
   const baseLabel = document.querySelector(
-    '.foliplus-layer-toggle-all[data-role="base"] .foliplus-layer-sep-label',
+    '.foliplus-layer-toggle-all[data-role="base"] .foliplus-layer-role-label',
   );
   return {
     ok: true,

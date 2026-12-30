@@ -633,7 +633,7 @@ LAYER_MODULE_TOKENS = {
     "control.css": 'input[type="checkbox"]',
     "map-state.css": "@keyframes foliplus-drag-pulse",
     "rename.css": ".foliplus-layer-rename-input",
-    "style.css": ".foliplus-layer-style-panel",
+    "style.css": ".foliplus-style-panel",
 }
 
 # Exact import order expected in index.css — mirrors the single-file cascade

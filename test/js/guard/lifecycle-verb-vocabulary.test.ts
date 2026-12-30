@@ -55,6 +55,8 @@ const VERB_CONTRACT = {
     reason: "user-deleted data or branch only",
     names: [
       "deleteBranch",
+      "deleteChildOwnership",
+      "deleteElement",
       "deleteRecord",
       "deleteByLayer",
       "deleteByStamp",
@@ -68,8 +70,13 @@ const VERB_CONTRACT = {
       "deleteMeasurement",
       "deleteMode",
       "deleteModeFor",
+      "deleteNode",
       "deleteOrderSlot",
       "deleteProperty",
+      "deleteRecordState",
+      "deleteRow",
+      "deleteSource",
+      "deleteStaleFilter",
     ],
   },
   destroy: {
@@ -86,6 +93,7 @@ const VERB_CONTRACT = {
   dispose: {
     reason: "resource, row or handle release only",
     names: [
+      "disposeAdapter",
       "disposeAllHandles",
       "disposeAllStyleDimApplies",
       "disposeBorderRow",
@@ -114,6 +122,7 @@ const VERB_CONTRACT = {
       "retireHostEntry",
       "retireNativeSession",
       "retireOwner",
+      "retirePane",
       "retireRequest",
       "retireRequests",
       "retireRow",
@@ -132,12 +141,10 @@ const LEGACY_SYNONYMS = {
   cleanup: ["cleanupPin"],
   unmount: ["unmountMapApi"],
   release: [
-    "releaseAdapter",
     "releaseClaim",
     "releaseGestures",
     "releaseId",
     "releasePageHub",
-    "releasePane",
     "releasePointerCapture",
     "releasePortalRoot",
     "releaseTarget",

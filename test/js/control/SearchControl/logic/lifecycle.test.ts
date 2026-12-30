@@ -82,7 +82,7 @@ describe("destroyControl — owned resources", () => {
 
       // The retry is the control's timer: teardown disposes the owner, so it
       // cannot reopen a request against a control that is gone.
-      expect(ctrl.timers.disposed).toBe(true);
+      expect(ctrl.timers.isDisposed).toBe(true);
       expect(ctrl.timers.names()).toEqual([]);
     } finally {
       vi.useRealTimers();
@@ -245,7 +245,7 @@ describe("request gates — retired and superseded branches", () => {
 
       // The retry is the control's timer: teardown disposes the owner, so the
       // pending callback is cancelled rather than left for the event loop.
-      expect(ctrl.timers.disposed).toBe(true);
+      expect(ctrl.timers.isDisposed).toBe(true);
       expect(ctrl.timers.names()).toEqual([]);
       expect(vi.getTimerCount()).toBe(0);
     } finally {

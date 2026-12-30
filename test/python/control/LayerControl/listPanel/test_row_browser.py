@@ -28,7 +28,7 @@ from ..helper_browser import LayerControlBrowserBase
 
 LIST_ROW = ".foliplus-layer-item"
 TOGGLE_ROW = ".foliplus-layer-toggle-all"
-STYLE_PANEL = ".foliplus-layer-style-panel"
+STYLE_PANEL = ".foliplus-style-panel"
 
 
 def polygon_layer() -> folium.GeoJson:
@@ -134,7 +134,9 @@ class TestMenuRowHeightBrowser(LayerControlBrowserBase):
             # More-menu button: the overflow menu's action rows.
             page.evaluate(_js("LayerControl/click_first_row_more_btn"), LIST_ROW)
             page.wait_for_selector(
-                ".foliplus-layer-more-menu.open", state="attached", timeout=5000
+                ".foliplus-layer-more-menu.foliplus-layer-more-menu-open",
+                state="attached",
+                timeout=5000,
             )
             menu_button = read_row(page, ".foliplus-layer-more-menu button")
             # The action menu is deliberately NOT an option row: it stays

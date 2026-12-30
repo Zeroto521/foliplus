@@ -6,7 +6,7 @@
 () => {
   const dropdown = document.querySelector(".foliplus-scheme-picker-portal");
   const trigger = document.querySelector(".foliplus-style-scheme-trigger");
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   const pseudo = document.querySelector(".leaflet-pseudo-fullscreen");
   const fullscreen = document.fullscreenElement;
   if (!trigger) return { ok: false, reason: "no-trigger" };

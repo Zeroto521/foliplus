@@ -242,7 +242,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
             opened = page.evaluate(_js("LayerControl/open_style_panel"))
             assert opened["ok"], f"style panel did not open: {opened}"
             page.wait_for_selector(
-                ".foliplus-layer-style-panel", state="visible", timeout=5000
+                ".foliplus-style-panel", state="visible", timeout=5000
             )
             style = page.evaluate(_js("LayerControl/row_panel_pin_state"))
             assert not errors, f"JS errors: {errors}"
@@ -254,11 +254,13 @@ class TestPanelBrowser(LayerControlBrowserBase):
 
             page.mouse.click(900, 450)
             page.wait_for_selector(
-                ".foliplus-layer-style-panel", state="detached", timeout=5000
+                ".foliplus-style-panel", state="detached", timeout=5000
             )
             page.evaluate(_js("LayerControl/click_first_overlay_more_btn"))
             page.wait_for_selector(
-                ".foliplus-layer-more-menu.open", state="attached", timeout=5000
+                ".foliplus-layer-more-menu.foliplus-layer-more-menu-open",
+                state="attached",
+                timeout=5000,
             )
             page.evaluate(_js("LayerControl/click_layer_attributes"))
             page.wait_for_selector(
@@ -303,7 +305,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
             opened = page.evaluate(_js("LayerControl/open_style_panel"))
             assert opened["ok"], f"style panel did not open: {opened}"
             page.wait_for_selector(
-                ".foliplus-layer-style-panel", state="visible", timeout=5000
+                ".foliplus-style-panel", state="visible", timeout=5000
             )
             page.wait_for_timeout(200)
 
@@ -362,11 +364,11 @@ class TestStylePanelTouchBrowser:
             # Open the row menu, then the Style panel on the first overlay row.
             page.evaluate(snippet("LayerControl/open_layer_style_panel"))
             page.wait_for_selector(
-                ".foliplus-layer-style-panel", state="visible", timeout=5000
+                ".foliplus-style-panel", state="visible", timeout=5000
             )
             rect = page.evaluate(
                 snippet("common/element_rect"),
-                ".foliplus-layer-style-panel .foliplus-panel-content",
+                ".foliplus-style-panel .foliplus-panel-content",
             )
             before = map_center_zoom(page)
             touch_drag(

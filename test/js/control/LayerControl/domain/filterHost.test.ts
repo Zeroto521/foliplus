@@ -100,8 +100,8 @@ describe("createFilterHost — explicit deps, one funnel", () => {
         kind: FILTER_KIND.ENUM,
         field: "kind",
         options: [{ value: "park", label: "park" }],
-        multi: true,
-        truncated: false,
+        isMulti: true,
+        isTruncated: false,
       },
     ]);
   });

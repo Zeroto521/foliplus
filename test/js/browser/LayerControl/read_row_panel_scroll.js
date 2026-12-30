@@ -6,7 +6,7 @@
 // expanded when the layer offers it, so the card is genuinely long: the
 // measured cap then has to make the content itself scrollable.
 ({ ramp } = {}) => {
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   if (!panel) return { ok: false, reason: "no-panel" };
   if (ramp) {
     const mode = panel.querySelector(".foliplus-style-fill-mode-select");

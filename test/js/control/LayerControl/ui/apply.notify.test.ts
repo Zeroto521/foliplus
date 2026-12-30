@@ -524,9 +524,9 @@ it("announceCommit raises a single layer's consumer failure after its fan-out", 
     id: entry.id,
     kind: entry.kind,
     entry,
-    wroteVisible: true,
-    intentMoved: false,
-    intentVisible: true,
+    hasWrittenVisible: true,
+    hasIntentMoved: false,
+    isIntentVisible: true,
   };
   expect(() => announceCommit(ui, commit)).toThrow("single boom");
 

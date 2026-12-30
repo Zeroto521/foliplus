@@ -69,7 +69,7 @@ type RafLoop = {
  */
 interface Timers {
   /** True once `dispose` ran; scheduling after it is dropped. */
-  readonly disposed: boolean;
+  readonly isDisposed: boolean;
   /** Schedule `fn` once after `ms`; replaces a live timer of the same name. */
   timeout(name: string, fn: () => void, ms: number): void;
   /** Schedule `fn` every `ms`; replaces a live timer of the same name. */

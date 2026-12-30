@@ -191,11 +191,11 @@ describe("LayerUI openSurface state machine", () => {
     expect(menuSource.match(/\bMORE_MENU_OPEN\b/g)?.length).toBe(3);
   });
 
-  it("the menu's .open class is a render product, not the state", () => {
+  it("the menu's open class is a render product, not the state", () => {
     ui.openMoreMenu(row());
     const menu = ui.overlayPanel.activeMenu!.menu;
     // The class is written when the element is built ...
-    expect(menu.classList.contains("open")).toBe(true);
+    expect(menu.classList.contains("foliplus-layer-more-menu-open")).toBe(true);
     // ... while the state is what readers consult.
     expect(ui.overlayPanel.activeMenu?.item.isConnected).toBe(true);
 

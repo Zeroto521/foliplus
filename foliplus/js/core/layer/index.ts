@@ -65,7 +65,7 @@ export {
   FOLDER_NAME_MAX,
   normalizeFolderName,
   folderNameLength,
-  folderNameTooLong,
+  isFolderNameTooLong,
 } from "./model/folderName.js";
 export type { FolderView } from "./resolve/folderView.js";
 // The class, not `type.ts`'s interface of the same name: it is what the manager
@@ -76,7 +76,11 @@ export { LayerSurface } from "./runtime/layerSurface.js";
 export { PaneLedger } from "./runtime/paneLedger.js";
 export { PaneManager, layerPaneNamesOf } from "./runtime/pane.js";
 export { SurfaceIndex } from "./runtime/surfaceIndex.js";
-export { findLayer, isLayerInPanes, paintsAtZoom } from "./runtime/capabilityQuery.js";
+export {
+  findLayer,
+  makeLayerInPanes,
+  isPaintedAtZoom,
+} from "./runtime/capabilityQuery.js";
 export {
   countFeatureGeometry,
   getGeometryType,
@@ -171,7 +175,7 @@ export type { LayerDeclaration } from "./model/type.js";
 export { assignmentOf, PLACEMENT_SOURCE } from "./model/doc.js";
 export { mergeOrderDocs } from "./model/merge.js";
 export { derivePresenceIndex } from "./runtime/presence.js";
-export { resolveOrderView, withAggregates } from "./resolve/view.js";
+export { resolveOrderView, refreshAggregates } from "./resolve/view.js";
 export { loadOrderDoc, saveOrderDoc } from "./model/layerDoc/index.js";
 // The order command library is published from its one implementation module:
 // the old pure `order/` barrel was folded into this barrel. An explicit list,
@@ -180,7 +184,7 @@ export { loadOrderDoc, saveOrderDoc } from "./model/layerDoc/index.js";
 export {
   createBranch,
   deleteBranch,
-  dropNode,
+  deleteNode,
   moveBranch,
   moveInto,
   moveToIndex,
@@ -250,7 +254,7 @@ export { FILTER_GROUP, FILTER_KIND, FILTER_OP } from "./model/filterAst.js";
 export {
   booleanEnumLabel,
   compiledMatches,
-  dropStaleFilter,
+  deleteStaleFilter,
   filterKey,
   filterStep,
   filtersEqual,
@@ -383,7 +387,7 @@ export type {
   VisibilityIntentFact,
 } from "./command/visibility.js";
 export { composeVisibilityPolicy, inZoomRange } from "./command/visibilityPolicy.js";
-export { announceLayerDeleted, announceLayerRemoved } from "./runtime/presenceEvent.js";
+export { announceLayerDeleted, announceLayerRetired } from "./runtime/presenceEvent.js";
 export {
   FILTER_HOST_CONTRACT_VERSION,
   LAYER_API_CAPABILITIES,

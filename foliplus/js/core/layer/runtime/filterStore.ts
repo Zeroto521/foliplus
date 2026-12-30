@@ -126,14 +126,14 @@ interface Session {
   record: FilterRecord | undefined;
   touched: Array<{ layerId: string; source: string; namespace: FilterNamespace }>;
   wholeCleared: string[];
-  authoritative: boolean;
+  isAuthoritative: boolean;
 }
 
 const newSession = (record?: FilterRecord): Session => ({
   record,
   touched: [],
   wholeCleared: [],
-  authoritative: false,
+  isAuthoritative: false,
 });
 
 /** What binding a controller must do with the standalone session: the record
@@ -154,7 +154,7 @@ const reconcileRecords = (
 ): Reconciliation => {
   const hasCarried = carried !== undefined && Object.keys(carried).length > 0;
   const overlay = hasCarried ? carried : undefined;
-  if (session.authoritative) {
+  if (session.isAuthoritative) {
     // A released controller's complete document is the latest truth.
     return { record: carried, write: true };
   }
@@ -284,7 +284,7 @@ const createFilterStore = (
   const clearSession = (): void => {
     session.record = undefined;
     resetOverlay();
-    session.authoritative = false;
+    session.isAuthoritative = false;
   };
 
   /** Coerce a tombstone to the carrier's "no filter" value. Ownership stays
@@ -368,7 +368,7 @@ const createFilterStore = (
       commitBinding({ kind: "bind", adapter: next });
       clearSession();
     },
-    releaseAdapter(released) {
+    disposeAdapter(released) {
       // Identity, not a boolean flag: remove exactly the released binding and
       // restore the one below it. A stale release (a controller tearing down
       // after another rebound the store) leaves the current adapter alone.
@@ -385,7 +385,7 @@ const createFilterStore = (
         // standalone fallback: copy it as-is (including a cleared record, so
         // a previous transient value cannot resurrect over a Reset/Clear).
         writeFilters(currentRecord, "");
-        session.authoritative = true;
+        session.isAuthoritative = true;
         resetOverlay();
       }
     },
@@ -532,7 +532,7 @@ const createFilterStore = (
       }
       return true;
     },
-    drop(layerId, source) {
+    deleteSource(layerId, source) {
       const filters = readFilters();
       const hadValue =
         store.isOwned(layerId, source) ||

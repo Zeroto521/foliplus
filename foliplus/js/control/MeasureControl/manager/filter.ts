@@ -32,7 +32,7 @@ const filterDimension = (host: MeasureHost): FilterEnumDimension => {
   return {
     kind: FILTER_KIND.ENUM,
     field: CONST.FILTER.FIELD,
-    multi: true,
+    isMulti: true,
     options,
   };
 };

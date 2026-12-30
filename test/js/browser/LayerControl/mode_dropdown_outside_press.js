@@ -32,7 +32,7 @@ arg => {
     );
   } else {
     // Press on the panel header — inside the panel, outside the dropdown list.
-    const panel = document.querySelector(".foliplus-layer-style-panel");
+    const panel = document.querySelector(".foliplus-style-panel");
     const header = panel && panel.querySelector(".foliplus-panel-header");
     if (!header) return { ok: false, reason: "no-panel-header", which, how };
     header.dispatchEvent(

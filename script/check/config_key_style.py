@@ -20,7 +20,10 @@ Two key classes make up the surface, each with one allowed spelling
   ``folders[].isFolded``) are camelCase — with one deliberate exception: a
   **value-dict** field (``provider_config``), whose keys are data names the
   author chose (``base_url``, ``throttle_ms``), keeps the snake_case spelling
-  the shape grammar declares.
+  the shape grammar declares. The value-dict boundary is declared once on the
+  field (``FieldSpec.value_dict``) and the wire recursor stops there; this gate
+  mirrors that single source so the committed schema and the emitted payload
+  agree on which spelling a key keeps.
 
 Two surfaces are checked:
 

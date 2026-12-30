@@ -393,7 +393,7 @@ const appliedOf = (ui: LayerUI): Map<string, AppliedRow> => {
 /** Drop one layer's last-write record (delete path). */
 const dropApplied = (ui: LayerUI, id: string): void => {
   appliedRows.get(ui)?.delete(id);
-  changeChannelOf(ui, ui.events).drop(id);
+  changeChannelOf(ui, ui.events).delete(id);
 };
 
 /** Diff one entry's current projection against the last one we wrote, run the
@@ -541,7 +541,7 @@ const applyProjectionAll = (
   // same instance by construction, not by a lookup that happened to agree.
   for (const entry of [...ui.c.layers]) {
     const commit = projectEntry(ui, entry, repaintMode);
-    if (commit && (commit.wroteVisible || commit.intentMoved)) {
+    if (commit && (commit.hasWrittenVisible || commit.hasIntentMoved)) {
       commits.push(commit);
     }
   }

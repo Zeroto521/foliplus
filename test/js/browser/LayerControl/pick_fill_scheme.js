@@ -5,7 +5,7 @@
 // row carries the scheme name in `data-scheme-name` (#793's shared picker).
 arg => {
   const name = arg?.scheme;
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   const trigger = panel?.querySelector(".foliplus-style-scheme-trigger");
   if (!trigger) return { ok: false, reason: "no-scheme-trigger" };
   trigger.click();

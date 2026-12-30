@@ -14,10 +14,10 @@ import {
   layerDocKeyOf,
   loadOrderDoc,
   mergeOrderDocs,
+  refreshAggregates,
   resolveOrderView,
   resolveView,
   saveOrderDoc,
-  withAggregates,
 } from "#core/layer/index.js";
 
 const mapLike = () => ({ getContainer: () => ({ id: "map-x" }) });
@@ -417,7 +417,7 @@ describe("golden projection", () => {
   };
 
   it("pins the whole projection of one document", () => {
-    const view = withAggregates(resolveOrderView(doc, registry), id => id !== "y");
+    const view = refreshAggregates(resolveOrderView(doc, registry), id => id !== "y");
     expect(normalizeOrderView(view, registry)).toMatchInlineSnapshot(`
       {
         "aggregates": [

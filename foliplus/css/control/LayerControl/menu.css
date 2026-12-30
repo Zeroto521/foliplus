@@ -88,7 +88,7 @@
     display: none;
     list-style: none;
   }
-  .foliplus-layer-more-menu.open {
+  .foliplus-layer-more-menu.foliplus-layer-more-menu-open {
     display: block;
   }
   :where(.foliplus-layer-more-menu button) {

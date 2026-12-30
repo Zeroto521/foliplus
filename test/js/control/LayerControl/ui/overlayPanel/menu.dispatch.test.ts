@@ -314,7 +314,13 @@ describe("LayerUI menu", () => {
         layer: { options: {}, eachLayer: vi.fn() },
         filterProvider: () => ({
           dimensions: [
-            { kind: "enum", field: "kind", options: [], multi: true, truncated: false },
+            {
+              kind: "enum",
+              field: "kind",
+              options: [],
+              isMulti: true,
+              isTruncated: false,
+            },
           ],
           kept: 1,
           total: 1,

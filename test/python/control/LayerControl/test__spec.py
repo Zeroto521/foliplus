@@ -9,8 +9,6 @@ a code path. The table was split out of ``control.py`` in #1319 to meet the
 
 from __future__ import annotations
 
-from typing import get_args
-
 from foliplus import LayerControl
 from foliplus._config_schema import FieldSpec, derive_schema
 from foliplus._declaration import DeclarationKey
@@ -43,7 +41,7 @@ def test_layer_data_shape_declares_the_core_row() -> None:
 
 def test_layer_data_shape_role_uses_the_role_vocabulary() -> None:
     role = _field_of(LAYER_DATA_FIELDS["data"]).shape[0]["role"]
-    assert role == get_args(LayerRole), role
+    assert role == LayerRole.words(), role
 
 
 def test_layer_data_shape_optional_author_facts_are_present() -> None:
@@ -79,7 +77,7 @@ def test_layer_data_shape_reflects_the_exact_contract() -> None:
         DeclarationKey.FILTER,
         DeclarationKey.LABEL,
     ]
-    assert shape[ConfKey.ROLE] == get_args(LayerRole)
+    assert shape[ConfKey.ROLE] == LayerRole.words()
     fill_author = shape[ConfKey.FILL_AUTHOR][0]
     assert fill_author[FillAuthorKey.PER_FEATURE] == "bool"
     assert fill_author[FillAuthorKey.STOPS] == "array_string"

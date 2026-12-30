@@ -98,7 +98,7 @@ export const setupMarkerIconDom = (): void => {
   leaflet.DivIcon = TestDivIcon;
   leaflet.divIcon = vi.fn((options?: L.DivIconOptions) => new TestDivIcon(options));
   // jsdom has no FontAwesome stylesheet, so getComputedStyle(..).content is
-  // "none" and glyphAvailable probes every name unavailable. Stub it to a
+  // "none" and isGlyphAvailable probes every name unavailable. Stub it to a
   // glyph codepoint by default so the render tests exercise the paint path;
   // the dedicated unavailable test flips the flag back to "none".
   glyphProbeWindow(window).__glyphProbePainted = true;

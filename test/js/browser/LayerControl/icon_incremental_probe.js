@@ -9,7 +9,7 @@
 async () => {
   const flush = () =>
     new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   if (!panel) return { ok: false, error: "no style panel" };
   const colorRow = panel.querySelector(".foliplus-style-icon-color-row");
   if (!colorRow) return { ok: false, error: "no icon color row" };

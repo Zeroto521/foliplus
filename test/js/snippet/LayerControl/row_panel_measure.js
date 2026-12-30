@@ -1,6 +1,6 @@
 // Measures the open style panel against the map's visible area.
 () => {
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   if (!panel) return { ok: false, reason: "panel-missing" };
   const row = panel.closest(".foliplus-layer-item");
   if (!row) return { ok: false, reason: "row-missing" };

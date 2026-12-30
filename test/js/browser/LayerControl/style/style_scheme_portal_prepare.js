@@ -6,7 +6,7 @@
 // The caller therefore presses the trigger and then the color row with the
 // mouse; this probe only prepares the drawer and measures the points.
 async () => {
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   if (!panel) return { ok: false, reason: "no-panel" };
   const mode = panel.querySelector(".foliplus-style-fill-mode-select");
   if (!mode) return { ok: false, reason: "no-mode-select" };

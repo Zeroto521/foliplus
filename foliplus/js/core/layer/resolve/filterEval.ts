@@ -308,7 +308,7 @@ const filtersEqual = (
  *  `pickFilterField` and may be empty when the snapshot exposes no numeric
  *  field; an empty value simply fails the leaf comparison, while a tree is
  *  still kept. */
-const dropStaleFilter = (
+const deleteStaleFilter = (
   prev: LayerFilter | undefined,
   field: string,
 ): LayerFilter | undefined =>
@@ -319,7 +319,7 @@ export {
   FILTER_OP,
   booleanEnumLabel,
   compiledMatches,
-  dropStaleFilter,
+  deleteStaleFilter,
   filterKey,
   filterStep,
   filtersEqual,

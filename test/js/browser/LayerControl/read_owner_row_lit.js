@@ -2,7 +2,7 @@
 // stays lit while hovering it.
 () => {
   const r = document.querySelector(
-    ".foliplus-layer-item:has(.foliplus-layer-more-menu.open)",
+    ".foliplus-layer-item:has(.foliplus-layer-more-menu.foliplus-layer-more-menu-open)",
   );
   return r ? getComputedStyle(r).boxShadow !== "none" : null;
 };

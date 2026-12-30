@@ -6,7 +6,7 @@
 // look single-line. The `ramp` flag switches the style panel's fill detail to
 // the ramp mode first — that is where the method + class-count row exists.
 ({ root, ramp } = {}) => {
-  const rootEl = document.querySelector(root || ".foliplus-layer-style-panel");
+  const rootEl = document.querySelector(root || ".foliplus-style-panel");
   if (!rootEl) return { ok: false, reason: "no-panel" };
   if (ramp) {
     const mode = rootEl.querySelector(".foliplus-style-fill-mode-select");

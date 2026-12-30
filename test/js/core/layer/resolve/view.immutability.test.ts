@@ -11,8 +11,8 @@ import {
   type OrderView,
   childrenOf,
   defaultDoc,
+  refreshAggregates,
   resolveOrderView,
-  withAggregates,
 } from "#core/layer/index.js";
 
 /** The one freeze point lives in the resolve adapter. */
@@ -165,7 +165,7 @@ describe("resolved View immutability", () => {
   it("V4: the one writable slot still refreshes on panelVersion", () => {
     const view = fixture();
     const before = view.aggregates;
-    withAggregates(view, () => true);
+    refreshAggregates(view, () => true);
     expect(view.aggregates).not.toBe(before);
     expect(view.aggregates.get("overlay")?.total).toBe(2);
     expect(view.aggregates.get("base")?.total).toBe(1);
@@ -197,7 +197,7 @@ describe("resolved View immutability", () => {
     const rowsRef = view.rows;
     const entriesRef = view.entries;
     const zRef = view.z;
-    withAggregates(view, () => false);
+    refreshAggregates(view, () => false);
     expect(view.rows).toBe(rowsRef);
     expect(view.entries).toBe(entriesRef);
     expect(view.z).toBe(zRef);

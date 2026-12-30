@@ -42,7 +42,7 @@ describe("presence commands", () => {
     const { ports, calls } = portsFor(current);
     dispatchCommand(
       {
-        type: COMMAND_TYPES.PRESENT,
+        kind: COMMAND_TYPES.PRESENT,
         input: { id: "a", role: "overlay", folder: null },
         opts: { persist: "auto", force: true },
       },
@@ -67,7 +67,7 @@ describe("presence commands", () => {
     };
     dispatchCommand(
       {
-        type: COMMAND_TYPES.PRESENT,
+        kind: COMMAND_TYPES.PRESENT,
         input: { id: "a", role: "overlay", folder: "Ops", baseInsert: "bottom" },
         opts: { persist: "auto", force: true },
       },
@@ -93,7 +93,7 @@ describe("presence commands", () => {
     };
     dispatchCommand(
       {
-        type: COMMAND_TYPES.PRESENT,
+        kind: COMMAND_TYPES.PRESENT,
         input: { id: "a", role: "overlay", folder: null },
         opts: { persist: "auto", force: true },
       },
@@ -108,7 +108,7 @@ describe("presence commands", () => {
     const { ports, calls } = portsFor(current);
     dispatchCommand(
       {
-        type: COMMAND_TYPES.PRESENT,
+        kind: COMMAND_TYPES.PRESENT,
         input: { id: "a", role: "overlay", folder: "Other" },
         opts: { persist: "auto" },
       },
@@ -126,7 +126,7 @@ describe("presence commands", () => {
     };
     dispatchCommand(
       {
-        type: COMMAND_TYPES.REQUEST_DELETE,
+        kind: COMMAND_TYPES.REQUEST_DELETE,
         input: { id: "a" },
         opts: { persist: "auto" },
       },
@@ -140,7 +140,7 @@ describe("presence commands", () => {
     const current = layer();
     const { ports, calls } = portsFor(current);
     dispatchCommand(
-      { type: COMMAND_TYPES.ABSENT, opts: { persist: false, force: true } },
+      { kind: COMMAND_TYPES.ABSENT, opts: { persist: false, force: true } },
       ports,
     );
     expect(calls).toEqual([
@@ -152,7 +152,7 @@ describe("presence commands", () => {
     ]);
     const again = portsFor(current);
     dispatchCommand(
-      { type: COMMAND_TYPES.ABSENT, opts: { persist: false } },
+      { kind: COMMAND_TYPES.ABSENT, opts: { persist: false } },
       again.ports,
     );
     expect(again.calls).toEqual([]);
@@ -163,7 +163,7 @@ describe("presence commands", () => {
     const { ports, calls } = portsFor(current);
     dispatchCommand(
       {
-        type: COMMAND_TYPES.REQUEST_DELETE,
+        kind: COMMAND_TYPES.REQUEST_DELETE,
         input: { id: "missing" },
         opts: { persist: "auto", force: true },
       },
@@ -177,7 +177,7 @@ describe("presence commands", () => {
     const next = layer({ rank: "a1" });
     const { ports, calls } = portsFor(current);
     const cmd: Command = {
-      type: COMMAND_TYPES.MOVE,
+      kind: COMMAND_TYPES.MOVE,
       doc: next,
       opts: { persist: true },
     };
@@ -192,7 +192,7 @@ describe("presence commands", () => {
     const { ports, calls } = portsFor(current);
     const outcome = dispatchCommand(
       {
-        type: "legacy-unknown",
+        kind: "legacy-unknown",
         doc: current,
         opts: { persist: false, force: true },
       } as unknown as Command,
@@ -210,7 +210,7 @@ describe("presence commands", () => {
     const { ports, calls } = portsFor(current);
     const outcome = dispatchCommand(
       {
-        type: COMMAND_TYPES.MOVE,
+        kind: COMMAND_TYPES.MOVE,
         doc: { nodes: { bad: 1 } } as unknown as OrderDoc,
         opts: { persist: false },
       },
@@ -228,7 +228,7 @@ describe("presence commands", () => {
     const { ports, calls } = portsFor(current);
     const outcome = dispatchCommand(
       {
-        type: COMMAND_TYPES.ABSENT,
+        kind: COMMAND_TYPES.ABSENT,
         opts: { persist: "bad", force: true },
       } as unknown as Command,
       ports,

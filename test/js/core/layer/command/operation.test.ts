@@ -3,11 +3,11 @@
 // Pins the partial branches the aggregate suite reaches only by accident:
 // moveBranch's rank-gap selection (the before/after arms and the end-of-list
 // arms), deleteBranch's member-promotion neighbours, pruneEmptyFolders'
-// empty-doc short-circuit and dropNode's missing-key no-op. It also pins the
+// empty-doc short-circuit and deleteNode's missing-key no-op. It also pins the
 // short-circuit arms: moveInto's unknown-node and unknown-container guards,
 // moveToIndex's same guards, stepNode's sibling lookup miss, createBranch's
 // role-carrying group and role-less folder rejects, resetOrder's invalid-default
-// clone, and dropNode's clone-on-miss. Each case names the branch it covers in
+// clone, and deleteNode's clone-on-miss. Each case names the branch it covers in
 // an assertion on observable state, not on an implementation detail.
 import { describe, expect, it } from "vitest";
 import {
@@ -17,7 +17,7 @@ import {
   createBranch,
   defaultDoc,
   deleteBranch,
-  dropNode,
+  deleteNode,
   moveBranch,
   moveInto,
   moveToIndex,
@@ -303,10 +303,10 @@ describe("pruneEmptyFolders empty-doc short-circuit", () => {
   });
 });
 
-describe("dropNode missing-key no-op", () => {
+describe("deleteNode missing-key no-op", () => {
   it("returns the same doc when the key is absent", () => {
     const d = doc({ "layer:a": layer(null, "a0") });
-    expect(dropNode(d, "layer:nope")).toBe(d);
+    expect(deleteNode(d, "layer:nope")).toBe(d);
   });
 
   it("removes the node without touching its former neighbours", () => {
@@ -314,7 +314,7 @@ describe("dropNode missing-key no-op", () => {
       "layer:a": layer(null, "a0"),
       "layer:b": layer(null, "a1"),
     });
-    const out = dropNode(d, "layer:a");
+    const out = deleteNode(d, "layer:a");
     expect(Object.keys(out.nodes)).toEqual(["layer:b"]);
     expect(out.nodes["layer:b"]).toEqual(d.nodes["layer:b"]);
   });
@@ -499,10 +499,10 @@ describe("createBranch role guards", () => {
   });
 });
 
-describe("dropNode", () => {
+describe("deleteNode", () => {
   it("returns the same doc when the key is absent (no clone)", () => {
     const d = doc({ "layer:a": layer(null, "a0") });
-    expect(dropNode(d, "layer:nope")).toBe(d);
+    expect(deleteNode(d, "layer:nope")).toBe(d);
   });
 
   it("clones the doc when it removes a node", () => {
@@ -510,7 +510,7 @@ describe("dropNode", () => {
       "layer:a": layer(null, "a0"),
       "layer:b": layer(null, "a1"),
     });
-    const out = dropNode(d, "layer:a");
+    const out = deleteNode(d, "layer:a");
     expect(out).not.toBe(d);
     expect(Object.keys(out.nodes)).toEqual(["layer:b"]);
   });

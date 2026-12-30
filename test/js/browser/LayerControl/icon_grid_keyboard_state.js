@@ -11,7 +11,7 @@
 // The Python test drives the REAL keyboard (page.keyboard.press) between calls, so
 // the probe only reads state or performs a single deterministic DOM step.
 async (action = "state") => {
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   if (!panel) return { ok: false, reason: "no-style-panel" };
   const iconRow = panel.querySelector(".foliplus-style-icon-row");
   if (!iconRow) return { ok: false, reason: "no-icon-row" };

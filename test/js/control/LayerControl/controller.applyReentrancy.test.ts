@@ -64,7 +64,7 @@ describe("apply reentrancy", () => {
     const depths = observeHandlerDepth(manager, () => {
       manager.unregisterLayer("probe");
       nested = manager.applyCommand({
-        type: COMMAND_TYPES.ABSENT,
+        kind: COMMAND_TYPES.ABSENT,
         opts: { persist: false, force: true },
       });
     });
@@ -153,11 +153,11 @@ describe("apply reentrancy", () => {
       armed = true;
       nested = [
         manager.applyCommand({
-          type: COMMAND_TYPES.ABSENT,
+          kind: COMMAND_TYPES.ABSENT,
           opts: { persist: false, force: true },
         }),
         manager.applyCommand({
-          type: COMMAND_TYPES.ABSENT,
+          kind: COMMAND_TYPES.ABSENT,
           opts: { persist: false, force: true },
         }),
       ];

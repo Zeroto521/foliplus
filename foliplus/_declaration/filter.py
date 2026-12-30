@@ -61,9 +61,7 @@ def range_atom(
             f"{owner}: filter= needs the aggregation field it binds to — pass "
             f"field='<column>' (a value aggregation, not agg='count')."
         )
-    unknown = sorted(
-        str(key) for key in raw if key not in {FilterKey.MIN, FilterKey.MAX}
-    )
+    unknown = sorted(str(key) for key in raw if not FilterKey.is_range_key(key))
     if unknown:
         key_list = ",".join(unknown)
         reject(
@@ -79,7 +77,7 @@ def range_atom(
             "missing-bound",
         )
         return None
-    for key in FilterKey.range_keys():
+    for key in (FilterKey.MIN, FilterKey.MAX):
         value = raw[key]
         if (
             isinstance(value, bool)
@@ -274,8 +272,8 @@ def normalize_layer_filter(
         (
             key
             for key in raw
-            if key
-            not in {FilterKey.FIELD, FilterKey.MIN, FilterKey.MAX, FilterKey.VALUES}
+            if key not in {FilterKey.FIELD, FilterKey.VALUES}
+            and not FilterKey.is_range_key(key)
         ),
         key=repr,
     )
@@ -301,7 +299,7 @@ def normalize_layer_filter(
         reject("needing both 'min' and 'max' (range) or 'values' (enum)", "form")
         return None
     return range_atom(
-        {key: raw[key] for key in FilterKey.range_keys()},
+        {key: raw[key] for key in (FilterKey.MIN, FilterKey.MAX)},
         owner,
         field,
         reject=reject,

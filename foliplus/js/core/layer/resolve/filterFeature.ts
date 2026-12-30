@@ -274,7 +274,13 @@ const featuresToDimensions = (
     const options = (truncated ? all.slice(0, opts.enumOptionLimit) : all).map(
       value => ({ value, label: value }),
     );
-    return { kind: FILTER_KIND.ENUM, field, options, multi: true, truncated };
+    return {
+      kind: FILTER_KIND.ENUM,
+      field,
+      options,
+      isMulti: true,
+      isTruncated: truncated,
+    };
   });
   return [...range, ...enums];
 };

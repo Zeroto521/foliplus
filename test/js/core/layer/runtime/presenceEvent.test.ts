@@ -6,7 +6,7 @@ import {
   SYSTEM_VIA,
   type SettledOperation,
 } from "#core/event/index.js";
-import { announceLayerDeleted, announceLayerRemoved } from "#core/layer/index.js";
+import { announceLayerDeleted, announceLayerRetired } from "#core/layer/index.js";
 
 const operationOf = (): {
   operation: SettledOperation;
@@ -19,7 +19,7 @@ const operationOf = (): {
 describe("presence announcement funnel", () => {
   it("announces one RETIRED with the id and the system/teardown origin", () => {
     const { operation, emit } = operationOf();
-    announceLayerRemoved("layer-a", operation);
+    announceLayerRetired("layer-a", operation);
     expect(emit).toHaveBeenCalledTimes(1);
     expect(emit).toHaveBeenCalledWith(
       EVENTS.LAYER_RETIRED,
@@ -41,8 +41,8 @@ describe("presence announcement funnel", () => {
 
   it("keeps one event per call, never a second one", () => {
     const { operation, emit } = operationOf();
-    announceLayerRemoved("layer-a", operation);
-    announceLayerRemoved("layer-a", operation);
+    announceLayerRetired("layer-a", operation);
+    announceLayerRetired("layer-a", operation);
     expect(emit).toHaveBeenCalledTimes(2);
     expect(emit.mock.calls.map(call => call[0])).toEqual([
       EVENTS.LAYER_RETIRED,

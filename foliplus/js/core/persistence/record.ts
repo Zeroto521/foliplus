@@ -43,7 +43,7 @@ interface DomainState {
 interface OwnerState {
   /** True once the last handle retired: queued updates of this owner never
    *  land. A new handle for the same writer re-arms it. */
-  retired: boolean;
+  isRetired: boolean;
   /** Domain name -> live handle count for this owner. */
   readonly domains: Map<string, number>;
 }
@@ -122,9 +122,9 @@ const buildOwnership = (
  *  is never edited in place: `ownerPaths` is the authority and this is its
  *  projection. */
 const ensureOwnership = (state: RecordState): OwnerNode => {
-  if (state.ownershipDirty) {
+  if (state.isOwnershipDirty) {
     state.ownership = buildOwnership(state.ownerPaths);
-    state.ownershipDirty = false;
+    state.isOwnershipDirty = false;
   }
   return state.ownership;
 };
@@ -175,7 +175,7 @@ interface RecordState {
    *  the first read after a mutation. Never edited in place. */
   ownership: OwnerNode;
   /** True when `ownership` no longer matches `ownerPaths`. */
-  ownershipDirty: boolean;
+  isOwnershipDirty: boolean;
   /** The authority: owner -> claimed path keys. The only mutable source. */
   readonly ownerPaths: Map<number, Set<string>>;
   /** Logical writer -> kernel owner id. An index of `owners`: one owner may
@@ -186,12 +186,12 @@ interface RecordState {
   readonly owners: Map<number, OwnerState>;
   readonly stats: MutableStats;
   pending: PendingOp[];
-  present: boolean;
+  isPresent: boolean;
   epoch: number;
   refs: number;
   nextOwner: number;
   retries: number;
-  terminal: boolean;
+  isTerminal: boolean;
   /** The cause of the last failed write attempt (a refusing codec), kept for
    *  the queue's terminal report. `undefined` when the backend rejected the
    *  write without an exception to preserve. */
@@ -199,7 +199,7 @@ interface RecordState {
   inTransaction: boolean;
   /** A flush is applying pending ops: nested writes only enqueue, nested
    *  flushes are ignored (no recursion). */
-  applying: boolean;
+  isApplying: boolean;
 }
 
 /** Resolve the kernel-wide defaults once, at record creation. */
@@ -236,7 +236,7 @@ const createRecordState = (
     domains: new Map(),
     dirty: new Set(),
     ownership: createOwnerNode(),
-    ownershipDirty: false,
+    isOwnershipDirty: false,
     ownerPaths: new Map(),
     writerOwners: new WeakMap(),
     owners: new Map(),
@@ -250,15 +250,15 @@ const createRecordState = (
       retries: 0,
     },
     pending: [],
-    present: false,
+    isPresent: false,
     epoch: 0,
     refs: 1,
     nextOwner: 1,
     retries: 0,
-    terminal: false,
+    isTerminal: false,
     writeError: undefined,
     inTransaction: false,
-    applying: false,
+    isApplying: false,
   };
 };
 
@@ -312,7 +312,7 @@ const loadRecordState = (state: RecordState): void => {
   const envelope = asObject(stored);
   if (envelope === null) return;
   if (envelope[VERSION_FIELD] !== state.version) return;
-  state.present = true;
+  state.isPresent = true;
   for (const [name, raw] of Object.entries(envelope)) {
     if (name === VERSION_FIELD) continue;
     state.domains.set(name, {
@@ -384,7 +384,7 @@ const ensureDomain = <D>(
 const ownerStateOf = (state: RecordState, owner: number): OwnerState => {
   let entry = state.owners.get(owner);
   if (entry === undefined) {
-    entry = { retired: false, domains: new Map() };
+    entry = { isRetired: false, domains: new Map() };
     state.owners.set(owner, entry);
   }
   return entry;
@@ -413,7 +413,7 @@ const registerDomain = <D>(
   const domain = ensureDomain(state, name, codec);
   const entry = ownerStateOf(state, owner);
   entry.domains.set(name, (entry.domains.get(name) ?? 0) + 1);
-  entry.retired = false;
+  entry.isRetired = false;
   return domain;
 };
 
@@ -468,7 +468,7 @@ const readDomain = (state: RecordState, name: string): unknown =>
 const readRecordState = (
   state: RecordState,
 ): Readonly<Record<string, unknown>> | null => {
-  if (!state.present) return null;
+  if (!state.isPresent) return null;
   const out = createEnvelope(state);
   for (const [name, domain] of state.domains) {
     const value = domain.codec === null ? domain.raw : domain.value;
@@ -498,7 +498,7 @@ const serializeRecordState = (state: RecordState): Record<string, unknown> => {
  *  write, so a typo can never delete the authority's value. An explicit
  *  `undefined` value is present and is the documented delete. */
 interface PathValue {
-  readonly present: boolean;
+  readonly isPresent: boolean;
   readonly value: unknown;
 }
 
@@ -508,14 +508,14 @@ const readPathValue = (doc: unknown, path: readonly string[]): PathValue => {
   let node = doc;
   for (const segment of path) {
     if (node === null || typeof node !== "object") {
-      return { present: false, value: undefined };
+      return { isPresent: false, value: undefined };
     }
     if (!Object.prototype.hasOwnProperty.call(node, segment)) {
-      return { present: false, value: undefined };
+      return { isPresent: false, value: undefined };
     }
     node = (node as Record<string, unknown>)[segment];
   }
-  return { present: true, value: node };
+  return { isPresent: true, value: node };
 };
 
 /** Plain read: absent and explicit `undefined` are the same observation. */
@@ -638,7 +638,7 @@ const pruneEmptyAncestors = (context: MergeContext, path: readonly string[]): vo
  *  whole release, the index is invalidated rather than edited. */
 const disposeOwnerPaths = (state: RecordState, owner: number): void => {
   if (!state.ownerPaths.delete(owner)) return;
-  state.ownershipDirty = true;
+  state.isOwnershipDirty = true;
 };
 
 /** One handle of `owner` is going away. An owner retires only when no handle is
@@ -651,7 +651,7 @@ const retireOwner = (state: RecordState, owner: number): void => {
   let handles = 0;
   for (const count of entry.domains.values()) handles += count;
   if (handles > 1) return;
-  entry.retired = true;
+  entry.isRetired = true;
   disposeOwnerPaths(state, owner);
 };
 
@@ -675,7 +675,7 @@ const restoreOwnership = (
 ): void => {
   state.ownerPaths.clear();
   for (const [owner, keys] of snapshot) state.ownerPaths.set(owner, new Set(keys));
-  state.ownershipDirty = true;
+  state.isOwnershipDirty = true;
 };
 
 /** The result of one merge-back: the new authority, or a rejection that must
@@ -710,8 +710,8 @@ const mergeDeclared = (
   const changed = new Set<string>();
   for (const path of ordered) {
     if (!writableCandidateChain(after, path)) return MERGE_REJECTED;
-    const { present, value } = readPathValue(after, path);
-    if (!present) continue;
+    const { isPresent, value } = readPathValue(after, path);
+    if (!isPresent) continue;
     if (Object.is(readPath(context.root, path), value)) continue;
     if (!writePath(context, after, path, value)) return MERGE_REJECTED;
     if (value === undefined) pruneEmptyAncestors(context, path);
@@ -723,7 +723,7 @@ const mergeDeclared = (
     if (existing?.has(key) === true) continue;
     if (existing === undefined) state.ownerPaths.set(owner, new Set([key]));
     else existing.add(key);
-    state.ownershipDirty = true;
+    state.isOwnershipDirty = true;
   }
   return { ok: true, value: context.root };
 };
@@ -735,7 +735,7 @@ const applyPendingOp = (state: RecordState, op: PendingOp): boolean => {
   if (op.epoch !== state.epoch) return false;
   // A retired writer's queued updates never land and never re-claim a path,
   // even while another owner keeps the codec loaded.
-  if (state.owners.get(op.owner)?.retired === true) return false;
+  if (state.owners.get(op.owner)?.isRetired === true) return false;
   const domain = state.domains.get(op.domain);
   if (domain === undefined || domain.codec === null) return false;
   let next = domain.value;
@@ -825,7 +825,7 @@ const applyPendingOp = (state: RecordState, op: PendingOp): boolean => {
   if (Object.is(next, domain.value)) return false;
   domain.value = sealAuthority(next);
   state.dirty.add(op.domain);
-  state.present = true;
+  state.isPresent = true;
   return true;
 };
 
@@ -872,7 +872,7 @@ const writeRecordState = (state: RecordState): boolean => {
   const ok = state.storage.write(state.key, payload, state.name);
   if (!ok) return false;
   state.stats.writes += 1;
-  state.present = true;
+  state.isPresent = true;
   state.dirty.clear();
   return true;
 };
@@ -949,15 +949,15 @@ const resetRecordState = (state: RecordState): void => {
     domain.raw = undefined;
   }
   state.dirty.clear();
-  state.present = false;
+  state.isPresent = false;
   state.retries = 0;
-  state.terminal = false;
+  state.isTerminal = false;
   state.writeError = undefined;
 };
 
 /** Drop the record's content from the authority and from storage. */
-const dropRecordState = (state: RecordState): boolean => {
-  let hadState = state.present || state.pending.length > 0;
+const deleteRecordState = (state: RecordState): boolean => {
+  let hadState = state.isPresent || state.pending.length > 0;
   for (const domain of state.domains.values()) {
     if (domain.value !== undefined || domain.raw !== undefined) hadState = true;
   }
@@ -970,7 +970,7 @@ export type { DomainSnapshot, RecordState };
 export {
   applyPendingOp,
   createRecordState,
-  dropRecordState,
+  deleteRecordState,
   ensureDomain,
   hasOtherOwner,
   loadRecordState,

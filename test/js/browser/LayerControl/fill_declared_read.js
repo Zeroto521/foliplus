@@ -7,7 +7,7 @@
 // (#789). A declaration is not user intent, so the readouts here are the same
 // control values the panel renders — no stored record is touched.
 () => {
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   const modeSelect = panel?.querySelector(".foliplus-style-fill-mode-select");
   const fieldSelect = panel?.querySelector(".foliplus-style-fill-field-select");
   const classesSelect = panel?.querySelector(".foliplus-style-fill-classes-select");

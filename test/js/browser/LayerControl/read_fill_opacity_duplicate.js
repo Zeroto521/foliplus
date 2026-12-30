@@ -21,7 +21,7 @@ arg => {
     borderSelect.value = borderMode;
     borderSelect.dispatchEvent(new Event("change", { bubbles: true }));
   }
-  const drawer = document.querySelector(".foliplus-layer-style-panel");
+  const drawer = document.querySelector(".foliplus-style-panel");
   if (!drawer) return { error: "no-drawer" };
   const fillBlock = drawer.querySelector('[data-style-dim="fill"]');
   const borderBlock = drawer.querySelector('[data-style-dim="border"]');

@@ -57,7 +57,7 @@
   }
 
   return {
-    style: read(".foliplus-layer-style-panel"),
+    style: read(".foliplus-style-panel"),
     attrs: read(".foliplus-layer-attrs-panel"),
     fixture,
   };

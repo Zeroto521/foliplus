@@ -852,7 +852,7 @@ const renderToggleAllRow = (
     dom.el(
       "span",
       { class: CONST.CLASSES.ROLE_HEAD },
-      dom.el("span", { class: CONST.CLASSES.SEPARATOR_LABEL }, ui.translate(labelKey)),
+      dom.el("span", { class: CONST.CLASSES.ROLE_LABEL }, ui.translate(labelKey)),
       (() => {
         const divider = sectionDivider("div");
         divider.classList.add(CONST.CLASSES.ROLE_DIVIDER);
@@ -915,7 +915,7 @@ const renderToggleAllRow = (
       // the "Shared row cells" block in row.css).
       // ACTIVE is the icon wake: a group row whose members are on reads as
       // active exactly like a checked layer row.
-      class: `${CONST.CLASSES.ROW} ${CONST.CLASSES.FOLD_BTN_CTR} ${CONST.CLASSES.TOGGLE_ALL} ${CONST.CLASSES.ROLE_ROW}${isFolded ? ` ${CONST.CLASSES.FOLDED}` : ""}${vis.on > 0 ? ` ${CONST.CLASSES.ACTIVE}` : ""}`,
+      class: `${CONST.CLASSES.ROW} ${CONST.CLASSES.TOGGLE_ALL} ${CONST.CLASSES.ROLE_ROW}${isFolded ? ` ${CONST.CLASSES.FOLDED}` : ""}${vis.on > 0 ? ` ${CONST.CLASSES.ACTIVE}` : ""}`,
       tabindex: "0",
       [CONST.DATA.ROLE]: role,
       title: ui.translate(isFolded ? "unfold_tooltip" : "fold_tooltip"),

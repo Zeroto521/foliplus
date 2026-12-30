@@ -60,7 +60,7 @@ describe("PaneManager", () => {
     expect(pm.childPaneSpecs.size).toBe(0);
   });
 
-  it("forgetAllChildOwnership leaves rows recorded against another parent", () => {
+  it("clearChildOwnership leaves rows recorded against another parent", () => {
     // The clearLayers delete point walks the index and drops only this
     // parent's rows: a child of a different group must keep its attribution,
     // or the next add to that group loses its O(1) claim and pays a
@@ -73,7 +73,7 @@ describe("PaneManager", () => {
     pm.rememberChildOwnership(childA, parentA);
     pm.rememberChildOwnership(childB, parentB);
 
-    pm.forgetAllChildOwnership(parentA);
+    pm.clearChildOwnership(parentA);
 
     expect(pm.childOwnerOf(childA)).toBeUndefined();
     expect(pm.childOwnerOf(childB)).toBe(window.L.stamp(parentB));

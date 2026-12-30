@@ -34,7 +34,7 @@
   }
   if (!row) return { row: false, layers: api ? layerList().map(l => l.id) : null };
 
-  let panel = row.querySelector(".foliplus-layer-style-panel");
+  let panel = row.querySelector(".foliplus-style-panel");
   if (!panel) {
     row.querySelector(".foliplus-layer-more-btn").click();
     const styleItem = row.querySelector(
@@ -42,7 +42,7 @@
     );
     if (!styleItem) return { row: true, styleItem: false };
     styleItem.click();
-    panel = row.querySelector(".foliplus-layer-style-panel");
+    panel = row.querySelector(".foliplus-style-panel");
   }
   if (!panel) return { row: true, styleItem: true, panel: false };
 

@@ -105,7 +105,7 @@ async data => {
     draggingAfter,
     storedAfterClose,
     disk,
-    panelGone: !document.querySelector(".foliplus-layer-style-panel"),
+    panelGone: !document.querySelector(".foliplus-style-panel"),
     valueAfterClose: valueOf(1),
     minAfterClose: valueOf(0),
   };

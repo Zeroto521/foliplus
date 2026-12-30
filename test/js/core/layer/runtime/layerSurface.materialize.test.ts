@@ -323,7 +323,7 @@ describe("LayerSurface.destroy", () => {
     expect(host.canAcquirePane("foliplus-canvas-heat", "other")).toBe(false);
 
     // The face's own destroy is the call that takes the element off.
-    host.releasePane("foliplus-canvas-heat", "heat", true);
+    host.retirePane("foliplus-canvas-heat", "heat", true);
     expect(panes["foliplus-canvas-heat"]).toBeUndefined();
     expect(host.canAcquirePane("foliplus-canvas-heat", "heat")).toBe(true);
   });

@@ -7,12 +7,12 @@
 //
 // Invariants:
 //   - one pane name has at most one lease; the name alone is not ownership;
-//   - a lease remembers its provenance — `owns` means this tree created the
-//     element (the owner's teardown may delete it), `!owns` means it adopted a
+//   - a lease remembers its provenance — `isOwned` means this tree created the
+//     element (the owner's teardown may delete it), `!isOwned` means it adopted a
 //     pre-built pane (the element outlives the surface so the same id can
 //     re-register without rebuilding panes);
-//   - claim/release are paired by (`name`, `owner`): a foreign owner can never
-//     drop another surface's lease, and a release reports which of
+//   - claim/retire are paired by (`name`, `owner`): a foreign owner can never
+//     drop another surface's lease, and a retire reports which of
 //     released / not-owner / absent happened instead of failing silently.
 //
 // TypeScript `private`, never an ES `#` field: component bundles are inlined
@@ -23,12 +23,12 @@ import { createLogger } from "#platform/log.js";
 
 const log = createLogger("PaneLedger");
 
-/** One pane booking. `owns` is provenance, not authority: both kinds are
+/** One pane booking. `isOwned` is provenance, not authority: both kinds are
  *  exclusive leases, only a created element is deleted by its owner. */
 interface PaneLease {
   readonly name: string;
   readonly owner: string;
-  readonly owns: boolean;
+  readonly isOwned: boolean;
 }
 
 /** What a release did. Callers used to get a silent `void` for all three
@@ -49,7 +49,7 @@ class PaneLedger {
    *  by this tree or adopted by it. It outlives the lease on purpose: an
    *  adopted or declared pane's element survives a release, and the next
    *  surface on the same name must read that as ours, not as foreign content.
-   *  Only forgetElement (the element was deleted) and clear (teardown) retire
+   *  Only deleteElement (the element was deleted) and clear (teardown) retire
    *  a row. This is the book PaneManager asks instead of reading its own CSS
    *  class back out of the DOM. */
   private readonly ownedNames = new Set<string>();
@@ -76,7 +76,7 @@ class PaneLedger {
       this.ownedNames.add(name);
       return held;
     }
-    const lease: PaneLease = { name, owner, owns: created };
+    const lease: PaneLease = { name, owner, isOwned: created };
     this.leasesByName.set(name, lease);
     this.ownedNames.add(name);
     return lease;
@@ -103,12 +103,12 @@ class PaneLedger {
    *  and the lease is untouched (that is the stale-owner guard, not an
    *  error). `created` is the lease's provenance, so the caller deletes DOM
    *  only for an element this tree made. */
-  release(name: string, owner: string): PaneRelease {
+  retire(name: string, owner: string): PaneRelease {
     const held = this.leasesByName.get(name);
     if (!held) return { status: "absent" };
     if (held.owner !== owner) return { status: "not-owner" };
     this.leasesByName.delete(name);
-    return { status: "released", created: held.owns };
+    return { status: "released", created: held.isOwned };
   }
 
   /** Whether the element behind a name is this book's — created or adopted by
@@ -121,7 +121,7 @@ class PaneLedger {
 
   /** Drop element provenance for a name whose element was deleted (the one
    *  point where ours stops being true before teardown). */
-  forgetElement(name: string): void {
+  deleteElement(name: string): void {
     this.ownedNames.delete(name);
   }
 

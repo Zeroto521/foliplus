@@ -91,10 +91,10 @@ const authorGlyphColorOf = (
 };
 
 /** The author's declared glyph on a layer, with its syntax verdict.
- *  `valid` is false when the author wrote a name that fails glyph syntax (a
+ *  `isValid` is false when the author wrote a name that fails glyph syntax (a
  *  typo — never renderable). The UI keeps the raw `name` either way so a
  *  wrong declaration is surfaced instead of silently reading as "Original". */
-type AuthorGlyph = { name: string; valid: boolean };
+type AuthorGlyph = { name: string; isValid: boolean };
 
 /** The author's own glyph name when the layer's marker icon declares one
  *  (awesome-markers/Leaflet put the name in
@@ -113,8 +113,8 @@ const authorGlyphName = (layer: L.Layer): AuthorGlyph | null => {
     const own = (leaf as { options?: { icon?: { options?: { icon?: unknown } } } })
       .options?.icon?.options?.icon;
     if (typeof own !== "string" || own.length === 0) return;
-    const candidate = { name: own, valid: isGlyphSyntax(own) };
-    if (candidate.valid) found = candidate;
+    const candidate = { name: own, isValid: isGlyphSyntax(own) };
+    if (candidate.isValid) found = candidate;
     else invalid ??= candidate;
   });
   return found ?? invalid;

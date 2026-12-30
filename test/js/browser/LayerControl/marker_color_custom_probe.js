@@ -13,7 +13,7 @@
 // returns: { ok, hex, opacity, marker, span, glyph, container }
 async (arg = {}) => {
   const { hex, opacity } = arg;
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   if (!panel) return { ok: false, error: "no style panel" };
   const row = panel.querySelector(".foliplus-style-marker-color-row");
   if (!row) return { ok: false, error: "no marker color row" };

@@ -206,8 +206,12 @@ class LayerControl(BaseControl):
          - dict
          - the icon face declaration: ``glyph`` (FontAwesome name), ``color``
            (glyph CSS hex) and ``color_opacity`` (0-100 glyph alpha),
-           read-time defaults like the whole-layer opacity. The camelCase
-           spelling of a sub-key (``colorOpacity``) is accepted too.
+           read-time defaults like the whole-layer opacity. The one author
+           spelling of the compound sub-key is the snake ``color_opacity``
+           (the live Python object carries it; the wire form the JS panel
+           reader reads is version-dependent — folium 0.16+ camelizes it to
+           ``colorOpacity``, 0.15.x keeps it snake); the old camel
+           ``colorOpacity`` author input is no longer accepted.
        * - ``marker``
          - dict
          - the marker face declaration: ``color_opacity`` (0-100) is the
