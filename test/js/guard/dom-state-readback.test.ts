@@ -198,12 +198,20 @@ const unallowedReads = (
   return out;
 };
 
-/** Allowlist entries that no longer hit (stale exemption). */
+/** Allowlist entries that no longer hit (stale exemption). Per-read, not
+ *  per-file: an allowed read name that no read expression ends with is stale
+ *  even when the file still has other allowed reads. A file-level check lets
+ *  one surviving read hide the rest — e.g. an allowlisted read whose source
+ *  site was renamed would pass while the admission quietly rotted. */
 const staleEntries = (
   sites: Map<string, string[]>,
   allowed: Record<string, { reads: readonly string[]; reason: string }>,
 ): string[] =>
-  Object.keys(allowed).filter(file => (sites.get(file) ?? []).length === 0);
+  Object.entries(allowed).flatMap(([file, { reads }]) =>
+    reads
+      .filter(name => !(sites.get(file) ?? []).some(read => read.endsWith(name)))
+      .map(name => `${file}: ${name}`),
+  );
 
 describe("DOM state readback stays at physical facts", () => {
   const sources = jsRelativeSources(process.cwd());
@@ -227,6 +235,33 @@ describe("DOM state readback stays at physical facts", () => {
     for (const row of Object.values(ALLOWED)) {
       expect(row.reason.length).toBeGreaterThan(20);
     }
+  });
+
+  it("turns RED on a per-read stale allowlist entry the file-level check hides", () => {
+    // One surviving read keeps the file non-empty, so the old file-level check
+    // returned [] here; the per-read check must still report the dead name.
+    const injected = new Map([["control/LayerControl/ui/apply.ts", ["HIDDEN"]]]);
+    const allowed = {
+      "control/LayerControl/ui/apply.ts": {
+        reads: ["HIDDEN", "EXPANDED"],
+        reason: "reason",
+      },
+    };
+    expect(staleEntries(injected, allowed)).toEqual([
+      "control/LayerControl/ui/apply.ts: EXPANDED",
+    ]);
+    // A fully-dropped file is still stale, and a fully-matching file is not.
+    expect(
+      staleEntries(
+        new Map([["control/LayerControl/ui/apply.ts", ["HIDDEN"]]]),
+        {
+          "control/LayerControl/ui/apply.ts": {
+            reads: ["HIDDEN"],
+            reason: "reason",
+          },
+        },
+      ),
+    ).toEqual([]);
   });
 
   /** One synthetic file through the real scanner: the RED control does not
