@@ -41,7 +41,7 @@ import {
 } from "#core/layer/index.js";
 import { finalize } from "#platform/finalize.js";
 
-interface OrderCommandsDeps {
+interface OrderCommandDeps {
   docOf: () => OrderDoc;
   registryOf: () => LayerRegistry;
   folderViewOf: () => FolderView;
@@ -55,7 +55,7 @@ interface OrderCommandsDeps {
 }
 
 /** Zero-state part: every controller port is injected, lazily where needed. */
-const createOrderCommands = (deps: OrderCommandsDeps) => {
+const createOrderCommands = (deps: OrderCommandDeps) => {
   const {
     docOf,
     registryOf,
