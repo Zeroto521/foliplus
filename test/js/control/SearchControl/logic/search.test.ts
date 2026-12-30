@@ -228,7 +228,7 @@ describe("searchCoord", () => {
     expect(window.map.foliplus.hint.set).toHaveBeenCalledWith(
       "SearchControl",
       "",
-      "SearchControl.coord_error",
+      "SearchControl.err_coord",
       { duration: 4000 },
     );
     expect(ctrl.inp.value).toBe("");
@@ -730,7 +730,7 @@ describe("searchAddress error paths", () => {
     vi.restoreAllMocks();
   });
 
-  it("shows addr_error hint on geocode rejection", async () => {
+  it("shows err_addr hint on geocode rejection", async () => {
     vi.mocked(window.foliplus.geocode).mockRejectedValue(new Error("fail"));
     const ctrl: any = {
       ...ctx(),
@@ -745,7 +745,7 @@ describe("searchAddress error paths", () => {
     expect(window.map.foliplus.hint.set).toHaveBeenCalledWith(
       "SearchControl",
       "",
-      "SearchControl.addr_error",
+      "SearchControl.err_addr",
       { duration: 4000 },
     );
   });

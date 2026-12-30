@@ -13,8 +13,8 @@ import { vi } from "vitest";
 const makeConfig = configFactoryFor("MeasureControl", {
   localeTables: {
     en: {
-      "MeasureControl.del_all": "Delete measurement",
-      "MeasureControl.del_node": "Delete point",
+      "MeasureControl.delete_all": "Delete measurement",
+      "MeasureControl.delete_node": "Delete point",
     },
   },
 });

@@ -259,7 +259,7 @@ const handleExportClick = (mgr: MeasureManager) => (event: Event) => {
     mgr.map.foliplus?.hint.set(
       mgr.config.name,
       "",
-      mgr.translate("export_fail") + mgr.translate("err_export"),
+      mgr.translate("err_export_failed") + mgr.translate("err_export"),
       { duration: HINT_DURATION.LONG },
     );
     return;

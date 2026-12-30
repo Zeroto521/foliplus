@@ -273,7 +273,7 @@ describe("sessionMethods — export events", () => {
       await flushMacrotask();
 
       expect(manager.showGlobalHint).toHaveBeenCalledWith(
-        expect.stringContaining("status_fail"),
+        expect.stringContaining("err_export_failed"),
         expect.any(Number),
       );
       expect(manager.isExporting).toBe(false);
@@ -304,7 +304,7 @@ describe("sessionMethods — export events", () => {
     const hideEls = document.querySelectorAll("div");
     manager.onRenderError(new Error(""), hideEls);
     expect(manager.showGlobalHint).toHaveBeenCalledWith(
-      expect.stringContaining("status_fail"),
+      expect.stringContaining("err_export_failed"),
       expect.any(Number),
     );
     expect(manager.showGlobalHint).not.toHaveBeenCalledWith(
