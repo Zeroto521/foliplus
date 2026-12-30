@@ -236,6 +236,18 @@ describe("event payload contract", () => {
     );
   });
 
+  it("turns RED when the VOID_EVENT_FLAGS table is emptied (anti-vacuity)", () => {
+    // The anti-vacuity guard must have teeth: emptying the only void-flag row
+    // would silently drop the "void payload" contract, so it must be reported
+    // rather than passing as "no disagreement".
+    const source = lf(read(CONST));
+    const injected = source.replace("  [EVENTS.CONTROL_OVERLAY_CLEAR]: true,\n", "");
+    expect(injected).not.toBe(source);
+    expect(violations(injected, lf(read(TYPE)))).toContain(
+      "no VOID_EVENT_FLAGS entries parsed",
+    );
+  });
+
   it("the compile-time closure formula has teeth (type-level RED)", () => {
     type EventName = (typeof EVENTS)[keyof typeof EVENTS];
     type Closed<M> = Exclude<EventName, keyof M> extends never ? true : never;
