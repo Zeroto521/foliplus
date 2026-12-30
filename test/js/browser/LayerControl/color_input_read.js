@@ -11,7 +11,7 @@
   const cb = row ? row.querySelector('input[type="checkbox"]') : null;
   return {
     records: window.__colorKeyGate ? window.__colorKeyGate.records : null,
-    styleOpen: !!document.querySelector(".foliplus-layer-style-panel"),
+    styleOpen: !!document.querySelector(".foliplus-style-panel"),
     checkboxAfter: cb ? cb.checked : null,
     focusedTag: document.activeElement.tagName.toLowerCase(),
   };

@@ -33,7 +33,7 @@ arg => {
     const row = findLayerRow(name);
     if (!row) return { ok: false, reason: "no-layer-row:" + name };
     // Close any other open style panel first (a different layer may have it).
-    document.querySelectorAll(".foliplus-layer-style-panel").forEach(p => p.remove());
+    document.querySelectorAll(".foliplus-style-panel").forEach(p => p.remove());
     const btn = row.querySelector(".foliplus-layer-more-btn");
     btn.click();
     const menu = row.querySelector(
@@ -43,7 +43,7 @@ arg => {
     const item = menu.querySelector('button[data-action="style-layer"]');
     if (!item) return { ok: false, reason: "no-style-item" };
     item.click();
-    const panel = row.querySelector(".foliplus-layer-style-panel");
+    const panel = row.querySelector(".foliplus-style-panel");
     return { ok: !!panel, panel };
   };
 

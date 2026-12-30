@@ -200,11 +200,11 @@ describe("reducer-driven row paint (stylesheet contract)", () => {
   });
 
   it("a focused row keeps the wake while the panel is hovered", () => {
-    document.body.innerHTML = `<div id="row" class="foliplus-layer-item" ${RAIL_ATTRIBUTE.INTERACTION}="${RAIL_INTERACTION.FOCUS}"><div class="foliplus-row-panel foliplus-layer-style-panel"></div></div>`;
+    document.body.innerHTML = `<div id="row" class="foliplus-layer-item" ${RAIL_ATTRIBUTE.INTERACTION}="${RAIL_INTERACTION.FOCUS}"><div class="foliplus-row-panel foliplus-style-panel"></div></div>`;
     const focused = document.getElementById("row") as HTMLElement;
     const recipeSel = `.foliplus-layer-item:is(${hover}, ${focus})`;
     expect(focused.matches(recipeSel)).toBe(true);
-    document.body.innerHTML = `<div id="plain" class="foliplus-layer-item" ${RAIL_ATTRIBUTE.INTERACTION}="${RAIL_INTERACTION.REST}"><div class="foliplus-row-panel foliplus-layer-style-panel"></div></div>`;
+    document.body.innerHTML = `<div id="plain" class="foliplus-layer-item" ${RAIL_ATTRIBUTE.INTERACTION}="${RAIL_INTERACTION.REST}"><div class="foliplus-row-panel foliplus-style-panel"></div></div>`;
     const plain = document.getElementById("plain") as HTMLElement;
     expect(plain.matches(recipeSel)).toBe(false);
   });

@@ -50,12 +50,12 @@ class TestStyleBrowser(LayerControlBrowserBase):
             opened = page.evaluate(_js("LayerControl/open_style_panel"))
             assert opened["ok"], f"style panel did not open: {opened}"
             page.wait_for_selector(
-                ".foliplus-layer-style-panel", state="visible", timeout=5000
+                ".foliplus-style-panel", state="visible", timeout=5000
             )
 
             result = page.evaluate(
                 _js("LayerControl/read_form_row_labels"),
-                {"root": ".foliplus-layer-style-panel", "ramp": True},
+                {"root": ".foliplus-style-panel", "ramp": True},
             )
             assert result["ok"], result
             rows = {row["text"]: row for row in result["rows"]}
@@ -124,7 +124,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
             opened = page.evaluate(_js("LayerControl/open_style_panel"))
             assert opened["ok"], f"style panel did not open: {opened}"
             page.wait_for_selector(
-                ".foliplus-layer-style-panel", state="visible", timeout=5000
+                ".foliplus-style-panel", state="visible", timeout=5000
             )
             base = Path(__file__).resolve().parents[5] / "foliplus" / "locale"
             strings = set()
@@ -178,7 +178,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
             result = page.evaluate(
                 _js("LayerControl/measure_label_widths"),
                 {
-                    "root": ".foliplus-layer-style-panel",
+                    "root": ".foliplus-style-panel",
                     "strings": sorted(strings),
                 },
             )

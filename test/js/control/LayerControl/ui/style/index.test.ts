@@ -161,7 +161,7 @@ describe("LayerUI style panel", () => {
     expect(close).not.toBeNull();
     expect(close!.querySelector("svg")).not.toBeNull();
     // The label glyph sits inside the header title, like the attrs panel.
-    expect(panel.querySelector(".foliplus-layer-style-icon svg")).not.toBeNull();
+    expect(panel.querySelector(".foliplus-style-icon svg")).not.toBeNull();
   });
 
   it("renders the toggle and both selects from the layer's config", () => {

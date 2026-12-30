@@ -9,5 +9,5 @@
   const item = menu.querySelector('button[data-action="style-layer"]');
   if (!item) return false;
   item.click();
-  return !!row.querySelector(".foliplus-layer-style-panel");
+  return !!row.querySelector(".foliplus-style-panel");
 };

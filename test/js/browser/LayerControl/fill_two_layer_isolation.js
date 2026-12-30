@@ -41,7 +41,7 @@ arg => {
   const item = menu.querySelector('button[data-action="style-layer"]');
   if (!item) return { error: "no-style-item" };
   item.click();
-  const panel = rowA.querySelector(".foliplus-layer-style-panel");
+  const panel = rowA.querySelector(".foliplus-style-panel");
   if (!panel) return { error: "no-panel" };
   const modeSelect = panel.querySelector(".foliplus-style-fill-mode-select");
   if (modeSelect) {

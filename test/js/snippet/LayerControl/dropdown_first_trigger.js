@@ -1,5 +1,5 @@
 () => {
-  const drawer = document.querySelector(".foliplus-layer-style-panel");
+  const drawer = document.querySelector(".foliplus-style-panel");
   const el = drawer ? drawer.querySelector(".foliplus-dropdown-trigger") : null;
   if (!el) return null;
   const r = el.getBoundingClientRect();

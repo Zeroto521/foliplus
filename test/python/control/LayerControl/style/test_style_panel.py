@@ -245,7 +245,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
             opened = page.evaluate(_js("LayerControl/open_style_panel"))
             assert opened["ok"], f"style panel did not open: {opened}"
             page.wait_for_selector(
-                ".foliplus-layer-style-panel", state="visible", timeout=5000
+                ".foliplus-style-panel", state="visible", timeout=5000
             )
 
             result = page.evaluate(_js("LayerControl/style/style_scheme_dropdown"))
@@ -327,15 +327,15 @@ class TestStyleBrowser(LayerControlBrowserBase):
             # Close and reopen: the drawer renders from the layer's committed
             # ramp state, so only a write that really landed comes back.
             page.click(
-                ".foliplus-layer-style-panel .foliplus-panel-header .foliplus-close-btn"
+                ".foliplus-style-panel .foliplus-panel-header .foliplus-close-btn"
             )
             page.wait_for_selector(
-                ".foliplus-layer-style-panel", state="detached", timeout=3000
+                ".foliplus-style-panel", state="detached", timeout=3000
             )
             reopened = page.evaluate(_js("LayerControl/open_style_panel"))
             assert reopened["ok"], f"the drawer did not reopen: {reopened}"
             page.wait_for_selector(
-                ".foliplus-layer-style-panel", state="visible", timeout=5000
+                ".foliplus-style-panel", state="visible", timeout=5000
             )
             settled = portal_state(page)
             assert settled["triggerTitle"] == target, (
@@ -524,7 +524,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
             opened = page.evaluate(_js("LayerControl/open_style_panel"))
             assert opened["ok"], f"style panel did not open: {opened}"
             page.wait_for_selector(
-                ".foliplus-layer-style-panel", state="visible", timeout=5000
+                ".foliplus-style-panel", state="visible", timeout=5000
             )
             # Border first: the regression. The mode row opens its dropdown
             # on a click of the trigger; a dismissal must close it.
@@ -576,7 +576,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
             opened = page.evaluate(_js("LayerControl/open_style_panel"))
             assert opened["ok"], f"style panel did not open: {opened}"
             page.wait_for_selector(
-                ".foliplus-layer-style-panel", state="visible", timeout=5000
+                ".foliplus-style-panel", state="visible", timeout=5000
             )
             result = page.evaluate(
                 _js("LayerControl/dropdown_overlay_contract"),
@@ -621,7 +621,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
             opened = page.evaluate(_js("LayerControl/open_style_panel"))
             assert opened["ok"], f"style panel did not open: {opened}"
             page.wait_for_selector(
-                ".foliplus-layer-style-panel", state="visible", timeout=5000
+                ".foliplus-style-panel", state="visible", timeout=5000
             )
             page.wait_for_timeout(200)
 

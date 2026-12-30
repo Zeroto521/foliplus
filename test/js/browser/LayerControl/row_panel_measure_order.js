@@ -15,14 +15,14 @@
   );
   const layerId = anchor?.getAttribute("data-layer-id");
   if (!ui || !layerId) return { error: "no ui or overlay row" };
-  if (!document.querySelector(".foliplus-layer-style-panel")) {
+  if (!document.querySelector(".foliplus-style-panel")) {
     return { error: "style panel was never opened" };
   }
 
   const events = [];
   const restores = [];
   const isPanel = el =>
-    el instanceof Element && el.classList.contains("foliplus-layer-style-panel");
+    el instanceof Element && el.classList.contains("foliplus-style-panel");
   const isContent = el =>
     el instanceof Element &&
     el.classList.contains("foliplus-panel-content") &&
@@ -108,7 +108,7 @@
   ui.openStylePanel(layerId);
   processRecords(observer.takeRecords());
 
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   const content = panel?.querySelector(":scope > .foliplus-panel-content");
   const mapEl = document.querySelector(".leaflet-container");
   // Line boxes of the row label: the wrapped-label half of the probe.

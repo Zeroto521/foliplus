@@ -39,7 +39,7 @@
   );
   if (!styleItem) return { row: true, styleItem: false };
   styleItem.click();
-  const panel = row.querySelector(".foliplus-layer-style-panel");
+  const panel = row.querySelector(".foliplus-style-panel");
   if (!panel) return { row: true, styleItem: true, panel: false };
   // The fill row opens on the original-colors read-only state (no editable
   // color input). The #679 gate is about the swatch reading the author's

@@ -18,11 +18,11 @@ afterEach(resetDom);
 
 describe("createRowPanel", () => {
   const opts = {
-    cssClass: "foliplus-layer-style-panel",
+    cssClass: "foliplus-style-panel",
     title: "Style",
     iconSvg: "<svg></svg>",
     closeTitle: "Collapse",
-    iconClass: "foliplus-layer-style-icon foliplus-header-icon",
+    iconClass: "foliplus-style-icon foliplus-header-icon",
   };
 
   it("builds the shared row-panel shell with a dialog role", () => {
@@ -56,7 +56,7 @@ describe("createRowPanel", () => {
     const { header } = createRowPanel(opts);
 
     const icon = header.querySelector(".foliplus-header-icon");
-    expect(icon?.className).toContain("foliplus-layer-style-icon");
+    expect(icon?.className).toContain("foliplus-style-icon");
     expect(header.querySelector(".foliplus-close-btn")).not.toBeNull();
   });
 });

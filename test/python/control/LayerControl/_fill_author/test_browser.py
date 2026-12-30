@@ -54,7 +54,7 @@ def _open_author_style_panel(page):
     page.evaluate(_js("LayerControl/open_panel"))
     opened = page.evaluate(_ARM)
     assert opened["ok"], f"style panel did not open: {opened}"
-    page.wait_for_selector(".foliplus-layer-style-panel", state="visible", timeout=5000)
+    page.wait_for_selector(".foliplus-style-panel", state="visible", timeout=5000)
 
 
 def _open_declared_style_panel(page) -> None:
@@ -67,7 +67,7 @@ def _open_declared_style_panel(page) -> None:
     panel_ready(page)
     opened = page.evaluate(_ARM)
     assert opened["ok"], f"style panel did not open: {opened}"
-    page.wait_for_selector(".foliplus-layer-style-panel", state="visible", timeout=5000)
+    page.wait_for_selector(".foliplus-style-panel", state="visible", timeout=5000)
 
 
 def _make_author_page(browser, tmp_path):

@@ -4,7 +4,7 @@
 // usable; a disabled trigger cannot take focus, so the fallback is the panel's
 // first usable control. Used by the browser kill test for the keep-open policy.
 () => {
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   const reset = panel && panel.querySelector(".foliplus-style-reset-btn");
   return {
     panelOpen: !!panel,

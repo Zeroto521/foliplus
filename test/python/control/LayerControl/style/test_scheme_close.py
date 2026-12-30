@@ -56,7 +56,7 @@ def _expose_heatmap(html: str) -> str:
 
 
 HEATMAP_TRIGGER = ".foliplus-heatmap-scheme-bar"
-LAYER_TRIGGER = ".foliplus-layer-style-panel .foliplus-scheme-picker-trigger"
+LAYER_TRIGGER = ".foliplus-style-panel .foliplus-scheme-picker-trigger"
 # Seven defaults fill the 200px list; four fit inside it.
 FITTING_SCHEMES = ["Reds", "Blues", "Greens", "Purples"]
 
@@ -140,7 +140,7 @@ def _open_style_dropdown(page) -> None:
     panel_ready(page)
     opened = page.evaluate(_js("LayerControl/open_style_panel_polygon"))
     assert opened["ok"], f"style panel did not open: {opened}"
-    page.wait_for_selector(".foliplus-layer-style-panel", state="visible", timeout=5000)
+    page.wait_for_selector(".foliplus-style-panel", state="visible", timeout=5000)
     ready = page.evaluate(_js("LayerControl/style/style_scheme_portal_prepare"))
     assert ready["ok"], f"the ramp mode did not settle: {ready}"
     page.mouse.click(ready["triggerX"], ready["triggerY"])

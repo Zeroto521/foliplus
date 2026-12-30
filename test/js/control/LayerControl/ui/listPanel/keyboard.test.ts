@@ -961,7 +961,7 @@ describe("LayerUI keyboard", () => {
 
   // Which drawer a press belongs to is decided by that drawer's own element, not
   // by document order. A page with two maps has two
-  // `.foliplus-layer-style-panel` nodes; `document.querySelector` returns the
+  // `.foliplus-style-panel` nodes; `document.querySelector` returns the
   // first one whatever the press aimed at, so a press on *this* drawer's
   // portalled popup would read as an outside press and tear the drawer down
   // mid-interaction. The predicate reads `ui.overlayPanel.stylePanelEl` for

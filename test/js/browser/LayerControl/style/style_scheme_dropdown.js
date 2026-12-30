@@ -8,7 +8,7 @@
 // Opens the ramp detail, clicks the scheme trigger, then reports geometry and
 // hit tests. Everything is measured from live rects, no magic numbers.
 () => {
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   if (!panel) return { ok: false, reason: "no-panel" };
   const mode = panel.querySelector(".foliplus-style-fill-mode-select");
   if (!mode) return { ok: false, reason: "no-mode-select" };
@@ -59,7 +59,7 @@
     panelPosition: getComputedStyle(panel).position,
     triggerInViewport: inViewport(triggerRect),
     triggerHitInsidePanel:
-      !!triggerHit && !!triggerHit.closest(".foliplus-layer-style-panel"),
+      !!triggerHit && !!triggerHit.closest(".foliplus-style-panel"),
     dropdownRect: dropdownRect,
     dropdownInViewport: inViewport(dropdownRect),
     dropdownHitInsideDropdown:

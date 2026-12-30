@@ -16,6 +16,6 @@ index => {
   const item = menu.querySelector('[data-action="style-layer"]');
   if (!item) return { ok: false, reason: "no-style-item" };
   item.click();
-  const panel = row.querySelector(".foliplus-layer-style-panel");
+  const panel = row.querySelector(".foliplus-style-panel");
   return { ok: !!panel, nRows: rows.length };
 };

@@ -2,7 +2,7 @@
 // ordered colors, count), the controls that must NOT be there, and the fill
 // colors actually painted on the map.
 () => {
-  const panel = document.querySelector(".foliplus-layer-style-panel");
+  const panel = document.querySelector(".foliplus-style-panel");
   const select = panel?.querySelector(".foliplus-style-fill-mode-select");
   const option = select?.querySelector('option[value="original"]');
   const detail = panel?.querySelector(".foliplus-style-fill-detail");

@@ -28,7 +28,7 @@ from ..helper_browser import LayerControlBrowserBase
 
 LIST_ROW = ".foliplus-layer-item"
 TOGGLE_ROW = ".foliplus-layer-toggle-all"
-STYLE_PANEL = ".foliplus-layer-style-panel"
+STYLE_PANEL = ".foliplus-style-panel"
 
 
 def polygon_layer() -> folium.GeoJson:

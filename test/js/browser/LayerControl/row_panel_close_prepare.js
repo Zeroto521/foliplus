@@ -41,7 +41,7 @@ kind => {
   else return { error: `unknown panel kind: ${kind}` };
 
   const PANEL =
-    kind === "attrs" ? ".foliplus-layer-attrs-panel" : ".foliplus-layer-style-panel";
+    kind === "attrs" ? ".foliplus-layer-attrs-panel" : ".foliplus-style-panel";
   const panel = document.querySelector(PANEL);
   if (!panel) return { error: `panel did not open: ${PANEL}` };
   const close = panel.querySelector(".foliplus-panel-header .foliplus-close-btn");

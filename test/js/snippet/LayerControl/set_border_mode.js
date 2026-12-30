@@ -12,14 +12,14 @@
       document.querySelectorAll('[data-layer-type]:not([data-layer-type="base"])'),
     ).find(r => r.textContent.includes(name));
   if (!row) return false;
-  let panel = row.querySelector(".foliplus-layer-style-panel");
+  let panel = row.querySelector(".foliplus-style-panel");
   if (!panel) {
     row.querySelector(".foliplus-layer-more-btn").click();
     const it = row.querySelector(
       '.foliplus-layer-more-menu button[data-action="style-layer"]',
     );
     it.click();
-    panel = row.querySelector(".foliplus-layer-style-panel");
+    panel = row.querySelector(".foliplus-style-panel");
   }
   const sel = panel.querySelector(".foliplus-style-border-mode-select");
   if (sel) {

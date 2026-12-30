@@ -204,7 +204,7 @@ const CLASSES = {
   /** Set on a layer row while its inline rename input is open. */
   RENAMING: "foliplus-layer-renaming",
   /** Floating style panel opened from the layer overflow menu. */
-  STYLE_PANEL: "foliplus-layer-style-panel",
+  STYLE_PANEL: "foliplus-style-panel",
   /** Divider above the ⋮ menu's destructive entry — its own <li> so the
    *  keyboard order stays one slot per entry. */
   MENU_DIVIDER: "foliplus-layer-more-menu-divider",
@@ -295,7 +295,7 @@ const CLASSES = {
   STYLE_ICON_ROW: "foliplus-style-icon-row",
   STYLE_MODE_BLOCK: "foliplus-style-mode-block",
   /** The style panel header icon (a sliders glyph). */
-  STYLE_ICON_CLASS: "foliplus-layer-style-icon",
+  STYLE_ICON_CLASS: "foliplus-style-icon",
   STYLE_ICON_COLOR_ROW: "foliplus-style-icon-color-row",
   /** The opacity number field on the icon-color row — its own class so the
    *  shared number-field commit handler and the tests can tell it from the

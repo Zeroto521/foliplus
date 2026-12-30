@@ -299,7 +299,7 @@ def _open_drawer(page) -> None:
     panel_ready(page)
     opened = page.evaluate(_js("LayerControl/open_style_panel"))
     assert opened["ok"], opened
-    page.wait_for_selector(".foliplus-layer-style-panel", state="visible")
+    page.wait_for_selector(".foliplus-style-panel", state="visible")
 
 
 class TestStyleDrawerDropdownBrowser:

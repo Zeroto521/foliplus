@@ -7,7 +7,7 @@
   return {
     records: window.__closeKeyGate ? window.__closeKeyGate.records : null,
     attrsOpen: !!document.querySelector(".foliplus-layer-attrs-panel"),
-    styleOpen: !!document.querySelector(".foliplus-layer-style-panel"),
+    styleOpen: !!document.querySelector(".foliplus-style-panel"),
     checkboxAfter: cb ? cb.checked : null,
     focusedTag: document.activeElement.tagName.toLowerCase(),
   };
