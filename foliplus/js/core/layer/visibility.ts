@@ -25,7 +25,7 @@ type VisibilityReasonCode =
 
 /** The independent visibility factors, gathered by the caller.
  *
- *  - declared (actually intent): the intent fact (user choice, else the author's declared
+ *  - isDeclared (actually intent): the intent fact (user choice, else the author's declared
  *    default) - the effective declared default, i.e. the user's intent when one
  *    exists, else the author's declaration. This is the panel checkbox's fact,
  *    NOT the map membership.
@@ -52,8 +52,8 @@ type VisibilityFactors = {
   filter: boolean;
 };
 
-/** The single-source visibility answer. visible is true only when every
- *  factor holds; reason names the first false one (or null when visible). */
+/** The single-source visibility answer. isVisible is true only when every
+ *  factor holds; reason names the first false one (or null when isVisible). */
 type VisibilityQuery = {
   isVisible: boolean;
   factors: VisibilityFactors;
@@ -87,7 +87,7 @@ const resolveVisibility = (factors: VisibilityFactors): VisibilityQuery => {
 };
 
 /** The basemap-hatch answer: on the map, in range, and not fully transparent.
- *  Declared is deliberately excluded - a basemap can be "checked" yet absent
+ *  isDeclared is deliberately excluded - a basemap can be "checked" yet absent
  *  from the screen (outside its zoom range, off the map, opacity 0), and the
  *  hatch judges the paint observation, not the intent flag. */
 const paintProjection = (f: VisibilityFactors): boolean =>

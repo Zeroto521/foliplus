@@ -3,7 +3,7 @@
 // focused, hidden, destroyed, running, ...) is RED and must be renamed to
 // isX / hasX / canX.
 //
-// Rule (the lead ruling): bare adjectives and past participles are NOT exempt.
+// Rule: bare adjectives and past participles are NOT exempt.
 // A boolean-semantic declaration — a variable, a parameter, a
 // class field or an interface/type-literal member whose type is boolean or
 // whose initializer is a true/false literal — whose name does not start with

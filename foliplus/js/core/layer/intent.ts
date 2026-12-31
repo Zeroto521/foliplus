@@ -194,7 +194,7 @@ type LayerOverride =
  *  renamedNames }` record this type describes.
  *
  *  **Adding a dimension** (e.g. label visibility or label position):
- *  1. A *user-settable* dim with an author default (like `visible`) gains a
+ *  1. A *user-settable* dim with an author default (like `isVisible`) gains a
  *     row in `DIMENSION_REGISTRY` (`core/layer/command/dimensionRegistry.ts`) with
  *     its intent keys, live rule and disk parser; `LayerOverride`, `LIVE`,
  *     `STYLE_KEYS` and `PARSE_OVERRIDE` are projections of that table, so

@@ -361,8 +361,8 @@ describe("LayerPersistence", () => {
 
   describe("fillValue / fillStyleMode", () => {
     it("rejects the pre-rename fillStyleMode literal (no compatibility migration)", () => {
-      // The stored mode spelling changed ("ramp" → "value"), but the lead
-      // chose to drop the migration branch entirely: a pre-rename record
+      // The stored mode spelling changed ("ramp" → "value"), but the
+      // migration branch is dropped entirely: a pre-rename record
       // reads with the mode treated as absent (no mode claim), and the value
       // config alone stays valid for the next write.
       seedStorage({

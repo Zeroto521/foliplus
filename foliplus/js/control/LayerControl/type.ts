@@ -95,7 +95,7 @@ type DimensionValueSource = Exclude<StyleProvenance, typeof STYLE_PROVENANCE.DEC
  *  registry key — one of `DIM`'s names (`"opacity"`, `"fill"`, `"border"`,
  *  `"zoomRange"`, `"label"`), typed by `LayerDimKey` so the vocabulary
  *  cannot drift from `DIM`. Persistence provenance is a different face
- *  (`LayerOverride`: `"fillColor"`, `"visible"`, …).
+ *  (`LayerOverride`: `"fillColor"`, `"isVisible"`, …).
  *
  *  `write` / `reset` / `valueSource` are optional slots for *style-value*
  *  dimensions (fill, border, opacity, zoomRange, size, …), which own the

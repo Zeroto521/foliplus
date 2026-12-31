@@ -1506,7 +1506,7 @@ class LayerController implements LayerApi {
       // Eager host registration: the menu must be able to probe presence
       // without opening the panel, so the host exists before first render.
       // The registration itself is a pure map write — no leaf walk, no
-      // field scan (lead constraint: eager = zero traversal).
+      // field scan (constraint: eager = zero traversal).
       this.filterHost.ensureHost(id);
     }
   }

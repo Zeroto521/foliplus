@@ -156,7 +156,7 @@ describe("follow-fill border mode", () => {
   });
 
   it("fill write triggers a border re-apply when the border follows fill", () => {
-    // The lead's critical contract: editing the fill (color, mode, value)
+    // Critical contract: editing the fill (color, mode, value)
     // must re-derive a follow-fill border on the SAME commit path — no
     // extra listener, no cross-face event.
     const leaves = [makeAreaLeaf(1, { fillColor: "#111111" })];
