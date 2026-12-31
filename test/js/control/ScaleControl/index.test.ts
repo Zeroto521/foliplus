@@ -97,6 +97,9 @@ class MockControl {
     this.options = options ?? {};
   }
   addTo(map: MockMap): this {
+    // Replicates Leaflet's `Control.addTo`: the control's own `_map` is set to
+    // the map it mounts on and read back in `_update` / `onRemove`. This mock
+    // mirrors the real L.Control.Scale so the listener-lifecycle case holds.
     this._map = map;
     this._id = `mock-ctrl-${Math.random().toString(36).slice(2)}`;
     const container = this.onAdd(map);

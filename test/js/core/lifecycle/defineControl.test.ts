@@ -51,6 +51,8 @@ describe("defineControl — bare shell", () => {
       ownerNamespace: "foliplus.evil",
     });
     const ctrl = new Ctrl();
+    // Leaflet's `Control.addTo` sets the control's own `_map`; arrange it
+    // directly so `onAdd()` runs — the reserved-root refusal is what this pins.
     ctrl._map = { on: vi.fn(), off: vi.fn() };
     expect(() => ctrl.onAdd()).toThrow(/\[ControlIdentity\].*reserved/);
   });

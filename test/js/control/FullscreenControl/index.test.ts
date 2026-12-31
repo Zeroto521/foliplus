@@ -68,6 +68,9 @@ class MockMap {
 
   addControl(ctrl: MountedControl): this {
     this._control = ctrl;
+    // Replicates Leaflet's `Control.addTo`: the control's own `_map` is set to
+    // the map it mounts on. There is no public accessor on L.Control, and the
+    // mock map has to honour the contract the production control relies on.
     ctrl._map = this;
     // Leaflet appends the built control element into the map container — the
     // toggle the test clicks for lives there.

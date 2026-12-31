@@ -7,6 +7,9 @@
   if (!ctrl) return;
   window.__measureCtrl = ctrl;
   window.__measureManager = ctrl.mgr;
+  // Deliberate probe: expose the mounted control's Leaflet map to the browser
+  // test page. L.Control has no public accessor; the page drives map actions
+  // and derives the scoped-storage key from the live map below.
   window.__map = ctrl._map;
   // The record key is `foliplus_<stem>_<map container id>`: the stem is the
   // owner namespace's last segment (componentIdentity derives both from one
