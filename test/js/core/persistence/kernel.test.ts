@@ -776,7 +776,7 @@ describe("persistence kernel", () => {
     );
     // Path writes remain available and compose across the two owners.
     filterOwner.patch([["filter"]], doc => ({ ...doc, filter: 1 }));
-    controlOwner.patch([["visible"]], doc => ({ ...doc, isVisible: true }));
+    controlOwner.patch([["isVisible"]], doc => ({ ...doc, isVisible: true }));
     expect(record.flush()).toBe(true);
     expect(record.read()).toEqual({
       version: 2,
