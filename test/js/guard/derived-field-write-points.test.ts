@@ -340,7 +340,7 @@ const INTENT_MUTATORS = [
   "seedValues",
   "clear",
   "clearValue",
-  "dropRow",
+  "deleteRow",
   "mark",
   "unmark",
   "seedProvenance",

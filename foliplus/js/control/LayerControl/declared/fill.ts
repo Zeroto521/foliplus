@@ -170,7 +170,7 @@ const parseValueDeclaration = (
     return {
       kind: VALUE_KIND.CATEGORY,
       field,
-      method: CONST.FILL_VALUE.METHOD_DEFAULT,
+      method: CONST.FILL_VALUE.METHOD_DEFAULT satisfies CONST.FillValue,
       classes: CLASS_COUNT.DEFAULT,
       scheme: data.scheme,
     };

@@ -101,8 +101,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/ui/listbox/dropdown.ts",
-    line: 350,
-    lines: [350, 408],
+    line: 351,
+    lines: [351, 409],
     reason: "native change listener belongs to the dropdown trigger",
   },
   {

@@ -10,10 +10,10 @@
 // the arc — a closed path — fell back to fill: black and rendered as a solid pie
 // slice with a notch instead of an open ring. Inline presentation attributes have
 // the lowest CSS priority, so a component can still recolor it from CSS.
-import { ICON_CLASS } from "./iconClassName.js";
+import { ICON_CLASS, type IconClass } from "./iconClassName.js";
 
 const ICON_LOADING = `
-  <svg class="${ICON_CLASS.SPIN}" viewBox="0 0 24 24">
+  <svg class="${ICON_CLASS.SPIN satisfies IconClass}" viewBox="0 0 24 24">
     <path fill="none" stroke="currentColor" stroke-width="2.4"
       stroke-linecap="round" d="M21 12a9 9 0 1 1-6.2-8.6"/>
   </svg>`;

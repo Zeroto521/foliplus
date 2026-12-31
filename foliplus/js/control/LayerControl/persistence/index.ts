@@ -12,6 +12,7 @@ import type {
 import {
   DIM,
   INTENT_FIELD,
+  type IntentField,
   type LayerIntentDoc,
   type LayerIntentEntry,
   layerIntentDomainDispose,
@@ -101,7 +102,9 @@ const parseRecord = (doc: LayerIntentDoc | undefined): LayerPersistedRecord => {
   const record = emptyRecord();
   if (!doc) return record;
 
-  record[INTENT_FIELD.RENAMED_NAMES] = { ...doc[INTENT_FIELD.RENAMED_NAMES] };
+  record[INTENT_FIELD.RENAMED_NAMES satisfies IntentField] = {
+    ...doc[INTENT_FIELD.RENAMED_NAMES],
+  };
   for (const [id, entry] of Object.entries(doc[INTENT_FIELD.LAYERS] ?? {})) {
     const state = parseLayerState(entry);
     if (state) record.layers[id] = state;

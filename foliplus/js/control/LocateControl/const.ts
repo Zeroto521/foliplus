@@ -14,4 +14,7 @@ const CLASSES = {
   LOCATING: STATE.LOCATING,
 } as const;
 
+type LocateClass = (typeof CLASSES)[keyof typeof CLASSES];
+
 export { CLASSES, IDENTITY };
+export type { LocateClass };

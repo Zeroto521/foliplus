@@ -11,4 +11,7 @@ const CLASSES = {
   ZOOM_LABEL: "foliplus-scale-zoom-label",
 } as const;
 
+type ScaleControlClass = (typeof CLASSES)[keyof typeof CLASSES];
+
 export { CLASSES, IDENTITY };
+export type { ScaleControlClass };

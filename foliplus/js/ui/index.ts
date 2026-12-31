@@ -34,14 +34,17 @@ export {
 } from "./listbox/optionRow.js";
 export { PANEL_CLASS } from "./className/panel.js";
 export { BUTTON_CLASS } from "./className/button.js";
+export type { ButtonClass } from "./className/button.js";
 export {
   finishPanelReset,
   firstUsableControl,
   syncPanelAction,
 } from "./panel/reset.js";
 export { SCALE_CLASS } from "./className/scale.js";
+export type { ScaleClass } from "./className/scale.js";
 export { FORM_CLASS } from "./className/form.js";
 export { GLYPH_CLASS } from "./className/glyph.js";
+export type { GlyphClass } from "./className/glyph.js";
 export {
   POPUP_OVERLAY_RANK,
   applyOptionRowA11y,
@@ -79,6 +82,7 @@ export { STATE } from "./className/state.js";
 export { CHECKBOX_CLASS } from "./className/checkbox.js";
 export { createCheckbox, setCheckboxState, triStateOf } from "./checkbox.js";
 export { LABEL_CLASS } from "./className/label.js";
+export type { LabelClass } from "./className/label.js";
 export { numberFormatOptions, renderLabelControls } from "./label/labelControl.js";
 export type { LabelStyleValues } from "./label/labelControl.js";
 export { buildClassesRow, buildFieldRow, buildSchemeRow } from "./form/rampForm.js";

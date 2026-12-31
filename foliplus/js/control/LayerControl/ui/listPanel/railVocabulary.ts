@@ -68,6 +68,8 @@ const ROW_KEY_PREFIX = {
   ROLE: "role:",
 } as const;
 
+type RowKeyPrefix = (typeof ROW_KEY_PREFIX)[keyof typeof ROW_KEY_PREFIX];
+
 const RAIL_INTERACTION = {
   REST: "rest",
   HOVER: "hover",
@@ -137,6 +139,8 @@ const RAIL_PUSH = {
   BOTTOM: "bottom",
 } as const;
 
+type RailPush = (typeof RAIL_PUSH)[keyof typeof RAIL_PUSH];
+
 /** Why the reducer cleared a structurally illegal drop target. */
 const RAIL_DROP_REJECTION = {
   SELF: "self",
@@ -167,13 +171,18 @@ const RAIL_ATTRIBUTE = {
   DRAG_FOLDED: "data-foliplus-rail-drag-folded",
 } as const;
 
+type RailAttribute = (typeof RAIL_ATTRIBUTE)[keyof typeof RAIL_ATTRIBUTE];
+
 export type {
+  RailAttribute,
   RailDropRejection,
   RailDropState,
   RailDropZone,
   RailFold,
   RailInteraction,
   RailOccupant,
+  RailPush,
+  RowKeyPrefix,
   RowKind,
 };
 export {

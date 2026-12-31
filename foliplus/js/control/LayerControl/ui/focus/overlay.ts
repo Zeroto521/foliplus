@@ -5,7 +5,7 @@
 // edge. Both overlays ride the same SVG renderer so they share a pane.
 import type { LayerUI } from "../surface.js";
 import { type RectCorners, roundedRectOutline } from "./marqueeShape.js";
-import { FOCUS_Z, PANE_OWNER, walkLeaf } from "#core/layer/index.js";
+import { FOCUS_Z, PANE_OWNER, type PaneOwner, walkLeaf } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 
 /**
@@ -55,7 +55,11 @@ const drawFocusMask = (ui: LayerUI, bounds: L.LatLngBounds): void => {
   // The overlay pane isn't in childPaneSpecs, so ensurePane skips its
   // provisional-z branch; we pin FOCUS_Z.overlay here (idempotent).
   if (!ui.focusController.focusRenderer) {
-    const { pane } = ui.c.panes.ensurePane(CONST.FOCUS_PANE, false, PANE_OWNER.FOCUS);
+    const { pane } = ui.c.panes.ensurePane(
+      CONST.FOCUS_PANE,
+      false,
+      PANE_OWNER.FOCUS satisfies PaneOwner,
+    );
     if (!pane) return;
     pane.classList.add(CONST.CLASSES.FOCUS_PANE);
     pane.style.zIndex = String(FOCUS_Z.overlay);

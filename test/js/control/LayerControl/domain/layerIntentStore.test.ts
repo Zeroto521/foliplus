@@ -104,13 +104,13 @@ describe("LayerIntentStore — get/set/clear/mark/unmark", () => {
     expect(store.ids()).toEqual([]);
   });
 
-  it("dropRow clears style dims + provenance but keeps name/label", () => {
+  it("deleteRow clears style dims + provenance but keeps name/label", () => {
     const store = new LayerIntentStore();
     store.set("a", "visible", false);
     store.set("a", "fillColor", "#0f0");
     store.set("a", "name", "Keep");
     store.set("a", "label", ann());
-    store.dropRow("a");
+    store.deleteRow("a");
     expect(store.get("a", "visible")).toBeUndefined();
     expect(store.get("a", "fillColor")).toBeUndefined();
     expect(store.get("a", "name")).toBe("Keep");
@@ -143,11 +143,11 @@ describe("LayerIntentStore — get/set/clear/mark/unmark", () => {
     expect(store.ids()).toEqual([]);
   });
 
-  it("clearValue / unmark / dropRow on a missing id are no-ops", () => {
+  it("clearValue / unmark / deleteRow on a missing id are no-ops", () => {
     const store = new LayerIntentStore();
     store.clearValue("ghost", "opacity");
     store.unmark("ghost", "opacity");
-    store.dropRow("ghost");
+    store.deleteRow("ghost");
     expect(store.ids()).toEqual([]);
   });
 });

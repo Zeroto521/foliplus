@@ -149,6 +149,8 @@ const GEOJSON = {
   POLYGON: "Polygon",
 } as const;
 
+type GeojsonType = (typeof GEOJSON)[keyof typeof GEOJSON];
+
 /** Mode names. */
 const MEASURE_MODE = {
   MARKER: "marker",
@@ -178,3 +180,4 @@ export {
   GEOJSON,
   MEASURE_MODE,
 };
+export type { GeojsonType };

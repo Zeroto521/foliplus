@@ -1,4 +1,4 @@
-import { CLASSES, IDENTITY } from "./const.js";
+import { CLASSES, IDENTITY, type LocateClass } from "./const.js";
 import { locateMe, removeMarker } from "./logic.js";
 import { coreOwnerNamespace } from "#core/controlIdentity.js";
 import { type ControlInstance, defineControl } from "#core/lifecycle/index.js";
@@ -44,7 +44,7 @@ const LocateControl = defineControl<never, ConfigLocate>({
     const outer = dom.el("div", { class: "leaflet-bar leaflet-control" });
     const container = dom.el("div", { class: PANEL_CLASS.FOLD, parent: outer });
     this.btn = createIconButton({
-      class: `${PANEL_CLASS.TOOL_BTN} ${CLASSES.LOCATE_BTN}`,
+      class: `${PANEL_CLASS.TOOL_BTN} ${CLASSES.LOCATE_BTN satisfies LocateClass}`,
       title: this.translate("title"),
       ariaLabel: this.translate("title"),
       svg: BTN_HTML,

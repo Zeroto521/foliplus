@@ -15,6 +15,7 @@ import {
   type RailFold,
   type RailInteraction,
   type RailOccupant,
+  type RailPush,
   type RowKind,
   railCanContain,
 } from "./railVocabulary.js";
@@ -97,7 +98,7 @@ interface RailRowState {
   hiddenByAncestor: string | null;
   isRaised: boolean;
   /** Neighbor row that carries the insertion-gap push translation. */
-  push: (typeof RAIL_PUSH)[keyof typeof RAIL_PUSH] | null;
+  push: RailPush | null;
   /** Child of a dragged folder branch: derived from the drag source key. */
   isDragFolded: boolean;
   /** #1365 insertion-gap state, derived here so the adapter never re-reads
@@ -413,7 +414,7 @@ const deriveRailRowStates = (
     state.draggedRowKey === null ? null : (byKey.get(state.draggedRowKey) ?? null);
   // The insertion-gap push belongs to the visible sibling sequence of the
   // target's parent, never to DOM neighbors. Hidden rows never take the gap.
-  const pushByKey = new Map<string, (typeof RAIL_PUSH)[keyof typeof RAIL_PUSH]>();
+  const pushByKey = new Map<string, RailPush>();
   const siblingRows = new Map<string | null, RailRow[]>();
   for (const row of rows) {
     if (row.hidden || foldedAncestorOf(row, state.foldedKeys) !== null) {

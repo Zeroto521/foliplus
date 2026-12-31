@@ -12,12 +12,12 @@ import { HINT_DURATION } from "#core/overlay/index.js";
 import { createIconButton, dom } from "#platform/dom.js";
 import { formatNumber } from "#platform/format.js";
 import * as Icons from "#platform/icon.js";
-import { BUTTON_CLASS, PANEL_CLASS } from "#ui/index.js";
+import { BUTTON_CLASS, type ButtonClass, PANEL_CLASS } from "#ui/index.js";
 
 /** Join the shared dot look with a local positioning hook into a full
  *  className. `hollow` / `solid` select the fill variant from button.css. */
 const dotClass = (kind: "hollow" | "solid", hook: string): string =>
-  `${BUTTON_CLASS.DOT} ${kind === "hollow" ? BUTTON_CLASS.DOT_HOLLOW : BUTTON_CLASS.DOT_SOLID} ${hook}`;
+  `${BUTTON_CLASS.DOT satisfies ButtonClass} ${kind === "hollow" ? BUTTON_CLASS.DOT_HOLLOW : BUTTON_CLASS.DOT_SOLID} ${hook}`;
 
 /** Toolbar action button config. */
 interface ToolbarButton {

@@ -1,5 +1,5 @@
 // core/leaflet/glyphSource — the picker's glyph vocabulary and the FontAwesome name syntax.
-import { GLYPH_CLASS } from "#ui/index.js";
+import { GLYPH_CLASS, type GlyphClass } from "#ui/index.js";
 
 // core/leaflet — the picker's glyph vocabulary (relocated from
 // control/LayerControl/ui/style/glyph.ts so core/leaflet/markerIcon can
@@ -217,7 +217,11 @@ const glyphHtml = (
   style = "",
   prefix: string = DEFAULT_GLYPH_PREFIX,
 ): string => {
-  const classes = [GLYPH_CLASS.SHELL, extraClass, glyphClassName(name, prefix)]
+  const classes = [
+    GLYPH_CLASS.SHELL satisfies GlyphClass,
+    extraClass,
+    glyphClassName(name, prefix),
+  ]
     .filter(Boolean)
     .join(" ");
   return `<i class="${classes}"${style ? ` style="${style}"` : ""} aria-hidden="true"></i>`;

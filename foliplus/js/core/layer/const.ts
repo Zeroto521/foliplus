@@ -217,6 +217,8 @@ const PANE_OWNER = {
   FOCUS: "@focus",
 } as const;
 
+type PaneOwner = (typeof PANE_OWNER)[keyof typeof PANE_OWNER];
+
 /** Surface-content kind names — the discriminator vocabulary of
  *  `SurfaceContentOpts` and `SurfaceContentHandle`
  *  ("layers" | "canvas" | "color" | "custom"). Owned by core so
@@ -284,4 +286,4 @@ export {
   UI_INTENT,
   Z_INDEX,
 };
-export type { ContentKind, PaintFace, PaintKind, StyleProvenance };
+export type { ContentKind, PaintFace, PaintKind, PaneOwner, StyleProvenance };
