@@ -8,13 +8,13 @@ import sys
 import tomllib
 from pathlib import Path
 
-from foliplus._config_schema import schema_to_json
+from foliplus._config_schema import serialize_schema_json
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_the_generated_schema_parses() -> None:
-    data = json.loads(schema_to_json())
+    data = json.loads(serialize_schema_json())
     assert data["version"]
     assert "common" in data
     assert "controls" in data

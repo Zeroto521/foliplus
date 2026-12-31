@@ -31,7 +31,7 @@ from foliplus._config_schema import (
     derived_control_schemas,
     render_ts_type,
     resolve_union_branch,
-    schema_to_json,
+    serialize_schema_json,
     validate_shape,
 )
 
