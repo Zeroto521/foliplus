@@ -290,7 +290,7 @@ const registerNode = (
 
 const paintRow = (ui: LayerUI, row: RowModel, node: HTMLElement | null): void => {
   if (!node) return;
-  node.classList.toggle(CONST.CLASSES.FOLDED, row.folded);
+  node.classList.toggle(CONST.CLASSES.FOLDED, row.isFolded);
   node.classList.toggle(CONST.CLASSES.GROUP_FOLDED, row.isHiddenByAncestor);
   if (row.ariaExpanded !== null) {
     const expanded = row.ariaExpanded;

@@ -106,7 +106,7 @@ const firstUsableControl = (root: ParentNode): HTMLElement | null =>
  *  same contract — the two must not drift on "what a disabled action looks
  *  like". */
 interface PanelActionState {
-  disabled: boolean;
+  isDisabled: boolean;
   /** Tooltip while the action can run. */
   enabledTitle: string;
   /** Tooltip while it cannot (nothing to restore / clear). */
@@ -115,20 +115,20 @@ interface PanelActionState {
 
 const syncPanelAction = (
   button: HTMLButtonElement,
-  { disabled, enabledTitle, disabledTitle }: PanelActionState,
+  { isDisabled, enabledTitle, disabledTitle }: PanelActionState,
 ): void => {
-  const title = disabled ? disabledTitle : enabledTitle;
-  const aria = ariaBool(disabled);
+  const title = isDisabled ? disabledTitle : enabledTitle;
+  const aria = ariaBool(isDisabled);
   // A live drag can publish one style change per frame; the DOM writes are
   // cheap but a no-op guard keeps title/aria churn out of the busy path.
   if (
-    button.disabled === disabled &&
+    button.disabled === isDisabled &&
     button.getAttribute("aria-disabled") === aria &&
     button.title === title
   ) {
     return;
   }
-  button.disabled = disabled;
+  button.disabled = isDisabled;
   button.setAttribute("aria-disabled", aria);
   button.title = title;
 };

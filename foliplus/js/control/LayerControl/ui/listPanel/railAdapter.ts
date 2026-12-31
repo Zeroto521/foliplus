@@ -113,7 +113,7 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
       foldAncestorKeys: [],
       depth: 1,
       isLastSibling: true,
-      hidden: false,
+      isHidden: false,
       draggable: false,
       canFold: true,
       canContain: railCanContain(ROW_KIND.ROLE),
@@ -132,7 +132,7 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
           foldAncestorKeys: [roleKey(role)],
           depth: 1,
           isLastSibling: isLast,
-          hidden: false,
+          isHidden: false,
           draggable: true,
           canFold: false,
           canContain: railCanContain(rowKind),
@@ -147,7 +147,7 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
         foldAncestorKeys: [roleKey(role)],
         depth: entry.depth,
         isLastSibling: isLast,
-        hidden: false,
+        isHidden: false,
         draggable: true,
         canFold: isFolderKind(entry.kind),
         // The document descriptor is the capability; the rail policy narrows it
@@ -167,7 +167,7 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
           foldAncestorKeys: [roleKey(role), branchKey],
           depth: branchDepth + 1,
           isLastSibling: memberIndex === memberCount - 1,
-          hidden: false,
+          isHidden: false,
           draggable: true,
           canFold: false,
           canContain: railCanContain(memberKind),
@@ -329,7 +329,7 @@ const syncRailState = (ui: LayerUI): void => {
     interaction = reduceRailInteraction(rows, interaction, {
       type: RAIL_EVENT.SET_FOLD,
       rowKey: row.key,
-      folded: shouldFold,
+      isFolded: shouldFold,
     });
   }
   const owner = surfaceOwnerKey(ui);

@@ -27,10 +27,10 @@ const acquireBringToFrontPatch = (): Release => {
     };
     L.Path.prototype.bringToFront = installedWrapper;
   }
-  let released = false;
+  let isReleased = false;
   return () => {
-    if (released) return;
-    released = true;
+    if (isReleased) return;
+    isReleased = true;
     bringToFrontPatchRefs -= 1;
     if (bringToFrontPatchRefs > 0) return;
     // Never clobber a foreign patch installed while this module held the

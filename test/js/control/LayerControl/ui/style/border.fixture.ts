@@ -205,7 +205,7 @@ export const registerFeatureLayer = (
   installLeafletGlobals();
   manager.registerLayer({ id, name: id, layer: makeFeatureGroup(...leaves) });
   vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-    { name: "count", numeric: true },
+    { name: "count", isNumeric: true },
   ]);
 };
 

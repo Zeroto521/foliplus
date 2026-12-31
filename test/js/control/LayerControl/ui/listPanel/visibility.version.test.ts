@@ -55,7 +55,7 @@ describe("role aggregate version refresh", () => {
     const before = roleAggregates(ui, ROLE.OVERLAY);
     const initialOn = before.on;
 
-    ui.intentStore.setValue("a", INTENT.VISIBLE, false);
+    ui.intentStore.setValue("a", INTENT.IS_VISIBLE, false);
 
     expect(roleAggregates(ui, ROLE.OVERLAY)).toBe(before);
     ui.bumpPanelVersion();

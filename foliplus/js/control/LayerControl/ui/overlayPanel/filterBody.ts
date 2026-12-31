@@ -204,8 +204,8 @@ const renderRangeBody = (
     // The filter's two end values stay visible at all times (not just during
     // a drag/focus). The shared bubble is portaled to the document body, so
     // opting in adds no panel layout; opacity/zoom-range do not opt in.
-    alwaysVisible: true,
-    disabled: dim.range[0] === dim.range[1],
+    isAlwaysVisible: true,
+    isDisabled: dim.range[0] === dim.range[1],
     input: value => deps.write(atomOf(dim.field, value as [number, number])),
     change: value => deps.write(atomOf(dim.field, value as [number, number])),
   });

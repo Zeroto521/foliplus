@@ -207,8 +207,8 @@ class MeasureManager {
   forgetItemLayers(id: string): void {
     return this.parts.filter.forgetItemLayers(this, id);
   }
-  setItemVisible(id: string, visible: boolean): void {
-    return this.parts.filter.setItemVisible(this, id, visible);
+  setItemVisible(id: string, isVisible: boolean): void {
+    return this.parts.filter.setItemVisible(this, id, isVisible);
   }
   applyFilterVisibility(): void {
     return this.parts.filter.applyFilterVisibility(this);
@@ -228,8 +228,8 @@ class MeasureManager {
   requestLabelPlan(): void {
     return this.parts.filter.requestLabelPlan(this);
   }
-  setLabelsVisible(visible: boolean): void {
-    return this.parts.label.setLabelsVisible(this, visible);
+  setLabelsVisible(isVisible: boolean): void {
+    return this.parts.label.setLabelsVisible(this, isVisible);
   }
   setLabelCollide(on: boolean): void {
     return this.parts.label.setLabelCollide(this, on);
@@ -267,7 +267,10 @@ class MeasureManager {
   closeOtherEditOverlays(exceptId: string): void {
     return this.parts.edit.closeOtherEditOverlays(this, exceptId);
   }
-  registerEditDragToggle(toggle: (enabled: boolean) => void, id?: string): () => void {
+  registerEditDragToggle(
+    toggle: (isEnabled: boolean) => void,
+    id?: string,
+  ): () => void {
     return this.parts.edit.registerEditDragToggle(this, toggle, id);
   }
   registerFinalized(cleanup: () => void, id?: string): () => void {
@@ -388,18 +391,18 @@ class MeasureManager {
       }),
       styleApply: patch => {
         const label = patch.label ?? {};
-        let painted = false;
+        let isPainted = false;
         if (typeof label.isShown === "boolean") {
           this.setLabelsVisible(label.isShown);
-          painted = true;
+          isPainted = true;
         }
         if (typeof label.isCollisionAvoided === "boolean") {
           this.setLabelCollide(label.isCollisionAvoided);
-          painted = true;
+          isPainted = true;
         }
         // The announcement is the LayerApi funnel's; the component only
         // reports whether it repainted.
-        return painted;
+        return isPainted;
       },
       // Snapshot taken at construction — Reset restores these, never the
       // live runtime toggles.

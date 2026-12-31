@@ -38,7 +38,7 @@ interface PlacementApplyOpts {
    * Write the bottom offset instead of `top` when the resolved side is above.
    * For a portal whose CSS contract anchors an up-flipped box by its bottom.
    */
-  bottomWhenAbove?: boolean;
+  isBottomWhenAbove?: boolean;
   /** Skip the vertical write for a horizontal-only placement. Defaults to false. */
   writeTop?: boolean;
   /** Clamp the written `top` to at least this value (surface policy, e.g. an edge inset). */
@@ -79,7 +79,7 @@ const applyPlacement = (
     opts.origin === "center" ? placement.left + placement.maxWidth / 2 : placement.left;
   surface.style.left = `${String(left)}px`;
   if (opts.writeTop !== false) {
-    if (opts.bottomWhenAbove && placement.side === SIDE.ABOVE) {
+    if (opts.isBottomWhenAbove && placement.side === SIDE.ABOVE) {
       const bounds = opts.bounds ?? viewportBounds();
       const size = opts.size ?? {
         width: surface.offsetWidth,
@@ -111,7 +111,7 @@ const placeSurface = (surface: HTMLElement, opts: PlaceSurfaceOpts): Placement =
   const {
     anchor,
     origin,
-    bottomWhenAbove,
+    isBottomWhenAbove,
     writeTop,
     minTop,
     bounds,
@@ -133,7 +133,7 @@ const placeSurface = (surface: HTMLElement, opts: PlaceSurfaceOpts): Placement =
   );
   applyPlacement(surface, placement, {
     origin,
-    bottomWhenAbove,
+    isBottomWhenAbove,
     writeTop,
     minTop,
     bounds: measuredBounds,

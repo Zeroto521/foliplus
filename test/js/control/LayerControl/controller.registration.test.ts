@@ -152,7 +152,7 @@ describe("LayerController", () => {
     const removeLayer = vi.fn();
     manager.map.addLayer = addLayer;
     manager.map.removeLayer = removeLayer;
-    manager.intentStore = makeStore({ new1: { visible: false } });
+    manager.intentStore = makeStore({ new1: { isVisible: false } });
     manager.ui = makeDerivedUI({ saveState: vi.fn(), bumpPanelVersion: vi.fn() });
     manager.registerLayer({ id: "new1", name: "New", layer });
 
@@ -168,7 +168,7 @@ describe("LayerController", () => {
     const removeLayer = vi.fn();
     manager.map.addLayer = addLayer;
     manager.map.removeLayer = removeLayer;
-    manager.intentStore = makeStore({ canvas1: { visible: false } });
+    manager.intentStore = makeStore({ canvas1: { isVisible: false } });
     manager.ui = makeDerivedUI({ saveState: vi.fn(), bumpPanelVersion: vi.fn() });
     manager.registerLayer({
       id: "canvas1",
@@ -189,7 +189,7 @@ describe("LayerController", () => {
     const removeLayer = vi.fn();
     manager.map.addLayer = addLayer;
     manager.map.removeLayer = removeLayer;
-    manager.intentStore = makeStore({ new1: { visible: false } });
+    manager.intentStore = makeStore({ new1: { isVisible: false } });
     manager.ui = makeDerivedUI({ saveState: vi.fn(), bumpPanelVersion: vi.fn() });
     manager.registerLayer({ id: "new1", name: "New", layer });
 
@@ -204,7 +204,7 @@ describe("LayerController", () => {
     manager.map.hasLayer.mockReturnValue(false);
     const removeLayer = vi.fn();
     manager.map.removeLayer = removeLayer;
-    manager.intentStore = makeStore({ other: { visible: false } });
+    manager.intentStore = makeStore({ other: { isVisible: false } });
     manager.ui = makeDerivedUI({ saveState: vi.fn(), bumpPanelVersion: vi.fn() });
     manager.registerLayer({ id: "visible1", name: "V", layer });
 

@@ -57,9 +57,9 @@ describe("LayerIntentStore — get/set/clear/mark/unmark", () => {
 
   it("setValue is a half-write (no mark) — setIntent compat", () => {
     const store = new LayerIntentStore();
-    store.setValue("a", "visible", true);
-    expect(store.get("a", "visible")).toBe(true);
-    expect(store.isIntentSet("a", "visible")).toBe(false);
+    store.setValue("a", "isVisible", true);
+    expect(store.get("a", "isVisible")).toBe(true);
+    expect(store.isIntentSet("a", "isVisible")).toBe(false);
   });
 
   it("mark refuses a dimension with no live value", () => {
@@ -106,12 +106,12 @@ describe("LayerIntentStore — get/set/clear/mark/unmark", () => {
 
   it("deleteRow clears style dims + provenance but keeps name/label", () => {
     const store = new LayerIntentStore();
-    store.set("a", "visible", false);
+    store.set("a", "isVisible", false);
     store.set("a", "fillColor", "#0f0");
     store.set("a", "name", "Keep");
     store.set("a", "label", ann());
     store.deleteRow("a");
-    expect(store.get("a", "visible")).toBeUndefined();
+    expect(store.get("a", "isVisible")).toBeUndefined();
     expect(store.get("a", "fillColor")).toBeUndefined();
     expect(store.get("a", "name")).toBe("Keep");
     expect(store.get("a", "label")).toEqual(ann());
@@ -155,28 +155,28 @@ describe("LayerIntentStore — get/set/clear/mark/unmark", () => {
 describe("LayerIntentStore — seed / replace helpers", () => {
   it("seedValues writes bulk values without provenance", () => {
     const store = new LayerIntentStore();
-    store.seedValues("visible", { a: false, b: true });
-    expect(store.get("a", "visible")).toBe(false);
-    expect(store.get("b", "visible")).toBe(true);
+    store.seedValues("isVisible", { a: false, b: true });
+    expect(store.get("a", "isVisible")).toBe(false);
+    expect(store.get("b", "isVisible")).toBe(true);
     expect(store.dumpProvenance()).toEqual({});
   });
 
   it("seedProvenance replaces one id's markers and keeps insertion order", () => {
     const store = new LayerIntentStore();
-    store.seedProvenance("x", ["opacity", "visible"]);
+    store.seedProvenance("x", ["opacity", "isVisible"]);
     store.seedProvenance("x", ["fillColor"]);
     expect(store.dumpProvenance().x).toEqual(["fillColor"]);
   });
 
   it("replaceProvenance swaps the whole provenance axis and prunes empty rows", () => {
     const store = new LayerIntentStore();
-    store.set("a", "visible", true);
+    store.set("a", "isVisible", true);
     store.set("b", "opacity", 0.5);
     store.replaceProvenance({ b: ["opacity"] });
-    expect(store.isIntentSet("a", "visible")).toBe(false);
+    expect(store.isIntentSet("a", "isVisible")).toBe(false);
     expect(store.isIntentSet("b", "opacity")).toBe(true);
     // a's value remains (replaceProvenance only touches provenance)
-    expect(store.get("a", "visible")).toBe(true);
+    expect(store.get("a", "isVisible")).toBe(true);
     // empty provenance on a prunes the row when intent is also empty — here
     // intent still holds `visible`, so the row stays until clearValue.
     expect(store.ids()).toEqual(expect.arrayContaining(["a", "b"]));
@@ -187,13 +187,13 @@ describe("LayerIntentStore — seed / replace helpers", () => {
 
   it("replaceIntents resets values; undefined keys are skipped", () => {
     const store = new LayerIntentStore();
-    store.set("a", "visible", true);
+    store.set("a", "isVisible", true);
     store.set("a", "opacity", 0.2);
     store.replaceIntents({
-      a: { visible: false, name: "N" },
+      a: { isVisible: false, name: "N" },
       b: { fillColor: undefined },
     });
-    expect(store.get("a", "visible")).toBe(false);
+    expect(store.get("a", "isVisible")).toBe(false);
     expect(store.get("a", "opacity")).toBeUndefined();
     expect(store.get("a", "name")).toBe("N");
     expect(store.get("b", "fillColor")).toBeUndefined();
@@ -202,7 +202,7 @@ describe("LayerIntentStore — seed / replace helpers", () => {
 
   it("clearAll empties every row", () => {
     const store = new LayerIntentStore();
-    store.set("a", "visible", true);
+    store.set("a", "isVisible", true);
     store.set("b", "name", "B");
     store.clearAll();
     expect(store.ids()).toEqual([]);
@@ -213,23 +213,23 @@ describe("LayerIntentStore — seed / replace helpers", () => {
   it("ids / intentSetIds / nameEntries reflect the live axes", () => {
     const store = new LayerIntentStore();
     store.setValue("a", "name", "A");
-    store.set("b", "visible", true);
+    store.set("b", "isVisible", true);
     store.setValue("c", "fillColor", "#0f0"); // value, not marked
     expect(store.ids().sort()).toEqual(["a", "b", "c"]);
     expect(store.intentSetIds()).toEqual(["b"]);
     expect(store.nameEntries()).toEqual([["a", "A"]]);
     expect(store.get("missing", "name")).toBeUndefined();
-    expect(store.isIntentSet("missing", "visible")).toBe(false);
+    expect(store.isIntentSet("missing", "isVisible")).toBe(false);
   });
 });
 
 describe("LayerIntentStore — overrides array ↔ Set round-trip", () => {
   const cases: LayerOverride[][] = [
     [],
-    ["visible"],
+    ["isVisible"],
     ["fillColor", "fillOpacity"],
     ["opacity", "zoomRange", "borderColor", "borderWeight"],
-    ["visible", "fillColor", "borderColor", "opacity", "zoomRange"],
+    ["isVisible", "fillColor", "borderColor", "opacity", "zoomRange"],
   ];
 
   for (const arr of cases) {
@@ -250,14 +250,14 @@ describe("LayerIntentStore — overrides array ↔ Set round-trip", () => {
 
   it("array → Set de-duplicates while keeping first-seen order", () => {
     const store = new LayerIntentStore();
-    store.seedProvenance("x", ["opacity", "visible", "opacity"]);
-    expect(store.dumpProvenance().x).toEqual(["opacity", "visible"]);
+    store.seedProvenance("x", ["opacity", "isVisible", "opacity"]);
+    expect(store.dumpProvenance().x).toEqual(["opacity", "isVisible"]);
   });
 });
 
 function sampleValue(ov: LayerOverride): unknown {
   switch (ov) {
-    case "visible":
+    case "isVisible":
       return true;
     case "fillColor":
       return "#ff0000";
@@ -318,14 +318,14 @@ describe("LayerIntentStore — toPersisted ↔ buildLayerStates field-level", ()
   it("preserves provenance insertion order in the overrides array", () => {
     const store = new LayerIntentStore();
     store.setValue("a", "opacity", 0.1);
-    store.setValue("a", "visible", true);
+    store.setValue("a", "isVisible", true);
     store.setValue("a", "zoomRange", [1, 5]);
     store.mark("a", "opacity");
-    store.mark("a", "visible");
+    store.mark("a", "isVisible");
     store.mark("a", "zoomRange");
     expect(store.toPersisted().a.overrides).toEqual([
       "opacity",
-      "visible",
+      "isVisible",
       "zoomRange",
     ]);
   });
@@ -338,8 +338,8 @@ describe("LayerIntentStore — loadFromPersisted ↔ parseLayerState + PARSE_OVE
       renamedNames: { a: "Renamed" },
       layers: {
         a: {
-          overrides: ["visible", "fillColor"],
-          visible: true,
+          overrides: ["isVisible", "fillColor"],
+          isVisible: true,
           // fillColor listed but missing → still seeded as marker? parseLayerState
           // drops such a marker; this asserts the load half for a well-formed entry.
           fillColor: "#123456",
@@ -349,9 +349,9 @@ describe("LayerIntentStore — loadFromPersisted ↔ parseLayerState + PARSE_OVE
     });
     expect(store.get("a", "name")).toBe("Renamed");
     expect(store.get("a", "label")).toEqual(ann({ field: "new" }));
-    expect(store.get("a", "visible")).toBe(true);
+    expect(store.get("a", "isVisible")).toBe(true);
     expect(store.get("a", "fillColor")).toBe("#123456");
-    expect(store.dumpProvenance().a).toEqual(["visible", "fillColor"]);
+    expect(store.dumpProvenance().a).toEqual(["isVisible", "fillColor"]);
   });
 
   it("drops a value whose LIVE check fails even when the marker is present", () => {
@@ -359,24 +359,24 @@ describe("LayerIntentStore — loadFromPersisted ↔ parseLayerState + PARSE_OVE
     store.loadFromPersisted({
       layers: {
         a: {
-          overrides: ["opacity", "visible"],
+          overrides: ["opacity", "isVisible"],
           opacity: asInvalidInput<number>("not-a-number"),
-          visible: true,
+          isVisible: true,
         },
       },
     });
     expect(store.get("a", "opacity")).toBeUndefined();
-    expect(store.get("a", "visible")).toBe(true);
+    expect(store.get("a", "isVisible")).toBe(true);
     // parseLayerState would have dropped the opacity marker already; a
     // well-formed PersistedLayerState never holds this combination. If it
     // does, we still keep the marker (seedProvenance trusts the array) but
     // never restore a non-live value — matching old loadPersistedState.
-    expect(store.dumpProvenance().a).toEqual(["opacity", "visible"]);
+    expect(store.dumpProvenance().a).toEqual(["opacity", "isVisible"]);
   });
 
   it("empty source clears the store", () => {
     const store = new LayerIntentStore();
-    store.set("a", "visible", true);
+    store.set("a", "isVisible", true);
     store.loadFromPersisted({});
     expect(store.ids()).toEqual([]);
   });
@@ -391,7 +391,7 @@ describe("LayerIntentStore — disk-shape equality with the old twin", () => {
     labels: Record<string, unknown>,
   ) => {
     const LIVE: Record<string, (v: unknown) => boolean> = {
-      visible: v => typeof v === "boolean",
+      isVisible: v => typeof v === "boolean",
       fillColor: v => typeof v === "string",
       fillOpacity: v => typeof v === "number",
       borderColor: v => typeof v === "string",
@@ -432,15 +432,15 @@ describe("LayerIntentStore — disk-shape equality with the old twin", () => {
   }> = [
     {
       name: "visible only",
-      intents: { a: { visible: false } },
-      provenance: { a: ["visible"] },
+      intents: { a: { isVisible: false } },
+      provenance: { a: ["isVisible"] },
       labels: {},
     },
     {
       name: "style bundle + name rider",
       intents: {
         a: {
-          visible: true,
+          isVisible: true,
           fillColor: "#ff0000",
           fillOpacity: 0.2,
           borderColor: "#00ff00",
@@ -452,7 +452,7 @@ describe("LayerIntentStore — disk-shape equality with the old twin", () => {
       },
       provenance: {
         a: [
-          "visible",
+          "isVisible",
           "fillColor",
           "fillOpacity",
           "borderColor",
@@ -471,14 +471,14 @@ describe("LayerIntentStore — disk-shape equality with the old twin", () => {
     },
     {
       name: "marker with missing value filtered",
-      intents: { a: { visible: true } },
-      provenance: { a: ["visible", "opacity"] },
+      intents: { a: { isVisible: true } },
+      provenance: { a: ["isVisible", "opacity"] },
       labels: {},
     },
     {
       name: "value without marker not written",
-      intents: { a: { visible: true, opacity: 0.5 } },
-      provenance: { a: ["visible"] },
+      intents: { a: { isVisible: true, opacity: 0.5 } },
+      provenance: { a: ["isVisible"] },
       labels: {},
     },
     {
@@ -490,11 +490,11 @@ describe("LayerIntentStore — disk-shape equality with the old twin", () => {
     {
       name: "multi-layer mix",
       intents: {
-        a: { visible: false },
+        a: { isVisible: false },
         b: { name: "B" },
         c: { fillOpacity: 0 },
       },
-      provenance: { a: ["visible"], c: ["fillOpacity"] },
+      provenance: { a: ["isVisible"], c: ["fillOpacity"] },
       labels: { d: ann() },
     },
   ];
@@ -548,7 +548,7 @@ describe("LayerIntentStore — persistence round-trip matrix (#1029)", () => {
    *  form: a numeric fillValue keeps no "kind" (parseFillValue strips an
    *  explicit "numeric"); a category fillValue keeps its kind. */
   const VALUE: Record<LayerOverride, unknown> = {
-    visible: false,
+    isVisible: false,
     fillColor: "#123456",
     fillOpacity: 0.4,
     fillValue: { field: "count", method: "quantile", scheme: "Blues", classes: 4 },
@@ -611,7 +611,7 @@ describe("LayerIntentStore — persistence round-trip matrix (#1029)", () => {
       // author-declared default stays in force for the omitted dimension while
       // the present one restores — the provenance axis is exactly what keeps
       // "user chose X" apart from "author declared Y".
-      const present: LayerOverride = ov === "visible" ? "opacity" : "visible";
+      const present: LayerOverride = ov === "isVisible" ? "opacity" : "isVisible";
       const store = new LayerIntentStore();
       store.set("x", present, present === "opacity" ? 0.5 : false);
       const persist = new LayerPersistence();

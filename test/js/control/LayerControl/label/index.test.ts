@@ -329,8 +329,8 @@ describe("LabelManager — formatting and fields", () => {
       layerFind: () => group,
     });
     expect(m.collectFields("l1")).toEqual([
-      { name: "name", numeric: false },
-      { name: "count", numeric: true },
+      { name: "name", isNumeric: false },
+      { name: "count", isNumeric: true },
     ]);
   });
 });

@@ -46,7 +46,7 @@ describe("LayerUI keyboard", () => {
       });
     }
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
     // Folded-group state is persisted to localStorage, so a fold from one test
     // would be re-read by the next test's LayerUI constructor and present as
     // already-folded.
@@ -141,7 +141,7 @@ describe("LayerUI keyboard", () => {
       cb.checked = false;
       ui.handleChange(asDouble<Event>({ target: cb }));
 
-      expect(getIntent(ui, "overlay1", "visible")).toBe(false);
+      expect(getIntent(ui, "overlay1", "isVisible")).toBe(false);
       // 3 seeded layers + the color basemap registered by initTypesAndVisibility.
       expect(ui.c.layers.length).toBe(4);
     });
@@ -973,7 +973,7 @@ describe("LayerUI keyboard", () => {
     beforeEach(() => {
       // The style panel renders rows only when the field cache has an entry
       // (same recipe as style.test.ts).
-      seedLabelFields(ui, "overlay1", [{ name: "count", numeric: true }]);
+      seedLabelFields(ui, "overlay1", [{ name: "count", isNumeric: true }]);
     });
 
     it("keeps the drawer open for a press on its own portalled list when a decoy drawer comes first", () => {
@@ -1022,7 +1022,7 @@ describe("LayerUI keyboard", () => {
 
     beforeEach(() => {
       // Seed the field cache so the style panel builds (same recipe as style.test.ts).
-      seedLabelFields(ui, "overlay1", [{ name: "count", numeric: true }]);
+      seedLabelFields(ui, "overlay1", [{ name: "count", isNumeric: true }]);
     });
 
     it("ArrowDown on a range slider steps the thumb and does not move the cursor", () => {

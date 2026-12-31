@@ -205,7 +205,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
       });
 
       vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-        { name: "count", numeric: true },
+        { name: "count", isNumeric: true },
       ]);
 
       expect(readFillRow(ui, "feature1").mode).toBe("original");

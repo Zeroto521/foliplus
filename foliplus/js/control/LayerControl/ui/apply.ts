@@ -235,14 +235,14 @@ const readCarrierShown = (ui: LayerUI, layerInfo: LayerRecord): boolean | null =
 const writeCarrierShown = (
   ui: LayerUI,
   layerInfo: LayerRecord,
-  shown: boolean,
+  isShown: boolean,
 ): boolean => {
   const capability = ui.c.surfaceFor(layerInfo).capabilities.visibility;
   if (capability === CAP_TIER.NATIVE) {
     const layer = layerInfo.layer ?? ui.c.findLayer(layerInfo);
     if (!layer) return false;
-    if (shown === ui.c.map.hasLayer(layer)) return false;
-    if (shown) ui.c.map.addLayer(layer);
+    if (isShown === ui.c.map.hasLayer(layer)) return false;
+    if (isShown) ui.c.map.addLayer(layer);
     else ui.c.map.removeLayer(layer);
     return true;
   }
@@ -250,8 +250,8 @@ const writeCarrierShown = (
     const canvas = layerInfo.canvas;
     if (!canvas) return false;
     const wasHidden = canvas.classList.contains(HIDDEN);
-    canvas.classList.toggle(HIDDEN, !shown);
-    return wasHidden === shown;
+    canvas.classList.toggle(HIDDEN, !isShown);
+    return wasHidden === isShown;
   }
   return false;
 };

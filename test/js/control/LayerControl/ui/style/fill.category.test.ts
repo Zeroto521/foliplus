@@ -152,7 +152,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
       });
 
       vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-        { name: "cat", numeric: false },
+        { name: "cat", isNumeric: false },
       ]);
 
       return { manager, ui, layer };
@@ -337,7 +337,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
       // reference is null, the same late-binding defense the numeric mode uses.
 
       vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-        { name: "count", numeric: true },
+        { name: "count", isNumeric: true },
       ]);
 
       vi.spyOn(ui.c, "findLayer").mockReturnValue(layer);
@@ -401,7 +401,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
       });
 
       vi.spyOn(fixture.manager.ui!.c.label, "collectFields").mockReturnValueOnce([
-        { name: "cat", numeric: false },
+        { name: "cat", isNumeric: false },
       ]);
 
       const leaves = (

@@ -117,7 +117,7 @@ const lookupProblems = (
  *  this order, so a reorder changes the stored array. Pin the historical order
  *  (visible first, then fill, border, opacity, zoomRange, size, icon family). */
 const PERSISTED_ORDER = [
-  "visible",
+  "isVisible",
   "fillColor",
   "fillOpacity",
   "fillValue",
@@ -187,10 +187,10 @@ describe("dimension registry table", () => {
   it("has one row per DIM key plus the non-panel dimensions", () => {
     const keys = tableKeys();
     expect(new Set(keys).size).toBe(keys.length);
-    expect(keys.filter(key => key !== "visible" && key !== "name").sort()).toEqual(
+    expect(keys.filter(key => key !== "isVisible" && key !== "name").sort()).toEqual(
       Object.values(DIM).sort(),
     );
-    expect(keys.filter(key => key === "visible")).toHaveLength(1);
+    expect(keys.filter(key => key === "isVisible")).toHaveLength(1);
     expect(keys.filter(key => key === "name")).toHaveLength(1);
     expect(keys).toHaveLength(11);
   });
@@ -200,14 +200,14 @@ describe("dimension registry table", () => {
     // both fail here. Compared sorted because the table's declared order is
     // visible-first, not DIM order.
     expect([...DIMENSION_REGISTRY.map(row => row.key)].sort()).toEqual(
-      [...Object.values(DIM), "visible", "name"].sort(),
+      [...Object.values(DIM), "isVisible", "name"].sort(),
     );
   });
 
   it("turns RED on a deleted row and on a ghost row", () => {
     // Pure projection: the two injections never touch the real table.
     const problems = (keys: readonly string[]): string[] => {
-      const expected = new Set<string>([...Object.values(DIM), "visible", "name"]);
+      const expected = new Set<string>([...Object.values(DIM), "isVisible", "name"]);
       const actual = new Set(keys);
       return [
         ...[...expected].filter(key => !actual.has(key)).map(key => `missing ${key}`),
@@ -299,7 +299,7 @@ describe("control-side table and descriptors", () => {
     expect(STYLE_DIM_TABLE).toHaveLength(9);
     // Every DIM key the table declares is a panel row in the control table.
     for (const key of tableKeys()) {
-      if (key === "visible" || key === "name") continue;
+      if (key === "isVisible" || key === "name") continue;
       expect(
         STYLE_DIM_TABLE.some(spec => spec.key === key),
         key,
@@ -784,7 +784,7 @@ describe("dimension read contract", () => {
       read: "read" in row ? row.read : undefined,
     }));
   const SEAMS: Record<string, string> = {
-    visible: "visibilityOf",
+    isVisible: "visibilityOf",
     fill: "fillOf",
     border: "borderOf",
     opacity: "opacityOf",

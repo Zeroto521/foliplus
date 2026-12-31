@@ -89,7 +89,7 @@ describe("filterRuntime - one filter-change notification", () => {
     register(runtime, "p", hostOf());
     expect(runtime.dispatchFilter(filter("p", RANGE), alwaysExists)).toEqual({
       ok: true,
-      changed: true,
+      isChanged: true,
     });
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenLastCalledWith(

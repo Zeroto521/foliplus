@@ -61,7 +61,7 @@ describe("createLayerDocFilterAdapter", () => {
             },
           },
           // A layer with no filter slots contributes nothing.
-          b: { overrides: ["visible"], visible: false },
+          b: { overrides: ["isVisible"], isVisible: false },
         },
       });
 
@@ -78,7 +78,7 @@ describe("createLayerDocFilterAdapter", () => {
 
       seed({
         renamedNames: { a: "A2" },
-        layers: { a: { overrides: ["visible"], visible: false } },
+        layers: { a: { overrides: ["isVisible"], isVisible: false } },
       });
       expect(makeDoc().read()).toBeUndefined();
     });
@@ -157,7 +157,7 @@ describe("createLayerDocFilterAdapter", () => {
       seed({
         renamedNames: { a: "A2" },
         layers: {
-          a: { overrides: ["visible"], visible: false },
+          a: { overrides: ["isVisible"], isVisible: false },
           b: {
             overrides: [],
             label: { isShown: true, field: "name", format: "auto" },
@@ -171,8 +171,8 @@ describe("createLayerDocFilterAdapter", () => {
       // Flushed synchronously: the record is on disk before the call returns.
       expect((storedIntent() as { layers: unknown }).layers).toEqual({
         a: {
-          overrides: ["visible"],
-          visible: false,
+          overrides: ["isVisible"],
+          isVisible: false,
           filter: { generic: { value: ATOM, owned: true } },
         },
         b: {
@@ -190,15 +190,15 @@ describe("createLayerDocFilterAdapter", () => {
       layerIntentDomainOf(map, CONTROL_WRITER).patch(
         [
           ["layers", "a", "overrides"],
-          ["layers", "a", "visible"],
+          ["layers", "a", "isVisible"],
         ],
-        () => ({ layers: { a: { overrides: ["visible"], visible: false } } }),
+        () => ({ layers: { a: { overrides: ["isVisible"], isVisible: false } } }),
       );
       makeDoc().write({ a: { generic: intent(ATOM) } }, "a");
 
       expect((storedIntent() as { layers: Record<string, unknown> }).layers.a).toEqual({
-        overrides: ["visible"],
-        visible: false,
+        overrides: ["isVisible"],
+        isVisible: false,
         filter: { generic: { value: ATOM, owned: true } },
       });
     });
@@ -291,10 +291,10 @@ describe("createLayerDocFilterAdapter", () => {
       // filter patch reads and writes: the queue keeps the submission order,
       // and the two owners declare disjoint paths, so neither is isolated.
       layerIntentDomainOf(map, CONTROL_WRITER).patch(
-        [["renamedNames"], ["layers", "a", "overrides"], ["layers", "a", "visible"]],
+        [["renamedNames"], ["layers", "a", "overrides"], ["layers", "a", "isVisible"]],
         () => ({
           renamedNames: { a: "A2" },
-          layers: { a: { overrides: ["visible"], visible: false } },
+          layers: { a: { overrides: ["isVisible"], isVisible: false } },
         }),
       );
       makeDoc().write({ onlyFilter: { generic: intent(ATOM) } }, "onlyFilter");
@@ -304,7 +304,7 @@ describe("createLayerDocFilterAdapter", () => {
         layers: Record<string, unknown>;
       };
       expect(stored.renamedNames).toEqual({ a: "A2" });
-      expect(stored.layers.a).toEqual({ overrides: ["visible"], visible: false });
+      expect(stored.layers.a).toEqual({ overrides: ["isVisible"], isVisible: false });
       expect(stored.layers.onlyFilter).toEqual({
         filter: { generic: { value: ATOM, owned: true } },
       });

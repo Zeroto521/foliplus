@@ -12,7 +12,7 @@ const input = (
   mapMin: 0,
   mapMax: 18,
   zoom: 10,
-  focused: false,
+  isFocused: false,
   ...overrides,
 });
 
@@ -48,11 +48,11 @@ describe("visibility policy", () => {
   });
 
   it("suspends the range gate while focused", () => {
-    expect(composeVisibilityPolicy(input({ focused: true, storedRange: [1, 2] }))).toBe(
-      true,
-    );
     expect(
-      composeVisibilityPolicy(input({ focused: false, storedRange: [1, 2] })),
+      composeVisibilityPolicy(input({ isFocused: true, storedRange: [1, 2] })),
+    ).toBe(true);
+    expect(
+      composeVisibilityPolicy(input({ isFocused: false, storedRange: [1, 2] })),
     ).toBe(false);
   });
 

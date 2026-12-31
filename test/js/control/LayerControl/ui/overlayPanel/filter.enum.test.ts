@@ -627,8 +627,8 @@ describe("LayerUI filter panel", () => {
       kept: 10,
       total: 10,
       fields: [
-        { value: "mag", label: "mag", numeric: true },
-        { value: "kind", label: "kind", numeric: false },
+        { value: "mag", label: "mag", isNumeric: true },
+        { value: "kind", label: "kind", isNumeric: false },
       ],
     });
     const openMulti = (): HTMLElement => {

@@ -13,7 +13,7 @@ const makeCtx = () => canvasContextDouble();
 const placed = (text: string, box = { x: 10, y: 20, w: 40, h: 12 }): PlannedLabel => ({
   id: text,
   text,
-  atPoint: true,
+  isAtPoint: true,
   priority: 50,
   anchor: { x: 0, y: 0 },
   box,

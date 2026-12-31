@@ -489,7 +489,7 @@ it("an attach whose replay destroys the control leaves no panel behind", () => {
   // future continuation that does not tolerate it would surface here.
   let initSpy: ReturnType<typeof vi.spyOn> | null = null;
   const { manager, ui } = initFixture({
-    seed: { layers: { overlay1: { overrides: ["visible"], visible: false } } },
+    seed: { layers: { overlay1: { overrides: ["isVisible"], isVisible: false } } },
     beforeAttach: (m, u) => {
       initSpy = vi.spyOn(u, "initTypesAndVisibility");
       u.events.on(EVENTS.LAYER_SHOWN_CHANGED, () => {
@@ -536,8 +536,8 @@ it("a control-attached re-run announces after the label replay has landed", () =
   // Same boundary on the re-run path: a later component attaching re-triggers
   // the init pass, and the label replay is part of that pass.
   const { ui, manager } = oneOverlay();
-  setIntent(ui, "overlay1", "visible", false);
-  ui.intentStore.seedProvenance("overlay1", ["visible"]);
+  setIntent(ui, "overlay1", "isVisible", false);
+  ui.intentStore.seedProvenance("overlay1", ["isVisible"]);
   const labelSpy = vi.spyOn(ui, "applyStyleLabelState");
 
   let labelsAtDelivery: number | null = null;

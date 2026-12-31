@@ -253,7 +253,7 @@ describe("mode resolution contract — fill side (Section B: migration criteria)
     };
     const ui = makeDerivedUI({
       c: {
-        label: { collectFields: () => [{ name: "score", numeric: true }] },
+        label: { collectFields: () => [{ name: "score", isNumeric: true }] },
         layerRegistry: new Map([["overlay1", { id: "overlay1", layer }]]),
         findLayer: () => layer,
       },
@@ -292,7 +292,7 @@ describe("mode resolution contract — fill side (Section B: migration criteria)
     };
     const ui = makeDerivedUI({
       c: {
-        label: { collectFields: () => [{ name: "score", numeric: true }] },
+        label: { collectFields: () => [{ name: "score", isNumeric: true }] },
         layerRegistry: new Map([["overlay1", { id: "overlay1", layer }]]),
         findLayer: () => layer,
       },

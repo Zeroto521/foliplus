@@ -25,16 +25,16 @@ describe("collectLabelFields", () => {
     ]);
 
     expect(fields).toEqual([
-      { name: "name", numeric: false },
-      { name: "count", numeric: true },
-      { name: "share", numeric: false },
+      { name: "name", isNumeric: false },
+      { name: "count", isNumeric: true },
+      { name: "share", isNumeric: false },
     ]);
   });
 
   it("upgrades the type when a later leaf carries the number", () => {
     const fields = collectLabelFields([leaf({ value: "n/a" }), leaf({ value: 12.5 })]);
 
-    expect(fields).toEqual([{ name: "value", numeric: true }]);
+    expect(fields).toEqual([{ name: "value", isNumeric: true }]);
   });
 
   it("keeps the earlier type when a later leaf carries null", () => {
@@ -42,7 +42,7 @@ describe("collectLabelFields", () => {
     // an already-seen key must not downgrade what the first leaf established.
     const fields = collectLabelFields([leaf({ value: 12.5 }), leaf({ value: null })]);
 
-    expect(fields).toEqual([{ name: "value", numeric: true }]);
+    expect(fields).toEqual([{ name: "value", isNumeric: true }]);
   });
 
   it("ignores leaves without feature.properties", () => {
@@ -50,7 +50,7 @@ describe("collectLabelFields", () => {
     // feature; they must not contribute a field.
     const fields = collectLabelFields([leaf(), leaf({ only: 1 }), leaf()]);
 
-    expect(fields).toEqual([{ name: "only", numeric: true }]);
+    expect(fields).toEqual([{ name: "only", isNumeric: true }]);
   });
 
   it("returns [] for a layer with no properties", () => {
@@ -123,8 +123,8 @@ describe("hasLabelField", () => {
 
 describe("isNumericField", () => {
   const fields = [
-    { name: "label", numeric: false },
-    { name: "count", numeric: true },
+    { name: "label", isNumeric: false },
+    { name: "count", isNumeric: true },
   ];
 
   it("reads the sampled type", () => {
@@ -144,9 +144,9 @@ describe("resolveSelectedField falls back to the default field", () => {
   it("prefers the first numeric field", () => {
     expect(
       resolveSelectedField("missing", [
-        { name: "name", numeric: false },
-        { name: "count", numeric: true },
-        { name: "share", numeric: true },
+        { name: "name", isNumeric: false },
+        { name: "count", isNumeric: true },
+        { name: "share", isNumeric: true },
       ]),
     ).toBe("count");
   });
@@ -154,8 +154,8 @@ describe("resolveSelectedField falls back to the default field", () => {
   it("falls back to the first field when nothing is numeric", () => {
     expect(
       resolveSelectedField("missing", [
-        { name: "name", numeric: false },
-        { name: "note", numeric: false },
+        { name: "name", isNumeric: false },
+        { name: "note", isNumeric: false },
       ]),
     ).toBe("name");
   });
@@ -167,8 +167,8 @@ describe("resolveSelectedField falls back to the default field", () => {
 
 describe("resolveSelectedField", () => {
   const fields = [
-    { name: "name", numeric: false },
-    { name: "count", numeric: true },
+    { name: "name", isNumeric: false },
+    { name: "count", isNumeric: true },
   ];
 
   it("keeps a choice the layer still offers", () => {

@@ -154,7 +154,7 @@ describe("genericFilterModel — enum dimensions", () => {
         isTruncated: false,
       },
     ]);
-    expect(model!.fields).toEqual([{ value: "kind", label: "kind", numeric: false }]);
+    expect(model!.fields).toEqual([{ value: "kind", label: "kind", isNumeric: false }]);
   });
 
   it("offers numeric fields before enum fields in the picker", () => {
@@ -185,8 +185,8 @@ describe("genericFilterModel — enum dimensions", () => {
     expect(model!.dimensions[0]).toMatchObject({ kind: "range", field: "mag" });
     expect(model!.dimensions[1]).toMatchObject({ kind: "enum", field: "kind" });
     expect(model!.fields).toEqual([
-      { value: "mag", label: "mag", numeric: true },
-      { value: "kind", label: "kind", numeric: false },
+      { value: "mag", label: "mag", isNumeric: true },
+      { value: "kind", label: "kind", isNumeric: false },
     ]);
   });
 
@@ -231,7 +231,7 @@ describe("genericFilterModel — enum dimensions", () => {
     });
     // Numeric fields stay empty: the enumeration alone must carry the gate.
     expect(manager.genericFilterModel("overlay1")!.fields).toEqual([
-      { value: "kind", label: "kind", numeric: false },
+      { value: "kind", label: "kind", isNumeric: false },
     ]);
     expect(manager.hasFilterFields("overlay1")).toBe(true);
   });

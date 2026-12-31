@@ -22,10 +22,10 @@ describe("dragSession", () => {
   it("ends on the explicit release, exactly once", () => {
     const onEnd = vi.fn();
     const session = start(onEnd);
-    expect(session.active).toBe(true);
+    expect(session.isActive).toBe(true);
 
     session.end();
-    expect(session.active).toBe(false);
+    expect(session.isActive).toBe(false);
     expect(onEnd).toHaveBeenCalledTimes(1);
 
     // A release that arrives twice (pointerup plus a late lostpointercapture)
@@ -40,7 +40,7 @@ describe("dragSession", () => {
 
     window.dispatchEvent(new Event("blur"));
 
-    expect(session.active).toBe(false);
+    expect(session.isActive).toBe(false);
     expect(onEnd).toHaveBeenCalledTimes(1);
   });
 
@@ -51,7 +51,7 @@ describe("dragSession", () => {
     window.dispatchEvent(new Event("blur"));
     window.dispatchEvent(new Event("blur"));
 
-    expect(session.active).toBe(false);
+    expect(session.isActive).toBe(false);
     expect(onEnd).toHaveBeenCalledTimes(1);
   });
 
@@ -90,7 +90,7 @@ describe("dragSession", () => {
 
     expect(session.track({ buttons: 0 })).toBe(false);
     expect(onEnd).toHaveBeenCalledTimes(1);
-    expect(session.active).toBe(false);
+    expect(session.isActive).toBe(false);
   });
 
   it("does not read a missing buttons value as a release", () => {

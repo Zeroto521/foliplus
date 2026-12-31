@@ -624,7 +624,7 @@ describe("kind descriptor owns the kind faces", () => {
         kind: ORDER_KIND.LAYER,
         tombstone: true,
       }),
-    ).toEqual({ hidden: true });
+    ).toEqual({ isHidden: true });
     expect(
       ORDER_KIND_DESCRIPTOR[ORDER_KIND.FOLDER].projectRow({
         kind: ORDER_KIND.FOLDER,
@@ -832,7 +832,7 @@ describe("descriptor faces agree with the resolve projection", () => {
       expect(face).toEqual(
         row.kind === ORDER_KIND.LAYER
           ? doc.nodes[row.key]?.tombstone === true
-            ? { hidden: true }
+            ? { isHidden: true }
             : {}
           : row.name === undefined
             ? {}

@@ -3,7 +3,7 @@
 // focused, hidden, destroyed, running, ...) is RED and must be renamed to
 // isX / hasX / canX.
 //
-// Rule (the lead ruling): bare adjectives and past participles are NOT exempt.
+// Rule: bare adjectives and past participles are NOT exempt.
 // A boolean-semantic declaration — a variable, a parameter, a
 // class field or an interface/type-literal member whose type is boolean or
 // whose initializer is a true/false literal — whose name does not start with
@@ -12,12 +12,11 @@
 // span, toWgs84, ...) is NOT a bare adjective and is never flagged.
 //
 // Scope: the naming-rule production domains. The control/**, ui/** and
-// core/layer/** naming batches are owned by sibling naming PRs (lead-assigned,
-// 2026-12-30), so those directories are exempt here and burn down under their
-// own guards; config-schema.ts is the generated CONFIG wire contract
-// (snake_case by design, pinned by config-contract-keys) and is exempt at file
-// level. Widen the scope (drop the directory exemption) once the sibling
-// batches land.
+// core/layer/** directory exemptions (the sibling naming batches) were
+// dropped in 2026-12-31 and their bare-adjective bools burned down, so this
+// guard now scans the whole production tree; config-schema.ts is the generated
+// CONFIG wire contract (snake_case by design, pinned by config-contract-keys)
+// and is exempt at file level.
 //
 // The remaining bare-adjective bools are a burn-down allowlist: one row per
 // (file, name) with the exact declaration count and a reason. A row that
@@ -36,16 +35,7 @@ const ROOT = process.cwd();
  *  payload (pinned by config-contract-keys), not a JS naming choice. */
 const EXEMPT_FILES = new Set(["foliplus/js/config-schema.ts"]);
 
-/** Naming batches owned by sibling PRs (lead-assigned, 2026-12-30): these
- *  directories shrink under their own naming guards and are out of scope here. */
-const EXEMPT_DIRS = [
-  "foliplus/js/control/",
-  "foliplus/js/ui/",
-  "foliplus/js/core/layer/",
-];
-
-const isExempt = (file: string): boolean =>
-  EXEMPT_FILES.has(file) || EXEMPT_DIRS.some(dir => file.startsWith(dir));
+const isExempt = (file: string): boolean => EXEMPT_FILES.has(file);
 
 // ── predicate ─────────────────────────────────────────────────────────────────
 
@@ -250,46 +240,10 @@ const bareCounts = (sources: ReadonlyMap<string, string>): Map<string, number> =
  *  bare-adjective bool is RED, so the table can only shrink. Reasons are
  *  >= 20 characters (auditable). */
 const ALLOWLIST: Readonly<Record<string, { count: number; reason: string }>> = {
-  "foliplus/js/core/controlIdentity.ts:active": {
-    count: 1,
-    reason:
-      "OwnerHandle.active public owner-contract field, read by owner-capability consumers",
-  },
-  "foliplus/js/core/event/producer.ts:active": {
-    count: 2,
-    reason: "ControlEventProducer.active public getter plus its closure backing field",
-  },
-  "foliplus/js/core/event/type.ts:visible": {
-    count: 1,
-    reason:
-      "LayerVisibilityIntentCh payload contract field, emitted across the event boundary",
-  },
   "foliplus/js/core/interaction/suspend.ts:interactive": {
     count: 1,
     reason:
       "L.LayerOptions.interactive Leaflet external type member, not our declaration",
-  },
-  "foliplus/js/core/label/labelField.ts:numeric": {
-    count: 1,
-    reason:
-      "LabelField.numeric exported interface field consumed cross-domain (label + heatmap)",
-  },
-  "foliplus/js/core/overlay/hint.ts:destroyed": {
-    count: 1,
-    reason: "HintManager backing field behind the compliant isDestroyed getter",
-  },
-  "foliplus/js/core/overlay/overlayRegistry.ts:destroyed": {
-    count: 1,
-    reason:
-      "OverlayRegistryImpl backing field behind the compliant isDestroyed() method",
-  },
-  "foliplus/js/platform/dragSession.ts:active": {
-    count: 2,
-    reason: "DragSession.active public contract field plus its closure backing field",
-  },
-  "foliplus/js/platform/timer.ts:disposed": {
-    count: 1,
-    reason: "Timers backing field behind the compliant isDisposed getter",
   },
 };
 

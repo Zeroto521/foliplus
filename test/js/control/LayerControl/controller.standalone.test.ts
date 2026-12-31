@@ -87,7 +87,7 @@ describe("LayerApi filter runtime across standalone and LayerController", () => 
             source: "points",
             value: USER_RANGE,
           }),
-        ).toEqual({ ok: true, changed: true });
+        ).toEqual({ ok: true, isChanged: true });
         expect(standalone.getFilterValue("overlay1", "points")).toEqual(USER_RANGE);
       },
     });
@@ -113,7 +113,7 @@ describe("LayerApi filter runtime across standalone and LayerController", () => 
         source: "points",
         value: NEXT_RANGE,
       }),
-    ).toEqual({ ok: true, changed: true });
+    ).toEqual({ ok: true, isChanged: true });
     expect(standalone.getFilterValue("overlay1", "points")).toEqual(NEXT_RANGE);
     expect(applied[applied.length - 1]).toEqual(NEXT_RANGE);
     expect(

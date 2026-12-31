@@ -89,7 +89,7 @@ const makeHost = (overrides: Partial<FilterSourceHost> = {}): FilterSourceHost =
   publish: vi.fn(),
   dimensions: () => [{ kind: "range", field: "score", range: [0, 10], step: 1 }],
   counts: () => ({ kept: 3, total: 10 }),
-  fields: () => [{ value: "score", label: "score", numeric: true }],
+  fields: () => [{ value: "score", label: "score", isNumeric: true }],
   ...overrides,
 });
 
@@ -155,7 +155,7 @@ describe("filterRuntime — host lifecycle", () => {
       filter: RANGE,
       kept: 3,
       total: 10,
-      fields: [{ value: "score", label: "score", numeric: true }],
+      fields: [{ value: "score", label: "score", isNumeric: true }],
     });
     expect(Object.isFrozen(model)).toBe(true);
     expect("onField" in model).toBe(false);
@@ -197,7 +197,7 @@ describe("filterRuntime — host lifecycle", () => {
         { kind: "filter", id: "L1", source: "p", value: RANGE },
         alwaysExists,
       ),
-    ).toEqual({ ok: true, changed: true });
+    ).toEqual({ ok: true, isChanged: true });
     const stored = runtime.getFilter("L1", "p")!;
     expect(stored).toBe(mutable);
     expect(Object.isFrozen(stored)).toBe(true);
@@ -222,7 +222,7 @@ describe("filterRuntime — host lifecycle", () => {
         options: [{ value: "a", label: "A" }],
       },
     ];
-    const fields = [{ value: "score", label: "score", numeric: true }];
+    const fields = [{ value: "score", label: "score", isNumeric: true }];
     runtime.registerFilterHost(
       registration(
         "L1",
@@ -378,7 +378,7 @@ describe("filterRuntime — host lifecycle", () => {
         { kind: "filter", id: "L1", source: "p", value: RANGE },
         alwaysExists,
       ),
-    ).toEqual({ ok: true, changed: true });
+    ).toEqual({ ok: true, isChanged: true });
     const releaseSecond = runtime.registerFilterHost(registration("L1", "p", second));
     expect(runtime.getFilter("L1", "p")).toBe(RANGE);
     expect(onError.mock.calls[0]?.[0]).toBe(LAYER_REASON.filter.HOST_CONFLICT);
@@ -458,7 +458,7 @@ describe("filterRuntime — dispatch filter commands", () => {
         { kind: "filter", id: "L1", source: "p", value: RANGE },
         alwaysExists,
       ),
-    ).toEqual({ ok: true, changed: true });
+    ).toEqual({ ok: true, isChanged: true });
     expect(host.normalize).toHaveBeenCalledWith(RANGE);
     expect(host.invalidate).toHaveBeenCalledTimes(1);
     expect(host.apply).toHaveBeenCalledWith(USER_RANGE);
@@ -471,7 +471,7 @@ describe("filterRuntime — dispatch filter commands", () => {
         { kind: "filter", id: "L1", source: "p", value: RANGE },
         alwaysExists,
       ),
-    ).toEqual({ ok: true, changed: false });
+    ).toEqual({ ok: true, isChanged: false });
     expect(host.apply).toHaveBeenCalledTimes(1);
   });
 
@@ -489,7 +489,7 @@ describe("filterRuntime — dispatch filter commands", () => {
         { kind: "filter", id: "L1", source: "p", value: ENUM },
         alwaysExists,
       ),
-    ).toEqual({ ok: true, changed: true });
+    ).toEqual({ ok: true, isChanged: true });
     expect(runtime.getFilterSlot("L1", "p")?.intentOwned).toBe(true);
     expect(runtime.getFilter("L1", "p")).toBe(ENUM);
     // Clearing back to the declaration value is a no-op only when nothing is owned.
@@ -498,7 +498,7 @@ describe("filterRuntime — dispatch filter commands", () => {
         { kind: "filter", id: "L1", source: "p", value: ENUM },
         alwaysExists,
       ),
-    ).toEqual({ ok: true, changed: false });
+    ).toEqual({ ok: true, isChanged: false });
   });
 
   it("accepts the legal undefined value as a clear on a declared slot", () => {
@@ -510,7 +510,7 @@ describe("filterRuntime — dispatch filter commands", () => {
         { kind: "filter", id: "L1", source: "p", value: undefined },
         alwaysExists,
       ),
-    ).toEqual({ ok: true, changed: true });
+    ).toEqual({ ok: true, isChanged: true });
     expect(runtime.getFilter("L1", "p")).toBeUndefined();
     expect(runtime.getFilterSlot("L1", "p")?.intentOwned).toBe(true);
   });
@@ -524,7 +524,7 @@ describe("filterRuntime — dispatch filter commands", () => {
         { kind: "filter", id: "L1", source: "p", value: RANGE },
         neverExists,
       ),
-    ).toEqual({ ok: true, changed: true });
+    ).toEqual({ ok: true, isChanged: true });
     expect(runtime.getFilter("L1", "p")).toBe(RANGE);
     expect(host.apply).toHaveBeenCalledWith(RANGE);
   });
@@ -557,7 +557,7 @@ describe("filterRuntime — dispatch filter commands", () => {
         { kind: "filterRevalidate", id: "L1", source: "p" },
         alwaysExists,
       ),
-    ).toEqual({ ok: true, changed: false });
+    ).toEqual({ ok: true, isChanged: false });
   });
 
   it("clears declaration-only layers on whole-layer reset without calling host callbacks", () => {
@@ -710,7 +710,7 @@ describe("filterRuntime — dispatch filter commands", () => {
         },
         alwaysExists,
       ),
-    ).toEqual({ ok: true, changed: true });
+    ).toEqual({ ok: true, isChanged: true });
   });
 
   it("persists the canonical value the read gate returns (one schema, both sides)", () => {
@@ -744,7 +744,7 @@ describe("filterRuntime — dispatch filter commands", () => {
           },
           alwaysExists,
         ),
-      ).toEqual({ ok: true, changed: true });
+      ).toEqual({ ok: true, isChanged: true });
       expect(record?.L1?.["dynamic:p"]?.value).toEqual(stored);
     }
   });
@@ -767,7 +767,7 @@ describe("filterRuntime — dispatch filter commands", () => {
         { kind: "filter", id: "L1", source: "p", value: chain(DEPTH_CAP) },
         alwaysExists,
       ),
-    ).toEqual({ ok: true, changed: true });
+    ).toEqual({ ok: true, isChanged: true });
     expect(
       runtime.dispatchFilter(
         { kind: "filter", id: "L1", source: "p", value: chain(DEPTH_CAP + 1) },
@@ -920,7 +920,7 @@ describe("filterRuntime — dispatch filter commands", () => {
         { kind: "filterRevalidate", id: "L1", source: "p" },
         alwaysExists,
       ),
-    ).toEqual({ ok: true, changed: true });
+    ).toEqual({ ok: true, isChanged: true });
     expect(host.revalidate).toHaveBeenCalledWith(RANGE);
     expect(runtime.getFilter("L1", "p")).toBe(USER_RANGE);
     // A declaration-only slot gets its declaration updated in memory.
@@ -929,7 +929,7 @@ describe("filterRuntime — dispatch filter commands", () => {
         { kind: "filterRevalidate", id: "L1", source: "p" },
         alwaysExists,
       ),
-    ).toEqual({ ok: true, changed: false });
+    ).toEqual({ ok: true, isChanged: false });
     // A host without a revalidate hook is a no-op success.
     runtime.registerFilterHost(
       registration("L1", "q", makeHost({ revalidate: undefined })),
@@ -939,7 +939,7 @@ describe("filterRuntime — dispatch filter commands", () => {
         { kind: "filterRevalidate", id: "L1", source: "q" },
         alwaysExists,
       ),
-    ).toEqual({ ok: true, changed: false });
+    ).toEqual({ ok: true, isChanged: false });
     // The default branch rejects unknown commands defensively.
     expect(
       runtime.dispatchFilter(

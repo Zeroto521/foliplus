@@ -29,7 +29,7 @@ describe("LayerUI style panel", () => {
     restoreBubble();
     ({ manager, ui, map } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
     window.localStorage.removeItem(CONST.STORAGE.KEY);
     // Seed the field cache for overlay1 so the panel builds: collectFields
     // walks the layer's leaves, and the fixture's data layer has none. `count`
@@ -38,7 +38,7 @@ describe("LayerUI style panel", () => {
     const realCollect = ui.c.label.collectFields.bind(ui.c.label);
     vi.spyOn(ui.c.label, "collectFields").mockImplementation(layerId =>
       layerId === "overlay1"
-        ? [{ name: "count", numeric: true }]
+        ? [{ name: "count", isNumeric: true }]
         : realCollect(layerId),
     );
     // The Label section's gate is the surface's label capability — a
@@ -267,7 +267,7 @@ describe("LayerUI style panel", () => {
     li.layer = labelableLeaf();
     invalidateFieldCache(ui, "growing");
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "count", numeric: true },
+      { name: "count", isNumeric: true },
     ]);
     ui.openStylePanel("growing");
     expect(panelOf(item)!.querySelector(".foliplus-style-toggle-input")).not.toBeNull();
@@ -286,7 +286,7 @@ describe("LayerUI style panel", () => {
     const a = findItem(ui, "overlay1");
     invalidateFieldCache(ui, "base1");
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "name", numeric: false },
+      { name: "name", isNumeric: false },
     ]);
     const b = findItem(ui, "base1");
 
@@ -683,7 +683,7 @@ describe("LayerUI style panel", () => {
   it("shows auto for a persisted config with no format", () => {
     invalidateFieldCache(ui, "overlay1");
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "count", numeric: true },
+      { name: "count", isNumeric: true },
     ]);
     manager.label.setConfig("overlay1", {
       isShown: true,

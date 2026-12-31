@@ -56,11 +56,11 @@ describe("executor: carrier dispatch", () => {
     const { ui } = boot([{ id: "cv", name: "CV", role: "overlay", canvas }]);
     ui.setAuthorVisible("cv", true);
 
-    setIntent(ui, "cv", "visible", false);
+    setIntent(ui, "cv", "isVisible", false);
     applyProjection(ui, "cv");
     expect(canvas.classList.contains("hidden")).toBe(true);
 
-    setIntent(ui, "cv", "visible", true);
+    setIntent(ui, "cv", "isVisible", true);
     applyProjection(ui, "cv");
     expect(canvas.classList.contains("hidden")).toBe(false);
   });
@@ -109,7 +109,7 @@ describe("executor: carrier dispatch", () => {
       .mockReturnValueOnce(layer)
       .mockReturnValueOnce(null) as typeof ui.c.findLayer;
     map.hasLayer = vi.fn(() => true);
-    setIntent(ui, "bye", "visible", false);
+    setIntent(ui, "bye", "isVisible", false);
     const remove = vi.spyOn(map, "removeLayer");
 
     const commit = applyProjection(ui, "bye");
@@ -140,7 +140,7 @@ describe("executor: carrier dispatch", () => {
       flipped = true;
       return true;
     });
-    setIntent(ui, "unk", "visible", false);
+    setIntent(ui, "unk", "isVisible", false);
     const remove = vi.spyOn(map, "removeLayer");
 
     const commit = applyProjection(ui, "unk");
@@ -235,7 +235,7 @@ describe("executor: carrier dispatch", () => {
         { id: "cv-g", name: "CV-G", role: "overlay", canvas },
       ]);
       ui.setAuthorVisible("cv-g", true);
-      setIntent(ui, "cv-g", "visible", false);
+      setIntent(ui, "cv-g", "isVisible", false);
       applyProjection(ui, "cv-g");
 
       const spy = vi.fn();
@@ -339,7 +339,7 @@ describe("executor: carrier dispatch", () => {
       const spy = vi.fn();
       manager.events.on(EVENTS.LAYER_SHOWN_CHANGED, spy);
 
-      setIntent(ui, "nv2", "visible", true);
+      setIntent(ui, "nv2", "isVisible", true);
       applyProjection(ui, "nv2");
 
       expect(spy).not.toHaveBeenCalled();
@@ -373,7 +373,7 @@ describe("executor: carrier dispatch", () => {
       const intentSeen: Array<{
         id: string;
         kind: string;
-        intent: { visible: boolean };
+        intent: { isVisible: boolean };
       }> = [];
       const changeSeen: Array<{ id: string; kind: string }> = [];
       manager.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload =>
@@ -381,7 +381,7 @@ describe("executor: carrier dispatch", () => {
           payload as {
             id: string;
             kind: string;
-            intent: { visible: boolean };
+            intent: { isVisible: boolean };
           },
         ),
       );
@@ -392,7 +392,7 @@ describe("executor: carrier dispatch", () => {
       ui.applyVisibility("ie-both", false);
 
       expect(intentSeen).toEqual([
-        { id: "ie-both", kind: "canvas", intent: { visible: false } },
+        { id: "ie-both", kind: "canvas", intent: { isVisible: false } },
       ]);
       expect(changeSeen).toEqual([{ id: "ie-both", kind: "canvas" }]);
       expect(canvas.classList.contains(HIDDEN)).toBe(true);
@@ -416,14 +416,14 @@ describe("executor: carrier dispatch", () => {
       ui.intentStore.seedProvenance("ie-oor", ["zoomRange"]);
       // Establish a false intent baseline first, so the second apply
       // below can exercise a real intent flip gated by the range.
-      setIntent(ui, "ie-oor", "visible", false);
+      setIntent(ui, "ie-oor", "isVisible", false);
       applyProjection(ui, "ie-oor");
       expect(canvas.classList.contains(HIDDEN)).toBe(true);
 
-      const intentSeen: Array<{ intent: { visible: boolean } }> = [];
+      const intentSeen: Array<{ intent: { isVisible: boolean } }> = [];
       const changeSeen: unknown[] = [];
       manager.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload =>
-        intentSeen.push(payload as { intent: { visible: boolean } }),
+        intentSeen.push(payload as { intent: { isVisible: boolean } }),
       );
       manager.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload =>
         changeSeen.push(payload),
@@ -434,7 +434,7 @@ describe("executor: carrier dispatch", () => {
       ui.applyVisibility("ie-oor", true);
 
       expect(intentSeen).toEqual([
-        { id: "ie-oor", kind: "canvas", intent: { visible: true } },
+        { id: "ie-oor", kind: "canvas", intent: { isVisible: true } },
       ]);
       expect(changeSeen).toEqual([]);
       expect(canvas.classList.contains(HIDDEN)).toBe(true);
@@ -556,14 +556,14 @@ describe("executor: carrier dispatch", () => {
         // call-budget safety net tripped it after six rounds.
         manager.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload => {
           intentSpy(payload);
-          ui.applyVisibility(payload.id, payload.intent.visible);
+          ui.applyVisibility(payload.id, payload.intent.isVisible);
         });
         manager.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => changeSpy(payload));
 
         ui.applyVisibility("re-entry-1", false);
 
         expect(intentSpy).toHaveBeenCalledTimes(1);
-        expect(intentSpy.mock.calls[0][0].intent.visible).toBe(false);
+        expect(intentSpy.mock.calls[0][0].intent.isVisible).toBe(false);
         expect(changeSpy).toHaveBeenCalledTimes(1);
         expect(canvas.classList.contains(HIDDEN)).toBe(true);
       });
@@ -592,10 +592,10 @@ describe("executor: carrier dispatch", () => {
         // hidden and the policy does not force it on.
         expect(canvas.classList.contains(HIDDEN)).toBe(true);
 
-        const intentSeen: Array<{ intent: { visible: boolean } }> = [];
+        const intentSeen: Array<{ intent: { isVisible: boolean } }> = [];
         const changeSeen: Array<{ id: string; kind: string }> = [];
         manager.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload =>
-          intentSeen.push(payload as { intent: { visible: boolean } }),
+          intentSeen.push(payload as { intent: { isVisible: boolean } }),
         );
         manager.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload =>
           changeSeen.push(payload as { id: string; kind: string }),
@@ -616,7 +616,7 @@ describe("executor: carrier dispatch", () => {
         // Outer fired once (intent true), inner fired once (intent
         // false). The inner's setApplied must have survived the outer
         // return — no second outer overwrite clobbered it.
-        expect(intentSeen.map(p => p.intent.visible)).toEqual([true, false]);
+        expect(intentSeen.map(p => p.intent.isVisible)).toEqual([true, false]);
         // Both the outer flip and the inner reverse flip land on the
         // carrier — the reverse is a real visibility movement the
         // subscriber intended, so it emits its own CHANGE.
@@ -689,7 +689,7 @@ describe("executor: carrier dispatch", () => {
     applyProjection(ui, "cv2");
     expect(canvas.classList.contains("hidden")).toBe(false);
 
-    setIntent(ui, "cv2", "visible", false); // the user unchecks
+    setIntent(ui, "cv2", "isVisible", false); // the user unchecks
     applyProjection(ui, "cv2");
     expect(canvas.classList.contains("hidden")).toBe(true);
   });
@@ -910,7 +910,7 @@ describe("executor: carrier dispatch", () => {
     map.removeLayer.mockImplementation(() => {
       onMap = false;
     });
-    ui.intentStore.seedProvenance("z", ["visible"]); // authorize map writes
+    ui.intentStore.seedProvenance("z", ["isVisible"]); // authorize map writes
 
     // A range that includes the current zoom: layer is added.
     setIntent(ui, "z", "zoomRange", [4, 10]);

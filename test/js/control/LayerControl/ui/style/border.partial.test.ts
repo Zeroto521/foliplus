@@ -29,7 +29,7 @@ describe("border partial-coverage invariants (partial-coverage)", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
     installChroma(["#010101", "#020202", "#030303"]);
   });
 
@@ -118,7 +118,7 @@ describe("border partial-coverage invariants (partial-coverage)", () => {
     });
     // Seed a numeric field cache so the row builds a mode select.
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "count", numeric: true },
+      { name: "count", isNumeric: true },
     ]);
     const block = BORDER_DIMENSION.row(ui, "vec1") as HTMLElement;
     document.body.appendChild(block);
@@ -161,7 +161,7 @@ describe("border partial-coverage invariants (partial-coverage)", () => {
     // unload-label's invalidateFieldCache cleared the seeded cache; re-seed it so
     // buildBorderRow reaches geometryKindOf with fields present but no registry row.
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "count", numeric: true },
+      { name: "count", isNumeric: true },
     ]);
     const block = BORDER_DIMENSION.row(ui, "vec1") as HTMLElement;
     const select = modeSelectOf(block);
@@ -240,7 +240,7 @@ describe("border options per geometry", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
   });
 
   afterEach(() => {
@@ -457,7 +457,7 @@ describe("border solid derivation invariants", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
     installChroma(["#111111", "#222222"]);
   });
 
@@ -501,7 +501,7 @@ describe("border solid derivation invariants", () => {
       },
     });
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "count", numeric: true },
+      { name: "count", isNumeric: true },
     ]);
   };
 
@@ -591,7 +591,7 @@ describe("border category value wiring", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
     installChroma(["#111111", "#222222"]);
   });
 
@@ -624,7 +624,7 @@ describe("border category value wiring", () => {
     installLeafletGlobals();
     manager.registerLayer({ id, name: id, layer: makeFeatureGroup(...leaves) });
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "name", numeric: false },
+      { name: "name", isNumeric: false },
     ]);
   };
 
@@ -696,8 +696,8 @@ describe("border category value wiring", () => {
     let stored = getIntent(ui, "g_mix", "borderValue") as ValueConfig;
     expect(stored.kind).toBe("numeric");
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "count", numeric: true },
-      { name: "name", numeric: false },
+      { name: "count", isNumeric: true },
+      { name: "name", isNumeric: false },
     ]);
     const fieldSelect = block.querySelector(
       ".foliplus-style-fill-field-select",
@@ -713,8 +713,8 @@ describe("border category value wiring", () => {
     const leaves = [makeMixedLeaf(1, "a"), makeMixedLeaf(5, "b")];
     registerFeatureLayer(manager, ui, "g_mix2", leaves);
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "count", numeric: true },
-      { name: "name", numeric: false },
+      { name: "count", isNumeric: true },
+      { name: "name", isNumeric: false },
     ]);
     const block = openBorderRow("g_mix2");
     changeSelect(modeSelectOf(block), STYLE_MODE.VALUE);
@@ -754,8 +754,8 @@ describe("border category value wiring", () => {
     const leaves = [makeMixedLeaf(1, "a"), makeMixedLeaf(5, "b")];
     registerFeatureLayer(manager, ui, "g_catsw", leaves);
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "count", numeric: true },
-      { name: "name", numeric: false },
+      { name: "count", isNumeric: true },
+      { name: "name", isNumeric: false },
     ]);
     setIntent(ui, "g_catsw", "borderValue", {
       kind: "numeric",
@@ -782,8 +782,8 @@ describe("border category value wiring", () => {
     const leaves = [makeMixedLeaf(1, "a"), makeMixedLeaf(5, "b")];
     registerFeatureLayer(manager, ui, "g_ownkey", leaves);
     vi.spyOn(ui.c.label, "collectFields").mockReturnValue([
-      { name: "count", numeric: true },
-      { name: "name", numeric: false },
+      { name: "count", isNumeric: true },
+      { name: "name", isNumeric: false },
     ]);
     // "constructor" is in every object through the prototype chain; seed it as
     // the stored scheme and switch the field through the panel's picker. The
@@ -812,8 +812,8 @@ describe("border category value wiring", () => {
     const leaves = [makeMixedLeaf(1, "a"), makeMixedLeaf(5, "b")];
     registerFeatureLayer(manager, ui, "g_bghost", leaves);
     vi.spyOn(ui.c.label, "collectFields").mockReturnValue([
-      { name: "count", numeric: true },
-      { name: "name", numeric: false },
+      { name: "count", isNumeric: true },
+      { name: "name", isNumeric: false },
     ]);
     const block = openBorderRow("g_bghost");
     changeSelect(modeSelectOf(block), STYLE_MODE.VALUE);
@@ -837,8 +837,8 @@ describe("border category value wiring", () => {
     const leaves = [makeMixedLeaf(1, "a"), makeMixedLeaf(5, "b")];
     registerFeatureLayer(manager, ui, "g_catsp", leaves);
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "count", numeric: true },
-      { name: "name", numeric: false },
+      { name: "count", isNumeric: true },
+      { name: "name", isNumeric: false },
     ]);
     setIntent(ui, "g_catsp", "borderValue", {
       kind: "category",
@@ -869,7 +869,7 @@ describe("border VALUE mode with no value field (defensive fallbacks)", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
   });
 
   afterEach(() => {

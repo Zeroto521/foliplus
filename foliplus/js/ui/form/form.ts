@@ -113,7 +113,7 @@ const numberInput = (opts: {
 type SelectOption = {
   value: string;
   label: string;
-  disabled?: boolean;
+  isDisabled?: boolean;
   /** Reason shown on the option (native tooltip) while disabled. */
   title?: string;
 };
@@ -141,7 +141,7 @@ const selectInput = (opts: {
         "option",
         {
           value: option.value,
-          ...(option.disabled ? { disabled: "" } : {}),
+          ...(option.isDisabled ? { disabled: "" } : {}),
           ...(option.title ? { title: option.title } : {}),
         },
         option.label,

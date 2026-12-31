@@ -100,12 +100,12 @@ const createAttributionPart = (deps: AttributionDeps) => {
     const includeSelf = opts.includeSelf !== false;
     const index = surfaceIndexOf();
     const owner = attributedOwnerOf();
-    let claimed = false;
+    let isClaimed = false;
     // 1. The registered layer itself — one stamp lookup.
     const direct = index.getByStamp(L.stamp(layer));
     if (includeSelf && direct && !direct.retired) {
       direct.markContentDirty();
-      claimed = true;
+      isClaimed = true;
     }
     // 2. The `createLayers` write-point index (child -> registered group).
     //    It is maintained by the factory's add / remove / clear overrides,
@@ -119,9 +119,9 @@ const createAttributionPart = (deps: AttributionDeps) => {
     if (indexed && indexed !== direct && !indexed.retired) {
       indexed.markContentDirty();
       owner.set(layer, indexed);
-      claimed = true;
+      isClaimed = true;
     }
-    if (claimed) return true;
+    if (isClaimed) return true;
     // 3. Remembered attribution, trusted only after re-confirming that the
     //    surface still owns the layer. A leaf can change owner with no
     //    `layerremove` to re-attribute it (a group removed from the map does
@@ -157,9 +157,9 @@ const createAttributionPart = (deps: AttributionDeps) => {
       if (!confirmsOwnership(surface, layer)) continue;
       surface.markContentDirty();
       owner.set(layer, surface);
-      claimed = true;
+      isClaimed = true;
     }
-    if (claimed) return true;
+    if (isClaimed) return true;
     // A registered layer's own hide/show is map membership, not content: the
     // `includeSelf: false` contract exists so a visibility toggle does not
     // pay a full sweep. Its parent-tree case (a registered layer nested inside
@@ -175,9 +175,9 @@ const createAttributionPart = (deps: AttributionDeps) => {
       if (surface.retired || !surface.layer) continue;
       if (!includeSelf && surface.layer === layer) continue;
       surface.markContentDirty();
-      claimed = true;
+      isClaimed = true;
     }
-    return claimed;
+    return isClaimed;
   };
 
   const notifyCapabilityChanges = (): void => {

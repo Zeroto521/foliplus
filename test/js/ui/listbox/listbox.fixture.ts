@@ -29,7 +29,7 @@ export const makePicker = (
   items: readonly {
     value: string;
     label: string;
-    disabled?: boolean;
+    isDisabled?: boolean;
     disabledHint?: string;
   }[],
   selected: readonly string[] = [],
@@ -63,7 +63,7 @@ export const makePicker = (
         bar.textContent = item.label;
         // Row ids are assigned by the engine (activedescendant=trigger shape);
         // the bar is just the color content.
-        if (ctx.selected) bar.setAttribute("data-selected", "true");
+        if (ctx.isSelected) bar.setAttribute("data-selected", "true");
         return bar;
       },
     },

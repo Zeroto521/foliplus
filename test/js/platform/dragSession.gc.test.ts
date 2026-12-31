@@ -28,7 +28,7 @@ gcDescribe("dragSession interrupt after GC", () => {
     await forceGc();
     window.dispatchEvent(new Event("blur"));
 
-    expect(session.active).toBe(false);
+    expect(session.isActive).toBe(false);
     expect(onEnd).toHaveBeenCalledTimes(1);
   });
 
@@ -43,7 +43,7 @@ gcDescribe("dragSession interrupt after GC", () => {
     document.dispatchEvent(new Event("visibilitychange"));
 
     expect(onEnd).toHaveBeenCalledTimes(1);
-    expect(session.active).toBe(false);
+    expect(session.isActive).toBe(false);
   });
 
   it("holds no registration after an explicit end following GC", async () => {
@@ -56,6 +56,6 @@ gcDescribe("dragSession interrupt after GC", () => {
     window.dispatchEvent(new Event("blur"));
 
     expect(onEnd).toHaveBeenCalledTimes(1);
-    expect(session.active).toBe(false);
+    expect(session.isActive).toBe(false);
   });
 });

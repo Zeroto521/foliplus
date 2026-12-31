@@ -14,7 +14,7 @@ interface LabelField {
   name: string;
   /** Sampled from the first value seen; drives the number-format affordance,
    *  which only changes the picture for numbers. */
-  numeric: boolean;
+  isNumeric: boolean;
 }
 
 /**
@@ -63,9 +63,9 @@ const collectLabelFields = (leaves: Iterable<L.Layer>): LabelField[] => {
       const at = index.get(name);
       if (at === undefined) {
         index.set(name, fields.length);
-        fields.push({ name, numeric: typeof value === "number" });
+        fields.push({ name, isNumeric: typeof value === "number" });
       } else if (value != null) {
-        fields[at].numeric = typeof value === "number";
+        fields[at].isNumeric = typeof value === "number";
       }
     }
   }
@@ -104,7 +104,7 @@ const hasLabelField = (layer: L.Layer): boolean => {
  * the safe answer for a control that only changes anything on numbers.
  */
 const isNumericField = (fields: LabelField[], name: string): boolean =>
-  fields.find(f => f.name === name)?.numeric ?? false;
+  fields.find(f => f.name === name)?.isNumeric ?? false;
 
 /**
  * The field to use when the user has not picked one, or when the stored pick no
@@ -113,7 +113,7 @@ const isNumericField = (fields: LabelField[], name: string): boolean =>
  * numbers. A fieldless layer yields "" — the caller then has nothing to draw.
  */
 const defaultLabelField = (fields: LabelField[]): string =>
-  (fields.find(f => f.numeric) ?? fields[0])?.name ?? "";
+  (fields.find(f => f.isNumeric) ?? fields[0])?.name ?? "";
 
 /**
  * The field a label-field `<select>` should show for a stored value: the stored

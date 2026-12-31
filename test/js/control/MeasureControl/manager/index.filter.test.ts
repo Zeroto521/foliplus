@@ -801,7 +801,7 @@ describe("MeasureManager — filter model and dispatch fallbacks", () => {
         id: manager.layerId,
         source: FILTER_SOURCE.MEASURE,
       }),
-    ).toEqual({ ok: true, changed: false });
+    ).toEqual({ ok: true, isChanged: false });
     manager.destroy();
     expect(
       manager.layerApi.getFilterModel(manager.layerId, FILTER_SOURCE.MEASURE),

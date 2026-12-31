@@ -67,15 +67,15 @@ type DimensionRead =
  *  the one read. The field is mandatory: a dimension without a value owner
  *  records the reason instead of omitting the field, so the guard can pin the
  *  exact burn-down set.
- *  `visible` and `name` are non-dimension entries: they are not `DIM` members,
+ *  `isVisible` and `name` are non-dimension entries: they are not `DIM` members,
  *  they gate no capability, and they are not in `capabilities.dimensions`; they sit
  *  here only because they own intent keys like a dimension does. */
 interface DimensionSpec {
-  key: (typeof DIM)[keyof typeof DIM] | "visible" | "name";
+  key: (typeof DIM)[keyof typeof DIM] | "isVisible" | "name";
   intent: readonly IntentSpec[];
   read: DimensionRead;
   /** The LayerCapabilities slot this dimension gates, or null for a
-   *  non-dimension entry (visible/name). This is the single dim -> capability
+   *  non-dimension entry (isVisible/name). This is the single dim -> capability
    *  mapping: the style panel's PANEL_FACT derives its slot from it. */
   capability: keyof LayerCapabilities | null;
   /** The dimension projects a style-snapshot slice: the control-side reader
@@ -92,9 +92,9 @@ interface DimensionSpec {
 
 const DIMENSION_REGISTRY = [
   {
-    key: "visible",
+    key: "isVisible",
     capability: null,
-    intent: [{ key: INTENT.VISIBLE, provenance: true, live: "boolean" }],
+    intent: [{ key: INTENT.IS_VISIBLE, provenance: true, live: "boolean" }],
     read: { module: "visibility", fn: "visibilityOf" },
   },
   {

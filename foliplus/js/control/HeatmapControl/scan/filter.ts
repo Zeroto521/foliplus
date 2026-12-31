@@ -76,8 +76,8 @@ const syncFilterField = (m: HeatmapManager) => {
     id: m.layerId,
     source: sourceId,
   });
-  const changed = result.ok && result.changed === true;
-  if (!changed) return;
+  const isChanged = result.ok && result.isChanged === true;
+  if (!isChanged) return;
   m.cache.agg = null;
   m.saveConfig();
 };
@@ -278,8 +278,8 @@ const revalidateFilter = (m: HeatmapManager) => {
     id: m.layerId,
     source: sourceId,
   });
-  const changed = result.ok && result.changed === true;
-  if (!changed) return false;
+  const isChanged = result.ok && result.isChanged === true;
+  if (!isChanged) return false;
   m.cache.agg = null;
   m.saveConfig();
   return true;

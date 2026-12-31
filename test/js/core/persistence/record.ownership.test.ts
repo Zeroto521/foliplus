@@ -470,23 +470,23 @@ describe("persistence path ownership", () => {
     const { record } = open();
     const a = record.domain("intent", treeCodec);
     const b = record.domain("intent", treeCodec);
-    a.patch([["layers", "L0", "visible"]], () => ({
-      layers: { L0: { visible: true } },
+    a.patch([["layers", "L0", "isVisible"]], () => ({
+      layers: { L0: { isVisible: true } },
     }));
     expect(record.flush()).toBe(true);
-    b.patch([["layers", "L5", "visible"]], doc => ({
+    b.patch([["layers", "L5", "isVisible"]], doc => ({
       ...doc,
-      layers: { ...(doc?.layers as object | undefined), L5: { visible: false } },
+      layers: { ...(doc?.layers as object | undefined), L5: { isVisible: false } },
     }));
     expect(record.flush()).toBe(true);
     expect(record.read()?.intent).toEqual({
-      layers: { L0: { visible: true }, L5: { visible: false } },
+      layers: { L0: { isVisible: true }, L5: { isVisible: false } },
     });
     // A typo that the reducer does not create is not written: no empty L6.
-    b.patch([["layers", "L6", "visible"]], doc => doc);
+    b.patch([["layers", "L6", "isVisible"]], doc => doc);
     expect(record.flush()).toBe(true);
     expect(record.read()?.intent).toEqual({
-      layers: { L0: { visible: true }, L5: { visible: false } },
+      layers: { L0: { isVisible: true }, L5: { isVisible: false } },
     });
   });
 

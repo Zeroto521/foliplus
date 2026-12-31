@@ -61,12 +61,12 @@ describe("LayerController", () => {
       intentStore: makeStore(
         {
           overlay1: {
-            visible: false,
+            isVisible: false,
             opacity: 0.4,
             zoomRange: [3, 12],
             name: "Renamed",
           },
-          base1: { visible: false, opacity: 1 },
+          base1: { isVisible: false, opacity: 1 },
         },
         {
           overlay1: ["visible", "opacity", "zoomRange"],
@@ -80,10 +80,10 @@ describe("LayerController", () => {
     manager.unregisterLayer("overlay1");
 
     // Unregister keeps every stored dimension (maps + intents stay in step).
-    expect(getIntent(manager.ui!, "overlay1", "visible")).toBe(false);
+    expect(getIntent(manager.ui!, "overlay1", "isVisible")).toBe(false);
     expect(getIntent(manager.ui!, "overlay1", "opacity")).toBe(0.4);
     expect(getIntent(manager.ui!, "overlay1", "zoomRange")).toEqual([3, 12]);
-    expect(getIntent(manager.ui!, "base1", "visible")).toBe(false);
+    expect(getIntent(manager.ui!, "base1", "isVisible")).toBe(false);
     expect(getIntent(manager.ui!, "base1", "opacity")).toBe(1);
     expect(manager.ui!.intentStore.dumpProvenance()).toEqual({
       overlay1: ["visible", "opacity", "zoomRange"],
@@ -102,12 +102,12 @@ describe("LayerController", () => {
     const store = makeStore(
       {
         overlay1: {
-          visible: false,
+          isVisible: false,
           opacity: 0.4,
           zoomRange: [3, 12],
           name: "Renamed",
         },
-        base1: { visible: false, opacity: 1 },
+        base1: { isVisible: false, opacity: 1 },
       },
       {
         overlay1: ["visible", "opacity", "zoomRange"],
@@ -127,8 +127,8 @@ describe("LayerController", () => {
     });
     manager.deleteLayer("overlay1");
 
-    expect(getIntent(manager.ui!, "overlay1", "visible")).toBeUndefined();
-    expect(getIntent(manager.ui!, "base1", "visible")).toBe(false);
+    expect(getIntent(manager.ui!, "overlay1", "isVisible")).toBeUndefined();
+    expect(getIntent(manager.ui!, "base1", "isVisible")).toBe(false);
     expect(getIntent(manager.ui!, "base1", "opacity")).toBe(1);
     expect(manager.ui!.intentStore.dumpProvenance()).toEqual({ base1: ["visible"] });
     expect(getIntent(manager.ui!, "overlay1", "name")).toBeUndefined();
@@ -141,7 +141,7 @@ describe("LayerController", () => {
     const saveState = vi.fn();
     manager.ui = makeDerivedUI({
       intentStore: makeStore(
-        { overlay1: { visible: false, opacity: 0.4 } },
+        { overlay1: { isVisible: false, opacity: 0.4 } },
         { overlay1: ["opacity"] },
       ),
       renamedNames: {},
@@ -152,7 +152,7 @@ describe("LayerController", () => {
     });
 
     expect(manager.deleteLayer("never-registered")).toBe(false);
-    expect(getIntent(manager.ui!, "overlay1", "visible")).toBe(false);
+    expect(getIntent(manager.ui!, "overlay1", "isVisible")).toBe(false);
     expect(saveState).not.toHaveBeenCalled();
   });
 
@@ -173,8 +173,8 @@ describe("LayerController", () => {
     const saveNamesState = vi.fn();
     const store = makeStore(
       {
-        overlay1: { visible: false, opacity: 0.4, zoomRange: [3, 12] },
-        base1: { visible: false, name: "Renamed" },
+        overlay1: { isVisible: false, opacity: 0.4, zoomRange: [3, 12] },
+        base1: { isVisible: false, name: "Renamed" },
       },
       { overlay1: ["visible", "opacity"] },
     );
@@ -194,9 +194,9 @@ describe("LayerController", () => {
 
     expect(saveState).toHaveBeenCalledTimes(1);
     expect(saveNamesState).not.toHaveBeenCalled();
-    expect(getIntent(manager.ui!, "base1", "visible")).toBe(false);
+    expect(getIntent(manager.ui!, "base1", "isVisible")).toBe(false);
     expect(getIntent(manager.ui!, "base1", "name")).toBe("Renamed");
-    expect(getIntent(manager.ui!, "overlay1", "visible")).toBeUndefined();
+    expect(getIntent(manager.ui!, "overlay1", "isVisible")).toBeUndefined();
   });
 
   it("deleteLayer prunes every persisted role that keys by layer id", () => {
@@ -529,8 +529,8 @@ describe("LayerController", () => {
       const save = vi.fn(() => saveState(manager.ui!));
       const store = makeStore(
         {
-          measure1: { visible: false, opacity: 0.35 },
-          overlay1: { visible: false, opacity: 0.4 },
+          measure1: { isVisible: false, opacity: 0.35 },
+          overlay1: { isVisible: false, opacity: 0.4 },
         },
         { measure1: ["visible", "opacity"], overlay1: ["visible", "opacity"] },
       );
@@ -554,10 +554,10 @@ describe("LayerController", () => {
 
       expect(manager.deleteLayer("measure1")).toBe(true);
 
-      expect(getIntent(manager.ui!, "measure1", "visible")).toBeUndefined();
+      expect(getIntent(manager.ui!, "measure1", "isVisible")).toBeUndefined();
       expect(getIntent(manager.ui!, "measure1", "opacity")).toBeUndefined();
       // A sibling keeps its tuning: this is a clear, not a sweep.
-      expect(getIntent(manager.ui!, "overlay1", "visible")).toBe(false);
+      expect(getIntent(manager.ui!, "overlay1", "isVisible")).toBe(false);
       expect(getIntent(manager.ui!, "overlay1", "opacity")).toBe(0.4);
       expect(
         (

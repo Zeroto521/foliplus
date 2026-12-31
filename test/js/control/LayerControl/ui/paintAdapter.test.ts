@@ -50,11 +50,11 @@ describe("paintsNow", () => {
   it("keeps painting when only the intent flag says hidden", () => {
     const { manager, ui, map } = initFixture({ data: dataOf() });
     map.hasLayer.mockReturnValue(true);
-    setIntent(ui, "p1", "visible", false);
+    setIntent(ui, "p1", "isVisible", false);
     const info = manager.layerRegistry.get("p1")!;
     // The paint composition deliberately excludes `declared`: a hidden
     // layer still on the map paints until the executor removes it.
-    expect(manager.visibilityQueryOf("p1")!.factors.declared).toBe(false);
+    expect(manager.visibilityQueryOf("p1")!.factors.isDeclared).toBe(false);
     expect(paintsNow(ui, info)).toBe(true);
   });
 

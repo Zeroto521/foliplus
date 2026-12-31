@@ -27,7 +27,7 @@ type UiPreferenceWrite =
       readonly role?: string;
       readonly folder?: { readonly role: string; readonly name: string };
       /** Explicit opinion; omitted flips the effective state (the toggle). */
-      readonly folded?: boolean;
+      readonly isFolded?: boolean;
     }
   | { readonly op: "pruneFolders"; readonly folders: Record<string, boolean> }
   | { readonly op: "isPanelOpen"; readonly value: boolean };
@@ -43,10 +43,10 @@ const writeUiPreference = (
       if (write.folder) {
         const { role, name } = write.folder;
         listPanel.foldedFolders[folderFoldKey(role, name)] =
-          write.folded ?? !readFolderFold(listPanel, role, name);
+          write.isFolded ?? !readFolderFold(listPanel, role, name);
       } else if (write.role !== undefined) {
         listPanel.foldedRoles[write.role] =
-          write.folded ?? !readRoleFold(listPanel, write.role);
+          write.isFolded ?? !readRoleFold(listPanel, write.role);
       }
       controlState.schedule({
         foldedRoles: () => ({ ...listPanel.foldedRoles }),

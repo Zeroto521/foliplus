@@ -238,8 +238,8 @@ describe("LayerUI filter panel", () => {
             kept: filter ? 3 : 10,
             total: 10,
             fields: [
-              { value: "mag", label: "mag", numeric: true },
-              { value: "depth", label: "depth", numeric: true },
+              { value: "mag", label: "mag", isNumeric: true },
+              { value: "depth", label: "depth", isNumeric: true },
             ],
           }),
           filterSetter: (f: LayerFilter | undefined) => {
@@ -561,8 +561,8 @@ describe("LayerUI filter panel", () => {
           kept: 10,
           total: 10,
           fields: [
-            { value: "mag", label: "mag", numeric: true },
-            { value: "kind", label: "kind", numeric: false },
+            { value: "mag", label: "mag", isNumeric: true },
+            { value: "kind", label: "kind", isNumeric: false },
           ],
         });
         reg.filterSetter = (f: LayerFilter | undefined) => {

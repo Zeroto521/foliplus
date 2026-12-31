@@ -31,7 +31,7 @@ describe("value-stroke wiring", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
     installChroma(["#010101", "#020202", "#030303"]);
   });
 
@@ -211,7 +211,7 @@ describe("value-stroke row and dimension wiring (fix #2 coverage)", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
     installChroma(["#010101", "#020202", "#030303"]);
   });
 
@@ -281,7 +281,7 @@ describe("value-stroke row and dimension wiring (fix #2 coverage)", () => {
       },
     });
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "count", numeric: true },
+      { name: "count", isNumeric: true },
     ]);
     const block = BORDER_DIMENSION.row(ui, "vec1") as HTMLElement;
     document.body.appendChild(block);
@@ -549,7 +549,7 @@ describe("value-detail and shell wiring coverage", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
     installChroma(["#010101", "#020202", "#030303"]);
   });
 

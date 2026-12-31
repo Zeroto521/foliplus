@@ -100,7 +100,7 @@ describe("applyPlacement", () => {
   it("anchors an above-flipped box by its bottom edge", () => {
     const surface = makeSurface(160, 40);
     applyPlacement(surface, placement, {
-      bottomWhenAbove: true,
+      isBottomWhenAbove: true,
       bounds: rect(0, 300, 800, 0),
       size: { width: 160, height: 40 },
     });
@@ -116,7 +116,7 @@ describe("applyPlacement", () => {
       surface,
       { ...placement, side: "below" },
       {
-        bottomWhenAbove: true,
+        isBottomWhenAbove: true,
       },
     );
 
@@ -126,7 +126,7 @@ describe("applyPlacement", () => {
 
   it("defaults the bottom offset to the border box and the viewport", () => {
     const surface = makeSurface(160, 40);
-    applyPlacement(surface, placement, { bottomWhenAbove: true });
+    applyPlacement(surface, placement, { isBottomWhenAbove: true });
 
     // jsdom viewport height 768 - 100 - 40.
     expect(surface.style.bottom).toBe("628px");

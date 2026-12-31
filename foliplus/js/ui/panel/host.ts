@@ -130,7 +130,7 @@ const createPanelControl = (opts: {
       // A flip before the task settles owns the state: only the still-expanded
       // panel is re-priced.
       if (!ctrl.classList.contains(PANEL_CLASS.EXPANDED)) return;
-      adjustPanelZIndex({ container: ctrl, expanded: true });
+      adjustPanelZIndex({ container: ctrl, isExpanded: true });
     });
   }
   const unbindOutside = opts.skipOutsideCollapse

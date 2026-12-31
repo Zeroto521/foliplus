@@ -691,7 +691,7 @@ describe("generic data-layer filter (controller wiring)", () => {
       manager.setLayerFilter("flt1", between("value", [9, 10]));
       const verdict = manager.getVisibility("flt1");
       expect(verdict).not.toBeNull();
-      expect(verdict?.visible).toBe(false);
+      expect(verdict?.isVisible).toBe(false);
     });
 
     it("applies FILTER_HIDDEN to non-matching leaves and publishes the change", () => {

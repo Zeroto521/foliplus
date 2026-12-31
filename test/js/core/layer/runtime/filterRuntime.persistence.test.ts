@@ -94,7 +94,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
         { kind: "filter", id: "L1", source: "p", value: RANGE },
         alwaysExists,
       ),
-    ).toEqual({ ok: true, changed: true });
+    ).toEqual({ ok: true, isChanged: true });
     expect(writes).toHaveLength(1);
     expect(writes[0].layerId).toBe("L1");
   });
@@ -206,7 +206,7 @@ describe("filterRuntime — per-map ownership and persistence adapter", () => {
         source: "generic",
         value: USER_RANGE,
       }),
-    ).toEqual({ ok: true, changed: true });
+    ).toEqual({ ok: true, isChanged: true });
     expect(api.dispatch({ kind: "filterReset", id: "L1" })).toEqual({ ok: true });
     expect(api.getFilterValue("L1", "generic")).toBeNull();
     bindFilterPersistence(map, controllerAdapter);

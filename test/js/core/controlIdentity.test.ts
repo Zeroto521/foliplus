@@ -82,7 +82,7 @@ describe("owner registration lifecycle", () => {
     expect(first.identity.ownerId).toBe(1);
     expect(second.identity.ownerId).toBe(2);
     first.dispose();
-    expect(first.active).toBe(false);
+    expect(first.isActive).toBe(false);
     const reused = setup(map, "acme.one", "One", "One");
     expect(reused.identity.ownerId).toBe(3);
   });
@@ -93,8 +93,8 @@ describe("owner registration lifecycle", () => {
     const second = setup(map, "acme.probe", "Acme Probe", "acme");
     expect(second.identity).toBe(first.identity);
     first.dispose();
-    expect(first.active).toBe(false);
-    expect(second.active).toBe(true);
+    expect(first.isActive).toBe(false);
+    expect(second.isActive).toBe(true);
     second.dispose();
   });
 
@@ -111,11 +111,11 @@ describe("owner registration lifecycle", () => {
     const old = setup(map, "acme.probe", "Acme Probe", "acme");
     old.dispose();
     old.dispose();
-    expect(old.active).toBe(false);
+    expect(old.isActive).toBe(false);
 
     const fresh = setup(map, "acme.probe", "Acme Probe", "acme");
     expect(fresh.identity.ownerId).toBeGreaterThan(old.identity.ownerId);
-    expect(fresh.active).toBe(true);
+    expect(fresh.isActive).toBe(true);
     fresh.dispose();
   });
 
@@ -127,7 +127,7 @@ describe("owner registration lifecycle", () => {
     expect(first.identity.ownerId).toBe(1);
     expect(second.identity.ownerId).toBe(1);
     first.dispose();
-    expect(second.active).toBe(true);
+    expect(second.isActive).toBe(true);
     second.dispose();
   });
 
@@ -252,8 +252,8 @@ describe("owner multiplicity", () => {
     const second = registerOwner(map, descriptor);
     expect(second.identity).toBe(first.identity);
     first.dispose();
-    expect(first.active).toBe(false);
-    expect(second.active).toBe(true);
+    expect(first.isActive).toBe(false);
+    expect(second.isActive).toBe(true);
     second.dispose();
   });
 
@@ -263,7 +263,7 @@ describe("owner multiplicity", () => {
     const second = setup(map, "acme.default", "Acme Default", "acme");
     expect(second.identity).toBe(first.identity);
     first.dispose();
-    expect(second.active).toBe(true);
+    expect(second.isActive).toBe(true);
     second.dispose();
   });
 
@@ -296,7 +296,7 @@ describe("owner multiplicity", () => {
     const first = single(map);
     first.dispose();
     const second = single(map);
-    expect(second.active).toBe(true);
+    expect(second.isActive).toBe(true);
     second.dispose();
   });
 });

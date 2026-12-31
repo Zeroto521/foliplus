@@ -25,7 +25,7 @@ async () => {
     const entry = record?.intent?.layers ? record.intent.layers[lid()] : null;
     if (!entry) return null;
     return {
-      visible: "visible" in entry ? entry.visible : null,
+      isVisible: "isVisible" in entry ? entry.isVisible : null,
       opacity: "opacity" in entry ? entry.opacity : null,
       overrides: entry.overrides || [],
     };

@@ -93,7 +93,7 @@ describe("LayerUI focus", () => {
       });
     }
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
     // Folded-role state is persisted to localStorage, so a fold from one test
     // would be re-read by the next test's LayerUI constructor and present as
     // already-folded.
@@ -820,8 +820,8 @@ describe("LayerUI focus", () => {
     };
 
     it("lifts a child pane the surface did not discover", () => {
-      const childA = { options: {}, visible: true };
-      const childB = { options: { pane: "grp_pane_b" }, visible: true };
+      const childA = { options: {}, isVisible: true };
+      const childB = { options: { pane: "grp_pane_b" }, isVisible: true };
       const group = makeGroup([childA, childB]);
       manager.registerLayer({
         id: "grp",
@@ -864,8 +864,8 @@ describe("LayerUI focus", () => {
     });
 
     it("does not lift a child pane already owned by the surface", () => {
-      const childA = { options: {}, visible: true };
-      const childB = { options: { pane: "grp_pane_b" }, visible: true };
+      const childA = { options: {}, isVisible: true };
+      const childB = { options: { pane: "grp_pane_b" }, isVisible: true };
       const group = makeGroup([childA, childB]);
       manager.registerLayer({
         id: "grp",
@@ -909,7 +909,7 @@ describe("LayerUI focus", () => {
     });
 
     it("swallows a getLayerPanes failure instead of crashing the focus", () => {
-      const childA = { options: {}, visible: true };
+      const childA = { options: {}, isVisible: true };
       const group = makeGroup([childA]);
       manager.registerLayer({
         id: "grp",
@@ -949,7 +949,7 @@ describe("LayerUI focus", () => {
     it("skips a child pane that is a shared default pane", () => {
       // A core pane (overlayPane, markerPane, ...) belongs to every layer, so
       // lifting it for one group would reorder unrelated layers.
-      const childA = { options: {}, visible: true };
+      const childA = { options: {}, isVisible: true };
       const group = makeGroup([childA]);
       manager.registerLayer({
         id: "grp",
@@ -981,7 +981,7 @@ describe("LayerUI focus", () => {
     it("skips a child pane the map does not have", () => {
       // Best-effort: getLayerPanes can name a pane whose DOM node was never
       // created; the lift skips it instead of throwing.
-      const childA = { options: {}, visible: true };
+      const childA = { options: {}, isVisible: true };
       const group = makeGroup([childA]);
       manager.registerLayer({
         id: "grp",

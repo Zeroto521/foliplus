@@ -36,7 +36,7 @@ const row = (key: string, overrides: Partial<RailRow> = {}): RailRow => {
     foldAncestorKeys: overrides.parentKey ? [overrides.parentKey] : [],
     depth: 1,
     isLastSibling: true,
-    hidden: false,
+    isHidden: false,
     draggable: true,
     canFold: false,
     // Production fills this from the one derivation; a fixture that overrides it
@@ -274,7 +274,7 @@ describe("rail state reducer", () => {
       }),
     ];
     const outerFolded = applyEvents(rows, [
-      { type: RAIL_EVENT.SET_FOLD, rowKey: "group:g1", folded: true },
+      { type: RAIL_EVENT.SET_FOLD, rowKey: "group:g1", isFolded: true },
     ]);
     const derived = deriveRailRowStates(rows, outerFolded);
     expect(derived.get("group:g1")).toMatchObject({
@@ -292,8 +292,8 @@ describe("rail state reducer", () => {
     });
 
     const bothFolded = applyEvents(rows, [
-      { type: RAIL_EVENT.SET_FOLD, rowKey: "group:g1", folded: true },
-      { type: RAIL_EVENT.SET_FOLD, rowKey: "group:inner", folded: true },
+      { type: RAIL_EVENT.SET_FOLD, rowKey: "group:g1", isFolded: true },
+      { type: RAIL_EVENT.SET_FOLD, rowKey: "group:inner", isFolded: true },
     ]);
     expect(deriveRailRowStates(rows, bothFolded).get("layer:deep")).toMatchObject({
       hiddenByAncestor: "group:inner",
@@ -319,7 +319,7 @@ describe("rail state reducer", () => {
       }),
     ];
     const folded = applyEvents(rows, [
-      { type: RAIL_EVENT.SET_FOLD, rowKey: "role:base", folded: true },
+      { type: RAIL_EVENT.SET_FOLD, rowKey: "role:base", isFolded: true },
     ]);
     const derived = deriveRailRowStates(rows, folded);
     expect(derived.get("role:base")).toMatchObject({
@@ -342,7 +342,7 @@ describe("rail state reducer", () => {
       reduceRailInteraction(rows, initial, {
         type: RAIL_EVENT.SET_FOLD,
         rowKey: "leaf",
-        folded: true,
+        isFolded: true,
       }),
     ).toBe(initial);
   });
@@ -412,7 +412,7 @@ describe("rail state reducer", () => {
     const next = reduceRailInteraction(rows, initial, {
       type: RAIL_EVENT.SET_FOLD,
       rowKey: "group:g1",
-      folded: true,
+      isFolded: true,
     });
     expect(initial).toEqual(snapshot);
     expect(next.foldedKeys).not.toBe(initial.foldedKeys);
@@ -470,7 +470,7 @@ describe("rail state reducer", () => {
   });
 
   it("treats semantic hidden and ancestor hidden as non-painted rows", () => {
-    const rows = [row("gone", { hidden: true }), ...nestedRows];
+    const rows = [row("gone", { isHidden: true }), ...nestedRows];
     const derived = deriveRailRowStates(rows, createRailInteractionState());
     expect(derived.get("gone")).toMatchObject({
       interaction: RAIL_INTERACTION.HIDDEN,
@@ -593,7 +593,7 @@ describe("rail state reducer", () => {
     const groupFolded = deriveRailRowStates(
       rows,
       applyEvents(rows, [
-        { type: RAIL_EVENT.SET_FOLD, rowKey: "group:g", folded: true },
+        { type: RAIL_EVENT.SET_FOLD, rowKey: "group:g", isFolded: true },
       ]),
     );
     expect(groupFolded.get("layer:group-child")).toMatchObject({
@@ -608,7 +608,7 @@ describe("rail state reducer", () => {
     const folderFolded = deriveRailRowStates(
       rows,
       applyEvents(rows, [
-        { type: RAIL_EVENT.SET_FOLD, rowKey: "folder:f", folded: true },
+        { type: RAIL_EVENT.SET_FOLD, rowKey: "folder:f", isFolded: true },
       ]),
     );
     expect(folderFolded.get("layer:folder-child")).toMatchObject({
@@ -677,7 +677,7 @@ describe("rail state reducer", () => {
   it("never paints a gap on an ancestor-hidden row", () => {
     const dragging = applyEvents(nestedRows, [
       { type: RAIL_EVENT.DRAG_START, rowKey: "layer:a" },
-      { type: RAIL_EVENT.SET_FOLD, rowKey: "group:g1", folded: true },
+      { type: RAIL_EVENT.SET_FOLD, rowKey: "group:g1", isFolded: true },
     ]);
     const target = reduceRailInteraction(nestedRows, dragging, {
       type: RAIL_EVENT.DRAG_OVER,
@@ -866,12 +866,12 @@ describe("rail reducer stale and no-op paths", () => {
     const folded = reduceRailInteraction(rows, initial, {
       type: RAIL_EVENT.SET_FOLD,
       rowKey: "group:g1",
-      folded: true,
+      isFolded: true,
     });
     const unfolded = reduceRailInteraction(rows, folded, {
       type: RAIL_EVENT.SET_FOLD,
       rowKey: "group:g1",
-      folded: false,
+      isFolded: false,
     });
     expect(unfolded.foldedKeys.has("group:g1")).toBe(false);
   });
@@ -1016,8 +1016,8 @@ describe("rail reducer remaining branch coverage", () => {
 
   it("ignores a hidden target with no visible sibling bucket", () => {
     const rows: readonly RailRow[] = [
-      row("parent", { hidden: true, canFold: true }),
-      row("dst", { parentKey: "parent", depth: 2, hidden: true }),
+      row("parent", { isHidden: true, canFold: true }),
+      row("dst", { parentKey: "parent", depth: 2, isHidden: true }),
     ];
     const state = {
       ...createRailInteractionState([]),
@@ -1096,7 +1096,7 @@ describe("inside containment is derived from the kind descriptor", () => {
       foldAncestorKeys: [],
       depth: 1,
       isLastSibling: true,
-      hidden: false,
+      isHidden: false,
       draggable: true,
       canFold: false,
       canContain: [],
@@ -1109,7 +1109,7 @@ describe("inside containment is derived from the kind descriptor", () => {
       foldAncestorKeys: [],
       depth: 1,
       isLastSibling: true,
-      hidden: false,
+      isHidden: false,
       draggable: true,
       canFold: false,
     };

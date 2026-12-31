@@ -45,7 +45,7 @@ describe("createScope — the panel teardown contract", () => {
 
     expect(run).toHaveBeenCalledTimes(1);
     expect(second.failures).toEqual([]);
-    expect(scope.disposed).toBe(true);
+    expect(scope.isDisposed).toBe(true);
   });
 
   it("a step registered after dispose runs at once instead of being dropped", () => {

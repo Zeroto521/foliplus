@@ -75,7 +75,7 @@ describe("PaneLedger", () => {
 
       expect(ledger.retire("foliplus-pane-a", "surface-a")).toEqual({
         status: "released",
-        created: true,
+        isCreated: true,
       });
       expect(ledger.get("foliplus-pane-a")).toBeUndefined();
       expect(ledger.size).toBe(0);
@@ -86,7 +86,7 @@ describe("PaneLedger", () => {
 
       expect(ledger.retire("foliplus-pane-a", "surface-a")).toEqual({
         status: "released",
-        created: false,
+        isCreated: false,
       });
     });
 

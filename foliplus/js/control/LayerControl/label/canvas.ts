@@ -85,8 +85,8 @@ class LabelCanvas {
   /** Hide the canvas while Leaflet's zoom animation runs — the pane's parent
    *  mapPane is CSS-transformed mid-zoom, which would smear the fixed-pixel
    *  labels. The manager redraws on zoomend. */
-  setVisible(visible: boolean): void {
-    this.canvas.style.visibility = visible ? "" : "hidden";
+  setVisible(isVisible: boolean): void {
+    this.canvas.style.visibility = isVisible ? "" : "hidden";
   }
 
   /** Store the layer opacity this canvas bakes into `paint`, and repaint the

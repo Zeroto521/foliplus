@@ -84,7 +84,7 @@ interface RowModel extends Pick<RailRow, "depth" | "parentKey" | "isLastSibling"
   readonly isLastSibling: boolean;
   readonly role: LayerRole;
   /** True for the fold of a role/folder row; always false for a layer row. */
-  readonly folded: boolean;
+  readonly isFolded: boolean;
   /** Hidden because an ancestor is folded (the GROUP_FOLDED class). */
   readonly isHiddenByAncestor: boolean;
   /** aria-expanded for fold-bearing rows, null for leaf rows. */
@@ -146,7 +146,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
       parentKey: null,
       isLastSibling: true,
       role,
-      folded: roleFolded,
+      isFolded: roleFolded,
       isHiddenByAncestor: false,
       ariaExpanded: !roleFolded,
       entryKey: null,
@@ -166,7 +166,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
           isLastSibling: isLastEntry,
           role,
           layer: entry.layer,
-          folded: false,
+          isFolded: false,
           isHiddenByAncestor: roleFolded,
           ariaExpanded: null,
           entryKey: rootLayerEntry(entry.layer.id),
@@ -190,7 +190,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
         isLastSibling: isLastEntry,
         role,
         entry,
-        folded: branchFolded,
+        isFolded: branchFolded,
         isHiddenByAncestor: roleFolded,
         ariaExpanded: !branchFolded,
         entryKey: entry.key,
@@ -210,7 +210,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
           isLastSibling: memberIndex === memberCount - 1,
           role,
           layer: member,
-          folded: false,
+          isFolded: false,
           isHiddenByAncestor: roleFolded || branchFolded,
           ariaExpanded: null,
           entryKey: branchEntryKey,

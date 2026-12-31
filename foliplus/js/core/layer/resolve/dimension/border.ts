@@ -56,7 +56,7 @@ type BorderField = (typeof BORDER_FIELDS)[number];
 const borderPatch = (
   base: BorderPatch,
   patch: BorderPatch,
-): { value: BorderPatch; changed: boolean } => {
+): { value: BorderPatch; isChanged: boolean } => {
   let value = base;
   const source = patch as Record<string, unknown>;
   for (const spec of BORDER_FIELDS) {
@@ -64,7 +64,7 @@ const borderPatch = (
     const next = source[fieldSpec.field];
     if (fieldSpec.accept(next)) value = { ...value, [fieldSpec.field]: next };
   }
-  return { value, changed: value !== base };
+  return { value, isChanged: value !== base };
 };
 
 /** Translate a component's delegated style-provider values into a border

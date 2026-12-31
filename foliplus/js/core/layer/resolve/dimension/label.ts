@@ -45,11 +45,11 @@ type LabelResolution = {
  *  partial one (the delegated provider's declared keys). */
 type LabelPatchResult = {
   value: LabelConfig;
-  changed: boolean;
+  isChanged: boolean;
 };
 type PartialLabelPatchResult = {
   value: Partial<LabelConfig>;
-  changed: boolean;
+  isChanged: boolean;
 };
 
 /** A delegated component's provider values, keyed by its own vocabulary. */
@@ -135,7 +135,7 @@ function labelPatch(
   if (typeof patch.isCollisionAvoided === "boolean") {
     value = { ...value, isCollisionAvoided: patch.isCollisionAvoided };
   }
-  return { value, changed: value !== base };
+  return { value, isChanged: value !== base };
 }
 
 /** Translate a component's delegated style-provider values into a label

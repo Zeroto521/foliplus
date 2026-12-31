@@ -6,7 +6,7 @@
 /** A panel-shaped form cell with the native select the panels render. */
 const makeCell = (
   value: string,
-  options: readonly { value: string; label: string; disabled?: boolean }[],
+  options: readonly { value: string; label: string; isDisabled?: boolean }[],
 ): { select: HTMLSelectElement; cell: HTMLElement } => {
   const cell = document.createElement("div");
   cell.className = "foliplus-form-control";
@@ -17,7 +17,7 @@ const makeCell = (
     const el = document.createElement("option");
     el.value = option.value;
     el.textContent = option.label;
-    if (option.disabled) el.disabled = true;
+    if (option.isDisabled) el.disabled = true;
     select.appendChild(el);
   }
   select.value = value;

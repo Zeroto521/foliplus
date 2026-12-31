@@ -125,8 +125,8 @@ describe("visibilityQueryOf factor single-source parity", () => {
     map.hasLayer.mockReturnValue(true);
     const onMap = manager.visibilityQueryOf!("overlay1");
     expect(onMap).not.toBeNull();
-    expect(onMap!.factors.declared).toBe(manager.intentVisible("overlay1"));
-    expect(onMap!.factors.declared).toBe(true);
+    expect(onMap!.factors.isDeclared).toBe(manager.intentVisible("overlay1"));
+    expect(onMap!.factors.isDeclared).toBe(true);
   });
 
   it("declared factor false when intent hides the layer", () => {
@@ -138,7 +138,7 @@ describe("visibilityQueryOf factor single-source parity", () => {
       focusController: { focusingLayerId: null },
     });
     const r = manager.visibilityQueryOf!("overlay1");
-    expect(r!.factors.declared).toBe(false);
+    expect(r!.factors.isDeclared).toBe(false);
     expect(r!.reason).toBe("visibility.declared");
   });
 
@@ -164,7 +164,7 @@ describe("visibilityQueryOf factor single-source parity", () => {
       focusController: { focusingLayerId: null },
     });
     const r = manager.visibilityQueryOf!("overlay1");
-    expect(r!.visible).toBe(false);
+    expect(r!.isVisible).toBe(false);
     expect(r!.reason).toBe("visibility.declared");
   });
 
@@ -208,9 +208,9 @@ describe("visibilityQueryOf factor single-source parity", () => {
     });
     const query = manager.visibilityQueryOf("overlay1")!;
     const verdict = manager.visibilityOf("overlay1");
-    // One projection, not a second composition: visible + the first reason.
-    expect(verdict).toEqual({ visible: query.visible, reason: query.reason });
-    expect(verdict!.visible).toBe(false);
+    // One projection, not a second composition: isVisible + the first reason.
+    expect(verdict).toEqual({ isVisible: query.isVisible, reason: query.reason });
+    expect(verdict!.isVisible).toBe(false);
     expect(verdict!.reason).toBe("visibility.declared");
     // The factors stay internal; the public verdict must not leak them.
     expect(verdict).not.toHaveProperty("factors");

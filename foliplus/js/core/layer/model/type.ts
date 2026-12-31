@@ -204,7 +204,7 @@ interface LayerFilterModel {
   readonly total: number;
   /** Field picker options (owner-provided). Absent = the current read-only
    *  field row, as Heatmap and Measure keep today (zero change). */
-  readonly fields?: readonly { value: string; label: string; numeric: boolean }[];
+  readonly fields?: readonly { value: string; label: string; isNumeric: boolean }[];
 }
 
 /** A filter namespace — the slot name under which one owner's filter intent is
@@ -280,7 +280,7 @@ interface FilterSourceHost {
   fields?(): readonly {
     readonly value: string;
     readonly label: string;
-    readonly numeric: boolean;
+    readonly isNumeric: boolean;
   }[];
   /** Re-validation transform owned by the surface: given the current
    *  committed-or-declared value, return the value aligned with the fresh

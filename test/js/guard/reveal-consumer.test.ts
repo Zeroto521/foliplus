@@ -499,10 +499,10 @@ describe("reveal consumer uses the shared UI primitives", () => {
 
   it("the public reveal passes an explicit visible so it never toggles", () => {
     const body = controllerBody(runtimeSources(), "  reveal(id: string): boolean {");
-    expect(body).toContain("visible: this.intentVisible(id)");
+    expect(body).toContain("isVisible: this.intentVisible(id)");
     expect(body).toContain("uiIntent: UI_INTENT.REVEAL");
-    const broken = body.replace(/visible: this\.intentVisible\(id\),\s*/, "");
-    expect(broken).not.toContain("visible: this.intentVisible(id)");
+    const broken = body.replace(/isVisible: this\.intentVisible\(id\),\s*/, "");
+    expect(broken).not.toContain("isVisible: this.intentVisible(id)");
   });
 
   it("a raw scrollIntoView call fails the guard", () => {

@@ -48,7 +48,7 @@ describe("style utility guards", () => {
     // Removing the elements from the panel DOM exercises the false sides.
     const { ui } = initFixture();
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "count", numeric: true },
+      { name: "count", isNumeric: true },
     ]);
     // The Label section needs the label capability (the gate no longer
     // reads the field cache).
@@ -86,7 +86,7 @@ describe("style utility guards", () => {
     // setup code skips the live-binding step.
     const { ui } = initFixture();
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "count", numeric: true },
+      { name: "count", isNumeric: true },
     ]);
     const panelOf = (item: HTMLElement) =>
       item.querySelector(`.${CONST.CLASSES.STYLE_PANEL}`) as HTMLElement | null;

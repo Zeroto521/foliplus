@@ -10,13 +10,13 @@ const LABEL_MAP_EVENTS: Array<"moveend" | "zoomend" | "resize"> = [
   "resize",
 ];
 
-const setLabelsVisible = (host: MeasureHost, visible: boolean): void => {
-  host.isLabelShown = visible;
+const setLabelsVisible = (host: MeasureHost, isVisible: boolean): void => {
+  host.isLabelShown = isVisible;
   for (const { marker } of host.collidableLabels) {
     const chip = Util.labelChipOf(marker);
-    if (chip) chip.style.visibility = visible ? "" : "hidden";
+    if (chip) chip.style.visibility = isVisible ? "" : "hidden";
   }
-  if (visible) host.scheduleLabelPlan();
+  if (isVisible) host.scheduleLabelPlan();
 };
 
 const setLabelCollide = (host: MeasureHost, on: boolean): void => {

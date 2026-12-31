@@ -176,7 +176,7 @@ describe("Slider middle-segment pan", () => {
       max: 100,
       value: [20, 80],
       label: "x",
-      disabled: true,
+      isDisabled: true,
     });
     const track = stubTrack(host);
     track.dispatchEvent(pointer("pointerdown", 50));

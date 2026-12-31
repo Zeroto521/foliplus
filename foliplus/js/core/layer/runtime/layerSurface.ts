@@ -114,7 +114,7 @@ interface LayerSurfaceContract {
   readonly layer: L.Layer | null;
   /** The panes this layer paints into, base first. Fixed once materialized. */
   readonly panes: readonly PaneHandle[];
-  materialized: boolean;
+  isMaterialized: boolean;
   /** Release the panes this surface created. Not called by
    *  `LayerController.destroy()`: that drops the registry without taking the
    *  registered layers off the map, so their panes are still painting. */
@@ -153,7 +153,7 @@ class LayerSurface implements LayerSurfaceContract {
    *  array — so a closure that captured `surface.panes` at focus time also
    *  sees the empty set when the surface retires under it. */
   readonly panes: PaneHandle[] = [];
-  materialized = false;
+  isMaterialized = false;
   /** What this surface can actually be asked to do — resolved at
    *  construction from the declaration and re-derived from the live tree
    *  on every audit (see `refreshCapabilities`). Never persisted: letting a
@@ -170,7 +170,7 @@ class LayerSurface implements LayerSurfaceContract {
   /** Whether `destroy()` has run. Controller attribution skips a retired
    *  surface instead of walking its layer or marking it dirty. */
   get retired(): boolean {
-    return this.destroyed;
+    return this.isDestroyed;
   }
 
   /** Whether the style axes and the opacity carrier are projections of the
@@ -195,7 +195,7 @@ class LayerSurface implements LayerSurfaceContract {
   /** Set by `destroy()`. A retired surface must ignore late content marks
    *  and must never be walked for ownership again — teardown fires map
    *  events after the lease is gone. */
-  private destroyed = false;
+  private isDestroyed = false;
 
   private readonly host: PaneManager;
   private readonly paneSpecs: readonly PaneSpec[];
@@ -458,10 +458,10 @@ class LayerSurface implements LayerSurfaceContract {
    *  pass after the content has settled — is a no-op, so the ordering pass
    *  writes z only and the carriage audit is read from its dirty-cycle cache. */
   materialize(): void {
-    if (this.materialized && !this.contentDirty) return;
+    if (this.isMaterialized && !this.contentDirty) return;
     this.reconcile();
     this.contentDirty = false;
-    this.materialized = true;
+    this.isMaterialized = true;
   }
 
   /** Mark the layer's tree as having changed since the last reconcile.
@@ -471,7 +471,7 @@ class LayerSurface implements LayerSurfaceContract {
    *  pair. A retired surface ignores the mark: teardown can fire late
    *  `layeradd`/`layerremove` events after its leases are gone. */
   markContentDirty(): void {
-    if (this.destroyed) return;
+    if (this.isDestroyed) return;
     this.invalidate();
   }
 
@@ -581,7 +581,7 @@ class LayerSurface implements LayerSurfaceContract {
   invalidate(): void {
     this.geometryTypeCached = false;
     this.carrierAudit = null;
-    if (!this.destroyed) this.contentDirty = true;
+    if (!this.isDestroyed) this.contentDirty = true;
   }
 
   /** Release every pane this surface holds, then neutralise its own state so a
@@ -602,7 +602,7 @@ class LayerSurface implements LayerSurfaceContract {
   destroy(): void {
     // Retire first: a `layerremove` fired by the pane release below must
     // not re-mark this surface through the controller's attribution.
-    this.destroyed = true;
+    this.isDestroyed = true;
     // Release every lease this surface holds; the element is deleted only
     // for the panes foliplus created as this surface's own carrier (the
     // synthesized base pane and the marker-shadow pane). An adopted or

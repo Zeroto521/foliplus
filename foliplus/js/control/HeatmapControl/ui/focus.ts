@@ -12,7 +12,7 @@ import { PANEL_CLASS, writeSelectValue } from "#ui/index.js";
 const collapseHeatmapPanel = (ctrl: HeatmapControlUI): void => {
   ctrl.ctrl.classList.remove(PANEL_CLASS.EXPANDED);
   ctrl.ctrl.classList.add(PANEL_CLASS.COLLAPSED);
-  adjustPanelZIndex({ container: ctrl.ctrl, expanded: false });
+  adjustPanelZIndex({ container: ctrl.ctrl, isExpanded: false });
 };
 
 /** Focus after Clear: its own button while visible, otherwise the layer

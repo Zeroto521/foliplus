@@ -261,14 +261,14 @@ const writeToggleAllCheckbox = (
  *
  * @returns true if the layer id resolved to a registry entry.
  */
-const applyVisibility = (ui: LayerUI, id: string, visible: boolean): boolean => {
+const applyVisibility = (ui: LayerUI, id: string, isVisible: boolean): boolean => {
   const layerInfo = ui.c.layerRegistry.get(id);
   if (!layerInfo) return false;
   const item = ui.uiContainer?.querySelector(
     `[${CONST.DATA.LAYER_ID}="${CSS.escape(id)}"]`,
   ) as HTMLElement | null;
 
-  setVisibleIntent(ui, id, visible);
+  setVisibleIntent(ui, id, isVisible);
   const ownCommit = applyProjection(ui, id);
 
   // Paint after the projection lands: the cell reads the intent this
@@ -335,14 +335,14 @@ const setFolderVisible = (
   ui: LayerUI,
   role: string,
   folderKey: string,
-  visible: boolean,
+  isVisible: boolean,
 ): void => {
   const layout = ui.c.folderView;
   const moved = new Map<string, VisibilityCommit>();
   for (const info of ui.c.layerRegistry.items) {
     if (info.role !== role) continue;
     if (folderOf(layout, info) !== folderKey) continue;
-    setVisibleIntent(ui, info.id, visible, false);
+    setVisibleIntent(ui, info.id, isVisible, false);
     const commit = applyProjection(ui, info.id);
     if (commit && (commit.hasWrittenVisible || commit.hasIntentMoved)) {
       moved.set(info.id, commit);

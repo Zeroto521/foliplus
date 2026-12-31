@@ -153,19 +153,19 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
   /** Field-picker options from the same cached snapshot. */
   const fields = (
     id: string,
-  ): readonly { value: string; label: string; numeric: boolean }[] => {
+  ): readonly { value: string; label: string; isNumeric: boolean }[] => {
     const features = deps.getFeatures(id);
     if (!features) return [];
     return [
       ...features.numericFields.map(field => ({
         value: field,
         label: field,
-        numeric: true,
+        isNumeric: true,
       })),
       ...features.enumFields.map(field => ({
         value: field,
         label: field,
-        numeric: false,
+        isNumeric: false,
       })),
     ];
   };
@@ -283,7 +283,7 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
         source: FILTER_SOURCE.GENERIC,
         value: filter,
       });
-      if (result.ok && result.changed === true) {
+      if (result.ok && result.isChanged === true) {
         deps.getUI()?.bumpPanelVersion();
       }
     }

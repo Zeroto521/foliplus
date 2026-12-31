@@ -103,7 +103,7 @@ describe("LayerUI overlay mutual exclusion", () => {
     // would build empty: make the label manager report the field and the
     // capability the panel needs, so `openStylePanel` renders.
     vi.spyOn(manager.label, "collectFields").mockReturnValue([
-      { name: "count", numeric: true },
+      { name: "count", isNumeric: true },
     ]);
     const surface = asDouble<{ capabilities: Record<string, unknown> }>(
       manager.surfaceFor(manager.layerRegistry.get("overlay1")!),

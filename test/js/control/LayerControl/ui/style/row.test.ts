@@ -62,7 +62,7 @@ describe("buildModeRow", () => {
         {
           value: "ramp",
           label: "Color by value",
-          disabled: true,
+          isDisabled: true,
           title: "No numeric field",
         },
       ],

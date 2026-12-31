@@ -24,7 +24,7 @@ describe("LayerUI style panel", () => {
     restoreBubble();
     ({ manager, ui, map } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
     window.localStorage.removeItem(CONST.STORAGE.KEY);
     // Seed the field cache once for overlay1 so the panel builds: collectFields
     // walks the layer's leaves, and the fixture's data layer has none. `count`
@@ -34,7 +34,7 @@ describe("LayerUI style panel", () => {
     const realCollect = ui.c.label.collectFields.bind(ui.c.label);
     vi.spyOn(ui.c.label, "collectFields").mockImplementation(layerId =>
       layerId === "overlay1"
-        ? [{ name: "count", numeric: true }]
+        ? [{ name: "count", isNumeric: true }]
         : realCollect(layerId),
     );
     // The Label section's gate is the surface's label capability — a
@@ -142,8 +142,8 @@ describe("LayerUI style panel", () => {
     expect(layerFields(ui, "overlay1")).toEqual([]);
 
     const fields = [
-      { name: "count", numeric: true },
-      { name: "name", numeric: false },
+      { name: "count", isNumeric: true },
+      { name: "name", isNumeric: false },
     ];
     vi.spyOn(manager.label, "collectFields").mockReturnValue(fields);
 

@@ -67,7 +67,7 @@ describe("rank invariants (design)", () => {
     // (reversible delete: the panel renders them greyed, not removed).
     const sRows = resolveView(suppressed, presentAll()).rows;
     expect(sRows.map(r => r.key)).toEqual([layerKeyOf("a"), layerKeyOf("b")]);
-    expect(sRows.find(r => r.key === bKey)?.hidden).toBe(true);
+    expect(sRows.find(r => r.key === bKey)?.isHidden).toBe(true);
     const restored = restore(suppressed, bKey);
     expect(restored.nodes[bKey].tombstone).toBeUndefined();
     // Exact rank and parent preserved (the reversible-delete invariant).

@@ -22,7 +22,7 @@ interface NodeDragHandlers {
 
 /** Per-node drag handle returned by bindNodeDrag. */
 interface NodeDragHandle {
-  setEnabled: (enabled: boolean) => void;
+  setEnabled: (isEnabled: boolean) => void;
   cleanup: () => void;
 }
 
@@ -111,8 +111,8 @@ const bindNodeDrag = (
   map: L.Map,
   handlers: NodeDragHandlers,
 ): NodeDragHandle => {
-  let enabled = false;
-  let moved = false;
+  let isEnabled = false;
+  let isMoved = false;
   let startPt: { x: number; y: number } | null = null;
   /** The live gesture, or null. One at a time: a second press mid-drag would
    *  overwrite the session and strand the first one's restore. */
@@ -134,7 +134,7 @@ const bindNodeDrag = (
 
   /** Set once the binding is torn down: a drag that is still live then may
    *  restore the map but must not report an end for a node that is gone. */
-  let disposed = false;
+  let isDisposed = false;
 
   /** The node's current position, for an ending that names none. */
   const nodeLatLng = (): L.LatLng | null =>
@@ -148,26 +148,26 @@ const bindNodeDrag = (
   const finishDrag = () => {
     session = null;
     startPt = null;
-    setCursor(enabled && !disposed ? "move" : "");
+    setCursor(isEnabled && !isDisposed ? "move" : "");
     // Only give back what the press took: a map whose panning was already off
     // (another mode, the host's own choice) must stay off.
     if (restoreMapDrag) map.dragging.enable();
     const at = endAt ?? nodeLatLng();
     endAt = null;
-    const didMove = moved;
-    moved = false;
-    if (didMove && !disposed && at) handlers.onEnd?.(at);
+    const didMove = isMoved;
+    isMoved = false;
+    if (didMove && !isDisposed && at) handlers.onEnd?.(at);
   };
 
   const onDown = (ev: L.LeafletMouseEvent) => {
-    if (!enabled) return;
+    if (!isEnabled) return;
     // One gesture at a time: a second press would overwrite the session and
     // strand the first one's restore (the map's dragging would stay off).
     if (session) return;
     const raw = (ev.originalEvent as MouseEvent | undefined) ?? undefined;
     if (!raw) return;
     startPt = map.mouseEventToContainerPoint(raw);
-    moved = false;
+    isMoved = false;
     endAt = null;
     setCursor("move");
     // `enabled` is absent on partial mocks; assume panning was available.
@@ -186,12 +186,12 @@ const bindNodeDrag = (
     if (!session.track(raw)) return;
     const pt = map.mouseEventToContainerPoint(raw);
     if (
-      !moved &&
+      !isMoved &&
       Math.abs(pt.x - startPt.x) + Math.abs(pt.y - startPt.y) < DRAG_THRESHOLD
     ) {
       return;
     }
-    moved = true;
+    isMoved = true;
     // Notify handlers BEFORE repositioning the node so handlers that locate
     // the node by its current latlng (distance/polygon `findPtIdx`) can still
     // find the original point before it moves.
@@ -216,12 +216,12 @@ const bindNodeDrag = (
   map.on("mouseup", onUp);
 
   const setEnabled = (v: boolean) => {
-    enabled = v;
+    isEnabled = v;
     setCursor(v ? "move" : "");
   };
 
   const cleanup = () => {
-    disposed = true;
+    isDisposed = true;
     // A live session would otherwise keep the map's dragging disabled after
     // the node it belonged to is deleted.
     session?.end();

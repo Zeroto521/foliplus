@@ -75,7 +75,7 @@ describe("border write seam", () => {
   it("merges only known, well-typed keys and reports a real change", () => {
     const next = borderPatch(BASE, { color: "#abcdef", bogus: 1 } as BorderPatch);
     expect(next.value).toEqual({ color: "#abcdef", weight: 2 });
-    expect(next.changed).toBe(true);
+    expect(next.isChanged).toBe(true);
     expect(BASE).toEqual({ color: "#333333", weight: 2 });
   });
 
@@ -88,17 +88,19 @@ describe("border write seam", () => {
       }),
     );
     expect(next.value).toBe(BASE);
-    expect(next.changed).toBe(false);
+    expect(next.isChanged).toBe(false);
     expect(borderPatch(BASE, { weight: 4 }).value).toEqual({
       color: "#333333",
       weight: 4,
     });
-    expect(borderPatch(BASE, {}).changed).toBe(false);
+    expect(borderPatch(BASE, {}).isChanged).toBe(false);
   });
 
   it("rejects a non-finite weight before it can reach persistence or a component", () => {
-    expect(borderPatch(BASE, { weight: Number.NaN }).changed).toBe(false);
-    expect(borderPatch(BASE, { weight: Number.POSITIVE_INFINITY }).changed).toBe(false);
+    expect(borderPatch(BASE, { weight: Number.NaN }).isChanged).toBe(false);
+    expect(borderPatch(BASE, { weight: Number.POSITIVE_INFINITY }).isChanged).toBe(
+      false,
+    );
   });
 
   it("translates the delegated provider vocabulary with the same field contract", () => {

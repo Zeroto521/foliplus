@@ -492,7 +492,7 @@ describe("command type vocabulary", () => {
 
   it("builds every public command from the named members", () => {
     const commands = [
-      { kind: LAYER_COMMAND.VISIBILITY, id: "a", visible: true },
+      { kind: LAYER_COMMAND.VISIBILITY, id: "a", isVisible: true },
       { kind: LAYER_COMMAND.UI_INTENT, id: "a", intent: "reveal" },
       { kind: LAYER_COMMAND.FILTER, id: "a", source: "generic", value: undefined },
       { kind: LAYER_COMMAND.FILTER_RESET, id: "a" },

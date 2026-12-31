@@ -86,7 +86,7 @@ type RenderEntry = {
   tile: LayerExportFacts["tile"];
   /** Pane names this layer's admitted shadows ride in (pure strings). */
   shadowPanes: readonly string[];
-  visible: boolean;
+  isVisible: boolean;
 };
 
 class ExportRenderer {
@@ -260,7 +260,7 @@ class ExportRenderer {
         surface: canvasPane?.querySelector("canvas") ?? undefined,
         tile: facts?.tile,
         shadowPanes: facts?.shadowPanes ?? [],
-        visible: api.getVisibility(id)?.intentVisible ?? true,
+        isVisible: api.getVisibility(id)?.intentVisible ?? true,
       };
     });
     // One painter's order for every draw pass. Reversing once here (not per
@@ -272,8 +272,8 @@ class ExportRenderer {
     // reason: an entry with no carrier and no callback canvas contributes
     // nothing, and counting it would leave the layer range short of its top.
     const passable = paintOrder.filter(
-      ({ layer, surface, tile, visible }) =>
-        visible && (surface != null || (layer != null && tile == null)),
+      ({ layer, surface, tile, isVisible }) =>
+        isVisible && (surface != null || (layer != null && tile == null)),
     );
     // Task-22: freeze each layer's label canvas pixels synchronously, before the
     // first await. The label pass used to read the live canvas via toDataURL at
@@ -284,8 +284,8 @@ class ExportRenderer {
     // Keyed by layer id so the label pass reads its own layer's frozen pixels,
     // not whatever the pane holds at pass time.
     const labelSnapshots = new Map<string, PaneSnapshot>();
-    for (const { id, visible } of entries) {
-      if (!visible) continue;
+    for (const { id, isVisible } of entries) {
+      if (!isVisible) continue;
       const labelPane = this.map.getPane(labelPaneNameOf(id));
       if (!labelPane) continue;
       labelSnapshots.set(
@@ -327,8 +327,8 @@ class ExportRenderer {
       let grandTotal = 0;
       if (geoBounds?.nw) {
         const zoom = this.map.getZoom();
-        for (const { id, tile, visible } of paintOrder) {
-          if (!visible || !tile) continue;
+        for (const { id, tile, isVisible } of paintOrder) {
+          if (!isVisible || !tile) continue;
           const tiles = this.tilePositions(
             rc,
             this.calcTiles(tile, geoBounds, zoom, scale),

@@ -11,7 +11,7 @@ import {
 
 export const bridged = (
   value: string,
-  options: readonly { value: string; label: string; disabled?: boolean }[],
+  options: readonly { value: string; label: string; isDisabled?: boolean }[],
   extra: Record<string, unknown> = {},
 ): { select: HTMLSelectElement; cell: HTMLElement; dropdown: Dropdown } => {
   const { select, cell } = makeCell(value, options);
@@ -32,7 +32,7 @@ export const optionEls = (dropdown: Dropdown): HTMLButtonElement[] =>
   );
 
 export const makeRowPicker = (
-  items: readonly { value: string; label: string; disabled?: boolean }[],
+  items: readonly { value: string; label: string; isDisabled?: boolean }[],
   selected: readonly string[] = [],
   dismiss?: {
     register: (e: {
@@ -76,7 +76,7 @@ export const makeRowPicker = (
         const bar = document.createElement("div");
         bar.className = "picker-bar";
         bar.textContent = item.label;
-        if (ctx.selected) bar.setAttribute("data-selected", "true");
+        if (ctx.isSelected) bar.setAttribute("data-selected", "true");
         return bar;
       },
     },

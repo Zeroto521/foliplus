@@ -12,7 +12,7 @@ describe("resolvePaintOpacity", () => {
     const declared = vi.fn(() => 0.2);
     expect(
       resolvePaintOpacity({
-        focused: true,
+        isFocused: true,
         intent: 0.4,
         declared,
         authorDefault: 0.6,
@@ -25,7 +25,7 @@ describe("resolvePaintOpacity", () => {
     const declared = vi.fn(() => 0.2);
     expect(
       resolvePaintOpacity({
-        focused: false,
+        isFocused: false,
         intent: 0.7,
         declared,
         authorDefault: 0.6,
@@ -39,7 +39,7 @@ describe("resolvePaintOpacity", () => {
     const declared = vi.fn(() => 0.2);
     expect(
       resolvePaintOpacity({
-        focused: false,
+        isFocused: false,
         intent: undefined,
         declared,
         authorDefault: 0.6,
@@ -48,7 +48,7 @@ describe("resolvePaintOpacity", () => {
     expect(declared).toHaveBeenCalledTimes(1);
     expect(
       resolvePaintOpacity({
-        focused: false,
+        isFocused: false,
         intent: undefined,
         declared: () => undefined,
         authorDefault: 0.6,
@@ -56,7 +56,7 @@ describe("resolvePaintOpacity", () => {
     ).toBe(0.6);
     expect(
       resolvePaintOpacity({
-        focused: false,
+        isFocused: false,
         intent: undefined,
         declared: () => undefined,
         authorDefault: undefined,

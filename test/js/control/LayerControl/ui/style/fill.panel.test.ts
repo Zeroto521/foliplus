@@ -229,7 +229,7 @@ describe("LayerUI style panel — fill color", () => {
     });
 
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "count", numeric: true },
+      { name: "count", isNumeric: true },
     ]);
 
     expect(FILL_DIMENSION.gate(ui, "line1")).toBe(false);
@@ -285,7 +285,7 @@ describe("LayerUI style panel — fill color", () => {
     });
 
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "count", numeric: true },
+      { name: "count", isNumeric: true },
     ]);
 
     expect(FILL_DIMENSION.gate(ui, "mixed1")).toBe(true);
@@ -395,7 +395,7 @@ describe("LayerUI style panel — fill color", () => {
     });
 
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "count", numeric: true },
+      { name: "count", isNumeric: true },
     ]);
 
     expect(FILL_DIMENSION.gate(ui, "circle1")).toBe(true);
@@ -495,7 +495,7 @@ describe("LayerUI style panel — fill color", () => {
     });
 
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "count", numeric: true },
+      { name: "count", isNumeric: true },
     ]);
 
     const item = findItem(ui, "cluster2");

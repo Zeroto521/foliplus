@@ -124,7 +124,7 @@ const PANEL_FACT = {
     tier: "not-none",
     isDelegatedOwned: false,
   },
-  visible: null,
+  isVisible: null,
   name: null,
 } as const satisfies Readonly<Record<CoreDimKey, StyleDimFact | null>>;
 

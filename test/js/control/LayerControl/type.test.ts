@@ -73,7 +73,7 @@ describe("RegisterLayerOpts", () => {
     // would let callers write a stray `visible` back onto LayerRecord is
     // exactly what this file exists to close.
     // @ts-expect-error visible was removed from RegisterLayerOpts
-    make().createLayerInfo({ id: "l1", visible: false });
+    make().createLayerInfo({ id: "l1", isVisible: false });
 
     // The closure is verified at compile time by the two directives above; a
     // runtime assertion would have to construct a `LayerRecord` with the removed

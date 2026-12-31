@@ -86,7 +86,7 @@ export const makeUi = (
       parentKey: null,
       isLastSibling: true,
       role: "overlay",
-      folded: false,
+      isFolded: false,
       isHiddenByAncestor: false,
       ariaExpanded: null,
       entryKey: `layer:${id}`,

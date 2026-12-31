@@ -92,7 +92,7 @@ interface LayerUI {
   bumpPanelVersion(): void;
   getAuthorVisible(id: string): boolean | undefined;
   hasAuthorVisible(id: string): boolean;
-  setAuthorVisible(id: string, visible: boolean): void;
+  setAuthorVisible(id: string, isVisible: boolean): void;
   applyIntentState(id?: string): VisibilityCommitBatch;
   initTypesAndVisibility(): VisibilityCommitBatch;
   handleOutsideMousedown(event: MouseEvent): void;

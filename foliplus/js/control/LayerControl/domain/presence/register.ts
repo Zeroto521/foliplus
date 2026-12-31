@@ -171,7 +171,7 @@ const createPresenceRegister = (deps: PresenceRegisterDeps) => {
     const staleFeatures = filterCache.invalidate(opts.id);
     invalidateFilterLeafSet(staleFeatures);
 
-    const { layerInfo, hidden, mutation } = domain.registerEntry(
+    const { layerInfo, isHidden, mutation } = domain.registerEntry(
       opts,
       Boolean(host.ui),
     );
@@ -199,7 +199,7 @@ const createPresenceRegister = (deps: PresenceRegisterDeps) => {
     // canvas-only hidden layer (no Leaflet layer, HIDDEN class carrier) is
     // handled by `applyIntentState` further below, which re-projects the hidden
     // intent and writes the carrier through the executor's single write path.
-    if (!hidden && opts.layer && !host.map.hasLayer(opts.layer)) {
+    if (!isHidden && opts.layer && !host.map.hasLayer(opts.layer)) {
       host.map.addLayer(opts.layer);
     }
 

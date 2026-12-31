@@ -61,12 +61,12 @@
     track.dispatchEvent(new PointerEvent("pointerup", { ...base, buttons: 0 }));
   };
 
-  const onMapBefore = api.getVisibility(li.id)?.visible ?? null;
+  const onMapBefore = api.getVisibility(li.id)?.isVisible ?? null;
   driveThumb(0, outMin);
-  const onMapOut = api.getVisibility(li.id)?.visible ?? null;
+  const onMapOut = api.getVisibility(li.id)?.isVisible ?? null;
 
   driveThumb(0, mapMin);
-  const onMapBack = api.getVisibility(li.id)?.visible ?? null;
+  const onMapBack = api.getVisibility(li.id)?.isVisible ?? null;
 
   return {
     id: li.id,

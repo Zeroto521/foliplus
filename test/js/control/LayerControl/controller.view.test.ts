@@ -64,9 +64,9 @@ describe("LayerApi view contract", () => {
       ok: false,
       reason: "filter.unknownLayer",
     });
-    expect(api.dispatch({ kind: "visibility", id: "missing", visible: true }).ok).toBe(
-      false,
-    );
+    expect(
+      api.dispatch({ kind: "visibility", id: "missing", isVisible: true }).ok,
+    ).toBe(false);
   });
 
   it("real controller caches the projection and returns a narrow layer lookup", () => {
@@ -155,7 +155,7 @@ describe("LayerApi view contract", () => {
       manager.dispatch({
         kind: "visibility",
         id,
-        visible: !before,
+        isVisible: !before,
         uiIntent: "reveal",
       }),
     ).toEqual({ ok: true });

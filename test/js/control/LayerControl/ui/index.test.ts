@@ -62,7 +62,7 @@ describe("LayerUI shell — event subscriptions", () => {
     // change drops it: the next read has to collect again.
     const collect = vi
       .spyOn(manager.label, "collectFields")
-      .mockReturnValue([{ name: "stale", numeric: false }]);
+      .mockReturnValue([{ name: "stale", isNumeric: false }]);
     layerFields(ui, "overlay1");
     expect(collect).toHaveBeenCalledTimes(1);
     const getFeatureCount = vi.spyOn(manager, "getFeatureCount").mockReturnValue(5);
@@ -218,15 +218,15 @@ describe("LayerUI shell — delegates", () => {
   it("deletePersistedLayerState erases every stored dimension for one id", () => {
     // The single routine that erases a stored value, reached only from an
     // explicit delete — and it must not touch a neighbor's state.
-    ui.intentStore.seedValues("visible", { overlay1: false, base1: false });
+    ui.intentStore.seedValues("isVisible", { overlay1: false, base1: false });
     ui.intentStore.seedValues("opacity", { overlay1: 0.4 });
     ui.intentStore.seedValues("zoomRange", { overlay1: [3, 12] });
-    ui.intentStore.replaceProvenance({ overlay1: ["visible", "opacity"] });
+    ui.intentStore.replaceProvenance({ overlay1: ["isVisible", "opacity"] });
 
     ui.deletePersistedLayerState("overlay1");
 
-    expect(getIntent(ui, "overlay1", "visible")).not.toBe(false);
-    expect(getIntent(ui, "base1", "visible")).toBe(false);
+    expect(getIntent(ui, "overlay1", "isVisible")).not.toBe(false);
+    expect(getIntent(ui, "base1", "isVisible")).toBe(false);
     expect(getIntent(ui, "overlay1", "opacity")).toBeUndefined();
     expect(getIntent(ui, "overlay1", "zoomRange")).toBeUndefined();
     expect(ui.intentStore.dumpProvenance().overlay1).toBeUndefined();

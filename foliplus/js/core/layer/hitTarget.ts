@@ -29,12 +29,12 @@ import {
  * tree with walkLeaf and apply this per leaf.
  *
  * @param {L.Layer} layer - Leaflet layer.
- * @param {boolean} interactive - Desired interactivity.
+ * @param {boolean} isInteractive - Desired interactivity.
  */
-const setInteractive = (layer: L.Layer, interactive: boolean): void => {
-  const opts = layer.options as L.LayerOptions & { interactive?: boolean };
-  if (!opts || opts.interactive === interactive) return;
-  opts.interactive = interactive;
+const setInteractive = (layer: L.Layer, isInteractive: boolean): void => {
+  const opts = layer.options as L.PathOptions;
+  if (!opts || opts.interactive === isInteractive) return;
+  opts.interactive = isInteractive;
   if (!layerMap(layer)) return;
 
   const els = layerElements(layer);
@@ -50,7 +50,7 @@ const setInteractive = (layer: L.Layer, interactive: boolean): void => {
   // going. Marker._initInteraction is also a no-op when disabling (it
   // early-returns), so the disable side tears targets down explicitly while
   // the enable side re-runs it to restore dragging.
-  if (interactive) {
+  if (isInteractive) {
     // Marker._initInteraction re-adds the icon class, hit target, and any
     // dragging hooks — prefer it for the icon. The explicit pass below covers
     // SVG paths and DivOverlay containers.

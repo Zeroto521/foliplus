@@ -188,7 +188,7 @@ const disposeFillRow = (ui: LayerUI): void => {
  *  default option is stable across opens. */
 const numericFields = (ui: LayerUI, layerId: string): string[] => {
   const cached = layerFields(ui, layerId)
-    .filter(field => field.numeric)
+    .filter(field => field.isNumeric)
     .map(field => field.name);
   if (cached.length > 0) return cached;
   // Snapshot-then-resolve, the same late-binding defense the fill applies
@@ -205,7 +205,7 @@ const numericFields = (ui: LayerUI, layerId: string): string[] => {
  *  populated yet still sees its categorical columns. */
 const categoryFields = (ui: LayerUI, layerId: string): string[] => {
   const cached = layerFields(ui, layerId)
-    .filter(field => !field.numeric)
+    .filter(field => !field.isNumeric)
     .map(field => field.name);
   if (cached.length > 0) return cached;
   const layerInfo = ui.c.layerRegistry.get(layerId);

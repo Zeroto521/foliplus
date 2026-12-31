@@ -21,7 +21,7 @@ type ZoomPolicyInput = {
 
 /** The policy inputs for one layer: focus suspends the range gate for every
  *  layer while a focus is active, exactly as the panel has always behaved. */
-type VisibilityPolicyInput = ZoomPolicyInput & { focused: boolean };
+type VisibilityPolicyInput = ZoomPolicyInput & { isFocused: boolean };
 
 /** Clamp a range onto the map's own rail. Display/policy step only: the
  *  declared values are never rewritten, so a basemap switch restores them. */
@@ -49,6 +49,6 @@ const inZoomRange = (input: ZoomPolicyInput): boolean => {
 
 /** The whole policy: focus suspends the range gate, otherwise the range wins. */
 const composeVisibilityPolicy = (input: VisibilityPolicyInput): boolean =>
-  input.focused || inZoomRange(input);
+  input.isFocused || inZoomRange(input);
 
 export { composeVisibilityPolicy, inZoomRange };

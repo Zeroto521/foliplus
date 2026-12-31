@@ -172,7 +172,7 @@ describe("reveal UI intent consumer", () => {
       manager.dispatch({
         kind: "visibility",
         id: "rd1",
-        visible: !before,
+        isVisible: !before,
         uiIntent: "reveal",
       }),
     ).toEqual({ ok: true });
@@ -216,7 +216,7 @@ describe("reveal UI intent consumer", () => {
     // user override, and it must not schedule a visibility write.
     expect(ui.intentStore.dumpIntents()).toEqual(intents);
     expect(ui.intentStore.dumpProvenance()).toEqual(provenance);
-    expect(ui.intentStore.isIntentSet("rd1", "visible")).toBe(false);
+    expect(ui.intentStore.isIntentSet("rd1", "isVisible")).toBe(false);
   });
 
   it("public LayerApi.reveal reports the reveal outcome, not a skipped write", () => {

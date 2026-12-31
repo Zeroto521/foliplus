@@ -57,7 +57,7 @@ class FilterHostFailure extends Error {
     /** Whether the store had already committed the new value when the host
      *  callback threw. The committed state stands (there is no rollback), so
      *  the caller still owes the change notification. */
-    readonly committed = false,
+    readonly isCommitted = false,
   ) {
     super(log.msg(`filter host ${operation} failed for ${layerId}/${source}`));
     this.name = "FilterHostFailure";
@@ -69,12 +69,12 @@ const invokeHost = <T>(
   source: string,
   operation: string,
   run: () => T,
-  committed = false,
+  isCommitted = false,
 ): T => {
   try {
     return run();
   } catch (error) {
-    throw new FilterHostFailure(layerId, source, operation, error, committed);
+    throw new FilterHostFailure(layerId, source, operation, error, isCommitted);
   }
 };
 

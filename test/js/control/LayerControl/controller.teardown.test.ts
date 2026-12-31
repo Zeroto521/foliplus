@@ -493,7 +493,7 @@ describe("LayerController", () => {
     m.persistence = new LayerPersistence();
     const save = vi.spyOn(Storage, "saveRecord");
     m.persistence.schedule({
-      layers: () => ({ a: { visible: false, overrides: ["visible"] } }),
+      layers: () => ({ a: { isVisible: false, overrides: ["isVisible"] } }),
     });
     save.mockClear();
     m.destroy();
@@ -502,7 +502,7 @@ describe("LayerController", () => {
       expect.objectContaining({
         version: 2,
         intent: expect.objectContaining({
-          layers: { a: { visible: false, overrides: ["visible"] } },
+          layers: { a: { isVisible: false, overrides: ["isVisible"] } },
         }),
       }),
       "LayerDoc",

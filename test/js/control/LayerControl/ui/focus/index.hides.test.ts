@@ -100,7 +100,7 @@ describe("LayerUI focus", () => {
       });
     }
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
     // Folded-role state is persisted to localStorage, so a fold from one test
     // would be re-read by the next test's LayerUI constructor and present as
     // already-folded.
@@ -806,7 +806,7 @@ describe("LayerUI focus", () => {
 
       it("marks the topmost effectiveShown base pane and skips a hidden base", () => {
         registerBase("base2");
-        ui.intentStore.seedValues("visible", { base2: false }); // user-hidden base
+        ui.intentStore.seedValues("isVisible", { base2: false }); // user-hidden base
 
         ui.focusLayer("overlay1");
 
@@ -1027,7 +1027,7 @@ describe("LayerUI focus", () => {
       // the slider span, which is not an `input`/`button` — two quick flips
       // used to bubble a dblclick that fell through to focusLayer.
       stubLabelPanelSurface();
-      seedLabelFields(ui, "overlay1", [{ name: "count", numeric: true }]);
+      seedLabelFields(ui, "overlay1", [{ name: "count", isNumeric: true }]);
       ui.openStylePanel("overlay1");
       const focusSpy = vi.spyOn(ui, "focusLayer");
       const slider = findItem(ui, "overlay1").querySelector(
@@ -1045,7 +1045,7 @@ describe("LayerUI focus", () => {
       // `input` nor `button` in the denylist, so only the floating-panel
       // early return keeps a double-click on it from focusing the layer.
       stubLabelPanelSurface();
-      seedLabelFields(ui, "overlay1", [{ name: "count", numeric: true }]);
+      seedLabelFields(ui, "overlay1", [{ name: "count", isNumeric: true }]);
       ui.openStylePanel("overlay1");
       const focusSpy = vi.spyOn(ui, "focusLayer");
       const select = findItem(ui, "overlay1").querySelector(
@@ -1062,7 +1062,7 @@ describe("LayerUI focus", () => {
       // The "avoid overlap" switch uses the same <label><input><span.slider>
       // chrome as the show toggle — same double-flip hazard.
       stubLabelPanelSurface();
-      seedLabelFields(ui, "overlay1", [{ name: "count", numeric: true }]);
+      seedLabelFields(ui, "overlay1", [{ name: "count", isNumeric: true }]);
       ui.openStylePanel("overlay1");
       const focusSpy = vi.spyOn(ui, "focusLayer");
       const collide = findItem(ui, "overlay1").querySelector(

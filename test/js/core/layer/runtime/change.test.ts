@@ -79,7 +79,7 @@ describe("LayerChangeChannel", () => {
     expect(payloadOf(intent)).toEqual({
       id: "a",
       kind: "vector",
-      intent: { visible: true },
+      intent: { isVisible: true },
     });
   });
 
@@ -143,7 +143,7 @@ describe("LayerChangeChannel", () => {
     expect(payloadOf(intent)).toEqual({
       id: "a",
       kind: "vector",
-      intent: { visible: true },
+      intent: { isVisible: true },
     });
   });
 

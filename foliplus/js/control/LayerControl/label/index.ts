@@ -58,7 +58,7 @@ interface LayerLabel {
   id: string;
   text: string;
   latlng: L.LatLng;
-  atPoint: boolean;
+  isAtPoint: boolean;
   priority: number;
 }
 
@@ -522,14 +522,14 @@ class LabelManager {
       // The anchor kind is decided once here; the plan reads it to offset a
       // point label below its marker and center a path label on its resolved
       // anchor (area centroid for polygons, bounds center for lines).
-      const atPoint = this.isPointAnchor(leaf);
+      const isAtPoint = this.isPointAnchor(leaf);
       const text = this.formatValue(raw, config.format, locale);
       if (!text) return;
       labels.push({
         id: `${id}:${labels.length}`,
         text,
         latlng: anchor,
-        atPoint,
+        isAtPoint,
         priority: LABEL_PRIORITY,
       });
     });
@@ -827,7 +827,7 @@ class LabelManager {
       candidates.push({
         id: label.id,
         text: label.text,
-        atPoint: label.atPoint,
+        isAtPoint: label.isAtPoint,
         priority: label.priority,
         anchor,
       });
@@ -855,7 +855,7 @@ class LabelManager {
     const focused = this.focusFilter === null || id === this.focusFilter;
     return labelProjection(
       {
-        declared: true,
+        isDeclared: true,
         container: !!layer && this.map.hasLayer(layer),
         zoom: true,
         opacity: true,

@@ -23,7 +23,7 @@ describe("border apply scheduler (drag coalesce)", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
   });
 
   afterEach(() => {

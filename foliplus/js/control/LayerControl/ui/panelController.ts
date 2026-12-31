@@ -313,10 +313,10 @@ const attachPanel = (map: L.Map, controller: PanelController): (() => void) => {
   ids.add(id);
   attached.set(map, ids);
 
-  let detached = false;
+  let isDetached = false;
   const detach = (): void => {
-    if (detached) return;
-    detached = true;
+    if (isDetached) return;
+    isDetached = true;
     unregister();
     ids.delete(id);
   };

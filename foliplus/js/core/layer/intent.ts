@@ -165,7 +165,7 @@ interface LabelConfig {
  *  (core/layer/command/dimensionRegistry.ts); that table derives STYLE_KEYS from them
  *  and a compile-time assertion keeps the two lists identical. */
 type LayerOverride =
-  | "visible"
+  | "isVisible"
   | "fillColor"
   | "fillOpacity"
   | "fillValue"
@@ -194,7 +194,7 @@ type LayerOverride =
  *  renamedNames }` record this type describes.
  *
  *  **Adding a dimension** (e.g. label visibility or label position):
- *  1. A *user-settable* dim with an author default (like `visible`) gains a
+ *  1. A *user-settable* dim with an author default (like `isVisible`) gains a
  *     row in `DIMENSION_REGISTRY` (`core/layer/command/dimensionRegistry.ts`) with
  *     its intent keys, live rule and disk parser; `LayerOverride`, `LIVE`,
  *     `STYLE_KEYS` and `PARSE_OVERRIDE` are projections of that table, so
@@ -244,7 +244,7 @@ const isIconIntent = (value: unknown): boolean =>
 
 type LayerIntent = {
   /** Layer id → the user's visibility choice (true = shown). */
-  visible?: boolean;
+  isVisible?: boolean;
   fillColor?: string;
   fillOpacity?: number;
   /** The value-based fill config when the layer is painted by a field.
@@ -310,7 +310,7 @@ type LayerIntent = {
 /** One layer's persisted intent: the values the user set, plus which dimensions
  *  they set them for. A value with no matching override is dropped on read. */
 type PersistedLayerState = {
-  visible?: boolean;
+  isVisible?: boolean;
   /** The hex fill color the user picked in the style panel. LayerControl
    *  owns the write (a self-managed dimension — see control/LayerControl/ui/style/fill.ts), so
    *  it lives in this record rather than on the label config. */
@@ -399,7 +399,7 @@ type LoadSource = {
  *  The `satisfies` guard pins every value to an existing `LayerIntent` key, so
  *  adding a dimension means touching this table and the record type together. */
 const INTENT = {
-  VISIBLE: "visible",
+  IS_VISIBLE: "isVisible",
   FILL_COLOR: "fillColor",
   FILL_OPACITY: "fillOpacity",
   FILL_VALUE: "fillValue",

@@ -101,7 +101,7 @@ const commitFilter = (host: MeasureHost, filter: LayerFilter | undefined): void 
     host.requestLabelPlan();
     return;
   }
-  if (result.changed === true) host.requestLabelPlan();
+  if (result.isChanged === true) host.requestLabelPlan();
 };
 
 /** Panel-originated writes are coalesced: one store write per frame.
@@ -169,8 +169,8 @@ const forgetItemLayers = (host: MeasureHost, id: string): void => {
   host.itemVisible.delete(id);
 };
 
-const setItemVisible = (host: MeasureHost, id: string, visible: boolean): void => {
-  host.itemVisible.set(id, visible);
+const setItemVisible = (host: MeasureHost, id: string, isVisible: boolean): void => {
+  host.itemVisible.set(id, isVisible);
   const leaves = host.itemLeaves.get(id);
   if (!leaves || leaves.length === 0) return;
   // Always replay every leaf instead of early-returning on an unchanged
@@ -179,7 +179,7 @@ const setItemVisible = (host: MeasureHost, id: string, visible: boolean): void =
   // Both layer calls are idempotent, so replaying an already-correct set is
   // free at this size.
   for (const leaf of leaves) {
-    if (visible) host.layers.addLayer(leaf);
+    if (isVisible) host.layers.addLayer(leaf);
     else host.layers.removeLayer(leaf);
   }
 };

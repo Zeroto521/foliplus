@@ -76,7 +76,7 @@ type UiIntent = (typeof UI_INTENT)[keyof typeof UI_INTENT];
 interface LayerVisibilityCommand {
   readonly kind: typeof LAYER_COMMAND.VISIBILITY;
   readonly id: string;
-  readonly visible?: boolean;
+  readonly isVisible?: boolean;
   readonly uiIntent?: UiIntent;
 }
 
@@ -149,7 +149,7 @@ type LayerReason = FamilyValues<{
  *  failing factor's name. `visible` stays tied to VisibilityQuery; `reason`
  *  names the LAYER_REASON.visibility subset so callers can branch on it
  *  without re-deriving the factors (those stay internal to the composition). */
-type VisibilityVerdict = Pick<VisibilityQuery, "visible"> & {
+type VisibilityVerdict = Pick<VisibilityQuery, "isVisible"> & {
   readonly reason:
     (typeof LAYER_REASON.visibility)[keyof typeof LAYER_REASON.visibility] | null;
 };
@@ -158,7 +158,7 @@ type VisibilityVerdict = Pick<VisibilityQuery, "visible"> & {
  *  was not. A boolean cannot carry the reason, so callers branch here instead
  *  of guessing from false. */
 type LayerDispatchResult =
-  | { readonly ok: true; readonly changed?: boolean }
+  | { readonly ok: true; readonly isChanged?: boolean }
   | { readonly ok: false; readonly reason: LayerReason };
 
 /** LayerControl public API, exposed on `map.foliplus.layerApi`.
@@ -260,7 +260,7 @@ interface LayerApi {
    *  other slots to tell the two implementations apart. */
   readonly isLayerControlMounted: boolean;
   /** One visibility answer for `id`, or null when the id is not registered (or
-   *  no panel can answer). `visible` is the effective verdict,
+   *  no panel can answer). `isVisible` is the effective verdict,
    *  `intentVisible` is the stored intent fact (user choice, else the author's
    *  declared default) - it never re-derives `visible` - and `reason` names the
    *  first failing factor of the effective verdict. Use `getLayer(id)` to tell

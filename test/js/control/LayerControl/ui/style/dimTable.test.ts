@@ -170,8 +170,8 @@ describe("the style table is a projection of the core dimension table", () => {
     const style = STYLE_DIM_TABLE.map(d => d.key);
     for (const key of style) expect(core).toContain(key);
     expect(core.filter(key => !style.includes(key)).sort()).toEqual([
+      "isVisible",
       "name",
-      "visible",
     ]);
   });
 });

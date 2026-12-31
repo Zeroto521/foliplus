@@ -156,7 +156,7 @@ it("constructing without opening binds no document/window listeners", () => {
   const before = read();
   const { listbox } = makePicker([
     { value: "a", label: "Alpha" },
-    { value: "b", label: "Beta", disabled: true },
+    { value: "b", label: "Beta", isDisabled: true },
   ]);
   const afterConstruct = read();
   expect(afterConstruct).toEqual(before);

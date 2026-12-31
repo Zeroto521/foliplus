@@ -156,7 +156,7 @@ interface Rule {
 const RULES: Rule[] = [
   // The intent domain has one write entry: every store channel below is
   // dispatched from writeIntent, which never bumps. The visibility bump is
-  // pinned at the caller by the INTENT.VISIBLE raw rule that follows.
+  // pinned at the caller by the INTENT.IS_VISIBLE raw rule that follows.
   ...(["set", "setValue", "setRaw", "clear", "clearValue", "deleteRow"] as const).map(
     (method): Rule => ({
       key: `intentStore.${method}`,
@@ -167,7 +167,7 @@ const RULES: Rule[] = [
     }),
   ),
   {
-    key: "raw:INTENT.VISIBLE",
+    key: "raw:INTENT.IS_VISIBLE",
     file: "control/LayerControl/ui/state.ts",
     funnels: ["setVisibleIntent"],
     versioned: true,
@@ -330,7 +330,7 @@ const violations = (sources: Record<string, string>): string[] => {
       }
     }
   }
-  // An unversioned helper must never receive INTENT.VISIBLE: its exemption is
+  // An unversioned helper must never receive INTENT.IS_VISIBLE: its exemption is
   // for a non-visibility dimension, so passing visible would silently escape.
   for (const [rel, code] of stripped) {
     const re =
@@ -338,7 +338,7 @@ const violations = (sources: Record<string, string>): string[] => {
     let m: RegExpExecArray | null;
     while ((m = re.exec(code))) {
       hits.push(
-        `${rel}:${code.slice(0, m.index).split("\n").length} unversioned helper receives INTENT.VISIBLE`,
+        `${rel}:${code.slice(0, m.index).split("\n").length} unversioned helper receives INTENT.IS_VISIBLE`,
       );
     }
   }
@@ -379,8 +379,8 @@ describe("role-aggregate version write channels", () => {
   // P2-1 / P2-3: every bypass channel the review found must go RED. A cache
   // with no epoch fallback is only safe if a non-funnel write cannot hide.
   for (const [label, line] of [
-    ["set", 'ui.intentStore.set("x", INTENT.VISIBLE, true);'],
-    ["setValue", 'ui.intentStore.setValue("x", INTENT.VISIBLE, true);'],
+    ["set", 'ui.intentStore.set("x", INTENT.IS_VISIBLE, true);'],
+    ["setValue", 'ui.intentStore.setValue("x", INTENT.IS_VISIBLE, true);'],
     ["setRaw", 'ui.intentStore.setRaw("x", "visible", true);'],
     ["seedValues", 'ui.intentStore.seedValues("visible", { x: true });'],
     ["clear", 'ui.intentStore.clear("x", "visible");'],
@@ -421,10 +421,10 @@ describe("role-aggregate version write channels", () => {
     const file = "control/LayerControl/ui/state.ts";
     // A token outside every function range is the caller-level bypass: the
     // funnel still bumps, but a second raw write reads/writes visible.
-    sources[file] = ["const escaped = INTENT.VISIBLE;", sources[file]].join("\n");
-    expect(sources[file].startsWith("const escaped = INTENT.VISIBLE;")).toBe(true);
+    sources[file] = ["const escaped = INTENT.IS_VISIBLE;", sources[file]].join("\n");
+    expect(sources[file].startsWith("const escaped = INTENT.IS_VISIBLE;")).toBe(true);
     expect(
-      violations(sources).some(h => h.includes("INTENT.VISIBLE outside its funnel")),
+      violations(sources).some(h => h.includes("INTENT.IS_VISIBLE outside its funnel")),
       "raw visibility escape must be detected",
     ).toBe(true);
   });

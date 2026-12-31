@@ -21,14 +21,14 @@ const revealLayer = (ui: LayerUI, id: string): boolean => {
   const layer = ui.c.getLayer(id);
   if (!layer) return false;
 
-  let changed = false;
+  let isChanged = false;
   if (readRoleFold(ui.listPanel, layer.role)) {
     writeUiPreference(ui.c.controlState, {
       op: "fold",
       listPanel: ui.listPanel,
       role: layer.role,
     });
-    changed = true;
+    isChanged = true;
   }
   // The public view path drops folded rows, so walk the persisted order doc
   // instead: a reveal must work on exactly the layers the user cannot see.
@@ -50,7 +50,7 @@ const revealLayer = (ui: LayerUI, id: string): boolean => {
           listPanel: ui.listPanel,
           role,
         });
-        changed = true;
+        isChanged = true;
       }
       if (readFolderFold(ui.listPanel, role, bare)) {
         writeUiPreference(ui.c.controlState, {
@@ -58,12 +58,12 @@ const revealLayer = (ui: LayerUI, id: string): boolean => {
           listPanel: ui.listPanel,
           folder: { role, name: bare },
         });
-        changed = true;
+        isChanged = true;
       }
     }
     cursor = node?.parent ?? null;
   }
-  if (changed) {
+  if (isChanged) {
     rebuildList(ui, { replay: false });
     saveFoldState(ui);
   }

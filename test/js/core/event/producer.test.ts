@@ -426,7 +426,7 @@ describe("public map registration", () => {
       },
     ]);
     registration.dispose();
-    expect(producer.active).toBe(false);
+    expect(producer.isActive).toBe(false);
   });
 
   it("rejects the reserved root at the public boundary", () => {
@@ -495,11 +495,11 @@ describe("public map registration", () => {
     expect(second.identity).toBe(first.identity);
 
     first.dispose();
-    expect(first.events!.active).toBe(false);
-    expect(second.events!.active).toBe(true);
+    expect(first.events!.isActive).toBe(false);
+    expect(second.events!.isActive).toBe(true);
     const oldId = second.identity.ownerId;
     second.dispose();
-    expect(second.events!.active).toBe(false);
+    expect(second.events!.isActive).toBe(false);
 
     const fresh = map.foliplus!.registerOwner(descriptor, { events: true });
     expect(fresh.identity.ownerId).toBeGreaterThan(oldId);
@@ -518,7 +518,7 @@ describe("public map registration", () => {
     second.events!.own(EVENTS.EXPORT_FINISHED, policy);
 
     first.dispose();
-    expect(second.events!.active).toBe(true);
+    expect(second.events!.isActive).toBe(true);
     second.dispose();
   });
 
@@ -534,7 +534,7 @@ describe("public map registration", () => {
 
     registration.dispose();
 
-    expect(registration.events!.active).toBe(false);
+    expect(registration.events!.isActive).toBe(false);
   });
 
   it("isolates contracts across maps with the same namespace", () => {
@@ -557,7 +557,7 @@ describe("public map registration", () => {
     second.events!.produce("data", { from: "second" });
     expect(seen).toEqual([{ from: "second" }]);
     first.dispose();
-    expect(second.events!.active).toBe(true);
+    expect(second.events!.isActive).toBe(true);
     second.dispose();
   });
 });

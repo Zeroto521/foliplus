@@ -63,7 +63,7 @@ const createBorderWritePart = (deps: BorderWriteDeps) => {
     const supplied = suppliedKeys(patch).length > 0;
     const normalized = borderPatch({}, patch);
     if (!supplied) return { status: STYLE_WRITE_STATUS.NOOP, commit: () => false };
-    if (!normalized.changed) {
+    if (!normalized.isChanged) {
       return { status: STYLE_WRITE_STATUS.INVALID, commit: () => false };
     }
     const apply = layerInfo.styleApply;

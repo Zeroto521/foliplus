@@ -182,7 +182,7 @@ describe("subscribe", () => {
     bus.emit(EVENTS.LAYER_SHOWN_CHANGED, layerChange("a"));
     bus.emit(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, {
       ...layerChange("a"),
-      intent: { visible: false },
+      intent: { isVisible: false },
     });
     await nextFrame();
 

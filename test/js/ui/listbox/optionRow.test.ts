@@ -11,7 +11,7 @@ import {
 describe("applyOptionRowA11y — the shared option-row ARIA contract", () => {
   it("paints role, tabindex and aria-selected on the row", () => {
     const el = document.createElement("div");
-    applyOptionRowA11y({ el, selected: true });
+    applyOptionRowA11y({ el, isSelected: true });
     expect(el.getAttribute("role")).toBe("option");
     expect(el.getAttribute("tabindex")).toBe("-1");
     expect(el.getAttribute("aria-selected")).toBe("true");
@@ -19,28 +19,28 @@ describe("applyOptionRowA11y — the shared option-row ARIA contract", () => {
 
   it("reflects an unselected row as aria-selected=false", () => {
     const el = document.createElement("div");
-    applyOptionRowA11y({ el, selected: false });
+    applyOptionRowA11y({ el, isSelected: false });
     expect(el.getAttribute("aria-selected")).toBe("false");
   });
 
   it("accepts an explicit role", () => {
     const el = document.createElement("li");
-    applyOptionRowA11y({ el, selected: true, role: "menuitem" });
+    applyOptionRowA11y({ el, isSelected: true, role: "menuitem" });
     expect(el.getAttribute("role")).toBe("menuitem");
   });
 
   it("sets the id only when the caller passes one", () => {
     const withId = document.createElement("div");
-    applyOptionRowA11y({ el: withId, selected: true, id: "opt-1" });
+    applyOptionRowA11y({ el: withId, isSelected: true, id: "opt-1" });
     expect(withId.getAttribute("id")).toBe("opt-1");
     const withoutId = document.createElement("div");
-    applyOptionRowA11y({ el: withoutId, selected: true });
+    applyOptionRowA11y({ el: withoutId, isSelected: true });
     expect(withoutId.hasAttribute("id")).toBe(false);
   });
 
   it("leaves data-*, disabled and the selected class to the caller", () => {
     const el = document.createElement("button");
-    applyOptionRowA11y({ el, selected: true });
+    applyOptionRowA11y({ el, isSelected: true });
     expect(el.hasAttribute("data-value")).toBe(false);
     expect(el.hasAttribute("data-scheme-name")).toBe(false);
     expect(el.hasAttribute("disabled")).toBe(false);
@@ -75,7 +75,7 @@ describe("option-row paint helpers — one write path per attribute", () => {
 describe("applyTriggerA11y — the shared combobox-trigger ARIA contract", () => {
   it("paints the four trigger attributes from one list id", () => {
     const el = document.createElement("button");
-    applyTriggerA11y({ el, listId: "list-7", expanded: false });
+    applyTriggerA11y({ el, listId: "list-7", isExpanded: false });
     expect(el.getAttribute("aria-haspopup")).toBe("listbox");
     expect(el.getAttribute("aria-expanded")).toBe("false");
     expect(el.getAttribute("aria-controls")).toBe("list-7");
@@ -84,7 +84,7 @@ describe("applyTriggerA11y — the shared combobox-trigger ARIA contract", () =>
 
   it("flips only aria-expanded on an open trigger", () => {
     const el = document.createElement("button");
-    applyTriggerA11y({ el, listId: "list-7", expanded: true });
+    applyTriggerA11y({ el, listId: "list-7", isExpanded: true });
     expect(el.getAttribute("aria-expanded")).toBe("true");
     expect(el.getAttribute("aria-controls")).toBe("list-7");
     expect(el.getAttribute("aria-owns")).toBe("list-7");
@@ -93,7 +93,7 @@ describe("applyTriggerA11y — the shared combobox-trigger ARIA contract", () =>
   it("skips controls/owns when no list id is given, leaving other attributes alone", () => {
     const el = document.createElement("button");
     el.setAttribute("aria-label", "Scheme");
-    applyTriggerA11y({ el, expanded: false });
+    applyTriggerA11y({ el, isExpanded: false });
     expect(el.getAttribute("aria-haspopup")).toBe("listbox");
     expect(el.getAttribute("aria-expanded")).toBe("false");
     expect(el.hasAttribute("aria-controls")).toBe(false);

@@ -116,7 +116,7 @@ describe("rowView (pure projection)", () => {
     "checked=%s isShown=%s -> active=%s, tooltip=%s",
     (checked, isShown, active, title) => {
       const view = rowView(cell({ isChecked: checked, isShown }), LABELS);
-      expect(view.active).toBe(active);
+      expect(view.isActive).toBe(active);
       expect(view.isChecked).toBe(checked);
       expect(view.checkboxTitle).toBe(title);
     },
@@ -128,10 +128,10 @@ describe("rowView (pure projection)", () => {
     // row would claim the user hid a layer they never touched. The policy's
     // decision still travels on the cell as `isShown`; the out-of-range state
     // itself is signalled in the style panel.
-    expect(rowView(cell({ isChecked: true, isShown: false }), LABELS).active).toBe(
+    expect(rowView(cell({ isChecked: true, isShown: false }), LABELS).isActive).toBe(
       true,
     );
-    expect(rowView(cell({ isChecked: false, isShown: true }), LABELS).active).toBe(
+    expect(rowView(cell({ isChecked: false, isShown: true }), LABELS).isActive).toBe(
       false,
     );
   });
@@ -159,7 +159,7 @@ describe("intentVisibleOf (the intent seam)", () => {
     author: Record<string, boolean> = {},
   ): LayerUI => {
     const intentStore = new LayerIntentStore();
-    for (const id of hidden) intentStore.setValue(id, "visible", false);
+    for (const id of hidden) intentStore.setValue(id, "isVisible", false);
     for (const [id, keys] of Object.entries(overrides)) {
       intentStore.seedProvenance(id, asInvalidInput<readonly LayerOverride[]>(keys));
     }
@@ -176,14 +176,14 @@ describe("intentVisibleOf (the intent seam)", () => {
     ["no override, author show=False", {}, [], { a: false }, false],
     [
       "user re-checked a layer the author hid",
-      { a: ["visible"] },
+      { a: ["isVisible"] },
       [],
       { a: false },
       true,
     ],
     [
       "user unchecked a layer the author showed",
-      { a: ["visible"] },
+      { a: ["isVisible"] },
       ["a"],
       { a: true },
       false,
@@ -273,7 +273,7 @@ describe("buildRowCell + applyRowView (one writer per row)", () => {
     const item = findItem(ui, "overlay1");
 
     ui.applyVisibility("overlay1", false);
-    expect(getIntent(ui, "overlay1", "visible")).toBe(false);
+    expect(getIntent(ui, "overlay1", "isVisible")).toBe(false);
     expect(buildRowCell(ui, layerInfo).isChecked).toBe(false);
     expect(box(item).checked).toBe(false);
     expect(item.classList.contains(CONST.CLASSES.ACTIVE)).toBe(false);
@@ -293,8 +293,8 @@ describe("buildRowCell + applyRowView (one writer per row)", () => {
     const { ui } = initFixture({});
     const layerInfo = overlay(ui);
     ui.setAuthorVisible("overlay1", false);
-    ui.intentStore.seedProvenance("overlay1", ["visible"]);
-    ui.intentStore.clearValue("overlay1", "visible");
+    ui.intentStore.seedProvenance("overlay1", ["isVisible"]);
+    ui.intentStore.clearValue("overlay1", "isVisible");
 
     expect(buildRowCell(ui, layerInfo).isChecked).toBe(true);
   });
@@ -520,7 +520,7 @@ describe("intentVisibleOf: what counts as the user's choice", () => {
     const { ui } = initFixture({});
     const layerInfo = ui.c.layers.find(li => li.id === "overlay1")!;
     ui.intentStore.seedProvenance("overlay1", []);
-    setIntent(ui, "overlay1", "visible", false);
+    setIntent(ui, "overlay1", "isVisible", false);
     expect(intentVisibleOf(ui, layerInfo.id)).toBe(false);
   });
 
@@ -528,7 +528,7 @@ describe("intentVisibleOf: what counts as the user's choice", () => {
     const { ui } = initFixture({});
     const layerInfo = ui.c.layers.find(li => li.id === "overlay1")!;
     ui.intentStore.seedProvenance("overlay1", []);
-    ui.intentStore.clearValue("overlay1", "visible");
+    ui.intentStore.clearValue("overlay1", "isVisible");
     ui.setAuthorVisible("overlay1", false);
     expect(intentVisibleOf(ui, layerInfo.id)).toBe(false);
   });
@@ -547,19 +547,19 @@ describe("the four readers agree on a half-broken record", () => {
     const base = ui.c.layers.find(l => l.id === "base1")!;
     ui.setAuthorVisible("overlay1", false);
     ui.setAuthorVisible("base1", false);
-    ui.intentStore.seedProvenance("overlay1", ["visible"]);
-    ui.intentStore.seedProvenance("base1", ["visible"]);
-    ui.intentStore.clearValue("overlay1", "visible");
-    ui.intentStore.clearValue("base1", "visible");
+    ui.intentStore.seedProvenance("overlay1", ["isVisible"]);
+    ui.intentStore.seedProvenance("base1", ["isVisible"]);
+    ui.intentStore.clearValue("overlay1", "isVisible");
+    ui.intentStore.clearValue("base1", "isVisible");
     // The intent seeds above write the store directly (no funnel), so the role
     // tables have to be refreshed before the sync counters read them.
     ui.bumpPanelVersion();
 
     expect(intentVisibleOf(ui, "overlay1")).toBe(true);
-    expect(projectLayer(ui, li).intent.visible).toBe(true);
+    expect(projectLayer(ui, li).intent.isVisible).toBe(true);
     expect(buildRowCell(ui, li).isChecked).toBe(true);
     expect(intentVisibleOf(ui, "base1")).toBe(true);
-    expect(projectLayer(ui, base).intent.visible).toBe(true);
+    expect(projectLayer(ui, base).intent.isVisible).toBe(true);
     expect(buildRowCell(ui, base).isChecked).toBe(true);
 
     // The sync counters agree: the overlay row counts as on, the base row
@@ -1016,16 +1016,16 @@ describe("container layer row", () => {
   });
 
   it("container count column shows the 三态 visible/total with a tooltip", () => {
-    const childA = { options: {}, visible: true };
-    const childB = { options: {}, visible: true };
-    const childC = { options: {}, visible: false };
+    const childA = { options: {}, isVisible: true };
+    const childB = { options: {}, isVisible: true };
+    const childC = { options: {}, isVisible: false };
     const container = makeGroup([childA, childB, childC]);
     const r = initFixture({
       data: [{ id: "grp", name: "Group", role: "overlay", layer: container }],
     });
     manager = r.manager;
     ui = r.ui;
-    ui.c.map.hasLayer = vi.fn((child: any) => child.visible === true);
+    ui.c.map.hasLayer = vi.fn((child: any) => child.isVisible === true);
     const info = manager.layerRegistry.get("grp")!;
     const cell = buildRowCell(ui, info);
     expect(cell.countText).toBe("2/3");
@@ -1038,16 +1038,16 @@ describe("container layer row", () => {
     // Every group row spells its count out through countTooltip, so the
     // placeholder names are one vocabulary: {on} and {total}. A second name for
     // the same number ({visible}) is the drift this pins down.
-    const childA = { options: {}, visible: true };
-    const childB = { options: {}, visible: true };
-    const childC = { options: {}, visible: false };
+    const childA = { options: {}, isVisible: true };
+    const childB = { options: {}, isVisible: true };
+    const childC = { options: {}, isVisible: false };
     const container = makeGroup([childA, childB, childC]);
     const r = initFixture({
       data: [{ id: "grp", name: "Group", role: "overlay", layer: container }],
     });
     manager = r.manager;
     ui = r.ui;
-    ui.c.map.hasLayer = vi.fn((child: any) => child.visible === true);
+    ui.c.map.hasLayer = vi.fn((child: any) => child.isVisible === true);
     // Resolve the real sentence instead of the fixture's key echo.
     const realT = ui.translate.bind(ui);
     ui.translate = ((key: string) =>
@@ -1059,75 +1059,75 @@ describe("container layer row", () => {
   });
 
   it("container count column collapses to the bare total when all children are visible", () => {
-    const childA = { options: {}, visible: true };
-    const childB = { options: {}, visible: true };
+    const childA = { options: {}, isVisible: true };
+    const childB = { options: {}, isVisible: true };
     const container = makeGroup([childA, childB]);
     const r = initFixture({
       data: [{ id: "grp", name: "Group", role: "overlay", layer: container }],
     });
     manager = r.manager;
     ui = r.ui;
-    ui.c.map.hasLayer = vi.fn((child: any) => child.visible === true);
+    ui.c.map.hasLayer = vi.fn((child: any) => child.isVisible === true);
     const cell = buildRowCell(ui, manager.layerRegistry.get("grp")!);
     expect(cell.countText).toBe("2");
   });
 
   it("container count column shows 0/3 when no child is on the map", () => {
-    const childA = { options: {}, visible: false };
-    const childB = { options: {}, visible: false };
-    const childC = { options: {}, visible: false };
+    const childA = { options: {}, isVisible: false };
+    const childB = { options: {}, isVisible: false };
+    const childC = { options: {}, isVisible: false };
     const container = makeGroup([childA, childB, childC]);
     const r = initFixture({
       data: [{ id: "grp", name: "Group", role: "overlay", layer: container }],
     });
     manager = r.manager;
     ui = r.ui;
-    ui.c.map.hasLayer = vi.fn((child: any) => child.visible === true);
+    ui.c.map.hasLayer = vi.fn((child: any) => child.isVisible === true);
     const cell = buildRowCell(ui, manager.layerRegistry.get("grp")!);
     expect(cell.countText).toBe("0/3");
   });
   it("container count equals roleCountText(total, on) — all children visible", () => {
-    const childA = { options: {}, visible: true };
-    const childB = { options: {}, visible: true };
-    const childC = { options: {}, visible: true };
+    const childA = { options: {}, isVisible: true };
+    const childB = { options: {}, isVisible: true };
+    const childC = { options: {}, isVisible: true };
     const container = makeGroup([childA, childB, childC]);
     const r = initFixture({
       data: [{ id: "grp", name: "Group", role: "overlay", layer: container }],
     });
     manager = r.manager;
     ui = r.ui;
-    ui.c.map.hasLayer = vi.fn((child: any) => child.visible === true);
+    ui.c.map.hasLayer = vi.fn((child: any) => child.isVisible === true);
     const cell = buildRowCell(ui, manager.layerRegistry.get("grp")!);
 
     expect(cell.countText).toBe(roleCountText(3, 3));
     expect(roleCountText(3, 3)).toBe("3");
   });
   it("container count equals roleCountText(total, on) — partial visible", () => {
-    const childA = { options: {}, visible: true };
-    const childB = { options: {}, visible: true };
-    const childC = { options: {}, visible: false };
+    const childA = { options: {}, isVisible: true };
+    const childB = { options: {}, isVisible: true };
+    const childC = { options: {}, isVisible: false };
     const container = makeGroup([childA, childB, childC]);
     const r = initFixture({
       data: [{ id: "grp", name: "Group", role: "overlay", layer: container }],
     });
     manager = r.manager;
     ui = r.ui;
-    ui.c.map.hasLayer = vi.fn((child: any) => child.visible === true);
+    ui.c.map.hasLayer = vi.fn((child: any) => child.isVisible === true);
     const cell = buildRowCell(ui, manager.layerRegistry.get("grp")!);
     expect(cell.countText).toBe(roleCountText(3, 2));
     expect(roleCountText(3, 2)).toBe("2/3");
   });
   it("container count equals roleCountText(total, on) — none visible", () => {
-    const childA = { options: {}, visible: false };
-    const childB = { options: {}, visible: false };
-    const childC = { options: {}, visible: false };
+    const childA = { options: {}, isVisible: false };
+    const childB = { options: {}, isVisible: false };
+    const childC = { options: {}, isVisible: false };
     const container = makeGroup([childA, childB, childC]);
     const r = initFixture({
       data: [{ id: "grp", name: "Group", role: "overlay", layer: container }],
     });
     manager = r.manager;
     ui = r.ui;
-    ui.c.map.hasLayer = vi.fn((child: any) => child.visible === true);
+    ui.c.map.hasLayer = vi.fn((child: any) => child.isVisible === true);
     const cell = buildRowCell(ui, manager.layerRegistry.get("grp")!);
     expect(cell.countText).toBe(roleCountText(3, 0));
     expect(roleCountText(3, 0)).toBe("0/3");

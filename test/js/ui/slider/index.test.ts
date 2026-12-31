@@ -191,7 +191,7 @@ describe("Slider primitive", () => {
       max: 100,
       value: 40,
       label: "x",
-      disabled: true,
+      isDisabled: true,
       change,
     });
     expect(host.classList.contains(SLIDER_CLASS.DISABLED)).toBe(true);
@@ -449,7 +449,7 @@ describe("Slider primitive", () => {
       max: 100,
       value: 40,
       label: "x",
-      disabled: true,
+      isDisabled: true,
     });
     const track = stubTrack(host);
     track.dispatchEvent(pointer("pointerdown", 80));
@@ -821,7 +821,7 @@ describe("Slider primitive", () => {
       max: 100,
       value: 40,
       label: "x",
-      disabled: true,
+      isDisabled: true,
     });
     thumb(host).dispatchEvent(pointer("pointerdown", 80));
     expect(sliderOf(host)!.value).toBe(40);

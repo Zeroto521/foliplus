@@ -319,7 +319,7 @@ describe("selectInput", () => {
       value: "b",
       options: [
         { value: "a", label: "A" },
-        { value: "b", label: "B", disabled: true, title: "kept for context" },
+        { value: "b", label: "B", isDisabled: true, title: "kept for context" },
       ],
     });
 

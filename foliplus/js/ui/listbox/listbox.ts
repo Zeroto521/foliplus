@@ -44,7 +44,7 @@ import { throttleRaf } from "#platform/throttle.js";
 interface ListboxItem {
   value: string;
   label: string;
-  disabled?: boolean;
+  isDisabled?: boolean;
   /** Native tooltip, mirroring SelectOption.title. */
   title?: string;
   /** Fallback tooltip for a disabled option that carries no title. */
@@ -73,7 +73,7 @@ type ListboxRowShape = {
   /** Row content: default is the label text; the picker draws a color block. */
   renderRow?: (
     item: ListboxItem,
-    ctx: { selected: boolean; index: number },
+    ctx: { isSelected: boolean; index: number },
   ) => HTMLElement;
 };
 
@@ -165,7 +165,7 @@ interface ListboxSpec {
    *  model and fires its change callback; the engine decides close vs stay
    *  open (single closes, multiple stays) and refreshes the row state. */
   onRowActivate: (index: number) => void;
-  onToggle?: (open: boolean, list: HTMLElement | null) => void;
+  onToggle?: (isOpen: boolean, list: HTMLElement | null) => void;
   /** Positioning strategy. "auto" (default) is the shared dropdown rule
    *  (max-content width, room-based clamp, flip by a two-row minimum). "fixed"
    *  fixes the popup to the trigger width with an 8px viewport edge clamp and
@@ -243,7 +243,7 @@ interface InternalState {
  *  would stack z-index on each other and orphan the older node. */
 const openStates: InternalState[] = [];
 
-const isItemDisabled = (item: ListboxItem | undefined): boolean => !!item?.disabled;
+const isItemDisabled = (item: ListboxItem | undefined): boolean => !!item?.isDisabled;
 
 const isEnabled = (state: InternalState, index: number): boolean =>
   !isItemDisabled(state.spec.items()[index]);
@@ -316,25 +316,25 @@ const buildRow = (
   index: number,
 ): HTMLElement => {
   const { shape, classes } = state.spec;
-  const selected = state.spec.selected().includes(item.value);
+  const isSelected = state.spec.selected().includes(item.value);
   const attrs: Record<string, string | undefined> = {
     class: classes.row,
     [shape.dataKey]: item.value,
   };
   if (shape.rowTag === "button") attrs.type = "button";
   if (item.title) attrs.title = item.title;
-  else if (item.disabled && item.disabledHint) attrs.title = item.disabledHint;
-  if (shape.disabledAttr === "disabled" && item.disabled) {
+  else if (item.isDisabled && item.disabledHint) attrs.title = item.disabledHint;
+  if (shape.disabledAttr === "disabled" && item.isDisabled) {
     attrs.disabled = "";
-  } else if (shape.disabledAttr === "aria-disabled" && item.disabled) {
+  } else if (shape.disabledAttr === "aria-disabled" && item.isDisabled) {
     attrs["aria-disabled"] = "true";
   }
   // The picker shape tracks the focused row on the trigger via
   // aria-activedescendant, so its rows need stable ids to reference.
   if (shape.activedescendant === "trigger") attrs.id = nextOptionId("listbox-row");
   const row = dom.el(shape.rowTag, attrs) as HTMLElement;
-  applyOptionRowA11y({ el: row, selected, id: attrs.id });
-  row.classList.toggle(shape.selectedClass, selected);
+  applyOptionRowA11y({ el: row, isSelected, id: attrs.id });
+  row.classList.toggle(shape.selectedClass, isSelected);
   // The trigger shape tracks the focused row via aria-activedescendant. A
   // click (or a programmatic .focus()) focuses a row directly, bypassing
   // focusOption, so the engine listens for the row's own focus event and
@@ -348,7 +348,7 @@ const buildRow = (
     });
   }
   const content = shape.renderRow
-    ? shape.renderRow(item, { selected, index })
+    ? shape.renderRow(item, { isSelected, index })
     : dom.el("span", classes.rowLabel ? { class: classes.rowLabel } : null, item.label);
   row.appendChild(content);
   return row;
@@ -465,7 +465,7 @@ const positionList = (state: InternalState): void => {
     // "auto": two visible rows are enough to open downward. "fixed": the whole
     // popup must fit below or it flips (the picker's historical rule).
     minRoom: fixed ? desired : Math.min(desired, rowHeight * MIN_ROWS_BELOW),
-    bottomWhenAbove: !fixed,
+    isBottomWhenAbove: !fixed,
     onSide: side => {
       if (side === SIDE.ABOVE) classAdd(list, state.spec.classes.up);
     },
@@ -488,7 +488,7 @@ const close = (state: InternalState, opts?: { restoreFocus?: boolean }): void =>
   classRemove(state.list, state.spec.classes.portal);
   state.list.style.maxHeight = "";
   state.trigger.classList.remove(state.spec.classes.open);
-  applyTriggerA11y({ el: state.trigger, expanded: false });
+  applyTriggerA11y({ el: state.trigger, isExpanded: false });
   state.trigger.removeAttribute("aria-activedescendant");
   state.floating?.dispose();
   state.floating = null;
@@ -529,7 +529,7 @@ const open = (state: InternalState): void => {
     state.list.hidden = false;
     state.isOpen = true;
     state.trigger.classList.add(state.spec.classes.open);
-    applyTriggerA11y({ el: state.trigger, expanded: true });
+    applyTriggerA11y({ el: state.trigger, isExpanded: true });
     state.spec.onPosition?.();
   } else {
     state.floating = mountFloating({
@@ -542,7 +542,7 @@ const open = (state: InternalState): void => {
     state.list.hidden = false;
     state.isOpen = true;
     state.trigger.classList.add(state.spec.classes.open);
-    applyTriggerA11y({ el: state.trigger, expanded: true });
+    applyTriggerA11y({ el: state.trigger, isExpanded: true });
     positionList(state);
   }
 
@@ -723,7 +723,7 @@ const createListbox = (spec: ListboxSpec): Listbox => {
   // portal) so it binds here via the unified bindFloatingGestures entry.
   // Either way one entry point — no caller remembers a raw touch/wheel bind.
   if (spec.inline) bindFloatingGestures(list);
-  applyTriggerA11y({ el: spec.trigger, listId, expanded: false });
+  applyTriggerA11y({ el: spec.trigger, listId, isExpanded: false });
 
   const state: InternalState = {
     trigger: spec.trigger,

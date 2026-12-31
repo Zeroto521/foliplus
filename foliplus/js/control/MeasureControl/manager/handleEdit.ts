@@ -23,7 +23,7 @@ const skipMeasureLayers = makeLayerInPanes([
 interface EditHandle {
   dispose: () => void;
   closeOverlay: () => void;
-  toggleDrag: (enabled: boolean) => void;
+  toggleDrag: (isEnabled: boolean) => void;
 }
 
 const handleFor = (host: MeasureHost, id: string): EditHandle => {
@@ -73,7 +73,7 @@ const closeOtherEditOverlays = (host: MeasureHost, exceptId: string) => {
 
 const registerEditDragToggle = (
   host: MeasureHost,
-  toggle: (enabled: boolean) => void,
+  toggle: (isEnabled: boolean) => void,
   id?: string,
 ): (() => void) => {
   const key = id ?? ANON_HANDLE;
@@ -178,7 +178,7 @@ const clearTransientState = (host: MeasureHost) => {
           if (!host.ctrl) return;
           host.ctrl.classList.remove(PANEL_CLASS.EXPANDED);
           host.ctrl.classList.add(PANEL_CLASS.COLLAPSED);
-          adjustPanelZIndex({ container: host.ctrl, expanded: false });
+          adjustPanelZIndex({ container: host.ctrl, isExpanded: false });
         },
       ],
     ],

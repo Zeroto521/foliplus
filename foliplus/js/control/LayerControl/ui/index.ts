@@ -313,8 +313,8 @@ class LayerUI implements LayerUISurface {
   saveFoldState() {
     return saveFoldState(this);
   }
-  setVisibleIntent(id: string, visible: boolean, persist: boolean = true) {
-    return setVisibleIntent(this, id, visible, persist);
+  setVisibleIntent(id: string, isVisible: boolean, persist: boolean = true) {
+    return setVisibleIntent(this, id, isVisible, persist);
   }
   saveState() {
     return saveState(this);
@@ -348,9 +348,9 @@ class LayerUI implements LayerUISurface {
    *  bump are one operation, so a seed/reset cannot leave a stale count. An
    *  unchanged value does not bump — seeding N layers at attach must not
    *  invalidate N aggregate reads. */
-  setAuthorVisible(id: string, visible: boolean) {
-    if (this.getAuthorVisible(id) === visible) return;
-    this.authorDefaults.set(id, visible);
+  setAuthorVisible(id: string, isVisible: boolean) {
+    if (this.getAuthorVisible(id) === isVisible) return;
+    this.authorDefaults.set(id, isVisible);
     this.bumpPanelVersion();
   }
   /** Replay stored state for one layer (or every layer) and return the round.
@@ -439,8 +439,8 @@ class LayerUI implements LayerUISurface {
   syncNoBasemap() {
     return syncNoBasemap(this);
   }
-  applyVisibility(id: string, visible: boolean) {
-    return applyVisibility(this, id, visible);
+  applyVisibility(id: string, isVisible: boolean) {
+    return applyVisibility(this, id, isVisible);
   }
   /** The user's stored visibility choice for a layer id (persisted intent
    *  or the author's declared default). This is the panel checkbox's fact,

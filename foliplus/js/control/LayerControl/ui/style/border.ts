@@ -625,13 +625,13 @@ const hasBorderProvenance = (ui: LayerUI, layerId: string): boolean =>
 const authorStrokeDisabled = (ui: LayerUI, layerId: string): boolean => {
   const layer = ui.c.findLayer(layerId) as StyleCarrier | null;
   if (!layer) return false;
-  let disabled = false;
+  let isDisabled = false;
   walkStyleLeaves(layer, leaf => {
     if (leaf.options?.stroke === false || leaf.options?.weight === 0) {
-      disabled = true;
+      isDisabled = true;
     }
   });
-  return disabled;
+  return isDisabled;
 };
 
 const applyBorderToLayer = (ui: LayerUI, layerId: string): void => {

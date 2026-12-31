@@ -45,13 +45,13 @@ const LEAFLET_BAR = "leaflet-bar leaflet-control";
  */
 const adjustPanelZIndex = (opts: {
   container: HTMLElement;
-  expanded: boolean;
+  isExpanded: boolean;
 }): void => {
   const bar = opts.container.closest(".leaflet-bar") as HTMLElement | null;
   const corner = opts.container.closest(
     ".leaflet-top, .leaflet-bottom",
   ) as HTMLElement | null;
-  if (!opts.expanded) {
+  if (!opts.isExpanded) {
     if (bar) bar.style.zIndex = "";
     if (corner) corner.style.zIndex = "";
     return;
@@ -98,16 +98,16 @@ const panelHooks = new WeakMap<
  */
 const setPanelExpanded = (
   container: HTMLElement,
-  expanded: boolean,
+  isExpanded: boolean,
   notify = true,
 ): void => {
   const wasExpanded = container.classList.contains(PANEL_CLASS.EXPANDED);
-  container.classList.toggle(PANEL_CLASS.COLLAPSED, !expanded);
-  container.classList.toggle(PANEL_CLASS.EXPANDED, expanded);
-  adjustPanelZIndex({ container, expanded });
-  if (!notify || wasExpanded === expanded) return;
+  container.classList.toggle(PANEL_CLASS.COLLAPSED, !isExpanded);
+  container.classList.toggle(PANEL_CLASS.EXPANDED, isExpanded);
+  adjustPanelZIndex({ container, isExpanded });
+  if (!notify || wasExpanded === isExpanded) return;
   const hooks = panelHooks.get(container);
-  if (expanded) hooks?.onExpand?.();
+  if (isExpanded) hooks?.onExpand?.();
   else hooks?.onCollapse?.();
 };
 

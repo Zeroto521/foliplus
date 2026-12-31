@@ -25,10 +25,10 @@ describe("LayerUI style panel — zoom range", () => {
     restoreBubble();
     ({ manager, ui, map } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
     window.localStorage.removeItem(CONST.STORAGE.KEY);
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "count", numeric: true },
+      { name: "count", isNumeric: true },
     ]);
   });
 
@@ -614,7 +614,7 @@ describe("LayerUI style panel — zoom range", () => {
       layer: { options: {}, eachLayer: vi.fn() },
     });
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "count", numeric: true },
+      { name: "count", isNumeric: true },
     ]);
     const li = manager.layerRegistry.get("annotOnly")!;
     manager.surfaceFor(li).capabilities.opacity = "none";

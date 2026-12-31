@@ -110,7 +110,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
     vi.spyOn(ui.c.label, "collectFields")
       .mockReset()
-      .mockReturnValueOnce([{ name: "count", numeric: true }]);
+      .mockReturnValueOnce([{ name: "count", isNumeric: true }]);
 
     return { ui, layer, row: () => FILL_DIMENSION.row!(ui, "feature1") };
   };
@@ -517,7 +517,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
     invalidateFieldCache(ui, "overlay1");
     vi.spyOn(ui.c.label, "collectFields")
       .mockReset()
-      .mockReturnValueOnce([{ name: "value", numeric: true }]);
+      .mockReturnValueOnce([{ name: "value", isNumeric: true }]);
 
     expect(FILL_DIMENSION.value!(ui, "overlay1")?.mode).toBe("original");
   });
@@ -686,7 +686,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
     vi.spyOn(ui.c.label, "collectFields")
       .mockReset()
-      .mockReturnValueOnce([{ name: "count", numeric: true }]);
+      .mockReturnValueOnce([{ name: "count", isNumeric: true }]);
 
     const mode = FILL_DIMENSION.row!(ui, "feature1").querySelector(
       `.${CONST.CLASSES.STYLE_FILL_MODE_SELECT}`,
@@ -809,7 +809,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
     vi.spyOn(ui.c.label, "collectFields")
       .mockReset()
-      .mockReturnValueOnce([{ name: "count", numeric: true }]);
+      .mockReturnValueOnce([{ name: "count", isNumeric: true }]);
 
     const mode = FILL_DIMENSION.row!(ui, "feature1").querySelector(
       `.${CONST.CLASSES.STYLE_FILL_MODE_SELECT}`,

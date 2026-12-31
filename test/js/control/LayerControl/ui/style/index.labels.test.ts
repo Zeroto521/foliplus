@@ -21,7 +21,7 @@ describe("LayerUI style panel", () => {
     restoreBubble();
     ({ manager, ui, map } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
     window.localStorage.removeItem(CONST.STORAGE.KEY);
     // Seed the field cache for overlay1 so the panel builds: collectFields
     // walks the layer's leaves, and the fixture's data layer has none. `count`
@@ -30,7 +30,7 @@ describe("LayerUI style panel", () => {
     const realCollect = ui.c.label.collectFields.bind(ui.c.label);
     vi.spyOn(ui.c.label, "collectFields").mockImplementation(layerId =>
       layerId === "overlay1"
-        ? [{ name: "count", numeric: true }]
+        ? [{ name: "count", isNumeric: true }]
         : realCollect(layerId),
     );
     // The Label section's gate is the surface's label capability — a
@@ -93,8 +93,8 @@ describe("LayerUI style panel", () => {
     invalidateFieldCache(ui, "overlay1");
 
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "name", numeric: false },
-      { name: "count", numeric: true },
+      { name: "name", isNumeric: false },
+      { name: "count", isNumeric: true },
     ]);
     const item = findItem(ui, "overlay1");
     ui.openStylePanel("overlay1");
@@ -113,8 +113,8 @@ describe("LayerUI style panel", () => {
     invalidateFieldCache(ui, "overlay1");
 
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "name", numeric: false },
-      { name: "count", numeric: true },
+      { name: "name", isNumeric: false },
+      { name: "count", isNumeric: true },
     ]);
     const item = findItem(ui, "overlay1");
     ui.openStylePanel("overlay1");
@@ -129,8 +129,8 @@ describe("LayerUI style panel", () => {
     invalidateFieldCache(ui, "overlay1");
 
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "name", numeric: false },
-      { name: "count", numeric: true },
+      { name: "name", isNumeric: false },
+      { name: "count", isNumeric: true },
     ]);
     const item = findItem(ui, "overlay1");
 
@@ -157,8 +157,8 @@ describe("LayerUI style panel", () => {
     invalidateFieldCache(ui, "overlay1");
 
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "name", numeric: false },
-      { name: "count", numeric: true },
+      { name: "name", isNumeric: false },
+      { name: "count", isNumeric: true },
     ]);
     const item = findItem(ui, "overlay1");
 
@@ -189,8 +189,8 @@ describe("LayerUI style panel", () => {
     invalidateFieldCache(ui, "overlay1");
 
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "count", numeric: true },
-      { name: "name", numeric: false },
+      { name: "count", isNumeric: true },
+      { name: "name", isNumeric: false },
     ]);
     const item = findItem(ui, "overlay1");
     manager.label.setConfig("overlay1", {
@@ -211,8 +211,8 @@ describe("LayerUI style panel", () => {
     invalidateFieldCache(ui, "overlay1");
 
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "count", numeric: true },
-      { name: "name", numeric: false },
+      { name: "count", isNumeric: true },
+      { name: "name", isNumeric: false },
     ]);
     const item = findItem(ui, "overlay1");
     manager.label.setConfig("overlay1", {

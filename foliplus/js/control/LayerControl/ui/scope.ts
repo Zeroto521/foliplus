@@ -34,7 +34,7 @@ interface ScopeSubscription {
 /** Collects teardown steps in execution order and runs them once. */
 interface PanelScope {
   /** True once `dispose` ran; a step registered after that runs immediately. */
-  readonly disposed: boolean;
+  readonly isDisposed: boolean;
   /**
    * Register one teardown step. Registration order IS execution order.
    * A step registered after `dispose` runs at once — a late registration must
@@ -61,20 +61,20 @@ interface PanelScope {
 /** Create an empty scope. One scope per teardown owner (a LayerUI). */
 const createScope = (): PanelScope => {
   const steps: Array<{ name: string; run: () => void }> = [];
-  let disposed = false;
+  let isDisposed = false;
   const scope: PanelScope = {
-    get disposed() {
-      return disposed;
+    get isDisposed() {
+      return isDisposed;
     },
     step(name, run) {
-      if (disposed) {
+      if (isDisposed) {
         run();
         return;
       }
       steps.push({ name, run });
     },
     add(name, off) {
-      let live = true;
+      let isLive = true;
       // One liveness owner: the queued step. The handle only decides whether the
       // entry is still queued — dropping it keeps names() honest — and then runs
       // the step, which is what actually releases the subscription. So the two
@@ -82,8 +82,8 @@ const createScope = (): PanelScope => {
       // dispose that ran the queue) converge on the same no-op, and neither
       // path needs a second guard of its own.
       const wrapped = () => {
-        if (!live) return;
-        live = false;
+        if (!isLive) return;
+        isLive = false;
         off();
       };
       const unsubscribe = () => {
@@ -104,8 +104,8 @@ const createScope = (): PanelScope => {
       return steps.map(entry => entry.name);
     },
     dispose(report) {
-      if (disposed) return finalize([]);
-      disposed = true;
+      if (isDisposed) return finalize([]);
+      isDisposed = true;
       const queued = steps.splice(0, steps.length);
       return finalize(
         queued.map(entry => [entry.name, entry.run] as const),

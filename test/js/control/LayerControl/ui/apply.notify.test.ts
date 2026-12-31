@@ -76,7 +76,7 @@ it("a reentrant correction never hands a later subscriber a stale intent", () =>
   const received: boolean[] = [];
   ui.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload => {
     if (payload.id !== id) return;
-    received.push(payload.intent.visible);
+    received.push(payload.intent.isVisible);
   });
 
   manager.setVisible(id, false);
@@ -104,7 +104,7 @@ it("a reentrant flip inside the CHANGE callback announces the intent once", () =
   const intents: boolean[] = [];
   ui.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload => {
     if (payload.id !== id) return;
-    intents.push(payload.intent.visible);
+    intents.push(payload.intent.isVisible);
   });
 
   manager.setVisible(id, false);
@@ -307,10 +307,10 @@ it("a batch delta for a layer replaced under the same id delivers nothing", () =
   const onMap = trackMembership(ui.c.map);
   onMap.set(layerAlpha, true);
   onMap.set(layerBeta, true);
-  setIntent(ui, "alpha", "visible", false);
-  setIntent(ui, "beta", "visible", false);
-  ui.intentStore.seedProvenance("alpha", ["visible"]);
-  ui.intentStore.seedProvenance("beta", ["visible"]);
+  setIntent(ui, "alpha", "isVisible", false);
+  setIntent(ui, "beta", "isVisible", false);
+  ui.intentStore.seedProvenance("alpha", ["isVisible"]);
+  ui.intentStore.seedProvenance("beta", ["isVisible"]);
 
   const changes: string[] = [];
   const memberships: string[] = [];
@@ -362,7 +362,7 @@ it("a throwing CHANGE subscriber does not steal later subscribers or the intent 
     changes.push(payload.id);
   });
   ui.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload => {
-    intents.push(payload.intent.visible);
+    intents.push(payload.intent.isVisible);
   });
 
   expect(() => ui.applyVisibility(id, false)).toThrow("change boom");
@@ -380,7 +380,7 @@ it("a throwing INTENT subscriber does not starve the subscribers behind it", () 
     throw new Error("intent boom");
   });
   ui.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload => {
-    seen.push(payload.intent.visible);
+    seen.push(payload.intent.isVisible);
   });
 
   expect(() => ui.applyVisibility(id, false)).toThrow("intent boom");
@@ -399,7 +399,7 @@ it("both halves throwing completes both fan-outs and reports the CHANGE failure 
     throw new Error("intent boom");
   });
   ui.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload => {
-    intents.push(payload.intent.visible);
+    intents.push(payload.intent.isVisible);
   });
 
   expect(() => ui.applyVisibility(id, false)).toThrow("change boom");
@@ -552,7 +552,7 @@ it("unchecking a nested group removes the whole group in one call", () => {
   ui.setAuthorVisible("a", true);
   (map.removeLayer as ReturnType<typeof vi.fn>).mockClear();
 
-  setIntent(ui, "a", "visible", false);
+  setIntent(ui, "a", "isVisible", false);
   applyProjection(ui, "a");
 
   // The control removes the WHOLE group in one call and lets Leaflet cascade;
