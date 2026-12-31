@@ -69,9 +69,15 @@ def _warn_nested_folder(item: Layer, folder: str, reason: str) -> None:
     The declaration is dropped, not moved, and the report is once per
     layer+declaration through the shared foliplus warning filter.
 
-    TODO(#1402): the JS read side (declaredFolder.ts / controller.ts placement)
-    still accepts the same declarations; mirror this root-only rule there once
-    #1402 lands.
+    TODO(#1402): the JS read side still accepts the same declarations. The
+    folder-declaration read moved after #1402 replaced the arrangement tree
+    with the order document (declaredFolder.ts no longer exists; the read is
+    now core/layer/runtime/layerRegistry.ts (declaredFolderOf) and
+    core/layer/command/present.ts (presentDeclared)). Mirroring the root-only
+    rule there is a JS behavior change (a nested folder declaration would be
+    dropped and warned) and is deferred per the ruling — the Python CONF
+    channel already guards the normal path, so only a direct JS API call can
+    reach it.
     """
     warn_foliplus(
         f"LayerControl:folder-nested:{item.get_name()}:{reason}:{folder}",
