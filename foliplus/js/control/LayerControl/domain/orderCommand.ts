@@ -485,11 +485,11 @@ const createOrderCommands = (deps: OrderCommandDeps) => {
       return before - Object.keys(next.nodes).length;
     },
 
-    /** Drop one id's persisted order slot (the doc node) without retiring the
+    /** Delete one id's persisted order slot (the doc node) without retiring the
      *  layer (LayerApi contract): component clear paths use it so a re-add
      *  lands by the base insert rule rather than on a stale rank. Returns true
      *  when a slot was actually removed. */
-    dropOrderSlot(id: string): boolean {
+    deleteOrderSlot(id: string): boolean {
       const key = layerKeyOf(id);
       const next = deleteNode(docOf(), key);
       if (next === docOf()) return false;

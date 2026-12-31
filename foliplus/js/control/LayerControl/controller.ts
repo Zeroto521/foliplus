@@ -1731,7 +1731,7 @@ class LayerController implements LayerApi {
   }
 
   private deleteOrderSlot(id: string): boolean {
-    return this.orderCommand.dropOrderSlot(id);
+    return this.orderCommand.deleteOrderSlot(id);
   }
 
   forgetSavedOrder(id: string): boolean {
