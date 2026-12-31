@@ -2,7 +2,7 @@
 import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENT_ORIGIN } from "#core/event/index.js";
-import { type LayerRegistry } from "#core/layer/index.js";
+import type { LayerRegistry } from "#core/layer/index.js";
 import { createBorderWritePart } from "#control/LayerControl/domain/borderWrite.js";
 import type { LayerDimension } from "#control/LayerControl/type.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";

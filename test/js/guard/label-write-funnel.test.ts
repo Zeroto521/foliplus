@@ -17,7 +17,7 @@ import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 import { EVENT_ORIGIN } from "#core/event/index.js";
-import { type LayerRegistry } from "#core/layer/index.js";
+import type { LayerRegistry } from "#core/layer/index.js";
 import { createLabelWritePart } from "#control/LayerControl/domain/labelWrite.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 

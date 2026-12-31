@@ -2,7 +2,7 @@
 import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENT_ORIGIN } from "#core/event/index.js";
-import { type LabelConfig, type LayerRegistry } from "#core/layer/index.js";
+import type { LabelConfig, LayerRegistry } from "#core/layer/index.js";
 import { createLabelWritePart } from "#control/LayerControl/domain/labelWrite.js";
 import type { LabelManager } from "#control/LayerControl/label/index.js";
 import type { LayerDimension } from "#control/LayerControl/type.js";
