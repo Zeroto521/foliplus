@@ -56,11 +56,11 @@ describe("executor: carrier dispatch", () => {
     const { ui } = boot([{ id: "cv", name: "CV", role: "overlay", canvas }]);
     ui.setAuthorVisible("cv", true);
 
-    setIntent(ui, "cv", "visible", false);
+    setIntent(ui, "cv", "isVisible", false);
     applyProjection(ui, "cv");
     expect(canvas.classList.contains("hidden")).toBe(true);
 
-    setIntent(ui, "cv", "visible", true);
+    setIntent(ui, "cv", "isVisible", true);
     applyProjection(ui, "cv");
     expect(canvas.classList.contains("hidden")).toBe(false);
   });
@@ -109,7 +109,7 @@ describe("executor: carrier dispatch", () => {
       .mockReturnValueOnce(layer)
       .mockReturnValueOnce(null) as typeof ui.c.findLayer;
     map.hasLayer = vi.fn(() => true);
-    setIntent(ui, "bye", "visible", false);
+    setIntent(ui, "bye", "isVisible", false);
     const remove = vi.spyOn(map, "removeLayer");
 
     const commit = applyProjection(ui, "bye");
@@ -140,7 +140,7 @@ describe("executor: carrier dispatch", () => {
       flipped = true;
       return true;
     });
-    setIntent(ui, "unk", "visible", false);
+    setIntent(ui, "unk", "isVisible", false);
     const remove = vi.spyOn(map, "removeLayer");
 
     const commit = applyProjection(ui, "unk");
@@ -235,7 +235,7 @@ describe("executor: carrier dispatch", () => {
         { id: "cv-g", name: "CV-G", role: "overlay", canvas },
       ]);
       ui.setAuthorVisible("cv-g", true);
-      setIntent(ui, "cv-g", "visible", false);
+      setIntent(ui, "cv-g", "isVisible", false);
       applyProjection(ui, "cv-g");
 
       const spy = vi.fn();
@@ -339,7 +339,7 @@ describe("executor: carrier dispatch", () => {
       const spy = vi.fn();
       manager.events.on(EVENTS.LAYER_SHOWN_CHANGED, spy);
 
-      setIntent(ui, "nv2", "visible", true);
+      setIntent(ui, "nv2", "isVisible", true);
       applyProjection(ui, "nv2");
 
       expect(spy).not.toHaveBeenCalled();
@@ -416,7 +416,7 @@ describe("executor: carrier dispatch", () => {
       ui.intentStore.seedProvenance("ie-oor", ["zoomRange"]);
       // Establish a false intent baseline first, so the second apply
       // below can exercise a real intent flip gated by the range.
-      setIntent(ui, "ie-oor", "visible", false);
+      setIntent(ui, "ie-oor", "isVisible", false);
       applyProjection(ui, "ie-oor");
       expect(canvas.classList.contains(HIDDEN)).toBe(true);
 
@@ -689,7 +689,7 @@ describe("executor: carrier dispatch", () => {
     applyProjection(ui, "cv2");
     expect(canvas.classList.contains("hidden")).toBe(false);
 
-    setIntent(ui, "cv2", "visible", false); // the user unchecks
+    setIntent(ui, "cv2", "isVisible", false); // the user unchecks
     applyProjection(ui, "cv2");
     expect(canvas.classList.contains("hidden")).toBe(true);
   });
@@ -910,7 +910,7 @@ describe("executor: carrier dispatch", () => {
     map.removeLayer.mockImplementation(() => {
       onMap = false;
     });
-    ui.intentStore.seedProvenance("z", ["visible"]); // authorize map writes
+    ui.intentStore.seedProvenance("z", ["isVisible"]); // authorize map writes
 
     // A range that includes the current zoom: layer is added.
     setIntent(ui, "z", "zoomRange", [4, 10]);

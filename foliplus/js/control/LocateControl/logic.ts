@@ -37,8 +37,8 @@ interface LocateCtrl {
 const LOCATE_TIMEOUT_MS = 10_000;
 
 /** Toggle the button's loading state — spinner while geolocation resolves. */
-const setLocating = (ctrl: LocateCtrl, locating: boolean): void => {
-  ctrl.btn?.classList.toggle(CLASSES.LOCATING, locating);
+const setLocating = (ctrl: LocateCtrl, isLocating: boolean): void => {
+  ctrl.btn?.classList.toggle(CLASSES.LOCATING, isLocating);
 };
 
 /** Remove the current location pin and its delete icon. */

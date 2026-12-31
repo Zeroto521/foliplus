@@ -120,7 +120,11 @@ describe("LayerApi.getPaint", () => {
       data: [{ id: "hid1", name: "Hid", role: "overlay", layer }],
     });
     manager.map.hasLayer.mockReturnValue(true);
-    map.foliplus.layerApi.dispatch({ kind: "visibility", id: "hid1", visible: false });
+    map.foliplus.layerApi.dispatch({
+      kind: "visibility",
+      id: "hid1",
+      isVisible: false,
+    });
 
     // Paint is a property of the carrier, not of its visibility: a hidden
     // layer keeps its colors (a legend must not go blank on a toggle).

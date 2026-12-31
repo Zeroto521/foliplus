@@ -211,7 +211,7 @@ const presentDeclared = (
  *  registration (declared) or a reset can never be mistaken for a move. */
 const markIntentPlacement = (next: OrderDoc, current: OrderDoc): OrderDoc => {
   const nodes: OrderDoc["nodes"] = { ...next.nodes };
-  let changed = false;
+  let isChanged = false;
   for (const [key, node] of Object.entries(nodes)) {
     const prev = current.nodes[key];
     // New nodes are created by their own command (registration/reset are
@@ -223,10 +223,10 @@ const markIntentPlacement = (next: OrderDoc, current: OrderDoc): OrderDoc => {
       (prev.parent !== node.parent || prev.rank !== node.rank)
     ) {
       nodes[key] = { ...node, assignment: PLACEMENT_SOURCE.INTENT };
-      changed = true;
+      isChanged = true;
     }
   }
-  return changed ? { nodes } : next;
+  return isChanged ? { nodes } : next;
 };
 
 export { markIntentPlacement, presentDeclared };

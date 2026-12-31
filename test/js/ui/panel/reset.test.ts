@@ -105,7 +105,7 @@ describe("syncPanelAction", () => {
   it("writes disabled, aria and title, then skips an unchanged repaint", () => {
     const button = document.createElement("button");
     syncPanelAction(button, {
-      disabled: true,
+      isDisabled: true,
       enabledTitle: "Reset",
       disabledTitle: "Nothing to reset",
     });
@@ -115,7 +115,7 @@ describe("syncPanelAction", () => {
 
     const setAttribute = vi.spyOn(button, "setAttribute");
     syncPanelAction(button, {
-      disabled: true,
+      isDisabled: true,
       enabledTitle: "Reset",
       disabledTitle: "Nothing to reset",
     });
@@ -123,7 +123,7 @@ describe("syncPanelAction", () => {
     setAttribute.mockRestore();
 
     syncPanelAction(button, {
-      disabled: false,
+      isDisabled: false,
       enabledTitle: "Reset",
       disabledTitle: "Nothing to reset",
     });

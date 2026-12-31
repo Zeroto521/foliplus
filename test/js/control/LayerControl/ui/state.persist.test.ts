@@ -66,12 +66,12 @@ describe("ui/state intentStore and per-layer state persistence", () => {
 
     setVisibleIntent(bare, "overlay1", false);
 
-    expect(bare.intentStore.isIntentSet("overlay1", "visible")).toBe(true);
+    expect(bare.intentStore.isIntentSet("overlay1", "isVisible")).toBe(true);
     const fields = schedule.mock.calls[0][0] as {
-      layers: () => Record<string, { visible?: boolean; overrides: string[] }>;
+      layers: () => Record<string, { isVisible?: boolean; overrides: string[] }>;
     };
     expect(fields.layers()).toEqual({
-      overlay1: { visible: false, overrides: ["visible"] },
+      overlay1: { isVisible: false, overrides: ["isVisible"] },
     });
   });
 
@@ -83,8 +83,8 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     const schedule = vi.fn();
     const bare = asDouble<LayerUI>({
       intentStore: makeStore(
-        { overlay1: { visible: false } },
-        { overlay1: ["visible"] },
+        { overlay1: { isVisible: false } },
+        { overlay1: ["isVisible"] },
       ),
       bumpPanelVersion: vi.fn(),
       c: {
@@ -96,12 +96,12 @@ describe("ui/state intentStore and per-layer state persistence", () => {
 
     setVisibleIntent(bare, "overlay1", true);
 
-    expect(getIntent(bare, "overlay1", "visible")).not.toBe(false);
+    expect(getIntent(bare, "overlay1", "isVisible")).not.toBe(false);
     const fields = schedule.mock.calls[0][0] as {
-      layers: () => Record<string, { visible?: boolean; overrides: string[] }>;
+      layers: () => Record<string, { isVisible?: boolean; overrides: string[] }>;
     };
     expect(fields.layers()).toEqual({
-      overlay1: { visible: true, overrides: ["visible"] },
+      overlay1: { isVisible: true, overrides: ["isVisible"] },
     });
   });
 
@@ -163,12 +163,12 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // forget the opacity the user set moments earlier.
     const bare = {
       bumpPanelVersion: vi.fn(),
-      intentStore: makeStore({}, { overlay1: ["visible", "zoomRange"] }),
+      intentStore: makeStore({}, { overlay1: ["isVisible", "zoomRange"] }),
     };
 
     bare.intentStore.unmark("overlay1", "zoomRange");
 
-    expect(bare.intentStore.dumpProvenance().overlay1).toEqual(["visible"]);
+    expect(bare.intentStore.dumpProvenance().overlay1).toEqual(["isVisible"]);
   });
 
   it("drops an entry whose only marker holds no live value", () => {
@@ -262,15 +262,15 @@ describe("ui/state intentStore and per-layer state persistence", () => {
             order: null,
             renamedNames: {},
             layers: {
-              overlay1: { overrides: ["visible"], visible: "yes" },
+              overlay1: { overrides: ["isVisible"], isVisible: "yes" },
             },
           }),
         },
       },
     });
     loadPersistedState(bare);
-    expect(getIntent(bare, "overlay1", "visible")).toBeUndefined();
-    expect(bare.intentStore.dumpProvenance().overlay1).toEqual(["visible"]);
+    expect(getIntent(bare, "overlay1", "isVisible")).toBeUndefined();
+    expect(bare.intentStore.dumpProvenance().overlay1).toEqual(["isVisible"]);
   });
 
   it("saveNamesState keeps only intents that carry a name", () => {
@@ -420,7 +420,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
       intentStore: makeStore(
         {
           overlay1: {
-            visible: false,
+            isVisible: false,
             fillColor: "#123456",
             fillOpacity: 0.5,
             borderColor: "#0000ff",
@@ -433,7 +433,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
         },
         {
           overlay1: [
-            "visible",
+            "isVisible",
             "fillColor",
             "fillOpacity",
             "borderColor",
@@ -466,7 +466,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
         "fillOpacity",
         "opacity",
         "overrides",
-        "visible",
+        "isVisible",
         "zoomRange",
       ].sort(),
     );
@@ -542,7 +542,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
   });
 
   it("applyIntentState(id) projects a hidden flag onto a single late layer", () => {
-    ui.intentStore.seedValues("visible", { overlay1: false });
+    ui.intentStore.seedValues("isVisible", { overlay1: false });
 
     ui.applyIntentState("overlay1");
 
@@ -679,9 +679,9 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // Reload pass 1: the hide comes back as intent, not as the author default.
     const u2 = new LayerUI(manager, TEST_ENV);
     u2.loadPersistedState();
-    expect(u2.intentStore.dumpIntents()).toEqual({ overlay1: { visible: false } });
+    expect(u2.intentStore.dumpIntents()).toEqual({ overlay1: { isVisible: false } });
     expect(u2.intentVisible("overlay1")).toBe(false);
-    expect(u2.intentStore.dumpProvenance().overlay1).toEqual(["visible"]);
+    expect(u2.intentStore.dumpProvenance().overlay1).toEqual(["isVisible"]);
 
     // Restore, then reload pass 2: the value flips to true, provenance stays.
     vi.useFakeTimers();
@@ -691,9 +691,9 @@ describe("ui/state intentStore and per-layer state persistence", () => {
 
     const u3 = new LayerUI(manager, TEST_ENV);
     u3.loadPersistedState();
-    expect(u3.intentStore.dumpIntents()).toEqual({ overlay1: { visible: true } });
+    expect(u3.intentStore.dumpIntents()).toEqual({ overlay1: { isVisible: true } });
     expect(u3.intentVisible("overlay1")).toBe(true);
-    expect(u3.intentStore.dumpProvenance().overlay1).toEqual(["visible"]);
+    expect(u3.intentStore.dumpProvenance().overlay1).toEqual(["isVisible"]);
   });
 
   it("toggle back and forth never leaves the value and provenance out of step", () => {
@@ -707,13 +707,13 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
     vi.useRealTimers();
 
-    expect(ui.intentStore.dumpIntents()).toEqual({ overlay1: { visible: false } });
-    expect(ui.intentStore.dumpProvenance().overlay1).toEqual(["visible"]);
+    expect(ui.intentStore.dumpIntents()).toEqual({ overlay1: { isVisible: false } });
+    expect(ui.intentStore.dumpProvenance().overlay1).toEqual(["isVisible"]);
 
     const stored = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent;
     expect(stored.layers.overlay1).toEqual({
-      visible: false,
-      overrides: ["visible"],
+      isVisible: false,
+      overrides: ["isVisible"],
     });
 
     // Un-hide once more: the last write wins in both halves.
@@ -722,15 +722,15 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
     vi.useRealTimers();
 
-    expect(ui.intentStore.dumpIntents()).toEqual({ overlay1: { visible: true } });
-    expect(ui.intentStore.dumpProvenance().overlay1).toEqual(["visible"]);
+    expect(ui.intentStore.dumpIntents()).toEqual({ overlay1: { isVisible: true } });
+    expect(ui.intentStore.dumpProvenance().overlay1).toEqual(["isVisible"]);
   });
 
   it("a layer deleted then re-registered starts from a clean intent", () => {
     // deletePersistedLayerState erases the value and the provenance together; a
     // later re-registration must not see a stale hidden flag.
-    ui.intentStore.seedValues("visible", { overlay1: false });
-    ui.intentStore.replaceProvenance({ overlay1: ["visible"] });
+    ui.intentStore.seedValues("isVisible", { overlay1: false });
+    ui.intentStore.replaceProvenance({ overlay1: ["isVisible"] });
 
     deletePersistedLayerState(ui, "overlay1");
 
@@ -747,8 +747,8 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // marker. The projection reads either half as "the user chose this" — a
     // bare intents.visible entry must never fall back to the author default.
     const u = new LayerUI(manager, TEST_ENV);
-    u.intentStore.seedValues("visible", {});
-    setIntent(u, "overlay1", "visible", false);
+    u.intentStore.seedValues("isVisible", {});
+    setIntent(u, "overlay1", "isVisible", false);
     u.intentStore.seedProvenance("overlay1", []);
 
     expect(u.intentVisible("overlay1")).toBe(false);
@@ -775,8 +775,8 @@ it("a full replay announces after the direct style writes have landed", () => {
 
   setIntent(ui, "overlay1", "borderColor", "#abcdef");
   // The hide is what gives the sweep a delta to report at all.
-  setIntent(ui, "overlay1", "visible", false);
-  ui.intentStore.seedProvenance("overlay1", ["borderColor", "visible"]);
+  setIntent(ui, "overlay1", "isVisible", false);
+  ui.intentStore.seedProvenance("overlay1", ["borderColor", "isVisible"]);
 
   const borderAtDelivery: unknown[] = [];
   ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {

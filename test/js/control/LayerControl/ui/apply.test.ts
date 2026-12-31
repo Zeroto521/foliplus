@@ -73,7 +73,7 @@ describe("executor: only intent authorises display", () => {
     map.getZoom.mockReturnValue(2);
     applyProjectionAll(ui);
     expect(map.addLayer).not.toHaveBeenCalled();
-    expect(getIntent(ui, "a", "visible")).not.toBe(false);
+    expect(getIntent(ui, "a", "isVisible")).not.toBe(false);
   });
 });
 
@@ -125,7 +125,7 @@ describe("executor: intent authorises, policy only suppresses", () => {
 
     // Intent is unchanged throughout: the user's choice is `visible`,
     // which never went into `intents.visible`. This is the #329 lock.
-    expect(getIntent(ui, "r", "visible")).not.toBe(false);
+    expect(getIntent(ui, "r", "isVisible")).not.toBe(false);
     expect(ui.intentStore.dumpProvenance().r).toEqual(["zoomRange"]);
   });
 
@@ -703,8 +703,8 @@ describe("executor: the branches behind the gates", () => {
 
     map.removeLayer.mockClear();
     map.hasLayer = vi.fn(() => true);
-    setIntent(ui, "on", "visible", false);
-    ui.intentStore.seedProvenance("on", ["visible"]);
+    setIntent(ui, "on", "isVisible", false);
+    ui.intentStore.seedProvenance("on", ["isVisible"]);
     applyProjection(ui, "on");
 
     expect(map.removeLayer).toHaveBeenCalledWith(layer);
@@ -818,7 +818,7 @@ describe("executor: the branches behind the gates", () => {
 
     const info = seed({ id: "n", layer: { options: {} } });
     const projection = projectLayer(bare, info);
-    expect(projection.intent.visible).toBe(true);
+    expect(projection.intent.isVisible).toBe(true);
     expect(projection.effectiveShown).toBe(true);
     expect(intentVisibleOf(bare, info.id)).toBe(true);
     expect(() => applyProjection(bare, "n")).not.toThrow();
@@ -929,13 +929,13 @@ describe("membership invariants: only intent + author snapshot authorise members
     // already says "not shown" — the policy dimension cannot flip it back.
     const { map, ui } = bootUnobserved("hidden");
 
-    setIntent(ui, "hidden", "visible", false);
-    ui.intentStore.seedProvenance("hidden", ["visible"]);
+    setIntent(ui, "hidden", "isVisible", false);
+    ui.intentStore.seedProvenance("hidden", ["isVisible"]);
     ui.focusController.focusingLayerId = null; // policy permissive
 
     applyProjectionAll(ui);
     expect(map.addLayer).not.toHaveBeenCalled();
-    expect(getIntent(ui, "hidden", "visible")).toBe(false);
+    expect(getIntent(ui, "hidden", "isVisible")).toBe(false);
   });
 
   it("dismissing focus after intent=false does not add the layer back", () => {
@@ -944,12 +944,12 @@ describe("membership invariants: only intent + author snapshot authorise members
     // executor's own write path. But intent=false + policy=true must stay
     // false — a policy dimension can only suppress.
     const { map, ui } = bootUnobserved("p");
-    setIntent(ui, "p", "visible", false);
-    ui.intentStore.seedProvenance("p", ["visible"]);
+    setIntent(ui, "p", "isVisible", false);
+    ui.intentStore.seedProvenance("p", ["isVisible"]);
     ui.focusController.focusingLayerId = null;
 
     applyProjectionAll(ui);
     expect(map.addLayer).not.toHaveBeenCalled();
-    expect(getIntent(ui, "p", "visible")).toBe(false);
+    expect(getIntent(ui, "p", "isVisible")).toBe(false);
   });
 });

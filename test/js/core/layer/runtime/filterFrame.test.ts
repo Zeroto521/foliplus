@@ -9,7 +9,7 @@ import {
   queueFilterFrame,
 } from "#core/layer/index.js";
 
-const hostOf = (result: LayerDispatchResult = { ok: true, changed: true }) => {
+const hostOf = (result: LayerDispatchResult = { ok: true, isChanged: true }) => {
   const dispatch = vi.fn(() => result);
   const add = vi.fn();
   const flushNow = vi.fn();
@@ -42,7 +42,7 @@ describe("filterFrame host protocol", () => {
   });
 
   it("commits a value as one filter command and returns the answer unchanged", () => {
-    const result = { ok: true, changed: false } as const;
+    const result = { ok: true, isChanged: false } as const;
     const host = hostOf(result);
     const filter: LayerFilter = { kind: "atom", field: "c", op: "eq", value: 1 };
     expect(commitFilterFrame(host, "p", filter)).toBe(result);

@@ -29,7 +29,7 @@ describe("adjustPanelZIndex", () => {
     bar.style.zIndex = "501";
     corner.style.zIndex = "509";
 
-    adjustPanelZIndex({ container, expanded: false });
+    adjustPanelZIndex({ container, isExpanded: false });
     expect(bar.style.zIndex).toBe("");
     expect(corner.style.zIndex).toBe("");
   });
@@ -47,7 +47,7 @@ describe("adjustPanelZIndex", () => {
     // reads document.documentElement computed style. jsdom returns
     // empty string, so cssVar falls back to the token default "9990"
     // (--foliplus-z-index-floating). Offsets: bar +1, corner +9.
-    adjustPanelZIndex({ container, expanded: true });
+    adjustPanelZIndex({ container, isExpanded: true });
     expect(bar.style.zIndex).toBe("9991");
     expect(corner.style.zIndex).toBe("9999");
   });
@@ -66,7 +66,7 @@ describe("adjustPanelZIndex", () => {
         prop === "--foliplus-z-index-floating" ? " 9990 " : "",
     } as CSSStyleDeclaration);
     try {
-      adjustPanelZIndex({ container, expanded: true });
+      adjustPanelZIndex({ container, isExpanded: true });
     } finally {
       spy.mockRestore();
     }
@@ -76,7 +76,7 @@ describe("adjustPanelZIndex", () => {
 
   it("handles container without bar/corner", () => {
     const container = document.createElement("div");
-    expect(() => adjustPanelZIndex({ container, expanded: true })).not.toThrow();
+    expect(() => adjustPanelZIndex({ container, isExpanded: true })).not.toThrow();
   });
 });
 

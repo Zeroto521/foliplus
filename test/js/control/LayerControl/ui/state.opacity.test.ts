@@ -372,8 +372,8 @@ describe("event-driven row refresh", () => {
       // The opacity gate is what makes the count change run a projection; a
       // visible flip gives that projection a CHANGE to deliver.
       ui.intentStore.seedValues("opacity", { overlay1: 0.4 });
-      ui.intentStore.seedValues("visible", { overlay1: false });
-      ui.intentStore.seedProvenance("overlay1", ["opacity", "fillValue", "visible"]);
+      ui.intentStore.seedValues("isVisible", { overlay1: false });
+      ui.intentStore.seedProvenance("overlay1", ["opacity", "fillValue", "isVisible"]);
       ensureEvents(ui.c.map).on(EVENTS.LAYER_SHOWN_CHANGED, () => {
         throw new Error("change boom");
       });

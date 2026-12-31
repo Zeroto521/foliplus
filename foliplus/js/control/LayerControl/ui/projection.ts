@@ -189,7 +189,7 @@ const policyOf = (ui: LayerUI, layerInfo: LayerRecord): boolean => {
   if (!facts) return true;
   return composeVisibilityPolicy({
     ...facts,
-    focused: ui.focusController.focusingLayerId != null,
+    isFocused: ui.focusController.focusingLayerId != null,
   });
 };
 
@@ -208,7 +208,7 @@ const policyOf = (ui: LayerUI, layerInfo: LayerRecord): boolean => {
  *  read back as the author's default. */
 const visibilityIntentFactOf = (ui: LayerUI, id: string): VisibilityIntentFact => ({
   value: getIntent(ui, id, INTENT.VISIBLE),
-  owned: ui.intentStore.isIntentSet(id, INTENT.VISIBLE),
+  isOwned: ui.intentStore.isIntentSet(id, INTENT.VISIBLE),
 });
 
 const intentVisibleOf = (ui: LayerUI, id: string): boolean =>
@@ -237,9 +237,9 @@ function currentOpacity(
   layerInfo: LayerRecord | undefined,
 ): number | undefined {
   if (!layerInfo) return undefined;
-  const focused = ui.focusController.focusingLayerId === layerInfo.id;
+  const isFocused = ui.focusController.focusingLayerId === layerInfo.id;
   return opacityOf({
-    focused,
+    isFocused,
     intent: getIntent(ui, layerInfo.id, INTENT.OPACITY),
     declared: () =>
       readDeclaredOpacity(
@@ -282,7 +282,7 @@ const projectLayer = (ui: LayerUI, layerInfo: LayerRecord): Projection => {
   const intentOpacity = getIntent(ui, id, INTENT.OPACITY);
   const opacity = ui.focusController.focusingLayerId === id ? 1 : intentOpacity;
 
-  return { id, intent: { visible: intent }, effectiveShown, opacity };
+  return { id, intent: { isVisible: intent }, effectiveShown, opacity };
 };
 
 export {

@@ -52,14 +52,14 @@ const BORDER_FIELDS = [
 const borderPatch = (
   base: BorderPatch,
   patch: BorderPatch,
-): { value: BorderPatch; changed: boolean } => {
+): { value: BorderPatch; isChanged: boolean } => {
   let value = base;
   const source = patch as Record<string, unknown>;
   for (const spec of BORDER_FIELDS) {
     const next = source[spec.field];
     if (spec.accept(next)) value = { ...value, [spec.field]: next };
   }
-  return { value, changed: value !== base };
+  return { value, isChanged: value !== base };
 };
 
 /** Translate a component's delegated style-provider values into a border

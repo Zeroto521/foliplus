@@ -696,7 +696,7 @@ const nextFolderDefaultName = (ui: LayerUI, role: string): string =>
     ui.translate("new_folder_default_name"),
   );
 
-const setAllFoldersFolded = (ui: LayerUI, role: string, folded: boolean) => {
+const setAllFoldersFolded = (ui: LayerUI, role: string, isFolded: boolean) => {
   for (const key of roleFolderKeys(ui, role)) {
     // An explicit opinion in both directions, so expand-all opens an
     // author-folded folder instead of leaving it folded.
@@ -704,7 +704,7 @@ const setAllFoldersFolded = (ui: LayerUI, role: string, folded: boolean) => {
       op: "fold",
       listPanel: ui.listPanel,
       folder: { role, name: key },
-      folded,
+      isFolded,
     });
   }
   rebuildList(ui, { replay: false });

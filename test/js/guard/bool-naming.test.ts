@@ -12,12 +12,11 @@
 // span, toWgs84, ...) is NOT a bare adjective and is never flagged.
 //
 // Scope: the naming-rule production domains. The control/**, ui/** and
-// core/layer/** naming batches are owned by sibling naming PRs (lead-assigned,
-// 2026-12-30), so those directories are exempt here and burn down under their
-// own guards; config-schema.ts is the generated CONFIG wire contract
-// (snake_case by design, pinned by config-contract-keys) and is exempt at file
-// level. Widen the scope (drop the directory exemption) once the sibling
-// batches land.
+// core/layer/** directory exemptions (the sibling naming batches) were
+// dropped in 2026-12-31 and their bare-adjective bools burned down, so this
+// guard now scans the whole production tree; config-schema.ts is the generated
+// CONFIG wire contract (snake_case by design, pinned by config-contract-keys)
+// and is exempt at file level.
 //
 // The remaining bare-adjective bools are a burn-down allowlist: one row per
 // (file, name) with the exact declaration count and a reason. A row that
@@ -36,16 +35,7 @@ const ROOT = process.cwd();
  *  payload (pinned by config-contract-keys), not a JS naming choice. */
 const EXEMPT_FILES = new Set(["foliplus/js/config-schema.ts"]);
 
-/** Naming batches owned by sibling PRs (lead-assigned, 2026-12-30): these
- *  directories shrink under their own naming guards and are out of scope here. */
-const EXEMPT_DIRS = [
-  "foliplus/js/control/",
-  "foliplus/js/ui/",
-  "foliplus/js/core/layer/",
-];
-
-const isExempt = (file: string): boolean =>
-  EXEMPT_FILES.has(file) || EXEMPT_DIRS.some(dir => file.startsWith(dir));
+const isExempt = (file: string): boolean => EXEMPT_FILES.has(file);
 
 // ── predicate ─────────────────────────────────────────────────────────────────
 

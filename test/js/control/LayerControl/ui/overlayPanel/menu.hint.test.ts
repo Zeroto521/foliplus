@@ -15,7 +15,7 @@ describe("LayerUI menu view hints", () => {
   beforeEach(() => {
     ({ manager, ui, map } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
     window.localStorage.removeItem(CONST.STORAGE.KEY);
   });
 

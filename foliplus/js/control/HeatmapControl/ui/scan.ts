@@ -14,10 +14,10 @@ import { HINT_DURATION } from "#core/overlay/index.js";
  * manager). Returns a cleanup that unsubscribes.
  */
 const initScan = (ctrl: HeatmapControlUI): (() => void) => {
-  let done = false;
+  let isDone = false;
 
   const scan = (final: boolean): void => {
-    if (done) return;
+    if (isDone) return;
     try {
       ctrl.mgr.scanMapLayers();
     } catch {
@@ -40,7 +40,7 @@ const initScan = (ctrl: HeatmapControlUI): (() => void) => {
         if (!ctrl.mgr.cache.features) ctrl.mgr.renderHexagons();
       }
       ctrl.ctrl?.setAttribute("data-ready", "true");
-      done = true;
+      isDone = true;
       cleanup();
     } else if (final) {
       // Settle: no point layer showed up. Distinguish the two causes so the
@@ -59,7 +59,7 @@ const initScan = (ctrl: HeatmapControlUI): (() => void) => {
       );
       ctrl.mgr.state.hasScanned = true;
       ctrl.ctrl?.setAttribute("data-ready", "true");
-      done = true;
+      isDone = true;
       cleanup();
     }
   };
@@ -76,8 +76,8 @@ const initScan = (ctrl: HeatmapControlUI): (() => void) => {
   scan(false);
 
   return () => {
-    if (done) return;
-    done = true;
+    if (isDone) return;
+    isDone = true;
     cleanup();
   };
 };

@@ -19,12 +19,12 @@
  *  the user has not overridden the value - the same laziness the inline `??`
  *  chain had, now with one body instead of two. */
 const resolvePaintOpacity = (input: {
-  focused: boolean;
+  isFocused: boolean;
   intent: number | undefined;
   declared: () => number | undefined;
   authorDefault: number | undefined;
 }): number => {
-  if (input.focused) return 1;
+  if (input.isFocused) return 1;
   if (typeof input.intent === "number") return input.intent;
   return input.declared() ?? input.authorDefault ?? 1;
 };

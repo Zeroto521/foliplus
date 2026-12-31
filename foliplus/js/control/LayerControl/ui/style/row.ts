@@ -28,7 +28,7 @@ import * as CONST from "#control/LayerControl/const.js";
 type ModeRowOption = {
   value: string;
   label: string;
-  disabled?: boolean;
+  isDisabled?: boolean;
   title?: string;
 };
 

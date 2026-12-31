@@ -35,7 +35,7 @@ interface PaneLease {
  *  cases; the typed answer lets the DOM decision (delete only a created pane)
  *  ride on the same result that proved the lease was ours. */
 type PaneRelease =
-  | { readonly status: "released"; readonly created: boolean }
+  | { readonly status: "released"; readonly isCreated: boolean }
   | { readonly status: "not-owner" }
   | { readonly status: "absent" };
 
@@ -63,7 +63,7 @@ class PaneLedger {
    *  the admission gate (`canAcquirePane`) runs before any claim, so reaching
    *  here with a foreign owner means two write paths disagree about who owns
    *  the pane. Throwing keeps that loud instead of silently reassigning. */
-  claim(name: string, owner: string, created: boolean): PaneLease {
+  claim(name: string, owner: string, isCreated: boolean): PaneLease {
     const held = this.leasesByName.get(name);
     if (held) {
       if (held.owner !== owner) {
@@ -76,7 +76,7 @@ class PaneLedger {
       this.ownedNames.add(name);
       return held;
     }
-    const lease: PaneLease = { name, owner, isOwned: created };
+    const lease: PaneLease = { name, owner, isOwned: isCreated };
     this.leasesByName.set(name, lease);
     this.ownedNames.add(name);
     return lease;
@@ -108,7 +108,7 @@ class PaneLedger {
     if (!held) return { status: "absent" };
     if (held.owner !== owner) return { status: "not-owner" };
     this.leasesByName.delete(name);
-    return { status: "released", created: held.isOwned };
+    return { status: "released", isCreated: held.isOwned };
   }
 
   /** Whether the element behind a name is this book's — created or adopted by

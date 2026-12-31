@@ -39,10 +39,10 @@ class LayerChangeChannel {
 
   /** Record one pass's resolved intent. Returns whether it moved since the
    *  previous pass; a first pass never moves (there is no baseline yet). */
-  record(id: string, visible: boolean): boolean {
+  record(id: string, isVisible: boolean): boolean {
     const previous = this.baseline.get(id);
-    this.baseline.set(id, visible);
-    return previous !== undefined && previous !== visible;
+    this.baseline.set(id, isVisible);
+    return previous !== undefined && previous !== isVisible;
   }
 
   /** The delete path deletes the baseline together with the applied row. */

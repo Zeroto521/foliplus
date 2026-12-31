@@ -62,7 +62,7 @@ afterEach(() => {
 
 const bridged = (
   value: string,
-  options: readonly { value: string; label: string; disabled?: boolean }[],
+  options: readonly { value: string; label: string; isDisabled?: boolean }[],
   extra: Record<string, unknown> = {},
 ): { select: HTMLSelectElement; cell: HTMLElement; dropdown: Dropdown } => {
   const { select, cell } = makeCell(value, options);
@@ -176,7 +176,7 @@ describe("dropdown: bridged single select", () => {
   it("Enter on a focused option picks it, and the keyboard path skips disabled rows", () => {
     const { select, dropdown } = bridged("a", [
       { value: "a", label: "Alpha" },
-      { value: "b", label: "Bee", disabled: true },
+      { value: "b", label: "Bee", isDisabled: true },
       { value: "c", label: "Cee" },
     ]);
     key(dropdown.trigger, "ArrowDown");
@@ -304,7 +304,7 @@ describe("dropdown: bridged single select", () => {
 
   it("shows a disabled empty-value prompt row as the closed placeholder", () => {
     const { dropdown } = bridged("", [
-      { value: "", label: "Choose a layer", disabled: true },
+      { value: "", label: "Choose a layer", isDisabled: true },
       { value: "a", label: "Alpha" },
     ]);
     expect(labelOf(dropdown)).toBe("Choose a layer");
@@ -762,7 +762,7 @@ describe("dropdown: keyboard and edge cases", () => {
     items: readonly {
       value: string;
       label: string;
-      disabled?: boolean;
+      isDisabled?: boolean;
       title?: string;
       disabledHint?: string;
     }[],
@@ -804,7 +804,7 @@ describe("dropdown: keyboard and edge cases", () => {
   it("skips a disabled row while stepping", () => {
     const dropdown = standalone([
       { value: "a", label: "Alpha" },
-      { value: "b", label: "Bee", disabled: true },
+      { value: "b", label: "Bee", isDisabled: true },
       { value: "c", label: "Cee" },
     ]);
     key(dropdown.trigger, "ArrowDown");
@@ -823,9 +823,9 @@ describe("dropdown: keyboard and edge cases", () => {
 
   it("the arrow keys wrap around past disabled rows", () => {
     const dropdown = standalone([
-      { value: "a", label: "Alpha", disabled: true },
+      { value: "a", label: "Alpha", isDisabled: true },
       { value: "b", label: "Bee" },
-      { value: "c", label: "Cee", disabled: true },
+      { value: "c", label: "Cee", isDisabled: true },
     ]);
     key(dropdown.trigger, "ArrowDown");
     expect(document.activeElement).toBe(optionEls(dropdown)[1]);
@@ -839,8 +839,8 @@ describe("dropdown: keyboard and edge cases", () => {
 
   it("leaves the cursor alone when every row is disabled", () => {
     const dropdown = standalone([
-      { value: "a", label: "Alpha", disabled: true },
-      { value: "b", label: "Bee", disabled: true },
+      { value: "a", label: "Alpha", isDisabled: true },
+      { value: "b", label: "Bee", isDisabled: true },
     ]);
     key(dropdown.trigger, "ArrowDown");
     expect(dropdown.isOpen()).toBe(true);
@@ -854,9 +854,9 @@ describe("dropdown: keyboard and edge cases", () => {
   it("Home and End skip disabled rows", () => {
     // A native select never parks the Home/End cursor on a disabled option.
     const dropdown = standalone([
-      { value: "a", label: "Alpha", disabled: true },
+      { value: "a", label: "Alpha", isDisabled: true },
       { value: "b", label: "Bee" },
-      { value: "c", label: "Cee", disabled: true },
+      { value: "c", label: "Cee", isDisabled: true },
     ]);
     key(dropdown.trigger, "ArrowDown");
     key(dropdown.getList() as HTMLElement, "Home");
@@ -878,7 +878,7 @@ describe("dropdown: keyboard and edge cases", () => {
     const dropdown = standalone(
       [
         { value: "a", label: "Alpha" },
-        { value: "b", label: "Bee", disabled: true },
+        { value: "b", label: "Bee", isDisabled: true },
       ],
       { value: "a" },
     );
@@ -898,7 +898,7 @@ describe("dropdown: keyboard and edge cases", () => {
 
   it("falls back to the disabled hint for a disabled row without a title", () => {
     const dropdown = standalone([
-      { value: "a", label: "Alpha", disabled: true, disabledHint: "Unavailable" },
+      { value: "a", label: "Alpha", isDisabled: true, disabledHint: "Unavailable" },
     ]);
     dropdown.trigger.click();
     const row = optionEls(dropdown)[0];
@@ -1105,7 +1105,7 @@ describe("dropdown: remaining branches", () => {
     { value: "c", label: "Cee" },
   ];
   const make = (
-    items: readonly { value: string; label: string; disabled?: boolean }[],
+    items: readonly { value: string; label: string; isDisabled?: boolean }[],
     extra: Record<string, unknown> = {},
   ): Dropdown => {
     const dropdown = createDropdown({
@@ -1137,7 +1137,7 @@ describe("dropdown: remaining branches", () => {
   it("ArrowUp on a trigger whose last row is disabled opens on the first", () => {
     const dropdown = make([
       { value: "a", label: "Alpha" },
-      { value: "b", label: "Bee", disabled: true },
+      { value: "b", label: "Bee", isDisabled: true },
     ]);
     key(dropdown.trigger, "ArrowUp");
     expect(dropdown.isOpen()).toBe(true);
@@ -1198,7 +1198,7 @@ describe("dropdown: remaining branches", () => {
     const { select, dropdown } = bridged(
       "",
       [
-        { value: "", label: "Choose", disabled: true },
+        { value: "", label: "Choose", isDisabled: true },
         { value: "a", label: "Alpha" },
         { value: "b", label: "Bee" },
       ],
@@ -1232,7 +1232,7 @@ describe("dropdown: remaining branches", () => {
 
   it("setValue('') clears a bridged select back to its placeholder", () => {
     const { select, dropdown } = bridged("a", [
-      { value: "", label: "Choose a layer", disabled: true },
+      { value: "", label: "Choose a layer", isDisabled: true },
       { value: "a", label: "Alpha" },
     ]);
     expect(labelOf(dropdown)).toBe("Alpha");

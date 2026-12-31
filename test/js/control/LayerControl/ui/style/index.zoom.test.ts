@@ -25,7 +25,7 @@ describe("LayerUI style panel — zoom range", () => {
     restoreBubble();
     ({ manager, ui, map } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
     window.localStorage.removeItem(CONST.STORAGE.KEY);
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
       { name: "count", numeric: true },

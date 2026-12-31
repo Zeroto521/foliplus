@@ -287,8 +287,8 @@ describe("cleanEmptyFolders", () => {
     const model = manager.genericFilterModel("overlay1");
     expect(model).not.toBeNull();
     expect(model!.fields).toEqual([
-      { value: "mag", label: "mag", numeric: true },
-      { value: "depth", label: "depth", numeric: true },
+      { value: "mag", label: "mag", isNumeric: true },
+      { value: "depth", label: "depth", isNumeric: true },
     ]);
 
     // Commit a filter, then switch fields: the pure-data model has no onField

@@ -251,7 +251,7 @@ export const stubFonts = () => {
 /** A LayerApi mock whose getVisibility derives from each entry's `visible`
  *  field (defaulting to true) and whose pane answer is the caller's function. */
 export const withApi = (
-  layers: Array<{ id: string; visible?: boolean; layer?: unknown; canvas?: unknown }>,
+  layers: Array<{ id: string; isVisible?: boolean; layer?: unknown; canvas?: unknown }>,
   getLayerPanes: (layer: unknown) => string[] = () => [],
 ) => ({
   layers,
@@ -259,8 +259,8 @@ export const withApi = (
   getLayerPanes,
   getVisibility: (id: string) => {
     const entry = layers.find(l => l.id === id);
-    const visible = entry?.visible ?? true;
-    return { visible, intentVisible: visible, reason: null };
+    const visible = entry?.isVisible ?? true;
+    return { isVisible: visible, intentVisible: visible, reason: null };
   },
   getExportFacts: (id: string) => {
     const entry = layers.find(l => l.id === id);

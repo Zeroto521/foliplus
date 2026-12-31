@@ -731,8 +731,8 @@ describe("LayerController", () => {
         listPanel: {},
         intentStore: makeStore(
           {
-            H: { visible: false, opacity: 0.35 },
-            A: { visible: false, opacity: 0.4 },
+            H: { isVisible: false, opacity: 0.35 },
+            A: { isVisible: false, opacity: 0.4 },
           },
           { H: ["visible", "opacity"], A: ["visible", "opacity"] },
         ),
@@ -746,10 +746,10 @@ describe("LayerController", () => {
 
       expect(m.deletePersistedLayerState("H")).toBe(true);
 
-      expect(getIntent(m.ui!, "H", "visible")).toBeUndefined();
+      expect(getIntent(m.ui!, "H", "isVisible")).toBeUndefined();
       expect(getIntent(m.ui!, "H", "opacity")).toBeUndefined();
       // A sibling's tuning is nobody's business on a component clear.
-      expect(getIntent(m.ui!, "A", "visible")).toBe(false);
+      expect(getIntent(m.ui!, "A", "isVisible")).toBe(false);
       expect(getIntent(m.ui!, "A", "opacity")).toBe(0.4);
       expect(m.ui!.intentStore.dumpProvenance()).toEqual({
         A: ["visible", "opacity"],
@@ -792,7 +792,7 @@ describe("LayerController", () => {
       seedStorage(map, {
         layers: {
           H: {
-            visible: false,
+            isVisible: false,
             opacity: 0.35,
             overrides: ["visible", "opacity"],
           },
@@ -804,7 +804,7 @@ describe("LayerController", () => {
         c: m,
         listPanel: {},
         intentStore: makeStore(
-          { H: { visible: false, opacity: 0.35 } },
+          { H: { isVisible: false, opacity: 0.35 } },
           { H: ["visible", "opacity"] },
         ),
         deletePersistedLayerState: (id: string) => deletePersistedLayerState(m.ui!, id),

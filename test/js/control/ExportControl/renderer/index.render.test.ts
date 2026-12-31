@@ -271,9 +271,9 @@ describe("ExportRenderer — render passes", () => {
       Object.assign(map.foliplus!, {
         layerApi: withApi(
           [
-            { id: "canvas", visible: true, canvas: canvasLayer },
-            { id: "tile", visible: true, layer: makeTileLayer() },
-            { id: "vector", visible: true, layer: vector },
+            { id: "canvas", isVisible: true, canvas: canvasLayer },
+            { id: "tile", isVisible: true, layer: makeTileLayer() },
+            { id: "vector", isVisible: true, layer: vector },
           ],
           getLayerPanes,
         ),
@@ -417,9 +417,9 @@ describe("ExportRenderer — render passes", () => {
       Object.assign(map.foliplus!, {
         layerApi: withApi(
           [
-            { id: "canvas", visible: true, canvas: canvasLayer },
-            { id: "tile", visible: true, layer: makeTileLayer() },
-            { id: "vector", visible: true, layer: vector },
+            { id: "canvas", isVisible: true, canvas: canvasLayer },
+            { id: "tile", isVisible: true, layer: makeTileLayer() },
+            { id: "vector", isVisible: true, layer: vector },
           ],
           () => ["vector-pane"],
         ),
@@ -466,7 +466,7 @@ describe("ExportRenderer — render passes", () => {
           name === `${CONST.LABEL_PANE_PREFIX}vec` ? labelPane : null,
       });
       Object.assign(map.foliplus!, {
-        layerApi: withApi([{ id: "vec", visible: true, layer: { options: {} } }]),
+        layerApi: withApi([{ id: "vec", isVisible: true, layer: { options: {} } }]),
       });
 
       // The label pass no longer reads the live canvas at pass time: render()
@@ -529,7 +529,7 @@ describe("ExportRenderer — render passes", () => {
           name === `${CONST.LABEL_PANE_PREFIX}vec` ? labelPane : null,
       });
       Object.assign(map.foliplus!, {
-        layerApi: withApi([{ id: "vec", visible: true, layer: { options: {} } }]),
+        layerApi: withApi([{ id: "vec", isVisible: true, layer: { options: {} } }]),
       });
 
       // The label canvas reports PAINTED pixels at export start.
@@ -596,7 +596,7 @@ describe("ExportRenderer — render passes", () => {
           name === `${CONST.LABEL_PANE_PREFIX}vec` ? labelPane : null,
       });
       Object.assign(map.foliplus!, {
-        layerApi: withApi([{ id: "vec", visible: true, layer: { options: {} } }]),
+        layerApi: withApi([{ id: "vec", isVisible: true, layer: { options: {} } }]),
       });
       // Grow the container before the export (the enlarge+setView path).
       const container = map.getContainer();
@@ -671,7 +671,7 @@ describe("ExportRenderer — render passes", () => {
       const vector = { options: {} };
       const map = (globalThis as { map: L.Map }).map;
       Object.assign(map.foliplus!, {
-        layerApi: withApi([{ id: "vec", visible: true, layer: vector }], () => [
+        layerApi: withApi([{ id: "vec", isVisible: true, layer: vector }], () => [
           "vector-pane",
         ]),
       });
@@ -729,7 +729,7 @@ describe("ExportRenderer — render passes", () => {
       const vector = { options: {} };
       const map = (globalThis as { map: L.Map }).map;
       Object.assign(map.foliplus!, {
-        layerApi: withApi([{ id: "vec", visible: true, layer: vector }], () => [
+        layerApi: withApi([{ id: "vec", isVisible: true, layer: vector }], () => [
           "gone-pane",
         ]),
       });
@@ -775,7 +775,7 @@ describe("ExportRenderer — render passes", () => {
           layerApi: withApi([
             {
               id: "torn",
-              visible: true,
+              isVisible: true,
               get layer() {
                 reads++;
                 return reads === 1 ? fakeLayer : null;
@@ -848,8 +848,8 @@ describe("ExportRenderer — render passes", () => {
         });
         Object.assign(map.foliplus!, {
           layerApi: withApi([
-            { id: "first", visible: true, layer: { options: {} } },
-            { id: "second", visible: true, layer: { options: {} } },
+            { id: "first", isVisible: true, layer: { options: {} } },
+            { id: "second", isVisible: true, layer: { options: {} } },
           ]),
         });
 
@@ -890,7 +890,7 @@ describe("ExportRenderer — render passes", () => {
             name.startsWith(CONST.LABEL_PANE_PREFIX) ? labelPane : null,
         });
         Object.assign(map.foliplus!, {
-          layerApi: withApi([{ id: "quiet", visible: true, layer: { options: {} } }]),
+          layerApi: withApi([{ id: "quiet", isVisible: true, layer: { options: {} } }]),
         });
 
         const proto = ExportRenderer.prototype;

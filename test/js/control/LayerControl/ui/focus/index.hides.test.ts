@@ -100,7 +100,7 @@ describe("LayerUI focus", () => {
       });
     }
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
     // Folded-role state is persisted to localStorage, so a fold from one test
     // would be re-read by the next test's LayerUI constructor and present as
     // already-folded.
@@ -806,7 +806,7 @@ describe("LayerUI focus", () => {
 
       it("marks the topmost effectiveShown base pane and skips a hidden base", () => {
         registerBase("base2");
-        ui.intentStore.seedValues("visible", { base2: false }); // user-hidden base
+        ui.intentStore.seedValues("isVisible", { base2: false }); // user-hidden base
 
         ui.focusLayer("overlay1");
 

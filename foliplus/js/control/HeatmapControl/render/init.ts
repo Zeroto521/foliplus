@@ -51,38 +51,38 @@ const initStyleDelegation = (m: HeatmapHost) => {
     const label = patch.label ?? {};
     const border = patch.border ?? {};
     let showChanged = false;
-    let painted = false;
+    let isPainted = false;
     if (typeof label.isShown === "boolean") {
       m.isLabelShown = label.isShown;
       showChanged = true;
-      painted = true;
+      isPainted = true;
     }
     if (typeof label.color === "string") {
       m.labelColor = normalizeHexColor(label.color);
       m.cache.labelStyle = null;
-      painted = true;
+      isPainted = true;
     }
     if (isFiniteNumber(label.size)) {
       m.labelSize = clampLabelSize(label.size);
       m.cache.labelStyle = null;
-      painted = true;
+      isPainted = true;
     }
     if (label.format !== undefined) {
       // A hand-built patch may still carry a stray value; keep the old setter's
       // fallback instead of persisting a non-format string on the component.
       m.labelFormat =
         typeof label.format === "string" ? label.format : NUMBER_FORMAT.AUTO;
-      painted = true;
+      isPainted = true;
     }
     if (isFiniteNumber(border.weight)) {
       m.borderWeight = clampBorderWeight(border.weight);
-      painted = true;
+      isPainted = true;
     }
     if (typeof border.color === "string") {
       m.borderColor = normalizeHexColor(border.color);
-      painted = true;
+      isPainted = true;
     }
-    if (!painted) return false;
+    if (!isPainted) return false;
     // A show toggle re-aggregates the H3 grid; every other field only repaints
     // from that cached aggregation.
     if (showChanged) m.renderHexagons();

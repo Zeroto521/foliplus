@@ -369,7 +369,7 @@ interface RegisterLayerOpts {
  */
 interface Projection {
   id: string;
-  intent: { visible: boolean };
+  intent: { isVisible: boolean };
   effectiveShown: boolean;
   opacity: number | undefined;
 }

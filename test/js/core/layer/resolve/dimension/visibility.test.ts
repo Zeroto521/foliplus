@@ -7,7 +7,7 @@ import {
 } from "#core/layer/index.js";
 
 const factors = (over: Partial<VisibilityFactors> = {}): VisibilityFactors => ({
-  declared: true,
+  isDeclared: true,
   container: true,
   zoom: true,
   opacity: true,

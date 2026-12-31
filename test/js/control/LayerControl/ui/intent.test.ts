@@ -8,11 +8,11 @@ const ui = (): LayerUI => ({ intentStore: new LayerIntentStore() }) as LayerUI;
 describe("LayerIntent helpers", () => {
   it("setIntent writes one dimension and getIntent reads it back", () => {
     const u = ui();
-    setIntent(u, "a", "visible", false);
+    setIntent(u, "a", "isVisible", false);
     setIntent(u, "a", "opacity", 0.5);
     setIntent(u, "a", "zoomRange", [3, 12]);
     setIntent(u, "a", "name", "Renamed");
-    expect(getIntent(u, "a", "visible")).toBe(false);
+    expect(getIntent(u, "a", "isVisible")).toBe(false);
     expect(getIntent(u, "a", "opacity")).toBe(0.5);
     expect(getIntent(u, "a", "zoomRange")).toEqual([3, 12]);
     expect(getIntent(u, "a", "name")).toBe("Renamed");
@@ -43,7 +43,7 @@ describe("LayerIntent helpers", () => {
 
   it("LIVE distinguishes typed presence from absence", () => {
     const u = ui();
-    setIntent(u, "a", "visible", true);
+    setIntent(u, "a", "isVisible", true);
     setIntent(u, "a", "fillColor", "#abcdef");
     setIntent(u, "a", "borderWeight", 0);
     setIntent(u, "a", "zoomRange", [0, 18]);
@@ -56,14 +56,14 @@ describe("LayerIntent helpers", () => {
       size: 11,
       isCollisionAvoided: true,
     });
-    expect(LIVE.visible(getIntent(u, "a", "visible"))).toBe(true);
+    expect(LIVE.isVisible(getIntent(u, "a", "isVisible"))).toBe(true);
     expect(LIVE.fillColor(getIntent(u, "a", "fillColor"))).toBe(true);
     expect(LIVE.borderWeight(getIntent(u, "a", "borderWeight"))).toBe(true); // 0 is a live value
     expect(LIVE.zoomRange(getIntent(u, "a", "zoomRange"))).toBe(true);
     expect(LIVE.name(getIntent(u, "a", "name"))).toBe(true);
     expect(LIVE.label(getIntent(u, "a", "label"))).toBe(true);
     expect(LIVE.opacity(getIntent(u, "a", "opacity"))).toBe(false);
-    expect(LIVE.visible(getIntent(u, "b", "visible"))).toBe(false);
+    expect(LIVE.isVisible(getIntent(u, "b", "isVisible"))).toBe(false);
     expect(LIVE.fillOpacity(getIntent(u, "a", "fillOpacity"))).toBe(false);
     expect(LIVE.borderColor(getIntent(u, "a", "borderColor"))).toBe(false);
     expect(LIVE.borderWeight(getIntent(u, "a", "borderWeight"))).toBe(true);
@@ -71,8 +71,8 @@ describe("LayerIntent helpers", () => {
 
   it("seedValues fills a whole dimension from a record", () => {
     const u = ui();
-    u.intentStore.seedValues("visible", { a: false, b: true });
-    expect(getIntent(u, "a", "visible")).toBe(false);
-    expect(getIntent(u, "b", "visible")).toBe(true);
+    u.intentStore.seedValues("isVisible", { a: false, b: true });
+    expect(getIntent(u, "a", "isVisible")).toBe(false);
+    expect(getIntent(u, "b", "isVisible")).toBe(true);
   });
 });

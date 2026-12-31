@@ -31,7 +31,7 @@ describe("layerCanBorder", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
   });
 
   afterEach(() => {
@@ -194,7 +194,7 @@ describe("authoredBorder", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
   });
 
   afterEach(() => {
@@ -276,7 +276,7 @@ describe("commit pipeline", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
   });
 
   afterEach(() => {
@@ -463,7 +463,7 @@ describe("bindBorderRow", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
   });
 
   afterEach(() => {
@@ -539,7 +539,7 @@ describe("resetLayerBorder", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
   });
 
   afterEach(() => {
@@ -743,7 +743,7 @@ describe("highlight restore", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
   });
 
   afterEach(() => {

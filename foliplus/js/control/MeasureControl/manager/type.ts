@@ -46,7 +46,7 @@ interface MeasureHost {
   // cross-part methods — called through the host so prototype spies still intercept
   itemMatchesFilter(measurement: MeasureData): boolean;
   warnDeclaredFilter(reason: string): void;
-  setItemVisible(id: string, visible: boolean): void;
+  setItemVisible(id: string, isVisible: boolean): void;
   queueFilter(filter: LayerFilter | undefined): void;
   flushFilterFrame(): void;
   disposeFilterFrame(): void;

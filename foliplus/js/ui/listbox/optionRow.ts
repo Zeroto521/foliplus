@@ -27,7 +27,7 @@ type OptionRowContract = {
 
 type OptionRowA11y = OptionRowContract & {
   /** Whether this row is the selected one (aria-selected true/false). */
-  selected: boolean;
+  isSelected: boolean;
 };
 
 /** Paint the static option contract (role/tabindex/id). State flips go
@@ -45,14 +45,14 @@ const paintOptionRowContract = (opts: OptionRowContract): void => {
 };
 
 /** Paint only the selected state of an existing option row. */
-const paintOptionRowSelected = (el: HTMLElement, selected: boolean): void => {
-  el.setAttribute("aria-selected", ariaBool(selected));
+const paintOptionRowSelected = (el: HTMLElement, isSelected: boolean): void => {
+  el.setAttribute("aria-selected", ariaBool(isSelected));
 };
 
 /** Paint the full option contract at build time: role, tabindex, aria-selected. */
 const applyOptionRowA11y = (opts: OptionRowA11y): void => {
   paintOptionRowContract(opts);
-  paintOptionRowSelected(opts.el, opts.selected);
+  paintOptionRowSelected(opts.el, opts.isSelected);
 };
 
 /** The ARIA contract shared by every listbox trigger: a button or a
@@ -68,12 +68,12 @@ type TriggerA11y = {
    *  not yet known; the caller can call again once it has one. */
   listId?: string;
   /** Whether the popup is currently open. */
-  expanded: boolean;
+  isExpanded: boolean;
 };
 
 const applyTriggerA11y = (opts: TriggerA11y): void => {
   opts.el.setAttribute("aria-haspopup", "listbox");
-  opts.el.setAttribute("aria-expanded", ariaBool(opts.expanded));
+  opts.el.setAttribute("aria-expanded", ariaBool(opts.isExpanded));
   if (opts.listId === undefined) return;
   opts.el.setAttribute("aria-controls", opts.listId);
   opts.el.setAttribute("aria-owns", opts.listId);

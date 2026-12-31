@@ -64,8 +64,8 @@ it("a registration announces after the group count has settled", () => {
   // The late layer arrives already hidden: a stored dimension is the only
   // state a late registration can carry, and it is the delta the entry
   // holds until the row and the count have settled.
-  setIntent(ui, "fourth", "visible", false);
-  ui.intentStore.seedProvenance("fourth", ["visible"]);
+  setIntent(ui, "fourth", "isVisible", false);
+  ui.intentStore.seedProvenance("fourth", ["isVisible"]);
 
   const headersAtDelivery: {
     checked: boolean | null;
@@ -110,8 +110,8 @@ it("a register whose notify destroys the control returns null", () => {
   // A stored dimension is what gives the projection something to write — a
   // late registration arrives hidden, and that flip is the delta the
   // subscriber tears down on.
-  setIntent(ui, "fourth", "visible", false);
-  ui.intentStore.seedProvenance("fourth", ["visible"]);
+  setIntent(ui, "fourth", "isVisible", false);
+  ui.intentStore.seedProvenance("fourth", ["isVisible"]);
 
   let deliveries = 0;
   ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
@@ -140,8 +140,8 @@ it("a register whose notify unregisters the entry returns null", () => {
   // then the unregister's own — not a third for the registration.
   const { ui, manager } = initFixture();
 
-  setIntent(ui, "second", "visible", false);
-  ui.intentStore.seedProvenance("second", ["visible"]);
+  setIntent(ui, "second", "isVisible", false);
+  ui.intentStore.seedProvenance("second", ["isVisible"]);
 
   const changes: string[] = [];
   const onChange = (payload: { id: string }): void => {
@@ -887,7 +887,7 @@ it("a filter write after destroy stays in memory and never rewrites the order do
       source: FILTER_SOURCE.MEASURE,
       value: filter("b"),
     }),
-  ).toEqual({ ok: true, changed: true });
+  ).toEqual({ ok: true, isChanged: true });
   expect(window.localStorage.getItem(layerDocKeyOf(map))).toBe(atDestroy);
   expect(manager.getFilterValue("m1", FILTER_SOURCE.MEASURE)).toEqual(filter("b"));
 });

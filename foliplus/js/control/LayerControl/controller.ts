@@ -1173,11 +1173,11 @@ class LayerController implements LayerApi {
       const revealed = this.ui ? revealLayer(this.ui, command.id) : false;
       // A reveal repeats the stored visibility, so its visibility half is a
       // provable no-op: answer with the UI outcome instead of a write.
-      if (command.visible === this.intentVisible(command.id)) {
+      if (command.isVisible === this.intentVisible(command.id)) {
         return revealed ? { ok: true } : reject(DISPATCH.NOT_ATTACHED);
       }
     }
-    const visible = command.visible ?? !this.intentVisible(command.id);
+    const visible = command.isVisible ?? !this.intentVisible(command.id);
     return this.visibility.setVisibleCore(command.id, visible)
       ? { ok: true }
       : reject(DISPATCH.NOT_ATTACHED);
@@ -1188,7 +1188,7 @@ class LayerController implements LayerApi {
     return this.dispatch(
       visibilityCommand({
         id,
-        visible: this.intentVisible(id),
+        isVisible: this.intentVisible(id),
         uiIntent: UI_INTENT.REVEAL,
       }),
     ).ok;
@@ -1549,11 +1549,11 @@ class LayerController implements LayerApi {
    * the map's base-layer control, not by LayerControl.
    *
    * @param {string} id - Layer ID previously passed to registerLayer().
-   * @param {boolean} visible - Show the layer, or hide it.
+   * @param {boolean} isVisible - Show the layer, or hide it.
    * @returns {boolean} true if the layer was found and its visibility was set.
    */
-  setVisible(id: string, visible: boolean): boolean {
-    return this.dispatch(visibilityCommand({ id, visible, uiIntent: UI_INTENT.NONE }))
+  setVisible(id: string, isVisible: boolean): boolean {
+    return this.dispatch(visibilityCommand({ id, isVisible, uiIntent: UI_INTENT.NONE }))
       .ok;
   }
 
@@ -1646,9 +1646,9 @@ class LayerController implements LayerApi {
     const query = this.visibilityQueryOf(layerId);
     if (!query) return null;
     return Object.freeze({
-      visible: query.visible,
+      isVisible: query.isVisible,
       reason: query.reason,
-      intentVisible: query.factors.declared,
+      intentVisible: query.factors.isDeclared,
     });
   }
 
@@ -1994,11 +1994,11 @@ class LayerController implements LayerApi {
    *  layer-keyed hidden set. */
   private layerIdOfLeaf(leaf: L.Layer): string | null {
     for (const li of this.layerRegistry) {
-      let found = false;
+      let isFound = false;
       walkLeaf(li.layer, child => {
-        if (child === leaf) found = true;
+        if (child === leaf) isFound = true;
       });
-      if (found) return li.id;
+      if (isFound) return li.id;
     }
     return null;
   }

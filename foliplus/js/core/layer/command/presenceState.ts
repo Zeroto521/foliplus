@@ -59,11 +59,11 @@ for (const row of Object.values(PRESENCE_TRANSITIONS)) {
  *  null = the id is not in the order doc (unknown id, not a state). */
 const presenceStateOf = (
   node: { readonly tombstone?: true } | undefined,
-  registered: boolean,
+  isRegistered: boolean,
 ): PresenceState | null =>
   node === undefined
     ? null
-    : { kind: node.tombstone ? "tombstone" : registered ? "present" : "dormant" };
+    : { kind: node.tombstone ? "tombstone" : isRegistered ? "present" : "dormant" };
 
 /** The one lookup; callers never index the table by hand. */
 const transitionOf = (

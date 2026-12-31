@@ -143,16 +143,16 @@ const rebuildLayerDropdown = (ctrl: HeatmapControlUI) => {
 /** Express whether value aggregations are currently usable. Disabling only the
  *  options is not enough — the selected value must also move to COUNT, or the
  *  browser reselects COUNT for display while `mgr.agg` keeps the old value. */
-const setValueAggregationsEnabled = (ctrl: HeatmapControlUI, enabled: boolean) => {
+const setValueAggregationsEnabled = (ctrl: HeatmapControlUI, isEnabled: boolean) => {
   for (const opt of ctrl.aggSelect.options) {
-    opt.disabled = !enabled && opt.value !== CONST.AGG.COUNT;
+    opt.disabled = !isEnabled && opt.value !== CONST.AGG.COUNT;
   }
   // The explanation belongs on the visible control: the select itself is
   // hidden behind the dropdown, so a tooltip set there would never show. The
   // hint is a dropdown-level state so the label renderer cannot overwrite it
   // on the next refresh.
   dropdownOf(ctrl.aggSelect)?.setHint(
-    enabled ? "" : ctrl.translate("needs_numeric_field"),
+    isEnabled ? "" : ctrl.translate("needs_numeric_field"),
   );
 };
 

@@ -1010,7 +1010,7 @@ describe("clean-empty-folders button and role header order", () => {
       });
     }
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
     window.localStorage.removeItem(CONST.STORAGE.KEY);
   });
 
@@ -1108,7 +1108,7 @@ describe("role header identity key", () => {
     window.localStorage.clear();
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
   });
 
   afterEach(() => {

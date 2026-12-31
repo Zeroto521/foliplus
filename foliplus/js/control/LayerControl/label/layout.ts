@@ -38,7 +38,7 @@ interface LabelCandidate {
   /** The feature's anchor in container pixels. */
   anchor: { x: number; y: number };
   /** Point vs shape: decides both the vertical offset and the centring. */
-  atPoint: boolean;
+  isAtPoint: boolean;
   /** 0–100; the lowest values drop out first under collision. */
   priority: number;
 }
@@ -79,7 +79,7 @@ const layoutLabel = (label: LabelCandidate, spec: LabelSpec): PlannedLabel => {
   // The halo grows the box symmetrically around the *text center*, so the
   // renderer can keep using the box center as the text center: the point
   // label's box top moves up by the halo it now extends below the text.
-  const box: Box = label.atPoint
+  const box: Box = label.isAtPoint
     ? {
         x: label.anchor.x - w / 2,
         y: label.anchor.y + spec.pointOffsetY - spec.haloWidth,

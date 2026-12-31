@@ -769,18 +769,18 @@ describe("persistence kernel", () => {
       /^\[PersistenceKernel\] a multi-owner domain only accepts path writes/,
     );
     expect(() =>
-      controlOwner.submitReplace(doc => ({ ...doc, visible: true })),
+      controlOwner.submitReplace(doc => ({ ...doc, isVisible: true })),
     ).toThrow(/multi-owner/);
     expect(() => filterOwner.submitSync(doc => ({ ...doc, filter: 2 }))).toThrow(
       /multi-owner/,
     );
     // Path writes remain available and compose across the two owners.
     filterOwner.patch([["filter"]], doc => ({ ...doc, filter: 1 }));
-    controlOwner.patch([["visible"]], doc => ({ ...doc, visible: true }));
+    controlOwner.patch([["visible"]], doc => ({ ...doc, isVisible: true }));
     expect(record.flush()).toBe(true);
     expect(record.read()).toEqual({
       version: 2,
-      intent: { filter: 1, visible: true },
+      intent: { filter: 1, isVisible: true },
     });
     record.dispose();
   });

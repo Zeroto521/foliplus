@@ -6,8 +6,8 @@
 
 const ariaBool = (value: boolean): "true" | "false" => (value ? "true" : "false");
 
-const applyExpandedA11y = (el: Element, expanded: boolean): void => {
-  el.setAttribute("aria-expanded", ariaBool(expanded));
+const applyExpandedA11y = (el: Element, isExpanded: boolean): void => {
+  el.setAttribute("aria-expanded", ariaBool(isExpanded));
 };
 
 export { applyExpandedA11y, ariaBool };

@@ -156,7 +156,7 @@ const PARSERS: Record<
   LayerOverride,
   (data: Record<string, unknown>) => unknown | null
 > = {
-  visible: data => (typeof data.visible === "boolean" ? data.visible : null),
+  isVisible: data => (typeof data.isVisible === "boolean" ? data.isVisible : null),
   fillColor: data => parseHex(data.fillColor),
   fillOpacity: data => (isUnitInterval(data.fillOpacity) ? data.fillOpacity : null),
   fillValue: data => parseFillValue(data.fillValue),

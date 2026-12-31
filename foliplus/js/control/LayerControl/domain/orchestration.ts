@@ -193,13 +193,13 @@ class LayerOrchestration {
   private paintFactors(layerInfo: LayerRecord, layer: L.Layer): VisibilityFactors {
     const intent = this.intentStore.getNumber(layerInfo.id, INTENT.OPACITY);
     const opacity = resolvePaintOpacity({
-      focused: false,
+      isFocused: false,
       intent,
       declared: () => readDeclaredOpacity(layer, layerInfo.id).declared,
       authorDefault: layerInfo.opacity,
     });
     return {
-      declared: true,
+      isDeclared: true,
       container: containerFacePaints(this.map, layerInfo.id, layer),
       zoom: isPaintedAtZoom(this.map, layer),
       opacity: opacity > 0,
@@ -419,7 +419,7 @@ class LayerOrchestration {
     hasUi: boolean,
   ): {
     layerInfo: LayerRecord;
-    hidden: boolean;
+    isHidden: boolean;
     mutation: Extract<LayerMutation, { kind: "insert" | "replace-content" }>;
   } {
     const existingLi = this.layerRegistry.get(opts.id);
@@ -493,7 +493,7 @@ class LayerOrchestration {
     // intent has not yet been applied to any live layer, so a pre-attach
     // registration takes the map path (a runtime re-registration with a
     // panel still respects the user's hide).
-    const hidden = hasUi && this.intentStore.get(opts.id, INTENT.VISIBLE) === false;
+    const isHidden = hasUi && this.intentStore.get(opts.id, INTENT.VISIBLE) === false;
     // The insertion outcome carries the live position after the whole
     // placement (upsert in place, or insert + saved-slot replay), so no
     // pre-mutation index has to survive the call.
@@ -502,7 +502,7 @@ class LayerOrchestration {
       existingLi
         ? { kind: "replace-content", previous: existingLi, entry: layerInfo, index }
         : { kind: "insert", entry: layerInfo, index };
-    return { layerInfo, hidden, mutation };
+    return { layerInfo, isHidden, mutation };
   }
 
   /** The domain half of {@link LayerController.unregisterLayer}: remove the

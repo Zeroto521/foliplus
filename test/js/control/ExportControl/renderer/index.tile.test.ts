@@ -383,9 +383,9 @@ describe("ExportRenderer — render passes", () => {
       const vector = { options: {} };
       renderer.map.foliplus = {
         layerApi: withApi([
-          { id: "bottom", visible: true, layer: bottomLayer },
-          { id: "top", visible: true, layer: topLayer },
-          { id: "vector", visible: true, layer: vector },
+          { id: "bottom", isVisible: true, layer: bottomLayer },
+          { id: "top", isVisible: true, layer: topLayer },
+          { id: "vector", isVisible: true, layer: vector },
         ]),
       };
 
@@ -412,9 +412,9 @@ describe("ExportRenderer — render passes", () => {
       stubCanvas();
       renderer.map.foliplus = {
         layerApi: withApi([
-          { id: "hidden", visible: false, layer: hidden },
-          { id: "empty", visible: true, layer: {} },
-          { id: "visible", visible: true, layer: visible },
+          { id: "hidden", isVisible: false, layer: hidden },
+          { id: "empty", isVisible: true, layer: {} },
+          { id: "visible", isVisible: true, layer: visible },
         ]),
       };
 
@@ -460,8 +460,8 @@ describe("ExportRenderer — render passes", () => {
       const vector = { options: {} };
       renderer.map.foliplus = {
         layerApi: withApi([
-          { id: "a", visible: true, layer },
-          { id: "vector", visible: true, layer: vector },
+          { id: "a", isVisible: true, layer },
+          { id: "vector", isVisible: true, layer: vector },
         ]),
       };
 
@@ -493,8 +493,8 @@ describe("ExportRenderer — render passes", () => {
       const renderTileLayer = vi.spyOn(renderer, "renderTileLayer");
       renderer.map.foliplus = {
         layerApi: withApi([
-          { id: "empty", visible: true, layer: emptyLayer },
-          { id: "real", visible: true, layer: realLayer },
+          { id: "empty", isVisible: true, layer: emptyLayer },
+          { id: "real", isVisible: true, layer: realLayer },
         ]),
       };
 
@@ -520,7 +520,7 @@ describe("ExportRenderer — render passes", () => {
       // A vector layer, not a TileLayer instance: a makeTileLayer() fixture would
       // pass the `instanceof L.TileLayer` gate and be sized as a tile layer.
       renderer.map.foliplus = {
-        layerApi: withApi([{ id: "vec", visible: true, layer: { options: {} } }]),
+        layerApi: withApi([{ id: "vec", isVisible: true, layer: { options: {} } }]),
       };
 
       const onProgress = vi.fn();
@@ -545,7 +545,7 @@ describe("ExportRenderer — render passes", () => {
         tilesNearCenter(CONST.TILE_CONCURRENCY),
       );
       renderer.map.foliplus = {
-        layerApi: withApi([{ id: "a", visible: true, layer }]),
+        layerApi: withApi([{ id: "a", isVisible: true, layer }]),
       };
 
       await runRender(() => {});
@@ -577,7 +577,7 @@ describe("ExportRenderer — render passes", () => {
           getLayerPanes: () => [],
           getExportFacts: () => null,
           getVisibility: () => ({
-            visible: true,
+            isVisible: true,
             intentVisible: false,
             reason: null,
           }),

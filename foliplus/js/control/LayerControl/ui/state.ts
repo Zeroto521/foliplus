@@ -287,7 +287,7 @@ const saveNamesState = (ui: LayerUI) => {
 const setVisibleIntent = (
   ui: LayerUI,
   id: string,
-  visible: boolean,
+  isVisible: boolean,
   persist: boolean = true,
 ) => {
   // Cohesive write: value + provenance in one step. The user's explicit
@@ -299,7 +299,7 @@ const setVisibleIntent = (
   // user's own state.
   // The write rule (validate, value + provenance, hidden fact, version, save)
   // is the core command; this supplies the store and DOM adapters.
-  writeVisibilityIntent(id, visible, {
+  writeVisibilityIntent(id, isVisible, {
     has: layerId => ui.c.layerRegistry.has(layerId),
     setIntent: (layerId, next) =>
       writeIntent(ui.intentStore, {

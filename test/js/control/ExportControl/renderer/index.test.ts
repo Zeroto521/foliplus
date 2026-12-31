@@ -180,8 +180,8 @@ function makeFixture(opts: FixtureOpts = {}): Fixture {
   });
 
   const api: any = {
-    layers: [{ id: "markers", visible: true, layer }],
-    getVisibility: () => ({ visible: true, intentVisible: true, reason: null }),
+    layers: [{ id: "markers", isVisible: true, layer }],
+    getVisibility: () => ({ isVisible: true, intentVisible: true, reason: null }),
     getLayerPanes: () => apiPanes,
     layerIds: ["markers"],
     getExportFacts: () => ({
@@ -545,11 +545,11 @@ describe("render — marker shadows", () => {
       foliplus: {
         layerApi: {
           layers: [
-            { id: "a", visible: true, layer: layerA },
-            { id: "b", visible: true, layer: layerB },
+            { id: "a", isVisible: true, layer: layerA },
+            { id: "b", isVisible: true, layer: layerB },
           ],
           getVisibility: () => ({
-            visible: true,
+            isVisible: true,
             intentVisible: true,
             reason: null,
           }),

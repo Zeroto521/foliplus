@@ -58,11 +58,11 @@ describe("LayerPersistence", () => {
     it("loads every layer dimension from one record", () => {
       seedStorage({
         renamedNames: { a: "A2" },
-        layers: { a: { visible: false, overrides: ["visible"] } },
+        layers: { a: { isVisible: false, overrides: ["isVisible"] } },
       });
       expect(makePersistence().load()).toEqual({
         renamedNames: { a: "A2" },
-        layers: { a: { visible: false, overrides: ["visible"] } },
+        layers: { a: { isVisible: false, overrides: ["isVisible"] } },
       });
     });
 
@@ -75,12 +75,12 @@ describe("LayerPersistence", () => {
         renamedNames: { a: "A2" },
         layers: {
           a: {
-            visible: false,
+            isVisible: false,
             opacity: 0.4,
             zoomRange: [3, 12],
-            overrides: ["visible", "opacity", "zoomRange"],
+            overrides: ["isVisible", "opacity", "zoomRange"],
           },
-          b: { visible: true, overrides: ["visible"] },
+          b: { isVisible: true, overrides: ["isVisible"] },
         },
       };
       seedStorage(record);
@@ -177,13 +177,13 @@ describe("LayerPersistence", () => {
       // layer came back on the map after every reload. Stale-id cleanup stays
       // with the applyIntentState sweep, which runs after the late registrations.
       seedStorage({
-        layers: { a: { visible: false, overrides: ["visible"] } },
+        layers: { a: { isVisible: false, overrides: ["isVisible"] } },
         renamedNames: { ghost: "Ghost", a: "A2" },
       });
       const p = makePersistence();
 
       expect(p.load().layers).toEqual({
-        a: { visible: false, overrides: ["visible"] },
+        a: { isVisible: false, overrides: ["isVisible"] },
       });
       expect(p.load().renamedNames).toEqual({ ghost: "Ghost", a: "A2" });
     });
@@ -706,11 +706,11 @@ describe("LayerPersistence", () => {
       seedStorage({
         version: 99,
         renamedNames: { a: "A2" },
-        layers: { a: { visible: false, overrides: ["visible"] } },
+        layers: { a: { isVisible: false, overrides: ["isVisible"] } },
       });
       expect(makePersistence().load()).toEqual({
         renamedNames: { a: "A2" },
-        layers: { a: { visible: false, overrides: ["visible"] } },
+        layers: { a: { isVisible: false, overrides: ["isVisible"] } },
       });
     });
   });
@@ -721,28 +721,28 @@ describe("LayerPersistence", () => {
     it("restores each dimension the user set, with its provenance", () => {
       seedStorage({
         layers: {
-          a: { visible: false, overrides: ["visible"] },
-          b: { visible: true, overrides: ["visible"] },
+          a: { isVisible: false, overrides: ["isVisible"] },
+          b: { isVisible: true, overrides: ["isVisible"] },
           c: { opacity: 0.5, overrides: ["opacity"] },
           d: { zoomRange: [3, 12], overrides: ["zoomRange"] },
           e: {
-            visible: false,
+            isVisible: false,
             opacity: 0.4,
             zoomRange: [4, 10],
-            overrides: ["visible", "opacity", "zoomRange"],
+            overrides: ["isVisible", "opacity", "zoomRange"],
           },
         },
       });
       expect(makePersistence().load().layers).toEqual({
-        a: { visible: false, overrides: ["visible"] },
-        b: { visible: true, overrides: ["visible"] },
+        a: { isVisible: false, overrides: ["isVisible"] },
+        b: { isVisible: true, overrides: ["isVisible"] },
         c: { opacity: 0.5, overrides: ["opacity"] },
         d: { zoomRange: [3, 12], overrides: ["zoomRange"] },
         e: {
-          visible: false,
+          isVisible: false,
           opacity: 0.4,
           zoomRange: [4, 10],
-          overrides: ["visible", "opacity", "zoomRange"],
+          overrides: ["isVisible", "opacity", "zoomRange"],
         },
       });
     });
@@ -777,8 +777,8 @@ describe("LayerPersistence", () => {
       // declaration, never a user choice.
       seedStorage({
         layers: {
-          a: { visible: false, overrides: [] },
-          b: { visible: false },
+          a: { isVisible: false, overrides: [] },
+          b: { isVisible: false },
           c: { opacity: 0.3 },
           d: { zoomRange: [3, 12], overrides: [] },
           e: { zoomRange: [3, 12] },
@@ -794,8 +794,8 @@ describe("LayerPersistence", () => {
     it("drops an override that has no valid value", () => {
       seedStorage({
         layers: {
-          a: { overrides: ["visible"] },
-          b: { visible: "yes", overrides: ["visible"] },
+          a: { overrides: ["isVisible"] },
+          b: { isVisible: "yes", overrides: ["isVisible"] },
           c: { opacity: 0.5, overrides: ["opacity"] },
           d: { overrides: ["zoomRange"] },
           e: { zoomRange: [12, 3], overrides: ["zoomRange"] },
@@ -1185,12 +1185,16 @@ describe("LayerPersistence", () => {
             fillOpacity: 3,
             overrides: ["fillColor", "fillOpacity"],
           },
-          c: { visible: false, fillColor: "x", overrides: ["visible", "fillColor"] },
+          c: {
+            isVisible: false,
+            fillColor: "x",
+            overrides: ["isVisible", "fillColor"],
+          },
         },
       });
       expect(makePersistence().load().layers).toEqual({
         b: { fillColor: "#abcdef", overrides: ["fillColor"] },
-        c: { visible: false, overrides: ["visible"] },
+        c: { isVisible: false, overrides: ["isVisible"] },
       });
     });
 
@@ -1199,23 +1203,25 @@ describe("LayerPersistence", () => {
       // not, so the record cannot keep provenance for a value it lost.
       seedStorage({
         layers: {
-          a: { visible: false, opacity: 2, overrides: ["visible", "opacity"] },
-          b: { visible: true, opacity: 0.4, overrides: ["visible", "opacity"] },
+          a: { isVisible: false, opacity: 2, overrides: ["isVisible", "opacity"] },
+          b: { isVisible: true, opacity: 0.4, overrides: ["isVisible", "opacity"] },
           c: { opacity: 2, overrides: ["opacity"] },
         },
       });
       expect(makePersistence().load().layers).toEqual({
-        a: { visible: false, overrides: ["visible"] },
-        b: { visible: true, opacity: 0.4, overrides: ["visible", "opacity"] },
+        a: { isVisible: false, overrides: ["isVisible"] },
+        b: { isVisible: true, opacity: 0.4, overrides: ["isVisible", "opacity"] },
       });
     });
 
     it("deduplicates a repeated override", () => {
       seedStorage({
-        layers: { a: { visible: false, overrides: ["visible", "visible", "opacity"] } },
+        layers: {
+          a: { isVisible: false, overrides: ["isVisible", "isVisible", "opacity"] },
+        },
       });
       expect(makePersistence().load().layers).toEqual({
-        a: { visible: false, overrides: ["visible"] },
+        a: { isVisible: false, overrides: ["isVisible"] },
       });
     });
 
@@ -1230,17 +1236,17 @@ describe("LayerPersistence", () => {
         effectiveShown: { a: false },
         layers: {
           a: {
-            visible: false,
-            overrides: ["visible"],
+            isVisible: false,
+            overrides: ["isVisible"],
             zoomRange: { min: 3, max: 12 },
           },
           b: { zoomRange: [3, 12], overrides: [] },
-          c: { visible: false, overrides: ["zoomRange"] },
+          c: { isVisible: false, overrides: ["zoomRange"] },
         },
       });
       const record = makePersistence().load();
 
-      expect(record.layers.a).toEqual({ visible: false, overrides: ["visible"] });
+      expect(record.layers.a).toEqual({ isVisible: false, overrides: ["isVisible"] });
       expect(record.layers.b).toBeUndefined();
       expect(record.layers.c).toBeUndefined();
       expect((record as Record<string, unknown>).zoomRange).toBeUndefined();
@@ -1283,13 +1289,13 @@ describe("LayerPersistence", () => {
       // first and must leave it to the renamedNames branch it already wrote.
       p.schedule({
         renamedNames: () => ({ a: "A" }),
-        layers: () => ({ a: { visible: false, overrides: ["visible"] } }),
+        layers: () => ({ a: { isVisible: false, overrides: ["isVisible"] } }),
       });
       vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
       expect(save).toHaveBeenCalledTimes(1);
       expect(lastRecord(save)).toEqual({
         renamedNames: { a: "A" },
-        layers: { a: { visible: false, overrides: ["visible"] } },
+        layers: { a: { isVisible: false, overrides: ["isVisible"] } },
       });
       save.mockRestore();
       vi.useRealTimers();
@@ -1319,7 +1325,7 @@ describe("LayerPersistence", () => {
       const save = spySave();
       const p = makePersistence();
       p.schedule({
-        layers: () => ({ a: { visible: false, overrides: ["visible"] } }),
+        layers: () => ({ a: { isVisible: false, overrides: ["isVisible"] } }),
       });
       p.schedule({ renamedNames: () => ({ a: "A" }) });
 
@@ -1331,7 +1337,7 @@ describe("LayerPersistence", () => {
       expect(save).toHaveBeenCalledTimes(1);
       expect(lastRecord(save)).toEqual({
         renamedNames: { a: "A" },
-        layers: { a: { visible: false, overrides: ["visible"] } },
+        layers: { a: { isVisible: false, overrides: ["isVisible"] } },
       });
       save.mockRestore();
       vi.useRealTimers();
@@ -1343,7 +1349,7 @@ describe("LayerPersistence", () => {
       // layer config the caller never read.
       seedStorage({
         renamedNames: { a: "A" },
-        layers: { a: { visible: false, overrides: ["visible"] } },
+        layers: { a: { isVisible: false, overrides: ["isVisible"] } },
       });
       vi.useFakeTimers();
       const save = spySave();
@@ -1354,7 +1360,7 @@ describe("LayerPersistence", () => {
 
       expect(lastRecord(save)).toEqual({
         renamedNames: { a: "B" },
-        layers: { a: { visible: false, overrides: ["visible"] } },
+        layers: { a: { isVisible: false, overrides: ["isVisible"] } },
       });
       save.mockRestore();
       vi.useRealTimers();
@@ -1446,13 +1452,13 @@ describe("LayerPersistence", () => {
       first.schedule({ renamedNames: () => ({ a: "A" }) });
       second.schedule({ renamedNames: () => ({ a: "B" }) });
       second.schedule({
-        layers: () => ({ b: { visible: false, overrides: ["visible"] } }),
+        layers: () => ({ b: { isVisible: false, overrides: ["isVisible"] } }),
       });
       flushLayerDoc(window.map);
       expect(lastRecord(save).renamedNames).toEqual({ a: "A" });
       expect(lastRecord(save).layers.b).toEqual({
-        visible: false,
-        overrides: ["visible"],
+        isVisible: false,
+        overrides: ["isVisible"],
       });
       save.mockRestore();
       vi.useRealTimers();
@@ -1482,7 +1488,9 @@ describe("LayerPersistence", () => {
       vi.useFakeTimers();
       const save = spySave();
       const p = makePersistence();
-      p.schedule({ layers: () => ({ a: { visible: false, overrides: ["visible"] } }) });
+      p.schedule({
+        layers: () => ({ a: { isVisible: false, overrides: ["isVisible"] } }),
+      });
 
       vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
 
@@ -1542,7 +1550,7 @@ describe("LayerPersistence", () => {
       const save = spySave();
       const p = makePersistence();
       p.schedule({
-        layers: () => ({ a: { visible: false, overrides: ["visible"] } }),
+        layers: () => ({ a: { isVisible: false, overrides: ["isVisible"] } }),
       });
 
       flushLayerDoc(window.map);
@@ -1550,7 +1558,7 @@ describe("LayerPersistence", () => {
       // Only the scheduled dimensions are written; an unscheduled segment is
       // not re-stamped with a default.
       expect(lastRecord(save)).toEqual({
-        layers: { a: { visible: false, overrides: ["visible"] } },
+        layers: { a: { isVisible: false, overrides: ["isVisible"] } },
       });
 
       // The write is consumed, so advancing writes nothing else.
@@ -1564,15 +1572,15 @@ describe("LayerPersistence", () => {
       vi.useFakeTimers();
       const save = spySave();
       const layers: Record<string, unknown> = {
-        a: { visible: false, overrides: ["visible"] },
+        a: { isVisible: false, overrides: ["isVisible"] },
       };
       const p = makePersistence();
       p.schedule({ layers: () => layers as Record<string, any> });
 
-      layers.a = { visible: true, overrides: ["visible"] };
+      layers.a = { isVisible: true, overrides: ["isVisible"] };
       flushLayerDoc(window.map);
       expect(lastRecord(save).layers).toEqual({
-        a: { visible: true, overrides: ["visible"] },
+        a: { isVisible: true, overrides: ["isVisible"] },
       });
       save.mockRestore();
       vi.useRealTimers();
@@ -1803,8 +1811,8 @@ describe("no legacy fillMode alias (compat surface removed)", () => {
       layers: {
         a: { overrides: [], filter: { generic: { value: atom, owned: true } } },
         onlyFilter: {
-          overrides: ["visible"],
-          visible: true,
+          overrides: ["isVisible"],
+          isVisible: true,
           filter: { generic: { value: other, owned: true } },
         },
       },
@@ -1812,14 +1820,14 @@ describe("no legacy fillMode alias (compat surface removed)", () => {
     const save = spySave();
     const persistence = makePersistence();
     persistence.schedule({
-      layers: () => ({ a: { overrides: ["visible"], visible: false } }),
+      layers: () => ({ a: { overrides: ["isVisible"], isVisible: false } }),
     });
     flushLayerDoc(window.map);
 
     expect(lastRecord(save).layers).toEqual({
       a: {
-        overrides: ["visible"],
-        visible: false,
+        overrides: ["isVisible"],
+        isVisible: false,
         filter: { generic: { value: atom, owned: true } },
       },
       onlyFilter: {

@@ -27,7 +27,7 @@ describe("applyBorderToLayer", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
   });
 
   afterEach(() => {
@@ -229,7 +229,7 @@ describe("buildBorderRow", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
   });
 
   afterEach(() => {

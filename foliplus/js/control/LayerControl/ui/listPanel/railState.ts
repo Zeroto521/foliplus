@@ -37,7 +37,7 @@ interface RailRow {
   /** Whether this row is the last sibling of its parent. */
   isLastSibling: boolean;
   /** Semantic suppression from the order document, not an ancestor fold. */
-  hidden: boolean;
+  isHidden: boolean;
   /** Command / View capability; never inferred from a DOM attribute. */
   draggable: boolean;
   canFold: boolean;
@@ -82,7 +82,7 @@ type RailEvent =
   | { type: typeof RAIL_EVENT.DRAG_END }
   | { type: typeof RAIL_EVENT.PANEL_OPEN; ownerKey: string }
   | { type: typeof RAIL_EVENT.PANEL_CLOSE; ownerKey: string }
-  | { type: typeof RAIL_EVENT.SET_FOLD; rowKey: string; folded: boolean };
+  | { type: typeof RAIL_EVENT.SET_FOLD; rowKey: string; isFolded: boolean };
 
 /** One immutable paint contract for a row. CSS only reads these semantics. */
 interface RailRowState {
@@ -130,10 +130,10 @@ const panelOwnersWith = (
 const foldedKeysWith = (
   foldedKeys: ReadonlySet<string>,
   rowKey: string,
-  folded: boolean,
+  isFolded: boolean,
 ): ReadonlySet<string> => {
   const next = new Set(foldedKeys);
-  if (folded) next.add(rowKey);
+  if (isFolded) next.add(rowKey);
   else next.delete(rowKey);
   return next;
 };
@@ -168,7 +168,7 @@ const dropRejectionFor = (
   foldedKeys: ReadonlySet<string>,
 ): RailDropRejection | null => {
   if (source.key === target.key) return RAIL_DROP_REJECTION.SELF;
-  if (target.hidden || foldedAncestorOf(target, foldedKeys) !== null) {
+  if (target.isHidden || foldedAncestorOf(target, foldedKeys) !== null) {
     return RAIL_DROP_REJECTION.HIDDEN;
   }
   if (ancestorKeysOf(target, byKey).includes(source.key)) {
@@ -330,7 +330,7 @@ const reduceRailInteraction = (
       if (!row?.canFold) return state;
       return {
         ...state,
-        foldedKeys: foldedKeysWith(state.foldedKeys, event.rowKey, event.folded),
+        foldedKeys: foldedKeysWith(state.foldedKeys, event.rowKey, event.isFolded),
       };
     }
   }
@@ -381,9 +381,9 @@ const foldedAncestorOf = (
   return folded;
 };
 
-const occupantFor = (present: boolean, active: boolean): RailOccupant => {
+const occupantFor = (present: boolean, isActive: boolean): RailOccupant => {
   if (!present) return RAIL_OCCUPANT.ABSENT;
-  return active ? RAIL_OCCUPANT.HIDDEN : RAIL_OCCUPANT.SHOWN;
+  return isActive ? RAIL_OCCUPANT.HIDDEN : RAIL_OCCUPANT.SHOWN;
 };
 
 /** The single #1365 drop vocabulary, derived from one reducer snapshot. The
@@ -417,7 +417,7 @@ const deriveRailRowStates = (
   const pushByKey = new Map<string, RailPush>();
   const siblingRows = new Map<string | null, RailRow[]>();
   for (const row of rows) {
-    if (row.hidden || foldedAncestorOf(row, state.foldedKeys) !== null) {
+    if (row.isHidden || foldedAncestorOf(row, state.foldedKeys) !== null) {
       continue;
     }
     const siblings = siblingRows.get(row.parentKey) ?? [];
@@ -446,7 +446,7 @@ const deriveRailRowStates = (
   const result = new Map<string, RailRowState>();
   for (const row of rows) {
     const hiddenByAncestor = foldedAncestorOf(row, state.foldedKeys);
-    const hidden = row.hidden || hiddenByAncestor !== null;
+    const hidden = row.isHidden || hiddenByAncestor !== null;
     const isDragSource = state.draggedRowKey === row.key;
     const isDropTarget = state.dropTarget?.rowKey === row.key;
     const panelHover = state.hoveredPanelOwnerKey !== null;

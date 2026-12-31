@@ -450,7 +450,7 @@ describe("LayerController", () => {
     manager.registerLayer({ id: "facade_null", name: "Null", layer: null });
     expect(api.getLayerPanes("facade_null")).toEqual([]);
     // Writes and lifecycle.
-    expect(typeof api.dispatch({ kind: "visibility", id, visible: false })).toBe(
+    expect(typeof api.dispatch({ kind: "visibility", id, isVisible: false })).toBe(
       "object",
     );
     expect(typeof api.setStyle(id, {})).toBe("boolean");

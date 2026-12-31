@@ -24,8 +24,8 @@ const RANGE: LayerFilter = {
 };
 
 const staleLayer = {
-  overrides: ["visible", "opacity"],
-  visible: false,
+  overrides: ["isVisible", "opacity"],
+  isVisible: false,
   opacity: 0.4,
   label: { isShown: true, field: "score", color: "#445566" },
   filter: { generic: { value: RANGE, owned: true } },
@@ -76,7 +76,7 @@ describe("LayerControl persistence — absent live rows never revive stale field
     // Same id re-add (or a reload reading the cleared record) gets no old state.
     manager.registerLayer({ id: "base1", name: "Again", role: "overlay" });
     expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
-    expect(getIntent(manager.ui!, "base1", "visible")).toBeUndefined();
+    expect(getIntent(manager.ui!, "base1", "isVisible")).toBeUndefined();
     expect(getIntent(manager.ui!, "base1", "opacity")).toBeUndefined();
     expect(manager.label.configEntries().some(([id]) => id === "base1")).toBe(false);
   });
@@ -99,7 +99,7 @@ describe("LayerControl persistence — absent live rows never revive stale field
 
     expect(storedLayer(map)).toBeUndefined();
     expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
-    expect(getIntent(manager.ui!, "base1", "visible")).toBeUndefined();
+    expect(getIntent(manager.ui!, "base1", "isVisible")).toBeUndefined();
     expect(getIntent(manager.ui!, "base1", "opacity")).toBeUndefined();
     expect(manager.label.configEntries().some(([id]) => id === "base1")).toBe(false);
   });
@@ -107,21 +107,25 @@ describe("LayerControl persistence — absent live rows never revive stale field
   it("resetting the last visible override removes it while keeping only the stored filter", () => {
     const { manager, map } = initFixture({
       beforeController: seedStale({
-        overrides: ["visible"],
-        visible: false,
+        overrides: ["isVisible"],
+        isVisible: false,
         filter: { generic: { value: RANGE, owned: true } },
       }),
     });
-    expect(getIntent(manager.ui!, "base1", "visible")).toBe(false);
+    expect(getIntent(manager.ui!, "base1", "isVisible")).toBe(false);
 
-    writeIntent(manager.ui!.intentStore, { op: "clear", id: "base1", key: "visible" });
+    writeIntent(manager.ui!.intentStore, {
+      op: "clear",
+      id: "base1",
+      key: "isVisible",
+    });
     manager.ui!.saveState();
     flushLayerDoc(map);
 
     expect(storedLayer(map)).toEqual({
       filter: { generic: { value: RANGE, owned: true } },
     });
-    expect(getIntent(manager.ui!, "base1", "visible")).toBeUndefined();
+    expect(getIntent(manager.ui!, "base1", "isVisible")).toBeUndefined();
     expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
   });
 

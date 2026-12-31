@@ -307,10 +307,10 @@ it("a batch delta for a layer replaced under the same id delivers nothing", () =
   const onMap = trackMembership(ui.c.map);
   onMap.set(layerAlpha, true);
   onMap.set(layerBeta, true);
-  setIntent(ui, "alpha", "visible", false);
-  setIntent(ui, "beta", "visible", false);
-  ui.intentStore.seedProvenance("alpha", ["visible"]);
-  ui.intentStore.seedProvenance("beta", ["visible"]);
+  setIntent(ui, "alpha", "isVisible", false);
+  setIntent(ui, "beta", "isVisible", false);
+  ui.intentStore.seedProvenance("alpha", ["isVisible"]);
+  ui.intentStore.seedProvenance("beta", ["isVisible"]);
 
   const changes: string[] = [];
   const memberships: string[] = [];
@@ -552,7 +552,7 @@ it("unchecking a nested group removes the whole group in one call", () => {
   ui.setAuthorVisible("a", true);
   (map.removeLayer as ReturnType<typeof vi.fn>).mockClear();
 
-  setIntent(ui, "a", "visible", false);
+  setIntent(ui, "a", "isVisible", false);
   applyProjection(ui, "a");
 
   // The control removes the WHOLE group in one call and lets Leaflet cascade;

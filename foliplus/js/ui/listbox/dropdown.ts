@@ -37,7 +37,7 @@ const log = createLogger("dropdown");
 interface DropdownItem {
   value: string;
   label: string;
-  disabled?: boolean;
+  isDisabled?: boolean;
   title?: string;
   disabledHint?: string;
 }
@@ -103,7 +103,7 @@ interface DropdownOptions extends DropdownSurface {
   triggerAttributes?: Record<string, string>;
   selectedLabel?: (labels: readonly string[]) => string;
   onChange?: (value: string, values: readonly string[]) => void;
-  onToggle?: (open: boolean, list: HTMLElement | null) => void;
+  onToggle?: (isOpen: boolean, list: HTMLElement | null) => void;
 }
 
 interface InternalState {
@@ -136,7 +136,7 @@ const nativeItemsOf = (select: HTMLSelectElement): DropdownItem[] =>
   Array.from(select.options).map(option => ({
     value: option.value,
     label: option.textContent || option.value,
-    ...(option.disabled ? { disabled: true } : {}),
+    ...(option.disabled ? { isDisabled: true } : {}),
     ...(option.title ? { title: option.title } : {}),
   }));
 
@@ -242,7 +242,7 @@ const createDropdown = (opts: DropdownOptions): Dropdown => {
     type: "button",
     class: `${FORM_CLASS.INPUT_SKIN} ${FORM_CLASS.FORM_SELECT} ${DROPDOWN_CLASS.TRIGGER}`,
   }) as HTMLButtonElement;
-  applyTriggerA11y({ el: trigger, expanded: false });
+  applyTriggerA11y({ el: trigger, isExpanded: false });
   const labelEl = dom.el("span", { class: DROPDOWN_CLASS.LABEL });
   trigger.appendChild(labelEl);
 
@@ -355,7 +355,7 @@ const createDropdown = (opts: DropdownOptions): Dropdown => {
   // Empty is a state, not "uninitialized". (Same rule as before.)
   if (!multiple && state.values.size === 0) {
     const takeFirst = opts.defaultToFirst ?? (!native && !opts.placeholder);
-    const first = takeFirst && state.items.find(item => !item.disabled);
+    const first = takeFirst && state.items.find(item => !item.isDisabled);
     if (first) {
       state.values = new Set([first.value]);
       if (native) native.value = first.value;

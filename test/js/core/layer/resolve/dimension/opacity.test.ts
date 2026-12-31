@@ -5,17 +5,17 @@ import { opacityOf, resolvePaintOpacity } from "#core/layer/index.js";
 describe("opacityOf seam", () => {
   it("matches the owner across focus, intent, declared and default", () => {
     for (const input of [
-      { focused: true, intent: 0.2, declared: () => 0.4, authorDefault: 0.6 },
-      { focused: false, intent: 0.2, declared: () => 0.4, authorDefault: 0.6 },
-      { focused: false, intent: undefined, declared: () => 0.4, authorDefault: 0.6 },
+      { isFocused: true, intent: 0.2, declared: () => 0.4, authorDefault: 0.6 },
+      { isFocused: false, intent: 0.2, declared: () => 0.4, authorDefault: 0.6 },
+      { isFocused: false, intent: undefined, declared: () => 0.4, authorDefault: 0.6 },
       {
-        focused: false,
+        isFocused: false,
         intent: undefined,
         declared: () => undefined,
         authorDefault: 0.6,
       },
       {
-        focused: false,
+        isFocused: false,
         intent: undefined,
         declared: () => undefined,
         authorDefault: undefined,

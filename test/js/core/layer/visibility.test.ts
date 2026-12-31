@@ -14,79 +14,79 @@ import { resolveVisibility } from "#core/layer/index.js";
 describe("resolveVisibility", () => {
   it("all factors true -> visible, reason null", () => {
     const r = resolveVisibility({
-      declared: true,
+      isDeclared: true,
       container: true,
       zoom: true,
       opacity: true,
       filter: true,
     });
-    expect(r.visible).toBe(true);
+    expect(r.isVisible).toBe(true);
     expect(r.reason).toBeNull();
   });
 
   it("false declared -> reason declared", () => {
     const r = resolveVisibility({
-      declared: false,
+      isDeclared: false,
       container: true,
       zoom: true,
       opacity: true,
       filter: true,
     });
-    expect(r.visible).toBe(false);
+    expect(r.isVisible).toBe(false);
     expect(r.reason).toBe("visibility.declared");
   });
 
   it("false container -> reason container", () => {
     const r = resolveVisibility({
-      declared: true,
+      isDeclared: true,
       container: false,
       zoom: true,
       opacity: true,
       filter: true,
     });
-    expect(r.visible).toBe(false);
+    expect(r.isVisible).toBe(false);
     expect(r.reason).toBe("visibility.container");
   });
 
   it("false zoom -> reason zoom", () => {
     const r = resolveVisibility({
-      declared: true,
+      isDeclared: true,
       container: true,
       zoom: false,
       opacity: true,
       filter: true,
     });
-    expect(r.visible).toBe(false);
+    expect(r.isVisible).toBe(false);
     expect(r.reason).toBe("visibility.zoom");
   });
 
   it("false opacity -> reason opacity", () => {
     const r = resolveVisibility({
-      declared: true,
+      isDeclared: true,
       container: true,
       zoom: true,
       opacity: false,
       filter: true,
     });
-    expect(r.visible).toBe(false);
+    expect(r.isVisible).toBe(false);
     expect(r.reason).toBe("visibility.opacity");
   });
 
   it("false filter -> reason filter", () => {
     const r = resolveVisibility({
-      declared: true,
+      isDeclared: true,
       container: true,
       zoom: true,
       opacity: true,
       filter: false,
     });
-    expect(r.visible).toBe(false);
+    expect(r.isVisible).toBe(false);
     expect(r.reason).toBe("visibility.filter");
   });
 
   it("reason is the FIRST false factor in fixed order", () => {
     const r = resolveVisibility({
-      declared: false,
+      isDeclared: false,
       container: false,
       zoom: false,
       opacity: false,
@@ -97,7 +97,7 @@ describe("resolveVisibility", () => {
 
   it("factors echo the inputs (diagnostic)", () => {
     const input = {
-      declared: true,
+      isDeclared: true,
       container: false,
       zoom: true,
       opacity: true,

@@ -37,7 +37,7 @@ const makeDeps = (opts?: {
   const api = {
     registerFilterHost: vi.fn((_registration: unknown) => vi.fn()),
     getFilterValue: vi.fn((_id: string, _source: unknown) => opts?.filter),
-    dispatch: vi.fn(() => ({ ok: true, changed: true })),
+    dispatch: vi.fn(() => ({ ok: true, isChanged: true })),
   };
   const entry = { filter: undefined as unknown } as { filter?: unknown };
   // The row-store fixture answered revision 7 for every id; seed the same
@@ -135,19 +135,19 @@ describe("createFilterHost — explicit deps, one funnel", () => {
     const host = createFilterHost(deps);
     const filter = { kind: FILTER_KIND.ENUM, field: "kind", values: ["park"] };
 
-    api.dispatch.mockReturnValueOnce({ ok: false, changed: false });
+    api.dispatch.mockReturnValueOnce({ ok: false, isChanged: false });
     host.commit("a", undefined);
     expect(bump).not.toHaveBeenCalled();
 
-    api.dispatch.mockReturnValueOnce({ ok: false, changed: false });
+    api.dispatch.mockReturnValueOnce({ ok: false, isChanged: false });
     host.commit("a", filter);
     expect(bump).not.toHaveBeenCalled();
 
-    api.dispatch.mockReturnValueOnce({ ok: true, changed: false });
+    api.dispatch.mockReturnValueOnce({ ok: true, isChanged: false });
     host.commit("a", filter);
     expect(bump).not.toHaveBeenCalled();
 
-    api.dispatch.mockReturnValueOnce({ ok: true, changed: true });
+    api.dispatch.mockReturnValueOnce({ ok: true, isChanged: true });
     host.commit("a", filter);
     expect(bump).toHaveBeenCalledTimes(1);
   });

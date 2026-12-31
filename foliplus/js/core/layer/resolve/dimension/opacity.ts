@@ -6,7 +6,7 @@
 import { resolvePaintOpacity } from "#core/layer/paint/observation.js";
 
 type OpacityInputs = {
-  focused: boolean;
+  isFocused: boolean;
   intent: number | undefined;
   declared: () => number | undefined;
   authorDefault: number | undefined;

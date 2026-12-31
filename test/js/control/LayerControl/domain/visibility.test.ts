@@ -121,7 +121,7 @@ describe("domain/visibility part", () => {
     // not on layer containers, so even an injected class on the container chain
     // must not hide the layer — there is no ancestor factor to flip (the fold
     // owner is the fold store, and the panel projection owns the hiding).
-    expect(query!.visible).toBe(true);
+    expect(query!.isVisible).toBe(true);
   });
 
   it("keeps the filter factor true when a layer has features but no filter", () => {
@@ -150,7 +150,7 @@ describe("domain/visibility part", () => {
 
   it("projects the public verdict from the same query", () => {
     const { part } = makePart();
-    expect(part.visibilityOf("l1")).toEqual({ visible: true, reason: null });
+    expect(part.visibilityOf("l1")).toEqual({ isVisible: true, reason: null });
     const { part: detached } = makePart({ uiOf: () => null });
     expect(detached.visibilityOf("l1")).toBeNull();
   });

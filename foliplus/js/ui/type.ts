@@ -186,7 +186,7 @@ interface SliderOptions {
   /** Settled value: pointer release, or a keyboard step. */
   change?: (value: SliderValue) => void;
   /** Renders the control inert: no pointer, no keyboard, aria-disabled. */
-  disabled?: boolean;
+  isDisabled?: boolean;
   /** Id of a description element, announced with the control (and, for a
    *  range, with the group). */
   describedBy?: string;
@@ -194,7 +194,7 @@ interface SliderOptions {
    *  values (not the static extent) and refresh them on every value change.
    *  Opt-in: the filter panel wants the current range always readable;
    *  opacity/zoom-range keep the static extent readout. */
-  alwaysVisible?: boolean;
+  isAlwaysVisible?: boolean;
 }
 
 /** Everything drawing a canvas label needs, resolved from the tokens. */

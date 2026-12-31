@@ -14,9 +14,9 @@ const label = (
   id: string,
   text: string,
   anchor: { x: number; y: number },
-  atPoint: boolean,
+  isAtPoint: boolean,
   priority = 50,
-) => ({ id, text, anchor, atPoint, priority });
+) => ({ id, text, anchor, isAtPoint, priority });
 
 describe("layoutLabel", () => {
   it("places a point label below its marker, horizontally centered, halo included", () => {

@@ -124,7 +124,7 @@ describe("ExportRenderer.render paint order", () => {
         ],
         getLayerPanes: () => [],
         getVisibility: () => ({
-          visible: true,
+          isVisible: true,
           intentVisible: true,
           reason: null,
         }),
@@ -205,7 +205,7 @@ describe("ExportRenderer.render paint order", () => {
         ],
         getLayerPanes: () => [],
         getVisibility: () => ({
-          visible: true,
+          isVisible: true,
           intentVisible: true,
           reason: null,
         }),

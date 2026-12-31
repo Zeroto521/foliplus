@@ -31,7 +31,7 @@ describe("value-stroke wiring", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
     installChroma(["#010101", "#020202", "#030303"]);
   });
 
@@ -211,7 +211,7 @@ describe("value-stroke row and dimension wiring (fix #2 coverage)", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
     installChroma(["#010101", "#020202", "#030303"]);
   });
 
@@ -549,7 +549,7 @@ describe("value-detail and shell wiring coverage", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
     installChroma(["#010101", "#020202", "#030303"]);
   });
 

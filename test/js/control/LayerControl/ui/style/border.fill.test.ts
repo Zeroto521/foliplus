@@ -28,7 +28,7 @@ describe("follow-fill border mode", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
     installChroma(["#010101", "#020202", "#030303"]);
   });
 

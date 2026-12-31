@@ -111,13 +111,13 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         },
       ]);
       const u = new LayerUI(m, TEST_ENV);
-      u.intentStore.seedValues("visible", { overlay1: false });
-      u.intentStore.replaceProvenance({ overlay1: ["visible"] });
+      u.intentStore.seedValues("isVisible", { overlay1: false });
+      u.intentStore.replaceProvenance({ overlay1: ["isVisible"] });
 
       u.applyIntentState();
 
       expect(removeLayer).toHaveBeenCalledWith(testPolyLayer);
-      expect(getIntent(u, "overlay1", "visible")).toBe(false);
+      expect(getIntent(u, "overlay1", "isVisible")).toBe(false);
       expect(u.intentVisible("overlay1")).toBe(false);
     });
 
@@ -139,10 +139,10 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       const u = new LayerUI(m, TEST_ENV);
       // The user checked the layer ON, so it is absent from intents.visible -- but the
       // key exists, so every registered layer must be on the map.
-      u.intentStore.seedValues("visible", { other: false });
+      u.intentStore.seedValues("isVisible", { other: false });
       // The user unhid overlay1 (a `show=False` folium layer), so it is absent
       // from intents.visible -- but a `visible` override says it must come back on.
-      u.intentStore.replaceProvenance({ overlay1: ["visible"] });
+      u.intentStore.replaceProvenance({ overlay1: ["isVisible"] });
       // Simulate the layer being off the map (folium show=False).
       map.hasLayer = vi.fn(() => false);
 
@@ -168,7 +168,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         },
       ]);
       const u = new LayerUI(m, TEST_ENV);
-      u.intentStore.seedValues("visible", {});
+      u.intentStore.seedValues("isVisible", {});
       // No user override — overlay1 keeps its author's declared state, which
       // is `show=False` (absent from the map). Nothing must force it on.
       u.intentStore.replaceProvenance({});
@@ -199,10 +199,10 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         },
       ]);
       const u = new LayerUI(m, TEST_ENV);
-      u.intentStore.seedValues("visible", {});
+      u.intentStore.seedValues("isVisible", {});
       // A canvas layer with a `visible` override clears `HIDDEN` instead of
       // `addLayer` -- it has no Leaflet layer to add.
-      u.intentStore.replaceProvenance({ canvas1: ["visible"] });
+      u.intentStore.replaceProvenance({ canvas1: ["isVisible"] });
 
       u.applyIntentState();
 
@@ -225,7 +225,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         },
       ]);
       const u = new LayerUI(m, TEST_ENV);
-      u.intentStore.seedValues("visible", {
+      u.intentStore.seedValues("isVisible", {
         overlay1: false,
         later: false,
         ghost: false,
@@ -238,10 +238,10 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       u.applyIntentState();
 
       expect(u.intentStore.dumpIntents()).toEqual({
-        overlay1: { visible: false },
-        later: { visible: false },
-        ghost: { visible: false },
-        gone: { visible: false },
+        overlay1: { isVisible: false },
+        later: { isVisible: false },
+        ghost: { isVisible: false },
+        gone: { isVisible: false },
       });
     });
 
@@ -258,9 +258,9 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           version: 2,
           intent: {
             layers: {
-              overlay1: { visible: false, overrides: ["visible"] },
-              ghost: { visible: false, overrides: ["visible"] },
-              gone: { visible: false, overrides: ["visible"] },
+              overlay1: { isVisible: false, overrides: ["isVisible"] },
+              ghost: { isVisible: false, overrides: ["isVisible"] },
+              gone: { isVisible: false, overrides: ["isVisible"] },
             },
           },
         }),
@@ -283,9 +283,9 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
 
       expect(schedule).not.toHaveBeenCalled();
       expect(u.intentStore.dumpIntents()).toEqual({
-        overlay1: { visible: false },
-        ghost: { visible: false },
-        gone: { visible: false },
+        overlay1: { isVisible: false },
+        ghost: { isVisible: false },
+        gone: { isVisible: false },
       });
       // The test seeds a pre-envelope record and schedules no write, so the
       // flat shot is still what storage holds.
@@ -311,7 +311,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         },
       ]);
       const u = new LayerUI(m, TEST_ENV);
-      setIntent(u, "canvas1", "visible", false);
+      setIntent(u, "canvas1", "isVisible", false);
 
       u.applyIntentState();
 
@@ -326,8 +326,8 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           version: 2,
           intent: {
             layers: {
-              overlay1: { visible: false, overrides: ["visible"] },
-              base1: { visible: false, overrides: ["visible"] },
+              overlay1: { isVisible: false, overrides: ["isVisible"] },
+              base1: { isVisible: false, overrides: ["isVisible"] },
             },
           },
         }),
@@ -342,8 +342,8 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       u.loadPersistedState();
 
       expect(u.intentStore.dumpIntents()).toEqual({
-        overlay1: { visible: false },
-        base1: { visible: false },
+        overlay1: { isVisible: false },
+        base1: { isVisible: false },
       });
     });
 
@@ -419,13 +419,13 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         { id: "overlay1", name: "O", role: "overlay", layer: testPolyLayer },
       ]);
       const u = new LayerUI(m, TEST_ENV);
-      setIntent(u, "overlay1", "visible", false);
+      setIntent(u, "overlay1", "isVisible", false);
       setIntent(u, "overlay1", "opacity", 0.5);
       setIntent(u, "overlay1", "zoomRange", [3, 12]);
       setIntent(u, "overlay1", "fillColor", "#ff0000");
       setIntent(u, "overlay1", "fillOpacity", 0.5);
       u.intentStore.seedProvenance("overlay1", [
-        "visible",
+        "isVisible",
         "opacity",
         "zoomRange",
         "fillColor",
@@ -434,7 +434,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
 
       deletePersistedLayerState(u, "overlay1");
 
-      expect(getIntent(u, "overlay1", "visible")).not.toBe(false);
+      expect(getIntent(u, "overlay1", "isVisible")).not.toBe(false);
       expect(getIntent(u, "overlay1", "opacity")).toBeUndefined();
       expect(getIntent(u, "overlay1", "zoomRange")).toBeUndefined();
       expect(getIntent(u, "overlay1", "fillColor")).toBeUndefined();
@@ -472,7 +472,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       ]);
       map.hasLayer.mockReturnValue(true);
       const u = new LayerUI(m, TEST_ENV);
-      u.intentStore.seedValues("visible", {});
+      u.intentStore.seedValues("isVisible", {});
 
       vi.useFakeTimers();
       u.setVisibleIntent("overlay1", false);
@@ -482,8 +482,8 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       // The record carries both the value and the provenance: a hidden layer
       // shows up under `layers` with `visible: false` and a `visible` override.
       const stored = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent;
-      expect(stored.layers.overlay1.visible).toBe(false);
-      expect(stored.layers.overlay1.overrides).toContain("visible");
+      expect(stored.layers.overlay1.isVisible).toBe(false);
+      expect(stored.layers.overlay1.overrides).toContain("isVisible");
     });
 
     it("records a re-check as visible:true so the layer comes back on reload", () => {
@@ -501,8 +501,8 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         },
       ]);
       const u = new LayerUI(m, TEST_ENV);
-      u.intentStore.seedValues("visible", { overlay1: false });
-      u.intentStore.replaceProvenance({ overlay1: ["visible"] });
+      u.intentStore.seedValues("isVisible", { overlay1: false });
+      u.intentStore.replaceProvenance({ overlay1: ["isVisible"] });
 
       vi.useFakeTimers();
       u.setVisibleIntent("overlay1", true);
@@ -510,8 +510,8 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       vi.useRealTimers();
 
       const stored = JSON.parse(window.localStorage.getItem(CONST.STORAGE.KEY)!).intent;
-      expect(stored.layers.overlay1.visible).toBe(true);
-      expect(stored.layers.overlay1.overrides).toContain("visible");
+      expect(stored.layers.overlay1.isVisible).toBe(true);
+      expect(stored.layers.overlay1.overrides).toContain("isVisible");
     });
 
     it("debounces rapid saves into one localStorage write", () => {
@@ -566,7 +566,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         { id: "base1", name: "OSM", role: "base", layer: new TileLayer() },
       ]);
       const u = new LayerUI(m, TEST_ENV);
-      u.intentStore.seedValues("visible", { overlay1: false });
+      u.intentStore.seedValues("isVisible", { overlay1: false });
       // Simulate a container + rows so showSolidBasemap can iterate bases.
       const container = document.createElement("div");
       document.body.appendChild(container);
@@ -580,9 +580,9 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       u.showSolidBasemap("#000000");
 
       // overlay1 was hidden before the color activation and should stay hidden.
-      expect(getIntent(u, "overlay1", "visible")).toBe(false);
+      expect(getIntent(u, "overlay1", "isVisible")).toBe(false);
       // No base-layer id was added even though showSolidBasemap deselects all bases.
-      expect(u.intentStore.dumpIntents()).toEqual({ overlay1: { visible: false } });
+      expect(u.intentStore.dumpIntents()).toEqual({ overlay1: { isVisible: false } });
     });
   });
 
@@ -670,8 +670,8 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           version: 2,
           intent: {
             layers: {
-              base1: { visible: false, overrides: ["visible"] },
-              base2: { visible: false, overrides: ["visible"] },
+              base1: { isVisible: false, overrides: ["isVisible"] },
+              base2: { isVisible: false, overrides: ["isVisible"] },
             },
           },
         }),
@@ -705,8 +705,8 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       expect(colorItem?.classList.contains(CONST.CLASSES.ACTIVE)).toBe(false);
       // The hidden set is preserved after the attach pass.
       expect(ui.intentStore.dumpIntents()).toEqual({
-        base1: { visible: false },
-        base2: { visible: false },
+        base1: { isVisible: false },
+        base2: { isVisible: false },
       });
     });
 
@@ -744,7 +744,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         JSON.stringify({
           version: 2,
           intent: {
-            layers: { base1: { visible: false, overrides: ["visible"] } },
+            layers: { base1: { isVisible: false, overrides: ["isVisible"] } },
           },
         }),
       );
@@ -810,15 +810,15 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         { id: "canvas1", name: "Canvas", layer: null, canvas },
       ]);
       const u = new LayerUI(m, TEST_ENV);
-      u.intentStore.seedValues("visible", {
+      u.intentStore.seedValues("isVisible", {
         overlay1: false,
         base1: false,
         canvas1: false,
       });
       u.intentStore.replaceProvenance({
-        overlay1: ["visible"],
-        base1: ["visible"],
-        canvas1: ["visible"],
+        overlay1: ["isVisible"],
+        base1: ["isVisible"],
+        canvas1: ["isVisible"],
       });
 
       u.applyIntentState();
@@ -830,9 +830,9 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       expect(u.intentVisible("base1")).toBe(false);
       expect(u.intentVisible("canvas1")).toBe(false);
       expect(u.intentStore.dumpIntents()).toEqual({
-        overlay1: { visible: false },
-        base1: { visible: false },
-        canvas1: { visible: false },
+        overlay1: { isVisible: false },
+        base1: { isVisible: false },
+        canvas1: { isVisible: false },
       });
     });
   });

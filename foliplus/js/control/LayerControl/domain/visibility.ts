@@ -67,7 +67,7 @@ const createVisibilityPart = (deps: VisibilityDeps) => {
     warn,
   } = deps;
 
-  const setVisibleCore = (id: string, visible: boolean): boolean => {
+  const setVisibleCore = (id: string, isVisible: boolean): boolean => {
     // Resolve the id up front so an unknown layer is reported the same whether
     // or not a panel is attached — a caller must not be told a hide succeeded
     // for an id that never existed.
@@ -82,7 +82,7 @@ const createVisibilityPart = (deps: VisibilityDeps) => {
       warn("setVisible called before the panel is attached; no-op");
       return false;
     }
-    return ui.applyVisibility(id, visible);
+    return ui.applyVisibility(id, isVisible);
   };
 
   const intentVisible = (id: string): boolean => {
@@ -104,7 +104,7 @@ const createVisibilityPart = (deps: VisibilityDeps) => {
 
     // declared: the effective declared default - the user's intent when one
     // exists, else the author's declaration.
-    const declared = intentVisible(id);
+    const isDeclared = intentVisible(id);
 
     // container: on the map AND not carrying the HIDDEN class. The face may be
     // the layer itself or (canvas-only) its auto pane; the shared read owns
@@ -141,7 +141,7 @@ const createVisibilityPart = (deps: VisibilityDeps) => {
     // then the registry default. Skipping the declared hop here made this
     // factor disagree with getStyle() for a declared-but-unmirrored opacity.
     const opacity = resolvePaintOpacity({
-      focused: ui.focusController.focusingLayerId === id,
+      isFocused: ui.focusController.focusingLayerId === id,
       intent: getIntent(ui, id, INTENT.OPACITY),
       declared: () => readDeclaredOpacity(layer, id).declared,
       authorDefault: layerInfo.opacity,
@@ -149,7 +149,7 @@ const createVisibilityPart = (deps: VisibilityDeps) => {
     const opacityOk = opacity > 0;
 
     return resolveVisibility({
-      declared,
+      isDeclared,
       container,
       zoom,
       opacity: opacityOk,
@@ -159,7 +159,7 @@ const createVisibilityPart = (deps: VisibilityDeps) => {
 
   const visibilityOf = (id: string): VisibilityVerdict | null => {
     const query = visibilityQueryOf(id);
-    return query ? { visible: query.visible, reason: query.reason } : null;
+    return query ? { isVisible: query.isVisible, reason: query.reason } : null;
   };
 
   return { setVisibleCore, intentVisible, visibilityQueryOf, visibilityOf };

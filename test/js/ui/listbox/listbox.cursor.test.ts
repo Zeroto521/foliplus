@@ -44,7 +44,7 @@ describe("listbox engine: picker shape", () => {
   it("sets aria-disabled on a disabled row and keeps it focusable", () => {
     const { listbox } = makePicker([
       { value: "a", label: "Alpha" },
-      { value: "b", label: "Beta", disabled: true },
+      { value: "b", label: "Beta", isDisabled: true },
     ]);
     listbox.open();
     const els = rows(listbox);
@@ -77,7 +77,7 @@ describe("listbox engine: picker shape", () => {
   it("skips a disabled row on ArrowDown and lands on the next enabled one", () => {
     const { trigger, listbox } = makePicker([
       { value: "a", label: "Alpha" },
-      { value: "b", label: "Beta", disabled: true },
+      { value: "b", label: "Beta", isDisabled: true },
       { value: "c", label: "Gamma" },
     ]);
     trigger.focus();
@@ -103,10 +103,10 @@ describe("listbox engine: picker shape", () => {
 
   it("Home lands on the first enabled row and End on the last", () => {
     const { listbox } = makePicker([
-      { value: "a", label: "Alpha", disabled: true },
+      { value: "a", label: "Alpha", isDisabled: true },
       { value: "b", label: "Beta" },
       { value: "c", label: "Gamma" },
-      { value: "d", label: "Delta", disabled: true },
+      { value: "d", label: "Delta", isDisabled: true },
     ]);
     listbox.open();
     const els = rows(listbox);
@@ -164,7 +164,7 @@ describe("listbox engine: picker shape", () => {
   it("does not activate a disabled row on click (aria-disabled guard)", () => {
     const { listbox, activated } = makePicker([
       { value: "a", label: "Alpha" },
-      { value: "b", label: "Beta", disabled: true },
+      { value: "b", label: "Beta", isDisabled: true },
     ]);
     listbox.open();
     const els = rows(listbox);
@@ -177,7 +177,7 @@ describe("listbox engine: picker shape", () => {
   it("Enter on a disabled focused row does not activate", () => {
     const { listbox, activated } = makePicker([
       { value: "a", label: "Alpha" },
-      { value: "b", label: "Beta", disabled: true },
+      { value: "b", label: "Beta", isDisabled: true },
     ]);
     listbox.open();
     const els = rows(listbox);
@@ -240,7 +240,7 @@ describe("listbox engine: bare shape and edge states", () => {
     items: readonly {
       value: string;
       label: string;
-      disabled?: boolean;
+      isDisabled?: boolean;
       title?: string;
     }[],
     opts: {
@@ -624,7 +624,7 @@ describe("listbox engine: focusOnOpen selection (last row)", () => {
       items: () => [
         { value: "a", label: "Alpha" },
         { value: "b", label: "Beta" },
-        { value: "c", label: "Gamma", disabled: true },
+        { value: "c", label: "Gamma", isDisabled: true },
       ],
       selected: () => [],
       shape: {
@@ -747,7 +747,7 @@ describe("listbox engine: focusOnOpen selection (last row)", () => {
       trigger,
       items: () => [
         { value: "a", label: "Alpha" },
-        { value: "b", label: "Beta", disabled: true },
+        { value: "b", label: "Beta", isDisabled: true },
         { value: "c", label: "Gamma" },
       ],
       selected: () => ["a"],
@@ -793,7 +793,7 @@ describe("listbox engine: focusOnOpen selection (last row)", () => {
       trigger,
       items: () => [
         { value: "a", label: "Alpha" },
-        { value: "b", label: "Beta", disabled: true },
+        { value: "b", label: "Beta", isDisabled: true },
         { value: "c", label: "Gamma" },
       ],
       selected: () => selectedNow,
@@ -895,8 +895,8 @@ describe("listbox engine: focusOnOpen with every row disabled", () => {
     const listbox = createListbox({
       trigger,
       items: () => [
-        { value: "a", label: "Alpha", disabled: true },
-        { value: "b", label: "Beta", disabled: true },
+        { value: "a", label: "Alpha", isDisabled: true },
+        { value: "b", label: "Beta", isDisabled: true },
       ],
       selected: () => [],
       shape: {

@@ -34,7 +34,7 @@ interface KindNode {
  *  frame (key, depth, parent, ancestors, sibling flag). */
 interface KindRowFace {
   readonly name?: string;
-  readonly hidden?: true;
+  readonly isHidden?: true;
 }
 
 /** The kind-owned fields of one branch block; the view adapter owns the
@@ -83,7 +83,7 @@ const ORDER_KIND_DESCRIPTOR = {
     zContribution: "none",
     isRoleScoped: false,
     // The doc fact is the tombstone; the row fact is that it is not shown.
-    projectRow: node => (node.tombstone === true ? { hidden: true } : {}),
+    projectRow: node => (node.tombstone === true ? { isHidden: true } : {}),
     projectBranch: noBranch,
     validate: node => (node.role === undefined ? null : "role-forbidden"),
   },

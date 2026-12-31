@@ -150,7 +150,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
         if (changed) pendingChanges.add(layerId);
         return changed;
       } catch (error) {
-        if (error instanceof FilterHostFailure && error.committed) {
+        if (error instanceof FilterHostFailure && error.isCommitted) {
           pendingChanges.add(layerId);
         }
         throw error;
@@ -269,10 +269,10 @@ const createRuntime = (map: L.Map): FilterRuntime => {
         if (!layerExists(id) && !sourceKnown) return fail(FAIL.UNKNOWN_LAYER);
         if (!sourceKnown) return fail(FAIL.UNKNOWN_SOURCE);
         return guarded(() => {
-          const changed = runNotified(id, () =>
+          const isChanged = runNotified(id, () =>
             store.setFilter(id, command.source, input.value),
           );
-          return { ok: true as const, changed };
+          return { ok: true as const, isChanged };
         }, fail(FAIL.HOST_ERROR));
       }
       case LAYER_COMMAND.FILTER_RESET: {
@@ -316,8 +316,8 @@ const createRuntime = (map: L.Map): FilterRuntime => {
           return layerExists(id) ? fail(FAIL.NOT_HOST_OWNER) : fail(FAIL.UNKNOWN_LAYER);
         }
         return guarded<LayerDispatchResult>(() => {
-          const changed = runNotified(id, () => store.revalidate(id, command.source));
-          return { ok: true as const, changed };
+          const isChanged = runNotified(id, () => store.revalidate(id, command.source));
+          return { ok: true as const, isChanged };
         }, fail(FAIL.HOST_ERROR));
       }
       default:

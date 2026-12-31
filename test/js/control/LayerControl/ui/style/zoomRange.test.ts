@@ -78,7 +78,7 @@ describe("computeEffectiveShown", () => {
       layer: null,
       canvas: null,
       role: "overlay",
-      visible: true,
+      isVisible: true,
       opacity: 1,
       ...overrides,
     });
@@ -88,10 +88,10 @@ describe("computeEffectiveShown", () => {
     // is not enough 閳?the user must have overridden `visible` for the hidden
     // state to be authoritative. Without the override the author default
     // wins 閳?a derived dimension may only suppress.
-    setIntent(mockUI, "layer1", "visible", false);
-    mockUI.intentStore.seedProvenance("layer1", ["visible"]);
+    setIntent(mockUI, "layer1", "isVisible", false);
+    mockUI.intentStore.seedProvenance("layer1", ["isVisible"]);
     expect(projectLayer(mockUI, makeLayerInfo("layer1")).effectiveShown).toBe(false);
-    mockUI.intentStore.clearValue("layer1", "visible");
+    mockUI.intentStore.clearValue("layer1", "isVisible");
     mockUI.intentStore.seedProvenance("layer1", []);
   });
 

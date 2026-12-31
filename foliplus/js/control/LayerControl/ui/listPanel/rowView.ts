@@ -72,7 +72,7 @@ interface RowCell {
 /** What one row element should look like. */
 interface RowView {
   isChecked: boolean;
-  active: boolean;
+  isActive: boolean;
   checkboxTitle: string;
   countText: string;
   typeSvg: string;
@@ -108,7 +108,7 @@ interface RowLabels {
  */
 const rowView = (cell: RowCell, labels: RowLabels): RowView => ({
   isChecked: cell.isChecked,
-  active: cell.isChecked,
+  isActive: cell.isChecked,
   checkboxTitle: cell.isChecked ? labels.deselect : labels.select,
   countText: cell.countText,
   typeSvg: cell.typeSvg,
@@ -343,7 +343,7 @@ const applyRowView = (ui: LayerUI, item: HTMLElement, cell: RowCell): void => {
   if (toggle && toggle.getAttribute("aria-label") !== cell.name) {
     toggle.setAttribute("aria-label", cell.name);
   }
-  item.classList.toggle(CONST.CLASSES.ACTIVE, view.active);
+  item.classList.toggle(CONST.CLASSES.ACTIVE, view.isActive);
   // A group row is a grouping, not an item: its name reads one weight
   // heavier than a leaf's, and its sentences call it a layer group.
   item.classList.toggle(CONST.CLASSES.GROUP_ROW, Boolean(cell.isGroup));

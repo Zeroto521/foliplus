@@ -27,7 +27,7 @@ const baseline = (moved = false) => {
 };
 
 const ports = (overrides: Partial<CommitPorts> = {}) => ({
-  intentOf: () => ({ value: undefined as boolean | undefined, owned: false }),
+  intentOf: () => ({ value: undefined as boolean | undefined, isOwned: false }),
   authorVisibleOf: () => true,
   policyOf: () => true,
   carrierOf: () => carrier(false).carrier,
@@ -37,7 +37,7 @@ const ports = (overrides: Partial<CommitPorts> = {}) => ({
 
 describe("resolveShown", () => {
   it("lets the user's own choice win over the author default", () => {
-    expect(resolveShown({ value: true, owned: true }, false, true)).toEqual({
+    expect(resolveShown({ value: true, isOwned: true }, false, true)).toEqual({
       isIntentVisible: true,
       isAuthorised: true,
       isEffectiveShown: true,
@@ -45,7 +45,7 @@ describe("resolveShown", () => {
   });
 
   it("reads a stored value as a user choice even without provenance", () => {
-    expect(resolveShown({ value: false, owned: false }, true, true)).toEqual({
+    expect(resolveShown({ value: false, isOwned: false }, true, true)).toEqual({
       isIntentVisible: false,
       isAuthorised: true,
       isEffectiveShown: false,
@@ -53,7 +53,7 @@ describe("resolveShown", () => {
   });
 
   it("falls back to the author default", () => {
-    expect(resolveShown({ value: undefined, owned: false }, false, true)).toEqual({
+    expect(resolveShown({ value: undefined, isOwned: false }, false, true)).toEqual({
       isIntentVisible: false,
       isAuthorised: true,
       isEffectiveShown: false,
@@ -61,15 +61,17 @@ describe("resolveShown", () => {
   });
 
   it("does not authorize a write with no observed author default", () => {
-    expect(resolveShown({ value: undefined, owned: false }, undefined, true)).toEqual({
-      isIntentVisible: true,
-      isAuthorised: false,
-      isEffectiveShown: true,
-    });
+    expect(resolveShown({ value: undefined, isOwned: false }, undefined, true)).toEqual(
+      {
+        isIntentVisible: true,
+        isAuthorised: false,
+        isEffectiveShown: true,
+      },
+    );
   });
 
   it("folds policy into the effective value, never into intent", () => {
-    expect(resolveShown({ value: true, owned: true }, true, false)).toEqual({
+    expect(resolveShown({ value: true, isOwned: true }, true, false)).toEqual({
       isIntentVisible: true,
       isAuthorised: true,
       isEffectiveShown: false,
@@ -84,7 +86,7 @@ describe("commitVisibility", () => {
     const result = commitVisibility(
       entry(),
       ports({
-        intentOf: () => ({ value: false, owned: true }),
+        intentOf: () => ({ value: false, isOwned: true }),
         carrierOf: () => face,
         change,
       }),
@@ -116,7 +118,7 @@ describe("commitVisibility", () => {
     commitVisibility(
       entry(),
       ports({
-        intentOf: () => ({ value: undefined, owned: false }),
+        intentOf: () => ({ value: undefined, isOwned: false }),
         authorVisibleOf: () => undefined,
         carrierOf: () => face,
       }),

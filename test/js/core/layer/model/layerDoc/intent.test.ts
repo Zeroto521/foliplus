@@ -31,7 +31,7 @@ describe("layerIntentDomainOf", () => {
       layers: {
         a: {
           overrides: ["visible"],
-          visible: false,
+          isVisible: false,
           label: { isShown: true },
           futureDimension: 1,
         },
@@ -41,7 +41,7 @@ describe("layerIntentDomainOf", () => {
     expect(doc.renamedNames).toEqual({ a: "A" });
     expect(doc.layers!.a).toEqual({
       overrides: ["visible"],
-      visible: false,
+      isVisible: false,
       label: { isShown: true },
       futureDimension: 1,
     });

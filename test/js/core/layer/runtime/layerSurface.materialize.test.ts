@@ -31,7 +31,7 @@ describe("LayerSurface.materialize", () => {
     surface.materialize();
     expect(layer.options.pane).toBe("graph");
     expect(layer.options.renderer).toBe(surface.panes[0].renderer);
-    expect(surface.materialized).toBe(true);
+    expect(surface.isMaterialized).toBe(true);
   });
 
   it("leaves a declared group's children to the caller's routing", () => {
@@ -172,7 +172,7 @@ describe("LayerSurface.materialize", () => {
     const reconcile = vi.spyOn(host, "pinLateContent");
     surface.materialize();
     expect(reconcile).not.toHaveBeenCalled();
-    expect(surface.materialized).toBe(true);
+    expect(surface.isMaterialized).toBe(true);
   });
 
   it("pins a GridLayer into its synthesized pane on materialize", () => {
@@ -188,7 +188,7 @@ describe("LayerSurface.materialize", () => {
     const reconcile = vi.spyOn(host, "pinLateContent");
     surface.materialize();
     expect(reconcile).toHaveBeenCalledTimes(1);
-    expect(surface.materialized).toBe(true);
+    expect(surface.isMaterialized).toBe(true);
   });
 });
 

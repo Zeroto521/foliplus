@@ -356,7 +356,7 @@ describe("ensureLayerApi", () => {
     expect(api.moveLayer("x", "front")).toBe(false);
     // dispatch is the one write funnel; the stub has no panel to attach to,
     // so both command kinds are refused with the documented reason.
-    expect(api.dispatch({ kind: "visibility", id: "x", visible: false })).toEqual({
+    expect(api.dispatch({ kind: "visibility", id: "x", isVisible: false })).toEqual({
       ok: false,
       reason: "dispatch.notAttached",
     });

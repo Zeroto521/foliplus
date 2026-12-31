@@ -70,7 +70,7 @@ describe("buildRowsModel", () => {
       "role:base",
       "layer:m",
     ]);
-    expect(model.map(row => row.folded)).toEqual([
+    expect(model.map(row => row.isFolded)).toEqual([
       false,
       false,
       false,
@@ -125,11 +125,11 @@ describe("buildRowsModel", () => {
     // The explicit user expand beats the author default for the folder;
     // the author-folded ROLE still hides every descendant.
     expect(model.find(row => row.key === "role:overlay")).toMatchObject({
-      folded: true,
+      isFolded: true,
       ariaExpanded: false,
     });
     expect(model.find(row => row.key === "folder:overlay:roads")).toMatchObject({
-      folded: false,
+      isFolded: false,
       ariaExpanded: true,
       isHiddenByAncestor: true,
     });
@@ -162,7 +162,7 @@ describe("buildRowsModel", () => {
     );
     const model = buildRowsModel(input);
     expect(model.find(row => row.key === "folder:overlay:roads")).toMatchObject({
-      folded: true,
+      isFolded: true,
       isHiddenByAncestor: false,
     });
     expect(model.find(row => row.key === "layer:m")?.isHiddenByAncestor).toBe(true);

@@ -45,7 +45,7 @@ type VisibilityReasonCode =
  *  vocabulary with that factor.
  */
 type VisibilityFactors = {
-  declared: boolean;
+  isDeclared: boolean;
   container: boolean;
   zoom: boolean;
   opacity: boolean;
@@ -55,7 +55,7 @@ type VisibilityFactors = {
 /** The single-source visibility answer. visible is true only when every
  *  factor holds; reason names the first false one (or null when visible). */
 type VisibilityQuery = {
-  visible: boolean;
+  isVisible: boolean;
   factors: VisibilityFactors;
   reason: VisibilityReasonCode | null;
 };
@@ -67,7 +67,7 @@ const REASON_ORDER: ReadonlyArray<{
   factor: keyof VisibilityFactors;
   reason: VisibilityReasonCode;
 }> = [
-  { factor: "declared", reason: LAYER_REASON.visibility.DECLARED },
+  { factor: "isDeclared", reason: LAYER_REASON.visibility.DECLARED },
   { factor: "container", reason: LAYER_REASON.visibility.CONTAINER },
   { factor: "zoom", reason: LAYER_REASON.visibility.ZOOM },
   { factor: "opacity", reason: LAYER_REASON.visibility.OPACITY },
@@ -83,7 +83,7 @@ const resolveVisibility = (factors: VisibilityFactors): VisibilityQuery => {
       break;
     }
   }
-  return { visible: reason === null, factors, reason };
+  return { isVisible: reason === null, factors, reason };
 };
 
 /** The basemap-hatch answer: on the map, in range, and not fully transparent.
@@ -95,8 +95,8 @@ const paintProjection = (f: VisibilityFactors): boolean =>
 
 /** The label-rendering answer: on the map and (while a focus is active) the
  *  spotlighted layer. Vector canvas has no zoom gate, so zoom is excluded. */
-const labelProjection = (f: VisibilityFactors, focused: boolean): boolean =>
-  f.container && focused;
+const labelProjection = (f: VisibilityFactors, isFocused: boolean): boolean =>
+  f.container && isFocused;
 
 /** @internal - LayerControl-private composition; not part of the public LayerApi. */
 export { labelProjection, paintProjection, resolveVisibility };

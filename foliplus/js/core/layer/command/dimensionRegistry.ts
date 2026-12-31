@@ -71,7 +71,7 @@ type DimensionRead =
  *  they gate no capability, and they are not in `capabilities.dimensions`; they sit
  *  here only because they own intent keys like a dimension does. */
 interface DimensionSpec {
-  key: (typeof DIM)[keyof typeof DIM] | "visible" | "name";
+  key: (typeof DIM)[keyof typeof DIM] | "isVisible" | "name";
   intent: readonly IntentSpec[];
   read: DimensionRead;
   /** The LayerCapabilities slot this dimension gates, or null for a
@@ -92,7 +92,7 @@ interface DimensionSpec {
 
 const DIMENSION_REGISTRY = [
   {
-    key: "visible",
+    key: "isVisible",
     capability: null,
     intent: [{ key: INTENT.VISIBLE, provenance: true, live: "boolean" }],
     read: { module: "visibility", fn: "visibilityOf" },

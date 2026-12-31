@@ -64,7 +64,7 @@ const expectGolden = (ui: Parameters<typeof modelInputOf>[0]): void => {
       const expanded =
         el.getAttribute("aria-expanded") ??
         el.querySelector("[aria-expanded]")?.getAttribute("aria-expanded");
-      expect(expanded).toBe(row.folded ? "false" : "true");
+      expect(expanded).toBe(row.isFolded ? "false" : "true");
       // The type cell repeats the count ("count · what it is"). Both halves
       // must come from the same aggregate: render writes the sentence once,
       // and a count-only repaint must refresh the count half or they drift.
@@ -81,7 +81,7 @@ const expectGolden = (ui: Parameters<typeof modelInputOf>[0]): void => {
       expect(typeTitle.split(" · ")[0]).toBe(countText);
     }
     if (row.key.startsWith("folder:")) {
-      expect(el.classList.contains(CONST.CLASSES.FOLDED)).toBe(row.folded);
+      expect(el.classList.contains(CONST.CLASSES.FOLDED)).toBe(row.isFolded);
     }
     if (row.key.startsWith("layer:")) {
       expect(el.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(

@@ -31,14 +31,14 @@ type VisibilityCommit = {
  *  so the command decides the projection without depending on the publisher. */
 type VisibilityBaseline = {
   /** Record one pass's resolved intent; returns whether it moved. */
-  record(id: string, visible: boolean): boolean;
+  record(id: string, isVisible: boolean): boolean;
 };
 
 /** The visibility slice of one layer's stored intent, with its provenance. */
 type VisibilityIntentFact = {
   readonly value: boolean | undefined;
   /** Whether the user set the dimension (provenance marker or a stored value). */
-  readonly owned: boolean;
+  readonly isOwned: boolean;
 };
 
 /** The physical carrier of the shown face. Implemented by the control: Leaflet
@@ -47,7 +47,7 @@ type VisibilityCarrier = {
   /** Current shown state read from the carrier; null = no honest carrier. */
   read(): boolean | null;
   /** Land the write; true only when the carrier really changed. */
-  write(shown: boolean): boolean;
+  write(isShown: boolean): boolean;
 };
 
 interface VisibilityCommitPorts {
@@ -84,7 +84,7 @@ const resolveShown = (
   authorVisible: boolean | undefined,
   policy: boolean,
 ): ResolvedVisibility => {
-  const hasUserIntent = intentFact.owned || typeof intentFact.value === "boolean";
+  const hasUserIntent = intentFact.isOwned || typeof intentFact.value === "boolean";
   const isIntentVisible = hasUserIntent
     ? (intentFact.value ?? true)
     : (authorVisible ?? true);
@@ -142,8 +142,8 @@ const commitVisibility = (
  *  adapters; the order and the rule are here. */
 interface VisibilityIntentPorts {
   has(id: string): boolean;
-  setIntent(id: string, visible: boolean): void;
-  setHiddenFact(id: string, hidden: boolean): void;
+  setIntent(id: string, isVisible: boolean): void;
+  setHiddenFact(id: string, isHidden: boolean): void;
   bumpVersion(): void;
   persist(): void;
 }
@@ -152,15 +152,15 @@ interface VisibilityIntentPorts {
  *  caller reports the same failure with or without a panel). */
 const writeVisibilityIntent = (
   id: string,
-  visible: boolean,
+  isVisible: boolean,
   ports: VisibilityIntentPorts,
 ): boolean => {
   if (!ports.has(id)) return false;
-  ports.setIntent(id, visible);
+  ports.setIntent(id, isVisible);
   // Visibility is a hidden FACT on the leaf mask, never a leaf class: the map
   // member / canvas container already projects it, and a filter-hidden class
   // would double-hide and corrupt the export channel.
-  ports.setHiddenFact(id, !visible);
+  ports.setHiddenFact(id, !isVisible);
   ports.bumpVersion();
   ports.persist();
   return true;

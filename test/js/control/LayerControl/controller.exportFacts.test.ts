@@ -171,10 +171,10 @@ describe("LayerApi v6 pure reads", () => {
   describe("getVisibility", () => {
     it("assembles intentVisible from the factors the query already computed", () => {
       const query: VisibilityQuery = {
-        visible: false,
+        isVisible: false,
         reason: "visibility.zoom",
         factors: {
-          declared: true,
+          isDeclared: true,
           container: true,
           zoom: false,
           opacity: true,
@@ -184,7 +184,7 @@ describe("LayerApi v6 pure reads", () => {
       vi.spyOn(manager, "visibilityQueryOf").mockReturnValue(query);
       const intent = vi.spyOn(manager, "intentVisible");
       expect(manager.getVisibility("overlay1")).toEqual({
-        visible: false,
+        isVisible: false,
         intentVisible: true,
         reason: "visibility.zoom",
       });

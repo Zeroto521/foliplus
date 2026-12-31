@@ -53,7 +53,7 @@ const createLabelWritePart = (deps: LabelWriteDeps) => {
     if (typeof apply === "function") {
       const normalized = labelPatch({}, patch);
       if (!supplied) return { status: STYLE_WRITE_STATUS.NOOP, commit: () => false };
-      if (!normalized.changed) {
+      if (!normalized.isChanged) {
         return { status: STYLE_WRITE_STATUS.INVALID, commit: () => false };
       }
       // The component's own provider keys are its declared capability: a
@@ -91,7 +91,7 @@ const createLabelWritePart = (deps: LabelWriteDeps) => {
     const next = labelPatch(current, patch);
     // A wholly wrong-typed patch is not a choice: refuse the whole write
     // instead of stamping an intent record that only repeats the value.
-    if (!next.changed) {
+    if (!next.isChanged) {
       return { status: STYLE_WRITE_STATUS.INVALID, commit: () => false };
     }
     if (isNoop(next.value, current)) {

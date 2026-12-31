@@ -237,7 +237,7 @@ describe("LayerControl style-panel dimension registry — writeIntentKeys", () =
     expect(
       writeIntentKeys(ui, "overlay1", [
         ["opacity", undefined],
-        ["visible", undefined],
+        ["isVisible", undefined],
       ]),
     ).toBe(false);
     expect(schedule).not.toHaveBeenCalled();

@@ -210,7 +210,7 @@ describe("applyVisibility", () => {
       JSON.stringify({
         version: 2,
         intent: {
-          layers: { overlay1: { visible: false, overrides: ["visible"] } },
+          layers: { overlay1: { isVisible: false, overrides: ["isVisible"] } },
         },
       }),
     );
@@ -260,7 +260,7 @@ describe("applyVisibility", () => {
     expect(applyVisibility(ui, "overlay1", true)).toBe(true);
 
     // Intent is recorded: the box is checked and the layer is no longer hidden.
-    expect(getIntent(ui, "overlay1", "visible")).not.toBe(false);
+    expect(getIntent(ui, "overlay1", "isVisible")).not.toBe(false);
     expect(
       (
         attachedPanel(ui).querySelector(
@@ -317,7 +317,7 @@ describe("applyVisibility", () => {
     expect(applyVisibility(ui, "ov", false)).toBe(true);
 
     expect(map.removeLayer).toHaveBeenCalledWith(layer);
-    expect(getIntent(ui, "ov", "visible")).toBe(false);
+    expect(getIntent(ui, "ov", "isVisible")).toBe(false);
   });
 
   it("persists the hidden set so the choice survives a reload", () => {
@@ -327,8 +327,8 @@ describe("applyVisibility", () => {
     const stored = window.localStorage.getItem(CONST.STORAGE.KEY);
     expect(stored).not.toBeNull();
     expect(JSON.parse(stored!).intent.layers.overlay1).toEqual({
-      visible: false,
-      overrides: ["visible"],
+      isVisible: false,
+      overrides: ["isVisible"],
     });
 
     // A fresh manager over the same storage replays the hide rather than
@@ -355,8 +355,8 @@ describe("applyVisibility", () => {
     // choice instead.
     const stored = window.localStorage.getItem(CONST.STORAGE.KEY);
     expect(JSON.parse(stored!).intent.layers.overlay1).toEqual({
-      visible: true,
-      overrides: ["visible"],
+      isVisible: true,
+      overrides: ["isVisible"],
     });
 
     const fresh = makeUi(map, [
@@ -959,8 +959,8 @@ describe("toggleAll base group", () => {
     // Only the two registered rows were swept — the bare row carries no
     // checkbox and must be absent from the intent map entirely.
     expect(ui.intentStore.dumpIntents()).toEqual({
-      B1: { visible: true },
-      B2: { visible: true },
+      B1: { isVisible: true },
+      B2: { isVisible: true },
     });
   });
 
@@ -1345,7 +1345,7 @@ describe("ui/list folder rows (visibility)", () => {
 
     ui.handleChange(asDouble<Event>({ target: folderCb }));
 
-    expect(getIntent(ui, "rd1", "visible")).toBe(false);
+    expect(getIntent(ui, "rd1", "isVisible")).toBe(false);
   });
 
   it("folder checkbox toggles only the folder's members", () => {

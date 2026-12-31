@@ -29,7 +29,7 @@ describe("border partial-coverage invariants (partial-coverage)", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
     installChroma(["#010101", "#020202", "#030303"]);
   });
 
@@ -240,7 +240,7 @@ describe("border options per geometry", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
   });
 
   afterEach(() => {
@@ -457,7 +457,7 @@ describe("border solid derivation invariants", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
     installChroma(["#111111", "#222222"]);
   });
 
@@ -591,7 +591,7 @@ describe("border category value wiring", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
     installChroma(["#111111", "#222222"]);
   });
 
@@ -869,7 +869,7 @@ describe("border VALUE mode with no value field (defensive fallbacks)", () => {
   beforeEach(() => {
     ({ manager, ui } = initFixture());
     ui.listPanel.foldedRoles = {};
-    ui.intentStore.seedValues("visible", {});
+    ui.intentStore.seedValues("isVisible", {});
   });
 
   afterEach(() => {

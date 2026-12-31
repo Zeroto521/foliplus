@@ -61,7 +61,7 @@ describe("listbox row contract: dropdown shape (rowTag/dataKey/selectedClass/dis
   it("disabledAttr: a disabled row uses native disabled (not aria-disabled)", () => {
     const { dropdown } = bridged("a", [
       { value: "a", label: "Alpha" },
-      { value: "b", label: "Beta", disabled: true },
+      { value: "b", label: "Beta", isDisabled: true },
     ]);
     dropdown.open();
     const els = optionEls(dropdown);
@@ -148,7 +148,7 @@ describe("listbox row contract: picker shape", () => {
   it("disabledAttr: aria-disabled on a disabled row, still focusable", () => {
     const { listbox } = makeRowPicker([
       { value: "a", label: "Alpha" },
-      { value: "b", label: "Beta", disabled: true },
+      { value: "b", label: "Beta", isDisabled: true },
     ]);
     listbox.open();
     const els = pickerRows(listbox);
@@ -205,7 +205,7 @@ describe("listbox row contract: disabled-row guard", () => {
   it("clicking a disabled row does not activate and does not close", () => {
     const { listbox, activated, trigger } = makeRowPicker([
       { value: "a", label: "Alpha" },
-      { value: "b", label: "Beta", disabled: true },
+      { value: "b", label: "Beta", isDisabled: true },
     ]);
     listbox.open();
     const els = pickerRows(listbox);
@@ -219,7 +219,7 @@ describe("listbox row contract: disabled-row guard", () => {
   it("pressing Enter on a disabled row does not activate", () => {
     const { listbox, activated } = makeRowPicker([
       { value: "a", label: "Alpha" },
-      { value: "b", label: "Beta", disabled: true },
+      { value: "b", label: "Beta", isDisabled: true },
     ]);
     listbox.open();
     const els = pickerRows(listbox);
@@ -238,7 +238,7 @@ describe("listbox row contract: disabled-row guard", () => {
     // test goes red) is recorded in the PR body. See the PR description.
     const { listbox, activated } = makeRowPicker([
       { value: "a", label: "Alpha" },
-      { value: "b", label: "Beta", disabled: true },
+      { value: "b", label: "Beta", isDisabled: true },
     ]);
     listbox.open();
     const els = pickerRows(listbox);

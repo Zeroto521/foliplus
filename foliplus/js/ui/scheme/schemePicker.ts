@@ -67,7 +67,7 @@ interface SchemePickerOptions {
   /** Called when the dropdown opens or closes, with the dropdown element
    *  (or null when closed). Useful for consumers that need to track the
    *  dropdown reference (e.g. for test assertions). */
-  onToggle?: (open: boolean, dropdown: HTMLElement | null) => void;
+  onToggle?: (isOpen: boolean, dropdown: HTMLElement | null) => void;
   /** color-scale resolver: returns an array of `n` hex colors for a
    *  scheme name. Injected by the consumer so the picker stays free of
    *  core/ imports. */
@@ -169,7 +169,7 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
   const disabledSchemes = options.disabledSchemes ?? [];
   const disabledHint = options.disabledHint ?? "";
   let value = options.value;
-  let destroyed = false;
+  let isDestroyed = false;
 
   // Populate hidden select — make it non-interactive (tabindex=-1, aria-hidden)
   // so it does not appear as an invisible Tab stop. It is a state mirror only.
@@ -191,7 +191,7 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
   // never hardcodes a fallback — a trigger without a consumer-provided label
   // keeps whatever accessible name the consumer already set (aria-labelledby
   // or a pre-set aria-label), and the consumer is responsible for naming it.
-  applyTriggerA11y({ el: trigger, expanded: false });
+  applyTriggerA11y({ el: trigger, isExpanded: false });
   if (
     !trigger.hasAttribute("aria-label") &&
     !trigger.hasAttribute("aria-labelledby") &&
@@ -224,7 +224,7 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
   // tooltip. The engine owns the row's class/data-key/ARIA/click/keyboard and
   // renders the title from `item.title` (provided by itemsOf, where the
   // disabled hint lives); the adapter owns only the color bar.
-  const renderRow = (item: { value: string; disabled?: boolean }) => {
+  const renderRow = (item: { value: string; isDisabled?: boolean }) => {
     const bar = dom.el("div", { class: classes.bar });
     renderColorBar(bar, item.value, numClasses, classes.block, colorScale);
     return bar;
@@ -247,7 +247,7 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
   const itemsOf = (): {
     value: string;
     label: string;
-    disabled?: boolean;
+    isDisabled?: boolean;
     title?: string;
   }[] =>
     schemes.map(name => {
@@ -255,7 +255,7 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
       return {
         value: name,
         label: schemeLabel(name),
-        disabled,
+        isDisabled: disabled,
         title: disabled ? disabledHint || schemeLabel(name) : schemeLabel(name),
       };
     });
@@ -338,11 +338,11 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
   });
 
   const listOf = (): HTMLElement | null =>
-    destroyed || !listbox.isOpen() ? null : listbox.getList();
+    isDestroyed || !listbox.isOpen() ? null : listbox.getList();
 
   const picker: SchemePicker = {
     setValue(name: string) {
-      if (destroyed) return;
+      if (isDestroyed) return;
       // Validate that the new value is in schemes.
       if (schemes.length > 0 && !schemes.includes(name)) {
         throw new RangeError(
@@ -359,7 +359,7 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
     },
 
     selectScheme(name: string) {
-      if (destroyed) return;
+      if (isDestroyed) return;
       // Skip onChange for same-value selection — just close and return focus.
       if (name === value) {
         listbox.close({ restoreFocus: true });
@@ -369,7 +369,7 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
     },
 
     setNumClasses(n: number) {
-      if (destroyed) return;
+      if (isDestroyed) return;
       const clamped = Math.max(1, Math.min(100, Math.round(n) || 1));
       if (clamped === numClasses) return;
       // The engine re-renders rows on refresh; setNumClasses redraws the
@@ -380,17 +380,17 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
     },
 
     refresh() {
-      if (destroyed) return;
+      if (isDestroyed) return;
       listbox.refresh();
     },
 
     toggle() {
-      if (destroyed) return;
+      if (isDestroyed) return;
       listbox.toggle();
     },
 
     close(opts?: { restoreFocus?: boolean }) {
-      if (destroyed) return;
+      if (isDestroyed) return;
       listbox.close(opts);
     },
 
@@ -399,8 +399,8 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
     },
 
     destroy() {
-      if (destroyed) return;
-      destroyed = true;
+      if (isDestroyed) return;
+      isDestroyed = true;
       listbox.destroy();
       // A destroyed picker holds no consumer callbacks.
       // Fully clean up ARIA attributes so the trigger is indistinguishable

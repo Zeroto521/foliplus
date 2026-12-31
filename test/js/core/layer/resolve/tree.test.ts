@@ -153,7 +153,9 @@ describe("resolveView structural row truth", () => {
       "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0", tombstone: true },
     });
     const v = resolveView(d, () => true);
-    expect(v.rows).toEqual([expect.objectContaining({ key: "layer:a", hidden: true })]);
+    expect(v.rows).toEqual([
+      expect.objectContaining({ key: "layer:a", isHidden: true }),
+    ]);
   });
 
   it("a node whose kind is not a descriptor branch produces no row or branch", () => {

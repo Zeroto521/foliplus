@@ -381,7 +381,7 @@ class PaneManager {
     // the DOM decision rides on the same proof the lease check made: only an
     // element this tree created for this owner is deleted.
     if (released.status !== "released") return;
-    if (removeDom && released.created) this.destroyOwnPane(paneName);
+    if (removeDom && released.isCreated) this.destroyOwnPane(paneName);
   }
 
   /** Delete a pane element this tree created, and drop its spec record. Not

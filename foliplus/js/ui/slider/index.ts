@@ -54,7 +54,7 @@ class Slider {
   private minEl: HTMLElement | null = null;
   private maxEl: HTMLElement | null = null;
   private fitObserver?: ResizeObserver;
-  private disabled: boolean;
+  private isDisabled: boolean;
   private rtl: boolean;
   private bubbleFrame = 0;
   /** Thumbs whose bubble is shown and owned by this root. */
@@ -78,7 +78,7 @@ class Slider {
   private drag: {
     id: number;
     index: number;
-    dirty: boolean;
+    isDirty: boolean;
     /** A pan translates both thumbs; a single drag moves one. */
     pan?: boolean;
     /** Pan capture: the press position and the pair as it was. */
@@ -92,7 +92,7 @@ class Slider {
       format: (value: number) => String(Math.round(value)),
       ...options,
     };
-    this.disabled = options.disabled ?? false;
+    this.isDisabled = options.isDisabled ?? false;
     // A row may be built already mounted (a re-render into a live panel) or
     // detached and appended a moment later; either way the truth is known here.
     this.hasEverConnected = host.isConnected;
@@ -184,20 +184,20 @@ class Slider {
   /** Set the value(s) from outside (a reset, another control). */
   setValue(value: SliderValue, options: { silent?: boolean } = {}): void {
     const next = Array.isArray(value) ? [...value] : [value];
-    let changed = false;
+    let isChanged = false;
     this.values.forEach((current, index) => {
       const raw = next[index];
       if (typeof raw === "number" && Number.isFinite(raw)) {
         const rounded = this.round(raw);
         if (rounded !== current) {
           this.values[index] = rounded;
-          changed = true;
+          isChanged = true;
         }
       }
     });
     // The drag callback already synced the row before it reached the store;
     // echoing the same value back through setValue must not re-render it.
-    if (!changed) return;
+    if (!isChanged) return;
     this.normalizeOrder();
     this.sync();
     if (!options.silent) this.emit("input");
@@ -247,10 +247,10 @@ class Slider {
   }
 
   /** Make the control inert (or live again) without rebuilding it. */
-  setDisabled(disabled: boolean): void {
-    if (this.disabled === disabled) return;
-    this.disabled = disabled;
-    if (disabled) {
+  setDisabled(isDisabled: boolean): void {
+    if (this.isDisabled === isDisabled) return;
+    this.isDisabled = isDisabled;
+    if (isDisabled) {
       // A disabled control must not keep applying a live drag: commit what the
       // pointer already produced, then drop the session so no move lands.
       this.endSession(true);
@@ -291,11 +291,11 @@ class Slider {
 
   /** Mirror the ARIA state onto the thumbs and the group. */
   private applyAria(): void {
-    this.root.classList.toggle(SLIDER_CLASS.DISABLED, this.disabled);
+    this.root.classList.toggle(SLIDER_CLASS.DISABLED, this.isDisabled);
     const described = this.opts.describedBy;
     this.thumbs.forEach(thumb => {
-      thumb.tabIndex = this.disabled ? -1 : 0;
-      thumb.setAttribute("aria-disabled", ariaBool(this.disabled));
+      thumb.tabIndex = this.isDisabled ? -1 : 0;
+      thumb.setAttribute("aria-disabled", ariaBool(this.isDisabled));
       if (described) thumb.setAttribute("aria-describedby", described);
       else thumb.removeAttribute("aria-describedby");
     });
@@ -584,7 +584,7 @@ class Slider {
     // and refresh on every value change (drag, key, pan). Opacity/zoom-range
     // keep the static extent readout. No layout churn: the text swap only
     // reflows the two end spans.
-    if (this.opts.alwaysVisible && this.minEl && this.maxEl) {
+    if (this.opts.isAlwaysVisible && this.minEl && this.maxEl) {
       // The caller may explicitly opt out of a formatter (`format: undefined`)
       // the way it does for the thumb's aria-valuetext and the bubble; the
       // readout follows that same fallback.
@@ -634,7 +634,7 @@ class Slider {
   }
 
   private readonly onTrackDown = (event: PointerEvent): void => {
-    if (this.disabled) return;
+    if (this.isDisabled) return;
     if (event.button !== undefined && event.button !== 0) return;
     // A press in the segment between the thumbs pans the pair; anywhere else
     // on the rail still moves the nearer thumb as before.
@@ -646,7 +646,7 @@ class Slider {
   };
 
   private readonly onThumbDown = (event: PointerEvent, index: number): void => {
-    if (this.disabled) return;
+    if (this.isDisabled) return;
     if (event.button !== undefined && event.button !== 0) return;
     // The track's own listener would run too; one begin per press.
     event.stopPropagation();
@@ -676,7 +676,7 @@ class Slider {
     // A press is real input: the control may show its readout again.
     this.isInterrupted = false;
     event.preventDefault();
-    this.drag = { id: event.pointerId, index, dirty: false };
+    this.drag = { id: event.pointerId, index, isDirty: false };
     try {
       this.track.setPointerCapture(event.pointerId);
     } catch {
@@ -703,7 +703,7 @@ class Slider {
     this.drag = {
       id: event.pointerId,
       index: 0,
-      dirty: false,
+      isDirty: false,
       pan: true,
       startClientX: event.clientX,
       startValues: [this.values[0], this.values[1]],
@@ -738,7 +738,7 @@ class Slider {
       this.thumbs[drag.index]?.classList.remove(SLIDER_CLASS.DRAGGING);
       this.hideBubble();
     }
-    if (commit && drag.dirty) this.emit("change");
+    if (commit && drag.isDirty) this.emit("change");
   }
 
   private readonly onPointerMove = (event: PointerEvent): void => {
@@ -865,7 +865,7 @@ class Slider {
    *  cursor class: grab while the pointer can pan, pointer (the class falls
    *  off) elsewhere. Class-based, never inline style. */
   private updateTrackCursor(clientX: number): void {
-    const can = this.range && !this.disabled && !this.drag && this.hitFill(clientX);
+    const can = this.range && !this.isDisabled && !this.drag && this.hitFill(clientX);
     this.track.classList.toggle(SLIDER_CLASS.CAN_PAN, can);
   }
 
@@ -906,7 +906,7 @@ class Slider {
     }
     this.applyValue(index, next);
     // Only reachable from the two drag paths, both of which set `this.drag`.
-    this.drag!.dirty = true;
+    this.drag!.isDirty = true;
     this.sync();
     this.emit("input");
   }
@@ -929,14 +929,14 @@ class Slider {
     if (nextLo === this.values[0] && nextHi === this.values[1]) return;
     this.values[0] = nextLo;
     this.values[1] = nextHi;
-    this.drag!.dirty = true;
+    this.drag!.isDirty = true;
     this.sync();
     this.emit("input");
     this.updateBubbles();
   }
 
   private readonly onKeyDown = (event: KeyboardEvent, index: number): void => {
-    if (this.disabled) return;
+    if (this.isDisabled) return;
     const { min, max } = this.opts;
     const step = this.opts.step ?? 1;
     const page = Math.max(step, (max - min) / 10);

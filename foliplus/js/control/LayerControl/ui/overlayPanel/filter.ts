@@ -193,7 +193,7 @@ const syncReadout = (
   // Reset is the only footer action and it is live: disabled exactly when
   // there is no committed filter to reset.
   syncPanelAction(view.clear, {
-    disabled: !model.filter,
+    isDisabled: !model.filter,
     enabledTitle: ui.translate("filter_reset_tooltip"),
     disabledTitle: ui.translate("filter_reset_disabled"),
   });
