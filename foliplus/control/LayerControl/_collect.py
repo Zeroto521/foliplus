@@ -72,8 +72,8 @@ def _warn_nested_folder(item: Layer, folder: str, reason: str) -> None:
     #1402 (order document) is merged and the JS read side now mirrors this
     # rule: core/layer/runtime/layerRegistry.ts (declaredFolderOf) drops the
     # declaration on a container (group) layer or a layer already inside a
-    # container and warns once (folders are root-only). The read moved from the
-    # old declaredFolder.ts to layerRegistry.ts + command/present.ts. The
+    # container and warns once (folders are root-only); command/present.ts
+    # (presentDeclared) receives folder null and builds no folder node. The
     # Python CONF channel guards the normal path; the JS mirror narrows the
     # remaining direct-JS-API surface.
     """
