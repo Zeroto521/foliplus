@@ -93,7 +93,7 @@ interface OverlayEntry {
   /** True when the surface hosts an editor whose own keydown must win Escape
    *  (inline rename). The dispatcher does not close it and lets the event
    *  continue to the editor. */
-  escPassthroughOnEditable?: boolean;
+  isEscPassthroughOnEditable?: boolean;
   /** Optional override of the Escape rank. Dynamic popups (dropdowns, icon
    *  grid) are not fixed OVERLAY_IDS, so the central ESC_PRIORITY table cannot
    *  rank them; this is the escape hatch. Defaults to orderOf(id) (the table,
@@ -243,7 +243,7 @@ class OverlayRegistryImpl implements OverlayRegistry {
     };
   } = {};
   private escapeHandler?: (event: KeyboardEvent) => void;
-  private pressInside = false;
+  private isPressInside = false;
   private destroyed = false;
 
   register(entry: OverlayEntry): () => void {
@@ -292,7 +292,7 @@ class OverlayRegistryImpl implements OverlayRegistry {
   }
 
   lastPressInside(): boolean {
-    return this.pressInside;
+    return this.isPressInside;
   }
 
   onEscapeHandled(cb: (payload: EscapeHandled) => void): () => void {
@@ -409,7 +409,7 @@ class OverlayRegistryImpl implements OverlayRegistry {
     // Every press overwrites the flag, so a stale "inside" cannot leak into
     // the drag path. It reports whether the press landed on any open surface,
     // which is exactly what the old pressInPanel boolean answered.
-    this.pressInside = open.some(item => item.inside);
+    this.isPressInside = open.some(item => item.inside);
 
     const state = { isConsumed: false };
     const press: OverlayPress = {
@@ -491,7 +491,7 @@ class OverlayRegistryImpl implements OverlayRegistry {
       this.notifyEscape({ isHandled: false, entryId: null, target, origin: "capture" });
       return;
     }
-    if (top.escPassthroughOnEditable && isEditable(target)) {
+    if (top.isEscPassthroughOnEditable && isEditable(target)) {
       // The editor keeps Escape (commit/cancel) and the dispatch consumes
       // nothing; the row cursor still hears today's outcome — a handled close
       // for cursor purposes — exactly once.

@@ -87,7 +87,7 @@ ALLOWLIST: dict[tuple[str, int, str, str], str] = {
     "_MARKER_FACE_KEYS via ast.literal_eval, so it must stay a string literal",
     (
         "foliplus/_declaration/filter.py",
-        185,
+        186,
         "compare",
         "range",
     ): "the filter kind discriminator tag (kind == 'range'); a compile-time "

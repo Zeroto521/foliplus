@@ -53,6 +53,16 @@ const AGG = {
   MAX: "max",
 };
 
+/** Render clipping scope: "all" draws every hexagon (export capture un-clips the
+ *  visible bounds); "bounds" clips to the current map view (normal paint). */
+const RENDER_SCOPE = {
+  ALL: "all",
+  BOUNDS: "bounds",
+} as const;
+
+/** Values of {@link RENDER_SCOPE}. */
+type RenderScope = (typeof RENDER_SCOPE)[keyof typeof RENDER_SCOPE];
+
 /** Hex-label typography — shared bounds from ui/form.js so the layer
  *  style drawer never redeclares 6/32/11. */
 const LABEL = {
@@ -124,8 +134,10 @@ export {
   H3,
   IDENTITY,
   LABEL,
+  RENDER_SCOPE,
   SEL,
   STORAGE,
   RECORD_VERSION,
   TIMING,
 };
+export type { RenderScope };

@@ -67,7 +67,7 @@ const fullscreenSurface = (scope?: Element | null): HTMLElement => {
 /** Native transitions are the third source of a surface change (alongside
  *  pseudo enter/exit). Bind one document listener while consumers exist, so a
  *  page with no overlays pays nothing. */
-let nativeBound = false;
+let isNativeBound = false;
 const onNativeFullscreenChange = (): void => announceFullscreenSurface();
 
 /** Subscribe to surface changes. Returns the unsubscribe function; callers
@@ -75,14 +75,14 @@ const onNativeFullscreenChange = (): void => announceFullscreenSurface();
  *  finalize step) or the subscription outlives the overlay. */
 const onFullscreenSurfaceChange = (listener: SurfaceListener): (() => void) => {
   surfaceListeners.add(listener);
-  if (!nativeBound) {
-    nativeBound = true;
+  if (!isNativeBound) {
+    isNativeBound = true;
     document.addEventListener("fullscreenchange", onNativeFullscreenChange);
   }
   return () => {
     surfaceListeners.delete(listener);
-    if (surfaceListeners.size === 0 && nativeBound) {
-      nativeBound = false;
+    if (surfaceListeners.size === 0 && isNativeBound) {
+      isNativeBound = false;
       document.removeEventListener("fullscreenchange", onNativeFullscreenChange);
     }
   };

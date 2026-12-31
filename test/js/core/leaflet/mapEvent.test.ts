@@ -1,3 +1,4 @@
+import { asDouble } from "#test/fixture.js";
 import type { Map as LeafletMap } from "leaflet";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bindMapEvents, unbindMapEvents } from "#core/leaflet/index.js";
@@ -6,7 +7,7 @@ describe("mapEvents", () => {
   let map: LeafletMap;
 
   beforeEach(() => {
-    map = { on: vi.fn(), off: vi.fn() } as unknown as LeafletMap;
+    map = asDouble<LeafletMap>({ on: vi.fn(), off: vi.fn() });
   });
 
   it("binds each [event, handler] pair", () => {

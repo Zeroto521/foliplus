@@ -1,3 +1,4 @@
+import { asDouble } from "#test/fixture.js";
 import { beforeEach, describe, expect, it } from "vitest";
 import { PANEL_CLASS } from "#ui/className/panel.js";
 import {
@@ -32,7 +33,7 @@ describe("api.js (jsdom — no native Fullscreen API)", () => {
   // The cast exists because tsc rejects `delete document.x` on a non-optional
   // member; keeping it here means no test needs it.
   beforeEach(() => {
-    const doc = document as unknown as Record<string, unknown>;
+    const doc = asDouble<Record<string, unknown>>(document);
     delete doc.fullscreenEnabled;
     delete doc.fullscreenElement;
   });

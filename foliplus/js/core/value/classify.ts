@@ -140,24 +140,24 @@ const computeBreaks = (
       return [lo, hi];
     }
     case METHOD.QUANTILE: {
-      const b: number[] = [lo];
+      const breaks: number[] = [lo];
       for (let i = 1; i < numClasses; i++) {
-        b.push(ss.quantileSorted(sorted, i / numClasses));
+        breaks.push(ss.quantileSorted(sorted, i / numClasses));
       }
-      return b.concat(hi);
+      return breaks.concat(hi);
     }
     case METHOD.HEADS: {
-      const b: number[] = [lo];
+      const breaks: number[] = [lo];
       for (let i = 1; i < numClasses; i++) {
-        b.push(sorted[Math.min(Math.floor((i * n) / numClasses), n - 1)]);
+        breaks.push(sorted[Math.min(Math.floor((i * n) / numClasses), n - 1)]);
       }
-      return b.concat(hi);
+      return breaks.concat(hi);
     }
     case METHOD.EQUAL: {
       const step = (hi - lo) / numClasses;
-      const b: number[] = [];
-      for (let i = 0; i <= numClasses; i++) b.push(lo + step * i);
-      return b;
+      const breaks: number[] = [];
+      for (let i = 0; i <= numClasses; i++) breaks.push(lo + step * i);
+      return breaks;
     }
   }
 };

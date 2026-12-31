@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/index.reset — the reset footer and declared styles.
+import { asDouble } from "#test/fixture.js";
 import { findItem, initFixture } from "../fixture.js";
 import { keepBubble, restoreBubble } from "./index.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -50,9 +51,9 @@ describe("LayerUI style panel", () => {
     // section's right to render — the two dials the old `hasLabel` gate
     // read from a single place.
     const li = manager.layerRegistry.get("overlay1")!;
-    const surface = manager.surfaceFor(li) as unknown as {
-      capabilities: Record<string, unknown>;
-    };
+    const surface = asDouble<{ capabilities: Record<string, unknown> }>(
+      manager.surfaceFor(li),
+    );
     surface.capabilities = { ...surface.capabilities, label: "pane" };
   };
 
@@ -135,10 +136,7 @@ describe("LayerUI style panel", () => {
     expect(btn.disabled).toBe(true);
 
     ui.intentStore.set("overlay1", "opacity", 0.4);
-    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-changed",
-      { id: "overlay1" },
-    );
+    manager.events.emit("foliplus:layer:style-changed", { id: "overlay1" });
 
     expect(btn.disabled).toBe(false);
     expect(btn.getAttribute("aria-disabled")).toBe("false");

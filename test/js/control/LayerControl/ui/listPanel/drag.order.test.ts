@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/drag.order — entry order across roles and roots.
+import { asDouble } from "#test/fixture.js";
 import { attachedPanel, initFixture } from "../fixture.js";
 import {
   dragEvent,
@@ -386,13 +387,13 @@ describe("drag — the dataTransfer is always optional", () => {
 
   /** A drag event without a dataTransfer: jsdom and some browsers omit it. */
   const noTransfer = (target: HTMLElement, clientY = 0): DragEvent =>
-    ({
+    asDouble<DragEvent>({
       target,
       clientY,
       preventDefault: vi.fn(),
       stopPropagation: vi.fn(),
       dataTransfer: null,
-    }) as unknown as DragEvent;
+    });
 
   it("starts a folder drag on an event without a dataTransfer", () => {
     const { ui } = folderFixture(["a", "b"]);
@@ -760,13 +761,13 @@ describe("drag — entry resolution at the role edges", () => {
     const row = folderRowOf(ui, "b");
     withRect(row, 100, 36);
     handleDragStart(ui, dragEvent(rowOf(ui, "R1"), { effectAllowed: "" }));
-    const event = {
+    const event = asDouble<DragEvent>({
       target: row,
       clientY: 118,
       preventDefault: vi.fn(),
       stopPropagation: vi.fn(),
       dataTransfer: null,
-    } as unknown as DragEvent;
+    });
 
     expect(() => handleDragOver(ui, event)).not.toThrow();
 

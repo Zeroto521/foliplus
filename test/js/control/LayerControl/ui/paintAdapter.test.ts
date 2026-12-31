@@ -104,7 +104,7 @@ describe("against the pre-observation read", () => {
     const { manager, ui, map } = initFixture({ data: dataOf() });
     map.hasLayer.mockReturnValue(true);
     const info = manager.layerRegistry.get("p1")!;
-    const bare = ui.c as unknown as { visibilityQueryOf?: unknown };
+    const bare = ui.c as { visibilityQueryOf?: unknown };
     bare.visibilityQueryOf = undefined;
     expect(paintsNow(ui, info)).toBe(false);
   });

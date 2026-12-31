@@ -156,6 +156,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "bare DOM writes stay at or below the reviewed per-file budget and carry a dom-exempt reason",
   "body-mount-guard":
     "statically recognizable direct/optional/parent-prop document.body mounts carry a body-mount-exempt reason; variable aliases remain review-only",
+  "bool-naming":
+    "boolean declaration names carry a boolean prefix: a bare adjective or participle bool (active, focused, destroyed) is renamed to isX/hasX/canX against a burn-down allowlist, with the control/ui/core-layer naming batches exempt until their own guards land",
   "browser-snippet":
     "every browser probe is cited by a consumer and no two probes share a body",
   "config-contract-keys":
@@ -257,6 +259,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "an over-deep order document is clamped to the render depth cap without dropping its leaves",
   "naming-convention":
     "the core naming rules: pure camelCase with abbreviations as words, first-letter propriety per identifier kind, no snake_case JS identifiers, and UPPER_SNAKE for module/class-level static-data constants, against a burn-down baseline",
+  "script-naming":
+    "the script/ toolchain naming shape: regex constants end _RE, module-level constant tables are UPPER_SNAKE, UPPER_SNAKE never holds a function, mutable caches stay camelCase, repo-relative path constants end _FILE/_PATH/_REL, and no local parseArgs shadows the shared arg-parser, against a stale-checked allowlist",
   "no-underscore-param":
     "named _x parameters never reappear in foliplus/js; bare positional _ and __ are legal",
   "query-api-facade":

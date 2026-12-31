@@ -4,6 +4,7 @@
 // manager; this file pins the part in isolation: explicit deps, no own state,
 // one write funnel, injected class token, core-derived dimensions.
 import { asLayer } from "#test/core/fixture.js";
+import { asDouble } from "#test/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { FILTER_KIND, FILTER_SOURCE } from "#core/layer/index.js";
 import { FilterCache } from "#control/LayerControl/domain/filterCache.js";
@@ -46,10 +47,10 @@ const makeDeps = (opts?: {
   const getUI = () =>
     opts?.withUI === false
       ? undefined
-      : ({
+      : {
           bumpPanelVersion: vi.fn(),
-        } as unknown as HostDeps["getUI"] extends () => infer R ? R : never);
-  const deps = {
+        };
+  const deps = asDouble<HostDeps>({
     layerRegistry: {
       get: () => entry,
     },
@@ -57,10 +58,7 @@ const makeDeps = (opts?: {
     events: {} as HostDeps["events"],
     getUI,
     getLayer: () => featureLeaf,
-    getFeatures: () =>
-      opts?.noFeatures
-        ? null
-        : (features as unknown as ReturnType<HostDeps["getFeatures"]>),
+    getFeatures: () => (opts?.noFeatures ? null : features),
     cache,
     hiddenIndex,
     leafClassCache: {} as HostDeps["leafClassCache"],
@@ -69,7 +67,7 @@ const makeDeps = (opts?: {
     filterClass: "injected-filter-class",
     probeK: 2,
     enumOptionLimit: 4,
-  } as unknown as HostDeps;
+  });
   return { deps, api, hiddenIndex, entry, features, featureLeaf };
 };
 
@@ -131,8 +129,9 @@ describe("createFilterHost — explicit deps, one funnel", () => {
   it("bumps the panel only when a reset succeeds or a write really changed", () => {
     const { deps, api } = makeDeps();
     const bump = vi.fn();
-    (deps as unknown as { getUI: () => { bumpPanelVersion: () => void } }).getUI =
-      () => ({ bumpPanelVersion: bump });
+    (deps as { getUI: () => { bumpPanelVersion: () => void } }).getUI = () => ({
+      bumpPanelVersion: bump,
+    });
     const host = createFilterHost(deps);
     const filter = { kind: FILTER_KIND.ENUM, field: "kind", values: ["park"] };
 
@@ -193,7 +192,7 @@ describe("createFilterHost — explicit deps, one funnel", () => {
     const deps = {
       ...base.deps,
       getLayer: () => group,
-    } as unknown as HostDeps;
+    };
     const host = createFilterHost(deps);
     expect(host.hasFields("a")).toBe(true);
     expect(host.hasFields("a")).toBe(true);

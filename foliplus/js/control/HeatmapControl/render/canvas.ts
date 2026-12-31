@@ -1,4 +1,5 @@
 // control/HeatmapControl/render/canvas — arrow functions that take the manager as their first argument.
+import { RENDER_SCOPE } from "../const.js";
 import type { HeatmapManager } from "../manager/index.js";
 import {
   aggregateData as aggregateDataFn,
@@ -63,10 +64,10 @@ const renderHexagons = (
   const binsKey = `${m.selectedLayerId}|${res}`;
   let bins: Map<string, number[]> | undefined;
   if (m.cache.bins?.key === binsKey) {
-    bins = m.cache.bins.bins;
+    bins = m.cache.bins.binMap;
   } else {
     bins = binPointsFn(allPts, res, m.log);
-    m.cache.bins = { key: binsKey, bins };
+    m.cache.bins = { key: binsKey, binMap: bins };
   }
   // Agg cache: includes the filter key. A filter change invalidates
   // this, but the bins cache above still hits — zero h3 calls.
@@ -136,7 +137,7 @@ const redrawHeatmap = (m: HeatmapManager) => {
   // One key per redraw: the transform is fixed for the whole pass, so the
   // per-feature projection cache is consulted with the same view every time.
   const view = projectionKey(m.map);
-  const bounds = m.state.renderAll ? null : m.map.getBounds();
+  const bounds = m.state.renderScope === RENDER_SCOPE.ALL ? null : m.map.getBounds();
   const isVisible = (feat: HexFeature) => {
     if (!bounds) return true;
     const pt = feat.properties.centroid;
@@ -265,7 +266,7 @@ const buildFeatures = (m: HeatmapManager, agg: AggregatedData) => {
   return buildFeaturesFn(agg, m.log);
 };
 
-const canvasMethods = {
+const CANVAS_METHODS = {
   renderHexagons,
   redrawHeatmap,
   clearHeatmapCanvas,
@@ -277,4 +278,4 @@ const canvasMethods = {
   buildFeatures,
 };
 
-export { canvasMethods };
+export { CANVAS_METHODS };

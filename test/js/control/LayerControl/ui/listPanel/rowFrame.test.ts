@@ -83,7 +83,7 @@ describe("commitRowFrame", () => {
 
   it("buildRowFrame applies default fold facts when the panel omits them", () => {
     const { ui } = folderFixture(["a"]);
-    const panel = ui.listPanel as unknown as Record<string, unknown>;
+    const panel = asDouble<Record<string, unknown>>(ui.listPanel);
     const saved = {
       foldedRoles: panel.foldedRoles,
       authorDefaultFoldedRoles: panel.authorDefaultFoldedRoles,
@@ -580,7 +580,7 @@ describe("commitRowFrame", () => {
   });
   it("commitRowFrame is a no-op with no container", () => {
     const { ui } = folderFixture(["a"]);
-    const noContainer = { uiContainer: null } as unknown as FixtureUI;
+    const noContainer = { uiContainer: null } as FixtureUI;
     const insertBefore = vi.spyOn(attachedPanel(ui), "insertBefore");
     expect(commitRowFrame(noContainer, buildRowFrame(ui), emptyCallbacks(ui))).toEqual(
       [],
@@ -592,7 +592,7 @@ describe("commitRowFrame", () => {
 describe("published frame read seams", () => {
   it("publishRowFrame is a no-op with no container", () => {
     const { ui } = folderFixture(["a"]);
-    const noContainer = { uiContainer: null } as unknown as FixtureUI;
+    const noContainer = { uiContainer: null } as FixtureUI;
     const saved = ui.listPanel.rowFrame;
     publishRowFrame(noContainer);
     expect(ui.listPanel.rowFrame).toBe(saved);

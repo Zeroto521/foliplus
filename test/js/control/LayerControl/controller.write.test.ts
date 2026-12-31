@@ -32,9 +32,9 @@ describe("label write side", () => {
     manager: ReturnType<typeof initFixture>["manager"],
     id: string,
   ): void => {
-    const surface = manager.surfaceFor(manager.layerRegistry.get(id)!) as unknown as {
-      capabilities: Record<string, unknown>;
-    };
+    const surface = asDouble<{ capabilities: Record<string, unknown> }>(
+      manager.surfaceFor(manager.layerRegistry.get(id)!),
+    );
     surface.capabilities = { ...surface.capabilities, label: "pane" };
   };
   const silenceLabelSideEffects = (
@@ -74,9 +74,9 @@ describe("label write side", () => {
     // Force the capability slot the write gate reads: the synthetic surface
     // otherwise derives a labelable pane from the leaf's properties, which is
     // exactly why the gate must read the slot rather than re-probe the layer.
-    const surface = manager.surfaceFor(manager.layerRegistry.get("w0")!) as unknown as {
-      capabilities: Record<string, unknown>;
-    };
+    const surface = asDouble<{ capabilities: Record<string, unknown> }>(
+      manager.surfaceFor(manager.layerRegistry.get("w0")!),
+    );
     surface.capabilities = { ...surface.capabilities, label: "none" };
     expect(manager.setStyle("w0", { label: { isShown: true } })).toBe(false);
     expect(manager.getStyle("w0")!.provenance.label).toBe("none");
@@ -161,9 +161,9 @@ describe("label write side", () => {
     manager.registerLayer({ id: "w3", name: "W3", role: "overlay", layer });
     declareLabelCapability(manager, "w3");
     expect(manager.setStyle("w3", { label: {} })).toBe(false);
-    expect(manager.setStyle("w3", { label: { field: 42 as unknown as string } })).toBe(
-      false,
-    );
+    expect(
+      manager.setStyle("w3", { label: { field: asInvalidInput<string>(42) } }),
+    ).toBe(false);
     expect(manager.getStyle("w3")!.provenance.label).toBe("author");
   });
 
@@ -178,7 +178,7 @@ describe("label write side", () => {
     silenceLabelSideEffects(ui);
     // A host may pass a wider object (JSON payload, spread of defaults): the
     // known key lands, the unknown key is dropped rather than persisted.
-    const mixed = { isShown: true, bogus: "x" } as unknown as Partial<LabelConfig>;
+    const mixed = { isShown: true, bogus: "x" } as Partial<LabelConfig>;
     expect(manager.setStyle("w5", { label: mixed })).toBe(true);
     expect(manager.getStyle("w5")!.label?.isShown).toBe(true);
     expect(manager.getStyle("w5")!.provenance.label).toBe("intent");
@@ -208,9 +208,9 @@ describe("label write side", () => {
     });
     // Force the capability slot a vector write would read: the delegated path
     // must land on the component instead of the label intent store.
-    const surface = manager.surfaceFor(manager.layerRegistry.get("w6")!) as unknown as {
-      capabilities: Record<string, unknown>;
-    };
+    const surface = asDouble<{ capabilities: Record<string, unknown> }>(
+      manager.surfaceFor(manager.layerRegistry.get("w6")!),
+    );
     surface.capabilities = { ...surface.capabilities, label: "pane" };
     expect(manager.setStyle("w6", { label: { isShown: false } })).toBe(true);
     expect(apply).toHaveBeenCalledWith({ label: { isShown: false } });
@@ -278,9 +278,9 @@ describe("label write side", () => {
       styleProvider: () => ({ labelShow: currentShow }),
       styleApply: apply,
     });
-    const surface = manager.surfaceFor(manager.layerRegistry.get("w9")!) as unknown as {
-      capabilities: Record<string, unknown>;
-    };
+    const surface = asDouble<{ capabilities: Record<string, unknown> }>(
+      manager.surfaceFor(manager.layerRegistry.get("w9")!),
+    );
     surface.capabilities = { ...surface.capabilities, label: "pane" };
     const publish = vi.spyOn(ui.events, "publish");
 
@@ -312,9 +312,9 @@ describe("label write side", () => {
         throw new Error("delegated boom");
       },
     });
-    const surface = manager.surfaceFor(manager.layerRegistry.get("wa")!) as unknown as {
-      capabilities: Record<string, unknown>;
-    };
+    const surface = asDouble<{ capabilities: Record<string, unknown> }>(
+      manager.surfaceFor(manager.layerRegistry.get("wa")!),
+    );
     surface.capabilities = { ...surface.capabilities, label: "pane" };
     const publish = vi.spyOn(ui.events, "publish");
 
@@ -332,9 +332,9 @@ describe("label write side", () => {
     });
     manager.map.hasLayer.mockReturnValue(true);
     manager.registerLayer({ id: "wb", name: "WB", role: "overlay", layer });
-    const surface = manager.surfaceFor(manager.layerRegistry.get("wb")!) as unknown as {
-      capabilities: Record<string, unknown>;
-    };
+    const surface = asDouble<{ capabilities: Record<string, unknown> }>(
+      manager.surfaceFor(manager.layerRegistry.get("wb")!),
+    );
     surface.capabilities = { ...surface.capabilities, stroke: "native" };
     const publish = vi.spyOn(ui.events, "publish");
 
@@ -357,9 +357,9 @@ describe("label write side", () => {
     manager.map.hasLayer.mockReturnValue(true);
     manager.registerLayer({ id: "wc", name: "WC", role: "overlay", layer });
     declareLabelCapability(manager, "wc");
-    const surface = manager.surfaceFor(manager.layerRegistry.get("wc")!) as unknown as {
-      capabilities: Record<string, unknown>;
-    };
+    const surface = asDouble<{ capabilities: Record<string, unknown> }>(
+      manager.surfaceFor(manager.layerRegistry.get("wc")!),
+    );
     surface.capabilities = { ...surface.capabilities, stroke: "native" };
     silenceLabelSideEffects(ui);
     const publish = vi.spyOn(ui.events, "publish");
@@ -407,9 +407,9 @@ describe("label write side", () => {
     manager.map.hasLayer.mockReturnValue(true);
     manager.registerLayer({ id: "we", name: "WE", role: "overlay", layer });
     declareLabelCapability(manager, "we");
-    const surface = manager.surfaceFor(manager.layerRegistry.get("we")!) as unknown as {
-      capabilities: Record<string, unknown>;
-    };
+    const surface = asDouble<{ capabilities: Record<string, unknown> }>(
+      manager.surfaceFor(manager.layerRegistry.get("we")!),
+    );
     surface.capabilities = { ...surface.capabilities, stroke: "native" };
     silenceLabelSideEffects(ui);
     const publish = vi.spyOn(ui.events, "publish");
@@ -455,9 +455,9 @@ describe("label write side", () => {
     manager.map.hasLayer.mockReturnValue(true);
     manager.registerLayer({ id: "wg", name: "WG", role: "overlay", layer });
     declareLabelCapability(manager, "wg");
-    const surface = manager.surfaceFor(manager.layerRegistry.get("wg")!) as unknown as {
-      capabilities: Record<string, unknown>;
-    };
+    const surface = asDouble<{ capabilities: Record<string, unknown> }>(
+      manager.surfaceFor(manager.layerRegistry.get("wg")!),
+    );
     surface.capabilities = { ...surface.capabilities, stroke: "native" };
     silenceLabelSideEffects(ui);
     const publish = vi.spyOn(ui.events, "publish");
@@ -483,9 +483,9 @@ describe("label write side", () => {
     manager.map.hasLayer.mockReturnValue(true);
     manager.registerLayer({ id: "wh", name: "WH", role: "overlay", layer });
     declareLabelCapability(manager, "wh");
-    const surface = manager.surfaceFor(manager.layerRegistry.get("wh")!) as unknown as {
-      capabilities: Record<string, unknown>;
-    };
+    const surface = asDouble<{ capabilities: Record<string, unknown> }>(
+      manager.surfaceFor(manager.layerRegistry.get("wh")!),
+    );
     surface.capabilities = { ...surface.capabilities, stroke: "native" };
     silenceLabelSideEffects(ui);
     expect(manager.setStyle("wh", { border: { weight: 2 } })).toBe(true);
@@ -512,9 +512,9 @@ describe("label write side", () => {
     manager.map.hasLayer.mockReturnValue(true);
     manager.registerLayer({ id: "wi", name: "WI", role: "overlay", layer });
     declareLabelCapability(manager, "wi");
-    const surface = manager.surfaceFor(manager.layerRegistry.get("wi")!) as unknown as {
-      capabilities: Record<string, unknown>;
-    };
+    const surface = asDouble<{ capabilities: Record<string, unknown> }>(
+      manager.surfaceFor(manager.layerRegistry.get("wi")!),
+    );
     surface.capabilities = { ...surface.capabilities, stroke: "native" };
     silenceLabelSideEffects(ui);
     const current = ui.c.label.getConfig("wi");

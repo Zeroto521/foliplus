@@ -545,9 +545,8 @@ describe("ui derived-state coherence — tree connector (delete path)", () => {
  *  version bump is stubbed: a unit of the two writes, not the whole UI. */
 const makeAuthorUi = (): LayerUI => {
   const ui = Object.create(LayerUI.prototype) as LayerUI;
-  (ui as unknown as { authorDefaults: Map<string, boolean> }).authorDefaults =
-    new Map();
-  (ui as unknown as { bumpPanelVersion: () => void }).bumpPanelVersion = vi.fn();
+  asDouble<{ authorDefaults: Map<string, boolean> }>(ui).authorDefaults = new Map();
+  ui.bumpPanelVersion = vi.fn();
   return ui;
 };
 

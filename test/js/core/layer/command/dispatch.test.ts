@@ -1,4 +1,5 @@
 // test/js/core/layer/command/dispatch.test.ts — the typed command dispatch funnel and its zero-behavior contract.
+import { asDouble } from "#test/fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   type ApplyPorts,
@@ -9,14 +10,13 @@ import {
   dispatchCommand,
 } from "#core/layer/index.js";
 
-const layers = [{ id: "a", role: "overlay", name: "a" }] as unknown as LayerRecord[];
+const layers = [{ id: "a", role: "overlay", name: "a" }] as LayerRecord[];
 
-const doc = (): OrderDoc =>
-  ({
-    nodes: {
-      "layer:a": { kind: "layer", rank: "a0", parent: null },
-    },
-  }) as unknown as OrderDoc;
+const doc = (): OrderDoc => ({
+  nodes: {
+    "layer:a": { kind: "layer", rank: "a0", parent: null },
+  },
+});
 
 const ports = (current: OrderDoc) => {
   const calls: string[] = [];
@@ -68,11 +68,11 @@ describe("dispatchCommand", () => {
   it("rejects an unknown command type before any port runs", () => {
     const current = doc();
     const { p, calls } = ports(current);
-    const legacy = {
+    const legacy = asDouble<Command>({
       kind: "legacy-not-in-vocabulary",
       doc: current,
       opts: { persist: true, force: true },
-    } as unknown as Command;
+    });
     expect(dispatchCommand(legacy, p)).toEqual({
       ok: false,
       reason: "commandRejection.unknownType",
@@ -83,11 +83,11 @@ describe("dispatchCommand", () => {
   it("rejects a command carrying an invalid order doc", () => {
     const current = doc();
     const { p, calls } = ports(current);
-    const invalid = {
+    const invalid = asDouble<Command>({
       kind: "reapply",
       doc: { nodes: "not-a-node-map" },
       opts: { persist: true },
-    } as unknown as Command;
+    });
     expect(dispatchCommand(invalid, p)).toEqual({
       ok: false,
       reason: "commandRejection.invalidDoc",
@@ -98,11 +98,11 @@ describe("dispatchCommand", () => {
   it("rejects an invalid persist option", () => {
     const current = doc();
     const { p, calls } = ports(current);
-    const invalid = {
+    const invalid = asDouble<Command>({
       kind: "reapply",
       doc: current,
       opts: { persist: "sometimes" },
-    } as unknown as Command;
+    });
     expect(dispatchCommand(invalid, p)).toEqual({
       ok: false,
       reason: "commandRejection.invalidPersist",

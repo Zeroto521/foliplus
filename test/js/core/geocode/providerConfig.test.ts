@@ -171,19 +171,19 @@ describe("providerFromConfig", () => {
         id: "bad",
         base_url: "https://x.example.com",
         search: { url: "/search?q={q}" },
-        normalize: {
+        normalize: asDouble<NormalizerSpec>({
           search: { $unknownOp: 1 },
-        } as unknown as NormalizerSpec,
+        }),
       }),
     ).toThrow(/invalid normalizer/);
   });
 
   it("rejects legacy arrow-function source at config time, naming the provider", () => {
-    const legacy = {
+    const legacy = asDouble<CustomProvider>({
       id: "legacy",
       base_url: "https://x.example.com",
       normalize: { suggest: "data => data" },
-    } as unknown as CustomProvider;
+    });
     expect(() => providerFromConfig(legacy)).toThrow(
       '[foliplus] invalid normalizer spec for provider "legacy": normalize.suggest must be a declarative expression, not source',
     );

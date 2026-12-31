@@ -83,7 +83,7 @@ const bindFloatingGestures = (root: HTMLElement): (() => void) => {
  *  Returns a dispose that is safe to call more than once. */
 const mountFloating = (opts: FloatingOptions): Floating => {
   const { root, anchor, position } = opts;
-  let released = false;
+  let isReleased = false;
   const cleanups: (() => void)[] = [];
 
   // Mount on the covering host before any measurement so the first read has a
@@ -102,7 +102,7 @@ const mountFloating = (opts: FloatingOptions): Floating => {
   // the root is the root's own overflow-y scroll — it must not re-pin (and the
   // shared containment already stopped it from reaching the map).
   const onScroll = (event: Event): void => {
-    if (released) return;
+    if (isReleased) return;
     const target = event.target;
     if (target instanceof Node && (root === target || root.contains(target))) {
       return;
@@ -122,7 +122,7 @@ const mountFloating = (opts: FloatingOptions): Floating => {
   // covered by the default fullscreenchange listener, which is inert when the
   // root already sits on the right host.
   const onReseat = (): void => {
-    if (released) return;
+    if (isReleased) return;
     const next = hostFor(opts);
     if (root.parentElement !== next) next.appendChild(root);
     position();
@@ -142,11 +142,11 @@ const mountFloating = (opts: FloatingOptions): Floating => {
 
   return {
     repin: () => {
-      if (!released) position();
+      if (!isReleased) position();
     },
     dispose: () => {
-      if (released) return;
-      released = true;
+      if (isReleased) return;
+      isReleased = true;
       // A teardown is a list of things that must ALL happen: one throwing
       // cleanup (a listener whose target is already gone) must not leave the
       // rest bound or the portal root registered.

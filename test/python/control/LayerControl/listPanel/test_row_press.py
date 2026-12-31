@@ -18,8 +18,9 @@ import folium
 from conftest import _js, load_geojson, make_browser_page, panel_ready, use_page
 
 from foliplus import LayerControl
+from foliplus.control.LayerControl._role import LayerRole
 
-_ROW = '.foliplus-layer-item[data-layer-type="overlay"]'
+_ROW = f'.foliplus-layer-item[data-layer-type="{LayerRole.OVERLAY}"]'
 _PANEL = ".foliplus-style-panel"
 _READ = _js("LayerControl/read_row_hover_carveout")
 

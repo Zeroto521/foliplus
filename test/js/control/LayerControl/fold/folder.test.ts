@@ -1,3 +1,4 @@
+import { asInvalidInput } from "#test/fixture.js";
 import { describe, expect, it } from "vitest";
 import type { FolderDefaults } from "#foliplus/config-schema.js";
 import {
@@ -26,7 +27,7 @@ describe("pruneFolderFolds", () => {
         "folder:base:water": { kind: "folder", parent: null, rank: "a1" },
         "layer:rd1": { kind: "layer", parent: "folder:overlay:roads", rank: "a0" },
       },
-    } as unknown as Parameters<typeof pruneFolderFolds>[1];
+    } as Parameters<typeof pruneFolderFolds>[1];
     expect(
       pruneFolderFolds(
         {
@@ -49,7 +50,7 @@ describe("pruneFolderFolds", () => {
       nodes: {
         "folder:overlay:roads": { kind: "folder", parent: null, rank: "a0" },
       },
-    } as unknown as Parameters<typeof pruneFolderFolds>[1];
+    } as Parameters<typeof pruneFolderFolds>[1];
     expect(pruneFolderFolds({ "folder:overlay:Roads ": true }, doc)).toEqual({
       "folder:overlay:roads": true,
     });
@@ -58,7 +59,7 @@ describe("pruneFolderFolds", () => {
   it("drops a malformed folder key instead of throwing", () => {
     const doc = {
       nodes: {},
-    } as unknown as Parameters<typeof pruneFolderFolds>[1];
+    };
     expect(pruneFolderFolds({ "folder:broken": true }, doc)).toEqual({});
   });
 
@@ -69,7 +70,7 @@ describe("pruneFolderFolds", () => {
       nodes: {
         "folder:overlay:x": { kind: "folder", parent: null, rank: "a0" },
       },
-    } as unknown as Parameters<typeof pruneFolderFolds>[1];
+    } as Parameters<typeof pruneFolderFolds>[1];
     expect(pruneFolderFolds({ "garbageoverlay:x": true }, doc)).toEqual({});
   });
 
@@ -81,7 +82,7 @@ describe("pruneFolderFolds", () => {
         "folder:broken": { kind: "folder", parent: null, rank: "a0" },
         "folder:broke:broken": { kind: "folder", parent: null, rank: "a1" },
       },
-    } as unknown as Parameters<typeof pruneFolderFolds>[1];
+    } as Parameters<typeof pruneFolderFolds>[1];
     expect(pruneFolderFolds({ "folder:broken": true }, doc)).toEqual({});
   });
 });
@@ -137,7 +138,7 @@ describe("authorFoldedKeys", () => {
 
   it("skips entries with a non-string name (tolerant derivation)", () => {
     const keys = authorFoldedKeys({
-      overlay: [{ name: 123 as unknown as string, isFolded: true }],
+      overlay: [{ name: asInvalidInput<string>(123), isFolded: true }],
       base: [],
     });
     expect(keys.size).toBe(0);
@@ -145,13 +146,10 @@ describe("authorFoldedKeys", () => {
 
   it("skips null / non-array entries and unknown role keys (tolerant derivation)", () => {
     const keys = authorFoldedKeys({
-      overlay: [
-        null as unknown as { name: string; isFolded?: boolean },
-        { name: "边界", isFolded: true },
-      ],
+      overlay: [null, { name: "边界", isFolded: true }],
       base: [],
       unknownRole: [{ name: "幽灵", isFolded: true }],
-    } as unknown as FolderDefaults);
+    } as FolderDefaults);
     expect(keys).toEqual(new Set(["folder:overlay:边界"]));
   });
 
@@ -160,9 +158,9 @@ describe("authorFoldedKeys", () => {
   // wholesale rather than iterated as if it were entries.
   it("skips a role section that is not an array (tolerant derivation)", () => {
     const keys = authorFoldedKeys({
-      overlay: "业务数据" as unknown as { name: string; isFolded?: boolean }[],
+      overlay: asInvalidInput<{ name: string; isFolded?: boolean }[]>("业务数据"),
       base: [{ name: "底图", isFolded: true }],
-    } as unknown as FolderDefaults);
+    });
     expect(keys).toEqual(new Set(["folder:base:底图"]));
   });
 });

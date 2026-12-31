@@ -15,6 +15,7 @@
 // commit) access to the instance without re-rendering the row.
 import { ariaBool } from "../aria.js";
 import { SLIDER_CLASS } from "../className/slider.js";
+import { KEY } from "../key.js";
 import { clamp } from "../math.js";
 import type { SliderCurrent, SliderMark, SliderOptions, SliderValue } from "../type.js";
 import {
@@ -945,28 +946,28 @@ class Slider {
       // in RTL the left arrow raises the value. Vertical keys and Home/End
       // keep the value semantics: up adds, down subtracts, Home is the
       // minimum and End the maximum.
-      case "ArrowLeft":
+      case KEY.ARROW_LEFT:
         delta = this.rtl ? step : -step;
         break;
-      case "ArrowRight":
+      case KEY.ARROW_RIGHT:
         delta = this.rtl ? -step : step;
         break;
-      case "ArrowDown":
+      case KEY.ARROW_DOWN:
         delta = -step;
         break;
-      case "ArrowUp":
+      case KEY.ARROW_UP:
         delta = step;
         break;
-      case "PageDown":
+      case KEY.PAGE_DOWN:
         delta = -page;
         break;
-      case "PageUp":
+      case KEY.PAGE_UP:
         delta = page;
         break;
-      case "Home":
+      case KEY.HOME:
         delta = min - this.values[index];
         break;
-      case "End":
+      case KEY.END:
         delta = max - this.values[index];
         break;
       default:
@@ -1041,7 +1042,7 @@ class Slider {
   private hideBubble(index?: number, immediate = false): void {
     const anchors =
       index === undefined
-        ? [...this.bubbleAnchors, ...this.thumbs.filter(t => isParkedBubble(t))]
+        ? [...this.bubbleAnchors, ...this.thumbs.filter(thumb => isParkedBubble(thumb))]
         : [this.thumbs[index]];
     if (this.bubbleFrame) {
       cancelAnimationFrame(this.bubbleFrame);

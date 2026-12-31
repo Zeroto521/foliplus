@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/listPanel/railAdapter — DOM contract for the rail reducer adapter.
+import { asDouble } from "#test/fixture.js";
 import { attachedPanel, initFixture } from "../fixture.js";
 import {
   folderFixture,
@@ -592,13 +593,13 @@ describe("rail adapter remaining branch coverage", () => {
   it("derives the panel-focus owner from a filter surface", () => {
     const { ui } = twoRows();
     const row = rowOf(ui, "a");
-    const state = {
+    const state = asDouble<FilterPanelState>({
       item: row,
       panel: document.createElement("div"),
       layerId: "a",
       view: { dimensions: [] },
       writing: false,
-    } as unknown as FilterPanelState;
+    });
     openSurface(ui, { kind: "filter", state });
     syncRailState(ui);
     expect(row.getAttribute(RAIL_ATTRIBUTE.RAISED)).toBe("true");

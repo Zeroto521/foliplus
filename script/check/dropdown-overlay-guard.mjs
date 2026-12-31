@@ -92,11 +92,11 @@ const isCreateDropdownCall = node => {
 };
 
 /** Whether an object literal has an `overlay` property assignment. */
-const hasOverlayProperty = obj =>
+const hasOverlayProperty = node =>
   // Caller narrows to an object literal before invoking, so properties is
   // always present; the direct .some() keeps the contract without a dead
   // optional-chain fallback branch.
-  obj.properties.some(p => {
+  node.properties.some(p => {
     if (ts.isPropertyAssignment(p)) {
       const name = p.name;
       return ts.isIdentifier(name) && name.text === "overlay";

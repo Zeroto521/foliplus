@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/index.defaults — delegated reset against component defaults.
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { findItem, initFixture } from "../fixture.js";
 import { keepBubble, restoreBubble } from "./index.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -36,9 +37,9 @@ describe("LayerUI style panel", () => {
     // section's right to render — the two dials the old `hasLabel` gate
     // read from a single place.
     const li = manager.layerRegistry.get("overlay1")!;
-    const surface = manager.surfaceFor(li) as unknown as {
-      capabilities: Record<string, unknown>;
-    };
+    const surface = asDouble<{ capabilities: Record<string, unknown> }>(
+      manager.surfaceFor(li),
+    );
     surface.capabilities = { ...surface.capabilities, label: "pane" };
   });
 
@@ -77,10 +78,7 @@ describe("LayerUI style panel", () => {
     expect(collideToggle.checked).toBe(true);
 
     currentCollide = false;
-    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-changed",
-      { id: "heat1" },
-    );
+    manager.events.emit("foliplus:layer:style-changed", { id: "heat1" });
 
     expect(collideToggle.checked).toBe(false);
   });
@@ -286,7 +284,7 @@ describe("LayerUI style panel", () => {
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
-      styleProvider: (() => undefined) as unknown as () => Record<string, unknown>,
+      styleProvider: asDouble<() => Record<string, unknown>>(() => undefined),
       styleApply: apply,
       styleDefaultsProvider: () => ({ labelShow: true }),
     });
@@ -309,10 +307,7 @@ describe("LayerUI style panel", () => {
     expect(btn.disabled).toBe(true);
 
     vi.spyOn(manager.layerRegistry, "get").mockReturnValue(undefined);
-    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-changed",
-      { id: "overlay1" },
-    );
+    manager.events.emit("foliplus:layer:style-changed", { id: "overlay1" });
 
     expect(btn.disabled).toBe(true);
   });
@@ -343,7 +338,7 @@ describe("LayerUI style panel", () => {
       styleApply: apply,
       styleDefaultsProvider: () => ({
         labelShow: true,
-        zoom: 1 as unknown as number[],
+        zoom: 1,
       }),
     });
     const scalar = findItem(ui, "heat2");
@@ -458,7 +453,7 @@ describe("LayerUI style panel", () => {
       canvas: document.createElement("canvas"),
       styleProvider: () => ({ labelShow: true }),
       styleApply: apply,
-      styleDefaultsProvider: () => undefined as unknown as Record<string, unknown>,
+      styleDefaultsProvider: () => asInvalidInput<Record<string, unknown>>(undefined),
     });
     const item = findItem(ui, "heat1");
     ui.openStylePanel("heat1");
@@ -491,10 +486,7 @@ describe("LayerUI style panel", () => {
     expect(toggle.checked).toBe(true);
 
     currentLabelShow = false;
-    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-changed",
-      { id: "other-layer" },
-    );
+    manager.events.emit("foliplus:layer:style-changed", { id: "other-layer" });
 
     expect(toggle.checked).toBe(true);
   });
@@ -520,10 +512,7 @@ describe("LayerUI style panel", () => {
     expect(toggle.checked).toBe(true);
 
     provide = () => undefined;
-    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-changed",
-      { id: "heat1" },
-    );
+    manager.events.emit("foliplus:layer:style-changed", { id: "heat1" });
 
     expect(toggle.checked).toBe(true);
   });
@@ -647,10 +636,7 @@ describe("LayerUI style panel", () => {
     expect(formatSelect.value).toBe("comma");
 
     currentFormat = 99;
-    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-changed",
-      { id: "heat1" },
-    );
+    manager.events.emit("foliplus:layer:style-changed", { id: "heat1" });
 
     expect(formatSelect.value).toBe("auto");
   });

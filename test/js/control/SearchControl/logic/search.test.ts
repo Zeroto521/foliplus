@@ -1,3 +1,4 @@
+import { asDouble } from "#test/fixture.js";
 import { flushMacrotask } from "#test/helper/flush.js";
 import { jsonResponse } from "#test/hostDouble.fixture.js";
 import { ctx } from "./history.fixture.js";
@@ -402,7 +403,7 @@ describe("searchAddress", () => {
     vi.mocked(window.foliplus.geocode).mockResolvedValue({
       lat: 30.2,
       lng: 120.5,
-      displayName: null as unknown as string,
+      displayName: null,
     });
     const ctrl: any = {
       ...ctx(),
@@ -1268,7 +1269,7 @@ describe("fetchSuggestions: render behavior", () => {
     const item = ctrl.panelWrap.querySelector("[data-index='0']");
     expect(item).not.toBeNull();
     const evt = { stopPropagation: vi.fn(), preventDefault: vi.fn() };
-    (item as HTMLElement).onmousedown!(evt as unknown as MouseEvent);
+    (item as HTMLElement).onmousedown!(asDouble<MouseEvent>(evt));
     expect(evt.stopPropagation).toHaveBeenCalled();
     expect(evt.preventDefault).toHaveBeenCalled();
     expect(ctrl.marker).not.toBeNull();
@@ -1473,7 +1474,7 @@ describe("mode-lock guard: suggestion click when a mode is held", () => {
     // Now hold a mode and click — the click should be blocked.
     ensureModes(window.map).setMode("MeasureControl", "distance");
     const evt = { stopPropagation: vi.fn(), preventDefault: vi.fn() };
-    (item as HTMLElement).onmousedown!(evt as unknown as MouseEvent);
+    (item as HTMLElement).onmousedown!(asDouble<MouseEvent>(evt));
     // Panel stays open — blocked click must not remove it.
     expect(ctrl.panelWrap).not.toBeNull();
     // No marker placed, no history recorded.

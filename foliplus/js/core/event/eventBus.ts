@@ -334,8 +334,8 @@ class EventBus {
     // Symptom signal, not an error: a legitimate notification emitted inside a
     // producer's transaction can cross this depth too. It is logged once per
     // bus so the shape is visible without flooding the console.
-    if (this.depth > 3 && !this.reentryWarned) {
-      this.reentryWarned = true;
+    if (this.depth > 3 && !this.isReentryWarned) {
+      this.isReentryWarned = true;
       log.warn(
         "dispatch nested more than 3 deep — a handler is synchronously emitting inside a handler; see the reentrancy rule in the EventBus header",
       );
@@ -562,7 +562,7 @@ class EventBus {
   /** Nested-delivery depth (see the reentrancy rule in the header), warned once
    *  per bus so a broken handler cannot flood the console. */
   private depth = 0;
-  private reentryWarned = false;
+  private isReentryWarned = false;
 
   /** Drop every listener and in-flight token. Called by ensureEvents on map
    *  unload — a removed map cannot keep feeding deliveries, and the destroyed

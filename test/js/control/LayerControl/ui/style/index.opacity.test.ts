@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/index.opacity — the opacity row and basemap hatch sync.
+import { asDouble } from "#test/fixture.js";
 import { findItem, initFixture } from "../fixture.js";
 import { fillPct, keepBubble, restoreBubble } from "./index.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -35,9 +36,9 @@ describe("LayerUI style panel", () => {
     // section's right to render — the two dials the old `hasLabel` gate
     // read from a single place.
     const li = manager.layerRegistry.get("overlay1")!;
-    const surface = manager.surfaceFor(li) as unknown as {
-      capabilities: Record<string, unknown>;
-    };
+    const surface = asDouble<{ capabilities: Record<string, unknown> }>(
+      manager.surfaceFor(li),
+    );
     surface.capabilities = { ...surface.capabilities, label: "pane" };
   });
 
@@ -100,12 +101,9 @@ describe("LayerUI style panel", () => {
     // syncNoBasemap. Overlay opacity is unrelated, so a base-vs-overlay
     // toggle must be observable.
     const toggleSpy = vi.fn();
-    vi.spyOn(ui.c.map, "getContainer").mockImplementation(
-      () =>
-        ({
-          classList: { toggle: toggleSpy, remove: vi.fn() },
-        }) as unknown as HTMLElement,
-    );
+    vi.spyOn(ui.c.map, "getContainer").mockImplementation(() => ({
+      classList: { toggle: toggleSpy, remove: vi.fn() },
+    }));
     try {
       const item = findItem(ui, "base1");
       ui.openStylePanel("base1");
@@ -130,12 +128,9 @@ describe("LayerUI style panel", () => {
 
   it("commitOpacityPct skips the hatch sync for overlays", () => {
     const toggleSpy = vi.fn();
-    vi.spyOn(ui.c.map, "getContainer").mockImplementation(
-      () =>
-        ({
-          classList: { toggle: toggleSpy, remove: vi.fn() },
-        }) as unknown as HTMLElement,
-    );
+    vi.spyOn(ui.c.map, "getContainer").mockImplementation(() => ({
+      classList: { toggle: toggleSpy, remove: vi.fn() },
+    }));
     try {
       const item = findItem(ui, "overlay1");
       ui.openStylePanel("overlay1");
@@ -156,12 +151,9 @@ describe("LayerUI style panel", () => {
     // Resetting a basemap that was at 0 back to 1 flips the hatch off.
     // Same invariant as commitOpacityPct: base → sync, overlay → skip.
     const toggleSpy = vi.fn();
-    vi.spyOn(ui.c.map, "getContainer").mockImplementation(
-      () =>
-        ({
-          classList: { toggle: toggleSpy, remove: vi.fn() },
-        }) as unknown as HTMLElement,
-    );
+    vi.spyOn(ui.c.map, "getContainer").mockImplementation(() => ({
+      classList: { toggle: toggleSpy, remove: vi.fn() },
+    }));
     try {
       const li = manager.layerRegistry.get("base1")!;
       setIntent(ui, "base1", "opacity", 0);
@@ -178,12 +170,9 @@ describe("LayerUI style panel", () => {
 
   it("resetLayerOpacity skips the hatch sync for overlays", () => {
     const toggleSpy = vi.fn();
-    vi.spyOn(ui.c.map, "getContainer").mockImplementation(
-      () =>
-        ({
-          classList: { toggle: toggleSpy, remove: vi.fn() },
-        }) as unknown as HTMLElement,
-    );
+    vi.spyOn(ui.c.map, "getContainer").mockImplementation(() => ({
+      classList: { toggle: toggleSpy, remove: vi.fn() },
+    }));
     try {
       const li = manager.layerRegistry.get("overlay1")!;
       setIntent(ui, "overlay1", "opacity", 0);
@@ -271,9 +260,9 @@ describe("LayerUI style panel", () => {
     // but this test pins the OPACITY carrier — the Label section stands in
     // for "a panel exists at all", so declare the label bit by hand.
     const clusterLi = manager.layerRegistry.get("cluster2")!;
-    const clusterSurface = manager.surfaceFor(clusterLi) as unknown as {
-      capabilities: Record<string, unknown>;
-    };
+    const clusterSurface = asDouble<{ capabilities: Record<string, unknown> }>(
+      manager.surfaceFor(clusterLi),
+    );
     clusterSurface.capabilities = {
       ...clusterSurface.capabilities,
       label: "pane",

@@ -55,7 +55,7 @@ const subscribe = <K extends keyof EventPayloadMap>(
 ): (() => void) => {
   const bus = ensureEvents(map);
   const pending = new Map<string, Delivery<K>>();
-  let stopped = false;
+  let isStopped = false;
 
   const accepts = (payload: EventPayloadMap[K], event: K): boolean =>
     selector.match === undefined || selector.match(payload, event);
@@ -71,8 +71,8 @@ const subscribe = <K extends keyof EventPayloadMap>(
 
   const offs: Array<() => void> = [];
   const teardown = (): void => {
-    if (stopped) return;
-    stopped = true;
+    if (isStopped) return;
+    isStopped = true;
     for (const off of offs) off();
     offs.length = 0;
     schedule.cancel();
@@ -85,7 +85,7 @@ const subscribe = <K extends keyof EventPayloadMap>(
       bus.on(
         event as string,
         (payload?: unknown, meta?: EventMeta) => {
-          if (stopped) return;
+          if (isStopped) return;
           if (!accepts(payload as EventPayloadMap[K], event)) return;
           const id = idOf(payload);
           const key =

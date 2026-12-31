@@ -16,8 +16,7 @@ import {
   changeChannelOf,
 } from "#core/layer/index.js";
 
-const entry = (id = "a"): LayerRecord =>
-  ({ id, kind: "vector" }) as unknown as LayerRecord;
+const entry = (id = "a"): LayerRecord => ({ id, kind: "vector" }) as LayerRecord;
 
 const commit = (overrides: Partial<VisibilityCommit> = {}): VisibilityCommit => ({
   id: "a",

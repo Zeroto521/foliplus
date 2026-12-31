@@ -1,15 +1,16 @@
 // test/js/control/LayerControl/domain/filterCache.test.ts
+import { asDouble } from "#test/fixture.js";
 import { describe, expect, it } from "vitest";
 import type { LayerFilterFeatures } from "#core/layer/index.js";
 import { FilterCache } from "#control/LayerControl/domain/filterCache.js";
 
 const snapshot = (total: number): LayerFilterFeatures =>
-  ({
+  asDouble<LayerFilterFeatures>({
     features: [],
     numericFields: [],
     enumFields: [],
     total,
-  }) as unknown as LayerFilterFeatures;
+  });
 
 describe("FilterCache", () => {
   it("starts at revision 0 with no snapshot", () => {

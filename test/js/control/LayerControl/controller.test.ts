@@ -85,7 +85,7 @@ describe("bringToFront patch refcounting", () => {
     const base = proto.bringToFront;
     const { release } = withBringToFrontPatch(() => {});
     try {
-      const guarded = proto.bringToFront as unknown as (this: unknown) => unknown;
+      const guarded = proto.bringToFront;
       // _path missing / detached → no-op, returns this
       expect(() => guarded.call({})).not.toThrow();
       expect(() => guarded.call({ _path: null })).not.toThrow();
@@ -191,7 +191,7 @@ describe("LayerController", () => {
       syncToggleAll: vi.fn(),
       intentStore: makeStore(),
       saveState: () => saveState(m.ui!),
-    }) as unknown as LayerUI;
+    }) as LayerUI;
 
     expect(m.unregisterLayer("keepcfg")).toBe(true);
     expect(m.label.hasConfig("keepcfg")).toBe(true);
@@ -399,7 +399,7 @@ describe("LayerController", () => {
     // to be the controller itself, so a runtime holder could still reach
     // ui/domain/orderDoc/init/destroy. The facade makes the type and the
     // runtime the same boundary; layerapi-contract pins the full key set.
-    const api = map.foliplus.layerApi as unknown as Record<string, unknown>;
+    const api = map.foliplus.layerApi;
     expect(api).not.toBe(manager);
     for (const internal of [
       "ui",

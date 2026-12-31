@@ -61,7 +61,7 @@ def range_atom(
             f"{owner}: filter= needs the aggregation field it binds to — pass "
             f"field='<column>' (a value aggregation, not agg='count')."
         )
-    unknown = sorted(str(key) for key in raw if not FilterKey.is_range_key(key))
+    unknown = sorted(str(key) for key in raw if not FilterKey.is_bound_key(key))
     if unknown:
         key_list = ",".join(unknown)
         reject(
@@ -70,26 +70,27 @@ def range_atom(
             f"unknown-key:{key_list}",
         )
         return None
-    if FilterKey.MIN not in raw or FilterKey.MAX not in raw:
+    if sum(FilterKey.is_bound_key(key) for key in raw) != 2:
         reject(
             f"{owner}: filter= needs both 'min' and 'max'; "
             f"got key(s) {sorted(str(key) for key in raw)}; ignored",
             "missing-bound",
         )
         return None
-    for key in (FilterKey.MIN, FilterKey.MAX):
-        value = raw[key]
-        if (
-            isinstance(value, bool)
-            or not isinstance(value, numbers.Real)
-            or not math.isfinite(value)
-        ):
-            reject(
-                f"{owner}: filter['{key}'] must be a finite number; "
-                f"got {value!r}; ignored",
-                f"non-finite:{key}",
-            )
-            return None
+    for key in raw:
+        if FilterKey.is_bound_key(key):
+            value = raw[key]
+            if (
+                isinstance(value, bool)
+                or not isinstance(value, numbers.Real)
+                or not math.isfinite(value)
+            ):
+                reject(
+                    f"{owner}: filter['{key}'] must be a finite number; "
+                    f"got {value!r}; ignored",
+                    f"non-finite:{key}",
+                )
+                return None
     low, high = raw[FilterKey.MIN], raw[FilterKey.MAX]
     if low > high:
         reject(f"{owner}: filter= is inverted (min > max); ignored", "inverted")
@@ -273,7 +274,7 @@ def normalize_layer_filter(
             key
             for key in raw
             if key not in {FilterKey.FIELD, FilterKey.VALUES}
-            and not FilterKey.is_range_key(key)
+            and not FilterKey.is_bound_key(key)
         ),
         key=repr,
     )
@@ -284,7 +285,7 @@ def normalize_layer_filter(
         )
         return None
     if FilterKey.VALUES in raw:
-        if FilterKey.MIN in raw or FilterKey.MAX in raw:
+        if any(FilterKey.is_bound_key(key) for key in raw):
             reject("with both 'values' and min/max; choose one form", "both-forms")
             return None
         raw_values = raw[FilterKey.VALUES]
@@ -295,11 +296,11 @@ def normalize_layer_filter(
             )
             return None
         return enum_atom(raw_values, owner, field, reject=reject)
-    if FilterKey.MIN not in raw or FilterKey.MAX not in raw:
+    if sum(FilterKey.is_bound_key(key) for key in raw) != 2:
         reject("needing both 'min' and 'max' (range) or 'values' (enum)", "form")
         return None
     return range_atom(
-        {key: raw[key] for key in (FilterKey.MIN, FilterKey.MAX)},
+        {key: raw[key] for key in raw if FilterKey.is_bound_key(key)},
         owner,
         field,
         reject=reject,

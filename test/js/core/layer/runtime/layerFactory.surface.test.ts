@@ -1,3 +1,4 @@
+import { asDouble } from "#test/fixture.js";
 import {
   factory,
   map,
@@ -148,9 +149,7 @@ describe("LayerFactory", () => {
     it("throws when the browser cannot provide a 2d context", () => {
       // Same guard the canvas branch carries: fail loudly at construction
       // rather than return a surface whose fill silently never happens.
-      HTMLCanvasElement.prototype.getContext = vi.fn(
-        () => null,
-      ) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = vi.fn(() => null);
       expect(() =>
         factory.createSurface({
           id: "solid",
@@ -386,11 +385,15 @@ describe("LayerFactory", () => {
 
     it("setColor repaints and the handle reports the live fill", () => {
       const fillRect = vi.fn();
-      HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
-        setTransform: vi.fn(),
-        clearRect: vi.fn(),
-        fillRect,
-      })) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = asDouble<
+        typeof HTMLCanvasElement.prototype.getContext
+      >(
+        vi.fn(() => ({
+          setTransform: vi.fn(),
+          clearRect: vi.fn(),
+          fillRect,
+        })),
+      );
 
       const h = make("solid");
       const paintedAtConstruction = fillRect.mock.calls.length;

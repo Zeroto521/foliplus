@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/list.folder — folder rows, tree connectors and role fold.
+import { asDouble } from "#test/fixture.js";
 import { repoPath } from "#test/path.js";
 import { initFixture } from "../fixture.js";
 import { readFileSync } from "node:fs";
@@ -806,7 +807,7 @@ describe("ui/list folder rows, tree connectors and role fold", () => {
       order: { overlay: ["roads"] },
       members: {},
     };
-    const ui = {
+    const ui = asDouble<LayerUI>({
       c: {
         folderView: layout,
         layers: [
@@ -820,7 +821,7 @@ describe("ui/list folder rows, tree connectors and role fold", () => {
               : { id: "rd1", role: "overlay", folder: "roads" },
         },
       },
-    } as unknown as LayerUI;
+    });
     // rd1 owns the "roads" key, so it is not empty even though the ghost layer
     // misses its registry entry (the info-null branch returns false and does
     // not erase the folder's live member).
@@ -871,13 +872,13 @@ describe("ui/list folder rows, tree connectors and role fold", () => {
       order: { overlay: [], base: [] },
       members: {},
     };
-    const ui = {
+    const ui = asDouble<LayerUI>({
       c: {
         folderView: layout,
         layers: [],
         layerRegistry: { get: () => undefined },
       },
-    } as unknown as LayerUI;
+    });
     expect(emptyFolderKeys(ui, "overlay")).toEqual([]);
   });
 

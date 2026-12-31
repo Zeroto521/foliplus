@@ -112,7 +112,7 @@ describe("LayerApi view contract", () => {
     // A row is shared by the cached projection and the getLayer lookup: an
     // external cast must not be able to replace its path in place.
     expect(() => {
-      (row as unknown as { path: string[] }).path = ["polluted"];
+      asDouble<{ path: string[] }>(row).path = ["polluted"];
     }).toThrow(TypeError);
     expect(manager.view().rows.find(r => r.id === row.id)!.path).not.toContain(
       "polluted",
@@ -125,14 +125,14 @@ describe("LayerApi view contract", () => {
     const view = manager.view();
     expect(Object.isFrozen(view)).toBe(true);
     expect(() => {
-      (view as unknown as { version: number }).version = 99;
+      (view as { version: number }).version = 99;
     }).toThrow(TypeError);
     expect(manager.view().version).not.toBe(99);
     const row = view.rows.find(r => r.id !== undefined)!;
     const layer = manager.getLayer(row.id!)!;
     expect(Object.isFrozen(layer)).toBe(true);
     expect(() => {
-      (layer as unknown as { name: string }).name = "polluted";
+      (layer as { name: string }).name = "polluted";
     }).toThrow(TypeError);
     expect(manager.getLayer(row.id!)!.name).toBe(row.name);
   });
@@ -228,12 +228,12 @@ describe("LayerApi view contract", () => {
     // The version dedupe lives in the core-owned channel; reach it directly so
     // a same-version pass cannot be mistaken for a no-op apply (which never
     // reaches the channel at all).
-    const channel = manager as unknown as {
+    const channel = asDouble<{
       viewChanges: {
         lastPublishedVersion: number;
         publish: (version: number, hints: readonly unknown[]) => void;
       };
-    };
+    }>(manager);
     const { viewChanges } = channel;
     // The fixture already published during init; reset the dedupe marker so
     // the first direct call is the publish and the second hits the same-version

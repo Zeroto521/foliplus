@@ -2,7 +2,7 @@ import {
   type LayerSeed,
   createController,
 } from "#test/control/LayerControl/controller.fixture.js";
-import { asInvalidInput } from "#test/fixture.js";
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import {
   TEST_ENV,
   attachedPanel,
@@ -91,7 +91,7 @@ const fixture = () => {
     options: { maxZoom: 18 },
     _paneRenderers: {},
     attributionControl: { _attributions: {}, _update: vi.fn() },
-  } as unknown as FixtureMap & Record<string, unknown>;
+  };
 
   const layers = [
     { id: "overlay1", name: "Points", role: "overlay", layer: layerFixture() },
@@ -613,7 +613,7 @@ describe("LayerUI.handleChange", () => {
     ) as HTMLInputElement | null;
     if (!cb) throw new Error(`no checkbox for ${id}`);
     cb.checked = checked;
-    ui.handleChange({ target: cb } as unknown as Event);
+    ui.handleChange(asDouble<Event>({ target: cb }));
   };
 
   let map: FixtureMap;
@@ -661,7 +661,7 @@ describe("LayerUI.handleChange", () => {
     const stray = document.createElement("input");
     stray.type = "checkbox";
     stray.checked = false;
-    ui.handleChange({ target: stray } as unknown as Event);
+    ui.handleChange(asDouble<Event>({ target: stray }));
 
     expect(map.addLayer).not.toHaveBeenCalled();
     expect(map.removeLayer).not.toHaveBeenCalled();
@@ -727,7 +727,7 @@ describe("DOM order diverges from registry order", () => {
       _paneRenderers: {},
       options: { maxZoom: 18 },
       attributionControl: { _attributions: {}, _update: vi.fn() },
-    } as unknown as FixtureMap & Record<string, unknown>;
+    };
 
     const layers = [
       { id: "A", name: "Layer A", role: "overlay", layer: layerFixture() },
@@ -809,7 +809,7 @@ describe("DOM order diverges from registry order", () => {
     const layerA = manager.layerRegistry.get("A")!.layer as { options: object };
 
     cb.checked = false;
-    ui.handleChange({ target: cb } as unknown as Event);
+    ui.handleChange(asDouble<Event>({ target: cb }));
 
     expect(ui.intentVisible("A")).toBe(false);
     expect(map.removeLayer).toHaveBeenCalledWith(layerA);
@@ -908,7 +908,7 @@ describe("toggleAll base group", () => {
       _paneRenderers: {},
       options: { maxZoom: 18 },
       attributionControl: { _attributions: {}, _update: vi.fn() },
-    } as unknown as FixtureMap & Record<string, unknown>;
+    };
 
     const layers: LayerSeed[] = [
       { id: "B1", name: "Base 1", role: "base", layer: layerFixture() },
@@ -1008,7 +1008,7 @@ describe("unit helpers", () => {
       data-layer-type="base"
     ></div>
   `;
-    return { uiContainer } as unknown as LayerUI;
+    return asDouble<LayerUI>({ uiContainer });
   };
 
   it("getLayerItems returns every base row, the color row included", () => {
@@ -1060,7 +1060,7 @@ describe("unit helpers", () => {
     // null element.
     const uiContainer = document.createElement("div");
     uiContainer.innerHTML = `<div class="foliplus-layer-toggle-all" data-role="${ROLE.OVERLAY}"></div>`;
-    const ui = {
+    const ui = asDouble<LayerUI>({
       uiContainer,
       c: { layerRegistry: { get: () => undefined } },
       translate: (k: string) => k,
@@ -1068,7 +1068,7 @@ describe("unit helpers", () => {
         foldedRoles: {},
         translate: (k: string) => k,
       },
-    } as unknown as LayerUI;
+    });
 
     expect(() => syncToggleAll(ui, ROLE.OVERLAY)).not.toThrow();
   });
@@ -1078,7 +1078,7 @@ describe("unit helpers", () => {
     // author default rather than crashing.
     const uiContainer = document.createElement("div");
     uiContainer.innerHTML = `<div class="foliplus-layer-toggle-all" data-role="${ROLE.BASE}"><span></span></div>`;
-    const ui = {
+    const ui = asDouble<LayerUI>({
       uiContainer,
       c: {
         orderView: () => ({ entries: { overlay: [], base: [] } }),
@@ -1098,7 +1098,7 @@ describe("unit helpers", () => {
         foldedRoles: {},
         translate: (k: string) => k,
       },
-    } as unknown as LayerUI;
+    });
 
     expect(() => syncNoBasemap(ui)).not.toThrow();
   });
@@ -1121,7 +1121,7 @@ describe("unit helpers", () => {
         opacity === undefined
           ? [{ id: "b1", role: "base", layer }]
           : [{ id: "b1", role: "base", opacity, layer }];
-      const ui = {
+      const ui = asDouble<LayerUI>({
         uiContainer,
         c: {
           orderView: () => ({ entries: { overlay: [], base: [] } }),
@@ -1152,7 +1152,7 @@ describe("unit helpers", () => {
         focusController: { focusingLayerId: null },
         translate: (k: string) => k,
         listPanel: { foldedRoles: {} },
-      } as unknown as LayerUI;
+      });
       return { ui, container };
     };
 
@@ -1195,7 +1195,7 @@ describe("unit helpers", () => {
         <input type="checkbox" />
       </div>
     `;
-    const ui = {
+    const ui = asDouble<LayerUI>({
       uiContainer,
       c: {
         orderView: () => ({ entries: { overlay: [], base: [] } }),
@@ -1208,7 +1208,7 @@ describe("unit helpers", () => {
         foldedRoles: {},
         translate: (k: string) => k,
       },
-    } as unknown as LayerUI;
+    });
 
     expect(() => syncToggleAll(ui, ROLE.OVERLAY)).not.toThrow();
   });
@@ -1343,7 +1343,7 @@ describe("ui/list folder rows (visibility)", () => {
     );
     folderCb.checked = false;
 
-    ui.handleChange({ target: folderCb } as unknown as Event);
+    ui.handleChange(asDouble<Event>({ target: folderCb }));
 
     expect(getIntent(ui, "rd1", "visible")).toBe(false);
   });
@@ -1464,7 +1464,7 @@ describe("ui/list folder rows (visibility)", () => {
       `.${CONST.CLASSES.FOLDER_ROW} input[type=checkbox]`,
     ) as HTMLInputElement;
     folderCb.checked = false;
-    ui.handleChange({ target: folderCb } as unknown as Event);
+    ui.handleChange(asDouble<Event>({ target: folderCb }));
     const member1 = ui.uiContainer!.querySelector(
       '[data-layer-id="rd1"] input[type=checkbox]',
     ) as HTMLInputElement;
@@ -1478,7 +1478,7 @@ describe("ui/list folder rows (visibility)", () => {
       `.${CONST.CLASSES.FOLDER_ROW} input[type=checkbox]`,
     ) as HTMLInputElement;
     folderCb2.checked = true;
-    ui.handleChange({ target: folderCb2 } as unknown as Event);
+    ui.handleChange(asDouble<Event>({ target: folderCb2 }));
     const member3 = ui.uiContainer!.querySelector(
       '[data-layer-id="rd1"] input[type=checkbox]',
     ) as HTMLInputElement;
@@ -1633,8 +1633,8 @@ describe("visibility coverage edges", () => {
     row.setAttribute(CONST.DATA.ROLE, "overlay");
     row.appendChild(cb);
     document.body.appendChild(row);
-    (ui as unknown as { c: { uiContainer: HTMLElement | null } }).c.uiContainer = null;
-    expect(() => ui.handleChange({ target: cb } as unknown as Event)).not.toThrow();
+    ui.c.uiContainer = null;
+    expect(() => ui.handleChange(asDouble<Event>({ target: cb }))).not.toThrow();
   });
 
   it("syncFolderRows skips a folder row that carries no checkbox", () => {
@@ -1683,7 +1683,7 @@ describe("visibility coverage edges", () => {
       `.${CONST.CLASSES.FOLDER_ROW} input[type=checkbox]`,
     ) as HTMLInputElement;
     folderCb.checked = false;
-    ui.handleChange({ target: folderCb } as unknown as Event);
+    ui.handleChange(asDouble<Event>({ target: folderCb }));
     const rd1 = ui.uiContainer!.querySelector(
       '[data-layer-id="rd1"] input[type=checkbox]',
     ) as HTMLInputElement;
@@ -1693,12 +1693,14 @@ describe("visibility coverage edges", () => {
   it("handleChange bails on a non-checkbox target", () => {
     const { ui } = initFixture({});
     expect(() =>
-      ui.handleChange({ target: { tagName: "select", type: "" } } as unknown as Event),
+      ui.handleChange(asDouble<Event>({ target: { tagName: "select", type: "" } })),
     ).not.toThrow();
     expect(() =>
-      ui.handleChange({
-        target: { tagName: "input", type: "radio" },
-      } as unknown as Event),
+      ui.handleChange(
+        asDouble<Event>({
+          target: { tagName: "input", type: "radio" },
+        }),
+      ),
     ).not.toThrow();
   });
 
@@ -1726,7 +1728,7 @@ describe("visibility coverage edges", () => {
     row.setAttribute(CONST.DATA.ROLE, "overlay");
     row.appendChild(cb);
     ui.uiContainer!.appendChild(row);
-    expect(() => ui.handleChange({ target: cb } as unknown as Event)).not.toThrow();
+    expect(() => ui.handleChange(asDouble<Event>({ target: cb }))).not.toThrow();
   });
 });
 

@@ -47,8 +47,7 @@ type BundleArgs = {
   head?: string;
 };
 
-const BundleArgs = (argv: string[] = []): BundleArgs =>
-  parseArgs(argv) as unknown as BundleArgs;
+const BundleArgs = (argv: string[] = []): BundleArgs => parseArgs(argv) as BundleArgs;
 
 const brotli = (s: string) => brotliCompressSync(Buffer.from(s)).length;
 

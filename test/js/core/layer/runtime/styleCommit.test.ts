@@ -1,12 +1,11 @@
 // test/js/core/layer/runtime/styleCommit.test.ts
+import { asDouble } from "#test/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { EVENTS, type EventBus } from "#core/event/index.js";
 import { STYLE_ORIGIN, commitStyle } from "#core/layer/index.js";
 
 const busOf = () =>
-  ({ publish: vi.fn() }) as unknown as EventBus & {
-    publish: ReturnType<typeof vi.fn>;
-  };
+  asDouble<EventBus & { publish: ReturnType<typeof vi.fn> }>({ publish: vi.fn() });
 
 describe("styleCommit", () => {
   it("announces one committed change with its origin", () => {

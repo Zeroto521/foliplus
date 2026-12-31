@@ -8,6 +8,7 @@ import folium
 from conftest import _js, load_geojson, use_page, use_raw_page
 
 from foliplus import ExportControl, LayerControl, ScaleControl
+from foliplus.control.LayerControl._role import LayerRole
 
 from .helper import (
     _install_canvas_hook,
@@ -103,7 +104,7 @@ class TestExportRenderBrowser:
             assert len(api_layers) > 0, f"No layers in API. errors={errors}"
 
             overlay_layers = [
-                l for l in api_layers if l["role"] != "base" and l["visible"]
+                l for l in api_layers if l["role"] != LayerRole.BASE and l["visible"]
             ]
             assert len(overlay_layers) > 0, (
                 f"No visible overlay layers. api={api_layers} errors={errors}"

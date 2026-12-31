@@ -155,7 +155,7 @@ const initOverlay = (m: HeatmapHost, defaults: StyleDefaults) => {
 
 const initEventSubscriptions = (m: HeatmapHost) => {
   // ExportControl publishes BEFORE/EXPORT_FINISHED to request a full-resolution
-  // capture pass: un-clip the render (state.renderAll) so out-of-bounds hexes
+  // capture pass: un-clip the render (state.renderScope) so out-of-bounds hexes
   // recompute, then clip again afterwards.  Named methods rather than
   // arrow literals so the two unsubs stay bound to stable identities and
   // removeExportListener below can release both as one pair.
@@ -225,7 +225,7 @@ const initFilterHost = (m: HeatmapHost) => {
     // committed filter kept.
     counts: () => ({
       kept: m.cache.features?.length ?? 0,
-      total: m.cache.bins?.bins.size ?? 0,
+      total: m.cache.bins?.binMap.size ?? 0,
     }),
     // One revalidation rule for both triggers (field change and snapshot
     // rebuild): a filter bound to a stale effective field is dropped, and a
@@ -239,7 +239,7 @@ const initFilterHost = (m: HeatmapHost) => {
   };
 };
 
-const initMethods = {
+const INIT_METHODS = {
   initCaches,
   initEventSubscriptions,
   initFilterHost,
@@ -248,4 +248,4 @@ const initMethods = {
   initStyleDelegation,
 };
 
-export { initMethods };
+export { INIT_METHODS };

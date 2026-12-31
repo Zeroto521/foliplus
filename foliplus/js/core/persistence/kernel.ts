@@ -108,29 +108,31 @@ class PersistenceKernel {
   private recordHandle<Domains extends DomainMap>(
     state: RecordState,
   ): RecordHandle<Domains> {
-    let disposed = false;
+    let isDisposed = false;
     return {
       key: state.key,
       read: () =>
-        disposed ? null : (readRecordState(state) as Readonly<Partial<Domains>> | null),
+        isDisposed
+          ? null
+          : (readRecordState(state) as Readonly<Partial<Domains>> | null),
       domain: <K extends keyof Domains & string>(
         name: K,
         codec: DomainCodec<Domains[K]>,
         writerTag?: object,
       ): DomainHandle<Domains[K]> => {
-        if (disposed) throw new Error(log.msg(`record "${state.key}" is disposed`));
+        if (isDisposed) throw new Error(log.msg(`record "${state.key}" is disposed`));
         return this.domainHandle<Domains[K]>(state, name, codec, writerTag);
       },
       transaction: run => {
-        if (disposed) return false;
+        if (isDisposed) return false;
         return this.transaction(state, run);
       },
-      flush: () => (disposed ? false : flushQueue(state, true)),
-      drop: () => (disposed ? false : deleteRecordState(state)),
+      flush: () => (isDisposed ? false : flushQueue(state, true)),
+      drop: () => (isDisposed ? false : deleteRecordState(state)),
       stats: () => statsOf(state),
       dispose: () => {
-        if (disposed) return;
-        disposed = true;
+        if (isDisposed) return;
+        isDisposed = true;
         state.refs -= 1;
         if (state.refs > 0) return;
         // Teardown flushes its own dirty state before the registration goes.
@@ -157,7 +159,7 @@ class PersistenceKernel {
     const owner =
       writerTag === undefined ? state.nextOwner++ : writerOwnerOf(state, writerTag);
     registerDomain(state, name, codec, owner);
-    let disposed = false;
+    let isDisposed = false;
     /** Whole-domain writes are legal only while this writer is the one owner:
      *  another writer's pending field writes are invisible to them. */
     const assertWholeDomain = (): void => {
@@ -167,28 +169,28 @@ class PersistenceKernel {
     };
     return {
       name,
-      read: () => (disposed ? undefined : (readDomain(state, name) as D | undefined)),
+      read: () => (isDisposed ? undefined : (readDomain(state, name) as D | undefined)),
       submit: reducer => {
-        if (disposed || state.refs === 0) return;
+        if (isDisposed || state.refs === 0) return;
         assertWholeDomain();
         enqueue(state, name, owner, reducer as (doc: unknown) => unknown);
       },
       submitReplace: reducer => {
-        if (disposed || state.refs === 0) return;
+        if (isDisposed || state.refs === 0) return;
         assertWholeDomain();
         enqueue(state, name, owner, reducer as (doc: unknown) => unknown, "replace");
       },
       submitSync: reducer => {
-        if (disposed || state.refs === 0) return true;
+        if (isDisposed || state.refs === 0) return true;
         assertWholeDomain();
         return submitSyncOp(state, name, owner, reducer as (doc: unknown) => unknown);
       },
       patch: (paths, reducer, mode = "compose") => {
-        if (disposed || state.refs === 0) return;
+        if (isDisposed || state.refs === 0) return;
         enqueue(state, name, owner, reducer as (doc: unknown) => unknown, mode, paths);
       },
       patchSync: (paths, reducer) => {
-        if (disposed || state.refs === 0) return true;
+        if (isDisposed || state.refs === 0) return true;
         return submitSyncOp(
           state,
           name,
@@ -198,8 +200,8 @@ class PersistenceKernel {
         );
       },
       dispose: () => {
-        if (disposed) return;
-        disposed = true;
+        if (isDisposed) return;
+        isDisposed = true;
         retireOwner(state, owner);
         disposeDomain(state, name, owner);
       },
@@ -213,7 +215,7 @@ class PersistenceKernel {
     state: RecordState,
     run: (tx: TransactionHandle) => void,
   ): boolean {
-    if (state.inTransaction) {
+    if (state.isInTransaction) {
       throw new Error(log.msg("nested persistence transaction"));
     }
     // Read-merge-write: pending updates are part of the document this
@@ -259,7 +261,7 @@ class PersistenceKernel {
       restoreOwnership(state, ownershipBefore);
     };
     const reject = (error: unknown): false => {
-      state.inTransaction = false;
+      state.isInTransaction = false;
       rollback();
       reportTransactionFailure(state, error);
       return false;
@@ -296,7 +298,7 @@ class PersistenceKernel {
         };
       },
     };
-    state.inTransaction = true;
+    state.isInTransaction = true;
     try {
       run(tx);
     } catch (error) {
@@ -354,7 +356,7 @@ class PersistenceKernel {
         return reject(error);
       }
     }
-    state.inTransaction = false;
+    state.isInTransaction = false;
     return flushQueue(state, true);
   }
 }

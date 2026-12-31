@@ -31,7 +31,7 @@ vi.hoisted(() => {
 });
 
 // The shared mock window.L is swapped for the real library for this file.
-window.L = L as unknown as typeof window.L;
+window.L = L;
 
 // renderMarkers loads its sprites through the hoisted factory: the module
 // exports are getters, so a plain vi.spyOn on it throws from inside pooledEach.
@@ -972,7 +972,7 @@ describe("ExportRenderer — render passes", () => {
         fontFamily: "FontAwesome",
         color: "#fff",
         opacity: "",
-      } as unknown as CSSStyleDeclaration;
+      } as CSSStyleDeclaration;
       vi.spyOn(window, "getComputedStyle").mockReturnValue(computed);
       const previousFonts = Object.getOwnPropertyDescriptor(document, "fonts");
       Object.defineProperty(document, "fonts", {

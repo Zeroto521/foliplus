@@ -1,4 +1,5 @@
 // test/js/core/layer/command/apply.test.ts — the order-apply pipeline and its five-step port sequence.
+import { asDouble } from "#test/fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   type ApplyPorts,
@@ -12,16 +13,16 @@ const layers = [
   { id: "a", role: "overlay", name: "a" },
   { id: "b", role: "overlay", name: "b" },
   { id: "c", role: "base", name: "c" },
-] as unknown as LayerRecord[];
+] as LayerRecord[];
 
 const doc = (): OrderDoc =>
-  ({
+  asDouble<OrderDoc>({
     nodes: {
       "layer:a": { kind: "layer", rank: "a0", hidden: false },
       "layer:b": { kind: "layer", rank: "a1", hidden: false },
       "layer:c": { kind: "layer", rank: "a2", hidden: false },
     },
-  }) as unknown as OrderDoc;
+  });
 
 const ports = (current: OrderDoc) => {
   const calls: string[] = [];

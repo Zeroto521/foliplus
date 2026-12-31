@@ -239,10 +239,10 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/manager/composition.ts",
-    nearLine: 83,
+    nearLine: 84,
     lineAnchor: 'warnDeclaration: (kind: "layer" | "field", name: string) =>',
     contextAnchor:
-      'invalidateEffectiveField: () => extractMethods.invalidateEffectiveField(host), warnDeclaration: (kind: "layer" | "field", name: string) => extractMethods.warnDeclaration(host, kind, name),',
+      'invalidateEffectiveField: () => EXTRACT_METHODS.invalidateEffectiveField(host), warnDeclaration: (kind: "layer" | "field", name: string) => EXTRACT_METHODS.warnDeclaration(host, kind, name),',
     reason:
       'warnDeclaration(kind: "layer" | "field") — Heatmap declaration kind vocabulary',
   },
@@ -874,8 +874,9 @@ describe("node-record membership tests use own keys", () => {
   // The six dimension read seams add five modules (border exists): 484.
   // core/layer/model/type.ts (record runtime-facing types moved to the model): 485.
   // The model util helper was inlined into core/layer/model/doc.ts (E) removes one module: 483.
-  // The EVENT_ORIGIN vocabulary adds core/event/origin.ts: 483.
-  const PRODUCTION_FILES = 483;
+  // The merged main module set (origin/main a73f406bd) measures 483; the EVENT_ORIGIN
+  // vocabulary adds core/event/origin.ts: 484.
+  const PRODUCTION_FILES = 484;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact

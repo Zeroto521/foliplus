@@ -1,3 +1,4 @@
+import { asDouble } from "#test/fixture.js";
 import { jsonResponse } from "#test/hostDouble.fixture.js";
 import { loadGeoJSON } from "../fixture.js";
 // Genuine maps: EPSG:3857 passes coordinates through unchanged; the domestic
@@ -355,14 +356,14 @@ describe("custom provider (declarative dict)", () => {
   it("falls back to Nominatim for an invalid custom provider and warns once", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      const broken = {
+      const broken = asDouble<CustomProvider>({
         id: "broken",
         base_url: "https://broken.example.com",
         // negative: a source-shaped normalizer the registry must reject
         // (NormalizerSlot excludes strings by design; the rejection path is
         // what this case exercises).
         normalize: { suggest: "data => data" },
-      } as unknown as CustomProvider;
+      });
       cacheSuggestion(mockMap, "Broken One", 1, 2, "Name", broken);
       cacheSuggestion(mockMap, "Broken Two", 1, 2, "Name", broken);
       const providerWarns = warn.mock.calls.filter(args =>

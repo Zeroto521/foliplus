@@ -1,3 +1,4 @@
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import type { Map as LeafletMap } from "leaflet";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createLocationMarker } from "#core/leaflet/index.js";
@@ -62,13 +63,13 @@ describe("createLocationMarker", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     reverse.mockReset();
-    map = {
+    map = asDouble<LeafletMap>({
       removeLayer: vi.fn(),
       addLayer: vi.fn(),
       // The continuation's liveness gate: a fresh marker is on its map.
       // Tests that exercise removal flip this back off.
       hasLayer: vi.fn(() => true),
-    } as unknown as LeafletMap;
+    });
     window.L.marker = vi.fn(() => ({
       ...mockMarker,
       bindPopup: vi.fn().mockReturnThis(),
@@ -154,7 +155,7 @@ describe("createLocationMarker", () => {
       "Loading...",
       "Lng,Lat:",
       "Address:",
-      undefined as unknown as string,
+      asInvalidInput<string>(undefined),
     );
 
     expect(closeBtn.title).toBe("");
@@ -350,9 +351,7 @@ describe("createLocationMarker", () => {
       }),
     );
     let live = true;
-    (map as unknown as { hasLayer: (m: unknown) => boolean }).hasLayer = vi.fn(
-      () => live,
-    );
+    map.hasLayer = vi.fn(() => live);
     return {
       marker,
       release: async (addr: string) => {

@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from foliplus import _declaration
-from foliplus._declaration.key import FilterKey
+from foliplus._declaration.key import DeclarationKey, FilterKey, ZoomRangeKey
 
 _JS_FOLDER_NAME_MAX_RE = re.compile(r"const FOLDER_NAME_MAX = (\d+);")
 
@@ -45,18 +45,42 @@ def test_key_contains_accepts_value_strings_and_members() -> None:
     assert None not in FilterKey
 
 
-def test_is_range_key_accepts_the_two_bounds_only() -> None:
-    """``is_range_key`` is the range-atom subset membership predicate.
+def test_is_bound_key_accepts_the_two_bounds_only() -> None:
+    """``is_bound_key`` is the range-atom subset membership predicate.
 
     ``key in FilterKey`` now works for a value string on every supported
     version (see ``KeyMeta.__contains__``), but it tests the whole filter
     vocabulary; this predicate is the min/max subset. It must accept a plain
     word and a ``FilterKey`` member alike and reject every other key.
     """
-    assert FilterKey.is_range_key("min")
-    assert FilterKey.is_range_key("max")
-    assert FilterKey.is_range_key(FilterKey.MIN)
-    assert FilterKey.is_range_key(FilterKey.MAX)
-    assert not FilterKey.is_range_key("field")
-    assert not FilterKey.is_range_key("values")
-    assert not FilterKey.is_range_key("bogus")
+    assert FilterKey.is_bound_key("min")
+    assert FilterKey.is_bound_key("max")
+    assert FilterKey.is_bound_key(FilterKey.MIN)
+    assert FilterKey.is_bound_key(FilterKey.MAX)
+    assert not FilterKey.is_bound_key("field")
+    assert not FilterKey.is_bound_key("values")
+    assert not FilterKey.is_bound_key("bogus")
+
+
+def test_bounds_is_the_one_bound_pair_definition() -> None:
+    """``bounds`` is the single definition of the range bound pair.
+
+    ``BoundedKey.bounds`` returns the two bound members a bounded vocabulary
+    declares, so ``FilterKey`` and ``ZoomRangeKey`` share one definition.
+    ``is_bound_key`` and the range call sites all iterate the same predicate,
+    so the pair and the loops can never disagree about which keys are the
+    bounds.
+    """
+    assert FilterKey.bounds() == (FilterKey.MIN, FilterKey.MAX)
+    assert ZoomRangeKey.bounds() == (ZoomRangeKey.MIN, ZoomRangeKey.MAX)
+    # The predicate agrees with the pair it is documented to test.
+    assert all(FilterKey.is_bound_key(key) for key in FilterKey.bounds())
+    assert all(
+        not FilterKey.is_bound_key(key)
+        for key in FilterKey
+        if key not in FilterKey.bounds()
+    )
+    # A non-bounded vocabulary does not inherit the bound methods at all: it
+    # has no bound pair to ask for, and the absence fails loudly on misuse.
+    assert not hasattr(DeclarationKey, "bounds")
+    assert not hasattr(DeclarationKey, "is_bound_key")

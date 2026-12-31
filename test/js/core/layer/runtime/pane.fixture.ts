@@ -1,4 +1,5 @@
 // test/js/core/layer/runtime/pane.fixture — Leaflet stubs and pane fixtures shared by the pane aspects.
+import { asDouble } from "#test/fixture.js";
 import * as RealLeaflet from "leaflet";
 import { vi } from "vitest";
 import type { PaneManager, PaneSpec } from "#core/layer/index.js";
@@ -48,11 +49,11 @@ const makeMap = (
 /** Private-index peek for the destroy end state: the teardown contract needs
  *  the bookkeeping itself empty, and those indexes have no public reader. */
 const internals = (pm: PaneManager) =>
-  pm as unknown as {
+  asDouble<{
     discoveryCache: Map<number, unknown>;
     childOwners: Map<number, number>;
     paneLedger: { size: number };
     generation: number;
-  };
+  }>(pm);
 
 export { internals, makeMap, resetLeafletMocks, specs };

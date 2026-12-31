@@ -92,7 +92,7 @@ const createLabelFixture = (placeLabels: ReturnType<typeof vi.fn>) => {
       off: vi.fn(),
       setLatLng: vi.fn(),
     };
-    return marker as unknown as L.Marker;
+    return marker;
   };
 
   let labelRafQueue: Array<() => void> = [];

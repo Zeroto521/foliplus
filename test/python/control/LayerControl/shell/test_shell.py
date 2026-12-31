@@ -26,6 +26,7 @@ from conftest import (
 from folium import Element
 
 from foliplus import HeatmapControl, LayerControl
+from foliplus.control.LayerControl._role import LayerRole
 
 
 def _rule(css: str, tail: str) -> str:
@@ -184,8 +185,8 @@ class TestLayerControlRendering:
         assert "OSM" in data
         assert "Carto" in data
         assert "Terrain" in data
-        assert sum(1 for d in ctrl._config["data"] if d["role"] == "base") >= 3
-        assert sum(1 for d in ctrl._config["data"] if d["role"] != "base") == 0
+        assert sum(1 for d in ctrl._config["data"] if d["role"] == LayerRole.BASE) >= 3
+        assert sum(1 for d in ctrl._config["data"] if d["role"] != LayerRole.BASE) == 0
 
     def test_base_and_overlay_in_template(self):
         """Both base_layers and overlays appear in the JS template."""
@@ -196,8 +197,8 @@ class TestLayerControlRendering:
         html = render(m)
 
         # JS data should contain both with correct role values
-        assert '"role": "base"' in html
-        assert '"role": "overlay"' in html
+        assert f'"role": "{LayerRole.BASE}"' in html
+        assert f'"role": "{LayerRole.OVERLAY}"' in html
 
     def test_is_base_class_on_base_items(self):
         """Only base map items get the data-layer-type attribute."""
@@ -541,7 +542,7 @@ class TestLayerControlRendering:
             "out-ranks the wash"
         )
         # Base basemap / color picker stay quiet: no cursor glow/white.
-        assert 'data-layer-type="base"' in css, (
+        assert f'data-layer-type="{LayerRole.BASE}"' in css, (
             "base rows must opt out of the cursor recipe"
         )
         # Checked color basemap keeps the wash on hover.

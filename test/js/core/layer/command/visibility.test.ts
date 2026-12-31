@@ -13,8 +13,7 @@ import {
 type CommitPorts = Parameters<typeof commitVisibility>[1];
 type IntentPorts = Parameters<typeof writeVisibilityIntent>[2];
 
-const entry = (id = "a"): LayerRecord =>
-  ({ id, kind: "vector" }) as unknown as LayerRecord;
+const entry = (id = "a"): LayerRecord => ({ id, kind: "vector" }) as LayerRecord;
 
 const carrier = (current: boolean | null, landed = true) => {
   const write = vi.fn(() => landed);

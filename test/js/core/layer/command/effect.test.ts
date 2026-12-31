@@ -1,4 +1,5 @@
 // test/js/core/layer/command/effect.test.ts — the ordered effect handler table.
+import { asDouble } from "#test/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import type { ViewChangeHint } from "#core/event/index.js";
 import { runEffects } from "#core/layer/command/effect.js";
@@ -9,7 +10,7 @@ import type {
   OrderView,
 } from "#core/layer/index.js";
 
-const layers = [{ id: "a", role: "overlay", name: "a" }] as unknown as LayerRecord[];
+const layers = [{ id: "a", role: "overlay", name: "a" }] as LayerRecord[];
 
 const node = (
   over: Partial<{
@@ -22,14 +23,13 @@ const node = (
   }> = {},
 ): unknown => ({ kind: "layer", parent: null, rank: "a0", ...over });
 
-const docWith = (nodes: Record<string, unknown>): OrderDoc =>
-  ({ nodes }) as unknown as OrderDoc;
+const docWith = (nodes: Record<string, unknown>): OrderDoc => ({ nodes }) as OrderDoc;
 
 const docWithFilters = (filters: unknown): OrderDoc =>
-  ({ nodes: {}, filters }) as unknown as OrderDoc;
+  ({ nodes: {}, filters }) as OrderDoc;
 
 const doc = (): OrderDoc =>
-  ({ nodes: { "layer:a": { kind: "layer", rank: "a0" } } }) as unknown as OrderDoc;
+  asDouble<OrderDoc>({ nodes: { "layer:a": { kind: "layer", rank: "a0" } } });
 
 const manyDoc = (count = 17): OrderDoc =>
   ({
@@ -39,10 +39,9 @@ const manyDoc = (count = 17): OrderDoc =>
         { kind: "layer", rank: `r${i}` },
       ]),
     ),
-  }) as unknown as OrderDoc;
+  }) as OrderDoc;
 
-const view = (): OrderView =>
-  ({ rows: {}, z: ["z"], folderView: {} }) as unknown as OrderView;
+const view = (): OrderView => ({ rows: {}, z: ["z"], folderView: {} }) as OrderView;
 
 const ports = (listeners = true, current: OrderDoc = doc()) => {
   const calls: string[] = [];

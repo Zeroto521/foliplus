@@ -23,22 +23,20 @@ const loadRuntime = async (
 };
 
 const resetNamespace = (): void => {
-  delete (window as unknown as { foliplus?: FoliplusGlobal }).foliplus;
+  delete (window as { foliplus?: FoliplusGlobal }).foliplus;
 };
 
 const installErrorHook = (onError: (event: string, error: unknown) => void): void => {
   // Merge onto any existing foliplus object (e.g. a page schema stamp) instead
   // of replacing it — the hook test asserts the schema guard still sees the
   // page fingerprint alongside the diagnostic hook.
-  const w = window as unknown as {
-    foliplus?: Record<string, unknown>;
-  };
+  const w = window;
   w.foliplus = { ...(w.foliplus ?? {}), onError };
 };
 
 /** Stamp the page's schema fingerprint, as the shared header does. */
 const installPageSchema = (fingerprint: string): void => {
-  (window as unknown as { foliplus?: { contractFingerprint?: string } }).foliplus = {
+  window.foliplus = {
     contractFingerprint: fingerprint,
   };
 };

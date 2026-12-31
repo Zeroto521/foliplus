@@ -1,3 +1,4 @@
+import { asInvalidInput } from "#test/fixture.js";
 import { flushMacrotask } from "#test/helper/flush.js";
 import { initMocks, makeEnv, makeManagerMock } from "./setup.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -15,7 +16,7 @@ beforeEach(initMocks);
 
 beforeEach(() => {
   vi.mocked(reverseGeocode).mockReset();
-  vi.mocked(reverseGeocode).mockResolvedValue(null as unknown as string); // negative: null result
+  vi.mocked(reverseGeocode).mockResolvedValue(asInvalidInput<string>(null)); // negative: null result
 });
 
 /** Enable pin drag the way edit-mode entry does: invoke the registered drag

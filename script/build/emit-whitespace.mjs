@@ -89,7 +89,7 @@ const defaultEnv = () => ({
   argv: process.argv.slice(2),
   root: repoRoot(import.meta.url),
   read: path => readFileSync(path, "utf8"),
-  write: (path, data) => writeFileSync(path, data),
+  write: (path, content) => writeFileSync(path, content),
   log: message => console.log(message),
   error: message => console.error(message),
 });

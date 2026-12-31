@@ -4,6 +4,7 @@
 // The two functions are pure: the author default is derived from the CONF.roles
 // payload and the effective resolution prioritises the user override over the
 // author default over the built-in expanded default.
+import { asInvalidInput } from "#test/fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   authorDefaultRoleFolds,
@@ -31,7 +32,7 @@ describe("authorDefaultRoleFolds", () => {
     // The Python normaliser guarantees bool or absent; a hand-built CONF must
     // not leak a non-boolean into the fold state.
     const roles = {
-      overlay: { isFolded: "yes" as unknown as boolean },
+      overlay: { isFolded: asInvalidInput<boolean>("yes") },
       base: { isFolded: false },
     };
     expect(authorDefaultRoleFolds(roles)).toEqual({ base: false });

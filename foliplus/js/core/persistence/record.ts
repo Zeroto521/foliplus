@@ -196,7 +196,7 @@ interface RecordState {
    *  the queue's terminal report. `undefined` when the backend rejected the
    *  write without an exception to preserve. */
   writeError: unknown;
-  inTransaction: boolean;
+  isInTransaction: boolean;
   /** A flush is applying pending ops: nested writes only enqueue, nested
    *  flushes are ignored (no recursion). */
   isApplying: boolean;
@@ -257,7 +257,7 @@ const createRecordState = (
     retries: 0,
     isTerminal: false,
     writeError: undefined,
-    inTransaction: false,
+    isInTransaction: false,
     isApplying: false,
   };
 };

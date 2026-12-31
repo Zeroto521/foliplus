@@ -232,7 +232,7 @@ describe("inferFieldKind", () => {
     // The declaration-lifetime cache means a later streamed value of another
     // type is not re-walked; the first result stands.
     (
-      leaf as unknown as { feature: { properties: Record<string, unknown> } }
+      leaf as { feature: { properties: Record<string, unknown> } }
     ).feature.properties.v = "x";
     expect(inferFieldKind(layer, "v")).toBe("numeric");
   });

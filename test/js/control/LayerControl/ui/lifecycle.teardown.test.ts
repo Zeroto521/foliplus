@@ -187,7 +187,7 @@ describe("LayerUI teardown — the ordered scope", () => {
     ui.unsubscribeCountChange = countOff;
     flushMock.mockClear();
     const flush = flushMock;
-    ui.c.uiContainer = null as unknown as HTMLElement;
+    ui.c.uiContainer = null;
 
     ui.unbindEvents();
 

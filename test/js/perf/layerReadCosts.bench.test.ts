@@ -43,7 +43,7 @@ const controllerWith = (n: number): LayerController => {
     id: `bench-layer-${i}`,
     name: `Bench ${i}`,
     role: "overlay",
-  })) as unknown as LayerRecord[];
+  })) as LayerRecord[];
   const { manager } = createLayerControllerFixture(data);
   return manager;
 };

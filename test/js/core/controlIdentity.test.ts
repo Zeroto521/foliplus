@@ -2,6 +2,7 @@
 // Owner identity: R1 namespace rules, per-map identity, refcounts,
 // tombstones and stale-handle rejection. The registry is exercised through
 // the same handle factory the public map API uses.
+import { asDouble } from "#test/fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   CORE_OWNER_AUTHORITY,
@@ -172,7 +173,7 @@ describe("owner registration lifecycle", () => {
     provideOwnerCapability(map, "probe", factory);
     provideOwnerCapability(map, "probe", factory);
     const registration = registerOwner(map, { namespace: "acme.cap" }, { probe: true });
-    expect((registration as unknown as { probe: { ok: boolean } }).probe).toEqual({
+    expect(asDouble<{ probe: { ok: boolean } }>(registration).probe).toEqual({
       ok: true,
     });
     registration.dispose();

@@ -1,4 +1,4 @@
-import { configFactoryFor } from "#test/fixture.js";
+import { asDouble, configFactoryFor } from "#test/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createControlEnv, defineControl } from "#core/lifecycle/index.js";
 import { registerHintIcon } from "#core/overlay/index.js";
@@ -189,14 +189,14 @@ describe("defineControl — optional spec arms", () => {
 describe("defineControl — owner multiplicity", () => {
   it("defaults a first-party control owner to single", () => {
     const Ctrl = defineControl({ config: makeConfig() });
-    expect((Ctrl as unknown as { ownerMultiplicity: string }).ownerMultiplicity).toBe(
+    expect(asDouble<{ ownerMultiplicity: string }>(Ctrl).ownerMultiplicity).toBe(
       "single",
     );
   });
 
   it("keeps an explicit multi opt-in", () => {
     const Ctrl = defineControl({ config: makeConfig(), multiplicity: "multi" });
-    expect((Ctrl as unknown as { ownerMultiplicity: string }).ownerMultiplicity).toBe(
+    expect(asDouble<{ ownerMultiplicity: string }>(Ctrl).ownerMultiplicity).toBe(
       "multi",
     );
   });

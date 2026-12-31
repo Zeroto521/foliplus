@@ -7,6 +7,7 @@
 // `gate` — the same function `gatedRows` consults. If a gate's required tier
 // ever changes (native vs non-none) without the reader changing with it, this
 // test goes red, so the two cannot drift.
+import { asDouble } from "#test/fixture.js";
 import { repoPath } from "#test/path.js";
 import { initFixture, installLeafletGlobals } from "../fixture.js";
 import { dimensionOf } from "./dimensionLookup.js";
@@ -232,10 +233,9 @@ describe("styleCapability parity with the per-dimension gates", () => {
     // neighbour's slot (or ignored the tier) fails here even though it would
     // still agree with the projection.
     const layerInfo = ui.c.layerRegistry.get("overlay1")!;
-    const caps = ui.c.surfaceFor(layerInfo).capabilities as unknown as Record<
-      string,
-      string
-    >;
+    const caps = asDouble<Record<string, string>>(
+      ui.c.surfaceFor(layerInfo).capabilities,
+    );
     const saved = { ...caps };
     for (const spec of STYLE_DIM_TABLE) {
       const gate = capabilityGate(spec.key as StyleDimKey);
@@ -495,7 +495,7 @@ describe("menu canConfigure equivalence", () => {
     const li = manager.layerRegistry.get("overlay1");
     li!.styleApply = vi.fn();
     const surface = ui.c.surfaceFor(li!);
-    (surface as unknown as { capabilities: Record<string, string> }).capabilities = {
+    asDouble<{ capabilities: Record<string, string> }>(surface).capabilities = {
       opacity: "none",
       zoomRange: "none",
       label: "none",

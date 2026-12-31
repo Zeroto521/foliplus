@@ -1,3 +1,4 @@
+import { asInvalidInput } from "#test/fixture.js";
 import { afterEach, describe, expect, it } from "vitest";
 import { BUTTON_CLASS, PANEL_CLASS } from "#ui/index.js";
 import * as CONST from "#control/ExportControl/const.js";
@@ -295,7 +296,7 @@ describe("detectConcurrency", () => {
     // negative: wrong-typed connection value
     stubConnection("standard", {
       effectiveType: "4g",
-      downlink: "10" as unknown as number,
+      downlink: asInvalidInput<number>("10"),
     });
     expect(CONST.detectConcurrency()).toBe(6);
   });

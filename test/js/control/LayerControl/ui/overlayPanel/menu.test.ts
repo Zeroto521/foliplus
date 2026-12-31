@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/menu — opening and closing the menu, visibility, keyboard and edge cases.
+import { asDouble } from "#test/fixture.js";
 import { attachedPanel, findItem, initFixture } from "../fixture.js";
 import { blockOf, layerMenuCss, sharedMenuCss } from "./menu.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -614,7 +615,7 @@ describe("LayerUI menu", () => {
         bubbles: true,
         cancelable: true,
       });
-      ui.handleKeyDown(event as unknown as KeyboardEvent);
+      ui.handleKeyDown(event);
 
       expect(item.querySelectorAll(".foliplus-layer-more-menu").length).toBe(1);
       expect(toggleSpy).not.toHaveBeenCalled();
@@ -765,7 +766,7 @@ describe("LayerUI menu", () => {
     };
     const published = styleCapability(ui, "overlay1").dims;
     for (const dim of Object.keys(dimCase)) {
-      (surface as unknown as { capabilities: Record<string, unknown> }).capabilities = {
+      asDouble<{ capabilities: Record<string, unknown> }>(surface).capabilities = {
         ...base,
         ...dimCase[dim],
       };
