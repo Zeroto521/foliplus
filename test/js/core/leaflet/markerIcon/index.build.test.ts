@@ -62,7 +62,7 @@ describe("planIconPaint", () => {
   it("scales every source's box and anchor by one rule", () => {
     expect(planIconPaint(input({ declaredSize: 50 })).scale).toEqual({
       factor: 2,
-      declared: true,
+      isDeclared: true,
       size: [50, 82],
       anchor: [25, 82],
     });
@@ -74,14 +74,14 @@ describe("planIconPaint", () => {
   it("keeps the integer no-op and the invalid-size fallback", () => {
     expect(planIconPaint(input({ declaredSize: 25 })).scale).toEqual({
       factor: 1,
-      declared: true,
+      isDeclared: true,
       size: [25, 41],
       anchor: [12, 41],
     });
     for (const bad of [0, -5, Number.NaN]) {
       expect(planIconPaint(input({ declaredSize: bad })).scale, String(bad)).toEqual({
         factor: 1,
-        declared: false,
+        isDeclared: false,
         size: [25, 41],
         anchor: [12, 41],
       });

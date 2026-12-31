@@ -133,7 +133,7 @@ const scheduleRetry = (state: RecordState): void => {
 
 /** Apply the queue and write once. `manual` is the owner-driven flush: it may
  *  retry after the terminal failure and restarts the backoff budget. */
-const flushQueue = (state: RecordState, manual: boolean): boolean => {
+const flushQueue = (state: RecordState, isManual: boolean): boolean => {
   // A reducer that flushes re-entrantly must not recurse: its nested write is
   // queued and applied by the next flush.
   if (state.isApplying) return false;
@@ -147,7 +147,7 @@ const flushQueue = (state: RecordState, manual: boolean): boolean => {
     return true;
   }
   state.stats.failures += 1;
-  if (manual) {
+  if (isManual) {
     state.retries = 0;
     state.isTerminal = false;
   }

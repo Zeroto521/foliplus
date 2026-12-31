@@ -292,9 +292,9 @@ const registerOwner = (
   const entry = registry.register(descriptor.namespace, descriptor);
   const bindings: OwnerCapabilityBinding[] = [];
   const capabilities: Record<string, object> = {};
-  let released = false;
+  let isReleased = false;
   const isActive = (): boolean =>
-    !released &&
+    !isReleased &&
     registry.currentOwner(entry.identity.namespace) === entry.identity.ownerId;
   const context: OwnerCapabilityContext = {
     identity: entry.identity,
@@ -324,8 +324,8 @@ const registerOwner = (
     throw error;
   }
   const dispose = (): void => {
-    if (released) return;
-    released = true;
+    if (isReleased) return;
+    isReleased = true;
     for (const binding of bindings.reverse()) binding.deactivate();
     registry.release(entry.identity.namespace, entry.identity.ownerId);
   };

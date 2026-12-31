@@ -84,19 +84,19 @@ const collectLabelFields = (leaves: Iterable<L.Layer>): LabelField[] => {
  * capability declaration and this probe are one fact.
  */
 const hasLabelField = (layer: L.Layer): boolean => {
-  let found = false;
+  let isFound = false;
   walkLeaf(layer, leaf => {
-    if (found) return;
+    if (isFound) return;
     const props = leafProperties(leaf);
     if (!props) return;
     for (const [name, value] of Object.entries(props)) {
       if (isLabelableKey(name) && isLabelableValue(value)) {
-        found = true;
+        isFound = true;
         return;
       }
     }
   });
-  return found;
+  return isFound;
 };
 
 /**

@@ -346,10 +346,10 @@ class BaseControl extends L.Control {
     const signal = this.signal;
     const capture = options?.capture ?? false;
     target.addEventListener(type, fn, { ...options, signal });
-    let unbound = false;
+    let isUnbound = false;
     return () => {
-      if (unbound) return;
-      unbound = true;
+      if (isUnbound) return;
+      isUnbound = true;
       target.removeEventListener(type, fn, capture);
     };
   }

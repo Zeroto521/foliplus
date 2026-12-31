@@ -38,7 +38,7 @@ type GestureRetire = (event: Event) => void;
 type Registration = { ref: WeakRef<GestureRetire> };
 
 const retires = new Set<Registration>();
-let bound = false;
+let isBound = false;
 
 /** Call every live registration, dropping the ones whose consumer is gone.
  *  Failures are isolated: one consumer throwing must not leave another
@@ -74,8 +74,8 @@ const onVisibilityChange = (event: Event): void => {
 const onPointerCancel = (event: Event): void => retireAll(event);
 
 const bind = (): void => {
-  if (bound) return;
-  bound = true;
+  if (isBound) return;
+  isBound = true;
   window.addEventListener("blur", onWindowBlur);
   document.addEventListener("visibilitychange", onVisibilityChange);
   // Capture phase: the interruption has to reach every consumer even when the
@@ -85,8 +85,8 @@ const bind = (): void => {
 };
 
 const unbind = (): void => {
-  if (!bound) return;
-  bound = false;
+  if (!isBound) return;
+  isBound = false;
   window.removeEventListener("blur", onWindowBlur);
   document.removeEventListener("visibilitychange", onVisibilityChange);
   window.removeEventListener("pointercancel", onPointerCancel, true);
