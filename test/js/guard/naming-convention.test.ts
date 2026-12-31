@@ -127,7 +127,12 @@ const isStaticData = (node: ts.Node | undefined): boolean => {
   if (ts.isNoSubstitutionTemplateLiteral(node)) return true;
   if (ts.isRegularExpressionLiteral(node)) return true;
   // Only `as const` makes a literal type; `as ConfigX` is a cast of a handle.
-  if (ts.isAsExpression(node)) return node.type.kind === ts.SyntaxKind.ConstKeyword;
+  // `node.type.kind` is not ConstKeyword for `as const` (the type node is not a
+  // keyword token), so compare the type's source text instead: `as const` spans
+  // exactly "const", while `as ConfigX` spans the referenced name.
+  if (ts.isAsExpression(node)) {
+    return node.type.getText(node.type.getSourceFile()).trim() === "const";
+  }
   if (ts.isPrefixUnaryExpression(node)) {
     const op = node.operator;
     if (
