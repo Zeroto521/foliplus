@@ -1,5 +1,6 @@
 // test/js/control/LayerControl/domain/queryWalk.test.ts - the marker walk behind the point and feature reads.
 import { asLayer } from "#test/core/fixture.js";
+import { asDouble } from "#test/fixture.js";
 import RealLeaflet from "leaflet";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type LayerFeatureData, countFeatureGeometry } from "#core/layer/index.js";
@@ -38,7 +39,7 @@ afterEach(() => {
 type Extra = Record<string, unknown>;
 
 const markerOf = (lat: number, lng: number, extra: Extra = {}): L.CircleMarker => {
-  const marker = new FakeCircleMarker() as unknown as L.CircleMarker;
+  const marker = new FakeCircleMarker();
   Object.assign(marker, { getLatLng: () => ({ lat, lng }) }, extra);
   return marker;
 };
@@ -260,7 +261,7 @@ describe("queryWalk against real Leaflet shapes", () => {
 
   it("keeps a real L.Circle: it is a CircleMarker subclass, so the old walk already took it", () => {
     const circle = new RealLeaflet.Circle([5, 6], { radius: 200 });
-    (circle as unknown as { feature: unknown }).feature = {
+    circle.feature = {
       type: "Feature",
       geometry: { type: "Point", coordinates: [6, 5] },
       properties: { a: 1 },
@@ -486,12 +487,12 @@ describe("geometry census >= consumable point walk (panel count vs heatmap point
 
   it("excludes label leaves from both the census and the walk", () => {
     const labelMarker = withFeature(new RealLeaflet.Marker([26, 119]), pointFeature);
-    (labelMarker as unknown as { isLabel: boolean }).isLabel = true;
+    asDouble<{ isLabel: boolean }>(labelMarker).isLabel = true;
     const labelCircle = withFeature(
       new RealLeaflet.CircleMarker([26, 119], {}),
       pointFeature,
     );
-    (labelCircle as unknown as { isLabel: boolean }).isLabel = true;
+    asDouble<{ isLabel: boolean }>(labelCircle).isLabel = true;
     const labelled = groupOf(labelMarker, labelCircle);
     expect(countFeatureGeometry(labelled)).toBe(0);
     expect(walkFeatures(labelled)).toEqual([]);

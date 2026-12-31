@@ -1,3 +1,4 @@
+import { asInvalidInput } from "#test/fixture.js";
 import { makeManager } from "./fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/ExportControl/const.js";
@@ -276,7 +277,7 @@ describe("cropMethods — checkPixelLimit", () => {
 
   it("falls back to devicePixelRatio when scale is not a usable number", () => {
     window.CONFIG.maxPixels = 100;
-    window.CONFIG.scale = "2" as unknown as number;
+    window.CONFIG.scale = "2";
     const dpr = Object.defineProperty(window, "devicePixelRatio", {
       value: 3,
       configurable: true,
@@ -861,7 +862,7 @@ describe("cropMethods — pointer drag", () => {
       const handle = beginDrag(13);
 
       // negative: interrupt path carries no event (dragEndEvent fallback)
-      manager.onPointerUp(null as unknown as PointerEvent);
+      manager.onPointerUp(asInvalidInput<PointerEvent>(null));
 
       expect(manager.dragState.isDragging).toBe(false);
       expect(manager.dragSession).toBeNull();

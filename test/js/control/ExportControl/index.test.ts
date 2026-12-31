@@ -16,6 +16,7 @@
 // addTo records the control without running onAdd -- buildDom needs the full
 // Leaflet runtime and is covered by the browser suite; the lazy getter and
 // destroy() do not.
+import { asDouble } from "#test/fixture.js";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
   LAYER_API_CAPABILITIES,
@@ -123,7 +124,7 @@ class MockControl {
   }
 
   addTo(_map: unknown): this {
-    captured = this as unknown as CapturedControl;
+    captured = asDouble<CapturedControl>(this);
     return this;
   }
 }
@@ -135,7 +136,7 @@ describe("ExportControl entry -- destroying mid-export", () => {
   let ctrl: CapturedControl;
 
   beforeAll(async () => {
-    (window as unknown as { CONFIG: unknown }).CONFIG = {
+    window.CONFIG = {
       name: "ExportControl",
       position: "topleft",
       localeCode: "en",
@@ -146,9 +147,9 @@ describe("ExportControl entry -- destroying mid-export", () => {
       filename: "map",
       quality: 0.9,
     };
-    (window as unknown as { L: unknown }).L = { Control: MockControl };
+    window.L = { Control: MockControl };
     mockMap = new MockMap();
-    (window as unknown as { map: unknown }).map = mockMap;
+    window.map = mockMap;
     vi.resetModules();
     // Everything below is imported after the reset, so it shares one fresh
     // module graph. The owner table says a real LayerControl is here (not the
@@ -164,7 +165,7 @@ describe("ExportControl entry -- destroying mid-export", () => {
     // This unit test reaches the lazy manager without onAdd, so the base
     // class never binds the producer. Install the same capability the mount
     // would, before the getter runs.
-    (ctrl as unknown as { eventProducer: unknown }).eventProducer =
+    asDouble<{ eventProducer: unknown }>(ctrl).eventProducer =
       makeProducer(mockMap).producer;
   });
 

@@ -551,7 +551,7 @@ describe("LayerUI filter panel — result, Clear and row state", () => {
     ui.events.publish(EVENTS.LAYER_FILTER_CHANGED, { id: "pnt" });
 
     const reg = manager.layerRegistry.get("pnt")!;
-    (reg as unknown as { filterSetter: () => void }).filterSetter = () => {
+    reg.filterSetter = () => {
       throw new Error("boom");
     };
     const warn = vi.spyOn(ui.log, "warn").mockImplementation(() => {});

@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/controller.order — persisted layer order and its replay.
+import { asDouble } from "#test/fixture.js";
 import {
   ENFORCE_ORDER_DEBOUNCE_MS,
   createController,
@@ -540,22 +541,14 @@ describe("LayerController", () => {
       const persistSpy = vi
         .spyOn(window.localStorage, "setItem")
         .mockImplementation(() => {});
-      const beforeView = (manager as unknown as { lastView: unknown }).lastView;
-      (
-        manager as unknown as {
-          applyCommand(cmd: {
-            kind: string;
-            doc: unknown;
-            opts: { persist: boolean };
-          }): void;
-        }
-      ).applyCommand({
+      const beforeView = asDouble<{ lastView: unknown }>(manager).lastView;
+      manager.applyCommand({
         kind: "reapply",
         doc: manager.orderDoc,
         opts: { persist: true },
       });
       expect(persistSpy).not.toHaveBeenCalled();
-      expect((manager as unknown as { lastView: unknown }).lastView).toBe(beforeView);
+      expect(asDouble<{ lastView: unknown }>(manager).lastView).toBe(beforeView);
     });
 
     it("tolerates a missing ui (pre-attach) and still replays the filter", () => {

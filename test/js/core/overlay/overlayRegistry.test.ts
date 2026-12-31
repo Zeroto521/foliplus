@@ -1,3 +1,4 @@
+import { asDouble } from "#test/fixture.js";
 import { makeUnloadMap } from "../fixture.js";
 import {
   addSpy,
@@ -288,7 +289,7 @@ describe("OverlayRegistry", () => {
 
     it("returns null for a null target without walking the open set", () => {
       const walkSpy = vi.spyOn(
-        registry as unknown as { orderedOpenEntries: () => unknown },
+        asDouble<{ orderedOpenEntries: () => unknown }>(registry),
         "orderedOpenEntries",
       );
       expect(registry.owningEntry(null)).toBeNull();

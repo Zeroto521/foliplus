@@ -104,7 +104,7 @@ describe("apply reentrancy", () => {
       field: "v",
       op: "between",
       range: [1, 2],
-    } as unknown as LayerFilter;
+    } as LayerFilter;
     const depths = observeHandlerDepth(manager, () => {
       manager.dispatch({
         kind: "filter",

@@ -3,8 +3,7 @@ import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { LIVE, getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 
-const ui = (): LayerUI =>
-  ({ intentStore: new LayerIntentStore() }) as unknown as LayerUI;
+const ui = (): LayerUI => ({ intentStore: new LayerIntentStore() }) as LayerUI;
 
 describe("LayerIntent helpers", () => {
   it("setIntent writes one dimension and getIntent reads it back", () => {

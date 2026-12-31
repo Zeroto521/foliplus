@@ -3,6 +3,7 @@
 // restore hook); do not cache or skip setup.
 // Sets up global mocks needed by module-level code (e.g. `const foliplus = window.foliplus`).
 // Use vi.fn() so tests can spy on calls even when module captures at import time.
+import { asDouble } from "#test/fixture.js";
 import { makeConfig } from "./configFixture.js";
 import { installWindowLExtensions, resetState, restoreNativeFetch } from "./fixture.js";
 import { afterAll, afterEach, beforeEach, vi } from "vitest";
@@ -97,15 +98,19 @@ Object.defineProperty(URL, "revokeObjectURL", {
 
 // jsdom does not implement the Canvas 2D context; LayerFactory.createCanvas
 // and createColor both call into it, so stub the methods they use.
-HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
-  setTransform: vi.fn(),
-  clearRect: vi.fn(),
-  fillRect: vi.fn(),
-  get fillStyle() {
-    return "";
-  },
-  set fillStyle(_: unknown) {},
-})) as unknown as typeof HTMLCanvasElement.prototype.getContext;
+HTMLCanvasElement.prototype.getContext = asDouble<
+  typeof HTMLCanvasElement.prototype.getContext
+>(
+  vi.fn(() => ({
+    setTransform: vi.fn(),
+    clearRect: vi.fn(),
+    fillRect: vi.fn(),
+    get fillStyle() {
+      return "";
+    },
+    set fillStyle(_: unknown) {},
+  })),
+);
 
 // Build-time macros are normally inlined by esbuild. Entry-level unit tests
 // import the source directly, so provide deterministic defaults before imports;

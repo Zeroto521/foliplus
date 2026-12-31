@@ -1,3 +1,4 @@
+import { asDouble } from "#test/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ensureFont,
@@ -119,7 +120,7 @@ describe("loadImageBitmap", () => {
   beforeEach(async () => {
     globalThis.AbortSignal = Object.assign(globalThis.AbortSignal || {}, {
       timeout: () => ({}),
-    }) as unknown as typeof AbortSignal;
+    });
     window.CONFIG = { ...window.CONFIG, name: "ExportControl", timeout: 7500 };
   });
 
@@ -157,7 +158,7 @@ describe("loadImageBitmap", () => {
     globalThis.fetch = makeFetchOk();
     globalThis.createImageBitmap = vi.fn(() =>
       Promise.reject(new Error("decode failed")),
-    ) as unknown as typeof createImageBitmap;
+    );
     const result = await loadImageBitmap("https://example.com/b.png");
     expect(result).toBeNull();
   });
@@ -170,7 +171,7 @@ describe("loadImageBitmap", () => {
     globalThis.createImageBitmap = vi
       .fn()
       .mockResolvedValueOnce(bitmap1)
-      .mockResolvedValueOnce(bitmap2) as unknown as typeof createImageBitmap;
+      .mockResolvedValueOnce(bitmap2);
     const first = await loadImageBitmap("https://example.com/a.png");
     const second = await loadImageBitmap("https://example.com/a.png");
     expect(first).toBe(bitmap1);
@@ -185,25 +186,31 @@ describe("resolveExportBackground", () => {
   document.body.appendChild(container);
 
   it("returns undefined for 'transparent'", () => {
-    const spy = vi.spyOn(window, "getComputedStyle").mockReturnValue({
-      backgroundColor: "transparent",
-    } as unknown as CSSStyleDeclaration);
+    const spy = vi.spyOn(window, "getComputedStyle").mockReturnValue(
+      asDouble<CSSStyleDeclaration>({
+        backgroundColor: "transparent",
+      }),
+    );
     expect(resolveExportBackground(container)).toBeUndefined();
     spy.mockRestore();
   });
 
   it("returns undefined for 'rgba(0, 0, 0, 0)'", () => {
-    const spy = vi.spyOn(window, "getComputedStyle").mockReturnValue({
-      backgroundColor: "rgba(0, 0, 0, 0)",
-    } as unknown as CSSStyleDeclaration);
+    const spy = vi.spyOn(window, "getComputedStyle").mockReturnValue(
+      asDouble<CSSStyleDeclaration>({
+        backgroundColor: "rgba(0, 0, 0, 0)",
+      }),
+    );
     expect(resolveExportBackground(container)).toBeUndefined();
     spy.mockRestore();
   });
 
   it("returns the color for an opaque value", () => {
-    const spy = vi.spyOn(window, "getComputedStyle").mockReturnValue({
-      backgroundColor: "rgb(220, 30, 30)",
-    } as unknown as CSSStyleDeclaration);
+    const spy = vi.spyOn(window, "getComputedStyle").mockReturnValue(
+      asDouble<CSSStyleDeclaration>({
+        backgroundColor: "rgb(220, 30, 30)",
+      }),
+    );
     expect(resolveExportBackground(container)).toBe("rgb(220, 30, 30)");
     spy.mockRestore();
   });
@@ -221,7 +228,7 @@ describe("loadImage", () => {
       set onload(fn: (() => void) | null) {
         onloadHandler = fn;
       }
-    } as unknown as typeof Image;
+    } as typeof Image;
     const result = loadImage("data:image/png;base64,AAAA");
     await expect(result).resolves.toBeDefined();
     globalThis.Image = origImage;
@@ -232,35 +239,37 @@ describe("loadImage", () => {
     const origImage = globalThis.Image;
     const images: HTMLImageElement[] = [];
     let onloadHandler: (() => void) | null = null;
-    globalThis.Image = class {
-      private _onload: (() => void) | null = null;
-      private _onerror: (() => void) | null = null;
-      private _src = "";
-      crossOrigin?: string;
-      constructor() {
-        images.push(this as unknown as HTMLImageElement);
-      }
-      get onload() {
-        return this._onload;
-      }
-      set onload(fn: (() => void) | null) {
-        this._onload = fn;
-        onloadHandler = fn;
-      }
-      get onerror() {
-        return this._onerror;
-      }
-      set onerror(fn: (() => void) | null) {
-        this._onerror = fn;
-      }
-      get src() {
-        return this._src;
-      }
-      set src(v: string) {
-        this._src = v;
-        queueMicrotask(() => onloadHandler?.());
-      }
-    } as unknown as typeof Image;
+    globalThis.Image = asDouble<typeof Image>(
+      class {
+        private _onload: (() => void) | null = null;
+        private _onerror: (() => void) | null = null;
+        private _src = "";
+        crossOrigin?: string;
+        constructor() {
+          images.push(asDouble<HTMLImageElement>(this));
+        }
+        get onload() {
+          return this._onload;
+        }
+        set onload(fn: (() => void) | null) {
+          this._onload = fn;
+          onloadHandler = fn;
+        }
+        get onerror() {
+          return this._onerror;
+        }
+        set onerror(fn: (() => void) | null) {
+          this._onerror = fn;
+        }
+        get src() {
+          return this._src;
+        }
+        set src(v: string) {
+          this._src = v;
+          queueMicrotask(() => onloadHandler?.());
+        }
+      },
+    );
 
     const result = await loadImage("data:image/png;base64,AAAA");
     expect(result).toBeDefined();
@@ -274,32 +283,34 @@ describe("loadImage", () => {
     const origImage = globalThis.Image;
     const revokeSpy = vi.spyOn(URL, "revokeObjectURL");
     let onerrorHandler: (() => void) | null = null;
-    globalThis.Image = class {
-      private _onload: (() => void) | null = null;
-      private _onerror: (() => void) | null = null;
-      private _src = "";
-      crossOrigin?: string;
-      get onload() {
-        return this._onload;
-      }
-      set onload(fn: (() => void) | null) {
-        this._onload = fn;
-      }
-      get onerror() {
-        return this._onerror;
-      }
-      set onerror(fn: (() => void) | null) {
-        this._onerror = fn;
-        onerrorHandler = fn;
-      }
-      get src() {
-        return this._src;
-      }
-      set src(v: string) {
-        this._src = v;
-        queueMicrotask(() => onerrorHandler?.());
-      }
-    } as unknown as typeof Image;
+    globalThis.Image = asDouble<typeof Image>(
+      class {
+        private _onload: (() => void) | null = null;
+        private _onerror: (() => void) | null = null;
+        private _src = "";
+        crossOrigin?: string;
+        get onload() {
+          return this._onload;
+        }
+        set onload(fn: (() => void) | null) {
+          this._onload = fn;
+        }
+        get onerror() {
+          return this._onerror;
+        }
+        set onerror(fn: (() => void) | null) {
+          this._onerror = fn;
+          onerrorHandler = fn;
+        }
+        get src() {
+          return this._src;
+        }
+        set src(v: string) {
+          this._src = v;
+          queueMicrotask(() => onerrorHandler?.());
+        }
+      },
+    );
 
     await expect(loadImage("blob:https://example.com/123")).rejects.toThrow();
     expect(revokeSpy).toHaveBeenCalledWith("blob:https://example.com/123");
@@ -329,7 +340,7 @@ describe("loadImage", () => {
         set src(_v: string) {
           queueMicrotask(() => onloadHandler?.());
         }
-      } as unknown as typeof Image;
+      } as typeof Image;
 
       try {
         const loaded = await loadImage("data:image/png;base64,AAAA", crossOrigin);
@@ -355,7 +366,7 @@ describe("loadImage", () => {
       set src(_v: string) {
         queueMicrotask(() => onerrorHandler?.());
       }
-    } as unknown as typeof Image;
+    } as typeof Image;
 
     try {
       await expect(loadImage("data:image/png;base64,broken")).rejects.toThrow();

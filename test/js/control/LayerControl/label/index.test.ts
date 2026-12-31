@@ -82,7 +82,7 @@ const makeMap = () => {
   };
   // The plan records where mapPane sat while planning (the pan fast path
   // translates by the delta). Tests move it by overwriting this stub.
-  (window.L as unknown as { DomUtil: unknown }).DomUtil = {
+  window.L.DomUtil = {
     getPosition: () => ({ x: 0, y: 0 }),
   };
   return { container, panes, mapPane, map };
@@ -823,7 +823,7 @@ describe("LabelManager — render & plan", () => {
 
   it("paints nothing when the layer is not on the map", () => {
     const { map } = makeMap();
-    (map as unknown as { hasLayer: () => boolean }).hasLayer = () => false;
+    map.hasLayer = () => false;
     const mgr = new LabelManager({
       config: window.CONFIG,
       map,
@@ -898,7 +898,7 @@ describe("LabelManager — render & plan", () => {
   it("translates the last plan on pan instead of re-planning", async () => {
     const { map } = makeMap();
     let panePos = { x: 0, y: 0 };
-    (window.L as unknown as { DomUtil: unknown }).DomUtil = {
+    window.L.DomUtil = {
       getPosition: () => panePos,
     };
     const proj = vi.spyOn(map, "latLngToContainerPoint");
@@ -918,7 +918,7 @@ describe("LabelManager — render & plan", () => {
 
     // Pan: mapPane slides; the move handler runs the fast path next frame.
     panePos = { x: 40, y: -15 };
-    const move = (map.on as unknown as ReturnType<typeof vi.fn>).mock.calls.find(
+    const move = asDouble<ReturnType<typeof vi.fn>>(map.on).mock.calls.find(
       call => call[0] === "move",
     )![1] as () => void;
     move();
@@ -937,7 +937,7 @@ describe("LabelManager — render & plan", () => {
     const { map, mapPane } = makeMap();
     // No mapPane while planning — the origin cannot be recorded.
     let panes: { mapPane?: HTMLElement } = {};
-    (map as unknown as { getPanes: () => unknown }).getPanes = () => panes;
+    (map as { getPanes: () => unknown }).getPanes = () => panes;
     const proj = vi.spyOn(map, "latLngToContainerPoint");
     const mgr = new LabelManager({
       config: window.CONFIG,
@@ -950,7 +950,7 @@ describe("LabelManager — render & plan", () => {
 
     // mapPane appears mid-life; the next pan cannot translate anything.
     panes = { mapPane };
-    const move = (map.on as unknown as ReturnType<typeof vi.fn>).mock.calls.find(
+    const move = asDouble<ReturnType<typeof vi.fn>>(map.on).mock.calls.find(
       call => call[0] === "move",
     )![1] as () => void;
     move();
@@ -962,7 +962,7 @@ describe("LabelManager — render & plan", () => {
   it("re-plans on moveend after a pan", async () => {
     const { map } = makeMap();
     let panePos = { x: 0, y: 0 };
-    (window.L as unknown as { DomUtil: unknown }).DomUtil = {
+    window.L.DomUtil = {
       getPosition: () => panePos,
     };
     const proj = vi.spyOn(map, "latLngToContainerPoint");
@@ -976,7 +976,7 @@ describe("LabelManager — render & plan", () => {
     const callsAfterFullPlan = proj.mock.calls.length;
 
     panePos = { x: 40, y: 0 };
-    const full = (map.on as unknown as ReturnType<typeof vi.fn>).mock.calls.find(call =>
+    const full = asDouble<ReturnType<typeof vi.fn>>(map.on).mock.calls.find(call =>
       call[0].includes("moveend"),
     )![1] as () => void;
     full();
@@ -1160,9 +1160,7 @@ describe("LabelManager — render & plan", () => {
 
   it("culls anchors far outside the viewport before laying out the text", () => {
     const { map } = makeMap();
-    (
-      map as unknown as { latLngToContainerPoint: () => unknown }
-    ).latLngToContainerPoint = () => ({ x: -10000, y: -10000 });
+    map.latLngToContainerPoint = () => ({ x: -10000, y: -10000 });
     const mgr = new LabelManager({
       config: window.CONFIG,
       map,
@@ -1181,8 +1179,7 @@ describe("LabelManager — render & plan", () => {
     // the mount must no-op honestly (no canvas, no throw) instead of
     // inventing a carrier the executor will never write to.
     const { map } = makeMap();
-    (map as unknown as { getPane: (n: string) => HTMLElement | null }).getPane = () =>
-      null;
+    (map as { getPane: (n: string) => HTMLElement | null }).getPane = () => null;
     const mgr = new LabelManager({
       config: window.CONFIG,
       map,
@@ -1228,7 +1225,7 @@ describe("LabelManager — render & plan", () => {
     });
     mgr.setConfig("a", CONFIG);
     mgr.renderLabels("a");
-    const off = map.off as unknown as ReturnType<typeof vi.fn>;
+    const off = map.off;
 
     mgr.destroy();
 
@@ -1288,7 +1285,7 @@ describe("LabelManager — render & plan", () => {
     const first = mocks.instances.at(-2)!;
     const originalB = mocks.instances.at(-1)!;
     first.destroy.mockImplementation(() => {
-      (mgr as unknown as { canvases: Map<string, unknown> }).canvases.delete("b");
+      asDouble<{ canvases: Map<string, unknown> }>(mgr).canvases.delete("b");
       mgr.renderLabels("b");
     });
 
@@ -1303,7 +1300,7 @@ describe("LabelManager — render & plan", () => {
   it("re-plans a layer whose stored plan is missing during a pan", async () => {
     const { map } = makeMap();
     let panePos = { x: 0, y: 0 };
-    (window.L as unknown as { DomUtil: unknown }).DomUtil = {
+    window.L.DomUtil = {
       getPosition: () => panePos,
     };
     const proj = vi.spyOn(map, "latLngToContainerPoint");
@@ -1318,9 +1315,9 @@ describe("LabelManager — render & plan", () => {
 
     // Defensive path: a canvas whose plan did not make it into the plan record
     // has nothing to translate, so the pan plans it properly.
-    (mgr as unknown as { planByLayer: Map<string, unknown> }).planByLayer.clear();
+    asDouble<{ planByLayer: Map<string, unknown> }>(mgr).planByLayer.clear();
     panePos = { x: 25, y: 0 };
-    const move = (map.on as unknown as ReturnType<typeof vi.fn>).mock.calls.find(
+    const move = asDouble<ReturnType<typeof vi.fn>>(map.on).mock.calls.find(
       call => call[0] === "move",
     )![1] as () => void;
     move();
@@ -1385,7 +1382,7 @@ describe("LabelManager — render & plan", () => {
     mgr.renderLabels("a");
 
     const c = canvas();
-    const on = map.on as unknown as ReturnType<typeof vi.fn>;
+    const on = map.on;
     const zoomStart = on.mock.calls.find(call => call[0] === "zoomstart")?.[1];
     const zoomEnd = on.mock.calls.find(call => call[0] === "zoomend")?.[1];
     expect(zoomStart).toBeTypeOf("function");
@@ -1483,7 +1480,7 @@ describe("a layer that gains labelable content gets the stored intent on its new
     map.createPane = vi.fn((name?: string) => paneFor(name ?? ""));
     map.getPanes = vi.fn(() => ({ mapPane: document.createElement("div") }));
     map.latLngToContainerPoint = vi.fn(() => ({ x: 10, y: 20 }));
-    (window.L as unknown as { DomUtil: unknown }).DomUtil = {
+    window.L.DomUtil = {
       getPosition: () => ({ x: 0, y: 0 }),
     };
 
@@ -1695,7 +1692,7 @@ describe("LabelManager — clearing labels drops their pan plan", () => {
 
   /** Run the bound move handler and let its throttled frame land. */
   const pan = async (map: L.Map): Promise<void> => {
-    const move = (map.on as unknown as ReturnType<typeof vi.fn>).mock.calls.find(
+    const move = asDouble<ReturnType<typeof vi.fn>>(map.on).mock.calls.find(
       call => call[0] === "move",
     )![1] as () => void;
     move();
@@ -1703,7 +1700,7 @@ describe("LabelManager — clearing labels drops their pan plan", () => {
   };
 
   const paneDom = (get: () => { x: number; y: number }) => {
-    (window.L as unknown as { DomUtil: unknown }).DomUtil = {
+    window.L.DomUtil = {
       getPosition: get,
     };
   };
@@ -1786,9 +1783,7 @@ describe("LabelManager — clearing labels drops their pan plan", () => {
     });
     mgr.setConfig("a", CONFIG);
     mgr.renderLabels("a");
-    const internals = mgr as unknown as {
-      planByLayer: Map<string, unknown>;
-    };
+    const internals = asDouble<{ planByLayer: Map<string, unknown> }>(mgr);
     expect(internals.planByLayer.has("a")).toBe(true);
 
     mgr.unloadLayer("a");
@@ -1810,16 +1805,14 @@ describe("LabelManager — clearing labels drops their pan plan", () => {
     mgr.setConfig("a", CONFIG);
     mgr.renderLabels("a");
     // Force the no-plan fallback: the pan must re-plan and stamp an origin.
-    (mgr as unknown as { planByLayer: Map<string, unknown> }).planByLayer.clear();
+    asDouble<{ planByLayer: Map<string, unknown> }>(mgr).planByLayer.clear();
 
     panePos = { x: 25, y: 0 };
     await pan(map);
 
-    const origin = (
-      mgr as unknown as {
-        planByLayer: Map<string, { origin?: { x: number; y: number } }>;
-      }
-    ).planByLayer.get("a")!.origin!;
+    const origin = asDouble<{
+      planByLayer: Map<string, { origin?: { x: number; y: number } }>;
+    }>(mgr).planByLayer.get("a")!.origin!;
     expect(origin).toEqual({ x: 25, y: 0 });
     expect(origin).not.toBe(panePos);
     // Leaflet may hand back the same Point and mutate it in place — the
@@ -1836,12 +1829,12 @@ describe("LabelManager — a map whose mapPane is absent", () => {
   // and a pan with no mapPane cannot read a position. Each must fall back
   // rather than skip state (an origin-less plan is healed by the next pan).
   const moveHandler = (map: L.Map): (() => void) =>
-    (map.on as unknown as ReturnType<typeof vi.fn>).mock.calls.find(
+    asDouble<ReturnType<typeof vi.fn>>(map.on).mock.calls.find(
       call => call[0] === "move",
     )![1] as () => void;
 
   const updateHandler = (map: L.Map): (() => void) =>
-    (map.on as unknown as ReturnType<typeof vi.fn>).mock.calls.find(
+    asDouble<ReturnType<typeof vi.fn>>(map.on).mock.calls.find(
       call => call[0] === "moveend",
     )![1] as () => void;
 
@@ -1849,7 +1842,7 @@ describe("LabelManager — a map whose mapPane is absent", () => {
     new Promise(resolve => requestAnimationFrame(() => resolve(null)));
 
   const panePos = (get: () => { x: number; y: number }): void => {
-    (window.L as unknown as { DomUtil: unknown }).DomUtil = {
+    window.L.DomUtil = {
       getPosition: get,
     };
   };
@@ -1859,7 +1852,7 @@ describe("LabelManager — a map whose mapPane is absent", () => {
     let pos = { x: 0, y: 0 };
     panePos(() => pos);
     let panes: { mapPane?: HTMLElement } = {};
-    (map as unknown as { getPanes: () => unknown }).getPanes = () => panes;
+    (map as { getPanes: () => unknown }).getPanes = () => panes;
     const mgr = new LabelManager({
       config: window.CONFIG,
       map,
@@ -1873,9 +1866,9 @@ describe("LabelManager — a map whose mapPane is absent", () => {
     // Full refresh with no mapPane: the origin ternary and its guard both
     // take the absent path, so the plan lands without an origin.
     updateHandler(map)();
-    const internals = mgr as unknown as {
+    const internals = asDouble<{
       planByLayer: Map<string, { origin?: { x: number; y: number } }>;
-    };
+    }>(mgr);
     expect(internals.planByLayer.get("a")?.origin).toBeUndefined();
     expect(c.paint).toHaveBeenCalledTimes(1);
 
@@ -1908,7 +1901,7 @@ describe("LabelManager — a map whose mapPane is absent", () => {
 
     // The pane container is gone mid-pan: the fast path cannot read a
     // position, so the move falls back to the full plan instead of no-oping.
-    (map as unknown as { getPanes: () => unknown }).getPanes = () => ({});
+    (map as { getPanes: () => unknown }).getPanes = () => ({});
     moveHandler(map)();
     await frame();
 
@@ -1962,13 +1955,13 @@ describe("LabelManager — one plan record per layer", () => {
   };
 
   const planOf = (mgr: LabelManager): Map<string, PlanEntry> =>
-    (mgr as unknown as { planByLayer: Map<string, PlanEntry> }).planByLayer;
+    asDouble<{ planByLayer: Map<string, PlanEntry> }>(mgr).planByLayer;
 
   const canvasesOf = (mgr: LabelManager): Map<string, unknown> =>
-    (mgr as unknown as { canvases: Map<string, unknown> }).canvases;
+    asDouble<{ canvases: Map<string, unknown> }>(mgr).canvases;
 
   const moveHandler = (map: L.Map): (() => void) =>
-    (map.on as unknown as ReturnType<typeof vi.fn>).mock.calls.find(
+    asDouble<ReturnType<typeof vi.fn>>(map.on).mock.calls.find(
       call => call[0] === "move",
     )![1] as () => void;
 
@@ -1976,7 +1969,7 @@ describe("LabelManager — one plan record per layer", () => {
     new Promise(resolve => requestAnimationFrame(() => resolve(null)));
 
   const panePos = (get: () => { x: number; y: number }): void => {
-    (window.L as unknown as { DomUtil: unknown }).DomUtil = {
+    window.L.DomUtil = {
       getPosition: get,
     };
   };
@@ -1996,11 +1989,11 @@ describe("LabelManager — one plan record per layer", () => {
     const mgr = managerFor(map);
     mgr.renderLabels("a");
 
-    const internals = mgr as unknown as {
+    const internals = asDouble<{
       planByLayer: Map<string, PlanEntry>;
       lastPlanned?: unknown;
       planOrigins?: unknown;
-    };
+    }>(mgr);
     const entry = internals.planByLayer.get("a")!;
     expect(entry.planned).toHaveLength(1);
     expect(entry.origin).toEqual({ x: 0, y: 0 });
@@ -2015,7 +2008,7 @@ describe("LabelManager — one plan record per layer", () => {
     let pos = { x: 0, y: 0 };
     panePos(() => pos);
     let panes: { mapPane?: HTMLElement } = { mapPane };
-    (map as unknown as { getPanes: () => unknown }).getPanes = () => panes;
+    (map as { getPanes: () => unknown }).getPanes = () => panes;
     const proj = vi.spyOn(map, "latLngToContainerPoint");
     const mgr = managerFor(map);
     mgr.renderLabels("a");

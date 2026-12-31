@@ -70,7 +70,7 @@ const watch = (map: ReturnType<typeof mapOf>) => {
 };
 
 const filter = (source: string, value: LayerFilter | undefined) =>
-  ({ kind: "filter", id: "L1", source, value }) as unknown as Parameters<
+  ({ kind: "filter", id: "L1", source, value }) as Parameters<
     FilterRuntime["dispatchFilter"]
   >[0];
 
@@ -79,7 +79,7 @@ const command = (kind: string, source?: string) =>
     kind,
     id: "L1",
     ...(source === undefined ? {} : { source }),
-  }) as unknown as Parameters<FilterRuntime["dispatchFilter"]>[0];
+  }) as Parameters<FilterRuntime["dispatchFilter"]>[0];
 
 describe("filterRuntime - one filter-change notification", () => {
   it("emits once for a changed write and never for a repeat, an invalid value or a no-op", () => {

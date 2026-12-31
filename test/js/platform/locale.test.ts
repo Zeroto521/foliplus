@@ -1,3 +1,4 @@
+import { asInvalidInput } from "#test/fixture.js";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   createScopedTranslator,
@@ -80,7 +81,7 @@ describe("resolveLocaleCode", () => {
     // round-trip can carry null; the shared rule reads it as "not resolved".
     withLanguage("zh-CN", () => {
       const config = {
-        localeCode: null as unknown as string,
+        localeCode: asInvalidInput<string>(null),
         localeTables: { zh: { "locale.code": "zh" } },
       };
       expect(resolveLocaleCode(config)).toBe("zh");

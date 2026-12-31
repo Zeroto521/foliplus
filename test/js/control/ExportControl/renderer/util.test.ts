@@ -92,7 +92,7 @@ describe("inlineSVGComputedStyles", () => {
     const host = document.createElement("div");
     host.innerHTML = markup;
     document.body.append(host);
-    const svg = host.querySelector("svg") as unknown as SVGSVGElement;
+    const svg = host.querySelector("svg") as SVGSVGElement;
     const clone = svg.cloneNode(true) as SVGSVGElement;
     return { svg, clone };
   };
@@ -112,7 +112,7 @@ describe("inlineSVGComputedStyles", () => {
       `<svg data-export-test xmlns="http://www.w3.org/2000/svg"><rect class="export-test-unfilled" width="10" height="10"/></svg>`,
     );
     inlineSVGComputedStyles(svg, clone);
-    const rect = clone.querySelector("rect") as unknown as SVGRectElement;
+    const rect = clone.querySelector("rect") as SVGRectElement;
     expect(rect.style.fill).toBe("none");
     expect(rect.style.stroke).toBe("rgb(255, 0, 0)");
     styleEl.remove();
@@ -127,7 +127,7 @@ describe("inlineSVGComputedStyles", () => {
       `<svg data-export-test xmlns="http://www.w3.org/2000/svg"><circle r="5" fill="none" stroke="#00f"/></svg>`,
     );
     inlineSVGComputedStyles(svg, clone);
-    const circle = clone.querySelector("circle") as unknown as SVGCircleElement;
+    const circle = clone.querySelector("circle") as SVGCircleElement;
     expect(circle.getAttribute("fill")).toBe("none");
   });
 
@@ -139,7 +139,7 @@ describe("inlineSVGComputedStyles", () => {
       `<svg data-export-test xmlns="http://www.w3.org/2000/svg"><rect class="export-test-solid" width="10" height="10"/></svg>`,
     );
     inlineSVGComputedStyles(svg, clone);
-    const rect = clone.querySelector("rect") as unknown as SVGRectElement;
+    const rect = clone.querySelector("rect") as SVGRectElement;
     expect(rect.style.stroke).toBe("none");
     expect(rect.style.fill).toBe("rgb(255, 0, 0)");
     styleEl.remove();
@@ -150,8 +150,8 @@ describe("inlineSVGComputedStyles", () => {
       `<svg data-export-test xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10" style="fill:#0f0;stroke:#000"/><path d="M0 0h4" style="fill:#000"/></svg>`,
     );
     inlineSVGComputedStyles(svg, clone);
-    const rect = clone.querySelector("rect") as unknown as SVGRectElement;
-    const path = clone.querySelector("path") as unknown as SVGPathElement;
+    const rect = clone.querySelector("rect") as SVGRectElement;
+    const path = clone.querySelector("path") as SVGPathElement;
     expect(rect.style.fill).toBe("rgb(0, 255, 0)");
     expect(rect.style.stroke).toBe("rgb(0, 0, 0)");
     // Painted-black is the standalone default: the inliner adds no second
@@ -166,7 +166,7 @@ describe("inlineSVGComputedStyles", () => {
     );
     inlineSVGComputedStyles(svg, clone);
     expect(clone.querySelector("rect")).toBeNull();
-    const circle = clone.querySelector("circle") as unknown as SVGCircleElement;
+    const circle = clone.querySelector("circle") as SVGCircleElement;
     expect(circle.style.fill).toBe("rgb(255, 0, 0)");
   });
 });

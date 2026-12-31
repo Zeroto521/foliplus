@@ -5,6 +5,7 @@
 // asserted against the runtime vocabulary so a new code cannot land without a
 // case; REENTRANT is the one asynchronous code, covered by the controller
 // reentrancy test instead of a unit case.
+import { asDouble } from "#test/fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   type ApplyPorts,
@@ -16,12 +17,11 @@ import {
   dispatchCommand,
 } from "#core/layer/index.js";
 
-const layers = [{ id: "a", role: "overlay", name: "a" }] as unknown as LayerRecord[];
+const layers = [{ id: "a", role: "overlay", name: "a" }] as LayerRecord[];
 
-const doc = (): OrderDoc =>
-  ({
-    nodes: { "layer:a": { kind: "layer", rank: "a0", parent: null } },
-  }) as unknown as OrderDoc;
+const doc = (): OrderDoc => ({
+  nodes: { "layer:a": { kind: "layer", rank: "a0", parent: null } },
+});
 
 const ports = (current: OrderDoc) => {
   const calls: string[] = [];
@@ -56,29 +56,29 @@ type RejectionCase = {
 const CASES: readonly RejectionCase[] = [
   {
     name: "unknown command type",
-    command: {
+    command: asDouble<Command>({
       kind: "legacy-not-in-vocabulary",
       doc: doc(),
       opts: { persist: true },
-    } as unknown as Command,
+    }),
     reason: LAYER_REASON.commandRejection.UNKNOWN_TYPE,
   },
   {
     name: "invalid order doc",
-    command: {
+    command: asDouble<Command>({
       kind: "reapply",
       doc: { nodes: "not-a-node-map" },
       opts: { persist: true },
-    } as unknown as Command,
+    }),
     reason: LAYER_REASON.commandRejection.INVALID_DOC,
   },
   {
     name: "invalid persist option",
-    command: {
+    command: asDouble<Command>({
       kind: "reapply",
       doc: doc(),
       opts: { persist: "sometimes" },
-    } as unknown as Command,
+    }),
     reason: LAYER_REASON.commandRejection.INVALID_PERSIST,
   },
 ];

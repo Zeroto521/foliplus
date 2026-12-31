@@ -1,3 +1,4 @@
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SLIDER_CLASS, Slider, type SliderOptions, sliderOf } from "#ui/index.js";
 
@@ -66,7 +67,7 @@ describe("Slider width-adaptive end numbers", () => {
   ];
 
   const measure = (slider: Slider): void =>
-    (slider as unknown as { measureValuesFit: () => void }).measureValuesFit();
+    asDouble<{ measureValuesFit: () => void }>(slider).measureValuesFit();
 
   it("centers a narrow number and clamps a wider one", () => {
     // The alignment rule keys on RENDERED width vs the thumb: a label no wider
@@ -332,13 +333,15 @@ describe("Slider width-adaptive current label", () => {
   const currentEl = (host: HTMLElement) =>
     host.querySelector(`.${SLIDER_CLASS.VALUE_CURRENT}`) as HTMLElement;
   const measure = (slider: Slider): void =>
-    (slider as unknown as { measureValuesFit: () => void }).measureValuesFit();
+    asDouble<{ measureValuesFit: () => void }>(slider).measureValuesFit();
   const positionCurrent = (slider: Slider): void =>
-    (slider as unknown as { positionCurrent: () => void }).positionCurrent();
+    asDouble<{ positionCurrent: () => void }>(slider).positionCurrent();
   const dotCenter = (slider: Slider): number | null =>
-    (slider as unknown as { currentDotCenter: () => number | null }).currentDotCenter();
+    asInvalidInput<{ currentDotCenter: () => number | null }>(
+      slider,
+    ).currentDotCenter();
   const measureCurrent = (slider: Slider): void =>
-    (slider as unknown as { measureCurrentFit: () => void }).measureCurrentFit();
+    asDouble<{ measureCurrentFit: () => void }>(slider).measureCurrentFit();
 
   it("keeps a current number that fits between the ends unclamped", () => {
     const { host } = makeCurrent();
@@ -489,8 +492,8 @@ describe("Slider width-adaptive current label", () => {
       host.querySelector(`.${SLIDER_CLASS.VALUE_MIN}`),
       host.querySelector(`.${SLIDER_CLASS.VALUE_MAX}`),
     ];
-    minEl!.getBoundingClientRect = () => null as unknown as DOMRect;
-    maxEl!.getBoundingClientRect = () => null as unknown as DOMRect;
+    minEl!.getBoundingClientRect = () => asInvalidInput<DOMRect>(null);
+    maxEl!.getBoundingClientRect = () => asInvalidInput<DOMRect>(null);
     measureCurrent(sliderOf(host)!);
     // Left bound falls back to the gap, right bound to the row's edge: the
     // dot sits 80px in, so the cap is 2 * min(76, 76) = 152px. A fallback

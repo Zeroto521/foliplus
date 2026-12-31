@@ -2,6 +2,7 @@
 // sequence and the layer-count-change refresh. These are the null-guard rails
 // in the two public functions, not the happy path (which the shell test and
 // the individual handler suites already exercise).
+import { asDouble } from "#test/fixture.js";
 import {
   attachedPanel,
   findItem,
@@ -896,13 +897,15 @@ describe("onLayerItemCountChange — the registry replays", () => {
     const syncRun = vi.fn();
     // No built-in dimension declares the sync branch; a test dimension takes it.
     // Registration is per module graph, and this is the file's last test.
-    registerDimension({
-      key: "test.dim.sync-policy",
-      gate: () => true,
-      value: () => undefined,
-      row: () => document.createElement("div"),
-      contentChange: { kind: "sync", run: syncRun },
-    } as unknown as LayerDimension<unknown>);
+    registerDimension(
+      asDouble<LayerDimension<unknown>>({
+        key: "test.dim.sync-policy",
+        gate: () => true,
+        value: () => undefined,
+        row: () => document.createElement("div"),
+        contentChange: { kind: "sync", run: syncRun },
+      }),
+    );
 
     ensureEvents(map).emit(EVENTS.LAYER_CONTENT_CHANGED, { id: "grp1" });
 

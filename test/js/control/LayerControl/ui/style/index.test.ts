@@ -47,9 +47,9 @@ describe("LayerUI style panel", () => {
     // section's right to render — the two dials the old `hasLabel` gate
     // read from a single place.
     const li = manager.layerRegistry.get("overlay1")!;
-    const surface = manager.surfaceFor(li) as unknown as {
-      capabilities: Record<string, unknown>;
-    };
+    const surface = asDouble<{ capabilities: Record<string, unknown> }>(
+      manager.surfaceFor(li),
+    );
     surface.capabilities = { ...surface.capabilities, label: "pane" };
   });
 
@@ -192,9 +192,9 @@ describe("LayerUI style panel", () => {
     // picker's options and cannot veto the section.
     invalidateFieldCache(ui, "overlay1");
     const li = manager.layerRegistry.get("overlay1")!;
-    const surface = manager.surfaceFor(li) as unknown as {
-      capabilities: Record<string, unknown>;
-    };
+    const surface = asDouble<{ capabilities: Record<string, unknown> }>(
+      manager.surfaceFor(li),
+    );
     surface.capabilities = { ...surface.capabilities, label: "none" };
     const item = findItem(ui, "overlay1");
     ui.openStylePanel("overlay1");

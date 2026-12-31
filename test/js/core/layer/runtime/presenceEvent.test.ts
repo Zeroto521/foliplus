@@ -1,4 +1,5 @@
 // test/js/core/layer/runtime/presenceEvent.test.ts - the one RETIRED/DELETED funnel.
+import { asDouble } from "#test/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   EVENTS,
@@ -13,7 +14,7 @@ const operationOf = (): {
   emit: ReturnType<typeof vi.fn>;
 } => {
   const emit = vi.fn();
-  return { operation: { emit } as unknown as SettledOperation, emit };
+  return { operation: asDouble<SettledOperation>({ emit }), emit };
 };
 
 describe("presence announcement funnel", () => {
@@ -51,11 +52,11 @@ describe("presence announcement funnel", () => {
   });
 
   it("does not swallow a failed operation emit", () => {
-    const operation = {
+    const operation = asDouble<SettledOperation>({
       emit: () => {
         throw new Error("operation failed");
       },
-    } as unknown as SettledOperation;
+    });
     expect(() => announceLayerDeleted("layer-b", operation)).toThrow(
       "operation failed",
     );

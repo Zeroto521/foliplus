@@ -3,6 +3,7 @@
 // lines are dropped (the root tsconfig owns them), everything else is gating.
 // A regression here would silently swallow real test errors, so both are
 // asserted directly, along with the main() shell that reports on them.
+import { asDouble } from "#test/fixture.js";
 import type { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
@@ -319,13 +320,13 @@ describe("main resolveRoot success path", () => {
     // returns the narrow shape runTsc reads (`status`) and casts the wider
     // SpawnSyncReturns fields the test does not exercise.
     const spawnResult = { status: 0, stdout: "", stderr: "" };
-    const spawn = vi.fn(() => spawnResult) as unknown as typeof spawnSync;
+    const spawn = asDouble<typeof spawnSync>(vi.fn(() => spawnResult));
     try {
       const log = vi.fn();
       const code = main({ spawn, log, error: vi.fn(), argv: [] });
       expect(code).toBe(0);
       // The cast hides `.mock`; reach the call log through a narrow shape.
-      const calls = (spawn as unknown as { mock: { calls: unknown[][] } }).mock.calls;
+      const calls = asDouble<{ mock: { calls: unknown[][] } }>(spawn).mock.calls;
       expect(calls).toHaveLength(1);
       const call = calls[0] ?? [];
       const args = (call[1] as string[]) ?? [];

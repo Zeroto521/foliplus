@@ -1,3 +1,4 @@
+import { asDouble } from "#test/fixture.js";
 import { attachedPanel, findItem, initFixture } from "./fixture.js";
 import { makeOwner } from "./overlayPanel/filter.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -104,9 +105,9 @@ describe("LayerUI overlay mutual exclusion", () => {
     vi.spyOn(manager.label, "collectFields").mockReturnValue([
       { name: "count", numeric: true },
     ]);
-    const surface = manager.surfaceFor(
-      manager.layerRegistry.get("overlay1")!,
-    ) as unknown as { capabilities: Record<string, unknown> };
+    const surface = asDouble<{ capabilities: Record<string, unknown> }>(
+      manager.surfaceFor(manager.layerRegistry.get("overlay1")!),
+    );
     surface.capabilities = { ...surface.capabilities, label: "pane" };
     // The filter panel renders only for a row declaring the capability — the
     // matrix needs a row that can open it like any other surface.

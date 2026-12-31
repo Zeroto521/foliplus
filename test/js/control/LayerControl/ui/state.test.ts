@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/state — visibility persistence, label seed and folder state.
+import { asDouble } from "#test/fixture.js";
 import { createController } from "../controller.fixture.js";
 import { seed } from "../seed.fixture.js";
 import {
@@ -897,7 +898,7 @@ describe("label config seed — read order (write-new / read-old)", () => {
 describe("ui/state saveFoldState", () => {
   it("schedules the folded-role opinion map through persistence", () => {
     const schedule = vi.fn();
-    const ui = {
+    const ui = asDouble<LayerUI>({
       foldedRoles: { overlay: true },
       c: {
         controlState: { schedule },
@@ -907,7 +908,7 @@ describe("ui/state saveFoldState", () => {
         foldedRoles: { overlay: true },
         checkedCount: {},
       },
-    } as unknown as LayerUI;
+    });
     saveFoldState(ui);
     // schedule takes a getter map so a later write can read the live state
     // instead of a snapshot at schedule time.

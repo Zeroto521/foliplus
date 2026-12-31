@@ -17,6 +17,7 @@
 // is one step below the base pane's, and the icons' inline z-index competes
 // inside the base pane's stacking context — which IS asserted numerically.
 import { asLayer } from "#test/core/fixture.js";
+import { asDouble } from "#test/fixture.js";
 import L from "leaflet";
 import {
   CAP_TIER,
@@ -35,7 +36,7 @@ import {
 // The mock `window.L` is swapped for the real library for this file only.
 // The modules under test resolve `L` at call time, so the swap reaches them;
 // no production module captures `L` at import time.
-window.L = L as unknown as typeof window.L;
+window.L = L;
 
 /** The declaration shape is the carrier writer's own input; derive it from the
  *  exported function instead of importing the internal name. */
@@ -64,7 +65,7 @@ afterEach(() => {
 
 /** A marker's shadow element, outside the class's protected surface. */
 const shadowOf = (marker: L.Marker): HTMLElement | null =>
-  (marker as unknown as { _shadow?: HTMLElement })._shadow ?? null;
+  asDouble<{ _shadow?: HTMLElement }>(marker)._shadow ?? null;
 
 /** The invariant itself, through the production guard: every visible element
  *  of the layer must sit inside one of the surface's own panes. This is the

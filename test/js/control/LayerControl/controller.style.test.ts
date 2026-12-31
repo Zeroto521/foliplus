@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/controller.style — LayerApi.getStyle and style readout.
+import { asDouble } from "#test/fixture.js";
 import { initFixture, makeAuthorIcon, makePlainDivIconAuthor } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
@@ -535,9 +536,9 @@ describe("label read single source", () => {
     manager: ReturnType<typeof initFixture>["manager"],
     id: string,
   ): void => {
-    const surface = manager.surfaceFor(manager.layerRegistry.get(id)!) as unknown as {
-      capabilities: Record<string, unknown>;
-    };
+    const surface = asDouble<{ capabilities: Record<string, unknown> }>(
+      manager.surfaceFor(manager.layerRegistry.get(id)!),
+    );
     surface.capabilities = { ...surface.capabilities, label: "pane" };
   };
 

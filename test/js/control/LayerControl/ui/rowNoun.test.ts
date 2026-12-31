@@ -13,7 +13,7 @@ const ui = {
       noun_group: "layer group",
       noun_role: "section",
     })[key] ?? key,
-} as unknown as LayerUI;
+} as LayerUI;
 
 describe("LayerControl ui: withNoun", () => {
   it("fills the placeholder with the noun's own locale key", () => {

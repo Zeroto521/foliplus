@@ -1,3 +1,4 @@
+import { asDouble } from "#test/fixture.js";
 import { repoPath } from "#test/path.js";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
@@ -286,20 +287,20 @@ describe("createIconButton", () => {
 
 describe("stopEvent", () => {
   it("stops propagation and prevents default on a DOM event", () => {
-    const event = {
+    const event = asDouble<Event>({
       stopPropagation: vi.fn(),
       preventDefault: vi.fn(),
-    } as unknown as Event;
+    });
     stopEvent(event);
     expect(event.stopPropagation).toHaveBeenCalled();
     expect(event.preventDefault).toHaveBeenCalled();
   });
 
   it("unwraps Leaflet events via originalEvent", () => {
-    const original = {
+    const original = asDouble<Event>({
       stopPropagation: vi.fn(),
       preventDefault: vi.fn(),
-    } as unknown as Event;
+    });
     stopEvent({ originalEvent: original });
     expect(original.stopPropagation).toHaveBeenCalled();
     expect(original.preventDefault).toHaveBeenCalled();

@@ -1,3 +1,4 @@
+import { asInvalidInput } from "#test/fixture.js";
 import { makeProducer } from "./fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureModes } from "#core/lifecycle/index.js";
@@ -62,7 +63,7 @@ function makeManager() {
   const map = makeMapMock();
   const manager = new ExportManager(map, makeProducer(map).producer);
   const toolBar = document.createElement("div");
-  manager.attachUI(null as unknown as HTMLElement, toolBar);
+  manager.attachUI(asInvalidInput<HTMLElement>(null), toolBar);
   return manager;
 }
 
@@ -527,7 +528,7 @@ describe("ExportControl ui — crop-state guards and locked map sync", () => {
     };
     const map = eventsMap();
     const manager = new ExportManager(map, makeProducer(map).producer);
-    manager.attachUI(null as unknown as HTMLElement, document.createElement("div"));
+    manager.attachUI(asInvalidInput<HTMLElement>(null), document.createElement("div"));
     return { manager, map };
   };
 
@@ -676,10 +677,10 @@ describe("ExportControl ui — crop-state guards and locked map sync", () => {
 
     manager.cropState = {
       overlay: document.createElement("div"),
-      box: null as unknown as HTMLElement,
+      box: asInvalidInput<HTMLElement>(null),
       rect: { left: 1, top: 2, width: 3, height: 4 },
       isLocked: false,
-      actions: null as unknown as HTMLElement,
+      actions: asInvalidInput<HTMLElement>(null),
     } as CropState;
     manager.cropPointerdownCleanup = vi.fn();
 

@@ -1,5 +1,6 @@
 // test/js/control/LayerControl/ui/style/index.hides — hiding the other layers and the row dblclick path.
 import { asLayer } from "#test/core/fixture.js";
+import { asDouble } from "#test/fixture.js";
 import {
   GridLayer,
   attachWithGroup,
@@ -880,10 +881,11 @@ describe("LayerUI focus", () => {
         // carries a `if (!surface) continue` guard against a missing one —
         // cover that defensive branch: no base may be marked, no throw.
         const realSurfaceFor = ui.c.surfaceFor.bind(ui.c);
-        vi.spyOn(ui.c, "surfaceFor").mockImplementation(((li: LayerRecord) =>
-          li.role === ROLE.BASE
-            ? null
-            : realSurfaceFor(li)) as unknown as typeof ui.c.surfaceFor);
+        vi.spyOn(ui.c, "surfaceFor").mockImplementation(
+          asDouble<typeof ui.c.surfaceFor>((li: LayerRecord) =>
+            li.role === ROLE.BASE ? null : realSurfaceFor(li),
+          ),
+        );
 
         expect(() => ui.focusLayer("overlay1")).not.toThrow();
         expect(
@@ -903,9 +905,9 @@ describe("LayerUI focus", () => {
     // fixture layer's capability bit rather than reshaping its data.
     const stubLabelPanelSurface = () => {
       const li = ui.c.layerRegistry.get("overlay1")!;
-      const surface = ui.c.surfaceFor(li) as unknown as {
-        capabilities: Record<string, unknown>;
-      };
+      const surface = asDouble<{ capabilities: Record<string, unknown> }>(
+        ui.c.surfaceFor(li),
+      );
       surface.capabilities = { ...surface.capabilities, label: "pane" };
     };
 
@@ -914,7 +916,7 @@ describe("LayerUI focus", () => {
       const label = findItem(ui, "overlay1").querySelector(
         `.${CONST.CLASSES.LAYER_LABEL}`,
       )!;
-      ui.handleDblClick({ target: label, bubbles: true } as unknown as MouseEvent);
+      ui.handleDblClick(asDouble<MouseEvent>({ target: label, bubbles: true }));
       expect(focusSpy).toHaveBeenCalledWith("overlay1");
       focusSpy.mockRestore();
     });
@@ -924,7 +926,7 @@ describe("LayerUI focus", () => {
       const more = findItem(ui, "overlay1").querySelector(
         `.${CONST.CLASSES.MORE_BTN}`,
       )!;
-      ui.handleDblClick({ target: more, bubbles: true } as unknown as MouseEvent);
+      ui.handleDblClick(asDouble<MouseEvent>({ target: more, bubbles: true }));
       expect(focusSpy).not.toHaveBeenCalled();
       focusSpy.mockRestore();
     });
@@ -937,7 +939,7 @@ describe("LayerUI focus", () => {
       const checkbox = findItem(ui, "overlay1").querySelector(
         'input[type="checkbox"]',
       )!;
-      ui.handleDblClick({ target: checkbox, bubbles: true } as unknown as MouseEvent);
+      ui.handleDblClick(asDouble<MouseEvent>({ target: checkbox, bubbles: true }));
       expect(focusSpy).not.toHaveBeenCalled();
       focusSpy.mockRestore();
     });
@@ -948,7 +950,7 @@ describe("LayerUI focus", () => {
       const focusSpy = vi.spyOn(ui, "focusLayer");
       const item = findItem(ui, "base1");
 
-      ui.handleDblClick({ target: item, bubbles: true } as unknown as MouseEvent);
+      ui.handleDblClick(asDouble<MouseEvent>({ target: item, bubbles: true }));
 
       expect(focusSpy).not.toHaveBeenCalled();
       expect(hintSpy).toHaveBeenCalledWith(
@@ -969,7 +971,7 @@ describe("LayerUI focus", () => {
       const checkbox = item.querySelector('input[type="checkbox"]') as HTMLInputElement;
       checkbox.checked = false;
 
-      ui.handleDblClick({ target: item, bubbles: true } as unknown as MouseEvent);
+      ui.handleDblClick(asDouble<MouseEvent>({ target: item, bubbles: true }));
       expect(focusSpy).toHaveBeenCalledWith("overlay1");
       focusSpy.mockRestore();
     });
@@ -977,7 +979,7 @@ describe("LayerUI focus", () => {
     it("does NOT focus the layer on a dblclick of the fold button", () => {
       const focusSpy = vi.spyOn(ui, "focusLayer");
       const { foldBtn } = attachWithGroup(ui);
-      ui.handleDblClick({ target: foldBtn, bubbles: true } as unknown as MouseEvent);
+      ui.handleDblClick(asDouble<MouseEvent>({ target: foldBtn, bubbles: true }));
       expect(focusSpy).not.toHaveBeenCalled();
       focusSpy.mockRestore();
     });
@@ -989,7 +991,7 @@ describe("LayerUI focus", () => {
         `.${CONST.CLASSES.RENAME_INPUT}`,
       ) as HTMLElement;
       expect(input).not.toBeNull();
-      ui.handleDblClick({ target: input, bubbles: true } as unknown as MouseEvent);
+      ui.handleDblClick(asDouble<MouseEvent>({ target: input, bubbles: true }));
       expect(focusSpy).not.toHaveBeenCalled();
       focusSpy.mockRestore();
     });
@@ -1005,7 +1007,7 @@ describe("LayerUI focus", () => {
         ".foliplus-layer-more-menu button",
       ) as HTMLElement;
       expect(menuItem).not.toBeNull();
-      ui.handleDblClick({ target: menuItem, bubbles: true } as unknown as MouseEvent);
+      ui.handleDblClick(asDouble<MouseEvent>({ target: menuItem, bubbles: true }));
       expect(focusSpy).not.toHaveBeenCalled();
       focusSpy.mockRestore();
     });
@@ -1015,7 +1017,7 @@ describe("LayerUI focus", () => {
       const handle = findItem(ui, "overlay1").querySelector(
         ".drag-handle",
       ) as HTMLElement;
-      ui.handleDblClick({ target: handle, bubbles: true } as unknown as MouseEvent);
+      ui.handleDblClick(asDouble<MouseEvent>({ target: handle, bubbles: true }));
       expect(focusSpy).not.toHaveBeenCalled();
       focusSpy.mockRestore();
     });
@@ -1032,7 +1034,7 @@ describe("LayerUI focus", () => {
         ".foliplus-toggle-slider",
       ) as HTMLElement;
       expect(slider).not.toBeNull();
-      ui.handleDblClick({ target: slider, bubbles: true } as unknown as MouseEvent);
+      ui.handleDblClick(asDouble<MouseEvent>({ target: slider, bubbles: true }));
       expect(focusSpy).not.toHaveBeenCalled();
       focusSpy.mockRestore();
       ui.closeStylePanel(false);
@@ -1050,7 +1052,7 @@ describe("LayerUI focus", () => {
         `.${CONST.CLASSES.STYLE_FIELD_SELECT}`,
       ) as HTMLElement;
       expect(select).not.toBeNull();
-      ui.handleDblClick({ target: select, bubbles: true } as unknown as MouseEvent);
+      ui.handleDblClick(asDouble<MouseEvent>({ target: select, bubbles: true }));
       expect(focusSpy).not.toHaveBeenCalled();
       focusSpy.mockRestore();
       ui.closeStylePanel(false);
@@ -1070,7 +1072,7 @@ describe("LayerUI focus", () => {
       const slider = collide.parentElement!.querySelector(
         ".foliplus-toggle-slider",
       ) as HTMLElement;
-      ui.handleDblClick({ target: slider, bubbles: true } as unknown as MouseEvent);
+      ui.handleDblClick(asDouble<MouseEvent>({ target: slider, bubbles: true }));
       expect(focusSpy).not.toHaveBeenCalled();
       focusSpy.mockRestore();
       ui.closeStylePanel(false);
@@ -1082,7 +1084,7 @@ describe("LayerUI focus", () => {
       ui.openAttrsPanel(item);
       const panel = item.querySelector(`.${CONST.CLASSES.ATTRS_PANEL}`) as HTMLElement;
       expect(panel).not.toBeNull();
-      ui.handleDblClick({ target: panel, bubbles: true } as unknown as MouseEvent);
+      ui.handleDblClick(asDouble<MouseEvent>({ target: panel, bubbles: true }));
       expect(focusSpy).not.toHaveBeenCalled();
       focusSpy.mockRestore();
       ui.closeAttrsPanel(false);
@@ -1092,7 +1094,7 @@ describe("LayerUI focus", () => {
       const focusSpy = vi.spyOn(ui, "focusLayer");
       const outside = document.createElement("div");
       document.body.appendChild(outside);
-      ui.handleDblClick({ target: outside, bubbles: true } as unknown as MouseEvent);
+      ui.handleDblClick(asDouble<MouseEvent>({ target: outside, bubbles: true }));
       expect(focusSpy).not.toHaveBeenCalled();
       outside.remove();
       focusSpy.mockRestore();
@@ -1120,7 +1122,7 @@ describe("LayerUI focus", () => {
         key: "Enter",
         altKey: true,
       });
-      ui.handleKeyDown(event as unknown as KeyboardEvent);
+      ui.handleKeyDown(event);
 
       expect(focusSpy).toHaveBeenCalledWith("overlay1");
 
@@ -1142,7 +1144,7 @@ describe("LayerUI focus", () => {
         key: "Enter",
         altKey: false,
       });
-      ui.handleKeyDown(event as unknown as KeyboardEvent);
+      ui.handleKeyDown(event);
 
       expect(focusSpy).not.toHaveBeenCalled();
 
@@ -1167,7 +1169,7 @@ describe("LayerUI focus", () => {
         key: "Enter",
         altKey: true,
       });
-      ui.handleKeyDown(event as unknown as KeyboardEvent);
+      ui.handleKeyDown(event);
 
       expect(focusSpy).toHaveBeenCalledWith("overlay1");
 

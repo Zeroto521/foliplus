@@ -1,3 +1,4 @@
+import { asInvalidInput } from "#test/fixture.js";
 import { readFileSync, readdirSync } from "fs";
 import * as RealLeaflet from "leaflet";
 import { join, resolve } from "path";
@@ -829,6 +830,8 @@ describe("scaleUpdateFn", () => {
     expect(adapter.scaleUpdateFn({ _update: undefined })).toBeNull();
     // negative: a non-callable _update is outside the declared shape; the
     // guard must answer null rather than hand back a bad off handle.
-    expect(adapter.scaleUpdateFn({ _update: 1 as unknown as () => void })).toBeNull();
+    expect(
+      adapter.scaleUpdateFn({ _update: asInvalidInput<() => void>(1) }),
+    ).toBeNull();
   });
 });

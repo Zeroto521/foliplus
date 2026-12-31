@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/fill.reconnect — declared fill reconnection.
+import { asDouble } from "#test/fixture.js";
 import { initFixture, installLeafletGlobals } from "../fixture.js";
 import { installChroma, makePerFeatureLayer, makeRampedLayer } from "./fill.fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -23,7 +24,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
     const rampLayer = makeRampedLayer([1, 5, 9]);
 
-    declare(rampLayer as unknown as { options: Record<string, unknown> }, fill);
+    declare(asDouble<{ options: Record<string, unknown> }>(rampLayer), fill);
 
     const { manager, ui } = initFixture({
       data: [

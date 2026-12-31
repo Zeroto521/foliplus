@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/index.guard — style utility guards and reducer-driven row paint.
+import { asDouble } from "#test/fixture.js";
 import { findItem, initFixture, oneOverlay } from "../fixture.js";
 import { BASE_RULE, css, selectorOf } from "./index.fixture.js";
 import { describe, expect, it, vi } from "vitest";
@@ -52,9 +53,9 @@ describe("style utility guards", () => {
     // The Label section needs the label capability (the gate no longer
     // reads the field cache).
     const li = ui.c.layerRegistry.get("overlay1")!;
-    const surface = ui.c.surfaceFor(li) as unknown as {
-      capabilities: Record<string, unknown>;
-    };
+    const surface = asDouble<{ capabilities: Record<string, unknown> }>(
+      ui.c.surfaceFor(li),
+    );
     surface.capabilities = { ...surface.capabilities, label: "pane" };
     const panelOf = (item: HTMLElement) =>
       item.querySelector(`.${CONST.CLASSES.STYLE_PANEL}`) as HTMLElement | null;

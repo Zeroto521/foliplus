@@ -1,3 +1,4 @@
+import { asInvalidInput } from "#test/fixture.js";
 import { makeControlEnv } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { reverseGeocode } from "#core/geocode/index.js";
@@ -1103,7 +1104,7 @@ describe("geocodeAddress", () => {
 
   it("returns previous address when reverseGeocode returns null", async () => {
     vi.mocked(reverseGeocode).mockReturnValue(
-      Promise.resolve(null as unknown as string),
+      Promise.resolve(asInvalidInput<string>(null)),
     ); // negative: null result
     const mgr = await geocodeMgr();
     const prev = "fallback address";

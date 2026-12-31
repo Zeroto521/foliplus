@@ -1,5 +1,6 @@
 // Shared Leaflet + turf mock setup for MeasureControl mode tests.
 // Each test file imports initMocks and calls it inside beforeEach.
+import { asDouble } from "#test/fixture.js";
 import { makeControlEnv } from "../fixture.js";
 import { vi } from "vitest";
 import type { ControlEnv } from "#core/lifecycle/index.js";
@@ -130,7 +131,7 @@ export function makeManagerMock(): MeasureManager {
   // assert against via manager.store.all() (compatibility getter path).
   const measurements: MeasureData[] = [];
   const env = makeEnv();
-  return {
+  return asDouble<MeasureManager>({
     timers: createTimers(),
     config: env.config,
     translate: env.translate,
@@ -230,5 +231,5 @@ export function makeManagerMock(): MeasureManager {
     currentMode: null,
     isEditMode: false,
     editHandles,
-  } as unknown as MeasureManager;
+  });
 }

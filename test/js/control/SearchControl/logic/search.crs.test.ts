@@ -111,7 +111,7 @@ const installGcoord = (): void => {
 
 /** Point the shared map mock at a given display CRS. */
 const useMapCrs = (kind: CrsKind): void => {
-  const target = window.map as unknown as Record<string, unknown>;
+  const target = window.map;
   target._layers = {};
   if (kind === "WGS84") {
     delete target.options;
@@ -164,11 +164,7 @@ const mockSuggestFetch = ([lng, lat]: readonly [number, number]): void => {
 
 /** The [lat, lng] of the latest map.flyTo call. */
 const lastFlyTo = (): [number, number] => {
-  const calls = (
-    map.flyTo as unknown as {
-      mock: { calls: Array<[[number, number], number]> };
-    }
-  ).mock.calls;
+  const calls = map.flyTo.mock.calls;
   return calls[calls.length - 1][0];
 };
 
@@ -197,7 +193,7 @@ beforeEach(() => {
 
 afterEach(() => {
   delete (globalThis as { gcoord?: unknown }).gcoord;
-  delete (window.map as unknown as Record<string, unknown>).options;
+  delete window.map.options;
 });
 
 describe("SearchControl CRS boundary", () => {

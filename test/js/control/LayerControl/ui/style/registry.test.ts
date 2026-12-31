@@ -60,13 +60,13 @@ const surfaceDouble = <C extends object>(caps: C) =>
   });
 
 const TEST_DIM_KEY = "test.dim.registry";
-const testDim = {
+const testDim = asDouble<LayerDimension<number>>({
   key: TEST_DIM_KEY,
   gate: () => true,
   value: () => 42,
   row: () => document.createElement("div"),
   contentChange: { kind: "none" },
-} as unknown as LayerDimension<number>;
+});
 
 // Register once per module graph. `opacity.ts` already ran this for the
 // built-in dim at import time; this is the same contract for tests.
@@ -338,11 +338,13 @@ describe("LayerControl style-panel dimension registry — gatedRows", () => {
   // "native" | "pane" | "none". The gates read them accordingly: fill and
   // border check `=== "native"`, the rest `!== "none"`.
   const mockSurfaceFor = (capabilities: Record<string, string>) => {
-    vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
-      capabilities,
-      paneNames: [],
-      geometryType: () => "polygon",
-    } as unknown as ReturnType<typeof ui.c.surfaceFor>);
+    vi.spyOn(ui.c, "surfaceFor").mockReturnValue(
+      asDouble<ReturnType<typeof ui.c.surfaceFor>>({
+        capabilities,
+        paneNames: [],
+        geometryType: () => "polygon",
+      }),
+    );
   };
 
   it("collects the descriptors whose gate passes, in the caller's declared order", () => {
@@ -470,11 +472,13 @@ describe("LayerControl style-panel dimension registry — opacity descriptor", (
   });
 
   const mockSurfaceFor = (capabilities: { opacity: string; zoomRange: string }) => {
-    vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
-      capabilities,
-      paneNames: [],
-      geometryType: () => "polygon",
-    } as unknown as ReturnType<typeof ui.c.surfaceFor>);
+    vi.spyOn(ui.c, "surfaceFor").mockReturnValue(
+      asDouble<ReturnType<typeof ui.c.surfaceFor>>({
+        capabilities,
+        paneNames: [],
+        geometryType: () => "polygon",
+      }),
+    );
   };
 
   it('declares key = "opacity"', () => {
@@ -643,14 +647,14 @@ describe("LayerControl style-panel dimension registry — default valueSource", 
     // An explicit valueSource slot wins over the gate+intentKeys default.
     // This dim declares its own valueSource, so the registry must not
     // overwrite it even if the table gave it intent keys.
-    const overrideDim = {
+    const overrideDim = asDouble<LayerDimension<number>>({
       key: "test.dim.override",
       gate: () => true,
       value: () => 1,
       row: () => document.createElement("div"),
       valueSource: () => "author" as const,
       contentChange: { kind: "none" },
-    } as unknown as LayerDimension<number>;
+    });
     const registered = registerDimension(overrideDim);
     expect(registered.valueSource!(ui, "overlay1")).toBe("author");
   });

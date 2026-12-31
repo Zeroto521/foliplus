@@ -1,4 +1,5 @@
 // test/js/core/layer/resolve/view.test.ts — the order view adapter (defaults/merge/persist/view).
+import { asDouble } from "#test/fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   FILTER_SOURCE,
@@ -107,7 +108,7 @@ describe("mergeOrderDocs", () => {
     const saved = {
       nodes: { "layer:a": { kind: ORDER_KIND.LAYER, parent: null, rank: "a0" } },
       filters: { a: { [FILTER_SOURCE.GENERIC]: { touched: true, value: null } } },
-    } as unknown as OrderDoc;
+    };
     const merged = mergeOrderDocs(saved, defaults);
     expect("filters" in merged).toBe(false);
   });
@@ -311,7 +312,7 @@ describe("projection edges", () => {
       kind: LAYER_KIND.TILE,
       carrier: {},
       role,
-    }) as unknown as LayerRecord;
+    }) as LayerRecord;
 
   it("resolveOrderView skips unknown ids and keeps empty folders in their role", () => {
     const d = doc({
@@ -467,11 +468,13 @@ describe("resolveOrderView freezing", () => {
       decl("b", "base"),
       decl("c", "overlay", "f"),
     ]);
-    const infos = ["a", "b", "c"].map(id => ({
-      id,
-      role: id === "b" ? "base" : "overlay",
-      members: { overlay1: [] },
-    })) as unknown as LayerRecord[];
+    const infos = asDouble<LayerRecord[]>(
+      ["a", "b", "c"].map(id => ({
+        id,
+        role: id === "b" ? "base" : "overlay",
+        members: { overlay1: [] },
+      })),
+    );
     return resolveOrderView(d, infos);
   };
 
@@ -499,10 +502,10 @@ describe("resolveOrderView freezing", () => {
       (v.resolved.rows[0] as { kind: string }).kind = "x";
     }).toThrow(TypeError);
     expect(() => {
-      (v.folderView as unknown as Record<string, unknown>).__x = 1;
+      asDouble<Record<string, unknown>>(v.folderView).__x = 1;
     }).toThrow(TypeError);
     expect(() => {
-      (v.present as unknown as Record<string, unknown>).__x = 1;
+      asDouble<Record<string, unknown>>(v.present).__x = 1;
     }).toThrow(TypeError);
   });
 });

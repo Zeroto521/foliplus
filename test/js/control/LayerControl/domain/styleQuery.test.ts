@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/domain/styleQuery — direct coverage for the one style-snapshot part moved out of controller.ts.
+import { asDouble } from "#test/fixture.js";
 import { initFixture } from "../ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LayerRegistry } from "#core/layer/index.js";
@@ -46,7 +47,7 @@ describe("createStyleQuery", () => {
     const i = manager as Internals;
     const part = createStyleQuery({
       uiOf: () => i.ui,
-      registryOf: () => ({ get: () => undefined }) as unknown as LayerRegistry,
+      registryOf: () => asDouble<LayerRegistry>({ get: () => undefined }),
       labelOf: () => i.label,
       warn: vi.fn(),
     });

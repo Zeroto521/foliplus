@@ -418,6 +418,39 @@ const asNeverHits = (): Map<string, number> =>
       .map(({ f, n }) => [f, n]),
   );
 
+// P3 as unknown as burn-down baseline (test/js): same two-way rule as the
+// as-never baseline. A file may not exceed its measured count, and an entry
+// whose casts are all gone fails stale. Counts are measured on the code
+// surface, so a file that only mentions `as unknown as` in prose or data does
+// not need an entry. Batch PR2 cleared the non-guard tree; the guard files
+// below are in-flight naming/guard write domains, so they remain for PR3,
+// which clears them and empties this table.
+const AS_UNKNOWN_AS_RE = /\bas\s+unknown\s+as\b/g;
+/** Raw-text prefilter for `as unknown as`, same gap rule as `hasAsNever`. */
+const hasAsUnknownAs = (source: string): boolean =>
+  hasTokenSequence(source, /\bas\b/g, ["unknown", "as"]);
+
+/** Paths are repo-relative (`test/js/...`), the shape `rel` yields for the
+ *  test-tree scan. Regenerate an entry only from its measured count. */
+const AS_UNKNOWN_AS_BASELINE = [
+  { f: "test/js/guard/control-logger-name.test.ts", n: 1 },
+  { f: "test/js/guard/invariant-registry.test.ts", n: 1 },
+  { f: "test/js/guard/layerapi-privileged-face.test.ts", n: 1 },
+  { f: "test/js/guard/multi-write-storage.test.ts", n: 1 },
+  { f: "test/js/guard/order-vocabulary.test.ts", n: 2 },
+] as const;
+
+/** The `as unknown as` casts the test tree actually holds, by repo path. */
+const asUnknownAsCountOf = (file: string): number =>
+  matchesIn(file, AS_UNKNOWN_AS_RE, "code", hasAsUnknownAs);
+const asUnknownAsHits = (): Map<string, number> =>
+  new Map(
+    testFiles
+      .map(f => ({ f: rel(f), n: asUnknownAsCountOf(f) }))
+      .filter(x => x.n > 0)
+      .map(({ f, n }) => [f, n]),
+  );
+
 describe("production type-system bypasses", () => {
   it("scans a non-trivial production tree", () => {
     expect(files.length).toBeGreaterThanOrEqual(80);
@@ -538,6 +571,46 @@ describe("test type-system bypasses", () => {
     const injected = "const x = y as never;";
     expect(hasAsNever(injected)).toBe(true);
     expect(sourceViews(injected).code.match(AS_NEVER)?.length ?? 0).toBe(1);
+  });
+
+  it("keeps test-tree `as unknown as` casts within the burn-down baseline", () => {
+    // Two-way like the as-never baseline: a file may not exceed its budget (a
+    // new cast in a listed file or an unlisted file fails), and the stale test
+    // below owns the other direction. The guard files still hold their casts
+    // (in-flight naming/guard write domains); PR3 clears them and empties the
+    // table. Keyed by plain string for the same reason as AS_NEVER_BASELINE.
+    const allowed = new Map<string, number>(
+      AS_UNKNOWN_AS_BASELINE.map(({ f, n }): [string, number] => [f, n]),
+    );
+    const found = asUnknownAsHits();
+    const problems: string[] = [];
+    for (const [f, n] of found) {
+      if (!allowed.has(f)) problems.push(`${f}: ${n} (no allowance)`);
+      else if (n > allowed.get(f)!) problems.push(`${f}: ${n} > ${allowed.get(f)}`);
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it("leaves no stale `as unknown as` baseline entry", () => {
+    // The other direction: an entry must still describe a cast that exists, or
+    // a cleared file leaves budget behind for the next cast added there.
+    const stale = staleAllowances(AS_UNKNOWN_AS_BASELINE, asUnknownAsHits(), "");
+    expect(
+      stale,
+      `stale as-unknown-as baseline entries (no cast left — delete the entry): ${stale.join(", ")}`,
+    ).toEqual([]);
+  });
+
+  it("scans the test tree for as unknown as with a real floor", () => {
+    // A walker that returns nothing makes both directions above green, so pin
+    // the tree size and keep the scan honest with an injected RED case: the
+    // detection pipeline must still see a real `as unknown as` (the guard files
+    // hold six). Without it, a broken walker would let a fresh cast through
+    // both direction checks.
+    expect(testFiles.length).toBeGreaterThanOrEqual(800);
+    const injected = "const x = y as unknown as Z;";
+    expect(hasAsUnknownAs(injected)).toBe(true);
+    expect(sourceViews(injected).code.match(AS_UNKNOWN_AS_RE)?.length ?? 0).toBe(1);
   });
 });
 
@@ -691,6 +764,39 @@ describe("bypass scan teeth", () => {
     expect(countOn("/* as never */\nconst x = y;", AS_NEVER)).toBe(0);
     expect(countOn('const s = "as never";', AS_NEVER)).toBe(0);
     expect(countOn("const t = `as never`;", AS_NEVER)).toBe(0);
+  });
+
+  it("counts `as unknown as` on the code surface only", () => {
+    // A real double assertion, and its negatives: prose in a comment, data in a
+    // string/template, and a single `as never` cast (not a double).
+    expect(countOn("const x = y as unknown as Z;", AS_UNKNOWN_AS_RE)).toBe(1);
+    // `as unknown as never` is still an as-unknown-as double (the inner `as
+    // unknown` is present), so it counts here; the as-never baseline governs it
+    // separately and is currently empty (no such cast in the tree).
+    expect(countOn("const x = y as unknown as never;", AS_UNKNOWN_AS_RE)).toBe(1);
+    // `as never as Z` has no `as unknown`, so it is not an as-unknown-as double.
+    expect(countOn("const x = y as never as Z;", AS_UNKNOWN_AS_RE)).toBe(0);
+    expect(countOn("// as unknown as\nconst x = y;", AS_UNKNOWN_AS_RE)).toBe(0);
+    expect(countOn("/* as unknown as */\nconst x = y;", AS_UNKNOWN_AS_RE)).toBe(0);
+    expect(countOn('const s = "as unknown as";', AS_UNKNOWN_AS_RE)).toBe(0);
+    expect(countOn("const t = `as unknown as`;", AS_UNKNOWN_AS_RE)).toBe(0);
+  });
+
+  it("never lets the as-unknown-as raw prefilter hide a real match", () => {
+    // The prefilter is a superset of the code surface for the double assertion:
+    // real shapes (whitespace-split, comment between tokens) must all pass the
+    // cheap check that decides whether the file gets parsed at all.
+    for (const source of [
+      "const x = y as unknown as Z;",
+      "const x = y\n  as\n  unknown\n  as\n  Z;",
+      "const x = y as /* comment */ unknown as Z;",
+    ]) {
+      expect((sourceViews(source).code.match(AS_UNKNOWN_AS_RE) || []).length).toBe(1);
+      expect(hasAsUnknownAs(source), source).toBe(true);
+    }
+    // The prefilter must not over-match: `unknownFoo` is a type name, not the
+    // unknown keyword, so `as unknownFoo as` is not an as-unknown-as escape.
+    expect(hasAsUnknownAs("const x = y as unknownFoo as Z;")).toBe(false);
   });
 
   it("flags a stale as-never entry, never a live one", () => {

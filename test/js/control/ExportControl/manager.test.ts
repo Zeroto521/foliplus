@@ -3,6 +3,7 @@
 // mode locks, progress and blocked paths) live here; a single concern belongs
 // in its own mirrored test (crop/session/persistence/interaction/...). Close to
 // the 1200-line cap by design - split by concern, not by line count.
+import { asDouble } from "#test/fixture.js";
 import { makeManager, makeMapMock, makeProducer } from "./fixture.js";
 import { readFileSync } from "fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -301,10 +302,8 @@ describe("ExportManager — shortcut lifecycle", () => {
     expect(escapeCalled).toBe(false);
     // No listener outlives the one cleanup: the second register must have
     // released the first registration instead of overwriting its handle.
-    const remaining = (
-      ensureInteraction(manager.map) as unknown as {
-        shortcuts: Array<{ component?: string }>;
-      }
+    const remaining = asDouble<{ shortcuts: Array<{ component?: string }> }>(
+      ensureInteraction(manager.map),
     ).shortcuts.filter(entry => entry.component === manager.config.name);
     expect(remaining).toEqual([]);
   });
@@ -866,7 +865,7 @@ const makePhaseManager = () => {
 /** Arm a crop box the way showCropBox would, without building the DOM. */
 const armCropBox = (manager: ExportManager) => {
   const box = document.createElement("div");
-  (manager as unknown as { cropState: unknown }).cropState = {
+  (manager as { cropState: unknown }).cropState = {
     rect: { left: 10, top: 10, width: 100, height: 100 },
     isLocked: false,
     box,

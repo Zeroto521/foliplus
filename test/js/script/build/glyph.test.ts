@@ -1,3 +1,4 @@
+import { asDouble } from "#test/fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   MIN_GROWTH_BYTES,
@@ -7,7 +8,7 @@ import {
 import { FAIL, OK, STATUS_GLYPH, WARN } from "#script/build/glyph.mjs";
 
 const GlyphArgs = (argv: string[] = []): { threshold: number } =>
-  parseArgs(argv) as unknown as { threshold: number };
+  asDouble<{ threshold: number }>(parseArgs(argv));
 
 // glyph.mjs is four literals, so the tests here are about the contract the
 // literals are load-bearing for, not about any logic of their own.

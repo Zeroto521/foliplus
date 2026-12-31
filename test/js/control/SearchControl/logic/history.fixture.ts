@@ -4,6 +4,7 @@
 // reset the whole original suite relied on. The stub's warn is a silent
 // vi.fn() — a test that asserts on a warning injects its own spy through
 // the fixture override instead of forwarding to the real console.
+import { asDouble } from "#test/fixture.js";
 import { vi } from "vitest";
 import { markRequest, resolveProvider } from "#core/geocode/index.js";
 import type { SearchControlCtx } from "#control/SearchControl/logic/util.js";
@@ -16,7 +17,7 @@ export const resetRequestClock = (): void => {
 
 /** Control context for logic functions that receive ctrl. */
 export const ctx = (): SearchControlCtx =>
-  ({
+  asDouble<SearchControlCtx>({
     config: { name: "SearchControl", localeCode: "en", zoom: 16 },
     translate: (k: string) => `SearchControl.${k}`,
     _: (k: string) => k,
@@ -26,4 +27,4 @@ export const ctx = (): SearchControlCtx =>
       error: vi.fn(),
     },
     _map: window.map,
-  }) as unknown as SearchControlCtx;
+  });

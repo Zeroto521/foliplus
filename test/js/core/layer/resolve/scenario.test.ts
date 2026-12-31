@@ -124,7 +124,7 @@ describe("layer-order scenario matrix (design)", () => {
     const roles = { a: "overlay", b: "base", c: "base" } as const;
     const roleOf = (id: string): Role | null => roles[id as keyof typeof roles] ?? null;
     const registry = Object.entries(roles).map(
-      ([id, role]) => ({ id, role }) as unknown as LayerRecord,
+      ([id, role]) => ({ id, role }) as LayerRecord,
     );
     const view = resolveOrderView(doc, registry);
     // c joins base's end after b.
@@ -154,7 +154,7 @@ describe("layer-order scenario matrix (design)", () => {
     const roles = { a: "overlay", b: "base", c: "base" } as const;
     const roleOf = (id: string): Role | null => roles[id as keyof typeof roles] ?? null;
     const registry = Object.entries(roles).map(
-      ([id, role]) => ({ id, role }) as unknown as LayerRecord,
+      ([id, role]) => ({ id, role }) as LayerRecord,
     );
     const view = resolveOrderView(doc, registry);
     // Why ['c','a','b']: mergeOrderDocs keeps the saved doc first (saved = user
