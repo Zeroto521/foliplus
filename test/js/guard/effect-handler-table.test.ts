@@ -62,7 +62,7 @@ const violations = (apply: string, effects: string): string[] => {
   if (versionAt >= 0 && resolveAt >= 0 && versionAt < resolveAt) {
     out.push("version must be allocated after resolve");
   }
-  if (!/let repaired = false/.test(effects) || !/repaired = true/.test(effects)) {
+  if (!/let isRepaired = false/.test(effects) || !/isRepaired = true/.test(effects)) {
     out.push("repair must be guarded by one flag");
   }
   const repairCalls = effects.match(/ctx\.ports\.repair\?\.\(/g) ?? [];
