@@ -4,6 +4,7 @@ import { ExportManager } from "./manager.js";
 import { coreOwnerNamespace } from "#core/controlIdentity.js";
 import { EVENTS, EVENT_POLICY_KIND } from "#core/event/index.js";
 import { EXPORT_ATTR, EXPORT_VALUE } from "#core/exportContract.js";
+import type { ExportValue } from "#core/exportContract.js";
 import { requireLayerApi } from "#core/layer/index.js";
 import { isolatePanelElement } from "#core/leaflet/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
@@ -57,7 +58,7 @@ const ExportControl = defineControl<ExportManager, ConfigExport>({
     // Self-declare export DOM-copy opt-out via the data attribute (primary
     // carrier). Hide-pass still lists this bar in SEL.CONTROL (layout);
     // the attribute is for traversal skip (SKIP_EXPORT), same as delicon.
-    ctrl.setAttribute(EXPORT_ATTR, EXPORT_VALUE.EXCLUDE);
+    ctrl.setAttribute(EXPORT_ATTR, EXPORT_VALUE.EXCLUDE satisfies ExportValue);
     this.mgr.attachUI(ctrl, toolBar);
     // listener-exempt: export toggle button handler; control-DOM, removed with the control
     toggleBtn.onclick = () => {

@@ -234,3 +234,4 @@ export {
 };
 
 export type { GlyphPrefix };
+export type PickerGlyph = (typeof PICKER_GLYPHS)[number];

@@ -36,6 +36,7 @@ import {
   type AuthorGlyph,
   type GlyphPrefix,
   PICKER_GLYPHS,
+  type PickerGlyph,
   applyIconColorToLeaves,
   applyIconToLeaves,
   authorGlyphName as authorGlyphNameOnLayer,
@@ -459,7 +460,7 @@ const buildGlyphGrid = (
   // entry point here — the URL input + shape buttons that used to live in
   // this popup are gone (the glyph grid stays).
 
-  for (const glyph of PICKER_GLYPHS) {
+  for (const glyph of PICKER_GLYPHS satisfies readonly PickerGlyph[]) {
     const cell = dom.el(
       "button",
       {

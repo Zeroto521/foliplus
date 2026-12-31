@@ -26,6 +26,8 @@ const DEFAULT_SCHEMES = [
   "Viridis",
 ] as const;
 
+export type DefaultScheme = (typeof DEFAULT_SCHEMES)[number];
+
 /** The one unreadable-color fallback the product degrades to: a color
  *  chroma cannot read, or a feature that declared no fill. Heatmap's hex
  *  fill and border, and the value-based fill's scale, all degrade to this
