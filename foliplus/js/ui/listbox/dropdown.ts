@@ -123,7 +123,8 @@ interface InternalState {
 }
 
 let idCounter = 0;
-const nextListId = (): string => `${DROPDOWN_CLASS.LIST satisfies DropdownClass}-${String(++idCounter)}`;
+const nextListId = (): string =>
+  `${DROPDOWN_CLASS.LIST satisfies DropdownClass}-${String(++idCounter)}`;
 
 /** One dropdown per select: a second upgrade of the same element would stack
  *  two triggers and two `change` bridges on one control. */
