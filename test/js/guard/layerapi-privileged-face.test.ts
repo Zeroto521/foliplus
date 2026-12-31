@@ -10,6 +10,7 @@
 //   3. the public type module exports only the declared contract types.
 // The old `privileged` exception section is gone: a leak is a failure, not a
 // declared privilege.
+import { asInvalidInput } from "../fixture.js";
 import { CURRENT_MILESTONE, MILESTONES } from "./kit/invariantRegistry.js";
 import { namedTypeViolations } from "./kit/layerTypeGraph.js";
 import {
@@ -77,7 +78,7 @@ describe("LayerApi slot classification", () => {
 
   it("turns RED on an invalid class value", () => {
     expect(
-      slotClassProblems(["view"], { view: "readable" as unknown as SlotClass }),
+      slotClassProblems(["view"], { view: asInvalidInput<SlotClass>("readable") }),
     ).toContain("view: invalid class readable");
   });
 

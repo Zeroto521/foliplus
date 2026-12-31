@@ -16,6 +16,7 @@
 // Allowlist: exact `file:literal` entries with the reason the hardcoded name
 // is correct there. An entry that no longer matches a violation is stale and
 // fails, so the list cannot outlive its bug.
+import { asDouble } from "../fixture.js";
 import { type LoggerLiteral, literalLoggers } from "./kit/loggerScan.js";
 import { walkProductionTs } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
@@ -330,8 +331,8 @@ describe("control logger names at read time", () => {
       const { registerDimension } =
         await import("#control/LayerControl/ui/style/dimensionRegistry.js");
       // The registry only reads `key` on this path; a full descriptor would
-      // add nothing to the probe.
-      const probe = { key: "probe-dimension" } as unknown as LayerDimension<unknown>;
+      // add nothing to the probe, so an incomplete stand-in suffices.
+      const probe = asDouble<LayerDimension<unknown>>({ key: "probe-dimension" });
       registerDimension(probe);
       expect(reads).toEqual([]);
       expect(() => registerDimension(probe)).toThrow(

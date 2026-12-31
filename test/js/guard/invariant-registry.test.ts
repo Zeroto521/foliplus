@@ -667,7 +667,7 @@ describe("stage table registry", () => {
   it("rejects an unknown status (negative fixture)", () => {
     expect(
       validateStageRegistry(
-        withRow("A", { status: "finished" as unknown as StageEntry["status"] }),
+        withRow("A", { status: asInvalidInput<StageEntry["status"]>("finished") }),
         guardExists,
       ),
     ).toContain("A: unknown status finished");

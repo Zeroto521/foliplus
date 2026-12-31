@@ -422,9 +422,9 @@ const asNeverHits = (): Map<string, number> =>
 // as-never baseline. A file may not exceed its measured count, and an entry
 // whose casts are all gone fails stale. Counts are measured on the code
 // surface, so a file that only mentions `as unknown as` in prose or data does
-// not need an entry. Batch PR2 cleared the non-guard tree; the guard files
-// below are in-flight naming/guard write domains, so they remain for PR3,
-// which clears them and empties this table.
+// not need an entry. Batch PR2 cleared the non-guard tree and PR3 cleared the
+// guard tree, so the table is now empty: any `as unknown as` cast in the test
+// tree fails.
 const AS_UNKNOWN_AS_RE = /\bas\s+unknown\s+as\b/g;
 /** Raw-text prefilter for `as unknown as`, same gap rule as `hasAsNever`. */
 const hasAsUnknownAs = (source: string): boolean =>
@@ -432,13 +432,7 @@ const hasAsUnknownAs = (source: string): boolean =>
 
 /** Paths are repo-relative (`test/js/...`), the shape `rel` yields for the
  *  test-tree scan. Regenerate an entry only from its measured count. */
-const AS_UNKNOWN_AS_BASELINE = [
-  { f: "test/js/guard/control-logger-name.test.ts", n: 1 },
-  { f: "test/js/guard/invariant-registry.test.ts", n: 1 },
-  { f: "test/js/guard/layerapi-privileged-face.test.ts", n: 1 },
-  { f: "test/js/guard/multi-write-storage.test.ts", n: 1 },
-  { f: "test/js/guard/order-vocabulary.test.ts", n: 2 },
-] as const;
+const AS_UNKNOWN_AS_BASELINE = [] as const;
 
 /** The `as unknown as` casts the test tree actually holds, by repo path. */
 const asUnknownAsCountOf = (file: string): number =>
@@ -576,9 +570,9 @@ describe("test type-system bypasses", () => {
   it("keeps test-tree `as unknown as` casts within the burn-down baseline", () => {
     // Two-way like the as-never baseline: a file may not exceed its budget (a
     // new cast in a listed file or an unlisted file fails), and the stale test
-    // below owns the other direction. The guard files still hold their casts
-    // (in-flight naming/guard write domains); PR3 clears them and empties the
-    // table. Keyed by plain string for the same reason as AS_NEVER_BASELINE.
+    // below owns the other direction. The table is empty after PR3 cleared the
+    // guard tree, so a fresh `as unknown as` anywhere in the test tree fails.
+    // Keyed by plain string for the same reason as AS_NEVER_BASELINE.
     const allowed = new Map<string, number>(
       AS_UNKNOWN_AS_BASELINE.map(({ f, n }): [string, number] => [f, n]),
     );
@@ -604,9 +598,9 @@ describe("test type-system bypasses", () => {
   it("scans the test tree for as unknown as with a real floor", () => {
     // A walker that returns nothing makes both directions above green, so pin
     // the tree size and keep the scan honest with an injected RED case: the
-    // detection pipeline must still see a real `as unknown as` (the guard files
-    // hold six). Without it, a broken walker would let a fresh cast through
-    // both direction checks.
+    // burn-down baseline is now empty, so the floor is that the detection
+    // pipeline still sees a real `as unknown as`. Without it, a broken walker
+    // would let a fresh cast through both direction checks.
     expect(testFiles.length).toBeGreaterThanOrEqual(800);
     const injected = "const x = y as unknown as Z;";
     expect(hasAsUnknownAs(injected)).toBe(true);
