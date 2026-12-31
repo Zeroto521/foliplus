@@ -33,8 +33,18 @@ const RULES = [
   { label: "type scan read-back", re: /getLayersByType\s*\(/ },
 ] as const;
 
-const violations = (src: string): string[] =>
-  RULES.filter(rule => rule.re.test(src)).map(rule => rule.label);
+/** Type-only imports do not cross the runtime boundary: `import type { X }`
+ *  is erased at compile time, so it cannot pull panel DOM, core internals or
+ *  a second registry into a consumer's emitted bundle. Strip them before the
+ *  import rules run, so a type-only reference is not a false violation. A
+ *  mixed `import { type X, y }` keeps its value binding and still matches. */
+const stripTypeOnlyImports = (src: string): string =>
+  src.replace(/^[ \t]*import\s+type\b[^\n]*$/gm, "");
+
+const violations = (src: string): string[] => {
+  const runtime = stripTypeOnlyImports(src);
+  return RULES.filter(rule => rule.re.test(runtime)).map(rule => rule.label);
+};
 
 /** One violation, with the file normalized to a repo-relative path so an
  *  admission is a stable identity rather than an absolute checkout path. */
@@ -219,6 +229,22 @@ describe("layer consumer boundary guard", () => {
     samples.forEach((sample, i) => {
       expect(violations(sample)).toContain(RULES[i].label);
     });
+  });
+
+  it("exempts type-only imports but still flags value imports (injected RED)", () => {
+    // A type-only import is erased at compile time and never crosses the
+    // runtime boundary, so the import rules must not flag it. The value
+    // import of the same specifier is the RED control: it must still fire.
+    const typeOnly =
+      'import type { RowView } from "../LayerControl/ui/listPanel/rowView.js";';
+    const valueImport =
+      'import { rowView } from "../LayerControl/ui/listPanel/rowView.js";';
+    expect(violations(typeOnly)).toEqual([]);
+    expect(violations(valueImport)).toContain("rowView import");
+    // A mixed import keeps a value binding, so it is still a runtime edge.
+    const mixed =
+      'import { type RowView, rowView } from "../LayerControl/ui/listPanel/rowView.js";';
+    expect(violations(mixed)).toContain("rowView import");
   });
 });
 
