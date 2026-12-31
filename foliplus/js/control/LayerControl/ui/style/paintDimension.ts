@@ -27,7 +27,7 @@ import {
 } from "./displayMode.js";
 import { buildModeRow } from "./row.js";
 import type { StyleBag, StyleFace } from "./styleBag.js";
-import { STYLE_MODE_KEY } from "./styleModeKey.js";
+import { STYLE_MODE_KEY, type StyleModeKey } from "./styleModeKey.js";
 import {
   type DIM,
   type IntentKey,
@@ -165,7 +165,7 @@ type PaintRowChrome = (ui: LayerUI) => {
 const modeKeyOf = (mode: StyleMode): string => {
   switch (mode) {
     case STYLE_MODE.ORIGINAL:
-      return STYLE_MODE_KEY.ORIGINAL;
+      return STYLE_MODE_KEY.ORIGINAL satisfies StyleModeKey;
     case STYLE_MODE.SOLID:
       return STYLE_MODE_KEY.SINGLE;
     case STYLE_MODE.VALUE:

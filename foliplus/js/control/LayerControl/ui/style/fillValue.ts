@@ -32,6 +32,7 @@ import {
   CLASS_COUNT,
   CLASS_COUNT_VALUES,
   DEFAULT_SCHEMES,
+  type DefaultScheme,
   METHOD_ORDER,
   VALUE_KIND,
   categoricalPropertiesKeys,
@@ -550,7 +551,9 @@ const writeFillValue = (
  *  for a category. One predicate, two vocabularies — the picker and the row
  *  builder cannot disagree about which list is live. */
 const valueSchemes = (value: ValueConfig): readonly string[] =>
-  isCategoryKind(value.kind) ? Object.keys(CATEGORY_SCHEMES) : DEFAULT_SCHEMES;
+  isCategoryKind(value.kind)
+    ? Object.keys(CATEGORY_SCHEMES)
+    : (DEFAULT_SCHEMES satisfies readonly DefaultScheme[]);
 
 /** The scheme the panel should display for a stored value. A record may keep
  *  an author palette from the other vocabulary (a sequential name on a

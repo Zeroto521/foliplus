@@ -28,7 +28,7 @@
 // module owns the face parses and their readers. Public API names are unchanged
 // (readDeclaredIcon / readDeclaredMarker / readDeclaredIconColorOpacity /
 // readDeclaredMarkerColorOpacity).
-import { DECLARED_KEY } from "./const.js";
+import { DECLARED_KEY, type DeclaredKey } from "./const.js";
 import { type RejectFn, readDeclaredKey } from "./key.js";
 import { trimDeclaredString } from "./trim.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
@@ -206,7 +206,7 @@ const parseIconFace = (
   const { values, invalid } = normalizeFaceKeys(
     face,
     ICON_FACE_KEYS,
-    DECLARED_KEY.ICON,
+    DECLARED_KEY.ICON satisfies DeclaredKey,
     layerId,
     reject,
   );

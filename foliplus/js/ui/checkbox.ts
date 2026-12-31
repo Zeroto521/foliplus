@@ -20,7 +20,7 @@
 // Does NOT import any control or core module: ui/ primitives are usable
 // without a map, so this stays free of LayerControl/const.ts (that module
 // reads the map's container at import time).
-import { CHECKBOX_CLASS } from "./className/checkbox.js";
+import { CHECKBOX_CLASS, type CheckboxClass } from "./className/checkbox.js";
 import { dom } from "#platform/dom.js";
 
 /** The three painted states of an aggregating checkbox. */
@@ -97,7 +97,7 @@ const triStateOf = (total: number, on: number): TriState => {
 const createCheckbox = (opts: CheckboxOptions = {}): Checkbox => {
   const input = dom.el("input", {
     type: "checkbox",
-    class: CHECKBOX_CLASS.INPUT,
+    class: CHECKBOX_CLASS.INPUT satisfies CheckboxClass,
   }) as HTMLInputElement;
   if (opts.ariaLabel !== undefined) input.setAttribute("aria-label", opts.ariaLabel);
   for (const [key, value] of Object.entries(opts.attributes ?? {})) {

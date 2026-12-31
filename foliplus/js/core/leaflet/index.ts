@@ -64,6 +64,7 @@ export {
   resolveGlyph,
 } from "./glyphSource.js";
 export type { GlyphPrefix } from "./glyphSource.js";
+export type { PickerGlyph } from "./glyphSource.js";
 export { divIconClassNameOf, isAllowedIconUrl } from "./iconSource.js";
 export {
   bindControlZoomRange,

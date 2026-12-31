@@ -39,6 +39,7 @@ export {
   getColorScale,
   safeColorScale,
 } from "./palette.js";
+export type { DefaultScheme } from "./palette.js";
 export {
   buildCategoryRamp,
   buildRamp,

@@ -73,6 +73,8 @@ const PICKER_GLYPHS = [
   "magnifying-glass",
 ] as const;
 
+type PickerGlyph = (typeof PICKER_GLYPHS)[number];
+
 /** True when `value` is a syntactically valid FA6 name (see GLYPH_NAME_RE).
  *  This is the ONLY acceptance gate for a persisted/declared name — the grid
  *  is not a whitelist. */
@@ -233,4 +235,4 @@ export {
   resolveGlyph,
 };
 
-export type { GlyphPrefix };
+export type { GlyphPrefix, PickerGlyph };

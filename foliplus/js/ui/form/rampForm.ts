@@ -13,7 +13,10 @@
 // exists. As a ui/ module it never imports the core domain: the method order
 // and class-count vocabulary arrive as parameters, not as a hidden dependency.
 import { FORM_CLASS } from "../className/form.js";
-import { SCHEME_PICKER_CLASS } from "../className/schemePicker.js";
+import {
+  SCHEME_PICKER_CLASS,
+  type SchemePickerClass,
+} from "../className/schemePicker.js";
 import { type DropdownOverlay, createDropdown } from "../listbox/dropdown.js";
 import type { Dropdown, DropdownSurface } from "../type.js";
 import { formRow, inlineControls, selectInput } from "./form.js";
@@ -229,8 +232,8 @@ const buildSchemeRow = (
   hiddenSelect: HTMLSelectElement;
 } => {
   const barClass = opts.barInnerClass
-    ? `${opts.barClass} ${SCHEME_PICKER_CLASS.BAR} ${opts.barInnerClass}`
-    : `${opts.barClass} ${SCHEME_PICKER_CLASS.BAR}`;
+    ? `${opts.barClass} ${SCHEME_PICKER_CLASS.BAR satisfies SchemePickerClass} ${opts.barInnerClass}`
+    : `${opts.barClass} ${SCHEME_PICKER_CLASS.BAR satisfies SchemePickerClass}`;
   const bar = dom.el("div", {
     class: barClass,
     "data-scheme-bar-inner": "",
@@ -241,7 +244,7 @@ const buildSchemeRow = (
   const trigger = dom.el(
     "div",
     {
-      class: `${opts.triggerClass} ${SCHEME_PICKER_CLASS.TRIGGER}`,
+      class: `${opts.triggerClass} ${SCHEME_PICKER_CLASS.TRIGGER satisfies SchemePickerClass}`,
       tabindex: "0",
       role: "combobox",
       "aria-haspopup": "listbox",
@@ -250,7 +253,7 @@ const buildSchemeRow = (
   );
   applyAttributes(trigger, opts.triggerAttributes);
   const hiddenSelect = dom.el("select", {
-    class: opts.hiddenClass ?? SCHEME_PICKER_CLASS.HIDDEN,
+    class: opts.hiddenClass ?? (SCHEME_PICKER_CLASS.HIDDEN satisfies SchemePickerClass),
     tabindex: "-1",
     "aria-hidden": "true",
   }) as HTMLSelectElement;

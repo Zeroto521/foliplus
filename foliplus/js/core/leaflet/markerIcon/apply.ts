@@ -6,7 +6,7 @@
 // whitelisted direct `leaf.setIcon` call; a pure color/opacity write paints the
 // already-mounted inner nodes instead of rebuilding the icon element.
 import { DEFAULT_GLYPH, DEFAULT_GLYPH_PREFIX } from "../glyphSource.js";
-import { MARKER_CLASS } from "../markerClassName.js";
+import { MARKER_CLASS, type MarkerClass } from "../markerClassName.js";
 import { authorIcon, captureAuthorIcon, isIconLeaf } from "./author.js";
 import {
   type IconPaintPlan,
@@ -34,7 +34,7 @@ type MountedPaint = {
 
 const mountedPaintOf = (el: HTMLElement | null): MountedPaint => ({
   glyph: el?.querySelector(`.${GLYPH_CLASS.SHELL}`) ?? null,
-  chassis: el?.querySelector(`.${MARKER_CLASS.CHASSIS}`) ?? null,
+  chassis: el?.querySelector(`.${MARKER_CLASS.CHASSIS satisfies MarkerClass}`) ?? null,
   scale: el?.querySelector(`.${MARKER_CLASS.SCALE_WRAPPER}`) ?? null,
 });
 

@@ -32,4 +32,7 @@ const SCHEME_PICKER_CLASS = {
   PORTAL: "foliplus-scheme-picker-portal",
 } as const;
 
+type SchemePickerClass = (typeof SCHEME_PICKER_CLASS)[keyof typeof SCHEME_PICKER_CLASS];
+
 export { SCHEME_PICKER_CLASS };
+export type { SchemePickerClass };
