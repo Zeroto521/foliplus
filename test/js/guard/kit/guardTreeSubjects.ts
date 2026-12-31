@@ -333,6 +333,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the toolchain layout contract: script module surface, the #script alias, eslint scoping and script naming stay as registered",
   "import-boundary":
     "the JS layer import-boundary rules (foliplus/js): a layer imports only itself and layers below it, the test/js barrel stays shallow, and core/layer runtime never reaches resolve",
+  "platform-vocabulary":
+    "the platform tier keeps no product or cross-control vocabulary in its content: control class names, the layer API, the lifecycle/registry API and the event vocabulary never appear in a host primitive (comments masked)",
   "index-word":
     "the array-subscript index word is index, never idx: whole-word idx is banned across foliplus/js, foliplus/**/*.py and script/** (comments masked), with orderCommand.ts as the one reviewed, stale-checked exception",
   "filter-store-single-source":
