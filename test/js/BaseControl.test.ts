@@ -173,13 +173,13 @@ describe("BaseControl", () => {
     ctrl.onAdd();
 
     const events = producer as {
-      active: boolean;
+      isActive: boolean;
       identity: { namespace: string };
     };
     expect(events.identity.namespace).toBe("acme.probe");
-    expect(events.active).toBe(true);
+    expect(events.isActive).toBe(true);
     ctrl.onRemove();
-    expect(events.active).toBe(false);
+    expect(events.isActive).toBe(false);
   });
 
   it("releases the owner when buildDom throws and tolerates a second onAdd", () => {

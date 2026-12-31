@@ -964,7 +964,7 @@ describe("replayFillState", () => {
 
     vi.spyOn(fixture.manager.ui!.c.label, "collectFields")
       .mockReset()
-      .mockReturnValueOnce([{ name: "count", numeric: true }]);
+      .mockReturnValueOnce([{ name: "count", isNumeric: true }]);
 
     expect(getIntent(fixture.manager.ui!, "overlay1", "fillStyleMode")).toBe("value");
 

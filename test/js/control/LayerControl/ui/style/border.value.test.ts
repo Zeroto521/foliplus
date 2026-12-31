@@ -281,7 +281,7 @@ describe("value-stroke row and dimension wiring (fix #2 coverage)", () => {
       },
     });
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "count", numeric: true },
+      { name: "count", isNumeric: true },
     ]);
     const block = BORDER_DIMENSION.row(ui, "vec1") as HTMLElement;
     document.body.appendChild(block);

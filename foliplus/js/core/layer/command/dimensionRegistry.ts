@@ -94,7 +94,7 @@ const DIMENSION_REGISTRY = [
   {
     key: "isVisible",
     capability: null,
-    intent: [{ key: INTENT.VISIBLE, provenance: true, live: "boolean" }],
+    intent: [{ key: INTENT.IS_VISIBLE, provenance: true, live: "boolean" }],
     read: { module: "visibility", fn: "visibilityOf" },
   },
   {

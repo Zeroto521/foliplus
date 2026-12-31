@@ -973,7 +973,7 @@ describe("LayerUI keyboard", () => {
     beforeEach(() => {
       // The style panel renders rows only when the field cache has an entry
       // (same recipe as style.test.ts).
-      seedLabelFields(ui, "overlay1", [{ name: "count", numeric: true }]);
+      seedLabelFields(ui, "overlay1", [{ name: "count", isNumeric: true }]);
     });
 
     it("keeps the drawer open for a press on its own portalled list when a decoy drawer comes first", () => {
@@ -1022,7 +1022,7 @@ describe("LayerUI keyboard", () => {
 
     beforeEach(() => {
       // Seed the field cache so the style panel builds (same recipe as style.test.ts).
-      seedLabelFields(ui, "overlay1", [{ name: "count", numeric: true }]);
+      seedLabelFields(ui, "overlay1", [{ name: "count", isNumeric: true }]);
     });
 
     it("ArrowDown on a range slider steps the thumb and does not move the cursor", () => {

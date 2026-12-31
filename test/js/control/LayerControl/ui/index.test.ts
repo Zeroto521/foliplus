@@ -62,7 +62,7 @@ describe("LayerUI shell — event subscriptions", () => {
     // change drops it: the next read has to collect again.
     const collect = vi
       .spyOn(manager.label, "collectFields")
-      .mockReturnValue([{ name: "stale", numeric: false }]);
+      .mockReturnValue([{ name: "stale", isNumeric: false }]);
     layerFields(ui, "overlay1");
     expect(collect).toHaveBeenCalledTimes(1);
     const getFeatureCount = vi.spyOn(manager, "getFeatureCount").mockReturnValue(5);

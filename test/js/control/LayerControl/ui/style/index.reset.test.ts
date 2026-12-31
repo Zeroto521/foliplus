@@ -42,7 +42,7 @@ describe("LayerUI style panel", () => {
     invalidateFieldCache(ui, "overlay1");
     vi.spyOn(ui.c.label, "collectFields").mockImplementation(layerId =>
       layerId === "overlay1"
-        ? [{ name: "count", numeric: true }]
+        ? [{ name: "count", isNumeric: true }]
         : realCollect(layerId),
     );
     // The Label section's gate is the surface's label capability — a

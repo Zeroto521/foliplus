@@ -73,7 +73,7 @@ interface PluginEventMap {}
 
 interface ControlEventProducer {
   readonly identity: OwnerCapabilityContext["identity"];
-  readonly active: boolean;
+  readonly isActive: boolean;
   declare(contract: ControlEventDeclaration): boolean;
   /** Claim one component-owned event with its policy. One owner per event per
    *  map; the claim is released with the owner. */
@@ -238,16 +238,16 @@ const createProducer = (
   const { ownerId, namespace } = context.identity;
   const contracts = contractsOf(context.key);
   const owned = new Set<ControlEventName>();
-  let active = true;
+  let isActiveFlag = true;
 
   const deactivate = (): void => {
-    if (!active) return;
-    active = false;
+    if (!isActiveFlag) return;
+    isActiveFlag = false;
     for (const event of owned) transport.unclaimEvent(event, context.identity);
     owned.clear();
   };
 
-  const isLive = (): boolean => active && context.isActive();
+  const isLive = (): boolean => isActiveFlag && context.isActive();
 
   const allowed = (): boolean => {
     if (isLive()) return true;
@@ -339,8 +339,8 @@ const createProducer = (
 
   const producer: ControlEventProducer = {
     identity: context.identity,
-    get active() {
-      return active && context.isActive();
+    get isActive() {
+      return isActiveFlag && context.isActive();
     },
     declare: contract => {
       if (!allowed()) return false;

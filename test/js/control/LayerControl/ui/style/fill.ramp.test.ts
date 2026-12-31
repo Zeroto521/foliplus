@@ -62,9 +62,9 @@ describe("fill ramp detail — field / method / classes / scheme", () => {
     vi.spyOn(ui.c.label, "collectFields")
       .mockReset()
       .mockReturnValueOnce([
-        { name: "count", numeric: true },
+        { name: "count", isNumeric: true },
 
-        { name: "score", numeric: true },
+        { name: "score", isNumeric: true },
       ]);
 
     const block = openPanel(ui);
@@ -90,7 +90,7 @@ describe("fill ramp detail — field / method / classes / scheme", () => {
     invalidateFieldCache(ui, "overlay1");
     vi.spyOn(ui.c.label, "collectFields")
       .mockReset()
-      .mockReturnValueOnce([{ name: "score", numeric: true }]);
+      .mockReturnValueOnce([{ name: "score", isNumeric: true }]);
 
     setIntent(ui, "overlay1", "fillValue", {
       field: "count",

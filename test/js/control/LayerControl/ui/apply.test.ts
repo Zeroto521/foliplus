@@ -924,7 +924,7 @@ describe("membership invariants: only intent + author snapshot authorise members
   };
 
   it("a policy-only flip can never add a layer the user has hidden", () => {
-    // intent.visible = false (user chose to hide), policy permissive.
+    // intent.isVisible = false (user chose to hide), policy permissive.
     // effectiveShown is false by `intent && policy`, so the projection
     // already says "not shown" — the policy dimension cannot flip it back.
     const { map, ui } = bootUnobserved("hidden");

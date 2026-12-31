@@ -946,7 +946,7 @@ describe("fill row — original colors", () => {
     });
     vi.spyOn(ui.c.label, "collectFields")
       .mockReset()
-      .mockReturnValueOnce([{ name: "score", numeric: true }]);
+      .mockReturnValueOnce([{ name: "score", isNumeric: true }]);
     const row = blockOf(ui);
     const strip = stripOf(row);
     // originalGradient([DEFAULT], undefined) -> the single color verbatim
@@ -1031,7 +1031,7 @@ describe("fill row — original colors", () => {
 
       vi.spyOn(ui.c.label, "collectFields")
         .mockReset()
-        .mockReturnValueOnce([{ name: "score", numeric: true }]);
+        .mockReturnValueOnce([{ name: "score", isNumeric: true }]);
 
       const row = blockOf(ui);
 
@@ -1088,7 +1088,7 @@ describe("fill row — original colors", () => {
 
     vi.spyOn(ui.c.label, "collectFields")
       .mockReset()
-      .mockReturnValueOnce([{ name: "score", numeric: true }]);
+      .mockReturnValueOnce([{ name: "score", isNumeric: true }]);
 
     const row = blockOf(ui);
 

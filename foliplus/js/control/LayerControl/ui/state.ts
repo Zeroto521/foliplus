@@ -305,7 +305,7 @@ const setVisibleIntent = (
       writeIntent(ui.intentStore, {
         op: "set",
         id: layerId,
-        key: INTENT.VISIBLE,
+        key: INTENT.IS_VISIBLE,
         value: next,
       }),
     setHiddenFact: (layerId, hidden) =>

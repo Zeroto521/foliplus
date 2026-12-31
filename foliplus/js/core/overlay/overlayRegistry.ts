@@ -244,7 +244,7 @@ class OverlayRegistryImpl implements OverlayRegistry {
   } = {};
   private escapeHandler?: (event: KeyboardEvent) => void;
   private isPressInside = false;
-  private destroyed = false;
+  private isDestroyedState = false;
 
   register(entry: OverlayEntry): () => void {
     const existing = this.entries.get(entry.id);
@@ -306,12 +306,12 @@ class OverlayRegistryImpl implements OverlayRegistry {
   /** Whether destroy() already ran. The per-map factory uses it to hand out a
    *  fresh registry after a map unload instead of a dead one. */
   isDestroyed(): boolean {
-    return this.destroyed;
+    return this.isDestroyedState;
   }
 
   destroy(): void {
-    if (this.destroyed) return;
-    this.destroyed = true;
+    if (this.isDestroyedState) return;
+    this.isDestroyedState = true;
     this.entries.clear();
     this.subscribers.length = 0;
     this.removePressListener("mousedown");
@@ -340,7 +340,7 @@ class OverlayRegistryImpl implements OverlayRegistry {
   }
 
   private syncListeners(): void {
-    if (this.destroyed) return;
+    if (this.isDestroyedState) return;
     const wantsMouse = [...this.entries.values()].some(
       entry => entry.dismissOn === "mousedown",
     );

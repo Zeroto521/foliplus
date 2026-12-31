@@ -138,7 +138,7 @@ layer fires `foliplus:layer:style-changed` but not
 that does both -- rare -- fires both.
 
 There is also `foliplus:layer:visibility-intent-changed`, which carries the user's
-_visibility intent_ (`{ id, kind, intent: { visible } }`) separately
+_visibility intent_ (`{ id, kind, intent: { isVisible } }`) separately
 from the effective shown face. It exists because policy (zoom range, focus)
 can gate the effective flip: a user who checks a box while the layer sits
 outside its zoom range fires `visibility-intent-changed` without a

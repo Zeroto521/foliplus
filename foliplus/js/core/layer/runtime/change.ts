@@ -133,7 +133,11 @@ class LayerChangeChannel {
     return this.events.emitSupersedingSettled(
       EVENTS.LAYER_VISIBILITY_INTENT_CHANGED,
       commit.id,
-      { id: commit.id, kind: commit.kind, intent: { visible: commit.isIntentVisible } },
+      {
+        id: commit.id,
+        kind: commit.kind,
+        intent: { isVisible: commit.isIntentVisible },
+      },
       EVENT_ORIGIN.PROGRAMMATIC,
     );
   }

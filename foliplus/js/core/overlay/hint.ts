@@ -148,7 +148,7 @@ class HintManager {
   hintMap: Map<string, HintEntry>;
   /** Terminal-state flag: once `destroy` ran, no write may grow the DOM again
    *  and a second destroy is a no-op. */
-  private destroyed = false;
+  private isDestroyedState = false;
   /** The map container this manager belongs to — scopes surface resolution so
    *  hints never land in a sibling map's pseudo container. Null when the
    *  manager is constructed directly (tests, page-level use). */
@@ -177,7 +177,7 @@ class HintManager {
   /** True once {@link destroy} reached its terminal state. The per-map mount
    *  uses it to tell a live manager from one a public-class caller destroyed. */
   get isDestroyed(): boolean {
-    return this.destroyed;
+    return this.isDestroyedState;
   }
 
   /** Resolve the host for this manager's overlays. Scoped to the map
@@ -230,7 +230,7 @@ class HintManager {
    *  @param opts.icon - Icon override; see {@link HintIcon}.
    */
   set(key: string, slot: string, text: string, opts: HintOptions = {}) {
-    if (this.destroyed) return;
+    if (this.isDestroyedState) return;
     const { duration = HINT_DURATION.MEDIUM, icon } = opts;
     const storeKey = slot ? `${key}|${slot}` : key;
     const iconMarkup = this.iconMarkup(key, icon);
@@ -292,7 +292,7 @@ class HintManager {
   /** Drop the hint in one slot, or every slot of a key when `slot` is omitted.
    *  Removes the node and its pending timer, then re-stacks what is left. */
   clear(key: string, slot?: string) {
-    if (this.destroyed) return;
+    if (this.isDestroyedState) return;
     if (slot !== undefined) {
       // `""` is the key's default slot, exactly as `set` encodes it; only an
       // omitted slot clears every slot of the key.
@@ -328,8 +328,8 @@ class HintManager {
   }
 
   destroy() {
-    if (this.destroyed) return;
-    this.destroyed = true;
+    if (this.isDestroyedState) return;
+    this.isDestroyedState = true;
     // One named step per hint, so a single unremovable node cannot strand the
     // listener below. The timers come out as one step: they are a single owned
     // set, so releasing them cannot be partial and does not need a step per

@@ -280,7 +280,7 @@ describe("follow-fill border mode", () => {
       layer: makeDeclaredGroup(declaration, ...leaves),
     });
     vi.spyOn(ui.c.label, "collectFields").mockReturnValue([
-      { name: "count", numeric: true },
+      { name: "count", isNumeric: true },
     ]);
     // The row may read the field list more than once (mode options, then the
     // value detail); a persistent mock plus a dropped memo keeps every read on

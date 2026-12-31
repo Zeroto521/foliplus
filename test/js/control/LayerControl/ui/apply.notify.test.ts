@@ -76,7 +76,7 @@ it("a reentrant correction never hands a later subscriber a stale intent", () =>
   const received: boolean[] = [];
   ui.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload => {
     if (payload.id !== id) return;
-    received.push(payload.intent.visible);
+    received.push(payload.intent.isVisible);
   });
 
   manager.setVisible(id, false);
@@ -104,7 +104,7 @@ it("a reentrant flip inside the CHANGE callback announces the intent once", () =
   const intents: boolean[] = [];
   ui.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload => {
     if (payload.id !== id) return;
-    intents.push(payload.intent.visible);
+    intents.push(payload.intent.isVisible);
   });
 
   manager.setVisible(id, false);
@@ -362,7 +362,7 @@ it("a throwing CHANGE subscriber does not steal later subscribers or the intent 
     changes.push(payload.id);
   });
   ui.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload => {
-    intents.push(payload.intent.visible);
+    intents.push(payload.intent.isVisible);
   });
 
   expect(() => ui.applyVisibility(id, false)).toThrow("change boom");
@@ -380,7 +380,7 @@ it("a throwing INTENT subscriber does not starve the subscribers behind it", () 
     throw new Error("intent boom");
   });
   ui.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload => {
-    seen.push(payload.intent.visible);
+    seen.push(payload.intent.isVisible);
   });
 
   expect(() => ui.applyVisibility(id, false)).toThrow("intent boom");
@@ -399,7 +399,7 @@ it("both halves throwing completes both fan-outs and reports the CHANGE failure 
     throw new Error("intent boom");
   });
   ui.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload => {
-    intents.push(payload.intent.visible);
+    intents.push(payload.intent.isVisible);
   });
 
   expect(() => ui.applyVisibility(id, false)).toThrow("change boom");

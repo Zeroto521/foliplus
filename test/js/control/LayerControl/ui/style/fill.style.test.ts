@@ -267,7 +267,7 @@ describe("category field fill — string-only layer", () => {
 
     vi.spyOn(ui.c.label, "collectFields")
       .mockReset()
-      .mockReturnValueOnce([{ name: "cat", numeric: false }]);
+      .mockReturnValueOnce([{ name: "cat", isNumeric: false }]);
   });
 
   afterEach(() => {
@@ -394,9 +394,9 @@ describe("category field fill — string-only layer", () => {
     vi.spyOn(ui.c.label, "collectFields")
       .mockReset()
       .mockReturnValueOnce([
-        { name: "cat", numeric: false },
+        { name: "cat", isNumeric: false },
 
-        { name: "name", numeric: false },
+        { name: "name", isNumeric: false },
       ]);
 
     // Rebind so the picker sees the second field.
@@ -442,11 +442,11 @@ describe("category field fill — string-only layer", () => {
     vi.spyOn(ui.c.label, "collectFields")
       .mockReset()
       .mockReturnValueOnce([
-        { name: "count", numeric: true },
+        { name: "count", isNumeric: true },
 
-        { name: "cat", numeric: false },
+        { name: "cat", isNumeric: false },
 
-        { name: "name", numeric: false },
+        { name: "name", isNumeric: false },
       ]);
 
     setIntent(ui, "overlay1", "fillValue", {
@@ -496,9 +496,9 @@ describe("category field fill — string-only layer", () => {
     vi.spyOn(ui.c.label, "collectFields")
       .mockReset()
       .mockReturnValueOnce([
-        { name: "count", numeric: true },
+        { name: "count", isNumeric: true },
 
-        { name: "cat", numeric: false },
+        { name: "cat", isNumeric: false },
       ]);
 
     setIntent(ui, "overlay1", "fillValue", {
@@ -541,9 +541,9 @@ describe("category field fill — string-only layer", () => {
     vi.spyOn(ui.c.label, "collectFields")
       .mockReset()
       .mockReturnValueOnce([
-        { name: "count", numeric: true },
+        { name: "count", isNumeric: true },
 
-        { name: "name", numeric: false },
+        { name: "name", isNumeric: false },
       ]);
 
     const block = FILL_DIMENSION.row!(ui, "ghost");

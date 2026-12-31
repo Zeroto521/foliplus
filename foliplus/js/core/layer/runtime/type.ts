@@ -358,7 +358,7 @@ interface RegisterLayerOpts {
 /** One layer's projection: intent (persisted) and the derived policy state
  *  together, so a diff sees both in one comparison.
  *
- *  `intent.visible` is what the checkbox shows — the user's choice when they
+ *  `intent.isVisible` is what the checkbox shows — the user's choice when they
  *  made one, otherwise the author's declared default.
  *  `effectiveShown` is the composite `intent && policy` and is what the
  *  executor writes to map membership. Only `intent` may authorize display;

@@ -240,46 +240,10 @@ const bareCounts = (sources: ReadonlyMap<string, string>): Map<string, number> =
  *  bare-adjective bool is RED, so the table can only shrink. Reasons are
  *  >= 20 characters (auditable). */
 const ALLOWLIST: Readonly<Record<string, { count: number; reason: string }>> = {
-  "foliplus/js/core/controlIdentity.ts:active": {
-    count: 1,
-    reason:
-      "OwnerHandle.active public owner-contract field, read by owner-capability consumers",
-  },
-  "foliplus/js/core/event/producer.ts:active": {
-    count: 2,
-    reason: "ControlEventProducer.active public getter plus its closure backing field",
-  },
-  "foliplus/js/core/event/type.ts:visible": {
-    count: 1,
-    reason:
-      "LayerVisibilityIntentCh payload contract field, emitted across the event boundary",
-  },
   "foliplus/js/core/interaction/suspend.ts:interactive": {
     count: 1,
     reason:
       "L.LayerOptions.interactive Leaflet external type member, not our declaration",
-  },
-  "foliplus/js/core/label/labelField.ts:numeric": {
-    count: 1,
-    reason:
-      "LabelField.numeric exported interface field consumed cross-domain (label + heatmap)",
-  },
-  "foliplus/js/core/overlay/hint.ts:destroyed": {
-    count: 1,
-    reason: "HintManager backing field behind the compliant isDestroyed getter",
-  },
-  "foliplus/js/core/overlay/overlayRegistry.ts:destroyed": {
-    count: 1,
-    reason:
-      "OverlayRegistryImpl backing field behind the compliant isDestroyed() method",
-  },
-  "foliplus/js/platform/dragSession.ts:active": {
-    count: 2,
-    reason: "DragSession.active public contract field plus its closure backing field",
-  },
-  "foliplus/js/platform/timer.ts:disposed": {
-    count: 1,
-    reason: "Timers backing field behind the compliant isDisposed getter",
   },
 };
 

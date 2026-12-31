@@ -207,8 +207,8 @@ const policyOf = (ui: LayerUI, layerInfo: LayerRecord): boolean => {
  *  record, a test fixture, a re-registration replay) must not have it silently
  *  read back as the author's default. */
 const visibilityIntentFactOf = (ui: LayerUI, id: string): VisibilityIntentFact => ({
-  value: getIntent(ui, id, INTENT.VISIBLE),
-  isOwned: ui.intentStore.isIntentSet(id, INTENT.VISIBLE),
+  value: getIntent(ui, id, INTENT.IS_VISIBLE),
+  isOwned: ui.intentStore.isIntentSet(id, INTENT.IS_VISIBLE),
 });
 
 const intentVisibleOf = (ui: LayerUI, id: string): boolean =>

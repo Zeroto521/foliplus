@@ -399,7 +399,7 @@ type LoadSource = {
  *  The `satisfies` guard pins every value to an existing `LayerIntent` key, so
  *  adding a dimension means touching this table and the record type together. */
 const INTENT = {
-  VISIBLE: "isVisible",
+  IS_VISIBLE: "isVisible",
   FILL_COLOR: "fillColor",
   FILL_OPACITY: "fillOpacity",
   FILL_VALUE: "fillValue",

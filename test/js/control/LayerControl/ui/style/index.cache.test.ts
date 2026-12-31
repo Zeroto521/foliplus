@@ -34,7 +34,7 @@ describe("LayerUI style panel", () => {
     const realCollect = ui.c.label.collectFields.bind(ui.c.label);
     vi.spyOn(ui.c.label, "collectFields").mockImplementation(layerId =>
       layerId === "overlay1"
-        ? [{ name: "count", numeric: true }]
+        ? [{ name: "count", isNumeric: true }]
         : realCollect(layerId),
     );
     // The Label section's gate is the surface's label capability — a
@@ -142,8 +142,8 @@ describe("LayerUI style panel", () => {
     expect(layerFields(ui, "overlay1")).toEqual([]);
 
     const fields = [
-      { name: "count", numeric: true },
-      { name: "name", numeric: false },
+      { name: "count", isNumeric: true },
+      { name: "name", isNumeric: false },
     ];
     vi.spyOn(manager.label, "collectFields").mockReturnValue(fields);
 

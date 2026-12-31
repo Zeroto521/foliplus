@@ -159,7 +159,7 @@ export const initWithFillLayer = () => {
   });
 
   vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-    { name: "count", numeric: true },
+    { name: "count", isNumeric: true },
   ]);
 
   return { manager, ui, map, fillLayer };
@@ -274,7 +274,7 @@ export const initWithPerFeatureLayer = ({
   });
 
   vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-    { name: "count", numeric: true },
+    { name: "count", isNumeric: true },
   ]);
 
   return { manager, ui, layer };
@@ -361,7 +361,7 @@ export const initWithAuthorScale = ({
   });
 
   vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-    { name: "score", numeric: true },
+    { name: "score", isNumeric: true },
   ]);
 
   return { manager, ui, layer };
@@ -453,7 +453,7 @@ export const initWithRampedLayer = (values: number[] = [1, 5, 9]) => {
   });
 
   vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-    { name: "count", numeric: true },
+    { name: "count", isNumeric: true },
   ]);
 
   return { manager, ui, rampLayer };
@@ -554,7 +554,7 @@ export const initWithValues = (values: number[] = [1, 5, 9]) => {
   });
 
   vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-    { name: "count", numeric: true },
+    { name: "count", isNumeric: true },
   ]);
 
   return { manager, ui, layer };

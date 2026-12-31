@@ -103,7 +103,7 @@ const ui = makeLayerUIMock({
     layerRegistry: new Map([["overlay1", { id: "overlay1", layer }]]),
     findLayer: () => layer,
     label: {
-      collectFields: () => [{ name: "value", numeric: true }],
+      collectFields: () => [{ name: "value", isNumeric: true }],
       invalidateResolvedField: () => {},
     },
   },

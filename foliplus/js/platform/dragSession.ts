@@ -39,7 +39,7 @@ const RETIRE = Symbol("dragSession.retire");
 
 interface DragSession {
   /** Whether the drag is still live. */
-  readonly active: boolean;
+  readonly isActive: boolean;
   /** Offer a move to the session. Returns false when this move *ended* it
    *  (no button is down), so the caller skips applying that move. */
   track: (event: DragMoveEvent) => boolean;
@@ -61,14 +61,14 @@ const beginDragSession = (
   onEnd: () => void,
   options: DragSessionOptions = {},
 ): DragSession => {
-  let active = true;
+  let isActiveFlag = true;
   /** Set by the registration below; declared first so `finish` can call it. */
   let release: (() => void) | null = null;
   const ownerId = options.pointerId ?? null;
 
   const finish = (): void => {
-    if (!active) return;
-    active = false;
+    if (!isActiveFlag) return;
+    isActiveFlag = false;
     // Break the session -> callback cycle so an ended drag holds nothing.
     session[RETIRE] = null;
     release?.();
@@ -97,11 +97,11 @@ const beginDragSession = (
   // A retire can only arrive after registration returns, so `finish` never
   // sees an uninitialised session.
   const session: DragSession = {
-    get active() {
-      return active;
+    get isActive() {
+      return isActiveFlag;
     },
     track(event: DragMoveEvent): boolean {
-      if (!active) return false;
+      if (!isActiveFlag) return false;
       // Strict 0, not falsy: a synthetic event with no `buttons` reports
       // undefined and must not be read as "released".
       if (event.buttons === 0) {

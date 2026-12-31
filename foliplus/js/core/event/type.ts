@@ -30,7 +30,7 @@ interface LayerMapPresencePayload {
 interface LayerVisibilityIntentChangedPayload {
   id: string;
   kind: LayerKind;
-  intent: { visible: boolean };
+  intent: { isVisible: boolean };
 }
 
 /** A layer's filter moved (component-internal). Id-only signal —

@@ -21,7 +21,7 @@ const EVENTS = {
    *  membership change (it keeps the LAYER_VIEW_CHANGED order hint). Carries
    *  the layer's id and kind. */
   LAYER_MEMBERSHIP_CHANGED: "foliplus:layer:membership-changed",
-  /** The user's own visibility choice changed (`intent.visible`),
+  /** The user's own visibility choice changed (`intent.isVisible`),
    *  independent of whether the layer's effective map-membership also
    *  changed. Policy (zoom range, focus) may gate the effective flip, so
    *  a user who checks a box while the layer sits outside its zoom range

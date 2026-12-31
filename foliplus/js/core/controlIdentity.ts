@@ -149,7 +149,7 @@ type OwnerCapabilityFactory = (
 
 interface OwnerHandle {
   readonly identity: OwnerIdentity;
-  readonly active: boolean;
+  readonly isActive: boolean;
   dispose(): void;
 }
 
@@ -293,13 +293,13 @@ const registerOwner = (
   const bindings: OwnerCapabilityBinding[] = [];
   const capabilities: Record<string, object> = {};
   let isReleased = false;
-  const isActive = (): boolean =>
+  const isOwnerActive = (): boolean =>
     !isReleased &&
     registry.currentOwner(entry.identity.namespace) === entry.identity.ownerId;
   const context: OwnerCapabilityContext = {
     identity: entry.identity,
     key: entry,
-    isActive,
+    isActive: isOwnerActive,
     onRelease: hook =>
       registry.onRelease(entry.identity.namespace, entry.identity.ownerId, hook),
   };
@@ -331,8 +331,8 @@ const registerOwner = (
   };
   return Object.freeze({
     identity: entry.identity,
-    get active() {
-      return isActive();
+    get isActive() {
+      return isOwnerActive();
     },
     dispose,
     ...capabilities,

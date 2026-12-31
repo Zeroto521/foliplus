@@ -493,7 +493,8 @@ class LayerOrchestration {
     // intent has not yet been applied to any live layer, so a pre-attach
     // registration takes the map path (a runtime re-registration with a
     // panel still respects the user's hide).
-    const isHidden = hasUi && this.intentStore.get(opts.id, INTENT.VISIBLE) === false;
+    const isHidden =
+      hasUi && this.intentStore.get(opts.id, INTENT.IS_VISIBLE) === false;
     // The insertion outcome carries the live position after the whole
     // placement (upsert in place, or insert + saved-slot replay), so no
     // pre-mutation index has to survive the call.

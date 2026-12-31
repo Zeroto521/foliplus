@@ -30,7 +30,7 @@ describe("LayerUI style panel", () => {
     // layer's leaves, and the fixture's data layer has none. `count` is a
     // number, which is what makes the number-format row reachable.
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "count", numeric: true },
+      { name: "count", isNumeric: true },
     ]);
     // The Label section's gate is the surface's label capability — a
     // probe over real feature data, which this fixture layer has none of.
@@ -589,7 +589,7 @@ describe("LayerUI style panel", () => {
       styleApply: apply,
     });
     vi.spyOn(ui.c.label, "collectFields").mockReturnValueOnce([
-      { name: "count", numeric: true },
+      { name: "count", isNumeric: true },
     ]);
     const item = findItem(ui, "measure1");
     ui.openStylePanel("measure1");

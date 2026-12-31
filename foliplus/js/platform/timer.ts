@@ -70,7 +70,7 @@ const cancel = (handle: TimerHandle): void => {
 /** Create an empty timer owner. One per teardown owner (a LayerUI, a manager). */
 const createTimers = (): Timers => {
   const live = new Map<string, TimerHandle>();
-  let disposed = false;
+  let isDisposedFlag = false;
 
   /** Drop one live timer. No-op for a name that is not scheduled. */
   const release = (name: string): void => {
@@ -83,17 +83,17 @@ const createTimers = (): Timers => {
   /** One entry point for every scheduled timer: release the previous timer,
    *  then schedule its replacement. */
   const schedule = (name: string, createHandle: () => TimerHandle): void => {
-    if (disposed) return;
+    if (isDisposedFlag) return;
     release(name);
     live.set(name, createHandle());
   };
 
   return {
     get isDisposed() {
-      return disposed;
+      return isDisposedFlag;
     },
     timeout(name, fn, ms) {
-      if (disposed) return;
+      if (isDisposedFlag) return;
       const existing = live.get(name);
       if (existing?.kind === "timeout") {
         // Reschedule in place: a debounce resets the same timer on every patch.
@@ -134,8 +134,8 @@ const createTimers = (): Timers => {
       return [...live.keys()];
     },
     dispose() {
-      if (disposed) return;
-      disposed = true;
+      if (isDisposedFlag) return;
+      isDisposedFlag = true;
       for (const handle of live.values()) cancel(handle);
       live.clear();
     },
