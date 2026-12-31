@@ -1,6 +1,6 @@
 // Records the layout read/write order of one PINNED ROW-PANEL FIRST placement.
 //
-// Canonical order (lead decision, 2026-12-09): reads go height before width
+// Canonical order (2026-12-09): reads go height before width
 // (rowPanel.ts reads cardRect.height, then the content box, then
 // cardRect.width - the width read is cached after the first pass, so the probe
 // deliberately closes and reopens the panel to observe a first pass), and

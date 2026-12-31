@@ -118,7 +118,7 @@ const declaredFolderOf = (
     );
     return null;
   }
-  // Folders are root-only (owner ruling, mirroring Python's
+  // Folders are root-only (mirroring Python's
   // foliplus/control/LayerControl/_collect.py): a
   // container (group) layer cannot claim one, and neither can a layer that
   // already sits inside a container. The declaration is dropped, not moved,

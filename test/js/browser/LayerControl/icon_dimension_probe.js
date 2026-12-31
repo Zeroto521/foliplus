@@ -12,7 +12,7 @@
 // call can diff the derived icon against the author pixel-for-pixel. The
 // inner <i> className + computed color are captured too: the glyph swap
 // must carry the author's symbol paint (class + color), so the derived
-// marker's inner <i> must keep them (lead m04384).
+// marker's inner <i> must keep them.
 async (arg = []) => {
   // Playwright passes `null` when evaluate() is called without an argument,
   // and a list otherwise; the default only covers undefined, so normalize here.
@@ -134,7 +134,7 @@ async (arg = []) => {
     resetFound: window.__resetFound ?? null,
     panelAfterReset: window.__panelAfterReset ?? null,
     icons,
-    // Pixel-identical evidence for the lead (m01511): the first marker after
+    // Pixel-identical evidence: the first marker after
     // the write must match the author baseline field-for-field.
     derived: after,
     author: baseline,
@@ -145,7 +145,7 @@ async (arg = []) => {
           baseline.backgroundPosition === after.backgroundPosition &&
           JSON.stringify(baseline.iconSize) === JSON.stringify(after.iconSize)
         : null,
-    // Color / class contract (lead m04384): the derived inner <i> keeps the
+    // Color / class contract: the derived inner <i> keeps the
     // author's class and computed color after the glyph swap.
     innerKeepsAuthor:
       baseline?.inner && after?.inner

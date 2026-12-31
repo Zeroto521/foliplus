@@ -6,9 +6,9 @@
 // production name set for each verb, so a new lifecycle name is a reviewed
 // change, and it pins the legacy synonyms so a sixth verb cannot appear
 // unnoticed. A name alone cannot prove intent: OWNER_REVIEW records the names
-// that still need an owner ruling instead of pretending they are convicted.
+// whose lifecycle meaning is not yet decided, instead of pretending they are convicted.
 //
-// Lead ruling (recorded): `invalidate`/`revalidate` are NOT lifecycle verbs —
+// `invalidate`/`revalidate` are NOT lifecycle verbs —
 // they are the cache-invalidation verb family (invalidate = mark/drop a cache
 // entry so the old value is stale) and are intentionally kept out of the five.
 // The test below pins that they never enter the lifecycle contract.
@@ -164,7 +164,7 @@ type Synonym = keyof typeof LEGACY_SYNONYMS;
 
 const SYNONYMS = Object.keys(LEGACY_SYNONYMS) as Synonym[];
 
-/** Names the verb cannot convict: each needs an owner ruling. The guard only
+/** Names the verb cannot convict: each stays pending until decided. The guard only
  *  keeps them listed and their reason non-empty; it never renames them. */
 const OWNER_REVIEW: Readonly<Record<string, string>> = {
   destroyLayer:
@@ -384,10 +384,10 @@ describe("lifecycle verb vocabulary", () => {
   });
 
   it("keeps invalidate/revalidate out of the lifecycle contract (cache-invalidation verbs)", () => {
-    // Lead ruling: invalidate/revalidate are the cache-invalidation family and
+    // Contract: invalidate/revalidate are the cache-invalidation family and
     // never become a lifecycle verb. Pinning the absence here is what stops a
     // future editor from adding them as a sixth/seventh lifecycle verb, and the
-    // presence check is what keeps the ruling honest (the family is real).
+    // presence check is what keeps the contract honest (the family is real).
     expect(VERBS).not.toContain("invalidate");
     expect(VERBS).not.toContain("revalidate");
     const allSources = [...sources.values()].join("\n");

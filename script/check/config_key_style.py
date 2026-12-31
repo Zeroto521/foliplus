@@ -42,7 +42,7 @@ Two surfaces are checked:
   Field-map keys must be camelCase; shape payload keys must be camelCase
   except under a ``value_dict`` field, where they stay snake_case.
 
-Zero exceptions (owner ruling): a key that cannot be renamed is a
+Zero exceptions: a key that cannot be renamed is a
 contract bug, so :data:`EXCEPTIONS` must stay empty and the check fails if it
 does not. The report is ``location: contract key 'x' has the wrong case``;
 exit code 1 on violations, 2 on usage errors.
@@ -141,7 +141,7 @@ _DECL_RE = re.compile(
 # Named type aliases hold wire-converted shape keys and are camelCase too —
 # except the value-dict aliases, whose keys are author-chosen data names and
 # stay snake_case. ``provider_config`` (SearchControl) is the sole value dict,
-# so ``ProviderOverrides`` is the only such alias (owner ruling).
+# so ``ProviderOverrides`` is the only such alias.
 _CONFIG_INTERFACE_RE = re.compile(r"^Config|^ComponentConfig$")
 _VALUE_DICT_TYPES = frozenset({"ProviderOverrides"})
 
@@ -274,7 +274,7 @@ def dump_violations(payload: Any, label: str) -> list[str]:
 
 
 def _exception_violations() -> list[str]:
-    """Fail while EXCEPTIONS is non-empty: zero wrong-case keys is the ruling."""
+    """Fail while EXCEPTIONS is non-empty: zero wrong-case keys is the rule."""
     return [
         f"script/check/config_key_style.py: exception {key!r} is not allowed ({reason})"
         for key, reason in sorted(EXCEPTIONS.items())

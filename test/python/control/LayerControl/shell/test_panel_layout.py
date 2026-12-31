@@ -24,7 +24,7 @@ class TestRowPanelMeasureOrderBrowser(LayerControlBrowserBase):
     ):
         """The row panel's measurement order is pinned, not just its result.
 
-        Canonical read order (lead decision, 2026-12-09) follows the code:
+        Canonical read order (2026-12-09) follows the code:
         cardRect.height, then the content box, then cardRect.width. The write
         order is the reverse: the horizontal max-width decision lands before
         the height cap. A swap injection in rowPanel.ts turns the order

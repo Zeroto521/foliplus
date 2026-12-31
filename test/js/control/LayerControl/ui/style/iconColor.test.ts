@@ -107,7 +107,7 @@ describe("ICON_COLOR_DIMENSION.gate", () => {
   });
 
   it("accepts a plain divIcon carrier (div-based, glyph insertable)", () => {
-    // Lead decision 1: a div-type icon (plain DivIcon / awesome-markers) can
+    // A div-type icon (plain DivIcon / awesome-markers) can
     // hold a glyph node even if the author drew none — the probe is "native".
     const plain = makeMarker({ type: "school" }, makePlainDivIconAuthor());
     const { ui: u2 } = fixtureWithMarkers([plain]);
@@ -576,7 +576,7 @@ describe("applyIconColorToLayer / commitIconColor / resetLayerIconColor", () => 
     vi.useRealTimers();
   });
   it("set Icon Color changes the glyph color only, NOT the chassis", () => {
-    // Lead decision 3: the icon color dimension must NOT touch the pin chassis.
+    // The icon color dimension must NOT touch the pin chassis.
     // The derived icon's outer div (chassis) keeps the author's paint
     // (className, backgroundImage, backgroundPosition, size, anchor),
     // while the inner <i> (glyph) carries the new color.

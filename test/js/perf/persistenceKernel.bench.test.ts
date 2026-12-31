@@ -14,7 +14,7 @@
 // Wall-clock is REPORTED (raw samples + minimum), never gated: the plan's
 // >=10x target was written against a per-patch full-merge model that s17 and
 // s26 rejected, and the real-path ratios are below it. The acceptance
-// criterion is the lead's/user's to confirm; until then this file asserts the
+// criterion is not finalized as a gate; until then this file asserts the
 // mechanical invariants (counters, identity), not a duration.
 import * as legacy from "./persistenceKernel.legacy.js";
 import { afterEach, describe, expect, it, vi } from "vitest";

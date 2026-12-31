@@ -1,7 +1,7 @@
 // core/leaflet/markerIcon/build — build the derived marker icon: a URL icon, a
 // whitelisted divIcon class, or the glyph/chassis derive over the author's icon.
 //
-// The glyph swap uses the DERIVE approach (lead-verified): the author's icon
+// The glyph swap uses the DERIVE approach: the author's icon
 // object is the prototype of a derived object whose `createIcon` is overridden
 // to swap only the inner <i> symbol. The chassis (sprite background / className
 // / iconSize / shadow) is inherited verbatim — the marker keeps the author's
@@ -301,7 +301,7 @@ const buildMarkerIcon = (opts: {
     // Reuse the author’s own chassis build and swap only the inner
     // content — className, backgroundImage/backgroundPosition, iconSize
     // and popupAnchor stay pixel-identical by construction, which is
-    // exactly the DOM-level contract the lead pinned (m01511).
+    // exactly the DOM-level contract the derived icon must hold.
     // A user chassis color re-derives the preset class through the author’s
     // own `_setIconStyles` (the awesome-markers override paints
     // `awesome-marker-icon-<color>` from `options.markerColor`), so the
