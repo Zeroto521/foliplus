@@ -16,9 +16,10 @@ import {
   collectEventEmits,
   matrixCoverageProblems,
 } from "./kit/eventMatrix.js";
+import { walkProductionTs } from "./kit/sourceScan.js";
 import { codeOnly } from "./kit/vocabularyScan.js";
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { relative, resolve } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { EVENTS } from "#core/event/index.js";
@@ -380,6 +381,93 @@ const staleEntryProblems = (rows: readonly EventDeclaration[]): string[] => {
   return problems;
 };
 
+/** The repo-relative path of an absolute production path (forward slashes,
+ *  matching the matrix's `entry.file` spelling). */
+const relOf = (abs: string): string => relative(ROOT, abs).split("\\").join("/");
+
+/** The literal property name of an object-literal element, or null for a
+ *  spread or a computed key (a `[EVENTS.X]` name is not a literal payload key). */
+const literalKeyOf = (prop: ts.ObjectLiteralElementLike): string | null => {
+  const name = prop.name;
+  if (!name) return null;
+  if (ts.isIdentifier(name)) return name.text;
+  if (ts.isStringLiteral(name)) return name.text;
+  return null;
+};
+
+/** Every object literal in one source whose property names include every one
+ *  of `keys`. Shorthand (`{ version }`) and string-literal (`{ "version": x }`)
+ *  names both count; a computed key never names a payload key. */
+const objectsWithKeys = (
+  file: string,
+  src: string,
+  keys: ReadonlySet<string>,
+): readonly { readonly line: number }[] => {
+  const hits: { line: number }[] = [];
+  const sf = parse(file, src);
+  const visit = (node: ts.Node): void => {
+    if (ts.isObjectLiteralExpression(node)) {
+      const names = new Set<string>();
+      for (const prop of node.properties) {
+        const key = literalKeyOf(prop);
+        if (key !== null) names.add(key);
+      }
+      if ([...keys].every(key => names.has(key))) {
+        hits.push({
+          line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1,
+        });
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return hits;
+};
+
+/** The RED axis for a declared `payloadKeys`: every object literal carrying the
+ *  payload-identity keys must be built by the row's authority file. A payload
+ *  identity constructed elsewhere is a divergent object the authority does not
+ *  own, and a row whose authority no longer builds it is a stale declaration.
+ *  Pure over the file list + read so the controls can inject a rogue build.
+ *  Fail-closed: a declaration without the authority build is always reported. */
+const payloadSiteProblems = (
+  rows: readonly EventDeclaration[],
+  files: readonly string[],
+  readFile: (rel: string) => string,
+): string[] => {
+  const problems: string[] = [];
+  for (const row of rows) {
+    if (!row.payloadKeys) continue;
+    if (row.payloadKeys.length === 0) {
+      problems.push(`${row.member}: payloadKeys is empty (vacuity)`);
+      continue;
+    }
+    const keys = new Set(row.payloadKeys);
+    const spelled = row.payloadKeys.map(key => `\\b${key}\\b`);
+    let authorityBuilds = 0;
+    for (const file of files) {
+      const src = lf(readFile(file));
+      // Cheap pre-filter: a file that does not spell every identity key cannot
+      // carry the object; the AST below stays the authority for the real check.
+      if (!spelled.every(pattern => new RegExp(pattern).test(src))) continue;
+      for (const hit of objectsWithKeys(file, src, keys)) {
+        if (file === row.entry.file) authorityBuilds++;
+        else {
+          problems.push(
+            `${file}:${hit.line}: ${row.member} payloadKeys object outside authority`,
+          );
+        }
+      }
+    }
+    if (authorityBuilds === 0) {
+      problems.push(
+        `${row.member}: authority ${row.entry.file} builds no ${row.payloadKeys.join("/")} payload object (stale payloadKeys)`,
+      );
+    }
+  }
+  return problems;
+};
+
 describe("event declaration matrix", () => {
   const observed = collectEventEmits();
 
@@ -446,6 +534,40 @@ describe("event declaration matrix", () => {
     ];
     expect(staleEntryProblems(rows)).toContain(
       `${EVENT_MATRIX[0].entry.file}: entry symbol NOPE not found`,
+    );
+  });
+
+  it("builds every declared payloadKeys object inside its own authority", () => {
+    // Anti-vacuity: if the matrix stopped declaring payloadKeys, the site scan
+    // below would pass trivially, so the axis itself must be declared.
+    expect(EVENT_MATRIX.some(row => row.payloadKeys)).toBe(true);
+    const files = [...walkProductionTs(resolve(ROOT, "foliplus/js"))].map(relOf);
+    expect(files.length).toBeGreaterThan(400);
+    expect(payloadSiteProblems(EVENT_MATRIX, files, read)).toEqual([]);
+  });
+
+  it("RED: a payloadKeys object built outside the authority is reported", () => {
+    const outside = "foliplus/js/core/layer/runtime/probe.ts";
+    const authority = "foliplus/js/core/layer/runtime/viewChange.ts";
+    const probeRead = (rel: string): string => {
+      if (rel === outside) return "const p = { version: 1, changes: [] };";
+      if (rel === authority) return read(authority);
+      return "";
+    };
+    const rows = EVENT_MATRIX.filter(row => row.member === "LAYER_VIEW_CHANGED");
+    expect(payloadSiteProblems(rows, [outside, authority], probeRead)).toContain(
+      `${outside}:1: LAYER_VIEW_CHANGED payloadKeys object outside authority`,
+    );
+  });
+
+  it("RED: an empty payloadKeys and a vanished authority build are reported", () => {
+    const row = EVENT_MATRIX.find(r => r.member === "LAYER_VIEW_CHANGED")!;
+    expect(payloadSiteProblems([{ ...row, payloadKeys: [] }], [], () => "")).toContain(
+      "LAYER_VIEW_CHANGED: payloadKeys is empty (vacuity)",
+    );
+    const authority = "foliplus/js/core/layer/runtime/viewChange.ts";
+    expect(payloadSiteProblems([row], [authority], () => "")).toContain(
+      `${row.member}: authority ${authority} builds no version/changes payload object (stale payloadKeys)`,
     );
   });
 });
