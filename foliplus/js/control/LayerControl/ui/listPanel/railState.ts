@@ -39,7 +39,7 @@ interface RailRow {
   hidden: boolean;
   /** Command / View capability; never inferred from a DOM attribute. */
   draggable: boolean;
-  foldable: boolean;
+  canFold: boolean;
   /** Row kinds this row accepts in the inside zone, derived once by
    *  railCanContain. Required: a row without it is a half-projected row. */
   canContain: readonly RowKind[];
@@ -48,7 +48,7 @@ interface RailRow {
 interface RailDropTarget {
   rowKey: string;
   zone: RailDropZone;
-  allowed: boolean;
+  isAllowed: boolean;
 }
 
 /** UI-local interaction state. None of this belongs to the persisted layer doc. */
@@ -95,19 +95,19 @@ interface RailRowState {
   isLastSibling: boolean;
   fold: RailFold;
   hiddenByAncestor: string | null;
-  raised: boolean;
+  isRaised: boolean;
   /** Neighbor row that carries the insertion-gap push translation. */
   push: (typeof RAIL_PUSH)[keyof typeof RAIL_PUSH] | null;
   /** Child of a dragged folder branch: derived from the drag source key. */
-  dragFolded: boolean;
+  isDragFolded: boolean;
   /** #1365 insertion-gap state, derived here so the adapter never re-reads
    *  RailInteractionState. Null when no drag is in progress. */
   drop: RailDropState | null;
   /** The row owns focus that moved into its panel; the row cursor stays put. */
-  panelFocusOwner: boolean;
+  isPanelFocusOwner: boolean;
   capability: {
     draggable: boolean;
-    foldable: boolean;
+    canFold: boolean;
   };
 }
 
@@ -159,7 +159,7 @@ const acceptsInside = (target: RailRow, source: RailRow): boolean =>
 /** Structural drop legality. Command refusal (allowed=false) is kept as a
  *  painted invalid target; a structurally illegal move clears the gap so no
  *  insertion affordance is shown where the Command would reject it. */
-const legalDrop = (
+const dropRejectionFor = (
   byKey: ReadonlyMap<string, RailRow>,
   source: RailRow,
   target: RailRow,
@@ -266,18 +266,18 @@ const reduceRailInteraction = (
       // A command refusal is reported by the Command layer as allowed=false.
       // It is still a painted invalid target; structural rejection only
       // clears the affordance when a move was otherwise permitted.
-      if (!event.target.allowed) {
+      if (!event.target.isAllowed) {
         const previous = state.dropTarget;
         if (
           previous?.rowKey === event.target.rowKey &&
           previous.zone === event.target.zone &&
-          !previous.allowed
+          !previous.isAllowed
         ) {
           return state;
         }
         return { ...state, dropTarget: event.target, dropRejection: null };
       }
-      const rejection = legalDrop(
+      const rejection = dropRejectionFor(
         byKey,
         source,
         target,
@@ -294,7 +294,7 @@ const reduceRailInteraction = (
       if (
         previous?.rowKey === event.target.rowKey &&
         previous.zone === event.target.zone &&
-        previous.allowed === event.target.allowed
+        previous.isAllowed === event.target.isAllowed
       ) {
         return state;
       }
@@ -326,7 +326,7 @@ const reduceRailInteraction = (
       };
     case RAIL_EVENT.SET_FOLD: {
       const row = byKey.get(event.rowKey);
-      if (!row?.foldable) return state;
+      if (!row?.canFold) return state;
       return {
         ...state,
         foldedKeys: foldedKeysWith(state.foldedKeys, event.rowKey, event.folded),
@@ -395,7 +395,7 @@ const dropStateFor = (
   if (state.draggedRowKey === null) return null;
   if (state.draggedRowKey === rowKey) return RAIL_DROP_STATE.SOURCE;
   if (state.dropTarget?.rowKey !== rowKey) return null;
-  if (!state.dropTarget.allowed) return RAIL_DROP_STATE.REFUSE;
+  if (!state.dropTarget.isAllowed) return RAIL_DROP_STATE.REFUSE;
   return state.dropTarget.zone === RAIL_DROP_ZONE.INSIDE
     ? RAIL_DROP_STATE.JOIN
     : state.dropTarget.zone === RAIL_DROP_ZONE.BEFORE
@@ -425,7 +425,7 @@ const deriveRailRowStates = (
   }
   const target = state.dropTarget;
   if (
-    target?.allowed &&
+    target?.isAllowed &&
     (target.zone === RAIL_DROP_ZONE.BEFORE || target.zone === RAIL_DROP_ZONE.AFTER)
   ) {
     const targetRow = byKey.get(target.rowKey);
@@ -457,7 +457,7 @@ const deriveRailRowStates = (
       : isDragSource
         ? RAIL_INTERACTION.DRAG_SOURCE
         : isDropTarget
-          ? state.dropTarget?.allowed
+          ? state.dropTarget?.isAllowed
             ? RAIL_INTERACTION.DROP_VALID
             : RAIL_INTERACTION.DROP_INVALID
           : focused
@@ -467,7 +467,7 @@ const deriveRailRowStates = (
               : RAIL_INTERACTION.REST;
     const fold: RailFold = hidden
       ? RAIL_FOLD.HIDDEN
-      : !row.foldable
+      : !row.canFold
         ? RAIL_FOLD.NONE
         : state.foldedKeys.has(row.key)
           ? RAIL_FOLD.COLLAPSED
@@ -487,13 +487,13 @@ const deriveRailRowStates = (
       isLastSibling: row.isLastSibling,
       fold,
       hiddenByAncestor,
-      raised: state.openPanelOwners.includes(row.key),
+      isRaised: state.openPanelOwners.includes(row.key),
       push: pushByKey.get(row.key) ?? null,
-      dragFolded:
+      isDragFolded:
         dragSource?.kind === ROW_KIND.FOLDER && row.parentKey === dragSource.key,
       drop: hidden ? null : dropStateFor(row.key, state),
-      panelFocusOwner: state.focusInsidePanelOwnerKey === row.key,
-      capability: { draggable: row.draggable, foldable: row.foldable },
+      isPanelFocusOwner: state.focusInsidePanelOwnerKey === row.key,
+      capability: { draggable: row.draggable, canFold: row.canFold },
     });
   }
   return result;
@@ -522,13 +522,13 @@ const changedRailRowKeys = (
       prev.isLastSibling !== next.isLastSibling ||
       prev.fold !== next.fold ||
       prev.hiddenByAncestor !== next.hiddenByAncestor ||
-      prev.raised !== next.raised ||
+      prev.isRaised !== next.isRaised ||
       prev.push !== next.push ||
-      prev.dragFolded !== next.dragFolded ||
+      prev.isDragFolded !== next.isDragFolded ||
       prev.drop !== next.drop ||
-      prev.panelFocusOwner !== next.panelFocusOwner ||
+      prev.isPanelFocusOwner !== next.isPanelFocusOwner ||
       prev.capability.draggable !== next.capability.draggable ||
-      prev.capability.foldable !== next.capability.foldable ||
+      prev.capability.canFold !== next.capability.canFold ||
       prev.ancestorStems.length !== next.ancestorStems.length ||
       prev.ancestorStems.some((value, index) => value !== next.ancestorStems[index])
     ) {

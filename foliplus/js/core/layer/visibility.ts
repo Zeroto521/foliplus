@@ -38,7 +38,7 @@ type VisibilityReasonCode =
  *  - filter: not hidden by the layer's current feature filter (feature-level).
  *
  *  There is deliberately no ancestor factor: a folded ancestor hides its
- *  rows in the panel projection (RowModel.hiddenByAncestor), never on the
+ *  rows in the panel projection (RowModel.isHiddenByAncestor), never on the
  *  map container, so no caller could observe a fold from the map side and
  *  the old always-true factor only carried dead weight. The former
  *  LAYER_REASON.visibility.ANCESTOR code was removed from the published

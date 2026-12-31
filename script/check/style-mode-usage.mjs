@@ -162,14 +162,14 @@ const inventory = (root = repoRoot(import.meta.url)) => {
     const lines = content.split("\n");
     const face = faceOf(rel);
     let inBlock = false;
-    lines.forEach((line, idx) => {
+    lines.forEach((line, index) => {
       const res = classifyLine(line, inBlock);
       inBlock = res.inBlock;
       if (!FILL_MODE_RE.test(line)) return;
       for (const kind of res.kinds) {
         hits.push({
           file: rel,
-          line: idx + 1,
+          line: index + 1,
           kind,
           face,
           text: line.trim().slice(0, 90),
@@ -235,15 +235,15 @@ const legacyAliasCheck = (root = repoRoot(import.meta.url)) => {
     // The mask keeps each code character at its original index, so a hit whose
     // span is blank in the mask sits in a comment.
     const codeLines = maskComments(content).split("\n");
-    lines.forEach((line, idx) => {
+    lines.forEach((line, index) => {
       if (!/\bfillMode\b/.test(line)) return;
-      const code = codeLines[idx] ?? "";
+      const code = codeLines[index] ?? "";
       const inComment = [...line.matchAll(/\bfillMode\b/g)].some(
         m => code.slice(m.index, m.index + m[0].length).trim() === "",
       );
       sites.push({
         file: rel,
-        line: idx + 1,
+        line: index + 1,
         text: line.trim().slice(0, 90),
         fatal: !inComment,
       });

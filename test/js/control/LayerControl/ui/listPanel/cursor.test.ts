@@ -675,7 +675,7 @@ describe("foldedAwayOf defensive reads", () => {
   it("reads author-default role folds when the user opinion record is absent", () => {
     const { ui, header } = folderFixture();
     ui.listPanel!.foldedRoles = {};
-    ui.listPanel.authorDefaultFoldedRoles = { [ROLE.OVERLAY]: true };
+    ui.listPanel.authorFoldedRoles = { [ROLE.OVERLAY]: true };
 
     restoreCursor(ui, { kind: "layer", id: "road1" });
 
@@ -685,7 +685,7 @@ describe("foldedAwayOf defensive reads", () => {
   it("reads the user role fold when the author-default record is absent", () => {
     const { ui, header } = folderFixture();
     ui.listPanel.foldedRoles = { [ROLE.OVERLAY]: true };
-    ui.listPanel!.authorDefaultFoldedRoles = {};
+    ui.listPanel!.authorFoldedRoles = {};
 
     restoreCursor(ui, { kind: "layer", id: "road1" });
 

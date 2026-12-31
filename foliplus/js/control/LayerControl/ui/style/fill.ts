@@ -31,7 +31,7 @@ import {
   writeIntentKeys,
 } from "./dimensionRegistry.js";
 import { resolveDisplayMode } from "./displayMode.js";
-import { isColorBasemap, paintsPerFeatureFill } from "./fillAuthor.js";
+import { isColorBasemap, isPerFeatureFill } from "./fillAuthor.js";
 import {
   VISIBLE_FILL_OPACITY,
   buildFillOpacityInput,
@@ -391,7 +391,7 @@ const displayFillMode = (ui: LayerUI, layerId: string): StyleMode => {
   return resolveDisplayMode({
     stored: getIntent(ui, layerId, INTENT.FILL_MODE),
     declaredMode: declaredFillMode(ui, layerId),
-    declaredValue: declaredValue(ui, layerId) !== undefined,
+    hasDeclaredValue: declaredValue(ui, layerId) !== undefined,
     colorIntent: getIntent(ui, layerId, INTENT.FILL_COLOR) !== undefined,
     valueIntent: value !== undefined,
     carriesValue: true, // fill always carries value
@@ -440,7 +440,7 @@ const fillDetailBuilder = (
       // opacity] read-only row. A per-feature author has no
       // single color to put in a swatch — the shared original-colors detail
       // (column/colors/method/count) is the honest readout.
-      if (paintsPerFeatureFill(ui, layerId)) {
+      if (isPerFeatureFill(ui, layerId)) {
         return buildOriginalDetail(ui, layerId);
       }
       return buildMonochromeOriginalDetail(ui, layerId);
@@ -497,7 +497,7 @@ const fillModeRowHint = (
   layerId: string,
   select: HTMLSelectElement,
 ): void => {
-  if (!paintsPerFeatureFill(ui, layerId)) return;
+  if (!isPerFeatureFill(ui, layerId)) return;
   const note = ui.translate("style_fill_per_feature_note");
   select.title = note;
   select.setAttribute("aria-description", note);
@@ -632,7 +632,7 @@ const FILL_ADAPTER: PaintDimension = {
   displaySpec: (ui, layerId) => ({
     stored: getIntent(ui, layerId, INTENT.FILL_MODE),
     declaredMode: declaredFillMode(ui, layerId),
-    declaredValue: declaredValue(ui, layerId) !== undefined,
+    hasDeclaredValue: declaredValue(ui, layerId) !== undefined,
     colorIntent: getIntent(ui, layerId, INTENT.FILL_COLOR) !== undefined,
     valueIntent: getIntent(ui, layerId, INTENT.FILL_VALUE) !== undefined,
     carriesValue: true,

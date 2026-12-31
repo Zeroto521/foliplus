@@ -31,7 +31,7 @@ type StyleProvenance = (typeof STYLE_PROVENANCE)[keyof typeof STYLE_PROVENANCE];
  *  `REVEAL` asks the panel to show a row (unfold it, scroll it into view,
  *  briefly highlight) without touching stored visibility; `NONE` is the
  *  explicit "no UI work" value. The words cross the LayerApi boundary, so they
- *  live in one table and `UIIntent` (query/type.ts) derives from it. */
+ *  live in one table and `UiIntent` (query/type.ts) derives from it. */
 const UI_INTENT = { REVEAL: "reveal", NONE: "none" } as const;
 
 /** Upper bound on memoised child-pane discovery results. Entries are keyed by

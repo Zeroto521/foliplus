@@ -583,5 +583,15 @@
     "file": "foliplus/control/LayerControl/control.py",
     "reason": "Main #2658 tightened the folder/role default FieldSpecs and applied the bool key renames; this PR derives the folders/roles shapes from the FolderDefaults / RoleDefaults TypedDicts (FolderDefaults | None / RoleDefaults | None with FieldSpec(config_key=..., note=...) only), producing the byte-identical schema. Main's handwritten FieldSpec(ts=..., name=..., shape=...) blocks are intentionally superseded by the TypedDict reflection, not reverted.",
     "mainBlob": "3b399b2520f5284e8032a3673ef92820f33e847b"
+  },
+  {
+    "file": "foliplus/js/core/overlay/hint.ts",
+    "reason": "Main #2665 renamed the loop variable v to entry in repositionHints (and moved to isMoved, auto-carried); this PR renames the same loop's idx to index (s4w5-5). The combined resolution keeps main's entry/isMoved and carries the reviewed index, so the fidelity delta is PR-owned, not a reverted main change.",
+    "mainBlob": "1d30a2e78c82dcebc784be20b447382be81acbec"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "Main #2666 changed the nearLine/extractMethods->EXTRACT_METHODS allowlist anchors (auto-carried) and set PRODUCTION_FILES to 483 counting its own ui/key.ts. The merged tree has 484 modules (base 482 + this PR's ui/className/state.ts + main's ui/key.ts), so the branch recomputes the pin to 484 and extends the tally comment. Main's anchors and the reviewed recomputed count are both kept; the fidelity delta is PR-owned, not a reverted main change.",
+    "mainBlob": "136b1db9ba38d24a52be94a49676374539ca6115"
   }
 ]

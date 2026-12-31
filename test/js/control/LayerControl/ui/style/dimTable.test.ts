@@ -102,7 +102,7 @@ describe("STYLE_DIM_TABLE structural facts", () => {
 
   it("delegated drawer order matches the table's LayerControl-owned rows", () => {
     // Handwritten contract: the table's own projection would stay green
-    // through a `delegatedOwned` flip, so the expected rows are spelled out.
+    // through a `isDelegatedOwned` flip, so the expected rows are spelled out.
     const layerControlOwned = [DIM.OPACITY, DIM.ZOOM_RANGE];
     expect(DELEGATED_DIM_ORDER).toEqual(layerControlOwned);
     expect(REGISTRY_DELEGATED).toEqual(layerControlOwned);

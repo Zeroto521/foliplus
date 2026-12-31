@@ -1006,7 +1006,7 @@ describe("fill row — original colors", () => {
 
     const fa = await import("#control/LayerControl/ui/style/fillAuthor.js");
 
-    const spy = vi.spyOn(fa, "paintsPerFeatureFill").mockReturnValue(true);
+    const spy = vi.spyOn(fa, "isPerFeatureFill").mockReturnValue(true);
 
     try {
       installLeafletGlobals();

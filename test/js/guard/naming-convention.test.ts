@@ -73,7 +73,7 @@ const isDollar = (name: string): boolean => name.startsWith("$");
  *  single leading letter that starts the next word: `zIndex` (run `ZI` followed
  *  by `n`) and `ZArgs` (run `ZA` followed by `r`) are the allowed single-letter
  *  shape, while `LayerAPI` (run `API` at the end), `LayerUI` (run `UI` at the
- *  end) and `UIIntent` (run `UII` followed by `n`, acronym length 2) are not. */
+ *  end) and `UiIntent` (run `UII` followed by `n`, acronym length 2) are not. */
 const acronymRun = (name: string): string | null => {
   for (let i = 0; i < name.length; i += 1) {
     if (/[A-Z]/.test(name[i])) {
@@ -489,9 +489,9 @@ const ACRONYM_BASELINE: Readonly<Record<string, { count: number; reason: string 
     reason: "withMapCRS const: the CRS acronym must be withMapCrs",
   },
   "foliplus/js/core/layer/query/type.ts": {
-    count: 2,
+    count: 1,
     reason:
-      "UIIntent type alias + LayerUIIntentCommand interface: the UI acronym must be UiIntent / LayerUiIntentCommand",
+      "LayerUIIntentCommand interface: the UI acronym must be LayerUiIntentCommand",
   },
   "foliplus/js/core/lifecycle/defineControl.ts": {
     count: 1,

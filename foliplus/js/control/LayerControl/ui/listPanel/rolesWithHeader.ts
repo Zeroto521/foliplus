@@ -10,8 +10,8 @@ interface HeaderGateInput {
   readonly folderView: FolderView | null | undefined;
 }
 
-const rolesWithHeader = (input: HeaderGateInput, role: LayerRole): boolean =>
+const roleHasHeader = (input: HeaderGateInput, role: LayerRole): boolean =>
   input.layers.some(layer => layer.role === role) ||
   Boolean(input.folderView?.order[role]?.length);
 
-export { rolesWithHeader };
+export { roleHasHeader };

@@ -6,7 +6,7 @@ import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
-import { dropPersistedLayerState } from "#control/LayerControl/ui/state.js";
+import { deletePersistedLayerState } from "#control/LayerControl/ui/state.js";
 
 // ===========================================================================
 // User-assigned display names (rename persistence)
@@ -244,8 +244,8 @@ describe("LayerController user-assigned names", () => {
     setIntent(manager.ui!, "ext", "name", "My Layer");
     const save = vi.fn();
     manager.ui!.saveNamesState = save;
-    manager.ui!.dropPersistedLayerState = (id: string) =>
-      dropPersistedLayerState(manager.ui!, id);
+    manager.ui!.deletePersistedLayerState = (id: string) =>
+      deletePersistedLayerState(manager.ui!, id);
 
     expect(manager.deleteLayer("ext")).toBe(true);
 

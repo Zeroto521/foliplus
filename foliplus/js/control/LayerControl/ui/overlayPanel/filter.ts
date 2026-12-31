@@ -138,13 +138,13 @@ interface FilterPanelState {
   /** True while a panel-originated write is in flight — the owner publishes
    *  LAYER_FILTER_CHANGED synchronously from the setter, and that self-signal
    *  must not rebuild the view under the user's pointer. */
-  writing: boolean;
+  isWriting: boolean;
   /** A synthetic owner may report several dimensions. The panel renders the
    *  first one; warn once per open panel instead of throwing. */
   /** The dimension the range body edits. Derived from the committed atom's
    *  field when there is one, else the first dimension — never persisted. */
   activeField: string | null;
-  multiDimWarned: boolean;
+  hasWarnedMultiDim: boolean;
 }
 
 interface FilterViewHooks {
@@ -343,8 +343,8 @@ const reconcile = (
     if (state.view.kind !== "empty") mountView(ui, state, hooks, null);
     return;
   }
-  if (model.dimensions.length > 1 && !state.multiDimWarned) {
-    state.multiDimWarned = true;
+  if (model.dimensions.length > 1 && !state.hasWarnedMultiDim) {
+    state.hasWarnedMultiDim = true;
     ui.log.warn(
       `filter owner "${state.layerId}" reports ${model.dimensions.length} dimensions; rendering only the first`,
     );
@@ -383,7 +383,7 @@ const subscribeFilterSignals = (
   const refresh = (): void => {
     // Our own write already reconciled; rebuilding here would drop the
     // slider session mid-drag.
-    if (state.writing) return;
+    if (state.isWriting) return;
     const cap = resolveCapability(ui, state);
     if (!cap) {
       closeFilterPanel(ui, false);
@@ -462,8 +462,8 @@ const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
     content,
     view: buildEmptyState(ui),
     activeField: null,
-    writing: false,
-    multiDimWarned: false,
+    isWriting: false,
+    hasWarnedMultiDim: false,
   };
   content.appendChild(state.view.root);
 
@@ -474,11 +474,11 @@ const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
         closeFilterPanel(ui, false);
         return;
       }
-      state.writing = true;
+      state.isWriting = true;
       try {
         live.filterSetter(filter);
       } finally {
-        state.writing = false;
+        state.isWriting = false;
       }
       // The owner may have retired itself synchronously (a reset inside the
       // setter closes this panel through LAYER_FILTER_CHANGED → no, the
@@ -499,14 +499,14 @@ const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
       }
 
       state.activeField = field;
-      state.writing = true;
+      state.isWriting = true;
       try {
         // v7: the model is pure data (no onField callback). Selecting a
         // different field is the same public write as Clear: the formatter
         // clear lets the owner re-derive its dimensions for the new field.
         live.filterSetter(undefined);
       } finally {
-        state.writing = false;
+        state.isWriting = false;
       }
       // The owner publishes LAYER_FILTER_CHANGED after clearing, but it is
       // suppressed while writing; reconcile here to rebuild for the new field.

@@ -93,8 +93,8 @@ const createScope = (): PanelScope => {
         // queue, which is the double state this scope exists to remove. The
         // queue is constant-sized (fewer than 50 entries) and one lookup per
         // handle call is O(n) over that constant.
-        const idx = steps.findIndex(entry => entry.run === wrapped);
-        if (idx !== -1) steps.splice(idx, 1);
+        const index = steps.findIndex(entry => entry.run === wrapped);
+        if (index !== -1) steps.splice(index, 1);
         wrapped();
       };
       scope.step(name, wrapped);

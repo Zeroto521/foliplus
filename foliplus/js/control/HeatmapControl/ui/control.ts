@@ -15,8 +15,8 @@ const bindPanelHandlers = (ctrl: HeatmapControlUI, panelContent: HTMLElement): v
     ctrl.schemePicker = null;
   };
   ctrl.toggleDropdown = () => ctrl.schemePicker?.toggle();
-  ctrl.selectScheme = (idx: number) => {
-    const name = ctrl.config.schemes[idx];
+  ctrl.selectScheme = (index: number) => {
+    const name = ctrl.config.schemes[index];
     if (name) ctrl.schemePicker?.selectScheme(name);
   };
 

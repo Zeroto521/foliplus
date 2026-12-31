@@ -140,9 +140,9 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   {
     rel: "LayerControl/ui/style/dimTable.ts",
     nearLine: 180,
-    lineAnchor: "d => !d.delegatedOwned && d.role === PANEL_ROLE.LAYER,",
+    lineAnchor: "d => !d.isDelegatedOwned && d.role === PANEL_ROLE.LAYER,",
     contextAnchor:
-      "const DELEGATED_DIM_ORDER: readonly string[] = STYLE_DIM_TABLE.filter( d => !d.delegatedOwned && d.role === PANEL_ROLE.LAYER,",
+      "const DELEGATED_DIM_ORDER: readonly string[] = STYLE_DIM_TABLE.filter( d => !d.isDelegatedOwned && d.role === PANEL_ROLE.LAYER,",
     reason:
       'DELEGATED_DIM_ORDER filter d.role === "layer" — style panel dimension role',
   },
@@ -874,7 +874,9 @@ describe("node-record membership tests use own keys", () => {
   // The six dimension read seams add five modules (border exists): 484.
   // core/layer/model/type.ts (record runtime-facing types moved to the model): 485.
   // the model util helper was inlined into core/layer/model/doc.ts (E) removes one module: 483.
-  const PRODUCTION_FILES = 483;
+  // The STATE vocabulary single-source module adds one (ui/className/state.ts): 483.
+  // The merge with main adds the shared key-modifier table (ui/key.ts): 484.
+  const PRODUCTION_FILES = 484;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact
@@ -1057,6 +1059,10 @@ describe("node-record membership tests use own keys", () => {
     return out;
   };
 
+  // The full-tree scan parses every production module (the membership probe
+  // visits each AST node), so the default 10s vitest timeout is too tight for
+  // the green path — the count check alone used to fail first. 60s is the
+  // measured wall of a cold parse, not a license to grow the tree unbounded.
   it("allows only the reviewed prototype-chain reads", () => {
     const sources = productionSources();
     expect(Object.keys(sources).length).toBe(PRODUCTION_FILES);
@@ -1072,7 +1078,7 @@ describe("node-record membership tests use own keys", () => {
     expect(new Set(hits.map(hitKey)).size).toBe(
       PROTO_ALLOWED.length + DISC_ALLOWED.length,
     );
-  });
+  }, 60_000);
 
   it("teeth: the AST sees membership tests only", () => {
     const scan = (src: string): MembershipHit[] => membershipTests("probe.ts", src);

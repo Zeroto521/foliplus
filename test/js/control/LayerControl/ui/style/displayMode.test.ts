@@ -9,7 +9,7 @@ import {
 
 const base = (over: Partial<DisplayModeSpec> = {}): DisplayModeSpec => ({
   stored: undefined,
-  declaredValue: false,
+  hasDeclaredValue: false,
   colorIntent: false,
   valueIntent: false,
   carriesValue: true,
@@ -22,7 +22,7 @@ describe("resolveDisplayMode 3x4 matrix", () => {
     { channel: "fill", over: {}, expected: STYLE_MODE.ORIGINAL },
     { channel: "fill", over: { colorIntent: true }, expected: STYLE_MODE.SOLID },
     { channel: "fill", over: { valueIntent: true }, expected: STYLE_MODE.VALUE },
-    { channel: "fill", over: { declaredValue: true }, expected: STYLE_MODE.VALUE },
+    { channel: "fill", over: { hasDeclaredValue: true }, expected: STYLE_MODE.VALUE },
     { channel: "fill", over: { stored: STYLE_MODE.SOLID }, expected: STYLE_MODE.SOLID },
     { channel: "fill", over: { stored: STYLE_MODE.VALUE }, expected: STYLE_MODE.VALUE },
     {
@@ -83,7 +83,7 @@ describe("resolveDisplayMode kill rows", () => {
   it("opacity intent never sinks the fill mode (#953)", () => {
     const spec: DisplayModeSpec = {
       stored: undefined,
-      declaredValue: false,
+      hasDeclaredValue: false,
       colorIntent: false,
       valueIntent: false,
       carriesValue: true,
@@ -94,7 +94,7 @@ describe("resolveDisplayMode kill rows", () => {
   it("weight intent never sinks the border mode (mirror of #953)", () => {
     const spec: DisplayModeSpec = {
       stored: undefined,
-      declaredValue: false,
+      hasDeclaredValue: false,
       colorIntent: false,
       valueIntent: false,
       carriesValue: true,
@@ -105,7 +105,7 @@ describe("resolveDisplayMode kill rows", () => {
   it("fill cannot INHERIT — a stray stored INHERIT reads as SOLID", () => {
     const spec: DisplayModeSpec = {
       stored: STYLE_MODE.FOLLOW_FILL,
-      declaredValue: false,
+      hasDeclaredValue: false,
       colorIntent: false,
       valueIntent: false,
       carriesValue: true,
@@ -116,7 +116,7 @@ describe("resolveDisplayMode kill rows", () => {
   it("border stored VALUE on a non-LINE surface reads as ORIGINAL", () => {
     const spec: DisplayModeSpec = {
       stored: STYLE_MODE.VALUE,
-      declaredValue: false,
+      hasDeclaredValue: false,
       colorIntent: false,
       valueIntent: false,
       carriesValue: false,
@@ -129,7 +129,7 @@ describe("resolveDisplayMode kill rows", () => {
 describe("resolveDisplayAndDetail", () => {
   const borderSpec = (over: Partial<DisplayModeSpec> = {}): DisplayModeSpec => ({
     stored: STYLE_MODE.ORIGINAL,
-    declaredValue: false,
+    hasDeclaredValue: false,
     colorIntent: false,
     valueIntent: false,
     carriesValue: true,
@@ -218,7 +218,7 @@ describe("resolveDisplayMode declaredMode", () => {
     expect(resolveDisplayMode(spec)).toBe(STYLE_MODE.SOLID);
   });
 
-  it("declared follow_fill beats a colour intent (same rank as declaredValue)", () => {
+  it("declared follow_fill beats a colour intent (same rank as hasDeclaredValue)", () => {
     const spec = base({
       declaredMode: STYLE_MODE.FOLLOW_FILL,
       colorIntent: true,
@@ -227,12 +227,12 @@ describe("resolveDisplayMode declaredMode", () => {
     });
     // The declaration is a mode default; a color intent alone is a
     // sub-dimension (the border mode select owns the mode), so it does not
-    // sink the declaration — mirror of fill's declaredValue rank.
+    // sink the declaration — mirror of fill's hasDeclaredValue rank.
     expect(resolveDisplayMode(spec)).toBe(STYLE_MODE.FOLLOW_FILL);
   });
 
   it("a declared value fill still beats a declared mode on the fill channel", () => {
-    const spec = base({ declaredValue: true, supportsInherit: false });
+    const spec = base({ hasDeclaredValue: true, supportsInherit: false });
     expect(resolveDisplayMode(spec)).toBe(STYLE_MODE.VALUE);
   });
 });

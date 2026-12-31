@@ -64,12 +64,12 @@ async () => {
       min: {
         ...boxOf(minEl),
         text: minEl.textContent,
-        clamp: minEl.classList.contains("is-edge"),
+        clamp: minEl.classList.contains("foliplus-is-edge"),
       },
       max: {
         ...boxOf(maxEl),
         text: maxEl.textContent,
-        clamp: maxEl.classList.contains("is-edge"),
+        clamp: maxEl.classList.contains("foliplus-is-edge"),
       },
     };
   };

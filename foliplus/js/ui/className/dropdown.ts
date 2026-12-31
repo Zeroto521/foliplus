@@ -7,6 +7,8 @@
 // the one spelling.
 //
 // Pure data — no runtime import, no map, no DOM — so any layer may import it.
+import { STATE } from "./state.js";
+
 const DROPDOWN_CLASS = {
   WRAPPER: "foliplus-dropdown",
   TRIGGER: "foliplus-dropdown-trigger",
@@ -18,7 +20,7 @@ const DROPDOWN_CLASS = {
   OPEN: "foliplus-dropdown-open",
   UP: "foliplus-dropdown-up",
   PORTAL: "foliplus-dropdown-portal",
-  SELECTED: "foliplus-is-selected",
+  SELECTED: STATE.SELECTED,
   NATIVE_HOST: "foliplus-dropdown-native-host",
 } as const;
 

@@ -26,7 +26,7 @@ const makeCtrl = (signal?: AbortSignal) => {
     _: translate,
     config,
     ...(signal ? { signal } : {}),
-    hasLoading: () => btn.classList.contains("loading"),
+    hasLoading: () => btn.classList.contains("foliplus-is-locating"),
   };
 };
 

@@ -14,7 +14,7 @@ import {
   announceCommits,
   applyProjection,
   applyProjectionAll,
-  dropApplied,
+  deleteApplied,
 } from "./apply.js";
 import { inFloatingPanel, isKeyboardVisibleFocus, owningRow } from "./context.js";
 import { bindGeometryFocusMarquee } from "./focus/focusMarquee.js";
@@ -277,10 +277,10 @@ const bindLayerEvents = (ui: LayerUI): void => {
     // (#278 only removed the accidental dblclick → focusLayer zoom.)
     const row = owningRow(el);
     if (row) {
-      const idx = getNavigableItems(ui).indexOf(row);
-      if (idx !== -1) {
-        ui.listPanel.activeIdx = idx;
-        ui.listPanel.listCursor?.setIndex(idx);
+      const index = getNavigableItems(ui).indexOf(row);
+      if (index !== -1) {
+        ui.listPanel.activeIdx = index;
+        ui.listPanel.listCursor?.setIndex(index);
         blurActiveItem(ui);
         row.classList.add(CONST.CLASSES.FOCUSED);
         // Keep DOM focus on the row so Space/Enter resolve from focus, and
@@ -351,12 +351,12 @@ const bindLayerEvents = (ui: LayerUI): void => {
     if (!el || inFloatingPanel(el)) return;
     const row = owningRow(el);
     if (!row) return;
-    const idx = getNavigableItems(ui).indexOf(row);
-    if (idx !== -1) ui.listPanel.activeIdx = idx;
+    const index = getNavigableItems(ui).indexOf(row);
+    if (index !== -1) ui.listPanel.activeIdx = index;
     if (!isKeyboardVisibleFocus(el)) return;
     blurActiveItem(ui);
     row.classList.add(CONST.CLASSES.FOCUSED);
-    ui.listPanel.listCursor?.setIndex(idx);
+    ui.listPanel.listCursor?.setIndex(index);
   };
   // Focus left the row entirely (Tab away, click outside, browser chrome):
   // drop the JS cursor class. Moves within the same row keep it.
@@ -608,7 +608,7 @@ const onLayerItemCountChange = (ui: LayerUI, id: string): void => {
   // new and re-applies it through the carrier dispatcher.
   let opacityCommit: VisibilityCommit | null = null;
   if (getIntent(ui, id, INTENT.OPACITY) !== undefined) {
-    dropApplied(ui, id);
+    deleteApplied(ui, id);
     opacityCommit = applyProjection(ui, id);
   }
 

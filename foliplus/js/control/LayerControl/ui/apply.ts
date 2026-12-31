@@ -374,7 +374,7 @@ const dispatchOpacityOp = (
 
 /** One layer's last opacity write plus the carrier identity it landed on. Per
  *  UI instance (a WeakMap key), dropped with the UI and by
- *  {@link dropApplied} on the delete path. The visibility half of the diff is
+ *  {@link deleteApplied} on the delete path. The visibility half of the diff is
  *  core-owned now (`commitVisibility` reads the carrier and keeps its own
  *  intent baseline), so it is not duplicated here. */
 type AppliedRow = { opacity: number | undefined; carrier: unknown };
@@ -390,8 +390,8 @@ const appliedOf = (ui: LayerUI): Map<string, AppliedRow> => {
   return rows;
 };
 
-/** Drop one layer's last-write record (delete path). */
-const dropApplied = (ui: LayerUI, id: string): void => {
+/** Delete one layer's last-write record (delete path). */
+const deleteApplied = (ui: LayerUI, id: string): void => {
   appliedRows.get(ui)?.delete(id);
   changeChannelOf(ui, ui.events).delete(id);
 };
@@ -561,5 +561,5 @@ export {
   announceCommit,
   collectCommits,
   authorZoomBoundsForLayer,
-  dropApplied,
+  deleteApplied,
 };

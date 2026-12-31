@@ -85,7 +85,7 @@ const expectGolden = (ui: Parameters<typeof modelInputOf>[0]): void => {
     }
     if (row.key.startsWith("layer:")) {
       expect(el.classList.contains(CONST.CLASSES.GROUP_FOLDED)).toBe(
-        row.hiddenByAncestor,
+        row.isHiddenByAncestor,
       );
       // Tree facts are part of the model contract: the connector glyph must
       // agree with isLastSibling; a rail-depth attribute, when present, must

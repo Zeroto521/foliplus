@@ -136,6 +136,7 @@ const CLASS_TOKEN_OWNER_FILES = new Set([
   "foliplus/js/ui/className/scale.ts",
   "foliplus/js/ui/className/schemePicker.ts",
   "foliplus/js/ui/className/slider.ts",
+  "foliplus/js/ui/className/state.ts",
 ]);
 
 /** Is this file one of the owner modules? Owner modules are the explicit

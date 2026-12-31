@@ -97,11 +97,11 @@ def normalize_folder_defaults(
             out[section] = []
             continue
         merged: dict[str, dict[str, object]] = {}
-        for idx, item in enumerate(entries):
+        for index, item in enumerate(entries):
             if not isinstance(item, Mapping):
                 reject(
                     section,
-                    f"entry {idx} as {type(item).__name__}; expected a mapping",
+                    f"entry {index} as {type(item).__name__}; expected a mapping",
                 )
                 continue
             extra = sorted(
@@ -111,14 +111,14 @@ def normalize_folder_defaults(
             if extra:
                 reject(
                     section,
-                    f"entry {idx} with unknown key(s) {extra}; "
+                    f"entry {index} with unknown key(s) {extra}; "
                     "expected only name and is_folded",
                 )
                 continue
             name = normalize_folder(
                 item.get(ConfKey.NAME),
                 owner=owner,
-                subject=f"folders[{section}][{idx}]",
+                subject=f"folders[{section}][{index}]",
                 source=source,
             )
             if name is None:
@@ -130,7 +130,7 @@ def normalize_folder_defaults(
             else:
                 reject(
                     section,
-                    f"entry {idx} with is_folded={raw_folded!r}; "
+                    f"entry {index} with is_folded={raw_folded!r}; "
                     "expected a bool (treated as expanded)",
                 )
                 folded = False

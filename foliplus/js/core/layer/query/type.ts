@@ -69,7 +69,7 @@ interface LayerDetail {
 /** One `uiIntent` value. Derived from `UI_INTENT` (const.ts) so the union and
  *  the runtime words cannot drift. Not re-exported: it is structural to
  *  `LayerVisibilityCommand` and has no standalone consumer. */
-type UIIntent = (typeof UI_INTENT)[keyof typeof UI_INTENT];
+type UiIntent = (typeof UI_INTENT)[keyof typeof UI_INTENT];
 
 /** One visibility write. `visible` omitted means toggle the stored intent;
  *  `uiIntent` is UI-only metadata and never enters persistence or events. */
@@ -77,7 +77,7 @@ interface LayerVisibilityCommand {
   readonly kind: typeof LAYER_COMMAND.VISIBILITY;
   readonly id: string;
   readonly visible?: boolean;
-  readonly uiIntent?: UIIntent;
+  readonly uiIntent?: UiIntent;
 }
 
 /** One UI-intent command: unfold and reveal a row without changing the
@@ -86,7 +86,7 @@ interface LayerVisibilityCommand {
 interface LayerUIIntentCommand {
   readonly kind: typeof LAYER_COMMAND.UI_INTENT;
   readonly id: string;
-  readonly intent: UIIntent;
+  readonly intent: UiIntent;
 }
 
 /** One public filter write: commit `value` to the slot's user intent. */

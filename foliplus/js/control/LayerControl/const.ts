@@ -14,6 +14,7 @@ import {
   LABEL_CLASS,
   LABEL_SIZE,
   SCHEME_PICKER_CLASS,
+  STATE,
 } from "#ui/index.js";
 
 /** Timing / delay constants. */
@@ -146,7 +147,7 @@ const CLASSES = {
    *  folder): the row draws a dashed outline so the zone reads as blocked
    *  rather than as a dead strip that silently swallows the pointer. */
   DRAG_OVER_BLOCKED: "foliplus-layer-drag-over-blocked",
-  DRAGGING: "foliplus-layer-dragging",
+  DRAGGING: STATE.DRAGGING,
   FOLD_BTN: "foliplus-layer-fold-btn",
   FOLDED: "foliplus-layer-folded",
   TYPE_ICON_COL: "foliplus-type-icon-col",

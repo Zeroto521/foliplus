@@ -484,7 +484,7 @@ describe("rail adapter DOM contract", () => {
       "utf8",
     );
     expect(source).toContain("state.drop");
-    expect(source).toContain("state.panelFocusOwner");
+    expect(source).toContain("state.isPanelFocusOwner");
     expect(source).not.toMatch(/dropStateOf/);
   });
 
@@ -582,7 +582,7 @@ describe("rail adapter remaining branch coverage", () => {
   it("treats a stub UI with no folder mirror as zero folder headers", () => {
     const ui = makeUi({ containers: ["a"] });
     ui.c.orderView = () => ({ entries: {} }) as ReturnType<typeof ui.c.orderView>;
-    ui.listPanel.authorDefaultFoldedRoles = {};
+    ui.listPanel.authorFoldedRoles = {};
     Object.assign(ui, { overlayPanel: { surface: null } });
     expect(ui.c.folderView).toBeUndefined();
     expect(() => syncRailState(ui)).not.toThrow();
@@ -598,7 +598,7 @@ describe("rail adapter remaining branch coverage", () => {
       panel: document.createElement("div"),
       layerId: "a",
       view: { dimensions: [] },
-      writing: false,
+      isWriting: false,
     });
     openSurface(ui, { kind: "filter", state });
     syncRailState(ui);

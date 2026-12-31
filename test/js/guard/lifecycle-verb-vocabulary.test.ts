@@ -25,6 +25,7 @@ const VERB_CONTRACT = {
     reason: "DOM, attribute or listener unbind only",
     names: [
       "removeAttribute",
+      "removeCanvas",
       "removeChild",
       "removeContentChangeListener",
       "removeControl",
@@ -50,6 +51,7 @@ const VERB_CONTRACT = {
       "removeMarkerLayers",
       "removeOwnedLayers",
       "removePanel",
+      "removePlan",
       "removePressListener",
       "removePreview",
       "removeProperty",
@@ -59,6 +61,7 @@ const VERB_CONTRACT = {
   delete: {
     reason: "user-deleted data or branch only",
     names: [
+      "deleteApplied",
       "deleteBranch",
       "deleteChildOwnership",
       "deleteElement",
@@ -77,6 +80,7 @@ const VERB_CONTRACT = {
       "deleteModeFor",
       "deleteNode",
       "deleteOrderSlot",
+      "deletePersistedLayerState",
       "deleteProperty",
       "deleteRecordState",
       "deleteRow",

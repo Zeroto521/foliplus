@@ -65,7 +65,7 @@ describe("nested row shape", () => {
         isLastSibling: false,
         hidden: false,
         draggable: true,
-        foldable: true,
+        canFold: true,
         canContain: [],
       },
       {
@@ -77,7 +77,7 @@ describe("nested row shape", () => {
         isLastSibling: true,
         hidden: false,
         draggable: true,
-        foldable: false,
+        canFold: false,
         canContain: [],
       },
     ];
@@ -102,7 +102,7 @@ describe("nested row shape", () => {
         isLastSibling: true,
         hidden: false,
         draggable: true,
-        foldable: true,
+        canFold: true,
         canContain: [],
       },
       {
@@ -114,7 +114,7 @@ describe("nested row shape", () => {
         isLastSibling: true,
         hidden: false,
         draggable: true,
-        foldable: false,
+        canFold: false,
         canContain: [],
       },
     ];

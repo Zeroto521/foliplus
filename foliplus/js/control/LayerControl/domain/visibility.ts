@@ -127,7 +127,7 @@ const createVisibilityPart = (deps: VisibilityDeps) => {
     }
 
     // No ancestor factor: a folded ancestor hides its rows in the panel
-    // projection (RowModel.hiddenByAncestor), never on the map container,
+    // projection (RowModel.isHiddenByAncestor), never on the map container,
     // so the map side cannot observe a fold (see core/layer/visibility.ts).
 
     // zoom: inside the layer's own minZoom/maxZoom (tile-layer gate; vector

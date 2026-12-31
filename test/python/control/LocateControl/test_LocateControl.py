@@ -77,18 +77,18 @@ class TestLocateControlRendering:
         css = read_css("foliplus/css/control/LocateControl.css")
         assert ".locate-btn-icon" in css
         assert ".locate-btn-loading" in css
-        assert "&.loading" in css
+        assert "&.foliplus-is-locating" in css
         assert "pointer-events: none" in css
 
     def test_loading_keeps_full_strength(self):
-        """`.loading` swaps the crosshair for a spinner without dimming.
+        """`.foliplus-is-locating` swaps the crosshair for a spinner without dimming.
 
         Busy is the shared spinner alone. Opacity 30% is the disabled
         recipe — loading must not steal that language. Clicks stay
         swallowed via pointer-events.
         """
         css = read_css("foliplus/css/control/LocateControl.css")
-        idx = css.find("&.loading")
+        idx = css.find("&.foliplus-is-locating")
         assert idx != -1
         block = css[idx : css.index("}", idx)]
         assert "opacity" not in block

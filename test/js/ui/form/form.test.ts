@@ -127,11 +127,11 @@ describe("colorInput / numberInput / inlineControls", () => {
 
     // Focus hides the suffix so it is not read as part of the number, blur
     // restores it — the wrapper carries the shared is-editing state class.
-    expect(group.classList.contains("is-editing")).toBe(false);
+    expect(group.classList.contains("foliplus-is-editing")).toBe(false);
     input.dispatchEvent(new Event("focus"));
-    expect(group.classList.contains("is-editing")).toBe(true);
+    expect(group.classList.contains("foliplus-is-editing")).toBe(true);
     input.dispatchEvent(new Event("blur"));
-    expect(group.classList.contains("is-editing")).toBe(false);
+    expect(group.classList.contains("foliplus-is-editing")).toBe(false);
 
     // Without unitSuffix: the bare input, no group, no suffix — zero DOM change
     // for every existing caller, and the inline row stays 2 children.

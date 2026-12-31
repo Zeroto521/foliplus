@@ -10,6 +10,8 @@
 //
 // This module is pure data — no runtime import, no map, no DOM — so any
 // layer may import it.
+import { STATE } from "./state.js";
+
 const FORM_CLASS = {
   INPUT_SKIN: "foliplus-input-skin",
   INPUT: "foliplus-input",
@@ -24,7 +26,7 @@ const FORM_CLASS = {
   /** The shared state class for a focused number field: the slider family uses
    *  the same is-* vocabulary (is-dragging / is-panning / is-disabled), so the
    *  editing state is one token a stylesheet contract can assert. */
-  NUMBER_EDITING: "is-editing",
+  NUMBER_EDITING: STATE.EDITING,
 } as const;
 
 export { FORM_CLASS };

@@ -116,11 +116,11 @@ const registryIdx = (ui: LayerUI, id: string | null): number =>
  *  the caller (`dragEntry` checked non-null); no assertion lives here. */
 const dragIdx = (ui: LayerUI, entry: LayerRecord): number => {
   const registry = ui.c.layerRegistry;
-  const idx = registry.indexOfId(entry.id);
+  const index = registry.indexOfId(entry.id);
   // The id alone is not the lease: a same-id replacement makes the id
   // resolve while the entry the gesture dragged with is gone, and moving the
   // successor would move a layer the user never grabbed.
-  return idx !== -1 && registry.at(idx) === entry ? idx : -1;
+  return index !== -1 && registry.at(index) === entry ? index : -1;
 };
 
 const handleDragStart = (ui: LayerUI, event: DragEvent) => {
@@ -210,13 +210,13 @@ const isGroupDrag = (ui: LayerUI, layerId: string): boolean =>
  *  inserting before the next entry is the same position. */
 const entryAfter = (ui: LayerUI, role: string, entry: string): string | null => {
   const entries = displayEntries(ui, role);
-  const idx = entries.findIndex(candidate =>
+  const index = entries.findIndex(candidate =>
     "members" in candidate && isFolderKind(candidate.kind)
       ? candidate.key === entry
       : ORDER_KIND.LAYER in candidate && rootLayerEntry(candidate.layer.id) === entry,
   );
-  if (idx < 0 || idx + 1 >= entries.length) return null;
-  const next = entries[idx + 1];
+  if (index < 0 || index + 1 >= entries.length) return null;
+  const next = entries[index + 1];
   // `in` narrows; the descriptor face decides which branch kind owns a key.
   if ("members" in next && isFolderKind(next.kind)) return next.key;
   return ORDER_KIND.LAYER in next ? rootLayerEntry(next.layer.id) : null;

@@ -19,7 +19,7 @@ const CROSSHAIR = `
     <line x1="19" y1="12" x2="22.5" y2="12"/>
   </svg>`;
 
-// Idle crosshair + shared foliplus spinner, toggled by the .loading button class.
+// Idle crosshair + shared foliplus spinner, toggled by the locating state class.
 const BTN_HTML = `
   <span class="locate-btn-icon">${CROSSHAIR}</span>
   <span class="locate-btn-loading">${Icons.ICON_LOADING}</span>`;
@@ -65,7 +65,7 @@ const LocateControl = defineControl<never, ConfigLocate>({
     // slot is cleared, so no other control's hint is touched.
     removeMarker(this);
     this._map.foliplus!.hint.clear(this.config.name);
-    if (this.btn) this.btn.classList.remove(CLASSES.LOADING);
+    if (this.btn) this.btn.classList.remove(CLASSES.LOCATING);
   },
 });
 

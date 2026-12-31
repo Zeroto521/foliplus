@@ -49,7 +49,7 @@ interface PlannedLabel extends LabelCandidate {
 }
 
 /** Full-width glyphs: CJK ideographs, kana, Hangul, fullwidth forms. */
-const WIDE_GLYPH =
+const WIDE_GLYPH_RE =
   /[\u1100-\u115F\u2E80-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE10-\uFE6F\uFF00-\uFF60\uFFE0-\uFFE6]/;
 
 /** Approximate width of one line of text in the label font. Only a footprint
@@ -60,7 +60,7 @@ const WIDE_GLYPH =
  *  a Chinese label by nearly half and would let it collide unseen. */
 const estimateTextWidth = (text: string, fontSize: number): number => {
   let em = 0;
-  for (const ch of text) em += WIDE_GLYPH.test(ch) ? 1 : 0.6;
+  for (const ch of text) em += WIDE_GLYPH_RE.test(ch) ? 1 : 0.6;
   return em * fontSize;
 };
 
