@@ -583,5 +583,10 @@
     "file": "foliplus/control/LayerControl/control.py",
     "reason": "Main #2658 tightened the folder/role default FieldSpecs and applied the bool key renames; this PR derives the folders/roles shapes from the FolderDefaults / RoleDefaults TypedDicts (FolderDefaults | None / RoleDefaults | None with FieldSpec(config_key=..., note=...) only), producing the byte-identical schema. Main's handwritten FieldSpec(ts=..., name=..., shape=...) blocks are intentionally superseded by the TypedDict reflection, not reverted.",
     "mainBlob": "3b399b2520f5284e8032a3673ef92820f33e847b"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "The merged production walk is 484: main's 483 (the model util helper inlined into core/layer/model/doc.ts) plus this branch's core/event/origin.ts. The exact pin cannot take either side verbatim, so it is recomputed from the guard's own walk; no main hunk is reverted.",
+    "mainBlob": "136b1db9ba38d24a52be94a49676374539ca6115"
   }
 ]
