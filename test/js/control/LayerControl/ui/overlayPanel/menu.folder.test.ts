@@ -178,7 +178,7 @@ describe("ui/list folder rows (menu)", () => {
       expect(expand.getAttribute("aria-disabled")).toBe("false");
       expect(expand.getAttribute("title")).toBe(ui.translate("expand_all_tooltip"));
       expect(collapse.getAttribute("aria-disabled")).toBe("true");
-      expect(collapse.getAttribute("title")).toBe(ui.translate("collapse_all_none"));
+      expect(collapse.getAttribute("title")).toBe(ui.translate("collapse_all_empty"));
     }
 
     // Every folder unfolded: the mirror image.
@@ -188,7 +188,7 @@ describe("ui/list folder rows (menu)", () => {
       const expand = entry(menu, CONST.ACTION.EXPAND_ALL);
       const collapse = entry(menu, CONST.ACTION.COLLAPSE_ALL);
       expect(expand.getAttribute("aria-disabled")).toBe("true");
-      expect(expand.getAttribute("title")).toBe(ui.translate("expand_all_none"));
+      expect(expand.getAttribute("title")).toBe(ui.translate("expand_all_empty"));
       expect(collapse.getAttribute("aria-disabled")).toBe("false");
       expect(collapse.getAttribute("title")).toBe(ui.translate("collapse_all_tooltip"));
     }
@@ -800,7 +800,7 @@ describe("ui/list folder rows (menu)", () => {
       `button[data-action="${CONST.ACTION.CLEAN_EMPTY_FOLDERS}"]`,
     )!;
     expect(btn.getAttribute("aria-disabled")).toBe("true");
-    expect(btn.getAttribute("title")).toBe(ui.translate("clean_empty_folders_none"));
+    expect(btn.getAttribute("title")).toBe(ui.translate("clean_empty_folders_empty"));
   });
 
   it("rename-folder falls back to the item's own role and folder name when the menu record lacks them", () => {
