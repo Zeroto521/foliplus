@@ -260,7 +260,7 @@ class LayerSurface implements LayerSurfaceContract {
     // tree-backed slots on every audit, so a degrade can recover.
     const resolution = detectCapabilities(opts, carrier);
     this.capabilities = resolution.capabilities;
-    this.isTreeDerived = resolution.treeDerived;
+    this.isTreeDerived = resolution.isTreeDerived;
 
     if (declared) {
       // The declared pane's own spec — matched BY NAME, not position: a

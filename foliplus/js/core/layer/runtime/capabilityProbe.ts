@@ -442,14 +442,14 @@ const kindOf = (opts: SurfaceFaceOpts): LayerKind => opts.kind ?? deriveLayerKin
  *    - A canvas surface gets `true` only if the caller provided a
  *      `getBounds` provider; a bare canvas has no idea what it covers.
  *
- *  `treeDerived` is the audit contract: true only for the pane-carrier
+ *  `isTreeDerived` is the audit contract: true only for the pane-carrier
  *  branches, whose style axes and opacity tier are projections of the live
  *  tree rather than of the declaration. */
 interface CapabilityResolution {
   capabilities: LayerCapabilities;
   /** True when the style axes and the opacity carrier are projections of the
    *  live tree (the pane-carrier branches), so every audit re-derives them. */
-  treeDerived: boolean;
+  isTreeDerived: boolean;
 }
 
 /** Resolve the initial capability answer — and whether the tree re-derives
@@ -493,7 +493,7 @@ const detectCapabilities = (
         bounds: false,
         visibility: CAP_TIER.PANE,
       },
-      treeDerived: false,
+      isTreeDerived: false,
     };
   }
 
@@ -505,7 +505,7 @@ const detectCapabilities = (
   if (kindOf(opts) === LAYER_KIND.CLUSTER) {
     return {
       capabilities: { ...CLUSTER_CAPABILITIES, label },
-      treeDerived: false,
+      isTreeDerived: false,
     };
   }
 
@@ -530,7 +530,7 @@ const detectCapabilities = (
         bounds: hasBoundsLeaf(layer),
         visibility: CAP_TIER.NATIVE,
       },
-      treeDerived: false,
+      isTreeDerived: false,
     };
   }
 
@@ -569,7 +569,7 @@ const detectCapabilities = (
   // (not through the tree), and the other early branches are declaration-
   // fixed; re-probing them on an audit would overwrite an honest answer with
   // a probe that does not apply.
-  const treeDerived = !opts.hasCanvas && layer != null;
+  const isTreeDerived = !opts.hasCanvas && layer != null;
 
   if (hasContentPanes) {
     return {
@@ -587,7 +587,7 @@ const detectCapabilities = (
         bounds: Boolean(opts.getBounds) || hasBoundsLeaf(layer),
         visibility,
       },
-      treeDerived,
+      isTreeDerived,
     };
   }
 
@@ -610,7 +610,7 @@ const detectCapabilities = (
         bounds: hasBoundsLeaf(layer),
         visibility,
       },
-      treeDerived: true,
+      isTreeDerived: true,
     };
   }
 
@@ -630,7 +630,7 @@ const detectCapabilities = (
       bounds: false,
       visibility,
     },
-    treeDerived: false,
+    isTreeDerived: false,
   };
 };
 

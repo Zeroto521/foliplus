@@ -354,7 +354,7 @@ class PaneManager {
    *  touches, while ownership lives in the ledger's element book (which
    *  survives a lease release and dies with the manager). */
   private isForeignPane(paneName: string, existing: HTMLElement): boolean {
-    return existing.childElementCount > 0 && !this.paneLedger.ownsElement(paneName);
+    return existing.childElementCount > 0 && !this.paneLedger.hasElement(paneName);
   }
 
   /** Retire a surface's lease on one pane. The lease always goes; the
