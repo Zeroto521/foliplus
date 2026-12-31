@@ -89,8 +89,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/leaflet/zoomRange.ts",
-    line: 141,
-    lines: [141],
+    line: 146,
+    lines: [146],
     reason: "range visibility is driven by map zoom events with cleanup",
   },
   {
