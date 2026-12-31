@@ -424,3 +424,50 @@ class TestHeatmapControlSelectionBrowser:
             # And the selected wash is actually painted, not a transparent row.
             assert got["row"]["background"] not in ("", "rgba(0, 0, 0, 0)"), got
             assert not errors, f"JS errors: {errors}"
+
+    def test_listbox_measures_height_before_width_and_grows_to_content(
+        self, browser, tmp_path
+    ):
+        """A real auto-mode listbox reads its height before its width, from one
+        layout snapshot, and resolves a content-driven width.
+
+        The engine contract at ``ui/listbox/listbox.ts`` sets ``width =
+        max-content``, then reads ``getBoundingClientRect().height`` before
+        ``.width`` in a single concentrated pass (the old code interleaved
+        writes with per-row reads, forcing a synchronous layout per row). The
+        Heatmap aggregation dropdown is a real listbox: the probe instruments
+        the parked list's ``getBoundingClientRect`` to capture the read order,
+        then reads the rendered box.
+        """
+        with use_page(
+            _make_page, browser, tmp_path, expose_ctrl=True, num_layers=3
+        ) as (page, errors):
+            page.evaluate(_js("HeatmapControl/click_toggle_button"))
+            page.wait_for_selector(
+                ".foliplus-heatmap-ctrl.foliplus-is-expanded",
+                state="attached",
+                timeout=5000,
+            )
+            heatmap_ready(page)
+            # Pick a source so the panel is in the interactive selected state.
+            picked = page.evaluate(_js("HeatmapControl/pick_layer"), "Points 0")
+            assert picked["ok"], picked
+
+            got = page.evaluate(_js("HeatmapControl/listbox_measure_order"))
+            assert got["ok"], got
+            assert got["engineReads"][:2] == ["height", "width"], (
+                f"the listbox must measure height before width: {got}"
+            )
+            assert got["inlineWidth"].endswith("px"), (
+                f"the engine must resolve the max-content width to a px number, "
+                f"got {got['inlineWidth']!r}: {got}"
+            )
+            assert float(got["inlineWidth"][:-2]) > 0, got
+            assert got["width"] >= got["naturalContentWidth"] - 1, (
+                f"the popup must be at least as wide as its content "
+                f"(content={got['naturalContentWidth']}, width={got['width']}): {got}"
+            )
+            assert got["naturalContentWidth"] > 0, got
+            assert got["height"] > 0, got
+            assert got["rowCount"] >= 2, got
+            assert not errors, f"JS errors: {errors}"
