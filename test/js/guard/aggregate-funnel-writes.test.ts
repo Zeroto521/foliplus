@@ -134,7 +134,7 @@ const INTENT_WRITES = new Set([
   "setRaw",
   "clear",
   "clearValue",
-  "dropRow",
+  "deleteRow",
   "seedValues",
   "seedProvenance",
   "replaceProvenance",
@@ -151,13 +151,13 @@ interface Rule {
   why: string;
 }
 // Key = "<owner>.<method>" or "raw:<literal>". One rule per write *channel*,
-// not per token spelling: setValue / setRaw / clear / dropRow all
+// not per token spelling: setValue / setRaw / clear / deleteRow all
 // reach intentVisibleOf and must be declared with their funnel and reason.
 const RULES: Rule[] = [
   // The intent domain has one write entry: every store channel below is
   // dispatched from writeIntent, which never bumps. The visibility bump is
   // pinned at the caller by the INTENT.VISIBLE raw rule that follows.
-  ...(["set", "setValue", "setRaw", "clear", "clearValue", "dropRow"] as const).map(
+  ...(["set", "setValue", "setRaw", "clear", "clearValue", "deleteRow"] as const).map(
     (method): Rule => ({
       key: `intentStore.${method}`,
       file: "control/LayerControl/domain/intentWrite.ts",
@@ -385,7 +385,7 @@ describe("role-aggregate version write channels", () => {
     ["seedValues", 'ui.intentStore.seedValues("visible", { x: true });'],
     ["clear", 'ui.intentStore.clear("x", "visible");'],
     ["clearValue", 'ui.intentStore.clearValue("x", "visible");'],
-    ["dropRow", 'ui.intentStore.dropRow("x");'],
+    ["deleteRow", 'ui.intentStore.deleteRow("x");'],
     ["alias", 'const s = ui.intentStore; s.setValue("x", "visible", true);'],
     ["author default", 'ui.authorDefaults.set("x", true);'],
   ] as const) {
