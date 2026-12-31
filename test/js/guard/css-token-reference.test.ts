@@ -176,8 +176,6 @@ describe("css token references stay defined", () => {
       .filter(name => name !== target)
       .map(name => `--probe-${name}: var(--foliplus-${name});`)
       .join("\n");
-    expect(orphanTokens([{ file: "probe.css", text: probeText }])).toEqual([
-      target,
-    ]);
+    expect(orphanTokens([{ file: "probe.css", text: probeText }])).toEqual([target]);
   });
 });
