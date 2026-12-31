@@ -119,6 +119,9 @@ describe("LayerSurface.materialize", () => {
   it("moves content Leaflet has already attached", () => {
     const { map, host } = makeMap();
     const attached = new Marker();
+    // A real Leaflet layer: setting `_map` simulates Leaflet having added it to
+    // a map (the fixture host has no live `addLayer` to do so). The surface
+    // pass below is what reconciles already-attached content.
     attached._map = map;
     attached.element = document.createElement("img");
     attached._shadow = document.createElement("img");
@@ -141,6 +144,9 @@ describe("LayerSurface.materialize", () => {
   it("moves an attached path into the pane's renderer", () => {
     const { map, host } = makeMap();
     const path = new Path();
+    // Same deliberate simulation: `_map` is Leaflet's own field set by
+    // `Map.addLayer`; the surface pass moves the attached path into the pane's
+    // renderer, which is the behavior under test.
     path._map = map;
     path.element = document.createElementNS("http://www.w3.org/2000/svg", "path");
     document.body.appendChild(path.element!);

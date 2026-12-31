@@ -41,6 +41,19 @@ afterEach(() => {
   for (const el of liveContainers.splice(0)) el.remove();
 });
 
+/** Leaflet's `Control.addTo(map)` assigns the control's own `_map` field, and
+ *  BaseControl exposes no public accessor for it. These tests drive
+ *  `onAdd()`/`onRemove()` themselves instead of mounting on a live map, so they
+ *  arrange the field directly. The production `this._map` convention is exempt
+ *  from the leaflet-private guard (leafletAdapter.test.ts) as Leaflet's own
+ *  field on the control; the test applies the same convention to the subject
+ *  under test. Single-sourced here so the reason lives in one place instead of
+ *  at fifty call sites. */
+const mount = <T extends BaseControl>(ctrl: T, map: unknown): T => {
+  (ctrl as T & { _map: unknown })._map = map;
+  return ctrl;
+};
+
 describe("BaseControl", () => {
   let map: any;
 
@@ -74,7 +87,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     const result = ctrl.onAdd();
     expect(result).toBe(container);
   });
@@ -87,7 +100,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     const clickSpy = vi.spyOn(window.L.DomEvent, "disableClickPropagation");
     const scrollSpy = vi.spyOn(window.L.DomEvent, "disableScrollPropagation");
     ctrl.onAdd();
@@ -105,7 +118,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     ensureEvents(map).on(EVENTS.CONTROL_ATTACHED, p => seen.push(p));
 
     ctrl.onAdd();
@@ -125,7 +138,7 @@ describe("BaseControl", () => {
       }
     }
     const declared = new Declared();
-    declared._map = map;
+    mount(declared, map);
     declared.onAdd();
 
     class LegacyName extends BaseControl {
@@ -135,7 +148,7 @@ describe("BaseControl", () => {
       }
     }
     const legacy = new LegacyName();
-    legacy._map = map;
+    mount(legacy, map);
     legacy.onAdd();
 
     expect(seen).toEqual([
@@ -155,7 +168,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
 
     ctrl.onAdd();
 
@@ -177,7 +190,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new BoomCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     expect(() => ctrl.onAdd()).toThrow("build boom");
 
     class AfterCtrl extends BaseControl {
@@ -187,7 +200,7 @@ describe("BaseControl", () => {
       }
     }
     const after = new AfterCtrl();
-    after._map = map;
+    mount(after, map);
     after.onAdd();
     after.onAdd();
     after.onRemove();
@@ -210,7 +223,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new ClaimCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
 
     ctrl.onAdd();
 
@@ -236,7 +249,7 @@ describe("BaseControl", () => {
       }
     }
     const holder = new HolderCtrl();
-    holder._map = map;
+    mount(holder, map);
     holder.onAdd();
     try {
       class ConflictCtrl extends BaseControl {
@@ -252,7 +265,7 @@ describe("BaseControl", () => {
         }
       }
       const conflict = new ConflictCtrl();
-      conflict._map = map;
+      mount(conflict, map);
       expect(() => conflict.onAdd()).toThrow(/already claimed/);
 
       // A different provider (class name) can only claim the namespace if the
@@ -264,7 +277,7 @@ describe("BaseControl", () => {
         }
       }
       const after = new AfterCtrl();
-      after._map = map;
+      mount(after, map);
       expect(after.onAdd()).toBeInstanceOf(HTMLElement);
       after.onRemove();
     } finally {
@@ -291,7 +304,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new IdentityOnlyCtrl();
-    ctrl._map = degraded;
+    mount(ctrl, degraded);
 
     const container = ctrl.onAdd();
     expect(container).toBeInstanceOf(HTMLElement);
@@ -308,7 +321,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
 
     expect(() => ctrl.onAdd()).toThrow(/reserved/);
   });
@@ -322,7 +335,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new AuthorizedCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
 
     expect(ctrl.onAdd()).toBeInstanceOf(HTMLElement);
     ctrl.onRemove();
@@ -338,7 +351,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     const bus = ensureEvents(map);
     bus.on(EVENTS.CONTROL_ATTACHED, () => {
       throw new Error("attach boom");
@@ -361,7 +374,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = null;
+    mount(ctrl, null);
 
     // `ensureEvents(null)` throws while seeding the namespace; that is the one
     // failure onAdd tolerates, and it still returns the built container.
@@ -378,7 +391,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     expect(() => ctrl.onAdd()).not.toThrow();
   });
 
@@ -395,7 +408,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     ctrl.onRemove();
     expect(destroy).toHaveBeenCalled();
   });
@@ -413,7 +426,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     expect(() => ctrl.signal).toThrow(/detached control/);
 
     ctrl.onAdd();
@@ -442,7 +455,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     ctrl.onAdd();
     const el = document.createElement("div");
     const addSpy = vi.spyOn(el, "addEventListener");
@@ -474,7 +487,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     ctrl.onAdd();
     const el = document.createElement("div");
     const addSpy = vi.fn();
@@ -503,7 +516,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     ctrl.onAdd();
     const el = document.createElement("div");
     const addSpy = vi.spyOn(el, "addEventListener");
@@ -538,7 +551,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     ctrl.onAdd();
 
     const el = document.createElement("div");
@@ -564,7 +577,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     ctrl.onMap("zoomend", fn);
     expect(map.on).toHaveBeenCalledWith("zoomend", fn);
 
@@ -585,7 +598,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     ctrl.onMap("zoomend", fn);
     ctrl.onMap("zoomend", fn);
     expect(map.on).toHaveBeenCalledTimes(1);
@@ -603,7 +616,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     ctrl.onAdd();
     ctrl.on(document.createElement("div"), "click", () => {});
     ctrl.onMap("zoomend", () => {});
@@ -628,7 +641,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     ctrl.onAdd();
 
     const setup = vi.fn(() => cleanup);
@@ -654,7 +667,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     ctrl.onAdd();
 
     ctrl.effect(() => d);
@@ -675,7 +688,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     ctrl.onAdd();
 
     ctrl.effect(() => obs);
@@ -692,7 +705,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     ctrl.onAdd();
 
     expect(() => ctrl.effect(() => undefined)).not.toThrow();
@@ -716,7 +729,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     ctrl.onAdd();
 
     // negative: malformed effect value exercises warn branch
@@ -738,14 +751,14 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     expect(ctrl.onAdd()).toBe(container);
   });
 
   it("onAdd creates a plain div when neither buildDom nor build is overridden", () => {
     class TestCtrl extends BaseControl {}
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     const container = ctrl.onAdd();
     expect(container.tagName).toBe("DIV");
     expect(container).toBeInstanceOf(HTMLElement);
@@ -764,7 +777,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     ctrl.onAdd();
     const live = ctrl.signal;
     expect(live.aborted).toBe(false);
@@ -783,7 +796,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     ctrl.onAdd();
     const el = document.createElement("div");
     const addSpy = vi.spyOn(el, "addEventListener");
@@ -828,7 +841,7 @@ describe("BaseControl", () => {
       }
 
       const c = new TestCtrl();
-      c._map = m;
+      mount(c, m);
       c.onAdd();
 
       // Mid-cycle sanity: the control's zoomend listener plus the event
@@ -880,7 +893,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     ctrl.onAdd();
     ctrl.onRemove();
     expect(destroy).toHaveBeenCalledTimes(1);
@@ -907,7 +920,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     ctrl.onAdd();
     const signal = ctrl.signal;
 
@@ -930,7 +943,7 @@ describe("BaseControl", () => {
       }
     }
     const ctrl = new TestCtrl();
-    ctrl._map = map;
+    mount(ctrl, map);
     ctrl.onAdd();
     const signal = ctrl.signal;
     ctrl.effect(() => () => {
@@ -1009,12 +1022,12 @@ describe("BaseControl single-instance owner policy", () => {
     });
     const map = makeMap();
     const first = new Ctrl();
-    first._map = map;
+    mount(first, map);
     first.onAdd();
 
     const hintSet = vi.spyOn(HintManager.prototype, "set");
     const second = new Ctrl();
-    second._map = map;
+    mount(second, map);
     const container = second.onAdd();
 
     expect(container.hidden).toBe(true);
@@ -1031,10 +1044,10 @@ describe("BaseControl single-instance owner policy", () => {
     const seen: unknown[] = [];
     ensureEvents(map).on(EVENTS.CONTROL_ATTACHED, payload => seen.push(payload));
     const first = new Ctrl();
-    first._map = map;
+    mount(first, map);
     first.onAdd();
     const second = new Ctrl();
-    second._map = map;
+    mount(second, map);
     second.onAdd();
     expect(seen).toEqual([{ component: "TestControl" }]);
   });
@@ -1052,10 +1065,10 @@ describe("BaseControl single-instance owner policy", () => {
     });
     const map = makeMap();
     const first = new Ctrl();
-    first._map = map;
+    mount(first, map);
     first.onAdd();
     const second = new Ctrl();
-    second._map = map;
+    mount(second, map);
     second.onAdd();
     expect(createManager).toHaveBeenCalledTimes(1);
   });
@@ -1070,10 +1083,10 @@ describe("BaseControl single-instance owner policy", () => {
     });
     const map = makeMap();
     const first = new Ctrl();
-    first._map = map;
+    mount(first, map);
     first.onAdd();
     const second = new Ctrl();
-    second._map = map;
+    mount(second, map);
     second.onAdd();
 
     second.onRemove();
@@ -1081,7 +1094,7 @@ describe("BaseControl single-instance owner policy", () => {
 
     // The first owner is still mounted, so a third instance is still refused.
     const third = new Ctrl();
-    third._map = map;
+    mount(third, map);
     expect(third.onAdd().hidden).toBe(true);
 
     first.onRemove();
@@ -1089,7 +1102,7 @@ describe("BaseControl single-instance owner policy", () => {
 
     // Releasing the first owner frees the namespace again.
     const fourth = new Ctrl();
-    fourth._map = map;
+    mount(fourth, map);
     expect(fourth.onAdd().hidden).toBeFalsy();
     fourth.onRemove();
   });
@@ -1103,10 +1116,10 @@ describe("BaseControl single-instance owner policy", () => {
     });
     const map = makeMap();
     const first = new Ctrl();
-    first._map = map;
+    mount(first, map);
     first.onAdd();
     const second = new Ctrl();
-    second._map = map;
+    mount(second, map);
     expect(second.onAdd().hidden).toBe(true);
 
     first.onRemove();
@@ -1126,9 +1139,9 @@ describe("BaseControl single-instance owner policy", () => {
     const map = makeMap();
     const hintSet = vi.spyOn(HintManager.prototype, "set");
     const first = new Ctrl();
-    first._map = map;
+    mount(first, map);
     const second = new Ctrl();
-    second._map = map;
+    mount(second, map);
     expect(first.onAdd().hidden).toBeFalsy();
     expect(second.onAdd().hidden).toBeFalsy();
     expect(buildDom).toHaveBeenCalledTimes(2);

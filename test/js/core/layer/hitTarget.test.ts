@@ -27,6 +27,8 @@ describe("setInteractive", () => {
 
   it("is a no-op for a detached layer (no _map)", () => {
     const { leaf } = makeLeaf(true);
+    // `leaf` is this test's own layer double; deleting `_map` simulates a
+    // detached layer (Leaflet clears it on remove), the arm this case pins.
     delete leaf._map;
     setInteractive(leaf, false);
     // The option still flips (applied on next add), but no targets touched.

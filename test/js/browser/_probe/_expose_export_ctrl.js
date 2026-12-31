@@ -12,5 +12,8 @@
   if (!ctrl) return;
   window.__exportCtrl = ctrl;
   window.__exportManager = ctrl.mgr;
+  // Deliberate probe: expose the mounted control's Leaflet map to the browser
+  // test page. L.Control has no public accessor, and the page drives real map
+  // actions (pan/zoom) through the live map.
   window.__map = ctrl._map;
 })();
