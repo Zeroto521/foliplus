@@ -207,6 +207,26 @@ describe("state-derived event emitter", () => {
     );
   });
 
+  it("RED: a non-owner file emitting the Heatmap multi-publisher event is detected", () => {
+    // LAYER_FILTER_CHANGED is emitted by the core filter runtime and by three
+    // HeatmapControl UI-local sites (declared in the matrix). A file outside
+    // that declared set — a second owner, or a rogue non-owner — must be RED,
+    // which is the owner constraint the matrix pins.
+    const rogue = [
+      'import { EVENTS, publish } from "#core/event/index.js";',
+      "const bus = {} as never;",
+      "publish(bus, EVENTS.LAYER_FILTER_CHANGED, { id: 'L1' });",
+    ].join("\n");
+    expect(emitsIn(rogue)).toEqual(["LAYER_FILTER_CHANGED"]);
+    const observed = new Map<StateDerivedEvent, Set<string>>(
+      [...production].map(([event, files]) => [event, new Set(files)]),
+    );
+    observed.get("LAYER_FILTER_CHANGED")?.add("Probe.ts");
+    expect(violations(observed)).toContain(
+      "Probe.ts: undeclared LAYER_FILTER_CHANGED emitter",
+    );
+  });
+
   it("RED: a stale permit is detected when the last emit moves", () => {
     const observed = new Map<StateDerivedEvent, Set<string>>();
     for (const event of STATE_DERIVED) {
