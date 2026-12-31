@@ -317,7 +317,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
                 {
                     "id": "__test_intent_gated__",
                     "kind": "vector",
-                    "intent": {"visible": True},
+                    "intent": {"isVisible": True},
                 }
             ], result
 
