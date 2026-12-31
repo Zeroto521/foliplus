@@ -26,12 +26,97 @@ type ThrowSite = {
   readonly prefixed: boolean;
 };
 
-/** The constructor name of `throw new Error/TypeError/RangeError(...)`, or null
- *  for any other thrown expression (a rethrow of an object, a string, ...). */
-const errorConstructor = (node: ts.ThrowStatement): string | null => {
+/** Every class declared in one source, keyed by its name, with the expression
+ *  its `extends` clause names (undefined for a class with no heritage). */
+const classesOf = (sf: ts.SourceFile): Map<string, ts.Expression | undefined> => {
+  const out = new Map<string, ts.Expression | undefined>();
+  const visit = (node: ts.Node): void => {
+    if (ts.isClassDeclaration(node) && node.name !== undefined) {
+      const ext = node.heritageClauses?.find(
+        h => h.token === ts.SyntaxKind.ExtendsKeyword,
+      );
+      out.set(node.name.text, ext?.types[0]?.expression);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return out;
+};
+
+/** Whether a class name (transitively) extends a built-in error constructor.
+ *  A project-owned error subclass is still an Error: `throw new MyError(...)`
+ *  must carry the module prefix just like `throw new Error(...)`. */
+const extendsError = (
+  name: string,
+  classes: ReadonlyMap<string, ts.Expression | undefined>,
+  seen = new Set<string>(),
+): boolean => {
+  if (seen.has(name)) return false;
+  seen.add(name);
+  const ext = classes.get(name);
+  if (ext === undefined) return false;
+  const extName = ts.isIdentifier(ext) ? ext.text : null;
+  if (extName === null) return false;
+  if (ERROR_CONSTRUCTORS.has(extName)) return true;
+  return extendsError(extName, classes, seen);
+};
+
+/** Whether a custom Error subclass's constructor hands a prefixed message to
+ *  `super(...)` (`constructor(m: string) { super(log.msg(m)); }`). A bare
+ *  message passed straight through (`class X extends Error {}` thrown as
+ *  `new X("bare")`) is judged by the throw site, not here. */
+const customSuperPrefixed = (
+  sf: ts.SourceFile,
+  name: string,
+  classes: ReadonlyMap<string, ts.Expression | undefined>,
+): boolean => {
+  if (!extendsError(name, classes)) return false;
+  let result = false;
+  let done = false;
+  const visit = (node: ts.Node): void => {
+    if (done) return;
+    if (ts.isClassDeclaration(node) && node.name?.text === name) {
+      for (const member of node.members) {
+        if (ts.isConstructorDeclaration(member) && member.body) {
+          const scanSuper = (n: ts.Node): void => {
+            if (done) return;
+            if (
+              ts.isCallExpression(n) &&
+              (n.expression.kind === ts.SyntaxKind.SuperKeyword ||
+                (ts.isIdentifier(n.expression) && n.expression.text === "super"))
+            ) {
+              result = isPrefixed(n.arguments?.[0] ?? null);
+              done = true;
+              return;
+            }
+            ts.forEachChild(n, scanSuper);
+          };
+          ts.forEachChild(member.body, scanSuper);
+          return;
+        }
+      }
+      // No explicit constructor: the default passes the throw-site arguments
+      // to super, so the throw site judges the message.
+      done = true;
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return result;
+};
+
+/** The constructor name of `throw new <Error subclass>(...)`, or null for any
+ *  other thrown expression (a rethrow of an object, a string, ...). */
+const errorConstructor = (
+  node: ts.ThrowStatement,
+  classes: ReadonlyMap<string, ts.Expression | undefined>,
+): string | null => {
   const thrown = node.expression;
   if (!ts.isNewExpression(thrown) || !ts.isIdentifier(thrown.expression)) return null;
-  return ERROR_CONSTRUCTORS.has(thrown.expression.text) ? thrown.expression.text : null;
+  const name = thrown.expression.text;
+  if (ERROR_CONSTRUCTORS.has(name)) return name;
+  return extendsError(name, classes) ? name : null;
 };
 
 /** Whether the message already carries an attribution: a `*.msg(...)` call
@@ -52,16 +137,26 @@ const isPrefixed = (message: ts.Expression | null): boolean => {
 /** Every Error throw in one source, with its 1-based line. */
 const throwSites = (file: string, source: string): ThrowSite[] => {
   const sf = sourceFile(file, source);
+  const classes = classesOf(sf);
   const out: ThrowSite[] = [];
   const visit = (node: ts.Node): void => {
-    if (ts.isThrowStatement(node) && errorConstructor(node) !== null) {
-      const message = (node.expression as ts.NewExpression).arguments?.[0] ?? null;
-      out.push({
-        file,
-        line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1,
-        message: message?.getText(sf) ?? "<no message>",
-        prefixed: isPrefixed(message),
-      });
+    if (ts.isThrowStatement(node)) {
+      const ctor = errorConstructor(node, classes);
+      if (ctor !== null) {
+        const message = (node.expression as ts.NewExpression).arguments?.[0] ?? null;
+        // A project-owned error subclass may build its message inside the
+        // constructor (`super(log.msg(...))`), so the throw-site first argument
+        // alone would mis-read a prefixed message as bare.
+        const prefixed =
+          isPrefixed(message) ||
+          (!ERROR_CONSTRUCTORS.has(ctor) && customSuperPrefixed(sf, ctor, classes));
+        out.push({
+          file,
+          line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1,
+          message: message?.getText(sf) ?? "<no message>",
+          prefixed,
+        });
+      }
     }
     ts.forEachChild(node, visit);
   };
@@ -212,6 +307,33 @@ describe("throw prefix", () => {
     expect(ALLOWLIST.length).toBe(13);
   });
 
+  it("visits project Error subclass throws, not only the three built-ins", () => {
+    // The blind spot this guard closed: a project-owned Error subclass throw
+    // (`new MyError(...)` where MyError extends Error) was never visited, so a
+    // bare subclass message could hide behind the built-in set. Pin that the
+    // production scan really reads them and finds them prefixed, so the path
+    // cannot silently stop matching.
+    const sites = productionSites();
+    const palette = sites.find(
+      s =>
+        s.file === "foliplus/js/core/value/palette.ts" &&
+        s.message.includes("chroma cannot build"),
+    );
+    expect(
+      palette,
+      "the PaletteConfigError subclass throw must be scanned",
+    ).toBeDefined();
+    expect(palette?.prefixed).toBe(true);
+    const filterHost = sites.find(
+      s => s.file === "foliplus/js/core/layer/runtime/filterStore.ts",
+    );
+    expect(
+      filterHost,
+      "the FilterHostFailure subclass throw must be scanned",
+    ).toBeDefined();
+    expect(filterHost?.prefixed).toBe(true);
+  });
+
   it("turns RED on a bare throw", () => {
     const problems = prefixProblems(
       throwSites("probe.ts", 'throw new Error("bare");'),
@@ -229,6 +351,51 @@ describe("throw prefix", () => {
     expect(
       prefixProblems(throwSites("probe.ts", 'throw new Error("[Probe] x");'), []),
     ).toEqual([]);
+  });
+
+  it("turns RED on a bare project-owned Error subclass throw", () => {
+    // A project error subclass is still an Error: `throw new MyError("bare")`
+    // must carry the module prefix. A constructor-only view of the throw site
+    // (the three built-ins) never visits it, so the blind spot is a bare
+    // subclass message hiding behind `new MyError(...)`.
+    const source = [
+      "class MyError extends Error {}",
+      "const f = () => { throw new MyError('bare'); };",
+    ].join("\n");
+    expect(prefixProblems(throwSites("probe.ts", source), [])).toContainEqual(
+      expect.stringContaining("bare throw needs log.msg"),
+    );
+  });
+
+  it("covers a transitive Error subclass", () => {
+    const source = [
+      "class BaseError extends Error {}",
+      "class HostError extends BaseError {}",
+      "const f = () => { throw new HostError('bare'); };",
+    ].join("\n");
+    expect(prefixProblems(throwSites("probe.ts", source), [])).toContainEqual(
+      expect.stringContaining("bare throw needs log.msg"),
+    );
+  });
+
+  it("accepts a project Error subclass whose constructor prefixes its message", () => {
+    // `super(log.msg(...))` inside the constructor is the prefixed form even
+    // though the throw-site first argument is not the message.
+    const source = [
+      "class HostError extends Error {",
+      "  constructor(message: string) { super(log.msg(message)); }",
+      "}",
+      "const f = () => { throw new HostError('x'); };",
+    ].join("\n");
+    expect(prefixProblems(throwSites("probe.ts", source), [])).toEqual([]);
+  });
+
+  it("accepts a project Error subclass thrown with a prefixed literal", () => {
+    const source = [
+      "class HostError extends Error {}",
+      "const f = () => { throw new HostError('[Probe] x'); };",
+    ].join("\n");
+    expect(prefixProblems(throwSites("probe.ts", source), [])).toEqual([]);
   });
 
   it("turns RED on a stale allowlist entry", () => {
