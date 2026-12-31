@@ -87,8 +87,10 @@ const CONTROLLER = resolve(
  *  The #2635 follow-up unifies the three saved-order forwarding entry points
  *  (loadSavedOrder / reapplyOrder / replaySavedOrder) into the one
  *  reapplyCurrentDoc, dropping two method signatures and the extra forwarding
- *  hop, for the measured 2086. */
-const BUDGET = 2086;
+ *  hop, for the measured 2086. The EVENT_ORIGIN direct-use cleanup adds the
+ *  `EVENT_ORIGIN` import (three lines) and drops the `STYLE_ORIGIN` re-export
+ *  line and its single-name barrel import slot (net +4), for the measured 2090. */
+const BUDGET = 2090;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>
