@@ -579,7 +579,7 @@ const abortExport = (m: ExportHost) => {
 };
 
 /** Function table bound to one host by composition.ts. */
-const sessionMethods = {
+const SESSION_METHODS = {
   abortExport,
   claimDownload,
   startExport,
@@ -596,4 +596,4 @@ const sessionMethods = {
   dismissPreview,
 };
 
-export { canvasToBlob, sessionMethods };
+export { canvasToBlob, SESSION_METHODS };

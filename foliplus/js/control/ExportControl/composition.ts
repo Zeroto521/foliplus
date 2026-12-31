@@ -3,58 +3,58 @@
 // here; bodies stay in crop.ts / persistence.ts / session.ts so there is one
 // source for each behavior. Every member is an explicit arrow over the host,
 // never an Object.assign onto the prototype.
-import { cropMethods } from "./crop.js";
+import { CROP_METHODS } from "./crop.js";
 import type { ExportHost } from "./host.js";
-import { persistenceMethods } from "./persistence.js";
-import { sessionMethods } from "./session.js";
+import { PERSISTENCE_METHODS } from "./persistence.js";
+import { SESSION_METHODS } from "./session.js";
 import type { CropRect } from "./type.js";
 import type { GeoBounds } from "#core/geo/index.js";
 
 const createExportCrop = (host: ExportHost) => ({
   applyRect: (r: CropRect, withHint?: boolean) =>
-    cropMethods.applyRect(host, r, withHint),
-  checkPixelLimit: (r: CropRect) => cropMethods.checkPixelLimit(host, r),
-  defaultRect: () => cropMethods.defaultRect(host),
-  isEditing: () => cropMethods.isEditing(host),
-  nudgeCropBox: (key: string) => cropMethods.nudgeCropBox(host, key),
+    CROP_METHODS.applyRect(host, r, withHint),
+  checkPixelLimit: (r: CropRect) => CROP_METHODS.checkPixelLimit(host, r),
+  defaultRect: () => CROP_METHODS.defaultRect(host),
+  isEditing: () => CROP_METHODS.isEditing(host),
+  nudgeCropBox: (key: string) => CROP_METHODS.nudgeCropBox(host, key),
   nudgeCropBoxDelta: (dx: number, dy: number) =>
-    cropMethods.nudgeCropBoxDelta(host, dx, dy),
-  nudgeStart: (key: string) => cropMethods.nudgeStart(host, key),
-  nudgeStop: () => cropMethods.nudgeStop(host),
-  onKeyDown: (event: KeyboardEvent) => cropMethods.onKeyDown(host, event),
-  onKeyUp: (event: KeyboardEvent) => cropMethods.onKeyUp(host, event),
-  onPointerCancel: (event: PointerEvent) => cropMethods.onPointerCancel(host, event),
-  onPointerDown: (event: PointerEvent) => cropMethods.onPointerDown(host, event),
-  onPointerMove: (event: PointerEvent) => cropMethods.onPointerMove(host, event),
-  onPointerUp: (event: PointerEvent) => cropMethods.onPointerUp(host, event),
-  resetCropBox: () => cropMethods.resetCropBox(host),
+    CROP_METHODS.nudgeCropBoxDelta(host, dx, dy),
+  nudgeStart: (key: string) => CROP_METHODS.nudgeStart(host, key),
+  nudgeStop: () => CROP_METHODS.nudgeStop(host),
+  onKeyDown: (event: KeyboardEvent) => CROP_METHODS.onKeyDown(host, event),
+  onKeyUp: (event: KeyboardEvent) => CROP_METHODS.onKeyUp(host, event),
+  onPointerCancel: (event: PointerEvent) => CROP_METHODS.onPointerCancel(host, event),
+  onPointerDown: (event: PointerEvent) => CROP_METHODS.onPointerDown(host, event),
+  onPointerMove: (event: PointerEvent) => CROP_METHODS.onPointerMove(host, event),
+  onPointerUp: (event: PointerEvent) => CROP_METHODS.onPointerUp(host, event),
+  resetCropBox: () => CROP_METHODS.resetCropBox(host),
 });
 
 const createExportPersistence = (host: ExportHost) => ({
-  disposeSavedBounds: () => persistenceMethods.disposeSavedBounds(host),
-  loadSavedBounds: () => persistenceMethods.loadSavedBounds(host),
-  lockMap: () => persistenceMethods.lockMap(host),
-  onMapChange: (skipHint?: boolean) => persistenceMethods.onMapChange(host, skipHint),
-  restoreFromSavedBounds: () => persistenceMethods.restoreFromSavedBounds(host),
-  saveBounds: (bounds: GeoBounds) => persistenceMethods.saveBounds(host, bounds),
-  unlockMap: () => persistenceMethods.unlockMap(host),
+  disposeSavedBounds: () => PERSISTENCE_METHODS.disposeSavedBounds(host),
+  loadSavedBounds: () => PERSISTENCE_METHODS.loadSavedBounds(host),
+  lockMap: () => PERSISTENCE_METHODS.lockMap(host),
+  onMapChange: (skipHint?: boolean) => PERSISTENCE_METHODS.onMapChange(host, skipHint),
+  restoreFromSavedBounds: () => PERSISTENCE_METHODS.restoreFromSavedBounds(host),
+  saveBounds: (bounds: GeoBounds) => PERSISTENCE_METHODS.saveBounds(host, bounds),
+  unlockMap: () => PERSISTENCE_METHODS.unlockMap(host),
 });
 
 const createExportSession = (host: ExportHost) => ({
-  abortExport: () => sessionMethods.abortExport(host),
+  abortExport: () => SESSION_METHODS.abortExport(host),
   claimDownload: (blob: Blob, filename: string) =>
-    sessionMethods.claimDownload(host, blob, filename),
-  startExport: () => sessionMethods.startExport(host),
+    SESSION_METHODS.claimDownload(host, blob, filename),
+  startExport: () => SESSION_METHODS.startExport(host),
   renderExport: (
     r: CropRect,
     scaleValue: number,
     bg: string | undefined,
     geoBounds: GeoBounds | undefined,
     onProgress?: (percent: number) => void,
-  ) => sessionMethods.renderExport(host, r, scaleValue, bg, geoBounds, onProgress),
+  ) => SESSION_METHODS.renderExport(host, r, scaleValue, bg, geoBounds, onProgress),
   downloadGeoTiff: (canvas: HTMLCanvasElement, name: string) =>
-    sessionMethods.downloadGeoTiff(host, canvas, name),
-  endExport: () => sessionMethods.endExport(host),
+    SESSION_METHODS.downloadGeoTiff(host, canvas, name),
+  endExport: () => SESSION_METHODS.endExport(host),
   enlargeAndRender: (
     r: CropRect,
     scaleValue: number,
@@ -64,7 +64,7 @@ const createExportSession = (host: ExportHost) => ({
     vpH: number,
     onProgress?: (percent: number) => void,
   ) =>
-    sessionMethods.enlargeAndRender(
+    SESSION_METHODS.enlargeAndRender(
       host,
       r,
       scaleValue,
@@ -75,15 +75,15 @@ const createExportSession = (host: ExportHost) => ({
       onProgress,
     ),
   finishExport: (canvas: HTMLCanvasElement) =>
-    sessionMethods.finishExport(host, canvas),
-  mountExportBlocker: () => sessionMethods.mountExportBlocker(host),
+    SESSION_METHODS.finishExport(host, canvas),
+  mountExportBlocker: () => SESSION_METHODS.mountExportBlocker(host),
   onRenderError: (err: Error, hideEls: NodeListOf<Element>) =>
-    sessionMethods.onRenderError(host, err, hideEls),
+    SESSION_METHODS.onRenderError(host, err, hideEls),
   onRenderSuccess: (canvas: HTMLCanvasElement, hideEls: NodeListOf<Element>) =>
-    sessionMethods.onRenderSuccess(host, canvas, hideEls),
-  removeExportOverlay: () => sessionMethods.removeExportOverlay(host),
-  showPreview: (blob: Blob) => sessionMethods.showPreview(host, blob),
-  dismissPreview: () => sessionMethods.dismissPreview(host),
+    SESSION_METHODS.onRenderSuccess(host, canvas, hideEls),
+  removeExportOverlay: () => SESSION_METHODS.removeExportOverlay(host),
+  showPreview: (blob: Blob) => SESSION_METHODS.showPreview(host, blob),
+  dismissPreview: () => SESSION_METHODS.dismissPreview(host),
 });
 
 export { createExportCrop, createExportPersistence, createExportSession };

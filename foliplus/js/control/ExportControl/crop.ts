@@ -431,7 +431,7 @@ const onKeyUp = (m: ExportHost, event: KeyboardEvent) => {
 };
 
 /** Function table bound to one host by composition.ts. */
-const cropMethods = {
+const CROP_METHODS = {
   applyRect,
   checkPixelLimit,
   defaultRect,
@@ -449,4 +449,4 @@ const cropMethods = {
   resetCropBox,
 };
 
-export { cropMethods };
+export { CROP_METHODS };

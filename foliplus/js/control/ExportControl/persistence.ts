@@ -216,7 +216,7 @@ const unlockMap = (m: ExportHost) => {
 };
 
 /** Function table bound to one host by composition.ts. */
-const persistenceMethods = {
+const PERSISTENCE_METHODS = {
   disposeSavedBounds,
   loadSavedBounds,
   lockMap,
@@ -226,5 +226,5 @@ const persistenceMethods = {
   unlockMap,
 };
 
-export { openExportBoundsRecord, persistenceMethods };
+export { openExportBoundsRecord, PERSISTENCE_METHODS };
 export type { ExportBoundsRecord };
