@@ -58,7 +58,7 @@ vi.mock("geotiff", () => ({
 }));
 vi.mock("pako", async () => vi.importActual("pako"));
 
-describe("persistenceMethods — loadSavedBounds guards", () => {
+describe("PERSISTENCE_METHODS — loadSavedBounds guards", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     window.localStorage.clear();
@@ -242,7 +242,7 @@ describe("persistenceMethods — loadSavedBounds guards", () => {
   });
 });
 
-describe("persistenceMethods — saveBounds", () => {
+describe("PERSISTENCE_METHODS — saveBounds", () => {
   it("saveBounds persists the geo bounds under the component's storage key", () => {
     const manager = makeManager();
     manager.saveBounds({
@@ -305,7 +305,7 @@ describe("export-rectangle record ownership", () => {
   });
 });
 
-describe("persistenceMethods — disposeSavedBounds", () => {
+describe("PERSISTENCE_METHODS — disposeSavedBounds", () => {
   beforeEach(() => {
     window.localStorage.clear();
   });
@@ -328,7 +328,7 @@ describe("persistenceMethods — disposeSavedBounds", () => {
   });
 });
 
-describe("persistenceMethods — restoreFromSavedBounds", () => {
+describe("PERSISTENCE_METHODS — restoreFromSavedBounds", () => {
   let manager: any;
 
   beforeEach(() => {
@@ -428,7 +428,7 @@ describe("persistenceMethods — restoreFromSavedBounds", () => {
   });
 });
 
-describe("persistenceMethods — onMapChange", () => {
+describe("PERSISTENCE_METHODS — onMapChange", () => {
   let manager: any;
 
   beforeEach(() => {
@@ -485,7 +485,7 @@ describe("persistenceMethods — onMapChange", () => {
   });
 });
 
-describe("persistenceMethods — lockMap / unlockMap", () => {
+describe("PERSISTENCE_METHODS — lockMap / unlockMap", () => {
   let manager: any;
 
   beforeEach(() => {
@@ -534,7 +534,7 @@ describe("persistenceMethods — lockMap / unlockMap", () => {
 // These fakes model the real Leaflet handler contract (enabled()/enable()/
 // disable()) instead of counting vi.fn calls, so a blind enable/disable in
 // either direction goes red.
-describe("persistenceMethods — lockMap/unlockMap record-restore (A6)", () => {
+describe("PERSISTENCE_METHODS — lockMap/unlockMap record-restore (A6)", () => {
   const HANDLERS = [
     "dragging",
     "scrollWheelZoom",

@@ -146,8 +146,6 @@ const ADJECTIVE_NAMES = new Set([
   "inView",
   "onScreen",
   "outOfBounds",
-  "hasFocus",
-  "wasVisible",
 ]);
 
 /** True when a non-compliant bool name is a bare adjective or participle —

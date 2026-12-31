@@ -56,7 +56,7 @@ function setCropState(
   manager.cropState = { rect, isLocked: false, box, geoBounds: null };
 }
 
-describe("sessionMethods — export events", () => {
+describe("SESSION_METHODS — export events", () => {
   let manager: any;
 
   beforeEach(() => {
@@ -319,7 +319,7 @@ describe("sessionMethods — export events", () => {
   });
 });
 
-describe("sessionMethods — download paths", () => {
+describe("SESSION_METHODS — download paths", () => {
   let manager: any;
 
   beforeAll(async () => {
@@ -774,7 +774,7 @@ describe("sessionMethods — download paths", () => {
 // one timer the manager schedules long after the pipeline has ended. Owning it
 // on the manager (rather than a bare setTimeout) is what lets a destroyed
 // control release it instead of letting it fire into a dead instance.
-describe("sessionMethods — preview auto-dismiss timer", () => {
+describe("SESSION_METHODS — preview auto-dismiss timer", () => {
   beforeEach(() => {
     vi.useFakeTimers();
   });
@@ -902,7 +902,7 @@ describe("sessionMethods — preview auto-dismiss timer", () => {
 // fullscreen element, and foliplus's pseudo-fullscreen covers the viewport
 // with the opaque map. showPreview mounts on the covering surface for THIS
 // map (platform/fullscreen fullscreenSurface) so it stays visible in both.
-describe("sessionMethods — preview mount under fullscreen", () => {
+describe("SESSION_METHODS — preview mount under fullscreen", () => {
   const setNativeFullscreen = (el: Element | null): void => {
     Object.defineProperty(document, "fullscreenElement", {
       value: el,
@@ -983,7 +983,7 @@ describe("sessionMethods — preview mount under fullscreen", () => {
 // active. Entering/exiting native or pseudo fullscreen mid-export must move it
 // with the surface, otherwise the shield is painted behind the opaque surface
 // and Leaflet's SVG paths resume receiving hover/click events.
-describe("sessionMethods — blocker mount under fullscreen", () => {
+describe("SESSION_METHODS — blocker mount under fullscreen", () => {
   const blocker = (): HTMLElement | null =>
     document.querySelector<HTMLElement>(".foliplus-export-blocker");
   const setNativeFullscreen = (el: Element | null): void => {

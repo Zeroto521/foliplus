@@ -119,9 +119,10 @@ describe("LayerSurface.materialize", () => {
   it("moves content Leaflet has already attached", () => {
     const { map, host } = makeMap();
     const attached = new Marker();
-    // A real Leaflet layer: setting `_map` simulates Leaflet having added it to
-    // a map (the fixture host has no live `addLayer` to do so). The surface
-    // pass below is what reconciles already-attached content.
+    // A fixture double standing in for a Leaflet layer Leaflet has already
+    // added to the map: setting `_map` simulates that attachment (the fixture
+    // host has no live `addLayer` to do so). The surface pass below is what
+    // reconciles already-attached content.
     attached._map = map;
     attached.element = document.createElement("img");
     attached._shadow = document.createElement("img");
