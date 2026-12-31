@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   type LayerRegistry,
   type LayerStylePatch,
-  STYLE_ORIGIN,
 } from "#core/layer/index.js";
+import { EVENT_ORIGIN } from "#core/event/index.js";
 import type { createBorderWritePart } from "#control/LayerControl/domain/borderWrite.js";
 import type { createLabelWritePart } from "#control/LayerControl/domain/labelWrite.js";
 import { createStyleWritePart } from "#control/LayerControl/domain/styleWrite.js";
@@ -49,12 +49,12 @@ const setup = ({
 describe("createStyleWritePart", () => {
   it("refuses an empty patch and an unknown domain before any owner", () => {
     const { part, labelPlan, borderPlan } = setup();
-    expect(part.commit("x", {}, STYLE_ORIGIN.PANEL)).toBe(false);
+    expect(part.commit("x", {}, EVENT_ORIGIN.PANEL)).toBe(false);
     expect(
       part.commit(
         "x",
         asInvalidInput<LayerStylePatch>({ ghost: {} }),
-        STYLE_ORIGIN.PANEL,
+        EVENT_ORIGIN.PANEL,
       ),
     ).toBe(false);
     expect(labelPlan).not.toHaveBeenCalled();
@@ -67,7 +67,7 @@ describe("createStyleWritePart", () => {
       part.commit(
         "x",
         asInvalidInput<LayerStylePatch>({ label: "no" }),
-        STYLE_ORIGIN.PANEL,
+        EVENT_ORIGIN.PANEL,
       ),
     ).toBe(false);
   });
@@ -82,7 +82,7 @@ describe("createStyleWritePart", () => {
       events: { publish },
     });
     expect(
-      part.commit("x", { label: {}, border: { weight: 2 } }, STYLE_ORIGIN.PANEL),
+      part.commit("x", { label: {}, border: { weight: 2 } }, EVENT_ORIGIN.PANEL),
     ).toBe(true);
     expect(labelCommit).not.toHaveBeenCalled();
     expect(borderCommit).toHaveBeenCalledTimes(1);
@@ -90,7 +90,7 @@ describe("createStyleWritePart", () => {
     expect(publish).toHaveBeenCalledWith(
       "foliplus:layer:style-changed",
       { id: "x" },
-      STYLE_ORIGIN.PANEL,
+      EVENT_ORIGIN.PANEL,
     );
   });
 
@@ -107,7 +107,7 @@ describe("createStyleWritePart", () => {
       part.commit(
         "x",
         { label: { isShown: true }, border: { weight: 2 } },
-        STYLE_ORIGIN.PANEL,
+        EVENT_ORIGIN.PANEL,
       ),
     ).toBe(true);
     expect(labelCommit).toHaveBeenCalledTimes(1);
@@ -130,7 +130,7 @@ describe("createStyleWritePart", () => {
       part.commit(
         "x",
         { label: { isShown: true }, border: { weight: 2 } },
-        STYLE_ORIGIN.PANEL,
+        EVENT_ORIGIN.PANEL,
       ),
     ).toThrow("boom");
     expect(labelCommit).toHaveBeenCalledTimes(1);
@@ -148,7 +148,7 @@ describe("createStyleWritePart", () => {
       events: { publish: vi.fn() },
     });
     expect(() =>
-      part.commit("x", { label: {}, border: { weight: 2 } }, STYLE_ORIGIN.PANEL),
+      part.commit("x", { label: {}, border: { weight: 2 } }, EVENT_ORIGIN.PANEL),
     ).toThrow("boom");
     expect(revert).not.toHaveBeenCalled();
   });
@@ -160,7 +160,7 @@ describe("createStyleWritePart", () => {
       border: planOf("noop"),
       events: { publish },
     });
-    expect(part.commit("x", { label: {}, border: {} }, STYLE_ORIGIN.PANEL)).toBe(false);
+    expect(part.commit("x", { label: {}, border: {} }, EVENT_ORIGIN.PANEL)).toBe(false);
     expect(publish).not.toHaveBeenCalled();
   });
 
@@ -175,7 +175,7 @@ describe("createStyleWritePart", () => {
       part.commit(
         "x",
         { label: { isShown: true }, border: { weight: 2 } },
-        STYLE_ORIGIN.PANEL,
+        EVENT_ORIGIN.PANEL,
       ),
     ).toBe(false);
     expect(labelCommit).not.toHaveBeenCalled();
@@ -184,7 +184,7 @@ describe("createStyleWritePart", () => {
   it("runs the owned commit without an event bus", () => {
     const labelCommit = vi.fn(() => true);
     const { part } = setup({ label: planOf("changed", labelCommit) });
-    expect(part.commit("x", { label: { isShown: true } }, STYLE_ORIGIN.PANEL)).toBe(
+    expect(part.commit("x", { label: { isShown: true } }, EVENT_ORIGIN.PANEL)).toBe(
       true,
     );
     expect(labelCommit).toHaveBeenCalledTimes(1);
@@ -200,14 +200,14 @@ describe("createStyleWritePart", () => {
       layer: { styleApply: apply },
     });
     expect(
-      part.commit("x", { label: {}, border: { weight: 2 } }, STYLE_ORIGIN.PROGRAMMATIC),
+      part.commit("x", { label: {}, border: { weight: 2 } }, EVENT_ORIGIN.PROGRAMMATIC),
     ).toBe(true);
     expect(apply).toHaveBeenCalledWith({ label: undefined, border: { weight: 2 } });
     expect(publish).toHaveBeenCalledTimes(1);
     expect(publish).toHaveBeenCalledWith(
       "foliplus:layer:style-changed",
       { id: "x" },
-      STYLE_ORIGIN.PROGRAMMATIC,
+      EVENT_ORIGIN.PROGRAMMATIC,
     );
   });
 
@@ -218,7 +218,7 @@ describe("createStyleWritePart", () => {
       events: { publish },
       layer: { styleApply: () => false },
     });
-    expect(part.commit("x", { border: { weight: 2 } }, STYLE_ORIGIN.PANEL)).toBe(false);
+    expect(part.commit("x", { border: { weight: 2 } }, EVENT_ORIGIN.PANEL)).toBe(false);
     expect(publish).not.toHaveBeenCalled();
   });
 
@@ -234,7 +234,7 @@ describe("createStyleWritePart", () => {
       },
     });
     expect(() =>
-      part.commit("x", { border: { weight: 2 } }, STYLE_ORIGIN.PANEL),
+      part.commit("x", { border: { weight: 2 } }, EVENT_ORIGIN.PANEL),
     ).toThrow("style boom");
     expect(publish).not.toHaveBeenCalled();
   });
@@ -245,7 +245,7 @@ describe("createStyleWritePart", () => {
       border: planOf("changed"),
       layer: { styleApply: apply },
     });
-    expect(part.commit("x", { border: { weight: 2 } }, STYLE_ORIGIN.PANEL)).toBe(true);
+    expect(part.commit("x", { border: { weight: 2 } }, EVENT_ORIGIN.PANEL)).toBe(true);
     expect(apply).toHaveBeenCalledWith({ label: undefined, border: { weight: 2 } });
   });
 
@@ -260,7 +260,7 @@ describe("createStyleWritePart", () => {
       part.commit(
         "x",
         { label: { isShown: true }, border: { weight: 2 } },
-        STYLE_ORIGIN.PANEL,
+        EVENT_ORIGIN.PANEL,
       ),
     ).toBe(true);
     expect(labelCommit).toHaveBeenCalledTimes(1);
@@ -276,7 +276,7 @@ describe("createStyleWritePart", () => {
       part.commit(
         "x",
         { label: { isShown: true }, border: { weight: 2 } },
-        STYLE_ORIGIN.PANEL,
+        EVENT_ORIGIN.PANEL,
       ),
     ).toBe(true);
   });

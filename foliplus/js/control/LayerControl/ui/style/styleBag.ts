@@ -18,10 +18,9 @@
 // so walks below descend `eachLayer` first and treat a setter as a leaf.
 import type { LayerUI } from "../surface.js";
 import { isColorBasemap, paintsPerFeatureFill } from "./fillAuthor.js";
-import { EVENTS, type EventOrigin } from "#core/event/index.js";
+import { EVENTS, EVENT_ORIGIN, type EventOrigin } from "#core/event/index.js";
 import {
   DIM,
-  STYLE_ORIGIN,
   commitStyle,
   findLeaf,
   isArealStyleLeaf,
@@ -570,7 +569,7 @@ const announceStyleChange = (owner: StyleApplyOwner, box: ApplyBox): void => {
   if (!bus) return;
   // The batch apply already ran; the thunk reports it landed so the funnel
   // owns the changed -> announced pairing.
-  commitStyle(bus, box.layerId, () => true, box.origin ?? STYLE_ORIGIN.PANEL);
+  commitStyle(bus, box.layerId, () => true, box.origin ?? EVENT_ORIGIN.PANEL);
 };
 /** Execute one box: reclaim the entry first, run inside the boundary
  *  second. The ordering is the whole contract — see the region header. The

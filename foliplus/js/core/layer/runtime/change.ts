@@ -18,14 +18,6 @@ import {
   type SettledOperation,
 } from "#core/event/index.js";
 
-/** The origin every projection half carries: the executor's write is the
- *  control's own state change, not a user gesture on the bus. */
-const PROJECTION_ORIGIN = EVENT_ORIGIN.PROGRAMMATIC;
-
-/** The origin the registry/lifecycle half carries: the map's layer set moved
- *  because a control registered, retired or re-attached a layer. */
-const REGISTRY_ORIGIN = EVENT_ORIGIN.TEARDOWN;
-
 /** One channel per owner object (a LayerUI), so the baseline follows the
  *  projection's own instance lifetime. */
 const channels = new WeakMap<object, LayerChangeChannel>();
@@ -70,7 +62,7 @@ class LayerChangeChannel {
       EVENTS.LAYER_MEMBERSHIP_CHANGED,
       id,
       { id, kind },
-      REGISTRY_ORIGIN,
+      EVENT_ORIGIN.TEARDOWN,
     );
   }
 
@@ -95,7 +87,7 @@ class LayerChangeChannel {
         EVENTS.LAYER_SHOWN_CHANGED,
         commit.id,
         { id: commit.id, kind: commit.kind },
-        PROJECTION_ORIGIN,
+        EVENT_ORIGIN.PROGRAMMATIC,
       );
     }
     if (commit.hasIntentMoved) {
@@ -142,7 +134,7 @@ class LayerChangeChannel {
       EVENTS.LAYER_VISIBILITY_INTENT_CHANGED,
       commit.id,
       { id: commit.id, kind: commit.kind, intent: { visible: commit.isIntentVisible } },
-      PROJECTION_ORIGIN,
+      EVENT_ORIGIN.PROGRAMMATIC,
     );
   }
 }
