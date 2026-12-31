@@ -424,7 +424,7 @@
     /* The checked-row wash lives with the row-cursor recipe above; no bare
        :hover branch here, because panel hover must leave the icon untouched. */
     /* #1365 insertion-gap contract: one drop attribute, one value. */
-    &[data-foliplus-drop="source"] {
+    &[data-foliplus-rail-drop="source"] {
       background: var(--foliplus-accent-light);
       opacity: var(--foliplus-alpha-70);
       cursor: grabbing;
@@ -433,42 +433,42 @@
        and its shadow stay per state below. No declaration is common to all
        five drop states, so a single base block would have to invent one and
        change the computed style. */
-    &[data-foliplus-drop="before"],
-    &[data-foliplus-drop="after"],
-    &[data-foliplus-drop="join"] {
+    &[data-foliplus-rail-drop="before"],
+    &[data-foliplus-rail-drop="after"],
+    &[data-foliplus-rail-drop="join"] {
       background: var(--foliplus-accent-soft-bg);
     }
     /* The insertion gap's shared pulse for both directions. */
-    &[data-foliplus-drop="before"],
-    &[data-foliplus-drop="after"] {
+    &[data-foliplus-rail-drop="before"],
+    &[data-foliplus-rail-drop="after"] {
       animation: foliplus-drag-pulse var(--foliplus-motion-slow) ease-in-out
         var(--foliplus-drag-pulse-count);
     }
-    &[data-foliplus-drop="before"] {
+    &[data-foliplus-rail-drop="before"] {
       border-top: var(--foliplus-drag-border-width) solid var(--foliplus-accent-primary);
       box-shadow: var(--foliplus-drag-top-shadow);
     }
-    &[data-foliplus-drop="after"] {
+    &[data-foliplus-rail-drop="after"] {
       border-bottom: var(--foliplus-drag-border-width) solid
         var(--foliplus-accent-primary);
       box-shadow: var(--foliplus-drag-bottom-shadow);
     }
-    &[data-foliplus-drop="join"] {
+    &[data-foliplus-rail-drop="join"] {
       box-shadow: inset 0 0 0 var(--foliplus-drag-border-width)
         var(--foliplus-accent-primary);
     }
-    &[data-foliplus-drop="refuse"] {
+    &[data-foliplus-rail-drop="refuse"] {
       outline: var(--foliplus-drag-border-width) dashed var(--foliplus-accent-primary);
       outline-offset: calc(-1 * var(--foliplus-drag-border-width));
     }
     /* The row across the gap sinks without reflow. */
-    &[data-foliplus-push="top"] {
+    &[data-foliplus-rail-push="top"] {
       transform: translateY(var(--foliplus-size-2));
     }
-    &[data-foliplus-push="bottom"] {
+    &[data-foliplus-rail-push="bottom"] {
       transform: translateY(calc(-1 * var(--foliplus-size-2)));
     }
-    &[data-foliplus-drag-folded] {
+    &[data-foliplus-rail-drag-folded] {
       display: none;
     }
   }

@@ -345,8 +345,8 @@ describe("ui/list folder rows (render / row structure)", () => {
     expect(item).toContain("cursor: grab");
     expect(item).not.toContain("cursor: default");
     const dragging = row.slice(
-      row.indexOf('&[data-foliplus-drop="source"]'),
-      row.indexOf('&[data-foliplus-drop="before"]'),
+      row.indexOf('&[data-foliplus-rail-drop="source"]'),
+      row.indexOf('&[data-foliplus-rail-drop="before"]'),
     );
     expect(dragging).toContain("cursor: grabbing");
   });

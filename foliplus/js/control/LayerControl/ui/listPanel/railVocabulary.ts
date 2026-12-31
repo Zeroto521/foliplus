@@ -161,10 +161,10 @@ const RAIL_ATTRIBUTE = {
   RAISED: "data-foliplus-rail-raised",
   DRAGGABLE: "data-foliplus-rail-draggable",
   FOLDABLE: "data-foliplus-rail-foldable",
-  DROP: "data-foliplus-drop",
+  DROP: "data-foliplus-rail-drop",
   PANEL_FOCUS: "data-foliplus-rail-panel-focus",
-  PUSH: "data-foliplus-push",
-  DRAG_FOLDED: "data-foliplus-drag-folded",
+  PUSH: "data-foliplus-rail-push",
+  DRAG_FOLDED: "data-foliplus-rail-drag-folded",
 } as const;
 
 export type {

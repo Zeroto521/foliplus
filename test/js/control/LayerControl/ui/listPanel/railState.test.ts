@@ -622,9 +622,9 @@ describe("rail state reducer", () => {
   });
 
   it("keeps the insertion-gap attribute and state vocabulary aligned with #1365", () => {
-    expect(RAIL_ATTRIBUTE.DROP).toBe("data-foliplus-drop");
-    expect(RAIL_ATTRIBUTE.PUSH).toBe("data-foliplus-push");
-    expect(RAIL_ATTRIBUTE.DRAG_FOLDED).toBe("data-foliplus-drag-folded");
+    expect(RAIL_ATTRIBUTE.DROP).toBe("data-foliplus-rail-drop");
+    expect(RAIL_ATTRIBUTE.PUSH).toBe("data-foliplus-rail-push");
+    expect(RAIL_ATTRIBUTE.DRAG_FOLDED).toBe("data-foliplus-rail-drag-folded");
     expect(RAIL_DROP_STATE).toEqual({
       SOURCE: "source",
       BEFORE: "before",
