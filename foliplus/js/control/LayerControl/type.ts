@@ -205,7 +205,7 @@ type LayerDimension<D = unknown> = {
    *  this slot. */
   valueSource?: (ui: LayerUI, layerId: string) => DimensionValueSource;
   /** The descriptor's content-change policy — see
-   *  {@link ContentChangePolicy}. The hub (`onLayerItemCountChange` in
+   *  {@link ContentChangePolicy}. The hub (`onLayerContentChanged` in
    *  ui/lifecycle.ts) executes it when the layer's content changed (leaves
    *  landed or left), before the operation's notify. */
   contentChange: ContentChangePolicy;

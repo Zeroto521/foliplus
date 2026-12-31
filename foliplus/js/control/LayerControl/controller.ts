@@ -1330,7 +1330,7 @@ class LayerController implements LayerApi {
    *  updates independently of LayerController) to trigger an incremental
    *  panel refresh without a full re-render.  Publishes
    *  EVENTS.LAYER_CONTENT_CHANGED; LayerControl subscribes to it and
-   *  refreshes the single affected row via onLayerItemCountChange.
+   *  refreshes the single affected row via onLayerContentChanged.
    *  Base layers are suppressed (their counts are null anyway). Unknown ids
    *  are emitted defensively so the bus contract stays uniform; the
    *  subscriber simply finds no row to update and becomes a no-op.

@@ -1036,7 +1036,7 @@ const memberInfo = (
  *  Structure: [drag-handle][checkbox][label (flex)] [count][type-icon-col].
  *  The count column is inserted immediately before the type-icon column so
  *  the two right-side decorations stay visually grouped.  The count value
- *  is refreshed by onLayerItemCountChange once the layer's features resolve
+ *  is refreshed by onLayerContentChanged once the layer's features resolve
  *  (the row may render before then).
  *  @param {LayerRecord} layerInfo - Layer metadata.
  *  @returns {HTMLElement} The row element. */
