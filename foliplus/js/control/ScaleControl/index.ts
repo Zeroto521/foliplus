@@ -1,10 +1,10 @@
-import { CLASSES, IDENTITY } from "./const.js";
+import { CLASSES, IDENTITY, type ScaleControlClass } from "./const.js";
 import { coreOwnerNamespace } from "#core/controlIdentity.js";
 import { primeControlMap, scaleUpdateFn } from "#core/leafletAdapter.js";
 import { type ControlInstance, defineControl } from "#core/lifecycle/index.js";
 import type { ConfigScale } from "#foliplus/config-schema.js";
 import { dom } from "#platform/dom.js";
-import { SCALE_CLASS } from "#ui/index.js";
+import { SCALE_CLASS, type ScaleClass } from "#ui/index.js";
 
 const config = CONFIG as ConfigScale;
 
@@ -21,11 +21,11 @@ const ScaleControl = defineControl<never, ConfigScale>({
     this.scaleCtrl = scaleCtrl;
     primeControlMap(scaleCtrl, this._map);
     const ctrl = (scaleCtrl.onAdd as (map: L.Map) => HTMLElement)(this._map);
-    ctrl.classList.add(SCALE_CLASS.WRAP);
+    ctrl.classList.add(SCALE_CLASS.WRAP satisfies ScaleClass);
 
     if (config.isZoomShown) {
       const zoomLabel = dom.el("span", {
-        class: CLASSES.ZOOM_LABEL,
+        class: CLASSES.ZOOM_LABEL satisfies ScaleControlClass,
         parent: ctrl,
       });
       const updateZoom = () => {

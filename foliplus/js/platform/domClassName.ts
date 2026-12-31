@@ -7,4 +7,7 @@ const DOM_CLASS = {
   POPUP_CONTENT: "foliplus-popup-content",
 } as const;
 
+type DomClass = (typeof DOM_CLASS)[keyof typeof DOM_CLASS];
+
 export { DOM_CLASS };
+export type { DomClass };

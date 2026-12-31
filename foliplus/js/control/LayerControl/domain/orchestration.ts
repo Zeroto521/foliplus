@@ -549,7 +549,7 @@ class LayerOrchestration {
    *  retiring the layer — the domain half of {@link LayerController.deleteLayer}
    *  and its public `deletePersistedLayerState` counterpart.
    *
-   *  `clearName` also drops the name rider, which {@link LayerIntentStore.dropRow}
+   *  `clearName` also drops the name rider, which {@link LayerIntentStore.deleteRow}
    *  deliberately leaves (it prunes only override dims + provenance). The
    *  component-clear branch of `deleteLayer` keeps the name (a cleared heatmap
    *  is still the user's heatmap); the regular-branch delete drops it because

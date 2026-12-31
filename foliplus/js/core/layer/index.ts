@@ -24,7 +24,7 @@ export {
   UI_INTENT,
   Z_INDEX,
 } from "./const.js";
-export type { PaintFace, PaintKind } from "./const.js";
+export type { PaintFace, PaintKind, PaneOwner } from "./const.js";
 export { readFeatureFillColors } from "./paint/authorFill.js";
 export {
   assertInsideOwnedPanes,
@@ -409,5 +409,9 @@ export {
   layerIntentDomainDispose,
   layerIntentDomainOf,
 } from "./model/layerDoc/index.js";
-export type { LayerIntentDoc, LayerIntentEntry } from "./model/layerDoc/index.js";
+export type {
+  LayerIntentDoc,
+  LayerIntentEntry,
+  IntentField,
+} from "./model/layerDoc/index.js";
 export { createLayerDocFilterAdapter } from "./runtime/filterPersistence.js";

@@ -14,7 +14,7 @@
 // callbacks; the barrel's sliderOf() gives a later pass (a reset, an external
 // commit) access to the instance without re-rendering the row.
 import { ariaBool } from "../aria.js";
-import { SLIDER_CLASS } from "../className/slider.js";
+import { SLIDER_CLASS, type SliderClass } from "../className/slider.js";
 import { KEY } from "../key.js";
 import { clamp } from "../math.js";
 import type { SliderCurrent, SliderMark, SliderOptions, SliderValue } from "../type.js";
@@ -125,7 +125,7 @@ class Slider {
     if (this.range) this.values.sort((a, b) => a - b);
 
     this.root = host;
-    host.classList.add(SLIDER_CLASS.ROOT);
+    host.classList.add(SLIDER_CLASS.ROOT satisfies SliderClass);
     host.dataset.mode = this.range ? "range" : "single";
     if (this.range) {
       host.setAttribute("role", "group");

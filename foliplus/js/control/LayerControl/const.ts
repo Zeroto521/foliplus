@@ -62,6 +62,8 @@ const FILL_VALUE = {
   CATEGORY_SCHEME_DEFAULT: "Set3",
 } as const;
 
+type FillValue = (typeof FILL_VALUE)[keyof typeof FILL_VALUE];
+
 /** Focus-on-layer behavior. */
 const FOCUS = {
   /** How long the focus rectangle stays visible. */
@@ -496,3 +498,4 @@ export {
   STORAGE,
   TOGGLE_ALL_ROLE,
 };
+export type { FillValue };

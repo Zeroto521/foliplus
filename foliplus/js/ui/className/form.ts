@@ -29,4 +29,7 @@ const FORM_CLASS = {
   NUMBER_EDITING: STATE.EDITING,
 } as const;
 
+type FormClass = (typeof FORM_CLASS)[keyof typeof FORM_CLASS];
+
 export { FORM_CLASS };
+export type { FormClass };

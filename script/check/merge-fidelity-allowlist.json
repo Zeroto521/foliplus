@@ -155,11 +155,6 @@
     "mainBlob": "70f169c56579899c6eea57569c46b48128faded5"
   },
   {
-    "file": "foliplus/js/control/LayerControl/persistence.ts",
-    "reason": "This PR moves the whole PARSE_OVERRIDE parser block out of persistence.ts into domain/dimensionVocabulary.ts (the table is in core; the projections live control-side). Main #1736's removal of the legacy fillMode alias is carried over: the control-side parseFillMode now reads only fillStyleMode and the fillMode literal is gone from production. The 14/38 fidelity delta is the reviewed relocation plus that removal, not a reverted main hunk.",
-    "mainBlob": null
-  },
-  {
     "file": "foliplus/js/control/LayerControl/const.ts",
     "reason": "Main #1735 adds SIZE to the core import; this branch keeps that import verbatim and only replaces the legacy pre-aggregation scopedStorageKey constant with layerDocKeyOf(map), the single map-scoped LayerDoc key. All CSS/pane/debounce constants from main are preserved; the 1/16 delta is the reviewed storage-key aggregation, not a reverted main change.",
     "mainBlob": "a31e5340f42b91c2dd30abfa361a8008953ad271"
@@ -336,11 +331,6 @@
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "After merging main through 9d5fd5e, the measured production module count on the merged tree is 450, so the ratchet pin moved from 448 to 450. Main's entries are preserved and no main hunk was reverted.",
-    "mainBlob": "6c64107f144ce31f601c1140ebd6da3bba5f919c"
-  },
-  {
-    "file": "test/js/guard/order-vocabulary.test.ts",
     "reason": "The view-change channel (#2394) adds core/layer/runtime/viewChange.ts on the merged tree: main's exact production-module pin is 450 and this branch measures 451, so the merge resolution cannot take either side verbatim. No main hunk is reverted; the pin is recomputed from the guard's own walk.",
     "mainBlob": "cd0b17a02367e2121a47daf1316aeb0bbf0e7c8e"
   },
@@ -403,11 +393,6 @@
     "file": "test/js/guard/state-derived-event-emitter.test.ts",
     "reason": "This PR adds LAYER_STYLE_CHANGED to the exact permit table while main adds LAYER_CONTENT_CHANGED; the merged table declares both, each with one core permit. No main hunk is reverted.",
     "mainBlob": "0dde90d35810150d25da7d408e6c6c8834bad002"
-  },
-  {
-    "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "Main re-pinned the measured production module count and rewrote the provenance comment. This branch's LayerDoc layout adds record.ts and type.ts, so the count is re-measured at the merged tree and the moved intent module is named at its new path; main's wording is kept and only the pin moves. The visibility change slice additionally replaces intentChange with the change channel and adds the visibility command and policy, so the merged walk is 471; no main hunk is reverted.",
-    "mainBlob": "f85ad4f358f1c4bd3864bcb7f980080e85369959"
   },
   {
     "file": "test/js/guard/controller-size.test.ts",
@@ -592,11 +577,6 @@
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
     "reason": "Main #2666 changed the nearLine/extractMethods->EXTRACT_METHODS allowlist anchors (auto-carried) and set PRODUCTION_FILES to 483 counting its own ui/key.ts. The merged tree has 484 modules (base 482 + this PR's ui/className/state.ts + main's ui/key.ts), so the branch recomputes the pin to 484 and extends the tally comment. Main's anchors and the reviewed recomputed count are both kept; the fidelity delta is PR-owned, not a reverted main change.",
-    "mainBlob": "c6c4613f04850788b73c421d2c09208dbe74d2b3"
-  },
-  {
-    "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "Merging main through 73e5ccfba (#2668) carries main's STATE vocabulary and key-modifier comment; main pins its own tree at 484 while this branch adds core/event/origin.ts, so the merged production walk is 485 and the pin cannot take either side verbatim. The pin is recomputed from the guard's own walk; no main hunk is reverted.",
     "mainBlob": "c6c4613f04850788b73c421d2c09208dbe74d2b3"
   },
   {

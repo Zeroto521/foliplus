@@ -195,10 +195,10 @@ class LayerIntentStore {
     this.prune(id);
   }
 
-  /** Drop style dimensions + provenance for one layer (user deleted it).
+  /** Delete style dimensions + provenance for one layer (user deleted it).
    *  `name` / `label` riders stay for their own callers.
-   *  @returns true if a row was dropped, false when nothing was stored. */
-  dropRow(id: string): boolean {
+   *  @returns true if a row was deleted, false when nothing was stored. */
+  deleteRow(id: string): boolean {
     const row = this.rows.get(id);
     if (!row) return false;
     for (const key of overrideKeys) {

@@ -14,4 +14,7 @@ const BUTTON_CLASS = {
   DOT_SOLID: "foliplus-dot-solid",
 } as const;
 
+type ButtonClass = (typeof BUTTON_CLASS)[keyof typeof BUTTON_CLASS];
+
 export { BUTTON_CLASS };
+export type { ButtonClass };

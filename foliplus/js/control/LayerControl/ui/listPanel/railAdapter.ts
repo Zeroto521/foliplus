@@ -18,6 +18,7 @@ import {
   RAIL_EVENT,
   ROW_KEY_PREFIX,
   ROW_KIND,
+  type RailAttribute,
   type RailDropZone,
   railCanContain,
 } from "./railVocabulary.js";
@@ -221,7 +222,11 @@ const setAttribute = (row: HTMLElement, name: string, value: string | null): voi
 };
 
 const writeRailRow = (row: HTMLElement, state: RailRowState): void => {
-  setAttribute(row, RAIL_ATTRIBUTE.INTERACTION, state.interaction);
+  setAttribute(
+    row,
+    RAIL_ATTRIBUTE.INTERACTION satisfies RailAttribute,
+    state.interaction,
+  );
   setAttribute(row, RAIL_ATTRIBUTE.GRIP, state.grip);
   setAttribute(row, RAIL_ATTRIBUTE.TREE, state.tree);
   setAttribute(row, RAIL_ATTRIBUTE.DEPTH, String(state.depth));

@@ -13,4 +13,7 @@ const ICON_CLASS = {
   PIN: "foliplus-pin",
 } as const;
 
+type IconClass = (typeof ICON_CLASS)[keyof typeof ICON_CLASS];
+
 export { ICON_CLASS };
+export type { IconClass };

@@ -74,7 +74,7 @@ const writeIntent = (
     case "clearValue":
       return intentStore.clearValue(write.id, write.key);
     case "drop":
-      return intentStore.dropRow(write.id);
+      return intentStore.deleteRow(write.id);
     case "mark":
       return intentStore.mark(write.id, write.override);
     case "unmark":
