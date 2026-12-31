@@ -53,6 +53,33 @@ type NormalizerExpr =
  *  config and is rejected at compile time instead of read as a constant. */
 type NormalizerSlot = Exclude<NormalizerExpr, string>;
 
+/** The fixed expression `$op` set, as one single source of the operator
+ *  strings. A normalizer is authored through CONFIG (a provider's persisted
+ *  JSON), so these values cross the JS boundary and are compared at runtime by
+ *  the evaluator's switch — the vocabulary rule for cross-boundary values. The
+ *  `Op` type is derived so the operator spelling cannot drift from the table. */
+const OP = {
+  GET: "$get",
+  INDEX: "$index",
+  FIRST: "$first",
+  LAST: "$last",
+  MAP: "$map",
+  COALESCE: "$coalesce",
+  DEFAULT: "$default",
+  CONCAT: "$concat",
+  TO_STRING: "$toString",
+  TO_NUMBER: "$toNumber",
+  OBJECT: "$object",
+  ARRAY: "$array",
+} as const;
+type Op = (typeof OP)[keyof typeof OP];
+
+/** Runtime membership guard for a CONFIG-authored `$op` key: the evaluator
+ *  compiles only known operators and rejects the rest up front, so the switch
+ *  below is exhaustive over `Op`. */
+const isOp = (value: string): value is Op =>
+  (Object.values(OP) as readonly string[]).includes(value);
+
 /** The three response normalizers a provider may declare. Each slot is one
  *  expression; an absent slot keeps the provider's default (no normalizer). */
 interface NormalizerSpec {
@@ -263,6 +290,9 @@ const compileExpr = (
     fail(at, "an expression object must have exactly one $op key", providerId);
   }
   const op = keys[0];
+  if (!isOp(op)) {
+    return fail(at, `unknown $op "${op}"`, providerId);
+  }
   const arg = record[op];
   const child = (value: unknown, index?: number): EvalExpr =>
     compileExpr(
@@ -272,11 +302,11 @@ const compileExpr = (
       depth + 1,
     );
   switch (op) {
-    case "$get": {
+    case OP.GET: {
       const segments = parsePath(arg, at, providerId);
       return response => readPath(response, segments);
     }
-    case "$index": {
+    case OP.INDEX: {
       if (!Array.isArray(arg) || arg.length !== 2) {
         fail(at, "$index takes [expression, index]", providerId);
       }
@@ -290,14 +320,14 @@ const compileExpr = (
         return Array.isArray(value) && index < value.length ? value[index] : undefined;
       };
     }
-    case "$first": {
+    case OP.FIRST: {
       const source = child(arg);
       return response => {
         const value = source(response);
         return Array.isArray(value) && value.length > 0 ? value[0] : undefined;
       };
     }
-    case "$last": {
+    case OP.LAST: {
       const source = child(arg);
       return response => {
         const value = source(response);
@@ -306,7 +336,7 @@ const compileExpr = (
           : undefined;
       };
     }
-    case "$map": {
+    case OP.MAP: {
       const entries = asObject(arg);
       if (entries === null) {
         fail(at, "$map takes { from, to }", providerId);
@@ -329,7 +359,7 @@ const compileExpr = (
         return out;
       };
     }
-    case "$coalesce": {
+    case OP.COALESCE: {
       if (!Array.isArray(arg)) {
         fail(at, "$coalesce takes an array", providerId);
       }
@@ -342,7 +372,7 @@ const compileExpr = (
         return undefined;
       };
     }
-    case "$default": {
+    case OP.DEFAULT: {
       if (!Array.isArray(arg) || arg.length !== 2) {
         fail(at, "$default takes [expression, fallback]", providerId);
       }
@@ -350,14 +380,14 @@ const compileExpr = (
       const fallback = child(arg[1], 1);
       return response => value(response) ?? fallback(response);
     }
-    case "$concat": {
+    case OP.CONCAT: {
       if (!Array.isArray(arg)) {
         fail(at, "$concat takes an array", providerId);
       }
       const parts = (arg as unknown[]).map((part, i) => child(part, i));
       return response => parts.map(part => stringOf(part(response))).join("");
     }
-    case "$toString": {
+    case OP.TO_STRING: {
       const source = child(arg);
       return response => {
         const value = source(response);
@@ -368,11 +398,11 @@ const compileExpr = (
           : undefined;
       };
     }
-    case "$toNumber": {
+    case OP.TO_NUMBER: {
       const source = child(arg);
       return response => numberOf(source(response));
     }
-    case "$object": {
+    case OP.OBJECT: {
       const fieldsRecord = asObject(arg);
       if (fieldsRecord === null) {
         fail(at, "$object takes an object of expressions", providerId);
@@ -389,15 +419,13 @@ const compileExpr = (
         return out;
       };
     }
-    case "$array": {
+    case OP.ARRAY: {
       if (!Array.isArray(arg)) {
         fail(at, "$array takes an array", providerId);
       }
       const parts = (arg as unknown[]).map((part, i) => child(part, i));
       return response => parts.map(part => part(response));
     }
-    default:
-      return fail(at, `unknown $op "${op}"`, providerId);
   }
 };
 

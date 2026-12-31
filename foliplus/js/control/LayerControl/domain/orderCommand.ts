@@ -41,7 +41,7 @@ import {
 } from "#core/layer/index.js";
 import { finalize } from "#platform/finalize.js";
 
-interface OrderCommandsDeps {
+interface OrderCommandDeps {
   docOf: () => OrderDoc;
   registryOf: () => LayerRegistry;
   folderViewOf: () => FolderView;
@@ -55,7 +55,7 @@ interface OrderCommandsDeps {
 }
 
 /** Zero-state part: every controller port is injected, lazily where needed. */
-const createOrderCommands = (deps: OrderCommandsDeps) => {
+const createOrderCommands = (deps: OrderCommandDeps) => {
   const {
     docOf,
     registryOf,
@@ -131,8 +131,8 @@ const createOrderCommands = (deps: OrderCommandsDeps) => {
     bringLayerToFront(id: string): boolean {
       const item = registryOf().get(id);
       if (!item) return false;
-      const idx = registryOf().indexOf(item);
-      if (idx <= 0) return false;
+      const index = registryOf().indexOf(item);
+      if (index <= 0) return false;
       if (item?.role === ROLE.BASE) return false;
       // The doc is the single source: root index 0 is the top of the overlay
       // section (overlay rows precede base rows in the root ladder).
