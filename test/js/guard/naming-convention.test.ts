@@ -626,9 +626,12 @@ describe("naming convention", () => {
       "function f() { const styleDefaults = { a: 1 }; return styleDefaults; }",
     );
     expect(local).toEqual([]);
-    // An as-const object literal stays on the existing static-data arm.
-    const asConst = scanSource("probe.ts", "const FOO = { a: 1 } as const;");
-    expect(asConst.filter(x => x.rule === "constUpper")).toEqual([]);
+    // An as-const object literal stays on the static-data arm and is a table,
+    // so a camelCase name is a constUpper violation (RED: if the as-const arm
+    // ever stopped recognizing as-const as static data, this probe would turn
+    // green and stop guarding the rule).
+    const asConst = scanSource("probe.ts", "const foo = { a: 1 } as const;");
+    expect(asConst.some(x => x.rule === "constUpper" && x.name === "foo")).toBe(true);
   });
 
   it("keeps the acronym baseline exact, non-empty and non-stale", () => {

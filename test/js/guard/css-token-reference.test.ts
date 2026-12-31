@@ -165,6 +165,22 @@ describe("css token references stay defined", () => {
     }
   });
 
+  it("orphan allowlist entries are not stale (each is still a declared, unreferenced token)", () => {
+    const defined = definedTokens(readFileSync(TOKEN_FILE, "utf8"));
+    const refs = new Set(sources.flatMap(s => referencedTokens(s.text)));
+    expect(ORPHAN_ALLOWLIST.length).toBeGreaterThan(0);
+    for (const entry of ORPHAN_ALLOWLIST) {
+      expect(
+        defined.has(entry.name),
+        `orphan-allowlisted ${entry.name} is no longer declared; remove the entry`,
+      ).toBe(true);
+      expect(
+        refs.has(entry.name),
+        `orphan-allowlisted ${entry.name} is now referenced via var(); remove the entry`,
+      ).toBe(false);
+    }
+  });
+
   it("RED: an unallowlisted orphan token is reported", () => {
     const defined = definedTokens(readFileSync(TOKEN_FILE, "utf8"));
     const allowed = new Set(ORPHAN_ALLOWLIST.map(e => e.name));

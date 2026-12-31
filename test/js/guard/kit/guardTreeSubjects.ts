@@ -258,7 +258,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "nested-depth-clamp":
     "an over-deep order document is clamped to the render depth cap without dropping its leaves",
   "naming-convention":
-    "the core naming rules: pure camelCase with abbreviations as words, first-letter propriety per identifier kind, no snake_case JS identifiers, and UPPER_SNAKE for module/class-level static-data constants, against a burn-down baseline",
+    "the core naming rules: pure camelCase with abbreviations as words, first-letter propriety per identifier kind, no snake_case JS identifiers, and UPPER_SNAKE for module/class-level static-data constants and plain object-literal tables, against a burn-down baseline",
   "script-naming":
     "the script/ toolchain naming shape: regex constants end _RE, module-level constant tables are UPPER_SNAKE, UPPER_SNAKE never holds a function, mutable caches stay camelCase, repo-relative path constants end _FILE/_PATH/_REL, and no local parseArgs shadows the shared arg-parser, against a stale-checked allowlist",
   "no-underscore-param":
