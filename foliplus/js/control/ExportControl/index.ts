@@ -38,8 +38,8 @@ const ExportControl = defineControl<ExportManager, ConfigExport>({
     return new ExportManager(
       map,
       events,
-      (window as unknown as { __foliplusExportScheduler?: ExportScheduler })
-        .__foliplusExportScheduler ?? setTimeout,
+      (window as unknown as { foliplusExportScheduler?: ExportScheduler })
+        .foliplusExportScheduler ?? setTimeout,
       config,
     );
   },

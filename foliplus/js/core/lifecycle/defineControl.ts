@@ -120,8 +120,8 @@ type ManagerlessInstanceHasNoMgr = AssertTrue<
   [DefaultSpecReceiver] extends [{ mgr: unknown }] ? false : true
 >;
 type ManagedInstanceHasMgr = AssertTrue<
-  ControlInstance<{ readonly __probe: true }> extends {
-    mgr: { readonly __probe: true };
+  ControlInstance<{ readonly probe: true }> extends {
+    mgr: { readonly probe: true };
   }
     ? true
     : false

@@ -242,6 +242,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "Arrow/Escape handling goes through the shared keyboard primitive",
   "layer-view-facade":
     "the public layer view derives from one facade resolve and is never re-resolved or re-sorted",
+  "leading-underscore-boundary":
+    "the `_` identifier prefix is Python-only (NV-13): foliplus/js keeps no own-code leading-underscore name, only the external-contract names (Leaflet private members, build-injected __FOLIPLUS_* constants, the __folium_color data key) in the exact files that legitimately read them, against a precise stale-checked allowlist",
   "lifecycle-verb-vocabulary":
     "remove/delete/destroy/dispose/retire are the only lifecycle verbs, each production name is pinned, and legacy synonyms cannot grow",
   "listener-guard":
