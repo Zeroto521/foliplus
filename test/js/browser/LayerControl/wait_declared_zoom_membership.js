@@ -11,5 +11,5 @@
   if (!verdict) return false;
   const z = window.map.getZoom();
   const inRange = z >= 8 && z <= 12;
-  return (verdict ? verdict.visible : false) === inRange;
+  return (verdict ? verdict.isVisible : false) === inRange;
 };

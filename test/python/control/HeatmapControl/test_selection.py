@@ -114,13 +114,13 @@ class TestHeatmapControlSelectionBrowser:
                 assert r["ran"], f"{label}: the clear action did not run: {r}"
 
                 # The user's tuning reached LayerControl's record...
-                assert r["afterSet"]["visible"] is False, (
+                assert r["afterSet"]["isVisible"] is False, (
                     f"{label}: the checkbox write did not persist: {r}"
                 )
                 assert r["afterSet"]["opacity"] == 0.35, (
                     f"{label}: the slider write did not persist: {r}"
                 )
-                assert set(r["afterSet"]["overrides"]) == {"opacity", "visible"}, (
+                assert set(r["afterSet"]["overrides"]) == {"opacity", "isVisible"}, (
                     f"{label}: unexpected provenance: {r}"
                 )
 

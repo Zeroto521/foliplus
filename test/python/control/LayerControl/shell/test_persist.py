@@ -460,7 +460,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
                 "__probeB__",
             }, f"reload pruned ids it had no right to drop: {rows['storage']}"
             for lid in ("__probeA__", "__probeB__"):
-                assert layers[lid]["visible"] is False, (
+                assert layers[lid]["isVisible"] is False, (
                     f"{lid}: reload changed a stored hidden state: {rows['storage']}"
                 )
 

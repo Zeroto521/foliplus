@@ -14,7 +14,7 @@
     (api ? layerList().find(li => li.name === name) : null) ?? null;
   const onMap = li => {
     const verdict = li ? api.getVisibility(li.id) : null;
-    return verdict ? verdict.visible : null;
+    return verdict ? verdict.isVisible : null;
   };
   const declared = layerOf("Declared");
   const plain = layerOf("Plain");
