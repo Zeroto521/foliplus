@@ -71,6 +71,10 @@ const SAVED_FIELDS: readonly (keyof SavedConfig)[] = [
   "field",
 ] as const;
 
+/** One persisted field name, read off the field list so a field the list does
+ *  not carry cannot be typed as a saved field. */
+type SavedField = (typeof SAVED_FIELDS)[number];
+
 /** Read one saved record through a runtime schema.
  *
  *  `Storage.loadRecord<SavedConfig>` is a static assertion, not a check: a
@@ -187,7 +191,7 @@ const toSavedConfig = (mgr: ManagerLike): SavedConfig =>
     labelSize: mgr.labelSize,
     labelFormat: mgr.labelFormat,
     field: mgr.field,
-  }) satisfies Record<(typeof SAVED_FIELDS)[number], unknown>;
+  }) satisfies Record<SavedField, unknown>;
 
 /** The record's one payload codec. A slice that is not an object carries no
  *  user choice at all: it parses to `undefined`, the kernel treats the domain

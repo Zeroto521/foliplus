@@ -46,6 +46,10 @@ const MIGRATABLE_FAMILIES = [
   "ImageOverlay",
 ] as const;
 
+/** One Leaflet constructor family the migrator relocates, read off the table
+ *  so a family the table does not carry cannot be probed. */
+type MigratableFamily = (typeof MIGRATABLE_FAMILIES)[number];
+
 /** Why there is no `"leaf-native"` opacity tier yet.
  *
  *  The tempting split — markers fade through `setOpacity`, vectors through
@@ -66,7 +70,7 @@ const MIGRATABLE_FAMILIES = [
 /** Whether a leaf belongs to a migratable family. A bare `L.featureGroup()`
  *  qualifies through the container family — its visible DOM is its subtree. */
 const isMigratableLeaf = (leaf: unknown): boolean =>
-  MIGRATABLE_FAMILIES.some(family => {
+  MIGRATABLE_FAMILIES.some((family: MigratableFamily) => {
     const ctor = Reflect.get(L as object, family);
     return (
       typeof ctor === "function" &&

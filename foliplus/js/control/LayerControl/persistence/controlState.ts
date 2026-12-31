@@ -33,6 +33,10 @@ const UI_FIELD = {
   IS_PANEL_OPEN: "isPanelOpen",
 } as const;
 
+/** One ui-slice field name, read off the table so a name the table does not
+ *  carry cannot be typed into a written path. */
+type UiField = (typeof UI_FIELD)[keyof typeof UI_FIELD];
+
 const emptyControlStateRecord = (): ControlStateRecord => ({
   [UI_FIELD.FOLDED_ROLES]: {},
   [UI_FIELD.FOLDED_FOLDERS]: {},
@@ -93,9 +97,12 @@ const projectLiveFields = (
  *  supplied, so two owners of the ui slice never write each other's fields. */
 const livePathsOf = (fields: ControlLiveState): LayerPath[] => {
   const paths: LayerPath[] = [];
-  if (fields.foldedRoles) paths.push([UI_FIELD.FOLDED_ROLES]);
-  if (fields.foldedFolders) paths.push([UI_FIELD.FOLDED_FOLDERS]);
-  if (fields.isPanelOpen) paths.push([UI_FIELD.IS_PANEL_OPEN]);
+  /** The one path for a ui field — typed so a field name outside UI_FIELD
+   *  cannot reach the write planner. */
+  const pathOf = (field: UiField): LayerPath => [field];
+  if (fields.foldedRoles) paths.push(pathOf(UI_FIELD.FOLDED_ROLES));
+  if (fields.foldedFolders) paths.push(pathOf(UI_FIELD.FOLDED_FOLDERS));
+  if (fields.isPanelOpen) paths.push(pathOf(UI_FIELD.IS_PANEL_OPEN));
   return paths;
 };
 

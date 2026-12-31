@@ -47,6 +47,10 @@ const BORDER_FIELDS = [
   { field: "weight", provider: "borderWeight", accept: isFiniteNumber },
 ] as const;
 
+/** One border field spec, read off the table so the two write seams iterate
+ *  the same closed set (a renamed provider key is one edit and both follow). */
+type BorderField = (typeof BORDER_FIELDS)[number];
+
 /** Merge one user patch over a base border value. Unknown or wrong-typed keys
  *  are dropped, so a stray value never reaches persistence or a component. */
 const borderPatch = (
@@ -56,8 +60,9 @@ const borderPatch = (
   let value = base;
   const source = patch as Record<string, unknown>;
   for (const spec of BORDER_FIELDS) {
-    const next = source[spec.field];
-    if (spec.accept(next)) value = { ...value, [spec.field]: next };
+    const fieldSpec = spec satisfies BorderField;
+    const next = source[fieldSpec.field];
+    if (fieldSpec.accept(next)) value = { ...value, [fieldSpec.field]: next };
   }
   return { value, changed: value !== base };
 };
@@ -71,8 +76,9 @@ const borderPatchFromProvider = (
 ): BorderPatch | null => {
   const patch: Record<string, unknown> = {};
   for (const spec of BORDER_FIELDS) {
-    const next = values[spec.provider];
-    if (spec.accept(next)) patch[spec.field] = next;
+    const fieldSpec = spec satisfies BorderField;
+    const next = values[fieldSpec.provider];
+    if (fieldSpec.accept(next)) patch[fieldSpec.field] = next;
   }
   return Object.keys(patch).length > 0 ? (patch as BorderPatch) : null;
 };

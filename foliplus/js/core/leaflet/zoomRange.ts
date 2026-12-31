@@ -59,6 +59,10 @@ const unreachableZoomRange = (range: DeclaredZoomRange): string =>
  *  Leaflet fires when min/max zoom moves without a zoom change). */
 const ZOOM_EVENTS = ["zoomend", "zoomlevelschange"] as const;
 
+/** One map event whose firing can flip the zoom-range verdict, read off the
+ *  table so a listener name the table does not carry cannot be attached. */
+type ZoomRangeEvent = (typeof ZOOM_EVENTS)[number];
+
 type ZoomRangeLogger = Pick<Logger, "warn">;
 
 interface BindControlZoomRangeOptions {
@@ -138,9 +142,13 @@ const bindControlZoomRange = (opts: BindControlZoomRangeOptions): (() => void) =
   };
 
   apply();
-  for (const event of ZOOM_EVENTS) opts.map.on(event, apply);
+  for (const event of ZOOM_EVENTS) {
+    opts.map.on(event satisfies ZoomRangeEvent, apply);
+  }
   return () => {
-    for (const event of ZOOM_EVENTS) opts.map.off(event, apply);
+    for (const event of ZOOM_EVENTS) {
+      opts.map.off(event satisfies ZoomRangeEvent, apply);
+    }
   };
 };
 

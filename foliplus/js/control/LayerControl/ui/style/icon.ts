@@ -185,6 +185,10 @@ const currentGlyph = (ui: LayerUI, layerId: string): string | null => {
  *  sibling lookup from any one row reaches the others. */
 const COLOR_ROWS_HIDDEN_IN_URL_MODE = ["iconColor", "markerColor"] as const;
 
+/** One style-dim hook hidden while a URL icon source is active, read off the
+ *  table so a row the table does not carry cannot be hidden by mistake. */
+type ColorRowHiddenInUrlMode = (typeof COLOR_ROWS_HIDDEN_IN_URL_MODE)[number];
+
 /** The live icon row element, per UI. The sync calls that recover the panel
  *  root (applyIconToLayer, buildIconRow, the glyph-grid commit) hold no panel
  *  root of their own, so they walk up from the row stored here — keyed by the
@@ -206,9 +210,12 @@ const syncColorRowVisibility = (
     panelRoot ?? iconRowByUi.get(ui)?.closest(`.${CONST.CLASSES.STYLE_PANEL}`) ?? null;
   if (!root) return;
   for (const dim of COLOR_ROWS_HIDDEN_IN_URL_MODE) {
-    root.querySelectorAll<HTMLElement>(`[${STYLE_DIM_ATTR}="${dim}"]`).forEach(row => {
-      row.hidden = urlMode;
-    });
+    const rowDim = dim satisfies ColorRowHiddenInUrlMode;
+    root
+      .querySelectorAll<HTMLElement>(`[${STYLE_DIM_ATTR}="${rowDim}"]`)
+      .forEach(row => {
+        row.hidden = urlMode;
+      });
   }
 };
 /** The layer's current icon source as {kind, value}, or null when uncovered.
