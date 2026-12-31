@@ -124,8 +124,9 @@ does not offer a tree view.
 foliplus has its own _logical_ folder concept (the `foliplus={"folder": ...}`
 declaration), which is **not** a `FeatureGroup`/`LayerGroup`. A folder is a
 panel grouping intent declared by the author; a LayerGroup is a physical folium
-container. They compose: a LayerGroup row can sit inside a declared folder, but
-the folder never expands the group's children.
+container. They compose: a LayerGroup row can be placed inside a folder (a
+container's own `folder` declaration is dropped — folders are root-only, see
+{ref}`folder`), but the folder never expands the group's children.
 
 :::
 

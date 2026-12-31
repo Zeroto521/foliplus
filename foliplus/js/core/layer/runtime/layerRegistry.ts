@@ -9,7 +9,9 @@ import {
 import type { LayerKind, LayerRecord } from "../model/type.js";
 import { deriveLayerKind, findLayer } from "./capabilityQuery.js";
 import { registerLayerLookup } from "./layerLookup.js";
+import { isGroupLayer } from "./traverse.js";
 import type { RegisterLayerOpts } from "./type.js";
+import { childrenOf } from "./walkLeaf.js";
 import { safeSVG } from "#core/sanitize.js";
 import { createLogger } from "#platform/log.js";
 
@@ -38,6 +40,47 @@ const MUTATING_METHODS: ReadonlySet<string> = new Set([
   "fill",
   "copyWithin",
 ]);
+
+/** One nested-folder warning per layer+declaration, mirroring Python's shared
+ *  warning filter (`foliplus/_declaration/warning.py` `should_report`): the
+ *  note carries the layer id, the reason and the folder, so re-registering the
+ *  same declaration stays quiet while two layers each print once. The cap and
+ *  the wholesale clear mirror `LOG_FILTER_CAP` — a long process that registers
+ *  many layers cannot grow the set without bound, and clearing it wholesale is
+ *  what #781 chose over an LRU on the Python side. JS has no built-in warning
+ *  filter, so this module owns the one store for the family. */
+const NESTED_FOLDER_LOG_CAP = 64;
+const nestedFolderReports = new Set<string>();
+
+const shouldReportNestedFolder = (note: string): boolean => {
+  if (nestedFolderReports.has(note)) return false;
+  if (nestedFolderReports.size >= NESTED_FOLDER_LOG_CAP) nestedFolderReports.clear();
+  nestedFolderReports.add(note);
+  return true;
+};
+
+/** The nested-folder reason for one layer, or null when the declaration is
+ *  allowed. A container (group) layer cannot claim a folder, and neither can a
+ *  layer that already sits inside a container at any depth — mirroring
+ *  Python's `_collect.py` `containers` / `nested` sets. The container reason
+ *  is checked first, so a group nested in a group reads as a container, the
+ *  same ordering Python's `collect_layer_data` uses. A group the map does not
+ *  own is not a container here: Python reads only the control's and the parent
+ *  map's children, and `map.eachLayer` is the JS analogue. */
+const nestedFolderReasonOf = (
+  layer: L.Layer | null,
+  map: L.Map | undefined,
+): string | null => {
+  if (layer != null && isGroupLayer(layer)) return "a container layer";
+  if (map == null || layer == null) return null;
+  let inside = false;
+  map.eachLayer(candidate => {
+    if (inside || !isGroupLayer(candidate)) return;
+    if (childrenOf(candidate, Infinity).includes(layer)) inside = true;
+  });
+  return inside ? "a layer inside a container" : null;
+};
+
 /** Resolve one author's declared folder with the registry's validation rules.
  *  Mirrors Python's normalize_folder: a non-empty string within
  *  FOLDER_NAME_MAX code points passes through, an omitted value (null/undefined)
@@ -48,6 +91,8 @@ const MUTATING_METHODS: ReadonlySet<string> = new Set([
 const declaredFolderOf = (
   opts: RegisterLayerOpts,
   existingLi?: LayerRecord | null,
+  layer: L.Layer | null = null,
+  map?: L.Map,
 ): string | null => {
   if (opts.folder == null) {
     return existingLi?.folder ?? null;
@@ -69,6 +114,24 @@ const declaredFolderOf = (
     log.warn(
       `layer ${JSON.stringify(opts.id ?? "<unknown>")} declares folder at ${folderNameLength(opts.folder)} code points; expected at most ${FOLDER_NAME_MAX} - ignored`,
     );
+    return null;
+  }
+  // Folders are root-only (owner ruling, mirroring Python's _collect.py): a
+  // container (group) layer cannot claim one, and neither can a layer that
+  // already sits inside a container. The declaration is dropped, not moved,
+  // and reported once per layer+declaration. Only a direct JS registerLayer
+  // call reaches here — Python's CONF channel already rejected the same
+  // declarations before serialization, so a Python-authored layer never
+  // triggers this warning.
+  const reason = nestedFolderReasonOf(layer, map);
+  if (reason !== null) {
+    const id = opts.id ?? "<unknown>";
+    const note = `LayerControl:folder-nested:${id}:${reason}:${opts.folder}`;
+    if (shouldReportNestedFolder(note)) {
+      log.warn(
+        `layer ${JSON.stringify(id)} is ${reason}; foliplus={'folder': ${JSON.stringify(opts.folder)}} is ignored (folders are root-only)`,
+      );
+    }
     return null;
   }
   // The author's spelling is returned untouched: the cap above is judged on
@@ -224,7 +287,7 @@ class LayerRegistry {
     // a non-empty string passes through, an omitted value keeps the previous
     // folder on re-registration, and an illegal value (non-string or blank)
     // warns once and is treated as undeclared.
-    const declaredFolder = declaredFolderOf(opts, existingLi);
+    const declaredFolder = declaredFolderOf(opts, existingLi, layer, map);
 
     return {
       // A re-registration's caller name is the provider's own metadata, which
@@ -300,8 +363,12 @@ class LayerRegistry {
       // CONF value, so this guards the direct-JS path: a non-string or blank
       // folder is an author error — warn and treat it as undeclared (the
       // layer stays at the role root) rather than hiding the layer in a
-      // folder the author never saw validated. A re-registration that omits
-      // the folder (null/undefined) keeps the previous declared folder.
+      // folder the author never saw validated. Folders are root-only
+      // (mirroring Python's _collect.py): a container (group) layer, or a
+      // layer already inside a container, cannot claim one — the declaration
+      // is dropped and warned once per layer+declaration. A re-registration
+      // that omits the folder (null/undefined) keeps the previous declared
+      // folder.
       folder: declaredFolder,
       // Registration time: set once on first registration, never rewritten by a
       // provider re-registration.

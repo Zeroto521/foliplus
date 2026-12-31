@@ -4,6 +4,7 @@ import {
   type DerivedIndexSnapshot,
   assertDerivedAgree,
 } from "./derivedInvariants.fixture.js";
+import * as RealLeaflet from "leaflet";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   FOLDER_NAME_MAX,
@@ -321,6 +322,99 @@ describe("LayerRegistry", () => {
       expect(info.folder).toBeNull();
       expect(warnSpy).toHaveBeenCalledOnce();
       expect(String(warnSpy.mock.calls[0][0])).toContain('layer "<unknown>"');
+      warnSpy.mockRestore();
+    });
+
+    it("drops a folder declared on a container (group) layer, mirroring Python", () => {
+      const group = new RealLeaflet.LayerGroup();
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const info = registry.createLayerInfo({
+        id: "grp-container",
+        layer: group,
+        folder: "Basemap",
+      });
+      expect(info.folder).toBeNull();
+      expect(info.layer).toBe(group);
+      expect(warnSpy).toHaveBeenCalledOnce();
+      expect(String(warnSpy.mock.calls[0][0])).toContain(
+        'layer "grp-container" is a container layer',
+      );
+      expect(String(warnSpy.mock.calls[0][0])).toContain(
+        "is ignored (folders are root-only)",
+      );
+      warnSpy.mockRestore();
+    });
+
+    it("drops a folder declared on a layer inside a container, mirroring Python", () => {
+      const leaf = new RealLeaflet.Marker([0, 0]);
+      const group = new RealLeaflet.LayerGroup([leaf]);
+      const map = { eachLayer: (fn: (layer: L.Layer) => void) => fn(group) };
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const info = registry.createLayerInfo(
+        { id: "leaf-inner", layer: leaf, folder: "Basemap" },
+        undefined,
+        map as unknown as L.Map,
+      );
+      expect(info.folder).toBeNull();
+      expect(info.layer).toBe(leaf);
+      expect(warnSpy).toHaveBeenCalledOnce();
+      expect(String(warnSpy.mock.calls[0][0])).toContain(
+        'layer "leaf-inner" is a layer inside a container',
+      );
+      warnSpy.mockRestore();
+    });
+
+    it("reads a group nested inside a group as a container, matching Python's ordering", () => {
+      const inner = new RealLeaflet.LayerGroup();
+      const outer = new RealLeaflet.LayerGroup([inner]);
+      const map = { eachLayer: (fn: (layer: L.Layer) => void) => fn(outer) };
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const info = registry.createLayerInfo(
+        { id: "inner-grp", layer: inner, folder: "Nested" },
+        undefined,
+        map as unknown as L.Map,
+      );
+      expect(info.folder).toBeNull();
+      expect(String(warnSpy.mock.calls[0][0])).toContain(
+        'layer "inner-grp" is a container layer',
+      );
+      warnSpy.mockRestore();
+    });
+
+    it("keeps a folder declared on a root layer (no container), mirroring Python", () => {
+      const leaf = new RealLeaflet.Marker([0, 0]);
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const info = registry.createLayerInfo({
+        id: "root-leaf",
+        layer: leaf,
+        folder: "Basemap",
+      });
+      expect(info.folder).toBe("Basemap");
+      expect(warnSpy).not.toHaveBeenCalled();
+      warnSpy.mockRestore();
+    });
+
+    it("reports a nested folder once per layer+declaration", () => {
+      const group = new RealLeaflet.LayerGroup();
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      registry.createLayerInfo({ id: "grp-once", layer: group, folder: "Dup" });
+      registry.createLayerInfo({ id: "grp-once", layer: group, folder: "Dup" });
+      expect(warnSpy).toHaveBeenCalledOnce();
+      warnSpy.mockRestore();
+    });
+
+    it("leaves a nested layer with no folder declaration untouched", () => {
+      const leaf = new RealLeaflet.Marker([0, 0]);
+      const group = new RealLeaflet.LayerGroup([leaf]);
+      const map = { eachLayer: (fn: (layer: L.Layer) => void) => fn(group) };
+      const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const info = registry.createLayerInfo(
+        { id: "leaf-no-folder", layer: leaf },
+        undefined,
+        map as unknown as L.Map,
+      );
+      expect(info.folder).toBeNull();
+      expect(warnSpy).not.toHaveBeenCalled();
       warnSpy.mockRestore();
     });
   });
