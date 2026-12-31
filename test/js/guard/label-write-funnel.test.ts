@@ -16,7 +16,8 @@ import { walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { type LayerRegistry, STYLE_ORIGIN } from "#core/layer/index.js";
+import { EVENT_ORIGIN } from "#core/event/index.js";
+import type { LayerRegistry } from "#core/layer/index.js";
 import { createLabelWritePart } from "#control/LayerControl/domain/labelWrite.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 
@@ -150,17 +151,17 @@ describe("label write funnel", () => {
       warn: () => {},
     });
     // Refused patches: empty, and a known key with the wrong type.
-    expect(part.setLabel("delegated", {}, STYLE_ORIGIN.PANEL)).toBe(false);
+    expect(part.setLabel("delegated", {}, EVENT_ORIGIN.PANEL)).toBe(false);
     expect(
       part.setLabel(
         "delegated",
         { size: asInvalidInput<number>("huge") },
-        STYLE_ORIGIN.PANEL,
+        EVENT_ORIGIN.PANEL,
       ),
     ).toBe(false);
     expect(applied).toEqual([]);
     // Non-vacuous: the same branch commits one valid patch.
-    expect(part.setLabel("delegated", { isShown: false }, STYLE_ORIGIN.PANEL)).toBe(
+    expect(part.setLabel("delegated", { isShown: false }, EVENT_ORIGIN.PANEL)).toBe(
       true,
     );
     expect(applied).toHaveLength(1);

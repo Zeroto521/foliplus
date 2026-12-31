@@ -592,6 +592,16 @@
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
     "reason": "Main #2666 changed the nearLine/extractMethods->EXTRACT_METHODS allowlist anchors (auto-carried) and set PRODUCTION_FILES to 483 counting its own ui/key.ts. The merged tree has 484 modules (base 482 + this PR's ui/className/state.ts + main's ui/key.ts), so the branch recomputes the pin to 484 and extends the tally comment. Main's anchors and the reviewed recomputed count are both kept; the fidelity delta is PR-owned, not a reverted main change.",
-    "mainBlob": "136b1db9ba38d24a52be94a49676374539ca6115"
+    "mainBlob": "c6c4613f04850788b73c421d2c09208dbe74d2b3"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "Merging main through 73e5ccfba (#2668) carries main's STATE vocabulary and key-modifier comment; main pins its own tree at 484 while this branch adds core/event/origin.ts, so the merged production walk is 485 and the pin cannot take either side verbatim. The pin is recomputed from the guard's own walk; no main hunk is reverted.",
+    "mainBlob": "c6c4613f04850788b73c421d2c09208dbe74d2b3"
+  },
+  {
+    "file": "script/check/merge-fidelity-allowlist.json",
+    "reason": "Main #2668 added the hint.ts entry and refreshed the order-vocabulary entry; this branch adds its own reviewed order-vocabulary entry (recomputed 485 pin) on top, so the merged allowlist is a strict superset of main's. Adding a reviewed entry is the mechanism the allowlist exists for, not a revert of main's entries; the self pin follows main's current blob so a later main hunk resurfaces.",
+    "mainBlob": "d4897ccfaf9aba23f8113dc4d7f572975811a3fc"
   }
 ]

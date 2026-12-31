@@ -9,6 +9,7 @@
 // production sources with the TypeScript AST (comments and subscribers never
 // count) and proves each rule can fail with injected RED.
 import { sourceFile } from "./kit/ast.js";
+import { CORE_EVENT_MEMBERS, EVENT_MATRIX } from "./kit/eventMatrix.js";
 import { walkProductionTs } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
@@ -20,20 +21,13 @@ const ROOT = resolve(".");
 const JS_ROOT = resolve(ROOT, "foliplus/js");
 const MIN_FILES = 100;
 
-/** The state-derived events, by EVENTS member name. */
-const STATE_DERIVED = [
-  "LAYER_FILTER_CHANGED",
-  "LAYER_VISIBILITY_INTENT_CHANGED",
-  "LAYER_VIEW_CHANGED",
-  "LAYER_SHOWN_CHANGED",
-  "LAYER_MEMBERSHIP_CHANGED",
-  "LAYER_STYLE_CHANGED",
-  "LAYER_CONTENT_CHANGED",
-  "LAYER_RETIRED",
-  "LAYER_DELETED",
-] as const;
+/** The core-owned events are the exact emitter-pinned set: derived from
+ *  EVENT_POLICY through the matrix, so a new core event is pinned without a
+ *  second table. The guard name is historical — it now pins every core-owned
+ *  event, not only the state-derived subset. */
+const STATE_DERIVED: readonly string[] = CORE_EVENT_MEMBERS;
 
-type StateDerivedEvent = (typeof STATE_DERIVED)[number];
+type StateDerivedEvent = string;
 
 /** The event-name values as written in the EVENTS dictionary. */
 const EVENT_VALUE_TO_MEMBER = new Map<string, string>(
@@ -87,8 +81,8 @@ const emitsIn = (src: string): StateDerivedEvent[] => {
         event = node.arguments[0];
       }
       const name = eventOf(event);
-      if (name !== null && (STATE_DERIVED as readonly string[]).includes(name)) {
-        found.push(name as StateDerivedEvent);
+      if (name !== null && STATE_DERIVED.includes(name)) {
+        found.push(name);
       }
     }
     ts.forEachChild(node, visit);
@@ -99,85 +93,20 @@ const emitsIn = (src: string): StateDerivedEvent[] => {
 
 type Permit = { file: string; reason: string };
 
-/** Exact current emitters per event. The one owner is first; every other entry
- *  is migration debt that must disappear in the same change that moves it. */
-const EMITTERS: Readonly<Record<StateDerivedEvent, readonly Permit[]>> = {
-  LAYER_VIEW_CHANGED: [
-    {
-      file: "foliplus/js/core/layer/runtime/viewChange.ts",
-      reason: "the core-owned view channel is the only writer of this event",
-    },
-  ],
-  LAYER_FILTER_CHANGED: [
-    {
-      file: "foliplus/js/core/layer/runtime/filterRuntime.ts",
-      reason: "the core filter runtime is the only writer for committed filter writes",
-    },
-    {
-      file: "foliplus/js/control/HeatmapControl/render/canvas.ts",
-      reason:
-        "UI-local content-change repaint only (never when the core runtime already emitted for the same render); CONTENT/notifyDataChanged ownership will absorb it",
-    },
-    {
-      file: "foliplus/js/control/HeatmapControl/ui/control.ts",
-      reason:
-        "UI-local notification (aggregation/field selection), not a core filter write; pending a future UI-local channel",
-    },
-    {
-      file: "foliplus/js/control/HeatmapControl/ui/field.ts",
-      reason:
-        "UI-local notification (source selection), not a core filter write; pending a future UI-local channel",
-    },
-  ],
-  LAYER_VISIBILITY_INTENT_CHANGED: [
-    {
-      file: "foliplus/js/core/layer/runtime/change.ts",
-      reason: "the core-owned intent channel is the only writer of this event",
-    },
-  ],
-  LAYER_SHOWN_CHANGED: [
-    {
-      file: "foliplus/js/core/layer/runtime/change.ts",
-      reason: "the core change channel is the only writer of this event",
-    },
-  ],
-  LAYER_MEMBERSHIP_CHANGED: [
-    {
-      file: "foliplus/js/core/layer/runtime/change.ts",
-      reason: "the core change channel is the only writer of this event",
-    },
-  ],
-  LAYER_STYLE_CHANGED: [
-    {
-      file: "foliplus/js/core/layer/runtime/styleCommit.ts",
-      reason: "the core style funnel is the only writer of this event",
-    },
-  ],
-  LAYER_CONTENT_CHANGED: [
-    {
-      file: "foliplus/js/core/layer/runtime/contentChange.ts",
-      reason: "the core-owned content channel is the only writer of this event",
-    },
-  ],
-  LAYER_RETIRED: [
-    {
-      file: "foliplus/js/core/layer/runtime/presenceEvent.ts",
-      reason: "the core presence funnel is the only writer of this event",
-    },
-  ],
-  LAYER_DELETED: [
-    {
-      file: "foliplus/js/core/layer/runtime/presenceEvent.ts",
-      reason: "the core presence funnel is the only writer of this event",
-    },
-  ],
-};
+/** Exact current emitters per core event, read from the one matrix. The owner
+ *  is first; every other entry is migration debt that must disappear in the
+ *  same change that moves it. A new core event gets its pin from the matrix
+ *  row, so the table cannot drift from the declaration. */
+const EMITTERS: Readonly<Record<string, readonly Permit[]>> = Object.fromEntries(
+  EVENT_MATRIX.filter(row => row.authority === "core").map(row => [
+    row.member,
+    row.emitters,
+  ]),
+);
 
 /** Every disagreement between the observed emitters and the exact table, as
  *  report lines. Pure over the observed map so the RED controls can inject. */
-const violations = (
-  observed: ReadonlyMap<StateDerivedEvent, ReadonlySet<string>>,
-): string[] => {
+const violations = (observed: ReadonlyMap<string, ReadonlySet<string>>): string[] => {
   const problems: string[] = [];
   for (const event of STATE_DERIVED) {
     const permits = EMITTERS[event];
@@ -205,11 +134,13 @@ const violations = (
 /** The cheap pre-filter derives from the same list the AST count uses: a new
  *  state-derived event cannot be scanned by name and skipped by the filter. */
 const CANDIDATE_EVENT = new RegExp(
-  STATE_DERIVED.map(name => `${name}|${EVENTS[name]}`).join("|"),
+  STATE_DERIVED.map(name => `${name}|${(EVENTS as Record<string, string>)[name]}`).join(
+    "|",
+  ),
 );
 
-const OBSERVED = (): Map<StateDerivedEvent, Set<string>> => {
-  const observed = new Map<StateDerivedEvent, Set<string>>();
+const OBSERVED = (): Map<string, Set<string>> => {
+  const observed = new Map<string, Set<string>>();
   for (const abs of walkProductionTs(JS_ROOT)) {
     const file = relOf(abs);
     const src = read(file);

@@ -2,7 +2,7 @@
 import * as CONST from "../const.js";
 import { persist } from "./runtime.js";
 import type { HeatmapControlUI } from "./type.js";
-import { EVENTS, INTENT_VIA, ORIGIN_KIND, publish } from "#core/event/index.js";
+import { EVENTS, EVENT_ORIGIN, publish } from "#core/event/index.js";
 import { dom } from "#platform/dom.js";
 import { PANEL_CLASS, dropdownOf, writeSelectValue } from "#ui/index.js";
 
@@ -123,7 +123,7 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
       {
         id: ctrl.mgr.layerId,
       },
-      { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
+      EVENT_ORIGIN.PANEL,
     );
     persist(ctrl);
   };

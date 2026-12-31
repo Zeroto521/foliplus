@@ -1,7 +1,8 @@
 // test/js/control/LayerControl/domain/borderWrite.test.ts
 import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { type LayerRegistry, STYLE_ORIGIN } from "#core/layer/index.js";
+import { EVENT_ORIGIN } from "#core/event/index.js";
+import type { LayerRegistry } from "#core/layer/index.js";
 import { createBorderWritePart } from "#control/LayerControl/domain/borderWrite.js";
 import type { LayerDimension } from "#control/LayerControl/type.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
@@ -23,7 +24,7 @@ describe("createBorderWritePart", () => {
       registryOf: () => asDouble<LayerRegistry>({ get: () => undefined }),
       warn: vi.fn(),
     });
-    expect(part.commit("x", { weight: 1 }, STYLE_ORIGIN.PANEL)).toBe(false);
+    expect(part.commit("x", { weight: 1 }, EVENT_ORIGIN.PANEL)).toBe(false);
   });
 
   it("commits a delegated change once with the caller origin", () => {
@@ -35,13 +36,13 @@ describe("createBorderWritePart", () => {
         asDouble<LayerRegistry>({ get: () => ({ ...OWNER, styleApply: apply }) }),
       warn: vi.fn(),
     });
-    expect(part.commit("x", { weight: 2 }, STYLE_ORIGIN.PANEL)).toBe(true);
+    expect(part.commit("x", { weight: 2 }, EVENT_ORIGIN.PANEL)).toBe(true);
     expect(apply).toHaveBeenCalledWith({ border: { weight: 2 } });
     expect(publish).toHaveBeenCalledTimes(1);
     expect(publish).toHaveBeenCalledWith(
       "foliplus:layer:style-changed",
       { id: "x" },
-      STYLE_ORIGIN.PANEL,
+      EVENT_ORIGIN.PANEL,
     );
   });
 
@@ -60,7 +61,7 @@ describe("createBorderWritePart", () => {
         }),
       warn: vi.fn(),
     });
-    expect(part.commit("x", { weight: 2 }, STYLE_ORIGIN.PANEL)).toBe(false);
+    expect(part.commit("x", { weight: 2 }, EVENT_ORIGIN.PANEL)).toBe(false);
     expect(apply).not.toHaveBeenCalled();
     expect(publish).not.toHaveBeenCalled();
   });
@@ -72,7 +73,7 @@ describe("createBorderWritePart", () => {
       registryOf: () => asDouble<LayerRegistry>({ get: () => ({}) }),
       warn,
     });
-    expect(part.commit("x", { weight: 1 }, STYLE_ORIGIN.PANEL)).toBe(false);
+    expect(part.commit("x", { weight: 1 }, EVENT_ORIGIN.PANEL)).toBe(false);
     expect(warn).toHaveBeenCalled();
   });
 
@@ -90,12 +91,12 @@ describe("createBorderWritePart", () => {
       registryOf: () => asDouble<LayerRegistry>({ get: () => ({}) }),
       warn: vi.fn(),
     });
-    expect(part.commit("x", { weight: 3 }, STYLE_ORIGIN.PROGRAMMATIC)).toBe(true);
+    expect(part.commit("x", { weight: 3 }, EVENT_ORIGIN.PROGRAMMATIC)).toBe(true);
     expect(write).toHaveBeenCalledWith(
       expect.anything(),
       "x",
       { weight: 3 },
-      { origin: STYLE_ORIGIN.PROGRAMMATIC, announce: true },
+      { origin: EVENT_ORIGIN.PROGRAMMATIC, announce: true },
     );
   });
 
@@ -113,7 +114,7 @@ describe("createBorderWritePart", () => {
       registryOf: () => asDouble<LayerRegistry>({ get: () => ({}) }),
       warn: vi.fn(),
     });
-    expect(part.commit("x", { weight: 3 }, STYLE_ORIGIN.PANEL)).toBe(false);
+    expect(part.commit("x", { weight: 3 }, EVENT_ORIGIN.PANEL)).toBe(false);
     expect(write).not.toHaveBeenCalled();
   });
 
@@ -131,7 +132,7 @@ describe("createBorderWritePart", () => {
       registryOf: () => asDouble<LayerRegistry>({ get: () => ({}) }),
       warn: vi.fn(),
     });
-    const plan = part.plan("x", { weight: 4 }, STYLE_ORIGIN.PANEL, false);
+    const plan = part.plan("x", { weight: 4 }, EVENT_ORIGIN.PANEL, false);
     expect(plan?.status).toBe("changed");
     plan!.commit();
     expect(write).toHaveBeenCalledWith(
@@ -139,16 +140,16 @@ describe("createBorderWritePart", () => {
       "x",
       { weight: 4 },
       {
-        origin: STYLE_ORIGIN.PANEL,
+        origin: EVENT_ORIGIN.PANEL,
         announce: false,
       },
     );
-    expect(part.plan("x", {}, STYLE_ORIGIN.PANEL, true)?.status).toBe("noop");
+    expect(part.plan("x", {}, EVENT_ORIGIN.PANEL, true)?.status).toBe("noop");
     expect(
       part.plan(
         "x",
         { weight: asInvalidInput<number>("wide") },
-        STYLE_ORIGIN.PANEL,
+        EVENT_ORIGIN.PANEL,
         true,
       )?.status,
     ).toBe("invalid");
@@ -164,7 +165,7 @@ describe("createBorderWritePart", () => {
       registryOf: () => asDouble<LayerRegistry>({ get: () => ({ styleApply: apply }) }),
       warn: vi.fn(),
     });
-    expect(part.commit("x", { weight: 2 }, STYLE_ORIGIN.PANEL)).toBe(true);
+    expect(part.commit("x", { weight: 2 }, EVENT_ORIGIN.PANEL)).toBe(true);
     expect(apply).toHaveBeenCalledWith({ border: { weight: 2 } });
     expect(publish).toHaveBeenCalledTimes(1);
   });
@@ -180,7 +181,7 @@ describe("createBorderWritePart", () => {
       registryOf: () => asDouble<LayerRegistry>({ get: () => ({}) }),
       warn: vi.fn(),
     });
-    expect(part.commit("x", { weight: 1 }, STYLE_ORIGIN.PANEL)).toBe(false);
+    expect(part.commit("x", { weight: 1 }, EVENT_ORIGIN.PANEL)).toBe(false);
   });
 
   it("refuses an owned write when the dimension gate rejects the layer", () => {
@@ -196,7 +197,7 @@ describe("createBorderWritePart", () => {
       registryOf: () => asDouble<LayerRegistry>({ get: () => ({}) }),
       warn: vi.fn(),
     });
-    expect(part.commit("x", { weight: 1 }, STYLE_ORIGIN.PANEL)).toBe(false);
+    expect(part.commit("x", { weight: 1 }, EVENT_ORIGIN.PANEL)).toBe(false);
     expect(write).not.toHaveBeenCalled();
   });
 
@@ -214,12 +215,12 @@ describe("createBorderWritePart", () => {
       registryOf: () => asDouble<LayerRegistry>({ get: () => ({}) }),
       warn: vi.fn(),
     });
-    expect(part.commit("x", { weight: 3 }, STYLE_ORIGIN.PANEL)).toBe(true);
+    expect(part.commit("x", { weight: 3 }, EVENT_ORIGIN.PANEL)).toBe(true);
     expect(write).toHaveBeenCalledWith(
       expect.anything(),
       "x",
       { weight: 3 },
-      { origin: STYLE_ORIGIN.PANEL, announce: true },
+      { origin: EVENT_ORIGIN.PANEL, announce: true },
     );
   });
 });

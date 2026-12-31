@@ -8,10 +8,9 @@
 // the projection-only apply it needs for announcements.
 import {
   EVENTS,
+  EVENT_ORIGIN,
   type EventBus,
   type EventOrigin,
-  ORIGIN_KIND,
-  PROGRAMMATIC_VIA,
   type SettledOperation,
   type ViewChangeHint,
   publish,
@@ -56,10 +55,7 @@ class ViewChangeChannel {
     this.lastPublishedVersion = version;
     if (!this.hasListeners()) return;
     const payload = { version, changes: this.pendingHints ?? hints };
-    const origin = this.pendingOrigin ?? {
-      kind: ORIGIN_KIND.PROGRAMMATIC,
-      via: PROGRAMMATIC_VIA.SELF,
-    };
+    const origin = this.pendingOrigin ?? EVENT_ORIGIN.PROGRAMMATIC;
     const operation = this.pendingOperation;
     if (operation) operation.emit(EVENTS.LAYER_VIEW_CHANGED, payload, origin);
     else publish(this.options.events, EVENTS.LAYER_VIEW_CHANGED, payload, origin);

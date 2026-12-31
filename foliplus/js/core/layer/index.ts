@@ -127,7 +127,7 @@ export { zoomRangeOf } from "./resolve/dimension/zoomRange.js";
 export { iconColorOf } from "./resolve/dimension/iconColor.js";
 export { markerColorOf } from "./resolve/dimension/markerColor.js";
 export { fillOf } from "./resolve/dimension/fill.js";
-export { commitStyle, STYLE_ORIGIN } from "./runtime/styleCommit.js";
+export { commitStyle } from "./runtime/styleCommit.js";
 export { visibilityOf } from "./resolve/dimension/visibility.js";
 export {
   labelOf,

@@ -46,6 +46,7 @@ const SHARED_WALK_GUARDS = [
   "test/js/guard/assignment-schema.test.ts",
   "test/js/guard/control-logger-name.test.ts",
   "test/js/guard/dimension-registry.test.ts",
+  "test/js/guard/event-payload-contract.test.ts",
   "test/js/guard/event-producer-boundary.test.ts",
   "test/js/guard/filter-source-unique.test.ts",
   "test/js/guard/geometry-predicate-single-source.test.ts",

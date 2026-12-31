@@ -873,10 +873,11 @@ describe("node-record membership tests use own keys", () => {
   // core/perMap.ts: 479.
   // The six dimension read seams add five modules (border exists): 484.
   // core/layer/model/type.ts (record runtime-facing types moved to the model): 485.
-  // the model util helper was inlined into core/layer/model/doc.ts (E) removes one module: 483.
-  // The STATE vocabulary single-source module adds one (ui/className/state.ts): 483.
-  // The merge with main adds the shared key-modifier table (ui/key.ts): 484.
-  const PRODUCTION_FILES = 484;
+  // Main #2668 pins 484 (its own STATE vocabulary / key-modifier modules); this
+  // branch adds core/event/origin.ts, so the merged tree measures 485 production
+  // TS files. The pin is recomputed from the guard's own walk; no main hunk is
+  // reverted.
+  const PRODUCTION_FILES = 485;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact

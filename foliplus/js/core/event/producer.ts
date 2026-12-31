@@ -15,11 +15,10 @@ import {
   type EVENT_POLICY,
   EVENT_POLICY_KIND,
   type EventPolicy,
-  ORIGIN_KIND,
-  PROGRAMMATIC_VIA,
   coreEventPolicy,
   isVoidEvent,
 } from "./const.js";
+import { EVENT_ORIGIN } from "./origin.js";
 import type { EventOrigin, EventPayloadMap } from "./type.js";
 import { createLogger } from "#platform/log.js";
 import { isSafeKey } from "#platform/protoSafe.js";
@@ -119,10 +118,7 @@ type Validation =
   | { readonly kind: "ignored" }
   | { readonly kind: "misuse"; readonly error: Error };
 
-const originOf = (): EventOrigin => ({
-  kind: ORIGIN_KIND.PROGRAMMATIC,
-  via: PROGRAMMATIC_VIA.SELF,
-});
+const originOf = (): EventOrigin => EVENT_ORIGIN.PROGRAMMATIC;
 
 const eventValues: ReadonlySet<string> = new Set(Object.values(EVENTS));
 

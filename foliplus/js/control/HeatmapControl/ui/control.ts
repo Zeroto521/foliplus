@@ -4,7 +4,7 @@ import { rebuildLayerDropdown, updateFieldSelector } from "./field.js";
 import { collapseHeatmapPanel, heatmapClearFocus, resetPanel } from "./focus.js";
 import { persist } from "./runtime.js";
 import type { HeatmapControlUI } from "./type.js";
-import { EVENTS, INTENT_VIA, ORIGIN_KIND, publish } from "#core/event/index.js";
+import { EVENTS, EVENT_ORIGIN, publish } from "#core/event/index.js";
 import { CLASS_COUNT, isClassifyMethod } from "#core/value/index.js";
 import { finishPanelReset, writeSelectValue } from "#ui/index.js";
 
@@ -36,7 +36,7 @@ const bindPanelHandlers = (ctrl: HeatmapControlUI, panelContent: HTMLElement): v
       {
         id: ctrl.mgr.layerId,
       },
-      { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
+      EVENT_ORIGIN.PANEL,
     );
   };
 
@@ -68,7 +68,7 @@ const bindPanelHandlers = (ctrl: HeatmapControlUI, panelContent: HTMLElement): v
       {
         id: ctrl.mgr.layerId,
       },
-      { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
+      EVENT_ORIGIN.PANEL,
     );
   };
 

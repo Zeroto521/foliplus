@@ -218,6 +218,7 @@
   "core/controlIdentity",
   "core/event/const",
   "core/event/eventBus",
+  "core/event/origin",
   "core/event/producer",
   "core/event/subscription",
   "core/event/type",

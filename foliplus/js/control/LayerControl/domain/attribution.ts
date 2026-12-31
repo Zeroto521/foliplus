@@ -5,9 +5,8 @@
 // capability snapshot are explicit dependencies, so two LayerControllers on one
 // page keep separate maps.
 import {
+  EVENT_ORIGIN,
   type EventOrigin,
-  ORIGIN_KIND,
-  PROGRAMMATIC_VIA,
   type SettledOperation,
   VIEW_CHANGE_HINT_KIND,
   type ViewChangeHint,
@@ -196,7 +195,7 @@ const createAttributionPart = (deps: AttributionDeps) => {
       announceViewChange(
         changed.map(id => ({ kind: VIEW_CHANGE_HINT_KIND.VIEW, key: id })),
         operation,
-        { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
+        EVENT_ORIGIN.PROGRAMMATIC,
       );
     }
   };

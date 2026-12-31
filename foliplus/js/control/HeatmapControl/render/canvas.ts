@@ -14,12 +14,7 @@ import {
   projectionKey,
   resolveLabelStyle as resolveLabelStyleFn,
 } from "./draw.js";
-import {
-  EVENTS,
-  INTENT_VIA,
-  ORIGIN_KIND,
-  SettledOperation,
-} from "#core/event/index.js";
+import { EVENTS, EVENT_ORIGIN, SettledOperation } from "#core/event/index.js";
 import {
   filterKey,
   getLayerAlpha,
@@ -95,11 +90,7 @@ const renderHexagons = (
   }
   if (!aggregated) {
     if (contentChanged && !filterRevalidated) {
-      op.emit(
-        EVENTS.LAYER_FILTER_CHANGED,
-        { id: m.layerId },
-        { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
-      );
+      op.emit(EVENTS.LAYER_FILTER_CHANGED, { id: m.layerId }, EVENT_ORIGIN.PANEL);
     }
     if (!operation) op.throwIfFailed();
     return;
@@ -107,11 +98,7 @@ const renderHexagons = (
   const features = m.buildFeatures(aggregated);
   m.renderFeatures(features, op);
   if (contentChanged && !filterRevalidated) {
-    op.emit(
-      EVENTS.LAYER_FILTER_CHANGED,
-      { id: m.layerId },
-      { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
-    );
+    op.emit(EVENTS.LAYER_FILTER_CHANGED, { id: m.layerId }, EVENT_ORIGIN.PANEL);
   }
   if (!operation) op.throwIfFailed();
 };

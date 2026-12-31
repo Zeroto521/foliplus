@@ -221,6 +221,33 @@ describe("event-origin: an origin reference must resolve to origin evidence", ()
     expect(v).toHaveLength(0);
   });
 
+  it("accepts a member of the imported EVENT_ORIGIN vocabulary", () => {
+    // The origin vocabulary lives in core/event/origin.ts and is imported, so
+    // the literal is not in this file. A member of EVENT_ORIGIN is origin
+    // evidence by construction (the `satisfies Record<string, EventOrigin>`
+    // check keeps every member inside the union), so it must resolve.
+    const v = findOriginDrift(
+      'import { EVENTS, EVENT_ORIGIN } from "#core/event/index.js";\n' +
+        "const bus = new EventBus();\n" +
+        "bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: 'a' }, EVENT_ORIGIN.PANEL);\n",
+      "synthetic.ts",
+    );
+    expect(v).toHaveLength(0);
+  });
+
+  it("flags the vocabulary table itself (not a member) as an origin", () => {
+    // The table object is not an origin; only a member of it is. The type
+    // system rejects EVENT_ORIGIN itself at a publish site, but the guard must
+    // fail closed rather than trust the name blindly.
+    const v = findOriginDrift(
+      'import { EVENTS, EVENT_ORIGIN } from "#core/event/index.js";\n' +
+        "const bus = new EventBus();\n" +
+        "bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: 'a' }, EVENT_ORIGIN);\n",
+      "synthetic.ts",
+    );
+    expect(v).toHaveLength(1);
+  });
+
   it("accepts this.<origin-typed property> through a ?? fallback", () => {
     const v = check(
       "const bus = new EventBus();\n" +

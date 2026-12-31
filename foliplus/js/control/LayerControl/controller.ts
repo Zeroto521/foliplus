@@ -30,7 +30,12 @@ import type { LayerUI } from "./ui/index.js";
 import { createPanelHost } from "./ui/lifecycle.js";
 import { isFilterCapable } from "./ui/overlayPanel/filter.js";
 import { revealLayer } from "./ui/reveal.js";
-import { type EventBus, SettledOperation, ensureEvents } from "#core/event/index.js";
+import {
+  EVENT_ORIGIN,
+  type EventBus,
+  SettledOperation,
+  ensureEvents,
+} from "#core/event/index.js";
 import {
   type BorderPatch,
   COMMAND_TYPES,
@@ -83,7 +88,6 @@ import {
   ROLE,
   ROLE_ORDER,
   type RegisterLayerOpts,
-  STYLE_ORIGIN,
   type StyleApply,
   SurfaceIndex,
   UI_INTENT,
@@ -1560,17 +1564,17 @@ class LayerController implements LayerApi {
    * FromPanel entries below for INTENT/PANEL.
    */
   setStyle(layerId: string, patch: LayerStylePatch): boolean {
-    return this.styleWrite.commit(layerId, patch, STYLE_ORIGIN.PROGRAMMATIC);
+    return this.styleWrite.commit(layerId, patch, EVENT_ORIGIN.PROGRAMMATIC);
   }
 
   /** The panel's label-row write (user intent). */
   setLabelFromPanel(id: string, patch: Partial<LabelConfig>): boolean {
-    return this.labelWrite.setLabel(id, patch, STYLE_ORIGIN.PANEL);
+    return this.labelWrite.setLabel(id, patch, EVENT_ORIGIN.PANEL);
   }
 
   /** The panel's delegated border-row write (user intent). */
   setBorderFromPanel(id: string, patch: BorderPatch): boolean {
-    return this.borderWrite.commit(id, patch, STYLE_ORIGIN.PANEL);
+    return this.borderWrite.commit(id, patch, EVENT_ORIGIN.PANEL);
   }
 
   /**

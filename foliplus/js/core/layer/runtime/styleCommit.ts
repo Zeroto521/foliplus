@@ -5,23 +5,7 @@
 // Announcing from each owner would make "one committed change" depend on which
 // owner ran; this module owns both the write-then-announce order and the public
 // origin vocabulary, so a write path cannot forget or double the event.
-import {
-  EVENTS,
-  type EventBus,
-  type EventOrigin,
-  INTENT_VIA,
-  ORIGIN_KIND,
-  PROGRAMMATIC_VIA,
-  publish,
-} from "#core/event/index.js";
-
-/** The two origins a style commit carries on the public bus: a panel write is
- *  user intent, a host call through LayerApi is programmatic. One definition
- *  so no call site can drift a kind/via spelling. */
-const STYLE_ORIGIN = {
-  PANEL: { kind: ORIGIN_KIND.INTENT, via: INTENT_VIA.PANEL },
-  PROGRAMMATIC: { kind: ORIGIN_KIND.PROGRAMMATIC, via: PROGRAMMATIC_VIA.SELF },
-} as const satisfies Record<string, EventOrigin>;
+import { EVENTS, type EventBus, type EventOrigin, publish } from "#core/event/index.js";
 
 /** Announce one committed style change for a layer. Module-private: only
  *  commitStyle is exported, so nobody can announce without reporting a
@@ -49,4 +33,4 @@ const commitStyle = (
   return changed;
 };
 
-export { commitStyle, STYLE_ORIGIN };
+export { commitStyle };

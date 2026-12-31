@@ -10,10 +10,16 @@
 // its payload type. This guard parses the real sources with the TypeScript AST
 // and the injected controls below prove a mismatch is actually reported.
 import { sourceFile } from "./kit/ast.js";
-import { walkFiles } from "./kit/sourceScan.js";
+import {
+  EVENT_MATRIX,
+  type EventDeclaration,
+  collectEventEmits,
+  matrixCoverageProblems,
+} from "./kit/eventMatrix.js";
+import { walkProductionTs } from "./kit/sourceScan.js";
 import { codeOnly } from "./kit/vocabularyScan.js";
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { relative, resolve } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { EVENTS } from "#core/event/index.js";
@@ -326,52 +332,242 @@ it("is not satisfied by the formula quoted in a comment", () => {
   );
 });
 
-/** Every EVENTS key has at least one publisher, and no publisher names an
- *  event outside the dictionary: the dictionary is the one owner table. */
-const ownerProblems = (
+/** Every EVENTS key has at least one real emitter, and every declared matrix
+ *  emitter is a real emit. The old whole-file `EVENTS.X` text scan counted the
+ *  payload arms and the subscriptions too, so a never-emitted event still
+ *  "had a publisher"; the matrix + AST emit scan below is the empirical check. */
+const deadEventProblems = (
   keys: readonly string[],
-  referenced: ReadonlySet<string>,
+  observed: ReadonlyMap<string, ReadonlySet<string>>,
 ): string[] => {
   const problems: string[] = [];
   for (const key of keys) {
-    if (!referenced.has(key)) problems.push(`${key}: event has no publisher`);
-  }
-  for (const name of referenced) {
-    if (!keys.includes(name)) {
-      problems.push(`${name}: publisher names an event that is not in EVENTS`);
+    const files = observed.get(key);
+    if (!files || files.size === 0) {
+      problems.push(`${key}: event has no real emitter`);
     }
   }
   return problems;
 };
 
-describe("event publisher ownership", () => {
-  const referenceScan = (): { keys: string[]; referenced: Set<string> } => {
-    const keys = [...eventDictionary(read(CONST)).keys()];
-    const files = walkFiles(resolve(ROOT, "foliplus/js"), { extensions: [".ts"] });
-    const referenced = new Set<string>();
-    for (const file of files) {
-      for (const match of lf(readFileSync(file, "utf8")).matchAll(
-        /\bEVENTS\.([A-Z_0-9]+)\b/g,
-      )) {
-        referenced.add(match[1]);
+const staleEmitterProblems = (
+  rows: readonly EventDeclaration[],
+  observed: ReadonlyMap<string, ReadonlySet<string>>,
+): string[] => {
+  const problems: string[] = [];
+  for (const row of rows) {
+    for (const emit of row.emitters) {
+      if (!observed.get(row.member)?.has(emit.file)) {
+        problems.push(`${emit.file}: stale ${row.member} emitter (no emit remains)`);
       }
     }
-    return { keys, referenced };
-  };
+  }
+  return problems;
+};
 
-  it("gives every event a publisher and every publisher an event", () => {
-    const { keys, referenced } = referenceScan();
-    expect(keys.length).toBeGreaterThanOrEqual(MIN_EVENTS);
-    expect(referenced.size).toBeGreaterThan(0);
-    expect(ownerProblems(keys, referenced)).toEqual([]);
+const staleEntryProblems = (rows: readonly EventDeclaration[]): string[] => {
+  const problems: string[] = [];
+  for (const row of rows) {
+    if (!new RegExp(`\\b${row.entry.symbol}\\b`).test(read(row.entry.file))) {
+      problems.push(`${row.entry.file}: entry symbol ${row.entry.symbol} not found`);
+    }
+    const verifier = `test/js/guard/${row.verifier}.test.ts`;
+    // The verifier consumes the one matrix (which names the event), so a row
+    // cannot point at a guard that does not read its declaration.
+    if (!/\beventMatrix\b/.test(read(verifier))) {
+      problems.push(`${verifier}: does not consume the event matrix`);
+    }
+  }
+  return problems;
+};
+
+/** The repo-relative path of an absolute production path (forward slashes,
+ *  matching the matrix's `entry.file` spelling). */
+const relOf = (abs: string): string => relative(ROOT, abs).split("\\").join("/");
+
+/** The literal property name of an object-literal element, or null for a
+ *  spread or a computed key (a `[EVENTS.X]` name is not a literal payload key). */
+const literalKeyOf = (prop: ts.ObjectLiteralElementLike): string | null => {
+  const name = prop.name;
+  if (!name) return null;
+  if (ts.isIdentifier(name)) return name.text;
+  if (ts.isStringLiteral(name)) return name.text;
+  return null;
+};
+
+/** Every object literal in one source whose property names include every one
+ *  of `keys`. Shorthand (`{ version }`) and string-literal (`{ "version": x }`)
+ *  names both count; a computed key never names a payload key. */
+const objectsWithKeys = (
+  file: string,
+  src: string,
+  keys: ReadonlySet<string>,
+): readonly { readonly line: number }[] => {
+  const hits: { line: number }[] = [];
+  const sf = parse(file, src);
+  const visit = (node: ts.Node): void => {
+    if (ts.isObjectLiteralExpression(node)) {
+      const names = new Set<string>();
+      for (const prop of node.properties) {
+        const key = literalKeyOf(prop);
+        if (key !== null) names.add(key);
+      }
+      if ([...keys].every(key => names.has(key))) {
+        hits.push({
+          line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1,
+        });
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return hits;
+};
+
+/** The RED axis for a declared `payloadKeys`: every object literal carrying the
+ *  payload-identity keys must be built by the row's authority file. A payload
+ *  identity constructed elsewhere is a divergent object the authority does not
+ *  own, and a row whose authority no longer builds it is a stale declaration.
+ *  Pure over the file list + read so the controls can inject a rogue build.
+ *  Fail-closed: a declaration without the authority build is always reported. */
+const payloadSiteProblems = (
+  rows: readonly EventDeclaration[],
+  files: readonly string[],
+  readFile: (rel: string) => string,
+): string[] => {
+  const problems: string[] = [];
+  for (const row of rows) {
+    if (!row.payloadKeys) continue;
+    if (row.payloadKeys.length === 0) {
+      problems.push(`${row.member}: payloadKeys is empty (vacuity)`);
+      continue;
+    }
+    const keys = new Set(row.payloadKeys);
+    const spelled = row.payloadKeys.map(key => `\\b${key}\\b`);
+    let authorityBuilds = 0;
+    for (const file of files) {
+      const src = lf(readFile(file));
+      // Cheap pre-filter: a file that does not spell every identity key cannot
+      // carry the object; the AST below stays the authority for the real check.
+      if (!spelled.every(pattern => new RegExp(pattern).test(src))) continue;
+      for (const hit of objectsWithKeys(file, src, keys)) {
+        if (file === row.entry.file) authorityBuilds++;
+        else {
+          problems.push(
+            `${file}:${hit.line}: ${row.member} payloadKeys object outside authority`,
+          );
+        }
+      }
+    }
+    if (authorityBuilds === 0) {
+      problems.push(
+        `${row.member}: authority ${row.entry.file} builds no ${row.payloadKeys.join("/")} payload object (stale payloadKeys)`,
+      );
+    }
+  }
+  return problems;
+};
+
+describe("event declaration matrix", () => {
+  const observed = collectEventEmits();
+
+  it("covers every EVENTS member with exactly one matrix row", () => {
+    expect(matrixCoverageProblems(EVENT_MATRIX)).toEqual([]);
   });
 
-  it("RED: an unpublished event and a ghost publisher are reported", () => {
-    expect(ownerProblems(["ORPHAN"], new Set())).toContain(
-      "ORPHAN: event has no publisher",
+  it("gives every event a real emitter (the dead-event check)", () => {
+    const keys = [...eventDictionary(read(CONST)).keys()];
+    expect(keys.length).toBeGreaterThanOrEqual(MIN_EVENTS);
+    expect(observed.size).toBeGreaterThan(0);
+    expect(deadEventProblems(keys, observed)).toEqual([]);
+  });
+
+  it("keeps every declared matrix emitter real (no stale entry)", () => {
+    expect(staleEmitterProblems(EVENT_MATRIX, observed)).toEqual([]);
+  });
+
+  it("keeps every entry symbol present and its verifier referencing the event", () => {
+    expect(staleEntryProblems(EVENT_MATRIX)).toEqual([]);
+  });
+
+  it("RED: a missing or duplicate matrix row is reported", () => {
+    const missing = EVENT_MATRIX.filter(row => row.member !== "LAYER_VIEW_CHANGED");
+    expect(matrixCoverageProblems(missing)).toContain(
+      "LAYER_VIEW_CHANGED: matrix row missing",
     );
-    expect(ownerProblems(["A"], new Set(["A", "GHOST"]))).toContain(
-      "GHOST: publisher names an event that is not in EVENTS",
+    const ghost = [...EVENT_MATRIX, { ...EVENT_MATRIX[0], member: "PROBE_EVENT" }];
+    expect(matrixCoverageProblems(ghost)).toContain(
+      "PROBE_EVENT: matrix row is not an EVENTS member",
+    );
+    const duplicated = [...EVENT_MATRIX, EVENT_MATRIX[0]];
+    expect(matrixCoverageProblems(duplicated)).toContain(
+      `${EVENT_MATRIX[0].member}: matrix row duplicated 2 times`,
+    );
+  });
+
+  it("RED: a dead event and a stale emitter are reported", () => {
+    expect(deadEventProblems(["ORPHAN"], new Map())).toContain(
+      "ORPHAN: event has no real emitter",
+    );
+    const stale = new Map<string, Set<string>>();
+    stale.set(
+      "LAYER_VIEW_CHANGED",
+      new Set(["foliplus/js/core/layer/runtime/viewChange.ts"]),
+    );
+    expect(
+      staleEmitterProblems(
+        EVENT_MATRIX.filter(row => row.member === "LAYER_VIEW_CHANGED"),
+        stale,
+      ),
+    ).toEqual([]);
+    expect(staleEmitterProblems(EVENT_MATRIX, new Map())).toContain(
+      `${EVENT_MATRIX[0].emitters[0].file}: stale ${EVENT_MATRIX[0].member} emitter (no emit remains)`,
+    );
+  });
+
+  it("RED: a deleted entry symbol is reported", () => {
+    const rows = [
+      {
+        ...EVENT_MATRIX[0],
+        entry: { file: EVENT_MATRIX[0].entry.file, symbol: "NOPE" },
+      },
+    ];
+    expect(staleEntryProblems(rows)).toContain(
+      `${EVENT_MATRIX[0].entry.file}: entry symbol NOPE not found`,
+    );
+  });
+
+  it("builds every declared payloadKeys object inside its own authority", () => {
+    // Anti-vacuity: if the matrix stopped declaring payloadKeys, the site scan
+    // below would pass trivially, so the axis itself must be declared.
+    expect(EVENT_MATRIX.some(row => row.payloadKeys)).toBe(true);
+    const files = [...walkProductionTs(resolve(ROOT, "foliplus/js"))].map(relOf);
+    expect(files.length).toBeGreaterThan(400);
+    expect(payloadSiteProblems(EVENT_MATRIX, files, read)).toEqual([]);
+  });
+
+  it("RED: a payloadKeys object built outside the authority is reported", () => {
+    const outside = "foliplus/js/core/layer/runtime/probe.ts";
+    const authority = "foliplus/js/core/layer/runtime/viewChange.ts";
+    const probeRead = (rel: string): string => {
+      if (rel === outside) return "const p = { version: 1, changes: [] };";
+      if (rel === authority) return read(authority);
+      return "";
+    };
+    const rows = EVENT_MATRIX.filter(row => row.member === "LAYER_VIEW_CHANGED");
+    expect(payloadSiteProblems(rows, [outside, authority], probeRead)).toContain(
+      `${outside}:1: LAYER_VIEW_CHANGED payloadKeys object outside authority`,
+    );
+  });
+
+  it("RED: an empty payloadKeys and a vanished authority build are reported", () => {
+    const row = EVENT_MATRIX.find(r => r.member === "LAYER_VIEW_CHANGED")!;
+    expect(payloadSiteProblems([{ ...row, payloadKeys: [] }], [], () => "")).toContain(
+      "LAYER_VIEW_CHANGED: payloadKeys is empty (vacuity)",
+    );
+    const authority = "foliplus/js/core/layer/runtime/viewChange.ts";
+    expect(payloadSiteProblems([row], [authority], () => "")).toContain(
+      `${row.member}: authority ${authority} builds no version/changes payload object (stale payloadKeys)`,
     );
   });
 });

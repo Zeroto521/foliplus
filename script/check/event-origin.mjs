@@ -421,6 +421,14 @@ const propertyAccessEvidence = (node, ctx, seen) => {
         .map(m => declarationEvidence(m, ctx, seen)),
     );
   }
+  // The origin vocabulary is one as-const table (core/event/origin.ts): every
+  // member satisfies EventOrigin by construction (the `satisfies` check keeps
+  // it true), so a reference to EVENT_ORIGIN.<member> is direct evidence even
+  // though the literal lives in another module. This mirrors the ORIGIN_KIND
+  // spelling check above: a vocabulary constant is trusted by name.
+  if (ts.isIdentifier(base) && base.text === "EVENT_ORIGIN") {
+    return { ok: true, literals: [] };
+  }
   if (!ts.isIdentifier(base)) return NO_ORIGIN;
   const decls = ctx.bindings.get(base.text) ?? [];
   return anyOrigin(
