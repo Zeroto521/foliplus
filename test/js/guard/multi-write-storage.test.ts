@@ -2,6 +2,7 @@
 // finds written by two functions is declared with a funnel, a revision gate or
 // a precise exemption; a new second writer has to be audited instead of
 // silently becoming a second source of truth.
+import { asDouble } from "../fixture.js";
 import { storageDeclarationProblems } from "./kit/multiWriteAudit.js";
 import {
   STORAGE_DECLARATIONS,
@@ -292,7 +293,9 @@ describe("declaration hygiene", () => {
   });
 
   it("turns RED when producers are left to prose", () => {
-    const legacy = {
+    // producers left to prose is the defect under test; the stand-in carries
+    // only the fields the audit reads on this path.
+    const legacy = asDouble<StorageDeclaration>({
       file: FIXTURE,
       storage: "this.store",
       disposition: {
@@ -300,7 +303,7 @@ describe("declaration hygiene", () => {
         funnels: ["fill"],
         reason: "fill is the one write path, as the reason enumerates it",
       },
-    } as unknown as StorageDeclaration;
+    });
     expect(problemsFor({ [FIXTURE]: ONE_WRITER }, [legacy])).toContainEqual(
       expect.stringContaining("declare the producer set explicitly"),
     );

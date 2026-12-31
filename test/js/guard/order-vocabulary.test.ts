@@ -1,3 +1,4 @@
+import { asDouble } from "../fixture.js";
 import { sourceFile } from "./kit/ast.js";
 import { walkFiles } from "./kit/sourceScan.js";
 // test/js/guard/order-vocabulary - the order-domain vocabulary is single-sourced
@@ -602,7 +603,7 @@ describe("kind descriptor owns the kind faces", () => {
     for (const kind of Object.values(ORDER_KIND)) {
       expect(
         missingDescriptorFields(
-          ORDER_KIND_DESCRIPTOR[kind] as unknown as Record<string, unknown>,
+          asDouble<Record<string, unknown>>(ORDER_KIND_DESCRIPTOR[kind]),
         ),
         kind,
       ).toEqual([]);
@@ -796,7 +797,7 @@ describe("descriptor faces agree with the resolve projection", () => {
     // resolve/tree projects. Until the follow-up wiring lands, this test is
     // the mechanism that keeps the two from drifting: any change to
     // one side's name/hidden/children answers RED here.
-    const doc = {
+    const doc = asDouble<Parameters<typeof resolveView>[0]>({
       nodes: {
         "folder:overlay:roads": {
           kind: ORDER_KIND.FOLDER,
@@ -822,7 +823,7 @@ describe("descriptor faces agree with the resolve projection", () => {
           rank: "a0",
         },
       },
-    } as unknown as Parameters<typeof resolveView>[0];
+    });
     const view = resolveView(doc, () => true);
     expect(view.rows.length).toBeGreaterThan(0);
     expect(view.branches.length).toBe(2);
