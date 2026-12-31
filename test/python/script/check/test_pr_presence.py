@@ -40,3 +40,60 @@ def test_main_fails_an_undeclared_feat_pr(tmp_path: Path) -> None:
     env = {"GITHUB_EVENT_PATH": str(event), "GITHUB_BASE_REF": "main"}
     assert mod.main(env, lambda base: ["src/a.ts"]) == 1
     assert mod.main(env, lambda base: ["CHANGELOG.md"]) == 0
+
+
+# ── Entry-level rule: a feat/fix PR must carry its own [#N] in Unreleased,
+# not merely touch the file. The check is a pure function so the RED controls
+# inject the changelog text directly.
+UNRELEASED = "## [Unreleased]\n\n### Added\n\n- x ([#41](u))\n"
+UNRELEASED_WITH_42 = "## [Unreleased]\n\n### Added\n\n- x ([#42](u))\n"
+RELEASED_WITH_42 = "## [0.5.0]\n\n- x ([#42](u))\n"
+
+
+def test_feat_pr_without_its_own_entry_is_a_problem() -> None:
+    assert (
+        mod.presence_problems("feat(x): y", "body", ["CHANGELOG.md"], UNRELEASED, 42)
+        != []
+    )
+    assert (
+        mod.presence_problems("fix(x): y", "body", ["CHANGELOG.md"], UNRELEASED, 42)
+        != []
+    )
+
+
+def test_feat_pr_with_its_own_entry_is_accepted() -> None:
+    assert (
+        mod.presence_problems(
+            "feat(x): y", "body", ["CHANGELOG.md"], UNRELEASED_WITH_42, 42
+        )
+        == []
+    )
+
+
+def test_docs_and_refactor_are_exempt_from_the_entry_rule() -> None:
+    assert mod.presence_problems("docs(x): y", "body", [], UNRELEASED, 42) == []
+    assert mod.presence_problems("refactor(x): y", "body", [], UNRELEASED, 42) == []
+    assert mod.presence_problems("chore(x): y", "body", [], UNRELEASED, 42) == []
+
+
+def test_an_entry_outside_unreleased_does_not_count() -> None:
+    assert (
+        mod.presence_problems(
+            "fix(x): y", "body", ["CHANGELOG.md"], RELEASED_WITH_42, 42
+        )
+        != []
+    )
+
+
+def test_changelog_has_entry_is_pure() -> None:
+    assert mod.changelog_has_entry(UNRELEASED_WITH_42, 42) is True
+    assert mod.changelog_has_entry(UNRELEASED, 42) is False
+    assert mod.changelog_has_entry(RELEASED_WITH_42, 42) is False
+    assert mod.changelog_has_entry("no headings", 42) is False
+
+
+def test_the_message_names_its_own_entry() -> None:
+    [problem] = mod.presence_problems(
+        "fix(x): y", "body", ["CHANGELOG.md"], UNRELEASED, 42
+    )
+    assert "#42" in problem and "Unreleased" in problem
