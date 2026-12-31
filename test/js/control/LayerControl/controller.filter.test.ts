@@ -43,7 +43,7 @@ it("routes the injected generic filterSetter through setLayerFilter", () => {
     intentStore: makeStore(),
     colorSurface: {},
     currentColor: "#000000",
-    dropPersistedLayerState: vi.fn(),
+    deletePersistedLayerState: vi.fn(),
     saveState: vi.fn(),
     syncToggleAll: vi.fn(),
     syncNoBasemap: vi.fn(),

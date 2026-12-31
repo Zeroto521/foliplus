@@ -12,6 +12,7 @@ import {
 import { LABEL_PANE_PREFIX } from "#core/layer/index.js";
 import { COMPONENTS, identityOf } from "#core/lifecycle/index.js";
 import { scopedStorageKey } from "#platform/storage.js";
+import { STATE } from "#ui/index.js";
 
 /** Per-format descriptor. */
 interface FormatSpec {
@@ -82,7 +83,7 @@ const CLASSES = {
   LOCKED: "foliplus-locked",
   CONFIRM: "foliplus-confirm",
   CANCEL: "foliplus-cancel",
-  DRAGGING: "foliplus-is-dragging",
+  DRAGGING: STATE.DRAGGING,
 };
 
 const SVG_NS = "http://www.w3.org/2000/svg";

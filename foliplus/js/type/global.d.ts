@@ -61,7 +61,7 @@ type Turf = {
   circle: (
     coord: [number, number],
     radius: number,
-    options: { steps?: number; units?: "kilometers" },
+    opts: { steps?: number; units?: "kilometers" },
   ) => GeoJSON.Feature<GeoJSON.Polygon>;
 };
 

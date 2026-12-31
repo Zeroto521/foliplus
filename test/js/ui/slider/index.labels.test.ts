@@ -91,7 +91,7 @@ describe("Slider width-adaptive end numbers", () => {
     expect(maxEl.classList.contains(SLIDER_CLASS.VALUE_EDGE)).toBe(true);
     // The stylesheet keys on the literal token: asserting only through the
     // constant would stay green if the constant itself drifted from the CSS.
-    expect(maxEl.classList.contains("is-edge")).toBe(true);
+    expect(maxEl.classList.contains("foliplus-is-edge")).toBe(true);
   });
 
   it("centers a narrow min and clamps a long max", () => {

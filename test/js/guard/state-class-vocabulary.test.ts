@@ -13,23 +13,26 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import { DROPDOWN_CLASS } from "#ui/className/dropdown.js";
+import { FORM_CLASS } from "#ui/className/form.js";
+import { PANEL_CLASS } from "#ui/className/panel.js";
+import { SLIDER_CLASS } from "#ui/className/slider.js";
+import { STATE } from "#ui/className/state.js";
 
 const REPO = process.cwd();
 
-type Token = "is-on" | "loading" | "visible";
-const TOKENS: Token[] = ["is-on", "loading", "visible"];
+// The shared state classes were unified into the STATE table (ui/className/state):
+// slider/form bare is-* tokens and the LocateControl bare `loading` moved to
+// STATE.*, so they are no longer bare tokens. `visible` (core/leaflet del icon)
+// is the one bare state token still awaiting unification; it stays tracked here
+// until its own item lands.
+type Token = "visible";
+const TOKENS: Token[] = ["visible"];
 const OWNERS: Record<Token, string> = {
-  "is-on": "foliplus/js/ui/className/slider.ts",
-  loading: "foliplus/js/control/LocateControl/const.ts",
   visible: "foliplus/js/core/leaflet/deliconClassName.ts",
 };
 // CSS parity: the owner token must still be the literal the selector keys on.
 const CSS: Record<Token, { file: string; selector: string }> = {
-  "is-on": {
-    file: "foliplus/css/common/slider.css",
-    selector: ".foliplus-slider-bubble.is-on",
-  },
-  loading: { file: "foliplus/css/control/LocateControl.css", selector: "&.loading" },
   visible: { file: "foliplus/css/common/icon.css", selector: "&.visible" },
 };
 
@@ -212,6 +215,34 @@ describe("state-class vocabulary", () => {
     expect(collect(REPO)).toEqual([]);
   });
 
+  // The STATE table is the single source for the shared state classes: every
+  // value is foliplus-is-<state>, and the className / control const tables
+  // reference STATE rather than re-spelling a literal. A hardcoded value or a
+  // key drift here is a compile-time type error only if the value is typed;
+  // these equality pins catch a value-level drift either way.
+  it("STATE is the single source for every shared state-class value", () => {
+    expect(
+      Object.values(STATE).every(value => /^foliplus-is-[a-z0-9-]+$/.test(value)),
+    ).toBe(true);
+    expect(new Set(Object.values(STATE)).size).toBe(Object.keys(STATE).length);
+    // Panel shell state.
+    expect(PANEL_CLASS.PINNED).toBe(STATE.PINNED);
+    expect(PANEL_CLASS.COLLAPSED).toBe(STATE.COLLAPSED);
+    expect(PANEL_CLASS.EXPANDED).toBe(STATE.EXPANDED);
+    expect(PANEL_CLASS.ACTIVE).toBe(STATE.ACTIVE);
+    // Form number-edit state.
+    expect(FORM_CLASS.NUMBER_EDITING).toBe(STATE.EDITING);
+    // Slider states.
+    expect(SLIDER_CLASS.VALUE_EDGE).toBe(STATE.VALUE_EDGE);
+    expect(SLIDER_CLASS.ON).toBe(STATE.ON);
+    expect(SLIDER_CLASS.DRAGGING).toBe(STATE.DRAGGING);
+    expect(SLIDER_CLASS.CAN_PAN).toBe(STATE.CAN_PAN);
+    expect(SLIDER_CLASS.IS_PANNING).toBe(STATE.PANNING);
+    expect(SLIDER_CLASS.DISABLED).toBe(STATE.DISABLED);
+    // Dropdown selected state.
+    expect(DROPDOWN_CLASS.SELECTED).toBe(STATE.SELECTED);
+  });
+
   // The browser snippets that still write a state token directly. Six of the
   // nine hits seen before the rules were narrowed were over-matches:
   // `classList.contains` is a read and `foliplus-dropdown-open` is a
@@ -275,11 +306,11 @@ describe("state-class vocabulary", () => {
       const dir = join(root, "foliplus", "js", "control", "X");
       mkdirSync(dir, { recursive: true });
       const file = join(dir, "ui.ts");
-      writeFileSync(file, 'el.classList.contains("loading");');
+      writeFileSync(file, 'el.classList.contains("visible");');
       expect(collect(root)).toEqual([]);
-      writeFileSync(file, 'el.classList.add("loading");');
+      writeFileSync(file, 'el.classList.add("visible");');
       expect(collect(root)).toEqual([
-        'foliplus/js/control/X/ui.ts:1: bare "loading" class write via classList.add',
+        'foliplus/js/control/X/ui.ts:1: bare "visible" class write via classList.add',
       ]);
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -295,22 +326,20 @@ describe("state-class vocabulary", () => {
         join(dir, "ui.ts"),
         [
           'const el = document.createElement("div");',
-          'el.classList.add("is-on");',
-          "el.className = `ready ${prefix} loading`;",
-          'const proxy = { class: "visible", other: "loading" };',
-          'el.setAttribute("class", "loading");',
-          'const alias = "is-on"; el.classList.toggle(alias);',
-          'el.querySelector(".foliplus-layer-more-menu.loading");',
-          'const url = "https://example.test/loading";',
+          'el.classList.add("visible");',
+          "el.className = `ready ${prefix} visible`;",
+          'const proxy = { class: "visible", other: "visible" };',
+          'el.setAttribute("class", "visible");',
+          'const alias = "visible"; el.classList.toggle(alias);',
+          'el.querySelector(".foliplus-layer-more-menu.visible");',
+          'const url = "https://example.test/visible";',
           '// el.classList.add("visible");',
         ].join("\n"),
       );
       const hits = collect(root);
-      expect(hits.filter(hit => hit.includes('"is-on"'))).toHaveLength(2);
-      expect(hits.filter(hit => hit.includes('"loading"'))).toHaveLength(2);
-      expect(hits.filter(hit => hit.includes('"visible"'))).toHaveLength(1);
+      expect(hits.filter(hit => hit.includes('"visible"'))).toHaveLength(5);
       expect(
-        hits.filter(hit => hit.includes('selector reads ".loading"')),
+        hits.filter(hit => hit.includes('selector reads ".visible"')),
       ).toHaveLength(1);
       expect(hits.some(hit => hit.includes("https"))).toBe(false);
     } finally {
@@ -323,7 +352,7 @@ describe("state-class vocabulary", () => {
     try {
       const dir = join(root, "test", "js", "browser", "filter");
       mkdirSync(dir, { recursive: true });
-      writeFileSync(join(dir, "probe.js"), 'el.classList.add("loading");\n');
+      writeFileSync(join(dir, "probe.js"), 'el.classList.add("visible");\n');
       expect(
         collect(root, "test/js/browser", /\.js$/, false, false, ".js"),
       ).toHaveLength(1);

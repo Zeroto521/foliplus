@@ -68,7 +68,7 @@ describe("LayerUI style panel — zoom range", () => {
    *  parked node may precede the live one in DOM order, so a bare
    *  querySelector could read a fading node's text instead of the live one. */
   const bubbleOf = (): HTMLElement | null =>
-    document.querySelector(".foliplus-slider-bubble.is-on") ??
+    document.querySelector(".foliplus-slider-bubble.foliplus-is-on") ??
     document.querySelector(".foliplus-slider-bubble");
 
   it("renders the zoom-range row for a pane-capable layer", () => {
@@ -420,7 +420,7 @@ describe("LayerUI style panel — zoom range", () => {
 
     // Blur is the release path.
     thumb.blur();
-    expect(bubble!.classList.contains("is-on")).toBe(false);
+    expect(bubble!.classList.contains("foliplus-is-on")).toBe(false);
   });
 
   it("a single-level map yields a zero percentage rather than NaN", () => {
@@ -468,10 +468,10 @@ describe("LayerUI style panel — zoom range", () => {
     const bubble = bubbleOf()!;
     expect(bubble).not.toBeNull();
     expect(bubble.textContent).toBe("10");
-    expect(bubble.classList.contains("is-on")).toBe(true);
+    expect(bubble.classList.contains("foliplus-is-on")).toBe(true);
 
     thumb.blur();
-    expect(bubble.classList.contains("is-on")).toBe(false);
+    expect(bubble.classList.contains("foliplus-is-on")).toBe(false);
   });
 
   it("OOR state marks the row when current zoom is outside range", () => {

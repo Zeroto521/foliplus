@@ -12,7 +12,7 @@
  */
 import type { RailRow } from "./railState.js";
 import { ROW_KIND, type RowKind, rowKindOf } from "./railVocabulary.js";
-import { rolesWithHeader } from "./rolesWithHeader.js";
+import { roleHasHeader } from "./rolesWithHeader.js";
 import type { RowCell } from "./rowView.js";
 import {
   type FolderView,
@@ -86,7 +86,7 @@ interface RowModel extends Pick<RailRow, "depth" | "parentKey" | "isLastSibling"
   /** True for the fold of a role/folder row; always false for a layer row. */
   readonly folded: boolean;
   /** Hidden because an ancestor is folded (the GROUP_FOLDED class). */
-  readonly hiddenByAncestor: boolean;
+  readonly isHiddenByAncestor: boolean;
   /** aria-expanded for fold-bearing rows, null for leaf rows. */
   readonly ariaExpanded: boolean | null;
   /** The layout entry this row BELONGS to: a branch's own key, its members'
@@ -131,7 +131,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
     return () => ({ kind, ...countsOf({ kind, role, key }) });
   };
   const emitRoleModel = (role: LayerRole): void => {
-    if (seenRoles.has(role) || !rolesWithHeader(gateInput, role)) return;
+    if (seenRoles.has(role) || !roleHasHeader(gateInput, role)) return;
     seenRoles.add(role);
     const roleFolded = effectiveRoleFolded(
       input.fold.intentRoles,
@@ -147,7 +147,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
       isLastSibling: true,
       role,
       folded: roleFolded,
-      hiddenByAncestor: false,
+      isHiddenByAncestor: false,
       ariaExpanded: !roleFolded,
       entryKey: null,
       paint: paintOfCount(ROW_KIND.ROLE, role, null),
@@ -167,7 +167,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
           role,
           layer: entry.layer,
           folded: false,
-          hiddenByAncestor: roleFolded,
+          isHiddenByAncestor: roleFolded,
           ariaExpanded: null,
           entryKey: rootLayerEntry(entry.layer.id),
           paint: paintOfLayer(entry.layer),
@@ -191,7 +191,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
         role,
         entry,
         folded: branchFolded,
-        hiddenByAncestor: roleFolded,
+        isHiddenByAncestor: roleFolded,
         ariaExpanded: !branchFolded,
         entryKey: entry.key,
         paint: paintOfCount(ROW_KIND.FOLDER, role, entry.key),
@@ -211,7 +211,7 @@ const buildRowsModel = (input: RowsModelInput): RowModel[] => {
           role,
           layer: member,
           folded: false,
-          hiddenByAncestor: roleFolded || branchFolded,
+          isHiddenByAncestor: roleFolded || branchFolded,
           ariaExpanded: null,
           entryKey: branchEntryKey,
           paint: paintOfLayer(member),

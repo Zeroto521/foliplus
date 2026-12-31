@@ -17,7 +17,7 @@
 // A node with `setStyle` alone is not a carrier (L.GeoJSON owns one too),
 // so walks below descend `eachLayer` first and treat a setter as a leaf.
 import type { LayerUI } from "../surface.js";
-import { isColorBasemap, paintsPerFeatureFill } from "./fillAuthor.js";
+import { isColorBasemap, isPerFeatureFill } from "./fillAuthor.js";
 import { EVENTS, EVENT_ORIGIN, type EventOrigin } from "#core/event/index.js";
 import {
   DIM,
@@ -259,7 +259,7 @@ const isDerivationNeeded = (ui: LayerUI, layerId: string, face: StyleFace): bool
   // the author stroke as a user override on a uniform layer (border.apply
   // deriveSolidBase contract, locked by 20 border tests).
   void face;
-  return paintsPerFeatureFill(ui, layerId);
+  return isPerFeatureFill(ui, layerId);
 };
 
 /** The derived base color for the solid mode, or undefined when the layer

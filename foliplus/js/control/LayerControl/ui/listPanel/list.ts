@@ -18,7 +18,7 @@ import {
 import { flushRailState, markRailRowsDirty, syncRailState } from "./railAdapter.js";
 /* istanbul ignore next -- import line, not an executable statement. */
 import { ROW_KEY_PREFIX, ROW_KIND } from "./railVocabulary.js";
-import { rolesWithHeader } from "./rolesWithHeader.js";
+import { roleHasHeader } from "./rolesWithHeader.js";
 /* istanbul ignore next -- import line, not an executable statement. */
 import { buildRowFrame, commitRowFrame, publishRowFrame } from "./rowFrame.js";
 /* istanbul ignore next -- type-only import, not an executable statement. */
@@ -508,7 +508,7 @@ const refreshTreeConnectors = (ui: LayerUI): void => {
 
 /** Adapt the shared gate once; a stub surface may carry no layout at all. */
 const hasHeader = (ui: LayerUI, role: string): boolean =>
-  rolesWithHeader(
+  roleHasHeader(
     { layers: ui.c.layers, folderView: ui.c.folderView },
     role as LayerRole,
   );
@@ -561,7 +561,7 @@ const repaintRowContent = (ui: LayerUI, layers?: ReadonlySet<string>): void => {
 
 /** The role header's label key: the base role names the basemap section, every
  *  other role the data-layer section. One definition for both row builders. */
-const roleLabel = (role: string): string =>
+const roleLabelKey = (role: string): string =>
   role === ROLE.BASE ? "base_map_label" : "data_layer_label";
 
 const displayEntries = (
@@ -599,7 +599,7 @@ const renderInitialList = (ui: LayerUI) => {
     // row of the role: the header used to compute its own copy, so a single
     // render walked the registry twice per role.
     const aggregates = roleAggregates(ui, role);
-    frag.appendChild(renderToggleAllRow(ui, role, roleLabel(role), aggregates));
+    frag.appendChild(renderToggleAllRow(ui, role, roleLabelKey(role), aggregates));
     const roleFolded = readRoleFold(ui.listPanel, role);
     for (const entry of displayEntries(ui, role, view)) {
       if (entry.kind === ORDER_KIND.FOLDER) {
@@ -697,13 +697,13 @@ const createRowNode = (
     return renderToggleAllRow(
       ui,
       row.role,
-      roleLabel(row.role),
+      roleLabelKey(row.role),
       roleAggregates(ui, row.role),
     );
   }
   if (row.kind === ROW_KIND.LAYER && row.layer) {
     const node = renderLayerItem(ui, row.layer, view);
-    if (row.hiddenByAncestor) node.classList.add(CONST.CLASSES.GROUP_FOLDED);
+    if (row.isHiddenByAncestor) node.classList.add(CONST.CLASSES.GROUP_FOLDED);
     return node;
   }
   /* istanbul ignore else -- the frame is built from a folder entry; a folder row without a keyed entry is rejected by buildRowsModel. */
@@ -718,7 +718,7 @@ const createRowNode = (
       aggregates.folders.get(row.entry.key) ?? { total: 0, on: 0 },
     );
     /* istanbul ignore next -- only a folded role/folder produces hidden folder rows; the visible insert path is the common case. */
-    if (row.hiddenByAncestor) node.classList.add(CONST.CLASSES.GROUP_FOLDED);
+    if (row.isHiddenByAncestor) node.classList.add(CONST.CLASSES.GROUP_FOLDED);
     return node;
   }
   return null;

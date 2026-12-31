@@ -26,7 +26,7 @@ export let portalBubble: HTMLElement | null = null;
 export const keepBubble = (): void => {
   const bubble = document.querySelector<HTMLElement>(".foliplus-slider-bubble");
   if (bubble) portalBubble = bubble;
-  portalBubble?.classList.remove("is-on");
+  portalBubble?.classList.remove("foliplus-is-on");
   if (portalBubble) portalBubble.hidden = true;
   portalBubble?.remove();
 };

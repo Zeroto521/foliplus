@@ -56,7 +56,7 @@ import { intentVisibleOf } from "./projection.js";
 import type { ScopeSubscription } from "./scope.js";
 import {
   applyIntentState,
-  dropPersistedLayerState,
+  deletePersistedLayerState,
   loadPersistedState,
   saveFoldState,
   saveNamesState,
@@ -401,8 +401,8 @@ class LayerUI implements LayerUISurface {
     }
     return moved;
   }
-  dropPersistedLayerState(layerId: string) {
-    return dropPersistedLayerState(this, layerId);
+  deletePersistedLayerState(layerId: string) {
+    return deletePersistedLayerState(this, layerId);
   }
   saveNamesState() {
     return saveNamesState(this);

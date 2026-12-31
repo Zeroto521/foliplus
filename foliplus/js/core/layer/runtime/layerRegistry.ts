@@ -20,9 +20,9 @@ const log = createLogger("LayerRegistry");
  *  `insertAt` may append at `items.length`. Without this
  *  the splice coerces (`"1"`, `2.5`, `NaN`) or writes past the end, and the
  *  ordering backstop would be the thing corrupting the order. */
-const assertIndex = (method: string, idx: number, max: number): void => {
-  if (!Number.isInteger(idx) || idx < 0 || idx > max) {
-    throw new Error(log.msg(`${method}: index ${String(idx)} is outside 0..${max}`));
+const assertIndex = (method: string, index: number, max: number): void => {
+  if (!Number.isInteger(index) || index < 0 || index > max) {
+    throw new Error(log.msg(`${method}: index ${String(index)} is outside 0..${max}`));
   }
 };
 
@@ -456,16 +456,17 @@ class LayerRegistry {
     }
   }
 
-  /** Enforce the overlay-before-base partition at the write edge. `idx` is
+  /** Enforce the overlay-before-base partition at the write edge. `index` is
    *  the insertion position in `0..items.length`; a base may land at or after
    *  the base role's start, an overlay only before it. */
-  private assertPlacement(method: string, layerInfo: LayerRecord, idx: number): void {
+  private assertPlacement(method: string, layerInfo: LayerRecord, index: number): void {
     const firstBase = this.baseBlockStart();
-    const valid = layerInfo.role === ROLE.BASE ? idx >= firstBase : idx <= firstBase;
+    const valid =
+      layerInfo.role === ROLE.BASE ? index >= firstBase : index <= firstBase;
     if (!valid) {
       throw new Error(
         log.msg(
-          `${method}: cannot insert ${layerInfo.role} layer "${layerInfo.id}" at ${idx} — the base role starts at ${firstBase}`,
+          `${method}: cannot insert ${layerInfo.role} layer "${layerInfo.id}" at ${index} — the base role starts at ${firstBase}`,
         ),
       );
     }
@@ -503,8 +504,8 @@ class LayerRegistry {
         ),
       );
     }
-    const idx = this.list.indexOf(existing);
-    if (idx === -1) {
+    const index = this.list.indexOf(existing);
+    if (index === -1) {
       // The id and the list disagree (a lost delete, a bad replace). The list
       // is the truth: rebuild the derived state from it first, then re-apply
       // this upsert against the rebuilt registry, never against the ghost.
@@ -525,7 +526,7 @@ class LayerRegistry {
     // An in-place swap keeps the slot and cannot change the role (the gate
     // above), so the commit re-derives the same order and boundary.
     const next = this.list.slice();
-    next[idx] = layerInfo;
+    next[index] = layerInfo;
     this.commitItems(next);
     return layerInfo;
   }
@@ -546,16 +547,16 @@ class LayerRegistry {
     return layerInfo;
   }
 
-  /** Insert before the given index (used for new base layers). `idx` may be
+  /** Insert before the given index (used for new base layers). `index` may be
    *  `items.length` (append); anything else is refused by `assertIndex`.
    *  The placement gate keeps the overlay/base partition intact, and an id
    *  already in the registry is refused — updates belong to `upsert`. */
-  insertAt(layerInfo: LayerRecord, idx: number): LayerRecord {
+  insertAt(layerInfo: LayerRecord, index: number): LayerRecord {
     this.assertNewId("insertAt", layerInfo.id);
-    assertIndex("insertAt", idx, this.list.length);
-    this.assertPlacement("insertAt", layerInfo, idx);
+    assertIndex("insertAt", index, this.list.length);
+    this.assertPlacement("insertAt", layerInfo, index);
     const next = this.list.slice();
-    next.splice(idx, 0, layerInfo);
+    next.splice(index, 0, layerInfo);
     this.commitItems(next);
     return layerInfo;
   }
@@ -563,14 +564,14 @@ class LayerRegistry {
   remove(id: string): LayerRecord | null {
     const layerInfo = this.byId.get(id);
     if (!layerInfo) return null;
-    const idx = this.list.indexOf(layerInfo);
-    if (idx === -1) {
+    const index = this.list.indexOf(layerInfo);
+    if (index === -1) {
       // Index-only entry: the list is the truth, so one commit drops it.
       this.commitItems(this.list);
       return layerInfo;
     }
     const next = this.list.slice();
-    next.splice(idx, 1);
+    next.splice(index, 1);
     this.commitItems(next);
     return layerInfo;
   }
@@ -581,8 +582,8 @@ class LayerRegistry {
   moveToFront(id: string): LayerRecord | null {
     const layerInfo = this.byId.get(id);
     if (!layerInfo) return null;
-    const idx = this.list.indexOf(layerInfo);
-    if (idx <= 0) return layerInfo;
+    const index = this.list.indexOf(layerInfo);
+    if (index <= 0) return layerInfo;
     if (layerInfo.role === ROLE.BASE) {
       throw new Error(
         log.msg(
@@ -591,7 +592,7 @@ class LayerRegistry {
       );
     }
     const next = this.list.slice();
-    const [moved] = next.splice(idx, 1);
+    const [moved] = next.splice(index, 1);
     next.unshift(moved);
     // The moved overlay may have sat after the base role (registration order),
     // so the commit must re-derive the boundary, not assume it moved by zero.

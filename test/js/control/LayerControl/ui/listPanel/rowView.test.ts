@@ -30,7 +30,7 @@ const cell = (over: Partial<RowCell> = {}): RowCell => ({
   id: "a",
   name: "A",
   isChecked: true,
-  shown: true,
+  isShown: true,
   countText: "",
   typeSvg: "<svg />",
   typeLabel: "polygon",
@@ -81,18 +81,18 @@ describe("writeRoleCount", () => {
 
 describe("rowView (pure projection)", () => {
   it("falls back through the title chain for filtered and unfiltered cells", () => {
-    expect(rowView(cell({ filtered: true, filterTitle: "2 / 3" }), LABELS).title).toBe(
-      "2 / 3",
-    );
+    expect(
+      rowView(cell({ isFiltered: true, filterTitle: "2 / 3" }), LABELS).title,
+    ).toBe("2 / 3");
     expect(
       rowView(
-        cell({ filtered: true, filterTitle: undefined, titleTypeLabel: "Point" }),
+        cell({ isFiltered: true, filterTitle: undefined, titleTypeLabel: "Point" }),
         LABELS,
       ).title,
     ).toBe("Point");
     expect(
       rowView(
-        cell({ filtered: true, filterTitle: undefined, titleTypeLabel: undefined }),
+        cell({ isFiltered: true, filterTitle: undefined, titleTypeLabel: undefined }),
         LABELS,
       ).title,
     ).toBe("polygon");
@@ -113,9 +113,9 @@ describe("rowView (pure projection)", () => {
     [false, true, false, "Select"],
     [false, false, false, "Select"],
   ])(
-    "checked=%s shown=%s -> active=%s, tooltip=%s",
-    (checked, shown, active, title) => {
-      const view = rowView(cell({ isChecked: checked, shown }), LABELS);
+    "checked=%s isShown=%s -> active=%s, tooltip=%s",
+    (checked, isShown, active, title) => {
+      const view = rowView(cell({ isChecked: checked, isShown }), LABELS);
       expect(view.active).toBe(active);
       expect(view.isChecked).toBe(checked);
       expect(view.checkboxTitle).toBe(title);
@@ -126,10 +126,14 @@ describe("rowView (pure projection)", () => {
     // The highlight is the checkbox's own decoration. A layer the policy is
     // hiding (out of its stored zoom range) must not read as unchecked, or the
     // row would claim the user hid a layer they never touched. The policy's
-    // decision still travels on the cell as `shown`; the out-of-range state
+    // decision still travels on the cell as `isShown`; the out-of-range state
     // itself is signalled in the style panel.
-    expect(rowView(cell({ isChecked: true, shown: false }), LABELS).active).toBe(true);
-    expect(rowView(cell({ isChecked: false, shown: true }), LABELS).active).toBe(false);
+    expect(rowView(cell({ isChecked: true, isShown: false }), LABELS).active).toBe(
+      true,
+    );
+    expect(rowView(cell({ isChecked: false, isShown: true }), LABELS).active).toBe(
+      false,
+    );
   });
 
   it("titles the row as count + type, or the type alone", () => {
@@ -225,10 +229,10 @@ describe("buildRowCell + applyRowView (one writer per row)", () => {
     // The policy removed the layer from the map, but the row still reads as
     // checked: the highlight is the checkbox's own decoration, so a layer the
     // policy hid cannot look like one the user hid. The policy fact survives on
-    // the cell as `shown` for the color-basemap fallback; nothing paints it on
+    // the cell as `isShown` for the color-basemap fallback; nothing paints it on
     // the row itself.
     expect(cellInfo.isChecked).toBe(true);
-    expect(cellInfo.shown).toBe(false);
+    expect(cellInfo.isShown).toBe(false);
     expect(map.removeLayer).toHaveBeenCalledWith(layerInfo.layer);
 
     const item = findItem(ui, "overlay1");
@@ -247,7 +251,7 @@ describe("buildRowCell + applyRowView (one writer per row)", () => {
     ui.focusController.focusingLayerId = "overlay1";
     const cellInfo = buildRowCell(ui, overlay(ui));
     expect(cellInfo.isChecked).toBe(true);
-    expect(cellInfo.shown).toBe(true);
+    expect(cellInfo.isShown).toBe(true);
   });
 
   it("stays shown while the zoom is inside the stored range", () => {
@@ -257,7 +261,7 @@ describe("buildRowCell + applyRowView (one writer per row)", () => {
     });
     const cellInfo = buildRowCell(ui, overlay(ui));
     expect(cellInfo.isChecked).toBe(true);
-    expect(cellInfo.shown).toBe(true);
+    expect(cellInfo.isShown).toBe(true);
     const item = findItem(ui, "overlay1");
     expect(box(item).checked).toBe(true);
     expect(item.classList.contains(CONST.CLASSES.ACTIVE)).toBe(true);
@@ -276,7 +280,7 @@ describe("buildRowCell + applyRowView (one writer per row)", () => {
 
     ui.applyVisibility("overlay1", true);
     expect(buildRowCell(ui, layerInfo).isChecked).toBe(true);
-    expect(buildRowCell(ui, layerInfo).shown).toBe(true);
+    expect(buildRowCell(ui, layerInfo).isShown).toBe(true);
     expect(box(item).checked).toBe(true);
     expect(item.classList.contains(CONST.CLASSES.ACTIVE)).toBe(true);
   });
@@ -411,7 +415,7 @@ describe("applyRowView (the single DOM write point)", () => {
   it("updates the other fields when the row is missing one decoration", () => {
     const el = document.createElement("div");
     el.innerHTML = `<span class="${CONST.CLASSES.COUNT_COL}"></span>`;
-    applyRowView(ui, el, cell({ countText: "9", isChecked: false, shown: true }));
+    applyRowView(ui, el, cell({ countText: "9", isChecked: false, isShown: true }));
     expect(el.querySelector<HTMLElement>(CONST.SEL.COUNT_COL)!.textContent).toBe("9");
     expect(el.classList.contains(CONST.CLASSES.ACTIVE)).toBe(false);
     expect(el.getAttribute(CONST.DATA.TITLE)).toBe("polygon");
@@ -453,7 +457,11 @@ describe("applyRowView (the single DOM write point)", () => {
     applyRowView(
       ui,
       el,
-      cell({ name: "Alpha", filtered: true, filterTitle: "2 / 3 filtered · polygon" }),
+      cell({
+        name: "Alpha",
+        isFiltered: true,
+        filterTitle: "2 / 3 filtered · polygon",
+      }),
     );
     expect(count.title).toBe("2 / 3 filtered · polygon");
     expect(el.title).toBe("2 / 3 filtered · polygon");
@@ -500,7 +508,7 @@ describe("applyRowView (the single DOM write point)", () => {
     const info = { id: "x", layer: { options: {} } } as LayerRecord;
     const result = buildRowCell(bare, info);
     expect(result.isChecked).toBe(true);
-    expect(result.shown).toBe(true);
+    expect(result.isShown).toBe(true);
   });
 });
 

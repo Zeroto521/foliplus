@@ -2,7 +2,7 @@
 //
 // Only content changes (add/remove/replace features) and visibility-input changes
 // bump a scope. Valid inputs include the applyOrder order/layout change
-// (control/LayerControl/controller.ts:1095-1098) and dropPersistedLayerState
+// (control/LayerControl/controller.ts:1095-1098) and deletePersistedLayerState
 // (ui/state.ts:261); style-only changes never bump. There is exactly one scope
 // family: one layer scope per layer id. The layer scope shares the order
 // document's layer key prefix; it is not a second vocabulary. A scope outside

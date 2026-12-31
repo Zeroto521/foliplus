@@ -78,7 +78,7 @@ describe("buildRowsModel", () => {
       false,
       false,
     ]);
-    expect(model.map(row => row.hiddenByAncestor)).toEqual([
+    expect(model.map(row => row.isHiddenByAncestor)).toEqual([
       false,
       false,
       false,
@@ -131,9 +131,9 @@ describe("buildRowsModel", () => {
     expect(model.find(row => row.key === "folder:overlay:roads")).toMatchObject({
       folded: false,
       ariaExpanded: true,
-      hiddenByAncestor: true,
+      isHiddenByAncestor: true,
     });
-    expect(model.find(row => row.key === "layer:m")?.hiddenByAncestor).toBe(true);
+    expect(model.find(row => row.key === "layer:m")?.isHiddenByAncestor).toBe(true);
   });
 
   it("propagates an effective folder fold to its members", () => {
@@ -163,9 +163,9 @@ describe("buildRowsModel", () => {
     const model = buildRowsModel(input);
     expect(model.find(row => row.key === "folder:overlay:roads")).toMatchObject({
       folded: true,
-      hiddenByAncestor: false,
+      isHiddenByAncestor: false,
     });
-    expect(model.find(row => row.key === "layer:m")?.hiddenByAncestor).toBe(true);
+    expect(model.find(row => row.key === "layer:m")?.isHiddenByAncestor).toBe(true);
   });
 
   it("tolerates a role with no entry list", () => {

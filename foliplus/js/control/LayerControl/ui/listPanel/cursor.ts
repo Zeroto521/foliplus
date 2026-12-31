@@ -149,20 +149,20 @@ const restoreCursor = (ui: LayerUI, ref: CursorRef): void => {
     return;
   }
   const items = getNavigableItems(ui);
-  let idx = rowByRef(items, ref);
-  if (idx !== -1 && foldedAwayOf(ui, items[idx])) {
+  let index = rowByRef(items, ref);
+  if (index !== -1 && foldedAwayOf(ui, items[index])) {
     // A layer row carries its role in data-layer-type; a folder row carries it
     // in data-role. Both fall back to the same role header.
     const role =
-      items[idx].getAttribute(CONST.DATA.LAYER_TYPE) ??
-      items[idx].getAttribute(CONST.DATA.ROLE);
-    idx = items.findIndex(
+      items[index].getAttribute(CONST.DATA.LAYER_TYPE) ??
+      items[index].getAttribute(CONST.DATA.ROLE);
+    index = items.findIndex(
       el =>
         el.classList.contains(CONST.CLASSES.TOGGLE_ALL) &&
         el.getAttribute(CONST.DATA.ROLE) === role,
     );
   }
-  if (idx !== -1) setActiveItem(ui, idx);
+  if (index !== -1) setActiveItem(ui, index);
   else clearActiveItem(ui);
 };
 
@@ -186,8 +186,8 @@ const reconcileCursorByIdentity = (ui: LayerUI, ref: CursorRef): void => {
     return;
   }
   const items = getNavigableItems(ui);
-  const idx = rowByRef(items, ref);
-  if (idx === -1) {
+  const index = rowByRef(items, ref);
+  if (index === -1) {
     clearActiveItem(ui);
     return;
   }
@@ -195,7 +195,7 @@ const reconcileCursorByIdentity = (ui: LayerUI, ref: CursorRef): void => {
   // capture and here may have repainted the marker onto whichever row now
   // sits at the old index, and the refresh is what repaints `aria-selected`
   // from the corrected index.
-  moveActiveMarker(ui, items[idx], items);
+  moveActiveMarker(ui, items[index], items);
   ui.listPanel.listCursor?.refresh();
 };
 
@@ -225,10 +225,10 @@ const getNavigableItems = (ui: LayerUI): HTMLElement[] => {
 const findVisibleNeighbor = (
   ui: LayerUI,
   items: HTMLElement[],
-  idx: number,
+  index: number,
   step: 1 | -1,
 ): number => {
-  for (let i = idx + step; i >= 0 && i < items.length; i += step) {
+  for (let i = index + step; i >= 0 && i < items.length; i += step) {
     if (!foldedAwayOf(ui, items[i])) return i;
   }
   return -1;
@@ -243,14 +243,14 @@ const getActiveLayerItem = (ui: LayerUI): HTMLElement | null => {
 
 /** Set the active item index and apply focus styling. */
 
-const setActiveItem = (ui: LayerUI, idx: number): void => {
+const setActiveItem = (ui: LayerUI, index: number): void => {
   clearActiveItem(ui);
   const items = getNavigableItems(ui);
-  if (idx < 0 || idx >= items.length) {
+  if (index < 0 || index >= items.length) {
     ui.listPanel.activeIdx = null;
     return;
   }
-  const item = items[idx];
+  const item = items[index];
   moveActiveMarker(ui, item, items);
   item.focus();
 };
@@ -270,8 +270,8 @@ const moveActiveMarker = (
   blurActiveItem(ui);
   // indexOf yields -1 for an item outside the list; normalize it to null so
   // activeIdx never holds an index getActiveLayerItem() would misread.
-  const idx = item ? items.indexOf(item) : -1;
-  ui.listPanel.activeIdx = idx === -1 ? null : idx;
+  const index = item ? items.indexOf(item) : -1;
+  ui.listPanel.activeIdx = index === -1 ? null : index;
   item?.classList.add(CONST.CLASSES.FOCUSED);
   // Tab stop follows the cursor; setIndex does not touch FOCUSED.
   ui.listPanel.listCursor?.setIndex(ui.listPanel.activeIdx ?? -1);
@@ -308,10 +308,10 @@ const clearActiveItem = (ui: LayerUI): void => {
 const resolveActiveIdx = (ui: LayerUI, items: HTMLElement[]): number | null => {
   const row = owningRow(document.activeElement);
   if (row) {
-    const idx = items.indexOf(row);
-    if (idx !== -1) {
-      ui.listPanel.activeIdx = idx;
-      return idx;
+    const index = items.indexOf(row);
+    if (index !== -1) {
+      ui.listPanel.activeIdx = index;
+      return index;
     }
   }
   return ui.listPanel.activeIdx;
@@ -322,10 +322,10 @@ const resolveActiveIdx = (ui: LayerUI, items: HTMLElement[]): number | null => {
 
 const syncActiveItem = (ui: LayerUI): void => {
   const items = getNavigableItems(ui);
-  const idx = resolveActiveIdx(ui, items);
-  if (idx === null) return;
-  moveActiveMarker(ui, items[idx], items);
-  ui.listPanel.listCursor?.setIndex(idx);
+  const index = resolveActiveIdx(ui, items);
+  if (index === null) return;
+  moveActiveMarker(ui, items[index], items);
+  ui.listPanel.listCursor?.setIndex(index);
 };
 
 /** Reconcile the cursor after an in-place fold repaint. Every row survives,
@@ -335,8 +335,8 @@ const syncActiveItem = (ui: LayerUI): void => {
 const reconcileCursorAfterFold = (ui: LayerUI, ref: CursorRef): void => {
   if (!ui.uiContainer?.isConnected) return;
   const items = getNavigableItems(ui);
-  const idx = ref === null ? -1 : rowByRef(items, ref);
-  if (idx !== -1 && foldedAwayOf(ui, items[idx])) {
+  const index = ref === null ? -1 : rowByRef(items, ref);
+  if (index !== -1 && foldedAwayOf(ui, items[index])) {
     restoreCursor(ui, ref);
     return;
   }

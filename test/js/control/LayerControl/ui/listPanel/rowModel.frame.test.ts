@@ -14,7 +14,7 @@ const inputOf = (ui: LayerUI): RowsModelInput => ({
   folderView: ui.c.folderView,
   fold: {
     intentRoles: ui.listPanel.foldedRoles ?? {},
-    authorRoles: ui.listPanel.authorDefaultFoldedRoles ?? {},
+    authorRoles: ui.listPanel.authorFoldedRoles ?? {},
     authorFolders: ui.listPanel.authorFoldedFolders ?? new Set<string>(),
     intentFolders: ui.listPanel.foldedFolders ?? {},
   },

@@ -928,7 +928,7 @@ class LayerController implements LayerApi {
       emitLayerChange: (id, kind, operation) =>
         this.emitLayerChange(id, kind, operation),
       invalidateDerived: () => this.invalidateDerived(),
-      dropOrderSlot: id => this.deleteOrderSlot(id),
+      deleteOrderSlot: id => this.deleteOrderSlot(id),
       clearAllLayers: layer => this.clearAllLayers(layer),
     });
     this.panelHost.runApplicationTail();
@@ -1612,7 +1612,7 @@ class LayerController implements LayerApi {
    *  There is no ancestor factor: FOLDED is painted only on panel row
    *  elements, never on a layer container, so no map-side read can observe
    *  a fold; a folded parent hides its rows in the panel projection
-   *  (RowModel.hiddenByAncestor) instead.
+   *  (RowModel.isHiddenByAncestor) instead.
    *
    *  `visible` is true only when every factor holds; `reason` names the first
    *  false factor in the fixed order declared > container > zoom > opacity >
@@ -1767,11 +1767,11 @@ class LayerController implements LayerApi {
    * @returns true if persisted state was dropped, false when nothing was
    *   stored for this id (nothing to erase is not an error).
    */
-  dropPersistedLayerState(id: string): boolean {
+  deletePersistedLayerState(id: string): boolean {
     const orderDropped = this.deleteOrderSlot(id);
     const hadLabel = this.label.configEntries().some(([layerId]) => layerId === id);
     if (hadLabel) this.label.destroyLayer(id);
-    const intentDropped = this.ui ? this.ui.dropPersistedLayerState(id) : false;
+    const intentDropped = this.ui ? this.ui.deletePersistedLayerState(id) : false;
     // "all" also drops the filter slots (including declarations) that live in
     // the same LayerDoc record. A bare registered host is not state: only an
     // owned value or a declaration counts as something dropped/returned true.
@@ -1795,7 +1795,7 @@ class LayerController implements LayerApi {
   clearPersisted(layerId: string, scope: "order" | "all"): boolean {
     return scope === "order"
       ? this.forgetSavedOrder(layerId)
-      : this.dropPersistedLayerState(layerId);
+      : this.deletePersistedLayerState(layerId);
   }
 
   /** Recursively clear every child of a layer. Kept as a hand-written recursion

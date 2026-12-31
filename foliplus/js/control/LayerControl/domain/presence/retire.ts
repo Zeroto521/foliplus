@@ -75,7 +75,7 @@ interface PresenceRetireDeps {
   ) => void;
   emitLayerChange: (id: string, kind: LayerKind, operation: SettledOperation) => void;
   invalidateDerived: () => void;
-  dropOrderSlot: (id: string) => boolean;
+  deleteOrderSlot: (id: string) => boolean;
   clearAllLayers: (layer: L.Layer | null) => void;
 }
 
@@ -104,7 +104,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
     announceViewChange,
     emitLayerChange,
     invalidateDerived,
-    dropOrderSlot,
+    deleteOrderSlot,
     clearAllLayers,
   } = deps;
   // Lazy reads: a retire notify can re-enter and change these fields.
@@ -409,7 +409,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
       leafClassCache.invalidate();
       // The cleared id stays registerable; drop its doc slot (the doc is the
       // order source) so a re-add lands by baseInsert rather than a stale rank.
-      const orderDropped = dropOrderSlot(id);
+      const orderDropped = deleteOrderSlot(id);
       if (host.ui && (orderDropped || intentDropped)) host.ui.saveState();
       flushLayerDoc(map);
       operation.throwIfFailed();

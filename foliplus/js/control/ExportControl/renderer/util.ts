@@ -26,14 +26,14 @@ const pooledEach = async <T, R>(
   const results = new Array<R | null>(items.length);
   let next = 0;
   const enqueue = async (): Promise<void> => {
-    const idx = next++;
-    if (idx >= items.length) return;
+    const index = next++;
+    if (index >= items.length) return;
     try {
-      const value = await fn(items[idx], idx);
-      results[idx] = value ?? null;
+      const value = await fn(items[index], index);
+      results[index] = value ?? null;
     } catch (err) {
       log.warn("tile load failed:", err);
-      results[idx] = null;
+      results[index] = null;
     }
     await enqueue();
   };

@@ -84,9 +84,9 @@ const attachDistanceUi = (mgr: MeasureManager, opts: DistanceAttachOpts): void =
     id,
   );
 
-  nodeMarkers.forEach((node, idx) => {
-    const isFirst = idx === 0;
-    const isLastWhenTwo = points.length === 2 && idx === 1;
+  nodeMarkers.forEach((node, index) => {
+    const isFirst = index === 0;
+    const isLastWhenTwo = points.length === 2 && index === 1;
     const title =
       isFirst || isLastWhenTwo
         ? mgr.translate("delete_all")

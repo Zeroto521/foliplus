@@ -215,7 +215,7 @@ describe("LayerUI shell — delegates", () => {
     });
   });
 
-  it("dropPersistedLayerState erases every stored dimension for one id", () => {
+  it("deletePersistedLayerState erases every stored dimension for one id", () => {
     // The single routine that erases a stored value, reached only from an
     // explicit delete — and it must not touch a neighbor's state.
     ui.intentStore.seedValues("visible", { overlay1: false, base1: false });
@@ -223,7 +223,7 @@ describe("LayerUI shell — delegates", () => {
     ui.intentStore.seedValues("zoomRange", { overlay1: [3, 12] });
     ui.intentStore.replaceProvenance({ overlay1: ["visible", "opacity"] });
 
-    ui.dropPersistedLayerState("overlay1");
+    ui.deletePersistedLayerState("overlay1");
 
     expect(getIntent(ui, "overlay1", "visible")).not.toBe(false);
     expect(getIntent(ui, "base1", "visible")).toBe(false);

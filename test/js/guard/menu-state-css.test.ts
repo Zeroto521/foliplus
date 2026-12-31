@@ -178,13 +178,13 @@ const ALLOWLIST: readonly Allowance[] = [
   },
   {
     file: "slider.css",
-    selector: ".foliplus-slider.is-disabled .foliplus-slider-track",
+    selector: ".foliplus-slider.foliplus-is-disabled .foliplus-slider-track",
     declaration: "cursor: not-allowed",
     reason: "a disabled slider track owns its own cursor affordance",
   },
   {
     file: "slider.css",
-    selector: ".foliplus-slider.is-disabled .foliplus-slider-thumb",
+    selector: ".foliplus-slider.foliplus-is-disabled .foliplus-slider-thumb",
     declaration: "cursor: not-allowed",
     reason: "a disabled slider thumb owns its own cursor affordance",
   },

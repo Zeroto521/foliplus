@@ -45,7 +45,7 @@ const makeDim = (overrides: Record<string, any> = {}): PaintDimension => {
     __displaySpec() {
       return {
         stored: this.__stored,
-        declaredValue: false,
+        hasDeclaredValue: false,
         colorIntent: false,
         valueIntent: false,
         carriesValue: true,
@@ -323,7 +323,7 @@ describe("applyPaintToLayer", () => {
     const dim = makeDim({
       displaySpec: () => ({
         stored: STYLE_MODE.VALUE,
-        declaredValue: false,
+        hasDeclaredValue: false,
         colorIntent: false,
         valueIntent: true,
         carriesValue: true,
@@ -339,7 +339,7 @@ describe("applyPaintToLayer", () => {
     const dim = makeDim({
       displaySpec: () => ({
         stored: STYLE_MODE.ORIGINAL,
-        declaredValue: false,
+        hasDeclaredValue: false,
         colorIntent: false,
         valueIntent: false,
         carriesValue: true,
@@ -355,7 +355,7 @@ describe("applyPaintToLayer", () => {
     const dim = makeDim({
       displaySpec: () => ({
         stored: STYLE_MODE.SOLID,
-        declaredValue: false,
+        hasDeclaredValue: false,
         colorIntent: false,
         valueIntent: false,
         carriesValue: true,
@@ -372,7 +372,7 @@ describe("applyPaintToLayer", () => {
     const dim = makeDim({
       displaySpec: () => ({
         stored: STYLE_MODE.FOLLOW_FILL,
-        declaredValue: false,
+        hasDeclaredValue: false,
         colorIntent: false,
         valueIntent: false,
         carriesValue: true,
@@ -388,7 +388,7 @@ describe("applyPaintToLayer", () => {
     const dim = makeDim({
       displaySpec: () => ({
         stored: STYLE_MODE.SOLID,
-        declaredValue: false,
+        hasDeclaredValue: false,
         colorIntent: false,
         valueIntent: false,
         carriesValue: true,
@@ -405,7 +405,7 @@ describe("applyPaintToLayer", () => {
     const dim = makeDim({
       displaySpec: () => ({
         stored: STYLE_MODE.VALUE,
-        declaredValue: false,
+        hasDeclaredValue: false,
         colorIntent: false,
         valueIntent: true,
         carriesValue: true,
@@ -424,7 +424,7 @@ describe("applyPaintToLayer", () => {
     const dim = makeDim({
       displaySpec: () => ({
         stored: undefined,
-        declaredValue: false,
+        hasDeclaredValue: false,
         colorIntent: false,
         valueIntent: false,
         carriesValue: true,
@@ -446,7 +446,7 @@ describe("applyPaintToLayer", () => {
     const dim = makeDim({
       displaySpec: () => ({
         stored: STYLE_MODE.FOLLOW_FILL,
-        declaredValue: false,
+        hasDeclaredValue: false,
         colorIntent: false,
         valueIntent: false,
         carriesValue: true,

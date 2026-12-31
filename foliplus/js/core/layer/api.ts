@@ -84,7 +84,7 @@ const hasLayerControl = (map: L.Map): boolean => layerControls.has(map);
  * The lightweight defaults:
  *   createLayers / createCanvas — fully functional (via LayerFactory)
  *   layers / unregisterLayer / deleteLayer / forgetSavedOrder
- *     / dropPersistedLayerState / bringLayerToFront — no-op
+ *     / deletePersistedLayerState / bringLayerToFront — no-op
  *   setVisible / setStyle — no-op (standalone core has no style owner)
  *   moveLayerUp / moveLayerDown — omitted (read as `undefined`, i.e. no reorder
  *     possible); consumers treat the absent optional slot as `false`

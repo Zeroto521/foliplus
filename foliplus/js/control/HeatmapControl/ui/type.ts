@@ -31,7 +31,7 @@ interface HeatmapControlUI {
   /** Destroy the scheme picker (called by HeatmapControl.destroy()). */
   schemePickerCleanup: (() => void) | null;
   toggleDropdown: (() => void) | null;
-  selectScheme: ((idx: number) => void) | null;
+  selectScheme: ((index: number) => void) | null;
   layerSelect: HTMLSelectElement;
   extraBody: HTMLElement;
   aggSelect: HTMLSelectElement;

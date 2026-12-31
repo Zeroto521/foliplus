@@ -123,10 +123,10 @@ async ([layerName] = []) => {
     const input = group.querySelector("input");
     const suffixRectBefore = first.getBoundingClientRect();
     input.focus();
-    const editingOn = group.classList.contains("is-editing");
+    const editingOn = group.classList.contains("foliplus-is-editing");
     const suffixOpacityOn = getComputedStyle(first).opacity;
     input.blur();
-    const editingOff = group.classList.contains("is-editing");
+    const editingOff = group.classList.contains("foliplus-is-editing");
     const suffixOpacityOff = getComputedStyle(first).opacity;
     focus = {
       editingOn,

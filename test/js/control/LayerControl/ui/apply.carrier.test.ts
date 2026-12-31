@@ -10,7 +10,7 @@ import { HIDDEN } from "#core/layer/index.js";
 import {
   applyProjection,
   authorZoomBoundsForLayer,
-  dropApplied,
+  deleteApplied,
 } from "#control/LayerControl/ui/apply.js";
 import { LayerUI } from "#control/LayerControl/ui/index.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
@@ -507,7 +507,7 @@ describe("executor: carrier dispatch", () => {
         { id: "ie-first", name: "IE-First", role: "overlay", canvas },
       ]);
       ui.setAuthorVisible("ie-first", true);
-      dropApplied(ui, "ie-first");
+      deleteApplied(ui, "ie-first");
 
       const intentSpy = vi.fn();
       const changeSpy = vi.fn();
@@ -543,7 +543,7 @@ describe("executor: carrier dispatch", () => {
           { id: "re-entry-1", name: "Re-Entry-1", role: "overlay", canvas },
         ]);
         ui.setAuthorVisible("re-entry-1", true);
-        dropApplied(ui, "re-entry-1");
+        deleteApplied(ui, "re-entry-1");
         applyProjection(ui, "re-entry-1");
 
         const intentSpy = vi.fn();
@@ -583,7 +583,7 @@ describe("executor: carrier dispatch", () => {
           { id: "re-entry-2", name: "Re-Entry-2", role: "overlay", canvas },
         ]);
         ui.setAuthorVisible("re-entry-2", false);
-        dropApplied(ui, "re-entry-2");
+        deleteApplied(ui, "re-entry-2");
         // First pass seeds a false-intent baseline; intent stays
         // false through that first projection (the canvas starts
         // hidden and stays hidden — policy doesn't force it on).
@@ -644,7 +644,7 @@ describe("executor: carrier dispatch", () => {
           { id: "re-entry-3", name: "Re-Entry-3", role: "overlay", canvas },
         ]);
         ui.setAuthorVisible("re-entry-3", true);
-        dropApplied(ui, "re-entry-3");
+        deleteApplied(ui, "re-entry-3");
         applyProjection(ui, "re-entry-3");
 
         let intentTotal = 0;

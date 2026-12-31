@@ -75,6 +75,7 @@ const CLASS_TOKEN_BUCKET_STEMS = new Set([
   "ui/className/scale",
   "ui/className/schemePicker",
   "ui/className/slider",
+  "ui/className/state",
 ]);
 
 /** Tests with no single production module, keyed by stem under test/js/. */

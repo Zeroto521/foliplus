@@ -444,5 +444,6 @@
   "ui/scheme/schemePickerColorBar",
   "ui/slider/bubble",
   "ui/className/slider",
+  "ui/className/state",
   "ui/type"
 ]

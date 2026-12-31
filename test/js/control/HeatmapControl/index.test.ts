@@ -77,7 +77,7 @@ class MockMap {
         unregisterLayer: vi.fn(() => true),
         deleteLayer: vi.fn(() => false),
         forgetSavedOrder: vi.fn(() => false),
-        dropPersistedLayerState: vi.fn(() => false),
+        deletePersistedLayerState: vi.fn(() => false),
         bringLayerToFront: vi.fn(),
         setVisible: vi.fn(() => false),
         markLayerUpdated: vi.fn(() => false),

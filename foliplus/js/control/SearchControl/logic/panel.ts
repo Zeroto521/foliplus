@@ -146,10 +146,10 @@ const renderResults = (ctrl: SearchControlCtx, results: ResultItem[]) => {
 
   // Retained so Enter reuses the keyboard selection instead of re-geocoding.
   ctrl.currentItems = results;
-  results.forEach((item: ResultItem, idx: number) => {
+  results.forEach((item: ResultItem, index: number) => {
     const row = dom.el("div", {
       class: CLASSES.RESULT_ITEM,
-      "data-index": String(idx),
+      "data-index": String(index),
       // Keyboard nav reads `data-query` to fill the input. History items
       // carry their panel display (addrDisplay / coordDisplay); suggestions
       // omit it and fall back to RESULT_TEXT in interaction.ts.

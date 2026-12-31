@@ -130,9 +130,9 @@ const handleKeyDown = (ui: LayerUI, event: KeyboardEvent): void => {
   // both move focus, so a stored index could name a row the user has left.
   // This also establishes the cursor on the very first key.
   syncActiveItem(ui);
-  const idx = ui.listPanel.activeIdx;
-  if (idx === null || !items[idx]) return;
-  const item = items[idx];
+  const index = ui.listPanel.activeIdx;
+  if (index === null || !items[index]) return;
+  const item = items[index];
 
   if (event.ctrlKey || event.metaKey) {
     // Reorder by the row's order key so a folder/group row steps its whole
@@ -179,13 +179,13 @@ const handleKeyDown = (ui: LayerUI, event: KeyboardEvent): void => {
   switch (event.key) {
     case "ArrowUp": {
       event.preventDefault();
-      const up = findVisibleNeighbor(ui, items, idx, -1);
+      const up = findVisibleNeighbor(ui, items, index, -1);
       if (up !== -1) setActiveItem(ui, up);
       break;
     }
     case "ArrowDown": {
       event.preventDefault();
-      const down = findVisibleNeighbor(ui, items, idx, 1);
+      const down = findVisibleNeighbor(ui, items, index, 1);
       if (down !== -1) setActiveItem(ui, down);
       break;
     }
