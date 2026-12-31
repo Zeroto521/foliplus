@@ -27,6 +27,7 @@ const DECLARED_KEY = {
   FOLDER: "folder",
 } as const;
 
-export type DeclaredKey = (typeof DECLARED_KEY)[keyof typeof DECLARED_KEY];
+type DeclaredKey = (typeof DECLARED_KEY)[keyof typeof DECLARED_KEY];
 
 export { DECLARED_KEY };
+export type { DeclaredKey };

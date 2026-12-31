@@ -27,8 +27,7 @@ import {
 } from "./displayMode.js";
 import { buildModeRow } from "./row.js";
 import type { StyleBag, StyleFace } from "./styleBag.js";
-import { STYLE_MODE_KEY } from "./styleModeKey.js";
-import type { StyleModeKey } from "./styleModeKey.js";
+import { STYLE_MODE_KEY, type StyleModeKey } from "./styleModeKey.js";
 import {
   type DIM,
   type IntentKey,

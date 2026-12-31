@@ -20,6 +20,7 @@ const MARKER_CLASS = {
   SHAPE_SQUARE: "foliplus-shape-square",
 } as const;
 
-export type MarkerClass = (typeof MARKER_CLASS)[keyof typeof MARKER_CLASS];
+type MarkerClass = (typeof MARKER_CLASS)[keyof typeof MARKER_CLASS];
 
 export { MARKER_CLASS };
+export type { MarkerClass };

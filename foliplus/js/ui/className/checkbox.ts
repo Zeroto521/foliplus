@@ -16,6 +16,7 @@ const CHECKBOX_CLASS = {
   INPUT: "foliplus-checkbox-input",
 } as const;
 
-export type CheckboxClass = (typeof CHECKBOX_CLASS)[keyof typeof CHECKBOX_CLASS];
+type CheckboxClass = (typeof CHECKBOX_CLASS)[keyof typeof CHECKBOX_CLASS];
 
 export { CHECKBOX_CLASS };
+export type { CheckboxClass };

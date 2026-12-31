@@ -19,6 +19,7 @@ const STYLE_MODE_KEY = {
   FOLLOW_FILL: "style_border_follow_fill",
 } as const;
 
-export type StyleModeKey = (typeof STYLE_MODE_KEY)[keyof typeof STYLE_MODE_KEY];
+type StyleModeKey = (typeof STYLE_MODE_KEY)[keyof typeof STYLE_MODE_KEY];
 
 export { STYLE_MODE_KEY };
+export type { StyleModeKey };

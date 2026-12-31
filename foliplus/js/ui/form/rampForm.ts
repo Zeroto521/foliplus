@@ -13,8 +13,10 @@
 // exists. As a ui/ module it never imports the core domain: the method order
 // and class-count vocabulary arrive as parameters, not as a hidden dependency.
 import { FORM_CLASS } from "../className/form.js";
-import { SCHEME_PICKER_CLASS } from "../className/schemePicker.js";
-import type { SchemePickerClass } from "../className/schemePicker.js";
+import {
+  SCHEME_PICKER_CLASS,
+  type SchemePickerClass,
+} from "../className/schemePicker.js";
 import { type DropdownOverlay, createDropdown } from "../listbox/dropdown.js";
 import type { Dropdown, DropdownSurface } from "../type.js";
 import { formRow, inlineControls, selectInput } from "./form.js";

@@ -11,9 +11,10 @@ const EXPORT_VALUE = {
   LABEL: "label",
 } as const;
 
-export type ExportValue = (typeof EXPORT_VALUE)[keyof typeof EXPORT_VALUE];
+type ExportValue = (typeof EXPORT_VALUE)[keyof typeof EXPORT_VALUE];
 
 const EXPORT_LABEL_SELECTOR = `[${EXPORT_ATTR}='${EXPORT_VALUE.LABEL}']`;
 const EXPORT_EXCLUDE_SELECTOR = `[${EXPORT_ATTR}="${EXPORT_VALUE.EXCLUDE}"]`;
 
 export { EXPORT_ATTR, EXPORT_EXCLUDE_SELECTOR, EXPORT_LABEL_SELECTOR, EXPORT_VALUE };
+export type { ExportValue };

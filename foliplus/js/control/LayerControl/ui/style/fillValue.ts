@@ -32,6 +32,7 @@ import {
   CLASS_COUNT,
   CLASS_COUNT_VALUES,
   DEFAULT_SCHEMES,
+  type DefaultScheme,
   METHOD_ORDER,
   VALUE_KIND,
   categoricalPropertiesKeys,
@@ -42,7 +43,6 @@ import {
   numericPropertiesKeys,
   resolveField,
 } from "#core/value/index.js";
-import type { DefaultScheme } from "#core/value/index.js";
 import { dom } from "#platform/dom.js";
 import { dropdownSurface } from "#platform/fullscreen.js";
 import { createLogger } from "#platform/log.js";
