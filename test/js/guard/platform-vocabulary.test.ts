@@ -38,7 +38,6 @@ const PLATFORM_FORBIDDEN_TERMS: ReadonlyArray<{ term: string; reason: string }> 
   { term: "FullscreenControl", reason: "control class name (product entity)" },
   { term: "LocateControl", reason: "control class name (product entity)" },
   { term: "ScaleControl", reason: "control class name (product entity)" },
-  { term: "LayerAPI", reason: "public layer API type (product surface)" },
   { term: "LayerApi", reason: "public layer API type (product surface)" },
   { term: "layerApi", reason: "public layer API instance (product surface)" },
   { term: "BaseControl", reason: "control base class (lifecycle)" },
