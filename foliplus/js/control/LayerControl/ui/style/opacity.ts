@@ -23,8 +23,8 @@ import {
 import { STYLE_DIM_ATTR } from "./paintDimension.js";
 import { capabilityGate } from "./styleCapability.js";
 import { resetDimension, writeDimension } from "./styleDimensionWriter.js";
-import { DIM, ROLE, commitStyle } from "#core/layer/index.js";
 import { EVENT_ORIGIN } from "#core/event/index.js";
+import { DIM, ROLE, commitStyle } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
 import { PANEL_CLASS, Slider, sliderOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";

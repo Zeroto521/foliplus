@@ -31,8 +31,8 @@ import { createPanelHost } from "./ui/lifecycle.js";
 import { isFilterCapable } from "./ui/overlayPanel/filter.js";
 import { revealLayer } from "./ui/reveal.js";
 import {
-  type EventBus,
   EVENT_ORIGIN,
+  type EventBus,
   SettledOperation,
   ensureEvents,
 } from "#core/event/index.js";

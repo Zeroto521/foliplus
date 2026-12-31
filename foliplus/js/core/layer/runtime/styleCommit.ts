@@ -5,12 +5,7 @@
 // Announcing from each owner would make "one committed change" depend on which
 // owner ran; this module owns both the write-then-announce order and the public
 // origin vocabulary, so a write path cannot forget or double the event.
-import {
-  EVENTS,
-  type EventBus,
-  type EventOrigin,
-  publish,
-} from "#core/event/index.js";
+import { EVENTS, type EventBus, type EventOrigin, publish } from "#core/event/index.js";
 
 /** Announce one committed style change for a layer. Module-private: only
  *  commitStyle is exported, so nobody can announce without reporting a
