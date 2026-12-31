@@ -979,7 +979,7 @@ const openRoleMenu = (ui: LayerUI, item: HTMLElement) => {
         [CONST.DATA.ACTION]: CONST.ACTION.EXPAND_ALL,
         role: "menuitem",
         title: expandDisabled
-          ? ui.translate("expand_all_none")
+          ? ui.translate("expand_all_empty")
           : ui.translate("expand_all_tooltip"),
         "aria-disabled": ariaBool(expandDisabled),
       },
@@ -995,7 +995,7 @@ const openRoleMenu = (ui: LayerUI, item: HTMLElement) => {
         [CONST.DATA.ACTION]: CONST.ACTION.COLLAPSE_ALL,
         role: "menuitem",
         title: collapseDisabled
-          ? ui.translate("collapse_all_none")
+          ? ui.translate("collapse_all_empty")
           : ui.translate("collapse_all_tooltip"),
         "aria-disabled": ariaBool(collapseDisabled),
       },
@@ -1023,7 +1023,7 @@ const openRoleMenu = (ui: LayerUI, item: HTMLElement) => {
         [CONST.DATA.ACTION]: CONST.ACTION.CLEAN_EMPTY_FOLDERS,
         role: "menuitem",
         title: cleanDisabled
-          ? ui.translate("clean_empty_folders_none")
+          ? ui.translate("clean_empty_folders_empty")
           : ui.translate("clean_empty_folders_tooltip"),
         "aria-disabled": ariaBool(cleanDisabled),
       },
