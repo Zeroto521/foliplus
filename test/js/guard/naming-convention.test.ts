@@ -24,8 +24,13 @@
 //           members are exempt because they mirror cross-language wire contracts
 //           (CONFIG snake_case keys are pinned by config-contract-keys).
 //   RULE 4  UPPER_SNAKE for module/class-level const whose initializer is a
-//           scalar literal or an `as const` assertion (pure static data); a
-//           mutable handle (CONFIG as ConfigX, Object.keys(...)) stays camelCase.
+//           scalar literal, an `as const` assertion, or a plain object literal
+//           (a static data table / method dispatch table); a mutable handle
+//           (CONFIG as ConfigX, Object.keys(...), a singleton service object)
+//           stays camelCase. The object-literal arm is what the s4w21-2
+//           adjudication pins: a module-level const object literal is a
+//           constant table, so a camelCase one is RED unless it is a reviewed
+//           singleton service handle (CONST_UPPER_ALLOWED).
 //
 // Boolean-prefix ruling (recorded): a bare-adjective or bare-past-participle
 // boolean (focused / hidden / changed / …) is NOT exempt from the
@@ -255,7 +260,14 @@ const scanSource = (file: string, src: string): Violation[] => {
     line: number,
     init: ts.Node | undefined,
   ): void => {
-    if (!name || !isStaticData(init)) return;
+    if (!name) return;
+    // RULE 4: static data (scalar / as-const) OR a plain object literal (a
+    // constant table / method dispatch table). A call initializer (a handle), a
+    // Map/WeakMap/class instance and a function value are not static data and
+    // are not object literals, so they stay camelCase.
+    const isTable =
+      isStaticData(init) || (init !== undefined && ts.isObjectLiteralExpression(init));
+    if (!isTable) return;
     if (!isUpperSnake(name)) out.push({ rule: "constUpper", line, name });
   };
 
@@ -503,6 +515,38 @@ const ACRONYM_BASELINE: Readonly<Record<string, { count: number; reason: string 
   },
 };
 
+/** Reviewed module-level const object literals that stay camelCase: each is a
+ *  singleton service object (the module's public service surface) whose methods
+ *  read/write live state, not a static name -> handler dispatch table. A stale row
+ *  (the camelCase object literal is gone or renamed) is RED; a second camelCase
+ *  module-level const object literal that is not here is RED by the no-debt
+ *  test. Exact file + name, so the row can only shrink. */
+type ConstUpperAllowance = {
+  readonly file: string;
+  readonly name: string;
+  readonly reason: string;
+};
+const CONST_UPPER_ALLOWED: readonly ConstUpperAllowance[] = [
+  {
+    file: "foliplus/js/core/layer/runtime/revisionStore.ts",
+    name: "revisionStore",
+    reason:
+      "singleton revision-store service handle: the exported object exposes stateful get/bump/delete methods over a module-level Map, not a static dispatch table",
+  },
+  {
+    file: "foliplus/js/core/persistence/storage.ts",
+    name: "platformStorage",
+    reason:
+      "singleton storage-port handle: the exported object exposes read/write/remove methods over the platform localStorage seam, not a static dispatch table",
+  },
+  {
+    file: "foliplus/js/platform/dom.ts",
+    name: "dom",
+    reason:
+      "singleton DOM utility namespace: the exported object exposes element/attribute helpers that create and mutate DOM nodes, not a static dispatch table",
+  },
+];
+
 // ── tests ─────────────────────────────────────────────────────────────────────
 
 describe("naming convention", () => {
@@ -527,10 +571,64 @@ describe("naming convention", () => {
     for (const [file, src] of sources) {
       for (const v of scanSource(file, src)) {
         if (v.rule === "acronym") continue;
+        // RULE 4's object-literal arm has a reviewed singleton-handle allowance;
+        // every other constUpper violation (scalar / as-const / unallowed table)
+        // is a real debt entry.
+        if (
+          v.rule === "constUpper" &&
+          CONST_UPPER_ALLOWED.some(a => a.file === file && a.name === v.name)
+        ) {
+          continue;
+        }
         problems.push(`${file}:${v.line} ${v.rule} ${v.name}`);
       }
     }
     expect(problems).toEqual([]);
+  });
+
+  it("keeps the object-literal allowance exact, non-empty and non-stale", () => {
+    expect(CONST_UPPER_ALLOWED.length).toBeGreaterThan(0);
+    // The live set: every module-level camelCase const object literal (and any
+    // scalar/as-const constUpper violation) the scan actually sees.
+    const live = new Set<string>();
+    for (const [file, src] of sources) {
+      for (const v of scanSource(file, src)) {
+        if (v.rule === "constUpper") live.add(`${file}:${v.name}`);
+      }
+    }
+    // Every allowance is a live violation (non-stale) and carries an auditable
+    // reason; the live set is exactly the allowance set, so the scan really saw
+    // the three singleton handles and no camelCase table escaped unallowed.
+    for (const a of CONST_UPPER_ALLOWED) {
+      expect(a.reason.trim().length).toBeGreaterThanOrEqual(20);
+      expect(
+        live.has(`${a.file}:${a.name}`),
+        `${a.file}:${a.name} is a stale allowance - the camelCase module-level object literal is gone, delete the row`,
+      ).toBe(true);
+    }
+    expect(live.size).toBe(CONST_UPPER_ALLOWED.length);
+  });
+
+  it("RED: a module-level const object literal that is not UPPER_SNAKE is reported", () => {
+    const v = scanSource(
+      "probe.ts",
+      "const methodTable = { crop() {} };\nconst METHOD_TABLE = { crop() {} };\nconst store = new Map();",
+    );
+    expect(v.some(x => x.rule === "constUpper" && x.name === "methodTable")).toBe(true);
+    expect(v.some(x => x.rule === "constUpper" && x.name === "METHOD_TABLE")).toBe(
+      false,
+    );
+    expect(v.some(x => x.rule === "constUpper" && x.name === "store")).toBe(false);
+    // A function-local object literal handle is not module-level, so it is not
+    // a table and stays camelCase.
+    const local = scanSource(
+      "probe.ts",
+      "function f() { const styleDefaults = { a: 1 }; return styleDefaults; }",
+    );
+    expect(local).toEqual([]);
+    // An as-const object literal stays on the existing static-data arm.
+    const asConst = scanSource("probe.ts", "const FOO = { a: 1 } as const;");
+    expect(asConst.filter(x => x.rule === "constUpper")).toEqual([]);
   });
 
   it("keeps the acronym baseline exact, non-empty and non-stale", () => {
