@@ -112,31 +112,33 @@ type IconKind = (typeof ICON_KIND)[keyof typeof ICON_KIND];
  *  a way that affects the ramp). A `kind` outside the two drops the record whole
  *  rather than misapplying it as a numeric ramp. */
 const isValueConfig = (value: unknown): value is ValueConfig => {
-  const data = asObject(value);
-  if (data === null) return false;
+  const valueConfig = asObject(value);
+  if (valueConfig === null) return false;
   const isName = (v: unknown): v is string =>
     typeof v === "string" && v.trim().length > 0;
-  if (data.kind === VALUE_KIND.CATEGORY) {
+  if (valueConfig.kind === VALUE_KIND.CATEGORY) {
     return (
-      isName(data.field) &&
-      isName(data.scheme) &&
-      (data.method === undefined || isClassifyMethod(data.method)) &&
-      (data.classes === undefined ||
-        (typeof data.classes === "number" &&
-          Number.isInteger(data.classes) &&
-          data.classes >= 2 &&
-          data.classes <= 9))
+      isName(valueConfig.field) &&
+      isName(valueConfig.scheme) &&
+      (valueConfig.method === undefined || isClassifyMethod(valueConfig.method)) &&
+      (valueConfig.classes === undefined ||
+        (typeof valueConfig.classes === "number" &&
+          Number.isInteger(valueConfig.classes) &&
+          valueConfig.classes >= 2 &&
+          valueConfig.classes <= 9))
     );
   }
-  if (data.kind !== undefined && data.kind !== VALUE_KIND.NUMERIC) return false;
+  if (valueConfig.kind !== undefined && valueConfig.kind !== VALUE_KIND.NUMERIC) {
+    return false;
+  }
   return (
-    isName(data.field) &&
-    isClassifyMethod(data.method) &&
-    isName(data.scheme) &&
-    typeof data.classes === "number" &&
-    Number.isInteger(data.classes) &&
-    data.classes >= 2 &&
-    data.classes <= 9
+    isName(valueConfig.field) &&
+    isClassifyMethod(valueConfig.method) &&
+    isName(valueConfig.scheme) &&
+    typeof valueConfig.classes === "number" &&
+    Number.isInteger(valueConfig.classes) &&
+    valueConfig.classes >= 2 &&
+    valueConfig.classes <= 9
   );
 };
 

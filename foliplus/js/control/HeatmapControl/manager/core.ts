@@ -95,7 +95,7 @@ class HeatmapManager {
    *  returns whether it painted. The LayerApi funnel announces
    *  LAYER_STYLE_CHANGED once, so the component never emits it itself. */
   declare styleApply: (patch: DelegatedStylePatch) => boolean;
-  valueFallbackWarned: boolean;
+  hasWarnedValueFallback: boolean;
   declare overlay: CanvasHandle;
   /**
    * Mutable metadata published to LayerControl's attributes panel (source
@@ -138,11 +138,11 @@ class HeatmapManager {
    *  declared starting layer; the holder widens as the remaining groups migrate. */
   readonly state: HeatmapSharedState = {
     declaredFilter: undefined,
-    declaredFilterInvalid: false,
+    isDeclaredFilterInvalid: false,
     declaredLayer: null,
     declaredField: null,
     declarationWarned: new Set(),
-    renderAll: false,
+    renderScope: CONST.RENDER_SCOPE.BOUNDS,
     hasScanned: false,
   };
   /** Memo hub whose invalidation points cross scan/filter/render. This round
@@ -392,12 +392,12 @@ class HeatmapManager {
         : null;
     // Declared filter: a starting condition, never user intent. CONFIG.filter
     // is parsed once through the same tolerant AST reader a persisted record
-    // uses; declaredFilterInvalid records an unreadable payload so the seed can
+    // uses; isDeclaredFilterInvalid records an unreadable payload so the seed can
     // report it once instead of per rebuild. Undefined means "not declared"
     // (or unreadable, when that flag is true).
     const rawDeclaredFilter: unknown = this.config.filter;
     this.state.declaredFilter = parsePersistedFilter(rawDeclaredFilter);
-    this.state.declaredFilterInvalid =
+    this.state.isDeclaredFilterInvalid =
       rawDeclaredFilter != null && !this.state.declaredFilter;
     this.scheme = this.config.colorScheme;
     this.method = resolveClassifyMethod(this.config.method);
@@ -411,7 +411,7 @@ class HeatmapManager {
     this.labelColor = normalizeHexColor(this.config.labelColor);
     this.labelSize = clampLabelSize(this.config.labelSize);
     this.labelFormat = this.config.labelFormat;
-    this.valueFallbackWarned = false;
+    this.hasWarnedValueFallback = false;
     this.sourceMeta = {};
     this.filterFrame = createFrameBatch(
       (sourceId, filter) => commitFilter(this, sourceId, filter),
@@ -441,14 +441,14 @@ class HeatmapManager {
     // provider.
     this.initOverlay(defaults);
     // ExportControl publishes BEFORE/EXPORT_FINISHED to request a full-resolution
-    // capture pass: un-clip the render (state.renderAll) so out-of-bounds hexes
+    // capture pass: un-clip the render (state.renderScope) so out-of-bounds hexes
     // recompute, then clip again afterwards.  Named methods rather than
     // arrow literals so the two unsubs stay bound to stable identities and
     // removeExportListener below can release both as one pair.
     this.initEventSubscriptions();
     this.initCaches();
     this.initFilterHost();
-    this.state.renderAll = false;
+    this.state.renderScope = CONST.RENDER_SCOPE.BOUNDS;
     this.state.hasScanned = false;
 
     this.bindMapEvents();

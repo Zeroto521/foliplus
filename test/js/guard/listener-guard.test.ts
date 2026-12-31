@@ -108,7 +108,7 @@ const FILE_WHITELIST: readonly {
   {
     file: "foliplus/js/ui/form/form.ts",
     line: 105,
-    lines: [105, 106, 196, 200, 215],
+    lines: [105, 106, 196, 202, 217],
     reason: "input focus/blur listeners belong to shared form fields",
   },
   {

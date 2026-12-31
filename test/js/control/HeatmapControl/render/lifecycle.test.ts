@@ -104,7 +104,7 @@ describe("HeatmapManager — export event subscriptions", () => {
     const startedSpy = vi.spyOn(m, "onExportStarted");
     ensureEvents(m.map).publish(EVENTS.EXPORT_STARTED, { component: "ExportControl" });
     expect(startedSpy).toHaveBeenCalledTimes(1);
-    expect(m.state.renderAll).toBe(true);
+    expect(m.state.renderScope).toBe(CONST.RENDER_SCOPE.ALL);
   });
 
   it("EXPORT_FINISHED returns to clip mode via onExportFinished", () => {
@@ -112,7 +112,7 @@ describe("HeatmapManager — export event subscriptions", () => {
     const finishedSpy = vi.spyOn(m, "onExportFinished");
     ensureEvents(m.map).emit(EVENTS.EXPORT_FINISHED, { component: "ExportControl" });
     expect(finishedSpy).toHaveBeenCalledTimes(1);
-    expect(m.state.renderAll).toBe(false);
+    expect(m.state.renderScope).toBe(CONST.RENDER_SCOPE.BOUNDS);
   });
 
   it("removeExportListener stops BOTH events, and only those", () => {
@@ -133,7 +133,7 @@ describe("HeatmapManager — export event subscriptions", () => {
 
     expect(startedSpy).not.toHaveBeenCalled();
     expect(finishedSpy).not.toHaveBeenCalled();
-    expect(m.state.renderAll).toBe(false);
+    expect(m.state.renderScope).toBe(CONST.RENDER_SCOPE.BOUNDS);
     expect(probeStarted).toHaveBeenCalledTimes(1);
     expect(probeFinished).toHaveBeenCalledTimes(1);
     bus.off(EVENTS.EXPORT_STARTED, probeStarted);
@@ -162,17 +162,17 @@ describe("HeatmapManager — export event subscriptions", () => {
     expect(finishedSpy).toHaveBeenCalledTimes(1);
   });
 
-  it("onExportStarted and onExportFinished set renderAll and redraw", () => {
+  it("onExportStarted and onExportFinished set renderScope and redraw", () => {
     const m = makeManager();
-    m.state.renderAll = false;
+    m.state.renderScope = CONST.RENDER_SCOPE.BOUNDS;
     const redrawSpy = vi.spyOn(m, "redrawHeatmap");
 
     m.onExportStarted();
-    expect(m.state.renderAll).toBe(true);
+    expect(m.state.renderScope).toBe(CONST.RENDER_SCOPE.ALL);
     expect(redrawSpy).toHaveBeenCalledTimes(1);
 
     m.onExportFinished();
-    expect(m.state.renderAll).toBe(false);
+    expect(m.state.renderScope).toBe(CONST.RENDER_SCOPE.BOUNDS);
     expect(redrawSpy).toHaveBeenCalledTimes(2);
   });
 
@@ -233,7 +233,7 @@ describe("HeatmapManager — export event subscriptions", () => {
     bus.publish(EVENTS.EXPORT_STARTED, { component: "ExportControl" });
     bus.emit(EVENTS.EXPORT_FINISHED, { component: "ExportControl" });
     bus.emit(EVENTS.LAYER_SHOWN_CHANGED, { id: "pts", kind: "vector" });
-    expect(m.state.renderAll).toBe(false);
+    expect(m.state.renderScope).toBe(CONST.RENDER_SCOPE.BOUNDS);
     // The manager's own handlers are gone; only the probe listeners remain.
     expect(beforeProbe).toHaveBeenCalledTimes(1);
     expect(afterProbe).toHaveBeenCalledTimes(1);

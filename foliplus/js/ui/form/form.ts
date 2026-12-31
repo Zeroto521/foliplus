@@ -194,14 +194,16 @@ const bindLiveNumber = (
   const shape = (value: number): number =>
     opts.normalize ? opts.normalize(value) : value;
   input.oninput = () => {
-    const v = shape(parseFloat(input.value));
-    if (!Number.isNaN(v) && v >= opts.min && v <= opts.max) opts.onCommit(v);
+    const value = shape(parseFloat(input.value));
+    if (!Number.isNaN(value) && value >= opts.min && value <= opts.max) {
+      opts.onCommit(value);
+    }
   };
   input.onchange = () => {
-    const v = shape(parseFloat(input.value));
-    const clamped = Number.isNaN(v)
+    const value = shape(parseFloat(input.value));
+    const clamped = Number.isNaN(value)
       ? shape(opts.fallback)
-      : clamp(v, opts.min, opts.max);
+      : clamp(value, opts.min, opts.max);
     input.value = String(clamped);
     opts.onCommit(clamped);
   };

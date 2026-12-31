@@ -16,14 +16,15 @@
 //
 //   cache (8)   labelStyle, snapshot, snapshotLayerId, points, features, bins,
 //               agg, effectiveField
-//   state (7)   declaredFilter, declaredFilterInvalid, declaredLayer,
-//               declaredField, declarationWarned, renderAll, hasScanned
+//   state (7)   declaredFilter, isDeclaredFilterInvalid, declaredLayer,
+//               declaredField, declarationWarned, renderScope, hasScanned
 //
 // The bridge and listener groups are still `declare` fields on the class; each
 // remaining group migrates one round at a time.
 //
 // The manager implements this structurally; factories import these types only,
 // never the manager class, so there is no import cycle.
+import type { RenderScope } from "../const.js";
 import type { AggregatedData, HexFeature, SelectedPoint } from "../type.js";
 import type { LayerFilter, snapshotFromFeatures } from "#core/layer/index.js";
 import type { CanvasLabelStyle } from "#ui/index.js";
@@ -33,11 +34,11 @@ import type { CanvasLabelStyle } from "#ui/index.js";
  *  starting layer and field, the warned-name set, the export un-clip flag and the one-shot auto-select guard. */
 interface HeatmapSharedState {
   declaredFilter: LayerFilter | undefined;
-  declaredFilterInvalid: boolean;
+  isDeclaredFilterInvalid: boolean;
   declaredLayer: string | null;
   declaredField: string | null;
   declarationWarned: Set<string>;
-  renderAll: boolean;
+  renderScope: RenderScope;
 
   hasScanned: boolean;
 }
@@ -48,7 +49,7 @@ interface HeatmapCache {
   labelStyle: CanvasLabelStyle | null;
   points: { key: string; pts: SelectedPoint[] } | null;
   features: HexFeature[] | null;
-  bins: { key: string; bins: Map<string, number[]> } | null;
+  bins: { key: string; binMap: Map<string, number[]> } | null;
   agg: { key: string; data: AggregatedData } | null;
   effectiveField: string | null;
   snapshot: ReturnType<typeof snapshotFromFeatures> | null;

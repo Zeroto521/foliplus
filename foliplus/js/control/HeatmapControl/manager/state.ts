@@ -114,7 +114,7 @@ const syncSourceMeta = (m: HeatmapManager) => {
   map.foliplus?.layerApi?.markLayerUpdated?.(m.layerId);
 };
 
-const stateMethods = {
+const STATE_METHODS = {
   resetState,
   saveConfig,
   disposePersistence,
@@ -123,4 +123,4 @@ const stateMethods = {
   applySavedConfig,
 };
 
-export { stateMethods };
+export { STATE_METHODS };

@@ -445,7 +445,7 @@ const applyIconStyles = (
   img: HTMLElement,
   name: string,
 ): void => {
-  privateMethod<(el: HTMLElement, n: string) => void>(icon, "_setIconStyles")?.call(
+  privateMethod<(el: HTMLElement, name: string) => void>(icon, "_setIconStyles")?.call(
     icon,
     img,
     name,

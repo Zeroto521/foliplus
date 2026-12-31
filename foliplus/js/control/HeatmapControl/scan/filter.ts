@@ -194,7 +194,7 @@ const seedDeclaredFilter = (m: HeatmapManager) => {
   if (slot?.intentOwned) return;
   if (slot?.value !== undefined) return;
   if (!m.state.declaredFilter) {
-    if (m.state.declaredFilterInvalid) {
+    if (m.state.isDeclaredFilterInvalid) {
       m.warnDeclaredFilter("unreadable declaration");
     }
     return;
@@ -293,7 +293,7 @@ const unregisterFilterHosts = (m: HeatmapManager) => {
   m.filterHostDisposers.clear();
 };
 
-const filterMethods = {
+const FILTER_METHODS = {
   ensureFilterHost,
   unregisterFilterHosts,
   syncFilterField,
@@ -307,4 +307,4 @@ const filterMethods = {
   revalidateFilter,
 };
 
-export { filterMethods, commitFilter };
+export { FILTER_METHODS, commitFilter };

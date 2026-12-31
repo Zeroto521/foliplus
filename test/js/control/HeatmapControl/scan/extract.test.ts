@@ -69,10 +69,10 @@ describe("getPointValue — additional gaps", () => {
     const m = makeManager();
     m.agg = CONST.AGG.SUM;
     m.field = "bad_field";
-    m.valueFallbackWarned = false;
+    m.hasWarnedValueFallback = false;
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(m.getPointValue(feat({}))).toBe(1);
-    expect(m.valueFallbackWarned).toBe(true);
+    expect(m.hasWarnedValueFallback).toBe(true);
     expect(m.getPointValue(feat({}))).toBe(1); // no additional warn
     warnSpy.mockRestore();
   });

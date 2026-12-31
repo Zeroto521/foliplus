@@ -11,7 +11,7 @@ import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { createScopedTranslator } from "#platform/locale.js";
 import * as CONST from "#control/HeatmapControl/const.js";
 import { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
-import { initMethods } from "#control/HeatmapControl/render/init.js";
+import { INIT_METHODS } from "#control/HeatmapControl/render/init.js";
 import type { StyleDefaults } from "#control/HeatmapControl/type.js";
 import { rebuildLayerDropdown } from "#control/HeatmapControl/ui/index.js";
 
@@ -487,19 +487,19 @@ describe("manager.init — six-phase order and data flow", () => {
         calls.push(name);
         switch (name) {
           case "initPersistence":
-            return initMethods.initPersistence(this);
+            return INIT_METHODS.initPersistence(this);
           case "initStyleDelegation":
-            return initMethods.initStyleDelegation(this);
+            return INIT_METHODS.initStyleDelegation(this);
           case "initOverlay": {
-            const defaults = args[0] as Parameters<typeof initMethods.initOverlay>[1];
-            return initMethods.initOverlay(this, defaults);
+            const defaults = args[0] as Parameters<typeof INIT_METHODS.initOverlay>[1];
+            return INIT_METHODS.initOverlay(this, defaults);
           }
           case "initEventSubscriptions":
-            return initMethods.initEventSubscriptions(this);
+            return INIT_METHODS.initEventSubscriptions(this);
           case "initCaches":
-            return initMethods.initCaches(this);
+            return INIT_METHODS.initCaches(this);
           case "initFilterHost":
-            return initMethods.initFilterHost(this);
+            return INIT_METHODS.initFilterHost(this);
         }
       });
     }
@@ -541,19 +541,19 @@ describe("manager.init — six-phase order and data flow", () => {
         calls.push(name);
         switch (name) {
           case "initPersistence":
-            return initMethods.initPersistence(this);
+            return INIT_METHODS.initPersistence(this);
           case "initStyleDelegation":
-            return initMethods.initStyleDelegation(this);
+            return INIT_METHODS.initStyleDelegation(this);
           case "initOverlay": {
-            const defaults = args[0] as Parameters<typeof initMethods.initOverlay>[1];
-            return initMethods.initOverlay(this, defaults);
+            const defaults = args[0] as Parameters<typeof INIT_METHODS.initOverlay>[1];
+            return INIT_METHODS.initOverlay(this, defaults);
           }
           case "initEventSubscriptions":
-            return initMethods.initEventSubscriptions(this);
+            return INIT_METHODS.initEventSubscriptions(this);
           case "initCaches":
-            return initMethods.initCaches(this);
+            return INIT_METHODS.initCaches(this);
           case "initFilterHost":
-            return initMethods.initFilterHost(this);
+            return INIT_METHODS.initFilterHost(this);
         }
       });
     }

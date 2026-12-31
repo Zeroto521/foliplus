@@ -1041,7 +1041,7 @@ class Slider {
   private hideBubble(index?: number, immediate = false): void {
     const anchors =
       index === undefined
-        ? [...this.bubbleAnchors, ...this.thumbs.filter(t => isParkedBubble(t))]
+        ? [...this.bubbleAnchors, ...this.thumbs.filter(thumb => isParkedBubble(thumb))]
         : [this.thumbs[index]];
     if (this.bubbleFrame) {
       cancelAnimationFrame(this.bubbleFrame);

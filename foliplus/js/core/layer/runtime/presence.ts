@@ -17,8 +17,8 @@ interface PresenceIndex {
  *  returned index carries the id set, the id-to-info map and the present
  *  predicate together. */
 const derivePresenceIndex = (registry: readonly LayerRecord[]): PresenceIndex => {
-  const ids = new Set(registry.map(info => info.id));
-  const byId = new Map(registry.map(info => [info.id, info]));
+  const ids = new Set(registry.map(layerInfo => layerInfo.id));
+  const byId = new Map(registry.map(layerInfo => [layerInfo.id, layerInfo]));
   return {
     ids,
     byId,

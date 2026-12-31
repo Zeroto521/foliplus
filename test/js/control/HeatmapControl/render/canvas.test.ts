@@ -517,11 +517,11 @@ describe("redrawHeatmap — edge cases", () => {
     }
   });
 
-  it("uses null bounds when renderAll is true", () => {
+  it("uses null bounds when renderScope is ALL", () => {
     const m = makeManager();
     setupCanvas(m);
     m.cache.features = [makeFeature([0, 0])];
-    m.state.renderAll = true;
+    m.state.renderScope = CONST.RENDER_SCOPE.ALL;
     m.isLabelShown = false;
     m.redrawHeatmap();
   });
@@ -530,7 +530,7 @@ describe("redrawHeatmap — edge cases", () => {
     const m = makeManager();
     setupCanvas(m);
     m.cache.features = [makeFeature([0, 0])];
-    m.state.renderAll = false;
+    m.state.renderScope = CONST.RENDER_SCOPE.BOUNDS;
     m.isLabelShown = true;
     m.redrawHeatmap();
   });
@@ -539,7 +539,7 @@ describe("redrawHeatmap — edge cases", () => {
     const m = makeManager();
     setupCanvas(m);
     m.cache.features = [makeFeature([0, 0])];
-    m.state.renderAll = false;
+    m.state.renderScope = CONST.RENDER_SCOPE.BOUNDS;
     m.isLabelShown = false;
     m.redrawHeatmap();
   });
@@ -548,7 +548,7 @@ describe("redrawHeatmap — edge cases", () => {
     const m = makeManager();
     setupCanvas(m);
     m.cache.features = [makeFeature(null)];
-    m.state.renderAll = false;
+    m.state.renderScope = CONST.RENDER_SCOPE.BOUNDS;
     m.isLabelShown = false;
     m.redrawHeatmap();
   });
@@ -558,7 +558,7 @@ describe("redrawHeatmap — edge cases", () => {
     setupCanvas(m);
     m.cache.features = [makeFeature([100, 100])];
     m.map.getBounds = vi.fn(() => ({ contains: () => false }));
-    m.state.renderAll = false;
+    m.state.renderScope = CONST.RENDER_SCOPE.BOUNDS;
     m.isLabelShown = false;
     m.redrawHeatmap();
   });
