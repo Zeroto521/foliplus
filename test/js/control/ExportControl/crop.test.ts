@@ -62,7 +62,7 @@ function setCropState(
   };
 }
 
-describe("cropMethods — resetCropBox / nudgeCropBox", () => {
+describe("CROP_METHODS — resetCropBox / nudgeCropBox", () => {
   let manager: ExportManager;
 
   beforeEach(() => {
@@ -197,7 +197,7 @@ describe("cropMethods — resetCropBox / nudgeCropBox", () => {
   });
 });
 
-describe("cropMethods — checkPixelLimit", () => {
+describe("CROP_METHODS — checkPixelLimit", () => {
   let manager: ExportManager;
 
   beforeEach(() => {
@@ -289,7 +289,7 @@ describe("cropMethods — checkPixelLimit", () => {
   });
 });
 
-describe("cropMethods — pointer drag", () => {
+describe("CROP_METHODS — pointer drag", () => {
   let manager: ExportManager;
 
   beforeEach(() => {
@@ -922,7 +922,7 @@ describe("cropMethods — pointer drag", () => {
   });
 });
 
-describe("cropMethods — nudge continuous stream", () => {
+describe("CROP_METHODS — nudge continuous stream", () => {
   let manager: ExportManager;
   let container: HTMLElement;
 

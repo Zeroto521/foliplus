@@ -44,7 +44,7 @@ vi.mock("geotiff", () => ({
 }));
 vi.mock("pako", async () => vi.importActual("pako"));
 
-describe("cropMethods — Enter key without a crop box", () => {
+describe("CROP_METHODS — Enter key without a crop box", () => {
   let manager: ExportManager;
 
   beforeEach(() => {
