@@ -10,7 +10,7 @@
 // keeps an earlier generation's unload from unmounting or stubbing the manager
 // that replaced it.
 import { parseSVG } from "../sanitize.js";
-import { HINT_CLASS } from "./hintClassName.js";
+import { HINT_CLASS, type HintClass } from "./hintClassName.js";
 import { mountMapApi, unmountMapApi } from "#core/mapApi.js";
 import { perMap } from "#core/perMap.js";
 import { cssVar } from "#platform/cssvar.js";
@@ -25,7 +25,7 @@ import type { Timers } from "#platform/type.js";
 const log = createLogger("Hint");
 
 const BASE = { BOTTOM: 20, STACK_GAP: 40 };
-const CLASS = HINT_CLASS.SHELL;
+const CLASS = HINT_CLASS.SHELL satisfies HintClass;
 const DEFAULT_HINT_Z_INDEX = 10000;
 
 /** Hint z-index base, read once from the --foliplus-z-index-hint token (fallback 10000). */

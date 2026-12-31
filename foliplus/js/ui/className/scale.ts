@@ -9,4 +9,7 @@ const SCALE_CLASS = {
   WRAP: "foliplus-scale-wrap",
 } as const;
 
+type ScaleClass = (typeof SCALE_CLASS)[keyof typeof SCALE_CLASS];
+
 export { SCALE_CLASS };
+export type { ScaleClass };

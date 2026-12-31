@@ -12,4 +12,7 @@ const GLYPH_CLASS = {
   SHELL: "foliplus-marker-glyph",
 } as const;
 
+type GlyphClass = (typeof GLYPH_CLASS)[keyof typeof GLYPH_CLASS];
+
 export { GLYPH_CLASS };
+export type { GlyphClass };

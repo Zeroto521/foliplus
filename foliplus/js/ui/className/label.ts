@@ -23,4 +23,7 @@ const LABEL_CLASS = {
   PANE: "foliplus-label-pane",
 } as const;
 
+type LabelClass = (typeof LABEL_CLASS)[keyof typeof LABEL_CLASS];
+
 export { LABEL_CLASS };
+export type { LabelClass };

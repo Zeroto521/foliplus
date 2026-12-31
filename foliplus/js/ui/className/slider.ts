@@ -30,4 +30,7 @@ const SLIDER_CLASS = {
   DISABLED: STATE.DISABLED,
 } as const;
 
+type SliderClass = (typeof SLIDER_CLASS)[keyof typeof SLIDER_CLASS];
+
 export { SLIDER_CLASS };
+export type { SliderClass };

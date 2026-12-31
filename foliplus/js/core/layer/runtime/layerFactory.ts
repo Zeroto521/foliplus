@@ -39,7 +39,7 @@ import { dom } from "#platform/dom.js";
 import { finalize } from "#platform/finalize.js";
 import { createLogger } from "#platform/log.js";
 import { throttleRaf } from "#platform/throttle.js";
-import { LABEL_CLASS } from "#ui/index.js";
+import { LABEL_CLASS, type LabelClass } from "#ui/index.js";
 
 /** Content options for `createSurface` — the discriminated-union branch. */
 type SurfaceContentOpts =
@@ -687,7 +687,7 @@ class LayerFactory {
       // already styles). Drawing one pixel of it is not "canvas drawing" — it
       // keeps the fourth variant of viewport geometry from being born here.
       const face = dom.el("canvas", {
-        class: LABEL_CLASS.CANVAS_LAYER,
+        class: LABEL_CLASS.CANVAS_LAYER satisfies LabelClass,
       }) as HTMLCanvasElement;
       const ctx = face.getContext("2d");
       if (!ctx) throw new Error(log.msg("color surface requires a 2d context"));

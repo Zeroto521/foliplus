@@ -23,6 +23,8 @@ const INTENT_FIELD = {
   FILTER: "filter",
 } as const;
 
+type IntentField = (typeof INTENT_FIELD)[keyof typeof INTENT_FIELD];
+
 /** Shape gate plus AST gate for one layer's stored filter slots. The model
  *  owns the slot envelope (`parseFilterState`) and resolve owns the AST schema
  *  (`parsePersistedFilter`); this is the one place the two meet, so a slot
@@ -103,3 +105,4 @@ const layerIntentDomainDispose = (map: MapLike, writerTag: object): void => {
 };
 
 export { INTENT_CODEC, INTENT_FIELD, layerIntentDomainDispose, layerIntentDomainOf };
+export type { IntentField };

@@ -12,6 +12,7 @@ import type {
 import {
   DIM,
   INTENT_FIELD,
+  type IntentField,
   type LayerIntentDoc,
   type LayerIntentEntry,
   layerIntentDomainDispose,
@@ -36,7 +37,7 @@ type LiveState = {
  *  older-generation slot is discarded by the record version before this parser
  *  sees it. Nothing migrates here. */
 const emptyRecord = (): LayerPersistedRecord => ({
-  [INTENT_FIELD.RENAMED_NAMES]: {},
+  [INTENT_FIELD.RENAMED_NAMES satisfies IntentField]: {},
   [INTENT_FIELD.LAYERS]: {},
 });
 

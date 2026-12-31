@@ -386,7 +386,7 @@ class PolygonMode extends PreviewMode {
     const coords = data.points?.map(p => [p.lng, p.lat]) ?? [];
     if (coords.length > 1) coords.push(coords[0]);
     return {
-      type: CONST.GEOJSON.FEATURE,
+      type: CONST.GEOJSON.FEATURE satisfies CONST.GeojsonType,
       properties: {
         id: data.id,
         type: this.TYPE,

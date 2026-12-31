@@ -7,7 +7,7 @@
  */
 /* istanbul ignore next -- import line, not an executable statement. */
 import type { LayerUI } from "../surface.js";
-import { ROW_KEY_PREFIX, ROW_KIND } from "./railVocabulary.js";
+import { ROW_KEY_PREFIX, ROW_KIND, type RowKeyPrefix } from "./railVocabulary.js";
 import { type RowModel, buildRowsModel } from "./rowModel.js";
 import { type PatchPlan, computeRowPatch } from "./rowPatch.js";
 import { applyRowView, buildRowCell, countTooltip, writeRoleCount } from "./rowView.js";
@@ -177,7 +177,7 @@ const buildRowFrame = (
 const keyOfNode = (el: HTMLElement): string | null => {
   const role = el.getAttribute(CONST.DATA.ROLE);
   if (el.classList.contains(CONST.CLASSES.TOGGLE_ALL) && role) {
-    return `${ROW_KEY_PREFIX.ROLE}${role}`;
+    return `${ROW_KEY_PREFIX.ROLE satisfies RowKeyPrefix}${role}`;
   }
   const folder = el.getAttribute(CONST.DATA.FOLDER_KEY);
   if (folder && role) return folderDocKey(role as LayerRole, folder);

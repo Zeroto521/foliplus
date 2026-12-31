@@ -61,5 +61,6 @@ export {
 } from "./record.js";
 export { loadOrderDoc, saveOrderDoc } from "./order.js";
 export { INTENT_FIELD } from "./intent.js";
+export type { IntentField } from "./intent.js";
 export type { LayerIntentDoc, LayerIntentEntry } from "./type.js";
 export { LAYER_DOC_DOMAINS, layerIntentDomainDispose, layerIntentDomainOf };

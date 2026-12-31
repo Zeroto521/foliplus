@@ -2,8 +2,8 @@
 // HeatmapControl's template and LayerControl's style drawer both need the
 // same color / number pair; one factory keeps classes, bounds and defaults
 // from drifting.
-import { FORM_CLASS } from "../className/form.js";
-import { PANEL_CLASS } from "../className/panel.js";
+import { FORM_CLASS, type FormClass } from "../className/form.js";
+import { PANEL_CLASS, type PanelClass } from "../className/panel.js";
 import { writeSelectValue } from "../listbox/selectSync.js";
 import { clamp } from "../math.js";
 import { normalizeHexColor } from "#platform/color.js";
@@ -39,7 +39,7 @@ const colorInput = (opts: {
 }): HTMLElement =>
   dom.el("input", {
     type: "color",
-    class: `${FORM_CLASS.COLOR_INPUT}${opts.className ? ` ${opts.className}` : ""}`,
+    class: `${FORM_CLASS.COLOR_INPUT satisfies FormClass}${opts.className ? ` ${opts.className}` : ""}`,
     value: normalizeHexColor(opts.value ?? "#ffffff"),
     "aria-label": opts.ariaLabel,
   });
@@ -154,7 +154,7 @@ const selectInput = (opts: {
 
 /** Two controls sharing one form-control cell (border / label color+size). */
 const inlineControls = (...children: HTMLElement[]): HTMLElement =>
-  dom.el("div", { class: PANEL_CLASS.FORM_INLINE }, ...children);
+  dom.el("div", { class: PANEL_CLASS.FORM_INLINE satisfies PanelClass }, ...children);
 
 /** One FORM_ROW: a right-aligned label plus a single control cell. The
  *  color+number combo rows (label color+size, fill color+opacity, border

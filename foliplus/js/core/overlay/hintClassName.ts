@@ -9,4 +9,7 @@ const HINT_CLASS = {
   ICON: "foliplus-hint-icon",
 } as const;
 
+type HintClass = (typeof HINT_CLASS)[keyof typeof HINT_CLASS];
+
 export { HINT_CLASS };
+export type { HintClass };

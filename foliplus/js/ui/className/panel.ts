@@ -52,4 +52,7 @@ const PANEL_CLASS = {
   ACTIVE: STATE.ACTIVE,
 } as const;
 
+type PanelClass = (typeof PANEL_CLASS)[keyof typeof PANEL_CLASS];
+
 export { PANEL_CLASS };
+export type { PanelClass };

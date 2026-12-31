@@ -24,4 +24,7 @@ const DROPDOWN_CLASS = {
   NATIVE_HOST: "foliplus-dropdown-native-host",
 } as const;
 
+type DropdownClass = (typeof DROPDOWN_CLASS)[keyof typeof DROPDOWN_CLASS];
+
 export { DROPDOWN_CLASS };
+export type { DropdownClass };
