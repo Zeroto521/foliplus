@@ -29,7 +29,7 @@
  *                 production. Comments are reported but not fatal. NOT wired
  *                 into CI yet — it becomes the step-3 PR's gate.
  *
- * ACCEPTANCE CRITERIA (the migration contract, per lead — these three numbers
+ * ACCEPTANCE CRITERIA (the migration contract — these three numbers
  * are the step-3 acceptance standard, not just code):
  *   1. border group: value = 0 AND type = 0 after the split (border.ts and
  *      strokeValue.ts must stop consuming the FILL_MODE vocabulary; the

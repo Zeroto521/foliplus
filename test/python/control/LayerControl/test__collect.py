@@ -317,7 +317,7 @@ class TestFolderRootOnly:
 
     def test_child_of_a_container_without_a_row_still_warns_once(self) -> None:
         # A layer that lives inside a container is not a root candidate, so it
-        # never becomes a row - the ruling still promises "ignored + warned
+        # never becomes a row - the rule still promises "ignored + warned
         # once", so the collection walk must report it from the container side.
         group = folium.FeatureGroup(name="grp")
         folium.GeoJson(

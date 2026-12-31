@@ -10,7 +10,7 @@ The gate has two subjects and both must be pinned:
   (``LayerData[].fill_author.per_feature``), checked by the CI
   ``config-schema-verify` target.
 
-The zero-exception ruling is a test too: :data:`EXCEPTIONS` must stay empty, so a
+The zero-exception rule is a test too: :data:`EXCEPTIONS` must stay empty, so a
 future "just this one key" cannot be smuggled in.
 
 Coverage target: every helper plus the CLI branches. The pure helpers take
@@ -279,7 +279,7 @@ class TestDump:
 
 
 class TestExceptions:
-    """The zero-exception ruling is enforced, not documented and hoped for."""
+    """The zero-exception rule is enforced, not documented and hoped for."""
 
     def test_exceptions_are_empty_in_the_script(self):
         assert mod.EXCEPTIONS == {}

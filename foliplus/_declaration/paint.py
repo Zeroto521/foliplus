@@ -126,7 +126,7 @@ def normalize_border(
 ) -> dict[str, object] | None:
     """Normalize one declared border into its single canonical shape.
 
-    Two declaration shapes converge here (the lead's single-rule-table ruling,
+    Two declaration shapes converge here (one canonical shape,
     mirrored 1:1 by the JS parseBorder): a mode-shell mapping with a "mode" key
     and the flat fill-isomorphic form with a "field" key (implicit value mode).
     "mode", when present, is authoritative: a mode plus a contradictory key is

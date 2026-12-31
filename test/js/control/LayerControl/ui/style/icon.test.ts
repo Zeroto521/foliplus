@@ -43,7 +43,7 @@ class TestDivIcon {
 }
 window.L.Icon = { Default: class {} };
 window.L.DivIcon = TestDivIcon;
-// The shared stub's divIcon factory returns a bare {}; the lead's branch
+// The shared stub's divIcon factory returns a bare {}; the real branch
 // produces a real L.DivIcon, so point the factory at our class here.
 window.L.divIcon = vi.fn((options: unknown) => new TestDivIcon(options));
 // jsdom has no FontAwesome stylesheet, so getComputedStyle(..).content is

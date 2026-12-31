@@ -61,7 +61,7 @@ def _is_container(candidate: Layer) -> bool:
 
 
 def _warn_nested_folder(item: Layer, folder: str, reason: str) -> None:
-    """Ignore a folder declaration that would nest folders (owner ruling).
+    """Ignore a folder declaration that would nest folders.
 
     Folders are root-only. A container row inside a folder is "folder 套
     group"; a layer that already sits inside a container would be "group 套
@@ -98,7 +98,7 @@ def collect_layer_data(control: LayerControl) -> dict[str, object]:
     candidates: list[Element] = [*children_of(control)]
     if (parent := parent_of(control)) is not None:
         candidates += [*children_of(parent)]
-    # Folders are root-only (owner ruling): a container cannot live inside a
+    # Folders are root-only: a container cannot live inside a
     # folder and a layer inside a container cannot claim one, so the two sets
     # below are what a folder declaration is checked against. The data model
     # still renders author-built container nesting read-only; only the
@@ -117,7 +117,7 @@ def collect_layer_data(control: LayerControl) -> dict[str, object]:
     }
     # Walk everything reachable inside a container, at any depth: such a layer
     # never becomes a row (it is not a candidate), so its folder declaration
-    # has to be reported from here - the ruling promises "ignored + warned
+    # has to be reported from here - the rule promises "ignored + warned
     # once", not silence. Nested containers join `containers` so their own
     # declarations get the container reason.
     nested: set[Layer] = set()

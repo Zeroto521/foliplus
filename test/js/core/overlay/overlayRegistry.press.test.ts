@@ -138,7 +138,7 @@ describe("OverlayRegistry", () => {
       // is gone). A press outside an open surface closes exactly the topmost
       // open surface, one layer at a time; a press inside a surface keeps that
       // surface (the mousedown capture walk never dismisses an inside press).
-      // This is the proof the lead required before the pointerdown channel
+      // This is the proof required before the pointerdown channel
       // could be removed: the registry's mousedown/click capture fully owns
       // outside-press dismissal, including a portalled popup.
       const hostPanel = panel("host");

@@ -32,7 +32,7 @@
 //           constant table, so a camelCase one is RED unless it is a reviewed
 //           singleton service handle (CONST_UPPER_ALLOWED).
 //
-// Boolean-prefix ruling (recorded): a bare-adjective or bare-past-participle
+// Boolean-prefix rule (recorded): a bare-adjective or bare-past-participle
 // boolean (focused / hidden / changed / …) is NOT exempt from the
 // is/has/can prefix convention. The existing occurrences are a burn-down batch
 // (236 production + 153 test sites, measured), renamed to isFocused / isHidden /
