@@ -11,7 +11,7 @@ import { deriveLayerKind, findLayer } from "./capabilityQuery.js";
 import { registerLayerLookup } from "./layerLookup.js";
 import { isGroupLayer } from "./traverse.js";
 import type { RegisterLayerOpts } from "./type.js";
-import { childrenOf } from "./walkLeaf.js";
+import { walkTree } from "./walkLeaf.js";
 import { safeSVG } from "#core/sanitize.js";
 import { createLogger } from "#platform/log.js";
 
@@ -62,7 +62,7 @@ const shouldReportNestedFolder = (note: string): boolean => {
 /** The nested-folder reason for one layer, or null when the declaration is
  *  allowed. A container (group) layer cannot claim a folder, and neither can a
  *  layer that already sits inside a container at any depth — mirroring
- *  Python's `_collect.py` `containers` / `nested` sets. The container reason
+ *  Python's `foliplus/control/LayerControl/_collect.py` `containers` / `nested` sets. The container reason
  *  is checked first, so a group nested in a group reads as a container, the
  *  same ordering Python's `collect_layer_data` uses. A group the map does not
  *  own is not a container here: Python reads only the control's and the parent
@@ -76,7 +76,9 @@ const nestedFolderReasonOf = (
   let inside = false;
   map.eachLayer(candidate => {
     if (inside || !isGroupLayer(candidate)) return;
-    if (childrenOf(candidate, Infinity).includes(layer)) inside = true;
+    walkTree(candidate, node => {
+      if (node === layer) inside = true;
+    });
   });
   return inside ? "a layer inside a container" : null;
 };
@@ -116,7 +118,8 @@ const declaredFolderOf = (
     );
     return null;
   }
-  // Folders are root-only (owner ruling, mirroring Python's _collect.py): a
+  // Folders are root-only (owner ruling, mirroring Python's
+  // foliplus/control/LayerControl/_collect.py): a
   // container (group) layer cannot claim one, and neither can a layer that
   // already sits inside a container. The declaration is dropped, not moved,
   // and reported once per layer+declaration. Only a direct JS registerLayer
@@ -364,7 +367,8 @@ class LayerRegistry {
       // folder is an author error — warn and treat it as undeclared (the
       // layer stays at the role root) rather than hiding the layer in a
       // folder the author never saw validated. Folders are root-only
-      // (mirroring Python's _collect.py): a container (group) layer, or a
+      // (mirroring Python's foliplus/control/LayerControl/_collect.py): a
+      // container (group) layer, or a
       // layer already inside a container, cannot claim one — the declaration
       // is dropped and warned once per layer+declaration. A re-registration
       // that omits the folder (null/undefined) keeps the previous declared

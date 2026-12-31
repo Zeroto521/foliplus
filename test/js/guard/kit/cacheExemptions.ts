@@ -234,6 +234,11 @@ const CACHE_EXEMPTIONS: readonly CacheExemption[] = [
     reason:
       "asserted derived index: L.stamp -> surface mirror written together with byId by register/delete/clear and dropped alone by deleteByStamp/deleteByLayer (the teardown path), validated by SurfaceIndex.assertConsistent(registryIds); not a cache with an invalidation",
   },
+  {
+    cache: "foliplus/js/core/layer/runtime/layerRegistry.ts|nestedFolderReports",
+    reason:
+      "one-shot warning memo: the nested-folder declaration reported once per layer+declaration, bounded and cleared wholesale like the Python shared warning filter; not a derived cache",
+  },
 ];
 
 export { CACHE_EXEMPTIONS };

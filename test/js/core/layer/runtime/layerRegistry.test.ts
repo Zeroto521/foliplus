@@ -348,12 +348,12 @@ describe("LayerRegistry", () => {
     it("drops a folder declared on a layer inside a container, mirroring Python", () => {
       const leaf = new RealLeaflet.Marker([0, 0]);
       const group = new RealLeaflet.LayerGroup([leaf]);
-      const map = { eachLayer: (fn: (layer: L.Layer) => void) => fn(group) };
+      const map: L.Map = { eachLayer: (fn: (layer: L.Layer) => void) => fn(group) };
       const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
       const info = registry.createLayerInfo(
         { id: "leaf-inner", layer: leaf, folder: "Basemap" },
         undefined,
-        map as unknown as L.Map,
+        map,
       );
       expect(info.folder).toBeNull();
       expect(info.layer).toBe(leaf);
@@ -367,12 +367,12 @@ describe("LayerRegistry", () => {
     it("reads a group nested inside a group as a container, matching Python's ordering", () => {
       const inner = new RealLeaflet.LayerGroup();
       const outer = new RealLeaflet.LayerGroup([inner]);
-      const map = { eachLayer: (fn: (layer: L.Layer) => void) => fn(outer) };
+      const map: L.Map = { eachLayer: (fn: (layer: L.Layer) => void) => fn(outer) };
       const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
       const info = registry.createLayerInfo(
         { id: "inner-grp", layer: inner, folder: "Nested" },
         undefined,
-        map as unknown as L.Map,
+        map,
       );
       expect(info.folder).toBeNull();
       expect(String(warnSpy.mock.calls[0][0])).toContain(
@@ -406,12 +406,12 @@ describe("LayerRegistry", () => {
     it("leaves a nested layer with no folder declaration untouched", () => {
       const leaf = new RealLeaflet.Marker([0, 0]);
       const group = new RealLeaflet.LayerGroup([leaf]);
-      const map = { eachLayer: (fn: (layer: L.Layer) => void) => fn(group) };
+      const map: L.Map = { eachLayer: (fn: (layer: L.Layer) => void) => fn(group) };
       const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
       const info = registry.createLayerInfo(
         { id: "leaf-no-folder", layer: leaf },
         undefined,
-        map as unknown as L.Map,
+        map,
       );
       expect(info.folder).toBeNull();
       expect(warnSpy).not.toHaveBeenCalled();
