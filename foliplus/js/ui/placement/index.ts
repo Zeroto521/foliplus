@@ -39,7 +39,7 @@ import { clamp } from "../math.js";
 import {
   type Placement,
   type PlacementBox,
-  type PlacementOpts,
+  type PlacementOptions,
   type PlacementSide,
   SIDE,
   type SurfaceSize,
@@ -81,7 +81,7 @@ const computePlacement = (
   anchor: PlacementBox,
   surface: SurfaceSize,
   bounds: PlacementBox,
-  opts: PlacementOpts = {},
+  opts: PlacementOptions = {},
 ): Placement => {
   const gap = opts.gap ?? 0;
   const edgeX =

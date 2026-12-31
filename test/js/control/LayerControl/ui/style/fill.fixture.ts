@@ -650,4 +650,4 @@ export const blockOf = (source: string, selector: string): string => {
   throw new Error(`${selector} block never closes`);
 };
 
-export type LeafOpts = { fillColor?: string; fillOpacity?: number; fill?: boolean };
+export type LeafOptions = { fillColor?: string; fillOpacity?: number; fill?: boolean };

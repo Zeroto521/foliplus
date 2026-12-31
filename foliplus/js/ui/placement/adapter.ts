@@ -17,7 +17,7 @@
 import {
   type Placement,
   type PlacementBox,
-  type PlacementOpts,
+  type PlacementOptions,
   SIDE,
   type SurfaceSize,
 } from "../type.js";
@@ -31,7 +31,7 @@ const viewportBounds = (): PlacementBox => ({
   bottom: window.innerHeight,
 });
 
-interface PlacementApplyOpts {
+interface PlacementApplyOptions {
   /** Write inline `left` as the box center (the element's transform centers it). */
   origin?: "left" | "center";
   /**
@@ -56,7 +56,7 @@ interface PlacementApplyOpts {
   onSide?: (side: Placement["side"]) => void;
 }
 
-interface PlaceSurfaceOpts extends PlacementOpts, PlacementApplyOpts {
+interface PlaceSurfaceOptions extends PlacementOptions, PlacementApplyOptions {
   /** The anchor box (usually `anchor.getBoundingClientRect()`). */
   anchor: PlacementBox;
 }
@@ -73,7 +73,7 @@ interface PlaceSurfaceOpts extends PlacementOpts, PlacementApplyOpts {
 const applyPlacement = (
   surface: HTMLElement,
   placement: Placement,
-  opts: PlacementApplyOpts = {},
+  opts: PlacementApplyOptions = {},
 ): void => {
   const left =
     opts.origin === "center" ? placement.left + placement.maxWidth / 2 : placement.left;
@@ -107,7 +107,7 @@ const applyPlacement = (
  * Returns the kernel's placement so the caller can still write its size caps
  * (`maxWidth` / `maxHeight`) or read the side.
  */
-const placeSurface = (surface: HTMLElement, opts: PlaceSurfaceOpts): Placement => {
+const placeSurface = (surface: HTMLElement, opts: PlaceSurfaceOptions): Placement => {
   const {
     anchor,
     origin,

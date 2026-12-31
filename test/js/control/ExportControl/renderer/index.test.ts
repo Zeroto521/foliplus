@@ -78,7 +78,7 @@ const img = (src: string) => {
  *
  *  `_shadow` on the leaf is what the channel reads; the pane only says where
  *  the element currently lives. */
-interface FixtureOpts {
+interface FixtureOptions {
   /** The leaf keeps Leaflet's shared shadow pane. */
   sharedLeafletPane?: boolean;
   /** Mount the shadow in the shared pane while the per-layer pane is reported
@@ -112,7 +112,7 @@ interface Fixture {
   iconSrc: string;
 }
 
-function makeFixture(opts: FixtureOpts = {}): Fixture {
+function makeFixture(opts: FixtureOptions = {}): Fixture {
   const container = document.createElement("div");
   container.getBoundingClientRect = containerRect;
   // jsdom 31 resolves computed styles on connected elements only, so the

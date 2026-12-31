@@ -2,7 +2,7 @@
 //
 // Tree guard, not a script module: registered under GUARD_TREE_SUBJECTS.
 // The layers/canvas/color/custom facts live in CONTENT_KIND
-// (core/layer/const.ts); every SurfaceContent / SurfaceContentOpts tag derives
+// (core/layer/const.ts); every SurfaceContent / SurfaceContentOptions tag derives
 // from that table (`typeof CONTENT_KIND.X`), so a bare literal tag could
 // silently drift from the runtime words the factory branches on. The table is
 // the single source; the union tags and the runtime values must name the same
@@ -49,9 +49,9 @@ describe("content kind vocabulary", () => {
     expect(values).toEqual(EXPECTED);
   });
 
-  it("derives every kind tag in SurfaceContent and SurfaceContentOpts from the one table", () => {
+  it("derives every kind tag in SurfaceContent and SurfaceContentOptions from the one table", () => {
     const src = readLf(FACTORY);
-    for (const unionName of ["SurfaceContent", "SurfaceContentOpts"]) {
+    for (const unionName of ["SurfaceContent", "SurfaceContentOptions"]) {
       const members = unionKindMembers(src, unionName);
       expect(members.sort()).toEqual(Object.keys(CONTENT_KIND).sort());
     }

@@ -39,7 +39,7 @@ import type {
   LayerCapabilities,
   LayerCarrierProbe,
   PinnableNode,
-  SurfaceFaceOpts,
+  SurfaceFaceOptions,
 } from "./type.js";
 import { zFor } from "./z.js";
 import { createLogger } from "#platform/log.js";
@@ -218,7 +218,7 @@ class LayerSurface implements LayerSurfaceContract {
    *  foliplus created as this surface's own carrier. */
   private acquiredPanes: string[] = [];
 
-  constructor(host: PaneManager, opts: SurfaceFaceOpts) {
+  constructor(host: PaneManager, opts: SurfaceFaceOptions) {
     this.host = host;
     this.id = opts.id;
     this.layer = opts.layer;
@@ -674,7 +674,7 @@ class LayerSurface implements LayerSurfaceContract {
    *  OR in `detectCapabilities` reduces to the provider alone for layers that
    *  lack the method — adding or removing it changes the capability and must
    *  trigger a rebuild. */
-  matches(opts: SurfaceFaceOpts): boolean {
+  matches(opts: SurfaceFaceOptions): boolean {
     // Face identity only. Capability is a projection of the tree, not part of
     // the face: a tree that gained an unknown leaf (or lost one) must degrade
     // and recover through `refreshCapabilities`, not by destroying and
@@ -692,7 +692,7 @@ class LayerSurface implements LayerSurfaceContract {
    *  tree moves, and rebuilding a face because its projection moved would
    *  destroy a live surface (and its panes) on every degrade — including the
    *  one that must be able to recover. */
-  private sameShape(opts: SurfaceFaceOpts): boolean {
+  private sameShape(opts: SurfaceFaceOptions): boolean {
     const paneSpecs = opts.paneSpecs ?? [];
     // `role` and `order` are part of the declaration, not decoration: a spec
     // whose role changes describes a different face, and the surface has to be

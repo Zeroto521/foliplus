@@ -11,11 +11,11 @@ import {
 import { filterHostOf, makeDerivedUI } from "./ui/fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  type CreateCanvasOpts,
+  type CreateCanvasOptions,
   FALLBACK_PANE_PREFIX,
   GEOM_TYPE,
   type LayerRecord,
-  type RegisterLayerOpts,
+  type RegisterLayerOptions,
   Z_INDEX,
 } from "#core/layer/index.js";
 import { withBringToFrontPatch } from "#control/LayerControl/bringToFrontGuard.js";
@@ -528,15 +528,15 @@ describe("LayerController", () => {
 
   it("registerLayer throws when id is missing", () => {
     // negative: a registration without id is the illegal input under test.
-    expect(() => manager.registerLayer(asInvalidInput<RegisterLayerOpts>({}))).toThrow(
-      "id_required",
-    );
+    expect(() =>
+      manager.registerLayer(asInvalidInput<RegisterLayerOptions>({})),
+    ).toThrow("id_required");
   });
 
   it("registerLayer throws when id is empty", () => {
     // negative: an empty id is the illegal input under test.
     expect(() =>
-      manager.registerLayer(asInvalidInput<RegisterLayerOpts>({ id: "" })),
+      manager.registerLayer(asInvalidInput<RegisterLayerOptions>({ id: "" })),
     ).toThrow("id_required");
   });
 
@@ -545,14 +545,14 @@ describe("LayerController", () => {
   it("createCanvas throws when id is missing", () => {
     // negative: a canvas spec without id is the illegal input under test.
     expect(() =>
-      manager.factory.createCanvas(asInvalidInput<CreateCanvasOpts>({})),
+      manager.factory.createCanvas(asInvalidInput<CreateCanvasOptions>({})),
     ).toThrow("createCanvas requires an id");
   });
 
   it("createCanvas throws when id is empty", () => {
     // negative: an empty canvas id is the illegal input under test.
     expect(() =>
-      manager.factory.createCanvas(asInvalidInput<CreateCanvasOpts>({ id: "" })),
+      manager.factory.createCanvas(asInvalidInput<CreateCanvasOptions>({ id: "" })),
     ).toThrow("createCanvas requires an id");
   });
 

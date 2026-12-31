@@ -11,7 +11,7 @@ import {
 import { runEffects } from "./effect.js";
 import type { ViewChangeHint } from "#core/event/index.js";
 
-interface ApplyOpts {
+interface ApplyOptions {
   /** `auto` persists only when the run step actually changed the doc. */
   persist: boolean | "auto";
   /** Replay the whole sequence even when `next` is the current reference.
@@ -55,7 +55,7 @@ type ApplyResult = { doc: OrderDoc; view: OrderView } | null;
 /** Apply one document through the one effect sequence. */
 const applyOrder = (
   next: OrderDoc,
-  opts: ApplyOpts,
+  opts: ApplyOptions,
   ports: ApplyPorts,
 ): ApplyResult => {
   if (next === ports.current && !opts.force) return null;
@@ -70,5 +70,5 @@ const applyOrder = (
   return { doc: next, view };
 };
 
-export type { ApplyOpts, ApplyPorts, ApplyResult };
+export type { ApplyOptions, ApplyPorts, ApplyResult };
 export { applyOrder };

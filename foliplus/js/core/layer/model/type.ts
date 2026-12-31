@@ -563,9 +563,9 @@ interface LayerRecord {
   carrier: LayerCarrier;
   /** Layer opacity in [0, 1]. Defaults to 1 (fully opaque). */
   opacity?: number;
-  /** See {@link RegisterLayerOpts.onOpacity}. */
+  /** See {@link RegisterLayerOptions.onOpacity}. */
   onOpacity?: ((opacity: number) => void) | null;
-  /** See {@link RegisterLayerOpts.opacityBake}. */
+  /** See {@link RegisterLayerOptions.opacityBake}. */
   opacityBake?: "commit" | "redraw";
   role: LayerRole;
   /** Author's declared initial visibility — carried from CONFIG `data[].isShown`
@@ -588,22 +588,22 @@ interface LayerRecord {
   isLabel?: boolean;
   /** Third-party feature count provider. Null means 'don't render count'. */
   featureCountProvider?: (() => number) | null;
-  /** INTERNAL delegation hook (see RegisterLayerOpts.styleProvider) — never a
+  /** INTERNAL delegation hook (see RegisterLayerOptions.styleProvider) — never a
    *  public read API. Hosts read `LayerApi.getStyle(id)`; the snapshot merges
    *  this provider's values for component-owned layers. */
   styleProvider?: (() => Record<string, unknown>) | null;
-  /** The component's single delegated-style write. See RegisterLayerOpts.styleApply. */
+  /** The component's single delegated-style write. See RegisterLayerOptions.styleApply. */
   styleApply?: StyleApply | null;
-  /** Python CONFIG defaults for the delegated style fields. See RegisterLayerOpts. */
+  /** Python CONFIG defaults for the delegated style fields. See RegisterLayerOptions. */
   styleDefaultsProvider?: (() => Record<string, unknown>) | null;
-  /** See {@link RegisterLayerOpts.filterProvider}. */
+  /** See {@link RegisterLayerOptions.filterProvider}. */
   filterProvider?: (() => LayerFilterModel | null) | null;
   filterSetter?: ((filter: LayerFilter | undefined) => void) | null;
   /** The author's declared generic feature filter for this layer (null when
    *  none). Read-only declaration: the committed filter lives in filterStore,
    *  which falls back to this declaration when the user has no intent. */
   declaredFilter?: LayerFilter | null;
-  /** Optional geographic-bounds provider (Canvas layers). See RegisterLayerOpts. */
+  /** Optional geographic-bounds provider (Canvas layers). See RegisterLayerOptions. */
   getBounds?: (() => L.LatLngBounds | null) | null;
   /** Static caller-supplied provenance / freshness for the attributes panel.
    *  These survive a provider re-registration (merged with `??`). */

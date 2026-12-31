@@ -4,7 +4,11 @@ import type { LayerKind } from "../model/type.js";
 import { deriveLayerKind } from "./capabilityQuery.js";
 import { isMigratableLeaf } from "./carrier.js";
 import { safeRead } from "./safeRead.js";
-import type { LayerCapabilities, LayerCarrierProbe, SurfaceFaceOpts } from "./type.js";
+import type {
+  LayerCapabilities,
+  LayerCarrierProbe,
+  SurfaceFaceOptions,
+} from "./type.js";
 import { isGroupNode, someLeaf, walkLeaf } from "./walkLeaf.js";
 import { isPixelRadiusLeaf } from "#core/leafletAdapter.js";
 
@@ -406,7 +410,8 @@ const hasBoundsLeaf = (layer: L.Layer | null | undefined): boolean =>
  *  is what keeps an explicitly typed layer honest — a caller that declares
  *  `kind: "custom"` or `kind: "vector"` on a layer whose tree looks like
  *  something else used to be re-derived away from its own declaration here. */
-const kindOf = (opts: SurfaceFaceOpts): LayerKind => opts.kind ?? deriveLayerKind(opts);
+const kindOf = (opts: SurfaceFaceOptions): LayerKind =>
+  opts.kind ?? deriveLayerKind(opts);
 
 /** Resolve a surface's capabilities from what it actually owns.
  *
@@ -456,7 +461,7 @@ interface CapabilityResolution {
  *  it — from the declaration plus the one probe visit the caller already
  *  paid for. */
 const detectCapabilities = (
-  opts: SurfaceFaceOpts,
+  opts: SurfaceFaceOptions,
   carrier: LayerCarrierProbe,
 ): CapabilityResolution => {
   const layer = opts.layer;

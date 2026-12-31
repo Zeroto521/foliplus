@@ -15,7 +15,7 @@ import { restore, suppress } from "./operation.js";
 import { presenceStateOf, transitionOf } from "./presenceState.js";
 import { markIntentPlacement, presentDeclared } from "./present.js";
 
-type CommandOpts = { persist: boolean | "auto"; force?: boolean };
+type CommandOptions = { persist: boolean | "auto"; force?: boolean };
 
 const COMMAND_TYPES = {
   REAPPLY: "reapply",
@@ -40,7 +40,7 @@ type DocCommand = {
     | typeof COMMAND_TYPES.REQUEST_DELETE
   >;
   doc: OrderDoc;
-  opts: CommandOpts;
+  opts: CommandOptions;
 };
 
 /** Presence commands carry runtime facts; the pure doctodoc builder runs here,
@@ -55,13 +55,13 @@ type PresenceCommand =
         baseInsert?: "top" | "bottom";
         registryRole?: LayerRole | null;
       };
-      opts: CommandOpts;
+      opts: CommandOptions;
     }
-  | { kind: typeof COMMAND_TYPES.ABSENT; opts: CommandOpts }
+  | { kind: typeof COMMAND_TYPES.ABSENT; opts: CommandOptions }
   | {
       kind: typeof COMMAND_TYPES.REQUEST_DELETE;
       input: { id: string };
-      opts: CommandOpts;
+      opts: CommandOptions;
     };
 
 type Command = DocCommand | PresenceCommand;

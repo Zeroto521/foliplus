@@ -93,7 +93,7 @@ export type {
   Dropdown,
   DropdownSurface,
   Placement,
-  PlacementOpts,
+  PlacementOptions,
   PlacementBox,
   SurfaceSize,
   SchemePicker,

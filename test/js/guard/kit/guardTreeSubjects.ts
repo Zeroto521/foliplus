@@ -31,7 +31,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "content-change-subscription":
     "the content funnel has one terminal event, one narrow View-reading subscriber, and no count -> content edge",
   "content-kind-vocabulary":
-    "layers/canvas/color/custom live in CONTENT_KIND and every SurfaceContent/SurfaceContentOpts tag derives from it; no bare literal kind tag reaches the factory unions",
+    "layers/canvas/color/custom live in CONTENT_KIND and every SurfaceContent/SurfaceContentOptions tag derives from it; no bare literal kind tag reaches the factory unions",
   "filter-write-frame":
     "panel filter writes are coalesced per source per frame; public setFilter and teardown flush, dispose drops",
   "filter-predicate-cache":

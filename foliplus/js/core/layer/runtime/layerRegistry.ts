@@ -10,7 +10,7 @@ import type { LayerKind, LayerRecord } from "../model/type.js";
 import { deriveLayerKind, findLayer } from "./capabilityQuery.js";
 import { registerLayerLookup } from "./layerLookup.js";
 import { isGroupLayer } from "./traverse.js";
-import type { RegisterLayerOpts } from "./type.js";
+import type { RegisterLayerOptions } from "./type.js";
 import { walkTree } from "./walkLeaf.js";
 import { safeSVG } from "#core/sanitize.js";
 import { createLogger } from "#platform/log.js";
@@ -91,7 +91,7 @@ const nestedFolderReasonOf = (
  *  layer stays at the role root rather than hiding in a folder the author
  *  never saw validated. Registration is never blocked. */
 const declaredFolderOf = (
-  opts: RegisterLayerOpts,
+  opts: RegisterLayerOptions,
   existingLi?: LayerRecord | null,
   layer: L.Layer | null = null,
   map?: L.Map,
@@ -155,7 +155,7 @@ const declaredFolderOf = (
  *  where a layer's kind is derived. `LayerController.surfaceFor` forwards the
  *  result to `LayerSurface`, which never re-derives it, so the registry and
  *  the surface cannot disagree about what a layer is. */
-const kindFor = (opts: RegisterLayerOpts, layer: L.Layer | null): LayerKind =>
+const kindFor = (opts: RegisterLayerOptions, layer: L.Layer | null): LayerKind =>
   deriveLayerKind({
     kind: opts.kind,
     color: opts.color,
@@ -249,14 +249,14 @@ class LayerRegistry {
   /**
    * Create a layer info object with all fields populated.
    *
-   * @param {RegisterLayerOpts} opts - Raw options from registerLayer().
+   * @param {RegisterLayerOptions} opts - Raw options from registerLayer().
    * @param {LayerRecord} [existingLi] - Existing layer info for re-registration.
    * @param {L.Map} [map] - Leaflet map. If provided, resolves `layer` from
    *   the map/window globals when `opts.layer` is absent.
    * @returns {LayerRecord} A complete layerInfo object.
    */
   createLayerInfo(
-    opts: RegisterLayerOpts,
+    opts: RegisterLayerOptions,
     existingLi?: LayerRecord,
     map?: L.Map,
   ): LayerRecord {

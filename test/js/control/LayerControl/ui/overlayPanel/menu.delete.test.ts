@@ -2,7 +2,7 @@
 import { asDouble } from "#test/fixture.js";
 import { attachedPanel, findItem, initFixture } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type RegisterLayerOpts, normalizeFolderName } from "#core/layer/index.js";
+import { type RegisterLayerOptions, normalizeFolderName } from "#core/layer/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
@@ -269,7 +269,7 @@ describe("LayerUI menu", () => {
       // every layer on a real folium map as a component layer.
       map._layers.folium_fg = { options: {} };
       manager.registerLayer(
-        asDouble<RegisterLayerOpts>({
+        asDouble<RegisterLayerOptions>({
           id: "folium_fg",
           name: "Points",
           layer: null,
@@ -290,7 +290,7 @@ describe("LayerUI menu", () => {
     });
     it("omits the delete item for a component layer", () => {
       manager.registerLayer(
-        asDouble<RegisterLayerOpts>({
+        asDouble<RegisterLayerOptions>({
           id: "search1",
           name: "Search",
           config: { position: "topright" },
@@ -317,7 +317,7 @@ describe("LayerUI menu", () => {
       // own child registry — `deleteModeFor` returns "absent" (nothing to
       // retire) and the menu skips the destructive entry.
       manager.registerLayer(
-        asDouble<RegisterLayerOpts>({
+        asDouble<RegisterLayerOptions>({
           id: "orphan1",
           name: "Orphan",
           config: {},
