@@ -577,8 +577,8 @@ describe("filterStore — invariants", () => {
 
   it("reset(source) does not write a second time when the record is cleared between its reads", () => {
     // While a controller is bound the working copy is its document, which can
-    // change between reset's ownership check and the shared dropSource read.
-    // dropSource must not write a second time, while the host still returns to
+    // change between reset's ownership check and the shared deleteSourceCondition read.
+    // deleteSourceCondition must not write a second time, while the host still returns to
     // its declaration (the reset contract).
     const markerValue = enumFilter("marker") as FilterValue;
     const owned: FilterRecord = {
@@ -589,7 +589,7 @@ describe("filterStore — invariants", () => {
     const host = makeEnumHost(["marker"]);
     const store = createFilterStore(fakeMap(), memoryAdapter());
     store.setAdapter({
-      // 0 = the bind's base read; 1 = reset's check; 2 = dropSource's re-read.
+      // 0 = the bind's base read; 1 = reset's check; 2 = deleteSourceCondition's re-read.
       read: () => {
         const n = reads++;
         return n <= 1 ? owned : {};
