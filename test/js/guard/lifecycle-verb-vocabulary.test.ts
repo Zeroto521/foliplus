@@ -85,6 +85,7 @@ const VERB_CONTRACT = {
       "deleteRecordState",
       "deleteRow",
       "deleteSource",
+      "deleteSourceCondition",
       "deleteStaleFilter",
     ],
   },
