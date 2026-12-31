@@ -38,6 +38,7 @@ import {
 } from "./filterStore.js";
 import { EVENTS, EVENT_ORIGIN, ensureEvents, publish } from "#core/event/index.js";
 import { perMap } from "#core/perMap.js";
+import { isNonEmptyString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("filterRuntime");
@@ -83,9 +84,6 @@ interface FilterRuntime {
     layerExists: (id: string) => boolean,
   ): LayerDispatchResult;
 }
-
-const nonEmpty = (value: unknown): value is string =>
-  typeof value === "string" && value.length > 0;
 
 /** A registration carrying the built-in owner mark. Internal: the public
  *  `FilterHostRegistration` does not name the symbol. */
@@ -196,8 +194,8 @@ const createRuntime = (map: L.Map): FilterRuntime => {
     const host = registration?.host;
     if (
       registration?.contractVersion !== FILTER_HOST_CONTRACT_VERSION ||
-      !nonEmpty(registration?.layerId) ||
-      !nonEmpty(registration?.source) ||
+      !isNonEmptyString(registration?.layerId) ||
+      !isNonEmptyString(registration?.source) ||
       !host ||
       typeof host.normalize !== "function" ||
       typeof host.apply !== "function" ||
@@ -258,7 +256,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
     const { id } = command;
     switch (command.kind) {
       case LAYER_COMMAND.FILTER: {
-        if (!nonEmpty(command.source)) return fail(FAIL.UNKNOWN_SOURCE);
+        if (!isNonEmptyString(command.source)) return fail(FAIL.UNKNOWN_SOURCE);
         // The same schema gate the persisted read uses: a value accepted here
         // is a value the next reload reads back unchanged.
         const input = normalizeFilterInput(command.value);
@@ -284,7 +282,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
           }, fail(FAIL.HOST_ERROR));
         }
         const source = command.source;
-        if (!nonEmpty(source)) return fail(FAIL.UNKNOWN_SOURCE);
+        if (!isNonEmptyString(source)) return fail(FAIL.UNKNOWN_SOURCE);
         const known =
           store.hasHost(id, source) ||
           store.isOwned(id, source) ||
@@ -298,7 +296,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
         }, fail(FAIL.HOST_ERROR));
       }
       case LAYER_COMMAND.FILTER_DROP: {
-        if (!nonEmpty(command.source)) return fail(FAIL.UNKNOWN_SOURCE);
+        if (!isNonEmptyString(command.source)) return fail(FAIL.UNKNOWN_SOURCE);
         const hasState =
           store.hasHost(id, command.source) ||
           store.isOwned(id, command.source) ||
@@ -311,7 +309,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
         return { ok: true };
       }
       case LAYER_COMMAND.FILTER_REVALIDATE: {
-        if (!nonEmpty(command.source)) return fail(FAIL.UNKNOWN_SOURCE);
+        if (!isNonEmptyString(command.source)) return fail(FAIL.UNKNOWN_SOURCE);
         if (!store.hasHost(id, command.source)) {
           return layerExists(id) ? fail(FAIL.NOT_HOST_OWNER) : fail(FAIL.UNKNOWN_LAYER);
         }
@@ -334,7 +332,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
     },
     registerFilterHost,
     setFilterDeclaration(layerId, source, declared) {
-      if (!nonEmpty(layerId) || !nonEmpty(source)) return;
+      if (!isNonEmptyString(layerId) || !isNonEmptyString(source)) return;
       const input = normalizeFilterInput(declared);
       if (!input.ok) {
         log.warn(`ignored invalid filter declaration for ${layerId}/${source}`);
@@ -343,11 +341,11 @@ const createRuntime = (map: L.Map): FilterRuntime => {
       store.setDeclaration(layerId, source, input.value);
     },
     getFilter(layerId, source) {
-      if (!nonEmpty(layerId) || !nonEmpty(source)) return undefined;
+      if (!isNonEmptyString(layerId) || !isNonEmptyString(source)) return undefined;
       return deepFreezeFilter(store.getFilter(layerId, source));
     },
     getFilterSlot(layerId, source) {
-      if (!nonEmpty(layerId) || !nonEmpty(source)) return null;
+      if (!isNonEmptyString(layerId) || !isNonEmptyString(source)) return null;
       const declared = deepFreezeFilter(store.getDeclaration(layerId, source));
       const intentOwned = store.isOwned(layerId, source);
       if (!store.hasHost(layerId, source) && !intentOwned && declared === undefined) {
@@ -363,7 +361,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
       });
     },
     getFilterModel(layerId, source) {
-      if (!nonEmpty(layerId) || !nonEmpty(source)) return null;
+      if (!isNonEmptyString(layerId) || !isNonEmptyString(source)) return null;
       if (!store.hasHost(layerId, source)) return null;
       return guarded(() => freezeFilterModel(store.filterModel(layerId, source)), null);
     },
@@ -374,7 +372,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
       return store.hasLayerState(layerId);
     },
     invalidateContent(layerId) {
-      if (!nonEmpty(layerId)) return;
+      if (!isNonEmptyString(layerId)) return;
       // The store runs every host of the layer before it surfaces the first
       // failure; this boundary reports that failure and absorbs it, so a
       // content change in one plugin never throws into the caller and never
@@ -382,7 +380,7 @@ const createRuntime = (map: L.Map): FilterRuntime => {
       guarded<void>(() => store.invalidateLayer(layerId), undefined);
     },
     hasFilterState(layerId) {
-      if (!nonEmpty(layerId)) return false;
+      if (!isNonEmptyString(layerId)) return false;
       return store
         .sources(layerId)
         .some(

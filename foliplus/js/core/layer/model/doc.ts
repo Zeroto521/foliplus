@@ -20,14 +20,11 @@ import {
 } from "./kind.js";
 import { rankAfter, rankStart } from "./order.js";
 import type { OrderDoc, OrderKind, OrderNode } from "./type.js";
+import { isNonEmptyString, isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 
 /** Module diagnostics prefix for every message this module logs. */
 const log = createLogger("OrderDoc");
-
-/** True for a non-empty string. */
-const isNonEmptyString = (value: unknown): value is string =>
-  typeof value === "string" && value.length > 0;
 
 const PLACEMENT_SOURCE = {
   DECLARED: "declared",
@@ -145,15 +142,12 @@ const keyKindOf = (key: string): OrderKind | null => kindOfKey(key);
 const isOrderNode = (value: unknown): value is OrderNode => {
   if (typeof value !== "object" || value === null) return false;
   const record = value as Record<string, unknown>;
-  if (
-    typeof record.kind !== "string" ||
-    !ORDER_KINDS.includes(record.kind as OrderKind)
-  ) {
+  if (!isString(record.kind) || !ORDER_KINDS.includes(record.kind as OrderKind)) {
     return false;
   }
-  if (record.parent !== null && typeof record.parent !== "string") return false;
-  if (typeof record.rank !== "string" || record.rank.length === 0) return false;
-  if (record.name !== undefined && typeof record.name !== "string") return false;
+  if (record.parent !== null && !isString(record.parent)) return false;
+  if (!isNonEmptyString(record.rank)) return false;
+  if (record.name !== undefined && !isString(record.name)) return false;
   if (record.tombstone !== undefined && record.tombstone !== true) return false;
   // Only a layer is tombstoned: the marker is a layer's reversible delete and
   // suppress/restore ignore branch kinds, so a folder or group carrying it is
@@ -169,7 +163,7 @@ const isOrderNode = (value: unknown): value is OrderNode => {
   }
   const ROLE_VALUES: readonly string[] = [ROLE.OVERLAY, ROLE.BASE];
   if (isFolderKind(record.kind as OrderKind)) {
-    if (typeof record.role !== "string" || !ROLE_VALUES.includes(record.role)) {
+    if (!isString(record.role) || !ROLE_VALUES.includes(record.role)) {
       return false;
     }
   } else if (record.role !== undefined) {

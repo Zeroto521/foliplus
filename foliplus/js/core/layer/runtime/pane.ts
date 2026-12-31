@@ -25,6 +25,7 @@ import {
   imageOverlayElementOf,
   layerShadow,
 } from "#core/leafletAdapter.js";
+import { isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("PaneManager");
@@ -673,7 +674,7 @@ class PaneManager {
    */
   registerPaneSpecs(specs: readonly PaneSpec[]): void {
     for (const spec of specs) {
-      if (typeof spec.name !== "string" || !CONST.PANE_NAME_RE.test(spec.name)) {
+      if (!isString(spec.name) || !CONST.PANE_NAME_RE.test(spec.name)) {
         log.warn(`PaneSpec.name rejected for injection safety: ${String(spec.name)}`);
         continue;
       }

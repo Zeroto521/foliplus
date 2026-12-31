@@ -12,6 +12,7 @@ import type { LayerFilterState } from "../type.js";
 import { LAYER_DOC_DOMAIN, layerDocDomainDispose, layerDocDomainOf } from "./record.js";
 import type { LayerIntentDoc, LayerIntentEntry } from "./type.js";
 import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
+import { isString } from "#core/value/index.js";
 import { asObject } from "#platform/object.js";
 import type { MapLike } from "#platform/type.js";
 
@@ -58,7 +59,7 @@ const parseIntent = (raw: unknown): LayerIntentDoc | undefined => {
   if (renamed) {
     const names: Record<string, string> = {};
     for (const [id, name] of Object.entries(renamed)) {
-      if (typeof name === "string") names[id] = name;
+      if (isString(name)) names[id] = name;
     }
     doc[INTENT_FIELD.RENAMED_NAMES] = names;
   }

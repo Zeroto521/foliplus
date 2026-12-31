@@ -11,6 +11,7 @@ import type {
 } from "./type.js";
 import { isGroupNode, someLeaf, walkLeaf } from "./walkLeaf.js";
 import { isPixelRadiusLeaf } from "#core/leafletAdapter.js";
+import { isString } from "#core/value/index.js";
 
 /** Whether any leaf in the tree owns a *pixel* radius — the honest carrier
  *  check for the size axis. The single-leaf test is `isPixelRadiusLeaf`; this
@@ -46,7 +47,7 @@ const envelopeGeometryType = (envelope: unknown): string | undefined => {
   const geometry = safeRead(() => (envelope as { geometry?: unknown }).geometry);
   if (geometry === null || typeof geometry !== "object") return undefined;
   const declared = safeRead(() => (geometry as { type?: unknown }).type);
-  return typeof declared === "string" ? declared : undefined;
+  return isString(declared) ? declared : undefined;
 };
 
 /** Read the geometry type a node exposes, if it exposes one — the GeoJSON
@@ -151,7 +152,7 @@ const hasMarkerColorLeaf = (node: unknown): boolean =>
           node as { options?: { icon?: { options?: Record<string, unknown> } } }
         )?.options?.icon?.options;
         // folium camelizes every option key at render (folium/template.py); the snake spelling is accepted for hand-built Leaflet icons and as a guard if folium ever stops camelizing. Accept both spellings.
-        return typeof (icon?.markerColor ?? icon?.marker_color) === "string";
+        return isString(icon?.markerColor ?? icon?.marker_color);
       })(),
   ) === true;
 

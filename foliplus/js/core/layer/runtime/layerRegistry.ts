@@ -13,6 +13,7 @@ import { isGroupLayer } from "./traverse.js";
 import type { RegisterLayerOptions } from "./type.js";
 import { walkTree } from "./walkLeaf.js";
 import { safeSVG } from "#core/sanitize.js";
+import { isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 
 // Mutating methods blocked on the read-only view.
@@ -99,11 +100,10 @@ const declaredFolderOf = (
   if (opts.folder == null) {
     return existingLi?.folder ?? null;
   }
-  if (typeof opts.folder !== "string" || opts.folder.trim() === "") {
-    const shown =
-      typeof opts.folder === "string"
-        ? JSON.stringify(opts.folder)
-        : typeof opts.folder;
+  if (!isString(opts.folder) || opts.folder.trim() === "") {
+    const shown = isString(opts.folder)
+      ? JSON.stringify(opts.folder)
+      : typeof opts.folder;
     log.warn(
       `layer ${JSON.stringify(opts.id ?? "<unknown>")} declares folder as ${shown}; expected a non-empty string - ignored`,
     );
@@ -448,7 +448,7 @@ class LayerRegistry {
         throw new TypeError(log.msg("cannot define properties on layers"));
       },
       get(target, prop, receiver) {
-        if (typeof prop === "string" && MUTATING_METHODS.has(prop)) {
+        if (isString(prop) && MUTATING_METHODS.has(prop)) {
           throw new TypeError(log.msg(`read-only method "${String(prop)}" is blocked`));
         }
         return Reflect.get(target, prop, receiver);
