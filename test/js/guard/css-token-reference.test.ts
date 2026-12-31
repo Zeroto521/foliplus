@@ -47,6 +47,45 @@ const ALLOWLIST: readonly { name: string; why: string }[] = [
   },
 ];
 
+/** Declared tokens no stylesheet references via `var()`. A token consumed by
+ *  the JS runtime (read through getComputedStyle, never a `var()` reference)
+ *  or a reserved theme role is allowlisted with a reason. A genuinely retired
+ *  token must be removed from token.css, not carried here forever. */
+const ORPHAN_ALLOWLIST: readonly { name: string; why: string }[] = [
+  {
+    name: "alpha-10",
+    why: "reserved theme role: declared for alpha-scale completeness, no consumer yet (see token.css comment)",
+  },
+  {
+    name: "surface-raised",
+    why: "reserved theme role: declared as a design-token role, composed downstream; no var() consumer yet (see CHANGELOG)",
+  },
+  {
+    name: "label-font-family",
+    why: "cross-stack: read by the JS label renderer via getComputedStyle, never a var() reference",
+  },
+  {
+    name: "label-font-size",
+    why: "cross-stack: read by the JS label renderer via getComputedStyle, never a var() reference",
+  },
+  {
+    name: "label-font-weight",
+    why: "cross-stack: read by the JS label renderer via getComputedStyle, never a var() reference",
+  },
+  {
+    name: "label-color",
+    why: "cross-stack: read by the JS label renderer via getComputedStyle, never a var() reference",
+  },
+  {
+    name: "label-halo-color",
+    why: "cross-stack: read by the JS label renderer via getComputedStyle, never a var() reference",
+  },
+  {
+    name: "label-halo-width",
+    why: "cross-stack: read by the JS label renderer via getComputedStyle, never a var() reference",
+  },
+];
+
 /** Report unknown references as `file: --foliplus-name` (one per reference). */
 const unknownReferences = (files: { file: string; text: string }[]): string[] => {
   const defined = definedTokens(readFileSync(TOKEN_FILE, "utf8"));
@@ -60,6 +99,17 @@ const unknownReferences = (files: { file: string; text: string }[]): string[] =>
     }
   }
   return out;
+};
+
+/** Declared-but-unreferenced tokens (orphans). The definition side is
+ *  token.css; the reference side is every stylesheet. A token that is neither
+ *  referenced via `var()` nor allowlisted is a retired declaration and must
+ *  leave token.css. */
+const orphanTokens = (files: { file: string; text: string }[]): string[] => {
+  const defined = definedTokens(readFileSync(TOKEN_FILE, "utf8"));
+  const referenced = new Set(files.flatMap(f => referencedTokens(f.text)));
+  const allowed = new Set(ORPHAN_ALLOWLIST.map(e => e.name));
+  return [...defined].filter(name => !referenced.has(name) && !allowed.has(name));
 };
 
 describe("css token references stay defined", () => {
@@ -106,5 +156,28 @@ describe("css token references stay defined", () => {
       },
     ];
     expect(unknownReferences(tampered)).toEqual([]);
+  });
+
+  it("declares no orphan token (defined but unreferenced and unallowlisted)", () => {
+    expect(orphanTokens(sources)).toEqual([]);
+    for (const entry of ORPHAN_ALLOWLIST) {
+      expect(entry.why.length).toBeGreaterThan(20);
+    }
+  });
+
+  it("RED: an unallowlisted orphan token is reported", () => {
+    const defined = definedTokens(readFileSync(TOKEN_FILE, "utf8"));
+    const allowed = new Set(ORPHAN_ALLOWLIST.map(e => e.name));
+    // Pick a defined token the allowlist does not exempt, then build a probe
+    // that references every other defined token via var(). The chosen token
+    // is then the only orphan and must be reported.
+    const target = [...defined].find(name => !allowed.has(name)) as string;
+    const probeText = [...defined]
+      .filter(name => name !== target)
+      .map(name => `--probe-${name}: var(--foliplus-${name});`)
+      .join("\n");
+    expect(orphanTokens([{ file: "probe.css", text: probeText }])).toEqual([
+      target,
+    ]);
   });
 });
