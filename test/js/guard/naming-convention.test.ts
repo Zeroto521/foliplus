@@ -27,6 +27,14 @@
 //           scalar literal or an `as const` assertion (pure static data); a
 //           mutable handle (CONFIG as ConfigX, Object.keys(...)) stays camelCase.
 //
+// Boolean-prefix ruling (recorded): a bare-adjective or bare-past-participle
+// boolean (focused / hidden / changed / …) is NOT exempt from the
+// is/has/can prefix convention. The existing occurrences are a burn-down batch
+// (236 production + 153 test sites, measured), renamed to isFocused / isHidden /
+// isChanged and landing with the JS naming batch; a new bare-adjective boolean
+// in foliplus/js is a naming violation under RULE 2's first-letter propriety
+// and the boolean-prefix convention, not a reviewable allowance.
+//
 // Exclusions: only declaration identifiers are scanned (a DOM/Leaflet member
 // name like classList/innerHTML appears as a property access, not a definition,
 // so external API names are inherently out). An `as` cast type mirrors an
