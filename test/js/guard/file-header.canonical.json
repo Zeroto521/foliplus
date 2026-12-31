@@ -377,6 +377,7 @@
   "core/value/finite",
   "core/value/palette",
   "core/value/ramp",
+  "core/value/string",
   "core/value/valueKind",
   "platform/cache",
   "platform/color",
