@@ -1,3 +1,4 @@
+import { asInvalidInput } from "#test/fixture.js";
 import {
   cleanup,
   drainCleanup,
@@ -849,7 +850,7 @@ describe("listbox engine: focusOnOpen with a row that has no value", () => {
       trigger,
       items: () => [
         { value: "a", label: "Alpha" },
-        { value: undefined as unknown as string, label: "No value" },
+        { value: asInvalidInput<string>(undefined), label: "No value" },
       ],
       selected: () => [""],
       shape: {

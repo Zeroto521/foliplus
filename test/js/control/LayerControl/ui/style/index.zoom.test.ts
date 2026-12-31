@@ -1,5 +1,6 @@
 // test/js/control/LayerControl/ui/style/index.zoom — zoom-range rows and live capability refresh.
 import { asLayer } from "#test/core/fixture.js";
+import { asDouble } from "#test/fixture.js";
 import { GridLayer, findItem, initFixture } from "../fixture.js";
 import { dimensionOf } from "./dimensionLookup.js";
 import { fillPct, keepBubble, restoreBubble } from "./index.fixture.js";
@@ -718,7 +719,7 @@ describe("LayerUI style panel — zoom range", () => {
     // layer.options — so the author's declared bounds are never mutated.
     // The slider reads them on first panel open via the WeakMap snapshot.
     const gridLayer = new GridLayer();
-    (gridLayer as unknown as { setOpacity: unknown }).setOpacity = vi.fn();
+    asDouble<{ setOpacity: unknown }>(gridLayer).setOpacity = vi.fn();
     manager.registerLayer({
       id: "grid1",
       name: "Grid",

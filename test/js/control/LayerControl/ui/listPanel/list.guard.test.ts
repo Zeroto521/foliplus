@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/list.guard — row-order and tree-connector guards.
+import { asDouble } from "#test/fixture.js";
 import { initFixture } from "../fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import type { LayerRecord } from "#core/layer/index.js";
@@ -191,13 +192,13 @@ describe("ui/list coverage gaps (#1282)", () => {
       order: { base: [] },
       members: {},
     };
-    const ui = {
+    const ui = asDouble<LayerUI>({
       c: {
         folderView: layout,
         layers: [],
         layerRegistry: { get: () => undefined },
       },
-    } as unknown as LayerUI;
+    });
     expect(emptyFolderKeys(ui, "overlay")).toEqual([]);
   });
 

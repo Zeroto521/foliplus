@@ -1,4 +1,5 @@
 // MeasureManager aspect tests: lifecycle. Split from the canonical suite; shared builders live in manager.fixture.ts.
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { makeManager, resetMeasureControlState } from "../fixture.js";
 import { createLabelFixture, finalizeDistance } from "./index.fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -367,7 +368,7 @@ describe("MeasureManager — EVENTS.LAYER_DELETED auto-clear", () => {
 
   it("destroy skips offLayerDeleted when it was never bound", () => {
     const { manager } = makeManager();
-    manager.offLayerDeleted = null as unknown as typeof manager.offLayerDeleted; // negative: unbound teardown
+    manager.offLayerDeleted = asInvalidInput<typeof manager.offLayerDeleted>(null); // negative: unbound teardown
     expect(() => manager.destroy()).not.toThrow();
   });
 });
@@ -489,8 +490,8 @@ describe("MeasureManager — label cleanup", () => {
 
   it("styleApply.label.isShown calls setLabelsVisible", () => {
     const { manager, map } = makeLabelManager();
-    const createLayers = (
-      map.foliplus!.layerApi as unknown as { createLayers: ReturnType<typeof vi.fn> }
+    const createLayers = asDouble<{ createLayers: ReturnType<typeof vi.fn> }>(
+      map.foliplus!.layerApi,
     ).createLayers;
     const opts = createLayers.mock.calls[0][0] as {
       styleApply: (patch: { label?: Record<string, unknown> }) => void;
@@ -504,8 +505,8 @@ describe("MeasureManager — label cleanup", () => {
 
   it("styleApply.label.isCollisionAvoided calls setLabelCollide", () => {
     const { manager, map } = makeLabelManager();
-    const createLayers = (
-      map.foliplus!.layerApi as unknown as { createLayers: ReturnType<typeof vi.fn> }
+    const createLayers = asDouble<{ createLayers: ReturnType<typeof vi.fn> }>(
+      map.foliplus!.layerApi,
     ).createLayers;
     const opts = createLayers.mock.calls[0][0] as {
       styleApply: (patch: { label?: Record<string, unknown> }) => void;
@@ -519,8 +520,8 @@ describe("MeasureManager — label cleanup", () => {
 
   it("styleApply ignores a patch without typed label fields", () => {
     const { manager, map } = makeLabelManager();
-    const createLayers = (
-      map.foliplus!.layerApi as unknown as { createLayers: ReturnType<typeof vi.fn> }
+    const createLayers = asDouble<{ createLayers: ReturnType<typeof vi.fn> }>(
+      map.foliplus!.layerApi,
     ).createLayers;
     const opts = createLayers.mock.calls[0][0] as {
       styleApply: (patch: { label?: Record<string, unknown> }) => void;
@@ -564,8 +565,7 @@ describe("MeasureManager — label cleanup", () => {
     const offModeChange = vi.fn();
     const offLayerRetired = vi.fn();
     manager.offModeChange = offModeChange;
-    (manager as unknown as { offLayerRetired: () => void }).offLayerRetired =
-      offLayerRetired;
+    manager.offLayerRetired = offLayerRetired;
 
     manager.destroy();
 

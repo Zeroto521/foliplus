@@ -12,7 +12,7 @@ const OWNER = {
   styleApply: vi.fn(() => true),
 };
 
-const uiOf = (publish = vi.fn()) => ({ events: { publish } }) as unknown as LayerUI;
+const uiOf = (publish = vi.fn()) => asDouble<LayerUI>({ events: { publish } });
 
 describe("createBorderWritePart", () => {
   beforeEach(() => vi.restoreAllMocks());
@@ -20,7 +20,7 @@ describe("createBorderWritePart", () => {
   it("refuses an unregistered id", () => {
     const part = createBorderWritePart({
       uiOf: () => uiOf(),
-      registryOf: () => ({ get: () => undefined }) as unknown as LayerRegistry,
+      registryOf: () => asDouble<LayerRegistry>({ get: () => undefined }),
       warn: vi.fn(),
     });
     expect(part.commit("x", { weight: 1 }, STYLE_ORIGIN.PANEL)).toBe(false);
@@ -32,7 +32,7 @@ describe("createBorderWritePart", () => {
     const part = createBorderWritePart({
       uiOf: () => uiOf(publish),
       registryOf: () =>
-        ({ get: () => ({ ...OWNER, styleApply: apply }) }) as unknown as LayerRegistry,
+        asDouble<LayerRegistry>({ get: () => ({ ...OWNER, styleApply: apply }) }),
       warn: vi.fn(),
     });
     expect(part.commit("x", { weight: 2 }, STYLE_ORIGIN.PANEL)).toBe(true);
@@ -51,13 +51,13 @@ describe("createBorderWritePart", () => {
     const part = createBorderWritePart({
       uiOf: () => uiOf(publish),
       registryOf: () =>
-        ({
+        asDouble<LayerRegistry>({
           get: () => ({
             ...OWNER,
             styleApply: apply,
             styleProvider: () => ({ borderWeight: 2 }),
           }),
-        }) as unknown as LayerRegistry,
+        }),
       warn: vi.fn(),
     });
     expect(part.commit("x", { weight: 2 }, STYLE_ORIGIN.PANEL)).toBe(false);
@@ -69,7 +69,7 @@ describe("createBorderWritePart", () => {
     const warn = vi.fn();
     const part = createBorderWritePart({
       uiOf: () => null,
-      registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,
+      registryOf: () => asDouble<LayerRegistry>({ get: () => ({}) }),
       warn,
     });
     expect(part.commit("x", { weight: 1 }, STYLE_ORIGIN.PANEL)).toBe(false);
@@ -87,7 +87,7 @@ describe("createBorderWritePart", () => {
     );
     const part = createBorderWritePart({
       uiOf: () => uiOf(),
-      registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,
+      registryOf: () => asDouble<LayerRegistry>({ get: () => ({}) }),
       warn: vi.fn(),
     });
     expect(part.commit("x", { weight: 3 }, STYLE_ORIGIN.PROGRAMMATIC)).toBe(true);
@@ -110,7 +110,7 @@ describe("createBorderWritePart", () => {
     );
     const part = createBorderWritePart({
       uiOf: () => uiOf(),
-      registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,
+      registryOf: () => asDouble<LayerRegistry>({ get: () => ({}) }),
       warn: vi.fn(),
     });
     expect(part.commit("x", { weight: 3 }, STYLE_ORIGIN.PANEL)).toBe(false);
@@ -128,7 +128,7 @@ describe("createBorderWritePart", () => {
     );
     const part = createBorderWritePart({
       uiOf: () => uiOf(),
-      registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,
+      registryOf: () => asDouble<LayerRegistry>({ get: () => ({}) }),
       warn: vi.fn(),
     });
     const plan = part.plan("x", { weight: 4 }, STYLE_ORIGIN.PANEL, false);
@@ -161,8 +161,7 @@ describe("createBorderWritePart", () => {
     const apply = vi.fn(() => true);
     const part = createBorderWritePart({
       uiOf: () => uiOf(publish),
-      registryOf: () =>
-        ({ get: () => ({ styleApply: apply }) }) as unknown as LayerRegistry,
+      registryOf: () => asDouble<LayerRegistry>({ get: () => ({ styleApply: apply }) }),
       warn: vi.fn(),
     });
     expect(part.commit("x", { weight: 2 }, STYLE_ORIGIN.PANEL)).toBe(true);
@@ -178,7 +177,7 @@ describe("createBorderWritePart", () => {
     );
     const part = createBorderWritePart({
       uiOf: () => uiOf(),
-      registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,
+      registryOf: () => asDouble<LayerRegistry>({ get: () => ({}) }),
       warn: vi.fn(),
     });
     expect(part.commit("x", { weight: 1 }, STYLE_ORIGIN.PANEL)).toBe(false);
@@ -194,7 +193,7 @@ describe("createBorderWritePart", () => {
     );
     const part = createBorderWritePart({
       uiOf: () => uiOf(),
-      registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,
+      registryOf: () => asDouble<LayerRegistry>({ get: () => ({}) }),
       warn: vi.fn(),
     });
     expect(part.commit("x", { weight: 1 }, STYLE_ORIGIN.PANEL)).toBe(false);
@@ -212,7 +211,7 @@ describe("createBorderWritePart", () => {
     );
     const part = createBorderWritePart({
       uiOf: () => uiOf(),
-      registryOf: () => ({ get: () => ({}) }) as unknown as LayerRegistry,
+      registryOf: () => asDouble<LayerRegistry>({ get: () => ({}) }),
       warn: vi.fn(),
     });
     expect(part.commit("x", { weight: 3 }, STYLE_ORIGIN.PANEL)).toBe(true);

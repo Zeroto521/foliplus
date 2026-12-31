@@ -125,7 +125,7 @@ interface EntryOptions {
   dismissOnInside?: (press: OverlayPress) => boolean;
   consumePress?: (target: Element, press: OverlayPress) => boolean;
   clearsCursorOnClose?: boolean;
-  escPassthroughOnEditable?: boolean;
+  isEscPassthroughOnEditable?: boolean;
   escapeRank?: number;
 }
 
@@ -148,7 +148,7 @@ const makeEntry = (options: EntryOptions): FakeEntry => {
     dismissOn: options.dismissOn ?? "mousedown",
     pressPriority: options.pressPriority ?? 0,
     clearsCursorOnClose: options.clearsCursorOnClose,
-    escPassthroughOnEditable: options.escPassthroughOnEditable,
+    isEscPassthroughOnEditable: options.isEscPassthroughOnEditable,
     escapeRank: options.escapeRank,
     dismissOnOutside: options.dismissOnOutside,
     dismissOnInside: options.dismissOnInside,

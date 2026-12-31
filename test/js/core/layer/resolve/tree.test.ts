@@ -1,4 +1,5 @@
 // test/js/core/layer/resolve/tree.test.ts — kind-generic projection over the order document.
+import { asDouble } from "#test/fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   ORDER_KIND,
@@ -140,7 +141,7 @@ describe("resolveView structural row truth", () => {
     });
     const rows = resolveView(d, () => true).rows;
     expect(rows.map(r => r.key)).toEqual(["group:g1", "group:g2", "layer:group:g2::a"]);
-    const leaf = rows[2] as unknown as Record<string, unknown>;
+    const leaf = asDouble<Record<string, unknown>>(rows[2]);
     expect(leaf.parentKey).toBe("group:g2");
     expect(leaf.ancestorKeys).toEqual(["group:g1", "group:g2"]);
     expect(leaf.isLastSibling).toBe(true);

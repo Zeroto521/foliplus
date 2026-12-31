@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/controller.retention — filter state released on retirement.
+import { asDouble } from "#test/fixture.js";
 import { between, makeFeatures } from "./controller.fixture.js";
 import { initFixture, polygonLayer } from "./ui/fixture.js";
 import { describe, expect, it } from "vitest";
@@ -28,10 +29,8 @@ describe("filter hidden-set retirement", () => {
 
   it("ten add/delete rounds retain no hidden set or cached elements", () => {
     const { manager, ui } = initFixture({ data: [] });
-    const cache = (
-      manager as unknown as {
-        leafClassCache: { size: () => number };
-      }
+    const cache = asDouble<{ leafClassCache: { size: () => number } }>(
+      manager,
     ).leafClassCache;
     for (let round = 0; round < 10; round += 1) {
       const id = `cycle${round}`;

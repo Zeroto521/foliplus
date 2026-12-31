@@ -945,7 +945,7 @@ describe("initScan — hints keyed by the injected config", () => {
     window.CONFIG = { ...window.CONFIG, name: "SomeOtherControl" };
     const ctrl = makeCtrl(m, makeConfig());
     const showHint = vi.fn();
-    (m.map as unknown as { foliplus: unknown }).foliplus = {
+    m.map.foliplus = {
       layerApi: { layers: [], isLayerControlMounted: false },
       hint: { set: showHint, clear: vi.fn(), registerIcon: vi.fn() },
     };
@@ -972,7 +972,7 @@ describe("initScan — hints keyed by the injected config", () => {
       layers: { get: () => [], configurable: true },
       isLayerControlMounted: { get: () => true, configurable: true },
     });
-    (m.map as unknown as { foliplus: unknown }).foliplus = {
+    m.map.foliplus = {
       layerApi: api,
       hint: { set: showHint, clear: vi.fn(), registerIcon: vi.fn() },
     };

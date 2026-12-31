@@ -1,5 +1,6 @@
 import { makeConfig } from "#test/control/configFixture.js";
 import { asLayer } from "#test/core/fixture.js";
+import { asDouble } from "#test/fixture.js";
 import { type LayerSeed, createController } from "../seed.fixture.js";
 import { type Mock, afterEach, beforeEach, vi } from "vitest";
 import { CORE_OWNER_AUTHORITY } from "#core/controlIdentity.js";
@@ -233,7 +234,7 @@ const installLeafletGlobals = () => {
       if (b != null) include(b);
     }
     return acc;
-  }) as unknown as typeof L.latLngBounds;
+  });
 };
 
 // The registry installs document-level press/Escape listeners; a test map is
@@ -307,15 +308,17 @@ const UI_DATA_PROPS = new Set([
  *  no panel here" instead of "the panel is a function". */
 export const makeDerivedUI = (overrides: Record<string, unknown> = {}): LayerUI => {
   const target: Record<string, unknown> = { ...overrides };
-  return new Proxy(target, {
-    get(t, prop: string) {
-      if (prop in t) return t[prop];
-      if (UI_DATA_PROPS.has(prop)) return undefined;
-      const fn = vi.fn();
-      t[prop] = fn;
-      return fn;
-    },
-  }) as unknown as LayerUI;
+  return asDouble<LayerUI>(
+    new Proxy(target, {
+      get(t, prop: string) {
+        if (prop in t) return t[prop];
+        if (UI_DATA_PROPS.has(prop)) return undefined;
+        const fn = vi.fn();
+        t[prop] = fn;
+        return fn;
+      },
+    }),
+  );
 };
 
 /** Convert a persisted layout-mirror document into the ordered tree that

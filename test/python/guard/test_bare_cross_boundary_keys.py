@@ -87,12 +87,22 @@ ALLOWLIST: dict[tuple[str, int, str, str], str] = {
     "_MARKER_FACE_KEYS via ast.literal_eval, so it must stay a string literal",
     (
         "foliplus/_declaration/filter.py",
-        185,
+        186,
         "compare",
         "range",
     ): "the filter kind discriminator tag (kind == 'range'); a compile-time "
     "discriminated-union value, which the AGENTS.md cross-boundary vocabulary "
     "rule keeps out of the vocabulary",
+    (
+        "foliplus/control/LayerControl/_spec.py",
+        48,
+        "subscript",
+        "equal",
+    ): "a single-value Literal type annotation (method: Literal['equal'] | None) "
+    "in the AuthorScale TypedDict — a compile-time value word Python's Literal "
+    "requires spelled literally, so no vocabulary constant can substitute it; "
+    "the AST subscript scan cannot distinguish the type literal from a runtime "
+    "raw['equal'] key access, so the type word is excepted here",
 }
 
 

@@ -65,7 +65,7 @@ class MockMap {
             setVisible: vi.fn(),
             dispose: vi.fn(),
             hooks: { before: [], after: [] },
-          } as unknown as CanvasStub;
+          } as CanvasStub;
           this.canvases.push(stub);
           return stub;
         }),
@@ -145,7 +145,7 @@ class MockControl {
     this.options = options;
   }
   addTo(_map: unknown): this {
-    captured = this as unknown as CapturedControl;
+    captured = asDouble<CapturedControl>(this);
     return this;
   }
 }
@@ -190,7 +190,7 @@ describe("HeatmapControl entry — half-initialised manager", () => {
   it("destroy() releases a built manager once; a second destroy never rebuilds", () => {
     const initSpy = vi.spyOn(ManagerCls.prototype, "init");
     const disposeSpy = vi.spyOn(
-      (ctrl as unknown as { timers: { dispose: () => void } }).timers,
+      asDouble<{ timers: { dispose: () => void } }>(ctrl).timers,
       "dispose",
     );
     expect(ctrl.mgr).toBeDefined();

@@ -581,12 +581,17 @@ const TWIN_SUBJECTS: TwinSubject[] = [
         },
       },
       {
-        name: "imports the list into LayerControl's descriptor instead of copying it",
+        name: "references the format vocabulary type in LayerControl's descriptor instead of copying it",
         run: () => {
           const specSource = readSource(PY_SPEC);
+          // The descriptor annotates `format: NumberStyle`, so the reflector
+          // derives the literal values from the type: it references the single
+          // source by type rather than importing the value tuple. The import
+          // is pinned so the descriptor cannot silently fall back to a copied
+          // list or an unrelated annotation.
           expect(
-            importsName(specSource, "foliplus._declaration", "NUMBER_FORMATS"),
-            "LayerControl/_spec.py must import NUMBER_FORMATS from the declaration package",
+            importsName(specSource, "foliplus._declaration.label", "NumberStyle"),
+            "LayerControl/_spec.py must reference NumberStyle (the type the reflector derives the format vocabulary from) from the declaration package",
           ).toBe(true);
           // A re-copied literal list is the drift this guard exists to stop;
           // the literal's quote style is the formatter's business.

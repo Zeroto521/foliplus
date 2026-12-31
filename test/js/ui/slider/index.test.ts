@@ -1,3 +1,4 @@
+import { asDouble } from "#test/fixture.js";
 import { flushMacrotask } from "#test/helper/flush.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setPseudoFullscreen } from "#platform/fullscreen.js";
@@ -471,7 +472,7 @@ describe("Slider primitive", () => {
     const { slider } = make({ min: 0, max: 10, value: 4, label: "x" });
     // An out-of-range index finds no thumb: the bubble path must no-op rather
     // than create a bubble for a missing anchor.
-    (slider as unknown as { showBubble: (i: number) => void }).showBubble(99);
+    asDouble<{ showBubble: (i: number) => void }>(slider).showBubble(99);
     expect(document.querySelector(`.${SLIDER_CLASS.BUBBLE}`)).toBeNull();
   });
 
@@ -479,11 +480,11 @@ describe("Slider primitive", () => {
     const { slider } = make({ min: 0, max: 10, value: 4, label: "x" });
     // An anchor that is no longer in the pool (e.g. hidden by an owner
     // switch) must be skipped on refresh, not crash the frame.
-    (slider as unknown as { bubbleAnchors: Set<HTMLElement> }).bubbleAnchors.add(
+    asDouble<{ bubbleAnchors: Set<HTMLElement> }>(slider).bubbleAnchors.add(
       document.createElement("div"),
     );
     expect(() =>
-      (slider as unknown as { updateBubbles: () => void }).updateBubbles(),
+      asDouble<{ updateBubbles: () => void }>(slider).updateBubbles(),
     ).not.toThrow();
   });
 
@@ -492,11 +493,11 @@ describe("Slider primitive", () => {
     // A bubble is live on a real thumb; drop that thumb from the slider's pool
     // (e.g. a row rebuild) and refresh. The anchor stays in the bubble map but
     // no longer has a thumb, so the text refresh must skip it without crashing.
-    (slider as unknown as { showBubble: (i: number) => void }).showBubble(0);
-    const thumbs = (slider as unknown as { thumbs: HTMLElement[] }).thumbs;
+    asDouble<{ showBubble: (i: number) => void }>(slider).showBubble(0);
+    const thumbs = asDouble<{ thumbs: HTMLElement[] }>(slider).thumbs;
     thumbs.splice(0, 1);
     expect(() =>
-      (slider as unknown as { updateBubbles: () => void }).updateBubbles(),
+      asDouble<{ updateBubbles: () => void }>(slider).updateBubbles(),
     ).not.toThrow();
   });
 
@@ -1022,7 +1023,7 @@ describe("Slider primitive", () => {
     document.dispatchEvent(new Event("fullscreenchange"));
     expect(bubble.parentElement).toBe(stage);
     // Leaving fullscreen moves it back to the document body.
-    delete (document as unknown as { fullscreenElement?: Element }).fullscreenElement;
+    delete (document as { fullscreenElement?: Element }).fullscreenElement;
     document.dispatchEvent(new Event("fullscreenchange"));
     expect(bubble.parentElement).toBe(document.body);
     stage.remove();

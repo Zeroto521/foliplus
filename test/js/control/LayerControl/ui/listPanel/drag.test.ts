@@ -327,12 +327,12 @@ describe("ui/drag", () => {
       const row = attachedPanel(ui).querySelector<HTMLElement>(
         `[${CONST.DATA.LAYER_ID}="a"]`,
       )!;
-      const event = {
+      const event = asDouble<DragEvent>({
         target: row,
         preventDefault: vi.fn(),
         stopPropagation: vi.fn(),
         dataTransfer: null,
-      } as unknown as DragEvent;
+      });
 
       handleDragStart(ui, event);
 
@@ -571,11 +571,11 @@ describe("ui/drag", () => {
         data: [...overlays(1), { id: "B0", name: "B0", role: "base" as const }],
       });
       handleDragStart(ui, dragEvent(rowOf(ui, "L0")));
-      const event = {
+      const event = asDouble<DragEvent>({
         target: rowOf(ui, "B0"),
         preventDefault: vi.fn(),
         stopPropagation: vi.fn(),
-      } as unknown as DragEvent;
+      });
 
       expect(() => handleDragOver(ui, event)).not.toThrow();
       expect(rowOf(ui, "B0").classList.contains(CONST.CLASSES.DRAG_OVER_TOP)).toBe(
@@ -600,11 +600,11 @@ describe("ui/drag", () => {
     it("handleDragOver tolerates an allowed move without a dataTransfer", () => {
       const { ui } = initFixture({ data: overlays(3) });
       handleDragStart(ui, dragEvent(rowOf(ui, "L2")));
-      const event = {
+      const event = asDouble<DragEvent>({
         target: rowOf(ui, "L0"),
         preventDefault: vi.fn(),
         stopPropagation: vi.fn(),
-      } as unknown as DragEvent;
+      });
 
       expect(() => handleDragOver(ui, event)).not.toThrow();
       expect(rowOf(ui, "L0").classList.contains(CONST.CLASSES.DRAG_OVER_TOP)).toBe(
@@ -975,7 +975,7 @@ describe("ui/drag", () => {
 describe("showReorderBlockedHint", () => {
   it("hints once per cooldown window", () => {
     const showHint = vi.fn();
-    const ui = {
+    const ui = asDouble<LayerUI>({
       config: { name: "LayerControl" },
       translate: (k: string) => k,
       c: {
@@ -990,7 +990,7 @@ describe("showReorderBlockedHint", () => {
         foldedRoles: {},
         checkedCount: {},
       },
-    } as unknown as LayerUI;
+    });
 
     showReorderBlockedHint(ui);
     expect(showHint).toHaveBeenCalledTimes(1);

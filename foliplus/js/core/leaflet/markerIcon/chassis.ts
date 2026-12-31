@@ -87,7 +87,7 @@ const readChassisSprite = (
  *  false, the base geometry unchanged. */
 type IconScalePlan = {
   factor: number;
-  declared: boolean;
+  isDeclared: boolean;
   size: [number, number];
   anchor: [number, number];
 };
@@ -101,7 +101,7 @@ const scaleBox = (
   const factor = size === undefined ? 1 : size / base.width;
   return {
     factor,
-    declared: size !== undefined,
+    isDeclared: size !== undefined,
     size: [Math.round(base.width * factor), Math.round(base.height * factor)],
     anchor: [Math.floor(base.anchorX * factor), Math.round(base.anchorY * factor)],
   };

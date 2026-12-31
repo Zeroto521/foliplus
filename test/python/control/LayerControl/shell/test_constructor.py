@@ -26,6 +26,7 @@ from conftest import (
 from folium import Element
 
 from foliplus import HeatmapControl, LayerControl
+from foliplus.control.LayerControl._role import LayerRole
 
 
 class TestLayerControlConstructor:
@@ -72,8 +73,10 @@ class TestLayerControlConstructor:
         m.render()
 
         flags = {d["name"]: d["role"] for d in ctrl._config["data"]}
-        assert flags["OSM"] == "base", f"OSM should be base: {flags}"
-        assert flags["Points"] == "overlay", f"Points should be overlay: {flags}"
+        assert flags["OSM"] == LayerRole.BASE, f"OSM should be base: {flags}"
+        assert flags["Points"] == LayerRole.OVERLAY, (
+            f"Points should be overlay: {flags}"
+        )
 
     def test_render_collects_layers_attached_to_control(self):
         """Layers added to the control itself are collected, not just the map.
@@ -97,8 +100,10 @@ class TestLayerControlConstructor:
         m.render()
 
         flags = {d["name"]: d["role"] for d in ctrl._config["data"]}
-        assert flags["Carto"] == "base", f"Carto should be base: {flags}"
-        assert flags["Points"] == "overlay", f"Points should be overlay: {flags}"
+        assert flags["Carto"] == LayerRole.BASE, f"Carto should be base: {flags}"
+        assert flags["Points"] == LayerRole.OVERLAY, (
+            f"Points should be overlay: {flags}"
+        )
 
     def test_render_dedupes_layer_reached_from_both(self):
         """A layer on both the map and the control appears once, keyed by name."""

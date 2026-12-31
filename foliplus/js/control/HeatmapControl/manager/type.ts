@@ -72,7 +72,7 @@ interface HeatmapHost {
   labelFormat: NumberStyle;
   styleProvider: () => Record<string, unknown>;
   styleApply: (patch: DelegatedStylePatch) => boolean;
-  valueFallbackWarned: boolean;
+  hasWarnedValueFallback: boolean;
   overlay: CanvasHandle;
   sourceMeta: Record<string, string | number>;
   ui: HeatmapControlUI | null;

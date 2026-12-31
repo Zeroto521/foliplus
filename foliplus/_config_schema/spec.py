@@ -8,7 +8,14 @@ from dataclasses import dataclass
 from types import UnionType
 from typing import Annotated, Any, Literal, Union, get_args, get_origin
 
-from .tag import SUPPORTED_TAGS, TS_OBJECTS, TS_PRIMITIVES, UNSET, validate_shape
+from .tag import (
+    FOREIGN_TAGS,
+    SHAPE_TAG_VALUES,
+    SUPPORTED_TAGS,
+    UNSET,
+    ShapeTag,
+    validate_shape,
+)
 
 _ALLOWED_BUILTINS = frozenset(
     {
@@ -26,24 +33,6 @@ _ALLOWED_BUILTINS = frozenset(
         "type",
     }
 )
-
-# Bare Python type → TS tag, for annotations the reflector can decide alone.
-PRIMITIVE_TAGS: dict[type, str] = {
-    str: "string",
-    bool: "bool",
-    int: "number",
-    float: "number",
-}
-ARRAY_TAGS: dict[tuple[type, ...], str] = {
-    (str,): "array_string",
-    (Any,): "array_unknown",
-}
-DICT_TAGS: dict[tuple[type, ...], str] = {
-    (Any, Any): "object",
-    (str, Any): "object",
-    (str, str): "object_string",
-    (str, dict): "object_nested",
-}
 
 # ``BaseControl.__init__`` parameters that are the base class's job. A
 # subclass that redeclares one in its own signature does not export it as a
@@ -229,10 +218,16 @@ def render_ts_type(spec: FieldSpec) -> str:
         # __post_init__ guarantees values for union; assert so mypy narrows.
         assert spec.values is not None
         base = " | ".join(f'"{v}"' for v in spec.values)
-    elif spec.ts in TS_PRIMITIVES:
-        base = TS_PRIMITIVES[spec.ts]
-    elif spec.ts in TS_OBJECTS:
-        base = TS_OBJECTS[spec.ts]
+    elif spec.ts in SHAPE_TAG_VALUES:
+        # A vocabulary tag renders via the member's own ``ts`` — the single
+        # source of truth (no parallel hand table to drift). The membership
+        # test uses the plain value set: ``tag in ShapeTag`` raises TypeError
+        # on Python 3.11.
+        base = ShapeTag.of(spec.ts).ts
+    elif spec.ts in FOREIGN_TAGS:
+        # A non-enum tag renders as itself (an imported TS name or the special
+        # inline union), so no table entry is needed.
+        base = spec.ts
     else:
         raise ValueError(f"unknown FieldSpec.ts={spec.ts!r}")
     if spec.nullable:
@@ -241,17 +236,17 @@ def render_ts_type(spec: FieldSpec) -> str:
 
 
 COMMON_SCHEMA: ControlSchema = {
-    "name": FieldSpec("string", note="Control class name (Python self._name)."),
+    "name": FieldSpec(ShapeTag.STRING, note="Control class name (Python self._name)."),
     "position": FieldSpec(
         "ControlPosition", optional=True, note="Leaflet control position."
     ),
     "locale_tables": FieldSpec(
-        "object_nested",
+        ShapeTag.OBJECT_NESTED,
         optional=True,
         note="Locale tables written by BaseControl._config_block.",
     ),
     "locale_code": FieldSpec(
-        "string", optional=True, note="Resolved locale code (empty when unset)."
+        ShapeTag.STRING, optional=True, note="Resolved locale code (empty when unset)."
     ),
 }
 

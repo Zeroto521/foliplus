@@ -38,7 +38,7 @@ const SEED_WRITER: object = {};
 const seedStale =
   (layerState: unknown) =>
   (m: any): void => {
-    (window as unknown as { map: unknown }).map = m;
+    window.map = m;
     layerIntentDomainOf(m, SEED_WRITER).submitSync(
       () =>
         ({
@@ -128,7 +128,7 @@ describe("LayerControl persistence — absent live rows never revive stale field
   it('clearPersisted("all") returns true and saves when only a label config exists', () => {
     const { manager, map } = initFixture({
       beforeController: (m: any) => {
-        (window as unknown as { map: unknown }).map = m;
+        window.map = m;
       },
     });
     manager.label.setConfig(
@@ -180,7 +180,7 @@ describe("LayerControl persistence — absent live rows never revive stale field
   it('clearPersisted("all") clears a declaration-only slot and reports true once', () => {
     const { manager } = initFixture({
       beforeController: (m: any) => {
-        (window as unknown as { map: unknown }).map = m;
+        window.map = m;
       },
     });
     const save = vi.spyOn(manager.ui!, "saveState");

@@ -1,5 +1,5 @@
 // Unit tests for HeatmapControl/canvas — the canvas mixin methods.
-import { asDouble } from "#test/fixture.js";
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { canvasContextDouble } from "#test/hostDouble.fixture.js";
 import {
   loadGeometry,
@@ -65,7 +65,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
     const close = vi.fn();
     m.ui = {
       ...makeCtrl(m, makeConfig()),
-      schemePicker: { close } as unknown as HeatmapControlUI["schemePicker"],
+      schemePicker: asInvalidInput<HeatmapControlUI["schemePicker"]>({ close }),
     };
     m.clearHeatmapCanvas();
     expect(close).toHaveBeenCalledTimes(1);
@@ -129,9 +129,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
   it("clearHeatmapCanvas drops the layer id from the stored order so a redraw lands on top", () => {
     const m = makeManager();
     const clearPersisted = vi.fn(() => true);
-    (
-      m.map as unknown as { foliplus?: { layerApi?: Record<string, unknown> } }
-    ).foliplus = {
+    m.map.foliplus = {
       layerApi: { clearPersisted },
     };
     m.clearHeatmapCanvas();
@@ -141,7 +139,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
   it("clearHeatmapCanvas tolerates a map without any LayerApi", () => {
     // A stripped map (e.g. before any foliplus wiring) must not throw either.
     const m = makeManager();
-    (m.map as unknown as { foliplus?: unknown }).foliplus = undefined;
+    m.map.foliplus = undefined;
     expect(() => m.clearHeatmapCanvas()).not.toThrow();
   });
 
@@ -150,9 +148,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
     // storage key, so clearSavedConfig alone never reached it.
     const m = makeManager();
     const clearPersisted = vi.fn(() => true);
-    (
-      m.map as unknown as { foliplus?: { layerApi?: Record<string, unknown> } }
-    ).foliplus = {
+    m.map.foliplus = {
       layerApi: { clearPersisted },
     };
     m.clearLayerState();
@@ -161,7 +157,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
 
   it("clearLayerState tolerates a map without any LayerApi", () => {
     const m = makeManager();
-    (m.map as unknown as { foliplus?: unknown }).foliplus = undefined;
+    m.map.foliplus = undefined;
     expect(() => m.clearLayerState()).not.toThrow();
   });
 
@@ -517,11 +513,11 @@ describe("redrawHeatmap — edge cases", () => {
     }
   });
 
-  it("uses null bounds when renderAll is true", () => {
+  it("uses null bounds when renderScope is ALL", () => {
     const m = makeManager();
     setupCanvas(m);
     m.cache.features = [makeFeature([0, 0])];
-    m.state.renderAll = true;
+    m.state.renderScope = CONST.RENDER_SCOPE.ALL;
     m.isLabelShown = false;
     m.redrawHeatmap();
   });
@@ -530,7 +526,7 @@ describe("redrawHeatmap — edge cases", () => {
     const m = makeManager();
     setupCanvas(m);
     m.cache.features = [makeFeature([0, 0])];
-    m.state.renderAll = false;
+    m.state.renderScope = CONST.RENDER_SCOPE.BOUNDS;
     m.isLabelShown = true;
     m.redrawHeatmap();
   });
@@ -539,7 +535,7 @@ describe("redrawHeatmap — edge cases", () => {
     const m = makeManager();
     setupCanvas(m);
     m.cache.features = [makeFeature([0, 0])];
-    m.state.renderAll = false;
+    m.state.renderScope = CONST.RENDER_SCOPE.BOUNDS;
     m.isLabelShown = false;
     m.redrawHeatmap();
   });
@@ -548,7 +544,7 @@ describe("redrawHeatmap — edge cases", () => {
     const m = makeManager();
     setupCanvas(m);
     m.cache.features = [makeFeature(null)];
-    m.state.renderAll = false;
+    m.state.renderScope = CONST.RENDER_SCOPE.BOUNDS;
     m.isLabelShown = false;
     m.redrawHeatmap();
   });
@@ -558,7 +554,7 @@ describe("redrawHeatmap — edge cases", () => {
     setupCanvas(m);
     m.cache.features = [makeFeature([100, 100])];
     m.map.getBounds = vi.fn(() => ({ contains: () => false }));
-    m.state.renderAll = false;
+    m.state.renderScope = CONST.RENDER_SCOPE.BOUNDS;
     m.isLabelShown = false;
     m.redrawHeatmap();
   });

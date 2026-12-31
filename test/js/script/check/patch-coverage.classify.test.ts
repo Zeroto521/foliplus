@@ -1,4 +1,5 @@
 // test/js/script/check/patch-coverage.classify.test.ts - the patch-coverage scoring aspects: file-scope classification and the per-file patch computation.
+import { asDouble } from "#test/fixture.js";
 import { type PatchResult, REPO, entry, stmt } from "./patch-coverage.fixture.js";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -61,7 +62,7 @@ describe("computePatch", () => {
   const covByRel = parseIstanbul(coverage, REPO);
   it("counts covered/uncovered added executable lines", () => {
     const diffAdded = new Map([["foliplus/js/x.ts", new Set([1, 2, 3])]]);
-    const res = computePatch(diffAdded, covByRel) as unknown as PatchResult;
+    const res = asDouble<PatchResult>(computePatch(diffAdded, covByRel));
     expect(res.covered).toBe(2);
     expect(res.uncovered).toBe(1);
     expect(res.total).toBe(3);
@@ -71,7 +72,7 @@ describe("computePatch", () => {
 
   it("skips non-executable added lines (no statement)", () => {
     const diffAdded = new Map([["foliplus/js/x.ts", new Set([1, 2, 99])]]);
-    const res = computePatch(diffAdded, covByRel) as unknown as PatchResult;
+    const res = asDouble<PatchResult>(computePatch(diffAdded, covByRel));
     expect(res.total).toBe(2); // line 99 is not a statement
     expect(res.covered).toBe(1);
   });
@@ -81,7 +82,7 @@ describe("computePatch", () => {
       ["foliplus/js/x.ts", new Set([1])],
       ["script/check/other.mjs", new Set([1])],
     ]);
-    const res = computePatch(diffAdded, covByRel) as unknown as PatchResult;
+    const res = asDouble<PatchResult>(computePatch(diffAdded, covByRel));
     const other = res.files.find(f => f.file === "script/check/other.mjs");
     expect(other?.status).toBe("no-coverage");
     expect(other?.uncovered).toBe(1);
@@ -94,10 +95,9 @@ describe("computePatch", () => {
   });
 
   it("cannot look green when the whole patch is an unmeasured file", () => {
-    const res = computePatch(
-      new Map([["script/check/new.mjs", new Set([3, 4, 5])]]),
-      new Map(),
-    ) as unknown as PatchResult;
+    const res = asDouble<PatchResult>(
+      computePatch(new Map([["script/check/new.mjs", new Set([3, 4, 5])]]), new Map()),
+    );
     expect(res.covered).toBe(0);
     expect(res.uncovered).toBe(3);
     expect(res.total).toBe(3);
@@ -119,17 +119,16 @@ describe("computePatch", () => {
       },
       REPO,
     );
-    const res = computePatch(
-      new Map([["foliplus/js/x.ts", new Set([5])]]),
-      withBranch,
-    ) as unknown as PatchResult;
+    const res = asDouble<PatchResult>(
+      computePatch(new Map([["foliplus/js/x.ts", new Set([5])]]), withBranch),
+    );
     expect(res.files[0].partials).toEqual([{ line: 5, untaken: 1, total: 2 }]);
   });
 });
 
 describe("computePatch", () => {
   it("reports 100% (pct 1) when there are no added executable lines", () => {
-    const res = computePatch(new Map(), new Map()) as unknown as PatchResult;
+    const res = asDouble<PatchResult>(computePatch(new Map(), new Map()));
     expect(res.total).toBe(0);
     expect(res.pct).toBe(1);
     expect(res.files).toEqual([]);

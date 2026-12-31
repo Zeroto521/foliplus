@@ -88,7 +88,7 @@ const collectFields = (m: HeatmapManager, layers: Array<{ id: string }>) => {
 };
 
 const getSelectedPoints = (m: HeatmapManager) => {
-  m.valueFallbackWarned = false;
+  m.hasWarnedValueFallback = false;
   const key = `${m.selectedLayerId}|${m.agg}|${m.effectiveField()}`;
   if (m.cache.points?.key === key) {
     return m.cache.points.pts;
@@ -126,8 +126,8 @@ const getPointValue = (m: HeatmapManager, feature: HeatmapPoint) => {
   const key = m.effectiveField();
   const value = readFeatureField(feature, key);
   if (value === undefined || isNaN(value)) {
-    if (!m.valueFallbackWarned) {
-      m.valueFallbackWarned = true;
+    if (!m.hasWarnedValueFallback) {
+      m.hasWarnedValueFallback = true;
       m.log.warn("value fallback to 1", key);
     }
     return 1;
@@ -238,7 +238,7 @@ const warnDeclaration = (m: HeatmapManager, kind: "layer" | "field", name: strin
   m.log.warn(`declared ${kind} not found:`, name);
 };
 
-const extractMethods = {
+const EXTRACT_METHODS = {
   scanMapLayers,
   collectFields,
   getSelectedPoints,
@@ -252,4 +252,4 @@ const extractMethods = {
   warnDeclaration,
 };
 
-export { extractMethods };
+export { EXTRACT_METHODS };

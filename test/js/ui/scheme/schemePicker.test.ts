@@ -1,4 +1,5 @@
 // Tests for the shared scheme picker (ui/scheme/schemePicker.ts).
+import { asDouble } from "#test/fixture.js";
 import { repoPath } from "#test/path.js";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -923,7 +924,7 @@ describe("portal mode", () => {
           y: 0,
           toJSON: () => ({}),
         }) as DOMRect;
-      observers[0].callback([], observers[0].observer as unknown as ResizeObserver);
+      observers[0].callback([], asDouble<ResizeObserver>(observers[0].observer));
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
 
       expect(dropdown.style.width).toBe(`${width}px`);

@@ -1,5 +1,5 @@
 // test/js/control/LayerControl/ui/style/index.border — the delegated border section.
-import { asDouble } from "#test/fixture.js";
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { findItem, initFixture } from "../fixture.js";
 import { keepBubble, restoreBubble } from "./index.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -38,9 +38,9 @@ describe("LayerUI style panel", () => {
     // section's right to render — the two dials the old `hasLabel` gate
     // read from a single place.
     const li = manager.layerRegistry.get("overlay1")!;
-    const surface = manager.surfaceFor(li) as unknown as {
-      capabilities: Record<string, unknown>;
-    };
+    const surface = asDouble<{ capabilities: Record<string, unknown> }>(
+      manager.surfaceFor(li),
+    );
     surface.capabilities = { ...surface.capabilities, label: "pane" };
   });
 
@@ -178,10 +178,7 @@ describe("LayerUI style panel", () => {
       "input[type=number]",
     ) as HTMLInputElement;
     vi.spyOn(manager, "getStyle").mockReturnValue(asDouble<LayerStyleSnapshot>({}));
-    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-changed",
-      { id: "heat1" },
-    );
+    manager.events.emit("foliplus:layer:style-changed", { id: "heat1" });
     // No snapshot means "nothing to refresh", not "reset the inputs".
     expect(color.value).toBe("#ff0000");
     expect(weight.value).toBe("2");
@@ -206,10 +203,7 @@ describe("LayerUI style panel", () => {
         border: { color: 42, weight: "3" },
       }),
     );
-    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-changed",
-      { id: "heat1" },
-    );
+    manager.events.emit("foliplus:layer:style-changed", { id: "heat1" });
     expect(color.value).toBe("#00ff00");
     expect(weight.value).toBe("3");
   });
@@ -289,10 +283,7 @@ describe("LayerUI style panel", () => {
 
     currentBorderColor = "#00ff00";
     currentBorderWeight = 4;
-    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-changed",
-      { id: "heat1" },
-    );
+    manager.events.emit("foliplus:layer:style-changed", { id: "heat1" });
 
     expect(colorInput.value).toBe("#00ff00");
     expect(weightInput.value).toBe("4");
@@ -316,10 +307,7 @@ describe("LayerUI style panel", () => {
     colorInput.focus();
 
     currentBorderColor = "#0000ff";
-    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-changed",
-      { id: "heat1" },
-    );
+    manager.events.emit("foliplus:layer:style-changed", { id: "heat1" });
 
     expect(colorInput.value).toBe("#ff0000");
   });
@@ -330,8 +318,8 @@ describe("LayerUI style panel", () => {
       name: "Heat",
       canvas: document.createElement("canvas"),
       styleProvider: () => ({
-        borderColor: 42 as unknown as string,
-        borderWeight: "3" as unknown as number,
+        borderColor: 42,
+        borderWeight: "3",
       }),
       styleApply: apply,
     });
@@ -347,10 +335,7 @@ describe("LayerUI style panel", () => {
     const originalColor = colorInput.value;
     const originalWeight = weightInput.value;
 
-    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-changed",
-      { id: "heat1" },
-    );
+    manager.events.emit("foliplus:layer:style-changed", { id: "heat1" });
 
     expect(colorInput.value).toBe(originalColor);
     expect(weightInput.value).toBe(originalWeight);
@@ -361,7 +346,7 @@ describe("LayerUI style panel", () => {
       id: "heat1",
       name: "Heat",
       canvas: document.createElement("canvas"),
-      styleProvider: () => undefined as unknown as { borderColor?: string },
+      styleProvider: () => asInvalidInput<{ borderColor?: string }>(undefined),
       styleApply: apply,
     });
     const item = findItem(ui, "heat1");
@@ -372,10 +357,7 @@ describe("LayerUI style panel", () => {
     ) as HTMLInputElement;
     const originalColor = colorInput.value;
 
-    (manager.events as unknown as { emit: (e: string, p: unknown) => void }).emit(
-      "foliplus:layer:style-changed",
-      { id: "heat1" },
-    );
+    manager.events.emit("foliplus:layer:style-changed", { id: "heat1" });
 
     expect(colorInput.value).toBe(originalColor);
   });

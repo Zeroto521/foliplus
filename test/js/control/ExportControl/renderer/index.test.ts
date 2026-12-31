@@ -19,6 +19,7 @@
 // The tile and pass-routing halves live in index.tile.test.ts and
 // index.render.test.ts (one aspect per file).
 import { createController } from "#test/control/LayerControl/controller.fixture.js";
+import { asDouble } from "#test/fixture.js";
 import { canvasContextDouble } from "#test/hostDouble.fixture.js";
 import { pinBox } from "./fixture.js";
 import L from "leaflet";
@@ -38,7 +39,7 @@ vi.hoisted(() => {
 // The shared mock window.L is swapped for the real library for this file; the
 // production modules resolve L at call time, so the swap reaches them (same
 // arrangement as test/js/core/layer/carrier.test.ts).
-window.L = L as unknown as typeof window.L;
+window.L = L;
 
 // renderMarkers loads its sprites through the hoisted factory: the module
 // exports are getters, so a plain vi.spyOn on it throws from inside pooledEach.
@@ -694,7 +695,7 @@ const mountStack = (): Stack => {
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(makeExportCtx());
   // The export measures elements, so the icon and its shadow need real boxes.
   pinBox(marker.getElement()!, 100, 100, 20, 20);
-  pinBox((marker as unknown as { _shadow: HTMLElement })._shadow, 90, 110, 40, 40);
+  pinBox(asDouble<{ _shadow: HTMLElement }>(marker)._shadow, 90, 110, 40, 40);
 
   // render() resolves panes through the module-scoped `map` free variable.
   Object.defineProperty(globalThis, "map", {

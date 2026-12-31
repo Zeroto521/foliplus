@@ -30,12 +30,12 @@ const setup = ({
   layer?: Record<string, unknown>;
 } = {}) => {
   const publish = events?.publish;
-  const ui = (events ? { events: { publish } } : {}) as unknown as LayerUI;
+  const ui = asDouble<LayerUI>(events ? { events: { publish } } : {});
   const labelPlan = vi.fn(() => label);
   const borderPlan = vi.fn(() => border);
   const part = createStyleWritePart({
     uiOf: () => ui,
-    registryOf: () => ({ get: () => layer }) as unknown as LayerRegistry,
+    registryOf: () => asDouble<LayerRegistry>({ get: () => layer }),
     labelWrite: asDouble<ReturnType<typeof createLabelWritePart>>({
       plan: labelPlan,
     }),

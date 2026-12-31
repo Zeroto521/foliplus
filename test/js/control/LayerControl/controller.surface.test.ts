@@ -1,5 +1,6 @@
 // test/js/control/LayerControl/controller.surface — surfaces, panes and label wiring.
 import { asLayer } from "#test/core/fixture.js";
+import { asDouble } from "#test/fixture.js";
 import {
   TestGroup,
   TileLayer,
@@ -376,7 +377,7 @@ describe("LayerController", () => {
     // and not to the global sweep.
     const leaf = { options: {} };
     groupA.eachLayer = vi.fn();
-    (groupA as unknown as { hasLayer: (l: unknown) => boolean }).hasLayer = vi.fn(
+    asDouble<{ hasLayer: (l: unknown) => boolean }>(groupA).hasLayer = vi.fn(
       () => true,
     );
     manager.onLayerAdd({ layer: leaf });

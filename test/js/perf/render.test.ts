@@ -17,7 +17,7 @@ import { describe, expect, it } from "vitest";
 import { drawHexagon } from "#control/HeatmapControl/render/index.js";
 import type { HexFeature } from "#control/HeatmapControl/type.js";
 
-const baseFeature = loadFeature("common", "hexagon_fuzhou") as unknown as HexFeature;
+const baseFeature = loadFeature("common", "hexagon_fuzhou") as HexFeature;
 
 /** Pathological ceiling for the 5k-hex stub-context draw, not the 16 ms jank
  *  target: measured ~7 ms warm isolated and ~320 ms under the full suite, so it

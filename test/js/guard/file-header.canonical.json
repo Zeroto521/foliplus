@@ -419,6 +419,7 @@
   "ui/form/rampForm",
   "ui/className/glyph",
   "ui/className/label",
+  "ui/key",
   "ui/label/labelControl",
   "ui/listbox/listCursor",
   "ui/listbox/dropdown",

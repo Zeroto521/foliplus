@@ -1,3 +1,4 @@
+import { asDouble } from "#test/fixture.js";
 import * as RealLeaflet from "leaflet";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -48,10 +49,8 @@ afterEach(() => {
  *  checks). Tokens now live per event, so the leak surface is the union of
  *  every entry's in-flight map. */
 const supersedingSize = (bus: EventBus): number => {
-  const entries = (
-    bus as unknown as {
-      entries: Map<string, { inFlight: Map<string, object> }>;
-    }
+  const entries = asDouble<{ entries: Map<string, { inFlight: Map<string, object> }> }>(
+    bus,
   ).entries;
   let n = 0;
   for (const entry of entries.values()) n += entry.inFlight.size;
@@ -428,11 +427,9 @@ describe("EventBus", () => {
     const bus = new EventBus();
     // Simulate a delivery interrupted mid-flight (a handler that threw would
     // now release its own token, so park one directly for the clear test).
-    const entries = (
-      bus as unknown as {
-        entries: Map<string, { inFlight: Map<string, object> }>;
-      }
-    ).entries;
+    const entries = asDouble<{
+      entries: Map<string, { inFlight: Map<string, object> }>;
+    }>(bus).entries;
     bus.on("evt", vi.fn());
     entries.get("evt")!.inFlight.set("layer-a", {});
     bus.clear();
@@ -799,8 +796,8 @@ describe("EventBus", () => {
     // answers `constructor`/`__proto__` with an Object.prototype member
     // instead of an EventPolicy.
     const bus = new EventBus();
-    const policyOf = (
-      bus as unknown as { policyOf(event: string): { kind: string } }
+    const policyOf = asDouble<{ policyOf(event: string): { kind: string } }>(
+      bus,
     ).policyOf.bind(bus);
     for (const name of ["constructor", "__proto__", "toString", "valueOf"]) {
       expect(policyOf(name), name).toEqual({ kind: EVENT_POLICY_KIND.TERMINAL });

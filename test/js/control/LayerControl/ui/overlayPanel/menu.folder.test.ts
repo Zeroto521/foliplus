@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/menu.folder — folder rows in the menu.
+import { asDouble } from "#test/fixture.js";
 import { findItem, initFixture } from "../fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
@@ -521,11 +522,11 @@ describe("ui/list folder rows (menu)", () => {
     btn.className = CONST.CLASSES.MORE_BTN;
     ui.uiContainer!.appendChild(btn);
     // A row-less more button: handleMoreClick must ignore it (no closest row).
-    const ev = {
+    const ev = asDouble<Event>({
       target: btn,
       stopPropagation: () => {},
       preventDefault: () => {},
-    } as unknown as Event;
+    });
     expect(() => handleMoreClick(ui, ev)).not.toThrow();
   });
 

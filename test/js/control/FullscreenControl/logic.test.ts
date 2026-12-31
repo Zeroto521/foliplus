@@ -1,3 +1,4 @@
+import { asDouble } from "#test/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PANEL_CLASS } from "#ui/className/panel.js";
 import { CLASSES } from "#control/FullscreenControl/const.js";
@@ -434,9 +435,8 @@ describe("toggleFullscreen — native API path", () => {
     mapMock = makeNativeMapMock(container);
 
     // Stub document methods used by the native API path
-    (
-      document as unknown as { requestFullscreen: () => Promise<void> }
-    ).requestFullscreen = vi.fn(() => Promise.resolve());
+    asDouble<{ requestFullscreen: () => Promise<void> }>(document).requestFullscreen =
+      vi.fn(() => Promise.resolve());
     document.exitFullscreen = vi.fn(() => Promise.resolve());
   });
 

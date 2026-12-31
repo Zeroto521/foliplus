@@ -33,7 +33,7 @@ type NewControlArgs = {
 };
 
 const nArgs = (argv: string[] = []): NewControlArgs =>
-  parseNewControlArgs(argv) as unknown as NewControlArgs;
+  parseNewControlArgs(argv) as NewControlArgs;
 
 const COMPONENT_TS = `const COMPONENTS = {
   MeasureControl: "MeasureControl",

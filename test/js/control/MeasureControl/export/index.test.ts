@@ -1,3 +1,4 @@
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { loadFeature, makeControlEnv, makeManager } from "../fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { HINT_DURATION } from "#core/overlay/index.js";
@@ -424,7 +425,7 @@ describe("Export.exportMeasurements", () => {
   });
 
   it("does nothing when measurements is null", () => {
-    Export.exportMeasurements(env, null as unknown as MeasureData[], "geojson"); // negative: null guard
+    Export.exportMeasurements(env, asInvalidInput<MeasureData[]>(null), "geojson"); // negative: null guard
     expect(dl.anchors.length).toBe(0);
   });
 
@@ -573,8 +574,8 @@ describe("Export.toGeoJson edge cases", () => {
 describe("Export.csvEscape edge cases", () => {
   it("returns an empty string for null and undefined", () => {
     // Negative: null/undefined input is the guard under test.
-    expect(Export.csvEscape(null as unknown as string)).toBe("");
-    expect(Export.csvEscape(undefined as unknown as string)).toBe("");
+    expect(Export.csvEscape(asInvalidInput<string>(null))).toBe("");
+    expect(Export.csvEscape(asInvalidInput<string>(undefined))).toBe("");
   });
 
   it("passes numbers through as strings", () => {
@@ -767,11 +768,13 @@ describe("Export.toWkt — unknown type", () => {
   });
 
   it("wkt column is empty when geometry is null", () => {
-    const spy = vi.spyOn(MarkerMode, "toGeoFeature").mockReturnValue({
-      type: "Feature",
-      geometry: null,
-      properties: {},
-    } as unknown as GeoJSON.Feature);
+    const spy = vi.spyOn(MarkerMode, "toGeoFeature").mockReturnValue(
+      asDouble<GeoJSON.Feature>({
+        type: "Feature",
+        geometry: null,
+        properties: {},
+      }),
+    );
     try {
       const csv = Export.toCsv(env, [
         { id: "x", type: CONST.MEASURE_MODE.MARKER } as MeasureData,

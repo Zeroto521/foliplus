@@ -1,4 +1,5 @@
 // test/js/core/layer/resolve/aggregate.test.ts — role counts from resolved entries.
+import { asDouble } from "#test/fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   type LayerRecord,
@@ -11,7 +12,7 @@ import {
 const info = (id: string): LayerRecord =>
   ({ id, opacity: 1, role: "overlay" }) as LayerRecord;
 
-const view = {
+const view = asDouble<OrderView>({
   entries: {
     overlay: [
       { kind: ORDER_KIND.LAYER, layer: info("a") },
@@ -25,7 +26,7 @@ const view = {
     ],
     base: [],
   },
-} as unknown as OrderView;
+});
 
 describe("buildRoleAggregates", () => {
   it("counts role members and folder members from the resolved entries", () => {
@@ -38,7 +39,7 @@ describe("buildRoleAggregates", () => {
   });
 
   it("a group has no folder identity: its members count in their own role", () => {
-    const grouped = {
+    const grouped = asDouble<OrderView>({
       entries: {
         overlay: [
           {
@@ -51,7 +52,7 @@ describe("buildRoleAggregates", () => {
         ],
         base: [],
       },
-    } as unknown as OrderView;
+    });
     const tables = buildRoleAggregates(grouped, () => true);
     expect(tables.get("overlay")).toBeUndefined();
     expect(tables.get("base")?.total).toBe(1);
@@ -63,7 +64,7 @@ describe("buildRoleAggregates", () => {
       entries: {
         overlay: [{ kind: ORDER_KIND.LAYER, layer: info("a") }],
       },
-    } as unknown as OrderView;
+    } as OrderView;
     const tables = buildRoleAggregates(half, () => true);
     expect(tables.get("overlay")?.total).toBe(1);
     expect(tables.get("base")).toBeUndefined();
@@ -80,7 +81,7 @@ describe("buildRoleAggregates", () => {
     };
     const both = {
       entries: { overlay: [group], base: [group] },
-    } as unknown as OrderView;
+    } as OrderView;
     const tables = buildRoleAggregates(both, () => true);
     expect(tables.get("overlay")).toBeUndefined();
     expect(tables.get("base")?.total).toBe(1);
@@ -88,7 +89,7 @@ describe("buildRoleAggregates", () => {
   });
 
   it("gives a role with no entries an empty table on demand", () => {
-    const empty = { entries: { overlay: [], base: [] } } as unknown as OrderView;
+    const empty = { entries: { overlay: [], base: [] } };
     const table = buildRoleAggregates(empty, () => true).get("base");
     expect(table?.total ?? 0).toBe(0);
     expect(table?.on ?? 0).toBe(0);
@@ -122,7 +123,7 @@ describe("refreshAggregates", () => {
       kind: ORDER_KIND.LAYER,
       layer: info(`l${i}`),
     }));
-    const big = { entries: { overlay: entries, base: [] } } as unknown as OrderView;
+    const big = { entries: { overlay: entries, base: [] } };
     const started = performance.now();
     const tables = buildRoleAggregates(big, () => true);
     const elapsed = performance.now() - started;

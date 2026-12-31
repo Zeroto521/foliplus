@@ -59,7 +59,7 @@ describe("desiredAttribution", () => {
   it("follows the author default when nothing is declared", () => {
     const { manager, map } = createLayerControllerFixture();
     map.hasLayer.mockReturnValue(true);
-    const info = manager.layerRegistry.get("base1") as unknown as { opacity?: number };
+    const info = manager.layerRegistry.get("base1") as { opacity?: number };
     info.opacity = 0;
     expect(manager.desiredAttribution()).toBe("");
     info.opacity = 0.4;
@@ -70,9 +70,7 @@ describe("desiredAttribution", () => {
     const { manager, map } = createLayerControllerFixture();
     map.hasLayer.mockReturnValue(true);
     const info = manager.layerRegistry.get("base1")!;
-    const layer = manager.findLayer(info) as unknown as {
-      getContainer: () => HTMLElement | null;
-    };
+    const layer = manager.findLayer(info);
     const face = document.createElement("div");
     layer.getContainer = () => face;
     expect(manager.desiredAttribution()).toBe("© OpenStreetMap");
@@ -96,7 +94,7 @@ describe("desiredAttribution", () => {
     // entry that accepts registration order rather than doc order.
     manager.layerRegistry = new LayerRegistry([
       ...manager.layerRegistry.layers,
-      { id: "stray", role: "overlay" } as unknown as LayerRecord,
+      { id: "stray", role: "overlay" } as LayerRecord,
     ]);
     expect(manager.desiredAttribution()).toBe("");
   });

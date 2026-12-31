@@ -1,3 +1,4 @@
+import { asInvalidInput } from "#test/fixture.js";
 import { makeMap, resetLeafletMocks, specs } from "./pane.fixture.js";
 import * as RealLeaflet from "leaflet";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -119,7 +120,9 @@ describe("PaneManager", () => {
       const pm = new PaneManager(map);
       // negative: a non-string name is outside PaneSpec.name's declared type;
       // the injection gate must skip it, not register it.
-      pm.registerPaneSpecs([{ role: "base", order: 0, name: 42 as unknown as string }]);
+      pm.registerPaneSpecs([
+        { role: "base", order: 0, name: asInvalidInput<string>(42) },
+      ]);
       expect(pm.childPaneSpecs.size).toBe(0);
       expect(warn).toHaveBeenCalled();
     } finally {
@@ -157,7 +160,7 @@ describe("PaneManager", () => {
       // negative: a role outside PANE_ROLE is outside PaneSpec.role's union;
       // registration must fall back to "base" with a warn, not price silently.
       pm.registerPaneSpecs([
-        { role: "unknown" as unknown as PaneSpec["role"], order: 0, name: "a" },
+        { role: asInvalidInput<PaneSpec["role"]>("unknown"), order: 0, name: "a" },
       ]);
       expect(pm.childPaneSpecs.size).toBe(1);
       expect(pm.childPaneSpecs.get("a")?.role).toBe("base");

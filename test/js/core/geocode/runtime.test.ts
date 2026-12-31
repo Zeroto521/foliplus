@@ -4,7 +4,7 @@ import { type GeocodeProvider, GeocodeRuntime } from "#core/geocode/index.js";
 
 /** Only identity and throttle matter to the runtime. */
 const providerOf = (id: string, throttleMs = 1000): GeocodeProvider =>
-  ({ id, throttleMs }) as unknown as GeocodeProvider;
+  ({ id, throttleMs }) as GeocodeProvider;
 
 describe("GeocodeRuntime", () => {
   it("keeps one queue per provider identity", () => {

@@ -1,4 +1,5 @@
 // test/js/core/layer/runtime/layerSurface - pane resolution for one layer surface.
+import { asInvalidInput } from "#test/fixture.js";
 import {
   Group,
   Marker,
@@ -430,7 +431,7 @@ describe("LayerSurface pane resolution", () => {
     // The claimed name keeps the declared spec's identity — it is not a
     // shadow pane, so nothing treats it as one.
     expect(
-      (surface as unknown as { shadowPaneName: string | null }).shadowPaneName,
+      asInvalidInput<{ shadowPaneName: string | null }>(surface).shadowPaneName,
     ).toBeNull();
     expect(surface.panes.find(pane => pane.name === `${baseName}-shadow`)?.role).toBe(
       "sub",
@@ -499,7 +500,7 @@ describe("LayerSurface pane resolution", () => {
       expect.stringContaining("could not be acquired"),
     );
     expect(
-      (surface as unknown as { shadowPaneName: string | null }).shadowPaneName,
+      asInvalidInput<{ shadowPaneName: string | null }>(surface).shadowPaneName,
     ).toBeNull();
     expect(surface.paneNames).toEqual(["baseA"]);
     // The owner keeps its pane and its lease ...

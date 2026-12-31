@@ -3,7 +3,7 @@
 The two halves share one subject — what the manager remembers. Persistence
 covers the saved config (reload restore, Clear semantics, a deleted layer that
 must stay deleted); the cache half covers the in-memory state those restores
-drive (renderAll via EventBus, cache.agg invalidation, cache-clear semantics)
+drive (renderScope via EventBus, cache.agg invalidation, cache-clear semantics)
 plus the degradation path without a LayerControl.
 """
 
@@ -289,11 +289,11 @@ class TestHeatmapControlPersistBrowser:
 
 
 class TestHeatmapControlCacheBrowser:
-    """Cache lifecycle: renderAll via EventBus, cache.agg invalidation on
+    """Cache lifecycle: renderScope via EventBus, cache.agg invalidation on
     layer change, and cache-clear semantics."""
 
     def test_render_all_flag_integration(self, browser, tmp_path):
-        """renderAll is toggled via EventBus EXPORT_STARTED / EXPORT_FINISHED events."""
+        """renderScope is toggled via EventBus EXPORT_STARTED / EXPORT_FINISHED events."""
         with use_page(_make_page, browser, tmp_path, expose_ctrl=True) as (
             page,
             errors,
@@ -305,16 +305,18 @@ class TestHeatmapControlCacheBrowser:
                 timeout=5000,
             )
 
-            # EXPORT_STARTED sets renderAll = true
+            # EXPORT_STARTED sets renderScope = "all"
             page.evaluate(_js("HeatmapControl/emit_export_started"))
             render_all = page.evaluate(_js("HeatmapControl/read_render_all"))
-            assert render_all is True, "renderAll should be True after EXPORT_STARTED"
+            assert render_all is True, (
+                "render-all mode should be True after EXPORT_STARTED"
+            )
 
-            # EXPORT_FINISHED resets renderAll = false
+            # EXPORT_FINISHED resets renderScope = "bounds"
             page.evaluate(_js("HeatmapControl/emit_export_finished"))
             render_all = page.evaluate(_js("HeatmapControl/read_render_all"))
             assert render_all is False, (
-                "renderAll should be False after EXPORT_FINISHED"
+                "render-all mode should be False after EXPORT_FINISHED"
             )
             assert not errors, f"JS errors: {errors}"
 

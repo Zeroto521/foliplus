@@ -1,4 +1,5 @@
 // test/js/control/LayerControl/ui/style/list.sync — incremental reorder.
+import { asDouble } from "#test/fixture.js";
 import { flushMacrotask } from "#test/helper/flush.js";
 import { attachedPanel, initFixture } from "../fixture.js";
 import {
@@ -318,7 +319,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     // row is skipped, and the write-path drift that produced any of this is
     // named, not silently absorbed; an empty registry writes nothing.
     // A torn-down control must no-op.
-    const bare = {
+    const bare = asDouble<LayerUI>({
       uiContainer: null,
       c: { layers: [] },
       overlayPanel: { surface: null },
@@ -329,7 +330,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
         foldedFolders: {},
         authorFoldedFolders: {},
       },
-    } as unknown as LayerUI;
+    });
     expect(() => syncRowOrder(bare)).not.toThrow();
 
     const rowEl = (id: string) => {
@@ -369,7 +370,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     );
     const registry = { layers: [] as LayerRecord[] };
     const warn = vi.fn();
-    const ui = {
+    const ui = asDouble<LayerUI>({
       uiContainer: container,
       c: {
         ...registry,
@@ -390,7 +391,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
         authorFoldedFolders: {},
       },
       log: { warn },
-    } as unknown as LayerUI;
+    });
     registry.layers = [
       { id: "A", role: ROLE.OVERLAY } as LayerRecord,
       { id: "B", role: ROLE.OVERLAY } as LayerRecord,
@@ -443,7 +444,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
         { id: "B", role: ROLE.OVERLAY } as LayerRecord,
       ],
     };
-    const ui = {
+    const ui = asDouble<LayerUI>({
       uiContainer: container,
       c: registry, // no orderView — the one-source contract is the absence
       overlayPanel: { surface: null },
@@ -455,7 +456,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
         authorFoldedFolders: {},
       },
       log: { warn: vi.fn() },
-    } as unknown as LayerUI;
+    });
 
     expect(() => syncRowOrder(ui)).not.toThrow();
     expect(Array.from(container.children)).toEqual([rowB, rowA]);
@@ -488,7 +489,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
         [ROLE.BASE]: [],
       },
     };
-    const ui = {
+    const ui = asDouble<LayerUI>({
       uiContainer: container,
       c: {
         ...registry,
@@ -507,7 +508,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
         authorFoldedFolders: {},
       },
       log: { warn: vi.fn() },
-    } as unknown as LayerUI;
+    });
 
     syncRowOrder(ui);
     expect(Array.from(container.children)).toEqual([rowB, rowA]);
@@ -533,7 +534,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     row.setAttribute(CONST.DATA.LAYER_ID, "base1");
     container.appendChild(row);
     const registry = { layers: [{ id: "base1", role: ROLE.BASE } as LayerRecord] };
-    const ui = {
+    const ui = asDouble<LayerUI>({
       uiContainer: container,
       c: {
         ...registry,
@@ -554,7 +555,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
         authorFoldedFolders: {},
       },
       log: { warn: vi.fn() },
-    } as unknown as LayerUI;
+    });
     syncRowOrder(ui);
     // Both anchors survive (overlay via the fallback push, base via its row);
     // the row is present.

@@ -11,6 +11,7 @@
 // addControl / removeControl run the real BaseControl onAdd / onRemove, then
 // reach the instance through the map. buildDom is exercised for real here,
 // which is why the test lives at the entry rather than in logic.test.ts.
+import { asDouble } from "#test/fixture.js";
 import { makeConfig } from "../configFixture.js";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { fullscreenSurface } from "#platform/fullscreen.js";
@@ -40,7 +41,7 @@ class ControlBase {
   }
 
   addTo(map: MockMap): this {
-    map.addControl(this as unknown as MountedControl);
+    map.addControl(asDouble<MountedControl>(this));
     return this;
   }
 }

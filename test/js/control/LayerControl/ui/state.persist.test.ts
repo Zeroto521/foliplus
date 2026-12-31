@@ -1,5 +1,6 @@
 // test/js/control/LayerControl/ui/style/state.persist — intent-store persistence and author folder derivation.
 import { asInvalidInput } from "#test/control/fixture.js";
+import { asDouble } from "#test/fixture.js";
 import {
   GridLayer,
   TEST_ENV,
@@ -53,7 +54,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // records that distinction: without it, reload would drop the id and the
     // layer would come back visible, undoing the user's last choice.
     const schedule = vi.fn();
-    const bare = {
+    const bare = asDouble<LayerUI>({
       intentStore: makeStore(),
       bumpPanelVersion: vi.fn(),
       c: {
@@ -61,7 +62,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
         persistence: { schedule },
         label: { configEntries: () => [] },
       },
-    } as unknown as LayerUI;
+    });
 
     setVisibleIntent(bare, "overlay1", false);
 
@@ -80,7 +81,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // dropping it would fall back to the author's show=False default, so the
     // unhide would only be visible for the current session.
     const schedule = vi.fn();
-    const bare = {
+    const bare = asDouble<LayerUI>({
       intentStore: makeStore(
         { overlay1: { visible: false } },
         { overlay1: ["visible"] },
@@ -91,7 +92,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
         persistence: { schedule },
         label: { configEntries: () => [] },
       },
-    } as unknown as LayerUI;
+    });
 
     setVisibleIntent(bare, "overlay1", true);
 
@@ -110,7 +111,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // back as a declaration and dropped, and the user's drag would not survive
     // a reload.
     const schedule = vi.fn();
-    const bare = {
+    const bare = asDouble<LayerUI>({
       bumpPanelVersion: vi.fn(),
       intentStore: makeStore(
         { overlay1: { zoomRange: [4, 10] } },
@@ -120,7 +121,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
         persistence: { schedule },
         label: { configEntries: () => [] },
       },
-    } as unknown as LayerUI;
+    });
 
     saveState(bare);
 
@@ -137,14 +138,14 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // provenance with no live value must never be persisted -- the record cannot
     // say "the user reset this", so absence is what restores the declared value.
     const schedule = vi.fn();
-    const bare = {
+    const bare = asDouble<LayerUI>({
       bumpPanelVersion: vi.fn(),
       intentStore: makeStore({}, { overlay1: ["zoomRange"] }),
       c: {
         persistence: { schedule },
         label: { configEntries: () => [] },
       },
-    } as unknown as LayerUI;
+    });
 
     bare.intentStore.unmark("overlay1", "zoomRange");
     saveState(bare);
@@ -163,7 +164,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     const bare = {
       bumpPanelVersion: vi.fn(),
       intentStore: makeStore({}, { overlay1: ["visible", "zoomRange"] }),
-    } as unknown as LayerUI;
+    };
 
     bare.intentStore.unmark("overlay1", "zoomRange");
 
@@ -176,14 +177,14 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // would discard anyway. Failing closed here keeps the invariant that every
     // persisted marker has a value.
     const schedule = vi.fn();
-    const bare = {
+    const bare = asDouble<LayerUI>({
       bumpPanelVersion: vi.fn(),
       intentStore: makeStore({}, { overlay1: ["opacity"] }),
       c: {
         persistence: { schedule },
         label: { configEntries: () => [] },
       },
-    } as unknown as LayerUI;
+    });
 
     saveState(bare);
 
@@ -206,7 +207,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
         persistence: { schedule: vi.fn() },
         label: { configEntries: () => [] },
       },
-    } as unknown as LayerUI;
+    };
 
     bare.intentStore.mark("overlay1", asInvalidInput<LayerOverride>("futureDim"));
 
@@ -221,7 +222,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
   it("skips label configs that are not objects", () => {
     // The label config rides `layers[id].label`; a corrupt entry
     // must not seed an intent, and an id with only a bad config drops out.
-    const bare = {
+    const bare = asDouble<LayerUI>({
       bumpPanelVersion: vi.fn(),
       intentStore: makeStore(),
       listPanel: { foldedRoles: {}, checkedCount: {} },
@@ -241,7 +242,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
           }),
         },
       },
-    } as unknown as LayerUI;
+    });
     loadPersistedState(bare);
     expect(getIntent(bare, "nullish", "label")).toBeUndefined();
     expect(getIntent(bare, "valid", "label")).toBeDefined();
@@ -250,7 +251,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
   it("ignores an override whose stored value has the wrong type", () => {
     // Defensive read: persistence normally pairs value + provenance, but a
     // direct record (or a future writer) can declare a marker with a bad value.
-    const bare = {
+    const bare = asDouble<LayerUI>({
       bumpPanelVersion: vi.fn(),
       intentStore: makeStore(),
       listPanel: { foldedRoles: {}, checkedCount: {} },
@@ -266,7 +267,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
           }),
         },
       },
-    } as unknown as LayerUI;
+    });
     loadPersistedState(bare);
     expect(getIntent(bare, "overlay1", "visible")).toBeUndefined();
     expect(bare.intentStore.dumpProvenance().overlay1).toEqual(["visible"]);
@@ -274,14 +275,14 @@ describe("ui/state intentStore and per-layer state persistence", () => {
 
   it("saveNamesState keeps only intents that carry a name", () => {
     const schedule = vi.fn();
-    const bare = {
+    const bare = asDouble<LayerUI>({
       bumpPanelVersion: vi.fn(),
       intentStore: makeStore({
         a: { opacity: 0.5 },
         b: { name: "Renamed" },
       }),
       c: { persistence: { schedule } },
-    } as unknown as LayerUI;
+    });
 
     saveNamesState(bare);
 
@@ -296,7 +297,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // walks — an empty store reads as no user choice, and an intent without a
     // name simply contributes nothing to the saved names.
     const schedule = vi.fn();
-    const bare = {
+    const bare = asDouble<LayerUI>({
       bumpPanelVersion: vi.fn(),
       intentStore: makeStore(),
       c: {
@@ -310,7 +311,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
       focusController: { focusingLayerId: null },
       uiContainer: null,
       syncNoBasemap: vi.fn(),
-    } as unknown as LayerUI;
+    });
 
     expect(
       bare.intentStore.toPersisted(Object.fromEntries(bare.c.label.configEntries())),
@@ -329,7 +330,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
       intentStore: makeStore(),
       c: { persistence: { schedule: vi.fn() } },
       log: createLogger("LayerControl"),
-    } as unknown as LayerUI;
+    };
 
     expect(bare.intentStore.mark("overlay1", "borderColor")).toBe(false);
     expect(bare.intentStore.mark("overlay1", "borderWeight")).toBe(false);
@@ -449,7 +450,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
           ],
         },
       },
-    } as unknown as LayerUI;
+    };
 
     const states = bare.intentStore.toPersisted(
       Object.fromEntries(bare.c.label.configEntries()),
@@ -475,14 +476,14 @@ describe("ui/state intentStore and per-layer state persistence", () => {
 
   it("persists an opacity change together with its provenance", () => {
     const schedule = vi.fn();
-    const bare = {
+    const bare = asDouble<LayerUI>({
       bumpPanelVersion: vi.fn(),
       intentStore: makeStore({ overlay1: { opacity: 0.6 } }, { overlay1: ["opacity"] }),
       c: {
         persistence: { schedule },
         label: { configEntries: () => [] },
       },
-    } as unknown as LayerUI;
+    });
 
     saveState(bare);
 
@@ -503,7 +504,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // isHexColor, so a truthy carve-out in buildLayerStates would only make
     // this layer disagree with applyBorderToLayer's `!== undefined` reads.
     const schedule = vi.fn();
-    const bare = {
+    const bare = asDouble<LayerUI>({
       bumpPanelVersion: vi.fn(),
       intentStore: makeStore(
         {
@@ -522,7 +523,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
         persistence: { schedule },
         label: { configEntries: () => [] },
       },
-    } as unknown as LayerUI;
+    });
 
     saveState(bare);
 
@@ -646,14 +647,14 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // that reaches it, the function stays uncovered even though the read
     // path (applyIntentState) is exercised.
     const schedule = vi.fn();
-    const bare = {
+    const bare = asDouble<LayerUI>({
       bumpPanelVersion: vi.fn(),
       intentStore: makeStore({ overlay1: { name: "Renamed" } }),
       c: {
         persistence: { schedule },
         label: { configEntries: () => [] },
       },
-    } as unknown as LayerUI;
+    });
 
     saveNamesState(bare);
 
@@ -908,10 +909,10 @@ describe("deletePersistedLayerState version funnel", () => {
   it("does not bump when the id has no stored row", () => {
     // The false arm of the funnel's if(dropped) guard: nothing was erased,
     // so no aggregate input changed and no rebuild should be paid for.
-    const bare = {
+    const bare = asDouble<LayerUI>({
       intentStore: makeStore(),
       bumpPanelVersion: vi.fn(),
-    } as unknown as LayerUI;
+    });
     expect(deletePersistedLayerState(bare, "never-stored")).toBe(false);
     expect(bare.bumpPanelVersion).not.toHaveBeenCalled();
   });
@@ -922,12 +923,7 @@ describe("deletePersistedLayerState version funnel", () => {
     // row-drop funnel in state.ts — this is its single-source kill test.
     const { manager, ui } = initFixture();
     ui.setVisibleIntent("overlay1", false, false);
-    const slot = vi
-      .spyOn(
-        manager as unknown as { deleteOrderSlot: (id: string) => boolean },
-        "deleteOrderSlot",
-      )
-      .mockReturnValue(false);
+    const slot = vi.spyOn(manager, "deleteOrderSlot").mockReturnValue(false);
     const bump = vi.spyOn(ui, "bumpPanelVersion");
 
     expect(manager.deletePersistedLayerState("overlay1")).toBe(true);

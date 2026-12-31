@@ -173,7 +173,7 @@ const cadenceEvidence = (cadence: number): RunEvidence => {
     current
       .layerIntentDomainOf(kernelMap, WRITER)
       .submitReplace(
-        () => legacy.mergeFields(baseRecord, live) as unknown as current.LayerIntentDoc,
+        () => legacy.mergeFields(baseRecord, live) as current.LayerIntentDoc,
       );
     if ((i + 1) % cadence === 0) current.flushLayerDoc(kernelMap);
   }
@@ -284,8 +284,7 @@ describe("perf/persistence kernel", { timeout: 180_000 }, () => {
       const intent = current.layerIntentDomainOf(map, WRITER);
       for (let i = 0; i < PATCHES; i += 1) {
         intent.submitSync(
-          () =>
-            legacy.mergeFields(baseRecord, live) as unknown as current.LayerIntentDoc,
+          () => legacy.mergeFields(baseRecord, live) as current.LayerIntentDoc,
         );
       }
     };

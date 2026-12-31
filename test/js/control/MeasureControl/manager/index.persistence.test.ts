@@ -42,7 +42,7 @@ describe("MeasureManager — persistence", () => {
   it("featureCountProvider reports the live measurement count to LayerControl", () => {
     const { manager, map } = makeManager();
     const opts = (
-      map.foliplus.layerApi.createLayers.mock.calls as unknown as unknown[][]
+      map.foliplus.layerApi.createLayers.mock.calls as unknown[][]
     )[0][0] as { featureCountProvider: () => number };
     manager.store.hydrate([{}, {}, {}]);
     expect(opts.featureCountProvider()).toBe(3);
@@ -53,7 +53,7 @@ describe("MeasureManager — persistence", () => {
   it("metaProvider reports per-mode counts with translate-locale keys", () => {
     const { manager, map } = makeManager();
     const opts = (
-      map.foliplus.layerApi.createLayers.mock.calls as unknown as unknown[][]
+      map.foliplus.layerApi.createLayers.mock.calls as unknown[][]
     )[0][0] as { metaProvider: () => Record<string, number> };
     expect(typeof opts.metaProvider).toBe("function");
 

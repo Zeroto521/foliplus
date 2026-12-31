@@ -49,10 +49,10 @@ const parseFilterSlots = (raw: unknown): LayerFilterState | undefined => {
  *  keeps every dimension it does not own verbatim, and an unreadable filter
  *  slice is dropped alone. */
 const parseIntent = (raw: unknown): LayerIntentDoc | undefined => {
-  const data = asObject(raw);
-  if (!data) return undefined;
+  const record = asObject(raw);
+  if (!record) return undefined;
   const doc: LayerIntentDoc = {};
-  const renamed = asObject(data[INTENT_FIELD.RENAMED_NAMES]);
+  const renamed = asObject(record[INTENT_FIELD.RENAMED_NAMES]);
   if (renamed) {
     const names: Record<string, string> = {};
     for (const [id, name] of Object.entries(renamed)) {
@@ -60,7 +60,7 @@ const parseIntent = (raw: unknown): LayerIntentDoc | undefined => {
     }
     doc[INTENT_FIELD.RENAMED_NAMES] = names;
   }
-  const layers = asObject(data[INTENT_FIELD.LAYERS]);
+  const layers = asObject(record[INTENT_FIELD.LAYERS]);
   if (layers) {
     const entries: Record<string, LayerIntentEntry> = {};
     for (const [id, value] of Object.entries(layers)) {

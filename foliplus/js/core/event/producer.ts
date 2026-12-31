@@ -395,17 +395,17 @@ const createProducer = (
       let failure: unknown;
       // One-shot: settle closes the operation; a repeated settle returns the
       // recorded outcome and never replays the queue.
-      let settling = false;
+      let isSettling = false;
       let outcome: ControlEventOutcome | undefined;
       const settle = (): ControlEventOutcome => {
-        if (settling) {
+        if (isSettling) {
           return {
             ok: false,
             error: new Error(log.msg("event operation is already settling")),
           };
         }
         if (outcome !== undefined) return outcome;
-        settling = true;
+        isSettling = true;
         try {
           let firstError: unknown = failure;
           if (failure === undefined) {
@@ -431,12 +431,12 @@ const createProducer = (
             firstError === undefined ? { ok: true } : { ok: false, error: firstError };
           return outcome;
         } finally {
-          settling = false;
+          isSettling = false;
         }
       };
       const operation: ControlEventOperation = {
         produce: ((nameOrChannel: string, ...args: unknown[]) => {
-          if (outcome !== undefined || settling) {
+          if (outcome !== undefined || isSettling) {
             log.warn(`event operation for "${namespace}" is settled; produce ignored`);
             return operation;
           }

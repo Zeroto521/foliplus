@@ -59,9 +59,7 @@ const overlayCloseFor = (container: HTMLElement): (() => boolean | void) => {
   bindFoldOverlay({
     overlay: {
       register: registered => {
-        entry = registered as unknown as {
-          close: (opts: { restoreFocus: boolean }) => boolean | void;
-        };
+        entry = registered;
         return () => {
           entry = null;
         };

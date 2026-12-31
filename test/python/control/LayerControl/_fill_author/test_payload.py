@@ -4,15 +4,14 @@ from __future__ import annotations
 
 import importlib
 import json
-from typing import get_args
 
 import folium
 from conftest import (
     feature_collection,
 )
 
-from foliplus._config_schema import FieldSpec, wire_value
-from foliplus.control.LayerControl._spec import LAYER_DATA_FIELDS
+from foliplus import LayerControl
+from foliplus._config_schema import FieldSpec, derive_schema, wire_value
 
 from ..helper import _collection, _conf, _geo, _linear, _meta, _render, _stepped
 
@@ -107,11 +106,14 @@ def test_a_missing_value_in_the_first_feature_does_not_drop_the_scale():
 def _declared_scale_keys() -> set[str]:
     """The wire ``fill_author.scale`` keys the LayerData shape declares.
 
-    The Python FieldSpec shape spells its keys snake_case (the author-facing
-    form); the wire recursor maps them to camelCase at the exit, so the set is
-    taken from the wire-converted shape to compare against the payload.
+    The shape is reflected from the ``list[LayerData]`` annotation at class
+    definition time, so it is read from the derived schema rather than the
+    empty FieldSpec metadata ``LAYER_DATA_FIELDS`` declares. The shape spells
+    its keys snake_case (the author-facing form); the wire recursor maps them
+    to camelCase at the exit, so the set is taken from the wire-converted
+    shape to compare against the payload.
     """
-    field_spec = get_args(LAYER_DATA_FIELDS["data"])[1]
+    field_spec = derive_schema(LayerControl)["data"]
     assert isinstance(field_spec, FieldSpec)
     scale_shape = field_spec.shape[0]["fill_author"][0]["scale"][0]
     return set(wire_value(scale_shape))

@@ -3,6 +3,7 @@
 // an equal, fresh View), and the two derived projections it owns — the folder
 // mirror and the presence predicate — are frozen so a reader cannot rewrite
 // them; a different registry snapshot yields a different present set.
+import { asDouble } from "#test/fixture.js";
 import { describe, expect, it } from "vitest";
 import {
   type LayerDeclaration,
@@ -24,7 +25,7 @@ const decl = (
 // reads id/role, so the test fixture states that with the same cast the other
 // resolve tests use.
 const info = (id: string, role: "base" | "overlay"): LayerRecord =>
-  ({ id, role, members: { overlay1: [] } }) as unknown as LayerRecord;
+  asDouble<LayerRecord>({ id, role, members: { overlay1: [] } });
 
 const fixture = (): OrderDoc =>
   defaultDoc([decl("a", "overlay"), decl("b", "base"), decl("c", "overlay", "Roads")]);
@@ -106,7 +107,7 @@ describe("ViewParser", () => {
     // A registry snapshot is runtime input: a malformed role must be dropped by
     // the role lookup, not leak a bogus role segment into rows/z.
     const reg = [
-      { id: "a", role: undefined } as unknown as LayerRecord,
+      asDouble<LayerRecord>({ id: "a", role: undefined }),
       info("b", "base"),
       info("c", "overlay"),
     ];
@@ -130,7 +131,7 @@ describe("ViewParser", () => {
         },
         "layer:x": { kind: ORDER_KIND.LAYER, parent: "group:g", rank: "a0" },
       },
-    } as unknown as OrderDoc;
+    };
     expect(isOrderDoc(doc)).toBe(true);
     const view = resolveOrderView(doc, []);
     expect(view.rows.overlay).toEqual([]);

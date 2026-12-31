@@ -10,12 +10,12 @@ import {
   createHeatmapState,
 } from "#control/HeatmapControl/manager/composition.js";
 import { HeatmapManager } from "#control/HeatmapControl/manager/core.js";
-import { stateMethods } from "#control/HeatmapControl/manager/state.js";
-import { canvasMethods } from "#control/HeatmapControl/render/canvas.js";
-import { initMethods } from "#control/HeatmapControl/render/init.js";
-import { lifecycleMethods } from "#control/HeatmapControl/render/lifecycle.js";
-import { extractMethods } from "#control/HeatmapControl/scan/extract.js";
-import { filterMethods } from "#control/HeatmapControl/scan/filter.js";
+import { STATE_METHODS } from "#control/HeatmapControl/manager/state.js";
+import { CANVAS_METHODS } from "#control/HeatmapControl/render/canvas.js";
+import { INIT_METHODS } from "#control/HeatmapControl/render/init.js";
+import { LIFECYCLE_METHODS } from "#control/HeatmapControl/render/lifecycle.js";
+import { EXTRACT_METHODS } from "#control/HeatmapControl/scan/extract.js";
+import { FILTER_METHODS } from "#control/HeatmapControl/scan/filter.js";
 import type { StyleDefaults } from "#control/HeatmapControl/type.js";
 
 const INIT_NAMES = [
@@ -57,71 +57,71 @@ describe("HeatmapManager explicit init/lifecycle composition", () => {
     const init = createHeatmapInit(host);
     const life = createHeatmapLifecycle(host);
     for (const name of INIT_NAMES) {
-      vi.spyOn(initMethods, name).mockImplementation(noop);
+      vi.spyOn(INIT_METHODS, name).mockImplementation(noop);
     }
     for (const name of LIFE_NAMES) {
-      vi.spyOn(lifecycleMethods, name).mockImplementation(noop);
+      vi.spyOn(LIFECYCLE_METHODS, name).mockImplementation(noop);
     }
 
     init.initPersistence();
-    expect(initMethods.initPersistence).toHaveBeenCalledWith(host);
+    expect(INIT_METHODS.initPersistence).toHaveBeenCalledWith(host);
     init.initStyleDelegation();
-    expect(initMethods.initStyleDelegation).toHaveBeenCalledWith(host);
+    expect(INIT_METHODS.initStyleDelegation).toHaveBeenCalledWith(host);
     const defaults = {};
     init.initOverlay(asDouble<StyleDefaults>(defaults));
-    expect(initMethods.initOverlay).toHaveBeenCalledWith(host, defaults);
+    expect(INIT_METHODS.initOverlay).toHaveBeenCalledWith(host, defaults);
     init.initEventSubscriptions();
-    expect(initMethods.initEventSubscriptions).toHaveBeenCalledWith(host);
+    expect(INIT_METHODS.initEventSubscriptions).toHaveBeenCalledWith(host);
     init.initCaches();
-    expect(initMethods.initCaches).toHaveBeenCalledWith(host);
+    expect(INIT_METHODS.initCaches).toHaveBeenCalledWith(host);
     init.initFilterHost();
-    expect(initMethods.initFilterHost).toHaveBeenCalledWith(host);
+    expect(INIT_METHODS.initFilterHost).toHaveBeenCalledWith(host);
     life.bindMapEvents();
-    expect(lifecycleMethods.bindMapEvents).toHaveBeenCalledWith(host);
+    expect(LIFECYCLE_METHODS.bindMapEvents).toHaveBeenCalledWith(host);
     life.onExportFinished();
-    expect(lifecycleMethods.onExportFinished).toHaveBeenCalledWith(host);
+    expect(LIFECYCLE_METHODS.onExportFinished).toHaveBeenCalledWith(host);
     life.onExportStarted();
-    expect(lifecycleMethods.onExportStarted).toHaveBeenCalledWith(host);
+    expect(LIFECYCLE_METHODS.onExportStarted).toHaveBeenCalledWith(host);
   });
 
   it("all 9 class delegates route through their parts into the render tables with the manager as host", () => {
     const m = withParts(Object.create(HeatmapManager.prototype) as HeatmapManager);
     for (const name of INIT_NAMES) {
-      vi.spyOn(initMethods, name).mockImplementation(noop);
+      vi.spyOn(INIT_METHODS, name).mockImplementation(noop);
     }
     for (const name of LIFE_NAMES) {
-      vi.spyOn(lifecycleMethods, name).mockImplementation(noop);
+      vi.spyOn(LIFECYCLE_METHODS, name).mockImplementation(noop);
     }
 
     m.initPersistence();
-    expect(initMethods.initPersistence).toHaveBeenCalledWith(m);
+    expect(INIT_METHODS.initPersistence).toHaveBeenCalledWith(m);
     m.initStyleDelegation();
-    expect(initMethods.initStyleDelegation).toHaveBeenCalledWith(m);
+    expect(INIT_METHODS.initStyleDelegation).toHaveBeenCalledWith(m);
     const defaults = {};
     m.initOverlay(asDouble<StyleDefaults>(defaults));
-    expect(initMethods.initOverlay).toHaveBeenCalledWith(m, defaults);
+    expect(INIT_METHODS.initOverlay).toHaveBeenCalledWith(m, defaults);
     m.initEventSubscriptions();
-    expect(initMethods.initEventSubscriptions).toHaveBeenCalledWith(m);
+    expect(INIT_METHODS.initEventSubscriptions).toHaveBeenCalledWith(m);
     m.initCaches();
-    expect(initMethods.initCaches).toHaveBeenCalledWith(m);
+    expect(INIT_METHODS.initCaches).toHaveBeenCalledWith(m);
     m.initFilterHost();
-    expect(initMethods.initFilterHost).toHaveBeenCalledWith(m);
+    expect(INIT_METHODS.initFilterHost).toHaveBeenCalledWith(m);
     m.bindMapEvents();
-    expect(lifecycleMethods.bindMapEvents).toHaveBeenCalledWith(m);
+    expect(LIFECYCLE_METHODS.bindMapEvents).toHaveBeenCalledWith(m);
     m.onExportStarted();
-    expect(lifecycleMethods.onExportStarted).toHaveBeenCalledWith(m);
+    expect(LIFECYCLE_METHODS.onExportStarted).toHaveBeenCalledWith(m);
     m.onExportFinished();
-    expect(lifecycleMethods.onExportFinished).toHaveBeenCalledWith(m);
+    expect(LIFECYCLE_METHODS.onExportFinished).toHaveBeenCalledWith(m);
   });
 });
 
 const PARTS = {
-  canvas: { factory: createHeatmapCanvas, table: canvasMethods },
-  extract: { factory: createHeatmapExtract, table: extractMethods },
-  filter: { factory: createHeatmapFilter, table: filterMethods },
-  init: { factory: createHeatmapInit, table: initMethods },
-  lifecycle: { factory: createHeatmapLifecycle, table: lifecycleMethods },
-  state: { factory: createHeatmapState, table: stateMethods },
+  canvas: { factory: createHeatmapCanvas, table: CANVAS_METHODS },
+  extract: { factory: createHeatmapExtract, table: EXTRACT_METHODS },
+  filter: { factory: createHeatmapFilter, table: FILTER_METHODS },
+  init: { factory: createHeatmapInit, table: INIT_METHODS },
+  lifecycle: { factory: createHeatmapLifecycle, table: LIFECYCLE_METHODS },
+  state: { factory: createHeatmapState, table: STATE_METHODS },
 } as const;
 
 describe("HeatmapManager part composition surface", () => {

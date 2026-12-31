@@ -717,11 +717,13 @@ describe("executor: the branches behind the gates", () => {
     // not compound on its own output.
     const layer = paneCapableLayer();
     const { ui, manager } = boot([{ id: "b", name: "B", role: "overlay", layer }]);
-    vi.spyOn(manager, "surfaceFor").mockReturnValue({
-      capabilities: { opacity: "native", zoomRange: "none" },
-      paneNames: [],
-      geometryType: () => "polygon",
-    } as unknown as ReturnType<typeof manager.surfaceFor>);
+    vi.spyOn(manager, "surfaceFor").mockReturnValue(
+      asDouble<ReturnType<typeof manager.surfaceFor>>({
+        capabilities: { opacity: "native", zoomRange: "none" },
+        paneNames: [],
+        geometryType: () => "polygon",
+      }),
+    );
 
     setIntent(ui, "b", "opacity", 0.5);
     ui.intentStore.seedProvenance("b", ["opacity"]);
@@ -743,11 +745,13 @@ describe("executor: the branches behind the gates", () => {
     const { ui, manager } = boot([
       { id: "stale", name: "Stale", role: "overlay", layer: null },
     ]);
-    vi.spyOn(manager, "surfaceFor").mockReturnValue({
-      capabilities: { opacity: "pane", zoomRange: "none" },
-      paneNames: [],
-      geometryType: () => "point",
-    } as unknown as ReturnType<typeof manager.surfaceFor>);
+    vi.spyOn(manager, "surfaceFor").mockReturnValue(
+      asDouble<ReturnType<typeof manager.surfaceFor>>({
+        capabilities: { opacity: "pane", zoomRange: "none" },
+        paneNames: [],
+        geometryType: () => "point",
+      }),
+    );
 
     setIntent(ui, "stale", "opacity", 0.3);
     ui.intentStore.seedProvenance("stale", ["opacity"]);

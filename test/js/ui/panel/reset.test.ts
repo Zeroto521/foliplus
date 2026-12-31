@@ -1,8 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { finishPanelReset, firstUsableControl, syncPanelAction } from "#ui/index.js";
 
-const focusTarget = (focus: () => void): HTMLElement =>
-  ({ focus }) as unknown as HTMLElement;
+const focusTarget = (focus: () => void): HTMLElement => ({ focus }) as HTMLElement;
 
 describe("finishPanelReset", () => {
   it("refreshes and focuses even when a restore step throws", () => {

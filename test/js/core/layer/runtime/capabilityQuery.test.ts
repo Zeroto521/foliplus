@@ -1,4 +1,5 @@
 import { asLayer } from "#test/core/fixture.js";
+import { asDouble } from "#test/fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   LayerRegistry,
@@ -11,13 +12,13 @@ import { layerLookupOf, registerLayerLookup } from "#core/layer/runtime/layerLoo
 
 const globals: string[] = [];
 const setGlobal = (id: string, layer: L.Layer): void => {
-  (window as unknown as Record<string, unknown>)[id] = layer;
+  asDouble<Record<string, unknown>>(window)[id] = layer;
   globals.push(id);
 };
 
 afterEach(() => {
   for (const id of globals.splice(0)) {
-    delete (window as unknown as Record<string, unknown>)[id];
+    delete asDouble<Record<string, unknown>>(window)[id];
   }
 });
 
@@ -30,9 +31,9 @@ describe("findLayer", () => {
 
   it("resolves a layer from a window global", () => {
     const layer = {};
-    (window as unknown as Record<string, unknown>).myLayer = layer;
+    asDouble<Record<string, unknown>>(window).myLayer = layer;
     expect(findLayer({}, "myLayer")).toBe(layer);
-    delete (window as unknown as Record<string, unknown>).myLayer;
+    delete asDouble<Record<string, unknown>>(window).myLayer;
   });
 
   it("returns null when the layer is unknown", () => {

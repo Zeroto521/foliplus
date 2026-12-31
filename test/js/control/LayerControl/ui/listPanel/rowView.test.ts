@@ -1,4 +1,4 @@
-import { asInvalidInput } from "#test/fixture.js";
+import { asDouble, asInvalidInput } from "#test/fixture.js";
 import { findItem, initFixture } from "../fixture.js";
 import { readFileSync, readdirSync } from "fs";
 import { join, resolve } from "path";
@@ -167,7 +167,7 @@ describe("intentVisibleOf (the intent seam)", () => {
       intentStore,
       getAuthorVisible: (id: string) => author[id],
       hasAuthorVisible: (id: string) => id in author,
-    } as unknown as LayerUI;
+    } as LayerUI;
   };
 
   it.each([
@@ -379,7 +379,7 @@ describe("tri-state over-count boundary (via ui/checkbox triStateOf)", () => {
 });
 
 describe("applyRowView (the single DOM write point)", () => {
-  const ui: LayerUI = { translate: vi.fn((k: string) => k) } as unknown as LayerUI;
+  const ui: LayerUI = asDouble<LayerUI>({ translate: vi.fn((k: string) => k) });
 
   const item = (): HTMLElement => {
     const el = document.createElement("div");
@@ -494,7 +494,7 @@ describe("applyRowView (the single DOM write point)", () => {
     // carry an empty LayerIntentStore, so the check must degrade to the author
     // default rather than crashing.
     const layerRegistry = new Map([["x", { id: "x", layer: { options: {} } }]]);
-    const bare = {
+    const bare = asDouble<LayerUI>({
       c: { findLayer: () => null, layerRegistry, getFeatureCount: () => 0 },
       renamedNames: {},
       intentStore: new LayerIntentStore(),
@@ -503,7 +503,7 @@ describe("applyRowView (the single DOM write point)", () => {
       listPanel: { checkedCount: {}, foldedRoles: {} },
       translate: (k: string) => k,
       config: { localeCode: "en" },
-    } as unknown as LayerUI;
+    });
 
     const info = { id: "x", layer: { options: {} } } as LayerRecord;
     const result = buildRowCell(bare, info);

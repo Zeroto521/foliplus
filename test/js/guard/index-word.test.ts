@@ -15,10 +15,10 @@
 // one is a naming decision that belongs on the reviewed allowlist, not a silent
 // reintroduction.
 //
-// The only allowed file is orderCommand.ts, whose two `idx` locals are NOT
-// renamed here — this batch hands that file off to a follow-up owner (lead
-// reassigns it; #2659 did not rename them, it only dropped an import alias).
-// The entry is stale-checked, so once the follow-up lands the allowlist goes red.
+// The convergence is complete: no production `idx` remains anywhere (the last
+// two, orderCommand.ts's moveAbove/moveBelow locals, were renamed by #2669).
+// The allowlist is therefore empty — a new `idx` anywhere is RED, caught by the
+// exact-match test and the injected-RED proof below.
 import { maskComments, productionSources, walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -74,13 +74,7 @@ const scanSources = (): Map<string, string> => {
  *  reason naming the locals and the handoff. A count that grows, a file that
  *  stops violating, or a file that disappears is RED, so the table can only
  *  shrink. */
-const ALLOW: Readonly<Record<string, { count: number; reason: string }>> = {
-  "foliplus/js/control/LayerControl/domain/orderCommand.ts": {
-    count: 2,
-    reason:
-      "pending: orderCommand.ts idx locals (moveAbove/moveBelow) are renamed by a follow-up owner, not by #2659",
-  },
-};
+const ALLOW: Readonly<Record<string, { count: number; reason: string }>> = {};
 
 // ── tests ─────────────────────────────────────────────────────────────────────
 
@@ -109,8 +103,11 @@ describe("index word guard", () => {
     ).toEqual(expected);
   });
 
-  it("keeps the allowlist entries live and non-stale", () => {
-    expect(Object.keys(ALLOW).length).toBeGreaterThan(0);
+  it("keeps the allowlist empty now that the convergence is complete", () => {
+    // The s4w5-5 convergence + #2669 cleared every production `idx`, so the
+    // allowlist is intentionally empty. The exact-match test above and the
+    // injected-RED test below keep the scan honest: a new `idx` is caught.
+    expect(Object.keys(ALLOW).length).toBe(0);
     for (const [file, row] of Object.entries(ALLOW)) {
       const src = sources.get(file);
       expect(src, `${file}: allowlist file must still be scanned`).toBeDefined();

@@ -37,7 +37,8 @@ the shape of complex types stays in one place: Python's schema.
 Special-cased (not bare type names):
 
 * ``"Record<string, ...>"`` / ``"string[]"`` / ``"unknown[]"`` — inline TS
-  constructs, rendered by base-object tags (see :data:`TS_OBJECTS`).
+  constructs, rendered by the :class:`ShapeTag` members (see
+  :data:`SUPPORTED_TAGS`).
 * ``"string | CustomProvider"`` — the SearchControl ``provider`` field is a
   union of a built-in provider id and a custom ``CustomProvider`` dict; the tag
   renders the union inline because Python has no alias to name that union.
@@ -79,11 +80,8 @@ from .export import (
 )
 from .resolve import resolve_tag
 from .spec import (
-    ARRAY_TAGS,
     COMMON_PARAMS,
     COMMON_SCHEMA,
-    DICT_TAGS,
-    PRIMITIVE_TAGS,
     ControlSchema,
     FieldSpec,
     field_spec_in,
@@ -92,30 +90,31 @@ from .spec import (
     resolve_union_branch,
 )
 from .tag import (
+    FOREIGN_TAGS,
     IMPORTS,
+    OPTIONAL,
     SHAPE_PRIMITIVES,
     SUPPORTED_TAGS,
-    TS_OBJECTS,
-    TS_PRIMITIVES,
     UNSET,
+    WILDCARD,
+    ShapeTag,
     validate_shape,
     verify_tags,
 )
 from .wire import wire_key, wire_value
 
 __all__ = [
-    "ARRAY_TAGS",
-    "DICT_TAGS",
     "IMPORTS",
-    "PRIMITIVE_TAGS",
     "COMMON_SCHEMA",
     "COMMON_PARAMS",
     "FOLDER_ARG",
     "ZOOM_RANGE_ARG",
     "SUPPORTED_TAGS",
-    "TS_OBJECTS",
-    "TS_PRIMITIVES",
+    "ShapeTag",
+    "FOREIGN_TAGS",
     "SHAPE_PRIMITIVES",
+    "WILDCARD",
+    "OPTIONAL",
     "UNSET",
     "ControlSchema",
     "FieldSpec",

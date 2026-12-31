@@ -21,6 +21,7 @@
 //
 // The shape slots are fixed and documented here so they never become a second
 // divergence source: each has a contract-test case on both sides.
+import { KEY } from "../key.js";
 import { placeSurface } from "../placement/adapter.js";
 import { type DropdownSurface, SIDE } from "../type.js";
 import {
@@ -614,19 +615,19 @@ const open = (state: InternalState): void => {
 
 const onListKeyDown = (state: InternalState, event: KeyboardEvent): void => {
   const key = event.key;
-  if (key === "ArrowDown" || key === "ArrowUp") {
+  if (key === KEY.ARROW_DOWN || key === KEY.ARROW_UP) {
     event.preventDefault();
     event.stopPropagation();
-    stepFocus(state, key === "ArrowDown" ? 1 : -1);
+    stepFocus(state, key === KEY.ARROW_DOWN ? 1 : -1);
     return;
   }
-  if (key === "Home" || key === "End") {
+  if (key === KEY.HOME || key === KEY.END) {
     event.preventDefault();
     event.stopPropagation();
-    focusEdge(state, key === "Home" ? "start" : "end");
+    focusEdge(state, key === KEY.HOME ? "start" : "end");
     return;
   }
-  if (key === " " || key === "Enter") {
+  if (key === KEY.SPACE || key === KEY.ENTER) {
     event.preventDefault();
     event.stopPropagation();
     const index = focusedIndex(state);
@@ -649,7 +650,7 @@ const onListKeyDown = (state: InternalState, event: KeyboardEvent): void => {
     }
     return;
   }
-  if (key === "Tab") {
+  if (key === KEY.TAB) {
     // Returning focus to the trigger is what lets the browser's own Tab
     // movement continue from the control instead of from the row that is
     // about to be hidden. No preventDefault.
@@ -659,12 +660,12 @@ const onListKeyDown = (state: InternalState, event: KeyboardEvent): void => {
 
 const onTriggerKeyDown = (state: InternalState, event: KeyboardEvent): void => {
   const key = event.key;
-  if (key === "ArrowDown" || key === "ArrowUp") {
+  if (key === KEY.ARROW_DOWN || key === KEY.ARROW_UP) {
     event.preventDefault();
     event.stopPropagation();
     if (state.isOpen) {
       if (state.spec.triggerKeys === "cycle") return;
-      stepFocus(state, key === "ArrowDown" ? 1 : -1);
+      stepFocus(state, key === KEY.ARROW_DOWN ? 1 : -1);
       return;
     }
     if (state.spec.triggerKeys === "cycle") {
@@ -674,7 +675,7 @@ const onTriggerKeyDown = (state: InternalState, event: KeyboardEvent): void => {
       const selected = state.spec.selected();
       const current = items.findIndex(item => selected.includes(item.value));
       if (current < 0) return;
-      const step = key === "ArrowDown" ? 1 : -1;
+      const step = key === KEY.ARROW_DOWN ? 1 : -1;
       let index = -1;
       for (let at = current + step; at >= 0 && at < items.length; at += step) {
         if (isEnabled(state, at)) {
@@ -688,22 +689,22 @@ const onTriggerKeyDown = (state: InternalState, event: KeyboardEvent): void => {
     const items = state.spec.items();
     open(state);
     if (state.rowEls.length > 0) {
-      const from = key === "ArrowDown" ? 0 : Math.max(0, items.length - 1);
-      const index = enabledFrom(state, from, key === "ArrowDown" ? 1 : -1);
+      const from = key === KEY.ARROW_DOWN ? 0 : Math.max(0, items.length - 1);
+      const index = enabledFrom(state, from, key === KEY.ARROW_DOWN ? 1 : -1);
       if (index >= 0) focusOption(state, index);
     }
     return;
   }
-  if ((key === "Enter" || key === " ") && state.spec.triggerKeys === "cycle") {
+  if ((key === KEY.ENTER || key === KEY.SPACE) && state.spec.triggerKeys === "cycle") {
     event.preventDefault();
     event.stopPropagation();
     open(state);
     return;
   }
-  if ((key === "Home" || key === "End") && state.isOpen) {
+  if ((key === KEY.HOME || key === KEY.END) && state.isOpen) {
     event.preventDefault();
     event.stopPropagation();
-    focusEdge(state, key === "Home" ? "start" : "end");
+    focusEdge(state, key === KEY.HOME ? "start" : "end");
   }
 };
 

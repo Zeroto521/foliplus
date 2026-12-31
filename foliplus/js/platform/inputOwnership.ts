@@ -63,10 +63,10 @@ const claimKeys = (
   const owned = CLAIMS.get(root) ?? new Set<string>();
   for (const key of keys) owned.add(key);
   CLAIMS.set(root, owned);
-  let released = false;
+  let isReleased = false;
   return () => {
-    if (released) return;
-    released = true;
+    if (isReleased) return;
+    isReleased = true;
     const current = CLAIMS.get(root);
     if (!current) return;
     for (const key of keys) current.delete(key);

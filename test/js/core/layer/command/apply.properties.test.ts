@@ -18,15 +18,14 @@ import {
 const layers = [
   { id: "a", role: "overlay", name: "a" },
   { id: "b", role: "overlay", name: "b" },
-] as unknown as LayerRecord[];
+] as LayerRecord[];
 
-const doc = (): OrderDoc =>
-  ({
-    nodes: {
-      "layer:a": { kind: "layer", rank: "a0", parent: null },
-      "layer:b": { kind: "layer", rank: "a1", parent: null },
-    },
-  }) as unknown as OrderDoc;
+const doc = (): OrderDoc => ({
+  nodes: {
+    "layer:a": { kind: "layer", rank: "a0", parent: null },
+    "layer:b": { kind: "layer", rank: "a1", parent: null },
+  },
+});
 
 const STEPS = [
   "assign",

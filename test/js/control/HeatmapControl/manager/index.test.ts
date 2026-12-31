@@ -1,6 +1,7 @@
 // Unit tests for HeatmapControl/manager — the manager assembly layer and cross-mixin integration.
 import { initFixture, trackMembership } from "#test/control/LayerControl/ui/fixture.js";
 import { asLayer } from "#test/core/fixture.js";
+import { asDouble } from "#test/fixture.js";
 import {
   FakeGroup,
   SCAN_DEBOUNCE,
@@ -23,21 +24,17 @@ import {
 import { BORDER_WEIGHT } from "#ui/index.js";
 import * as CONST from "#control/HeatmapControl/const.js";
 import { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
-import { stateMethods } from "#control/HeatmapControl/manager/state.js";
-import { canvasMethods } from "#control/HeatmapControl/render/canvas.js";
-import { initMethods } from "#control/HeatmapControl/render/init.js";
-import { lifecycleMethods } from "#control/HeatmapControl/render/lifecycle.js";
-import { extractMethods } from "#control/HeatmapControl/scan/extract.js";
-import { filterMethods } from "#control/HeatmapControl/scan/filter.js";
+import { STATE_METHODS } from "#control/HeatmapControl/manager/state.js";
+import { CANVAS_METHODS } from "#control/HeatmapControl/render/canvas.js";
+import { INIT_METHODS } from "#control/HeatmapControl/render/init.js";
+import { LIFECYCLE_METHODS } from "#control/HeatmapControl/render/lifecycle.js";
+import { EXTRACT_METHODS } from "#control/HeatmapControl/scan/extract.js";
+import { FILTER_METHODS } from "#control/HeatmapControl/scan/filter.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 
 describe("HeatmapManager — style delegation", () => {
   function getCanvasOpts() {
-    const createCanvas = (
-      window.map.foliplus!.layerApi as unknown as {
-        createCanvas: ReturnType<typeof vi.fn>;
-      }
-    ).createCanvas;
+    const createCanvas = window.map.foliplus!.layerApi.createCanvas;
     return createCanvas.mock.calls[0][0] as {
       styleProvider?: () => Record<string, unknown>;
       styleApply?: (patch: {
@@ -107,7 +104,7 @@ describe("HeatmapManager — style delegation", () => {
     const m = makeManager();
     // makeManager builds a bare map stub; the styleApply patch reaches LayerApi through
     // this.map.foliplus (makeCtrl wires the same object).
-    (m.map as unknown as { foliplus: unknown }).foliplus = window.map.foliplus;
+    m.map.foliplus = window.map.foliplus;
     const markLayerUpdated = window.map.foliplus.layerApi.markLayerUpdated;
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
@@ -122,7 +119,7 @@ describe("HeatmapManager — style delegation", () => {
 
   it("labelFormat styleApply patch touches the layer and leaves the announcement to the funnel", () => {
     const m = makeManager();
-    (m.map as unknown as { foliplus: unknown }).foliplus = window.map.foliplus;
+    m.map.foliplus = window.map.foliplus;
     const markLayerUpdated = window.map.foliplus.layerApi.markLayerUpdated;
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
@@ -208,7 +205,7 @@ describe("HeatmapManager — style delegation", () => {
     opts.styleApply!({ label: { size: Number.NaN } });
     expect(m.labelSize).toBe(11);
 
-    opts.styleApply!({ label: { size: "18" as unknown as number } });
+    opts.styleApply!({ label: { size: "18" } });
     expect(m.labelSize).toBe(11);
   });
 
@@ -304,13 +301,13 @@ describe("HeatmapManager — style delegation", () => {
     opts.styleApply!({ border: { weight: Number.NaN } });
     expect(m.borderWeight).toBe(1.5);
 
-    opts.styleApply!({ border: { weight: "3" as unknown as number } });
+    opts.styleApply!({ border: { weight: "3" } });
     expect(m.borderWeight).toBe(1.5);
   });
 
   it("borderWeight styleApply patch touches the layer and leaves the announcement to the funnel", () => {
     const m = makeManager();
-    (m.map as unknown as { foliplus: unknown }).foliplus = window.map.foliplus;
+    m.map.foliplus = window.map.foliplus;
     const markLayerUpdated = window.map.foliplus.layerApi.markLayerUpdated;
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
@@ -347,7 +344,7 @@ describe("HeatmapManager — style delegation", () => {
 
   it("borderColor styleApply patch touches the layer and leaves the announcement to the funnel", () => {
     const m = makeManager();
-    (m.map as unknown as { foliplus: unknown }).foliplus = window.map.foliplus;
+    m.map.foliplus = window.map.foliplus;
     const markLayerUpdated = window.map.foliplus.layerApi.markLayerUpdated;
     const emitSpy = vi.spyOn(m.events, "publish");
     const opts = getCanvasOpts();
@@ -615,7 +612,7 @@ describe("HeatmapControl source content signal (LayerApi integration)", () => {
     // The kept geometry survives the empty render: the next paint reuses the
     // same cell set (no h3 walk) and the total stays legible.
     const bins = mgr.cache.bins;
-    expect(bins!.bins.size).toBe(3);
+    expect(bins!.binMap.size).toBe(3);
     mgr.renderHexagons();
     expect(mgr.cache.bins).toBe(bins);
     expect(mgr.getFilterModel()!.total).toBe(3);
@@ -694,17 +691,17 @@ describe("HeatmapControl source content signal (LayerApi integration)", () => {
     // Isolate the lifecycle decision: the render pipeline has its own tests,
     // and this case is about resolving the API without the folium global.
     const renderSpy = vi.spyOn(mgr, "renderHexagons").mockImplementation(() => {});
-    const saved = (window as unknown as { map?: unknown }).map;
+    const saved = window.map;
     const restore = (): void => {
       // Put back exactly what was there: assigning undefined would leave an
       // own `map` property behind when the global did not exist.
-      if (saved === undefined) delete (window as unknown as { map?: unknown }).map;
-      else (window as unknown as { map?: unknown }).map = saved;
+      if (saved === undefined) delete window.map;
+      else window.map = saved;
     };
     try {
       // ESM/SSR-style host: the control is mounted without the folium global,
       // so the content signal must resolve its API from the host, not `map`.
-      delete (window as unknown as { map?: unknown }).map;
+      delete window.map;
       src.removeLayer(asLayer(markers[0]));
       flushScans();
       expect(renderSpy).toHaveBeenCalled();
@@ -717,16 +714,16 @@ describe("HeatmapControl source content signal (LayerApi integration)", () => {
     const markers = selectSource([10, 30]);
     mgr.renderHexagons();
     const renderSpy = vi.spyOn(mgr, "renderHexagons");
-    const saved = (window as unknown as { map?: unknown }).map;
+    const saved = window.map;
     const restore = (): void => {
-      if (saved === undefined) delete (window as unknown as { map?: unknown }).map;
-      else (window as unknown as { map?: unknown }).map = saved;
+      if (saved === undefined) delete window.map;
+      else window.map = saved;
     };
     try {
       // A page with another Leaflet map under the common global name: its
       // registry does not carry this source, so reading it would skip the
       // repaint that the host's own API still owes.
-      (window as unknown as { map?: unknown }).map = {
+      window.map = {
         foliplus: {
           layerApi: {
             isLayerControlMounted: true,
@@ -849,14 +846,14 @@ describe("HeatmapControl filter field follows the aggregation field", () => {
 
 describe("HeatmapManager mixin split", () => {
   const MIXINS = {
-    canvas: canvasMethods,
-    extract: extractMethods,
-    filter: filterMethods,
-    init: initMethods,
-    lifecycle: lifecycleMethods,
-    state: stateMethods,
+    canvas: CANVAS_METHODS,
+    extract: EXTRACT_METHODS,
+    filter: FILTER_METHODS,
+    init: INIT_METHODS,
+    lifecycle: LIFECYCLE_METHODS,
+    state: STATE_METHODS,
   };
-  const prototype = HeatmapManager.prototype as unknown as Record<string, unknown>;
+  const prototype = asDouble<Record<string, unknown>>(HeatmapManager.prototype);
 
   it("installs every mixin method on the prototype", () => {
     const broken: string[] = [];
@@ -962,9 +959,8 @@ describe("HeatmapManager prototype surface", () => {
   it("installs every contracted method on the prototype", () => {
     const missing = MANAGER_SURFACE.filter(
       name =>
-        typeof (HeatmapManager.prototype as unknown as Record<string, unknown>)[
-          name
-        ] !== "function",
+        typeof asDouble<Record<string, unknown>>(HeatmapManager.prototype)[name] !==
+        "function",
     );
     expect(missing).toEqual([]);
   });
@@ -1070,8 +1066,8 @@ describe("HeatmapManager collaborator composition", () => {
   it("turns RED on a fake factory key", () => {
     const source = read(COMPOSITION);
     const injected = source.replace(
-      "  initCaches: () => initMethods.initCaches(host),",
-      "  initCaches: () => initMethods.initCaches(host),\n  ghostMethod: () => initMethods.initCaches(host),",
+      "  initCaches: () => INIT_METHODS.initCaches(host),",
+      "  initCaches: () => INIT_METHODS.initCaches(host),\n  ghostMethod: () => INIT_METHODS.initCaches(host),",
     );
     expect(injected).not.toBe(source);
     expect(factoryProblems(injected, MANAGER_SURFACE)).toContain(
