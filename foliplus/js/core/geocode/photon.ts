@@ -2,13 +2,14 @@
 import { PROVIDER_KIND } from "./kind.js";
 import type { GeocodeProvider, SuggestItem } from "./type.js";
 import { featuresToItems, normalizeBaseUrl, providerIdentity } from "./util.js";
+import { isNonEmptyString } from "#platform/string.js";
 
 const DEFAULT_BASE_URL = "https://photon.komoot.io";
 
 /** Join Photon `properties` fields into a Nominatim-style display string. */
 const photonDisplayName = (props: Record<string, unknown>): string =>
   [props.name, props.street, props.city, props.state, props.country]
-    .filter(v => typeof v === "string" && v !== "")
+    .filter(isNonEmptyString)
     .join(", ");
 
 const createPhoton = (baseUrl: string = DEFAULT_BASE_URL): GeocodeProvider => {

@@ -9,7 +9,9 @@ import { DECLARED_KEY } from "./const.js";
 import { readDeclaredKey } from "./key.js";
 import { trimDeclaredString } from "./trim.js";
 import { MARKER_COLOR_PRESET_HEX } from "#core/leaflet/index.js";
+import { isString } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
+import { isObjectLike } from "#platform/object.js";
 
 /** The declared marker icon pixel size, or undefined when absent/invalid. */
 type DeclaredIconSize = number | undefined;
@@ -61,7 +63,7 @@ const parseMarkerColor = (
   // BOM / CJK space is not accepted on one stack only. The shape and the blank
   // case are separate messages, matching Python's wording: a blank string is
   // not a non-string.
-  if (typeof raw !== "string") {
+  if (!isString(raw)) {
     const message = `a non-string marker_color ${JSON.stringify(raw)}`;
     reject("shape", message);
     invalid.push(message);
@@ -97,7 +99,7 @@ const readDeclaredIconSize = (
   layerId?: string,
   warn?: (message: string) => void,
 ): { declared?: DeclaredIconSize; invalid: string[] } =>
-  typeof layer === "object" && layer !== null
+  isObjectLike(layer)
     ? readDeclaredKey<DeclaredIconSize, string>(
         layer,
         layerId,
@@ -119,7 +121,7 @@ const readDeclaredMarkerColor = (
   layerId?: string,
   warn?: (message: string) => void,
 ): { declared?: DeclaredMarkerColor; invalid: string[] } =>
-  typeof layer === "object" && layer !== null
+  isObjectLike(layer)
     ? readDeclaredKey<DeclaredMarkerColor, string>(
         layer,
         layerId,

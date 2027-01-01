@@ -354,4 +354,17 @@ describe("documented exit codes", () => {
     );
     expect(documented.sort()).toEqual([EXIT_OK, EXIT_FUSE, EXIT_UNKNOWN].sort());
   });
+
+  it("pins each documented exit code to its label and constant", () => {
+    const header = readFileSync(repoPath("script/build/bundle-fuse.mjs"), "utf8");
+    const documented = [...header.matchAll(/^\s+\*\s+(\d+) = (.+)$/gm)].map(match => [
+      Number(match[1]),
+      match[2].trim(),
+    ]);
+    expect(documented).toEqual([
+      [EXIT_OK, "all under cap"],
+      [EXIT_FUSE, "fuse tripped, or no bundles found"],
+      [EXIT_UNKNOWN, "an artifact has no cap (needs review to add one)"],
+    ]);
+  });
 });

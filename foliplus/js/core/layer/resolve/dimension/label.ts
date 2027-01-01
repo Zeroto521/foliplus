@@ -18,9 +18,10 @@
 // component's Reset path can speak its own vocabulary.
 import { STYLE_PROVENANCE, type StyleProvenance } from "#core/layer/const.js";
 import type { LabelConfig } from "#core/layer/intent.js";
-import { isFiniteNumber, isString } from "#core/value/index.js";
+import { isFiniteNumber } from "#core/value/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
+import { isString } from "#platform/string.js";
 
 /** The three inputs of the label merge, lowest precedence first. An absent or
  *  empty record means that layer of the merge contributed nothing: a partial

@@ -34,12 +34,11 @@ import {
   FilterHostFailure,
   type FilterStore,
   createFilterStore,
-  memoryAdapter,
 } from "./filterStore.js";
 import { EVENTS, EVENT_ORIGIN, ensureEvents, publish } from "#core/event/index.js";
 import { perMap } from "#core/perMap.js";
-import { isNonEmptyString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
+import { isNonEmptyString } from "#platform/string.js";
 
 const log = createLogger("filterRuntime");
 
@@ -120,7 +119,7 @@ const freezeFilterModel = (model: LayerFilterModel): LayerFilterModel =>
   });
 
 const createRuntime = (map: L.Map): FilterRuntime => {
-  const store: FilterStore = createFilterStore(map, memoryAdapter());
+  const store: FilterStore = createFilterStore();
   const events = ensureEvents(map);
   /** Layer ids whose filter state changed in the current dispatch, emitted
    *  once when the outermost dispatch unwinds. A host's apply can dispatch a
@@ -429,7 +428,7 @@ type LayerFilterFace = Pick<
   | "hasFilterState"
   | "hasLayerState"
 > & {
-  /** Whole-layer reset: release every host registration and clear the
+  /** Whole-layer reset: dispose of every host registration and clear the
    *  declarations and stored intents of one layer. Returns whether owned or
    *  declared state existed (a bare host is not state). */
   resetLayer(layerId: string): boolean;

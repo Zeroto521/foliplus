@@ -12,8 +12,12 @@ import {
   CLASS_COUNT,
   type ClassifyMethod,
   isClassifyMethod,
+  isFiniteNumber,
+  isNonEmptyString,
+  isString,
 } from "#core/value/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
+import { clamp } from "#platform/math.js";
 import { asObject } from "#platform/object.js";
 import type { MapLike } from "#platform/type.js";
 import { clampBorderWeight, clampLabelSize } from "#ui/index.js";
@@ -23,8 +27,8 @@ import { clampBorderWeight, clampLabelSize } from "#ui/index.js";
 
 /** The closed aggregation vocabulary, read off AGG so a new aggregate
  *  cannot drift out of the parser. */
-const AGGS: readonly string[] = Object.values(AGG).filter(
-  (value): value is string => typeof value === "string",
+const AGGS: readonly string[] = Object.values(AGG).filter((value): value is string =>
+  isString(value),
 );
 
 /** Every NumberStyle value. Typed as a total Record so adding a member to
@@ -99,10 +103,9 @@ const parseSavedConfig = (raw: unknown): SavedConfig | null => {
     if (Object.hasOwn(source, key)) rawFields[key] = source[key];
   }
   const out: SavedConfig = {};
-  const str = (v: unknown): string | undefined =>
-    typeof v === "string" && v.length > 0 ? v : undefined;
+  const str = (v: unknown): string | undefined => (isNonEmptyString(v) ? v : undefined);
   const finite = (v: unknown): number | undefined =>
-    typeof v === "number" && Number.isFinite(v) ? v : undefined;
+    isFiniteNumber(v) ? v : undefined;
 
   if (rawFields.version !== undefined) {
     const version = finite(rawFields.version);
@@ -112,7 +115,7 @@ const parseSavedConfig = (raw: unknown): SavedConfig | null => {
   }
   // `null` is a real value here - it means "the user cleared the
   // selection" - so it is preserved rather than treated as absent.
-  if (rawFields.layerId === null || typeof rawFields.layerId === "string") {
+  if (rawFields.layerId === null || isString(rawFields.layerId)) {
     out.layerId = rawFields.layerId;
   }
   const agg = str(rawFields.agg);
@@ -122,7 +125,7 @@ const parseSavedConfig = (raw: unknown): SavedConfig | null => {
   if (scheme !== undefined) out.scheme = scheme;
   const numClasses = finite(rawFields.numClasses);
   if (numClasses !== undefined && Number.isInteger(numClasses)) {
-    out.numClasses = Math.min(CLASS_COUNT.MAX, Math.max(CLASS_COUNT.MIN, numClasses));
+    out.numClasses = clamp(numClasses, CLASS_COUNT.MIN, CLASS_COUNT.MAX);
   }
   const borderWeight = finite(rawFields.borderWeight);
   // The live setter clamps to BORDER_WEIGHT; a record must not enter the
@@ -140,7 +143,7 @@ const parseSavedConfig = (raw: unknown): SavedConfig | null => {
   const labelSize = finite(rawFields.labelSize);
   if (labelSize !== undefined) out.labelSize = labelSize;
   const labelFormat = rawFields.labelFormat;
-  if (typeof labelFormat === "string" && Object.hasOwn(LABEL_FORMATS, labelFormat)) {
+  if (isString(labelFormat) && Object.hasOwn(LABEL_FORMATS, labelFormat)) {
     out.labelFormat = labelFormat as NumberStyle;
   }
   const field = str(rawFields.field);

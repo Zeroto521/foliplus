@@ -22,6 +22,7 @@ import {
   fullscreenSurface,
   onFullscreenSurfaceChange,
 } from "#platform/fullscreen.js";
+import { clamp } from "#platform/math.js";
 import {
   PANEL_CLASS,
   buildClassesRow,
@@ -149,7 +150,7 @@ const mountPanelShell = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
   // Set initial values from manager defaults
   writeSelectValue(
     ctrl.classSelect,
-    String(Math.min(CLASS_COUNT.MAX, Math.max(CLASS_COUNT.MIN, ctrl.mgr.numClasses))),
+    String(clamp(ctrl.mgr.numClasses, CLASS_COUNT.MIN, CLASS_COUNT.MAX)),
   );
   writeSelectValue(ctrl.methodSelect, ctrl.mgr.method);
   writeSelectValue(ctrl.aggSelect, ctrl.mgr.agg);

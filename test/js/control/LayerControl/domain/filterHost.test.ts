@@ -6,7 +6,7 @@
 import { asLayer } from "#test/core/fixture.js";
 import { asDouble } from "#test/fixture.js";
 import { describe, expect, it, vi } from "vitest";
-import { FILTER_KIND, FILTER_SOURCE } from "#core/layer/index.js";
+import { FILTER_KIND, FILTER_SOURCE, layerFilterFaceOf } from "#core/layer/index.js";
 import { FilterCache } from "#control/LayerControl/domain/filterCache.js";
 import { createFilterHost } from "#control/LayerControl/domain/filterHost.js";
 
@@ -102,6 +102,61 @@ describe("createFilterHost — explicit deps, one funnel", () => {
         isTruncated: false,
       },
     ]);
+  });
+
+  it("disposeHost frees one layer's slot so a re-add registers again", () => {
+    const { deps, api } = makeDeps();
+    const host = createFilterHost(deps);
+    host.ensureHost("a");
+    const firstDisposer = api.registerFilterHost.mock.results[0]?.value as ReturnType<
+      typeof vi.fn
+    >;
+    host.disposeHost("a");
+    expect(firstDisposer).toHaveBeenCalledTimes(1);
+    host.disposeHost("a");
+    expect(firstDisposer).toHaveBeenCalledTimes(1);
+    host.ensureHost("a");
+    expect(api.registerFilterHost).toHaveBeenCalledTimes(2);
+  });
+
+  it("re-registers after the store disposes of the layer's host on a whole-layer reset", () => {
+    // The store owns whether a host is registered. A whole-layer reset (the
+    // path clearPersisted("all") and a bare FILTER_RESET take) disposes of it, so
+    // a local "already registered" flag must not short-circuit the next
+    // ensureHost. Drive the real per-map filter face through the public barrel.
+    const map = asDouble<L.Map>({ foliplus: {} });
+    const face = layerFilterFaceOf(map);
+    const base = makeDeps();
+    const register = vi.fn(
+      (registration: Parameters<typeof face.registerFilterHost>[0]): (() => void) =>
+        face.registerFilterHost(registration),
+    );
+    const api = {
+      ...base.api,
+      registerFilterHost: register,
+      getFilterValue: (id: string, source: string) => face.getFilter(id, source),
+    };
+    const deps = asDouble<HostDeps>({ ...base.deps, layerApiOf: () => api });
+    const host = createFilterHost(deps);
+    host.ensureHost("a");
+    expect(face.getFilterModel("a", FILTER_SOURCE.GENERIC)).not.toBeNull();
+    const firstHost = register.mock.calls[0]![0].host;
+
+    // Whole-layer reset: disposes of every host registration of the layer.
+    face.resetLayer("a");
+    expect(face.getFilterModel("a", FILTER_SOURCE.GENERIC)).toBeNull();
+
+    host.ensureHost("a");
+    expect(face.getFilterModel("a", FILTER_SOURCE.GENERIC)).not.toBeNull();
+    expect(register).toHaveBeenCalledTimes(2);
+    // Same host object: the store compares identity on re-registration.
+    expect(register.mock.calls[1]![0].host).toBe(firstHost);
+    expect(
+      face.getFilterModel("a", FILTER_SOURCE.GENERIC)?.dimensions.length,
+    ).toBeGreaterThan(0);
+
+    host.disposeHost("a");
+    expect(face.getFilterModel("a", FILTER_SOURCE.GENERIC)).toBeNull();
   });
 
   it("counts from the shared snapshot, decrementing hidden leaves", () => {

@@ -20,6 +20,7 @@ import {
   type LayerFilterModel,
 } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
+import { clamp } from "#platform/math.js";
 import {
   type Dropdown,
   type DropdownOverlay,
@@ -92,8 +93,8 @@ const rangeValueOf = (
     return [dim.range[0], dim.range[1]];
   }
   return [
-    Math.max(dim.range[0], Math.min(dim.range[1], filter.range[0])),
-    Math.max(dim.range[0], Math.min(dim.range[1], filter.range[1])),
+    clamp(filter.range[0], dim.range[0], dim.range[1]),
+    clamp(filter.range[1], dim.range[0], dim.range[1]),
   ];
 };
 

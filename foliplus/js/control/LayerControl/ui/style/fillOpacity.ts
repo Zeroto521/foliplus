@@ -11,6 +11,7 @@ import type { LayerUI } from "../surface.js";
 import { writeDimension } from "./styleDimensionWriter.js";
 import { DIM } from "#core/layer/index.js";
 import { withUnit } from "#platform/format.js";
+import { clamp } from "#platform/math.js";
 import { numberInput, unitOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 
@@ -26,7 +27,7 @@ const VISIBLE_FILL_OPACITY = 0.2;
  *  Writes only the `opacity` patch on DIM.FILL — never FILL_MODE — so an
  *  opacity-only override keeps the #953 invariant (the mode stays ORIGINAL). */
 const commitFillOpacity = (ui: LayerUI, layerId: string, pct: number): void => {
-  const opacity = Math.max(0, Math.min(1, pct / 100));
+  const opacity = clamp(pct / 100, 0, 1);
   if (getIntent(ui, layerId, INTENT.FILL_OPACITY) === opacity) return;
   writeDimension(DIM.FILL, ui, layerId, { opacity });
 };

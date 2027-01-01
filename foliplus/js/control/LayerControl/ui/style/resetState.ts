@@ -13,6 +13,7 @@
 import type { LayerUI } from "../surface.js";
 import { styleCapability } from "./styleCapability.js";
 import type { LayerOverride, LayerRecord } from "#core/layer/index.js";
+import { isObjectLike } from "#platform/object.js";
 import { syncPanelAction } from "#ui/index.js";
 
 /** The intent dimensions the style panel can restore. `visible` is excluded:
@@ -47,7 +48,7 @@ const sameStyleValue = (a: unknown, b: unknown): boolean => {
     if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
     return a.every((value, index) => sameStyleValue(value, b[index]));
   }
-  if (a && b && typeof a === "object" && typeof b === "object") {
+  if (isObjectLike(a) && isObjectLike(b)) {
     const left = a as Record<string, unknown>;
     const right = b as Record<string, unknown>;
     const leftKeys = Object.keys(left);

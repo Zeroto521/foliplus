@@ -1,6 +1,8 @@
 // platform/color — the single home for color parse/compose/normalize primitives.
 // Every consumer imports from here; a second hand-rolled hex regex is a drift
 // the guard test catches (see test/js/platform/color.test.ts).
+import { clamp } from "./math.js";
+import { isString } from "./string.js";
 
 /** Expand #rgb to #rrggbb so <input type=color> accepts Python's "#fff".
  *  Values that are not a 3-digit hex pass through unchanged. */
@@ -18,14 +20,14 @@ const normalizeHexColor = (value: string): string => {
  *  is a hand-copied twin of this one (pinned by test/js/guard/twin-literal-sync.test.ts);
  *  if one side widens the shape the other must widen too. */
 const isHexColor = (value: unknown): value is string =>
-  typeof value === "string" && /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(value);
+  isString(value) && /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(value);
 
 /** Normalize one paint color for reporting: a 3- or 6-digit hex becomes
  *  lower-case #rrggbb, every other spelling passes through unchanged (a named
  *  CSS color is what the map draws; re-inventing it would lie). An empty,
  *  whitespace-only or non-string value answers "" - no paint. */
 const paintColorOf = (value: unknown): string => {
-  if (typeof value !== "string" || value.trim() === "") return "";
+  if (!isString(value) || value.trim() === "") return "";
   return isHexColor(value) ? normalizeHexColor(value).toLowerCase() : value;
 };
 
@@ -76,12 +78,10 @@ const parseColorAlpha = (css: string): { hex: string; alpha: number } | null => 
             : Number(alphaPart);
       if (channels.every(Number.isFinite) && Number.isFinite(alpha)) {
         const toHex = (n: number): string =>
-          Math.max(0, Math.min(255, Math.round(n)))
-            .toString(16)
-            .padStart(2, "0");
+          clamp(Math.round(n), 0, 255).toString(16).padStart(2, "0");
         return {
           hex: `#${toHex(channels[0])}${toHex(channels[1])}${toHex(channels[2])}`,
-          alpha: Math.round(Math.max(0, Math.min(1, alpha)) * 100),
+          alpha: Math.round(clamp(alpha, 0, 1) * 100),
         };
       }
     }

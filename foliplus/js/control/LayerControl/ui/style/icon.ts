@@ -48,6 +48,7 @@ import {
   resolveGlyph,
 } from "#core/leaflet/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
+import { isString } from "#core/value/index.js";
 import { dom } from "#platform/dom.js";
 import { claimKeys } from "#platform/inputOwnership.js";
 import {
@@ -88,7 +89,7 @@ const applyIconToLayer = (ui: LayerUI, layerId: string): void => {
   const colorIntent = getIntent(ui, layerId, INTENT.ICON_COLOR);
   const opacityIntent = getIntent(ui, layerId, INTENT.ICON_COLOR_OPACITY);
   const panelPrefix = coerceGlyphPrefix(ui.config.iconPrefix);
-  const color = typeof colorIntent === "string" ? colorIntent : declared?.color;
+  const color = isString(colorIntent) ? colorIntent : declared?.color;
   const opacity =
     typeof opacityIntent === "number" ? opacityIntent : declared?.colorOpacity;
   applyIconToLeaves(
@@ -134,7 +135,7 @@ const resetLayerIcon = (ui: LayerUI, layerId: string): void => {
   const declared = declaredIconOf(layer, layerId);
   const colorIntent = getIntent(ui, layerId, INTENT.ICON_COLOR);
   const opacityIntent = getIntent(ui, layerId, INTENT.ICON_COLOR_OPACITY);
-  const color = typeof colorIntent === "string" ? colorIntent : declared?.color;
+  const color = isString(colorIntent) ? colorIntent : declared?.color;
   const opacity =
     typeof opacityIntent === "number" ? opacityIntent : declared?.colorOpacity;
   // The re-derived icon restores the declared (or author's own) family, not
@@ -155,7 +156,7 @@ const resetLayerIcon = (ui: LayerUI, layerId: string): void => {
     );
     return;
   }
-  if (typeof color === "string") {
+  if (isString(color)) {
     applyIconColorToLeaves(
       layer,
       color,

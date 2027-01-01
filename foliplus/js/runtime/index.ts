@@ -27,6 +27,7 @@ import "./_shared-registry.js";
 import { cacheSuggestion, geocode, reverseGeocode } from "#core/geocode/index.js";
 import { BaseControl } from "#foliplus/BaseControl.js";
 import { createLogger } from "#platform/log.js";
+import { isObjectLike } from "#platform/object.js";
 
 const log = createLogger("runtime");
 
@@ -37,7 +38,7 @@ const schemaFingerprint = __FOLIPLUS_SCHEMA__;
 
 // -- Global namespace bootstrap --
 // Ensure the global namespace object exists.
-if (!window.foliplus || typeof window.foliplus !== "object") {
+if (!isObjectLike(window.foliplus)) {
   window.foliplus = {} as Foliplus;
 }
 const foliplus = window.foliplus;

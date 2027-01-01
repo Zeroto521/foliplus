@@ -37,6 +37,7 @@ import {
   bindFloatingGestures,
   mountFloating,
 } from "#platform/floating.js";
+import { clamp } from "#platform/math.js";
 import { registerPortalRoot } from "#platform/portalRoot.js";
 import { throttleRaf } from "#platform/throttle.js";
 
@@ -444,9 +445,7 @@ const positionList = (state: InternalState): void => {
   // trigger width, never past the owning cell. It is resolved before the
   // kernel so the horizontal placement uses the width that actually renders;
   // the fixed shape takes the anchor width instead.
-  const boxWidth = fixed
-    ? "anchor"
-    : Math.max(rect.width, Math.min(contentWidth, Math.max(rect.width, room)));
+  const boxWidth = fixed ? "anchor" : clamp(room, rect.width, contentWidth);
 
   // Flip verdict, vertical clamp, edge gap, width and height cap: one adapter
   // call. The two shapes differ only in the flip threshold (minRoom), the width

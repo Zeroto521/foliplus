@@ -93,12 +93,14 @@ import {
   VALUE_KIND,
   getColorScale,
   inferFieldKind,
+  isString,
   leafProperties,
 } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor, parseColorAlpha } from "#platform/color.js";
 import { dom } from "#platform/dom.js";
 import { withUnit } from "#platform/format.js";
 import { dropdownSurface } from "#platform/fullscreen.js";
+import { clamp } from "#platform/math.js";
 import {
   BORDER_WEIGHT,
   PANEL_CLASS,
@@ -388,7 +390,7 @@ const persistedBorderValue = (value: ValueConfig): ValueConfig =>
         kind: VALUE_KIND.NUMERIC,
         field: value.field,
         method: value.method,
-        classes: Math.min(CLASS_COUNT.MAX, Math.max(CLASS_COUNT.MIN, value.classes)),
+        classes: clamp(value.classes, CLASS_COUNT.MIN, CLASS_COUNT.MAX),
         scheme: value.scheme,
       };
 
@@ -471,7 +473,7 @@ const derivedFillColor = (node: StyleSetter): string | undefined => {
   if (fill !== undefined) return fill;
   const props = leafProperties(node);
   const propColor = props?.__folium_color;
-  if (typeof propColor === "string") return propColor;
+  if (isString(propColor)) return propColor;
   return node.options?.color;
 };
 

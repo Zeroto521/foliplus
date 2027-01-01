@@ -569,7 +569,7 @@ class LabelManager {
   private commitPlan(
     id: string,
     planned: PlannedLabel[] | null,
-    origin?: { x: number; y: number },
+    origin?: { readonly x: number; readonly y: number },
   ): void {
     if (planned === null) {
       this.planByLayer.delete(id);

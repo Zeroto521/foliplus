@@ -11,7 +11,8 @@ import type {
 } from "./type.js";
 import { isGroupNode, someLeaf, walkLeaf } from "./walkLeaf.js";
 import { isPixelRadiusLeaf } from "#core/leafletAdapter.js";
-import { isString } from "#core/value/index.js";
+import { isObjectLike } from "#platform/object.js";
+import { isString } from "#platform/string.js";
 
 /** Whether any leaf in the tree owns a *pixel* radius — the honest carrier
  *  check for the size axis. The single-leaf test is `isPixelRadiusLeaf`; this
@@ -43,9 +44,9 @@ const FILL_OPT_IN = "_foliplusAreal";
  *  guard stops one read short of that. `undefined` at any level means that
  *  level said nothing, so the caller moves on to its next signal. */
 const envelopeGeometryType = (envelope: unknown): string | undefined => {
-  if (envelope === null || typeof envelope !== "object") return undefined;
+  if (!isObjectLike(envelope)) return undefined;
   const geometry = safeRead(() => (envelope as { geometry?: unknown }).geometry);
-  if (geometry === null || typeof geometry !== "object") return undefined;
+  if (!isObjectLike(geometry)) return undefined;
   const declared = safeRead(() => (geometry as { type?: unknown }).type);
   return isString(declared) ? declared : undefined;
 };
@@ -103,7 +104,7 @@ const glyphCapableIcon = new WeakMap<object, boolean>();
  *  `hasSetIcon` — a hostile getter answers nothing rather than walking
  *  mid-flight. */
 const canPaintGlyphOnIcon = (icon: unknown): boolean => {
-  if (typeof icon !== "object" || icon === null) return false;
+  if (!isObjectLike(icon)) return false;
   const cached = glyphCapableIcon.get(icon);
   if (cached !== undefined) return cached;
   const result = safeRead(() => {
@@ -111,8 +112,7 @@ const canPaintGlyphOnIcon = (icon: unknown): boolean => {
     if (typeof createIcon !== "function") return false;
     const output = (createIcon as () => unknown).call(icon);
     return (
-      typeof output === "object" &&
-      output !== null &&
+      isObjectLike(output) &&
       output instanceof Element &&
       !(output instanceof HTMLImageElement)
     );
@@ -216,7 +216,7 @@ const probeLayerCarrier = (node: unknown): LayerCarrierProbe => {
  *  a MultiPolyline / MultiLineString, a Marker, a GridLayer and an
  *  ImageOverlay all fall out — their write axis is not a fill. */
 const isArealStyleLeaf = (node: unknown): boolean => {
-  if (node === null || node === undefined || typeof node !== "object") return false;
+  if (!isObjectLike(node)) return false;
   const n = node as {
     setStyle?: unknown;
     getRadius?: unknown;
