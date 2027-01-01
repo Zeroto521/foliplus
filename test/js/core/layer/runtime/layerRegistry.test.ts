@@ -74,6 +74,21 @@ describe("LayerRegistry", () => {
       expect(info.opacity).toBe(0.5);
     });
 
+    it("sanitizes a supplied iconSvg and drops an invalid one to null", () => {
+      const valid = '<svg viewBox="0 0 4 4"><rect width="2" height="2"/></svg>';
+      const kept = registry.createLayerInfo({ id: "test", iconSvg: valid });
+      expect(kept.iconSvg).toBe(valid);
+      const dropped = registry.createLayerInfo({ id: "test", iconSvg: "<svg/>" });
+      expect(dropped.iconSvg).toBeNull();
+    });
+
+    it("keeps the existing iconSvg when the caller supplies none", () => {
+      const existing = asDouble<LayerRecord>({ iconSvg: "<svg></svg>" });
+      expect(registry.createLayerInfo({ id: "test" }, existing).iconSvg).toBe(
+        "<svg></svg>",
+      );
+    });
+
     it("preserves metaProvider from existingLi on re-registration", () => {
       const metaProvider = () => ({ count: 1 });
       const info = registry.createLayerInfo(
