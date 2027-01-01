@@ -49,9 +49,9 @@ import {
   parseColorAlpha,
   resetIconLeaves,
 } from "#core/leaflet/index.js";
-import { isString } from "#core/value/index.js";
 import { isHexColor } from "#platform/color.js";
 import { withUnit } from "#platform/format.js";
+import { isString } from "#platform/string.js";
 import {
   bindLiveNumber,
   colorInput,

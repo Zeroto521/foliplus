@@ -325,6 +325,69 @@ class TestTileSeamOwnScaleBrowser:
         finally:
             page.close()
 
+    def test_own_scaled_tiles_snap_at_integer_effective_scale(self, browser, tmp_path):
+        """Own scale 1.5 at dpr 2 is an integer effective scale (3), but the
+        33% 33% origin puts the native visible edges between device pixels.
+        The integer effective scale must not skip the grow/clip path for
+        own-scaled tiles; regular own-scale-1 tiles at dpr 2 stay untouched
+        (covered by TestTileSnapIntegerScaleBrowser)."""
+        origin = "33% 33%"
+        page = _make_page(
+            browser,
+            tmp_path,
+            2,
+            min_tiles=2,
+            name="tile_own_scale_integer",
+            init_js=_js("BaseControl/tile_seam_own_scale"),
+            query=f"?tileScale=1.5&tileOrigin={quote(origin)}",
+        )
+        try:
+            geometry = page.evaluate(_js("BaseControl/tile_seam_probe"), {})
+            assert geometry["dpr"] == 2, geometry
+            assert len(geometry["tiles"]) >= 2, geometry
+            for tile in geometry["tiles"]:
+                assert tile["transform"].startswith("matrix(1.5, 0, 0, 1.5,"), tile
+            assert _fractional_edges(geometry, tolerance=0.2) == [], (
+                f"own scale 1.5 at dpr 2 must snap visible edges, got "
+                f"{_fractional_edges(geometry, tolerance=0.2)[:6]}"
+            )
+            _assert_no_gap_or_overlap(geometry, 0.2)
+
+            # RED control: clearing the snap's inline adjustment leaves the
+            # native visible edges between device pixels.
+            page.evaluate(_js("BaseControl/tile_seam_probe"), {"clear": True})
+            raw = page.evaluate(_js("BaseControl/tile_seam_probe"), {})
+            assert _fractional_edges(raw, tolerance=0.2), (
+                f"expected off-grid native edges without the snap, got {raw}"
+            )
+        finally:
+            page.close()
+
+    def test_rotate_x_matrix3d_is_left_at_native_geometry(self, browser, tmp_path):
+        """A rotateX(45deg) own transform computes to a matrix3d with a zero
+        perspective row but a non-identity z row/column. The snap must reject
+        it as a 3D transform: no resize, no margin, no clip, transform kept."""
+        page = _make_page(
+            browser,
+            tmp_path,
+            2.2,
+            min_tiles=2,
+            name="tile_own_rotate_x",
+            init_js=_js("BaseControl/tile_seam_own_scale"),
+            query="?tileRotateX=45&tileOrigin=50%25%2050%25",
+        )
+        try:
+            geometry = page.evaluate(_js("BaseControl/tile_seam_probe"), {})
+            assert len(geometry["tiles"]) >= 2, geometry
+            for tile in geometry["tiles"]:
+                # Chromium computes translate3d(...) rotateX(...) as matrix3d.
+                assert tile["transform"].startswith("matrix3d("), tile
+                assert tile["marginLeft"] in ("", "0px"), tile
+                assert tile["width"] in ("", "256px"), tile
+                assert tile["clipPath"] in ("", "none"), tile
+        finally:
+            page.close()
+
 
 class TestTileSnapCssZoomBrowser:
     def test_css_zoom_snaps_in_layout_units(self, browser, tmp_path):

@@ -32,10 +32,10 @@ import {
   requireFoliplus,
 } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
-import { isString } from "#core/value/index.js";
 import type { ConfigMeasure } from "#foliplus/config-schema.js";
 import { finalize } from "#platform/finalize.js";
 import { type FrameScheduler, createFrameBatch } from "#platform/frameBatch.js";
+import { isString } from "#platform/string.js";
 import { throttleRaf } from "#platform/throttle.js";
 import { createTimers } from "#platform/timer.js";
 import type { Logger, Timers } from "#platform/type.js";

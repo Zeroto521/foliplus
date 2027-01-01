@@ -13,12 +13,11 @@ import {
   type ClassifyMethod,
   isClassifyMethod,
   isFiniteNumber,
-  isNonEmptyString,
-  isString,
 } from "#core/value/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 import { clamp } from "#platform/math.js";
 import { asObject } from "#platform/object.js";
+import { isNonEmptyString, isString } from "#platform/string.js";
 import type { MapLike } from "#platform/type.js";
 import { clampBorderWeight, clampLabelSize } from "#ui/index.js";
 

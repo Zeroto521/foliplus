@@ -31,9 +31,9 @@
 import { DECLARED_KEY, type DeclaredKey } from "./const.js";
 import { type RejectFn, readDeclaredKey } from "./key.js";
 import { trimDeclaredString } from "./trim.js";
-import { isString } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
 import { asObject, isObjectLike } from "#platform/object.js";
+import { isString } from "#platform/string.js";
 
 /** The declared icon face after normalisation (canonical camelCase keys, only
  *  the sub-keys the author actually declared). */

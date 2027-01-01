@@ -1,5 +1,5 @@
 // test/js/platform/string — the one string gate's predicates.
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import { isNonBlankString, isNonEmptyString, isString } from "#platform/string.js";
 
 describe("string gate", () => {
@@ -25,5 +25,21 @@ describe("string gate", () => {
     expect(isNonBlankString("   ")).toBe(false);
     expect(isNonBlankString("")).toBe(false);
     expect(isNonBlankString(null)).toBe(false);
+  });
+
+  it("narrows unknown to string at the type level", () => {
+    const value: unknown = "abc";
+    if (isString(value)) {
+      expectTypeOf(value).toEqualTypeOf<string>();
+      expect(value.toUpperCase()).toBe("ABC");
+    }
+    const maybe: unknown = "abc";
+    if (isNonEmptyString(maybe)) {
+      expectTypeOf(maybe).toEqualTypeOf<string>();
+    }
+    const named: unknown = "abc";
+    if (isNonBlankString(named)) {
+      expectTypeOf(named).toEqualTypeOf<string>();
+    }
   });
 });

@@ -48,9 +48,9 @@ import {
   resolveGlyph,
 } from "#core/leaflet/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
-import { isString } from "#core/value/index.js";
 import { dom } from "#platform/dom.js";
 import { claimKeys } from "#platform/inputOwnership.js";
+import { isString } from "#platform/string.js";
 import {
   FORM_CLASS,
   ListCursor,

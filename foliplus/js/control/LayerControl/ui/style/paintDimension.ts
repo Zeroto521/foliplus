@@ -35,9 +35,9 @@ import {
   type StyleMode,
 } from "#core/layer/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
-import { isString } from "#core/value/index.js";
 import { dom } from "#platform/dom.js";
 import { dropdownSurface } from "#platform/fullscreen.js";
+import { isString } from "#platform/string.js";
 import { dropdownOverlay } from "#ui/index.js";
 
 /** The data attribute that marks a style-dimension block. Single owner; every

@@ -31,11 +31,12 @@ import {
   parsePersistedFilter,
 } from "#core/layer/index.js";
 import { generateId } from "#core/lifecycle/index.js";
-import { type ClassifyMethod, isNonEmptyString } from "#core/value/index.js";
+import type { ClassifyMethod } from "#core/value/index.js";
 import type { ConfigHeatmap, NumberStyle } from "#foliplus/config-schema.js";
 import { normalizeHexColor } from "#platform/color.js";
 import type { Debounced } from "#platform/debounce.js";
 import { createFrameBatch } from "#platform/frameBatch.js";
+import { isNonEmptyString } from "#platform/string.js";
 import type { Logger } from "#platform/type.js";
 import { type CanvasLabelStyle, clampLabelSize } from "#ui/index.js";
 
