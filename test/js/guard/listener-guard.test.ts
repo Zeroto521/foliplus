@@ -95,8 +95,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/ui/label/labelControl.ts",
-    line: 271,
-    lines: [271],
+    line: 269,
+    lines: [269],
     reason: "label control refresh listener is bound to its own element",
   },
   {
@@ -188,8 +188,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/style/iconColor.ts",
-    line: 284,
-    lines: [284],
+    line: 285,
+    lines: [285],
     reason: "icon-color input listener is owned by its style row",
   },
   {
@@ -200,8 +200,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/style/markerColor.ts",
-    line: 318,
-    lines: [318],
+    line: 319,
+    lines: [319],
     reason: "marker-color input listener is owned by its style row",
   },
   {
@@ -212,8 +212,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/MeasureControl/manager/index.ts",
-    line: 497,
-    lines: [497, 528],
+    line: 498,
+    lines: [498, 529],
     reason: "measure manager owns map events and events.on subscriptions",
   },
   {
