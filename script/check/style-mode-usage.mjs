@@ -44,7 +44,7 @@
  *
  * Exit code: 0 normally; 1 in --check mode when the assertion fails.
  */
-import { parseArgs as parseCliArgs, runCli } from "../args.mjs";
+import { parseArgs as parseCliArgs, runCli } from "../arg-parser.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { maskComments } from "./lexical-mask.mjs";
 import { walkTs } from "./source-scan.mjs";

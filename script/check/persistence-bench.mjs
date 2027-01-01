@@ -7,7 +7,7 @@
 // single process can never fake or block a merge on its own. Release admission
 // requires at least 8 processes: a 4-process median swings more than the bars.
 // It never invents numbers: a failed or unparsable child is reported as missing.
-import { runCli } from "../args.mjs";
+import { runCli } from "../arg-parser.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";

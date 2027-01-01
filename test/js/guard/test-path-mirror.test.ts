@@ -495,12 +495,6 @@ const COMMENT_PATH_EXCEPTIONS: ReadonlyArray<{
     reason:
       "synthetic probe value: the RULE 5 probe fixture stores a repo-relative path string that exists only inside the temp tree",
   },
-  {
-    file: "test/js/guard/script-naming.test.ts",
-    token: "script/arg-parser.mjs",
-    reason:
-      "future rename target named in the s4w3-14 allowlist reason; the file is script/args.mjs today",
-  },
 ];
 
 const COMMENT_SCAN_GLOBS = [

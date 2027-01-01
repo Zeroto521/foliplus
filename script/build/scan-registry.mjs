@@ -25,7 +25,7 @@
  * argv is parsed only inside main(), so build.mjs can import
  * componentUsedExports without this module consuming the build's own flags.
  */
-import { help, parseArgs, runCli } from "../args.mjs";
+import { usageText, parseArgs, runCli } from "../arg-parser.mjs";
 import { repoRoot, resolveJsRoot } from "./build-path.mjs";
 import { PUBLIC_RUNTIME_MODULES } from "./global-surface.mjs";
 import { canonicalSpec, scanSharedImports } from "./import-scan.mjs";
@@ -757,12 +757,12 @@ const registrySummary = (publishedExports, lineCount) =>
 const main = (argv = process.argv.slice(2)) => {
   const { opts, help: wantsHelp, errors } = parseArgv(argv);
   if (wantsHelp) {
-    console.log(help(SCAN_SPEC));
+    console.log(usageText(SCAN_SPEC));
     return 0;
   }
   if (errors.length) {
     console.error(errors.join("\n"));
-    console.error(help(SCAN_SPEC));
+    console.error(usageText(SCAN_SPEC));
     return 1;
   }
   const paths = resolvePaths(opts);

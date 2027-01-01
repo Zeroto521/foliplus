@@ -27,7 +27,7 @@
  * runs it with `--verify`, which never writes and fails on a stale committed
  * file; the build itself never spawns Python.
  */
-import { help, parseArgs, runCli } from "../args.mjs";
+import { usageText, parseArgs, runCli } from "../arg-parser.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { PRETTIER_OPTIONS } from "./prettier-config.mjs";
 import { readJson, readStdinJson, readTextOrNull } from "./read-input.mjs";
@@ -59,12 +59,12 @@ const SPEC = {
 const runMain = async (argv = process.argv.slice(2)) => {
   const raw = parseArgs(argv, SPEC);
   if (raw.help) {
-    console.log(help(SPEC));
+    console.log(usageText(SPEC));
     return 0;
   }
   if (raw.errors.length) {
     console.error(raw.errors.join("\n"));
-    console.error(help(SPEC));
+    console.error(usageText(SPEC));
     return 1;
   }
   return main(raw);

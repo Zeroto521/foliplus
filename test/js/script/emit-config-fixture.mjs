@@ -27,7 +27,7 @@ import { readFileSync, writeFileSync } from "fs";
 import { dirname, resolve } from "path";
 import { format } from "prettier";
 import { fileURLToPath, pathToFileURL } from "url";
-import { help, parseArgs } from "#script/args.mjs";
+import { usageText, parseArgs } from "#script/arg-parser.mjs";
 import { PRETTIER_OPTIONS } from "#script/build/prettier-config.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -51,12 +51,12 @@ const SPEC = {
 
 const _raw = parseArgs(process.argv.slice(2), SPEC);
 if (_raw.help) {
-  console.log(help(SPEC));
+  console.log(usageText(SPEC));
   process.exit(0);
 }
 if (_raw.errors.length) {
   console.error(_raw.errors.join("\n"));
-  console.error(help(SPEC));
+  console.error(usageText(SPEC));
   process.exit(1);
 }
 const opts = _raw;

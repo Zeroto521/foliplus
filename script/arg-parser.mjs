@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// script/args — one argv parser for every script, so flags and help cannot drift between entries
+// script/arg-parser — one argv parser for every script, so flags and help cannot drift between entries
 /**
  * Zero-dependency CLI argument parser for foliplus build scripts.
  *
@@ -8,7 +8,7 @@
  * wires it to process.exitCode). This makes it testable in isolation.
  *
  * Usage:
- *   import { parseArgs, help } from "./args.mjs";
+ *   import { parseArgs, usageText } from "./arg-parser.mjs";
  *
  *   const spec = {
  *     dev:       { type: "bool"   },
@@ -18,8 +18,8 @@
  *   };
  *
  *   const result = parseArgs(process.argv.slice(2), spec);
- *   if (result.help) { console.log(help(spec)); return 0; }
- *   if (result.errors.length) { console.error(help(spec)); return 1; }
+ *   if (result.help) { console.log(usageText(spec)); return 0; }
+ *   if (result.errors.length) { console.error(usageText(spec)); return 1; }
  *
  * Supports:
  *   --flag            (boolean)
@@ -163,7 +163,7 @@ const parseArgs = (argv, spec) => {
 /**
  * Print a usage string with descriptions.
  */
-const help = spec => {
+const usageText = spec => {
   const lines = ["Usage:"];
   for (const [name, meta] of Object.entries(spec)) {
     const typeHint =
@@ -256,4 +256,4 @@ const runCli = (
   }
 };
 
-export { help, isEntry, parseArgs, runCli };
+export { isEntry, parseArgs, runCli, usageText };

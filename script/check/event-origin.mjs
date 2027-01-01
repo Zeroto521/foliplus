@@ -34,7 +34,7 @@
  * Usage: `node script/check/event-origin.mjs [root]`
  *   Prints each violation as `file:line: message` and exits 1 on any.
  */
-import { runCli } from "../args.mjs";
+import { runCli } from "../arg-parser.mjs";
 import { repoRoot, resolveJsRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { report } from "./report.mjs";
 import { collectSources } from "./source-scan.mjs";

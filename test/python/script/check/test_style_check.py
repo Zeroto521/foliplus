@@ -574,7 +574,7 @@ class TestCheckPluralNames:
     def test_abbreviation_suffixes_are_whitelisted(self):
         for name in [
             "merge-css.mjs",
-            "args.mjs",
+            "arg-parser.mjs",
             "bundle-size.ts",
             "compress.mjs",  # verb, not a plural noun
         ]:

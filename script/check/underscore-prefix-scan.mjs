@@ -4,7 +4,7 @@
 // that were renamed to semantic names. Comments, string/template text and
 // regex bodies are blanked first by the shared lexical masker, so a mention in
 // prose is not a hit. The CLI exits 1 when any hit remains.
-import { isEntry } from "../args.mjs";
+import { isEntry } from "../arg-parser.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { maskNonCode } from "./lexical-mask.mjs";
 import { report } from "./report.mjs";

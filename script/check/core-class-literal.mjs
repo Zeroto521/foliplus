@@ -26,7 +26,7 @@
  *   Without `--check` the script prints its inventory and always exits 0.
  *   With `--check` it exits 1 when any literal is found.
  */
-import { isEntry } from "../args.mjs";
+import { isEntry } from "../arg-parser.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { collectSources, maskComments } from "./source-scan.mjs";
 import fs from "node:fs";

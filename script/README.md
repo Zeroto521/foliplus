@@ -7,7 +7,7 @@ organised by _function_, not by language.
 
 | Path           | Purpose                                                                                                                                                                |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `args.mjs`     | Zero-dependency CLI argument parser shared by `build/`, `check/` and `tool/`. Stays at the root by convention — a single shared util does not need a `lib/` directory. |
+| `arg-parser.mjs`     | Zero-dependency CLI argument parser shared by `build/`, `check/` and `tool/`. Stays at the root by convention — a single shared util does not need a `lib/` directory. |
 | `budget.json` | Single source for every structural and performance budget number (bundle, test-size, module-size, perf). Gates read their thresholds from it.                          |
 | `budget.mjs`  | Loader that exports the frozen `budget.json` table to the Node gates.                                                                                                 |
 | `build/`       | JS bundle pipeline (esbuild config, PostCSS, registry scanner, dist-mode marker, glyph table, version resolver).                                                       |

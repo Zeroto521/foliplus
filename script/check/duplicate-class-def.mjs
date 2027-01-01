@@ -40,7 +40,7 @@
  *   `--check` it exits 1 when any duplicate is not an `EXEMPTIONS` entry. The
  *   only allowed repeat is `EXEMPTIONS`, and that needs a written reason.
  */
-import { runCli } from "../args.mjs";
+import { runCli } from "../arg-parser.mjs";
 import { repoRoot, resolveJsRoot } from "../build/build-path.mjs";
 import { TOKEN_RE, collectSources, parseClassDefs } from "./source-scan.mjs";
 import fs from "node:fs";
@@ -139,6 +139,6 @@ const main = (argv = [], root = repoRoot(import.meta.url)) => {
 
 export { EXEMPTIONS, TOKEN_RE, findDuplicateClassDefs, isExempt, main, parseClassDefs };
 
-// CLI entry: the shared wire from args.mjs, so importing this file in a test
+// CLI entry: the shared wire from arg-parser.mjs, so importing this file in a test
 // cannot set the collector's exit code.
 runCli(main, import.meta.url);

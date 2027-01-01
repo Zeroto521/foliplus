@@ -1,7 +1,7 @@
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, expect, it, vi } from "vitest";
-import { help, isEntry, parseArgs, runCli } from "#script/args.mjs";
+import { usageText, isEntry, parseArgs, runCli } from "#script/arg-parser.mjs";
 
 const SPEC = {
   dev: { type: "bool", short: "d" },
@@ -170,13 +170,13 @@ describe("parseArgs", () => {
   });
 });
 
-describe("help", () => {
+describe("usageText", () => {
   it("renders usage header", () => {
-    expect(help(SPEC)).toContain("Usage:");
+    expect(usageText(SPEC)).toContain("Usage:");
   });
 
   it("includes all flags", () => {
-    const output = help(SPEC);
+    const output = usageText(SPEC);
     expect(output).toContain("--dev");
     expect(output).toContain("--check");
     expect(output).toContain("--root");
@@ -184,24 +184,24 @@ describe("help", () => {
   });
 
   it("shows short flag alias", () => {
-    expect(help(SPEC)).toContain("-d, --dev");
+    expect(usageText(SPEC)).toContain("-d, --dev");
   });
 
   it("shows type hint for string", () => {
-    expect(help(SPEC)).toContain("<path>");
+    expect(usageText(SPEC)).toContain("<path>");
   });
 
   it("shows type hint for number", () => {
-    expect(help(SPEC)).toContain("--limit <n>");
+    expect(usageText(SPEC)).toContain("--limit <n>");
   });
 
   it("shows [repeated] for array", () => {
-    expect(help(SPEC)).toContain("[repeated]");
+    expect(usageText(SPEC)).toContain("[repeated]");
   });
 
   it("includes descriptions", () => {
     const spec2 = { verbose: { type: "bool", desc: "Verbose output" } };
-    expect(help(spec2)).toContain("# Verbose output");
+    expect(usageText(spec2)).toContain("# Verbose output");
   });
 });
 
@@ -209,7 +209,7 @@ describe("help", () => {
 // Each case is a shape that was hand-rolled somewhere in script/ before this
 // existed, so the matrix is the list of behaviors the migration must keep.
 describe("isEntry", () => {
-  const self = resolve("script/args.mjs");
+  const self = resolve("script/arg-parser.mjs");
   const selfUrl = pathToFileURL(self).href;
 
   it("is false when argv1 is undefined (node -e / REPL)", () => {
@@ -235,7 +235,7 @@ describe("isEntry", () => {
 
   it("is false for a same-named file in another directory", () => {
     // The weakness of the basename/endsWith shapes: they accept a copy.
-    const other = resolve("elsewhere", "args.mjs");
+    const other = resolve("elsewhere", "arg-parser.mjs");
     expect(isEntry(selfUrl, other)).toBe(false);
   });
 

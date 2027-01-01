@@ -15,7 +15,7 @@
  *   node script/build/emit-whitespace.mjs           # write the generated file
  *   node script/build/emit-whitespace.mjs --check   # fail if it is stale
  */
-import { help, isEntry, parseArgs } from "../args.mjs";
+import { usageText, isEntry, parseArgs } from "../arg-parser.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { readTextOrNull } from "./read-input.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -101,7 +101,7 @@ const main = (overrides = {}) => {
   const env = { ...defaultEnv(), ...overrides };
   const raw = parseArgs(env.argv, SPEC);
   if (raw.help) {
-    env.log(help(SPEC));
+    env.log(usageText(SPEC));
     return 0;
   }
   if (raw.errors.length) {

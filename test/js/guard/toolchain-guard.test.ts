@@ -335,7 +335,7 @@ describe("eslint root entry", () => {
 
 // A test file's "subject stem" is its path relative to test/js/script/, minus
 // the .test.ts extension: test/js/script/build/build.test.ts has stem
-// "build/build", test/js/script/args.test.ts has stem "args". The module side
+// "build/build", test/js/script/arg-parser.test.ts has stem "arg-parser". The module side
 // uses the same convention under script/: the stem of script/build/build.mjs
 // is also "build/build". The two must match segment-for-segment — a test under
 // tool/ claiming a module under build/ (or vice versa) is a broken mirror, not

@@ -22,7 +22,7 @@
  *
  * Auth: `CODECOV_TOKEN` env (same GHA secret the coverage uploads use).
  */
-import { help, parseArgs, runCli } from "../args.mjs";
+import { usageText, parseArgs, runCli } from "../arg-parser.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { buildCodecovPayload, payloadToJson } from "./codecov-bundle-report.mjs";
 import { FAIL, OK, WARN } from "./glyph.mjs";
@@ -276,12 +276,12 @@ const runUpload = async ({
 const main = async (argv = process.argv.slice(2)) => {
   const options = parseArgs(argv, SPEC);
   if (options.help) {
-    console.log(help(SPEC));
+    console.log(usageText(SPEC));
     return 0;
   }
   if (options.errors.length) {
     console.error(options.errors.join("\n"));
-    console.error(help(SPEC));
+    console.error(usageText(SPEC));
     return 1;
   }
 

@@ -200,13 +200,13 @@ describe("buildInputScripts", () => {
   });
 
   it("follows a cross-directory import out of script/build", () => {
-    // The drift this replaced: `script/args.mjs` is imported by the entry but
+    // The drift this replaced: `script/arg-parser.mjs` is imported by the entry but
     // sat outside the hand list, so editing it never changed sourceHash.
     const root = tree({
-      "script/build/build.mjs": 'import { help } from "../args.mjs";\n',
-      "script/args.mjs": "export const help = 1;\n",
+      "script/build/build.mjs": 'import { usageText } from "../arg-parser.mjs";\n',
+      "script/arg-parser.mjs": "export const help = 1;\n",
     });
-    expect(buildInputScripts(root)).toContain("script/args.mjs");
+    expect(buildInputScripts(root)).toContain("script/arg-parser.mjs");
   });
 
   it("follows every static form: named, default, star, side-effect, re-export", () => {
@@ -340,7 +340,7 @@ describe("root config inputs stay in step with the build scripts", () => {
   const BUILD = join(REPO, "script", "build");
 
   /** A temp copy of the repository's hash inputs (sources, build scripts, the
-   *  cross-directory `script/args.mjs`, root configs) — everything
+   *  cross-directory `script/arg-parser.mjs`, root configs) — everything
    *  computeSourceHash reads, and nothing else. */
   const repoCopy = (prefix: string): string => {
     const root = mkdtempSync(join(tmpdir(), prefix));
@@ -349,7 +349,7 @@ describe("root config inputs stay in step with the build scripts", () => {
       join("foliplus", "js"),
       join("foliplus", "css"),
       join("script", "build"),
-      join("script", "args.mjs"),
+      join("script", "arg-parser.mjs"),
       ...CONFIG_FILES,
     ]) {
       cpSync(join(REPO, rel), join(root, rel), { recursive: true });
@@ -396,12 +396,12 @@ describe("root config inputs stay in step with the build scripts", () => {
     "changes the repository hash when the shared argv parser changes",
     { timeout: 30_000 },
     () => {
-      // The regression guard: `script/args.mjs` is imported by the build entry
+      // The regression guard: `script/arg-parser.mjs` is imported by the build entry
       // but lived outside the old hand list, so a parser edit left sourceHash
       // unchanged and `--verify` accepted a dist built by the old parser.
       const root = repoCopy("source-hash-args-");
       const before = computeSourceHash(root);
-      const argsPath = join(root, "script", "args.mjs");
+      const argsPath = join(root, "script", "arg-parser.mjs");
       writeFileSync(
         argsPath,
         `${readFileSync(argsPath, "utf8")}\n// argv parser probe\n`,
@@ -451,7 +451,7 @@ describe("build inputs vs gate scripts", () => {
     expect(derived).toEqual(expect.arrayContaining([...SOURCE_TREES, BUILD_ENTRY]));
     // The drift this replaced, pinned by name: the shared argv parser is
     // imported by the entry, so it must be an input without a hand entry.
-    expect(derived).toContain("script/args.mjs");
+    expect(derived).toContain("script/arg-parser.mjs");
     expect(derived).toContain("script/build/scan-registry.mjs");
     for (const path of derived) {
       expect(existsSync(resolve(REPO, path)), `${path} is not on disk`).toBe(true);
