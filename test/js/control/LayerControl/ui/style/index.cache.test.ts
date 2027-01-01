@@ -147,7 +147,7 @@ describe("LayerUI style panel", () => {
     ];
     vi.spyOn(manager.label, "collectFields").mockReturnValue(fields);
 
-    ui.onLayerItemCountChange("overlay1");
+    ui.onLayerContentChanged("overlay1");
 
     // The cached empty list is gone: the next read re-walks and sees the fields.
     expect(layerFields(ui, "overlay1")).toEqual(fields);
@@ -202,7 +202,7 @@ describe("LayerUI style panel", () => {
   it("keeps the field cache across close/reopen (count changes invalidate)", () => {
     // Closing the panel must not defeat the cache: re-collection on every
     // reopen walks every feature for nothing. The cache is dropped by
-    // onLayerItemCountChange instead, when features actually change.
+    // onLayerContentChanged instead, when features actually change.
     const item = findItem(ui, "overlay1");
 
     ui.openStylePanel("overlay1");

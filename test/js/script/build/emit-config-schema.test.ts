@@ -32,9 +32,29 @@ const oneLine = (text: string) => text.replace(/\s+/g, " ");
 // the type-rendering assertions independent of the schema's hash.
 const TEST_FP = "aaaaaaaaaaaa";
 
+// The shape-leaf render table the generator consumes, matching the Python
+// single source (foliplus/_config_schema/tag.py's SHAPE_PRIMITIVES). Drives the
+// direct helper calls below; buildConfigSchema receives it as `vocab`.
+const SHAPE_PRIMITIVES = {
+  string: "string",
+  number: "number",
+  bool: "boolean",
+  null: "null",
+  array_string: "string[]",
+  array_number: "number[]",
+  object_unknown: "Record<string, unknown>",
+  NormalizerSpec: "NormalizerSpec",
+};
+
+const VOCAB = { shapePrimitives: SHAPE_PRIMITIVES };
+
 // A minimal but representative schema dump (shape matches the foliplus._config_schema dump).
 const schema = {
   version: 1,
+  // The tag vocabulary the real dump carries (see foliplus/_config_schema/tag.py's
+  // tag_vocabulary). main() reads it through readVocab; buildConfigSchema receives
+  // the same table as a separate `vocab` argument in the direct-call tests.
+  tags: { shapePrimitives: SHAPE_PRIMITIVES },
   common: {
     name: {
       ts: "string",
@@ -212,47 +232,55 @@ const mainOpts = (o: MainInput): MainParam => ({ help: false, errors: [], ...o }
 
 describe("renderShape", () => {
   it("renders primitives and null", () => {
-    expect(renderShape("string")).toBe("string");
-    expect(renderShape("number")).toBe("number");
-    expect(renderShape("bool")).toBe("boolean");
-    expect(renderShape(null)).toBe("null");
+    expect(renderShape("string", "", SHAPE_PRIMITIVES)).toBe("string");
+    expect(renderShape("number", "", SHAPE_PRIMITIVES)).toBe("number");
+    expect(renderShape("bool", "", SHAPE_PRIMITIVES)).toBe("boolean");
+    expect(renderShape(null, "", SHAPE_PRIMITIVES)).toBe("null");
   });
 
   it("renders the array_string leaf as a string array", () => {
     // A leaf tag, not ["string"]: an all-string list is a union by content,
     // so the one-element list would render as the literal "string".
-    expect(renderShape("array_string")).toBe("string[]");
+    expect(renderShape("array_string", "", SHAPE_PRIMITIVES)).toBe("string[]");
   });
 
   it("renders the array_number leaf as a number array", () => {
     // Same reason as array_string: ["number"] renders as the literal
     // "number", so LayerData's numeric class breaks need their own leaf.
-    expect(renderShape("array_number")).toBe("number[]");
+    expect(renderShape("array_number", "", SHAPE_PRIMITIVES)).toBe("number[]");
   });
 
   it("renders the object_unknown leaf as an open value bag", () => {
     // LayerData[].filter carries the normalized filter AST, whose inner shape is
     // arbitrary: Record<string, unknown> is the honest type and is a leaf
     // because the grammar has no inline open-object tag.
-    expect(renderShape("object_unknown")).toBe("Record<string, unknown>");
-    expect(renderShape({ filter: [["object_unknown", "null"], "?"] })).toBe(
-      "{ filter?: Record<string, unknown> | null }",
+    expect(renderShape("object_unknown", "", SHAPE_PRIMITIVES)).toBe(
+      "Record<string, unknown>",
     );
+    expect(
+      renderShape({ filter: [["object_unknown", "null"], "?"] }, "", SHAPE_PRIMITIVES),
+    ).toBe("{ filter?: Record<string, unknown> | null }");
   });
 
   it("renders a list of primitive names as an unquoted primitive union", () => {
-    expect(renderShape(["string", "number"])).toBe("string | number");
-    expect(renderShape(["bool", "null"])).toBe("boolean | null");
+    expect(renderShape(["string", "number"], "", SHAPE_PRIMITIVES)).toBe(
+      "string | number",
+    );
+    expect(renderShape(["bool", "null"], "", SHAPE_PRIMITIVES)).toBe("boolean | null");
   });
 
   it("keeps a mixed or single-element list a quoted literal union", () => {
-    expect(renderShape(["base", "overlay"])).toBe('"base" | "overlay"');
-    expect(renderShape(["string", "base"])).toBe('"string" | "base"');
+    expect(renderShape(["base", "overlay"], "", SHAPE_PRIMITIVES)).toBe(
+      '"base" | "overlay"',
+    );
+    expect(renderShape(["string", "base"], "", SHAPE_PRIMITIVES)).toBe(
+      '"string" | "base"',
+    );
     // Pinned against the array_string leaf: adding it must not change the
     // meaning of a one-element list. ["string"] is the literal "string"; a
     // string array is written "array_string".
-    expect(renderShape(["string"])).toBe('"string"');
-    expect(renderShape(["string"])).not.toBe("string[]");
+    expect(renderShape(["string"], "", SHAPE_PRIMITIVES)).toBe('"string"');
+    expect(renderShape(["string"], "", SHAPE_PRIMITIVES)).not.toBe("string[]");
   });
 
   it("renders a literal union beside null unquoted", () => {
@@ -260,8 +288,10 @@ describe("renderShape", () => {
     // the null is a primitive name and must not be quoted, while the literal
     // stays quoted. This is the mixed case the all-primitive union above
     // cannot reach (isPrimitiveUnion is false when a literal is present).
-    expect(renderShape(["equal", "null"])).toBe('"equal" | null');
-    expect(renderShape(["equal", "heads", "null"])).toBe('"equal" | "heads" | null');
+    expect(renderShape(["equal", "null"], "", SHAPE_PRIMITIVES)).toBe('"equal" | null');
+    expect(renderShape(["equal", "heads", "null"], "", SHAPE_PRIMITIVES)).toBe(
+      '"equal" | "heads" | null',
+    );
   });
 
   it("renders an author scale's vmin/vmax as optional keys", () => {
@@ -270,18 +300,22 @@ describe("renderShape", () => {
     // scale that omits them is still a legal value and a scale that carries
     // them keeps them.
     expect(
-      renderShape({
-        kind: ["continuous", "stepped"],
-        vmin: ["number", "?"],
-        vmax: ["number", "?"],
-      }),
+      renderShape(
+        {
+          kind: ["continuous", "stepped"],
+          vmin: ["number", "?"],
+          vmax: ["number", "?"],
+        },
+        "",
+        SHAPE_PRIMITIVES,
+      ),
     ).toBe('{ kind: "continuous" | "stepped"; vmin?: number; vmax?: number }');
   });
 
   it("renders an author scale with no vmin/vmax", () => {
     // A scale that omits vmin/vmax is legal — the optional marker means the
     // key may be absent, so the shape renders without them.
-    expect(renderShape({ kind: ["continuous", "stepped"] })).toBe(
+    expect(renderShape({ kind: ["continuous", "stepped"] }, "", SHAPE_PRIMITIVES)).toBe(
       '{ kind: "continuous" | "stepped" }',
     );
   });
@@ -291,55 +325,75 @@ describe("renderShape", () => {
     // Object's constructor through the prototype chain. Even a genuine
     // primitive in the same list must not rescue it into primitive-union form:
     // the whole list degrades to a literal union instead.
-    expect(renderShape(["constructor", "number"])).toBe('"constructor" | "number"');
-    expect(renderShape(["toString", "bool"])).toBe('"toString" | "bool"');
+    expect(renderShape(["constructor", "number"], "", SHAPE_PRIMITIVES)).toBe(
+      '"constructor" | "number"',
+    );
+    expect(renderShape(["toString", "bool"], "", SHAPE_PRIMITIVES)).toBe(
+      '"toString" | "bool"',
+    );
   });
 
   it("renders a list whose item is not a string as an array", () => {
-    expect(renderShape([{ id: "string" }])).toBe("{ id: string }[]");
-    expect(renderShape([[{ id: "string" }]])).toBe("{ id: string }[][]");
+    expect(renderShape([{ id: "string" }], "", SHAPE_PRIMITIVES)).toBe(
+      "{ id: string }[]",
+    );
+    expect(renderShape([[{ id: "string" }]], "", SHAPE_PRIMITIVES)).toBe(
+      "{ id: string }[][]",
+    );
   });
 
   it("parenthesizes a union used as an array item type", () => {
-    expect(renderShape([["string", "number"]])).toBe("(string | number)[]");
-    expect(renderShape([["base", "overlay"]])).toBe('("base" | "overlay")[]');
+    expect(renderShape([["string", "number"]], "", SHAPE_PRIMITIVES)).toBe(
+      "(string | number)[]",
+    );
+    expect(renderShape([["base", "overlay"]], "", SHAPE_PRIMITIVES)).toBe(
+      '("base" | "overlay")[]',
+    );
     // A union nested inside an object member does not make the object a union,
     // so the object itself stays unparenthesized.
-    expect(renderShape([{ role: ["base", "overlay"] }])).toBe(
+    expect(renderShape([{ role: ["base", "overlay"] }], "", SHAPE_PRIMITIVES)).toBe(
       '{ role: "base" | "overlay" }[]',
     );
   });
 
   it("renders a Record whose value is a primitive union", () => {
-    expect(renderShape({ "*": ["string", "number"] })).toBe(
+    expect(renderShape({ "*": ["string", "number"] }, "", SHAPE_PRIMITIVES)).toBe(
       "Record<string, string | number>",
     );
   });
 
   it("renders a sole '*' key as a Record", () => {
-    expect(renderShape({ "*": "string" })).toBe("Record<string, string>");
+    expect(renderShape({ "*": "string" }, "", SHAPE_PRIMITIVES)).toBe(
+      "Record<string, string>",
+    );
   });
 
   it("renders named keys with the optional marker and a null value", () => {
-    expect(renderShape({ id: "string", tag: ["string", "?"], stamp: null })).toBe(
-      "{ id: string; tag?: string; stamp: null }",
-    );
+    expect(
+      renderShape(
+        { id: "string", tag: ["string", "?"], stamp: null },
+        "",
+        SHAPE_PRIMITIVES,
+      ),
+    ).toBe("{ id: string; tag?: string; stamp: null }");
   });
 
   it("renders an optional Record nested in an object", () => {
-    expect(renderShape({ headers: [{ "*": "string" }, "?"] })).toBe(
-      "{ headers?: Record<string, string> }",
-    );
+    expect(
+      renderShape({ headers: [{ "*": "string" }, "?"] }, "", SHAPE_PRIMITIVES),
+    ).toBe("{ headers?: Record<string, string> }");
   });
 
   it("rejects the optional marker outside a dict value, naming the path", () => {
-    expect(() => renderShape(["string", "?"], "ProviderOverrides.baseUrl")).toThrow(
+    expect(() =>
+      renderShape(["string", "?"], "ProviderOverrides.baseUrl", SHAPE_PRIMITIVES),
+    ).toThrow(
       'Optional marker (X, "?") at ProviderOverrides.baseUrl is only valid as a dict value',
     );
   });
 
   it("rejects a shape value with no known type, naming the path", () => {
-    expect(() => renderShape(42, "ProviderOverrides.id")).toThrow(
+    expect(() => renderShape(42, "ProviderOverrides.id", SHAPE_PRIMITIVES)).toThrow(
       "Unknown shape type at ProviderOverrides.id: number",
     );
   });
@@ -347,12 +401,12 @@ describe("renderShape", () => {
   it("rejects an unknown primitive name, naming the path", () => {
     // Mirrors validate_shape's message on the Python side, which sorts the
     // accepted names.
-    expect(() => renderShape("integer", "T.count")).toThrow(
+    expect(() => renderShape("integer", "T.count", SHAPE_PRIMITIVES)).toThrow(
       `Unknown shape primitive "integer" at T.count — expected one of NormalizerSpec, array_number, array_string, bool, null, number, object_unknown, string`,
     );
     // A prototype-chain name must take this path too, not resolve to Object's
     // constructor and be returned as if it were a TS primitive.
-    expect(() => renderShape("constructor", "T.count")).toThrow(
+    expect(() => renderShape("constructor", "T.count", SHAPE_PRIMITIVES)).toThrow(
       'Unknown shape primitive "constructor" at T.count',
     );
   });
@@ -361,15 +415,15 @@ describe("renderShape", () => {
     // ProviderOverrides.normalize references the recursive NormalizerSpec owned
     // by core/geocode/normalizer.ts; the generator emits the name and imports
     // the type instead of trying to spell a recursive union grammar.
-    expect(renderShape({ normalize: ["NormalizerSpec", "?"] })).toBe(
-      "{ normalize?: NormalizerSpec }",
-    );
+    expect(
+      renderShape({ normalize: ["NormalizerSpec", "?"] }, "", SHAPE_PRIMITIVES),
+    ).toBe("{ normalize?: NormalizerSpec }");
   });
 });
 
 describe("collectNamedTypes", () => {
   it("maps each named field to its rendered type, shape- or union-driven", () => {
-    const named = collectNamedTypes(schema);
+    const named = collectNamedTypes(schema, SHAPE_PRIMITIVES);
     expect([...named.keys()].sort()).toEqual([
       "LayerData",
       "NumberStyle",
@@ -399,7 +453,9 @@ describe("collectNamedTypes", () => {
         },
       },
     };
-    expect(() => collectNamedTypes(orphan)).toThrow(/ProviderOverrides/);
+    expect(() => collectNamedTypes(orphan, SHAPE_PRIMITIVES)).toThrow(
+      /ProviderOverrides/,
+    );
   });
 });
 
@@ -411,7 +467,8 @@ describe("collectNamedTypes", () => {
 // test still calls buildConfigSchema directly — memoizing there would make it
 // compare a value with itself.
 let schemaText: Promise<string> | null = null;
-const formattedSchema = () => (schemaText ??= buildConfigSchema(schema, TEST_FP));
+const formattedSchema = () =>
+  (schemaText ??= buildConfigSchema(schema, TEST_FP, VOCAB));
 
 describe("buildConfigSchema", () => {
   it(
@@ -492,7 +549,7 @@ describe("buildConfigSchema", () => {
           },
         },
       };
-      const text = await buildConfigSchema(external, TEST_FP);
+      const text = await buildConfigSchema(external, TEST_FP, VOCAB);
       expect(text).toContain(
         'import type { NormalizerSpec } from "#core/geocode/index.js";',
       );
@@ -532,7 +589,7 @@ describe("buildConfigSchema", () => {
           },
         },
       };
-      const text = await buildConfigSchema(twoControls, TEST_FP);
+      const text = await buildConfigSchema(twoControls, TEST_FP, VOCAB);
       const flat = text.slice(text.indexOf("interface ComponentConfig"));
       // Both controls' literals survive (deduped, in first-seen order), so the
       // flat type is not silently narrowed to the first control's union.
@@ -609,7 +666,7 @@ describe("buildConfigSchema", () => {
           },
         },
       };
-      const text = await buildConfigSchema(bare, TEST_FP);
+      const text = await buildConfigSchema(bare, TEST_FP, VOCAB);
       expect(text).not.toMatch(/^type \w+ = /m);
       expect(oneLine(text)).toContain(
         "export type { ConfigCommon, ConfigFullscreen, ComponentConfig };",
@@ -657,12 +714,14 @@ describe("buildConfigSchema", () => {
 
   it("throws on a union without values", async () => {
     const bad = { ...schema, common: { mode: { ts: "union", values: [] } } };
-    await expect(buildConfigSchema(bad, TEST_FP)).rejects.toThrow("non-empty values");
+    await expect(buildConfigSchema(bad, TEST_FP, VOCAB)).rejects.toThrow(
+      "non-empty values",
+    );
   });
 
   it("throws on an unknown ts tag", async () => {
     const bad = { ...schema, common: { bogus: { ts: "bogus" } } };
-    await expect(buildConfigSchema(bad, TEST_FP)).rejects.toThrow(
+    await expect(buildConfigSchema(bad, TEST_FP, VOCAB)).rejects.toThrow(
       "Unknown FieldSpec.ts tag",
     );
   });
@@ -670,8 +729,8 @@ describe("buildConfigSchema", () => {
   it(
     "is deterministic across calls",
     async () => {
-      const a = await buildConfigSchema(schema, TEST_FP);
-      const b = await buildConfigSchema(schema, TEST_FP);
+      const a = await buildConfigSchema(schema, TEST_FP, VOCAB);
+      const b = await buildConfigSchema(schema, TEST_FP, VOCAB);
       expect(a).toBe(b);
     },
     SLOW,
@@ -1020,15 +1079,15 @@ describe("CLI entry", () => {
 
 describe("shape and alias fail-loud", () => {
   it("rejects multi-element array descriptors instead of truncating them", () => {
-    expect(() => renderShape([{ id: "string" }, { name: "string" }], "T.rows")).toThrow(
-      /array shape must have exactly one element/,
-    );
     expect(() =>
-      renderShape([["string", "number"], { x: "number" }], "T.rows"),
+      renderShape([{ id: "string" }, { name: "string" }], "T.rows", SHAPE_PRIMITIVES),
     ).toThrow(/array shape must have exactly one element/);
-    expect(() => renderShape({ rows: [{ id: "string" }, "string"] }, "T")).toThrow(
-      /T.rows/,
-    );
+    expect(() =>
+      renderShape([["string", "number"], { x: "number" }], "T.rows", SHAPE_PRIMITIVES),
+    ).toThrow(/array shape must have exactly one element/);
+    expect(() =>
+      renderShape({ rows: [{ id: "string" }, "string"] }, "T", SHAPE_PRIMITIVES),
+    ).toThrow(/T.rows/);
   });
 
   it("rejects one alias name declared with two different shapes", () => {
@@ -1043,7 +1102,7 @@ describe("shape and alias fail-loud", () => {
         },
       },
     };
-    expect(() => collectNamedTypes(collision)).toThrow(/Alias/);
+    expect(() => collectNamedTypes(collision, SHAPE_PRIMITIVES)).toThrow(/Alias/);
   });
 
   it("rejects a named field whose alias has no renderable descriptor", () => {
@@ -1056,7 +1115,9 @@ describe("shape and alias fail-loud", () => {
         },
       },
     };
-    expect(() => collectNamedTypes(orphan)).toThrow(/ProviderOverrides/);
+    expect(() => collectNamedTypes(orphan, SHAPE_PRIMITIVES)).toThrow(
+      /ProviderOverrides/,
+    );
   });
 });
 
@@ -1095,7 +1156,7 @@ describe("collectUsedImports defensive branches", () => {
         },
         controls: {},
       };
-      const text = await buildConfigSchema(nullable, TEST_FP);
+      const text = await buildConfigSchema(nullable, TEST_FP, VOCAB);
       expect(text).toContain("type MaybeShape = { value: null };");
       expect(text).toContain("maybe?: MaybeShape;");
     },
@@ -1120,7 +1181,7 @@ describe("collectUsedImports defensive branches", () => {
         },
         controls: {},
       };
-      const text = await buildConfigSchema(noTag, TEST_FP);
+      const text = await buildConfigSchema(noTag, TEST_FP, VOCAB);
       expect(text).toContain("type SomeAlias = { x: string };");
       expect(text).toContain("alias_field?: SomeAlias;");
     },

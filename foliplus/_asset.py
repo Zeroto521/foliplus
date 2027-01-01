@@ -19,7 +19,7 @@ from pathlib import Path
 from jinja2 import Environment, Template
 from jinja2.utils import htmlsafe_json_dumps
 
-from ._config_schema import schema_fingerprint
+from ._config_schema import compute_schema_fingerprint
 from .locale import _load_component_tables, _load_tables, _locale_stamp
 
 src_dir = Path(__file__).parent
@@ -254,7 +254,7 @@ def _build_shared_header_cached(
             _COMPONENT_TABLES_SLOT: _safe_json(
                 _component_tables_for(components, locale_code)
             ),
-            _SCHEMA_SLOT: _safe_json(schema_fingerprint()),
+            _SCHEMA_SLOT: _safe_json(compute_schema_fingerprint()),
         },
     )
     return (

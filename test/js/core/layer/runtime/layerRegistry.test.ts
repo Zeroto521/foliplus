@@ -187,7 +187,7 @@ describe("LayerRegistry", () => {
 
     it("snapshots the layer's declared options.opacity when no caller value", () => {
       // folium's TileLayer(opacity=0.7) sets `options.opacity` on the Leaflet
-      // layer but never surfaces it through RegisterLayerOpts — a bare `?? 1`
+      // layer but never surfaces it through RegisterLayerOptions — a bare `?? 1`
       // snapshot would print 100% in the panel while the map rendered 70%.
       const layer = asLayer({ options: { opacity: 0.7 } });
       const info = registry.createLayerInfo({ id: "tiles", layer });

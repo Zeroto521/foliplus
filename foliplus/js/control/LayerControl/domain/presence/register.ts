@@ -18,9 +18,9 @@ import {
   type CanvasHandle,
   type ColorHandle,
   type Command,
-  type CreateCanvasOpts,
-  type CreateColorOpts,
-  type CreateLayersOpts,
+  type CreateCanvasOptions,
+  type CreateColorOptions,
+  type CreateLayersOptions,
   type LayerFactory,
   type LayerFilter,
   type LayerFilterModel,
@@ -29,7 +29,7 @@ import {
   type LayerRegistry,
   type LayerRole,
   type LayersHandle,
-  type RegisterLayerOpts,
+  type RegisterLayerOptions,
   type StyleApply,
   invalidateFilterLeafSet,
 } from "#core/layer/index.js";
@@ -122,13 +122,14 @@ const createPresenceRegister = (deps: PresenceRegisterDeps) => {
     },
   };
   // LayerApi contract: createLayers / createCanvas delegate to the factory.
-  const createLayers = (opts: CreateLayersOpts): LayersHandle =>
+  const createLayers = (opts: CreateLayersOptions): LayersHandle =>
     factory.createLayers(opts);
-  const createCanvas = (opts: CreateCanvasOpts): CanvasHandle =>
+  const createCanvas = (opts: CreateCanvasOptions): CanvasHandle =>
     factory.createCanvas(opts);
-  const createColor = (opts: CreateColorOpts): ColorHandle => factory.createColor(opts);
+  const createColor = (opts: CreateColorOptions): ColorHandle =>
+    factory.createColor(opts);
 
-  const registerLayer = (opts: RegisterLayerOpts): HTMLElement | null => {
+  const registerLayer = (opts: RegisterLayerOptions): HTMLElement | null => {
     if (!opts?.id) throw new Error(log.msg(translate("id_required")));
 
     // Re-registering a user-deleted id is a RESTORE, not a refusal. Delete is

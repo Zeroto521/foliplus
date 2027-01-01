@@ -82,22 +82,14 @@ const runMain = async (argv = process.argv.slice(2)) => {
 // The three primitives that are not names (`bool` → `boolean`, `any` →
 // `unknown`, `null` → `null`) stay spelled as their Python-side form.
 
-const PRIMITIVES = new Set(["bool", "number", "string", "null", "any"]);
-const OBJECTS = new Set([
-  "object",
-  "object_string",
-  "object_nested",
-  "object_unknown",
-  "array_string",
-  "array_number",
-  "array_unknown",
-  "ControlPosition",
-  // Inline union, not a name — mirrors the ShapeTag enum on the Python side
-  // (via FOREIGN_TAGS), and is deliberately absent from IMPORTS (there is
-  // nothing to import for it).
-  "string | CustomProvider",
-]);
-
+// A FieldSpec `ts` tag renders through RENDER_MAP alone: it is either a TS
+// primitive keyword (bool → boolean), an inline base-object construct
+// (object → Record<string, unknown>), an imported name (renders as itself),
+// or the special `string | CustomProvider` union. The old PRIMITIVES / OBJECTS
+// split was a JS-internal classification whose two renderType branches were
+// identical, so it is folded into a single RENDER_MAP membership check rather
+// than mirrored as a second table. RENDER_MAP itself is adjudicated to stay a
+// JS constant (2026-12-29 ruling: it was reworked in PR-JS and is kept).
 const RENDER_MAP = {
   bool: "boolean",
   number: "number",
@@ -134,24 +126,15 @@ const IMPORTS = [
   { name: "NormalizerSpec", from: "#core/geocode/index.js" },
 ];
 
-/** Shape leaf names → their TS type. Mirrors SHAPE_PRIMITIVES on the Python
- *  side (the ShapeTag members where `is_shape_leaf` is true, plus the
- *  imported `NormalizerSpec`). Only "bool", "array_string" and "array_number"
- *  need a mapping, since TS spells those types `boolean`, `string[]` and
- *  `number[]`. The array leaves exist because an all-string list renders as a
- *  union: `["string"]` is the literal `"string"`, so an array needs its own
- *  name. */
-const SHAPE_PRIMITIVES = {
-  string: "string",
-  number: "number",
-  bool: "boolean",
-  null: "null",
-  array_string: "string[]",
-  array_number: "number[]",
-  object_unknown: "Record<string, unknown>",
-  // A named TS type imported from IMPORTS rather than an inline construct.
-  NormalizerSpec: "NormalizerSpec",
-};
+/** The shape-leaf → TS-render table is not hand-written here: it is the single
+ *  source owned by `foliplus/_config_schema/tag.py` and exported in the schema
+ *  dump's `tags.shapePrimitives` field. `readVocab` below extracts it (and
+ *  validates the dump's `tags` section), and every render function that needs
+ *  it receives it as a parameter. A new leaf, a changed render or a changed
+ *  leaf flag on the Python side therefore reaches the generator through the
+ *  dump instead of drifting from a JS mirror. */
+const isShapePrimitive = (v, shapePrimitives) =>
+  Object.prototype.hasOwnProperty.call(shapePrimitives, v);
 
 /** Tell a primitive union apart from a literal union. JSON flattens Python
  *  tuples into lists, so the container cannot decide: the only signal is the
@@ -161,9 +144,8 @@ const SHAPE_PRIMITIVES = {
  *  quietly become a bare `string`. Primitive lookup is own-property only —
  *  `in` and `[]` follow Object.prototype, so a shape element named "constructor"
  *  would otherwise read as a primitive resolving to Object's constructor. */
-const isShapePrimitive = v => Object.prototype.hasOwnProperty.call(SHAPE_PRIMITIVES, v);
-
-const isPrimitiveUnion = x => x.length >= 2 && x.every(isShapePrimitive);
+const isPrimitiveUnion = (x, shapePrimitives) =>
+  x.length >= 2 && x.every(v => isShapePrimitive(v, shapePrimitives));
 
 /** True when `t` is a union at its own top level — a `|` outside every pair
  *  of braces, brackets, and parens. Depth matters: `{ group: "base" |
@@ -204,15 +186,15 @@ const parenthesize = t => (isTopLevelUnion(t) ? `(${t})` : t);
  * list → primitive union; any other all-string list → literal union; a list
  * holding a non-string → array.
  */
-const renderShape = (x, path = "") => {
+const renderShape = (x, path = "", shapePrimitives) => {
   if (x === null) return "null";
   if (typeof x === "string") {
-    if (!isShapePrimitive(x)) {
+    if (!isShapePrimitive(x, shapePrimitives)) {
       throw new Error(
-        `Unknown shape primitive "${x}" at ${path} — expected one of ${Object.keys(SHAPE_PRIMITIVES).sort().join(", ")}`,
+        `Unknown shape primitive "${x}" at ${path} — expected one of ${Object.keys(shapePrimitives).sort().join(", ")}`,
       );
     }
-    return SHAPE_PRIMITIVES[x];
+    return shapePrimitives[x];
   }
   if (Array.isArray(x)) {
     if (x.length === 2 && x[1] === "?") {
@@ -221,8 +203,8 @@ const renderShape = (x, path = "") => {
       );
     }
     if (x.every(v => typeof v === "string")) {
-      if (isPrimitiveUnion(x)) {
-        return x.map(v => SHAPE_PRIMITIVES[v]).join(" | ");
+      if (isPrimitiveUnion(x, shapePrimitives)) {
+        return x.map(v => shapePrimitives[v]).join(" | ");
       }
       // A union mixing a literal with null (e.g. ["equal", "null"]): null
       // is a primitive name and must render unquoted (`"equal" | null`),
@@ -231,9 +213,7 @@ const renderShape = (x, path = "") => {
       // this branch handles the mixed one, where a literal such as "equal"
       // sits beside null and cannot take the primitive path.
       if (x.includes("null")) {
-        return x
-          .map(v => (v === "null" ? SHAPE_PRIMITIVES.null : `"${v}"`))
-          .join(" | ");
+        return x.map(v => (v === "null" ? shapePrimitives.null : `"${v}"`)).join(" | ");
       }
       return x.map(v => `"${v}"`).join(" | ");
     }
@@ -242,20 +222,20 @@ const renderShape = (x, path = "") => {
         `array shape must have exactly one element at ${path} (write homogeneous arrays as [ITEM]); got ${x.length}`,
       );
     }
-    return `${parenthesize(renderShape(x[0], `${path}[0]`))}[]`;
+    return `${parenthesize(renderShape(x[0], `${path}[0]`, shapePrimitives))}[]`;
   }
   if (typeof x === "object") {
     const keys = Object.keys(x);
     if (keys.length === 1 && keys[0] === "*") {
-      return `Record<string, ${renderShape(x["*"], `${path}.*`)}>`;
+      return `Record<string, ${renderShape(x["*"], `${path}.*`, shapePrimitives)}>`;
     }
     return `{ ${keys
       .map(k => {
         const v = x[k];
         if (Array.isArray(v) && v.length === 2 && v[1] === "?") {
-          return `${k}?: ${renderShape(v[0], `${path}.${k}`)}`;
+          return `${k}?: ${renderShape(v[0], `${path}.${k}`, shapePrimitives)}`;
         }
-        return `${k}: ${renderShape(v, `${path}.${k}`)}`;
+        return `${k}: ${renderShape(v, `${path}.${k}`, shapePrimitives)}`;
       })
       .join("; ")} }`;
   }
@@ -278,9 +258,7 @@ const renderType = field => {
       throw new Error(`Field with ts='union' must have non-empty values`);
     }
     base = field.values.map(v => `"${v}"`).join(" | ");
-  } else if (PRIMITIVES.has(field.ts)) {
-    base = RENDER_MAP[field.ts];
-  } else if (OBJECTS.has(field.ts)) {
+  } else if (Object.prototype.hasOwnProperty.call(RENDER_MAP, field.ts)) {
     base = RENDER_MAP[field.ts];
   } else {
     throw new Error(`Unknown FieldSpec.ts tag: ${JSON.stringify(field.ts)}`);
@@ -335,13 +313,13 @@ const emitInterface = (name, schema, { extendsShared = false, indent = "" } = {}
  *  FieldSpec with a `name` — either shape-driven (complex types) or
  *  union-driven (literal unions like NumberStyle). Returns a Map of
  *  name → rendered TS type. */
-const collectNamedTypes = schema => {
+const collectNamedTypes = (schema, shapePrimitives) => {
   const named = new Map();
   const visit = fields => {
     for (const field of Object.values(fields)) {
       if (!field.name) continue;
       const rendered = field.shape
-        ? renderShape(field.shape, field.name)
+        ? renderShape(field.shape, field.name, shapePrimitives)
         : field.ts === "union" && field.values
           ? field.values.map(v => `"${v}"`).join(" | ")
           : null;
@@ -402,11 +380,46 @@ const collectUsedImports = schema => {
   return used;
 };
 
+/** Extract the tag vocabulary a schema dump carries, validating its shape.
+ *
+ *  The dump's `tags` section is the Python single source (see
+ *  `tag_vocabulary` in foliplus/_config_schema/tag.py). Only
+ *  `tags.shapePrimitives` is consumed here: it is the shape-leaf → TS-render
+ *  table. A dump missing the section, or carrying a malformed one, fails
+ *  loudly here rather than emitting a type the generator guessed at — this is
+ *  the drift guard between the Python source and the mjs consumption.
+ */
+const readVocab = schema => {
+  const tags = schema?.tags;
+  const shapePrimitives = tags?.shapePrimitives;
+  if (
+    !tags ||
+    !shapePrimitives ||
+    typeof shapePrimitives !== "object" ||
+    Array.isArray(shapePrimitives)
+  ) {
+    throw new Error(
+      "schema dump is missing a valid `tags.shapePrimitives` table (the tag vocabulary " +
+        "exported by foliplus._config_schema.tag_vocabulary). Regenerate the dump: " +
+        "python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json",
+    );
+  }
+  for (const [leaf, ts] of Object.entries(shapePrimitives)) {
+    if (typeof ts !== "string") {
+      throw new Error(
+        `tags.shapePrimitives[${leaf}] is ${typeof ts}, expected a TS render string`,
+      );
+    }
+  }
+  return { shapePrimitives };
+};
+
 /** Generate the config-schema.ts text for one parsed schema JSON object.
  *  Formatted through Prettier with the repo config so the output byte-matches
- *  what format:check enforces on the committed file. */
-const buildConfigSchema = async (schema, fingerprint) => {
-  const namedTypes = collectNamedTypes(schema);
+ *  what format:check enforces on the committed file. `vocab` is the tag
+ *  vocabulary extracted by readVocab (or, in tests, a matching fixture). */
+const buildConfigSchema = async (schema, fingerprint, vocab) => {
+  const namedTypes = collectNamedTypes(schema, vocab.shapePrimitives);
   const usedImports = collectUsedImports(schema);
 
   const lines = [
@@ -431,7 +444,7 @@ const buildConfigSchema = async (schema, fingerprint) => {
   lines.push("");
 
   // Schema fingerprint: sha256 of the canonical dump ([:12]), byte-identical
-  // to Python schema_fingerprint(). esbuild-config.mjs reads this constant to
+  // to Python compute_schema_fingerprint(). esbuild-config.mjs reads this constant to
   // inline __FOLIPLUS_SCHEMA__ (no Python spawn) and --verify checks the
   // committed value against the dump hash. Declared without `export` and
   // re-exported in the single value export block at the bottom (the repo lint
@@ -541,19 +554,20 @@ const buildConfigSchema = async (schema, fingerprint) => {
 
 // ── CLI entry ──────────────────────────────────────────────────────────────
 
-/** Schema fingerprint, byte-identical to Python `schema_fingerprint()`.
+/** Schema fingerprint, byte-identical to Python `compute_schema_fingerprint()`.
  *
- * The Python layer hashes `schema_to_json()` (sha256(...)[:12]) and writes the
- * result as `window.foliplus.contractFingerprint` in the page header. This is
- * the same hash over the same bytes (the `--json` file *is* the dump text), so
- * the JS build can compare a committed stamp against the page value without
- * ever spawning Python. Kept here rather than in esbuild-config so `--verify`
- * can also check the committed stamp for staleness. */
+ * The Python layer hashes `serialize_schema_json()` (sha256(...)[:12]) and
+ * writes the result as `window.foliplus.contractFingerprint` in the page
+ * header. This is the same hash over the same bytes (the `--json` file *is*
+ * the dump text), so the JS build can compare a committed stamp against the
+ * page value without ever spawning Python. Kept here rather than in
+ * esbuild-config so `--verify` can also check the committed stamp for
+ * staleness. */
 const schemaFingerprint = jsonText =>
   // Normalize line endings: git autocrlf re-emits CRLF on Windows checkouts
-  // while Python's schema_to_json() is LF (in-memory), so a raw byte hash of
-  // the on-disk dump diverges from schema_fingerprint() on Windows. Same rule
-  // as the config-schema.ts comparison below.
+  // while Python's serialize_schema_json() is LF (in-memory), so a raw byte
+  // hash of the on-disk dump diverges from compute_schema_fingerprint() on
+  // Windows. Same rule as the config-schema.ts comparison below.
   createHash("sha256")
     .update(jsonText.replace(/\r\n/g, "\n"), "utf-8")
     .digest("hex")
@@ -597,7 +611,8 @@ const main = async opts => {
   }
 
   const fp = schemaFingerprint(input.text);
-  const text = await buildConfigSchema(input.value, fp);
+  const vocab = readVocab(input.value);
+  const text = await buildConfigSchema(input.value, fp, vocab);
 
   // `--verify` is what the JS build calls: the generated content must equal the
   // committed file, or the build fails loudly instead of silently rewriting a
@@ -667,13 +682,11 @@ export {
   buildConfigSchema,
   collectNamedTypes,
   main,
-  runMain,
+  readVocab,
   renderShape,
+  runMain,
   RENDER_MAP,
-  SHAPE_PRIMITIVES,
   IMPORTS,
-  PRIMITIVES,
-  OBJECTS,
 };
 
 runCli(runMain, import.meta.url);

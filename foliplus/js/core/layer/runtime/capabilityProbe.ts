@@ -4,9 +4,14 @@ import type { LayerKind } from "../model/type.js";
 import { deriveLayerKind } from "./capabilityQuery.js";
 import { isMigratableLeaf } from "./carrier.js";
 import { safeRead } from "./safeRead.js";
-import type { LayerCapabilities, LayerCarrierProbe, SurfaceFaceOpts } from "./type.js";
+import type {
+  LayerCapabilities,
+  LayerCarrierProbe,
+  SurfaceFaceOptions,
+} from "./type.js";
 import { isGroupNode, someLeaf, walkLeaf } from "./walkLeaf.js";
 import { isPixelRadiusLeaf } from "#core/leafletAdapter.js";
+import { isString } from "#core/value/index.js";
 
 /** Whether any leaf in the tree owns a *pixel* radius — the honest carrier
  *  check for the size axis. The single-leaf test is `isPixelRadiusLeaf`; this
@@ -42,7 +47,7 @@ const envelopeGeometryType = (envelope: unknown): string | undefined => {
   const geometry = safeRead(() => (envelope as { geometry?: unknown }).geometry);
   if (geometry === null || typeof geometry !== "object") return undefined;
   const declared = safeRead(() => (geometry as { type?: unknown }).type);
-  return typeof declared === "string" ? declared : undefined;
+  return isString(declared) ? declared : undefined;
 };
 
 /** Read the geometry type a node exposes, if it exposes one — the GeoJSON
@@ -147,7 +152,7 @@ const hasMarkerColorLeaf = (node: unknown): boolean =>
           node as { options?: { icon?: { options?: Record<string, unknown> } } }
         )?.options?.icon?.options;
         // folium camelizes every option key at render (folium/template.py); the snake spelling is accepted for hand-built Leaflet icons and as a guard if folium ever stops camelizing. Accept both spellings.
-        return typeof (icon?.markerColor ?? icon?.marker_color) === "string";
+        return isString(icon?.markerColor ?? icon?.marker_color);
       })(),
   ) === true;
 
@@ -406,7 +411,8 @@ const hasBoundsLeaf = (layer: L.Layer | null | undefined): boolean =>
  *  is what keeps an explicitly typed layer honest — a caller that declares
  *  `kind: "custom"` or `kind: "vector"` on a layer whose tree looks like
  *  something else used to be re-derived away from its own declaration here. */
-const kindOf = (opts: SurfaceFaceOpts): LayerKind => opts.kind ?? deriveLayerKind(opts);
+const kindOf = (opts: SurfaceFaceOptions): LayerKind =>
+  opts.kind ?? deriveLayerKind(opts);
 
 /** Resolve a surface's capabilities from what it actually owns.
  *
@@ -442,21 +448,21 @@ const kindOf = (opts: SurfaceFaceOpts): LayerKind => opts.kind ?? deriveLayerKin
  *    - A canvas surface gets `true` only if the caller provided a
  *      `getBounds` provider; a bare canvas has no idea what it covers.
  *
- *  `treeDerived` is the audit contract: true only for the pane-carrier
+ *  `isTreeDerived` is the audit contract: true only for the pane-carrier
  *  branches, whose style axes and opacity tier are projections of the live
  *  tree rather than of the declaration. */
 interface CapabilityResolution {
   capabilities: LayerCapabilities;
   /** True when the style axes and the opacity carrier are projections of the
    *  live tree (the pane-carrier branches), so every audit re-derives them. */
-  treeDerived: boolean;
+  isTreeDerived: boolean;
 }
 
 /** Resolve the initial capability answer — and whether the tree re-derives
  *  it — from the declaration plus the one probe visit the caller already
  *  paid for. */
 const detectCapabilities = (
-  opts: SurfaceFaceOpts,
+  opts: SurfaceFaceOptions,
   carrier: LayerCarrierProbe,
 ): CapabilityResolution => {
   const layer = opts.layer;
@@ -493,7 +499,7 @@ const detectCapabilities = (
         bounds: false,
         visibility: CAP_TIER.PANE,
       },
-      treeDerived: false,
+      isTreeDerived: false,
     };
   }
 
@@ -505,7 +511,7 @@ const detectCapabilities = (
   if (kindOf(opts) === LAYER_KIND.CLUSTER) {
     return {
       capabilities: { ...CLUSTER_CAPABILITIES, label },
-      treeDerived: false,
+      isTreeDerived: false,
     };
   }
 
@@ -530,7 +536,7 @@ const detectCapabilities = (
         bounds: hasBoundsLeaf(layer),
         visibility: CAP_TIER.NATIVE,
       },
-      treeDerived: false,
+      isTreeDerived: false,
     };
   }
 
@@ -569,7 +575,7 @@ const detectCapabilities = (
   // (not through the tree), and the other early branches are declaration-
   // fixed; re-probing them on an audit would overwrite an honest answer with
   // a probe that does not apply.
-  const treeDerived = !opts.hasCanvas && layer != null;
+  const isTreeDerived = !opts.hasCanvas && layer != null;
 
   if (hasContentPanes) {
     return {
@@ -587,7 +593,7 @@ const detectCapabilities = (
         bounds: Boolean(opts.getBounds) || hasBoundsLeaf(layer),
         visibility,
       },
-      treeDerived,
+      isTreeDerived,
     };
   }
 
@@ -610,7 +616,7 @@ const detectCapabilities = (
         bounds: hasBoundsLeaf(layer),
         visibility,
       },
-      treeDerived: true,
+      isTreeDerived: true,
     };
   }
 
@@ -630,7 +636,7 @@ const detectCapabilities = (
       bounds: false,
       visibility,
     },
-    treeDerived: false,
+    isTreeDerived: false,
   };
 };
 

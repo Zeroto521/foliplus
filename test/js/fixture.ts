@@ -422,7 +422,7 @@ export function makeLayerUIMock(extra: Overrides = {}): LayerUIMock {
     onMoreClick: null,
     onMoreMapClick: null,
     onZoomEnd: null,
-    unsubscribeCountChange: null,
+    unsubscribeContentChange: null,
     unsubscribeControlAttached: null,
     unsubscribeEscape: null,
     focusController: {

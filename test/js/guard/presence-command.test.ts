@@ -101,8 +101,8 @@ describe("presence command funnel", () => {
   it("injects a caller-side builder and reports it (red proof)", () => {
     const controller = readFileSync(resolve(ROOT, CONTROLLER), "utf8");
     const injected = controller.replace(
-      "  registerLayer(opts: RegisterLayerOpts): HTMLElement | null {",
-      '  registerLayer(opts: RegisterLayerOpts): HTMLElement | null {\n    const bad = presentDeclared(this.orderDoc, opts.id, "overlay", null);',
+      "  registerLayer(opts: RegisterLayerOptions): HTMLElement | null {",
+      '  registerLayer(opts: RegisterLayerOptions): HTMLElement | null {\n    const bad = presentDeclared(this.orderDoc, opts.id, "overlay", null);',
     );
     expect(injected).not.toBe(controller);
     expect(violationsOf(CONTROLLER, injected)).not.toEqual([]);

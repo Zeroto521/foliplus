@@ -407,7 +407,7 @@ describe("tilePositions", () => {
     getZoom: () => 0,
     getCenter: () => ({ lat: 0, lng: 0 }),
   };
-  /** The RenderCtx contract: the crop size in device pixels is the crop rect
+  /** The RenderContext contract: the crop size in device pixels is the crop rect
    *  times the export scale. Tests override inputs, never cw/ch directly. */
   const makeRc = (
     overrides: {

@@ -9,7 +9,7 @@
 // It never writes and never touches the DOM.
 import { isArealStyleLeaf } from "../runtime/capabilityProbe.js";
 import { walkLeaf } from "../runtime/walkLeaf.js";
-import { leafProperties } from "#core/value/index.js";
+import { isString, leafProperties } from "#core/value/index.js";
 import { normalizeHexColor } from "#platform/color.js";
 
 /** folium's per-feature color property. */
@@ -17,7 +17,7 @@ const FOLIUM_COLOR_PROP = "__folium_color";
 
 /** One paint, one string: #rgb and #rrggbb, any case. */
 const normalizeFillColor = (value: unknown): string | null => {
-  if (typeof value !== "string") return null;
+  if (!isString(value)) return null;
   const raw = value.trim().toLowerCase();
   if (raw === "") return null;
   // normalizeHexColor expands a 3-digit hex and passes every other shape

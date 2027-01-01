@@ -11,7 +11,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   LayerFactory,
-  type RegisterLayerOpts,
+  type RegisterLayerOptions,
   getLayerAlpha,
   setLayerAlpha,
   zFor,
@@ -290,7 +290,7 @@ describe("LayerFactory", () => {
     it("color face bakes layerAlpha into its fillRect (R11 commit mode)", () => {
       // Default opacityBake is "commit": the factory supplies onOpacity=paint
       // so a slider commit repaints under the baked alpha without CSS.
-      const registered: RegisterLayerOpts[] = [];
+      const registered: RegisterLayerOptions[] = [];
       const f = new LayerFactory({
         map,
         panes,

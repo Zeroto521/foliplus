@@ -24,17 +24,17 @@ export { makeControlEnv };
 type LayersProbe = {
   foliplus: { layerApi: { createLayers: { mock: { calls: unknown[][] } } } };
 };
-type CreatedLayersOpts = {
+type CreatedLayersOptions = {
   filterSetter: (v: LayerFilter | undefined) => void;
   filterProvider: () => LayerFilterModel;
   styleProvider: () => { labelShow: boolean; labelCollide: boolean };
   styleApply: (patch: { label?: { show?: boolean; collide?: boolean } }) => boolean;
   styleDefaultsProvider: () => { labelShow: boolean; labelCollide: boolean };
 };
-const createLayersOpts = (map: LayersProbe): CreatedLayersOpts =>
+const createLayersOpts = (map: LayersProbe): CreatedLayersOptions =>
   (
     map.foliplus.layerApi.createLayers.mock.calls as unknown[][]
-  )[0][0] as CreatedLayersOpts;
+  )[0][0] as CreatedLayersOptions;
 
 /** Three measurements, one per type, so a declared subset has something to keep. */
 const addMeasurements = (manager: MeasureManager): void => {

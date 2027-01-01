@@ -2,7 +2,7 @@
 import type { LayerSeed } from "#test/control/LayerControl/seed.fixture.js";
 import { initFixture, installLeafletGlobals } from "../fixture.js";
 import {
-  type LeafOpts,
+  type LeafOptions,
   blockOf,
   commitNow,
   css,
@@ -491,12 +491,12 @@ describe("original-colors readout geometry (stylesheet contract)", () => {
 });
 
 describe("fill original availability (P1)", () => {
-  const origMakeLayer = (leafOpts: LeafOpts[], fillAuthor?: unknown) => {
+  const origMakeLayer = (leafOpts: LeafOptions[], fillAuthor?: unknown) => {
     installLeafletGlobals();
 
     const leaves = leafOpts.map(opts => {
       const leaf = new L.Polygon() as L.Polygon & {
-        options: LeafOpts;
+        options: LeafOptions;
 
         setStyle: ReturnType<typeof vi.fn>;
       };

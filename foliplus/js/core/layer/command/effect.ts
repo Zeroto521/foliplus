@@ -7,7 +7,7 @@
 // publish; hints are bounded category+key signals, never a second View.
 import type { OrderDoc } from "../model/type.js";
 import type { OrderView } from "../resolve/view.js";
-import type { ApplyOpts, ApplyPorts } from "./apply.js";
+import type { ApplyOptions, ApplyPorts } from "./apply.js";
 import { VIEW_CHANGE_HINT_KIND, type ViewChangeHint } from "#core/event/index.js";
 
 const VIEW_CHANGE_HINT_LIMIT = 16;
@@ -83,7 +83,7 @@ type EffectName = (typeof EFFECT_ORDER)[number];
 
 type EffectContext = {
   next: OrderDoc;
-  opts: ApplyOpts;
+  opts: ApplyOptions;
   ports: ApplyPorts;
   resolve(): OrderView;
 };

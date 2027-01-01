@@ -16,13 +16,13 @@ import { PANEL_CLASS } from "#ui/className/panel.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { FILL_DIMENSION } from "#control/LayerControl/ui/style/fill.js";
 
-type LeafOpts = { fillColor?: string; fillOpacity?: number; fill?: boolean };
+type LeafOptions = { fillColor?: string; fillOpacity?: number; fill?: boolean };
 
-const makeFillLayer = (leafOpts: LeafOpts[], fillAuthor?: unknown) => {
+const makeFillLayer = (leafOpts: LeafOptions[], fillAuthor?: unknown) => {
   installLeafletGlobals();
   const leaves = leafOpts.map(opts => {
     const leaf = new L.Polygon() as L.Polygon & {
-      options: LeafOpts;
+      options: LeafOptions;
       setStyle: ReturnType<typeof vi.fn>;
     };
     leaf.options = { ...opts };

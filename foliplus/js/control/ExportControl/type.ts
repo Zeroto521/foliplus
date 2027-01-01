@@ -38,7 +38,7 @@ interface SavedBounds {
 }
 
 /** Render context threaded through all rendering passes. */
-interface RenderCtx {
+interface RenderContext {
   ctx: CanvasRenderingContext2D;
   rect: { left: number; top: number; width: number; height: number };
   scale: number;
@@ -114,7 +114,7 @@ export type {
   CropRect,
   ExportImageFormat,
   ExportPhase,
-  RenderCtx,
+  RenderContext,
   RenderStats,
   SavedBounds,
   TileDesc,

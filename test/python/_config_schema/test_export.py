@@ -27,12 +27,12 @@ from foliplus._config_schema import (
     COMMON_SCHEMA,
     UNSET,
     FieldSpec,
+    compute_schema_fingerprint,
     config_fields,
     derive_schema,
     derived_control_schemas,
     render_ts_type,
-    schema_fingerprint,
-    schema_to_json,
+    serialize_schema_json,
     validate_shape,
     wire_key,
 )
@@ -61,7 +61,7 @@ class TestSchemaDump:
     """The JSON dump must be deterministic, valid JSON, and name-checked."""
 
     def test_dump_is_valid_json(self) -> None:
-        text = schema_to_json()
+        text = serialize_schema_json()
         data = json.loads(text)
         assert data["version"] == 1
         assert "common" in data
@@ -70,12 +70,12 @@ class TestSchemaDump:
     def test_dump_is_deterministic(self) -> None:
         # Two independent dumps must byte-match — reflection is keyed off
         # class definition order, and the controls dict is sorted by name.
-        a = schema_to_json()
-        b = schema_to_json()
+        a = serialize_schema_json()
+        b = serialize_schema_json()
         assert a == b
 
     def test_dump_lists_all_controls(self) -> None:
-        data = json.loads(schema_to_json())
+        data = json.loads(serialize_schema_json())
         assert set(data["controls"]) == set(CONTROL_CLASSES)
 
     def test_dump_order_is_signature_order(self) -> None:
@@ -83,7 +83,7 @@ class TestSchemaDump:
         # signature is a visible contract change, not a silent one. The dump's
         # top-level keys are the camelCase wire names, so the schema's
         # snake_case names are mapped through wire_key for the comparison.
-        data = json.loads(schema_to_json())
+        data = json.loads(serialize_schema_json())
         for name in CONTROL_CLASSES:
             assert list(data["controls"][name]) == [wire_key(k) for k in _derived(name)]
 
@@ -115,7 +115,7 @@ class TestSchemaDump:
     ) -> None:
         # Without ``--out`` the payload goes to stdout (manual `python -m
         # foliplus._config_schema` usage); ``--dump`` is the explicit form of it.
-        assert schema_to_json().strip().endswith("}")
+        assert serialize_schema_json().strip().endswith("}")
 
     def test_main_out_and_dump_go_through_the_cli_parser(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
@@ -123,9 +123,9 @@ class TestSchemaDump:
 
         out = tmp_path / "config-schema.json"
         assert main(["--out", str(out)]) == 0
-        assert out.read_text(encoding="utf-8") == schema_to_json()
+        assert out.read_text(encoding="utf-8") == serialize_schema_json()
         assert main(["--dump"]) == 0
-        assert capsys.readouterr().out == schema_to_json()
+        assert capsys.readouterr().out == serialize_schema_json()
 
 
 class TestJSSchemaParity:
@@ -293,7 +293,7 @@ class TestComponentRegistryParity:
 
     def test_registry_names_match_the_schema_controls(self) -> None:
         names = [key for key, _ in self._entries()]
-        schema_names = list(json.loads(schema_to_json())["controls"])
+        schema_names = list(json.loads(serialize_schema_json())["controls"])
         assert names == sorted(schema_names), (
             "foliplus/js/core/lifecycle/componentRegistry.ts is stale. "
             "Regenerate it from the schema dump."
@@ -304,12 +304,14 @@ class TestSchemaFingerprint:
     """The short schema fingerprint shipped in the page's shared header."""
 
     def test_is_short_sha256_of_the_dump(self) -> None:
-        expected = hashlib.sha256(schema_to_json().encode("utf-8")).hexdigest()[:12]
-        assert schema_fingerprint() == expected
+        expected = hashlib.sha256(serialize_schema_json().encode("utf-8")).hexdigest()[
+            :12
+        ]
+        assert compute_schema_fingerprint() == expected
 
     def test_is_stable_and_lowercase_hex(self) -> None:
-        first = schema_fingerprint()
-        assert first == schema_fingerprint()
+        first = compute_schema_fingerprint()
+        assert first == compute_schema_fingerprint()
         assert re.fullmatch(r"[0-9a-f]{12}", first) is not None
 
     def test_matches_the_committed_js_fingerprint(self) -> None:
@@ -325,4 +327,4 @@ class TestSchemaFingerprint:
             schema_ts.read_text(encoding="utf-8"),
         )
         assert match is not None, "config-schema.ts has no SCHEMA_FINGERPRINT"
-        assert match.group(1) == schema_fingerprint()
+        assert match.group(1) == compute_schema_fingerprint()

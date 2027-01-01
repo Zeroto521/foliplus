@@ -7,7 +7,7 @@
 import { asDouble } from "#test/fixture.js";
 import { vi } from "vitest";
 import { markRequest, resolveProvider } from "#core/geocode/index.js";
-import type { SearchControlCtx } from "#control/SearchControl/logic/util.js";
+import type { SearchControlContext } from "#control/SearchControl/logic/util.js";
 
 /** Clear the resolved provider's request clock so a prior test's suggestion
  *  request cannot throttle this one (shared module state). */
@@ -16,8 +16,8 @@ export const resetRequestClock = (): void => {
 };
 
 /** Control context for logic functions that receive ctrl. */
-export const ctx = (): SearchControlCtx =>
-  asDouble<SearchControlCtx>({
+export const ctx = (): SearchControlContext =>
+  asDouble<SearchControlContext>({
     config: { name: "SearchControl", localeCode: "en", zoom: 16 },
     translate: (k: string) => `SearchControl.${k}`,
     _: (k: string) => k,

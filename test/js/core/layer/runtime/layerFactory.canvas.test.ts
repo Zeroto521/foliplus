@@ -16,7 +16,7 @@ import {
   type LayerRecord,
   type LayerRegistry,
   PaneManager,
-  type RegisterLayerOpts,
+  type RegisterLayerOptions,
   zFor,
 } from "#core/layer/index.js";
 
@@ -58,7 +58,7 @@ describe("LayerFactory", () => {
     });
 
     it("forwards opacityBake and onOpacity into the registration (R11)", () => {
-      const registered: RegisterLayerOpts[] = [];
+      const registered: RegisterLayerOptions[] = [];
       const f = new LayerFactory({
         map,
         panes,
@@ -145,7 +145,7 @@ describe("LayerFactory", () => {
       // paints nothing — the compensation list drops the entry and the face.
       const committed = asDouble<LayerRecord>({ id: "canvas_test" });
       const unreg = vi.fn(() => true);
-      const register = vi.fn((opts: RegisterLayerOpts) => {
+      const register = vi.fn((opts: RegisterLayerOptions) => {
         opts.onCommitted?.(committed);
         return null;
       });

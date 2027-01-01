@@ -27,7 +27,7 @@
 // write. Border follows the same shape, which is what keeps the vector and
 // delegated write paths from drifting apart.
 import { STYLE_MODE, type StyleMode, type ValueConfig } from "#core/layer/intent.js";
-import { isFiniteNumber } from "#core/value/index.js";
+import { isFiniteNumber, isString } from "#core/value/index.js";
 
 /** One border write. Sparse on purpose: the component or the intent store owns
  *  the missing keys and must keep them. */
@@ -42,7 +42,7 @@ const BORDER_FIELDS = [
   {
     field: "color",
     provider: "borderColor",
-    accept: (v: unknown): v is string => typeof v === "string",
+    accept: isString,
   },
   { field: "weight", provider: "borderWeight", accept: isFiniteNumber },
 ] as const;

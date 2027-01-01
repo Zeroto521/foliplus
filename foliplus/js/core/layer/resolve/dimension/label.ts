@@ -18,7 +18,7 @@
 // component's Reset path can speak its own vocabulary.
 import { STYLE_PROVENANCE, type StyleProvenance } from "#core/layer/const.js";
 import type { LabelConfig } from "#core/layer/intent.js";
-import { isFiniteNumber } from "#core/value/index.js";
+import { isFiniteNumber, isString } from "#core/value/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
 
@@ -86,14 +86,13 @@ type LabelProviderSpec = {
 };
 
 const isBool = (v: unknown): boolean => typeof v === "boolean";
-const isStr = (v: unknown): boolean => typeof v === "string";
 
 /** The provider vocabulary, in one table: the provider key, the config field
  *  it owns and that field's type gate. The write-back translation is the only
  *  reader, and no consumer keeps a second key list. */
 const LABEL_PROVIDER_KEYS: readonly LabelProviderSpec[] = [
   { key: "labelShow", field: "isShown", accept: isBool },
-  { key: "labelColor", field: "color", accept: isStr },
+  { key: "labelColor", field: "color", accept: isString },
   { key: "labelSize", field: "size", accept: v => typeof v === "number" },
   { key: "labelFormat", field: "format", accept: isNumberStyle },
   { key: "labelCollide", field: "isCollisionAvoided", accept: isBool },
@@ -120,10 +119,10 @@ function labelPatch(
   if (typeof patch.isShown === "boolean") {
     value = { ...value, isShown: patch.isShown };
   }
-  if (typeof patch.field === "string") {
+  if (isString(patch.field)) {
     value = { ...value, field: patch.field };
   }
-  if (typeof patch.color === "string") {
+  if (isString(patch.color)) {
     value = { ...value, color: patch.color };
   }
   if (isFiniteNumber(patch.size)) {

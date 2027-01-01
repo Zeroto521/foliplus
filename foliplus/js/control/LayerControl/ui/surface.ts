@@ -71,7 +71,7 @@ interface LayerUI {
   onMoreClick: ((event: Event) => void) | null;
   onMoreMapClick: ((event: L.LeafletEvent) => void) | null;
   onZoomEnd: (() => void) | null;
-  unsubscribeCountChange: (() => void) | null;
+  unsubscribeContentChange: (() => void) | null;
   unsubscribeControlAttached: (() => void) | null;
   unsubscribeEscape: (() => void) | null;
   unsubscribeLayerSignals: ScopeSubscription[];

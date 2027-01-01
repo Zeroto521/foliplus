@@ -25,12 +25,12 @@ import type { PaneManager } from "./pane.js";
 import type {
   CanvasHandle,
   ColorHandle,
-  CreateCanvasOpts,
-  CreateColorOpts,
-  CreateLayersOpts,
+  CreateCanvasOptions,
+  CreateColorOptions,
+  CreateLayersOptions,
   CreateLayersPane,
   LayersHandle,
-  RegisterLayerOpts,
+  RegisterLayerOptions,
   SurfaceHandle,
 } from "./type.js";
 import { zFor } from "./z.js";
@@ -42,7 +42,7 @@ import { throttleRaf } from "#platform/throttle.js";
 import { LABEL_CLASS, type LabelClass } from "#ui/index.js";
 
 /** Content options for `createSurface` — the discriminated-union branch. */
-type SurfaceContentOpts =
+type SurfaceContentOptions =
   | { kind: typeof CONTENT_KIND.LAYERS; panes?: CreateLayersPane[] }
   | {
       kind: typeof CONTENT_KIND.CANVAS;
@@ -69,11 +69,11 @@ type SurfaceContentOpts =
     };
 
 /** Options for `LayerFactory.createSurface`. */
-interface CreateSurfaceOpts {
+interface CreateSurfaceOptions {
   id: string;
   name?: string;
   iconSvg?: string;
-  content: SurfaceContentOpts;
+  content: SurfaceContentOptions;
   featureCountProvider?: (() => number) | null;
   styleProvider?: (() => Record<string, unknown>) | null;
   styleApply?: StyleApply | null;
@@ -81,11 +81,11 @@ interface CreateSurfaceOpts {
   filterProvider?: (() => LayerFilterModel | null) | null;
   filterSetter?: ((filter: LayerFilter | undefined) => void) | null;
   metaProvider?: (() => Record<string, string | number>) | null;
-  /** See {@link RegisterLayerOpts.onOpacity}. */
+  /** See {@link RegisterLayerOptions.onOpacity}. */
   onOpacity?: ((opacity: number) => void) | null;
-  /** See {@link RegisterLayerOpts.opacityBake}. */
+  /** See {@link RegisterLayerOptions.opacityBake}. */
   opacityBake?: "commit" | "redraw";
-  /** See {@link RegisterLayerOpts.folder}. */
+  /** See {@link RegisterLayerOptions.folder}. */
   folder?: string | null;
 }
 
@@ -141,7 +141,7 @@ type CreatedSurface = SurfaceHandle & { content: SurfaceContent };
 interface LayerFactoryDeps {
   map: L.Map;
   panes: PaneManager;
-  registerLayer: (opts: RegisterLayerOpts) => HTMLElement | null;
+  registerLayer: (opts: RegisterLayerOptions) => HTMLElement | null;
   unregisterLayer: (id: string) => boolean;
   bringLayerToFront: (id: string) => void;
   /** Live registry, for the registration lease: a surface only ever
@@ -201,7 +201,7 @@ class LayerFactory {
     this.deps = deps;
   }
 
-  createLayers(opts: CreateLayersOpts): LayersHandle {
+  createLayers(opts: CreateLayersOptions): LayersHandle {
     const handle = this.createSurface({
       id: opts.id,
       name: opts.name,
@@ -231,7 +231,7 @@ class LayerFactory {
     };
   }
 
-  createCanvas(opts: CreateCanvasOpts): CanvasHandle {
+  createCanvas(opts: CreateCanvasOptions): CanvasHandle {
     const handle = this.createSurface({
       id: opts.id,
       name: opts.name,
@@ -271,7 +271,7 @@ class LayerFactory {
     };
   }
 
-  createColor(opts: CreateColorOpts): ColorHandle {
+  createColor(opts: CreateColorOptions): ColorHandle {
     const handle = this.createSurface({
       id: opts.id,
       name: opts.name,
@@ -296,29 +296,29 @@ class LayerFactory {
   }
 
   createSurface(
-    opts: CreateSurfaceOpts & { content: { kind: typeof CONTENT_KIND.LAYERS } },
+    opts: CreateSurfaceOptions & { content: { kind: typeof CONTENT_KIND.LAYERS } },
   ): SurfaceHandle & {
     content: Extract<SurfaceContent, { kind: typeof CONTENT_KIND.LAYERS }>;
   };
   createSurface(
-    opts: CreateSurfaceOpts & { content: { kind: typeof CONTENT_KIND.CANVAS } },
+    opts: CreateSurfaceOptions & { content: { kind: typeof CONTENT_KIND.CANVAS } },
   ): SurfaceHandle & {
     content: Extract<SurfaceContent, { kind: typeof CONTENT_KIND.CANVAS }>;
   };
   createSurface(
-    opts: CreateSurfaceOpts & {
+    opts: CreateSurfaceOptions & {
       content: { kind: typeof CONTENT_KIND.COLOR; color: string };
     },
   ): SurfaceHandle & {
     content: Extract<SurfaceContent, { kind: typeof CONTENT_KIND.COLOR }>;
   };
   createSurface(
-    opts: CreateSurfaceOpts & { content: { kind: typeof CONTENT_KIND.CUSTOM } },
+    opts: CreateSurfaceOptions & { content: { kind: typeof CONTENT_KIND.CUSTOM } },
   ): SurfaceHandle & {
     content: Extract<SurfaceContent, { kind: typeof CONTENT_KIND.CUSTOM }>;
   };
-  createSurface(opts: CreateSurfaceOpts): CreatedSurface {
-    // Unreachable for typed callers (CreateSurfaceOpts.id is required); kept as a
+  createSurface(opts: CreateSurfaceOptions): CreatedSurface {
+    // Unreachable for typed callers (CreateSurfaceOptions.id is required); kept as a
     // guard for untyped JS callers that skip the overload.
     if (opts.content.kind === CONTENT_KIND.CANVAS && !opts.id) {
       throw new Error(log.msg("createCanvas requires an id"));
@@ -334,7 +334,7 @@ class LayerFactory {
     // the rollback can drop only THIS entry — never whatever now owns the id.
     let committedEntry: LayerRecord | null = null;
 
-    const commonLayerOpts = {
+    const commonLayerOptions = {
       id: opts.id,
       name: opts.name || opts.id, // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing -- empty name should fall back to id
       iconSvg: opts.iconSvg ?? null,
@@ -367,7 +367,7 @@ class LayerFactory {
     // Whether `dispose` already ran: the release half must be idempotent, so
     // the second call is a no-op instead of re-running map/registry teardown.
     let isDisposed = false;
-    let layerOpts: RegisterLayerOpts;
+    let layerOptions: RegisterLayerOptions;
     let registerIdempotent = false;
     // Hook slots, overwritten per surface kind (layers vs canvas) below.
     /* eslint-disable @typescript-eslint/no-empty-function -- hook slots, overwritten per surface kind */
@@ -394,7 +394,7 @@ class LayerFactory {
       // either end must return the surface to its pre-register state.
       try {
         preRegister();
-        registerLayer(layerOpts);
+        registerLayer(layerOptions);
         // Lease first, then prove the entry still owns the id before the
         // post-register step runs. A registration whose id was retired (or
         // replaced by a subscriber mid-notify) returned normally from the
@@ -540,8 +540,8 @@ class LayerFactory {
         ? proto.removeLayer.bind(mainLayer)
         : mainLayer.removeLayer.bind(mainLayer);
 
-      layerOpts = {
-        ...commonLayerOpts,
+      layerOptions = {
+        ...commonLayerOptions,
         name: opts.name,
         kind: LAYER_KIND.VECTOR,
         role: ROLE.OVERLAY,
@@ -731,14 +731,14 @@ class LayerFactory {
         face.classList.toggle(HIDDEN, !v);
       };
 
-      layerOpts = {
-        ...commonLayerOpts,
+      layerOptions = {
+        ...commonLayerOptions,
         kind: LAYER_KIND.SOLID,
         // Default the opacity redraw hook to the face's own paint so a
         // caller that only wants the fill still gets the bake live. Color
         // is a single fillRect — `"commit"` (bake + repaint on the slider
         // itself) is cheaper than keeping a CSS composite layer around.
-        onOpacity: commonLayerOpts.onOpacity ?? paint,
+        onOpacity: commonLayerOptions.onOpacity ?? paint,
         opacityBake: opts.opacityBake ?? "commit",
         role: ROLE.BASE,
         baseInsert: "bottom",
@@ -823,8 +823,8 @@ class LayerFactory {
     if (opts.content.kind === CONTENT_KIND.CUSTOM) {
       const custom = opts.content.custom;
       const customLayer = opts.content.layer ?? null;
-      layerOpts = {
-        ...commonLayerOpts,
+      layerOptions = {
+        ...commonLayerOptions,
         kind: LAYER_KIND.CUSTOM,
         custom,
         layer: customLayer,
@@ -887,8 +887,8 @@ class LayerFactory {
     resize();
     updatePosition();
 
-    layerOpts = {
-      ...commonLayerOpts,
+    layerOptions = {
+      ...commonLayerOptions,
       kind: LAYER_KIND.CANVAS,
       role: ROLE.OVERLAY,
       canvas,

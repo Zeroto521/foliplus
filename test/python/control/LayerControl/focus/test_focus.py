@@ -511,3 +511,39 @@ class TestPanelBrowser(LayerControlBrowserBase):
                 f"addControl must not resurrect the removed renderer: {teardown}"
             )
             assert not errors, f"JS errors: {errors}"
+
+    def test_focus_hints_no_members_for_an_empty_group(self, browser, tmp_path):
+        """Focusing a registered container with no members shows the
+        ``no_members`` hint, in a real browser.
+
+        The jsdom test stubs ``getBounds``/``eachLayer`` to reach the branch;
+        here an empty FeatureGroup is the honest carrier — it has no Leaflet
+        layer geometry, so ``focusLayer`` walks zero members and shows the
+        "has no members to focus on" sentence instead of silently no-oping.
+        """
+        empty = folium.FeatureGroup(name="Empty", overlay=True, show=True)
+        with use_page(
+            self._make_page, browser, tmp_path, empty, slug="focus_no_members"
+        ) as (page, errors):
+            page.evaluate(_js("LayerControl/open_panel"))
+            page.wait_for_selector(
+                ".foliplus-layer-ctrl.foliplus-is-expanded",
+                state="attached",
+                timeout=5000,
+            )
+            result = page.evaluate(_js("LayerControl/focus_no_members"))
+            assert result is not None, "focus_no_members probe failed"
+            assert result["layerType"] == "overlay", (
+                f"the probe must target the empty overlay row: {result}"
+            )
+            assert result["isChecked"] is True, (
+                f"the empty group must start checked so focus passes the "
+                f"hidden guard: {result}"
+            )
+            # The hint is the live locale sentence (en or zh) — never pin one
+            # language, the page renders in the environment locale.
+            hint = result["hint"]
+            assert ("has no members to focus on" in hint) or (
+                "没有可聚焦的成员" in hint
+            ), f"the no_members hint must be the live sentence: {result}"
+            assert not errors, f"JS errors: {errors}"

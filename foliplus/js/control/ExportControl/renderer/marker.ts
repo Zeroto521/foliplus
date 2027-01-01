@@ -1,6 +1,6 @@
 // control/ExportControl/renderer/marker — paint the remaining marker icon types and re-export the split passes.
 import * as CONST from "../const.js";
-import type { RenderCtx } from "../type.js";
+import type { RenderContext } from "../type.js";
 import { isTransparentColor, isVisible, loadImage } from "../util.js";
 import {
   renderFontAwesome,
@@ -42,7 +42,7 @@ import {
  *  so that caller passes a reporter and the icon channels do not. */
 const renderRemaining = async (
   container: HTMLElement,
-  rc: RenderCtx,
+  rc: RenderContext,
   markerRoots: HTMLElement[],
   onLoadError?: (src: string, error: unknown) => void,
 ): Promise<void> => {

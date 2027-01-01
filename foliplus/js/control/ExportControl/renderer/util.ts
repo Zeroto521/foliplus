@@ -2,7 +2,7 @@
 // Shared helpers and types for the ExportControl renderer passes.
 // Moved from renderer.ts — nothing here depends on L or the DOM beyond the
 // types themselves, so every pass module can import without a cycle.
-import type { RenderCtx, TileLoadStats } from "../type.js";
+import type { RenderContext, TileLoadStats } from "../type.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger(() => CONFIG.name);
@@ -132,7 +132,7 @@ const inlineSVGComputedStyles = (svgEl: SVGElement, clone: SVGElement): void => 
 /** Record an image the export could not read back. Deduplicated by source
  *  (the same sprite is referenced by many elements), collected on the render
  *  context so the renderer can report and count it once. */
-const noteAssetFailure = (rc: RenderCtx, src: string, error: unknown): void => {
+const noteAssetFailure = (rc: RenderContext, src: string, error: unknown): void => {
   const failures = (rc.failedAssets ??= []);
   if (failures.some(failure => failure.src === src)) return;
   failures.push({

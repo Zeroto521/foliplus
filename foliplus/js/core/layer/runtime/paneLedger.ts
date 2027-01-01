@@ -115,7 +115,7 @@ class PaneLedger {
    *  this tree, whether or not a lease is live right now. The one ownership
    *  answer the manager consults; the element's CSS class is not a title
    *  deed. */
-  ownsElement(name: string): boolean {
+  hasElement(name: string): boolean {
     return this.ownedNames.has(name);
   }
 

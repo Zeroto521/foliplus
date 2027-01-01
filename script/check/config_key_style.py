@@ -18,12 +18,12 @@ Two key classes make up the surface, each with one allowed spelling
   recursor (``wire_value``) walks them to camelCase too, so the shape keys a
   wire field carries (``data[].isShown``, ``fill_author.perFeature``,
   ``folders[].isFolded``) are camelCase — with one deliberate exception: a
-  **value-dict** field (``provider_config``), whose keys are data names the
-  author chose (``base_url``, ``throttle_ms``), keeps the snake_case spelling
-  the shape grammar declares. The value-dict boundary is declared once on the
-  field (``FieldSpec.value_dict``) and the wire recursor stops there; this gate
-  mirrors that single source so the committed schema and the emitted payload
-  agree on which spelling a key keeps.
+  **value-dict** field (``provider_config`` and ``provider`` in SearchControl),
+  whose keys are data names the author chose (``base_url``, ``throttle_ms``),
+  keeps the snake_case spelling the shape grammar declares. The value-dict
+  boundary is declared once on the field (``FieldSpec.value_dict``) and the
+  wire recursor stops there; this gate mirrors that single source so the
+  committed schema and the emitted payload agree on which spelling a key keeps.
 
 Two surfaces are checked:
 
@@ -140,8 +140,10 @@ _DECL_RE = re.compile(
 # The CONFIG wire interfaces: their members are the camelCase top-level keys.
 # Named type aliases hold wire-converted shape keys and are camelCase too —
 # except the value-dict aliases, whose keys are author-chosen data names and
-# stay snake_case. ``provider_config`` (SearchControl) is the sole value dict,
-# so ``ProviderOverrides`` is the only such alias.
+# stay snake_case. ``provider_config`` and ``provider`` (SearchControl) are the
+# two value dicts; of the two, only ``provider_config`` emits a local alias
+# (``ProviderOverrides``) — ``provider``'s ``CustomProvider`` is imported from
+# ``#core/geocode``, not declared here.
 _CONFIG_INTERFACE_RE = re.compile(r"^Config|^ComponentConfig$")
 _VALUE_DICT_TYPES = frozenset({"ProviderOverrides"})
 
@@ -207,8 +209,8 @@ def _walk_payload(node: Any, label: str, path: str, *, camel: bool) -> list[str]
     the only keys exempt; the values under them are walked because that is
     where the shape trees live. Shape keys are camelCase on the wire — the
     wire recursor converted them — except under a ``value_dict`` field
-    (``provider_config``), where the keys are author-chosen data names and
-    stay snake_case.
+    (``provider_config`` / ``provider``), where the keys are author-chosen
+    data names and stay snake_case.
     """
     pattern = CAMEL_RE if camel else KEY_RE
     expected = "camelCase" if camel else "snake_case"
@@ -257,7 +259,7 @@ def dump_violations(payload: Any, label: str) -> list[str]:
     names. Field-map keys are camelCase; shape dicts nested in FieldSpecs are
     walked for the camelCase payload keys (``fillAuthor``, ``perFeature``,
     ...), except under a ``value_dict`` field where they stay snake_case
-    (``provider_config.base_url``, ...).
+    (``provider_config.base_url``, ``provider.throttle_ms``, ...).
     """
     violations: list[str] = []
     shared = payload.get("common") if isinstance(payload, dict) else None

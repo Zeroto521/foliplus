@@ -1,6 +1,6 @@
 // control/ExportControl/renderer/markerIcon — paint marker icon backgrounds, FontAwesome glyphs and text labels.
 import * as CONST from "../const.js";
-import type { RenderCtx } from "../type.js";
+import type { RenderContext } from "../type.js";
 import {
   ensureFont,
   isExportExcluded,
@@ -41,7 +41,7 @@ const radiusOf = (radius: string, dw: number, dh: number): number => {
  *  fractional alpha would deepen the paint). */
 const renderIconBackgrounds = (
   container: HTMLElement,
-  rc: RenderCtx,
+  rc: RenderContext,
   markerRoots: HTMLElement[],
 ): void => {
   const { ctx, rect, scale, contRect, cw, ch } = rc;
@@ -106,7 +106,7 @@ const renderIconBackgrounds = (
 /** Render FontAwesome icons from ::before pseudo-element content. */
 const renderFontAwesome = async (
   container: HTMLElement,
-  rc: RenderCtx,
+  rc: RenderContext,
   markerRoots: HTMLElement[],
 ): Promise<void> => {
   const { ctx, rect, scale, contRect, cw, ch } = rc;
@@ -177,7 +177,7 @@ const renderFontAwesome = async (
 /** Render plain text labels (e.g. MeasureControl distance labels) with background. */
 const renderTextLabels = async (
   container: HTMLElement,
-  rc: RenderCtx,
+  rc: RenderContext,
   markerRoots: HTMLElement[],
 ): Promise<void> => {
   const { ctx, rect, scale, contRect, cw, ch } = rc;

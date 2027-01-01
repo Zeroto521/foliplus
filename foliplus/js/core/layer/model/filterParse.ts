@@ -10,7 +10,7 @@
 // refuses the node.
 import { FILTER_GROUP, FILTER_KIND, FILTER_OP, type FilterOp } from "./filterAst.js";
 import type { FilterExpr, LayerFilter } from "./type.js";
-import { isFiniteNumber } from "#core/value/index.js";
+import { isFiniteNumber, isNonEmptyString, isString } from "#core/value/index.js";
 import { asObject } from "#platform/object.js";
 
 /** Deepest AST the gate accepts. A persisted document is hand-editable JSON,
@@ -52,12 +52,12 @@ const normalizeFilterInput = (raw: unknown, depth = 0): FilterInput => {
     return INVALID;
   }
   if (node.kind === FILTER_KIND.ENUM) {
-    if (typeof node.field !== "string" || !node.field) return INVALID;
+    if (!isNonEmptyString(node.field)) return INVALID;
     const values = node.values;
     if (
       !Array.isArray(values) ||
       values.length === 0 ||
-      !values.every(v => typeof v === "string" && v.length > 0)
+      !values.every(isNonEmptyString)
     ) {
       return INVALID;
     }
@@ -74,8 +74,8 @@ const normalizeFilterInput = (raw: unknown, depth = 0): FilterInput => {
     };
   }
   if (node.kind === FILTER_KIND.ATOM) {
-    if (typeof node.field !== "string" || !node.field) return INVALID;
-    if (typeof node.op !== "string" || !FILTER_OPS.has(node.op)) return INVALID;
+    if (!isNonEmptyString(node.field)) return INVALID;
+    if (!isString(node.op) || !FILTER_OPS.has(node.op)) return INVALID;
     const op = node.op as FilterOp;
     if (op === FILTER_OP.BETWEEN) {
       const range = node.range;

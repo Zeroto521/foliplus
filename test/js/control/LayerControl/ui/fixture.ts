@@ -282,7 +282,7 @@ const UI_DATA_PROPS = new Set([
   "onMoreClick",
   "onMoreMapClick",
   "onZoomEnd",
-  "unsubscribeCountChange",
+  "unsubscribeContentChange",
   "unsubscribeControlAttached",
   "unsubscribeEscape",
   "unsubscribeLayerSignals",

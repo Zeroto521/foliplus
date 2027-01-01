@@ -31,6 +31,7 @@ export {
   resolveField,
 } from "./field.js";
 export { isFiniteNumber } from "./finite.js";
+export { isNonBlankString, isNonEmptyString, isString } from "./string.js";
 export {
   CATEGORY_SCHEMES,
   DEFAULT_SCHEMES,

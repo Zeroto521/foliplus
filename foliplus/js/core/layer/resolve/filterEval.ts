@@ -21,7 +21,7 @@ import type {
   LayerFilterModel,
 } from "../model/type.js";
 import type { LayerSnapshot } from "../snapshot.js";
-import { isFiniteNumber } from "#core/value/index.js";
+import { isFiniteNumber, isString } from "#core/value/index.js";
 
 /** The panel-facing label of a boolean enum value. The snapshot's option list
  *  and both evaluators spell a boolean through this one function, so a filter
@@ -61,7 +61,7 @@ const matchesValues = (
       // panel as the "true"/"false" enum options, so matching spells it the
       // same way the option label does.
       const word = typeof v === "boolean" ? booleanEnumLabel(v) : v;
-      return typeof word === "string" && expr.values.includes(word);
+      return isString(word) && expr.values.includes(word);
     }
     case FILTER_KIND.ATOM: {
       const v = fields[expr.field];
@@ -127,7 +127,7 @@ const compileExpr = (expr: FilterExpr): CompiledPredicate => {
         const v = fields[field];
         // Same boolean spelling as the interpreter (see matchesValues).
         const word = typeof v === "boolean" ? booleanEnumLabel(v) : v;
-        return typeof word === "string" && set.has(word);
+        return isString(word) && set.has(word);
       };
     }
     case FILTER_KIND.ATOM: {

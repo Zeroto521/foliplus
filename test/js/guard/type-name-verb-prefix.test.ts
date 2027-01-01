@@ -2,7 +2,7 @@
 //
 // A type name is a noun phrase ("a widget", "a layer record", "an option bag").
 // When it is the product of an operation, the verb comes back as a prefix and
-// the name must say what the product IS: `ApplyOpts`, `CreateResult`,
+// the name must say what the product IS: `ApplyOptions`, `CreateResult`,
 // `ResolveContext`. A verb-prefixed name that does not carry a product suffix
 // (`ApplyBox`) or that names a noun object (`DeleteEntry`) is a name that
 // reads as an action rather than a thing, and it is the kind of drift that

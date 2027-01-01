@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from foliplus._config_schema import schema_to_json
+from foliplus._config_schema import serialize_schema_json
 from foliplus._config_schema.normalizer import (
     FORBIDDEN_KEYS,
     MAX_DEPTH,
@@ -175,7 +175,7 @@ def test_non_integer_index_kinds_are_rejected(index: object) -> None:
 
 
 def test_provider_config_schema_uses_inline_override_shape() -> None:
-    data = json.loads(schema_to_json())
+    data = json.loads(serialize_schema_json())
     shape = data["controls"]["SearchControl"]["providerConfig"]["shape"]
     assert shape == {
         "base_url": ["string", "?"],

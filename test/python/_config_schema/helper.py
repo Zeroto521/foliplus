@@ -30,7 +30,7 @@ from foliplus._config_schema import (
     derive_schema,
     derived_control_schemas,
     render_ts_type,
-    schema_to_json,
+    serialize_schema_json,
     validate_shape,
 )
 
@@ -184,7 +184,7 @@ def _ts_interface_fields() -> dict[str, set[str]]:
 
 def _py_control_field_sets() -> dict[str, set[str]]:
     """Python-emitted field set per control, from the same schema the JS side mirrors."""
-    data = json.loads(schema_to_json())
+    data = json.loads(serialize_schema_json())
     return {name: set(fields) for name, fields in data["controls"].items()}
 
 
@@ -219,7 +219,7 @@ def _read_committed_fixture_defaults() -> dict[str, dict[str, object]]:
 def _schema_defaults() -> dict[str, dict[str, object]]:
     """Python schema defaults per control: only the `default` key, when set."""
     out: dict[str, dict[str, object]] = {}
-    for control, fields in json.loads(schema_to_json())["controls"].items():
+    for control, fields in json.loads(serialize_schema_json())["controls"].items():
         out[control] = {
             fname: spec["default"]
             for fname, spec in fields.items()

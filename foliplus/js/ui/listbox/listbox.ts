@@ -758,9 +758,9 @@ const createListbox = (spec: ListboxSpec): Listbox => {
       if (state.isDestroyed) return;
       open(state);
     },
-    close(closeOpts) {
+    close(closeOptions) {
       if (state.isDestroyed) return;
-      close(state, closeOpts);
+      close(state, closeOptions);
     },
     toggle() {
       if (state.isDestroyed) return;

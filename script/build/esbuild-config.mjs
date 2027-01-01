@@ -60,7 +60,7 @@ const esbuildCfgFor = ({ dev, root }) => {
   };
 
   // Build-time schema fingerprint, embedded in config-schema.ts by
-  // emit-config-schema.mjs. Byte-identical to the Python schema_fingerprint()
+  // emit-config-schema.mjs. Byte-identical to the Python compute_schema_fingerprint()
   // the page header writes as window.foliplus.contractFingerprint, so the
   // runtime can report a page/bundle schema-generation mismatch. A missing or
   // malformed value is a build error: the committed config-schema.ts must be
@@ -92,7 +92,7 @@ const esbuildCfgFor = ({ dev, root }) => {
     //
     // __FOLIPLUS_SCHEMA__ is the schema fingerprint embedded in the generated
     // config-schema.ts (see emit-config-schema.mjs `buildConfigSchema`),
-    // byte-identical to the Python schema_fingerprint() the page writes as
+    // byte-identical to the Python compute_schema_fingerprint() the page writes as
     // `window.foliplus.contractFingerprint`. The runtime compares the two and
     // reports a page/bundle schema-generation mismatch. A missing value is a
     // build error: the committed config-schema.ts must be regenerated with the

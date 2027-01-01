@@ -47,7 +47,7 @@ interface SurfaceSize {
   height: number;
 }
 
-interface PlacementOpts {
+interface PlacementOptions {
   /**
    * Minimum number of rows the caller wants visible. The surface height is
    * floored at minRows * rowHeight when the caller insists on keeping a
@@ -103,7 +103,7 @@ interface PlacementOpts {
 
 /** The placement-side vocabulary table — the only place the two literals
  *  live. `PlacementSide` derives from it, so `Placement.side` and
- *  `PlacementOpts.prefer` cannot drift, and a consumer comparing
+ *  `PlacementOptions.prefer` cannot drift, and a consumer comparing
  *  `side === "above"` reads a table member instead. */
 const SIDE = {
   BELOW: "below",
@@ -216,7 +216,7 @@ export type {
   DropdownSurface,
   PlacementBox,
   SurfaceSize,
-  PlacementOpts,
+  PlacementOptions,
   Placement,
   PlacementSide,
   SchemePicker,

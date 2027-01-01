@@ -3,4 +3,4 @@
 // Spliced into the ExportControl IIFE before the manager is built.
 window.GeoTIFF = { writeArrayBuffer: () => new ArrayBuffer(0) };
 window.pako = { deflate: a => a };
-window.__foliplusExportScheduler = () => 0;
+window.foliplusExportScheduler = () => 0;

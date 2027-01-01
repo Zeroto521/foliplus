@@ -43,7 +43,7 @@ const contentCallsInCount = (src: string): string[] => {
 
 /** State-writing calls found inside the narrow row repaint (must be none). */
 const stateWritesInCountHandler = (src: string): string[] => {
-  const body = bodyAfter(src, "const onLayerItemCountChange =");
+  const body = bodyAfter(src, "const onLayerContentChanged =");
   return [
     "filterStore",
     "revisionStore",
@@ -102,7 +102,7 @@ describe("content-change subscription", () => {
     ).toEqual(["contentChanged", "filterHost"]);
     expect(
       stateWritesInCountHandler(
-        "const onLayerItemCountChange = (ui: LayerUI, id: string): void => { ui.filterStore.setFilter(id); };",
+        "const onLayerContentChanged = (ui: LayerUI, id: string): void => { ui.filterStore.setFilter(id); };",
       ),
     ).toEqual(["filterStore", ".setFilter("]);
   });

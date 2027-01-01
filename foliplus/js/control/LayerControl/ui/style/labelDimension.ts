@@ -119,7 +119,7 @@ const buildLabelBlock = (ui: LayerUI, layerId: string): HTMLElement => {
     unitSuffix: unitOf(ui._, "px"),
   }) as HTMLInputElement;
 
-  const formatOpts = numberFormatOptions(fmtLabel);
+  const formatOptions = numberFormatOptions(fmtLabel);
 
   // The toggle gets a focus-visible ring tied to the panel's design token,
   // not the browser default — without it, a tab stop on a switch looks
@@ -147,7 +147,7 @@ const buildLabelBlock = (ui: LayerUI, layerId: string): HTMLElement => {
       class: `${FORM_CLASS.INPUT_SKIN} ${FORM_CLASS.FORM_SELECT} ${CONST.CLASSES.STYLE_FORMAT_SELECT}`,
       "aria-label": ui._("foliplus.label_format"),
     },
-    ...formatOpts,
+    ...formatOptions,
   );
   writeSelectValue(
     formatSelect as HTMLSelectElement,

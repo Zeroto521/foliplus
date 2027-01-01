@@ -30,7 +30,7 @@ import {
   type PaneManager,
   type PaneSpec,
   ROLE,
-  type RegisterLayerOpts,
+  type RegisterLayerOptions,
   type SurfaceIndex,
   type VisibilityFactors,
   findLayer as findLayerUtil,
@@ -415,7 +415,7 @@ class LayerOrchestration {
    *  intent says so. No UI side effects: events, applyIntentState, persistence
    *  are all controller-owned. */
   registerEntry(
-    opts: RegisterLayerOpts,
+    opts: RegisterLayerOptions,
     hasUi: boolean,
   ): {
     layerInfo: LayerRecord;

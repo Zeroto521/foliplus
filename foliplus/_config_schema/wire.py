@@ -13,7 +13,7 @@ type use. It is applied at exactly two exits:
 
 * the Python emitter (``BaseControl._build_config`` / ``_config_block``), so
   the runtime payload carries camelCase keys; and
-* the schema dump (``schema_to_field_dicts``), so ``config-schema.ts`` declares
+* the schema dump (``serialize_schema_fields``), so ``config-schema.ts`` declares
   camelCase fields.
 
 Only the top-level contract keys are mapped. A value dict's own keys

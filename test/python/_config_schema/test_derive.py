@@ -43,7 +43,7 @@ from foliplus._config_schema import (
     derive_schema,
     derived_control_schemas,
     render_ts_type,
-    schema_to_json,
+    serialize_schema_json,
     spec_from_annotation,
     validate_shape,
     wire_key,
@@ -272,7 +272,7 @@ class TestSchemaDefaultsMatchPython:
         # Regression for the sentinel fix: a field whose real default is None
         # (e.g. SearchControl.provider_config) must carry `default: null` in
         # the dump, not be treated as "no default declared".
-        data = json.loads(schema_to_json())
+        data = json.loads(serialize_schema_json())
         for field_name, spec in _derived(name).items():
             if spec.default is None:
                 entry = data["controls"][name][wire_key(field_name)]

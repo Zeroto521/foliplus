@@ -10,9 +10,10 @@ import type { LayerKind, LayerRecord } from "../model/type.js";
 import { deriveLayerKind, findLayer } from "./capabilityQuery.js";
 import { registerLayerLookup } from "./layerLookup.js";
 import { isGroupLayer } from "./traverse.js";
-import type { RegisterLayerOpts } from "./type.js";
+import type { RegisterLayerOptions } from "./type.js";
 import { walkTree } from "./walkLeaf.js";
 import { safeSVG } from "#core/sanitize.js";
+import { isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 
 // Mutating methods blocked on the read-only view.
@@ -91,7 +92,7 @@ const nestedFolderReasonOf = (
  *  layer stays at the role root rather than hiding in a folder the author
  *  never saw validated. Registration is never blocked. */
 const declaredFolderOf = (
-  opts: RegisterLayerOpts,
+  opts: RegisterLayerOptions,
   existingLi?: LayerRecord | null,
   layer: L.Layer | null = null,
   map?: L.Map,
@@ -99,11 +100,10 @@ const declaredFolderOf = (
   if (opts.folder == null) {
     return existingLi?.folder ?? null;
   }
-  if (typeof opts.folder !== "string" || opts.folder.trim() === "") {
-    const shown =
-      typeof opts.folder === "string"
-        ? JSON.stringify(opts.folder)
-        : typeof opts.folder;
+  if (!isString(opts.folder) || opts.folder.trim() === "") {
+    const shown = isString(opts.folder)
+      ? JSON.stringify(opts.folder)
+      : typeof opts.folder;
     log.warn(
       `layer ${JSON.stringify(opts.id ?? "<unknown>")} declares folder as ${shown}; expected a non-empty string - ignored`,
     );
@@ -155,7 +155,7 @@ const declaredFolderOf = (
  *  where a layer's kind is derived. `LayerController.surfaceFor` forwards the
  *  result to `LayerSurface`, which never re-derives it, so the registry and
  *  the surface cannot disagree about what a layer is. */
-const kindFor = (opts: RegisterLayerOpts, layer: L.Layer | null): LayerKind =>
+const kindFor = (opts: RegisterLayerOptions, layer: L.Layer | null): LayerKind =>
   deriveLayerKind({
     kind: opts.kind,
     color: opts.color,
@@ -249,14 +249,14 @@ class LayerRegistry {
   /**
    * Create a layer info object with all fields populated.
    *
-   * @param {RegisterLayerOpts} opts - Raw options from registerLayer().
+   * @param {RegisterLayerOptions} opts - Raw options from registerLayer().
    * @param {LayerRecord} [existingLi] - Existing layer info for re-registration.
    * @param {L.Map} [map] - Leaflet map. If provided, resolves `layer` from
    *   the map/window globals when `opts.layer` is absent.
    * @returns {LayerRecord} A complete layerInfo object.
    */
   createLayerInfo(
-    opts: RegisterLayerOpts,
+    opts: RegisterLayerOptions,
     existingLi?: LayerRecord,
     map?: L.Map,
   ): LayerRecord {
@@ -280,11 +280,11 @@ class LayerRegistry {
     // they share only the read site, not the caching strategy. `opacity` is
     // not on the base `L.LayerOptions` type (it lives on GridLayer /
     // TileLayer / ImageOverlay), so the cast matches the apply.ts read.
-    const authorOpts = layer?.options as { opacity?: unknown } | undefined;
+    const authorOptions = layer?.options as { opacity?: unknown } | undefined;
     const authorOpacity =
       opts.opacity ??
       existingLi?.opacity ??
-      (typeof authorOpts?.opacity === "number" ? authorOpts.opacity : 1);
+      (typeof authorOptions?.opacity === "number" ? authorOptions.opacity : 1);
     // Resolve the author's declared folder with the registry's validation
     // rules (see the field comment above). Mirrors Python's normalize_folder:
     // a non-empty string passes through, an omitted value keeps the previous
@@ -448,7 +448,7 @@ class LayerRegistry {
         throw new TypeError(log.msg("cannot define properties on layers"));
       },
       get(target, prop, receiver) {
-        if (typeof prop === "string" && MUTATING_METHODS.has(prop)) {
+        if (isString(prop) && MUTATING_METHODS.has(prop)) {
           throw new TypeError(log.msg(`read-only method "${String(prop)}" is blocked`));
         }
         return Reflect.get(target, prop, receiver);
