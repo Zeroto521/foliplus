@@ -350,11 +350,13 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "layer-api-member-prefix":
     "every LayerApi member is a read (get*/view), a predicate (is*/has*/can*), an allowed action verb, or a data property; a resolve* member is banned because resolve functions are pure projections, not a public surface member",
   "type-name-verb-prefix":
-    "an operation-verb-prefixed type name ends with a product suffix (Opts/Options/Result/Context/Outcome/Failure/Ports/Ctx/Pane/Spec); a noun object type never takes an operation verb prefix, with a reviewed, stale-checked allowlist",
+    "an operation-verb-prefixed type name ends with a product suffix (Options/Result/Context/Outcome/Failure/Ports/Pane/Spec); a noun object type never takes an operation verb prefix, with a reviewed, stale-checked allowlist",
   "version-matrix":
     "the Python floor, the CI python matrix boundary pair, setup-node's package.json pin source, and the engines.node / @types/node / .nvmrc majors keep one relation each, failing closed when a field cannot be parsed",
   "global-surface-contract":
     "the flat window.foliplus surface is one source of truth (script/build/global-surface.mjs) pinned against the runtime Object.assign keys, scan-registry public modules, the Foliplus interface members, the public-api page table and the setup mock — a member added or removed in only one of the five places is RED",
+  "abbreviated-type-name":
+    "type and interface names never end in the abbreviated Opts/Ctx suffixes (Fn is exempt), and exported fields named opts/ctx/mgr/el/fn are an exact (name, file) allowlist with a reason, a stale check and injected RED probes",
 };
 
 export { GUARD_TREE_SUBJECTS };
