@@ -1,20 +1,18 @@
 // test/js/guard/typeof-string-single-source — the string gate has one home.
 //
 // Every production layer asks one question in many places: is this a string,
-// and is it a usable non-empty / non-blank one? Core and control answer it
-// through core/value/string.ts (isString / isNonEmptyString /
-// isNonBlankString), exported by the value barrel. A second inline
-// `typeof x === "string"` expression, or a second local string predicate,
-// would let the answers drift. This guard fails on either, and on a stale
-// allowlist entry.
+// and is it a usable non-empty / non-blank one? The one implementation lives
+// in platform/string.ts (isString / isNonEmptyString / isNonBlankString),
+// which every tier may import: platform is the lowest layer, so core, control,
+// ui and platform all reach it (the persistence kernel may import #platform/*
+// but not #core/value). core/value/string.ts is a thin re-export shell that
+// keeps the core value barrel's export surface; it must never spell the check.
 //
-// Scope is the whole production tree (core + control + ui + platform). The
-// canonical module itself is the one place that must spell the typeof check,
-// so it is excluded from the offender set and asserted to really contain it.
-// The two non-core tiers (platform, ui) cannot import core/value under the
-// layer boundary (platform -> ui -> core -> control), so their own checks are
-// an exact allowlist with the tier rule as the reason. No other module may
-// spell the check: a new copy anywhere in core or control is RED.
+// A second inline `typeof x === "string"` expression would let the answers
+// drift. This guard fails on any raw copy anywhere in foliplus/js. The only
+// exempt file is the canonical module itself, which must spell the check.
+// There is no allowlist: the old tier-blocked exceptions (platform/color.ts,
+// ui/label/labelControl.ts) now import the platform gate directly.
 //
 // Detection is AST-based on purpose: a regex `typeof\s+\w+` misses a dotted
 // operand (`typeof record.kind`), a cast (`typeof (x as T).v`) and a union
@@ -29,7 +27,9 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const JS_ROOT = resolve(process.cwd(), "foliplus", "js");
-const CANONICAL = "core/value/string.ts";
+const CANONICAL = "platform/string.ts";
+const SHELL = "core/value/string.ts";
+const PREDICATES = ["isString", "isNonEmptyString", "isNonBlankString"];
 
 const sources = (): Record<string, string> => {
   const out: Record<string, string> = {};
@@ -75,17 +75,15 @@ const stringCheckNodes = (sf: ts.SourceFile): ts.BinaryExpression[] => {
 const stringChecks = (src: string): number =>
   stringCheckNodes(sourceFile("probe.ts", src)).length;
 
-/** Files allowed to spell the check themselves, with the reason. The two
- *  non-core tiers cannot reach the gate: import-boundary forbids platform/ui
- *  from importing core/value. Every other production module imports the
- *  shared predicate instead. */
-const ALLOWED: Readonly<Record<string, string>> = {
-  "platform/color.ts": "tier rule: platform may not import core/value",
-  "ui/label/labelControl.ts": "tier rule: ui may not import core/value",
-};
+/** No file needs a tier exception any more: platform/string.ts is importable
+ *  by every layer, so the offender set is empty by construction. Kept as an
+ *  empty map so a future entry still gets the stale-entry check. */
+const ALLOWED: Readonly<Record<string, string>> = {};
 
 /** The stems that spell a raw check: the canonical module is excluded (it is
- *  the gate itself); every allowlisted stem is excluded by its reason. */
+ *  the gate itself); every allowlisted stem is excluded by its reason. The
+ *  re-export shell is deliberately NOT excluded — it must stay free of the
+ *  raw check, and if one is reintroduced there this guard reports it. */
 const offendersOf = (files: Readonly<Record<string, string>>): string[] =>
   Object.keys(files)
     .filter(stem => stem !== CANONICAL && !(stem in ALLOWED))
@@ -96,11 +94,12 @@ describe("typeof-string single source", () => {
   const stems = Object.keys(files);
 
   it("scans a non-vacuous production tree", () => {
-    // A real scan across all four tiers: the gate lives in core/value and the
-    // allowlisted tier-blocked files still spell their own check, so the scan
-    // is neither empty nor made vacuous by the owner being excluded.
+    // A real scan across all four tiers: the gate lives in platform/string and
+    // the canonical module really spells the check, so the scan is neither
+    // empty nor made vacuous by the owner being excluded.
     expect(stems.length).toBeGreaterThan(300);
     expect(stems).toContain(CANONICAL);
+    expect(stems).toContain(SHELL);
     expect(stems).toContain("core/layer/intent.ts");
     expect(stems).toContain("control/LayerControl/declared/fill.ts");
     expect(stems).toContain("core/geocode/normalizer.ts");
@@ -110,9 +109,10 @@ describe("typeof-string single source", () => {
     // The canonical module really contains the gate, so a renamed predicate
     // cannot make the offender scan below pass by finding nothing.
     expect(files[CANONICAL]).toContain('typeof value === "string"');
+    expect(stringChecks(files[CANONICAL]!)).toBeGreaterThan(0);
   });
 
-  it("leaves the typeof-string check only in the shared predicate and allowlist", () => {
+  it("leaves the typeof-string check only in the shared predicate", () => {
     expect(offendersOf(files)).toEqual([]);
   }, 60_000);
 
@@ -121,6 +121,17 @@ describe("typeof-string single source", () => {
       stem => !files[stem] || stringChecks(files[stem]!) === 0,
     );
     expect(stale).toEqual([]);
+  });
+
+  it("keeps core/value/string a thin re-export shell with no raw check", () => {
+    // The core-facing name must forward the three predicates and never spell
+    // the check itself; the single implementation stays in platform/string.
+    expect(stringChecks(files[SHELL]!)).toBe(0);
+    for (const name of PREDICATES) {
+      expect(files[SHELL]).toContain(name);
+    }
+    expect(files[SHELL]).toContain("#platform/string.js");
+    expect(files[CANONICAL]).toContain('typeof value === "string"');
   });
 
   it("reports a restored check in a real module (injection RED)", () => {

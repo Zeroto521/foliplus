@@ -214,7 +214,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/scan/extract.ts",
-    nearLine: 180,
+    nearLine: 178,
     lineAnchor: 'm.warnDeclaration("layer", m.state.declaredLayer);',
     contextAnchor: 'm.warnDeclaration("layer", m.state.declaredLayer);',
     reason:
@@ -222,7 +222,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/scan/extract.ts",
-    nearLine: 234,
+    nearLine: 232,
     lineAnchor:
       'const warnDeclaration = (m: HeatmapManager, kind: "layer" | "field", name: string) => {',
     contextAnchor:
@@ -879,7 +879,9 @@ describe("node-record membership tests use own keys", () => {
   // TS files. The pin is recomputed from the guard's own walk; no main hunk is
   // reverted.
   // core/value/string.ts (the one string gate) adds one module: 486.
-  const PRODUCTION_FILES = 486;
+  // The string gate moved to platform/string.ts (one implementation,
+  // core/value/string.ts is a thin re-export) adds one module: 487.
+  const PRODUCTION_FILES = 487;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact
