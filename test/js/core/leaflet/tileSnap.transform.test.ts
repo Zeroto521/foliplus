@@ -10,7 +10,7 @@ import {
   setRatio,
   stubSnapFrame,
 } from "./tileSnap.fixture.js";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureTileSnap } from "#core/leaflet/index.js";
 
 beforeEach(stubSnapFrame);
@@ -306,6 +306,36 @@ describe("ensureTileSnap: own transforms", () => {
     expect(elements[0].style.marginLeft).toBe("");
     expect(elements[0].style.marginTop).toBe("");
     expect(elements[0].style.clipPath).toBe("");
+  });
+
+  it("leaves malformed matrix and translate3d transforms at native geometry", () => {
+    setRatio(2.2);
+    const { map, elements, settle } = makeMap([makeTile(10, 20), makeTile(10, 20)]);
+    // jsdom rejects malformed inline transform values, so feed them through
+    // the computed style the parser reads: a matrix() with five components and
+    // a translate3d() with a non-numeric component must be rejected, not
+    // rewritten or resized.
+    const malformed = ["matrix(1, 0, 0, 1, 10)", "translate3d(10px, auto, 0)"];
+    const real = window.getComputedStyle;
+    vi.spyOn(window, "getComputedStyle").mockImplementation((el: Element) => {
+      const base = real.call(window, el);
+      const index = elements.indexOf(el as HTMLDivElement);
+      if (index === -1) return base;
+      return {
+        transform: malformed[index],
+        transformOrigin: base.transformOrigin,
+      } as CSSStyleDeclaration;
+    });
+    ensureTileSnap(map);
+    settle();
+
+    for (const el of elements) {
+      expect(el.style.transform).toMatch(/^translate3d\(/);
+      expect(el.style.marginLeft).toBe("");
+      expect(el.style.marginTop).toBe("");
+      expect(el.style.clipPath).toBe("");
+      expect(el.style.width).toBe("256px");
+    }
   });
 
   it("leaves rotateX and rotateY matrix3d transforms at native geometry", () => {
