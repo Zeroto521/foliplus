@@ -48,10 +48,9 @@ import {
   type FeatureCarrier,
   isFiniteNumber,
   isInternalProperty,
-  isNonEmptyString,
-  isString,
 } from "#core/value/index.js";
 import { ownDict } from "#platform/protoSafe.js";
+import { isNonEmptyString, isString } from "#platform/string.js";
 
 /** One feature leaf's normalized attribute bag. number + string + boolean
  *  (boolean is stored raw — never stringified, so bool true and string

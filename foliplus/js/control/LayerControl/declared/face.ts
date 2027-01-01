@@ -31,8 +31,9 @@
 import { DECLARED_KEY, type DeclaredKey } from "./const.js";
 import { type RejectFn, readDeclaredKey } from "./key.js";
 import { trimDeclaredString } from "./trim.js";
+import { isString } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
-import { asObject } from "#platform/object.js";
+import { asObject, isObjectLike } from "#platform/object.js";
 
 /** The declared icon face after normalisation (canonical camelCase keys, only
  *  the sub-keys the author actually declared). */
@@ -71,7 +72,7 @@ const ICON_FACE_KEYS: Readonly<Record<string, FaceKeySpec>> = {
       // normaliser strips the author's string first, so " star " is the same
       // declared glyph there. Storing the raw padded string here would make
       // the glyph lookup miss a name the declaration guide calls accepted.
-      const glyph = typeof raw === "string" ? trimDeclaredString(raw) : null;
+      const glyph = isString(raw) ? trimDeclaredString(raw) : null;
       return glyph !== null && glyph !== ""
         ? { ok: true, value: glyph }
         : {
@@ -87,8 +88,8 @@ const ICON_FACE_KEYS: Readonly<Record<string, FaceKeySpec>> = {
       // before its hex regex, so a padded "#ff0000" is accepted there. Both
       // sides must accept the same spelling and store the same expanded
       // lowercase hex, or one stack paints a color the other rejects.
-      const color = typeof raw === "string" ? trimDeclaredString(raw) : raw;
-      return typeof color === "string" && isHexColor(color)
+      const color = isString(raw) ? trimDeclaredString(raw) : raw;
+      return isString(color) && isHexColor(color)
         ? { ok: true, value: normalizeHexColor(color).toLowerCase() }
         : {
             ok: false,
@@ -260,7 +261,7 @@ const readDeclaredIcon = (
   layerId?: string,
   warn?: (message: string) => void,
 ): { declared?: DeclaredIconFace; invalid: string[] } =>
-  typeof layer === "object" && layer !== null
+  isObjectLike(layer)
     ? readDeclaredKey<DeclaredIconFace, string>(
         layer,
         layerId,
@@ -277,7 +278,7 @@ const readDeclaredMarker = (
   layerId?: string,
   warn?: (message: string) => void,
 ): { declared?: DeclaredMarkerFace; invalid: string[] } =>
-  typeof layer === "object" && layer !== null
+  isObjectLike(layer)
     ? readDeclaredKey<DeclaredMarkerFace, string>(
         layer,
         layerId,

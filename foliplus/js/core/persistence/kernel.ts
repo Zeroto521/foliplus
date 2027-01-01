@@ -16,6 +16,7 @@ import {
 import {
   type DomainSnapshot,
   type RecordState,
+  assertOwnershipConsistent,
   conflictingPath,
   createRecordState,
   deleteRecordState,
@@ -259,6 +260,7 @@ class PersistenceKernel {
       }
       state.isPresent = presentBefore;
       restoreOwnership(state, ownershipBefore);
+      assertOwnershipConsistent(state);
     };
     const reject = (error: unknown): false => {
       state.isInTransaction = false;

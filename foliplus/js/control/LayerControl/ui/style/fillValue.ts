@@ -46,6 +46,8 @@ import {
 import { dom } from "#platform/dom.js";
 import { dropdownSurface } from "#platform/fullscreen.js";
 import { createLogger } from "#platform/log.js";
+import { clamp } from "#platform/math.js";
+import { isObjectLike } from "#platform/object.js";
 import {
   bindLiveNumber,
   buildClassesRow,
@@ -166,7 +168,7 @@ const persistedValue = (value: ValueConfig): ValueConfig =>
         kind: VALUE_KIND.NUMERIC,
         field: value.field,
         method: value.method,
-        classes: Math.min(CLASS_COUNT.MAX, Math.max(CLASS_COUNT.MIN, value.classes)),
+        classes: clamp(value.classes, CLASS_COUNT.MIN, CLASS_COUNT.MAX),
         scheme: value.scheme,
       };
 
@@ -305,7 +307,7 @@ const declaredFillRecord = (ui: LayerUI, layerId: string) => {
  *  record is re-read once per content change so a late field can be typed. */
 const revalidateDeclaredFill = (ui: LayerUI, layerId: string): void => {
   const layer = ui.c.layerRegistry.get(layerId)?.layer ?? ui.c.findLayer(layerId);
-  if (layer === null || typeof layer !== "object") return;
+  if (!isObjectLike(layer)) return;
   forgetInferredKind(layer);
   forgetDeclaredKey(layer, DECLARED_KEY.FILL);
 };

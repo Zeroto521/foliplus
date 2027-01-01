@@ -26,6 +26,8 @@
 // predicate the walk functions use to decide whether a node is a group.
 import * as CONST from "../const.js";
 import { internalLayers, isGroupLike } from "#core/leafletAdapter.js";
+import { clamp } from "#platform/math.js";
+import { isObjectLike } from "#platform/object.js";
 
 type UnknownLayer = L.Layer | unknown;
 
@@ -78,7 +80,7 @@ const normalizeDepth = (maxDepth: number): number => {
   if (!Number.isFinite(maxDepth)) {
     return maxDepth > 0 ? DEFAULT_MAX_DEPTH : 0;
   }
-  return Math.max(0, Math.min(DEFAULT_MAX_DEPTH, Math.floor(maxDepth)));
+  return clamp(Math.floor(maxDepth), 0, DEFAULT_MAX_DEPTH);
 };
 
 /** A node's descendants up to `maxDepth` generations, in pre-order.
@@ -98,17 +100,12 @@ const childrenOf = (node: UnknownLayer, maxDepth = 1): L.Layer[] => {
   const collect = (current: UnknownLayer, depth: number): void => {
     const kids = directChildren(current);
     if (kids.length === 0) return;
-    const isObject = typeof current === "object" && current !== null;
+    const isObject = isObjectLike(current);
     if (isObject) ancestors.add(current as object);
     try {
       for (const kid of kids) {
         out.push(kid);
-        if (
-          depth < limit &&
-          typeof kid === "object" &&
-          kid !== null &&
-          !ancestors.has(kid as object)
-        ) {
+        if (depth < limit && isObjectLike(kid) && !ancestors.has(kid as object)) {
           collect(kid, depth + 1);
         }
       }

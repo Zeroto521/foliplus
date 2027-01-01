@@ -11,6 +11,8 @@
 import { walkLeaf } from "../layer/runtime/walkLeaf.js";
 import { isFiniteNumber } from "./finite.js";
 import { VALUE_KIND, type ValueKind } from "./valueKind.js";
+import { isObjectLike } from "#platform/object.js";
+import { isNonEmptyString } from "#platform/string.js";
 
 /** A leaf-like object: the feature bag Leaflet's GeoJSON layers carry. */
 type FeatureCarrier = { feature?: { properties?: Record<string, unknown> } };
@@ -55,8 +57,7 @@ const numericPropertiesKeys = (layer: L.Layer): string[] => {
  *  classification's input even when the user wants to color by it. The
  *  value-based fill therefore never offers a number column to the category
  *  mode — it is already the numeric mode's input. */
-const isCategoryValue = (value: unknown): value is string =>
-  typeof value === "string" && value.length > 0;
+const isCategoryValue = (value: unknown): value is string => isNonEmptyString(value);
 
 /** Whether a property key is folium/geopandas internal bookkeeping rather than
  *  business data the user should see.
@@ -127,7 +128,7 @@ const INFER_SAMPLE_CAP = 64;
 const valueKindOf = (value: unknown): ValueKind | undefined => {
   if (isFiniteNumber(value)) return VALUE_KIND.NUMERIC;
   if (typeof value === "boolean") return VALUE_KIND.CATEGORY;
-  if (typeof value === "string" && value.length > 0) return VALUE_KIND.CATEGORY;
+  if (isNonEmptyString(value)) return VALUE_KIND.CATEGORY;
   return undefined;
 };
 
@@ -154,7 +155,7 @@ const inferredKindCache = new WeakMap<object, Map<string, InferredFieldKind>>();
  *  @param field the property name to read under `feature.properties`.
  */
 const inferFieldKind = (layer: unknown, field: string): InferredFieldKind => {
-  if (layer === null || typeof layer !== "object") return "empty";
+  if (!isObjectLike(layer)) return "empty";
   const byField = inferredKindCache.get(layer as object);
   if (byField?.has(field)) return byField.get(field)!;
   let kind: InferredFieldKind | undefined;

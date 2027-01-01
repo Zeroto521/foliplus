@@ -4,6 +4,7 @@ import type { HeatmapManager } from "../manager/index.js";
 import type { HeatmapPoint, SelectedPoint } from "../type.js";
 import { readFeatureField } from "./data.js";
 import { LAYER_KIND, isLeafKind, snapshotFromFeatures } from "#core/layer/index.js";
+import { isFiniteNumber } from "#core/value/index.js";
 
 // HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.
 
@@ -11,10 +12,7 @@ const finitePoint = (pt: {
   lat?: number;
   lng?: number;
 }): pt is { lat: number; lng: number } =>
-  typeof pt.lat === "number" &&
-  typeof pt.lng === "number" &&
-  Number.isFinite(pt.lat) &&
-  Number.isFinite(pt.lng);
+  isFiniteNumber(pt.lat) && isFiniteNumber(pt.lng);
 
 const scanMapLayers = (m: HeatmapManager) => {
   m.pointLayers = [];

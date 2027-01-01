@@ -3,6 +3,8 @@
 // hex-classification, and by LayerControl's value-based fill once that
 // lands; the string protocol is stable so both sides stay in lockstep.
 import { createLogger } from "#platform/log.js";
+import { clamp } from "#platform/math.js";
+import { isString } from "#platform/string.js";
 
 const log = createLogger("classify");
 
@@ -50,7 +52,7 @@ const CLASSIFY_METHODS: readonly string[] = METHOD_ORDER;
  *  and accepting either would let a record claim one algorithm while the
  *  classifier runs another. */
 const isClassifyMethod = (value: unknown): value is ClassifyMethod =>
-  typeof value === "string" && CLASSIFY_METHODS.includes(value);
+  isString(value) && CLASSIFY_METHODS.includes(value);
 
 /** The two methods that read the `simple-statistics` CDN global. `equal` and
  *  `heads` are pure arithmetic, so a page that never loaded the script can
@@ -118,7 +120,7 @@ const computeBreaks = (
   // asking for two classes must build two. Forcing three made the request a
   // different request, and one the caller's color scale did not match,
   // since the scale asks for exactly the class count it was handed.
-  numClasses = Math.max(2, Math.min(numClasses, n));
+  numClasses = clamp(n, 2, numClasses);
 
   const lo = sorted[0];
   const hi = sorted[n - 1];

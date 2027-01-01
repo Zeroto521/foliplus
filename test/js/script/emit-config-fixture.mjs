@@ -200,7 +200,7 @@ const main = async (o = opts) => {
   writeFileSync(o.out, text, "utf-8");
 };
 
-export { PRETTIER_OPTIONS, buildConfigFixture, formatValue, main, resolveSchemaJson };
+export { buildConfigFixture, formatValue, main, resolveSchemaJson };
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   await main();

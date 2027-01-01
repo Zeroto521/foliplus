@@ -2,6 +2,8 @@
 // normalizers and the provider identity key).
 import type { SuggestItem } from "./type.js";
 import { createLogger } from "#platform/log.js";
+import { isObjectLike } from "#platform/object.js";
+import { isString } from "#platform/string.js";
 
 const log = createLogger("geocode");
 
@@ -96,13 +98,12 @@ const toItems = (value: unknown): SuggestItem[] => {
   if (!Array.isArray(value)) return [];
   return value.filter(
     (v): v is SuggestItem =>
-      v != null &&
-      typeof v === "object" &&
+      isObjectLike(v) &&
       Object.hasOwn(v, "lng") &&
       Object.hasOwn(v, "lat") &&
       Object.hasOwn(v, "displayName") &&
-      !Number.isNaN(parseFloat(v.lng as string)) &&
-      !Number.isNaN(parseFloat(v.lat as string)),
+      !Number.isNaN(parseFloat((v as { lng?: unknown }).lng as string)) &&
+      !Number.isNaN(parseFloat((v as { lat?: unknown }).lat as string)),
   );
 };
 
@@ -128,7 +129,7 @@ const featuresToItems = (
     out.push({
       lng: String(coords[0]),
       lat: String(coords[1]),
-      name: typeof props.name === "string" ? props.name : undefined,
+      name: isString(props.name) ? props.name : undefined,
       displayName: displayNameOf(props),
     });
   }

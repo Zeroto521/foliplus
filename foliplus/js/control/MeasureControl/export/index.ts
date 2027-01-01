@@ -14,6 +14,7 @@ import { MODE_MAP } from "../mode/index.js";
 import type { ExportDataFormat } from "../type.js";
 import type { ControlEnv } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
+import { isString } from "#core/value/index.js";
 import { download } from "#platform/download.js";
 import { formatCoord } from "#platform/format.js";
 
@@ -197,8 +198,7 @@ const EXPORT_FORMAT_META: Record<ExportDataFormat, ExportFormatSpec> = {
  * `MeasureControl` rejects anything outside `EXPORT_FORMAT`, so this only
  * guards misconfiguration. */
 const resolveExportFormat = (raw: unknown): ExportDataFormat =>
-  typeof raw === "string" &&
-  Object.prototype.hasOwnProperty.call(EXPORT_FORMAT_META, raw)
+  isString(raw) && Object.prototype.hasOwnProperty.call(EXPORT_FORMAT_META, raw)
     ? (raw as ExportDataFormat)
     : CONST.DEFAULT_EXPORT_FORMAT;
 

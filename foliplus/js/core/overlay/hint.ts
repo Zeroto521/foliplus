@@ -19,6 +19,8 @@ import { type FinalizeStep, finalize } from "#platform/finalize.js";
 import { fullscreenSurface, onFullscreenSurfaceChange } from "#platform/fullscreen.js";
 import { ICON_LOADING } from "#platform/icon.js";
 import { createLogger } from "#platform/log.js";
+import { isObjectLike } from "#platform/object.js";
+import { isNonEmptyString, isString } from "#platform/string.js";
 import { createTimers } from "#platform/timer.js";
 import type { Timers } from "#platform/type.js";
 
@@ -370,17 +372,12 @@ class HintManager {
  *  `parseSvg` inside `registerHintIcon`. */
 const validatedHintApi = (mgr: HintManager): HintApi => ({
   set(key, slot, text, opts) {
-    if (
-      typeof key !== "string" ||
-      key.length === 0 ||
-      typeof slot !== "string" ||
-      typeof text !== "string"
-    ) {
+    if (!isString(key) || key.length === 0 || !isString(slot) || !isString(text)) {
       log.warn("hint.set ignored: key (non-empty) and slot/text must be strings");
       return;
     }
     if (opts !== undefined) {
-      if (typeof opts !== "object" || opts === null) {
+      if (!isObjectLike(opts)) {
         log.warn("hint.set ignored: opts must be an object");
         return;
       }
@@ -391,11 +388,7 @@ const validatedHintApi = (mgr: HintManager): HintApi => ({
           return;
         }
       }
-      if (
-        opts.icon !== undefined &&
-        opts.icon !== null &&
-        typeof opts.icon !== "string"
-      ) {
+      if (opts.icon !== undefined && opts.icon !== null && !isString(opts.icon)) {
         log.warn("hint.set ignored: icon must be a string or null");
         return;
       }
@@ -403,18 +396,14 @@ const validatedHintApi = (mgr: HintManager): HintApi => ({
     mgr.set(key, slot, text, opts);
   },
   clear(key, slot) {
-    if (
-      typeof key !== "string" ||
-      key.length === 0 ||
-      (slot !== undefined && typeof slot !== "string")
-    ) {
+    if (!isString(key) || key.length === 0 || (slot !== undefined && !isString(slot))) {
       log.warn("hint.clear ignored: key must be a non-empty string and slot a string");
       return;
     }
     mgr.clear(key, slot);
   },
   registerIcon(key, iconSvg) {
-    if (typeof key !== "string" || key.length === 0 || typeof iconSvg !== "string") {
+    if (!isNonEmptyString(key) || !isString(iconSvg)) {
       log.warn("hint.registerIcon ignored: key and SVG must be strings");
       return;
     }

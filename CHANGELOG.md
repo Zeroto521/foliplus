@@ -237,6 +237,7 @@
 - `core/controlIdentity`: the handle `registerOwner` returns releases its registration with `dispose()` instead of `release()`, so one lifecycle vocabulary covers a handle everywhere (**Breaking** for code that called `OwnerHandle.release()`; the handle shape is otherwise unchanged and disposal stays idempotent) ([#2632](https://github.com/Zeroto521/foliplus/pull/2632))
 - Map tiles: a fractionally scaled map no longer shows a one-device-pixel light (or dark) line on tile boundaries — tiles composite normally instead of with Leaflet's additive `plus-lighter` blend, tile boxes are snapped to the device-pixel grid after the map settles, and each tile's box is grown past every edge and clipped back to its snapped box so boundary pixels are fully covered without overlapping neighbours ([#2685](https://github.com/Zeroto521/foliplus/pull/2685))
 - `core/lifecycle`: the mixed-build compatibility guard reads the runtime's `runtimeFingerprint` field again, so a component bundle built against a different shared runtime reports the mismatch once through `console.warn` and the diagnostic hook instead of silently returning on the field name that #2632 renamed ([#2686](https://github.com/Zeroto521/foliplus/pull/2686))
+- `LayerControl`: resetting a layer's filter disposes of its generic filter host and the next model read re-registers it, so the filter panel and row view recover their fields, `isFiltered` state and counts instead of staying empty ([#2690](https://github.com/Zeroto521/foliplus/pull/2690))
 
 ## [v0.4.1] (2026-10-18)
 

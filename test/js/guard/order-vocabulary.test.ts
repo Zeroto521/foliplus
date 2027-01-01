@@ -214,7 +214,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/scan/extract.ts",
-    nearLine: 180,
+    nearLine: 178,
     lineAnchor: 'm.warnDeclaration("layer", m.state.declaredLayer);',
     contextAnchor: 'm.warnDeclaration("layer", m.state.declaredLayer);',
     reason:
@@ -222,7 +222,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/scan/extract.ts",
-    nearLine: 234,
+    nearLine: 232,
     lineAnchor:
       'const warnDeclaration = (m: HeatmapManager, kind: "layer" | "field", name: string) => {',
     contextAnchor:
@@ -878,9 +878,11 @@ describe("node-record membership tests use own keys", () => {
   // branch adds core/event/origin.ts, so the merged tree measures 485 production
   // TS files. The pin is recomputed from the guard's own walk; no main hunk is
   // reverted.
-  // core/value/string.ts (the one string gate) adds one module: 486;
-  // core/leaflet/tileSnap.ts (the device-grid tile snap) adds one: 487;
-  // core/leaflet/tileSnapClassName.ts (the snap class owner) adds one: 488.
+  // The string gate lives in platform/string.ts (core/value/string.ts removed,
+  // re-exported directly by the value barrel) and clamp moved from ui/math.ts
+  // to platform/math.ts, so the two moves net zero; main's
+  // core/leaflet/tileSnap.ts and core/leaflet/tileSnapClassName.ts are the two
+  // modules that bring the merged tree to 488 production TS files.
   const PRODUCTION_FILES = 488;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };

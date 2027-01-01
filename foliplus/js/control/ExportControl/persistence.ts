@@ -17,8 +17,9 @@ import {
   type DomainHandle,
   persistenceKernelOf,
 } from "#core/persistence/index.js";
+import { isFiniteNumber } from "#core/value/index.js";
 import { createScopedTranslator } from "#platform/locale.js";
-import { asObject } from "#platform/object.js";
+import { asObject, isObjectLike } from "#platform/object.js";
 import { nextFrame } from "#platform/throttle.js";
 import type { MapLike } from "#platform/type.js";
 
@@ -39,10 +40,9 @@ const asBounds = (raw: unknown): SavedBounds | undefined => {
   if (bounds === null) return undefined;
   const { nw, se } = bounds as { nw?: unknown; se?: unknown };
   const corner = (value: unknown): LatLngPoint | undefined => {
-    if (value === null || typeof value !== "object") return undefined;
+    if (!isObjectLike(value)) return undefined;
     const { lat, lng } = value as { lat?: unknown; lng?: unknown };
-    if (typeof lat !== "number" || typeof lng !== "number") return undefined;
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return undefined;
+    if (!isFiniteNumber(lat) || !isFiniteNumber(lng)) return undefined;
     return { lat, lng };
   };
   const nwPoint = corner(nw);

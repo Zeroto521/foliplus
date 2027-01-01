@@ -44,6 +44,7 @@ import {
   getLayerAlpha,
   setLayerAlpha,
 } from "#core/layer/index.js";
+import { isFiniteNumber } from "#core/value/index.js";
 
 /** Lazy-cached per-layer read for the multiplier-write family: freeze an
  *  author-declared value on first access, never re-read.
@@ -107,7 +108,7 @@ const authorOpacityBaseOf = (layer: L.Layer): number =>
 const authorZoomBounds = new WeakMap<L.Layer, [number, number]>();
 
 const finiteOr = (v: number | undefined, fallback: number): number =>
-  typeof v === "number" && Number.isFinite(v) ? v : fallback;
+  isFiniteNumber(v) ? v : fallback;
 
 /** Snapshot the layer's declared zoom bounds on first access. Callers must
  *  call this before any write to `options.minZoom/maxZoom`, so the value

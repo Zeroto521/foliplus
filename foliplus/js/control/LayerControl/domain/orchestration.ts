@@ -42,6 +42,7 @@ import {
   zFor,
 } from "#core/layer/index.js";
 import { attributionEntries, refreshAttributions } from "#core/leafletAdapter.js";
+import { isString } from "#core/value/index.js";
 import { finalizeEach } from "#platform/finalize.js";
 
 /** The pane specs a surface is declared with: the registry entry's own, plus
@@ -119,12 +120,11 @@ class LayerOrchestration {
   }
 
   findLayer(idOrInfo: string | LayerRecord): L.Layer | null {
-    const layerInfo =
-      typeof idOrInfo === "string" ? this.layerRegistry.get(idOrInfo) : idOrInfo;
+    const layerInfo = isString(idOrInfo) ? this.layerRegistry.get(idOrInfo) : idOrInfo;
     if (layerInfo?.layer) return layerInfo.layer;
     return findLayerUtil(
       this.map,
-      typeof idOrInfo === "string" ? idOrInfo : (layerInfo?.id ?? ""),
+      isString(idOrInfo) ? idOrInfo : (layerInfo?.id ?? ""),
     );
   }
 

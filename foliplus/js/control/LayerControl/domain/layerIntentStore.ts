@@ -26,6 +26,7 @@ import {
   type LoadSource,
   type PersistedLayerState,
 } from "#core/layer/index.js";
+import { isString } from "#core/value/index.js";
 
 const isOverrideKey = (key: IntentKey): key is LayerOverride =>
   Object.prototype.hasOwnProperty.call(STYLE_KEYS, key);
@@ -67,7 +68,7 @@ class LayerIntentStore {
    *  for string intent axes; readers must not re-spell the `typeof` test. */
   getString<K extends IntentKey>(id: string, key: K): string | undefined {
     const value: unknown = this.rows.get(id)?.intent[key];
-    return typeof value === "string" ? value : undefined;
+    return isString(value) ? value : undefined;
   }
 
   /** Typed number-axis read: the stored value when it is a number
@@ -109,7 +110,7 @@ class LayerIntentStore {
   nameEntries(): [string, string][] {
     const out: [string, string][] = [];
     for (const [id, row] of this.rows) {
-      if (typeof row.intent.name === "string") {
+      if (isString(row.intent.name)) {
         out.push([id, row.intent.name]);
       }
     }

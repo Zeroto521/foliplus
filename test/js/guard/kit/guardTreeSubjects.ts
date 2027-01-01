@@ -19,7 +19,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "codecov-config-single-source":
     "the codecov thresholds have one source; a fallback constant would be a second place that can disagree",
   "budget-single-source":
-    "bundle/test-size/module-size/perf budgets have one table (script/budget.json); every entry has a consumer that still reads it, and a stale entry fails",
+    "bundle/test-size/module-size/perf budgets have one table (script/budget.json); every entry has a consumer that still reads it and compares through the budget reference rather than a threshold literal, and a stale entry or stale literal allowance fails",
   "visibility-aggregate-single-call":
     "the role table has one filler (refreshAggregates) and one predicate call site",
   "layerapi-sunset":
@@ -215,8 +215,10 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "ARIA state contracts have one writer; consumers cannot set their own",
   "effect-handler-table":
     "the apply side-effect handlers stay in one static, ordered table; apply.ts never calls a port directly or resolves twice",
+  "clamp-single-source":
+    "the clamp composite (Math.max/min wrapping the opposite Math.min/max) has one home in platform/math clamp; any raw composite anywhere in foliplus/js is RED except the exact allowlist (core/layer/resolve/dimension/zoomRange.ts dynamic bounds, PR #2690 write-scope originalColor)",
   "finite-predicate-single-source":
-    "the finite-number gate (typeof number && Number.isFinite) has one definition in core/value/finite; no second copy or local binding, every consumer imports it",
+    "the finite-number gate (typeof number && Number.isFinite) has one definition in core/value/finite; no second copy or local binding anywhere in foliplus/js except the exact tier-blocked allowlist (ui/slider/index.ts), every consumer imports it",
   "file-header":
     "the canonical file header stays on every registered module, every script/ tool and every control/ module",
   "crs-conversion-boundary":
@@ -285,8 +287,10 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "nested row facts stay declared and emitted by the real rail projection, not hand-copied into consumers",
   "twin-literal-sync":
     "every cross-language twin literal is pinned from one subjects table with its extras",
+  "typeof-object-single-source":
+    'the typeof-object check has one home in platform/object (isObjectLike for a non-null object, asObject for a plain record); a raw `typeof x === "object"` anywhere in foliplus/js is a second answer and is RED, except the exact PR #2690 write-scope allowlist (core/persistence/record.ts, core/persistence/kernel.ts, core/layer/runtime/filterRuntime.ts)',
   "typeof-string-single-source":
-    'the typeof-string gate has one home in core/value/string (isString / isNonEmptyString / isNonBlankString); a raw `typeof x === "string"` in core/layer is a second answer and is RED, with a zero allowlist',
+    'the typeof-string gate has one implementation in platform/string (isString / isNonEmptyString / isNonBlankString), re-exported directly by core/value/index; a raw `typeof x === "string"` anywhere in foliplus/js is a second answer and is RED, with a zero allowlist',
   "selected-class-guard": "the selected-class spelling has one owner per widget",
   "select-write-single-source":
     "programmatic select writes and change dispatch go through one ui helper, never a hand-rolled copy in a control",

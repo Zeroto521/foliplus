@@ -21,7 +21,9 @@ import type {
   LayerFilterModel,
 } from "../model/type.js";
 import type { LayerSnapshot } from "../snapshot.js";
-import { isFiniteNumber, isString } from "#core/value/index.js";
+import { isFiniteNumber } from "#core/value/index.js";
+import { clamp } from "#platform/math.js";
+import { isString } from "#platform/string.js";
 
 /** The panel-facing label of a boolean enum value. The snapshot's option list
  *  and both evaluators spell a boolean through this one function, so a filter
@@ -253,8 +255,8 @@ const normalizeFilter = (
   }
   if (filter.op !== FILTER_OP.BETWEEN || !filter.range) return filter;
   const [lo0, hi0] = bounds;
-  const lo = Math.max(lo0, Math.min(hi0, filter.range[0]));
-  const hi = Math.max(lo0, Math.min(hi0, filter.range[1]));
+  const lo = clamp(filter.range[0], lo0, hi0);
+  const hi = clamp(filter.range[1], lo0, hi0);
   if (lo === lo0 && hi === hi0) return undefined;
   return { ...filter, range: [lo, hi] as [number, number] };
 };

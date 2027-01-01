@@ -5,8 +5,9 @@
 // own storage key, its own ownership flag and its own reset path, so adding a
 // surface meant re-wiring persistence by hand. This module is the single
 // runtime home for that state: one host registry, one declaration table and one
-// write funnel. It does NOT persist. The injected adapter reads and writes
-// LayerDoc.layers[id].filter[source], so the layer document is the only persisted intent record.
+// write funnel. It does NOT persist: a controller binds an adapter that reads
+// and writes LayerDoc.layers[id].filter[source], so the layer document is the
+// only persisted intent record.
 //
 // A surface registers the variant bits it owns — how to normalize a candidate
 // into its domain, where to write the committed filter (the carrier), and the
@@ -85,19 +86,6 @@ interface HostEntry {
   readonly host: FilterSourceHost;
   dispose?: () => void;
 }
-
-/** A plain in-memory adapter. The store is created with one, but it only seeds
- *  the standalone session: from then on the session owns the record and this
- *  adapter is neither read nor written. Never writes storage. */
-const memoryAdapter = (): FilterStoreAdapter => {
-  let record: FilterRecord | undefined;
-  return {
-    read: () => record,
-    write: next => {
-      record = next;
-    },
-  };
-};
 
 /** Overlay the records of a transient in-memory stand-in onto the adapter a
  *  controller just bound. Per-source slots are keyed by layer and namespace, so
@@ -200,13 +188,7 @@ const reconcileRecords = (
   return { record: merged, write: true };
 };
 
-const createFilterStore = (
-  map: { getContainer: () => { id: string } },
-  adapter: FilterStoreAdapter,
-): FilterStore => {
-  // The map is part of the store's narrow host contract but the carrier is
-  // now the layer record, so this factory no longer reads the public id.
-  void map;
+const createFilterStore = (seed?: FilterRecord): FilterStore => {
   /** layerId -> source -> registration. Nested maps, not a separator-joined
    *  string: two caller-supplied ids can never collide, and walking one
    *  layer's hosts is a lookup instead of a prefix scan. One registry serves
@@ -220,8 +202,10 @@ const createFilterStore = (
    *  one's persistence. */
   const adapterStack: FilterStoreAdapter[] = [];
   /** The standalone record and its overlay. A bound controller's document is
-   *  the working copy while bound; this is the working copy while standalone. */
-  const session: Session = newSession(adapter.read());
+   *  the working copy while bound; this is the working copy while standalone.
+   *  `seed` is the one initial working record: from then on the session owns
+   *  it and nothing reads or writes it back. */
+  const session: Session = newSession(seed);
 
   const currentAdapter = (): FilterStoreAdapter | undefined =>
     adapterStack[adapterStack.length - 1];
@@ -614,5 +598,5 @@ const createFilterStore = (
  *  adapter is rebound to the owning controller's layer document on each
  *  construction so multi-instance pages stay isolated. Per-map ownership and
  *  the public LayerApi filter face live in filterRuntime.ts. */
-export { createFilterStore, FilterHostFailure, memoryAdapter };
+export { createFilterStore, FilterHostFailure };
 export type { FilterSourceHost, FilterStore };

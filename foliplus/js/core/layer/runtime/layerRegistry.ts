@@ -13,8 +13,8 @@ import { isGroupLayer } from "./traverse.js";
 import type { RegisterLayerOptions } from "./type.js";
 import { walkTree } from "./walkLeaf.js";
 import { safeSvg } from "#core/sanitize.js";
-import { isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
+import { isString } from "#platform/string.js";
 
 // Mutating methods blocked on the read-only view.
 const log = createLogger("LayerRegistry");

@@ -16,7 +16,6 @@
 import { ariaBool } from "../aria.js";
 import { SLIDER_CLASS, type SliderClass } from "../className/slider.js";
 import { KEY } from "../key.js";
-import { clamp } from "../math.js";
 import type { SliderCurrent, SliderMark, SliderOptions, SliderValue } from "../type.js";
 import {
   destroyParkedBubble,
@@ -30,6 +29,7 @@ import { dom } from "#platform/dom.js";
 import { finalize } from "#platform/finalize.js";
 import { onGestureRetire } from "#platform/gesture.js";
 import { createLogger } from "#platform/log.js";
+import { clamp } from "#platform/math.js";
 
 const log = createLogger("slider");
 
