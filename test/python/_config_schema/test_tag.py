@@ -37,6 +37,7 @@ from foliplus._config_schema import (
     tag_vocabulary,
     validate_shape,
 )
+from foliplus._config_schema.tag import FOREIGN_TAGS, IMPORTS
 
 from .helper import (
     CONTROL_CLASSES,
@@ -156,8 +157,6 @@ class TestShapeTag:
         # The full tag → TS render table, the import table and the foreign tag
         # list are exported too: the JS generator keeps no copy of any of them,
         # so a new tag or a changed import is a single Python-side edit.
-        from foliplus._config_schema.tag import FOREIGN_TAGS, IMPORTS
-
         vocab = tag_vocabulary()
         assert vocab["renders"] == {m.value: m.ts for m in ShapeTag}
         assert list(vocab["renders"]) == [m.value for m in ShapeTag]
