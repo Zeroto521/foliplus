@@ -134,7 +134,7 @@ class CircleMode extends PreviewMode {
     const onMapClick = (event: L.LeafletMouseEvent) => {
       if (
         isFinalizing ||
-        this.manager.currentMode !== this.type ||
+        this.mgr.currentMode !== this.type ||
         (phase !== 0 && phase !== 1)
       ) {
         return;
@@ -167,12 +167,12 @@ class CircleMode extends PreviewMode {
         lastFinishTime = Date.now();
         const savedCenter = center;
         this.cleanup();
-        this.manager.clearActiveMode();
+        this.mgr.clearActiveMode();
         isFinalizing = true;
         // The completion is the manager's timer: a control torn down inside the
         // delay disposes the owner, so the circle is never added to a map the
         // manager no longer owns.
-        this.manager.timers.timeout(
+        this.mgr.timers.timeout(
           "circle-finalize",
           () => {
             finishCircle(savedCenter!, radius, event.latlng);
@@ -184,7 +184,7 @@ class CircleMode extends PreviewMode {
     };
 
     const onMouseMove = (event: L.LeafletMouseEvent) => {
-      if (phase !== 1 || !center || this.manager.currentMode !== this.type) return;
+      if (phase !== 1 || !center || this.mgr.currentMode !== this.type) return;
       const radius = Util.distance(center!, event.latlng);
 
       if (!previews.circle) {
@@ -236,7 +236,7 @@ class CircleMode extends PreviewMode {
 
     const onContext = (event: L.LeafletMouseEvent) => {
       stopEvent(event);
-      this.manager.clearActiveMode();
+      this.mgr.clearActiveMode();
     };
 
     const finishCircle = (
@@ -305,7 +305,7 @@ class CircleMode extends PreviewMode {
       );
 
       const circleId = this.nextMeasurementId();
-      this.manager.store.add({
+      this.mgr.store.add({
         id: circleId,
         type: this.type,
         center: { lng: centerLatLng.lng, lat: centerLatLng.lat },
@@ -314,7 +314,7 @@ class CircleMode extends PreviewMode {
         area: Math.PI * radius * radius,
       });
 
-      this.manager.registerItemLayers(circleId, [
+      this.mgr.registerItemLayers(circleId, [
         circle,
         radiusLine,
         radiusNode,
@@ -322,7 +322,7 @@ class CircleMode extends PreviewMode {
         delMarker,
         radiusLabel,
       ]);
-      attachCircleUi(this.manager, {
+      attachCircleUi(this.mgr, {
         layers: this.layers,
         circle: circle as L.Circle,
         radiusLine: radiusLine as L.Polyline,
@@ -332,7 +332,7 @@ class CircleMode extends PreviewMode {
         radiusLabel: radiusLabel as L.Marker,
         id: circleId,
         onDelete: () => {
-          this.manager.store.remove(circleId);
+          this.mgr.store.remove(circleId);
         },
         onEnd: () => {
           const c = circle as L.Circle;
@@ -340,7 +340,7 @@ class CircleMode extends PreviewMode {
           const newCenter = c.getLatLng();
           const target = n.getLatLng();
           const newR = c.getRadius();
-          this.manager.store.mutateAndPersist(circleId, m => {
+          this.mgr.store.mutateAndPersist(circleId, m => {
             m.center = { lng: newCenter.lng, lat: newCenter.lat };
             m.target = { lng: target.lng, lat: target.lat };
             m.radius = newR;

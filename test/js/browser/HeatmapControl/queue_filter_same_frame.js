@@ -1,7 +1,7 @@
 values => {
   // Two capability writes in one frame, then a read BEFORE the frame fires.
   // The queued write must not be visible yet: the public setter stays sync.
-  const m = window.__heatmapCtrl.manager;
+  const m = window.__heatmapCtrl.mgr;
   const source = m.selectedLayerId;
   const setter = m.queueFilter.bind(m);
   const atom = v => ({

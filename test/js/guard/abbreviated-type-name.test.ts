@@ -10,10 +10,13 @@
 // may not carry a field named opts, ctx, mgr, el or fn unless the exact
 // (name, file) pair is a reviewed exception. The exception table is exact,
 // non-empty, stale-checked and reason-gated; a live violation that is not
-// allowlisted is RED. The exceptions are two external Canvas contracts
-// (CanvasHandle.ctx, RenderContext.ctx) plus one structural keep
-// (ControlInstance.mgr, whose manager backing field already occupies the full
-// name and whose getter is a lazy non-null accessor).
+// allowlisted is RED. The three exceptions are the non-null manager accessors
+// named mgr by the framework convention (ControlInstance.mgr, MeasureMode.mgr
+// and HeatmapControlUI.mgr), each paired with its nullable manager backing
+// slot (mgr is the deliberate short name for the hot non-null handle;
+// parameters also use mgr). The exported Canvas context fields are spelled
+// context (CanvasHandle.context, RenderContext.context), so no ctx entry
+// remains.
 //
 // Scope: Rule A (type names) scans foliplus/js production sources plus
 // test/js TypeScript sources; Rule B (exported fields) scans production
@@ -58,28 +61,29 @@ type FieldAllowlistEntry = {
   readonly reason: string;
 };
 
-/** Reviewed exceptions: two external Canvas contracts plus one structural
- *  keep. An exact (name, file) pair, a reason of at least 20 characters and a
- *  stale check keep the table honest; every entry is a field the abbreviation
+/** Reviewed exceptions: the three non-null manager accessors named mgr by the
+ *  framework convention, each paired with its nullable manager backing slot.
+ *  An exact (name, file) pair, a reason of at least 20 characters and a stale
+ *  check keep the table honest; every entry is a field the abbreviation
  *  decision explicitly keeps. */
 const FIELD_ALLOWLIST: readonly FieldAllowlistEntry[] = [
-  {
-    name: "ctx",
-    file: "foliplus/js/core/layer/runtime/type.ts",
-    reason:
-      "CanvasHandle.ctx is the public LayerApi createCanvas handle field; it is an external Canvas contract and the 2026-12-27 public API naming audit kept the Canvas spelling ctx",
-  },
-  {
-    name: "ctx",
-    file: "foliplus/js/control/ExportControl/type.ts",
-    reason:
-      "RenderContext.ctx is the Canvas 2D rendering context contract of the export renderer; it is an external Canvas contract and keeps the CanvasHandle.ctx spelling",
-  },
   {
     name: "mgr",
     file: "foliplus/js/core/lifecycle/defineControl.ts",
     reason:
-      "ControlInstance.mgr is a structural keep: the nullable manager backing field already occupies the manager name, and mgr is its lazy non-null getter accessor",
+      "Non-null manager accessor named mgr by the framework convention, paired with the nullable manager backing slot (mgr is the deliberate short name for the hot non-null handle; parameters also use mgr)",
+  },
+  {
+    name: "mgr",
+    file: "foliplus/js/control/MeasureControl/mode/base.ts",
+    reason:
+      "Non-null manager accessor named mgr by the framework convention, paired with the nullable manager backing slot (mgr is the deliberate short name for the hot non-null handle; parameters also use mgr)",
+  },
+  {
+    name: "mgr",
+    file: "foliplus/js/control/HeatmapControl/ui/type.ts",
+    reason:
+      "Non-null manager accessor named mgr by the framework convention, paired with the nullable manager backing slot (mgr is the deliberate short name for the hot non-null handle; parameters also use mgr)",
   },
 ];
 
@@ -320,7 +324,7 @@ const allowlistProblems = (
   return problems;
 };
 
-describe("abbreviated type and exported field names", () => {
+describe("abbreviated type names and the mgr accessor convention", () => {
   const production = productionSources(ROOT);
   const testSources = new Map<string, string>();
   for (const absolute of walkProductionTs(resolve(ROOT, "test/js"))) {
@@ -348,7 +352,7 @@ describe("abbreviated type and exported field names", () => {
     expect(typeViolations).toEqual([]);
   });
 
-  it("keeps every exported abbreviated field on the exact allowlist", () => {
+  it("keeps every exported abbreviated field on the exact allowlist (mgr accessor convention)", () => {
     expect(FIELD_ALLOWLIST.length).toBeGreaterThan(0);
     expect(allowlistProblems(fieldViolations, FIELD_ALLOWLIST)).toEqual([]);
   });

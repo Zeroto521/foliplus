@@ -95,7 +95,7 @@ class TestMeasureControlSaveTiming:
         assert create_pos != -1, "createLocationMarker should exist"
         # Search for store.add within 200 chars BEFORE createLocationMarker
         search_start = max(0, create_pos - 200)
-        save_pos = html.find("this.manager.store.add(", search_start)
+        save_pos = html.find("this.mgr.store.add(", search_start)
         assert save_pos != -1, "store.add() should exist before createLocationMarker"
         gap = create_pos - save_pos
         assert gap < 200, (

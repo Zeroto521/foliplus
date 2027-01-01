@@ -248,7 +248,7 @@ class MarkerMode extends MeasureMode {
 
   /** Handle marker click. */
   handleMarkerClick(event: L.LeafletMouseEvent) {
-    if (this.manager.currentMode !== this.type) return;
+    if (this.mgr.currentMode !== this.type) return;
     const lngNum = event.latlng.lng;
     const latNum = event.latlng.lat;
 
@@ -268,7 +268,7 @@ class MarkerMode extends MeasureMode {
       lat: latNum,
       address: null,
     };
-    this.manager.store.add(measurement);
+    this.mgr.store.add(measurement);
 
     // createLocationMarker resolves the address async (popup + onAddress
     // callback) — no separate geocode call here to avoid a duplicate request.
@@ -286,25 +286,19 @@ class MarkerMode extends MeasureMode {
       null,
       this.layers.mainLayer,
       addr => {
-        this.manager.store.update(markerId, { address: addr });
+        this.mgr.store.update(markerId, { address: addr });
       },
     );
 
     // Bind delete + popup events BEFORE async geocode so the ✕ works even
     // while the address lookup is still in flight.
-    MarkerMode.commitMeasurement(
-      this.manager,
-      marker,
-      measurement,
-      event.latlng,
-      () => {
-        if (measurement.address !== null) {
-          marker.setPopupContent(
-            Util.buildPopup(this.manager, lngNum, latNum, measurement.address),
-          );
-        }
-      },
-    );
+    MarkerMode.commitMeasurement(this.mgr, marker, measurement, event.latlng, () => {
+      if (measurement.address !== null) {
+        marker.setPopupContent(
+          Util.buildPopup(this.mgr, lngNum, latNum, measurement.address),
+        );
+      }
+    });
   }
 
   /** GeoJSON feature for a marker — properties carry id and address. */

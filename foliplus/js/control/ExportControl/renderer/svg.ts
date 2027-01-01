@@ -13,7 +13,7 @@ const renderPaneSVG = async (
   rc: RenderContext,
   pane: HTMLElement,
 ): Promise<void> => {
-  const { ctx, rect, contRect, sw, sh } = rc;
+  const { context: ctx, rect, contRect, sw, sh } = rc;
   for (const svgEl of pane.querySelectorAll("svg")) {
     // Self-or-ancestor exclusion, shared with the canvas/marker passes: a
     // marked root (or a marked wrapper/pane above it) drops the whole svg.

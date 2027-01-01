@@ -497,14 +497,14 @@ interface SurfaceHandle {
 interface CanvasHandle extends SurfaceHandle {
   /** The canvas that receives draws. Built at `createCanvas` time but mounted
    *  into its own pane only when `register()` runs, so until then the canvas
-   *  has no parent. `ctx`, `resize` and `setVisible` are all safe before that
+   *  has no parent. `context`, `resize` and `setVisible` are all safe before that
    *  — they act on the canvas, which is never null. `resize` re-runs on mount
    *  and resets the backing store when the container size has changed, so a
    *  draw made before register is not a reliable carrier: the owner re-draws
    *  from its own state at register, which is why HeatmapControl re-renders on
    *  attach. Unlike the color surface, nothing here repaints the owner's pixels. */
   canvas: HTMLCanvasElement;
-  ctx: CanvasRenderingContext2D | null;
+  context: CanvasRenderingContext2D | null;
   resize: () => void;
   getSize: () => { width: number; height: number };
   updatePosition: () => void;

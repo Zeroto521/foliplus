@@ -1,2 +1,2 @@
-window.__heatmapCtrl.manager.overlay.canvas &&
-  window.__heatmapCtrl.manager.overlay.canvas.classList.contains("hidden");
+window.__heatmapCtrl.mgr.overlay.canvas &&
+  window.__heatmapCtrl.mgr.overlay.canvas.classList.contains("hidden");

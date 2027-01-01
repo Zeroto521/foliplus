@@ -1,1 +1,1 @@
-() => window.__heatmapCtrl.manager.filterFrame.pending() === 0;
+() => window.__heatmapCtrl.mgr.filterFrame.pending() === 0;

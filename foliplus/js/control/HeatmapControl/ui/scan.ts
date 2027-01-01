@@ -19,25 +19,25 @@ const initScan = (ctrl: HeatmapControlUI): (() => void) => {
   const scan = (isFinal: boolean): void => {
     if (isDone) return;
     try {
-      ctrl.manager.scanMapLayers();
+      ctrl.mgr.scanMapLayers();
     } catch {
       // scanMapLayers may throw when LayerControl is missing (e.g.
       // map.foliplus.layerApi is the lightweight stub that lacks the
       // full registry methods). The error is harmless — we just
       // treat it as "no layers found" and continue to the hint logic.
     }
-    if (ctrl.manager.pointLayers.length > 0) {
+    if (ctrl.mgr.pointLayers.length > 0) {
       rebuildLayerDropdown(ctrl);
       // Mark scanned only after the first rebuild completes, so the
       // one-shot single-layer auto-select inside buildLayerListItems can
       // still fire for the initial map load but never again afterwards.
-      ctrl.manager.state.hasScanned = true;
+      ctrl.mgr.state.hasScanned = true;
       // Restore path: rebuild only syncs the dropdown value — refresh the
       // field selector and draw the saved layer so a reload shows the saved
       // configuration without waiting for user input.
-      if (ctrl.manager.selectedLayerId) {
+      if (ctrl.mgr.selectedLayerId) {
         updateFieldSelector(ctrl);
-        if (!ctrl.manager.cache.features) ctrl.manager.renderHexagons();
+        if (!ctrl.mgr.cache.features) ctrl.mgr.renderHexagons();
       }
       ctrl.ctrl?.setAttribute("data-ready", "true");
       isDone = true;
@@ -50,21 +50,21 @@ const initScan = (ctrl: HeatmapControlUI): (() => void) => {
       // point layer. Hidden layers are NOT a cause: LayerControl visibility
       // only controls the map draw, and the heatmap selects its own source.
       const missingLayerControl =
-        !ctrl.manager.map.foliplus!.layerApi!.isLayerControlMounted;
-      ctrl.manager.map.foliplus!.hint.set(
+        !ctrl.mgr.map.foliplus!.layerApi!.isLayerControlMounted;
+      ctrl.mgr.map.foliplus!.hint.set(
         ctrl.config.name,
         "",
         ctrl.translate(missingLayerControl ? "no_layercontrol" : "no_layer"),
         { duration: HINT_DURATION.LONG },
       );
-      ctrl.manager.state.hasScanned = true;
+      ctrl.mgr.state.hasScanned = true;
       ctrl.ctrl?.setAttribute("data-ready", "true");
       isDone = true;
       cleanup();
     }
   };
 
-  const events = ensureEvents(ctrl.manager.map);
+  const events = ensureEvents(ctrl.mgr.map);
   const cleanup = events.on(EVENTS.CONTROL_ATTACHED, () => scan(false));
 
   // Settle after the synchronous attach sequence: a control that attached

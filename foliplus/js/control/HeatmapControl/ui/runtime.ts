@@ -7,16 +7,16 @@ import type { HeatmapControlUI } from "./type.js";
  *  resolve it to the list's first entry instead of failing the whole build. */
 const resolveScheme = (ctrl: HeatmapControlUI): string => {
   const schemes = ctrl.config.schemes;
-  const current = ctrl.manager.scheme;
+  const current = ctrl.mgr.scheme;
   return schemes.length === 0 || schemes.includes(current) ? current : schemes[0];
 };
 
 /** Save the current config after any user-initiated change. */
 const persist = (ctrl: HeatmapControlUI) => {
-  ctrl.manager.saveConfig();
+  ctrl.mgr.saveConfig();
   // Field/layer changes rewrite the canvas — mirror source layer + field into
   // the attrs panel and stamp Updated so the panel tracks the latest render.
-  ctrl.manager.syncSourceMeta();
+  ctrl.mgr.syncSourceMeta();
 };
 
 export { resolveScheme, persist };

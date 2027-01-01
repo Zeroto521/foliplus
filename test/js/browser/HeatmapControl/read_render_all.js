@@ -1,1 +1,1 @@
-window.__heatmapCtrl.manager.state.renderScope === "all";
+window.__heatmapCtrl.mgr.state.renderScope === "all";

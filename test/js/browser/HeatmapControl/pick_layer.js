@@ -3,12 +3,12 @@ name => {
   // when the declaration does not name a layer. The dropdown's options are
   // portalled out of the panel, so they are read from the document.
   const ctrl = window.__heatmapCtrl;
-  const info = ctrl.manager.pointLayers.find(layer => layer.name === name);
+  const info = ctrl.mgr.pointLayers.find(layer => layer.name === name);
   if (!info) {
     return {
       ok: false,
       reason: "no-layer",
-      layers: ctrl.manager.pointLayers.map(layer => layer.name),
+      layers: ctrl.mgr.pointLayers.map(layer => layer.name),
     };
   }
   const select = document.querySelector(

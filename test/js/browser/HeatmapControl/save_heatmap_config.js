@@ -1,1 +1,1 @@
-window.__heatmapCtrl.manager.saveConfig();
+window.__heatmapCtrl.mgr.saveConfig();

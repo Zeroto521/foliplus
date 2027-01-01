@@ -124,7 +124,7 @@ describe("overlay registration", () => {
     const src = readFileSync(resolve(ROOT, HEATMAP_PANEL), "utf8");
     const sources: Record<string, string> = {
       [HEATMAP_PANEL]: src.replace(
-        "register: entry => ensureOverlayRegistry(ctrl.manager.map).register(entry),",
+        "register: entry => ensureOverlayRegistry(ctrl.mgr.map).register(entry),",
         "register: () => {},",
       ),
     };

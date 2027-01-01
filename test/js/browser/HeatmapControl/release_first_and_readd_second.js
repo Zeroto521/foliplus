@@ -13,7 +13,7 @@
     before,
     afterRemove,
     afterReadd: count(),
-    hasManager: second.managerInstance != null,
+    hasManager: second.manager != null,
     refused: second.isRefused === true,
   };
 };

@@ -356,7 +356,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "global-surface-contract":
     "the flat window.foliplus surface is one source of truth (script/build/global-surface.mjs) pinned against the runtime Object.assign keys, scan-registry public modules, the Foliplus interface members, the public-api page table and the setup mock — a member added or removed in only one of the five places is RED",
   "abbreviated-type-name":
-    "type and interface names never end in the abbreviated Opts/Ctx suffixes (Fn is exempt), and exported fields named opts/ctx/mgr/el/fn are an exact (name, file) allowlist with a reason, a stale check and injected RED probes",
+    "type and interface names never end in the abbreviated Opts/Ctx suffixes (Fn is exempt), and exported fields named opts/ctx/mgr/el/fn are an exact (name, file) allowlist whose three mgr entries are the non-null manager accessors paired with the nullable manager backing slot, with a reason, a stale check and injected RED probes",
 };
 
 export { GUARD_TREE_SUBJECTS };

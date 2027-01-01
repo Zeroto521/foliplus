@@ -1,1 +1,1 @@
-window.__heatmapCtrl.manager.numClasses = 4;
+window.__heatmapCtrl.mgr.numClasses = 4;

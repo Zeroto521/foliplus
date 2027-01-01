@@ -127,7 +127,7 @@ const renderTileLayer = async (
   opacity: number,
   onProgress?: (tilesDrawn: number) => void,
 ): Promise<void> => {
-  const { ctx } = rc;
+  const { context: ctx } = rc;
   if (visibleTiles.length === 0) return;
 
   // Native carrier: GridLayer's `options.opacity` is not captured by

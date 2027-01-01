@@ -19,7 +19,7 @@ describe("MeasureMode — base class", () => {
   it("mgr field holds the manager", () => {
     const manager = makeManagerMock();
     const mode = new MeasureMode(manager);
-    expect(mode.manager).toBe(manager);
+    expect(mode.mgr).toBe(manager);
   });
 
   it("cleanup calls modeCleanup once and nulls it", () => {

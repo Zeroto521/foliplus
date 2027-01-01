@@ -28,8 +28,8 @@ type FilterRuntime = ReturnType<typeof bindFilterPersistence>;
 
 type CapturedControl = {
   log: { warn: (...args: unknown[]) => void };
-  managerInstance: unknown;
   manager: unknown;
+  mgr: unknown;
   destroy: () => void;
 };
 
@@ -59,7 +59,7 @@ class MockMap {
           const stub: CanvasStub = {
             id: "heatmap-canvas",
             element: document.createElement("canvas"),
-            ctx: null,
+            context: null,
             register: vi.fn(),
             unregister: vi.fn(),
             setVisible: vi.fn(),
@@ -179,12 +179,12 @@ describe("HeatmapControl entry — half-initialised manager", () => {
 
   it("destroy() on a never-built control must not resolve the lazy getter", () => {
     const initSpy = vi.spyOn(ManagerCls.prototype, "init");
-    expect(ctrl.managerInstance).toBeNull();
+    expect(ctrl.manager).toBeNull();
     expect(() => ctrl.destroy()).not.toThrow();
     // The getter would construct AND init a manager here — destroying a
     // control that never mounted must not do that.
     expect(initSpy).not.toHaveBeenCalled();
-    expect(ctrl.managerInstance).toBeNull();
+    expect(ctrl.manager).toBeNull();
   });
 
   it("destroy() releases a built manager once; a second destroy never rebuilds", () => {
@@ -193,17 +193,17 @@ describe("HeatmapControl entry — half-initialised manager", () => {
       asDouble<{ timers: { dispose: () => void } }>(ctrl).timers,
       "dispose",
     );
-    expect(ctrl.manager).toBeDefined();
+    expect(ctrl.mgr).toBeDefined();
     expect(initSpy).toHaveBeenCalledTimes(1);
     ctrl.destroy();
     expect(disposeSpy).toHaveBeenCalledTimes(1);
-    expect(ctrl.managerInstance).toBeNull();
+    expect(ctrl.manager).toBeNull();
     // destroy() must not touch the lazy getter: a second teardown on an
     // already-destroyed control would otherwise build + init + tear down a
     // fresh manager for nothing.
     ctrl.destroy();
     expect(initSpy).toHaveBeenCalledTimes(1);
-    expect(ctrl.managerInstance).toBeNull();
+    expect(ctrl.manager).toBeNull();
   });
 
   it("keeps the manager reachable when init() throws, so destroy() releases it", () => {
@@ -212,12 +212,12 @@ describe("HeatmapControl entry — half-initialised manager", () => {
     // expected report out of the test output.
     vi.spyOn(ctrl.log, "warn").mockImplementation(() => {});
 
-    expect(() => ctrl.manager).toThrow('map.on("zoomstart") failed');
+    expect(() => ctrl.mgr).toThrow('map.on("zoomstart") failed');
 
-    const mgr = ctrl.managerInstance as { removeExportListener: () => void } | null;
+    const mgr = ctrl.manager as { removeExportListener: () => void } | null;
     expect(mgr, "a throwing init() must not drop the manager").not.toBeNull();
     // A later read reuses the stored manager instead of retrying init().
-    expect(ctrl.manager).toBe(mgr);
+    expect(ctrl.mgr).toBe(mgr);
 
     const release = vi.spyOn(mgr!, "removeExportListener");
     expect(() => ctrl.destroy()).not.toThrow();
@@ -227,13 +227,13 @@ describe("HeatmapControl entry — half-initialised manager", () => {
     ).toHaveBeenCalledTimes(1);
     // Teardown ran to the tail: the overlay created before the throw is gone.
     expect(mockMap.canvases.at(-1)!.dispose).toHaveBeenCalledTimes(1);
-    expect(ctrl.managerInstance).toBeNull();
+    expect(ctrl.manager).toBeNull();
 
     failOnEvent = null;
   });
 
   it("destroy() unregisters every filter host the manager registered", () => {
-    const mgr = ctrl.manager as HeatmapManager;
+    const mgr = ctrl.mgr as HeatmapManager;
     const store = mockMap.runtime;
     mgr.ensureFilterHost("points");
     mgr.ensureFilterHost("other");
@@ -244,11 +244,11 @@ describe("HeatmapControl entry — half-initialised manager", () => {
     // The control is gone but the map-level store survives: no stale host may
     // keep holding the destroyed manager (or answer probes for its old id).
     expect(store.sources(mgr.layerId)).toEqual([]);
-    expect(ctrl.managerInstance).toBeNull();
+    expect(ctrl.manager).toBeNull();
   });
 
   it("a fresh control must release the old host before re-registering", () => {
-    const first = ctrl.manager as HeatmapManager;
+    const first = ctrl.mgr as HeatmapManager;
     const runtime = mockMap.runtime;
     const oldHost = {
       normalize: (filter: unknown) => filter,

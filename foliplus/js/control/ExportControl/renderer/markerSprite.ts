@@ -277,7 +277,7 @@ const renderMarkers = async (
   rc: RenderContext,
   markerRoots: HTMLElement[],
 ): Promise<HTMLElement[]> => {
-  const { ctx, rect, scale, contRect, cw, ch } = rc;
+  const { context: ctx, rect, scale, contRect, cw, ch } = rc;
   const targets: SpriteTarget[] = [];
   const collect = (el: Element) => {
     if (!(el instanceof HTMLElement)) return;

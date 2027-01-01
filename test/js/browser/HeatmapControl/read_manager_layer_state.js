@@ -1,6 +1,6 @@
 () => {
   // Snapshot selected layer + cache status + LayerApi row count.
-  const m = window.__heatmapCtrl.manager;
+  const m = window.__heatmapCtrl.mgr;
   return {
     selected: m.selectedLayerId,
     hasFeatures: m.cache.features !== null,

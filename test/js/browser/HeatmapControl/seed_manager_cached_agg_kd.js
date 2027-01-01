@@ -1,1 +1,1 @@
-window.__heatmapCtrl.manager.cache.agg = { key: "k", data: "d" };
+window.__heatmapCtrl.mgr.cache.agg = { key: "k", data: "d" };

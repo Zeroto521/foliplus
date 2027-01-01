@@ -126,7 +126,7 @@ class DistanceMode extends PreviewMode {
       if (this.isFinished) return;
       if (points.length < 2) {
         this.cleanup();
-        this.manager.clearActiveMode();
+        this.mgr.clearActiveMode();
         return;
       }
       this.isFinished = true;
@@ -143,7 +143,7 @@ class DistanceMode extends PreviewMode {
         distance: Util.distance(points[i], points[i + 1]),
         bearing: Util.bearing(points[i], points[i + 1]),
       }));
-      this.manager.store.add({
+      this.mgr.store.add({
         id: distId,
         type: this.type,
         points: points.map(p => ({ lng: p.lng, lat: p.lat })),
@@ -159,19 +159,15 @@ class DistanceMode extends PreviewMode {
         segLabels[segLabels.length - 1].setLatLng([mid.lat, mid.lng]);
         segLabels[segLabels.length - 1].setIcon(
           Util.buildMidLabelDivIcon(
-            Util.formatSegmentLabel(this.manager, prevPt, lastPt, total),
+            Util.formatSegmentLabel(this.mgr, prevPt, lastPt, total),
           ),
         );
       }
 
-      this.manager.registerItemLayers(distId, [
-        finalPoly,
-        ...nodeMarkers,
-        ...segLabels,
-      ]);
+      this.mgr.registerItemLayers(distId, [finalPoly, ...nodeMarkers, ...segLabels]);
       // Attach toggle/delete UI (shared with restoreDistance). It self-registers
       // its dispose via registerFinalized, so clearAll/destroy can unbind it.
-      attachDistanceUi(this.manager, {
+      attachDistanceUi(this.mgr, {
         layers: this.layers,
         finalPoly,
         nodeMarkers,
@@ -179,12 +175,12 @@ class DistanceMode extends PreviewMode {
         points,
         id: distId,
         onDelete: () => {
-          this.manager.store.remove(distId);
+          this.mgr.store.remove(distId);
         },
         onUpdate: () => {
           const { segments: updatedSegs, totalDistance } =
             Util.recalculateSegments(points);
-          this.manager.store.update(distId, {
+          this.mgr.store.update(distId, {
             points: points.map(p => ({ lng: p.lng, lat: p.lat })),
             segments: updatedSegs,
             totalDistance,
@@ -204,7 +200,7 @@ class DistanceMode extends PreviewMode {
         this.layers.removeLayer(previewDistLabel);
         previewDistLabel = null;
       }
-      this.manager.clearActiveMode();
+      this.mgr.clearActiveMode();
     };
     // Escape with a complete in-flight distance (>=2 points) commits it rather
     // than discarding it; sparse geometry (0-1 points) returns false so the
@@ -225,7 +221,7 @@ class DistanceMode extends PreviewMode {
       const lastPt = points[points.length - 1];
       const mid = Util.midpoint(lastPt, event.latlng);
       const labelText = Util.formatSegmentLabel(
-        this.manager,
+        this.mgr,
         lastPt,
         event.latlng,
         showDist,
@@ -239,7 +235,7 @@ class DistanceMode extends PreviewMode {
     };
 
     const onDistClick = (event: L.LeafletMouseEvent) => {
-      if (this.manager.currentMode !== this.type) return;
+      if (this.mgr.currentMode !== this.type) return;
       if (
         points.some(
           (p: L.LatLng) => p.lat === event.latlng.lat && p.lng === event.latlng.lng,
@@ -286,7 +282,7 @@ class DistanceMode extends PreviewMode {
           prevLabel.setIcon(
             Util.buildMidLabelDivIcon(
               Util.formatSegmentLabel(
-                this.manager,
+                this.mgr,
                 points[points.length - 3],
                 points[points.length - 2],
                 prevSeg,
@@ -299,7 +295,7 @@ class DistanceMode extends PreviewMode {
           L.marker([mid.lat, mid.lng], {
             icon: Util.buildMidLabelDivIcon(
               Util.formatSegmentLabel(
-                this.manager,
+                this.mgr,
                 points[points.length - 2],
                 points[points.length - 1],
                 total,

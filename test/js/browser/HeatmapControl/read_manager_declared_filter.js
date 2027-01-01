@@ -1,7 +1,7 @@
 () => {
   // The declared filter as the panel sees it: the model the filter row reads,
   // plus the aggregated cell values it produced.
-  const m = window.__heatmapCtrl.manager;
+  const m = window.__heatmapCtrl.mgr;
   const model = m.getFilterModel();
   return {
     filter: model ? model.filter : null,
