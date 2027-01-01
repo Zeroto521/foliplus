@@ -9,8 +9,6 @@ from types import UnionType
 from typing import Annotated, Any, Literal, Union, get_args, get_origin
 
 from .tag import (
-    FOREIGN_TAGS,
-    SHAPE_TAG_VALUES,
     SUPPORTED_TAGS,
     UNSET,
     ShapeTag,
@@ -152,12 +150,13 @@ class FieldSpec:
 
     def __post_init__(self) -> None:
         if self.shape is not None:
-            # Shape-driven type: the rendered type comes from the alias
-            # name, not the base tag. Validate the shape and skip the
-            # tag-based checks below — a shape-driven FieldSpec may carry
-            # a ``ts`` that is not in SUPPORTED_TAGS (e.g. the alias name
-            # itself), which is fine because render_ts_type renders by
-            # name.
+            # Shape-driven type: the TS type comes from the alias name, not
+            # the base tag. Validate the shape and skip the tag-based checks
+            # below — a shape-driven FieldSpec may carry a ``ts`` that is not
+            # in SUPPORTED_TAGS (e.g. the alias name itself), which is fine
+            # because the dump emits ``name``/``shape`` and the JS emitter
+            # (``script/build/emit-config-schema.mjs``) renders a named field
+            # by its alias name.
             if not self.name:
                 raise ValueError(
                     "FieldSpec.shape requires FieldSpec.name to name the "
@@ -168,12 +167,14 @@ class FieldSpec:
         elif self.name is not None and self.ts != "union":
             # A named non-union type names its alias in both ``ts`` and
             # ``name`` (e.g. ``ts="ProviderOverrides", name="ProviderOverrides"``).
-            # render_ts_type renders ``name``, so ``ts`` is a naming
-            # declaration rather than a render instruction and is not checked
-            # against SUPPORTED_TAGS. Its descriptor arrives as a class
-            # attribute (see derive_schema), which is why this branch — unlike
-            # the shape-driven one — carries no shape. A tag typo is still
-            # caught at dump time by verify_tags.
+            # The dump emits ``name``/``ts`` and the JS emitter
+            # (``script/build/emit-config-schema.mjs``) renders a named field
+            # by its alias name, so ``ts`` is a naming declaration rather than
+            # a render instruction and is not checked against SUPPORTED_TAGS.
+            # Its descriptor arrives as a class attribute (see derive_schema),
+            # which is why this branch — unlike the shape-driven one — carries
+            # no shape. A tag typo is still caught at dump time by
+            # verify_tags.
             pass
         elif self.ts == "union":
             if not self.values:
@@ -195,44 +196,6 @@ class FieldSpec:
 
 
 ControlSchema = dict[str, FieldSpec]
-
-
-def render_ts_type(spec: FieldSpec) -> str:
-    """Render the TS type for one field spec.
-
-    Combines the base tag with the nullable suffix. Raises on unknown tags
-    so a typo in a schema entry fails at dump time rather than silently
-    emitting a bogus type into the TS surface.
-
-    When :attr:`FieldSpec.name` is set — either with :attr:`FieldSpec.shape`
-    for a complex type or with ``ts="union"`` + :attr:`FieldSpec.values` for
-    a literal union — the rendered base type is the alias name; the
-    generator emits the alias definition at the top of ``config-schema.ts``.
-    """
-    if spec.name is not None:
-        # Named type — render as the alias name; the generator emits the
-        # definition elsewhere. __post_init__ + resolve_tag guarantee the
-        # descriptor (shape or union+values) is present.
-        base = spec.name
-    elif spec.ts == "union":
-        # __post_init__ guarantees values for union; assert so mypy narrows.
-        assert spec.values is not None
-        base = " | ".join(f'"{v}"' for v in spec.values)
-    elif spec.ts in SHAPE_TAG_VALUES:
-        # A vocabulary tag renders via the member's own ``ts`` — the single
-        # source of truth (no parallel hand table to drift). The membership
-        # test uses the plain value set: ``tag in ShapeTag`` raises TypeError
-        # on Python 3.11.
-        base = ShapeTag.of(spec.ts).ts
-    elif spec.ts in FOREIGN_TAGS:
-        # A non-enum tag renders as itself (an imported TS name or the special
-        # inline union), so no table entry is needed.
-        base = spec.ts
-    else:
-        raise ValueError(f"unknown FieldSpec.ts={spec.ts!r}")
-    if spec.nullable:
-        return f"{base} | null"
-    return base
 
 
 COMMON_SCHEMA: ControlSchema = {
