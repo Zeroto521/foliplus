@@ -102,10 +102,7 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
   sel.onchange = () => {
     ctrl.mgr.selectedLayerId = sel.value || null;
     if (ctrl.extraBody) {
-      ctrl.extraBody.classList.toggle(
-        PANEL_CLASS.HIDDEN,
-        !ctrl.mgr.selectedLayerId,
-      );
+      ctrl.extraBody.classList.toggle(PANEL_CLASS.HIDDEN, !ctrl.mgr.selectedLayerId);
     }
     writeSelectValue(sel, sel.value, {
       placeholderClass: CONST.CLASSES.CLASSES_PLACEHOLDER,

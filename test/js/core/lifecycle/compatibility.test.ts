@@ -98,19 +98,18 @@ describe("assertCompatible", () => {
   });
 
   it("reports a default-host mismatch through window.foliplus", () => {
-    const saved = window.foliplus;
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const onError = vi.fn();
+    vi.stubGlobal("foliplus", {
+      version: expectedVersion,
+      runtimeFingerprint: "aaaaaaaaaaaa",
+      onError,
+    });
     try {
-      window.foliplus = {
-        version: expectedVersion,
-        runtimeFingerprint: "aaaaaaaaaaaa",
-        onError,
-      } as unknown as typeof window.foliplus;
       assertCompatible("DefaultHostMismatchControl", expectedVersion, expectedSchema);
       assertCompatible("DefaultHostMismatchControl", expectedVersion, expectedSchema);
     } finally {
-      window.foliplus = saved;
+      vi.unstubAllGlobals();
     }
     expect(warn).toHaveBeenCalledTimes(1);
     expect(onError).toHaveBeenCalledTimes(1);

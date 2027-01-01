@@ -104,14 +104,10 @@ describe("HeatmapControl empty-source hint", () => {
     const ctrl = makeCtrl(m);
     mounted.push({ ctrl });
     mountOwner(ctrl.mgr.map);
-    Object.defineProperty(
-      ctrl.mgr.map.foliplus!.layerApi!,
-      "isLayerControlMounted",
-      {
-        value: false,
-        configurable: true,
-      },
-    );
+    Object.defineProperty(ctrl.mgr.map.foliplus!.layerApi!, "isLayerControlMounted", {
+      value: false,
+      configurable: true,
+    });
 
     await settle(ctrl);
 

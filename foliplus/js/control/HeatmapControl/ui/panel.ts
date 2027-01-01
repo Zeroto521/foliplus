@@ -149,9 +149,7 @@ const mountPanelShell = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
   // Set initial values from manager defaults
   writeSelectValue(
     ctrl.classSelect,
-    String(
-      Math.min(CLASS_COUNT.MAX, Math.max(CLASS_COUNT.MIN, ctrl.mgr.numClasses)),
-    ),
+    String(Math.min(CLASS_COUNT.MAX, Math.max(CLASS_COUNT.MIN, ctrl.mgr.numClasses))),
   );
   writeSelectValue(ctrl.methodSelect, ctrl.mgr.method);
   writeSelectValue(ctrl.aggSelect, ctrl.mgr.agg);

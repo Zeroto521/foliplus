@@ -45,9 +45,7 @@ const resetPanel = (ctrl: HeatmapControlUI, scope: FilterResetScope = "source") 
   });
   writeSelectValue(
     ctrl.classSelect,
-    String(
-      Math.min(CLASS_COUNT.MAX, Math.max(CLASS_COUNT.MIN, ctrl.mgr.numClasses)),
-    ),
+    String(Math.min(CLASS_COUNT.MAX, Math.max(CLASS_COUNT.MIN, ctrl.mgr.numClasses))),
     { placeholderClass: CONST.CLASSES.CLASSES_PLACEHOLDER },
   );
   writeSelectValue(ctrl.methodSelect, ctrl.mgr.method, {
