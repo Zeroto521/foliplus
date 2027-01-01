@@ -1,5 +1,5 @@
 () => {
-  const m = window.__heatmapCtrl.mgr;
+  const m = window.__heatmapCtrl.manager;
   const other = m.pointLayers.find(p => p.name === "Points 2");
   const key = `foliplus_heatmap_${m.map.getContainer().id}`;
   // Let the manager write the current versioned envelope, then swap in the

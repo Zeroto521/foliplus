@@ -135,7 +135,7 @@ describe("filter write frame", () => {
   it("RED: a removed dispose step is detected", () => {
     const src = read(HEAT_ENTRY);
     const rogue = src.replace(
-      '["dispose-filter-frame", () => this.manager?.disposeFilterFrame?.()],\n',
+      '["dispose-filter-frame", () => this.managerInstance?.disposeFilterFrame?.()],\n',
       "",
     );
     expect(rogue).not.toContain('["dispose-filter-frame"');
