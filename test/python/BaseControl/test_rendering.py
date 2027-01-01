@@ -219,7 +219,7 @@ class TestBaseControlRendering:
         the value so the table stays the single source of stacking intent.
         """
         css = read_css_dir("foliplus/css/common", "token.css")
-        assert "--foliplus-export-scale-z" in css
+        assert "--foliplus-z-index-export-scale" in css
         assert "9490" in css
         # The old layer-band value must not survive as the documented row.
         assert "850        export z" not in css

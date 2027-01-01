@@ -346,7 +346,7 @@
                                    control - one step above Leaflet's own 1000
                                    so a tall panel's corner beats a plain
                                    control's corner regardless of DOM order
-       9490       export z       --foliplus-export-scale-z (ExportControl.css)
+       9490       export z       --foliplus-z-index-export-scale (ExportControl.css)
                                   scale/attribution dimmed under the crop
                                   mask; above all data layers, under crop UI
                                   (export-base - 10)
@@ -356,9 +356,9 @@
                                   cover it
        9000       layer z focus  core/layer z.ts FOCUS_Z.overlay
                                   focus dim mask + selection rectangle
-       9500+N     export z       --foliplus-z-export-base + N
+       9500+N     export z       --foliplus-z-index-export-base + N
                                   crop stack, scoped to .foliplus-export-mode
-       9700       export z       --foliplus-export-fold-z
+       9700       export z       --foliplus-z-index-export-fold
                                   export toggle, always clickable
        9990       control z      --foliplus-z-index-floating (this file)
                                   floating controls (measure, search, menus,
@@ -443,13 +443,13 @@
 
   /* ── ExportControl ──
      Crop box geometry, z-index ladder, and dim mask parameters. */
-  --foliplus-z-export-base: 9500;
+  --foliplus-z-index-export-base: 9500;
   --foliplus-export-dim-extent: 9999px;
   --foliplus-export-dim-color: rgba(0, 0, 0, 0.4);
   --foliplus-export-dim-color-locked: rgba(0, 0, 0, var(--foliplus-alpha-50));
-  --foliplus-export-controls-z: calc(var(--foliplus-z-export-base) + 10);
-  --foliplus-export-scale-z: calc(var(--foliplus-z-export-base) - 10);
-  --foliplus-export-fold-z: calc(var(--foliplus-z-export-base) + 200);
+  --foliplus-z-index-export-controls: calc(var(--foliplus-z-index-export-base) + 10);
+  --foliplus-z-index-export-scale: calc(var(--foliplus-z-index-export-base) - 10);
+  --foliplus-z-index-export-fold: calc(var(--foliplus-z-index-export-base) + 200);
   --foliplus-export-anchor-size: var(--foliplus-dot-size);
   --foliplus-export-handle-offset: -1px;
   --foliplus-export-move-transition:

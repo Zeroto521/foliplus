@@ -45,9 +45,9 @@ class TestExportControlRendering:
         assert "foliplus-hidden" in html
 
     def test_css_z_index_pattern(self):
-        """CSS uses --foliplus-z-export-base variable with calc()."""
+        """CSS uses --foliplus-z-index-export-base variable with calc()."""
         html = render_control(ExportControl())
-        assert "z-export-base" in html
+        assert "z-index-export-base" in html
         assert "calc(" in html
 
     def test_css_top_z_index_tokenized(self):
@@ -60,18 +60,18 @@ class TestExportControlRendering:
     def test_css_scale_z_in_export_ladder(self):
         """scale/attr z rides the export ladder (export-base - 10), not the layer band.
 
-        The old `--foliplus-export-scale-z: 850` sat inside the layer-z
+        The old 850 value sat inside the layer-z
         band (Z_INDEX.BASE 600 + STEP 10), so a ~25-layer overlay stack climbed
         past it and covered the scale control. The dim layer belongs above all
         data layers and under the crop UI — `calc(export-base - 10)` = 9490.
         """
         css = read_css("foliplus/css/common/token.css")
         assert (
-            "--foliplus-export-scale-z: calc(var(--foliplus-z-export-base) - 10);"
+            "--foliplus-z-index-export-scale: calc(var(--foliplus-z-index-export-base) - 10);"
             in css
         )
         # The old layer-band value must not survive in the token assignment.
-        assert "--foliplus-export-scale-z: 850" not in css
+        assert "--foliplus-z-index-export-scale: 850" not in css
 
     def test_locale_zh(self):
         html = render_control(ExportControl(locale="zh"))

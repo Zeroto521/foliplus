@@ -27,6 +27,24 @@ const definedTokens = (src: string): Set<string> => {
   return out;
 };
 
+/** Z-index tokens are one vocabulary: every `--foliplus-z-*` / `--foliplus-*-z`
+ *  declaration is named `--foliplus-z-index-<domain>-<role>` (z-index-export-base,
+ *  z-index-floating, ...). A `z-<role>` prefix or a `<name>-z` suffix is a
+ *  second spelling of the same concept and is reported. */
+const Z_INDEX_TOKEN_RE = /^z-index-[a-z]+(-[a-z]+)*$/;
+
+/** The z-index-looking token names among `names` (without the prefix). */
+const zIndexTokens = (names: Iterable<string>): string[] =>
+  [...names].filter(
+    name => name.startsWith("z-") || name.endsWith("-z") || name.includes("z-index"),
+  );
+
+/** Report every z-index-looking name that does not follow the one shape. */
+const zIndexShapeProblems = (names: Iterable<string>): string[] =>
+  zIndexTokens(names)
+    .filter(name => !Z_INDEX_TOKEN_RE.test(name))
+    .map(name => `--foliplus-${name} is not --foliplus-z-index-<domain>-<role>`);
+
 /** Every referenced token name. A `var(--foliplus-X, fallback)` is skipped:
  *  the inline fallback makes the reference safe even when X is undefined, so
  *  only bare references must resolve against token.css. */
@@ -193,5 +211,27 @@ describe("css token references stay defined", () => {
       .map(name => `--probe-${name}: var(--foliplus-${name});`)
       .join("\n");
     expect(orphanTokens([{ file: "probe.css", text: probeText }])).toEqual([target]);
+  });
+});
+
+describe("z-index tokens keep one vocabulary", () => {
+  it("every z-index token in token.css is named --foliplus-z-index-<domain>-<role>", () => {
+    const defined = definedTokens(readFileSync(TOKEN_FILE, "utf8"));
+    const zTokens = zIndexTokens(defined);
+    // Non-empty scan: the real tree carries the control and export ladders.
+    expect(zTokens.length).toBeGreaterThanOrEqual(10);
+    expect(zTokens).toEqual(
+      expect.arrayContaining(["z-index-export-base", "z-index-floating"]),
+    );
+    expect(zIndexShapeProblems(defined)).toEqual([]);
+  });
+
+  it("RED: a z- prefix or -z suffix token name is reported", () => {
+    expect(
+      zIndexShapeProblems(["z-index-floating", "z-export-base", "export-controls-z"]),
+    ).toEqual([
+      "--foliplus-z-export-base is not --foliplus-z-index-<domain>-<role>",
+      "--foliplus-export-controls-z is not --foliplus-z-index-<domain>-<role>",
+    ]);
   });
 });

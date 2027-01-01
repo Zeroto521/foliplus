@@ -3,7 +3,7 @@
   Full three-family policy table (layer / control / export):
   css/common/token.css → Z-index.
 
-  Local crop stack (base = 9500, all calc(var(--foliplus-z-export-base) + N)):
+  Local crop stack (base = 9500, all calc(var(--foliplus-z-index-export-base) + N)):
 
     overlay    = base           (9500)  — transparent placeholder
     box        = base + 1       (9501)  — dashed border, ::before dims outside
@@ -36,13 +36,13 @@
 
   /* Keep controls visible above the crop mask */
   .leaflet-control {
-    z-index: var(--foliplus-export-controls-z) !important;
+    z-index: var(--foliplus-z-index-export-controls) !important;
   }
 
   /* Scale/attribution stay dim below the mask */
   .leaflet-control-scale,
   .leaflet-control-attribution {
-    z-index: var(--foliplus-export-scale-z) !important;
+    z-index: var(--foliplus-z-index-export-scale) !important;
     background: var(--foliplus-ctrl-bg-translucent);
   }
 }
@@ -56,7 +56,7 @@
 
 /* Export ctrl container (above overlay, below hints at 10000+) */
 .foliplus-export-ctrl {
-  z-index: var(--foliplus-export-fold-z);
+  z-index: var(--foliplus-z-index-export-fold);
 
   /* Confirm/download buttons: red accent to distinguish from cancel */
   .foliplus-tool-btn.foliplus-confirm {
@@ -70,7 +70,7 @@
   inset: 0;
   background: transparent;
   pointer-events: none;
-  z-index: var(--foliplus-z-export-base);
+  z-index: var(--foliplus-z-index-export-base);
   box-sizing: border-box;
 }
 
@@ -141,7 +141,7 @@
   background-origin: border-box;
   background-repeat: no-repeat;
   cursor: move;
-  z-index: calc(var(--foliplus-z-export-base) + 1);
+  z-index: calc(var(--foliplus-z-index-export-base) + 1);
   box-sizing: border-box;
   box-shadow: 0 0 var(--foliplus-marquee-glow-size) var(--foliplus-marquee-glow-color);
   border-radius: var(--foliplus-marquee-radius);
@@ -188,7 +188,7 @@
   position: absolute;
   width: var(--foliplus-export-anchor-size);
   height: var(--foliplus-export-anchor-size);
-  z-index: calc(var(--foliplus-z-export-base) + 5);
+  z-index: calc(var(--foliplus-z-index-export-base) + 5);
   pointer-events: auto;
   /* Anchor div is a square box; without a round radius the accent-light
      hover/active wash and the glow/focus ring paint as hard corners. */
@@ -270,7 +270,7 @@
   width: var(--foliplus-export-anchor-size);
   height: var(--foliplus-export-anchor-size);
   transform: translate(-50%, -50%);
-  z-index: calc(var(--foliplus-z-export-base) + 3);
+  z-index: calc(var(--foliplus-z-index-export-base) + 3);
   box-shadow: 0 1px var(--foliplus-size-4) var(--foliplus-export-dim-color);
   pointer-events: auto;
   cursor: move;
