@@ -56,12 +56,11 @@ import {
   VALUE_KIND,
   isClassifyMethod,
   isFiniteNumber,
-  isNonBlankString,
-  isString,
   isValueKind,
 } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
 import { asObject, isObjectLike } from "#platform/object.js";
+import { isNonBlankString, isString } from "#platform/string.js";
 
 /** A validated fill declaration for one layer.
  *

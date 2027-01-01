@@ -26,14 +26,10 @@ import {
   isAllowedIconUrl,
   isGlyphSyntax,
 } from "#core/leaflet/index.js";
-import {
-  VALUE_KIND,
-  isCategoryKind,
-  isFiniteNumber,
-  isString,
-} from "#core/value/index.js";
+import { VALUE_KIND, isCategoryKind, isFiniteNumber } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
 import { asObject } from "#platform/object.js";
+import { isString } from "#platform/string.js";
 
 const isUnitInterval = (value: unknown): value is number =>
   isFiniteNumber(value) && value >= 0 && value <= 1;

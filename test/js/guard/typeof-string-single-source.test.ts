@@ -5,9 +5,9 @@
 // in platform/string.ts (isString / isNonEmptyString / isNonBlankString),
 // which every tier may import: platform is the lowest layer, so core, control,
 // ui and platform all reach it (the persistence kernel may import #platform/*
-// but not #core/value). core/value/index.ts re-exports the three predicates
-// directly from #platform/string.js (no forwarding module) and must never spell
-// the check.
+// but not #core/value). Every consumer imports #platform/string.js directly;
+// the value barrel (core/value/index.ts) does not re-export the three
+// predicates and must never spell the check.
 //
 // A second inline `typeof x === "string"` expression would let the answers
 // drift. This guard fails on any raw copy anywhere in foliplus/js. The only
@@ -78,6 +78,51 @@ const stringCheckNodes = (sf: ts.SourceFile): ts.BinaryExpression[] => {
 const stringChecks = (src: string): number =>
   stringCheckNodes(sourceFile("probe.ts", src)).length;
 
+/** Names a file re-exports from #platform/string.js through a named export
+ *  declaration. Empty for the value barrel, which stays out of the gate. */
+const barrelStringReexports = (src: string): string[] => {
+  const sf = sourceFile("core/value/index.ts", src);
+  const hits: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isExportDeclaration(node) &&
+      node.moduleSpecifier &&
+      ts.isStringLiteral(node.moduleSpecifier) &&
+      node.moduleSpecifier.text === "#platform/string.js" &&
+      node.exportClause &&
+      ts.isNamedExports(node.exportClause)
+    ) {
+      for (const spec of node.exportClause.elements) hits.push(spec.name.text);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return hits;
+};
+
+/** The string predicates a file imports through the value barrel. Every
+ *  consumer must import #platform/string.js directly instead. */
+const stringImportsFromBarrel = (src: string): string[] => {
+  const sf = sourceFile("probe.ts", src);
+  const hits: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isImportDeclaration(node) &&
+      ts.isStringLiteral(node.moduleSpecifier) &&
+      node.moduleSpecifier.text === "#core/value/index.js" &&
+      node.importClause?.namedBindings &&
+      ts.isNamedImports(node.importClause.namedBindings)
+    ) {
+      for (const spec of node.importClause.namedBindings.elements) {
+        if (PREDICATES.includes(spec.name.text)) hits.push(spec.name.text);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return hits;
+};
+
 /** No file needs a tier exception any more: platform/string.ts is importable
  *  by every layer, so the offender set is empty by construction. Kept as an
  *  empty map so a future entry still gets the stale-entry check. */
@@ -130,19 +175,38 @@ describe("typeof-string single source", () => {
     expect(stale).toEqual([]);
   });
 
-  it("re-exports the gate from core/value/index directly from platform", () => {
-    // The core-facing barrel must forward the three predicates straight from
-    // platform/string and never spell the check itself; the single
-    // implementation stays in platform/string, and no forwarding module returns.
+  it("keeps the value barrel free of the string gate (no re-export)", () => {
+    // The value barrel must not forward the three predicates (no direct
+    // re-export, no forwarding module) and never spells the check itself; the
+    // single implementation stays in platform/string and every consumer imports
+    // #platform/string.js directly.
     expect(files[VALUE_BARREL]).toBeDefined();
+    const barrelCode = maskComments(files[VALUE_BARREL]!);
     expect(stringChecks(files[VALUE_BARREL]!)).toBe(0);
+    expect(barrelStringReexports(files[VALUE_BARREL]!)).toEqual([]);
     for (const name of PREDICATES) {
-      expect(files[VALUE_BARREL]).toContain(name);
+      expect(barrelCode).not.toContain(name);
     }
-    expect(files[VALUE_BARREL]).toContain('from "#platform/string.js"');
-    expect(files[VALUE_BARREL]).not.toContain("./string.js");
+    expect(barrelCode).not.toContain("#platform/string.js");
+    expect(barrelCode).not.toContain("./string.js");
     expect(files[REMOVED_SHELL]).toBeUndefined();
     expect(files[CANONICAL]).toContain('typeof value === "string"');
+  });
+
+  it("has no production import of the string gate through the value barrel", () => {
+    const viaBarrel = Object.keys(files).flatMap(stem =>
+      stringImportsFromBarrel(files[stem]!).map(name => `${stem}:${name}`),
+    );
+    expect(viaBarrel).toEqual([]);
+  });
+
+  it("RED: a barrel re-export or a barrel import of the gate is caught", () => {
+    const injected = `${files[VALUE_BARREL]}\nexport { isString } from "#platform/string.js";\n`;
+    expect(barrelStringReexports(injected)).toEqual(["isString"]);
+    const consumer = 'import { isNonEmptyString } from "#core/value/index.js";';
+    expect(stringImportsFromBarrel(consumer)).toEqual(["isNonEmptyString"]);
+    const platformDirect = 'import { isString } from "#platform/string.js";';
+    expect(stringImportsFromBarrel(platformDirect)).toEqual([]);
   });
 
   it("reports a restored check in a real module (injection RED)", () => {

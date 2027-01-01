@@ -93,7 +93,6 @@ import {
   VALUE_KIND,
   getColorScale,
   inferFieldKind,
-  isString,
   leafProperties,
 } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor, parseColorAlpha } from "#platform/color.js";
@@ -101,6 +100,7 @@ import { dom } from "#platform/dom.js";
 import { withUnit } from "#platform/format.js";
 import { dropdownSurface } from "#platform/fullscreen.js";
 import { clamp } from "#platform/math.js";
+import { isString } from "#platform/string.js";
 import {
   BORDER_WEIGHT,
   PANEL_CLASS,

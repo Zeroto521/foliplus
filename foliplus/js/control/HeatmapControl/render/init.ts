@@ -11,9 +11,10 @@ import {
   normalizeFilter,
   pickFilterField,
 } from "#core/layer/index.js";
-import { isFiniteNumber, isString } from "#core/value/index.js";
+import { isFiniteNumber } from "#core/value/index.js";
 import { normalizeHexColor } from "#platform/color.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
+import { isString } from "#platform/string.js";
 import { clampBorderWeight, clampLabelSize } from "#ui/index.js";
 
 // HeatmapManager's prototype methods delegate to them, so instance spies stay interceptable.

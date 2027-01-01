@@ -9,9 +9,9 @@ import { DECLARED_KEY } from "./const.js";
 import { readDeclaredKey } from "./key.js";
 import { trimDeclaredString } from "./trim.js";
 import { MARKER_COLOR_PRESET_HEX } from "#core/leaflet/index.js";
-import { isString } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
 import { isObjectLike } from "#platform/object.js";
+import { isString } from "#platform/string.js";
 
 /** The declared marker icon pixel size, or undefined when absent/invalid. */
 type DeclaredIconSize = number | undefined;

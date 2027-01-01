@@ -26,7 +26,7 @@ import {
   type LoadSource,
   type PersistedLayerState,
 } from "#core/layer/index.js";
-import { isString } from "#core/value/index.js";
+import { isString } from "#platform/string.js";
 
 const isOverrideKey = (key: IntentKey): key is LayerOverride =>
   Object.prototype.hasOwnProperty.call(STYLE_KEYS, key);

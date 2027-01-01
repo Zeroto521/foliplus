@@ -23,8 +23,8 @@ import {
   ROLE_ORDER,
   normalizeFolderName,
 } from "#core/layer/index.js";
-import { isString } from "#core/value/index.js";
 import type { FolderDefaults } from "#foliplus/config-schema.js";
+import { isString } from "#platform/string.js";
 
 /** Build the persisted folder-fold key from the folder's stable identity.
  *  The identity is the order doc's node key (`folder:<role>:<bare key>`):

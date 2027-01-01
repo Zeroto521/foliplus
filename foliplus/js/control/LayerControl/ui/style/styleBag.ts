@@ -26,9 +26,9 @@ import {
   isArealStyleLeaf,
   walkLeaf,
 } from "#core/layer/index.js";
-import { isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 import { isObjectLike } from "#platform/object.js";
+import { isString } from "#platform/string.js";
 import { throttleRaf } from "#platform/throttle.js";
 
 /** The author's full vector style bag. Every field is always populated on

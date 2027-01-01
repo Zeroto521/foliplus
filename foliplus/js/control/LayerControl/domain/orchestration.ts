@@ -42,8 +42,8 @@ import {
   zFor,
 } from "#core/layer/index.js";
 import { attributionEntries, refreshAttributions } from "#core/leafletAdapter.js";
-import { isString } from "#core/value/index.js";
 import { finalizeEach } from "#platform/finalize.js";
+import { isString } from "#platform/string.js";
 
 /** The pane specs a surface is declared with: the registry entry's own, plus
  *  the label (label) pane when the layer's features expose a labelable
