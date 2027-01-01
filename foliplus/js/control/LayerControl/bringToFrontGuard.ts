@@ -27,10 +27,10 @@ const acquireBringToFrontPatch = (): Disposer => {
     };
     L.Path.prototype.bringToFront = installedWrapper;
   }
-  let isReleased = false;
+  let isDisposed = false;
   return () => {
-    if (isReleased) return;
-    isReleased = true;
+    if (isDisposed) return;
+    isDisposed = true;
     bringToFrontPatchRefs -= 1;
     if (bringToFrontPatchRefs > 0) return;
     // Never clobber a foreign patch installed while this module held the

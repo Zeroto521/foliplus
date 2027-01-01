@@ -137,7 +137,6 @@ const VERB_CONTRACT = {
     names: [
       "retireAll",
       "retireEntry",
-      "retireHooks",
       "retireHostEntry",
       "retireNativeSession",
       "retireOwner",
