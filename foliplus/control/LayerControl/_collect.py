@@ -63,11 +63,12 @@ def _is_container(candidate: Layer) -> bool:
 def _warn_nested_folder(item: Layer, folder: str, reason: str) -> None:
     """Ignore a folder declaration that would nest folders.
 
-    Folders are root-only. A container row inside a folder is "folder 套
-    group"; a layer that already sits inside a container would be "group 套
-    folder" (and a folder claimed by either would allow "folder 套 folder").
-    The declaration is dropped, not moved, and the report is once per
-    layer+declaration through the shared foliplus warning filter.
+    Folders are root-only. Declaring a folder on a container (group) row puts
+    a group inside a folder; declaring one on a layer already inside a
+    container puts a layer inside a group (and letting either claim a folder
+    would also allow folder-in-folder). The declaration is dropped, not
+    moved, and the report is once per layer+declaration through the shared
+    foliplus warning filter.
 
     #1402 (order document) is merged and the JS read side now mirrors this
     # rule: core/layer/runtime/layerRegistry.ts (declaredFolderOf) drops the
