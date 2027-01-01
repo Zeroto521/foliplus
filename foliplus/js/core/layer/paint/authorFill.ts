@@ -9,8 +9,9 @@
 // It never writes and never touches the DOM.
 import { isArealStyleLeaf } from "../runtime/capabilityProbe.js";
 import { walkLeaf } from "../runtime/walkLeaf.js";
-import { isString, leafProperties } from "#core/value/index.js";
+import { leafProperties } from "#core/value/index.js";
 import { normalizeHexColor } from "#platform/color.js";
+import { isString } from "#platform/string.js";
 
 /** folium's per-feature color property. */
 const FOLIUM_COLOR_PROP = "__folium_color";

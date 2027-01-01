@@ -27,7 +27,8 @@
 // write. Border follows the same shape, which is what keeps the vector and
 // delegated write paths from drifting apart.
 import { STYLE_MODE, type StyleMode, type ValueConfig } from "#core/layer/intent.js";
-import { isFiniteNumber, isString } from "#core/value/index.js";
+import { isFiniteNumber } from "#core/value/index.js";
+import { isString } from "#platform/string.js";
 
 /** One border write. Sparse on purpose: the component or the intent store owns
  *  the missing keys and must keep them. */

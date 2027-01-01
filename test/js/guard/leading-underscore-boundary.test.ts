@@ -206,6 +206,12 @@ const ALLOWLIST: readonly AllowEntry[] = [
     reason:
       "folium/geopandas per-feature data key written at render time by the Python side; the JS read must keep the Python contract spelling.",
   },
+  {
+    name: "_animatingZoom",
+    files: ["core/leaflet/tileSnap.ts"],
+    reason:
+      "Leaflet's private zoom-animation flag; no public API exposes it, and tracking zoomstart/zoomend ourselves would leave the snap gate shut forever if a zoomend were ever missed, while Leaflet always clears its flag when the animation ends or is stopped.",
+  },
 ];
 
 const allowed = (name: string, file: string): boolean =>

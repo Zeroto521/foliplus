@@ -40,6 +40,7 @@ import type { ValueConfig } from "#core/layer/index.js";
 import { METHOD } from "#core/value/index.js";
 import { replayFillState } from "#control/LayerControl/ui/style/fill.js";
 import { walkFillLeaves } from "#control/LayerControl/ui/style/styleBag.js";
+import { BUDGETS } from "#script/budget.mjs";
 
 const N_LEAVES = 6000;
 const TICKS = 60;
@@ -48,10 +49,15 @@ const WARMUP = 10;
 /** Load ceilings, not regression budgets: jsdom timings move ~10x between an
  *  isolated run and a full suite, so these only catch a pathological stall.
  *  Measured isolated/loaded: 22/305 ms solid, 3.3/48 ms collect. The hard
- *  assertions are the per-leaf write count and the value/solid ratio. Update
- *  when the fixture or the load model changes. */
-const SOLID_AVG_CEILING_MS = 600;
-const COLLECT_AVG_CEILING_MS = 150;
+ *  assertions are the per-leaf write count and the value/solid ratio. The
+ *  ceilings live in script/budget.json (perf.fillValue.*) and update when the
+ *  fixture or the load model changes. */
+const SOLID_AVG_CEILING_MS = BUDGETS.perf.fillValue.solidAvgCeilingMs;
+const COLLECT_AVG_CEILING_MS = BUDGETS.perf.fillValue.collectAvgCeilingMs;
+
+/** Value/solid ratio ceiling: the extra collect walk must stay under this
+ *  multiple of the solid-mode tick. */
+const VALUE_SOLID_RATIO_MAX = BUDGETS.perf.fillValue.ratioMax;
 
 /** One coordinate ring. walkFillLeaves gates on the same areal probe
  *  layerCanFill uses, and a leaf with neither a ring nor a radius would fall
@@ -197,7 +203,7 @@ describe("fillValue.perf @6k", { timeout: 300_000 }, () => {
     // The ceilings are contention-tolerant: observed 305ms solid and
     // 1.15x value/solid with the full 197-worker suite running alongside,
     // 22ms and 1.15x in isolation.
-    expect(valueAvg / solidAvg).toBeLessThan(2);
+    expect(valueAvg / solidAvg).toBeLessThan(VALUE_SOLID_RATIO_MAX);
     expect(solidAvg).toBeLessThan(SOLID_AVG_CEILING_MS);
   });
 

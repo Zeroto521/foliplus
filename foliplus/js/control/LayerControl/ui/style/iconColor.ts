@@ -51,6 +51,7 @@ import {
 } from "#core/leaflet/index.js";
 import { isHexColor } from "#platform/color.js";
 import { withUnit } from "#platform/format.js";
+import { isString } from "#platform/string.js";
 import {
   bindLiveNumber,
   colorInput,
@@ -368,9 +369,9 @@ const ICON_COLOR_DIMENSION = defineDimension<{
   write: (ui, layerId, patch) => {
     const color = patch.value;
     const opacity = patch.opacity;
-    if (typeof color !== "string" && typeof opacity !== "number") return;
+    if (!isString(color) && typeof opacity !== "number") return;
     const keys: Array<readonly [IntentKey, unknown]> = [];
-    if (typeof color === "string") keys.push([INTENT.ICON_COLOR, color]);
+    if (isString(color)) keys.push([INTENT.ICON_COLOR, color]);
     if (typeof opacity === "number") {
       const value = Math.round(opacity);
       if (value >= 0 && value <= 100) {

@@ -24,6 +24,7 @@ import {
   normalizeFolderName,
 } from "#core/layer/index.js";
 import type { FolderDefaults } from "#foliplus/config-schema.js";
+import { isString } from "#platform/string.js";
 
 /** Build the persisted folder-fold key from the folder's stable identity.
  *  The identity is the order doc's node key (`folder:<role>:<bare key>`):
@@ -75,7 +76,7 @@ const authorFoldedKeys = (
     const entries = folders[role];
     if (!Array.isArray(entries)) continue;
     for (const entry of entries) {
-      if (!entry || typeof entry.name !== "string" || entry.isFolded !== true) {
+      if (!entry || !isString(entry.name) || entry.isFolded !== true) {
         continue;
       }
       keys.add(folderFoldKey(role, identityOf?.(role, entry.name) ?? entry.name));

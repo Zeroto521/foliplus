@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Gate: every control module stays at or under the 300-code-line threshold.
+"""Gate: every control module stays at or under its code-line budget.
 
-Every module under `foliplus/control` is capped at 300 code lines. The package
+Every module under `foliplus/control` is capped at the code-line limit read
+from `script/budget.json` (`moduleSize.controlCodeLines`). The package
 structure alone used to hide the same growth
 inside one module: `LayerControl/_fill_author.py` reached 457 code lines and
 `LayerControl/control.py` 345 while a listing still showed a tidy package. This

@@ -15,7 +15,7 @@
 // core/layer/** directory exemptions (the sibling naming batches) were
 // dropped in 2026-12-31 and their bare-adjective bools burned down, so this
 // guard now scans the whole production tree; config-schema.ts is the generated
-// CONFIG wire contract (snake_case by design, pinned by config-contract-keys)
+// CONFIG wire contract (snake_case by design, pinned by config-contract-key)
 // and is exempt at file level.
 //
 // The remaining bare-adjective bools are a burn-down allowlist: one row per
@@ -32,7 +32,7 @@ const ROOT = process.cwd();
 // ── scope ─────────────────────────────────────────────────────────────────────
 
 /** Generated CONFIG wire contract: snake_case keys are the cross-language
- *  payload (pinned by config-contract-keys), not a JS naming choice. */
+ *  payload (pinned by config-contract-key), not a JS naming choice. */
 const EXEMPT_FILES = new Set(["foliplus/js/config-schema.ts"]);
 
 const isExempt = (file: string): boolean => EXEMPT_FILES.has(file);

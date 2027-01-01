@@ -7,6 +7,7 @@ import { PROVIDER_KIND } from "./kind.js";
 import type { GeocodeProvider, SuggestItem } from "./type.js";
 import { normalizeBaseUrl, providerIdentity } from "./util.js";
 import { CRS_TYPE, getMapCrsType } from "#core/geo/coord.js";
+import { isString } from "#platform/string.js";
 
 // ── Geocode constants ───────────────────────────────────────────
 const NOMINATIM = {
@@ -91,8 +92,8 @@ const toItem = (r: Record<string, unknown> | null | undefined): SuggestItem | nu
   return {
     lng: String(r.lon ?? r.lng),
     lat: String(r.lat),
-    name: typeof r.name === "string" ? r.name : undefined,
-    displayName: typeof r.display_name === "string" ? r.display_name : "",
+    name: isString(r.name) ? r.name : undefined,
+    displayName: isString(r.display_name) ? r.display_name : "",
   };
 };
 
@@ -132,7 +133,7 @@ const createNominatim = (baseUrl: string = DEFAULT_BASE_URL): GeocodeProvider =>
   },
   normalizeReverse(response) {
     const d = response as { display_name?: unknown } | null;
-    return typeof d?.display_name === "string" ? d.display_name : "";
+    return isString(d?.display_name) ? d.display_name : "";
   },
 });
 

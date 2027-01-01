@@ -12,6 +12,7 @@ import {
 import { LABEL_PANE_PREFIX } from "#core/layer/index.js";
 import { COMPONENTS, identityOf } from "#core/lifecycle/index.js";
 import { scopedStorageKey } from "#platform/storage.js";
+import { isString } from "#platform/string.js";
 import { STATE } from "#ui/index.js";
 
 /** Per-format descriptor. */
@@ -220,7 +221,7 @@ const detectConcurrency = (): number => {
     return DEFAULT_CONCURRENCY;
   }
 
-  if (typeof conn.effectiveType !== "string") return DEFAULT_CONCURRENCY;
+  if (!isString(conn.effectiveType)) return DEFAULT_CONCURRENCY;
   const et = conn.effectiveType.toLowerCase();
   return CONN_CONCURRENCY[et] ?? CONN_CONCURRENCY_FALLBACK[et] ?? DEFAULT_CONCURRENCY;
 };
@@ -248,8 +249,7 @@ const MIME_LOSSLESS = EXPORT_FORMAT_SPEC.png.mime;
 /** Resolve a runtime `CONFIG.exportFormat` to a table key. Python's `ExportControl`
  * rejects anything outside `EXPORT_FORMAT_SPEC`, so this only guards misconfiguration. */
 const resolveFormat = (raw: unknown): ExportImageFormat =>
-  typeof raw === "string" &&
-  Object.prototype.hasOwnProperty.call(EXPORT_FORMAT_SPEC, raw)
+  isString(raw) && Object.prototype.hasOwnProperty.call(EXPORT_FORMAT_SPEC, raw)
     ? (raw as ExportImageFormat)
     : "png";
 

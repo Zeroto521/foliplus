@@ -19,7 +19,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "codecov-config-single-source":
     "the codecov thresholds have one source; a fallback constant would be a second place that can disagree",
   "budget-single-source":
-    "bundle/test-size/module-size/perf budgets have one table (script/budget.json); every entry has a consumer that still reads it, and a stale entry fails",
+    "bundle/test-size/module-size/perf budgets have one table (script/budget.json); every entry has a consumer that still reads it and compares through the budget reference rather than a threshold literal, and a stale entry or stale literal allowance fails",
   "visibility-aggregate-single-call":
     "the role table has one filler (refreshAggregates) and one predicate call site",
   "layerapi-sunset":
@@ -96,7 +96,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "panel DOM row order is a projection of the resolved View, never a second registry walk",
   "revision-funnel":
     "revision bumps only at declared content/visibility funnels; legacy sites are a burn-down admission list",
-  "decision-records":
+  "decision-record":
     "the design note's open-question rows have one machine copy with a status and a pointer",
   "reveal-consumer":
     "the reveal UI intent borrows the shared scroll, highlight-class and duration primitives; uiIntent words are UI_INTENT members with one REVEAL write in public reveal()",
@@ -146,7 +146,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "async continuations must not outlive the component that mounted them",
   "author-name-single-write":
     "the captured layer author name has exactly one write site at registry creation",
-  "declared-present-options":
+  "declared-present-option":
     "presentDeclared takes named registryRole/base options; the core command run step is its only direct caller",
   "filter-doc-boundary":
     "filter intents live in LayerDoc.layers[id].filter[source] with one shape; no second mirror, raw namespace or revision write",
@@ -162,7 +162,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "boolean declaration names carry a boolean prefix: a bare adjective or participle bool (active, focused, destroyed) is renamed to isX/hasX/canX against a burn-down allowlist, with the control/ui/core-layer naming batches exempt until their own guards land",
   "browser-snippet":
     "every browser probe is cited by a consumer and no two probes share a body",
-  "config-contract-keys":
+  "config-contract-key":
     "the CONFIG payload keeps one snake_case key spelling across Python and JS",
   "map-api-mount-registry":
     "every map.foliplus field mount is declared in the single owner registry and goes through its helpers",
@@ -215,8 +215,10 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "ARIA state contracts have one writer; consumers cannot set their own",
   "effect-handler-table":
     "the apply side-effect handlers stay in one static, ordered table; apply.ts never calls a port directly or resolves twice",
+  "clamp-single-source":
+    "the clamp composite (Math.max/min wrapping the opposite Math.min/max) has one home in platform/math clamp; any raw composite anywhere in foliplus/js is RED except the exact allowlist (core/layer/resolve/dimension/zoomRange.ts dynamic bounds, PR #2690 write-scope originalColor)",
   "finite-predicate-single-source":
-    "the finite-number gate (typeof number && Number.isFinite) has one definition in core/value/finite; no second copy or local binding, every consumer imports it",
+    "the finite-number gate (typeof number && Number.isFinite) has one definition in core/value/finite; no second copy or local binding anywhere in foliplus/js except the exact tier-blocked allowlist (ui/slider/index.ts), every consumer imports it",
   "file-header":
     "the canonical file header stays on every registered module, every script/ tool and every control/ module",
   "crs-conversion-boundary":
@@ -225,6 +227,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "BD09 / GCJ02 / WGS84 is one CRS_TYPE vocabulary in core/geo/coord.ts, never a bare quoted literal elsewhere",
   "file-name-case":
     "TS module filenames stay lower-camelCase; test/fixture stems use the same case rule and legacy PascalCase files are burn-down only",
+  "file-name-singular":
+    "test module file names are singular: every word segment of a test file stem is singular, with an exact stale-checked legacy-plural burn-down table and injected RED names",
   "fold-arrow": "how far a row is opened is one state, not a per-arrow copy",
   "jinja-inert":
     "production TypeScript stays inert inside the Jinja template that inlines it: no ES # private identifier (minified into {#) and no literal {# in raw text, comments and strings included",
@@ -283,8 +287,10 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "nested row facts stay declared and emitted by the real rail projection, not hand-copied into consumers",
   "twin-literal-sync":
     "every cross-language twin literal is pinned from one subjects table with its extras",
+  "typeof-object-single-source":
+    'the typeof-object check has one home in platform/object (isObjectLike for a non-null object, asObject for a plain record); a raw `typeof x === "object"` anywhere in foliplus/js is a second answer and is RED, except the exact PR #2690 write-scope allowlist (core/persistence/record.ts, core/persistence/kernel.ts, core/layer/runtime/filterRuntime.ts)',
   "typeof-string-single-source":
-    'the typeof-string gate has one home in core/value/string (isString / isNonEmptyString / isNonBlankString); a raw `typeof x === "string"` in core/layer is a second answer and is RED, with a zero allowlist',
+    'the typeof-string gate has one implementation in platform/string (isString / isNonEmptyString / isNonBlankString), which every consumer imports directly (the value barrel does not re-export it); a raw `typeof x === "string"` anywhere in foliplus/js is a second answer and is RED, with a zero allowlist',
   "selected-class-guard": "the selected-class spelling has one owner per widget",
   "select-write-single-source":
     "programmatic select writes and change dispatch go through one ui helper, never a hand-rolled copy in a control",
@@ -314,7 +320,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "test-path-mirror": "the test tree mirrors the production tree in both directions",
   "test-write-isolation":
     "tests write only under temp roots; no test injects a fixture into the live checkout",
-  "tracked-ignored-files":
+  "tracked-ignored-file":
     "no tracked file matches an ignore rule; a failed scan is a problem, not an empty pass",
   "v8-ignore": "v8-ignore comments stay on the lines they claim",
   vocabulary:

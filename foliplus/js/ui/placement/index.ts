@@ -35,7 +35,6 @@
  * surface-specific policy (the row panel's comfort floor, the listbox's width
  * preference) is passed in as options, not re-implemented.
  */
-import { clamp } from "../math.js";
 import {
   type Placement,
   type PlacementBox,
@@ -44,6 +43,7 @@ import {
   SIDE,
   type SurfaceSize,
 } from "../type.js";
+import { clamp } from "#platform/math.js";
 
 const widthOf = (r: PlacementBox): number => r.right - r.left;
 const heightOf = (r: PlacementBox): number => r.bottom - r.top;
@@ -114,7 +114,7 @@ const computePlacement = (
       : typeof opts.width === "number"
         ? opts.width
         : surface.width;
-  const maxWidth = Math.max(0, Math.min(preferredW, frameW));
+  const maxWidth = clamp(preferredW, 0, frameW);
 
   // Available space in each strip, clamped to the frame so an anchor that
   // sits outside the frame cannot yield a strip taller than the frame.
@@ -156,10 +156,7 @@ const computePlacement = (
   // is bounded by the frame.
   const availH = side === SIDE.BELOW ? availBelow : availAbove;
   const stripCapped = Math.min(desiredH, availH);
-  const maxHeight = Math.max(
-    0,
-    Math.min(frameH, Math.max(stripCapped, floorCapped, capFloorValue)),
-  );
+  const maxHeight = clamp(Math.max(stripCapped, floorCapped, capFloorValue), 0, frameH);
 
   // ⑥ Vertical clamp. The box renders at most its natural height, so a cap
   // taller than the content (the comfort floor) must not lift an above box

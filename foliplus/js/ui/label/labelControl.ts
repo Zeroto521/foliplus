@@ -31,6 +31,7 @@ import { writeSelectValue } from "../listbox/selectSync.js";
 import type { DropdownSurface } from "../type.js";
 import { dom } from "#platform/dom.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
+import { isString } from "#platform/string.js";
 
 /** CSS class names — the same vocabulary the label panel and the
  *  delegated drawer use. Single-sourced in ui/className/label so the shared
@@ -102,10 +103,7 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
   if (available.has("labelColor") || available.has("labelSize")) {
     const colorInput = available.has("labelColor")
       ? formColorInput({
-          value:
-            typeof values.labelColor === "string"
-              ? values.labelColor
-              : DEFAULT_LABEL_COLOR,
+          value: isString(values.labelColor) ? values.labelColor : DEFAULT_LABEL_COLOR,
           className: LABEL_CLASS.STYLE_LABEL_COLOR_INPUT,
           ariaLabel: translate("foliplus.label_color"),
         })
@@ -171,7 +169,7 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
     );
     writeSelectValue(
       formatSelect as HTMLSelectElement,
-      typeof values.labelFormat === "string" ? values.labelFormat : NUMBER_FORMAT.AUTO,
+      isString(values.labelFormat) ? values.labelFormat : NUMBER_FORMAT.AUTO,
     );
     // The visible control is the shared dropdown; the select stays mounted
     // (hidden) as the value/change bridge the root delegation reads.
@@ -325,7 +323,7 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
       `.${LABEL_CLASS.STYLE_LABEL_COLOR_INPUT}`,
     ) as HTMLInputElement | null;
     if (colorEl && document.activeElement !== colorEl) {
-      if (typeof currentValues.labelColor === "string") {
+      if (isString(currentValues.labelColor)) {
         colorEl.value = currentValues.labelColor;
       }
     }
@@ -351,7 +349,7 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
     if (formatSelect && !formatFocused) {
       writeSelectValue(
         formatSelect,
-        typeof currentValues.labelFormat === "string"
+        isString(currentValues.labelFormat)
           ? currentValues.labelFormat
           : NUMBER_FORMAT.AUTO,
       );

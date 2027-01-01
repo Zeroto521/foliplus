@@ -2,11 +2,13 @@
 //
 // The six value modules (classify, field, finite, palette, ramp, valueKind)
 // form a self-contained subgraph: ramp pulls classify/field/palette, finite is a
-// leaf, and nothing outside core/value/ is reached. This barrel forwards their public names
-// unchanged so a consumer may import #core/value/index.js instead of five deep
-// paths. The shared row
-// builders live in ui/rampForm (chrome, not domain); the individual modules
-// stay the source of truth and this file adds no names of its own.
+// leaf, and nothing outside core/value/ is reached. The string gate lives in
+// platform/string.ts (the lowest tier) and is not part of this barrel: every
+// consumer imports it directly from #platform/string.js. This barrel forwards
+// the value modules' public names unchanged so a consumer may import
+// #core/value/index.js instead of five deep paths. The shared row builders live
+// in ui/rampForm (chrome, not domain); the individual modules stay the source of
+// truth and this file adds no names of its own.
 export {
   CLASS_COUNT,
   CLASS_COUNT_VALUES,
@@ -31,7 +33,6 @@ export {
   resolveField,
 } from "./field.js";
 export { isFiniteNumber } from "./finite.js";
-export { isNonBlankString, isNonEmptyString, isString } from "./string.js";
 export {
   CATEGORY_SCHEMES,
   DEFAULT_SCHEMES,

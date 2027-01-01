@@ -37,6 +37,7 @@ import {
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import { dom } from "#platform/dom.js";
 import { dropdownSurface } from "#platform/fullscreen.js";
+import { isString } from "#platform/string.js";
 import { dropdownOverlay } from "#ui/index.js";
 
 /** The data attribute that marks a style-dimension block. Single owner; every
@@ -329,7 +330,7 @@ const applyPaintToLayer = (dim: PaintDimension, ui: LayerUI, layerId: string): v
   const derived = dim.isDerivationNeeded(ui, layerId)
     ? dim.authorFace(ui, layerId, dim.derivedKey(ui, layerId))
     : undefined;
-  const base = typeof derived === "string" ? derived : undefined;
+  const base = isString(derived) ? derived : undefined;
   dim.applyHooks.solid(ui, layerId, base);
 };
 

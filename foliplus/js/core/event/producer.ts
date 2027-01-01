@@ -21,7 +21,9 @@ import {
 import { EVENT_ORIGIN } from "./origin.js";
 import type { EventOrigin, EventPayloadMap } from "./type.js";
 import { createLogger } from "#platform/log.js";
+import { isObjectLike } from "#platform/object.js";
 import { isSafeKey } from "#platform/protoSafe.js";
+import { isString } from "#platform/string.js";
 
 const log = createLogger("EventProducer");
 
@@ -153,7 +155,7 @@ const checkedPayload = (value: unknown): PayloadCheck => {
   const walk = (current: unknown, depth: number, path: string): string | null => {
     nodes += 1;
     if (nodes > MAX_NODES) return `${path}: more than ${MAX_NODES} nodes`;
-    if (typeof current === "string") {
+    if (isString(current)) {
       return current.length > MAX_STRING_LENGTH
         ? `${path}: string longer than ${MAX_STRING_LENGTH}`
         : null;
@@ -162,7 +164,7 @@ const checkedPayload = (value: unknown): PayloadCheck => {
       return Number.isFinite(current) ? null : `${path}: numbers must be finite`;
     }
     if (current === null || typeof current === "boolean") return null;
-    if (typeof current !== "object") {
+    if (!isObjectLike(current)) {
       return `${path}: unsupported ${typeof current}`;
     }
     if (stack.has(current)) return `${path}: circular reference`;
@@ -200,7 +202,7 @@ const checkedPayload = (value: unknown): PayloadCheck => {
 /** Frozen deep copy: the caller's object is never frozen or mutated. */
 const frozenCopy = (value: unknown): unknown => {
   if (Array.isArray(value)) return Object.freeze(value.map(frozenCopy));
-  if (value !== null && typeof value === "object") {
+  if (isObjectLike(value)) {
     // Keep a null prototype: validation accepts it, so the copy must not
     // silently promote it to Object.prototype.
     const copy: Record<string, unknown> =

@@ -8,6 +8,8 @@ import { createPhoton } from "./photon.js";
 import { providerFromConfig } from "./providerConfig.js";
 import type { CustomProvider, GeocodeProvider } from "./type.js";
 import { createLogger } from "#platform/log.js";
+import { isObjectLike } from "#platform/object.js";
+import { isNonEmptyString, isString } from "#platform/string.js";
 
 const log = createLogger("geocode");
 
@@ -38,10 +40,7 @@ const applyConfig = (
   factory: ProviderFactory,
   config: Record<string, unknown>,
 ): GeocodeProvider => {
-  const baseUrl =
-    typeof config.base_url === "string" && config.base_url !== ""
-      ? config.base_url
-      : undefined;
+  const baseUrl = isNonEmptyString(config.base_url) ? config.base_url : undefined;
   const next = baseUrl ? factory(baseUrl) : provider;
   return {
     ...next,
@@ -49,7 +48,7 @@ const applyConfig = (
       typeof config.throttle_ms === "number" ? config.throttle_ms : next.throttleMs,
     headers: {
       ...next.headers,
-      ...(config.headers && typeof config.headers === "object"
+      ...(isObjectLike(config.headers)
         ? (config.headers as Record<string, string>)
         : {}),
     },
@@ -77,7 +76,7 @@ const resolveProvider = (
   provider?: string | CustomProvider,
   config?: Record<string, unknown> | null,
 ): GeocodeProvider => {
-  if (typeof provider === "string") {
+  if (isString(provider)) {
     if (!isProviderKind(provider)) {
       throw new Error(log.msg(`unknown geocode provider: ${provider}`));
     }
@@ -86,7 +85,7 @@ const resolveProvider = (
       ? applyConfig(BUILTIN_PROVIDERS[provider], factory, config)
       : BUILTIN_PROVIDERS[provider];
   }
-  if (provider && typeof provider === "object") return providerFromConfig(provider);
+  if (isObjectLike(provider)) return providerFromConfig(provider);
   return BUILTIN_PROVIDERS[PROVIDER_KIND.NOMINATIM];
 };
 
@@ -104,11 +103,11 @@ const warnedInvalidIds = new Set<string>();
 /** Human-readable label for a provider spec in a warning. A cyclic or hostile
  *  object must not turn the fallback path into a second failure. */
 const providerSpecLabel = (spec: unknown): string => {
-  if (typeof spec === "string") return spec;
-  if (spec && typeof spec === "object") {
+  if (isString(spec)) return spec;
+  if (isObjectLike(spec)) {
     try {
       const id = (spec as { id?: unknown }).id;
-      if (typeof id === "string" && id !== "") return id;
+      if (isNonEmptyString(id)) return id;
       return (JSON.stringify(spec) ?? String(spec)).slice(0, 120);
     } catch {
       return Object.prototype.toString.call(spec);
@@ -123,7 +122,7 @@ const providerSpecLabel = (spec: unknown): string => {
  *  to the logger as an argument, so the original object is never flattened
  *  into the message. */
 const warnInvalidProvider = (spec: unknown, error: unknown): void => {
-  if (spec !== null && typeof spec === "object") {
+  if (isObjectLike(spec)) {
     if (warnedInvalidSpecs.has(spec)) return;
     warnedInvalidSpecs.add(spec);
   } else {

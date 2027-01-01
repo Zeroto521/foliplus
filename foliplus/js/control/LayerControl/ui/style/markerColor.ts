@@ -50,6 +50,7 @@ import {
 } from "#core/leaflet/index.js";
 import { isHexColor } from "#platform/color.js";
 import { withUnit } from "#platform/format.js";
+import { isString } from "#platform/string.js";
 import {
   bindLiveNumber,
   colorInput,
@@ -220,7 +221,7 @@ const resetLayerMarkerColor = (ui: LayerUI, layerId: string): void => {
     // The re-apply lands on the DECLARED chassis (the read-time default Reset
     // returns to), else the derived blue — never the hardcoded blue.
     resetIconLeaves(layer);
-    if (glyph || typeof iconColor === "string") {
+    if (glyph || isString(iconColor)) {
       applyMarkerColorToLeaves(
         layer,
         resolveMarkerColor(layer),
@@ -407,7 +408,7 @@ const MARKER_COLOR_DIMENSION = defineDimension<{
     const opacity = patch.opacity;
     if (markerColor === undefined && opacity === undefined) return;
     const keys: Array<readonly [IntentKey, unknown]> = [];
-    if (typeof markerColor === "string") keys.push([INTENT.MARKER_COLOR, markerColor]);
+    if (isString(markerColor)) keys.push([INTENT.MARKER_COLOR, markerColor]);
     if (typeof opacity === "number") {
       const value = Math.round(opacity);
       if (value >= 0 && value <= 100) {

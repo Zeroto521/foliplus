@@ -4,6 +4,7 @@
 // types themselves, so every pass module can import without a cycle.
 import type { RenderContext, TileLoadStats } from "../type.js";
 import { createLogger } from "#platform/log.js";
+import { clamp } from "#platform/math.js";
 
 const log = createLogger(() => CONFIG.name);
 
@@ -53,7 +54,7 @@ const effectiveOpacity = (container: HTMLElement, el: HTMLElement): number => {
       alpha *= parseFloat(v);
     }
   }
-  return Math.max(0, Math.min(1, alpha));
+  return clamp(alpha, 0, 1);
 };
 
 /** Apply a drawing operation under a given alpha, restoring the previous value. */

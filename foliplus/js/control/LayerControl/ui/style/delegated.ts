@@ -18,6 +18,7 @@ import { gatedRows } from "./registry.js";
 import type { LabelConfig } from "#core/layer/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import { dropdownSurface } from "#platform/fullscreen.js";
+import { isString } from "#platform/string.js";
 import {
   BORDER_WEIGHT,
   type LabelStyleValues,
@@ -146,7 +147,7 @@ const renderDelegatedStylePanel = (
       "input[type=color]",
     ) as HTMLInputElement | null;
     if (colorEl && document.activeElement !== colorEl) {
-      if (typeof v.color === "string") colorEl.value = v.color;
+      if (isString(v.color)) colorEl.value = v.color;
     }
     const numEl = borderRow.querySelector(
       "input[type=number]",

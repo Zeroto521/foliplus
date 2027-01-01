@@ -12,6 +12,7 @@ import * as CONST from "./const.js";
 import type { LabelAwareLayer } from "./model/type.js";
 import { walkLeaf } from "./runtime/walkLeaf.js";
 import { eventParentsOf } from "#core/leafletAdapter.js";
+import { isObjectLike as isNonNullObject } from "#platform/object.js";
 
 /** A point-capable leaf: any layer that can answer a coordinate. The contract
  *  is the capability (`getLatLng`), not the class: L.Marker, L.CircleMarker,
@@ -38,7 +39,7 @@ type FeatureBearing = L.Layer & {
 const MAX_FEATURE_ANCESTOR_DEPTH = 32;
 
 const isObjectLike = (value: unknown): value is object =>
-  value !== null && (typeof value === "object" || typeof value === "function");
+  isNonNullObject(value) || typeof value === "function";
 
 /** A polygon-family leaf: L.Polygon (and L.Rectangle, which extends it). The
  *  path half of the shared geometry-family predicates; no feature requirement. */

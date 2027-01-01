@@ -308,6 +308,15 @@ describe("UI-local state classification", () => {
     expect(problems(UI_LOCAL_STATES)).toEqual([]);
   });
 
+  it("pins the transient rows exactly so a deleted row cannot pass", () => {
+    const transient = UI_LOCAL_STATES.filter(
+      row => row.disposition === "transient",
+    ).map(row => row.state);
+    expect(transient.sort()).toEqual(
+      ["dragSession", "hoverHighlight", "overlaySurface", "scrollPosition"].sort(),
+    );
+  });
+
   it("turns RED on a persisted field with no fixture row", () => {
     expect(
       uiLocalProblems(

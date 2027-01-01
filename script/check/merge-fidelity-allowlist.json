@@ -583,5 +583,15 @@
     "file": "script/check/merge-fidelity-allowlist.json",
     "reason": "Main #2668 added the hint.ts entry and refreshed the order-vocabulary entry; this branch adds its own reviewed order-vocabulary entry (recomputed 485 pin) on top, so the merged allowlist is a strict superset of main's. Adding a reviewed entry is the mechanism the allowlist exists for, not a revert of main's entries; the self pin follows main's current blob so a later main hunk resurfaces.",
     "mainBlob": "d4897ccfaf9aba23f8113dc4d7f572975811a3fc"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "Main #2684 (98a3822a9) pins PRODUCTION_FILES at 486 after adding core/value/string.ts. This PR adds core/leaflet/tileSnap.ts and its class-owner module core/leaflet/tileSnapClassName.ts on top of the merged tree, so the merge resolution recomputes the pin to 488 and extends the tally comment; main's provenance note is kept. No main hunk is reverted - the exact pin cannot take either side verbatim.",
+    "mainBlob": "6e3ee54394dfa8a1a8db5252bb904fbbacd2de80"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "After main #2685 (8e050d7e1) this branch merges main and resolves the only conflict here by recomputing the pin from the merged tree: the string gate lives in platform/string.ts (core/value/string.ts deleted, re-exported directly by the value barrel) and clamp moved from ui/math.ts to platform/math.ts, so the two moves net zero and main's 488 (its core/leaflet/tileSnap.ts and core/leaflet/tileSnapClassName.ts included) is the measured count. Main's code line `const PRODUCTION_FILES = 488;` is kept; only the provenance comment wording differs, so the merge-fidelity hunk check reports this file. No main hunk is reverted.",
+    "mainBlob": "8104755e5167669b21fcc015951211a73ee5abe0"
   }
 ]

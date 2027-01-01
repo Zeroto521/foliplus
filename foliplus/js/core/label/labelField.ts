@@ -5,6 +5,7 @@
 // answers live here rather than drifting apart per component.
 import { walkLeaf } from "../layer/runtime/walkLeaf.js";
 import { isInternalProperty, leafProperties } from "#core/value/index.js";
+import { isObjectLike } from "#platform/object.js";
 
 /**
  * One labelable field found on a layer's features.
@@ -28,7 +29,7 @@ interface LabelField {
  * column and is not one.
  */
 const isLabelableValue = (value: unknown): boolean =>
-  value == null || (typeof value !== "object" && typeof value !== "function");
+  value == null || (!isObjectLike(value) && typeof value !== "function");
 
 /**
  * Whether a property key names data a label could show.

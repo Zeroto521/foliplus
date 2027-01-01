@@ -2,13 +2,14 @@
 import { PROVIDER_KIND } from "./kind.js";
 import type { GeocodeProvider, SuggestItem } from "./type.js";
 import { featuresToItems, normalizeBaseUrl, providerIdentity } from "./util.js";
+import { isNonEmptyString, isString } from "#platform/string.js";
 
 const DEFAULT_BASE_URL = "https://api.demo.pelias.io";
 
 /** Pelias `properties.label` is the preferred display string. */
 const peliasDisplayName = (props: Record<string, unknown>): string => {
-  if (typeof props.label === "string" && props.label !== "") return props.label;
-  if (typeof props.name === "string") return props.name;
+  if (isNonEmptyString(props.label)) return props.label;
+  if (isString(props.name)) return props.name;
   return "";
 };
 

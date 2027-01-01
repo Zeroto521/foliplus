@@ -89,8 +89,10 @@ const CONTROLLER = resolve(
  *  reapplyCurrentDoc, dropping two method signatures and the extra forwarding
  *  hop, for the measured 2086. The EVENT_ORIGIN direct-use cleanup adds the
  *  `EVENT_ORIGIN` import (three lines) and drops the `STYLE_ORIGIN` re-export
- *  line and its single-name barrel import slot (net +4), for the measured 2090. */
-const BUDGET = 2090;
+ *  line and its single-name barrel import slot (net +4), for the measured 2090.
+ *  The P3 filter-host residual adds the per-layer disposeHost call and its
+ *  comment on deleteLayer (+4), for the measured 2094. */
+const BUDGET = 2094;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>

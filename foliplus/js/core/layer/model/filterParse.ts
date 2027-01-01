@@ -10,8 +10,9 @@
 // refuses the node.
 import { FILTER_GROUP, FILTER_KIND, FILTER_OP, type FilterOp } from "./filterAst.js";
 import type { FilterExpr, LayerFilter } from "./type.js";
-import { isFiniteNumber, isNonEmptyString, isString } from "#core/value/index.js";
+import { isFiniteNumber } from "#core/value/index.js";
 import { asObject } from "#platform/object.js";
+import { isNonEmptyString, isString } from "#platform/string.js";
 
 /** Deepest AST the gate accepts. A persisted document is hand-editable JSON,
  *  so the read path needs the same bound the write path always had: without

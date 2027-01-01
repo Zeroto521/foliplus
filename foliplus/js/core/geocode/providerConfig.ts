@@ -10,6 +10,7 @@ import {
   withParams,
 } from "./util.js";
 import { createLogger } from "#platform/log.js";
+import { isString } from "#platform/string.js";
 
 const log = createLogger("geocode");
 
@@ -102,7 +103,7 @@ const providerFromConfig = (config: CustomProvider): GeocodeProvider => {
         warnOnce("reverse", out.error);
         return "";
       }
-      return typeof out.value === "string" ? out.value : "";
+      return isString(out.value) ? out.value : "";
     },
   };
   providerCache.set(config, provider);

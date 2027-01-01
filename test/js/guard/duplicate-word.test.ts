@@ -74,11 +74,14 @@ const sourcesOf = (): Record<string, string> => {
 };
 
 describe("duplicate words in prose", () => {
+  // The real-tree scan reads every JS/test/doc source (~17.5s on a developer
+  // machine); the default 10s budget flakes under CI load, so this one case
+  // carries an explicit timeout. Scan logic and the allowlist are unchanged.
   it("scans a real tree and finds no unexplained duplicate", () => {
     const sources = sourcesOf();
     expect(Object.keys(sources).length).toBeGreaterThan(100);
     expect(duplicateProblems(sources)).toEqual([]);
-  });
+  }, 120_000);
 
   it("RED: a duplicated word in a comment is reported", () => {
     expect(duplicateProblems({ "probe.ts": "// the row row is wrong\n" }, {})).toEqual([

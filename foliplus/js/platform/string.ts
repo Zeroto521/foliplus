@@ -1,12 +1,18 @@
-// core/value/string — the one string gate for the data layer.
+// platform/string — the one string gate for the data layer.
 //
 // Every consumer that asks "is this a string?" or "is this a usable non-empty
 // string?" goes through these predicates: intent validation (intent.ts),
 // OrderDoc placement parsing (model/doc.ts), filter grammar parsing
 // (model/filterParse.ts, resolve/filterFeature.ts, resolve/filterEval.ts),
-// dimension adapters (resolve/dimension/*) and the filter runtime
-// (runtime/filterRuntime.ts). A second inline `typeof x === "string"` check
-// would be a second answer to the same question, and the two would drift.
+// dimension adapters (resolve/dimension/*), the filter runtime
+// (runtime/filterRuntime.ts), the persistence record and the pane-spec
+// injection gate (runtime/pane.ts). A second inline `typeof x === "string"`
+// check would be a second answer to the same question, and the two would drift.
+//
+// The implementation lives in the platform tier because the persistence kernel
+// may import only relative kernel modules or #platform/*; it has no DOM,
+// Leaflet or config dependency. Every tier imports these predicates directly
+// from here; the value barrel (core/value/index.ts) does not re-export them.
 //
 // Three predicates, three questions:
 //   - isString: a string at all (the dimension adapters' accept gate).

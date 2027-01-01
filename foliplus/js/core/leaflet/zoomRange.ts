@@ -10,6 +10,7 @@
 // This is intentionally tiny and dependency-free: the caller passes the map,
 // its own container and logger. It never writes Leaflet's native
 // `minZoom/maxZoom`, exactly like the layer policy.
+import { isObjectLike } from "#platform/object.js";
 import type { Logger } from "#platform/type.js";
 import { PANEL_CLASS } from "#ui/index.js";
 
@@ -25,8 +26,7 @@ interface DeclaredZoomRange {
  *  because a fractional bound is a payload Python would never have emitted and
  *  a range the map's integer levels cannot honour. */
 const isZoomRange = (raw: unknown): raw is DeclaredZoomRange =>
-  typeof raw === "object" &&
-  raw !== null &&
+  isObjectLike(raw) &&
   Number.isInteger((raw as DeclaredZoomRange).min) &&
   Number.isInteger((raw as DeclaredZoomRange).max) &&
   (raw as DeclaredZoomRange).min <= (raw as DeclaredZoomRange).max;

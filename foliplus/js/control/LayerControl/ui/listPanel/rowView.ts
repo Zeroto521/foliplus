@@ -27,6 +27,7 @@ import {
 } from "#core/layer/index.js";
 import { formatNumber } from "#platform/format.js";
 import * as Icons from "#platform/icon.js";
+import { isString } from "#platform/string.js";
 import * as CONST from "#control/LayerControl/const.js";
 import * as SVGs from "#control/LayerControl/icon.js";
 import * as Util from "#control/LayerControl/util.js";
@@ -275,7 +276,7 @@ const buildRowCell = (ui: LayerUI, layerInfo: LayerRecord): RowCell => {
   const countText =
     // A group's count is already the display string ("2/3"); pass it
     // through verbatim. Numeric counts keep the auto format.
-    typeof groupCount === "string"
+    isString(groupCount)
       ? groupCount
       : rawCount != null
         ? formatNumber(rawCount as number, "auto", ui.config.localeCode)

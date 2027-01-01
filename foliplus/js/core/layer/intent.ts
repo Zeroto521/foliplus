@@ -15,11 +15,10 @@ import {
   type ClassifyMethod,
   VALUE_KIND,
   isClassifyMethod,
-  isNonBlankString,
-  isString,
 } from "#core/value/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
-import { asObject } from "#platform/object.js";
+import { asObject, isObjectLike } from "#platform/object.js";
+import { isNonBlankString, isString } from "#platform/string.js";
 
 /** One mode of the value-based fill. Two shapes, discriminated by `kind`:
  *
@@ -235,8 +234,7 @@ type IconIntent = {
 };
 
 const isIconIntent = (value: unknown): boolean =>
-  typeof value === "object" &&
-  value !== null &&
+  isObjectLike(value) &&
   (Object.values(ICON_KIND) as string[]).includes(
     (value as { kind?: unknown }).kind as string,
   ) &&

@@ -13,6 +13,7 @@
 // scan it. Vocabulary the CSS owns (a shape class name) lives here, not in a
 // second copy — the class-owner guard sees one source.
 import { MARKER_CLASS } from "./markerClassName.js";
+import { isString } from "#platform/string.js";
 
 /** The URL schemes/mediatypes the panel may write as a marker icon. A URL
  *  becomes a native <img> (L.Icon iconUrl), so the only injection face is the
@@ -34,7 +35,7 @@ const ICON_URL_PATTERNS = [
  *  acceptance gate for a URL — the panel never renders HTML, so the URL is
  *  validated as a URL, not sanitized as markup. */
 const isAllowedIconUrl = (value: unknown): value is string =>
-  typeof value === "string" &&
+  isString(value) &&
   value.length > 0 &&
   value.length <= 2048 &&
   ICON_URL_PATTERNS.some(re => re.test(value));
@@ -55,7 +56,7 @@ const DIVICON_CLASS_NAMES = {
  *  not one the panel registered (a non-whitelisted className degrades to the
  *  FontAwesome glyph, never an arbitrary CSS class). */
 const divIconClassNameOf = (shape: unknown): string | null => {
-  if (typeof shape !== "string" || !Object.hasOwn(DIVICON_CLASS_NAMES, shape)) {
+  if (!isString(shape) || !Object.hasOwn(DIVICON_CLASS_NAMES, shape)) {
     return null;
   }
   return (DIVICON_CLASS_NAMES as Record<string, string | undefined>)[shape] ?? null;

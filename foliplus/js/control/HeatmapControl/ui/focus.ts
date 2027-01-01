@@ -6,6 +6,7 @@ import { resolveScheme } from "./runtime.js";
 import type { HeatmapControlUI } from "./type.js";
 import { adjustPanelZIndex } from "#core/leaflet/index.js";
 import { CLASS_COUNT } from "#core/value/index.js";
+import { clamp } from "#platform/math.js";
 import { PANEL_CLASS, writeSelectValue } from "#ui/index.js";
 
 /** Collapse the heatmap panel for the dismiss branch of the Clear outcome. */
@@ -45,7 +46,7 @@ const resetPanel = (ctrl: HeatmapControlUI, scope: FilterResetScope = "source") 
   });
   writeSelectValue(
     ctrl.classSelect,
-    String(Math.min(CLASS_COUNT.MAX, Math.max(CLASS_COUNT.MIN, ctrl.mgr.numClasses))),
+    String(clamp(ctrl.mgr.numClasses, CLASS_COUNT.MIN, CLASS_COUNT.MAX)),
     { placeholderClass: CONST.CLASSES.CLASSES_PLACEHOLDER },
   );
   writeSelectValue(ctrl.methodSelect, ctrl.mgr.method, {

@@ -5,10 +5,10 @@
 import { FORM_CLASS, type FormClass } from "../className/form.js";
 import { PANEL_CLASS, type PanelClass } from "../className/panel.js";
 import { writeSelectValue } from "../listbox/selectSync.js";
-import { clamp } from "../math.js";
 import { normalizeHexColor } from "#platform/color.js";
 import { dom } from "#platform/dom.js";
 import { BORDER_WEIGHT } from "#platform/format.js";
+import { clamp } from "#platform/math.js";
 
 /** Shared label typography bounds (px). One home for the heatmap panel,
  *  the layer style drawer, and the canvas-label overlay. */

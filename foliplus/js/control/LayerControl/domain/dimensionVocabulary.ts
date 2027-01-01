@@ -29,6 +29,7 @@ import {
 import { VALUE_KIND, isCategoryKind, isFiniteNumber } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
 import { asObject } from "#platform/object.js";
+import { isString } from "#platform/string.js";
 
 const isUnitInterval = (value: unknown): value is number =>
   isFiniteNumber(value) && value >= 0 && value <= 1;
@@ -109,7 +110,7 @@ const parseLabel = (raw: unknown): LabelConfig | null => {
   const config = asObject(raw);
   if (!config) return null;
   const out = { ...config };
-  if (typeof out.color === "string") out.color = normalizeHexColor(out.color);
+  if (isString(out.color)) out.color = normalizeHexColor(out.color);
   return out as unknown as LabelConfig;
 };
 
@@ -135,7 +136,7 @@ const intentKeysOf = (dimKey: string): readonly IntentKey[] =>
 const LIVE_BY: Record<LiveRule, (value: unknown) => boolean> = {
   any: value => value != null,
   boolean: value => typeof value === "boolean",
-  string: value => typeof value === "string",
+  string: isString,
   number: value => typeof value === "number",
   finiteNumber: isFiniteNumber,
   array: value => Array.isArray(value),

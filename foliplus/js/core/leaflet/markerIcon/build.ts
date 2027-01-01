@@ -29,6 +29,7 @@ import {
 import { applyIconStyles, iconImageFactory } from "#core/leafletAdapter.js";
 import { composeColorAlpha, parseColorAlpha } from "#platform/color.js";
 import { createLogger } from "#platform/log.js";
+import { isString } from "#platform/string.js";
 
 const log = createLogger("markerIcon");
 /** Glyph names already warned as unavailable — warn once per name, not per
@@ -348,7 +349,7 @@ const buildMarkerIcon = (opts: {
     // (default 100 = opaque); an author-derived color keeps the author's own
     // alpha parsed from the source, so an opacity-only write never silently
     // resets the alpha the author drew.
-    const intentColor = typeof opts.color === "string";
+    const intentColor = isString(opts.color);
     const parsed = parseColorAlpha(iconColor);
     const paintHex = parsed?.hex ?? iconColor;
     const paintAlpha = intentColor ? (opts.opacity ?? 100) : (parsed?.alpha ?? 100);
