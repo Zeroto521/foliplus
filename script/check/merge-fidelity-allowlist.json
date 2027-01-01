@@ -588,5 +588,15 @@
     "file": "test/js/guard/order-vocabulary.test.ts",
     "reason": "Main #2684 (98a3822a9) pins PRODUCTION_FILES at 486 after adding core/value/string.ts. This PR adds core/leaflet/tileSnap.ts and its class-owner module core/leaflet/tileSnapClassName.ts on top of the merged tree, so the merge resolution recomputes the pin to 488 and extends the tally comment; main's provenance note is kept. No main hunk is reverted - the exact pin cannot take either side verbatim.",
     "mainBlob": "6e3ee54394dfa8a1a8db5252bb904fbbacd2de80"
+  },
+  {
+    "file": "test/js/guard/order-vocabulary.test.ts",
+    "reason": "Main #2685 pins PRODUCTION_FILES at 488 after adding core/leaflet/tileSnap.ts and core/leaflet/tileSnapClassName.ts. This PR (#2690) adds foliplus/js/platform/string.ts (the shared string gate, with core/value/string.ts as a thin re-export) on top of the merged tree, so the merge resolution recomputes the pin to 489 and extends the tally comment; main's #2685 provenance lines and every reviewed allowlist entry are kept verbatim. No main hunk is reverted - the exact pin cannot take either side verbatim.",
+    "mainBlob": "8104755e5167669b21fcc015951211a73ee5abe0"
+  },
+  {
+    "file": "script/check/merge-fidelity-allowlist.json",
+    "reason": "This merge appends reviewed pin provenance for the #2685 merge resolution (the order-vocabulary pin 489) and this self entry; the self pin follows main's current blob so a later main hunk resurfaces instead of being suppressed. Every entry from both sides is kept.",
+    "mainBlob": "130ea4ebf222075cc819376e67fa5669c2e8a984"
   }
 ]
