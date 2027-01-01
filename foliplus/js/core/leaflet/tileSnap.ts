@@ -217,6 +217,9 @@ const snapTiles = (map: L.Map): void => {
     const own = ownTransformScale(tile);
     const fullScaleX = rect.width / nativeWidth;
     const fullScaleY = rect.height / nativeHeight;
+    // unreachable: rect.width > 0 and nativeWidth > 0 already guarantee a
+    // positive full scale.
+    /* v8 ignore next */
     if (!(fullScaleX > 0) || !(fullScaleY > 0)) continue;
     boxes.push({
       tile,
@@ -301,6 +304,9 @@ const restoreTiles = (container: HTMLElement | null): void => {
     const native = nativeSizes.get(tile);
     if (!native) continue;
     const transform = transformStates.get(tile);
+    // unreachable: transformStates is filled in the same pass as nativeSizes,
+    // so a tile with a remembered size always has a remembered transform.
+    /* v8 ignore next */
     if (transform) {
       tile.style.transform = transform.native;
       transform.applied = null;

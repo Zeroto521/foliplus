@@ -785,6 +785,137 @@ describe("ensureTileSnap", () => {
     expect(document.body.innerHTML).not.toContain("leaflet-tile");
   });
 
+  it("treats a zero-scale matrix3d tile transform as unscaled", () => {
+    setRatio(2.2);
+    const { map, elements, settle } = makeMap([makeTile(10, 20)]);
+    // A custom tile transform that is a matrix3d with a zero scale factor: the
+    // snap reads it as unscaled and keeps its translation (m12/m13).
+    elements[0].style.transform =
+      "matrix3d(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 10, 20, 0, 1)";
+    ensureTileSnap(map);
+    settle();
+
+    const rect = screenRect(elements[0]);
+    expect(rect.left).toBeCloseTo(10, 2);
+    expect(Math.abs(rect.right * 2.2 - Math.round(rect.right * 2.2))).toBeLessThan(
+      1e-3,
+    );
+    // The pure-translation path rewrites the tile position on the grid.
+    expect(elements[0].style.transform).toMatch(/^translate3d\(/);
+  });
+
+  it("treats a zero-scale matrix tile transform as unscaled", () => {
+    setRatio(2.2);
+    const { map, elements, settle } = makeMap([makeTile(10, 20)]);
+    elements[0].style.transform = "matrix(0, 0, 0, 0, 10, 20)";
+    ensureTileSnap(map);
+    settle();
+
+    const rect = screenRect(elements[0]);
+    expect(rect.left).toBeCloseTo(10, 2);
+    expect(elements[0].style.transform).toMatch(/^translate3d\(/);
+  });
+
+  it("re-reads a tile's transform when it stops being a translation", () => {
+    setRatio(2.2);
+    const { map, elements, settle } = makeMap([makeTile(10, 20)]);
+    ensureTileSnap(map);
+    settle();
+    expect(elements[0].style.transform).toMatch(/^translate3d\(/);
+
+    // A later custom transform is neither translate3d nor a matrix: the tile's
+    // native transform is re-captured and the shift falls back to margins.
+    elements[0].style.transform = "rotate(0deg)";
+    settle();
+
+    expect(elements[0].style.transform).toBe("rotate(0deg)");
+    expect(elements[0].style.marginLeft).not.toBe("");
+    const rect = screenRect(elements[0]);
+    expect(rect.left).toBeCloseTo(10, 2);
+  });
+
+  it("skips a tile whose native size is unknown", () => {
+    setRatio(2.2);
+    const { map, elements, settle } = makeMap([makeTile(10.3, 20.7)]);
+    const tile = elements[0];
+    tile.style.width = "";
+    tile.style.height = "";
+    // The tile still has a layout box, but jsdom reports no offsetWidth: with
+    // no remembered native size there is nothing to measure against, so the
+    // snap skips it rather than writing a box from nothing.
+    Object.defineProperty(tile, "getBoundingClientRect", {
+      configurable: true,
+      value: () => ({
+        left: 10,
+        top: 20,
+        right: 266,
+        bottom: 276,
+        width: 256,
+        height: 256,
+        x: 10,
+        y: 20,
+        toJSON: () => "",
+      }),
+    });
+
+    ensureTileSnap(map);
+    settle();
+
+    expect(applied(tile)).toEqual({
+      marginLeft: "",
+      marginTop: "",
+      width: "",
+      height: "",
+      clipPath: "",
+    });
+
+    // Unload leaves the unknown size alone as well.
+    settle("unload");
+    expect(tile.style.width).toBe("");
+    expect(tile.style.height).toBe("");
+  });
+
+  it("ignores removal of a layer it never watched", () => {
+    setRatio(2.2);
+    const { map, settle } = makeMap([makeTile(10.3, 20.7)]);
+    ensureTileSnap(map);
+
+    settle("layerremove", { layer: {} });
+    const stray = new window.L.GridLayer();
+    settle("layerremove", { layer: stray });
+
+    expect(stray.off).not.toHaveBeenCalled();
+  });
+
+  it("unloads cleanly when the map has no container", () => {
+    setRatio(2.2);
+    const { map, handlerCount, settle } = makeMap([makeTile(10.3, 20.7)], {
+      containerNull: true,
+    });
+    ensureTileSnap(map);
+    expect(handlerCount("moveend")).toBe(1);
+
+    settle("unload");
+    expect(handlerCount("moveend")).toBe(0);
+  });
+
+  it("leaves a tile added after the snap alone on unload", () => {
+    setRatio(2.2);
+    const { map, container, settle } = makeMap([makeTile(10.3, 20.7)]);
+    ensureTileSnap(map);
+    const late = document.createElement("div");
+    late.className = "leaflet-tile";
+    late.style.width = "256px";
+    late.style.height = "256px";
+    container.appendChild(late);
+
+    settle("unload");
+
+    expect(late.style.width).toBe("256px");
+    expect(late.style.height).toBe("256px");
+    expect(late.style.clipPath).toBe("");
+  });
+
   it("installs nothing on a map without a layer set", () => {
     // The map stub only has a container: the second capability check returns
     // early instead of binding listeners to an object that cannot hold layers.
