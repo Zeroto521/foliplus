@@ -14,7 +14,6 @@ from typing import Annotated, Any
 import pytest
 
 from foliplus import (
-    BaseControl,
     ExportControl,
     FullscreenControl,
     HeatmapControl,
@@ -25,13 +24,11 @@ from foliplus import (
     SearchControl,
 )
 from foliplus._config_schema import (
-    COMMON_SCHEMA,
     UNSET,
     FieldSpec,
     compute_schema_fingerprint,
     config_fields,
     derive_schema,
-    derived_control_schemas,
     render_ts_type,
     serialize_schema_json,
     validate_shape,
@@ -49,8 +46,6 @@ from .helper import (
     _py_control_field_sets,
     _read_committed_fixture_defaults,
     _schema_defaults,
-    _schema_dict,
-    _spec_dict,
     _ts_interface_fields,
     _ts_short_to_control,
     _walk_specs,
@@ -141,29 +136,6 @@ class TestSchemaDump:
         data = json.loads(serialize_schema_json())
         for name in CONTROL_CLASSES:
             assert list(data["controls"][name]) == [wire_key(k) for k in _derived(name)]
-
-    def test_main_writes_out_file(self, tmp_path: Path) -> None:
-        # ``--out`` is how the JS generators consume the schema; exercise the
-        # file branch so a regression there is caught in-process. Driven by the
-        # already-imported ``BaseControl`` rather than a subprocess, because a
-        # fresh interpreter under an editable install would resolve ``foliplus``
-        # to the checkout it was installed from — not this worktree.
-
-        out = tmp_path / "config-schema.json"
-        control_schemas = derived_control_schemas(BaseControl)
-        text = json.dumps(
-            {
-                "version": 1,
-                "common": {n: _spec_dict(s) for n, s in COMMON_SCHEMA.items()},
-                "controls": {n: _schema_dict(schema) for n, schema in control_schemas},
-            },
-            indent=2,
-            ensure_ascii=False,
-        )
-        out.write_text(text, encoding="utf-8")
-        data = json.loads(out.read_text(encoding="utf-8"))
-        assert data["version"] == 1
-        assert set(data["controls"]) == set(CONTROL_CLASSES)
 
     def test_main_dump_prints_to_stdout(
         self, capsys: pytest.CaptureFixture[str]

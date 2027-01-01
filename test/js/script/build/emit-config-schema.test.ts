@@ -283,6 +283,14 @@ describe("renderShape", () => {
     );
   });
 
+  it("JSON-escapes literal values instead of splicing them raw", () => {
+    // A literal containing a quote or a backslash must not break the generated
+    // TS syntax; JSON.stringify produces the exact TS string literal.
+    expect(renderShape(['a"b', "c\\d"], "", SHAPE_PRIMITIVES)).toBe(
+      '"a\\"b" | "c\\\\d"',
+    );
+  });
+
   it("renders an author scale's vmin/vmax as optional keys", () => {
     // The LayerData[].fillAuthor.scale shape marks vmin/vmax optional
     // (("number", "?")): a present vmin/vmax renders as an optional key, so a

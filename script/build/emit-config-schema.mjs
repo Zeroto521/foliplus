@@ -11,9 +11,9 @@
  *   - Per-control interfaces (`ConfigFullscreen`, `ConfigScale`, …)
  *     with that control's declared fields as required (per the schema's
  *     `optional` flag).
- *   - `ComponentConfig` — the flat merged interface for backward
- *     compatibility with the existing `global.d.ts` shape. All fields are
- *     optional except `name`, plus a `[key: string]: unknown` escape hatch.
+ *   - `ComponentConfig` — the flat merged interface over every control's
+ *     fields (`global.d.ts` imports it from here). All fields are optional
+ *     except `name`, plus a `[key: string]: unknown` escape hatch.
  *
  * The generated file is the single TS-side declaration surface for the CONFIG
  * contract. `global.d.ts` imports `ComponentConfig` from here instead of
@@ -172,9 +172,11 @@ const renderShape = (x, path = "", shapePrimitives) => {
       // this branch handles the mixed one, where a literal such as "equal"
       // sits beside null and cannot take the primitive path.
       if (x.includes("null")) {
-        return x.map(v => (v === "null" ? shapePrimitives.null : `"${v}"`)).join(" | ");
+        return x
+          .map(v => (v === "null" ? shapePrimitives.null : JSON.stringify(v)))
+          .join(" | ");
       }
-      return x.map(v => `"${v}"`).join(" | ");
+      return x.map(v => JSON.stringify(v)).join(" | ");
     }
     if (x.length !== 1) {
       throw new Error(
@@ -216,7 +218,7 @@ const renderType = (field, renders) => {
     if (!field.values?.length) {
       throw new Error(`Field with ts='union' must have non-empty values`);
     }
-    base = field.values.map(v => `"${v}"`).join(" | ");
+    base = field.values.map(v => JSON.stringify(v)).join(" | ");
   } else if (Object.prototype.hasOwnProperty.call(renders, field.ts)) {
     base = renders[field.ts];
   } else {
@@ -244,7 +246,10 @@ const formatField = (name, field, renders, indent = "  ") => {
   if (field.note.length <= TRAILING_NOTE_MAX && !field.note.includes("\n")) {
     return [`${line} // ${field.note}`];
   }
-  return [`${indent}/** ${field.note.trim()} */`, line];
+  // A note containing `*/` would close the block comment early and break the
+  // generated syntax; escape the terminator so the note stays one comment.
+  const safeNote = field.note.trim().replaceAll("*/", "*\\/");
+  return [`${indent}/** ${safeNote} */`, line];
 };
 
 /** Emit a TS interface from a schema dict. Per-control interfaces extend
@@ -285,7 +290,7 @@ const collectNamedTypes = (schema, shapePrimitives) => {
       const rendered = field.shape
         ? renderShape(field.shape, field.name, shapePrimitives)
         : field.ts === "union" && field.values
-          ? field.values.map(v => `"${v}"`).join(" | ")
+          ? field.values.map(v => JSON.stringify(v)).join(" | ")
           : null;
       if (rendered === null) {
         throw new Error(`alias ${field.name} is named but has no shape or union`);
