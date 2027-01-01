@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -70,9 +71,63 @@ class TestSchemaDump:
     def test_dump_is_deterministic(self) -> None:
         # Two independent dumps must byte-match — reflection is keyed off
         # class definition order, and the controls dict is sorted by name.
+        # PYTHONHASHSEED is fixed for the life of a process, so this pins only
+        # within-process stability; the cross-process guard is
+        # test_dump_is_byte_identical_across_hash_seeds below.
         a = serialize_schema_json()
         b = serialize_schema_json()
         assert a == b
+
+    def test_dump_is_byte_identical_across_hash_seeds(self) -> None:
+        # A set/frozenset iteration order leaking into the payload (the dump
+        # is serialized with sort_keys=False) would make the bytes vary with
+        # PYTHONHASHSEED — invisible to an in-process double dump, but fatal
+        # to the --verify gate and to the page fingerprint. Run fresh
+        # interpreters with two fixed seeds and compare the whole hash.
+        repo_root = Path(__file__).resolve().parents[3]
+        env = os.environ.copy()
+        # sys.path[0] for ``-c`` is the working directory; without this an
+        # editable install could resolve foliplus to the checkout it was
+        # installed from instead of this worktree.
+        env["PYTHONPATH"] = os.pathsep.join(
+            p for p in (str(repo_root), env.get("PYTHONPATH", "")) if p
+        )
+        probe = (
+            "import hashlib, json\n"
+            "from foliplus._config_schema import (\n"
+            "    compute_schema_fingerprint, serialize_schema_json,\n"
+            ")\n"
+            "text = serialize_schema_json()\n"
+            "print(json.dumps({\n"
+            "    'sha256': hashlib.sha256(text.encode('utf-8')).hexdigest(),\n"
+            "    'fingerprint': compute_schema_fingerprint(),\n"
+            "}))\n"
+        )
+        by_seed: dict[str, dict[str, str]] = {}
+        for seed in ("0", "12345"):
+            env["PYTHONHASHSEED"] = seed
+            result = subprocess.run(
+                [sys.executable, "-c", probe],
+                cwd=repo_root,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=True,
+                timeout=300,
+            )
+            by_seed[seed] = json.loads(result.stdout)
+        assert by_seed["0"] == by_seed["12345"], (
+            "the schema dump changed between PYTHONHASHSEED=0 and 12345: a "
+            "set/frozenset iteration order leaked into the payload"
+        )
+        assert by_seed["0"]["fingerprint"] == by_seed["0"]["sha256"][:12]
+        schema_ts = repo_root / "foliplus" / "js" / "config-schema.ts"
+        match = re.search(
+            r'const SCHEMA_FINGERPRINT = "([0-9a-f]{12})"',
+            schema_ts.read_text(encoding="utf-8"),
+        )
+        assert match is not None, "config-schema.ts has no SCHEMA_FINGERPRINT"
+        assert by_seed["0"]["fingerprint"] == match.group(1)
 
     def test_dump_lists_all_controls(self) -> None:
         data = json.loads(serialize_schema_json())

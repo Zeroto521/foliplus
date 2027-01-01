@@ -283,7 +283,9 @@ def tag_vocabulary() -> dict[str, dict[str, str]]:
     # frozenset whose iteration order varies with PYTHONHASHSEED, and the dump
     # is serialized with sort_keys=False, so a frozenset-driven dict would make
     # the dump (and therefore schema_fingerprint) nondeterministic across
-    # processes. The dump must stay byte-stable (test_dump_is_deterministic).
+    # processes. The dump must stay byte-stable across processes:
+    # test_dump_is_byte_identical_across_hash_seeds (test_export.py) runs fresh
+    # interpreters with PYTHONHASHSEED=0 and 12345 and compares the whole hash.
     leaves: dict[str, str] = {}
     for member in ShapeTag:
         if member.is_shape_leaf:
