@@ -126,7 +126,7 @@ describe("persistence ownership index", () => {
   it("rejects a non-string path segment at runtime", () => {
     const state = createState();
     expect(conflictingPath(state, 1, [[7 as unknown as string]])).toEqual([7]);
-    expect(() => assertOwnershipConsistent(state)).not.toThrow();
+    assertOwnershipConsistent(state);
   });
 
   it("folds a claimed tree through mergeDeclared and keeps it consistent", () => {
@@ -144,7 +144,7 @@ describe("persistence ownership index", () => {
       "L0",
       "filter",
     ]);
-    expect(() => assertOwnershipConsistent(state)).not.toThrow();
+    assertOwnershipConsistent(state);
     const keys = [...state.ownerPaths.values()].flatMap(keys => [...keys]);
     expect(keys).toContain('["layers","L0"]');
     expect(keys).toContain('["layers","L1"]');
@@ -160,7 +160,7 @@ describe("persistence ownership index", () => {
     setAuthority(state, ownerPaths);
     state.isOwnershipDirty = false;
     state.ownership = consistent;
-    expect(() => assertOwnershipConsistent(state)).not.toThrow();
+    assertOwnershipConsistent(state);
 
     const tampers: Array<{ name: string; apply: (root: IndexNode) => void }> = [
       {
@@ -222,7 +222,7 @@ describe("persistence ownership index", () => {
       const state = createState();
       setAuthority(state, ownerPaths);
       foldThroughConflictWalk(state);
-      expect(() => assertOwnershipConsistent(state)).not.toThrow();
+      assertOwnershipConsistent(state);
 
       const nodes = collectNodes(state.ownership as IndexNode);
       const target = pick(random, nodes);
