@@ -303,7 +303,7 @@ const renderShape = (x, path = "", shapePrimitives) => {
   throw new Error(`Unknown shape type at ${path}: ${typeof x}`);
 };
 
-// ── Stage 1: IR construction (pure data) ──────────────────────────────────
+// ── Step 1: IR construction (pure data) ───────────────────────────────────
 // The IR is plain data describing the module to emit. It holds no layout and
 // no TypeScript syntax: only header lines, the fingerprint, the used imports,
 // the declarations (aliases + interfaces), the flat ComponentConfig and the
@@ -549,7 +549,7 @@ const buildSchemaIr = (schema, fingerprint, vocab) => {
   };
 };
 
-// ── Stage 2: pure renderer (table-driven) ─────────────────────────────────
+// ── Step 2: pure renderer (table-driven) ──────────────────────────────────
 // Every function below is a pure function of its arguments: no module state,
 // no I/O, no mutation. Indentation is passed in, never guessed; a field's type
 // is dispatched through MEMBER_TYPE_RENDERERS, so adding a field kind means
