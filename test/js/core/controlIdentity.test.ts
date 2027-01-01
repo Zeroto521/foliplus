@@ -189,10 +189,10 @@ describe("owner registration lifecycle", () => {
     provideOwnerCapability(map, "nested", context => ({
       value: Object.freeze({ ok: true }),
       deactivate: () => {
-        context.onRelease(() => {
+        context.onRetire(() => {
           // A nested resource registers its own teardown while the outer
           // dispose is running; the owner entry is already gone by then.
-          context.onRelease(() => {
+          context.onRetire(() => {
             nestedRan = true;
           });
         });

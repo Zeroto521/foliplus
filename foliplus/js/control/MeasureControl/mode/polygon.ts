@@ -140,7 +140,7 @@ class PolygonMode extends PreviewMode {
     const finishPoly = () => {
       if (this.isFinished) return;
       if (points.length < 3) {
-        this.cleanup();
+        this.dispose();
         this.mgr.clearActiveMode();
         return;
       }

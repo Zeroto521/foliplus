@@ -6,19 +6,19 @@ import { hasAttachedPath } from "#core/leafletAdapter.js";
 // concurrent mousemove event may call bringToFront on a detached path element).
 const origBringToFront = L.Path.prototype.bringToFront;
 // Holders sharing the prototype patch (multi-map pages): the first acquire
-// installs one wrapper, the last release restores the original. Every holder
-// owns one idempotent release, so this is the live-holder count: it can never
-// be decremented twice for the same holder.
+// installs one wrapper, and the last holder's dispose restores the original.
+// Every holder owns one idempotent disposer, so this is the live-holder count:
+// it can never be decremented twice for the same holder.
 let bringToFrontPatchRefs = 0;
 /** The wrapper this module installed, or null when no holder remains. Kept so
- *  a release can tell our patch from a foreign one before restoring. */
+ *  a dispose can tell our patch from a foreign one before restoring. */
 let installedWrapper: typeof origBringToFront | null = null;
 
-/** Idempotent release for one holder: a duplicate or late release never
+/** Idempotent disposer for one holder: a duplicate or late dispose never
  *  lowers another holder's reference. */
-type Release = () => void;
+type Disposer = () => void;
 
-const acquireBringToFrontPatch = (): Release => {
+const acquireBringToFrontPatch = (): Disposer => {
   bringToFrontPatchRefs += 1;
   if (bringToFrontPatchRefs === 1) {
     installedWrapper = function (this: L.Path) {
@@ -42,15 +42,15 @@ const acquireBringToFrontPatch = (): Release => {
   };
 };
 
-/** Run one control build under the shared patch. A throwing build releases its
- *  own reference before rethrowing; a successful build hands the release to the
+/** Run one control build under the shared patch. A throwing build disposes its
+ *  own reference before rethrowing; a successful build hands the disposer to the
  *  caller, which registers it for teardown. */
-const withBringToFrontPatch = <T>(build: () => T): { value: T; release: Release } => {
-  const release = acquireBringToFrontPatch();
+const withBringToFrontPatch = <T>(build: () => T): { value: T; dispose: Disposer } => {
+  const dispose = acquireBringToFrontPatch();
   try {
-    return { value: build(), release };
+    return { value: build(), dispose };
   } catch (error) {
-    release();
+    dispose();
     throw error;
   }
 };

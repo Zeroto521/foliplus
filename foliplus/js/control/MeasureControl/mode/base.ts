@@ -60,8 +60,8 @@ class MeasureMode {
     throw new Error(this.log.msg(`start not implemented for ${this.type}`));
   }
 
-  /** Cleanup — unbind events, remove temporary elements. */
-  cleanup(): void {
+  /** Dispose — unbind events, remove temporary elements. */
+  dispose(): void {
     if (this.modeCleanup) {
       this.modeCleanup();
       this.modeCleanup = null;
@@ -271,33 +271,33 @@ const createDeferredDelete = (): {
 
 /**
  * Register a finalized cleanup and build the shared delete-then-teardown
- * path: unregister → teardown → removeLayers → business delete →
- * `layers.unregister`. Callers own what `teardown` / `removeLayers` /
+ * path: unregister → dispose → removeLayers → business delete →
+ * `layers.unregister`. Callers own what `dispose` / `removeLayers` /
  * `onDelete` do; this hook owns only the registerFinalized bookkeeping so
  * `attachDelLifecycle` and `MarkerMode.finalize` don't each re-implement it.
  *
  * `unregisterFinalized()` must run first: it de-registers the clearAll /
- * finalized path before any resource is torn down, so a concurrent clearAll
- * cannot invoke `teardown` a second time after delete already ran it.
+ * finalized path before any resource is disposed, so a concurrent clearAll
+ * cannot invoke `dispose` a second time after delete already ran it.
  */
 const wireFinalized = (
   mgr: {
-    registerFinalized(teardown: () => void, id: string): () => void;
+    registerFinalized(dispose: () => void, id: string): () => void;
     forgetItemLayers?(id: string): void;
   },
   layers: { unregister(): void },
   opts: {
     id: string;
-    teardown: () => void;
+    dispose: () => void;
     removeLayers: () => void;
     onDelete: () => void;
   },
 ): { delete: () => void } => {
-  const unregisterFinalized = mgr.registerFinalized(opts.teardown, opts.id);
+  const unregisterFinalized = mgr.registerFinalized(opts.dispose, opts.id);
   return {
     delete: () => {
       unregisterFinalized();
-      opts.teardown();
+      opts.dispose();
       opts.removeLayers();
       opts.onDelete();
       // Drop the rendered-leaf registry too, so a later filter pass cannot
@@ -340,13 +340,13 @@ const attachDelLifecycle = (
     opts.onEmpty ?? (() => delMarkers.forEach(m => toggleDelIcon(m, false)));
   const overlay = buildEditOverlay(mgr, { onOpen, onEmpty, id: opts.id });
 
-  const teardown = () => {
+  const dispose = () => {
     opts.dispose();
-    overlay.cleanup();
+    overlay.dispose();
   };
   const { delete: deleteMeasurement } = wireFinalized(mgr, layers, {
     id: opts.id,
-    teardown,
+    dispose,
     removeLayers: opts.removeLayers,
     onDelete: opts.onDelete,
   });

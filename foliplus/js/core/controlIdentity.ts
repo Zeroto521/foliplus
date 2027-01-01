@@ -135,7 +135,7 @@ interface OwnerCapabilityContext {
   readonly identity: OwnerIdentity;
   readonly key: object;
   isActive(): boolean;
-  onRelease(hook: () => void): void;
+  onRetire(hook: () => void): void;
 }
 
 interface OwnerCapabilityBinding {
@@ -194,13 +194,13 @@ const describeProvider = (provider: OwnerProvider): string =>
     .filter(Boolean)
     .join(" ");
 
-/** Per-map owner registry: allocation, uniqueness, release hooks. Owner ids
- *  are monotonic and never reused, so a released namespace's old handle can
+/** Per-map owner registry: allocation, uniqueness, retire hooks. Owner ids
+ *  are monotonic and never reused, so a retired namespace's old handle can
  *  never authorize a write after the namespace is handed to a new owner. */
 class ControlIdentityRegistry {
   private nextOwnerId = 1;
   private readonly active = new Map<OwnerNamespace, OwnerEntry>();
-  private readonly releasers = new Map<OwnerId, Set<() => void>>();
+  private readonly retireHooks = new Map<OwnerId, Set<() => void>>();
 
   /** The current owner of `namespace`, or undefined when none is active. */
   currentOwner(namespace: OwnerNamespace): OwnerId | undefined {
@@ -245,28 +245,28 @@ class ControlIdentityRegistry {
     return entry;
   }
 
-  /** Drop one mounted handle; the last one deactivates the namespace and runs
-   *  its capabilities' release hooks. Returns whether this call released it. */
-  release(namespace: OwnerNamespace, ownerId: OwnerId): boolean {
+  /** Drop one mounted handle; the last one retires the namespace and runs
+   *  its capabilities' retire hooks. Returns whether this call retired it. */
+  retire(namespace: OwnerNamespace, ownerId: OwnerId): boolean {
     const entry = this.active.get(namespace);
     if (entry?.identity.ownerId !== ownerId) return false;
     entry.refs -= 1;
     if (entry.refs > 0) return true;
     this.active.delete(namespace);
-    for (const releaser of this.releasers.get(ownerId) ?? []) releaser();
-    this.releasers.delete(ownerId);
+    for (const hook of this.retireHooks.get(ownerId) ?? []) hook();
+    this.retireHooks.delete(ownerId);
     return true;
   }
 
-  /** Run `hook` when `ownerId` stops being active (capability teardown). */
-  onRelease(namespace: OwnerNamespace, ownerId: OwnerId, hook: () => void): void {
+  /** Run `hook` when `ownerId` retires (capability teardown). */
+  onRetire(namespace: OwnerNamespace, ownerId: OwnerId, hook: () => void): void {
     if (this.currentOwner(namespace) !== ownerId) {
       hook();
       return;
     }
-    const hooks = this.releasers.get(ownerId) ?? new Set<() => void>();
+    const hooks = this.retireHooks.get(ownerId) ?? new Set<() => void>();
     hooks.add(hook);
-    this.releasers.set(ownerId, hooks);
+    this.retireHooks.set(ownerId, hooks);
   }
 }
 
@@ -300,8 +300,8 @@ const registerOwner = (
     identity: entry.identity,
     key: entry,
     isActive: isOwnerActive,
-    onRelease: hook =>
-      registry.onRelease(entry.identity.namespace, entry.identity.ownerId, hook),
+    onRetire: hook =>
+      registry.onRetire(entry.identity.namespace, entry.identity.ownerId, hook),
   };
   try {
     for (const [name, wanted] of Object.entries(needs)) {
@@ -320,14 +320,14 @@ const registerOwner = (
     }
   } catch (error) {
     for (const binding of bindings.reverse()) binding.deactivate();
-    registry.release(entry.identity.namespace, entry.identity.ownerId);
+    registry.retire(entry.identity.namespace, entry.identity.ownerId);
     throw error;
   }
   const dispose = (): void => {
     if (isReleased) return;
     isReleased = true;
     for (const binding of bindings.reverse()) binding.deactivate();
-    registry.release(entry.identity.namespace, entry.identity.ownerId);
+    registry.retire(entry.identity.namespace, entry.identity.ownerId);
   };
   return Object.freeze({
     identity: entry.identity,

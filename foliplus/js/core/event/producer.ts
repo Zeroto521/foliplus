@@ -451,7 +451,7 @@ const createProducer = (
     },
   };
 
-  context.onRelease(deactivate);
+  context.onRetire(deactivate);
   return { value: producer, deactivate };
 };
 

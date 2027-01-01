@@ -1,27 +1,27 @@
 // test/js/control/LayerControl/bringToFrontGuard.test.ts - the shared patch's multi-holder lifecycle.
 //
 // The patch is a module-level refcount over L.Path.prototype.bringToFront: the
-// first acquire wraps it, the last release restores it. Each holder owns an
-// idempotent release closure, so a duplicate or late release can never lower
+// first acquire wraps it, the last dispose restores it. Each holder owns an
+// idempotent dispose closure, so a duplicate or late dispose can never lower
 // another holder's reference, and a foreign patch installed meanwhile is never
 // clobbered. This file covers interleaved holders, nesting through a throw,
-// repeat cycles, duplicate/late releases, foreign patches and the no-leak pin.
+// repeat cycles, duplicate/late disposes, foreign patches and the no-leak pin.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { withBringToFrontPatch } from "#control/LayerControl/bringToFrontGuard.js";
 
-type Release = () => void;
+type Disposer = () => void;
 
 describe("bringToFrontGuard multi-holder lifecycle", () => {
   let proto: any;
   let base: any;
-  /** Releases acquired in the current test; afterEach drains them so a failed
+  /** Disposers acquired in the current test; afterEach drains them so a failed
    *  assertion cannot leave the refcount installed for the next test. */
-  let held: Release[] = [];
+  let held: Disposer[] = [];
 
-  const hold = (): Release => {
-    const { release } = withBringToFrontPatch(() => {});
-    held.push(release);
-    return release;
+  const hold = (): Disposer => {
+    const { dispose } = withBringToFrontPatch(() => {});
+    held.push(dispose);
+    return dispose;
   };
 
   beforeEach(() => {
@@ -31,7 +31,7 @@ describe("bringToFrontGuard multi-holder lifecycle", () => {
   });
 
   afterEach(() => {
-    for (const release of held.splice(0).reverse()) release();
+    for (const dispose of held.splice(0).reverse()) dispose();
     const restored = proto.bringToFront === base;
     // A test may have parked a foreign function on the prototype; restore the
     // captured original regardless, so the next test starts clean.
@@ -42,7 +42,7 @@ describe("bringToFrontGuard multi-holder lifecycle", () => {
     );
   });
 
-  it("keeps one shared wrapper across holders and restores only at the last release", () => {
+  it("keeps one shared wrapper across holders and restores only at the last dispose", () => {
     const first = hold();
     const afterFirst = proto.bringToFront;
     expect(afterFirst).not.toBe(base);
@@ -53,21 +53,21 @@ describe("bringToFrontGuard multi-holder lifecycle", () => {
     expect(proto.bringToFront).toBe(afterFirst); // first holder gone, second alive
   });
 
-  it("three holders stay patched through interleaved releases", () => {
+  it("three holders stay patched through interleaved disposes", () => {
     const a = hold();
     const b = hold();
     const c = hold();
     const patched = proto.bringToFront;
     expect(patched).not.toBe(base);
-    b(); // release middle holder
+    b(); // dispose middle holder
     expect(proto.bringToFront).toBe(patched);
-    a(); // release first holder
+    a(); // dispose first holder
     expect(proto.bringToFront).toBe(patched);
     c(); // last holder
     expect(proto.bringToFront).toBe(base);
   });
 
-  it("a throwing build releases only its own reference", () => {
+  it("a throwing build disposes only its own reference", () => {
     hold();
     const patched = proto.bringToFront;
     expect(() =>
@@ -88,52 +88,52 @@ describe("bringToFrontGuard multi-holder lifecycle", () => {
       });
     };
     expect(outer).toThrow("inner boom");
-    // Both references were released: no leftover patch.
+    // Both references were disposed: no leftover patch.
     expect(proto.bringToFront).toBe(base);
   });
 
   it("repeated paired cycles always return to the original", () => {
     for (let i = 0; i < 3; i += 1) {
-      const release = hold();
+      const dispose = hold();
       expect(proto.bringToFront).not.toBe(base);
-      release();
+      dispose();
       expect(proto.bringToFront).toBe(base);
     }
   });
 
-  it("a duplicate release from one holder is idempotent and keeps the other", () => {
+  it("a duplicate dispose from one holder is idempotent and keeps the other", () => {
     const first = hold();
     const second = hold();
     first();
-    first(); // duplicate release from the same holder
+    first(); // duplicate dispose from the same holder
     expect(proto.bringToFront).not.toBe(base); // second holder still patched
     second();
     expect(proto.bringToFront).toBe(base);
   });
 
-  it("a late release after a catch does not steal a newer holder's patch", () => {
-    // The build registered its release, then threw: the wrapper's catch
-    // releases it, and teardown later releases the same closure again.
+  it("a late dispose after a catch does not steal a newer holder's patch", () => {
+    // The build registered its dispose, then threw: the wrapper's catch
+    // disposes it, and teardown later disposes the same closure again.
     const early = hold();
-    early(); // catch release
+    early(); // catch dispose
     hold(); // a newer holder (another map's control) installs again
     const patched = proto.bringToFront;
-    early(); // late release from the failed build's teardown
+    early(); // late dispose from the failed build's teardown
     expect(proto.bringToFront).toBe(patched);
   });
 
   it("preserves a foreign patch installed while the guard held the prototype", () => {
-    const release = hold();
+    const dispose = hold();
     const foreign = function foreignPatch(this: unknown) {
       return this;
     };
     proto.bringToFront = foreign;
-    release();
+    dispose();
     expect(proto.bringToFront).toBe(foreign);
     proto.bringToFront = base; // clean for afterEach
   });
 
-  it("nested holders release independently in either order", () => {
+  it("nested holders dispose independently in either order", () => {
     const outer = hold();
     const inner = hold();
     outer();
@@ -151,10 +151,10 @@ describe("bringToFrontGuard multi-holder lifecycle", () => {
 
   it("leaves the refcount at rest, so a fresh pair still restores", () => {
     // Runs after the matrix: if any earlier scenario leaked a reference, this
-    // install would push the count above one and the release would leave the
+    // install would push the count above one and the dispose would leave the
     // patch installed.
-    const release = hold();
-    release();
+    const dispose = hold();
+    dispose();
     expect(proto.bringToFront).toBe(base);
   });
 });

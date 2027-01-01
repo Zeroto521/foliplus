@@ -361,12 +361,12 @@ describe("DistanceMode — cleanup", () => {
     const mode = new DistanceMode(manager);
     manager.currentMode = CONST.MEASURE_MODE.DISTANCE;
     mode.start();
-    mode.cleanup();
+    mode.dispose();
 
-    // start() binds map events; cleanup() unbinds via modeCleanup
-    expect(mode.modeCleanup).toBeNull(); // cleanup consumed the callback
+    // start() binds map events; dispose() unbinds via modeCleanup
+    expect(mode.modeCleanup).toBeNull(); // dispose consumed the callback
     // next cleanup is a safe no-op
-    expect(() => mode.cleanup()).not.toThrow();
+    expect(() => mode.dispose()).not.toThrow();
   });
 
   it("removes the preview cursor node when the mode is aborted", () => {
@@ -389,7 +389,7 @@ describe("DistanceMode — cleanup", () => {
     handlers({ latlng: { lat: 31, lng: 121 } });
     const cursor = window.L.circleMarker.mock.results.at(-1).value;
 
-    mode.cleanup();
+    mode.dispose();
     expect(manager.layers.removeLayer).toHaveBeenCalledWith(cursor);
   });
 });

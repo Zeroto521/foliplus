@@ -63,7 +63,7 @@ const beginDragSession = (
 ): DragSession => {
   let isActiveFlag = true;
   /** Set by the registration below; declared first so `finish` can call it. */
-  let release: (() => void) | null = null;
+  let dispose: (() => void) | null = null;
   const ownerId = options.pointerId ?? null;
 
   const finish = (): void => {
@@ -71,8 +71,8 @@ const beginDragSession = (
     isActiveFlag = false;
     // Break the session -> callback cycle so an ended drag holds nothing.
     session[RETIRE] = null;
-    release?.();
-    release = null;
+    dispose?.();
+    dispose = null;
     onEnd();
   };
 
@@ -92,7 +92,7 @@ const beginDragSession = (
 
   // Registered after `finish` exists so an interrupt can call it; the module
   // keeps one page-level listener set for every live session.
-  release = onGestureRetire(onInterrupt);
+  dispose = onGestureRetire(onInterrupt);
 
   // A retire can only arrive after registration returns, so `finish` never
   // sees an uninitialised session.

@@ -245,29 +245,30 @@ const bindOutsideCollapse = (opts: {
       setPanelExpanded(opts.container, false);
     }
   };
-  // DOM-only shell, no BaseControl to unbind through: cleanup() below removes
-  // this capture/bubble pair and the MutationObserver fires that on detach.
-  // listener-exempt: capture half of the pair, released by cleanup().
+  // DOM-only shell, no BaseControl to unbind through: removeListeners() below
+  // removes this capture/bubble pair and the MutationObserver fires that on
+  // detach.
+  // listener-exempt: capture half of the pair, removed by removeListeners().
   document.addEventListener("click", capture, true);
-  // listener-exempt: bubble half of the same pair, released by cleanup().
+  // listener-exempt: bubble half of the same pair, removed by removeListeners().
   document.addEventListener("click", handler);
 
-  // Auto-cleanup: remove listener when container is removed from DOM
-  const cleanup = (): void => {
-    // listener-exempt: the cleanup side of the pair above, owned by this shell.
+  // Auto-remove: unbind listeners when container is removed from DOM
+  const removeListeners = (): void => {
+    // listener-exempt: the removal side of the pair above, owned by this shell.
     document.removeEventListener("click", capture, true);
-    // listener-exempt: same cleanup pair, second handler.
+    // listener-exempt: same listener pair, second handler.
     document.removeEventListener("click", handler);
   };
   const obs = new MutationObserver(() => {
     if (!document.body.contains(opts.container)) {
-      cleanup();
+      removeListeners();
       obs.disconnect();
     }
   });
   obs.observe(document.body, { childList: true, subtree: true });
 
-  return cleanup;
+  return removeListeners;
 };
 
 /**

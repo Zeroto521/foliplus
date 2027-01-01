@@ -203,10 +203,10 @@ describe("MeasureManager — cleanMapEvents", () => {
   it("cleans up modeInstance and hides hints", () => {
     const { manager } = makeManager();
     const mode = new MeasureMode(manager);
-    const cleanupSpy = vi.spyOn(mode, "cleanup");
+    const disposeSpy = vi.spyOn(mode, "dispose");
     manager.modeInstance = mode;
     manager.cleanMapEvents();
-    expect(cleanupSpy).toHaveBeenCalled();
+    expect(disposeSpy).toHaveBeenCalled();
     expect(manager.modeInstance).toBeNull();
   });
 

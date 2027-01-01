@@ -23,14 +23,14 @@ interface NodeDragHandlers {
 /** Per-node drag handle returned by bindNodeDrag. */
 interface NodeDragHandle {
   setEnabled: (isEnabled: boolean) => void;
-  cleanup: () => void;
+  dispose: () => void;
 }
 
 /** Public surface of the shared ✕ overlay returned by buildEditOverlay. */
 interface EditOverlay {
   open: (ev: L.LeafletMouseEvent) => void;
   close: () => void;
-  cleanup: () => void;
+  dispose: () => void;
 }
 
 /** Minimum container-point movement (px) to count as a drag rather than a tap. */
@@ -89,7 +89,7 @@ const buildEditOverlay = (
   return {
     open,
     close,
-    cleanup: () => {
+    dispose: () => {
       host.map.off("click", onMapClick);
       unregister?.();
     },
@@ -102,7 +102,7 @@ const buildEditOverlay = (
  * disabling the map's own dragging while we hold, and moving a paired ✕
  * icon along. Works for both SVG circleMarkers and div-based pin markers.
  *
- * Returns { setEnabled, cleanup }: the caller enables the binding on edit-mode
+ * Returns { setEnabled, dispose }: the caller enables the binding on edit-mode
  * enter (via the manager's edit drag toggles) and cleans it up on delete.
  */
 const bindNodeDrag = (
@@ -220,7 +220,7 @@ const bindNodeDrag = (
     setCursor(v ? "move" : "");
   };
 
-  const cleanup = () => {
+  const dispose = () => {
     isDisposed = true;
     // A live session would otherwise keep the map's dragging disabled after
     // the node it belonged to is deleted.
@@ -231,7 +231,7 @@ const bindNodeDrag = (
     map.off("mouseup", onUp);
   };
 
-  return { setEnabled, cleanup };
+  return { setEnabled, dispose };
 };
 
 // Module-scoped flag: the `onEnd` handler calls markDragSyntheticClick() on

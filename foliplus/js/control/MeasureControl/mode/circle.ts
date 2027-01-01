@@ -166,7 +166,7 @@ class CircleMode extends PreviewMode {
         phase = 2;
         lastFinishTime = Date.now();
         const savedCenter = center;
-        this.cleanup();
+        this.dispose();
         this.mgr.clearActiveMode();
         isFinalizing = true;
         // The completion is the manager's timer: a control torn down inside the
