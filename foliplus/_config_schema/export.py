@@ -7,6 +7,7 @@ import hashlib
 import json
 from collections import deque
 from collections.abc import Callable, Iterable
+from enum import StrEnum
 from functools import cache
 from typing import TYPE_CHECKING, Any
 
@@ -19,6 +20,42 @@ from .wire import wire_key, wire_value
 
 if TYPE_CHECKING:
     from ..BaseControl import BaseControl
+
+
+_SKIP = object()
+
+
+class FieldSpecKey(StrEnum):
+    """The ``FieldSpec`` metadata-key vocabulary of the schema dump.
+
+    Every key a dump field entry can carry — the emitted keys, in dump order,
+    followed by the two ``FieldSpec`` attributes the dump deliberately drops
+    (:data:`_DROPPED`). A member is a ``str`` subclass, so it equals its wire
+    spelling and serializes as that string in the JSON dump; the dump is
+    byte-identical to the former bare-string keys.
+    """
+
+    TS = "ts"
+    OPTIONAL = "optional"
+    NULLABLE = "nullable"
+    DYNAMIC = "dynamic"
+    VALUES = "values"
+    VALUE_DICT = "value_dict"
+    NOTE = "note"
+    DEFAULT = "default"
+    SHAPE = "shape"
+    NAME = "name"
+    ITEM = "item"
+    CONFIG_KEY = "config_key"
+
+
+class SchemaSection(StrEnum):
+    """The top-level section keys of the schema dump payload."""
+
+    VERSION = "version"
+    TAGS = "tags"
+    COMMON = "common"
+    CONTROLS = "controls"
 
 
 # ── Declared dump emission table ───────────────────────────────────────────
@@ -35,30 +72,35 @@ if TYPE_CHECKING:
 # in :data:`_DROPPED`, so adding an attribute to ``FieldSpec`` fails the
 # suite until the dump contract is updated explicitly (emit it, or drop it
 # with a reason).
-_SKIP = object()
-_EMITTED: tuple[tuple[str, Callable[[FieldSpec], Any]], ...] = (
+_EMITTED: tuple[tuple[FieldSpecKey, Callable[[FieldSpec], Any]], ...] = (
     # Required metadata: always present, even when false.
-    ("ts", lambda spec: spec.ts),
-    ("optional", lambda spec: spec.optional),
-    ("nullable", lambda spec: spec.nullable),
-    ("dynamic", lambda spec: spec.dynamic),
+    (FieldSpecKey.TS, lambda spec: spec.ts),
+    (FieldSpecKey.OPTIONAL, lambda spec: spec.optional),
+    (FieldSpecKey.NULLABLE, lambda spec: spec.nullable),
+    (FieldSpecKey.DYNAMIC, lambda spec: spec.dynamic),
     # Literal-union members; the tuple is emitted as a JSON list.
-    ("values", lambda spec: list(spec.values) if spec.values is not None else _SKIP),
+    (
+        FieldSpecKey.VALUES,
+        lambda spec: list(spec.values) if spec.values is not None else _SKIP,
+    ),
     # A value-dict field keeps its shape keys snake_case on the wire (the
     # author chose those names); emitted so the case guard can skip the wire
     # conversion for exactly this field.
-    ("value_dict", lambda spec: True if spec.value_dict else _SKIP),
+    (FieldSpecKey.VALUE_DICT, lambda spec: True if spec.value_dict else _SKIP),
     # Empty note means no comment in the generated TS.
-    ("note", lambda spec: spec.note if spec.note else _SKIP),
+    (FieldSpecKey.NOTE, lambda spec: spec.note if spec.note else _SKIP),
     # UNSET means "no default declared — omit from the fixture".
-    ("default", lambda spec: spec.default if spec.default is not UNSET else _SKIP),
+    (
+        FieldSpecKey.DEFAULT,
+        lambda spec: spec.default if spec.default is not UNSET else _SKIP,
+    ),
     # A shape's named keys are the nested wire keys the TS side reads
     # (``data[].is_shown``, ``fill_author.per_feature``), so they are walked
     # through wire_value to the camelCase form — except for a value-dict field
     # (provider_config), whose keys are author-chosen names and keep the
     # declared snake_case spelling.
     (
-        "shape",
+        FieldSpecKey.SHAPE,
         lambda spec: (
             wire_value(spec.shape, skip=spec.value_dict)
             if spec.shape is not None
@@ -68,19 +110,22 @@ _EMITTED: tuple[tuple[str, Callable[[FieldSpec], Any]], ...] = (
     # The alias name is a TS type name (PascalCase), never a wire key, so
     # wire_key is a no-op here — applied unconditionally so the two exits of
     # the contract stay in lockstep.
-    ("name", lambda spec: wire_key(spec.name) if spec.name is not None else _SKIP),
+    (
+        FieldSpecKey.NAME,
+        lambda spec: wire_key(spec.name) if spec.name is not None else _SKIP,
+    ),
 )
 
 # ``FieldSpec`` attributes deliberately kept out of the dump, with the reason
 # each is dropped. The completeness guard unions these with the emitted keys
 # and asserts the union is exactly the ``FieldSpec`` dataclass field set.
-_DROPPED: dict[str, str] = {
+_DROPPED: dict[FieldSpecKey, str] = {
     # Legacy array-item tag: kept on the dataclass for extensibility, but no
     # generator consumes it (most arrays are array_string).
-    "item": "legacy, unused by the generators",
+    FieldSpecKey.ITEM: "legacy, unused by the generators",
     # Consumed by derive_schema: names the CONFIG key a constructor parameter
     # is emitted under; it is not part of the wire dump.
-    "config_key": "consumed by derive_schema into the CONFIG key",
+    FieldSpecKey.CONFIG_KEY: "consumed by derive_schema into the CONFIG key",
 }
 
 # The FieldSpec metadata-key vocabulary a schema dump may carry: the payload
@@ -91,7 +136,11 @@ _DROPPED: dict[str, str] = {
 # vocabulary is harmless because the checker only exempts those keys from the
 # payload case rules.
 DUMP_META_KEYS: frozenset[str] = frozenset(
-    {"version", *(key for key, _ in _EMITTED), *_DROPPED}
+    {
+        SchemaSection.VERSION.value,
+        *(key.value for key, _ in _EMITTED),
+        *(key.value for key in _DROPPED),
+    }
 )
 
 
@@ -171,7 +220,7 @@ def collect_named_types(*schemas: ControlSchema) -> set[str]:
 
 def emitted_field_keys() -> frozenset[str]:
     """The ``FieldSpec`` attribute names the dump emits (the table's keys)."""
-    return frozenset(key for key, _ in _EMITTED)
+    return frozenset(key.value for key, _ in _EMITTED)
 
 
 def uncovered_fieldspec_fields(declared: Iterable[str]) -> set[str]:
@@ -191,7 +240,8 @@ def uncovered_fieldspec_fields(declared: Iterable[str]) -> set[str]:
     ``FieldSpec`` attribute until it is emitted or dropped with a reason.
     """
     field_names = {field.name for field in dataclasses.fields(FieldSpec)}
-    return (field_names - set(_DROPPED)) ^ set(declared)
+    dropped = {key.value for key in _DROPPED}
+    return (field_names - dropped) ^ set(declared)
 
 
 def serialize_schema_fields(schema: ControlSchema) -> dict[str, dict[str, Any]]:
@@ -220,7 +270,9 @@ def serialize_schema_fields(schema: ControlSchema) -> dict[str, dict[str, Any]]:
     out: dict[str, dict[str, Any]] = {}
     for name, spec in schema.items():
         out[wire_key(name)] = {
-            key: value for key, get in _EMITTED if (value := get(spec)) is not _SKIP
+            key.value: value
+            for key, get in _EMITTED
+            if (value := get(spec)) is not _SKIP
         }
     return out
 
@@ -255,14 +307,14 @@ def serialize_schema_json() -> str:
     """
     control_schemas = derived_control_schemas(foliplus.BaseControl)
     payload = {
-        "version": 1,
+        SchemaSection.VERSION: 1,
         # The tag-render and import tables the JS generator consumes. Carried
         # in the dump so script/build/emit-config-schema.mjs reads them from
         # here (Python single source) instead of hand-writing a mirror. See
         # tag_vocabulary for the four entries.
-        "tags": tag_vocabulary(),
-        "common": serialize_schema_fields(COMMON_SCHEMA),
-        "controls": {
+        SchemaSection.TAGS: tag_vocabulary(),
+        SchemaSection.COMMON: serialize_schema_fields(COMMON_SCHEMA),
+        SchemaSection.CONTROLS: {
             name: serialize_schema_fields(schema) for name, schema in control_schemas
         },
     }

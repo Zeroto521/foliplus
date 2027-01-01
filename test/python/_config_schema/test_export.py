@@ -39,6 +39,8 @@ from foliplus._config_schema.export import (
     _DROPPED,
     _EMITTED,
     DUMP_META_KEYS,
+    FieldSpecKey,
+    SchemaSection,
     emitted_field_keys,
     uncovered_fieldspec_fields,
 )
@@ -400,6 +402,18 @@ class TestEmissionTable:
         # Row order is the key order of every field entry (sort_keys=False),
         # so reordering the table moves the dump bytes and the fingerprint.
         assert [key for key, _ in _EMITTED] == [
+            FieldSpecKey.TS,
+            FieldSpecKey.OPTIONAL,
+            FieldSpecKey.NULLABLE,
+            FieldSpecKey.DYNAMIC,
+            FieldSpecKey.VALUES,
+            FieldSpecKey.VALUE_DICT,
+            FieldSpecKey.NOTE,
+            FieldSpecKey.DEFAULT,
+            FieldSpecKey.SHAPE,
+            FieldSpecKey.NAME,
+        ]
+        assert [key.value for key, _ in _EMITTED] == [
             "ts",
             "optional",
             "nullable",
@@ -430,7 +444,11 @@ class TestEmissionTable:
         # imports on its dump path: it must be exactly {version} ∪ emitted
         # keys ∪ dropped keys, never a second hand-written table.
         assert DUMP_META_KEYS == frozenset(
-            {"version", *emitted_field_keys(), *_DROPPED}
+            {
+                SchemaSection.VERSION.value,
+                *emitted_field_keys(),
+                *(key.value for key in _DROPPED),
+            }
         )
         # The literal vocabulary the checker used to carry is a subset of the
         # derived set; the derived set adds config_key, a dropped key that
@@ -452,3 +470,41 @@ class TestEmissionTable:
         assert legacy_checker_meta_keys <= DUMP_META_KEYS
         assert "config_key" in DUMP_META_KEYS
         assert "version" in DUMP_META_KEYS
+
+    def test_meta_key_vocabularies_are_the_dump_vocabulary(self) -> None:
+        # The keys are named enum members, not scattered string literals:
+        # FieldSpecKey covers the emitted keys in order then the dropped
+        # attributes; SchemaSection covers the payload's top-level sections.
+        assert [key.value for key in FieldSpecKey] == [
+            "ts",
+            "optional",
+            "nullable",
+            "dynamic",
+            "values",
+            "value_dict",
+            "note",
+            "default",
+            "shape",
+            "name",
+            "item",
+            "config_key",
+        ]
+        assert [key.value for key in SchemaSection] == [
+            "version",
+            "tags",
+            "common",
+            "controls",
+        ]
+        assert all(isinstance(key, FieldSpecKey) for key, _ in _EMITTED)
+        assert all(isinstance(key, FieldSpecKey) for key in _DROPPED)
+        # StrEnum members serialize as their string value, so a dump keyed by
+        # members is byte-identical to one keyed by bare strings.
+        assert (
+            json.dumps(
+                {SchemaSection.VERSION: 1, FieldSpecKey.TS: "string"},
+                indent=2,
+                ensure_ascii=False,
+                sort_keys=False,
+            )
+            == '{\n  "version": 1,\n  "ts": "string"\n}'
+        )

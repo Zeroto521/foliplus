@@ -75,6 +75,26 @@ ALLOWLIST: dict[tuple[str, str], str] = {
         "implementation rule therefore excepts it (a constant whose position "
         "is forced by a preceding class it evaluates)"
     ),
+    ("foliplus/_config_schema/export.py", "_EMITTED"): (
+        "the dump emission table's keys are FieldSpecKey enum members, so the "
+        "table must follow the FieldSpecKey class it evaluates at import time; "
+        "the guard's data-before-implementation rule therefore excepts it (a "
+        "constant whose position is forced by a preceding class it evaluates)"
+    ),
+    ("foliplus/_config_schema/export.py", "_DROPPED"): (
+        "keyed by FieldSpecKey members (the two deliberately dropped FieldSpec "
+        "attributes), so it must follow the FieldSpecKey class it evaluates at "
+        "import time; the guard's data-before-implementation rule therefore "
+        "excepts it (a constant whose position is forced by a preceding class "
+        "it evaluates)"
+    ),
+    ("foliplus/_config_schema/export.py", "DUMP_META_KEYS"): (
+        "derived from SchemaSection.VERSION, the _EMITTED keys and the _DROPPED "
+        "keys, so it must follow the enum classes and the tables it evaluates "
+        "at import time; the guard's data-before-implementation rule therefore "
+        "excepts it (a constant whose position is forced by a preceding class "
+        "it evaluates)"
+    ),
     ("foliplus/_config_schema/spec.py", "ControlSchema"): (
         "type alias (dict[str, FieldSpec]); must follow the FieldSpec class "
         "it names at import time"
