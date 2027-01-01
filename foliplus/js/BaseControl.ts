@@ -59,6 +59,7 @@ import {
   ensureEvents,
   publish,
 } from "#core/event/index.js";
+import { ensureTileSnap } from "#core/leaflet/index.js";
 import { componentNameOf } from "#core/lifecycle/component.js";
 import { dom } from "#platform/dom.js";
 import { finalize } from "#platform/finalize.js";
@@ -187,6 +188,11 @@ class BaseControl extends L.Control {
       const container = this.buildDom?.() ?? this.build?.() ?? dom.el("div");
       L.DomEvent.disableClickPropagation(container);
       L.DomEvent.disableScrollPropagation(container);
+      // Tiles are laid out in CSS pixels but rasterized on the device grid; at
+      // a fractional scale their shared edges anti-alias into a visible seam.
+      // The snap is per-map and idempotent, so every mounting control may
+      // ensure it. A detached mount (no map) has no tile layer to snap.
+      if (this._map) ensureTileSnap(this._map);
       // Ready signal: other controls (LayerControl's init pass) can run on
       // attach completion instead of a fixed delay.
       // Only the bus acquisition is best-effort: a map without a bus is a
