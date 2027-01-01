@@ -43,9 +43,10 @@
 //
 // The threshold is derived from the two populations, not from the old number:
 // the regression population is 1/2.4 = 0.42× (one round does ~2.4 rebuilds),
-// the healthy population observed so far is >= 2.7×. REBUILD_DIVISOR = 2 is
-// 4.8× above the regression ceiling and 2× above 1 (the line where a round
-// costs a whole rebuild), while staying 1.35× below the worst healthy sample.
+// the healthy population observed so far is >= 2.7×. The table's
+// `perf.listRebuildDivisor` is 4.8× above the regression ceiling and twice the
+// line where a round costs a whole rebuild, while staying 1.35× below the
+// worst healthy sample.
 // The margin on the healthy side is deliberately modest: the ratio is the
 // coarse shadow, and the operation-count test below is the exact,
 // machine-independent guard. A faster rebuild must not make an unchanged
@@ -57,6 +58,7 @@
 // cover the code; this header records it so the gap is not silently lost.
 import { attachedPanel, initFixture } from "../control/LayerControl/ui/fixture.js";
 import { describe, expect, it, vi } from "vitest";
+import { BUDGETS } from "#script/budget.mjs";
 
 const benchData = (overlays: number, bases: number) => [
   ...Array.from({ length: overlays }, (_, i) => ({
@@ -72,10 +74,10 @@ const benchData = (overlays: number, bases: number) => [
 ];
 
 /** How much cheaper than one full rebuild a reorder round has to be. The
- *  regression it must catch measures 0.42× (2.4 rebuilds per round); 2 is
- *  4.8× above that and 1.35× below the worst healthy sample (2.7×). The exact
- *  guard is the operation-count test below. */
-const REBUILD_DIVISOR = 2;
+ *  regression it must catch measures 0.42× (2.4 rebuilds per round); the
+ *  budget value is 4.8× above that and 1.35× below the worst healthy sample
+ *  (2.7×). The exact guard is the operation-count test below. */
+const REBUILD_DIVISOR = BUDGETS.perf.listRebuildDivisor;
 
 /** Rebuild samples per run. The baseline takes the fastest of three because its
  *  own cost swings up to ~7× between samples under load; see the header. */

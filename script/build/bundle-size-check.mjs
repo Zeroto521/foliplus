@@ -3,7 +3,7 @@
 /**
  * Bundle size checker — compares the built dist bundles' brotli sizes against
  * another build's sizes (typically the base branch), flagging bundles that grow
- * past a threshold (default 10%).
+ * past a threshold (default: `bundle.growthPct` in `script/budget.json`).
  *
  * There is no committed baseline: CI builds the base branch and captures its
  * sizes with `--emit`, then diffs the PR build against that file.
@@ -28,8 +28,9 @@
  * reads "+8.9%" — which parks an immaterial growth in the low-margin advisory
  * band ("8.9% growth (1.1% margin left)") and the reader answers it by
  * shortening identifiers or raising the budget instead of looking at the
- * change. The absolute bar is inert where it matters: above 1,280 B, 10%
- * growth already means more than 128 B, so the verdict there is unchanged.
+ * change. The absolute bar is inert where it matters: above the baseline size
+ * where `bundle.growthPct` already exceeds `bundle.minGrowthBytes`, the
+ * verdict there is unchanged.
  *
  * When GITHUB_STEP_SUMMARY is set, also writes a Markdown summary.
  */
@@ -67,24 +68,25 @@ const LOW_MARGIN_PCT = 5;
 //
 // Sized from the repo's own history, not guessed. The twelve adjacent-commit
 // pairs on main leading up to this change (53405660..2a58f2bb) produced 20
-// non-zero per-bundle deltas and none of them crossed ±10%. On a bundle small
-// enough for this bar to reach (a baseline under 1,280 B) the widest swing was
+// non-zero per-bundle deltas and none of them crossed the `bundle.growthPct`
+// bar. On a bundle small enough for this bar to reach the widest swing was
 // 33 B — #389's ScaleControl field rename, 371 -> 404 B, +8.9% — and the
 // next-largest were 11 B and 10 B. Doubling 33 B for toolchain and minifier
-// wobble gives 66, and the next power of two above that is 128, so the widest
-// swing ever observed sits almost four times inside the bar.
+// wobble gives 66, and the next power of two above that is the
+// `bundle.minGrowthBytes` floor, so the widest swing ever observed sits almost
+// four times inside the bar.
 //
 // It is deliberately not larger. At the 2.0-3.9:1 brotli ratio of this repo's
-// minified JS, 128 B is about 260-500 bytes of source — a small clause of real
-// logic, not an identifier rename. Above the floor a bundle small enough for
-// it to bite can still be gated on genuine bloat; below it a percentage
-// breach is not evidence of anything. At 256 B the same 404 B bundle could
-// absorb 255 B — 63% — before the gate noticed, which is a new module rather
-// than a rename.
+// minified JS, the `bundle.minGrowthBytes` floor is about 260-500 bytes of
+// source — a small clause of real logic, not an identifier rename. Above the
+// floor a bundle small enough for it to bite can still be gated on genuine
+// bloat; below it a percentage breach is not evidence of anything. At 256 B
+// the same 404 B bundle could absorb 255 B — 63% — before the gate noticed,
+// which is a new module rather than a rename.
 //
-// Where the bar is inert: above 1,280 B, 10% growth already means more than
-// 128 B, so those bundles are judged exactly as before. That is 8 of the 18
-// bundles and 93% of the total brotli weight.
+// Where the bar is inert: above the baseline size where `bundle.growthPct`
+// already exceeds `bundle.minGrowthBytes`, those bundles are judged exactly as
+// before. That is 8 of the 18 bundles and 93% of the total brotli weight.
 const MIN_GROWTH_BYTES = BUDGETS.bundle.minGrowthBytes;
 
 // Build tooling that rewrites the emitted bytes. `esbuild` owns the minifier
