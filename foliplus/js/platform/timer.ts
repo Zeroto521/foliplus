@@ -1,4 +1,4 @@
-// platform/timer — named timers with one owner and one release point.
+// platform/timer — named timers with one owner and one dispose point.
 import type { Timers } from "./type.js";
 
 // Every control schedules delayed work — a debounced repaint, a preview that
@@ -12,13 +12,13 @@ import type { Timers } from "./type.js";
 //   - platform/debounce   owns one call, coalesced to the last invocation;
 //   - platform/throttle   owns one call, coalesced into one animation frame.
 //
-// Neither can answer "release everything this owner scheduled", and a control
+// Neither can answer "dispose everything this owner scheduled", and a control
 // that needs three different delays would need three of them plus the bookkeeping
 // this file exists to remove. One name per timer is what makes a teardown
 // enumerable and a leak reportable: "opacity:L3" says which timer survived.
 //
 // Compose with the existing teardown, do not build a second mechanism: the
-// panel registers the release as a step of its scope —
+// panel registers the disposer as a step of its scope —
 // `scope.step("timers", () => timers.dispose())` — and a manager calls
 // `dispose()` from its own destroy. #platform/finalize stays the runner.
 //
@@ -33,16 +33,16 @@ import type { Timers } from "./type.js";
 //
 // Delivered teardown runs; late effects do not.
 
-// One name, one live timer: scheduling a live name releases the previous timer
+// One name, one live timer: scheduling a live name disposes the previous timer
 // first, so a fast re-schedule cannot leave two pending callbacks behind.
 //
 // After dispose, scheduling is DROPPED — not run. Every timer here is an effect
 // on its owner's state, and an owner that was torn down must not have its
 // effects fire afterwards; that is the leak this file exists to prevent. A late
 // `clear` or `dispose` is a no-op, so a shared teardown path cannot
-// double-release.
+// double-dispose.
 
-/** One live timer: the id and how to release it. A timeout also keeps its
+/** One live timer: the id and how to dispose of it. A timeout also keeps its
  *  callback and the one dispatcher, so rescheduling a live name reuses them
  *  instead of allocating a handle and two closures per call. */
 type TimeoutHandle = {
@@ -60,7 +60,7 @@ type TimerHandle =
   | { readonly kind: "interval"; readonly id: ReturnType<typeof setInterval> }
   | { readonly kind: "raf"; readonly id: number };
 
-/** Release a handle whatever kind it is. */
+/** Dispose of a handle whatever kind it is. */
 const cancel = (handle: TimerHandle): void => {
   if (handle.kind === "timeout") clearTimeout(handle.id);
   else if (handle.kind === "interval") clearInterval(handle.id);
@@ -73,18 +73,18 @@ const createTimers = (): Timers => {
   let isDisposedFlag = false;
 
   /** Drop one live timer. No-op for a name that is not scheduled. */
-  const release = (name: string): void => {
+  const dispose = (name: string): void => {
     const handle = live.get(name);
     if (!handle) return;
     live.delete(name);
     cancel(handle);
   };
 
-  /** One entry point for every scheduled timer: release the previous timer,
+  /** One entry point for every scheduled timer: dispose the previous timer,
    *  then schedule its replacement. */
   const schedule = (name: string, createHandle: () => TimerHandle): void => {
     if (isDisposedFlag) return;
-    release(name);
+    dispose(name);
     live.set(name, createHandle());
   };
 
@@ -102,7 +102,7 @@ const createTimers = (): Timers => {
         existing.id = setTimeout(existing.fire, ms);
         return;
       }
-      if (existing) release(name);
+      if (existing) dispose(name);
       const fire = (): void => {
         live.delete(name);
         handle.callback();
@@ -128,7 +128,7 @@ const createTimers = (): Timers => {
       }));
     },
     clear(name) {
-      release(name);
+      dispose(name);
     },
     names() {
       return [...live.keys()];

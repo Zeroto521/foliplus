@@ -69,10 +69,10 @@ interface ExportHost {
   boundsRecord: ExportBoundsRecord;
   exportOverlay: HTMLElement | null;
   exportOverlayCleanup?: (() => void) | null;
-  /** The live preview's release handle (its object URL + DOM release), or
+  /** The live preview's dispose handle (its object URL + the DOM unbind), or
    *  null when no preview is on screen. Dismiss/replace/teardown all funnel
-   *  through the session's one release point. */
-  previewRelease: { url: string; release: () => void } | null;
+   *  through the session's one dispose point. */
+  previewRelease: { url: string; dispose: () => void } | null;
   exportPhase: ExportPhase;
   /** Derived from the phase on the manager; readable here, never stored. */
   readonly isExporting: boolean;

@@ -83,11 +83,11 @@ const registerEditDragToggle = (
 
 const registerFinalized = (
   host: MeasureHost,
-  cleanup: () => void,
+  dispose: () => void,
   id?: string,
 ): (() => void) => {
   const key = id ?? ANON_HANDLE;
-  host.handleFor(key).dispose = cleanup;
+  host.handleFor(key).dispose = dispose;
   return () => host.editHandles.delete(key);
 };
 
@@ -216,7 +216,7 @@ const bindLayerDeleted = (host: MeasureHost) => {
 
 const cleanMapEvents = (host: MeasureHost) => {
   if (host.modeInstance) {
-    host.modeInstance.cleanup();
+    host.modeInstance.dispose();
     host.modeInstance = null;
   }
   host.map.foliplus!.hint.clear(host.config.name);

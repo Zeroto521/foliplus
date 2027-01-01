@@ -70,7 +70,7 @@ const attachPolygonUi = (mgr: MeasureManager, opts: PolygonAttachOptions): void 
       toggleDelIcon(centroidDelMarker, false);
     },
     dispose: () => {
-      dragBinds.forEach(db => db.cleanup());
+      dragBinds.forEach(db => db.dispose());
       unregisterSegLabels();
       unregisterCentroid();
       unregisterDragToggle();
@@ -192,7 +192,7 @@ const attachPolygonUi = (mgr: MeasureManager, opts: PolygonAttachOptions): void 
             mgr.removeItemLeaves(id, [node, delMarker]);
             nodeMarkers.splice(ptIdx, 1);
             nodeDelMarkers.splice(ptIdx, 1);
-            dragBinds.splice(ptIdx, 1)[0]?.cleanup();
+            dragBinds.splice(ptIdx, 1)[0]?.dispose();
 
             if (points.length === 3) {
               nodeDelMarkers.forEach(d => {

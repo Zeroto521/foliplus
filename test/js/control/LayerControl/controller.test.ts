@@ -31,11 +31,11 @@ import { saveState } from "#control/LayerControl/ui/state.js";
 // these guard tests rely on the original L mock from setup.ts.
 
 describe("bringToFront patch refcounting", () => {
-  it("patch is idempotent; release restores only at zero refcount", () => {
+  it("patch is idempotent; dispose restores only at zero refcount", () => {
     const proto = window.L.Path.prototype;
     const base = proto.bringToFront;
-    const first = withBringToFrontPatch(() => {}).release;
-    const second = withBringToFrontPatch(() => {}).release;
+    const first = withBringToFrontPatch(() => {}).dispose;
+    const second = withBringToFrontPatch(() => {}).dispose;
     try {
       expect(proto.bringToFront).not.toBe(base);
       first();
@@ -43,16 +43,16 @@ describe("bringToFront patch refcounting", () => {
       second();
       expect(proto.bringToFront).toBe(base); // last instance restored
     } finally {
-      // idempotent releases: safe even after the assertions above released
+      // idempotent disposes: safe even after the assertions above disposed
       first();
       second();
       proto.bringToFront = base;
     }
   });
 
-  it("releases the patch when the guarded build throws", () => {
-    // The release that normally reaches teardown is owned by the build result,
-    // so a build that throws must release it before rethrowing.
+  it("disposes the patch when the guarded build throws", () => {
+    // The dispose that normally reaches teardown is owned by the build result,
+    // so a build that throws must dispose it before rethrowing.
     const proto = window.L.Path.prototype;
     const base = proto.bringToFront;
     try {
@@ -70,12 +70,12 @@ describe("bringToFront patch refcounting", () => {
   it("keeps the patch for the control lifetime when the guarded build succeeds", () => {
     const proto = window.L.Path.prototype;
     const base = proto.bringToFront;
-    const { value, release } = withBringToFrontPatch(() => "panel");
+    const { value, dispose } = withBringToFrontPatch(() => "panel");
     try {
       expect(value).toBe("panel");
       expect(proto.bringToFront).not.toBe(base);
     } finally {
-      release();
+      dispose();
       proto.bringToFront = base;
     }
   });
@@ -83,7 +83,7 @@ describe("bringToFront patch refcounting", () => {
   it("guarded bringToFront skips detached paths without throwing", () => {
     const proto = window.L.Path.prototype;
     const base = proto.bringToFront;
-    const { release } = withBringToFrontPatch(() => {});
+    const { dispose } = withBringToFrontPatch(() => {});
     try {
       const guarded = proto.bringToFront;
       // _path missing / detached → no-op, returns this
@@ -92,7 +92,7 @@ describe("bringToFront patch refcounting", () => {
       expect(() => guarded.call({ _path: { parentNode: null } })).not.toThrow();
       expect(() => guarded.call({ _path: { parentNode: {} } })).not.toThrow();
     } finally {
-      release();
+      dispose();
       proto.bringToFront = base;
     }
   });

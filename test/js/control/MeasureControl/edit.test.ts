@@ -82,7 +82,7 @@ describe("buildEditOverlay", () => {
     expect(onOpen).toHaveBeenCalledTimes(1); // still 1 — the second open was gated
   });
 
-  it("cleanup is a no-op on the closer unregister when called twice", () => {
+  it("dispose is a no-op on the closer unregister when called twice", () => {
     const closers: Array<() => void> = [];
     const host = {
       map: makeMap(),
@@ -97,8 +97,8 @@ describe("buildEditOverlay", () => {
     };
     const overlay = buildEditOverlay(host, { onOpen: vi.fn() });
 
-    overlay.cleanup();
-    overlay.cleanup(); // must not throw, must not double-unregister
+    overlay.dispose();
+    overlay.dispose(); // must not throw, must not double-unregister
 
     expect(closers).toHaveLength(0);
   });
@@ -117,13 +117,13 @@ describe("markDragSyntheticClick / isDragSyntheticClick", () => {
 // ==================== bindNodeDrag (direct namespace) ====================
 
 describe("bindNodeDrag", () => {
-  it("cleanup unbinds both the node mousedown AND mouseup handlers", () => {
+  it("dispose unbinds both the node mousedown AND mouseup handlers", () => {
     const node = { on: vi.fn(), off: vi.fn() };
     const map = {
       on: vi.fn(),
       off: vi.fn(),
     };
-    const { cleanup } = bindNodeDrag(node, null, map, {});
+    const { dispose } = bindNodeDrag(node, null, map, {});
 
     const mousedownHandler = node.on.mock.calls.find(
       (call: unknown[]) => call[0] === "mousedown",
@@ -132,16 +132,16 @@ describe("bindNodeDrag", () => {
       (call: unknown[]) => call[0] === "mouseup",
     )?.[1];
 
-    cleanup();
+    dispose();
 
     expect(node.off).toHaveBeenCalledWith("mousedown", mousedownHandler);
     expect(node.off).toHaveBeenCalledWith("mouseup", mouseupHandler);
   });
 
-  it("cleanup removes the map mousemove and mouseup handlers", () => {
+  it("dispose removes the map mousemove and mouseup handlers", () => {
     const node = { on: vi.fn(), off: vi.fn() };
     const map = { on: vi.fn(), off: vi.fn() };
-    const { cleanup } = bindNodeDrag(node, null, map, {});
+    const { dispose } = bindNodeDrag(node, null, map, {});
 
     const moveHandler = map.on.mock.calls.find(
       (call: unknown[]) => call[0] === "mousemove",
@@ -150,7 +150,7 @@ describe("bindNodeDrag", () => {
       (call: unknown[]) => call[0] === "mouseup",
     )?.[1];
 
-    cleanup();
+    dispose();
 
     expect(map.off).toHaveBeenCalledWith("mousemove", moveHandler);
     expect(map.off).toHaveBeenCalledWith("mouseup", upHandler);

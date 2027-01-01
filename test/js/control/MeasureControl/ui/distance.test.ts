@@ -561,7 +561,7 @@ describe("attachDistanceUi — whole-distance delete flow", () => {
     });
 
     // With 2 points, both endpoints are del-all. Clicking either triggers
-    // deleteMeasurement, which runs dispose() → dragBinds[i].cleanup() +
+    // deleteMeasurement, which runs dispose() → dragBinds[i].dispose() +
     // unregisterSegLabels() + unregisterDragToggle().
     const firstEndpointDel = buildDelIcon.mock.results[0].value;
     firstEndpointDel._delClick();

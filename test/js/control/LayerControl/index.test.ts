@@ -37,11 +37,11 @@ describe("LayerControl panel-open wiring", () => {
     expect(INDEX.match(/createPanelControl\(/g)).toHaveLength(1);
   });
 
-  it("registers the bringToFront release as a cleanup instead of calling it", () => {
-    // BaseControl.effect runs its setup immediately: passing the release
-    // itself would release the patch right after the build succeeded.
-    expect(INDEX).toMatch(/this\.effect\(\(\) => release\)/);
-    expect(INDEX).not.toMatch(/this\.effect\(release\)/);
+  it("registers the bringToFront disposer as a cleanup instead of calling it", () => {
+    // BaseControl.effect runs its setup immediately: passing the disposer
+    // itself would dispose the patch right after the build succeeded.
+    expect(INDEX).toMatch(/this\.effect\(\(\) => dispose\)/);
+    expect(INDEX).not.toMatch(/this\.effect\(dispose\)/);
   });
 });
 

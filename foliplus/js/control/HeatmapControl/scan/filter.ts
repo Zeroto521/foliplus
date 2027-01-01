@@ -41,13 +41,13 @@ const ensureFilterHost = (m: HeatmapManager, sourceId: string) => {
   }
   const previous = m.filterHostDisposers.get(sourceId);
   if (previous) previous();
-  const release = m.layerApi.registerFilterHost({
+  const dispose = m.layerApi.registerFilterHost({
     layerId: m.layerId,
     source: sourceId,
     host: m.filterHost,
     contractVersion: FILTER_HOST_CONTRACT_VERSION,
   });
-  m.filterHostDisposers.set(sourceId, release);
+  m.filterHostDisposers.set(sourceId, dispose);
 };
 
 // --- Filter capability ---
@@ -285,11 +285,11 @@ const revalidateFilter = (m: HeatmapManager) => {
   return true;
 };
 
-/** Release every host this manager registered on teardown. The store is
+/** Dispose of every host this manager registered on teardown. The store is
  *  map-level and outlives the control, so the only thing to drop here is the
  *  host entry — the persisted filters stay for a fresh control to read. */
 const unregisterFilterHosts = (m: HeatmapManager) => {
-  for (const release of m.filterHostDisposers.values()) release();
+  for (const dispose of m.filterHostDisposers.values()) dispose();
   m.filterHostDisposers.clear();
 };
 

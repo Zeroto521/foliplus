@@ -73,9 +73,9 @@ class ExportManager {
    *  One owned set, released by `destroy` in one call, so a preview cannot be
    *  dismissed into a control that is already gone. */
   timers: Timers;
-  /** The live preview's release handle, owned here so replacement and
-   *  teardown release it even after the timers are gone. */
-  previewRelease: { url: string; release: () => void } | null;
+  /** The live preview's dispose handle, owned here so replacement and
+   *  teardown dispose of it even after the timers are gone. */
+  previewRelease: { url: string; dispose: () => void } | null;
   dragCleanup?: () => void;
   /** The live crop gesture, or null. Owned by platform/dragSession, so the
    *  ending is the same one every other drag in the tree gets. */

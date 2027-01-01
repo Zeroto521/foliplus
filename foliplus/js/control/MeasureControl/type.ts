@@ -18,7 +18,7 @@ interface CollidableLabel {
 /** Handle returned by bindNodeDrag — enable/disable + unbind a node drag. */
 interface DragBind {
   setEnabled: (isEnabled: boolean) => void;
-  cleanup: () => void;
+  dispose: () => void;
 }
 
 export type { CollidableLabel, DragBind, ExportDataFormat };

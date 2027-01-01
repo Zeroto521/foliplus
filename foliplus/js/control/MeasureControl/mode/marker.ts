@@ -32,7 +32,7 @@ class MarkerMode extends MeasureMode {
 
   onMarkerClickRef!: (event: L.LeafletMouseEvent) => void;
 
-  /** Bind pin drag (translate) for a finished marker. Returns cleanup. */
+  /** Bind pin drag (translate) for a finished marker. Returns a disposer. */
   private static bindPinDrag(
     mgr: MeasureManager,
     marker: L.Marker,
@@ -124,9 +124,9 @@ class MarkerMode extends MeasureMode {
     return () => {
       persist.flush();
       generation += 1; // invalidate any in-flight geocode
-      drag.cleanup();
+      drag.dispose();
       unregisterDragToggle();
-      overlay.cleanup();
+      overlay.dispose();
       marker.off("click", onPinClick);
     };
   }
@@ -174,11 +174,11 @@ class MarkerMode extends MeasureMode {
       measurement,
     );
     // registerFinalized(cleanupPin) + the delete-then-teardown path live in
-    // wireFinalized. teardown is cleanupPin itself: it already unbinds drag,
-    // overlay, and edit-drag toggle, matching the previous hand-rolled path.
+    // wireFinalized. The dispose callback is cleanupPin itself: it already unbinds
+    // drag, overlay, and edit-drag toggle, matching the previous hand-rolled path.
     const { delete: deleteMeasurement } = wireFinalized(mgr, mgr.layers, {
       id: measurement.id!,
-      teardown: cleanupPin,
+      dispose: cleanupPin,
       removeLayers: () => {
         mgr.layers.removeLayer(marker);
         mgr.layers.removeLayer(delMarker);
