@@ -176,8 +176,7 @@ describe("budget single source", () => {
     expect(TEST_LIMIT).toBe(BUDGETS.testSize.testLines);
     expect(SUPPORT_LIMIT).toBe(BUDGETS.testSize.supportLines);
     expect(MIN_GROWTH_BYTES).toBe(BUDGETS.bundle.minGrowthBytes);
-    const defaults = parseArgs([]) as unknown as { threshold: number };
-    expect(defaults.threshold).toBe(BUDGETS.bundle.growthPct);
+    expect(parseArgs([])).toMatchObject({ threshold: BUDGETS.bundle.growthPct });
   });
 
   it("every budget entry has a consumer that still reads it", () => {

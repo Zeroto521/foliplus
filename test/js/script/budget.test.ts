@@ -1,4 +1,4 @@
-// test/js/script/budgets — the loader returns the one budget table, frozen.
+// test/js/script/budget — the loader returns the one budget table, frozen.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";

@@ -30,9 +30,10 @@ PACKAGE_ROOT = _REPO_ROOT / "foliplus"
 
 # The documented threshold. It does not move to fit the code.
 # Single source: script/budget.json (moduleSize.controlCodeLines).
-LIMIT = json.loads((_REPO_ROOT / "script" / "budget.json").read_text(encoding="utf-8"))[
-    "moduleSize"
-]["controlCodeLines"]
+_BUDGET = json.loads(
+    (_REPO_ROOT / "script" / "budget.json").read_text(encoding="utf-8")
+)
+LIMIT = _BUDGET["moduleSize"]["controlCodeLines"]
 
 
 def code_lines(path: Path) -> int:
