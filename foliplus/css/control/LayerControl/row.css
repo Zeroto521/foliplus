@@ -254,7 +254,7 @@
      text-primary otherwise, for a folder row and a role header alike. A
      private toggle-all rule here used to turn it accent on a transient
      hover/focus and text-primary while folded — the inverse of a folder
-     row, and the "变红" the user reported. */
+     row, and the "turning red" the user reported. */
 
   /* Semantic / ancestor-hidden rows stay in the DOM for identity and cursor
      alignment, but do not paint. The attribute is derived by the rail reducer. */

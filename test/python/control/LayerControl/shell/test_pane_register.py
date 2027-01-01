@@ -299,8 +299,8 @@ class TestLayerPaneRegisterBrowser:
 
     def test_probe_two_tilelayers_native_opacity(self, browser, tmp_path):
         """#7 Two TileLayers share tilePane; setOpacity on one container
-        leaves the sibling opaque — direct evidence for "底图走原生 setOpacity,
-        永不用 pane 载体"."""
+        leaves the sibling opaque — direct evidence for "basemaps use native setOpacity,
+        never a pane carrier"."""
         t1 = folium.TileLayer("OpenStreetMap", name="Probe OSM")
         t2 = folium.TileLayer("CartoDB positron", name="Probe Carto")
         with use_page(self._probe, browser, tmp_path, t1, t2, slug="p7") as (

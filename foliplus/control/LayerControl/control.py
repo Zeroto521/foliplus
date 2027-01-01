@@ -219,7 +219,7 @@ class LayerControl(BaseControl):
            unknown sub-key warns once and is ignored.
 
     Two layers declaring the same ``folder`` name in the same role (for
-    example ``foliplus={"folder": "底图"}``) are grouped into one
+    example ``foliplus={"folder": "Basemap"}``) are grouped into one
     folder — a grouping intent, not a conflict, and it never warns.
 
     Folder names group case-insensitively after whitespace folding, so

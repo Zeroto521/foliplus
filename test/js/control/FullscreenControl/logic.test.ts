@@ -212,7 +212,7 @@ describe("toggleFullscreen — pseudo path", () => {
     expect(mapMock.isFullscreen).toBe(true);
     expect(mapMock.invalidateSize).toHaveBeenCalled();
     // The enter hint is the fallback wording: in an embed without the
-    // fullscreen permission the native claim "已进入全屏" would be a lie.
+    // fullscreen permission the native claim "entered fullscreen" would be a lie.
     expect(mapMock.foliplus.hint.set).toHaveBeenCalledWith(
       expect.any(String),
       "",

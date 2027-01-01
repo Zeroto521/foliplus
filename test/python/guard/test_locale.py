@@ -90,7 +90,7 @@ _DYNAMIC_SUPPLEMENT: set[str] = {
     "foliplus.label_format_percent",
     # Row tooltip short type words (rowView.ts) — `type_${gtype}` plus a
     # "_short" suffix; the attrs panel keeps the long type_* labels. A base
-    # row's short word is its own key (type_tile_map_short = 地图/Map).
+    # row's short word is its own key (type_tile_map_short = Map).
     "LayerControl.type_tile_map_short",
     "LayerControl.type_custom_short",
     "LayerControl.type_unknown_short",
@@ -276,8 +276,8 @@ class TestRowTooltipVocabulary:
 
     def test_base_short_says_map_and_differs_from_color(self):
         en, zh = _TABLES["en"], _TABLES["zh"]
-        # The short word is 地图/Map, distinct from the long 瓦片底图/Tile
-        # Map label and from the color row's 纯色/Color.
+        # The short word is Map, distinct from the long Tile
+        # Map label and from the color row's Color.
         assert en["LayerControl.type_tile_map_short"] == "Map"
         assert zh["LayerControl.type_tile_map_short"] == "地图"
         assert en["LayerControl.type_color_map_short"] == "Color"
@@ -291,7 +291,7 @@ class TestRowTooltipVocabulary:
             zh["LayerControl.type_tile_map_short"]
             != zh["LayerControl.type_color_map_short"]
         )
-        # The long label names the same thing: Tile Map / 瓦片底图.
+        # The long label names the same thing: Tile Map.
         assert en["LayerControl.type_tile_map"] == "Tile Map"
         assert zh["LayerControl.type_tile_map"] == "瓦片底图"
 
@@ -303,8 +303,8 @@ class TestRowTooltipVocabulary:
     def test_group_style_filter_tooltip_points_to_child_layers(self):
         """The container row's disabled Style/Filter tooltip tells the user
         how to reach the capability: expand the group and act on child rows.
-        Both locales carry the same guidance; the zh text uses 容器 (container)
-        for the row, distinct from the 图层组 type name."""
+        Both locales carry the same guidance; the zh text uses a container word
+        for the row, distinct from the layer-group type name."""
         en, zh = _TABLES["en"], _TABLES["zh"]
         assert en["LayerControl.group_no_style_filter"] == (
             "Style and filter are not supported on a layer group. "
@@ -315,10 +315,10 @@ class TestRowTooltipVocabulary:
         )
 
     def test_container_says_group_not_container(self):
-        """The container type is user language, not the jargon "容器".
+        """The container type is user language, not the jargon "container".
 
         folium's API is LayerGroup/FeatureGroup; the user mental model is
-        "组" (group), and "图层组" maps directly to LayerGroup. The short
+        "group", and "layer group" maps directly to LayerGroup. The short
         word stays distinct from the folder (user-dragged) vocabulary.
         """
         en, zh = _TABLES["en"], _TABLES["zh"]

@@ -39,7 +39,7 @@ gdf = gpd.read_file("data/gadm41_CHN_3_Shanghai.geojson")
 gdf.explore(
     foliplus={
         "zoom_range": {"min": 8, "max": 12},
-        "folder": "底图",
+        "folder": "Basemap",
     },
 )
 ```
@@ -50,7 +50,7 @@ layer options) or the `layer.foliplus = {...}` attribute (folium's base
 {class}`Layer` constructor never consumes `**kwargs`):
 
 ```python
-layer.foliplus = {"folder": "底图"}
+layer.foliplus = {"folder": "Basemap"}
 ```
 
 The attribute channel wins when present; the options channel is the fallback.
@@ -116,7 +116,7 @@ warns once and is ignored — the visibility policy stays unconstrained.
 Declares the folder (role) name the layer's panel row groups into.
 
 ```python
-gdf.explore(foliplus={"folder": "底图"})
+gdf.explore(foliplus={"folder": "Basemap"})
 ```
 
 **Shape**: a non-empty string, at most 64 Unicode code points after
@@ -177,18 +177,18 @@ from foliplus import LayerControl
 #    repo-wide layer-adding convention: build the map first, then pass m= to
 #    every explore call to append the layer.
 m = folium.Map(location=[31.2, 121.5], zoom_start=10)
-gdf_basemap.explore(m=m, foliplus={"folder": "底图"})
-gdf_roads.explore(m=m, foliplus={"folder": "交通"})
-gdf_pois.explore(m=m, foliplus={"folder": "设施"})
+gdf_basemap.explore(m=m, foliplus={"folder": "Basemap"})
+gdf_roads.explore(m=m, foliplus={"folder": "Transport"})
+gdf_pois.explore(m=m, foliplus={"folder": "Facilities"})
 
 # 2. Central declaration: folder metadata only — name + default folded state.
 #    Keyed by role, because a base folder and an overlay folder may share a name.
 LayerControl(
     folders={
-        "base": [{"name": "底图", "folded": False}],
+        "base": [{"name": "Basemap", "folded": False}],
         "overlay": [
-            {"name": "交通", "folded": True},
-            {"name": "设施", "folded": False},
+            {"name": "Transport", "folded": True},
+            {"name": "Facilities", "folded": False},
         ],
     }
 ).add_to(m)
@@ -254,7 +254,7 @@ stations = {
     "features": [
         {
             "type": "Feature",
-            "properties": {"name": "观测站 A"},
+            "properties": {"name": "Station A"},
             "geometry": {"type": "Point", "coordinates": [121.5, 31.2]},
         }
     ],
@@ -262,27 +262,27 @@ stations = {
 
 m = folium.Map(location=[31.2, 121.5], zoom_start=10)
 
-# 1. The group's own block: the 观测站 group row carries a zoom_range.
+# 1. The group's own block: the Stations group row carries a zoom_range.
 #    (Not a folder — folders are root-only, see the folder section above.)
 declared = folium.FeatureGroup(
-    name="观测站", foliplus={"zoom_range": {"min": 10, "max": 14}}
+    name="Stations", foliplus={"zoom_range": {"min": 10, "max": 14}}
 )
-folium.GeoJson(stations, name="站点").add_to(declared)
+folium.GeoJson(stations, name="Station").add_to(declared)
 declared.add_to(m)
 
-# 2. A child's block: this label belongs to the 站点 2 child, not to its group row.
-inherited = folium.FeatureGroup(name="另一组")
-folium.GeoJson(stations, name="站点 2", foliplus={"label": {"field": "name"}}).add_to(
-    inherited
-)
+# 2. A child's block: this label belongs to the Station 2 child, not to its group row.
+inherited = folium.FeatureGroup(name="Another Group")
+folium.GeoJson(
+    stations, name="Station 2", foliplus={"label": {"field": "name"}}
+).add_to(inherited)
 inherited.add_to(m)
 
 LayerControl().add_to(m)
 ```
 
 Declarations are read from the layer they are attached to: the `zoom_range` above
-describes the **观测站** group row, while the `label` block belongs to the **站点 2**
-child. The **另一组** container row inherits nothing from it, and the child block is
+describes the **Stations** group row, while the `label` block belongs to the **Station 2**
+child. The **Another Group** container row inherits nothing from it, and the child block is
 not reported as a mistake.
 
 The example builds its layers by hand only because it must show a container, and so
@@ -296,7 +296,7 @@ a hand-built `FeatureGroup`:
 m = folium.Map(location=[31.2, 121.5], zoom_start=10)
 gdf_stations.explore(m=m, foliplus={"label": {"field": "name"}})  # ordinary layer
 folium.FeatureGroup(
-    name="观测站", foliplus={"zoom_range": {"min": 10, "max": 14}}
+    name="Stations", foliplus={"zoom_range": {"min": 10, "max": 14}}
 ).add_to(m)  # container row
 ```
 

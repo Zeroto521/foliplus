@@ -305,7 +305,7 @@ describe("buildRowCell + applyRowView (one writer per row)", () => {
     const cellInfo = buildRowCell(ui, base);
     expect(cellInfo.typeSvg).toBe(Icons.ICON_GLOBE);
     expect(cellInfo.typeLabel).toContain("type_tile_map");
-    // The tooltip's short word is the renamed pair (地图 / Map); both keys
+    // The tooltip's short word is the renamed pair (zh "地图" / Map); both keys
     // carry the _map suffix so the row never borrows the color row's words.
     expect(cellInfo.titleTypeLabel).toContain("type_tile_map_short");
   });
@@ -1015,7 +1015,7 @@ describe("container layer row", () => {
     expect(container.clearLayers).toHaveBeenCalled();
   });
 
-  it("container count column shows the 三态 visible/total with a tooltip", () => {
+  it("container count column shows the tri-state visible/total with a tooltip", () => {
     const childA = { options: {}, isVisible: true };
     const childB = { options: {}, isVisible: true };
     const childC = { options: {}, isVisible: false };

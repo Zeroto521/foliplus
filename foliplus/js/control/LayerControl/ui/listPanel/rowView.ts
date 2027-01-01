@@ -55,8 +55,8 @@ interface RowCell {
   /** The type icon's markup, or "" when nothing should be painted. */
   typeSvg: string;
   typeLabel: string;
-  /** Short type word for the row tooltip only (点/Point), never the attrs
-   *  panel's "点图层/Point Layer" wording. */
+  /** Short type word for the row tooltip only ("Point"), never the attrs
+   *  panel's "Point Layer" wording. */
   titleTypeLabel?: string;
   /** True when the row's owner reports a committed filter (kept < total). */
   isFiltered?: boolean;
@@ -192,7 +192,7 @@ const rowType = (
 /** The count · label sentence every row's type cell and row title uses: the
  *  count first, then the word for what the row is. A row with no count shows
  *  the word alone. One builder, so the four call sites cannot drift into
- *  "3 · 文件夹" on one row and "文件夹 · 3" on the next.
+ *  "3 · Folder" on one row and "Folder · 3" on the next.
  *
  *  @param {string} countText - The row's count, or "" when it publishes none.
  *  @param {string} label - The word for what the row is.
@@ -234,8 +234,8 @@ const buildRowCell = (ui: LayerUI, layerInfo: LayerRecord): RowCell => {
   const isChecked = intentVisibleOf(ui, layerInfo.id);
   const type = rowType(ui, layerInfo, layer);
   const typeLabel = ui.translate(type.key);
-  // Row tooltips say 点/Point and 地图/Map for a base row; the attrs panel
-  // keeps the long 点图层/Point Layer and 瓦片底图/Tile Map labels. The base
+  // Row tooltips say Point and Map for a base row; the attrs panel
+  // keeps the long Point Layer and Tile Map labels. The base
   // row's pair is type_tile_map + type_tile_map_short so both words name the
   // row itself without borrowing the color row's vocabulary. `type.key` is
   // dynamic, so the short keys are listed in the locale guard's supplement.
@@ -243,7 +243,7 @@ const buildRowCell = (ui: LayerUI, layerInfo: LayerRecord): RowCell => {
   // The filter belongs to the row whose capability declares it: the funnel
   // and count report that owner's own unit (Heatmap = hex cells, a point
   // layer = features). The column stays compact ("2.5K"); the hover title is
-  // the full report ("2,500 / 6,000 filtered · 点"), never the layer name.
+  // the full report ("2,500 / 6,000 filtered · Point"), never the layer name.
   const filterModel =
     typeof layerInfo.filterProvider === "function" ? layerInfo.filterProvider() : null;
   const isFiltered = Boolean(filterModel?.filter);
@@ -255,7 +255,7 @@ const buildRowCell = (ui: LayerUI, layerInfo: LayerRecord): RowCell => {
   const totalChildren = isGroup ? countChildLayersOf(layer!) : null;
   const visibleChildren =
     isGroup && layer ? countVisibleChildLayers(layer, ui.c.map) : null;
-  // 三态 count for a group row: all children visible → the bare total
+  // Tri-state count for a group row: all children visible → the bare total
   // ("3"), some → "visible/total" ("2/3"), none → "0/3". The tooltip spells
   // it out with the same pair. A group's count is a display string, NOT a
   // number through formatNumber.

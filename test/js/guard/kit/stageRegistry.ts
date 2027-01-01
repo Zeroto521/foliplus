@@ -94,7 +94,7 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
         residual: {
           designRef: "design:8.5",
           reason:
-            "阶段 D 的维度注册表由 dimension-registry 守卫；section 8 #5 的 priority-chain 检查属 invariant-registry 元守卫，两者不共享 owner",
+            "The stage D dimension registry is guarded by dimension-registry; the section 8 #5 priority-chain check belongs to the invariant-registry meta-guard; the two do not share an owner",
         },
       },
     ],
@@ -126,7 +126,7 @@ const STAGE_REGISTRY: readonly StageEntry[] = [
         residual: {
           designRef: "design:8.11",
           reason:
-            "阶段 F 的 order 源由 order-source 守卫；section 8 #11 的 DOM 行序由 row-order-invariance 与 panel-row-sequence 守卫，无交集",
+            "The stage F order source is guarded by order-source; the section 8 #11 DOM row order is guarded by row-order-invariance and panel-row-sequence; they do not overlap",
         },
       },
     ],
@@ -142,24 +142,27 @@ const UNSTAGED_INVARIANTS: Readonly<
   7: {
     designRef: "design:8.7",
     reason:
-      "no-op 无持久化/事件只能由 apply-pipeline 单测观察，无 repo-wide 守卫，也不属任何阶段",
+      "a no-op has no persistence or events and can only be observed by apply-pipeline unit tests; there is no repo-wide guard, and it belongs to no stage",
   },
   9: {
     designRef: "design:8.9",
-    reason: "row identity 由 row-identity 守卫覆盖，不是阶段交付的一部分",
+    reason:
+      "row identity is covered by the row-identity guard; it is not part of any stage's delivery",
   },
   10: {
     designRef: "design:8.10",
-    reason: "嵌套深度 clamp 由 nested-depth-clamp 守卫覆盖，不属任何阶段",
+    reason:
+      "the nesting-depth clamp is covered by the nested-depth-clamp guard; it belongs to no stage",
   },
   12: {
     designRef: "design:8.12",
-    reason: "placement provenance 词表由既有守卫覆盖，不属任何阶段",
+    reason:
+      "the placement provenance vocabulary is covered by existing guards; it belongs to no stage",
   },
   13: {
     designRef: "design:8.13",
     reason:
-      "assignment 持久化由 assignment-schema 与 order-write-funnel 守卫覆盖，不属任何阶段",
+      "assignment persistence is covered by the assignment-schema and order-write-funnel guards; it belongs to no stage",
   },
 };
 

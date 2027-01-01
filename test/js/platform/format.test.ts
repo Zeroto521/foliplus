@@ -82,7 +82,7 @@ describe("formatNumber", () => {
 
   // --- auto style: compact below its unit boundary renders ungrouped ---
   it("zh sub-10000 auto values use no thousands separator: 6000, not 6,000", () => {
-    // zh's compact unit (万) begins at 10000, so 1000–9999 format without a
+    // zh's compact unit (ten-thousand) begins at 10000, so 1000–9999 format without a
     // grouping separator -> 6000, matching Chinese 4-digit grouping.
     expect(formatNumber(6000, "auto", "zh")).toBe("6000");
     expect(formatNumber(9999, "auto", "zh")).toBe("9999");
@@ -90,12 +90,12 @@ describe("formatNumber", () => {
     expect(formatNumber(6000, "auto", "zh-CN")).toBe("6000");
   });
 
-  it("zh >= 10000 uses compact 万 notation", () => {
+  it("zh >= 10000 uses compact ten-thousand notation", () => {
     expect(formatNumber(10000, "auto", "zh")).toBe("1万");
     expect(formatNumber(12000, "auto", "zh")).toBe("1.2万");
   });
 
-  it("ja shares the 4-digit 万 grouping and is also ungrouped below 10000", () => {
+  it("ja shares the 4-digit ten-thousand grouping and is also ungrouped below 10000", () => {
     expect(formatNumber(6000, "auto", "ja")).toBe("6000");
     expect(formatNumber(12000, "auto", "ja")).toBe("1.2万");
   });
@@ -108,7 +108,7 @@ describe("formatNumber", () => {
 
   it("comma style groups regardless of locale and always uses en separators", () => {
     // comma is language-agnostic: the locale code is not consulted at all, so
-    // zh renders with an en comma instead of 万-based 4-digit grouping.
+    // zh renders with an en comma instead of ten-thousand-based 4-digit grouping.
     expect(formatNumber(6000, "comma", "zh")).toBe("6,000.0");
     expect(formatNumber(6000, "comma", "en")).toBe("6,000.0");
   });

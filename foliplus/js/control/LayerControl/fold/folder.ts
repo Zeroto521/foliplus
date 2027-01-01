@@ -1,7 +1,7 @@
 // control/LayerControl/fold/folder — author-declared default fold state + the
 // effective fold resolution the panel renders with.
 //
-// The author writes LayerControl(folders={"overlay": [{"name": "业务数据",
+// The author writes LayerControl(folders={"overlay": [{"name": "Business Data",
 // "isFolded": True}], ...}) in Python; this module derives the author's default
 // folded-folder key set from that CONF payload, and resolves the effective
 // fold state a folder row renders with. The derivation is pure (DOM-free,

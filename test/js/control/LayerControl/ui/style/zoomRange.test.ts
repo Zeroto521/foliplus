@@ -85,9 +85,9 @@ describe("computeEffectiveShown", () => {
 
   it("returns false when layer is hidden", () => {
     // The new projection reads `intent && policy`; a `intents.visible` entry alone
-    // is not enough 閳?the user must have overridden `visible` for the hidden
+    // is not enough — the user must have overridden `visible` for the hidden
     // state to be authoritative. Without the override the author default
-    // wins 閳?a derived dimension may only suppress.
+    // wins — a derived dimension may only suppress.
     setIntent(mockUI, "layer1", "isVisible", false);
     mockUI.intentStore.seedProvenance("layer1", ["isVisible"]);
     expect(projectLayer(mockUI, makeLayerInfo("layer1")).effectiveShown).toBe(false);
