@@ -161,25 +161,25 @@ const renderRemaining = async (
     // No await on this branch, so the pre-cull's box is still the current one;
     // reusing it keeps the fill and its border on the same measured geometry.
     const box = initial;
-    const rootCS = window.getComputedStyle(root);
-    const bgImg = rootCS.backgroundImage;
+    const rootCs = window.getComputedStyle(root);
+    const bgImg = rootCs.backgroundImage;
     const hasSprite = bgImg && bgImg !== "none" && bgImg.includes("url(");
-    const bgColor = rootCS.backgroundColor;
+    const bgColor = rootCs.backgroundColor;
     const hasBgColor = !isTransparentColor(bgColor);
     if (hasBgColor && !hasSprite && !root.querySelector(CONST.SEL.LABEL)) {
       withAlpha(ctx, rootAlpha, () => {
         ctx.save();
         ctx.fillStyle = bgColor;
-        const br = parseFloat(rootCS.borderRadius) || 0;
+        const br = parseFloat(rootCs.borderRadius) || 0;
         if (br > 0) {
           ctx.beginPath();
           ctx.roundRect(box.dx, box.dy, box.dw, box.dh, br * scale);
           ctx.fill();
         } else ctx.fillRect(box.dx, box.dy, box.dw, box.dh);
 
-        const bw = parseFloat(rootCS.borderWidth) || 0;
-        if (bw > 0 && rootCS.borderStyle !== "none" && rootCS.borderColor) {
-          ctx.strokeStyle = rootCS.borderColor;
+        const bw = parseFloat(rootCs.borderWidth) || 0;
+        if (bw > 0 && rootCs.borderStyle !== "none" && rootCs.borderColor) {
+          ctx.strokeStyle = rootCs.borderColor;
           ctx.lineWidth = bw * scale;
           if (br > 0) {
             ctx.beginPath();

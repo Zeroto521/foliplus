@@ -78,7 +78,7 @@ const makeEnv = (
   ...extra,
 });
 
-describe("updateUI through the fullscreenchange handler", () => {
+describe("updateUi through the fullscreenchange handler", () => {
   let fsBtn: HTMLElement;
   let container: HTMLElement;
   let mapMock: L.Map;
@@ -98,7 +98,7 @@ describe("updateUI through the fullscreenchange handler", () => {
 
   /** The handler is the public path that repaints: it derives
    *  map.isFullscreen from the native element / pseudo class and then runs
-   *  updateUI. Tests drive it instead of the internal function. */
+   *  updateUi. Tests drive it instead of the internal function. */
   const run = (env = makeEnv()) => {
     buildFullscreenChangeHandler(mapMock, fsBtn, container, env)();
   };
@@ -230,7 +230,7 @@ describe("toggleFullscreen — pseudo path", () => {
     expect(mapMock.isFullscreen).toBe(false);
   });
 
-  it("calls updateUI after toggle (icon changes to MINIMIZE)", () => {
+  it("calls updateUi after toggle (icon changes to MINIMIZE)", () => {
     toggleFullscreen(mapMock, fsBtn, container, makeEnv());
     expect(fsBtn.innerHTML).toContain("M8 3v3"); // MINIMIZE
     expect(mapMock.foliplus.hint.set).toHaveBeenCalled();
@@ -325,7 +325,7 @@ describe("buildFullscreenChangeHandler", () => {
   it("handler no-ops when the transition belongs to another map", () => {
     // Nothing active on this container, no pseudo session, and this map does
     // not believe it is fullscreen: the event is somebody else's. Running
-    // updateUI here was F-2 — it unhid controls and announced an exit.
+    // updateUi here was F-2 — it unhid controls and announced an exit.
     const handler = buildFullscreenChangeHandler(mapMock, fsBtn, container, makeEnv());
     handler();
     expect(mapMock.isFullscreen).toBe(false);
@@ -359,12 +359,12 @@ describe("buildFullscreenChangeHandler", () => {
     handler();
 
     expect(mapMock.isFullscreen).toBe(false);
-    // Scoped out before updateUI: the sibling transition owns its own map.
+    // Scoped out before updateUi: the sibling transition owns its own map.
     expect(fsBtn.innerHTML).toBe("");
   });
 
   it("handler ignores a sibling transition without any side effect here", () => {
-    // State was guarded before, but updateUI still ran: isOthersHidden then
+    // State was guarded before, but updateUi still ran: isOthersHidden then
     // unhid every control on a map that was never fullscreen, and showHint
     // announced an exit the user never asked for on the wrong map.
     const mapContainer = document.createElement("div");
@@ -477,10 +477,10 @@ describe("toggleFullscreen — native API path", () => {
     expect(fsBtn.innerHTML).toContain("M8 3H5"); // MAXIMIZE
   });
 
-  it("returns early without calling updateUI (fullscreenchange event handles it)", async () => {
+  it("returns early without calling updateUi (fullscreenchange event handles it)", async () => {
     toggleFullscreen(mapMock, fsBtn, container, makeEnv());
-    // updateUI is NOT called in the .then() — only map.isFullscreen is set.
-    // The fullscreenchange event fires updateUI separately.
+    // updateUi is NOT called in the .then() — only map.isFullscreen is set.
+    // The fullscreenchange event fires updateUi separately.
     await Promise.resolve();
     await Promise.resolve();
     expect(fsBtn.innerHTML).toBe("");
@@ -659,7 +659,7 @@ describe("toggleFullscreen — native API path", () => {
       await Promise.resolve();
       // Recovered to the real state — the exit failed, fullscreen is still on.
       expect(mapMock.isFullscreen).toBe(true);
-      // No updateUI on the failed exit — the icon must not claim "exited".
+      // No updateUi on the failed exit — the icon must not claim "exited".
       expect(fsBtn.innerHTML).toBe("");
       expect(mapMock.foliplus.hint.set).toHaveBeenCalledWith(
         expect.any(String),

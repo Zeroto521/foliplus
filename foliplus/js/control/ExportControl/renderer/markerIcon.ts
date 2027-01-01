@@ -139,25 +139,25 @@ const renderFontAwesome = async (
       if (match2) iconText = String.fromCharCode(parseInt(`f${match2[1]}`, 16));
     }
 
-    const iconCS = window.getComputedStyle(iconEl);
-    let fontSize = parseFloat(iconCS.fontSize) || 14;
-    const fontFamily = iconCS.fontFamily || "FontAwesome";
-    const color = iconCS.color || "#fff";
-    let fontWeight = before.fontWeight || iconCS.fontWeight || "900";
+    const iconCs = window.getComputedStyle(iconEl);
+    let fontSize = parseFloat(iconCs.fontSize) || 14;
+    const fontFamily = iconCs.fontFamily || "FontAwesome";
+    const color = iconCs.color || "#fff";
+    let fontWeight = before.fontWeight || iconCs.fontWeight || "900";
     if (fontWeight === "normal") fontWeight = "400";
     if (fontWeight === "bold") fontWeight = "700";
-    let iconDX = dx;
-    let iconDY = dy;
-    let iconDW = dw;
-    let iconDH = dh;
+    let iconDx = dx;
+    let iconDy = dy;
+    let iconDw = dw;
+    let iconDh = dh;
     const ir = iconEl.getBoundingClientRect();
     const il = ir.left - contRect.left;
     const it = ir.top - contRect.top;
     if (ir.width > 0 && ir.height > 0) {
-      iconDX = (il - rect.left) * scale;
-      iconDY = (it - rect.top) * scale;
-      iconDW = ir.width * scale;
-      iconDH = ir.height * scale;
+      iconDx = (il - rect.left) * scale;
+      iconDy = (it - rect.top) * scale;
+      iconDw = ir.width * scale;
+      iconDh = ir.height * scale;
     }
     fontSize *= scale;
     const fontSpec = `${fontWeight} ${fontSize}px ${fontFamily}`;
@@ -168,7 +168,7 @@ const renderFontAwesome = async (
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillStyle = color;
-      ctx.fillText(iconText, iconDX + iconDW / 2, iconDY + iconDH / 2);
+      ctx.fillText(iconText, iconDx + iconDw / 2, iconDy + iconDh / 2);
       ctx.restore();
     });
   }
@@ -187,16 +187,16 @@ const renderTextLabels = async (
     const text = textEl.textContent ?? "";
     if (!text.trim()) continue;
     if (root.querySelector("i")) continue;
-    const rootCS = window.getComputedStyle(root);
+    const rootCs = window.getComputedStyle(root);
     if (
-      rootCS.backgroundImage &&
-      rootCS.backgroundImage !== "none" &&
-      rootCS.backgroundImage.includes("url(")
+      rootCs.backgroundImage &&
+      rootCs.backgroundImage !== "none" &&
+      rootCs.backgroundImage.includes("url(")
     ) {
       continue;
     }
 
-    const textCS = window.getComputedStyle(textEl);
+    const textCs = window.getComputedStyle(textEl);
     const tr = textEl.getBoundingClientRect();
     const w = tr.width;
     const h = tr.height;
@@ -212,21 +212,21 @@ const renderTextLabels = async (
     // backdrop-filter: blur() is a browser-only visual effect that cannot
     // be replicated on canvas.  Use the specified color as-is so the
     // export is deterministic and faithful to the CSS value.
-    const bg = textCS.backgroundColor;
+    const bg = textCs.backgroundColor;
     if (bg && !isTransparentColor(bg)) {
       withAlpha(ctx, textAlpha, () => {
         ctx.save();
         ctx.fillStyle = bg;
-        const br = parseFloat(textCS.borderRadius) || 0;
+        const br = parseFloat(textCs.borderRadius) || 0;
         if (br > 0) {
           ctx.beginPath();
           ctx.roundRect(dx, dy, dw, dh, br * scale);
           ctx.fill();
         } else ctx.fillRect(dx, dy, dw, dh);
 
-        const bw = parseFloat(textCS.borderWidth) || 0;
-        if (bw > 0 && textCS.borderStyle !== "none") {
-          ctx.strokeStyle = textCS.borderColor || bg;
+        const bw = parseFloat(textCs.borderWidth) || 0;
+        if (bw > 0 && textCs.borderStyle !== "none") {
+          ctx.strokeStyle = textCs.borderColor || bg;
           ctx.lineWidth = bw * scale;
           if (br > 0) {
             ctx.beginPath();
@@ -238,10 +238,10 @@ const renderTextLabels = async (
       });
     }
 
-    let fontSize = parseFloat(textCS.fontSize) || 14;
-    const fontFamily = textCS.fontFamily || "sans-serif";
-    const color = textCS.color || "#000";
-    let fontWeight = textCS.fontWeight || "400";
+    let fontSize = parseFloat(textCs.fontSize) || 14;
+    const fontFamily = textCs.fontFamily || "sans-serif";
+    const color = textCs.color || "#000";
+    let fontWeight = textCs.fontWeight || "400";
     if (fontWeight === "normal") fontWeight = "400";
     if (fontWeight === "bold") fontWeight = "700";
     fontSize *= scale;

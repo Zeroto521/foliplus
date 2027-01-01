@@ -278,21 +278,21 @@ const STORAGE_DECLARATIONS: readonly StorageDeclaration[] = [
   {
     file: "foliplus/js/control/SearchControl/index.ts",
     storage: "this.inp",
-    producers: ["createDOM", "setMode"],
+    producers: ["createDom", "setMode"],
     disposition: {
       kind: "exempt",
       reason:
-        "createDOM assigns the one input node and setMode only rewrites its placeholder and value properties; it is a UI handle, not derived state with a second representation",
+        "createDom assigns the one input node and setMode only rewrites its placeholder and value properties; it is a UI handle, not derived state with a second representation",
     },
   },
   {
     file: "foliplus/js/control/SearchControl/index.ts",
     storage: "this.modeBtn",
-    producers: ["createDOM", "initState", "setMode"],
+    producers: ["createDom", "initState", "setMode"],
     disposition: {
       kind: "exempt",
       reason:
-        "createDOM assigns the one button node, initState reads it and setMode rewrites its icon, title and click handler; all writers address the same DOM element, so no value can go stale",
+        "createDom assigns the one button node, initState reads it and setMode rewrites its icon, title and click handler; all writers address the same DOM element, so no value can go stale",
     },
   },
   {

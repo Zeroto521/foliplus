@@ -436,15 +436,6 @@ const ACRONYM_BASELINE: Readonly<Record<string, { count: number; reason: string 
     count: 1,
     reason: "renderPaneSVG method: the SVG acronym must be renderPaneSvg",
   },
-  "foliplus/js/control/ExportControl/renderer/marker.ts": {
-    count: 1,
-    reason: "rootCS const: the CS acronym must be rootCs",
-  },
-  "foliplus/js/control/ExportControl/renderer/markerIcon.ts": {
-    count: 7,
-    reason:
-      "iconCS/iconDX/iconDY/iconDW/iconDH/rootCS/textCS locals: the CS/DX/DY/DW/DH acronyms must be lowercased (iconCs, iconDx, ...)",
-  },
   "foliplus/js/control/ExportControl/renderer/svg.ts": {
     count: 1,
     reason: "renderPaneSVG const: the SVG acronym must be renderPaneSvg",
@@ -453,10 +444,6 @@ const ACRONYM_BASELINE: Readonly<Record<string, { count: number; reason: string 
     count: 1,
     reason:
       "inlineSVGComputedStyles const: the SVG acronym must be inlineSvgComputedStyles",
-  },
-  "foliplus/js/control/FullscreenControl/logic.ts": {
-    count: 1,
-    reason: "updateUI const: the UI acronym must be updateUi",
   },
   "foliplus/js/control/HeatmapControl/template.ts": {
     count: 1,
@@ -491,10 +478,6 @@ const ACRONYM_BASELINE: Readonly<Record<string, { count: number; reason: string 
   "foliplus/js/control/LayerControl/util.ts": {
     count: 1,
     reason: "getTypeSVG const: the SVG acronym must be getTypeSvg",
-  },
-  "foliplus/js/control/SearchControl/index.ts": {
-    count: 1,
-    reason: "createDOM method: the DOM acronym must be createDom",
   },
   "foliplus/js/core/layer/query/type.ts": {
     count: 1,
