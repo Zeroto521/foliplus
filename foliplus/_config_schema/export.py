@@ -144,7 +144,13 @@ def serialize_schema_fields(schema: ControlSchema) -> dict[str, dict[str, Any]]:
 
 
 def serialize_schema_json() -> str:
-    """Serialize the whole schema table to JSON (deterministic, sorted).
+    """Serialize the whole schema table to JSON (deterministic, not key-sorted).
+
+    Order comes from construction order — controls sorted by class name, fields
+    in signature order, tag tables in enum order, literal lists in declaration
+    order — not from ``sort_keys`` (the dump uses ``sort_keys=False`` so wire
+    order is preserved). Byte stability across processes is guarded by
+    ``test_dump_is_byte_identical_across_hash_seeds``.
 
     The dumped shape is what pytest consumes as the schema source of truth,
     and what the manual emitters (``script/build/emit-config-schema.mjs``,
@@ -168,10 +174,10 @@ def serialize_schema_json() -> str:
     control_schemas = derived_control_schemas(foliplus.BaseControl)
     payload = {
         "version": 1,
-        # The tag-render tables the JS generator consumes. Carried in the dump
-        # so script/build/emit-config-schema.mjs reads the shape-leaf table from
+        # The tag-render and import tables the JS generator consumes. Carried
+        # in the dump so script/build/emit-config-schema.mjs reads them from
         # here (Python single source) instead of hand-writing a mirror. See
-        # tag_vocabulary for why only shapePrimitives is exported here.
+        # tag_vocabulary for the four entries.
         "tags": tag_vocabulary(),
         "common": serialize_schema_fields(COMMON_SCHEMA),
         "controls": {
@@ -189,7 +195,8 @@ def serialize_schema_json() -> str:
 def compute_schema_fingerprint() -> str:
     """Stable short fingerprint of the whole CONFIG schema dump.
 
-    SHA-256 over :func:`serialize_schema_json` (already deterministic and sorted),
+    SHA-256 over :func:`serialize_schema_json` (deterministic; see it for what
+    guarantees the order),
     truncated to 12 hex characters so it is readable in a rendered page and
     small enough to stamp on every page that carries the runtime.
 

@@ -14,10 +14,10 @@ WILDCARD = "*"
 OPTIONAL = "?"
 
 
-# Type names the generated `config-schema.ts` imports. Mirrored by
-# `script/build/emit-config-schema.mjs`'s IMPORTS; verify_tags() checks that
-# every tag is either a primitive/base-object/union, an entry here, or a
-# generated named type (see :attr:`FieldSpec.name`).
+# Type names the generated `config-schema.ts` imports, exported in the dump's
+# `tags.imports` field; verify_tags() checks that every tag is either a
+# primitive/base-object/union, an entry here, or a generated named type (see
+# :attr:`FieldSpec.name`).
 # `NormalizerSpec` is the declarative geocode normalizer owned by
 # `core/geocode/normalizer.ts` and re-exported through the `#core/geocode`
 # tier barrel; it is a shape leaf too (see SHAPE_PRIMITIVES) so
@@ -65,11 +65,12 @@ class ShapeTag(StrEnum):
     is a legal shape *leaf* (:attr:`is_shape_leaf`) — a shape descriptor may
     name it as a leaf node. The members are the single source of truth: the
     derived :data:`SUPPORTED_TAGS` / :data:`SHAPE_PRIMITIVES` and the JS
-    mirror in ``script/build/emit-config-schema.mjs`` are checked against
-    them, so a new tag can never drift out of the render tables. In
-    particular ``OBJECT_UNKNOWN`` and ``ARRAY_NUMBER`` are legal shape leaves
-    and render as ``Record<string, unknown>`` / ``number[]`` — they are
-    members because a leaf must be a tag, and a tag must render.
+    generator (``script/build/emit-config-schema.mjs``), which reads the
+    render tables from the dump's ``tags`` section, are derived from them, so
+    a new tag can never drift out of the render tables. In particular
+    ``OBJECT_UNKNOWN`` and ``ARRAY_NUMBER`` are legal shape leaves and render
+    as ``Record<string, unknown>`` / ``number[]`` — they are members because
+    a leaf must be a tag, and a tag must render.
 
     The members are the *type* tags: TS primitives, the base-object tags that
     render as inline TS constructs, and the array tags. Named type names that
@@ -250,8 +251,8 @@ SUPPORTED_TAGS: frozenset[str] = frozenset(set(ShapeTag) | FOREIGN_TAGS)
 
 # The shape-descriptor leaf vocabulary: every enum member that is a legal
 # leaf, plus the one named external type that is a leaf but not a tag.
-# Derives from the enum (``ShapeTag.leaf_tags()``), so the JS mirror's
-# SHAPE_PRIMITIVES and the validator can never disagree with the members.
+# Derives from the enum (``ShapeTag.leaf_tags()``), so the dump's
+# `tags.shapePrimitives` and the validator can never disagree with the members.
 SHAPE_PRIMITIVES: frozenset[str] = ShapeTag.leaf_tags() | {"NormalizerSpec"}
 
 #: The ShapeTag member values as plain strings. ``tag in ShapeTag`` (a ``str``
@@ -261,35 +262,50 @@ SHAPE_PRIMITIVES: frozenset[str] = ShapeTag.leaf_tags() | {"NormalizerSpec"}
 SHAPE_TAG_VALUES: frozenset[str] = frozenset(m.value for m in ShapeTag)
 
 
-def tag_vocabulary() -> dict[str, dict[str, str]]:
+def tag_vocabulary() -> dict[str, Any]:
     """The tag-render tables the JS generator consumes, exported in the dump's
     ``tags`` field.
 
-    Single source of the shape-leaf → TS render table: derived from
-    :class:`ShapeTag` (each member's :attr:`~ShapeTag.ts` for leaves) plus the
-    one named external leaf ``NormalizerSpec``, which renders as itself (it is
-    an imported type name, not a tag). The JS generator
-    (``script/build/emit-config-schema.mjs``) reads this instead of hand-writing
-    a mirror, so a new leaf, a changed render or a changed leaf flag on the
-    Python side cannot drift from the table the generator consumes.
+    The dump's ``tags`` section is the single source for the generator
+    (``script/build/emit-config-schema.mjs``), which holds no tag → TS render
+    table and no import table of its own. Four entries, each derived from the
+    vocabulary owned here:
 
-    Only ``shapePrimitives`` is exported here: the ``RENDER_MAP`` table is
-    adjudicated to stay a JS constant (it was reworked in PR-JS and is kept by
-    the 2026-12-29 ruling), and the JS ``OBJECTS`` set is not a Python-side
-    vocabulary at all — it is a JS-internal classification folded into the
-    ``RENDER_MAP`` membership check.
+    * ``shapePrimitives`` — the shape-leaf → TS render table: every
+      :class:`ShapeTag` member that is a legal shape leaf, plus the one named
+      external leaf ``NormalizerSpec``, which renders as itself (it is an
+      imported type name, not a tag).
+    * ``renders`` — every :class:`ShapeTag` member's value → its
+      :attr:`~ShapeTag.ts` render, in enum definition order.
+    * ``foreignTags`` — :data:`FOREIGN_TAGS`, sorted: the non-enum names that
+      render as themselves (the imported names and the one inline union).
+    * ``imports`` — :data:`IMPORTS`, name → module specifier.
+
+    Each table is built in definition order (enum order, sorted frozenset, dict
+    insertion order), never by iterating an unsorted set: the dump is
+    serialized with ``sort_keys=False`` and must stay byte-stable across
+    processes (see ``test_dump_is_byte_identical_across_hash_seeds``).
     """
     # Enum definition order, not set/frozenset iteration: SHAPE_PRIMITIVES is a
     # frozenset whose iteration order varies with PYTHONHASHSEED, and the dump
     # is serialized with sort_keys=False, so a frozenset-driven dict would make
     # the dump (and therefore schema_fingerprint) nondeterministic across
-    # processes. The dump must stay byte-stable (test_dump_is_deterministic).
+    # processes. The dump must stay byte-stable across processes:
+    # test_dump_is_byte_identical_across_hash_seeds (test_export.py) runs fresh
+    # interpreters with PYTHONHASHSEED=0 and 12345 and compares the whole hash.
     leaves: dict[str, str] = {}
+    renders: dict[str, str] = {}
     for member in ShapeTag:
+        renders[member.value] = member.ts
         if member.is_shape_leaf:
             leaves[member.value] = member.ts
     leaves["NormalizerSpec"] = "NormalizerSpec"
-    return {"shapePrimitives": leaves}
+    return {
+        "shapePrimitives": leaves,
+        "renders": renders,
+        "foreignTags": sorted(FOREIGN_TAGS),
+        "imports": dict(IMPORTS),
+    }
 
 
 def validate_shape(x: Any, path: str = "", in_dict_value: bool = False) -> None:

@@ -145,14 +145,18 @@ test-browser-probe:
 	node script/check/browser-probe.mjs --strict
 	pytest -v -r a --color=yes --tb=short -m "browser" test/python/guard/test_browser_probe.py
 
-# CONFIG contract gate: the generated declaration file is committed, so a
-# Python-side field change must be regenerated (never hand-edited) and every
-# contract key must be snake_case on both sides. Runs in the CI python job.
+# CONFIG contract gate: the generated artifacts are committed, so a
+# Python-side field change must be regenerated (never hand-edited), every
+# contract key must be snake_case on both sides, and the test fixture must
+# match the schema defaults. Runs in the CI python job before the suite so a
+# stale generated file fails the fast gate instead of surfacing later in
+# pytest/vitest.
 config-schema-verify:
 	@mkdir -p foliplus/.build/js
 	python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json
 	node script/build/emit-config-schema.mjs --json foliplus/.build/js/config-schema.json --verify
 	node script/build/emit-component-registry.mjs --json foliplus/.build/js/config-schema.json --verify
+	node test/js/script/emit-config-fixture.mjs --json foliplus/.build/js/config-schema.json --verify
 	python script/check/config_key_style.py --dump foliplus/.build/js/config-schema.json
 
 # Declaration guide key index: generated from the Python key vocabulary, so a
