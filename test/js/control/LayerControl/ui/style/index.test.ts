@@ -229,7 +229,7 @@ describe("LayerUI style panel", () => {
     caps.zoomRange = "none";
     caps.label = "none";
     caps.isRelocatable = false;
-    caps.bounds = false;
+    caps.hasBounds = false;
     ui.openStylePanel("overlay1");
 
     expect(ui.overlayPanel.stylePanelLayerId).toBeNull();

@@ -6,7 +6,7 @@ describe("runtime/type capability contract", () => {
   it("publishes the exact honest cluster profile", () => {
     expect(Object.keys(CLUSTER_CAPABILITIES).sort()).toEqual(
       [
-        "bounds",
+        "hasBounds",
         "fill",
         "icon",
         "iconColor",
@@ -32,7 +32,7 @@ describe("runtime/type capability contract", () => {
       visibility: CAP_TIER.NATIVE,
       label: CAP_TIER.NONE,
       isRelocatable: false,
-      bounds: false,
+      hasBounds: false,
     });
   });
 
@@ -52,7 +52,7 @@ describe("runtime/type capability contract", () => {
     }
     expect(CLUSTER_CAPABILITIES.visibility).toBe(CAP_TIER.NATIVE);
     expect(CLUSTER_CAPABILITIES.isRelocatable).toBe(false);
-    expect(CLUSTER_CAPABILITIES.bounds).toBe(false);
+    expect(CLUSTER_CAPABILITIES.hasBounds).toBe(false);
   });
 
   it("keeps unregistered capability slots absent", () => {

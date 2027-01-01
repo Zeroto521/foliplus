@@ -93,10 +93,10 @@ describe("LayerSurface.materialize", () => {
     });
     surface.materialize();
     surface.markContentDirty();
-    expect(surface.contentDirty).toBe(true);
+    expect(surface.isContentDirty).toBe(true);
     surface.materialize();
     expect(reconcile).toHaveBeenCalledTimes(2);
-    expect(surface.contentDirty).toBe(false);
+    expect(surface.isContentDirty).toBe(false);
   });
 
   it("pins content that arrives after materialization", () => {
@@ -434,7 +434,7 @@ describe("LayerSurface.destroy", () => {
 
     expect(surface.retired).toBe(true);
     surface.markContentDirty();
-    expect(surface.contentDirty).toBe(false);
+    expect(surface.isContentDirty).toBe(false);
     expect(() => {
       surface.invalidate();
       surface.materialize();

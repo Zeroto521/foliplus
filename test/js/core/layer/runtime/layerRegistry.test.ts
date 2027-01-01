@@ -799,10 +799,10 @@ describe("LayerRegistry", () => {
     });
   });
 
-  describe("touch", () => {
+  describe("markUpdated", () => {
     it("stamps updatedAt and reports true for a known id", () => {
       const before = Date.now();
-      expect(registry.touch("overlay1")).toBe(true);
+      expect(registry.markUpdated("overlay1")).toBe(true);
       const stamped = registry.get("overlay1")!.updatedAt;
       // The contract is "now", not a specific value — assert a fresh epoch ms
       // value rather than comparing to Date.now(), which can differ by a tick.
@@ -811,7 +811,7 @@ describe("LayerRegistry", () => {
     });
 
     it("does not invent an entry for an unknown id", () => {
-      expect(registry.touch("nope")).toBe(false);
+      expect(registry.markUpdated("nope")).toBe(false);
       expect(registry.size).toBe(3);
       // Map semantics: get() of an absent key is undefined, not null.
       expect(registry.has("nope")).toBe(false);
@@ -824,7 +824,7 @@ describe("LayerRegistry", () => {
         updatedAt: "2026-01-01T00:00:00Z",
       });
       registry.upsert(li);
-      registry.touch("touched1");
+      registry.markUpdated("touched1");
       // A string timestamp from registerLayer opts is replaced by the epoch ms
       // stamp — the panel then formats it as a real date instead of an ISO
       // literal.
@@ -980,10 +980,10 @@ describe("LayerRegistry layerIds", () => {
     expectInvalidated(one, reg => reg.clear());
   });
 
-  it("keeps the id view on a metadata-only touch", () => {
+  it("keeps the id view on a metadata-only markUpdated", () => {
     const reg = new LayerRegistry([info("a")]);
     const before = reg.layerIds;
-    expect(reg.touch("a")).toBe(true);
+    expect(reg.markUpdated("a")).toBe(true);
     expect(reg.layerIds).toBe(before);
   });
 });
@@ -1032,8 +1032,8 @@ describe("LayerRegistry derived invariants", () => {
     reg.upsert(reg.createLayerInfo({ id: "o2", name: "renamed" }));
     agree(reg, "upsert: in-place re-register");
 
-    reg.touch("o1");
-    agree(reg, "touch: metadata only");
+    reg.markUpdated("o1");
+    agree(reg, "markUpdated: metadata only");
 
     reg.remove("o3");
     agree(reg, "remove");

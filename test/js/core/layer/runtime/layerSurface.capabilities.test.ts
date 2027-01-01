@@ -129,14 +129,14 @@ describe("LayerSurface.matches", () => {
   });
 
   // ── getBounds comparison compares the declared provider by presence ──────
-  // `capabilities.bounds` is derived from the OR of `hasBoundsProvider(layer)`
+  // `capabilities.hasBounds` is derived from the OR of `hasBoundsProvider(layer)`
   // and `opts.getBounds != null`. `matches` must detect when that OR changes:
-  //   - A layer with a native `getBounds` always has `capabilities.bounds: true`
+  //   - A layer with a native `getBounds` always has `capabilities.hasBounds: true`
   //     regardless of the provider field, so the provider is irrelevant —
   //     reference equality would read "changed" on every fresh arrow.
   //   - A layer without a native `getBounds` (canvas, third-party wrapper)
   //     derives its bounds entirely from the provider, so adding or removing
-  //     it changes `capabilities.bounds` and must trigger a rebuild.
+  //     it changes `capabilities.hasBounds` and must trigger a rebuild.
   // Presence (`!= null`), not reference — callers hand a fresh arrow each
   // register, and a different arrow for the same shape is not a different face.
 
@@ -151,7 +151,7 @@ describe("LayerSurface.matches", () => {
     };
     const surface = new LayerSurface(host, base);
     expect(surface.matches(base)).toBe(true);
-    // Provider added: declaration changed, even though `capabilities.bounds`
+    // Provider added: declaration changed, even though `capabilities.hasBounds`
     // is already true from the native method.
     expect(surface.matches({ ...base, getBounds: () => null })).toBe(false);
     // Reversed: surface built with a provider, matched without one.
@@ -168,7 +168,7 @@ describe("LayerSurface.matches", () => {
       layer: asLayer(layer),
     };
     const surface = new LayerSurface(host, base);
-    // No provider → provider added: `capabilities.bounds` false → true.
+    // No provider → provider added: `capabilities.hasBounds` false → true.
     expect(surface.matches({ ...base, getBounds: () => null })).toBe(false);
   });
 
@@ -180,7 +180,7 @@ describe("LayerSurface.matches", () => {
       layer: asLayer(layer),
     };
     const withProvider = new LayerSurface(host, { ...base, getBounds: () => null });
-    // Provider → no provider: `capabilities.bounds` true → false.
+    // Provider → no provider: `capabilities.hasBounds` true → false.
     expect(withProvider.matches(base)).toBe(false);
   });
 
@@ -193,7 +193,7 @@ describe("LayerSurface.matches", () => {
       hasCanvas: true,
     };
     const surface = new LayerSurface(host, base);
-    // No provider → provider: capabilities.bounds false → true.
+    // No provider → provider: capabilities.hasBounds false → true.
     expect(surface.matches({ ...base, getBounds: () => null })).toBe(false);
     // Reversed: provider → no provider.
     const withProvider = new LayerSurface(host, { ...base, getBounds: () => null });
@@ -288,7 +288,7 @@ describe("LayerSurface capabilities", () => {
       iconColor: "none",
       markerColor: "none",
       isRelocatable: true,
-      bounds: false,
+      hasBounds: false,
       visibility: "pane",
     });
     // The declared color pane is taken as base — no synthesis, and no SVG
@@ -339,7 +339,7 @@ describe("LayerSurface capabilities", () => {
       id: "cluster",
       layer: asLayer(cluster),
     });
-    expect(surface.capabilities.bounds).toBe(false);
+    expect(surface.capabilities.hasBounds).toBe(false);
   });
 
   it("reports bounds true for a GridLayer with getBounds", () => {
@@ -350,7 +350,7 @@ describe("LayerSurface capabilities", () => {
       id: "tiles",
       layer: asLayer(tiles),
     });
-    expect(surface.capabilities.bounds).toBe(true);
+    expect(surface.capabilities.hasBounds).toBe(true);
   });
 
   it("reports bounds false for a GridLayer without getBounds", () => {
@@ -359,7 +359,7 @@ describe("LayerSurface capabilities", () => {
       id: "tiles",
       layer: asLayer(new GridLayer()),
     });
-    expect(surface.capabilities.bounds).toBe(false);
+    expect(surface.capabilities.hasBounds).toBe(false);
   });
 
   it("reports bounds true for an ImageOverlay with getBounds", () => {
@@ -370,7 +370,7 @@ describe("LayerSurface capabilities", () => {
       id: "overlay",
       layer: asLayer(overlay),
     });
-    expect(surface.capabilities.bounds).toBe(true);
+    expect(surface.capabilities.hasBounds).toBe(true);
   });
 
   it("reports bounds false for an ImageOverlay without getBounds", () => {
@@ -379,7 +379,7 @@ describe("LayerSurface capabilities", () => {
       id: "overlay",
       layer: asLayer(new ImageOverlay()),
     });
-    expect(surface.capabilities.bounds).toBe(false);
+    expect(surface.capabilities.hasBounds).toBe(false);
   });
 
   it("reports bounds true for a pane-painted layer with getBounds", () => {
@@ -391,7 +391,7 @@ describe("LayerSurface capabilities", () => {
       layer: asLayer(path),
       paneName: "graph",
     });
-    expect(surface.capabilities.bounds).toBe(true);
+    expect(surface.capabilities.hasBounds).toBe(true);
   });
 
   it("reports bounds false for a pane-painted layer without getBounds", () => {
@@ -401,7 +401,7 @@ describe("LayerSurface capabilities", () => {
       layer: asLayer(new Path()),
       paneName: "graph",
     });
-    expect(surface.capabilities.bounds).toBe(false);
+    expect(surface.capabilities.hasBounds).toBe(false);
   });
 
   it("reports bounds true for a canvas surface with a getBounds provider", () => {
@@ -412,7 +412,7 @@ describe("LayerSurface capabilities", () => {
       hasCanvas: true,
       getBounds: () => null,
     });
-    expect(surface.capabilities.bounds).toBe(true);
+    expect(surface.capabilities.hasBounds).toBe(true);
   });
 
   it("reports bounds false for a canvas surface without a getBounds provider", () => {
@@ -422,7 +422,7 @@ describe("LayerSurface capabilities", () => {
       layer: null,
       hasCanvas: true,
     });
-    expect(surface.capabilities.bounds).toBe(false);
+    expect(surface.capabilities.hasBounds).toBe(false);
   });
 
   it("reports bounds false when paneSpecs is an empty array (partial branch)", () => {
@@ -435,7 +435,7 @@ describe("LayerSurface capabilities", () => {
       layer: asLayer(new Path()),
       paneSpecs: [],
     });
-    expect(surface.capabilities.bounds).toBe(false);
+    expect(surface.capabilities.hasBounds).toBe(false);
   });
 
   it("reports bounds true when paneSpecs is empty but the layer has getBounds", () => {
@@ -447,7 +447,7 @@ describe("LayerSurface capabilities", () => {
       layer: asLayer(path),
       paneSpecs: [],
     });
-    expect(surface.capabilities.bounds).toBe(true);
+    expect(surface.capabilities.hasBounds).toBe(true);
   });
 
   it("reports bounds false when there is no layer and no canvas", () => {
@@ -456,7 +456,7 @@ describe("LayerSurface capabilities", () => {
       id: "empty",
       layer: null,
     });
-    expect(surface.capabilities.bounds).toBe(false);
+    expect(surface.capabilities.hasBounds).toBe(false);
   });
 
   it("reports bounds true for a bare layer with getBounds (no declared pane)", () => {
@@ -470,7 +470,7 @@ describe("LayerSurface capabilities", () => {
       id: "bare",
       layer: asLayer(path),
     });
-    expect(surface.capabilities.bounds).toBe(true);
+    expect(surface.capabilities.hasBounds).toBe(true);
   });
 
   it("reports bounds false for a bare layer without getBounds (no declared pane)", () => {
@@ -479,7 +479,7 @@ describe("LayerSurface capabilities", () => {
       id: "bare",
       layer: asLayer(new Path()),
     });
-    expect(surface.capabilities.bounds).toBe(false);
+    expect(surface.capabilities.hasBounds).toBe(false);
   });
 
   it("warns when paneName fails injection safety (covers log.warn)", () => {
@@ -530,12 +530,12 @@ describe("kind declaration (cluster / tile|vector)", () => {
     expect(declared.capabilities.opacity).toBe("none");
     expect(declared.capabilities.zoomRange).toBe("none");
     expect(declared.capabilities.isRelocatable).toBe(false);
-    expect(declared.capabilities.bounds).toBe(false);
+    expect(declared.capabilities.hasBounds).toBe(false);
     expect(declared.capabilities.visibility).toBe("native");
     expect(declared.capabilities.opacity).toBe(ducked.capabilities.opacity);
     expect(declared.capabilities.zoomRange).toBe(ducked.capabilities.zoomRange);
     expect(declared.capabilities.isRelocatable).toBe(ducked.capabilities.isRelocatable);
-    expect(declared.capabilities.bounds).toBe(ducked.capabilities.bounds);
+    expect(declared.capabilities.hasBounds).toBe(ducked.capabilities.hasBounds);
     expect(declared.capabilities.visibility).toBe(ducked.capabilities.visibility);
     expect(declared.capabilities.fill).toBe(ducked.capabilities.fill);
     expect(declared.capabilities.stroke).toBe(ducked.capabilities.stroke);
@@ -554,7 +554,7 @@ describe("kind declaration (cluster / tile|vector)", () => {
       visibility: "native",
       label: "none",
       isRelocatable: false,
-      bounds: false,
+      hasBounds: false,
     });
   });
 
@@ -592,7 +592,7 @@ describe("kind declaration (cluster / tile|vector)", () => {
     });
     expect(surface.capabilities.opacity).toBe("none");
     expect(surface.capabilities.visibility).toBe("none");
-    expect(surface.capabilities.bounds).toBe(false);
+    expect(surface.capabilities.hasBounds).toBe(false);
   });
 });
 
@@ -616,16 +616,16 @@ describe("LayerSurface bounds capability", () => {
     const { host } = makeMap();
     const group = new Group();
     group.children.push(asLayer({ getBounds: () => ({}) }));
-    expect(surface(host, "bi1", asLayer(group)).capabilities.bounds).toBe(true);
+    expect(surface(host, "bi1", asLayer(group)).capabilities.hasBounds).toBe(true);
   });
 
   it("keeps bounds off for an empty container and a member without it (BI-2, BI-6)", () => {
     const { host } = makeMap();
-    expect(surface(host, "bi2", asLayer(new Group())).capabilities.bounds).toBe(false);
+    expect(surface(host, "bi2", asLayer(new Group())).capabilities.hasBounds).toBe(false);
     const markerOnly = new Group();
     markerOnly.children.push(asLayer(new Marker()));
     // Marker carries getLatLng, not getBounds: the honest answer stays false.
-    expect(surface(host, "bi6", asLayer(markerOnly)).capabilities.bounds).toBe(false);
+    expect(surface(host, "bi6", asLayer(markerOnly)).capabilities.hasBounds).toBe(false);
   });
 
   it("sees a nested container's leaves (BI-3)", () => {
@@ -634,7 +634,7 @@ describe("LayerSurface bounds capability", () => {
     const inner = new Group();
     inner.children.push(asLayer({ getBounds: () => ({}) }));
     outer.children.push(asLayer(inner));
-    expect(surface(host, "bi3", asLayer(outer)).capabilities.bounds).toBe(true);
+    expect(surface(host, "bi3", asLayer(outer)).capabilities.hasBounds).toBe(true);
   });
 
   it("keeps the 10k-member probe inside its budget (BI-7)", () => {
@@ -644,7 +644,7 @@ describe("LayerSurface bounds capability", () => {
     for (let i = 0; i < 10_000; i += 1) group.children.push(leaf());
     const started = Date.now();
     const s = surface(host, "bi7", asLayer(group));
-    expect(s.capabilities.bounds).toBe(true);
+    expect(s.capabilities.hasBounds).toBe(true);
     // Measured on this tree, then pinned; see the PR body.
     expect(Date.now() - started).toBeLessThan(250);
   }, 30_000);

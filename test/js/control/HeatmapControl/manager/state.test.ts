@@ -117,11 +117,11 @@ describe("HeatmapManager — source meta for the attrs panel", () => {
     m.agg = "count";
 
     m.syncSourceMeta();
-    const touch = window.map.foliplus.layerApi.markLayerUpdated;
-    expect(touch).toHaveBeenCalledTimes(1);
+    const markLayerUpdated = window.map.foliplus.layerApi.markLayerUpdated;
+    expect(markLayerUpdated).toHaveBeenCalledTimes(1);
 
     m.syncSourceMeta();
-    expect(touch).toHaveBeenCalledTimes(1);
+    expect(markLayerUpdated).toHaveBeenCalledTimes(1);
   });
 });
 

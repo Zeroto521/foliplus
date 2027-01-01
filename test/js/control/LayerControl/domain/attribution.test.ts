@@ -82,7 +82,7 @@ const caps = (opacity: boolean): LayerCapabilities =>
     visibility: true,
     label: true,
     isRelocatable: false,
-    bounds: false,
+    hasBounds: false,
   });
 
 describe("markOwningSurfaceDirty", () => {

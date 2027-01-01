@@ -51,7 +51,7 @@ const focusDisabledText = (
  *  useful extent", which is true whether or not the row is on, so consulting
  *  them first would let an off basemap keep an enabled Style entry.
  *
- *  Basemaps (no useful extent) and surfaces whose `capabilities.bounds` is
+ *  Basemaps (no useful extent) and surfaces whose `capabilities.hasBounds` is
  *  false (no honest carrier to focus on — a MarkerCluster group, a canvas
  *  without a `getBounds` provider, a third-party layer that never advertised
  *  a bounds) are off for focus only. */
@@ -61,7 +61,7 @@ const focusDisabledReason = (ui: LayerUI, item: HTMLElement): FocusDisabledReaso
   if (item.dataset.layerType === ROLE.BASE) return ROLE.BASE;
   const layerId = item.getAttribute(CONST.DATA.LAYER_ID) ?? "";
   const layerInfo = ui.c.layerRegistry.get(layerId);
-  if (layerInfo && ui.c.surfaceFor(layerInfo).capabilities.bounds === false) {
+  if (layerInfo && ui.c.surfaceFor(layerInfo).capabilities.hasBounds === false) {
     return "no_bounds";
   }
   return undefined;

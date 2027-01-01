@@ -215,7 +215,7 @@ class LayerRegistry {
   private list: LayerRecord[];
   /** id → entry. Rebuilt from the list by every commit; never a second source,
    *  and private so no caller can write it behind the commit. Reads go through
-   *  `get` / `has` / `touch` / `indexOfId`. */
+   *  `get` / `has` / `markUpdated` / `indexOfId`. */
   private byId: Map<string, LayerRecord>;
   /** id → live array position. Rebuilt by every commit so the drag hot path
    *  resolves a row without an O(N) scan per event. */
@@ -487,7 +487,7 @@ class LayerRegistry {
 
   /** Stamp `updatedAt` to now — runtime mutations (heatmap field, measure
    *  edits) that do not re-register the layer still refresh the attrs panel. */
-  touch(id: string): boolean {
+  markUpdated(id: string): boolean {
     const layerInfo = this.byId.get(id);
     if (!layerInfo) return false;
     layerInfo.updatedAt = Date.now();

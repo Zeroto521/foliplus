@@ -16,7 +16,7 @@
 //     moving DOM.
 //   - the pane *set* is fixed once materialized. Content may still arrive — a
 //     third party can mutate a registered group's tree — and the surface
-//     re-pins it on the next reconcile (see `contentDirty`), but no consumer
+//     re-pins it on the next reconcile (see `isContentDirty`), but no consumer
 //     has to handle a "not yet sorted" window. One pane joins the set
 //     lazily: the marker-shadow pane (`ensureShadowPane`) is synthesized
 //     during the same reconcile that first pins a marker leaf, so a group
@@ -76,7 +76,7 @@ interface SurfaceDeclaration {
    *  a different face and must be rebuilt. */
   color: boolean;
   /** Bounds provider the caller declared. Part of the declaration because
-   *  `capabilities.bounds` is derived from it — a surface reused across a
+   *  `capabilities.hasBounds` is derived from it — a surface reused across a
    *  re-registration that gained or lost a provider would otherwise keep
    *  answering with the old provider's absence.
    *
@@ -107,7 +107,7 @@ interface PaneHandle {
  *
  *  Replaces the stamp-keyed fallback-pane map and the per-layer `options.paneSet`
  *  dirty flag the layer manager used to keep — both are now surface-side
- *  bookkeeping (`materialized`, `contentDirty`). See core/layer/runtime/layerSurface.ts
+ *  bookkeeping (`materialized`, `isContentDirty`). See core/layer/runtime/layerSurface.ts
  *  for the two invariants (materialize-before-add, fixed pane set). */
 interface LayerSurfaceContract {
   readonly id: string;
@@ -165,7 +165,7 @@ class LayerSurface implements LayerSurfaceContract {
    *  manager on `layeradd` (synchronously — the probe path calls
    *  `enforceOrder` directly, so a debounce-only trigger would miss it) and
    *  cleared by `materialize()`. */
-  contentDirty = false;
+  isContentDirty = false;
 
   /** Whether `destroy()` has run. Controller attribution skips a retired
    *  surface instead of walking its layer or marking it dirty. */
@@ -454,13 +454,13 @@ class LayerSurface implements LayerSurfaceContract {
 
   /** Resolve the pane handles and pin the layer's content to them. Re-entrant:
    *  the first call resolves and pins; later calls re-pin and re-audit only
-   *  when the layer's tree has changed (`contentDirty`). Steady state — every
+   *  when the layer's tree has changed (`isContentDirty`). Steady state — every
    *  pass after the content has settled — is a no-op, so the ordering pass
    *  writes z only and the carriage audit is read from its dirty-cycle cache. */
   materialize(): void {
-    if (this.isMaterialized && !this.contentDirty) return;
+    if (this.isMaterialized && !this.isContentDirty) return;
     this.reconcile();
-    this.contentDirty = false;
+    this.isContentDirty = false;
     this.isMaterialized = true;
   }
 
@@ -556,13 +556,13 @@ class LayerSurface implements LayerSurfaceContract {
    *  mixed-geometry group has a stable answer until its content changes,
    *  which is what `invalidate()` is for. */
   private cachedGeometryType: string | null = null;
-  private geometryTypeCached = false;
+  private hasCachedGeometryType = false;
 
   geometryType(): string | null {
-    if (this.geometryTypeCached) return this.cachedGeometryType;
+    if (this.hasCachedGeometryType) return this.cachedGeometryType;
     const layer = this.layer;
     this.cachedGeometryType = layer ? getGeometryType(layer) : null;
-    this.geometryTypeCached = true;
+    this.hasCachedGeometryType = true;
     return this.cachedGeometryType;
   }
 
@@ -579,9 +579,9 @@ class LayerSurface implements LayerSurfaceContract {
    *  the surface no longer owns, and late audits can rewrite the probe), but
    *  it takes no new content mark: there is nothing left to reconcile. */
   invalidate(): void {
-    this.geometryTypeCached = false;
+    this.hasCachedGeometryType = false;
     this.carrierAudit = null;
-    if (!this.isDestroyed) this.contentDirty = true;
+    if (!this.isDestroyed) this.isContentDirty = true;
   }
 
   /** Release every pane this surface holds, then neutralise its own state so a
@@ -670,7 +670,7 @@ class LayerSurface implements LayerSurfaceContract {
    *  `getBounds` is compared by presence (`!= null`), not reference — callers
    *  hand a fresh arrow on every register, and a different arrow for the same
    *  shape is not a different face. A layer with a native `getBounds` always
-   *  has `capabilities.bounds: true` regardless of the provider field, so the
+   *  has `capabilities.hasBounds: true` regardless of the provider field, so the
    *  OR in `detectCapabilities` reduces to the provider alone for layers that
    *  lack the method — adding or removing it changes the capability and must
    *  trigger a rebuild. */
@@ -894,7 +894,7 @@ class LayerSurface implements LayerSurfaceContract {
   }
 
   /** The four-question probe for the current tree, reused within one dirty
-   *  cycle. `contentDirty` clears it; `layer` identity guards the same-id
+   *  cycle. `isContentDirty` clears it; `layer` identity guards the same-id
    *  replacement path (a replacement builds a new surface and a new cache). */
   private auditProbe(layer: L.Layer): LayerCarrierProbe {
     if (this.carrierAudit?.layer === layer) return this.carrierAudit.probe;

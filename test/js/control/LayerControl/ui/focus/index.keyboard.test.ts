@@ -465,12 +465,12 @@ describe("LayerUI focus", () => {
       expect(focusDisabledReason(ui, row({ color: true, checked: true }))).toBe("base");
     });
 
-    it("returns 'no_bounds' when the surface reports capabilities.bounds false", () => {
+    it("returns 'no_bounds' when the surface reports capabilities.hasBounds false", () => {
       const item = row({ checked: true, layerId: "nob" });
       const layerInfo = { id: "nob" } as LayerRecord;
       vi.spyOn(ui.c.layerRegistry, "get").mockReturnValue(layerInfo);
       vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
-        capabilities: { bounds: false },
+        capabilities: { hasBounds: false },
       } as ReturnType<LayerController["surfaceFor"]>);
       expect(focusDisabledReason(ui, item)).toBe("no_bounds");
     });
@@ -480,7 +480,7 @@ describe("LayerUI focus", () => {
       const layerInfo = { id: "with" } as LayerRecord;
       vi.spyOn(ui.c.layerRegistry, "get").mockReturnValue(layerInfo);
       vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
-        capabilities: { bounds: true },
+        capabilities: { hasBounds: true },
       } as ReturnType<LayerController["surfaceFor"]>);
       expect(focusDisabledReason(ui, item)).toBeUndefined();
     });

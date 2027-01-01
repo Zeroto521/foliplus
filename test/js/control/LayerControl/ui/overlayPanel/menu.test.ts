@@ -762,7 +762,7 @@ describe("LayerUI menu", () => {
       visibility: "none",
       label: "none",
       isRelocatable: false,
-      bounds: false,
+      hasBounds: false,
     };
     const published = styleCapability(ui, "overlay1").dims;
     for (const dim of Object.keys(dimCase)) {

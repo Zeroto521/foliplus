@@ -95,7 +95,7 @@ const focusLayer = (ui: LayerUI, layerId: string) => {
     bounds = layerInfo.getBounds();
   }
   // No bounds carrier — the surface said so up front via
-  // `capabilities.bounds`. Keyboard / dblclick paths reach this guard
+  // `capabilities.hasBounds`. Keyboard / dblclick paths reach this guard
   // without going through `focusDisabledReason`, so the hint is the honest
   // feedback rather than a silent no-op. Whatever we re-added above goes back
   // the way we found it, so a rejected focus leaves no membership change (and

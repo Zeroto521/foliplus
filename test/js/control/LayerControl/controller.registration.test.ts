@@ -36,9 +36,9 @@ describe("LayerController", () => {
     it("overwrites a published timestamp when the content changes at runtime", () => {
       // `createLayerInfo` deliberately keeps a re-registration's previous
       // provenance (the provider does not always resend it), so without the
-      // touch call the panel would show the original publish time forever,
+      // markUpdated call the panel would show the original publish time forever,
       // long after the runtime content changed. The epoch-ms stamp is the
-      // contract: `touch` is the escape hatch, not `registerLayer`.
+      // contract: `markUpdated` is the escape hatch, not `registerLayer`.
       const clock = vi.spyOn(Date, "now").mockReturnValue(1_000_000);
       manager.registerLayer({ id: "pub1", name: "Published", updatedAt: 1 });
       expect(manager.layerRegistry.get("pub1")?.updatedAt).toBe(1);

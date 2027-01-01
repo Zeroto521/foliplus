@@ -21,13 +21,13 @@ const read = (rel: string): string => readFileSync(resolve(ROOT, rel), "utf8");
 const NON_PROFILE_SLOTS: Readonly<Record<string, string>> = {
   isRelocatable:
     "a surface fact (does it own panes), not a carrier a leaf walk can answer",
-  bounds:
+  hasBounds:
     "answered by the surface's bounds port after the bounds convergence; no leaf probe",
 };
 
 /** The exact non-profile set. A fourth reasoned exception is a reviewed
  *  decision, not an edit that silently widens the gap. */
-const NON_PROFILE_EXPECTED = ["bounds", "isRelocatable"] as const;
+const NON_PROFILE_EXPECTED = ["hasBounds", "isRelocatable"] as const;
 
 /** Keys of the `CAPABILITY_PROFILE = { ... }` object literal. */
 const profileKeys = (src: string): string[] => {
@@ -121,7 +121,7 @@ describe("capability profile is the one answer for carrier slots", () => {
         NON_PROFILE_EXPECTED,
       ),
     ).toContain(
-      "non-profile slots [bounds,ghost,isRelocatable] != [bounds,isRelocatable]",
+      "non-profile slots [ghost,hasBounds,isRelocatable] != [hasBounds,isRelocatable]",
     );
   });
 
