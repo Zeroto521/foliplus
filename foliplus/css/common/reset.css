@@ -34,6 +34,21 @@
   font-size: var(--foliplus-font-size-xs);
 }
 
+/* Composite tiles normally. Leaflet's own CSS gives every tile
+   `mix-blend-mode: plus-lighter` as a workaround for a Chromium tile-fade
+   artifact (chromium #600120). At a fractional device scale (browser zoom x
+   display scale, e.g. 110% x 200% = 2.2) two neighbouring tiles each cover the
+   shared boundary pixel only partially, and additive blending sums their
+   brightness instead of blending it: the edge becomes a one-device-pixel light
+   line that no tile position rounding can remove (measured: boundary 231 vs
+   tile 128 vs background 221 in a solid-tile page; on the docs quickstart 249
+   vs 233). Normal blending keeps the boundary at the tile colour. If the fade
+   artifact ever comes back, scope this to `.leaflet-tile-loaded` instead of
+   dropping it. */
+.leaflet-container .leaflet-tile-container img.leaflet-tile {
+  mix-blend-mode: normal;
+}
+
 /* ── Animations ── */
 @keyframes foliplus-spin {
   0% {
