@@ -304,8 +304,8 @@ class TestMetaKeys:
 
     def test_default_ts_path_never_loads_the_dump_vocabulary(self, monkeypatch):
         # The default TS path runs in the isolated pre-commit hook env, which
-        # has no foliplus/folium installed: it must never call the lazy
-        # vocabulary loader (the only place foliplus is imported).
+        # has neither the foliplus package nor folium installed: it must never
+        # call the lazy vocabulary loader (the only place foliplus is imported).
         def _fail():
             raise AssertionError("the TS path must not load the dump vocabulary")
 

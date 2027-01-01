@@ -30,8 +30,8 @@ Two surfaces are checked:
 * the committed ``foliplus/js/config-schema.ts`` (default) — the generated
   declaration file, where a hand edit would otherwise reintroduce a stale
   spelling without touching Python at all. This path needs no Python import,
-  so the pre-commit hook runs it in the isolated hook env (which has no
-  foliplus/folium installed). ``Config*`` /
+  so the pre-commit hook runs it in the isolated hook env (which has neither
+  the foliplus package nor folium installed). ``Config*`` /
   ``ComponentConfig`` interface members must be camelCase; named type aliases
   (``LayerData``, ``FolderDefaults``) hold wire-converted shapes and must be
   camelCase too, except the value-dict aliases (``ProviderOverrides``) whose
@@ -92,7 +92,8 @@ WILDCARD = "*"
 # "optional", ..., "version") is NOT defined here: its single source is
 # ``foliplus._config_schema.export.DUMP_META_KEYS``, imported lazily by
 # :func:`_meta_keys` on the dump path only (the default TS path runs in the
-# isolated pre-commit hook env, which has no foliplus/folium).
+# isolated pre-commit hook env, which has neither the foliplus package nor
+# folium).
 _META_KEYS_CACHE: frozenset[str] | None = None
 
 # Comments go; their newlines stay so reported line numbers match the file.
@@ -203,7 +204,8 @@ def _meta_keys() -> frozenset[str]:
     through :func:`importlib.import_module` rather than a function-level
     ``from ... import`` because ``test/python/guard/test_import_top.py``
     forbids function-level import statements; this is the one intentional
-    lazy dependency (the isolated pre-commit hook env has no foliplus/folium).
+    lazy dependency (the isolated pre-commit hook env has neither the foliplus
+    package nor folium).
     """
     global _META_KEYS_CACHE
     if _META_KEYS_CACHE is None:
