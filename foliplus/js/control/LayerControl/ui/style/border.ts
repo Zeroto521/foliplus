@@ -642,7 +642,7 @@ const applyBorderToLayer = (ui: LayerUI, layerId: string): void => {
   // The author explicitly disabled the stroke: there is no stroke to own, so
   // foliplus must not invent one unless the user or a declaration asks for it.
   // The face replay above is still registered, so a later fill write keeps its
-  // follow-fill border联动. (registerFaceReplay is idempotent.)
+  // follow-fill border linkage. (registerFaceReplay is idempotent.)
   if (!hasBorderProvenance(ui, layerId) && authorStrokeDisabled(ui, layerId)) {
     return;
   }
