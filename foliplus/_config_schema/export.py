@@ -29,7 +29,8 @@ if TYPE_CHECKING:
 # reordering rows reorders the bytes — a contract change that moves the
 # schema fingerprint and the generated ``config-schema.ts``.
 #
-# Completeness is guarded by ``test_export.py::TestEmissionTable``: every
+# Completeness is guarded by
+# ``test/python/_config_schema/test_export.py::TestEmissionTable``: every
 # ``FieldSpec`` dataclass attribute must appear either as a row key here or
 # in :data:`_DROPPED`, so adding an attribute to ``FieldSpec`` fails the
 # suite until the dump contract is updated explicitly (emit it, or drop it
@@ -190,7 +191,7 @@ def serialize_schema_fields(schema: ControlSchema) -> dict[str, dict[str, Any]]:
     getter returns the value to emit or ``_SKIP`` to omit the key. The table
     is the single source of both which keys appear and in what order; adding
     a ``FieldSpec`` attribute without a row (or a :data:`_DROPPED` entry)
-    fails ``test_export.py``.
+    fails ``test/python/_config_schema/test_export.py``.
 
     ``item`` is deliberately dropped (legacy, unused); ``config_key`` is
     consumed by derive into the CONFIG name / ``field.mapping`` and never
