@@ -6,8 +6,12 @@
 // budget number is one edit and the gates cannot drift apart. This guard keeps
 // the table honest: the loader equals the JSON, the JS gates export the
 // table's numbers, and every table entry has a consumer that still reads it.
-// A stale entry (no consumer, or a consumer that stopped reading) fails; the
-// injected mutations at the bottom prove the checks have teeth.
+// A stale entry (no consumer, or a consumer that stopped reading) fails, and
+// so does a consumer that compares against a hardcoded threshold literal
+// instead of the table reference — the read token alone does not prove the
+// comparison uses it. The injected mutations at the bottom prove the checks
+// have teeth.
+import { maskComments } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -123,6 +127,120 @@ const CONSUMERS: Record<string, Consumer[]> = {
       token: "BUDGETS.perf.labelReplayDivisor",
     },
   ],
+  "perf.fillValue.solidAvgCeilingMs": [
+    {
+      file: "test/js/perf/fillValue.test.ts",
+      token: "BUDGETS.perf.fillValue.solidAvgCeilingMs",
+    },
+  ],
+  "perf.fillValue.collectAvgCeilingMs": [
+    {
+      file: "test/js/perf/fillValue.test.ts",
+      token: "BUDGETS.perf.fillValue.collectAvgCeilingMs",
+    },
+  ],
+  "perf.fillValue.ratioMax": [
+    {
+      file: "test/js/perf/fillValue.test.ts",
+      token: "BUDGETS.perf.fillValue.ratioMax",
+    },
+  ],
+  "perf.listRebuildDivisor": [
+    {
+      file: "test/js/perf/list.test.ts",
+      token: "BUDGETS.perf.listRebuildDivisor",
+    },
+  ],
+};
+
+/** A reviewed non-budget comparison literal, exact per file and literal. A
+ *  numeric comparison with a literal other than 0 is otherwise a second copy
+ *  of a threshold; `0` stays exempt as an existence/positivity check. */
+type LiteralAllowance = { file: string; literal: string; reason: string };
+
+const LITERAL_ALLOWLIST: LiteralAllowance[] = [
+  {
+    file: "script/build/bundle-size-check.mjs",
+    literal: "7",
+    reason: "short-SHA display width, not a threshold",
+  },
+];
+
+/** A numeric literal on either side of a comparison operator, or inside a
+ *  vitest threshold matcher. `for (...)` headers are masked first: a loop
+ *  bound is structurally not a gate threshold. */
+const LITERAL_COMPARISON_PATTERNS = [
+  /(?<![=!<>])(?:>=|<=|>|<)\s*(-?\d[\d_]*(?:\.\d+)?)/g,
+  /(-?\d[\d_]*(?:\.\d+)?)\s*(?:>=|<=|>|<)/g,
+  /\.toBe(?:Less|Greater)Than(?:OrEqual)?\(\s*(-?\d[\d_]*(?:\.\d+)?)\s*\)/g,
+];
+
+type LiteralMatch = { literal: string; text: string };
+
+const findLiteralComparisons = (source: string): LiteralMatch[] => {
+  const masked = maskComments(source).replace(/\bfor\s*\([^()]*\)/g, " ");
+  const matches: LiteralMatch[] = [];
+  for (const pattern of LITERAL_COMPARISON_PATTERNS) {
+    for (const match of masked.matchAll(pattern)) {
+      const literal = match[1] ?? "";
+      if (Number(literal.replaceAll("_", "")) === 0) continue;
+      matches.push({ literal, text: match[0].trim() });
+    }
+  }
+  return matches;
+};
+
+/** Problems for the consumer sources: a comparison against a numeric literal
+ *  is a hardcoded threshold unless the exact file+literal is allowlisted. The
+ *  read-token check alone stays green when a comparison swaps the budget
+ *  reference for its number, so this is the second half of the rule. Pure over
+ *  the injected sources so the mutation cases below can prove it is not
+ *  vacuous. */
+const literalComparisonProblems = (
+  consumers: Record<string, Consumer[]>,
+  fileSources: Map<string, string>,
+  allowlist: LiteralAllowance[] = LITERAL_ALLOWLIST,
+): string[] => {
+  const problems: string[] = [];
+  const files = [
+    ...new Set(
+      Object.values(consumers).flatMap(entries => entries.map(entry => entry.file)),
+    ),
+  ];
+  for (const file of files) {
+    const source = fileSources.get(file);
+    if (source === undefined) continue;
+    for (const match of findLiteralComparisons(source)) {
+      const allowed = allowlist.some(
+        entry => entry.file === file && entry.literal === match.literal,
+      );
+      if (!allowed) {
+        problems.push(
+          `hardcoded threshold literal ${match.literal} in ${file}: ${match.text}`,
+        );
+      }
+    }
+  }
+  return problems;
+};
+
+/** Allowlist rows that no longer match a real literal comparison are stale and
+ *  must be deleted, so the exemption list cannot outlive its reason. */
+const staleLiteralAllowances = (
+  allowlist: LiteralAllowance[],
+  fileSources: Map<string, string>,
+): string[] => {
+  const stale: string[] = [];
+  for (const entry of allowlist) {
+    const source = fileSources.get(entry.file);
+    const found =
+      source !== undefined &&
+      findLiteralComparisons(source).some(match => match.literal === entry.literal);
+    if (!found) {
+      stale.push(`${entry.file}: allowlisted literal ${entry.literal} is stale`);
+    }
+  }
+  return stale;
 };
 
 const sources = (): Map<string, string> => {
@@ -183,6 +301,14 @@ describe("budget single source", () => {
     expect(driftProblems(leafPaths(table), CONSUMERS, sources())).toEqual([]);
   });
 
+  it("consumers compare through the budget reference, not a threshold literal", () => {
+    expect(literalComparisonProblems(CONSUMERS, sources())).toEqual([]);
+  });
+
+  it("every literal allowlist entry still matches a real comparison", () => {
+    expect(staleLiteralAllowances(LITERAL_ALLOWLIST, sources())).toEqual([]);
+  });
+
   it("injected RED: a table entry without a consumer is reported", () => {
     expect(
       driftProblems([...leafPaths(table), "perf.ghostMs"], CONSUMERS, sources()),
@@ -202,5 +328,64 @@ describe("budget single source", () => {
     expect(driftProblems(withoutGrowth, CONSUMERS, sources())).toContain(
       "consumer entry without a table leaf: bundle.growthPct",
     );
+  });
+
+  it("injected RED: a hardcoded threshold literal with the read token kept is reported", () => {
+    const mutated = sources();
+    const testSize = mutated.get("script/check/test-size.mjs") ?? "";
+    const swapped = testSize.replace("lines > TEST_LIMIT", "lines > 1200");
+    expect(swapped).not.toBe(testSize);
+    mutated.set("script/check/test-size.mjs", swapped);
+    // The old guard only saw the read token: `TEST_LIMIT = BUDGETS...` is still
+    // there, so the stale-read check stays green — this is the blind spot.
+    expect(driftProblems(leafPaths(table), CONSUMERS, mutated)).toEqual([]);
+    expect(literalComparisonProblems(CONSUMERS, mutated)).toContain(
+      "hardcoded threshold literal 1200 in script/check/test-size.mjs: > 1200",
+    );
+  });
+
+  it("injected RED: a hardcoded matcher literal in a perf consumer is reported", () => {
+    const mutated = sources();
+    const fillValue = mutated.get("test/js/perf/fillValue.test.ts") ?? "";
+    const swapped = fillValue.replace(
+      "expect(solidAvg).toBeLessThan(SOLID_AVG_CEILING_MS)",
+      "expect(solidAvg).toBeLessThan(600)",
+    );
+    expect(swapped).not.toBe(fillValue);
+    mutated.set("test/js/perf/fillValue.test.ts", swapped);
+    expect(driftProblems(leafPaths(table), CONSUMERS, mutated)).toEqual([]);
+    expect(literalComparisonProblems(CONSUMERS, mutated)).toContain(
+      "hardcoded threshold literal 600 in test/js/perf/fillValue.test.ts: .toBeLessThan(600)",
+    );
+  });
+
+  it("injected RED: a hardcoded literal in the Python gate is reported", () => {
+    const mutated = sources();
+    const moduleSize = mutated.get("script/check/module_size_check.py") ?? "";
+    const swapped = moduleSize.replace(
+      "count := code_lines(path)) > LIMIT",
+      "count := code_lines(path)) > 300",
+    );
+    expect(swapped).not.toBe(moduleSize);
+    mutated.set("script/check/module_size_check.py", swapped);
+    expect(driftProblems(leafPaths(table), CONSUMERS, mutated)).toEqual([]);
+    expect(literalComparisonProblems(CONSUMERS, mutated)).toContain(
+      "hardcoded threshold literal 300 in script/check/module_size_check.py: > 300",
+    );
+  });
+
+  it("injected RED: a stale literal allowlist entry is reported", () => {
+    expect(
+      staleLiteralAllowances(
+        [
+          {
+            file: "script/check/test-size.mjs",
+            literal: "999",
+            reason: "ghost",
+          },
+        ],
+        sources(),
+      ),
+    ).toEqual(["script/check/test-size.mjs: allowlisted literal 999 is stale"]);
   });
 });
