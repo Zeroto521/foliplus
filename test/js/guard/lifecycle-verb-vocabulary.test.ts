@@ -15,8 +15,10 @@
 //
 // The prefix scan above only sees verb+Upper names, so a bare `release` /
 // `teardown` / `cleanup` / `unmount` identifier slipped through for years. The
-// bare-synonym scan below closes that hole: an exact identifier is RED, with
-// one exact `file|token` allowlist for the files an in-flight PR owns.
+// bare-synonym scan below closes that hole: an exact identifier is RED. The
+// allowlist is empty by contract - the legacy synonyms are gone, so a bare
+// token is always a violation, and the scan's `allowlist` parameter exists
+// only to inject RED cases in the guard's own tests.
 import { sourceFile } from "./kit/ast.js";
 import { productionSources } from "./kit/sourceScan.js";
 import { codeOnly } from "./kit/vocabularyScan.js";
@@ -184,22 +186,11 @@ const BARE_SYNONYMS: ReadonlySet<string> = new Set([
   "unmount",
 ]);
 
-/** Files still carrying a bare synonym because an in-flight PR owns them.
- *  Exact `file|token` keys: an entry hides only that file's bare token, and a
- *  stale entry (the token is gone, or the file stopped existing) is RED, so
- *  the debt cannot outlive the code it excuses. */
-const BARE_SYNONYM_ALLOWLIST: Readonly<Record<string, string>> = {
-  "foliplus/js/control/LayerControl/controller.ts|teardown":
-    "in-flight PR #2690 owns this file: panelHost.teardown is renamed by that PR or the follow-up batch",
-  "foliplus/js/control/LayerControl/domain/filterHost.ts|release":
-    "in-flight PR #2690 owns this file: the filter-host disposer local is renamed by that PR or the follow-up batch",
-  "foliplus/js/control/LayerControl/ui/lifecycle.ts|teardown":
-    "in-flight PR #2690 owns this file: the lifecycle teardown closure is renamed by that PR or the follow-up batch",
-  "foliplus/js/control/MeasureControl/manager/index.ts|cleanup":
-    "in-flight PR #2693 owns this file: the registerFinalized callback parameter is renamed by that PR or the follow-up batch",
-  "foliplus/js/core/event/subscription.ts|teardown":
-    "in-flight PR #2693 owns this file: the unload-unsubscribe closure is renamed by that PR or the follow-up batch",
-};
+/** Empty by contract: no production file carries a bare synonym any more, so
+ *  an entry here would be debt with nothing left to excuse. The `allowlist`
+ *  parameters of the scanners below stay so the RED cases can inject a stale
+ *  or short entry; production always scans with this empty default. */
+const BARE_SYNONYM_ALLOWLIST: Readonly<Record<string, string>> = {};
 
 interface BareSynonymHit {
   readonly file: string;

@@ -274,8 +274,8 @@ class MeasureManager {
   ): () => void {
     return this.parts.edit.registerEditDragToggle(this, toggle, id);
   }
-  registerFinalized(cleanup: () => void, id?: string): () => void {
-    return this.parts.edit.registerFinalized(this, cleanup, id);
+  registerFinalized(dispose: () => void, id?: string): () => void {
+    return this.parts.edit.registerFinalized(this, dispose, id);
   }
   applyEditMode(on: boolean): void {
     return this.parts.edit.applyEditMode(this, on);

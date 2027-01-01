@@ -2082,7 +2082,7 @@ class LayerController implements LayerApi {
     // then keeps its writes in memory, so a control that outlives this one
     // cannot write through it.
     try {
-      this.panelHost.teardown();
+      this.panelHost.dispose();
     } finally {
       this.unbindContentInvalidation?.();
       this.unbindContentInvalidation = null;

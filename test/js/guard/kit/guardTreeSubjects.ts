@@ -251,7 +251,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "leading-underscore-boundary":
     "the `_` identifier prefix is Python-only (NV-13): foliplus/js keeps no own-code leading-underscore name, only the external-contract names (Leaflet private members, build-injected __FOLIPLUS_* constants, the __folium_color data key) in the exact files that legitimately read them, against a precise stale-checked allowlist",
   "lifecycle-verb-vocabulary":
-    "remove/delete/destroy/dispose/retire are the only lifecycle verbs, each production name is pinned, legacy synonyms cannot grow, and no bare release/teardown/cleanup/unmount identifier exists in production (one exact file|token allowlist for in-flight files, stale entries RED)",
+    "remove/delete/destroy/dispose/retire are the only lifecycle verbs, each production name is pinned, legacy synonyms cannot grow, and no bare release/teardown/cleanup/unmount identifier exists in production (empty allowlist by contract; stale or short injected entries are RED)",
   "listener-guard":
     "raw listener registrations carry an adjacent // listener-exempt: comment",
   "layer-consumer-boundary":
