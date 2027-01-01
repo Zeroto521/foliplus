@@ -12,7 +12,7 @@ import { registerLayerLookup } from "./layerLookup.js";
 import { isGroupLayer } from "./traverse.js";
 import type { RegisterLayerOptions } from "./type.js";
 import { walkTree } from "./walkLeaf.js";
-import { safeSVG } from "#core/sanitize.js";
+import { safeSvg } from "#core/sanitize.js";
 import { isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 
@@ -324,7 +324,7 @@ class LayerRegistry {
       // re-inject a payload the first pass rejected.
       iconSvg:
         opts.iconSvg != null
-          ? safeSVG(opts.iconSvg) || null
+          ? safeSvg(opts.iconSvg) || null
           : (existingLi?.iconSvg ?? null),
       type: null,
       layer,

@@ -136,7 +136,7 @@ describe("persistence path ownership", () => {
     a.patch([["left"]], doc => ({ ...doc, left: 1 }));
     expect(record.flush()).toBe(true);
     expect(record.stats().ownedPaths).toBe(1);
-    record.drop();
+    record.delete();
     // Path ownership is owner identity, not record content: the live handle
     // keeps its claim across the drop.
     expect(record.stats().ownedPaths).toBe(1);

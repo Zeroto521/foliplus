@@ -9,7 +9,7 @@
 // is a terminal state (`set`/`clear` no-op), and the slot's generation gate
 // keeps an earlier generation's unload from unmounting or stubbing the manager
 // that replaced it.
-import { parseSVG } from "../sanitize.js";
+import { parseSvg } from "../sanitize.js";
 import { HINT_CLASS, type HintClass } from "./hintClassName.js";
 import { mountMapApi, unmountMapApi } from "#core/mapApi.js";
 import { perMap } from "#core/perMap.js";
@@ -121,7 +121,7 @@ const hintIconRegistry = new Map<string, string>();
  *  value lands in an innerHTML sink on every hint that carries this key. Clean
  *  it on the way in so no caller can bypass the allowlist. */
 const registerHintIcon = (key: string, iconSvg: string) => {
-  hintIconRegistry.set(key, parseSVG(iconSvg));
+  hintIconRegistry.set(key, parseSvg(iconSvg));
 };
 
 /** One map's hint ownership: the map and its live manager. The per-map slot
@@ -367,7 +367,7 @@ class HintManager {
 /** The mounted hint actions: documented PUBLIC_ACTION API with argument
  *  validation. Invalid input is warned about and ignored (never thrown into a
  *  caller's render pass); `registerIcon` still sanitises the SVG through
- *  `parseSVG` inside `registerHintIcon`. */
+ *  `parseSvg` inside `registerHintIcon`. */
 const validatedHintApi = (mgr: HintManager): HintApi => ({
   set(key, slot, text, opts) {
     if (

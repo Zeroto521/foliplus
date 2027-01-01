@@ -505,10 +505,6 @@ const ACRONYM_BASELINE: Readonly<Record<string, { count: number; reason: string 
     count: 1,
     reason: "CONFIG parameter: the all-caps config shorthand must be config",
   },
-  "foliplus/js/core/sanitize.ts": {
-    count: 2,
-    reason: "parseSVG + safeSVG consts: the SVG acronym must be parseSvg / safeSvg",
-  },
 };
 
 /** Reviewed module-level const object literals that stay camelCase: each is a

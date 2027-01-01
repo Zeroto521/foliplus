@@ -183,7 +183,7 @@ const isUrlRef = (v: string): boolean =>
  *  case intact. A `text/html` parse silently moves SVG markup into the HTML
  *  namespace, which both defeats the namespace check and normalizes
  *  `viewBox` to `viewbox`. */
-const parseSVG = (html: string): string => {
+const parseSvg = (html: string): string => {
   if (!html) return "";
 
   const doc = new DOMParser().parseFromString(html, "image/svg+xml");
@@ -267,7 +267,7 @@ const isAllowedAttr = (
 };
 
 /** `iconSvg` helper: only a non-empty result survives, otherwise fall back. */
-const safeSVG = (html: string | null | undefined, fallback = ""): string =>
-  html ? parseSVG(html) || fallback : fallback;
+const safeSvg = (html: string | null | undefined, fallback = ""): string =>
+  html ? parseSvg(html) || fallback : fallback;
 
-export { parseSVG, safeSVG };
+export { parseSvg, safeSvg };

@@ -42,7 +42,7 @@ describe("record authority", () => {
       const domain = handle.domain("value", numberCodec);
       const applied = vi.fn(() => 1);
       domain.submit(applied);
-      handle.drop();
+      handle.delete();
       vi.advanceTimersByTime(10);
       // The drop clears the pending queue, so the already-scheduled flush
       // finds nothing to apply and writes nothing. (The epoch check itself is
@@ -80,7 +80,7 @@ describe("record authority", () => {
     // A second domain keeps the two updates in separate pending entries: the
     // drop runs inside the first one's reducer, before the second applies.
     domain.submit(() => {
-      handle.drop();
+      handle.delete();
       return 1;
     });
     handle.domain("other", numberCodec).submit(later);
@@ -297,7 +297,7 @@ describe("record authority", () => {
     // Remove the stored key behind the record's back: storage.remove now
     // reports false, so only the loaded raw domain can make the drop succeed.
     store.delete("probe");
-    expect(handle.drop()).toBe(true);
+    expect(handle.delete()).toBe(true);
     expect(handle.read()).toBeNull();
   });
 
@@ -316,7 +316,7 @@ describe("record authority", () => {
         value: number;
       }>({ key: "probe", version: 1 });
       expect(handle.domain("value", numberCodec).submitSync(() => 5)).toBe(false);
-      expect(handle.drop()).toBe(true);
+      expect(handle.delete()).toBe(true);
     } finally {
       vi.useRealTimers();
     }
