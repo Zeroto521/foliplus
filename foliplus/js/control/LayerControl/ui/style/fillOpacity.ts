@@ -11,7 +11,8 @@ import type { LayerUI } from "../surface.js";
 import { writeDimension } from "./styleDimensionWriter.js";
 import { DIM } from "#core/layer/index.js";
 import { withUnit } from "#platform/format.js";
-import { clamp, numberInput, unitOf } from "#ui/index.js";
+import { clamp } from "#platform/math.js";
+import { numberInput, unitOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 
 /** A visible `fillOpacity` used to *display* the row's opacity input when

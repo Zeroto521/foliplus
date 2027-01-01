@@ -1,8 +1,8 @@
 // test/js/guard/clamp-single-source — the clamp composite has one home.
 //
 // Every production layer clamps a number into a range. The shared helper is
-// ui/math.ts clamp(value, min, max), exported by the ui barrel so core and
-// control can reach it. A hand-spelled composite `Math.max(lo, Math.min(hi, x))`
+// platform/math.ts clamp(value, min, max), the lowest-tier pure numeric helper
+// every layer imports directly. A hand-spelled composite `Math.max(lo, Math.min(hi, x))`
 // or `Math.min(hi, Math.max(lo, x))` is a second answer: it silently disagrees
 // with clamp when the bounds are inverted (clamp returns min, the composite
 // returns max) and drifts as soon as one call site is changed. This guard
@@ -22,7 +22,7 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const JS_ROOT = resolve(process.cwd(), "foliplus", "js");
-const CANONICAL = "ui/math.ts";
+const CANONICAL = "platform/math.ts";
 
 const sources = (): Record<string, string> => {
   const out: Record<string, string> = {};
@@ -74,8 +74,6 @@ const ALLOWED: Readonly<Record<string, string>> = {
     "PR #2690 write scope: style/originalColor is edited on that branch; deferred migration, not a second answer by design",
   "core/layer/resolve/dimension/zoomRange.ts":
     "dynamic bounds: Math.min(Math.max(declared.min, mapMin), mapMax) returns mapMax when declared.min > mapMax, while clamp returns declared.min; the point fallback intentionally keeps the original edge, so the two are not equivalent",
-  "platform/color.ts":
-    "tier rule: platform may not import ui (clamp lives in ui/math.ts)",
 };
 
 /** The stems that spell a raw composite: the canonical module is excluded
@@ -149,19 +147,23 @@ describe("clamp single source", () => {
     expect(clampCopies(maskComments(comment))).toBe(0);
   });
 
-  it("re-exports clamp from the ui barrel and core/control consumers import it", () => {
-    expect(files["ui/index.ts"]).toContain('export { clamp } from "./math.js";');
+  it("keeps clamp in platform/math with no ui barrel re-export and direct platform imports", () => {
+    expect(files["ui/index.ts"]).not.toMatch(/export\s*\{[^}]*\bclamp\b[^}]*\}\s*from/);
+    expect(files["ui/math.ts"]).toBeUndefined();
+    expect(files["platform/color.ts"]).toContain('import { clamp } from "./math.js";');
     const callers = stems.filter(
       stem =>
         stem !== CANONICAL &&
         /\bclamp\s*\(/.test(files[stem]!) &&
-        (stem.startsWith("core/") || stem.startsWith("control/")),
+        (stem.startsWith("core/") ||
+          stem.startsWith("control/") ||
+          stem.startsWith("ui/")),
     );
     expect(callers.length).toBeGreaterThan(0);
     const unimported = callers.filter(stem => {
       const stmts = files[stem]!.match(/import\s*\{[^}]*\}\s*from\s*"[^"]+";/g) ?? [];
       return !stmts.some(
-        stmt => /\bclamp\b/.test(stmt) && /from\s*"#ui\/index\.js";/.test(stmt),
+        stmt => /\bclamp\b/.test(stmt) && /from\s*"#platform\/math\.js";/.test(stmt),
       );
     });
     expect(unimported).toEqual([]);

@@ -2,9 +2,9 @@
 // numbers into N ordered class boundaries. Consumed today by HeatmapControl's
 // hex-classification, and by LayerControl's value-based fill once that
 // lands; the string protocol is stable so both sides stay in lockstep.
-import { isString } from "./string.js";
 import { createLogger } from "#platform/log.js";
-import { clamp } from "#ui/index.js";
+import { clamp } from "#platform/math.js";
+import { isString } from "#platform/string.js";
 
 const log = createLogger("classify");
 

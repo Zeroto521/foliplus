@@ -22,7 +22,7 @@ import type {
 } from "../model/type.js";
 import type { LayerSnapshot } from "../snapshot.js";
 import { isFiniteNumber, isString } from "#core/value/index.js";
-import { clamp } from "#ui/index.js";
+import { clamp } from "#platform/math.js";
 
 /** The panel-facing label of a boolean enum value. The snapshot's option list
  *  and both evaluators spell a boolean through this one function, so a filter

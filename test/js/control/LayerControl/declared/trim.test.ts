@@ -257,7 +257,7 @@ describe("no host trim on the declared-string path", () => {
     find(sf);
     expect(isName?.initializer).toBeDefined();
     const body = (isName!.initializer as ts.ArrowFunction).body;
-    // isName tests emptiness through core/value/string's isNonBlankString and
+    // isName tests emptiness through platform/string's isNonBlankString and
     // stores the value as written; field and scheme names are opaque
     // identifiers, not colors, so this module performs no trim of its own.
     expect(ts.isCallExpression(body)).toBe(true);

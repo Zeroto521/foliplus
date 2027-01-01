@@ -878,10 +878,10 @@ describe("node-record membership tests use own keys", () => {
   // branch adds core/event/origin.ts, so the merged tree measures 485 production
   // TS files. The pin is recomputed from the guard's own walk; no main hunk is
   // reverted.
-  // core/value/string.ts (the one string gate) adds one module: 486.
-  // The string gate moved to platform/string.ts (one implementation,
-  // core/value/string.ts is a thin re-export) adds one module: 487.
-  const PRODUCTION_FILES = 487;
+  // The string gate lives in platform/string.ts (one implementation, re-exported
+  // by the value barrel; no forwarding module) and clamp moved to
+  // platform/math.ts, so the module count settles at 486.
+  const PRODUCTION_FILES = 486;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact

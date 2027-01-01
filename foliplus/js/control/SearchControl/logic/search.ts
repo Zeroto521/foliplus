@@ -34,7 +34,7 @@ import { fetchWithTimeout } from "#platform/fetch.js";
 import { formatLatLng } from "#platform/format.js";
 import * as Icons from "#platform/icon.js";
 import { resolveLocaleCode } from "#platform/locale.js";
-import { clamp } from "#ui/index.js";
+import { clamp } from "#platform/math.js";
 
 /** Resolve the configured geocode provider (falls back to Nominatim). */
 const getProvider = (config: ConfigSearch): GeocodeProvider => {

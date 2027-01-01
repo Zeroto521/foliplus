@@ -35,7 +35,6 @@
  * surface-specific policy (the row panel's comfort floor, the listbox's width
  * preference) is passed in as options, not re-implemented.
  */
-import { clamp } from "../math.js";
 import {
   type Placement,
   type PlacementBox,
@@ -44,6 +43,7 @@ import {
   SIDE,
   type SurfaceSize,
 } from "../type.js";
+import { clamp } from "#platform/math.js";
 
 const widthOf = (r: PlacementBox): number => r.right - r.left;
 const heightOf = (r: PlacementBox): number => r.bottom - r.top;

@@ -22,12 +22,12 @@ import {
   fullscreenSurface,
   onFullscreenSurfaceChange,
 } from "#platform/fullscreen.js";
+import { clamp } from "#platform/math.js";
 import {
   PANEL_CLASS,
   buildClassesRow,
   buildFieldRow,
   buildSchemeRow,
-  clamp,
   createDropdown,
   createSchemePicker,
   dropdownOverlay,

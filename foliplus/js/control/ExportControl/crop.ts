@@ -8,8 +8,8 @@ import { registerDrag } from "./interaction.js";
 import type { CropRect } from "./type.js";
 import { exportedPixelSize, resolveExportScale } from "./util.js";
 import { beginDragSession } from "#platform/dragSession.js";
+import { clamp } from "#platform/math.js";
 import { rafLoop } from "#platform/rafLoop.js";
-import { clamp } from "#ui/index.js";
 
 /** Map an arrow-key name to a unit direction vector. Unknown keys → no-op. */
 const nudgeDirection = (key: string): { x: number; y: number } =>

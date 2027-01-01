@@ -6,7 +6,8 @@ import { persist } from "./runtime.js";
 import type { HeatmapControlUI } from "./type.js";
 import { EVENTS, EVENT_ORIGIN, publish } from "#core/event/index.js";
 import { CLASS_COUNT, isClassifyMethod } from "#core/value/index.js";
-import { clamp, finishPanelReset, writeSelectValue } from "#ui/index.js";
+import { clamp } from "#platform/math.js";
+import { finishPanelReset, writeSelectValue } from "#ui/index.js";
 
 const bindPanelHandlers = (ctrl: HeatmapControlUI, panelContent: HTMLElement): void => {
   // schemePickerCleanup: permanent destroy — called by HeatmapControl.destroy().

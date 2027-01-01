@@ -20,13 +20,13 @@ import {
   type LayerFilterModel,
 } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
+import { clamp } from "#platform/math.js";
 import {
   type Dropdown,
   type DropdownOverlay,
   type DropdownSurface,
   PANEL_CLASS,
   Slider,
-  clamp,
   createDropdown,
   selectInput,
 } from "#ui/index.js";

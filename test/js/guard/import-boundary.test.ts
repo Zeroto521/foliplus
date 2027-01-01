@@ -934,7 +934,7 @@ const CORE_CLUSTER_CYCLE_ALLOWLIST: ReadonlyMap<string, string> = new Map([
   // cluster graph gains a cycle while the single-source invariant gains teeth.
   [
     "layer<->overlay<->value",
-    "overlay/hint.ts reads the shared string gate (core/value/string via the value barrel); closes through the zero-dep walkLeaf leaf exception (value -> layer); a separate slice owns the cluster cycle",
+    "overlay/hint.ts reads the shared string gate (platform/string via the value barrel); closes through the zero-dep walkLeaf leaf exception (value -> layer); a separate slice owns the cluster cycle",
   ],
   [
     "event<->layer<->value",
@@ -1662,6 +1662,7 @@ const PLATFORM_DEEP_ALLOWED: ReadonlySet<string> = new Set([
   "#platform/inputOwnership.js",
   "#platform/locale.js",
   "#platform/log.js",
+  "#platform/math.js",
   "#platform/object.js",
   "#platform/portalRoot.js",
   "#platform/protoSafe.js",

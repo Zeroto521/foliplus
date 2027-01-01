@@ -46,13 +46,13 @@ import {
 import { dom } from "#platform/dom.js";
 import { dropdownSurface } from "#platform/fullscreen.js";
 import { createLogger } from "#platform/log.js";
+import { clamp } from "#platform/math.js";
 import { isObjectLike } from "#platform/object.js";
 import {
   bindLiveNumber,
   buildClassesRow,
   buildFieldRow,
   buildSchemeRow,
-  clamp,
   createSchemePicker,
   dropdownOf,
   dropdownOverlay,

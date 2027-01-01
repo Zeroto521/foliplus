@@ -8,7 +8,6 @@
 // second barrel) is what the layering keeps out.
 export { buttonRow, closeButton, panelButton, sectionDivider } from "./panel/chrome.js";
 export { createPanelControl } from "./panel/host.js";
-export { clamp } from "./math.js";
 export {
   adjustPanelZIndex,
   bindFoldOverlay,

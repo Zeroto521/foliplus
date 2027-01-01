@@ -23,8 +23,8 @@ import { walkLeaf } from "../runtime/walkLeaf.js";
 import { markerColorHexOf, resolveChassisPaint } from "#core/leaflet/index.js";
 import { isFiniteNumber } from "#core/value/index.js";
 import { paintColorOf } from "#platform/color.js";
+import { clamp } from "#platform/math.js";
 import { isObjectLike } from "#platform/object.js";
-import { clamp } from "#ui/index.js";
 
 /** One leaf's paint. `border` is the stroke color; a marker has no stroke. */
 interface LeafPaint {

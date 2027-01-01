@@ -17,9 +17,10 @@ import {
   isString,
 } from "#core/value/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
+import { clamp } from "#platform/math.js";
 import { asObject } from "#platform/object.js";
 import type { MapLike } from "#platform/type.js";
-import { clamp, clampBorderWeight, clampLabelSize } from "#ui/index.js";
+import { clampBorderWeight, clampLabelSize } from "#ui/index.js";
 
 // configuration from localStorage. Pure functions over the manager's public
 // state surface.

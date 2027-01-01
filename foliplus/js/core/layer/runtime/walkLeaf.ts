@@ -26,8 +26,8 @@
 // predicate the walk functions use to decide whether a node is a group.
 import * as CONST from "../const.js";
 import { internalLayers, isGroupLike } from "#core/leafletAdapter.js";
+import { clamp } from "#platform/math.js";
 import { isObjectLike } from "#platform/object.js";
-import { clamp } from "#ui/index.js";
 
 type UnknownLayer = L.Layer | unknown;
 

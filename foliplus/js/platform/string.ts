@@ -11,8 +11,9 @@
 //
 // The implementation lives in the platform tier because the persistence kernel
 // may import only relative kernel modules or #platform/*; it has no DOM,
-// Leaflet or config dependency. core/value/string.ts re-exports these names so
-// the core value barrel and its consumers keep the same export surface.
+// Leaflet or config dependency. core/value/index.ts re-exports these names
+// directly from here so the core value barrel and its consumers keep the same
+// export surface without a forwarding module.
 //
 // Three predicates, three questions:
 //   - isString: a string at all (the dimension adapters' accept gate).

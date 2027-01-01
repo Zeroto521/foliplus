@@ -22,7 +22,6 @@
 // The shape slots are fixed and documented here so they never become a second
 // divergence source: each has a contract-test case on both sides.
 import { KEY } from "../key.js";
-import { clamp } from "../math.js";
 import { placeSurface } from "../placement/adapter.js";
 import { type DropdownSurface, SIDE } from "../type.js";
 import {
@@ -38,6 +37,7 @@ import {
   bindFloatingGestures,
   mountFloating,
 } from "#platform/floating.js";
+import { clamp } from "#platform/math.js";
 import { registerPortalRoot } from "#platform/portalRoot.js";
 import { throttleRaf } from "#platform/throttle.js";
 

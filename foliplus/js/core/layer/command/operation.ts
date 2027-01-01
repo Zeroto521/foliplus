@@ -9,7 +9,7 @@ import { rankBetween, rankFirst } from "../model/order.js";
 import type { OrderDoc, OrderKind } from "../model/type.js";
 import { buildChildIndex, childrenOf } from "../resolve/tree.js";
 import type { LayerRole } from "../role.js";
-import { clamp } from "#ui/index.js";
+import { clamp } from "#platform/math.js";
 
 /** A rank strictly inside a gap, guarded against equal neighbours (the rank
  *  tie-break is declaration index then id, so a new node joins a tied group at

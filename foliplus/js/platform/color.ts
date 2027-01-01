@@ -1,6 +1,7 @@
 // platform/color — the single home for color parse/compose/normalize primitives.
 // Every consumer imports from here; a second hand-rolled hex regex is a drift
 // the guard test catches (see test/js/platform/color.test.ts).
+import { clamp } from "./math.js";
 import { isString } from "./string.js";
 
 /** Expand #rgb to #rrggbb so <input type=color> accepts Python's "#fff".
@@ -77,12 +78,10 @@ const parseColorAlpha = (css: string): { hex: string; alpha: number } | null => 
             : Number(alphaPart);
       if (channels.every(Number.isFinite) && Number.isFinite(alpha)) {
         const toHex = (n: number): string =>
-          Math.max(0, Math.min(255, Math.round(n)))
-            .toString(16)
-            .padStart(2, "0");
+          clamp(Math.round(n), 0, 255).toString(16).padStart(2, "0");
         return {
           hex: `#${toHex(channels[0])}${toHex(channels[1])}${toHex(channels[2])}`,
-          alpha: Math.round(Math.max(0, Math.min(1, alpha)) * 100),
+          alpha: Math.round(clamp(alpha, 0, 1) * 100),
         };
       }
     }

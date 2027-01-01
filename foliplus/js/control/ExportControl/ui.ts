@@ -12,7 +12,8 @@ import { HINT_DURATION } from "#core/overlay/index.js";
 import { createIconButton, dom } from "#platform/dom.js";
 import { formatNumber } from "#platform/format.js";
 import * as Icons from "#platform/icon.js";
-import { BUTTON_CLASS, type ButtonClass, PANEL_CLASS, clamp } from "#ui/index.js";
+import { clamp } from "#platform/math.js";
+import { BUTTON_CLASS, type ButtonClass, PANEL_CLASS } from "#ui/index.js";
 
 /** Join the shared dot look with a local positioning hook into a full
  *  className. `hollow` / `solid` select the fill variant from button.css. */

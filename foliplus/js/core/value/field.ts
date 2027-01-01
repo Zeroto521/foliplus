@@ -10,9 +10,9 @@
 // it is not offered to the picker at all.
 import { walkLeaf } from "../layer/runtime/walkLeaf.js";
 import { isFiniteNumber } from "./finite.js";
-import { isNonEmptyString } from "./string.js";
 import { VALUE_KIND, type ValueKind } from "./valueKind.js";
 import { isObjectLike } from "#platform/object.js";
+import { isNonEmptyString } from "#platform/string.js";
 
 /** A leaf-like object: the feature bag Leaflet's GeoJSON layers carry. */
 type FeatureCarrier = { feature?: { properties?: Record<string, unknown> } };

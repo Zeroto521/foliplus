@@ -5,8 +5,9 @@
 // in platform/string.ts (isString / isNonEmptyString / isNonBlankString),
 // which every tier may import: platform is the lowest layer, so core, control,
 // ui and platform all reach it (the persistence kernel may import #platform/*
-// but not #core/value). core/value/string.ts is a thin re-export shell that
-// keeps the core value barrel's export surface; it must never spell the check.
+// but not #core/value). core/value/index.ts re-exports the three predicates
+// directly from #platform/string.js (no forwarding module) and must never spell
+// the check.
 //
 // A second inline `typeof x === "string"` expression would let the answers
 // drift. This guard fails on any raw copy anywhere in foliplus/js. The only
@@ -28,7 +29,8 @@ import { describe, expect, it } from "vitest";
 
 const JS_ROOT = resolve(process.cwd(), "foliplus", "js");
 const CANONICAL = "platform/string.ts";
-const SHELL = "core/value/string.ts";
+const VALUE_BARREL = "core/value/index.ts";
+const REMOVED_SHELL = "core/value/string.ts";
 const PREDICATES = ["isString", "isNonEmptyString", "isNonBlankString"];
 
 const sources = (): Record<string, string> => {
@@ -82,8 +84,8 @@ const ALLOWED: Readonly<Record<string, string>> = {};
 
 /** The stems that spell a raw check: the canonical module is excluded (it is
  *  the gate itself); every allowlisted stem is excluded by its reason. The
- *  re-export shell is deliberately NOT excluded — it must stay free of the
- *  raw check, and if one is reintroduced there this guard reports it. */
+ *  value barrel is deliberately NOT excluded — it must stay free of the raw
+ *  check, and if one is reintroduced there this guard reports it. */
 const offendersOf = (files: Readonly<Record<string, string>>): string[] =>
   Object.keys(files)
     .filter(stem => stem !== CANONICAL && !(stem in ALLOWED))
@@ -99,7 +101,8 @@ describe("typeof-string single source", () => {
     // empty nor made vacuous by the owner being excluded.
     expect(stems.length).toBeGreaterThan(300);
     expect(stems).toContain(CANONICAL);
-    expect(stems).toContain(SHELL);
+    expect(stems).toContain(VALUE_BARREL);
+    expect(stems).not.toContain(REMOVED_SHELL);
     expect(stems).toContain("core/layer/intent.ts");
     expect(stems).toContain("control/LayerControl/declared/fill.ts");
     expect(stems).toContain("core/geocode/normalizer.ts");
@@ -123,14 +126,18 @@ describe("typeof-string single source", () => {
     expect(stale).toEqual([]);
   });
 
-  it("keeps core/value/string a thin re-export shell with no raw check", () => {
-    // The core-facing name must forward the three predicates and never spell
-    // the check itself; the single implementation stays in platform/string.
-    expect(stringChecks(files[SHELL]!)).toBe(0);
+  it("re-exports the gate from core/value/index directly from platform", () => {
+    // The core-facing barrel must forward the three predicates straight from
+    // platform/string and never spell the check itself; the single
+    // implementation stays in platform/string, and no forwarding module returns.
+    expect(files[VALUE_BARREL]).toBeDefined();
+    expect(stringChecks(files[VALUE_BARREL]!)).toBe(0);
     for (const name of PREDICATES) {
-      expect(files[SHELL]).toContain(name);
+      expect(files[VALUE_BARREL]).toContain(name);
     }
-    expect(files[SHELL]).toContain("#platform/string.js");
+    expect(files[VALUE_BARREL]).toContain('from "#platform/string.js"');
+    expect(files[VALUE_BARREL]).not.toContain("./string.js");
+    expect(files[REMOVED_SHELL]).toBeUndefined();
     expect(files[CANONICAL]).toContain('typeof value === "string"');
   });
 

@@ -14,11 +14,11 @@ import { createListbox } from "../listbox/listbox.js";
 import { applyTriggerA11y } from "../listbox/optionRow.js";
 import { publishScrollbarLane } from "../listbox/scrollbarLane.js";
 import { writeSelectValue } from "../listbox/selectSync.js";
-import { clamp } from "../math.js";
 import type { SchemePicker } from "../type.js";
 import { renderColorBar } from "./schemePickerColorBar.js";
 import { dom } from "#platform/dom.js";
 import { createLogger } from "#platform/log.js";
+import { clamp } from "#platform/math.js";
 
 // Thrown messages carry the same `[schemePicker]` prefix as every other
 // foliplus diagnostic (shared modules name themselves, not a CONFIG component).

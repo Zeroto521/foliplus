@@ -14,7 +14,7 @@
 // Storage is a WeakMap keyed by the canvas element: the opacity executor
 // (LayerControl apply) writes the value, drawers read it at paint time. No
 // drawer-private copy of "what is the layer opacity".
-import { clamp } from "#ui/index.js";
+import { clamp } from "#platform/math.js";
 
 /** layerAlpha per canvas element. Default when absent is 1 (fully opaque). */
 const layerAlphas = new WeakMap<HTMLCanvasElement, number>();

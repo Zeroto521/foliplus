@@ -100,12 +100,12 @@ import { isHexColor, normalizeHexColor, parseColorAlpha } from "#platform/color.
 import { dom } from "#platform/dom.js";
 import { withUnit } from "#platform/format.js";
 import { dropdownSurface } from "#platform/fullscreen.js";
+import { clamp } from "#platform/math.js";
 import {
   BORDER_WEIGHT,
   PANEL_CLASS,
   bindLiveColor,
   bindLiveNumber,
-  clamp,
   colorInput,
   createSchemePicker,
   inlineControls,

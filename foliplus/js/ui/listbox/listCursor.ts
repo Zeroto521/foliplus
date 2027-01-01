@@ -15,10 +15,10 @@
  * generated for `aria-activedescendant`.
  */
 import { KEY } from "../key.js";
-import { clamp } from "../math.js";
 import { paintOptionRowContract, paintOptionRowSelected } from "./optionRow.js";
 import { ensureActiveVisible } from "./scrollIntoView.js";
 import { keyOwner, nativeConsumesKey } from "#platform/inputOwnership.js";
+import { clamp } from "#platform/math.js";
 
 type ListCursorMode = "roving" | "active-descendant";
 type ListCursorRoles = {

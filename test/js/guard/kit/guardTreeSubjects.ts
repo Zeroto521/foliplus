@@ -216,7 +216,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "effect-handler-table":
     "the apply side-effect handlers stay in one static, ordered table; apply.ts never calls a port directly or resolves twice",
   "clamp-single-source":
-    "the clamp composite (Math.max/min wrapping the opposite Math.min/max) has one home in ui/math clamp, re-exported from the ui barrel; any raw composite anywhere in foliplus/js is RED except the exact allowlist (platform/color.ts tier rule, core/layer/resolve/dimension/zoomRange.ts dynamic bounds, PR #2690 write-scope originalColor)",
+    "the clamp composite (Math.max/min wrapping the opposite Math.min/max) has one home in platform/math clamp; any raw composite anywhere in foliplus/js is RED except the exact allowlist (core/layer/resolve/dimension/zoomRange.ts dynamic bounds, PR #2690 write-scope originalColor)",
   "finite-predicate-single-source":
     "the finite-number gate (typeof number && Number.isFinite) has one definition in core/value/finite; no second copy or local binding anywhere in foliplus/js except the exact tier-blocked allowlist (ui/slider/index.ts), every consumer imports it",
   "file-header":
@@ -288,7 +288,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "typeof-object-single-source":
     'the typeof-object check has one home in platform/object (isObjectLike for a non-null object, asObject for a plain record); a raw `typeof x === "object"` anywhere in foliplus/js is a second answer and is RED, except the exact PR #2690 write-scope allowlist (core/persistence/record.ts, core/persistence/kernel.ts, core/layer/runtime/filterRuntime.ts)',
   "typeof-string-single-source":
-    'the typeof-string gate has one implementation in platform/string (isString / isNonEmptyString / isNonBlankString); core/value/string is a thin re-export shell; a raw `typeof x === "string"` anywhere in foliplus/js is a second answer and is RED, with a zero allowlist',
+    'the typeof-string gate has one implementation in platform/string (isString / isNonEmptyString / isNonBlankString), re-exported directly by core/value/index; a raw `typeof x === "string"` anywhere in foliplus/js is a second answer and is RED, with a zero allowlist',
   "selected-class-guard": "the selected-class spelling has one owner per widget",
   "select-write-single-source":
     "programmatic select writes and change dispatch go through one ui helper, never a hand-rolled copy in a control",
