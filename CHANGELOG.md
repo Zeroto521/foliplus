@@ -235,7 +235,7 @@
 - `platform/storage`: deleting a persisted record is `deleteRecord` instead of `removeRecord`, so the verb matches the lifecycle vocabulary (`delete` = the user's persisted data is removed) (**Breaking** for custom inline controls that called `removeRecord`; the behaviour, the key scoping and the boolean result are unchanged) ([#2632](https://github.com/Zeroto521/foliplus/pull/2632))
 - `core/controlIdentity`: the handle `registerOwner` returns releases its registration with `dispose()` instead of `release()`, so one lifecycle vocabulary covers a handle everywhere (**Breaking** for code that called `OwnerHandle.release()`; the handle shape is otherwise unchanged and disposal stays idempotent) ([#2632](https://github.com/Zeroto521/foliplus/pull/2632))
 - `core/lifecycle`: the mixed-build compatibility guard reads the runtime's `runtimeFingerprint` field again, so a component bundle built against a different shared runtime reports the mismatch once through `console.warn` and the diagnostic hook instead of silently returning on the field name that #2632 renamed ([#2686](https://github.com/Zeroto521/foliplus/pull/2686))
-- `LayerControl`: resetting a layer's filter releases its generic filter host and the next model read re-registers it, so the filter panel and row view recover their fields, `isFiltered` state and counts instead of staying empty ([#2690](https://github.com/Zeroto521/foliplus/pull/2690))
+- `LayerControl`: resetting a layer's filter disposes of its generic filter host and the next model read re-registers it, so the filter panel and row view recover their fields, `isFiltered` state and counts instead of staying empty ([#2690](https://github.com/Zeroto521/foliplus/pull/2690))
 
 ## [v0.4.1] (2026-10-18)
 

@@ -71,7 +71,7 @@ type FilterHostDeps = FilterHostState & FilterHostPorts;
 type FilterHost = {
   ensureHost(id: string): void;
   disposeHost(id: string): void;
-  /** Release every generic host this control registered (teardown). */
+  /** Dispose of every generic host this control registered (teardown). */
   disposeHosts(): void;
   hasFields(id: string): boolean;
   dimensions(id: string): FilterDimension[];
@@ -83,10 +83,10 @@ type FilterHost = {
 };
 
 /** One layer's cached generic host: the stable object the store compares on
- *  idempotent re-registration, plus the latest release the store returned. */
+ *  idempotent re-registration, plus the latest disposer the store returned. */
 type HostRegistration = {
   readonly host: FilterSourceHost;
-  release: () => void;
+  dispose: () => void;
 };
 
 const createFilterHost = (deps: FilterHostDeps): FilterHost => {
@@ -231,7 +231,7 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
     );
   };
 
-  /** One stable host object per layer id plus its latest release. The store
+  /** One stable host object per layer id plus its latest disposer. The store
    *  owns whether a host is registered (its `hasHost` is the only authority);
    *  this map never answers that question. It exists so an idempotent
    *  re-registration hands back the same host object the store compares on,
@@ -253,16 +253,16 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
 
   /** Ensure the layer's generic host is registered in the store. The store
    *  answers an idempotent registration with its existing disposer; after a
-   *  whole-layer reset released it, the same host object registers again and
+   *  whole-layer reset disposed of it, the same host object registers again and
    *  a fresh disposer comes back. Never short-circuit on a local flag: that
    *  flag would be a second authority that the reset does not update. */
   const ensureHost = (id: string): void => {
     let cached = hostRegistrations.get(id);
     if (cached === undefined) {
-      cached = { host: createGenericHost(id), release: () => undefined };
+      cached = { host: createGenericHost(id), dispose: () => undefined };
       hostRegistrations.set(id, cached);
     }
-    cached.release = deps.layerApiOf().registerFilterHost(
+    cached.dispose = deps.layerApiOf().registerFilterHost(
       // This control is the first-party owner of the reserved generic slot.
       builtinFilterHostRegistration({
         layerId: id,
@@ -273,14 +273,14 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
     );
   };
 
-  /** Release one layer's generic host. A deleted layer's id may be registered
+  /** Dispose of one layer's generic host. A deleted layer's id may be registered
    *  again (component-owned ids stay registerable), and a leftover host would
    *  make `registerFilterHost` refuse the fresh registration. */
   const disposeHost = (id: string): void => {
     const cached = hostRegistrations.get(id);
     if (cached === undefined) return;
     hostRegistrations.delete(id);
-    cached.release();
+    cached.dispose();
   };
 
   /** The store outlives the control: drop the generic hosts so a recreated
@@ -289,7 +289,7 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
   const disposeHosts = (): void => {
     const cached = [...hostRegistrations.values()];
     hostRegistrations.clear();
-    for (const entry of cached) entry.release();
+    for (const entry of cached) entry.dispose();
   };
 
   /** The committed write funnel: the store owns normalize/persist/invalidate/

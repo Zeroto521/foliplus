@@ -163,7 +163,7 @@ describe("LayerControl persistence — absent live rows never revive stale field
     expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
   });
 
-  it('clearPersisted("all") releases the generic host and the next ensure re-registers it', () => {
+  it('clearPersisted("all") disposes of the generic host and the next ensure re-registers it', () => {
     installLeafletGlobals();
     const leaf = new window.L.Polygon();
     leaf.feature = { properties: { score: 3 } };
@@ -181,7 +181,7 @@ describe("LayerControl persistence — absent live rows never revive stale field
     expect(manager.getFilterValue("p1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
 
     // clearPersisted("all") dispatches a whole-layer FILTER_RESET, which
-    // releases every host of the layer in the store (not just deleteLayer).
+    // disposes of every host of the layer in the store (not just deleteLayer).
     expect(manager.clearPersisted("p1", "all")).toBe(true);
 
     // A stale local "already registered" flag would make ensureHost a no-op

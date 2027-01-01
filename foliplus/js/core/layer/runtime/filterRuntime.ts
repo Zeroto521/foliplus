@@ -428,7 +428,7 @@ type LayerFilterFace = Pick<
   | "hasFilterState"
   | "hasLayerState"
 > & {
-  /** Whole-layer reset: release every host registration and clear the
+  /** Whole-layer reset: dispose of every host registration and clear the
    *  declarations and stored intents of one layer. Returns whether owned or
    *  declared state existed (a bare host is not state). */
   resetLayer(layerId: string): boolean;

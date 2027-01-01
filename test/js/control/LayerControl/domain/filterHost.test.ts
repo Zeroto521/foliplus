@@ -108,20 +108,20 @@ describe("createFilterHost — explicit deps, one funnel", () => {
     const { deps, api } = makeDeps();
     const host = createFilterHost(deps);
     host.ensureHost("a");
-    const firstRelease = api.registerFilterHost.mock.results[0]?.value as ReturnType<
+    const firstDisposer = api.registerFilterHost.mock.results[0]?.value as ReturnType<
       typeof vi.fn
     >;
     host.disposeHost("a");
-    expect(firstRelease).toHaveBeenCalledTimes(1);
+    expect(firstDisposer).toHaveBeenCalledTimes(1);
     host.disposeHost("a");
-    expect(firstRelease).toHaveBeenCalledTimes(1);
+    expect(firstDisposer).toHaveBeenCalledTimes(1);
     host.ensureHost("a");
     expect(api.registerFilterHost).toHaveBeenCalledTimes(2);
   });
 
-  it("re-registers after the store releases the layer's host on a whole-layer reset", () => {
+  it("re-registers after the store disposes of the layer's host on a whole-layer reset", () => {
     // The store owns whether a host is registered. A whole-layer reset (the
-    // path clearPersisted("all") and a bare FILTER_RESET take) releases it, so
+    // path clearPersisted("all") and a bare FILTER_RESET take) disposes of it, so
     // a local "already registered" flag must not short-circuit the next
     // ensureHost. Drive the real per-map filter face through the public barrel.
     const map = asDouble<L.Map>({ foliplus: {} });
@@ -142,7 +142,7 @@ describe("createFilterHost — explicit deps, one funnel", () => {
     expect(face.getFilterModel("a", FILTER_SOURCE.GENERIC)).not.toBeNull();
     const firstHost = register.mock.calls[0]![0].host;
 
-    // Whole-layer reset: releases every host registration of the layer.
+    // Whole-layer reset: disposes of every host registration of the layer.
     face.resetLayer("a");
     expect(face.getFilterModel("a", FILTER_SOURCE.GENERIC)).toBeNull();
 
