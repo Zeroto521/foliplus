@@ -2,7 +2,7 @@
 // Tile-coordinate maths and the concurrent tile draw pass.
 // Moved from renderer.ts — calcTiles, tilePositions, renderTileLayer.
 import * as CONST from "../const.js";
-import type { RenderCtx, TileDesc, TileLoadStats } from "../type.js";
+import type { RenderContext, TileDesc, TileLoadStats } from "../type.js";
 import { isVisible, loadImageBitmap } from "../util.js";
 
 /** Calculate tile coordinates covering geo bounds at a given zoom. */
@@ -83,7 +83,11 @@ const calcTiles = (
  * map, so the denominator is the same set the drawing pass iterates even
  * though it runs a frame later.
  */
-const tilePositions = (map: L.Map, rc: RenderCtx, tiles: TileDesc[]): TileDesc[] => {
+const tilePositions = (
+  map: L.Map,
+  rc: RenderContext,
+  tiles: TileDesc[],
+): TileDesc[] => {
   const { rect, scale, contRect, cw, ch } = rc;
   const zoom = map.getZoom();
   const crs = map.options.crs ?? L.CRS.EPSG3857;
@@ -118,7 +122,7 @@ const tilePositions = (map: L.Map, rc: RenderCtx, tiles: TileDesc[]): TileDesc[]
  *  still missing from the picture, which is what the bar is for. */
 const renderTileLayer = async (
   tileFailures: TileLoadStats[],
-  rc: RenderCtx,
+  rc: RenderContext,
   visibleTiles: TileDesc[],
   opacity: number,
   onProgress?: (tilesDrawn: number) => void,

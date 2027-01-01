@@ -11,12 +11,12 @@ import { disposeHistory, flushHistory } from "./history.js";
 import { removeOwnedLayers } from "./owned.js";
 import { removePanel } from "./panel.js";
 import { retireRequests } from "./request.js";
-import type { SearchControlCtx } from "./util.js";
+import type { SearchControlContext } from "./util.js";
 import type { Debounced } from "#platform/debounce.js";
 import { finalize } from "#platform/finalize.js";
 
 /** The control fields teardown touches beyond the logic-level state. */
-type DestroyableControl = SearchControlCtx & {
+type DestroyableControl = SearchControlContext & {
   /** Absent when buildDom() died before the buttons were created. */
   modeBtn?: HTMLElement;
   clearBtn?: HTMLElement;

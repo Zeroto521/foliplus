@@ -19,7 +19,7 @@ import {
   searchAddress,
   searchCoord,
 } from "#control/SearchControl/logic/search.js";
-import type { SearchControlCtx } from "#control/SearchControl/logic/util.js";
+import type { SearchControlContext } from "#control/SearchControl/logic/util.js";
 
 // Module-level code captured window.foliplus and window.map from setup.js.
 // Use vi.spyOn to track calls on those already-setup mocks.
@@ -56,9 +56,9 @@ const inpWithValue = (value: string): HTMLInputElement => {
   inp.value = value;
   return inp;
 };
-const makeFixture = <E extends Partial<SearchControlCtx>>(
+const makeFixture = <E extends Partial<SearchControlContext>>(
   extra: E = {} as E,
-): SearchControlCtx & E =>
+): SearchControlContext & E =>
   ({
     ...ctx(),
     mode: MODE.ADDR,
@@ -73,7 +73,7 @@ const makeFixture = <E extends Partial<SearchControlCtx>>(
       getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
     },
     ...extra,
-  }) as SearchControlCtx & E;
+  }) as SearchControlContext & E;
 
 // A panel element already in the document — the fixture's default `panelWrap: null`
 // means every one of these asserts the panel was removed, not that it never existed.
@@ -1618,9 +1618,9 @@ describe("searchAddress request lifecycle", () => {
     return pending;
   };
 
-  const addressCtrl = <E extends Partial<SearchControlCtx>>(
+  const addressCtrl = <E extends Partial<SearchControlContext>>(
     extra: E = {} as E,
-  ): SearchControlCtx & E =>
+  ): SearchControlContext & E =>
     ({
       ...ctx(),
       inp: inpWithValue("B"),
@@ -1628,7 +1628,7 @@ describe("searchAddress request lifecycle", () => {
       delIcon: null,
       searchHistory: [],
       ...extra,
-    }) as SearchControlCtx & E;
+    }) as SearchControlContext & E;
 
   it("ignores a late result for a superseded query", async () => {
     const pending = deferredGeocode();

@@ -10,7 +10,7 @@ import {
 import type { ResultItem, SearchHistoryEntry, SearchType } from "../type.js";
 import { ownLayer } from "./owned.js";
 import { attachSearchDelIcon, removePanel, renderResults } from "./panel.js";
-import type { SearchControlCtx } from "./util.js";
+import type { SearchControlContext } from "./util.js";
 import { fromWgs84 } from "#core/geo/index.js";
 import { createLocationMarker } from "#core/leaflet/index.js";
 import { guardBlocked } from "#core/lifecycle/index.js";
@@ -22,15 +22,18 @@ let historyRecord: SearchHistoryRecord | null = null;
 
 /** Open on first use: loadHistory runs from the control's initState, before
  *  any save, and a unit caller may save first. */
-const recordOf = (ctrl: SearchControlCtx): SearchHistoryRecord => {
+const recordOf = (ctrl: SearchControlContext): SearchHistoryRecord => {
   historyRecord ??= openSearchHistoryRecord(map, ctrl.config.name);
   return historyRecord;
 };
 
-const loadHistory = (ctrl: SearchControlCtx): SearchHistoryEntry[] =>
+const loadHistory = (ctrl: SearchControlContext): SearchHistoryEntry[] =>
   recordOf(ctrl).read();
 
-const saveHistory = (ctrl: SearchControlCtx, entries: SearchHistoryEntry[]): void => {
+const saveHistory = (
+  ctrl: SearchControlContext,
+  entries: SearchHistoryEntry[],
+): void => {
   recordOf(ctrl).write(entries);
 };
 
@@ -50,7 +53,10 @@ const disposeHistory = (): void => {
 };
 // ── Search History CRUD ──────────────────────────────────────────
 
-const addHistoryEntry = (ctrl: SearchControlCtx, entry: SearchHistoryEntry): void => {
+const addHistoryEntry = (
+  ctrl: SearchControlContext,
+  entry: SearchHistoryEntry,
+): void => {
   const updated = mergeHistoryEntries([entry, ...ctrl.searchHistory]).slice(
     0,
     HISTORY.MAX_ENTRIES,
@@ -60,7 +66,7 @@ const addHistoryEntry = (ctrl: SearchControlCtx, entry: SearchHistoryEntry): voi
 };
 
 const recordHistorySearch = (
-  ctrl: SearchControlCtx,
+  ctrl: SearchControlContext,
   query: string,
   type: SearchType,
   coordDisplay: string,
@@ -82,7 +88,7 @@ const recordHistorySearch = (
 
 // ── Suggestions / History Panel ──────────────────────────────────
 
-const renderHistory = (ctrl: SearchControlCtx, mode: SearchType) => {
+const renderHistory = (ctrl: SearchControlContext, mode: SearchType) => {
   const entries = ctrl.searchHistory;
   const targetType = mode === MODE.ADDR ? MODE.ADDR : MODE.COORD;
   if (entries.length === 0 || !entries.some(e => e.type === targetType)) {

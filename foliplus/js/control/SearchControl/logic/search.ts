@@ -12,7 +12,7 @@ import {
   renderResults,
 } from "./panel.js";
 import { REQUEST_PATH, beginRequest, isRequestCurrent } from "./request.js";
-import { type SearchControlCtx, parseCoord } from "./util.js";
+import { type SearchControlContext, parseCoord } from "./util.js";
 import { fromWgs84, toWgs84 } from "#core/geo/index.js";
 import {
   type CustomProvider,
@@ -62,7 +62,7 @@ const providerArgs = (
  * @param {Object} ctrl - SearchControl instance
  * @param {string} raw - User input (e.g. "121.47,31.23")
  */
-const searchCoord = (ctrl: SearchControlCtx, raw: string) => {
+const searchCoord = (ctrl: SearchControlContext, raw: string) => {
   if (guardBlocked(map, ctrl.config.name, ctrl.translate("blocked"))) return;
   const parsed = parseCoord(raw);
   if (!parsed) {
@@ -133,7 +133,7 @@ const searchCoord = (ctrl: SearchControlCtx, raw: string) => {
  * @param {Object} ctrl - SearchControl instance
  * @param {string} query - Address query string
  */
-const searchAddress = (ctrl: SearchControlCtx, query: string) => {
+const searchAddress = (ctrl: SearchControlContext, query: string) => {
   if (guardBlocked(map, ctrl.config.name, ctrl.translate("blocked"))) return;
   if (ctrl.isDisposed) return;
   // foliplus.geocode handles caching (CRS-aware), timeout, and CRS conversion internally.
@@ -188,7 +188,7 @@ const searchAddress = (ctrl: SearchControlCtx, query: string) => {
 // ── Suggestions / History Panel ──────────────────────────────────
 
 const renderAddressResult = (
-  ctrl: SearchControlCtx,
+  ctrl: SearchControlContext,
   result: { lat: number; lng: number; displayName: string },
 ): boolean => {
   // The panel can stay open while another control holds a mode, so a picked
@@ -229,7 +229,7 @@ const renderAddressResult = (
 };
 
 const renderSuggestions = (
-  ctrl: SearchControlCtx,
+  ctrl: SearchControlContext,
   results: SuggestItem[],
   query: string,
 ) => {
@@ -284,10 +284,10 @@ const renderSuggestions = (
  * live input. Shared by the cache-hit path and the render-time drop so the two
  * cannot drift; trimming keeps both in sync with the input listener.
  */
-const compareWithInput = (ctrl: SearchControlCtx, query: string): boolean =>
+const compareWithInput = (ctrl: SearchControlContext, query: string): boolean =>
   query === ctrl.inp.value.trim();
 
-const fetchSuggestions = (ctrl: SearchControlCtx, query: string) => {
+const fetchSuggestions = (ctrl: SearchControlContext, query: string) => {
   if (guardBlocked(map, ctrl.config.name, ctrl.translate("blocked"))) return;
   if (ctrl.isDisposed) return;
 
@@ -418,14 +418,14 @@ const fetchSuggestions = (ctrl: SearchControlCtx, query: string) => {
   void suggestRequest.catch(() => undefined);
 };
 
-const initDebouncedFetch = (ctrl: SearchControlCtx) => {
+const initDebouncedFetch = (ctrl: SearchControlContext) => {
   ctrl.debouncedFetch = debounce(
     () => fetchSuggestions(ctrl, ctrl.inp.value.trim()),
     AUTOCOMPLETE.DEBOUNCE_MS,
   );
 };
 
-const buildSearchUrl = (ctrl: SearchControlCtx, q: string, limit: number) => {
+const buildSearchUrl = (ctrl: SearchControlContext, q: string, limit: number) => {
   const center = map.getCenter();
   // Providers expect WGS84 bias coordinates — convert from the map CRS.
   const wgs = toWgs84(map, center.lng, center.lat);

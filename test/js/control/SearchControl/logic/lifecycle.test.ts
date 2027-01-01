@@ -12,7 +12,7 @@ import {
   searchAddress,
   searchCoord,
 } from "#control/SearchControl/logic/search.js";
-import type { SearchControlCtx } from "#control/SearchControl/logic/util.js";
+import type { SearchControlContext } from "#control/SearchControl/logic/util.js";
 
 /** A control with the fields teardown and both request paths touch. */
 const inpWithValue = (value: string): HTMLInputElement => {
@@ -20,9 +20,9 @@ const inpWithValue = (value: string): HTMLInputElement => {
   inp.value = value;
   return inp;
 };
-const makeControl = <E extends Partial<SearchControlCtx>>(
+const makeControl = <E extends Partial<SearchControlContext>>(
   extra: E = {} as E,
-): SearchControlCtx & E => {
+): SearchControlContext & E => {
   const modeBtn = document.createElement("button");
   const clearBtn = document.createElement("button");
   const marker = { kind: "marker" };
@@ -56,7 +56,7 @@ const makeControl = <E extends Partial<SearchControlCtx>>(
       getBoundingClientRect: () => ({ left: 0, bottom: 50, width: 100 }),
     },
     ...extra,
-  } as SearchControlCtx & E;
+  } as SearchControlContext & E;
 };
 
 beforeEach(() => {
@@ -123,7 +123,7 @@ describe("destroyControl — owned resources", () => {
         repin: () => {},
         destroy: () => {},
         surface: document.createElement("div"),
-      } as SearchControlCtx["panelFloating"],
+      } as SearchControlContext["panelFloating"],
     });
     const { marker, delIcon } = ctrl;
 

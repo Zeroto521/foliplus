@@ -3,14 +3,14 @@
 // the canvases living inside a pane.
 // Moved from renderer.ts — renderCanvasElement, renderPaneCanvas.
 import * as CONST from "../const.js";
-import type { RenderCtx } from "../type.js";
+import type { RenderContext } from "../type.js";
 import { isExportExcluded, isVisible, loadImage } from "../util.js";
 import { effectiveOpacity, withAlpha } from "./util.js";
 
 /** Render a standalone canvas element (e.g. HeatmapControl). */
 const renderCanvasElement = async (
   container: HTMLElement,
-  rc: RenderCtx,
+  rc: RenderContext,
   ce: HTMLCanvasElement,
 ): Promise<void> => {
   const { ctx, rect, scale, contRect, cw, ch } = rc;
@@ -47,7 +47,7 @@ const renderCanvasElement = async (
  *  rather than an active consumer. */
 const renderPaneCanvas = async (
   container: HTMLElement,
-  rc: RenderCtx,
+  rc: RenderContext,
   pane: HTMLElement,
   selector: string = CONST.SEL.CANVAS,
 ): Promise<number> => {
@@ -140,7 +140,7 @@ type PaneSnapshot = {
 
 const snapshotPaneCanvases = (
   container: HTMLElement,
-  rc: RenderCtx,
+  rc: RenderContext,
   pane: HTMLElement,
   selector: string = CONST.SEL.CANVAS,
 ): PaneSnapshot => {
@@ -184,7 +184,7 @@ const snapshotPaneCanvases = (
  *  the pixels captured when the export started, so a refresh that happened in
  *  the async window cannot blank the labels. */
 const renderCanvasSnapshot = async (
-  rc: RenderCtx,
+  rc: RenderContext,
   snap: CanvasSnapshot,
 ): Promise<void> => {
   let img: HTMLImageElement | null = null;

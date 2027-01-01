@@ -11,16 +11,16 @@ import { Cache } from "#platform/cache.js";
 import { createTimers } from "#platform/timer.js";
 import { MODE } from "#control/SearchControl/const.js";
 import { fetchSuggestions } from "#control/SearchControl/logic/search.js";
-import type { SearchControlCtx } from "#control/SearchControl/logic/util.js";
+import type { SearchControlContext } from "#control/SearchControl/logic/util.js";
 
 beforeEach(() => {
   // Reset the default identity's request clock so a prior test never throttles.
   markRequest(resolveProvider().id, 0);
 });
 
-const makeFixture = <E extends Partial<SearchControlCtx>>(
+const makeFixture = <E extends Partial<SearchControlContext>>(
   extra: E = {} as E,
-): SearchControlCtx & E =>
+): SearchControlContext & E =>
   ({
     ...ctx(),
     mode: MODE.ADDR,
@@ -36,7 +36,7 @@ const makeFixture = <E extends Partial<SearchControlCtx>>(
     },
     inp: { value: "abc" },
     ...extra,
-  }) as SearchControlCtx & E;
+  }) as SearchControlContext & E;
 
 /** A panel already in the document, so a removal is observable. */
 const attachedPanel = () => {

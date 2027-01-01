@@ -14,7 +14,7 @@ import {
   renderMarkers,
   renderRemaining,
 } from "#control/ExportControl/renderer/marker.js";
-import type { RenderCtx } from "#control/ExportControl/type.js";
+import type { RenderContext } from "#control/ExportControl/type.js";
 import * as UTIL from "#control/ExportControl/util.js";
 
 vi.mock("#control/ExportControl/util.js", async () => {
@@ -622,7 +622,7 @@ describe("renderRemaining — painted backgrounds and asset failures", () => {
       borderRadius: "0px",
     });
     try {
-      const rc = positionedRC(1000, 1000, ctx) as RenderCtx;
+      const rc = positionedRC(1000, 1000, ctx) as RenderContext;
       rc.paintedBackgrounds = new WeakSet<HTMLElement>([root]);
       await renderRemaining(makeRenderer().container, rc, [root]);
       expect(ctx.fillRect).not.toHaveBeenCalled();
@@ -637,7 +637,7 @@ describe("renderRemaining — painted backgrounds and asset failures", () => {
     img.src = "https://example.test/icon.png";
     boxOf(img, 10, 10, 24, 24);
     vi.spyOn(UTIL, "loadImage").mockRejectedValue(new Error("network down"));
-    const rc = positionedRC(1000, 1000, ctx) as RenderCtx;
+    const rc = positionedRC(1000, 1000, ctx) as RenderContext;
 
     await renderRemaining(makeRenderer().container, rc, [img]);
 
@@ -656,7 +656,7 @@ describe("renderRemaining — painted backgrounds and asset failures", () => {
     svg.appendChild(document.createElementNS(CONST.SVG_NS, "path"));
     root.appendChild(svg);
     vi.spyOn(UTIL, "loadImage").mockRejectedValue("decode failed");
-    const rc = positionedRC(1000, 1000, ctx) as RenderCtx;
+    const rc = positionedRC(1000, 1000, ctx) as RenderContext;
 
     await renderRemaining(makeRenderer().container, rc, [root]);
 

@@ -10,7 +10,7 @@
 import { CLASSES } from "../const.js";
 import type { ResultItem } from "../type.js";
 import { ownLayer, removeMarkerLayers } from "./owned.js";
-import type { SearchControlCtx } from "./util.js";
+import type { SearchControlContext } from "./util.js";
 import { DEL_ICON_MARKER_ANCHOR, mountDelIcon } from "#core/leaflet/index.js";
 import { cssVar } from "#platform/cssvar.js";
 import { dom } from "#platform/dom.js";
@@ -27,7 +27,7 @@ import {
 // listCursor lives on SearchControl but not on SearchControlState; panel.ts
 // only touches it at panel-lifecycle boundaries (destroy on teardown, refresh
 // after a re-render), so both methods must be present.
-type CursorAware = SearchControlCtx & {
+type CursorAware = SearchControlContext & {
   listCursor?: { destroy: () => void; refresh: () => void } | null;
 };
 
@@ -36,7 +36,10 @@ type CursorAware = SearchControlCtx & {
  * The ✕ shows while the popup is open; clicking it removes the pin and
  * clears the search input, mirroring MeasureControl / LocateControl UX.
  */
-const attachSearchDelIcon = (ctrl: SearchControlCtx, latlng: L.LatLngExpression) => {
+const attachSearchDelIcon = (
+  ctrl: SearchControlContext,
+  latlng: L.LatLngExpression,
+) => {
   const clearSearch = () => {
     removeMarkerLayers(ctrl);
     ctrl.inp.value = "";
@@ -57,7 +60,7 @@ const attachSearchDelIcon = (ctrl: SearchControlCtx, latlng: L.LatLngExpression)
   );
 };
 
-const removePanel = (ctrl: SearchControlCtx) => {
+const removePanel = (ctrl: SearchControlContext) => {
   if (ctrl.panelFloating) {
     ctrl.panelFloating.dispose();
     ctrl.panelFloating = null;
@@ -73,7 +76,7 @@ const removePanel = (ctrl: SearchControlCtx) => {
   withCursor.listCursor = null;
 };
 
-const positionPanel = (ctrl: SearchControlCtx) => {
+const positionPanel = (ctrl: SearchControlContext) => {
   if (!ctrl.panelWrap) return;
   const panel = ctrl.panelWrap;
   // The result panel is position: fixed, so rects are already viewport-relative
@@ -108,7 +111,7 @@ const positionPanel = (ctrl: SearchControlCtx) => {
   publishScrollbarLane(panel);
 };
 
-const renderResults = (ctrl: SearchControlCtx, results: ResultItem[]) => {
+const renderResults = (ctrl: SearchControlContext, results: ResultItem[]) => {
   if (results.length === 0) {
     removePanel(ctrl);
     return;
