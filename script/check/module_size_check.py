@@ -21,6 +21,7 @@ Exit 1 lists every offender with its count.
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -28,7 +29,11 @@ _REPO_ROOT = Path(__file__).resolve().parents[2]
 PACKAGE_ROOT = _REPO_ROOT / "foliplus"
 
 # The documented threshold. It does not move to fit the code.
-LIMIT = 300
+# Single source: script/budget.json (moduleSize.controlCodeLines).
+_BUDGET = json.loads(
+    (_REPO_ROOT / "script" / "budget.json").read_text(encoding="utf-8")
+)
+LIMIT = _BUDGET["moduleSize"]["controlCodeLines"]
 
 
 def code_lines(path: Path) -> int:

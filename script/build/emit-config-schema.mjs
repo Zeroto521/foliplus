@@ -11,9 +11,9 @@
  *   - Per-control interfaces (`ConfigFullscreen`, `ConfigScale`, …)
  *     with that control's declared fields as required (per the schema's
  *     `optional` flag).
- *   - `ComponentConfig` — the flat merged interface for backward
- *     compatibility with the existing `global.d.ts` shape. All fields are
- *     optional except `name`, plus a `[key: string]: unknown` escape hatch.
+ *   - `ComponentConfig` — the flat merged interface over every control's
+ *     fields (`global.d.ts` imports it from here). All fields are optional
+ *     except `name`, plus a `[key: string]: unknown` escape hatch.
  *
  * The generated file is the single TS-side declaration surface for the CONFIG
  * contract. `global.d.ts` imports `ComponentConfig` from here instead of
@@ -72,67 +72,26 @@ const runMain = async (argv = process.argv.slice(2)) => {
 };
 
 // ── Type tag → TS type mapping ────────────────────────────────────────────
-// Kept in sync with foliplus/_config_schema/tag.py's ShapeTag enum (each
-// member's `ts` is its render) plus FOREIGN_TAGS.
-// Adding a new tag there without adding it here is caught by the
-// `unknown_tag` error below, which fails the build loudly.
+// The tag vocabulary is not hand-written here: it is the single source owned by
+// `foliplus/_config_schema/tag.py` and exported in the schema dump's `tags`
+// section. `readVocab` below extracts and validates it, and every render
+// function receives the tables it needs as a parameter:
+//
+//   - `tags.shapePrimitives` — the shape-leaf → TS-render table;
+//   - `tags.renders` — every ShapeTag member's value → its TS render;
+//   - `tags.foreignTags` — non-enum names (imported names and the inline
+//     `string | CustomProvider` union) that render as themselves;
+//   - `tags.imports` — name → module specifier for the import lines.
+//
+// A new tag, a changed render or a changed import is therefore a Python-side
+// edit that reaches the generator through the dump instead of drifting from a
+// JS mirror. An unknown FieldSpec.ts tag still fails loudly in renderType.
 //
 // Tags are TS type names: a tag that is a name renders as that name, so
 // `NumberStyle` → `NumberStyle` rather than `number_style` → `NumberStyle`.
 // The three primitives that are not names (`bool` → `boolean`, `any` →
 // `unknown`, `null` → `null`) stay spelled as their Python-side form.
 
-// A FieldSpec `ts` tag renders through RENDER_MAP alone: it is either a TS
-// primitive keyword (bool → boolean), an inline base-object construct
-// (object → Record<string, unknown>), an imported name (renders as itself),
-// or the special `string | CustomProvider` union. The old PRIMITIVES / OBJECTS
-// split was a JS-internal classification whose two renderType branches were
-// identical, so it is folded into a single RENDER_MAP membership check rather
-// than mirrored as a second table. RENDER_MAP itself is adjudicated to stay a
-// JS constant (2026-12-29 ruling: it was reworked in PR-JS and is kept).
-const RENDER_MAP = {
-  bool: "boolean",
-  number: "number",
-  string: "string",
-  null: "null",
-  any: "unknown",
-  object: "Record<string, unknown>",
-  object_string: "Record<string, string>",
-  object_nested: "Record<string, Record<string, string>>",
-  object_unknown: "Record<string, unknown>",
-  array_string: "string[]",
-  array_number: "number[]",
-  array_unknown: "unknown[]",
-  ControlPosition: "ControlPosition",
-  // Not a name: the SearchControl `provider` field is a union of a built-in
-  // provider id and a custom CustomProvider dict. Python has no alias to
-  // name that union, so the tag renders it inline. Kept out of IMPORTS and
-  // of the Python ↔ TS name check for exactly this reason.
-  "string | CustomProvider": "string | CustomProvider",
-};
-
-/** Names imported from other modules in the generated file. Mirrored by
- *  foliplus/_config_schema/tag.py's IMPORTS; the Python side checks that every
- *  tag which renders as a name appears here, so a rename on one side fails
- *  the dump instead of emitting an unimported type. `NormalizerSpec` is the
- *  recursive declarative-normalizer type owned by core/geocode/normalizer.ts;
- *  it is referenced as a shape leaf so `CustomProvider.normalize` stays typed
- *  without the generator having to inline a recursive union grammar. The
- *  import goes through the `#core/geocode` tier barrel, as the import-boundary
- *  guard requires for cross-tier core imports. */
-const IMPORTS = [
-  { name: "ControlPosition", from: "leaflet" },
-  { name: "CustomProvider", from: "#core/geocode/index.js" },
-  { name: "NormalizerSpec", from: "#core/geocode/index.js" },
-];
-
-/** The shape-leaf → TS-render table is not hand-written here: it is the single
- *  source owned by `foliplus/_config_schema/tag.py` and exported in the schema
- *  dump's `tags.shapePrimitives` field. `readVocab` below extracts it (and
- *  validates the dump's `tags` section), and every render function that needs
- *  it receives it as a parameter. A new leaf, a changed render or a changed
- *  leaf flag on the Python side therefore reaches the generator through the
- *  dump instead of drifting from a JS mirror. */
 const isShapePrimitive = (v, shapePrimitives) =>
   Object.prototype.hasOwnProperty.call(shapePrimitives, v);
 
@@ -213,9 +172,11 @@ const renderShape = (x, path = "", shapePrimitives) => {
       // this branch handles the mixed one, where a literal such as "equal"
       // sits beside null and cannot take the primitive path.
       if (x.includes("null")) {
-        return x.map(v => (v === "null" ? shapePrimitives.null : `"${v}"`)).join(" | ");
+        return x
+          .map(v => (v === "null" ? shapePrimitives.null : JSON.stringify(v)))
+          .join(" | ");
       }
-      return x.map(v => `"${v}"`).join(" | ");
+      return x.map(v => JSON.stringify(v)).join(" | ");
     }
     if (x.length !== 1) {
       throw new Error(
@@ -249,7 +210,7 @@ const renderShape = (x, path = "", shapePrimitives) => {
  * buildConfigSchema. This covers both shape-driven types (complex objects/
  * arrays) and union-driven types (literal unions like NumberStyle).
  */
-const renderType = field => {
+const renderType = (field, renders) => {
   let base;
   if (field.name) {
     base = field.name;
@@ -257,9 +218,9 @@ const renderType = field => {
     if (!field.values?.length) {
       throw new Error(`Field with ts='union' must have non-empty values`);
     }
-    base = field.values.map(v => `"${v}"`).join(" | ");
-  } else if (Object.prototype.hasOwnProperty.call(RENDER_MAP, field.ts)) {
-    base = RENDER_MAP[field.ts];
+    base = field.values.map(v => JSON.stringify(v)).join(" | ");
+  } else if (Object.prototype.hasOwnProperty.call(renders, field.ts)) {
+    base = renders[field.ts];
   } else {
     throw new Error(`Unknown FieldSpec.ts tag: ${JSON.stringify(field.ts)}`);
   }
@@ -277,21 +238,29 @@ const TRAILING_NOTE_MAX = 60;
 /** Format one field as one or two TS lines: a JSDoc block for a long or
  *  multi-line note, then the property line. A short single-line note is a
  *  trailing comment on the property line itself. */
-const formatField = (name, field, indent = "  ") => {
+const formatField = (name, field, renders, indent = "  ") => {
   const opt = field.optional ? "?" : "";
-  const type = renderType(field);
+  const type = renderType(field, renders);
   const line = `${indent}${name}${opt}: ${type};`;
   if (!field.note) return [line];
   if (field.note.length <= TRAILING_NOTE_MAX && !field.note.includes("\n")) {
     return [`${line} // ${field.note}`];
   }
-  return [`${indent}/** ${field.note.trim()} */`, line];
+  // A note containing `*/` would close the block comment early and break the
+  // generated syntax; escape the terminator so the note stays one comment.
+  const safeNote = field.note.trim().replaceAll("*/", "*\\/");
+  return [`${indent}/** ${safeNote} */`, line];
 };
 
 /** Emit a TS interface from a schema dict. Per-control interfaces extend
  *  ConfigCommon so a CONFIG literal carrying shared fields type-checks; shared
  *  and runtime-only interfaces are standalone. */
-const emitInterface = (name, schema, { extendsShared = false, indent = "" } = {}) => {
+const emitInterface = (
+  name,
+  schema,
+  renders,
+  { extendsShared = false, indent = "" } = {},
+) => {
   const head = extendsShared ? `${name} extends ConfigCommon` : name;
   // An empty interface (`interface X {}`) is a lint error — it admits any
   // non-nullish value. A schema with no fields is emitted as a never-keyed
@@ -301,7 +270,7 @@ const emitInterface = (name, schema, { extendsShared = false, indent = "" } = {}
   }
   const lines = [`${indent}interface ${head} {`];
   for (const [fieldName, field] of Object.entries(schema)) {
-    lines.push(...formatField(fieldName, field, `${indent}  `));
+    lines.push(...formatField(fieldName, field, renders, `${indent}  `));
   }
   lines.push(`${indent}}`);
   return lines;
@@ -321,7 +290,7 @@ const collectNamedTypes = (schema, shapePrimitives) => {
       const rendered = field.shape
         ? renderShape(field.shape, field.name, shapePrimitives)
         : field.ts === "union" && field.values
-          ? field.values.map(v => `"${v}"`).join(" | ")
+          ? field.values.map(v => JSON.stringify(v)).join(" | ")
           : null;
       if (rendered === null) {
         throw new Error(`alias ${field.name} is named but has no shape or union`);
@@ -342,15 +311,15 @@ const collectNamedTypes = (schema, shapePrimitives) => {
   return named;
 };
 
-/** Collect the IMPORTS names a schema actually references, so the generated
- *  file imports only what it uses (a static IMPORTS list would otherwise emit
+/** Collect the import names a schema actually references, so the generated
+ *  file imports only what it uses (a static import table would otherwise emit
  *  a type that no field references — e.g. NormalizerSpec once its only
  *  consumer became a core/geocode interface rather than a generated shape).
- *  The IMPORTS constant stays the full vocabulary for the Python ↔ TS mirror
- *  check; this filters only the emitted import lines. */
-const collectUsedImports = schema => {
+ *  The import table is `vocab.imports` (the dump's `tags.imports`, the full
+ *  vocabulary owned by tag.py); this filters only the emitted import lines. */
+const collectUsedImports = (schema, vocab) => {
   const used = new Set();
-  const importNames = new Set(IMPORTS.map(item => item.name));
+  const importNames = new Set(vocab.imports.map(item => item.name));
   const visitShape = node => {
     if (typeof node === "string") {
       if (importNames.has(node)) used.add(node);
@@ -380,38 +349,67 @@ const collectUsedImports = schema => {
   return used;
 };
 
-/** Extract the tag vocabulary a schema dump carries, validating its shape.
- *
- *  The dump's `tags` section is the Python single source (see
- *  `tag_vocabulary` in foliplus/_config_schema/tag.py). Only
- *  `tags.shapePrimitives` is consumed here: it is the shape-leaf → TS-render
- *  table. A dump missing the section, or carrying a malformed one, fails
- *  loudly here rather than emitting a type the generator guessed at — this is
- *  the drift guard between the Python source and the mjs consumption.
- */
-const readVocab = schema => {
-  const tags = schema?.tags;
-  const shapePrimitives = tags?.shapePrimitives;
-  if (
-    !tags ||
-    !shapePrimitives ||
-    typeof shapePrimitives !== "object" ||
-    Array.isArray(shapePrimitives)
-  ) {
+/** A `tags.<label>` table of string values, or a loud error naming the table.
+ *  `expected` describes the value type in the per-entry message. */
+const requireStringTable = (value, label, expected) => {
+  if (!isPlainObject(value)) {
     throw new Error(
-      "schema dump is missing a valid `tags.shapePrimitives` table (the tag vocabulary " +
+      `schema dump is missing a valid \`tags.${label}\` table (the tag vocabulary ` +
         "exported by foliplus._config_schema.tag_vocabulary). Regenerate the dump: " +
         "python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json",
     );
   }
-  for (const [leaf, ts] of Object.entries(shapePrimitives)) {
-    if (typeof ts !== "string") {
+  for (const [key, rendered] of Object.entries(value)) {
+    if (typeof rendered !== "string") {
       throw new Error(
-        `tags.shapePrimitives[${leaf}] is ${typeof ts}, expected a TS render string`,
+        `tags.${label}[${key}] is ${typeof rendered}, expected ${expected}`,
       );
     }
   }
-  return { shapePrimitives };
+  return value;
+};
+
+/** Extract the tag vocabulary a schema dump carries, validating its shape.
+ *
+ *  The dump's `tags` section is the Python single source (see
+ *  `tag_vocabulary` in foliplus/_config_schema/tag.py): `shapePrimitives` is
+ *  the shape-leaf → TS-render table, `renders` is every ShapeTag member's
+ *  render, `foreignTags` are the non-enum names that render as themselves, and
+ *  `imports` maps each imported type name to its module specifier. A dump
+ *  missing the section, or carrying a malformed one, fails loudly here rather
+ *  than emitting a type the generator guessed at — this is the drift guard
+ *  between the Python source and the mjs consumption. Returns the tables the
+ *  renderer needs: `shapePrimitives`, `renders` (foreign tags folded in as
+ *  themselves) and `imports` as a `{ name, from }` list.
+ */
+const readVocab = schema => {
+  const tags = schema?.tags;
+  const shapePrimitives = requireStringTable(
+    tags?.shapePrimitives,
+    "shapePrimitives",
+    "a TS render string",
+  );
+  const renders = requireStringTable(tags?.renders, "renders", "a TS render string");
+  const importsTable = requireStringTable(
+    tags?.imports,
+    "imports",
+    "a module specifier string",
+  );
+  const foreignTags = tags?.foreignTags;
+  if (!Array.isArray(foreignTags) || foreignTags.some(t => typeof t !== "string")) {
+    throw new Error(
+      "schema dump is missing a valid `tags.foreignTags` list (the tag vocabulary " +
+        "exported by foliplus._config_schema.tag_vocabulary). Regenerate the dump: " +
+        "python -m foliplus._config_schema --out foliplus/.build/js/config-schema.json",
+    );
+  }
+  // Foreign tags render as themselves (imported names and the inline
+  // `string | CustomProvider` union); fold them into the render table so
+  // renderType needs a single lookup.
+  const renderMap = { ...renders };
+  for (const name of foreignTags) renderMap[name] = name;
+  const imports = Object.entries(importsTable).map(([name, from]) => ({ name, from }));
+  return { shapePrimitives, renders: renderMap, imports };
 };
 
 /** Generate the config-schema.ts text for one parsed schema JSON object.
@@ -420,7 +418,7 @@ const readVocab = schema => {
  *  vocabulary extracted by readVocab (or, in tests, a matching fixture). */
 const buildConfigSchema = async (schema, fingerprint, vocab) => {
   const namedTypes = collectNamedTypes(schema, vocab.shapePrimitives);
-  const usedImports = collectUsedImports(schema);
+  const usedImports = collectUsedImports(schema, vocab);
 
   const lines = [
     "// config-schema — generated CONFIG schema types from the Python config-schema package",
@@ -437,7 +435,7 @@ const buildConfigSchema = async (schema, fingerprint, vocab) => {
   ];
 
   // Imports
-  for (const imp of IMPORTS) {
+  for (const imp of vocab.imports) {
     if (!usedImports.has(imp.name)) continue;
     lines.push(`import type { ${imp.name} } from "${imp.from}";`);
   }
@@ -462,13 +460,15 @@ const buildConfigSchema = async (schema, fingerprint, vocab) => {
   if (namedTypes.size > 0) lines.push("");
 
   // Shared interface
-  lines.push(...emitInterface("ConfigCommon", schema.common), "");
+  lines.push(...emitInterface("ConfigCommon", schema.common, vocab.renders), "");
 
   // Per-control interfaces
   for (const [controlName, controlSchema] of Object.entries(schema.controls)) {
     const interfaceName = `Config${controlName.replace("Control", "")}`;
     lines.push(
-      ...emitInterface(interfaceName, controlSchema, { extendsShared: true }),
+      ...emitInterface(interfaceName, controlSchema, vocab.renders, {
+        extendsShared: true,
+      }),
       "",
     );
   }
@@ -525,7 +525,7 @@ const buildConfigSchema = async (schema, fingerprint, vocab) => {
     // are optional (matching the existing global.d.ts contract).
     const effectiveOptional = name !== "name";
     const mergedField = { ...field, optional: effectiveOptional };
-    lines.push(...formatField(name, mergedField, "  "));
+    lines.push(...formatField(name, mergedField, vocab.renders, "  "));
   }
 
   lines.push("  /** Escape hatch for truly dynamic keys not in the schema. */");
@@ -684,8 +684,6 @@ export {
   readVocab,
   renderShape,
   runMain,
-  RENDER_MAP,
-  IMPORTS,
 };
 
 runCli(runMain, import.meta.url);

@@ -27,6 +27,7 @@
  * exit 0 otherwise.
  */
 import { isEntry } from "../args.mjs";
+import { BUDGETS } from "../budget.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
@@ -38,12 +39,12 @@ const repoRootPath = () => repoRoot(import.meta.url);
 const testRoot = () => path.join(repoRootPath(), "test", "js");
 
 /** The documented threshold. It does not move to fit the code. */
-const TEST_LIMIT = 1200;
+const TEST_LIMIT = BUDGETS.testSize.testLines;
 
 /** Support files (everything under test/js that is not a *.test.ts) get their
  *  own, smaller cap: a fixture or helper is shared setup, not a suite, and one
  *  past half a suite is hiding a test's worth of logic. */
-const SUPPORT_LIMIT = 600;
+const SUPPORT_LIMIT = BUDGETS.testSize.supportLines;
 
 /** Today's oversized support files. Burn-down like OVERSIZED: an entry whose
  *  file is gone or has fallen to/under the cap is stale and fails the gate. */

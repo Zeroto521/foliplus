@@ -7,9 +7,10 @@ holds the exit-code table shared with the FUSE gate.
 
 A bundle is reported as material growth only when **both** bars are crossed:
 
-- more than **10%** over its baseline (`DEFAULT_THRESHOLD` in
-  `bundle-size-check.mjs`), and
-- more than **128 B** of brotli growth (`MIN_GROWTH_BYTES` in the same file).
+- more than `bundle.growthPct` over its baseline (`DEFAULT_THRESHOLD` in
+  `bundle-size-check.mjs`, read from `script/budget.json`), and
+- more than `bundle.minGrowthBytes` of brotli growth (`MIN_GROWTH_BYTES` in the
+  same file, read from `script/budget.json`).
 
 The two conditions are ANDed on purpose. A percentage alone is noise on a small
 bundle (a 33 B swing is 8.9% of 371 B), and a byte floor alone would let a large

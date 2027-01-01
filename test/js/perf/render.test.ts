@@ -16,6 +16,7 @@ import { loadFeature } from "../fixture.js";
 import { describe, expect, it } from "vitest";
 import { drawHexagon } from "#control/HeatmapControl/render/index.js";
 import type { HexFeature } from "#control/HeatmapControl/type.js";
+import { BUDGETS } from "#script/budget.mjs";
 
 const baseFeature = loadFeature("common", "hexagon_fuzhou") as HexFeature;
 
@@ -23,7 +24,7 @@ const baseFeature = loadFeature("common", "hexagon_fuzhou") as HexFeature;
  *  target: measured ~7 ms warm isolated and ~320 ms under the full suite, so it
  *  only catches a hang or a catastrophic regression (load ceiling). Update when
  *  the fixture or the draw loop changes. */
-const DRAW_5000_CEILING_MS = 2000;
+const DRAW_5000_CEILING_MS = BUDGETS.perf.renderDraw5000Ms;
 
 const makeFeat = (i: number): HexFeature => {
   const feature = structuredClone(baseFeature);

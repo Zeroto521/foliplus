@@ -1,0 +1,28 @@
+{
+  "bundle": {
+    "growthPct": 10,
+    "minGrowthBytes": 128
+  },
+  "testSize": {
+    "testLines": 1200,
+    "supportLines": 600
+  },
+  "moduleSize": {
+    "controlCodeLines": 300
+  },
+  "perf": {
+    "collision": {
+      "overlapping500Ms": 100,
+      "separated500Ms": 50,
+      "documented200Ms": 20,
+      "scaleRatioMax": 4
+    },
+    "aggregate10kMs": 25,
+    "renderDraw5000Ms": 2000,
+    "layerReads10kMs": 50,
+    "facts10kMs": 100,
+    "factsRatioMax": 3,
+    "viewResolve2000MedianMs": 5000,
+    "labelReplayDivisor": 4
+  }
+}
