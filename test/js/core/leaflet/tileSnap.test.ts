@@ -85,6 +85,7 @@ const makeMap = (
   document.body.appendChild(container);
   const handlers = new Map<string, Array<(payload?: unknown) => void>>();
   const map = {
+    _animatingZoom: false,
     getContainer: () => (options.containerNull ? null : container),
     eachLayer: (fn: (layer: L.Layer) => void) => {
       for (const layer of options.layers ?? []) fn(layer);
@@ -98,7 +99,7 @@ const makeMap = (
         (handlers.get(event) ?? []).filter(registered => registered !== fn),
       );
     },
-  } as unknown as L.Map;
+  };
   /** Fire a map event; the rAF stub runs a scheduled snap synchronously. */
   const settle = (event = "moveend", payload?: unknown) => {
     for (const fn of [...(handlers.get(event) ?? [])]) fn(payload);
@@ -244,11 +245,11 @@ describe("ensureTileSnap", () => {
     ensureTileSnap(map);
     // Leaflet's own animation flag is the gate; it is always cleared when the
     // animation ends or is stopped, so the gate cannot stay shut.
-    (map as unknown as { _animatingZoom: boolean })._animatingZoom = true;
+    map._animatingZoom = true;
     settle("moveend");
     expect(applied(elements[0])).toEqual(EMPTY);
 
-    (map as unknown as { _animatingZoom: boolean })._animatingZoom = false;
+    map._animatingZoom = false;
     settle("moveend");
     expect(applied(elements[0]).marginLeft).not.toBe("");
   });
@@ -315,13 +316,11 @@ describe("ensureTileSnap", () => {
     setRatio(2.2);
     const { map, elements, settle } = makeMap([makeTile(10.3, 20.7)]);
     ensureTileSnap(map);
-    const layer = new (
-      window.L as unknown as { GridLayer: new () => L.GridLayer }
-    ).GridLayer();
+    const layer = new window.L.GridLayer();
 
     settle("layeradd", { layer });
     expect(layer.on).toHaveBeenCalledWith("load tileload", expect.any(Function));
-    const onTiles = (layer.on as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1];
+    const onTiles = layer.on.mock.calls[0][1];
     onTiles();
     expect(elements[0].style.marginLeft).not.toBe("");
 
@@ -332,9 +331,7 @@ describe("ensureTileSnap", () => {
 
   it("watches a tile layer already on the map", () => {
     setRatio(2.2);
-    const layer = new (
-      window.L as unknown as { GridLayer: new () => L.GridLayer }
-    ).GridLayer();
+    const layer = new window.L.GridLayer();
     const { map } = makeMap([makeTile(10.3, 20.7)], { layers: [layer] });
 
     ensureTileSnap(map);
@@ -348,9 +345,7 @@ describe("ensureTileSnap", () => {
     ensureTileSnap(map);
 
     settle("layeradd", { layer: {} });
-    const layer = new (
-      window.L as unknown as { GridLayer: new () => L.GridLayer }
-    ).GridLayer();
+    const layer = new window.L.GridLayer();
     settle("layeradd", { layer });
 
     expect(layer.on).toHaveBeenCalledWith("load tileload", expect.any(Function));
@@ -534,7 +529,7 @@ describe("ensureTileSnap", () => {
     // The map stub only has a container: the second capability check returns
     // early instead of binding listeners to an object that cannot hold layers.
     const container = document.createElement("div");
-    ensureTileSnap({ getContainer: () => container } as unknown as L.Map);
+    ensureTileSnap({ getContainer: () => container });
     expect(container.childElementCount).toBe(0);
   });
 });
