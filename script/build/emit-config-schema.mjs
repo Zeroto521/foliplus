@@ -849,7 +849,6 @@ const main = async opts => {
 };
 
 export {
-  PrettierOptions,
   buildConfigSchema,
   buildSchemaIr,
   collectNamedTypes,
