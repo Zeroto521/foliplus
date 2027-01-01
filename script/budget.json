@@ -23,6 +23,12 @@
     "facts10kMs": 100,
     "factsRatioMax": 3,
     "viewResolve2000MedianMs": 5000,
-    "labelReplayDivisor": 4
+    "labelReplayDivisor": 4,
+    "fillValue": {
+      "solidAvgCeilingMs": 600,
+      "collectAvgCeilingMs": 150,
+      "ratioMax": 2
+    },
+    "listRebuildDivisor": 2
   }
 }

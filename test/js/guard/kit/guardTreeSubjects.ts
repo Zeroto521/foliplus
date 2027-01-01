@@ -19,7 +19,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "codecov-config-single-source":
     "the codecov thresholds have one source; a fallback constant would be a second place that can disagree",
   "budget-single-source":
-    "bundle/test-size/module-size/perf budgets have one table (script/budget.json); every entry has a consumer that still reads it, and a stale entry fails",
+    "bundle/test-size/module-size/perf budgets have one table (script/budget.json); every entry has a consumer that still reads it and compares through the budget reference rather than a threshold literal, and a stale entry or stale literal allowance fails",
   "visibility-aggregate-single-call":
     "the role table has one filler (refreshAggregates) and one predicate call site",
   "layerapi-sunset":

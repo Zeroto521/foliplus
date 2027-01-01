@@ -18,6 +18,7 @@ import type {
 import { createLogger } from "#platform/log.js";
 import { asObject } from "#platform/object.js";
 import { isSafeKey, ownDict } from "#platform/protoSafe.js";
+import { isNonEmptyString, isString } from "#platform/string.js";
 import { createTimers } from "#platform/timer.js";
 import type { Timers } from "#platform/type.js";
 
@@ -87,10 +88,55 @@ const createOwnerNode = (): OwnerNode => ({
 /** Canonical identity of one path. */
 const pathKey = (path: readonly string[]): string => JSON.stringify(path);
 
-/** Validate one declared path: non-empty, non-empty segments, and no segment
- *  that could reach a prototype. */
-const isCanonicalPath = (path: readonly string[]): boolean =>
-  path.length > 0 && path.every(segment => segment !== "" && isSafeKey(segment));
+/** Validate one declared path: non-empty, string segments, and no segment
+ *  that could reach a prototype. The runtime check is deliberate: callers
+ *  arrive from persisted JSON and config rows typed as `string[]`, so a
+ *  non-string segment must be rejected here rather than reach `isSafeKey`. */
+const isCanonicalPath = (path: readonly unknown[]): boolean =>
+  path.length > 0 &&
+  path.every(segment => isNonEmptyString(segment) && isSafeKey(segment));
+
+/** One authority key read into its canonical path segments, or the reason it
+ *  is not one. Shared by the fold and the checker so both reject the same
+ *  malformed keys with the same message. */
+type ParsedPathKey =
+  | { readonly ok: true; readonly segments: readonly string[] }
+  | { readonly ok: false; readonly problem: string };
+
+const parsePathKey = (owner: number, key: string): ParsedPathKey => {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(key);
+  } catch {
+    return { ok: false, problem: `owner ${owner} has a non-JSON path key ${key}` };
+  }
+  if (!Array.isArray(parsed)) {
+    return { ok: false, problem: `owner ${owner} has a non-array path key ${key}` };
+  }
+  const segments: string[] = [];
+  for (const segment of parsed) {
+    if (!isString(segment)) {
+      return {
+        ok: false,
+        problem: `owner ${owner} has a non-string path segment in ${key}`,
+      };
+    }
+    segments.push(segment);
+  }
+  if (segments.length === 0) {
+    return { ok: false, problem: `owner ${owner} has an empty path key` };
+  }
+  if (!segments.every(isNonEmptyString)) {
+    return { ok: false, problem: `owner ${owner} has an empty path segment in ${key}` };
+  }
+  if (!isCanonicalPath(segments)) {
+    return {
+      ok: false,
+      problem: `owner ${owner} has an unsafe path segment in ${key}`,
+    };
+  }
+  return { ok: true, segments };
+};
 
 /** The ownership index folded from its only source. Pure over `ownerPaths`:
  *  every claimed path creates its nodes, adds its owner to each subtree set on
@@ -101,9 +147,13 @@ const buildOwnership = (
   const root = createOwnerNode();
   for (const [owner, keys] of ownerPaths) {
     for (const key of keys) {
+      const parsed = parsePathKey(owner, key);
+      if (!parsed.ok) {
+        throw new Error(log.msg(`ownership index is inconsistent: ${parsed.problem}`));
+      }
       let node = root;
       node.subtreeOwners.add(owner);
-      for (const segment of JSON.parse(key) as string[]) {
+      for (const segment of parsed.segments) {
         let child = node.children.get(segment);
         if (child === undefined) {
           child = createOwnerNode();
@@ -118,13 +168,99 @@ const buildOwnership = (
   return root;
 };
 
+/** The first violation of the ownership index's projection contract, or null
+ *  when `root` is exactly the fold of `ownerPaths`: every claimed path reaches
+ *  a node owned by its owner, every node's `subtreeOwners` is the union of the
+ *  owners at or below it, and no node or owner exists without a claimed path.
+ *  Pure: the property test calls it with a deliberately broken trie. */
+const ownershipProblems = (
+  ownerPaths: ReadonlyMap<number, ReadonlySet<string>>,
+  root: OwnerNode,
+): string | null => {
+  for (const [owner, keys] of ownerPaths) {
+    for (const key of keys) {
+      const parsed = parsePathKey(owner, key);
+      if (!parsed.ok) return parsed.problem;
+      let node: OwnerNode | undefined = root;
+      if (!node.subtreeOwners.has(owner)) {
+        return `root subtree owners miss ${owner} for ${key}`;
+      }
+      for (const segment of parsed.segments) {
+        node = node.children.get(segment);
+        if (node === undefined) return `path ${key} has no node at ${segment}`;
+        if (!node.subtreeOwners.has(owner)) {
+          return `subtree owners at ${key} miss ${owner}`;
+        }
+      }
+      if (node.owner !== owner) {
+        return `path ${key} is owned by ${node.owner}, not ${owner}`;
+      }
+    }
+  }
+  const walk = (node: OwnerNode, prefix: readonly string[]): string | null => {
+    if (prefix.length > 0 && node.subtreeOwners.size === 0) {
+      return `phantom node at ${pathKey(prefix)}`;
+    }
+    const expected = new Set<number>();
+    if (node.owner !== undefined) expected.add(node.owner);
+    for (const child of node.children.values()) {
+      for (const owner of child.subtreeOwners) expected.add(owner);
+    }
+    if (
+      expected.size !== node.subtreeOwners.size ||
+      [...expected].some(owner => !node.subtreeOwners.has(owner))
+    ) {
+      return `subtree owners at ${pathKey(prefix)} are not the owners below it`;
+    }
+    if (
+      node.owner !== undefined &&
+      ownerPaths.get(node.owner)?.has(pathKey(prefix)) !== true
+    ) {
+      return `node owner ${node.owner} claims no path ${pathKey(prefix)}`;
+    }
+    for (const [segment, child] of node.children) {
+      const problem = walk(child, [...prefix, segment]);
+      if (problem !== null) return problem;
+    }
+    return null;
+  };
+  return walk(root, []);
+};
+
+/** The first violation of the ownership index's projection contract for a
+ *  state whose index is current, or null when the index is exactly the fold
+ *  of `ownerPaths`. Throws so a drifted index can never silently misjudge a
+ *  conflict. */
+const checkOwnership = (state: RecordState): void => {
+  const problem = ownershipProblems(state.ownerPaths, state.ownership);
+  if (problem !== null) {
+    throw new Error(log.msg(`ownership index is inconsistent: ${problem}`));
+  }
+};
+
+/** Assert the ownership index is exactly the projection of `ownerPaths`,
+ *  rebuilding a dirty index first. Used by the transaction rollback, where a
+ *  restored authority must be re-folded before the record continues. A dirty
+ *  index is validated by the rebuild's own check; a clean index is checked
+ *  here, so one assertion runs the full-tree check exactly once and a
+ *  tampered clean index is still rejected rather than silently overwritten. */
+const assertOwnershipConsistent = (state: RecordState): void => {
+  if (state.isOwnershipDirty) {
+    ensureOwnership(state);
+    return;
+  }
+  checkOwnership(state);
+};
+
 /** The ownership index, rebuilt on the first read after a mutation. The trie
  *  is never edited in place: `ownerPaths` is the authority and this is its
- *  projection. */
+ *  projection. The fold is checked against the authority before anyone reads
+ *  it, so a bug in the fold surfaces as an error rather than a wrong answer. */
 const ensureOwnership = (state: RecordState): OwnerNode => {
   if (state.isOwnershipDirty) {
     state.ownership = buildOwnership(state.ownerPaths);
     state.isOwnershipDirty = false;
+    checkOwnership(state);
   }
   return state.ownership;
 };
@@ -969,6 +1105,7 @@ const deleteRecordState = (state: RecordState): boolean => {
 export type { DomainSnapshot, RecordState };
 export {
   applyPendingOp,
+  assertOwnershipConsistent,
   createRecordState,
   deleteRecordState,
   ensureDomain,

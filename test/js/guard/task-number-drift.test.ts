@@ -285,6 +285,15 @@ describe("internal identifiers stay out of source", () => {
     expect(hits).toEqual([]);
   }, 60_000);
 
+  it("scans an injected file through the same per-file pass", () => {
+    const { walked, hits } = scanTree({
+      "probe.ts": `// task${"-7"} did the split`,
+    });
+    expect(walked).toBeGreaterThan(300);
+    expect(hits.length).toBeGreaterThan(0);
+    expect(hits.join("\n")).toContain("probe.ts");
+  });
+
   it("recognises numeric roadmap ids while leaving step phases to exact files", () => {
     const re = INTERNAL_RES.find(r => r.name === "roadmap stage/phase id")!.re;
     expect(re.test("stage".concat("-2 transient home"))).toBe(true);

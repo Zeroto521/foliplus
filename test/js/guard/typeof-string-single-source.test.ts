@@ -22,8 +22,9 @@
 // expression, so every operand spelling is caught.
 import { sourceFile } from "./kit/ast.js";
 import { maskComments, walkFiles } from "./kit/sourceScan.js";
-import { readFileSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative, resolve } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
@@ -33,10 +34,10 @@ const VALUE_BARREL = "core/value/index.ts";
 const REMOVED_SHELL = "core/value/string.ts";
 const PREDICATES = ["isString", "isNonEmptyString", "isNonBlankString"];
 
-const sources = (): Record<string, string> => {
+const sources = (root: string = JS_ROOT): Record<string, string> => {
   const out: Record<string, string> = {};
-  for (const file of walkFiles(JS_ROOT, { extensions: [".ts"] })) {
-    out[relative(JS_ROOT, file).replace(/\\/g, "/")] = readFileSync(file, "utf8");
+  for (const file of walkFiles(root, { extensions: [".ts"] })) {
+    out[relative(root, file).replace(/\\/g, "/")] = readFileSync(file, "utf8");
   }
   return out;
 };
@@ -104,15 +105,18 @@ describe("typeof-string single source", () => {
     expect(stems).toContain(VALUE_BARREL);
     expect(stems).not.toContain(REMOVED_SHELL);
     expect(stems).toContain("core/layer/intent.ts");
+    expect(stems).toContain("core/layer/runtime/filterRuntime.ts");
+    expect(stems).toContain("core/persistence/record.ts");
     expect(stems).toContain("control/LayerControl/declared/fill.ts");
     expect(stems).toContain("core/geocode/normalizer.ts");
     expect(stems).toContain("core/overlay/hint.ts");
     expect(stems).toContain("platform/color.ts");
     expect(stems).toContain("ui/label/labelControl.ts");
-    // The canonical module really contains the gate, so a renamed predicate
-    // cannot make the offender scan below pass by finding nothing.
+    // The canonical module really contains the gate — exactly the three
+    // predicate definitions — so a renamed predicate cannot make the offender
+    // scan below pass by finding nothing.
     expect(files[CANONICAL]).toContain('typeof value === "string"');
-    expect(stringChecks(files[CANONICAL]!)).toBeGreaterThan(0);
+    expect(stringChecks(files[CANONICAL]!)).toBe(3);
   });
 
   it("leaves the typeof-string check only in the shared predicate", () => {
@@ -153,6 +157,29 @@ describe("typeof-string single source", () => {
     expect(stringChecks(injected)).toBeGreaterThan(0);
     expect(offendersOf({ ...files, [target]: injected })).toEqual([target]);
   }, 60_000);
+
+  it("RED: a raw typeof check written back into a temp copy of persistence is caught", () => {
+    // File-level injection on a real temporary copy: the persistence record
+    // is the file that previously spelled its own check, so a regression
+    // there must turn the guard RED even though core/layer stays clean.
+    const dir = mkdtempSync(join(tmpdir(), "typeof-string-guard-"));
+    try {
+      mkdirSync(join(dir, "persistence"));
+      const original = readFileSync(
+        resolve(JS_ROOT, "core", "persistence", "record.ts"),
+        "utf8",
+      );
+      writeFileSync(
+        join(dir, "persistence", "record.ts"),
+        `${original}\nconst probe = (value: unknown): boolean => typeof value === "string";\n`,
+      );
+      const injected = sources(dir);
+      expect(Object.keys(injected)).toEqual(["persistence/record.ts"]);
+      expect(offendersOf(injected)).toEqual(["persistence/record.ts"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 
   it("detects a raw check in every operand spelling (self-test)", () => {
     const simple = 'const a = (v: unknown): boolean => typeof v === "string";';

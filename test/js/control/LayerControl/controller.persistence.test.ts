@@ -2,7 +2,7 @@
 // resetting the last live intent never resurrects old persisted fields, while
 // a filter-only layer survives an ordinary save until the filter writer clears it.
 import { asDouble } from "#test/fixture.js";
-import { initFixture } from "./ui/fixture.js";
+import { initFixture, installLeafletGlobals } from "./ui/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import {
   FILTER_SOURCE,
@@ -161,6 +161,36 @@ describe("LayerControl persistence — absent live rows never revive stale field
     flushLayerDoc(map);
     expect(storedLayer(map)).toBeUndefined();
     expect(manager.getFilterValue("base1", FILTER_SOURCE.GENERIC)).toBeUndefined();
+  });
+
+  it('clearPersisted("all") disposes of the generic host and the next ensure re-registers it', () => {
+    installLeafletGlobals();
+    const leaf = new window.L.Polygon();
+    leaf.feature = { properties: { score: 3 } };
+    const layer = {
+      options: {},
+      eachLayer: vi.fn((fn: (l: unknown) => void) => fn(leaf)),
+    };
+    Object.setPrototypeOf(layer, new window.L.Path());
+    const { manager } = initFixture({
+      data: [{ id: "p1", name: "P", role: "overlay", layer }],
+    });
+    // The generic host is registered eagerly at layer registration.
+    expect(manager.getFilterSlot("p1", FILTER_SOURCE.GENERIC)).not.toBeNull();
+    manager.setLayerFilter("p1", RANGE);
+    expect(manager.getFilterValue("p1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
+
+    // clearPersisted("all") dispatches a whole-layer FILTER_RESET, which
+    // disposes of every host of the layer in the store (not just deleteLayer).
+    expect(manager.clearPersisted("p1", "all")).toBe(true);
+
+    // A stale local "already registered" flag would make ensureHost a no-op
+    // and genericFilterModel would answer null forever.
+    const model = manager.genericFilterModel("p1");
+    expect(model).not.toBeNull();
+    expect(model?.dimensions.length).toBeGreaterThan(0);
+    manager.setLayerFilter("p1", RANGE);
+    expect(manager.getFilterValue("p1", FILTER_SOURCE.GENERIC)).toEqual(RANGE);
   });
 
   it('clearPersisted("all") returns false without saving when only a bare live host exists', () => {

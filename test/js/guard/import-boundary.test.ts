@@ -338,6 +338,12 @@ const TEST_JS_ALLOWED: ReadonlyArray<{
       "helper deliberately kept out of the public barrel: the persistence barrel exports the kernel entry and its contracts only, and this own test is the sole consumer of the production storage port",
   },
   {
+    file: "core/persistence/record.trie.test.ts",
+    spec: "#core/persistence/record.js",
+    reason:
+      "property test of the internal ownership index: the projection checker is not public API and this own test pins the fold against an independent oracle, so it reaches the internal module directly",
+  },
+  {
     file: "core/layer/runtime/layerSurface.materialize.test.ts",
     spec: "#core/layer/runtime/capabilityProbe.js",
     reason:
