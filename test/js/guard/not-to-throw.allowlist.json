@@ -205,11 +205,6 @@
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {
-    "file": "test/js/control/LayerControl/ui/listPanel/railAdapter.test.ts",
-    "count": 5,
-    "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
-  },
-  {
     "file": "test/js/control/LayerControl/ui/listPanel/visibility.test.ts",
     "count": 14,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
@@ -252,11 +247,6 @@
   {
     "file": "test/js/control/LayerControl/ui/style/border.apply.test.ts",
     "count": 1,
-    "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
-  },
-  {
-    "file": "test/js/control/LayerControl/ui/style/border.test.ts",
-    "count": 7,
     "reason": "not.toThrow burn-down: rewrite the unique-assertion blocks in this file, then delete this entry"
   },
   {

@@ -147,6 +147,20 @@ describe("main", () => {
     }
   });
 
+  it("normalizes CRLF source and target line endings before comparing", () => {
+    // The source and the committed table both arrive with CRLF on Windows
+    // checkouts; the parse and the stale comparison must agree with the LF
+    // render, or a fresh checkout would fail --check on line endings alone.
+    const { overrides, written } = memoryEnv({ [SOURCE]: "[9, 32]\r\n" });
+    expect(main(overrides)).toBe(0);
+    expect(written[TARGET]).toBe(renderWhitespaceTable([9, 32]));
+    const crlf = memoryEnv({
+      [SOURCE]: "[9, 32]\r\n",
+      [TARGET]: renderWhitespaceTable([9, 32]).replace(/\n/g, "\r\n"),
+    });
+    expect(main({ ...crlf.overrides, argv: ["--check"] })).toBe(0);
+  });
+
   it("reports a missing source instead of throwing", () => {
     const { overrides, errors } = memoryEnv({});
     expect(main(overrides)).toBe(1);

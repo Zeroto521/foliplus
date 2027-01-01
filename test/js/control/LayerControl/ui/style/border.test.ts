@@ -307,9 +307,7 @@ describe("commit pipeline", () => {
     const leaf = makeReceiverLeaf("#00ff00", 3);
     manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
 
-    expect(() =>
-      BORDER_DIMENSION.write!(ui, "vec1", { color: "#abcdef" }),
-    ).not.toThrow();
+    BORDER_DIMENSION.write!(ui, "vec1", { color: "#abcdef" });
     flushStyleDimApply(FACE.STROKE, "vec1");
     expect(leaf.options.color).toBe("#abcdef");
   });
@@ -321,11 +319,9 @@ describe("commit pipeline", () => {
     });
     manager.registerLayer({ id: "vec1", name: "V", layer: leaf });
 
-    expect(() =>
-      BORDER_DIMENSION.write!(ui, "vec1", { color: "#abcdef" }),
-    ).not.toThrow();
+    BORDER_DIMENSION.write!(ui, "vec1", { color: "#abcdef" });
     flushStyleDimApply(FACE.STROKE, "vec1");
-    expect(() => leaf.fireMouseout()).not.toThrow();
+    leaf.fireMouseout();
     expect(leaf.options.color).toBe("#abcdef");
   });
 
@@ -435,9 +431,7 @@ describe("commit pipeline", () => {
       canvas: document.createElement("canvas"),
     });
 
-    expect(() =>
-      BORDER_DIMENSION.write!(ui, "can1", { color: "#ff0000" }),
-    ).not.toThrow();
+    BORDER_DIMENSION.write!(ui, "can1", { color: "#ff0000" });
     expect(getIntent(ui, "can1", "borderColor")).toBe("#ff0000");
   });
 
@@ -528,7 +522,8 @@ describe("bindBorderRow", () => {
   it("leaves a row alone that has neither control to bind", () => {
     const row = document.createElement("div");
 
-    expect(() => BORDER_DIMENSION.bind!(ui, "vec1", row)).not.toThrow();
+    BORDER_DIMENSION.bind!(ui, "vec1", row);
+    expect(row.children).toHaveLength(0);
   });
 });
 
@@ -615,7 +610,7 @@ describe("resetLayerBorder", () => {
     leaf.setStyle.mockClear();
     manager.unregisterLayer("vec1");
 
-    expect(() => resetLayerBorder(ui, "vec1")).not.toThrow();
+    resetLayerBorder(ui, "vec1");
     expect(leaf.setStyle).not.toHaveBeenCalled();
   });
 
@@ -629,7 +624,7 @@ describe("resetLayerBorder", () => {
     setIntent(ui, "ghost", "borderWeight", 4);
     ui.intentStore.seedProvenance("ghost", ["borderColor", "borderWeight"]);
 
-    expect(() => resetLayerBorder(ui, "ghost")).not.toThrow();
+    resetLayerBorder(ui, "ghost");
     expect(getIntent(ui, "ghost", "borderColor")).toBeUndefined();
     expect(getIntent(ui, "ghost", "borderWeight")).toBeUndefined();
     expect(ui.intentStore.isIntentSet("ghost", "borderColor")).toBe(false);
