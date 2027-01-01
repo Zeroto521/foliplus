@@ -45,9 +45,11 @@ const zIndexShapeProblems = (names: Iterable<string>): string[] =>
     .filter(name => !Z_INDEX_TOKEN_RE.test(name))
     .map(name => `--foliplus-${name} is not --foliplus-z-index-<domain>-<role>`);
 
-/** Remove CSS block comments so a comment example (`z-index: 1`) is not read
- *  as a declaration. */
-const stripComments = (src: string): string => src.replace(/\/\*[\s\S]*?\*\//g, "");
+/** Blank CSS block comments (spaces, newlines kept) so a comment example
+ *  (`z-index: 1`) is not read as a declaration and every later line number
+ *  still points at real source. */
+const stripComments = (src: string): string =>
+  src.replace(/\/\*[\s\S]*?\*\//g, m => m.replace(/[^\n]/g, " "));
 
 /** Normalised `z-index:` declaration values, one per declaration. The
  *  declaration shape is `z-index: <value>` terminated by `;`, `{` or `}`;
