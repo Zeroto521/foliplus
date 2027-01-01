@@ -123,6 +123,12 @@ const collectNodes = (
 };
 
 describe("persistence ownership index", () => {
+  it("rejects a non-string path segment at runtime", () => {
+    const state = createState();
+    expect(conflictingPath(state, 1, [[7 as unknown as string]])).toEqual([7]);
+    expect(() => assertOwnershipConsistent(state)).not.toThrow();
+  });
+
   it("folds a claimed tree through mergeDeclared and keeps it consistent", () => {
     const state = createState();
     const first = mergeDeclared(state, 1, undefined, { layers: { L0: 1, L1: 2 } }, [

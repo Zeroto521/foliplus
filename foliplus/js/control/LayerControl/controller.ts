@@ -1689,7 +1689,11 @@ class LayerController implements LayerApi {
    * @returns {boolean} true if the layer existed, false otherwise.
    */
   deleteLayer(layerId: string): boolean {
-    return this.presenceRetire.deleteLayer(layerId);
+    const deleted = this.presenceRetire.deleteLayer(layerId);
+    // The generic filter host is keyed by layer id; a deleted layer that can
+    // be registered again must not find its old host still holding the slot.
+    if (deleted) this.filterHost.releaseHost(layerId);
+    return deleted;
   }
   /** Folder and row commands — see domain/orderCommand.ts. */
   createFolder(

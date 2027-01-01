@@ -1008,8 +1008,14 @@ const createPanelHost = (deps: PanelHostDeps) => {
     const api = deps.layerApiOf();
     mountMapApi(deps.mapOf(), "layerApi", api);
     // The owner table is the one answer to "is a real LayerControl here"; the
-    // mounted object's shape is never inspected.
-    registerLayerControl(deps.mapOf(), api);
+    // mounted object's shape is never inspected. A refusal means another
+    // control already owns this map's layer api: report it instead of leaving
+    // a second owner silently attached.
+    if (!registerLayerControl(deps.mapOf(), api)) {
+      deps
+        .logOf()
+        .warn("LayerControl registration refused: another owner holds this map");
+    }
   };
 
   const attach = (containerDiv: HTMLElement): void => {

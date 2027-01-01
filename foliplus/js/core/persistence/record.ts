@@ -87,10 +87,15 @@ const createOwnerNode = (): OwnerNode => ({
 /** Canonical identity of one path. */
 const pathKey = (path: readonly string[]): string => JSON.stringify(path);
 
-/** Validate one declared path: non-empty, non-empty segments, and no segment
- *  that could reach a prototype. */
+/** Validate one declared path: non-empty, string segments, and no segment
+ *  that could reach a prototype. The runtime check is deliberate: callers
+ *  arrive from persisted JSON and config rows typed as `string[]`, so a
+ *  non-string segment must be rejected here rather than reach `isSafeKey`. */
 const isCanonicalPath = (path: readonly string[]): boolean =>
-  path.length > 0 && path.every(segment => segment !== "" && isSafeKey(segment));
+  path.length > 0 &&
+  path.every(
+    segment => typeof segment === "string" && segment !== "" && isSafeKey(segment),
+  );
 
 /** The ownership index folded from its only source. Pure over `ownerPaths`:
  *  every claimed path creates its nodes, adds its owner to each subtree set on

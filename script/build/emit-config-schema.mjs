@@ -678,7 +678,6 @@ const main = async opts => {
 };
 
 export {
-  PrettierOptions,
   buildConfigSchema,
   collectNamedTypes,
   main,

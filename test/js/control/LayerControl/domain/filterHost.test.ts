@@ -104,6 +104,21 @@ describe("createFilterHost — explicit deps, one funnel", () => {
     ]);
   });
 
+  it("releaseHost frees one layer's slot so a re-add registers again", () => {
+    const { deps, api } = makeDeps();
+    const host = createFilterHost(deps);
+    host.ensureHost("a");
+    const firstRelease = api.registerFilterHost.mock.results[0]?.value as ReturnType<
+      typeof vi.fn
+    >;
+    host.releaseHost("a");
+    expect(firstRelease).toHaveBeenCalledTimes(1);
+    host.releaseHost("a");
+    expect(firstRelease).toHaveBeenCalledTimes(1);
+    host.ensureHost("a");
+    expect(api.registerFilterHost).toHaveBeenCalledTimes(2);
+  });
+
   it("counts from the shared snapshot, decrementing hidden leaves", () => {
     const { deps, api } = makeDeps({
       filter: { kind: FILTER_KIND.ENUM, field: "kind", values: ["lake"] },
