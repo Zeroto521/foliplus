@@ -6,15 +6,19 @@
 // The *Fn convention for function-type aliases is deliberately exempt and not
 // policed.
 //
-// Rule B: an exported declaration (interface, type alias, class) may not carry
-// a field named opts, ctx, mgr, el or fn unless the exact (name, file) pair is
-// a reviewed external-contract exception. The exception table is exact,
+// Rule B: an exported production declaration (interface, type alias, class)
+// may not carry a field named opts, ctx, mgr, el or fn unless the exact
+// (name, file) pair is a reviewed exception. The exception table is exact,
 // non-empty, stale-checked and reason-gated; a live violation that is not
-// allowlisted is RED.
+// allowlisted is RED. The exceptions are two external Canvas contracts
+// (CanvasHandle.ctx, RenderContext.ctx) plus one structural keep
+// (ControlInstance.mgr, whose manager backing field already occupies the full
+// name and whose getter is a lazy non-null accessor).
 //
-// Scope: foliplus/js production sources plus test/js TypeScript sources.
-// Object-literal methods (dom.el) and private class fields (LabelCanvas.ctx)
-// are not exported fields and are out of scope by design.
+// Scope: Rule A (type names) scans foliplus/js production sources plus
+// test/js TypeScript sources; Rule B (exported fields) scans production
+// sources only. Object-literal methods (dom.el) and private class fields
+// (LabelCanvas.ctx) are not exported fields and are out of scope by design.
 import { sourceFile } from "./kit/ast.js";
 import { productionSources, walkProductionTs } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
@@ -54,39 +58,28 @@ type FieldAllowlistEntry = {
   readonly reason: string;
 };
 
-/** Reviewed external-contract exceptions: an exact (name, file) pair, a
- *  reason of at least 20 characters and a stale check keep the table honest.
- *  Every entry is a field the abbreviation decision explicitly keeps. */
+/** Reviewed exceptions: two external Canvas contracts plus one structural
+ *  keep. An exact (name, file) pair, a reason of at least 20 characters and a
+ *  stale check keep the table honest; every entry is a field the abbreviation
+ *  decision explicitly keeps. */
 const FIELD_ALLOWLIST: readonly FieldAllowlistEntry[] = [
   {
     name: "ctx",
     file: "foliplus/js/core/layer/runtime/type.ts",
     reason:
-      "CanvasHandle.ctx is the public LayerApi createCanvas handle field; ctx is the Canvas ecosystem standard abbreviation and the 2026-12-27 public API naming audit kept it",
+      "CanvasHandle.ctx is the public LayerApi createCanvas handle field; it is an external Canvas contract and the 2026-12-27 public API naming audit kept the Canvas spelling ctx",
   },
   {
     name: "ctx",
     file: "foliplus/js/control/ExportControl/type.ts",
     reason:
-      "RenderContext.ctx is the Canvas 2D rendering context of the export renderer; the Canvas ecosystem spells it ctx and the public CanvasHandle.ctx keeps the same name",
+      "RenderContext.ctx is the Canvas 2D rendering context contract of the export renderer; it is an external Canvas contract and keeps the CanvasHandle.ctx spelling",
   },
   {
     name: "mgr",
     file: "foliplus/js/core/lifecycle/defineControl.ts",
     reason:
-      "ControlInstance.mgr is the lazy non-null manager accessor paired with the nullable manager backing field; renaming it to manager would collide with that backing field",
-  },
-  {
-    name: "mgr",
-    file: "foliplus/js/control/HeatmapControl/ui/type.ts",
-    reason:
-      "HeatmapControlUI.mgr mirrors the ControlInstance lazy manager accessor convention; it is the same manager handle the control exposes to its UI modules",
-  },
-  {
-    name: "mgr",
-    file: "foliplus/js/control/MeasureControl/mode/base.ts",
-    reason:
-      "MeasureMode.mgr is the manager handle the measure modes are constructed with; it follows the framework mgr accessor convention",
+      "ControlInstance.mgr is a structural keep: the nullable manager backing field already occupies the manager name, and mgr is its lazy non-null getter accessor",
   },
 ];
 
