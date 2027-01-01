@@ -1,4 +1,4 @@
-// test/js/guard/tracked-ignored-files - the index never holds a file the repository's .gitignore covers.
+// test/js/guard/tracked-ignored-file - the index never holds a file the repository's .gitignore covers.
 //
 // `git add -f` (or .gitignore drift) can put ignored content into the repository,
 // where it hides from `git status` and gets edited as if it were source. The scan

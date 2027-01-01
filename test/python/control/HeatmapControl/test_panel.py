@@ -172,7 +172,7 @@ class TestHeatmapControlPanelBrowser:
         labelTruncated (scrollWidth <= clientWidth + 1): a label may wrap but
         must never be clipped or ellipsized.
         """
-        _METHOD_EN, _METHOD_ZH = _method_labels()
+        method_en, method_zh = _method_labels()
 
         # One layer auto-selects on expand, which is what unhides the style
         # block (the rows exist in the DOM while it is hidden).
@@ -201,13 +201,13 @@ class TestHeatmapControlPanelBrowser:
             # The visible label is locale-dependent; the panel's language follows
             # the browser, so pin both vocabularies rather than one page locale.
             label = next(
-                (text for text in (_METHOD_EN, _METHOD_ZH) if text in rows), None
+                (text for text in (method_en, method_zh) if text in rows), None
             )
             assert label, f"no method-labelled row among {sorted(rows)}"
             row = rows[label]
             expected_aria = {
-                _METHOD_EN: [_METHOD_EN, "Classes"],
-                _METHOD_ZH: [_METHOD_ZH, "分级数"],
+                method_en: [method_en, "Classes"],
+                method_zh: [method_zh, "分级数"],
             }[label]
             # The shared method label ("Classification Method" / 分类方法) is
             # the one label the 88px column cannot fit on one line (the wider

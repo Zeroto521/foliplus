@@ -23,8 +23,10 @@ class TestMeasureCircleBrowser:
             # Fire the delMkr click with a mock originalEvent targeting the X icon
             page.evaluate(_js("MeasureControl/delete_measurement_del_icon"))
             page.wait_for_timeout(300)
-            hasDelMkr = page.evaluate(_js("MeasureControl/has_delete_marker"))
-            assert not hasDelMkr, "delMkr should be removed after clicking delete"
+            has_delete_marker = page.evaluate(_js("MeasureControl/has_delete_marker"))
+            assert not has_delete_marker, (
+                "delMkr should be removed after clicking delete"
+            )
             assert not errors, f"JS errors: {errors}"
 
     def test_circle_preview_node_follows_mouse(self, browser, tmp_path):
@@ -158,8 +160,10 @@ class TestMeasureDistanceBrowser:
             # Fire the delMkr click with a mock originalEvent targeting the X icon
             page.evaluate(_js("MeasureControl/delete_measurement_del_icon"))
             page.wait_for_timeout(300)
-            hasDelMkr = page.evaluate(_js("MeasureControl/has_delete_marker"))
-            assert not hasDelMkr, "delMkr should be removed after clicking delete"
+            has_delete_marker = page.evaluate(_js("MeasureControl/has_delete_marker"))
+            assert not has_delete_marker, (
+                "delMkr should be removed after clicking delete"
+            )
             assert not errors, f"JS errors: {errors}"
 
     def test_distance_preview_cursor_node_follows_mouse(self, browser, tmp_path):
@@ -234,8 +238,10 @@ class TestMeasureMarkerBrowser:
             page.evaluate(_js("MeasureControl/delete_marker_del_icon"))
             page.wait_for_timeout(300)
             # Check that delMkr is no longer in the layer group
-            hasDelMkr = page.evaluate(_js("MeasureControl/has_delete_marker"))
-            assert not hasDelMkr, "delMkr should be removed after clicking delete"
+            has_delete_marker = page.evaluate(_js("MeasureControl/has_delete_marker"))
+            assert not has_delete_marker, (
+                "delMkr should be removed after clicking delete"
+            )
             assert not errors, f"JS errors: {errors}"
 
     def test_marker_survives_reload_with_blocked_geocode(self, browser, tmp_path):

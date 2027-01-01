@@ -13,27 +13,27 @@ def test_empty_sides_have_no_diff():
     unit test pins the empty-vs-empty case and the guard pins that its
     inputs are not empty.
     """
-    assert diff_name_table([], []) == NameTableDiff(tableOnly=[], setOnly=[])
+    assert diff_name_table([], []) == NameTableDiff(table_only=[], set_only=[])
 
 
 def test_table_only_names_are_reported():
     diff = diff_name_table(["GhostControl", "LayerControl"], ["LayerControl"])
-    assert diff.tableOnly == ["GhostControl"]
-    assert diff.setOnly == []
+    assert diff.table_only == ["GhostControl"]
+    assert diff.set_only == []
 
 
 def test_set_only_names_are_reported():
     diff = diff_name_table(["LayerControl"], ["LayerControl", "NewControl"])
-    assert diff.tableOnly == []
-    assert diff.setOnly == ["NewControl"]
+    assert diff.table_only == []
+    assert diff.set_only == ["NewControl"]
 
 
 def test_duplicates_are_collapsed_and_output_is_sorted():
     diff = diff_name_table(["B", "A", "B"], ["C", "A", "C"])
-    assert diff.tableOnly == ["B"]
-    assert diff.setOnly == ["C"]
+    assert diff.table_only == ["B"]
+    assert diff.set_only == ["C"]
 
 
 def test_both_sides_can_differ_at_once():
     diff = diff_name_table(["Ghost"], ["Missing"])
-    assert diff == NameTableDiff(tableOnly=["Ghost"], setOnly=["Missing"])
+    assert diff == NameTableDiff(table_only=["Ghost"], set_only=["Missing"])

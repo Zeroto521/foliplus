@@ -1,4 +1,4 @@
-// test/js/control/LayerControl/ui/style/index.labels — label body, picker and the label save.
+// test/js/control/LayerControl/ui/style/index.label — label body, picker and the label save.
 import { asDouble } from "#test/fixture.js";
 import { findItem, initFixture } from "../fixture.js";
 import { keepBubble, restoreBubble } from "./index.fixture.js";

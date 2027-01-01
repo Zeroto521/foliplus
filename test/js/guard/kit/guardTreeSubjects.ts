@@ -96,7 +96,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "panel DOM row order is a projection of the resolved View, never a second registry walk",
   "revision-funnel":
     "revision bumps only at declared content/visibility funnels; legacy sites are a burn-down admission list",
-  "decision-records":
+  "decision-record":
     "the design note's open-question rows have one machine copy with a status and a pointer",
   "reveal-consumer":
     "the reveal UI intent borrows the shared scroll, highlight-class and duration primitives; uiIntent words are UI_INTENT members with one REVEAL write in public reveal()",
@@ -146,7 +146,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "async continuations must not outlive the component that mounted them",
   "author-name-single-write":
     "the captured layer author name has exactly one write site at registry creation",
-  "declared-present-options":
+  "declared-present-option":
     "presentDeclared takes named registryRole/base options; the core command run step is its only direct caller",
   "filter-doc-boundary":
     "filter intents live in LayerDoc.layers[id].filter[source] with one shape; no second mirror, raw namespace or revision write",
@@ -162,7 +162,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "boolean declaration names carry a boolean prefix: a bare adjective or participle bool (active, focused, destroyed) is renamed to isX/hasX/canX against a burn-down allowlist, with the control/ui/core-layer naming batches exempt until their own guards land",
   "browser-snippet":
     "every browser probe is cited by a consumer and no two probes share a body",
-  "config-contract-keys":
+  "config-contract-key":
     "the CONFIG payload keeps one snake_case key spelling across Python and JS",
   "map-api-mount-registry":
     "every map.foliplus field mount is declared in the single owner registry and goes through its helpers",
@@ -225,6 +225,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "BD09 / GCJ02 / WGS84 is one CRS_TYPE vocabulary in core/geo/coord.ts, never a bare quoted literal elsewhere",
   "file-name-case":
     "TS module filenames stay lower-camelCase; test/fixture stems use the same case rule and legacy PascalCase files are burn-down only",
+  "file-name-singular":
+    "test module file names are singular: every word segment of a test file stem is singular, with an exact stale-checked legacy-plural burn-down table and injected RED names",
   "fold-arrow": "how far a row is opened is one state, not a per-arrow copy",
   "jinja-inert":
     "production TypeScript stays inert inside the Jinja template that inlines it: no ES # private identifier (minified into {#) and no literal {# in raw text, comments and strings included",
@@ -314,7 +316,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "test-path-mirror": "the test tree mirrors the production tree in both directions",
   "test-write-isolation":
     "tests write only under temp roots; no test injects a fixture into the live checkout",
-  "tracked-ignored-files":
+  "tracked-ignored-file":
     "no tracked file matches an ignore rule; a failed scan is a problem, not an empty pass",
   "v8-ignore": "v8-ignore comments stay on the lines they claim",
   vocabulary:

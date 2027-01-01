@@ -43,7 +43,7 @@ const TEST_STRATEGY_REGISTRY: readonly TestStrategyEntry[] = [
     id: "command-properties",
     requirement: "Command 的性质测试（幂等、no-op 返回同引用）",
     ownerTests: [
-      "core/layer/command/apply.properties.test.ts",
+      "core/layer/command/apply.property.test.ts",
       "core/layer/command/dispatch.rejections.test.ts",
     ],
     status: "covered",

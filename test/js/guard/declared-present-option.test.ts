@@ -1,4 +1,4 @@
-// test/js/guard/declared-present-options -- presentDeclared takes named options; no forwarding wrapper may return.
+// test/js/guard/declared-present-option -- presentDeclared takes named options; no forwarding wrapper may return.
 import { walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
 const SKIP = new Set(["node_modules", "dist", "coverage", ".agents"]);
-const SELF = "test/js/guard/declared-present-options.test.ts";
+const SELF = "test/js/guard/declared-present-option.test.ts";
 
 /** Read the real tree once; every rule below sees only a file -> source map,
  *  so a synthetic map can drive the same rule without touching disk. */
