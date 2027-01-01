@@ -58,6 +58,8 @@ const ALLOWED_TOKENS = {
     "core class-name owner module for the marker shape",
   "foliplus/js/core/leaflet/markerClassName.ts|foliplus-shape-square":
     "core class-name owner module for the marker shape",
+  "foliplus/js/core/leaflet/tileSnapClassName.ts|foliplus-tile-snap":
+    "core class-name owner module for the device-grid snap marker",
   "foliplus/js/core/overlay/hintClassName.ts|foliplus-hint":
     "core class-name owner module for the per-map hint surface",
   "foliplus/js/core/overlay/hintClassName.ts|foliplus-hint-icon":

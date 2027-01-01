@@ -73,7 +73,7 @@ const SHARED_WALK_GUARDS = [
 /** Guards migrated off a hand-rolled readdir recursion / comment stripper.
  *  Each must keep importing the shared scanner and keep no local copy. */
 const SHARED_SCANNER_GUARDS = [
-  "test/js/guard/config-contract-keys.test.ts",
+  "test/js/guard/config-contract-key.test.ts",
   "test/js/guard/config-default-fallback.test.ts",
   "test/js/guard/config-entry-contract.test.ts",
   "test/js/guard/config-narrowing.test.ts",
@@ -198,7 +198,7 @@ describe("shared production tree walk", () => {
     expect(SHARED_SCANNER_GUARDS.length).toBeGreaterThan(0);
     expect([...SHARED_SCANNER_GUARDS].sort()).toEqual(
       [
-        "test/js/guard/config-contract-keys.test.ts",
+        "test/js/guard/config-contract-key.test.ts",
         "test/js/guard/config-default-fallback.test.ts",
         "test/js/guard/config-entry-contract.test.ts",
         "test/js/guard/config-narrowing.test.ts",

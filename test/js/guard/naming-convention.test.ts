@@ -22,7 +22,7 @@
 //   RULE 3  no snake_case in JS identifiers (foo_bar): leading _ is the private
 //           / unused-param marker and is allowed; interface and type-literal
 //           members are exempt because they mirror cross-language wire contracts
-//           (CONFIG snake_case keys are pinned by config-contract-keys).
+//           (CONFIG snake_case keys are pinned by config-contract-key).
 //   RULE 4  UPPER_SNAKE for module/class-level const whose initializer is a
 //           scalar literal, an `as const` assertion, or a plain object literal
 //           (a static data table / method dispatch table); a mutable handle
@@ -48,7 +48,7 @@
 // names, not declarations. String literals and comments are not identifiers.
 // test/js is out of scope (fixtures and mocks create noise; a follow-up guard
 // can mirror the production scan). config-schema.ts is a generated CONFIG wire
-// contract (snake_case by design, pinned by config-contract-keys) and is exempt
+// contract (snake_case by design, pinned by config-contract-key) and is exempt
 // at file level.
 //
 // The existing violations are a burn-down baseline: one row per file with the
@@ -180,7 +180,7 @@ const isClassLikeBinding = (init: ts.Node | undefined): boolean => {
 };
 
 /** Generated CONFIG wire contract: snake_case keys are the cross-language
- *  payload (pinned by config-contract-keys) and are not a JS naming choice. */
+ *  payload (pinned by config-contract-key) and are not a JS naming choice. */
 const EXEMPT_FILES = new Set(["foliplus/js/config-schema.ts"]);
 
 // ── scan ──────────────────────────────────────────────────────────────────────

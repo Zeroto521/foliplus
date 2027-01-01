@@ -210,7 +210,7 @@ const FILE_TOKEN_ROWS: ReadonlyArray<readonly [string, string]> = [
   ["test/python/guard/test_path_mirror.py", "test__x.py"],
   ["test/python/guard/test_path_mirror.py", "test/python/_x"],
   [
-    "test/js/control/LayerControl/ui/style/index.labels.test.ts",
+    "test/js/control/LayerControl/ui/style/index.label.test.ts",
     "core/labelField.test.ts",
   ],
   [
