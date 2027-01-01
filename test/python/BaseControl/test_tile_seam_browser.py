@@ -37,6 +37,7 @@ import io
 import folium
 import pytest
 from conftest import _inject_window_map, _js, snippet
+from PIL import Image
 
 from foliplus import LayerControl
 
@@ -47,8 +48,6 @@ def _tile_data_uri(color=(0, 0, 0)) -> str:
     Tile-sized on purpose: a 1x1 image is stretched 256x and samples outside
     its single texel, which is not how a real tile rasterizes.
     """
-    from PIL import Image
-
     buffer = io.BytesIO()
     Image.new("RGB", (256, 256), color).save(buffer, "PNG")
     return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode()
@@ -74,23 +73,15 @@ def _make_page(browser, tmp_path, device_scale_factor, zoom=None, tile_color=(0,
     # it show through, which is a different defect from the edge seam (and it
     # would make pixel sampling time-dependent).
     page.add_style_tag(content="img.leaflet-tile { transition: none !important; }")
-    page.wait_for_function(
-        "() => [...document.querySelectorAll('img.leaflet-tile')].filter("
-        "t => t.complete && t.naturalWidth > 0).length >= 9",
-        timeout=10_000,
-    )
+    page.wait_for_function(_js("BaseControl/tile_seam_tiles_loaded"), timeout=10_000)
     # Wait for the fade-in to finish: a tile at opacity < 1 lets the surface
     # behind the layer show through, which is not the seam under test.
-    page.wait_for_function(
-        "() => [...document.querySelectorAll('img.leaflet-tile')].every("
-        "t => t.complete && getComputedStyle(t).opacity === '1')",
-        timeout=10_000,
-    )
+    page.wait_for_function(_js("BaseControl/tile_seam_tiles_opaque"), timeout=10_000)
     if zoom:
         # CSS zoom is a second scale factor on top of dpr: the snap must convert
         # its screen-space measurement back to layout units (a write in screen
         # units would be zoomed twice).
-        page.evaluate(f"() => {{ document.documentElement.style.zoom = '{zoom}'; }}")
+        page.evaluate(_js("BaseControl/tile_seam_set_zoom"), str(zoom))
     page.evaluate(snippet("common/fire_moveend"))
     page.wait_for_timeout(200)
     return page
@@ -225,13 +216,7 @@ def _edge_profiles(page):
     One (device edge x, fractional phase, seven luminances centred on the
     shared edge) per adjacent pair that lies fully inside the screenshot.
     """
-    from PIL import Image
-
-    page.wait_for_function(
-        "() => [...document.querySelectorAll('img.leaflet-tile')].every("
-        "t => getComputedStyle(t).opacity === '1')",
-        timeout=10_000,
-    )
+    page.wait_for_function(_js("BaseControl/tile_seam_tiles_opaque"), timeout=10_000)
     geometry = page.evaluate(_js("BaseControl/tile_seam_probe"), {})
     dpr = geometry["dpr"]
     img = Image.open(io.BytesIO(page.screenshot())).convert("RGB")
@@ -288,10 +273,7 @@ class TestTileBlendSeamBrowser:
                 )
             # The RED-able half: Leaflet's additive mode must not come back
             # (a Leaflet upgrade or a dropped override would restore it).
-            blends = page.evaluate(
-                "() => [...document.querySelectorAll('img.leaflet-tile')]"
-                ".map(t => getComputedStyle(t).mixBlendMode)"
-            )
+            blends = page.evaluate(_js("BaseControl/tile_seam_blend_modes"))
             assert blends and set(blends) == {"normal"}, blends
         finally:
             page.close()
