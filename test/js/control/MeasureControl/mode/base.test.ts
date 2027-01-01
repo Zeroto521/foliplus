@@ -22,25 +22,25 @@ describe("MeasureMode — base class", () => {
     expect(mode.mgr).toBe(manager);
   });
 
-  it("cleanup calls modeCleanup once and nulls it", () => {
+  it("dispose calls modeCleanup once and nulls it", () => {
     const manager = makeManagerMock();
     const mode = new MeasureMode(manager);
     const fn = vi.fn();
     mode.modeCleanup = fn;
-    mode.cleanup();
+    mode.dispose();
     expect(fn).toHaveBeenCalledOnce();
     expect(mode.modeCleanup).toBeNull();
   });
 
-  it("cleanup is safe when modeCleanup is null", () => {
+  it("dispose is safe when modeCleanup is null", () => {
     const mode = new MeasureMode(makeManagerMock());
-    expect(() => mode.cleanup()).not.toThrow();
+    expect(() => mode.dispose()).not.toThrow();
   });
 
   it("nextMeasurementId delegates to manager", () => {
     const manager = makeManagerMock();
     const mode = new MeasureMode(manager);
-    mode.cleanup = vi.fn();
+    mode.dispose = vi.fn();
     const id = mode.nextMeasurementId();
     expect(manager.nextMeasurementId).toHaveBeenCalled();
     expect(id).toBe("test-id");
@@ -166,13 +166,13 @@ describe("wireFinalized — registerFinalized + delete-then-teardown", () => {
   type WireMgr = { registerFinalized: (c: () => void, id: string) => () => void };
   const wire = (
     m: MeasureManager,
-    o: { id: string; teardown: Mock; removeLayers: Mock; onDelete: Mock },
+    o: { id: string; dispose: Mock; removeLayers: Mock; onDelete: Mock },
   ) => wireFinalized(m as WireMgr, m.layers, o);
   const handles = (m: MeasureManager) => m.editHandles;
 
   const makeOpts = () => ({
     id: "w1",
-    teardown: vi.fn(),
+    dispose: vi.fn(),
     removeLayers: vi.fn(),
     onDelete: vi.fn(),
   });
@@ -181,7 +181,7 @@ describe("wireFinalized — registerFinalized + delete-then-teardown", () => {
     const manager = makeManagerMock();
     const opts = makeOpts();
     wire(manager, opts);
-    expect(manager.registerFinalized).toHaveBeenCalledWith(opts.teardown, "w1");
+    expect(manager.registerFinalized).toHaveBeenCalledWith(opts.dispose, "w1");
     expect(handles(manager).has("w1")).toBe(true);
   });
 
@@ -189,7 +189,7 @@ describe("wireFinalized — registerFinalized + delete-then-teardown", () => {
     const manager = makeManagerMock();
     const opts = makeOpts();
     const order: string[] = [];
-    opts.teardown.mockImplementation(() => order.push("teardown"));
+    opts.dispose.mockImplementation(() => order.push("dispose"));
     opts.removeLayers.mockImplementation(() => order.push("removeLayers"));
     opts.onDelete.mockImplementation(() => order.push("onDelete"));
     manager.layers.unregister.mockImplementation(() => order.push("unregister"));
@@ -197,27 +197,27 @@ describe("wireFinalized — registerFinalized + delete-then-teardown", () => {
     const { delete: del } = wire(manager, opts);
     del();
 
-    expect(order).toEqual(["teardown", "removeLayers", "onDelete", "unregister"]);
+    expect(order).toEqual(["dispose", "removeLayers", "onDelete", "unregister"]);
     // registerFinalized's unregister thunk dropped the handle
     expect(handles(manager).has("w1")).toBe(false);
   });
 
-  it("delete calls teardown exactly once (no double-dispose)", () => {
+  it("delete calls dispose exactly once (no double-dispose)", () => {
     const manager = makeManagerMock();
     const opts = makeOpts();
     const { delete: del } = wire(manager, opts);
     del();
-    expect(opts.teardown).toHaveBeenCalledOnce();
+    expect(opts.dispose).toHaveBeenCalledOnce();
     expect(opts.removeLayers).toHaveBeenCalledOnce();
     expect(opts.onDelete).toHaveBeenCalledOnce();
   });
 
-  it("clearAll (finalized path) runs teardown without removeLayers/onDelete", () => {
+  it("clearAll (finalized path) runs dispose without removeLayers/onDelete", () => {
     const manager = makeManagerMock();
     const opts = makeOpts();
     wire(manager, opts);
     manager.clearAll();
-    expect(opts.teardown).toHaveBeenCalledOnce();
+    expect(opts.dispose).toHaveBeenCalledOnce();
     expect(opts.removeLayers).not.toHaveBeenCalled();
     expect(opts.onDelete).not.toHaveBeenCalled();
   });

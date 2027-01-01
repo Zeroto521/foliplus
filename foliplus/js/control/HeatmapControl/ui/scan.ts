@@ -41,7 +41,7 @@ const initScan = (ctrl: HeatmapControlUI): (() => void) => {
       }
       ctrl.ctrl?.setAttribute("data-ready", "true");
       isDone = true;
-      cleanup();
+      dispose();
     } else if (isFinal) {
       // Settle: no point layer showed up. Distinguish the two causes so the
       // hint points the user at the right fix: no registered owner means
@@ -60,12 +60,12 @@ const initScan = (ctrl: HeatmapControlUI): (() => void) => {
       ctrl.mgr.state.hasScanned = true;
       ctrl.ctrl?.setAttribute("data-ready", "true");
       isDone = true;
-      cleanup();
+      dispose();
     }
   };
 
   const events = ensureEvents(ctrl.mgr.map);
-  const cleanup = events.on(EVENTS.CONTROL_ATTACHED, () => scan(false));
+  const dispose = events.on(EVENTS.CONTROL_ATTACHED, () => scan(false));
 
   // Settle after the synchronous attach sequence: a control that attached
   // before this subscription (e.g. LayerControl added before Heatmap) is
@@ -78,7 +78,7 @@ const initScan = (ctrl: HeatmapControlUI): (() => void) => {
   return () => {
     if (isDone) return;
     isDone = true;
-    cleanup();
+    dispose();
   };
 };
 

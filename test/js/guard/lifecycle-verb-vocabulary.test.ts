@@ -12,8 +12,17 @@
 // they are the cache-invalidation verb family (invalidate = mark/drop a cache
 // entry so the old value is stale) and are intentionally kept out of the five.
 // The test below pins that they never enter the lifecycle contract.
+//
+// The prefix scan above only sees verb+Upper names, so a bare `release` /
+// `teardown` / `cleanup` / `unmount` identifier slipped through for years. The
+// bare-synonym scan below closes that hole: an exact identifier is RED. The
+// allowlist is empty by contract - the legacy synonyms are gone, so a bare
+// token is always a violation, and the scan's `allowlist` parameter exists
+// only to inject RED cases in the guard's own tests.
+import { sourceFile } from "./kit/ast.js";
 import { productionSources } from "./kit/sourceScan.js";
 import { codeOnly } from "./kit/vocabularyScan.js";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 const ROOT = process.cwd();
@@ -46,6 +55,7 @@ const VERB_CONTRACT = {
       "removeLayerChangeListener",
       "removeLayerDeletedListener",
       "removeLayers",
+      "removeListeners",
       "removeMarker",
       "removeMarkerIcons",
       "removeMarkerLayers",
@@ -165,6 +175,92 @@ const LEGACY_SYNONYMS = {
 type Synonym = keyof typeof LEGACY_SYNONYMS;
 
 const SYNONYMS = Object.keys(LEGACY_SYNONYMS) as Synonym[];
+
+/** Bare lowercase legacy synonyms that predate the five-verb contract. An
+ *  identifier must be exactly one of these: `releasePointerCapture`,
+ *  `onRelease` or `isReleased` is a different word, not a bare synonym. */
+const BARE_SYNONYMS: ReadonlySet<string> = new Set([
+  "release",
+  "teardown",
+  "cleanup",
+  "unmount",
+]);
+
+/** Empty by contract: no production file carries a bare synonym any more, so
+ *  an entry here would be debt with nothing left to excuse. The `allowlist`
+ *  parameters of the scanners below stay so the RED cases can inject a stale
+ *  or short entry; production always scans with this empty default. */
+const BARE_SYNONYM_ALLOWLIST: Readonly<Record<string, string>> = {};
+
+interface BareSynonymHit {
+  readonly file: string;
+  readonly line: number;
+  readonly token: string;
+}
+
+/** Every identifier in one source whose text is exactly a bare synonym, with
+ *  its 1-based line. AST-based: a string literal `"release"` or a comment word
+ *  is not an identifier, and a longer name that merely contains a synonym is
+ *  not exact. */
+const bareSynonymHits = (file: string, src: string): BareSynonymHit[] => {
+  const hits: BareSynonymHit[] = [];
+  const sf = sourceFile(file, src);
+  const visit = (node: ts.Node): void => {
+    if (ts.isIdentifier(node) && BARE_SYNONYMS.has(node.text)) {
+      const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
+      hits.push({ file, line, token: node.text });
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return hits;
+};
+
+/** Cheap pre-filter: most files never mention a synonym token at all, so the
+ *  AST is parsed only for the ones that do. */
+const mentionsBareSynonym = (src: string): boolean =>
+  /\b(release|teardown|cleanup|unmount)\b/.test(src);
+
+/** Bare-synonym problems across the production tree, minus the allowlist. */
+const bareSynonymProblems = (
+  sources: ReadonlyMap<string, string>,
+  allowlist: Readonly<Record<string, string>> = BARE_SYNONYM_ALLOWLIST,
+): string[] => {
+  const problems: string[] = [];
+  for (const [file, src] of sources) {
+    if (!mentionsBareSynonym(src)) continue;
+    for (const hit of bareSynonymHits(file, src)) {
+      if (`${hit.file}|${hit.token}` in allowlist) continue;
+      problems.push(
+        `${hit.file}:${hit.line}: bare '${hit.token}' - use a five-verb name`,
+      );
+    }
+  }
+  return problems.sort();
+};
+
+/** Allowlist entries that no longer match a real bare synonym, plus reasons
+ *  too short to be a decision: an exception must outlive its own need. */
+const staleBareSynonymAllowlist = (
+  sources: ReadonlyMap<string, string>,
+  allowlist: Readonly<Record<string, string>> = BARE_SYNONYM_ALLOWLIST,
+): string[] => {
+  const seen = new Set<string>();
+  for (const [file, src] of sources) {
+    if (!mentionsBareSynonym(src)) continue;
+    for (const hit of bareSynonymHits(file, src)) {
+      seen.add(`${hit.file}|${hit.token}`);
+    }
+  }
+  const problems: string[] = [];
+  for (const [key, reason] of Object.entries(allowlist)) {
+    if (!seen.has(key)) {
+      problems.push(`${key}: allowlist entry is stale (the bare synonym is gone)`);
+    }
+    if (reason.trim().length < 20) problems.push(`${key}: reason is too short`);
+  }
+  return problems;
+};
 
 /** Names the verb cannot convict: each stays pending until decided. The guard only
  *  keeps them listed and their reason non-empty; it never renames them. */
@@ -399,6 +495,70 @@ describe("lifecycle verb vocabulary", () => {
 
   it("keeps the legacy synonym sets from growing", () => {
     expect(synonymProblems(scanned)).toEqual([]);
+  });
+
+  it("keeps no bare legacy synonym identifier in production", () => {
+    expect(bareSynonymProblems(sources)).toEqual([]);
+    expect(staleBareSynonymAllowlist(sources)).toEqual([]);
+  });
+
+  it("RED: a bare legacy synonym identifier is reported, in every position", () => {
+    const probe = (src: string): string[] =>
+      bareSynonymProblems(
+        new Map([["foliplus/js/control/LayerControl/ui/fake.ts", src]]),
+      );
+    const fake = "foliplus/js/control/LayerControl/ui/fake.ts";
+    // A declaration, a type field, a parameter, a method, a shorthand property
+    // and a destructuring binding are all the same offender.
+    expect(probe("const release = () => {};")).toEqual([
+      `${fake}:1: bare 'release' - use a five-verb name`,
+    ]);
+    expect(probe("interface Handle {\n  cleanup: () => void;\n}")).toEqual([
+      `${fake}:2: bare 'cleanup' - use a five-verb name`,
+    ]);
+    expect(probe("const f = (teardown: () => void) => teardown();")).toEqual([
+      `${fake}:1: bare 'teardown' - use a five-verb name`,
+      `${fake}:1: bare 'teardown' - use a five-verb name`,
+    ]);
+    expect(probe("class Mode {\n  unmount(): void {}\n}")).toEqual([
+      `${fake}:2: bare 'unmount' - use a five-verb name`,
+    ]);
+    expect(probe("const held = { release };\nconst { cleanup } = handle;")).toEqual([
+      `${fake}:1: bare 'release' - use a five-verb name`,
+      `${fake}:2: bare 'cleanup' - use a five-verb name`,
+    ]);
+  });
+
+  it("GREEN: a string, a comment or a prefixed name is not a bare synonym", () => {
+    const src = [
+      "// release teardown cleanup unmount in a comment",
+      'const label = "release";',
+      "const releasePointerCapture = () => {};",
+      "const onRelease = () => {};",
+      "const isReleased = false;",
+      "const { cleanupPin } = handle;",
+      "const teardownFold = () => {};",
+    ].join("\n");
+    expect(
+      bareSynonymProblems(
+        new Map([["foliplus/js/control/LayerControl/ui/fake.ts", src]]),
+      ),
+    ).toEqual([]);
+  });
+
+  it("RED: a stale or short bare-synonym allowlist entry is reported", () => {
+    const fake = "foliplus/js/control/LayerControl/ui/fake.ts";
+    expect(
+      staleBareSynonymAllowlist(new Map([[fake, "const dispose = () => {};"]]), {
+        [`${fake}|cleanup`]:
+          "in-flight PR owns this file and the synonym is expected to stay until it lands",
+      }),
+    ).toEqual([`${fake}|cleanup: allowlist entry is stale (the bare synonym is gone)`]);
+    expect(
+      staleBareSynonymAllowlist(new Map([[fake, "const cleanup = () => {};"]]), {
+        [`${fake}|cleanup`]: "short",
+      }),
+    ).toEqual([`${fake}|cleanup: reason is too short`]);
   });
 
   it("keeps one bucket per name and every owner-review entry", () => {

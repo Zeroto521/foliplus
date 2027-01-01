@@ -1025,7 +1025,7 @@ const createPanelHost = (deps: PanelHostDeps) => {
 
   /** The ordered teardown transaction. Every step runs even if an earlier one
    *  throws; the failure only warns. */
-  const teardown = (): void => {
+  const dispose = (): void => {
     // First: map listeners, the debounce, counts and UI callbacks all
     // short-circuit on it; a re-entrant listener during teardown must see
     // "already destroyed".
@@ -1104,7 +1104,7 @@ const createPanelHost = (deps: PanelHostDeps) => {
     bindMapEvents,
     runApplicationTail,
     attach,
-    teardown,
+    dispose,
     // Exposed for the controller's internal surface (tests and the declaration
     // read the same handlers the host binds and unbinds).
     onLayerAdd,

@@ -125,7 +125,7 @@ class DistanceMode extends PreviewMode {
     const finishDist = () => {
       if (this.isFinished) return;
       if (points.length < 2) {
-        this.cleanup();
+        this.dispose();
         this.mgr.clearActiveMode();
         return;
       }

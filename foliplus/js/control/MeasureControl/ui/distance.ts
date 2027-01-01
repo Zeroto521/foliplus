@@ -66,7 +66,7 @@ const attachDistanceUi = (mgr: MeasureManager, opts: DistanceAttachOptions): voi
   const lifecycle = attachDelLifecycle(mgr, layers, nodeDelMarkers, {
     id,
     dispose: () => {
-      dragBinds.forEach(db => db.cleanup());
+      dragBinds.forEach(db => db.dispose());
       unregisterSegLabels();
       unregisterDragToggle();
     },
@@ -108,7 +108,7 @@ const attachDistanceUi = (mgr: MeasureManager, opts: DistanceAttachOptions): voi
             segLabels.splice(lblIdx, 1);
             nodeMarkers.splice(ptIdx, 1);
             nodeDelMarkers.splice(ptIdx, 1);
-            dragBinds.splice(ptIdx, 1)[0]?.cleanup();
+            dragBinds.splice(ptIdx, 1)[0]?.dispose();
 
             if (points.length === 2 && nodeDelMarkers.length === 2) {
               const lastDelMarker = nodeDelMarkers[1]!;

@@ -54,7 +54,7 @@ const attachCircleUi = (mgr: MeasureManager, opts: CircleAttachOptions): void =>
   const lifecycle = attachDelLifecycle(mgr, layers, [delMarker], {
     id,
     dispose: () => {
-      dragBinds.forEach(db => db.cleanup());
+      dragBinds.forEach(db => db.dispose());
       unregisterRadiusLabel();
       unregisterDragToggle();
     },

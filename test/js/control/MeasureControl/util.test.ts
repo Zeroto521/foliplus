@@ -386,12 +386,12 @@ describe("buildEditOverlay", () => {
     return { map: makeMap(), isEditMode: true, ...overrides };
   }
 
-  it("exposes open and cleanup", () => {
+  it("exposes open and dispose", () => {
     const mgr = makeMgr();
     const overlay = buildEditOverlay(mgr, { onOpen: vi.fn() });
 
     expect(typeof overlay.open).toBe("function");
-    expect(typeof overlay.cleanup).toBe("function");
+    expect(typeof overlay.dispose).toBe("function");
     expect(typeof overlay.close).toBe("function");
   });
 
@@ -503,7 +503,7 @@ describe("buildEditOverlay", () => {
     const overlay = buildEditOverlay(mgr, { onOpen: vi.fn() });
 
     overlay.open(fakeEv());
-    overlay.cleanup();
+    overlay.dispose();
 
     expect(map.off).toHaveBeenCalledWith("click", expect.any(Function));
   });
@@ -531,7 +531,7 @@ describe("buildEditOverlay", () => {
     expect(onEmpty).toHaveBeenCalledTimes(1);
   });
 
-  it("cleanup unregisters the closer so deleted measurements drop their entry", () => {
+  it("dispose unregisters the closer so deleted measurements drop their entry", () => {
     const closers: Array<() => void> = [];
     const mgr = {
       map: makeMap(),
@@ -547,7 +547,7 @@ describe("buildEditOverlay", () => {
     const overlay = buildEditOverlay(mgr, { onOpen: vi.fn() });
     expect(closers).toHaveLength(1);
 
-    overlay.cleanup();
+    overlay.dispose();
     expect(closers).toHaveLength(0);
   });
 });
@@ -611,7 +611,7 @@ describe("bindNodeDrag", () => {
       dragging: { disable: vi.fn(), enable: vi.fn() },
     };
 
-    const { setEnabled, cleanup } = bindNodeDrag(node, del, map, {
+    const { setEnabled, dispose } = bindNodeDrag(node, del, map, {
       onDrag,
       onEnd,
     });
@@ -644,7 +644,7 @@ describe("bindNodeDrag", () => {
     expect(onEnd).toHaveBeenCalledWith({ lat: 2, lng: 2 });
     expect(map.dragging.enable).toHaveBeenCalled();
 
-    cleanup();
+    dispose();
     expect(node.off).toHaveBeenCalledWith("mousedown", expect.any(Function));
   });
 

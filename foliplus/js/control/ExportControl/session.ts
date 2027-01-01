@@ -363,7 +363,7 @@ const dismissPreview = (m: ExportHost): void => {
   if (!held) return;
   m.previewRelease = null;
   m.timers.clear("preview");
-  held.release();
+  held.dispose();
   URL.revokeObjectURL(held.url);
 };
 
@@ -384,17 +384,17 @@ const showPreview = (m: ExportHost, blob: Blob) => {
   // session (either kind), so a body-mounted overlay would be invisible.
   // Passing the map container scopes the pseudo lookup to THIS map, so a
   // preview on one map does not land on a sibling map's pseudo container.
-  // One release closure over this preview's elements: the click handler,
+  // One dispose closure over this preview's elements: the click handler,
   // the auto-dismiss timer and the owner-level dismiss all funnel through
   // `dismissPreview(m)`, which clears the held handle first — so the URL is
   // revoked exactly once whichever path wins the race.
-  const release = (): void => {
+  const dispose = (): void => {
     // listener-exempt: the transient preview removes its own click handler.
     prevImg.removeEventListener("click", onClick);
     prevImg.remove();
   };
   const onClick = (): void => dismissPreview(m);
-  m.previewRelease = { url, release };
+  m.previewRelease = { url, dispose };
   // listener-exempt: click dismissal is owned by the export session.
   prevImg.addEventListener("click", onClick);
   m.timers.timeout("preview", () => dismissPreview(m), HINT_DURATION.SHORT);

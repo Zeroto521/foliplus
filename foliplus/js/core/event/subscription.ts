@@ -71,14 +71,14 @@ const subscribe = <K extends keyof EventPayloadMap>(
   const schedule = throttleRaf(flush);
 
   const offs: Array<() => void> = [];
-  const teardown = (): void => {
+  const dispose = (): void => {
     if (isStopped) return;
     isStopped = true;
     for (const off of offs) off();
     offs.length = 0;
     schedule.cancel();
     pending.clear();
-    if (typeof map.off === "function") map.off("unload", teardown);
+    if (typeof map.off === "function") map.off("unload", dispose);
   };
 
   for (const event of selector.events) {
@@ -105,10 +105,10 @@ const subscribe = <K extends keyof EventPayloadMap>(
   if (typeof map.on === "function") {
     // listener-exempt: the subscription teardown rides the map's unload; the
     // returned unsubscribe removes it, and the map is gone when it fires.
-    map.on("unload", teardown);
+    map.on("unload", dispose);
   }
 
-  return teardown;
+  return dispose;
 };
 
 export { subscribe };

@@ -276,7 +276,7 @@ describe("panel host teardown — the destroy transaction order", () => {
     flushMock.mockImplementation(() => {
       throw new Error("boom");
     });
-    createPanelHost(asDouble<Parameters<typeof createPanelHost>[0]>(deps)).teardown();
+    createPanelHost(asDouble<Parameters<typeof createPanelHost>[0]>(deps)).dispose();
   });
 
   it("pins the 16 destroy steps in execution order", () => {
