@@ -10,7 +10,7 @@
 import type { ControlPosition } from "leaflet";
 import type { CustomProvider } from "#core/geocode/index.js";
 
-const SCHEMA_FINGERPRINT = "3decc59f954b";
+const SCHEMA_FINGERPRINT = "cddc453cb2c1";
 
 type NumberStyle = "auto" | "int" | "comma" | "percent";
 type ZoomRange = { min: number; max: number };

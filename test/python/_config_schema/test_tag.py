@@ -152,6 +152,27 @@ class TestShapeTag:
         dump = json.loads(serialize_schema_json())
         assert dump["tags"] == tag_vocabulary()
 
+    def test_tag_vocabulary_exports_every_render_import_and_foreign_tag(self) -> None:
+        # The full tag → TS render table, the import table and the foreign tag
+        # list are exported too: the JS generator keeps no copy of any of them,
+        # so a new tag or a changed import is a single Python-side edit.
+        from foliplus._config_schema.tag import FOREIGN_TAGS, IMPORTS
+
+        vocab = tag_vocabulary()
+        assert vocab["renders"] == {m.value: m.ts for m in ShapeTag}
+        assert list(vocab["renders"]) == [m.value for m in ShapeTag]
+        assert vocab["foreignTags"] == sorted(FOREIGN_TAGS)
+        assert vocab["imports"] == IMPORTS
+
+    def test_tag_vocabulary_order_is_not_hash_seed_dependent(self) -> None:
+        # Every table is built in definition order (enum order, sorted
+        # frozenset, dict insertion order); a set-driven table would reorder
+        # under a different PYTHONHASHSEED and break the byte-stable dump.
+        vocab = tag_vocabulary()
+        assert list(vocab) == ["shapePrimitives", "renders", "foreignTags", "imports"]
+        assert vocab["foreignTags"] == sorted(vocab["foreignTags"])
+        assert vocab["shapePrimitives"]["NormalizerSpec"] == "NormalizerSpec"
+
     def test_object_unknown_and_array_number_are_valid_ts_tags(self) -> None:
         # These two were legal shape leaves but absent from the old
         # TS_OBJECTS / SUPPORTED_TAGS tables, so FieldSpec(ts=...) rejected

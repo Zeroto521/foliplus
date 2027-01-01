@@ -1,10 +1,10 @@
+import { SHAPE_PRIMITIVES, TAG_SECTION, VOCAB } from "./config-schema-vocab.fixture.js";
 import { createHash } from "crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { tmpdir } from "os";
-import { dirname, join, resolve } from "path";
+import { dirname, join } from "path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  IMPORTS,
   buildConfigSchema,
   collectNamedTypes,
   main,
@@ -33,20 +33,9 @@ const oneLine = (text: string) => text.replace(/\s+/g, " ");
 const TEST_FP = "aaaaaaaaaaaa";
 
 // The shape-leaf render table the generator consumes, matching the Python
-// single source (foliplus/_config_schema/tag.py's SHAPE_PRIMITIVES). Drives the
-// direct helper calls below; buildConfigSchema receives it as `vocab`.
-const SHAPE_PRIMITIVES = {
-  string: "string",
-  number: "number",
-  bool: "boolean",
-  null: "null",
-  array_string: "string[]",
-  array_number: "number[]",
-  object_unknown: "Record<string, unknown>",
-  NormalizerSpec: "NormalizerSpec",
-};
-
-const VOCAB = { shapePrimitives: SHAPE_PRIMITIVES };
+// single source (foliplus/_config_schema/tag.py's SHAPE_PRIMITIVES), comes
+// from the shared fixture file. Drives the direct helper calls below;
+// buildConfigSchema receives the full vocabulary as `vocab`.
 
 // A minimal but representative schema dump (shape matches the foliplus._config_schema dump).
 const schema = {
@@ -54,7 +43,7 @@ const schema = {
   // The tag vocabulary the real dump carries (see foliplus/_config_schema/tag.py's
   // tag_vocabulary). main() reads it through readVocab; buildConfigSchema receives
   // the same table as a separate `vocab` argument in the direct-call tests.
-  tags: { shapePrimitives: SHAPE_PRIMITIVES },
+  tags: TAG_SECTION,
   common: {
     name: {
       ts: "string",
@@ -1118,21 +1107,6 @@ describe("shape and alias fail-loud", () => {
     expect(() => collectNamedTypes(orphan, SHAPE_PRIMITIVES)).toThrow(
       /ProviderOverrides/,
     );
-  });
-});
-
-describe("Python / JS IMPORTS mirror", () => {
-  it("keeps the generator import list identical to tag.py", () => {
-    const python = readFileSync(
-      resolve(process.cwd(), "foliplus/_config_schema/tag.py"),
-      "utf-8",
-    );
-    const mirror =
-      python.match(/IMPORTS: dict\[str, str\] = \{([\s\S]*?)\}/)?.[1] ?? "";
-    const pythonImports = [...mirror.matchAll(/"([A-Za-z0-9_]+)":\s*"([^"]+)"/g)]
-      .map(match => [match[1], match[2]])
-      .sort();
-    expect(IMPORTS.map(item => [item.name, item.from]).sort()).toEqual(pythonImports);
   });
 });
 
