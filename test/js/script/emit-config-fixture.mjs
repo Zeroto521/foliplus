@@ -27,7 +27,7 @@ import { readFileSync, writeFileSync } from "fs";
 import { dirname, resolve } from "path";
 import { format } from "prettier";
 import { fileURLToPath, pathToFileURL } from "url";
-import { usageText, parseArgs } from "#script/arg-parser.mjs";
+import { parseArgs, usageText } from "#script/arg-parser.mjs";
 import { PRETTIER_OPTIONS } from "#script/build/prettier-config.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));

@@ -18,7 +18,7 @@
  * Auto-derived (no patch): core/lifecycle/componentRegistry.ts (from the
  * Python schema dump), test_build.py COMPONENTS, vitest index.ts glob.
  */
-import { usageText, parseArgs as parseArgsCore, runCli } from "../arg-parser.mjs";
+import { parseArgs as parseArgsCore, runCli, usageText } from "../arg-parser.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { FAIL, OK } from "../build/glyph.mjs";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";

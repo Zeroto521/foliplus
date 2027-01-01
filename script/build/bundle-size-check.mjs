@@ -33,7 +33,7 @@
  *
  * When GITHUB_STEP_SUMMARY is set, also writes a Markdown summary.
  */
-import { usageText, runCli } from "../arg-parser.mjs";
+import { runCli, usageText } from "../arg-parser.mjs";
 import { BUDGETS } from "../budget.mjs";
 import {
   EXIT_FUSE,

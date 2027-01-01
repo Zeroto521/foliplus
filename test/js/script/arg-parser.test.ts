@@ -1,7 +1,7 @@
 import { join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, expect, it, vi } from "vitest";
-import { usageText, isEntry, parseArgs, runCli } from "#script/arg-parser.mjs";
+import { isEntry, parseArgs, runCli, usageText } from "#script/arg-parser.mjs";
 
 const SPEC = {
   dev: { type: "bool", short: "d" },

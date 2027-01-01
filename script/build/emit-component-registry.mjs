@@ -27,7 +27,7 @@
  * runs it with `--verify`, which never writes and fails on a stale committed
  * file; the build itself never spawns Python.
  */
-import { usageText, parseArgs, runCli } from "../arg-parser.mjs";
+import { parseArgs, runCli, usageText } from "../arg-parser.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { PRETTIER_OPTIONS } from "./prettier-config.mjs";
 import { readJson, readStdinJson, readTextOrNull } from "./read-input.mjs";

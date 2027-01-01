@@ -25,7 +25,7 @@
  * argv is parsed only inside main(), so build.mjs can import
  * componentUsedExports without this module consuming the build's own flags.
  */
-import { usageText, parseArgs, runCli } from "../arg-parser.mjs";
+import { parseArgs, runCli, usageText } from "../arg-parser.mjs";
 import { repoRoot, resolveJsRoot } from "./build-path.mjs";
 import { PUBLIC_RUNTIME_MODULES } from "./global-surface.mjs";
 import { canonicalSpec, scanSharedImports } from "./import-scan.mjs";

@@ -22,7 +22,7 @@
  *
  * Auth: `CODECOV_TOKEN` env (same GHA secret the coverage uploads use).
  */
-import { usageText, parseArgs, runCli } from "../arg-parser.mjs";
+import { parseArgs, runCli, usageText } from "../arg-parser.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { buildCodecovPayload, payloadToJson } from "./codecov-bundle-report.mjs";
 import { FAIL, OK, WARN } from "./glyph.mjs";

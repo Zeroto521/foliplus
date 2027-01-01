@@ -15,7 +15,7 @@
  *   node script/build/emit-whitespace.mjs           # write the generated file
  *   node script/build/emit-whitespace.mjs --check   # fail if it is stale
  */
-import { usageText, isEntry, parseArgs } from "../arg-parser.mjs";
+import { isEntry, parseArgs, usageText } from "../arg-parser.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { readTextOrNull } from "./read-input.mjs";
 import { readFileSync, writeFileSync } from "node:fs";

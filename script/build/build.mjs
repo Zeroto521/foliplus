@@ -17,7 +17,7 @@
  *   node script/build/build.mjs --sonda      # build + generate one combined sonda report (HTML treemap)
  *   node script/build/build.mjs --verify     # don't build; assert the dist/ tree is complete
  */
-import { usageText, parseArgs, runCli } from "../arg-parser.mjs";
+import { parseArgs, runCli, usageText } from "../arg-parser.mjs";
 import { childExitCode } from "./build-exit.mjs";
 import { resolveJsRoot } from "./build-path.mjs";
 import {

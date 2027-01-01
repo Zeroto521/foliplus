@@ -44,10 +44,15 @@
  * it with --verify (which never writes) after the Python dump; the JS build
  * entry does not run it. Also runnable standalone for local iteration.
  */
-import { usageText, parseArgs, runCli } from "../arg-parser.mjs";
+import { parseArgs, runCli, usageText } from "../arg-parser.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { PRETTIER_OPTIONS } from "./prettier-config.mjs";
-import { isPlainObject, readJson, readStdinJson, readTextOrNull } from "./read-input.mjs";
+import {
+  isPlainObject,
+  readJson,
+  readStdinJson,
+  readTextOrNull,
+} from "./read-input.mjs";
 import { extractSchemaFingerprint } from "./schema-fingerprint.mjs";
 import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";

@@ -357,7 +357,8 @@ const scanExitConvergence = (root = repoRoot(import.meta.url)) => {
       violations.push({
         file: rel,
         line: lineAt(code, hit.index),
-        message: "a local runCli is a second wire; import it from script/arg-parser.mjs",
+        message:
+          "a local runCli is a second wire; import it from script/arg-parser.mjs",
       });
     }
     if (/\brunCli\s*\(/.test(code)) users += 1;

@@ -43,7 +43,7 @@
  * (devDistMessage in bundle-size-lib.mjs) and refuses to measure rather than
  * reporting breaches that do not exist in what ships.
  */
-import { usageText, runCli } from "../arg-parser.mjs";
+import { runCli, usageText } from "../arg-parser.mjs";
 import {
   BASE_SPEC,
   EXIT_FUSE,
