@@ -29,8 +29,9 @@ Two surfaces are checked:
 
 * the committed ``foliplus/js/config-schema.ts`` (default) — the generated
   declaration file, where a hand edit would otherwise reintroduce a stale
-  spelling without touching Python at all. Needs no Python import, so the
-  pre-commit hook runs it in the isolated hook env. ``Config*`` /
+  spelling without touching Python at all. This path needs no Python import,
+  so the pre-commit hook runs it in the isolated hook env (which has no
+  foliplus/folium installed). ``Config*`` /
   ``ComponentConfig`` interface members must be camelCase; named type aliases
   (``LayerData``, ``FolderDefaults``) hold wire-converted shapes and must be
   camelCase too, except the value-dict aliases (``ProviderOverrides``) whose
@@ -39,6 +40,9 @@ Two surfaces are checked:
   (``--dump PATH``) — field names plus every shape payload key
   (``LayerData[].fillAuthor.perFeature`` and friends). The CI
   ``config-schema-verify` target runs this after regenerating the schema.
+  This path imports the FieldSpec metadata-key vocabulary lazily from
+  ``foliplus._config_schema.export.DUMP_META_KEYS`` (the single source; foliplus
+  is available in the repo venv / CI python job that runs it).
   Field-map keys must be camelCase; shape payload keys must be camelCase
   except under a ``value_dict`` field, where they stay snake_case.
 
@@ -54,6 +58,7 @@ Usage:
 
 from __future__ import annotations
 
+import importlib
 import json
 import re
 import sys
@@ -83,26 +88,12 @@ EXCEPTIONS: dict[str, str] = {}
 # (``{"*": "string"}``), which is not a contract name.
 WILDCARD = "*"
 
-# FieldSpec metadata keys in a schema dump. They are the generator's own
-# vocabulary ("ts", "optional", ...), not payload keys, so the case rules
-# do not apply to them; their values are still walked (a shape lives under
-# "shape", literals under "values").
-_META_KEYS = frozenset(
-    {
-        "version",
-        "ts",
-        "optional",
-        "nullable",
-        "dynamic",
-        "default",
-        "note",
-        "values",
-        "name",
-        "shape",
-        "item",
-        "value_dict",
-    }
-)
+# The FieldSpec metadata-key vocabulary (the generator's own keys: "ts",
+# "optional", ..., "version") is NOT defined here: its single source is
+# ``foliplus._config_schema.export.DUMP_META_KEYS``, imported lazily by
+# :func:`_meta_keys` on the dump path only (the default TS path runs in the
+# isolated pre-commit hook env, which has no foliplus/folium).
+_META_KEYS_CACHE: frozenset[str] | None = None
 
 # Comments go; their newlines stay so reported line numbers match the file.
 _COMMENT_RE = re.compile(r"/\*[\s\S]*?\*/|//[^\n]*")
@@ -202,6 +193,25 @@ def _key_violation(label: str, path: str, key: str, expected: str) -> str:
     return f"{label}:{path}: contract key {key!r} is not {expected}"
 
 
+def _meta_keys() -> frozenset[str]:
+    """The dump's FieldSpec metadata-key vocabulary, lazily imported.
+
+    ``foliplus._config_schema.export.DUMP_META_KEYS`` is the single source
+    (derived from the emission table there), so a new metadata key cannot
+    drift between the dump and this checker. The import happens only on the
+    ``--dump`` path: the default TS path never touches foliplus. It is loaded
+    through :func:`importlib.import_module` rather than a function-level
+    ``from ... import`` because ``test/python/guard/test_import_top.py``
+    forbids function-level import statements; this is the one intentional
+    lazy dependency (the isolated pre-commit hook env has no foliplus/folium).
+    """
+    global _META_KEYS_CACHE
+    if _META_KEYS_CACHE is None:
+        module = importlib.import_module("foliplus._config_schema.export")
+        _META_KEYS_CACHE = module.DUMP_META_KEYS
+    return _META_KEYS_CACHE
+
+
 def _walk_payload(node: Any, label: str, path: str, *, camel: bool) -> list[str]:
     """Walk shape/payload values: every dict key is a value-dict contract name.
 
@@ -214,15 +224,12 @@ def _walk_payload(node: Any, label: str, path: str, *, camel: bool) -> list[str]
     """
     pattern = CAMEL_RE if camel else KEY_RE
     expected = "camelCase" if camel else "snake_case"
+    meta_keys = _meta_keys()
     violations: list[str] = []
     if isinstance(node, dict):
         for key, value in node.items():
             child = f"{path}.{key}"
-            if (
-                key != WILDCARD
-                and key not in _META_KEYS
-                and not pattern.match(str(key))
-            ):
+            if key != WILDCARD and key not in meta_keys and not pattern.match(str(key)):
                 violations.append(_key_violation(label, child, str(key), expected))
             violations.extend(_walk_payload(value, label, child, camel=camel))
     elif isinstance(node, list):
@@ -240,10 +247,11 @@ def _field_map_violations(fields: dict[str, Any], label: str, path: str) -> list
     (shape trees, literals, defaults) are walked with the camelCase rule —
     except a ``value_dict`` field, whose shape keys stay snake_case.
     """
+    meta_keys = _meta_keys()
     violations: list[str] = []
     for key, value in fields.items():
         child = f"{path}.{key}"
-        if key != WILDCARD and key not in _META_KEYS and not CAMEL_RE.match(str(key)):
+        if key != WILDCARD and key not in meta_keys and not CAMEL_RE.match(str(key)):
             violations.append(_key_violation(label, child, str(key), "camelCase"))
         is_value_dict = isinstance(value, dict) and value.get("value_dict") is True
         violations.extend(_walk_payload(value, label, child, camel=not is_value_dict))

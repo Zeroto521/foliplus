@@ -38,6 +38,7 @@ from foliplus._config_schema.__main__ import main
 from foliplus._config_schema.export import (
     _DROPPED,
     _EMITTED,
+    DUMP_META_KEYS,
     emitted_field_keys,
     uncovered_fieldspec_fields,
 )
@@ -423,3 +424,31 @@ class TestEmissionTable:
         )
         # The other direction: a real attribute whose row was removed.
         assert uncovered_fieldspec_fields(emitted_field_keys() - {"ts"}) == {"ts"}
+
+    def test_dump_meta_keys_is_the_derived_vocabulary(self) -> None:
+        # DUMP_META_KEYS is the single source the config_key_style checker
+        # imports on its dump path: it must be exactly {version} ∪ emitted
+        # keys ∪ dropped keys, never a second hand-written table.
+        assert DUMP_META_KEYS == frozenset(
+            {"version", *emitted_field_keys(), *_DROPPED}
+        )
+        # The literal vocabulary the checker used to carry is a subset of the
+        # derived set; the derived set adds config_key, a dropped key that
+        # never appears in the dump (harmless as a case-rule exemption).
+        legacy_checker_meta_keys = {
+            "version",
+            "ts",
+            "optional",
+            "nullable",
+            "dynamic",
+            "default",
+            "note",
+            "values",
+            "name",
+            "shape",
+            "item",
+            "value_dict",
+        }
+        assert legacy_checker_meta_keys <= DUMP_META_KEYS
+        assert "config_key" in DUMP_META_KEYS
+        assert "version" in DUMP_META_KEYS

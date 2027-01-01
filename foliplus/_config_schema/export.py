@@ -83,6 +83,17 @@ _DROPPED: dict[str, str] = {
     "config_key": "consumed by derive_schema into the CONFIG key",
 }
 
+# The FieldSpec metadata-key vocabulary a schema dump may carry: the payload
+# ``version`` plus every emitted FieldSpec key and every deliberately dropped
+# attribute name. Derived from the two tables above, so it is the single source
+# for ``script/check/config_key_style.py`` (which lazily imports it on its
+# ``--dump`` path). ``config_key`` never appears in the dump; keeping it in the
+# vocabulary is harmless because the checker only exempts those keys from the
+# payload case rules.
+DUMP_META_KEYS: frozenset[str] = frozenset(
+    {"version", *(key for key, _ in _EMITTED), *_DROPPED}
+)
+
 
 def all_subclasses(base: type) -> list[type]:
     """Every subclass of ``base``, recursively, once each, in discovery order.

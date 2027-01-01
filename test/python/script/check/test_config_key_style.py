@@ -25,6 +25,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from foliplus._config_schema.export import DUMP_META_KEYS
+
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[3]
 SCRIPT = REPO_ROOT / "script" / "check" / "config_key_style.py"
@@ -289,6 +291,26 @@ class TestExceptions:
         assert mod.main([]) == 1
         captured = capsys.readouterr()
         assert "exception 'zoomRange' is not allowed" in captured.out
+
+
+class TestMetaKeys:
+    """The dump meta-key vocabulary has one source: the schema export."""
+
+    def test_checker_vocabulary_is_the_export_vocabulary(self):
+        # The checker must not keep a second literal table: its dump path
+        # imports DUMP_META_KEYS from foliplus._config_schema.export, so the
+        # two names are the same object (a copied table would fail here).
+        assert mod._meta_keys() is DUMP_META_KEYS
+
+    def test_default_ts_path_never_loads_the_dump_vocabulary(self, monkeypatch):
+        # The default TS path runs in the isolated pre-commit hook env, which
+        # has no foliplus/folium installed: it must never call the lazy
+        # vocabulary loader (the only place foliplus is imported).
+        def _fail():
+            raise AssertionError("the TS path must not load the dump vocabulary")
+
+        monkeypatch.setitem(mod.main.__globals__, "_meta_keys", _fail)
+        assert _run([], monkeypatch=monkeypatch) == 0
 
 
 class TestCli:
