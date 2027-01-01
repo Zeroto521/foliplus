@@ -176,9 +176,6 @@ const LEGACY_PLURAL: Record<string, string> = {
     "operation-count noun/verb form (reads), not a plural collection; allowlisted rather than renamed in this batch",
   "test/js/perf/layerReadCosts.bench.test.ts":
     "legacy plural camelCase name (layerReadCosts) outside the s4w3-15 seven-file batch; rename in a follow-up singular batch",
-  // In-flight arg-parser rename owns this mirror; delete the row when it lands.
-  "test/js/script/args.test.ts":
-    "mirror of script/args.mjs; renamed to arg-parser.test.ts by the in-flight arg-parser PR (s4w3-14); delete this row when that PR lands (the stale check enforces it)",
 };
 
 const staleProblems = (table: Record<string, string>): string[] =>
