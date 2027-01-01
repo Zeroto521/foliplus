@@ -188,13 +188,7 @@ const reconcileRecords = (
   return { record: merged, write: true };
 };
 
-const createFilterStore = (
-  map: { getContainer: () => { id: string } },
-  seed?: FilterRecord,
-): FilterStore => {
-  // The map is part of the store's narrow host contract but the carrier is
-  // now the layer record, so this factory no longer reads the public id.
-  void map;
+const createFilterStore = (seed?: FilterRecord): FilterStore => {
   /** layerId -> source -> registration. Nested maps, not a separator-joined
    *  string: two caller-supplied ids can never collide, and walking one
    *  layer's hosts is a lookup instead of a prefix scan. One registry serves

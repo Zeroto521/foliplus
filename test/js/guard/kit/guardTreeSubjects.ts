@@ -284,7 +284,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "twin-literal-sync":
     "every cross-language twin literal is pinned from one subjects table with its extras",
   "typeof-string-single-source":
-    'the typeof-string gate has one home in core/value/string (isString / isNonEmptyString / isNonBlankString); a raw `typeof x === "string"` in core/layer is a second answer and is RED, with a zero allowlist',
+    'the typeof-string gate has one home in core/value/string (isString / isNonEmptyString / isNonBlankString); a raw `typeof x === "string"` in core/layer or core/persistence is a second answer and is RED, with a zero allowlist (other core domains are tracked separately, not a core-wide zero)',
   "selected-class-guard": "the selected-class spelling has one owner per widget",
   "select-write-single-source":
     "programmatic select writes and change dispatch go through one ui helper, never a hand-rolled copy in a control",

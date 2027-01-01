@@ -141,7 +141,27 @@ describe("persistence ownership index", () => {
     state.ownerPaths.set(1, new Set([JSON.stringify(7)]));
     expect(() => assertOwnershipConsistent(state)).toThrow(/non-array path key/);
     state.ownerPaths.set(1, new Set([JSON.stringify(["a", 7])]));
-    expect(() => assertOwnershipConsistent(state)).toThrow(/non-array path key/);
+    expect(() => assertOwnershipConsistent(state)).toThrow(/non-string path segment/);
+    state.ownerPaths.set(1, new Set([JSON.stringify([])]));
+    expect(() => assertOwnershipConsistent(state)).toThrow(/empty path key/);
+    state.ownerPaths.set(1, new Set([JSON.stringify(["a", ""])]));
+    expect(() => assertOwnershipConsistent(state)).toThrow(/empty path segment/);
+    state.ownerPaths.set(1, new Set([JSON.stringify(["__proto__", "x"])]));
+    expect(() => assertOwnershipConsistent(state)).toThrow(/unsafe path segment/);
+  });
+
+  it("rebuilds a dirty index from the authority and rejects a malformed key on rebuild", () => {
+    const state = createState();
+    setAuthority(state, new Map([[1, new Set([JSON.stringify(["a"])])]]));
+    expect(state.isOwnershipDirty).toBe(true);
+    assertOwnershipConsistent(state);
+    expect(state.isOwnershipDirty).toBe(false);
+    expect(state.ownership.children.get("a")?.owner).toBe(1);
+
+    // A malformed authority key fails the fold itself, not only the checker.
+    setAuthority(state, new Map([[1, new Set(["not-json"])]]));
+    expect(() => assertOwnershipConsistent(state)).toThrow(/non-JSON path key/);
+    expect(state.isOwnershipDirty).toBe(true);
   });
 
   it("folds a claimed tree through mergeDeclared and keeps it consistent", () => {

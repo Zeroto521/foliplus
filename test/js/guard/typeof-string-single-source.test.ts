@@ -11,13 +11,13 @@
 // predicate, would let the answers drift. This guard fails on either, and on a
 // stale allowlist entry.
 //
-// Scope is core/layer (the OT-08 audit domain), not all of core: the finite
-// guard is core-wide because the finite gate was folded core-wide, but this
-// string gate was migrated domain-by-domain and core/geocode, core/leaflet,
-// core/event, core/overlay and core/lifecycle still spell their own
-// `typeof x === "string"` (each a separate follow-up). The guard is scoped to
-// the domain it protects so a regression inside core/layer is caught today
-// without claiming a core-wide zero that is not true.
+// Scope is core/layer and core/persistence: the OT-08 audit domain and the
+// persistence record that stores declared write paths. It is NOT all of core:
+// this string gate was migrated domain-by-domain and core/geocode,
+// core/leaflet, core/event, core/overlay and core/lifecycle still spell their
+// own `typeof x === "string"` (each a separate follow-up). The guard protects
+// the two domains it covers so a regression there is caught today without
+// claiming a core-wide zero that is not true.
 //
 // Detection is AST-based on purpose: a regex `typeof\s+\w+` misses a dotted
 // operand (`typeof record.kind`), a cast (`typeof (x as T).v`) and a union
@@ -26,17 +26,30 @@
 // expression, so every operand spelling is caught.
 import { sourceFile } from "./kit/ast.js";
 import { maskComments, walkFiles } from "./kit/sourceScan.js";
-import { readFileSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative, resolve } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-const LAYER = resolve(process.cwd(), "foliplus", "js", "core", "layer");
+const CORE = resolve(process.cwd(), "foliplus", "js", "core");
+/** The domains this guard protects. Other core domains still carry raw
+ *  checks; they are separate follow-ups and not a claim of core-wide zero. */
+const ROOTS = ["layer", "persistence"] as const;
 
-const sources = (): Record<string, string> => {
+const sources = (
+  roots: readonly string[] = ROOTS,
+  base: string = CORE,
+): Record<string, string> => {
   const out: Record<string, string> = {};
-  for (const file of walkFiles(LAYER, { extensions: [".ts"] })) {
-    out[relative(LAYER, file).replace(/\\/g, "/")] = readFileSync(file, "utf8");
+  for (const root of roots) {
+    const dir = resolve(base, root);
+    for (const file of walkFiles(dir, { extensions: [".ts"] })) {
+      out[`${root}/${relative(dir, file).replace(/\\/g, "/")}`] = readFileSync(
+        file,
+        "utf8",
+      );
+    }
   }
   return out;
 };
@@ -78,28 +91,37 @@ const stringChecks = (src: string): number =>
   stringCheckNodes(sourceFile("probe.ts", src)).length;
 
 /** Files allowed to spell the check themselves, with the reason. Empty today:
- *  every remaining copy in core/layer was folded into the shared predicate. */
+ *  every remaining copy in core/layer and core/persistence was folded into the
+ *  shared predicate. */
 const ALLOWED: Readonly<Record<string, string>> = {};
+
+/** Files that spell a raw typeof-string check, minus the reviewed allowlist. */
+const offenders = (files: Record<string, string>): string[] =>
+  Object.keys(files)
+    .filter(stem => !(stem in ALLOWED))
+    .filter(stem => stringChecks(files[stem]!) > 0);
 
 describe("typeof-string single source", () => {
   const files = sources();
   const stems = Object.keys(files);
 
-  it("scans a non-vacuous core/layer tree", () => {
-    // A real scan: the layer domain is several dozen modules, and the string
-    // gate lives OUTSIDE it (core/value/string.ts), so the scan below is not
-    // made vacuous by the owner being excluded from scope.
+  it("scans a non-vacuous core/layer + core/persistence tree", () => {
+    // A real scan: the layer domain is several dozen modules and persistence
+    // adds its record modules, while the string gate lives OUTSIDE both
+    // (core/value/string.ts), so the scan is not made vacuous by the owner
+    // being excluded from scope.
     expect(stems.length).toBeGreaterThan(30);
-    expect(stems).toContain("intent.ts");
-    expect(stems).toContain("resolve/filterEval.ts");
-    expect(stems).toContain("runtime/filterRuntime.ts");
+    expect(stems).toContain("layer/intent.ts");
+    expect(stems).toContain("layer/resolve/filterEval.ts");
+    expect(stems).toContain("layer/runtime/filterRuntime.ts");
+    expect(stems).toContain("persistence/record.ts");
+    expect(
+      stems.filter(stem => stem.startsWith("persistence/")).length,
+    ).toBeGreaterThan(3);
   });
 
   it("leaves the typeof-string check only in the shared predicate", () => {
-    const offenders = stems
-      .filter(stem => !(stem in ALLOWED))
-      .filter(stem => stringChecks(files[stem]!) > 0);
-    expect(offenders).toEqual([]);
+    expect(offenders(files)).toEqual([]);
   });
 
   it("keeps the allowlist exact: every entry still needs its exception", () => {
@@ -135,5 +157,25 @@ describe("typeof-string single source", () => {
     expect(stringChecks(maskComments(comment))).toBe(0);
     const other = 'const h = (v: unknown): boolean => typeof v === "number";';
     expect(stringChecks(other)).toBe(0);
+  });
+
+  it("RED: a raw typeof check written back into a temp copy of persistence is caught", () => {
+    // File-level injection on a real temporary copy: the persistence record
+    // is the file that previously spelled its own check, so a regression
+    // there must turn the guard RED even though core/layer stays clean.
+    const dir = mkdtempSync(join(tmpdir(), "typeof-string-guard-"));
+    try {
+      mkdirSync(join(dir, "persistence"));
+      const original = readFileSync(resolve(CORE, "persistence", "record.ts"), "utf8");
+      writeFileSync(
+        join(dir, "persistence", "record.ts"),
+        `${original}\nconst probe = (value: unknown): boolean => typeof value === "string";\n`,
+      );
+      const injected = sources(["persistence"], dir);
+      expect(Object.keys(injected)).toEqual(["persistence/record.ts"]);
+      expect(offenders(injected)).toEqual(["persistence/record.ts"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
