@@ -54,21 +54,38 @@ const stripComments = (src: string): string =>
 /** Normalised `z-index:` declaration values, one per declaration. The
  *  declaration shape is `z-index: <value>` terminated by `;`, `{` or `}`;
  *  the token declarations themselves (`--foliplus-z-index-*:`) are preceded by
- *  `-`, so the leading boundary keeps them out. */
+ *  `-`, so the leading boundary keeps them out. The property name is
+ *  case-insensitive (`Z-INDEX` is the same declaration as `z-index`). */
 const zIndexDeclarations = (src: string): string[] => {
   const out: string[] = [];
   for (const m of stripComments(src).matchAll(
-    /(?:^|[;{}\s])z-index\s*:\s*([^;{}]+)/g,
+    /(?:^|[;{}\s])z-index\s*:\s*([^;{}]+)/gi,
   )) {
     out.push(m[1].replace(/\s+/g, " ").trim());
   }
   return out;
 };
 
+/** CSS function names and `!important` are case-insensitive, but custom
+ *  property names are not: canonicalise only the keywords (`var(`, `calc(`,
+ *  `!important`) and leave the token name untouched so a wrong-case
+ *  `--FOLIPLUS-Z-INDEX-*` is never accepted as a token. */
+const canonicalizeZIndexValue = (value: string): string =>
+  value
+    .replace(/\bvar\(/gi, "var(")
+    .replace(/\bcalc\(/gi, "calc(")
+    .replace(/!\s*important\b/gi, "!important");
+
 /** A global z-index declaration must read one of the `--foliplus-z-index-*`
- *  tokens, optionally inside `calc(... ± N)` and optionally `!important`. */
+ *  tokens, optionally inside `calc(var(--token) ± N)` and optionally
+ *  `!important`. An offset outside `calc(...)` (`var(--token) + 3`) is not a
+ *  valid CSS z-index value and is rejected; the token name is matched
+ *  case-sensitively (custom properties are case-sensitive). */
 const Z_INDEX_TOKEN_VALUE_RE =
-  /^(?:calc\(\s*)?var\(\s*--foliplus-z-index-[a-z0-9-]+\s*\)(?:\s*[+-]\s*\d+)?\s*\)?(?:\s*!important)?$/;
+  /^(?:calc\(\s*var\(\s*--foliplus-z-index-[a-z0-9-]+\s*\)\s*[+-]\s*\d+\s*\)|var\(\s*--foliplus-z-index-[a-z0-9-]+\s*\))(?:\s*!important)?$/;
+
+const isTokenZIndexValue = (value: string): boolean =>
+  Z_INDEX_TOKEN_VALUE_RE.test(canonicalizeZIndexValue(value));
 
 /** The deliberate local stacking values (token.css "Local vs global"): a
  *  small bare value inside one component's own subtree, never a global band.
@@ -139,7 +156,7 @@ const zIndexUsageProblems = (
   for (const { file: rawFile, text } of files) {
     const file = rawFile.replace(/\\/g, "/");
     for (const value of zIndexDeclarations(text)) {
-      if (Z_INDEX_TOKEN_VALUE_RE.test(value)) continue;
+      if (isTokenZIndexValue(value)) continue;
       const key = `${file}|${value}`;
       const entry = allowedByKey.get(key);
       if (!entry) {
@@ -361,8 +378,8 @@ describe("z-index declarations follow the local-vs-global policy", () => {
     text: readFileSync(resolve(ROOT, path), "utf8"),
   }));
   const declarations = sources.flatMap(s => zIndexDeclarations(s.text));
-  const tokenRefs = declarations.filter(v => Z_INDEX_TOKEN_VALUE_RE.test(v));
-  const localValues = declarations.filter(v => !Z_INDEX_TOKEN_VALUE_RE.test(v));
+  const tokenRefs = declarations.filter(v => isTokenZIndexValue(v));
+  const localValues = declarations.filter(v => !isTokenZIndexValue(v));
 
   it("scans the real stylesheet tree, not an empty walk", () => {
     expect(paths.length).toBeGreaterThan(10);
@@ -453,6 +470,56 @@ describe("z-index declarations follow the local-vs-global policy", () => {
     ]);
     expect(zIndexUsageProblems(probe, Z_INDEX_ALLOWLIST)).toContain(
       "foliplus/css/probe.css: z-index: 9990 var(--foliplus-z-index-floating) is neither a --foliplus-z-index-* token nor an allowlisted local value",
+    );
+  });
+
+  it("reads property names and CSS functions case-insensitively but token names exactly", () => {
+    const probe = [
+      {
+        file: "foliplus/css/probe.css",
+        text: ".a { Z-INDEX: var(--foliplus-z-index-hint); } .b { Z-Index: CALC(VAR(--foliplus-z-index-export-base) + 3); } .c { Z-INDEX: var(--foliplus-z-index-floating) !IMPORTANT; }",
+      },
+    ];
+    expect(zIndexDeclarations(probe[0].text)).toEqual([
+      "var(--foliplus-z-index-hint)",
+      "CALC(VAR(--foliplus-z-index-export-base) + 3)",
+      "var(--foliplus-z-index-floating) !IMPORTANT",
+    ]);
+    expect(
+      zIndexUsageProblems(probe, Z_INDEX_ALLOWLIST).filter(line =>
+        line.startsWith("foliplus/css/probe.css"),
+      ),
+    ).toEqual([]);
+  });
+
+  it("RED: an uppercase Z-INDEX bare global value is rejected", () => {
+    const probe = [{ file: "foliplus/css/probe.css", text: ".x { Z-INDEX: 9990; }" }];
+    expect(zIndexUsageProblems(probe, Z_INDEX_ALLOWLIST)).toContain(
+      "foliplus/css/probe.css: z-index: 9990 is neither a --foliplus-z-index-* token nor an allowlisted local value",
+    );
+  });
+
+  it("RED: a wrong-case token name is not accepted as a token", () => {
+    const probe = [
+      {
+        file: "foliplus/css/probe.css",
+        text: ".x { z-index: var(--FOLIPLUS-Z-INDEX-FLOATING); }",
+      },
+    ];
+    expect(zIndexUsageProblems(probe, Z_INDEX_ALLOWLIST)).toContain(
+      "foliplus/css/probe.css: z-index: var(--FOLIPLUS-Z-INDEX-FLOATING) is neither a --foliplus-z-index-* token nor an allowlisted local value",
+    );
+  });
+
+  it("RED: a token plus offset without calc is rejected", () => {
+    const probe = [
+      {
+        file: "foliplus/css/probe.css",
+        text: ".x { z-index: var(--foliplus-z-index-floating) + 3; }",
+      },
+    ];
+    expect(zIndexUsageProblems(probe, Z_INDEX_ALLOWLIST)).toContain(
+      "foliplus/css/probe.css: z-index: var(--foliplus-z-index-floating) + 3 is neither a --foliplus-z-index-* token nor an allowlisted local value",
     );
   });
 });
