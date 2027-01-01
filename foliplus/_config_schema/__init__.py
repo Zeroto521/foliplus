@@ -86,7 +86,6 @@ from .spec import (
     FieldSpec,
     field_spec_in,
     is_nullable,
-    render_ts_type,
     resolve_union_branch,
 )
 from .tag import (
@@ -129,7 +128,6 @@ __all__ = [
     "field_spec_in",
     "is_json_serializable",
     "is_nullable",
-    "render_ts_type",
     "resolve_tag",
     "compute_schema_fingerprint",
     "serialize_schema_json",
