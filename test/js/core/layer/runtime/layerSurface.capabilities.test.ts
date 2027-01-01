@@ -213,7 +213,7 @@ describe("LayerSurface capabilities", () => {
     });
     expect(surface.capabilities.opacity).toBe("none");
     expect(surface.capabilities.zoomRange).toBe("none");
-    expect(surface.capabilities.relocatable).toBe(false);
+    expect(surface.capabilities.isRelocatable).toBe(false);
   });
 
   it("instanceof false: L.MarkerClusterGroup is a function but layer is not an instance", () => {
@@ -251,7 +251,7 @@ describe("LayerSurface capabilities", () => {
     });
     expect(surface.capabilities.opacity).toBe("native");
     expect(surface.capabilities.zoomRange).toBe("native");
-    expect(surface.capabilities.relocatable).toBe(true);
+    expect(surface.capabilities.isRelocatable).toBe(true);
   });
 
   it("reports native opacity but none zoomRange for an ImageOverlay", () => {
@@ -262,7 +262,7 @@ describe("LayerSurface capabilities", () => {
     });
     expect(surface.capabilities.opacity).toBe("native");
     expect(surface.capabilities.zoomRange).toBe("none");
-    expect(surface.capabilities.relocatable).toBe(true);
+    expect(surface.capabilities.isRelocatable).toBe(true);
   });
 
   it("derives the color face's capabilities and pane from its declaration", () => {
@@ -287,7 +287,7 @@ describe("LayerSurface capabilities", () => {
       icon: "none",
       iconColor: "none",
       markerColor: "none",
-      relocatable: true,
+      isRelocatable: true,
       bounds: false,
       visibility: "pane",
     });
@@ -529,12 +529,12 @@ describe("kind declaration (cluster / tile|vector)", () => {
     // Equivalence: declaration and derivation land in the same honest tier.
     expect(declared.capabilities.opacity).toBe("none");
     expect(declared.capabilities.zoomRange).toBe("none");
-    expect(declared.capabilities.relocatable).toBe(false);
+    expect(declared.capabilities.isRelocatable).toBe(false);
     expect(declared.capabilities.bounds).toBe(false);
     expect(declared.capabilities.visibility).toBe("native");
     expect(declared.capabilities.opacity).toBe(ducked.capabilities.opacity);
     expect(declared.capabilities.zoomRange).toBe(ducked.capabilities.zoomRange);
-    expect(declared.capabilities.relocatable).toBe(ducked.capabilities.relocatable);
+    expect(declared.capabilities.isRelocatable).toBe(ducked.capabilities.isRelocatable);
     expect(declared.capabilities.bounds).toBe(ducked.capabilities.bounds);
     expect(declared.capabilities.visibility).toBe(ducked.capabilities.visibility);
     expect(declared.capabilities.fill).toBe(ducked.capabilities.fill);
@@ -553,7 +553,7 @@ describe("kind declaration (cluster / tile|vector)", () => {
       zoomRange: "none",
       visibility: "native",
       label: "none",
-      relocatable: false,
+      isRelocatable: false,
       bounds: false,
     });
   });

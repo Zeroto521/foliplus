@@ -101,7 +101,7 @@ type SurfaceContent =
   | {
       kind: typeof CONTENT_KIND.CANVAS;
       canvas: HTMLCanvasElement;
-      ctx: CanvasRenderingContext2D | null;
+      context: CanvasRenderingContext2D | null;
       resize: () => void;
       getSize: () => { width: number; height: number };
       updatePosition: () => void;
@@ -256,7 +256,7 @@ class LayerFactory {
     });
     return {
       canvas: handle.content.canvas,
-      ctx: handle.content.ctx,
+      context: handle.content.context,
       resize: handle.content.resize,
       getSize: handle.content.getSize,
       updatePosition: handle.content.updatePosition,
@@ -943,7 +943,7 @@ class LayerFactory {
     content = {
       kind: CONTENT_KIND.CANVAS,
       canvas,
-      ctx,
+      context: ctx,
       resize,
       getSize,
       updatePosition,

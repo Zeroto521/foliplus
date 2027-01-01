@@ -26,7 +26,7 @@
     name: "Exclude Pos",
   });
   cvs.register();
-  const ctx = cvs.ctx;
+  const ctx = cvs.context;
   ctx.fillStyle = "rgb(230,30,30)";
   ctx.fillRect(
     0.4 * cvs.canvas.width,

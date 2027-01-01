@@ -72,11 +72,11 @@ const createOrderCommands = (deps: OrderCommandDeps) => {
      *  moveLayerToRootAt): the doc is the write, the derived state follows,
      *  and the z pricing pass runs last (mirrors commitReorder's local-commit
      *  rule). */
-    commitFolderMove(next: OrderDoc, persist = true): void {
+    commitFolderMove(next: OrderDoc, shouldPersist = true): void {
       apply({
         kind: COMMAND_TYPES.FOLDER_MOVE,
         doc: next,
-        opts: { persist },
+        options: { persistMode: shouldPersist },
       });
       enforceOrder();
       uiOf()?.rebuildAfterLayoutChange();
@@ -142,7 +142,7 @@ const createOrderCommands = (deps: OrderCommandDeps) => {
         apply({
           kind: COMMAND_TYPES.MOVE,
           doc: next,
-          opts: { persist: true },
+          options: { persistMode: true },
         }),
       );
       return true;
@@ -194,7 +194,7 @@ const createOrderCommands = (deps: OrderCommandDeps) => {
         apply({
           kind: COMMAND_TYPES.MOVE,
           doc: next,
-          opts: { persist: true },
+          options: { persistMode: true },
         }),
       );
     },
@@ -253,7 +253,7 @@ const createOrderCommands = (deps: OrderCommandDeps) => {
       apply({
         kind: COMMAND_TYPES.CREATE_FOLDER,
         doc: next,
-        opts: { persist: opts?.persist !== false },
+        options: { persistMode: opts?.persist !== false },
       });
       uiOf()?.rebuildAfterLayoutChange();
       // The key travels back: the caller opens the inline rename on the row it
@@ -417,7 +417,7 @@ const createOrderCommands = (deps: OrderCommandDeps) => {
         apply({
           kind: COMMAND_TYPES.RENAME_FOLDER,
           doc: next,
-          opts: { persist: opts?.persist !== false },
+          options: { persistMode: opts?.persist !== false },
         });
         // The row label is display-only, not part of the versioned view payload,
         // so a real rename still rebuilds the panel once. Renames are human-
@@ -496,7 +496,7 @@ const createOrderCommands = (deps: OrderCommandDeps) => {
       apply({
         kind: COMMAND_TYPES.DROP_SLOT,
         doc: next,
-        opts: { persist: true },
+        options: { persistMode: true },
       });
       return true;
     },
@@ -549,7 +549,7 @@ const createOrderCommands = (deps: OrderCommandDeps) => {
           apply({
             kind: COMMAND_TYPES.MOVE,
             doc: next,
-            opts: { persist: true },
+            options: { persistMode: true },
           }),
         );
       }

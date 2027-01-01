@@ -84,7 +84,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
     canvas.style.opacity = "0.4"; // live slider mode left this on
     m.overlay = {
       canvas,
-      ctx: canvasContextDouble(),
+      context: canvasContextDouble(),
       register: vi.fn(),
       unregister: vi.fn(),
       setVisible: vi.fn(),
@@ -470,7 +470,7 @@ describe("onMove handler", () => {
 describe("redrawHeatmap — edge cases", () => {
   function setupCanvas(m: HeatmapManager) {
     m.overlay.canvas = { style: {} };
-    m.overlay.ctx = canvasContextDouble();
+    m.overlay.context = canvasContextDouble();
     m.map.getContainer = vi.fn(() => {
       const c = document.createElement("div");
       Object.defineProperty(c, "clientWidth", { value: 100 });
@@ -492,7 +492,7 @@ describe("redrawHeatmap — edge cases", () => {
   it("returns early when ctx is null", () => {
     const m = makeManager();
     m.overlay.canvas = { style: {} };
-    m.overlay.ctx = null;
+    m.overlay.context = null;
     m.cache.features = [makeFeature([0, 0])];
     expect(() => m.redrawHeatmap()).not.toThrow();
   });
@@ -575,7 +575,7 @@ describe("onOpacity callback (R11 redraw branch)", () => {
     canvas.style.opacity = "0.4";
     m.overlay = {
       canvas,
-      ctx: canvasContextDouble(),
+      context: canvasContextDouble(),
       register: vi.fn(),
       unregister: vi.fn(),
       setVisible: vi.fn(),
@@ -607,7 +607,7 @@ describe("onOpacity callback (R11 redraw branch)", () => {
     const m = makeManager();
     m.overlay = {
       canvas: null,
-      ctx: null,
+      context: null,
       register: vi.fn(),
       unregister: vi.fn(),
       setVisible: vi.fn(),
@@ -630,7 +630,7 @@ describe("redrawHeatmap — preserveCss branch", () => {
     const canvas = document.createElement("canvas");
     m.overlay = {
       canvas,
-      ctx: canvasContextDouble(),
+      context: canvasContextDouble(),
       register: vi.fn(),
       unregister: vi.fn(),
       setVisible: vi.fn(),

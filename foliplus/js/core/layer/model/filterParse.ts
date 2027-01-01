@@ -127,14 +127,14 @@ const normalizeFilterInput = (raw: unknown, depth = 0): FilterInput => {
   if (node.kind === FILTER_GROUP.AND || node.kind === FILTER_GROUP.OR) {
     if (!Array.isArray(node.children)) return INVALID;
     const children: NonNullable<LayerFilter>[] = [];
-    let same = true;
+    let isSame = true;
     for (const child of node.children) {
       const parsed = normalizeFilterInput(child, depth + 1);
       // One malformed child rejects the whole logical node: keeping the valid
       // siblings would apply half of the saved tree (an AND would silently
       // widen, an OR would narrow).
       if (!parsed.ok || parsed.value === undefined) return INVALID;
-      if (parsed.value !== child) same = false;
+      if (parsed.value !== child) isSame = false;
       children.push(parsed.value);
     }
     // An empty logical node has no persisted meaning (the evaluator's empty
@@ -142,7 +142,7 @@ const normalizeFilterInput = (raw: unknown, depth = 0): FilterInput => {
     // the child itself (no wrapper to carry).
     if (children.length === 0) return INVALID;
     if (children.length === 1) return { ok: true, value: children[0] };
-    if (same && hasOnlyKeys(node, ["kind", "children"])) {
+    if (isSame && hasOnlyKeys(node, ["kind", "children"])) {
       return { ok: true, value: node as FilterExpr };
     }
     return { ok: true, value: { kind: node.kind, children } };

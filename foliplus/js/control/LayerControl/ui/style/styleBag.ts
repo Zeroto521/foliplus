@@ -385,7 +385,7 @@ const restoreStyleDim = (node: StyleSetter, face: StyleFace): void => {
 };
 
 /** The author's keys for one face with the caller's value keys on top, the
- *  visibility bit set to `lightFace` - the record the restore-then-commit
+ *  visibility bit set to `shouldLightFace` - the record the restore-then-commit
  *  pair would have written in two `setStyle` calls, in one.
  *
  *  A key the caller does not name keeps the author's own value, so an
@@ -399,7 +399,7 @@ const styleDimOverAuthor = (
   node: StyleSetter,
   values: Record<string, unknown>,
   face: StyleFace,
-  lightFace: boolean,
+  shouldLightFace: boolean,
 ): Record<string, unknown> => {
   const style: Record<string, unknown> = {
     ...faceSlice(captureStyleBag(node), face),
@@ -407,7 +407,7 @@ const styleDimOverAuthor = (
   for (const [key, value] of Object.entries(values)) {
     if (value !== undefined) style[key] = value;
   }
-  if (lightFace) style[face] = true;
+  if (shouldLightFace) style[face] = true;
   return style;
 };
 
@@ -418,9 +418,9 @@ const commitStyleDimMerged = (
   node: StyleSetter,
   values: Record<string, unknown>,
   face: StyleFace,
-  lightFace: boolean,
+  shouldLightFace: boolean,
 ): void => {
-  node.setStyle(styleDimOverAuthor(node, values, face, lightFace));
+  node.setStyle(styleDimOverAuthor(node, values, face, shouldLightFace));
 };
 
 // ── Shared apply scheduler (drag coalescing) ─────────────────────────────

@@ -40,7 +40,7 @@ const INSTANCES = new WeakMap<HTMLElement, Slider>();
 
 class Slider {
   readonly root: HTMLElement;
-  private readonly opts: SliderOptions;
+  private readonly options: SliderOptions;
   private readonly range: boolean;
   private readonly values: number[];
   private readonly track: HTMLElement;
@@ -87,7 +87,7 @@ class Slider {
   } | null = null;
 
   constructor(host: HTMLElement, options: SliderOptions) {
-    this.opts = {
+    this.options = {
       step: 1,
       format: (value: number) => String(Math.round(value)),
       ...options,
@@ -129,7 +129,7 @@ class Slider {
     host.dataset.mode = this.range ? "range" : "single";
     if (this.range) {
       host.setAttribute("role", "group");
-      host.setAttribute("aria-label", this.opts.label);
+      host.setAttribute("aria-label", this.options.label);
     }
 
     this.track = dom.el("div", { class: SLIDER_CLASS.TRACK });
@@ -148,8 +148,8 @@ class Slider {
         "data-index": String(index),
         "aria-orientation": "horizontal",
         "aria-label": this.range
-          ? (this.opts.labels?.[index] ?? `${this.opts.label} ${index + 1}`)
-          : this.opts.label,
+          ? (this.options.labels?.[index] ?? `${this.options.label} ${index + 1}`)
+          : this.options.label,
       });
       this.thumbs.push(thumb);
       this.track.appendChild(thumb);
@@ -182,7 +182,7 @@ class Slider {
   }
 
   /** Set the value(s) from outside (a reset, another control). */
-  setValue(value: SliderValue, options: { silent?: boolean } = {}): void {
+  setValue(value: SliderValue, options: { isSilent?: boolean } = {}): void {
     const next = Array.isArray(value) ? [...value] : [value];
     let isChanged = false;
     this.values.forEach((current, index) => {
@@ -200,15 +200,15 @@ class Slider {
     if (!isChanged) return;
     this.normalizeOrder();
     this.sync();
-    if (!options.silent) this.emit("input");
+    if (!options.isSilent) this.emit("input");
   }
 
   /** Replace the rail's dots. A row that re-syncs on every drag frame calls
    *  this with the same marks; rebuilding them each time would churn the DOM
    *  and drop the coverage classes for a frame. */
   setMarks(marks: SliderMark[]): void {
-    const prev = this.opts.marks ?? [];
-    const same =
+    const prev = this.options.marks ?? [];
+    const isSame =
       prev.length === marks.length &&
       marks.every((mark, index) => {
         const before = prev[index];
@@ -216,8 +216,8 @@ class Slider {
           before?.at === mark.at && (before?.tone ?? "limit") === (mark.tone ?? "limit")
         );
       });
-    if (same) return;
-    this.opts.marks = marks;
+    if (isSame) return;
+    this.options.marks = marks;
     this.renderMarks();
     this.sync();
   }
@@ -225,7 +225,7 @@ class Slider {
   /** Same idempotence for the "where am I" readout: a map zoom that did not
    *  move the level must not rebuild the label. */
   setCurrent(current: SliderCurrent | null): void {
-    const prev = this.opts.current;
+    const prev = this.options.current;
     if (!prev && !current) return;
     if (
       prev?.at === current?.at &&
@@ -234,7 +234,7 @@ class Slider {
     ) {
       return;
     }
-    this.opts.current = current;
+    this.options.current = current;
     this.renderCurrent();
     this.sync();
     // The label may be created before the panel has laid the row out (the
@@ -260,7 +260,7 @@ class Slider {
   }
 
   setDescribedBy(id: string | undefined): void {
-    this.opts.describedBy = id;
+    this.options.describedBy = id;
     this.applyAria();
   }
 
@@ -292,7 +292,7 @@ class Slider {
   /** Mirror the ARIA state onto the thumbs and the group. */
   private applyAria(): void {
     this.root.classList.toggle(SLIDER_CLASS.DISABLED, this.isDisabled);
-    const described = this.opts.describedBy;
+    const described = this.options.describedBy;
     this.thumbs.forEach(thumb => {
       thumb.tabIndex = this.isDisabled ? -1 : 0;
       thumb.setAttribute("aria-disabled", ariaBool(this.isDisabled));
@@ -347,8 +347,8 @@ class Slider {
 
   // ── Geometry ────────────────────────────────────────────────
   private pct(value: number): number {
-    const span = this.opts.max - this.opts.min;
-    return span <= 0 ? 0 : ((value - this.opts.min) / span) * 100;
+    const span = this.options.max - this.options.min;
+    return span <= 0 ? 0 : ((value - this.options.min) / span) * 100;
   }
 
   /** The percentage as a left offset: mirrored in RTL, because the rail's
@@ -392,7 +392,7 @@ class Slider {
   }
 
   private round(value: number): number {
-    const { min, max, step = 1 } = this.opts;
+    const { min, max, step = 1 } = this.options;
     const snapped = min + Math.round((value - min) / step) * step;
     return clamp(snapped, min, max);
   }
@@ -426,7 +426,7 @@ class Slider {
       return;
     }
     if (collapsed) {
-      const moved = clamp(next, this.opts.min, this.opts.max);
+      const moved = clamp(next, this.options.min, this.options.max);
       this.values[0] = moved;
       this.values[1] = moved;
       return;
@@ -437,16 +437,16 @@ class Slider {
   // ── Rendering ───────────────────────────────────────────────
   private renderValues(): void {
     this.valuesRow.replaceChildren();
-    if (!this.opts.values) return;
+    if (!this.options.values) return;
     this.minEl = dom.el(
       "span",
       { class: SLIDER_CLASS.VALUE_MIN },
-      this.opts.values.min,
+      this.options.values.min,
     );
     this.maxEl = dom.el(
       "span",
       { class: SLIDER_CLASS.VALUE_MAX },
-      this.opts.values.max,
+      this.options.values.max,
     );
     this.valuesRow.append(this.minEl, this.maxEl);
     this.renderCurrent();
@@ -456,8 +456,8 @@ class Slider {
   private renderCurrent(): void {
     this.currentEl?.remove();
     this.currentEl = null;
-    const current = this.opts.current;
-    if (!current || !this.opts.values) return;
+    const current = this.options.current;
+    if (!current || !this.options.values) return;
     const label = dom.el("span", { class: SLIDER_CLASS.VALUE_CURRENT }, current.text);
     this.currentEl = label;
     this.valuesRow.appendChild(label);
@@ -473,7 +473,7 @@ class Slider {
    *  resize — never on a drag frame, so a pointermove cannot churn the
    *  layout. */
   private measureValuesFit(): void {
-    if (!this.minEl || !this.maxEl || !this.opts.values) return;
+    if (!this.minEl || !this.maxEl || !this.options.values) return;
     const rowWidth = this.valuesRow.clientWidth;
     // A detached row (the constructor can run before the panel mounts) has no
     // laid-out width; skip and let the deferred measure or the resize observer
@@ -508,7 +508,7 @@ class Slider {
    *  never crosses a sibling. Measured from live geometry on render /
    *  open / resize — never on a drag frame. */
   private measureCurrentFit(): void {
-    if (!this.currentEl || !this.opts.current) return;
+    if (!this.currentEl || !this.options.current) return;
     this.currentEl.style.maxWidth = "";
     const row = this.valuesRow.getBoundingClientRect();
     if (row.width === 0) return;
@@ -532,7 +532,7 @@ class Slider {
 
   private renderMarks(): void {
     this.marksLayer.replaceChildren();
-    this.dotEls = (this.opts.marks ?? []).map(mark => {
+    this.dotEls = (this.options.marks ?? []).map(mark => {
       const dot = dom.el("span", {
         class:
           SLIDER_CLASS.DOT +
@@ -551,21 +551,24 @@ class Slider {
       thumb.style.left = `${this.visualPct(value)}%`; // placement-adapter: thumb on the rail
       thumb.setAttribute(
         "aria-valuemin",
-        String(this.range && index === 1 ? this.values[0] : this.opts.min),
+        String(this.range && index === 1 ? this.values[0] : this.options.min),
       );
       thumb.setAttribute(
         "aria-valuemax",
-        String(this.range && index === 0 ? this.values[1] : this.opts.max),
+        String(this.range && index === 0 ? this.values[1] : this.options.max),
       );
       thumb.setAttribute("aria-valuenow", String(value));
-      thumb.setAttribute("aria-valuetext", this.opts.format?.(value) ?? String(value));
+      thumb.setAttribute(
+        "aria-valuetext",
+        this.options.format?.(value) ?? String(value),
+      );
     });
 
     // A single thumb covers [min, value]; a range covers [min, max]. The end
     // dots report that coverage, so the opacity row's 0 end is accent from
     // the start (the layer is painted from 0) and its 100 end is accent only
     // at full opacity.
-    const lo = this.range ? this.values[0] : this.opts.min;
+    const lo = this.range ? this.values[0] : this.options.min;
     const hi = this.values[this.values.length - 1];
     const start = this.visualPct(lo);
     const end = this.visualPct(hi);
@@ -584,16 +587,16 @@ class Slider {
     // and refresh on every value change (drag, key, pan). Opacity/zoom-range
     // keep the static extent readout. No layout churn: the text swap only
     // reflows the two end spans.
-    if (this.opts.isAlwaysVisible && this.minEl && this.maxEl) {
+    if (this.options.isAlwaysVisible && this.minEl && this.maxEl) {
       // The caller may explicitly opt out of a formatter (`format: undefined`)
       // the way it does for the thumb's aria-valuetext and the bubble; the
       // readout follows that same fallback.
-      const format = this.opts.format ?? ((value: number) => String(value));
+      const format = this.options.format ?? ((value: number) => String(value));
       this.minEl.textContent = format(this.values[0]);
       this.maxEl.textContent = format(this.values[this.values.length - 1]);
     }
-    if (this.currentEl && this.opts.current) {
-      const current = this.opts.current;
+    if (this.currentEl && this.options.current) {
+      const current = this.options.current;
       // Center the label on the dot it names: the dot rides the track (inset by
       // half a thumb) while the label sits in the full-width values row, so its
       // own percentage would drift by that inset. Measuring the dot's real
@@ -851,7 +854,7 @@ class Slider {
     // thumb: the fill would swallow the rail, so the pan feature yields and
     // the press keeps dragging the nearer thumb (full-extent sliders like the
     // filter panel's initial state must stay settable).
-    if (this.values[0] <= this.opts.min && this.values[1] >= this.opts.max) {
+    if (this.values[0] <= this.options.min && this.values[1] >= this.options.max) {
       return false;
     }
     const rect = this.track.getBoundingClientRect();
@@ -894,7 +897,7 @@ class Slider {
     if (rect.width === 0) return this.values[0];
     const ratio = clamp((clientX - rect.left) / rect.width, 0, 1);
     const fraction = this.rtl ? 1 - ratio : ratio;
-    return this.opts.min + fraction * (this.opts.max - this.opts.min);
+    return this.options.min + fraction * (this.options.max - this.options.min);
   }
 
   private setFromClientX(clientX: number, index: number): void {
@@ -922,8 +925,8 @@ class Slider {
     const delta = this.valueAt(clientX) - this.valueAt(drag.startClientX!);
     const nextLo = clamp(
       this.round(startLo + delta),
-      this.opts.min,
-      this.opts.max - width,
+      this.options.min,
+      this.options.max - width,
     );
     const nextHi = nextLo + width;
     if (nextLo === this.values[0] && nextHi === this.values[1]) return;
@@ -937,8 +940,8 @@ class Slider {
 
   private readonly onKeyDown = (event: KeyboardEvent, index: number): void => {
     if (this.isDisabled) return;
-    const { min, max } = this.opts;
-    const step = this.opts.step ?? 1;
+    const { min, max } = this.options;
+    const step = this.options.step ?? 1;
     const page = Math.max(step, (max - min) / 10);
     let delta: number;
     switch (event.key) {
@@ -997,8 +1000,8 @@ class Slider {
 
   private emit(kind: "input" | "change"): void {
     const value = this.value;
-    if (kind === "input") this.opts.input?.(value);
-    else this.opts.change?.(value);
+    if (kind === "input") this.options.input?.(value);
+    else this.options.change?.(value);
   }
 
   // ── Bubble ──────────────────────────────────────────────────
@@ -1007,10 +1010,10 @@ class Slider {
     if (!thumb) return;
     const entry = showAnchor(thumb, this.root);
     this.bubbleAnchors.add(thumb);
-    entry.el.textContent =
-      this.opts.format?.(this.values[index]) ?? String(this.values[index]);
-    entry.el.classList.add(SLIDER_CLASS.ON);
-    placeBubble(thumb.getBoundingClientRect(), entry.el);
+    entry.element.textContent =
+      this.options.format?.(this.values[index]) ?? String(this.values[index]);
+    entry.element.classList.add(SLIDER_CLASS.ON);
+    placeBubble(thumb.getBoundingClientRect(), entry.element);
   }
 
   /** Refresh every bubble this slider owns. Text is updated synchronously so
@@ -1024,8 +1027,8 @@ class Slider {
       if (entry) {
         const index = this.thumbs.indexOf(anchor);
         if (index >= 0) {
-          entry.el.textContent =
-            this.opts.format?.(this.values[index]) ?? String(this.values[index]);
+          entry.element.textContent =
+            this.options.format?.(this.values[index]) ?? String(this.values[index]);
         }
       }
     }
@@ -1034,12 +1037,12 @@ class Slider {
       this.bubbleFrame = 0;
       for (const anchor of this.bubbleAnchors) {
         const entry = liveBubble(anchor);
-        if (entry) placeBubble(anchor.getBoundingClientRect(), entry.el);
+        if (entry) placeBubble(anchor.getBoundingClientRect(), entry.element);
       }
     });
   }
 
-  private hideBubble(index?: number, immediate = false): void {
+  private hideBubble(index?: number, isImmediate = false): void {
     const anchors =
       index === undefined
         ? [...this.bubbleAnchors, ...this.thumbs.filter(thumb => isParkedBubble(thumb))]
@@ -1053,7 +1056,7 @@ class Slider {
       // A fade may have already moved the anchor to the parked set; cancel
       // that timer and drop the node now (destroy must not leave it behind).
       destroyParkedBubble(anchor);
-      hideAnchor(anchor, immediate);
+      hideAnchor(anchor, isImmediate);
       this.bubbleAnchors.delete(anchor);
     }
   }

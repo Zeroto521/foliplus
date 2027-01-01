@@ -192,7 +192,7 @@ describe("LayerSurface pane resolution", () => {
     assertSpy.mockRestore();
 
     expect(surface.capabilities.opacity).toBe("none");
-    expect(surface.capabilities.relocatable).toBe(false);
+    expect(surface.capabilities.isRelocatable).toBe(false);
   });
 
   it("logs a carrier escape thrown as a non-Error by its string form", () => {
@@ -534,7 +534,7 @@ describe("LayerSurface pane resolution", () => {
     expect(surface.panes).toHaveLength(0);
     expect(surface.synthesizedPaneName).toBeNull();
     expect(surface.capabilities.opacity).toBe("none");
-    expect(surface.capabilities.relocatable).toBe(false);
+    expect(surface.capabilities.isRelocatable).toBe(false);
     // The other surface keeps its lease, and the write path answers "no pane
     // here" instead of writing to a name nobody holds.
     expect(host.canAcquirePane("foliplus-pane-1", "other")).toBe(true);

@@ -209,7 +209,7 @@ class ExportRenderer {
 
     // Shared render context threaded through all passes.
     const rc: RenderContext = {
-      ctx,
+      context: ctx,
       rect,
       scale,
       contRect: this.container.getBoundingClientRect(),

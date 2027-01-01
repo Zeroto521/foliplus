@@ -664,7 +664,7 @@ describe("LayerUI menu", () => {
       surface.capabilities.opacity = "none";
       surface.capabilities.zoomRange = "none";
       surface.capabilities.label = "none";
-      surface.capabilities.relocatable = false;
+      surface.capabilities.isRelocatable = false;
 
       const item = findItem(ui, "overlay1");
       ui.openMoreMenu(item);
@@ -761,7 +761,7 @@ describe("LayerUI menu", () => {
       zoomRange: "none",
       visibility: "none",
       label: "none",
-      relocatable: false,
+      isRelocatable: false,
       bounds: false,
     };
     const published = styleCapability(ui, "overlay1").dims;

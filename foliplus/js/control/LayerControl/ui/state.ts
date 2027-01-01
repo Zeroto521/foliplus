@@ -280,7 +280,7 @@ const saveNamesState = (ui: LayerUI) => {
  * its provenance marker in the same call. This is the only writer of the
  * visible dimension — there is no second mirror to keep in step, so a toggle
  * can never desync the value from the provenance.
- * @param {boolean} persist - When false (bulk updates like toggleAll), the
+ * @param {boolean} shouldPersist - When false (bulk updates like toggleAll), the
  *   caller schedules a single save after the loop instead of resetting the
  *   debounce timer for every layer.
  */
@@ -288,7 +288,7 @@ const setVisibleIntent = (
   ui: LayerUI,
   id: string,
   isVisible: boolean,
-  persist: boolean = true,
+  shouldPersist: boolean = true,
 ) => {
   // Cohesive write: value + provenance in one step. The user's explicit
   // action (either direction) supersedes any record the zoom-range mechanism
@@ -312,7 +312,7 @@ const setVisibleIntent = (
       ui.c.setHiddenFact?.(layerId, HIDDEN_BIT.Visibility, hidden),
     bumpVersion: () => ui.bumpPanelVersion(),
     persist: () => {
-      if (persist) saveState(ui);
+      if (shouldPersist) saveState(ui);
     },
   });
 };

@@ -140,7 +140,7 @@ interface ListboxSpec {
   items: () => readonly ListboxItem[];
   /** Current selected values, re-read for row state. */
   selected: () => readonly string[];
-  multiple?: boolean;
+  isMultiple?: boolean;
   shape: ListboxRowShape;
   classes: ListboxClasses;
   /** Stable id for the list element, when the consumer already owns an id
@@ -182,7 +182,7 @@ interface ListboxSpec {
   /** Inline mount: append into the trigger's parent instead of portalling to
    *  the surface, no fixed coordinates / portal class / surface listeners.
    *  CSS anchors the list. Default false (the dropdown always portals). */
-  inline?: boolean;
+  isInline?: boolean;
   /** Inline mount host. Default: trigger.parentElement ?? trigger. */
   inlineHost?: () => HTMLElement;
   /** Trigger keyboard mode. "open" (default): Arrow opens and focuses the list;
@@ -333,7 +333,7 @@ const buildRow = (
   // aria-activedescendant, so its rows need stable ids to reference.
   if (shape.activedescendant === "trigger") attrs.id = nextOptionId("listbox-row");
   const row = dom.el(shape.rowTag, attrs) as HTMLElement;
-  applyOptionRowA11y({ el: row, isSelected, id: attrs.id });
+  applyOptionRowA11y({ element: row, isSelected, id: attrs.id });
   row.classList.toggle(shape.selectedClass, isSelected);
   // The trigger shape tracks the focused row via aria-activedescendant. A
   // click (or a programmatic .focus()) focuses a row directly, bypassing
@@ -364,7 +364,7 @@ const renderRows = (state: InternalState): void => {
       if (isItemDisabled(item)) return;
       state.spec.onRowActivate(index);
       // Multiple mode keeps the list open and refreshes the toggled row.
-      if (state.spec.multiple) {
+      if (state.spec.isMultiple) {
         const selectedNow = state.spec.selected().includes(item.value);
         paintOptionRowSelected(row, selectedNow);
         row.classList.toggle(state.spec.shape.selectedClass, selectedNow);
@@ -488,7 +488,7 @@ const close = (state: InternalState, opts?: { restoreFocus?: boolean }): void =>
   classRemove(state.list, state.spec.classes.portal);
   state.list.style.maxHeight = "";
   state.trigger.classList.remove(state.spec.classes.open);
-  applyTriggerA11y({ el: state.trigger, isExpanded: false });
+  applyTriggerA11y({ element: state.trigger, isExpanded: false });
   state.trigger.removeAttribute("aria-activedescendant");
   state.floating?.dispose();
   state.floating = null;
@@ -499,7 +499,7 @@ const close = (state: InternalState, opts?: { restoreFocus?: boolean }): void =>
   if (state.spec.detachOnClose) {
     state.list.remove();
   } else {
-    const wrapper = state.spec.inline
+    const wrapper = state.spec.isInline
       ? (state.spec.inlineHost?.() ?? state.trigger.parentElement ?? state.trigger)
       : state.trigger.parentElement;
     if (wrapper && state.list.parentElement !== wrapper) wrapper.append(state.list);
@@ -522,14 +522,14 @@ const open = (state: InternalState): void => {
   // Mount on the portal host *before* unhiding so the first measurement has a
   // laid-out box to read (a detached list reports 0×0). Inline mode stays in
   // the trigger's parent — CSS anchors it, no fixed coordinates.
-  if (state.spec.inline) {
+  if (state.spec.isInline) {
     const host =
       state.spec.inlineHost?.() ?? state.trigger.parentElement ?? state.trigger;
     if (state.list.parentElement !== host) host.appendChild(state.list);
     state.list.hidden = false;
     state.isOpen = true;
     state.trigger.classList.add(state.spec.classes.open);
-    applyTriggerA11y({ el: state.trigger, isExpanded: true });
+    applyTriggerA11y({ element: state.trigger, isExpanded: true });
     state.spec.onPosition?.();
   } else {
     state.floating = mountFloating({
@@ -542,11 +542,11 @@ const open = (state: InternalState): void => {
     state.list.hidden = false;
     state.isOpen = true;
     state.trigger.classList.add(state.spec.classes.open);
-    applyTriggerA11y({ el: state.trigger, isExpanded: true });
+    applyTriggerA11y({ element: state.trigger, isExpanded: true });
     positionList(state);
   }
 
-  if (!state.spec.inline) {
+  if (!state.spec.isInline) {
     // The overlay registry owns outside-press + Escape + focus return. The
     // engine registers a floating surface for the open list (rank above its
     // host panel) so a stacked popup closes one layer at a time, and the
@@ -575,7 +575,7 @@ const open = (state: InternalState): void => {
     // resize (a panel gaining/losing a layout scrollbar lane moves every control
     // inside it by that lane). Follow the trigger, coalesced per frame.
     const followTrigger = throttleRaf(() => {
-      if (state.isOpen && !state.spec.inline) positionList(state);
+      if (state.isOpen && !state.spec.isInline) positionList(state);
     });
     if (typeof ResizeObserver !== "undefined") {
       const observer = new ResizeObserver(followTrigger);
@@ -635,7 +635,7 @@ const onListKeyDown = (state: InternalState, event: KeyboardEvent): void => {
       const item = state.spec.items()[index];
       if (!isItemDisabled(item)) {
         state.spec.onRowActivate(index);
-        if (state.spec.multiple) {
+        if (state.spec.isMultiple) {
           const selectedNow = state.spec.selected().includes(item.value);
           // index comes from rowEls.findIndex(activeElement) above, so the row
           // exists; no second existence check (it would be an unreachable
@@ -714,7 +714,7 @@ const createListbox = (spec: ListboxSpec): Listbox => {
     id: listId,
     class: spec.classes.list,
     role: "listbox",
-    ...(spec.multiple ? { "aria-multiselectable": "true" } : {}),
+    ...(spec.isMultiple ? { "aria-multiselectable": "true" } : {}),
   }) as HTMLElement;
   list.hidden = true;
   // Gesture containment: the popup must never pan or zoom the map beneath it.
@@ -722,8 +722,8 @@ const createListbox = (spec: ListboxSpec): Listbox => {
   // entry); inline mode mounts inside the trigger's parent (CSS-anchored, no
   // portal) so it binds here via the unified bindFloatingGestures entry.
   // Either way one entry point — no caller remembers a raw touch/wheel bind.
-  if (spec.inline) bindFloatingGestures(list);
-  applyTriggerA11y({ el: spec.trigger, listId, isExpanded: false });
+  if (spec.isInline) bindFloatingGestures(list);
+  applyTriggerA11y({ element: spec.trigger, listId, isExpanded: false });
 
   const state: InternalState = {
     trigger: spec.trigger,

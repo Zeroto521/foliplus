@@ -65,21 +65,21 @@ describe("applyOrder properties", () => {
   it("P1: the no-op gate runs before every port (teeth: a changed doc runs them all)", () => {
     const current = doc();
     const noop = ports(current);
-    expect(applyOrder(current, { persist: true }, noop.p)).toBeNull();
+    expect(applyOrder(current, { persistMode: true }, noop.p)).toBeNull();
     expect(noop.calls).toEqual([]);
     // Teeth: the same port set records the full sequence once the doc changes,
     // so the empty array above is the gate, not a port that never records.
     const changed = ports(current);
-    expect(applyOrder(doc(), { persist: true }, changed.p)).not.toBeNull();
+    expect(applyOrder(doc(), { persistMode: true }, changed.p)).not.toBeNull();
     expect(changed.calls).toEqual([...STEPS]);
   });
 
   it("P2: a result and its effects agree - null iff no port ran", () => {
     for (const opts of [
-      { persist: true },
-      { persist: false },
-      { persist: "auto" },
-      { persist: true, force: true },
+      { persistMode: true },
+      { persistMode: false },
+      { persistMode: "auto" },
+      { persistMode: true, force: true },
     ] as const) {
       const current = doc();
       const { p, calls } = ports(current);
@@ -90,21 +90,21 @@ describe("applyOrder properties", () => {
 
   it("P3: persist follows the option, and auto persists only a changed doc", () => {
     const on = ports(doc());
-    applyOrder(doc(), { persist: true }, on.p);
+    applyOrder(doc(), { persistMode: true }, on.p);
     expect(on.calls).toContain("persist");
 
     const off = ports(doc());
-    applyOrder(doc(), { persist: false }, off.p);
+    applyOrder(doc(), { persistMode: false }, off.p);
     expect(off.calls).not.toContain("persist");
 
     const autoChanged = ports(doc());
-    applyOrder(doc(), { persist: "auto" }, autoChanged.p);
+    applyOrder(doc(), { persistMode: "auto" }, autoChanged.p);
     expect(autoChanged.calls).toContain("persist");
 
     // force bypasses the gate but not the auto rule: the doc did not change.
     const autoForced = ports(doc());
     const same = autoForced.p.current;
-    applyOrder(same, { persist: "auto", force: true }, autoForced.p);
+    applyOrder(same, { persistMode: "auto", force: true }, autoForced.p);
     expect(autoForced.calls).not.toContain("persist");
     expect(autoForced.calls).toContain("publish");
   });
@@ -112,16 +112,16 @@ describe("applyOrder properties", () => {
   it("P4: force runs the full sequence and skips no step", () => {
     const current = doc();
     const { p, calls } = ports(current);
-    applyOrder(current, { persist: true, force: true }, p);
+    applyOrder(current, { persistMode: true, force: true }, p);
     expect(calls).toEqual([...STEPS]);
   });
 
   it("P5: applying the result again is a no-op", () => {
     const first = ports(doc());
-    const result = applyOrder(doc(), { persist: true }, first.p)!;
+    const result = applyOrder(doc(), { persistMode: true }, first.p)!;
     expect(result).not.toBeNull();
     const again = ports(result.doc);
-    expect(applyOrder(result.doc, { persist: true }, again.p)).toBeNull();
+    expect(applyOrder(result.doc, { persistMode: true }, again.p)).toBeNull();
     expect(again.calls).toEqual([]);
   });
 });

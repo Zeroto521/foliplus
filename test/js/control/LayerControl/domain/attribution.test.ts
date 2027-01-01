@@ -81,7 +81,7 @@ const caps = (opacity: boolean): LayerCapabilities =>
     zoomRange: true,
     visibility: true,
     label: true,
-    relocatable: false,
+    isRelocatable: false,
     bounds: false,
   });
 

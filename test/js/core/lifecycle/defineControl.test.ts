@@ -64,7 +64,7 @@ describe("defineControl — optional spec arms", () => {
     const onError = vi.fn(() => order.push("compatibility"));
     vi.stubGlobal("foliplus", {
       version: "1.0.0",
-      schema: "aaaaaaaaaaaa",
+      runtimeFingerprint: "aaaaaaaaaaaa",
       onError,
       hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
     });
@@ -84,7 +84,7 @@ describe("defineControl — optional spec arms", () => {
   it("does not check compatibility when expected identity is omitted", () => {
     vi.stubGlobal("foliplus", {
       version: "1.0.0",
-      schema: "aaaaaaaaaaaa",
+      runtimeFingerprint: "aaaaaaaaaaaa",
       onError: vi.fn(),
       hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() },
     });

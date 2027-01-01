@@ -112,7 +112,7 @@ function installHeatmapGlobals(confOverrides: Partial<ComponentConfig> = {}) {
           setVisible: vi.fn(),
           hooks: { before: [], after: [] },
           canvas,
-          ctx: canvas.getContext("2d"),
+          context: canvas.getContext("2d"),
         };
       }),
     },
@@ -195,7 +195,7 @@ function makeManager(
   manager.init();
   manager.overlay = {
     canvas: null,
-    ctx: null,
+    context: null,
     register: vi.fn(),
     unregister: vi.fn(),
     setVisible: vi.fn(),
@@ -425,7 +425,7 @@ export function setupWithPoints(
   m.overlay = {
     ...m.overlay,
     canvas: realCanvas,
-    ctx: realCanvas.getContext("2d"),
+    context: realCanvas.getContext("2d"),
   };
   m.pointLayers = [{ id: layerId, name: "P", extent: [], count: points.length }];
   // The old marker harness exposed each value through the explicit "value"

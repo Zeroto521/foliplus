@@ -59,7 +59,7 @@ fixtures => {
   });
   cvs.register();
   // Draw a red rectangle at the center of the canvas.
-  const ctx = cvs.ctx;
+  const ctx = cvs.context;
   const cx = 0.4 * cvs.canvas.width;
   const cy = 0.4 * cvs.canvas.height;
   const sz = 0.2 * cvs.canvas.width;

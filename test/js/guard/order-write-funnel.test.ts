@@ -103,7 +103,7 @@ const orderWriteOwners = (files: Record<string, string>): Set<string> => {
 };
 
 const ORDER_COMMANDS = "foliplus/js/control/LayerControl/domain/orderCommand.ts";
-const ANCHOR = "  commitFolderMove(next: OrderDoc, persist = true): void {";
+const ANCHOR = "  commitFolderMove(next: OrderDoc, shouldPersist = true): void {";
 
 /** Funnel names no write encloses any more: a silent permission for the next
  *  write inside a function that happens to carry that name. */

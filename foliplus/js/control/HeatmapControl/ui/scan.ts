@@ -16,7 +16,7 @@ import { HINT_DURATION } from "#core/overlay/index.js";
 const initScan = (ctrl: HeatmapControlUI): (() => void) => {
   let isDone = false;
 
-  const scan = (final: boolean): void => {
+  const scan = (isFinal: boolean): void => {
     if (isDone) return;
     try {
       ctrl.mgr.scanMapLayers();
@@ -42,7 +42,7 @@ const initScan = (ctrl: HeatmapControlUI): (() => void) => {
       ctrl.ctrl?.setAttribute("data-ready", "true");
       isDone = true;
       cleanup();
-    } else if (final) {
+    } else if (isFinal) {
       // Settle: no point layer showed up. Distinguish the two causes so the
       // hint points the user at the right fix: no registered owner means
       // only the lightweight LayerApi stub is installed (no LayerControl

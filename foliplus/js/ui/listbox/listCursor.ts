@@ -85,7 +85,11 @@ class ListCursor {
   private onActivate: ListCursorOptions["onActivate"];
   private paintOptionContract: boolean;
   private cursorIndex = -1;
-  private bound: { target: HTMLElement; type: string; fn: EventListener }[] = [];
+  private bound: {
+    target: HTMLElement;
+    type: string;
+    handler: EventListener;
+  }[] = [];
 
   constructor(opts: ListCursorOptions) {
     this.root = opts.root;
@@ -289,12 +293,14 @@ class ListCursor {
       this.handleKey(event as KeyboardEvent);
     };
     target.addEventListener("keydown", fn);
-    this.bound.push({ target, type: "keydown", fn });
+    this.bound.push({ target, type: "keydown", handler: fn });
     return () => target.removeEventListener("keydown", fn);
   }
 
   destroy(): void {
-    for (const { target, type, fn } of this.bound) target.removeEventListener(type, fn);
+    for (const { target, type, handler } of this.bound) {
+      target.removeEventListener(type, handler);
+    }
     this.bound = [];
     this.clear();
   }
@@ -308,7 +314,7 @@ class ListCursor {
     const list = this.items();
     list.forEach((el, i) => {
       paintOptionRowContract({
-        el,
+        element: el,
         role: this.paintOptionContract ? this.itemRole : null,
         id: this.paintOptionContract ? el.id || nextId("foliplus-opt") : null,
         tabindex:
